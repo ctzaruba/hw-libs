@@ -1,0 +1,1105 @@
+#ifndef BYZANCE_H
+#define BYZANCE_H
+
+#include "mbed.h"
+#include "rtos.h"
+
+#include "flash_mbed.h"
+
+#include <vector>
+#include <string>
+
+using namespace std;
+
+#define BYZANCE_UNUSED_ARG(x) (void)(x)
+
+
+#define MQTTCLIENT_QOS1 1
+#define MQTTCLIENT_QOS2 0
+
+#define MQTT_MAX_PACKET_SIZE 330 // 330 packet size = 256 data + 64 topic + 10 MQTT headers
+
+#if !defined(BYZANCE_DEBUG)
+    #define BYZANCE_DEBUG(...) {}
+#endif
+
+#define DEBUG BYZANCE_DEBUG
+#define LOG BYZANCE_DEBUG
+#define WARN BYZANCE_DEBUG
+#define ERROR BYZANCE_DEBUG
+
+typedef bool        ByzanceBool;
+typedef int32_t     ByzanceInt;
+typedef float       ByzanceFloat;
+typedef char*       ByzanceString;
+
+typedef const bool        ByzanceBoolConst;
+typedef const int32_t     ByzanceIntConst;
+typedef const float       ByzanceFloatConst;
+typedef const char*       ByzanceStringConst;
+
+#define ByzanceBoolFree(ARG) {}
+#define ByzanceIntFree(ARG) {}
+#define ByzanceFloatFree(ARG) {}
+#define ByzanceStringFree(ARG) free(ARG)
+
+
+
+#define BYZANCE_DIGITAL_IN(NAME, METHOD)\
+void digital_input_ ## NAME (bool value) {\
+    METHOD\
+}\
+ByzanceDigitalInputRegistration digital_input_ ## NAME ## _registration( #NAME, digital_input_ ## NAME );\
+
+#define BYZANCE_DIGITAL_OUT(NAME)\
+void NAME (bool arg) {\
+    Byzance::digitalOutputSetValue( #NAME, arg );\
+}
+
+
+
+#define BYZANCE_ANALOG_IN(NAME, METHOD)\
+void analog_input_ ## NAME (float value) {\
+    METHOD\
+}\
+ByzanceAnalogInputRegistration analog_input_ ## NAME ## _registration( #NAME, analog_input_ ## NAME );\
+
+#define BYZANCE_ANALOG_OUT(NAME)\
+void NAME (float arg) {\
+    Byzance::analogOutputSetValue( #NAME, arg );\
+}
+
+
+
+#define BYZANCE_MESSAGE_IN_1A(NAME, ARG1, METHOD)\
+void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
+    ARG1 arg1 = byzanceParser->get ## ARG1(1);\
+    METHOD\
+    ARG1 ## Free(arg1);\
+}\
+ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
+
+#define BYZANCE_MESSAGE_IN_2A(NAME, ARG1, ARG2, METHOD)\
+void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
+    ARG1 arg1 = byzanceParser->get ## ARG1(1);\
+    ARG2 arg2 = byzanceParser->get ## ARG2(2);\
+    METHOD\
+    ARG1 ## Free(arg1);\
+    ARG2 ## Free(arg2);\
+}\
+ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
+
+#define BYZANCE_MESSAGE_IN_3A(NAME, ARG1, ARG2, ARG3, METHOD)\
+void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
+    ARG1 arg1 = byzanceParser->get ## ARG1(1);\
+    ARG2 arg2 = byzanceParser->get ## ARG2(2);\
+    ARG3 arg3 = byzanceParser->get ## ARG3(3);\
+    METHOD\
+    ARG1 ## Free(arg1);\
+    ARG2 ## Free(arg2);\
+    ARG3 ## Free(arg3);\
+}\
+ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
+
+#define BYZANCE_MESSAGE_IN_4A(NAME, ARG1, ARG2, ARG3, ARG4, METHOD)\
+void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
+    ARG1 arg1 = byzanceParser->get ## ARG1(1);\
+    ARG2 arg2 = byzanceParser->get ## ARG2(2);\
+    ARG3 arg3 = byzanceParser->get ## ARG3(3);\
+    ARG4 arg4 = byzanceParser->get ## ARG4(4);\
+    METHOD\
+    ARG1 ## Free(arg1);\
+    ARG2 ## Free(arg2);\
+    ARG3 ## Free(arg3);\
+    ARG4 ## Free(arg4);\
+}\
+ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
+
+#define BYZANCE_MESSAGE_IN_5A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, METHOD)\
+void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
+    ARG1 arg1 = byzanceParser->get ## ARG1(1);\
+    ARG2 arg2 = byzanceParser->get ## ARG2(2);\
+    ARG3 arg3 = byzanceParser->get ## ARG3(3);\
+    ARG4 arg4 = byzanceParser->get ## ARG4(4);\
+    ARG5 arg5 = byzanceParser->get ## ARG5(5);\
+    METHOD\
+    ARG1 ## Free(arg1);\
+    ARG2 ## Free(arg2);\
+    ARG3 ## Free(arg3);\
+    ARG4 ## Free(arg4);\
+    ARG5 ## Free(arg5);\
+}\
+ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
+
+#define BYZANCE_MESSAGE_IN_6A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, METHOD)\
+void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
+    ARG1 arg1 = byzanceParser->get ## ARG1(1);\
+    ARG2 arg2 = byzanceParser->get ## ARG2(2);\
+    ARG3 arg3 = byzanceParser->get ## ARG3(3);\
+    ARG4 arg4 = byzanceParser->get ## ARG4(4);\
+    ARG5 arg5 = byzanceParser->get ## ARG5(5);\
+    ARG6 arg6 = byzanceParser->get ## ARG6(6);\
+    METHOD\
+    ARG1 ## Free(arg1);\
+    ARG2 ## Free(arg2);\
+    ARG3 ## Free(arg3);\
+    ARG4 ## Free(arg4);\
+    ARG5 ## Free(arg5);\
+    ARG6 ## Free(arg6);\
+}\
+ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
+
+#define BYZANCE_MESSAGE_IN_7A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, METHOD)\
+void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
+    ARG1 arg1 = byzanceParser->get ## ARG1(1);\
+    ARG2 arg2 = byzanceParser->get ## ARG2(2);\
+    ARG3 arg3 = byzanceParser->get ## ARG3(3);\
+    ARG4 arg4 = byzanceParser->get ## ARG4(4);\
+    ARG5 arg5 = byzanceParser->get ## ARG5(5);\
+    ARG6 arg6 = byzanceParser->get ## ARG6(6);\
+    ARG7 arg7 = byzanceParser->get ## ARG7(7);\
+    METHOD\
+    ARG1 ## Free(arg1);\
+    ARG2 ## Free(arg2);\
+    ARG3 ## Free(arg3);\
+    ARG4 ## Free(arg4);\
+    ARG5 ## Free(arg5);\
+    ARG6 ## Free(arg6);\
+    ARG7 ## Free(arg7);\
+}\
+ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
+
+#define BYZANCE_MESSAGE_IN_8A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, ARG8, METHOD)\
+void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
+    ARG1 arg1 = byzanceParser->get ## ARG1(1);\
+    ARG2 arg2 = byzanceParser->get ## ARG2(2);\
+    ARG3 arg3 = byzanceParser->get ## ARG3(3);\
+    ARG4 arg4 = byzanceParser->get ## ARG4(4);\
+    ARG5 arg5 = byzanceParser->get ## ARG5(5);\
+    ARG6 arg6 = byzanceParser->get ## ARG6(6);\
+    ARG7 arg7 = byzanceParser->get ## ARG7(7);\
+    ARG8 arg8 = byzanceParser->get ## ARG8(8);\
+    METHOD\
+    ARG1 ## Free(arg1);\
+    ARG2 ## Free(arg2);\
+    ARG3 ## Free(arg3);\
+    ARG4 ## Free(arg4);\
+    ARG5 ## Free(arg5);\
+    ARG6 ## Free(arg6);\
+    ARG7 ## Free(arg7);\
+    ARG8 ## Free(arg8);\
+}\
+ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
+
+#define BYZANCE_MESSAGE_IN_ERROR(...)    _Pragma ("BYZANCE_MESSAGE_IN has 3-10 parameters (format is BYZANCE_MESSAGE_IN(NAME, ARG1_TYPE-ARG8_TYPE, METHOD))")
+#define BYZANCE_MESSAGE_IN_ERROR_0A(...)    BYZANCE_MESSAGE_IN_ERROR()
+#define BYZANCE_MESSAGE_IN_ERROR_00A(...)   BYZANCE_MESSAGE_IN_ERROR()
+
+#define BYZANCE_GET_MESSAGE_IN_MACRO(_00,_0,_1,_2,_3,_4,_5,_6,_7,_8,NAME,...) NAME
+#define BYZANCE_MESSAGE_IN(...) BYZANCE_GET_MESSAGE_IN_MACRO(__VA_ARGS__, BYZANCE_MESSAGE_IN_8A, BYZANCE_MESSAGE_IN_7A, BYZANCE_MESSAGE_IN_6A, BYZANCE_MESSAGE_IN_5A, BYZANCE_MESSAGE_IN_4A, BYZANCE_MESSAGE_IN_3A, BYZANCE_MESSAGE_IN_2A, BYZANCE_MESSAGE_IN_1A, BYZANCE_MESSAGE_IN_ERROR_0A, BYZANCE_MESSAGE_IN_ERROR_00A)(__VA_ARGS__)
+
+
+
+#define BYZANCE_MESSAGE_OUT_1A(NAME, ARG1)\
+void NAME(ARG1 ## Const arg1) {\
+ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
+byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+Byzance::messageOutputSetValue( #NAME, byzance_serializer_ ## NAME);\
+delete byzance_serializer_ ## NAME;\
+}
+
+#define BYZANCE_MESSAGE_OUT_2A(NAME, ARG1, ARG2)\
+void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2) {\
+ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
+byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+Byzance::messageOutputSetValue( #NAME, byzance_serializer_ ## NAME);\
+delete byzance_serializer_ ## NAME;\
+}
+
+#define BYZANCE_MESSAGE_OUT_3A(NAME, ARG1, ARG2, ARG3)\
+void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3) {\
+ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
+byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+Byzance::messageOutputSetValue( #NAME, byzance_serializer_ ## NAME);\
+delete byzance_serializer_ ## NAME;\
+}
+
+#define BYZANCE_MESSAGE_OUT_4A(NAME, ARG1, ARG2, ARG3, ARG4)\
+void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4) {\
+ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
+byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+Byzance::messageOutputSetValue( #NAME, byzance_serializer_ ## NAME);\
+delete byzance_serializer_ ## NAME;\
+}
+
+#define BYZANCE_MESSAGE_OUT_5A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5)\
+void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5) {\
+ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
+byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
+Byzance::messageOutputSetValue( #NAME, byzance_serializer_ ## NAME);\
+delete byzance_serializer_ ## NAME;\
+}
+
+#define BYZANCE_MESSAGE_OUT_6A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6)\
+void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6) {\
+ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
+byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
+byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
+Byzance::messageOutputSetValue( #NAME, byzance_serializer_ ## NAME);\
+delete byzance_serializer_ ## NAME;\
+}
+
+#define BYZANCE_MESSAGE_OUT_7A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7)\
+void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6, ARG7 ## Const arg7) {\
+ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
+byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
+byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
+byzance_serializer_ ## NAME->add ## ARG7(arg7, 7);\
+Byzance::messageOutputSetValue( #NAME, byzance_serializer_ ## NAME);\
+delete byzance_serializer_ ## NAME;\
+}
+
+#define BYZANCE_MESSAGE_OUT_8A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, ARG8)\
+void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6, ARG7 ## Const arg7, ARG8 ## Const arg8) {\
+ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
+byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
+byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
+byzance_serializer_ ## NAME->add ## ARG7(arg7, 7);\
+byzance_serializer_ ## NAME->add ## ARG8(arg8, 8);\
+Byzance::messageOutputSetValue( #NAME, byzance_serializer_ ## NAME);\
+delete byzance_serializer_ ## NAME;\
+}
+
+#define BYZANCE_MESSAGE_OUT_ERROR(...)   _Pragma ("BYZANCE_MESSAGE_OUT has 2-9 parameters (format is BYZANCE_MESSAGE_OUT(NAME, ARG1_TYPE-ARG8_TYPE))")
+#define BYZANCE_MESSAGE_OUT_ERROR_0A(...)   BYZANCE_MESSAGE_OUT_ERROR()
+
+#define BYZANCE_GET_MESSAGE_OUT_MACRO(_00,_1,_2,_3,_4,_5,_6,_7,_8,NAME,...) NAME
+#define BYZANCE_MESSAGE_OUT(...) BYZANCE_GET_MESSAGE_OUT_MACRO(__VA_ARGS__, BYZANCE_MESSAGE_OUT_8A, BYZANCE_MESSAGE_OUT_7A, BYZANCE_MESSAGE_OUT_6A, BYZANCE_MESSAGE_OUT_5A, BYZANCE_MESSAGE_OUT_4A, BYZANCE_MESSAGE_OUT_3A, BYZANCE_MESSAGE_OUT_2A, BYZANCE_MESSAGE_OUT_1A, BYZANCE_MESSAGE_OUT_ERROR_00A)(__VA_ARGS__)
+
+
+
+#include "MQTTEthernet.h"
+#include "MQTTClient.h"
+
+#define BYZANCE_PROTOCOL_VERSION_1      0x01
+
+#define BYZANCE_PROTOCOL_NO_TYPE        0x00
+#define BYZANCE_PROTOCOL_BOOL_TYPE      0x01
+#define BYZANCE_PROTOCOL_INT_TYPE       0x02
+#define BYZANCE_PROTOCOL_FLOAT_TYPE     0x03
+#define BYZANCE_PROTOCOL_STRING_TYPE    0x04
+
+#define BYZNACE_PROTOCOL_PACKET_MAX_LEN 256
+
+class ByzanceParser {
+public:
+    ByzanceParser(char *value, int valueLen) {
+        if (valueLen < 5 || valueLen > BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+            BYZANCE_DEBUG("Invalid message protocol length.\n");
+            _end = 1;
+            return;
+        }
+        if (value[0] != BYZANCE_PROTOCOL_VERSION_1) {
+            BYZANCE_DEBUG("Invalid message protocol version.\n");
+            _end = 1;
+            return;
+        }
+
+        _value = (char*)malloc(BYZNACE_PROTOCOL_PACKET_MAX_LEN + 1);
+        memcpy(_value, value, valueLen);
+        _value[256] = 0x00;
+
+        _valueLen = valueLen;
+        _pointer = 0;
+        _end = 0;
+        if (_valueLen < 5) {
+            BYZANCE_DEBUG("Invalid message protocol length.\n");
+            _end = 1;
+            return;
+        }
+        if (_value[0] != BYZANCE_PROTOCOL_VERSION_1) {
+            BYZANCE_DEBUG("Invalid message protocol version.\n");
+            _end = 1;
+            return;
+        }
+
+        _argTypes[0] = _value[1] >> 4;
+        _argTypes[1] = _value[1] & 0x0F;
+        _argTypes[2] = _value[2] >> 4;
+        _argTypes[3] = _value[2] & 0x0F;
+        _argTypes[4] = _value[3] >> 4;
+        _argTypes[5] = _value[3] & 0x0F;
+        _argTypes[6] = _value[4] >> 4;
+        _argTypes[7] = _value[4] & 0x0F;
+
+        _pointer = 5;
+
+    }
+    ~ByzanceParser() {
+        free(_value);
+    }
+    ByzanceInt getByzanceInt(const char position) {
+        ByzanceInt ret = 0;
+        if (!_end) {
+            if (_argTypes[position-1] != BYZANCE_PROTOCOL_INT_TYPE) {
+                _end = 1;
+                BYZANCE_DEBUG("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_INT_TYPE, _argTypes[position-1]);
+                return ret;
+            }
+            int retLen = sizeof(ret);
+            if ((_pointer + retLen) <= _valueLen) {
+                reverseCopy(&ret, (_value + _pointer), retLen);
+                _pointer += retLen;
+            } else {
+                _end = 1;
+            }
+        }
+        return ret;
+    }
+    ByzanceString getByzanceString(const char position) {
+        ByzanceString ret = (ByzanceString)"";
+        if (!_end) {
+            if (_argTypes[position-1] != BYZANCE_PROTOCOL_STRING_TYPE) {
+                _end = 1;
+                BYZANCE_DEBUG("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_STRING_TYPE, _argTypes[position-1]);
+                return ret;
+            }
+            int strLen = (strlen(_value + _pointer)+1);
+            if ((_pointer + strLen) <= _valueLen) {
+                ret = (ByzanceString)malloc(strLen);
+                strcpy(ret, (_value + _pointer));
+                _pointer += strLen;
+            } else {
+                _end = 1;
+            }
+        }
+        return ret;
+    }
+    ByzanceBool getByzanceBool(const char position) {
+        ByzanceBool ret = 0;
+        if (!_end) {
+            if (_argTypes[position-1] != BYZANCE_PROTOCOL_BOOL_TYPE) {
+                _end = 1;
+                BYZANCE_DEBUG("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_BOOL_TYPE, _argTypes[position-1]);
+                return ret;
+            }
+            int retLen = sizeof(ret);
+            if ((_pointer + retLen) <= _valueLen) {
+                reverseCopy(&ret, (_value + _pointer), retLen);
+                _pointer += retLen;
+            } else {
+                _end = 1;
+            }
+        }
+        return ret;
+    }
+    ByzanceFloat getByzanceFloat(const char position) {
+        ByzanceFloat ret = 0.0f;
+        if (!_end) {
+            if (_argTypes[position-1] != BYZANCE_PROTOCOL_FLOAT_TYPE) {
+                _end = 1;
+                BYZANCE_DEBUG("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_FLOAT_TYPE, _argTypes[position-1]);
+                return ret;
+            }
+            int retLen = sizeof(ret);
+            if ((_pointer + retLen) <= _valueLen) {
+                reverseCopy(&ret, (_value + _pointer), retLen);
+                _pointer += retLen;
+            } else {
+                _end = 1;
+            }
+        }
+        return ret;
+    }
+
+protected:
+    char *_value;
+    int _valueLen;
+    int _pointer;
+    bool _end;
+
+    char _argTypes[8];
+
+    void reverseCopy(void *dst, const void *src, size_t n)
+    {
+        size_t i;
+        for (i=0; i < n; ++i)
+            ((char*)dst)[n-1-i] = ((char*)src)[i];
+    }
+};
+
+class ByzanceSerializer {
+public:
+    ByzanceSerializer() {
+        _value = (char*)malloc(BYZNACE_PROTOCOL_PACKET_MAX_LEN);
+        _value[0] = BYZANCE_PROTOCOL_VERSION_1;
+        _value[1] = BYZANCE_PROTOCOL_NO_TYPE;
+        _value[2] = BYZANCE_PROTOCOL_NO_TYPE;
+        _value[3] = BYZANCE_PROTOCOL_NO_TYPE;
+        _value[4] = BYZANCE_PROTOCOL_NO_TYPE;
+        _pointer = 5;
+    }
+    ~ByzanceSerializer() {
+        free(_value);
+    }
+    bool addByzanceInt(ByzanceInt value, const char position) {
+        int valueLen = sizeof(value);
+        writeType(position, BYZANCE_PROTOCOL_INT_TYPE);
+        if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+            reverseCopy((_value + _pointer), &value, valueLen);
+            _pointer += valueLen;
+            return 1;
+        } else {
+            return 0;
+        }
+    }
+    bool addByzanceBool(ByzanceBool value, const char position) {
+        int valueLen = sizeof(value);
+        writeType(position, BYZANCE_PROTOCOL_BOOL_TYPE);
+        if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+            reverseCopy((_value + _pointer), &value, valueLen);
+            _pointer += valueLen;
+            return 1;
+        } else {
+            return 0;
+        }
+    }
+    bool addByzanceFloat(ByzanceFloat value, const char position) {
+        int valueLen = sizeof(value);
+        writeType(position, BYZANCE_PROTOCOL_FLOAT_TYPE);
+        if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+            reverseCopy((_value + _pointer), &value, valueLen);
+            _pointer += valueLen;
+            return 1;
+        } else {
+            return 0;
+        }
+    }
+    bool addByzanceString(ByzanceStringConst value, const char position) {
+        int valueLen = strlen(value) + 1;
+        writeType(position, BYZANCE_PROTOCOL_STRING_TYPE);
+        if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+            strcpy((_value + _pointer), value);
+            _pointer += valueLen;
+            return 1;
+        } else {
+            return 0;
+        }
+    }
+    bool addByzanceString(ByzanceString value, const char position) {
+        int valueLen = strlen(value) + 1;
+        writeType(position, BYZANCE_PROTOCOL_STRING_TYPE);
+        if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+            strcpy((_value + _pointer), value);
+            _pointer += valueLen;
+            return 1;
+        } else {
+            return 0;
+        }
+    }
+    char* getValue() {
+        return _value;
+    }
+    int getValueLen() {
+        return _pointer;
+    }
+protected:
+    char *_value;
+    int _pointer;
+
+    void reverseCopy(void *dst, const void *src, size_t n)
+    {
+        size_t i;
+        for (i=0; i < n; ++i)
+            ((char*)dst)[n-1-i] = ((char*)src)[i];
+    }
+
+    void writeType(const char position, const char type) {
+        int pos = 1+((position-1)/2);
+        if (position % 2) {
+            _value[pos] |= (type << 4) & 0xF0;
+        } else {
+            _value[pos] |= type & 0x0F;
+        }
+    }
+};
+
+
+class ByzanceDigitalInputRegistration {
+public:
+    ByzanceDigitalInputRegistration(const char* number, void (*fptr)(bool));
+    const char* getName();
+    void call(bool value);
+    bool getLastValue();
+protected:
+    const char* _name;
+    bool _lastValue = false;
+    FunctionPointerArg1<void, bool> _function;
+};
+
+class ByzanceAnalogInputRegistration {
+public:
+    ByzanceAnalogInputRegistration(const char* number, void (*fptr)(float));
+    const char* getName();
+    void call(float value);
+    float getLastValue();
+protected:
+    const char* _name;
+    float _lastValue = 0.0f;
+    FunctionPointerArg1<void, float> _function;
+};
+
+class ByzanceMessageInputRegistration {
+public:
+    ByzanceMessageInputRegistration(const char* name, void (*fptr)(ByzanceParser*));
+    const char* getName();
+    void call(ByzanceParser* value);
+protected:
+    const char* _name;
+    FunctionPointerArg1<void, ByzanceParser*> _function;
+};
+
+class Byzance {
+
+public:
+
+    static void connect(const char *hostname, const int port = 1883);
+
+    static void addDigitalInputRegistration(ByzanceDigitalInputRegistration *registration);
+    static void digitalOutputSetValue(const char *name, bool value);
+
+    static void addAnalogInputRegistration(ByzanceAnalogInputRegistration *registration);
+    static void analogOutputSetValue(const char *name, float value);
+
+    static void addMessageInputRegistration(ByzanceMessageInputRegistration *registration);
+    static void messageOutputSetValue(const char *name, ByzanceSerializer* serializer);
+protected:
+
+    static void mqttThread(void const *args);
+    static void httpThread(void const *args);
+
+    static void mqttDigitalInputsMessageArrived(MQTT::MessageData& md);
+    static void mqttAnalogInputsMessageArrived(MQTT::MessageData& md);
+    static void mqttMessageInputsMessageArrived(MQTT::MessageData& md);
+
+    static void mqttFirmwareCommandsArrived(MQTT::MessageData& md);
+    static void mqttFirmwareDataArrived(MQTT::MessageData& md);
+
+    static vector<ByzanceDigitalInputRegistration>                      *_digitalInputs;
+    static vector<ByzanceAnalogInputRegistration>                       *_analogInputs;
+    static vector<ByzanceMessageInputRegistration>                      *_messageInputs;
+    static MQTTEthernet                                                 *_ipstack;
+    static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE>  *_client; 
+    static Thread                                                       *_mqttThread;
+    static Thread                                                       *_httpThread;
+    static char                                                         *_macAddress;
+
+    static N25Q064A                                                     *_extflash;
+
+private:
+    Byzance() {};
+    ~Byzance() {};
+};
+
+// static definitions
+vector<ByzanceDigitalInputRegistration>                         *Byzance::_digitalInputs = new vector<ByzanceDigitalInputRegistration>;
+vector<ByzanceAnalogInputRegistration>                          *Byzance::_analogInputs = new vector<ByzanceAnalogInputRegistration>;
+vector<ByzanceMessageInputRegistration>                         *Byzance::_messageInputs = new vector<ByzanceMessageInputRegistration>;
+MQTTEthernet                                                    *Byzance::_ipstack;
+MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE>     *Byzance::_client;
+Thread                                                          *Byzance::_mqttThread;
+Thread                                                          *Byzance::_httpThread;
+char                                                            *Byzance::_macAddress;
+
+N25Q064A                                                        *Byzance::_extflash;
+
+// BEGIN class Byzance 
+// public:
+void Byzance::connect(const char *hostname, const int port) {
+
+    BYZANCE_DEBUG("Byzance init\n");
+
+    #ifdef TARGET_BYZANCE_YODAG2
+        char manID = 33;
+        char memType = 33;
+        char memCap = 33;
+
+        Byzance::_extflash = new N25Q064A(PB_5, PB_4, PB_3, PD_7);
+
+        Byzance::_extflash->get_jedec_id(&manID, &memType, &memCap);
+
+        BYZANCE_DEBUG("manID = %02X, memType = %02X, memCap = %02X\n", manID, memType, memCap);
+    #endif
+
+    Byzance::_ipstack = new MQTTEthernet();
+    Byzance::_macAddress = Byzance::_ipstack->getEth().getMACAddress();
+
+    BYZANCE_DEBUG("IP Address is %s\n", Byzance::_ipstack->getEth().getIPAddress());
+    BYZANCE_DEBUG("MAC Address is %s\n", Byzance::_macAddress);
+
+    Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE>(*Byzance::_ipstack);
+    
+    // Socket connect
+    BYZANCE_DEBUG("Connecting to %s:%d\n", hostname, port);
+    int rc = Byzance::_ipstack->connect(const_cast<char*>(hostname), port);
+    if (rc != 0)
+        BYZANCE_DEBUG("rc from TCP connect is %d\n", rc);
+
+    static char clientId[64];
+    snprintf(clientId, sizeof(clientId), "yoda_%s", Byzance::_macAddress);
+
+    // MQTT Connect
+    MQTTPacket_connectData data = MQTTPacket_connectData_initializer;       
+    data.MQTTVersion = 3;
+    data.clientID.cstring = (char *)clientId;
+    data.username.cstring = (char *)"user"; //TODO: some login
+    data.password.cstring = (char *)"pass"; //TODO: some login
+    if ((rc = Byzance::_client->connect(data)) != 0)
+        BYZANCE_DEBUG("rc from MQTT connect is %d\n", rc);
+    
+    BYZANCE_DEBUG("MQTT connected\n");
+
+    // Subscribe
+    static char digitalInTopic[64];
+    snprintf(digitalInTopic, sizeof(digitalInTopic), "yoda_%s/digital_in/+", Byzance::_macAddress);
+    BYZANCE_DEBUG("Going subscribe topic %s\n", digitalInTopic);
+    if ((rc = Byzance::_client->subscribe(digitalInTopic, MQTT::QOS1, &Byzance::mqttDigitalInputsMessageArrived)) != 0)
+        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+
+    static char analogInTopic[64];
+    snprintf(analogInTopic, sizeof(analogInTopic), "yoda_%s/analog_in/+", Byzance::_macAddress);
+    BYZANCE_DEBUG("Going subscribe topic %s\n", analogInTopic);
+    if ((rc = Byzance::_client->subscribe(analogInTopic, MQTT::QOS1, &Byzance::mqttAnalogInputsMessageArrived)) != 0)
+        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+
+    static char messageInTopic[64];
+    snprintf(messageInTopic, sizeof(messageInTopic), "yoda_%s/message_in/+", Byzance::_macAddress);
+    BYZANCE_DEBUG("Going subscribe topic %s\n", messageInTopic);
+    if ((rc = Byzance::_client->subscribe(messageInTopic, MQTT::QOS1, &Byzance::mqttMessageInputsMessageArrived)) != 0)
+        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+
+    static char firmwareCommandsTopic[64];
+    snprintf(firmwareCommandsTopic, sizeof(firmwareCommandsTopic), "yoda_%s/firmware_command/+", Byzance::_macAddress);
+    BYZANCE_DEBUG("Going subscribe topic %s\n", firmwareCommandsTopic);
+    if ((rc = Byzance::_client->subscribe(firmwareCommandsTopic, MQTT::QOS1, &Byzance::mqttFirmwareCommandsArrived)) != 0)
+        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+
+    static char firmwareDataTopic[64];
+    snprintf(firmwareDataTopic, sizeof(firmwareDataTopic), "yoda_%s/firmware_data/+", Byzance::_macAddress);
+    BYZANCE_DEBUG("Going subscribe topic %s\n", firmwareDataTopic);
+    if ((rc = Byzance::_client->subscribe(firmwareDataTopic, MQTT::QOS1, &Byzance::mqttFirmwareDataArrived)) != 0)
+        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+
+    // Start thread
+    Byzance::_mqttThread = new Thread(&Byzance::mqttThread, NULL, osPriorityLow);
+    Byzance::_httpThread = new Thread(&Byzance::httpThread, NULL, osPriorityLow, 4096);
+}
+
+
+
+void Byzance::addDigitalInputRegistration(ByzanceDigitalInputRegistration *registration) {
+    Byzance::_digitalInputs->push_back(*registration);
+}
+
+void Byzance::digitalOutputSetValue(const char *name, bool value) {
+    char topicName[64];
+    snprintf(topicName, sizeof(topicName), "yoda_%s/digital_out/%s", Byzance::_macAddress, name);
+    BYZANCE_DEBUG("Send message with payload=%d to topic=%s\n", value, topicName);
+    Byzance::_client->publish(topicName, (void*)(value?"1":"0"), 1, MQTT::QOS1);
+}
+
+void Byzance::addAnalogInputRegistration(ByzanceAnalogInputRegistration *registration) {
+    Byzance::_analogInputs->push_back(*registration);
+}
+
+void Byzance::analogOutputSetValue(const char *name, float value) {
+    char topicName[64];
+    snprintf(topicName, sizeof(topicName), "yoda_%s/analog_out/%s", Byzance::_macAddress, name);
+    char val[64];
+    snprintf(val, sizeof(val), "%f", value);
+    BYZANCE_DEBUG("Send message with payload=%d to topic=%s\n", val, topicName);
+    Byzance::_client->publish(topicName, val, strlen(val), MQTT::QOS1);
+}
+
+void Byzance::addMessageInputRegistration(ByzanceMessageInputRegistration *registration) {
+    Byzance::_messageInputs->push_back(*registration);
+}
+
+void Byzance::messageOutputSetValue(const char *name, ByzanceSerializer* serializer) {
+    char topicName[64];
+    snprintf(topicName, sizeof(topicName), "yoda_%s/message_out/%s", Byzance::_macAddress, name);
+    char* payload = serializer->getValue();
+    BYZANCE_DEBUG("Send message with payloadlen=%d to topic=%s\nPayload=", serializer->getValueLen(), topicName);
+    for (int i = 0; i < serializer->getValueLen(); i++) {
+        BYZANCE_DEBUG("%02X ", payload[i]);
+    }
+    BYZANCE_DEBUG("\n");
+    Byzance::_client->publish(topicName, payload, serializer->getValueLen(), MQTT::QOS1);
+}
+
+// protected:
+void Byzance::mqttThread(void const *args) {
+    BYZANCE_UNUSED_ARG(args);
+    while(true) {
+        //BYZANCE_DEBUG("yield\n");
+        BYZANCE_DEBUG("_ipstack.isConnected=%d\n", Byzance::_ipstack->isConnected());
+        if (!Byzance::_client->isConnected()) {
+            BYZANCE_DEBUG("isConnected=false\n");
+            Thread::wait(5000);
+        } else {
+            BYZANCE_DEBUG("isConnected=true\n");
+            Byzance::_client->yield(5000);
+        }
+    }
+}
+
+void Byzance::httpThread(void const *args) {
+    BYZANCE_UNUSED_ARG(args);
+    //listening for http GET request
+
+    BYZANCE_DEBUG("Going make HTTP server\n");
+
+    TCPSocketServer svr;
+    TCPSocketConnection client;
+
+    bool serverIsListened = false;
+    bool clientIsConnected = false;
+
+    if(svr.bind(80)< 0) {
+        BYZANCE_DEBUG("tcp server bind failed.\n");
+        return;
+    } else {
+        BYZANCE_DEBUG("tcp server bind successed.\n");
+        serverIsListened = true;
+    }
+
+    if(svr.listen(10) < 0) {
+        BYZANCE_DEBUG("tcp server listen failed.\n");
+        return;
+    } else {
+        BYZANCE_DEBUG("tcp server is listening...\n");
+    }
+
+    while (serverIsListened) {
+        //blocking mode(never timeout)
+        if(svr.accept(client)<0) {
+            BYZANCE_DEBUG("failed to accept connection.\n");
+        } else {
+            BYZANCE_DEBUG("connection success!\nIP: %s\n",client.get_address());
+            clientIsConnected = true;
+            
+            while(clientIsConnected) {
+                char buffer[1024] = {};
+                switch(client.receive(buffer, 1023)) {
+                    case 0:
+                        BYZANCE_DEBUG("recieved buffer is empty.\n");
+                        clientIsConnected = false;
+                        break;
+                    case -1:
+                        BYZANCE_DEBUG("failed to read data from client.\n");
+                        clientIsConnected = false;
+                        break;
+                    default:
+                        BYZANCE_DEBUG("Recieved Data: %d\n\n%.*s\n",strlen(buffer),strlen(buffer),buffer);
+                        if(buffer[0] == 'G' && buffer[1] == 'E' && buffer[2] == 'T' ) {
+                            BYZANCE_DEBUG("GET request incomming.\n");
+                            if (buffer[3] == ' ' && buffer[4] == '/' && buffer[5] == 'b' && buffer[6] == 't' && buffer[7] == 'n' && buffer[8] == '1') {
+                                char *responseHtml = (char *)"Button triggered.";
+                                char echoHeader[256] = {};
+                                sprintf(echoHeader,"HTTP/1.1 303 See Other\n\rLocation: /\n\rContent-Length: %d\n\rContent-Type: text\n\rConnection: Close\n\r\n\r",strlen(responseHtml));
+                                client.send(echoHeader,strlen(echoHeader));
+                                client.send(responseHtml,strlen(responseHtml));
+                                clientIsConnected = false;
+                                BYZANCE_DEBUG("btn1 done.\n");
+                                Byzance::digitalOutputSetValue("10", true);
+                                Byzance::digitalOutputSetValue("10", false);
+                            } else {
+                                //setup http response header & data
+                                char responseHtml[2048] = {};
+                                sprintf(responseHtml,
+                                    "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Byznce Yoda G2</title></head>"
+                                    "<body style=\"background-color: #159ab5; color: white; text-align: center; font-family: sans-serif; text-shadow: 0px 0px 7px #222;\">"
+                                    "<h1 style=\"text-align: center; font-family: sans-serif;\">Byzance Yoda G2</h1>"
+                                    "<a href=\"/btn1\" style=\"display: inline-block; width: 200px; height: 40px; background-color: seagreen; box-shadow: 0 0 10px #111; color: white; text-decoration: none; font-family: sans-serif; line-height: 40px; font-size: 22px;\">Klikni!</a>"
+                                    "<br>"
+                                    "<h2>Registred inputs:</h2>"
+                                    "<table style=\"display:inline-block;\">");
+                                for(unsigned int i=0; i<Byzance::_digitalInputs->size(); ++i) {
+                                    sprintf(responseHtml + strlen(responseHtml),
+                                        "<tr><td style=\"text-align: right;\">Digital input %s =</td><td>%s</td></tr>",
+                                        (*Byzance::_digitalInputs)[i].getName(),
+                                        (*Byzance::_digitalInputs)[i].getLastValue()?"<span style=\"color:lime;\">true</span>":"<span style=\"color:red;\">false</span>"
+                                    );
+                                }
+                                for(unsigned int i=0; i<Byzance::_analogInputs->size(); ++i) {
+                                    sprintf(responseHtml + strlen(responseHtml),
+                                        "<tr><td style=\"text-align: right;\">Analog input %s =</td><td><span style=\"color:pink;\">%f</span></td></tr>",
+                                        (*Byzance::_analogInputs)[i].getName(),
+                                        (*Byzance::_analogInputs)[i].getLastValue()
+                                    );
+                                }
+                                sprintf(responseHtml + strlen(responseHtml),
+                                    "</table>"
+                                    "<h2>Request:</h2>"
+                                    "<pre style=\"border: 1px solid black; background-color: #222; color: silver; display: inline-block; width: 50%%; overflow: scroll; text-align: left; padding: 10px; box-shadow: 0 0 10px #111;\">%s</pre>"
+                                    "</body></html>",
+                                    buffer);
+                                char echoHeader[256] = {};
+                                sprintf(echoHeader,"HTTP/1.1 200 OK\n\rContent-Length: %d\n\rContent-Type: text\n\rConnection: Close\n\r\n\r",strlen(responseHtml));
+                                client.send(echoHeader,strlen(echoHeader));
+                                client.send(responseHtml,strlen(responseHtml));
+                                clientIsConnected = false;
+                                BYZANCE_DEBUG("echo back done.\n");
+                            }
+                        }
+                        break;
+                }
+            }
+            BYZANCE_DEBUG("close connection.\ntcp server is listening...\n");
+            client.close();
+        }
+    }
+}
+
+void Byzance::mqttDigitalInputsMessageArrived(MQTT::MessageData& md) {
+    MQTT::Message &message = md.message;
+    BYZANCE_DEBUG("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
+    BYZANCE_DEBUG("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
+    BYZANCE_DEBUG("Payload %.*s\n", message.payloadlen, (char*)message.payload);
+
+    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+
+    string name = topicName.substr(topicName.rfind("/") + 1);
+
+    BYZANCE_DEBUG("name=%s\n", name.c_str());
+
+    char firstPayloadChar = ((char*)message.payload)[0];
+    BYZANCE_DEBUG("firstPayloadChar=%c\n", firstPayloadChar);
+
+    bool val = !(firstPayloadChar == '0' || firstPayloadChar == 'f' || firstPayloadChar == 'F');
+
+    for(unsigned int i=0; i<Byzance::_digitalInputs->size(); ++i) {
+        if (strcmp((*Byzance::_digitalInputs)[i].getName(), name.c_str()) == 0) {
+            (*Byzance::_digitalInputs)[i].call(val);
+        }
+    }
+}
+
+void Byzance::mqttAnalogInputsMessageArrived(MQTT::MessageData& md) {
+    MQTT::Message &message = md.message;
+    BYZANCE_DEBUG("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
+    BYZANCE_DEBUG("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
+    BYZANCE_DEBUG("Payload %.*s\n", message.payloadlen, (char*)message.payload);
+
+    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+
+    string name = topicName.substr(topicName.rfind("/") + 1);
+
+    BYZANCE_DEBUG("name=%s\n", name.c_str());
+
+    char value[64];
+    strncpy(value, (char*)message.payload, message.payloadlen);
+    value[message.payloadlen] = '\0';
+
+    float val = atof(value);
+
+    BYZANCE_DEBUG("val=%f\n", val);
+
+    for(unsigned int i=0; i<Byzance::_analogInputs->size(); ++i) {
+        if (strcmp((*Byzance::_analogInputs)[i].getName(), name.c_str()) == 0) {
+            (*Byzance::_analogInputs)[i].call(val);
+        }
+    }
+}
+
+void Byzance::mqttMessageInputsMessageArrived(MQTT::MessageData& md) {
+    MQTT::Message &message = md.message;
+    BYZANCE_DEBUG("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
+    BYZANCE_DEBUG("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
+    BYZANCE_DEBUG("Payload %.*s\n", message.payloadlen, (char*)message.payload);
+
+    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+
+    string name = topicName.substr(topicName.rfind("/") + 1);
+
+    BYZANCE_DEBUG("name=%s\n", name.c_str());
+
+    for(unsigned int i=0; i<Byzance::_messageInputs->size(); ++i) {
+        if (strcmp((*Byzance::_messageInputs)[i].getName(), name.c_str()) == 0) {
+            ByzanceParser* bp = new ByzanceParser((char*)message.payload, message.payloadlen);
+            (*Byzance::_messageInputs)[i].call(bp);
+            delete bp;
+        }
+    }
+}
+
+void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
+    MQTT::Message &message = md.message;
+
+    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+
+    string command = topicName.substr(topicName.rfind("/") + 1);
+
+    BYZANCE_DEBUG("Firmware command=%s ", command.c_str());
+    BYZANCE_DEBUG("data=%.*s\n", message.payloadlen, (char*)message.payload);
+
+    char responseTopicName[64];
+
+    if (strcmp("start_update", command.c_str()) == 0) {
+
+        string sizeString((char*) message.payload, message.payloadlen);
+
+        uint32_t size = atoi(sizeString.c_str());
+
+        char writeBuffer[256];
+
+        BYZANCE_DEBUG("size = %d\n", size);
+
+        Byzance::_extflash->eraseSector(4096*2048-10);
+
+        // zapiseme boot flag
+        writeBuffer[0] = 0x00;
+        writeBuffer[1] = 0x00;
+        writeBuffer[2] = 0x00;
+        writeBuffer[3] = 0x01;
+
+        // zapiseme size
+        memcpy((writeBuffer+4), &size, 4);
+
+        Byzance::_extflash->write(32767*256, writeBuffer, sizeof(writeBuffer));
+
+        // jdeme smazat misto pro program v ext pameti
+
+        uint32_t eraseSectorsCount = (size/4096)+1;
+
+        for (uint32_t i = 0; i < eraseSectorsCount; i++) {
+            Byzance::_extflash->eraseSector(i*4096);
+        }
+
+        BYZANCE_DEBUG("smazano sectoru = %d\n", eraseSectorsCount);
+
+        snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/firmware_command/start_update_ok", Byzance::_macAddress);
+        char payload[0];
+        Byzance::_client->publish(responseTopicName, payload, 0, MQTT::QOS1);
+
+    }
+
+    if (strcmp("restart", command.c_str()) == 0) {
+
+        BYZANCE_DEBUG("!!!RESTART!!!\n");
+
+        wait_ms(100);
+
+        HAL_NVIC_SystemReset();
+
+    }
+}
+
+void Byzance::mqttFirmwareDataArrived(MQTT::MessageData& md) {
+    MQTT::Message &message = md.message;
+
+    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+    string name = topicName.substr(topicName.rfind("/") + 1);
+
+    uint32_t part = atoi(name.c_str());
+
+    BYZANCE_DEBUG("Firmware data part=%d data=", part);
+    for (uint32_t i = 0; i < message.payloadlen; i++) {
+        BYZANCE_DEBUG("%02X ", ((char*)message.payload)[i]);
+    }
+    BYZANCE_DEBUG("\n");
+
+    Byzance::_extflash->write((part*256), (char*)message.payload, message.payloadlen);
+
+    BYZANCE_DEBUG("Flash zapsana\n");
+
+    char responseTopicName[64];
+    snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/firmware_command/data_ok", Byzance::_macAddress);
+    char payload[0];
+    Byzance::_client->publish(responseTopicName, payload, 0, MQTT::QOS1);
+
+}
+
+// END class Byzance
+
+// BEGIN class ByzanceDigitalInputRegistration
+ByzanceDigitalInputRegistration::ByzanceDigitalInputRegistration(const char* name, void (*fptr)(bool)) {
+    _name = name;
+    _function.attach(fptr);
+    Byzance::addDigitalInputRegistration(this);
+}
+
+const char* ByzanceDigitalInputRegistration::getName() {
+    return _name;
+}
+
+void ByzanceDigitalInputRegistration::call(bool value) {
+    _lastValue = value;
+    _function.call(value);
+}
+
+bool ByzanceDigitalInputRegistration::getLastValue() {
+    return _lastValue;
+}
+// END class ByzanceDigitalInputRegistration
+
+// BEGIN class ByzanceAnalogInputRegistration
+ByzanceAnalogInputRegistration::ByzanceAnalogInputRegistration(const char* name, void (*fptr)(float)) {
+    _name = name;
+    _function.attach(fptr);
+    Byzance::addAnalogInputRegistration(this);
+}
+
+const char* ByzanceAnalogInputRegistration::getName() {
+    return _name;
+}
+
+void ByzanceAnalogInputRegistration::call(float value) {
+    _lastValue = value;
+    _function.call(value);
+}
+
+float ByzanceAnalogInputRegistration::getLastValue() {
+    return _lastValue;
+}
+// END class ByzanceAnalogInputRegistration
+
+// BEGIN class ByzanceMessageInputRegistration
+ByzanceMessageInputRegistration::ByzanceMessageInputRegistration(const char* name, void (*fptr)(ByzanceParser*)) {
+    _name = name;
+    _function.attach(fptr);
+    Byzance::addMessageInputRegistration(this);
+}
+
+const char* ByzanceMessageInputRegistration::getName() {
+    return _name;
+}
+
+void ByzanceMessageInputRegistration::call(ByzanceParser* value) {
+    _function.call(value);
+}
+// END class ByzanceMessageInputRegistration
+
+#endif

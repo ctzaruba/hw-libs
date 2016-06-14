@@ -1,0 +1,285 @@
+# Byzance makefile
+
+# commands:
+# find all .o   :: find . -maxdepth 15 -iname "*.o" -exec echo {} \;
+# find all dirs :: find . -maxdepth 15 -type d -exec echo {} \;
+# rm all temps  :: find . -name ".temp" -depth -exec rm -rf {} \;
+# rm all builded  :: find . -name "*.BYZANCE_YODAG2.*" -depth -exec rm -rf {} \;
+
+
+ifndef BUILD_ID
+  $(error BUILD_ID is not set)
+endif
+
+ifndef BUILD_TARGET
+  $(error BUILD_TARGET is not set)
+endif
+
+PROJECT = $(BUILD_ID)
+OBJECTS = ./$(BUILD_ID).o
+
+ifeq ($(USING_FLODER_MAIN), 1)
+  PROJECT = $(BUILD_ID)/main
+  OBJECTS = ./$(BUILD_ID)/main.o
+endif
+
+LIBRARIES = -lmbed
+SYS_OBJECTS = 
+INCLUDE_PATHS = -I. -I./_libs_/mbed
+
+## MBED begin
+
+ifeq ($(BUILD_TARGET), NUCLEO_L053R8)
+  CORTEX = M0P
+  TARGET_CC_SYMBOLS = -DTARGET_STM -DTARGET_NUCLEO_L053R8 -DTARGET_STM32L0 -DTARGET_STM32L053R8
+  SYS_OBJECTS += ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/board.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/cmsis_nvic.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/hal_tick.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/mbed_overrides.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/retarget.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/startup_stm32l053xx.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_adc.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_adc_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_comp.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_comp_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_cortex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_crc.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_crc_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_cryp.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_cryp_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_dac.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_dac_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_dma.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_firewall.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_flash.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_flash_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_flash_ramfunc.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_gpio.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_i2c.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_i2c_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_i2s.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_irda.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_iwdg.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_lcd.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_lptim.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_pcd.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_pcd_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_pwr.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_pwr_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_rcc.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_rcc_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_rng.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_rtc.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_rtc_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_smartcard.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_smartcard_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_smbus.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_spi.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_tim.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_tim_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_tsc.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_uart.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_uart_ex.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_usart.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/stm32l0xx_hal_wwdg.o ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/system_stm32l0xx.o
+  INCLUDE_PATHS += -I./_libs_/mbed/TARGET_NUCLEO_L053R8 -I./_libs_/mbed/TARGET_NUCLEO_L053R8/TARGET_STM -I./_libs_/mbed/TARGET_NUCLEO_L053R8/TARGET_STM/TARGET_STM32L0 -I./_libs_/mbed/TARGET_NUCLEO_L053R8/TARGET_STM/TARGET_STM32L0/TARGET_NUCLEO_L053R8 -I./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM
+  LIBRARY_PATHS = -L./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM
+  LINKER_SCRIPT = ./_libs_/mbed/TARGET_NUCLEO_L053R8/TOOLCHAIN_GCC_ARM/STM32L053X8.ld
+endif
+
+ifeq ($(BUILD_TARGET), NUCLEO_F411RE)
+  CORTEX = M4
+  TARGET_CC_SYMBOLS = -DTARGET_STM -DTARGET_NUCLEO_F411RE -DTARGET_STM32F4 -DTARGET_STM32F411RE
+  SYS_OBJECTS += ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/board.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/cmsis_nvic.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/hal_tick.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/mbed_overrides.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/retarget.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/startup_stm32f411xe.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_adc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_adc_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_can.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cec.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cortex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_crc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cryp.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cryp_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dac.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dac_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dcmi.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dcmi_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma2d.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dsi.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_eth.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash_ramfunc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_fmpi2c.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_fmpi2c_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_gpio.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hash.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hash_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hcd.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2c.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2c_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2s.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2s_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_irda.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_iwdg.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_lptim.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_ltdc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_ltdc_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_msp_template.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_nand.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_nor.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pccard.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pcd.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pcd_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pwr.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pwr_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_qspi.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rcc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rcc_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rng.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rtc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rtc_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sai.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sai_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sd.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sdram.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_smartcard.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_spdifrx.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_spi.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sram.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_tim.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_tim_ex.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_uart.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_usart.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_wwdg.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_fmc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_fsmc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_sdmmc.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_usb.o ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/system_stm32f4xx.o
+  INCLUDE_PATHS += -I./_libs_/mbed/TARGET_NUCLEO_F411RE -I./_libs_/mbed/TARGET_NUCLEO_F411RE/TARGET_STM -I./_libs_/mbed/TARGET_NUCLEO_F411RE/TARGET_STM/TARGET_STM32F4 -I./_libs_/mbed/TARGET_NUCLEO_F411RE/TARGET_STM/TARGET_STM32F4/TARGET_NUCLEO_F411RE -I./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM
+  LIBRARY_PATHS = -L./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM 
+  LINKER_SCRIPT = ./_libs_/mbed/TARGET_NUCLEO_F411RE/TOOLCHAIN_GCC_ARM/STM32F411XE.ld
+endif
+
+ifeq ($(BUILD_TARGET), NUCLEO_F429ZI)
+  CORTEX = M4
+  TARGET_CC_SYMBOLS = -DTARGET_STM -DTARGET_NUCLEO_F426ZI -DTARGET_STM32F4 -DTARGET_STM32F426ZI
+  SYS_OBJECTS += ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/board.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/cmsis_nvic.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/hal_tick.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/mbed_overrides.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/retarget.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/startup_stm32f429xx.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_adc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_adc_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_can.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cec.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cortex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_crc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cryp.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cryp_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dac.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dac_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dcmi.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dcmi_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma2d.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dsi.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_eth.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash_ramfunc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_fmpi2c.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_fmpi2c_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_gpio.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hash.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hash_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hcd.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2c.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2c_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2s.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2s_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_irda.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_iwdg.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_lptim.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_ltdc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_ltdc_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_msp_template.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_nand.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_nor.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pccard.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pcd.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pcd_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pwr.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pwr_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_qspi.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rcc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rcc_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rng.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rtc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rtc_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sai.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sai_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sd.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sdram.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_smartcard.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_spdifrx.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_spi.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sram.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_tim.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_tim_ex.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_uart.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_usart.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_wwdg.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_fmc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_fsmc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_sdmmc.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_usb.o ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/system_stm32f4xx.o
+  INCLUDE_PATHS += -I./_libs_/mbed/TARGET_NUCLEO_F429ZI -I./_libs_/mbed/TARGET_NUCLEO_F429ZI/TARGET_STM -I./_libs_/mbed/TARGET_NUCLEO_F429ZI/TARGET_STM/TARGET_STM32F4 -I./_libs_/mbed/TARGET_NUCLEO_F429ZI/TARGET_STM/TARGET_STM32F4/TARGET_NUCLEO_F429ZI -I./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM
+  LIBRARY_PATHS = -L./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM 
+  LINKER_SCRIPT = ./_libs_/mbed/TARGET_NUCLEO_F429ZI/TOOLCHAIN_GCC_ARM/STM32F429ZI.ld
+endif
+
+ifeq ($(BUILD_TARGET), DISCO_F407VG)
+  CORTEX = M4
+  TARGET_CC_SYMBOLS = -DTARGET_STM -DTARGET_DISCO_F407VG -DTARGET_STM32F4 -DTARGET_STM32F407VG
+  SYS_OBJECTS += ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/board.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/cmsis_nvic.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/hal_tick.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/mbed_overrides.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/retarget.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/startup_stm32f407xx.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_adc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_adc_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_can.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cec.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cortex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_crc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cryp.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cryp_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dac.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dac_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dcmi.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dcmi_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma2d.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dsi.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_eth.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash_ramfunc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_fmpi2c.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_fmpi2c_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_gpio.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hash.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hash_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hcd.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2c.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2c_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2s.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2s_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_irda.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_iwdg.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_lptim.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_ltdc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_ltdc_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_msp_template.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_nand.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_nor.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pccard.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pcd.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pcd_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pwr.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pwr_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_qspi.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rcc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rcc_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rng.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rtc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rtc_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sai.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sai_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sd.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sdram.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_smartcard.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_spdifrx.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_spi.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sram.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_tim.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_tim_ex.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_uart.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_usart.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_wwdg.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_fmc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_fsmc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_sdmmc.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_usb.o ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/system_stm32f4xx.o
+  INCLUDE_PATHS += -I./_libs_/mbed/TARGET_DISCO_F407VG -I./_libs_/mbed/TARGET_DISCO_F407VG/TARGET_STM -I./_libs_/mbed/TARGET_DISCO_F407VG/TARGET_STM/TARGET_STM32F4 -I./_libs_/mbed/TARGET_DISCO_F407VG/TARGET_STM/TARGET_STM32F4/TARGET_DISCO_F407VG -I./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM
+  LIBRARY_PATHS = -L./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM 
+  LINKER_SCRIPT = ./_libs_/mbed/TARGET_DISCO_F407VG/TOOLCHAIN_GCC_ARM/STM32F407XG.ld
+endif
+
+ifeq ($(BUILD_TARGET), BYZANCE_YODAG2)
+  CORTEX = M4
+  TARGET_CC_SYMBOLS = -DTARGET_STM -DTARGET_BYZANCE_YODAG2 -DTARGET_STM32F4 -DTARGET_STM32F407VG
+  SYS_OBJECTS += ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/board.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/cmsis_nvic.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/hal_tick.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/mbed_overrides.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/retarget.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/startup_stm32f407xx.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_adc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_adc_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_can.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cec.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cortex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_crc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cryp.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_cryp_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dac.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dac_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dcmi.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dcmi_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma2d.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dma_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_dsi.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_eth.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_flash_ramfunc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_fmpi2c.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_fmpi2c_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_gpio.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hash.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hash_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_hcd.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2c.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2c_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2s.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_i2s_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_irda.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_iwdg.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_lptim.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_ltdc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_ltdc_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_msp_template.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_nand.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_nor.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pccard.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pcd.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pcd_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pwr.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_pwr_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_qspi.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rcc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rcc_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rng.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rtc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_rtc_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sai.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sai_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sd.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sdram.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_smartcard.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_spdifrx.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_spi.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_sram.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_tim.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_tim_ex.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_uart.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_usart.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_hal_wwdg.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_fmc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_fsmc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_sdmmc.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/stm32f4xx_ll_usb.o ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/system_stm32f4xx.o
+  INCLUDE_PATHS += -I./_libs_/mbed/TARGET_BYZANCE_YODAG2 -I./_libs_/mbed/TARGET_BYZANCE_YODAG2/TARGET_STM -I./_libs_/mbed/TARGET_BYZANCE_YODAG2/TARGET_STM/TARGET_STM32F4 -I./_libs_/mbed/TARGET_BYZANCE_YODAG2/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_YODAG2 -I./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM
+  LIBRARY_PATHS = -L./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM 
+  LINKER_SCRIPT = ./_libs_/mbed/TARGET_BYZANCE_YODAG2/TOOLCHAIN_GCC_ARM/STM32F407XG_offset.ld
+endif
+
+ifndef CORTEX
+  $(error BUILD_TARGET not exist)
+endif
+
+## MBED end
+
+## Include definitions begin
+#ADD_ETH = 0
+#ADD_RTOS = 0
+#ADD_BYZANCE = 0
+#ADD_MQTT = 0
+
+ifeq ($(INCLUDE_RTOS), 1)
+  ADD_RTOS = 1
+endif
+
+ifeq ($(INCLUDE_ETHERNETINTERFACE), 1)
+  ADD_ETH = 1
+  ADD_RTOS = 1
+endif
+ifeq ($(INCLUDE_ENDPOINT), 1)
+  ADD_ETH = 1
+  ADD_RTOS = 1
+endif
+ifeq ($(INCLUDE_SOCKET), 1)
+  ADD_ETH = 1
+  ADD_RTOS = 1
+endif
+ifeq ($(INCLUDE_TCPSOCKETCONNECTION), 1)
+  ADD_ETH = 1
+  ADD_RTOS = 1
+endif
+ifeq ($(INCLUDE_TCPSOCKETSERVER), 1)
+  ADD_ETH = 1
+  ADD_RTOS = 1
+endif
+ifeq ($(INCLUDE_UDPSOCKET), 1)
+  ADD_ETH = 1
+  ADD_RTOS = 1
+endif
+
+ifeq ($(INCLUDE_BYZANCE), 1)
+  ADD_ETH = 1
+  ADD_RTOS = 1
+  ADD_MQTT = 1
+  ADD_BYZANCE = 1
+endif
+
+## Include definitions begin
+
+# ETH begin
+ifeq ($(ADD_ETH), 1)
+  LIBRARIES += -leth
+  LIBRARY_PATHS += -L./_libs_/net/eth/TARGET_$(BUILD_TARGET)/TOOLCHAIN_GCC_ARM
+  INCLUDE_PATHS += -I./_libs_/net/eth -I./_libs_/net/eth/EthernetInterface -I./_libs_/net/eth/lwip -I./_libs_/net/eth/lwip/include -I./_libs_/net/eth/lwip/include/ipv4 -I./_libs_/net/eth/lwip/include/ipv4/lwip -I./_libs_/net/eth/lwip/include/lwip -I./_libs_/net/eth/lwip/include/netif -I./_libs_/net/eth/lwip/netif -I./_libs_/net/eth/lwip/netif/ppp -I./_libs_/net/eth/lwip-eth -I./_libs_/net/eth/lwip-eth/arch -I./_libs_/net/eth/lwip-eth/arch/TARGET_STM -I./_libs_/net/eth/lwip-sys -I./_libs_/net/eth/lwip-sys/arch -I./_libs_/net/eth/Socket
+endif
+# ETH end
+
+# MBED_RTOS begin
+ifeq ($(ADD_RTOS), 1)
+  LIBRARIES += -lrtos -lrtx
+  LIBRARY_PATHS += -L./_libs_/rtos/TARGET_$(BUILD_TARGET)/TOOLCHAIN_GCC_ARM
+  INCLUDE_PATHS += -I./_libs_/rtos -I./_libs_/rtos/TARGET_CORTEX_M
+endif
+# MBED_RTOS end
+
+# DSP begin
+ifeq ($(ADD_DSP), 1)
+  LIBRARIES += -ldsp -lcmsis_dsp
+  LIBRARY_PATHS += -L./_libs_/dsp/TARGET_$(BUILD_TARGET)/TOOLCHAIN_GCC_ARM
+  INCLUDE_PATHS += -I./_libs_/dsp
+endif
+# DSP end
+
+# FAT begin
+ifeq ($(ADD_FAT), 1)
+  LIBRARIES += -lfat
+  LIBRARY_PATHS += -L./_libs_/fat/TARGET_$(BUILD_TARGET)/TOOLCHAIN_GCC_ARM
+  INCLUDE_PATHS += -I./_libs_/fat -I./_libs_/ChaN
+endif
+# FAT end
+
+# USB begin
+ifeq ($(ADD_USB), 1)
+  LIBRARIES += -lUSBDevice
+  LIBRARY_PATHS += -L./_libs_/usb/TARGET_$(BUILD_TARGET)/TOOLCHAIN_GCC_ARM
+  INCLUDE_PATHS += -I./_libs_/usb -I./_libs_/usb/USBAudio -I./_libs_/usb/USBDevice -I./_libs_/usb/USBHID -I./_libs_/usb/USBMIDI -I./_libs_/usb/USBMSD -I./_libs_/usb/USBSerial
+endif
+# USB end
+
+# USB_HOST begin
+ifeq ($(ADD_USB_HOST), 1)
+  LIBRARIES += -lUSBHOST
+  LIBRARY_PATHS += -L./_libs_/usb_host/TARGET_$(BUILD_TARGET)/TOOLCHAIN_GCC_ARM
+  INCLUDE_PATHS += -I./_libs_/usb_host -I./_libs_/usb_host/USBHost -I./_libs_/usb_host/USBHost3GModule -I./_libs_/usb_host/USBHostHID -I./_libs_/usb_host/USBHostHub -I./_libs_/usb_host/USBHostMIDI -I./_libs_/usb_host/USBHostMSD -I./_libs_/usb_host/USBHostSerial
+endif
+# USB_HOST end
+
+# MQTT begin
+ifeq ($(ADD_MQTT), 1)
+  SYS_OBJECTS += ./_libs_/mqtt/MQTTPacket/MQTTConnectClient.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTConnectServer.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTDeserializePublish.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTFormat.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTPacket.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTSerializePublish.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTSubscribeClient.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTSubscribeServer.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTUnsubscribeClient.$(BUILD_TARGET).o ./_libs_/mqtt/MQTTPacket/MQTTUnsubscribeServer.$(BUILD_TARGET).o
+  INCLUDE_PATHS += -I./_libs_/mqtt -I./_libs_/mqtt/FP -I./_libs_/mqtt/MQTTPacket
+endif
+# MQTT end
+
+# BYZANCE begin
+ifeq ($(ADD_BYZANCE), 1)
+  SYS_OBJECTS += ./_libs_/byzance/flash_mbed.$(BUILD_TARGET).o
+  INCLUDE_PATHS += -I./_libs_/byzance
+endif
+# BYZANCE end
+
+OBJECTS += $(addprefix ./$(BUILD_ID)/,$(addsuffix .include.o,$(BUILD_INCLUDES)))
+INCLUDE_PATHS += -I./$(BUILD_ID)
+
+GCC_BIN =
+
+###############################################################################
+AS      = $(GCC_BIN)arm-none-eabi-as
+CC      = $(GCC_BIN)arm-none-eabi-gcc
+CPP     = $(GCC_BIN)arm-none-eabi-g++
+LD      = $(GCC_BIN)arm-none-eabi-gcc
+OBJCOPY = $(GCC_BIN)arm-none-eabi-objcopy
+OBJDUMP = $(GCC_BIN)arm-none-eabi-objdump
+SIZE    = $(GCC_BIN)arm-none-eabi-size
+
+# CORTEX SELECT
+ifeq ($(CORTEX), M0P)
+  CPU = -mcpu=cortex-m0plus -mthumb
+  CC_FLAGS = $(CPU) -c -g -fno-common -fmessage-length=0 -Wall -Wextra -fno-exceptions -ffunction-sections -fdata-sections -fomit-frame-pointer -MMD -MP
+  CC_SYMBOLS = $(TARGET_CC_SYMBOLS) -DTARGET_FF_ARDUINO -DTOOLCHAIN_GCC_ARM -DTOOLCHAIN_GCC -DTARGET_CORTEX_M -DTARGET_LIKE_MBED -DTARGET_M0P -D__MBED__=1 -DTARGET_FF_MORPHO -D__CORTEX_M0PLUS -DTARGET_LIKE_CORTEX_M0 -DARM_MATH_CM0PLUS
+
+  LD_FLAGS = $(CPU) -Wl,--gc-sections --specs=nano.specs -Wl,--wrap,main -Wl,-Map=$(PROJECT).map,--cref
+  LD_SYS_LIBS = -lstdc++ -lsupc++ -lm -lc -lgcc -lnosys
+endif
+
+ifeq ($(CORTEX), M4)
+  CPU = -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=softfp 
+  CC_FLAGS = $(CPU) -c -g -fno-common -fmessage-length=0 -Wall -Wextra -fno-exceptions -ffunction-sections -fdata-sections -fomit-frame-pointer -MMD -MP
+  CC_SYMBOLS = $(TARGET_CC_SYMBOLS) -DTARGET_FF_ARDUINO -DTOOLCHAIN_GCC_ARM -D__CORTEX_M4 -DTARGET_LIKE_MBED -DTARGET_CORTEX_M -D__FPU_PRESENT=1 -DTARGET_LIKE_CORTEX_M4 -DTARGET_M4 -D__MBED__=1 -DTARGET_FF_MORPHO -DTOOLCHAIN_GCC -DARM_MATH_CM4 
+
+  LD_FLAGS = $(CPU) -Wl,--gc-sections --specs=nano.specs -Wl,--wrap,main -Wl,-Map=$(PROJECT).map,--cref
+  LD_SYS_LIBS = -lstdc++ -lsupc++ -lm -lc -lgcc -lnosys
+endif
+
+ADD_PRINTF_SCANF_FLOAT = 1
+ifeq ($(ADD_PRINTF_SCANF_FLOAT), 1)
+  LD_FLAGS += -u _printf_float -u _scanf_float
+endif
+
+CC_FLAGS += -O1
+
+.PHONY: all clean lst size
+
+all: $(PROJECT).bin $(PROJECT).hex size done
+
+
+clean:
+	rm -f $(PROJECT).bin $(PROJECT).elf $(PROJECT).hex $(PROJECT).map $(PROJECT).lst $(OBJECTS) $(DEPS)
+
+
+$(PROJECT).o: $(PROJECT).cpp
+	$(CPP) $(CC_FLAGS) $(CC_SYMBOLS) -std=gnu++11 -fno-rtti $(INCLUDE_PATHS) -o $@ $<
+
+%.$(BUILD_TARGET).o: %.asm
+	$(CC) $(CPU) -c -x assembler-with-cpp -o $@ $<
+%.$(BUILD_TARGET).o: %.s
+	$(CC) $(CPU) -c -x assembler-with-cpp -o $@ $<
+%.$(BUILD_TARGET).o: %.S
+	$(CC) $(CPU) -c -x assembler-with-cpp -o $@ $<
+
+%.$(BUILD_TARGET).o: %.c
+	$(CC)  $(CC_FLAGS) $(CC_SYMBOLS) -std=gnu11 $(INCLUDE_PATHS) -o $@ $<
+
+%.$(BUILD_TARGET).o: %.cpp
+	$(CPP) $(CC_FLAGS) $(CC_SYMBOLS) -std=gnu++11 -fno-rtti $(INCLUDE_PATHS) -o $@ $<
+
+%.include.o: %.c
+	$(CC)  $(CC_FLAGS) $(CC_SYMBOLS) -std=gnu11 $(INCLUDE_PATHS) -o $@ $<
+
+%.include.o: %.cpp
+	$(CPP) $(CC_FLAGS) $(CC_SYMBOLS) -std=gnu++11 -fno-rtti $(INCLUDE_PATHS) -o $@ $<
+
+
+$(PROJECT).elf: $(OBJECTS) $(SYS_OBJECTS)
+	$(LD) $(LD_FLAGS) -T$(LINKER_SCRIPT) $(LIBRARY_PATHS) -o $@ $^ $(LIBRARIES) $(LD_SYS_LIBS) $(LIBRARIES) $(LD_SYS_LIBS)
+
+
+$(PROJECT).bin: $(PROJECT).elf
+	$(OBJCOPY) -O binary $< $@
+
+$(PROJECT).hex: $(PROJECT).elf
+	@$(OBJCOPY) -O ihex $< $@
+
+$(PROJECT).lst: $(PROJECT).elf
+	@$(OBJDUMP) -Sdh $< > $@
+
+lst: $(PROJECT).lst
+
+size: $(PROJECT).elf
+	$(SIZE) $(PROJECT).elf
+
+done:
+	@echo "Build done"
+
+DEPS = $(OBJECTS:.o=.d) $(SYS_OBJECTS:.o=.d)
+-include $(DEPS)
+
+
