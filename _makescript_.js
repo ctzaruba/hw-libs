@@ -94,7 +94,7 @@ if (command == "all") {
     includesNamesFinal = includesNamesFinal.join(" ");
     includes = includes.join(" ");
 
-    var makeCommand = "make -f _makefile_ BUILD_ID="+project+" BUILD_TARGET="+target+" USING_FLODER_MAIN=1 BUILD_INCLUDES=\""+includes+"\" "+includesNamesFinal;
+    var makeCommand = "make -f _makefile_ BUILD_ID="+project+" BUILD_TARGET="+target+" USING_FLODER_MAIN=1 CUSTOM_BUILD_ID=RND_BUILD_ID_"+Math.round(Math.random()*1000)+" BUILD_INCLUDES=\""+includes+"\" "+includesNamesFinal;
 
     console.log("MAKE COMMAND: "+makeCommand);
 

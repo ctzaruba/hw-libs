@@ -18,10 +18,18 @@ using namespace std;
 #define MQTTCLIENT_QOS2 0
 
 #define MQTT_MAX_PACKET_SIZE 330 // 330 packet size = 256 data + 64 topic + 10 MQTT headers
+#define MQTT_MAX_MESSAGE_HANDLERS 10
 
 #if !defined(BYZANCE_DEBUG)
     #define BYZANCE_DEBUG(...) {}
 #endif
+
+#if !defined(__BUILD_ID__)
+    #define __BUILD_ID__ UNKNOWN_BUILD_ID
+#endif
+
+#define STRINGIFY(x) #x
+#define TOSTRING(x) STRINGIFY(x)
 
 #define DEBUG BYZANCE_DEBUG
 #define LOG BYZANCE_DEBUG
@@ -597,6 +605,9 @@ public:
     static void messageOutputSetValue(const char *name, ByzanceSerializer* serializer);
 protected:
 
+    static void mqttSendState();
+    static void mqttSendInitState();
+
     static void mqttThread(void const *args);
     static void httpThread(void const *args);
 
@@ -607,16 +618,18 @@ protected:
     static void mqttFirmwareCommandsArrived(MQTT::MessageData& md);
     static void mqttFirmwareDataArrived(MQTT::MessageData& md);
 
-    static vector<ByzanceDigitalInputRegistration>                      *_digitalInputs;
-    static vector<ByzanceAnalogInputRegistration>                       *_analogInputs;
-    static vector<ByzanceMessageInputRegistration>                      *_messageInputs;
-    static MQTTEthernet                                                 *_ipstack;
-    static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE>  *_client; 
-    static Thread                                                       *_mqttThread;
-    static Thread                                                       *_httpThread;
-    static char                                                         *_macAddress;
+    static void mqttCommandsArrived(MQTT::MessageData& md);
 
-    static N25Q064A                                                     *_extflash;
+    static vector<ByzanceDigitalInputRegistration>                                                  *_digitalInputs;
+    static vector<ByzanceAnalogInputRegistration>                                                   *_analogInputs;
+    static vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
+    static MQTTEthernet                                                                             *_ipstack;
+    static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>   *_client; 
+    static Thread                                                                                   *_mqttThread;
+    static Thread                                                                                   *_httpThread;
+    static char                                                                                     *_macAddress;
+
+    static N25Q064A                                                                                 *_extflash;
 
 private:
     Byzance() {};
@@ -624,16 +637,16 @@ private:
 };
 
 // static definitions
-vector<ByzanceDigitalInputRegistration>                         *Byzance::_digitalInputs = new vector<ByzanceDigitalInputRegistration>;
-vector<ByzanceAnalogInputRegistration>                          *Byzance::_analogInputs = new vector<ByzanceAnalogInputRegistration>;
-vector<ByzanceMessageInputRegistration>                         *Byzance::_messageInputs = new vector<ByzanceMessageInputRegistration>;
-MQTTEthernet                                                    *Byzance::_ipstack;
-MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE>     *Byzance::_client;
-Thread                                                          *Byzance::_mqttThread;
-Thread                                                          *Byzance::_httpThread;
-char                                                            *Byzance::_macAddress;
+vector<ByzanceDigitalInputRegistration>                                                     *Byzance::_digitalInputs = new vector<ByzanceDigitalInputRegistration>;
+vector<ByzanceAnalogInputRegistration>                                                      *Byzance::_analogInputs = new vector<ByzanceAnalogInputRegistration>;
+vector<ByzanceMessageInputRegistration>                                                     *Byzance::_messageInputs = new vector<ByzanceMessageInputRegistration>;
+MQTTEthernet                                                                                *Byzance::_ipstack;
+MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>      *Byzance::_client;
+Thread                                                                                      *Byzance::_mqttThread;
+Thread                                                                                      *Byzance::_httpThread;
+char                                                                                        *Byzance::_macAddress;
 
-N25Q064A                                                        *Byzance::_extflash;
+N25Q064A                                                                                    *Byzance::_extflash;
 
 // BEGIN class Byzance 
 // public:
@@ -659,7 +672,7 @@ void Byzance::connect(const char *hostname, const int port) {
     BYZANCE_DEBUG("IP Address is %s\n", Byzance::_ipstack->getEth().getIPAddress());
     BYZANCE_DEBUG("MAC Address is %s\n", Byzance::_macAddress);
 
-    Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE>(*Byzance::_ipstack);
+    Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_ipstack);
     
     // Socket connect
     BYZANCE_DEBUG("Connecting to %s:%d\n", hostname, port);
@@ -712,12 +725,36 @@ void Byzance::connect(const char *hostname, const int port) {
     if ((rc = Byzance::_client->subscribe(firmwareDataTopic, MQTT::QOS1, &Byzance::mqttFirmwareDataArrived)) != 0)
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
 
+    static char commandsTopic[64];
+    snprintf(commandsTopic, sizeof(commandsTopic), "yoda_%s/command/+", Byzance::_macAddress);
+    BYZANCE_DEBUG("Going subscribe topic %s\n", commandsTopic);
+    if ((rc = Byzance::_client->subscribe(commandsTopic, MQTT::QOS1, &Byzance::mqttCommandsArrived)) != 0)
+        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+
+    Byzance::mqttSendInitState();
+
     // Start thread
-    Byzance::_mqttThread = new Thread(&Byzance::mqttThread, NULL, osPriorityLow);
+    Byzance::_mqttThread = new Thread(&Byzance::mqttThread, NULL, osPriorityLow, 4096);
     Byzance::_httpThread = new Thread(&Byzance::httpThread, NULL, osPriorityLow, 4096);
 }
 
+void Byzance::mqttSendState() {
+    char topicName[64];
+    snprintf(topicName, sizeof(topicName), "yoda_%s/command/state", Byzance::_macAddress);
+    char payload[256];
+    snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
+    BYZANCE_DEBUG("Send message with payload=%s to topic=%s\n", payload, topicName);
+    Byzance::_client->publish(topicName, payload, strlen(payload), MQTT::QOS1);
+}
 
+void Byzance::mqttSendInitState() {
+    char topicName[64];
+    snprintf(topicName, sizeof(topicName), "yoda_%s/command/init_state", Byzance::_macAddress);
+    char payload[256];
+    snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
+    BYZANCE_DEBUG("Send message with payload=%s to topic=%s\n", payload, topicName);
+    Byzance::_client->publish(topicName, payload, strlen(payload), MQTT::QOS1);
+}
 
 void Byzance::addDigitalInputRegistration(ByzanceDigitalInputRegistration *registration) {
     Byzance::_digitalInputs->push_back(*registration);
@@ -953,6 +990,24 @@ void Byzance::mqttMessageInputsMessageArrived(MQTT::MessageData& md) {
             delete bp;
         }
     }
+}
+
+void Byzance::mqttCommandsArrived(MQTT::MessageData& md) {
+    MQTT::Message &message = md.message;
+
+    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+
+    string command = topicName.substr(topicName.rfind("/") + 1);
+
+    BYZANCE_DEBUG("command=%s ", command.c_str());
+    BYZANCE_DEBUG("data=%.*s\n", message.payloadlen, (char*)message.payload);
+
+    if (strcmp("get_state", command.c_str()) == 0) {
+
+        Byzance::mqttSendState();
+
+    }
+
 }
 
 void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {

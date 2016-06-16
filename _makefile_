@@ -78,6 +78,12 @@ ifndef CORTEX
   $(error BUILD_TARGET not exist)
 endif
 
+ifdef CUSTOM_BUILD_ID
+  TARGET_CC_SYMBOLS += -D__BUILD_ID__=$(CUSTOM_BUILD_ID)
+else
+  TARGET_CC_SYMBOLS += -D__BUILD_ID__=$(BUILD_ID)
+endif
+
 ## MBED end
 
 ## Include definitions begin
