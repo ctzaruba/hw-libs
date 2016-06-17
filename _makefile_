@@ -187,10 +187,12 @@ endif
 
 # BYZANCE begin
 ifeq ($(ADD_BYZANCE), 1)
-  SYS_OBJECTS += ./_libs_/byzance/flash_mbed.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/spi_flash_mbed.$(BUILD_TARGET).o ./_libs_/byzance/extmem.$(BUILD_TARGET).o
   INCLUDE_PATHS += -I./_libs_/byzance
 endif
 # BYZANCE end
+
+TARGET_CC_SYMBOLS += -DLWIP_TIMEVAL_PRIVATE=0
 
 OBJECTS += $(addprefix ./$(BUILD_ID)/,$(addsuffix .include.o,$(BUILD_INCLUDES)))
 INCLUDE_PATHS += -I./$(BUILD_ID)

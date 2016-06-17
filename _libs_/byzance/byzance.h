@@ -4,7 +4,8 @@
 #include "mbed.h"
 #include "rtos.h"
 
-#include "flash_mbed.h"
+#include "extmem.h"
+//#include "spi_flash_mbed.h"
 
 #include <vector>
 #include <string>
@@ -12,7 +13,6 @@
 using namespace std;
 
 #define BYZANCE_UNUSED_ARG(x) (void)(x)
-
 
 #define MQTTCLIENT_QOS1 1
 #define MQTTCLIENT_QOS2 0
@@ -627,9 +627,9 @@ protected:
     static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>   *_client; 
     static Thread                                                                                   *_mqttThread;
     static Thread                                                                                   *_httpThread;
-    static char                                                                                     *_macAddress;
+    static char   	                                                                                 *_macAddress;
 
-    static N25Q064A                                                                                 *_extflash;
+    static ExtMem	                                                     *_extmem;
 
 private:
     Byzance() {};
@@ -646,7 +646,7 @@ Thread                                                                          
 Thread                                                                                      *Byzance::_httpThread;
 char                                                                                        *Byzance::_macAddress;
 
-N25Q064A                                                                                    *Byzance::_extflash;
+ExtMem	                                                        *Byzance::_extmem;
 
 // BEGIN class Byzance 
 // public:
@@ -655,15 +655,27 @@ void Byzance::connect(const char *hostname, const int port) {
     BYZANCE_DEBUG("Byzance init\n");
 
     #ifdef TARGET_BYZANCE_YODAG2
-        char manID = 33;
-        char memType = 33;
-        char memCap = 33;
 
-        Byzance::_extflash = new N25Q064A(PB_5, PB_4, PB_3, PD_7);
+		external_spiflash spi_settings;
 
-        Byzance::_extflash->get_jedec_id(&manID, &memType, &memCap);
+		spi_settings.speed	 		= 64000000;
+		spi_settings.manID	 		= 0x20;
+		spi_settings.memType		= 0xBA;
+		spi_settings.memCap 		= 0x17;
+		spi_settings.size 			= SPIFLASH_SIZE;
+		spi_settings.sectors 		= SPIFLASH_SECTORS;
+		spi_settings.sector_size 	= SPIFLASH_SECTOR_SIZE;
+		spi_settings.subsectors 	= SPIFLASH_SUBSECTORS;
+		spi_settings.subsector_size = SPIFLASH_SUBSECTOR_SIZE;
+		spi_settings.pages 			= SPIFLASH_PAGES;
+		spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
+		spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
 
-        BYZANCE_DEBUG("manID = %02X, memType = %02X, memCap = %02X\n", manID, memType, memCap);
+        Byzance::_extmem = new ExtMem(spi_settings);
+
+        //Byzance::_extflash->get_jedec_id(&manID, &memType, &memCap);
+
+        //BYZANCE_DEBUG("manID = %02X, memType = %02X, memCap = %02X\n", manID, memType, memCap);
     #endif
 
     Byzance::_ipstack = new MQTTEthernet();
@@ -1022,38 +1034,44 @@ void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
 
     char responseTopicName[64];
 
+    //char extflashBuffer[256];
+
+    //char flashFlag[4];
+
+    //char flag = 0;
+    //char size4[4];
+
+    uint32_t flag = 0;
+
     if (strcmp("start_update", command.c_str()) == 0) {
 
         string sizeString((char*) message.payload, message.payloadlen);
 
         uint32_t size = atoi(sizeString.c_str());
 
-        char writeBuffer[256];
-
         BYZANCE_DEBUG("size = %d\n", size);
 
-        Byzance::_extflash->eraseSector(4096*2048-10);
+        // zapíše flashFlag = 0;
+        Byzance::_extmem->write_data(PART_CONFIG, 0, (char*)&flag, 4);
+        BYZANCE_DEBUG("flashFlag = 0\n");
 
-        // zapiseme boot flag
-        writeBuffer[0] = 0x00;
-        writeBuffer[1] = 0x00;
-        writeBuffer[2] = 0x00;
-        writeBuffer[3] = 0x01;
+        //wait_ms(50);
 
-        // zapiseme size
-        memcpy((writeBuffer+4), &size, 4);
+        // zapíše size
+        Byzance::_extmem->write_data(PART_CONFIG, 4, (char*)&size, 4);
+        BYZANCE_DEBUG("size = %d\n", size);
 
-        Byzance::_extflash->write(32767*256, writeBuffer, sizeof(writeBuffer));
 
-        // jdeme smazat misto pro program v ext pameti
+        uint32_t subsectorBegin = 0;
+        subsectorBegin = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE);
+        uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE);
 
-        uint32_t eraseSectorsCount = (size/4096)+1;
+        BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsectorCnt, subsectorBegin);
 
-        for (uint32_t i = 0; i < eraseSectorsCount; i++) {
-            Byzance::_extflash->eraseSector(i*4096);
-        }
+        Byzance::_extmem->erase_subsectors(subsectorBegin, subsectorCnt);
 
-        BYZANCE_DEBUG("smazano sectoru = %d\n", eraseSectorsCount);
+        BYZANCE_DEBUG("smazano= %d\n", size);
+
 
         snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/firmware_command/start_update_ok", Byzance::_macAddress);
         char payload[0];
@@ -1062,6 +1080,10 @@ void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
     }
 
     if (strcmp("restart", command.c_str()) == 0) {
+
+    	// přepne flashFlag na 1
+    	flag = 1;
+    	Byzance::_extmem->write_data(PART_CONFIG, 0, (char*)&flag, sizeof(flag), true);
 
         BYZANCE_DEBUG("!!!RESTART!!!\n");
 
@@ -1078,15 +1100,26 @@ void Byzance::mqttFirmwareDataArrived(MQTT::MessageData& md) {
     string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
     string name = topicName.substr(topicName.rfind("/") + 1);
 
-    uint32_t part = atoi(name.c_str());
+    uint32_t part = 0;
+    part = atoi(name.c_str());
 
+    BYZANCE_DEBUG("Firmware part=%d\n", part);
+
+    /*
     BYZANCE_DEBUG("Firmware data part=%d data=", part);
     for (uint32_t i = 0; i < message.payloadlen; i++) {
         BYZANCE_DEBUG("%02X ", ((char*)message.payload)[i]);
     }
     BYZANCE_DEBUG("\n");
+    */
 
-    Byzance::_extflash->write((part*256), (char*)message.payload, message.payloadlen);
+    // v teto chvíli by měla být externí paměť promazaná
+    // poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
+    Byzance::_extmem->write_data(PART_NORMALFIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
+
+    // když to tady zabrzdím, tak to po cca 30s umře
+    //Thread::wait(1000);
+    //wait_ms(1000);
 
     BYZANCE_DEBUG("Flash zapsana\n");
 
@@ -1094,6 +1127,9 @@ void Byzance::mqttFirmwareDataArrived(MQTT::MessageData& md) {
     snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/firmware_command/data_ok", Byzance::_macAddress);
     char payload[0];
     Byzance::_client->publish(responseTopicName, payload, 0, MQTT::QOS1);
+
+    //wait_ms(50);
+    Thread::wait(1000);
 
 }
 
