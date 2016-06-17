@@ -12,7 +12,7 @@
 /*
 FLASH SIZE
 */
-#if SPIFLASH_NAME == N25Q64A
+//#if SPIFLASH_NAME == N25Q64A
 #define SPIFLASH_SIZE             (uint32_t)8388608
 #define SPIFLASH_SECTORS          (uint32_t)128
 #define SPIFLASH_SECTOR_SIZE      (uint32_t)65536
@@ -21,7 +21,7 @@ FLASH SIZE
 #define SPIFLASH_PAGES            (uint32_t)32768
 #define SPIFLASH_PAGE_SIZE        (uint32_t)256
 #define SPIFLASH_OTP_BYTES        (uint32_t)64
-#endif
+//#endif
 
 /*
 COMPATIBLE COMMANDS

@@ -8,13 +8,14 @@ DigitalOut myled(LED1);
 
 uint32_t i 			= 0;
 uint32_t j 			= 0;
-uint32_t bytes_total= 0;
+uint32_t size		= 0;
 uint32_t bytes_ok	= 0;
 uint32_t bytes_err	= 0;
 
 #define DATA_SIZE		10000
 #define DATA_ITERATION	20
 #define DATA_OFFSET		1234
+#define DATA_AUTOERASE	false // default
 
 char readBuffer[DATA_SIZE];
 char writeBuffer[DATA_SIZE];
@@ -42,16 +43,36 @@ int main() {
 
 	pc.printf("Extmem test!\n");
 
+	size = DATA_SIZE*DATA_ITERATION;
+
+	if(DATA_AUTOERASE){
+		pc.printf("Auto erase is ON!\n");
+	} else {
+		pc.printf("Auto erase is OFF!\n");
+
+		uint32_t subsectorBegin = 0;
+		subsectorBegin = extmem.calculate_subsector_index(PART_EXTFIRMWARE);
+		uint32_t subsectorCnt = extmem.calculate_subsector_index(PART_EXTFIRMWARE+size) - extmem.calculate_subsector_index(PART_EXTFIRMWARE) + 1;
+
+		pc.printf("Erasing %d sectors from sector with number %d\n", subsectorCnt, subsectorBegin);
+		pc.printf("Erasing %d bytes from address 0x%08X\n", subsectorCnt*4096, subsectorBegin*4096);
+
+		extmem.erase_subsectors(subsectorBegin, subsectorCnt);
+
+	}
+
+	// generate data
 	for(i=0; i<DATA_SIZE; i++){
 		writeBuffer[i] = i;
 	}
 
+	// write data
 	for(i=0; i<DATA_ITERATION; i++){
 		pc.printf("Pass %04d/%04d: Writing %d bytes of data!\n", i, DATA_ITERATION, DATA_SIZE);
-		extmem.write_data(PART_EXTFIRMWARE, DATA_OFFSET + i*DATA_SIZE, writeBuffer, DATA_SIZE);
-		bytes_total+=DATA_SIZE;
+		extmem.write_data(PART_EXTFIRMWARE, DATA_OFFSET + i*DATA_SIZE, writeBuffer, DATA_SIZE, DATA_AUTOERASE);
 	}
 
+	// read data
 	for(i=0; i<DATA_ITERATION; i++){
 		pc.printf("Pass %04d/%04d: Reading %d bytes of data!\n", i, DATA_ITERATION, DATA_SIZE);
 		extmem.read_data(PART_EXTFIRMWARE, DATA_OFFSET + i*DATA_SIZE, readBuffer, DATA_SIZE);
@@ -65,7 +86,7 @@ int main() {
 		}
 	}
 
-	pc.printf("%d expected to read\n", bytes_total);
+	pc.printf("%d expected to read\n", size);
 	pc.printf("%d bytes ok\n", bytes_ok);
 	pc.printf("%d bytes error\n", bytes_err);
 
