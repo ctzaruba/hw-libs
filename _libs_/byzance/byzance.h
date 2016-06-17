@@ -1064,7 +1064,7 @@ void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
 
         uint32_t subsectorBegin = 0;
         subsectorBegin = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE);
-        uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE);
+        uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE) + 1;
 
         BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsectorCnt, subsectorBegin);
 
@@ -1129,7 +1129,7 @@ void Byzance::mqttFirmwareDataArrived(MQTT::MessageData& md) {
     Byzance::_client->publish(responseTopicName, payload, 0, MQTT::QOS1);
 
     //wait_ms(50);
-    Thread::wait(1000);
+    //Thread::wait(1000);
 
 }
 
