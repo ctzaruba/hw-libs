@@ -129,7 +129,7 @@ void NRF905::write_default_config(void)
 			0x44,					// TxAfw+RxAfw = 4
 			0x20, 0x20,				// TxPw + RxPw = 32
 			0xE7, 0xE7, 0xE7, 0xE7,	// address
-			0x58					// 8bit CRC, CRC EN, 16MHz XTAL, no external signal, output freq 500 kHz
+			0x40					// 8bit CRC, CRC EN, 16MHz XTAL, no external signal, output freq 500 kHz
 	};
 
 	NRF905_Cmd_TypeDef cmd = NRF905_WC;
