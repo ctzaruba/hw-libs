@@ -2,7 +2,10 @@
 #include "mbed.h"
 #include "rtos.h"
 
-Serial pc(USBTX, USBRX); // tx, rx
+#include "stm32f4xx.h"
+#include "hal_tick.h"
+
+Serial pc(PB_6, PB_7); // tx, rx
 
 
 //write MAC address to OTP (!!! CANNOT ERASE !!!)
@@ -27,16 +30,16 @@ void writeMacAddress() { // add this to main
 
 #include "byzance.h"
 
-DigitalOut led1(LED1);
-DigitalOut led2(LED2);
-DigitalOut led3(LED3);
+DigitalOut led1(PE_6); //sys
+DigitalOut led2(PB_15); //red
+DigitalOut led3(PB_14); //green
 //DigitalOut led4(LED4);
 
-PwmOut ledPwm1(PF_8);
-PwmOut ledPwm2(PE_14);
+//PwmOut ledPwm1(PF_8);
+//PwmOut ledPwm2(PE_14);
 
-DigitalIn button(USER_BUTTON);
-AnalogIn ain0(PA_3);
+DigitalIn button(PA_0);
+//AnalogIn ain0(PA_3);
 
 /*
 void threadLed1(void const *args) {
@@ -74,14 +77,14 @@ void threadLed4(void const *args) {
 
 void threadLedPwm(void const *args) {
     BYZANCE_UNUSED_ARG(args);
-    ledPwm2.period(0.005f);
+    //ledPwm2.period(0.005f);
     while(true) {
         for(float p = 0.0f; p < 1.0f; p += 0.01f) {
-            ledPwm2 = p;
+            //ledPwm2 = p;
             Thread::wait(10);
         }
         for(float p = 1.0f; p > 0.0f; p -= 0.01f) {
-            ledPwm2 = p;
+            //ledPwm2 = p;
             Thread::wait(10);
         }
     }
@@ -103,7 +106,7 @@ BYZANCE_DIGITAL_IN(din555, {
 })
 
 BYZANCE_ANALOG_IN(pwmled1, {
-    ledPwm1 = value;
+    //ledPwm1 = value;
     pc.printf("AIN1: %f \n", value);
 })
 
@@ -157,6 +160,8 @@ int main(int argc, char* argv[])
     BYZANCE_UNUSED_ARG(argv);
     pc.printf("Start\n");
 
+    HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
+
 
     //Thread thread1(threadLed1);
     //Thread thread2(threadLed2);
@@ -183,12 +188,12 @@ int main(int argc, char* argv[])
 
             snprintf(test, sizeof(test), "Click #%d", clicked);
 
-            click1(lastButtonValue, test, ain0);
+            click1(lastButtonValue, test, 0.6f);
 
             clicked1(lastButtonValue);
 
             if (lastButtonValue) {
-                analog1(ain0);
+                analog1(66.55f);
 
                 out3(11, 22, 33, 44);
             } else {

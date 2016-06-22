@@ -1,8 +1,14 @@
 #include "mbed.h"
 #include "rtos.h"
 
-Serial pc(D1, D0); // tx, rx
-DigitalOut led1(LED1);
+#if defined(TARGET_BYZANCE_YODAG2)
+Serial pc(PB_6, PB_7); // tx, rx
+DigitalOut led1(PE_6);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+Serial pc(PA_9, PA_10); // tx, rx
+DigitalOut led1(PB_5);
+#endif
 
 void sec_thread(void const *args) {
     while (true) {

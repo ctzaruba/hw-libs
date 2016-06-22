@@ -654,6 +654,11 @@ void Byzance::connect(const char *hostname, const int port) {
 
     BYZANCE_DEBUG("Byzance init\n");
 
+    #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) 
+        // TODO: only fix for crystal on YodaG2
+        HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
+    #endif
+
     #ifdef TARGET_BYZANCE_YODAG2
 
 		external_spiflash spi_settings;

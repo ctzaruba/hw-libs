@@ -1,6 +1,8 @@
 #ifndef INTMEM_H
 #define INTMEM_H
 
+#if defined(TARGET_BYZANCE_YODAG2)
+
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f4xx_hal.h"
 
@@ -59,6 +61,8 @@ uint32_t          FLASH_If_Erase(uint32_t StartAddress, uint32_t EndAddress);
 uint32_t          FLASH_If_Write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLength);
 uint16_t          FLASH_If_GetWriteProtectionStatus(void);
 HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier);
+
+#endif
 
 #endif  /* __FLASH_IF_H */
 

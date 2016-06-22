@@ -1,7 +1,7 @@
 #include "mbed.h"
 #include "inc_blink.h"
  
-Serial pc(D1, D0); // tx, rx
+Serial pc(PA_9, PA_10); // tx, rx
 Blink b;
  
 int main() {

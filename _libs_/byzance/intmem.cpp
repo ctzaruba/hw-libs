@@ -1,6 +1,8 @@
 /* Includes ------------------------------------------------------------------*/
 #include "intmem.h"
 
+#if defined(TARGET_BYZANCE_YODAG2)
+
 /* Private typedef -----------------------------------------------------------*/
 /* Private define ------------------------------------------------------------*/
 /* Private macro -------------------------------------------------------------*/
@@ -225,3 +227,5 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
   */
 
 /************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
+
+#endif

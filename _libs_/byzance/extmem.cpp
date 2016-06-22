@@ -1,6 +1,8 @@
 #include "mbed.h"
 #include "extmem.h"
 
+#if defined(TARGET_BYZANCE_YODAG2)
+
 //#define ENABLE_DEBUG
 
 #ifdef ENABLE_DEBUG
@@ -355,3 +357,5 @@ bool ExtMem::check_ok(void){
 
 	return 1;
 }
+
+#endif

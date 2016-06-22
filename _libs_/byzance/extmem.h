@@ -4,6 +4,8 @@
 #include "mbed.h"
 #include "spi_flash_mbed.h"
 
+#if defined(TARGET_BYZANCE_YODAG2)
+
 struct external_spiflash {
 	uint32_t speed;
 	uint32_t manID;
@@ -73,5 +75,7 @@ class ExtMem{
 	Extmem_TypeDef memtype = EXTMEM_NOTDEF;
 	char subsectorBuffer[4096];
 };
-   
+
+#endif
+
 #endif

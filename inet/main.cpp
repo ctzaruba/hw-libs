@@ -12,13 +12,13 @@ bool serverIsListened = false;
 TCPSocketConnection client;
 bool clientIsConnected = false;
 
-DigitalOut led1(PD_12); //server listning status
-DigitalOut led2(PD_13); //socket connecting status
-DigitalOut led3(PD_14);
+DigitalOut led1(PE_6); //sys
+DigitalOut led2(PB_15); //red
+DigitalOut led3(PB_14); //green
 
 Ticker ledTick;
 
-Serial pc(PC_6, PC_7); // tx, rx
+Serial pc(PB_6, PB_7); // tx, rx
 
 void ledTickfunc()
 {
@@ -32,6 +32,7 @@ void ledTickfunc()
 
 int main (void)
 {
+    pc.baud(115200);
     pc.printf("START.\n\r");
 
     ledTick.attach(&ledTickfunc, 0.5);
