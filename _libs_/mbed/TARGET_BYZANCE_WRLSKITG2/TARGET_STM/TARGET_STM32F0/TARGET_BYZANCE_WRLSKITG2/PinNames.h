@@ -125,7 +125,7 @@ typedef enum {
     PF_5  = 0x55,
     PF_6  = 0x56,
     PF_7  = 0x57,
-    
+
     // Generic signals namings
     LED_GREEN   = PA_15,
     LED_GRN     = LED_GREEN,
@@ -136,9 +136,29 @@ typedef enum {
     LED2        = LED_RED,
     USER_BUTTON = PA_0,
     USR         = USER_BUTTON,
-    
-    // TODO: dodelat zbytek pinu
 
+    SERIAL_TX   = PA_9, /* USART1 */
+    SERIAL_RX   = PA_10,
+
+    I2C_SCL     = PB_10, /* I2C1 */
+    I2C_SDA     = PB_11,
+
+    X00         = PA_11,
+    X01         = PA_12,
+    X02         = PB_9,
+    X03         = PB_8,
+    X04         = PB_0,
+    X05         = PB_1,
+    X06         = PB_2,
+    X07         = PB_4,
+    X08         = PA_4,
+    X09         = PA_10,
+    X10         = PA_5,
+    X11         = PA_9,
+    X12         = PA_6,
+    X13         = PB_11,
+    X14         = PA_7,
+    X15         = PB_10,
 
     // Not connected
     NC = (int)0xFFFFFFFF
