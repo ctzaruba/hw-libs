@@ -40,6 +40,7 @@ public:
 
     SerialProtocol(PinName tx, PinName rx, int uiBaudrate)  /*:  Protocol<SerialPckt>()*/	{
     	_spc = new SerialPckt(tx, rx, uiBaudrate);
+    	//_spc->Init();
     	_protocl = new Protocol<SerialPckt>(_spc);
 
 
