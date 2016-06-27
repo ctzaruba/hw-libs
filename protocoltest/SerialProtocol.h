@@ -19,18 +19,34 @@
 
 
 
-class SerialProtocol : public Protocol<SerialPckt>{
+class SerialProtocol /*: public Protocol<SerialPckt>*/{
+protected:
+	SerialPckt *_spc;
+	Protocol<SerialPckt> *_protocl;
+
 
 public:
 	PinName x, y;
 
 
+
     // Konstruktor tridy
 
-    SerialProtocol(PinName tx, PinName rx, int uiBaudrate) : Protocol(SerialPckt(tx, rx, uiBaudrate)){
-        //printf("[SerialProtocol] Konstruktor (%d, %d, %d).\n\r", tx, rx, uiBaudrate);
+	/*SerialProtocol(SerialPckt &sp) : Protocol<SerialPckt>(sp){
+	        //printf("[SerialProtocol] Konstruktor (%d, %d, %d).\n\r", tx, rx, uiBaudrate);
+	        //x = tx;
+	        //y = rx;
+	    };*/
+
+    SerialProtocol(PinName tx, PinName rx, int uiBaudrate)  /*:  Protocol<SerialPckt>()*/{
+    	_spc = new SerialPckt(tx, rx, uiBaudrate);
+    	_protocl = new Protocol<SerialPckt>(_spc);
         x = tx;
         y = rx;
+
+        //init();
+
+        //_protocl->write();
     };
 
 };

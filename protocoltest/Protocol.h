@@ -131,18 +131,19 @@ class Protocol {
 	// ############ 	PUBLIC CAST
 	// ############
 	// ################################################################################################
+protected:
+	T 					*_car;
+	void init() {
+		// todo some wit car
+	}
 	public:
-	    T 					car;
-	    ItfStructTypeDef	sItf;
 
-	    // Def. konstruktor
-	    /*Protocol(const T& car):car(car) {
-	        //printf("[Protocol] Konstruktor default.\n\r");   //, this->car);
-	    };*/
+	    ItfStructTypeDef	sItf;
 
 
 	    // Konstruktor tridy
-		Protocol(const T& car2):car(car2) {	//PinName tx, PinName rx, int uiBaudrate){	 :Serial(tx, rx){
+		Protocol( T *car2)/*:car(car2)*/ {		//PinName tx, PinName rx, int uiBaudrate){	 :Serial(tx, rx){
+			_car = car2;
 	    	// Serial::baud(uiBaudrate);
 	    	sPckt.ucRxIsrFlag = 0;
 	    	sData.ucTxActive = 0;
@@ -172,7 +173,6 @@ class Protocol {
 	    	lMsTickLastAck = lMsTick;
 	    	lMsTickRxTimeOut = lMsTickLastAck;
 	    }
-
 
 
 
@@ -326,9 +326,12 @@ class Protocol {
 				strcat(pucPole, "\n\r");
 				BusDbg.printf(pucPole);*/
 
+		    	/*
 		    	for (uint16_t i = 0; i < uiLength; i++){
 		    		Serial::putc((int)pcData[i]);
-		    	}
+		    	}*/
+
+		    	_car->template	SendPckt(pcData, uiLength);
 		    }
 
 
