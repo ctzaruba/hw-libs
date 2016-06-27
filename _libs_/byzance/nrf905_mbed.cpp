@@ -123,14 +123,26 @@ void NRF905::write_config(uint8_t *conf_buf)
  */
 void NRF905::write_default_config(void)
 {
+	#ifdef TARGET_BYZANCE_YODAG2
 	uint8_t default_config[10] = {
 			0x6C,					// channel
 			0x0C,					// paPwr +10 dBm
 			0x44,					// TxAfw+RxAfw = 4
 			0x20, 0x20,				// TxPw + RxPw = 32
 			0xE7, 0xE7, 0xE7, 0xE7,	// address
-			0x40					// 8bit CRC, CRC EN, 16MHz XTAL, no external signal, output freq 500 kHz
+			0x58					// 8bit CRC, CRC EN, 16MHz XTAL, no external signal, output freq 500 kHz
 	};
+	#endif
+	#ifdef TARGET_BYZANCE_WRLSKITG2
+	uint8_t default_config[10] = {
+			0x6C,					// channel
+			0x0C,					// paPwr +10 dBm
+			0x44,					// TxAfw+RxAfw = 4
+			0x20, 0x20,				// TxPw + RxPw = 32
+			0xE7, 0xE7, 0xE7, 0xE7,	// address
+			0x40					// 8bit CRC, CRC EN, 4MHz XTAL, no external signal, output freq 500 kHz
+	};
+	#endif
 
 	NRF905_Cmd_TypeDef cmd = NRF905_WC;
 

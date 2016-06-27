@@ -1,28 +1,7 @@
-
 #include "mbed.h"
 #include "rtos.h"
 
-#include "stm32f4xx.h"
-#include "hal_tick.h"
-
-Serial pc(PB_6, PB_7); // tx, rx
-
-
-//write MAC address to OTP (!!! CANNOT ERASE !!!)
-#if 0
-#include "otp.h"
-void writeMacAddress() { // add this to main
-    int offset = 0;
-    OTP::write(0, offset+0, 0xBE);
-    OTP::write(0, offset+1, 0xFF);
-    OTP::write(0, offset+2, 0xFF);
-    OTP::write(0, offset+3, 0xFF);
-    OTP::write(0, offset+4, 0xFF);
-    OTP::write(0, offset+5, 0xFE);
-
-    pc.printf("Mac writed: %02x:%02x:%02x:%02x:%02x:%02x\n\r", OTP::read(0, offset+0), OTP::read(0, offset+1), OTP::read(0, offset+2), OTP::read(0, offset+3), OTP::read(0, offset+4), OTP::read(0, offset+5));
-}
-#endif
+Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 // Debug is slow :)
 #define MQTT_DEBUG 1
@@ -30,74 +9,41 @@ void writeMacAddress() { // add this to main
 
 #include "byzance.h"
 
-DigitalOut led1(PE_6); //sys
-DigitalOut led2(PB_15); //red
-DigitalOut led3(PB_14); //green
+PwmOut ledSys(LED_SYS); //sys
+
+DigitalOut led2(LED_RED); //red
+DigitalOut led3(LED_GREEN); //green
 //DigitalOut led4(LED4);
 
 //PwmOut ledPwm1(PF_8);
 //PwmOut ledPwm2(PE_14);
 
-DigitalIn button(PA_0);
+DigitalIn button(USER_BUTTON);
 //AnalogIn ain0(PA_3);
-
-/*
-void threadLed1(void const *args) {
-    BYZANCE_UNUSED_ARG(args);
-    while(true) {
-        led1 = !led1;
-        Thread::wait(100);
-    }
-}
-
-void threadLed2(void const *args) {
-    BYZANCE_UNUSED_ARG(args);
-    while(true) {
-        led2 = !led2;
-        Thread::wait(200);
-    }
-}
-*/
-void threadLed3(void const *args) {
-    BYZANCE_UNUSED_ARG(args);
-    while(true) {
-        led3 = !led3;
-        Thread::wait(400);
-    }
-}
-/*
-void threadLed4(void const *args) {
-    BYZANCE_UNUSED_ARG(args);
-    while(true) {
-        led4 = !led4;
-        Thread::wait(800);
-    }
-}
-*/
 
 void threadLedPwm(void const *args) {
     BYZANCE_UNUSED_ARG(args);
-    //ledPwm2.period(0.005f);
+    ledSys.period(0.005f);
     while(true) {
-        for(float p = 0.0f; p < 1.0f; p += 0.01f) {
-            //ledPwm2 = p;
-            Thread::wait(10);
+        for(float p = 0.0f; p < 1.0f; p += 0.05f) {
+            ledSys = p;
+            Thread::wait(50);
         }
-        for(float p = 1.0f; p > 0.0f; p -= 0.01f) {
-            //ledPwm2 = p;
-            Thread::wait(10);
+        for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
+            ledSys = p;
+            Thread::wait(50);
         }
     }
 }
 
-BYZANCE_DIGITAL_IN (led1, {
-    led1 = value;
+BYZANCE_DIGITAL_IN (led_red, {
+    led2 = value;
     pc.printf("DIN1: %d \n", value);
 })
 
 
-BYZANCE_DIGITAL_IN(led2, {
-    led2 = value;
+BYZANCE_DIGITAL_IN(led_green, {
+    led3 = value;
     pc.printf("DIN2: %d \n", value);
 })
 
@@ -161,12 +107,6 @@ int main(int argc, char* argv[])
     pc.printf("Start\n");
 
     HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
-
-
-    //Thread thread1(threadLed1);
-    //Thread thread2(threadLed2);
-    Thread thread3(threadLed3);
-    //Thread thread4(threadLed4);
 
     Thread threadPwm(threadLedPwm);
 

@@ -1,27 +1,35 @@
 #include "mbed.h"
 #include "rtos.h"
 
-#if defined(TARGET_BYZANCE_YODAG2)
-Serial pc(PB_6, PB_7); // tx, rx
-DigitalOut led1(PE_6);
-#endif
-#if defined(TARGET_BYZANCE_WRLSKITG2)
-Serial pc(PA_9, PA_10); // tx, rx
-DigitalOut led1(PB_5);
-#endif
+Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
+
+DigitalOut ledSys(LED_SYS);
+DigitalOut ledRed(LED_RED);
+DigitalOut ledGrn(LED_GRN);
 
 void sec_thread(void const *args) {
     while (true) {
+        ledRed = !ledRed;
         pc.printf("sec_thread\n");
         Thread::wait(1000);
     }
 }
+
+void third_thread(void const *args) {
+    while (true) {
+        ledGrn = !ledGrn;
+        pc.printf("third_thread\n");
+        Thread::wait(2000);
+    }
+}
  
 int main() {
-    Thread thread(sec_thread);
+    pc.baud(115200);
+    Thread thread1(sec_thread);
+    Thread thread2(third_thread);
     
     while (true) {
-        led1 = !led1;
+        ledSys = !ledSys;
         pc.printf("main\n");
         Thread::wait(500);
     }

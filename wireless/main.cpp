@@ -1,12 +1,20 @@
 #include "mbed.h"
 #include "nrf905_mbed.h"
+
+#if 0
+#include "byzance.h"
+#endif
  
-Serial pc(PA_9, PA_10); // tx, rx
+//Serial pc(PA_9, PA_10); // tx, rx WRLSKIT
+Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx YODA
+
+DigitalOut led(PB_5);
 
 //NRF905 Wireless(PB_5, PB_4, PB_3, PD_6, PD_3, PB_7, PD_5, PD_0, PD_7, PD_2);
 
 //NRF905	   (mosi, miso,  sck,  csn,   ce,  pwr,  txe,   dr, am = NC, cd = NC);
-NRF905 Wireless(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1);
+//NRF905 Wireless(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1); // WRLSKIT
+NRF905 Wireless(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18); // YODA
  
 uint32_t i = 0;
 
@@ -30,7 +38,16 @@ int main() {
 
 	pc.baud(115200);
 
-	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSI, RCC_MCO_DIV2);
+	led = 0;
+
+	pc.printf("Hello World 1!\n");
+
+	led = 1;
+
+	//HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
+	//HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSI, RCC_MCO_DIV2); // WRLSKIT HSI
+
+	//HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCOSOURCE_HSI, RCC_MCO_DIV4);  // WRLSKIT HSE
 
 	wait_ms(100);
 

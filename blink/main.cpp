@@ -1,12 +1,21 @@
 #include "mbed.h"
- 
-DigitalOut myled(LED1);
- 
+
+DigitalOut ledGreen(LED_GREEN);
+DigitalOut ledRed(LED_RED);
+DigitalOut ledSys(LED_SYS);
+
+DigitalOut ledX00(X00);
+
 int main() {
+    uint8_t i = 0;
     while(1) {
-        myled = 1;
-        wait(0.1);
-        myled = 0;
-        wait(0.1);
+        ledGreen = (i % 3) == 0;
+        ledRed = (i % 3) == 1;
+        ledSys = (i % 3) == 2;
+
+        ledX00 = (i % 2) == 0;
+
+        i++;
+        wait_ms(200);
     }
 }
