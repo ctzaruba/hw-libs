@@ -38,16 +38,23 @@ public:
 	        //y = rx;
 	    };*/
 
-    SerialProtocol(PinName tx, PinName rx, int uiBaudrate)  /*:  Protocol<SerialPckt>()*/{
+    SerialProtocol(PinName tx, PinName rx, int uiBaudrate)  /*:  Protocol<SerialPckt>()*/	{
     	_spc = new SerialPckt(tx, rx, uiBaudrate);
     	_protocl = new Protocol<SerialPckt>(_spc);
-        x = tx;
-        y = rx;
+
 
         //init();
-
         //_protocl->write();
     };
+
+    uint8_t SendData(uint8_t * pucData, uint32_t ulLength) {
+    	return _protocl->SendData(pucData, ulLength);
+    }
+
+    void xxx(void){
+    	_protocl->StateMachine();
+    }
+
 
 };
 

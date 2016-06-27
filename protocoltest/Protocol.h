@@ -13,7 +13,12 @@
 
 #ifndef PROTOCOL_H
 #define PROTOCOL_H
-#include <string.h>
+
+#include "main.h"
+
+
+extern USBSerial 		BusDbg;
+
 
 
 #define 	PCKT_SIZE_ALL				(32)	// Fyzicka delka packetu na sbernici (v bytech)
@@ -118,11 +123,11 @@ typedef struct BinStruct{
 
 
 
-static Timer		tmr;
 
 
 
 
+static Timer tmr;
 
 template <class T>
 class Protocol {
@@ -133,9 +138,9 @@ class Protocol {
 	// ################################################################################################
 protected:
 	T 					*_car;
-	void init() {
-		// todo some wit car
-	}
+
+
+
 	public:
 
 	    ItfStructTypeDef	sItf;
@@ -331,7 +336,7 @@ protected:
 		    		Serial::putc((int)pcData[i]);
 		    	}*/
 
-		    	_car->template	SendPckt(pcData, uiLength);
+		    	_car->template	SendPckt((uint8_t *)pcData, uiLength);
 		    }
 
 

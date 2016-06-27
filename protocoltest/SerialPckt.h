@@ -25,13 +25,12 @@ public:
 
 
 	// Konstruktor tridy
-	SerialPckt(PinName tx, PinName rx, int uiBaudrate) : Serial(tx, rx){
+	SerialPckt(PinName tx, PinName rx, uint16_t uiBaudrate) : Serial(tx, rx){
 		Serial::baud(uiBaudrate);
-	    //printf("[SerialPckt] Konstruktor (%d, %d, %d).\n\r", tx, rx, uiBaudrate);
 	}
 
 
-	void SendPckt(char * pcData, int uiLength) {
+	void SendPckt(uint8_t * pcData, uint16_t uiLength) {
 	    /*char pucPole[250], pom[40], i;
 		//printf("[SendPckt] Funkce tridy \"SerialPckt\" (%d, %d): %s (%d).\n\r", x,y, pcData, uiLength);
 		if(ulStop2 == 255){
@@ -51,7 +50,6 @@ public:
 			Serial::putc((int)pcData[i]);
 		}
 	}
-
 };
 
 
