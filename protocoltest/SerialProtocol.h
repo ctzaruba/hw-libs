@@ -48,10 +48,12 @@ public:
     };
 
     uint8_t SendData(uint8_t * pucData, uint32_t ulLength) {
+    	Dbg1(1);
     	return _protocl->SendData(pucData, ulLength);
     }
 
     void xxx(void){
+
     	_protocl->StateMachine();
     }
 

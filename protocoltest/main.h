@@ -23,7 +23,10 @@
 #include "Protocol.h"
 #include "SerialProtocol.h"
 
-
+extern void 		Dbg1(uint8_t i);
+extern void 		Tgl1(void);
+extern void 		Tgl2(void);
+extern void 		Dbg2(uint8_t i);
 
 
 #endif /* MAIN_H_ */

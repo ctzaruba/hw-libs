@@ -17,7 +17,12 @@
 #include "main.h"
 
 
-extern USBSerial 		BusDbg;
+extern USBSerial 	BusDbg;
+extern void 		Dbg1(uint8_t i);
+extern void 		Tgl1(void);
+extern void 		Tgl2(void);
+extern void 		Dbg2(uint8_t i);
+
 
 
 
@@ -225,6 +230,7 @@ protected:
 				sData.ulCmdLength = ulLength;
 				sData.ucCmdProc = 1;
 				sData.ucBinActive = ucBin;
+				Dbg2(1);
 				return 0;
 			}
 

@@ -3,6 +3,8 @@
 
 DigitalOut 		red(LED2);		//  F411RE - LED2 green = PA_5
 DigitalOut 		green(LED1);
+DigitalOut 		dbg1(Y08);
+DigitalOut 		dbg2(Y09);
 InterruptIn 	button(USER_BUTTON);
 
 USBSerial 		BusDbg;
@@ -14,22 +16,43 @@ SerialProtocol Bus2(X11, X09, 115200);	// tx, rx - realny uart
 
 
 
-uint8_t 		pucTxt[50];
-uint16_t i = 0;
-
-
+uint8_t 		pucTxt[50], pucData[500];
+uint16_t 		i = 0;
 
 
 //RtosTimer TmrStateMachine = RtosTimer(Nevim, osTimerPeriodic, (void *)0);
+
+
+void Dbg1(uint8_t i){
+	dbg1 = i;
+}
+void Tgl1(void){
+	dbg1 = !dbg1;
+}
+void Dbg2(uint8_t i){
+	dbg2 = i;
+}
+void Tgl2(void){
+	dbg2 = !dbg2;
+}
+
+
+// CreateDummyData
+void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
+	for (uint16_t j = 0; j < uiLen; j++) {
+
+		pucData[j] = (uint8_t) ('A') + j % 26;
+	}
+}
 
 
 void ButtonFun(void){
 	red = !red;
 	wait_ms(250);
 
-	BusDbg.printf((const char*)"Button pressed.\n\r");
-    /*CreateDummyData(pucData, 340);
-    Bus2.SendData(pucData, 340);*/
+	//BusDbg.printf((const char*)"Button pressed.\n\r");
+    CreateDummyData(pucData, 340);
+    Bus2.SendData(pucData, 340);
 }
 
 
@@ -37,9 +60,8 @@ void ButtonFun(void){
 int main() {
 
 
-	green = 1;
-	red = 1;
-	wait(3);
+	green = 1; 	red = 1; Dbg1(1); Dbg2(1); 	wait(0.5);
+	green = 0; 	red = 0; Dbg1(0); Dbg2(0); 	wait(3);
 	button.rise(&ButtonFun);
 	BusDbg.printf("YODA 2G - protokol test.\n\r");
 
@@ -49,19 +71,16 @@ int main() {
     	Bus1.xxx();
     	Bus2.xxx();
 
-    	if((i % 100) == 0){
+    	if((i % 5) == 0){
     		green = !green;
-
-    		Bus1.SendData((uint8_t *) "BUS1: %4d.\n\r", 12);
-    		Bus2.SendData((uint8_t *) "BUS2: %4d.\n\r", 12);
-
-    		//pc.printf("qqqqqqq\r\n");
-			//pc2.printf("2222222\r\n");
     	}
 
-    	i++;
-    	wait_ms(2);
 
+		//pc.printf("qqqqqqq\r\n");
+		//pc2.printf("2222222\r\n");}
+
+    	i++;
+    	wait_ms(20);
     }
 }
 
