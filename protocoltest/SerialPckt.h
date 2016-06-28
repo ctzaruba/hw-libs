@@ -47,16 +47,15 @@ class SerialPckt : public Serial{
 
 public:
 	PcktStructTypeDef _sPckt;
+	ProtocolTimeout *pTout;
 	uint8_t	ucTxActive;
-	int32_t	lMsTickRxTimeOut;
-	Timer *_tmr;
 
 
 	// Konstruktor tridy
-	SerialPckt(PinName tx, PinName rx, uint16_t uiBaudrate, Timer *tmr) : Serial(tx, rx){
+	SerialPckt(PinName tx, PinName rx, uint16_t uiBaudrate, ProtocolTimeout *tout) : Serial(tx, rx){
 		Serial::baud(uiBaudrate);
 		Serial::attach(this, &SerialPckt::ISR);
-		_tmr = tmr;
+		pTout = tout;
 	}
 
 
@@ -102,9 +101,7 @@ public:
 			}
      	}
 
-
-
-     	lMsTickRxTimeOut = _tmr->read_ms();
+     	pTout->lMsTickRxTimeOut = pTout->read_ms();
      }
 
 

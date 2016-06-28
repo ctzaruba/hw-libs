@@ -7,21 +7,10 @@ DigitalOut 		dbg1(Y08);
 DigitalOut 		dbg2(Y09);
 InterruptIn 	button(USER_BUTTON);
 
-//USBSerial 		BusDbg;
-//Serial 			pc(Y05, Y04);
-//Serial 			pc2(X11, X09);
-
-Serial BusDbg(RPI_TX,RPI_RX);
-SerialProtocol Bus1(Y05, Y04, 115200);	// tx, rx - realny uart
-SerialProtocol Bus2(X11, X09, 115200);	// tx, rx - realny uart
-
-
-
 uint8_t 		pucTxt[50], pucData[500];
 uint16_t 		i = 0;
 
 
-//RtosTimer TmrStateMachine = RtosTimer(Nevim, osTimerPeriodic, (void *)0);
 
 
 void Dbg1(uint8_t i){
@@ -39,6 +28,18 @@ void Tgl2(void){
 
 
 
+/* Vygeneruje testovaci data
+*
+* @param pucData
+* @param ucLength - pocet dat v bytech
+*/
+void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
+	for (uint16_t j = 0; j < uiLen; j++) {
+
+		pucData[j] = (uint8_t) ('A') + j % 26;
+	}
+}
+
 
 void ButtonFun(void){
 	red = !red;
@@ -50,7 +51,6 @@ void ButtonFun(void){
 }
 
 
-
 int main() {
 
 
@@ -59,6 +59,9 @@ int main() {
 	button.rise(&ButtonFun);
 	BusDbg.baud(115200);
 	BusDbg.printf("YODA 2G - protokol test.\n\r");
+
+	InitCommunication();
+
 
 
     while(1) {

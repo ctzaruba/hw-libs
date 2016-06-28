@@ -19,6 +19,8 @@
 #include <stdlib.h>
 #include "string.h"
 
+#include "ProtocolTimeout.h"
+#include "CommunicationInterface.h"
 #include "SerialPckt.h"
 #include "Protocol.h"
 #include "SerialProtocol.h"
