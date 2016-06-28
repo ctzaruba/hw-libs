@@ -4,8 +4,8 @@
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 // Debug is slow :)
-#define MQTT_DEBUG 1
-#define BYZANCE_DEBUG pc.printf
+//#define MQTT_DEBUG 1
+//#define BYZANCE_DEBUG pc.printf
 
 #include "byzance.h"
 
@@ -21,17 +21,19 @@ DigitalOut led3(LED_GREEN); //green
 DigitalIn button(USER_BUTTON);
 //AnalogIn ain0(PA_3);
 
+uint8_t sysLedSpeed = 5;
+
 void threadLedPwm(void const *args) {
     BYZANCE_UNUSED_ARG(args);
     ledSys.period(0.005f);
     while(true) {
         for(float p = 0.0f; p < 1.0f; p += 0.05f) {
             ledSys = p;
-            Thread::wait(50);
+            Thread::wait(sysLedSpeed*10);
         }
         for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
             ledSys = p;
-            Thread::wait(50);
+            Thread::wait(sysLedSpeed*10);
         }
     }
 }
@@ -114,6 +116,8 @@ int main(int argc, char* argv[])
 
     pc.printf("Connected (maybe)\n");
 
+    sysLedSpeed = 1;
+
     bool lastButtonValue = false;
 
     char test[255];
@@ -133,6 +137,10 @@ int main(int argc, char* argv[])
             clicked1(lastButtonValue);
 
             if (lastButtonValue) {
+
+                //HAL_NVIC_SystemReset();
+
+
                 analog1(66.55f);
 
                 out3(11, 22, 33, 44);

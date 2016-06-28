@@ -18,7 +18,9 @@
 #define POSITION_FLASHFLAG		0
 #define POSITION_PROGRAMSIZE	1
 
+#if 0
 #include "byzance.h"
+#endif
 #include "mbed.h"
 #include "extmem.h"
 #include "intmem.h"
@@ -51,11 +53,11 @@ uint32_t j = 0;
  * CONSTRUCTORS
  */
 #ifdef DEBUG_ENABLED
-Serial pc(PC_6, PC_7); // tx, rx
+Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-SPIFLASH extflash(PB_5, PB_4, PB_3, PD_7, 64000000);
-DigitalOut myled(LED1);
+SPIFLASH extflash(PC_3, PC_2, PB_10, PD_7, 42000000);
+DigitalOut myled(LED_SYS);
 
 uint32_t tmp = 0;
 
@@ -271,6 +273,7 @@ int main() {
 	pc.printf("* Flashing \tDONE\n");
 	#endif
 
+	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
 	Bootloader_End();
 
 	while(1);
@@ -289,14 +292,14 @@ void Bootloader_End(){
 }
 
 void Jump(void){
-	pFunction JumpToApplication;
-	uint32_t JumpAddress;
+    pFunction JumpToApplication;
+    uint32_t JumpAddress;
 
-	// Jump to user application
+    // Jump to user application
     JumpAddress = *(__IO uint32_t*) (APPLICATION_ADDRESS + 4);
     JumpToApplication = (pFunction) JumpAddress;
 
-	// Initialize user application's Stack Pointer
+    // Initialize user application's Stack Pointer
     __set_MSP(*(__IO uint32_t*) APPLICATION_ADDRESS);
 
     JumpToApplication();

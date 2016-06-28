@@ -9,7 +9,7 @@
 Serial mem(PC_6, PC_7); // tx, rx
 #endif
  
-ExtMem::ExtMem(struct external_spiflash spiflash):extflash(PB_5, PB_4, PB_3, PD_7, 64000000){
+ExtMem::ExtMem(struct external_spiflash spiflash):extflash(PC_3, PC_2, PB_10, PD_7, 42000000){
 
 	memtype = EXTMEM_SPIFLASH;
 

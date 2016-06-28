@@ -663,7 +663,7 @@ void Byzance::connect(const char *hostname, const int port) {
 
 		external_spiflash spi_settings;
 
-		spi_settings.speed	 		= 64000000;
+		spi_settings.speed	 		= 42000000;
 		spi_settings.manID	 		= 0x20;
 		spi_settings.memType		= 0xBA;
 		spi_settings.memCap 		= 0x17;
