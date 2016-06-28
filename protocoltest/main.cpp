@@ -47,7 +47,7 @@ void ButtonFun(void){
 
 	//BusDbg.printf((const char*)"Button pressed.\n\r");
     CreateDummyData(pucData, 340);
-    Bus2.SendData(pucData, 340);
+    Bus1.SendData(pucData, 340);
 }
 
 

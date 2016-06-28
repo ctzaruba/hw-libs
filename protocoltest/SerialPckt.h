@@ -29,7 +29,6 @@ typedef struct PcktStruct{
 	uint8_t pucRxBuffAll[PCKT_BUFF_DEPTH][PCKT_SIZE_ALL];
 	uint8_t ucAckEveryN, ucRxAckEveryCntr, ucTxAckEveryCntr;
 
-
 	uint8_t 	ucRxCntr;		// Pocitadlo prijatych znaku z packetu.
 	uint16_t 	uiRxIDLast;		// ID packetu.
 	uint8_t 	ucRxIsrFlag;	// Flag pro vyzvednuti noveho pcktu (1 = pckt pripraven k vyzvednuti).
@@ -101,7 +100,7 @@ public:
 			}
      	}
 
-     	pTout->lMsTickRxTimeOut = pTout->read_ms();
+     	pTout->lRxTout = pTout->read_ms();
      }
 
 

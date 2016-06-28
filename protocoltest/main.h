@@ -9,6 +9,7 @@
 #define MAIN_H_
 
 #define SDBG
+//#define SDBG_STATE_MACHINE
 
 #include "mbed.h"
 #include "rtos.h"

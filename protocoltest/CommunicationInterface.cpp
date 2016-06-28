@@ -13,7 +13,7 @@ SerialProtocol Bus2(X11, X09, 115200);
 
 
 void UartBus1_CallbackRxFinished(void){
-	BusDbg.printf((const char*)"***** Rx Finished Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
+	BusDbg.printf((const char*)"***** BUS1 Rx Finished Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
 	for(uint16_t i = 0; i < Bus1.psItf->ulRxDataSize; i++){
 		BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 	}
@@ -22,14 +22,14 @@ void UartBus1_CallbackRxFinished(void){
 }
 
 void UartBus1_CallbackTxFinished(void){
-	BusDbg.printf((const char*)"***** Tx Finished Callback - ALL SEND.\n\r");
+	BusDbg.printf((const char*)"***** BUS1 Tx Finished Callback - ALL SEND.\n\r");
 }
 
 void UartBus1_CallbackRxLongData(void){
-	BusDbg.printf((const char*)"***** Rx Long Data Detected Callback.\n\r");
+	BusDbg.printf((const char*)"***** BUS1 Rx Long Data Detected Callback.\n\r");
 }
 void UartBus1_CallbackRxLongPart(void){
-	BusDbg.printf((const char*)"***** Rx Long - data available Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
+	BusDbg.printf((const char*)"***** BUS1 Rx Long - data available Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
 	for(uint16_t i = 0; i < Bus1.psItf->ulRxDataSize; i++){
 		BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 	}
@@ -38,8 +38,44 @@ void UartBus1_CallbackRxLongPart(void){
 }
 
 void UartBus1_CallbackOverFlow(void){
-	BusDbg.printf((const char*)"***** OverFlow Callback.\n\r");
+	BusDbg.printf((const char*)"***** BUS1 OverFlow Callback.\n\r");
 }
+
+
+
+
+
+
+void UartBus2_CallbackRxFinished(void){
+	BusDbg.printf((const char*)"***** BUS1 Rx Finished Callback = %03dB.\n\r", Bus2.psItf->ulRxDataSize);
+	for(uint16_t i = 0; i < Bus2.psItf->ulRxDataSize; i++){
+		BusDbg.printf((const char*)"%c,", Bus2.psItf->pucRxData[i]);
+	}
+	BusDbg.printf((const char*)"%\n\r");
+	Bus2.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+}
+
+void UartBus2_CallbackTxFinished(void){
+	BusDbg.printf((const char*)"***** BUS1 Tx Finished Callback - ALL SEND.\n\r");
+}
+
+void UartBus2_CallbackRxLongData(void){
+	BusDbg.printf((const char*)"***** BUS1 Rx Long Data Detected Callback.\n\r");
+}
+void UartBus2_CallbackRxLongPart(void){
+	BusDbg.printf((const char*)"***** BUS1 Rx Long - data available Callback = %03dB.\n\r", Bus2.psItf->ulRxDataSize);
+	for(uint16_t i = 0; i < Bus2.psItf->ulRxDataSize; i++){
+		BusDbg.printf((const char*)"%c,", Bus2.psItf->pucRxData[i]);
+	}
+	BusDbg.printf((const char*)"%\n\r");
+	Bus2.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+}
+
+void UartBus2_CallbackOverFlow(void){
+	BusDbg.printf((const char*)"***** BUS1 OverFlow Callback.\n\r");
+}
+
+
 
 
 
@@ -49,5 +85,11 @@ void InitCommunication(void){
 	Bus1.CallbackRxLongData(&UartBus1_CallbackRxLongData);
 	Bus1.CallbackRxLongPart(&UartBus1_CallbackRxLongPart);
 	Bus1.CallbackOverFlow(&UartBus1_CallbackOverFlow);
+
+	Bus2.CallbackRxFinished(&UartBus2_CallbackRxFinished);
+	Bus2.CallbackTxFinished(&UartBus2_CallbackTxFinished);
+	Bus2.CallbackRxLongData(&UartBus2_CallbackRxLongData);
+	Bus2.CallbackRxLongPart(&UartBus2_CallbackRxLongPart);
+	Bus2.CallbackOverFlow(&UartBus2_CallbackOverFlow);
 }
 

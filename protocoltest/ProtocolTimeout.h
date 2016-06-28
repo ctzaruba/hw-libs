@@ -16,14 +16,13 @@ class ProtocolTimeout : public Timer{
 protected:
 
 public:
-	int32_t lMsTickLastAck;
-	int32_t lMsTickRxTimeOut;
-	int32_t lMsTickResendTime;
+	int32_t lLastAck;		// Cas posledniho prijateho ACK.
+	int32_t lRxTout;	// Mazani Rx bufferu (zbytky) po dobe necinnosti.
+	int32_t lResendTime;	// Pro opakovani prenosu pri chybach.
 
 	ProtocolTimeout(){
 
 	};
-
 };
 
 

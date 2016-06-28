@@ -14,13 +14,15 @@
 #define SERIALPROTOCOL_H
 
 #include "main.h"
-//#include "SerialPckt.h"
+
+
 
 class SerialProtocol /*: public Protocol<SerialPckt>*/{
 protected:
-	SerialPckt *_spc;
-	Protocol<SerialPckt> *_protocl;
 	ProtocolTimeout *_tout;
+	SerialPckt *_spc;
+	Protocol<SerialPckt> *_protocol;
+
 
 public:
 	ItfStructTypeDef *psItf;
@@ -28,43 +30,42 @@ public:
 
     // Konstruktor tridy
     SerialProtocol(PinName tx, PinName rx, int uiBaudrate){
-    	_tout = new ProtocolTimeout();
-    	_tout->start();
-    	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout);
-    	_protocl = new Protocol<SerialPckt>(_spc, _tout);
-    	psItf = &_protocl->sItf;
+    	_tout = new ProtocolTimeout();	// Nova instance pro timeout
+    	_tout->start();		// Pustim timer
+    	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt
+    	_protocol = new Protocol<SerialPckt>(_spc, _tout);	// Instance protokolu nad seriovou linkou
+    	psItf = &_protocol->sItf;	// Pointer pro zverejneni interfacu protokolu
     };
 
 
     uint8_t SendData(uint8_t * pucData, uint32_t ulLength){
-    	return _protocl->SendData(pucData, ulLength);
+    	return _protocol->SendData(pucData, ulLength);
     }
-
 
 
     void CallbackRxFinished(void (*pfCb)(void)){
-    	_protocl->CallbackRxFinished(pfCb);
+    	_protocol->CallbackRxFinished(pfCb);
     }
 
     void CallbackTxFinished(void (*pfCb)(void)){
-    	_protocl->CallbackTxFinished(pfCb);
+    	_protocol->CallbackTxFinished(pfCb);
     }
 
     void CallbackRxLongData(void (*pfCb)(void)){
-    	_protocl->CallbackRxLongData(pfCb);
+    	_protocol->CallbackRxLongData(pfCb);
     }
 
     void CallbackRxLongPart(void (*pfCb)(void)){
-    	_protocl->CallbackRxLongPart(pfCb);
+    	_protocol->CallbackRxLongPart(pfCb);
     }
 
     void CallbackOverFlow(void (*pfCb)(void)){
-    	_protocl->CallbackOverFlow(pfCb);
+    	_protocol->CallbackOverFlow(pfCb);
 	}
 
 
     void xxx(void){
-    	_protocl->StateMachine();
+    	_protocol->StateMachine();
     }
 
 
