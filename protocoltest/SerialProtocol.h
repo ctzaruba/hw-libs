@@ -17,7 +17,7 @@
 
 
 
-class SerialProtocol /*: public Protocol<SerialPckt>*/{
+class SerialProtocol{
 protected:
 	ProtocolTimeout *_tout;
 	SerialPckt *_spc;

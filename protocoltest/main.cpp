@@ -1,6 +1,10 @@
 #include "main.h"
 
 
+
+
+
+
 DigitalOut 		red(LED2);		//  F411RE - LED2 green = PA_5
 DigitalOut 		green(LED1);
 DigitalOut 		dbg1(Y08);
@@ -10,7 +14,7 @@ InterruptIn 	button(USER_BUTTON);
 uint8_t 		pucTxt[50], pucData[500];
 uint16_t 		i = 0;
 
-
+//NRF905 Wireless(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);
 
 
 void Dbg1(uint8_t i){
@@ -35,7 +39,6 @@ void Tgl2(void){
 */
 void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 	for (uint16_t j = 0; j < uiLen; j++) {
-
 		pucData[j] = (uint8_t) ('A') + j % 26;
 	}
 }
@@ -45,14 +48,14 @@ void ButtonFun(void){
 	red = !red;
 	wait_ms(250);
 
-	//BusDbg.printf((const char*)"Button pressed.\n\r");
+	BusDbg.printf((const char*)"Button pressed.\n\r");
     CreateDummyData(pucData, 340);
-    Bus1.SendData(pucData, 340);
+    //Bus1.SendData(pucData, 340);
+    Wrls.SendData(pucData, 340);
 }
 
 
 int main() {
-
 
 	green = 1; 	red = 1; Dbg1(1); Dbg2(1); 	wait(0.2);
 	green = 0; 	red = 0; Dbg1(0); Dbg2(0); 	wait(0.2);
@@ -63,11 +66,11 @@ int main() {
 	InitCommunication();
 
 
-
     while(1) {
        	// strcpy(pucTxt, "Pokusny text.\n\r");
     	Bus1.xxx();
     	Bus2.xxx();
+    	Wrls.xxx();
 
     	if((i % 5) == 0){
     		green = !green;

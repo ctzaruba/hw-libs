@@ -20,7 +20,7 @@
 
 
 // Struktura pro data vyuzivana v ramci jednoho packetu
-typedef struct PcktStruct{
+/* typedef struct PcktStruct{
 	uint8_t *pucRxBuff, *pucRxBuffFull;	// Pracovni buffer (ISR do neho sype data) a vyzvedavaci buffer (State machine z neho bere data).
 	uint8_t pucRxBuffA[PCKT_SIZE_ALL], pucRxBuffB[PCKT_SIZE_ALL];	// Skutecne buffery pro Rx packetu
 	uint8_t pucTxBuff[PCKT_SIZE_ALL];
@@ -34,7 +34,7 @@ typedef struct PcktStruct{
 	uint8_t 	ucRxIsrFlag;	// Flag pro vyzvednuti noveho pcktu (1 = pckt pripraven k vyzvednuti).
 	uint8_t		ucWaitForAck;	// Info ridici prijimani ACK u instance, ktera prave odesla data.
 	uint16_t	uiTxID;
-}PcktStructTypeDef;
+}PcktStructTypeDef;	*/
 
 
 
@@ -45,7 +45,7 @@ typedef struct PcktStruct{
 class SerialPckt : public Serial{
 
 public:
-	PcktStructTypeDef _sPckt;
+	PcktStructTypeDef sPckt;
 	ProtocolTimeout *pTout;
 	uint8_t	ucTxActive;
 
@@ -82,21 +82,21 @@ public:
 
 
     void ISR(void){
-     	_sPckt.pucRxBuff[_sPckt.ucRxCntr] =  Serial::getc();  // Vyzvednu a smazu ISR flag
+     	sPckt.pucRxBuff[sPckt.ucRxCntr] =  Serial::getc();  // Vyzvednu a smazu ISR flag
 
-     	if(_sPckt.ucRxCntr < (PCKT_SIZE_ALL - 1)){
-     		_sPckt.ucRxCntr++;
+     	if(sPckt.ucRxCntr < (PCKT_SIZE_ALL - 1)){
+     		sPckt.ucRxCntr++;
      	}else{
-     		if(_sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH){
+     		if(sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH){
      			return;
      		}
-     		_sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
-     		_sPckt.pucRxBuff = _sPckt.pucRxBuffAll[_sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
-     		_sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
+     		sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
+     		sPckt.pucRxBuff = sPckt.pucRxBuffAll[sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
+     		sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
 
      		// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
-			if((_sPckt.ucRxAckEveryCntr == _sPckt.ucAckEveryN ) || (ucTxActive == 1)){
-				_sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
+			if((sPckt.ucRxAckEveryCntr == sPckt.ucAckEveryN ) || (ucTxActive == 1)){
+				sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
 			}
      	}
 

@@ -54,6 +54,26 @@ extern Serial BusDbg;
 
 
 
+// Struktura pro data vyuzivana v ramci jednoho packetu
+typedef struct PcktStruct{
+	uint8_t *pucRxBuff, *pucRxBuffFull;	// Pracovni buffer (ISR do neho sype data) a vyzvedavaci buffer (State machine z neho bere data).
+	uint8_t pucRxBuffA[PCKT_SIZE_ALL], pucRxBuffB[PCKT_SIZE_ALL];	// Skutecne buffery pro Rx packetu
+	uint8_t pucTxBuff[PCKT_SIZE_ALL];
+	uint8_t pucTxBinBuff[BIN_BLOCK_SIZE + 10];
+
+	uint8_t pucRxBuffAll[PCKT_BUFF_DEPTH][PCKT_SIZE_ALL];
+	uint8_t ucAckEveryN, ucRxAckEveryCntr, ucTxAckEveryCntr;
+
+	uint8_t 	ucRxCntr;		// Pocitadlo prijatych znaku z packetu.
+	uint16_t 	uiRxIDLast;		// ID packetu.
+	uint8_t 	ucRxIsrFlag;	// Flag pro vyzvednuti noveho pcktu (1 = pckt pripraven k vyzvednuti).
+	uint8_t		ucWaitForAck;	// Info ridici prijimani ACK u instance, ktera prave odesla data.
+	uint16_t	uiTxID;
+}PcktStructTypeDef;
+
+
+
+
 
 
 // Struktura nadrazena packetum, zastresuje cela vysilana data
@@ -145,10 +165,10 @@ public:
 		_bus = car;
 		_tout = tout;
 
-		_bus->template _sPckt.ucRxIsrFlag = 0;
+		_bus->template sPckt.ucRxIsrFlag = 0;
 		_bus->template ucTxActive = 0;
-		_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffA;
-		_bus->template _sPckt.ucRxCntr = 0;
+		_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffA;
+		_bus->template sPckt.ucRxCntr = 0;
 
 		sData.uiTxPcktCntr = 0;
 		sData.ulRxDataCntr = 0;
@@ -164,11 +184,11 @@ public:
 		sItf.ucRxFlag = 0;
 		sData.lLastValidAckNum = -1;
 
-		_bus->template _sPckt.ucWaitForAck = 0;
-		_bus->template _sPckt.ucAckEveryN = PCKT_ACK_EVERY;
-		_bus->template _sPckt.ucRxAckEveryCntr = 0;
-		_bus->template _sPckt.ucTxAckEveryCntr = 0;
-		_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffAll[0];
+		_bus->template sPckt.ucWaitForAck = 0;
+		_bus->template sPckt.ucAckEveryN = PCKT_ACK_EVERY;
+		_bus->template sPckt.ucRxAckEveryCntr = 0;
+		_bus->template sPckt.ucTxAckEveryCntr = 0;
+		_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[0];
 
 
 
@@ -185,7 +205,7 @@ public:
 
 	void inline StateMachine(void){
 #ifdef SDBG_STATE_MACHINE
-		BusDbg.printf((const char*)"     Rx=%d, Tx=%d\n\r", _bus->template _sPckt.ucRxIsrFlag, _bus->template ucTxActive);
+		BusDbg.printf((const char*)"     Rx=%d, Tx=%d\n\r", _bus->template sPckt.ucRxIsrFlag, _bus->template ucTxActive);
 #endif
 
 		StateMachineRx();
@@ -237,43 +257,7 @@ public:
 	}
 
 
-	inline uint8_t SendDataCmd(uint8_t * pucData, uint32_t ulLength) {
-		if(sData.ucCmdProc == 0){
-			return 2;
-		}
-		sData.ucCmdProc = 0;
 
-		if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
-			//lMsTick = _tout->read_ms();
-			_tout->lLastAck = _tout->read_ms();
-
-			srand(time(NULL));
-			_bus->template _sPckt.uiTxID = (uint16_t)(0x1234 + rand()/1024);
-			_bus->template _sPckt.ucRxIsrFlag = 0;
-			_bus->template _sPckt.ucRxCntr = 0;
-			sData.ulRxDataCntr = 0;
-			sData.lLastValidAckNum = -1;
-
-			sData.pucTxData = pucData;
-			sData.ulTxDataLen = ulLength;
-			sData.uiTxPcktCntr = 0;
-			sData.uiTxPcktCntAll = GetPcktCntAll(ulLength);
-			_bus->template ucTxActive = 1;
-			_bus->template _sPckt.ucWaitForAck = 0;
-
-			_bus->template _sPckt.ucAckEveryN = PCKT_ACK_EVERY;
-			_bus->template _sPckt.ucRxAckEveryCntr = 0;
-			_bus->template _sPckt.ucTxAckEveryCntr = 0;
-			_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffAll[0];
-			sData.ulBinOffset = 0;
-#ifdef SDBG
-			BusDbg.printf((const char*)"SendDataCmd: %dB, %dpckts\n\r", ulLength, sData.uiTxPcktCntAll );
-#endif
-			return 0;
-		}else{
-			return 1;
-		}
-	}
 
 	// Callback volany po dokonceni prijmu celych dat (komplet data k vyzvednuti).
 	void CallbackRxFinished(void (*pfCb)(void)){
@@ -317,26 +301,45 @@ private:
 
 
 
+	inline uint8_t SendDataCmd(uint8_t * pucData, uint32_t ulLength) {
+			if(sData.ucCmdProc == 0){
+				return 2;
+			}
+			sData.ucCmdProc = 0;
+
+			if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
+				_tout->lLastAck = _tout->read_ms();
+
+				srand(time(NULL));
+				_bus->template sPckt.uiTxID = (uint16_t)(0x1234 + rand()/1024);
+				_bus->template sPckt.ucRxIsrFlag = 0;
+				_bus->template sPckt.ucRxCntr = 0;
+				sData.ulRxDataCntr = 0;
+				sData.lLastValidAckNum = -1;
+
+				sData.pucTxData = pucData;
+				sData.ulTxDataLen = ulLength;
+				sData.uiTxPcktCntr = 0;
+				sData.uiTxPcktCntAll = GetPcktCntAll(ulLength);
+				_bus->template ucTxActive = 1;
+				_bus->template sPckt.ucWaitForAck = 0;
+
+				_bus->template sPckt.ucAckEveryN = PCKT_ACK_EVERY;
+				_bus->template sPckt.ucRxAckEveryCntr = 0;
+				_bus->template sPckt.ucTxAckEveryCntr = 0;
+				_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[0];
+				sData.ulBinOffset = 0;
+	#ifdef SDBG
+				BusDbg.printf((const char*)"SendDataCmd: %dB, %dpckts\n\r", ulLength, sData.uiTxPcktCntAll );
+	#endif
+				return 0;
+			}else{
+				return 1;
+			}
+		}
+
+
 	void SendRawData(uint8_t * pcData, uint16_t uiLength){
-		/*char pucPole[250], pom[40], i;
-		if(ulStop2 == 255){
-			BusDbg.printf("---- [RawData] 255\n\r", ulStop);
-			return;
-		}
-		BusDbg.printf("---- [RawData] STOP=%d", ulStop);
-		strcpy(pucPole, "---- [RawData] ");
-		for(i = 0; i < uiLength; i++){
-			sprintf(pom, "0x%02X, ", pcData[i]);
-			strcat(pucPole, pom);
-		}
-		strcat(pucPole, "\n\r");
-		BusDbg.printf(pucPole);*/
-
-		/*
-		for (uint16_t i = 0; i < uiLength; i++){
-			Serial::putc((int)pcData[i]);
-		}*/
-
 		_bus->template	SendPckt((uint8_t *)pcData, uiLength);
 	}
 
@@ -346,7 +349,7 @@ private:
 	// Tato funkce vyhodnoti delku packetu a podle toho nastavi buffery pro dany typ prijmu.
 	void inline StateMachineRxPrepareBuffers(void){
 		// Data se nevejdou do Rx bufferu, zacnu to resit.
-		if((GetPcktLength(_bus->template _sPckt.pucRxBuffFull) > DATA_RX_SIZE_BUFF)){
+		if((GetPcktLength(_bus->template sPckt.pucRxBuffFull) > DATA_RX_SIZE_BUFF)){
 			sData.pucRxDataA = &sData.pucRxData[0];		// Definuju si dilci buffery
 			sData.pucRxDataB = &sData.pucRxData[DATA_RX_SIZE_BUFF/2]; // Definuju si dilci buffery
 			sData.pucRxDataWork = sData.pucRxDataA;		// Pocatecni buffer je tento
@@ -410,9 +413,9 @@ private:
 	// Prepise datovou cast packetu do Rx bufferu
 	// Buffer je urcen pointerem pucRxDataWork, ktery je odlisny pro typ prenosu - kratka/dlouha data.
 	void inline StateMachineRxSavePckt(uint32_t ulDataLen){
-		memcpy(&sData.pucRxDataWork[sData.ulRxDataCntr], &(_bus->template _sPckt.pucRxBuffFull[7]), ulDataLen); // Prekopiruju cista data.
+		memcpy(&sData.pucRxDataWork[sData.ulRxDataCntr], &(_bus->template sPckt.pucRxBuffFull[7]), ulDataLen); // Prekopiruju cista data.
 		sData.ulRxDataCntr += ulDataLen;	// Inkrementuju si citac v Rx bufferu dat.
-		_bus->template _sPckt.ucRxIsrFlag = 0;				// Az po prekopirovani dat vymazu flag pro prijem dalsich packetu
+		_bus->template sPckt.ucRxIsrFlag = 0;				// Az po prekopirovani dat vymazu flag pro prijem dalsich packetu
 	}
 
 
@@ -425,15 +428,15 @@ private:
 
 
 		// Pripravim RX cast pro dalsi vymenu dat.
-		_bus->template _sPckt.ucRxIsrFlag = 0;
-		_bus->template _sPckt.ucRxCntr = 0;
+		_bus->template sPckt.ucRxIsrFlag = 0;
+		_bus->template sPckt.ucRxCntr = 0;
 		sData.ulRxDataCntr = 0;
 		sData.lLastValidAckNum = -1;
 
-		_bus->template _sPckt.ucAckEveryN = PCKT_ACK_EVERY;
-		_bus->template _sPckt.ucRxAckEveryCntr = 0;
-		_bus->template _sPckt.ucTxAckEveryCntr = 0;
-		_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffAll[0];
+		_bus->template sPckt.ucAckEveryN = PCKT_ACK_EVERY;
+		_bus->template sPckt.ucRxAckEveryCntr = 0;
+		_bus->template sPckt.ucTxAckEveryCntr = 0;
+		_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[0];
 		sData.ulBinOffset = 0;
 
 		// Zavolam callback
@@ -456,9 +459,9 @@ private:
 			_tout->lRxTout = _tout->read_ms();
 
 			// Smazani packetoveho bufferu
-			_bus->template _sPckt.ucRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
-			_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffAll[_bus->template _sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na vychozi buffer.
-			_bus->template _sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
+			_bus->template sPckt.ucRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
+			_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[_bus->template sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na vychozi buffer.
+			_bus->template sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
 #ifdef SDBG_STATE_MACHINE
 			BusDbg.printf((const char*)"[RX] TIME_OUT buffery smazany (last valid ACK %d)\n\r", sData.lLastValidAckNum);
 #endif
@@ -466,44 +469,44 @@ private:
 
 
 		// Pokud neni prijato N novych packetu nebo predchozi data nejsou vyzvednuta, kaslu na jejich zpracovani.
-		if(((_bus->template _sPckt.ucRxIsrFlag == 0) || (sItf.ucRxFlag == 1))){
+		if(((_bus->template sPckt.ucRxIsrFlag == 0) || (sItf.ucRxFlag == 1))){
 			return;
 		}
 
 
 
 		// Projedu si vsechny Rx packety (je jich <= N).
-		for(uint8_t i = 0; i < _bus->template _sPckt.ucRxAckEveryCntr; i++){
+		for(uint8_t i = 0; i < _bus->template sPckt.ucRxAckEveryCntr; i++){
 #ifdef SDBG
-			BusDbg.printf((const char*)"ucRxAckEveryCntr = %d/%d\n\r", i, _bus->template _sPckt.ucRxAckEveryCntr);
+			BusDbg.printf((const char*)"ucRxAckEveryCntr = %d/%d\n\r", i, _bus->template sPckt.ucRxAckEveryCntr);
 #endif
-			_bus->template _sPckt.pucRxBuffFull = _bus->template _sPckt.pucRxBuffAll[i];	// Nastavim si pointer na pouzivany Rx buffer.
+			_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll[i];	// Nastavim si pointer na pouzivany Rx buffer.
 
 			// Zkontrokluju neporusenost pcktu.
-			if(IsCrcOk(_bus->template _sPckt.pucRxBuffFull, PCKT_SIZE_ALL) == 0){
+			if(IsCrcOk(_bus->template sPckt.pucRxBuffFull, PCKT_SIZE_ALL) == 0){
 
 				// Smazani packetoveho bufferu
-				_bus->template _sPckt.ucRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
-				_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffAll[_bus->template _sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na vychozi buffer.
-				_bus->template _sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
-				_bus->template _sPckt.ucRxIsrFlag = 0;		// Vymazu flag pro prijem dalsich packetu.
+				_bus->template sPckt.ucRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
+				_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[_bus->template sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na vychozi buffer.
+				_bus->template sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
+				_bus->template sPckt.ucRxIsrFlag = 0;		// Vymazu flag pro prijem dalsich packetu.
 				break;						// Tento je vadny, pokracuju dalsim.
 			}
 
 
 			// KONTROLA ACK
 			// Jsem v rezimu Tx (tzn. tato instance vysila data a prijima ACK)? Pokud ano, cekam na ACK pckt?
-			iPom = GetAcktPcktNum(&(_bus->template _sPckt.pucRxBuffFull[7]));
+			iPom = GetAcktPcktNum(&(_bus->template sPckt.pucRxBuffFull[7]));
 			if(iPom >= 0){
 #ifdef SDBG
 				BusDbg.printf((const char*)"[RX] ACK pckt, num=%d\n\r", iPom);
 #endif
-				_bus->template _sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
-				_bus->template _sPckt.ucRxIsrFlag = 0;		// FIXME idealne bych to mel mazat az pod for cyklem
-				_bus->template _sPckt.ucTxAckEveryCntr = 0;	// FIXME idealne bych to mel mazat az pod for cyklem
+				_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
+				_bus->template sPckt.ucRxIsrFlag = 0;		// FIXME idealne bych to mel mazat az pod for cyklem
+				_bus->template sPckt.ucTxAckEveryCntr = 0;	// FIXME idealne bych to mel mazat az pod for cyklem
 
-				_bus->template _sPckt.ucRxAckEveryCntr = 0;	// Citac Rx bufferu musi zacinat od 0 pro dalsi prijem
-				_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffAll[_bus->template _sPckt.ucRxAckEveryCntr];	// Dalsi prijem od 0. bufferu
+				_bus->template sPckt.ucRxAckEveryCntr = 0;	// Citac Rx bufferu musi zacinat od 0 pro dalsi prijem
+				_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[_bus->template sPckt.ucRxAckEveryCntr];	// Dalsi prijem od 0. bufferu
 
 
 				_tout->lLastAck = _tout->read_ms();
@@ -517,10 +520,10 @@ private:
 					// Pripravim TX cast pro dalsi vymenu dat.
 					_bus->template ucTxActive = 0;	//sData.ucTxActive = 0;
 					sData.uiTxPcktCntr = 0;
-					_bus->template _sPckt.uiRxIDLast = 0;
-					_bus->template _sPckt.ucWaitForAck = 1;
-					_bus->template _sPckt.ucRxCntr = 0;
-					_bus->template _sPckt.ucRxIsrFlag = 0;
+					_bus->template sPckt.uiRxIDLast = 0;
+					_bus->template sPckt.ucWaitForAck = 1;
+					_bus->template sPckt.ucRxCntr = 0;
+					_bus->template sPckt.ucRxIsrFlag = 0;
 #ifdef SDBG
 					BusDbg.printf((const char*)"[RX] VSECHNY PCKT ODESLANY = ted prislo posledni ACK.\n\r");
 #endif
@@ -534,7 +537,7 @@ private:
 
 
 			// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
-			iPom = GetPcktCntr(_bus->template _sPckt.pucRxBuffFull);
+			iPom = GetPcktCntr(_bus->template sPckt.pucRxBuffFull);
 			if(!((iPom == (sData.lLastValidAckNum + 1)))){	//|| ((sData.lLastValidAckNum == 0) && (iPom == 0)))
 #ifdef SDBG
 				BusDbg.printf((const char*)"[RX] Received DATA - ZAHAZUJI (cekam %d, dostal jsem %d).\n\r", sData.lLastValidAckNum  + 1, iPom);
@@ -548,16 +551,16 @@ private:
 #endif
 
 			// Spocitam si pocet packetu, ze kterych se data skladaji.
-			ulPcktCnt = GetPcktCntAll(_bus->template _sPckt.pucRxBuffFull);
+			ulPcktCnt = GetPcktCntAll(_bus->template sPckt.pucRxBuffFull);
 
 			// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
-			if((GetPcktCntr(_bus->template _sPckt.pucRxBuffFull) == 0)){
+			if((GetPcktCntr(_bus->template sPckt.pucRxBuffFull) == 0)){
 				StateMachineRxPrepareBuffers();
 			}
 
 			// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
 			if (sData.lLastValidAckNum == (int16_t)(ulPcktCnt - 1)) {
-				ulPom = (uint32_t)(GetPcktLength(_bus->template _sPckt.pucRxBuffFull) - (ulPcktCnt - 1)*PCKT_SIZE_DATA); // Spocitam si, kolik bytu v poslednim packetu je opravdu datovych.
+				ulPom = (uint32_t)(GetPcktLength(_bus->template sPckt.pucRxBuffFull) - (ulPcktCnt - 1)*PCKT_SIZE_DATA); // Spocitam si, kolik bytu v poslednim packetu je opravdu datovych.
 			}else{
 				ulPom = PCKT_SIZE_DATA;	// Datovy packet je plne obsazeny.
 			}
@@ -578,40 +581,41 @@ private:
 		// Pokud v packetech nebylo nic smysluplneho
 		if(ucSomethigReceived == 0){
 			// Smazani packetoveho bufferu
-			_bus->template _sPckt.ucRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
-			_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffAll[_bus->template _sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na vychozi buffer.
-			_bus->template _sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
-			_bus->template _sPckt.ucRxIsrFlag = 0;		// Vymazu flag pro prijem dalsich packetu.
+			_bus->template sPckt.ucRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
+			_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[_bus->template sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na vychozi buffer.
+			_bus->template sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
+			_bus->template sPckt.ucRxIsrFlag = 0;		// Vymazu flag pro prijem dalsich packetu.
 			return;
 		}
 
 
 		// Odeslu ACK potvrzujici posledni pckt (pouze 1x za N pcktu).
 		uint8_t pole[PCKT_SIZE_ALL];
-		CreateAckPckt(pole, _bus->template _sPckt.uiRxIDLast, (uint32_t)sData.lLastValidAckNum);	// Minus 1, ptz potvrzuju c. X-1, ale uz ocekavam pckt X=uiRxExpectedPcktNum.
-		SendRawData(pole, PCKT_SIZE_ALL);
+		CreateAckPckt(pole, _bus->template sPckt.uiRxIDLast, (uint32_t)sData.lLastValidAckNum);	// Minus 1, ptz potvrzuju c. X-1, ale uz ocekavam pckt X=uiRxExpectedPcktNum.
+		_bus->template	SendPckt((uint8_t *)pole, PCKT_SIZE_ALL);
+		//SendRawData(pole, PCKT_SIZE_ALL);
 #ifdef SDBG
 		BusDbg.printf((const char*)"[RX] ACK send (%d, %d)\n\r", sData.lLastValidAckNum, (uint16_t)(ulPcktCnt - 1));
 #endif
 
 
 		// Spocitam, kolik DATOVYCH pcktu jeste budu prijimat. Pokud mene nez N, musim to ocekavat.
-		_bus->template _sPckt.ucAckEveryN  = ulPcktCnt - sData.lLastValidAckNum - 1;		// Kolik pcktu mi chybi prijimout.
-		if(_bus->template _sPckt.ucAckEveryN > PCKT_ACK_EVERY){
-			_bus->template _sPckt.ucAckEveryN = PCKT_ACK_EVERY;						// Prijimat budu max N pcktu.
+		_bus->template sPckt.ucAckEveryN  = ulPcktCnt - sData.lLastValidAckNum - 1;		// Kolik pcktu mi chybi prijimout.
+		if(_bus->template sPckt.ucAckEveryN > PCKT_ACK_EVERY){
+			_bus->template sPckt.ucAckEveryN = PCKT_ACK_EVERY;						// Prijimat budu max N pcktu.
 		}
 #ifdef SDBG
-		BusDbg.printf((const char*)"[RX] Budu sem dorucovat %d pcktu.\n\r", _bus->template _sPckt.ucAckEveryN);
+		BusDbg.printf((const char*)"[RX] Budu sem dorucovat %d pcktu.\n\r", _bus->template sPckt.ucAckEveryN);
 #endif
 
 		// Po dokonceni prijmu vsech DATOVYCH packetu transakci zakoncim callbackem a reinitem promennych.
-		if(_bus->template _sPckt.ucAckEveryN == 0){
+		if(_bus->template sPckt.ucAckEveryN == 0){
 			StateMachineRxCompleted();
 		}
 
 		// Datove pckt prijmam po N kusech (v davkach). Nyni jsem jednu davku zpracoval a budu cekat na novou.
-		_bus->template _sPckt.ucRxAckEveryCntr = 0;										// Nova davka pcketu se zacina od nuly.
-		_bus->template _sPckt.pucRxBuff = _bus->template _sPckt.pucRxBuffAll[_bus->template _sPckt.ucRxAckEveryCntr];	// Dalsi prijem od 0. bufferu.
+		_bus->template sPckt.ucRxAckEveryCntr = 0;										// Nova davka pcketu se zacina od nuly.
+		_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[_bus->template sPckt.ucRxAckEveryCntr];	// Dalsi prijem od 0. bufferu.
 	}
 
 
@@ -635,7 +639,7 @@ private:
 #ifdef SDBG
 				BusDbg.printf((const char*)"[TX] Vyprsel TIMEOUT na ACK, posledni zname ACK je %d.\n\r", sData.lLastValidAckNum );
 #endif
-				_bus->template _sPckt.ucWaitForAck = 0;	// Reknu, ze chci zopakovat posledni vysilana data.
+				_bus->template sPckt.ucWaitForAck = 0;	// Reknu, ze chci zopakovat posledni vysilana data.
 				sData.uiTxPcktCntr = sData.lLastValidAckNum + 1 + sData.ulTxSubCntr; 		// +1, ptz chci pckt nasledujici po pcktu jehoz ACK jsem obdrzel.
 
 				// Opakovat to nebudu kontinualne, ale v davkach s periodou TIMEOUT_TX_REPEAT_PERIOD
@@ -658,9 +662,9 @@ private:
 
 
 		// Pokud vysilam data z MCU, muzu vysilat jen iff necekam na provedeni ACK.
-		if((_bus->template ucTxActive == 1) && ((_bus->template _sPckt.ucWaitForAck == 0) ) && (sData.lLastValidAckNum < (int32_t)(GetPcktCntAll(sData.ulTxDataLen) - 1))){	//(sData.ucLastPckt == 0)
+		if((_bus->template ucTxActive == 1) && ((_bus->template sPckt.ucWaitForAck == 0) ) && (sData.lLastValidAckNum < (int32_t)(GetPcktCntAll(sData.ulTxDataLen) - 1))){	//(sData.ucLastPckt == 0)
 #ifdef SDBG
-			BusDbg.printf((const char*)"[TX] Entered, AckWait=%d, %d/%d.\n\r", _bus->template _sPckt.ucWaitForAck, _bus->template _sPckt.ucTxAckEveryCntr, _bus->template _sPckt.ucAckEveryN);
+			BusDbg.printf((const char*)"[TX] Entered, AckWait=%d, %d/%d.\n\r", _bus->template sPckt.ucWaitForAck, _bus->template sPckt.ucTxAckEveryCntr, _bus->template sPckt.ucAckEveryN);
 #endif
 
 			// Rozhodnu se, jestli data (co tedka budu posilat) uz prekroci velikost jedne stranky
@@ -672,19 +676,20 @@ private:
 			}
 
 			// Odeslu dalsi packet
-			CreateDataPckt(_bus->template _sPckt.pucTxBuff, _bus->template _sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[(sData.uiTxPcktCntr  - sData.ulBinOffset)* PCKT_SIZE_DATA]), PCKT_SIZE_DATA);
-			SendRawData(_bus->template _sPckt.pucTxBuff, PCKT_SIZE_ALL);
+			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[(sData.uiTxPcktCntr  - sData.ulBinOffset)* PCKT_SIZE_DATA]), PCKT_SIZE_DATA);
+			_bus->template	SendPckt(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
+			//SendRawData(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
 			sData.uiTxPcktCntr++;
-			_bus->template _sPckt.uiRxIDLast = _bus->template _sPckt.uiTxID;
+			_bus->template sPckt.uiRxIDLast = _bus->template sPckt.uiTxID;
 
 			// Pokud uz jsem odeslal N packetu, budu cekat na vyrizeni ACK.
 			if(ucTout != 0){
 				return;
 			}
 
-			_bus->template _sPckt.ucTxAckEveryCntr++;	// Posunu se o jedno ACK
-			if(_bus->template _sPckt.ucTxAckEveryCntr == _bus->template _sPckt.ucAckEveryN){
-				_bus->template _sPckt.ucWaitForAck = 1;
+			_bus->template sPckt.ucTxAckEveryCntr++;	// Posunu se o jedno ACK
+			if(_bus->template sPckt.ucTxAckEveryCntr == _bus->template sPckt.ucAckEveryN){
+				_bus->template sPckt.ucWaitForAck = 1;
 			}
 
 

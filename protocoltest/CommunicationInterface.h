@@ -13,10 +13,12 @@
 #include "SerialPckt.h"
 #include "Protocol.h"
 #include "SerialProtocol.h"
+#include "WirelessProtocol.h"
 
 extern Serial BusDbg;
 extern SerialProtocol Bus1;
 extern SerialProtocol Bus2;
+extern WirelessProtocol	Wrls;
 
 
 void UartBus1_CallbackRxFinished(void);
