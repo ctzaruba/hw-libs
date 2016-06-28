@@ -99,15 +99,21 @@ public:
 
   void attach_DR_interrupt(void (*function)(NRF905_packet));
   template<typename T>
-  void attach_DR_interrupt(T *object, void (T::*member)(NRF905_packet));
+  void attach_DR_interrupt(T *object, void (T::*member)(NRF905_packet)) {
+	  data_ready_function_pointer.attach(object, member);
+  }
 
   void attach_AM_interrupt(void (*function)(void));
   template<typename T>
-  void attach_AM_interrupt(T *object, void (T::*member)(void));
+  void attach_AM_interrupt(T *object, void (T::*member)(void)) {
+	  address_match_function_pointer.attach(object, member);
+  }
 
   void attach_CD_interrupt(void (*function)(void));
   template<typename T>
-  void attach_CD_interrupt(T *object, void (T::*member)(void));
+  void attach_CD_interrupt(T *object, void (T::*member)(void)) {
+	  carrier_detect_function_pointer.attach(object, member);
+  }
 
 private:  
 

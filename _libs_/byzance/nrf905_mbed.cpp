@@ -981,10 +981,10 @@ void NRF905::attach_DR_interrupt(void (*function)(NRF905_packet)) {
  * @param
  * @retval None
  */
-template<typename T>
+/*template<typename T>
 void NRF905::attach_DR_interrupt(T *object, void (T::*member)(NRF905_packet)) {
 	data_ready_function_pointer.attach(object, member);
-}
+}*/
 
 /**
  * @brief
@@ -1000,10 +1000,10 @@ void NRF905::attach_AM_interrupt(void (*function)(void)) {
  * @param
  * @retval None
  */
-template<typename T>
+/*template<typename T>
 void NRF905::attach_AM_interrupt(T *object, void (T::*member)(void)) {
 	address_match_function_pointer.attach(object, member);
-}
+}*/
 
 /**
  * @brief
@@ -1019,9 +1019,9 @@ void NRF905::attach_CD_interrupt(void (*function)(void)) {
  * @param
  * @retval None
  */
-template<typename T>
+/*template<typename T>
 void NRF905::attach_CD_interrupt(T *object, void (T::*member)(void)) {
 	carrier_detect_function_pointer.attach(object, member);
-}
+}*/
 
 
