@@ -18,43 +18,27 @@
 #include "main.h"
 
 
-
 class SerialProtocol /*: public Protocol<SerialPckt>*/{
 protected:
 	SerialPckt *_spc;
 	Protocol<SerialPckt> *_protocl;
-
+	Timer *_tmr;
 
 public:
-	PinName x, y;
-
-
-
     // Konstruktor tridy
-
-	/*SerialProtocol(SerialPckt &sp) : Protocol<SerialPckt>(sp){
-	        //printf("[SerialProtocol] Konstruktor (%d, %d, %d).\n\r", tx, rx, uiBaudrate);
-	        //x = tx;
-	        //y = rx;
-	    };*/
-
-    SerialProtocol(PinName tx, PinName rx, int uiBaudrate)  /*:  Protocol<SerialPckt>()*/	{
-    	_spc = new SerialPckt(tx, rx, uiBaudrate);
-    	//_spc->Init();
-    	_protocl = new Protocol<SerialPckt>(_spc);
-
-
-        //init();
-        //_protocl->write();
+    SerialProtocol(PinName tx, PinName rx, int uiBaudrate){
+    	_tmr = new Timer();
+    	_tmr->start();
+    	_spc = new SerialPckt(tx, rx, uiBaudrate, _tmr);
+    	_protocl = new Protocol<SerialPckt>(_spc, _tmr);
     };
 
-    uint8_t SendData(uint8_t * pucData, uint32_t ulLength) {
+    uint8_t SendData(uint8_t * pucData, uint32_t ulLength){
     	Dbg1(1);
     	return _protocl->SendData(pucData, ulLength);
     }
 
     void xxx(void){
-
     	_protocl->StateMachine();
     }
 

@@ -7,10 +7,11 @@ DigitalOut 		dbg1(Y08);
 DigitalOut 		dbg2(Y09);
 InterruptIn 	button(USER_BUTTON);
 
-USBSerial 		BusDbg;
+//USBSerial 		BusDbg;
 //Serial 			pc(Y05, Y04);
 //Serial 			pc2(X11, X09);
 
+Serial BusDbg(RPI_TX,RPI_RX);
 SerialProtocol Bus1(Y05, Y04, 115200);	// tx, rx - realny uart
 SerialProtocol Bus2(X11, X09, 115200);	// tx, rx - realny uart
 
@@ -37,13 +38,6 @@ void Tgl2(void){
 }
 
 
-// CreateDummyData
-void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
-	for (uint16_t j = 0; j < uiLen; j++) {
-
-		pucData[j] = (uint8_t) ('A') + j % 26;
-	}
-}
 
 
 void ButtonFun(void){
@@ -60,9 +54,10 @@ void ButtonFun(void){
 int main() {
 
 
-	green = 1; 	red = 1; Dbg1(1); Dbg2(1); 	wait(0.5);
-	green = 0; 	red = 0; Dbg1(0); Dbg2(0); 	wait(3);
+	green = 1; 	red = 1; Dbg1(1); Dbg2(1); 	wait(0.2);
+	green = 0; 	red = 0; Dbg1(0); Dbg2(0); 	wait(0.2);
 	button.rise(&ButtonFun);
+	BusDbg.baud(115200);
 	BusDbg.printf("YODA 2G - protokol test.\n\r");
 
 
@@ -80,7 +75,7 @@ int main() {
 		//pc2.printf("2222222\r\n");}
 
     	i++;
-    	wait_ms(20);
+    	wait_ms(50);
     }
 }
 
