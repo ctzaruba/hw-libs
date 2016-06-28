@@ -46,15 +46,17 @@ typedef struct PcktStruct{
 class SerialPckt : public Serial{
 
 public:
-	PcktStructTypeDef 	_sPckt;
-	uint8_t 			ucTxActive;
-	uint8_t*			var;
+	PcktStructTypeDef _sPckt;
+	uint8_t	ucTxActive;
+	int32_t	lMsTickRxTimeOut;
+	Timer *_tmr;
 
 
 	// Konstruktor tridy
-	SerialPckt(PinName tx, PinName rx, uint16_t uiBaudrate) : Serial(tx, rx){
+	SerialPckt(PinName tx, PinName rx, uint16_t uiBaudrate, Timer *tmr) : Serial(tx, rx){
 		Serial::baud(uiBaudrate);
 		Serial::attach(this, &SerialPckt::ISR);
+		_tmr = tmr;
 	}
 
 
@@ -81,10 +83,6 @@ public:
 	}
 
 
-
-
-
-
     void ISR(void){
      	_sPckt.pucRxBuff[_sPckt.ucRxCntr] =  Serial::getc();  // Vyzvednu a smazu ISR flag
 
@@ -94,7 +92,7 @@ public:
      		if(_sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH){
      			return;
      		}
-     		_sPckt.ucRxAckEveryCntr++;	// Posunu citac bufferu dal.
+     		_sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
      		_sPckt.pucRxBuff = _sPckt.pucRxBuffAll[_sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
      		_sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
 
@@ -105,16 +103,8 @@ public:
      	}
 
 
-     	// FIXME
-     	// FIXME
-     	// FIXME
-     	// FIXME
-     	// FIXME
-     	// FIXME
-     	// FIXME
-     	// FIXME
-     	// FIXME
-     	//lMsTickRxTimeOut  = tmr.read_ms();
+
+     	lMsTickRxTimeOut = _tmr->read_ms();
      }
 
 
