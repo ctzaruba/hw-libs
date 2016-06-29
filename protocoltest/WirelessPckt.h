@@ -40,7 +40,7 @@ public:
 		_nrf905->attach_DR_interrupt(this, &WirelessPckt::DataReady);
 
 
-		sPckt.ucRxIsrFlag = 0;
+		/*sPckt.ucRxIsrFlag = 0;
 		ucTxActive = 0;
 		sPckt.pucRxBuff = sPckt.pucRxBuffA;
 		sPckt.ucRxCntr = 0;
@@ -49,7 +49,7 @@ public:
 		sPckt.ucAckEveryN = PCKT_ACK_EVERY;
 		sPckt.ucRxAckEveryCntr = 0;
 		sPckt.ucTxAckEveryCntr = 0;
-		sPckt.pucRxBuff = sPckt.pucRxBuffAll[0];
+		sPckt.pucRxBuff = sPckt.pucRxBuffAll[0];*/
 
 		//BusDbg.printf((const char*)"WRLS attached\n\r");
 		green = 1;

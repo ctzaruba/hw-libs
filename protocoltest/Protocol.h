@@ -165,10 +165,6 @@ public:
 		_bus = car;
 		_tout = tout;
 
-		_bus->template sPckt.ucRxIsrFlag = 0;//*/
-		_bus->template ucTxActive = 0;
-		_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffA;
-		_bus->template sPckt.ucRxCntr = 0; /**/
 
 		sData.uiTxPcktCntr = 0;
 		sData.ulRxDataCntr = 0;
@@ -182,8 +178,11 @@ public:
 		sData.pfCallbackRxLongPart = NULL;
 		sData.pfCallbackTxFinished = NULL;
 		sItf.ucRxFlag = 0;
-		sData.lLastValidAckNum = -1;
+		sData.lLastValidAckNum = -1;	// Nutne zaporne (test if -1 < 0).
 
+		_bus->template sPckt.ucRxIsrFlag = 0;
+		_bus->template ucTxActive = 0;
+		_bus->template sPckt.ucRxCntr = 0;
 		_bus->template sPckt.ucWaitForAck = 0;
 		_bus->template sPckt.ucAckEveryN = PCKT_ACK_EVERY;
 		_bus->template sPckt.ucRxAckEveryCntr = 0;
@@ -196,7 +195,6 @@ public:
 		sData.ulCmdLength = 0;
 		sData.ulBinOffset = 0;
 
-		//lMsTick = _tout->read_ms();
 		_tout->lLastAck = _tout->read_ms();
 		_tout->lRxTout = _tout->lLastAck;
 	}
@@ -206,7 +204,6 @@ public:
 #ifdef SDBG_STATE_MACHINE
 		BusDbg.printf((const char*)"     Rx=%d, Tx=%d\n\r", _bus->template sPckt.ucRxIsrFlag, _bus->template ucTxActive);
 #endif
-
 		StateMachineRx();
 		StateMachineTx();
 	}
@@ -312,13 +309,7 @@ private:
 				_bus->template sPckt.uiTxID = (uint16_t)(0x1234 + rand()/1024);
 				_bus->template sPckt.ucRxIsrFlag = 0;
 				_bus->template sPckt.ucRxCntr = 0;
-				sData.ulRxDataCntr = 0;
-				sData.lLastValidAckNum = -1;
 
-				sData.pucTxData = pucData;
-				sData.ulTxDataLen = ulLength;
-				sData.uiTxPcktCntr = 0;
-				sData.uiTxPcktCntAll = GetPcktCntAll(ulLength);
 				_bus->template ucTxActive = 1;
 				_bus->template sPckt.ucWaitForAck = 0;
 
@@ -326,6 +317,13 @@ private:
 				_bus->template sPckt.ucRxAckEveryCntr = 0;
 				_bus->template sPckt.ucTxAckEveryCntr = 0;
 				_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[0];
+
+				sData.pucTxData = pucData;
+				sData.ulTxDataLen = ulLength;
+				sData.uiTxPcktCntr = 0;
+				sData.uiTxPcktCntAll = GetPcktCntAll(ulLength);
+				sData.ulRxDataCntr = 0;
+				sData.lLastValidAckNum = -1;
 				sData.ulBinOffset = 0;
 	#ifdef SDBG
 				BusDbg.printf((const char*)"SendDataCmd: %dB, %dpckts\n\r", ulLength, sData.uiTxPcktCntAll );
