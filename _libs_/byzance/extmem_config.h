@@ -48,11 +48,23 @@ Offset a velikost proměnné (v bytech) IP adresy MQTT serveru
 */ 
 #define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP        (uint32_t)28
 #define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP        (uint32_t)4
+                                                                                                                           
+/*
+Offset a velikost proměnné (v bytech) portu MQTT serveru
+*/ 
+#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT        (uint32_t)32
+#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT        (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) IP adresy MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_IP        (uint32_t)32
+#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_IP        (uint32_t)36
 #define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_IP        (uint32_t)4
+                                                           
+/*
+Offset a velikost proměnné (v bytech) portu MQTT serveru
+*/ 
+#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT        (uint32_t)40
+#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT        (uint32_t)4
 
 #endif

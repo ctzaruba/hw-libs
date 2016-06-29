@@ -5,7 +5,7 @@
 #include "rtos.h"
 
 #include "extmem.h"
-//#include "spi_flash_mbed.h"
+#include "extmem_config.h"
 
 #include <vector>
 #include <string>
@@ -593,7 +593,8 @@ class Byzance {
 
 public:
 
-    static void connect(const char *hostname, const int port = 1883);
+	static void connect();
+    static void set_mqtt(const char *hostname, const int port = 1883);
 
     static void addDigitalInputRegistration(ByzanceDigitalInputRegistration *registration);
     static void digitalOutputSetValue(const char *name, bool value);
@@ -650,7 +651,11 @@ ExtMem	                                                        *Byzance::_extmem
 
 // BEGIN class Byzance 
 // public:
-void Byzance::connect(const char *hostname, const int port) {
+void Byzance::set_mqtt(const char *hostname, const int port) {
+
+}
+
+void Byzance::connect() {
 
     BYZANCE_DEBUG("Byzance init\n");
 
@@ -695,6 +700,21 @@ void Byzance::connect(const char *hostname, const int port) {
 
     Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_ipstack);
     
+    char hostname[32];
+    char tmpBuffer[32];
+    int port;
+
+    char mqttIP[4];
+    int mqttPort;
+
+    _extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
+    _extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+
+    //pc.printf("Connecting to %d.%d.%d.%d:%d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3], mqttPort);
+    sprintf(hostname, "%d.%d.%d.%d", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+
+    port = mqttPort;
+
     // Socket connect
     BYZANCE_DEBUG("Connecting to %s:%d\n", hostname, port);
     int rc = Byzance::_ipstack->connect(const_cast<char*>(hostname), port);
@@ -1061,13 +1081,13 @@ void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
         BYZANCE_DEBUG("size = %d\n", size);
 
         // zapíše flashFlag = 0;
-        Byzance::_extmem->write_data(PART_CONFIG, 0, (char*)&flag, 4);
+        Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
         BYZANCE_DEBUG("flashFlag = 0\n");
 
         //wait_ms(50);
 
         // zapíše size
-        Byzance::_extmem->write_data(PART_CONFIG, 4, (char*)&size, 4);
+        Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_NORMAL_FIRMWARE_SIZE);
         BYZANCE_DEBUG("size = %d\n", size);
 
 
@@ -1092,7 +1112,7 @@ void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
 
     	// přepne flashFlag na 1
     	flag = 1;
-    	Byzance::_extmem->write_data(PART_CONFIG, 0, (char*)&flag, sizeof(flag), true);
+    	Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG, true);
 
         BYZANCE_DEBUG("!!!RESTART!!!\n");
 
@@ -1112,33 +1132,18 @@ void Byzance::mqttFirmwareDataArrived(MQTT::MessageData& md) {
     uint32_t part = 0;
     part = atoi(name.c_str());
 
-    BYZANCE_DEBUG("Firmware part=%d\n", part);
-
-    /*
-    BYZANCE_DEBUG("Firmware data part=%d data=", part);
-    for (uint32_t i = 0; i < message.payloadlen; i++) {
-        BYZANCE_DEBUG("%02X ", ((char*)message.payload)[i]);
-    }
-    BYZANCE_DEBUG("\n");
-    */
+    BYZANCE_DEBUG("Normal firmware part=%d\n", part);
 
     // v teto chvíli by měla být externí paměť promazaná
     // poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
     Byzance::_extmem->write_data(PART_NORMALFIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
 
-    // když to tady zabrzdím, tak to po cca 30s umře
-    //Thread::wait(1000);
-    //wait_ms(1000);
-
-    BYZANCE_DEBUG("Flash zapsana\n");
+    BYZANCE_DEBUG("part zapsan\n");
 
     char responseTopicName[64];
     snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/firmware_command/data_ok", Byzance::_macAddress);
     char payload[0];
     Byzance::_client->publish(responseTopicName, payload, 0, MQTT::QOS1);
-
-    //wait_ms(50);
-    //Thread::wait(1000);
 
 }
 
