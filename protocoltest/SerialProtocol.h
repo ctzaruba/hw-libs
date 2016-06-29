@@ -64,7 +64,7 @@ public:
 	}
 
 
-    void xxx(void){
+    void StateMachine(void){
     	_protocol->StateMachine();
     }
 

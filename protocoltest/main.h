@@ -9,7 +9,7 @@
 #define MAIN_H_
 
 #define SDBG
-//#define SDBG_STATE_MACHINE
+#define SDBG_STATE_MACHINE
 
 #include <stdlib.h>
 #include "string.h"
@@ -32,6 +32,7 @@
 #include "Protocol.h"
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
+
 
 
 
