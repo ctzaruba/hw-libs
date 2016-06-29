@@ -7,6 +7,7 @@
 
 DigitalOut 		red(LED2);		//  F411RE - LED2 green = PA_5
 DigitalOut 		green(LED1);
+DigitalOut 		sys(LED_SYS);
 DigitalOut 		dbg1(Y08);
 DigitalOut 		dbg2(Y09);
 InterruptIn 	button(USER_BUTTON);
@@ -50,15 +51,17 @@ void ButtonFun(void){
 
 	BusDbg.printf((const char*)"Button pressed.\n\r");
     CreateDummyData(pucData, 340);
-    //Bus1.SendData(pucData, 340);
-    Wrls.SendData(pucData, 340);
+    Bus2.SendData(pucData, 340);
+    //Wrls.SendData(pucData, 340);
 }
+
+
 
 
 int main() {
 
-	green = 1; 	red = 1; Dbg1(1); Dbg2(1); 	wait(0.2);
-	green = 0; 	red = 0; Dbg1(0); Dbg2(0); 	wait(0.2);
+	green = 1; 	red = 1; sys = 1; /*Dbg1(1); Dbg2(1); */	wait(0.2);
+	green = 0; 	red = 0; sys = 0; /*Dbg1(0); Dbg2(0);*/ 	wait(0.2);
 	button.rise(&ButtonFun);
 	BusDbg.baud(115200);
 	BusDbg.printf("YODA 2G - protokol test.\n\r");
@@ -68,12 +71,12 @@ int main() {
 
     while(1) {
        	// strcpy(pucTxt, "Pokusny text.\n\r");
-    	Bus1.xxx();
     	Bus2.xxx();
-    	Wrls.xxx();
+    	//Bus2.xxx();
+    	//Wrls.xxx();
 
     	if((i % 5) == 0){
-    		green = !green;
+    		sys = !sys;
     	}
 
 

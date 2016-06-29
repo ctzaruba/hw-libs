@@ -21,7 +21,7 @@ protected:
 
 public:
 	ItfStructTypeDef *psItf;
-	WirelessPckt *_wpc;
+	WirelessPckt *_wpc = NULL;
 
 	WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd){
 		_tout = new ProtocolTimeout();	// Nova instance pro timeout

@@ -10,7 +10,7 @@ Serial 				BusDbg(RPI_TX,RPI_RX);
 SerialProtocol 		Bus1(Y05, Y04, 115200);
 SerialProtocol 		Bus2(X11, X09, 115200);
 WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
-
+//WirelessPckt		ddd(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18, new ProtocolTimeout);
 
 
 void UartBus1_CallbackRxFinished(void){
@@ -80,6 +80,40 @@ void UartBus2_CallbackOverFlow(void){
 
 
 
+
+void UartWrls_CallbackRxFinished(void){
+	BusDbg.printf((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
+	for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
+		BusDbg.printf((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+	}
+	BusDbg.printf((const char*)"%\n\r");
+	Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+}
+
+void UartWrls_CallbackTxFinished(void){
+	BusDbg.printf((const char*)"***** WRLS Tx Finished Callback - ALL SEND.\n\r");
+}
+
+void UartWrls_CallbackRxLongData(void){
+	BusDbg.printf((const char*)"***** WRLS Rx Long Data Detected Callback.\n\r");
+}
+void UartWrls_CallbackRxLongPart(void){
+	BusDbg.printf((const char*)"***** WRLS Rx Long - data available Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
+	for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
+		BusDbg.printf((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+	}
+	BusDbg.printf((const char*)"%\n\r");
+	Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+}
+
+void UartWrls_CallbackOverFlow(void){
+	BusDbg.printf((const char*)"***** WRLS OverFlow Callback.\n\r");
+}
+
+
+
+
+
 void InitCommunication(void){
 	Bus1.CallbackRxFinished(&UartBus1_CallbackRxFinished);
 	Bus1.CallbackTxFinished(&UartBus1_CallbackTxFinished);
@@ -94,8 +128,11 @@ void InitCommunication(void){
 	Bus2.CallbackOverFlow(&UartBus2_CallbackOverFlow);
 
 
-	//Wrls._wpc->attach_DR_interrupt(&Wrls._wpc->DataReady);
-	Wrls.CallbackRxFinished(&UartBus2_CallbackRxFinished);
+	Wrls.CallbackRxFinished(&UartWrls_CallbackRxFinished);
+	Wrls.CallbackTxFinished(&UartWrls_CallbackTxFinished);
+	Wrls.CallbackRxLongData(&UartWrls_CallbackRxLongData);
+	Wrls.CallbackRxLongPart(&UartWrls_CallbackRxLongPart);
+	Wrls.CallbackOverFlow(&UartWrls_CallbackOverFlow);
 
 
 }
