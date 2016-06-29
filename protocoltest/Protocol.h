@@ -685,10 +685,8 @@ private:
 			// Odeslu dalsi packet
 			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[(sData.uiTxPcktCntr  - sData.ulBinOffset)* PCKT_SIZE_DATA]), PCKT_SIZE_DATA);
 			_bus->template	SendPckt(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
-			//SendRawData(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
 			sData.uiTxPcktCntr++;
 			_bus->template sPckt.uiRxIDLast = _bus->template sPckt.uiTxID;
-
 
 			if(ucTout != 0){
 				return;

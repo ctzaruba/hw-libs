@@ -51,8 +51,8 @@ void ButtonFun(void){
 
 	BusDbg.printf((const char*)"Button pressed.\n\r");
     CreateDummyData(pucData, 340);
-    Bus2.SendData(pucData, 340);
-    //Wrls.SendData(pucData, 340);
+    //Bus2.SendData(pucData, 340);
+    Wrls.SendData(pucData, 340);
 }
 
 
@@ -71,9 +71,9 @@ int main() {
 
     while(1) {
        	// strcpy(pucTxt, "Pokusny text.\n\r");
-    	Bus2.xxx();
     	//Bus2.xxx();
-    	//Wrls.xxx();
+    	//Bus2.xxx();
+    	Wrls.xxx();
 
     	if((i % 5) == 0){
     		sys = !sys;
