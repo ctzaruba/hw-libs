@@ -932,6 +932,7 @@ void NRF905::dr_interrupt(void)
 	{
 		NRF905_packet p;
 		uint32_t len = 32;
+		p.len = len;
 
 		rx_packet((uint8_t*)p.data, &len);
 
