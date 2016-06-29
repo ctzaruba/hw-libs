@@ -15,14 +15,15 @@
 
 #define DEBUG_ENABLED
 
-#define POSITION_FLASHFLAG		0
-#define POSITION_PROGRAMSIZE	1
+#include "mbed.h"
 
 #if 0
 #include "byzance.h"
 #endif
-#include "mbed.h"
+
+//#include "rtos.h"
 #include "extmem.h"
+#include "extmem_config.h"
 #include "intmem.h"
 
 /*
@@ -56,22 +57,34 @@ uint32_t j = 0;
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-SPIFLASH extflash(PC_3, PC_2, PB_10, PD_7, 42000000);
-DigitalOut myled(LED_SYS);
+//SPIFLASH extflash(PC_3, PC_2, PB_10, PD_7, 42000000);
+
+DigitalOut ledSys(LED_SYS);
+DigitalOut ledRed(LED_RED);
+DigitalOut ledGrn(LED_GRN);
+
+/*
+ * TODO: problém je v tom, že pokud v tomto místě vyrobím nějaký RTOS thread,
+ * tak po jumpu nepoběží druhý program
+ * je třeba to nějak vyřešit
+ */
 
 uint32_t tmp = 0;
 
-
 int main() {
+
+	//Thread threadPwm(threadLedPwm);
+
+	ledRed = 1;
 
 	#ifdef DEBUG_ENABLED
 	pc.baud(115200);
 	#endif
 
-	/*
 	external_spiflash spi_settings;
-
-	spi_settings.speed	 		= 64000000;
+	// 84MHz because MCU speed is 168 MHz;
+	// maximum frequency for ext memory is 108 MHz
+	spi_settings.speed	 		= 84000000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
 	spi_settings.memCap 		= 0x17;
@@ -83,16 +96,19 @@ int main() {
 	spi_settings.pages 			= SPIFLASH_PAGES;
 	spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
 	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
+	spi_settings.spi_mosi		= PC_3;
+	spi_settings.spi_miso		= PC_2;
+	spi_settings.spi_sck		= PB_10;
+	spi_settings.spi_csn		= PD_7;
 
 	ExtMem extmem(spi_settings);
-	*/
 
 	/*
 	 * BOOTLOADER START
 	 */
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
-	pc.printf("*    Welcome to Byzance bootloader v0.1\n");
+	pc.printf("*    Welcome to Byzance bootloader v0.2\n");
 	pc.printf("***************************************************************\n");
 	#endif
 
@@ -100,8 +116,9 @@ int main() {
 	 * EXTERNAL FLASH CHECK
 	 */
 
-	extflash.get_jedec_id(&manID, &memType, &memCap);
+	//extflash.get_jedec_id(&manID, &memType, &memCap);
 
+	/*
 	#ifdef DEBUG_ENABLED
 	pc.printf("* External flash: \t");
 	#endif
@@ -126,16 +143,14 @@ int main() {
 
 		Bootloader_End();
 	}
+	*/
 
 	/*
 	 * FLAGS READING
 	 */
 
-	// reads out the last page of external flash
-	extflash.read(0x00600000, extflashBuffer, SPIFLASH_PAGE_SIZE);
-
-	// reads out flash flag from external flash
-	flashFlag = *(__IO uint32_t *)(extflashBuffer+sizeof(uint32_t)*POSITION_FLASHFLAG);
+	// reads out settings
+	extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Flash flag: \t");
@@ -143,7 +158,7 @@ int main() {
 
 	// flash flag is PRESENT
 	// flashing will follow
-	if(flashFlag)
+	if(flashFlag == 1)
 	{
 		#ifdef DEBUG_ENABLED
 		pc.printf("PRESENT\n");
@@ -165,7 +180,7 @@ int main() {
 	 */
 
 	// reads out future program size from external flash
-	programSize = *(__IO uint32_t *)(extflashBuffer+(sizeof(uint32_t)*POSITION_PROGRAMSIZE));
+	extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_NORMAL_FIRMWARE_SIZE);
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Program size:\n");
@@ -231,7 +246,8 @@ int main() {
 	for(i=0; i<numOfProgramPages; i++){
 
 		// reads out one page from external flash
-		extflash.read((i*SPIFLASH_PAGE_SIZE), extflashBuffer, SPIFLASH_PAGE_SIZE);
+		//extflash.read((i*SPIFLASH_PAGE_SIZE), extflashBuffer, SPIFLASH_PAGE_SIZE);
+		extmem.read_data(PART_NORMALFIRMWARE, i*SPIFLASH_PAGE_SIZE, extflashBuffer, SPIFLASH_PAGE_SIZE);
 
 		// writes one page to MCU
 		FLASH_If_Write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_PAGE_SIZE), (uint32_t*)extflashBuffer, (uint32_t)(SPIFLASH_PAGE_SIZE/(uint32_t)sizeof(uint32_t)));
@@ -242,7 +258,7 @@ int main() {
 			#ifdef DEBUG_ENABLED
 			pc.printf("* page %04d \tDONE\n", i);
 			#endif
-			myled = !myled;
+			ledGrn = !ledGrn;
 		}
 
 	}
@@ -251,15 +267,18 @@ int main() {
 	 * FLAGS ERASING
 	 */
 	// reads out the last page of external flash
-	extflash.read(0x00600000, extflashBuffer, SPIFLASH_PAGE_SIZE);
+	//extflash.read(0x00600000, extflashBuffer, SPIFLASH_PAGE_SIZE);
 
 	flashFlag = 0;
 	programSize = 0;
 
-	memcpy(extflashBuffer+POSITION_FLASHFLAG, &flashFlag, sizeof(uint32_t));
-	memcpy(extflashBuffer+POSITION_PROGRAMSIZE, &programSize, sizeof(uint32_t));
+	//memcpy(extflashBuffer+EXTMEM_OFFSET_FLASHFLAG, &flashFlag, sizeof(uint32_t));
+	//memcpy(extflashBuffer+EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, &programSize, sizeof(uint32_t));
 
-	extflash.write(0x00600000, extflashBuffer, SPIFLASH_PAGE_SIZE);
+	//extflash.write(0x00600000, extflashBuffer, SPIFLASH_PAGE_SIZE);
+
+	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_NORMAL_FIRMWARE_SIZE);
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Flash flag:\tERASED\n");
@@ -285,6 +304,10 @@ void Bootloader_End(){
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Jumping to main app (addr 0x%08X)\n", APPLICATION_ADDRESS);
 	pc.printf("***************************************************************\n");
+
+	ledRed = 0;
+	ledGrn = 0;
+
 	wait_ms(10);
 	#endif
 
