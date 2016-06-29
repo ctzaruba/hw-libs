@@ -6,11 +6,14 @@
 //Serial 			pc(Y05, Y04);
 //Serial 			pc2(X11, X09);
 
+Thread 				*CommThread;
+
 Serial 				BusDbg(RPI_TX,RPI_RX);
 SerialProtocol 		Bus1(Y05, Y04, 115200);
 SerialProtocol 		Bus2(X11, X09, 115200);
 WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
-//WirelessPckt		ddd(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18, new ProtocolTimeout);
+
+
 
 
 void UartBus1_CallbackRxFinished(void){
@@ -113,6 +116,16 @@ void UartWrls_CallbackOverFlow(void){
 
 
 
+void CommunicationStateMachine(void const *args){
+	while(true){
+		Bus1.StateMachine();
+		Bus2.StateMachine();
+		Wrls.StateMachine();
+		Thread::wait(20);
+	}
+}
+
+
 
 void InitCommunication(void){
 	Bus1.CallbackRxFinished(&UartBus1_CallbackRxFinished);
@@ -134,6 +147,7 @@ void InitCommunication(void){
 	Wrls.CallbackRxLongPart(&UartWrls_CallbackRxLongPart);
 	Wrls.CallbackOverFlow(&UartWrls_CallbackOverFlow);
 
-
+	CommThread = new Thread(CommunicationStateMachine);
+	CommThread->set_priority(osPriorityAboveNormal);
 }
 
