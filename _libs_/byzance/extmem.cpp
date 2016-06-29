@@ -2,22 +2,16 @@
 #include "extmem.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
-
-//#define ENABLE_DEBUG
-
-#ifdef ENABLE_DEBUG
-Serial mem(PC_6, PC_7); // tx, rx
-#endif
  
-ExtMem::ExtMem(struct external_spiflash spiflash):extflash(PC_3, PC_2, PB_10, PD_7, 42000000){
+ExtMem::ExtMem(struct external_spiflash settings):extflash(settings.spi_mosi, settings.spi_miso, settings.spi_sck, settings.spi_csn, settings.speed){
 
 	memtype = EXTMEM_SPIFLASH;
 
-	spi_settings = spiflash;
+	spi_settings = settings;
 }
 
 /*
-ExtMem::ExtMem(struct external_i2ceeprom i2ceeprom){
+ExtMem::ExtMem(struct external_i2ceeprom settings){
 
 	memtype = ExtMem_I2CEEPROM;
 
@@ -41,10 +35,6 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 	// tato funkce počítá s tím, že už místo bylo předmazáno někdy předtím
 	// a zapisuje po STRÁNKÁCH (je to mnohem rychlejší)
 
-	#ifdef ENABLE_DEBUG
-	mem.printf("zapis::-----------\n");
-	#endif
-
 	uint32_t i = 0;
 	uint32_t j = 0;
 
@@ -57,10 +47,6 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 	uint32_t nahrazeni_zacatek = 0;
 
 	uint32_t zapsano = 0;
-	#ifdef ENABLE_DEBUG
-	mem.printf("zapis::od adresy 0x%08X do 0x%08X\n", zacatek_dat, konec_dat);
-	mem.printf("zapis::je to celkem 0x%08X subsektoru\n", pocet_subsectoru);
-	#endif
 
 	/*
 	 * PAMĚŤ JE TYPU SPI FLASH
@@ -77,14 +63,6 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 		}
 
 		for(i = 0; i<blocks; i++){
-			#ifdef ENABLE_DEBUG
-			mem.printf("zapis::---pass %d\n", i);
-			if(erase==1){
-				mem.printf("zapis::aktualni subsector je od 0x%08X do 0x%08X\n", calculate_subsector_begin(zacatek_zapisu), calculate_subsector_begin(zacatek_zapisu)+spi_settings.subsector_size);
-			} else {
-				mem.printf("zapis::aktualni stranka je od 0x%08X do 0x%08X\n", calculate_page_begin(zacatek_zapisu), calculate_page_begin(zacatek_zapisu)+spi_settings.page_size);
-			}
-			#endif
 
 			if(erase==1){
 				// pokud je konec čtení jinde, než na konci SUBSEKTORU
@@ -104,11 +82,6 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 
 			delka_zapisu = konec_zapisu - zacatek_zapisu;
 
-			#ifdef ENABLE_DEBUG
-			mem.printf("zapis::my zapisujeme od 0x%08X do 0x%08X\n", zacatek_zapisu, konec_zapisu);
-			mem.printf("zapis::my zapisujeme %d (B)\n", delka_zapisu);
-			#endif
-
 			// pokud chci subsektor přemazávat za běhu
 			// musím si ho načíst do RAM po jednotlivých stránkách
 			// v subsektoru v RAM se nahradí data co potřebuju zapsat
@@ -120,17 +93,9 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 					extflash.read(calculate_subsector_begin(zacatek_zapisu) + j*256, subsectorBuffer + j*256, 256);
 				}
 
-				#ifdef ENABLE_DEBUG
-				mem.printf("zapis::mazani subsektoru v adrese 0x%08X\n", zacatek_zapisu);
-				#endif
-
 				extflash.eraseSubsector(zacatek_zapisu);
 
 				nahrazeni_zacatek = zacatek_zapisu - calculate_subsector_begin(zacatek_zapisu);
-
-				#ifdef ENABLE_DEBUG
-				mem.printf("zapis::::nahrazeni zacatek %d, konec %d\n", nahrazeni_zacatek, nahrazeni_konec);
-				#endif
 
 				memcpy((subsectorBuffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
 
@@ -148,10 +113,6 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 			zapsano += delka_zapisu;
 			zacatek_zapisu += delka_zapisu;
 		}
-
-		#ifdef ENABLE_DEBUG
-		mem.printf("zapis::------------\n");
-		#endif
 
 	}
 
@@ -178,10 +139,6 @@ char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32
 
 	// blok = moje univerzální označení pro stránku, nebo subsektor
 
-	#ifdef ENABLE_DEBUG
-	mem.printf("cteni::-----------\n");
-	#endif
-
 	uint32_t i = 0;
 
 	//uint32_t zacatek_dat = part+offset;
@@ -195,11 +152,6 @@ char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32
 
 	zacatek_cteni = part+offset;
 
-	#ifdef ENABLE_DEBUG
-	mem.printf("cteni::od adresy 0x%08X do 0x%08X\n", zacatek_dat, konec_dat);
-	mem.printf("cteni::je to celkem 0x%08X stranek\n", pocet_stranek);
-	#endif
-
 	/*
 	 * PAMĚŤ JE TYPU SPI FLASH
 	 */
@@ -209,10 +161,6 @@ char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32
 		uint32_t blocks = calculate_page_index(part + offset + size) - calculate_page_index(part+offset) + 1;
 
 		for(i = 0; i<blocks; i++){
-			#ifdef ENABLE_DEBUG
-			mem.printf("cteni::---pass %d\n", i);
-			mem.printf("cteni::aktualni stranka je od 0x%08X do 0x%08X\n", calculate_page_begin(zacatek_cteni), calculate_page_begin(zacatek_cteni)+spi_settings.page_size);
-			#endif
 
 			// pokud je konec čtení jinde, než na konci stránky
 			if((part + offset + size)<=calculate_page_begin(zacatek_cteni)+spi_settings.page_size){
@@ -223,20 +171,11 @@ char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32
 
 			delka_cteni = konec_cteni - zacatek_cteni;
 
-			#ifdef ENABLE_DEBUG
-			mem.printf("cteni::my cteme od 0x%08X do 0x%08X\n", zacatek_cteni, konec_cteni);
-			mem.printf("cteni::my cteme %d (B)\n", delka_cteni);
-			#endif
-
 			extflash.read(zacatek_cteni, ((char*)data + precteno), delka_cteni);
 
 			precteno += delka_cteni;
 			zacatek_cteni += delka_cteni;
 		}
-
-		#ifdef ENABLE_DEBUG
-		mem.printf("cteni::------------\n");
-		#endif
 
 	}
 
@@ -269,9 +208,6 @@ char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 	uint32_t i = 0;
 
 	for(i = 0; i<counter; i++){
-		#ifdef ENABLE_DEBUG
-		mem.printf("::erasing subsector on addr=0x%08X\n", (start_index + i)*spi_settings.subsector_size);
-		#endif
 		extflash.eraseSubsector((start_index + i)*spi_settings.subsector_size);
 	}
 
@@ -282,9 +218,6 @@ char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 	uint32_t i = 0;
 
 	for(i = 0; i<counter; i++){
-		#ifdef ENABLE_DEBUG
-		mem.printf("::erasing sector on addr=0x%08X\n", (start_index + i)*spi_settings.sector_size);
-		#endif
 		extflash.eraseSubsector((start_index + i)*spi_settings.sector_size);
 	}
 

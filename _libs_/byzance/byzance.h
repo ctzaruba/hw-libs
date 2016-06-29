@@ -663,7 +663,7 @@ void Byzance::connect(const char *hostname, const int port) {
 
 		external_spiflash spi_settings;
 
-		spi_settings.speed	 		= 42000000;
+		spi_settings.speed	 		= 84000000;
 		spi_settings.manID	 		= 0x20;
 		spi_settings.memType		= 0xBA;
 		spi_settings.memCap 		= 0x17;
@@ -675,6 +675,10 @@ void Byzance::connect(const char *hostname, const int port) {
 		spi_settings.pages 			= SPIFLASH_PAGES;
 		spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
 		spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
+		spi_settings.spi_mosi		= PC_3;
+		spi_settings.spi_miso		= PC_2;
+		spi_settings.spi_sck		= PB_10;
+		spi_settings.spi_csn		= PD_7;
 
         Byzance::_extmem = new ExtMem(spi_settings);
 

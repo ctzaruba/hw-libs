@@ -19,6 +19,10 @@ struct external_spiflash {
 	uint32_t pages;
 	uint32_t page_size;
 	uint32_t otp_bytes;
+	PinName	spi_mosi;
+	PinName spi_miso;
+	PinName spi_sck;
+	PinName spi_csn;
 };
 
 struct external_i2ceeprom {
@@ -44,8 +48,8 @@ typedef enum
 class ExtMem{
 	public:
 
-	ExtMem(struct external_spiflash);
-	//EXTMEM(struct external_i2ceeprom);
+	ExtMem(struct external_spiflash settings);
+	//EXTMEM(struct external_i2ceeprom settings);
 
 	char write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32_t size, bool erase = true);
 	char read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32_t size);

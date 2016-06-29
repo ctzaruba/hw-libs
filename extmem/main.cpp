@@ -2,7 +2,7 @@
 #include "byzance.h"
 #include "extmem.h"
  
-Serial pc(PC_6, PC_7); // tx, rx
+Serial pc(SERIAL_TX, SERIAL_RX);
 
 DigitalOut myled(LED1);
 
@@ -24,7 +24,7 @@ int main() {
 
 	external_spiflash spi_settings;
 
-	spi_settings.speed	 		= 64000000;
+	spi_settings.speed	 		= 84000000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
 	spi_settings.memCap 		= 0x17;
@@ -36,6 +36,11 @@ int main() {
 	spi_settings.pages 			= SPIFLASH_PAGES;
 	spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
 	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
+	//PC_3, PC_2, PB_10, PD_7
+	spi_settings.spi_mosi		= PC_3;
+	spi_settings.spi_miso		= PC_2;
+	spi_settings.spi_sck		= PB_10;
+	spi_settings.spi_csn		= PD_7;
 
 	ExtMem extmem(spi_settings);
 
