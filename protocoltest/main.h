@@ -8,8 +8,6 @@
 #ifndef MAIN_H_
 #define MAIN_H_
 
-#define SDBG
-#define SDBG_STATE_MACHINE
 
 #include <stdlib.h>
 #include "string.h"
@@ -23,22 +21,13 @@
 #if 0
 #include "byzance.h"
 #endif
-#include "nrf905_mbed.h"
+
 #include "extmem.h"
-
-#include "ProtocolTimeout.h"
 #include "CommunicationInterface.h"
-#include "SerialPckt.h"
-#include "WirelessPckt.h"
-#include "Protocol.h"
-#include "SerialProtocol.h"
-#include "WirelessProtocol.h"
 
 
 
-
-
-
+extern Serial BusDbg;
 
 
 extern void 		Dbg1(uint8_t i);

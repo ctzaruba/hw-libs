@@ -14,6 +14,10 @@ uint8_t 		pucTxt[50], pucData[700];
 uint16_t 		i = 0;
 
 
+Serial 				BusDbg(RPI_TX,RPI_RX);
+
+
+
 void Dbg1(uint8_t i){
 	dbg1 = i;
 }
