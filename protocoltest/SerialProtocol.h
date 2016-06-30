@@ -33,7 +33,7 @@ public:
     	_tout = new ProtocolTimeout();	// Nova instance pro timeout
     	_tout->start();		// Pustim timer
     	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt
-    	_protocol = new Protocol<SerialPckt>(_spc, _tout);	// Instance protokolu nad seriovou linkou
+    	_protocol = new Protocol<SerialPckt>(_spc, _tout, NULL);	// Instance protokolu nad seriovou linkou
     	psItf = &_protocol->sItf;	// Pointer pro zverejneni interfacu protokolu
     };
 
@@ -42,6 +42,9 @@ public:
     	return _protocol->SendData(pucData, ulLength);
     }
 
+    uint8_t SendBin(uint32_t uiExtpart, uint32_t uiLength){
+    	return _protocol->SendFw(uiExtpart, uiLength);
+    }
 
     void CallbackRxFinished(void (*pfCb)(void)){
     	_protocol->CallbackRxFinished(pfCb);

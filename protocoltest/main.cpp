@@ -3,8 +3,6 @@
 
 
 
-
-
 DigitalOut 		red(LED2);		//  F411RE - LED2 green = PA_5
 DigitalOut 		green(LED1);
 DigitalOut 		sys(LED_SYS);
@@ -12,10 +10,8 @@ DigitalOut 		dbg1(Y08);
 DigitalOut 		dbg2(Y09);
 InterruptIn 	button(USER_BUTTON);
 
-uint8_t 		pucTxt[50], pucData[500];
+uint8_t 		pucTxt[50], pucData[700];
 uint16_t 		i = 0;
-
-//NRF905 Wireless(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);
 
 
 void Dbg1(uint8_t i){
@@ -46,16 +42,16 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 
 void ButtonFun(void){
+	uint32_t uiLen = 650;
 	red = !red;
 	wait_ms(250);
 
 	BusDbg.printf((const char*)"Button pressed.\n\r");
-    CreateDummyData(pucData, 450);
+    CreateDummyData(pucData, uiLen);
 
-    for(i = 0; i <5; i++){
-    	Wrls.SendData(pucData, 450);
-    	wait_ms(100);
-    }
+   	//Wrls.SendData(pucData, uiLen);
+    //Bus2.SendData(pucData, uiLen);
+    Bus2.SendBin(0, uiLen);
 }
 
 
