@@ -10,7 +10,7 @@ DigitalOut 		dbg1(Y08);
 DigitalOut 		dbg2(Y09);
 InterruptIn 	button(USER_BUTTON);
 
-uint8_t 		pucTxt[50], pucData[500];
+uint8_t 		pucTxt[50], pucData[700];
 uint16_t 		i = 0;
 
 
@@ -42,15 +42,16 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 
 void ButtonFun(void){
+	uint32_t uiLen = 650;
 	red = !red;
 	wait_ms(250);
 
 	BusDbg.printf((const char*)"Button pressed.\n\r");
-    CreateDummyData(pucData, 450);
+    CreateDummyData(pucData, uiLen);
 
-   	//Wrls.SendData(pucData, 450);
-
-    Bus2.SendBin(0, 800);
+   	//Wrls.SendData(pucData, uiLen);
+    //Bus2.SendData(pucData, uiLen);
+    Bus2.SendBin(0, uiLen);
 }
 
 

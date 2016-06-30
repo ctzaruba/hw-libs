@@ -30,15 +30,13 @@ extern Serial 		BusDbg;
 
 #define 	PCKT_SIZE_ALL				(32)	// Fyzicka delka packetu na sbernici (v bytech)
 #define		PCKT_SIZE_DATA				(24)	// Pocet datovych bytu v packetu.
-#define		DATA_RX_SIZE_BUFF			(550)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
-#define		PCKT_ACK_EVERY				(2)		// Po kolika datovych packetech se posle ACK
+#define		DATA_RX_SIZE_BUFF			(300)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
+#define		PCKT_ACK_EVERY				(3)		// Po kolika datovych packetech se posle ACK
 #define		PCKT_BUFF_DEPTH				(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
 
 #define		BIN_BLOCK_CONST				(3)
 #define		BIN_BLOCK_SIZE				(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA)	// Velikost bloku binarky, ktera se najednou nacte
-													// MCU na wrlskit 2g STM32F030C8T6, tzn. page size = 1kB, 4kB RAM, 64kB FLASH
-#define		BIN_PAGE_SIZE				(1024)
-#define		BIN_FLASH_BLOCK				(256)
+																// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
 #define		TIMEOUT_RX_CLEAR_BUFF		(2500)	// [ms] - cas k vymazani rx bufferu
 #define		TIMEOUT_TX_REPEAT_DELAY		(3000)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
@@ -697,7 +695,7 @@ private:
 					//sData.pucTxData = sBin.pucBin;
 					BusDbg.printf("Nacitam nova data (%dB):\n\r",  BIN_BLOCK_SIZE);
 					for(uint32_t i = 0; i < BIN_BLOCK_SIZE; i++){
-						BusDbg.printf("%c,", sData.pucTxData[i]);
+						BusDbg.printf("%c,", sBin.pucBin[i]);
 					}
 					BusDbg.printf("\n\r");
 
@@ -705,7 +703,7 @@ private:
 			}
 
 			// Odeslu dalsi packet
-			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[(sData.uiTxPcktCntr  - sData.ulBinOffset)* PCKT_SIZE_DATA]), PCKT_SIZE_DATA);
+			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), PCKT_SIZE_DATA);
 			_bus->template	SendPckt(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
 			sData.uiTxPcktCntr++;
 			_bus->template sPckt.uiRxIDLast = _bus->template sPckt.uiTxID;
