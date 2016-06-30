@@ -24,6 +24,7 @@
 #include "byzance.h"
 #endif
 #include "nrf905_mbed.h"
+#include "extmem.h"
 
 #include "ProtocolTimeout.h"
 #include "CommunicationInterface.h"

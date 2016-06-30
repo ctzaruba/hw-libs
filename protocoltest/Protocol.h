@@ -16,14 +16,14 @@
 
 #include "main.h"
 #include "CommunicationInterface.h"
-
+#include "extmem.h"
 
 extern void 		Dbg1(uint8_t i);
 extern void 		Tgl1(void);
 extern void 		Tgl2(void);
 extern void 		Dbg2(uint8_t i);
 
-extern Serial BusDbg;
+extern Serial 		BusDbg;
 
 
 
@@ -31,10 +31,11 @@ extern Serial BusDbg;
 #define 	PCKT_SIZE_ALL				(32)	// Fyzicka delka packetu na sbernici (v bytech)
 #define		PCKT_SIZE_DATA				(24)	// Pocet datovych bytu v packetu.
 #define		DATA_RX_SIZE_BUFF			(550)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
-#define		PCKT_ACK_EVERY				(4)		// Po kolika datovych packetech se posle ACK
+#define		PCKT_ACK_EVERY				(2)		// Po kolika datovych packetech se posle ACK
 #define		PCKT_BUFF_DEPTH				(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
 
-#define		BIN_BLOCK_SIZE				(25 * PCKT_ACK_EVERY * PCKT_SIZE_DATA)	// Velikost bloku binarky, ktera se najednou nacte
+#define		BIN_BLOCK_CONST				(3)
+#define		BIN_BLOCK_SIZE				(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA)	// Velikost bloku binarky, ktera se najednou nacte
 													// MCU na wrlskit 2g STM32F030C8T6, tzn. page size = 1kB, 4kB RAM, 64kB FLASH
 #define		BIN_PAGE_SIZE				(1024)
 #define		BIN_FLASH_BLOCK				(256)
@@ -149,6 +150,7 @@ class Protocol {
 protected:
 	T 					*_bus;
 	ProtocolTimeout 	*_tout;
+	ExtMem 				*_extmem;
 
 
 
@@ -161,10 +163,10 @@ public:
 	ItfStructTypeDef	sItf;
 
 	// Konstruktor tridy
-	Protocol( T *car, ProtocolTimeout *tout){
-		_bus = car;
+	Protocol( T *bus, ProtocolTimeout *tout, ExtMem *extmem){
+		_bus = bus;
 		_tout = tout;
-
+		_extmem = extmem;
 
 		sData.uiTxPcktCntr = 0;
 		sData.ulRxDataCntr = 0;
@@ -211,19 +213,26 @@ public:
 
 
 	uint8_t SendFw(uint32_t uiExtpart, uint32_t uiLength){
-		// read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32_t size);
-		//read_data(uiExtpart, 0, pucTxBinBuff, FW_BLOCK_SIZE);
+		// Nactu prvni blok
+		_extmem->read_data(PART_EXTFIRMWARE, 0, sBin.pucBin, BIN_BLOCK_SIZE);
+
+		BusDbg.printf("Uvodni nacteni dat (%dB):\n\r", BIN_BLOCK_SIZE);
+		for(uint32_t i; i < BIN_BLOCK_SIZE; i++){
+			BusDbg.printf("%c,", sBin.pucBin[i]);
+		}
+		BusDbg.printf("\n\r");
 
 
 		sBin.uiBinTotalSize = uiLength;
-		sBin.uiBlockCntr = 0;
+		sBin.uiBlockCntr = 1;
+
+		// Spocitam si, kolik bloku celkem budu z flashky vycitat (kolikrat udelam flash read)
 		sBin.uiBlockTotalCnt = sBin.uiBinTotalSize/BIN_BLOCK_SIZE;
 		if((sBin.uiBlockTotalCnt * BIN_BLOCK_SIZE) < sBin.uiBinTotalSize){
 			sBin.uiBlockTotalCnt++; //Prictu jeden blok , ktery neni cely zaplneny.
 		}
 
-		// TODO Nacist binarku do sBin.pucBin
-
+		// Predam prvni cast dat a celkovou (!) delku dat.
 		SendData(sBin.pucBin, sBin.uiBinTotalSize, 1);
 		return 0;
 	}
@@ -237,20 +246,10 @@ public:
 	 * @param uiLength Delka odesilanych dat.
 	 * @param ucBin Jde/nejde o prenos binarky.
 	 */
-
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint8_t ucBin) {
-		sData.pucCmdData = pucData;
-		sData.ulCmdLength = ulLength;
-		sData.ucCmdProc = 1;
-		sData.ucBinActive = ucBin;
-		return 0;
-	}
-
 	uint8_t SendData(uint8_t * pucData, uint32_t ulLength) {
 		SendData(pucData, ulLength, 0);
 		return 0;
 	}
-
 
 
 
@@ -297,42 +296,52 @@ private:
 
 
 	inline uint8_t SendDataCmd(uint8_t * pucData, uint32_t ulLength) {
-			if(sData.ucCmdProc == 0){
-				return 2;
-			}
-			sData.ucCmdProc = 0;
-
-			if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
-				_tout->lLastAck = _tout->read_ms();
-
-				srand(time(NULL));
-				_bus->template sPckt.uiTxID = (uint16_t)(0x1234 + rand()/1024);
-				_bus->template sPckt.ucRxIsrFlag = 0;
-				_bus->template sPckt.ucRxCntr = 0;
-
-				_bus->template ucTxActive = 1;
-				_bus->template sPckt.ucWaitForAck = 0;
-
-				_bus->template sPckt.ucAckEveryN = PCKT_ACK_EVERY;
-				_bus->template sPckt.ucRxAckEveryCntr = 0;
-				_bus->template sPckt.ucTxAckEveryCntr = 0;
-				_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[0];
-
-				sData.pucTxData = pucData;
-				sData.ulTxDataLen = ulLength;
-				sData.uiTxPcktCntr = 0;
-				sData.uiTxPcktCntAll = GetPcktCntAll(ulLength);
-				sData.ulRxDataCntr = 0;
-				sData.lLastValidAckNum = -1;
-				sData.ulBinOffset = 0;
-	#ifdef SDBG
-				BusDbg.printf((const char*)"SendDataCmd: %dB, %dpckts\n\r", ulLength, sData.uiTxPcktCntAll );
-	#endif
-				return 0;
-			}else{
-				return 1;
-			}
+		if(sData.ucCmdProc == 0){
+			return 2;
 		}
+		sData.ucCmdProc = 0;
+
+		if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
+			_tout->lLastAck = _tout->read_ms();
+
+			srand(time(NULL));
+			_bus->template sPckt.uiTxID = (uint16_t)(0x1234 + rand()/1024);
+			_bus->template sPckt.ucRxIsrFlag = 0;
+			_bus->template sPckt.ucRxCntr = 0;
+
+			_bus->template ucTxActive = 1;
+			_bus->template sPckt.ucWaitForAck = 0;
+
+			_bus->template sPckt.ucAckEveryN = PCKT_ACK_EVERY;
+			_bus->template sPckt.ucRxAckEveryCntr = 0;
+			_bus->template sPckt.ucTxAckEveryCntr = 0;
+			_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[0];
+
+			sData.pucTxData = pucData;
+			sData.ulTxDataLen = ulLength;
+			sData.uiTxPcktCntr = 0;
+			sData.uiTxPcktCntAll = GetPcktCntAll(ulLength);
+			sData.ulRxDataCntr = 0;
+			sData.lLastValidAckNum = -1;
+			sData.ulBinOffset = 0;
+#ifdef SDBG
+			BusDbg.printf((const char*)"SendDataCmd: %dB, %dpckts\n\r", ulLength, sData.uiTxPcktCntAll );
+#endif
+			return 0;
+		}else{
+			return 1;
+		}
+	}
+
+
+	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint8_t ucBin) {
+		sData.pucCmdData = pucData;
+		sData.ulCmdLength = ulLength;
+		sData.ucCmdProc = 1;
+		sData.ucBinActive = ucBin;
+		return 0;
+	}
+
 
 
 	void SendRawData(uint8_t * pcData, uint16_t uiLength){
@@ -466,7 +475,6 @@ private:
 
 		// Pokud neni prijato N novych packetu nebo predchozi data nejsou vyzvednuta, kaslu na jejich zpracovani.
 		if(((_bus->template sPckt.ucRxIsrFlag == 0) || (sItf.ucRxFlag == 1))){
-			//BusDbg.printf((const char*)"[RX] kaslu..");
 			return;
 		}
 
@@ -489,8 +497,7 @@ private:
 				_bus->template sPckt.ucRxIsrFlag = 0;		// Vymazu flag pro prijem dalsich packetu.
 				*/
 				BusDbg.printf((const char*)"break\n\r");
-				//break;						// Tento je vadny, pokracuju dalsim.
-				continue;
+				continue;	// Tento je vadny, pokracuju dalsim.
 			}
 
 
@@ -671,13 +678,30 @@ private:
 #ifdef SDBG
 			BusDbg.printf((const char*)"[TX] Entered, AckWait=%d, %d/%d.\n\r", _bus->template sPckt.ucWaitForAck, _bus->template sPckt.ucTxAckEveryCntr, _bus->template sPckt.ucAckEveryN);
 #endif
+			// Prenos binarky
+			if((sData.ucBinActive == 1)){
+				BusDbg.printf("BIN ted budu odesilat: uiTxPcktCntr=%d, send=%d/%dB, off=%dB\n\r", sData.uiTxPcktCntr, sData.uiTxPcktCntr*PCKT_SIZE_DATA, BIN_BLOCK_SIZE * sBin.uiBlockCntr , sData.ulBinOffset);
 
-			// Rozhodnu se, jestli data (co tedka budu posilat) uz prekroci velikost jedne stranky
-			if((sData.ucBinActive == 1) && ((sData.uiTxPcktCntr - sData.ulBinOffset)* PCKT_SIZE_DATA >= BIN_BLOCK_SIZE)){
-				 // nacist nova a odecist presah z prvnich dat (spojit za sebe)
-				//todo nacist nova data z flashky sBin.pucBin
-				sData.ulBinOffset = sData.uiTxPcktCntr;
+				// Rozhodnu se, jestli data (co tedka budu posilat) uz prekroci velikost rozsah aktualniho BIN_BLOCK_SIZE
+				//if(((sData.uiTxPcktCntr*PCKT_SIZE_DATA*PCKT_ACK_EVERY - sData.ulBinOffset) >= (BIN_BLOCK_SIZE * sBin.uiBlockCntr)) && (sData.uiTxPcktCntr  > 0)){
+				if(sData.uiTxPcktCntr >= (BIN_BLOCK_CONST * PCKT_ACK_EVERY * (sBin.uiBlockCntr))){
+					if(sBin.uiBlockCntr == sBin.uiBlockTotalCnt){
+						BusDbg.printf("vsechny bloky odeslane.\n\r");
+					}
+					// nacist nova a odecist presah z prvnich dat (spojit za sebe)
+					sData.ulBinOffset = BIN_BLOCK_SIZE * sBin.uiBlockCntr;
+					sBin.uiBlockCntr++;
+					_extmem->read_data(PART_EXTFIRMWARE, sData.ulBinOffset, sBin.pucBin, BIN_BLOCK_SIZE);
 
+
+					//sData.pucTxData = sBin.pucBin;
+					BusDbg.printf("Nacitam nova data (%dB):\n\r",  BIN_BLOCK_SIZE);
+					for(uint32_t i = 0; i < BIN_BLOCK_SIZE; i++){
+						BusDbg.printf("%c,", sData.pucTxData[i]);
+					}
+					BusDbg.printf("\n\r");
+
+				}
 			}
 
 			// Odeslu dalsi packet

@@ -25,9 +25,9 @@ public:
 
 	WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd){
 		_tout = new ProtocolTimeout();	// Nova instance pro timeout
-		_tout->start();		// Pustim timer
+		_tout->start();					// Pustim timer
 		_wpc = new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt
-		_protocol = new Protocol<WirelessPckt>(_wpc, _tout);	// Instance protokolu nad seriovou linkou
+		_protocol = new Protocol<WirelessPckt>(_wpc, _tout, NULL);	// Instance protokolu nad seriovou linkou
 		psItf = &_protocol->sItf;	// Pointer pro zverejneni interfacu protokolu
 	}
 
