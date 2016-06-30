@@ -1,18 +1,33 @@
 #include "mbed.h"
 #include "rtos.h"
 
+#include <Timer.h>
+
+#include "ProtocolTimeout.h"
+#include "CommunicationInterface.h"
+#include "SerialPckt.h"
+#include "WirelessPckt.h"
+#include "Protocol.h"
+#include "SerialProtocol.h"
+#include "WirelessProtocol.h"
+
+/*
+SerialProtocol 		Bus1(Y05, Y04, 115200);
+SerialProtocol 		Bus2(X11, X09, 115200);
+*/
+
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 // Debug is slow :)
-//#define MQTT_DEBUG 1
-//#define BYZANCE_DEBUG pc.printf
+#define MQTT_DEBUG 1
+#define BYZANCE_DEBUG pc.printf
 
 #include "byzance.h"
 
 PwmOut ledSys(LED_SYS); //sys
 
-DigitalOut led2(LED_RED); //red
-DigitalOut led3(LED_GREEN); //green
+DigitalOut ledRed(LED_RED); //red
+DigitalOut ledGrn(LED_GREEN); //green
 //DigitalOut led4(LED4);
 
 //PwmOut ledPwm1(PF_8);
@@ -35,18 +50,18 @@ void threadLedPwm(void const *args) {
             ledSys = p;
             Thread::wait(sysLedSpeed*10);
         }
-        led3=!led3;
+        ledGrn=!ledGrn;
     }
 }
 
 BYZANCE_DIGITAL_IN (led_red, {
-    led2 = value;
+    ledRed = value;
     pc.printf("DIN1: %d \n", value);
 })
 
 
 BYZANCE_DIGITAL_IN(led_green, {
-    led3 = value;
+    ledGrn = value;
     pc.printf("DIN2: %d \n", value);
 })
 
@@ -65,7 +80,6 @@ BYZANCE_ANALOG_IN(ain10, {
 
 
 BYZANCE_MESSAGE_IN(test1, ByzanceString, ByzanceBool, ByzanceInt, {
-
     printf("test1\n");
     printf("arg1=%s\n", arg1);
     printf("arg2=%d\n", arg2);
@@ -120,9 +134,12 @@ int main(int argc, char* argv[])
 
     HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
 
+    //InitCommunication();
+
     Thread threadPwm(threadLedPwm);
 
-    /*
+
+/*
 	external_spiflash spi_settings;
 
 	spi_settings.speed	 		= 84000000;
@@ -144,14 +161,63 @@ int main(int argc, char* argv[])
 	spi_settings.spi_csn		= PD_7;
 
 	ExtMem extmem(spi_settings);
-	*/
+*/
 
     //Byzance::connect("192.168.65.237", 1881); // Tom
     //Byzance::connect("192.168.65.30", 1881); // David
 	//Byzance::connect("192.168.65.179", 1881); // Martin
 
+    char bufferWrls[200];
 
-	Byzance::connect(); // Martin
+    uint32_t i = 0;
+
+    /*
+    for(i=0; i<10; i++){
+    	sprintf(bufferWrls, (const char*)"Ahoj Viktore %d\n", (int)i);
+    	Wrls.SendData((unsigned char*)bufferWrls, (uint16_t)strlen(bufferWrls));
+    	wait_ms(200);
+    }
+    */
+
+    Byzance_Err_TypeDef res;
+
+	res = Byzance::connect();
+	{
+
+		switch(res){
+		case BYZANCE_OK:
+			pc.printf("Connection OK\n");
+			break;
+		case BYZANCE_IP_ERROR:
+			pc.printf("Connection IP_ERROR\n");
+			for(i=0; i<100; i++){
+				ledRed=!ledRed;
+				wait_ms(10);
+			}
+			NVIC_SystemReset();
+			break;
+		case BYZANCE_MQTT_CONNECTION_ERROR:
+			pc.printf("Connection MQTT_CONNECTION_ERROR\n");
+			for(i=0; i<100; i++){
+				ledRed=!ledRed;
+				wait_ms(10);
+			}
+			NVIC_SystemReset();
+			break;
+		case BYZANCE_MQTT_SUBSCRIBE_ERROR:
+			pc.printf("Connection MQTT_SUBSCRIBE_ERROR\n");
+			for(i=0; i<100; i++){
+				ledRed=!ledRed;
+				wait_ms(10);
+			}
+			NVIC_SystemReset();
+			break;
+		default:
+			// když se TCP spojení nebo MQTT subscribe nepodaří, tak se MCU resetuje
+			pc.printf("Connection WTF?!\n");
+			NVIC_SystemReset();
+		}
+	}
 
     pc.printf("Connected (maybe)\n");
 

@@ -51,7 +51,13 @@ typedef const char*       ByzanceStringConst;
 #define ByzanceFloatFree(ARG) {}
 #define ByzanceStringFree(ARG) free(ARG)
 
-
+typedef enum
+{
+	BYZANCE_OK			= 0x00,
+	BYZANCE_IP_ERROR	= 0x01,
+	BYZANCE_MQTT_CONNECTION_ERROR	= 0x02,
+	BYZANCE_MQTT_SUBSCRIBE_ERROR	= 0x03
+} Byzance_Err_TypeDef;
 
 #define BYZANCE_DIGITAL_IN(NAME, METHOD)\
 void digital_input_ ## NAME (bool value) {\
@@ -63,8 +69,6 @@ ByzanceDigitalInputRegistration digital_input_ ## NAME ## _registration( #NAME, 
 void NAME (bool arg) {\
     Byzance::digitalOutputSetValue( #NAME, arg );\
 }
-
-
 
 #define BYZANCE_ANALOG_IN(NAME, METHOD)\
 void analog_input_ ## NAME (float value) {\
@@ -593,7 +597,7 @@ class Byzance {
 
 public:
 
-	static void connect();
+	static Byzance_Err_TypeDef connect();
     static void set_mqtt(const char *hostname, const int port = 1883);
 
     static void addDigitalInputRegistration(ByzanceDigitalInputRegistration *registration);
@@ -655,7 +659,7 @@ void Byzance::set_mqtt(const char *hostname, const int port) {
 
 }
 
-void Byzance::connect() {
+Byzance_Err_TypeDef Byzance::connect() {
 
     BYZANCE_DEBUG("Byzance init\n");
 
@@ -718,8 +722,10 @@ void Byzance::connect() {
     // Socket connect
     BYZANCE_DEBUG("Connecting to %s:%d\n", hostname, port);
     int rc = Byzance::_ipstack->connect(const_cast<char*>(hostname), port);
-    if (rc != 0)
+    if (rc != 0){
         BYZANCE_DEBUG("rc from TCP connect is %d\n", rc);
+    	return BYZANCE_IP_ERROR;
+    }
 
     static char clientId[64];
     snprintf(clientId, sizeof(clientId), "yoda_%s", Byzance::_macAddress);
@@ -730,8 +736,10 @@ void Byzance::connect() {
     data.clientID.cstring = (char *)clientId;
     data.username.cstring = (char *)"user"; //TODO: some login
     data.password.cstring = (char *)"pass"; //TODO: some login
-    if ((rc = Byzance::_client->connect(data)) != 0)
+    if ((rc = Byzance::_client->connect(data)) != 0){
         BYZANCE_DEBUG("rc from MQTT connect is %d\n", rc);
+        return BYZANCE_MQTT_CONNECTION_ERROR;
+    }
     
     BYZANCE_DEBUG("MQTT connected\n");
 
@@ -739,44 +747,58 @@ void Byzance::connect() {
     static char digitalInTopic[64];
     snprintf(digitalInTopic, sizeof(digitalInTopic), "yoda_%s/digital_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", digitalInTopic);
-    if ((rc = Byzance::_client->subscribe(digitalInTopic, MQTT::QOS1, &Byzance::mqttDigitalInputsMessageArrived)) != 0)
+    if ((rc = Byzance::_client->subscribe(digitalInTopic, MQTT::QOS1, &Byzance::mqttDigitalInputsMessageArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
 
     static char analogInTopic[64];
     snprintf(analogInTopic, sizeof(analogInTopic), "yoda_%s/analog_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", analogInTopic);
-    if ((rc = Byzance::_client->subscribe(analogInTopic, MQTT::QOS1, &Byzance::mqttAnalogInputsMessageArrived)) != 0)
+    if ((rc = Byzance::_client->subscribe(analogInTopic, MQTT::QOS1, &Byzance::mqttAnalogInputsMessageArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
 
     static char messageInTopic[64];
     snprintf(messageInTopic, sizeof(messageInTopic), "yoda_%s/message_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", messageInTopic);
-    if ((rc = Byzance::_client->subscribe(messageInTopic, MQTT::QOS1, &Byzance::mqttMessageInputsMessageArrived)) != 0)
+    if ((rc = Byzance::_client->subscribe(messageInTopic, MQTT::QOS1, &Byzance::mqttMessageInputsMessageArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
 
     static char firmwareCommandsTopic[64];
     snprintf(firmwareCommandsTopic, sizeof(firmwareCommandsTopic), "yoda_%s/firmware_command/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", firmwareCommandsTopic);
-    if ((rc = Byzance::_client->subscribe(firmwareCommandsTopic, MQTT::QOS1, &Byzance::mqttFirmwareCommandsArrived)) != 0)
+    if ((rc = Byzance::_client->subscribe(firmwareCommandsTopic, MQTT::QOS1, &Byzance::mqttFirmwareCommandsArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
 
     static char firmwareDataTopic[64];
     snprintf(firmwareDataTopic, sizeof(firmwareDataTopic), "yoda_%s/firmware_data/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", firmwareDataTopic);
-    if ((rc = Byzance::_client->subscribe(firmwareDataTopic, MQTT::QOS1, &Byzance::mqttFirmwareDataArrived)) != 0)
+    if ((rc = Byzance::_client->subscribe(firmwareDataTopic, MQTT::QOS1, &Byzance::mqttFirmwareDataArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
 
     static char commandsTopic[64];
     snprintf(commandsTopic, sizeof(commandsTopic), "yoda_%s/command/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", commandsTopic);
-    if ((rc = Byzance::_client->subscribe(commandsTopic, MQTT::QOS1, &Byzance::mqttCommandsArrived)) != 0)
+    if ((rc = Byzance::_client->subscribe(commandsTopic, MQTT::QOS1, &Byzance::mqttCommandsArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
 
     Byzance::mqttSendInitState();
 
     // Start thread
     Byzance::_mqttThread = new Thread(&Byzance::mqttThread, NULL, osPriorityLow, 4096);
     Byzance::_httpThread = new Thread(&Byzance::httpThread, NULL, osPriorityLow, 4096);
+
+    return BYZANCE_OK;
 }
 
 void Byzance::mqttSendState() {
