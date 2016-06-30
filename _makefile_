@@ -251,7 +251,7 @@ endif
 
 # BYZANCE begin
 ifeq ($(ADD_BYZANCE), 1)
-  SYS_OBJECTS += ./_libs_/byzance/spi_flash_mbed.$(BUILD_TARGET).o ./_libs_/byzance/extmem.$(BUILD_TARGET).o ./_libs_/byzance/intmem.$(BUILD_TARGET).o ./_libs_/byzance/nrf905_mbed.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/spi_flash_mbed.$(BUILD_TARGET).o ./_libs_/byzance/extmem.$(BUILD_TARGET).o ./_libs_/byzance/intmem.$(BUILD_TARGET).o ./_libs_/byzance/nrf905_mbed.$(BUILD_TARGET).o ./_libs_/byzance/ByzanceParser.$(BUILD_TARGET).o
   INCLUDE_PATHS += -I./_libs_/byzance
 endif
 # BYZANCE end
