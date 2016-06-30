@@ -14,6 +14,7 @@
 #ifndef PROTOCOL_H
 #define PROTOCOL_H
 
+#include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "extmem.h"
 

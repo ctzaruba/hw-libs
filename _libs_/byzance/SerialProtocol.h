@@ -13,9 +13,11 @@
 #ifndef SERIALPROTOCOL_H
 #define SERIALPROTOCOL_H
 
+#include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "SerialPckt.h"
 #include "Protocol.h"
+
 
 class SerialProtocol{
 protected:
