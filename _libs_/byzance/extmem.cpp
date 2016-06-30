@@ -88,9 +88,9 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 			// subsektor ve externí paměti se přemaže
 			// subsektor se zapíše do externí paměti
 			if(erase==1){
-				for(j=0; j<16; j++){
+				for(j=0; j<(spi_settings.subsector_size/spi_settings.page_size); j++){
 					//mem.printf("zapis::::cteni stranky %02d od adresy 0x%08X\n", j, calculate_subsector_begin(zacatek_zapisu) + j*256);
-					extflash.read(calculate_subsector_begin(zacatek_zapisu) + j*256, subsectorBuffer + j*256, 256);
+					extflash.read(calculate_subsector_begin(zacatek_zapisu) + j*spi_settings.page_size, subsectorBuffer + j*spi_settings.page_size, spi_settings.page_size);
 				}
 
 				extflash.eraseSubsector(zacatek_zapisu);
@@ -99,9 +99,9 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 
 				memcpy((subsectorBuffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
 
-				for(j=0; j<16; j++){
+				for(j=0; j<(spi_settings.subsector_size/spi_settings.page_size); j++){
 					//mem.printf("zapis::::zapis stranky %02d od adresy 0x%08X\n", j, calculate_subsector_begin(zacatek_zapisu) + j*256);
-					extflash.write(calculate_subsector_begin(zacatek_zapisu) + j*256, subsectorBuffer + j*256, 256);
+					extflash.write(calculate_subsector_begin(zacatek_zapisu) + j*spi_settings.page_size, subsectorBuffer + j*spi_settings.page_size, spi_settings.page_size);
 				}
 
 			// subsektor nechci přemazávat (počítám se tím, že se to udělalo mimo tuto knihovnu)
