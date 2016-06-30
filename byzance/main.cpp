@@ -1,6 +1,7 @@
 #include "mbed.h"
 #include "rtos.h"
 
+/*
 #include <Timer.h>
 
 #include "ProtocolTimeout.h"
@@ -10,10 +11,6 @@
 #include "Protocol.h"
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
-
-/*
-SerialProtocol 		Bus1(Y05, Y04, 115200);
-SerialProtocol 		Bus2(X11, X09, 115200);
 */
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
