@@ -17,7 +17,9 @@ using namespace std;
 #define MQTTCLIENT_QOS1 1
 #define MQTTCLIENT_QOS2 0
 
-#define MQTT_MAX_PACKET_SIZE 330 // 330 packet size = 256 data + 64 topic + 10 MQTT headers
+// mám podezření, že když jsem to tu zvětšil, tak to blblo při update
+#define MQTT_MAX_PACKET_SIZE 330 // 330 packet size = 256 data + 96 topic + 10 MQTT headers
+#define MQTT_MAX_TOPIC_SIZE	64
 #define MQTT_MAX_MESSAGE_HANDLERS 10
 
 #if !defined(BYZANCE_DEBUG)
@@ -727,7 +729,7 @@ Byzance_Err_TypeDef Byzance::connect() {
     	return BYZANCE_IP_ERROR;
     }
 
-    static char clientId[64];
+    static char clientId[MQTT_MAX_TOPIC_SIZE];
     snprintf(clientId, sizeof(clientId), "yoda_%s", Byzance::_macAddress);
 
     // MQTT Connect
@@ -744,7 +746,7 @@ Byzance_Err_TypeDef Byzance::connect() {
     BYZANCE_DEBUG("MQTT connected\n");
 
     // Subscribe
-    static char digitalInTopic[64];
+    static char digitalInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(digitalInTopic, sizeof(digitalInTopic), "yoda_%s/digital_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", digitalInTopic);
     if ((rc = Byzance::_client->subscribe(digitalInTopic, MQTT::QOS1, &Byzance::mqttDigitalInputsMessageArrived)) != 0){
@@ -752,7 +754,7 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
-    static char analogInTopic[64];
+    static char analogInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(analogInTopic, sizeof(analogInTopic), "yoda_%s/analog_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", analogInTopic);
     if ((rc = Byzance::_client->subscribe(analogInTopic, MQTT::QOS1, &Byzance::mqttAnalogInputsMessageArrived)) != 0){
@@ -760,7 +762,7 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
-    static char messageInTopic[64];
+    static char messageInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(messageInTopic, sizeof(messageInTopic), "yoda_%s/message_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", messageInTopic);
     if ((rc = Byzance::_client->subscribe(messageInTopic, MQTT::QOS1, &Byzance::mqttMessageInputsMessageArrived)) != 0){
@@ -768,23 +770,23 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
-    static char firmwareCommandsTopic[64];
-    snprintf(firmwareCommandsTopic, sizeof(firmwareCommandsTopic), "yoda_%s/firmware_command/+", Byzance::_macAddress);
+    static char firmwareCommandsTopic[MQTT_MAX_TOPIC_SIZE];
+    snprintf(firmwareCommandsTopic, sizeof(firmwareCommandsTopic), "yoda_%s/firmware_command/#", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", firmwareCommandsTopic);
     if ((rc = Byzance::_client->subscribe(firmwareCommandsTopic, MQTT::QOS1, &Byzance::mqttFirmwareCommandsArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
-    static char firmwareDataTopic[64];
-    snprintf(firmwareDataTopic, sizeof(firmwareDataTopic), "yoda_%s/firmware_data/+", Byzance::_macAddress);
+    static char firmwareDataTopic[MQTT_MAX_TOPIC_SIZE];
+    snprintf(firmwareDataTopic, sizeof(firmwareDataTopic), "yoda_%s/firmware_data/#", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", firmwareDataTopic);
     if ((rc = Byzance::_client->subscribe(firmwareDataTopic, MQTT::QOS1, &Byzance::mqttFirmwareDataArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
-    static char commandsTopic[64];
+    static char commandsTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(commandsTopic, sizeof(commandsTopic), "yoda_%s/command/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", commandsTopic);
     if ((rc = Byzance::_client->subscribe(commandsTopic, MQTT::QOS1, &Byzance::mqttCommandsArrived)) != 0){
@@ -802,7 +804,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 }
 
 void Byzance::mqttSendState() {
-    char topicName[64];
+    char topicName[MQTT_MAX_TOPIC_SIZE];
     snprintf(topicName, sizeof(topicName), "yoda_%s/command/state", Byzance::_macAddress);
     char payload[256];
     snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
@@ -811,7 +813,7 @@ void Byzance::mqttSendState() {
 }
 
 void Byzance::mqttSendInitState() {
-    char topicName[64];
+    char topicName[MQTT_MAX_TOPIC_SIZE];
     snprintf(topicName, sizeof(topicName), "yoda_%s/command/init_state", Byzance::_macAddress);
     char payload[256];
     snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
@@ -824,7 +826,7 @@ void Byzance::addDigitalInputRegistration(ByzanceDigitalInputRegistration *regis
 }
 
 void Byzance::digitalOutputSetValue(const char *name, bool value) {
-    char topicName[64];
+    char topicName[MQTT_MAX_TOPIC_SIZE];
     snprintf(topicName, sizeof(topicName), "yoda_%s/digital_out/%s", Byzance::_macAddress, name);
     BYZANCE_DEBUG("Send message with payload=%d to topic=%s\n", value, topicName);
     Byzance::_client->publish(topicName, (void*)(value?"1":"0"), 1, MQTT::QOS1);
@@ -835,9 +837,9 @@ void Byzance::addAnalogInputRegistration(ByzanceAnalogInputRegistration *registr
 }
 
 void Byzance::analogOutputSetValue(const char *name, float value) {
-    char topicName[64];
+    char topicName[MQTT_MAX_TOPIC_SIZE];
     snprintf(topicName, sizeof(topicName), "yoda_%s/analog_out/%s", Byzance::_macAddress, name);
-    char val[64];
+    char val[MQTT_MAX_TOPIC_SIZE];
     snprintf(val, sizeof(val), "%f", value);
     BYZANCE_DEBUG("Send message with payload=%d to topic=%s\n", val, topicName);
     Byzance::_client->publish(topicName, val, strlen(val), MQTT::QOS1);
@@ -848,7 +850,7 @@ void Byzance::addMessageInputRegistration(ByzanceMessageInputRegistration *regis
 }
 
 void Byzance::messageOutputSetValue(const char *name, ByzanceSerializer* serializer) {
-    char topicName[64];
+    char topicName[MQTT_MAX_TOPIC_SIZE];
     snprintf(topicName, sizeof(topicName), "yoda_%s/message_out/%s", Byzance::_macAddress, name);
     char* payload = serializer->getValue();
     BYZANCE_DEBUG("Send message with payloadlen=%d to topic=%s\nPayload=", serializer->getValueLen(), topicName);
@@ -1019,7 +1021,7 @@ void Byzance::mqttAnalogInputsMessageArrived(MQTT::MessageData& md) {
 
     BYZANCE_DEBUG("name=%s\n", name.c_str());
 
-    char value[64];
+    char value[MQTT_MAX_TOPIC_SIZE];
     strncpy(value, (char*)message.payload, message.payloadlen);
     value[message.payloadlen] = '\0';
 
@@ -1069,6 +1071,10 @@ void Byzance::mqttCommandsArrived(MQTT::MessageData& md) {
 
         Byzance::mqttSendState();
 
+    } else if (strcmp("restart", command.c_str()) == 0){
+    	pc.printf("Restarting\n");
+    	wait_ms(200);
+    	HAL_NVIC_SystemReset();
     }
 
 }
@@ -1083,7 +1089,7 @@ void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
     BYZANCE_DEBUG("Firmware command=%s ", command.c_str());
     BYZANCE_DEBUG("data=%.*s\n", message.payloadlen, (char*)message.payload);
 
-    char responseTopicName[64];
+    char responseTopicName[MQTT_MAX_TOPIC_SIZE];
 
     //char extflashBuffer[256];
 
@@ -1162,7 +1168,7 @@ void Byzance::mqttFirmwareDataArrived(MQTT::MessageData& md) {
 
     BYZANCE_DEBUG("part zapsan\n");
 
-    char responseTopicName[64];
+    char responseTopicName[MQTT_MAX_PACKET_SIZE];
     snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/firmware_command/data_ok", Byzance::_macAddress);
     char payload[0];
     Byzance::_client->publish(responseTopicName, payload, 0, MQTT::QOS1);
