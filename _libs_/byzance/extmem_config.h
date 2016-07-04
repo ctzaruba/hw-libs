@@ -10,8 +10,8 @@ Offset a velikost (v bytech) flashFlagu v externí paměti
 /*
 Offset a velikost proměnné (v bytech) normálního firmware
 */ 
-#define EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE   (uint32_t)4
-#define EXTMEM_SIZEOF_NORMAL_FIRMWARE_SIZE   (uint32_t)4
+#define EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE   (uint32_t)4
+#define EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE   (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) záložního firmware
@@ -22,14 +22,14 @@ Offset a velikost proměnné (v bytech) záložního firmware
 /*
 Offset a velikost proměnné (v bytech) externího firmware
 */ 
-#define EXTMEM_OFFSET_EXT_FIRMWARE_SIZE       (uint32_t)12
-#define EXTMEM_SIZEOF_EXT_FIRMWARE_SIZE       (uint32_t)4
+#define EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE       (uint32_t)12
+#define EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE       (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) normálního firmware
 */ 
-#define EXTMEM_OFFSET_NORMAL_FIRMWARE_CRC   (uint32_t)16
-#define EXTMEM_SIZEOF_NORMAL_FIRMWARE_CRC   (uint32_t)4
+#define EXTMEM_OFFSET_MAIN_FIRMWARE_CRC   (uint32_t)16
+#define EXTMEM_SIZEOF_MAIN_FIRMWARE_CRC   (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) záložního firmware
@@ -40,8 +40,8 @@ Offset a velikost proměnné (v bytech) záložního firmware
 /*
 Offset a velikost proměnné (v bytech) externího firmware
 */ 
-#define EXTMEM_OFFSET_EXT_FIRMWARE_CRC       (uint32_t)24
-#define EXTMEM_SIZEOF_EXT_FIRMWARE_CRC       (uint32_t)4
+#define EXTMEM_OFFSET_DEVICE_FIRMWARE_CRC       (uint32_t)24
+#define EXTMEM_SIZEOF_DEVICE_FIRMWARE_CRC       (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) IP adresy MQTT serveru

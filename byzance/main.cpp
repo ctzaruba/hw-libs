@@ -16,8 +16,8 @@
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 // Debug is slow :)
-#define MQTT_DEBUG 1
-#define BYZANCE_DEBUG pc.printf
+//#define MQTT_DEBUG 1
+//#define BYZANCE_DEBUG pc.printf
 
 #include "byzance.h"
 

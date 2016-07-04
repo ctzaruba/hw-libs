@@ -39,9 +39,9 @@ typedef enum
 //TODO: toto asi bude někde externě
 typedef enum
 {
-	PART_NORMALFIRMWARE		= (uint32_t)0x00000000, //0MiB
-	PART_BACKUPFIRMWARE		= (uint32_t)0x00200000, //2MiB
-	PART_EXTFIRMWARE		= (uint32_t)0x00400000, //4MiB
+	PART_MAIN_FIRMWARE		= (uint32_t)0x00000000, //0MiB
+	PART_BACKUP_FIRMWARE		= (uint32_t)0x00200000, //2MiB
+	PART_DEVICE_FIRMWARE		= (uint32_t)0x00400000, //4MiB
 	PART_CONFIG				= (uint32_t)0x00600000	//6MiB
 } Extpart_TypeDef;
 
