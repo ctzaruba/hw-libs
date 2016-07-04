@@ -18,8 +18,8 @@ using namespace std;
 #define MQTTCLIENT_QOS2 0
 
 // mám podezření, že když jsem to tu zvětšil, tak to blblo při update
-#define MQTT_MAX_PACKET_SIZE 330 // 330 packet size = 256 data + 96 topic + 10 MQTT headers
-#define MQTT_MAX_TOPIC_SIZE	64
+#define MQTT_MAX_PACKET_SIZE 394 // 330 packet size = 256 data + 128 topic + 10 MQTT headers
+#define MQTT_MAX_TOPIC_SIZE	128
 #define MQTT_MAX_MESSAGE_HANDLERS 10
 
 #if !defined(BYZANCE_DEBUG)
@@ -770,6 +770,7 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
+    /*
     static char firmwareCommandsTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(firmwareCommandsTopic, sizeof(firmwareCommandsTopic), "yoda_%s/firmware_command/#", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", firmwareCommandsTopic);
@@ -785,9 +786,16 @@ Byzance_Err_TypeDef Byzance::connect() {
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
+    */
 
+    /*
+     * Používají se topicy command_in a command_out.
+     * Pokud do nějakého topicu něco pošlu a jsem do něho subscribovaný, tak mi to dojde zpátky.
+     * To úplně nechci, proto se subscribuju jenom do topicu command_in (z pohledu yody)
+     * a topic command_out nesubscribuju a v příslušném místě tam jenom nasypu odpověď.
+     */
     static char commandsTopic[MQTT_MAX_TOPIC_SIZE];
-    snprintf(commandsTopic, sizeof(commandsTopic), "yoda_%s/command/+", Byzance::_macAddress);
+    snprintf(commandsTopic, sizeof(commandsTopic), "yoda_%s/command_in/#", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", commandsTopic);
     if ((rc = Byzance::_client->subscribe(commandsTopic, MQTT::QOS1, &Byzance::mqttCommandsArrived)) != 0){
         BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
@@ -805,7 +813,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 void Byzance::mqttSendState() {
     char topicName[MQTT_MAX_TOPIC_SIZE];
-    snprintf(topicName, sizeof(topicName), "yoda_%s/command/state", Byzance::_macAddress);
+    snprintf(topicName, sizeof(topicName), "yoda_%s/command_out/state", Byzance::_macAddress);
     char payload[256];
     snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
     BYZANCE_DEBUG("Send message with payload=%s to topic=%s\n", payload, topicName);
@@ -814,7 +822,7 @@ void Byzance::mqttSendState() {
 
 void Byzance::mqttSendInitState() {
     char topicName[MQTT_MAX_TOPIC_SIZE];
-    snprintf(topicName, sizeof(topicName), "yoda_%s/command/init_state", Byzance::_macAddress);
+    snprintf(topicName, sizeof(topicName), "yoda_%s/command_out/init_state", Byzance::_macAddress);
     char payload[256];
     snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
     BYZANCE_DEBUG("Send message with payload=%s to topic=%s\n", payload, topicName);
@@ -872,7 +880,10 @@ void Byzance::mqttThread(void const *args) {
             Thread::wait(5000);
         } else {
             BYZANCE_DEBUG("isConnected=true\n");
-            Byzance::_client->yield(5000);
+
+            int rc = 0;
+            rc = Byzance::_client->yield(5000); // todo: vypsat stav yieldu
+            BYZANCE_DEBUG("Yield state: %d\n", rc);
         }
     }
 }
@@ -1058,32 +1069,108 @@ void Byzance::mqttMessageInputsMessageArrived(MQTT::MessageData& md) {
 }
 
 void Byzance::mqttCommandsArrived(MQTT::MessageData& md) {
-    MQTT::Message &message = md.message;
 
-    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
-
-    string command = topicName.substr(topicName.rfind("/") + 1);
+	MQTT::Message &message = md.message;
+	string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+	string command = topicName.substr(topicName.rfind("/") + 1);
 
     BYZANCE_DEBUG("command=%s ", command.c_str());
     BYZANCE_DEBUG("data=%.*s\n", message.payloadlen, (char*)message.payload);
 
-    if (strcmp("get_state", command.c_str()) == 0) {
+    char responseTopicName[MQTT_MAX_TOPIC_SIZE];
+
+    uint32_t flag = 0;
+
+    if (strcmp("state", command.c_str()) == 0) {
 
         Byzance::mqttSendState();
 
     } else if (strcmp("restart", command.c_str()) == 0){
+
     	pc.printf("Restarting\n");
     	wait_ms(200);
     	HAL_NVIC_SystemReset();
-    }
+
+    } else if (strcmp("upload_start", command.c_str()) == 0) {
+
+		string sizeString((char*) message.payload, message.payloadlen);
+
+		uint32_t size = atoi(sizeString.c_str());
+
+		BYZANCE_DEBUG("size = %d\n", size);
+
+		// zapíše flashFlag = 0;
+		Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
+		BYZANCE_DEBUG("flashFlag = 0\n");
+
+		// zapíše size
+		Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_NORMAL_FIRMWARE_SIZE);
+		BYZANCE_DEBUG("size = %d\n", size);
+
+		// promaže paměť
+		uint32_t subsectorBegin = 0;
+		subsectorBegin = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE);
+		uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE) + 1;
+		BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsectorCnt, subsectorBegin);
+		Byzance::_extmem->erase_subsectors(subsectorBegin, subsectorCnt);
+		BYZANCE_DEBUG("smazano= %d\n", size);
+
+		// potvrdí start update
+		snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/command_out/main_firmware/upload_start", Byzance::_macAddress);
+		char payload[64];
+		sprintf(payload, "ok");
+		Byzance::_client->publish(responseTopicName, payload, strlen(payload), MQTT::QOS1);
+
+	} else if (strcmp("upload_end", command.c_str()) == 0) {
+
+		// přepne flashFlag na 1
+		flag = 1;
+		Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG, true);
+
+		// potvrdí start update
+		snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/command_out/main_firmware/upload_end", Byzance::_macAddress);
+		char payload[64];
+		sprintf(payload, "ok");
+		Byzance::_client->publish(responseTopicName, payload, strlen(payload), MQTT::QOS1);
+
+		/*
+		BYZANCE_DEBUG("!!!RESTART!!!\n");
+
+		wait_ms(100);
+
+		HAL_NVIC_SystemReset();
+		*/
+
+
+
+	} else {
+
+		uint32_t part = 0;
+		part = atoi(command.c_str());
+
+		BYZANCE_DEBUG("Normal firmware part=%d\n", part);
+
+		// v teto chvíli by měla být externí paměť promazaná
+		// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
+		Byzance::_extmem->write_data(PART_NORMALFIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
+
+		BYZANCE_DEBUG("part zapsan\n");
+
+		char responseTopicName[MQTT_MAX_PACKET_SIZE];
+		snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/command_out/main_firmware/%d", Byzance::_macAddress, (int)part);
+		char payload[64];
+		sprintf(payload, "ok");
+		Byzance::_client->publish(responseTopicName, payload, strlen(payload), MQTT::QOS1);
+	}
 
 }
 
+/*
 void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
     MQTT::Message &message = md.message;
 
-    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
 
+    string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
     string command = topicName.substr(topicName.rfind("/") + 1);
 
     BYZANCE_DEBUG("Firmware command=%s ", command.c_str());
@@ -1091,66 +1178,10 @@ void Byzance::mqttFirmwareCommandsArrived(MQTT::MessageData& md) {
 
     char responseTopicName[MQTT_MAX_TOPIC_SIZE];
 
-    //char extflashBuffer[256];
-
-    //char flashFlag[4];
-
-    //char flag = 0;
-    //char size4[4];
-
-    uint32_t flag = 0;
-
-    if (strcmp("start_update", command.c_str()) == 0) {
-
-        string sizeString((char*) message.payload, message.payloadlen);
-
-        uint32_t size = atoi(sizeString.c_str());
-
-        BYZANCE_DEBUG("size = %d\n", size);
-
-        // zapíše flashFlag = 0;
-        Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
-        BYZANCE_DEBUG("flashFlag = 0\n");
-
-        //wait_ms(50);
-
-        // zapíše size
-        Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_NORMAL_FIRMWARE_SIZE);
-        BYZANCE_DEBUG("size = %d\n", size);
-
-
-        uint32_t subsectorBegin = 0;
-        subsectorBegin = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE);
-        uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(PART_NORMALFIRMWARE) + 1;
-
-        BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsectorCnt, subsectorBegin);
-
-        Byzance::_extmem->erase_subsectors(subsectorBegin, subsectorCnt);
-
-        BYZANCE_DEBUG("smazano= %d\n", size);
-
-
-        snprintf(responseTopicName, sizeof(responseTopicName), "yoda_%s/firmware_command/start_update_ok", Byzance::_macAddress);
-        char payload[0];
-        Byzance::_client->publish(responseTopicName, payload, 0, MQTT::QOS1);
-
-    }
-
-    if (strcmp("restart", command.c_str()) == 0) {
-
-    	// přepne flashFlag na 1
-    	flag = 1;
-    	Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG, true);
-
-        BYZANCE_DEBUG("!!!RESTART!!!\n");
-
-        wait_ms(100);
-
-        HAL_NVIC_SystemReset();
-
-    }
 }
+*/
 
+/*
 void Byzance::mqttFirmwareDataArrived(MQTT::MessageData& md) {
     MQTT::Message &message = md.message;
 
@@ -1174,6 +1205,7 @@ void Byzance::mqttFirmwareDataArrived(MQTT::MessageData& md) {
     Byzance::_client->publish(responseTopicName, payload, 0, MQTT::QOS1);
 
 }
+*/
 
 // END class Byzance
 
