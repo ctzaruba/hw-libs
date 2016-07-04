@@ -14,6 +14,10 @@
 #ifndef SERIALPCKT_H
 #define SERIALPCKT_H
 
+#define RS485_RX	(0)
+#define RS485_TX	(1)
+
+
 #include "mbed.h"
 #include "ProtocolTimeout.h"
 #include "Protocol.h"
@@ -42,6 +46,8 @@
 // ROZSIRENA TRIDA Serial embedu
 
 class SerialPckt : public Serial{
+protected:
+	DigitalOut *_dir;
 
 public:
 	PcktStructTypeDef sPckt;
@@ -50,10 +56,12 @@ public:
 
 
 	// Konstruktor tridy
-	SerialPckt(PinName tx, PinName rx, uint16_t uiBaudrate, ProtocolTimeout *tout) : Serial(tx, rx){
+	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir) : Serial(tx, rx){
+		BusDbg.printf("[SerialPckt] Baudrate=%d\n\r", uiBaudrate);
 		Serial::baud(uiBaudrate);
 		Serial::attach(this, &SerialPckt::ISR);
 		pTout = tout;
+		_dir = new DigitalOut(dir, RS485_RX); // Pin Rx/Tx pro rs485
 	}
 
 
@@ -74,9 +82,12 @@ public:
 		strcat(pucPole, "\n\r");
 		BusDbg.printf(pucPole);*/
 
+		_dir->write(RS485_TX);
 		for (uint16_t i = 0; i < uiLength; i++){
 			Serial::putc((int)pcData[i]);
 		}
+		wait_us(400);
+		_dir->write(RS485_RX);
 	}
 
 
