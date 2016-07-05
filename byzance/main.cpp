@@ -20,11 +20,11 @@ Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 //#define BYZANCE_DEBUG pc.printf
 
 #include "byzance.h"
+#include "build_datetime.h"
 
-PwmOut ledSys(LED_SYS); //sys
-
-DigitalOut ledRed(LED_RED); //red
-DigitalOut ledGrn(LED_GREEN); //green
+PwmOut		ledSys(LED_SYS);
+DigitalOut	ledRed(LED_RED);
+DigitalOut	ledGrn(LED_GREEN);
 //DigitalOut led4(LED4);
 
 //PwmOut ledPwm1(PF_8);
@@ -129,6 +129,8 @@ int main(int argc, char* argv[])
     BYZANCE_UNUSED_ARG(argv);
     pc.printf("Start\n");
 
+    pc.printf("Build datetime is %02d. %02d. %04d - %02d:%02d:%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_LEN4, BUILD_HOUR, BUILD_MINUTE, BUILD_SECOND);
+
     HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
 
     //InitCommunication();
@@ -215,8 +217,6 @@ int main(int argc, char* argv[])
 			NVIC_SystemReset();
 		}
 	}
-
-    pc.printf("Connected (maybe)\n");
 
     sysLedSpeed = 1;
 
