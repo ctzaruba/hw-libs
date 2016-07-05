@@ -48,7 +48,7 @@ uint32_t programSize = 0;
 uint32_t MCUprogramSize = 0;
 
 // read and write buffer from external flash
-char extflashBuffer[SPIFLASH_PAGE_SIZE];
+char extflashBuffer[SPIFLASH_SUBSECTOR_SIZE];
 
 uint32_t i = 0;
 uint32_t j = 0;
@@ -327,32 +327,41 @@ int main() {
 			pc.printf("* Old firmware is %8d bytes big\n", MCUprogramSize);
 			#endif
 
-			uint32_t mcu_firmware = 0;
+			// bude načítat firmware z procesoru po 4 KiB stránkách
+			// a zapisovat je tak do externí paměti.
+			// Je to nejrychlejší, protože subsector má 4KiB.
+			uint8_t fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
 
-			// tu se musí předmazat externí flashka
+			uint32_t cnt = 0;
+			cnt = MCUprogramSize/SPIFLASH_SUBSECTOR_SIZE;
+			if(MCUprogramSize%SPIFLASH_SUBSECTOR_SIZE) cnt++;
 
-			for(i=0; i<(MCUprogramSize/4); i++){
+			#ifdef DEBUG_ENABLED
+			pc.printf("* Subsectors used: %d\n", cnt);
+			#endif
 
-				mcu_firmware = *(uint32_t *)(APPLICATION_ADDRESS + i*4);
-				//  poslední parametr je false, tzn. počítám s tím, že jsem si před chvilkou předmazal externí flash
-				extmem.write_data(PART_BACKUP_FIRMWARE, (uint32_t)(i*4), &mcu_firmware, (uint32_t)4, false);
+			for(i=0; i<cnt; i++){
 
-				// every 1KiB
-				if(!(i%(1024/4)))
-				{
-					#ifdef DEBUG_ENABLED
-					pc.printf("* Backed up %8d KiB\n", (i*4)/1024);
-					#endif
-
-					ledGrn = !ledGrn;
+				for(j=0; j<SPIFLASH_SUBSECTOR_SIZE; j++){
+					fwbuffer[j] = *(uint8_t *)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE + j);
 				}
-			}
 
-			// tu se zapíše do externí flashky, jak velký je backup firmware
-			extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
-			pc.printf("* Backup firmware size updated to %8d bytes\n", MCUprogramSize);
+				extmem.write_data(PART_BACKUP_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+
+				#ifdef DEBUG_ENABLED
+				pc.printf("* Backed up %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
+				#endif
+
+				ledGrn = !ledGrn;
+			}
 		}
-	}
+
+		// tu se zapíše do externí flashky, jak velký je backup firmware
+		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+		pc.printf("* Backup firmware size updated to %8d bytes\n", MCUprogramSize);
+
+	} // konec autobackup
+
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
@@ -378,56 +387,64 @@ int main() {
 	 * FIRMWARE COPY FROM EXT FLASH TO MCU
 	 */
 
+	#ifdef DEBUG_ENABLED
+	if(mode==BOOTLOADER_MODE_MAIN){
+		pc.printf("* Copying %8d bytes from external flash to MCU\n", programSize);
+	} else {
+		pc.printf("* Recovering %8d bytes from external flash to MCU\n", programSize);
+	}
+	#endif
+
+	/*
 	// how many pages from external flash will be used
 	numOfProgramPages = (uint32_t)(programSize/SPIFLASH_PAGE_SIZE);
 	// round up number of external pages
 	if(programSize%SPIFLASH_PAGE_SIZE) numOfProgramPages++;
+	*/
+
+	uint32_t cnt = 0;
+	cnt = programSize/SPIFLASH_SUBSECTOR_SIZE;
+	if(programSize%SPIFLASH_SUBSECTOR_SIZE) cnt++;
 
 	#ifdef DEBUG_ENABLED
-	pc.printf("* Copying %8d bytes from external flash to MCU\n", programSize);
+	pc.printf("* Subsectors used: %d\n", cnt);
 	#endif
 
-	for(i=0; i<numOfProgramPages; i++){
+	for(i=0; i<cnt; i++){
 
 		// reads out one page from external flash
 		if(mode==BOOTLOADER_MODE_MAIN){
-			extmem.read_data(PART_MAIN_FIRMWARE, i*SPIFLASH_PAGE_SIZE, extflashBuffer, SPIFLASH_PAGE_SIZE);
+			extmem.read_data(PART_MAIN_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, extflashBuffer, SPIFLASH_SUBSECTOR_SIZE);
 		} else {
-			extmem.read_data(PART_BACKUP_FIRMWARE, i*SPIFLASH_PAGE_SIZE, extflashBuffer, SPIFLASH_PAGE_SIZE);
+			extmem.read_data(PART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, extflashBuffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
 
 		// writes one page to MCU
-		FLASH_If_Write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_PAGE_SIZE), (uint32_t*)extflashBuffer, (uint32_t)(SPIFLASH_PAGE_SIZE/(uint32_t)sizeof(uint32_t)));
+		FLASH_If_Write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint32_t*)extflashBuffer, (uint32_t)(SPIFLASH_SUBSECTOR_SIZE/(uint32_t)sizeof(uint32_t)));
 
-		// every KiB is displayed
-		// 1024/256 == 4
-		if(!(i%(1024/SPIFLASH_PAGE_SIZE)))
-		{
-			#ifdef DEBUG_ENABLED
-			pc.printf("* Copied %8d KiB\n", (i*SPIFLASH_PAGE_SIZE)/1024);
-			#endif
-			ledGrn = !ledGrn;
+		#ifdef DEBUG_ENABLED
+		if(mode == BOOTLOADER_MODE_MAIN){
+			pc.printf("* Copied %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
+		} else  {
+			pc.printf("* Recovered %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
 		}
+		#endif
+		ledGrn = !ledGrn;
 
 	}
 
 	/*
-	 * WRITE ACTUAL FIRMWARE SIZE TO EXTERNAL MEMORY
-	 * IN CASE OF FUTURE BACKUP
-	 */
-	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
-
-	/*
 	 * FLAGS ERASING
 	 */
+
+	// ulozi aktualni velikost binarky v MCU do externi pameti a vymaze vse ostatni
+	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
 	flashFlag = 0;
 	programSize = 0;
 
 	if(mode==BOOTLOADER_MODE_MAIN){
 		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
-	} else {
-		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
 	}
 
 	#ifdef DEBUG_ENABLED

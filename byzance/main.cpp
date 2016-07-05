@@ -127,9 +127,9 @@ int main(int argc, char* argv[])
 
     BYZANCE_UNUSED_ARG(argc);
     BYZANCE_UNUSED_ARG(argv);
-    pc.printf("Start\n");
 
-    pc.printf("Build datetime is %02d. %02d. %04d - %02d:%02d:%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_LEN4, BUILD_HOUR, BUILD_MINUTE, BUILD_SECOND);
+    pc.printf("Firmware build datetime is %02d. %02d. %04d - %02d:%02d:%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_LEN4, BUILD_HOUR, BUILD_MINUTE, BUILD_SECOND);
+    pc.printf("Waiting for connection...\n");
 
     HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
 
