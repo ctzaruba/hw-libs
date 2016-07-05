@@ -7,11 +7,11 @@
 #define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
 #endif
 
-/*
-#ifndef SPIFLASH_NAME
-#define SPIFLASH_NAME N25Q064A
-#endif
-*/
+typedef enum
+{
+	BOOTLOADER_MODE_MAIN	= 0x00,
+	BOOTLOADER_MODE_BACKUP	= 0x01
+} BootloaderMode_TypeDef;
 
 #define DEBUG_ENABLED
 
@@ -25,6 +25,7 @@
 #include "extmem.h"
 #include "extmem_config.h"
 #include "intmem.h"
+#include "build_datetime.h"
 
 /*
  * FUNCTION PROTOTYPES
@@ -42,7 +43,9 @@ char memCap 	= 0;
 
 uint32_t numOfProgramPages = 0;
 uint32_t flashFlag = 0;
+uint32_t flag_autobackup = 0;
 uint32_t programSize = 0;
+uint32_t MCUprogramSize = 0;
 
 // read and write buffer from external flash
 char extflashBuffer[SPIFLASH_PAGE_SIZE];
@@ -63,6 +66,8 @@ DigitalOut ledSys(LED_SYS);
 DigitalOut ledRed(LED_RED);
 DigitalOut ledGrn(LED_GRN);
 
+DigitalIn usrBtn(USER_BUTTON);
+
 /*
  * TODO: problém je v tom, že pokud v tomto místě vyrobím nějaký RTOS thread,
  * tak po jumpu nepoběží druhý program
@@ -70,6 +75,11 @@ DigitalOut ledGrn(LED_GRN);
  */
 
 uint32_t tmp = 0;
+
+BootloaderMode_TypeDef mode = BOOTLOADER_MODE_MAIN;
+
+uint32_t extmem_firmware_offset = 0;
+uint32_t extmem_firmware_sizeof = 0;
 
 int main() {
 
@@ -108,7 +118,8 @@ int main() {
 	 */
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
-	pc.printf("*    Welcome to Byzance bootloader v0.2\n");
+	pc.printf("*    Welcome to Byzance bootloader v0.3\n");
+	pc.printf("*    Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_LEN4, BUILD_HOUR, BUILD_MINUTE, BUILD_SECOND);
 	pc.printf("***************************************************************\n");
 	#endif
 
@@ -116,63 +127,90 @@ int main() {
 	 * EXTERNAL FLASH CHECK
 	 */
 
-	//extflash.get_jedec_id(&manID, &memType, &memCap);
+	//
+	//MCUprogramSize = 123456;
+	//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
 
-	/*
 	#ifdef DEBUG_ENABLED
-	pc.printf("* External flash: \t");
+	pc.printf("* Firmware mode: \t");
 	#endif
 
-	// external flash reading is not zero
-	// this is OK
-	if((manID!=0x00)&&(memType!=0x00)&&(memCap!=0x00))
-	{
-		#ifdef DEBUG_ENABLED
-		//pc.printf("manID = %X, memType = %X, memCap = %X\n", manID, memType, memCap);
-		pc.printf("OK\n");
-		#endif
-	}
+	if(usrBtn){
 
-	// external flash is not responing
-	// jump to application address defined in APPLICATION_ADDRESS
-	else
-	{
+		mode = BOOTLOADER_MODE_BACKUP;
+
 		#ifdef DEBUG_ENABLED
-		pc.printf("ERROR\n");
+		pc.printf("BACKUP\n");
 		#endif
 
-		Bootloader_End();
+		extmem_firmware_offset	= EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE;
+		extmem_firmware_sizeof 	= EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE;
+
+	} else {
+
+		mode = BOOTLOADER_MODE_MAIN;
+		#ifdef DEBUG_ENABLED
+		pc.printf("MAIN\n");
+		#endif
+
+		extmem_firmware_offset	= EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE;
+		extmem_firmware_sizeof 	= EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE;
+
+		//flag_autobackup = 1;
+		//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+
+		#ifdef DEBUG_ENABLED
+		pc.printf("* Autobackup: \t");
+		#endif
+
+		// autobackup is ON
+		if(flag_autobackup == 1)
+		{
+			#ifdef DEBUG_ENABLED
+			pc.printf("ON\n");
+			#endif
+		}
+
+		// autobackup is OFF
+		else
+		{
+			#ifdef DEBUG_ENABLED
+			pc.printf("OFF\n");
+			#endif
+		}
 	}
-	*/
 
 	/*
 	 * FLAGS READING
 	 */
 
-	// reads out settings
-	extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+	if(mode==BOOTLOADER_MODE_MAIN){
+		// reads out settings
+		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 
-	#ifdef DEBUG_ENABLED
-	pc.printf("* Flash flag: \t");
-	#endif
-
-	// flash flag is PRESENT
-	// flashing will follow
-	if(flashFlag == 1)
-	{
 		#ifdef DEBUG_ENABLED
-		pc.printf("PRESENT\n");
+		pc.printf("* Flash flag: \t");
 		#endif
-	}
 
-	// flash flag is MISSING
-	// jump to application address defined in APPLICATION_ADDRESS
-	else
-	{
-		#ifdef DEBUG_ENABLED
-		pc.printf("MISSING\n");
-		#endif
-		Bootloader_End();
+		// flash flag is PRESENT
+		// flashing will follow
+		if(flashFlag == 1)
+		{
+			#ifdef DEBUG_ENABLED
+			pc.printf("PRESENT\n");
+			#endif
+		}
+
+		// flash flag is MISSING
+		// jump to application address defined in APPLICATION_ADDRESS
+		else
+		{
+			#ifdef DEBUG_ENABLED
+			pc.printf("MISSING\n");
+			#endif
+			Bootloader_End();
+		}
 	}
 
 	/*
@@ -180,10 +218,14 @@ int main() {
 	 */
 
 	// reads out future program size from external flash
-	extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_NORMAL_FIRMWARE_SIZE);
+	extmem.read_data(PART_CONFIG, extmem_firmware_offset, &programSize, extmem_firmware_sizeof);
 
 	#ifdef DEBUG_ENABLED
-	pc.printf("* Program size:\n");
+	if(mode==BOOTLOADER_MODE_MAIN){
+		pc.printf("* MAIN program size:\n");
+	} else {
+		pc.printf("* BACKUP program size:\n");
+	}
 	pc.printf("* (hex) %08X (bytes)\n", programSize);
 	pc.printf("* (dec) %08d (bytes)\n", programSize);
 	pc.printf("* MCU FLASH size:\n");
@@ -196,18 +238,120 @@ int main() {
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Program size: \t");
 	#endif
-	if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)>=(uint32_t)(programSize))
+
+	// programSize is not set
+	if(programSize == 0x00000000)
+	{
+		#ifdef DEBUG_ENABLED
+		pc.printf("ERROR\n");
+		#endif
+		Bootloader_End();
+	}
+
+	// external memory is erased
+	else if(programSize == 0xFFFFFFFF)
+	{
+		#ifdef DEBUG_ENABLED
+		pc.printf("ERROR\n");
+		#endif
+		Bootloader_End();
+	}
+
+	// future program size is bigger than MCU application sector
+	else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)>=(uint32_t)(programSize))
 	{
 		#ifdef DEBUG_ENABLED
 		pc.printf("OK\n");
 		#endif
 	}
+
+	// everything is OK
 	else
 	{
 		#ifdef DEBUG_ENABLED
 		pc.printf("BIG\n");
 		#endif
 		Bootloader_End();
+	}
+
+	/*
+	 * AUTO BACKUP
+	 */
+
+	if(flag_autobackup){
+
+		#ifdef DEBUG_ENABLED
+		pc.printf("***************************************************************\n");
+		pc.printf("* BACKUP process start\n");
+		pc.printf("***************************************************************\n");
+		#endif
+
+		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+
+		// MCU program size is not set
+		if(MCUprogramSize == 0x00000000)
+		{
+			#ifdef DEBUG_ENABLED
+			pc.printf("* MCU program size error (0x00000000)\n");
+			#endif
+
+			Bootloader_End();
+
+		}
+
+		// MCU program size is erased
+		else if (MCUprogramSize == 0xFFFFFFFF)
+		{
+			#ifdef DEBUG_ENABLED
+			pc.printf("* MCU program size error (0xFFFFFFFF)\n");
+			#endif
+
+			Bootloader_End();
+
+		}
+
+		else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)<(uint32_t)(MCUprogramSize))
+		{
+			#ifdef DEBUG_ENABLED
+			pc.printf("* MCU program size error (%08X)\n", MCUprogramSize);
+			#endif
+
+			Bootloader_End();
+		}
+
+		// everything is OK
+		else
+		{
+
+			#ifdef DEBUG_ENABLED
+			pc.printf("* Old firmware is %8d bytes big\n", MCUprogramSize);
+			#endif
+
+			uint32_t mcu_firmware = 0;
+
+			// tu se musí předmazat externí flashka
+
+			for(i=0; i<(MCUprogramSize/4); i++){
+
+				mcu_firmware = *(uint32_t *)(APPLICATION_ADDRESS + i*4);
+				//  poslední parametr je false, tzn. počítám s tím, že jsem si před chvilkou předmazal externí flash
+				extmem.write_data(PART_BACKUP_FIRMWARE, (uint32_t)(i*4), &mcu_firmware, (uint32_t)4, false);
+
+				// every 1KiB
+				if(!(i%(1024/4)))
+				{
+					#ifdef DEBUG_ENABLED
+					pc.printf("* Backed up %8d KiB\n", (i*4)/1024);
+					#endif
+
+					ledGrn = !ledGrn;
+				}
+			}
+
+			// tu se zapíše do externí flashky, jak velký je backup firmware
+			extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+			pc.printf("* Backup firmware size updated to %8d bytes\n", MCUprogramSize);
+		}
 	}
 
 	#ifdef DEBUG_ENABLED
@@ -240,23 +384,27 @@ int main() {
 	if(programSize%SPIFLASH_PAGE_SIZE) numOfProgramPages++;
 
 	#ifdef DEBUG_ENABLED
-	pc.printf("* Copying %04d pages from external flash to MCU\n", numOfProgramPages);
+	pc.printf("* Copying %8d bytes from external flash to MCU\n", programSize);
 	#endif
 
 	for(i=0; i<numOfProgramPages; i++){
 
 		// reads out one page from external flash
-		//extflash.read((i*SPIFLASH_PAGE_SIZE), extflashBuffer, SPIFLASH_PAGE_SIZE);
-		extmem.read_data(PART_NORMALFIRMWARE, i*SPIFLASH_PAGE_SIZE, extflashBuffer, SPIFLASH_PAGE_SIZE);
+		if(mode==BOOTLOADER_MODE_MAIN){
+			extmem.read_data(PART_MAIN_FIRMWARE, i*SPIFLASH_PAGE_SIZE, extflashBuffer, SPIFLASH_PAGE_SIZE);
+		} else {
+			extmem.read_data(PART_BACKUP_FIRMWARE, i*SPIFLASH_PAGE_SIZE, extflashBuffer, SPIFLASH_PAGE_SIZE);
+		}
 
 		// writes one page to MCU
 		FLASH_If_Write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_PAGE_SIZE), (uint32_t*)extflashBuffer, (uint32_t)(SPIFLASH_PAGE_SIZE/(uint32_t)sizeof(uint32_t)));
 
-		// every 25th message is displayed
-		if(!(i%25))
+		// every KiB is displayed
+		// 1024/256 == 4
+		if(!(i%(1024/SPIFLASH_PAGE_SIZE)))
 		{
 			#ifdef DEBUG_ENABLED
-			pc.printf("* page %04d \tDONE\n", i);
+			pc.printf("* Copied %8d KiB\n", (i*SPIFLASH_PAGE_SIZE)/1024);
 			#endif
 			ledGrn = !ledGrn;
 		}
@@ -264,21 +412,23 @@ int main() {
 	}
 
 	/*
+	 * WRITE ACTUAL FIRMWARE SIZE TO EXTERNAL MEMORY
+	 * IN CASE OF FUTURE BACKUP
+	 */
+	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+
+	/*
 	 * FLAGS ERASING
 	 */
-	// reads out the last page of external flash
-	//extflash.read(0x00600000, extflashBuffer, SPIFLASH_PAGE_SIZE);
-
 	flashFlag = 0;
 	programSize = 0;
 
-	//memcpy(extflashBuffer+EXTMEM_OFFSET_FLASHFLAG, &flashFlag, sizeof(uint32_t));
-	//memcpy(extflashBuffer+EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, &programSize, sizeof(uint32_t));
-
-	//extflash.write(0x00600000, extflashBuffer, SPIFLASH_PAGE_SIZE);
-
-	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
-	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_NORMAL_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_NORMAL_FIRMWARE_SIZE);
+	if(mode==BOOTLOADER_MODE_MAIN){
+		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
+	} else {
+		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+	}
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Flash flag:\tERASED\n");

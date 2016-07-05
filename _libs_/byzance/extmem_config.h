@@ -67,4 +67,16 @@ Offset a velikost proměnné (v bytech) portu MQTT serveru
 #define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT        (uint32_t)40
 #define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT        (uint32_t)4
 
+/*
+Offset a velikost (v bytech) autobackup flagu v externí paměti
+*/
+#define EXTMEM_OFFSET_AUTOBACKUP		(uint32_t)44
+#define EXTMEM_SIZEOF_AUTOBACKUP		(uint32_t)4
+
+/*
+Offset a velikost (v bytech) aktuální binárky v mikrokontroléru
+*/
+#define EXTMEM_OFFSET_MCU_FIRMWARE_SIZE		(uint32_t)48
+#define EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE		(uint32_t)4
+
 #endif
