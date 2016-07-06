@@ -115,7 +115,7 @@ int main() {
 	 */
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
-	pc.printf("*    Welcome to Byzance bootloader v0.3.2\n");
+	pc.printf("*    Welcome to Byzance bootloader v0.3.3\n");
 	pc.printf("*    Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_LEN4, BUILD_HOUR, BUILD_MINUTE, BUILD_SECOND);
 	pc.printf("***************************************************************\n");
 	#endif
@@ -242,6 +242,12 @@ int main() {
 	 * AUTO BACKUP
 	 */
 
+	//flag_autobackup = 1;
+	//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+
+	//MCUprogramSize = 0;
+	//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+
 	// nacte si autobackup flag
 	extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
@@ -275,32 +281,20 @@ int main() {
 
 		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
 
-		// MCU program size is not set
-		if(MCUprogramSize == 0x00000000)
+		// MCU program size is not set -> assume to full MCU flash size
+		if((MCUprogramSize == 0x00000000)||(MCUprogramSize == 0xFFFFFFFF))
 		{
 			#ifdef DEBUG_ENABLED
-			pc.printf("* MCU program size error (0x00000000)\n");
+			pc.printf("* MCU program size not set.\n");
+			//pc.printf("* Assuming to %d (MCU flash size).\n", MCUprogramSize);
+			pc.printf("* Skipping backup.\n", MCUprogramSize);
 			#endif
-
-			Bootloader_End();
-
-		}
-
-		// MCU program size is erased
-		else if (MCUprogramSize == 0xFFFFFFFF)
-		{
-			#ifdef DEBUG_ENABLED
-			pc.printf("* MCU program size error (0xFFFFFFFF)\n");
-			#endif
-
-			Bootloader_End();
-
 		}
 
 		else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)<(uint32_t)(MCUprogramSize))
 		{
 			#ifdef DEBUG_ENABLED
-			pc.printf("* MCU program size error (%08X)\n", MCUprogramSize);
+			pc.printf("* MCU program size TOO BIG (%08X)\n", MCUprogramSize);
 			#endif
 
 			Bootloader_End();
@@ -339,12 +333,12 @@ int main() {
 
 				ledGrn = !ledGrn;
 			}
+
+			// tu se zapíše do externí flashky, jak velký je backup firmware
+			extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+			pc.printf("* Succesfully backed up %8d bytes\n", MCUprogramSize);
+
 		}
-
-		// tu se zapíše do externí flashky, jak velký je backup firmware
-		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
-		pc.printf("* Succesfully backed up %8d bytes\n", MCUprogramSize);
-
 	} // konec autobackup
 
 
