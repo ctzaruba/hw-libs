@@ -9,8 +9,8 @@
 
 typedef enum
 {
-	BOOTLOADER_MODE_MAIN	= 0x00,
-	BOOTLOADER_MODE_BACKUP	= 0x01
+	BOOTLOADER_MODE_FLASH	= 0x00,
+	BOOTLOADER_MODE_RESTORE	= 0x01
 } BootloaderMode_TypeDef;
 
 #define DEBUG_ENABLED
@@ -48,7 +48,7 @@ uint32_t programSize = 0;
 uint32_t MCUprogramSize = 0;
 
 // read and write buffer from external flash
-char extflashBuffer[SPIFLASH_SUBSECTOR_SIZE];
+char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
 
 uint32_t i = 0;
 uint32_t j = 0;
@@ -76,10 +76,7 @@ DigitalIn usrBtn(USER_BUTTON);
 
 uint32_t tmp = 0;
 
-BootloaderMode_TypeDef mode = BOOTLOADER_MODE_MAIN;
-
-uint32_t extmem_firmware_offset = 0;
-uint32_t extmem_firmware_sizeof = 0;
+BootloaderMode_TypeDef mode;
 
 int main() {
 
@@ -118,7 +115,7 @@ int main() {
 	 */
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
-	pc.printf("*    Welcome to Byzance bootloader v0.3\n");
+	pc.printf("*    Welcome to Byzance bootloader v0.3.1\n");
 	pc.printf("*    Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_LEN4, BUILD_HOUR, BUILD_MINUTE, BUILD_SECOND);
 	pc.printf("***************************************************************\n");
 	#endif
@@ -127,65 +124,27 @@ int main() {
 	 * EXTERNAL FLASH CHECK
 	 */
 
-	//
-	//MCUprogramSize = 123456;
-	//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
-
 	#ifdef DEBUG_ENABLED
-	pc.printf("* Firmware mode: \t");
+	pc.printf("* Mode: \t");
 	#endif
 
 	if(usrBtn){
-
-		mode = BOOTLOADER_MODE_BACKUP;
-
+		mode = BOOTLOADER_MODE_RESTORE;
 		#ifdef DEBUG_ENABLED
-		pc.printf("BACKUP\n");
+		pc.printf("RESTORE\n");
 		#endif
-
-		extmem_firmware_offset	= EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE;
-		extmem_firmware_sizeof 	= EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE;
-
 	} else {
-
-		mode = BOOTLOADER_MODE_MAIN;
+		mode = BOOTLOADER_MODE_FLASH;
 		#ifdef DEBUG_ENABLED
-		pc.printf("MAIN\n");
+		pc.printf("FLASH\n");
 		#endif
-
-		extmem_firmware_offset	= EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE;
-		extmem_firmware_sizeof 	= EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE;
-
-		//flag_autobackup = 1;
-		//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
-		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
-
-		#ifdef DEBUG_ENABLED
-		pc.printf("* Autobackup: \t");
-		#endif
-
-		// autobackup is ON
-		if(flag_autobackup == 1)
-		{
-			#ifdef DEBUG_ENABLED
-			pc.printf("ON\n");
-			#endif
-		}
-
-		// autobackup is OFF
-		else
-		{
-			#ifdef DEBUG_ENABLED
-			pc.printf("OFF\n");
-			#endif
-		}
 	}
 
 	/*
 	 * FLAGS READING
 	 */
 
-	if(mode==BOOTLOADER_MODE_MAIN){
+	if(mode==BOOTLOADER_MODE_FLASH){
 		// reads out settings
 		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 
@@ -218,14 +177,19 @@ int main() {
 	 */
 
 	// reads out future program size from external flash
-	extmem.read_data(PART_CONFIG, extmem_firmware_offset, &programSize, extmem_firmware_sizeof);
+	if(mode == BOOTLOADER_MODE_FLASH){
+		#ifdef DEBUG_ENABLED
+		pc.printf("* FLASH program size:\n");
+		#endif
+		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
+	} else if(mode == BOOTLOADER_MODE_RESTORE){
+		#ifdef DEBUG_ENABLED
+		pc.printf("* RESTORE program size:\n");
+		#endif
+		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+	}
 
 	#ifdef DEBUG_ENABLED
-	if(mode==BOOTLOADER_MODE_MAIN){
-		pc.printf("* MAIN program size:\n");
-	} else {
-		pc.printf("* BACKUP program size:\n");
-	}
 	pc.printf("* (hex) %08X (bytes)\n", programSize);
 	pc.printf("* (dec) %08d (bytes)\n", programSize);
 	pc.printf("* MCU FLASH size:\n");
@@ -278,7 +242,30 @@ int main() {
 	 * AUTO BACKUP
 	 */
 
-	if(flag_autobackup){
+	// nacte si autobackup flag
+	extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+
+	#ifdef DEBUG_ENABLED
+	pc.printf("* Autobackup: \t");
+	#endif
+
+	// autobackup is ON
+	if(flag_autobackup == 1)
+	{
+		#ifdef DEBUG_ENABLED
+		pc.printf("ON\n");
+		#endif
+	}
+
+	// autobackup is OFF
+	else
+	{
+		#ifdef DEBUG_ENABLED
+		pc.printf("OFF\n");
+		#endif
+	}
+
+	if((flag_autobackup)&&(mode==BOOTLOADER_MODE_FLASH)){
 
 		#ifdef DEBUG_ENABLED
 		pc.printf("***************************************************************\n");
@@ -324,7 +311,7 @@ int main() {
 		{
 
 			#ifdef DEBUG_ENABLED
-			pc.printf("* Old firmware is %8d bytes big\n", MCUprogramSize);
+			pc.printf("* Backing up %8d bytes from MCU to ext flash\n", MCUprogramSize);
 			#endif
 
 			// bude načítat firmware z procesoru po 4 KiB stránkách
@@ -335,10 +322,6 @@ int main() {
 			uint32_t cnt = 0;
 			cnt = MCUprogramSize/SPIFLASH_SUBSECTOR_SIZE;
 			if(MCUprogramSize%SPIFLASH_SUBSECTOR_SIZE) cnt++;
-
-			#ifdef DEBUG_ENABLED
-			pc.printf("* Subsectors used: %d\n", cnt);
-			#endif
 
 			for(i=0; i<cnt; i++){
 
@@ -358,14 +341,18 @@ int main() {
 
 		// tu se zapíše do externí flashky, jak velký je backup firmware
 		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
-		pc.printf("* Backup firmware size updated to %8d bytes\n", MCUprogramSize);
+		pc.printf("* Succesfully backed up %8d bytes\n", MCUprogramSize);
 
 	} // konec autobackup
 
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
-	pc.printf("* Flashing process start\n");
+	if(mode == BOOTLOADER_MODE_FLASH){
+		pc.printf("* FLASH process start\n");
+	} else if (mode == BOOTLOADER_MODE_RESTORE){
+		pc.printf("* RESTORE process start\n");
+	}
 	pc.printf("***************************************************************\n");
 	#endif
 
@@ -388,45 +375,34 @@ int main() {
 	 */
 
 	#ifdef DEBUG_ENABLED
-	if(mode==BOOTLOADER_MODE_MAIN){
+	if(mode==BOOTLOADER_MODE_FLASH){
 		pc.printf("* Copying %8d bytes from external flash to MCU\n", programSize);
-	} else {
-		pc.printf("* Recovering %8d bytes from external flash to MCU\n", programSize);
+	} else if(mode==BOOTLOADER_MODE_RESTORE){
+		pc.printf("* Restoring %8d bytes from external flash to MCU\n", programSize);
 	}
 	#endif
-
-	/*
-	// how many pages from external flash will be used
-	numOfProgramPages = (uint32_t)(programSize/SPIFLASH_PAGE_SIZE);
-	// round up number of external pages
-	if(programSize%SPIFLASH_PAGE_SIZE) numOfProgramPages++;
-	*/
 
 	uint32_t cnt = 0;
 	cnt = programSize/SPIFLASH_SUBSECTOR_SIZE;
 	if(programSize%SPIFLASH_SUBSECTOR_SIZE) cnt++;
 
-	#ifdef DEBUG_ENABLED
-	pc.printf("* Subsectors used: %d\n", cnt);
-	#endif
-
 	for(i=0; i<cnt; i++){
 
 		// reads out one page from external flash
-		if(mode==BOOTLOADER_MODE_MAIN){
-			extmem.read_data(PART_MAIN_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, extflashBuffer, SPIFLASH_SUBSECTOR_SIZE);
+		if(mode==BOOTLOADER_MODE_FLASH){
+			extmem.read_data(PART_MAIN_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		} else {
-			extmem.read_data(PART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, extflashBuffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem.read_data(PART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
 
 		// writes one page to MCU
-		FLASH_If_Write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint32_t*)extflashBuffer, (uint32_t)(SPIFLASH_SUBSECTOR_SIZE/(uint32_t)sizeof(uint32_t)));
+		FLASH_If_Write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint32_t*)ext_memory_buffer, (uint32_t)(SPIFLASH_SUBSECTOR_SIZE/(uint32_t)sizeof(uint32_t)));
 
 		#ifdef DEBUG_ENABLED
-		if(mode == BOOTLOADER_MODE_MAIN){
+		if(mode == BOOTLOADER_MODE_FLASH){
 			pc.printf("* Copied %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
 		} else  {
-			pc.printf("* Recovered %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
+			pc.printf("* Restored %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
 		}
 		#endif
 		ledGrn = !ledGrn;
@@ -439,25 +415,25 @@ int main() {
 
 	// ulozi aktualni velikost binarky v MCU do externi pameti a vymaze vse ostatni
 	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+	#ifdef DEBUG_ENABLED
+	pc.printf("* New MCU program size is %d bytes\n", programSize);
+	#endif
+
+
 	flashFlag = 0;
 	programSize = 0;
 
-	if(mode==BOOTLOADER_MODE_MAIN){
+	if(mode==BOOTLOADER_MODE_FLASH){
 		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
-		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
+		#ifdef DEBUG_ENABLED
+		pc.printf("* Flash flag:\tERASED\n");
+		pc.printf("* Flashing \tDONE\n");
+		#endif
+	} else if(mode==BOOTLOADER_MODE_RESTORE){
+		#ifdef DEBUG_ENABLED
+		pc.printf("* Restore \tDONE\n");
+		#endif
 	}
-
-	#ifdef DEBUG_ENABLED
-	pc.printf("* Flash flag:\tERASED\n");
-	pc.printf("* Program size:\tERASED\n");
-	#endif
-
-	/*
-	 * FLASHING DONE, jump to main application
-	 */
-	#ifdef DEBUG_ENABLED
-	pc.printf("* Flashing \tDONE\n");
-	#endif
 
 	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
 	Bootloader_End();
