@@ -285,8 +285,7 @@ int main() {
 		if((MCUprogramSize == 0x00000000)||(MCUprogramSize == 0xFFFFFFFF))
 		{
 			#ifdef DEBUG_ENABLED
-			pc.printf("* MCU program size not set.\n");
-			//pc.printf("* Assuming to %d (MCU flash size).\n", MCUprogramSize);
+			pc.printf("* MCU program size not set (%d).\n", MCUprogramSize);
 			pc.printf("* Skipping backup.\n", MCUprogramSize);
 			#endif
 		}
@@ -418,7 +417,6 @@ int main() {
 	#ifdef DEBUG_ENABLED
 	pc.printf("* New MCU program size is %d bytes\n", programSize);
 	#endif
-
 
 	flashFlag = 0;
 	programSize = 0;
