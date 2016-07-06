@@ -10,6 +10,9 @@
 #include <vector>
 #include <string>
 
+PwmOut		ledSys(LED_SYS);
+uint8_t 	sysLedSpeed = 5;
+
 using namespace std;
 
 #define BYZANCE_UNUSED_ARG(x) (void)(x)
@@ -59,7 +62,8 @@ typedef enum
 	BYZANCE_OK						= 0x00,
 	BYZANCE_IP_ERROR				= 0x01,
 	BYZANCE_MQTT_CONNECTION_ERROR	= 0x02,
-	BYZANCE_MQTT_SUBSCRIBE_ERROR	= 0x03
+	BYZANCE_MQTT_SUBSCRIBE_ERROR	= 0x03,
+	BYZANCE_SYNTAX_ERROR			= 0x04
 } Byzance_Err_TypeDef;
 
 #define BYZANCE_DIGITAL_IN(NAME, METHOD)\
@@ -312,8 +316,6 @@ delete byzance_serializer_ ## NAME;\
 
 #define BYZANCE_GET_MESSAGE_OUT_MACRO(_00,_1,_2,_3,_4,_5,_6,_7,_8,NAME,...) NAME
 #define BYZANCE_MESSAGE_OUT(...) BYZANCE_GET_MESSAGE_OUT_MACRO(__VA_ARGS__, BYZANCE_MESSAGE_OUT_8A, BYZANCE_MESSAGE_OUT_7A, BYZANCE_MESSAGE_OUT_6A, BYZANCE_MESSAGE_OUT_5A, BYZANCE_MESSAGE_OUT_4A, BYZANCE_MESSAGE_OUT_3A, BYZANCE_MESSAGE_OUT_2A, BYZANCE_MESSAGE_OUT_1A, BYZANCE_MESSAGE_OUT_ERROR_00A)(__VA_ARGS__)
-
-
 
 #include "MQTTEthernet.h"
 #include "MQTTClient.h"
@@ -601,7 +603,6 @@ class Byzance {
 public:
 
 	static Byzance_Err_TypeDef connect();
-    static void set_mqtt(const char *hostname, const int port = 1883);
 
     static void addDigitalInputRegistration(ByzanceDigitalInputRegistration *registration);
     static void digitalOutputSetValue(const char *name, bool value);
@@ -621,6 +622,7 @@ protected:
 
     static void mqttThread(void const *args);
     static void httpThread(void const *args);
+    static void ledSysThread(void const *args);
 
     static void mqttDigitalInputsMessageArrived(MQTT::MessageData& md);
     static void mqttAnalogInputsMessageArrived(MQTT::MessageData& md);
@@ -641,6 +643,7 @@ protected:
     static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>   *_client; 
     static Thread                                                                                   *_mqttThread;
     static Thread                                                                                   *_httpThread;
+    static Thread                                                                                   *_ledSysThread;
     static char   	                                                                                 *_macAddress;
 
     static ExtMem	                                                     *_extmem;
@@ -658,17 +661,16 @@ MQTTEthernet                                                                    
 MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>      *Byzance::_client;
 Thread                                                                                      *Byzance::_mqttThread;
 Thread                                                                                      *Byzance::_httpThread;
+Thread                                                                                      *Byzance::_ledSysThread;
 char                                                                                        *Byzance::_macAddress;
 
 ExtMem	                                                        *Byzance::_extmem;
 
 // BEGIN class Byzance 
 // public:
-void Byzance::set_mqtt(const char *hostname, const int port) {
-
-}
-
 Byzance_Err_TypeDef Byzance::connect() {
+
+	Byzance::_ledSysThread = new Thread(&Byzance::ledSysThread, NULL, osPriorityLow, 1024);
 
     BYZANCE_DEBUG("Byzance init\n");
 
@@ -713,8 +715,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_ipstack);
     
+    //192.168.65.237:1881 // Tom
+    //192.168.65.30:1881 // David
+	//192.168.65.179:1881 // Martin
+
     char hostname[32];
-    char tmpBuffer[32];
     int port;
 
     char mqttIP[4];
@@ -753,7 +758,7 @@ Byzance_Err_TypeDef Byzance::connect() {
     
     BYZANCE_DEBUG("MQTT connected\n");
 
-    // Subscribe
+    // Subscribe to digital in
     static char digitalInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(digitalInTopic, sizeof(digitalInTopic), "yoda_%s/digital_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", digitalInTopic);
@@ -762,6 +767,7 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
+    // Subscribe to analog in
     static char analogInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(analogInTopic, sizeof(analogInTopic), "yoda_%s/analog_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", analogInTopic);
@@ -770,6 +776,7 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
+    // Subscribe to message in
     static char messageInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(messageInTopic, sizeof(messageInTopic), "yoda_%s/message_in/+", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", messageInTopic);
@@ -784,6 +791,8 @@ Byzance_Err_TypeDef Byzance::connect() {
      * To úplně nechci, proto se subscribuju jenom do topicu command_in (z pohledu yody)
      * a topic command_out nesubscribuju a v příslušném místě tam jenom nasypu odpověď.
      */
+
+    // Subscribe to command in
     static char commandsTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(commandsTopic, sizeof(commandsTopic), "yoda_%s/command_in/#", Byzance::_macAddress);
     BYZANCE_DEBUG("Going subscribe topic %s\n", commandsTopic);
@@ -808,6 +817,8 @@ Byzance_Err_TypeDef Byzance::connect() {
     // Start thread
     Byzance::_mqttThread = new Thread(&Byzance::mqttThread, NULL, osPriorityLow, 4096);
     Byzance::_httpThread = new Thread(&Byzance::httpThread, NULL, osPriorityLow, 4096);
+
+    sysLedSpeed = 1;
 
     return BYZANCE_OK;
 }
@@ -874,19 +885,37 @@ void Byzance::messageOutputSetValue(const char *name, ByzanceSerializer* seriali
 void Byzance::mqttThread(void const *args) {
     BYZANCE_UNUSED_ARG(args);
     while(true) {
-        //BYZANCE_DEBUG("yield\n");
-        BYZANCE_DEBUG("_ipstack.isConnected=%d\n", Byzance::_ipstack->isConnected());
-        if (!Byzance::_client->isConnected()) {
-            BYZANCE_DEBUG("isConnected=false\n");
-            Thread::wait(5000);
-        } else {
-            BYZANCE_DEBUG("isConnected=true\n");
+        BYZANCE_DEBUG("_ipstack->isConnected=%d\n", Byzance::_ipstack->isConnected());
+
+        if (Byzance::_client->isConnected()) {
+            BYZANCE_DEBUG("_client->isConnected=1\n");
 
             int rc = 0;
-            rc = Byzance::_client->yield(5000); // todo: vypsat stav yieldu
+            rc = Byzance::_client->yield(5000);
             BYZANCE_DEBUG("Yield state: %d\n", rc);
+
+        } else {
+
+        	BYZANCE_DEBUG("_client->isConnected=0\n");
+        	Thread::wait(5000);
         }
     }
+}
+
+// protected:
+void Byzance::ledSysThread(void const *args) {
+    BYZANCE_UNUSED_ARG(args);
+	ledSys.period(0.005f);
+	while(true) {
+		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
+			ledSys = p;
+			Thread::wait(sysLedSpeed*10);
+		}
+		for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
+			ledSys = p;
+			Thread::wait(sysLedSpeed*10);
+		}
+	}
 }
 
 void Byzance::httpThread(void const *args) {
@@ -1156,7 +1185,7 @@ void Byzance::mqttCommandsArrived(MQTT::MessageData& md) {
 
     } else if (strcmp("restart", subtopic2) == 0){
 
-    	pc.printf("Restarting\n");
+    	BYZANCE_DEBUG("Restarting\n");
     	wait_ms(200);
     	HAL_NVIC_SystemReset();
 
