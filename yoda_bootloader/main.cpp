@@ -115,7 +115,7 @@ int main() {
 	 */
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
-	pc.printf("*    Welcome to Byzance bootloader v0.3.1\n");
+	pc.printf("*    Welcome to Byzance bootloader v0.3.2\n");
 	pc.printf("*    Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_LEN4, BUILD_HOUR, BUILD_MINUTE, BUILD_SECOND);
 	pc.printf("***************************************************************\n");
 	#endif
@@ -332,7 +332,9 @@ int main() {
 				extmem.write_data(PART_BACKUP_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 
 				#ifdef DEBUG_ENABLED
-				pc.printf("* Backed up %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
+				// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
+				// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
+				pc.printf("* Backed up %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
 				#endif
 
 				ledGrn = !ledGrn;
@@ -400,9 +402,13 @@ int main() {
 
 		#ifdef DEBUG_ENABLED
 		if(mode == BOOTLOADER_MODE_FLASH){
-			pc.printf("* Copied %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
+			// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
+			// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
+			pc.printf("* Copied %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
 		} else  {
-			pc.printf("* Restored %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE);
+			// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
+			// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
+			pc.printf("* Restored %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
 		}
 		#endif
 		ledGrn = !ledGrn;
