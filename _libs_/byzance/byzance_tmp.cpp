@@ -33,6 +33,10 @@ uint8_t 																					Byzance::_sysLedSpeed = 5;
 // public:
 Byzance_Err_TypeDef Byzance::connect() {
 
+	// TODO potom vyhodit,
+	// slouzi k vyrobe frekvence pro ethernetovy budic
+    HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
+
 	Byzance::_ledSys = new PwmOut(LED_SYS);
 
 	if (Byzance::_analogInputs == NULL) {

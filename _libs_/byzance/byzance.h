@@ -7,4 +7,6 @@
 #include "byzance_tmp.h"
 #include "ByzanceMacros.h"
 
+#include "build_datetime.h"
+
 #endif
