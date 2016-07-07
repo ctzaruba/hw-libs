@@ -30,7 +30,7 @@
 #define BUILD_MONTH_IS_DEC (__DATE__[0] == 'D')
 
 
-#define BUILD_MONTH \
+#define __BUILD_MONTH__ \
     ( \
         (BUILD_MONTH_IS_JAN) ?  1 : \
         (BUILD_MONTH_IS_FEB) ?  2 : \
@@ -47,13 +47,13 @@
         /* error default */  99 \
     )
 
-#define BUILD_YEAR_LEN2 \
+#define __BUILD_YEAR_LEN2__ \
     ( \
         (__DATE__[ 9] - '0') *   10 + \
         (__DATE__[10] - '0') \
     )
 
-#define BUILD_YEAR_LEN4 \
+#define __BUILD_YEAR_LEN4__ \
     ( \
         (__DATE__[ 7] - '0') * 1000 + \
         (__DATE__[ 8] - '0') *  100 + \
@@ -61,25 +61,25 @@
         (__DATE__[10] - '0') \
     )
 
-#define BUILD_DAY \
+#define __BUILD_DAY__ \
     ( \
         ((__DATE__[4] >= '0') ? (__DATE__[4] - '0') * 10 : 0) + \
         (__DATE__[5] - '0') \
     )
     
-#define BUILD_HOUR \
+#define __BUILD_HOUR__ \
     ( \
         (__TIME__[ 0] - '0') * 10 + \
         (__TIME__[ 1] - '0') \
     )
     
-#define BUILD_MINUTE \
+#define __BUILD_MINUTE__ \
     ( \
         (__TIME__[ 3] - '0') * 10 + \
         (__TIME__[ 4] - '0') \
     )
     
-#define BUILD_SECOND \
+#define __BUILD_SECOND__ \
     ( \
         (__TIME__[ 6] - '0') * 10 + \
         (__TIME__[ 7] - '0') \
