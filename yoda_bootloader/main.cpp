@@ -2,6 +2,10 @@
  * DEFINITIONS
  */
 
+#define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
+#define BOOTLOADER_VERSION_MINOR	(uint8_t)4
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)0
+
 // adresa, kde bude začínat samotný program
 #ifndef APPLICATION_ADDRESS
 #define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
@@ -17,11 +21,6 @@ typedef enum
 
 #include "mbed.h"
 
-#if 0
-#include "byzance.h"
-#endif
-
-//#include "rtos.h"
 #include "extmem.h"
 #include "extmem_config.h"
 #include "intmem.h"
@@ -52,6 +51,8 @@ char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
 
 uint32_t i = 0;
 uint32_t j = 0;
+
+
 
 /*
  * CONSTRUCTORS
@@ -115,8 +116,17 @@ int main() {
 	 */
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
-	pc.printf("*    Welcome to Byzance bootloader v0.3.3\n");
-	pc.printf("*    Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", BUILD_DAY, BUILD_MONTH, BUILD_YEAR_LEN4, BUILD_HOUR, BUILD_MINUTE, BUILD_SECOND);
+	pc.printf("*\n");
+	pc.printf("*   ########  ##    ## ########    ###    ##    ##  ######  ########\n");
+	pc.printf("*   ##     ##  ##  ##       ##    ## ##   ###   ## ##    ## ##      \n");
+	pc.printf("*   ##     ##   ####       ##    ##   ##  ####  ## ##       ##      \n");
+	pc.printf("*   ########     ##       ##    ##     ## ## ## ## ##       ######  \n");
+	pc.printf("*   ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
+	pc.printf("*   ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
+	pc.printf("*   ########     ##    ######## ##     ## ##    ##  ######  ########\n");
+	pc.printf("*   \n");
+	pc.printf("*   Welcome to Byzance bootloader v%02d.%02d.%02d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+	pc.printf("*   Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	pc.printf("***************************************************************\n");
 	#endif
 
@@ -458,6 +468,8 @@ void Bootloader_End(){
 void Jump(void){
     pFunction JumpToApplication;
     uint32_t JumpAddress;
+
+    //__disable_irq();
 
     // Jump to user application
     JumpAddress = *(__IO uint32_t*) (APPLICATION_ADDRESS + 4);
