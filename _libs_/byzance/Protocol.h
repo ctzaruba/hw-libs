@@ -114,6 +114,7 @@ typedef struct ItfStruct{
 	uint8_t		*pucRxData;
 	uint32_t	ulRxDataSize;	// Aktualni delka dat
 	uint8_t		ucRxFlag;		// Aplikace nastavuje sama do 1, uzivatel po vyzvednuti dat nastavi 0.
+	uint8_t		ucIsConnected;	// Device je/neni sparovany s Yodou
 }ItfStructTypeDef;
 
 
@@ -127,8 +128,41 @@ typedef struct BinStruct{
 
 
 
+/**
+ * Chip ID ma 96b, tj. 12 Bytu
+ * U STM32F0 to zacina na adrese 0x1FFF F7AC.
+ * https://techoverflow.net/blog/2015/02/03/reading-the-stm32-unique-device-id-in-c/
+ *
+ * Vstupem je pointer na char o delce min. 13 znaku.
+ */
+static void GetChipID(char * pcID){
+	char pcPart[6];
+
+	if (pcID == NULL){
+		return;
+	}
+
+	sprintf(pcPart, "%08X", (int)STM32_UUID[0]);
+	strcpy(pcID, pcPart);
+
+	sprintf(pcPart, "%08X", (int)STM32_UUID[1]);
+	strcat(pcID, pcPart);
+
+	sprintf(pcPart, "%08X", (int)STM32_UUID[2]);
+	strcat(pcID, pcPart);
+
+	return;
+}
 
 
+
+/**
+ * Generuje pseudo nahodne 16b ID.
+ */
+static uint16_t GetRandomId(void){
+	srand(time(NULL));	// Seed
+	return (0x1234 + rand()/1024);
+}
 
 
 
@@ -206,6 +240,22 @@ public:
 		_tout->lRxTout = _tout->lLastAck;
 	}
 
+
+
+
+	void ExchangeID(void){
+		char pcID[15];
+
+		// Spojeni navazano, nemam co resit.
+		if(sItf.ucIsConnected == 1){
+			return;
+		}
+
+		GetChipID(pcID);	// Ziskam svoje ID.
+
+
+
+	}
 
 
 
@@ -302,8 +352,6 @@ private:
 	BinStructTypeDef	sBin;
 
 
-
-
 	inline uint8_t SendDataCmd(uint8_t * pucData, uint32_t ulLength) {
 		if(sData.ucCmdProc == 0){
 			return 2;
@@ -313,7 +361,7 @@ private:
 		if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
 			_tout->lLastAck = _tout->read_ms();
 
-			//srand(time(NULL));
+			srand(time(NULL));
 			_bus->template sPckt.uiTxID = (uint16_t)1234;	//(0x1234 + rand()/1024);
 			_bus->template sPckt.ucRxIsrFlag = 0;
 			_bus->template sPckt.ucRxCntr = 0;
