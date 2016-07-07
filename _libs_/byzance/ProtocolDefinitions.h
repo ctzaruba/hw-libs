@@ -25,4 +25,8 @@
 
 
 
+enum DataTypes { TYPE_USER_DATA = 1, TYPE_BINARY, TYPE_EXCHANGE_ID};
+
+
+
 #endif	// PROTOCOLDEFINITIONS_H_
