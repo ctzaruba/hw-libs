@@ -105,6 +105,7 @@ typedef struct DataStruct{
     uint32_t 	ulCmdLength;
 
     uint8_t		ucBinActive;			// Flag, jestli prenasim nebo neprenasim binarku.
+    DataTypes 	ucType;					// Typ dat
     uint32_t	ulBinOffset;
 }DataStructTypeDef;
 
@@ -127,16 +128,26 @@ typedef struct BinStruct{
 }BinStructTypeDef;
 
 
+// Struktura pro vymenu ID zarizei
+typedef struct IDStruct{
+	uint8_t 	ucState;
+	uint16_t	uiRepeatCntr;
+	uint32_t	ulTime;
+	uint32_t	ulLastWait;
+
+}IDStructTypeDef;
+
+
 
 /**
- * Chip ID ma 96b, tj. 12 Bytu
+ * Chip ID ma 96b, tj. 24 Bytu (MAC adresa je 48b a je to hexa string 12 Bytu).
  * U STM32F0 to zacina na adrese 0x1FFF F7AC.
  * https://techoverflow.net/blog/2015/02/03/reading-the-stm32-unique-device-id-in-c/
  *
- * Vstupem je pointer na char o delce min. 13 znaku.
+ * Vstupem je pointer na char o delce min. 25 znaku.
  */
 static void GetChipID(char * pcID){
-	char pcPart[6];
+	char pcPart[10];
 
 	if (pcID == NULL){
 		return;
@@ -160,8 +171,9 @@ static void GetChipID(char * pcID){
  * Generuje pseudo nahodne 16b ID.
  */
 static uint16_t GetRandomId(void){
-	srand(time(NULL));	// Seed
-	return (0x1234 + rand()/1024);
+	/*srand(time(NULL));	// Seed
+	return (0x1234 + rand()/1024);*/
+	return 0;
 }
 
 
@@ -236,6 +248,9 @@ public:
 		sData.ulCmdLength = 0;
 		sData.ulBinOffset = 0;
 
+		sID.ulLastWait = rand() % 500;
+		sID.ulTime = _tout->read_ms();
+
 		_tout->lLastAck = _tout->read_ms();
 		_tout->lRxTout = _tout->lLastAck;
 	}
@@ -244,15 +259,33 @@ public:
 
 
 	void ExchangeID(void){
-		char pcID[15];
+		char pcID[30];
 
 		// Spojeni navazano, nemam co resit.
 		if(sItf.ucIsConnected == 1){
 			return;
 		}
 
+
+		BusDbg.printf("[ID] wait %dms\n\r", sID.ulLastWait);
+
+		if((abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)sID.ulTime)) > (int32_t)sID.ulLastWait) != 0){
+			uint16_t pom = rand() % (500 + 100*sID.uiRepeatCntr);
+
+			sID.ulTime = _tout->read_ms();
+			wait_ms(pom);
+		}
+
 		GetChipID(pcID);	// Ziskam svoje ID.
 
+		if (sID.uiRepeatCntr < 5){
+			sID.uiRepeatCntr++;
+
+
+
+
+			SendData((uint8_t *)pcID, strlen(pcID), TYPE_EXCHANGE_ID);
+		}
 
 
 	}
@@ -263,6 +296,7 @@ public:
 #ifdef SDBG_STATE_MACHINE
 		BusDbg.printf((const char*)"     Rx=%d, Tx=%d\n\r", _bus->template sPckt.ucRxIsrFlag, _bus->template ucTxActive);
 #endif
+		ExchangeID();
 		StateMachineRx();
 		StateMachineTx();
 	}
@@ -292,7 +326,7 @@ public:
 		}
 
 		// Predam prvni cast dat a celkovou (!) delku dat.
-		SendData(sBin.pucBin, sBin.uiBinTotalSize, 1);
+		SendData(sBin.pucBin, sBin.uiBinTotalSize, 1, TYPE_BINARY);
 		return 0;
 	}
 #endif
@@ -305,8 +339,8 @@ public:
 	 * @param uiLength Delka odesilanych dat.
 	 * @param ucBin Jde/nejde o prenos binarky.
 	 */
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength) {
-		SendData(pucData, ulLength, 0);
+	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, DataTypes ucType) {
+		SendData(pucData, ulLength, 0, ucType);
 		return 0;
 	}
 
@@ -350,6 +384,7 @@ private:
 	uint32_t 			ulPom, ulPcktCnt;
 	DataStructTypeDef 	sData;
 	BinStructTypeDef	sBin;
+	IDStructTypeDef		sID;
 
 
 	inline uint8_t SendDataCmd(uint8_t * pucData, uint32_t ulLength) {
@@ -361,8 +396,8 @@ private:
 		if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
 			_tout->lLastAck = _tout->read_ms();
 
-			srand(time(NULL));
-			_bus->template sPckt.uiTxID = (uint16_t)1234;	//(0x1234 + rand()/1024);
+			//srand(time(NULL));
+			_bus->template sPckt.uiTxID = (uint16_t)1234 +  rand();	//(0x1234 + rand()/1024);
 			_bus->template sPckt.ucRxIsrFlag = 0;
 			_bus->template sPckt.ucRxCntr = 0;
 
@@ -391,11 +426,12 @@ private:
 	}
 
 
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint8_t ucBin) {
+	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint8_t ucBin, DataTypes ucType) {
 		sData.pucCmdData = pucData;
 		sData.ulCmdLength = ulLength;
 		sData.ucCmdProc = 1;
 		sData.ucBinActive = ucBin;
+		sData.ucType = ucType;
 		return 0;
 	}
 
@@ -660,13 +696,11 @@ private:
 
 		// Odeslu ACK potvrzujici posledni pckt (pouze 1x za N pcktu).
 		uint8_t pole[PCKT_SIZE_ALL];
-		CreateAckPckt(pole, _bus->template sPckt.uiRxIDLast, (uint32_t)sData.lLastValidAckNum);	// Minus 1, ptz potvrzuju c. X-1, ale uz ocekavam pckt X=uiRxExpectedPcktNum.
+		CreateAckPckt(pole, _bus->template sPckt.uiRxIDLast, (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
 		_bus->template	SendPckt((uint8_t *)pole, PCKT_SIZE_ALL);
-		//SendRawData(pole, PCKT_SIZE_ALL);
 #ifdef SDBG
 		BusDbg.printf((const char*)"[RX] ACK send (%d, %d)\n\r", sData.lLastValidAckNum, (uint16_t)(ulPcktCnt - 1));
 #endif
-
 
 		// Spocitam, kolik DATOVYCH pcktu jeste budu prijimat. Pokud mene nez N, musim to ocekavat.
 		_bus->template sPckt.ucAckEveryN  = ulPcktCnt - sData.lLastValidAckNum - 1;		// Kolik pcktu mi chybi prijimout.
@@ -772,7 +806,7 @@ private:
 			}
 #endif
 			// Odeslu dalsi packet
-			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), PCKT_SIZE_DATA);
+			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), PCKT_SIZE_DATA, TYPE_USER_DATA);
 			_bus->template	SendPckt(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
 			sData.uiTxPcktCntr++;
 			_bus->template sPckt.uiRxIDLast = _bus->template sPckt.uiTxID;
@@ -889,7 +923,7 @@ private:
 
 
 
-	void CreateDataPckt(uint8_t * pucPckt, uint16_t uiID, uint32_t uiLenLength, uint32_t uiLenCntr, uint8_t* pucData, uint16_t uiDataLength) {
+	void CreateDataPckt(uint8_t * pucPckt, uint16_t uiID, uint32_t uiLenLength, uint32_t uiLenCntr, uint8_t* pucData, uint16_t uiDataLength, DataTypes ucType) {
 		uint32_t uiPom;
 
 
@@ -903,6 +937,8 @@ private:
 		pucPckt[5] = (uint8_t) ((uiPom >> 0) & 0xFF);
 
 		// pucPckt[6] - bez vyuziti
+		pucPckt[6] = (uint8_t)ucType;	// Typ prenasenych dat
+
 		memcpy(&pucPckt[7], pucData, uiDataLength);
 
 		pucPckt[31] = CalcCrc(pucPckt, PCKT_SIZE_ALL - 1);
@@ -913,7 +949,7 @@ private:
 	}
 
 
-	void CreateAckPckt(uint8_t * pucPckt, uint16_t uiID, uint32_t uiRxExpectedPcktNum){
+	void CreateAckPckt(uint8_t * pucPckt, uint16_t uiID, uint32_t uiRxExpectedPcktNum, DataTypes ucType){
 		static uint8_t pucTxt[PCKT_SIZE_DATA];
 		pucTxt[0] = 'A';
 		pucTxt[1] = 'C';
@@ -923,7 +959,7 @@ private:
 		pucTxt[5] = 0;	// Dal uz muze byt cokoliv
 		//BusDbg.printf((const char*)"Send ACK: %c,%c,%c,0x%02X,0x%02X", pucTxt[0],pucTxt[1],pucTxt[2],pucTxt[3],pucTxt[4]);
 
-		CreateDataPckt(pucPckt, uiID, 6, 0, (uint8_t *)pucTxt, 6);
+		CreateDataPckt(pucPckt, uiID, 6, 0, (uint8_t *)pucTxt, 6, ucType);
 	}
 
 	// Pokud je ACK packet v poradku, vrati nulu. Pokud chyba, vraci 1.

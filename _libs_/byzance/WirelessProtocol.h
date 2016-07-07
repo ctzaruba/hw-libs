@@ -22,7 +22,6 @@ protected:
 	//WirelessPckt *_wpc;
 	Protocol<WirelessPckt> *_protocol;
 
-
 public:
 	ItfStructTypeDef *psItf;
 	WirelessPckt *_wpc = NULL;
@@ -31,14 +30,19 @@ public:
 		_tout = new ProtocolTimeout();	// Nova instance pro timeout
 		_tout->start();					// Pustim timer
 		_wpc = new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt
-		_protocol = new Protocol<WirelessPckt>(_wpc, _tout, NULL);	// Instance protokolu nad seriovou linkou
+
+#if defined(TARGET_BYZANCE_YODAG2)
+		_protocol = new Protocol<WirelessPckt>(_wpc, _tout, NULL);	// Instance protokolu nad wireless pro YODU
+#else
+		_protocol = new Protocol<WirelessPckt>(_wpc, _tout);	// Instance protokolu nad wireless
+#endif
 		psItf = &_protocol->sItf;	// Pointer pro zverejneni interfacu protokolu
 	}
 
 
 
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength){
-		return _protocol->SendData(pucData, ulLength);
+	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, DataTypes ucType = TYPE_USER_DATA){
+		return _protocol->SendData(pucData, ulLength, ucType);
 	}
 
 

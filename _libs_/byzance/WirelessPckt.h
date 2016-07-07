@@ -59,16 +59,21 @@ public:
 
 
 	void DataReady(NRF905_packet p) {
-		//BusDbg.printf("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.ucRxAckEveryCntr, sPckt.ucAckEveryN, p.len);
+#ifdef SDBG
+		BusDbg.printf("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.ucRxAckEveryCntr, sPckt.ucAckEveryN, p.len);
+#endif
 
 		// Prekopiruju data
 		// TODO memcpy pouzit
 		for(uint32_t i = 0; i < p.len; i++){
-			//BusDbg.printf("0x%02X, ", p.data[i]);
+#ifdef SDBG
+			BusDbg.printf("0x%02X, ", p.data[i]);
+#endif
 			sPckt.pucRxBuff[i] = p.data[i];
 		}
-		//BusDbg.printf("\n\d");
-
+#ifdef SDBG
+		BusDbg.printf("\n\r");
+#endif
 		if(sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH){
 			return;
 		}
@@ -79,7 +84,9 @@ public:
 		// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
 		if((sPckt.ucRxAckEveryCntr == sPckt.ucAckEveryN ) || (ucTxActive == 1)){
 			sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
-			//BusDbg.printf("WRLS packets ready.\n\r");
+#ifdef SDBG
+			BusDbg.printf("WRLS packets ready.\n\r");
+#endif
 		}
 
 		pTout->lRxTout = pTout->read_ms();
@@ -88,34 +95,16 @@ public:
 
 
 	void SendPckt(uint8_t * pcData, uint16_t uiLength){
-		/*BusDbg.printf("WRLS packet send (len=%dB)\n\r   Data:", uiLength);
+#ifdef SDBG
+		BusDbg.printf("WRLS packet send (len=%dB)\n\r   Data:", uiLength);
 
 		for(uint32_t i = 0; i < uiLength; i++){
 			BusDbg.printf("0x%02X, ", pcData[i]);
 		}
-		BusDbg.printf("\n\d");*/
-
+		BusDbg.printf("\n\r");
+#endif
 		_nrf905->tx_packet(pcData, (uint32_t)uiLength);
 	}
-
-/*
-	void DataReady(NRF905_packet p) {
-		if(sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH){
-			return;
-		}
-		sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
-		sPckt.pucRxBuff = sPckt.pucRxBuffAll[sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
-		sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
-
-		// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
-		if((sPckt.ucRxAckEveryCntr == sPckt.ucAckEveryN ) || (ucTxActive == 1)){
-			sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
-		}
-
-		pTout->lRxTout = pTout->read_ms();
-
-	}*/
-
 };
 
 
