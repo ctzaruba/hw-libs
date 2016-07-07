@@ -221,7 +221,7 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t SendFw(uint32_t uiExtpart, uint32_t uiLength){
 		// Nactu prvni blok
-		_extmem->read_data(PART_EXTFIRMWARE, 0, sBin.pucBin, BIN_BLOCK_SIZE);
+		_extmem->read_data(PART_DEVICE_FIRMWARE, 0, sBin.pucBin, BIN_BLOCK_SIZE);
 
 		#ifdef SDBG
 		BusDbg.printf("Uvodni nacteni dat (%dB):\n\r", BIN_BLOCK_SIZE);
@@ -708,7 +708,7 @@ private:
 					// nacist nova a odecist presah z prvnich dat (spojit za sebe)
 					sData.ulBinOffset = BIN_BLOCK_SIZE * sBin.uiBlockCntr;
 					sBin.uiBlockCntr++;
-					_extmem->read_data(PART_EXTFIRMWARE, sData.ulBinOffset, sBin.pucBin, BIN_BLOCK_SIZE);
+					_extmem->read_data(PART_DEVICE_FIRMWARE, sData.ulBinOffset, sBin.pucBin, BIN_BLOCK_SIZE);
 
 
 					//sData.pucTxData = sBin.pucBin;
