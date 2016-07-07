@@ -29,24 +29,29 @@ protected:
 public:
 	ItfStructTypeDef *psItf;
 
-
     // Konstruktor tridy
-    SerialProtocol(PinName tx, PinName rx, int uiBaudrate){
-    	_tout = new ProtocolTimeout();	// Nova instance pro timeout
-    	_tout->start();		// Pustim timer
-    	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt
-    	_protocol = new Protocol<SerialPckt>(_spc, _tout, NULL);	// Instance protokolu nad seriovou linkou
-    	psItf = &_protocol->sItf;	// Pointer pro zverejneni interfacu protokolu
+    SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir){
+    	_tout = new ProtocolTimeout();								// Nova instance pro timeout
+    	_tout->start();												// Pustim timer
+    	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);		// Vytvoreni instance seriove linky se sluzbou pckt
+#if defined(TARGET_BYZANCE_YODAG2)
+		_protocol = new Protocol<SerialPckt>(_spc, _tout, NULL);	// Instance protokolu nad seriovou linkou
+#else
+		_protocol = new Protocol<SerialPckt>(_spc, _tout);			// Instance protokolu nad seriovou linkou
+#endif
+		psItf = &_protocol->sItf;									// Pointer pro zverejneni interfacu protokolu
     };
 
 
-    uint8_t SendData(uint8_t * pucData, uint32_t ulLength){
-    	return _protocol->SendData(pucData, ulLength);
+    uint8_t SendData(uint8_t * pucData, uint32_t ulLength, DataTypes ucType = TYPE_USER_DATA){
+    	return _protocol->SendData(pucData, ulLength, ucType);
     }
 
+#if defined(TARGET_BYZANCE_YODAG2)
     uint8_t SendBin(uint32_t uiExtpart, uint32_t uiLength){
     	return _protocol->SendFw(uiExtpart, uiLength);
     }
+#endif
 
     void CallbackRxFinished(void (*pfCb)(void)){
     	_protocol->CallbackRxFinished(pfCb);

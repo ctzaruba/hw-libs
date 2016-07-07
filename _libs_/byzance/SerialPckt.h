@@ -57,7 +57,6 @@ public:
 
 	// Konstruktor tridy
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir) : Serial(tx, rx){
-		BusDbg.printf("[SerialPckt] Baudrate=%d\n\r", uiBaudrate);
 		Serial::baud(uiBaudrate);
 		Serial::attach(this, &SerialPckt::ISR);
 		pTout = tout;
