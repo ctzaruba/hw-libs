@@ -16,7 +16,9 @@
 
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
+#if defined(TARGET_BYZANCE_YODAG2)
 #include "extmem.h"
+#endif
 
 extern void 		Dbg1(uint8_t i);
 extern void 		Tgl1(void);
@@ -145,8 +147,9 @@ class Protocol {
 protected:
 	T 					*_bus;
 	ProtocolTimeout 	*_tout;
+#if defined(TARGET_BYZANCE_YODAG2)
 	ExtMem 				*_extmem;
-
+#endif
 
 
 // ################################################################################################
@@ -158,10 +161,17 @@ public:
 	ItfStructTypeDef	sItf;
 
 	// Konstruktor tridy
+
+#if defined(TARGET_BYZANCE_YODAG2)
 	Protocol( T *bus, ProtocolTimeout *tout, ExtMem *extmem){
+#else
+	Protocol( T *bus, ProtocolTimeout *tout){
+#endif
 		_bus = bus;
 		_tout = tout;
+#if defined(TARGET_BYZANCE_YODAG2)
 		_extmem = extmem;
+#endif
 
 		sData.uiTxPcktCntr = 0;
 		sData.ulRxDataCntr = 0;
@@ -197,6 +207,8 @@ public:
 	}
 
 
+
+
 	void inline StateMachine(void){
 #ifdef SDBG_STATE_MACHINE
 		BusDbg.printf((const char*)"     Rx=%d, Tx=%d\n\r", _bus->template sPckt.ucRxIsrFlag, _bus->template ucTxActive);
@@ -206,7 +218,7 @@ public:
 	}
 
 
-
+#if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t SendFw(uint32_t uiExtpart, uint32_t uiLength){
 		// Nactu prvni blok
 		_extmem->read_data(PART_EXTFIRMWARE, 0, sBin.pucBin, BIN_BLOCK_SIZE);
@@ -233,7 +245,7 @@ public:
 		SendData(sBin.pucBin, sBin.uiBinTotalSize, 1);
 		return 0;
 	}
-
+#endif
 
 	/**
 	 * Uzivatelska funkce pro odeslani dat, staci zavolat a ona se cela postara.
@@ -301,8 +313,8 @@ private:
 		if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
 			_tout->lLastAck = _tout->read_ms();
 
-			srand(time(NULL));
-			_bus->template sPckt.uiTxID = (uint16_t)(0x1234 + rand()/1024);
+			//srand(time(NULL));
+			_bus->template sPckt.uiTxID = (uint16_t)1234;	//(0x1234 + rand()/1024);
 			_bus->template sPckt.ucRxIsrFlag = 0;
 			_bus->template sPckt.ucRxCntr = 0;
 
@@ -677,6 +689,8 @@ private:
 #ifdef SDBG
 			BusDbg.printf((const char*)"[TX] Entered, AckWait=%d, %d/%d.\n\r", _bus->template sPckt.ucWaitForAck, _bus->template sPckt.ucTxAckEveryCntr, _bus->template sPckt.ucAckEveryN);
 #endif
+
+#if defined(TARGET_BYZANCE_YODAG2)
 			// Prenos binarky
 			if((sData.ucBinActive == 1)){
 				#ifdef SDBG
@@ -708,7 +722,7 @@ private:
 
 				}
 			}
-
+#endif
 			// Odeslu dalsi packet
 			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), PCKT_SIZE_DATA);
 			_bus->template	SendPckt(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
