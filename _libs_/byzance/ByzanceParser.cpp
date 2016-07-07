@@ -1,7 +1,9 @@
-/*
+
 #include "mbed.h"
 //#include "byzance.h"
 #include "ByzanceParser.h"
+#include "ByzanceProtocol.h"
+#include "ByzanceDebug.h"
 
 ByzanceParser::ByzanceParser(char *value, int valueLen)
 {
@@ -139,4 +141,3 @@ void ByzanceParser::reverseCopy(void *dst, const void *src, size_t n)
 	for (i=0; i < n; ++i)
 		((char*)dst)[n-1-i] = ((char*)src)[i];
 }
-*/

@@ -146,6 +146,7 @@ endif
 #ADD_RTOS = 0
 #ADD_BYZANCE = 0
 #ADD_MQTT = 0
+#ADD_BYZANCE_DRIVERS = 0
 
 ifeq ($(INCLUDE_RTOS), 1)
   ADD_RTOS = 1
@@ -181,10 +182,19 @@ ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_RTOS = 1
   ADD_MQTT = 1
   ADD_BYZANCE = 1
+  ADD_BYZANCE_DRIVERS = 1
 endif
 
 ifeq ($(INCLUDE_USBSERIAL), 1)
   ADD_USB = 1
+endif
+
+ifeq ($(INCLUDE_EXTMEM), 1)
+  ADD_BYZANCE_DRIVERS = 1
+endif
+
+ifeq ($(INCLUDE_INTMEM), 1)
+  ADD_BYZANCE_DRIVERS = 1
 endif
 
 # remove ADD_ETH if eth is not supported by target
@@ -251,10 +261,17 @@ endif
 
 # BYZANCE begin
 ifeq ($(ADD_BYZANCE), 1)
-  SYS_OBJECTS += ./_libs_/byzance/spi_flash_mbed.$(BUILD_TARGET).o ./_libs_/byzance/extmem.$(BUILD_TARGET).o ./_libs_/byzance/intmem.$(BUILD_TARGET).o ./_libs_/byzance/nrf905_mbed.$(BUILD_TARGET).o ./_libs_/byzance/ByzanceParser.$(BUILD_TARGET).o ./_libs_/byzance/CommunicationInterface.$(BUILD_TARGET).o       
+  SYS_OBJECTS += ./_libs_/byzance/nrf905_mbed.$(BUILD_TARGET).o ./_libs_/byzance/ByzanceParser.$(BUILD_TARGET).o ./_libs_/byzance/byzance_tmp.$(BUILD_TARGET).o ./_libs_/byzance/ByzanceDigitalInputRegistration.$(BUILD_TARGET).o ./_libs_/byzance/ByzanceAnalogInputRegistration.$(BUILD_TARGET).o ./_libs_/byzance/ByzanceMessageInputRegistration.$(BUILD_TARGET).o
   INCLUDE_PATHS += -I./_libs_/byzance
 endif
 # BYZANCE end
+
+# BYZANCE_DRIVERS begin
+ifeq ($(ADD_BYZANCE_DRIVERS), 1)
+  SYS_OBJECTS += ./_libs_/byzance_drivers/spi_flash_mbed.$(BUILD_TARGET).o ./_libs_/byzance_drivers/extmem.$(BUILD_TARGET).o ./_libs_/byzance_drivers/intmem.$(BUILD_TARGET).o 
+  INCLUDE_PATHS += -I./_libs_/byzance_drivers
+endif
+# BYZANCE_DRIVERS end
 
 TARGET_CC_SYMBOLS += -DLWIP_TIMEVAL_PRIVATE=0
 

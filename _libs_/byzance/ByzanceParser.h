@@ -1,8 +1,9 @@
-/*
+
 #ifndef BYZANCEPARSER_H
 #define BYZANCEPARSER_H
  
-#include "mbed.h"
+//#include "mbed.h"
+#include "ByzanceTypes.h"
 
 class ByzanceParser {
 public:
@@ -25,4 +26,3 @@ protected:
 };
 
 #endif
-*/
