@@ -83,10 +83,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 		spi_settings.spi_csn		= PD_7;
 
         Byzance::_extmem = new ExtMem(spi_settings);
-
-        //Byzance::_extflash->get_jedec_id(&manID, &memType, &memCap);
-
-        //BYZANCE_DEBUG("manID = %02X, memType = %02X, memCap = %02X\n", manID, memType, memCap);
     #endif
 
     Byzance::_ipstack = new MQTTEthernet();

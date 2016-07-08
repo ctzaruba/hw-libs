@@ -66,15 +66,16 @@ protected:
     static void httpThread(void const *args);
     static void ledSysThread(void const *args);
 
+    /*
+     * Byzance MQTT messages callbacks
+     */
     static void mqttDigitalInputsMessageArrived(MQTT::MessageData& md);
     static void mqttAnalogInputsMessageArrived(MQTT::MessageData& md);
     static void mqttMessageInputsMessageArrived(MQTT::MessageData& md);
 
     /*
-    static void mqttFirmwareCommandsArrived(MQTT::MessageData& md);
-    static void mqttFirmwareDataArrived(MQTT::MessageData& md);
-    */
-
+     * MQTT topic match callbacks
+     */
     static void mqttCommandsArrived(MQTT::MessageData& md);
     static void mqttConfigArrived(MQTT::MessageData& md);
 
