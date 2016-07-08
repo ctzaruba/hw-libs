@@ -6,6 +6,8 @@
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
 #define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)0
 
+#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	5000
+
 // adresa, kde bude začínat samotný program
 #ifndef APPLICATION_ADDRESS
 #define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
@@ -13,11 +15,15 @@
 
 typedef enum
 {
-	BOOTLOADER_MODE_FLASH	= 0x00,
-	BOOTLOADER_MODE_RESTORE	= 0x01
+	BOOTLOADER_MODE_FLASH		= 0x00,
+	BOOTLOADER_MODE_RESTORE		= 0x01,
+	BOOTLOADER_MODE_COMMANDS	= 0x02
 } BootloaderMode_TypeDef;
 
 #define DEBUG_ENABLED
+
+#define STRINGIFY(x) #x
+#define TOSTRING(x) STRINGIFY(x)
 
 #include "mbed.h"
 
@@ -30,8 +36,9 @@ typedef enum
  * FUNCTION PROTOTYPES
  */
 typedef  void (*pFunction)(void);
-void Jump(void);
-void Bootloader_End();
+void jump(void);
+void bootloader_end();
+void set_of_commands();
 
 /*
  * VARIABLES
@@ -69,19 +76,57 @@ DigitalOut ledGrn(LED_GRN);
 
 DigitalIn usrBtn(USER_BUTTON);
 
+// pointer na objekt externi pameti
+ExtMem *extmem;
+
 /*
- * TODO: problém je v tom, že pokud v tomto místě vyrobím nějaký RTOS thread,
+ * TODO: pokud v tomto místě deklaruju nějaký RTOS thread,
  * tak po jumpu nepoběží druhý program
  * je třeba to nějak vyřešit
+ */
+
+/*
+ * TODO:
+ * v bootloaderu NEFUNGUJE TICKER ANI TIMER
+ * resp. pokud cokoliv z toho byť už jenom deklaruju
+ * (nemusím to ani definovat) např.
+ * Ticker tick;
+ * Timer tim;
+ * BOOTLOADER NESKOČÍ DO DRUHÉ APLIKACE
+ *
+ * proto pokud chci měřit delay, zatím používám
+ * HAL_GetTick();
  */
 
 uint32_t tmp = 0;
 
 BootloaderMode_TypeDef mode;
 
-int main() {
+char serialCmd[128];
+int	serialCmdLen = 0;
+char tmpBuffer[128];
+volatile char incommingData = 0;
+char c = 0;
+int  cCnt = 0;
 
-	//Thread threadPwm(threadLedPwm);
+/*
+ * serial RX interrupt callback
+ */
+void received_char() {
+	c = pc.getc();
+	if(c=='\n'){
+		serialCmdLen = cCnt;
+		cCnt = 0;
+		incommingData = 1;
+	} else if(c=='\r') {
+		// ignoruje \r
+	} else {
+		serialCmd[cCnt] = c;
+		cCnt++;
+	}
+}
+
+int main() {
 
 	ledRed = 1;
 
@@ -109,7 +154,7 @@ int main() {
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
 
-	ExtMem extmem(spi_settings);
+	extmem = new ExtMem(spi_settings);
 
 	/*
 	 * BOOTLOADER START
@@ -127,6 +172,7 @@ int main() {
 	pc.printf("*   \n");
 	pc.printf("*   Welcome to Byzance bootloader v%02d.%02d.%02d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 	pc.printf("*   Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	pc.printf("*   Build ID is %s\n", TOSTRING(__BUILD_ID__));
 	pc.printf("***************************************************************\n");
 	#endif
 
@@ -139,10 +185,56 @@ int main() {
 	#endif
 
 	if(usrBtn){
-		mode = BOOTLOADER_MODE_RESTORE;
-		#ifdef DEBUG_ENABLED
-		pc.printf("RESTORE\n");
-		#endif
+
+		uint32_t start = HAL_GetTick();
+
+		// dokud držím tlačítko, program čeká
+		while(usrBtn){
+
+			// po BOOTLOADER_MODE_COMMANDS_DELAY_MS
+			// milisekundách se přepneme do módu příkazů
+			if((HAL_GetTick()-start)>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
+				// zhasnu ledku, abych věděl, že už jsem v módu příkazů
+				// po puštění tlačítka ju zase zapnu, aby bylo jasné, že jsem v bootloaderu
+				ledRed = 0;
+				mode = BOOTLOADER_MODE_COMMANDS;
+			} else {
+				// defaultně jsme v módu obnovení
+				mode = BOOTLOADER_MODE_RESTORE;
+			}
+		}
+
+		if(mode == BOOTLOADER_MODE_COMMANDS){
+			// zase zapnu ledku
+			ledRed = 1;
+			#ifdef DEBUG_ENABLED
+			pc.printf("COMMANDS\n");
+			#endif
+
+			pc.printf("Now you can type serial commands.\n");
+			pc.printf("Type 'help' for help\n");
+
+			// serial received char interrupt attach
+	        pc.attach(&received_char);
+
+			while(1){
+
+		    	if(incommingData){
+
+		    		incommingData = 0;
+
+		    		set_of_commands();
+
+		    		serialCmdLen = 0;
+		    	}
+		    }
+
+		} else if(mode == BOOTLOADER_MODE_RESTORE){
+			#ifdef DEBUG_ENABLED
+			pc.printf("RESTORE\n");
+			#endif
+		}
+
 	} else {
 		mode = BOOTLOADER_MODE_FLASH;
 		#ifdef DEBUG_ENABLED
@@ -156,7 +248,7 @@ int main() {
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 		// reads out settings
-		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 
 		#ifdef DEBUG_ENABLED
 		pc.printf("* Flash flag: \t");
@@ -178,7 +270,7 @@ int main() {
 			#ifdef DEBUG_ENABLED
 			pc.printf("MISSING\n");
 			#endif
-			Bootloader_End();
+			bootloader_end();
 		}
 	}
 
@@ -191,12 +283,12 @@ int main() {
 		#ifdef DEBUG_ENABLED
 		pc.printf("* FLASH program size:\n");
 		#endif
-		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
+		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
 	} else if(mode == BOOTLOADER_MODE_RESTORE){
 		#ifdef DEBUG_ENABLED
 		pc.printf("* RESTORE program size:\n");
 		#endif
-		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
 	}
 
 	#ifdef DEBUG_ENABLED
@@ -219,7 +311,7 @@ int main() {
 		#ifdef DEBUG_ENABLED
 		pc.printf("ERROR\n");
 		#endif
-		Bootloader_End();
+		bootloader_end();
 	}
 
 	// external memory is erased
@@ -228,7 +320,7 @@ int main() {
 		#ifdef DEBUG_ENABLED
 		pc.printf("ERROR\n");
 		#endif
-		Bootloader_End();
+		bootloader_end();
 	}
 
 	// future program size is bigger than MCU application sector
@@ -245,7 +337,7 @@ int main() {
 		#ifdef DEBUG_ENABLED
 		pc.printf("BIG\n");
 		#endif
-		Bootloader_End();
+		bootloader_end();
 	}
 
 	/*
@@ -259,7 +351,7 @@ int main() {
 	//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
 
 	// nacte si autobackup flag
-	extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+	extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Autobackup: \t");
@@ -289,7 +381,7 @@ int main() {
 		pc.printf("***************************************************************\n");
 		#endif
 
-		extmem.read_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
 
 		// MCU program size is not set -> assume to full MCU flash size
 		if((MCUprogramSize == 0x00000000)||(MCUprogramSize == 0xFFFFFFFF))
@@ -306,7 +398,7 @@ int main() {
 			pc.printf("* MCU program size TOO BIG (%08X)\n", MCUprogramSize);
 			#endif
 
-			Bootloader_End();
+			bootloader_end();
 		}
 
 		// everything is OK
@@ -332,7 +424,7 @@ int main() {
 					fwbuffer[j] = *(uint8_t *)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE + j);
 				}
 
-				extmem.write_data(PART_BACKUP_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+				extmem->write_data(PART_BACKUP_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 
 				#ifdef DEBUG_ENABLED
 				// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
@@ -344,7 +436,7 @@ int main() {
 			}
 
 			// tu se zapíše do externí flashky, jak velký je backup firmware
-			extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+			extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
 			pc.printf("* Succesfully backed up %8d bytes\n", MCUprogramSize);
 
 		}
@@ -395,9 +487,9 @@ int main() {
 
 		// reads out one page from external flash
 		if(mode==BOOTLOADER_MODE_FLASH){
-			extmem.read_data(PART_MAIN_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem->read_data(PART_MAIN_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		} else {
-			extmem.read_data(PART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem->read_data(PART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
 
 		// writes one page to MCU
@@ -423,7 +515,7 @@ int main() {
 	 */
 
 	// ulozi aktualni velikost binarky v MCU do externi pameti a vymaze vse ostatni
-	extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+	extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &programSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
 	#ifdef DEBUG_ENABLED
 	pc.printf("* New MCU program size is %d bytes\n", programSize);
 	#endif
@@ -432,7 +524,7 @@ int main() {
 	programSize = 0;
 
 	if(mode==BOOTLOADER_MODE_FLASH){
-		extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 		#ifdef DEBUG_ENABLED
 		pc.printf("* Flash flag:\tERASED\n");
 		pc.printf("* Flashing \tDONE\n");
@@ -444,13 +536,14 @@ int main() {
 	}
 
 	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
-	Bootloader_End();
+	bootloader_end();
 
+	// sem by se to nikdy nemělo dostat ;)
 	while(1);
 
 }
 
-void Bootloader_End(){
+void bootloader_end(){
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Jumping to main app (addr 0x%08X)\n", APPLICATION_ADDRESS);
@@ -462,14 +555,90 @@ void Bootloader_End(){
 	wait_ms(10);
 	#endif
 
-	Jump();
+	jump();
 }
 
-void Jump(void){
+void set_of_commands(){
+
+	char mqttIP[4];
+	uint32_t mqttPort = 0;
+
+	/*
+	 * SET MQTT IP
+	 * adress is expected in format XXX.XXX.XXX.XXX (pad with leading zeros)
+	 */
+	if(strncmp(serialCmd, "set_mqttip=", 11) == 0){
+		if(serialCmdLen!=26){
+			pc.printf("Wrong IP size, try pad number with leading zeros\n");
+		} else {
+			strncpy(tmpBuffer, serialCmd+11, (serialCmdLen-11));
+			tmpBuffer[(serialCmdLen-11)] = '\0'; // terminační nula
+			mqttIP[0] = (tmpBuffer[0]-0x30)*100 + (tmpBuffer[1]-0x30)*10 + tmpBuffer[2]-0x30;
+			mqttIP[1] = (tmpBuffer[4]-0x30)*100 + (tmpBuffer[5]-0x30)*10 + tmpBuffer[6]-0x30;
+			mqttIP[2] = (tmpBuffer[8]-0x30)*100 + (tmpBuffer[9]-0x30)*10 + tmpBuffer[10]-0x30;
+			mqttIP[3] = (tmpBuffer[12]-0x30)*100 + (tmpBuffer[13]-0x30)*10 + tmpBuffer[14]-0x30;
+			pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+
+			extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
+			pc.printf("mqttip save succesfull\n");
+		}
+
+	/*
+	 *  show saved mqtt ip
+	 */
+	} else if(strncmp(serialCmd, "get_mqttip", 10) == 0){
+
+		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
+		pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+
+	// mqtt port is expected as a number
+	} else if (strncmp(serialCmd, "set_mqttport=", 13) == 0) {
+		strncpy(tmpBuffer, serialCmd+13, (serialCmdLen-9));
+		tmpBuffer[(serialCmdLen-13)] = '\0'; // terminační nula
+		mqttPort = atoi(tmpBuffer);
+		pc.printf("mqttport=%d\n", mqttPort);
+
+		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		pc.printf("mqttport save succesfull\n");
+
+	// show saved mqtt port
+	} else if(strncmp(serialCmd, "get_mqttport", 12) == 0){
+
+		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		pc.printf("mqttport=%d\n", mqttPort);
+
+	// reset
+	} else if (strncmp(serialCmd, "restart", 5) == 0){
+		pc.printf("restarting...\n");
+		wait_ms(100);
+		HAL_NVIC_SystemReset();
+
+	// help
+	} else if (strncmp(serialCmd, "help", 4) == 0){
+		pc.printf("Help:\n");
+		pc.printf("set_mqttip=[addr in format xxx.xxx.xxx.xxx]\n");
+		pc.printf("get_mqttip\n");
+		pc.printf("set_mqttport=[x]\n");
+		pc.printf("get_mqttport\n");
+		pc.printf("get_list\n");
+		pc.printf("restart\n");
+		pc.printf("set_autobackup=[0/1]\n");
+		pc.printf("get_autobackup\n");
+		pc.printf("help\n");
+
+	} else if (strncmp(serialCmd, "list", 4) == 0){
+		pc.printf("List of settings:\n");
+		pc.printf("Not implemented yet\n");
+
+	} else {
+		pc.printf("Unsupported command (%s; len=%d)\n", serialCmd, strlen(serialCmd));
+	}
+
+}
+
+void jump(void){
     pFunction JumpToApplication;
     uint32_t JumpAddress;
-
-    //__disable_irq();
 
     // Jump to user application
     JumpAddress = *(__IO uint32_t*) (APPLICATION_ADDRESS + 4);
@@ -477,6 +646,27 @@ void Jump(void){
 
     // Initialize user application's Stack Pointer
     __set_MSP(*(__IO uint32_t*) APPLICATION_ADDRESS);
+
+    /*
+     * pokud tu vypnu interrupty
+     * nenabehne druha aplikace !!!
+     */
+
+    //__disable_irq();
+
+    /*
+	NVIC_DisableIRQ(RCC_IRQn);
+	NVIC_DisableIRQ(TIM1_BRK_TIM9_IRQn);
+	NVIC_DisableIRQ(TIM1_UP_TIM10_IRQn);
+	NVIC_DisableIRQ(TIM1_TRG_COM_TIM11_IRQn);
+	NVIC_DisableIRQ(TIM1_CC_IRQn);
+	NVIC_DisableIRQ(TIM2_IRQn);
+	NVIC_DisableIRQ(TIM3_IRQn);
+	NVIC_DisableIRQ(TIM4_IRQn);
+	NVIC_DisableIRQ(TIM5_IRQn);
+	NVIC_DisableIRQ(TIM6_DAC_IRQn);
+	NVIC_DisableIRQ(TIM7_IRQn);
+	*/
 
     JumpToApplication();
 }
