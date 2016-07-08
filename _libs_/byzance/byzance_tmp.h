@@ -3,6 +3,10 @@
 
 #include "mbed.h"
 
+#define BYZANCE_VERSION_MAJOR		0
+#define BYZANCE_VERSION_MINOR		1
+#define BYZANCE_VERSION_SUBMINOR	0
+
 #include <vector>
 #include <string>
 
