@@ -15,20 +15,10 @@ typedef enum
 	BYZANCE_SYNTAX_ERROR			= 0x04
 } Byzance_Err_TypeDef;
 
-#define DEBUG BYZANCE_DEBUG
-#define LOG BYZANCE_DEBUG
-#define WARN BYZANCE_DEBUG
-#define ERROR BYZANCE_DEBUG
-
-#define MQTTCLIENT_QOS1 1
-#define MQTTCLIENT_QOS2 0
-
-
-#define MQTT_MAX_TOPIC_SIZE		128
-#define MQTT_MAX_PAYLOAD_SIZE	256
-#define MQTT_MAX_PACKET_SIZE 	MQTT_MAX_TOPIC_SIZE + MQTT_MAX_PAYLOAD_SIZE + 10
-
-#define MQTT_MAX_MESSAGE_HANDLERS 10
+#define BYZANCE_NAME				"CORE"
+#define BYZANCE_VERSION_MAJOR		0
+#define BYZANCE_VERSION_MINOR		1
+#define BYZANCE_VERSION_SUBMINOR	1
 
 class ByzanceDigitalInputRegistration;
 class ByzanceAnalogInputRegistration;

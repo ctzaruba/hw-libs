@@ -702,7 +702,7 @@ void Byzance::mqttConfigArrived(MQTT::MessageData& md) {
 		if(strcmp("set", subtopic3) == 0){
 			sprintf(response_payload,"error");
 		} else if (strcmp("get", subtopic3) == 0){
-			sprintf(response_payload, "%d.%d.%d", (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
+			sprintf(response_payload, "%s: %d.%d.%d; %s: %d.%d.%d", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR, (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
 		}
 
 		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/config_out/firmware_version/%s", Byzance::_macAddress, subtopic3);

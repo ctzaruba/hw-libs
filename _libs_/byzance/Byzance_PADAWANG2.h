@@ -5,17 +5,13 @@
 
 #include "mbed.h"
 
-#define BYZANCE_VERSION_MAJOR		0
-#define BYZANCE_VERSION_MINOR		1
-#define BYZANCE_VERSION_SUBMINOR	0
+#define BYZANCE_LIB_NAME				"LIB_PADAWANG2"
+#define BYZANCE_LIB_VERSION_MAJOR		0
+#define BYZANCE_LIB_VERSION_MINOR		1
+#define BYZANCE_LIB_VERSION_SUBMINOR	0
 
 #include <vector>
 #include <string>
-
-#define DEBUG BYZANCE_DEBUG
-#define LOG BYZANCE_DEBUG
-#define WARN BYZANCE_DEBUG
-#define ERROR BYZANCE_DEBUG
 
 // todo: možná taky vyhodit
 class ByzanceSerializer;
