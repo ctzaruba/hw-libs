@@ -46,24 +46,24 @@ public:
 	}
 
 
-	void CallbackRxFinished(void (*pfCb)(void)){
-		_protocol->CallbackRxFinished(pfCb);
+	void AttachRxFinished(void (*pfCb)(void)){
+		_protocol->AttachRxFinished(pfCb);
 	}
 
-	void CallbackTxFinished(void (*pfCb)(void)){
-		_protocol->CallbackTxFinished(pfCb);
+	void AttachTxFinished(void (*pfCb)(void)){
+		_protocol->AttachTxFinished(pfCb);
 	}
 
-	void CallbackRxLongData(void (*pfCb)(void)){
-		_protocol->CallbackRxLongData(pfCb);
+	void AttachRxLongData(void (*pfCb)(void)){
+		_protocol->AttachRxLongData(pfCb);
 	}
 
-	void CallbackRxLongPart(void (*pfCb)(void)){
-		_protocol->CallbackRxLongPart(pfCb);
+	void AttachRxLongPart(void (*pfCb)(void)){
+		_protocol->AttachRxLongPart(pfCb);
 	}
 
-	void CallbackOverFlow(void (*pfCb)(void)){
-		_protocol->CallbackOverFlow(pfCb);
+	void AttachOverFlow(void (*pfCb)(void)){
+		_protocol->AttachOverFlow(pfCb);
 	}
 
 

@@ -25,6 +25,7 @@ Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 	SerialProtocol 		Bus1(PA_2, PA_3, 115200, PA_1);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
 	DigitalIn			bus_de(PB_7);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
+#error "Target: TARGET_BYZANCE_BUSKITG2."
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	#pragma message("TARGET_BYZANCE_WRLSKITG2")
 	WirelessProtocol	Wrls(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC); // WRLSKIT
@@ -342,7 +343,7 @@ void CommunicationStateMachine(void const *args){
 			#error "Unknown target."
 		#endif
 
-		Thread::wait(50);
+		Thread::wait(250);
 	}
 }
 

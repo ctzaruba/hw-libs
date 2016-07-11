@@ -16,7 +16,7 @@
 
 #include "ProtocolTimeout.h"
 #include "CommunicationInterface.h"
-#include "nrf905_mbed.h"
+#include "C:\Work\Git\hw-libs\_libs_\byzance/nrf905_mbed.h"
 #include "Protocol.h"
 
 /*
