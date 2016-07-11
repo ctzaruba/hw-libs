@@ -53,6 +53,9 @@ public:
 
 
 
+    uint8_t AttachDevList(DeviceList * psDevList){
+    	return _pUpLayer->AttachDevList(psDevList);
+    }
 
 
     /**

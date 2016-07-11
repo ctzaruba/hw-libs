@@ -106,7 +106,7 @@ typedef struct BinUpdStruct{
 #include "rtos.h"
 #include "ProtocolTimeout.h"
 #include "CommunicationInterface.h"
-
+#include "DeviceList.h"
 
 Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 
@@ -123,6 +123,8 @@ Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 
 	SerialProtocol 		Bus2(X11, X09, 115200, X01);	// cokoli na liste
 	//FIXME odkomentovat WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
+
+	DeviceList			sDevList;
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	#pragma message("TARGET_BYZANCE_BUSKITG2")
@@ -181,12 +183,14 @@ void InitCommunication(void){
 	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
 	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
 	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
+	Bus1.AttachDevList(&sDevList);
 
 	Bus2.AttachRxFinished(&UartBus2_CallbackRxFinished);
 	Bus2.AttachTxFinished(&UartBus2_CallbackTxFinished);
 	Bus2.AttachRxLongData(&UartBus2_CallbackRxLongData);
 	Bus2.AttachRxLongPart(&UartBus2_CallbackRxLongPart);
 	Bus2.AttachOverFlow(&UartBus2_CallbackOverFlow);
+	Bus2.AttachDevList(&sDevList);
 
 	//FIXME odkomentovat
 	/*
@@ -194,7 +198,10 @@ void InitCommunication(void){
 	Wrls.AttachTxFinished(&UartWrls_CallbackTxFinished);
 	Wrls.AttachRxLongData(&UartWrls_CallbackRxLongData);
 	Wrls.AttachRxLongPart(&UartWrls_CallbackRxLongPart);
-	Wrls.AttachOverFlow(&UartWrls_CallbackOverFlow);*/
+	Wrls.AttachOverFlow(&UartWrls_CallbackOverFlow);
+	Wrls.AttachDevList(&sDevList);*/
+
+
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	Bus1.AttachRxFinished(&UartBus1_CallbackRxFinished);

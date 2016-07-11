@@ -9,13 +9,14 @@
 #define BYZANCE_PROTOCOLUPPERLAYER_H_
 
 #include "Protocol.h"
-
+#include "DeviceList.h"
 
 template <class T>
 class ProtocolUpperLayer{
 public:
 	Protocol<T>	 		*_protocol;
 	IDStructTypeDef		*_psID;
+	DeviceList			*psDevList = NULL;
 
 
 
@@ -39,6 +40,16 @@ public:
 		_protocol->AttachRxFinished(this, &ProtocolUpperLayer::CallbackMainRxFinished);
 		_protocol->AttachTxFinished(this, &ProtocolUpperLayer::CallbackMainTxFinished);
 	};
+
+
+
+	uint8_t AttachDevList(DeviceList * psDevList){
+		if(psDevList != NULL){
+			this->psDevList = psDevList;
+			return 0;
+		}
+		return 1;
+	}
 
 
 	void StateMachine(void){
@@ -146,6 +157,10 @@ protected:
 #endif
 						_psID->ucState = 1;	// Vychozi stav Yoda
 
+
+						if(psDevList != NULL){
+							psDevList->AddNewDev(_protocol->sItf.pucRxData);
+						}
 
 						break;
 					default:

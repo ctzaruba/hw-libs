@@ -12,6 +12,8 @@
 //#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu
 #define UPPERDBG		// Debug vypis vyssi vrstvy
 
+#define DEVLISTSDBG
+
 
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
