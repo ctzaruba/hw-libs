@@ -1,4 +1,8 @@
 #include "byzance.h"
+#include <locale.h>
+#include <cwchar>
+
+#pragma import __use_all_ctype
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 DigitalOut	ledRed(LED_RED);
@@ -72,12 +76,16 @@ BYZANCE_DIGITAL_OUT(clicked1);
  */
 BYZANCE_ANALOG_OUT(analog1);
 
+bool button_clicked = 0;
+static int click_counter;
+char buffer[100];
+
 void button_callback(){
 
 	// vypíše do terminálu
     pc.printf("Button clicked!\n");
 
-
+    button_clicked = 1;
     /*
      *
      * BLBE JE TO, ZE POKUD SEM DO CALLBACKU DAM KTEROUKOLIV Z NASICH FUNKCI
@@ -85,15 +93,6 @@ void button_callback(){
      * V MAINU FUNKCE FUNGUJI OK
      * MUZE TO BYT S TIM, ZE TOTO JE PRERUSENI A V PRERUSENI SE BLBE PRACUJE S TIMERAMA/DELAYEMA A TAK,
      * PROTOZE JSOU TO VETSINOU TAKY PRERUSENI
-     *
-    static int click_counter;
-	char buffer[100];
-    sprintf(buffer, "Click #%d", click_counter);
-    click1(buffer);
-    analog1(66.55f);
-    out3(11, 22, 33, 44);
-    test666("Frantisek", "Dobrota", 666, "rodak", "z blizke", 12346.789, true, "vesnice");
-    click_counter++;
     */
 }
 
@@ -116,12 +115,64 @@ int main(int argc, char* argv[])
 	// připojí callback (adresu funkce button callback) při stisknutí tlačítka
     button.fall(&button_callback);
 
+    //set_time(1467994200);
+
+    /*
+    char* vysledek;
+
+    vysledek = setlocale(LC_ALL, "cs_CZ");
+    if(vysledek==NULL){
+    	pc.printf("Napicu\n");
+    	wait_ms(2000);
+    }
+
+
+    //char buffer[32];
+     */
+
+
     while(true) {
+
+/*
+    	  time_t rawtime;
+    	  struct tm * timeinfo;
+    	  char buffer [80];
+
+    	  struct lconv * lc;
+
+    	  time ( &rawtime );
+    	  timeinfo = localtime ( &rawtime );
+
+    	  int twice=0;
+
+    	  do {
+    	    pc.printf ("Locale is: %s\n", setlocale(LC_ALL,NULL) );
+
+    	    strftime (buffer,80,"%c",timeinfo);
+    	    pc.printf ("Date is: %s\n",buffer);
+
+    	    lc = localeconv ();
+    	    pc.printf ("Currency symbol is: %s\n-\n",lc->currency_symbol);
+
+    	    setlocale (LC_ALL,"");
+    	  } while (!twice++);
+*/
+
+    	if(button_clicked)
+    	{
+    		button_clicked=0;
+    	    sprintf(buffer, "Click #%d", click_counter);
+    	    click1(buffer);
+    	    analog1(66.55f);
+    	    out3(11, 22, 33, 44);
+    	    test666("Frantisek", "Dobrota", 666, "rodak", "z blizke", 12346.789, true, "vesnice");
+    	    click_counter++;
+    	}
 
     	// bez nejakeho Thread::wait to zatim nefunguje,
     	// protoze main vlakno (asi) zabere 100% vykonu procesoru
     	// a nedostane se na byzance knihovnu
     	// mozna by stacilo main vlaknu snizit prioritu a zvysit prioritu vlaknum v byzance knihovne
-        Thread::wait(1);
+        Thread::wait(100);
     }
 }
