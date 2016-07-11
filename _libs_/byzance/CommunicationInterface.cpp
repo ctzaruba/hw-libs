@@ -72,38 +72,38 @@ void InitExtFlash(void){
  */
 void InitCommunication(void){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	Bus1.CallbackRxFinished(&UartBus1_CallbackRxFinished);
-	Bus1.CallbackTxFinished(&UartBus1_CallbackTxFinished);
-	Bus1.CallbackRxLongData(&UartBus1_CallbackRxLongData);
-	Bus1.CallbackRxLongPart(&UartBus1_CallbackRxLongPart);
-	Bus1.CallbackOverFlow(&UartBus1_CallbackOverFlow);
+	Bus1.AttachRxFinished(&UartBus1_CallbackRxFinished);
+	Bus1.AttachTxFinished(&UartBus1_CallbackTxFinished);
+	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
+	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
+	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
 
-	Bus2.CallbackRxFinished(&UartBus2_CallbackRxFinished);
-	Bus2.CallbackTxFinished(&UartBus2_CallbackTxFinished);
-	Bus2.CallbackRxLongData(&UartBus2_CallbackRxLongData);
-	Bus2.CallbackRxLongPart(&UartBus2_CallbackRxLongPart);
-	Bus2.CallbackOverFlow(&UartBus2_CallbackOverFlow);
+	Bus2.AttachRxFinished(&UartBus2_CallbackRxFinished);
+	Bus2.AttachTxFinished(&UartBus2_CallbackTxFinished);
+	Bus2.AttachRxLongData(&UartBus2_CallbackRxLongData);
+	Bus2.AttachRxLongPart(&UartBus2_CallbackRxLongPart);
+	Bus2.AttachOverFlow(&UartBus2_CallbackOverFlow);
 
 
-	Wrls.CallbackRxFinished(&UartWrls_CallbackRxFinished);
-	Wrls.CallbackTxFinished(&UartWrls_CallbackTxFinished);
-	Wrls.CallbackRxLongData(&UartWrls_CallbackRxLongData);
-	Wrls.CallbackRxLongPart(&UartWrls_CallbackRxLongPart);
-	Wrls.CallbackOverFlow(&UartWrls_CallbackOverFlow);
+	Wrls.AttachRxFinished(&UartWrls_CallbackRxFinished);
+	Wrls.AttachTxFinished(&UartWrls_CallbackTxFinished);
+	Wrls.AttachRxLongData(&UartWrls_CallbackRxLongData);
+	Wrls.AttachRxLongPart(&UartWrls_CallbackRxLongPart);
+	Wrls.AttachOverFlow(&UartWrls_CallbackOverFlow);
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-	Bus1.CallbackRxFinished(&UartBus1_CallbackRxFinished);
-	Bus1.CallbackTxFinished(&UartBus1_CallbackTxFinished);
-	Bus1.CallbackRxLongData(&UartBus1_CallbackRxLongData);
-	Bus1.CallbackRxLongPart(&UartBus1_CallbackRxLongPart);
-	Bus1.CallbackOverFlow(&UartBus1_CallbackOverFlow);
+	Bus1.AttachRxFinished(&UartBus1_CallbackRxFinished);
+	Bus1.AttachTxFinished(&UartBus1_CallbackTxFinished);
+	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
+	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
+	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
-	Wrls.CallbackRxFinished(&UartWrls_CallbackRxFinished);
-	Wrls.CallbackTxFinished(&UartWrls_CallbackTxFinished);
-	Wrls.CallbackRxLongData(&UartWrls_CallbackRxLongData);
-	Wrls.CallbackRxLongPart(&UartWrls_CallbackRxLongPart);
-	Wrls.CallbackOverFlow(&UartWrls_CallbackOverFlow);
+	Wrls.AttachRxFinished(&UartWrls_CallbackRxFinished);
+	Wrls.AttachTxFinished(&UartWrls_CallbackTxFinished);
+	Wrls.AttachRxLongData(&UartWrls_CallbackRxLongData);
+	Wrls.AttachRxLongPart(&UartWrls_CallbackRxLongPart);
+	Wrls.AttachOverFlow(&UartWrls_CallbackOverFlow);
 #else
 	#error "Unknown target."
 #endif

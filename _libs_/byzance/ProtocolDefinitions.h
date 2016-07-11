@@ -9,8 +9,9 @@
 #ifndef PROTOCOLDEFINITIONS_H_
 #define PROTOCOLDEFINITIONS_H_
 
-#define SDBG
-#define SDBG_STATE_MACHINE
+//#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu
+#define UPPERDBG		// Debug vypis vyssi vrstvy
+
 
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
@@ -25,7 +26,7 @@
 
 
 
-enum DataTypes { TYPE_USER_DATA = 1, TYPE_BINARY, TYPE_EXCHANGE_ID};
+enum DataTypes { TYPE_USER_DATA = 1, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE = 255};
 
 
 
