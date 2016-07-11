@@ -1,8 +1,4 @@
 #include "byzance.h"
-#include <locale.h>
-#include <cwchar>
-
-#pragma import __use_all_ctype
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 DigitalOut	ledRed(LED_RED);
