@@ -4,6 +4,7 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor
  */
+#include "main.h"
 #include "DeviceList.h"
 
 DeviceList::DeviceList(void){
@@ -19,8 +20,8 @@ int32_t DeviceList::create_new_short_id(void){
 
 	usTestShortId = DeviceList::usShortIdCntr;
 	for(uint16_t i = 0; i < 24; i++){
-		if(DeviceList::is_dev_in_list(SHORT_ID_BASE + usTestShortId + i) == -1){
-			return SHORT_ID_BASE + usTestShortId + i;
+		if(DeviceList::is_dev_in_list(SHORT_ID_BASE_ADD + usTestShortId + i) == -1){
+			return SHORT_ID_BASE_ADD + usTestShortId + i;
 		}
 	}
 	return -1;
@@ -95,7 +96,7 @@ int16_t DeviceList::is_dev_in_list(uint16_t usShortID){
 	void DeviceList::print_dev_list(void){
 		char pcTxt[100];
 
-		BusDbg.printf("Device list (full %d/%d):\n\r [##] full ID, short ID, status", usDevCnt, DEV_LIST_CAPACITY);
+		BusDbg.printf("Device list (full %d/%d):\n\r[##] full ID, short ID, status\n\r", usDevCnt, DEV_LIST_CAPACITY);
 		for(uint16_t i = 0; i < DEV_LIST_CAPACITY; i++){
 			sprintf(pcTxt, "[%2d] 0x%24s   %05d   %3d\n\r", i, psList[i].pcFullID, psList[i].usShortID, (uint16_t)psList[i].eStatus);
 			BusDbg.printf(pcTxt);

@@ -5,13 +5,14 @@
  *      Author: Viktor
  */
 #include "mbed.h"
+#include "ProtocolDefinitions.h"
 
 #ifndef BYZANCE_DEVICELIST_H_
 #define BYZANCE_DEVICELIST_H_
 
 #define DEV_LIST_CAPACITY			((uint16_t)16)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
-#define	SHORT_ID_BASE				((uint16_t)0xAA00)
+
 
 typedef enum {
 	EXTDEV_STATUS_AVAILABLE	= 0b00000001,	// zařízení je přítomno na sběrnici
@@ -29,12 +30,13 @@ typedef struct DeviceItemStruct{
 	DeviceStatusEnumTypeDef eStatus;
 }DeviceItemStructTypeDef;
 
+
 class DeviceList{
 
 	public:
 
 		DeviceList();
-		~DeviceList();
+		//~DeviceList();
 
 		int32_t create_new_short_id(void);
 		uint8_t add_new_device(uint8_t * pcFullID, uint16_t usShortID = 0, DeviceStatusEnumTypeDef eStatus = EXTDEV_STATUS_DEFAULT);
@@ -52,6 +54,8 @@ class DeviceList{
 		DeviceItemStructTypeDef psList[DEV_LIST_CAPACITY];
 
 };
+
+
 
 
 #endif /* BYZANCE_DEVICELIST_H_ */
