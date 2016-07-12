@@ -38,20 +38,36 @@ class DeviceList{
 protected:
 	uint16_t	usDevCnt;		// Pocet obsazenych pozic v listu.
 	uint16_t	usShortIdCntr;	// Promenna pomocna pri pridelovani short ID
+	int32_t 	lTempShortId;
 
 public:
 	DeviceItemStructTypeDef psList[DEV_LIST_CAPACITY];
 
 
 	DeviceList(){
-#ifdef DEVLISTSDBG
-		BusDbg.printf("[DeviceList] vytvoren\n\r");
-#endif
 		usDevCnt = 0;
-
 	};
 
-	uint8_t AddNewDev(uint8_t * pcFullID, uint16_t usShortID = 0, DeviceStatusEnumTypeDef eStatus = EXTDEV_STATUS_DEFAULT){
+
+
+	/**
+	 * Vygeneruju nove short ID.
+	 * Funkce vybere, ktere ID lze bezpecne pouzit (16b unsigned int)
+	 */
+	int32_t create_new_short_id(void){
+		uint16_t	usTestShortId;
+
+		usTestShortId = usShortIdCntr;
+		for(uint16_t i = 0; i < 24; i++){
+			if(is_dev_in_list(SHORT_ID_BASE + usTestShortId + i) == -1){
+				return SHORT_ID_BASE + usTestShortId + i;
+			}
+		}
+		return -1;
+	}
+
+
+	uint8_t add_new_device(uint8_t * pcFullID, uint16_t usShortID = 0, DeviceStatusEnumTypeDef eStatus = EXTDEV_STATUS_DEFAULT){
 #ifdef DEVLISTSDBG
 		BusDbg.printf("[AddNewDev] %s, %d, %d\n\r", pcFullID, usShortID, (uint32_t) eStatus);
 #endif
@@ -66,17 +82,13 @@ public:
 			psList[usDevCnt].pcFullID[FULL_ID_LENGTH] = '\0';		// Pridam ukoncovaci znak.
 
 			// Resim Short ID: kdyz takove short ID v listu neni, pouziji ho (nulu jako ID neberu)
-			if((IsDevInList(usShortID) == -1) && (usShortID != 0)){
+			if((is_dev_in_list(usShortID) == -1) && (usShortID != 0)){
 				psList[usDevCnt].usShortID = usShortID;		// Ulozeni short ID
 			}else{
-				// Vygeneruju ID vlastni
-				for(uint16_t i = 0; i < 24; i++){
-					if(IsDevInList(usShortIdCntr + i) == -1){
-						psList[usDevCnt].usShortID = usShortIdCntr + i;
-						usShortIdCntr = usShortIdCntr + i;
-						break; // ID uspesne pridano
-					}
+				if(lTempShortId == -1){
+					return 2;
 				}
+				psList[usDevCnt].usShortID = lTempShortId;
 			}
 
 			// Ulozeni statusu
@@ -98,7 +110,7 @@ public:
 	}
 
 
-	int16_t IsDevInList(uint16_t usShortID){
+	int16_t is_dev_in_list(uint16_t usShortID){
 		for (uint16_t i = 0; i < DEV_LIST_CAPACITY; i++) {
 			if (psList[i].usShortID == usShortID){
 				return i;
@@ -108,6 +120,18 @@ public:
 
 	}
 
+
+#ifdef DEVLISTSDBG
+	void print_dev_list(void){
+		char pcTxt[100];
+
+		BusDbg.printf("Device list:\n\r [##] full ID, short ID, status");
+		for(uint16_t i = 0; i < DEV_LIST_CAPACITY; i++){
+			sprintf(pcTxt, "[%2d] 0x%24s   %05d   %3d\n\r", i, psList[i].pcFullID, psList[i].usShortID, (uint16_t)psList[i].eStatus);
+			BusDbg.printf(pcTxt);
+		}
+	}
+#endif
 
 };
 
