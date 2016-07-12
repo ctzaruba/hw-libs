@@ -1,11 +1,11 @@
 #include "ByzanceDigitalInputRegistration.h"
 
-#include "byzance_tmp.h"
+#include "ByzanceCore.h"
 
 ByzanceDigitalInputRegistration::ByzanceDigitalInputRegistration(const char* name, void (*fptr)(bool)) {
     _name = name;
     _function.attach(fptr);
-    Byzance::addDigitalInputRegistration(this);
+    ByzanceCore::addDigitalInputRegistration(this);
 }
 
 const char* ByzanceDigitalInputRegistration::getName() {

@@ -1,11 +1,11 @@
 #include "ByzanceAnalogInputRegistration.h"
 
-#include "byzance_tmp.h"
+#include "ByzanceCore.h"
 
 ByzanceAnalogInputRegistration::ByzanceAnalogInputRegistration(const char* name, void (*fptr)(float)) {
     _name = name;
     _function.attach(fptr);
-    Byzance::addAnalogInputRegistration(this);
+    ByzanceCore::addAnalogInputRegistration(this);
 }
 
 const char* ByzanceAnalogInputRegistration::getName() {
