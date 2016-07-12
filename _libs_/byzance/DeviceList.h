@@ -67,9 +67,14 @@ public:
 	}
 
 
+	/**
+	 * Pridana nove zarizeni do device listu. Povinny parametr je full ID.
+	 * Volitelne lze preat short ID a device status.
+	 * Pri uspesnem pridani funkce vraci 0.
+	 */
 	uint8_t add_new_device(uint8_t * pcFullID, uint16_t usShortID = 0, DeviceStatusEnumTypeDef eStatus = EXTDEV_STATUS_DEFAULT){
 #ifdef DEVLISTSDBG
-		BusDbg.printf("[AddNewDev] %s, %d, %d\n\r", pcFullID, usShortID, (uint32_t) eStatus);
+		BusDbg.printf("[AddNewDev] Full ID %s, short ID %d, %d\n\r", pcFullID, usShortID, (uint32_t) eStatus);
 #endif
 
 		if(usDevCnt < DEV_LIST_CAPACITY){
@@ -110,6 +115,11 @@ public:
 	}
 
 
+
+	/**
+	* Hledana zarizeni v seznamu podle short ID.
+	* Vraci index v poli. Kdyz zarizeni nenalezeno, vraci -1.
+	*/
 	int16_t is_dev_in_list(uint16_t usShortID){
 		for (uint16_t i = 0; i < DEV_LIST_CAPACITY; i++) {
 			if (psList[i].usShortID == usShortID){
@@ -122,10 +132,13 @@ public:
 
 
 #ifdef DEVLISTSDBG
+	/**
+	 * Do debug linky vyiskne cely device list (i neobsazene pozice).
+	 */
 	void print_dev_list(void){
 		char pcTxt[100];
 
-		BusDbg.printf("Device list:\n\r [##] full ID, short ID, status");
+		BusDbg.printf("Device list (full %d/%d):\n\r [##] full ID, short ID, status", usDevCnt, DEV_LIST_CAPACITY);
 		for(uint16_t i = 0; i < DEV_LIST_CAPACITY; i++){
 			sprintf(pcTxt, "[%2d] 0x%24s   %05d   %3d\n\r", i, psList[i].pcFullID, psList[i].usShortID, (uint16_t)psList[i].eStatus);
 			BusDbg.printf(pcTxt);
