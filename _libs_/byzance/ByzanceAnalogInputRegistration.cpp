@@ -5,7 +5,7 @@
 ByzanceAnalogInputRegistration::ByzanceAnalogInputRegistration(const char* name, void (*fptr)(float)) {
     _name = name;
     _function.attach(fptr);
-    ByzanceCore::addAnalogInputRegistration(this);
+    ByzanceCore::add_analog_input_registration(this);
 }
 
 const char* ByzanceAnalogInputRegistration::getName() {

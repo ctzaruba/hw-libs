@@ -23,8 +23,12 @@
 
 #define MQTT_MAX_TOPIC_SIZE		128
 #define MQTT_MAX_PAYLOAD_SIZE	256
-#define MQTT_MAX_PACKET_SIZE 	MQTT_MAX_TOPIC_SIZE + MQTT_MAX_PAYLOAD_SIZE + 10
+#define MQTT_MAX_OVERHEAD_SIZE	10
+#define MQTT_MAX_PACKET_SIZE 	MQTT_MAX_TOPIC_SIZE + MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_OVERHEAD_SIZE
 
+/*
+ * kolik ruznych prichozich mqtt callbacku pujde zaregistrovat do klienta
+ */
 #define MQTT_MAX_MESSAGE_HANDLERS 10
 
 // todo: možná taky vyhodit
@@ -36,38 +40,48 @@ public:
 
 	static Byzance_Err_TypeDef connect();            
    
-    static void digitalOutputSetValue(const char *name, bool value);   
-    static void analogOutputSetValue(const char *name, float value);
-    static void messageOutputSetValue(const char *name, ByzanceSerializer* serializer);
+	/*
+	 * Outputs functions
+	 */
+    static void digital_output_set_value(const char *name, bool value);   
+    static void analog_output_set_value(const char *name, float value);
+    static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
     
 protected:
 
-    static void mqttSendState();
-    static void mqttSendInitState();
+    static void mqtt_send_state();
+    static void mqtt_send_init_state();
 
-    static void mqttThread(void const *args);
-    static void httpThread(void const *args);
-    static void ledSysThread(void const *args);
+    /*
+     *	RTOS threads
+     */
+    static void mqtt_thread(void const *args);
+    static void http_thread(void const *args);
+    static void led_sys_thread(void const *args);
 
     /*
      * Byzance MQTT messages callbacks
      */
-    static void mqttDigitalInputsMessageArrived(MQTT::MessageData& md);
-    static void mqttAnalogInputsMessageArrived(MQTT::MessageData& md);
-    static void mqttMessageInputsMessageArrived(MQTT::MessageData& md);
+    static void mqtt_digital_inputs_message_arrived(MQTT::MessageData& md);
+    static void mqtt_analog_inputs_message_arrived(MQTT::MessageData& md);
+    static void mqtt_message_inputs_message_arrived(MQTT::MessageData& md);
 
     /*
      * MQTT topic match callbacks
      */
-    static void mqttCommandsArrived(MQTT::MessageData& md);
-    static void mqttConfigArrived(MQTT::MessageData& md);
+    static void mqtt_commands_arrived(MQTT::MessageData& md);
+    static void mqtt_config_arrived(MQTT::MessageData& md);
+    static void mqtt_debug_arrived(MQTT::MessageData& md);
 
+    /*
+     * Objects pointers
+     */
     static MQTTEthernet                                                                             *_ipstack;
     static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>   *_client; 
     static Thread                                                                                   *_mqttThread;
     static Thread                                                                                   *_httpThread;
     static Thread                                                                                   *_ledSysThread;
-    static char   	                                                                                 *_macAddress;
+    static char   	                                                                                *_macAddress;
 
     static ExtMem *_extmem;
 

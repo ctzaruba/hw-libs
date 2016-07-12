@@ -22,13 +22,13 @@ public:
 
 	static Byzance_Err_TypeDef connect();   
 
-    static void digitalOutputSetValue(const char *name, bool value);
-    static void analogOutputSetValue(const char *name, float value);
-    static void messageOutputSetValue(const char *name, ByzanceSerializer* serializer);
+    static void digital_output_set_value(const char *name, bool value);
+    static void analog_output_set_value(const char *name, float value);
+    static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
     
 protected:
 
-    static void ledSysThread(void const *args);
+    static void led_sys_thread(void const *args);
 
     //static Thread *_ledSysThread;
 

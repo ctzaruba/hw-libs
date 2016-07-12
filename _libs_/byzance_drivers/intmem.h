@@ -1,14 +1,12 @@
 #ifndef INTMEM_H
 #define INTMEM_H
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
 
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f4xx_hal.h"
 
-/* Exported types ------------------------------------------------------------*/
-/* Exported constants --------------------------------------------------------*/
-/* Base address of the Flash sectors */
+#if defined(TARGET_BYZANCE_YODAG2)
 #define ADDR_FLASH_SECTOR_0     ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */
 #define ADDR_FLASH_SECTOR_1     ((uint32_t)0x08004000) /* Base @ of Sector 1, 16 Kbyte */
 #define ADDR_FLASH_SECTOR_2     ((uint32_t)0x08008000) /* Base @ of Sector 2, 16 Kbyte */
@@ -17,8 +15,12 @@
 #define ADDR_FLASH_SECTOR_5     ((uint32_t)0x08020000) /* Base @ of Sector 5, 128 Kbyte */
 #define ADDR_FLASH_SECTOR_6     ((uint32_t)0x08040000) /* Base @ of Sector 6, 128 Kbyte */
 #define ADDR_FLASH_SECTOR_7     ((uint32_t)0x08060000) /* Base @ of Sector 7, 128 Kbyte */
+#endif
 
-/* Error code */
+#if defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
+#define ADDR_FLASH_PAGE_SIZE  2048
+#endif
+
 enum 
 {
   FLASHIF_OK = 0,
@@ -28,15 +30,22 @@ enum
 };
   
 enum{
-  FLASHIF_PROTECTION_NONE         = 0,
+  FLASHIF_PROTECTION_NONE         = 0x0,
   FLASHIF_PROTECTION_PCROPENABLED = 0x1,
   FLASHIF_PROTECTION_WRPENABLED   = 0x2,
   FLASHIF_PROTECTION_RDPENABLED   = 0x4,
 };
 
-/* End of the Flash address */
+#if defined(TARGET_BYZANCE_YODAG2)
 #ifndef USER_FLASH_END_ADDRESS
-#define USER_FLASH_END_ADDRESS        0x0807FFFF
+#define USER_FLASH_END_ADDRESS        0x0807FFFF // 512 KiB
+#endif
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
+#ifndef USER_FLASH_END_ADDRESS
+#define USER_FLASH_END_ADDRESS        0x0803FFFF // 256 KiB
+#endif
 #endif
 
 /* Define the user application size */

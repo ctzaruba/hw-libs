@@ -6,10 +6,10 @@
 ByzanceMessageInputRegistration::ByzanceMessageInputRegistration(const char* name, void (*fptr)(ByzanceParser*)) {
     _name = name;
     _function.attach(fptr);
-    ByzanceCore::addMessageInputRegistration(this);
+    ByzanceCore::add_message_input_registration(this);
 }
 
-const char* ByzanceMessageInputRegistration::getName() {
+const char* ByzanceMessageInputRegistration::get_name() {
     return _name;
 }
 
