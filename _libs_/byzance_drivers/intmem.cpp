@@ -1,7 +1,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "intmem.h"
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
 
 /* Private typedef -----------------------------------------------------------*/
 /* Private define ------------------------------------------------------------*/
@@ -147,6 +147,9 @@ static uint32_t GetSector(uint32_t Address)
 {
   uint32_t sector = 0;
   
+  // YODAG2 má 8 různě velkých stránek
+  #if defined(TARGET_BYZANCE_YODAG2)
+  
   if((Address < ADDR_FLASH_SECTOR_1) && (Address >= ADDR_FLASH_SECTOR_0))
   {
     sector = FLASH_SECTOR_0;  
@@ -181,6 +184,14 @@ static uint32_t GetSector(uint32_t Address)
   {
     sector = FLASH_SECTOR_7;  
   }
+  
+  #endif
+  
+  // WRLSKITG2 a BUSKITG2 má 128 stejně velkých stránek
+  #if defined(TARGET_BYZANCE_WRLSKITG2)||defined(TARGET_BYZANCE_BUSKITG2)
+    // TODO: not implemented yet :)
+  #endif
+  
   return sector;
 }
 
