@@ -21,7 +21,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 }
 
-void Byzance::ledSysThread(void const *args) {
+void Byzance::led_sys_thread(void const *args) {
     BYZANCE_UNUSED_ARG(args);
     Byzance::_ledSys->period(0.005f);
 	while(true) {
@@ -36,17 +36,17 @@ void Byzance::ledSysThread(void const *args) {
 	}
 }
 
-void Byzance::digitalOutputSetValue(const char *name, bool value) {
+void Byzance::digital_output_set_value(const char *name, bool value) {
 	// not implemented yet
 }
 
 
 
-void Byzance::analogOutputSetValue(const char *name, float value) {
+void Byzance::analog_output_set_value(const char *name, float value) {
 	// not implemented yet
 }
 
-void Byzance::messageOutputSetValue(const char *name, ByzanceSerializer* serializer) {
+void Byzance::message_output_set_value(const char *name, ByzanceSerializer* serializer) {
 	// not implemented yet
 }
 

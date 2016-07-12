@@ -5,10 +5,10 @@
 ByzanceDigitalInputRegistration::ByzanceDigitalInputRegistration(const char* name, void (*fptr)(bool)) {
     _name = name;
     _function.attach(fptr);
-    ByzanceCore::addDigitalInputRegistration(this);
+    ByzanceCore::add_digital_input_registration(this);
 }
 
-const char* ByzanceDigitalInputRegistration::getName() {
+const char* ByzanceDigitalInputRegistration::get_name() {
     return _name;
 }
 
@@ -17,6 +17,6 @@ void ByzanceDigitalInputRegistration::call(bool value) {
     _function.call(value);
 }
 
-bool ByzanceDigitalInputRegistration::getLastValue() {
+bool ByzanceDigitalInputRegistration::get_last_value() {
     return _lastValue;
 }

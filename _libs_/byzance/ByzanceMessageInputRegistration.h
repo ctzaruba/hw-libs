@@ -8,7 +8,7 @@ class ByzanceParser;
 class ByzanceMessageInputRegistration {
 public:
     ByzanceMessageInputRegistration(const char* name, void (*fptr)(ByzanceParser*));
-    const char* getName();
+    const char* get_name();
     void call(ByzanceParser* value);
 protected:
     const char* _name;

@@ -133,6 +133,7 @@ void NRF905::write_default_config(void)
 			0x58					// 8bit CRC, CRC EN, 16MHz XTAL, no external signal, output freq 500 kHz
 	};
 	#endif
+
 	#ifdef TARGET_BYZANCE_WRLSKITG2
 	uint8_t default_config[10] = {
 			0x6C,					// channel

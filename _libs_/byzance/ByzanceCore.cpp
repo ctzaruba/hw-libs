@@ -14,7 +14,7 @@ std::vector<ByzanceDigitalInputRegistration>                                    
 std::vector<ByzanceAnalogInputRegistration>                                                      *ByzanceCore::_analogInputs;
 std::vector<ByzanceMessageInputRegistration>                                                     *ByzanceCore::_messageInputs;
 
-void ByzanceCore::addDigitalInputRegistration(ByzanceDigitalInputRegistration *registration) {
+void ByzanceCore::add_digital_input_registration(ByzanceDigitalInputRegistration *registration) {
 	if (ByzanceCore::_digitalInputs == NULL) {
 		ByzanceCore::_digitalInputs = new vector<ByzanceDigitalInputRegistration>;
 	}
@@ -22,14 +22,14 @@ void ByzanceCore::addDigitalInputRegistration(ByzanceDigitalInputRegistration *r
 }
 
 
-void ByzanceCore::addAnalogInputRegistration(ByzanceAnalogInputRegistration *registration) {
+void ByzanceCore::add_analog_input_registration(ByzanceAnalogInputRegistration *registration) {
 	if (ByzanceCore::_analogInputs == NULL) {
 		ByzanceCore::_analogInputs = new vector<ByzanceAnalogInputRegistration>;
 	}
     ByzanceCore::_analogInputs->push_back(*registration);
 }
 
-void ByzanceCore::addMessageInputRegistration(ByzanceMessageInputRegistration *registration) {
+void ByzanceCore::add_message_input_registration(ByzanceMessageInputRegistration *registration) {
 	if (ByzanceCore::_messageInputs == NULL) {
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
@@ -41,13 +41,13 @@ void ByzanceCore::addMessageInputRegistration(ByzanceMessageInputRegistration *r
  * cokoliv jiného = error
  */
 
-int ByzanceCore::getSubtopic(string topic, char* subtopic, uint8_t level){
+int ByzanceCore::get_subtopic(string topic, char* subtopic, uint8_t level){
 
 	int start = 0;
 	int len = 0;
 
 	// naplní do vektoru pozice lomítka
-    vector<int> results = findLocation(topic,'/');
+    vector<int> results = find_location(topic,'/');
 
     // pokud není dostatek lomítek, vyhodí chybu
     if(results.size()<level) return 1;
@@ -77,7 +77,7 @@ int ByzanceCore::getSubtopic(string topic, char* subtopic, uint8_t level){
 /*
  * najde všechny pozice konkrétního znaku a uloží do vektoru
  */
-vector<int> ByzanceCore::findLocation(string sample, char c)
+vector<int> ByzanceCore::find_location(string sample, char c)
 {
 	vector<int> characterLocations;
     for(uint32_t i =0; i < sample.size(); i++)

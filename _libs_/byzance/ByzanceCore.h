@@ -29,16 +29,16 @@ class ByzanceCore {
 
 public:
   
-    static void addDigitalInputRegistration(ByzanceDigitalInputRegistration *registration);
-    static void addAnalogInputRegistration(ByzanceAnalogInputRegistration *registration);  
-    static void addMessageInputRegistration(ByzanceMessageInputRegistration *registration);
+    static void add_digital_input_registration(ByzanceDigitalInputRegistration *registration);
+    static void add_analog_input_registration(ByzanceAnalogInputRegistration *registration);  
+    static void add_message_input_registration(ByzanceMessageInputRegistration *registration);
     
     static std::vector<ByzanceDigitalInputRegistration>                                                  *_digitalInputs;
     static std::vector<ByzanceAnalogInputRegistration>                                                   *_analogInputs;
     static std::vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
 
-    static int getSubtopic(std::string topic, char* subtopic, uint8_t level);
-    static std::vector<int> findLocation(std::string sample, char c);
+    static int get_subtopic(std::string topic, char* subtopic, uint8_t level);
+    static std::vector<int> find_location(std::string sample, char c);
 
 protected:
 
