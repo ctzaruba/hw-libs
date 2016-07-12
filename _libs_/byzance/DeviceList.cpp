@@ -89,6 +89,11 @@ int16_t DeviceList::is_dev_in_list(uint16_t usShortID){
 
 }
 
+uint32_t list_length(void){
+	// not implemented yet :)
+	return 0;
+}
+
 #ifdef DEVLISTSDBG
 	/**
 	 * Do debug linky vyiskne cely device list (i neobsazene pozice).

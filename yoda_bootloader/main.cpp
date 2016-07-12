@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)0
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)1
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	5000
 
@@ -162,24 +162,72 @@ int main() {
 	#ifdef DEBUG_ENABLED
 	pc.printf("***************************************************************\n");
 	pc.printf("*\n");
-	pc.printf("*   ########  ##    ## ########    ###    ##    ##  ######  ########\n");
-	pc.printf("*   ##     ##  ##  ##       ##    ## ##   ###   ## ##    ## ##      \n");
-	pc.printf("*   ##     ##   ####       ##    ##   ##  ####  ## ##       ##      \n");
-	pc.printf("*   ########     ##       ##    ##     ## ## ## ## ##       ######  \n");
-	pc.printf("*   ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
-	pc.printf("*   ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
-	pc.printf("*   ########     ##    ######## ##     ## ##    ##  ######  ########\n");
-	pc.printf("*   \n");
-	pc.printf("*   Welcome to Byzance bootloader v%02d.%02d.%02d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
-	pc.printf("*   Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-	pc.printf("*   Build ID is %s\n", TOSTRING(__BUILD_ID__));
-	pc.printf("***************************************************************\n");
+	pc.printf("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
+	pc.printf("* ##     ##  ##  ##       ##    ## ##   ###   ## ##    ## ##      \n");
+	pc.printf("* ##     ##   ####       ##    ##   ##  ####  ## ##       ##      \n");
+	pc.printf("* ########     ##       ##    ##     ## ## ## ## ##       ######  \n");
+	pc.printf("* ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
+	pc.printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
+	pc.printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
+	pc.printf("* \n");
+	pc.printf("* Welcome to Byzance bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+	pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	pc.printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
 	#endif
 
 	/*
 	 * EXTERNAL FLASH CHECK
+	 * TODO: udelat nejakou kontrolu, aby se vypsala chyba, pokud extmem nebude pripojena
 	 */
 
+	/*
+	 * EXTERNAL FLASH VERSION AND BUILD ID WRITE
+	 * v normalnim firmware nemam sanci jak zjistit, jakou verzi a jake BUILD_ID ma bootloader
+	 * proto se tu jeho verze a BUILD ID ulozi do externi pameti a v normalnim firmware se muze nacist a pouzit k necemu
+	 * funkce prvne ulozenou verzi nacte, zjisti jestli je shodna s binarkou a pokud ne, teprve potom ji aktualizuje
+	 * usetri se tim zbytecne prepisy flashky, ktere by nastavaly pri kazdem restartu
+	 *
+	 * Version:
+	 * BYTE 0 - ASCII ZNAK 'B' (0x42)
+	 * BYTE 1 - BOOTLOADER_VERSION_MAJOR
+	 * BYTE 2 - BOOTLOADER_VERSION_MINOR
+	 * BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
+	 *
+	 * BUILD_ID:
+	 * maximalne EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID ASCII znaku
+	 */
+
+	char bootloader_version[4];
+	extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+	if((bootloader_version[0]!='B') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
+		#ifdef DEBUG_ENABLED
+		pc.printf("* VERSION update:\n");
+		pc.printf("* Prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
+		pc.printf("* New : %c%d.%d.%d\n", 'B', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+		#endif
+		bootloader_version[0]='B';
+		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
+		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
+		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
+		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+	}
+
+	char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
+	extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+	if(strcmp(bootloader_build_id, (char*)TOSTRING(__BUILD_ID__))!=0){
+		#ifdef DEBUG_ENABLED
+		pc.printf("* BUILD_ID update:\n");
+		pc.printf("* Prev: %s\n", bootloader_build_id);
+		pc.printf("* New : %s\n", (char*)TOSTRING(__BUILD_ID__));
+		#endif
+		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
+		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, (char*)TOSTRING(__BUILD_ID__), strlen((char*)TOSTRING(__BUILD_ID__))+1);
+	}
+
+
+	/*
+	 * BOOTLOADER START
+	 */
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Mode: \t");
 	#endif

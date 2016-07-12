@@ -79,4 +79,21 @@ Offset a velikost (v bytech) aktuální binárky v mikrokontroléru
 #define EXTMEM_OFFSET_MCU_FIRMWARE_SIZE		(uint32_t)48
 #define EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE		(uint32_t)4
 
+/*
+Offset a velikost (v bytech) verze bootloaderu
+*/
+// BYTE 0 - ASCII ZNAK 'B' (0x42)
+// BYTE 1 - BOOTLOADER_VERSION_MAJOR
+// BYTE 2 - BOOTLOADER_VERSION_MINOR
+// BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
+#define EXTMEM_OFFSET_BOOTLOADER_VERSION		(uint32_t)52
+#define EXTMEM_SIZEOF_BOOTLOADER_VERSION		(uint32_t)4
+
+/*
+Offset a velikost (v bytech) build ID identifikatoru bootloaderu
+*/
+// build ID je max. 64 bitove pole ASCII znaku ukoncene znakem /0
+#define EXTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)56
+#define EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
+
 #endif
