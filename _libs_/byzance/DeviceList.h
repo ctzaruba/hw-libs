@@ -33,12 +33,36 @@ class DeviceList{
 
 	public:
 
+		/*
+	 	 * konstruktor a destruktor
+	 	 * asi by se mely prehodit jako private
+	 	 * a vubec by se nemusely pouzivat
+	 	 * metody by mely byt staticke
+	 	 *
+	 	 * alternativne to vymyslet,
+	 	 * pokud pro kazdy interface bude vlastni list zarizeni
+	 	 * to by pak davalo smysl delat instance listu,
+	 	 * nebo pridat parametr pro interface
+	 	*/
 		DeviceList();
 		~DeviceList();
 
 		int32_t create_new_short_id(void);
+
+		// prida zarizeni do listu
 		uint8_t add_new_device(uint8_t * pcFullID, uint16_t usShortID = 0, DeviceStatusEnumTypeDef eStatus = EXTDEV_STATUS_DEFAULT);
+
+		// odebere zarizeni z listu
+		uint8_t remove_device(uint8_t * pcFullID);
+
+		// zjisti, jestli je zarizeni v listu
 		int16_t is_dev_in_list(uint16_t usShortID);
+
+		// zjistí velikost listu
+		uint32_t list_length(void);
+
+		// zjistí dlouhou adresu zarizeni na konkretni pozici
+		uint8_t* device_on_pos(uint32_t pos);
 
 	#ifdef DEVLISTSDBG
 		void print_dev_list(void);
@@ -50,7 +74,6 @@ class DeviceList{
 		int32_t 	lTempShortId;
 
 		DeviceItemStructTypeDef psList[DEV_LIST_CAPACITY];
-
 };
 
 
