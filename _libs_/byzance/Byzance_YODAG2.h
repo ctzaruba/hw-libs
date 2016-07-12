@@ -13,6 +13,9 @@
 #include <vector>
 #include <string>
 
+
+#include "DeviceList.h"
+
 #define MQTTCLIENT_QOS1 1
 #define MQTTCLIENT_QOS2 0
 
@@ -85,10 +88,15 @@ protected:
 
     static ExtMem *_extmem;
 
+    static DeviceList *_device_list;
+
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
 
 private:
+    /*
+     * Private constructor and destructor
+     */
     Byzance() {};
     ~Byzance() {};
 };

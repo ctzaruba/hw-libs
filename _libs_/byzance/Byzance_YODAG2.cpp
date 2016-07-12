@@ -18,6 +18,8 @@ ExtMem	                                                        							*Byzance::
 PwmOut 																						*Byzance::_ledSys;
 uint8_t 																					Byzance::_sysLedSpeed = 5;
 
+DeviceList *Byzance::_device_list;
+
 Byzance_Err_TypeDef Byzance::connect() {
 
 	// TODO potom vyhodit,
@@ -463,8 +465,8 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 	//BYZANCE_DEBUG("Incoming topic:%s\n", topicName.c_str());
 
     char response_topic_name[MQTT_MAX_TOPIC_SIZE];
-	char payload[MQTT_MAX_PAYLOAD_SIZE];
-	sprintf(payload, "ok"); // payload odpovědi je zatím defaultně OK
+	char response_payload[MQTT_MAX_PAYLOAD_SIZE];
+	sprintf(response_payload, "ok"); // payload odpovědi je zatím defaultně OK
 
 	char subtopic2[MQTT_MAX_TOPIC_SIZE];
 	char subtopic3[MQTT_MAX_TOPIC_SIZE];
@@ -496,6 +498,53 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
     	wait_ms(200);
     	HAL_NVIC_SystemReset();
 
+    } else if (strcmp("device", subtopic2) == 0){
+
+    	// prida novy device
+    	if (strcmp("set", subtopic3) == 0){
+
+    		// todo: vyřešit varianty,
+    		//- kdy se zařízení přidá v pořádku (nikdy v listu nebylo)
+    		//- když už zařízení s tímto ID existuje
+    		//- kdy nastala chyba (list je plny etc.)
+
+    		// potvrdí pridani
+    		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_macAddress, subtopic3);
+    		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
+
+    	// odebere device
+    	} if (strcmp("remove", subtopic3) == 0){
+
+    		// todo: vyřešit varianty,
+    		//- kdy se zařízení odebere v pořádku (bylo v listu a odebralo se)
+    		//- když zařízení nebylo odebráno (nikdy v listu nebylo)
+    		//- kdy nastala chyba (list je prazdny etc.)
+
+      		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_macAddress, subtopic3);
+        	Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
+
+        // zjisti aktualni stav
+    	} if (strcmp("check", subtopic3) == 0){
+
+    		// todo: vyřešit varianty,
+    		//- kdyz zarizeni neni v listu a zeptam se na jeho stav
+
+    		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_macAddress, subtopic3);
+    		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
+
+    	// zjisti adresu zarizeni na konkretni pozici
+    	} if (strcmp("get", subtopic3) == 0){
+
+    		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_macAddress, subtopic3);
+    		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
+
+    	// zjisti pocet zarizeni, se kteryma se ma bavit
+    	} if (strcmp("counter", subtopic3) == 0){
+
+    		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_macAddress, subtopic3);
+    		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
+
+    	}
 
     } else if(strcmp("upload_start", subtopic3) == 0){
 
@@ -519,7 +568,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/main_firmware/upload_start", Byzance::_macAddress);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("device_firmware", subtopic2) == 0){
 
@@ -538,7 +587,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/upload_start", Byzance::_macAddress);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("backup_firmware", subtopic2) == 0){
 
@@ -557,7 +606,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/backup_firmware/upload_start", Byzance::_macAddress);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("bootloader", subtopic2) == 0){
 
@@ -566,7 +615,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/bootloader/upload_start", Byzance::_macAddress);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		}
 
@@ -579,26 +628,26 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/main_firmware/upload_end", Byzance::_macAddress);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("device_firmware", subtopic2) == 0){
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/upload_end", Byzance::_macAddress);
-			sprintf(payload, "ok");
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			sprintf(response_payload, "ok");
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("backup_firmware", subtopic2) == 0){
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/backup_firmware/upload_end", Byzance::_macAddress);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("bootloader", subtopic2) == 0){
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/bootloader/upload_end", Byzance::_macAddress);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 		}
 
 	} else {
@@ -617,7 +666,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			//BYZANCE_DEBUG("part zapsan\n");
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/main_firmware/%d", Byzance::_macAddress, (int)part);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("device_firmware", subtopic2) == 0){
 
@@ -630,7 +679,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			//BYZANCE_DEBUG("part zapsan\n");
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/%d", Byzance::_macAddress, (int)part);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("backup_firmware", subtopic2) == 0){
 
@@ -643,14 +692,14 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			//BYZANCE_DEBUG("part zapsan\n");
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/backup_firmware/%d", Byzance::_macAddress, (int)part);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		} else if (strcmp("bootloader", subtopic2) == 0){
 
 			BYZANCE_DEBUG("Bootloader part=%d\n", part);
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/bootloader/%d", Byzance::_macAddress, (int)part);
-			Byzance::_client->publish(response_topic_name, payload, strlen(payload), MQTT::QOS1);
+			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 		}
 	}
 
