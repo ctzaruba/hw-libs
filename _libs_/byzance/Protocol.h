@@ -109,15 +109,18 @@ typedef struct DataStruct{
     void 		(*pfCallbackRxLongPart)(void);
     void 		(*pfCallbackOverFlow)(void);*/
 
-    // Promenne pro synchronni zpracovani pozadavku na odesilani dat.
+    // Promenne pro asynchronni zpracovani pozadavku na odesilani dat.
     uint8_t		ucCmdProc;
     uint8_t * 	pucCmdData;
     uint32_t 	ulCmdLength;
+    DataTypes 	ucCmdType;
 
     uint8_t		ucBinActive;			// Flag, jestli prenasim nebo neprenasim binarku.
-    DataTypes 	ucType;					// Typ dat
+    DataTypes 	eType;					// Typ dat
     uint32_t	ulBinOffset;
 
+    uint16_t 	*pusMyShortID;
+    uint16_t 	usShortIdTx;
 }DataStructTypeDef;
 
 
@@ -137,8 +140,8 @@ typedef struct ItfStruct{
 
     uint8_t		ucPom;
 
-    uint16_t 	*pusShortIdRx;
-    uint16_t 	usShortIdTx;
+    //uint16_t 	*pusShortIdRx;
+    //uint16_t 	usShortIdTx;
 }ItfStructTypeDef;
 
 
@@ -230,9 +233,9 @@ public:
 
 	// Konstruktor tridy
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	Protocol( T *bus, ProtocolTimeout *tout, ExtMem *extmem){
+	Protocol( T *bus, ProtocolTimeout *tout, uint16_t * pusMyShortI, ExtMem *extmem){
 #else
-	Protocol(T *bus, ProtocolTimeout *tout){
+	Protocol(T *bus, ProtocolTimeout *tout, uint16_t * pusMyShortI){
 #endif
 		_bus = bus;
 		_tout = tout;
@@ -271,6 +274,9 @@ public:
 		sData.ulCmdLength = 0;
 		sData.ulBinOffset = 0;
 
+		sData.pusMyShortID = pusMyShortI;
+
+
 		sItf.ucIsConnected = 0;
 
 		_tout->lLastAck = _tout->read_ms();
@@ -286,7 +292,6 @@ public:
 #ifdef PRTCLDBG_STATE_MACHINE
 		BusDbg.printf((const char*)"     Rx=%d, Tx=%d\n\r", _bus->template sPckt.ucRxIsrFlag, _bus->template ucTxActive);
 #endif
-		//ExchangeID();
 		StateMachineRx();
 		StateMachineTx();
 	}
@@ -322,18 +327,23 @@ public:
 #endif
 
 	/**
-	 * Uzivatelska funkce pro odeslani dat, staci zavolat a ona se cela postara.
+	 * Funkce pro odeslani dat, staci zavolat a ona se cela postara.
 	 * Teno prikaz je zcela ignorovan, pokud neni dokoncena predchozi odesilaci udalost.
 	 *
 	 * @param pucDataLoc Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
 	 * @param uiLength Delka odesilanych dat.
-	 * @param ucBin Jde/nejde o prenos binarky.
+	 * @param usTargetShortID Adresa, kam maji byt data dorucena.
 	 */
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, DataTypes ucType) {
-		SendData(pucData, ulLength, 0, ucType);
+	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType = TYPE_USER_DATA, uint8_t ucBin = 0) {
+		sData.pucCmdData = pucData;
+		sData.ulCmdLength = ulLength;
+		sData.usShortIdTx = usTargetShortID;
+		sData.eType = eType;
+		sData.ucBinActive = ucBin;
+
+		sData.ucCmdProc = 1;
 		return 0;
 	}
-
 
 
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
@@ -381,8 +391,9 @@ public:
 
 
 
-
-
+	void AttachMyShortId(uint16_t * pusShortId){
+		sData.pusMyShortID = pusShortId;
+	}
 
 
 
@@ -410,7 +421,7 @@ private:
 			_tout->lLastAck = _tout->read_ms();
 
 			//srand(time(NULL));
-			if(sData.ucType == TYPE_EXCHANGE_ID){
+			if(sData.eType == TYPE_EXCHANGE_ID){
 				_bus->template sPckt.uiTxID = 0;
 			}else{
 				_bus->template sPckt.uiTxID = (uint16_t)1234 +  rand();	//(0x1234 + rand()/1024);
@@ -446,20 +457,28 @@ private:
 	}
 
 
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint8_t ucBin, DataTypes ucType) {
+/*	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usShortIdRx, DataTypes eType, uint8_t ucBin) {
 		sData.pucCmdData = pucData;
 		sData.ulCmdLength = ulLength;
-		sData.ucCmdProc = 1;
+		sData.eType = eType;
 		sData.ucBinActive = ucBin;
-		sData.ucType = ucType;
+
+
+		sData.ucCmdProc = 1;
 		return 0;
-	}
+	}*/
 
 
 
-	void SendRawData(uint8_t * pcData, uint16_t uiLength){
+	/**
+	 * Low lvl funkce, ktera zajisti odeslani dat jak jsou pres dany interface.
+	 * Nedela s daty dalsi operace, data uz jsou ve formatu dle packetu.
+	 * Jen zastresuje
+	 *
+	 */
+	/*void SendRawData(uint8_t * pcData, uint16_t uiLength){
 		_bus->template	SendPckt((uint8_t *)pcData, uiLength);
-	}
+	}*/
 
 
 
@@ -559,7 +578,7 @@ private:
 
 		// Zavolam callback
 		if(ucCall == 1){
-			sData.RxFinishedSystem_function_pointer.call(sData.ucType);	// TODO kontrola nulovosti pointeru
+			sData.RxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
 		}
 	}
 
@@ -662,15 +681,15 @@ private:
 #endif
 
 					// Zavolam callback
-					sData.TxFinishedSystem_function_pointer.call(sData.ucType);	// TODO kontrola nulovosti pointeru
+					sData.TxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
 				}
 				return;
 			}
 
 
 			// Kontrola, jestli packet vubec je pro tento device.
-			if(GetPcktId(_bus->template sPckt.pucRxBuffFull) != *sItf.pusShortIdRx){
-				BusDbg.printf((const char*)"Addr pckt=%d, expected=%d\n\r%s\n\r", GetPcktId(_bus->template sPckt.pucRxBuffFull), *sItf.pusShortIdRx, &(_bus->template sPckt.pucRxBuffFull[7]));
+			if(GetPcktId(_bus->template sPckt.pucRxBuffFull) != *sData.pusMyShortID){
+				BusDbg.printf((const char*)"Addr pckt=%d, expected=%d\n\r%s\n\r", GetPcktId(_bus->template sPckt.pucRxBuffFull), *sData.pusMyShortID, &(_bus->template sPckt.pucRxBuffFull[7]));
 				continue;
 			}
 
@@ -694,10 +713,10 @@ private:
 
 			// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
 			if((GetPcktCntr(_bus->template sPckt.pucRxBuffFull) == 0)){
-				sData.ucType = GetDataType(_bus->template sPckt.pucRxBuffFull);	// Ulozim si typ dat.
+				sData.eType = GetDataType(_bus->template sPckt.pucRxBuffFull);	// Ulozim si typ dat.
 				StateMachineRxPrepareBuffers();	// Pripravim buffery.
 #ifdef PRTCLDBG
-				BusDbg.printf((const char*)"[GetDataType] First pckt, ucType=%d.\n\r", sData.ucType);
+				BusDbg.printf((const char*)"[GetDataType] First pckt, eType=%d.\n\r", sData.eType);
 #endif
 			}
 
@@ -852,8 +871,8 @@ private:
 			}
 #endif
 			// Odeslu dalsi packet
-			_bus->template sPckt.uiTxID = sItf.usShortIdTx;
-			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), PCKT_SIZE_DATA, sData.ucType);
+			_bus->template sPckt.uiTxID = sData.usShortIdTx;
+			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), PCKT_SIZE_DATA, sData.eType);
 			_bus->template	SendPckt(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
 			sData.uiTxPcktCntr++;
 			_bus->template sPckt.uiRxIDLast = _bus->template sPckt.uiTxID;
@@ -870,7 +889,7 @@ private:
 
 
 			// Odeslal jsem posledni packet dat? Pripravim se na zpracovani psledniho ACK..
-			if((sData.uiTxPcktCntr) == GetPcktCntAll(sData.ulTxDataLen)){	//(sData.uiTxPcktCntAll)){
+			if((sData.uiTxPcktCntr) == GetPcktCntAll(sData.ulTxDataLen)){
 				_bus->template sPckt.ucWaitForAck = 1;
 #ifdef PRTCLDBG
 				BusDbg.printf((const char*)"[TX] Prave jsem odeslal posledni data pckt.\n\r");

@@ -100,9 +100,9 @@ protected:
 
 					wait_ms(pom);
 					GetChipID((char *)_psID->pcID);	// Ziskam svoje ID.
-					_protocol->SendData((uint8_t *)_psID->pcID, strlen((char *)_psID->pcID), TYPE_EXCHANGE_ID);
+					_protocol->SendData((uint8_t *)_psID->pcID, strlen((char *)_psID->pcID), SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 #ifdef UPPERDBG
-					BusDbg.printf("Device wait %dms, prave odeslal full ID (%s), addr=%d\n\r", pom,  _psID->pcID, _protocol->sItf.usShortIdTx);
+					BusDbg.printf("Device wait %dms, prave odeslal full ID (%s), addr=%d\n\r", pom,  _psID->pcID, SHORT_ID_YODA);
 #endif
 				}
 				break;
@@ -114,7 +114,7 @@ protected:
 
 
     void callback_main_rx_finished(DataTypes ucType){
-    	uint32_t lShortID;
+    	int32_t lShortID;
 
 #ifdef UPPERDBG
 		BusDbg.printf("[CallbackMainRxFinished] ucType=%d, ucState=%d\n\r", (uint8_t) ucType, _psID->ucState);
@@ -158,10 +158,10 @@ protected:
 
 
 						wait_ms(250);
-						_protocol->sItf.usShortIdTx = SHORT_ID_BROADCAST;
-						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, TYPE_EXCHANGE_ID);
+						//_protocol->sItf.usShortIdTx = SHORT_ID_BROADCAST;
+						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
 #ifdef UPPERDBG
-						BusDbg.printf((const char*)"[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, _protocol->sItf.usShortIdTx);
+						BusDbg.printf((const char*)"[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, SHORT_ID_BROADCAST);
 #endif
 						break;
 
@@ -169,15 +169,15 @@ protected:
 					case 0:	// Device (chytil full + short id od Yody)
 						lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
 #ifdef UPPERDBG
-						BusDbg.printf((const char*)"[Device] Received full (%s) + short ID (%d) od Yody, odesilam zpet (%dB), addr=%d\n\r", (char *)_protocol->sItf.pucRxData, lShortID, _protocol->sItf.ulRxDataSize, _protocol->sItf.usShortIdTx);
+						BusDbg.printf((const char*)"[Device] Received full (%s) + short ID (%d) od Yody, odesilam zpet (%dB), addr=%d\n\r", (char *)_protocol->sItf.pucRxData, lShortID, _protocol->sItf.ulRxDataSize, SHORT_ID_YODA);
 #endif
 
 						_psID->ucLen = _protocol->sItf.ulRxDataSize;
 						memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
 
-						 _protocol->sItf.usShortIdTx = (uint16_t)SHORT_ID_YODA;
+						// _protocol->sItf.usShortIdTx = (uint16_t)SHORT_ID_YODA;
 						wait_ms(250);
-						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, TYPE_EXCHANGE_ID);
+						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 						break;
 
 
