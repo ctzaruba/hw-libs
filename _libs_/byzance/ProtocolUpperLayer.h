@@ -147,8 +147,6 @@ protected:
 							return;
 						}
 
-
-
 						// Vytvorim odpoved pro device (full + short ID).
 						_psID->pcID[_psID->ucLen + 0] = '_';
 						_psID->pcID[_psID->ucLen + 1] = (lShortID & 0xFF00) >> 8;
@@ -158,7 +156,6 @@ protected:
 
 
 						wait_ms(250);
-						//_protocol->sItf.usShortIdTx = SHORT_ID_BROADCAST;
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
 #ifdef UPPERDBG
 						BusDbg.printf((const char*)"[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, SHORT_ID_BROADCAST);
@@ -168,14 +165,16 @@ protected:
 
 					case 0:	// Device (chytil full + short id od Yody)
 						lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
+						*(_protocol->sItf.pusMyShortID) = lShortID;	// Nastavim sam sobe novou adresu
+
 #ifdef UPPERDBG
-						BusDbg.printf((const char*)"[Device] Received full (%s) + short ID (%d) od Yody, odesilam zpet (%dB), addr=%d\n\r", (char *)_protocol->sItf.pucRxData, lShortID, _protocol->sItf.ulRxDataSize, SHORT_ID_YODA);
+						BusDbg.printf((const char*)"[Device] Received full (%s) + short ID (%d) od Yody, odesilam zpet (%dB), addr=%d\n\r",
+								(char *)_protocol->sItf.pucRxData, lShortID, _protocol->sItf.ulRxDataSize, SHORT_ID_YODA);
 #endif
 
 						_psID->ucLen = _protocol->sItf.ulRxDataSize;
 						memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
 
-						// _protocol->sItf.usShortIdTx = (uint16_t)SHORT_ID_YODA;
 						wait_ms(250);
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 						break;

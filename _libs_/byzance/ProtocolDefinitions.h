@@ -9,7 +9,8 @@
 #ifndef PROTOCOLDEFINITIONS_H_
 #define PROTOCOLDEFINITIONS_H_
 
-//#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu
+//#define PRTCLDBG_STATE_MACHINE
+#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu
 #define UPPERDBG		// Debug vypis vyssi vrstvy
 
 #define DEVLISTSDBG

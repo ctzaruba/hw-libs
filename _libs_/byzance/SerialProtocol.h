@@ -57,8 +57,8 @@ public:
     /**
      * Uzivatelska funkce pro odesilani dat
      */
-    uint8_t SendData(uint8_t * pucData, uint32_t ulLength){
-    	return _protocol->SendData(pucData, ulLength, TYPE_USER_DATA);
+    uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
+    	return _protocol->SendData(pucData, ulLength, usShortID);
     }
 
     /**
