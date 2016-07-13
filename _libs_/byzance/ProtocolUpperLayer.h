@@ -12,6 +12,13 @@
 #include "DeviceList.h"
 
 
+#define ID_YODA_STEP_1		((uint8_t)101)
+#define ID_YODA_STEP_2		((uint8_t)102)
+
+#define ID_DEV_STEP_1		((uint8_t)0)
+
+
+
 // Struktura pro vymenu ID zarizei
 typedef struct IDStruct{
 	uint8_t 	ucState;
@@ -40,9 +47,9 @@ public:
 		_psID = new IDStructTypeDef;
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-		_psID->ucState = 1;
+		_psID->ucState = ID_YODA_STEP_1;
 #else
-		_psID->ucState = 0;
+		_psID->ucState = ID_DEV_STEP_1;
 #endif
 		srand((unsigned int)_protocol->_tout->read_ms() + GetChipSeed());
 		_psID->ulLastWait = rand() % 500;
@@ -85,7 +92,7 @@ protected:
 #endif */
 
 		switch(_psID->ucState){
-			case 0:		// DEVICE
+			case ID_DEV_STEP_1:	// Vykonava device
 				if (_psID->uiRepeatCntr > 0){
 					//BusDbg.printf("DeviceExchangeID - Return.\n\r");
 					return;
@@ -113,6 +120,9 @@ protected:
 
 
 
+	/**
+	 * Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	 */
     void callback_main_rx_finished(DataTypes ucType){
     	int32_t lShortID;
 
@@ -134,7 +144,7 @@ protected:
 				_protocol->sItf.ucRxFlag = 0;	// Rx flag si smazu sam.
 
 				switch(_psID->ucState){
-					case 1:	// YODA
+					case ID_YODA_STEP_1:	// Vykonava YODA
 						_psID->ucLen = _protocol->sItf.ulRxDataSize;
 						memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
 
@@ -152,8 +162,7 @@ protected:
 						_psID->pcID[_psID->ucLen + 1] = (lShortID & 0xFF00) >> 8;
 						_psID->pcID[_psID->ucLen + 2] = lShortID & 0x00FF;
 						_psID->pcID[_psID->ucLen + 3] = '\0';
-						_psID->ucState = 44;
-
+						_psID->ucState = ID_YODA_STEP_2;
 
 						wait_ms(250);
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
@@ -163,7 +172,7 @@ protected:
 						break;
 
 
-					case 0:	// Device (chytil full + short id od Yody)
+					case ID_DEV_STEP_1:	// Vykonava Device (chytil full + short id od Yody)
 						lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
 						*(_protocol->sItf.pusMyShortID) = lShortID;	// Nastavim sam sobe novou adresu
 
@@ -180,7 +189,7 @@ protected:
 						break;
 
 
-					case 44:
+					case ID_YODA_STEP_2:	// Vykonava YODA
 						lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
 #ifdef UPPERDBG
 						BusDbg.printf("[YODA] Yoda zpetne prijal full + short ID=%d (%dB)\n\r", lShortID, _protocol->sItf.ulRxDataSize);
@@ -191,8 +200,7 @@ protected:
 							psDevList->add_new_device(_protocol->sItf.pucRxData, lShortID);
 						}
 
-						_psID->ucState = 1;	// Vychozi stav Yoda
-
+						_psID->ucState = ID_YODA_STEP_1;	// Vychozi stav Yoda
 						break;
 					default:
 						break;
@@ -208,7 +216,9 @@ protected:
     }
 
 
-
+	/**
+	 * Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	 */
     void callback_main_tx_finished(DataTypes ucType){
 #ifdef UPPERDBG
 		BusDbg.printf("[CallbackMainTxFinished] ucType=%d, ucState=%d\n\r", (uint8_t) ucType, _psID->ucState);

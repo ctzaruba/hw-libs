@@ -113,7 +113,9 @@ typedef struct DataStruct{
     uint8_t		ucCmdProc;
     uint8_t * 	pucCmdData;
     uint32_t 	ulCmdLength;
-    DataTypes 	ucCmdType;
+    DataTypes 	eCmdType;
+    uint16_t 	usCmdShortIdTx;
+    uint8_t		ucCmdBinActive;
 
     uint8_t		ucBinActive;			// Flag, jestli prenasim nebo neprenasim binarku.
     DataTypes 	eType;					// Typ dat
@@ -334,9 +336,9 @@ public:
 	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType = TYPE_USER_DATA, uint8_t ucBin = 0) {
 		sData.pucCmdData = pucData;
 		sData.ulCmdLength = ulLength;
-		sItf.usShortIdTx = usTargetShortID;
-		sData.eType = eType;
-		sData.ucBinActive = ucBin;
+		sData.usCmdShortIdTx = usTargetShortID;
+		sData.eCmdType = eType;
+		sData.ucCmdBinActive = ucBin;
 
 		sData.ucCmdProc = 1;
 		return 0;
@@ -407,8 +409,15 @@ private:
 	BinStructTypeDef	sBin;
 
 
-
-	inline uint8_t SendDataCmd(uint8_t * pucData, uint32_t ulLength) {
+	/**
+	 * Funkce prevezme pozadavky na odesilani dat a pokud to jde, odesle je.
+	 *
+	 * Jde o to, ze funkce SendData() muze byt zavolana jeste kdyz jsou odesilana minula
+	 * data a kdybych zavolal odesilani znovu, prepsal bych si promenne pod prdeli.
+	 * Proto SendData pouze vytvori kopii pozadavku na odesilani a tato funkce skutecne odstartuje prenos.
+	 * Tato funkce vezme posledni platne pozadavky (posledni pozadavek na prenos je vykonan, ostatni zahozeny).
+	 */
+	inline uint8_t SendDataCmd(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType, uint8_t ucBin) {
 		if(sData.ucCmdProc == 0){
 			return 2;
 		}
@@ -424,7 +433,6 @@ private:
 				_bus->template sPckt.uiTxID = (uint16_t)1234 +  rand();	//(0x1234 + rand()/1024);
 			}
 
-
 			_bus->template sPckt.ucRxIsrFlag = 0;
 			_bus->template sPckt.ucRxCntr = 0;
 
@@ -436,14 +444,20 @@ private:
 			_bus->template sPckt.ucTxAckEveryCntr = 0;
 			_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[0];
 
-			sData.pucTxData = pucData;
-			sData.ulTxDataLen = ulLength;
 			sData.uiTxPcktCntr = 0;
 			sData.uiTxPcktCntAll = GetPcktCntAll(ulLength);
 			sData.ulRxDataCntr = 0;
 			sData.lLastValidAckNum = -1;
 			sData.ulBinOffset = 0;
 			sData.uiTxAttemptCntr = 0;
+
+			// Prevezmu pozadavky do interni struktury.
+			sData.pucTxData = pucData;
+			sData.ulTxDataLen = ulLength;
+			sItf.usShortIdTx = usTargetShortID;
+			sData.eType = eType;
+			sData.ucBinActive = ucBin;
+
 #ifdef PRTCLDBG
 			BusDbg.printf((const char*)"SendDataCmd: %dB, %dpckts\n\r", ulLength, sData.uiTxPcktCntAll );
 #endif
@@ -454,33 +468,12 @@ private:
 	}
 
 
-/*	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usShortIdRx, DataTypes eType, uint8_t ucBin) {
-		sData.pucCmdData = pucData;
-		sData.ulCmdLength = ulLength;
-		sData.eType = eType;
-		sData.ucBinActive = ucBin;
-
-
-		sData.ucCmdProc = 1;
-		return 0;
-	}*/
-
-
 
 	/**
-	 * Low lvl funkce, ktera zajisti odeslani dat jak jsou pres dany interface.
-	 * Nedela s daty dalsi operace, data uz jsou ve formatu dle packetu.
-	 * Jen zastresuje
-	 *
+	 * Pri prijmu prvniho packetu rozhoduju, jestli se cela data vejdou do jednoho bufferu,
+	 * nebo ejstli musim prijmat na casti.
+	 * Tato funkce vyhodnoti delku packetu a podle toho nastavi buffery pro dany typ prijmu.
 	 */
-	/*void SendRawData(uint8_t * pcData, uint16_t uiLength){
-		_bus->template	SendPckt((uint8_t *)pcData, uiLength);
-	}*/
-
-
-
-	// Pri prijmu prvniho packetu rozhoduju, jestli se cela data vejdou do jednoho bufferu, nebo ejstli musim prijmat na casti
-	// Tato funkce vyhodnoti delku packetu a podle toho nastavi buffery pro dany typ prijmu.
 	void inline StateMachineRxPrepareBuffers(void){
 		// Data se nevejdou do Rx bufferu, zacnu to resit.
 		if((GetPcktLength(_bus->template sPckt.pucRxBuffFull) > DATA_RX_SIZE_BUFF)){
@@ -501,8 +494,11 @@ private:
 		}
 	}
 
-	// Pri zpracovani noveho packetu se divam, jestli se mi jeho datovou cast povede ulozit do rx bufferu
-	// Zejmena pro dlouha data to znamena prepinat BuffA/BuffB a o beznych dat je zde kontrola na preteceni rxbufferu
+
+	/**
+	 * Pri zpracovani noveho packetu se divam, jestli se mi jeho datovou cast povede ulozit do rx bufferu.
+	 * Zejmena pro dlouha data to znamena prepinat BuffA/BuffB a o beznych dat je zde kontrola na preteceni rxbufferu.
+	 */
 	void inline StateMachineRxManageBuffers(void){
 		// Jedu v rezimu dlouhych dat? Multibuffer podporu obslouzim.
 		if(sData.pucRxDataA != NULL){
@@ -544,8 +540,10 @@ private:
 	}
 
 
-	// Prepise datovou cast packetu do Rx bufferu
-	// Buffer je urcen pointerem pucRxDataWork, ktery je odlisny pro typ prenosu - kratka/dlouha data.
+	/**
+	 * Prepise datovou cast packetu do Rx bufferu.
+	 * Buffer je urcen pointerem pucRxDataWork, ktery je odlisny pro typ prenosu - kratka/dlouha data.
+	 */
 	void inline StateMachineRxSavePckt(uint32_t ulDataLen){
 		memcpy(&sData.pucRxDataWork[sData.ulRxDataCntr], &(_bus->template sPckt.pucRxBuffFull[7]), ulDataLen); // Prekopiruju cista data.
 		sData.ulRxDataCntr += ulDataLen;	// Inkrementuju si citac v Rx bufferu dat.
@@ -553,7 +551,9 @@ private:
 	}
 
 
-	// Funkce volana po uspesnem prijmu posledniho packetu
+	/**
+	 * Funkce volana po uspesnem prijmu posledniho packetu
+	 */
 	void StateMachineRxCompleted(uint8_t ucCall){
 		sData.pucRxDataWork[sData.ulRxDataCntr] = '\0';
 		sItf.ulRxDataSize = sData.ulRxDataCntr; 	// Zverejnim pocet dat v puvodnim bufferu.
@@ -580,6 +580,9 @@ private:
 	}
 
 
+	/**
+	 * Funkce volana po uspesnem odeslani posledniho packetu
+	 */
 	void StateMachineTxCompleted(uint8_t ucCall){
 		// Pripravim TX cast pro dalsi vymenu dat.
 		sData.uiTxPcktCntr = 0;
@@ -607,11 +610,6 @@ private:
 
 
 	/**********************************************************
-	 * ########    ##  ##
-	 *    ##        ####
-	 *    ##         ##
-	 *    ##        ####
-	 *    ##       ##  ##
 	 * Rx state machine proces pro obsluhu funkci uartu.
 	 **********************************************************/
 	void inline StateMachineRx(void){
@@ -788,13 +786,18 @@ private:
 
 
 	/**********************************************************
+	 * ########    ##  ##
+	 *    ##        ####
+	 *    ##         ##
+	 *    ##        ####
+	 *    ##       ##  ##
 	 * State machine - odesilani packetu z MCU
 	 **********************************************************/
 	void inline StateMachineTx(void){
 		uint8_t ucTout, ucTout2;
 
 		// Mam prikazano od uzivatele zacit s prenosem novych dat? Pokud ano, prenos zde zahajim.
-		SendDataCmd(sData.pucCmdData, sData.ulCmdLength);
+		SendDataCmd(sData.pucCmdData, sData.ulCmdLength, sData.usCmdShortIdTx, sData.eCmdType, sData.ucCmdBinActive);
 
 
 		// Pokud vysilam, budu kontrolovat timeout.
@@ -804,7 +807,7 @@ private:
 			ucTout = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)) > (int32_t)TIMEOUT_TX_REPEAT_DELAY;
 			if(ucTout != 0){ // Timeout vyprsel? Ano..
 #ifdef PRTCLDBG
-				BusDbg.printf((const char*)"[TX] Vyprsel TIMEOUT na ACK, posledni zname ACK je %d.\n\r", sData.lLastValidAckNum );
+				//BusDbg.printf((const char*)"[TX] Vyprsel TIMEOUT na ACK, posledni zname ACK je %d.\n\r", sData.lLastValidAckNum );
 #endif
 				_bus->template sPckt.ucWaitForAck = 0;	// Reknu, ze chci zopakovat posledni vysilana data.
 				sData.uiTxPcktCntr = sData.lLastValidAckNum + 1 + sData.uiTxSubCntr; 		// +1, ptz chci pckt nasledujici po pcktu jehoz ACK jsem obdrzel.
