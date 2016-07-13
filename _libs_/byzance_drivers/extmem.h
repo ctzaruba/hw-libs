@@ -40,9 +40,10 @@ typedef enum
 typedef enum
 {
 	PART_MAIN_FIRMWARE		= (uint32_t)0x00000000, //0MiB
-	PART_BACKUP_FIRMWARE		= (uint32_t)0x00200000, //2MiB
-	PART_DEVICE_FIRMWARE		= (uint32_t)0x00400000, //4MiB
-	PART_CONFIG				= (uint32_t)0x00600000	//6MiB
+	PART_BACKUP_FIRMWARE	= (uint32_t)0x00200000, //2MiB
+	PART_DEVICE_FIRMWARE	= (uint32_t)0x00400000, //4MiB
+	PART_CONFIG				= (uint32_t)0x00600000,	//6MiB
+	PART_BOOTLOADER			= (uint32_t)0x007E0000  //8MiB - 128KiB
 } Extpart_TypeDef;
 
 class ExtMem{

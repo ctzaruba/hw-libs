@@ -93,7 +93,7 @@ Offset a velikost (v bytech) verze bootloaderu
 Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 */
 // build ID je max. 64 bitove pole ASCII znaku ukoncene znakem /0
-#define EXTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)56
+#define EXTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)1000
 #define EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
 
 #endif

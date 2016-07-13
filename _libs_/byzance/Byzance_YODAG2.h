@@ -4,6 +4,7 @@
 #define _BYZANCE_YODA_H
 
 #include "mbed.h"
+#include "ByzanceDebug.h"
 
 #define BYZANCE_LIB_NAME				"LIB_YODAG2"
 #define BYZANCE_LIB_VERSION_MAJOR		0
