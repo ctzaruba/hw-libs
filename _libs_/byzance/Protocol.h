@@ -117,6 +117,7 @@ typedef struct DataStruct{
     uint8_t		ucBinActive;			// Flag, jestli prenasim nebo neprenasim binarku.
     DataTypes 	ucType;					// Typ dat
     uint32_t	ulBinOffset;
+
 }DataStructTypeDef;
 
 
@@ -135,6 +136,9 @@ typedef struct ItfStruct{
     void 		(*pfCallbackOverFlow)(void);
 
     uint8_t		ucPom;
+
+    uint16_t 	*pusShortIdRx;
+    uint16_t 	usShortIdTx;
 }ItfStructTypeDef;
 
 
@@ -147,15 +151,6 @@ typedef struct BinStruct{
 }BinStructTypeDef;
 
 
-// Struktura pro vymenu ID zarizei
-typedef struct IDStruct{
-	uint8_t 	ucState;
-	uint16_t	uiRepeatCntr;
-	uint32_t	ulTime;
-	uint32_t	ulLastWait;
-	uint8_t 	pcID[45];
-	uint8_t		ucLen;
-}IDStructTypeDef;
 
 
 
@@ -217,6 +212,7 @@ class Protocol {
 protected:
 	T 					*_bus;
 
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	ExtMem 				*_extmem;
 #endif
@@ -230,6 +226,7 @@ protected:
 public:
 	ItfStructTypeDef	sItf;
 	ProtocolTimeout 	*_tout;
+	//uint16_t			*pusShortID;
 
 	// Konstruktor tridy
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
@@ -239,6 +236,8 @@ public:
 #endif
 		_bus = bus;
 		_tout = tout;
+
+
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 		_extmem = extmem;
 #endif
@@ -619,6 +618,9 @@ private:
 			}
 
 
+
+
+
 			// KONTROLA ACK
 			// Jsem v rezimu Tx (tzn. tato instance vysila data a prijima ACK)? Pokud ano, cekam na ACK pckt?
 			iPom = GetAcktPcktNum(&(_bus->template sPckt.pucRxBuffFull[7]));
@@ -663,6 +665,13 @@ private:
 					sData.TxFinishedSystem_function_pointer.call(sData.ucType);	// TODO kontrola nulovosti pointeru
 				}
 				return;
+			}
+
+
+			// Kontrola, jestli packet vubec je pro tento device.
+			if(GetPcktId(_bus->template sPckt.pucRxBuffFull) != *sItf.pusShortIdRx){
+				BusDbg.printf((const char*)"Addr pckt=%d, expected=%d\n\r%s\n\r", GetPcktId(_bus->template sPckt.pucRxBuffFull), *sItf.pusShortIdRx, &(_bus->template sPckt.pucRxBuffFull[7]));
+				continue;
 			}
 
 
@@ -843,6 +852,7 @@ private:
 			}
 #endif
 			// Odeslu dalsi packet
+			_bus->template sPckt.uiTxID = sItf.usShortIdTx;
 			CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), PCKT_SIZE_DATA, sData.ucType);
 			_bus->template	SendPckt(_bus->template sPckt.pucTxBuff, PCKT_SIZE_ALL);
 			sData.uiTxPcktCntr++;
@@ -985,9 +995,9 @@ private:
 
 		pucPckt[31] = CalcCrc(pucPckt, PCKT_SIZE_ALL - 1);
 
-		#ifdef PRTCLDBG
+		//#ifdef PRTCLDBG
 		BusDbg.printf("[CreateDataPckt] uiID=%d, uiLenLength=%d, uiLenCntr=%d/%d, uiDataLength=%d, CRC=0x%2X\n\r", uiID, uiLenLength, uiLenCntr, GetPcktCntAll(pucPckt), uiDataLength,  pucPckt[31]);
-		#endif
+		//#endif
 	}
 
 

@@ -11,6 +11,19 @@
 #include "Protocol.h"
 #include "DeviceList.h"
 
+
+// Struktura pro vymenu ID zarizei
+typedef struct IDStruct{
+	uint8_t 	ucState;
+	uint16_t	uiRepeatCntr;
+	uint32_t	ulTime;
+	uint32_t	ulLastWait;
+	uint8_t 	pcID[45];
+	uint8_t		ucLen;
+}IDStructTypeDef;
+
+
+
 template <class T>
 class ProtocolUpperLayer{
 public:
@@ -37,13 +50,13 @@ public:
 		_psID->uiRepeatCntr = 0;
 
 		// Navazani callbacku, ktere filtruji udalosti na systemove a uzivatelske
-		_protocol->AttachRxFinished(this, &ProtocolUpperLayer::CallbackMainRxFinished);
-		_protocol->AttachTxFinished(this, &ProtocolUpperLayer::CallbackMainTxFinished);
+		_protocol->AttachRxFinished(this, &ProtocolUpperLayer::callback_main_rx_finished);
+		_protocol->AttachTxFinished(this, &ProtocolUpperLayer::callback_main_tx_finished);
 	};
 
 
 
-	uint8_t AttachDevList(DeviceList * psDevList){
+	uint8_t attach_dev_list(DeviceList * psDevList){
 		if(psDevList != NULL){
 			this->psDevList = psDevList;
 			return 0;
@@ -52,11 +65,11 @@ public:
 	}
 
 
-	void StateMachine(void){
+	void state_machine(void){
 		static uint32_t i = 1;
 
 		if((i++ % 4) == 0){
-			DeviceExchangeID();
+			device_exchange_id();
 		}
 	}
 
@@ -66,7 +79,7 @@ public:
 protected:
 
 
-	void DeviceExchangeID(void){
+	void device_exchange_id(void){
 /*#ifdef UPPERDBG
     	BusDbg.printf((const char*)"[DeviceExchangeID] isConn=%d, repeatCntr=%d, ucState=%d\n\r", _protocol->sItf.ucIsConnected, _psID->uiRepeatCntr, _psID->ucState);
 #endif */
@@ -89,9 +102,9 @@ protected:
 					GetChipID((char *)_psID->pcID);	// Ziskam svoje ID.
 					_protocol->SendData((uint8_t *)_psID->pcID, strlen((char *)_psID->pcID), TYPE_EXCHANGE_ID);
 #ifdef UPPERDBG
-					BusDbg.printf("Device wait %dms, prave odeslal full ID (%s)\n\r", pom,  _psID->pcID);
+					BusDbg.printf("Device wait %dms, prave odeslal full ID (%s), addr=%d\n\r", pom,  _psID->pcID, _protocol->sItf.usShortIdTx);
 #endif
-					}
+				}
 				break;
 		}
 
@@ -100,7 +113,8 @@ protected:
 
 
 
-    void CallbackMainRxFinished(DataTypes ucType){
+    void callback_main_rx_finished(DataTypes ucType){
+    	uint32_t lShortID;
 
 #ifdef UPPERDBG
 		BusDbg.printf("[CallbackMainRxFinished] ucType=%d, ucState=%d\n\r", (uint8_t) ucType, _psID->ucState);
@@ -124,43 +138,61 @@ protected:
 						_psID->ucLen = _protocol->sItf.ulRxDataSize;
 						memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
 
+						// vytvorim si nove short ID
+						lShortID = psDevList->create_new_short_id();
+						if(lShortID == -1){
+#ifdef UPPERDBG
+							BusDbg.printf("[callback_main_rx_finished] TYPE_EXCHANGE_ID - neuspesne vygenrovane short ID, zarizeni nepridano\n\r");
+#endif
+							return;
+						}
+
+
+
+						// Vytvorim odpoved pro device (full + short ID).
 						_psID->pcID[_psID->ucLen + 0] = '_';
-						_psID->pcID[_psID->ucLen + 1] = 'I';
-						_psID->pcID[_psID->ucLen + 2] = 'D';
+						_psID->pcID[_psID->ucLen + 1] = (lShortID & 0xFF00) >> 8;
+						_psID->pcID[_psID->ucLen + 2] = lShortID & 0x00FF;
 						_psID->pcID[_psID->ucLen + 3] = '\0';
 						_psID->ucState = 44;
 
+
 						wait_ms(250);
+						_protocol->sItf.usShortIdTx = SHORT_ID_BROADCAST;
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, TYPE_EXCHANGE_ID);
 #ifdef UPPERDBG
-						BusDbg.printf((const char*)"[YODA] Odeslano full + short ID:\n\r%s\n\r\n\r", _psID->pcID);
+						BusDbg.printf((const char*)"[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, _protocol->sItf.usShortIdTx);
 #endif
 						break;
 
 
 					case 0:	// Device (chytil full + short id od Yody)
+						lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
 #ifdef UPPERDBG
-						BusDbg.printf((const char*)"[Device] Received full + short ID od Yody, odesilam zpet (%dB)\n\r%s\n\r", _protocol->sItf.ulRxDataSize, (char *)_protocol->sItf.pucRxData);
+						BusDbg.printf((const char*)"[Device] Received full (%s) + short ID (%d) od Yody, odesilam zpet (%dB), addr=%d\n\r", (char *)_protocol->sItf.pucRxData, lShortID, _protocol->sItf.ulRxDataSize, _protocol->sItf.usShortIdTx);
 #endif
 
 						_psID->ucLen = _protocol->sItf.ulRxDataSize;
 						memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
 
+						 _protocol->sItf.usShortIdTx = (uint16_t)SHORT_ID_YODA;
 						wait_ms(250);
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, TYPE_EXCHANGE_ID);
 						break;
 
 
 					case 44:
+						lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
 #ifdef UPPERDBG
-						BusDbg.printf("[YODA] Yoda zpetne prijal full + short ID:\n\r%s (%dB)\n\r", (char *)_protocol->sItf.pucRxData, _protocol->sItf.ulRxDataSize);
+						BusDbg.printf("[YODA] Yoda zpetne prijal full + short ID=%d (%dB)\n\r", lShortID, _protocol->sItf.ulRxDataSize);
 #endif
-						_psID->ucState = 1;	// Vychozi stav Yoda
 
-
+						// Pridani zarizeni do device listu
 						if(psDevList != NULL){
-							psDevList->AddNewDev(_protocol->sItf.pucRxData);
+							psDevList->add_new_device(_protocol->sItf.pucRxData, lShortID);
 						}
+
+						_psID->ucState = 1;	// Vychozi stav Yoda
 
 						break;
 					default:
@@ -178,7 +210,7 @@ protected:
 
 
 
-    void CallbackMainTxFinished(DataTypes ucType){
+    void callback_main_tx_finished(DataTypes ucType){
 #ifdef UPPERDBG
 		BusDbg.printf("[CallbackMainTxFinished] ucType=%d, ucState=%d\n\r", (uint8_t) ucType, _psID->ucState);
 #endif

@@ -27,6 +27,9 @@
 #endif
 
 
+#define	SHORT_ID_BASE_ADD			((uint16_t)0x0100)
+#define SHORT_ID_YODA				((uint16_t)0x00FF)
+#define SHORT_ID_BROADCAST			((uint16_t)0x0000)
 
 enum DataTypes { TYPE_USER_DATA = 1, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE = 255};
 

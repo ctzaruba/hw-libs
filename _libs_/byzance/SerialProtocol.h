@@ -26,35 +26,45 @@ protected:
 	SerialPckt *_spc;
 	Protocol<SerialPckt> *_protocol;
 	IDStructTypeDef		*_psID;
-	ProtocolUpperLayer<SerialPckt> *_pUpLayer;
+
 
 
 public:
 	ItfStructTypeDef *psItf;
+	ProtocolUpperLayer<SerialPckt> *pUpLayer;
 
 
 
     /**
      * Konstruktor tridy
      */
-    SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir){
+	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, uint16_t * pusShortIdRx){
     	_tout = new ProtocolTimeout();								// Nova instance pro timeout
     	_tout->start();												// Pustim timer
     	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);		// Vytvoreni instance seriove linky se sluzbou pckt
-#if defined(TARGET_BYZANCE_YODAG2)
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 		_protocol = new Protocol<SerialPckt>(_spc, _tout, NULL);	// Instance protokolu nad seriovou linkou
 #else
 		_protocol = new Protocol<SerialPckt>(_spc, _tout);			// Instance protokolu nad seriovou linkou
 #endif
 		psItf = &_protocol->sItf;									// Pointer pro zverejneni interfacu protokolu
-		_pUpLayer = new ProtocolUpperLayer<SerialPckt>(_protocol);
+
+		psItf->pusShortIdRx = pusShortIdRx;
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+		psItf->usShortIdTx = SHORT_ID_BROADCAST;
+#else
+		psItf->usShortIdTx = SHORT_ID_YODA;
+#endif
+		pUpLayer = new ProtocolUpperLayer<SerialPckt>(_protocol);
 
     };
 
 
 
     uint8_t AttachDevList(DeviceList * psDevList){
-    	return _pUpLayer->AttachDevList(psDevList);
+    	return pUpLayer->attach_dev_list(psDevList);
     }
 
 
@@ -102,7 +112,7 @@ public:
      */
     void StateMachine(void){
     	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
-		_pUpLayer->StateMachine();	// Vyssi nadstavby protokolu.
+		pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
     }
 };
 

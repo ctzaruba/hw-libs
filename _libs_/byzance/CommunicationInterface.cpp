@@ -2,7 +2,7 @@
 #include "rtos.h"
 #include "ProtocolTimeout.h"
 #include "CommunicationInterface.h"
-
+#include "DeviceList.h"
 
 Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 
@@ -14,21 +14,29 @@ Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 	external_spiflash 	spi_settings;
 	ExtMem 				*extmem;
 
-	SerialProtocol 		Bus1(Y05, Y04, 115200, Y03);	// Y3 = dir yoda + exp. board
+	uint16_t 			usShortIdRx = SHORT_ID_YODA;	// Device short ID
+
+	SerialProtocol 		Bus1(Y05, Y04, 115200, Y03, &usShortIdRx);	// Y3 = dir yoda + exp. board
 	DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
-	SerialProtocol 		Bus2(X11, X09, 115200, X01);	// cokoli na liste
-	WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
+	SerialProtocol 		Bus2(X11, X09, 115200, X01, &usShortIdRx);	// cokoli na liste
+	//FIXME odkomentovat WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
+
+	DeviceList			sDevList;
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	#pragma message("TARGET_BYZANCE_BUSKITG2")
-	SerialProtocol 		Bus1(PA_2, PA_3, 115200, PA_1);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
+	uint16_t 			usShortIdRx = SHORT_ID_BROADCAST;	// Device short ID
+	SerialProtocol 		Bus1(PA_2, PA_3, 115200, PA_1, &usShortIdRx);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
 	DigitalIn			bus_de(PB_7);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
-#error "Target: TARGET_BYZANCE_BUSKITG2."
+
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	#pragma message("TARGET_BYZANCE_WRLSKITG2")
-	WirelessProtocol	Wrls(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC); // WRLSKIT
+	uint16_t 			usShortIdRx = SHORT_ID_BROADCAST;	// Device short ID
+	WirelessProtocol	Wrls(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &usShortIdRx); // WRLSKIT
+
+
 #else
 	#error "Unknown target."
 #endif
@@ -77,26 +85,31 @@ void InitCommunication(void){
 	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
 	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
 	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
+	Bus1.AttachDevList(&sDevList);
 
 	Bus2.AttachRxFinished(&UartBus2_CallbackRxFinished);
 	Bus2.AttachTxFinished(&UartBus2_CallbackTxFinished);
 	Bus2.AttachRxLongData(&UartBus2_CallbackRxLongData);
 	Bus2.AttachRxLongPart(&UartBus2_CallbackRxLongPart);
 	Bus2.AttachOverFlow(&UartBus2_CallbackOverFlow);
+	Bus2.AttachDevList(&sDevList);
 
-
+	//FIXME odkomentovat
+	/*
 	Wrls.AttachRxFinished(&UartWrls_CallbackRxFinished);
 	Wrls.AttachTxFinished(&UartWrls_CallbackTxFinished);
 	Wrls.AttachRxLongData(&UartWrls_CallbackRxLongData);
 	Wrls.AttachRxLongPart(&UartWrls_CallbackRxLongPart);
 	Wrls.AttachOverFlow(&UartWrls_CallbackOverFlow);
+	Wrls.AttachDevList(&sDevList);*/
+
+
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	Bus1.AttachRxFinished(&UartBus1_CallbackRxFinished);
 	Bus1.AttachTxFinished(&UartBus1_CallbackTxFinished);
 	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
 	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
-	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	Wrls.AttachRxFinished(&UartWrls_CallbackRxFinished);
@@ -221,7 +234,8 @@ void ReflashErase(void){
 
 
 
-
+	//FIXME odkomentovat
+	/*
 	void UartWrls_CallbackRxFinished(void){
 		BusDbg.printf((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
@@ -250,7 +264,7 @@ void ReflashErase(void){
 	void UartWrls_CallbackOverFlow(void){
 		BusDbg.printf((const char*)"***** WRLS OverFlow Callback.\n\r");
 	}
-
+*/
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	void UartBus1_CallbackRxFinished(void){
@@ -334,7 +348,7 @@ void CommunicationStateMachine(void const *args){
 		#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 			Bus1.StateMachine();
 			Bus2.StateMachine();
-			Wrls.StateMachine();
+			//FIXME odkomentovat Wrls.StateMachine();
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 			Bus1.StateMachine();
 		#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
@@ -343,10 +357,9 @@ void CommunicationStateMachine(void const *args){
 			#error "Unknown target."
 		#endif
 
-		Thread::wait(250);
+		Thread::wait(50);
 	}
 }
-
 
 
 
