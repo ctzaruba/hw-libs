@@ -3,8 +3,8 @@
  */
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
-#define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)1
+#define BOOTLOADER_VERSION_MINOR	(uint8_t)0
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)0
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	5000
 
@@ -28,6 +28,7 @@ typedef enum
 #include "mbed.h"
 
 #include "intmem.h"
+#include "intmem_config.h"
 #include "build_datetime.h"
 
 /*
@@ -54,12 +55,8 @@ uint32_t MCUprogramSize = 0;
 uint32_t i = 0;
 uint32_t j = 0;
 
-
-
-/*
- * CONSTRUCTORS
- */
 #ifdef DEBUG_ENABLED
+// pro BUSKITG2 a WRLSKITG2 je TX=X11 a RX=X09
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
@@ -153,7 +150,7 @@ int main() {
 	 * usetri se tim zbytecne prepisy flashky, ktere by nastavaly pri kazdem restartu
 	 *
 	 * Version:
-	 * BYTE 0 - ASCII ZNAK 'B' (0x42)
+	 * BYTE 0 - ASCII ZNAK 'b' (0x62)
 	 * BYTE 1 - BOOTLOADER_VERSION_MAJOR
 	 * BYTE 2 - BOOTLOADER_VERSION_MINOR
 	 * BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
@@ -539,78 +536,34 @@ void bootloader_end(){
 
 void set_of_commands(){
 
-	char mqttIP[4];
-	uint32_t mqttPort = 0;
-
-	/*
-	 * SET MQTT IP
-	 * adress is expected in format XXX.XXX.XXX.XXX (pad with leading zeros)
-	 */
-	if(strncmp(serialCmd, "set_mqttip=", 11) == 0){
-		if(serialCmdLen!=26){
-			pc.printf("Wrong IP size, try pad number with leading zeros\n");
-		} else {
-			strncpy(tmpBuffer, serialCmd+11, (serialCmdLen-11));
-			tmpBuffer[(serialCmdLen-11)] = '\0'; // terminační nula
-			mqttIP[0] = (tmpBuffer[0]-0x30)*100 + (tmpBuffer[1]-0x30)*10 + tmpBuffer[2]-0x30;
-			mqttIP[1] = (tmpBuffer[4]-0x30)*100 + (tmpBuffer[5]-0x30)*10 + tmpBuffer[6]-0x30;
-			mqttIP[2] = (tmpBuffer[8]-0x30)*100 + (tmpBuffer[9]-0x30)*10 + tmpBuffer[10]-0x30;
-			mqttIP[3] = (tmpBuffer[12]-0x30)*100 + (tmpBuffer[13]-0x30)*10 + tmpBuffer[14]-0x30;
-			pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
-
-			//extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
-			pc.printf("mqttip save succesfull\n");
-		}
-
-	/*
-	 *  show saved mqtt ip
-	 */
-	} else if(strncmp(serialCmd, "get_mqttip", 10) == 0){
-
-		//extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
-		pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
-
-	// mqtt port is expected as a number
-	} else if (strncmp(serialCmd, "set_mqttport=", 13) == 0) {
-		strncpy(tmpBuffer, serialCmd+13, (serialCmdLen-9));
-		tmpBuffer[(serialCmdLen-13)] = '\0'; // terminační nula
-		mqttPort = atoi(tmpBuffer);
-		pc.printf("mqttport=%d\n", mqttPort);
-
-		//extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
-		pc.printf("mqttport save succesfull\n");
-
-	// show saved mqtt port
-	} else if(strncmp(serialCmd, "get_mqttport", 12) == 0){
-
-		//extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
-		pc.printf("mqttport=%d\n", mqttPort);
+	if(strncmp(serialCmd, "get_fullid", 10) == 0){
+		pc.printf("fullid=\n");
+		pc.printf("========================\n");
 
 	// reset
-	} else if (strncmp(serialCmd, "restart", 5) == 0){
+	} else if(strncmp(serialCmd, "restart", 5) == 0){
 		pc.printf("restarting...\n");
+		pc.printf("========================\n");
 		wait_ms(100);
 		HAL_NVIC_SystemReset();
 
 	// help
 	} else if (strncmp(serialCmd, "help", 4) == 0){
-		pc.printf("Help:\n");
-		pc.printf("set_mqttip=[addr in format xxx.xxx.xxx.xxx]\n");
-		pc.printf("get_mqttip\n");
-		pc.printf("set_mqttport=[x]\n");
-		pc.printf("get_mqttport\n");
+		pc.printf("help:\n");
 		pc.printf("get_list\n");
 		pc.printf("restart\n");
-		pc.printf("set_autobackup=[0/1]\n");
-		pc.printf("get_autobackup\n");
+		pc.printf("get_fullid\n");
 		pc.printf("help\n");
 
-	} else if (strncmp(serialCmd, "list", 4) == 0){
+	} else if (strncmp(serialCmd, "get_list", 4) == 0){
 		pc.printf("List of settings:\n");
 		pc.printf("Not implemented yet\n");
 
 	} else {
-		pc.printf("Unsupported command (%s; len=%d)\n", serialCmd, strlen(serialCmd));
+		strncpy(tmpBuffer, serialCmd, serialCmdLen);
+		tmpBuffer[serialCmdLen]=0x00; // terminační nula
+		pc.printf("Unsupported command (%s; len=%d)\n", tmpBuffer, serialCmdLen);
+		pc.printf("========================\n");
 	}
 
 }
