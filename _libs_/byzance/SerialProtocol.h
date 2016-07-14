@@ -38,41 +38,41 @@ public:
     /**
      * Konstruktor tridy
      */
-	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, uint16_t * pusShortIdRx){
+	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, uint16_t * pusMyShortI){
     	_tout = new ProtocolTimeout();								// Nova instance pro timeout
     	_tout->start();												// Pustim timer
     	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);		// Vytvoreni instance seriove linky se sluzbou pckt
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-		_protocol = new Protocol<SerialPckt>(_spc, _tout, NULL);	// Instance protokolu nad seriovou linkou
+		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI, NULL);	// Instance protokolu nad seriovou linkou
 #else
-		_protocol = new Protocol<SerialPckt>(_spc, _tout);			// Instance protokolu nad seriovou linkou
+		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI);			// Instance protokolu nad seriovou linkou
 #endif
 		psItf = &_protocol->sItf;									// Pointer pro zverejneni interfacu protokolu
-
-		psItf->pusShortIdRx = pusShortIdRx;
-
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-		psItf->usShortIdTx = SHORT_ID_BROADCAST;
-#else
-		psItf->usShortIdTx = SHORT_ID_YODA;
-#endif
 		pUpLayer = new ProtocolUpperLayer<SerialPckt>(_protocol);
-
     };
 
-
-
-    uint8_t AttachDevList(DeviceList * psDevList){
-    	return pUpLayer->attach_dev_list(psDevList);
-    }
 
 
     /**
      * Uzivatelska funkce pro odesilani dat
      */
-    uint8_t SendData(uint8_t * pucData, uint32_t ulLength){
-    	return _protocol->SendData(pucData, ulLength, TYPE_USER_DATA);
+    uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
+    	return _protocol->SendData(pucData, ulLength, usShortID);
+    }
+
+    /**
+     * Callback pro navazani sdileneho device listu
+     */
+    uint8_t AttachDevList(DeviceList * psDevList){
+    	return pUpLayer->attach_dev_list(psDevList);
+    }
+
+    /**
+     * Callback pro navazani meho sdileneho short ID
+     */
+    void AttachMyShortId(uint16_t * pusShortId){
+    	_protocol->AttachMyShortId(pusShortId);
     }
 
 
@@ -98,6 +98,9 @@ public:
     void AttachOverFlow(void (*pfCb)(void)){
     	_protocol->AttachOverFlow(pfCb);
     }
+
+
+
 
 #if defined(TARGET_BYZANCE_YODAG2)
     uint8_t SendBin(uint32_t uiExtpart, uint32_t uiLength){

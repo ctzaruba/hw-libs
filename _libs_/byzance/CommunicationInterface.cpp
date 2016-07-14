@@ -14,26 +14,26 @@ Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 	external_spiflash 	spi_settings;
 	ExtMem 				*extmem;
 
-	uint16_t 			usShortIdRx = SHORT_ID_YODA;	// Device short ID
+	uint16_t 			usMyShortId = SHORT_ID_YODA;	// Device short ID
 
-	SerialProtocol 		Bus1(Y05, Y04, 115200, Y03, &usShortIdRx);	// Y3 = dir yoda + exp. board
+	SerialProtocol 		Bus1(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
 	DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
-	SerialProtocol 		Bus2(X11, X09, 115200, X01, &usShortIdRx);	// cokoli na liste
+	SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
 	//FIXME odkomentovat WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
 
 	DeviceList			sDevList;
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	#pragma message("TARGET_BYZANCE_BUSKITG2")
-	uint16_t 			usShortIdRx = SHORT_ID_BROADCAST;	// Device short ID
-	SerialProtocol 		Bus1(PA_2, PA_3, 115200, PA_1, &usShortIdRx);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
+	uint16_t 			usMyShortId = SHORT_ID_BROADCAST;	// Device short ID
+	SerialProtocol 		Bus1(PA_2, PA_3, 115200, PA_1, &usMyShortId);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
 	DigitalIn			bus_de(PB_7);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	#pragma message("TARGET_BYZANCE_WRLSKITG2")
-	uint16_t 			usShortIdRx = SHORT_ID_BROADCAST;	// Device short ID
+	uint16_t 			usMyShortId = SHORT_ID_BROADCAST;	// Device short ID
 	WirelessProtocol	Wrls(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &usShortIdRx); // WRLSKIT
 
 
@@ -80,6 +80,7 @@ void InitExtFlash(void){
  */
 void InitCommunication(void){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	//Bus1.AttachMyShortId(&usMyShortId);
 	Bus1.AttachRxFinished(&UartBus1_CallbackRxFinished);
 	Bus1.AttachTxFinished(&UartBus1_CallbackTxFinished);
 	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
@@ -87,6 +88,8 @@ void InitCommunication(void){
 	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
 	Bus1.AttachDevList(&sDevList);
 
+
+	//Bus2.AttachMyShortId(&usMyShortId);
 	Bus2.AttachRxFinished(&UartBus2_CallbackRxFinished);
 	Bus2.AttachTxFinished(&UartBus2_CallbackTxFinished);
 	Bus2.AttachRxLongData(&UartBus2_CallbackRxLongData);
@@ -94,14 +97,17 @@ void InitCommunication(void){
 	Bus2.AttachOverFlow(&UartBus2_CallbackOverFlow);
 	Bus2.AttachDevList(&sDevList);
 
+
 	//FIXME odkomentovat
 	/*
+	//Wrls.AttachMyShortId(&usMyShortId);
 	Wrls.AttachRxFinished(&UartWrls_CallbackRxFinished);
 	Wrls.AttachTxFinished(&UartWrls_CallbackTxFinished);
 	Wrls.AttachRxLongData(&UartWrls_CallbackRxLongData);
 	Wrls.AttachRxLongPart(&UartWrls_CallbackRxLongPart);
 	Wrls.AttachOverFlow(&UartWrls_CallbackOverFlow);
-	Wrls.AttachDevList(&sDevList);*/
+	Wrls.AttachDevList(&sDevList);
+	*/
 
 
 
