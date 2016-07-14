@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)1
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)2
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	5000
 
@@ -170,7 +170,7 @@ int main() {
 	pc.printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 	pc.printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 	pc.printf("* \n");
-	pc.printf("* Welcome to Byzance bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+	pc.printf("* Welcome to Byzance YODAG2 bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 	pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	pc.printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
 	#endif
@@ -618,6 +618,7 @@ void set_of_commands(){
 	if(strncmp(serialCmd, "set_mqttip=", 11) == 0){
 		if(serialCmdLen!=26){
 			pc.printf("Wrong IP size, try pad number with leading zeros\n");
+			pc.printf("========================\n");
 		} else {
 			strncpy(tmpBuffer, serialCmd+11, (serialCmdLen-11));
 			tmpBuffer[(serialCmdLen-11)] = '\0'; // terminační nula
@@ -629,6 +630,7 @@ void set_of_commands(){
 
 			extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
 			pc.printf("mqttip save succesfull\n");
+			pc.printf("========================\n");
 		}
 
 	/*
@@ -638,6 +640,7 @@ void set_of_commands(){
 
 		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
 		pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+		pc.printf("========================\n");
 
 	// mqtt port is expected as a number
 	} else if (strncmp(serialCmd, "set_mqttport=", 13) == 0) {
@@ -648,22 +651,25 @@ void set_of_commands(){
 
 		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 		pc.printf("mqttport save succesfull\n");
+		pc.printf("========================\n");
 
 	// show saved mqtt port
 	} else if(strncmp(serialCmd, "get_mqttport", 12) == 0){
 
 		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 		pc.printf("mqttport=%d\n", mqttPort);
+		pc.printf("========================\n");
 
 	// reset
 	} else if (strncmp(serialCmd, "restart", 5) == 0){
 		pc.printf("restarting...\n");
+		pc.printf("========================\n");
 		wait_ms(100);
 		HAL_NVIC_SystemReset();
 
 	// help
 	} else if (strncmp(serialCmd, "help", 4) == 0){
-		pc.printf("Help:\n");
+		pc.printf("help:\n");
 		pc.printf("set_mqttip=[addr in format xxx.xxx.xxx.xxx]\n");
 		pc.printf("get_mqttip\n");
 		pc.printf("set_mqttport=[x]\n");
@@ -673,13 +679,36 @@ void set_of_commands(){
 		pc.printf("set_autobackup=[0/1]\n");
 		pc.printf("get_autobackup\n");
 		pc.printf("help\n");
+		pc.printf("========================\n");
 
-	} else if (strncmp(serialCmd, "list", 4) == 0){
+	} else if (strncmp(serialCmd, "get_list", 8) == 0){
 		pc.printf("List of settings:\n");
 		pc.printf("Not implemented yet\n");
+		pc.printf("========================\n");
+
+	} else if (strncmp(serialCmd, "set_autobackup=", 15) == 0){
+
+		uint32_t autobackup = 0;
+		strncpy(tmpBuffer, serialCmd+15, (serialCmdLen-1));
+		tmpBuffer[(serialCmdLen-15)] = '\0'; // terminační nula
+		autobackup = atoi(tmpBuffer);
+		pc.printf("autobackup=%d\n", (unsigned int)autobackup);
+		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+		pc.printf("autobackup save succesfull\n");
+		pc.printf("========================\n");
+
+
+	} else if (strncmp(serialCmd, "get_autobackup", 14) == 0){
+		uint32_t autobackup = 0;
+		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+		pc.printf("autobackup=%d\n", (unsigned int)autobackup);
+		pc.printf("========================\n");
 
 	} else {
-		pc.printf("Unsupported command (%s; len=%d)\n", serialCmd, strlen(serialCmd));
+		strncpy(tmpBuffer, serialCmd, serialCmdLen);
+		tmpBuffer[serialCmdLen]=0x00; // terminační nula
+		pc.printf("Unsupported command (%s; len=%d)\n", tmpBuffer, serialCmdLen);
+		pc.printf("========================\n");
 	}
 
 }
