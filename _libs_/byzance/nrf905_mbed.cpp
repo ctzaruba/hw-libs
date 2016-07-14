@@ -123,7 +123,7 @@ void NRF905::write_config(uint8_t *conf_buf)
  */
 void NRF905::write_default_config(void)
 {
-	#ifdef TARGET_BYZANCE_YODAG2
+	#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	uint8_t default_config[10] = {
 			0x6C,					// channel
 			0x0C,					// paPwr +10 dBm
@@ -134,7 +134,7 @@ void NRF905::write_default_config(void)
 	};
 	#endif
 
-	#ifdef TARGET_BYZANCE_WRLSKITG2
+	#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	uint8_t default_config[10] = {
 			0x6C,					// channel
 			0x0C,					// paPwr +10 dBm

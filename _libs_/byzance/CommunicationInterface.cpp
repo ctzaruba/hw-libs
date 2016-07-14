@@ -363,7 +363,7 @@ void CommunicationStateMachine(void const *args){
 			#error "Unknown target."
 		#endif
 
-		Thread::wait(50);
+		Thread::wait(2);
 	}
 }
 

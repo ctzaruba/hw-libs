@@ -16,14 +16,12 @@
 #include "rtos.h"
 #include <Timer.h>
 #include "Serial.h"
-#include "USBSerial.h"
 
 #if 0
 #include "byzance.h"
 #endif
 
 #include "extmem.h"
-#include "CommunicationInterface.h"
 
 
 
