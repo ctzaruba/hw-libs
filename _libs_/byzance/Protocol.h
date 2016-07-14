@@ -29,6 +29,8 @@ extern Serial 		BusDbg;
 
 #define 	PCKT_SIZE_ALL				(32)	// Fyzicka delka packetu na sbernici (v bytech)
 #define		PCKT_SIZE_DATA				(24)	// Pocet datovych bytu v packetu.
+#define		PCKT_ACK_LENGTH				(8)		// Celkova delka datove casti ACK packetu.
+
 #define		DATA_RX_SIZE_BUFF			(300)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
 #define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK
 #define		PCKT_BUFF_DEPTH				(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
@@ -610,11 +612,18 @@ private:
 
 
 	/**********************************************************
+	 *   ____  __  __
+	 *	|  _ \ \ \/ /
+	 *	| |_) | \  /
+	 *	|  _ <  /  \
+	 *	|_| \_\/_/\_\
+     *
 	 * Rx state machine proces pro obsluhu funkci uartu.
 	 **********************************************************/
 	void inline StateMachineRx(void){
 		uint8_t ucTimeOut, ucSomethigReceived = 0;
 		int16_t iPom;
+		uint8_t pucAckPckt[PCKT_SIZE_ALL];
 
 
 		// Poresim timeout
@@ -646,26 +655,25 @@ private:
 #ifdef PRTCLDBG
 			BusDbg.printf((const char*)"ucRxAckEveryCntr = %d/%d\n\r", i, _bus->template sPckt.ucRxAckEveryCntr);
 #endif
-			_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll[i];	// Nastavim si pointer na pouzivany Rx buffer.
+			// Nastavim si pointer na pouzivany Rx buffer.
+			_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll[i];
 
 			// Zkontrokluju neporusenost pcktu.
 			if(IsCrcOk(_bus->template sPckt.pucRxBuffFull, PCKT_SIZE_ALL) == 0){
 				#ifdef PRTCLDBG
-				BusDbg.printf((const char*)"break\n\r");
+				BusDbg.printf((const char*)"Poruseny pckt, continue\n\r");
 				#endif
 				continue;	// Tento je vadny, pokracuju dalsim.
 			}
 
 
 
-
-
 			// KONTROLA ACK
 			// Jsem v rezimu Tx (tzn. tato instance vysila data a prijima ACK)? Pokud ano, cekam na ACK pckt?
-			iPom = GetAcktPcktNum(&(_bus->template sPckt.pucRxBuffFull[7]));
+			iPom = GetAcktPcktNum(&(_bus->template sPckt.pucRxBuffFull[0]), sItf.usShortIdTx);	//7
 			if(iPom >= 0){
 #ifdef PRTCLDBG
-				BusDbg.printf((const char*)"[RX] ACK pckt, num=%d\n\r", iPom);
+				BusDbg.printf((const char*)"[RX] ACK pckt, num=%d, ShortID=%d\n\r", iPom, GetPcktId(_bus->template sPckt.pucRxBuffFull));
 #endif
 				_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
 				_bus->template sPckt.ucRxIsrFlag = 0;		// FIXME idealne bych to mel mazat az pod for cyklem
@@ -686,7 +694,7 @@ private:
 					StateMachineTxCompleted(1);
 				}
 				return;
-			}
+			}else{
 
 
 			// Kontrola, jestli packet vubec je pro tento device.
@@ -696,7 +704,7 @@ private:
 #endif
 				continue;
 			}
-
+	}
 
 			// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
 			iPom = GetPcktCntr(_bus->template sPckt.pucRxBuffFull);
@@ -757,9 +765,9 @@ private:
 
 
 		// Odeslu ACK potvrzujici posledni pckt (pouze 1x za N pcktu).
-		uint8_t pole[PCKT_SIZE_ALL];
-		CreateAckPckt(pole, _bus->template sPckt.uiRxIDLast, (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
-		_bus->template	SendPckt((uint8_t *)pole, PCKT_SIZE_ALL);
+		//CreateAckPckt(pucAckPckt, _bus->template sPckt.uiRxIDLast, (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
+		CreateAckPckt(pucAckPckt, *(sItf.pusMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
+		_bus->template	SendPckt((uint8_t *)pucAckPckt, PCKT_SIZE_ALL);
 #ifdef PRTCLDBG
 		BusDbg.printf((const char*)"[RX] ACK send (%d, %d)\n\r", sData.lLastValidAckNum, (uint16_t)(ulPcktCnt - 1));
 #endif
@@ -1010,6 +1018,16 @@ private:
 
 
 
+	/**
+	 * Funkce vytvori jeden datovy packet s definovanou strukturou.
+	 * @param pucPckt - pointer na misto v pameti, kam bude vysledny packet ulozen
+	 * @param uiID - Short ID prijemce dat
+	 * @param uiLenLength - celkova delka dat (napric vsemi packetu, kdyz jsou data rozdelena na vice packetu), v Bytech
+	 * @param uiLenCntr - pocitadlo packetu, tj. poradove cislo packetu. Zacina od nuly.
+	 * @param pucData - pointer na cista data k odeslani
+	 * @param uiDataLength - kolik z cistych dat se nakopiruje do packetu (pozor, ma vliv na delku packetu a nejde o celkovou delku dat)
+	 * @param ucType - typ prenasenych dat
+	 */
 	void CreateDataPckt(uint8_t * pucPckt, uint16_t uiID, uint32_t uiLenLength, uint32_t uiLenCntr, uint8_t* pucData, uint16_t uiDataLength, DataTypes ucType) {
 		uint32_t uiPom;
 
@@ -1023,34 +1041,51 @@ private:
 		pucPckt[4] = (uint8_t) ((uiPom >> 8) & 0xFF);
 		pucPckt[5] = (uint8_t) ((uiPom >> 0) & 0xFF);
 
-		// pucPckt[6] - bez vyuziti
 		pucPckt[6] = (uint8_t)ucType;	// Typ prenasenych dat
 
 		memcpy(&pucPckt[7], pucData, uiDataLength);
 
 		pucPckt[31] = CalcCrc(pucPckt, PCKT_SIZE_ALL - 1);
 
-		//#ifdef PRTCLDBG
+//#ifdef PRTCLDBG
 		BusDbg.printf("[CreateDataPckt] uiID=%d, uiLenLength=%d, uiLenCntr=%d/%d, uiDataLength=%d, CRC=0x%2X\n\r", uiID, uiLenLength, uiLenCntr, GetPcktCntAll(pucPckt), uiDataLength,  pucPckt[31]);
-		//#endif
+//#endif
 	}
 
 
+	/**
+	 * Funkce vygeneruje ACK packet dle zadanych parametru.
+	 * Struktura packetu je stejna jako u ostatnich packetu, jen datova cast je touto funkci definovana.
+	 * @param pucPckt - pointer na misto v pameti, kam bude vysledny packet ulozen
+	 * @param uiID - FIXME
+	 * @param uiRxExpectedPcktNum - cislo packetu, na ktery posilam ACK (= uiLenCntr potvrzovaneho pcktu)
+	 * @param ucType - typ prenasenych dat
+	 */
 	void CreateAckPckt(uint8_t * pucPckt, uint16_t uiID, uint32_t uiRxExpectedPcktNum, DataTypes ucType){
 		static uint8_t pucTxt[PCKT_SIZE_DATA];
+
 		pucTxt[0] = 'A';
 		pucTxt[1] = 'C';
 		pucTxt[2] = 'K';
 		pucTxt[3] = (uint8_t) ((uiRxExpectedPcktNum >> 8) & 0xFF);   // MSB;
 		pucTxt[4] = (uint8_t) ((uiRxExpectedPcktNum >> 0) & 0xFF);
-		pucTxt[5] = 0;	// Dal uz muze byt cokoliv
+		pucTxt[5] = (uint8_t) ((uiID >> 8) & 0xFF);   // MSB;
+		pucTxt[6] = (uint8_t) ((uiID >> 0) & 0xFF);
+		pucTxt[7] = 0;	// Dal uz muze byt cokoliv
 //#ifdef PRTCLDBG
 		BusDbg.printf((const char*)"ACK-");
 //#endif
-		CreateDataPckt(pucPckt, uiID, 6, 0, (uint8_t *)pucTxt, 6, ucType);
+		CreateDataPckt(pucPckt, SHORT_ID_ACK, PCKT_ACK_LENGTH, 0, (uint8_t *)pucTxt, PCKT_ACK_LENGTH, ucType);
 	}
 
-	// Pokud je ACK packet v poradku, vrati nulu. Pokud chyba, vraci 1.
+
+
+	/*
+	 * Pokud je ACK packet v poradku, vrati nulu. Pokud chyba, vraci 1.
+	 * @param pucPcktData - pointer na cely packet
+	 * @param uiExpectedCntr - overovane cislo packetu
+	 *
+	 */
 	int16_t ValidateAckPckt(uint8_t * pucPcktData, uint16_t uiExpectedCntr) {
 		//BusDbg.printf((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
 
@@ -1063,14 +1098,29 @@ private:
 		return -1;
 	}
 
-	int16_t GetAcktPcktNum(uint8_t * pucPcktData){
+
+	/**
+	 * Zkontroluje, jestli packet splnuje strukturu ACK packetu a vraci cislo potvrzovaneho datoveho packetu.
+	 * Offset 7 je posun v packetu na datovou cast, jednotlive byty pak odpovidaji strukture definovane v CreateAckPckt()
+	 * @param pucPcktData - pointer na cely packet
+	 */
+	int16_t GetAcktPcktNum(uint8_t * pucPcktData, uint16_t usExpectedShortId){
 		//BusDbg.printf((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
 
-		if(((pucPcktData[0] != 'A') || (pucPcktData[1] != 'C') || (pucPcktData[2] != 'K'))){
-			//BusDbg.printf((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
+		if(((pucPcktData[0 + 7] != 'A') || (pucPcktData[1 + 7] != 'C') || (pucPcktData[2 + 7] != 'K'))
+				|| (GetPcktLength(pucPcktData) != PCKT_ACK_LENGTH)){
+				//|| (((pucPcktData[5 + 7] << 8)+ pucPcktData[6 + 7]) != usExpectedShortId)){
+
+
+			//BusDbg.printf((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n\r", ((pucPcktData[5 + 7] << 8) + pucPcktData[6 + 7]), usExpectedShortId);
 			return -1;
 		}
-		return (int16_t)((pucPcktData[3] << 8) + pucPcktData[4]);
+
+		if((((pucPcktData[5 + 7] << 8)+ pucPcktData[6 + 7]) != usExpectedShortId)){
+			BusDbg.printf((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n\r", ((pucPcktData[5 + 7] << 8) + pucPcktData[6 + 7]), usExpectedShortId);
+			return -1;
+		}
+		return (int16_t)((pucPcktData[3 + 7] << 8) + pucPcktData[4 + 7]);
 	}
 
 
