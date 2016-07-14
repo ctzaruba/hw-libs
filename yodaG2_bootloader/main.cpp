@@ -39,6 +39,7 @@ typedef  void (*pFunction)(void);
 void jump(void);
 void bootloader_end();
 void set_of_commands();
+static void print_mac_address(void);
 
 /*
  * VARIABLES
@@ -78,6 +79,8 @@ DigitalIn usrBtn(USER_BUTTON);
 
 // pointer na objekt externi pameti
 ExtMem *extmem;
+
+static char mac_addr[19];
 
 /*
  * TODO: pokud v tomto místě deklaruju nějaký RTOS thread,
@@ -173,6 +176,9 @@ int main() {
 	pc.printf("* Welcome to Byzance YODAG2 bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 	pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	pc.printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
+	pc.printf("* MAC address is ");
+	print_mac_address();
+	pc.printf("\n");
 	#endif
 
 	/*
@@ -674,6 +680,7 @@ void set_of_commands(){
 		pc.printf("get_mqttip\n");
 		pc.printf("set_mqttport=[x]\n");
 		pc.printf("get_mqttport\n");
+		pc.printf("get_mac\n");
 		pc.printf("get_list\n");
 		pc.printf("restart\n");
 		pc.printf("set_autobackup=[0/1]\n");
@@ -704,6 +711,12 @@ void set_of_commands(){
 		pc.printf("autobackup=%d\n", (unsigned int)autobackup);
 		pc.printf("========================\n");
 
+	} else if (strncmp(serialCmd, "get_mac", 7) == 0){
+		pc.printf("mac=");
+		print_mac_address();
+		pc.printf("\n");
+		pc.printf("========================\n");
+
 	} else {
 		strncpy(tmpBuffer, serialCmd, serialCmdLen);
 		tmpBuffer[serialCmdLen]=0x00; // terminační nula
@@ -711,6 +724,25 @@ void set_of_commands(){
 		pc.printf("========================\n");
 	}
 
+}
+
+static void print_mac_address(void) {
+    char mac[6];
+    int startAddress = (0x1FFF7800) + (BYZANCE_OTP_MAC_ADDRESS_SECTOR*32);
+    int macOffset =  0;
+    while(macOffset < (32-6)) {
+        if ((*(volatile char *)(startAddress + macOffset)) != 0x00) {
+            break;
+        }
+        ++macOffset;
+    }
+    mac[0] = *(volatile char *)(startAddress + macOffset + 0);
+    mac[1] = *(volatile char *)(startAddress + macOffset + 1);
+    mac[2] = *(volatile char *)(startAddress + macOffset + 2);
+    mac[3] = *(volatile char *)(startAddress + macOffset + 3);
+    mac[4] = *(volatile char *)(startAddress + macOffset + 4);
+    mac[5] = *(volatile char *)(startAddress + macOffset + 5);
+    pc.printf("%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
 void jump(void){
