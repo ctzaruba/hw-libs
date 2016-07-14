@@ -322,9 +322,9 @@ int MQTT::Client<Network, Timer, a, b>::sendPacket(int length, Timer& timer)
     int rc = FAILURE,
         sent = 0;
         
-    while (sent < length && !timer.expired())
+    while (sent < length)/* && !timer.expired())*/
     {
-        rc = ipstack.write(&sendbuf[sent], length - sent, timer.left_ms());
+        rc = ipstack.write(&sendbuf[sent], length - sent, 1500);/*timer.left_ms());*/
         if (rc < 0)  // there was an error writing the data
             break;
         sent += rc;
@@ -389,6 +389,9 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::readPacket(Timer& tim
     int len = 0;
     int rem_len = 0;
 	//int read = 0;
+
+    //TODO: promyslet, jestli timer.left_ms nedat natvrdo na 1500,
+    // stejne jako je to u sendPacket
 
     /* 1. read the header byte.  This has the packet type in it */
     if (ipstack.read(readbuf, 1, timer.left_ms()) != 1)

@@ -1,9 +1,11 @@
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 
-#ifndef _BYZANCE_YODA_H
-#define _BYZANCE_YODA_H
+#ifndef _BYZANCE_YODAG2_H
+#define _BYZANCE_YODAG2_H
 
 #include "mbed.h"
+
+#include "ByzanceLogger.h"
 #include "ByzanceDebug.h"
 
 #define BYZANCE_LIB_NAME				"LIB_YODAG2"
@@ -14,11 +16,18 @@
 #include <vector>
 #include <string>
 
-
 #include "DeviceList.h"
 
 #define MQTTCLIENT_QOS1 1
 #define MQTTCLIENT_QOS2 0
+
+
+#define MQTT_DEBUG 1
+
+#define DEBUG ByzanceLogger::debug
+#define LOG ByzanceLogger::debug
+#define WARN ByzanceLogger::debug
+#define ERROR ByzanceLogger::debug
 
 #include "MQTTEthernet.h"
 #include "MQTTClient.h"

@@ -4,6 +4,8 @@
 #include "mbed.h"
 #include "rtos.h"
 
+#include "ByzanceLogger.h"
+
 #include "ByzanceCore.h"
 #include "ByzanceMacros.h"
 

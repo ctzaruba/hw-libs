@@ -4,7 +4,7 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor
  */
-#include "main.h"
+//#include "main.h"
 #include "DeviceList.h"
 
 DeviceList::DeviceList(void){
@@ -100,8 +100,9 @@ uint32_t list_length(void){
 	 */
 	void DeviceList::print_dev_list(void){
 		char pcTxt[100];
-
+#ifdef DEVLISTSDBG
 		BusDbg.printf("Device list (full %d/%d):\n\r[##] full ID, short ID, status\n\r", usDevCnt, DEV_LIST_CAPACITY);
+#endif
 		for(uint16_t i = 0; i < DEV_LIST_CAPACITY; i++){
 			sprintf(pcTxt, "[%2d] 0x%24s   %05d   %3d\n\r", i, psList[i].pcFullID, psList[i].usShortID, (uint16_t)psList[i].eStatus);
 			BusDbg.printf(pcTxt);

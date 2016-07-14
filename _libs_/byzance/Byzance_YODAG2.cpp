@@ -1,5 +1,6 @@
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 
+#include "ByzanceLogger.h"
 #include "ByzanceCore.h"
 #include "Byzance_YODAG2.h"
 #include "ByzanceMacros.h"
@@ -19,14 +20,15 @@ uint8_t 																					Byzance::_sysLedSpeed = 5;
 
 DeviceList *Byzance::_device_list;
 
-#define MQTT_DEBUG
-
 Serial pc1(SERIAL_TX, SERIAL_RX); // tx, rx
 #define BYZANCE_DEBUG pc1.printf
 
+/*
+#define MQTT_DEBUG
 #if defined(MQTT_DEBUG)
 #define DEBUG pc1.printf
 #endif
+*/
 
 #if !defined(DEBUG)
     #define DEBUG(...) {}
@@ -54,7 +56,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_ledSysThread = new Thread(&Byzance::led_sys_thread, NULL, osPriorityLow, 1024);
 
-    BYZANCE_DEBUG("Byzance init\n");
+    //BYZANCE_DEBUG("Byzance init\n");
+    ByzanceLogger::debug("Byzance init\n");
 
 	// TODO: only fix for crystal on YodaG2
 	HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
@@ -87,7 +90,7 @@ Byzance_Err_TypeDef Byzance::connect() {
     BYZANCE_DEBUG("IP Address is %s\n", Byzance::_ipstack->getEth().getIPAddress());
     BYZANCE_DEBUG("MAC Address is %s\n", Byzance::_macAddress);
 
-    Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_ipstack);
+    Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_ipstack, 15000);
     
     //192.168.65.237:1881 // Tom
     //192.168.65.30:1881 // David
@@ -264,7 +267,7 @@ void Byzance::mqtt_thread(void const *args) {
             BYZANCE_DEBUG("_client->isConnected=1\n");
 
             int rc = 0;
-            rc = Byzance::_client->yield(5000);
+            rc = Byzance::_client->yield(100);
             BYZANCE_DEBUG("Yield state: %d\n", rc);
 
         } else {

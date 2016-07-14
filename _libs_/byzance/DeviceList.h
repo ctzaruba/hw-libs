@@ -78,7 +78,4 @@ class DeviceList{
 		DeviceItemStructTypeDef psList[DEV_LIST_CAPACITY];
 };
 
-
-
-
 #endif /* BYZANCE_DEVICELIST_H_ */
