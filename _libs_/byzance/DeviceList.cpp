@@ -4,11 +4,14 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor
  */
-//#include "main.h"
 #include "DeviceList.h"
+#ifdef DEVLISTSDBG
+	extern Serial BusDbg;
+#endif
 
 DeviceList::DeviceList(void){
 	usDevCnt = 0;
+	usShortIdCntr = 0;
 }
 
 /**
@@ -47,10 +50,11 @@ uint8_t DeviceList::add_new_device(uint8_t * pcFullID, uint16_t usShortID, Devic
 		strncpy((char *)psList[usDevCnt].pcFullID, (char *)pcFullID, FULL_ID_LENGTH);
 		psList[usDevCnt].pcFullID[FULL_ID_LENGTH] = '\0';		// Pridam ukoncovaci znak.
 
-		// Resim Short ID: kdyz takove short ID v listu neni, pouziji ho (nulu jako ID neberu)
+		// Resim Short ID: kdyz takove short ID v listu neni, pouziji ho.
 		if((is_dev_in_list(usShortID) == -1) && (usShortID != 0)){
 			psList[usDevCnt].usShortID = usShortID;		// Ulozeni short ID
 		}else{
+			lTempShortId = create_new_short_id();
 			if(lTempShortId == -1){
 				return 2;
 			}
@@ -60,12 +64,12 @@ uint8_t DeviceList::add_new_device(uint8_t * pcFullID, uint16_t usShortID, Devic
 		// Ulozeni statusu
 		psList[usDevCnt].eStatus = eStatus;
 
+#ifdef DEVLISTSDBG
+		BusDbg.printf("[AddNewDev] Device pridan na pozici %d s ID=%d\n\r", usDevCnt, psList[usDevCnt].usShortID);
+#endif
+
 		// Inkrementuju pocitadlo zaplneni
 		usDevCnt++;
-
-#ifdef DEVLISTSDBG
-		BusDbg.printf("[AddNewDev] Device pridan s ID=%d\n\r", psList[usDevCnt - 1].usShortID);
-#endif
 		return 0;
 	}else{
 #ifdef DEVLISTSDBG

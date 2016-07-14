@@ -27,6 +27,7 @@ typedef struct IDStruct{
 	uint32_t	ulLastWait;
 	uint8_t 	pcID[45];
 	uint8_t		ucLen;
+	uint32_t	ulRepeatTime;
 }IDStructTypeDef;
 
 
@@ -54,6 +55,7 @@ public:
 		srand((unsigned int)_protocol->_tout->read_ms() + GetChipSeed());
 		_psID->ulLastWait = rand() % 500;
 		_psID->ulTime = _protocol->_tout->read_ms();
+		_psID->ulRepeatTime = _psID->ulTime;
 		_psID->uiRepeatCntr = 0;
 
 		// Navazani callbacku, ktere filtruji udalosti na systemove a uzivatelske
@@ -91,17 +93,31 @@ protected:
     	BusDbg.printf((const char*)"[DeviceExchangeID] isConn=%d, repeatCntr=%d, ucState=%d\n\r", _protocol->sItf.ucIsConnected, _psID->uiRepeatCntr, _psID->ucState);
 #endif */
 
+
+
 		switch(_psID->ucState){
 			case ID_DEV_STEP_1:	// Vykonava device
-				if (_psID->uiRepeatCntr > 0){
+
+				/*if(*(_protocol->sItf.pusMyShortID) != SHORT_ID_BROADCAST){
+					return;
+				}
+
+				if((abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_psID->ulRepeatTime)) > (int32_t)1000) == 0){
+					return;
+				}
+				_psID->ulRepeatTime = _protocol->_tout->read_ms();
+
+*/
+
+				if ((_psID->uiRepeatCntr > 0)){
 					//BusDbg.printf("DeviceExchangeID - Return.\n\r");
 					return;
 				}
 
 				if((abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_psID->ulTime)) > (int32_t)_psID->ulLastWait) != 0){
-					uint16_t pom = (rand() % (64 + 4*_psID->uiRepeatCntr)) << 3;
+					uint16_t pom = (rand() % (64 + 6*_psID->uiRepeatCntr)) << 5;
 					_psID->ulTime = _protocol->_tout->read_ms();
-					if(_psID->uiRepeatCntr < 10){
+					if(_psID->uiRepeatCntr < 3){
 						_psID->uiRepeatCntr++;
 					}
 
@@ -164,7 +180,7 @@ protected:
 						_psID->pcID[_psID->ucLen + 3] = '\0';
 						_psID->ucState = ID_YODA_STEP_2;
 
-						wait_ms(250);
+						wait_ms(8);
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
 #ifdef UPPERDBG
 						BusDbg.printf((const char*)"[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, SHORT_ID_BROADCAST);
@@ -177,14 +193,14 @@ protected:
 						*(_protocol->sItf.pusMyShortID) = lShortID;	// Nastavim sam sobe novou adresu
 
 #ifdef UPPERDBG
-						BusDbg.printf((const char*)"[Device] Received full (%s) + short ID (%d) od Yody, odesilam zpet (%dB), addr=%d\n\r",
+						BusDbg.printf((const char*)"[Device] Received full (%s) + short ID (%d) od Yody, UKLADAM a odesilam zpet (%dB), addr=%d\n\r",
 								(char *)_protocol->sItf.pucRxData, lShortID, _protocol->sItf.ulRxDataSize, SHORT_ID_YODA);
 #endif
 
 						_psID->ucLen = _protocol->sItf.ulRxDataSize;
 						memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
 
-						wait_ms(250);
+						wait_ms(8);
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 						break;
 

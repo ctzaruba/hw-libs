@@ -96,7 +96,7 @@ public:
      	if(sPckt.ucRxCntr < (PCKT_SIZE_ALL - 1)){
      		sPckt.ucRxCntr++;
      	}else{
-     		if(sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH){
+     		if((sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH) || (sPckt.ucRxIsrFlag == 1)){
      			return;
      		}
      		sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.

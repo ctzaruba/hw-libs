@@ -1,35 +1,19 @@
 #include "main.h"
+#include "ProtocolDefinitions.h"
+#include "CommunicationInterface.h"
 
-
-
+	extern DeviceList sDevList;
 
 DigitalOut 		red(LED2);		//  F411RE - LED2 green = PA_5
 DigitalOut 		green(LED1);
 DigitalOut 		sys(LED_SYS);
-DigitalOut 		dbg1(Y08);
-DigitalOut 		dbg2(Y09);
 InterruptIn 	button(USER_BUTTON);
 
 uint8_t 		pucTxt[50], pucData[700];
 uint16_t 		i = 0;
 
 
-Serial 				BusDbg(RPI_TX,RPI_RX);
-
-
-
-void Dbg1(uint8_t i){
-	dbg1 = i;
-}
-void Tgl1(void){
-	dbg1 = !dbg1;
-}
-void Dbg2(uint8_t i){
-	dbg2 = i;
-}
-void Tgl2(void){
-	dbg2 = !dbg2;
-}
+Serial 			BusDbg(RPI_TX,RPI_RX);
 
 
 
@@ -46,7 +30,7 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 
 void ButtonFun(void){
-	uint32_t uiLen = 650;
+	uint32_t uiLen = 27;
 	red = !red;
 	wait_ms(250);
 
@@ -54,8 +38,11 @@ void ButtonFun(void){
     CreateDummyData(pucData, uiLen);
 
    	//Wrls.SendData(pucData, uiLen);
-    //Bus2.SendData(pucData, uiLen);
-    Bus2.SendBin(0, uiLen);
+    Bus1.SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 1);
+    //Bus2.SendBin(0, uiLen);pcID
+
+
+    sDevList.print_dev_list();
 }
 
 
@@ -67,7 +54,8 @@ int main() {
 	green = 0; 	red = 0; sys = 0; /*Dbg1(0); Dbg2(0);*/ 	wait(0.2);
 	button.rise(&ButtonFun);
 	BusDbg.baud(115200);
-	BusDbg.printf("YODA 2G - protokol test.\n\r");
+	GetChipID((char *)pucTxt);
+	BusDbg.printf("YODA 2G  - protokol test - %s,\n\rChip ID: 0x%s (%d)\n\r", __TIME__, pucTxt, GetChipSeed());
 
 	InitCommunication();
 

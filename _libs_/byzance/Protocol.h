@@ -700,7 +700,7 @@ private:
 			// Kontrola, jestli packet vubec je pro tento device.
 			if(GetPcktId(_bus->template sPckt.pucRxBuffFull) != *sItf.pusMyShortID){
 #ifdef PRTCLDBG
-				BusDbg.printf((const char*)"[RX] myID=%d, pcktID=%d.\n\r", *sItf.pusMyShortID, GetPcktId(_bus->template sPckt.pucRxBuffFull));
+				BusDbg.printf((const char*)"[RX] myID=%d, pcktID=%d - tento pckt neni muj.\n\r", *sItf.pusMyShortID, GetPcktId(_bus->template sPckt.pucRxBuffFull));
 #endif
 				continue;
 			}
