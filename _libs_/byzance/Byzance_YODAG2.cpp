@@ -200,6 +200,18 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
+    /*
+     * DEVICE topic
+     */
+    static char deviceTopic[MQTT_MAX_TOPIC_SIZE];
+    snprintf(deviceTopic, sizeof(deviceTopic), "yoda_%s/device_in/#", Byzance::_macAddress);
+    BYZANCE_DEBUG("Going subscribe topic %s\n", deviceTopic);
+    if ((rc = Byzance::_client->subscribe(deviceTopic, MQTT::QOS1, &Byzance::mqtt_device_topic)) != 0){
+        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
+
+
     Byzance::mqtt_send_init_state();
 
     // Start thread
@@ -267,7 +279,7 @@ void Byzance::mqtt_thread(void const *args) {
             BYZANCE_DEBUG("_client->isConnected=1\n");
 
             int rc = 0;
-            rc = Byzance::_client->yield(100);
+            rc = Byzance::_client->yield(1000);
             BYZANCE_DEBUG("Yield state: %d\n", rc);
 
         } else {
@@ -870,6 +882,83 @@ void Byzance::mqtt_debug_arrived(MQTT::MessageData& md) {
 
 	snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/debug_out", Byzance::_macAddress);
 	Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
+}
+
+/*
+ * Do tohoto callbacku budou chodit vsechny zpravy z topicu yodaxxxx/device
+ */
+void Byzance::mqtt_device_topic(MQTT::MessageData& md) {
+
+	char device_fullID[32];
+	int res;
+
+	MQTT::Message &message = md.message;
+
+	// příchozí topic
+	// na druhé úrovni topic name je fullID koncového device
+	string incomming_topic_name((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+
+	// načte druhý a třetí level topicu do proměnné
+	res = ByzanceCore::get_subtopic(incomming_topic_name, device_fullID, 2);
+	if(!res){
+		// v teto chvíli je v device_fullID ulozeno device ID
+		ByzanceLogger::debug("==device_fullID=%s incomming topic==\n", device_fullID);
+
+		string incomming_payload((char*) message.payload, message.payloadlen);
+
+		/*
+		 * Do device data se uloží
+		 * 1. byte = délka topicu
+		 * 2. byte = délka payloadu
+		 * ostatní byty = za sebou topic name a payload
+		 */
+		uint8_t device_data[MQTT_MAX_PACKET_SIZE];
+		uint32_t device_data_length = 2 + incomming_topic_name.length() + incomming_payload.length();
+
+		device_data[0] = incomming_topic_name.length();
+		device_data[1] = incomming_payload.length();
+
+		memcpy(device_data+2, incomming_topic_name.c_str(), incomming_topic_name.length());
+		memcpy(device_data+2+incomming_topic_name.length(), incomming_payload.c_str(), incomming_payload.length());
+
+		Byzance::device_outcomming_message(device_fullID, device_data, device_data_length);
+
+		/*
+		 * V TETO CHVÍLI JE V device_fullID ulozeno plne ID
+		 */
+
+	} else {
+		// v teto chvíli neni v device_fullID ulozeno nic
+		// muze to byt napr. kvuli tomu, ze v topicu vubec nebylo uvedeno
+		ByzanceLogger::debug("device_fullID=error");
+	}
+
+}
+
+/*
+ * Do tohoto callbacku skoci program, pokud je serializovana zprava pro device a ceka na odeslani
+ */
+void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len){
+	ByzanceLogger::debug("dev_id=%s, payload_len=%d\n", fullID, len);
+
+	//TODO: implementovat napojeni na protokol
+}
+
+/*
+ * Do tohoto callbacku skoci program, pokud prisla zprava z device a je treba ji serializovat do MQTT syntaxe a poslat brokerovi
+ */
+void Byzance::device_incomming_message(char* fullID, uint8_t* msg, uint32_t len){
+
+	/*
+    char response_topic_name[MQTT_MAX_TOPIC_SIZE];
+	char response_payload[MQTT_MAX_PAYLOAD_SIZE];
+
+	// defaultní odchozí payload je OK
+	sprintf(response_payload,"ok");
+
+	snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/device/*", Byzance::_macAddress);
+	Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
+	*/
 
 }
 

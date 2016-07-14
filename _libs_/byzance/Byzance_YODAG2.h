@@ -85,6 +85,10 @@ protected:
     static void mqtt_commands_arrived(MQTT::MessageData& md);
     static void mqtt_config_arrived(MQTT::MessageData& md);
     static void mqtt_debug_arrived(MQTT::MessageData& md);
+    static void mqtt_device_topic(MQTT::MessageData& md);
+
+    static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);
+    static void device_incomming_message(char* fullID, uint8_t* msg, uint32_t len);
 
     /*
      * Objects pointers
