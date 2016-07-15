@@ -100,9 +100,9 @@ protected:
 
 				/*if(*(_protocol->sItf.pusMyShortID) != SHORT_ID_BROADCAST){
 					return;
-				}
+				}*/
 
-				if((abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_psID->ulRepeatTime)) > (int32_t)1000) == 0){
+				/*if((abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_psID->ulRepeatTime)) > (int32_t)1000) == 0){
 					return;
 				}
 				_psID->ulRepeatTime = _protocol->_tout->read_ms();
@@ -117,7 +117,7 @@ protected:
 				if((abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_psID->ulTime)) > (int32_t)_psID->ulLastWait) != 0){
 					uint16_t pom = (rand() % (64 + 6*_psID->uiRepeatCntr)) << 5;
 					_psID->ulTime = _protocol->_tout->read_ms();
-					if(_psID->uiRepeatCntr < 3){
+					if(_psID->uiRepeatCntr < 10){
 						_psID->uiRepeatCntr++;
 					}
 
@@ -180,9 +180,12 @@ protected:
 						_psID->pcID[_psID->ucLen + 3] = '\0';
 						_psID->ucState = ID_YODA_STEP_2;
 
-						wait_ms(8);
+						wait_ms(1);
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
-#ifdef UPPERDBG
+						_protocol->ClearRxPcktBuff();
+
+
+						#ifdef UPPERDBG
 						BusDbg.printf((const char*)"[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, SHORT_ID_BROADCAST);
 #endif
 						break;
@@ -200,12 +203,23 @@ protected:
 						_psID->ucLen = _protocol->sItf.ulRxDataSize;
 						memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
 
-						wait_ms(8);
+						wait_ms(1);
 						_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
+						_protocol->ClearRxPcktBuff();
+
 						break;
 
 
 					case ID_YODA_STEP_2:	// Vykonava YODA
+						for(uint8_t i = 0; i < 24; i++){
+							if(_psID->pcID[i] != _protocol->sItf.pucRxData[i]){
+#ifdef UPPERDBG
+						BusDbg.printf("[ID_YODA_STEP_2] Nesedi overovane full ID, zahazuju data (!= 1pckt), i=%d\n\r", i);
+#endif
+								return;
+							}
+						}
+
 						lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
 #ifdef UPPERDBG
 						BusDbg.printf("[YODA] Yoda zpetne prijal full + short ID=%d (%dB)\n\r", lShortID, _protocol->sItf.ulRxDataSize);

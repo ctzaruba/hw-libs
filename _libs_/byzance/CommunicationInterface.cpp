@@ -172,7 +172,7 @@ void ReflashErase(void){
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	void UartBus1_CallbackRxFinished(void){
-		BusDbg.printf((const char*)"***** BUS1 Rx Finished Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
+		BusDbg.printf((const char*)"***** BUS1 Rx Finished %03dB\n\r", Bus1.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Bus1.psItf->ulRxDataSize; i++){
 			BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 		}
@@ -363,7 +363,9 @@ void CommunicationStateMachine(void const *args){
 			#error "Unknown target."
 		#endif
 
-		Thread::wait(2);
+		//Thread::wait(1);
+		wait_us(200);
+		//Thread::yield();
 	}
 }
 
