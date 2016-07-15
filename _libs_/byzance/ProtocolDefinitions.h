@@ -10,12 +10,16 @@
 #define PROTOCOLDEFINITIONS_H_
 
 //#define PRTCLDBG_STATE_MACHINE
-#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu
-#define UPPERDBG		// Debug vypis vyssi vrstvy
-
+//#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu - zakomentovano, nepada
+//#define UPPERDBG		// Debug vypis vyssi vrstvy
+//#define PCKTDBG		// Debug vypis pri vtvareni pcktu
 #define DEVLISTSDBG
 
 
+// bez dubug vypisu v CreateDataPckt to spadne v device
+
+// PCKTDBG DEV - povoleny vypisi,yoda zakaz:  zasek
+// PCKTDBG DEV- povoleny vypisi,yoda povoleny:  ok
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	#define STM32_UUID ((uint32_t *)0x1FFF7A10)		// STM32F4 - RM0090.pdf
@@ -34,7 +38,5 @@
 #define SHORT_ID_BROADCAST			((uint16_t)0x0000)
 
 enum DataTypes { TYPE_USER_DATA = 1, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE = 255};
-
-
 
 #endif	// PROTOCOLDEFINITIONS_H_
