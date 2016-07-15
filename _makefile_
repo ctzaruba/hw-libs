@@ -183,6 +183,7 @@ ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_MQTT = 1
   ADD_BYZANCE = 1
   ADD_BYZANCE_DRIVERS = 1
+  ADD_PRINTF_SCANF_FLOAT = 1
 endif
 
 ifeq ($(INCLUDE_USBSERIAL), 1)
@@ -201,6 +202,10 @@ endif
 ifeq ($(ETH_SUPPORT), 0)
   ADD_ETH = 0
 endif
+
+ifeq ($(ADD_PRINTF_SCANF_FLOAT), 1)
+  LD_FLAGS += -u _printf_float -u _scanf_float
+endif         
 
 ## Include definitions begin
 
@@ -308,10 +313,6 @@ ifeq ($(CORTEX), M4)
   LD_SYS_LIBS = -lstdc++ -lsupc++ -lm -lc -lgcc -lnosys
 endif
 
-ADD_PRINTF_SCANF_FLOAT = 1
-ifeq ($(ADD_PRINTF_SCANF_FLOAT), 1)
-  LD_FLAGS += -u _printf_float -u _scanf_float
-endif
 
 CC_FLAGS += -O1
 
