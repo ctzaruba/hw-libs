@@ -32,7 +32,10 @@
 #include "MQTTEthernet.h"
 #include "MQTTClient.h"
 
-#include "extmem.h"
+#include "ExtMem.h"
+#include "IntMem.h"
+#include "extmem_config.h"
+#include "intmem_config.h"
 
 #define MQTT_MAX_TOPIC_SIZE		128
 #define MQTT_MAX_PAYLOAD_SIZE	256

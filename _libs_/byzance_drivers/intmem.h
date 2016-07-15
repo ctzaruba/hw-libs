@@ -3,7 +3,6 @@
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
 
-/* Includes ------------------------------------------------------------------*/
 #include "stm32f4xx_hal.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -37,42 +36,57 @@ enum{
 };
 
 #if defined(TARGET_BYZANCE_YODAG2)
-#ifndef USER_FLASH_END_ADDRESS
-#define USER_FLASH_END_ADDRESS        0x0807FFFF // 512 KiB
-#endif
+	#ifndef USER_FLASH_END_ADDRESS
+	#define USER_FLASH_END_ADDRESS        0x0807FFFF // 512 KiB
+	#endif
+#elif defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
+	#ifndef USER_FLASH_END_ADDRESS
+	#define USER_FLASH_END_ADDRESS        0x0803FFFF // 256 KiB
+	#endif
+#else
+	#error "Target not defined in intmem";
 #endif
 
-#if defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
-#ifndef USER_FLASH_END_ADDRESS
-#define USER_FLASH_END_ADDRESS        0x0803FFFF // 256 KiB
-#endif
-#endif
-
-/* Define the user application size */
+// Define the user application size
 #ifndef USER_FLASH_SIZE
 #define USER_FLASH_SIZE   (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS + 1)
 #endif
 
-/* Define the address from where user application will be loaded.
-   Note: the 1st sector 0x08000000-0x08003FFF is reserved for the IAP code */
+// Define the address from where user application will be loaded.
 #ifndef APPLICATION_ADDRESS
 #define APPLICATION_ADDRESS   (uint32_t)0x08010000
 #endif
 
-/* Define bitmap representing user flash area that could be write protected (check restricted to pages 8-39). */
+// Define bitmap representing user flash area that could be write protected (check restricted to pages 8-39)
+
+#if defined(TARGET_BYZANCE_YODAG2)
 #define FLASH_SECTOR_TO_BE_PROTECTED (OB_WRP_SECTOR_0 | OB_WRP_SECTOR_1 | OB_WRP_SECTOR_2 | OB_WRP_SECTOR_3 |\
                                       OB_WRP_SECTOR_4 | OB_WRP_SECTOR_5 | OB_WRP_SECTOR_6 | OB_WRP_SECTOR_7 )
+#endif
 
-/* Exported macro ------------------------------------------------------------*/
-/* Exported functions ------------------------------------------------------- */
-void              FLASH_If_Init(void);
-uint32_t          FLASH_If_Erase(uint32_t StartAddress, uint32_t EndAddress);
-uint32_t          FLASH_If_Write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLength);
-uint16_t          FLASH_If_GetWriteProtectionStatus(void);
-HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier);
+class IntMem {
+
+public:
+	static void              init(void);
+	static uint32_t          erase(uint32_t StartAddress, uint32_t EndAddress);
+	static uint32_t          write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLength);
+	static uint16_t          get_write_protection_status(void);
+	static HAL_StatusTypeDef write_protection_config(uint32_t modifier);
+
+	static char write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase);
+
+protected:
+	static uint32_t get_sector(uint32_t Address);
+
+private:
+    /*
+     * Private constructor and destructor
+     */
+
+	IntMem() {};
+	~IntMem() {};
+};
 
 #endif
 
-#endif  /* __FLASH_IF_H */
-
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
+#endif

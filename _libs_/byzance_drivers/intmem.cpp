@@ -1,65 +1,109 @@
-/* Includes ------------------------------------------------------------------*/
-#include "intmem.h"
+#include "IntMem.h"
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
-
-/* Private typedef -----------------------------------------------------------*/
-/* Private define ------------------------------------------------------------*/
-/* Private macro -------------------------------------------------------------*/
-/* Private variables ---------------------------------------------------------*/
-/* Private function prototypes -----------------------------------------------*/
-static uint32_t GetSector(uint32_t Address);
-
-/* Private functions ---------------------------------------------------------*/
 
 /**
   * @brief  Unlocks Flash for write access
   * @param  None
   * @retval None
   */
-void FLASH_If_Init(void)
+void IntMem::init(void)
 { 
-  HAL_FLASH_Unlock(); 
+	HAL_FLASH_Unlock();
 
-  /* Clear pending flags (if any) */  
-  __HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | 
-                         FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR | FLASH_FLAG_PGSERR);
+	// Clear pending flags (if any)
+	#if defined(TARGET_BYZANCE_YODAG2)
+		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR | FLASH_FLAG_PGSERR);
+	#endif
+
+	#if defined(TARGET_BYZANCE_WRLSKIT)|| defined(TARGET_BYZANCE_BUSKIT)
+		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_PGERR | FLASH_FLAG_WRPERR);
+	#endif
+
 }
 
 /**
-  * @brief  This function does an erase of all user flash area
+  * @brief  This function does
   * @param  StartAddress
   * @param  EndAddress
   * @retval 0: user flash area successfully erased
   *         1: error occurred
   */
-uint32_t FLASH_If_Erase(uint32_t StartAddress, uint32_t EndAddress)
+uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 {
-  uint32_t UserStartSector;
-  uint32_t SectorError;
-  FLASH_EraseInitTypeDef pEraseInit;
+	// there are sectors in Cortex M4 and pages in Cortex M0
 
-  uint32_t NumOfSectors = 0;
+	uint32_t start;
+	uint32_t error;
+	FLASH_EraseInitTypeDef pEraseInit;
 
-  /* Unlock the Flash to enable the flash control register access *************/ 
-  FLASH_If_Init();
-  
-  /* Get the sector where start the user flash area */
-  UserStartSector = GetSector(StartAddress);
-  NumOfSectors = (GetSector(EndAddress) - UserStartSector)+1;
-  
-  pEraseInit.TypeErase = TYPEERASE_SECTORS;
-  pEraseInit.Sector = UserStartSector;
-  pEraseInit.NbSectors = NumOfSectors;
-  pEraseInit.VoltageRange = VOLTAGE_RANGE_3;
+	uint32_t num = 0;
+
+	// Unlock the Flash to enable the flash control register access
+	IntMem::init();
+
+	#if defined(TARGET_BYZANCE_YODAG2)
+	// Get the sector where start the user flash area
+	start = IntMem::get_sector(StartAddress);
+	num = (IntMem::get_sector(EndAddress) - start)+1;
+
+	/*
+	uint32_t TypeErase;
+	Mass erase or sector Erase.
+	This parameter can be a value of @ref FLASHEx_Type_Erase
+
+	uint32_t Banks;
+	Select banks to erase when Mass erase is enabled.
+	This parameter must be a value of @ref FLASHEx_Banks
+
+	uint32_t Sector;
+	Initial FLASH sector to erase when Mass erase is disabled.
+	This parameter must be a value of @ref FLASHEx_Sectors
+
+	uint32_t NbSectors;
+	Number of sectors to be erased.
+	This parameter must be a value between 1 and (max number of sectors - value of Initial sector)
+
+	uint32_t VoltageRange;
+	The device voltage range which defines the erase parallelism
+	This parameter must be a value of @ref FLASHEx_Voltage_Range
+	*/
+
+	pEraseInit.TypeErase = TYPEERASE_SECTORS;
+	pEraseInit.Sector = start;
+	pEraseInit.NbSectors = num;
+	pEraseInit.VoltageRange = VOLTAGE_RANGE_3;
+	#endif
+
+	#if defined(TARGET_BYZANCE_WRLSKIT)|| defined(TARGET_BYZANCE_BUSKIT)
+
+	/*
+	uint32_t TypeErase;
+	TypeErase: Mass erase or page erase.
+	This parameter can be a value of @ref FLASHEx_Type_Erase
+
+	uint32_t PageAddress;
+	PageAdress: Initial FLASH page address to erase when mass erase is disabled
+	This parameter must be a number between Min_Data = FLASH_BASE and Max_Data = FLASH_BANK1_END
+
+	uint32_t NbPages;
+	NbPages: Number of pagess to be erased.
+	This parameter must be a value between Min_Data = 1 and Max_Data = (max number of pages - value of initial page)
+	*/
+
+	start = StartAddress;
+	pEraseInit.TypeErase = FLASH_TYPEERASE_PAGES;
+	pEraseInit.PageAddress = start;
+	pEraseInit.NbPages = num;
+	#endif
     
-  if (HAL_FLASHEx_Erase(&pEraseInit, &SectorError) != HAL_OK)
-  {
-     /* Error occurred while page erase */
-     return (1);
-  }
-  
-  return (0);
+	if (HAL_FLASHEx_Erase(&pEraseInit, &error) != HAL_OK)
+	{
+		// error occurred while page erase
+		return (1);
+	}
+
+	return (0);
 }
 
 /**
@@ -72,9 +116,12 @@ uint32_t FLASH_If_Erase(uint32_t StartAddress, uint32_t EndAddress)
   *         1: Error occurred while writing data in Flash memory
   *         2: Written Data in flash memory is different from expected one
   */
-uint32_t FLASH_If_Write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLength)
+uint32_t IntMem::write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLength)
 {
   uint32_t i = 0;
+
+  // Unlock the Flash to enable the flash control register access
+  //HAL_FLASH_Unlock();
 
   for (i = 0; (i < DataLength) && (FlashAddress <= (USER_FLASH_END_ADDRESS-4)); i++)
   {
@@ -98,6 +145,10 @@ uint32_t FLASH_If_Write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLeng
     }
   }
 
+  // Lock the Flash to disable the flash control register access
+  // (recommended to protect the FLASH memory against possible unwanted operation)
+  //HAL_FLASH_Lock();
+
   return (FLASHIF_OK);
 }
 
@@ -107,33 +158,33 @@ uint32_t FLASH_If_Write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLeng
   * @retval 0: No write protected sectors inside the user flash area
   *         1: Some sectors inside the user flash area are write protected
   */
-uint16_t FLASH_If_GetWriteProtectionStatus(void)
+uint16_t IntMem::get_write_protection_status(void)
 {
   uint32_t ProtectedSECTOR = 0xFFF;
   FLASH_OBProgramInitTypeDef OptionsBytesStruct;
 
-  /* Unlock the Flash to enable the flash control register access *************/
-  HAL_FLASH_Unlock();
+  // Unlock the Flash to enable the flash control register access
+  //HAL_FLASH_Unlock();
 
-  /* Check if there are write protected sectors inside the user flash area ****/
+  // Check if there are write protected sectors inside the user flash area
   HAL_FLASHEx_OBGetConfig(&OptionsBytesStruct);
 
-  /* Lock the Flash to disable the flash control register access (recommended
-     to protect the FLASH memory against possible unwanted operation) *********/
-  HAL_FLASH_Lock();
+  // Lock the Flash to disable the flash control register access
+  // (recommended to protect the FLASH memory against possible unwanted operation)
+  //HAL_FLASH_Lock();
 
-  /* Get pages already write protected ****************************************/
+  // Get pages already write protected
   ProtectedSECTOR = ~(OptionsBytesStruct.WRPSector) & FLASH_SECTOR_TO_BE_PROTECTED;
 
-  /* Check if desired pages are already write protected ***********************/
+  // Check if desired pages are already write protected
   if(ProtectedSECTOR != 0)
   {
-    /* Some sectors inside the user flash area are write protected */
+    // Some sectors inside the user flash area are write protected
     return FLASHIF_PROTECTION_WRPENABLED;
   }
   else
   { 
-    /* No write protected sectors inside the user flash area */
+    // No write protected sectors inside the user flash area
     return FLASHIF_PROTECTION_NONE;
   }
 }
@@ -143,7 +194,7 @@ uint16_t FLASH_If_GetWriteProtectionStatus(void)
   * @param  Address: Flash address
   * @retval The sector of a given address
   */
-static uint32_t GetSector(uint32_t Address)
+uint32_t IntMem::get_sector(uint32_t Address)
 {
   uint32_t sector = 0;
   
@@ -187,10 +238,9 @@ static uint32_t GetSector(uint32_t Address)
   
   #endif
   
-  // WRLSKITG2 a BUSKITG2 má 128 stejně velkých stránek
-  #if defined(TARGET_BYZANCE_WRLSKITG2)||defined(TARGET_BYZANCE_BUSKITG2)
-    // TODO: not implemented yet :)
-  #endif
+  // pro Cortex M0 tato funkce vůbec není potřeba
+  // protože se používá akorát při mazání a M0 maže po stránkách (nikoliv sektorech)
+  // a parametrem není číslo sektoru, ale přímo adresa stránky
   
   return sector;
 }
@@ -200,43 +250,51 @@ static uint32_t GetSector(uint32_t Address)
   * @param  modifier DISABLE or ENABLE the protection
   * @retval HAL_StatusTypeDef HAL_OK if change is applied.
   */
+/*
 HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
 {
-  uint32_t ProtectedSECTOR = 0xFFF;
-  FLASH_OBProgramInitTypeDef config_new, config_old;
-  HAL_StatusTypeDef result = HAL_OK;
+	uint32_t protect = 0xFFF;
+	FLASH_OBProgramInitTypeDef config_new, config_old;
+	HAL_StatusTypeDef result = HAL_OK;
+
+	// Get pages write protection status
+	HAL_FLASHEx_OBGetConfig(&config_old);
+
+	// The parameter says whether we turn the protection on or off
+	config_new.WRPState = modifier;
+
+	// We want to modify only the Write protection
+	config_new.OptionType = OPTIONBYTE_WRP;
+
+	// No read protection, keep BOR and reset settings
+	config_new.RDPLevel = OB_RDP_LEVEL_0;
+	config_new.USERConfig = config_old.USERConfig;
+	// Get pages/sectors already write protected
+
+	#if defined(TARGET_BYZANCE_YODAG2)
+	protect = config_old.WRPSector | FLASH_SECTOR_TO_BE_PROTECTED;
+	#endif
+
+	#if defined(TARGET_BYZANCE_WRLSKITG2)||defined(TARGET_BYZANCE_BUSKITG2)
+	protect = config_old.WRPPage | FLASH_PAGE_TO_BE_PROTECTED;
+	#endif
+
+  // Unlock the Flash to enable the flash control register access
+  //HAL_FLASH_Unlock();
+
+  // Unlock the Options Bytes
+  //HAL_FLASH_OB_Unlock();
   
-  /* Get pages write protection status ****************************************/
-  HAL_FLASHEx_OBGetConfig(&config_old);
-
-  /* The parameter says whether we turn the protection on or off */
-  config_new.WRPState = modifier;
-
-  /* We want to modify only the Write protection */
-  config_new.OptionType = OPTIONBYTE_WRP;
-  
-  /* No read protection, keep BOR and reset settings */
-  config_new.RDPLevel = OB_RDP_LEVEL_0;
-  config_new.USERConfig = config_old.USERConfig;  
-  /* Get pages already write protected ****************************************/
-  ProtectedSECTOR = config_old.WRPSector | FLASH_SECTOR_TO_BE_PROTECTED;
-
-  /* Unlock the Flash to enable the flash control register access *************/ 
-  HAL_FLASH_Unlock();
-
-  /* Unlock the Options Bytes *************************************************/
-  HAL_FLASH_OB_Unlock();
-  
-  config_new.WRPSector    = ProtectedSECTOR;
+  config_new.WRPSector    = protect;
   result = HAL_FLASHEx_OBProgram(&config_new);
   
   return result;
 }
+*/
 
-/**
-  * @}
-  */
+char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase){
 
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
+	return 0;
+}
 
 #endif

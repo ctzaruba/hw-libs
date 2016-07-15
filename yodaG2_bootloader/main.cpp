@@ -27,9 +27,11 @@ typedef enum
 
 #include "mbed.h"
 
-#include "extmem.h"
+#include "ExtMem.h"
+#include "IntMem.h"
 #include "extmem_config.h"
-#include "intmem.h"
+#include "intmem_config.h"
+
 #include "build_datetime.h"
 
 /*
@@ -79,6 +81,7 @@ DigitalIn usrBtn(USER_BUTTON);
 
 // pointer na objekt externi pameti
 ExtMem *extmem;
+IntMem *intmem;
 
 static char mac_addr[19];
 
@@ -158,6 +161,8 @@ int main() {
 	spi_settings.spi_csn		= PD_7;
 
 	extmem = new ExtMem(spi_settings);
+
+	//intmem = new IntMem();
 
 	/*
 	 * BOOTLOADER START
@@ -515,7 +520,7 @@ int main() {
 	#endif
 
 	// erase MCU memory for future application
-	FLASH_If_Erase((uint32_t)APPLICATION_ADDRESS, (uint32_t)(APPLICATION_ADDRESS + programSize));
+	intmem->erase((uint32_t)APPLICATION_ADDRESS, (uint32_t)(APPLICATION_ADDRESS + programSize));
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* MCU erased\n");
@@ -547,7 +552,7 @@ int main() {
 		}
 
 		// writes one page to MCU
-		FLASH_If_Write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint32_t*)ext_memory_buffer, (uint32_t)(SPIFLASH_SUBSECTOR_SIZE/(uint32_t)sizeof(uint32_t)));
+		intmem->write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint32_t*)ext_memory_buffer, (uint32_t)(SPIFLASH_SUBSECTOR_SIZE/(uint32_t)sizeof(uint32_t)));
 
 		#ifdef DEBUG_ENABLED
 		if(mode == BOOTLOADER_MODE_FLASH){

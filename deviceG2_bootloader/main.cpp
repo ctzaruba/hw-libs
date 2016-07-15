@@ -27,8 +27,11 @@ typedef enum
 
 #include "mbed.h"
 
-#include "intmem.h"
+#include "ExtMem.h"
+#include "IntMem.h"
+#include "extmem_config.h"
 #include "intmem_config.h"
+
 #include "build_datetime.h"
 
 /*
