@@ -1,6 +1,14 @@
 #include "IntMem.h"
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
+#include <stdio.h>
+#include <string.h>
+#include "stm32f0xx_hal.h"
+
+#include "mbed.h"
+
+//#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+
+Serial pc1(SERIAL_TX, SERIAL_RX);
 
 /**
   * @brief  Unlocks Flash for write access
@@ -121,7 +129,7 @@ uint32_t IntMem::write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLengt
   uint32_t i = 0;
 
   // Unlock the Flash to enable the flash control register access
-  //HAL_FLASH_Unlock();
+  HAL_FLASH_Unlock();
 
   for (i = 0; (i < DataLength) && (FlashAddress <= (USER_FLASH_END_ADDRESS-4)); i++)
   {
@@ -152,42 +160,59 @@ uint32_t IntMem::write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLengt
   return (FLASHIF_OK);
 }
 
+char IntMem::read(uint32_t part, uint32_t offset, void *data, uint32_t size){
+
+	// TODO: přidat podmínku, která kontroluje, jestli čtu v rámci FLASH paměti
+	// TODO: přidat podmínku, co kontroluje návratovou hodnotu z memcpy a případně vrátí error
+
+	memcpy((uint8_t*)data, (void*)(part+offset), size);
+
+	return 0;
+}
+
 /**
   * @brief  Returns the write protection status of user flash area.
   * @param  None
   * @retval 0: No write protected sectors inside the user flash area
   *         1: Some sectors inside the user flash area are write protected
   */
+/*
 uint16_t IntMem::get_write_protection_status(void)
 {
-  uint32_t ProtectedSECTOR = 0xFFF;
-  FLASH_OBProgramInitTypeDef OptionsBytesStruct;
+	// protected
+	uint32_t prot = 0xFFF;
+	FLASH_OBProgramInitTypeDef OptionsBytesStruct;
 
-  // Unlock the Flash to enable the flash control register access
-  //HAL_FLASH_Unlock();
+	// Unlock the Flash to enable the flash control register access
+	//HAL_FLASH_Unlock();
 
-  // Check if there are write protected sectors inside the user flash area
-  HAL_FLASHEx_OBGetConfig(&OptionsBytesStruct);
+	// Check if there are write protected sectors inside the user flash area
+	HAL_FLASHEx_OBGetConfig(&OptionsBytesStruct);
 
-  // Lock the Flash to disable the flash control register access
-  // (recommended to protect the FLASH memory against possible unwanted operation)
-  //HAL_FLASH_Lock();
+	// Lock the Flash to disable the flash control register access
+	// (recommended to protect the FLASH memory against possible unwanted operation)
+	//HAL_FLASH_Lock();
 
-  // Get pages already write protected
-  ProtectedSECTOR = ~(OptionsBytesStruct.WRPSector) & FLASH_SECTOR_TO_BE_PROTECTED;
+	// Get pages already write protected
+	#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	prot = ~(OptionsBytesStruct.WRPSector) & FLASH_SECTOR_TO_BE_PROTECTED;
+	#endif
 
-  // Check if desired pages are already write protected
-  if(ProtectedSECTOR != 0)
-  {
-    // Some sectors inside the user flash area are write protected
-    return FLASHIF_PROTECTION_WRPENABLED;
-  }
-  else
-  { 
-    // No write protected sectors inside the user flash area
-    return FLASHIF_PROTECTION_NONE;
-  }
+	prot = ~(OptionsBytesStruct.WRPPage) & FLASH_PAGE_TO_BE_PROTECTED;
+
+	// Check if desired pages are already write protected
+	if(prot != 0)
+	{
+		// Some sectors inside the user flash area are write protected
+		return FLASHIF_PROTECTION_WRPENABLED;
+	}
+	else
+	{
+		// No write protected sectors inside the user flash area
+		return FLASHIF_PROTECTION_NONE;
+	}
 }
+*/
 
 /**
   * @brief  Gets the sector of a given address
@@ -280,7 +305,7 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
 	#endif
 
   // Unlock the Flash to enable the flash control register access
-  //HAL_FLASH_Unlock();
+  HAL_FLASH_Unlock();
 
   // Unlock the Options Bytes
   //HAL_FLASH_OB_Unlock();
@@ -292,9 +317,76 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
 }
 */
 
-char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase){
+/*
+ * zatím pouze pro Cortex M0
+ * pouze pro data uložené v jedné stránce (2KiB)
+ */
+
+//#if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
+
+char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
+
+	static FLASH_EraseInitTypeDef EraseInitStruct;
+
+	uint32_t page_offset = 0;
+	uint32_t i = 0;
+	uint32_t page_error = 0;
+	uint8_t  flash_page[FLASH_PAGE_SIZE];
+
+	uint8_t znak;
+
+	// odemče FLASH
+	HAL_FLASH_Unlock();
+
+	// načte flash page do RAM
+	for(i=0; i<(FLASH_PAGE_SIZE); i++){
+		flash_page[i] =  *(__IO uint8_t *)(part+i);
+	}
+
+	page_offset = (part+offset - ADDR_MCU_FLASH_START)%ADDR_FLASH_PAGE_SIZE;
+
+	// nahradí požadovaný záznam, co se bude později zapisovat
+	memcpy(flash_page + page_offset, (uint8_t*)data, size);
+
+	// vymaže FLASH
+	EraseInitStruct.TypeErase = TYPEERASE_PAGEERASE;
+	EraseInitStruct.PageAddress = part+offset;
+	EraseInitStruct.NbPages = 1;
+
+	if (HAL_FLASHEx_Erase(&EraseInitStruct, &page_error) != HAL_OK) {
+		return HAL_ERROR;
+	}
+
+	// zapíše po 32 bitových slovech do FLASH
+	for(i=0; i<(FLASH_PAGE_SIZE/4); i+=4){
+
+		uint32_t tmp32 = 0;
+		memcpy(&tmp32, flash_page+i, 4);
+
+		// bohužel CortexM0 z nějakého debilního důvodu umí do FLASH programovat jenom 16, 32 a 64bit slova, nikoliv 8bit byte.
+		if (HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, (part+i), tmp32) != HAL_OK) {
+			return HAL_ERROR;
+		}
+	}
+
+	uint32_t tmp = 0;
+
+	// ověří, že se stránka dobře zapsala
+	for(i=0; i<(FLASH_PAGE_SIZE); i++){
+		tmp = *(__IO uint8_t *)(part+i);
+		if(flash_page[i] != tmp){
+			return HAL_ERROR;
+		}
+	}
+
+	//HAL_FLASH_Lock();
+
+	return HAL_OK;
 
 	return 0;
 }
+//#endif
 
-#endif
+//#else
+//#warning "Nedefinovany target"
+//#endif
