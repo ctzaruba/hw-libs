@@ -57,11 +57,11 @@ extern Serial 		BusDbg;
 // Struktura pro data vyuzivana v ramci jednoho packetu
 typedef struct PcktStruct{
 	uint8_t *pucRxBuff, *pucRxBuffFull;	// Pracovni buffer (ISR do neho sype data) a vyzvedavaci buffer (State machine z neho bere data).
-	uint8_t pucRxBuffA[PCKT_SIZE_ALL], pucRxBuffB[PCKT_SIZE_ALL];	// Skutecne buffery pro Rx packetu
-	uint8_t pucTxBuff[PCKT_SIZE_ALL];
+	uint8_t pucRxBuffA[PCKT_SIZE_ALL + 2], pucRxBuffB[PCKT_SIZE_ALL + 2];	// Skutecne buffery pro Rx packetu
+	uint8_t pucTxBuff[PCKT_SIZE_ALL + 2];
 	uint8_t pucTxBinBuff[BIN_BLOCK_SIZE + 10];
 
-	uint8_t pucRxBuffAll[PCKT_BUFF_DEPTH][PCKT_SIZE_ALL];
+	uint8_t pucRxBuffAll[PCKT_BUFF_DEPTH + 1][PCKT_SIZE_ALL + 2];
 	uint8_t ucAckEveryN, ucRxAckEveryCntr, ucTxAckEveryCntr;
 
 	uint8_t 	ucRxCntr;		// Pocitadlo prijatych znaku z packetu.
@@ -646,7 +646,7 @@ private:
 			// Smazani packetoveho bufferu
 			ClearRxPcktBuff();
 #ifdef PRTCLDBG
-			BusDbg.printf((const char*)"[RX] TIME_OUT buffery smazany (last valid ACK %d)\n\r", sData.lLastValidAckNum);
+			//BusDbg.printf((const char*)"[RX] TIME_OUT buffery smazany (last valid ACK %d)\n\r", sData.lLastValidAckNum);
 #endif
 		}
 
@@ -666,7 +666,7 @@ private:
 		// Projedu si vsechny Rx packety (je jich <= N).
 		for(uint8_t i = 0; i < _bus->template sPckt.ucRxAckEveryCntr; i++){
 #ifdef PRTCLDBG
-			BusDbg.printf((const char*)"ucRxAckEveryCntr = %d/%d\n\r", i, _bus->template sPckt.ucRxAckEveryCntr);
+			//BusDbg.printf((const char*)"ucRxAckEveryCntr = %d/%d\n\r", i, _bus->template sPckt.ucRxAckEveryCntr);
 #endif
 			// Nastavim si pointer na pouzivany Rx buffer.
 			_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll[i];
@@ -685,16 +685,17 @@ private:
 			// KONTROLA ACK
 			// Jsem v rezimu Tx (tzn. tato instance vysila data a prijima ACK)? Zpracovavam prichozi ACK.
 			iPom = GetAcktPcktNum(&(_bus->template sPckt.pucRxBuffFull[0]), sItf.usShortIdTx);	//7
-			if(iPom >= 0){
-#ifdef PRTCLDBG
-				BusDbg.printf((const char*)"[RX] ACK pckt, num=%d, ShortID=%d\n\r", iPom, GetPcktId(_bus->template sPckt.pucRxBuffFull));
-#endif
+			if((iPom >= 0) && (_bus->template sPckt.ucWaitForAck == 1)){
 				// Jestli jsem chytil ACK, ktere mi sice podle ShortID patri, ale ja zadne ACK necekam, zahodim ho.
 				// Muze se stat pri pridelovani ShortID po startu sbernice.
 				if(_bus->template sPckt.ucWaitForAck == 0){
 					red = 0;
 					return;
 				}
+
+#ifdef PRTCLDBG
+				BusDbg.printf((const char*)"[RX] ACK pckt, num=%d, ShortID=%d, zpracuji ho.\n\r", iPom, GetPcktId(_bus->template sPckt.pucRxBuffFull));
+#endif
 
 				_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
 				_bus->template sPckt.ucRxIsrFlag = 0;		// FIXME idealne bych to mel mazat az pod for cyklem
@@ -723,6 +724,7 @@ private:
 #ifdef PRTCLDBG
 					BusDbg.printf((const char*)"[RX] myID=%d, pcktID=%d - tento pckt neni muj.\n\r", *sItf.pusMyShortID, GetPcktId(_bus->template sPckt.pucRxBuffFull));
 #endif
+					_bus->template sPckt.ucWaitForAck = 0;	// Data nebyla pro me, necakam ACK
 					continue;
 				}
 			}
