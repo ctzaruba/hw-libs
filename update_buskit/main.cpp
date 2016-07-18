@@ -16,6 +16,134 @@ Serial 			BusDbg(SERIAL_TX, SERIAL_RX);
 
 
 
+
+
+
+
+
+
+
+#ifdef dfgdsfg
+void prvGetRegistersFromStack( uint32_t *pulFaultStackAddress ){
+/* These are volatile to try and prevent the compiler/linker optimising them
+away as the variables never actually get used.  If the debugger won't show the
+values of the variables, make them global my moving their declaration outside
+of this function. */
+volatile uint32_t r0;
+volatile uint32_t r1;
+volatile uint32_t r2;
+volatile uint32_t r3;
+volatile uint32_t r12;
+volatile uint32_t lr; /* Link register. */
+volatile uint32_t pc; /* Program counter. */
+volatile uint32_t psr;/* Program status register. */
+
+    r0 = pulFaultStackAddress[ 0 ];
+    r1 = pulFaultStackAddress[ 1 ];
+    r2 = pulFaultStackAddress[ 2 ];
+    r3 = pulFaultStackAddress[ 3 ];
+
+    r12 = pulFaultStackAddress[ 4 ];
+    lr = pulFaultStackAddress[ 5 ];
+    pc = pulFaultStackAddress[ 6 ];
+    psr = pulFaultStackAddress[ 7 ];
+
+    /* When the following line is hit, the variables contain the register values. */
+   while(1){
+	   sys = !sys;
+	   wait_ms(40);
+   }
+}
+
+
+/* The prototype shows it is a naked function - in effect this is just an
+assembly function. */
+static void HardFault_Handler( void ) __attribute__( ( naked ) );
+
+/* The fault handler implementation calls a function called
+prvGetRegistersFromStack(). */
+static void HardFault_Handler(void)
+{
+    __asm volatile
+    (
+        " tst lr, #4                                                \n"
+        " ite eq                                                    \n"
+        " mrseq r0, msp                                             \n"
+        " mrsne r0, psp                                             \n"
+        " ldr r1, [r0, #24]                                         \n"
+        " ldr r2, handler2_address_const                            \n"
+        " bx r2                                                     \n"
+        " handler2_address_const: .word prvGetRegistersFromStack    \n"
+    );
+}
+#endif
+
+
+
+/**
+   * @brief Reports the name of the source file and the source line number
+   * where the assert_param error has occurred.
+   * @param file: pointer to the source file name
+   * @param line: assert_param error line source number
+   * @retval None
+   */
+void assert_failed(uint8_t* file, uint32_t line){
+  /* USER CODE BEGIN 6 */
+  /* User can add his own implementation to report the file name and line number,
+    ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
+  /* USER CODE END 6 */
+
+	 while(1){
+		   sys = !sys;
+		   red = !red;
+		   wait_ms(60);
+	   }
+
+}
+
+
+extern "C" void HardFault_Handler() {
+
+	//register unsigned int *pc __asm("r15");
+	/*register unsigned int xpsr __asm("xpsr");
+	register unsigned int iapsr __asm("iapsr");
+	register unsigned int iepsr __asm("iepsr");
+	register unsigned int ipsr __asm("ipsr");
+
+	BusDbg.printf(">>>>>>>>>>>>>>>>>>>>>>>> Hard Fault!\npc=0x%X, pc=0x%X, pc=0x%X, pc=0x%X, pc=0x%X\n",*pc);	//, xpsr, iapsr, iepsr, ipsr);*/
+
+	BusDbg.printf(">>>>>>>>>>>>>>>>>>>>>>>> Hard Fault!\n");
+
+   while(1){
+	   sys = !sys;
+	   wait_ms(40);
+   }
+
+    //NVIC_SystemReset();
+}
+extern "C" void NMI_Handler() {
+	BusDbg.printf(">>>>>>>>>>>>>>>>>>>>>>>> NMI Fault!\n");
+    //NVIC_SystemReset();
+}
+extern "C" void MemManage_Handler() {
+	BusDbg.printf(">>>>>>>>>>>>>>>>>>>>>>>> MemManage Fault!\n");
+    //NVIC_SystemReset();
+}
+extern "C" void BusFault_Handler() {
+	BusDbg.printf(">>>>>>>>>>>>>>>>>>>>>>>> BusFault Fault!\n");
+    //NVIC_SystemReset();
+}
+extern "C" void UsageFault_Handler() {
+	BusDbg.printf(">>>>>>>>>>>>>>>>>>>>>>>> UsageFault Fault!\n");
+    //NVIC_SystemReset();
+}
+
+
+
+
+
+
+
 /* Vygeneruje testovaci data
 * @param pucData
 * @param ucLength - pocet dat v bytech
