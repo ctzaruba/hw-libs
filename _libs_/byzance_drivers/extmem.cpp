@@ -238,7 +238,7 @@ char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 	uint32_t i = 0;
 
 	for(i = 0; i<counter; i++){
-		extflash.eraseSubsector((start_index + i)*spi_settings.sector_size);
+		extflash.eraseSector((start_index + i)*spi_settings.sector_size);
 	}
 
 	return 0;
@@ -250,9 +250,6 @@ uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 	// zjistí, v jakém subsektoru se adresa nachází
 	index = address/(spi_settings.subsector_size);
 
-	// pokud data čouhají do dalšího subsektoru, tak se index inkrementuje
-	//if(address%(spi_settings.subsector_size)) index++;
-
 	return index;
 }
 
@@ -262,9 +259,6 @@ uint32_t ExtMem::calculate_sector_index(uint32_t address){
 	// zjistí, v jakém subsektoru se adresa nachází
 	index = address/(spi_settings.sector_size);
 
-	// pokud data čouhají do dalšího subsektoru, tak se index inkrementuje
-	//if(address%(spi_settings.sector_size)) index++;
-
 	return index;
 }
 
@@ -273,9 +267,6 @@ uint32_t ExtMem::calculate_page_index(uint32_t address){
 
 	// zjistí, v jakém subsektoru se adresa nachází
 	index = address/(spi_settings.page_size);
-
-	// pokud data čouhají do dalšího subsektoru, tak se index inkrementuje
-	//if(address%(spi_settings.page_size)) index++;
 
 	return index;
 }
