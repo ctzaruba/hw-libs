@@ -13,6 +13,9 @@
 TODO:
  */
 
+// !!! neni definovano pro BUSKITG2
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+
 #include "nrf905_mbed.h"
 #include "mbed.h"
 
@@ -123,7 +126,7 @@ void NRF905::write_config(uint8_t *conf_buf)
  */
 void NRF905::write_default_config(void)
 {
-	#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	#if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t default_config[10] = {
 			0x6C,					// channel
 			0x0C,					// paPwr +10 dBm
@@ -134,7 +137,7 @@ void NRF905::write_default_config(void)
 	};
 	#endif
 
-	#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+	#if defined(TARGET_BYZANCE_WRLSKITG2)
 	uint8_t default_config[10] = {
 			0x6C,					// channel
 			0x0C,					// paPwr +10 dBm
@@ -1026,4 +1029,4 @@ void NRF905::attach_CD_interrupt(T *object, void (T::*member)(void)) {
 	carrier_detect_function_pointer.attach(object, member);
 }*/
 
-
+#endif

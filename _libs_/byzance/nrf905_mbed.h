@@ -1,6 +1,9 @@
 #ifndef NRF905_mbed_h
 #define NRF905_mbed_h
 
+// neni definovano pro BUSKITG2
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+
 #include "mbed.h"
 
 typedef enum
@@ -145,6 +148,8 @@ private:
 };
 
 extern NRF905 nrf905;
+
+#endif
 
 #endif
 
