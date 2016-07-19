@@ -2,6 +2,8 @@
 #include "ExtMem.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
+
+//Serial pc2(SERIAL_TX, SERIAL_RX);
  
 ExtMem::ExtMem(struct external_spiflash settings):extflash(settings.spi_mosi, settings.spi_miso, settings.spi_sck, settings.spi_csn, settings.speed){
 
@@ -48,19 +50,29 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 
 	uint32_t zapsano = 0;
 
+	// TODO: přidat kontrolu, jestli zapisuju data v rámci rozsahu adres externí flashky
+
 	/*
 	 * PAMĚŤ JE TYPU SPI FLASH
 	 */
 	if(memtype==EXTMEM_SPIFLASH)
 	{
 
-		uint32_t blocks;
+		uint32_t blocks = 0;
 
 		if(erase==1){
-			blocks = calculate_subsector_index(part + offset + size) - calculate_subsector_index(part+offset) + 1;
+			// vypočítá počet celých subsektorů použitých k alokaci
+			blocks = calculate_subsector_index(part + offset + size) - calculate_subsector_index(part+offset);
+			// pokud data čouhají o nějaký kus přes celý násobek subsektoru, musí pracovat s celým dalším subsektorem
+			if((part+offset+size)%spi_settings.subsector_size) blocks++;
 		} else {
-			blocks = calculate_page_index(part + offset + size) - calculate_page_index(part+offset) + 1;
+			// vypočítá počet celých stránek použitých k alokaci
+			blocks = calculate_page_index(part + offset + size) - calculate_page_index(part+offset);
+			// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
+			if((part+offset+size)%spi_settings.page_size) blocks++;
 		}
+
+		//pc2.printf("--extmem write %d blocks\n", blocks);
 
 		for(i = 0; i<blocks; i++){
 
@@ -88,6 +100,8 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 			// subsektor ve externí paměti se přemaže
 			// subsektor se zapíše do externí paměti
 			if(erase==1){
+        // todo: nešlo by toto nějak optimalizovat?!
+        // např. místo extflash přímo číst touto třídou bez cyklu?!
 				for(j=0; j<(spi_settings.subsector_size/spi_settings.page_size); j++){
 					//mem.printf("zapis::::cteni stranky %02d od adresy 0x%08X\n", j, calculate_subsector_begin(zacatek_zapisu) + j*256);
 					extflash.read(calculate_subsector_begin(zacatek_zapisu) + j*spi_settings.page_size, subsectorBuffer + j*spi_settings.page_size, spi_settings.page_size);
@@ -141,9 +155,6 @@ char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32
 
 	uint32_t i = 0;
 
-	//uint32_t zacatek_dat = part+offset;
-	//uint32_t konec_dat = part + offset + size;
-
 	uint32_t zacatek_cteni;
 	uint32_t konec_cteni;
 	uint32_t delka_cteni;
@@ -152,13 +163,22 @@ char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32
 
 	zacatek_cteni = part+offset;
 
+	// TODO: přidat kontrolu, jestli čtu data v rámci rozsahu adres externí flashky
+
 	/*
 	 * PAMĚŤ JE TYPU SPI FLASH
 	 */
 	if(memtype==EXTMEM_SPIFLASH)
 	{
 
-		uint32_t blocks = calculate_page_index(part + offset + size) - calculate_page_index(part+offset) + 1;
+		uint32_t blocks = 0;
+
+		// vypočítá počet celých stránek použitých k čtení
+		blocks = calculate_page_index(part + offset + size) - calculate_page_index(part+offset);
+		// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
+		if((part+offset+size)%spi_settings.page_size) blocks++;
+
+		//pc2.printf("--extmem read %d blocks\n", blocks);
 
 		for(i = 0; i<blocks; i++){
 
