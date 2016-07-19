@@ -135,6 +135,8 @@ void received_char() {
 int main() {
 
 	ledRed = 1;
+	ledSys = 0;
+	ledGrn = 0;
 
 	#ifdef DEBUG_ENABLED
 	pc.baud(115200);
@@ -403,12 +405,6 @@ int main() {
 	 * AUTO BACKUP
 	 */
 
-	//flag_autobackup = 1;
-	//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
-
-	//MCUprogramSize = 0;
-	//extmem.write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &MCUprogramSize, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
-
 	// nacte si autobackup flag
 	extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
@@ -417,7 +413,7 @@ int main() {
 	#endif
 
 	// autobackup is ON
-	if(flag_autobackup == 1)
+	if(flag_autobackup)
 	{
 		#ifdef DEBUG_ENABLED
 		pc.printf("ON\n");
@@ -609,6 +605,7 @@ void bootloader_end(){
 	pc.printf("***************************************************************\n");
 
 	ledRed = 0;
+	ledSys = 0;
 	ledGrn = 0;
 
 	wait_ms(10);
@@ -622,11 +619,27 @@ void set_of_commands(){
 	char mqttIP[4];
 	uint32_t mqttPort = 0;
 
-	/*
-	 * SET MQTT IP
-	 * adress is expected in format XXX.XXX.XXX.XXX (pad with leading zeros)
-	 */
-	if(strncmp(serialCmd, "set_mqttip=", 11) == 0){
+	// help
+	if (strncmp(serialCmd, "help", 4) == 0){
+		pc.printf("*** available commands ***\n");
+		pc.printf("help\n");
+		pc.printf("set_mqttip=[addr in format xxx.xxx.xxx.xxx]\n");
+		pc.printf("get_mqttip\n");
+		pc.printf("set_mqttport=[x]\n");
+		pc.printf("get_mqttport\n");
+		pc.printf("set_mac=[addr in format XX:XX:XX:XX:XX:XX]\n");
+		pc.printf("get_mac\n");
+		pc.printf("set_autobackup=[0/1]\n");
+		pc.printf("get_autobackup\n");
+		pc.printf("intmem_format\n");
+		pc.printf("extmem_format\n");
+		pc.printf("get_list\n");
+		pc.printf("restart\n");
+		pc.printf("========================\n");
+
+	// sets mqtt broker ip address
+	// adress is expected in format XXX.XXX.XXX.XXX (pad with leading zeros)
+	} else if(strncmp(serialCmd, "set_mqttip=", 11) == 0){
 		if(serialCmdLen!=26){
 			pc.printf("Wrong IP size, try pad number with leading zeros\n");
 			pc.printf("========================\n");
@@ -644,11 +657,8 @@ void set_of_commands(){
 			pc.printf("========================\n");
 		}
 
-	/*
-	 *  show saved mqtt ip
-	 */
+	// prints mqtt broker ip address
 	} else if(strncmp(serialCmd, "get_mqttip", 10) == 0){
-
 		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
 		pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
 		pc.printf("========================\n");
@@ -664,42 +674,27 @@ void set_of_commands(){
 		pc.printf("mqttport save succesfull\n");
 		pc.printf("========================\n");
 
-	// show saved mqtt port
+	// shows saved mqtt port
 	} else if(strncmp(serialCmd, "get_mqttport", 12) == 0){
-
 		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 		pc.printf("mqttport=%d\n", mqttPort);
 		pc.printf("========================\n");
 
-	// reset
-	} else if (strncmp(serialCmd, "restart", 5) == 0){
-		pc.printf("restarting...\n");
-		pc.printf("========================\n");
-		wait_ms(100);
-		HAL_NVIC_SystemReset();
-
-	// help
-	} else if (strncmp(serialCmd, "help", 4) == 0){
-		pc.printf("help:\n");
-		pc.printf("set_mqttip=[addr in format xxx.xxx.xxx.xxx]\n");
-		pc.printf("get_mqttip\n");
-		pc.printf("set_mqttport=[x]\n");
-		pc.printf("get_mqttport\n");
-		pc.printf("get_mac\n");
-		pc.printf("get_list\n");
-		pc.printf("restart\n");
-		pc.printf("set_autobackup=[0/1]\n");
-		pc.printf("get_autobackup\n");
-		pc.printf("help\n");
+	// sets autobackup flag saved in external memory
+	} else if (strncmp(serialCmd, "set_mac", 7) == 0){
+		pc.printf("mac=");
+		pc.printf("not implemented yet\n");
 		pc.printf("========================\n");
 
-	} else if (strncmp(serialCmd, "get_list", 8) == 0){
-		pc.printf("List of settings:\n");
-		pc.printf("Not implemented yet\n");
+	// prints autobackup flag saved in external memory
+	} else if (strncmp(serialCmd, "get_mac", 7) == 0){
+		pc.printf("mac=");
+		print_mac_address();
+		pc.printf("\n");
 		pc.printf("========================\n");
 
+	// sets autobackup flag saved in external memory
 	} else if (strncmp(serialCmd, "set_autobackup=", 15) == 0){
-
 		uint32_t autobackup = 0;
 		strncpy(tmpBuffer, serialCmd+15, (serialCmdLen-1));
 		tmpBuffer[(serialCmdLen-15)] = '\0'; // terminační nula
@@ -709,18 +704,44 @@ void set_of_commands(){
 		pc.printf("autobackup save succesfull\n");
 		pc.printf("========================\n");
 
-
+	// prints autobackup flag saved in external memory
 	} else if (strncmp(serialCmd, "get_autobackup", 14) == 0){
 		uint32_t autobackup = 0;
 		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 		pc.printf("autobackup=%d\n", (unsigned int)autobackup);
 		pc.printf("========================\n");
 
-	} else if (strncmp(serialCmd, "get_mac", 7) == 0){
-		pc.printf("mac=");
-		print_mac_address();
-		pc.printf("\n");
+	// formats internal memory except of bootloader
+	} else if (strncmp(serialCmd, "intmem_format", 13) == 0){
+		pc.printf("formatting... It can take few seconds; wait until done:\n");
+		pc.printf("Not implemented yet\n");
+		pc.printf("done!\n");
 		pc.printf("========================\n");
+
+	// formats whole external memory
+	} else if (strncmp(serialCmd, "extmem_format", 13) == 0){
+		pc.printf("formatting %d sectors", SPIFLASH_SECTORS);
+
+		for(i=0; i<SPIFLASH_SECTORS; i++){
+			extmem->erase_sectors(i, 1);
+			pc.printf(".");
+		}
+
+		pc.printf("\ndone!\n");
+		pc.printf("========================\n");
+
+	// list of all settings
+	} else if (strncmp(serialCmd, "get_list", 8) == 0){
+		pc.printf("List of settings:\n");
+		pc.printf("Not implemented yet\n");
+		pc.printf("========================\n");
+
+	// reset
+	} else if (strncmp(serialCmd, "restart", 5) == 0){
+		pc.printf("restarting...\n");
+		pc.printf("========================\n");
+		wait_ms(100);
+		HAL_NVIC_SystemReset();
 
 	} else {
 		strncpy(tmpBuffer, serialCmd, serialCmdLen);

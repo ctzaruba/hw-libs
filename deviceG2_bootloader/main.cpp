@@ -125,6 +125,8 @@ void received_char() {
 int main() {
 
 	ledRed = 1;
+	ledSys = 0;
+	ledGrn = 0;
 
 	#ifdef DEBUG_ENABLED
 	pc.baud(115200);
@@ -324,7 +326,7 @@ int main() {
 		bootloader_end();
 	}
 
-	// external memory is erased
+	// internal memory is erased
 	else if(program_size_new == 0xFFFFFFFF)
 	{
 		#ifdef DEBUG_ENABLED
@@ -415,7 +417,9 @@ int main() {
 		IntMem::write_config_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer1, ADDR_FLASH_PAGE_SIZE);
 		IntMem::write_config_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer0, ADDR_FLASH_PAGE_SIZE);
 
-		pc.printf("page=%d done\n", i);
+		pc.printf("* page=%d swapped\n", i);
+
+		ledGrn = !ledGrn;
 	}
 
 	/*
@@ -459,6 +463,7 @@ void bootloader_end(){
 	pc.printf("***************************************************************\n");
 
 	ledRed = 0;
+	ledSys = 0;
 	ledGrn = 0;
 
 	wait_ms(10);
@@ -469,29 +474,42 @@ void bootloader_end(){
 
 void set_of_commands(){
 
-	if(strncmp(serialCmd, "get_fullid", 10) == 0){
-		pc.printf("fullid=\n");
+	// help
+	if (strncmp(serialCmd, "help", 4) == 0){
+		pc.printf("*** available commands ***\n");
+		pc.printf("help\n");
+		pc.printf("get_fullid\n");
+		pc.printf("intmem_format\n");
+		pc.printf("get_list\n");
+		pc.printf("restart\n");
 		pc.printf("========================\n");
 
-	// reset
+	// prints device full id
+	} else if(strncmp(serialCmd, "get_fullid", 10) == 0){
+		pc.printf("fullid=not implemented yet\n");
+		pc.printf("========================\n");
+
+	// formats internal memory except of bootloader
+	} else if (strncmp(serialCmd, "intmem_format", 13) == 0){
+		pc.printf("formatting... It can take few seconds; wait until done:\n");
+		pc.printf("Not implemented yet\n");
+		pc.printf("done!\n");
+		pc.printf("========================\n");
+
+	// list of all settings
+	} else if (strncmp(serialCmd, "get_list", 4) == 0){
+		pc.printf("List of settings:\n");
+		pc.printf("Not implemented yet\n");
+		pc.printf("========================\n");
+
+	// restart
 	} else if(strncmp(serialCmd, "restart", 5) == 0){
 		pc.printf("restarting...\n");
 		pc.printf("========================\n");
 		wait_ms(100);
 		HAL_NVIC_SystemReset();
 
-	// help
-	} else if (strncmp(serialCmd, "help", 4) == 0){
-		pc.printf("help:\n");
-		pc.printf("get_list\n");
-		pc.printf("restart\n");
-		pc.printf("get_fullid\n");
-		pc.printf("help\n");
-
-	} else if (strncmp(serialCmd, "get_list", 4) == 0){
-		pc.printf("List of settings:\n");
-		pc.printf("Not implemented yet\n");
-
+	// unsupported command
 	} else {
 		strncpy(tmpBuffer, serialCmd, serialCmdLen);
 		tmpBuffer[serialCmdLen]=0x00; // terminační nula
