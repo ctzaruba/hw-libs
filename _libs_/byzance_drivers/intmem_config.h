@@ -15,10 +15,10 @@
 
 typedef enum
 {
-	INTPART_BOOTLOADER       = (uint32_t)0x08000000, // begin of MCU flash + 0 b
-	INTPART_DEVICE_FIRMWARE	 = (uint32_t)0x08010000, // begin of MCU flash + 64 KiB
-	INTPART_BACKUP_FIRMWARE	 = (uint32_t)0x08027800, // begin of MCU flash + 64 KiB + 94 KiB
-  INTPART_CONFIG            = (uint32_t)0x0803F000,	// begin of MCU flash + 64 KiB + 94 KiB + 94 KiB
+	INTPART_BOOTLOADER		= (uint32_t)0x08000000, // begin of MCU flash + 0 b
+	INTPART_DEVICE_FIRMWARE	= (uint32_t)0x08010000, // begin of MCU flash + 64 KiB
+	INTPART_BACKUP_FIRMWARE	= (uint32_t)0x08027800, // begin of MCU flash + 64 KiB + 94 KiB
+	INTPART_CONFIG			= (uint32_t)0x0803F000,	// begin of MCU flash + 64 KiB + 94 KiB + 94 KiB
 } Intmem_TypeDef;
  
 /*

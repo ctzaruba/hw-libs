@@ -1,9 +1,20 @@
 #ifndef INTMEM_H
 #define INTMEM_H
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
+//#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT) || defined(TARGET_BYZANCE_BUSKIT)
 
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 #include "stm32f4xx_hal.h"
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#include "stm32f0xx_hal.h"
+#else
+#error "Target not defined in IntMem.h"
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT) || defined(TARGET_BYZANCE_BUSKIT)
+// byzance
+#include "ByzanceLogger.h"
+#endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #define ADDR_FLASH_SECTOR_0     ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */
@@ -16,9 +27,11 @@
 #define ADDR_FLASH_SECTOR_7     ((uint32_t)0x08060000) /* Base @ of Sector 7, 128 Kbyte */
 #endif
 
-#if defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 #define ADDR_FLASH_PAGE_SIZE  2048
 #endif
+
+#define ADDR_MCU_FLASH_START ((uint32_t)0x08000000)
 
 enum 
 {
@@ -35,11 +48,11 @@ enum{
   FLASHIF_PROTECTION_RDPENABLED   = 0x4,
 };
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	#ifndef USER_FLASH_END_ADDRESS
 	#define USER_FLASH_END_ADDRESS        0x0807FFFF // 512 KiB
 	#endif
-#elif defined(TARGET_BYZANCE_WRLSKIT)  || defined(TARGET_BYZANCE_BUSKIT)
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	#ifndef USER_FLASH_END_ADDRESS
 	#define USER_FLASH_END_ADDRESS        0x0803FFFF // 256 KiB
 	#endif
@@ -70,10 +83,11 @@ public:
 	static void              init(void);
 	static uint32_t          erase(uint32_t StartAddress, uint32_t EndAddress);
 	static uint32_t          write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLength);
+	static char 			read(uint32_t part, uint32_t offset, void *data, uint32_t size);
 	static uint16_t          get_write_protection_status(void);
 	static HAL_StatusTypeDef write_protection_config(uint32_t modifier);
 
-	static char write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase);
+	static char write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size);
 
 protected:
 	static uint32_t get_sector(uint32_t Address);
@@ -89,4 +103,4 @@ private:
 
 #endif
 
-#endif
+//#endif
