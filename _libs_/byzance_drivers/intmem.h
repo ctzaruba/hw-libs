@@ -1,20 +1,26 @@
 #ifndef INTMEM_H
 #define INTMEM_H
 
-//#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT) || defined(TARGET_BYZANCE_BUSKIT)
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 #include "stm32f4xx_hal.h"
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 #include "stm32f0xx_hal.h"
 #else
 #error "Target not defined in IntMem.h"
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKIT) || defined(TARGET_BYZANCE_BUSKIT)
+/*
+// ByzanceLogger jde pouzit pouze pokud je kompilovana i byzance knihovna
+// v bootloaderu byzance knihovna neni - > ByzanceLogger je k nicemu
+#if (defined(TARGET_BYZANCE_YODAG2) && !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)) || \
+	(defined(TARGET_BYZANCE_WRLSKITG2) && !defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)) || \
+	(defined(TARGET_BYZANCE_BUSKITG2) && !defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER))
 // byzance
 #include "ByzanceLogger.h"
 #endif
+*/
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #define ADDR_FLASH_SECTOR_0     ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */
@@ -70,6 +76,10 @@ enum{
 #define APPLICATION_ADDRESS   (uint32_t)0x08010000
 #endif
 
+#ifndef FLASH_BEGIN_ADDRESS
+#define FLASH_BEGIN_ADDRESS   (uint32_t)0x08000000
+#endif
+
 // Define bitmap representing user flash area that could be write protected (check restricted to pages 8-39)
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -92,6 +102,9 @@ public:
 protected:
 	static uint32_t get_sector(uint32_t Address);
 
+	static uint32_t calculate_page_index(uint32_t address);
+	static inline uint32_t calculate_page_begin(uint32_t address);
+
 private:
     /*
      * Private constructor and destructor
@@ -99,8 +112,11 @@ private:
 
 	IntMem() {};
 	~IntMem() {};
+
+	//char IntMem::_page_buffer[FLASH_PAGE_SIZE];
+	//char* _page_buffer;
 };
 
 #endif
 
-//#endif
+#endif

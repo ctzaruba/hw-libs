@@ -1,14 +1,20 @@
 #include "IntMem.h"
 
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
+
 #include <stdio.h>
 #include <string.h>
+
+// Cortex M0 targets
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 #include "stm32f0xx_hal.h"
 
+// Cortex M3F targets
+#elif defined(TARGET_BYZANCE_YODAG2)
+#include "stm32f4xx_hal.h"
+#endif
+
 #include "mbed.h"
-
-//#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-
-Serial pc1(SERIAL_TX, SERIAL_RX);
 
 /**
   * @brief  Unlocks Flash for write access
@@ -51,9 +57,6 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	IntMem::init();
 
 	#if defined(TARGET_BYZANCE_YODAG2)
-	// Get the sector where start the user flash area
-	start = IntMem::get_sector(StartAddress);
-	num = (IntMem::get_sector(EndAddress) - start)+1;
 
 	/*
 	uint32_t TypeErase;
@@ -77,13 +80,17 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	This parameter must be a value of @ref FLASHEx_Voltage_Range
 	*/
 
+	// Get the sector where starts the user flash area
+	start = IntMem::get_sector(StartAddress);
+	num = (IntMem::get_sector(EndAddress) - start)+1;
+
 	pEraseInit.TypeErase = TYPEERASE_SECTORS;
 	pEraseInit.Sector = start;
 	pEraseInit.NbSectors = num;
 	pEraseInit.VoltageRange = VOLTAGE_RANGE_3;
 	#endif
 
-	#if defined(TARGET_BYZANCE_WRLSKIT)|| defined(TARGET_BYZANCE_BUSKIT)
+	#if defined(TARGET_BYZANCE_WRLSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2)
 
 	/*
 	uint32_t TypeErase;
@@ -100,6 +107,11 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	*/
 
 	start = StartAddress;
+	num = (EndAddress - StartAddress)/ADDR_FLASH_PAGE_SIZE;
+	if((EndAddress - StartAddress)%ADDR_FLASH_PAGE_SIZE) num++;
+
+	pc1.printf("intmem maze = %d stranek od %08X\n", num, StartAddress);
+
 	pEraseInit.TypeErase = FLASH_TYPEERASE_PAGES;
 	pEraseInit.PageAddress = start;
 	pEraseInit.NbPages = num;
@@ -164,7 +176,7 @@ char IntMem::read(uint32_t part, uint32_t offset, void *data, uint32_t size){
 
 	// TODO: přidat podmínku, která kontroluje, jestli čtu v rámci FLASH paměti
 	// TODO: přidat podmínku, co kontroluje návratovou hodnotu z memcpy a případně vrátí error
-
+	//pc1.printf("Ctu %d bytu od adresy 0x%08X\n", size, part+offset);
 	memcpy((uint8_t*)data, (void*)(part+offset), size);
 
 	return 0;
@@ -270,6 +282,25 @@ uint32_t IntMem::get_sector(uint32_t Address)
   return sector;
 }
 
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+/**
+  * @brief  Gets the sector of a given address
+  * @param  Address: Flash address
+  * @retval The sector of a given address
+  */
+uint32_t IntMem::calculate_page_index(uint32_t address)
+{
+	uint32_t index = 0;
+	index = (address-FLASH_BEGIN_ADDRESS)/(ADDR_FLASH_PAGE_SIZE);
+
+	return index;
+}
+
+inline uint32_t IntMem::calculate_page_begin(uint32_t address){
+	return ((address/(ADDR_FLASH_PAGE_SIZE)*ADDR_FLASH_PAGE_SIZE));
+}
+#endif
+
 /**
   * @brief  Configure the write protection status of user flash area.
   * @param  modifier DISABLE or ENABLE the protection
@@ -319,26 +350,127 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
 
 /*
  * zatím pouze pro Cortex M0
- * pouze pro data uložené v jedné stránce (2KiB)
  */
 
-//#if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 
 char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
 
 	static FLASH_EraseInitTypeDef EraseInitStruct;
 
-	uint32_t page_offset = 0;
-	uint32_t i = 0;
-	uint32_t page_error = 0;
-	uint8_t  flash_page[FLASH_PAGE_SIZE];
-
-	uint8_t znak;
+	// zde by mela byt kontrola, jestli data patri do FLASH, nebo ne
 
 	// odemče FLASH
 	HAL_FLASH_Unlock();
 
+	static char _page_buffer[FLASH_PAGE_SIZE];
+
+	uint32_t i = 0;
+	uint32_t j = 0;
+
+	uint32_t zacatek_zapisu;
+	uint32_t konec_zapisu;
+	uint32_t delka_zapisu;
+
+	zacatek_zapisu = part+offset;
+
+	uint32_t page_error = 0;
+
+	uint32_t nahrazeni_zacatek = 0;
+	uint32_t zapsano = 0;
+
+	uint32_t pocet_stranek;
+
+	// vypočítá počet celých stránek použitých k alokaci
+	pocet_stranek = calculate_page_index(part + offset + size) - calculate_page_index(part+offset);
+	// pokud data čouhají o nějaký kus přes celý násobek stránek, musí pracovat s celou další stránkou
+	if(((part + offset + size)-FLASH_BEGIN_ADDRESS)%FLASH_PAGE_SIZE) pocet_stranek++;
+
+	/*
+	pc1.printf("FLASH_PAGE_SIZE = %d\n", FLASH_PAGE_SIZE);
+	pc1.printf("Pocet stranek = %d\n", pocet_stranek);
+	pc1.printf("zacatek_zapisu = 0x%08X\n", zacatek_zapisu);
+	*/
+
+	for(i=0; i<pocet_stranek; i++){
+
+		//pc1.printf("...\n");
+
+		// pokud je konec čtení jinde, než na konci STRÁNKY
+		if((part + offset + size)<=calculate_page_begin(zacatek_zapisu)+FLASH_PAGE_SIZE){
+			konec_zapisu = part + offset + size;
+		} else {
+			konec_zapisu = calculate_page_begin(zacatek_zapisu)+FLASH_PAGE_SIZE;
+		}
+
+		//pc1.printf("konec_zapisu = 0x%08x\n", konec_zapisu);
+
+		delka_zapisu = konec_zapisu - zacatek_zapisu;
+
+		/*
+		pc1.printf("delka zapisu = %d\n", delka_zapisu);
+		pc1.printf("zacatek_subsektoru = 0x%08X\n", calculate_page_begin(zacatek_zapisu));
+		*/
+
+		// zde se nacte stranka
+		IntMem::read(calculate_page_begin(zacatek_zapisu), 0, _page_buffer, FLASH_PAGE_SIZE);
+
+		// zde se premaze stranka
+		EraseInitStruct.TypeErase = TYPEERASE_PAGEERASE;
+		EraseInitStruct.PageAddress = calculate_page_begin(zacatek_zapisu);
+		EraseInitStruct.NbPages = 1;
+
+		if (HAL_FLASHEx_Erase(&EraseInitStruct, &page_error) != HAL_OK) {
+			return HAL_ERROR;
+		}
+
+		// zde se prepise stranka
+		nahrazeni_zacatek = zacatek_zapisu - calculate_page_begin(zacatek_zapisu);
+		//pc1.printf("nahrazeni_zacatek = %d\n", nahrazeni_zacatek);
+		memcpy((_page_buffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
+
+		// zde se zapise stranka po 32 bitových slovech do FLASH
+		for(j=0; j<(FLASH_PAGE_SIZE/4); j++){
+
+			uint32_t tmp32 = 0;
+			memcpy(&tmp32, _page_buffer+j*4, 4);
+
+			// bohužel CortexM0 z nějakého debilního důvodu umí do FLASH programovat jenom 16, 32 a 64bit slova, nikoliv 8bit byte.
+			// což vlastně nevadí, protože je to takto aspoň rychlejší
+			if (HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, calculate_page_begin(zacatek_zapisu)+j*4, tmp32) != HAL_OK) {
+				return HAL_ERROR;
+			}
+		}
+
+		//pc1.printf("Zapsano\n");
+
+		uint32_t tmp;
+		// zde se zkontroluje zapsana cast dat
+		for(j=0; j<(delka_zapisu); j++){
+			tmp = *(__IO uint8_t *)(zacatek_zapisu+j);
+			if(_page_buffer[nahrazeni_zacatek + j] != tmp){
+				return HAL_ERROR;
+			}
+		}
+
+		//pc1.printf("kontrola OK\n");
+
+		zapsano += delka_zapisu;
+		zacatek_zapisu += delka_zapisu;
+
+		/*
+		pc1.printf("zapsano = %d\n", zapsano);
+		pc1.printf("zacatek_zapisu = 0x%08X\n", zacatek_zapisu);
+		*/
+
+	}
+
+	//pc1.printf("-----------------------\n");
+
+
+	/*
 	// načte flash page do RAM
+	// todo: tady může být čtecí funkce
 	for(i=0; i<(FLASH_PAGE_SIZE); i++){
 		flash_page[i] =  *(__IO uint8_t *)(part+i);
 	}
@@ -358,13 +490,13 @@ char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint3
 	}
 
 	// zapíše po 32 bitových slovech do FLASH
-	for(i=0; i<(FLASH_PAGE_SIZE/4); i+=4){
+	for(i=0; i<(FLASH_PAGE_SIZE/4); i++){
 
 		uint32_t tmp32 = 0;
-		memcpy(&tmp32, flash_page+i, 4);
+		memcpy(&tmp32, flash_page+i*4, 4);
 
 		// bohužel CortexM0 z nějakého debilního důvodu umí do FLASH programovat jenom 16, 32 a 64bit slova, nikoliv 8bit byte.
-		if (HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, (part+i), tmp32) != HAL_OK) {
+		if (HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, (part+i*4), tmp32) != HAL_OK) {
 			return HAL_ERROR;
 		}
 	}
@@ -378,15 +510,15 @@ char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint3
 			return HAL_ERROR;
 		}
 	}
+	*/
 
 	//HAL_FLASH_Lock();
 
 	return HAL_OK;
 
-	return 0;
 }
-//#endif
+#endif
 
-//#else
-//#warning "Nedefinovany target"
-//#endif
+#else
+#error "Nedefinovany target"
+#endif

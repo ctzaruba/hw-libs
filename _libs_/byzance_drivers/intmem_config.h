@@ -30,37 +30,31 @@ Offset a velikost (v bytech) flashFlagu v interní paměti
 /*
 Offset a velikost proměnné (v bytech) normálního firmware
 */ 
-#define INTMEM_OFFSET_MAIN_FIRMWARE_SIZE   (uint32_t)4
-#define INTMEM_SIZEOF_MAIN_FIRMWARE_SIZE   (uint32_t)4
+#define INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE   (uint32_t)4
+#define INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE   (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) záložního firmware
 */ 
-#define INTMEM_OFFSET_BACKUP_FIRMWARE_SIZE   (uint32_t)8
-#define INTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE   (uint32_t)4
+#define INTMEM_OFFSET_NEW_FIRMWARE_SIZE   (uint32_t)8
+#define INTMEM_SIZEOF_NEW_FIRMWARE_SIZE   (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) normálního firmware
 */ 
-#define INTMEM_OFFSET_MAIN_FIRMWARE_CRC   (uint32_t)16
-#define INTMEM_SIZEOF_MAIN_FIRMWARE_CRC   (uint32_t)4
+#define INTMEM_OFFSET_ACTUAL_FIRMWARE_CRC   (uint32_t)16
+#define INTMEM_SIZEOF_ACTUAL_FIRMWARE_CRC   (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) záložního firmware
 */ 
-#define INTMEM_OFFSET_BACKUP_FIRMWARE_CRC   (uint32_t)20
-#define INTMEM_SIZEOF_BACKUP_FIRMWARE_CRC   (uint32_t)4
-
-/*
-Offset a velikost (v bytech) aktuální binárky v mikrokontroléru
-*/
-#define INTMEM_OFFSET_MCU_FIRMWARE_SIZE		(uint32_t)48
-#define INTMEM_SIZEOF_MCU_FIRMWARE_SIZE		(uint32_t)4
+#define INTMEM_OFFSET_NEW_FIRMWARE_CRC   (uint32_t)20
+#define INTMEM_SIZEOF_NEW_FIRMWARE_CRC   (uint32_t)4
 
 /*
 Offset a velikost (v bytech) verze bootloaderu
 */
-// BYTE 0 - ASCII ZNAK 'B' (0x42)
+// BYTE 0 - ASCII ZNAK 'b' (0x62) // YODA má velké 'B', device má malé 'b'
 // BYTE 1 - BOOTLOADER_VERSION_MAJOR
 // BYTE 2 - BOOTLOADER_VERSION_MINOR
 // BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
@@ -71,7 +65,7 @@ Offset a velikost (v bytech) verze bootloaderu
 Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 */
 // build ID je max. 64 bitove pole ASCII znaku ukoncene znakem /0
-#define INTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)1024
+#define INTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)100
 #define INTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
 
 #endif
