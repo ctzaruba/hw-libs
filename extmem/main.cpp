@@ -1,24 +1,32 @@
 #include "mbed.h"
 #include "byzance.h"
-#include "extmem.h"
+#include "ExtMem.h"
  
-Serial pc(SERIAL_TX, SERIAL_RX);
+#define DATA_SIZE		0
+#define DATA_ITERATION	1
+#define DATA_PART		PART_MAIN_FIRMWARE
+#define DATA_OFFSET		0
+#define DATA_AUTOERASE	false // default
 
-DigitalOut myled(LED1);
+char buffer_read[DATA_SIZE];
+char buffer_write[DATA_SIZE];
 
+// nutne pro predmazani
+uint32_t subsector_begin 	= 0;
+uint32_t subsector_counter	= 0;
+
+// nutne pro normalni beh
 uint32_t i 			= 0;
 uint32_t j 			= 0;
 uint32_t size		= 0;
 uint32_t bytes_ok	= 0;
 uint32_t bytes_err	= 0;
 
-#define DATA_SIZE		10000
-#define DATA_ITERATION	20
-#define DATA_OFFSET		1234
-#define DATA_AUTOERASE	false // default
-
-char readBuffer[DATA_SIZE];
-char writeBuffer[DATA_SIZE];
+// konstruktory
+Serial pc(SERIAL_TX, SERIAL_RX);
+DigitalOut ledSys(LED_SYS);
+DigitalOut ledRed(LED_RED);
+DigitalOut ledGrn(LED_GRN);
 
 int main() {
 
@@ -55,35 +63,38 @@ int main() {
 	} else {
 		pc.printf("Auto erase is OFF!\n");
 
-		uint32_t subsectorBegin = 0;
-		subsectorBegin = extmem.calculate_subsector_index(PART_EXTFIRMWARE);
-		uint32_t subsectorCnt = extmem.calculate_subsector_index(PART_EXTFIRMWARE+size) - extmem.calculate_subsector_index(PART_EXTFIRMWARE) + 1;
+		subsector_begin = extmem.calculate_subsector_index(DATA_PART+DATA_OFFSET);
+		// vypočítá počet celých subsektorů použitých k alokaci
+		subsector_counter = extmem.calculate_subsector_index(DATA_PART+DATA_OFFSET+size) - extmem.calculate_subsector_index(DATA_PART+DATA_OFFSET);
+		// pokud data čouhají o nějaký kus přes celý násobek subsektoru, musí pracovat s celým dalším subsektorem
+		if((DATA_PART+DATA_OFFSET+size)%spi_settings.subsector_size) subsector_counter++;
 
-		pc.printf("Erasing %d sectors from sector with number %d\n", subsectorCnt, subsectorBegin);
-		pc.printf("Erasing %d bytes from address 0x%08X\n", subsectorCnt*4096, subsectorBegin*4096);
+		// TODO: nahradit 4096 za prislusny define
+		pc.printf("Erasing %d subsector(s) from subsectors with number %d\n", subsector_counter, subsector_begin);
+		pc.printf("Erasing %d byte(s) from address 0x%08X\n", subsector_counter*4096, subsector_begin*4096);
 
-		extmem.erase_subsectors(subsectorBegin, subsectorCnt);
+		extmem.erase_subsectors(subsector_begin, subsector_counter);
 
 	}
 
 	// generate data
 	for(i=0; i<DATA_SIZE; i++){
-		writeBuffer[i] = i;
+		buffer_write[i] = i;
 	}
 
 	// write data
 	for(i=0; i<DATA_ITERATION; i++){
 		pc.printf("Pass %04d/%04d: Writing %d bytes of data!\n", i, DATA_ITERATION, DATA_SIZE);
-		extmem.write_data(PART_EXTFIRMWARE, DATA_OFFSET + i*DATA_SIZE, writeBuffer, DATA_SIZE, DATA_AUTOERASE);
+		extmem.write_data(DATA_PART, DATA_OFFSET + i*DATA_SIZE, buffer_write, DATA_SIZE, DATA_AUTOERASE);
 	}
 
 	// read data
 	for(i=0; i<DATA_ITERATION; i++){
 		pc.printf("Pass %04d/%04d: Reading %d bytes of data!\n", i, DATA_ITERATION, DATA_SIZE);
-		extmem.read_data(PART_EXTFIRMWARE, DATA_OFFSET + i*DATA_SIZE, readBuffer, DATA_SIZE);
+		extmem.read_data(DATA_PART, DATA_OFFSET + i*DATA_SIZE, buffer_read, DATA_SIZE);
 
 		for(j=0; j<DATA_SIZE; j++){
-			if(readBuffer[j] == j%256){
+			if(buffer_read[j] == j%256){
 				bytes_ok++;
 			} else {
 				bytes_err++;
@@ -97,11 +108,23 @@ int main() {
 
 	pc.printf("---------------------------\n");
 
-	while(1){
+	// pokud test probehl spravne, blika SYS+GRN
+	// pokud se spatne zapsal alespon jediny chybny byte, blika SYS+RED
 
-        myled = 1;
+	while(1){
+		if(bytes_err){
+			ledRed = 1;
+		} else {
+			ledGrn = 1;
+		}
+		ledSys = 1;
 		wait_ms(200);
-        myled = 0;
+		if(bytes_err){
+			ledRed = 0;
+		} else {
+			ledGrn = 0;
+		}
+		ledSys = 0;
         wait_ms(200);
 	}
 
