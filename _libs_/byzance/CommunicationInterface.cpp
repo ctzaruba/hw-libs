@@ -5,7 +5,7 @@
 #include "DeviceList.h"
 
 Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
-
+//Ticker flipper;
 
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
@@ -128,8 +128,10 @@ void InitCommunication(void){
 #endif
 
 
+
+
 	CommThread = new Thread(CommunicationStateMachine);
-	CommThread->set_priority(osPriorityAboveNormal);
+	CommThread->set_priority(osPriorityHigh);
 }
 
 
@@ -350,9 +352,10 @@ void ReflashErase(void){
  * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
  */
 void CommunicationStateMachine(void const *args){
+//void CommunicationStateMachine(void){
 	while(true){
 		#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-			Bus1.StateMachine();
+			//Bus1.StateMachine();
 			Bus2.StateMachine();
 			//FIXME odkomentovat Wrls.StateMachine();
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
@@ -363,7 +366,9 @@ void CommunicationStateMachine(void const *args){
 			#error "Unknown target."
 		#endif
 
-		Thread::wait(2);
+
+		wait_ms(2);
+		//Thread::wait(10);
 		//wait_us(200);
 		//Thread::yield();
 	}

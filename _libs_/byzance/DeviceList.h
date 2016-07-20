@@ -66,9 +66,8 @@ class DeviceList{
 		// zjistí dlouhou adresu zarizeni na konkretni pozici
 		uint8_t* device_on_pos(uint32_t pos);
 
-	#ifdef DEVLISTSDBG
+
 		void print_dev_list(void);
-	#endif
 
 	protected:
 		uint16_t	usDevCnt;		// Pocet obsazenych pozic v listu.

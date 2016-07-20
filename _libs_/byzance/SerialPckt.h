@@ -22,29 +22,8 @@
 #include "ProtocolTimeout.h"
 #include "Protocol.h"
 
-// Struktura pro data vyuzivana v ramci jednoho packetu
-/* typedef struct PcktStruct{
-	uint8_t *pucRxBuff, *pucRxBuffFull;	// Pracovni buffer (ISR do neho sype data) a vyzvedavaci buffer (State machine z neho bere data).
-	uint8_t pucRxBuffA[PCKT_SIZE_ALL], pucRxBuffB[PCKT_SIZE_ALL];	// Skutecne buffery pro Rx packetu
-	uint8_t pucTxBuff[PCKT_SIZE_ALL];
-	uint8_t pucTxBinBuff[BIN_BLOCK_SIZE + 10 ];
-
-	uint8_t pucRxBuffAll[PCKT_BUFF_DEPTH][PCKT_SIZE_ALL];
-	uint8_t ucAckEveryN, ucRxAckEveryCntr, ucTxAckEveryCntr;
-
-	uint8_t 	ucRxCntr;		// Pocitadlo prijatych znaku z packetu.
-	uint16_t 	uiRxIDLast;		// ID packetu.
-	uint8_t 	ucRxIsrFlag;	// Flag pro vyzvednuti noveho pcktu (1 = pckt pripraven k vyzvednuti).
-	uint8_t		ucWaitForAck;	// Info ridici prijimani ACK u instance, ktera prave odesla data.
-	uint16_t	uiTxID;
-}PcktStructTypeDef;	*/
-
-
-
-
 
 // ROZSIRENA TRIDA Serial embedu
-
 class SerialPckt : public Serial{
 protected:
 	DigitalOut *_dir;
@@ -52,7 +31,7 @@ protected:
 public:
 	PcktStructTypeDef sPckt;
 	ProtocolTimeout *pTout;
-	uint8_t	ucTxActive;
+	volatile uint8_t	ucTxActive;
 
 
 	// Konstruktor tridy
@@ -91,12 +70,24 @@ public:
 
 
     void ISR(void){
+
+    	extern DigitalOut 		red;
+
+    	red = 1;
+
+
+
+
      	sPckt.pucRxBuff[sPckt.ucRxCntr] =  Serial::getc();  // Vyzvednu a smazu ISR flag
 
      	if(sPckt.ucRxCntr < (PCKT_SIZE_ALL - 1)){
      		sPckt.ucRxCntr++;
      	}else{
+     		//BusDbg.printf("ISR:%d\n\r", sPckt.ucRxCntr);
+
+
      		if((sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH) || (sPckt.ucRxIsrFlag == 1)){
+     			red = 0;
      			return;
      		}
      		sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
@@ -110,7 +101,9 @@ public:
      	}
 
      	pTout->lRxTout = pTout->read_ms();
+     	 red = 0;
      }
+
 
 
 };

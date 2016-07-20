@@ -78,6 +78,7 @@
 
 void InitCommunication(void);
 void CommunicationStateMachine(void const *args);
+//void CommunicationStateMachine(void);
 
 
 

@@ -10,10 +10,23 @@
 #define PROTOCOLDEFINITIONS_H_
 
 //#define PRTCLDBG_STATE_MACHINE
-#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu - zakomentovano, nepada
+//#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu - zakomentovano, nepada
 //#define UPPERDBG		// Debug vypis vyssi vrstvy
 //#define PCKTDBG		// Debug vypis pri vtvareni pcktu
-//#define DEVLISTSDBG
+#define DEVLISTSDBG
+//#define PRTCLDBG_XX
+//#define PRTCLDBG_YY
+//#define PRTCLDBG_AA
+//#define PRTCLDBG_DD
+
+
+//YODA on prtcdbg,  PRTCLDBG_XX on, dev PRTCLDBG on,  PRTCLDBG_XX off - jede
+//YODA on prtcdbg,  PRTCLDBG_XX on, dev PRTCLDBG off, PRTCLDBG_XX on - NEjede
+//YODA off prtcdbg, PRTCLDBG_XX on, dev PRTCLDBG on,  PRTCLDBG_XX on - NEjede
+//YODA on prtcdbg, PRTCLDBG_XX off, dev PRTCLDBG on,  PRTCLDBG_XX on - jede
+
+//PRTCLDBG_YY
+
 
 
 // bez dubug vypisu v CreateDataPckt to spadne v device
