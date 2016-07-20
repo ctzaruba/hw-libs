@@ -15,13 +15,15 @@ uint32_t bytes_err	= 0;
 
 // handle with care the data offset
 // you can damage main program in MCU
-#define DATA_SIZE		10000
+#define DATA_SIZE		2048
 #define DATA_ITERATION	20
-#define DATA_OFFSET		1234
+#define DATA_OFFSET		0
 #define DATA_AUTOERASE	false // default
 
 char readBuffer[DATA_SIZE];
 char writeBuffer[DATA_SIZE];
+
+uint32_t chyba = 0;
 
 int main() {
 
@@ -33,23 +35,22 @@ int main() {
 
 	char res = 0;
 
-	char writebuffer[20];
-	char readbuffer[20];
-
-	for(i=0; i<20; i++){
-		writebuffer[i] = 0xFF;
+	for(i=0; i<DATA_SIZE; i++){
+		writeBuffer[i] = i+0xAA;
 	}
 
-	res = IntMem::write_config_data(INTPART_CONFIG, 0, writebuffer, sizeof(writebuffer));
+	res = IntMem::write_config_data(INTPART_DEVICE_FIRMWARE, DATA_OFFSET, writeBuffer, DATA_SIZE);
 	if(res){
 		pc.printf("Chyba zapisu\n");
 	}
 
-	res = IntMem::read(INTPART_CONFIG, 0, readbuffer, sizeof(readbuffer));
+	res = IntMem::read_data(INTPART_DEVICE_FIRMWARE, DATA_OFFSET, readBuffer, DATA_SIZE);
 
-	for(i=0; i<20; i++){
-		pc.printf("read[%02d]=%d\n", i, readbuffer[i]);
+	for(i=0; i<DATA_SIZE; i++){
+		if(writeBuffer[i]!=readBuffer[i]) chyba++;
 	}
+
+	pc.printf("Test done (%d chyb).\n", chyba);
 
 	while(1){
 

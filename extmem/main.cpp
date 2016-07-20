@@ -1,10 +1,11 @@
 #include "mbed.h"
 #include "byzance.h"
 #include "ExtMem.h"
+#include "extmem_config.h"
  
 #define DATA_SIZE		0
 #define DATA_ITERATION	1
-#define DATA_PART		PART_MAIN_FIRMWARE
+#define DATA_PART		EXTPART_YODA_FIRMWARE
 #define DATA_OFFSET		0
 #define DATA_AUTOERASE	false // default
 

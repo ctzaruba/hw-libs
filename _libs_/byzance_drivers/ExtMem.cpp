@@ -23,7 +23,7 @@ ExtMem::ExtMem(struct external_i2ceeprom settings){
 }
 */
 
-char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32_t size, bool erase){
+char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
 
 	// subsector = nejmenší jednotka, která jde SMAZAT, např. 4 KB
 	// sector = největší jednotka, která jde smazat, např. 64 KB
@@ -44,7 +44,7 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 	uint32_t konec_zapisu;
 	uint32_t delka_zapisu;
 
-	zacatek_zapisu = part+offset;
+	zacatek_zapisu = address+offset;
 
 	uint32_t nahrazeni_zacatek = 0;
 
@@ -62,14 +62,14 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 
 		if(erase==1){
 			// vypočítá počet celých subsektorů použitých k alokaci
-			blocks = calculate_subsector_index(part + offset + size) - calculate_subsector_index(part+offset);
+			blocks = calculate_subsector_index(address + offset + size) - calculate_subsector_index(address+offset);
 			// pokud data čouhají o nějaký kus přes celý násobek subsektoru, musí pracovat s celým dalším subsektorem
-			if((part+offset+size)%spi_settings.subsector_size) blocks++;
+			if((address+offset+size)%spi_settings.subsector_size) blocks++;
 		} else {
 			// vypočítá počet celých stránek použitých k alokaci
-			blocks = calculate_page_index(part + offset + size) - calculate_page_index(part+offset);
+			blocks = calculate_page_index(address + offset + size) - calculate_page_index(address+offset);
 			// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
-			if((part+offset+size)%spi_settings.page_size) blocks++;
+			if((address+offset+size)%spi_settings.page_size) blocks++;
 		}
 
 		//pc2.printf("--extmem write %d blocks\n", blocks);
@@ -78,15 +78,15 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 
 			if(erase==1){
 				// pokud je konec čtení jinde, než na konci SUBSEKTORU
-				if((part + offset + size)<=calculate_subsector_begin(zacatek_zapisu)+spi_settings.subsector_size){
-					konec_zapisu = part + offset + size;
+				if((address + offset + size)<=calculate_subsector_begin(zacatek_zapisu)+spi_settings.subsector_size){
+					konec_zapisu = address + offset + size;
 				} else {
 					konec_zapisu = calculate_subsector_begin(zacatek_zapisu)+spi_settings.subsector_size;
 				}
 			} else {
 				// pokud je konec čtení jinde, než na konci STRÁNKY
-				if((part + offset + size)<=calculate_page_begin(zacatek_zapisu)+spi_settings.page_size){
-					konec_zapisu = part + offset + size;
+				if((address + offset + size)<=calculate_page_begin(zacatek_zapisu)+spi_settings.page_size){
+					konec_zapisu = address + offset + size;
 				} else {
 					konec_zapisu = calculate_page_begin(zacatek_zapisu)+spi_settings.page_size;
 				}
@@ -145,7 +145,7 @@ char ExtMem::write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint3
 	return 0;
 }
 
-char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32_t size){
+char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t size){
 
 	// subsector = nejmenší jednotka, která jde SMAZAT, např. 4 KB
 	// sector = největší jednotka, která jde smazat, např. 64 KB
@@ -161,7 +161,7 @@ char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32
 
 	uint32_t precteno = 0;
 
-	zacatek_cteni = part+offset;
+	zacatek_cteni = address+offset;
 
 	// TODO: přidat kontrolu, jestli čtu data v rámci rozsahu adres externí flashky
 
@@ -174,17 +174,17 @@ char ExtMem::read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32
 		uint32_t blocks = 0;
 
 		// vypočítá počet celých stránek použitých k čtení
-		blocks = calculate_page_index(part + offset + size) - calculate_page_index(part+offset);
+		blocks = calculate_page_index(address + offset + size) - calculate_page_index(address+offset);
 		// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
-		if((part+offset+size)%spi_settings.page_size) blocks++;
+		if((address+offset+size)%spi_settings.page_size) blocks++;
 
 		//pc2.printf("--extmem read %d blocks\n", blocks);
 
 		for(i = 0; i<blocks; i++){
 
 			// pokud je konec čtení jinde, než na konci stránky
-			if((part + offset + size)<=calculate_page_begin(zacatek_cteni)+spi_settings.page_size){
-				konec_cteni = part + offset + size;
+			if((address + offset + size)<=calculate_page_begin(zacatek_cteni)+spi_settings.page_size){
+				konec_cteni = address + offset + size;
 			} else {
 				konec_cteni = calculate_page_begin(zacatek_cteni)+spi_settings.page_size;
 			}

@@ -6,6 +6,7 @@
 #include "ByzanceMacros.h"
 
 #include "extmem_config.h"
+#include "intmem_config.h"
 
 MQTTEthernet                                                                                *Byzance::_ipstack;
 MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>      *Byzance::_client;
@@ -102,8 +103,8 @@ Byzance_Err_TypeDef Byzance::connect() {
     char mqttIP[4];
     int mqttPort;
 
-    _extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
-    _extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+    _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
+    _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 
     //pc.printf("Connecting to %d.%d.%d.%d:%d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3], mqttPort);
     sprintf(hostname, "%d.%d.%d.%d", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
@@ -575,6 +576,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
     } else if(strcmp("upload_start", subtopic3) == 0){
 
+		uint32_t subsector_begin = 0;
+		uint32_t subsector_counter = 0;
+
 		string sizeString((char*) message.payload, message.payloadlen);
 		uint32_t size = atoi(sizeString.c_str());
 
@@ -582,18 +586,20 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			BYZANCE_DEBUG("yoda_firmware START\n");
 
+			// TODO: podle velikosti prijate binarky overi, jestli je v ext pameti a v MCU dost mista
+			// pokud ne, vyhodi zrovna chybu a prerusi proces update
+
 			// zapíše flashFlag = 0;
-			Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
 
 			// zapíše size
-			Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
 
 			// promaže paměť
-			uint32_t subsectorBegin = 0;
-			subsectorBegin = Byzance::_extmem->calculate_subsector_index(PART_MAIN_FIRMWARE);
-			uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_MAIN_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(PART_MAIN_FIRMWARE) + 1;
-			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsectorCnt, subsectorBegin);
-			Byzance::_extmem->erase_subsectors(subsectorBegin, subsectorCnt);
+			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE);
+			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE) + 1;
+			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
+			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
 			BYZANCE_DEBUG("smazano= %d\n", size);
 
 			// potvrdí start update
@@ -604,17 +610,19 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			BYZANCE_DEBUG("device_firmware START\n");
 
+			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
+			// pokud ne, vyhodi zrovna chybu a prerusi proces update
+
 			// nezapisuju flash flag
 
 			// zapíše size
-			Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
 
 			// promaže paměť
-			uint32_t subsectorBegin = 0;
-			subsectorBegin = Byzance::_extmem->calculate_subsector_index(PART_DEVICE_FIRMWARE);
-			uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_DEVICE_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(PART_DEVICE_FIRMWARE) + 1;
-			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsectorCnt, subsectorBegin);
-			Byzance::_extmem->erase_subsectors(subsectorBegin, subsectorCnt);
+			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE);
+			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE) + 1;
+			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
+			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
 			BYZANCE_DEBUG("smazano= %d\n", size);
 
 			// potvrdí start update
@@ -625,17 +633,19 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			BYZANCE_DEBUG("yoda_backup START\n");
 
+			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
+			// pokud ne, vyhodi zrovna chybu a prerusi proces update
+
 			// nezapisuju flash flag
 
 			// zapíše size
-			Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
 
 			// promaže paměť
-			uint32_t subsectorBegin = 0;
-			subsectorBegin = Byzance::_extmem->calculate_subsector_index(PART_BACKUP_FIRMWARE);
-			uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_BACKUP_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(PART_BACKUP_FIRMWARE) + 1;
-			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsectorCnt, subsectorBegin);
-			Byzance::_extmem->erase_subsectors(subsectorBegin, subsectorCnt);
+			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE);
+			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE) + 1;
+			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
+			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
 			BYZANCE_DEBUG("smazano= %d\n", size);
 
 			// potvrdí start update
@@ -646,12 +656,14 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			BYZANCE_DEBUG("yoda_bootloader START\n");
 
+			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
+			// pokud ne, vyhodi zrovna chybu a prerusi proces update
+
 			// promaže paměť
-			uint32_t subsectorBegin = 0;
-			subsectorBegin = Byzance::_extmem->calculate_subsector_index(PART_BOOTLOADER);
-			uint32_t subsectorCnt = Byzance::_extmem->calculate_subsector_index(PART_BOOTLOADER+size) - Byzance::_extmem->calculate_subsector_index(PART_BOOTLOADER) + 1;
-			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsectorCnt, subsectorBegin);
-			Byzance::_extmem->erase_subsectors(subsectorBegin, subsectorCnt);
+			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER);
+			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
+			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
+			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
 			BYZANCE_DEBUG("smazano= %d\n", size);
 
 			// potvrdí start update
@@ -659,6 +671,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		}  else if (strcmp("device_bootloader", subtopic2) == 0){
+
+			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
+			// pokud ne, vyhodi zrovna chybu a prerusi proces update
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_bootloader/upload_start", Byzance::_macAddress);
@@ -674,7 +689,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// přepne flashFlag na 1
 			flag = 1;
-			Byzance::_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG, true);
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG, true);
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_firmware/upload_end", Byzance::_macAddress);
@@ -731,7 +746,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
-			Byzance::_extmem->write_data(PART_MAIN_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
+			Byzance::_extmem->write_data(EXTPART_YODA_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_firmware/%d", Byzance::_macAddress, (int)part);
 			//Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
@@ -742,7 +757,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
-			Byzance::_extmem->write_data(PART_DEVICE_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
+			Byzance::_extmem->write_data(EXTPART_DEVICE_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/%d", Byzance::_macAddress, (int)part);
 			//Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
@@ -753,7 +768,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
-			Byzance::_extmem->write_data(PART_BACKUP_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
+			Byzance::_extmem->write_data(EXTPART_BACKUP_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_backup/%d", Byzance::_macAddress, (int)part);
 			//Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
@@ -765,7 +780,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
 			// yoda bootloader i device bootloader se zatím ukládají do stejného místa na externí flashce
-			Byzance::_extmem->write_data(PART_BOOTLOADER, (part*256), (char*)message.payload, message.payloadlen, false);
+			Byzance::_extmem->write_data(EXTPART_BOOTLOADER, (part*256), (char*)message.payload, message.payloadlen, false);
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_bootloader/%d", Byzance::_macAddress, (int)part);
 			//Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
@@ -777,7 +792,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
 			// yoda bootloader i device bootloader se zatím ukládají do stejného místa na externí flashce
-			Byzance::_extmem->write_data(PART_BOOTLOADER, (part*256), (char*)message.payload, message.payloadlen, false);
+			Byzance::_extmem->write_data(EXTPART_BOOTLOADER, (part*256), (char*)message.payload, message.payloadlen, false);
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_bootloader/%d", Byzance::_macAddress, (int)part);
 
@@ -822,9 +837,9 @@ void Byzance::mqtt_config_arrived(MQTT::MessageData& md) {
 		if(strcmp("set", subtopic3) == 0){
 			// odpoved je automaticky payload prichozi zpravy
 			tmp32 = atoi(incomming_payload.c_str());
-			_extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
 		} else if (strcmp("get", subtopic3) == 0){
-			_extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
 			sprintf(response_payload, "%d", (unsigned int)tmp32);
 		}
 
@@ -848,7 +863,7 @@ void Byzance::mqtt_config_arrived(MQTT::MessageData& md) {
 		} else if(strcmp("bootloader", subtopic3) == 0){
 			char bootloader_version[4];
 			// načte z externí flashky verzi bootloaderu
-			_extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
 			sprintf(response_payload, "%c: %d.%d.%d", bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 		}
 

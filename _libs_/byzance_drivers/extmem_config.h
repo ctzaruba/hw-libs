@@ -1,6 +1,16 @@
 #ifndef EXTMEM_CONFIG_H
 #define EXTMEM_CONFIG_H
- 
+
+//TODO: toto asi bude někde externě
+typedef enum
+{
+	EXTPART_YODA_FIRMWARE	= (uint32_t)0x00000000, //0MiB
+	EXTPART_BACKUP_FIRMWARE	= (uint32_t)0x00200000, //2MiB
+	EXTPART_DEVICE_FIRMWARE	= (uint32_t)0x00400000, //4MiB
+	EXTPART_CONFIG			= (uint32_t)0x00600000,	//6MiB
+	EXTPART_BOOTLOADER		= (uint32_t)0x007E0000  //8MiB - 128KiB
+} Extpart_TypeDef;
+
 /*
 Offset a velikost (v bytech) flashFlagu v externí paměti
 */ 

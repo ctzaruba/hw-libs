@@ -211,7 +211,7 @@ int main() {
 	 */
 
 	char bootloader_version[4];
-	extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
 	if((bootloader_version[0]!='B') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
 		#ifdef DEBUG_ENABLED
 		pc.printf("* VERSION update:\n");
@@ -222,11 +222,11 @@ int main() {
 		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
 		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
 		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
-		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
 	}
 
 	char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
-	extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
 	if(strcmp(bootloader_build_id, (char*)TOSTRING(__BUILD_ID__))!=0){
 		#ifdef DEBUG_ENABLED
 		pc.printf("* BUILD_ID update:\n");
@@ -234,7 +234,7 @@ int main() {
 		pc.printf("* New : %s\n", (char*)TOSTRING(__BUILD_ID__));
 		#endif
 		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
-		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, (char*)TOSTRING(__BUILD_ID__), strlen((char*)TOSTRING(__BUILD_ID__))+1);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, (char*)TOSTRING(__BUILD_ID__), strlen((char*)TOSTRING(__BUILD_ID__))+1);
 	}
 
 
@@ -309,7 +309,7 @@ int main() {
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 		// reads out settings
-		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 
 		#ifdef DEBUG_ENABLED
 		pc.printf("* Flash flag: \t");
@@ -344,12 +344,12 @@ int main() {
 		#ifdef DEBUG_ENABLED
 		pc.printf("* FLASH program size:\n");
 		#endif
-		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
 	} else if(mode == BOOTLOADER_MODE_RESTORE){
 		#ifdef DEBUG_ENABLED
 		pc.printf("* RESTORE program size:\n");
 		#endif
-		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
 	}
 
 	#ifdef DEBUG_ENABLED
@@ -406,7 +406,7 @@ int main() {
 	 */
 
 	// nacte si autobackup flag
-	extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Autobackup: \t");
@@ -436,7 +436,7 @@ int main() {
 		pc.printf("***************************************************************\n");
 		#endif
 
-		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &program_size_actual, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &program_size_actual, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
 
 		// MCU program size is not set -> assume to full MCU flash size
 		if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF))
@@ -479,7 +479,7 @@ int main() {
 					fwbuffer[j] = *(uint8_t *)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE + j);
 				}
 
-				extmem->write_data(PART_BACKUP_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+				extmem->write_data(EXTPART_BACKUP_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 
 				#ifdef DEBUG_ENABLED
 				// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
@@ -491,7 +491,7 @@ int main() {
 			}
 
 			// tu se zapíše do externí flashky, jak velký je backup firmware
-			extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &program_size_actual, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &program_size_actual, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
 			pc.printf("* Succesfully backed up %8d bytes\n", program_size_actual);
 
 		}
@@ -542,9 +542,9 @@ int main() {
 
 		// reads out one page from external flash
 		if(mode==BOOTLOADER_MODE_FLASH){
-			extmem->read_data(PART_MAIN_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem->read_data(EXTPART_YODA_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		} else {
-			extmem->read_data(PART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem->read_data(EXTPART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
 
 		// writes one page to MCU
@@ -570,7 +570,7 @@ int main() {
 	 */
 
 	// ulozi aktualni velikost binarky v MCU do externi pameti a vymaze vse ostatni
-	extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
 	#ifdef DEBUG_ENABLED
 	pc.printf("* New MCU program size is %d bytes\n", program_size_new);
 	#endif
@@ -579,7 +579,7 @@ int main() {
 	program_size_new = 0;
 
 	if(mode==BOOTLOADER_MODE_FLASH){
-		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 		#ifdef DEBUG_ENABLED
 		pc.printf("* Flash flag:\tERASED\n");
 		pc.printf("* Flashing \tDONE\n");
@@ -652,14 +652,14 @@ void set_of_commands(){
 			mqttIP[3] = (tmpBuffer[12]-0x30)*100 + (tmpBuffer[13]-0x30)*10 + tmpBuffer[14]-0x30;
 			pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
 
-			extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
 			pc.printf("mqttip save succesfull\n");
 			pc.printf("========================\n");
 		}
 
 	// prints mqtt broker ip address
 	} else if(strncmp(serialCmd, "get_mqttip", 10) == 0){
-		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
 		pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
 		pc.printf("========================\n");
 
@@ -670,13 +670,13 @@ void set_of_commands(){
 		mqttPort = atoi(tmpBuffer);
 		pc.printf("mqttport=%d\n", mqttPort);
 
-		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 		pc.printf("mqttport save succesfull\n");
 		pc.printf("========================\n");
 
 	// shows saved mqtt port
 	} else if(strncmp(serialCmd, "get_mqttport", 12) == 0){
-		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 		pc.printf("mqttport=%d\n", mqttPort);
 		pc.printf("========================\n");
 
@@ -700,14 +700,14 @@ void set_of_commands(){
 		tmpBuffer[(serialCmdLen-15)] = '\0'; // terminační nula
 		autobackup = atoi(tmpBuffer);
 		pc.printf("autobackup=%d\n", (unsigned int)autobackup);
-		extmem->write_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 		pc.printf("autobackup save succesfull\n");
 		pc.printf("========================\n");
 
 	// prints autobackup flag saved in external memory
 	} else if (strncmp(serialCmd, "get_autobackup", 14) == 0){
 		uint32_t autobackup = 0;
-		extmem->read_data(PART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 		pc.printf("autobackup=%d\n", (unsigned int)autobackup);
 		pc.printf("========================\n");
 

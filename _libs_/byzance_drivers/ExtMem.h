@@ -3,6 +3,7 @@
  
 #include "mbed.h"
 #include "spi_flash_mbed.h"
+//#include "extmem_config.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 
@@ -36,25 +37,17 @@ typedef enum
 	EXTMEM_NOTDEF		= 0xFF
 } Extmem_TypeDef;
 
-//TODO: toto asi bude někde externě
-typedef enum
-{
-	PART_MAIN_FIRMWARE		= (uint32_t)0x00000000, //0MiB
-	PART_BACKUP_FIRMWARE	= (uint32_t)0x00200000, //2MiB
-	PART_DEVICE_FIRMWARE	= (uint32_t)0x00400000, //4MiB
-	PART_CONFIG				= (uint32_t)0x00600000,	//6MiB
-	PART_BOOTLOADER			= (uint32_t)0x007E0000  //8MiB - 128KiB
-} Extpart_TypeDef;
-
 class ExtMem{
 	public:
 
+  // constructor
 	ExtMem(struct external_spiflash settings);
-	//EXTMEM(struct external_i2ceeprom settings);
 
-	char write_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32_t size, bool erase = true);
-	char read_data(Extpart_TypeDef part, uint32_t offset, void *data, uint32_t size);
+  // write and read functions
+	char write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase = true);
+	char read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
 
+  // erase functions
 	char format(void);
 	char erase_subsectors(uint32_t start_index, uint32_t counter);
 	char erase_sectors(uint32_t start_index, uint32_t counter);
@@ -64,6 +57,7 @@ class ExtMem{
 	uint32_t calculate_sector_index(uint32_t address);
 	uint32_t calculate_page_index(uint32_t address);
 
+  // 
 	inline uint32_t calculate_subsector_begin(uint32_t address);
 	inline uint32_t calculate_sector_begin(uint32_t address);
 	inline uint32_t calculate_page_begin(uint32_t address);

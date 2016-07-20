@@ -15,10 +15,17 @@
 
 typedef enum
 {
+#if defined(TARGET_BYZANCE_YODAG2)
 	INTPART_BOOTLOADER		= (uint32_t)0x08000000, // begin of MCU flash + 0 b
-	INTPART_DEVICE_FIRMWARE	= (uint32_t)0x08010000, // begin of MCU flash + 64 KiB
-	INTPART_BACKUP_FIRMWARE	= (uint32_t)0x08027800, // begin of MCU flash + 64 KiB + 94 KiB
+	INTPART_YODA_FIRMWARE	= (uint32_t)0x08010000, // begin of MCU flash + 64 KiB
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	INTPART_BOOTLOADER		= (uint32_t)0x08000000, // begin of MCU flash + 0 b
+	INTPART_DEVICE_FIRMWARE	= (uint32_t)0x08010000, // begin of MCU flash + 64 KiB // aktualni firmware bezi z device firmware
+	INTPART_BACKUP_FIRMWARE	= (uint32_t)0x08027800, // begin of MCU flash + 64 KiB + 94 KiB; novy firmware se zapisuje do backup
 	INTPART_CONFIG			= (uint32_t)0x0803F000,	// begin of MCU flash + 64 KiB + 94 KiB + 94 KiB
+#else
+#error "Target not defined in intmem_config.h"
+#endif
 } Intmem_TypeDef;
  
 /*

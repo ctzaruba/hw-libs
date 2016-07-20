@@ -175,7 +175,7 @@ int main() {
 	 */
 
 	char bootloader_version[4];
-	IntMem::read(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
+	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
 	if((bootloader_version[0]!='B') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
 		#ifdef DEBUG_ENABLED
 		pc.printf("* VERSION update:\n");
@@ -190,7 +190,7 @@ int main() {
 	}
 
 	char bootloader_build_id[INTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
-	IntMem::read(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, INTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, INTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
 	if(strcmp(bootloader_build_id, (char*)TOSTRING(__BUILD_ID__))!=0){
 		#ifdef DEBUG_ENABLED
 		pc.printf("* BUILD_ID update:\n");
@@ -265,7 +265,7 @@ int main() {
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 
-		IntMem::read(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 
 		#ifdef DEBUG_ENABLED
 		pc.printf("* Flash flag: \t");
@@ -300,7 +300,7 @@ int main() {
 		#ifdef DEBUG_ENABLED
 		pc.printf("* New firmware size:\n");
 		#endif
-		IntMem::read(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 	}
 
 	#ifdef DEBUG_ENABLED
@@ -352,7 +352,7 @@ int main() {
 		bootloader_end();
 	}
 
-	IntMem::read(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
 
 	// MCU program size is not set -> assume to full MCU flash size
 	if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF))
@@ -405,8 +405,8 @@ int main() {
 	for(i=0; i<numOfProgramPages; i++){
 
 		// načte z každého firmware 2 KiB
-		IntMem::read(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer0, ADDR_FLASH_PAGE_SIZE);
-		IntMem::read(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer1, ADDR_FLASH_PAGE_SIZE);
+		IntMem::read_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer0, ADDR_FLASH_PAGE_SIZE);
+		IntMem::read_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer1, ADDR_FLASH_PAGE_SIZE);
 
 		// maže po 2KiB
 		IntMem::erase(INTPART_DEVICE_FIRMWARE+i*ADDR_FLASH_PAGE_SIZE, INTPART_DEVICE_FIRMWARE+(i+1)*ADDR_FLASH_PAGE_SIZE);

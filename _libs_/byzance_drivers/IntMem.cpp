@@ -110,7 +110,7 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	num = (EndAddress - StartAddress)/ADDR_FLASH_PAGE_SIZE;
 	if((EndAddress - StartAddress)%ADDR_FLASH_PAGE_SIZE) num++;
 
-	pc1.printf("intmem maze = %d stranek od %08X\n", num, StartAddress);
+	//pc1.printf("intmem maze = %d stranek od %08X\n", num, StartAddress);
 
 	pEraseInit.TypeErase = FLASH_TYPEERASE_PAGES;
 	pEraseInit.PageAddress = start;
@@ -172,7 +172,7 @@ uint32_t IntMem::write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLengt
   return (FLASHIF_OK);
 }
 
-char IntMem::read(uint32_t part, uint32_t offset, void *data, uint32_t size){
+char IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
 
 	// TODO: přidat podmínku, která kontroluje, jestli čtu v rámci FLASH paměti
 	// TODO: přidat podmínku, co kontroluje návratovou hodnotu z memcpy a případně vrátí error
@@ -354,7 +354,7 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 
-char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
+char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase){
 
 	static FLASH_EraseInitTypeDef EraseInitStruct;
 
@@ -413,7 +413,7 @@ char IntMem::write_config_data(uint32_t part, uint32_t offset, void *data, uint3
 		*/
 
 		// zde se nacte stranka
-		IntMem::read(calculate_page_begin(zacatek_zapisu), 0, _page_buffer, FLASH_PAGE_SIZE);
+		IntMem::read_data(calculate_page_begin(zacatek_zapisu), 0, _page_buffer, FLASH_PAGE_SIZE);
 
 		// zde se premaze stranka
 		EraseInitStruct.TypeErase = TYPEERASE_PAGEERASE;

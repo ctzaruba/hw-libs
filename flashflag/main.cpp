@@ -37,14 +37,14 @@ int main() {
 	flashFlag = 1;
 	firmwSize = 123456;
 
-	extmem.write_data(PART_CONFIG, OFFSET_FLASHFLAG, (char*)&flashFlag, sizeof(flashFlag));
+	extmem.write_data(EXTPART_CONFIG, OFFSET_FLASHFLAG, (char*)&flashFlag, sizeof(flashFlag));
 	pc.printf("Writing flashflag (flashFlag = 0x%08X)!\n", flashFlag);
-	extmem.write_data(PART_CONFIG, OFFSET_FIRMWSIZE, (char*)&firmwSize, sizeof(firmwSize));
+	extmem.write_data(EXTPART_CONFIG, OFFSET_FIRMWSIZE, (char*)&firmwSize, sizeof(firmwSize));
 	pc.printf("Writing firmwSize (firmwSize = 0x%08X)!\n", firmwSize);
 
-	extmem.read_data(PART_CONFIG, OFFSET_FLASHFLAG, (char*)&flashFlag, sizeof(flashFlag));
+	extmem.read_data(EXTPART_CONFIG, OFFSET_FLASHFLAG, (char*)&flashFlag, sizeof(flashFlag));
 	pc.printf("Reading flashflag (flashFlag = 0x%08X)!\n", flashFlag);
-	extmem.write_data(PART_CONFIG, OFFSET_FIRMWSIZE, (char*)&firmwSize, sizeof(firmwSize));
+	extmem.write_data(EXTPART_CONFIG, OFFSET_FIRMWSIZE, (char*)&firmwSize, sizeof(firmwSize));
 	pc.printf("Reading firmwSize (firmwSize = 0x%08X)!\n", firmwSize);
 
 	pc.printf("Done. \n");
