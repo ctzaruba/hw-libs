@@ -11,7 +11,7 @@ InterruptIn 	button(USER_BUTTON);
 
 uint8_t 		pucTxt[50], pucData[700];
 uint16_t 		i = 0;
-
+volatile uint8_t		ucButtCall = 0;
 
 Serial 			BusDbg(RPI_TX,RPI_RX);
 
@@ -28,9 +28,13 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 	}
 }
 
+void ButtonFunCall(void){
+	ucButtCall = 1;
+}
+
 
 void ButtonFun(void){
-	uint32_t uiLen = 27;
+	uint32_t uiLen = 60;
 	red = !red;
 	wait_ms(250);
 
@@ -38,21 +42,22 @@ void ButtonFun(void){
     CreateDummyData(pucData, uiLen);
 
    	//Wrls.SendData(pucData, uiLen);
-    Bus1.SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 1);
+    Bus1.SendData(pucData, uiLen, SHORT_ID_BROADCAST);
     //Bus2.SendBin(0, uiLen);pcID
 
-
-    sDevList.print_dev_list();
+    //sDevList.print_dev_list();
+    BusDbg.printf((const char*)"Button exit.\n\r");
 }
 
 
 
 
 int main() {
+	static uint8_t i =0;
 
 	green = 1; 	red = 1; sys = 1; /*Dbg1(1); Dbg2(1); */	wait(0.2);
 	green = 0; 	red = 0; sys = 0; /*Dbg1(0); Dbg2(0);*/ 	wait(0.2);
-	button.rise(&ButtonFun);
+	button.rise(&ButtonFunCall);
 	BusDbg.baud(115200);
 	GetChipID((char *)pucTxt);
 	BusDbg.printf("YODA 2G  - protokol test - %s,\n\rChip ID: 0x%s (%d)\n\r", __TIME__, pucTxt, GetChipSeed());
@@ -61,8 +66,12 @@ int main() {
 
 
     while(1) {
-    	Thread::wait(200);
-    	sys = !sys;
+       	Thread::wait(200);
+       	sys = !sys;
+       	if(ucButtCall == 1){
+       		ucButtCall = 0;
+       		ButtonFun();
+       	}
     }
 }
 
