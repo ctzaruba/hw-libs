@@ -278,9 +278,6 @@ ifeq ($(ADD_BYZANCE_DRIVERS), 1)
 endif
 # BYZANCE_DRIVERS end
 
-#nasledujici radek nutno zakomentovat hashtagem pri kompilaci na linuxu nebo macu
-TARGET_CC_SYMBOLS += -DLWIP_TIMEVAL_PRIVATE=0
-
 OBJECTS += $(addprefix ./$(BUILD_ID)/,$(addsuffix .include.o,$(BUILD_INCLUDES)))
 INCLUDE_PATHS += -I./$(BUILD_ID)
 
