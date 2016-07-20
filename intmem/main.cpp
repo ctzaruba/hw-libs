@@ -39,7 +39,7 @@ int main() {
 		writeBuffer[i] = i+0xAA;
 	}
 
-	res = IntMem::write_config_data(INTPART_DEVICE_FIRMWARE, DATA_OFFSET, writeBuffer, DATA_SIZE);
+	res = IntMem::write_data(INTPART_DEVICE_FIRMWARE, DATA_OFFSET, writeBuffer, DATA_SIZE);
 	if(res){
 		pc.printf("Chyba zapisu\n");
 	}

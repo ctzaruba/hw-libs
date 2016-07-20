@@ -97,7 +97,7 @@ public:
 	static uint16_t          get_write_protection_status(void);
 	static HAL_StatusTypeDef write_protection_config(uint32_t modifier);
 
-	static char write_config_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase = true);
+	static char write_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase = true);
 
 protected:
 	static uint32_t get_sector(uint32_t Address);

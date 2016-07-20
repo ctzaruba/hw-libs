@@ -186,7 +186,7 @@ int main() {
 		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
 		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
 		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
-		IntMem::write_config_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
+		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
 	}
 
 	char bootloader_build_id[INTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
@@ -198,7 +198,7 @@ int main() {
 		pc.printf("* New : %s\n", (char*)TOSTRING(__BUILD_ID__));
 		#endif
 		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
-		IntMem::write_config_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, (char*)TOSTRING(__BUILD_ID__), strlen((char*)TOSTRING(__BUILD_ID__))+1);
+		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, (char*)TOSTRING(__BUILD_ID__), strlen((char*)TOSTRING(__BUILD_ID__))+1);
 	}
 
 	/*
@@ -414,8 +414,8 @@ int main() {
 
 		// zapíše prohozeně 2 KiB
 		// potom měnit poslední parametr, nebo smazat erase příkazy
-		IntMem::write_config_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer1, ADDR_FLASH_PAGE_SIZE);
-		IntMem::write_config_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer0, ADDR_FLASH_PAGE_SIZE);
+		IntMem::write_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer1, ADDR_FLASH_PAGE_SIZE);
+		IntMem::write_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer0, ADDR_FLASH_PAGE_SIZE);
 
 		pc.printf("* page=%d swapped\n", i);
 
@@ -433,8 +433,8 @@ int main() {
 	program_size_actual = program_size_tmp;
 
 	// ulozi aktualni velikost prohozenych binarek do interni pameti
-	IntMem::write_config_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
-	IntMem::write_config_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* New program size is %d bytes\n", program_size_new);
@@ -442,7 +442,7 @@ int main() {
 	#endif
 
 	flashFlag = 0;
-	IntMem::write_config_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Flash flag:\tERASED\n");
 	pc.printf("* Flashing \tDONE\n");

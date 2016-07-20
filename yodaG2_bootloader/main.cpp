@@ -547,8 +547,9 @@ int main() {
 			extmem->read_data(EXTPART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
 
-		// writes one page to MCU
 		intmem->write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint32_t*)ext_memory_buffer, (uint32_t)(SPIFLASH_SUBSECTOR_SIZE/(uint32_t)sizeof(uint32_t)));
+
+		//intmem->write_data((uint32_t)APPLICATION_ADDRESS, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE, 0);
 
 		#ifdef DEBUG_ENABLED
 		if(mode == BOOTLOADER_MODE_FLASH){

@@ -43,14 +43,15 @@ int main() {
 	flash_flag = 1;
 
 	// ulozi velikost teto binarky do itnerni pameti
-	IntMem::write_config_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
-	IntMem::write_config_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
 
 	// vyrobi fake flash flag
-	IntMem::write_config_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flash_flag, INTMEM_SIZEOF_FLASHFLAG);
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flash_flag, INTMEM_SIZEOF_FLASHFLAG);
 
 	// zablika cervenou nebo zelenou ledkou
 	for(i=0; i<20; i++){
+		ledSys = 1;
 		#ifdef VERSION
 		ledRed = 1;
 		#else
@@ -59,6 +60,7 @@ int main() {
 
 		wait_ms(200);
 
+		ledSys = 0;
 		#ifdef VERSION
 		ledRed = 0;
 		#else
