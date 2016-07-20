@@ -92,7 +92,7 @@ class IntMem {
 public:
 	static void              init(void);
 	static uint32_t          erase(uint32_t StartAddress, uint32_t EndAddress);
-	static uint32_t          write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLength);
+	static uint32_t          write(uint32_t FlashAddress, uint8_t* Data, uint32_t DataLength);
 	static char 			read_data(uint32_t part, uint32_t offset, void *data, uint32_t size);
 	static uint16_t          get_write_protection_status(void);
 	static HAL_StatusTypeDef write_protection_config(uint32_t modifier);

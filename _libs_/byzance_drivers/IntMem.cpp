@@ -137,8 +137,8 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
   *         2: Written Data in flash memory is different from expected one
   */
 
-
-uint32_t IntMem::write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLength)
+/*
+uint32_t IntMem::write(uint32_t FlashAddress, uint8_t* Data, uint32_t DataLength)
 {
   uint32_t i = 0;
 
@@ -148,19 +148,15 @@ uint32_t IntMem::write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLengt
 	uint32_t zacatek_zapisu;
 	zacatek_zapisu = FlashAddress;
 
-  for (i = 0; i < DataLength; i++)
+  for (i = 0; i < DataLength/4; i++)
   {
+
+	uint32_t tmp32 = 0;
+	memcpy(&tmp32, Data+i*4, 4);
+
     // Device voltage range supposed to be [2.7V to 3.6V], the operation will be done by word
-    if (HAL_FLASH_Program(TYPEPROGRAM_WORD, zacatek_zapisu, *(uint32_t*)(Data+i)) == HAL_OK)
+    if (HAL_FLASH_Program(TYPEPROGRAM_WORD, zacatek_zapisu, tmp32) == HAL_OK)
     {
-     // Check the written value
-
-      if (*(uint32_t*)zacatek_zapisu != *(uint32_t*)(Data+i))
-      {
-        // Flash content doesn't match SRAM content
-        return(FLASHIF_WRITINGCTRL_ERROR);
-      }
-
       // Increment FLASH destination address
       zacatek_zapisu += 4;
     }
@@ -177,7 +173,7 @@ uint32_t IntMem::write(uint32_t FlashAddress, uint32_t* Data, uint32_t DataLengt
 
   return (FLASHIF_OK);
 }
-
+*/
 
 char IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
 
@@ -497,25 +493,26 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 		// problém se bude odstraňovat dost komplikovaně,
 		// protože funkce HAL_FLASH_Program funguje jenom s TYPEPROGRAM_WORD délkou :-(
 
-		/*
-		  for (i = 0; i < ((size/4)+1); i++)
+		  for (i = 0; i < size/4; i++)
 		  {
 
+			// tady by to asi slo bez memcpy
+			// jenom pomoci pointeru
 			uint32_t tmp32 = 0;
-			memcpy(&tmp32, (uint8_t*)data+i*4, 4);
+			memcpy(&tmp32, data+i*4, 4);
 
 		    // Device voltage range supposed to be [2.7V to 3.6V], the operation will be done by word
 		    if (HAL_FLASH_Program(TYPEPROGRAM_WORD, zacatek_zapisu, tmp32) == HAL_OK)
 		    {
+		      // Increment FLASH destination address
 		      zacatek_zapisu += 4;
 		    }
 		    else
 		    {
-		      // error occurred while writing data in Flash memory
+		      // Error occurred while writing data in Flash memory
 		      return (FLASHIF_WRITING_ERROR);
 		    }
 		  }
-		  */
 	}
 
 	//HAL_FLASH_Lock();
