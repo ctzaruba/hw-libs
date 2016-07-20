@@ -88,7 +88,8 @@ void InitCommunication(void){
 	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
 	Bus1.AttachDevList(&sDevList);
 
-
+	//FIXME odkomentovat
+	/*
 	//Bus2.AttachMyShortId(&usMyShortId);
 	Bus2.AttachRxFinished(&UartBus2_CallbackRxFinished);
 	Bus2.AttachTxFinished(&UartBus2_CallbackTxFinished);
@@ -98,8 +99,7 @@ void InitCommunication(void){
 	Bus2.AttachDevList(&sDevList);
 
 
-	//FIXME odkomentovat
-	/*
+
 	//Wrls.AttachMyShortId(&usMyShortId);
 	Wrls.AttachRxFinished(&UartWrls_CallbackRxFinished);
 	Wrls.AttachTxFinished(&UartWrls_CallbackTxFinished);
@@ -210,6 +210,8 @@ void ReflashErase(void){
 
 
 
+	//FIXME odkomentovat
+	/*
 	void UartBus2_CallbackRxFinished(void){
 		BusDbg.printf((const char*)"***** BUS2 Rx Finished Callback = %03dB.\n\r", Bus2.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Bus2.psItf->ulRxDataSize; i++){
@@ -242,8 +244,6 @@ void ReflashErase(void){
 
 
 
-	//FIXME odkomentovat
-	/*
 	void UartWrls_CallbackRxFinished(void){
 		BusDbg.printf((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
@@ -355,8 +355,8 @@ void CommunicationStateMachine(void const *args){
 //void CommunicationStateMachine(void){
 	while(true){
 		#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-			//Bus1.StateMachine();
-			Bus2.StateMachine();
+			Bus1.StateMachine();
+			//Bus2.StateMachine();
 			//FIXME odkomentovat Wrls.StateMachine();
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 			Bus1.StateMachine();
@@ -367,8 +367,7 @@ void CommunicationStateMachine(void const *args){
 		#endif
 
 
-		wait_ms(2);
-		//Thread::wait(10);
+		Thread::wait(200);
 		//wait_us(200);
 		//Thread::yield();
 	}

@@ -19,14 +19,19 @@
 
 
 #include "mbed.h"
+#include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "Protocol.h"
+
+extern DigitalOut 		red;
 
 
 // ROZSIRENA TRIDA Serial embedu
 class SerialPckt : public Serial{
 protected:
 	DigitalOut *_dir;
+	uint8_t ucChar;
+
 
 public:
 	PcktStructTypeDef sPckt;
@@ -40,6 +45,8 @@ public:
 		Serial::attach(this, &SerialPckt::ISR);
 		pTout = tout;
 		_dir = new DigitalOut(dir, RS485_RX); // Pin Rx/Tx pro rs485
+
+		sPckt.ucHwIsrEnable = 1;
 	}
 
 
@@ -70,38 +77,43 @@ public:
 
 
     void ISR(void){
-
-    	extern DigitalOut 		red;
-
     	red = 1;
 
+    	ucChar =  Serial::getc();  // Vyzvednu a tim smazu HW ISR flag
 
 
+    	// Muzu prijimat dalsi znaky? Nebo cekam jsem visilac a cekam ACK?
+    	if((sPckt.ucHwIsrEnable == 1) || (ucTxActive == 1)){
 
-     	sPckt.pucRxBuff[sPckt.ucRxCntr] =  Serial::getc();  // Vyzvednu a smazu ISR flag
+    		//BUSDBG("i=%d,", sPckt.ucRxCntr);
+    		// Vyzvednu znak.
+			sPckt.pucRxBuff[sPckt.ucRxCntr] = ucChar;
 
-     	if(sPckt.ucRxCntr < (PCKT_SIZE_ALL - 1)){
-     		sPckt.ucRxCntr++;
-     	}else{
-     		//BusDbg.printf("ISR:%d\n\r", sPckt.ucRxCntr);
+			// Posunu se odalsi znak, nebo inkrementuji pckt rx buffer
+			if(sPckt.ucRxCntr < (PCKT_SIZE_ALL - 1)){
+				sPckt.ucRxCntr++;
+			}else{
+				/*if((sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH) || (sPckt.ucRxIsrFlag == 1)){
+					red = 0;
+					return;
+				}*/
 
+				sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
 
-     		if((sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH) || (sPckt.ucRxIsrFlag == 1)){
-     			red = 0;
-     			return;
-     		}
-     		sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
-     		sPckt.pucRxBuff = sPckt.pucRxBuffAll[sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
-     		sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
-
-     		// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
-			if((sPckt.ucRxAckEveryCntr == sPckt.ucAckEveryN ) || (ucTxActive == 1)){
-				sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
+				// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
+				if((sPckt.ucRxAckEveryCntr == sPckt.ucAckEveryN ) || (ucTxActive == 1)){
+					sPckt.ucHwIsrEnable = 0;
+					sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
+				}else{
+					sPckt.pucRxBuff = sPckt.pucRxBuffAll[sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
+					sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
+				}
 			}
-     	}
 
-     	pTout->lRxTout = pTout->read_ms();
-     	 red = 0;
+			pTout->lRxTout = pTout->read_ms();
+     	}
+		red = 0;
+
      }
 
 
