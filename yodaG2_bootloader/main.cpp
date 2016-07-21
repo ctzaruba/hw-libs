@@ -41,7 +41,7 @@ typedef  void (*pFunction)(void);
 void jump(void);
 void bootloader_end();
 void set_of_commands();
-static void print_mac_address(void);
+static void get_mac_address(char *addr);
 
 /*
  * VARIABLES
@@ -62,8 +62,6 @@ char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
 uint32_t i = 0;
 uint32_t j = 0;
 
-
-
 /*
  * CONSTRUCTORS
  */
@@ -83,7 +81,6 @@ DigitalIn usrBtn(USER_BUTTON);
 ExtMem *extmem;
 IntMem *intmem;
 
-static char mac_addr[19];
 
 /*
  * TODO: pokud v tomto místě deklaruju nějaký RTOS thread,
@@ -166,6 +163,8 @@ int main() {
 
 	//intmem = new IntMem();
 
+	char mac_addr[64];
+
 	/*
 	 * BOOTLOADER START
 	 */
@@ -183,9 +182,8 @@ int main() {
 	pc.printf("* Welcome to Byzance YODAG2 bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 	pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	pc.printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
-	pc.printf("* MAC address is ");
-	print_mac_address();
-	pc.printf("\n");
+	get_mac_address(mac_addr);
+	pc.printf("* MAC address is %s\n", mac_addr);
 	#endif
 
 	/*
@@ -547,9 +545,9 @@ int main() {
 			extmem->read_data(EXTPART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
 
-		intmem->write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint32_t*)ext_memory_buffer, (uint32_t)(SPIFLASH_SUBSECTOR_SIZE/(uint32_t)sizeof(uint32_t)));
+		//intmem->write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 
-		//intmem->write_data((uint32_t)APPLICATION_ADDRESS, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE, 0);
+		intmem->write_data((uint32_t)APPLICATION_ADDRESS, i*SPIFLASH_SUBSECTOR_SIZE, (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE, 0);
 
 		#ifdef DEBUG_ENABLED
 		if(mode == BOOTLOADER_MODE_FLASH){
@@ -600,6 +598,8 @@ int main() {
 }
 
 void bootloader_end(){
+
+	// tu by byla volitelná kontrola interního firmware před každý startem
 
 	#ifdef DEBUG_ENABLED
 	pc.printf("* Jumping to main app (addr 0x%08X)\n", APPLICATION_ADDRESS);
@@ -689,9 +689,9 @@ void set_of_commands(){
 
 	// prints autobackup flag saved in external memory
 	} else if (strncmp(serialCmd, "get_mac", 7) == 0){
-		pc.printf("mac=");
-		print_mac_address();
-		pc.printf("\n");
+		char mac_addr[64];
+		get_mac_address(mac_addr);
+		pc.printf("mac=%s\n", mac_addr);
 		pc.printf("========================\n");
 
 	// sets autobackup flag saved in external memory
@@ -753,7 +753,7 @@ void set_of_commands(){
 
 }
 
-static void print_mac_address(void) {
+static void get_mac_address(char* addr) {
     char mac[6];
     int startAddress = (0x1FFF7800) + (BYZANCE_OTP_MAC_ADDRESS_SECTOR*32);
     int macOffset =  0;
@@ -769,7 +769,7 @@ static void print_mac_address(void) {
     mac[3] = *(volatile char *)(startAddress + macOffset + 3);
     mac[4] = *(volatile char *)(startAddress + macOffset + 4);
     mac[5] = *(volatile char *)(startAddress + macOffset + 5);
-    pc.printf("%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    sprintf(addr, "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
 void jump(void){
