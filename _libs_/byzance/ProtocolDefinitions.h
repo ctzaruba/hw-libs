@@ -14,24 +14,7 @@
 //#define UPPERDBG		// Debug vypis vyssi vrstvy
 //#define PCKTDBG		// Debug vypis pri vtvareni pcktu
 //#define DEVLISTSDBG
-//#define PRTCLDBG_XX
-//#define PRTCLDBG_YY
-//#define PRTCLDBG_AA
-//#define PRTCLDBG_DD
 
-
-//YODA on prtcdbg,  PRTCLDBG_XX on, dev PRTCLDBG on,  PRTCLDBG_XX off - jede
-//YODA on prtcdbg,  PRTCLDBG_XX on, dev PRTCLDBG off, PRTCLDBG_XX on - NEjede
-//YODA off prtcdbg, PRTCLDBG_XX on, dev PRTCLDBG on,  PRTCLDBG_XX on - NEjede
-//YODA on prtcdbg, PRTCLDBG_XX off, dev PRTCLDBG on,  PRTCLDBG_XX on - jede
-
-//PRTCLDBG_YY
-
-
-// bez dubug vypisu v CreateDataPckt to spadne v device
-
-// PCKTDBG DEV - povoleny vypisi,yoda zakaz:  zasek
-// PCKTDBG DEV- povoleny vypisi,yoda povoleny:  ok
 
 #ifdef PRTCLDBG
 	#define			BUSDBG(...);	{BusDbg.printf(__VA_ARGS__);}

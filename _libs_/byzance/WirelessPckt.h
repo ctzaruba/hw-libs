@@ -30,7 +30,10 @@ class WirelessPckt {
 public:
 	PcktStructTypeDef sPckt;
 	ProtocolTimeout *pTout;
-	uint8_t	ucTxActive;
+
+	volatile uint8_t	ucTxActive, ucState;
+	volatile uint8_t	ucBuffActive, ucSwitchTo;
+
 	NRF905 *_nrf905;
 
 
@@ -60,7 +63,7 @@ public:
 
 	void DataReady(NRF905_packet p) {
 #ifdef PRTCLDBG
-		BusDbg.printf("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.ucRxAckEveryCntr, sPckt.ucAckEveryN, p.len);
+		BusDbg.printf("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
 #endif
 
 		// Prekopiruju data
@@ -74,15 +77,15 @@ public:
 #ifdef PRTCLDBG
 		BusDbg.printf("\n\r");
 #endif
-		if(sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH){
+		if(sPckt.usRxAckEveryCntr == PCKT_BUFF_DEPTH){
 			return;
 		}
-		sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
-		sPckt.pucRxBuff = sPckt.pucRxBuffAll[sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
+		sPckt.usRxAckEveryCntr++;		// Posunu citac bufferu dal.
+	//Fixme jen zakomentovano, aby to slo prelozit	sPckt.pucRxBuff = sPckt.pucRxBuffAll[sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
 		sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
 
 		// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
-		if((sPckt.ucRxAckEveryCntr == sPckt.ucAckEveryN ) || (ucTxActive == 1)){
+		if((sPckt.usRxAckEveryCntr == sPckt.usAckEveryN ) || (ucTxActive == 1)){
 			sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
 #ifdef PRTCLDBG
 			BusDbg.printf("WRLS packets ready.\n\r");

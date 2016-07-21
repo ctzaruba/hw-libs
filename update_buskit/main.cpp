@@ -74,7 +74,7 @@ void ButtonFunCall(void){
 
 
 void ButtonFun(void){
-	uint32_t uiLen = 120;
+	uint32_t uiLen = 620;
 	red = !red;
 	wait_ms(250);
 

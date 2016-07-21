@@ -148,7 +148,7 @@ protected:
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
     	switch (ucType) {
     		// Bezna data, obsluhu necham na uzivateli (callback + mazani flagu).
-			case TYPE_USER_DATA:
+			case TYPE_USER_DATA: case TYPE_BINARY:
 				if(_protocol->sItf.pfCallbackRxFinished != NULL){
 					_protocol->sItf.pfCallbackRxFinished();
 				}
@@ -256,7 +256,7 @@ protected:
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
     	switch (ucType) {
     		// Bezna data, obsluhu necham na uzivateli (callback + mazani flagu).
-			case TYPE_USER_DATA:
+			case TYPE_USER_DATA: case TYPE_BINARY:
 				if(_protocol->sItf.pfCallbackTxFinished != NULL){
 					_protocol->sItf.pfCallbackTxFinished();
 				}

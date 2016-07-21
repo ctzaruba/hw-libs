@@ -33,10 +33,12 @@ protected:
 	uint8_t ucChar;
 
 
+
 public:
 	PcktStructTypeDef sPckt;
 	ProtocolTimeout *pTout;
-	volatile uint8_t	ucTxActive;
+	volatile uint8_t	ucTxActive, ucState;
+	volatile uint8_t	ucBuffActive, ucSwitchTo;
 
 
 	// Konstruktor tridy
@@ -68,12 +70,18 @@ public:
 		BusDbg.printf(pucPole);*/
 
 		_dir->write(RS485_TX);
+		wait_us(50);
 		for (uint16_t i = 0; i < uiLength; i++){
 			Serial::putc((int)pcData[i]);
 		}
-		wait_us(400);
+		wait_us(500);
 		_dir->write(RS485_RX);
 	}
+
+
+
+
+
 
 
     void ISR(void){
@@ -81,11 +89,32 @@ public:
 
     	ucChar =  Serial::getc();  // Vyzvednu a tim smazu HW ISR flag
 
+    	ucState = ((sPckt.pucRxBuffAll_Empty[0] == 1) && (ucBuffActive == 0)) ||
+    			  ((sPckt.pucRxBuffAll_Empty[1] == 1) && (ucBuffActive == 1));
+
+    	// Jsou oba buffery stale zabrane? Tj. StateMachine zadny neuvolnil v !dobe prepinani!.
+    	if(ucState == 0){
+       		// Podle uvolneneho bufferu prepnu na novy buffer.
+    		if((sPckt.pucRxBuffAll_Empty[0] == 0) && (ucSwitchTo == 100)){
+    			ucBuffActive = 0;	// Prehodim buffery az ted.
+    			ucState = 1;	// Buffer je k dispozici pro dalsi zapis.
+    			sPckt.usRxAckEveryCntr = 0;
+    			sPckt.pucRxBuff = sPckt.pucRxBuffAll_Comm[ucBuffActive][sPckt.usRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
+
+    		}else if((sPckt.pucRxBuffAll_Empty[1] == 0) && (ucSwitchTo == 101)){
+    			ucBuffActive = 1;	// Prehodim buffery az ted.
+    			ucState = 1;	// Buffer je k dispozici pro dalsi zapis.
+    			sPckt.usRxAckEveryCntr = 0;
+    			sPckt.pucRxBuff = sPckt.pucRxBuffAll_Comm[ucBuffActive][sPckt.usRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
+
+    		}else{
+    			return;
+    		}
+    	}
 
     	// Muzu prijimat dalsi znaky? Nebo cekam jsem visilac a cekam ACK?
-    	if((sPckt.ucHwIsrEnable == 1) || (ucTxActive == 1)){
+    	if(/*(sPckt.ucHwIsrEnable == 1) || */(ucTxActive == 1) || (ucState != 0)){
 
-    		//BUSDBG("i=%d,", sPckt.ucRxCntr);
     		// Vyzvednu znak.
 			sPckt.pucRxBuff[sPckt.ucRxCntr] = ucChar;
 
@@ -93,19 +122,63 @@ public:
 			if(sPckt.ucRxCntr < (PCKT_SIZE_ALL - 1)){
 				sPckt.ucRxCntr++;
 			}else{
-				/*if((sPckt.ucRxAckEveryCntr == PCKT_BUFF_DEPTH) || (sPckt.ucRxIsrFlag == 1)){
+				/*if((sPckt.usRxAckEveryCntr == PCKT_BUFF_DEPTH) || (sPckt.ucRxIsrFlag == 1)){
 					red = 0;
 					return;
 				}*/
 
-				sPckt.ucRxAckEveryCntr++;		// Posunu citac bufferu dal.
+				sPckt.usRxAckEveryCntr++;		// Posunu citac bufferu dal.
+
+				//fixme ucTxActive -neslo by nahradit za waitforack?
 
 				// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
-				if((sPckt.ucRxAckEveryCntr == sPckt.ucAckEveryN ) || (ucTxActive == 1)){
+				if((sPckt.usRxAckEveryCntr == sPckt.usAckEveryN ) || (ucTxActive == 1)){
+					// Vymenim buffery (tj. ted prijimam do 0, zmenim na 1)
+					if(ucBuffActive == 0){
+						// Posl. davka muze byt mensi nez N, pamatuji si real. hodnotu citace
+						sPckt.pucRxBuffAll_Full[0] = sPckt.usRxAckEveryCntr;
+
+						// Do ted pouzivany buffer neni volny.
+						sPckt.pucRxBuffAll_Empty[0] = 0;
+
+						// Muzu vymenit za druhy bufer? Tj. je druhy volny?
+						if(sPckt.pucRxBuffAll_Empty[1] == 1){
+							ucBuffActive = 1;	// Prehodim buffery.
+							ucSwitchTo = 0;
+							sPckt.usRxAckEveryCntr = 0;
+							sPckt.pucRxBuff = sPckt.pucRxBuffAll_Comm[ucBuffActive][sPckt.usRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
+
+						}else{
+							ucBuffActive = 255;
+							ucSwitchTo = 101;
+						}
+					}else{
+						// Posl. davka muze byt mensi nez N, pamatuji si real. hodnotu citace
+						sPckt.pucRxBuffAll_Full[1] = sPckt.usRxAckEveryCntr;
+
+						// Do ted pouzivany buffer neni volny.
+						sPckt.pucRxBuffAll_Empty[1] = 0;
+
+						// Muzu vymenit za druhy bufer? Tj. je druhy volny?
+						if(sPckt.pucRxBuffAll_Empty[0] == 1){
+							ucBuffActive = 0;	// Prehodim buffery.
+							ucSwitchTo = 0;
+							sPckt.usRxAckEveryCntr = 0;
+							sPckt.pucRxBuff = sPckt.pucRxBuffAll_Comm[ucBuffActive][sPckt.usRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
+
+						}else{
+							ucBuffActive = 255;
+							ucSwitchTo = 100;
+						}
+					}
+
+					sPckt.ucRxCntr = 0;
+					//sPckt.usRxAckEveryCntr = 0;
 					sPckt.ucHwIsrEnable = 0;
 					sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
+					//sPckt.pucRxBuff = sPckt.pucRxBuffAll_Comm[ucBuffActive][sPckt.usRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
 				}else{
-					sPckt.pucRxBuff = sPckt.pucRxBuffAll[sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
+					sPckt.pucRxBuff = sPckt.pucRxBuffAll_Comm[ucBuffActive][sPckt.usRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
 					sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
 				}
 			}

@@ -34,7 +34,7 @@ void ButtonFunCall(void){
 
 
 void ButtonFun(void){
-	uint32_t uiLen = 60;
+	uint32_t uiLen = 200;
 	red = !red;
 	wait_ms(250);
 
@@ -42,8 +42,11 @@ void ButtonFun(void){
     CreateDummyData(pucData, uiLen);
 
    	//Wrls.SendData(pucData, uiLen);
-    Bus1.SendData(pucData, uiLen, SHORT_ID_BROADCAST);
+    //Bus1.SendData(pucData, uiLen, SHORT_ID_BROADCAST);
+    Bus1.SendBin(0, 2400, SHORT_ID_BROADCAST);
+
     //Bus2.SendBin(0, uiLen);pcID
+
 
     //sDevList.print_dev_list();
     BusDbg.printf((const char*)"Button exit.\n\r");

@@ -99,12 +99,15 @@ public:
     	_protocol->AttachOverFlow(pfCb);
     }
 
+    void AttachTxFailed(void (*pfCb)(void)){
+    	_protocol->AttachTxFailed(pfCb);
+    }
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t SendBin(uint32_t uiExtpart, uint32_t uiLength){
-    	return _protocol->SendFw(uiExtpart, uiLength);
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+    uint8_t SendBin(uint32_t uiExtpart, uint32_t uiLength, uint16_t usShortID){
+    	return _protocol->SendFw(uiExtpart, uiLength, usShortID);
     }
 #endif
 

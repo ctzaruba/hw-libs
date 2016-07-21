@@ -40,18 +40,22 @@
 	void UartBus1_CallbackRxLongData(void);
 	void UartBus1_CallbackRxLongPart(void);
 	void UartBus1_CallbackOverFlow(void);
+	void UartBus1_CallbackTxFailed(void);
+
 
 	void UartBus2_CallbackRxFinished(void);
 	void UartBus2_CallbackTxFinished(void);
 	void UartBus2_CallbackRxLongData(void);
 	void UartBus2_CallbackRxLongPart(void);
 	void UartBus2_CallbackOverFlow(void);
+	void UartBus2_CallbackTxFailed(void);
 
 	void UartWrls_CallbackRxFinished(void);
 	void UartWrls_CallbackTxFinished(void);
 	void UartWrls_CallbackRxLongData(void);
 	void UartWrls_CallbackRxLongPart(void);
 	void UartWrls_CallbackOverFlow(void);
+	void UartWrls_CallbackTxFailed(void);
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	extern SerialProtocol Bus1;
@@ -60,6 +64,7 @@
 	void UartBus1_CallbackRxLongData(void);
 	void UartBus1_CallbackRxLongPart(void);
 	void UartBus1_CallbackOverFlow(void);
+	void UartBus1_CallbackTxFailed(void);
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	extern WirelessProtocol	Wrls;
@@ -69,6 +74,7 @@
 	void UartWrls_CallbackRxLongData(void);
 	void UartWrls_CallbackRxLongPart(void);
 	void UartWrls_CallbackOverFlow(void);
+	void UartWrls_CallbackTxFailed(void);
 #else
 	#error "Unknown target."
 #endif

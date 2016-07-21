@@ -86,6 +86,7 @@ void InitCommunication(void){
 	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
 	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
 	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
+	Bus1.AttachTxFailed(&UartBus1_CallbackTxFailed);
 	Bus1.AttachDevList(&sDevList);
 
 	//FIXME odkomentovat
@@ -96,6 +97,7 @@ void InitCommunication(void){
 	Bus2.AttachRxLongData(&UartBus2_CallbackRxLongData);
 	Bus2.AttachRxLongPart(&UartBus2_CallbackRxLongPart);
 	Bus2.AttachOverFlow(&UartBus2_CallbackOverFlow);
+	Bus2.AttachTxFailed(&UartBus2_CallbackTxFailed);
 	Bus2.AttachDevList(&sDevList);
 
 
@@ -106,6 +108,7 @@ void InitCommunication(void){
 	Wrls.AttachRxLongData(&UartWrls_CallbackRxLongData);
 	Wrls.AttachRxLongPart(&UartWrls_CallbackRxLongPart);
 	Wrls.AttachOverFlow(&UartWrls_CallbackOverFlow);
+	Wrls.AttachTxFailed(&UartWrls_CallbackTxFailed);
 	Wrls.AttachDevList(&sDevList);
 	*/
 
@@ -116,6 +119,7 @@ void InitCommunication(void){
 	Bus1.AttachTxFinished(&UartBus1_CallbackTxFinished);
 	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
 	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
+	Bus1.AttachTxFailed(&UartBus1_CallbackTxFailed);
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	Wrls.AttachRxFinished(&UartWrls_CallbackRxFinished);
@@ -123,6 +127,7 @@ void InitCommunication(void){
 	Wrls.AttachRxLongData(&UartWrls_CallbackRxLongData);
 	Wrls.AttachRxLongPart(&UartWrls_CallbackRxLongPart);
 	Wrls.AttachOverFlow(&UartWrls_CallbackOverFlow);
+	Wrls.AttachTxFailed(&UartWrls_CallbackTxFailed);
 #else
 	#error "Unknown target."
 #endif
@@ -208,6 +213,9 @@ void ReflashErase(void){
 	}
 
 
+	void UartBus1_CallbackTxFailed(void){
+		BusDbg.printf((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
+	}
 
 
 	//FIXME odkomentovat
@@ -242,6 +250,10 @@ void ReflashErase(void){
 	}
 
 
+	void UartBus2_CallbackTxFailed(void){
+		BusDbg.printf((const char*)"***** BUS2 Odesilani se pokazilo.\n\r");
+	}
+
 
 
 	void UartWrls_CallbackRxFinished(void){
@@ -271,6 +283,11 @@ void ReflashErase(void){
 
 	void UartWrls_CallbackOverFlow(void){
 		BusDbg.printf((const char*)"***** WRLS OverFlow Callback.\n\r");
+	}
+
+
+	void UartWrls_CallbackTxFailed(void){
+		BusDbg.printf((const char*)"***** WRLS Odesilani se pokazilo.\n\r");
 	}
 */
 
@@ -309,6 +326,11 @@ void ReflashErase(void){
 		BusDbg.printf((const char*)"***** BUS1 OverFlow Callback.\n\r");
 	}
 
+
+	void UartBus1_CallbackTxFailed(void){
+		BusDbg.printf((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
+	}
+
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	void UartWrls_CallbackRxFinished(void){
 		BusDbg.printf((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
@@ -337,6 +359,11 @@ void ReflashErase(void){
 
 	void UartWrls_CallbackOverFlow(void){
 		BusDbg.printf((const char*)"***** WRLS OverFlow Callback.\n\r");
+	}
+
+
+	void UartBus1_CallbackTxFailed(void){
+		BusDbg.printf((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
 	}
 #else
 	#error "Unknown target."
