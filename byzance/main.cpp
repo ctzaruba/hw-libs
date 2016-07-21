@@ -1,8 +1,10 @@
 #include "mbed.h"
 
 // nasledujici 2 radky jsou urceny pouze pro interni debug byzance knihovny
+/*
 #include "ByzanceLogger.h"
 #define MQTT_DEBUG 1
+*/
 
 #include "byzance.h"
 
@@ -103,6 +105,7 @@ int main(int argc, char* argv[])
 {
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
+	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
 
     pc.baud(115200);
 
@@ -112,9 +115,9 @@ int main(int argc, char* argv[])
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
     pc.printf("Firmware build ID is %s\n", TOSTRING(__BUILD_ID__));
     // verze společné knihovny ByzanceCore
-    pc.printf("%s:\t %d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
+    pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
     // verze specifické knihovny podle typu targetu
-    pc.printf("%s:\t %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+    pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
     pc.printf("Waiting for connection...\n");
 
     // pokud se byzance knihovně nepodaří připojit k serveru (vrátí nenulové číslo),
