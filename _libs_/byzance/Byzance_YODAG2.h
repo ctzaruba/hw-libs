@@ -102,6 +102,7 @@ protected:
     static Thread                                                                                   *_httpThread;
     static Thread                                                                                   *_ledSysThread;
     static char   	                                                                                *_macAddress;
+    static char   	                                                                                *_fullID;
 
     static ExtMem *_extmem;
 
