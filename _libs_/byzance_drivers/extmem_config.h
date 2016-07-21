@@ -1,7 +1,6 @@
 #ifndef EXTMEM_CONFIG_H
 #define EXTMEM_CONFIG_H
 
-//TODO: toto asi bude někde externě
 typedef enum
 {
 	EXTPART_YODA_FIRMWARE	= (uint32_t)0x00000000, //0MiB

@@ -127,54 +127,14 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 }
 
 /**
-  * @brief  This function writes a data buffer in flash (data are 32-bit aligned).
-  * @note   After writing data buffer, the flash content is checked.
-  * @param  FlashAddress: start address for writing data buffer
-  * @param  Data: pointer on data buffer
-  * @param  DataLength: length of data buffer (unit is 32-bit word)   
-  * @retval 0: Data successfully written to Flash memory
-  *         1: Error occurred while writing data in Flash memory
-  *         2: Written Data in flash memory is different from expected one
+  * @brief  This function does
+  * @param
+  * @param
+  * @param
+  * @param
+  * @retval 0:
+  *         1:
   */
-
-/*
-uint32_t IntMem::write(uint32_t FlashAddress, uint8_t* Data, uint32_t DataLength)
-{
-  uint32_t i = 0;
-
-  // Unlock the Flash to enable the flash control register access
-  HAL_FLASH_Unlock();
-
-	uint32_t zacatek_zapisu;
-	zacatek_zapisu = FlashAddress;
-
-  for (i = 0; i < DataLength/4; i++)
-  {
-
-	uint32_t tmp32 = 0;
-	memcpy(&tmp32, Data+i*4, 4);
-
-    // Device voltage range supposed to be [2.7V to 3.6V], the operation will be done by word
-    if (HAL_FLASH_Program(TYPEPROGRAM_WORD, zacatek_zapisu, tmp32) == HAL_OK)
-    {
-      // Increment FLASH destination address
-      zacatek_zapisu += 4;
-    }
-    else
-    {
-      // Error occurred while writing data in Flash memory
-      return (FLASHIF_WRITING_ERROR);
-    }
-  }
-
-  // Lock the Flash to disable the flash control register access
-  // (recommended to protect the FLASH memory against possible unwanted operation)
-  //HAL_FLASH_Lock();
-
-  return (FLASHIF_OK);
-}
-*/
-
 char IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
 
 	// TODO: přidat podmínku, která kontroluje, jestli čtu v rámci FLASH paměti
@@ -351,10 +311,16 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
 }
 */
 
-/*
- * zatím pouze pro Cortex M0
- */
-
+/**
+  * @brief  This function does
+  * @param
+  * @param
+  * @param
+  * @param
+  * @param
+  * @retval 0:
+  *         1:
+  */
 char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
 
 	static FLASH_EraseInitTypeDef EraseInitStruct;
@@ -490,7 +456,7 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 		// dojde k zapsání víc dat, než je třeba (o 0-3 byty)
 		// to by mohlo případně poškodit data, která následují a neměly by být přepsány
 
-		// problém se bude odstraňovat dost komplikovaně,
+		// problém se bude odstraňovat dost netriviálně,
 		// protože funkce HAL_FLASH_Program funguje jenom s TYPEPROGRAM_WORD délkou :-(
 
 		  for (i = 0; i < size/4; i++)
