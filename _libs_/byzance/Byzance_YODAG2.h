@@ -25,9 +25,9 @@
 #define MQTT_DEBUG 1
 
 #define DEBUG ByzanceLogger::debug
-#define LOG ByzanceLogger::debug
-#define WARN ByzanceLogger::debug
-#define ERROR ByzanceLogger::debug
+#define LOG ByzanceLogger::log
+#define WARN ByzanceLogger::warning
+#define ERROR ByzanceLogger::error
 
 #include "MQTTEthernet.h"
 #include "MQTTClient.h"

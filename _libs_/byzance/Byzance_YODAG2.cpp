@@ -21,19 +21,11 @@ uint8_t 																					Byzance::_sysLedSpeed = 5;
 
 DeviceList *Byzance::_device_list;
 
-Serial pc1(SERIAL_TX, SERIAL_RX); // tx, rx
-#define BYZANCE_DEBUG pc1.printf
-
 /*
-#define MQTT_DEBUG
-#if defined(MQTT_DEBUG)
-#define DEBUG pc1.printf
-#endif
-*/
-
 #if !defined(DEBUG)
     #define DEBUG(...) {}
 #endif
+*/
 
 Byzance_Err_TypeDef Byzance::connect() {
 
@@ -57,7 +49,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_ledSysThread = new Thread(&Byzance::led_sys_thread, NULL, osPriorityLow, 1024);
 
-    //BYZANCE_DEBUG("Byzance init\n");
+    //ByzanceLogger::debug("Byzance init\n");
     ByzanceLogger::debug("Byzance init\n");
 
 	// TODO: only fix for crystal on YodaG2
@@ -88,8 +80,8 @@ Byzance_Err_TypeDef Byzance::connect() {
     Byzance::_ipstack = new MQTTEthernet();
     Byzance::_macAddress = Byzance::_ipstack->getEth().getMACAddress();
 
-    BYZANCE_DEBUG("IP Address is %s\n", Byzance::_ipstack->getEth().getIPAddress());
-    BYZANCE_DEBUG("MAC Address is %s\n", Byzance::_macAddress);
+    ByzanceLogger::debug("IP Address is %s\n", Byzance::_ipstack->getEth().getIPAddress());
+    ByzanceLogger::debug("MAC Address is %s\n", Byzance::_macAddress);
 
     Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_ipstack, 15000);
     
@@ -106,17 +98,16 @@ Byzance_Err_TypeDef Byzance::connect() {
     _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
     _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 
-    //pc.printf("Connecting to %d.%d.%d.%d:%d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3], mqttPort);
     sprintf(hostname, "%d.%d.%d.%d", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
 
     port = mqttPort;
 
     // Socket connect
-    BYZANCE_DEBUG("Connecting to %s:%d\n", hostname, port);
+    ByzanceLogger::debug("Connecting to %s:%d\n", hostname, port);
     int rc = Byzance::_ipstack->connect(const_cast<char*>(hostname), port);
     if (rc != 0){
     	//_ipstack->
-        BYZANCE_DEBUG("rc from TCP connect is %d\n", rc);
+        ByzanceLogger::debug("rc from TCP connect is %d\n", rc);
     	return BYZANCE_IP_ERROR;
     }
 
@@ -130,36 +121,36 @@ Byzance_Err_TypeDef Byzance::connect() {
     data.username.cstring = (char *)"user"; //TODO: some login
     data.password.cstring = (char *)"pass"; //TODO: some login
     if ((rc = Byzance::_client->connect(data)) != 0){
-        BYZANCE_DEBUG("rc from MQTT connect is %d\n", rc);
+        ByzanceLogger::debug("rc from MQTT connect is %d\n", rc);
         return BYZANCE_MQTT_CONNECTION_ERROR;
     }
     
-    BYZANCE_DEBUG("MQTT connected\n");
+    ByzanceLogger::debug("MQTT connected\n");
 
     // Subscribe to digital in
     static char digitalInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(digitalInTopic, sizeof(digitalInTopic), "yoda_%s/digital_in/+", Byzance::_macAddress);
-    BYZANCE_DEBUG("Going subscribe topic %s\n", digitalInTopic);
+    ByzanceLogger::debug("Going subscribe topic %s\n", digitalInTopic);
     if ((rc = Byzance::_client->subscribe(digitalInTopic, MQTT::QOS1, &Byzance::mqtt_digital_inputs_message_arrived)) != 0){
-        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
     // Subscribe to analog in
     static char analogInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(analogInTopic, sizeof(analogInTopic), "yoda_%s/analog_in/+", Byzance::_macAddress);
-    BYZANCE_DEBUG("Going subscribe topic %s\n", analogInTopic);
+    ByzanceLogger::debug("Going subscribe topic %s\n", analogInTopic);
     if ((rc = Byzance::_client->subscribe(analogInTopic, MQTT::QOS1, &Byzance::mqtt_analog_inputs_message_arrived)) != 0){
-        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
     // Subscribe to message in
     static char messageInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(messageInTopic, sizeof(messageInTopic), "yoda_%s/message_in/+", Byzance::_macAddress);
-    BYZANCE_DEBUG("Going subscribe topic %s\n", messageInTopic);
+    ByzanceLogger::debug("Going subscribe topic %s\n", messageInTopic);
     if ((rc = Byzance::_client->subscribe(messageInTopic, MQTT::QOS1, &Byzance::mqtt_message_inputs_message_arrived)) != 0){
-        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
@@ -173,9 +164,9 @@ Byzance_Err_TypeDef Byzance::connect() {
     // Subscribe to command in
     static char commandsTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(commandsTopic, sizeof(commandsTopic), "yoda_%s/command_in/#", Byzance::_macAddress);
-    BYZANCE_DEBUG("Going subscribe topic %s\n", commandsTopic);
+    ByzanceLogger::debug("Going subscribe topic %s\n", commandsTopic);
     if ((rc = Byzance::_client->subscribe(commandsTopic, MQTT::QOS1, &Byzance::mqtt_commands_arrived)) != 0){
-        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
@@ -184,9 +175,9 @@ Byzance_Err_TypeDef Byzance::connect() {
      */
     static char configTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(configTopic, sizeof(configTopic), "yoda_%s/config_in/#", Byzance::_macAddress);
-    BYZANCE_DEBUG("Going subscribe topic %s\n", commandsTopic);
+    ByzanceLogger::debug("Going subscribe topic %s\n", commandsTopic);
     if ((rc = Byzance::_client->subscribe(configTopic, MQTT::QOS1, &Byzance::mqtt_config_arrived)) != 0){
-        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
@@ -195,9 +186,9 @@ Byzance_Err_TypeDef Byzance::connect() {
      */
     static char debugTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(debugTopic, sizeof(debugTopic), "yoda_%s/debug_in/#", Byzance::_macAddress);
-    BYZANCE_DEBUG("Going subscribe topic %s\n", debugTopic);
+    ByzanceLogger::debug("Going subscribe topic %s\n", debugTopic);
     if ((rc = Byzance::_client->subscribe(debugTopic, MQTT::QOS1, &Byzance::mqtt_debug_arrived)) != 0){
-        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
@@ -206,9 +197,9 @@ Byzance_Err_TypeDef Byzance::connect() {
      */
     static char deviceTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(deviceTopic, sizeof(deviceTopic), "yoda_%s/device_in/#", Byzance::_macAddress);
-    BYZANCE_DEBUG("Going subscribe topic %s\n", deviceTopic);
+    ByzanceLogger::debug("Going subscribe topic %s\n", deviceTopic);
     if ((rc = Byzance::_client->subscribe(deviceTopic, MQTT::QOS1, &Byzance::mqtt_device_topic)) != 0){
-        BYZANCE_DEBUG("rc from MQTT subscribe is %d\n", rc);
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
@@ -229,7 +220,7 @@ void Byzance::mqtt_send_state() {
     snprintf(topicName, sizeof(topicName), "yoda_%s/command_out/state", Byzance::_macAddress);
     char payload[256];
     snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
-    BYZANCE_DEBUG("Send message with payload=%s to topic=%s\n", payload, topicName);
+    ByzanceLogger::debug("Send message with payload=%s to topic=%s\n", payload, topicName);
     Byzance::_client->publish(topicName, payload, strlen(payload), MQTT::QOS1);
 }
 
@@ -238,14 +229,14 @@ void Byzance::mqtt_send_init_state() {
     snprintf(topicName, sizeof(topicName), "yoda_%s/command_out/init_state", Byzance::_macAddress);
     char payload[256];
     snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
-    BYZANCE_DEBUG("Send message with payload=%s to topic=%s\n", payload, topicName);
+    ByzanceLogger::debug("Send message with payload=%s to topic=%s\n", payload, topicName);
     Byzance::_client->publish(topicName, payload, strlen(payload), MQTT::QOS1);
 }
 
 void Byzance::digital_output_set_value(const char *name, bool value) {
     char topicName[MQTT_MAX_TOPIC_SIZE];
     snprintf(topicName, sizeof(topicName), "yoda_%s/digital_out/%s", Byzance::_macAddress, name);
-    BYZANCE_DEBUG("Send message with payload=%d to topic=%s\n", value, topicName);
+    ByzanceLogger::debug("Send message with payload=%d to topic=%s\n", value, topicName);
     Byzance::_client->publish(topicName, (void*)(value?"1":"0"), 1, MQTT::QOS1);
 }
 
@@ -254,7 +245,7 @@ void Byzance::analog_output_set_value(const char *name, float value) {
     snprintf(topicName, sizeof(topicName), "yoda_%s/analog_out/%s", Byzance::_macAddress, name);
     char val[MQTT_MAX_TOPIC_SIZE];
     snprintf(val, sizeof(val), "%f", value);
-    BYZANCE_DEBUG("Send message with payload=%d to topic=%s\n", val, topicName);
+    ByzanceLogger::debug("Send message with payload=%d to topic=%s\n", val, topicName);
     Byzance::_client->publish(topicName, val, strlen(val), MQTT::QOS1);
 }
 
@@ -262,11 +253,11 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
     char topicName[MQTT_MAX_TOPIC_SIZE];
     snprintf(topicName, sizeof(topicName), "yoda_%s/message_out/%s", Byzance::_macAddress, name);
     char* payload = serializer->getValue();
-    BYZANCE_DEBUG("Send message with payloadlen=%d to topic=%s\nPayload=", serializer->getValueLen(), topicName);
+    ByzanceLogger::debug("Send message with payloadlen=%d to topic=%s\nPayload=", serializer->getValueLen(), topicName);
     for (int i = 0; i < serializer->getValueLen(); i++) {
-        BYZANCE_DEBUG("%02X ", payload[i]);
+        ByzanceLogger::debug("%02X ", payload[i]);
     }
-    BYZANCE_DEBUG("\n");
+    ByzanceLogger::debug("\n");
     Byzance::_client->publish(topicName, payload, serializer->getValueLen(), MQTT::QOS1);
 }
 
@@ -274,19 +265,19 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
 void Byzance::mqtt_thread(void const *args) {
     BYZANCE_UNUSED_ARG(args);
     while(true) {
-        BYZANCE_DEBUG("_ipstack->isConnected=%d\n", Byzance::_ipstack->isConnected());
+        ByzanceLogger::debug("_ipstack->isConnected=%d\n", Byzance::_ipstack->isConnected());
 
         if (Byzance::_client->isConnected()) {
-            BYZANCE_DEBUG("_client->isConnected=1\n");
+            ByzanceLogger::debug("_client->isConnected=1\n");
 
             int rc = 0;
             rc = Byzance::_client->yield(1000);
-            BYZANCE_DEBUG("Yield state: %d\n", rc);
+            ByzanceLogger::debug("Yield state: %d\n", rc);
 
         } else {
 
-        	BYZANCE_DEBUG("_client->isConnected=0\n");
-        	Thread::wait(5000);
+        	ByzanceLogger::debug("_client->isConnected=0\n");
+        	Thread::wait(1000);
         }
     }
 }
@@ -310,7 +301,7 @@ void Byzance::http_thread(void const *args) {
     BYZANCE_UNUSED_ARG(args);
     //listening for http GET request
 
-    BYZANCE_DEBUG("Going make HTTP server\n");
+    ByzanceLogger::debug("Going make HTTP server\n");
 
     TCPSocketServer svr;
     TCPSocketConnection client;
@@ -319,43 +310,43 @@ void Byzance::http_thread(void const *args) {
     bool clientIsConnected = false;
 
     if(svr.bind(80)< 0) {
-        BYZANCE_DEBUG("tcp server bind failed.\n");
+        ByzanceLogger::debug("tcp server bind failed.\n");
         return;
     } else {
-        BYZANCE_DEBUG("tcp server bind successed.\n");
+        ByzanceLogger::debug("tcp server bind successed.\n");
         serverIsListened = true;
     }
 
     if(svr.listen(10) < 0) {
-        BYZANCE_DEBUG("tcp server listen failed.\n");
+        ByzanceLogger::debug("tcp server listen failed.\n");
         return;
     } else {
-        BYZANCE_DEBUG("tcp server is listening...\n");
+        ByzanceLogger::debug("tcp server is listening...\n");
     }
 
     while (serverIsListened) {
         //blocking mode(never timeout)
         if(svr.accept(client)<0) {
-            BYZANCE_DEBUG("failed to accept connection.\n");
+            ByzanceLogger::debug("failed to accept connection.\n");
         } else {
-            BYZANCE_DEBUG("connection success!\nIP: %s\n",client.get_address());
+            ByzanceLogger::debug("connection success!\nIP: %s\n",client.get_address());
             clientIsConnected = true;
             
             while(clientIsConnected) {
                 char buffer[1024] = {};
                 switch(client.receive(buffer, 1023)) {
                     case 0:
-                        BYZANCE_DEBUG("recieved buffer is empty.\n");
+                        ByzanceLogger::debug("recieved buffer is empty.\n");
                         clientIsConnected = false;
                         break;
                     case -1:
-                        BYZANCE_DEBUG("failed to read data from client.\n");
+                        ByzanceLogger::debug("failed to read data from client.\n");
                         clientIsConnected = false;
                         break;
                     default:
-                        BYZANCE_DEBUG("Recieved Data: %d\n\n%.*s\n",strlen(buffer),strlen(buffer),buffer);
+                        ByzanceLogger::debug("Recieved Data: %d\n\n%.*s\n",strlen(buffer),strlen(buffer),buffer);
                         if(buffer[0] == 'G' && buffer[1] == 'E' && buffer[2] == 'T' ) {
-                            BYZANCE_DEBUG("GET request incomming.\n");
+                            ByzanceLogger::debug("GET request incomming.\n");
                             if (buffer[3] == ' ' && buffer[4] == '/' && buffer[5] == 'b' && buffer[6] == 't' && buffer[7] == 'n' && buffer[8] == '1') {
                                 char *responseHtml = (char *)"Button triggered.";
                                 char echoHeader[256] = {};
@@ -363,7 +354,7 @@ void Byzance::http_thread(void const *args) {
                                 client.send(echoHeader,strlen(echoHeader));
                                 client.send(responseHtml,strlen(responseHtml));
                                 clientIsConnected = false;
-                                BYZANCE_DEBUG("btn1 done.\n");
+                                ByzanceLogger::debug("btn1 done.\n");
                                 Byzance::digital_output_set_value("10", true);
                                 Byzance::digital_output_set_value("10", false);
                             } else {
@@ -402,13 +393,13 @@ void Byzance::http_thread(void const *args) {
                                 client.send(echoHeader,strlen(echoHeader));
                                 client.send(responseHtml,strlen(responseHtml));
                                 clientIsConnected = false;
-                                BYZANCE_DEBUG("echo back done.\n");
+                                ByzanceLogger::debug("echo back done.\n");
                             }
                         }
                         break;
                 }
             }
-            BYZANCE_DEBUG("close connection.\ntcp server is listening...\n");
+            ByzanceLogger::debug("close connection.\ntcp server is listening...\n");
             client.close();
         }
     }
@@ -416,18 +407,18 @@ void Byzance::http_thread(void const *args) {
 
 void Byzance::mqtt_digital_inputs_message_arrived(MQTT::MessageData& md) {
     MQTT::Message &message = md.message;
-    BYZANCE_DEBUG("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
-    BYZANCE_DEBUG("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
-    BYZANCE_DEBUG("Payload %.*s\n", message.payloadlen, (char*)message.payload);
+    ByzanceLogger::debug("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
+    ByzanceLogger::debug("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
+    ByzanceLogger::debug("Payload %.*s\n", message.payloadlen, (char*)message.payload);
 
     string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
 
     string name = topicName.substr(topicName.rfind("/") + 1);
 
-    BYZANCE_DEBUG("name=%s\n", name.c_str());
+    ByzanceLogger::debug("name=%s\n", name.c_str());
 
     char firstPayloadChar = ((char*)message.payload)[0];
-    BYZANCE_DEBUG("firstPayloadChar=%c\n", firstPayloadChar);
+    ByzanceLogger::debug("firstPayloadChar=%c\n", firstPayloadChar);
 
     bool val = !(firstPayloadChar == '0' || firstPayloadChar == 'f' || firstPayloadChar == 'F');
 
@@ -440,15 +431,15 @@ void Byzance::mqtt_digital_inputs_message_arrived(MQTT::MessageData& md) {
 
 void Byzance::mqtt_analog_inputs_message_arrived(MQTT::MessageData& md) {
     MQTT::Message &message = md.message;
-    BYZANCE_DEBUG("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
-    BYZANCE_DEBUG("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
-    BYZANCE_DEBUG("Payload %.*s\n", message.payloadlen, (char*)message.payload);
+    ByzanceLogger::debug("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
+    ByzanceLogger::debug("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
+    ByzanceLogger::debug("Payload %.*s\n", message.payloadlen, (char*)message.payload);
 
     string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
 
     string name = topicName.substr(topicName.rfind("/") + 1);
 
-    BYZANCE_DEBUG("name=%s\n", name.c_str());
+    ByzanceLogger::debug("name=%s\n", name.c_str());
 
     char value[MQTT_MAX_TOPIC_SIZE];
     strncpy(value, (char*)message.payload, message.payloadlen);
@@ -456,7 +447,7 @@ void Byzance::mqtt_analog_inputs_message_arrived(MQTT::MessageData& md) {
 
     float val = atof(value);
 
-    BYZANCE_DEBUG("val=%f\n", val);
+    ByzanceLogger::debug("val=%f\n", val);
 
     for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); ++i) {
         if (strcmp((*ByzanceCore::_analogInputs)[i].getName(), name.c_str()) == 0) {
@@ -467,15 +458,15 @@ void Byzance::mqtt_analog_inputs_message_arrived(MQTT::MessageData& md) {
 
 void Byzance::mqtt_message_inputs_message_arrived(MQTT::MessageData& md) {
     MQTT::Message &message = md.message;
-    BYZANCE_DEBUG("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
-    BYZANCE_DEBUG("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
-    BYZANCE_DEBUG("Payload %.*s\n", message.payloadlen, (char*)message.payload);
+    ByzanceLogger::debug("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
+    ByzanceLogger::debug("Topic %.*s\n", md.topicName.lenstring.len, (char*) md.topicName.lenstring.data);
+    ByzanceLogger::debug("Payload %.*s\n", message.payloadlen, (char*)message.payload);
 
     string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
 
     string name = topicName.substr(topicName.rfind("/") + 1);
 
-    BYZANCE_DEBUG("name=%s\n", name.c_str());
+    ByzanceLogger::debug("name=%s\n", name.c_str());
 
     for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
         if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
@@ -490,7 +481,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 	MQTT::Message &message = md.message;
 	string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
-	//BYZANCE_DEBUG("Incoming topic:%s\n", topicName.c_str());
+	//ByzanceLogger::debug("Incoming topic:%s\n", topicName.c_str());
 
     char response_topic_name[MQTT_MAX_TOPIC_SIZE];
 	char response_payload[MQTT_MAX_PAYLOAD_SIZE];
@@ -508,13 +499,13 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 	res = ByzanceCore::get_subtopic(topicName, subtopic2, 2);
 	res = ByzanceCore::get_subtopic(topicName, subtopic3, 3);
 
-	//BYZANCE_DEBUG("sub2 = %s\n", subtopic2);
-	//BYZANCE_DEBUG("sub3 = %s\n", subtopic3);
+	//ByzanceLogger::debug("sub2 = %s\n", subtopic2);
+	//ByzanceLogger::debug("sub3 = %s\n", subtopic3);
 
 	//string command = topicName.substr(topicName.rfind("/") + 1);
 
-    //BYZANCE_DEBUG("command=%s ", command.c_str());
-    //BYZANCE_DEBUG("data=%.*s\n", message.payloadlen, (char*)message.payload);
+    //ByzanceLogger::debug("command=%s ", command.c_str());
+    //ByzanceLogger::debug("data=%.*s\n", message.payloadlen, (char*)message.payload);
 
     if (strcmp("state", subtopic2) == 0) {
 
@@ -522,7 +513,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
     } else if (strcmp("restart", subtopic2) == 0){
 
-    	BYZANCE_DEBUG("Restarting\n");
+    	ByzanceLogger::debug("Restarting\n");
     	wait_ms(200);
     	HAL_NVIC_SystemReset();
 
@@ -584,7 +575,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		if(strcmp("yoda_firmware", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_firmware START\n");
+			ByzanceLogger::debug("yoda_firmware START\n");
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v ext pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -598,9 +589,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// promaže paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE);
 			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE) + 1;
-			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
+			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			BYZANCE_DEBUG("smazano= %d\n", size);
+			ByzanceLogger::debug("smazano= %d\n", size);
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_firmware/upload_start", Byzance::_macAddress);
@@ -608,7 +599,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("device_firmware", subtopic2) == 0){
 
-			BYZANCE_DEBUG("device_firmware START\n");
+			ByzanceLogger::debug("device_firmware START\n");
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -621,9 +612,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// promaže paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE);
 			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE) + 1;
-			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
+			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			BYZANCE_DEBUG("smazano= %d\n", size);
+			ByzanceLogger::debug("smazano= %d\n", size);
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/upload_start", Byzance::_macAddress);
@@ -631,7 +622,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("yoda_backup", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_backup START\n");
+			ByzanceLogger::debug("yoda_backup START\n");
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -644,9 +635,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// promaže paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE);
 			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE) + 1;
-			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
+			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			BYZANCE_DEBUG("smazano= %d\n", size);
+			ByzanceLogger::debug("smazano= %d\n", size);
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_backup/upload_start", Byzance::_macAddress);
@@ -654,7 +645,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("yoda_bootloader", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_bootloader START\n");
+			ByzanceLogger::debug("yoda_bootloader START\n");
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -662,9 +653,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// promaže paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER);
 			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
-			BYZANCE_DEBUG("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
+			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			BYZANCE_DEBUG("smazano= %d\n", size);
+			ByzanceLogger::debug("smazano= %d\n", size);
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_bootloader/upload_start", Byzance::_macAddress);
@@ -685,7 +676,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		if (strcmp("yoda_firmware", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_firmware END\n");
+			ByzanceLogger::debug("yoda_firmware END\n");
 
 			// přepne flashFlag na 1
 			flag = 1;
@@ -697,7 +688,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("device_firmware", subtopic2) == 0){
 
-			BYZANCE_DEBUG("device_firmware END\n");
+			ByzanceLogger::debug("device_firmware END\n");
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/upload_end", Byzance::_macAddress);
@@ -706,7 +697,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("yoda_backup", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_backup END\n");
+			ByzanceLogger::debug("yoda_backup END\n");
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_backup/upload_end", Byzance::_macAddress);
@@ -714,9 +705,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("yoda_bootloader", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_bootloader END\n");
+			ByzanceLogger::debug("yoda_bootloader END\n");
 
-			BYZANCE_DEBUG("MCU memory erasing...\n");
+			ByzanceLogger::debug("MCU memory erasing...\n");
 			//FLASH_If_Erase((uint32_t)0, (uint32_t)(programSize));
 
 			// tady se promaže interní paměť
@@ -728,7 +719,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("device_bootloader", subtopic2) == 0){
 
-			BYZANCE_DEBUG("device_bootloader END\n");
+			ByzanceLogger::debug("device_bootloader END\n");
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_bootloader/upload_end", Byzance::_macAddress);
@@ -742,7 +733,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		if (strcmp("yoda_firmware", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_firmware part=%d\n", part);
+			ByzanceLogger::debug("yoda_firmware part=%d\n", part);
 
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
@@ -753,7 +744,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("device_firmware", subtopic2) == 0){
 
-			BYZANCE_DEBUG("device_firmware part=%d\n", part);
+			ByzanceLogger::debug("device_firmware part=%d\n", part);
 
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
@@ -764,7 +755,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("yoda_backup", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_backup part=%d\n", part);
+			ByzanceLogger::debug("yoda_backup part=%d\n", part);
 
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
@@ -775,7 +766,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("yoda_bootloader", subtopic2) == 0){
 
-			BYZANCE_DEBUG("yoda_bootloader part=%d\n", part);
+			ByzanceLogger::debug("yoda_bootloader part=%d\n", part);
 
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
@@ -787,7 +778,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("device_bootloader", subtopic2) == 0){
 
-			BYZANCE_DEBUG("device_bootloader part=%d\n", part);
+			ByzanceLogger::debug("device_bootloader part=%d\n", part);
 
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
@@ -798,7 +789,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		}
 
-        BYZANCE_DEBUG("-------------------\n");
+        ByzanceLogger::debug("-------------------\n");
 
 		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 	}
