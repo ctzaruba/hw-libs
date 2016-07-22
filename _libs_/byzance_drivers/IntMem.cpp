@@ -107,8 +107,8 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	*/
 
 	start = StartAddress;
-	num = (EndAddress - StartAddress)/ADDR_FLASH_PAGE_SIZE;
-	if((EndAddress - StartAddress)%ADDR_FLASH_PAGE_SIZE) num++;
+	num = (EndAddress - StartAddress)/ADDR_FLASH_DEVICE_PAGE_SIZE;
+	if((EndAddress - StartAddress)%ADDR_FLASH_DEVICE_PAGE_SIZE) num++;
 
 	//pc1.printf("intmem maze = %d stranek od %08X\n", num, StartAddress);
 
@@ -254,13 +254,13 @@ uint32_t IntMem::get_sector(uint32_t Address)
 uint32_t IntMem::calculate_page_index(uint32_t address)
 {
 	uint32_t index = 0;
-	index = (address-FLASH_BEGIN_ADDRESS)/(ADDR_FLASH_PAGE_SIZE);
+	index = (address-FLASH_BEGIN_ADDRESS)/(ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 	return index;
 }
 
 inline uint32_t IntMem::calculate_page_begin(uint32_t address){
-	return ((address/(ADDR_FLASH_PAGE_SIZE)*ADDR_FLASH_PAGE_SIZE));
+	return ((address/(ADDR_FLASH_DEVICE_PAGE_SIZE)*ADDR_FLASH_DEVICE_PAGE_SIZE));
 }
 #endif
 
