@@ -11,7 +11,7 @@
 #define BYZANCE_LIB_NAME				"LIB_YODAG2"
 #define BYZANCE_LIB_VERSION_MAJOR		0
 #define BYZANCE_LIB_VERSION_MINOR		1
-#define BYZANCE_LIB_VERSION_SUBMINOR	0
+#define BYZANCE_LIB_VERSION_SUBMINOR	1
 
 #include <vector>
 #include <string>

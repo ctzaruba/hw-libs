@@ -8,17 +8,18 @@
 
 typedef enum
 {
-	BYZANCE_OK						= 0x00,
-	BYZANCE_IP_ERROR				= 0x01,
-	BYZANCE_MQTT_CONNECTION_ERROR	= 0x02,
-	BYZANCE_MQTT_SUBSCRIBE_ERROR	= 0x03,
-	BYZANCE_SYNTAX_ERROR			= 0x04
+	BYZANCE_OK						= 0x00, // vsechno v pohode
+	BYZANCE_IP_ERROR				= 0x01, // nepodarilo se pripojit k TCP/IP socketu brokeru
+	BYZANCE_MQTT_CONNECTION_ERROR	= 0x02, // nepodarilo se neco s MQTT brokerem
+	BYZANCE_MQTT_SUBSCRIBE_ERROR	= 0x03, // nepodril se subscribe na nektery topic
+	BYZANCE_MQTT_CREDENTIAL_ERROR	= 0x04, // chybne uzivatelske udaje MQTT brokeru
+	BYZANCE_SYNTAX_ERROR			= 0x05	// vseobecna chyba syntaxe
 } Byzance_Err_TypeDef;
 
 #define BYZANCE_NAME				"CORE"
 #define BYZANCE_VERSION_MAJOR		0
 #define BYZANCE_VERSION_MINOR		1
-#define BYZANCE_VERSION_SUBMINOR	1
+#define BYZANCE_VERSION_SUBMINOR	2
 
 class ByzanceDigitalInputRegistration;
 class ByzanceAnalogInputRegistration;

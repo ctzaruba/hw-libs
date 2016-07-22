@@ -87,6 +87,9 @@ Byzance_Err_TypeDef Byzance::connect() {
     GetChipID(chipID);
     Byzance::_fullID = chipID;
 
+    /*
+     * mqtt broker IP + port
+     */
     char hostname[32];
     int port;
 
@@ -105,10 +108,25 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     port = mqttPort;
 
-    ByzanceLogger::debug("YODA IP Address is %s\n", Byzance::_ipstack->getEth().getIPAddress());
-    ByzanceLogger::debug("YODA MAC Address is %s\n", Byzance::_macAddress);
-    ByzanceLogger::debug("YODA FULL ID is %s\n", Byzance::_fullID);
-    ByzanceLogger::debug("BROKER is %s:%d\n", hostname, port);
+	/*
+	 * mqtt broker user+pass
+	 */
+
+    char mqtt_username[64];
+    char mqtt_password[64];
+
+    _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, mqtt_username, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+    _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, mqtt_password, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+
+    if((mqtt_username[0] == 0x00)||(mqtt_username[0] == 0xFF)) return BYZANCE_MQTT_CREDENTIAL_ERROR;
+    if((mqtt_password[0] == 0x00)||(mqtt_password[0] == 0xFF)) return BYZANCE_MQTT_CREDENTIAL_ERROR;
+
+    ByzanceLogger::debug("YODA IP Address\t= %s\n", Byzance::_ipstack->getEth().getIPAddress());
+    ByzanceLogger::debug("YODA MAC Address\t= %s\n", Byzance::_macAddress);
+    ByzanceLogger::debug("YODA 24B FULL ID\t= %s\n", Byzance::_fullID);
+    ByzanceLogger::debug("BROKER IP:PORT\t= %s:%d\n", hostname, port);
+    ByzanceLogger::debug("BROKER username\t= %s\n", mqtt_username);
+    ByzanceLogger::debug("BROKER password\t= %s\n", mqtt_password);
 
     Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_ipstack, 15000);
     
@@ -132,8 +150,8 @@ Byzance_Err_TypeDef Byzance::connect() {
     MQTTPacket_connectData data = MQTTPacket_connectData_initializer;       
     data.MQTTVersion = 3;
     data.clientID.cstring = (char *)clientId;
-    data.username.cstring = (char *)"user"; //TODO: some login
-    data.password.cstring = (char *)"pass"; //TODO: some login
+    data.username.cstring = mqtt_username;
+    data.password.cstring = mqtt_password;
     if ((rc = Byzance::_client->connect(data)) != 0){
         ByzanceLogger::debug("rc from MQTT connect is %d\n", rc);
         return BYZANCE_MQTT_CONNECTION_ERROR;
