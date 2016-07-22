@@ -16,10 +16,10 @@ Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 
 	uint16_t 			usMyShortId = SHORT_ID_YODA;	// Device short ID
 
-	SerialProtocol 		Bus1(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
+	SerialProtocol 		Bus1(Y05, Y04, 115200, Y03, &usMyShortId, extmem);	// Y3 = dir yoda + exp. board
 	DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
-	SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
+	SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId, extmem);	// cokoli na liste
 	//FIXME odkomentovat WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
 
 	DeviceList			sDevList;
@@ -44,8 +44,9 @@ Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+
 void InitExtFlash(void){
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	spi_settings.speed	 		= 84000000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
@@ -65,8 +66,10 @@ void InitExtFlash(void){
 	spi_settings.spi_csn		= PD_7;
 
 	extmem = new ExtMem(spi_settings);
-}
+	BUSDBG("ExtFlash inited.\n\r");
 #endif
+}
+
 
 
 
@@ -88,6 +91,7 @@ void InitCommunication(void){
 	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
 	Bus1.AttachTxFailed(&UartBus1_CallbackTxFailed);
 	Bus1.AttachDevList(&sDevList);
+	InitExtFlash();
 
 	//FIXME odkomentovat
 	/*
@@ -184,8 +188,6 @@ void ReflashErase(void){
 			BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 		}
 		BusDbg.printf((const char*)"%\n\r");
-
-		BusDbg.printf((const char*)"%\n\rNyni reflash:\n\r");
 
 		Bus1.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 

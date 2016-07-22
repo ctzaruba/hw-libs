@@ -18,6 +18,8 @@
 #include "SerialPckt.h"
 #include "Protocol.h"
 #include "ProtocolUpperLayer.h"
+#include "extmem.h"
+#include "extmem_config.h"
 
 
 class SerialProtocol{
@@ -38,13 +40,13 @@ public:
     /**
      * Konstruktor tridy
      */
-	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, uint16_t * pusMyShortI){
+	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, uint16_t * pusMyShortI, ExtMem *extmem = NULL){
     	_tout = new ProtocolTimeout();								// Nova instance pro timeout
     	_tout->start();												// Pustim timer
     	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);		// Vytvoreni instance seriove linky se sluzbou pckt
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI, NULL);	// Instance protokolu nad seriovou linkou
+		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI, extmem);	// Instance protokolu nad seriovou linkou
 #else
 		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI);			// Instance protokolu nad seriovou linkou
 #endif
