@@ -112,8 +112,9 @@ typedef struct DataStruct{
 	// 		RxFinished_function_pointer.call(8);
 	// Registrace callbacku mimo tridu:
 	//		instance->attach_RxFinished(this, &NazevTridy::JmenoFukce);
-	FunctionPointerArg1<void, DataTypes> RxFinishedSystem_function_pointer;
-	FunctionPointerArg1<void, DataTypes> TxFinishedSystem_function_pointer;
+	FunctionPointerArg1<void, DataTypes> pfRxFinishedSystem_function_pointer;
+	FunctionPointerArg1<void, DataTypes> pfTxFinishedSystem_function_pointer;
+	FunctionPointerArg1<void, DataTypes> pfRxLongPartSystem_function_pointer;
 
 	// Zbyle klasicke callbacky
 	/*void 		(*pfCallbackRxFinished)(void);
@@ -212,11 +213,6 @@ static uint16_t GetRandomId(void){
 }
 
 
-
-
-
-
-
 template <class T>
 class Protocol {
 
@@ -227,11 +223,11 @@ class Protocol {
 // ################################################################################################
 protected:
 	T 					*_bus;
-
-
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	ExtMem 				*_extmem;
 #endif
+
+
 
 
 // ################################################################################################
@@ -242,21 +238,14 @@ protected:
 public:
 	ItfStructTypeDef	sItf;
 	ProtocolTimeout 	*_tout;
-	//uint16_t			*pusShortID;
+
+
+
 
 	// Konstruktor tridy
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	Protocol( T *bus, ProtocolTimeout *tout, uint16_t * pusMyShortI, ExtMem *extmem){
-#else
-	Protocol(T *bus, ProtocolTimeout *tout, uint16_t * pusMyShortI){
-#endif
+	Protocol( T *bus, ProtocolTimeout *tout, uint16_t * pusMyShortI){
 		_bus = bus;
 		_tout = tout;
-
-
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-		_extmem = extmem;
-#endif
 
 		sData.uiTxPcktCntr = 0;
 		sData.ulRxDataCntr = 0;
@@ -320,19 +309,46 @@ public:
 	}
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t SendFw(uint32_t uiExtpart, uint32_t uiLength, uint16_t usShortID){
-		// Nactu prvni blok
-		_extmem->read_data(EXTPART_DEVICE_FIRMWARE, 0, sBin.pucBin, BIN_BLOCK_SIZE);
+#ifdef PRTCLDBG_FW
+	void CreateDummyDataLoc(uint8_t* pucData, uint16_t uiLen) {
+		for (uint16_t j = 0; j < uiLen; j++)
+			pucData[j] = (uint8_t) ('A') + (j % 26);
+	}
+#endif
 
-		BUSDBG("Uvodni nacteni dat (%dB):\n\r", BIN_BLOCK_SIZE);
-		#ifdef PRTCLDBG_XX
+
+	/**
+	 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
+	 * Staci zavolat a fce se o cele postara.
+	 *
+	 * @param Delka binarky v Bytech.
+	 * @param Short ID device kam ma byt binarka dorucena.
+	 */
+#if defined(TARGET_BYZANCE_YODAG2)
+	uint8_t SendFw(uint32_t uiLength, uint16_t usShortID){
+
+#ifdef PRTCLDBG_FW
+		static uint8_t pcPole[2500];
+
+		CreateDummyDataLoc(pcPole, 2500);
+		BUSDBG("Dummy generated.\n\r");
+
+		_extmem->write_data(EXTPART_DEVICE_FIRMWARE, 0, pcPole, 2500);
+		wait_ms(500);
+		BUSDBG("Dummy wrote %c, %c, %c, %c, %c.\n\r",pcPole[0], pcPole[1], pcPole[2], pcPole[3], pcPole[4]);
+#endif
+
+		// Nactu prvni blok binarky z externi flashky, dalsi bloky si sam nacita Tx statemachine protokolu.
+		_extmem->read_data(EXTPART_DEVICE_FIRMWARE, 0, sBin.pucBin, BIN_BLOCK_SIZE);
+		//BUSDBG("%Dummy read: %c, %c, %c, %c, %c.\n\r",sBin.pucBin[0], sBin.pucBin[1], sBin.pucBin[2], sBin.pucBin[3], sBin.pucBin[4]);
+
+#ifdef PRTCLDBG_FW
 		BusDbg.printf("Uvodni nacteni dat (%dB):\n\r", BIN_BLOCK_SIZE);
-		for(uint32_t i; i < BIN_BLOCK_SIZE; i++){
+		for(uint32_t i = 0; i < BIN_BLOCK_SIZE; i++){
 			BusDbg.printf("%c,", sBin.pucBin[i]);
 		}
 		BusDbg.printf("\n\r");
-		#endif
+#endif
 
 
 		sBin.uiBinTotalSize = uiLength;
@@ -373,7 +389,7 @@ public:
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
 	void AttachRxFinished(Tloc *object, void (Tloc::*member)(DataTypes)) {
-		sData.RxFinishedSystem_function_pointer.attach(object, member);
+		sData.pfRxFinishedSystem_function_pointer.attach(object, member);
 	}
 
 	// Uzivatelsky callback volany po dokonceni prijmu celych dat (komplet data k vyzvednuti).
@@ -386,7 +402,7 @@ public:
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
 	void AttachTxFinished(Tloc *object, void (Tloc::*member)(DataTypes)) {
-		sData.TxFinishedSystem_function_pointer.attach(object, member);
+		sData.pfTxFinishedSystem_function_pointer.attach(object, member);
 	}
 
 	// Uzivatelsky callback volany po dokonceni odesilani celych dat (po prijeti posledniho ACK).
@@ -395,18 +411,27 @@ public:
 	}
 
 
-
-
 	// Uzivatelsky callback volany po prijeti prvniho packetu a zjisteni, ze se mi prijimana data nevejdou do Rxbuferu.
 	// Tzn. ze si data bude muset uzivatel vyzvedavat postupne.
 	void AttachRxLongData(void (*pfCb)(void)){
 		sItf.pfCallbackRxLongData = pfCb;
 	}
 
+
+
+	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	template<typename Tloc>
+	void AttachRxLongPart(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sData.pfRxLongPartSystem_function_pointer.attach(object, member);
+	}
+
 	// Uzivatelsky callback volany po zaplneni dilciho bufferu pro multibuffer prijem v rezimu dlouhych dat
 	void AttachRxLongPart(void (*pfCb)(void)){
 		sItf.pfCallbackRxLongPart = pfCb;
 	}
+
+
+
 
 	// Uzivatelsky callback volany pri preteceni Rx bufferu (zavolani callbacku = ztrata dat).
 	void AttachOverFlow(void (*pfCb)(void)){
@@ -426,6 +451,11 @@ public:
 		sItf.pusMyShortID = pusShortId;
 	}
 
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	void AttachExtMem(ExtMem **extmem){
+		_extmem = *extmem;
+	}
+#endif
 
 
 	void ClearRxPcktBuff(void){
@@ -588,9 +618,15 @@ private:
 
 			sData.ulRxDataCntr = 0;					// Vynuluju citac prac. bufferu.
 			sItf.ucRxFlag = 1;						// Info, ze jsou data neprectena.
-			if(sItf.pfCallbackRxLongPart != NULL){
+
+
+
+			// Zavolam systemovy callback pro vyzvednuti dilcich dat.
+			sData.pfRxLongPartSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+
+			/*if(sItf.pfCallbackRxLongPart != NULL){
 				(*sItf.pfCallbackRxLongPart)();	// Zavolam callback pro vyzvednuti dilcich dat.
-			}
+			}*/
 		}else{ // Tato vetev by se nikdy nemela stat, ptz velka data jedou pres multi buffer a vsechno ostatni se musi do rx bufferu vejit
 			sData.ulRxDataCntr = 0;	// zacnu zapisovat zad od zacatku (nesmi mi buffer nikdy pretect!).
 			BUSDBG("[RX] Single - Strop Rx bufferu.\n\r");
@@ -641,7 +677,7 @@ private:
 
 		// Zavolam callback
 		if(ucCall == 1){
-			sData.RxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			sData.pfRxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
 		}
 	}
 
@@ -668,7 +704,7 @@ private:
 
 		// Zavolam callback
 		if(ucCall == 1){
-			sData.TxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
 		}
 	}
 
@@ -975,13 +1011,12 @@ private:
 
 	                    sData.pucTxData = sBin.pucBin;
 
-						#ifdef PRTCLDBG_DD
+#ifdef PRTCLDBG_FW
 						BUSDBG("BIN Nacitam nova data (%dB):\n\r",  BIN_BLOCK_SIZE);
 						for(uint32_t i = 0; i < BIN_BLOCK_SIZE; i++){
 							BUSDBG("%c,", sBin.pucBin[i]);
 						}
-						BUSDBG("\n\r");
-						#endif
+#endif
 
 					}
 				}

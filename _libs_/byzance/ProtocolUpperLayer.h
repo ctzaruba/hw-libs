@@ -36,6 +36,14 @@ typedef struct IDStruct{
 }IDStructTypeDef;
 
 
+typedef struct BinDevStruct{
+	uint8_t pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
+	uint8_t pcPageTemp[DATA_RX_SIZE_BUFF + 10];
+	uint32_t uiOffset;
+	uint32_t uiRewrite;
+}BinDevStructTypeDef;
+
+
 
 template <class T>
 class ProtocolUpperLayer{
@@ -44,6 +52,8 @@ public:
 	Protocol<T>	 		*_protocol;
 	IDStructTypeDef		*_psID;
 	DeviceList			*psDevList = NULL;
+	BinDevStructTypeDef	*_psBinDev;
+
 
 
 
@@ -57,7 +67,11 @@ public:
 		_psID->ucState = ID_YODA_STEP_1;
 #else
 		_psID->ucState = ID_DEV_STEP_1;
+		_psBinDev = new BinDevStructTypeDef;
+		_psBinDev->uiOffset = 0;
+		_psBinDev->uiRewrite = 0;
 #endif
+
 		srand((unsigned int)_protocol->_tout->read_ms() + GetChipSeed());
 		_psID->ulLastWait = rand() % 500;
 		_psID->ulTime = _protocol->_tout->read_ms();
@@ -139,14 +153,14 @@ protected:
 				break;
 
 			case TYPE_BINARY:
+				binary_transfer_part(_psBinDev);
+				binary_transfer_finished(_psBinDev);
 				_protocol->sItf.ucRxFlag = 0;	// Rx flag si smazu sam.
-				binary_transfer_part();
-				binary_transfer_finished();
 				break;
 
 			case TYPE_EXCHANGE_ID:
-				_protocol->sItf.ucRxFlag = 0;	// Rx flag si smazu sam.
 				device_id_rx_finished();
+				_protocol->sItf.ucRxFlag = 0;	// Rx flag si smazu sam.
 				break;
 
 			default:
@@ -173,7 +187,7 @@ protected:
 				break;
 
 			case TYPE_BINARY:
-				binary_transfer_part();
+				binary_transfer_part(_psBinDev);
 				_protocol->sItf.ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 				break;
 
@@ -217,7 +231,7 @@ protected:
 		switch(_psID->ucState){
 			case ID_DEV_STEP_1:	// Vykonava device
 				if ((_psID->uiRepeatCntr > 0)){
-					//BusDbg.printf("DeviceExchangeID - Return.\n\r");
+					//BUSDBG_UPP("DeviceExchangeID - Return.\n\r");
 					return;
 				}
 
@@ -317,16 +331,18 @@ protected:
 
 
 
-	void binary_transfer_finished(void){
+	void binary_transfer_finished(BinDevStruct *psBD){
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 		int32_t tmp = 1;
 
 		BUSDBG_UPP("[binary_transfer_finished] zapisuji posledni cast\n\r");
+		_intmem->write_data(INTPART_BACKUP_FIRMWARE, psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, psBD->uiOffset - psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 
-		_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);	// Zapisu flag pro bootlader (prohozeni fw)
+		// Zapisu flag pro bootlader (prohozeni fw)
+		_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 
-		for(uint8_t i = 0; i < 25; i++){
-			red != red;
+		for(uint8_t i = 0; i < 10; i++){
+			red = !red;
 			wait_ms(100);
 		}
 		NVIC_SystemReset();
@@ -336,40 +352,37 @@ protected:
 
 
 
-	void binary_transfer_part(void){
-		volatile static uint8_t pcPage[ADDR_FLASH_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
-		volatile static uint8_t pcPageTemp[DATA_RX_SIZE_BUFF + 10];
-		volatile static uint32_t uiOffset = 0;
-		volatile static uint32_t uiRewrite = 0;
+	void binary_transfer_part(BinDevStruct *psBD){
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 
 
-		memcpy((void*)(pcPage + (uiOffset - ADDR_FLASH_PAGE_SIZE * uiRewrite)), _protocol->sItf.pucRxData, _protocol->sItf.ulRxDataSize);
-		uiOffset += _protocol->sItf.ulRxDataSize;	// Tolik Bytu mam v bufferu
+		BUSDBG_UPP("Received (%dB):\n\r",  _protocol->sItf.ulRxDataSize);
+#ifdef PRTCLDBG_FW		for(uint32_t i = 0; i < _protocol->sItf.ulRxDataSize; i++){
+			BUSDBG_UPP("%c,", _protocol->sItf.pucRxData[i]);
+		}
+		BUSDBG_UPP("\n\r");
+#endif
+
+		//BUSDBG_UPP("Last: %c, %c, %c, New: %c, %c, %c\n\r", *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 3),*(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 2), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 1), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _protocol->sItf.pucRxData[0], _protocol->sItf.pucRxData[1], _protocol->sItf.pucRxData[2]);
+		memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _protocol->sItf.pucRxData, _protocol->sItf.ulRxDataSize);
+		psBD->uiOffset += _protocol->sItf.ulRxDataSize;	// Tolik Bytu mam v bufferu
 
 
-		BUSDBG_UPP("[binary_transfer_part] offset=%d, uiRewrite=%d\n\r", uiOffset, uiRewrite);
-		if((uiRewrite != (uiOffset / ADDR_FLASH_PAGE_SIZE))){
-			uiRewrite = uiOffset / ADDR_FLASH_PAGE_SIZE;
+		BUSDBG_UPP("[binary_transfer_part] offset=%d, uiRewrite=%d\n\r", psBD->uiOffset, psBD->uiRewrite);
+		if((psBD->uiRewrite != (psBD->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
+			psBD->uiRewrite = psBD->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
-			_intmem->init();
-			BUSDBG_UPP("Reinit ok\n\r");
-
-			_intmem->write_data(INTPART_BACKUP_FIRMWARE, 0, _protocol->sItf.pucRxData, 24);
-			BUSDBG_UPP("test write ok\n\r");
-
-			_intmem->write_data(INTPART_BACKUP_FIRMWARE, (uiRewrite - 1) * ADDR_FLASH_PAGE_SIZE , (void *)pcPage, ADDR_FLASH_PAGE_SIZE, true);
-			BUSDBG_UPP("Real write ok\n\r");
+			_intmem->write_data(INTPART_BACKUP_FIRMWARE, (psBD->uiRewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 
 			// Prekopiruju si zbytek bokem
-			memcpy((void*)(pcPageTemp), (void*)(pcPage + ADDR_FLASH_PAGE_SIZE), uiOffset - ADDR_FLASH_PAGE_SIZE * uiRewrite);
-			BUSDBG_UPP("Copy ok\n\r");
+			memcpy((void*)(psBD->pcPageTemp), (void*)(psBD->pcPage + ADDR_FLASH_DEVICE_PAGE_SIZE), psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
 
 			// Vratim na ZACATEK zpatky do hlavniho bufferu
-			memcpy((void*)(pcPage), (void*)(pcPageTemp), uiOffset - ADDR_FLASH_PAGE_SIZE * uiRewrite);
-			BUSDBG_UPP("Back copy ok\n\r");
+			memcpy((void*)(psBD->pcPage), (void*)(psBD->pcPageTemp), psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
 
-			BUSDBG_UPP("[binary_transfer_part] start_addr=%d, copy %dB\n\r", uiRewrite * ADDR_FLASH_PAGE_SIZE, uiOffset - ADDR_FLASH_PAGE_SIZE * uiRewrite);
+			BUSDBG_UPP("[binary_transfer_part] start_addr=%d, copy %dB\n\r", psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
 		}
+#endif
 	}
 
 

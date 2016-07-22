@@ -30,12 +30,8 @@ public:
 		_tout = new ProtocolTimeout();	// Nova instance pro timeout
 		_tout->start();					// Pustim timer
 		_wpc = new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt
+		_protocol = new Protocol<WirelessPckt>(_wpc, _tout, pusMyShortI);	// Instance protokolu nad wireless pro YODU
 
-#if defined(TARGET_BYZANCE_YODAG2)
-		_protocol = new Protocol<WirelessPckt>(_wpc, _tout, pusMyShortI, NULL);	// Instance protokolu nad wireless pro YODU
-#else
-		_protocol = new Protocol<WirelessPckt>(_wpc, _tout, pusMyShortI);	// Instance protokolu nad wireless
-#endif
 		psItf = &_protocol->sItf;	// Pointer pro zverejneni interfacu protokolu
 	}
 

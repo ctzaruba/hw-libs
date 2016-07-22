@@ -22,6 +22,9 @@
 #include "extmem_config.h"
 
 
+class ExtMem;
+
+
 class SerialProtocol{
 protected:
 	ProtocolTimeout *_tout;
@@ -40,16 +43,12 @@ public:
     /**
      * Konstruktor tridy
      */
-	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, uint16_t * pusMyShortI, ExtMem *extmem = NULL){
+	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, uint16_t * pusMyShortI){
     	_tout = new ProtocolTimeout();								// Nova instance pro timeout
     	_tout->start();												// Pustim timer
     	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);		// Vytvoreni instance seriove linky se sluzbou pckt
+		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI);	// Instance protokolu nad seriovou linkou
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI, extmem);	// Instance protokolu nad seriovou linkou
-#else
-		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI);			// Instance protokolu nad seriovou linkou
-#endif
 		psItf = &_protocol->sItf;									// Pointer pro zverejneni interfacu protokolu
 		pUpLayer = new ProtocolUpperLayer<SerialPckt>(_protocol);
     };
@@ -77,6 +76,12 @@ public:
     	_protocol->AttachMyShortId(pusShortId);
     }
 
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+    void AttachExtMem(ExtMem **extmem){
+    	_protocol->AttachExtMem(extmem);
+    }
+#endif
 
     /**
      * Navazani uzivatelskych callbacku.
@@ -108,8 +113,8 @@ public:
 
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-    uint8_t SendBin(uint32_t uiExtpart, uint32_t uiLength, uint16_t usShortID){
-    	return _protocol->SendFw(uiExtpart, uiLength, usShortID);
+    uint8_t SendBin(uint32_t uiLength, uint16_t usShortID){
+    	return _protocol->SendFw(uiLength, usShortID);
     }
 #endif
 
