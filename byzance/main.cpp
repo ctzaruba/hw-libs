@@ -122,7 +122,15 @@ int main(int argc, char* argv[])
 
     // pokud se byzance knihovně nepodaří připojit k serveru (vrátí nenulové číslo),
     // tak se resetne procesor a zkusí to znovu
-	if(Byzance::connect()) NVIC_SystemReset();
+    uint32_t res = Byzance::connect();
+	if(res==BYZANCE_IP_ERROR){
+		pc.printf("Invalid IP or error\n");
+		wait_ms(5000);
+		NVIC_SystemReset();
+	} else if (res!=0){
+		NVIC_SystemReset();
+	}
+
 	pc.printf("Succesfully connected to MQTT broker\n");
 
 	// připojí callback (adresu funkce button callback) při stisknutí tlačítka

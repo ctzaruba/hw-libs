@@ -340,14 +340,14 @@ int main() {
 	// reads out future program size from external flash
 	if(mode == BOOTLOADER_MODE_FLASH){
 		#ifdef DEBUG_ENABLED
-		pc.printf("* FLASH program size:\n");
+		pc.printf("* FLASH pending program size:\n");
 		#endif
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
 	} else if(mode == BOOTLOADER_MODE_RESTORE){
 		#ifdef DEBUG_ENABLED
-		pc.printf("* RESTORE program size:\n");
+		pc.printf("* RESTORE pending program size:\n");
 		#endif
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &program_size_new, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
 	}
 
 	#ifdef DEBUG_ENABLED
@@ -398,6 +398,42 @@ int main() {
 		#endif
 		bootloader_end();
 	}
+
+	/*
+	 * CRC check
+	 */
+
+	/*
+	if(mode==BOOTLOADER_MODE_FLASH){
+
+		// načte si CRC programu, který bude přesunovat z externí flashky do MCU
+		uint32_t program_crc_new_read = 0;
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_CRC, &program_crc_new_read, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
+		pc.printf("* FLASH pending program CRC should be:\t0x%08X\n", program_crc_new_read);
+
+		// vypočítá si CRC programu, který bude přesunovat z externí flashky do MCU
+		uint32_t program_crc_new_calculated = 0;
+		uint32_t crc_counter = 0;
+
+		uint32_t cnt = 0;
+		cnt = program_size_new/SPIFLASH_SUBSECTOR_SIZE;
+		if(program_size_new%SPIFLASH_SUBSECTOR_SIZE) cnt++;
+
+		// čte po subsektorech
+		for(i=0; i<cnt; i++){
+
+			extmem->read_data(EXTPART_YODA_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			for(j=0; ((j<SPIFLASH_SUBSECTOR_SIZE)&&(crc_counter<program_size_new)); j++){
+				program_crc_new_calculated+=ext_memory_buffer[j];
+				crc_counter++;
+			}
+
+			ledGrn = !ledGrn;
+		}
+
+		pc.printf("* FLASH pending program CRC (calculated):\t0x%08X\n", program_crc_new_calculated);
+	}
+	*/
 
 	/*
 	 * AUTO BACKUP
@@ -489,7 +525,7 @@ int main() {
 			}
 
 			// tu se zapíše do externí flashky, jak velký je backup firmware
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, &program_size_actual, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &program_size_actual, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
 			pc.printf("* Succesfully backed up %8d bytes\n", program_size_actual);
 
 		}

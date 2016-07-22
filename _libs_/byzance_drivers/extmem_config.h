@@ -11,98 +11,210 @@ typedef enum
 } Extpart_TypeDef;
 
 /*
-Offset a velikost (v bytech) flashFlagu v externí paměti
-*/ 
-#define EXTMEM_OFFSET_FLASHFLAG     (uint32_t)0
-#define EXTMEM_SIZEOF_FLASHFLAG       (uint32_t)4
+ * Offset a velikost (v bytech) flashFlagu v externí paměti
+ *
+ * flashflag se nastavi v normalnim programu a indikuje,
+ * ze bootloader bude po restartu flashovat a nenabehne do normalniho programu
+ */
+#define EXTMEM_OFFSET_FLASHFLAG		(uint32_t)0
+#define EXTMEM_SIZEOF_FLASHFLAG		(uint32_t)4
+
+/*
+ * Offset a velikost (v bytech) autobackup flagu v externí paměti
+ *
+ * Zapnuty autobackup flag pri behu bootloaderu automaticky
+ * pred naflashovanim noveho firmwaru zalohuje aktualni firmware do backup sekce
+ */
+#define EXTMEM_OFFSET_AUTOBACKUP		(uint32_t)4
+#define EXTMEM_SIZEOF_AUTOBACKUP		(uint32_t)4
+
+/*
+ * Offset a velikost (v bytech) aktuální binárky v mikrokontroléru
+ *
+ * (nemusi byt shodna s YODA_FIRMWARE ani YODA_BACKUP)
+ * nastavuje se v bootloaderu, pokud bootloader do MCU nahraje nejakou binarku
+ */
+#define EXTMEM_OFFSET_MCU_FIRMWARE_SIZE		(uint32_t)8
+#define EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE		(uint32_t)4
+
+/*
+ * Offset a velikost (v bytech) verze bootloaderu
+ *
+ * BYTE 0 - u Yody ASCII znak 'B' (0x42), u device ASCII znak 'b' (0x62)
+ * BYTE 1 - BOOTLOADER_VERSION_MAJOR
+ * BYTE 2 - BOOTLOADER_VERSION_MINOR
+ * BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
+ */
+#define EXTMEM_OFFSET_BOOTLOADER_VERSION		(uint32_t)12
+#define EXTMEM_SIZEOF_BOOTLOADER_VERSION		(uint32_t)4
+
+/*
+ *
+ *
+ *
+ * mezi adresou 12+4 a adresou 64 budou volne byty pro budouci vyuziti
+ *
+ *
+ *
+ */
    
 /*
-Offset a velikost proměnné (v bytech) normálního firmware
+Offset a velikost proměnné (v bytech) normálního yoda firmware
 */ 
-#define EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE   (uint32_t)4
-#define EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE   (uint32_t)4
+#define EXTMEM_OFFSET_YODA_FIRMWARE_SIZE   (uint32_t)64
+#define EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE   (uint32_t)4
 
 /*
-Offset a velikost proměnné (v bytech) záložního firmware
+Offset a velikost proměnné (v bytech) záložního yoda firmware
 */ 
-#define EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE   (uint32_t)8
-#define EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE   (uint32_t)4
+#define EXTMEM_OFFSET_YODA_BACKUP_SIZE   (uint32_t)68
+#define EXTMEM_SIZEOF_YODA_BACKUP_SIZE   (uint32_t)4
 
 /*
-Offset a velikost proměnné (v bytech) externího firmware
+Offset a velikost proměnné (v bytech) yoda bootloaderu
 */ 
-#define EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE       (uint32_t)12
+#define EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE       (uint32_t)72
+#define EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE       (uint32_t)4
+
+/*
+Offset a velikost proměnné (v bytech) device firmware
+*/
+#define EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE       (uint32_t)76
 #define EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE       (uint32_t)4
 
 /*
-Offset a velikost proměnné (v bytech) normálního firmware
-*/ 
-#define EXTMEM_OFFSET_MAIN_FIRMWARE_CRC   (uint32_t)16
-#define EXTMEM_SIZEOF_MAIN_FIRMWARE_CRC   (uint32_t)4
+Offset a velikost proměnné (v bytech) device bootloaderu
+*/
+#define EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE       (uint32_t)80
+#define EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE       (uint32_t)4
 
 /*
-Offset a velikost proměnné (v bytech) záložního firmware
-*/ 
-#define EXTMEM_OFFSET_BACKUP_FIRMWARE_CRC   (uint32_t)20
-#define EXTMEM_SIZEOF_BACKUP_FIRMWARE_CRC   (uint32_t)4
+ *
+ *
+ *
+ * mezi adresou 80+4 a adresou 128 budou volne byty pro budouci vyuziti
+ *
+ *
+ *
+ */
 
 /*
-Offset a velikost proměnné (v bytech) externího firmware
+Offset a velikost proměnné (v bytech) CRC normálního yoda firmware
 */ 
-#define EXTMEM_OFFSET_DEVICE_FIRMWARE_CRC       (uint32_t)24
+#define EXTMEM_OFFSET_YODA_FIRMWARE_CRC   (uint32_t)128
+#define EXTMEM_SIZEOF_YODA_FIRMWARE_CRC   (uint32_t)4
+
+/*
+Offset a velikost proměnné (v bytech) CRC záložního yoda firmware
+*/ 
+#define EXTMEM_OFFSET_YODA_BACKUP_CRC   (uint32_t)132
+#define EXTMEM_SIZEOF_YODA_BACKUP_CRC   (uint32_t)4
+
+/*
+Offset a velikost proměnné (v bytech) CRC normálního yoda bootloaderu
+*/
+#define EXTMEM_OFFSET_YODA_BOOTLOADER_CRC   (uint32_t)136
+#define EXTMEM_SIZEOF_YODA_BOOTLOADER_CRC   (uint32_t)4
+
+/*
+Offset a velikost proměnné (v bytech) CRC device firmware
+*/ 
+#define EXTMEM_OFFSET_DEVICE_FIRMWARE_CRC       (uint32_t)140
 #define EXTMEM_SIZEOF_DEVICE_FIRMWARE_CRC       (uint32_t)4
+
+/*
+Offset a velikost proměnné (v bytech) CRC device bootloaderu
+*/
+#define EXTMEM_OFFSET_DEVICE_BOOTLOADER_CRC       (uint32_t)144
+#define EXTMEM_SIZEOF_DEVICE_BOOTLOADER_CRC       (uint32_t)4
+
+/*
+ *
+ *
+ *
+ * mezi adresou 144+4 a adresou 256 budou volne byty pro budouci vyuziti
+ *
+ *
+ *
+ */
 
 /*
 Offset a velikost proměnné (v bytech) IP adresy MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP        (uint32_t)28
+#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP        (uint32_t)256
 #define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP        (uint32_t)4
                                                                                                                            
 /*
 Offset a velikost proměnné (v bytech) portu MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT        (uint32_t)32
+#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT        (uint32_t)260
 #define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT        (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) IP adresy MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_IP        (uint32_t)36
+#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_IP        (uint32_t)264
 #define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_IP        (uint32_t)4
                                                            
 /*
 Offset a velikost proměnné (v bytech) portu MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT        (uint32_t)40
+#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT        (uint32_t)268
 #define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT        (uint32_t)4
 
 /*
-Offset a velikost (v bytech) autobackup flagu v externí paměti
-*/
-#define EXTMEM_OFFSET_AUTOBACKUP		(uint32_t)44
-#define EXTMEM_SIZEOF_AUTOBACKUP		(uint32_t)4
+ *
+ *
+ *
+ * mezi adresou 268+4 a adresou 512 budou volne byty pro budouci vyuziti
+ *
+ *
+ *
+ */
 
 /*
-Offset a velikost (v bytech) aktuální binárky v mikrokontroléru
-*/
-#define EXTMEM_OFFSET_MCU_FIRMWARE_SIZE		(uint32_t)48
-#define EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE		(uint32_t)4
+ * Offset a velikost (v bytech) uzivatelskeho jmena pro normalni MQTT broker
+ *
+ */
+#define EXTMEM_OFFSET_NORMAL_BROKER_USERNAME	(uint32_t)514
+#define EXTMEM_SIZEOF_NORMAL_BROKER_USERNAME	(uint32_t)64
 
 /*
-Offset a velikost (v bytech) verze bootloaderu
-*/
-// BYTE 0 - ASCII ZNAK 'B' (0x42)
-// BYTE 1 - BOOTLOADER_VERSION_MAJOR
-// BYTE 2 - BOOTLOADER_VERSION_MINOR
-// BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
-#define EXTMEM_OFFSET_BOOTLOADER_VERSION		(uint32_t)52
-#define EXTMEM_SIZEOF_BOOTLOADER_VERSION		(uint32_t)4
+ * Offset a velikost (v bytech) hesla pro normalni MQTT broker
+ *
+ */
+#define EXTMEM_OFFSET_NORMAL_BROKER_PASSWORD	(uint32_t)578
+#define EXTMEM_SIZEOF_NORMAL_BROKER_PASSWORD	(uint32_t)64
+
+/*
+ * Offset a velikost (v bytech) uzivatelskeho jmena pro zalozni MQTT broker
+ *
+ */
+#define EXTMEM_OFFSET_BACKUP_BROKER_USERNAME	(uint32_t)642
+#define EXTMEM_SIZEOF_BACKUP_BROKER_USERNAME	(uint32_t)64
+
+/*
+ * Offset a velikost (v bytech) hesla pro zalozni MQTT broker
+ *
+ */
+#define EXTMEM_OFFSET_BACKUP_BROKER_PASSWORD	(uint32_t)706
+#define EXTMEM_SIZEOF_BACKUP_BROKER_PASSWORD	(uint32_t)64
+
+/*
+ *
+ *
+ *
+ * mezi adresou 706+64 a adresou 1024 budou volne byty pro budouci vyuziti
+ *
+ *
+ *
+ */
 
 /*
 Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 */
-// build ID je max. 64 bitove pole ASCII znaku ukoncene znakem /0
-#define EXTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)1000
+// build ID je max. 63 bytove pole ASCII znaku ukoncene znakem /0 (celkem 64 bytu)
+#define EXTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)1024
 #define EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
 
 #endif

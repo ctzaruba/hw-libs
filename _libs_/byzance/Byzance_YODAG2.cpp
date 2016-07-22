@@ -59,7 +59,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 	// TODO: only fix for crystal on YodaG2
 	HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
 
-
 	external_spiflash spi_settings;
 
 	spi_settings.speed	 		= 84000000;
@@ -88,9 +87,28 @@ Byzance_Err_TypeDef Byzance::connect() {
     GetChipID(chipID);
     Byzance::_fullID = chipID;
 
+    char hostname[32];
+    int port;
+
+    char mqttIP[4];
+    uint32_t mqttPort;
+
+    _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
+    _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+
+    //if((mqttIP[0]=0x00) && (mqttIP[1]=0x00) && (mqttIP[2]=0x00) && (mqttIP[3]=0x00)) return BYZANCE_IP_ERROR;
+    //if((mqttIP[0]=0xFF) && (mqttIP[1]=0xFF) && (mqttIP[2]=0xFF) && (mqttIP[3]=0xFF)) return BYZANCE_IP_ERROR;
+
+    //if((mqttPort == 0x00000000) || (mqttPort == 0xFFFFFFFF)) return BYZANCE_IP_ERROR;
+
+    sprintf(hostname, "%d.%d.%d.%d", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+
+    port = mqttPort;
+
     ByzanceLogger::debug("YODA IP Address is %s\n", Byzance::_ipstack->getEth().getIPAddress());
     ByzanceLogger::debug("YODA MAC Address is %s\n", Byzance::_macAddress);
     ByzanceLogger::debug("YODA FULL ID is %s\n", Byzance::_fullID);
+    ByzanceLogger::debug("BROKER is %s:%d\n", hostname, port);
 
     Byzance::_client = new MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_ipstack, 15000);
     
@@ -98,21 +116,8 @@ Byzance_Err_TypeDef Byzance::connect() {
     //192.168.65.30:1881 // David
 	//192.168.65.179:1881 // Martin
 
-    char hostname[32];
-    int port;
-
-    char mqttIP[4];
-    int mqttPort;
-
-    _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
-    _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
-
-    sprintf(hostname, "%d.%d.%d.%d", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
-
-    port = mqttPort;
-
     // Socket connect
-    ByzanceLogger::debug("Connecting to %s:%d\n", hostname, port);
+    //ByzanceLogger::debug("Connecting to %s:%d\n", hostname, port);
     int rc = Byzance::_ipstack->connect(const_cast<char*>(hostname), port);
     if (rc != 0){
     	//_ipstack->
@@ -488,6 +493,34 @@ void Byzance::mqtt_message_inputs_message_arrived(MQTT::MessageData& md) {
 
 void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
+	/*
+	 * Následujících 5 skupin proměnných by mohly být spojené do jedné skupiny
+	 *
+	 * Tento přístup ale přináší možnost toho, že packety s firmwarem
+	 * můžou chodit různě namíchané pro různé zařízení a aplikace proti tomu bude odolná
+	 * a packety správně interpretuje
+	 */
+
+	static uint32_t yoda_firmware_crc_calculated;
+	static uint32_t yoda_firmware_crc_counter;
+	static uint32_t yoda_firmware_size;
+
+	static uint32_t yoda_backup_crc_calculated;
+	static uint32_t yoda_backup_crc_counter;
+	static uint32_t yoda_backup_size;
+
+	static uint32_t yoda_bootloader_crc_calculated;
+	static uint32_t yoda_bootloader_crc_counter;
+	static uint32_t yoda_bootloader_size;
+
+	static uint32_t device_firmware_crc_calculated;
+	static uint32_t device_firmware_crc_counter;
+	static uint32_t device_firmware_size;
+
+	static uint32_t device_bootloader_crc_calculated;
+	static uint32_t device_bootloader_crc_counter;
+	static uint32_t device_bootloader_size;
+
 	MQTT::Message &message = md.message;
 	string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
 	//ByzanceLogger::debug("Incoming topic:%s\n", topicName.c_str());
@@ -579,12 +612,14 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 		uint32_t subsector_begin = 0;
 		uint32_t subsector_counter = 0;
 
-		string sizeString((char*) message.payload, message.payloadlen);
-		uint32_t size = atoi(sizeString.c_str());
-
 		if(strcmp("yoda_firmware", subtopic2) == 0){
 
-			ByzanceLogger::debug("yoda_firmware START\n");
+			string yoda_firmware_size_string((char*) message.payload, message.payloadlen);
+			yoda_firmware_size = atoi(yoda_firmware_size_string.c_str());
+			ByzanceLogger::debug("Receiving %d bytes of yoda_firmware", yoda_firmware_size);
+
+			yoda_firmware_crc_counter		= 0;
+			yoda_firmware_crc_calculated	= 0;
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v ext pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -593,14 +628,14 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
 
 			// zapíše size
-			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MAIN_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_MAIN_FIRMWARE_SIZE);
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, (char*)&yoda_firmware_size, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
 
 			// promaže paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE);
-			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE) + 1;
+			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE+yoda_firmware_size) - Byzance::_extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE) + 1;
 			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			ByzanceLogger::debug("smazano= %d\n", size);
+			ByzanceLogger::debug("smazano= %d\n", yoda_firmware_size);
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_firmware/upload_start", Byzance::_fullID);
@@ -608,7 +643,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("device_firmware", subtopic2) == 0){
 
-			ByzanceLogger::debug("device_firmware START\n");
+			string device_firmware_size_string((char*) message.payload, message.payloadlen);
+			device_firmware_size = atoi(device_firmware_size_string.c_str());
+			ByzanceLogger::debug("Receiving %d bytes of device_firmware", device_firmware_size);
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -616,14 +653,14 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// nezapisuju flash flag
 
 			// zapíše size
-			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, (char*)&device_firmware_size, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
 
 			// promaže paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE);
-			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE) + 1;
+			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE+device_firmware_size) - Byzance::_extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE) + 1;
 			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			ByzanceLogger::debug("smazano= %d\n", size);
+			ByzanceLogger::debug("smazano= %d\n", device_firmware_size);
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/upload_start", Byzance::_fullID);
@@ -631,7 +668,9 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("yoda_backup", subtopic2) == 0){
 
-			ByzanceLogger::debug("yoda_backup START\n");
+			string yoda_backup_size_string((char*) message.payload, message.payloadlen);
+			yoda_backup_size = atoi(yoda_backup_size_string.c_str());
+			ByzanceLogger::debug("Receiving %d bytes of yoda_backup", yoda_backup_size);
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -639,14 +678,14 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// nezapisuju flash flag
 
 			// zapíše size
-			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_FIRMWARE_SIZE, (char*)&size, EXTMEM_SIZEOF_BACKUP_FIRMWARE_SIZE);
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, (char*)&yoda_backup_size, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
 
 			// promaže paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE);
-			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE) + 1;
+			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE+yoda_backup_size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE) + 1;
 			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			ByzanceLogger::debug("smazano= %d\n", size);
+			ByzanceLogger::debug("smazano= %d\n", yoda_backup_size);
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_backup/upload_start", Byzance::_fullID);
@@ -654,23 +693,29 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 		} else if (strcmp("yoda_bootloader", subtopic2) == 0){
 
-			ByzanceLogger::debug("yoda_bootloader START\n");
+			string yoda_bootloader_size_string((char*) message.payload, message.payloadlen);
+			yoda_bootloader_size = atoi(yoda_bootloader_size_string.c_str());
+			ByzanceLogger::debug("Receiving %d bytes of yoda_bootloader", yoda_backup_size);
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
 
 			// promaže paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER);
-			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER+size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
+			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER+yoda_bootloader_size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
 			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			Byzance::_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			ByzanceLogger::debug("smazano= %d\n", size);
+			ByzanceLogger::debug("smazano= %d\n", yoda_bootloader_size);
 
 			// potvrdí start update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_bootloader/upload_start", Byzance::_fullID);
 			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 		}  else if (strcmp("device_bootloader", subtopic2) == 0){
+
+			string device_bootloader_size_string((char*) message.payload, message.payloadlen);
+			device_bootloader_size = atoi(device_bootloader_size_string.c_str());
+			ByzanceLogger::debug("Receiving %d bytes of device_bootloader", device_bootloader_size);
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -687,6 +732,15 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			ByzanceLogger::debug("yoda_firmware END\n");
 
+			ByzanceLogger::debug("Calculated yoda_firmware CRC is 0x%08X\n", yoda_firmware_crc_calculated);
+			yoda_firmware_crc_counter = 0;
+			yoda_firmware_size = 0;
+
+			// TODO: tady by se měla vypočítaná hodnota CRC porovnat s přijatou
+			// pokud se nebude shodovat, vyhodí chybu Homerovi a nezapne flag
+			// pokud se bude shodovat, potvrdí to homerovi, zapne flag a zapise do EXTMEM_CONFIG CRC
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_CRC, (char*)&yoda_firmware_crc_calculated, EXTMEM_SIZEOF_YODA_FIRMWARE_CRC);
+
 			// přepne flashFlag na 1
 			flag = 1;
 			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG, true);
@@ -699,6 +753,15 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			ByzanceLogger::debug("device_firmware END\n");
 
+			ByzanceLogger::debug("Calculated device_firmware CRC is 0x%08X\n", device_firmware_crc_calculated);
+			device_firmware_crc_counter = 0;
+			device_firmware_size = 0;
+
+			// TODO: tady by se měla vypočítaná hodnota CRC porovnat s přijatou
+			// pokud se nebude shodovat, vyhodí chybu Homerovi
+			// pokud se bude shodovat, potvrdí to homerovi a zapise do EXTMEM_CONFIG CRC
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_CRC, (char*)&device_firmware_crc_calculated, EXTMEM_SIZEOF_DEVICE_FIRMWARE_CRC);
+
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/upload_end", Byzance::_fullID);
 			sprintf(response_payload, "ok");
@@ -708,6 +771,15 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			ByzanceLogger::debug("yoda_backup END\n");
 
+			ByzanceLogger::debug("Calculated yoda_backup CRC is 0x%08X\n", yoda_backup_crc_calculated);
+			yoda_backup_crc_counter = 0;
+			yoda_backup_size = 0;
+
+			// TODO: tady by se měla vypočítaná hodnota CRC porovnat s přijatou
+			// pokud se nebude shodovat, vyhodí chybu Homerovi
+			// pokud se bude shodovat, potvrdí to homerovi a zapise do EXTMEM_CONFIG CRC
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, (char*)&yoda_backup_crc_calculated, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
+
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_backup/upload_end", Byzance::_fullID);
 			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
@@ -715,6 +787,12 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 		} else if (strcmp("yoda_bootloader", subtopic2) == 0){
 
 			ByzanceLogger::debug("yoda_bootloader END\n");
+
+			ByzanceLogger::debug("Calculated yoda_bootloader CRC is 0x%08X\n", yoda_bootloader_crc_calculated);
+			yoda_bootloader_crc_counter = 0;
+			yoda_bootloader_size = 0;
+
+			// yoda_bootloader CRC se zatim nikam neuklada
 
 			ByzanceLogger::debug("MCU memory erasing...\n");
 			//FLASH_If_Erase((uint32_t)0, (uint32_t)(programSize));
@@ -729,6 +807,15 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 		} else if (strcmp("device_bootloader", subtopic2) == 0){
 
 			ByzanceLogger::debug("device_bootloader END\n");
+
+			ByzanceLogger::debug("Calculated device_bootloader CRC is 0x%08X\n", device_bootloader_crc_calculated);
+			device_bootloader_crc_counter = 0;
+			device_bootloader_size = 0;
+
+			// TODO: tady by se měla vypočítaná hodnota CRC porovnat s přijatou
+			// pokud se nebude shodovat, vyhodí chybu Homerovi
+			// pokud se bude shodovat, potvrdí to homerovi a zapise do EXTMEM_CONFIG CRC
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, (char*)&yoda_backup_crc_calculated, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
 
 			// potvrdí end update
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_bootloader/upload_end", Byzance::_fullID);
@@ -748,6 +835,12 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
 			Byzance::_extmem->write_data(EXTPART_YODA_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
 
+			// prepocita celkove CRC
+			for(i=0; ((i<256)&&(yoda_firmware_crc_counter<yoda_firmware_size)); i++){
+				yoda_firmware_crc_calculated+=((char*)message.payload)[i];;
+				yoda_firmware_crc_counter++;
+			}
+
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_firmware/%d", Byzance::_fullID, (int)part);
 			//Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
@@ -759,6 +852,12 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
 			Byzance::_extmem->write_data(EXTPART_DEVICE_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
 
+			// prepocita celkove CRC
+			for(i=0; ((i<256)&&(device_firmware_crc_counter<device_firmware_size)); i++){
+				device_firmware_crc_calculated+=((char*)message.payload)[i];;
+				device_firmware_crc_counter++;
+			}
+
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_firmware/%d", Byzance::_fullID, (int)part);
 			//Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
@@ -769,6 +868,12 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// v teto chvíli by měla být externí paměť promazaná z upload_start
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
 			Byzance::_extmem->write_data(EXTPART_BACKUP_FIRMWARE, (part*256), (char*)message.payload, message.payloadlen, false);
+
+			// prepocita celkove CRC
+			for(i=0; ((i<256)&&(yoda_backup_crc_counter<yoda_backup_size)); i++){
+				yoda_backup_crc_calculated+=((char*)message.payload)[i];;
+				yoda_backup_crc_counter++;
+			}
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_backup/%d", Byzance::_fullID, (int)part);
 			//Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
@@ -782,6 +887,12 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// yoda bootloader i device bootloader se zatím ukládají do stejného místa na externí flashce
 			Byzance::_extmem->write_data(EXTPART_BOOTLOADER, (part*256), (char*)message.payload, message.payloadlen, false);
 
+			// prepocita celkove CRC
+			for(i=0; ((i<256)&&(yoda_bootloader_crc_counter<yoda_bootloader_size)); i++){
+				yoda_bootloader_crc_calculated+=((char*)message.payload)[i];;
+				yoda_bootloader_crc_counter++;
+			}
+
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/yoda_bootloader/%d", Byzance::_fullID, (int)part);
 			//Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
@@ -793,6 +904,12 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat
 			// yoda bootloader i device bootloader se zatím ukládají do stejného místa na externí flashce
 			Byzance::_extmem->write_data(EXTPART_BOOTLOADER, (part*256), (char*)message.payload, message.payloadlen, false);
+
+			// prepocita celkove CRC
+			for(i=0; ((i<256)&&(device_firmware_crc_counter<device_firmware_size)); i++){
+				device_firmware_crc_calculated+=((char*)message.payload)[i];;
+				device_firmware_crc_counter++;
+			}
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device_bootloader/%d", Byzance::_fullID, (int)part);
 
