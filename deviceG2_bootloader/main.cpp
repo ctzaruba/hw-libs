@@ -102,8 +102,8 @@ int  cCnt = 0;
 
 //IntMem *intmem;
 
-uint8_t fwbuffer0[ADDR_FLASH_PAGE_SIZE];
-uint8_t fwbuffer1[ADDR_FLASH_PAGE_SIZE];
+uint8_t fwbuffer0[ADDR_FLASH_DEVICE_PAGE_SIZE];
+uint8_t fwbuffer1[ADDR_FLASH_DEVICE_PAGE_SIZE];
 
 /*
  * serial RX interrupt callback
@@ -397,25 +397,25 @@ int main() {
 
 	pc.printf("* Bigger = %d\n", bigger);
 
-	numOfProgramPages = bigger/ADDR_FLASH_PAGE_SIZE;
-	if(bigger%ADDR_FLASH_PAGE_SIZE) numOfProgramPages++;
+	numOfProgramPages = bigger/ADDR_FLASH_DEVICE_PAGE_SIZE;
+	if(bigger%ADDR_FLASH_DEVICE_PAGE_SIZE) numOfProgramPages++;
 
 	pc.printf("* pages=%d\n", numOfProgramPages);
 
 	for(i=0; i<numOfProgramPages; i++){
 
 		// načte z každého firmware 2 KiB
-		IntMem::read_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer0, ADDR_FLASH_PAGE_SIZE);
-		IntMem::read_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer1, ADDR_FLASH_PAGE_SIZE);
+		IntMem::read_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::read_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		// maže po 2KiB
-		IntMem::erase(INTPART_DEVICE_FIRMWARE+i*ADDR_FLASH_PAGE_SIZE, INTPART_DEVICE_FIRMWARE+(i+1)*ADDR_FLASH_PAGE_SIZE);
-		IntMem::erase(INTPART_BACKUP_FIRMWARE+i*ADDR_FLASH_PAGE_SIZE, INTPART_BACKUP_FIRMWARE+(i+1)*ADDR_FLASH_PAGE_SIZE);
+		IntMem::erase(INTPART_DEVICE_FIRMWARE+i*ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_DEVICE_FIRMWARE+(i+1)*ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::erase(INTPART_BACKUP_FIRMWARE+i*ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP_FIRMWARE+(i+1)*ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		// zapíše prohozeně 2 KiB
 		// potom měnit poslední parametr, nebo smazat erase příkazy
-		IntMem::write_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer1, ADDR_FLASH_PAGE_SIZE);
-		IntMem::write_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_PAGE_SIZE, fwbuffer0, ADDR_FLASH_PAGE_SIZE);
+		IntMem::write_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::write_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		pc.printf("* page=%d swapped\n", i);
 
