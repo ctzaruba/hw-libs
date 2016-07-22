@@ -33,9 +33,7 @@
 #define ADDR_FLASH_SECTOR_7     ((uint32_t)0x08060000) /* Base @ of Sector 7, 128 Kbyte */
 #endif
 
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-#define ADDR_FLASH_PAGE_SIZE  2048
-#endif
+#define ADDR_FLASH_DEVICE_PAGE_SIZE  2048
 
 #define ADDR_MCU_FLASH_START ((uint32_t)0x08000000)
 
