@@ -49,13 +49,6 @@ template <class T>
 class ProtocolUpperLayer{
 
 public:
-	Protocol<T>	 		*_protocol;
-	IDStructTypeDef		*_psID;
-	DeviceList			*psDevList = NULL;
-	BinDevStructTypeDef	*_psBinDev;
-
-
-
 
 	// Konstruktor
 	ProtocolUpperLayer(Protocol<T>	*_protocol){
@@ -89,6 +82,8 @@ public:
 	};
 
 
+
+
 	uint8_t attach_dev_list(DeviceList * psDevList){
 		if(psDevList != NULL){
 			this->psDevList = psDevList;
@@ -99,10 +94,27 @@ public:
 
 
 
+    /**
+     * Periodicky volana funkce, aktualne resi vymenu ID.
+     */
+	void state_machine(void){
+		static uint32_t i = 1;
+
+		//if((i++ % 4) == 0){
+			device_exchange_state_machine();
+		//}
+	}
+
+
 
 
 
 protected:
+	Protocol<T>	 		*_protocol;
+	IDStructTypeDef		*_psID;
+	DeviceList			*psDevList;
+	BinDevStructTypeDef	*_psBinDev;
+
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER) || 	defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	IntMem * _intmem;
 #endif
@@ -126,6 +138,7 @@ protected:
 
 			case TYPE_EXCHANGE_ID:
 				BUSDBG_UPP("   [TYPE_EXCHANGE_ID]\n\r");
+
 
 				break;
 			default:
@@ -208,16 +221,6 @@ protected:
 
 
 
-    /**
-     * Periodicky volana funkce, aktualne resi vymenu ID.
-     */
-	void state_machine(void){
-		static uint32_t i = 1;
-
-		if((i++ % 4) == 0){
-			device_exchange_state_machine();
-		}
-	}
 
 
 
@@ -242,7 +245,7 @@ protected:
 						_psID->uiRepeatCntr++;
 					}
 
-					wait_ms(pom);
+					//wait_ms(pom);
 					GetChipID((char *)_psID->pcID);	// Ziskam svoje ID.
 					_protocol->SendData((uint8_t *)_psID->pcID, strlen((char *)_psID->pcID), SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 					BUSDBG_UPP("Device wait %dms, prave odeslal full ID (%s), addr=%d\n\r", pom,  _psID->pcID, SHORT_ID_YODA);
@@ -279,12 +282,13 @@ protected:
 				_psID->pcID[_psID->ucLen + 3] = '\0';
 				_psID->ucState = ID_YODA_STEP_2;
 
-				wait_ms(1);
+				wait_ms(2);
 				_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
-				_protocol->ClearRxPcktBuff();
+				//_protocol->ClearRxPcktBuff();
 
 
 				BUSDBG_UPP("[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, SHORT_ID_BROADCAST);
+				BUSDBG("[YODA] TIMEOUT tesne po odeslani %d - %d >  %d, abs(%d).\n\r", (int32_t)_protocol->_tout->read_ms(),  (int32_t)_protocol->_tout->lLastAck, (int32_t)TIMEOUT_TX_REPEAT_DELAY, abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_protocol->_tout->lLastAck)));
 				break;
 
 
@@ -298,9 +302,9 @@ protected:
 				_psID->ucLen = _protocol->sItf.ulRxDataSize;
 				memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
 
-				wait_ms(1);
+				wait_ms(2);
 				_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
-				_protocol->ClearRxPcktBuff();
+				//_protocol->ClearRxPcktBuff();
 
 				break;
 

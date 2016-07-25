@@ -37,9 +37,7 @@ int32_t DeviceList::create_new_short_id(void){
  * Pri uspesnem pridani funkce vraci 0.
  */
 uint8_t DeviceList::add_new_device(uint8_t * pcFullID, uint16_t usShortID, DeviceStatusEnumTypeDef eStatus){
-#ifdef DEVLISTSDBG
-	BusDbg.printf("[AddNewDev] Full ID %s, short ID %d, %d\n\r", pcFullID, usShortID, (uint32_t) eStatus);
-#endif
+	BUSDBG_DL("[AddNewDev] Full ID %s, short ID %d, %d\n\r", pcFullID, usShortID, (uint32_t) eStatus);
 
 	if(usDevCnt < DEV_LIST_CAPACITY){
 		if(pcFullID == NULL){ 	// Osetrim vstup
@@ -63,18 +61,13 @@ uint8_t DeviceList::add_new_device(uint8_t * pcFullID, uint16_t usShortID, Devic
 
 		// Ulozeni statusu
 		psList[usDevCnt].eStatus = eStatus;
-
-#ifdef DEVLISTSDBG
-		BusDbg.printf("[AddNewDev] Device pridan na pozici %d s ID=%d\n\r", usDevCnt, psList[usDevCnt].usShortID);
-#endif
+		BUSDBG_DL("[AddNewDev] Device pridan na index #%d s ID=%d\n\r", usDevCnt, psList[usDevCnt].usShortID);
 
 		// Inkrementuju pocitadlo zaplneni
 		usDevCnt++;
 		return 0;
 	}else{
-#ifdef DEVLISTSDBG
-		BusDbg.printf("[AddNewDev] Device nepridan, list byl obsazeny.\n\r");
-#endif
+		BUSDBG_DL("[AddNewDev] Device nepridan, list byl obsazeny.\n\r");
 		return 1;
 	}
 }
@@ -104,13 +97,9 @@ uint32_t list_length(void){
 	void DeviceList::print_dev_list(void){
 
 #ifdef DEVLISTSDBG
-		char pcTxt[100];
-#ifdef DEVLISTSDBG
-		BusDbg.printf("Device list (full %d/%d):\n\r[##] full ID, short ID, status\n\r", usDevCnt, DEV_LIST_CAPACITY);
-#endif
+		BUSDBG_DL("Device list (full %d/%d):\n\r[##] full ID, short ID, status\n\r", usDevCnt, DEV_LIST_CAPACITY);
 		for(uint16_t i = 0; i < DEV_LIST_CAPACITY; i++){
-			sprintf(pcTxt, "[%2d] 0x%24s   %05d   %3d\n\r", i, psList[i].pcFullID, psList[i].usShortID, (uint16_t)psList[i].eStatus);
-			BusDbg.printf(pcTxt);
+			BUSDBG_DL("[%2d] 0x%24s   %05d   %3d\n\r", i, psList[i].pcFullID, psList[i].usShortID, (uint16_t)psList[i].eStatus);
 		}
 #endif
 	}

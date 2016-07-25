@@ -70,11 +70,11 @@ public:
 		BusDbg.printf(pucPole);*/
 
 		_dir->write(RS485_TX);
-		wait_us(50);
+		//wait_us(5);
 		for (uint16_t i = 0; i < uiLength; i++){
 			Serial::putc((int)pcData[i]);
 		}
-		wait_us(500);
+		wait_us(250);
 		_dir->write(RS485_RX);
 	}
 

@@ -90,8 +90,8 @@ void InitCommunication(void){
 	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
 	Bus1.AttachOverFlow(&UartBus1_CallbackOverFlow);
 	Bus1.AttachTxFailed(&UartBus1_CallbackTxFailed);
-	Bus1.AttachDevList(&sDevList);
 
+	Bus1.AttachDevList(&sDevList);
 	InitExtFlash(&extmem);
 	Bus1.AttachExtMem(&extmem);
 
@@ -303,12 +303,7 @@ void ReflashErase(void){
 			BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 		}
 		BusDbg.printf((const char*)"%\n\r");
-
-		BusDbg.printf((const char*)"%\n\rNyni reflash:\n\r");
-
 		Bus1.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
-
-		//ReflashDevice(Bus2.psItf);
 	}
 
 	void UartBus1_CallbackTxFinished(void){
@@ -399,9 +394,7 @@ void CommunicationStateMachine(void const *args){
 		#endif
 
 
-		Thread::wait(200);
-		//wait_us(200);
-		//Thread::yield();
+		Thread::wait(2);
 	}
 }
 

@@ -10,10 +10,10 @@
 #define PROTOCOLDEFINITIONS_H_
 
 //#define PRTCLDBG_STATE_MACHINE
-//#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu - zakomentovano, nepada
+#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu - zakomentovano, nepada
 //#define UPPERDBG		// Debug vypis vyssi vrstvy
 //#define PCKTDBG		// Debug vypis pri vtvareni pcktu
-//#define DEVLISTSDBG
+#define DEVLISTSDBG
 
 
 #ifdef PRTCLDBG
@@ -26,6 +26,13 @@
 	#define			BUSDBG_UPP(...);	{BusDbg.printf(__VA_ARGS__);}
 #else
 	#define			BUSDBG_UPP(...);	{}
+#endif
+
+
+#ifdef DEVLISTSDBG
+	#define			BUSDBG_DL(...);	{BusDbg.printf(__VA_ARGS__);}
+#else
+	#define			BUSDBG_DL(...);	{}
 #endif
 
 

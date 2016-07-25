@@ -125,7 +125,7 @@ public:
      */
     void StateMachine(void){
     	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
-		//pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
+		pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
     }
 };
 

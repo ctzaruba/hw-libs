@@ -506,7 +506,8 @@ private:
 		if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
 			_bus->template ucTxActive = 1;
 
-			_tout->lLastAck = _tout->read_ms();
+			_tout->lLastAck = (int32_t)_tout->read_ms();
+
 
 			//srand(time(NULL));
 			/*if(sData.eType == TYPE_EXCHANGE_ID){
@@ -547,7 +548,7 @@ private:
 			sData.eType = eType;
 			sData.ucBinActive = ucBin;
 
-			BUSDBG("SendDataCmd: %dB, %dpckts\n\r", ulLength, sData.uiTxPcktCntAll );
+			BUSDBG("SendDataCmd: %dB, %dpckts, lLastAck=%d\n\r", ulLength, sData.uiTxPcktCntAll, _tout->lLastAck);
 
 			return 0;
 		}else{
@@ -701,10 +702,13 @@ private:
 		_bus->template sPckt.ucRxIsrFlag = 0;
 		BUSDBG("[RX] VSECHNY PCKT ODESLANY = ted prislo posledni ACK.\n\r");
 
+		ClearRxPcktBuff();
 
 		// Zavolam callback
 		if(ucCall == 1){
 			sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+
+			BUSDBG("[RX] AckEvery=%d, ucTxActive=%d\n\r", _bus->template sPckt.usAckEveryN, _bus->template ucTxActive);
 		}
 	}
 
@@ -737,8 +741,14 @@ private:
 		if(ucTimeOut != 0){
 			_tout->lRxTout = _tout->read_ms();
 
+
+
+
+			//POZOR mazani zakomentovano
+
+
 			// Smazani packetoveho bufferu
-			ClearRxPcktBuff();
+			//ClearRxPcktBuff();
 			//BUSDBG("[RX] TIME_OUT buffery smazany (last valid ACK %d)\n\r", sData.lLastValidAckNum);
 		}
 
@@ -815,6 +825,9 @@ private:
 					_bus->template sPckt.ucWaitForAck = 0;	// Data nebyla pro me, necakam ACK
 					continue;
 				}
+				BUSDBG("[RX] myID=%d, pcktID=%d - zpracovavam data pckt.\n\r", *sItf.pusMyShortID, GetPcktId(_bus->template sPckt.pucRxBuffFull));
+
+
 			}
 
 
@@ -949,8 +962,8 @@ private:
 			// Kontrola vyprseni timeoutu (na prijeti ACK k poslednimu odeslanemu pcktu), na ACK cekam max TIMEOUT_TX_REPEAT_DELAY
 			ucTout = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)) > (int32_t)TIMEOUT_TX_REPEAT_DELAY;
 			if(ucTout != 0){ // Timeout vyprsel? Ano..
-				//BUSDBG("[TX] Vyprsel TIMEOUT na ACK, posledni zname ACK je %d.\n\r", sData.lLastValidAckNum );
-
+				BUSDBG("[TX] Vyprsel TIMEOUT na ACK, posledni zname ACK je %d.\n\r", sData.lLastValidAckNum );
+				BUSDBG("[TX] TIMEOUT %d - %d >  %d, abs(%d), vysl=%d.\n\r", (int32_t)_tout->read_ms(),  (int32_t)_tout->lLastAck, (int32_t)TIMEOUT_TX_REPEAT_DELAY, abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)), ucTout);
 				_bus->template sPckt.ucWaitForAck = 0;	// Reknu, ze chci zopakovat posledni vysilana data (nize me to pusti do znovu odeslani).
 				sData.uiTxPcktCntr = sData.lLastValidAckNum + 1 + sData.uiTxSubCntr; 		// +1, ptz chci opakovat pckt nasledujici po pcktu jehoz ACK jsem obdrzel.
 
@@ -1032,6 +1045,7 @@ private:
 				// Vyprsel timeout? Ano..
 				if(ucTout != 0){
 					//green = 0;
+					BUSDBG("Co to kua je zac?????????????")
 					return;
 				}
 

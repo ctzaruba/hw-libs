@@ -45,13 +45,13 @@ void ButtonFun(void){
     CreateDummyData(pucData, uiLen);
 
    	//Wrls.SendData(pucData, uiLen);
-    //Bus1.SendData(pucData, uiLen, SHORT_ID_BROADCAST);
-    Bus1.SendBin(2400, SHORT_ID_BROADCAST);
+    Bus1.SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 2);
+    //Bus1.SendBin(2400, SHORT_ID_BROADCAST);
 
     //Bus2.SendBin(0, uiLen);pcID
 
 
-    //sDevList.print_dev_list();
+    sDevList.print_dev_list();
     BusDbg.printf((const char*)"Button exit.\n\r");
 }
 
@@ -69,59 +69,9 @@ int main() {
 	GetChipID((char *)pucTxt);
 	BusDbg.printf((const char*)"YODA 2G  - protokol test - %s,\n\rChip ID: 0x%s (%d)\n\r", __TIME__, pucTxt, GetChipSeed());
 
-
-	/*
-	ExtMem 				*_extmem;
-	external_spiflash 	spi_settings;
-	uint8_t 			pcPole[2500], temp[500];
-
-
-	spi_settings.speed	 		= 84000000;
-	spi_settings.manID	 		= 0x20;
-	spi_settings.memType		= 0xBA;
-	spi_settings.memCap 		= 0x17;
-	spi_settings.size 			= SPIFLASH_SIZE;
-	spi_settings.sectors 		= SPIFLASH_SECTORS;
-	spi_settings.sector_size 	= SPIFLASH_SECTOR_SIZE;
-	spi_settings.subsectors 	= SPIFLASH_SUBSECTORS;
-	spi_settings.subsector_size = SPIFLASH_SUBSECTOR_SIZE;
-	spi_settings.pages 			= SPIFLASH_PAGES;
-	spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
-	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
-	//PC_3, PC_2, PB_10, PD_7
-	spi_settings.spi_mosi		= PC_3;
-	spi_settings.spi_miso		= PC_2;
-	spi_settings.spi_sck		= PB_10;
-	spi_settings.spi_csn		= PD_7;
-
-	_extmem = new ExtMem(spi_settings);
-	BUSDBG("ExtFlash inited.\n\r");
-
-	CreateDummyData(pcPole, 2500);
-
-
-
-	_extmem->write_data(EXTPART_DEVICE_FIRMWARE,0, pcPole, 2500);
-	wait_ms(250);
-	BUSDBG("Dummy wrote.\n\r");
-
-	// Nactu prvni blok
-	_extmem->read_data(EXTPART_DEVICE_FIRMWARE, 0, temp, 2500);
-
-
-	for(uint32_t i; i < 4*BIN_BLOCK_SIZE; i++){
-		BusDbg.printf("%c,", temp[i]);
-	}
-	BusDbg.printf("\n\r");
-*/
-
 	InitCommunication();
 
-
-
-
-
-    while(1) {
+	while(1) {
        	Thread::wait(200);
        	sys = !sys;
        	if(ucButtCall == 1){
