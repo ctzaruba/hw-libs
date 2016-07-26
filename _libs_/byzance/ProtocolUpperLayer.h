@@ -239,13 +239,14 @@ protected:
 				}
 
 				if((abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_psID->ulTime)) > (int32_t)_psID->ulLastWait) != 0){
-					uint16_t pom = (rand() % (64 + 6*_psID->uiRepeatCntr)) << 5;
+					uint16_t pom = 100 + (rand() % (64 + 6*_psID->uiRepeatCntr)) << 4;
 					_psID->ulTime = _protocol->_tout->read_ms();
 					if(_psID->uiRepeatCntr < 10){
 						_psID->uiRepeatCntr++;
 					}
 
-					//wait_ms(pom);
+					// Cekam nahodne vygenerovany cas
+					wait_ms(pom);
 					GetChipID((char *)_psID->pcID);	// Ziskam svoje ID.
 					_protocol->SendData((uint8_t *)_psID->pcID, strlen((char *)_psID->pcID), SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 					BUSDBG_UPP("Device wait %dms, prave odeslal full ID (%s), addr=%d\n\r", pom,  _psID->pcID, SHORT_ID_YODA);
@@ -284,8 +285,6 @@ protected:
 
 				wait_ms(2);
 				_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
-				//_protocol->ClearRxPcktBuff();
-
 
 				BUSDBG_UPP("[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, SHORT_ID_BROADCAST);
 				BUSDBG("[YODA] TIMEOUT tesne po odeslani %d - %d >  %d, abs(%d).\n\r", (int32_t)_protocol->_tout->read_ms(),  (int32_t)_protocol->_tout->lLastAck, (int32_t)TIMEOUT_TX_REPEAT_DELAY, abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_protocol->_tout->lLastAck)));
@@ -304,7 +303,6 @@ protected:
 
 				wait_ms(2);
 				_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
-				//_protocol->ClearRxPcktBuff();
 
 				break;
 

@@ -103,15 +103,15 @@ int main() {
 	BusDbg.printf("BUS kit G2 - protokol test - %s,\n\rChip ID: 0x%s(seed %d)\n\r", __TIME__, pucTxt, GetChipSeed());
 
 
-	InitCommunication();
-
-
 	BusDbg.printf("------------\n\r");
 	for(int i = 0; i < 5; i++){
 		BusDbg.printf("%d: %3dms\n\r", i, (rand() % (64 + 4*i)) << 3);
 	}
 	BusDbg.printf("------------\n\r\n\r");
 
+
+
+	InitCommunication();
 
 
 

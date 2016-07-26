@@ -44,7 +44,8 @@ public:
 	// Konstruktor tridy
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir) : Serial(tx, rx){
 		Serial::baud(uiBaudrate);
-		Serial::attach(this, &SerialPckt::ISR);
+		Serial::attach(this, &SerialPckt::ISR, Serial::RxIrq);
+		//Serial::attach(this, &SerialPckt::pokus, Serial::TxIrq);
 		pTout = tout;
 		_dir = new DigitalOut(dir, RS485_RX); // Pin Rx/Tx pro rs485
 
@@ -53,6 +54,9 @@ public:
 
 
 
+	/**
+	 * Tx ISR je problematicke.. featura seriovky writeable se nehodi, protoze hlasi volnou seriovku o jeden byte drive.
+	 */
 	void SendPckt(uint8_t * pcData, uint16_t uiLength) {
 	    /*char pucPole[250], pom[40], i;
 		//printf("[SendPckt] Funkce tridy \"SerialPckt\" (%d, %d): %s (%d).\n\r", x,y, pcData, uiLength);
@@ -69,20 +73,38 @@ public:
 		strcat(pucPole, "\n\r");
 		BusDbg.printf(pucPole);*/
 
+		 static DigitalOut xy(X01);
+		 /*Serial::putc((int)pcData[0]);
+		return;	*/
+
 		_dir->write(RS485_TX);
-		//wait_us(5);
 		for (uint16_t i = 0; i < uiLength; i++){
+			xy = 1;
 			Serial::putc((int)pcData[i]);
+			while(Serial::writeable() == 0){};
+			xy = 0;
 		}
-		wait_us(250);
-		_dir->write(RS485_RX);
+		wait_us(150);
+		_dir->write(RS485_RX);	/**/
 	}
 
 
 
 
 
+	/*void pokus(void){
+		static DigitalOut qq(X00);
+		static DigitalOut xy(X01);
 
+		qq = 1;
+		for (uint16_t i = 0; i < 3; i++){
+			xy = 1;
+			Serial::putc((int) 'a' + i);
+			while(Serial::writeable() == 0){};
+			xy = 0;
+		}
+		qq = 0;
+	}*/
 
     void ISR(void){
     	red = 1;

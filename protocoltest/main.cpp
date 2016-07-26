@@ -45,8 +45,8 @@ void ButtonFun(void){
     CreateDummyData(pucData, uiLen);
 
    	//Wrls.SendData(pucData, uiLen);
-    Bus1.SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 2);
-    //Bus1.SendBin(2400, SHORT_ID_BROADCAST);
+    //Bus1.SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 2);
+    Bus1.SendBin(2400, SHORT_ID_BASE_ADD + 2);
 
     //Bus2.SendBin(0, uiLen);pcID
 

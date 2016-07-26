@@ -11,7 +11,7 @@
 
 //#define PRTCLDBG_STATE_MACHINE
 #define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu - zakomentovano, nepada
-//#define UPPERDBG		// Debug vypis vyssi vrstvy
+#define UPPERDBG		// Debug vypis vyssi vrstvy
 //#define PCKTDBG		// Debug vypis pri vtvareni pcktu
 #define DEVLISTSDBG
 
