@@ -41,8 +41,8 @@ extern Serial 		BusDbg;
 																// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
 #define		TIMEOUT_RX_CLEAR_BUFF		(2500)	// [ms] - cas k vymazani rx bufferu
-#define		TIMEOUT_TX_REPEAT_DELAY		(2000)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
-#define		TIMEOUT_TX_REPEAT_PERIOD	(500)	// [ms] - cas mezi znovu vyslanim opakovanych dat
+#define		TIMEOUT_TX_REPEAT_DELAY		(1000)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
+#define		TIMEOUT_TX_REPEAT_PERIOD	(400)	// [ms] - cas mezi znovu vyslanim opakovanych dat
 #define 	TIMEOUT_ATTEMPT_CNT			(6)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 #if DATA_RX_SIZE_BUFF/2 < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
@@ -742,28 +742,12 @@ private:
 		if(ucTimeOut != 0){
 			_tout->lRxTout = _tout->read_ms();
 
-
-
-
 			//POZOR mazani zakomentovano
-
 
 			// Smazani packetoveho bufferu
 			//ClearRxPcktBuff();
 			//BUSDBG("[RX] TIME_OUT buffery smazany (last valid ACK %d)\n\r", sData.lLastValidAckNum);
 		}
-
-
-		// Pokud neni prijato N novych packetu nebo predchozi data nejsou vyzvednuta, kaslu na jejich zpracovani.
-	/*	if(((_bus->template sPckt.ucRxIsrFlag == 0) || (sItf.ucRxFlag == 1))){
-			//BusDbg.printf((const char*)"[RX] sPckt.ucRxIsrFlag=%d, ucRxFlag=%d\n\===> return\n\r", _bus->template sPckt.ucRxIsrFlag, sItf.ucRxFlag );
-			//red = 0;
-			//green = 0;
-			return;
-		}*/
-
-
-
 
 		uint8_t index;
 
@@ -1047,7 +1031,7 @@ private:
 				// Vyprsel timeout? Ano..
 				if(ucTout != 0){
 					_bus->template sPckt.ucRepeatTransfer = 1;
-					BUSDBG(" WaitForAck=%d, neco=%d\n\r", _bus->template sPckt.ucWaitForAck , _bus->template sPckt.ucRepeatTransfer);
+					BUSDBG(" WaitForAck=%d, ucRepeatTransfer=%d\n\r", _bus->template sPckt.ucWaitForAck , _bus->template sPckt.ucRepeatTransfer);
 					return;
 				}
 
