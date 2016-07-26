@@ -59,6 +59,7 @@ class DeviceList{
 
 		// zjisti, jestli je zarizeni v listu
 		int16_t is_dev_in_list(uint16_t usShortID);
+		int16_t is_dev_in_list(uint8_t * pcFullID);
 
 		// zjistí velikost listu
 		uint32_t list_length(void);

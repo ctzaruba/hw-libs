@@ -44,6 +44,11 @@ uint8_t DeviceList::add_new_device(uint8_t * pcFullID, uint16_t usShortID, Devic
 			return 2;
 		}
 
+		if(is_dev_in_list(pcFullID) == -1){ // Osetrim vstup - kontrola, jestli uz neni v listu
+			BUSDBG_DL("[AddNewDev] Device nepridan, Full ID %s uz v listu je.\n\r", pcFullID);
+			return 3;
+		}
+
 		// Prekopiruji Full ID
 		strncpy((char *)psList[usDevCnt].pcFullID, (char *)pcFullID, FULL_ID_LENGTH);
 		psList[usDevCnt].pcFullID[FULL_ID_LENGTH] = '\0';		// Pridam ukoncovaci znak.
@@ -83,8 +88,25 @@ int16_t DeviceList::is_dev_in_list(uint16_t usShortID){
 		}
 	}
 	return -1;
-
 }
+
+/**
+* Hledana zarizeni v seznamu podle FULL ID.
+* Vraci index v poli. Kdyz zarizeni nenalezeno, vraci -1.
+* Vrací -2 kdyz predan NULL pointer.
+*/
+int16_t DeviceList::is_dev_in_list(uint8_t * pcFullID){
+	if(pcFullID == NULL){ 	// Osetrim vstup
+		return -2;
+	}
+	for (uint16_t i = 0; i < DEV_LIST_CAPACITY; i++) {
+		if (strncmp((const char*)(psList[i].pcFullID), (const char*)pcFullID, FULL_ID_LENGTH) == 0){
+			return i;
+		}
+	}
+	return -1;
+}
+
 
 uint32_t list_length(void){
 	// not implemented yet :)
