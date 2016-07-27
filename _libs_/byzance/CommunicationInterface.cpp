@@ -4,34 +4,34 @@
 #include "CommunicationInterface.h"
 #include "DeviceList.h"
 
-Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
+//Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 //Ticker flipper;
 
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 	#pragma message("TARGET_BYZANCE_YODAG2")
 
-	external_spiflash 	spi_settings;
-	ExtMem 				*extmem;
+	//external_spiflash 	spi_settings;
+	//ExtMem 				*extmem;
 
-	uint16_t 			usMyShortId = SHORT_ID_YODA;	// Device short ID
+	//uint16_t 			usMyShortId = SHORT_ID_YODA;	// Device short ID
 
-	SerialProtocol 		Bus1(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
-	DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
+	//SerialProtocol 		Bus1(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
+	//DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
-	SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
+	//SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
 	//FIXME odkomentovat WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
 
-	DeviceList			sDevList;
+	//DeviceList			sDevList;
 
-#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#elif defined(TARGET_BYZANCE_BUSKITG2)
 	#pragma message("TARGET_BYZANCE_BUSKITG2")
 	uint16_t 			usMyShortId = SHORT_ID_BROADCAST;	// Device short ID
 	SerialProtocol 		Bus1(PA_2, PA_3, 115200, PA_1, &usMyShortId);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
 	DigitalIn			bus_de(PB_7);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
 
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
+#elif defined(TARGET_BYZANCE_WRLSKITG2)
 	#pragma message("TARGET_BYZANCE_WRLSKITG2")
 	uint16_t 			usMyShortId = SHORT_ID_BROADCAST;	// Device short ID
 	WirelessProtocol	Wrls(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &usShortIdRx); // WRLSKIT
@@ -44,9 +44,9 @@ Thread 				*CommThread;	// Vlakno pro state machine cele komunikace.
 
 
 
-
+/*
 void InitExtFlash(ExtMem ** extmemLoc){
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 	spi_settings.speed	 		= 84000000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
@@ -69,7 +69,7 @@ void InitExtFlash(ExtMem ** extmemLoc){
 	//BUSDBG("ExtFlash inited.\n\r");
 #endif
 }
-
+*/
 
 
 
@@ -81,8 +81,9 @@ void InitExtFlash(ExtMem ** extmemLoc){
  * Nastaveni callbacku (volitelne vsechny nebo jen cast, napr Rx. callback) a
  * spusteni vlakna starajiciho se o komunikaci.
  */
+#if defined(RANDOM_COMMENT123456)
 void InitCommunication(void){
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 	//Bus1.AttachMyShortId(&usMyShortId);
 	Bus1.AttachRxFinished(&UartBus1_CallbackRxFinished);
 	Bus1.AttachTxFinished(&UartBus1_CallbackTxFinished);
@@ -121,14 +122,14 @@ void InitCommunication(void){
 
 
 
-#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#elif defined(TARGET_BYZANCE_BUSKITG2)
 	Bus1.AttachRxFinished(&UartBus1_CallbackRxFinished);
 	Bus1.AttachTxFinished(&UartBus1_CallbackTxFinished);
 	Bus1.AttachRxLongData(&UartBus1_CallbackRxLongData);
 	Bus1.AttachRxLongPart(&UartBus1_CallbackRxLongPart);
 	Bus1.AttachTxFailed(&UartBus1_CallbackTxFailed);
 
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
+#elif defined(TARGET_BYZANCE_WRLSKITG2)
 	Wrls.AttachRxFinished(&UartWrls_CallbackRxFinished);
 	Wrls.AttachTxFinished(&UartWrls_CallbackTxFinished);
 	Wrls.AttachRxLongData(&UartWrls_CallbackRxLongData);
@@ -142,32 +143,32 @@ void InitCommunication(void){
 
 
 
-	CommThread = new Thread(CommunicationStateMachine);
-	CommThread->set_priority(osPriorityHigh);
+	//CommThread = new Thread(CommunicationStateMachine);
+	//CommThread->set_priority(osPriorityHigh);
 }
+#endif
 
 
 
 
 
 
-
-
+/*
 template<class T>
 void ReflashDevice(T * pT){
 
     for(uint32_t i = 0; i < pT->template ulRxDataSize; i++){
-        BusDbg.printf((const char*)"%c,", pT->template pucRxData[i]);
+    	BUSDBG((const char*)"%c,", pT->template pucRxData[i]);
     }
 
 }
+*/
 
-
-
+/*
 void ReflashErase(void){
     FLASH_EraseInitTypeDef EraseInitStruct;
 
- /*   // Vymazani stranek flashky
+   // Vymazani stranek flashky
     EraseInitStruct.TypeErase = FLASH_TYPEERASE_SECTORS;    // Chci mazat po sektorech
     EraseInitStruct.PageAddress = APPLICATION_ADDRESS;        // Zacinam mazat
     EraseInitStruct.NbPages = ERASE_SECTORS_CNT;    // Mazat budu tolik sektoru
@@ -176,21 +177,21 @@ void ReflashErase(void){
     if (HAL_FLASHEx_Erase(&EraseInitStruct, &SectorError) != HAL_OK) {
         SerialBoot_SendString(BOOT_MSG_FLASH_ERASE_FAIL);
         return (unsigned char)SectorError;
-    }*/
+    }
 }
 
-
+*/
 
 
 
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	void UartBus1_CallbackRxFinished(void){
-		BusDbg.printf((const char*)"***** BUS1 Rx Finished %03dB\n\r", Bus1.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** BUS1 Rx Finished %03dB\n\r", Bus1.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Bus1.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 
 		Bus1.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 
@@ -198,172 +199,172 @@ void ReflashErase(void){
 	}
 
 	void UartBus1_CallbackTxFinished(void){
-		BusDbg.printf((const char*)"***** BUS1 Tx Finished Callback - ALL SEND.\n\r");
+		BUSDBG((const char*)"***** BUS1 Tx Finished Callback - ALL SEND.\n\r");
 	}
 
 	void UartBus1_CallbackRxLongData(void){
-		BusDbg.printf((const char*)"***** BUS1 Rx Long Data Detected Callback.\n\r");
+		BUSDBG((const char*)"***** BUS1 Rx Long Data Detected Callback.\n\r");
 	}
 	void UartBus1_CallbackRxLongPart(void){
-		BusDbg.printf((const char*)"***** BUS1 Rx Long - data available Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** BUS1 Rx Long - data available Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Bus1.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Bus1.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartBus1_CallbackOverFlow(void){
-		BusDbg.printf((const char*)"***** BUS1 OverFlow Callback.\n\r");
+		BUSDBG((const char*)"***** BUS1 OverFlow Callback.\n\r");
 	}
 
 
 	void UartBus1_CallbackTxFailed(void){
-		BusDbg.printf((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
+		BUSDBG((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
 	}
 
 
 	//FIXME odkomentovat
 	/*
 	void UartBus2_CallbackRxFinished(void){
-		BusDbg.printf((const char*)"***** BUS2 Rx Finished Callback = %03dB.\n\r", Bus2.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** BUS2 Rx Finished Callback = %03dB.\n\r", Bus2.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Bus2.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Bus2.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Bus2.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Bus2.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartBus2_CallbackTxFinished(void){
-		BusDbg.printf((const char*)"***** BUS2 Tx Finished Callback - ALL SEND.\n\r");
+		BUSDBG((const char*)"***** BUS2 Tx Finished Callback - ALL SEND.\n\r");
 	}
 
 	void UartBus2_CallbackRxLongData(void){
-		BusDbg.printf((const char*)"***** BUS2 Rx Long Data Detected Callback.\n\r");
+		BUSDBG((const char*)"***** BUS2 Rx Long Data Detected Callback.\n\r");
 	}
 	void UartBus2_CallbackRxLongPart(void){
-		BusDbg.printf((const char*)"***** BUS2 Rx Long - data available Callback = %03dB.\n\r", Bus2.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** BUS2 Rx Long - data available Callback = %03dB.\n\r", Bus2.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Bus2.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Bus2.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Bus2.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Bus2.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartBus2_CallbackOverFlow(void){
-		BusDbg.printf((const char*)"***** BUS2 OverFlow Callback.\n\r");
+		BUSDBG((const char*)"***** BUS2 OverFlow Callback.\n\r");
 	}
 
 
 	void UartBus2_CallbackTxFailed(void){
-		BusDbg.printf((const char*)"***** BUS2 Odesilani se pokazilo.\n\r");
+		BUSDBG((const char*)"***** BUS2 Odesilani se pokazilo.\n\r");
 	}
 
 
 
 	void UartWrls_CallbackRxFinished(void){
-		BusDbg.printf((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Wrls.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartWrls_CallbackTxFinished(void){
-		BusDbg.printf((const char*)"***** WRLS Tx Finished Callback - ALL SEND.\n\r");
+		BUSDBG((const char*)"***** WRLS Tx Finished Callback - ALL SEND.\n\r");
 	}
 
 	void UartWrls_CallbackRxLongData(void){
-		BusDbg.printf((const char*)"***** WRLS Rx Long Data Detected Callback.\n\r");
+		BUSDBG((const char*)"***** WRLS Rx Long Data Detected Callback.\n\r");
 	}
 	void UartWrls_CallbackRxLongPart(void){
-		BusDbg.printf((const char*)"***** WRLS Rx Long - data available Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** WRLS Rx Long - data available Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Wrls.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartWrls_CallbackOverFlow(void){
-		BusDbg.printf((const char*)"***** WRLS OverFlow Callback.\n\r");
+		BUSDBG((const char*)"***** WRLS OverFlow Callback.\n\r");
 	}
 
 
 	void UartWrls_CallbackTxFailed(void){
-		BusDbg.printf((const char*)"***** WRLS Odesilani se pokazilo.\n\r");
+		BUSDBG((const char*)"***** WRLS Odesilani se pokazilo.\n\r");
 	}
 */
 
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	void UartBus1_CallbackRxFinished(void){
-		BusDbg.printf((const char*)"***** BUS1 Rx Finished Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** BUS1 Rx Finished Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Bus1.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Bus1.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartBus1_CallbackTxFinished(void){
-		BusDbg.printf((const char*)"***** BUS1 Tx Finished Callback - ALL SEND.\n\r");
+		BUSDBG((const char*)"***** BUS1 Tx Finished Callback - ALL SEND.\n\r");
 	}
 
 	void UartBus1_CallbackRxLongData(void){
-		BusDbg.printf((const char*)"***** BUS1 Rx Long Data Detected Callback.\n\r");
+		BUSDBG((const char*)"***** BUS1 Rx Long Data Detected Callback.\n\r");
 	}
 	void UartBus1_CallbackRxLongPart(void){
-		BusDbg.printf((const char*)"***** BUS1 Rx Long - data available Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** BUS1 Rx Long - data available Callback = %03dB.\n\r", Bus1.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Bus1.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Bus1.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Bus1.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Bus1.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartBus1_CallbackOverFlow(void){
-		BusDbg.printf((const char*)"***** BUS1 OverFlow Callback.\n\r");
+		BUSDBG((const char*)"***** BUS1 OverFlow Callback.\n\r");
 	}
 
 
 	void UartBus1_CallbackTxFailed(void){
-		BusDbg.printf((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
+		BUSDBG((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
 	}
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
 	void UartWrls_CallbackRxFinished(void){
-		BusDbg.printf((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Wrls.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartWrls_CallbackTxFinished(void){
-		BusDbg.printf((const char*)"***** WRLS Tx Finished Callback - ALL SEND.\n\r");
+		BUSDBG((const char*)"***** WRLS Tx Finished Callback - ALL SEND.\n\r");
 	}
 
 	void UartWrls_CallbackRxLongData(void){
-		BusDbg.printf((const char*)"***** WRLS Rx Long Data Detected Callback.\n\r");
+		BUSDBG((const char*)"***** WRLS Rx Long Data Detected Callback.\n\r");
 	}
 	void UartWrls_CallbackRxLongPart(void){
-		BusDbg.printf((const char*)"***** WRLS Rx Long - data available Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
+		BUSDBG((const char*)"***** WRLS Rx Long - data available Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
 		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
-			BusDbg.printf((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+			BUSDBG((const char*)"%c,", Wrls.psItf->pucRxData[i]);
 		}
-		BusDbg.printf((const char*)"%\n\r");
+		BUSDBG((const char*)"%\n\r");
 		Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
 	void UartWrls_CallbackOverFlow(void){
-		BusDbg.printf((const char*)"***** WRLS OverFlow Callback.\n\r");
+		BUSDBG((const char*)"***** WRLS OverFlow Callback.\n\r");
 	}
 
 
 	void UartBus1_CallbackTxFailed(void){
-		BusDbg.printf((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
+		BUSDBG((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
 	}
 #else
 	#error "Unknown target."
@@ -373,30 +374,7 @@ void ReflashErase(void){
 
 
 
-/**
- * State machine cele komunikace.
- * Vlakno je volano podle volby cekaci doby Thread::wait(50);, po vetsinu casu vlakno spi.
- * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
- */
-void CommunicationStateMachine(void const *args){
-//void CommunicationStateMachine(void){
-	while(true){
-		#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-			Bus1.StateMachine();
-			//Bus2.StateMachine();
-			//FIXME odkomentovat Wrls.StateMachine();
-		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-			Bus1.StateMachine();
-		#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
-			Wrls.StateMachine();
-		#else
-			#error "Unknown target."
-		#endif
 
-
-		Thread::wait(2);
-	}
-}
 
 
 

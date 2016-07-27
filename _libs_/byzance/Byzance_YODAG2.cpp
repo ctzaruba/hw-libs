@@ -9,6 +9,7 @@
 #include "intmem_config.h"
 
 #include "ProtocolDefinitions.h"
+#include "SerialProtocol.h"
 #include "Protocol.h"
 
 MQTTEthernet                                                                                *Byzance::_ipstack;
@@ -16,6 +17,7 @@ MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HAN
 Thread                                                                                      *Byzance::_mqttThread;
 Thread                                                                                      *Byzance::_httpThread;
 Thread                                                                                      *Byzance::_ledSysThread;
+Thread                                                                                      *Byzance::_communicationThread;
 char                                                                                        *Byzance::_macAddress;
 char                                                                                        *Byzance::_fullID;
 
@@ -23,8 +25,20 @@ ExtMem	                                                        							*Byzance::
 PwmOut 																						*Byzance::_ledSys;
 uint8_t 																					Byzance::_sysLedSpeed = 5;
 
-DeviceList *Byzance::_device_list;
+SerialProtocol *Byzance::_pBus1;
 
+//external_spiflash 	spi_settings;
+//ExtMem 				*extmem;
+
+uint16_t 			usMyShortId = SHORT_ID_YODA;	// Device short ID
+
+
+DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
+
+//SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
+//FIXME odkomentovat WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
+
+DeviceList			sDevList;
 /*
 #if !defined(DEBUG)
     #define DEBUG(...) {}
@@ -32,8 +46,9 @@ DeviceList *Byzance::_device_list;
 */
 
 Byzance_Err_TypeDef Byzance::connect() {
-
 	int rc;
+
+	Byzance::_pBus1 = new SerialProtocol(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
 
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
@@ -82,7 +97,15 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_extmem = new ExtMem(spi_settings);
 
-	ByzanceLogger::debug("Nula\n");
+
+	// protocol
+	Byzance::_pBus1->AttachDevList(&sDevList);
+	Byzance::_pBus1->AttachExtMem(&Byzance::_extmem);
+
+	// protocol thread
+	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
+
+	//ByzanceLogger::debug("Nula\n");
 
 	// this is blocking and takes few seconds to pass
 
@@ -102,11 +125,11 @@ Byzance_Err_TypeDef Byzance::connect() {
     	ByzanceLogger::debug("Link is down\n");
     }
     */
-    ByzanceLogger::debug("Jedna\n");
+    //ByzanceLogger::debug("Jedna\n");
 
     Byzance::_macAddress = Byzance::_ipstack->getEth().getMACAddress();
 
-    ByzanceLogger::debug("Dva\n");
+    //ByzanceLogger::debug("Dva\n");
 
     static char chipID[32];
     GetChipID(chipID);
@@ -355,6 +378,24 @@ void Byzance::led_sys_thread(void const *args) {
 			*Byzance::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
+	}
+}
+
+/**
+ * State machine cele komunikace.
+ * Vlakno je volano podle volby cekaci doby Thread::wait(50);, po vetsinu casu vlakno spi.
+ * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
+ */
+void Byzance::CommunicationStateMachine(void const *args){
+
+	while(true){
+
+			Byzance::_pBus1->StateMachine();
+			//FIXME odkomentovat Wrls.StateMachine();
+
+			//ByzanceLogger::debug("State machine is running\n");
+
+		Thread::wait(100);
 	}
 }
 

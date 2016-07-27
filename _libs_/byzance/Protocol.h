@@ -26,7 +26,7 @@ extern void 		Tgl1(void);
 extern void 		Tgl2(void);
 extern void 		Dbg2(uint8_t i);
 
-extern Serial 		BusDbg;
+//extern Serial 		BusDbg;
 
 #define 	PCKT_SIZE_ALL				(32)	// Fyzicka delka packetu na sbernici (v bytech)
 #define		PCKT_SIZE_DATA				(24)	// Pocet datovych bytu v packetu.
@@ -268,12 +268,12 @@ static uint8_t CalcCrc(const volatile uint8_t* pucData, const uint16_t ucLength)
 	uint8_t ucCrcCalculated = 0xAA;
 	uint16_t i;
 
-	//BusDbg.printf("CRC data: ");
+	//BUSDBG("CRC data: ");
 	for(i = 0; i < ucLength; i++){
 		ucCrcCalculated += pucData[i];
-	//	BusDbg.printf("0x%02X, ", pucData[i] );
+	//	BUSDBG("0x%02X, ", pucData[i] );
 	}
-	//BusDbg.printf("\n\r");
+	//BUSDBG("\n\r");
 	return ucCrcCalculated;
 }
 
@@ -286,17 +286,17 @@ static uint8_t CalcCrc(const volatile uint8_t* pucData, const uint16_t ucLength)
 * @return 0/1
 */
 static uint8_t IsCrcOk(const volatile uint8_t* pucData, const uint16_t ucLength) {
-	/*BusDbg.printf("Data in CRC (len=%dB)\n\r   Data:", ucLength);
+	/*BUSDBG("Data in CRC (len=%dB)\n\r   Data:", ucLength);
 
 	for(uint32_t i = 0; i < ucLength; i++){
-		BusDbg.printf("0x%02X, ", pucData[i]);
+		BUSDBG("0x%02X, ", pucData[i]);
 	}
-	BusDbg.printf("\n\d");
+	BUSDBG("\n\d");
 	 */
 
 
 	/*#ifdef PRTCLDBG_DD
-	BusDbg.printf("[IsCrcOk] get=0x%02X, calc=0x%02X.\n\r", (uint8_t)pucData[ucLength - 1], (uint8_t)CalcCrc(pucData, ucLength - 1));
+	BUSDBG("[IsCrcOk] get=0x%02X, calc=0x%02X.\n\r", (uint8_t)pucData[ucLength - 1], (uint8_t)CalcCrc(pucData, ucLength - 1));
 	#endif*/
 	return CalcCrc(pucData, ucLength - 1) == (uint8_t)(pucData[ucLength - 1]) ? 1 : 0;
 }
@@ -314,7 +314,7 @@ class Protocol {
 // ################################################################################################
 protected:
 	T 					*_bus;
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 	ExtMem 				*_extmem;
 #endif
 
@@ -388,7 +388,7 @@ public:
 
 
 	void inline StateMachine(void){
-		//BusDbg.printf((const char*)"     Rx=%d, Tx=%d\n\r", _bus->template sPckt.ucRxIsrFlag, _bus->template ucTxActive);
+		//BUSDBG((const char*)"     Rx=%d, Tx=%d\n\r", _bus->template sPckt.ucRxIsrFlag, _bus->template ucTxActive);
 		StateMachineRx();
 		StateMachineTx();
 	}
@@ -428,11 +428,11 @@ public:
 		//BUSDBG("%Dummy read: %c, %c, %c, %c, %c.\n\r",sBin.pucBin[0], sBin.pucBin[1], sBin.pucBin[2], sBin.pucBin[3], sBin.pucBin[4]);
 
 #ifdef PRTCLDBG_FW
-		BusDbg.printf("Uvodni nacteni dat (%dB):\n\r", BIN_BLOCK_SIZE);
+		BUSDBG("Uvodni nacteni dat (%dB):\n\r", BIN_BLOCK_SIZE);
 		for(uint32_t i = 0; i < BIN_BLOCK_SIZE; i++){
-			BusDbg.printf("%c,", sBin.pucBin[i]);
+			BUSDBG("%c,", sBin.pucBin[i]);
 		}
-		BusDbg.printf("\n\r");
+		BUSDBG("\n\r");
 #endif
 
 
@@ -1029,7 +1029,7 @@ private:
 
 
 			// Pokud vysilam data z MCU, muzu vysilat jen iff necekam na provedeni ACK.
-			// BusDbg.printf((const char*)"[TX] Info %d, %d, %d, %d.\n\r", _bus->template ucTxActive, _bus->template sPckt.ucWaitForAck, sData.lLastValidAckNum, GetPcktCntAll(sData.ulTxDataLen) - 1);
+			// BUSDBG((const char*)"[TX] Info %d, %d, %d, %d.\n\r", _bus->template ucTxActive, _bus->template sPckt.ucWaitForAck, sData.lLastValidAckNum, GetPcktCntAll(sData.ulTxDataLen) - 1);
 			if(((_bus->template sPckt.ucWaitForAck == 0) ) && (sData.lLastValidAckNum < (int32_t)(GetPcktCntAll(sData.ulTxDataLen) - 1))){
 				BUSDBG("[TX] Entered, AckWait=%d, %d/%d.\n\r", _bus->template sPckt.ucWaitForAck, _bus->template sPckt.usTxAckEveryCntr, _bus->template sPckt.usAckEveryN);
 
@@ -1172,7 +1172,7 @@ private:
 	 *
 	 */
 	int16_t ValidateAckPckt(const uint8_t * pucPcktData, uint16_t uiExpectedCntr) {
-		//BusDbg.printf((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
+		//BUSDBG((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
 
 		if(((pucPcktData[0] != 'A') || (pucPcktData[1] != 'C') || (pucPcktData[2] != 'K')) || ((((pucPcktData[3] << 8) + pucPcktData[4]) != uiExpectedCntr))){
 			//BUSDBG("RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
@@ -1188,19 +1188,20 @@ private:
 	 * @param pucPcktData - pointer na cely packet
 	 */
 	int16_t GetAcktPcktNum(const volatile uint8_t * pucPcktData, uint16_t usExpectedShortId) const{
-		//BusDbg.printf((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
+		//BUSDBG((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
 
 		if(((pucPcktData[0 + 7] != 'A') || (pucPcktData[1 + 7] != 'C') || (pucPcktData[2 + 7] != 'K'))
 				|| (GetPcktLength(pucPcktData) != PCKT_ACK_LENGTH)){
 				//|| (((pucPcktData[5 + 7] << 8)+ pucPcktData[6 + 7]) != usExpectedShortId)){
 
 
-			//BusDbg.printf((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n\r", ((pucPcktData[5 + 7] << 8) + pucPcktData[6 + 7]), usExpectedShortId);
+			//BUSDBG((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n\r", ((pucPcktData[5 + 7] << 8) + pucPcktData[6 + 7]), usExpectedShortId);
 			return -1;
 		}
 
 		if((((pucPcktData[5 + 7] << 8)+ pucPcktData[6 + 7]) != usExpectedShortId)){
-			BusDbg.printf((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n\r", ((pucPcktData[5 + 7] << 8) + pucPcktData[6 + 7]), usExpectedShortId);
+
+			BUSDBG((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n\r", ((pucPcktData[5 + 7] << 8) + pucPcktData[6 + 7]), usExpectedShortId);
 			return -1;
 		}
 		return (int16_t)((pucPcktData[3 + 7] << 8) + pucPcktData[4 + 7]);

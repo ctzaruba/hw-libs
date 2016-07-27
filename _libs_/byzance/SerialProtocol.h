@@ -77,7 +77,7 @@ public:
     }
 
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
     void AttachExtMem(ExtMem **extmem){
     	_protocol->AttachExtMem(extmem);
     }
@@ -112,7 +112,7 @@ public:
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
     uint8_t SendBin(uint32_t uiLength, uint16_t usShortID){
     	return _protocol->SendFw(uiLength, usShortID);
     }

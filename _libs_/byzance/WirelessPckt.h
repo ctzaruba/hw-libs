@@ -4,6 +4,7 @@
  * and open the template in the editor.
  */
 
+
 /*
  * File:   WirelessPckt.h
  * Author: Viktor
@@ -16,7 +17,7 @@
 
 #include "ProtocolTimeout.h"
 #include "CommunicationInterface.h"
-#include "C:\Work\Git\hw-libs\_libs_\byzance/nrf905_mbed.h"
+#include "nrf905_mbed.h"
 #include "Protocol.h"
 
 /*
@@ -63,19 +64,19 @@ public:
 
 	void DataReady(NRF905_packet p) {
 #ifdef PRTCLDBG
-		BusDbg.printf("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
+		//BusDbg.printf("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
 #endif
 
 		// Prekopiruju data
 		// TODO memcpy pouzit
 		for(uint32_t i = 0; i < p.len; i++){
 #ifdef PRTCLDBG
-			BusDbg.printf("0x%02X, ", p.data[i]);
+			//BusDbg.printf("0x%02X, ", p.data[i]);
 #endif
 			sPckt.pucRxBuff[i] = p.data[i];
 		}
 #ifdef PRTCLDBG
-		BusDbg.printf("\n\r");
+		//BusDbg.printf("\n\r");
 #endif
 		if(sPckt.usRxAckEveryCntr == PCKT_BUFF_DEPTH){
 			return;
@@ -88,7 +89,7 @@ public:
 		if((sPckt.usRxAckEveryCntr == sPckt.usAckEveryN ) || (ucTxActive == 1)){
 			sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
 #ifdef PRTCLDBG
-			BusDbg.printf("WRLS packets ready.\n\r");
+			//BusDbg.printf("WRLS packets ready.\n\r");
 #endif
 		}
 
@@ -99,12 +100,12 @@ public:
 
 	void SendPckt(uint8_t * pcData, uint16_t uiLength){
 #ifdef PRTCLDBG
-		BusDbg.printf("WRLS packet send (len=%dB)\n\r   Data:", uiLength);
+		//BusDbg.printf("WRLS packet send (len=%dB)\n\r   Data:", uiLength);
 
 		for(uint32_t i = 0; i < uiLength; i++){
-			BusDbg.printf("0x%02X, ", pcData[i]);
+			//BusDbg.printf("0x%02X, ", pcData[i]);
 		}
-		BusDbg.printf("\n\r");
+		//BusDbg.printf("\n\r");
 #endif
 		_nrf905->tx_packet(pcData, (uint32_t)uiLength);
 	}

@@ -7,6 +7,7 @@
 
 #include "ByzanceLogger.h"
 #include "ByzanceDebug.h"
+#include "ProtocolDefinitions.h"
 
 #define BYZANCE_LIB_NAME				"LIB_YODAG2"
 #define BYZANCE_LIB_VERSION_MAJOR		0
@@ -36,6 +37,8 @@
 #include "IntMem.h"
 #include "extmem_config.h"
 #include "intmem_config.h"
+
+#include "SerialProtocol.h"
 
 #define MQTT_MAX_TOPIC_SIZE		128
 #define MQTT_MAX_PAYLOAD_SIZE	256
@@ -75,6 +78,8 @@ protected:
     static void http_thread(void const *args);
     static void led_sys_thread(void const *args);
 
+    static void CommunicationStateMachine(void const *args);
+
     /*
      * Byzance MQTT messages callbacks
      */
@@ -101,6 +106,7 @@ protected:
     static Thread                                                                                   *_mqttThread;
     static Thread                                                                                   *_httpThread;
     static Thread                                                                                   *_ledSysThread;
+    static Thread                                                                                   *_communicationThread;
     static char   	                                                                                *_macAddress;
     static char   	                                                                                *_fullID;
 
@@ -110,6 +116,8 @@ protected:
 
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
+
+    static SerialProtocol *_pBus1;
 
 private:
     /*
