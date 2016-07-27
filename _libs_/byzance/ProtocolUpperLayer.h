@@ -326,7 +326,7 @@ protected:
 
 				// Pridani zarizeni do device listu
 				if(psDevList != NULL){
-					psDevList->add_new_device(_protocol->sItf.pucRxData, lShortID);
+					psDevList->add_new_device(_protocol->sItf.pucRxData, lShortID, EXTDEV_STATUS_AVAILABLE);
 				}
 
 				_psID->ucState = ID_YODA_STEP_1;	// Vychozi stav Yoda

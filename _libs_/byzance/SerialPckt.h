@@ -45,7 +45,6 @@ public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir) : Serial(tx, rx){
 		Serial::baud(uiBaudrate);
 		Serial::attach(this, &SerialPckt::ISR, Serial::RxIrq);
-		//Serial::attach(this, &SerialPckt::pokus, Serial::TxIrq);
 		pTout = tout;
 		_dir = new DigitalOut(dir, RS485_RX); // Pin Rx/Tx pro rs485
 
@@ -73,43 +72,25 @@ public:
 		strcat(pucPole, "\n\r");
 		BusDbg.printf(pucPole);*/
 
-		 static DigitalOut xy(X01);
-		 /*Serial::putc((int)pcData[0]);
-		return;	*/
+
 
 		_dir->write(RS485_TX);
 		for (uint16_t i = 0; i < uiLength; i++){
-			xy = 1;
 			Serial::putc((int)pcData[i]);
 			while(Serial::writeable() == 0){};
-			xy = 0;
 		}
 		wait_us(150);
-		_dir->write(RS485_RX);	/**/
+		_dir->write(RS485_RX);
 	}
 
 
 
-
-
-	/*void pokus(void){
-		static DigitalOut qq(X00);
-		static DigitalOut xy(X01);
-
-		qq = 1;
-		for (uint16_t i = 0; i < 3; i++){
-			xy = 1;
-			Serial::putc((int) 'a' + i);
-			while(Serial::writeable() == 0){};
-			xy = 0;
-		}
-		qq = 0;
-	}*/
-
     void ISR(void){
-    	red = 1;
+    	//red = 1;
 
     	ucChar =  Serial::getc();  // Vyzvednu a tim smazu HW ISR flag
+
+
 
     	ucState = ((sPckt.pucRxBuffAll_Empty[0] == 1) && (ucBuffActive == 0)) ||
     			  ((sPckt.pucRxBuffAll_Empty[1] == 1) && (ucBuffActive == 1));
@@ -135,7 +116,7 @@ public:
     	}
 
     	// Muzu prijimat dalsi znaky? Nebo cekam jsem visilac a cekam ACK?
-    	if(/*(sPckt.ucHwIsrEnable == 1) || */(ucTxActive == 1) || (ucState != 0)){
+    	if((ucTxActive == 1) || (ucState != 0)){
 
     		// Vyzvednu znak.
 			sPckt.pucRxBuff[sPckt.ucRxCntr] = ucChar;
@@ -144,17 +125,12 @@ public:
 			if(sPckt.ucRxCntr < (PCKT_SIZE_ALL - 1)){
 				sPckt.ucRxCntr++;
 			}else{
-				/*if((sPckt.usRxAckEveryCntr == PCKT_BUFF_DEPTH) || (sPckt.ucRxIsrFlag == 1)){
-					red = 0;
-					return;
-				}*/
-
 				sPckt.usRxAckEveryCntr++;		// Posunu citac bufferu dal.
 
-				//fixme ucTxActive -neslo by nahradit za waitforack?
-
 				// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
-				if((sPckt.usRxAckEveryCntr == sPckt.usAckEveryN ) || (ucTxActive == 1)){
+				if((sPckt.usRxAckEveryCntr == sPckt.usAckEveryN ) || (ucTxActive == 1)
+						/*|| ((GetPcktCntAll(sPckt.pucRxBuffAll_Full[sPckt.usRxAckEveryCntr - 1]) < sPckt.usAckEveryN)
+						&&	IsCrcOk((const volatile uint8_t*)sPckt.pucRxBuffAll_Full[sPckt.usRxAckEveryCntr - 1], PCKT_SIZE_ALL))*/){
 					// Vymenim buffery (tj. ted prijimam do 0, zmenim na 1)
 					if(ucBuffActive == 0){
 						// Posl. davka muze byt mensi nez N, pamatuji si real. hodnotu citace
@@ -195,10 +171,8 @@ public:
 					}
 
 					sPckt.ucRxCntr = 0;
-					//sPckt.usRxAckEveryCntr = 0;
 					sPckt.ucHwIsrEnable = 0;
 					sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
-					//sPckt.pucRxBuff = sPckt.pucRxBuffAll_Comm[ucBuffActive][sPckt.usRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
 				}else{
 					sPckt.pucRxBuff = sPckt.pucRxBuffAll_Comm[ucBuffActive][sPckt.usRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
 					sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
@@ -207,7 +181,7 @@ public:
 
 			pTout->lRxTout = pTout->read_ms();
      	}
-		red = 0;
+	//red = 0;
 
      }
 
