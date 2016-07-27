@@ -176,11 +176,8 @@
 #define BYZANCE_OTP_MAC_ADDRESS_SECTOR 0
 
 //HW variants (uncomment only one):
-//#define USE_PHY_DP83848 (1)
-#define USE_PHY_LAN8742 (1)
-
-// Pinset:
-//#define USE_NUCLEO144_PHY_PINSET (1)
+//#define USE_PHY_DP83848
+#define USE_PHY_LAN8742
 
 /* MAC ADDRESS: MAC_ADDR0:MAC_ADDR1:MAC_ADDR2:MAC_ADDR3:MAC_ADDR4:MAC_ADDR5 */
 #define MAC_ADDR0   2
@@ -193,13 +190,13 @@
 /* Definition of the Ethernet driver buffers size and count */   
 #define ETH_RX_BUF_SIZE                ETH_MAX_PACKET_SIZE /* buffer size for receive               */
 #define ETH_TX_BUF_SIZE                ETH_MAX_PACKET_SIZE /* buffer size for transmit              */
-#define ETH_RXBUFNB                    ((uint32_t)4)       /* 4 Rx buffers of size ETH_RX_BUF_SIZE  */
-#define ETH_TXBUFNB                    ((uint32_t)4)       /* 4 Tx buffers of size ETH_TX_BUF_SIZE  */
+#define ETH_RXBUFNB                    ((uint32_t)5)       /* 5 Rx buffers of size ETH_RX_BUF_SIZE  */
+#define ETH_TXBUFNB                    ((uint32_t)5)       /* 5 Tx buffers of size ETH_TX_BUF_SIZE  */
 
 /* Section 2: PHY configuration section */
+/* LAN8742A PHY Address*/
+#define PHY_ADDRESS            0x00
 
-/* DP83848 PHY Address*/ 
-#define DP83848_PHY_ADDRESS             0x01
 /* PHY Reset delay these values are based on a 1 ms Systick interrupt*/ 
 #define PHY_RESET_DELAY                 ((uint32_t)0x00000FFF)
 /* PHY Configuration delay */
@@ -210,61 +207,76 @@
 
 /* Section 3: Common PHY Registers */
 
-#define PHY_BCR                         ((uint16_t)0x00)    /*!< Transceiver Basic Control Register   */
-#define PHY_BSR                         ((uint16_t)0x01)    /*!< Transceiver Basic Status Register    */
- 
-#define PHY_RESET                       ((uint16_t)0x8000)  /*!< PHY Reset */
-#define PHY_LOOPBACK                    ((uint16_t)0x4000)  /*!< Select loop-back mode */
-#define PHY_FULLDUPLEX_100M             ((uint16_t)0x2100)  /*!< Set the full-duplex mode at 100 Mb/s */
-#define PHY_HALFDUPLEX_100M             ((uint16_t)0x2000)  /*!< Set the half-duplex mode at 100 Mb/s */
-#define PHY_FULLDUPLEX_10M              ((uint16_t)0x0100)  /*!< Set the full-duplex mode at 10 Mb/s  */
-#define PHY_HALFDUPLEX_10M              ((uint16_t)0x0000)  /*!< Set the half-duplex mode at 10 Mb/s  */
-#define PHY_AUTONEGOTIATION             ((uint16_t)0x1000)  /*!< Enable auto-negotiation function     */
-#define PHY_RESTART_AUTONEGOTIATION     ((uint16_t)0x0200)  /*!< Restart auto-negotiation function    */
-#define PHY_POWERDOWN                   ((uint16_t)0x0800)  /*!< Select the power down mode           */
-#define PHY_ISOLATE                     ((uint16_t)0x0400)  /*!< Isolate PHY from MII                 */
+// datasheet LAN8720
+// http://ww1.microchip.com/downloads/en/DeviceDoc/8720a.pdf
 
-#define PHY_AUTONEGO_COMPLETE           ((uint16_t)0x0020)  /*!< Auto-Negotiation process completed   */
-#define PHY_LINKED_STATUS               ((uint16_t)0x0004)  /*!< Valid link established               */
-#define PHY_JABBER_DETECTION            ((uint16_t)0x0002)  /*!< Jabber condition detected            */
+// 4.2.1 Basic Control Register
+#define PHY_BCR                         ((uint16_t)0x00)    // PHY Basic Control Register Offset
+
+	// BCR bits
+	#define PHY_RESET                       ((uint16_t)1<<15)  // PHY Reset
+	#define PHY_LOOPBACK                    ((uint16_t)1<<15)  // Select loop-back mode
+	#define PHY_AUTONEGOTIATION             ((uint16_t)1<<12)  // Enable auto-negotiation function
+	#define PHY_POWERDOWN                   ((uint16_t)1<<11)  // Select the power down mode
+	#define PHY_ISOLATE                     ((uint16_t)1<<10)  // Isolate PHY from MII
+	#define PHY_RESTART_AUTONEGOTIATION     ((uint16_t)1<<9)   // Restart auto-negotiation function
+
+// 4.2.2 Basic Status Register
+#define PHY_BSR                         ((uint16_t)0x01)    // PHY Basic Status Register Offset
+
+ 	// BSR bits
+  /* k ničemu se nepoužívají a asi jsou navíc špatně, ukazují na 14. bit a mají ukazovat na 15. bit
+	#define PHY_FULLDUPLEX_100M             ((uint16_t)0x2100)  // Set the full-duplex mode at 100 Mb/s
+	#define PHY_HALFDUPLEX_100M             ((uint16_t)0x2000)  // Set the half-duplex mode at 100 Mb/s
+	#define PHY_FULLDUPLEX_10M              ((uint16_t)0x0100)  // Set the full-duplex mode at 10 Mb/s
+	#define PHY_HALFDUPLEX_10M              ((uint16_t)0x0000)  // Set the half-duplex mode at 10 Mb/s
+	  */
+	#define PHY_AUTONEGO_COMPLETE           ((uint16_t)1<<5)  // Auto-Negotiation process completed
+	#define PHY_LINKED_STATUS               ((uint16_t)1<<2)  // Valid link established
+	#define PHY_JABBER_DETECTION            ((uint16_t)1<<1)  // Jabber condition detected
+
+/* Section 4: Extended PHY Registers (LAN8720 specific)*/
+
+/*
+ * NOTE: Following two registers are not necessarry.
+ *
+ * DESCRIPTION:
+ * LINK_DOWN interrupt is generated during LINK_DOWN event (obviously),
+ * but if you need to check if LINK is UP again (cable is reconnected),
+ * LINK_DOWN interrupt is of course not generated so it's useles in this case.
+ *
+ * SOLUTION:
+ * LINK status is better to detemine from BSR bit PHY_LINKED_STATUS
+ */
+
+/*
+// 4.2.20 Interrupt Source Flag Register
+#define PHY_ISFR                        ((uint16_t)0x1DU)    // PHY Interrupt Source Flag register Offset
+
+  // Auto-Negitiation complete
+  #define PHY_ISFR_AN_COMPLETE         ((uint16_t)1<<6)
+
+  // Link Down (link status negated)
+  #define PHY_ISFR_LINK_DOWN           ((uint16_t)1<<4)  
+
+// Interrupt Mask Register
+// IMR register is used in initialisation for LINK_DOWN interrupt enable
+// 4.2.21 index (in decimal = 30) = 0x1E
+#define PHY_IMR                 ((uint16_t)0x1E)
+
+  // Auto-Negitiation complete
+  #define PHY_IMR_AN_COMPLETE         ((uint16_t)1<<6)
+
+  // Link Down (link status negated)
+  #define PHY_IMR_LINK_DOWN           ((uint16_t)1<<4)
+*/
   
-/* Section 4: Extended PHY Registers */
-
-// DP83848:
-#if defined(USE_PHY_DP83848)
-#define PHY_ADDRESS             0x01
-     
-#define PHY_SR                          ((uint16_t)0x10)    /*!< PHY status register Offset                      */
-#define PHY_MICR                        ((uint16_t)0x11)    /*!< MII Interrupt Control Register                  */
-#define PHY_MISR                        ((uint16_t)0x12)    /*!< MII Interrupt Status and Misc. Control Register */
- 
-#define PHY_LINK_STATUS                 ((uint16_t)0x0001)  /*!< PHY Link mask                                   */
-#define PHY_SPEED_STATUS                ((uint16_t)0x0002)  /*!< PHY Speed mask                                  */
-#define PHY_DUPLEX_STATUS               ((uint16_t)0x0004)  /*!< PHY Duplex mask                                 */
-
-#define PHY_MICR_INT_EN                 ((uint16_t)0x0002)  /*!< PHY Enable interrupts                           */
-#define PHY_MICR_INT_OE                 ((uint16_t)0x0001)  /*!< PHY Enable output interrupt events              */
-
-#define PHY_MISR_LINK_INT_EN            ((uint16_t)0x0020)  /*!< Enable Interrupt on change of link status       */
-#define PHY_LINK_INTERRUPT              ((uint16_t)0x2000)  /*!< PHY link status interrupt mask                  */
-#endif // defined(USE_PHY_DP83848)
-     
-// LAN8742:
-#if defined(USE_PHY_LAN8742)
-#define PHY_ADDRESS             0x00
-
-#define PHY_IMR                 0x1E
-#define PHY_SR                  0x1F
-
-#define PHY_LINK_STATUS         (1 << 2)
-
-#define PHY_SPEED_STATUS        ((uint16_t)0x0004)  /*!< PHY Speed mask                                  */
-#define PHY_DUPLEX_STATUS       ((uint16_t)0x0010)  /*!< PHY Duplex mask                                 */
-
-//IMR register
-#define IMR_AN_COMPLETE         (1 << 6)
-#define IMR_LINK_DOWN           (1 << 4)
-#endif // defined(USE_PHY_LAN8742)
+// 4.2.22 Mode Control/Status Register (0x1F == dec 31)
+#define PHY_SR                          ((uint16_t)0x1F)    // PHY status register Offset
+  
+  // SR bits
+  #define PHY_DUPLEX_STATUS               ((uint16_t)1<<4)  // PHY Duplex mask
+  #define PHY_SPEED_STATUS                ((uint16_t)1<<2)  // PHY Speed mask         
 
 /* Includes ------------------------------------------------------------------*/
 /**

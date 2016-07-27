@@ -33,6 +33,8 @@ DeviceList *Byzance::_device_list;
 
 Byzance_Err_TypeDef Byzance::connect() {
 
+	int rc;
+
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
     HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
@@ -80,8 +82,31 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_extmem = new ExtMem(spi_settings);
 
+	ByzanceLogger::debug("Nula\n");
+
+	// this is blocking and takes few seconds to pass
+
+
+	// TODO: dodělat této třídě zvlášť connect, který bude mít návratovou hodnotu, aby bylo možné zjistit, jestli se připojila
+	// bez ní se to zkouší připojit, i když je linková vrstva odpojená a je to tomu úplně u prdele
     Byzance::_ipstack = new MQTTEthernet();
+
+
+    rc = Byzance::_ipstack->Connect(5000);
+    ByzanceLogger::debug("_ipstack connect rc=%d\n", rc);
+
+    //netif_is_link_up(Byzance::_client);
+
+    /*
+    while(Byzance::_ipstack->getEth().isLinked()==0){
+    	ByzanceLogger::debug("Link is down\n");
+    }
+    */
+    ByzanceLogger::debug("Jedna\n");
+
     Byzance::_macAddress = Byzance::_ipstack->getEth().getMACAddress();
+
+    ByzanceLogger::debug("Dva\n");
 
     static char chipID[32];
     GetChipID(chipID);
@@ -136,9 +161,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     // Socket connect
     //ByzanceLogger::debug("Connecting to %s:%d\n", hostname, port);
-    int rc = Byzance::_ipstack->connect(const_cast<char*>(hostname), port);
-    if (rc != 0){
-    	//_ipstack->
+    rc = Byzance::_ipstack->connect(const_cast<char*>(hostname), port);
+    if (rc == -2){
+    	ByzanceLogger::debug("new:: Link is DOWN\n", rc);
+    	return BYZANCE_LINKED_DOWN;
+    } else if(rc==-1){
         ByzanceLogger::debug("rc from TCP connect is %d\n", rc);
     	return BYZANCE_IP_ERROR;
     }
@@ -311,6 +338,8 @@ void Byzance::mqtt_thread(void const *args) {
         	ByzanceLogger::debug("_client->isConnected=0\n");
         	Thread::wait(1000);
         }
+
+        //ByzanceLogger::debug("Link= %d\n", Byzance::_ipstack->getEth().isLinked());
     }
 }
 

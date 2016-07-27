@@ -12,9 +12,12 @@ public:
     MQTTEthernet()
     {
         eth.init();                          // Use DHCP
-        eth.connect();
     }
     
+    char Connect(unsigned int timeout_ms=15000){
+    	return eth.connect(timeout_ms);
+    }
+
     EthernetInterface& getEth()
     {
         return eth;

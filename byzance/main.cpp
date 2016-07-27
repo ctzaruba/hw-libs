@@ -127,6 +127,9 @@ int main(int argc, char* argv[])
 		pc.printf("Invalid IP or error\n");
 		wait_ms(5000);
 		NVIC_SystemReset();
+	} else if (res==BYZANCE_LINKED_DOWN){
+		pc.printf("Link is down\n");
+		while(1);
 	} else if (res!=0){
 		NVIC_SystemReset();
 	}
