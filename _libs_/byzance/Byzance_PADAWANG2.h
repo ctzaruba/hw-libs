@@ -35,6 +35,8 @@ protected:
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
 
+    static SerialProtocol *_pBus1;
+
 private:
     Byzance() {};
     ~Byzance() {};
