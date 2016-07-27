@@ -1,4 +1,4 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "ByzanceCore.h"
 #include "Byzance_PADAWANG2.h"
@@ -16,7 +16,7 @@ PwmOut					*Byzance::_ledSys;
 uint8_t					Byzance::_sysLedSpeed = 5;
 uint16_t 				usMyShortId = SHORT_ID_BROADCAST;	// Device short ID
 
-#elif defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_BUSKITG2)
 	#pragma message("TARGET_BYZANCE_BUSKITG2")
 	SerialProtocol 		*Byzance::_pBus1;
 	DigitalIn			bus_de(PB_7);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
