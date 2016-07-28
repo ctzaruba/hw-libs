@@ -49,6 +49,12 @@ typedef enum
 #define EXTMEM_SIZEOF_BOOTLOADER_VERSION		(uint32_t)4
 
 /*
+ Offset a velikost (v bytech) device listu; samotny device list je alokovany od adresy 2048
+ */
+#define EXTMEM_OFFSET_DEVLIST_COUNTER		(uint32_t)16
+#define EXTMEM_SIZEOF_DEVLIST_COUNTER		(uint32_t)4
+
+/*
  *
  *
  *
@@ -216,5 +222,21 @@ Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 // build ID je max. 63 bytove pole ASCII znaku ukoncene znakem /0 (celkem 64 bytu)
 #define EXTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)1024
 #define EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
+
+/*
+ *
+ *
+ *
+ * mezi adresou 1024+64 a adresou 4096 budou volne byty pro budouci vyuziti
+ *
+ *
+ *
+ */
+
+/*
+ Offset a maximalni velikost (v bytech) device listu
+ */
+#define EXTMEM_OFFSET_DEVLIST_PLACE		(uint32_t)4096
+#define EXTMEM_SIZEOF_DEVLIST_PLACE		(uint32_t)4096
 
 #endif

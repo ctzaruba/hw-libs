@@ -1,0 +1,172 @@
+/*
+ * DeviceList.h
+ *
+ *  Created on: 11. 7. 2016
+ *      Author: Viktor, Martin
+ */
+#include "DevList.h"
+
+vector<device_item_struct> *DevList::_list;
+ExtMem *DevList::_extmem;
+
+DevList::DevList(ExtMem *extmem){
+
+	if(extmem!=NULL){
+		DevList::_extmem = extmem;
+	}
+
+	device_item_struct tmp_dev;
+	uint32_t devlist_counter = 0;
+
+	DevList::_list = new vector<device_item_struct>;
+	DevList::_list->clear();
+
+	DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &devlist_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+
+	// ExtMem is cleared and not initialized
+	if(devlist_counter == 0xFFFFFFFF){
+		devlist_counter = 0;
+	}
+
+	#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::debug("devlist_counter=%d\n", devlist_counter);
+	#endif
+
+	// nacte ulozene zarizeni z extmem
+	for(uint32_t i = 0; i<devlist_counter; i++){
+		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+		// ulozi do vektoru
+		DevList::_list->push_back(tmp_dev);
+		#if DEVLIST_DEBUG_ENABLE
+		ByzanceLogger::debug("[device %d] fullID = %s, itf=%d\n", i, tmp_dev.full_id, tmp_dev.itf);
+		#endif
+	}
+
+	#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::debug("*** End of constructor ***\n");
+	#endif
+
+}
+
+int16_t DevList::add_device(char *full_id, bool save, uint8_t itf){
+
+	device_item_struct tmp_dev;
+	uint32_t devlist_counter = 0;
+
+	strcpy(tmp_dev.full_id, full_id);
+	tmp_dev.itf = itf;
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i=0; i<_list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strcmp(_list->at(i).full_id, full_id)==0){
+			#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::debug("Zarizeni existuje a ma short id =%d\n", i);
+			#endif
+			return i;
+		}
+	}
+
+	#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::debug("Zarizeni zatim v listu neexistuje\n");
+	#endif
+
+	if(save){
+
+		devlist_counter = DevList::_list->size();
+
+		#if DEVLIST_DEBUG_ENABLE
+		ByzanceLogger::debug("Pridavane zarizeni se BUDE ukladat do extmem\n");
+		ByzanceLogger::debug("extmem devlist_counter=%08X\n", devlist_counter);
+		#endif
+
+		// alokuje do extmem novou polozku devlistu
+		DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + devlist_counter*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+		#if DEVLIST_DEBUG_ENABLE
+		ByzanceLogger::debug("device saved\n");
+		#endif
+
+		// zvetsi velikost devlistu
+		devlist_counter++;
+
+		// ulozi novou velikost devlistu
+		DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &devlist_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		#if DEVLIST_DEBUG_ENABLE
+		ByzanceLogger::debug("new devlist_counter=%08X\n", devlist_counter);
+		#endif
+
+	} else {
+		#if DEVLIST_DEBUG_ENABLE
+		ByzanceLogger::debug("Pridavane zarizeni se NEbude ukladat extmem\n");
+		#endif
+	}
+
+	// prida nove vznikly device do RAM do vektoru
+	DevList::_list->push_back(tmp_dev);
+
+	#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::debug("Ulozeno\n");
+	#endif
+
+	return --devlist_counter;
+
+}
+
+char DevList::get_short_id(char *full_id){
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i=0; i<_list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strcmp(_list->at(i).full_id, full_id)==0){
+			return i;
+		}
+	}
+
+	// nebylo nalezeno full_id v listu
+	return -1;
+
+}
+
+char DevList::get_itf(char *full_id){
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i=0; i<_list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strcmp(_list->at(i).full_id, full_id)==0){
+			return _list->at(i).itf;
+		}
+	}
+
+	// nebylo nalezeno full_id v listu
+	return -1;
+
+}
+
+char* DevList::get_full_id_at_index(uint32_t index){
+
+	// list je kratší, než index, který požaduju
+	if(_list->size()<index) return NULL;
+
+	return _list->at(index).full_id;
+
+}
+
+char DevList::remove_device(char *full_id){
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i=0; i<_list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strcmp(_list->at(i).full_id, full_id)==0){
+			// smaze i-tý prvek
+			_list->erase(_list->begin() + i);
+			return 1;
+		}
+	}
+
+	return 0;
+}
+    
+uint32_t DevList::list_length(){
+
+	return DevList::_list->size();
+}

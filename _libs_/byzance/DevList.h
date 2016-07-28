@@ -1,0 +1,51 @@
+/*
+ * DevList.h
+ *
+ *  Created on: 11. 7. 2016
+ *      Author: Viktor, Martin
+ */
+#include "mbed.h"
+//#include "ProtocolDefinitions.h"
+#include "ByzanceLogger.h"
+#include "ExtMem.h"
+#include "extmem_config.h"
+#include<vector>
+
+// enable or disable debug
+#define DEVLIST_DEBUG_ENABLE 0
+
+#ifndef BYZANCE_DEVLIST_H_
+#define BYZANCE_DEVLIST_H_
+
+#define DEV_LIST_CAPACITY			((uint16_t)16)	// Max. pocet pripojitelnych zarizeni
+#define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
+
+struct device_item_struct {
+   char		full_id[FULL_ID_LENGTH + 1];	// ASCII full id
+   char		itf;							// interface
+};
+
+class DevList{
+
+	public:
+  
+		DevList(ExtMem *extmem);
+		~DevList() {};
+
+		static int16_t	add_device(char *full_id, bool save, uint8_t itf = 0);
+		static char		get_short_id(char *full_id);
+		static char		get_itf(char *full_id);
+		static char* 	get_full_id_at_index(uint32_t index);
+		static char		remove_device(char *full_id);
+
+		static uint32_t  list_length();
+
+	protected:
+
+		// interni vektor, do ktereho se ukladaji vsechna data
+		static vector<device_item_struct> *_list;
+
+		static ExtMem *_extmem;
+};
+
+#endif /* BYZANCE_DEVLIST_H_ */
