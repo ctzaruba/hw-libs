@@ -73,7 +73,7 @@ void ByzanceLogger::debug(const char* format, ...){
 	if (ByzanceLogger::_serial != NULL) {
 		if(_log_level>=LOGGER_LEVEL_DEBUG){
 
-			ByzanceLogger::_serial->printf("[DBG]");
+			//ByzanceLogger::_serial->printf("[DBG]");
 
 			va_list arg;
 			va_start (arg, format);

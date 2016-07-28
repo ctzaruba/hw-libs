@@ -21,10 +21,6 @@
 #include "extmem_config.h"
 #endif
 
-extern void 		Dbg1(uint8_t i);
-extern void 		Tgl1(void);
-extern void 		Tgl2(void);
-extern void 		Dbg2(uint8_t i);
 
 //extern Serial 		BusDbg;
 
@@ -37,7 +33,7 @@ extern void 		Dbg2(uint8_t i);
 #define		PCKT_BUFF_DEPTH				(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
 
 #define		BIN_BLOCK_CONST				(3*3)
-#define		BIN_BLOCK_SIZE				(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA)	// Velikost bloku binarky, ktera se najednou nacte
+#define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
 																// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
 #define		TIMEOUT_RX_CLEAR_BUFF		(2500)	// [ms] - cas k vymazani rx bufferu

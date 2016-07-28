@@ -8,6 +8,8 @@
 #ifndef BYZANCE_PROTOCOLUPPERLAYER_H_
 #define BYZANCE_PROTOCOLUPPERLAYER_H_
 
+
+#include "byzance.h"
 #include "Protocol.h"
 #include "DeviceList.h"
 #include "IntMem.h"
@@ -25,6 +27,11 @@
 
 #define	ID_REPEAT_PERIOD	((int32_t)5000)		// Casova zakladna pro opakovani vymeny ID.
 #define	ID_REPEAT_ATTEMPT	((uint8_t)5)
+
+
+extern DigitalOut		ledRed;
+extern DigitalOut		ledGreen;
+extern DigitalOut		ledSys;
 
 
 // Struktura pro vymenu ID zarizei
@@ -345,7 +352,7 @@ protected:
 	void exchange_id_tx_finished(void){
 		switch(_psID->ucState){
 			case ID_DEV_STEP_2:	// Vykonava YODA
-				BUSDBG_UPP("[DEV] Exchange ID finished (%d/%d), short ID=%d\n\r",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.pusMyShortID));
+				BUSDBG_UPP("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=%d\n\r",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.pusMyShortID));
 				_psID->ucExchangeComplete = 1;
 				break;
 			default:
@@ -372,7 +379,7 @@ protected:
 
 		// Zablikam pred restartem.
 		for(uint8_t i = 0; i < 10; i++){
-			red = !red;
+			ledRed = !ledRed;
 			Thread::wait(100);
 		}
 		NVIC_SystemReset();

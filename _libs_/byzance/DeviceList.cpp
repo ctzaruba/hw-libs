@@ -44,10 +44,10 @@ uint8_t DeviceList::add_new_device(uint8_t * pcFullID, uint16_t usShortID, Devic
 			return 2;
 		}
 
-		if(is_dev_in_list(pcFullID) == -1){ // Osetrim vstup - kontrola, jestli uz neni v listu
+		/*if(is_dev_in_list(pcFullID) == -1){ // Osetrim vstup - kontrola, jestli uz neni v listu
 			BUSDBG_DL("[AddNewDev] Device nepridan, Full ID %s uz v listu je.\n\r", pcFullID);
 			return 3;
-		}
+		}*/
 
 		// Prekopiruji Full ID
 		strncpy((char *)psList[usDevCnt].pcFullID, (char *)pcFullID, FULL_ID_LENGTH);

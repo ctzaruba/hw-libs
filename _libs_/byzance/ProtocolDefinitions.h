@@ -11,28 +11,35 @@
 
 #include "ByzanceLogger.h"
 
-//#define PRTCLDBG_STATE_MACHINE
-#define PRTCLDBG		// Povoleni debug. vypisu na nizsi urovni protokolu - zakomentovano, nepada
-//#define UPPERDBG		// Debug vypis vyssi vrstvy
-//#define PCKTDBG		// Debug vypis pri vtvareni pcktu
-//#define DEVLISTSDBG
+//#define 	PRTCLDBG_STATE_MACHINE
+#define 	PRTCLDBG		// Debug vypis na nizsi urovni protokolu
+#define		PRTCLDBG_CB		// Debug vypis pro callbacky protocolu.
+#define 	UPPERDBG		// Debug vypis vyssi vrstvy.
+#define 	PCKTDBG			// Debug vypis pri vtvareni pcktu.
+#define 	DEVLISTSDBG		// Debug vypis dev listu
 
 
 #ifdef PRTCLDBG
-	#define			BUSDBG(...);  ByzanceLogger::debug(__VA_ARGS__);//	{BusDbg.printf(__VA_ARGS__);}
+	#define			BUSDBG(...);  ByzanceLogger::debug(__VA_ARGS__);
 #else
 	#define			BUSDBG(...);	{}
 #endif
 
+#ifdef PRTCLDBG_CB
+	#define			BUSDBG_CB(...);  ByzanceLogger::debug(__VA_ARGS__);
+#else
+	#define			BUSDBG_CB(...);	{}
+#endif
+
 #ifdef UPPERDBG
-	#define			BUSDBG_UPP(...);	{} // {BusDbg.printf(__VA_ARGS__);}
+	#define			BUSDBG_UPP(...);	ByzanceLogger::debug(__VA_ARGS__);
 #else
 	#define			BUSDBG_UPP(...);	{}
 #endif
 
 
 #ifdef DEVLISTSDBG
-	#define			BUSDBG_DL(...);	{} //{BusDbg.printf(__VA_ARGS__);}
+	#define			BUSDBG_DL(...);	ByzanceLogger::debug(__VA_ARGS__);
 #else
 	#define			BUSDBG_DL(...);	{}
 #endif

@@ -53,6 +53,8 @@
 // todo: možná taky vyhodit
 class ByzanceSerializer;
 
+class SerialProtocol;
+
 class Byzance {
 
 public:
@@ -65,6 +67,8 @@ public:
     static void digital_output_set_value(const char *name, bool value);   
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
+    static SerialProtocol *_pBus;	// Docasne, jinak protected
+    static DeviceList *_psDevList;	// Docasne, jinak protected
     
 protected:
 
@@ -112,12 +116,10 @@ protected:
 
     static ExtMem *_extmem;
 
-    static DeviceList *_device_list;
-
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
 
-    static SerialProtocol *_pBus1;
+
 
 private:
     /*

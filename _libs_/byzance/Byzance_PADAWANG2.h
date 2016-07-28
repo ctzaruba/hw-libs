@@ -4,8 +4,17 @@
 #define _BYZANCE_PADAWAN_H
 
 #include "mbed.h"
+#include "ProtocolDefinitions.h"
+//#include "ProtocolTimeout.h"
+//#include "SerialPckt.h"
+//#include "Protocol.h"
+//#include "ProtocolDefinitions.h"
+#include "SerialProtocol.h"
+//FIXME #include "WirelessProtocol.h"
 
-#define BYZANCE_LIB_NAME				"LIB_PADAWANG2"
+class SerialProtocol;
+
+#define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
 #define BYZANCE_LIB_VERSION_MAJOR		0
 #define BYZANCE_LIB_VERSION_MINOR		1
 #define BYZANCE_LIB_VERSION_SUBMINOR	0
@@ -25,17 +34,23 @@ public:
     static void digital_output_set_value(const char *name, bool value);
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
-    
+
+    static SerialProtocol *_pBus;	// Docasne, jinak protected
+
+
 protected:
 
     static void led_sys_thread(void const *args);
+    static void CommunicationStateMachine(void const *args);
 
-    //static Thread *_ledSysThread;
+
+    static Thread *_ledSysThread;
+    static Thread *_communicationThread;
 
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
 
-    static SerialProtocol *_pBus1;
+    //fixme static WirelessProtocol	*_pBus;
 
 private:
     Byzance() {};

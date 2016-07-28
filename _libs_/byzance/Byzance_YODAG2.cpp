@@ -11,6 +11,10 @@
 #include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
 #include "Protocol.h"
+#include "CommunicationInterface.h"
+
+
+//#define ENABLE_ETH_CONNECTION
 
 MQTTEthernet                                                                                *Byzance::_ipstack;
 MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>      *Byzance::_client;
@@ -25,7 +29,9 @@ ExtMem	                                                        							*Byzance::
 PwmOut 																						*Byzance::_ledSys;
 uint8_t 																					Byzance::_sysLedSpeed = 5;
 
-SerialProtocol *Byzance::_pBus1;
+SerialProtocol 	*Byzance::_pBus;
+DeviceList		*Byzance::_psDevList;
+
 
 //external_spiflash 	spi_settings;
 //ExtMem 				*extmem;
@@ -38,17 +44,21 @@ DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovl
 //SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
 //FIXME odkomentovat WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
 
-DeviceList			sDevList;
+
 /*
 #if !defined(DEBUG)
     #define DEBUG(...) {}
 #endif
 */
 
+extern DigitalOut		ledRed;
+extern DigitalOut		ledGreen;
+//extern DigitalOut		ledSys;
+
+
 Byzance_Err_TypeDef Byzance::connect() {
 	int rc;
 
-	Byzance::_pBus1 = new SerialProtocol(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
 
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
@@ -71,7 +81,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_ledSysThread = new Thread(&Byzance::led_sys_thread, NULL, osPriorityLow, 1024);
 
     //ByzanceLogger::debug("Byzance init\n");
-    ByzanceLogger::debug("Byzance init\n");
+    ByzanceLogger::debug("Byzance init (%s)\n", __TIME__);
 
 	// TODO: only fix for crystal on YodaG2
 	HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
@@ -98,18 +108,24 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_extmem = new ExtMem(spi_settings);
 
 
-	// protocol
-	Byzance::_pBus1->AttachDevList(&sDevList);
-	Byzance::_pBus1->AttachExtMem(&Byzance::_extmem);
+	// Protocol:
+	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
+	Byzance::_psDevList = new DeviceList();
+	Byzance::_pBus->AttachDevList(_psDevList);
+	Byzance::_pBus->AttachExtMem(&Byzance::_extmem);
+	Byzance::_pBus->AttachRxFinished(&BusRs485_CallbackRxFinished);
+	Byzance::_pBus->AttachTxFinished(&BusRs485_CallbackTxFinished);
+	Byzance::_pBus->AttachRxLongData(&BusRs485_CallbackRxLongData);
+	Byzance::_pBus->AttachRxLongPart(&BusRs485_CallbackRxLongPart);
+	Byzance::_pBus->AttachOverFlow(&BusRs485_CallbackOverFlow);
+	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
 
-	// protocol thread
 	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
 
-	//ByzanceLogger::debug("Nula\n");
 
+
+#ifdef ENABLE_ETH_CONNECTION
 	// this is blocking and takes few seconds to pass
-
-
 	// TODO: dodělat této třídě zvlášť connect, který bude mít návratovou hodnotu, aby bylo možné zjistit, jestli se připojila
 	// bez ní se to zkouší připojit, i když je linková vrstva odpojená a je to tomu úplně u prdele
     Byzance::_ipstack = new MQTTEthernet();
@@ -291,7 +307,7 @@ Byzance_Err_TypeDef Byzance::connect() {
     // Start thread
     Byzance::_mqttThread = new Thread(&Byzance::mqtt_thread, NULL, osPriorityLow, 4096);
     Byzance::_httpThread = new Thread(&Byzance::http_thread, NULL, osPriorityLow, 4096);
-
+#endif
     _sysLedSpeed = 1;
 
     return BYZANCE_OK;
@@ -347,18 +363,18 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
 void Byzance::mqtt_thread(void const *args) {
     BYZANCE_UNUSED_ARG(args);
     while(true) {
-        ByzanceLogger::debug("_ipstack->isConnected=%d\n", Byzance::_ipstack->isConnected());
+        //ByzanceLogger::debug("_ipstack->isConnected=%d\n", Byzance::_ipstack->isConnected());
 
         if (Byzance::_client->isConnected()) {
-            ByzanceLogger::debug("_client->isConnected=1\n");
+          //  ByzanceLogger::debug("_client->isConnected=1\n");
 
             int rc = 0;
             rc = Byzance::_client->yield(1000);
-            ByzanceLogger::debug("Yield state: %d\n", rc);
+            //ByzanceLogger::debug("Yield state: %d\n", rc);
 
         } else {
 
-        	ByzanceLogger::debug("_client->isConnected=0\n");
+        	//ByzanceLogger::debug("_client->isConnected=0\n");
         	Thread::wait(1000);
         }
 
@@ -367,7 +383,7 @@ void Byzance::mqtt_thread(void const *args) {
 }
 
 void Byzance::led_sys_thread(void const *args) {
-    BYZANCE_UNUSED_ARG(args);
+  /*  BYZANCE_UNUSED_ARG(args);
     Byzance::_ledSys->period(0.005f);
 	while(true) {
 		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
@@ -378,6 +394,10 @@ void Byzance::led_sys_thread(void const *args) {
 			*Byzance::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
+	}*/
+	while(1){
+		ledRed = !ledRed;
+		Thread::wait(100);
 	}
 }
 
@@ -387,15 +407,10 @@ void Byzance::led_sys_thread(void const *args) {
  * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
  */
 void Byzance::CommunicationStateMachine(void const *args){
-
 	while(true){
-
-			Byzance::_pBus1->StateMachine();
-			//FIXME odkomentovat Wrls.StateMachine();
-
-			//ByzanceLogger::debug("State machine is running\n");
-
-		Thread::wait(100);
+		Byzance::_pBus->StateMachine();
+		//ByzanceLogger::debug("State machine ready x.\n");
+		Thread::wait(10);
 	}
 }
 
@@ -645,7 +660,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
     	ByzanceLogger::debug("Restarting\n");
     	wait_ms(200);
-    	HAL_NVIC_SystemReset();
+    	//HAL_NVIC_SystemReset();	// na pikacu..
 
     } else if (strcmp("device", subtopic2) == 0){
 
@@ -1162,6 +1177,7 @@ void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len
 	ByzanceLogger::debug("dev_id=%s, payload_len=%d\n", fullID, len);
 
 	//TODO: implementovat napojeni na protokol
+	//Byzance::_pBus->SendData();
 }
 
 /*

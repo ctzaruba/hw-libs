@@ -23,8 +23,6 @@
 #include "ProtocolTimeout.h"
 #include "Protocol.h"
 
-extern DigitalOut 		red;
-
 
 // ROZSIRENA TRIDA Serial embedu
 class SerialPckt : public Serial{
