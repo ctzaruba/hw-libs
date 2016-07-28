@@ -23,6 +23,7 @@ public:
 	static void init_serial(PinName serial_tx, PinName serial_rx);
 
 	static void set_level(LoggerLevel_TypeDef level);
+	static void enable_prefix(bool prefix = true);
 
 	/*
 	 *
@@ -37,8 +38,8 @@ public:
 protected:
 
 	static Serial *_serial;
-
 	static uint8_t _log_level;
+	static bool _log_prefix;
 
 private:
 
