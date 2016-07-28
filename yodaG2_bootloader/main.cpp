@@ -676,6 +676,7 @@ void set_of_commands(){
 		pc.printf("get_normal_mqtt_password\n");
 		pc.printf("get_backup_mqtt_username\n");
 		pc.printf("get_backup_mqtt_password\n");
+		pc.printf("devlist_counter_clear\n");
 		pc.printf("set_mac=[addr in format XX:XX:XX:XX:XX:XX]\n");
 		pc.printf("get_mac\n");
 		pc.printf("set_autobackup=[0/1]\n");
@@ -840,6 +841,14 @@ void set_of_commands(){
 
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
 		pc.printf("password=%s\n", tmpBuffer);
+		pc.printf("========================\n");
+
+	// clear device list counter stored in extmem
+	} else if (strncmp(serialCmd, "devlist_counter_clear", 21) == 0) {
+
+		uint32_t cnt = 0;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		pc.printf("devlist cleared\n");
 		pc.printf("========================\n");
 
 	// sets autobackup flag saved in external memory
