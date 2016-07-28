@@ -17,41 +17,66 @@
 #include "byzance.h"
 
 
-DigitalOut		red(LED_RED);
-DigitalOut		green(LED_GREEN);
-DigitalOut 		sys(LED_SYS);
+DigitalOut		ledRed(LED_RED);
+DigitalOut		ledGreen(LED_GREEN);
+DigitalOut 		ledSys(LED_SYS);
 InterruptIn 	button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
+uint8_t 		pucData[700];
+
+
+/* Vygeneruje testovaci data
+* @param pucData
+* @param ucLength - pocet dat v bytech
+*/
+void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
+	for (uint16_t j = 0; j < uiLen; j++) {
+		pucData[j] = (uint8_t) ('A') + j % 26;
+	}
+}
 
 
 void ButtonFunCall(void){
-	red = !red;
-	Thread::wait(200);
+	uint32_t uiLen = 50;
+
+	ledRed = !ledRed;
+	wait_ms(200);
+
+	pc.printf((const char*)"Button pressed.\n\r");
+	CreateDummyData(pucData, uiLen);
+
+	Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_YODA);
+
+	//sDevList.print_dev_list();
+	pc.printf((const char*)"Button exit.\n\r");
 }
 
 
 int main(int argc, char* argv[]){
-    red = 1; green = 1; sys = 1;
-    Thread::wait(200);
-    red = 0; green = 0; sys = 0;
+	ledGreen = 1; 	ledRed = 1; ledSys = 1; wait_ms(200);
+	ledGreen = 0; 	ledRed = 0; ledSys = 0;
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
 
     pc.baud(115200);
 
+    pc.printf("Welcome to DEVICE (%s).\n\n", __TIME__);
+    pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+    pc.printf("Firmware build ID is %s\n", TOSTRING(__BUILD_ID__));
+    // verze společné knihovny ByzanceCore
+    pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
+    // verze specifické knihovny podle typu targetu
+    pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+
+
+    Byzance::connect();
+
     button.rise(&ButtonFunCall);
 
-
-
-	pc.printf("Welcome to BuskitG2.r\n");
-
-
-    while(true) {
-    	sys = !sys;
-    	pc.printf("Text %d\n\r", argc++);
-        Thread::wait(100);
-    }
+    while(true){
+		Thread::wait(100);
+    };
 }
