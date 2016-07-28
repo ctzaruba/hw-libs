@@ -4,7 +4,7 @@
 
 
 DigitalOut 		red(LED_RED);		//  F411RE - LED2 green = PA_5
-DigitalOut 		green(LED_GREEN);
+DigitalOut 		ledGreen(LED_GREEN);
 DigitalOut 		sys(LED_SYS);
 InterruptIn 	button(USER_BUTTON);
 
@@ -94,8 +94,8 @@ void ButtonFun(void){
 int main() {
 	static uint8_t i =0;
 
-	green = 1; 	red = 1; sys = 1; wait(0.2);
-	green = 0; 	red = 0; sys = 0; wait(0.2);
+	ledGreen = 1; 	red = 1; sys = 1; wait(0.2);
+	ledGreen = 0; 	red = 0; sys = 0; wait(0.2);
 
 	button.rise(&ButtonFun);
 	BusDbg.baud(115200);
@@ -135,15 +135,15 @@ int main() {
 //Virtual serial port over USB
 USBSerial serial;
 DigitalOut red(LED1);		//  F411RE - LED2 green = PA_5
-DigitalOut green(LED2);
+DigitalOut ledGreen(LED2);
 
 int main(void) {
 	red = 1;
-	green = 1;
+	ledGreen = 1;
 
     while(1)    {
         serial.printf("I am a virtual serial port\r\n");
-        green = !green;
+        ledGreen = !ledGreen;
         wait(0.5);
     }
 }
