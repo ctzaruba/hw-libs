@@ -17,7 +17,7 @@
 #ifndef BYZANCE_DEVLIST_H_
 #define BYZANCE_DEVLIST_H_
 
-#define DEV_LIST_CAPACITY			((uint16_t)16)	// Max. pocet pripojitelnych zarizeni
+#define DEV_LIST_CAPACITY			((uint16_t)128)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
 struct device_item_struct {
@@ -33,7 +33,7 @@ class DevList{
 		~DevList() {};
 
 		static int16_t	add_device(char *full_id, bool save, uint8_t itf = 0);
-		static char		get_short_id(char *full_id);
+		static int16_t	get_short_id(char *full_id);
 		static char		get_itf(char *full_id);
 		static char* 	get_full_id_at_index(uint32_t index);
 		static char		remove_device(char *full_id);
@@ -45,7 +45,11 @@ class DevList{
 		// interni vektor, do ktereho se ukladaji vsechna data
 		static vector<device_item_struct> *_list;
 
-		static ExtMem *_extmem;
+		// pointer na extmem, ktery se naplni v konstruktoru
+		static ExtMem	*_extmem;
+
+		// pocitadlo, kolik platnych zarizeni je ulozeno v externi pameti
+		static uint32_t _extmem_device_counter;
 };
 
 #endif /* BYZANCE_DEVLIST_H_ */
