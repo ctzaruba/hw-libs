@@ -8,6 +8,8 @@
 #include "extmem_config.h"
 #include "intmem_config.h"
 
+//#include "DevList.h"
+
 #include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
 #include "Protocol.h"
@@ -29,12 +31,12 @@ ExtMem	                                                        							*Byzance::
 PwmOut 																						*Byzance::_ledSys;
 uint8_t 																					Byzance::_sysLedSpeed = 5;
 
+
 SerialProtocol 	*Byzance::_pBus;
 DeviceList		*Byzance::_psDevList;
 
-
-//external_spiflash 	spi_settings;
-//ExtMem 				*extmem;
+// novy devlist
+DevList			*Byzance::_dev_list;
 
 uint16_t 			usMyShortId = SHORT_ID_YODA;	// Device short ID
 
@@ -107,6 +109,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_extmem = new ExtMem(spi_settings);
 
+	Byzance::_dev_list = new DevList(Byzance::_extmem);
 
 	// Protocol:
 	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
@@ -122,9 +125,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
 
+	// protocol thread
+	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
 
 
 #ifdef ENABLE_ETH_CONNECTION
+
 	// this is blocking and takes few seconds to pass
 	// TODO: dodělat této třídě zvlášť connect, který bude mít návratovou hodnotu, aby bylo možné zjistit, jestli se připojila
 	// bez ní se to zkouší připojit, i když je linková vrstva odpojená a je to tomu úplně u prdele
@@ -133,8 +139,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     rc = Byzance::_ipstack->Connect(5000);
     ByzanceLogger::debug("_ipstack connect rc=%d\n", rc);
-
-    //netif_is_link_up(Byzance::_client);
 
     /*
     while(Byzance::_ipstack->getEth().isLinked()==0){
@@ -366,7 +370,8 @@ void Byzance::mqtt_thread(void const *args) {
         //ByzanceLogger::debug("_ipstack->isConnected=%d\n", Byzance::_ipstack->isConnected());
 
         if (Byzance::_client->isConnected()) {
-          //  ByzanceLogger::debug("_client->isConnected=1\n");
+
+        	//ByzanceLogger::debug("_client->isConnected=1\n");
 
             int rc = 0;
             rc = Byzance::_client->yield(1000);
@@ -703,7 +708,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
     		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
     	// zjisti pocet zarizeni, se kteryma se ma bavit
-    	} if (strcmp("counter", subtopic3) == 0){
+    	} if (strcmp("get_devcounter", subtopic3) == 0){
 
     		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
     		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);

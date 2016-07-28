@@ -37,6 +37,7 @@
 #include "IntMem.h"
 #include "extmem_config.h"
 #include "intmem_config.h"
+#include "DevList.h"
 
 #include "SerialProtocol.h"
 
@@ -115,6 +116,12 @@ protected:
     static char   	                                                                                *_fullID;
 
     static ExtMem *_extmem;
+
+    // stary, zahodi se
+    static DeviceList *_device_list;
+
+    // novy, experimentalni
+    static DevList *_dev_list;
 
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
