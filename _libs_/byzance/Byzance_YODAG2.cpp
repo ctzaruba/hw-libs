@@ -55,12 +55,14 @@ DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovl
 
 extern DigitalOut		ledRed;
 extern DigitalOut		ledGreen;
-//extern DigitalOut		ledSys;
+
+#if ENABLE_LED_SYS
+extern DigitalOut		ledSys;
+#endif
 
 
 Byzance_Err_TypeDef Byzance::connect() {
 	int rc;
-
 
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
@@ -129,7 +131,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
 
 
-#ifdef ENABLE_ETH_CONNECTION
+#if ENABLE_ETH_CONNECTION
 
 	// this is blocking and takes few seconds to pass
 	// TODO: dodělat této třídě zvlášť connect, který bude mít návratovou hodnotu, aby bylo možné zjistit, jestli se připojila
@@ -305,7 +307,6 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
-
     Byzance::mqtt_send_init_state();
 
     // Start thread
@@ -388,7 +389,10 @@ void Byzance::mqtt_thread(void const *args) {
 }
 
 void Byzance::led_sys_thread(void const *args) {
-  /*  BYZANCE_UNUSED_ARG(args);
+  //  BYZANCE_UNUSED_ARG(args);
+
+#if ENABLE_LED_SYS
+
     Byzance::_ledSys->period(0.005f);
 	while(true) {
 		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
@@ -399,11 +403,15 @@ void Byzance::led_sys_thread(void const *args) {
 			*Byzance::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
-	}*/
+	}
+
+#else
 	while(1){
 		ledRed = !ledRed;
 		Thread::wait(100);
 	}
+#endif
+
 }
 
 /**
@@ -665,9 +673,11 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
     	ByzanceLogger::debug("Restarting\n");
     	wait_ms(200);
-    	//HAL_NVIC_SystemReset();	// na pikacu..
+    	HAL_NVIC_SystemReset();
 
     } else if (strcmp("device", subtopic2) == 0){
+
+    	string received_payload((char*) message.payload, message.payloadlen);
 
     	// prida novy device
     	if (strcmp("set", subtopic3) == 0){
@@ -676,6 +686,19 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
     		//- kdy se zařízení přidá v pořádku (nikdy v listu nebylo)
     		//- když už zařízení s tímto ID existuje
     		//- kdy nastala chyba (list je plny etc.)
+
+			ByzanceLogger::debug("Adding new device %s\n", received_payload.c_str());
+
+			int16_t short_id = 0;
+			short_id = Byzance::_dev_list->add_device((char*)received_payload.c_str(), 1);
+			// error
+			if(short_id<0){
+				sprintf(response_payload, "error");
+				ByzanceLogger::debug("Adding of device %s failed\n", received_payload.c_str());
+			} else {
+				sprintf(response_payload, "ok");
+				ByzanceLogger::debug("Adding of device %s sucessed, short id = short_id\n", received_payload.c_str(), short_id);
+			}
 
     		// potvrdí pridani
     		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
@@ -689,6 +712,20 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
     		//- když zařízení nebylo odebráno (nikdy v listu nebylo)
     		//- kdy nastala chyba (list je prazdny etc.)
 
+    		//string received_full_id((char*) message.payload, message.payloadlen);
+			ByzanceLogger::debug("Removing device %s\n", received_payload.c_str());
+
+			int16_t res = 0;
+			res = Byzance::_dev_list->remove_device((char*)received_payload.c_str());
+			// error
+			if(res<=0){
+				sprintf(response_payload, "error");
+				ByzanceLogger::debug("Removing device %s failed\n", received_payload.c_str());
+			} else {
+				sprintf(response_payload, "ok");
+				ByzanceLogger::debug("Removing device %s sucessed\n", received_payload.c_str());
+			}
+
       		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
         	Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
@@ -698,17 +735,55 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
     		// todo: vyřešit varianty,
     		//- kdyz zarizeni neni v listu a zeptam se na jeho stav
 
+			ByzanceLogger::debug("Checking device %s\n", received_payload.c_str());
+
+			int16_t res = 0;
+			res = Byzance::_dev_list->get_short_id((char*)received_payload.c_str());
+			// error
+			if(res<=0){
+				sprintf(response_payload, "error");
+				ByzanceLogger::debug("Device %s doesn't exist in yoda\n", received_payload.c_str());
+			} else {
+				sprintf(response_payload, "ok");
+				ByzanceLogger::debug("Device %s does exist in yoda\n", received_payload.c_str());
+			}
+
     		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
     		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
     	// zjisti adresu zarizeni na konkretni pozici
     	} if (strcmp("get", subtopic3) == 0){
 
+    		// todo: poresit, kdyz pozadam o pozici vyssi, nez je pozic v devlistu
+
+    		uint32_t pos = 0;
+    		pos = atoi(received_payload.c_str());
+			ByzanceLogger::debug("Getting device at position %d\n", pos);
+
+			char *full_id;
+
+			full_id = Byzance::_dev_list->get_full_id_at_index(pos);
+			// error
+			if(full_id==NULL){
+				sprintf(response_payload, "error");
+				ByzanceLogger::debug("Device %s doesn't exist in yoda\n", received_payload.c_str());
+			} else {
+				sprintf(response_payload, full_id);
+				ByzanceLogger::debug("Device[%d] = %s\n", pos, full_id);
+			}
+
     		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
     		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
     	// zjisti pocet zarizeni, se kteryma se ma bavit
     	} if (strcmp("get_devcounter", subtopic3) == 0){
+
+			ByzanceLogger::debug("Getting devcounter\n");
+
+			uint32_t len = 0;
+			len = Byzance::_dev_list->list_length();
+			sprintf(response_payload, "%d", len);
+			ByzanceLogger::debug("len = %d\n");
 
     		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
     		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
@@ -724,7 +799,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			string yoda_firmware_size_string((char*) message.payload, message.payloadlen);
 			yoda_firmware_size = atoi(yoda_firmware_size_string.c_str());
-			ByzanceLogger::debug("Receiving %d bytes of yoda_firmware", yoda_firmware_size);
+			ByzanceLogger::debug("Receiving %d bytes of yoda_firmware\n", yoda_firmware_size);
 
 			yoda_firmware_crc_counter		= 0;
 			yoda_firmware_crc_calculated	= 0;
@@ -753,7 +828,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			string device_firmware_size_string((char*) message.payload, message.payloadlen);
 			device_firmware_size = atoi(device_firmware_size_string.c_str());
-			ByzanceLogger::debug("Receiving %d bytes of device_firmware", device_firmware_size);
+			ByzanceLogger::debug("Receiving %d bytes of device_firmware\n", device_firmware_size);
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -778,7 +853,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			string yoda_backup_size_string((char*) message.payload, message.payloadlen);
 			yoda_backup_size = atoi(yoda_backup_size_string.c_str());
-			ByzanceLogger::debug("Receiving %d bytes of yoda_backup", yoda_backup_size);
+			ByzanceLogger::debug("Receiving %d bytes of yoda_backup\n", yoda_backup_size);
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -803,7 +878,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			string yoda_bootloader_size_string((char*) message.payload, message.payloadlen);
 			yoda_bootloader_size = atoi(yoda_bootloader_size_string.c_str());
-			ByzanceLogger::debug("Receiving %d bytes of yoda_bootloader", yoda_backup_size);
+			ByzanceLogger::debug("Receiving %d bytes of yoda_bootloader\n", yoda_backup_size);
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
@@ -823,7 +898,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 
 			string device_bootloader_size_string((char*) message.payload, message.payloadlen);
 			device_bootloader_size = atoi(device_bootloader_size_string.c_str());
-			ByzanceLogger::debug("Receiving %d bytes of device_bootloader", device_bootloader_size);
+			ByzanceLogger::debug("Receiving %d bytes of device_bootloader\n", device_bootloader_size);
 
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update

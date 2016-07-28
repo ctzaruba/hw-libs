@@ -127,6 +127,7 @@ int main(int argc, char* argv[]){
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
+	ByzanceLogger::enable_prefix(false);
 
     pc.baud(115200);
 
