@@ -9,7 +9,9 @@
 #include "byzance.h"
 
 DigitalOut	ledRed(LED_RED);
-DigitalOut	ledGrn(LED_GREEN);
+DigitalOut	ledGreen(LED_GREEN);
+//DigitalOut 	ledSys(LED_SYS);
+
 InterruptIn button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
@@ -25,7 +27,7 @@ BYZANCE_DIGITAL_IN (led_red, {
 
 
 BYZANCE_DIGITAL_IN(led_green, {
-    ledGrn = value;
+    ledGreen = value;
     pc.printf("DIN2: %d \n", value);
 })
 
@@ -67,14 +69,14 @@ BYZANCE_MESSAGE_IN(test2, ByzanceFloat, ByzanceFloat, {
  * message out registrations
  */
 
-BYZANCE_MESSAGE_OUT(click1, ByzanceString);
+//BYZANCE_MESSAGE_OUT(click1, ByzanceString);
 BYZANCE_MESSAGE_OUT(out3, ByzanceInt, ByzanceInt, ByzanceInt, ByzanceInt);
 BYZANCE_MESSAGE_OUT(test666, ByzanceString, ByzanceString, ByzanceInt, ByzanceString, ByzanceString, ByzanceFloat, ByzanceBool, ByzanceString);
 
 /*
  * digital out registrations
  */
-BYZANCE_DIGITAL_OUT(clicked1);
+//BYZANCE_DIGITAL_OUT(clicked1);
 
 /*
  * analog out registrations
@@ -83,26 +85,45 @@ BYZANCE_ANALOG_OUT(analog1);
 
 bool button_clicked = 0;
 static int click_counter;
-char buffer[100];
+char 	buffer[100];
+uint8_t	pucData[700];
 
-void button_callback(){
 
-	// vypíše do terminálu
-    pc.printf("Button clicked!\n");
 
-    button_clicked = 1;
-    /*
-     *
-     * BLBE JE TO, ZE POKUD SEM DO CALLBACKU DAM KTEROUKOLIV Z NASICH FUNKCI
-     * PROCESOR ZAMRZNE
-     * V MAINU FUNKCE FUNGUJI OK
-     * MUZE TO BYT S TIM, ZE TOTO JE PRERUSENI A V PRERUSENI SE BLBE PRACUJE S TIMERAMA/DELAYEMA A TAK,
-     * PROTOZE JSOU TO VETSINOU TAKY PRERUSENI
-    */
+/* Vygeneruje testovaci data
+* @param pucData
+* @param ucLength - pocet dat v bytech
+*/
+void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
+	for (uint16_t j = 0; j < uiLen; j++) {
+		pucData[j] = (uint8_t) ('A') + j % 26;
+	}
 }
 
-int main(int argc, char* argv[])
-{
+
+void button_callback(){
+	uint32_t uiLen = 200;
+	ledRed = !ledRed;
+	wait_ms(250);
+
+	pc.printf((const char*)"Button pressed.\n\r");
+    CreateDummyData(pucData, uiLen);
+
+   	//Wrls.SendData(pucData, uiLen);
+    //Bus1.SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 2);
+    Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 2);
+
+    Byzance::_psDevList->print_dev_list();
+    pc.printf((const char*)"Button exit.\n\r");
+
+	button_clicked = 1;
+}
+
+
+int main(int argc, char* argv[]){
+	ledGreen = 1; 	ledRed = 1; wait_ms(200);
+	ledGreen = 0; 	ledRed = 0;
+
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
@@ -182,7 +203,8 @@ int main(int argc, char* argv[])
     	  } while (!twice++);
 */
 
-    	if(button_clicked)
+    	// Pletlo se mi to tady,s Viktor:
+    	/*if(button_clicked)
     	{
     		button_clicked=0;
     	    sprintf(buffer, "Click #%d", click_counter);
@@ -191,7 +213,7 @@ int main(int argc, char* argv[])
     	    out3(11, 22, 33, 44);
     	    test666("Frantisek", "Dobrota", 666, "rodak", "z blizke", 12346.789, true, "vesnice");
     	    click_counter++;
-    	}
+    	}*/
 
     	// bez nejakeho Thread::wait to zatim nefunguje,
     	// protoze main vlakno (asi) zabere 100% vykonu procesoru
