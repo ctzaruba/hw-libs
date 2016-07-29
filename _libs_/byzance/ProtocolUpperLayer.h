@@ -283,7 +283,7 @@ protected:
 		switch(_psID->ucState){
 			case ID_YODA_STEP_1:	// Vykonava YODA
 #if defined(TARGET_BYZANCE_YODAG2)
-				BUSDBG_UPP("[YODA] Prijato full ID od DEV (%dB/%d).\n", _protocol->sItf.ulRxDataSize, FULL_ID_LENGTH);
+				BUSDBG_UPP("[YODA] Prijato full ID od DEV (%dB/%d).\n", _protocol->sItf.ulRxDataLen, FULL_ID_LENGTH);
 				memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, FULL_ID_LENGTH);
 				_psID->pcID[FULL_ID_LENGTH] = '\0';	// Ukoncovaci znak
 
@@ -310,9 +310,9 @@ protected:
 			case ID_DEV_STEP_1:	// Vykonava Device (chytil full + short id od Yody)
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 				_psID->sShortID = ((uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 1] << 8) + (uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 2];
-				*(_protocol->sItf.pusMyShortID) = _psID->sShortID;	// Nastavim sam sobe novou adresu
+				*(_protocol->sItf.psMyShortID) = _psID->sShortID;	// Nastavim sam sobe novou adresu
 
-				BUSDBG_UPP("[Device] Received full (%s) + short ID (0x%04X) od Yody, UKLADAM a odesilam zpet (%dB), addr=0x%04X\n", (char *)_protocol->sItf.pucRxData, (uint16_t)_psID->sShortID, _protocol->sItf.ulRxDataSize, SHORT_ID_YODA);
+				BUSDBG_UPP("[Device] Received full (%s) + short ID (0x%04X) od Yody, UKLADAM a odesilam zpet (%dB), addr=0x%04X\n", (char *)_protocol->sItf.pucRxData, (uint16_t)_psID->sShortID, _protocol->sItf.ulRxDataLen, SHORT_ID_YODA);
 
 				memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, FULL_ID_LENGTH + 3);
 
@@ -337,7 +337,7 @@ protected:
 				}
 
 				_psID->sShortID = ((uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 1] << 8) + (uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 2];
-				BUSDBG_UPP("[YODA] Yoda zpetne prijal full + short ID=0x%04X (%dB)\n", (int16_t)_psID->sShortID, _protocol->sItf.ulRxDataSize);
+				BUSDBG_UPP("[YODA] Yoda zpetne prijal full + short ID=0x%04X (%dB)\n", (int16_t)_psID->sShortID, _protocol->sItf.ulRxDataLen);
 				BUSDBG_UPP("[YODA] >>> Enemurace uspesne ukoncena.\n");
 #endif
 				break;
@@ -354,7 +354,7 @@ protected:
 	void exchange_id_tx_finished(void){
 		switch(_psID->ucState){
 			case ID_DEV_STEP_2:	// Vykonava YODA
-				BUSDBG_UPP("[DEV] Exchange ID FINISHED (0x%04X/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.pusMyShortID));
+				BUSDBG_UPP("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.psMyShortID));
 				_psID->ucExchangeComplete = 1;
 				break;
 			default:
@@ -399,16 +399,16 @@ protected:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 
 
-		BUSDBG_UPP("Received (%dB):\n",  _protocol->sItf.ulRxDataSize);
-		/*for(uint32_t i = 0; i < _protocol->sItf.ulRxDataSize; i++){
+		BUSDBG_UPP("Received (%dB):\n",  _protocol->sItf.ulRxDataLen);
+		/*for(uint32_t i = 0; i < _protocol->sItf.ulRxDataLen; i++){
 			BUSDBG_UPP("%c,", _protocol->sItf.pucRxData[i]);
 		}
 		BUSDBG_UPP("\n");*/
 
 
 		//BUSDBG_UPP("Last: %c, %c, %c, New: %c, %c, %c\n", *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 3),*(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 2), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 1), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _protocol->sItf.pucRxData[0], _protocol->sItf.pucRxData[1], _protocol->sItf.pucRxData[2]);
-		memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _protocol->sItf.pucRxData, _protocol->sItf.ulRxDataSize);
-		psBD->uiOffset += _protocol->sItf.ulRxDataSize;	// Tolik Bytu mam v bufferu
+		memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _protocol->sItf.pucRxData, _protocol->sItf.ulRxDataLen);
+		psBD->uiOffset += _protocol->sItf.ulRxDataLen;	// Tolik Bytu mam v bufferu
 
 
 		BUSDBG_UPP("[binary_transfer_part] offset=%d, uiRewrite=%d\n", psBD->uiOffset, psBD->uiRewrite);
