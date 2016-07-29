@@ -4,7 +4,19 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor, Martin
  */
+
+
+#ifndef BYZANCE_DEVLIST_H_
+#define BYZANCE_DEVLIST_H_
+
+// enable or disable debug
+#define DEVLIST_DEBUG_ENABLE 1
+
+#define DEV_LIST_CAPACITY			((uint16_t)128)	// Max. pocet pripojitelnych zarizeni
+#define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
+
 #if defined(TARGET_BYZANCE_YODAG2)
+
 
 #include "mbed.h"
 //#include "ProtocolDefinitions.h"
@@ -13,14 +25,8 @@
 #include "extmem_config.h"
 #include<vector>
 
-// enable or disable debug
-#define DEVLIST_DEBUG_ENABLE 0
 
-#ifndef BYZANCE_DEVLIST_H_
-#define BYZANCE_DEVLIST_H_
 
-#define DEV_LIST_CAPACITY			((uint16_t)128)	// Max. pocet pripojitelnych zarizeni
-#define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
 struct device_item_struct {
    char		full_id[FULL_ID_LENGTH + 1];	// ASCII full id

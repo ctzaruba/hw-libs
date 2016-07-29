@@ -65,10 +65,11 @@ public:
     /**
      * Callback pro navazani sdileneho device listu
      */
-    uint8_t AttachDevList(DeviceList * psDevList){
+#if defined(TARGET_BYZANCE_YODAG2)
+    uint8_t AttachDevList(DevList * psDevList){
     	return pUpLayer->attach_dev_list(psDevList);
     }
-
+#endif
     /**
      * Callback pro navazani meho sdileneho short ID
      */

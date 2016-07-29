@@ -11,7 +11,7 @@
 
 #include "byzance.h"
 #include "Protocol.h"
-#include "DeviceList.h"
+#include "DevList.h"
 #include "IntMem.h"
 #include "intmem_config.h"
 #include "extmem.h"
@@ -40,7 +40,7 @@ typedef struct IDStruct{
 	uint16_t	uiRepeatCntr;
 	int32_t		lTime;
 	uint8_t 	pcID[45];
-	uint8_t		ucLen;
+	int16_t		sShortID;
 	uint8_t		ucExchangeComplete;
 }IDStructTypeDef;
 
@@ -58,13 +58,14 @@ template <class T>
 class ProtocolUpperLayer{
 
 public:
+	uint8_t ucBuff[PCKT_SIZE_ALL * 2];
 
 	// Konstruktor
 	ProtocolUpperLayer(Protocol<T>	*_protocol){
 		this->_protocol = _protocol;
 		_psID = new IDStructTypeDef;
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 		#define ID_STATE_DEFAULT ID_YODA_STEP_1
 		_psID->ucState = ID_YODA_STEP_1;
 
@@ -104,14 +105,15 @@ public:
 	 * @param Pointer na vytvoreny list.
 	 * @return 0 kdyz pointer ok, 1 kdyz pointer byl NULL
 	 */
-	uint8_t attach_dev_list(DeviceList * psDevList){
+#if defined(TARGET_BYZANCE_YODAG2)
+	uint8_t attach_dev_list(DevList * psDevList){
 		if(psDevList != NULL){
 			this->psDevList = psDevList;
 			return 0;
 		}
 		return 1;
 	}
-
+#endif
 
 	/**
 	 * Stavova masina, ktera se musi periodicky volat.
@@ -126,11 +128,12 @@ public:
 protected:
 	Protocol<T>	 		*_protocol;
 	IDStructTypeDef		*_psID;
-	DeviceList			*psDevList;
 	BinDevStructTypeDef	*_psBinDev;
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	IntMem * _intmem;
+#else
+	DevList				*psDevList;
 #endif
 
 
@@ -139,7 +142,7 @@ protected:
 	 * Hlavni TX finished callback (pro filtrovani systemovych a uziv. callbacku)
 	 */
     void callback_main_tx_finished(DataTypes ucType){
-    	BUSDBG_UPP("[CallbackMainTxFinished] ucType=%d, ucState=%d\n\r", (uint8_t) ucType, _psID->ucState);
+    	BUSDBG_UPP("[CallbackMainTxFinished] ucType=%d, ucState=%d\n", (uint8_t) ucType, _psID->ucState);
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
     	switch (ucType) {
@@ -152,10 +155,10 @@ protected:
 
 			case TYPE_EXCHANGE_ID:
 				exchange_id_tx_finished();
-				//BUSDBG_UPP("   [TYPE_EXCHANGE_ID]\n\r");
+				//BUSDBG_UPP("   [TYPE_EXCHANGE_ID]\n");
 				break;
 			default:
-				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n\r");
+				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n");
 				break;
 		}
     }
@@ -167,7 +170,7 @@ protected:
 	 * Hlavni RX finished callback (pro filtrovani systemovych a uziv. callbacku)
 	 */
     void callback_main_rx_finished(DataTypes ucType){
-    	BUSDBG_UPP("[CallbackMainRxFinished] ucType=%d, ucState=%d\n\r", (uint8_t) ucType, _psID->ucState);
+    	BUSDBG_UPP("[CallbackMainRxFinished] ucType=%d, ucState=%d\n", (uint8_t) ucType, _psID->ucState);
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
     	switch (ucType) {
@@ -190,7 +193,7 @@ protected:
 				break;
 
 			default:
-				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n\r");
+				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n");
 				_protocol->sItf.ucRxFlag = 0;	// Rx flag si smazu sam.
 				break;
 		}
@@ -218,12 +221,12 @@ protected:
 				break;
 
 			case TYPE_EXCHANGE_ID:
-				BUSDBG_UPP("   [TYPE_EXCHANGE_ID]\n\r");
+				BUSDBG_UPP("   [TYPE_EXCHANGE_ID]\n");
 				_protocol->sItf.ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 				break;
 
 			default:
-				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n\r");
+				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n");
 				_protocol->sItf.ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 				break;
 		}
@@ -241,11 +244,11 @@ protected:
 	 */
 	void exchange_id_state_machine(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		//BUSDBG_UPP("[DeviceExchangeID] isConn=%d, repeatCntr=%d, ucState=%d\n\r", _protocol->sItf.ucIsConnected, _psID->uiRepeatCntr, _psID->ucState);
+		//BUSDBG_UPP("[DeviceExchangeID] isConn=%d, repeatCntr=%d, ucState=%d\n", _protocol->sItf.ucIsConnected, _psID->uiRepeatCntr, _psID->ucState);
 
 		// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
 		if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
-			//BUSDBG_UPP("DeviceExchangeID - Return.\n\r");
+			//BUSDBG_UPP("DeviceExchangeID - Return.\n");
 			return;
 		}
 
@@ -263,7 +266,7 @@ protected:
 			// Ziskam svoje full ID a poslu ho.
 			GetChipID((char *)_psID->pcID);
 			_protocol->SendData((uint8_t *)_psID->pcID, strlen((char *)_psID->pcID), SHORT_ID_YODA, TYPE_EXCHANGE_ID);
-			BUSDBG_UPP("Device wait %dms, prave odeslal full ID (%s), addr=%d\n\r", pom,  _psID->pcID, SHORT_ID_YODA);
+			BUSDBG_UPP("Device wait %dms, prave odeslal full ID (%s), addr=%d\n", pom,  _psID->pcID, SHORT_ID_YODA);
 		}
 #endif
     }
@@ -275,73 +278,72 @@ protected:
 	 * Podle stavu _psID->ucState se vykonavaji vetve zavisle na typu zarizeni a stavu procesu vymeny ID.
 	 */
 	void exchange_id_rx_finished(void){
-    	int32_t lShortID;
+
 
 		switch(_psID->ucState){
 			case ID_YODA_STEP_1:	// Vykonava YODA
-				_psID->ucLen = _protocol->sItf.ulRxDataSize;
-				memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
+#if defined(TARGET_BYZANCE_YODAG2)
+				BUSDBG_UPP("[YODA] Prijato full ID od DEV (%dB/%d).\n", _protocol->sItf.ulRxDataSize, FULL_ID_LENGTH);
+				memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, FULL_ID_LENGTH);
+				_psID->pcID[FULL_ID_LENGTH] = '\0';	// Ukoncovaci znak
 
-				// vytvorim si nove short ID
-				lShortID = psDevList->create_new_short_id();
-				if(lShortID == -1){
-					BUSDBG_UPP("[callback_main_rx_finished] TYPE_EXCHANGE_ID - neuspesne vygenrovane short ID, zarizeni nepridano\n\r");
-					return;
-				}
+				// Prihodim device do listu a ziskam short ID
+				_psID->sShortID = psDevList->add_device((char *) _psID->pcID, false, 1);
+				BUSDBG_UPP("[YODA] full ID=%s, short ID=0x%04X\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID);
 
 				// Vytvorim odpoved pro device (full + short ID).
-				_psID->pcID[_psID->ucLen + 0] = '_';
-				_psID->pcID[_psID->ucLen + 1] = (lShortID & 0xFF00) >> 8;
-				_psID->pcID[_psID->ucLen + 2] = lShortID & 0x00FF;
-				_psID->pcID[_psID->ucLen + 3] = '\0';
+				memcpy((char *)ucBuff, (char *)_psID->pcID, FULL_ID_LENGTH);
+				ucBuff[FULL_ID_LENGTH + 0] = '_';
+				ucBuff[FULL_ID_LENGTH + 1] = (_psID->sShortID & 0xFF00) >> 8;
+				ucBuff[FULL_ID_LENGTH + 2] = _psID->sShortID & 0x00FF;
+				ucBuff[FULL_ID_LENGTH + 3] = '\0';
 				_psID->ucState = ID_YODA_STEP_2;
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen  + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
+				_protocol->SendData((uint8_t *)ucBuff, FULL_ID_LENGTH + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
 
-				BUSDBG_UPP("[YODA] Odeslano full (%s) + short ID (%d), addr=%d\n\r", _psID->pcID, lShortID, SHORT_ID_BROADCAST);
-				BUSDBG("[YODA] TIMEOUT tesne po odeslani %d - %d >  %d, abs(%d).\n\r", (int32_t)_protocol->_tout->read_ms(),  (int32_t)_protocol->_tout->lLastAck, (int32_t)TIMEOUT_TX_REPEAT_DELAY, abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_protocol->_tout->lLastAck)));
+				BUSDBG_UPP("[YODA] Odeslano full (%s) + vygenerovano short ID (0x%04X), addr=0x%04X\n", _psID->pcID, (int16_t)_psID->sShortID, SHORT_ID_BROADCAST);
+#endif
 				break;
 
 
 			case ID_DEV_STEP_1:	// Vykonava Device (chytil full + short id od Yody)
-				lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
-				*(_protocol->sItf.pusMyShortID) = lShortID;	// Nastavim sam sobe novou adresu
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+				_psID->sShortID = ((uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 1] << 8) + (uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 2];
+				*(_protocol->sItf.pusMyShortID) = _psID->sShortID;	// Nastavim sam sobe novou adresu
 
-				BUSDBG_UPP("[Device] Received full (%s) + short ID (%d) od Yody, UKLADAM a odesilam zpet (%dB), addr=%d\n\r", (char *)_protocol->sItf.pucRxData, lShortID, _protocol->sItf.ulRxDataSize, SHORT_ID_YODA);
+				BUSDBG_UPP("[Device] Received full (%s) + short ID (0x%04X) od Yody, UKLADAM a odesilam zpet (%dB), addr=0x%04X\n", (char *)_protocol->sItf.pucRxData, (uint16_t)_psID->sShortID, _protocol->sItf.ulRxDataSize, SHORT_ID_YODA);
 
-
-				_psID->ucLen = _protocol->sItf.ulRxDataSize;
-				memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, _psID->ucLen);
+				memcpy((char *)_psID->pcID, (char *)_protocol->sItf.pucRxData, FULL_ID_LENGTH + 3);
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_protocol->SendData((uint8_t *)_psID->pcID, _psID->ucLen, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
+				_protocol->SendData((uint8_t *)_psID->pcID, FULL_ID_LENGTH + 3, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 				_psID->ucState = ID_DEV_STEP_2;
 				break;
-
+#endif
 
 			case ID_YODA_STEP_2:	// Vykonava YODA
-				for(uint8_t i = 0; i < 24; i++){
+#if defined(TARGET_BYZANCE_YODAG2)
+				_psID->ucState = ID_YODA_STEP_1;	// Vychozi stav Yoda
+
+				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
 					if(_psID->pcID[i] != _protocol->sItf.pucRxData[i]){
-						BUSDBG_UPP("[ID_YODA_STEP_2] Nesedi overovane full ID, zahazuju data (!= 1pckt), i=%d\n\r", i);
+						BUSDBG_UPP("[ID_YODA_STEP_2] Nesedi overovane full ID, zahazuju data (!= 1pckt), i=%d, tj:\n", i);
+						BUSDBG_UPP("[ID_YODA_STEP_2] get=%s, expect=%s\n", _psID->pcID, _protocol->sItf.pucRxData);
+
+						psDevList->remove_device((char *) _psID->pcID);	// Odeberu drive pridany device
 						return;
 					}
 				}
 
-				lShortID = ((uint16_t)_protocol->sItf.pucRxData[25] << 8) + (uint16_t)_protocol->sItf.pucRxData[26];
-				BUSDBG_UPP("[YODA] Yoda zpetne prijal full + short ID=%d (%dB)\n\r", lShortID, _protocol->sItf.ulRxDataSize);
-
-				// Pridani zarizeni do device listu
-				if(psDevList != NULL){
-					psDevList->add_new_device(_protocol->sItf.pucRxData, lShortID, EXTDEV_STATUS_AVAILABLE);
-				}
-
-				_psID->ucState = ID_YODA_STEP_1;	// Vychozi stav Yoda
+				_psID->sShortID = ((uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 1] << 8) + (uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 2];
+				BUSDBG_UPP("[YODA] Yoda zpetne prijal full + short ID=0x%04X (%dB)\n", (int16_t)_psID->sShortID, _protocol->sItf.ulRxDataSize);
+				BUSDBG_UPP("[YODA] >>> Enemurace uspesne ukoncena.\n");
+#endif
 				break;
 			default:
 				break;
 		}
-
 	}
 
 
@@ -352,7 +354,7 @@ protected:
 	void exchange_id_tx_finished(void){
 		switch(_psID->ucState){
 			case ID_DEV_STEP_2:	// Vykonava YODA
-				BUSDBG_UPP("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=%d\n\r",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.pusMyShortID));
+				BUSDBG_UPP("[DEV] Exchange ID FINISHED (0x%04X/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.pusMyShortID));
 				_psID->ucExchangeComplete = 1;
 				break;
 			default:
@@ -371,7 +373,7 @@ protected:
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 		int32_t tmp = 1;
 
-		BUSDBG_UPP("[binary_transfer_finished] zapisuji posledni cast\n\r");
+		BUSDBG_UPP("[binary_transfer_finished] zapisuji posledni cast\n");
 		_intmem->write_data(INTPART_BACKUP_FIRMWARE, psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, psBD->uiOffset - psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 
 		// Zapisu flag pro bootlader (prohozeni fw)
@@ -397,19 +399,19 @@ protected:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 
 
-		BUSDBG_UPP("Received (%dB):\n\r",  _protocol->sItf.ulRxDataSize);
+		BUSDBG_UPP("Received (%dB):\n",  _protocol->sItf.ulRxDataSize);
 		/*for(uint32_t i = 0; i < _protocol->sItf.ulRxDataSize; i++){
 			BUSDBG_UPP("%c,", _protocol->sItf.pucRxData[i]);
 		}
-		BUSDBG_UPP("\n\r");*/
+		BUSDBG_UPP("\n");*/
 
 
-		//BUSDBG_UPP("Last: %c, %c, %c, New: %c, %c, %c\n\r", *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 3),*(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 2), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 1), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _protocol->sItf.pucRxData[0], _protocol->sItf.pucRxData[1], _protocol->sItf.pucRxData[2]);
+		//BUSDBG_UPP("Last: %c, %c, %c, New: %c, %c, %c\n", *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 3),*(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 2), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 1), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _protocol->sItf.pucRxData[0], _protocol->sItf.pucRxData[1], _protocol->sItf.pucRxData[2]);
 		memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _protocol->sItf.pucRxData, _protocol->sItf.ulRxDataSize);
 		psBD->uiOffset += _protocol->sItf.ulRxDataSize;	// Tolik Bytu mam v bufferu
 
 
-		BUSDBG_UPP("[binary_transfer_part] offset=%d, uiRewrite=%d\n\r", psBD->uiOffset, psBD->uiRewrite);
+		BUSDBG_UPP("[binary_transfer_part] offset=%d, uiRewrite=%d\n", psBD->uiOffset, psBD->uiRewrite);
 		if((psBD->uiRewrite != (psBD->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
 			psBD->uiRewrite = psBD->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
@@ -421,7 +423,7 @@ protected:
 			// Vratim na ZACATEK zpatky do hlavniho bufferu
 			memcpy((void*)(psBD->pcPage), (void*)(psBD->pcPageTemp), psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
 
-			BUSDBG_UPP("[binary_transfer_part] start_addr=%d, copy %dB\n\r", psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
+			BUSDBG_UPP("[binary_transfer_part] start_addr=%d, copy %dB\n", psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
 		}
 #endif
 	}

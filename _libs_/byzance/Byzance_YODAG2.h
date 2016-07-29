@@ -17,8 +17,6 @@
 #include <vector>
 #include <string>
 
-#include "DeviceList.h"
-
 #define MQTTCLIENT_QOS1 1
 #define MQTTCLIENT_QOS2 0
 
@@ -51,9 +49,9 @@
  */
 #define MQTT_MAX_MESSAGE_HANDLERS 10
 
-#define ENABLE_ETH_CONNECTION						1
+//#define ENABLE_ETH_CONNECTION						1
 #define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
-#define ENABLE_LED_SYS 								1
+//#define ENABLE_LED_SYS 								1
 
 // todo: možná taky vyhodit
 class ByzanceSerializer;
@@ -73,8 +71,9 @@ public:
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
     static SerialProtocol *_pBus;	// Docasne, jinak protected
-    static DeviceList *_psDevList;	// Docasne, jinak protected
+    static DevList *_dev_list;	// Docasne, jinak protected
     
+
 protected:
 
     static void mqtt_send_state();
@@ -121,11 +120,7 @@ protected:
 
     static ExtMem *_extmem;
 
-    // stary, zahodi se
-    static DeviceList *_device_list;
 
-    // novy, experimentalni
-    static DevList *_dev_list;
 
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;

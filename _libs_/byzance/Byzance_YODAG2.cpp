@@ -32,15 +32,10 @@ PwmOut 																						*Byzance::_ledSys;
 uint8_t 																					Byzance::_sysLedSpeed = 5;
 
 
-SerialProtocol 	*Byzance::_pBus;
-DeviceList		*Byzance::_psDevList;
-
-// novy devlist
-DevList			*Byzance::_dev_list;
+SerialProtocol 		*Byzance::_pBus;
+DevList				*Byzance::_dev_list;
 
 uint16_t 			usMyShortId = SHORT_ID_YODA;	// Device short ID
-
-
 DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
 //SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
@@ -111,12 +106,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_extmem = new ExtMem(spi_settings);
 
-	Byzance::_dev_list = new DevList(Byzance::_extmem);
+
 
 	// Protocol:
 	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
-	Byzance::_psDevList = new DeviceList();
-	Byzance::_pBus->AttachDevList(_psDevList);
+	Byzance::_dev_list = new DevList(Byzance::_extmem);
+	Byzance::_pBus->AttachDevList(_dev_list);
 	Byzance::_pBus->AttachExtMem(&Byzance::_extmem);
 	Byzance::_pBus->AttachRxFinished(&BusRs485_CallbackRxFinished);
 	Byzance::_pBus->AttachTxFinished(&BusRs485_CallbackTxFinished);
@@ -125,9 +120,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachOverFlow(&BusRs485_CallbackOverFlow);
 	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
 
-	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
-
-	// protocol thread
 	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
 
 
@@ -1254,10 +1246,16 @@ void Byzance::mqtt_device_topic(MQTT::MessageData& md) {
  * Do tohoto callbacku skoci program, pokud je serializovana zprava pro device a ceka na odeslani
  */
 void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len){
-	ByzanceLogger::debug("dev_id=%s, payload_len=%d\n", fullID, len);
+	int16_t sShortId;
 
-	//TODO: implementovat napojeni na protokol
-	//Byzance::_pBus->SendData();
+	ByzanceLogger::debug("Full ID=%s, payload_len=%d\n", fullID, len);
+
+
+	if(fullID == NULL){
+		return;
+	}
+	sShortId = _dev_list->get_short_id(fullID);
+	_pBus->SendData((uint8_t *) msg, len, (uint16_t) sShortId);
 }
 
 /*

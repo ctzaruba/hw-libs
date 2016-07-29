@@ -11,6 +11,9 @@
 		}
 		BUSDBG_CB((const char*)"%\n\r");
 
+		/* Byzance::_dev_list->
+		Byzance::device_incomming_message();
+*/
 		Byzance::_pBus->psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 
 	}
