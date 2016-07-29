@@ -188,18 +188,20 @@ uint16_t IntMem::get_write_protection_status(void)
 	}
 }
 */
-
+  
+#if defined(TARGET_BYZANCE_YODAG2)
 /**
-  * @brief  Gets the sector of a given address
+  * @brief  Gets the sector of a given address.
+  *         Sector only works on Cortex M4, M0 has pages.
   * @param  Address: Flash address
   * @retval The sector of a given address
   */
+
 uint32_t IntMem::get_sector(uint32_t Address)
 {
   uint32_t sector = 0;
   
   // YODAG2 má 8 různě velkých stránek
-  #if defined(TARGET_BYZANCE_YODAG2)
   
   if((Address < ADDR_FLASH_SECTOR_1) && (Address >= ADDR_FLASH_SECTOR_0))
   {
@@ -236,20 +238,19 @@ uint32_t IntMem::get_sector(uint32_t Address)
     sector = FLASH_SECTOR_7;  
   }
   
-  #endif
-  
   // pro Cortex M0 tato funkce vůbec není potřeba
   // protože se používá akorát při mazání a M0 maže po stránkách (nikoliv sektorech)
   // a parametrem není číslo sektoru, ale přímo adresa stránky
   
   return sector;
 }
+#endif
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 /**
-  * @brief  Gets the sector of a given address
-  * @param  Address: Flash address
-  * @retval The sector of a given address
+  * @brief  Gets the page index belonging to a given address
+  * @param  address: Flash address
+  * @retval The page index of a given address
   */
 uint32_t IntMem::calculate_page_index(uint32_t address)
 {
@@ -259,6 +260,11 @@ uint32_t IntMem::calculate_page_index(uint32_t address)
 	return index;
 }
 
+/**
+  * @brief  Gets the begin address of belonging page
+  * @param  address: Flash address
+  * @retval The begin address of the page
+  */
 inline uint32_t IntMem::calculate_page_begin(uint32_t address){
 	return ((address/(ADDR_FLASH_DEVICE_PAGE_SIZE)*ADDR_FLASH_DEVICE_PAGE_SIZE));
 }

@@ -98,10 +98,14 @@ public:
 	static char write_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase = true);
 
 protected:
+  #if defined(TARGET_BYZANCE_YODAG2)
 	static uint32_t get_sector(uint32_t Address);
+  #endif
 
+  #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	static uint32_t calculate_page_index(uint32_t address);
 	static inline uint32_t calculate_page_begin(uint32_t address);
+  #endif
 
 private:
     /*
