@@ -61,6 +61,12 @@ int16_t DevList::add_device(char *full_id, bool save, uint8_t itf){
 	device_item_struct tmp_dev;
 	int16_t short_id = 0;
 
+	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
+	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
+
+	// full_id není délky FULL_ID_LENGTH
+	if(strlen(full_id)!=FULL_ID_LENGTH) return -2;
+
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i=0; i<_list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
@@ -129,6 +135,12 @@ int16_t DevList::add_device(char *full_id, bool save, uint8_t itf){
 
 int16_t DevList::get_short_id(char *full_id){
 
+	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
+	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
+
+	// full_id není délky FULL_ID_LENGTH
+	if(strlen(full_id)!=FULL_ID_LENGTH) return -2;
+
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i=0; i<_list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
@@ -138,7 +150,7 @@ int16_t DevList::get_short_id(char *full_id){
 	}
 
 	// nebylo nalezeno full_id v listu
-	return -1;
+	return -3;
 
 }
 
@@ -147,13 +159,20 @@ char* DevList::get_full_id(uint16_t short_id){
 	// de fakto to samé, co funkce get_full_id_at_index
 
 	// list je kratší, než index, který požaduju
-	if(_list->size()<short_id) return NULL;
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size()<=short_id) return NULL;
 
 	return _list->at(short_id).full_id;
 
 }
 
 char DevList::get_itf(char *full_id){
+
+	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
+	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
+
+	// full_id není délky FULL_ID_LENGTH
+	if(strlen(full_id)!=FULL_ID_LENGTH) return -2;
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i=0; i<_list->size(); i++){
@@ -164,7 +183,7 @@ char DevList::get_itf(char *full_id){
 	}
 
 	// nebylo nalezeno full_id v listu
-	return -1;
+	return -3;
 
 }
 
@@ -173,13 +192,20 @@ char* DevList::get_full_id_at_index(uint32_t index){
 	// de fakto to samé, co funkce get_full_id_at_index
 
 	// list je kratší, než index, který požaduju
-	if(_list->size()<index) return NULL;
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size()<=index) return NULL;
 
 	return _list->at(index).full_id;
 
 }
 
 char DevList::remove_device(char *full_id){
+
+	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
+	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
+
+	// full_id není délky FULL_ID_LENGTH
+	if(strlen(full_id)!=FULL_ID_LENGTH) return -2;
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i=0; i<_list->size(); i++){
