@@ -4,6 +4,8 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor, Martin
  */
+#if defined(TARGET_BYZANCE_YODAG2)
+
 #include "mbed.h"
 //#include "ProtocolDefinitions.h"
 #include "ByzanceLogger.h"
@@ -34,6 +36,7 @@ class DevList{
 
 		static int16_t	add_device(char *full_id, bool save, uint8_t itf = 0);
 		static int16_t	get_short_id(char *full_id);
+		static char*	get_full_id(uint16_t short_id);
 		static char		get_itf(char *full_id);
 		static char* 	get_full_id_at_index(uint32_t index);
 		static char		remove_device(char *full_id);
@@ -53,3 +56,5 @@ class DevList{
 };
 
 #endif /* BYZANCE_DEVLIST_H_ */
+
+#endif

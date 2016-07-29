@@ -4,6 +4,8 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor, Martin
  */
+#if defined(TARGET_BYZANCE_YODAG2)
+
 #include "DevList.h"
 
 vector<device_item_struct> *DevList::_list;
@@ -57,7 +59,7 @@ DevList::DevList(ExtMem *extmem){
 int16_t DevList::add_device(char *full_id, bool save, uint8_t itf){
 
 	device_item_struct tmp_dev;
-	uint16_t short_id = 0;
+	int16_t short_id = 0;
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i=0; i<_list->size(); i++){
@@ -140,6 +142,17 @@ int16_t DevList::get_short_id(char *full_id){
 
 }
 
+char* DevList::get_full_id(uint16_t short_id){
+
+	// de fakto to samé, co funkce get_full_id_at_index
+
+	// list je kratší, než index, který požaduju
+	if(_list->size()<short_id) return NULL;
+
+	return _list->at(short_id).full_id;
+
+}
+
 char DevList::get_itf(char *full_id){
 
 	// prohleda, jestli uz prvek v listu existuje
@@ -156,6 +169,8 @@ char DevList::get_itf(char *full_id){
 }
 
 char* DevList::get_full_id_at_index(uint32_t index){
+
+	// de fakto to samé, co funkce get_full_id_at_index
 
 	// list je kratší, než index, který požaduju
 	if(_list->size()<index) return NULL;
@@ -187,3 +202,5 @@ uint32_t DevList::list_length(){
 
 	return DevList::_list->size();
 }
+
+#endif
