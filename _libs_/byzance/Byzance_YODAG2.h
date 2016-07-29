@@ -49,9 +49,10 @@
  */
 #define MQTT_MAX_MESSAGE_HANDLERS 10
 
-//#define ENABLE_ETH_CONNECTION						1
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
-//#define ENABLE_LED_SYS 								1
+
+#define ENABLE_ETH_CONNECTION						1
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
+#define ENABLE_LED_SYS 								1
 
 // todo: možná taky vyhodit
 class ByzanceSerializer;

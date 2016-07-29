@@ -360,19 +360,30 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
 void Byzance::mqtt_thread(void const *args) {
     BYZANCE_UNUSED_ARG(args);
     while(true) {
-        //ByzanceLogger::debug("_ipstack->isConnected=%d\n", Byzance::_ipstack->isConnected());
+
+		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+        ByzanceLogger::debug("_ipstack->isConnected=%d\n", Byzance::_ipstack->isConnected());
+		#endif
 
         if (Byzance::_client->isConnected()) {
 
-        	//ByzanceLogger::debug("_client->isConnected=1\n");
+			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+        	ByzanceLogger::debug("_client->isConnected=1\n");
+			#endif
 
             int rc = 0;
             rc = Byzance::_client->yield(1000);
-            //ByzanceLogger::debug("Yield state: %d\n", rc);
+
+			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+            ByzanceLogger::debug("Yield state: %d\n", rc);
+			#endif
 
         } else {
 
-        	//ByzanceLogger::debug("_client->isConnected=0\n");
+        	#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+        	ByzanceLogger::debug("_client->isConnected=0\n");
+			#endif
+
         	Thread::wait(1000);
         }
 
@@ -689,7 +700,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 				ByzanceLogger::debug("Adding of device %s failed\n", received_payload.c_str());
 			} else {
 				sprintf(response_payload, "ok");
-				ByzanceLogger::debug("Adding of device %s sucessed, short id = short_id\n", received_payload.c_str(), short_id);
+				ByzanceLogger::debug("Adding of device %s sucessed, short id = %d\n", received_payload.c_str(), short_id);
 			}
 
     		// potvrdí pridani
@@ -775,7 +786,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			uint32_t len = 0;
 			len = Byzance::_dev_list->list_length();
 			sprintf(response_payload, "%d", len);
-			ByzanceLogger::debug("len = %d\n");
+			ByzanceLogger::debug("len = %d\n", len);
 
     		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
     		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);

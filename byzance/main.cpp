@@ -113,7 +113,7 @@ void button_callback(){
     //Bus1.SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 2);
     Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 2);
 
-    Byzance::_psDevList->print_dev_list();
+    //Byzance::_psDevList->print_dev_list();
     pc.printf((const char*)"Button exit.\n\r");
 
 	button_clicked = 1;
