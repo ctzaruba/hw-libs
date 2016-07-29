@@ -886,7 +886,7 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// TODO: podle velikosti prijate binarky overi, jestli je v externi pameti a v MCU dost mista
 			// pokud ne, vyhodi zrovna chybu a prerusi proces update
 
-			// promaže paměť
+			// promaže externí paměť
 			subsector_begin		= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER);
 			subsector_counter	= Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER+yoda_bootloader_size) - Byzance::_extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
 			ByzanceLogger::debug("mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
@@ -981,7 +981,6 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
 			// yoda_bootloader CRC se zatim nikam neuklada
 
 			ByzanceLogger::debug("MCU memory erasing...\n");
-			//FLASH_If_Erase((uint32_t)0, (uint32_t)(programSize));
 
 			// tady se promaže interní paměť
 			// tady se z externí paměti zkopíruje binárka do interní
@@ -1147,13 +1146,32 @@ void Byzance::mqtt_config_arrived(MQTT::MessageData& md) {
 		}
 
 		// (pro debug - cely nazev topicu pro publish je yoda_be:ff:ff:ff:ff:04/config_in/firmware_autobackup/set)
-		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/config_out/firmware_autobackup/%s", Byzance::_fullID, subtopic3);
+		sprintf(response_topic_name, "yoda_%s/config_out/firmware_autobackup/%s", Byzance::_fullID, subtopic3);
 		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 	// TODO: dodělat
 	} else if (strcmp("datetime", subtopic2) == 0){
 
-		snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/config_out/datetime/%s", Byzance::_fullID, subtopic3);
+		time_t timestamp;
+
+		if(strcmp("set", subtopic3) == 0){
+
+			timestamp = atoi(incomming_payload.c_str());
+			ByzanceLogger::debug("Setting timestamp to %d\n", timestamp);
+
+			// todo: do loggeru přepočet na normální datum a čas
+
+			set_time(timestamp);
+
+			sprintf(response_payload, "ok");
+
+		} else if (strcmp("get", subtopic3) == 0){
+			time(&timestamp);
+			ByzanceLogger::debug("Timestamp is = %d\n", (unsigned int)timestamp);
+			sprintf(response_payload, "%d", (unsigned int) timestamp);
+		}
+
+		sprintf(response_topic_name, "yoda_%s/config_out/datetime/%s", Byzance::_fullID, subtopic3);
 		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 
 	// TODO: dodělat
@@ -1203,7 +1221,7 @@ void Byzance::mqtt_debug_arrived(MQTT::MessageData& md) {
 }
 
 /*
- * Do tohoto callbacku budou chodit vsechny zpravy z topicu yodaxxxx/device
+ * Do tohoto callbacku budou chodit vsechny zpravy z topicu yodaxxxx/device_in/device_address
  */
 void Byzance::mqtt_device_topic(MQTT::MessageData& md) {
 
