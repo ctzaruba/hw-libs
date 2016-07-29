@@ -35,7 +35,7 @@ uint8_t 																					Byzance::_sysLedSpeed = 5;
 SerialProtocol 		*Byzance::_pBus;
 DevList				*Byzance::_dev_list;
 
-uint16_t 			usMyShortId = SHORT_ID_YODA;	// Device short ID
+int16_t 			sMyShortId = SHORT_ID_YODA;	// Device short ID
 DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
 //SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
@@ -109,7 +109,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 
 	// Protocol:
-	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &usMyShortId);	// Y3 = dir yoda + exp. board
+	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &sMyShortId);	// Y3 = dir yoda + exp. board
 	Byzance::_dev_list = new DevList(Byzance::_extmem);
 	Byzance::_pBus->AttachDevList(_dev_list);
 	Byzance::_pBus->AttachExtMem(&Byzance::_extmem);
@@ -1272,19 +1272,29 @@ void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len
 /*
  * Do tohoto callbacku skoci program, pokud prisla zprava z device a je treba ji serializovat do MQTT syntaxe a poslat brokerovi
  */
-void Byzance::device_incomming_message(char* fullID, uint8_t* msg, uint32_t len){
+void Byzance::device_incomming_message(char* fullID, uint8_t* data, uint32_t len){
+	ByzanceLogger::debug("1\n");
 
-	/*
     char response_topic_name[MQTT_MAX_TOPIC_SIZE];
 	char response_payload[MQTT_MAX_PAYLOAD_SIZE];
 
+	ByzanceLogger::debug("2\n");
 	// defaultní odchozí payload je OK
-	sprintf(response_payload,"ok");
+	memcpy(response_payload, (const char*) data, (size_t) len);
+	ByzanceLogger::debug("3\n");
+	response_payload[len] = '\0';
 
-	snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/device/*", Byzance::_fullID);
-	Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
-	*/
 
+	ByzanceLogger::debug("yoda full id=%s, dev full id=%s\n",  Byzance::_fullID, fullID);
+
+	sprintf(response_topic_name, "yoda_%s/device_out/%s/%s", Byzance::_fullID, fullID, "viktor_topic");
+	ByzanceLogger::debug("response_topic_name=%s\n", response_topic_name);
+	ByzanceLogger::debug("response_payload=%s\n", response_payload);
+
+	ByzanceLogger::debug("4\n");
+	Byzance::_client->publish(response_topic_name, response_payload, len, MQTT::QOS1);
+
+	ByzanceLogger::debug("5\n");
 }
 
 #endif

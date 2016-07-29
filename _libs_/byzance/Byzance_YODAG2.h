@@ -51,7 +51,7 @@
 
 
 #define ENABLE_ETH_CONNECTION						1
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
 #define ENABLE_LED_SYS 								1
 
 // todo: možná taky vyhodit
@@ -74,6 +74,7 @@ public:
     static SerialProtocol *_pBus;	// Docasne, jinak protected
     static DevList *_dev_list;	// Docasne, jinak protected
     
+    static void device_incomming_message(char* fullID, uint8_t* msg, uint32_t len);
 
 protected:
 
@@ -105,7 +106,7 @@ protected:
     static void mqtt_device_topic(MQTT::MessageData& md);
 
     static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);
-    static void device_incomming_message(char* fullID, uint8_t* msg, uint32_t len);
+
 
     /*
      * Objects pointers

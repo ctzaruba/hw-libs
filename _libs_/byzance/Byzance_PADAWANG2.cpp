@@ -18,7 +18,7 @@ Thread					*Byzance::_ledSysThread;
 Thread					*Byzance::_communicationThread;
 PwmOut					*Byzance::_ledSys;
 uint8_t					Byzance::_sysLedSpeed = 5;
-uint16_t 				usMyShortId = SHORT_ID_BROADCAST;	// Device short ID
+int16_t 				sMyShortId = SHORT_ID_BROADCAST;	// Device short ID
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	#pragma message("TARGET_BYZANCE_BUSKITG2")
@@ -46,7 +46,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     // Protocol
 #if defined(TARGET_BYZANCE_BUSKITG2)
-	Byzance::_pBus = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &usMyShortId);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
+	Byzance::_pBus = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &sMyShortId);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
 	Byzance::_pBus->AttachRxFinished(&BusRs485_CallbackRxFinished);
 	Byzance::_pBus->AttachTxFinished(&BusRs485_CallbackTxFinished);
 	Byzance::_pBus->AttachRxLongData(&BusRs485_CallbackRxLongData);

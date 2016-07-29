@@ -43,11 +43,11 @@ public:
     /**
      * Konstruktor tridy
      */
-	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, uint16_t * pusMyShortI){
+	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortI){
     	_tout = new ProtocolTimeout();								// Nova instance pro timeout
     	_tout->start();												// Pustim timer
     	_spc = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);		// Vytvoreni instance seriove linky se sluzbou pckt
-		_protocol = new Protocol<SerialPckt>(_spc, _tout, pusMyShortI);	// Instance protokolu nad seriovou linkou
+		_protocol = new Protocol<SerialPckt>(_spc, _tout, psMyShortI);	// Instance protokolu nad seriovou linkou
 
 		psItf = &_protocol->sItf;									// Pointer pro zverejneni interfacu protokolu
 		pUpLayer = new ProtocolUpperLayer<SerialPckt>(_protocol);
@@ -73,8 +73,8 @@ public:
     /**
      * Callback pro navazani meho sdileneho short ID
      */
-    void AttachMyShortId(uint16_t * pusShortId){
-    	_protocol->AttachMyShortId(pusShortId);
+    void AttachMyShortId(int16_t * psShortId){
+    	_protocol->AttachMyShortId(psShortId);
     }
 
 
