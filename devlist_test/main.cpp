@@ -55,12 +55,21 @@ int main(int argc, char* argv[])
 	char temp_fullid[25];
 	int16_t short_id;
 
-	sprintf(temp_fullid, "ctyri");
-	short_id = list->add_device(temp_fullid, 1, 4);
-	if(short_id<0){
-		pc.printf("Add device error\n");
-	} else {
-		pc.printf("New device short_id = %d\n", short_id);
+	// because random is not so random
+	// generate some seed
+	srand(time(NULL));
+
+	for(uint32_t i = 0; i<10; i++){
+		// vygeneruje random fullid
+		sprintf(temp_fullid, "%08X%08X%08X", rand(), rand(), rand());
+
+		// prida do device
+		short_id = list->add_device(temp_fullid, 1, i);
+		if(short_id<0){
+			pc.printf("Add device %s error\n", temp_fullid);
+		} else {
+			pc.printf("New device %s short_id = %d\n", temp_fullid, short_id);
+		}
 	}
 
   while(true) {
