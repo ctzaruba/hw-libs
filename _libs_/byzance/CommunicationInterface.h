@@ -11,7 +11,7 @@
 #include "byzance.h"
 
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 
 	void BusRs485_CallbackRxFinished(void);
 	void BusRs485_CallbackTxFinished(void);

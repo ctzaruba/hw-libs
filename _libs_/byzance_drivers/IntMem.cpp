@@ -5,11 +5,11 @@
 #include <stdio.h>
 #include <string.h>
 
-// Cortex M0 targets
+// Cortex F0 targets
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 #include "stm32f0xx_hal.h"
 
-// Cortex M3F targets
+// Cortex F4 targets
 #elif defined(TARGET_BYZANCE_YODAG2)
 #include "stm32f4xx_hal.h"
 #endif
@@ -30,7 +30,7 @@ void IntMem::init(void)
 		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR | FLASH_FLAG_PGSERR);
 	#endif
 
-	#if defined(TARGET_BYZANCE_WRLSKIT)|| defined(TARGET_BYZANCE_BUSKIT)
+	#if defined(TARGET_BYZANCE_WRLSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2)
 		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_PGERR | FLASH_FLAG_WRPERR);
 	#endif
 
@@ -58,28 +58,6 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 
 	#if defined(TARGET_BYZANCE_YODAG2)
 
-	/*
-	uint32_t TypeErase;
-	Mass erase or sector Erase.
-	This parameter can be a value of @ref FLASHEx_Type_Erase
-
-	uint32_t Banks;
-	Select banks to erase when Mass erase is enabled.
-	This parameter must be a value of @ref FLASHEx_Banks
-
-	uint32_t Sector;
-	Initial FLASH sector to erase when Mass erase is disabled.
-	This parameter must be a value of @ref FLASHEx_Sectors
-
-	uint32_t NbSectors;
-	Number of sectors to be erased.
-	This parameter must be a value between 1 and (max number of sectors - value of Initial sector)
-
-	uint32_t VoltageRange;
-	The device voltage range which defines the erase parallelism
-	This parameter must be a value of @ref FLASHEx_Voltage_Range
-	*/
-
 	// Get the sector where starts the user flash area
 	start = IntMem::get_sector(StartAddress);
 	num = (IntMem::get_sector(EndAddress) - start)+1;
@@ -91,20 +69,6 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	#endif
 
 	#if defined(TARGET_BYZANCE_WRLSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2)
-
-	/*
-	uint32_t TypeErase;
-	TypeErase: Mass erase or page erase.
-	This parameter can be a value of @ref FLASHEx_Type_Erase
-
-	uint32_t PageAddress;
-	PageAdress: Initial FLASH page address to erase when mass erase is disabled
-	This parameter must be a number between Min_Data = FLASH_BASE and Max_Data = FLASH_BANK1_END
-
-	uint32_t NbPages;
-	NbPages: Number of pagess to be erased.
-	This parameter must be a value between Min_Data = 1 and Max_Data = (max number of pages - value of initial page)
-	*/
 
 	start = StartAddress;
 	num = (EndAddress - StartAddress)/ADDR_FLASH_DEVICE_PAGE_SIZE;
@@ -169,7 +133,7 @@ uint16_t IntMem::get_write_protection_status(void)
 	//HAL_FLASH_Lock();
 
 	// Get pages already write protected
-	#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	#if defined(TARGET_BYZANCE_YODAG2)
 	prot = ~(OptionsBytesStruct.WRPSector) & FLASH_SECTOR_TO_BE_PROTECTED;
 	#endif
 

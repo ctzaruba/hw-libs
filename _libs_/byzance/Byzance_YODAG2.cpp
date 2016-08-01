@@ -1,4 +1,4 @@
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 
 #include "ByzanceLogger.h"
 #include "ByzanceCore.h"

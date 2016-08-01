@@ -3,7 +3,7 @@
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 	void BusRs485_CallbackRxFinished(void){
 		BUSDBG_CB((const char*)"***** BUS1 Rx Finished %03dB\n\r", Byzance::_pBus->psItf->ulRxDataLen);
 		for(uint16_t i = 0; i < Byzance::_pBus->psItf->ulRxDataLen; i++){

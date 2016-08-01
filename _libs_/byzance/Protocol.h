@@ -495,7 +495,7 @@ public:
 		sItf.psMyShortID = psShortId;
 	}
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 	void AttachExtMem(ExtMem **extmem){
 		_extmem = *extmem;
 	}
@@ -996,7 +996,7 @@ private:
 
 
 				// Prenos binarky (jeji nacteni z FLASHky)
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2)
 				if((sData.ucBinActive == 1)){
 					BUSDBG("BIN ted budu odesilat: uiTxPcktCntr=%d, send=%d/%dB, off=%dB\n", sData.uiTxPcktCntr, sData.uiTxPcktCntr*PCKT_SIZE_DATA, BIN_BLOCK_SIZE * sBin.uiBlockCntr , sData.ulBinOffset);
 
