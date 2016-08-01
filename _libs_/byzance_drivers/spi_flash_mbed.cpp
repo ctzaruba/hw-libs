@@ -21,8 +21,6 @@ void SPIFLASH::get_jedec_id(char *manID, char *memType, char *memCap) {
     *memType = b2;
     *memCap = b3;
     
-    //wait_ms(100);
-
 }
  
 void SPIFLASH::read(int address, char *buffer, int length) {
@@ -34,7 +32,7 @@ void SPIFLASH::read(int address, char *buffer, int length) {
     for (int i = 0; i<length; i++)
         buffer[i]=flash_spi.write(0x00);
     flash_cs=1;
-    //wait_ms(10);
+
 }
  
 void SPIFLASH::write(int address, char *buffer, int length, bool block) {
@@ -53,7 +51,6 @@ void SPIFLASH::write(int address, char *buffer, int length, bool block) {
     if (block)
         while(isBusy());
 
-    //wait_ms(10);
 }
  
 void SPIFLASH::eraseSubsector(int address, bool block) {
@@ -69,7 +66,6 @@ void SPIFLASH::eraseSubsector(int address, bool block) {
     if (block)
         while(isBusy());
 
-    //wait_ms(10);
 }
  
 void SPIFLASH::eraseSector(int address, bool block) {
@@ -117,37 +113,3 @@ bool SPIFLASH::isBusy( void ) {
     retval = retval & 0x01;
     return retval;
 }
-
-/*
-uint32_t SPIFLASH::getSize(void){
-	return SPIFLASH_SIZE;
-}
-
-uint32_t SPIFLASH::getSectors(void){
-	return SPIFLASH_SECTORS;
-}
-
-uint32_t SPIFLASH::getSectorSize(void){
-	return SPIFLASH_SECTOR_SIZE;
-}
-
-uint32_t SPIFLASH::getSubsectors(void){
-	return SPIFLASH_SUBSECTORS;
-}
-
-uint32_t SPIFLASH::getSubsectorSize(void){
-	return SPIFLASH_SUBSECTOR_SIZE;
-}
-
-uint32_t SPIFLASH::getPages(void){
-	return SPIFLASH_PAGES;
-}
-
-uint32_t SPIFLASH::getPageSize(void){
-	return SPIFLASH_PAGE_SIZE;
-}
-
-uint32_t SPIFLASH::getOTPbytes(void){
-	return SPIFLASH_OTP_BYTES;
-}
-*/

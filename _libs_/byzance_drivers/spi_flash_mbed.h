@@ -4,12 +4,6 @@
 #include "mbed.h"
 
 /*
-#ifndef SPIFLASH_NAME
-#error "Define type of FLASH memory in macro SPIFLASH_NAME (e.g. N25Q065A)"
-#endif
-*/
-
-/*
 FLASH SIZE
 */
 //#if SPIFLASH_NAME == N25Q64A
@@ -118,17 +112,6 @@ void eraseChip(bool block = true);
 bool isBusy( void );
 
 void setWriteEnable( void );
-
-/*
-uint32_t getSize(void);
-uint32_t getSectors(void);
-uint32_t getSectorSize(void);
-uint32_t getSubsectors(void);
-uint32_t getSubsectorSize(void);
-uint32_t getPages(void);
-uint32_t getPageSize(void);
-uint32_t getOTPbytes(void);
-*/
  
 private:
 

@@ -10,6 +10,12 @@ external_i2ceeprom	*ExtMem::_i2c_settings;
 Extmem_TypeDef		ExtMem::_memtype;
 char				*ExtMem::_subsector_buffer;
  
+/**
+  * @brief  Initialization of external memory
+  * @param  settings
+  * @retval 0 - ok
+  * 		1 - error
+  */
 char ExtMem::init(struct external_spiflash *settings){
 
 	_memtype = EXTMEM_SPIFLASH;
@@ -25,6 +31,15 @@ char ExtMem::init(struct external_spiflash *settings){
 	return 0;
 }
 
+/**
+  * @brief  This writes data to external memory
+  * @param  address
+  * @param  offset
+  * @param  *data
+  * @param  size
+  * @retval 0 - ok
+  * 		1 - error
+  */
 char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
 
 	// subsector = nejmenší jednotka, která jde SMAZAT, např. 4 KB
@@ -147,6 +162,15 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	return 0;
 }
 
+/**
+  * @brief  This reads data from external memory
+  * @param  address
+  * @param  offset
+  * @param  *data
+  * @param  size
+  * @retval 0 - ok
+  * 		1 - error
+  */
 char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t size){
 
 	// subsector = nejmenší jednotka, která jde SMAZAT, např. 4 KB
@@ -220,11 +244,24 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
 	return 0;
 }
 
+/**
+  * @brief  This erases the whole memory
+  * @param  none
+  * @retval 0 - ok
+  * 		1 - error
+  */
 char ExtMem::erase(void){
 	_extflash->eraseChip();
 	return 0;
 }
 
+/**
+  * @brief  This erases subsectors from given address to given address
+  * @param  start_address
+  * @param  end_address
+  * @retval 0 - ok
+  * 		1 - error
+  */
 char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 
 	uint32_t i = 0;
@@ -236,6 +273,13 @@ char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 	return 0;
 }
 
+/**
+  * @brief  This erases sectors from given address to given address
+  * @param  start_address
+  * @param  end_address
+  * @retval 0 - ok
+  * 		1 - error
+  */
 char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 	uint32_t i = 0;
 
@@ -246,6 +290,11 @@ char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 	return 0;
 }
 
+/**
+  * @brief  This function calculates index of the flash subsector belonging to given address
+  * @param  address
+  * @retval index
+  */
 uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 	uint32_t index = 0;
 
@@ -255,6 +304,11 @@ uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 	return index;
 }
 
+/**
+  * @brief  This function calculates index of the flash sector belonging to given address
+  * @param  address
+  * @retval index
+  */
 uint32_t ExtMem::calculate_sector_index(uint32_t address){
 	uint32_t index = 0;
 
@@ -264,6 +318,11 @@ uint32_t ExtMem::calculate_sector_index(uint32_t address){
 	return index;
 }
 
+/**
+  * @brief  This function calculates index of the flash page belonging to given address
+  * @param  address
+  * @retval index
+  */
 uint32_t ExtMem::calculate_page_index(uint32_t address){
 	uint32_t index = 0;
 
@@ -273,22 +332,39 @@ uint32_t ExtMem::calculate_page_index(uint32_t address){
 	return index;
 }
 
+/**
+  * @brief  This function calculates begin of the flash subsector belonging to given address
+  * @param  address
+  * @retval subsector begin
+  */
 inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
 	return ((address/(_spi_settings->subsector_size))*_spi_settings->subsector_size);
 }
 
+/**
+  * @brief  This function calculates begin of the flash sector belonging to given address
+  * @param  address
+  * @retval sector begin
+  */
 inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
 	return ((address/(_spi_settings->sector_size)*_spi_settings->sector_size));
 }
 
+/**
+  * @brief  This function calculates begin of the flash page belonging to given address
+  * @param  address
+  * @retval page begin
+  */
 inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
 	return ((address/(_spi_settings->page_size)*_spi_settings->page_size));
 }
 
-
-/*
- *
- */
+/**
+  * @brief  This checks external memory
+  * @param  none
+  * @retval 0 - ok
+  * 		1 - error
+  */
 bool ExtMem::check_ok(void){
 
 	char manID = 0;
