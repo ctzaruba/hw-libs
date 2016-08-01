@@ -3,25 +3,27 @@
 
 #if defined(TARGET_BYZANCE_YODAG2)
 
-//Serial pc2(SERIAL_TX, SERIAL_RX);
+SPIFLASH			*ExtMem::_extflash;
+external_spiflash	*ExtMem::_spi_settings;
+external_i2ceeprom	*ExtMem::_i2c_settings;
+
+Extmem_TypeDef		ExtMem::_memtype;
+char				*ExtMem::_subsector_buffer;
  
-ExtMem::ExtMem(struct external_spiflash settings):extflash(settings.spi_mosi, settings.spi_miso, settings.spi_sck, settings.spi_csn, settings.speed){
+char ExtMem::init(struct external_spiflash *settings){
 
-	memtype = EXTMEM_SPIFLASH;
+	_memtype = EXTMEM_SPIFLASH;
+	_spi_settings = (external_spiflash*) malloc(sizeof(external_spiflash));
+	if(_spi_settings==NULL) return 1; // malloc failed
+	memcpy(_spi_settings, settings, sizeof(external_spiflash));
 
-	spi_settings = settings;
+	_extflash = new SPIFLASH(settings->spi_mosi, settings->spi_miso, settings->spi_sck, settings->spi_csn, settings->speed);
+
+	ExtMem::_subsector_buffer = (char*)malloc(4096);
+	if(ExtMem::_subsector_buffer == NULL) return 2;
+
+	return 0;
 }
-
-/*
-ExtMem::ExtMem(struct external_i2ceeprom settings){
-
-	memtype = ExtMem_I2CEEPROM;
-
-	i2c_settings = i2ceeprom;
-
-	//memcpy((external_i2ceeprom*)i2c_settings, (external_i2ceeprom*)i2ceeprom, sizeof(i2c_settings));
-}
-*/
 
 char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
 
@@ -55,7 +57,7 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	/*
 	 * PAMĚŤ JE TYPU SPI FLASH
 	 */
-	if(memtype==EXTMEM_SPIFLASH)
+	if(_memtype==EXTMEM_SPIFLASH)
 	{
 
 		uint32_t blocks = 0;
@@ -64,12 +66,12 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 			// vypočítá počet celých subsektorů použitých k alokaci
 			blocks = calculate_subsector_index(address + offset + size) - calculate_subsector_index(address+offset);
 			// pokud data čouhají o nějaký kus přes celý násobek subsektoru, musí pracovat s celým dalším subsektorem
-			if((address+offset+size)%spi_settings.subsector_size) blocks++;
+			if((address+offset+size)%_spi_settings->subsector_size) blocks++;
 		} else {
 			// vypočítá počet celých stránek použitých k alokaci
 			blocks = calculate_page_index(address + offset + size) - calculate_page_index(address+offset);
 			// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
-			if((address+offset+size)%spi_settings.page_size) blocks++;
+			if((address+offset+size)%_spi_settings->page_size) blocks++;
 		}
 
 		//pc2.printf("--extmem write %d blocks\n", blocks);
@@ -78,17 +80,17 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 
 			if(erase==1){
 				// pokud je konec čtení jinde, než na konci SUBSEKTORU
-				if((address + offset + size)<=calculate_subsector_begin(zacatek_zapisu)+spi_settings.subsector_size){
+				if((address + offset + size)<=calculate_subsector_begin(zacatek_zapisu)+_spi_settings->subsector_size){
 					konec_zapisu = address + offset + size;
 				} else {
-					konec_zapisu = calculate_subsector_begin(zacatek_zapisu)+spi_settings.subsector_size;
+					konec_zapisu = calculate_subsector_begin(zacatek_zapisu)+_spi_settings->subsector_size;
 				}
 			} else {
 				// pokud je konec čtení jinde, než na konci STRÁNKY
-				if((address + offset + size)<=calculate_page_begin(zacatek_zapisu)+spi_settings.page_size){
+				if((address + offset + size)<=calculate_page_begin(zacatek_zapisu)+_spi_settings->page_size){
 					konec_zapisu = address + offset + size;
 				} else {
-					konec_zapisu = calculate_page_begin(zacatek_zapisu)+spi_settings.page_size;
+					konec_zapisu = calculate_page_begin(zacatek_zapisu)+_spi_settings->page_size;
 				}
 			}
 
@@ -102,26 +104,26 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 			if(erase==1){
         // todo: nešlo by toto nějak optimalizovat?!
         // např. místo extflash přímo číst touto třídou bez cyklu?!
-				for(j=0; j<(spi_settings.subsector_size/spi_settings.page_size); j++){
+				for(j=0; j<(_spi_settings->subsector_size/_spi_settings->page_size); j++){
 					//mem.printf("zapis::::cteni stranky %02d od adresy 0x%08X\n", j, calculate_subsector_begin(zacatek_zapisu) + j*256);
-					extflash.read(calculate_subsector_begin(zacatek_zapisu) + j*spi_settings.page_size, subsectorBuffer + j*spi_settings.page_size, spi_settings.page_size);
+					_extflash->read(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
 				}
 
-				extflash.eraseSubsector(zacatek_zapisu);
+				_extflash->eraseSubsector(zacatek_zapisu);
 
 				nahrazeni_zacatek = zacatek_zapisu - calculate_subsector_begin(zacatek_zapisu);
 
-				memcpy((subsectorBuffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
+				memcpy((_subsector_buffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
 
-				for(j=0; j<(spi_settings.subsector_size/spi_settings.page_size); j++){
+				for(j=0; j<(_spi_settings->subsector_size/_spi_settings->page_size); j++){
 					//mem.printf("zapis::::zapis stranky %02d od adresy 0x%08X\n", j, calculate_subsector_begin(zacatek_zapisu) + j*256);
-					extflash.write(calculate_subsector_begin(zacatek_zapisu) + j*spi_settings.page_size, subsectorBuffer + j*spi_settings.page_size, spi_settings.page_size);
+					_extflash->write(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
 				}
 
 			// subsektor nechci přemazávat (počítám se tím, že se to udělalo mimo tuto knihovnu)
 			// stačí jenom zapsat jednotlivé stránky na místa, kam patří
 			} else {
-				extflash.write(zacatek_zapisu, ((char*)data + zapsano), delka_zapisu);
+				_extflash->write(zacatek_zapisu, ((char*)data + zapsano), delka_zapisu);
 			}
 
 			zapsano += delka_zapisu;
@@ -133,7 +135,7 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	/*
 	* PAMĚŤ JE TYPU EEPROM
 	*/
-	else if(memtype==EXTMEM_I2CEEPROM)
+	else if(_memtype==EXTMEM_I2CEEPROM)
 	{
 
 	}
@@ -168,7 +170,7 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
 	/*
 	 * PAMĚŤ JE TYPU SPI FLASH
 	 */
-	if(memtype==EXTMEM_SPIFLASH)
+	if(_memtype==EXTMEM_SPIFLASH)
 	{
 
 		uint32_t blocks = 0;
@@ -176,22 +178,22 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
 		// vypočítá počet celých stránek použitých k čtení
 		blocks = calculate_page_index(address + offset + size) - calculate_page_index(address+offset);
 		// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
-		if((address+offset+size)%spi_settings.page_size) blocks++;
+		if((address+offset+size)%_spi_settings->page_size) blocks++;
 
 		//pc2.printf("--extmem read %d blocks\n", blocks);
 
 		for(i = 0; i<blocks; i++){
 
 			// pokud je konec čtení jinde, než na konci stránky
-			if((address + offset + size)<=calculate_page_begin(zacatek_cteni)+spi_settings.page_size){
+			if((address + offset + size)<=calculate_page_begin(zacatek_cteni)+_spi_settings->page_size){
 				konec_cteni = address + offset + size;
 			} else {
-				konec_cteni = calculate_page_begin(zacatek_cteni)+spi_settings.page_size;
+				konec_cteni = calculate_page_begin(zacatek_cteni)+_spi_settings->page_size;
 			}
 
 			delka_cteni = konec_cteni - zacatek_cteni;
 
-			extflash.read(zacatek_cteni, ((char*)data + precteno), delka_cteni);
+			_extflash->read(zacatek_cteni, ((char*)data + precteno), delka_cteni);
 
 			precteno += delka_cteni;
 			zacatek_cteni += delka_cteni;
@@ -202,7 +204,7 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
 	/*
 	* PAMĚŤ JE TYPU EEPROM
 	*/
-	else if(memtype==EXTMEM_I2CEEPROM)
+	else if(_memtype==EXTMEM_I2CEEPROM)
 	{
 
 	}
@@ -218,8 +220,8 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
 	return 0;
 }
 
-char ExtMem::format(void){
-	extflash.eraseChip();
+char ExtMem::erase(void){
+	_extflash->eraseChip();
 	return 0;
 }
 
@@ -228,7 +230,7 @@ char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 	uint32_t i = 0;
 
 	for(i = 0; i<counter; i++){
-		extflash.eraseSubsector((start_index + i)*spi_settings.subsector_size);
+		_extflash->eraseSubsector((start_index + i)*_spi_settings->subsector_size);
 	}
 
 	return 0;
@@ -238,7 +240,7 @@ char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 	uint32_t i = 0;
 
 	for(i = 0; i<counter; i++){
-		extflash.eraseSector((start_index + i)*spi_settings.sector_size);
+		_extflash->eraseSector((start_index + i)*_spi_settings->sector_size);
 	}
 
 	return 0;
@@ -248,7 +250,7 @@ uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 	uint32_t index = 0;
 
 	// zjistí, v jakém subsektoru se adresa nachází
-	index = address/(spi_settings.subsector_size);
+	index = address/(_spi_settings->subsector_size);
 
 	return index;
 }
@@ -257,7 +259,7 @@ uint32_t ExtMem::calculate_sector_index(uint32_t address){
 	uint32_t index = 0;
 
 	// zjistí, v jakém subsektoru se adresa nachází
-	index = address/(spi_settings.sector_size);
+	index = address/(_spi_settings->sector_size);
 
 	return index;
 }
@@ -266,21 +268,21 @@ uint32_t ExtMem::calculate_page_index(uint32_t address){
 	uint32_t index = 0;
 
 	// zjistí, v jakém subsektoru se adresa nachází
-	index = address/(spi_settings.page_size);
+	index = address/(_spi_settings->page_size);
 
 	return index;
 }
 
 inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
-	return ((address/(spi_settings.subsector_size))*spi_settings.subsector_size);
+	return ((address/(_spi_settings->subsector_size))*_spi_settings->subsector_size);
 }
 
 inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
-	return ((address/(spi_settings.sector_size)*spi_settings.sector_size));
+	return ((address/(_spi_settings->sector_size)*_spi_settings->sector_size));
 }
 
 inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
-	return ((address/(spi_settings.page_size)*spi_settings.page_size));
+	return ((address/(_spi_settings->page_size)*_spi_settings->page_size));
 }
 
 
@@ -293,11 +295,11 @@ bool ExtMem::check_ok(void){
 	char memType = 0;
 	char memCap = 0;
 
-	extflash.get_jedec_id(&manID, &memType, &memCap);
+	_extflash->get_jedec_id(&manID, &memType, &memCap);
 
-	if(spi_settings.manID != manID) return 0;
-	if(spi_settings.memType != memType) return 0;
-	if(spi_settings.memCap != memCap) return 0;
+	if(_spi_settings->manID != manID) return 0;
+	if(_spi_settings->memType != memType) return 0;
+	if(_spi_settings->memCap != memCap) return 0;
 
 	return 1;
 }

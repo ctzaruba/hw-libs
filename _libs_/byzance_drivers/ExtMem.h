@@ -40,39 +40,45 @@ typedef enum
 class ExtMem{
 	public:
 
-  // constructor
-	ExtMem(struct external_spiflash settings);
+		// constructor
+		static char init(struct external_spiflash *settings);
 
-  // write and read functions
-	char write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase = true);
-	char read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
+		// write and read functions
+		static char write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase = true);
+		static char read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
 
-  // erase functions
-	char format(void);
-	char erase_subsectors(uint32_t start_index, uint32_t counter);
-	char erase_sectors(uint32_t start_index, uint32_t counter);
+		// erase functions
+		static char erase(void);
+		static char erase_subsectors(uint32_t start_index, uint32_t counter);
+		static char erase_sectors(uint32_t start_index, uint32_t counter);
 
-	// todo: následující funkce pak budou protected
-	uint32_t calculate_subsector_index(uint32_t address);
-	uint32_t calculate_sector_index(uint32_t address);
-	uint32_t calculate_page_index(uint32_t address);
+		// todo: následující funkce pak budou protected
+		static uint32_t calculate_subsector_index(uint32_t address);
+		static uint32_t calculate_sector_index(uint32_t address);
+		static uint32_t calculate_page_index(uint32_t address);
 
-  // 
-	inline uint32_t calculate_subsector_begin(uint32_t address);
-	inline uint32_t calculate_sector_begin(uint32_t address);
-	inline uint32_t calculate_page_begin(uint32_t address);
+		//
+		static inline uint32_t calculate_subsector_begin(uint32_t address);
+		static inline uint32_t calculate_sector_begin(uint32_t address);
+		static inline uint32_t calculate_page_begin(uint32_t address);
 
-	bool check_ok(void);
+		static bool check_ok(void);
 
 	protected:
-	SPIFLASH extflash;
-	//I2CEEPROM i2ceeprom;
 
-	external_spiflash spi_settings;
-	external_i2ceeprom i2c_settings;
+		static SPIFLASH *_extflash;
 
-	Extmem_TypeDef memtype = EXTMEM_NOTDEF;
-	char subsectorBuffer[4096];
+		static external_spiflash *_spi_settings;
+		static external_i2ceeprom *_i2c_settings;
+
+		static Extmem_TypeDef _memtype;
+		static char *_subsector_buffer;
+  
+	private:
+  
+		// constructor and destructor is private, because this is static class
+		ExtMem(){};
+		~ExtMem(){};
 };
 
 #endif

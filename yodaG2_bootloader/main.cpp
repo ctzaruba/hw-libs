@@ -159,9 +159,14 @@ int main() {
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
 
-	extmem = new ExtMem(spi_settings);
+	char rc = 0;
 
-	//intmem = new IntMem();
+	rc = extmem->init(&spi_settings);
+	if(rc) {
+		pc.printf("**** Extmem init FAIL *****\n");
+	} else {
+		pc.printf("**** Extmem init OK *****\n");
+	}
 
 	char mac_addr[64];
 

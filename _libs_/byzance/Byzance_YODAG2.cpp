@@ -104,7 +104,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
 
-	Byzance::_extmem = new ExtMem(spi_settings);
+	rc = Byzance::_extmem->init(&spi_settings);
+	if(rc) {
+		ByzanceLogger::debug("**** Extmem init FAIL *****\n");
+	} else {
+		ByzanceLogger::debug("**** Extmem init OK *****\n");
+	}
 
 	// Protocol:
 	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &sMyShortId);	// Y3 = dir yoda + exp. board
