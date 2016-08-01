@@ -33,6 +33,7 @@ typedef enum
 #include "intmem_config.h"
 
 #include "build_datetime.h"
+#include "support_functions.h"
 
 /*
  * FUNCTION PROTOTYPES
@@ -41,7 +42,6 @@ typedef  void (*pFunction)(void);
 void jump(void);
 void bootloader_end();
 void set_of_commands();
-static void get_mac_address(char *addr);
 
 /*
  * VARIABLES
@@ -924,25 +924,6 @@ void set_of_commands(){
 		pc.printf("========================\n");
 	}
 
-}
-
-static void get_mac_address(char* addr) {
-    char mac[6];
-    int startAddress = (0x1FFF7800) + (BYZANCE_OTP_MAC_ADDRESS_SECTOR*32);
-    int macOffset =  0;
-    while(macOffset < (32-6)) {
-        if ((*(volatile char *)(startAddress + macOffset)) != 0x00) {
-            break;
-        }
-        ++macOffset;
-    }
-    mac[0] = *(volatile char *)(startAddress + macOffset + 0);
-    mac[1] = *(volatile char *)(startAddress + macOffset + 1);
-    mac[2] = *(volatile char *)(startAddress + macOffset + 2);
-    mac[3] = *(volatile char *)(startAddress + macOffset + 3);
-    mac[4] = *(volatile char *)(startAddress + macOffset + 4);
-    mac[5] = *(volatile char *)(startAddress + macOffset + 5);
-    sprintf(addr, "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
 void jump(void){

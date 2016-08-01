@@ -39,6 +39,8 @@
 
 #include "SerialProtocol.h"
 
+#include "support_functions.h"
+
 #define MQTT_MAX_TOPIC_SIZE		128
 #define MQTT_MAX_PAYLOAD_SIZE	256
 #define MQTT_MAX_OVERHEAD_SIZE	10

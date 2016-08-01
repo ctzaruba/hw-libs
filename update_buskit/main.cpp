@@ -2,6 +2,8 @@
 #include "ProtocolDefinitions.h"
 #include "CommunicationInterface.h"
 
+#include "support_functions.h"
+
 
 DigitalOut 		red(LED_RED);		//  F411RE - LED2 green = PA_5
 DigitalOut 		ledGreen(LED_GREEN);
@@ -99,8 +101,8 @@ int main() {
 
 	button.rise(&ButtonFun);
 	BusDbg.baud(115200);
-	GetChipID((char *)pucTxt);
-	BusDbg.printf("BUS kit G2 - protokol test - %s,\n\rChip ID: 0x%s(seed %d)\n\r", __TIME__, pucTxt, GetChipSeed());
+	get_full_id((char *)pucTxt);
+	BusDbg.printf("BUS kit G2 - protokol test - %s,\n\rChip ID: 0x%s(seed %d)\n\r", __TIME__, pucTxt, get_chip_seed());
 
 
 	BusDbg.printf("------------\n\r");

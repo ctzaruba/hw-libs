@@ -45,31 +45,12 @@
 #endif
 
 
-
-
-
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	#define STM32_UUID ((uint32_t *)0x1FFF7A10)		// STM32F4 - RM0090.pdf
-#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-	#define STM32_UUID ((uint32_t *)0x1FFFF7AC)		// STM32F0 - RM0091.pdf
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)
-	#define STM32_UUID ((uint32_t *)0x1FFFF7AC)		// STM32F0 - RM0091.pdf
-#else
-	#error "Unknown target."
-#endif
-
-
 #define	SHORT_ID_BASE_ADD			((int16_t)0x0000)
 #define SHORT_ID_YODA				((int16_t)0xFFFF)
 #define SHORT_ID_ACK				((int16_t)0xFF01)
 #define SHORT_ID_BROADCAST			((int16_t)0xFF00)
 
 enum DataTypes { TYPE_USER_DATA = 1, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE = 255};
-
-
-
-
-
 
 
 #endif	// PROTOCOLDEFINITIONS_H_

@@ -4,6 +4,8 @@
 #include "extmem.h"
 #include "extmem_config.h"
 
+#include "support_functions.h"
+
 extern DeviceList sDevList;
 
 
@@ -66,8 +68,8 @@ int main() {
 	green = 0; 	red = 0; sys = 0; /*Dbg1(0); Dbg2(0);*/ 	wait(0.2);
 	button.rise(&ButtonFunCall);
 	BusDbg.baud(115200);
-	GetChipID((char *)pucTxt);
-	BusDbg.printf((const char*)"YODA 2G  - protokol test - %s,\n\rChip ID: 0x%s (%d)\n\r", __TIME__, pucTxt, GetChipSeed());
+	get_full_id((char *)pucTxt);
+	BusDbg.printf((const char*)"YODA 2G  - protokol test - %s,\n\rChip ID: 0x%s (%d)\n\r", __TIME__, pucTxt, get_chip_seed());
 
 	InitCommunication();
 

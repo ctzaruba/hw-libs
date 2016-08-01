@@ -176,42 +176,6 @@ typedef struct BinStruct{
 	uint32_t	uiBlockTotalCnt;		// Celkovy pocet bloku binarky
 }BinStructTypeDef;
 
-
-
-
-/**
- * Chip ID ma 96b, tj. 24 Bytu (MAC adresa je 48b a je to hexa string 12 Bytu).
- * U STM32F0 to zacina na adrese 0x1FFF F7AC.
- * https://techoverflow.net/blog/2015/02/03/reading-the-stm32-unique-device-id-in-c/
- *
- * Vstupem je pointer na char o delce min. 25 znaku.
- */
-static void GetChipID(char * pcID){
-	char pcPart[10];
-
-	if (pcID == NULL){
-		return;
-	}
-
-	sprintf(pcPart, "%08X", (int)STM32_UUID[0]);
-	strcpy(pcID, pcPart);
-
-	sprintf(pcPart, "%08X", (int)STM32_UUID[1]);
-	strcat(pcID, pcPart);
-
-	sprintf(pcPart, "%08X", (int)STM32_UUID[2]);
-	strcat(pcID, pcPart);
-
-	return;
-}
-
-static uint32_t GetChipSeed(void){
-	return (uint32_t)(STM32_UUID[2] + STM32_UUID[1] + STM32_UUID[0]);
-}
-
-
-
-
 static int16_t GetPcktId(const volatile uint8_t * pcData) {
 	return (int16_t)((pcData[0] << 8) + pcData[1]);
 }

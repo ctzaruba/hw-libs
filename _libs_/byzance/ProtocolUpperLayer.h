@@ -16,7 +16,7 @@
 #include "intmem_config.h"
 #include "extmem.h"
 #include "extmem_config.h"
-
+#include "support_functions.h"
 
 
 #define ID_YODA_STEP_1		((uint8_t)101)
@@ -79,7 +79,7 @@ public:
 
 
 		// Inicializace struktury pro vymenu full/short ID
-		srand((unsigned int)_protocol->_tout->read_ms() + GetChipSeed());
+		srand((unsigned int)_protocol->_tout->read_ms() + get_chip_seed());
 		_psID->lTime = -ID_REPEAT_PERIOD;	// Zaporny cas -> device pri prvnim pokusu nebude odpocitavat prvni timeout ale jde hned na vec.
 		_psID->uiRepeatCntr = 0;
 		_psID->ucExchangeComplete = 0;
@@ -264,7 +264,7 @@ protected:
 			wait_ms(pom);
 
 			// Ziskam svoje full ID a poslu ho.
-			GetChipID((char *)_psID->pcID);
+			get_full_id((char *)_psID->pcID);
 			_protocol->SendData((uint8_t *)_psID->pcID, strlen((char *)_psID->pcID), SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 			BUSDBG_UPP("Device wait %dms, prave odeslal full ID (%s), addr=%d\n", pom,  _psID->pcID, SHORT_ID_YODA);
 		}

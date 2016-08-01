@@ -39,9 +39,6 @@ public:
     static std::vector<ByzanceAnalogInputRegistration>                                                   *_analogInputs;
     static std::vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
 
-    static int get_subtopic(std::string topic, char* subtopic, uint8_t level);
-    static std::vector<int> find_location(std::string sample, char c);
-
 protected:
 
 private:

@@ -106,8 +106,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_extmem = new ExtMem(spi_settings);
 
-
-
 	// Protocol:
 	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &sMyShortId);	// Y3 = dir yoda + exp. board
 	Byzance::_dev_list = new DevList(Byzance::_extmem);
@@ -145,9 +143,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     //ByzanceLogger::debug("Dva\n");
 
-    static char chipID[32];
-    GetChipID(chipID);
-    Byzance::_fullID = chipID;
+    static char full_id[32];
+    get_full_id(full_id);
+    Byzance::_fullID = full_id;
 
     /*
      * mqtt broker IP + port
@@ -657,8 +655,8 @@ void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
     uint32_t flag = 0;
 
 	// načte druhý a třetí level topicu do proměnné
-	res = ByzanceCore::get_subtopic(topicName, subtopic2, 2);
-	res = ByzanceCore::get_subtopic(topicName, subtopic3, 3);
+	res = get_subtopic(topicName, subtopic2, 2);
+	res = get_subtopic(topicName, subtopic3, 3);
 
 	//ByzanceLogger::debug("sub2 = %s\n", subtopic2);
 	//ByzanceLogger::debug("sub3 = %s\n", subtopic3);
@@ -1130,8 +1128,8 @@ void Byzance::mqtt_config_arrived(MQTT::MessageData& md) {
 	int res;
 
 	// načte druhý a třetí level topicu do proměnné
-	res = ByzanceCore::get_subtopic(incomming_topic_name, subtopic2, 2);
-	res = ByzanceCore::get_subtopic(incomming_topic_name, subtopic3, 3);
+	res = get_subtopic(incomming_topic_name, subtopic2, 2);
+	res = get_subtopic(incomming_topic_name, subtopic3, 3);
 
 	// TODO: dodělat
 	if (strcmp("firmware_autobackup", subtopic2) == 0) {
@@ -1235,7 +1233,7 @@ void Byzance::mqtt_device_topic(MQTT::MessageData& md) {
 	string incomming_topic_name((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
 
 	// načte druhý a třetí level topicu do proměnné
-	res = ByzanceCore::get_subtopic(incomming_topic_name, device_fullID, 2);
+	res = get_subtopic(incomming_topic_name, device_fullID, 2);
 	if(!res){
 		// v teto chvíli je v device_fullID ulozeno device ID
 		ByzanceLogger::debug("==device_fullID=%s incomming topic==\n", device_fullID);
