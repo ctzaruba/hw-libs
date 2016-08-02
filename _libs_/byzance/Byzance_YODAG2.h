@@ -78,10 +78,31 @@ public:
     
     static void device_incomming_message(char* fullID, uint8_t* msg, uint32_t len);
 
-protected:
+    /*
+     * Objects pointers
+     * TODO: zatim jsou public, aby se do nich dalo hrabat odkudkoliv
+     * TODO: vyrobit třídu Context, která bude instance spravovat a vracet vždy pointer na inicializovanou věc, co potřebuju
+     */
+    static MQTTEthernet                                                                             *_ipstack;
+    static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>   *_client;
+    static Thread                                                                                   *_mqttThread;
+    static Thread                                                                                   *_httpThread;
+    static Thread                                                                                   *_ledSysThread;
+    static Thread                                                                                   *_communicationThread;
+    static char   	                                                                                *_macAddress;
+    static char   	                                                                                *_fullID;
 
+    static ExtMem *_extmem;
+
+    static PwmOut *_ledSys;
+    static uint8_t _sysLedSpeed;
+
+    // todo: toto má přejít do Commands třídy
     static void mqtt_send_state();
     static void mqtt_send_init_state();
+
+
+protected:
 
     /*
      *	RTOS threads
@@ -108,27 +129,6 @@ protected:
     static void mqtt_device_topic(MQTT::MessageData& md);
 
     static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);
-
-
-    /*
-     * Objects pointers
-     */
-    static MQTTEthernet                                                                             *_ipstack;
-    static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>   *_client; 
-    static Thread                                                                                   *_mqttThread;
-    static Thread                                                                                   *_httpThread;
-    static Thread                                                                                   *_ledSysThread;
-    static Thread                                                                                   *_communicationThread;
-    static char   	                                                                                *_macAddress;
-    static char   	                                                                                *_fullID;
-
-    static ExtMem *_extmem;
-
-
-
-    static PwmOut *_ledSys;
-    static uint8_t _sysLedSpeed;
-
 
 
 private:
