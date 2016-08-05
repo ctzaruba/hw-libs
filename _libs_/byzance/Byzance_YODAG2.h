@@ -123,8 +123,9 @@ protected:
     /*
      * MQTT topic match callbacks
      */
-    static void mqtt_commands_arrived(MQTT::MessageData& md);
-    static void mqtt_config_arrived(MQTT::MessageData& md);
+    static void mqtt_command_arrived(MQTT::MessageData& md);
+    static void mqtt_settings_arrived(MQTT::MessageData& md);
+    static void mqtt_info_arrived(MQTT::MessageData& md);
     static void mqtt_debug_arrived(MQTT::MessageData& md);
     static void mqtt_device_topic(MQTT::MessageData& md);
 

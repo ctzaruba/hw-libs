@@ -15,9 +15,13 @@
 #include "Protocol.h"
 #include "CommunicationInterface.h"
 
-#include "CommandsYodaG2.h"
-#include "ConfigYodaG2.h"
-
+/*
+ * MQTT callback functions
+ */
+#include "YodaG2Commands.h"
+#include "YodaG2Settings.h"
+#include "YodaG2Info.h"
+#include "YodaG2Device.h"
 
 //#define ENABLE_ETH_CONNECTION
 
@@ -228,7 +232,9 @@ Byzance_Err_TypeDef Byzance::connect() {
     
     ByzanceLogger::debug("MQTT connected\n");
 
-    // Subscribe to digital in
+    /*
+     * Subscribe to DIGITAL subtopic
+     */
     static char digitalInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(digitalInTopic, sizeof(digitalInTopic), "yoda_%s/digital_in/+", Byzance::_fullID);
     ByzanceLogger::debug("Going subscribe topic %s\n", digitalInTopic);
@@ -237,7 +243,9 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
-    // Subscribe to analog in
+    /*
+     * Subscribe to ANALOG subtopic
+     */
     static char analogInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(analogInTopic, sizeof(analogInTopic), "yoda_%s/analog_in/+", Byzance::_fullID);
     ByzanceLogger::debug("Going subscribe topic %s\n", analogInTopic);
@@ -246,7 +254,9 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
-    // Subscribe to message in
+    /*
+     * Subscribe to MESSAGE subtopic
+     */
     static char messageInTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(messageInTopic, sizeof(messageInTopic), "yoda_%s/message_in/+", Byzance::_fullID);
     ByzanceLogger::debug("Going subscribe topic %s\n", messageInTopic);
@@ -262,28 +272,41 @@ Byzance_Err_TypeDef Byzance::connect() {
      * a topic command_out nesubscribuju a v příslušném místě tam jenom nasypu odpověď.
      */
 
-    // Subscribe to command in
-    static char commandsTopic[MQTT_MAX_TOPIC_SIZE];
-    snprintf(commandsTopic, sizeof(commandsTopic), "yoda_%s/command_in/#", Byzance::_fullID);
-    ByzanceLogger::debug("Going subscribe topic %s\n", commandsTopic);
-    if ((rc = Byzance::_client->subscribe(commandsTopic, MQTT::QOS1, &Byzance::mqtt_commands_arrived)) != 0){
-        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-    }
-
     /*
-     * Konfigurace YODY je odebíraná topicem config_in
+     * Subscribe to COMMAND subtopic
      */
-    static char configTopic[MQTT_MAX_TOPIC_SIZE];
-    snprintf(configTopic, sizeof(configTopic), "yoda_%s/config_in/#", Byzance::_fullID);
-    ByzanceLogger::debug("Going subscribe topic %s\n", commandsTopic);
-    if ((rc = Byzance::_client->subscribe(configTopic, MQTT::QOS1, &Byzance::mqtt_config_arrived)) != 0){
+    static char commandTopic[MQTT_MAX_TOPIC_SIZE];
+    sprintf(commandTopic, "yoda_%s/command_in/#", Byzance::_fullID);
+    ByzanceLogger::debug("Going subscribe topic %s\n", commandTopic);
+    if ((rc = Byzance::_client->subscribe(commandTopic, MQTT::QOS1, &Byzance::mqtt_command_arrived)) != 0){
         ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
 
     /*
-     * DEBUG topic config_in
+     * Subscribe to SETTINGS subtopic
+     */
+    static char settingsTopic[MQTT_MAX_TOPIC_SIZE];
+    snprintf(settingsTopic, sizeof(settingsTopic), "yoda_%s/settings_in/+", Byzance::_fullID);
+    ByzanceLogger::debug("Going subscribe topic %s\n", settingsTopic);
+    if ((rc = Byzance::_client->subscribe(settingsTopic, MQTT::QOS1, &Byzance::mqtt_settings_arrived)) != 0){
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
+
+    /*
+     * Subscribe to INFO subtopic
+     */
+    static char infoTopic[MQTT_MAX_TOPIC_SIZE];
+    snprintf(infoTopic, sizeof(infoTopic), "yoda_%s/info_in/+", Byzance::_fullID);
+    ByzanceLogger::debug("Going subscribe topic %s\n", infoTopic);
+    if ((rc = Byzance::_client->subscribe(infoTopic, MQTT::QOS1, &Byzance::mqtt_info_arrived)) != 0){
+        ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
+        return BYZANCE_MQTT_SUBSCRIBE_ERROR;
+    }
+
+    /*
+     * Subscribe to DEBUG subtopic
      */
     static char debugTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(debugTopic, sizeof(debugTopic), "yoda_%s/debug_in/#", Byzance::_fullID);
@@ -294,7 +317,7 @@ Byzance_Err_TypeDef Byzance::connect() {
     }
 
     /*
-     * DEVICE topic
+     * Subscribe to DEVICE subtopic
      */
     static char deviceTopic[MQTT_MAX_TOPIC_SIZE];
     snprintf(deviceTopic, sizeof(deviceTopic), "yoda_%s/device_in/#", Byzance::_fullID);
@@ -615,16 +638,22 @@ void Byzance::mqtt_message_inputs_message_arrived(MQTT::MessageData& md) {
     }
 }
 
-void Byzance::mqtt_commands_arrived(MQTT::MessageData& md) {
+void Byzance::mqtt_command_arrived(MQTT::MessageData& md) {
 
-	CommandsYodaG2::Parse(md);
+	YodaG2Commands::Parse(md);
 
 
 }
 
-void Byzance::mqtt_config_arrived(MQTT::MessageData& md) {
+void Byzance::mqtt_settings_arrived(MQTT::MessageData& md) {
 
-	ConfigYodaG2::Parse(md);
+	YodaG2Settings::Parse(md);
+
+}
+
+void Byzance::mqtt_info_arrived(MQTT::MessageData& md) {
+
+	YodaG2Info::Parse(md);
 
 }
 

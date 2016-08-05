@@ -1,16 +1,19 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
-#ifndef _COMMANDS_YODAG2_H
-#define _COMMANDS_YODAG2_H
+#ifndef YODAG2_DEVICE_H
+#define YODAG2_DEVICE_H
 
 #include "mbed.h"
 
+#include "Byzance_YODAG2.h"
 #include "ByzanceLogger.h"
 #include "MQTTClient.h"
+#include "extmem_config.h"
+#include "picojson.h"
 
 class MQTTClient;
 
-class CommandsYodaG2 {
+class YodaG2Device {
 
 public:
 
@@ -21,10 +24,10 @@ protected:
 
 private:
     
-    CommandsYodaG2() {};
-    ~CommandsYodaG2() {};
+    YodaG2Device() {};
+    ~YodaG2Device() {};
 };
 
-#endif
+#endif /* YODAG2_DEVICE_H */
 
 #endif

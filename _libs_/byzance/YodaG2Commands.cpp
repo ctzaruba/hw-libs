@@ -1,10 +1,10 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
-#include "CommandsYodaG2.h"
-#include "extmem_config.h"
-#include "Byzance_YODAG2.h"
+#include "YodaG2Commands.h"
 
-void CommandsYodaG2::Parse(MQTT::MessageData& md){
+void YodaG2Commands::Parse(MQTT::MessageData& md){
+
+	ByzanceLogger::debug("COMMAND CALLBACK\n");
 
 	/*
 	 * Následujících 5 skupin proměnných by mohly být spojené do jedné skupiny
