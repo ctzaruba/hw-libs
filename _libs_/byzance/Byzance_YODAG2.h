@@ -41,10 +41,6 @@
 
 #include "support_functions.h"
 
-#define MQTT_MAX_TOPIC_SIZE		128
-#define MQTT_MAX_PAYLOAD_SIZE	256
-#define MQTT_MAX_OVERHEAD_SIZE	10
-#define MQTT_MAX_PACKET_SIZE 	MQTT_MAX_TOPIC_SIZE + MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_OVERHEAD_SIZE
 
 /*
  * kolik ruznych prichozich mqtt callbacku pujde zaregistrovat do klienta
@@ -53,7 +49,7 @@
 
 
 #define ENABLE_ETH_CONNECTION						1
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
 #define ENABLE_LED_SYS 								1
 
 // todo: možná taky vyhodit
@@ -76,7 +72,7 @@ public:
     static SerialProtocol *_pBus;	// Docasne, jinak protected
     static DevList *_dev_list;	// Docasne, jinak protected
     
-    static void device_incomming_message(char* fullID, uint8_t* msg, uint32_t len);
+    static void device_incomming_message(char* fullID, uint8_t* msg);
 
     /*
      * Objects pointers

@@ -15,7 +15,7 @@
 #define 	PRTCLDBG		// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB		// Debug vypis pro callbacky protocolu.
 #define 	UPPERDBG		// Debug vypis vyssi vrstvy.
-//#define 	PCKTDBG			// Debug vypis pri vtvareni pcktu.
+#define 	PCKTDBG			// Debug vypis pri vtvareni pcktu.
 #define 	DEVLISTSDBG		// Debug vypis dev listu
 
 
@@ -46,11 +46,11 @@
 
 
 #define	SHORT_ID_BASE_ADD			((int16_t)0x0000)
-#define SHORT_ID_YODA				((int16_t)0xFFFF)
-#define SHORT_ID_ACK				((int16_t)0xFF01)
-#define SHORT_ID_BROADCAST			((int16_t)0xFF00)
+#define SHORT_ID_YODA				((int16_t)0x00F0)
+#define SHORT_ID_ACK				((int16_t)0x00F1)
+#define SHORT_ID_DEV_DEF			((int16_t)0x00FF)
 
-enum DataTypes { TYPE_USER_DATA = 1, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE = 255};
+enum DataTypes { TYPE_USER_DATA = 0, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE};
 
 
 #endif	// PROTOCOLDEFINITIONS_H_

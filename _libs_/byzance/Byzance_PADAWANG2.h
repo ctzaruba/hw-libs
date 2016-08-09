@@ -34,7 +34,8 @@ public:
     static void digital_output_set_value(const char *name, bool value);
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
-
+    static void device_incomming_message(char* pcTopicName, uint16_t usTopicNameLen, char* pcPayload, uint16_t usPayloadLen);
+    static void device_outcomming_message(const char *pcTopicName, char* pcPayload, uint16_t usPayloadLen);
     static SerialProtocol *_pBus;	// Docasne, jinak protected
 
 

@@ -696,78 +696,86 @@ void Byzance::mqtt_device_topic(MQTT::MessageData& md) {
 		ByzanceLogger::debug("==device_fullID=%s incomming topic==\n", device_fullID);
 
 		string incomming_payload((char*) message.payload, message.payloadlen);
+		ByzanceLogger::debug("XXX: %s\n", incomming_payload.c_str());
+
 
 		/*
 		 * Do device data se uloží
-		 * 1. byte = délka topicu
-		 * 2. byte = délka payloadu
-		 * ostatní byty = za sebou topic name a payload
+		 * 1. a 2. byte = délka topicu
+		 * 3. a 4. byte = délka payloadu
+		 * ostatní byty = za sebou topic name, ukoncovaci znak a pak payload
 		 */
 		uint8_t device_data[MQTT_MAX_PACKET_SIZE];
-		uint32_t device_data_length = 2 + incomming_topic_name.length() + incomming_payload.length();
+		uint32_t device_data_length = 4 + incomming_topic_name.length() + incomming_payload.length() + 1;	// +1 za vlozeny '\0' mezi topicName a payload
 
-		device_data[0] = incomming_topic_name.length();
-		device_data[1] = incomming_payload.length();
+		// Pripravim si delky jednotlivych casti.
+		device_data[0] = (uint8_t) ((incomming_topic_name.length() >> 8) & 0xFF);   // MSB
+		device_data[1] = (uint8_t) ((incomming_topic_name.length() >> 0) & 0xFF);   // LSB
+		device_data[2] = (uint8_t) ((incomming_payload.length() >> 8) & 0xFF);   // MSB
+		device_data[3] = (uint8_t) ((incomming_payload.length() >> 0) & 0xFF);   // LSB
 
-		memcpy(device_data+2, incomming_topic_name.c_str(), incomming_topic_name.length());
-		memcpy(device_data+2+incomming_topic_name.length(), incomming_payload.c_str(), incomming_payload.length());
 
+		// Prekopiruju topicName a payload do spolecne promenne.
+		memcpy(device_data + 4, incomming_topic_name.c_str(), incomming_topic_name.length());
+		device_data[4 + incomming_topic_name.length()] = '\0';	// Pridam si ukoncovaci znak.
+		memcpy(device_data + 4 + incomming_topic_name.length() + 1, incomming_payload.c_str(), incomming_payload.length());	// +1 za vlozeny '\0' mezi topicName a payload
+
+		// Necham to odeslat pres protokol.
 		Byzance::device_outcomming_message(device_fullID, device_data, device_data_length);
-
-		/*
-		 * V TETO CHVÍLI JE V device_fullID ulozeno plne ID
-		 */
-
 	} else {
 		// v teto chvíli neni v device_fullID ulozeno nic
 		// muze to byt napr. kvuli tomu, ze v topicu vubec nebylo uvedeno
 		ByzanceLogger::debug("device_fullID=error");
 	}
-
 }
 
+
 /*
- * Do tohoto callbacku skoci program, pokud je serializovana zprava pro device a ceka na odeslani
+ * Do tohoto callbacku skoci program, pokud je serializovana MQTT zprava pro Device a ceka na odeslani do Device
  */
 void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len){
-	int16_t sShortId;
+	uint16_t usShortId;
 
-	ByzanceLogger::debug("Full ID=%s, payload_len=%d\n", fullID, len);
+	ByzanceLogger::debug("[MQTT] Full ID=%s, payload_len=%d\n", fullID, len);
+	/*ByzanceLogger::debug("YYY: ", msg);
 
+	for(uint16_t i = 0; i < len; i++){
+		ByzanceLogger::debug("%c, ", msg[i]);
+	}
+	ByzanceLogger::debug("\n");*/
 
 	if(fullID == NULL){
 		return;
 	}
-	sShortId = _dev_list->get_short_id(fullID);
-	_pBus->SendData((uint8_t *) msg, len, (uint16_t) sShortId);
+	usShortId = _dev_list->get_short_id(fullID);
+	Byzance::_pBus->SendData(msg, len, usShortId);
 }
 
-/*
- * Do tohoto callbacku skoci program, pokud prisla zprava z device a je treba ji serializovat do MQTT syntaxe a poslat brokerovi
- */
-void Byzance::device_incomming_message(char* fullID, uint8_t* data, uint32_t len){
-	ByzanceLogger::debug("1\n");
 
+/**
+ * Do tohoto callbacku skoci program, pokud prisla zprava z Device do Yody a je treba ji serializovat do MQTT syntaxe a poslat brokerovi
+ *
+ * @param fullID 	FullID device, od ktereho zprava prisla.
+ * @param data 		Data prijmuta od device (interne jde o strukturu, kde jsou v prvnich bytech ulozeny delky payload a topic name)
+ */
+void Byzance::device_incomming_message(char* fullID, uint8_t* data){
     char response_topic_name[MQTT_MAX_TOPIC_SIZE];
 	char response_payload[MQTT_MAX_PAYLOAD_SIZE];
+	uint16_t usTopicLen = (data[0] << 8) + data[1];
+	uint16_t usPayloadLen = (data[2] << 8) + data[3];
 
-	ByzanceLogger::debug("2\n");
-	// defaultní odchozí payload je OK
-	memcpy(response_payload, (const char*) data, (size_t) len);
-	ByzanceLogger::debug("3\n");
-	response_payload[len] = '\0';
+	ByzanceLogger::debug("[MQTT] topicName=%dB, payload=%dB\n", usTopicLen, usPayloadLen);
 
+	// Vytvorim topis (topic name jsou ascii znaky, muzu si dovolit sprintf atp.)
+	sprintf(response_topic_name, "yoda_%s/device_out/%s", Byzance::_fullID, fullID); 	// Prvni cast topicu
+	strncat(response_topic_name, (const char *) &data[4], usTopicLen);	// Pripojim cast topicu z device
 
-	ByzanceLogger::debug("yoda full id=%s, dev full id=%s\n",  Byzance::_fullID, fullID);
+	// Vytvorim payload.
+	memcpy(response_payload, &data[4 + usTopicLen + 1], usPayloadLen);	// +1, ptz mezi topicName a payload je '\0'
+	response_payload[usPayloadLen] = '\0';
 
-	sprintf(response_topic_name, "yoda_%s/device_out/%s/%s", Byzance::_fullID, fullID, "viktor_topic");
-	ByzanceLogger::debug("response_topic_name=%s\n", response_topic_name);
-	ByzanceLogger::debug("response_payload=%s\n", response_payload);
-
-	ByzanceLogger::debug("4\n");
-	Byzance::_client->publish(response_topic_name, response_payload, len, MQTT::QOS1);
-
-	ByzanceLogger::debug("5\n");
+	// Poslu MQTT ven z Yody
+	Byzance::_client->publish(response_topic_name, response_payload, usPayloadLen, MQTT::QOS1);
 }
 
 #endif

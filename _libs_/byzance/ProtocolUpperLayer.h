@@ -300,9 +300,9 @@ protected:
 				_psID->ucState = ID_YODA_STEP_2;
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_protocol->SendData((uint8_t *)ucBuff, FULL_ID_LENGTH + 3, SHORT_ID_BROADCAST, TYPE_EXCHANGE_ID);
+				_protocol->SendData((uint8_t *)ucBuff, FULL_ID_LENGTH + 3, SHORT_ID_DEV_DEF, TYPE_EXCHANGE_ID);
 
-				BUSDBG_UPP("[YODA] Odeslano full (%s) + vygenerovano short ID (0x%04X), addr=0x%04X\n", _psID->pcID, (int16_t)_psID->sShortID, SHORT_ID_BROADCAST);
+				BUSDBG_UPP("[YODA] Odeslano full (%s) + vygenerovano short ID (0x%04X), addr=0x%04X\n", _psID->pcID, (int16_t)_psID->sShortID, SHORT_ID_DEV_DEF);
 #endif
 				break;
 

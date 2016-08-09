@@ -5,6 +5,15 @@
 #include <string>
 #include <vector>
 
+
+#define MQTT_MAX_TOPIC_SIZE		128
+#define MQTT_MAX_PAYLOAD_SIZE	256
+#define MQTT_MAX_OVERHEAD_SIZE	10
+#define MQTT_MAX_PACKET_SIZE 	MQTT_MAX_TOPIC_SIZE + MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_OVERHEAD_SIZE
+
+
+
+
 /*
  * Used for determining FULL ID
  */
