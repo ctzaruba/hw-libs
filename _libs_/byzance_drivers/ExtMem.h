@@ -62,6 +62,10 @@ class ExtMem{
 		static inline uint32_t calculate_sector_begin(uint32_t address);
 		static inline uint32_t calculate_page_begin(uint32_t address);
 
+		static uint32_t get_subsector_size(void);
+		static uint32_t get_sector_size(void);
+		static uint32_t get_page_size(void);
+
 		static bool check_ok(void);
 
 	protected:

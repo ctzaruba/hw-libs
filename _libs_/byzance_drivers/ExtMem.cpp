@@ -360,6 +360,33 @@ inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
 }
 
 /**
+  * @brief  This function determines subsector size of flash memory
+  * @param  none
+  * @retval subsector size in bytes
+  */
+uint32_t ExtMem::get_subsector_size(void){
+	return _spi_settings->subsector_size;
+}
+
+/**
+  * @brief  This function determines sector size of flash memory
+  * @param  none
+  * @retval sector size in bytes
+  */
+uint32_t ExtMem::get_sector_size(void){
+	return _spi_settings->sector_size;
+}
+
+/**
+  * @brief  This function determines page size of flash memory
+  * @param  none
+  * @retval page size in bytes
+  */
+uint32_t ExtMem::get_page_size(void){
+	return _spi_settings->page_size;
+}
+
+/**
   * @brief  This checks external memory
   * @param  none
   * @retval 0 - ok
