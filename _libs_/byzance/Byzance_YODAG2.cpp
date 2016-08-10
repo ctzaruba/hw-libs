@@ -330,7 +330,7 @@ Byzance_Err_TypeDef Byzance::connect() {
     Byzance::mqtt_send_init_state();
 
     // Start thread
-    Byzance::_mqttThread = new Thread(&Byzance::mqtt_thread, NULL, osPriorityLow, 4096);
+    Byzance::_mqttThread = new Thread(&Byzance::mqtt_thread, NULL, osPriorityLow, 16384);
     Byzance::_httpThread = new Thread(&Byzance::http_thread, NULL, osPriorityLow, 4096);
 #endif
     _sysLedSpeed = 1;

@@ -21,6 +21,7 @@ typedef enum
 } Component_TypeDef;
 
 #include "picojson.h"
+#include "base64.h"
 
 class MQTTClient;
 
