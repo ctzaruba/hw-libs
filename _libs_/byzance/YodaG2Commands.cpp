@@ -4,6 +4,12 @@
 
 void YodaG2Commands::Parse(MQTT::MessageData& md){
 
+	Component_TypeDef component = COMPONENT_UNKNOWN;
+
+	// připraví odchozí json typu objekt
+	picojson::object json_outcomming;
+	json_outcomming["type"] = picojson::value("response");
+
 	ByzanceLogger::debug("COMMAND CALLBACK\n");
 
 	/*
@@ -34,9 +40,69 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 	static uint32_t device_bootloader_crc_counter;
 	static uint32_t device_bootloader_size;
 
+	/*
+	 * Convert topic name and message payload to the string
+	 */
+	string incomming_topic_name	((char*) md.topicName.lenstring.data, 	md.topicName.lenstring.len);
+	string incomming_payload	((char*) md.message.payload, 			md.message.payloadlen);
+
+    char outcomming_topic_name[MQTT_MAX_TOPIC_SIZE];
+
+	/*****************************************************
+	 *****************************************************
+	 ******
+	 ******     PARSE INCOMMING JSON
+	 ******
+	 *****************************************************
+	 *****************************************************/
+    picojson::value json_incomming;
+    const char * s = incomming_payload.c_str();
+    string err = picojson::parse(json_incomming, s, s + strlen(s));
+
+	// there is no error while parsing JSON
+	if(err.empty()){
+
+		// zkontroluje, jesti je JSON object
+		if (json_incomming.is<picojson::object>()) {
+
+			// přečte json object a vypíše do konzole
+			// todo: odstranit
+			const picojson::object& o = json_incomming.get<picojson::object>();
+			for (picojson::object::const_iterator i = o.begin(); i != o.end(); ++i) {
+				ByzanceLogger::debug("   data: %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
+			}
+
+			if(json_incomming.contains("messageId")){
+				goto logic;
+			} else {
+				// incomming json doesn't contain label messageId
+				ByzanceLogger::debug("*** ERROR: missing messageId\n");
+				json_outcomming["status"] = picojson::value("error");
+				json_outcomming["error"] = picojson::value("missing label messageId");
+			}
+
+		} else {
+			// incomming json isn't object
+			json_outcomming["status"] = picojson::value("error");
+			json_outcomming["error"] = picojson::value("json is't object");
+		}
+
+	} else {
+		// incomming json isn't valid
+		ByzanceLogger::debug("*** ERROR: invalid JSON\n");
+		json_outcomming["status"] = picojson::value("error");
+		json_outcomming["error"] = picojson::value("invalid JSON");
+	}
+
+	logic:
+
+	// vložím od ochozího jsonu stejný messageId, jako je příchozí
+	json_outcomming["messageId"] = picojson::value(json_incomming.get("messageId").get<string>().c_str());
+
+	// TODO: následující 3 věci zakomentovat
 	MQTT::Message &message = md.message;
 	string topicName((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
-	//ByzanceLogger::debug("Incoming topic:%s\n", topicName.c_str());
+	ByzanceLogger::debug("Incoming topic:%s\n", topicName.c_str());
 
 	char response_topic_name[MQTT_MAX_TOPIC_SIZE];
 	char response_payload[MQTT_MAX_PAYLOAD_SIZE];
@@ -46,13 +112,14 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 	char subtopic3[MQTT_MAX_TOPIC_SIZE];
 
 	int i = 0;
-	int res = 0;
+	int res2 = 0;
+	int res3 = 0;
 
 	uint32_t flag = 0;
 
 	// načte druhý a třetí level topicu do proměnné
-	res = get_subtopic(topicName, subtopic2, 2);
-	res = get_subtopic(topicName, subtopic3, 3);
+	res2 = get_subtopic(topicName, subtopic2, 2);
+	res3 = get_subtopic(topicName, subtopic3, 3);
 
 	//ByzanceLogger::debug("sub2 = %s\n", subtopic2);
 	//ByzanceLogger::debug("sub3 = %s\n", subtopic3);
@@ -62,22 +129,513 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 	//ByzanceLogger::debug("command=%s ", command.c_str());
 	//ByzanceLogger::debug("data=%.*s\n", message.payloadlen, (char*)message.payload);
 
-	if (strcmp("state", subtopic2) == 0) {
+	/*****************************************************
+	 *
+	 *     TOPIC UPLOAD
+	 *
+	 *****************************************************/
+	if (strcmp("upload", subtopic2) == 0) {
 
-		Byzance::mqtt_send_state();
+		// ve všech třech následujících funkcích je povinný label "component".
+		if(json_incomming.contains("component")){
 
-	} else if (strcmp("restart", subtopic2) == 0){
+			/*
+			 * rozparsuje komponentu
+			 */
+			if(strcmp((char*)json_incomming.get("component").get<string>().c_str(), "yoda_firmware")){
+				component = COMPONENT_YODA_FIRMWARE;
 
-		ByzanceLogger::debug("Restarting\n");
-		wait_ms(200);
-		HAL_NVIC_SystemReset();
+			} else if(strcmp((char*)json_incomming.get("component").get<string>().c_str(), "yoda_bootloader")){
+				component = COMPONENT_YODA_BOOTLOADER;
 
-	} else if (strcmp("device", subtopic2) == 0){
+			} else if(strcmp((char*)json_incomming.get("component").get<string>().c_str(), "yoda_backup")){
+				component = COMPONENT_YODA_BACKUP;
+
+			} else if(strcmp((char*)json_incomming.get("component").get<string>().c_str(), "device_firmware")){
+				component = COMPONENT_DEVICE_FIRMWARE;
+
+			} else if(strcmp((char*)json_incomming.get("component").get<string>().c_str(), "device_bootloader")){
+				component = COMPONENT_DEVICE_BOOTLOADER;
+
+			} else {
+				component = COMPONENT_UNKNOWN;
+			}
+
+			/*****************************************************
+			 *     UPLOAD -> START
+			 *****************************************************/
+			if (strcmp("start", subtopic3) == 0) {
+
+				// povinný label size
+				if(json_incomming.contains("size")){
+
+					switch(component)
+					{
+						case COMPONENT_YODA_FIRMWARE:
+
+							yoda_firmware_size = (uint32_t)json_incomming.get("size").get<double>();
+
+							ByzanceLogger::debug("Receiving %d bytes of yoda_firmware\n", yoda_firmware_size);
+
+							yoda_firmware_crc_counter		= 0;
+							yoda_firmware_crc_calculated	= 0;
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						case COMPONENT_YODA_BOOTLOADER:
+
+							yoda_bootloader_size = (uint32_t)json_incomming.get("size").get<double>();
+
+							ByzanceLogger::debug("Receiving %d bytes of yoda_bootloader\n", yoda_bootloader_size);
+
+							yoda_bootloader_crc_counter		= 0;
+							yoda_bootloader_crc_calculated	= 0;
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						case COMPONENT_YODA_BACKUP:
+
+							yoda_backup_size = (uint32_t)json_incomming.get("size").get<double>();
+
+							ByzanceLogger::debug("Receiving %d bytes of yoda_backup\n", yoda_backup_size);
+
+							yoda_backup_crc_counter		= 0;
+							yoda_backup_crc_calculated	= 0;
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						case COMPONENT_DEVICE_FIRMWARE:
+
+							device_firmware_size = (uint32_t)json_incomming.get("size").get<double>();
+
+							ByzanceLogger::debug("Receiving %d bytes of device_firmware\n", device_firmware_size);
+
+							device_firmware_crc_counter		= 0;
+							device_firmware_crc_calculated	= 0;
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						case COMPONENT_DEVICE_BOOTLOADER:
+
+							device_bootloader_size = (uint32_t)json_incomming.get("size").get<double>();
+
+							ByzanceLogger::debug("Receiving %d bytes of device_bootloader\n", device_bootloader_size);
+
+							device_bootloader_crc_counter		= 0;
+							device_bootloader_crc_calculated	= 0;
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						default:
+
+							ByzanceLogger::debug("*** ERROR: unknown component\n");
+							json_outcomming["status"] = picojson::value("error");
+							json_outcomming["error"] = picojson::value("unknown component");
+					}
+
+				// chybí label size
+				} else {
+					ByzanceLogger::debug("*** ERROR: missing label 'size'\n");
+					json_outcomming["status"] = picojson::value("error");
+					json_outcomming["error"] = picojson::value("missing label 'size'");
+				}
+
+
+			/*****************************************************
+			 *     UPLOAD -> END
+			 *****************************************************/
+			} else if (strcmp("end", subtopic3) == 0) {
+
+				switch(component)
+				{
+					case COMPONENT_YODA_FIRMWARE:
+
+						ByzanceLogger::debug("Finishing yoda_firmware\n");
+
+						json_outcomming["status"] = picojson::value("ok");
+
+						break;
+
+					case COMPONENT_YODA_BOOTLOADER:
+
+						ByzanceLogger::debug("Finishing yoda_bootloader\n");
+
+						json_outcomming["status"] = picojson::value("ok");
+
+						break;
+
+					case COMPONENT_YODA_BACKUP:
+
+						ByzanceLogger::debug("Finishing yoda_backup\n");
+
+						json_outcomming["status"] = picojson::value("ok");
+
+						break;
+
+					case COMPONENT_DEVICE_FIRMWARE:
+
+						ByzanceLogger::debug("Finishing device_firmware\n");
+
+						json_outcomming["status"] = picojson::value("ok");
+
+						break;
+
+					case COMPONENT_DEVICE_BOOTLOADER:
+
+						ByzanceLogger::debug("Finishing device_bootloader\n");
+
+						json_outcomming["status"] = picojson::value("ok");
+
+						break;
+
+					default:
+
+						ByzanceLogger::debug("*** ERROR: unknown component\n");
+						json_outcomming["status"] = picojson::value("error");
+						json_outcomming["error"] = picojson::value("unknown component");
+				}
+
+			/*****************************************************
+			 *     UPLOAD -> DATA
+			 *****************************************************/
+			} else if (strcmp("data", subtopic3) == 0) {
+
+				// povinný label part
+				if(json_incomming.contains("part") && json_incomming.contains("size")){
+					json_outcomming["status"] = picojson::value("ok");
+
+					uint32_t part_index = 0;
+					uint32_t part_size = 0;
+					uint32_t part_crc_received = 0;
+					uint32_t part_crc_calculated = 0;
+
+					part_index	= (uint32_t)json_incomming.get("part").get<double>();
+					part_size	= (uint32_t)json_incomming.get("size").get<double>();
+
+					if(json_incomming.contains("crc")){
+						part_crc_received = (uint32_t)json_incomming.get("CRC").get<double>();
+
+						// prepocita CRC konkretniho packetu
+						for(i=0; i<part_size; i++){
+							part_crc_calculated+=((char*)message.payload)[i];;
+						}
+
+						ByzanceLogger::debug("Calculated CRC of part = %08X\n", part_crc_calculated);
+					}
+
+					switch(component)
+					{
+						case COMPONENT_YODA_FIRMWARE:
+
+							ByzanceLogger::debug("Receiving part %d of yoda_firmware with size %d\n", part_index, part_size);
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						case COMPONENT_YODA_BOOTLOADER:
+
+							ByzanceLogger::debug("Receiving part %d of yoda_bootloader with size %d\n", part_index, part_size);
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						case COMPONENT_YODA_BACKUP:
+
+							ByzanceLogger::debug("Receiving part %d of yoda_backup with size %d\n", part_index, part_size);
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						case COMPONENT_DEVICE_FIRMWARE:
+
+							ByzanceLogger::debug("Receiving part %d of device_firmware with size %d\n", part_index, part_size);
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						case COMPONENT_DEVICE_BOOTLOADER:
+
+							ByzanceLogger::debug("Receiving part %d of device_bootloader with size %d\n", part_index, part_size);
+
+							json_outcomming["status"] = picojson::value("ok");
+
+							break;
+
+						default:
+
+							ByzanceLogger::debug("*** ERROR: unknown component\n");
+							json_outcomming["status"] = picojson::value("error");
+							json_outcomming["error"] = picojson::value("unknown component");
+					}
+
+				// chybí label part
+				} else {
+					ByzanceLogger::debug("*** ERROR: missing label 'part'\n");
+					json_outcomming["status"] = picojson::value("error");
+					json_outcomming["error"] = picojson::value("missing label 'part'");
+				}
+
+			}
+
+		// missing label 'component'
+		} else {
+	    	ByzanceLogger::debug("*** ERROR: missing label 'component'\n");
+	    	json_outcomming["status"] = picojson::value("error");
+	    	json_outcomming["error"] = picojson::value("missing label 'component'");
+
+		}
+
+	/*****************************************************
+	 *
+	 *     TOPIC UPDATE
+	 *
+	 *****************************************************/
+	} else if (strcmp("update", subtopic2) == 0) {
+
+		// povinný label "component"
+		if(json_incomming.contains("component")){
+
+			/*****************************************************
+			 *     UPDATE -> YODA_FIRMWARE
+			 *****************************************************/
+			if(strcmp((char*)json_incomming.get("device").get<string>().c_str(), "yoda_firmware") == 0){
+				ByzanceLogger::debug("*** updating yoda_firmware\n");
+
+			/*****************************************************
+			 *     UPDATE -> YODA_BOOTLOADER
+			*****************************************************/
+			} else if(strcmp((char*)json_incomming.get("device").get<string>().c_str(), "yoda_bootloader") == 0){
+				ByzanceLogger::debug("*** updating yoda_bootloader\n");
+
+			/*****************************************************
+			 *     UPDATE -> YODA_BACKUP
+			 *****************************************************/
+			} else if(strcmp((char*)json_incomming.get("device").get<string>().c_str(), "yoda_backup") == 0){
+				ByzanceLogger::debug("*** updating yoda_backup\n");
+
+			/*****************************************************
+			 *     UPDATE -> DEVICE_BOOTLOADER
+			*****************************************************/
+			} else if(strcmp((char*)json_incomming.get("device").get<string>().c_str(), "device_bootloader") == 0){
+				ByzanceLogger::debug("*** updating device_bootloader\n");
+
+				// povinný label device
+				if(json_incomming.contains("device")){
+					json_outcomming["status"] = picojson::value("ok");
+
+				// missing label 'device'
+				} else {
+					ByzanceLogger::debug("*** ERROR: missing label 'device'\n");
+					json_outcomming["status"] = picojson::value("error");
+					json_outcomming["error"] = picojson::value("missing label 'device'");
+				}
+
+			/*****************************************************
+			 *     UPDATE -> DEVICE_FIRMWARE
+			*****************************************************/
+			} else if(strcmp((char*)json_incomming.get("device").get<string>().c_str(), "device_firmware") == 0){
+				ByzanceLogger::debug("*** updating device_firmware\n");
+
+				// povinný label device
+				if(json_incomming.contains("device")){
+					json_outcomming["status"] = picojson::value("ok");
+
+				// missing label 'device'
+				} else {
+					ByzanceLogger::debug("*** ERROR: missing label 'device'\n");
+					json_outcomming["status"] = picojson::value("error");
+					json_outcomming["error"] = picojson::value("missing label 'device'");
+				}
+
+			/*****************************************************
+			 *     ***** UPDATE -> COMPONENT ERROR *****
+			*****************************************************/
+			} else {
+				ByzanceLogger::debug("*** ERROR: unknown component\n");
+				json_outcomming["status"] = picojson::value("error");
+				json_outcomming["error"] = picojson::value("unknown component");
+			}
+
+			json_outcomming["status"] = picojson::value("ok");
+
+		// chybí jeden z povinných labelů
+		} else {
+	    	ByzanceLogger::debug("*** ERROR: missing label 'component'\n");
+	    	json_outcomming["status"] = picojson::value("error");
+	    	json_outcomming["error"] = picojson::value("missing labels");
+		}
+
+	/*****************************************************
+	 *
+	 *     TOPIC DEVICE
+	 *
+	 *****************************************************/
+	} else if (strcmp("device", subtopic2) == 0) {
+
+		// ve všech třech následujících funkcích je povinný label "device".
+		if(json_incomming.contains("device")){
+
+			/*****************************************************
+			 *     DEVICE -> ADD
+			 *****************************************************/
+			if (strcmp("add", subtopic3) == 0) {
+
+				int16_t short_id = 0;
+				short_id = Byzance::_dev_list->add_device((char*)json_incomming.get("device").get<string>().c_str(), 1);
+
+				// error
+				if(short_id<0){
+					ByzanceLogger::debug("Adding of device %s failed\n", (char*)json_incomming.get("device").get<string>().c_str());
+					json_outcomming["status"] = picojson::value("error");
+					json_outcomming["error"] = picojson::value("add failed");
+
+				// adding successful
+				} else {
+					ByzanceLogger::debug("Adding of device %s sucessed, short id = %d\n", (char*)json_incomming.get("device").get<string>().c_str(), short_id);
+
+					// todo: sem ještě přidat kontrolu, jestli zařízení už existuje, nebo neexistovalo a přidává se jako nové
+					json_outcomming["status"] = picojson::value("ok");
+					json_outcomming["result"] = picojson::value("new");
+				}
+
+			/*****************************************************
+			 *     DEVICE -> REMOVE
+			 *****************************************************/
+			} else if (strcmp("remove", subtopic3) == 0) {
+
+				int16_t res = 0;
+				res = Byzance::_dev_list->remove_device((char*)json_incomming.get("device").get<string>().c_str());
+
+				// error
+				if(res<=0){
+					ByzanceLogger::debug("Removing device %s failed\n", json_incomming.get("device").get<string>().c_str());
+					json_outcomming["status"] = picojson::value("error");
+					json_outcomming["error"] = picojson::value("remove failed");
+
+				} else {
+					ByzanceLogger::debug("Removing device %s sucessed\n", json_incomming.get("device").get<string>().c_str());
+					json_outcomming["status"] = picojson::value("ok");
+					json_outcomming["result"] = picojson::value("removed");
+
+				}
+
+			/*****************************************************
+			 *     DEVICE -> GET
+			 *****************************************************/
+			} else if (strcmp("get", subtopic3) == 0) {
+
+				// argument má 24 bytů == očekávám pravděpodobně full id
+				if(json_incomming.get("device").get<string>().length()==24){
+
+					json_outcomming["status"] = picojson::value("ok");
+
+				// argument má míň než 24 bytů == očekávám pravděpodobně short id
+				} else if(json_incomming.get("device").get<string>().length()<24){
+
+					json_outcomming["status"] = picojson::value("ok");
+
+				// argument má víc než 24 bytů == chyba
+				} else {
+
+					ByzanceLogger::debug("Invalid get argument\n");
+					json_outcomming["status"] = picojson::value("error");
+					json_outcomming["error"] = picojson::value("invalid argument");
+
+				}
+
+			}
+
+		// pokud neexistuje label "device", vrátí se chyba
+		} else {
+
+			json_outcomming["status"] = picojson::value("error");
+			json_outcomming["error"] = picojson::value("missing device label");
+
+		}
+
+	/*****************************************************
+	 *
+	 *     TOPIC SYSTEM
+	 *
+	 *****************************************************/
+	} else if (strcmp("system", subtopic2) == 0) {
+
+		/*****************************************************
+		 *     SYSTEM -> RESTART
+		 *****************************************************/
+		if (strcmp("restart", subtopic3) == 0){
+
+			json_outcomming["status"] = picojson::value("ok");
+
+			ByzanceLogger::debug("Restarting\n");
+			wait_ms(200);
+			HAL_NVIC_SystemReset();
+
+		/*****************************************************
+		 *     SYSTEM -> PING
+		 *****************************************************/
+		} else if (strcmp("ping", subtopic3) == 0){
+
+			ByzanceLogger::debug("Ping\n");
+
+			json_outcomming["status"] = picojson::value("ok");
+		}
+
+	/*****************************************************
+	 *
+	 *     ***** TOPIC ERROR *****
+	 *
+	 *****************************************************/
+	} else {
+
+		// unknown subtopic
+    	ByzanceLogger::debug("*** ERROR: unknown subtopic\n");
+    	json_outcomming["status"] = picojson::value("error");
+    	json_outcomming["error"] = picojson::value("unknown subtopic");
+	}
+
+	/*****************************************************
+	 *****************************************************
+	 ******
+	 ******     SERIALIZE OUTCOMMING RESPONSE
+	 ******
+	 *****************************************************
+	 *****************************************************/
+	string str = picojson::value(json_outcomming).serialize();
+	ByzanceLogger::debug("serialized content = %s\r\n" , str.c_str());
+
+	// topic má jenom subtopic level 2, ale nikoliv level 3
+	if((res2==0) && (res3)){
+		sprintf(outcomming_topic_name, "yoda_%s/commands_out/%s", Byzance::_fullID, subtopic2);
+
+	// topic má subtopic level 2 i subtopic level 3
+	} else if((res2==0) && (res3==0)){
+		sprintf(outcomming_topic_name, "yoda_%s/commands_out/%s/%s", Byzance::_fullID, subtopic2, subtopic3);
+	}
+
+	Byzance::_client->publish(outcomming_topic_name, (char*)str.c_str(), str.length(), MQTT::QOS1);
+
+#ifdef AKTUALNE_NEPOUZITO
+	if (strcmp("device", subtopic2) == 0){
 
 		string received_payload((char*) message.payload, message.payloadlen);
 
 		// prida novy device
-		if (strcmp("set", subtopic3) == 0){
+		if (strcmp("add", subtopic3) == 0){
 
 			// todo: vyřešit varianty,
 			//- kdy se zařízení přidá v pořádku (nikdy v listu nebylo)
@@ -168,19 +726,6 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 				sprintf(response_payload, full_id);
 				ByzanceLogger::debug("Device[%d] = %s\n", pos, full_id);
 			}
-
-			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
-			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
-
-		// zjisti pocet zarizeni, se kteryma se ma bavit
-		} if (strcmp("get_devcounter", subtopic3) == 0){
-
-			ByzanceLogger::debug("Getting devcounter\n");
-
-			uint32_t len = 0;
-			len = Byzance::_dev_list->list_length();
-			sprintf(response_payload, "%d", len);
-			ByzanceLogger::debug("len = %d\n", len);
 
 			snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/command_out/device/%s", Byzance::_fullID, subtopic3);
 			Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
@@ -498,6 +1043,7 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 
 		Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 	}
+#endif // nepouzito
 
 
 }

@@ -338,6 +338,7 @@ Byzance_Err_TypeDef Byzance::connect() {
     return BYZANCE_OK;
 }
 
+/*
 void Byzance::mqtt_send_state() {
     char topicName[MQTT_MAX_TOPIC_SIZE];
     snprintf(topicName, sizeof(topicName), "yoda_%s/command_out/state", Byzance::_fullID);
@@ -346,6 +347,7 @@ void Byzance::mqtt_send_state() {
     ByzanceLogger::debug("Send message with payload=%s to topic=%s\n", payload, topicName);
     Byzance::_client->publish(topicName, payload, strlen(payload), MQTT::QOS1);
 }
+*/
 
 void Byzance::mqtt_send_init_state() {
     char topicName[MQTT_MAX_TOPIC_SIZE];

@@ -10,6 +10,18 @@
 #include "MQTTClient.h"
 #include "extmem_config.h"
 
+typedef enum
+{
+	COMPONENT_UNKNOWN			= 0,
+	COMPONENT_YODA_FIRMWARE		= 1,
+	COMPONENT_YODA_BOOTLOADER	= 2,
+	COMPONENT_YODA_BACKUP		= 3,
+	COMPONENT_DEVICE_FIRMWARE	= 4,
+	COMPONENT_DEVICE_BOOTLOADER	= 5
+} Component_TypeDef;
+
+#include "picojson.h"
+
 class MQTTClient;
 
 class YodaG2Commands {
