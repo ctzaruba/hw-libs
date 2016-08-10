@@ -29,15 +29,15 @@
 #define picojson_h
 
 #include <algorithm>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <cstddef>
-#include <iostream>
+//#include <cstdio>
+//#include <cstdlib>
+//#include <cstring>
+//#include <cstddef>
+//#include <iostream>
 #include <iterator>
-#include <limits>
+//#include <limits>
 #include <map>
-#include <stdexcept>
+//#include <stdexcept>
 #include <string>
 #include <vector>
 #include <utility>
