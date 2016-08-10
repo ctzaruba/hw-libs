@@ -26,7 +26,7 @@
 #define ID_DEV_STEP_2		((uint8_t)2)
 
 #define	ID_REPEAT_PERIOD	((int32_t)5000)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT	((uint8_t)5)
+#define	ID_REPEAT_ATTEMPT	((uint8_t)1)
 
 
 extern DigitalOut		ledRed;
@@ -42,7 +42,9 @@ typedef struct IDStruct{
 	uint8_t 	pcID[45];
 	int16_t		sShortID;
 	uint8_t		ucExchangeComplete;
+	FunctionPointerArg1<void, char*> 	pfCallbackNewDevFound;
 }IDStructTypeDef;
+
 
 
 typedef struct BinDevStruct{
@@ -97,7 +99,7 @@ public:
 
 
 
-
+#if defined(TARGET_BYZANCE_YODAG2)
 	/**
 	 * Funkce predava pointer na sdileny list zarizeni v Yodovi.
 	 * List se sdili napric ruznymi interfacy (rs485/wrls).
@@ -105,7 +107,7 @@ public:
 	 * @param Pointer na vytvoreny list.
 	 * @return 0 kdyz pointer ok, 1 kdyz pointer byl NULL
 	 */
-#if defined(TARGET_BYZANCE_YODAG2)
+
 	uint8_t attach_dev_list(DevList * psDevList){
 		if(psDevList != NULL){
 			this->psDevList = psDevList;
@@ -113,6 +115,17 @@ public:
 		}
 		return 1;
 	}
+
+
+	/**
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni ShortID
+	 */
+	template<typename Tloc>
+	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
+		_psID->pfCallbackNewDevFound.attach(object, member);
+	}
+
+
 #endif
 
 	/**
@@ -339,6 +352,10 @@ protected:
 				_psID->sShortID = ((uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 1] << 8) + (uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 2];
 				BUSDBG_UPP("[YODA] Yoda zpetne prijal full + short ID=0x%04X (%dB)\n", (int16_t)_psID->sShortID, _protocol->sItf.ulRxDataLen);
 				BUSDBG_UPP("[YODA] >>> Enemurace uspesne ukoncena.\n");
+				_psID->pfCallbackNewDevFound.call((char *)_psID->pcID);
+				BUSDBG_UPP("[YODA] FIXME callback se zavolal.\n");	// Registrace neni hotova
+
+
 #endif
 				break;
 			default:

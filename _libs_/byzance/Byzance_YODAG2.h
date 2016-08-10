@@ -39,6 +39,9 @@
 
 #include "SerialProtocol.h"
 
+#include "ProtocolBasePckt.h"
+#include "ProtocolBasePcktBuff.h"
+
 #include "support_functions.h"
 
 
@@ -60,7 +63,6 @@ class SerialProtocol;
 class Byzance {
 
 public:
-
 	static Byzance_Err_TypeDef connect();            
    
 	/*

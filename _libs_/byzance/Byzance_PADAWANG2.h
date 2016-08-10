@@ -10,6 +10,8 @@
 //#include "Protocol.h"
 //#include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
+#include "ProtocolBasePckt.h"
+#include "ProtocolBasePcktBuff.h"
 //FIXME #include "WirelessProtocol.h"
 
 class SerialProtocol;
