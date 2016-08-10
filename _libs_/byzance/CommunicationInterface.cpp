@@ -11,8 +11,8 @@
 		}
 		BUSDBG_CB((const char*)"%\n\r");
 
-		BUSDBG_CB("Src Short ID=%d, Src Full ID: %s\n", Byzance::_pBus->psItf->usSrcID, Byzance::_dev_list->get_full_id(Byzance::_pBus->psItf->usSrcID));
-		BUSDBG_CB("[Protocol] Data (len=%d): %s\n", Byzance::_pBus->psItf->ulRxDataLen, Byzance::_pBus->psItf->pucRxData);
+		//BUSDBG_CB("Src Short ID=%d, Src Full ID: %s\n", Byzance::_pBus->psItf->usSrcID, Byzance::_dev_list->get_full_id(Byzance::_pBus->psItf->usSrcID));
+		//BUSDBG_CB("[Protocol] Data (len=%d): %s\n", Byzance::_pBus->psItf->ulRxDataLen, Byzance::_pBus->psItf->pucRxData);
 
 		// Zavolam si obsluhu MQTT a predam od device prijata data.
 		Byzance::device_incomming_message(
@@ -47,6 +47,10 @@
 		BUSDBG_CB((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
 	}
 
+
+	void pokusny_callback(char *){
+		BUSDBG_CB("pokusny_callback jede\n");
+	}
 
 	//FIXME odkomentovat
 	/*

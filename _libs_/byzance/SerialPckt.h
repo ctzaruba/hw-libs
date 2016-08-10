@@ -22,8 +22,73 @@
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "Protocol.h"
+#include "ProtocolBasePckt.h"
 
 
+class SerialPckt : public Serial{
+protected:
+	DigitalOut 					*_dir;
+	ProtocolBasePckt 			_uBasePckt;
+
+
+public:
+	PcktStructTypeDef 			sPckt;
+	ProtocolTimeout 			*pTout;
+	volatile uint8_t			ucTxActive, ucState;
+
+
+	// Konstruktor tridy
+	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir) : Serial(tx, rx){
+		Serial::baud(uiBaudrate);
+		Serial::attach(this, &SerialPckt::ISR, Serial::RxIrq);
+		pTout = tout;
+		_dir = new DigitalOut(dir, RS485_RX); // Pin Rx/Tx pro rs485
+
+
+	}
+
+	/**
+	 * Tx ISR je problematicke.. featura seriovky writeable se nehodi, protoze hlasi volnou seriovku o jeden byte drive.
+	 */
+	void SendPckt(uint8_t * pcData, uint16_t uiLength) {
+		_dir->write(RS485_TX);
+		for (uint16_t i = 0; i < uiLength; i++){
+			Serial::putc((int)pcData[i]);
+			while(Serial::writeable() == 0){};
+		}
+		wait_us(150);
+		_dir->write(RS485_RX);
+	}
+
+
+
+    void ISR(void){
+    	if((ucTxActive == 1) || (ucState != 0)){
+			// Vyzvednu znak a tim smazu HW ISR flag.
+			if(_uBasePckt.add_byte(Serial::getc()) == 1){
+				//BUSDBG_PCKT("ISR: bDestID=0x%04x, bSrcID=0x%04x\n", _uBasePckt.get_pckt()->pckt.bDestID, _uBasePckt.get_pckt()->pckt.bSrcID);
+
+				// Packet si ulozim.
+				sPckt.NewBuffPtrISR->add(_uBasePckt.get_pckt());
+				//BUSDBG_PCKT("ZAMRZ 1\n");
+
+				// Oznacim pckt za prazdny a muzu sbirat dalsi data.
+				_uBasePckt.clear();
+				//BUSDBG_PCKT("ZAMRZ 2\n");
+			}
+
+			pTout->lRxTout = pTout->read_ms();
+			//BUSDBG_PCKT("ZAMRZ 2bb\n");
+    	}
+	}
+
+};
+
+
+
+
+
+#ifdef old_serial_pckt
 // ROZSIRENA TRIDA Serial embedu
 class SerialPckt : public Serial{
 protected:
@@ -186,7 +251,7 @@ public:
 
 
 };
-
+#endif
 
 #endif /* SERIALPCKT_H */
 

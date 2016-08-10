@@ -27,6 +27,8 @@
 	void UartWrls_CallbackOverFlow(void);
 	void UartWrls_CallbackTxFailed(void);
 
+	void pokusny_callback(char *);
+
 #elif defined(TARGET_BYZANCE_BUSKITG2)
 	//extern SerialProtocol Bus1;
 	void BusRs485_CallbackRxFinished(void);

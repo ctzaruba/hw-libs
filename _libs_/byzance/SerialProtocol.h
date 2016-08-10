@@ -69,6 +69,14 @@ public:
     uint8_t AttachDevList(DevList * psDevList){
     	return pUpLayer->attach_dev_list(psDevList);
     }
+
+	/**
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni ShortID
+	 */
+	template<typename Tloc>
+	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
+		pUpLayer->AttachNewDevFound(object, member);
+	}
 #endif
     /**
      * Callback pro navazani meho sdileneho short ID
