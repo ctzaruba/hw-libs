@@ -22,6 +22,7 @@ typedef enum
 
 #include "picojson.h"
 #include "base64.h"
+#include <math.h> // round()
 
 class MQTTClient;
 

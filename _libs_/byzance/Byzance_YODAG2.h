@@ -20,7 +20,9 @@
 #define MQTTCLIENT_QOS1 1
 #define MQTTCLIENT_QOS2 0
 
-
+/*
+ * zobrazovat  zprávy o MQTT typu "Rc 0 from sending packet PUBLISH dup 0, QoS 1, retained 0, packet id 14, topic xxx, payload length 55, payload ..."
+ */
 #define MQTT_DEBUG 1
 
 #define DEBUG ByzanceLogger::debug
@@ -54,6 +56,16 @@
 #define ENABLE_ETH_CONNECTION						1
 #define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
 #define ENABLE_LED_SYS 								1
+
+/*
+ * vypíše příchozí nebo odchozí json do konzole
+ */
+#define ENABLE_JSON_CONSOLE							1
+
+/*
+ * vypíše mqtt topic, do kterého to skočilo do konzole
+ */
+#define ENABLE_TOPIC_REPORTING						1
 
 // todo: možná taky vyhodit
 class ByzanceSerializer;

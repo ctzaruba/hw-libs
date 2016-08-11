@@ -112,11 +112,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 	spi_settings.spi_csn		= PD_7;
 
 	rc = Byzance::_extmem->init(&spi_settings);
-	if(rc) {
-		ByzanceLogger::debug("**** Extmem init FAIL *****\n");
-	} else {
-		ByzanceLogger::debug("**** Extmem init OK *****\n");
-	}
 
 	// Protocol:
 	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &sMyShortId);	// Y3 = dir yoda + exp. board
@@ -192,10 +187,10 @@ Byzance_Err_TypeDef Byzance::connect() {
     if((mqtt_username[0] == 0x00)||(mqtt_username[0] == 0xFF)) return BYZANCE_MQTT_CREDENTIAL_ERROR;
     if((mqtt_password[0] == 0x00)||(mqtt_password[0] == 0xFF)) return BYZANCE_MQTT_CREDENTIAL_ERROR;
 
-    ByzanceLogger::debug("YODA IP Address\t= %s\n", Byzance::_ipstack->getEth().getIPAddress());
-    ByzanceLogger::debug("YODA MAC Address\t= %s\n", Byzance::_macAddress);
-    ByzanceLogger::debug("YODA 24B FULL ID\t= %s\n", Byzance::_fullID);
-    ByzanceLogger::debug("BROKER IP:PORT\t= %s:%d\n", hostname, port);
+    ByzanceLogger::info("YODA IP Address\t= %s\n", Byzance::_ipstack->getEth().getIPAddress());
+    ByzanceLogger::info("YODA MAC Address\t= %s\n", Byzance::_macAddress);
+    ByzanceLogger::info("YODA 24B FULL ID\t= %s\n", Byzance::_fullID);
+    ByzanceLogger::info("BROKER IP:PORT\t= %s:%d\n", hostname, port);
     ByzanceLogger::debug("BROKER username\t= %s\n", mqtt_username);
     ByzanceLogger::debug("BROKER password\t= %s\n", mqtt_password);
 
@@ -230,7 +225,7 @@ Byzance_Err_TypeDef Byzance::connect() {
         return BYZANCE_MQTT_CONNECTION_ERROR;
     }
     
-    ByzanceLogger::debug("MQTT connected\n");
+    ByzanceLogger::info("MQTT connected\n");
 
     /*
      * Subscribe to DIGITAL subtopic
@@ -326,6 +321,8 @@ Byzance_Err_TypeDef Byzance::connect() {
         ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
         return BYZANCE_MQTT_SUBSCRIBE_ERROR;
     }
+
+    ByzanceLogger::info("Subscribed to all topics\n");
 
     Byzance::mqtt_send_init_state();
 

@@ -8,8 +8,6 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	picojson::object json_outcomming;
 	json_outcomming["type"] = picojson::value("response");
 
-	ByzanceLogger::debug("INFO CALLBACK\n");
-
 	/*
 	 * Convert topic name and message payload to the string
 	 */
@@ -35,18 +33,22 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 		// zkontroluje, jesti je JSON object
 		if (json_incomming.is<picojson::object>()) {
 
+#if ENABLE_JSON_CONSOLE
 			// přečte json object a vypíše do konzole
-			// todo: odstranit
+			ByzanceLogger::debug("************************************\n");
+			ByzanceLogger::debug("* Incomming JSON:\n");
 			const picojson::object& o = json_incomming.get<picojson::object>();
 			for (picojson::object::const_iterator i = o.begin(); i != o.end(); ++i) {
-				ByzanceLogger::debug("   data: %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
+				ByzanceLogger::debug("* %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
 			}
+			ByzanceLogger::debug("************************************\n");
+#endif
 
 			if(json_incomming.contains("messageId")){
 				goto logic;
 			} else {
 				// incomming json doesn't contain label messageId
-				ByzanceLogger::debug("*** ERROR: missing messageId\n");
+				ByzanceLogger::error("*** ERROR: missing messageId\n");
 				json_outcomming["status"] = picojson::value("error");
 				json_outcomming["error"] = picojson::value("missing label messageId");
 			}
@@ -59,7 +61,7 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 
 	} else {
 		// incomming json isn't valid
-		ByzanceLogger::debug("*** ERROR: invalid JSON\n");
+		ByzanceLogger::error("*** ERROR: invalid JSON\n");
 		json_outcomming["status"] = picojson::value("error");
 		json_outcomming["error"] = picojson::value("invalid JSON");
 	}
@@ -88,6 +90,8 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	if (strcmp("firmware", subtopic2) == 0) {
 		char buffer[100];
 
+		ByzanceLogger::log("matched topic info/firmware\n");
+
 		json_outcomming["status"] = picojson::value("ok");
 		sprintf(buffer, "%s: %d.%d.%d", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_outcomming["version_core"] = picojson::value(buffer);
@@ -105,6 +109,8 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	} else if (strcmp("bootloader", subtopic2) == 0) {
 
 		char buffer[100];
+
+		ByzanceLogger::log("matched topic info/bootloader\n");
 
 		json_outcomming["status"] = picojson::value("ok");
 
@@ -132,6 +138,8 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 
 		char buffer[100];
 
+		ByzanceLogger::log("matched topic info/datetime\n");
+
 		time_t timestamp;
 		time(&timestamp);
 		sprintf(buffer, "%d", (unsigned int)timestamp);
@@ -146,11 +154,10 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	 *****************************************************/
 	} else if (strcmp("device_counter", subtopic2) == 0) {
 
-		char buffer[100];
-		sprintf(buffer, "%d", (unsigned int)Byzance::_dev_list->list_length());
+		ByzanceLogger::log("matched topic info/device_counter\n");
 
 		json_outcomming["status"] = picojson::value("ok");
-		json_outcomming["device_counter"] = picojson::value(buffer);
+		json_outcomming["device_counter"] = picojson::value((double)(Byzance::_dev_list->list_length()));
 
 	/*****************************************************
 	 *
@@ -160,13 +167,15 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	} else if (strcmp("autobackup", subtopic2) == 0) {
 		uint32_t autobackup;
 
+		ByzanceLogger::log("matched topic info/autobackup\n");
+
 		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
 		json_outcomming["status"] = picojson::value("ok");
 		if(autobackup){
-			json_outcomming["autobackup"] = picojson::value("on");
+			json_outcomming["autobackup"] = picojson::value(true);
 		} else {
-			json_outcomming["autobackup"] = picojson::value("off");
+			json_outcomming["autobackup"] = picojson::value(false);
 		}
 
 	/*****************************************************
@@ -175,6 +184,9 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	 *
 	 *****************************************************/
 	} else if (strcmp("state", subtopic2) == 0) {
+
+		ByzanceLogger::log("matched topic info/state\n");
+
 		json_outcomming["status"] = picojson::value("ok");
 		json_outcomming["state"] = picojson::value("running");
 
@@ -184,6 +196,9 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	 *
 	 *****************************************************/
 	} else if (strcmp("mqtt_debug", subtopic2) == 0) {
+
+		ByzanceLogger::log("matched topic info/mqtt_debug\n");
+
 		json_outcomming["status"] = picojson::value("ok");
 		json_outcomming["mqtt_debug"] = picojson::value("NOT IMPLEMENTED YET");
 
@@ -193,6 +208,9 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	 *
 	 *****************************************************/
 	} else if (strcmp("mqtt_debug_level", subtopic2) == 0) {
+
+		ByzanceLogger::log("matched topic info/mqtt_debug_level\n");
+
 		json_outcomming["status"] = picojson::value("ok");
 		json_outcomming["mqtt_debug"] = picojson::value("NOT IMPLEMENTED YET");
 
@@ -203,7 +221,7 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	 *****************************************************/
 	} else {
 		// unknown subtopic
-		ByzanceLogger::debug("*** ERROR: unknown subtopic\n");
+		ByzanceLogger::error("ERROR unknown subtopic in info\n");
 		json_outcomming["status"] = picojson::value("error");
 		json_outcomming["error"] = picojson::value("unknown subtopic");
 	}
@@ -215,8 +233,16 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	 ******
 	 *****************************************************
 	 *****************************************************/
+
 	string str = picojson::value(json_outcomming).serialize();
-	ByzanceLogger::debug("serialized content = %s\r\n" , str.c_str());
+#if ENABLE_JSON_CONSOLE
+	ByzanceLogger::debug("************************************\n");
+	ByzanceLogger::debug("* Outcomming JSON:\n");
+	for (picojson::object::const_iterator i = json_outcomming.begin(); i != json_outcomming.end(); ++i) {
+		ByzanceLogger::debug("* %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
+	}
+	ByzanceLogger::debug("************************************\n");
+#endif
 
 	sprintf(outcomming_topic_name, "yoda_%s/info_out/%s", Byzance::_fullID, subtopic2);
 	Byzance::_client->publish(outcomming_topic_name, (char*)str.c_str(), str.length(), MQTT::QOS1);
