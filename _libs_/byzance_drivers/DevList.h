@@ -5,7 +5,6 @@
  *      Author: Viktor, Martin
  */
 
-
 #ifndef BYZANCE_DEVLIST_H_
 #define BYZANCE_DEVLIST_H_
 
@@ -17,20 +16,24 @@
 
 #if defined(TARGET_BYZANCE_YODAG2)
 
-
 #include "mbed.h"
-//#include "ProtocolDefinitions.h"
-#include "ByzanceLogger.h"
 #include "ExtMem.h"
 #include "extmem_config.h"
-#include<vector>
+#include <vector>
 
-
-
+#if DEVLIST_DEBUG_ENABLE
+	#include "ByzanceLogger.h"
+#endif
 
 struct device_item_struct {
    char		full_id[FULL_ID_LENGTH + 1];	// ASCII full id
    char		itf;							// interface
+   char		saved;							// if its saved in
+   char		state;							// state of the device
+   char		timeout_cnt;					// timeout counter
+   char		dummy1;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
+   char		dummy2;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
+   char		dummy3;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
 };
 
 class DevList{
@@ -46,6 +49,10 @@ class DevList{
 		static char		get_itf(char *full_id);
 		static char* 	get_full_id_at_index(uint32_t index);
 		static char		remove_device(char *full_id);
+		static bool		exist(char *full_id);
+		static bool		exist(uint16_t short_id);
+		static bool		is_saved(char *full_id);
+		static bool		is_saved(uint16_t short_id);
 
 		static uint32_t  list_length();
 
@@ -61,6 +68,6 @@ class DevList{
 		static uint32_t _extmem_device_counter;
 };
 
-#endif /* BYZANCE_DEVLIST_H_ */
+#endif /* TARGET_BYZANCE_YODAG2 */
 
-#endif
+#endif /* BYZANCE_DEVLIST_H_ */
