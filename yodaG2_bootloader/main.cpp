@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)4
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)5
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	5000
 
@@ -34,6 +34,7 @@ typedef enum
 
 #include "build_datetime.h"
 #include "support_functions.h"
+#include "DevList.h"
 
 /*
  * FUNCTION PROTOTYPES
@@ -685,6 +686,7 @@ void set_of_commands(){
 		pc.printf("get_backup_mqtt_password\n");
 		pc.printf("clear_devlist_counter\n");
 		pc.printf("get_devlist_counter\n");
+		pc.printf("get_devlist_list\n");
 		pc.printf("set_mac=[addr in format XX:XX:XX:XX:XX:XX]\n");
 		pc.printf("get_mac\n");
 		pc.printf("set_autobackup=[0/1]\n");
@@ -869,6 +871,24 @@ void set_of_commands(){
 		pc.printf("devlist_counter = %d\n", cnt);
 		pc.printf("========================\n");
 
+	// get device list stored in extmem
+	} else if (strncmp(serialCmd, "get_devlist_list", 16) == 0) {
+		uint32_t cnt = 0;
+		device_item_struct tmp_dev;
+
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		if(cnt==0){
+			pc.printf("devlist_list: empty\n");
+		} else {
+			pc.printf("devlist_list:\n");
+			// vypise ulozene zarizeni z extmem
+			for(uint32_t i = 0; i<cnt; i++){
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+				pc.printf(" * (%03d) %s, itf=%d, saved=%d, state=%d, timeout_cnt = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+			}
+		}
+		pc.printf("========================\n");
+
 	// sets autobackup flag saved in external memory
 	} else if (strncmp(serialCmd, "set_mac=", 8) == 0){
 
@@ -944,6 +964,17 @@ void set_of_commands(){
 		uint32_t cnt = 0;
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 		pc.printf("devlist_counter = %d\n", cnt);
+		device_item_struct tmp_dev;
+		if(cnt==0){
+			pc.printf("devlist_list: empty\n");
+		} else {
+			pc.printf("devlist_list:\n");
+			// vypise ulozene zarizeni z extmem
+			for(uint32_t i = 0; i<cnt; i++){
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+				pc.printf(" * (%03d) %s, itf=%d, saved=%d, state=%d, timeout_cnt = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+			}
+		}
 		char mac_addr[64];
 		get_mac_address(mac_addr);
 		pc.printf("mac=%s\n", mac_addr);
