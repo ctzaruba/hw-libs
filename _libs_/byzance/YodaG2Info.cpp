@@ -93,7 +93,7 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 		ByzanceLogger::log("matched topic info/firmware\n");
 
 		json_outcomming["status"] = picojson::value("ok");
-		sprintf(buffer, "%s: %d.%d.%d", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
+		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_outcomming["version_core"] = picojson::value(buffer);
 		sprintf(buffer,"%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
 		json_outcomming["version_lib"] = picojson::value(buffer);
@@ -117,10 +117,10 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 		// determine bootloader version
 		char bootloader_version[4];
 		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-		sprintf(buffer, "%s: %d.%d.%d", (char*)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+		sprintf(buffer, "%c: %u.%u.%u", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 		json_outcomming["version_core"] = picojson::value(buffer);
 
-		json_outcomming["version_mbed"] = picojson::value("not implemented yet");
+		json_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
 
 		// determine bootloader build id
 		char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
@@ -136,16 +136,15 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	 *****************************************************/
 	} else if (strcmp("datetime", subtopic2) == 0) {
 
-		char buffer[100];
-
 		ByzanceLogger::log("matched topic info/datetime\n");
 
 		time_t timestamp;
 		time(&timestamp);
-		sprintf(buffer, "%d", (unsigned int)timestamp);
+
+		ByzanceLogger::log("requesting timestamp = %u\n", (unsigned int)timestamp);
 
 		json_outcomming["status"] = picojson::value("ok");
-		json_outcomming["datetime"] = picojson::value(buffer);
+		json_outcomming["datetime"] = picojson::value((double)timestamp);
 
 	/*****************************************************
 	 *
@@ -155,6 +154,7 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	} else if (strcmp("device_counter", subtopic2) == 0) {
 
 		ByzanceLogger::log("matched topic info/device_counter\n");
+		ByzanceLogger::log("requesting device_counter = %u", (unsigned int)Byzance::_dev_list->list_length());
 
 		json_outcomming["status"] = picojson::value("ok");
 		json_outcomming["device_counter"] = picojson::value((double)(Byzance::_dev_list->list_length()));
@@ -173,8 +173,10 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 
 		json_outcomming["status"] = picojson::value("ok");
 		if(autobackup){
+			ByzanceLogger::log("Requesting autobackup = true\n");
 			json_outcomming["autobackup"] = picojson::value(true);
 		} else {
+			ByzanceLogger::log("Requesting autobackup = false\n");
 			json_outcomming["autobackup"] = picojson::value(false);
 		}
 
@@ -199,8 +201,14 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 
 		ByzanceLogger::log("matched topic info/mqtt_debug\n");
 
+		uint32_t mqtt_debug = 0;
+
+		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
+
+		ByzanceLogger::log("Requesting mqtt_debug = %u\n", mqtt_debug);
+
 		json_outcomming["status"] = picojson::value("ok");
-		json_outcomming["mqtt_debug"] = picojson::value("NOT IMPLEMENTED YET");
+		json_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug);
 
 	/*****************************************************
 	 *
@@ -211,8 +219,14 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 
 		ByzanceLogger::log("matched topic info/mqtt_debug_level\n");
 
+		uint32_t mqtt_debug_level = 0;
+
+		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG_LEVEL, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG_LEVEL);
+
+		ByzanceLogger::log("Requesting mqtt_debug_level = %d\n", (int)mqtt_debug_level);
+
 		json_outcomming["status"] = picojson::value("ok");
-		json_outcomming["mqtt_debug"] = picojson::value("NOT IMPLEMENTED YET");
+		json_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug_level);
 
 	/*****************************************************
 	 *

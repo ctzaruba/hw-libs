@@ -350,10 +350,10 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 						ByzanceLogger::log("yoda_firmware CRC expected = 0x%08X, calculated = 0x%08X\n", yoda_firmware_crc_expected, yoda_firmware_crc_calculated);
 
 						// zapise CRC
-						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_CRC, (char*)&yoda_firmware_crc_calculated, EXTMEM_SIZEOF_YODA_FIRMWARE_CRC);
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_CRC, &yoda_firmware_crc_calculated, EXTMEM_SIZEOF_YODA_FIRMWARE_CRC);
 
 						// zapise yoda_firmware size
-						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, (char*)&yoda_firmware_size, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, &yoda_firmware_size, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
 
 						json_outcomming["status"] = picojson::value("ok");
 
@@ -365,7 +365,7 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 						ByzanceLogger::log("yoda_bootloader CRC expected = 0x%08X, calculated = 0x%08X\n", yoda_bootloader_crc_expected, yoda_bootloader_crc_calculated);
 
 						// zapise CRC
-						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_CRC, (char*)&yoda_bootloader_crc_calculated, EXTMEM_SIZEOF_YODA_BOOTLOADER_CRC);
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_CRC, &yoda_bootloader_crc_calculated, EXTMEM_SIZEOF_YODA_BOOTLOADER_CRC);
 
 						// zapise yoda_bootloader size
 						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE, (char*)&yoda_bootloader_size, EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE);
@@ -380,10 +380,10 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 						ByzanceLogger::log("yoda_backup CRC expected = 0x%08X, calculated = 0x%08X\n", yoda_backup_crc_expected, yoda_backup_crc_calculated);
 
 						// zapise CRC
-						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, (char*)&yoda_backup_crc_calculated, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, &yoda_backup_crc_calculated, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
 
 						// zapise yoda_backup size
-						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, (char*)&yoda_backup_size, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &yoda_backup_size, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
 
 						json_outcomming["status"] = picojson::value("ok");
 
@@ -436,13 +436,6 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 
 					ByzanceLogger::log("part_index = %d, part_size = %d\n", part_index, part_size);
 
-					// prepocita CRC konkretniho packetu
-					for(i=0; i<part_size; i++){
-						part_crc_calculated+=((char*)json_incomming.get("data").get<string>().c_str())[i];;
-					}
-
-					ByzanceLogger::log("Calculated CRC of this packet = %08X\n", part_crc_calculated);
-
 					if(json_incomming.contains("crc")){
 						part_crc_received = (uint32_t)round(json_incomming.get("crc").get<double>());
 						ByzanceLogger::log("Received CRC of this packet = %08X\n", part_crc_received);
@@ -454,6 +447,13 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 					if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_incomming.get("data").get<string>().c_str(), part_size) == 0){
 
 						ByzanceLogger::debug("**** DECODE OK, decoded_size = %d ***\n", decoded_size);
+
+						// prepocita CRC konkretniho packetu
+						for(i=0; i<part_size; i++){
+							part_crc_calculated+=decoded_buffer[i];
+						}
+
+						ByzanceLogger::log("Calculated CRC of this packet = %08X\n", part_crc_calculated);
 
 					} else {
 
@@ -471,9 +471,7 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 							Byzance::_extmem->write_data(EXTPART_YODA_FIRMWARE, yoda_firmware_written, (char*)decoded_buffer, decoded_size, false);
 							yoda_firmware_written += decoded_size;
 
-							if(json_incomming.contains("crc")){
-								yoda_firmware_crc_calculated += part_crc_received;
-							}
+							yoda_firmware_crc_calculated += part_crc_calculated;
 
 							ByzanceLogger::log("Succesfully written %d bytes\n", yoda_firmware_written);
 
@@ -489,9 +487,7 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 							Byzance::_extmem->write_data(EXTPART_BOOTLOADER, yoda_bootloader_written, (char*)decoded_buffer, decoded_size, false);
 							yoda_bootloader_written += decoded_size;
 
-							if(json_incomming.contains("crc")){
-								yoda_bootloader_crc_calculated += part_crc_received;
-							}
+							yoda_bootloader_crc_calculated += part_crc_calculated;
 
 							ByzanceLogger::log("Succesfully written %d bytes\n", yoda_bootloader_written);
 
@@ -507,9 +503,7 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 							Byzance::_extmem->write_data(EXTPART_BACKUP_FIRMWARE, yoda_backup_written, (char*)decoded_buffer, decoded_size, false);
 							yoda_backup_written += decoded_size;
 
-							if(json_incomming.contains("crc")){
-								yoda_backup_crc_calculated += part_crc_received;
-							}
+							yoda_backup_crc_calculated += part_crc_calculated;
 
 							ByzanceLogger::log("Succesfully written %d bytes\n", yoda_backup_written);
 
@@ -525,9 +519,7 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 							Byzance::_extmem->write_data(EXTPART_DEVICE_FIRMWARE, device_firmware_written, (char*)decoded_buffer, decoded_size, false);
 							device_firmware_written += decoded_size;
 
-							if(json_incomming.contains("crc")){
-								device_firmware_crc_calculated += part_crc_received;
-							}
+							device_firmware_crc_calculated += part_crc_calculated;
 
 							ByzanceLogger::log("Succesfully written %d bytes\n", device_firmware_written);
 
@@ -543,9 +535,7 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 							Byzance::_extmem->write_data(EXTPART_BOOTLOADER, device_bootloader_written, (char*)decoded_buffer, decoded_size, false);
 							device_bootloader_written += decoded_size;
 
-							if(json_incomming.contains("crc")){
-								device_bootloader_crc_calculated += part_crc_received;
-							}
+							device_bootloader_crc_calculated += part_crc_calculated;
 
 							ByzanceLogger::log("Succesfully written %d bytes\n", device_bootloader_written);
 

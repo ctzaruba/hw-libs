@@ -90,6 +90,11 @@ void YodaG2Settings::Parse(MQTT::MessageData& md){
 
 		ByzanceLogger::log("matched topic settings/datetime\n");
 
+		time_t timestamp;
+		timestamp = (uint32_t)(round(json_incomming.get("value").get<double>()));
+		set_time(timestamp);
+		ByzanceLogger::log("Setting time to %u\n",(unsigned int)timestamp);
+
 		json_outcomming["status"] = picojson::value("ok");
 		// label "value" is copied to response
 		json_outcomming["value"] = picojson::value(json_incomming.get("value").get<double>());
@@ -103,19 +108,25 @@ void YodaG2Settings::Parse(MQTT::MessageData& md){
 
 		ByzanceLogger::log("matched topic settings/autobackup\n");
 
+		uint32_t autobackup;
+
 		// autobackup on
 		if(json_incomming.get("value").get<bool>()){
-			/*
-			 * TODO: implementovat, aby se to nastavilo
-			 */
+			autobackup = 1;
+
+			ByzanceLogger::log("Setting autobackup to 'true'\n");
+
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_outcomming["value"] = picojson::value(true);
 			json_outcomming["status"] = picojson::value("ok");
 
 		// autobackup on
 		} else {
-			/*
-			* TODO: implementovat, aby se to nastavilo
-			*/
+			autobackup = 0;
+
+			ByzanceLogger::log("Setting autobackup to 'false'\n");
+
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_outcomming["value"] = picojson::value(false);
 			json_outcomming["status"] = picojson::value("ok");
 		}
@@ -129,19 +140,25 @@ void YodaG2Settings::Parse(MQTT::MessageData& md){
 
 		ByzanceLogger::log("matched topic settings/mqtt_debug\n");
 
+		uint32_t mqtt_debug;
+
 		// mqtt debug on
 		if(json_incomming.get("value").get<bool>()){
-			/*
-			 * TODO: implementovat, aby se to nastavilo
-			 */
+			mqtt_debug = 1;
+
+			ByzanceLogger::log("Setting mqtt_debug to 'true'\n");
+
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_outcomming["value"] = picojson::value(true);
 			json_outcomming["status"] = picojson::value("ok");
 
 		// mqtt debug off
 		} else {
-			/*
-			* TODO: implementovat, aby se to nastavilo
-			*/
+			mqtt_debug = 0;
+
+			ByzanceLogger::log("Setting mqtt_debug to 'false'\n");
+
+			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_outcomming["value"] = picojson::value(false);
 			json_outcomming["status"] = picojson::value("ok");
 		}
@@ -155,8 +172,15 @@ void YodaG2Settings::Parse(MQTT::MessageData& md){
 
 		ByzanceLogger::log("matched topic settings/mqtt_debug_level\n");
 
+		uint32_t mqtt_debug_level;
+		mqtt_debug_level = (uint32_t)round(json_incomming.get("value").get<double>());
+
+		ByzanceLogger::log("Setting mqtt_debug_level to %d\n", (int)mqtt_debug_level);
+
+		Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG);
+
 		json_outcomming["status"] = picojson::value("ok");
-		json_outcomming["value"] = picojson::value("not implemented yet");
+		json_outcomming["value"] = picojson::value((double)mqtt_debug_level);
 
 	/*****************************************************
 	 *
