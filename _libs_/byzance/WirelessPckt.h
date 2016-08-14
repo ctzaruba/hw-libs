@@ -19,95 +19,67 @@
 #include "CommunicationInterface.h"
 #include "nrf905_mbed.h"
 #include "Protocol.h"
+#include "ProtocolBasePckt.h"
 
-/*
-extern DigitalOut 		red;		//  F411RE - LED2 green = PA_5
-extern DigitalOut 		green;
-extern DigitalOut 		sys;
-*/
 
 class WirelessPckt {
+protected:
+	ProtocolBasePckt 			_uBasePckt;
 
 public:
-	PcktStructTypeDef sPckt;
-	ProtocolTimeout *pTout;
-
-	volatile uint8_t	ucTxActive, ucState;
-	volatile uint8_t	ucBuffActive, ucSwitchTo;
-
-	NRF905 *_nrf905;
+	NRF905 						*_nrf905;
+	PcktStructTypeDef 			sPckt;
+	ProtocolTimeout 			*pTout;
+	volatile uint8_t			ucTxActive, ucState;
+	BasePcktUnionTypeDef		pu_base_pckt;
 
 
 
-	// WirelessProtocol(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
-	WirelessPckt(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, ProtocolTimeout *tout ) {
+
+	/**
+	 * Konstruktor tridy.
+	 *
+	 * @param mosi
+	 * @param miso
+	 * @param sck
+	 * @param ce
+	 * @param pwr
+	 * @param txe
+	 * @param dr
+	 * @param am
+	 * @param cd
+	 * @param tout			Pointer na instanci rozsireneho casovace.
+	 */
+	WirelessPckt(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, ProtocolTimeout *tout) {
 		pTout = tout;
 		_nrf905 = new NRF905(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd);
 		_nrf905->attach_DR_interrupt(this, &WirelessPckt::DataReady);
-
-
-		/*sPckt.ucRxIsrFlag = 0;
-		ucTxActive = 0;
-		sPckt.pucRxBuff = sPckt.pucRxBuffA;
-		sPckt.ucRxCntr = 0;
-
-		sPckt.ucWaitForAck = 0;
-		sPckt.ucAckEveryN = PCKT_ACK_EVERY;
-		sPckt.ucRxAckEveryCntr = 0;
-		sPckt.ucTxAckEveryCntr = 0;
-		sPckt.pucRxBuff = sPckt.pucRxBuffAll[0];*/
-
-		//BusDbg.printf((const char*)"WRLS attached\n\r");
-		//green = 1;
 	}
 
 
-	void DataReady(NRF905_packet p) {
-#ifdef PRTCLDBG
-		//BusDbg.printf("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
-#endif
 
-		// Prekopiruju data
-		// TODO memcpy pouzit
-		for(uint32_t i = 0; i < p.len; i++){
-#ifdef PRTCLDBG
-			//BusDbg.printf("0x%02X, ", p.data[i]);
-#endif
-			sPckt.pucRxBuff[i] = p.data[i];
-		}
-#ifdef PRTCLDBG
-		//BusDbg.printf("\n\r");
-#endif
-		if(sPckt.usRxAckEveryCntr == PCKT_BUFF_DEPTH){
-			return;
-		}
-		sPckt.usRxAckEveryCntr++;		// Posunu citac bufferu dal.
-	//Fixme jen zakomentovano, aby to slo prelozit	sPckt.pucRxBuff = sPckt.pucRxBuffAll[sPckt.ucRxAckEveryCntr];	// Prehodim si pointer na novy buffer.
-		sPckt.ucRxCntr = 0;			// Novy buffer zacnu plnit od pocatku.
-
-		// Pokud je prijmuto vsech N packetu, obslouzim je. Nebo pokud jde o ACK, pak staci 1 pck.
-		if((sPckt.usRxAckEveryCntr == sPckt.usAckEveryN ) || (ucTxActive == 1)){
-			sPckt.ucRxIsrFlag = 1;	// Nastavim flag, ze jsou data pripravena ke zpracovani
-#ifdef PRTCLDBG
-			//BusDbg.printf("WRLS packets ready.\n\r");
-#endif
-		}
-
-		pTout->lRxTout = pTout->read_ms();
-
-	}
-
-
+	/**
+	 * Funkce pro odesilani dat (packetu) pres dane rozhrani.
+	 *
+	 * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
+	 * @param uiLength	Delka odesilanych dat (v Bytech)
+	 */
 	void SendPckt(uint8_t * pcData, uint16_t uiLength){
-#ifdef PRTCLDBG
-		//BusDbg.printf("WRLS packet send (len=%dB)\n\r   Data:", uiLength);
-
-		for(uint32_t i = 0; i < uiLength; i++){
-			//BusDbg.printf("0x%02X, ", pcData[i]);
-		}
-		//BusDbg.printf("\n\r");
-#endif
 		_nrf905->tx_packet(pcData, (uint32_t)uiLength);
+	}
+
+
+
+	/**
+	 * Vyzvednu si data z bezdratu, vytvorim z nich pckt a ten predam dale.
+	 *
+	 * @param p		Struktura s prijatym pcketem.
+	 */
+	void DataReady(NRF905_packet p) {
+		BUSDBG_PCKT("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
+		memcpy((void *) pu_base_pckt.all, (const void *) p.data, PCKT_SIZE_ALL);
+		sPckt.NewBuffPtrISR->add(&pu_base_pckt);
+		pTout->lRxTout = pTout->read_ms();
 	}
 };
 
