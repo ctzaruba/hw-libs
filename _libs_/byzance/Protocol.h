@@ -383,8 +383,8 @@ public:
 	 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
 	 * Staci zavolat a fce se o cele postara.
 	 *
-	 * @param Delka binarky v Bytech.
-	 * @param Short ID device kam ma byt binarka dorucena.
+	 * @param uiLength		Delka binarky v Bytech.
+	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t SendFw(uint32_t uiLength, uint16_t usShortID){

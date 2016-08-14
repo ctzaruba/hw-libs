@@ -54,6 +54,11 @@ public:
 		pTout = tout;
 		_nrf905 = new NRF905(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd);
 		_nrf905->attach_DR_interrupt(this, &WirelessPckt::DataReady);
+
+		char pole[50];
+
+		sprintf(pole, (const char *) "Pokus o vyslani.\n");
+		_nrf905->tx_packet((uint8_t *)pole, strlen(pole));
 	}
 
 

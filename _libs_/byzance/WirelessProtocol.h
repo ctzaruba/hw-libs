@@ -8,38 +8,105 @@
 #ifndef WIRELESSPROTOCOL_H_
 #define WIRELESSPROTOCOL_H_
 
-#include "mbed.h"
-#include "rtos.h"
-//#include <Timer.h>
-
+#include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "WirelessPckt.h"
 #include "Protocol.h"
+#include "ProtocolUpperLayer.h"
+#include "extmem.h"
+#include "extmem_config.h"
+
+
+class ExtMem;
+
 
 class WirelessProtocol{
 protected:
-	ProtocolTimeout *_tout;
-	//WirelessPckt *_wpc;
-	Protocol<WirelessPckt> *_protocol;
+	ProtocolTimeout 					*_tout;
+	WirelessPckt 						*_wpckt;
+	Protocol<WirelessPckt> 				*_protocol;
+	IDStructTypeDef						*_psID;
+
+
 
 public:
-	ItfStructTypeDef *psItf;
-	WirelessPckt *_wpc = NULL;
+	ItfStructTypeDef 					*psItf;
+	ProtocolUpperLayer<WirelessPckt>	*pUpLayer;
 
-	WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, uint16_t * pusMyShortI){
-		_tout = new ProtocolTimeout();	// Nova instance pro timeout
-		_tout->start();					// Pustim timer
-		_wpc = new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt
-		_protocol = new Protocol<WirelessPckt>(_wpc, _tout, pusMyShortI);	// Instance protokolu nad wireless pro YODU
 
-		psItf = &_protocol->sItf;	// Pointer pro zverejneni interfacu protokolu
+
+	/**
+     * Konstruktor tridy.
+     *
+	 * @param mosi
+	 * @param miso
+	 * @param sck
+	 * @param ce
+	 * @param pwr
+	 * @param txe
+	 * @param dr
+	 * @param am
+	 * @param cd
+	 */
+	WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, int16_t * psMyShortID){
+		_tout = new ProtocolTimeout();														// Nova instance pro timeout.
+		_tout->start();																		// Pustim timer
+		_wpckt = new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt.
+		_protocol = new Protocol<WirelessPckt>(_wpckt, _tout, psMyShortID);					// Instance protokolu nad wireless pro YODU.
+
+		psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
+		pUpLayer = new ProtocolUpperLayer<WirelessPckt>(_protocol);							// Navazani na vyssi vrstvu protokolu.
+	}
+
+
+    /**
+     * Uzivatelska funkce pro odesilani dat
+     *
+   	 * @param pucData 		Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
+	 * @param ulLength 		Delka odesilanych dat.
+	 * @param usShortID 	Adresa, kam maji byt data dorucena.
+     */
+	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
+		return _protocol->SendData(pucData, ulLength, usShortID);
 	}
 
 
 
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, DataTypes ucType = TYPE_USER_DATA){
-		return _protocol->SendData(pucData, ulLength, ucType);
+	/**
+	 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
+	 * Staci zavolat a fce se o cele postara.
+	 *
+	 * @param uiLength		Delka binarky v Bytech.
+	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
+	 */
+#if defined(TARGET_BYZANCE_YODAG2)
+    uint8_t SendBin(uint32_t uiLength, uint16_t usShortID){
+    	return _protocol->SendFw(uiLength, usShortID);
+    }
+
+
+    /**
+     * Callback pro navazani sdileneho device listu
+     *
+     * @param psDevList		Pointer na strukturu s device listem.
+     */
+    uint8_t AttachDevList(DevList * psDevList){
+    	return pUpLayer->attach_dev_list(psDevList);
+    }
+
+	/**
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni ShortID
+	 */
+	template<typename Tloc>
+	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
+		pUpLayer->AttachNewDevFound(object, member);
 	}
+
+
+    void AttachExtMem(ExtMem **extmem){
+    	_protocol->AttachExtMem(extmem);
+    }
+#endif
 
 
 	void AttachRxFinished(void (*pfCb)(void)){
@@ -61,6 +128,10 @@ public:
 	void AttachOverFlow(void (*pfCb)(void)){
 		_protocol->AttachOverFlow(pfCb);
 	}
+
+    void AttachTxFailed(void (*pfCb)(void)){
+    	_protocol->AttachTxFailed(pfCb);
+    }
 
 
 	void StateMachine(void){

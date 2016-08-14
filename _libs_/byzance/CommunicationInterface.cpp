@@ -52,42 +52,53 @@
 		BUSDBG_CB("pokusny_callback jede\n");
 	}
 
-	//FIXME odkomentovat
-	/*
-	void UartWrls_CallbackRxFinished(void){
-		BUSDBG_CB((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
-		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
-			BUSDBG_CB((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+
+
+
+	void BusWrls_CallbackRxFinished(void){
+		BUSDBG_CB((const char*)"***** Wrls Rx Finished %03dB\n\r", Byzance::_pBus->psItf->ulRxDataLen);
+		for(uint16_t i = 0; i < Byzance::_pBus->psItf->ulRxDataLen; i++){
+			BUSDBG_CB((const char*)"%c,", Byzance::_pBus->psItf->pucRxData[i]);
 		}
 		BUSDBG_CB((const char*)"%\n\r");
-		Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+
+		//BUSDBG_CB("Src Short ID=%d, Src Full ID: %s\n", Byzance::_pBus->psItf->usSrcID, Byzance::_dev_list->get_full_id(Byzance::_pBus->psItf->usSrcID));
+		//BUSDBG_CB("[Protocol] Data (len=%d): %s\n", Byzance::_pBus->psItf->ulRxDataLen, Byzance::_pBus->psItf->pucRxData);
+
+		// Zavolam si obsluhu MQTT a predam od device prijata data.
+		Byzance::device_incomming_message(
+				Byzance::_dev_list->get_full_id(Byzance::_pBus->psItf->usSrcID),
+				Byzance::_pBus->psItf->pucRxData);
+
+		Byzance::_pBus->psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
-	void UartWrls_CallbackTxFinished(void){
+	void BusWrls_CallbackTxFinished(void){
 		BUSDBG_CB((const char*)"***** WRLS Tx Finished Callback - ALL SEND.\n\r");
 	}
 
-	void UartWrls_CallbackRxLongData(void){
+	void BusWrls_CallbackRxLongData(void){
 		BUSDBG_CB((const char*)"***** WRLS Rx Long Data Detected Callback.\n\r");
 	}
-	void UartWrls_CallbackRxLongPart(void){
-		BUSDBG_CB((const char*)"***** WRLS Rx Long - data available Callback = %03dB.\n\r", Wrls.psItf->ulRxDataSize);
-		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataSize; i++){
-			BUSDBG_CB((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+	void BusWrls_CallbackRxLongPart(void){
+		BUSDBG_CB((const char*)"***** Wrls Rx Long - data available Callback = %03dB.\n\r", Byzance::_pBus->psItf->ulRxDataLen);
+		for(uint16_t i = 0; i < Byzance::_pBus->psItf->ulRxDataLen; i++){
+			BUSDBG_CB((const char*)"%c,", Byzance::_pBus->psItf->pucRxData[i]);
 		}
 		BUSDBG_CB((const char*)"%\n\r");
-		Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+		Byzance::_pBus->psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
-	void UartWrls_CallbackOverFlow(void){
+	void BusWrls_CallbackOverFlow(void){
 		BUSDBG_CB((const char*)"***** WRLS OverFlow Callback.\n\r");
 	}
 
 
-	void UartWrls_CallbackTxFailed(void){
+	void BusWrls_CallbackTxFailed(void){
 		BUSDBG_CB((const char*)"***** WRLS Odesilani se pokazilo.\n\r");
 	}
-*/
+
+
 
 #elif defined(TARGET_BYZANCE_BUSKITG2)
 	void BusRs485_CallbackRxFinished(void){
@@ -141,38 +152,54 @@
 	}
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2)
-	void UartWrls_CallbackRxFinished(void){
-		BUSDBG_CB((const char*)"***** WRLS Rx Finished Callback = %03dB.\n\r", Wrls.psItf->ulRxDataLen);
-		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataLen; i++){
-			BUSDBG_CB((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+	void BusWrls_CallbackRxFinished(void){
+	    char 		topic_name[MQTT_MAX_TOPIC_SIZE];
+		char 		payload[MQTT_MAX_PAYLOAD_SIZE];
+		uint16_t	payload_len;
+
+
+		BUSDBG_CB((const char*)"***** Wrls Rx Finished %03dB\n\r", Byzance::_pBus->psItf->ulRxDataLen);
+		/*for(uint16_t i = 0; i < Byzance::_pBus->psItf->ulRxDataLen; i++){
+			BUSDBG_CB((const char*)"%c,", Byzance::_pBus->psItf->pucRxData[i]);
 		}
-		BUSDBG_CB((const char*)"%\n\r");
-		Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+		BUSDBG_CB((const char*)"%\n\r");*/
+
+		BUSDBG_CB("[Protocol] Data (len=%d): %s\n", Byzance::_pBus->psItf->ulRxDataLen, Byzance::_pBus->psItf->pucRxData);
+
+
+
+		// Prevedu protokol na MQTT format.
+		convert_protocol_to_mqtt(topic_name, payload, &payload_len, Byzance::_pBus->psItf->pucRxData, "");
+
+		// Predam data ke zpracovani
+		Byzance::device_incomming_message(topic_name, payload, payload_len);
+
+		Byzance::_pBus->psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
-	void UartWrls_CallbackTxFinished(void){
+	void BusWrls_CallbackTxFinished(void){
 		BUSDBG_CB((const char*)"***** WRLS Tx Finished Callback - ALL SEND.\n\r");
 	}
 
-	void UartWrls_CallbackRxLongData(void){
+	void BusWrls_CallbackRxLongData(void){
 		BUSDBG_CB((const char*)"***** WRLS Rx Long Data Detected Callback.\n\r");
 	}
-	void UartWrls_CallbackRxLongPart(void){
-		BUSDBG_CB((const char*)"***** WRLS Rx Long - data available Callback = %03dB.\n\r", Wrls.psItf->ulRxDataLen);
-		for(uint16_t i = 0; i < Wrls.psItf->ulRxDataLen; i++){
-			BUSDBG_CB((const char*)"%c,", Wrls.psItf->pucRxData[i]);
+	void BusWrls_CallbackRxLongPart(void){
+		BUSDBG_CB((const char*)"***** WRLS Rx Long - data available Callback = %03dB.\n\r", Byzance::_pBus->psItf->ulRxDataLen);
+		for(uint16_t i = 0; i < Byzance::_pBus->psItf->ulRxDataLen; i++){
+			BUSDBG_CB((const char*)"%c,", Byzance::_pBus->psItf->pucRxData[i]);
 		}
 		BUSDBG_CB((const char*)"%\n\r");
-		Wrls.psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+		Byzance::_pBus->psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
 
-	void UartWrls_CallbackOverFlow(void){
+	void BusWrls_CallbackOverFlow(void){
 		BUSDBG_CB((const char*)"***** WRLS OverFlow Callback.\n\r");
 	}
 
 
-	void BusRs485_CallbackTxFailed(void){
-		BUSDBG_CB((const char*)"***** BUS1 Odesilani se pokazilo.\n\r");
+	void BusWrls_CallbackTxFailed(void){
+		BUSDBG_CB((const char*)"***** WRLS Odesilani se pokazilo.\n\r");
 	}
 #else
 	#error "Unknown target."

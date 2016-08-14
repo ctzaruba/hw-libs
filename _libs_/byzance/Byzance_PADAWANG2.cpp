@@ -9,6 +9,7 @@
 
 #include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
+#include "WirelessProtocol.h"
 #include "Protocol.h"
 #include "CommunicationInterface.h"
 
@@ -57,13 +58,18 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2)
-	Byzance::_pBus = new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &usShortIdRx); // WRLSKIT
-#error navazat callbycky pro wrls
+	Byzance::_pBus = new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &sMyShortId); // WRLSKIT
+	Byzance::_pBus->AttachRxFinished(&BusWrls_CallbackRxFinished);
+	Byzance::_pBus->AttachTxFinished(&BusWrls_CallbackTxFinished);
+	Byzance::_pBus->AttachRxLongData(&BusWrls_CallbackRxLongData);
+	Byzance::_pBus->AttachRxLongPart(&BusWrls_CallbackRxLongPart);
+	Byzance::_pBus->AttachOverFlow(&BusWrls_CallbackOverFlow);
+	Byzance::_pBus->AttachTxFailed(&BusWrls_CallbackTxFailed);
 #endif
 
 
 
-	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
+	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 6144);
 	return BYZANCE_OK;
 
 }
