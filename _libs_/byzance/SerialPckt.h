@@ -63,7 +63,7 @@ public:
 
 
     void ISR(void){
-    	if((ucTxActive == 1) || (ucState != 0)){
+    	//if((ucTxActive == 1) /*|| (ucState != 0)*/){
 			// Vyzvednu znak a tim smazu HW ISR flag.
 			if(_uBasePckt.add_byte(Serial::getc()) == 1){
 				//BUSDBG_PCKT("ISR: bDestID=0x%04x, bSrcID=0x%04x\n", _uBasePckt.get_pckt()->pckt.bDestID, _uBasePckt.get_pckt()->pckt.bSrcID);
@@ -79,7 +79,7 @@ public:
 
 			pTout->lRxTout = pTout->read_ms();
 			//BUSDBG_PCKT("ZAMRZ 2bb\n");
-    	}
+    //	}
 	}
 
 };

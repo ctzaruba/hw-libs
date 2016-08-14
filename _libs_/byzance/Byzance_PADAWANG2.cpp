@@ -5,6 +5,8 @@
 #include "ByzanceDebug.h"
 #include "ByzanceMacros.h"
 
+#include "support_functions.h"
+
 #include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
 #include "Protocol.h"
@@ -92,28 +94,18 @@ void Byzance::CommunicationStateMachine(void const *args){
 
 void Byzance::digital_output_set_value(const char *name, bool value) {
 	uint8_t device_data[MQTT_MAX_PACKET_SIZE];
-    char topicName[MQTT_MAX_TOPIC_SIZE];
+    char topic_name[MQTT_MAX_TOPIC_SIZE];
     char payload[10];
-	uint16_t usTopicLen, usPayloadLen;
+    uint16_t device_data_len;
 
-    snprintf(topicName, sizeof(topicName), "/digital_out/%s", name);
+    snprintf(topic_name, MQTT_MAX_TOPIC_SIZE, "/digital_out/%s", name);
     payload[0] = value ? '1' : '0';
     payload[1] = '\0';
 
-    usTopicLen = strlen(topicName);
-    device_data[0] = (uint8_t) ((usTopicLen >> 8) & 0xFF);   // MSB
-    device_data[1] = (uint8_t) ((usTopicLen >> 0) & 0xFF);   // LSB
+    convert_mqtt_to_protocol(device_data, &device_data_len, topic_name, payload, 1);
 
-    usPayloadLen = strlen(payload);
-    device_data[2] = (uint8_t) ((usPayloadLen >> 8) & 0xFF);   // MSB
-    device_data[3] = (uint8_t) ((usPayloadLen >> 0) & 0xFF);   // LSB
-
-    memcpy(device_data + 4, topicName, usTopicLen);
-    device_data[4 + usTopicLen] = '\0';	// Ukoncim topicName.
-    memcpy(device_data + 4 + usTopicLen + 1, payload, usPayloadLen);	// +1 za vlozeny '\0' mezi topicName a payload
-
-    ByzanceLogger::debug("topicName=%dB, payload=%dB\n", usTopicLen, usPayloadLen);
-    Byzance::_pBus->SendData(device_data, 4 + usTopicLen + usPayloadLen + 1, SHORT_ID_YODA);
+    ByzanceLogger::debug("[digital_output_set_value] topicName=%s (%dB), payload_len=%dB, device_data_len=%dB\n", topic_name, strlen(topic_name), 1, device_data_len);
+    Byzance::_pBus->SendData(device_data, device_data_len, SHORT_ID_YODA);
 }
 
 
@@ -137,8 +129,8 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
  * @param
  * @param
  */
-void Byzance::device_incomming_message(char* pcTopicName, uint16_t usTopicNameLen, char* pcPayload, uint16_t usPayloadLen){
-   	ByzanceLogger::debug("[MQTT] topicName=%s (%dB), pcPayload=%s (%dB)\n", pcTopicName, usTopicNameLen, pcPayload, usPayloadLen);
+void Byzance::device_incomming_message(char* pcTopicName, char* pcPayload, uint16_t usPayloadLen){
+   	ByzanceLogger::debug("[MQTT] topicName=%s (%dB), pcPayload=%s (%dB)\n", pcTopicName, strlen(pcTopicName), pcPayload, usPayloadLen);
  	ByzanceLogger::debug("Martin zpracuje..\n");
 }
 
@@ -151,32 +143,16 @@ void Byzance::device_incomming_message(char* pcTopicName, uint16_t usTopicNameLe
  *  @pcPayloadLen			Velikost payloadu v bytech.
  */
 void Byzance::device_outcomming_message(const char *pcTopicName, char* pcPayload, uint16_t usPayloadLen){
-	uint16_t usTopicLen;
-	uint8_t device_data[MQTT_MAX_PACKET_SIZE];
+	uint8_t result_data[MQTT_MAX_PACKET_SIZE];
+	uint16_t result_data_len;
 
 	ByzanceLogger::debug("[MQTT] pcTopicName=%s (%dB), pcPayload=%s (%d)\n", pcTopicName, strlen(pcTopicName), pcPayload, usPayloadLen);
 
-	/*
-	 * Do device data se uloží
-	 * 1. a 2. byte = délka topicu
-	 * 3. a 4. byte = délka payloadu
-	 * ostatní byty = za sebou topic name, ukoncovaci znak a pak payload
-	 */
-	usTopicLen = strlen(pcTopicName);
-	uint32_t device_data_length = 4 + usTopicLen + usPayloadLen + 1;	// +1 za vlozeny '\0' mezi topicName a payload
+	// Prekonvertuji pro protokol.
+	convert_mqtt_to_protocol(result_data, &result_data_len, pcTopicName, pcPayload, usPayloadLen);
 
-	// Pripravim si delky jednotlivych casti.
-	device_data[0] = (uint8_t) ((usTopicLen >> 8) & 0xFF);   // MSB
-	device_data[1] = (uint8_t) ((usTopicLen >> 0) & 0xFF);   // LSB
-	device_data[2] = (uint8_t) ((usPayloadLen >> 8) & 0xFF);   // MSB
-	device_data[3] = (uint8_t) ((usPayloadLen >> 0) & 0xFF);   // LSB
-
-
-	memcpy(device_data + 4, pcTopicName, usTopicLen);
-	device_data[4 + usTopicLen] = '\0';	// Pridam si ukoncovaci znak.
-	memcpy(device_data + 4 + usTopicLen + 1, pcPayload, usPayloadLen);	// +1 za vlozeny '\0' mezi topicName a payload
-
-	Byzance::_pBus->SendData(device_data, device_data_length, SHORT_ID_YODA);
+	// Necham to odeslat pres protokol.
+	Byzance::_pBus->SendData(result_data, result_data_len, SHORT_ID_YODA);
 }
 #endif
 

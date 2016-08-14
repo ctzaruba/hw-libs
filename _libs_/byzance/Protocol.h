@@ -366,7 +366,6 @@ public:
 
 
 	void inline StateMachine(void){
-		//BUSDBG((const char*)"     Rx=%d, Tx=%d\n", _bus->template sPckt.ucRxIsrFlag, _bus->template ucTxActive);
 		StateMachineRx();
 		StateMachineTx();
 	}
@@ -438,7 +437,11 @@ public:
 	 * @param usTargetShortID Adresa, kam maji byt data dorucena.
 	 */
 	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType = TYPE_USER_DATA, uint8_t ucBin = 0) {
-		memcpy(&pucMessageData, pucData, ulLength);	// Udelam si kopii dat.
+		if(eType == TYPE_BINARY){
+			memcpy(&pucMessageData, pucData, BIN_BLOCK_SIZE);	// Udelam si kopii dat.
+		}else{
+			memcpy(&pucMessageData, pucData, ulLength);	// Udelam si kopii dat.
+		}
 		sData.pucCmdData = pucMessageData;
 		sData.ulCmdLength = ulLength;
 		sData.usCmdShortIdTx = usTargetShortID;
@@ -768,7 +771,7 @@ private:
 		_bus->template sPckt.ucRxIsrFlag = 0;
 		BUSDBG("[RX] VSECHNY PCKT ODESLANY = ted prislo posledni ACK.\n");
 
-		//ClearRxPcktBuff();
+		ClearRxPcktBuff();
 
 		// Zavolam callback
 		if(ucCall == 1){
@@ -796,7 +799,6 @@ private:
 		ProtocolBasePcktBuff 	*NewBuffWork;
 		BasePcktUnionTypeDef	*NewPcktWork, NewPcktTx;
 
-		//BUSDBG_PCKT("ZAMRZ 3\n");
 
 		// Poresim timeout
 		ucTimeOut = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)TIMEOUT_RX_CLEAR_BUFF;
@@ -812,54 +814,14 @@ private:
 
 
 
-		/*BUSDBG("JEDNA:\n");
-		NewBuffWork =  &_bus->template sPckt.NewBuff[0];
-		for(uint8_t j = 0; j < NewBuffWork->get_used_cnt(); j++){
-			BUSDBG("Pckt #%d:\n", j);
-			for(uint8_t i = 0; i < 32; i++){
-				BUSDBG("0x%02X, ", NewBuffWork->get(j)->all[i]);
-			}
-			BUSDBG("\n");
-		}
-
-		BUSDBG("DVA:\n");
-		NewBuffWork =  &_bus->template sPckt.NewBuff[1];
-		for(uint8_t j = 0; j < NewBuffWork->get_used_cnt(); j++){
-			BUSDBG("Pckt #%d:\n", j);
-			for(uint8_t i = 0; i < 32; i++){
-				BUSDBG("0x%02X, ", NewBuffWork->get(j)->all[i]);
-			}
-			BUSDBG("\n");
-		}*/
-
-
-
 		// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
 		if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
-			//BUSDBG_PCKT("ZAMRZ 4\n");
 			NewBuffWork =  &_bus->template sPckt.NewBuff[1];
 		}else{
-			//BUSDBG_PCKT("ZAMRZ 5\n");
 			NewBuffWork =  &_bus->template sPckt.NewBuff[0];
 
 		}
-		/*BUSDBG("Buff 0: %d/%d,    ", _bus->template sPckt.NewBuff[0].get_used_cnt(), _bus->template sPckt.NewBuff[0].get_capacity());
-		BUSDBG("Buff 1: %d/%d,    ", _bus->template sPckt.NewBuff[1].get_used_cnt(), _bus->template sPckt.NewBuff[1].get_capacity());
-		BUSDBG("Buff work: %d/%d\n", NewBuffWork->get_used_cnt(), NewBuffWork->get_capacity());
-		*/
-
-
-
-		/*if(_bus->template ucBuffActive == 0){
-			index = 1;
-		}else{
-			index = 0;
-		}
-
-		if((_bus->template sPckt.pucRxBuffAll_Full[index] == 0) || (sItf.ucRxFlag == 1)){
-			//BUSDBG("Buffer empty, zde buff %d (1:%d, 2:%d)\n", index, _bus->template sPckt.pucRxBuffAll_Full[0], _bus->template sPckt.pucRxBuffAll_Full[1]);
-			return;
-		}*/
+		//BUSDBG("Buff 0,1,W:    %d, %d, %d\n", _bus->template sPckt.NewBuff[0].get_used_cnt(),  _bus->template sPckt.NewBuff[1].get_used_cnt(), NewBuffWork->get_used_cnt());
 
 
 
@@ -867,15 +829,9 @@ private:
 		// ###########################################################################
 		// ### Projedu si vsechny Rx packety (je jich <= N).
 		// ###########################################################################
-		// Nastavim si pointer na pouzivany Rx buffer, tj. if(ISR plni 0){ ja tady ctu 1}
-		//for(uint8_t i = 0; i < _bus->template sPckt.pucRxBuffAll_Full[index]; i++){
-		//BUSDBG_PCKT("ZAMRZ 7 (%d)\n", NewBuffWork->get_used_cnt());
 		for(uint8_t i = 0; i < NewBuffWork->get_used_cnt(); i++){
-			BUSDBG("\n[RX] pckt #%d of %d, ucRepeatTransfer = %d\n", i,NewBuffWork->get_used_cnt(), _bus->template sPckt.ucRepeatTransfer);
+			BUSDBG("------\n[RX] Zpracovavam pckt #%d/%d:\n", i, NewBuffWork->get_used_cnt());
 
-			// Nastavim si pointer na pouzivany Rx buffer
-			//_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll_Comm[index][i];
-			//memcpy(&pomPckt, (const void*)_bus->template sPckt.pucRxBuffAll_Comm[index][i], PCKT_SIZE_ALL);
 			// Vezmu si pointer na pouzivany pckt.
 			NewPcktWork = NewBuffWork->get(i);
 
@@ -944,10 +900,10 @@ private:
 			ulPcktCnt = NewGetPcktCntAll(NewPcktWork);
 
 			// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
-			if(NewGetPcktCntr(NewPcktWork) == 0){
+			if(iPom == 0){
 				sData.eType = NewGetDataType(NewPcktWork);
 				StateMachineRxPrepareBuffers(NewPcktWork);	// Pripravim buffery.
-				BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%04X, pcktID=0x%04X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), NewGetPcktLength(NewPcktWork));
+				BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%04X, DestID=0x%04X, SrcID=0x%04X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), NewGetPcktSrcID(NewPcktWork), NewGetPcktLength(NewPcktWork));
 			}
 
 			// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
@@ -981,37 +937,25 @@ private:
 		_bus->template sPckt.ucRxCntr = 0;			// Pripraveny buffer zacnu plnit od pocatku.
 		_bus->template sPckt.ucHwIsrEnable = 1;		// NAKONEC, povolim prijem dalsich znaku
 
-		//BUSDBG_PCKT("ZAMRZ 10\n");
-		/* tohle asi uz vubec nepotrebuju
-		// Data jsem si zpracoval
-		_bus->template sPckt.pucRxBuffAll_Empty[index] = 1;
-		_bus->template sPckt.pucRxBuffAll_Full[index] = 0;
-		*/
 
 		// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
 		if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
-			//BUSDBG_PCKT("ZAMRZ 11\n");
 			_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[1];
 		}else{
-			//BUSDBG_PCKT("ZAMRZ 12\n");
 			_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[0];
 		}
-		//BUSDBG_PCKT("ZAMRZ 13\n");
 
 
 		// Pokud v packetech nebyla data, koncim ve funkci.
 		if(ucSomeDataReceived == 0){
-			//BUSDBG_PCKT("ZAMRZ 14\n");
 			return;
 		}
 
-		//BUSDBG_PCKT("ZAMRZ 15\n");
 
 		// V pcktech data byla, poslu ACK, ze jsem data prijal (kdyz byl 1 z 3 data pcktu vadny, hold poslu ack jen na ty dva)
 		// Idelane se ACk posila pouze 1x za N pcktu.
 		NewCreateAckPckt(&NewPcktTx, NewGetPcktDestID(NewPcktWork), *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
 
-		//BUSDBG_PCKT("ZAMRZ 16\n");
 		_bus->template	SendPckt(NewPcktTx.all, PCKT_SIZE_ALL);
 		BUSDBG("[RX] ACK send (%d, %d)\n", sData.lLastValidAckNum, (uint16_t)(ulPcktCnt - 1));
 
@@ -1230,7 +1174,7 @@ private:
 		// Prekopiruju hotovy pckt.
 		//memcpy(pucPckt, (const void*)&sPckt, PCKT_SIZE_ALL);
 
-		BUSDBG("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X\n", uiSrcID, uiDestID, *sItf.psMyShortID);
+		BUSDBG("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, pcktCntr=%03d\n", uiSrcID, uiDestID, *sItf.psMyShortID, sPckt->pckt.bPcktCntr);
 
 
 		/*for(uint32_t i = 0; i < PCKT_SIZE_ALL; i++){
