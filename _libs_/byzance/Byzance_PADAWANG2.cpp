@@ -92,11 +92,14 @@ void Byzance::CommunicationStateMachine(void const *args){
 
 
 
+
+
 void Byzance::digital_output_set_value(const char *name, bool value) {
 	uint8_t device_data[MQTT_MAX_PACKET_SIZE];
     char topic_name[MQTT_MAX_TOPIC_SIZE];
     char payload[10];
     uint16_t device_data_len;
+
 
     snprintf(topic_name, MQTT_MAX_TOPIC_SIZE, "/digital_out/%s", name);
     payload[0] = value ? '1' : '0';
@@ -111,7 +114,19 @@ void Byzance::digital_output_set_value(const char *name, bool value) {
 
 
 void Byzance::analog_output_set_value(const char *name, float value) {
-	// not implemented yet
+	uint8_t device_data[MQTT_MAX_PACKET_SIZE];
+    char topic_name[MQTT_MAX_TOPIC_SIZE];
+    char payload[24];
+    uint16_t device_data_len;
+
+
+    snprintf(topic_name, MQTT_MAX_TOPIC_SIZE, "/digital_out/%s", name);
+    snprintf(payload, sizeof(payload), "%f", value);
+
+    convert_mqtt_to_protocol(device_data, &device_data_len, topic_name, payload, strlen(payload));
+
+    ByzanceLogger::debug("[analog_output_set_value] topicName=%s (%dB), payload_len=%dB, device_data_len=%dB\n", topic_name, strlen(topic_name), strlen(payload), device_data_len);
+    Byzance::_pBus->SendData(device_data, device_data_len, SHORT_ID_YODA);
 }
 
 void Byzance::message_output_set_value(const char *name, ByzanceSerializer* serializer) {
