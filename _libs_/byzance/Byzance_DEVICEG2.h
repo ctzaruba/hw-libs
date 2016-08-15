@@ -39,11 +39,15 @@ public:
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
     static void device_incomming_message(char* pcTopicName, char* pcPayload, uint16_t usPayloadLen);
     static void device_outcomming_message(const char *pcTopicName, char* pcPayload, uint16_t usPayloadLen);
+
 #if defined(TARGET_BYZANCE_BUSKITG2)
     static SerialProtocol *_pBus;	// Docasne, jinak protected
 #else
     static WirelessProtocol *_pBus;	// Docasne, jinak protected
 #endif
+
+    // TODO: docasne public, pak to ale bude asi protected
+    static char *_fullID;
 
 
 protected:

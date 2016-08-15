@@ -4,7 +4,7 @@
 
 void DeviceG2Commands::Parse(char* message){
 
-	ByzanceLogger::debug("COMMAND CALLBACK\n");
+	ByzanceLogger::log("COMMAND CALLBACK\n");
 
 }
 

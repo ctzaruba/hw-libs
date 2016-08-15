@@ -37,7 +37,6 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 	}
 }
 
-
 void ButtonFunCall(void){
 	uint32_t uiLen = 50;
 
@@ -59,7 +58,7 @@ int main(int argc, char* argv[]){
 	ledGreen = 0; 	ledRed = 0; ledSys = 0;
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
-	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
+	ByzanceLogger::set_level(LOGGER_LEVEL_INFO);
 
     pc.baud(115200);
 

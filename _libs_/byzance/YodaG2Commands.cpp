@@ -10,7 +10,7 @@ void YodaG2Commands::Parse(MQTT::MessageData& md){
 	picojson::object json_outcomming;
 	json_outcomming["type"] = picojson::value("response");
 
-	ByzanceLogger::debug("COMMAND CALLBACK\n");
+	ByzanceLogger::log("COMMAND CALLBACK\n");
 
 	/*
 	 * Následujících 5 skupin proměnných by mohly být spojené do jedné skupiny

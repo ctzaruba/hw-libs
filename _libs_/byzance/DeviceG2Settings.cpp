@@ -4,7 +4,7 @@
 
 void DeviceG2Settings::Parse(char* message){
 
-	ByzanceLogger::debug("SETTINGS CALLBACK\n");
+	ByzanceLogger::log("SETTINGS CALLBACK\n");
 
 }
 

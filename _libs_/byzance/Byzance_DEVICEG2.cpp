@@ -28,6 +28,7 @@ Thread					*Byzance::_ledSysThread;
 Thread					*Byzance::_communicationThread;
 PwmOut					*Byzance::_ledSys;
 uint8_t					Byzance::_sysLedSpeed = 5;
+char                    *Byzance::_fullID;
 int16_t 				sMyShortId = SHORT_ID_DEV_DEF;	// Device short ID
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -41,18 +42,18 @@ int16_t 				sMyShortId = SHORT_ID_DEV_DEF;	// Device short ID
 	#error "Unknown target."
 #endif
 
-
-
-
-
-
-
-
+/*
+ * TODO: přidat dokumentaci :)
+ */
 Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_ledSysThread = new Thread(&Byzance::led_sys_thread, NULL, osPriorityLow, 1024);
   
-    ByzanceLogger::debug("byzance device connect start.\n");
+#if defined(TARGET_BYZANCE_BUSKITG2)
+	ByzanceLogger::debug("BUSKITG2 connect start.\n");
+#elif defined(TARGET_BYZANCE_WRLSKITG2)
+	ByzanceLogger::debug("WRLSKITG2 connect start.\n");
+#endif
 
     // Protocol
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -65,6 +66,19 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
 
 #elif defined(TARGET_BYZANCE_WRLSKITG2)
+
+	/*
+	TODO: (pro Viktora)
+	v tomto miste by se mel zapnout HSE a navesit Data Ready callback
+	viz wireless_transmitter projekt v HW-libs
+
+	// 16 MHz XTAL / 4 -> 4 MHz clock
+	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
+
+	wait_ms(100);
+
+	*/
+
 	Byzance::_pBus = new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &sMyShortId); // WRLSKIT
 	Byzance::_pBus->AttachRxFinished(&BusWrls_CallbackRxFinished);
 	Byzance::_pBus->AttachTxFinished(&BusWrls_CallbackTxFinished);
@@ -159,7 +173,34 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
  */
 void Byzance::device_incomming_message(char* pcTopicName, char* pcPayload, uint16_t usPayloadLen){
    	ByzanceLogger::debug("[MQTT] topicName=%s (%dB), pcPayload=%s (%dB)\n", pcTopicName, strlen(pcTopicName), pcPayload, usPayloadLen);
- 	ByzanceLogger::debug("Martin zpracuje..\n");
+
+   	/*
+   	 * TODO: odstranit bordel na začátku (typu yoda_002600513533510B34353732/device_in/001C00054247430D20363439/)
+   	 * protože by sem vůbec neměl přijít
+   	 *
+   	 * zatím je to takhle na prasáka
+   	 */
+   	char buffer[128];
+   	size_t zbytek = 0;
+   	zbytek = (size_t)(strlen(pcTopicName)-40);
+   	strncpy(buffer, pcTopicName+40, zbytek);
+   	buffer[zbytek] = 0x00;
+
+   	ByzanceLogger::debug("Predavana kokotina: %s (len = %d)\n", buffer, strlen(buffer));
+
+   	if (strncmp(buffer+25, "command_in", 10)==0x00){
+   		DeviceG2Commands::Parse(buffer);
+
+   	} else if (strncmp(buffer+25, "settings_in", 11)==0x00){
+   		DeviceG2Settings::Parse(buffer);
+
+   	} else if (strncmp(buffer+25, "info_in", 7)==0x00){
+   		DeviceG2Info::Parse(buffer);
+
+   	} else {
+   		ByzanceLogger::log("*** NOT IMPLEMENTED YET ***");
+   	}
+
 }
 
 /**
@@ -167,7 +208,7 @@ void Byzance::device_incomming_message(char* pcTopicName, char* pcPayload, uint1
  *
  *  @param pcTopicName  	koncova cast nazev topicu, Yoda si dam doplni "yoda_XXXXXXX/device_out/XXXXXXXXXX/
  *  						pcTopicName muze byt napr. "HlavniTlacitko"
- *  @pcPayload				payload do MQQT zpravy
+ *  @pcPayload				payload do MQTT zpravy
  *  @pcPayloadLen			Velikost payloadu v bytech.
  */
 void Byzance::device_outcomming_message(const char *pcTopicName, char* pcPayload, uint16_t usPayloadLen){

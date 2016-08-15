@@ -7,6 +7,8 @@ void YodaG2Info::Parse(MQTT::MessageData& md){
 	// připraví odchozí json typu objekt
 	picojson::object json_outcomming;
 	json_outcomming["type"] = picojson::value("response");
+  
+  ByzanceLogger::log("INFO CALLBACK\n");
 
 	/*
 	 * Convert topic name and message payload to the string

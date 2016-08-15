@@ -8,7 +8,7 @@ void YodaG2Settings::Parse(MQTT::MessageData& md){
 	picojson::object json_outcomming;
 	json_outcomming["type"] = picojson::value("response");
 
-	ByzanceLogger::debug("SETTINGS CALLBACK\n");
+	ByzanceLogger::log("SETTINGS CALLBACK\n");
   
 	string incomming_topic_name	((char*) md.topicName.lenstring.data, 	md.topicName.lenstring.len);
 	string incomming_payload	((char*) md.message.payload, 			md.message.payloadlen);
