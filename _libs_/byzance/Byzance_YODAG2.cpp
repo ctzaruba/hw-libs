@@ -127,6 +127,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachOverFlow(&BusRs485_CallbackOverFlow);
 	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
 
+	Byzance::_pBus->AttachNewDevFound(&Byzance::new_device);
+
 	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
 
 #if ENABLE_ETH_CONNECTION
@@ -145,11 +147,8 @@ Byzance_Err_TypeDef Byzance::connect() {
     	ByzanceLogger::debug("Link is down\n");
     }
     */
-    //ByzanceLogger::debug("Jedna\n");
 
     Byzance::_macAddress = Byzance::_ipstack->getEth().getMACAddress();
-
-    //ByzanceLogger::debug("Dva\n");
 
     static char full_id[32];
     get_full_id(full_id);
@@ -782,5 +781,8 @@ void Byzance::device_incomming_message(char* fullID, uint8_t* data){
 }
 
 
+void Byzance::new_device(char *fullID) {
+	ByzanceLogger::log(">>>>>>>> New Device %s\n", fullID);
+}
 
 #endif
