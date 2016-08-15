@@ -21,7 +21,7 @@
  * TARGET_BYZANCE_WRLSKITG2
  * TARGET_BYZANCE_BUSKITG2
  */
-#include "Byzance_PADAWANG2.h"
+#include "Byzance_DEVICEG2.h"
 
 #include "build_datetime.h"
 

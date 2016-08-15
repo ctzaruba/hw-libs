@@ -1,7 +1,7 @@
 #if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "ByzanceCore.h"
-#include "Byzance_PADAWANG2.h"
+#include "Byzance_DEVICEG2.h"
 #include "ByzanceDebug.h"
 #include "ByzanceMacros.h"
 
@@ -12,6 +12,13 @@
 #include "WirelessProtocol.h"
 #include "Protocol.h"
 #include "CommunicationInterface.h"
+
+/*
+ * CALLBACK FUNCTIONS
+ */
+#include "DeviceG2Commands.h"
+#include "DeviceG2Settings.h"
+#include "DeviceG2Info.h"
 
 extern DigitalOut		ledRed;
 extern DigitalOut		ledGreen;
