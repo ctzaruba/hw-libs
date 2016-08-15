@@ -116,15 +116,22 @@ public:
 		return 1;
 	}
 
+	/**
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
+	 * Parametrem volane registrovane funkce je potom full_id
+	 */
+	void AttachNewDevFound(void (*function)(char *)) {
+		_psID->pfCallbackNewDevFound.attach(function);
+	}
 
 	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni ShortID
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
+	 * Parametrem volane registrovane funkce je potom full_id
 	 */
 	template<typename Tloc>
 	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
 		_psID->pfCallbackNewDevFound.attach(object, member);
 	}
-
 
 #endif
 
