@@ -5,6 +5,8 @@
  *      Author: Viktor
  */
 
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+
 #ifndef WIRELESSPROTOCOL_H_
 #define WIRELESSPROTOCOL_H_
 
@@ -16,7 +18,9 @@
 #include "extmem.h"
 #include "extmem_config.h"
 
-
+/*
+ * TODO: Viktor: tato classa nemá v WRLSKITG2 co delat, je platna jenom v YODAG2
+ */
 class ExtMem;
 
 
@@ -55,6 +59,13 @@ public:
 		_protocol = new Protocol<WirelessPckt>(_wpckt, _tout, psMyShortID);					// Instance protokolu nad wireless pro YODU.
 
 		psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
+
+		/*
+		 * TODO: Viktor
+		 * Toto nějak nedává smysl. Vyšší vrstva by měla logicky volat VŽDYCKY JENOM NIŽŠÍ VRSTVY.
+		 * v tomto případě nižší vrstva v následujícím řádku volá vyšší vrstvu.
+		 * Moc nechápu, jak je to teda zapouzdřené do sebe...
+		 */
 		pUpLayer = new ProtocolUpperLayer<WirelessPckt>(_protocol);							// Navazani na vyssi vrstvu protokolu.
 	}
 
@@ -152,3 +163,5 @@ public:
 
 
 #endif /* WIRELESSPROTOCOL_H_ */
+
+#endif
