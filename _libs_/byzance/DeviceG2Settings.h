@@ -5,7 +5,7 @@
 
 #include "mbed.h"
 
-#include "Byzance_YODAG2.h"
+#include "Byzance_DEVICEG2.h"
 #include "ByzanceLogger.h"
 #include "intmem_config.h"
 #include "picojson.h"
@@ -14,7 +14,7 @@ class DeviceG2Settings {
 
 public:
 
-	static void Parse(char* message);
+	static void parse(char* topic, uint16_t topic_len, char* payload, uint16_t payload_len);
    
 protected:
 

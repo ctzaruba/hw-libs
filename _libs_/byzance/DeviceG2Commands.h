@@ -7,16 +7,14 @@
 
 #include "Byzance_DEVICEG2.h"
 #include "ByzanceLogger.h"
-
+#include "intmem_config.h"
 #include "picojson.h"
-#include "base64.h"
-#include <math.h> // round()
 
 class DeviceG2Commands {
 
 public:
 
-	static void Parse(char* message);
+	static void parse(char* topic, uint16_t topic_len, char* payload, uint16_t payload_len);
    
 protected:
 
