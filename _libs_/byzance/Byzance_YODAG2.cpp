@@ -723,7 +723,8 @@ void Byzance::mqtt_device_topic(MQTT::MessageData& md) {
 
 		uint8_t result_data[MQTT_MAX_PACKET_SIZE];
 		uint16_t result_data_len;
-		convert_mqtt_to_protocol(result_data, &result_data_len, incomming_topic_name.c_str(), incomming_payload.c_str(), incomming_payload.length());
+
+		convert_mqtt_to_protocol(result_data, &result_data_len, (char*)incomming_topic_name.c_str(), incomming_topic_name.length(), (char*)incomming_payload.c_str(), incomming_payload.length());
 
 		// Necham to odeslat pres protokol.
 		Byzance::device_outcomming_message(device_fullID, result_data, result_data_len);
@@ -742,6 +743,8 @@ void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len
 	uint16_t usShortId;
 
 	ByzanceLogger::debug("[MQTT] Full ID=%s, payload_len=%d\n", fullID, len);
+
+	ByzanceLogger::log("DEVICE CALLBACK (IN)\n");
 	/*ByzanceLogger::debug("YYY: ", msg);
 
 	for(uint16_t i = 0; i < len; i++){
@@ -765,14 +768,16 @@ void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len
  */
 void Byzance::device_incomming_message(char* fullID, uint8_t* data){
     char response_topic_name[MQTT_MAX_TOPIC_SIZE], pretopic_name[MQTT_MAX_TOPIC_SIZE];
+    uint16_t response_topic_len;
 	char response_payload[MQTT_MAX_PAYLOAD_SIZE];
 	uint16_t us_payload_len;
 
-	ByzanceLogger::debug("MQTT 1\n");
+	ByzanceLogger::log("DEVICE CALLBACK (OUT)\n");
+
 	// Pretvorim zpravu z protokolu do MQTT podoby a pripojim pocatecni cast MQTT topicu
 	sprintf(pretopic_name, "yoda_%s/device_out/%s", Byzance::_fullID, fullID); 		// Prvni cast topicu
-	ByzanceLogger::debug("MQTT 2\n");
-	convert_protocol_to_mqtt(response_topic_name, response_payload, &us_payload_len, data, pretopic_name);
+
+	convert_protocol_to_mqtt(response_topic_name, &response_topic_len, response_payload, &us_payload_len, data, pretopic_name);
 
 	ByzanceLogger::debug("pretopic_name=%s, response_topic_name=%s, us_payload_len=%dB\n", pretopic_name, response_topic_name, us_payload_len);
 
