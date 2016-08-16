@@ -661,7 +661,27 @@ int main() {
 
 void bootloader_end(){
 
-	// tu by byla volitelná kontrola interního firmware před každý startem
+    /*
+     * standardně pokud naformátuju paměť a za bootloaderem
+     * není žádná další aplikace, tak má app_data hodnotu 0x00000000
+     *
+     * v normálním případě je tam číslo 0x20020000 (kdoví, jestli se na to můžeme spolehnout)
+     */
+
+	uint32_t app_data = *(uint32_t *)(APPLICATION_ADDRESS);
+    if(app_data == 0xFFFFFFFF){
+    	pc.printf("ERROR: There is no application on address 0x%08X\n", APPLICATION_ADDRESS);
+    	pc.printf("waiting...\n");
+    	ledRed = 0;
+    	ledSys = 0;
+    	ledGrn = 0;
+    	while(1){
+    		ledRed=!ledRed;
+    		ledSys=!ledSys;
+    		ledGrn=!ledGrn;
+    		wait_ms(500);
+    	}
+    }
 
 	if(bootloader_report){
 		pc.printf("* Jumping to main app (addr 0x%08X)\n", APPLICATION_ADDRESS);
