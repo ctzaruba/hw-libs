@@ -113,27 +113,30 @@ uint32_t get_chip_seed(void){
  * @param result_data			Data, kam se vysledek konverze ulozi.
  * @param result_data_len		Delka dat po konverzi.
  * @param input_subtopic_name	Vstupni informace - nazev MQTT topicu, ale pouze cast relavantni pro device, tj. 2. a 3. uroven MQTT topicu.
+ * @param input_subtopic_len	Delka vstupniho mqtt topicu
  * @param input_payload			Vstupni informace - payload topicu.
  * @param input_payload_len		Vstupni informace - delka pyloadu.
 */
-void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len, const char * input_subtopic_name, const char * input_payload, uint16_t input_payload_len){
+void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len, char * input_subtopic_name, uint16_t input_subtopic_len, char * input_payload, uint16_t input_payload_len){
 	uint16_t subtopic_name_len = strlen((const char *)input_subtopic_name);
-	uint32_t result_data_length = 4 + subtopic_name_len + input_payload_len + 1;	// +1 za vlozeny '\0' mezi topicName a payload
+	uint32_t result_data_length = 4 + input_subtopic_len + input_payload_len + 1;	// +1 za vlozeny '\0' mezi topicName a payload
+
+	//ByzanceLogger::log("result_data_length = %d", result_data_length);
 
 	// Pripravim si delky jednotlivych casti.
-	result_data[0] = (uint8_t) ((subtopic_name_len >> 8) & 0xFF);   	// MSB
-	result_data[1] = (uint8_t) ((subtopic_name_len >> 0) & 0xFF);   	// LSB
+	result_data[0] = (uint8_t) ((input_subtopic_len >> 8) & 0xFF);   	// MSB
+	result_data[1] = (uint8_t) ((input_subtopic_len >> 0) & 0xFF);   	// LSB
 	result_data[2] = (uint8_t) ((input_payload_len >> 8) & 0xFF);   	// MSB
 	result_data[3] = (uint8_t) ((input_payload_len >> 0) & 0xFF);   	// LSB
 
-
 	// Prekopiruju topicName a pak payload do spolecne promenne.
-	memcpy((void *)result_data + 4, (const void *)input_subtopic_name, subtopic_name_len);
-	result_data[4 + subtopic_name_len] = '\0';	// Pridam si ukoncovaci znak.
-	memcpy((void *)result_data + 4 + subtopic_name_len + 1, (const void *)input_payload, input_payload_len);	// +1 za vlozeny '\0' mezi topicName a payload
+	memcpy((void *)result_data + 4, (const void *)input_subtopic_name, input_subtopic_len);
+	result_data[4 + input_subtopic_len] = '\0';	// Pridam si ukoncovaci znak.
+	memcpy((void *)result_data + 4 + input_subtopic_len + 1, (const void *)input_payload, input_payload_len);	// +1 za vlozeny '\0' mezi topicName a payload
 
 	// Predam info o celkove delce dat.
 	*result_data_len = result_data_length;
+
 }
 
 
@@ -145,12 +148,13 @@ void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len,
  * ostatní byty = za sebou topic name, ukoncovaci znak a pak payload
  *
  * @param result_topic_name		Vysledny MQTT topic name.
+ * @param result_topic_len		Vysledna delka MQTT topic name
  * @param result_payload		Payload MQTT topicu.
  * @param result_payload_len	Delka payloadu MQTT.
  * @param input_data			Vstupni data z protokolu.
  * @param input_pre_topic_name	Textovy prefix, ktery se prida pred MQTT topic name ziskany z dat "input_data".
 */
-void convert_protocol_to_mqtt(char * result_topic_name, char * result_payload, uint16_t * result_payload_len, uint8_t * input_data, char * input_pre_topic_name){
+void convert_protocol_to_mqtt(char * result_topic_name, uint16_t * result_topic_len, char * result_payload, uint16_t * result_payload_len, uint8_t * input_data, char * input_pre_topic_name){
 	uint16_t usTopicLen = (input_data[0] << 8) + input_data[1];
 	uint16_t usPayloadLen = (input_data[2] << 8) + input_data[3];
 

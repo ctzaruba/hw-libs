@@ -5,6 +5,8 @@
 #include <string>
 #include <vector>
 
+// toto nebude fungovat v bootloaderu
+//#include "ByzanceLogger.h"
 
 #define MQTT_MAX_TOPIC_SIZE		128
 #define MQTT_MAX_PAYLOAD_SIZE	2048
@@ -38,8 +40,8 @@ void get_full_id(char * pcID);
 
 uint32_t get_chip_seed(void);
 
-void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len, const char * input_subtopic_name, const char * input_payload, uint16_t input_payload_len);
-void convert_protocol_to_mqtt(char * result_topic_name, char * result_payload, uint16_t * result_payload_len, uint8_t * input_data, char * input_pre_topic_name);
+void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len, char * input_subtopic_name, uint16_t input_subtopic_len, char * input_payload, uint16_t input_payload_len);
+void convert_protocol_to_mqtt(char * result_topic_name, uint16_t *result_topic_len, char * result_payload, uint16_t * result_payload_len, uint8_t * input_data, char * input_pre_topic_name);
 
 
 #endif /* SUPPORT_FUNCTIONS_h */
