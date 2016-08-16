@@ -102,10 +102,10 @@
 
 #elif defined(TARGET_BYZANCE_BUSKITG2)
 	void BusRs485_CallbackRxFinished(void){
-	    char 		topic_name[MQTT_MAX_TOPIC_SIZE];
+		char 		topic_name[MQTT_MAX_TOPIC_SIZE];
+	    uint16_t	topic_len;
 		char 		payload[MQTT_MAX_PAYLOAD_SIZE];
 		uint16_t	payload_len;
-
 
 		BUSDBG_CB((const char*)"***** BUS1 Rx Finished %03dB\n\r", Byzance::_pBus->psItf->ulRxDataLen);
 		/*for(uint16_t i = 0; i < Byzance::_pBus->psItf->ulRxDataLen; i++){
@@ -115,13 +115,20 @@
 
 		BUSDBG_CB("[Protocol] Data (len=%d): %s\n", Byzance::_pBus->psItf->ulRxDataLen, Byzance::_pBus->psItf->pucRxData);
 
-
-
 		// Prevedu protokol na MQTT format.
-		convert_protocol_to_mqtt(topic_name, payload, &payload_len, Byzance::_pBus->psItf->pucRxData, "");
+		convert_protocol_to_mqtt(topic_name, &topic_len, payload, &payload_len, Byzance::_pBus->psItf->pucRxData, "");
+
+		/*
+		 * TODO: Viktor
+		 * Communication interface je asi nižší vrstva, než Byzance::cokoliv
+		 * z nižší vrstvy nemůžeš volat vyšší vrstvu, aby to bylo logické
+		 *
+		 * Tento callback by měl být v takovém případě asi součást BYZANCE_YodaG2
+		 * analogicky pro ostatní podobné zaregistrované callbacky
+		 */
 
 		// Predam data ke zpracovani
-		Byzance::device_incomming_message(topic_name, payload, payload_len);
+		Byzance::device_incomming_message(topic_name, topic_len, payload, payload_len);
 
 		Byzance::_pBus->psItf->ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
 	}
