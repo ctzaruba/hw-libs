@@ -78,12 +78,17 @@ WIFI PASSWORD lenthg
 #define EXTMEM_OFFSET_WIFI_PASSWORD_LENGTH	(uint32_t)32
 #define EXTMEM_SIZEOF_WIFI_PASSWORD_LENGTH	(uint32_t)4
 
+/*
+ Offset a velikost (v bytech) promenne co udrzuje bootloader_report
+ */
+#define EXTMEM_OFFSET_BOOTLOADER_REPORT		(uint32_t)36
+#define EXTMEM_SIZEOF_BOOTLOADER_REPORT		(uint32_t)4
 
 /*
  *
  *
  *
- * mezi adresou 32+4 a adresou 64 budou volne byty pro budouci vyuziti
+ * mezi adresou 36+4 a adresou 64 budou volne byty pro budouci vyuziti
  *
  *
  *
