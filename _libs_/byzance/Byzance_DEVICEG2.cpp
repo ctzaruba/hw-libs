@@ -88,15 +88,23 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachTxFailed(&BusWrls_CallbackTxFailed);
 #endif
 
+    static char full_id[32];
+    get_full_id(full_id);
+    Byzance::_fullID = full_id;
 
+    ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", Byzance::_fullID);
 
-	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 6144);
+	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 8192);
+
 	return BYZANCE_OK;
 
 }
 
 // tahle devka se vubec nezavola, nevim proc
 void Byzance::led_sys_thread(void const *args) {
+
+	BYZANCE_UNUSED_ARG(args);
+
 	while(true){
 		ledRed = !ledRed;
 		Thread::wait(100);
@@ -111,6 +119,9 @@ void Byzance::led_sys_thread(void const *args) {
  * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
  */
 void Byzance::CommunicationStateMachine(void const *args){
+
+	BYZANCE_UNUSED_ARG(args);
+
 	while(true){
 		Byzance::_pBus->StateMachine();
 		Thread::wait(2);
@@ -132,7 +143,7 @@ void Byzance::digital_output_set_value(const char *name, bool value) {
     payload[0] = value ? '1' : '0';
     payload[1] = '\0';
 
-    convert_mqtt_to_protocol(device_data, &device_data_len, topic_name, payload, 1);
+    convert_mqtt_to_protocol(device_data, &device_data_len, topic_name, strlen(topic_name), payload, 1);
 
     ByzanceLogger::debug("[digital_output_set_value] topicName=%s (%dB), payload_len=%dB, device_data_len=%dB\n", topic_name, strlen(topic_name), 1, device_data_len);
     Byzance::_pBus->SendData(device_data, device_data_len, SHORT_ID_YODA);
@@ -150,7 +161,7 @@ void Byzance::analog_output_set_value(const char *name, float value) {
     snprintf(topic_name, MQTT_MAX_TOPIC_SIZE, "/digital_out/%s", name);
     snprintf(payload, sizeof(payload), "%f", value);
 
-    convert_mqtt_to_protocol(device_data, &device_data_len, topic_name, payload, strlen(payload));
+    convert_mqtt_to_protocol(device_data, &device_data_len, topic_name, strlen(topic_name), payload, strlen(payload));
 
     ByzanceLogger::debug("[analog_output_set_value] topicName=%s (%dB), payload_len=%dB, device_data_len=%dB\n", topic_name, strlen(topic_name), strlen(payload), device_data_len);
     Byzance::_pBus->SendData(device_data, device_data_len, SHORT_ID_YODA);
@@ -171,7 +182,7 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
  * @param
  * @param
  */
-void Byzance::device_incomming_message(char* pcTopicName, char* pcPayload, uint16_t usPayloadLen){
+void Byzance::device_incomming_message(char* pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen){
    	ByzanceLogger::debug("[MQTT] topicName=%s (%dB), pcPayload=%s (%dB)\n", pcTopicName, strlen(pcTopicName), pcPayload, usPayloadLen);
 
    	/*
@@ -189,13 +200,13 @@ void Byzance::device_incomming_message(char* pcTopicName, char* pcPayload, uint1
    	ByzanceLogger::debug("Predavana kokotina: %s (len = %d)\n", buffer, strlen(buffer));
 
    	if (strncmp(buffer+25, "command_in", 10)==0x00){
-   		DeviceG2Commands::Parse(buffer);
+   		DeviceG2Commands::parse(buffer, strlen(buffer), pcPayload, usPayloadLen);
 
    	} else if (strncmp(buffer+25, "settings_in", 11)==0x00){
-   		DeviceG2Settings::Parse(buffer);
+   		DeviceG2Settings::parse(buffer, strlen(buffer), pcPayload, usPayloadLen);
 
    	} else if (strncmp(buffer+25, "info_in", 7)==0x00){
-   		DeviceG2Info::Parse(buffer);
+   		DeviceG2Info::parse(buffer, strlen(buffer), pcPayload, usPayloadLen);
 
    	} else {
    		ByzanceLogger::log("*** NOT IMPLEMENTED YET ***");
@@ -211,14 +222,17 @@ void Byzance::device_incomming_message(char* pcTopicName, char* pcPayload, uint1
  *  @pcPayload				payload do MQTT zpravy
  *  @pcPayloadLen			Velikost payloadu v bytech.
  */
-void Byzance::device_outcomming_message(const char *pcTopicName, char* pcPayload, uint16_t usPayloadLen){
+void Byzance::device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen){
 	uint8_t result_data[MQTT_MAX_PACKET_SIZE];
 	uint16_t result_data_len;
 
-	ByzanceLogger::debug("[MQTT] pcTopicName=%s (%dB), pcPayload=%s (%d)\n", pcTopicName, strlen(pcTopicName), pcPayload, usPayloadLen);
+	/*
+	ByzanceLogger::debug("*** pcTopicname = %s, usTopicLen = %d\n", pcTopicName, usTopicLen);
+	ByzanceLogger::debug("*** pcPayload = %s, usPayloadLen = %d\n", pcPayload, usPayloadLen);
+	*/
 
 	// Prekonvertuji pro protokol.
-	convert_mqtt_to_protocol(result_data, &result_data_len, pcTopicName, pcPayload, usPayloadLen);
+	convert_mqtt_to_protocol(result_data, &result_data_len, pcTopicName, usTopicLen, pcPayload, usPayloadLen);
 
 	// Necham to odeslat pres protokol.
 	Byzance::_pBus->SendData(result_data, result_data_len, SHORT_ID_YODA);

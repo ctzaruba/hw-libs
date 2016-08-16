@@ -22,6 +22,11 @@ class WirelessProtocol;
 #define BYZANCE_LIB_VERSION_MINOR		1
 #define BYZANCE_LIB_VERSION_SUBMINOR	0
 
+/*
+ * vypíše příchozí nebo odchozí json do konzole
+ */
+#define ENABLE_JSON_CONSOLE							1
+
 #include <vector>
 #include <string>
 
@@ -37,8 +42,8 @@ public:
     static void digital_output_set_value(const char *name, bool value);
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
-    static void device_incomming_message(char* pcTopicName, char* pcPayload, uint16_t usPayloadLen);
-    static void device_outcomming_message(const char *pcTopicName, char* pcPayload, uint16_t usPayloadLen);
+    static void device_incomming_message(char* pcTopicName,  uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
+    static void device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
     static SerialProtocol *_pBus;	// Docasne, jinak protected
@@ -48,6 +53,7 @@ public:
 
     // TODO: docasne public, pak to ale bude asi protected
     static char *_fullID;
+    static Thread *_communicationThread;
 
 
 protected:
@@ -57,7 +63,7 @@ protected:
 
 
     static Thread *_ledSysThread;
-    static Thread *_communicationThread;
+
 
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
