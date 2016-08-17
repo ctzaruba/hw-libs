@@ -6,8 +6,6 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 	ByzanceLogger::info("COMMANDS CALLBACK\n");
 
-	Component_TypeDef component = COMPONENT_UNKNOWN;
-
 	/*
 	 * Následujících 5 skupin proměnných by mohly být spojené do jedné skupiny
 	 *
@@ -45,8 +43,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 	string subtopic1;
 
 	// rozparsuje nultý a první level subtopicu
-	get_subtopic(subtopic_incomming.c_str(), subtopic0, 2);
-	get_subtopic(subtopic_incomming.c_str(), subtopic1, 3);
+	get_subtopic(subtopic_incomming.c_str(), subtopic0, 0);
+	get_subtopic(subtopic_incomming.c_str(), subtopic1, 1);
 
 	/*****************************************************
 	 *
@@ -57,6 +55,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 		// ve všech třech následujících funkcích je povinný label "component".
 		if(json_data_incomming.contains("component")){
+
+			Component_TypeDef component = COMPONENT_UNKNOWN;
 
 			/*
 			 * rozparsuje komponentu
@@ -109,7 +109,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
-								ByzanceLogger::debug("Expected yoda_firmware CRC %d\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
+								ByzanceLogger::debug("Expected yoda_firmware CRC = %u\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
 								yoda_firmware_crc_expected = (uint32_t)round(json_data_incomming.get("crc").get<double>());
 							} else {
 								yoda_firmware_crc_expected = 0;
@@ -138,7 +138,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
-								ByzanceLogger::debug("Expected yoda_bootloader CRC %d\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
+								ByzanceLogger::debug("Expected yoda_bootloader CRC = %u\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
 								yoda_bootloader_crc_expected = (uint32_t)round(json_data_incomming.get("crc").get<double>());
 							} else {
 								yoda_bootloader_crc_expected = 0;
@@ -168,7 +168,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
-								ByzanceLogger::debug("Expected yoda_backup CRC %d\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
+								ByzanceLogger::debug("Expected yoda_backup CRC = %u\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
 								yoda_backup_crc_expected = (uint32_t)round(json_data_incomming.get("crc").get<double>());
 							} else {
 								yoda_backup_crc_expected = 0;
@@ -197,7 +197,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
-								ByzanceLogger::debug("Expected device_firmware CRC %d\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
+								ByzanceLogger::debug("Expected device_firmware CRC = %u\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
 								device_firmware_crc_expected = (uint32_t)round(json_data_incomming.get("crc").get<double>());
 							} else {
 								device_firmware_crc_expected = 0;
@@ -226,7 +226,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
-								ByzanceLogger::debug("Expected device_bootloader CRC %d\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
+								ByzanceLogger::debug("Expected device_bootloader CRC = %u\n",(uint32_t)round(json_data_incomming.get("crc").get<double>()));
 								device_bootloader_crc_expected = (uint32_t)round(json_data_incomming.get("crc").get<double>());
 							} else {
 								device_bootloader_crc_expected = 0;
@@ -272,7 +272,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					case COMPONENT_YODA_FIRMWARE:
 
 						ByzanceLogger::log("matched topic command/upload/end (yoda_firmware)\n");
-						ByzanceLogger::log("yoda_firmware CRC expected = 0x%08X, calculated = 0x%08X\n", yoda_firmware_crc_expected, yoda_firmware_crc_calculated);
+						ByzanceLogger::log("yoda_firmware CRC expected = %u, calculated = %u\n", yoda_firmware_crc_expected, yoda_firmware_crc_calculated);
 
 						// zapise CRC
 						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_CRC, &yoda_firmware_crc_calculated, EXTMEM_SIZEOF_YODA_FIRMWARE_CRC);
@@ -287,7 +287,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					case COMPONENT_YODA_BOOTLOADER:
 
 						ByzanceLogger::log("matched topic command/upload/end (yoda_bootloader)\n");
-						ByzanceLogger::log("yoda_bootloader CRC expected = 0x%08X, calculated = 0x%08X\n", yoda_bootloader_crc_expected, yoda_bootloader_crc_calculated);
+						ByzanceLogger::log("yoda_bootloader CRC expected = %u, calculated = %u\n", yoda_bootloader_crc_expected, yoda_bootloader_crc_calculated);
 
 						// zapise CRC
 						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_CRC, &yoda_bootloader_crc_calculated, EXTMEM_SIZEOF_YODA_BOOTLOADER_CRC);
@@ -302,7 +302,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					case COMPONENT_YODA_BACKUP:
 
 						ByzanceLogger::log("matched topic command/upload/end (yoda_backup)\n");
-						ByzanceLogger::log("yoda_backup CRC expected = 0x%08X, calculated = 0x%08X\n", yoda_backup_crc_expected, yoda_backup_crc_calculated);
+						ByzanceLogger::log("yoda_backup CRC expected = %u, calculated = %u\n", yoda_backup_crc_expected, yoda_backup_crc_calculated);
 
 						// zapise CRC
 						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, &yoda_backup_crc_calculated, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
@@ -317,7 +317,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					case COMPONENT_DEVICE_FIRMWARE:
 
 						ByzanceLogger::log("matched topic command/upload/end (device_firmware)\n");
-						ByzanceLogger::log("device_firmware CRC expected = 0x%08X, calculated = 0x%08X\n", device_firmware_crc_expected, device_firmware_crc_calculated);
+						ByzanceLogger::log("device_firmware CRC expected = %u, calculated = %u\n", device_firmware_crc_expected, device_firmware_crc_calculated);
 
 						json_object_outcomming["status"] = picojson::value("ok");
 
@@ -326,7 +326,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					case COMPONENT_DEVICE_BOOTLOADER:
 
 						ByzanceLogger::log("matched topic command/upload/end (device_bootloader)\n");
-						ByzanceLogger::log("device_bootloader CRC expected = 0x%08X, calculated = 0x%08X\n", device_bootloader_crc_expected, device_bootloader_crc_calculated);
+						ByzanceLogger::log("device_bootloader CRC expected = %u, calculated = %u\n", device_bootloader_crc_expected, device_bootloader_crc_calculated);
 
 						json_object_outcomming["status"] = picojson::value("ok");
 
@@ -348,7 +348,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 				ByzanceLogger::log("matched topic command/upload/data\n");
 
 				// povinný label part
-				if(json_data_incomming.contains("part") && json_data_incomming.contains("size") && json_data_incomming.contains("data")){
+				if(json_data_incomming.contains("part") && json_data_incomming.contains("size") && json_data_incomming.contains("data") && json_data_incomming.contains("crc")){
 					json_object_outcomming["status"] = picojson::value("ok");
 
 					uint32_t part_index = 0;
@@ -361,11 +361,6 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 					ByzanceLogger::log("part_index = %d, part_size = %d\n", part_index, part_size);
 
-					if(json_data_incomming.contains("crc")){
-						part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
-						ByzanceLogger::log("Received CRC of this packet = %08X\n", part_crc_received);
-					}
-
 					unsigned char decoded_buffer[1024];
 					size_t decoded_size;
 
@@ -374,15 +369,27 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						ByzanceLogger::debug("**** DECODE OK, decoded_size = %d ***\n", decoded_size);
 
 						// prepocita CRC konkretniho packetu
-						for(uint32_t i=0; i<part_size; i++){
+						for(uint32_t i=0; i<decoded_size; i++){
 							part_crc_calculated+=decoded_buffer[i];
 						}
 
-						ByzanceLogger::log("Calculated CRC of this packet = %08X\n", part_crc_calculated);
+						part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
+						ByzanceLogger::debug("Part CRC received = 0x%08X, calculated = 0x%08X\n", part_crc_received, part_crc_calculated);
+
+						if(part_crc_received==part_crc_calculated){
+							ByzanceLogger::info("Part CRC OK\n");
+
+						} else {
+
+							ByzanceLogger::error("Part CRC ERROR\n");
+							json_object_outcomming["status"] = picojson::value("error");
+							json_object_outcomming["error"] = picojson::value("unknown component");
+							return;
+						}
 
 					} else {
 
-						ByzanceLogger::debug("**** DECODE ERROR ***\n");
+						ByzanceLogger::error("**** DECODE ERROR ***\n");
 						
 					}
 

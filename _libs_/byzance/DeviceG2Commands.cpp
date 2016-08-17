@@ -10,8 +10,8 @@ void DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 	string subtopic1;
 
 	// rozparsuje nultý a první level subtopicu
-	get_subtopic(subtopic_incomming.c_str(), subtopic0, 2);
-	get_subtopic(subtopic_incomming.c_str(), subtopic1, 3);
+	get_subtopic(subtopic_incomming.c_str(), subtopic0, 0);
+	get_subtopic(subtopic_incomming.c_str(), subtopic1, 1);
 
 	/*****************************************************
 	 *
