@@ -33,7 +33,7 @@
 void get_mac_address(char *addr);
 #endif
 
-int get_subtopic(string topic, char* subtopic, uint8_t level);
+int get_subtopic(string topic, string& subtopic, uint8_t level);
 vector<int> find_location(string sample, char c);
 
 void get_full_id(char * pcID);

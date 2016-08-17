@@ -25,8 +25,10 @@ void get_mac_address(char* addr) {
  * return 0 = OK
  * cokoliv jiného = error
  */
-
-int get_subtopic(string topic, char* subtopic, uint8_t level){
+/*
+ *
+ */
+int get_subtopic(string topic, string& subtopic, uint8_t level){
 
 	int start = 0;
 	int len = 0;
@@ -34,7 +36,7 @@ int get_subtopic(string topic, char* subtopic, uint8_t level){
 	// naplní do vektoru pozice lomítka
     vector<int> results = find_location(topic,'/');
 
-    // pokud není dostatek lomítek, vyhodí chybu
+    // pokud není dostatek lomítek pro požadovaný level, vyhodí chybu
     if(results.size()<level) return 1;
 
     // pokud chci vytáhnout první level, vytahuju subtopic od 0 do prvního lomítka
@@ -52,8 +54,7 @@ int get_subtopic(string topic, char* subtopic, uint8_t level){
     	len = results.at(level) - results.at(level-1) - 1;
     }
 
-    string pomocny = topic.substr(start, len);
-    strcpy(subtopic, pomocny.c_str());
+    subtopic = topic.substr(start, len);
 
 	return 0;
 }
