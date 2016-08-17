@@ -25,7 +25,7 @@ class WirelessProtocol;
 /*
  * vypíše příchozí nebo odchozí json do konzole
  */
-#define ENABLE_JSON_CONSOLE							1
+#define ENABLE_JSON_CONSOLE				0
 
 #include <vector>
 #include <string>

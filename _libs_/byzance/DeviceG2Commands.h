@@ -14,7 +14,7 @@ class DeviceG2Commands {
 
 public:
 
-	static void parse(char* topic, uint16_t topic_len, char* payload, uint16_t payload_len);
+	static void process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
    
 protected:
 

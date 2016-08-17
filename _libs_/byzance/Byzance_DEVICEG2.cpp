@@ -171,11 +171,6 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
 	// not implemented yet
 }
 
-
-
-
-
-
 /**
  * Do tohoto callbacku skoci program, pokud prisla zprava z Yody do Device a je treba ji zde zpracovat.
  *
@@ -183,35 +178,154 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
  * @param
  */
 void Byzance::device_incomming_message(char* pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen){
-   	ByzanceLogger::debug("[MQTT] topicName=%s (%dB), pcPayload=%s (%dB)\n", pcTopicName, strlen(pcTopicName), pcPayload, usPayloadLen);
 
    	/*
    	 * TODO: odstranit bordel na začátku (typu yoda_002600513533510B34353732/device_in/001C00054247430D20363439/)
    	 * protože by sem vůbec neměl přijít
    	 *
+   	 *
    	 * zatím je to takhle na prasáka
    	 */
    	char buffer[128];
-   	size_t zbytek = 0;
-   	zbytek = (size_t)(strlen(pcTopicName)-40);
-   	strncpy(buffer, pcTopicName+40, zbytek);
-   	buffer[zbytek] = 0x00;
+   	size_t buffer_len = 0;
+   	buffer_len = (size_t)(strlen(pcTopicName)-65);
+   	strncpy(buffer, pcTopicName+65, buffer_len);
+   	buffer[buffer_len] = 0x00;
 
-   	ByzanceLogger::debug("Predavana kokotina: %s (len = %d)\n", buffer, strlen(buffer));
+	// odchozí topic
+	string outcomming_topic_name;
 
-   	if (strncmp(buffer+25, "command_in", 10)==0x00){
-   		DeviceG2Commands::parse(buffer, strlen(buffer), pcPayload, usPayloadLen);
+	// příchozí data jsou zatím neurčitého typu
+	// později zvaliduju, jestli je to JSON objekt
+	picojson::value json_data_incomming;
 
-   	} else if (strncmp(buffer+25, "settings_in", 11)==0x00){
-   		DeviceG2Settings::parse(buffer, strlen(buffer), pcPayload, usPayloadLen);
+	// odchozí data budou typu JSON objekt
+	picojson::object json_object_outcomming;
+	json_object_outcomming["type"] = picojson::value("response");
 
-   	} else if (strncmp(buffer+25, "info_in", 7)==0x00){
-   		DeviceG2Info::parse(buffer, strlen(buffer), pcPayload, usPayloadLen);
+	// z příchozího payloadu si udělám string
+	string payload_incomming ((char*) pcPayload, usPayloadLen);
 
-   	} else {
-   		ByzanceLogger::log("*** NOT IMPLEMENTED YET ***");
-   	}
+   	/*****************************************************
+	 *
+	 *     VALIDACE PŘÍCHOZÍCH DAT
+	 *
+	 *****************************************************/
 
+	// zvaliduju příchozí data, jestli jsou JSON libovolného typu
+	string err = picojson::parse(json_data_incomming, payload_incomming);
+
+	// validace proběhla bez problémů, je to JSON
+	if(err.empty()){
+
+		// příchozí JSON je typu OBJEKT
+		if (json_data_incomming.is<picojson::object>()) {
+
+			// volitelně vypíše JSON objekt do konzole
+			#if ENABLE_JSON_CONSOLE
+			ByzanceLogger::debug("************************************\n");
+			ByzanceLogger::debug("* Incomming JSON:\n");
+			const picojson::object& o = json_data_incomming.get<picojson::object>();
+			for (picojson::object::const_iterator i = o.begin(); i != o.end(); ++i) {
+				ByzanceLogger::debug("* %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
+			}
+			ByzanceLogger::debug("************************************\n");
+			#endif
+
+			// zkontroluju, jestli je přítomen povinný label messageId
+			if(json_data_incomming.contains("messageId")){
+
+				/*****************************************************
+				 *
+				 *     PŘÍCHOZÍ DATA JSOU ZVALIDOVÁNA, MŮŽU JE ZPRACOVAT
+				 *
+				 *****************************************************/
+
+				// vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+				json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+
+				// vyrobím si z příchozího topicu string
+				// příchozí topic vypadá nějak takto:
+				string topic_incomming ((char*) buffer, buffer_len);
+
+				std::size_t pos;
+				string subtopic;
+
+				// command_in
+				pos=topic_incomming.find("command_in/");
+				if (pos!=std::string::npos){
+					subtopic = topic_incomming.substr(pos + strlen("command_in/"));
+
+					outcomming_topic_name+="/command_out/";
+					outcomming_topic_name+=subtopic;
+
+					DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
+				}
+
+				// settings_in
+				pos=topic_incomming.find("settings_in/");
+				if (pos!=std::string::npos){
+					subtopic = topic_incomming.substr(pos + strlen("settings_in/"));
+
+					outcomming_topic_name+="/settings_out/";
+					outcomming_topic_name+=subtopic;
+
+					DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
+				}
+
+				// info_in
+				pos=topic_incomming.find("info_in/");
+				if (pos!=std::string::npos){
+					subtopic = topic_incomming.substr(pos + strlen("info_in/"));
+
+					outcomming_topic_name+="/info_out/";
+					outcomming_topic_name+=subtopic;
+
+					DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
+				}
+
+			// incomming json doesn't contain label messageId
+			} else {
+				ByzanceLogger::error("*** ERROR: missing messageId\n");
+				json_object_outcomming["status"] = picojson::value("error");
+				json_object_outcomming["error"] = picojson::value("missing label messageId");
+			}
+
+		// incomming json isn't object
+		} else {
+			json_object_outcomming["status"] = picojson::value("error");
+			json_object_outcomming["error"] = picojson::value("json is't object");
+		}
+
+	// incomming json isn't valid
+	} else {
+		ByzanceLogger::error("*** ERROR: invalid JSON\n");
+		json_object_outcomming["status"] = picojson::value("error");
+		json_object_outcomming["error"] = picojson::value("invalid JSON");
+	}
+
+	/*****************************************************
+	 *
+	 *     SERIALIZACE ODPOVĚDI
+	 *
+	 *****************************************************/
+	string str = picojson::value(json_object_outcomming).serialize();
+	#if ENABLE_JSON_CONSOLE
+		ByzanceLogger::debug("************************************\n");
+		ByzanceLogger::debug("* Outcomming JSON:\n");
+		for (picojson::object::const_iterator i = json_object_outcomming.begin(); i != json_object_outcomming.end(); ++i) {
+			ByzanceLogger::debug("* %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
+		}
+		ByzanceLogger::debug("************************************\n");
+	#endif
+
+	/*****************************************************
+	 *
+	 *     ODESLÁNÍ DO YODY
+	 *
+	 *****************************************************/
+
+	Byzance::device_outcomming_message((char*)outcomming_topic_name.c_str(), outcomming_topic_name.length(), (char*)str.c_str(), str.length());
 }
 
 /**
