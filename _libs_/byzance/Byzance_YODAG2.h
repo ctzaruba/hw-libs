@@ -140,7 +140,7 @@ protected:
 
     static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);
 
-    static void new_device(char* fullID);
+    static void connected_device(char* fullID);
 
 
 private:

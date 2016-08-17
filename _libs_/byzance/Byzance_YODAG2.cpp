@@ -127,7 +127,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachOverFlow(&BusRs485_CallbackOverFlow);
 	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
 
-	Byzance::_pBus->AttachNewDevFound(&Byzance::new_device);
+	Byzance::_pBus->AttachNewDevFound(&Byzance::connected_device);
 
 	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
 
@@ -897,7 +897,7 @@ void Byzance::device_incomming_message(char* fullID, uint8_t* data){
 	ByzanceLogger::log("DEVICE CALLBACK (OUT)\n");
 
 	// Pretvorim zpravu z protokolu do MQTT podoby a pripojim pocatecni cast MQTT topicu
-	sprintf(pretopic_name, "yoda_%s/device_out/%s", Byzance::_fullID, fullID); 		// Prvni cast topicu
+	sprintf(pretopic_name, "yoda_%s/device_out/%s/", Byzance::_fullID, fullID); 		// Prvni cast topicu
 
 	convert_protocol_to_mqtt(response_topic_name, &response_topic_len, response_payload, &us_payload_len, data, pretopic_name);
 
@@ -908,8 +908,26 @@ void Byzance::device_incomming_message(char* fullID, uint8_t* data){
 }
 
 
-void Byzance::new_device(char *fullID) {
-	ByzanceLogger::log(">>>>>>>> New Device %s\n", fullID);
+void Byzance::connected_device(char *fullID) {
+
+	// zareportuje do terminálu
+	ByzanceLogger::info(">>>>>>>> New Device %s\n", fullID);
+
+	// vyrobí JSON s povinnýma labelama
+	picojson::object json_object_outcomming;
+	json_object_outcomming["type"] = picojson::value("report");
+	json_object_outcomming["device"] = picojson::value(fullID);
+	json_object_outcomming["status"] = picojson::value("connected");
+
+	// vyrobí topic name, do kterého to zareportuje
+	string response_topic_name;
+	response_topic_name+="yoda_";
+	response_topic_name+=Byzance::_fullID;
+	response_topic_name+="/report_out/device";
+
+	// serializuje a odešle do brokeru
+	string str = picojson::value(json_object_outcomming).serialize();
+	Byzance::_client->publish((char*)response_topic_name.c_str(), (char*)str.c_str(), str.length(), MQTT::QOS1);
 }
 
 #endif
