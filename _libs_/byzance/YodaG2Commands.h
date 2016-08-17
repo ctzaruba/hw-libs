@@ -24,13 +24,11 @@ typedef enum
 #include "base64.h"
 #include <math.h> // round()
 
-class MQTTClient;
-
 class YodaG2Commands {
 
 public:
 
-	static void Parse(MQTT::MessageData& md);
+	static void process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
    
 protected:
 

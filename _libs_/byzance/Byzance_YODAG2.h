@@ -60,7 +60,7 @@
 /*
  * vypíše příchozí nebo odchozí json do konzole
  */
-#define ENABLE_JSON_CONSOLE							1
+#define ENABLE_JSON_CONSOLE							0
 
 /*
  * vypíše mqtt topic, do kterého to skočilo do konzole
@@ -133,11 +133,10 @@ protected:
     /*
      * MQTT topic match callbacks
      */
-    static void mqtt_command_arrived(MQTT::MessageData& md);
-    static void mqtt_settings_arrived(MQTT::MessageData& md);
-    static void mqtt_info_arrived(MQTT::MessageData& md);
     static void mqtt_debug_arrived(MQTT::MessageData& md);
     static void mqtt_device_topic(MQTT::MessageData& md);
+
+    static void mqtt_packet_process(MQTT::MessageData& md);
 
     static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);
 

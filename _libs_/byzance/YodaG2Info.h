@@ -11,13 +11,11 @@
 #include "extmem_config.h"
 #include "picojson.h"
 
-class MQTTClient;
-
 class YodaG2Info {
 
 public:
 
-	static void Parse(MQTT::MessageData& md);
+	static void process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
    
 protected:
 

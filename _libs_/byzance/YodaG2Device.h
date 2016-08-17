@@ -11,7 +11,7 @@
 #include "extmem_config.h"
 #include "picojson.h"
 
-class MQTTClient;
+//class MQTTClient;
 
 class YodaG2Device {
 
