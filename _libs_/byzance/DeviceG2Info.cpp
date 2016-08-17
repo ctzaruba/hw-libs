@@ -88,6 +88,46 @@ void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 
 	/*****************************************************
 	 *
+	 *     TOPIC NORMAL_MQTT_CONNECTION
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
+
+		json_object_outcomming["status"] = picojson::value("ok");
+		json_object_outcomming["connection"] = picojson::value("todo");
+
+	/*****************************************************
+	 *
+	 *     TOPIC BACKUP_MQTT_CONNECTION
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
+
+		json_object_outcomming["status"] = picojson::value("ok");
+		json_object_outcomming["connection"] = picojson::value("todo");
+
+	/*****************************************************
+	 *
+	 *     TOPIC WIFI_USERNAME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wifi_username") == 0) {
+
+		json_object_outcomming["status"] = picojson::value("ok");
+		json_object_outcomming["username"] = picojson::value("todo");
+
+	/*****************************************************
+	 *
+	 *     TOPIC WIFI_PASSWORD
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wifi_password") == 0) {
+
+		json_object_outcomming["status"] = picojson::value("ok");
+		json_object_outcomming["password"] = picojson::value("todo");
+
+	/*****************************************************
+	 *
 	 *     ***** TOPIC ERROR *****
 	 *
 	 *****************************************************/
