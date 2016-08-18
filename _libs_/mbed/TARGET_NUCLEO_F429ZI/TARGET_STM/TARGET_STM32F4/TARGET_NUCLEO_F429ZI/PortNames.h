@@ -43,9 +43,9 @@ typedef enum {
     PortF = 5,
     PortG = 6,
     PortH = 7,
-    PortI = 8, // kept for compilation, but not existing on LQFP144
-    PortJ = 9, // kept for compilation, but not existing on LQFP144
-    PortK = 10 // kept for compilation, but not existing on LQFP144
+    PortI = 8, // kept for compilation, but not existing on WLCSP143
+    PortJ = 9, // kept for compilation, but not existing on WLCSP143
+    PortK = 10 // kept for compilation, but not existing on WLCSP143
 } PortName;
 
 #ifdef __cplusplus

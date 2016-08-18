@@ -6,6 +6,8 @@ DigitalOut ledSys(LED_SYS);
 
 DigitalOut ledX00(X00);
 
+Serial pc(SERIAL_TX, SERIAL_RX);
+
 int main() {
     uint8_t i = 0;
     while(1) {
