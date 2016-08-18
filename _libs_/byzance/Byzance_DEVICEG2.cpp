@@ -30,6 +30,7 @@ PwmOut					*Byzance::_ledSys;
 uint8_t					Byzance::_sysLedSpeed = 5;
 char                    *Byzance::_fullID;
 int16_t 				sMyShortId = SHORT_ID_DEV_DEF;	// Device short ID
+bool                    Byzance::_connected;
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	#pragma message("TARGET_BYZANCE_BUSKITG2")
@@ -351,6 +352,25 @@ void Byzance::device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, 
 	// Necham to odeslat pres protokol.
 	Byzance::_pBus->SendData(result_data, result_data_len, SHORT_ID_YODA);
 }
+
+/*
+ * TODO: Viktor: sem by to mělo skočit, pokud se device připojí k Yodovi
+ *
+ * teoreticky parametr nemusí být jenom bool, ale může v něm být předán další parametr, třeba char* yoda_fullId
+ */
+void Byzance::connection_changed(bool connection){
+	Byzance::_connected = connection;
+}
+
+/*
+ * TODO: Viktor:
+ *
+ * toto je public funkce, kterou si bude uživatel zjišťovat, jestli je připojený k yodovi, nebo ne
+ */
+bool Byzance::is_connected(void){
+	 return Byzance::_connected;
+}
+
 #endif
 
 

@@ -76,6 +76,12 @@ int main(int argc, char* argv[]){
     button.rise(&ButtonFunCall);
 
     while(true){
+
+    	if(Byzance::is_connected()){
+    		pc.printf("Device je pripojeny\n");
+    		wait_ms(500);
+    	}
+
 		Thread::wait(100);
     };
 }

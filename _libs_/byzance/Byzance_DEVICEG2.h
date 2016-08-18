@@ -45,6 +45,14 @@ public:
     static void device_incomming_message(char* pcTopicName,  uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
     static void device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
 
+    /*
+     * TODO: pro Viktora
+     * tato funkce je public a měla by být viditelná z pohledu uživatele
+     * aby si mohl zjišťovat, jestli je připojený k yodovi
+     *
+     */
+    static bool is_connected(void);
+
 #if defined(TARGET_BYZANCE_BUSKITG2)
     static SerialProtocol *_pBus;	// Docasne, jinak protected
 #else
@@ -61,12 +69,23 @@ protected:
     static void led_sys_thread(void const *args);
     static void CommunicationStateMachine(void const *args);
 
+    /*
+     * TODO: pro Viktora
+     * sem to bude skákat, pokud se device připojí/odpojí od yody (connection true = připojeno, connection false = odpojeno)
+     *
+     * funkce by měla být protected, protože to slouží jenom k informování Byzance knihovny
+     *
+     * pokud budu chtít zjistit stav připojení z pohledu uživatele (v mainu)
+     * zavolám public funkci "bool is_connected()"
+     */
+    static void connection_changed(bool connection);
 
     static Thread *_ledSysThread;
 
-
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
+
+    static bool _connected;
 
     //fixme static WirelessProtocol	*_pBus;
 
