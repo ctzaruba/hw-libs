@@ -20,6 +20,11 @@
 #include "DeviceG2Settings.h"
 #include "DeviceG2Info.h"
 
+/*
+ * TODO: tyhle externy jsou prasečina
+ * počítá se totiž s tím, že je má uživatel automaticky inicializované
+ * což vůbec nemusí mít...
+ */
 extern DigitalOut		ledRed;
 extern DigitalOut		ledGreen;
 extern DigitalOut		ledSys;
@@ -96,7 +101,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", Byzance::_fullID);
 
-	Byzance::_communicationThread = new Thread(NULL, osPriorityHigh, 8192);
+	Byzance::_communicationThread = new Thread(osPriorityHigh, 8192);
 	Byzance::_communicationThread->start(&Byzance::communication_state_machine_thread);
 
 	return BYZANCE_OK;

@@ -93,7 +93,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_sysLedSpeed = 5;
 
 	Byzance::_ledSysThread = new Thread(osPriorityLow, 1024);
-	Byzance::_mqttThread->start(&Byzance::led_sys_thread);
+	Byzance::_ledSysThread->start(&Byzance::led_sys_thread);
 
     //ByzanceLogger::debug("Byzance init\n");
     ByzanceLogger::debug("Byzance init (%s)\n", __TIME__);
