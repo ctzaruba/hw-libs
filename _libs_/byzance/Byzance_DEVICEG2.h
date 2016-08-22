@@ -66,8 +66,8 @@ public:
 
 protected:
 
-    static void led_sys_thread(void const *args);
-    static void CommunicationStateMachine(void const *args);
+    static void led_sys_thread();
+    static void communication_state_machine_thread();
 
     /*
      * TODO: pro Viktora

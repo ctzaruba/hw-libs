@@ -48,7 +48,8 @@ bool                    Byzance::_connected;
  */
 Byzance_Err_TypeDef Byzance::connect() {
 
-	Byzance::_ledSysThread = new Thread(&Byzance::led_sys_thread, NULL, osPriorityLow, 1024);
+	Byzance::_ledSysThread = new Thread(osPriorityLow, 1024);
+	Byzance::_ledSysThread->start(&Byzance::led_sys_thread);
   
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	ByzanceLogger::debug("BUSKITG2 connect start.\n");
@@ -95,16 +96,15 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", Byzance::_fullID);
 
-	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 8192);
+	Byzance::_communicationThread = new Thread(NULL, osPriorityHigh, 8192);
+	Byzance::_communicationThread->start(&Byzance::communication_state_machine_thread);
 
 	return BYZANCE_OK;
 
 }
 
 // tahle devka se vubec nezavola, nevim proc
-void Byzance::led_sys_thread(void const *args) {
-
-	BYZANCE_UNUSED_ARG(args);
+void Byzance::led_sys_thread() {
 
 	while(true){
 		ledRed = !ledRed;
@@ -113,24 +113,18 @@ void Byzance::led_sys_thread(void const *args) {
 }
 
 
-
 /**
  * State machine cele komunikace.
  * Vlakno je volano podle volby cekaci doby Thread::wait(50);, po vetsinu casu vlakno spi.
  * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
  */
-void Byzance::CommunicationStateMachine(void const *args){
-
-	BYZANCE_UNUSED_ARG(args);
+void Byzance::communication_state_machine_thread(){
 
 	while(true){
 		Byzance::_pBus->StateMachine();
 		Thread::wait(2);
 	}
 }
-
-
-
 
 
 void Byzance::digital_output_set_value(const char *name, bool value) {
