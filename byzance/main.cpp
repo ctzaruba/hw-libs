@@ -16,73 +16,6 @@ InterruptIn button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-/*
- * digital in registrations
- */
-
-BYZANCE_DIGITAL_IN (led_red, {
-    ledRed = value;
-    pc.printf("DIN1: %d \n", value);
-})
-
-
-BYZANCE_DIGITAL_IN(led_green, {
-    ledGreen = value;
-    pc.printf("DIN2: %d \n", value);
-})
-
-BYZANCE_DIGITAL_IN(din555, {
-    pc.printf("DIN555: %d \n", value);
-})
-
-/*
- * analog in registrations
- */
-
-BYZANCE_ANALOG_IN(pwmled1, {
-    //ledPwm1 = value;
-    pc.printf("AIN1: %f \n", value);
-})
-
-BYZANCE_ANALOG_IN(ain10, {
-    pc.printf("AIN10: %f \n", value);
-})
-
-/*
- * message in registrations
- */
-
-BYZANCE_MESSAGE_IN(test1, ByzanceString, ByzanceBool, ByzanceInt, {
-    pc.printf("test1\n");
-    pc.printf("arg1=%s\n", arg1);
-    pc.printf("arg2=%d\n", arg2);
-    pc.printf("arg3=%ld\n", arg3);
-});
-
-BYZANCE_MESSAGE_IN(test2, ByzanceFloat, ByzanceFloat, {
-	pc.printf("test2\n");
-	pc.printf("arg1=%f\n", arg1);
-	pc.printf("arg2=%f\n", arg2);
-});
-
-/*
- * message out registrations
- */
-
-//BYZANCE_MESSAGE_OUT(click1, ByzanceString);
-BYZANCE_MESSAGE_OUT(out3, ByzanceInt, ByzanceInt, ByzanceInt, ByzanceInt);
-BYZANCE_MESSAGE_OUT(test666, ByzanceString, ByzanceString, ByzanceInt, ByzanceString, ByzanceString, ByzanceFloat, ByzanceBool, ByzanceString);
-
-/*
- * digital out registrations
- */
-//BYZANCE_DIGITAL_OUT(clicked1);
-
-/*
- * analog out registrations
- */
-BYZANCE_ANALOG_OUT(analog1);
-
 bool button_clicked = 0;
 static int click_counter;
 char 	buffer[100];
@@ -158,63 +91,14 @@ int main(int argc, char* argv[]){
 
 	pc.printf("Succesfully connected to MQTT broker\n");
 
+
+
 	// připojí callback (adresu funkce button callback) při stisknutí tlačítka
     button.fall(&button_callback);
 
-    //set_time(1467994200);
-
-    /*
-    char* vysledek;
-
-    vysledek = setlocale(LC_ALL, "cs_CZ");
-    if(vysledek==NULL){
-    	pc.printf("Napicu\n");
-    	wait_ms(2000);
-    }
-
-
-    //char buffer[32];
-     */
 
 
     while(true) {
-
-/*
-    	  time_t rawtime;
-    	  struct tm * timeinfo;
-    	  char buffer [80];
-
-    	  struct lconv * lc;
-
-    	  time ( &rawtime );
-    	  timeinfo = localtime ( &rawtime );
-
-    	  int twice=0;
-
-    	  do {
-    	    pc.printf ("Locale is: %s\n", setlocale(LC_ALL,NULL) );
-
-    	    strftime (buffer,80,"%c",timeinfo);
-    	    pc.printf ("Date is: %s\n",buffer);
-
-    	    lc = localeconv ();
-    	    pc.printf ("Currency symbol is: %s\n-\n",lc->currency_symbol);
-
-    	    setlocale (LC_ALL,"");
-    	  } while (!twice++);
-*/
-
-    	// Pletlo se mi to tady,s Viktor:
-    	/*if(button_clicked)
-    	{
-    		button_clicked=0;
-    	    sprintf(buffer, "Click #%d", click_counter);
-    	    click1(buffer);
-    	    analog1(66.55f);
-    	    out3(11, 22, 33, 44);
-    	    test666("Frantisek", "Dobrota", 666, "rodak", "z blizke", 12346.789, true, "vesnice");
-    	    click_counter++;
-    	}*/
 
     	// bez nejakeho Thread::wait to zatim nefunguje,
     	// protoze main vlakno (asi) zabere 100% vykonu procesoru
