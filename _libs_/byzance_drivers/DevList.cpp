@@ -45,6 +45,12 @@ DevList::DevList(ExtMem *extmem){
 	ByzanceLogger::debug("devlist_counter=%d\n", DevList::_extmem_device_counter);
 	#endif
 
+	/*
+	 * DEVLIST OVERFLOW
+	 * může to nastat např. když se smaže extmem a nastaví se tam nějaká divnohodnota
+	 */
+	if(DevList::_extmem_device_counter>DEV_LIST_CAPACITY) return;
+
 	// nacte ulozene zarizeni z extmem
 	for(uint32_t i = 0; i<DevList::_extmem_device_counter; i++){
 		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
