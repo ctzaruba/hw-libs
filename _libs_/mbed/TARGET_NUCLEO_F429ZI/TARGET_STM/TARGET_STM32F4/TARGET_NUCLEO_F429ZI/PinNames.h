@@ -1,6 +1,6 @@
 /* mbed Microcontroller Library
  *******************************************************************************
- * Copyright (c) 2015, STMicroelectronics
+ * Copyright (c) 2016, STMicroelectronics
  * All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -52,6 +52,7 @@ extern "C" {
 #define STM_PIN_AFNUM(X)    (((X) >>  7) & 0x0F)
 #define STM_PIN_CHANNEL(X)  (((X) >> 11) & 0x0F)
 #define STM_PIN_INVERTED(X) (((X) >> 15) & 0x01)
+
 #define STM_MODE_INPUT              (0)
 #define STM_MODE_OUTPUT_PP          (1)
 #define STM_MODE_OUTPUT_OD          (2)
@@ -66,7 +67,7 @@ extern "C" {
 #define STM_MODE_EVT_RISING_FALLING (11)
 #define STM_MODE_IT_EVT_RESET       (12)
 
-// High nibble = port number (0=A, 1=B, 2=C, 3=D, 4=E, 5=F, 6=G, 7=H)
+// High nibble = port number (0=A, 1=B, 2=C, 3=D, 4=E, 5=F, 6=G, 7=H, 8=I, 9=J, A=K)
 // Low nibble  = pin number
 #define STM_PORT(X) (((uint32_t)(X) >> 4) & 0xF)
 #define STM_PIN(X)  ((uint32_t)(X) & 0xF)
@@ -162,7 +163,6 @@ typedef enum {
     PE_14 = 0x4E,
     PE_15 = 0x4F,
 
-
     PF_0  = 0x50,
     PF_1  = 0x51,
     PF_2  = 0x52,
@@ -179,7 +179,6 @@ typedef enum {
     PF_13 = 0x5D,
     PF_14 = 0x5E,
     PF_15 = 0x5F,
-
 
     PG_0  = 0x60,
     PG_1  = 0x61,
@@ -198,20 +197,51 @@ typedef enum {
     PG_14 = 0x6E,
     PG_15 = 0x6F,
 
-
     PH_0  = 0x70,
     PH_1  = 0x71,
 
+    // Arduino connector namings
+    A0          = PA_3,
+    A1          = PC_0,
+    A2          = PC_3,
+    A3          = PF_3,
+    A4          = PF_5,
+    A5          = PF_10,
+    D0          = PG_9,
+    D1          = PG_14,
+    D2          = PF_15,
+    D3          = PE_13,
+    D4          = PF_14,
+    D5          = PE_11,
+    D6          = PE_9,
+    D7          = PF_13,
+    D8          = PF_12,
+    D9          = PD_15,
+    D10         = PD_14,
+    D11         = PA_7,
+    D12         = PA_6,
+    D13         = PA_5,
+    D14         = PB_9,
+    D15         = PB_8,
+
     // Generic signals namings
-    LED1        = PB_0,
-    LED2        = PB_7,
-    LED3        = PB_14,
+    LED1        = PB_0,  // LD1 = GREEN
+    LED2        = PB_7,  // Blue
+    LED3        = PB_14, // Red
     LED4        = PB_0,
     USER_BUTTON = PC_13,
-    SERIAL_TX   = PD_8,
-    SERIAL_RX   = PD_9,
-    USBTX       = PD_8,
-    USBRX       = PD_9,
+    SERIAL_TX   = PD_8, // Virtual Com Port
+    SERIAL_RX   = PD_9, // Virtual Com Port
+    USBTX       = PD_8, // Virtual Com Port
+    USBRX       = PD_9, // Virtual Com Port
+    I2C_SCL     = D15,
+    I2C_SDA     = D14,
+    SPI_MOSI    = D11,
+    SPI_MISO    = D12,
+    SPI_SCK     = D13,
+    SPI_CS      = D10,
+    PWM_OUT     = D9,
+
     // Not connected
     NC = (int)0xFFFFFFFF
 } PinName;

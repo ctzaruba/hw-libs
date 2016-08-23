@@ -57,6 +57,12 @@ DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovl
 #endif
 */
 
+/*
+ * TODO: tyhle externy jsou prasečina
+ * počítá se totiž s tím, že je má uživatel automaticky inicializované
+ * což vůbec nemusí mít...
+ */
+
 extern DigitalOut		ledRed;
 extern DigitalOut		ledGreen;
 
@@ -86,7 +92,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_sysLedSpeed = 5;
 
-	Byzance::_ledSysThread = new Thread(&Byzance::led_sys_thread, NULL, osPriorityLow, 1024);
+	Byzance::_ledSysThread = new Thread(osPriorityLow, 1024);
+	Byzance::_ledSysThread->start(&Byzance::led_sys_thread);
 
     //ByzanceLogger::debug("Byzance init\n");
     ByzanceLogger::debug("Byzance init (%s)\n", __TIME__);
@@ -129,7 +136,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Byzance::_pBus->AttachNewDevFound(&Byzance::connected_device);
 
-	Byzance::_communicationThread = new Thread(&Byzance::CommunicationStateMachine, NULL, osPriorityHigh, 4096);
+    Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
+    Byzance::_communicationThread->start(&Byzance::communication_state_machine_thread);
 
 #if ENABLE_ETH_CONNECTION
 
@@ -327,9 +335,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     Byzance::mqtt_send_init_state();
 
-    // Start thread
-    Byzance::_mqttThread = new Thread(&Byzance::mqtt_thread, NULL, osPriorityLow, 16384);
-    Byzance::_httpThread = new Thread(&Byzance::http_thread, NULL, osPriorityLow, 4096);
+    Byzance::_mqttThread = new Thread(osPriorityLow, 16384);
+    Byzance::_mqttThread->start(&Byzance::mqtt_thread);
+
+    Byzance::_httpThread = new Thread(osPriorityLow, 4096);
+    Byzance::_httpThread->start(&Byzance::http_thread);
+
 #endif
     _sysLedSpeed = 1;
 
@@ -385,8 +396,8 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
 }
 
 // protected:
-void Byzance::mqtt_thread(void const *args) {
-    BYZANCE_UNUSED_ARG(args);
+void Byzance::mqtt_thread() {
+   // BYZANCE_UNUSED_ARG(args);
     while(true) {
 
 		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
@@ -419,8 +430,7 @@ void Byzance::mqtt_thread(void const *args) {
     }
 }
 
-void Byzance::led_sys_thread(void const *args) {
-  //  BYZANCE_UNUSED_ARG(args);
+void Byzance::led_sys_thread() {
 
 #if ENABLE_LED_SYS
 
@@ -450,7 +460,7 @@ void Byzance::led_sys_thread(void const *args) {
  * Vlakno je volano podle volby cekaci doby Thread::wait(50);, po vetsinu casu vlakno spi.
  * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
  */
-void Byzance::CommunicationStateMachine(void const *args){
+void Byzance::communication_state_machine_thread(){
 	while(true){
 		Byzance::_pBus->StateMachine();
 		//ByzanceLogger::debug("State machine ready x.\n");
@@ -458,8 +468,7 @@ void Byzance::CommunicationStateMachine(void const *args){
 	}
 }
 
-void Byzance::http_thread(void const *args) {
-    BYZANCE_UNUSED_ARG(args);
+void Byzance::http_thread() {
     //listening for http GET request
 
     ByzanceLogger::debug("Going make HTTP server\n");
