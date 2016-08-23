@@ -14,6 +14,7 @@
 #ifndef PROTOCOL_H
 #define PROTOCOL_H
 
+#include "ByzanceMacros.h"
 #include "support_functions.h"
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
@@ -24,6 +25,8 @@
 #include "extmem_config.h"
 #endif
 #include <queue>
+
+
 
 
 
@@ -808,7 +811,7 @@ private:
 			// Smazani packetoveho bufferu po delsi dobe necinnosti
 			// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
 			ClearRxPcktBuff();
-			BUSDBG("[RX] TIME_OUT buffery procisteny.\n");
+			//BUSDBG("[RX] TIME_OUT buffery procisteny.\n");
 		}
 
 
@@ -841,9 +844,16 @@ private:
 
 			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X\n", NewPcktWork->pckt.bSrcID, NewPcktWork->pckt.bDestID, *sItf.psMyShortID);
 
+			if(NewGetPcktDestID(NewPcktWork) != *sItf.psMyShortID){
+				BUSDBG("[RX] ==== NEW ==== myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), iPom, _bus->template sPckt.ucWaitForAck);
+
+				_bus->template sPckt.ucWaitForAck = 0;	// Data nebyla pro me, necakam ACK
+				continue;
+			}
+
 			// Jsem v rezimu Tx (tzn. tato instance vysila data a prijima ACK)? Zpracovavam prichozi ACK.
 			iPom = NewGetAcktPcktNum(NewPcktWork, sItf.usShortIdTx);
-			if((iPom >= 0) && ((_bus->template sPckt.ucWaitForAck == 1)) || (_bus->template sPckt.ucRepeatTransfer == 1)){
+			if(((iPom >= 0) && (_bus->template sPckt.ucWaitForAck == 1)) || (_bus->template sPckt.ucRepeatTransfer == 1)){
 				BUSDBG("[RX] ACK pckt, num=%d, zpracuji ho.\n", iPom);
 				_bus->template sPckt.ucRepeatTransfer = 0;
 
@@ -873,7 +883,7 @@ private:
 
 			// Ulozim si short ID posledniho dat. pcktu, pouzije se pri navazani na MQQT (preklad short ID odesilatele na full ID).
 			sData.sLastDataRxId = (int16_t)NewGetPcktSrcID(NewPcktWork);
-			//BUSDBG("[RX] sLastDataRxID=0x%04X.\n", (int16_t) sData.sLastDataRxId);
+			BUSDBG("[RX] sLastDataRxID=0x%04X.\n", (int16_t) sData.sLastDataRxId);
 
 
 
@@ -885,7 +895,8 @@ private:
 				if((sData.lLastValidAckNum  + 1) > iPom){
 					BUSDBG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
 
-					NewCreateAckPckt(&NewPcktTx, NewGetPcktSrcID(NewPcktWork), *(sItf.psMyShortID), (uint32_t)iPom, TYPE_USER_DATA);
+					// NewCreateAckPckt(&NewPcktTx, NewGetPcktSrcID(NewPcktWork), *(sItf.psMyShortID), (uint32_t)iPom, TYPE_USER_DATA);
+					NewCreateAckPckt(&NewPcktTx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)iPom, TYPE_USER_DATA);
 					_bus->template	SendPckt(NewPcktTx.all, PCKT_SIZE_ALL);
 				}
 				continue;
@@ -953,7 +964,9 @@ private:
 
 		// V pcktech data byla, poslu ACK, ze jsem data prijal (kdyz byl 1 z 3 data pcktu vadny, hold poslu ack jen na ty dva)
 		// Idelane se ACk posila pouze 1x za N pcktu.
-		NewCreateAckPckt(&NewPcktTx, NewGetPcktDestID(NewPcktWork), *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
+		//NewCreateAckPckt(&NewPcktTx, NewGetPcktDestID(NewPcktWork), *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
+		NewCreateAckPckt(&NewPcktTx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
+
 
 		_bus->template	SendPckt(NewPcktTx.all, PCKT_SIZE_ALL);
 		BUSDBG("[RX] ACK send (%d, %d)\n", sData.lLastValidAckNum, (uint16_t)(ulPcktCnt - 1));
