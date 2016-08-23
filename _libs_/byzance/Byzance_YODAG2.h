@@ -40,6 +40,7 @@
 #include "DevList.h"
 
 #include "SerialProtocol.h"
+#include "WirelessProtocol.h"
 
 #include "ProtocolBasePckt.h"
 #include "ProtocolBasePcktBuff.h"
@@ -71,6 +72,7 @@
 class ByzanceSerializer;
 
 class SerialProtocol;
+class WirelessProtocol;
 
 class Byzance {
 
@@ -84,6 +86,7 @@ public:
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
     static SerialProtocol *_pBus;	// Docasne, jinak protected
+   // static WirelessProtocol  *_pBus;	// Docasne, jinak protected
     static DevList *_dev_list;	// Docasne, jinak protected
     
     static void device_incomming_message(char* fullID, uint8_t* msg);
@@ -107,6 +110,8 @@ public:
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
 
+    static void attach_new_device(void (*function)(char *));
+
     // todo: toto má přejít do Commands třídy
     static void mqtt_send_state();
     static void mqtt_send_init_state();
@@ -121,6 +126,7 @@ protected:
     static void http_thread();
     static void led_sys_thread();
     static void communication_state_machine_thread();
+
 
     /*
      * Byzance MQTT messages callbacks

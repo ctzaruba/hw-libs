@@ -12,6 +12,7 @@
 
 #include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
+#include "WirelessProtocol.h"
 #include "Protocol.h"
 #include "CommunicationInterface.h"
 
@@ -42,6 +43,7 @@ uint8_t 																					Byzance::_sysLedSpeed = 5;
 
 
 SerialProtocol 		*Byzance::_pBus;
+//WirelessProtocol	*Byzance::_pBus;
 DevList				*Byzance::_dev_list;
 
 int16_t 			sMyShortId = SHORT_ID_YODA;	// Device short ID
@@ -132,9 +134,19 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachRxLongData(&BusRs485_CallbackRxLongData);
 	Byzance::_pBus->AttachRxLongPart(&BusRs485_CallbackRxLongPart);
 	Byzance::_pBus->AttachOverFlow(&BusRs485_CallbackOverFlow);
-	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
+	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed); /*/
 
-	Byzance::_pBus->AttachNewDevFound(&Byzance::connected_device);
+	/*Byzance::_pBus = new WirelessProtocol(PC_3, PC_2, PB_10, PC_0, PE_4, PA_5, PE_3, PE_5, PC_13, PA_4, &sMyShortId);	// Y3 = dir yoda + exp. board
+	Byzance::_dev_list = new DevList(Byzance::_extmem);
+	Byzance::_pBus->AttachDevList(_dev_list);
+	Byzance::_pBus->AttachExtMem(&Byzance::_extmem);
+	Byzance::_pBus->AttachRxFinished(&BusWrls_CallbackRxFinished);
+	Byzance::_pBus->AttachTxFinished(&BusWrls_CallbackTxFinished);
+	Byzance::_pBus->AttachRxLongData(&BusWrls_CallbackRxLongData);
+	Byzance::_pBus->AttachRxLongPart(&BusWrls_CallbackRxLongPart);
+	Byzance::_pBus->AttachOverFlow(&BusWrls_CallbackOverFlow);
+	Byzance::_pBus->AttachTxFailed(&BusWrls_CallbackTxFailed);*/
+
 
     Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
     Byzance::_communicationThread->start(&Byzance::communication_state_machine_thread);
@@ -357,6 +369,12 @@ void Byzance::mqtt_send_state() {
     Byzance::_client->publish(topicName, payload, strlen(payload), MQTT::QOS1);
 }
 */
+
+
+void Byzance::attach_new_device(void (*function)(char *)) {
+	Byzance::_pBus->AttachNewDevFound(function);
+}
+
 
 void Byzance::mqtt_send_init_state() {
     char topicName[MQTT_MAX_TOPIC_SIZE];

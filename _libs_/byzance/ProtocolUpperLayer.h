@@ -379,10 +379,9 @@ protected:
 				_psID->sShortID = ((uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 1] << 8) + (uint16_t)_protocol->sItf.pucRxData[FULL_ID_LENGTH + 2];
 				BUSDBG_UPP("[YODA] Yoda zpetne prijal full + short ID=0x%04X (%dB)\n", (int16_t)_psID->sShortID, _protocol->sItf.ulRxDataLen);
 				BUSDBG_UPP("[YODA] >>> Enemurace uspesne ukoncena.\n");
+
+				// Zavolam callback po dokonceni enumerace
 				_psID->pfCallbackNewDevFound.call((char *)_psID->pcID);
-				BUSDBG_UPP("[YODA] FIXME callback se zavolal.\n");	// Registrace neni hotova
-
-
 #endif
 				break;
 			default:
