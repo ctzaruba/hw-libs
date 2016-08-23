@@ -25,6 +25,7 @@ InterruptIn 	button(USER_BUTTON);
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 uint8_t 		pucData[700];
+volatile uint8_t			ucButton;
 
 
 /* Vygeneruje testovaci data
@@ -37,20 +38,44 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 	}
 }
 
-void ButtonFunCall(void){
+
+
+void ButtonExecute(void){
 	uint32_t uiLen = 50;
 
 	ledRed = !ledRed;
 	wait_ms(200);
 
 	pc.printf((const char*)"Button pressed.\n\r");
+
+
 	CreateDummyData(pucData, uiLen);
 
-	Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_YODA);
+	//Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_YODA);
+	Byzance::digital_output_set_value("PokusnaImplementace", true);
+	Thread::wait(200);
+	Byzance::analog_output_set_value("Teplota", 123.456);
 
-	//sDevList.print_dev_list();
+	Thread::wait(1200);
+	Byzance::device_outcomming_message("/NazevTopicOdpovedi", strlen("/NazevTopicOdpovedi"), "Toto je payload", strlen("Toto je payload"));
+
+
 	pc.printf((const char*)"Button exit.\n\r");
 }
+
+
+void ButtonFunCall(void){
+	ucButton= 1;
+}
+
+
+void callback_connection_change(int16_t value){
+	 pc.printf("[DEVICE] >>> Enemurace uspesne ukoncena (ShortID=0x%04X)\n", value);
+	 Byzance::_sysLedSpeed = 1;
+}
+
+
+
 
 
 int main(int argc, char* argv[]){
@@ -58,7 +83,8 @@ int main(int argc, char* argv[]){
 	ledGreen = 0; 	ledRed = 0; ledSys = 0;
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
-	ByzanceLogger::set_level(LOGGER_LEVEL_INFO);
+	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::enable_prefix(false);
 
     pc.baud(115200);
 
@@ -71,17 +97,24 @@ int main(int argc, char* argv[]){
     pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
 
 
-    Byzance::connect();
 
+    Byzance::connect();
+    Byzance::attach_connection_change(&callback_connection_change);
     button.rise(&ButtonFunCall);
 
+
+
     while(true){
+    	if(Byzance::is_connected())
+    		pc.printf("----\nDevice je pripojeny 0x%04X\n-----\n", *(Byzance::_pBus->psItf->psMyShortID));
+    	else
+    		pc.printf("----\nDevice NENI pripojeny\n-----\n");
+    	Thread::wait(1000);
 
-    	if(Byzance::is_connected()){
-    		pc.printf("Device je pripojeny\n");
-    		wait_ms(500);
-    	}
 
-		Thread::wait(100);
+		if(ucButton == 1){
+			ButtonExecute();
+			ucButton = 0;
+		}
     };
 }

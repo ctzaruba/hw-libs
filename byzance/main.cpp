@@ -35,21 +35,38 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 
 void button_callback(){
-	uint32_t uiLen = 200;
+	uint32_t uiLen = 50;
 	ledRed = !ledRed;
 	wait_ms(250);
 
 	pc.printf((const char*)"Button pressed.\n\r");
-    CreateDummyData(pucData, uiLen);
 
-   	//Wrls.SendData(pucData, uiLen);
-    //Bus1.SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 2);
-    Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 2);
+	for(uint16_t i = 0; i < Byzance::_dev_list->list_length(); i++){
+		pc.printf("[%d] %s\n", i, Byzance::_dev_list->get_full_id(i));
+	}
+
+
+	CreateDummyData(pucData, uiLen);
+
+	//Wrls.SendData(pucData, uiLen);
+    //Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 0);
+   // Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 0);
+    Byzance::_pBus->SendBin(2000, SHORT_ID_BASE_ADD + 0);
 
     //Byzance::_psDevList->print_dev_list();
     pc.printf((const char*)"Button exit.\n\r");
 
 	button_clicked = 1;
+}
+
+
+
+
+
+
+void callback_new_device(char * value){
+	 pc.printf("[YODA] >>> Callback callback_new_device (%s)\n", value);
+	 Byzance::_sysLedSpeed = 1;
 }
 
 
@@ -59,7 +76,7 @@ int main(int argc, char* argv[]){
 
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
-	ByzanceLogger::set_level(LOGGER_LEVEL_INFO);
+	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
 
     pc.baud(115200);
@@ -93,9 +110,8 @@ int main(int argc, char* argv[]){
 
 
 
-	// připojí callback (adresu funkce button callback) při stisknutí tlačítka
-    button.fall(&button_callback);
-
+	// Pripoji user callback po enumeraci jednoho device
+	Byzance::attach_new_device(&callback_new_device);
 
 
     while(true) {
