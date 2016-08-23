@@ -805,11 +805,10 @@ private:
 		if(ucTimeOut != 0){
 			_tout->lRxTout = _tout->read_ms();
 
-			//POZOR mazani zakomentovano
-
-			// Smazani packetoveho bufferu
-			//ClearRxPcktBuff();
-			//BUSDBG("[RX] TIME_OUT buffery smazany (last valid ACK %d)\n", sData.lLastValidAckNum);
+			// Smazani packetoveho bufferu po delsi dobe necinnosti
+			// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
+			ClearRxPcktBuff();
+			BUSDBG("[RX] TIME_OUT buffery procisteny.\n");
 		}
 
 

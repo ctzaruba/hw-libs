@@ -25,7 +25,7 @@
 #define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
 																// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
-#define		TIMEOUT_RX_CLEAR_BUFF		(2500)	// [ms] - cas k vymazani rx bufferu
+#define		TIMEOUT_RX_CLEAR_BUFF		(800)	// [ms] - cas k vymazani rx bufferu
 #define		TIMEOUT_TX_REPEAT_DELAY		(1000)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
 #define		TIMEOUT_TX_REPEAT_PERIOD	(400)	// [ms] - cas mezi znovu vyslanim opakovanych dat
 #define 	TIMEOUT_ATTEMPT_CNT			(6)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
