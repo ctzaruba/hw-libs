@@ -36,6 +36,8 @@ uint8_t					Byzance::_sysLedSpeed = 5;
 char                    *Byzance::_fullID;
 int16_t 				sMyShortId = SHORT_ID_DEV_DEF;	// Device short ID
 
+
+
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	#pragma message("TARGET_BYZANCE_BUSKITG2")
 	SerialProtocol 		*Byzance::_pBus;
@@ -52,8 +54,12 @@ int16_t 				sMyShortId = SHORT_ID_DEV_DEF;	// Device short ID
  */
 Byzance_Err_TypeDef Byzance::connect() {
 
+	Byzance::_ledSys = new PwmOut(LED_SYS);
+	Byzance::_sysLedSpeed = 5;
+
 	Byzance::_ledSysThread = new Thread(osPriorityLow, 1024);
 	Byzance::_ledSysThread->start(&Byzance::led_sys_thread);
+
   
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	ByzanceLogger::debug("BUSKITG2 connect start.\n");
@@ -106,16 +112,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 	return BYZANCE_OK;
 
 }
-
-// tahle devka se vubec nezavola, nevim proc
-void Byzance::led_sys_thread() {
-
-	while(true){
-		ledRed = !ledRed;
-		Thread::wait(100);
-	}
-}
-
 
 /**
  * State machine cele komunikace.
@@ -356,9 +352,16 @@ void Byzance::device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, 
  *
  * teoreticky parametr nemusí být jenom bool, ale může v něm být předán další parametr, třeba char* yoda_fullId
  */
+/*
 void Byzance::connection_changed(char* yoda_fullId){
 
+}*/
+
+
+void Byzance::attach_connection_change(void (*function)(int16_t)) {
+	Byzance::_pBus->attach_connection_change(function);
 }
+
 
 
 /*
@@ -377,6 +380,32 @@ bool Byzance::is_connected(){
 
 
 
+
+
+void Byzance::led_sys_thread() {
+
+#if ENABLE_LED_SYS
+
+    Byzance::_ledSys->period(0.005f);
+	while(true) {
+		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
+			*Byzance::_ledSys = p;
+			Thread::wait(Byzance::_sysLedSpeed*10);
+		}
+		for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
+			*Byzance::_ledSys = p;
+			Thread::wait(Byzance::_sysLedSpeed*10);
+		}
+	}
+
+#else
+	while(1){
+		ledRed = !ledRed;
+		Thread::wait(100);
+	}
+#endif
+
+}
 
 
 

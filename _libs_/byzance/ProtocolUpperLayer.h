@@ -5,9 +5,9 @@
  *      Author: Viktor
  */
 
+
 #ifndef BYZANCE_PROTOCOLUPPERLAYER_H_
 #define BYZANCE_PROTOCOLUPPERLAYER_H_
-
 
 #include "byzance.h"
 #include "Protocol.h"
@@ -19,6 +19,8 @@
 #include "support_functions.h"
 
 
+
+
 #define ID_YODA_STEP_1		((uint8_t)101)
 #define ID_YODA_STEP_2		((uint8_t)102)
 
@@ -26,7 +28,7 @@
 #define ID_DEV_STEP_2		((uint8_t)2)
 
 #define	ID_REPEAT_PERIOD	((int32_t)5000)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT	((uint8_t)1)
+#define	ID_REPEAT_ATTEMPT	((uint8_t)2)
 
 
 extern DigitalOut		ledRed;
@@ -42,7 +44,12 @@ typedef struct IDStruct{
 	uint8_t 	pcID[45];
 	int16_t		sShortID;
 	uint8_t		ucExchangeComplete;
+
+#if defined(TARGET_BYZANCE_YODAG2)
 	FunctionPointerArg1<void, char*> 	pfCallbackNewDevFound;
+#else
+	FunctionPointerArg1<void, int16_t> 	connection_change_function_pointer;
+#endif
 }IDStructTypeDef;
 
 
@@ -132,8 +139,21 @@ public:
 	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
 		_psID->pfCallbackNewDevFound.attach(object, member);
 	}
+#else
+	/**
+	 */
+	void attach_connection_change(void (*function)(int16_t)) {
+		_psID->connection_change_function_pointer.attach(function);
+	}
 
+	/**
+	 */
+	template<typename Tloc>
+	void attach_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
+		_psID->connection_change_function_pointer.attach(object, member);
+	}
 #endif
+
 
 	/**
 	 * Stavova masina, ktera se musi periodicky volat.
@@ -265,7 +285,7 @@ protected:
 	void exchange_id_state_machine(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 		//BUSDBG_UPP("[DeviceExchangeID] isConn=%d, repeatCntr=%d, ucState=%d\n", _protocol->sItf.ucIsConnected, _psID->uiRepeatCntr, _psID->ucState);
-
+		//BUSDBG_UPP("xxxx\n");
 		// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
 		if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
 			//BUSDBG_UPP("DeviceExchangeID - Return.\n");
@@ -280,7 +300,7 @@ protected:
 			_psID->uiRepeatCntr++;	// Inkrementuji poctiadlo pokusu.
 
 			// Vygeneruju si nahodny cas a pockam.
-			uint16_t pom = 100 + (rand() % (64 + 6*_psID->uiRepeatCntr)) << 4;
+			uint16_t pom = 100 + ((rand() % (64 + 6*_psID->uiRepeatCntr)) << 4);
 			wait_ms(pom);
 
 			// Ziskam svoje full ID a poslu ho.
@@ -376,15 +396,22 @@ protected:
 	 * Funkce pro obsluhu vymeny short ID/full ID. Vola se po dokonceni VYSILANI dat.
 	 */
 	void exchange_id_tx_finished(void){
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+
 		switch(_psID->ucState){
 			case ID_DEV_STEP_2:	// Vykonava YODA
+				// Zavolam callback po dokonceni enumerace device
+				_psID->connection_change_function_pointer.call((int16_t)_psID->sShortID);
+
 				BUSDBG_UPP("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.psMyShortID));
 				_psID->ucExchangeComplete = 1;
 				break;
 			default:
 				break;
 		}
+#endif
 	}
+
 
 
 

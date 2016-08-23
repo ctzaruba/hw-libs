@@ -24,14 +24,14 @@ protected:
 	ProtocolTimeout 				*_tout;
 	SerialPckt 						*_spckt;
 	Protocol<SerialPckt> 			*_protocol;
-	IDStructTypeDef					*_psID;
+
 
 
 
 public:
 	ItfStructTypeDef 				*psItf;
 	ProtocolUpperLayer<SerialPckt> 	*pUpLayer;
-
+	IDStructTypeDef					*_psID;
 
 
     /**
@@ -112,6 +112,25 @@ public:
     void AttachExtMem(ExtMem **extmem){
     	_protocol->AttachExtMem(extmem);
     }
+#else
+	/**
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
+	 * Parametrem volane registrovane funkce je potom full_id
+	 */
+	void attach_connection_change(void (*function)(int16_t)) {
+		pUpLayer->attach_connection_change(function);
+	}
+
+	/**
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
+	 * Parametrem volane registrovane funkce je potom full_id
+	 */
+	template<typename Tloc>
+	void attach_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
+		pUpLayer->attach_connection_change(object, member);
+	}
+
+
 #endif
 
     /**
