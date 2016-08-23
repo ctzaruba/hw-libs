@@ -49,26 +49,49 @@ int16_t 				sMyShortId = SHORT_ID_DEV_DEF;	// Device short ID
 	#error "Unknown target."
 #endif
 
-/*
- * TODO: přidat dokumentaci :)
- */
-Byzance_Err_TypeDef Byzance::connect() {
+void Byzance::init() {
 
+	/*
+	 * Console
+	 */
+	#if defined(TARGET_BYZANCE_BUSKITG2)
+	ByzanceLogger::debug("BUSKITG2 Byzance init.\n");
+	#elif defined(TARGET_BYZANCE_WRLSKITG2)
+	ByzanceLogger::debug("WRLSKITG2 Byzance init.\n");
+	#endif
+
+	/*
+	 * SYS LED
+	 */
 	Byzance::_ledSys = new PwmOut(LED_SYS);
 	Byzance::_sysLedSpeed = 5;
 
 	Byzance::_ledSysThread = new Thread(osPriorityLow, 1024);
 	Byzance::_ledSysThread->start(&Byzance::led_sys_thread);
 
+	/*
+	 * FULL ID
+	 */
+	static char full_id[32];
+	get_full_id(full_id);
+	Byzance::_fullID = full_id;
+	ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", Byzance::_fullID);
+
+}
+
+/*
+ * TODO: přidat dokumentaci :)
+ */
+Byzance_Err_TypeDef Byzance::connect() {
   
-#if defined(TARGET_BYZANCE_BUSKITG2)
+	#if defined(TARGET_BYZANCE_BUSKITG2)
 	ByzanceLogger::debug("BUSKITG2 connect start.\n");
-#elif defined(TARGET_BYZANCE_WRLSKITG2)
+	#elif defined(TARGET_BYZANCE_WRLSKITG2)
 	ByzanceLogger::debug("WRLSKITG2 connect start.\n");
-#endif
+	#endif
 
     // Protocol
-#if defined(TARGET_BYZANCE_BUSKITG2)
+	#if defined(TARGET_BYZANCE_BUSKITG2)
 	Byzance::_pBus = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &sMyShortId);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
 	Byzance::_pBus->AttachRxFinished(&BusRs485_CallbackRxFinished);
 	Byzance::_pBus->AttachTxFinished(&BusRs485_CallbackTxFinished);
@@ -77,7 +100,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachOverFlow(&BusRs485_CallbackOverFlow);
 	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
 
-#elif defined(TARGET_BYZANCE_WRLSKITG2)
+	#elif defined(TARGET_BYZANCE_WRLSKITG2)
 
 	/*
 	TODO: (pro Viktora)
@@ -98,13 +121,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	Byzance::_pBus->AttachRxLongPart(&BusWrls_CallbackRxLongPart);
 	Byzance::_pBus->AttachOverFlow(&BusWrls_CallbackOverFlow);
 	Byzance::_pBus->AttachTxFailed(&BusWrls_CallbackTxFailed);
-#endif
-
-    static char full_id[32];
-    get_full_id(full_id);
-    Byzance::_fullID = full_id;
-
-    ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", Byzance::_fullID);
+	#endif
 
 	Byzance::_communicationThread = new Thread(osPriorityHigh, 8192);
 	Byzance::_communicationThread->start(&Byzance::communication_state_machine_thread);

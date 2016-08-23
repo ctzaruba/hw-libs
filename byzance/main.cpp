@@ -90,25 +90,17 @@ int main(int argc, char* argv[]){
     pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
     // verze specifické knihovny podle typu targetu
     pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+    pc.printf("Waiting for init...\n");
+
+    Byzance::init();
+
     pc.printf("Waiting for connection...\n");
 
     // pokud se byzance knihovně nepodaří připojit k serveru (vrátí nenulové číslo),
     // tak se resetne procesor a zkusí to znovu
-    uint32_t res = Byzance::connect();
-	if(res==BYZANCE_IP_ERROR){
-		pc.printf("Invalid IP or error\n");
-		wait_ms(5000);
-		NVIC_SystemReset();
-	} else if (res==BYZANCE_LINKED_DOWN){
-		pc.printf("Link is down\n");
-		while(1);
-	} else if (res!=0){
-		NVIC_SystemReset();
-	}
+    Byzance::connect();
 
-	pc.printf("Succesfully connected to MQTT broker\n");
-
-
+	pc.printf("Connect passed\n");
 
 	// Pripoji user callback po enumeraci jednoho device
 	Byzance::attach_new_device(&callback_new_device);

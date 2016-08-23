@@ -96,7 +96,7 @@ int main(int argc, char* argv[]){
     // verze specifické knihovny podle typu targetu
     pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
 
-
+    Byzance::init();
 
     Byzance::connect();
     Byzance::attach_connection_change(&callback_connection_change);

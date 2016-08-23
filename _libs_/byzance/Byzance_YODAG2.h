@@ -55,7 +55,7 @@
 
 
 #define ENABLE_ETH_CONNECTION						1
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
 #define ENABLE_LED_SYS 								1
 
 /*
@@ -77,7 +77,15 @@ class WirelessProtocol;
 class Byzance {
 
 public:
-	static Byzance_Err_TypeDef connect();            
+	/*
+	 * Tady se inicializuje Byzance knihovna
+	 */
+	static void init();
+
+	/*
+	* Tady se začne připojovat k Homerovi
+	*/
+	static Byzance_Err_TypeDef connect();
    
 	/*
 	 * Outputs functions

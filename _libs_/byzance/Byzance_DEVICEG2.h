@@ -39,6 +39,15 @@ class ByzanceSerializer;
 class Byzance {
 
 public:
+
+	/*
+	 * Tady se inicializuje Byzance knihovna
+	 */
+	static void init();
+
+	/*
+	* Tady se začne připojovat k Yodovi
+	*/
 	static Byzance_Err_TypeDef connect();   
 
 	static void led_sys_thread();
@@ -87,7 +96,7 @@ protected:
     static Thread *_ledSysThread;
     static PwmOut *_ledSys;
 
-
+    static bool _inited;
 
 
 private:
