@@ -3,6 +3,7 @@
 #include "DeviceG2Commands.h"
 
 void DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+	BYZANCE_UNUSED_ARG(json_data_incomming);
 
 	ByzanceLogger::info("COMMANDS CALLBACK\n");
 
