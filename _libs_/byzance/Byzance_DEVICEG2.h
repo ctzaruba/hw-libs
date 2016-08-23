@@ -78,14 +78,14 @@ protected:
      * pokud budu chtít zjistit stav připojení z pohledu uživatele (v mainu)
      * zavolám public funkci "bool is_connected()"
      */
-    static void connection_changed(bool connection);
+    static void connection_changed(char* yoda_fullId);
 
     static Thread *_ledSysThread;
 
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
 
-    static bool _connected;
+
 
     //fixme static WirelessProtocol	*_pBus;
 
