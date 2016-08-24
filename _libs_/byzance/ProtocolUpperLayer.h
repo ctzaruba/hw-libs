@@ -300,11 +300,14 @@ protected:
 			_psID->uiRepeatCntr++;	// Inkrementuji poctiadlo pokusu.
 
 			// Vygeneruju si nahodny cas a pockam.
-			uint16_t pom = 100 + ((rand() % (64 + 6*_psID->uiRepeatCntr)) << 4);
+			uint16_t pom = 100 + ((rand() % (64 + 6*_psID->uiRepeatCntr)) << 5);
 			wait_ms(pom);
 
 			// Ziskam svoje full ID a poslu ho.
 			get_full_id((char *)_psID->pcID);
+
+			// Procistim si buffery, abych zacal na cisto.
+			_protocol->ClearRxPcktBuff();
 			_protocol->SendData((uint8_t *)_psID->pcID, strlen((char *)_psID->pcID), SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 			BUSDBG_UPP("Device wait %dms, prave odeslal full ID (%s), addr=%d\n", pom,  _psID->pcID, SHORT_ID_YODA);
 		}
