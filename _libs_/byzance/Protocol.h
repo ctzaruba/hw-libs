@@ -844,6 +844,7 @@ private:
 
 			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X\n", NewPcktWork->pckt.bSrcID, NewPcktWork->pckt.bDestID, *sItf.psMyShortID);
 
+			// FIXME
 			if(NewGetPcktDestID(NewPcktWork) != *sItf.psMyShortID){
 				BUSDBG("[RX] ==== NEW ==== myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), iPom, _bus->template sPckt.ucWaitForAck);
 
@@ -869,7 +870,7 @@ private:
 					StateMachineTxCompleted(1);
 				}
 				continue;	// return;
-			}else{
+			}/*else{
 				// ACK pckt to nebyl, je tento datovy pckt vubec pro me?
 				if(NewGetPcktDestID(NewPcktWork) != *sItf.psMyShortID){
 					BUSDBG("[RX] myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), iPom, _bus->template sPckt.ucWaitForAck);
@@ -878,10 +879,10 @@ private:
 					continue;
 				}
 				//BUSDBG("[RX] myID=0x%04X, pcktID=0x%04X - zpracovavam data pckt.\n", (int16_t)*sItf.psMyShortID, (int16_t)NewGetPcktDestID(&pomPckt));
-			}
+			}*/
 
 
-			// Ulozim si short ID posledniho dat. pcktu, pouzije se pri navazani na MQQT (preklad short ID odesilatele na full ID).
+			// Ulozim si short ID posledniho dat. pcktu, pouzije se pri navazani na MQTT (preklad short ID odesilatele na full ID).
 			sData.sLastDataRxId = (int16_t)NewGetPcktSrcID(NewPcktWork);
 			BUSDBG("[RX] sLastDataRxID=0x%04X.\n", (int16_t) sData.sLastDataRxId);
 
@@ -895,7 +896,6 @@ private:
 				if((sData.lLastValidAckNum  + 1) > iPom){
 					BUSDBG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
 
-					// NewCreateAckPckt(&NewPcktTx, NewGetPcktSrcID(NewPcktWork), *(sItf.psMyShortID), (uint32_t)iPom, TYPE_USER_DATA);
 					NewCreateAckPckt(&NewPcktTx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)iPom, TYPE_USER_DATA);
 					_bus->template	SendPckt(NewPcktTx.all, PCKT_SIZE_ALL);
 				}
@@ -906,7 +906,6 @@ private:
 			BUSDBG("[RX] Received DATA pck num %d\n", iPom);
 
 			// Spocitam si pocet packetu, ze kterych se data skladaji.
-			//ulPcktCnt = GetPcktCntAll(_bus->template sPckt.pucRxBuffFull);
 			ulPcktCnt = NewGetPcktCntAll(NewPcktWork);
 
 			// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
