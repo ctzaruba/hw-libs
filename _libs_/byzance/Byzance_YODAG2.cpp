@@ -26,6 +26,9 @@
 #include "YodaG2Info.h"
 #include "YodaG2Device.h"
 
+#include "YodaG2HttpServer.h"
+#include "YodaG2SubscribeMQTT.h"
+
 //#define ENABLE_ETH_CONNECTION
 
 MQTTEthernet                                                                                *Byzance::_ipstack;
@@ -187,13 +190,9 @@ Byzance_Err_TypeDef Byzance::connect() {
     Byzance::_mqttThread = new Thread(osPriorityLow, 16384);
     Byzance::_mqttThread->start(&Byzance::mqtt_thread);
 
-#if ZATIM_NEPOTREBUJU
-
-
     Byzance::_httpThread = new Thread(osPriorityLow, 4096);
     Byzance::_httpThread->start(&Byzance::http_thread);
 
-#endif
     _sysLedSpeed = 1;
 #endif
 
@@ -399,102 +398,10 @@ void Byzance::mqtt_thread() {
 
 			        ByzanceLogger::info("MQTT connected\n");
 
-			        /*
-			         * Subscribe to DIGITAL subtopic
-			         */
-			        static char digitalInTopic[MQTT_MAX_TOPIC_SIZE];
-			        snprintf(digitalInTopic, sizeof(digitalInTopic), "yoda_%s/digital_in/+", Byzance::_fullID);
-			        ByzanceLogger::debug("Going subscribe topic %s\n", digitalInTopic);
-			        if ((rc = Byzance::_client->subscribe(digitalInTopic, MQTT::QOS1, &Byzance::mqtt_digital_inputs_message_arrived)) != 0){
-			            ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-			            //return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-			        }
-
-			        /*
-			         * Subscribe to ANALOG subtopic
-			         */
-			        static char analogInTopic[MQTT_MAX_TOPIC_SIZE];
-			        snprintf(analogInTopic, sizeof(analogInTopic), "yoda_%s/analog_in/+", Byzance::_fullID);
-			        ByzanceLogger::debug("Going subscribe topic %s\n", analogInTopic);
-			        if ((rc = Byzance::_client->subscribe(analogInTopic, MQTT::QOS1, &Byzance::mqtt_analog_inputs_message_arrived)) != 0){
-			            ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-			            //return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-			        }
-
-			        /*
-			         * Subscribe to MESSAGE subtopic
-			         */
-			        static char messageInTopic[MQTT_MAX_TOPIC_SIZE];
-			        snprintf(messageInTopic, sizeof(messageInTopic), "yoda_%s/message_in/+", Byzance::_fullID);
-			        ByzanceLogger::debug("Going subscribe topic %s\n", messageInTopic);
-			        if ((rc = Byzance::_client->subscribe(messageInTopic, MQTT::QOS1, &Byzance::mqtt_message_inputs_message_arrived)) != 0){
-			            ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-			            //return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-			        }
-
-			        /*
-			         * Používají se topicy command_in a command_out.
-			         * Pokud do nějakého topicu něco pošlu a jsem do něho subscribovaný, tak mi to dojde zpátky.
-			         * To úplně nechci, proto se subscribuju jenom do topicu command_in (z pohledu yody)
-			         * a topic command_out nesubscribuju a v příslušném místě tam jenom nasypu odpověď.
-			         */
-
-			        /*
-			         * Subscribe to COMMAND subtopic
-			         */
-			        static char commandTopic[MQTT_MAX_TOPIC_SIZE];
-			        sprintf(commandTopic, "yoda_%s/command_in/#", Byzance::_fullID);
-			        ByzanceLogger::debug("Going subscribe topic %s\n", commandTopic);
-			        if ((rc = Byzance::_client->subscribe(commandTopic, MQTT::QOS1, &Byzance::mqtt_packet_process)) != 0){
-			            ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-			            //return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-			        }
-
-			        /*
-			         * Subscribe to SETTINGS subtopic
-			         */
-			        static char settingsTopic[MQTT_MAX_TOPIC_SIZE];
-			        snprintf(settingsTopic, sizeof(settingsTopic), "yoda_%s/settings_in/+", Byzance::_fullID);
-			        ByzanceLogger::debug("Going subscribe topic %s\n", settingsTopic);
-			        if ((rc = Byzance::_client->subscribe(settingsTopic, MQTT::QOS1, &Byzance::mqtt_packet_process)) != 0){
-			            ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-			            //return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-			        }
-
-			        /*
-			         * Subscribe to INFO subtopic
-			         */
-			        static char infoTopic[MQTT_MAX_TOPIC_SIZE];
-			        snprintf(infoTopic, sizeof(infoTopic), "yoda_%s/info_in/+", Byzance::_fullID);
-			        ByzanceLogger::debug("Going subscribe topic %s\n", infoTopic);
-			        if ((rc = Byzance::_client->subscribe(infoTopic, MQTT::QOS1, &Byzance::mqtt_packet_process)) != 0){
-			            ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-			            //return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-			        }
-
-			        /*
-			         * Subscribe to DEBUG subtopic
-			         */
-			        static char debugTopic[MQTT_MAX_TOPIC_SIZE];
-			        snprintf(debugTopic, sizeof(debugTopic), "yoda_%s/debug_in/#", Byzance::_fullID);
-			        ByzanceLogger::debug("Going subscribe topic %s\n", debugTopic);
-			        if ((rc = Byzance::_client->subscribe(debugTopic, MQTT::QOS1, &Byzance::mqtt_debug_arrived)) != 0){
-			            ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-			            //return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-			        }
-
-			        /*
-			         * Subscribe to DEVICE subtopic
-			         */
-			        static char deviceTopic[MQTT_MAX_TOPIC_SIZE];
-			        snprintf(deviceTopic, sizeof(deviceTopic), "yoda_%s/device_in/#", Byzance::_fullID);
-			        ByzanceLogger::debug("Going subscribe topic %s\n", deviceTopic);
-			        if ((rc = Byzance::_client->subscribe(deviceTopic, MQTT::QOS1, &Byzance::mqtt_device_topic)) != 0){
-			            ByzanceLogger::debug("rc from MQTT subscribe is %d\n", rc);
-			            //return BYZANCE_MQTT_SUBSCRIBE_ERROR;
-			        }
-
-			        ByzanceLogger::info("Subscribed to all topics\n");
+			       /*
+			        * MQTT SUBSCRIBE
+			        */
+			        YodaG2SubscribeMQTT::subscribe();
 
 			        Byzance::mqtt_send_init_state();
 			    }
@@ -547,110 +454,10 @@ void Byzance::communication_state_machine_thread(){
 }
 
 void Byzance::http_thread() {
+
     //listening for http GET request
+	YodaG2HttpServer::run();
 
-    ByzanceLogger::debug("Going make HTTP server\n");
-
-    TCPSocketServer svr;
-    TCPSocketConnection client;
-
-    bool serverIsListened = false;
-    bool clientIsConnected = false;
-
-    if(svr.bind(80)< 0) {
-        ByzanceLogger::debug("tcp server bind failed.\n");
-        return;
-    } else {
-        ByzanceLogger::debug("tcp server bind successed.\n");
-        serverIsListened = true;
-    }
-
-    if(svr.listen(10) < 0) {
-        ByzanceLogger::debug("tcp server listen failed.\n");
-        return;
-    } else {
-        ByzanceLogger::debug("tcp server is listening...\n");
-    }
-
-    while (serverIsListened) {
-        //blocking mode(never timeout)
-        if(svr.accept(client)<0) {
-            ByzanceLogger::debug("failed to accept connection.\n");
-        } else {
-            ByzanceLogger::debug("connection success!\nIP: %s\n",client.get_address());
-            clientIsConnected = true;
-            
-            while(clientIsConnected) {
-                char buffer[1024] = {};
-                switch(client.receive(buffer, 1023)) {
-                    case 0:
-                        ByzanceLogger::debug("recieved buffer is empty.\n");
-                        clientIsConnected = false;
-                        break;
-                    case -1:
-                        ByzanceLogger::debug("failed to read data from client.\n");
-                        clientIsConnected = false;
-                        break;
-                    default:
-                        ByzanceLogger::debug("Recieved Data: %d\n\n%.*s\n",strlen(buffer),strlen(buffer),buffer);
-                        if(buffer[0] == 'G' && buffer[1] == 'E' && buffer[2] == 'T' ) {
-                            ByzanceLogger::debug("GET request incomming.\n");
-                            if (buffer[3] == ' ' && buffer[4] == '/' && buffer[5] == 'b' && buffer[6] == 't' && buffer[7] == 'n' && buffer[8] == '1') {
-                                char *responseHtml = (char *)"Button triggered.";
-                                char echoHeader[256] = {};
-                                sprintf(echoHeader,"HTTP/1.1 303 See Other\n\rLocation: /\n\rContent-Length: %d\n\rContent-Type: text\n\rConnection: Close\n\r\n\r",strlen(responseHtml));
-                                client.send(echoHeader,strlen(echoHeader));
-                                client.send(responseHtml,strlen(responseHtml));
-                                clientIsConnected = false;
-                                ByzanceLogger::debug("btn1 done.\n");
-                                Byzance::digital_output_set_value("10", true);
-                                Byzance::digital_output_set_value("10", false);
-                            } else {
-                                //setup http response header & data
-                                char responseHtml[2048] = {};
-                                sprintf(responseHtml,
-                                    "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Byznce Yoda G2</title></head>"
-                                    "<body style=\"background-color: #159ab5; color: white; text-align: center; font-family: sans-serif; text-shadow: 0px 0px 7px #222;\">"
-                                    "<h1 style=\"text-align: center; font-family: sans-serif;\">Byzance Yoda G2</h1>"
-                                    "<a href=\"/btn1\" style=\"display: inline-block; width: 200px; height: 40px; background-color: seagreen; box-shadow: 0 0 10px #111; color: white; text-decoration: none; font-family: sans-serif; line-height: 40px; font-size: 22px;\">Klikni!</a>"
-                                    "<br>"
-                                    "<h2>Registred inputs:</h2>"
-                                    "<table style=\"display:inline-block;\">");
-                                for(unsigned int i=0; i<ByzanceCore::_digitalInputs->size(); ++i) {
-                                    sprintf(responseHtml + strlen(responseHtml),
-                                        "<tr><td style=\"text-align: right;\">Digital input %s =</td><td>%s</td></tr>",
-                                        (*ByzanceCore::_digitalInputs)[i].get_name(),
-                                        (*ByzanceCore::_digitalInputs)[i].get_last_value()?"<span style=\"color:lime;\">true</span>":"<span style=\"color:red;\">false</span>"
-                                    );
-                                }
-                                for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); ++i) {
-                                    sprintf(responseHtml + strlen(responseHtml),
-                                        "<tr><td style=\"text-align: right;\">Analog input %s =</td><td><span style=\"color:pink;\">%f</span></td></tr>",
-                                        (*ByzanceCore::_analogInputs)[i].getName(),
-                                        (*ByzanceCore::_analogInputs)[i].getLastValue()
-                                    );
-                                }
-                                sprintf(responseHtml + strlen(responseHtml),
-                                    "</table>"
-                                    "<h2>Request:</h2>"
-                                    "<pre style=\"border: 1px solid black; background-color: #222; color: silver; display: inline-block; width: 50%%; overflow: scroll; text-align: left; padding: 10px; box-shadow: 0 0 10px #111;\">%s</pre>"
-                                    "</body></html>",
-                                    buffer);
-                                char echoHeader[256] = {};
-                                sprintf(echoHeader,"HTTP/1.1 200 OK\n\rContent-Length: %d\n\rContent-Type: text\n\rConnection: Close\n\r\n\r",strlen(responseHtml));
-                                client.send(echoHeader,strlen(echoHeader));
-                                client.send(responseHtml,strlen(responseHtml));
-                                clientIsConnected = false;
-                                ByzanceLogger::debug("echo back done.\n");
-                            }
-                        }
-                        break;
-                }
-            }
-            ByzanceLogger::debug("close connection.\ntcp server is listening...\n");
-            client.close();
-        }
-    }
 }
 
 void Byzance::mqtt_digital_inputs_message_arrived(MQTT::MessageData& md) {

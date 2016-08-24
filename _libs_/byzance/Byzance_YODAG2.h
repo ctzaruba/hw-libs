@@ -124,6 +124,21 @@ public:
     static void mqtt_send_state();
     static void mqtt_send_init_state();
 
+    /*
+     * Byzance MQTT messages callbacks; TODO protected, nebo s tím něco udělat
+     */
+    static void mqtt_digital_inputs_message_arrived(MQTT::MessageData& md);
+    static void mqtt_analog_inputs_message_arrived(MQTT::MessageData& md);
+    static void mqtt_message_inputs_message_arrived(MQTT::MessageData& md);
+
+    /*
+     * MQTT topic match callbacks; TODO protected, nebo s tím něco udělat
+     */
+    static void mqtt_debug_arrived(MQTT::MessageData& md);
+    static void mqtt_device_topic(MQTT::MessageData& md);
+
+    static void mqtt_packet_process(MQTT::MessageData& md);
+
 
 protected:
 
@@ -136,20 +151,7 @@ protected:
     static void communication_state_machine_thread();
 
 
-    /*
-     * Byzance MQTT messages callbacks
-     */
-    static void mqtt_digital_inputs_message_arrived(MQTT::MessageData& md);
-    static void mqtt_analog_inputs_message_arrived(MQTT::MessageData& md);
-    static void mqtt_message_inputs_message_arrived(MQTT::MessageData& md);
 
-    /*
-     * MQTT topic match callbacks
-     */
-    static void mqtt_debug_arrived(MQTT::MessageData& md);
-    static void mqtt_device_topic(MQTT::MessageData& md);
-
-    static void mqtt_packet_process(MQTT::MessageData& md);
 
     static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);
 
