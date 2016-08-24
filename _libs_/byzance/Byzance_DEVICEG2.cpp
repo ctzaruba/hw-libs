@@ -139,7 +139,7 @@ void Byzance::communication_state_machine_thread(){
 
 	while(true){
 		Byzance::_pBus->StateMachine();
-		Thread::wait(2);
+		Thread::wait(1);
 	}
 }
 

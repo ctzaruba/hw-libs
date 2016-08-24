@@ -448,8 +448,7 @@ void Byzance::led_sys_thread() {
 void Byzance::communication_state_machine_thread(){
 	while(true){
 		Byzance::_pBus->StateMachine();
-		//ByzanceLogger::debug("State machine ready x.\n");
-		Thread::wait(2);
+		Thread::wait(1);
 	}
 }
 
