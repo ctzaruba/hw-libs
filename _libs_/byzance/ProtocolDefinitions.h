@@ -45,12 +45,12 @@
 
 
 //#define 	PRTCLDBG_STATE_MACHINE
-#define 	PRTCLDBG		// Debug vypis na nizsi urovni protokolu
-#define		PRTCLDBG_CB		// Debug vypis pro callbacky protocolu.
+//#define 	PRTCLDBG		// Debug vypis na nizsi urovni protokolu
+//#define		PRTCLDBG_CB		// Debug vypis pro callbacky protocolu.
 #define 	UPPERDBG		// Debug vypis vyssi vrstvy.
 #define 	PCKTDBG			// Debug vypis pri vtvareni pcktu.
 #define 	DEVLISTSDBG		// Debug vypis dev listu
-#define		NEWPCKTDBG		// Debug pro veci okolo neveho pcktu
+//#define		NEWPCKTDBG		// Debug pro veci okolo neveho pcktu
 
 
 #ifdef PRTCLDBG
