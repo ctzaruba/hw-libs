@@ -291,7 +291,7 @@ class Protocol {
 // ############
 // ################################################################################################
 protected:
-	T 					*_bus;
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	ExtMem 				*_extmem;
 #endif
@@ -307,6 +307,9 @@ protected:
 public:
 	ItfStructTypeDef	sItf;
 	ProtocolTimeout 	*_tout;
+	T 					*_bus;
+	DigitalOut 			*ioclean;
+
 
 
 
@@ -361,6 +364,8 @@ public:
 
 		_tout->lLastAck = _tout->read_ms();
 		_tout->lRxTout = _tout->lLastAck;
+
+		ioclean = new DigitalOut(X03, 0); // Pin Rx/Tx pro rs485
 	}
 
 
@@ -529,6 +534,7 @@ public:
 
 
 	void ClearRxPcktBuff(void){
+		ioclean->write(1);
 		// Smazani a reinit packetoveho bufferu
 		_bus->template sPckt.usRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
 
@@ -544,9 +550,12 @@ public:
 		_bus->template sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
 		_bus->template sPckt.ucRxIsrFlag = 0;		// Vymazu flag pro prijem dalsich packetu.}
 
+
+		_bus->template ClearISRBuffer();
 		_bus->template sPckt.NewBuff[0].clear();
 		_bus->template sPckt.NewBuff[1].clear();
 
+		ioclean->write(0);
 	}
 
 
@@ -774,7 +783,7 @@ private:
 		_bus->template sPckt.ucRxIsrFlag = 0;
 		BUSDBG("[RX] VSECHNY PCKT ODESLANY = ted prislo posledni ACK.\n");
 
-		ClearRxPcktBuff();
+		//ClearRxPcktBuff();
 
 		// Zavolam callback
 		if(ucCall == 1){
@@ -854,7 +863,31 @@ private:
 
 			// Jsem v rezimu Tx (tzn. tato instance vysila data a prijima ACK)? Zpracovavam prichozi ACK.
 			iPom = NewGetAcktPcktNum(NewPcktWork, sItf.usShortIdTx);
-			if(((iPom >= 0) && (_bus->template sPckt.ucWaitForAck == 1)) || (_bus->template sPckt.ucRepeatTransfer == 1)){
+
+			if((iPom >= 0)){
+				UPPERDBG("[RX] ACK pckt, num=%d.\n", iPom);
+				if(((_bus->template sPckt.ucWaitForAck == 1) || (_bus->template sPckt.ucRepeatTransfer == 1))){
+					BUSDBG("[RX] ---- ACK zpracuju.\n");
+					_bus->template sPckt.ucRepeatTransfer = 0;
+
+					sData.lLastValidAckNum = iPom;				// Ulozim si cislo potvrzeneho pcktu.
+					_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
+					_bus->template sPckt.usTxAckEveryCntr = 0;	// TX cntr - vynuluji citac pro vyslani vice pcktu v davce (ACK po N pcktech)
+
+					_tout->lLastAck = _tout->read_ms();
+
+					BUSDBG("[RX] ACK cislo %d overeno (pckt celkem %d, tj. #0-#%d).\n", sData.lLastValidAckNum, GetPcktCntAll(sData.ulTxDataLen), GetPcktCntAll(sData.ulTxDataLen) - 1);
+					// Odeslal jsem posledni packet dat?
+					if(sData.lLastValidAckNum == (int32_t)(GetPcktCntAll(sData.ulTxDataLen) - 1)){
+						StateMachineTxCompleted(1);
+					}
+				}else{
+					BUSDBG("[RX] ---- ACK zahodim.\n");
+				}
+				continue;	// return;
+			}
+
+			/*if(((iPom >= 0) && (_bus->template sPckt.ucWaitForAck == 1)) || (_bus->template sPckt.ucRepeatTransfer == 1)){
 				BUSDBG("[RX] ACK pckt, num=%d, zpracuji ho.\n", iPom);
 				_bus->template sPckt.ucRepeatTransfer = 0;
 
@@ -870,7 +903,9 @@ private:
 					StateMachineTxCompleted(1);
 				}
 				continue;	// return;
-			}/*else{
+			}*/
+
+			/*else{
 				// ACK pckt to nebyl, je tento datovy pckt vubec pro me?
 				if(NewGetPcktDestID(NewPcktWork) != *sItf.psMyShortID){
 					BUSDBG("[RX] myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), iPom, _bus->template sPckt.ucWaitForAck);
@@ -1035,7 +1070,13 @@ private:
 						}
 					}
 					sData.uiTxAttemptCntr++;
+
+					ioclean->write(1);
+					ioclean->write(0);
+					ioclean->write(1);
+					ioclean->write(0);
 					ClearRxPcktBuff();
+
 					BUSDBG("[TX] uiTxAttemptCntr %d/%d.\n", sData.uiTxAttemptCntr, TIMEOUT_ATTEMPT_CNT);
 				}else{
 					return;  // S opakovanym vysilanim pockam na uplynuti timeoutu.

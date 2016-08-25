@@ -35,6 +35,7 @@ class ProtocolBasePckt{
 protected:
 	BasePcktUnionTypeDef 	_uPckt;
 	uint16_t				_usBytesReceived;
+	DigitalOut 				*iopckt;
 
 public:
 
@@ -42,6 +43,8 @@ public:
 	// Konstruktor tridy
 	ProtocolBasePckt(void){
 		_usBytesReceived = 0;
+
+		iopckt = new DigitalOut(X05, 0);
 	};
 
 
@@ -55,8 +58,31 @@ public:
 		//BUSDBG_PCKT("ISR=0x%02x\n", ucByte);
 		_uPckt.all[_usBytesReceived] = ucByte;	// Ulozim si novy znak
 
+
+		if(_usBytesReceived < 10){
+			for(uint8_t i = 0; i < 1; i++){
+				iopckt->write(1);
+				iopckt->write(0);
+			}
+		}else if(_usBytesReceived < 20){
+			for(uint8_t i = 0; i < 2; i++){
+				iopckt->write(1);
+				iopckt->write(0);
+			}
+		}else if(_usBytesReceived < 30){
+			for(uint8_t i = 0; i < 3; i++){
+				iopckt->write(1);
+				iopckt->write(0);
+			}
+		}
+
 		// Ukladany znak byl ten posledni?
 		if(_usBytesReceived == (PCKT_SIZE_ALL - 1)){
+			for(uint8_t i = 0; i < 4; i++){
+				iopckt->write(1);
+				iopckt->write(0);
+			}
+
 			return 1;
 		}else{
 			_usBytesReceived++;
@@ -70,6 +96,7 @@ public:
 	void clear(void){
 		_usBytesReceived = 0;
 	}
+
 
 
 

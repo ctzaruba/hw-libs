@@ -69,6 +69,9 @@ public:
 	}
 
 
+	void ClearISRBuffer(void){
+	}
+
 
 	/**
 	 * Vyzvednu si data z bezdratu, vytvorim z nich pckt a ten predam dale.
