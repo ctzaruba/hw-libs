@@ -57,7 +57,7 @@ void ButtonExecute(void){
 	Byzance::analog_output_set_value("Teplota", 123.456);
 
 	Thread::wait(1200);
-	Byzance::device_outcomming_message("/NazevTopicOdpovedi", strlen("/NazevTopicOdpovedi"), "Toto je payload", strlen("Toto je payload"));
+	Byzance::device_outcomming_message("NazevTopicOdpovedi", strlen("NazevTopicOdpovedi"), "Toto je payload", strlen("Toto je payload"));
 
 
 	pc.printf((const char*)"Button exit.\n\r");

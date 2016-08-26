@@ -27,7 +27,8 @@
 
 class SerialPckt : public Serial{
 protected:
-	DigitalOut 					*_dir, *iopin;
+	DigitalOut 					*_dir;
+	IO_BYTE(DigitalOut 			*iopin;)
 	ProtocolBasePckt 			_uBasePckt;
 
 
@@ -52,7 +53,7 @@ public:
 		pTout = tout;
 		_dir = new DigitalOut(dir, RS485_RX); // Pin Rx/Tx pro rs485
 
-		iopin = new DigitalOut(X01, 0);
+		IO_BYTE(iopin = new DigitalOut(X01, 0);)
 	}
 
 	/**
@@ -79,8 +80,8 @@ public:
 		_uBasePckt.clear();
 
 		for (uint8_t var = 0; var < 5; var++) {
-			iopin->write(1);
-			iopin->write(0);
+			IO_CLEAN(iopin->write(1));
+			IO_CLEAN(iopin->write(0));
 		}
 	}
 
@@ -89,7 +90,7 @@ public:
 	 * Vyzvednu si data znak po znaku ze seriovky.
 	 */
     void ISR(void){
-    	iopin->write(1);
+    	IO_BYTE(iopin->write(1);)
     	//if((ucTxActive == 1) /*|| (ucState != 0)*/){
 			// Vyzvednu znak a tim smazu HW ISR flag.
 			if(_uBasePckt.add_byte(Serial::getc()) == 1){
@@ -102,7 +103,7 @@ public:
 			}
 
 			pTout->lRxTout = pTout->read_ms();
-			iopin->write(0);
+			IO_BYTE(iopin->write(0);)
 		//	}
 	}
 

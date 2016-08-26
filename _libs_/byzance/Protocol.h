@@ -280,7 +280,6 @@ static uint8_t NewIsCrcOk(const volatile BasePcktUnionTypeDef * pPckt) {
 
 
 
-
 template <class T>
 class Protocol {
 
@@ -304,10 +303,10 @@ protected:
 // ############
 // ################################################################################################
 public:
-	ItfStructTypeDef	sItf;
-	ProtocolTimeout 	*_tout;
-	T 					*_bus;
-	DigitalOut 			*ioclean;
+	ItfStructTypeDef		sItf;
+	ProtocolTimeout 		*_tout;
+	T 						*_bus;
+	IO_CLEAN(DigitalOut 	*ioclean;)
 
 
 
@@ -360,11 +359,12 @@ public:
 
 		sItf.psMyShortID = psMyShortI;
 
+		ucDemagedCntr = 0;
 
 		_tout->lLastAck = _tout->read_ms();
 		_tout->lRxTout = _tout->lLastAck;
 
-		ioclean = new DigitalOut(X03, 0); // Pin Rx/Tx pro rs485
+		IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	 // Pin Rx/Tx pro rs485
 	}
 
 
@@ -533,7 +533,7 @@ public:
 
 
 	void ClearRxPcktBuff(void){
-		ioclean->write(1);
+		IO_CLEAN(ioclean->write(1);)
 		// Smazani a reinit packetoveho bufferu
 		_bus->template sPckt.usRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
 
@@ -554,7 +554,7 @@ public:
 		_bus->template sPckt.NewBuff[0].clear();
 		_bus->template sPckt.NewBuff[1].clear();
 
-		ioclean->write(0);
+		IO_CLEAN(ioclean->write(0);)
 	}
 
 
@@ -565,6 +565,7 @@ public:
 // ################################################################################################
 private:
 	uint32_t 			ulPom, ulPcktCnt;
+	uint8_t				ucDemagedCntr;
 	DataStructTypeDef 	sData;
 	BinStructTypeDef	sBin;
 	uint8_t 			pucMessageData[MQTT_MAX_PACKET_SIZE];		// Buffer pro odesilanou zpravu pres protokol
@@ -847,8 +848,15 @@ private:
 
 			if(NewIsCrcOk(NewPcktWork) == 0){
 				BUSDBG("Poruseny pckt, continue\n");
+				ucDemagedCntr++;
+
+				if(ucDemagedCntr >= TIMEOUT_ATTEMPT_CNT/3){
+					// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
+					ClearRxPcktBuff();
+				}
 				continue;	// Tento je vadny, pokracuju dalsim.
 			}
+			ucDemagedCntr = 0;
 
 			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X\n", NewPcktWork->pckt.bSrcID, NewPcktWork->pckt.bDestID, *sItf.psMyShortID);
 
@@ -864,7 +872,7 @@ private:
 			iPom = NewGetAcktPcktNum(NewPcktWork, sItf.usShortIdTx);
 
 			if((iPom >= 0)){
-				UPPERDBG("[RX] ACK pckt, num=%d.\n", iPom);
+				BUSDBG_UPP("[RX] ACK pckt, num=%d.\n", iPom);
 				if(((_bus->template sPckt.ucWaitForAck == 1) || (_bus->template sPckt.ucRepeatTransfer == 1))){
 					BUSDBG("[RX] ---- ACK zpracuju.\n");
 					_bus->template sPckt.ucRepeatTransfer = 0;
@@ -1070,10 +1078,10 @@ private:
 					}
 					sData.uiTxAttemptCntr++;
 
-					ioclean->write(1);
-					ioclean->write(0);
-					ioclean->write(1);
-					ioclean->write(0);
+					IO_CLEAN(ioclean->write(1);)
+					IO_CLEAN(ioclean->write(0);)
+					IO_CLEAN(ioclean->write(1);)
+					IO_CLEAN(ioclean->write(0);)
 					ClearRxPcktBuff();
 
 					BUSDBG("[TX] uiTxAttemptCntr %d/%d.\n", sData.uiTxAttemptCntr, TIMEOUT_ATTEMPT_CNT);

@@ -27,8 +27,15 @@
 
 #define		TIMEOUT_RX_CLEAR_BUFF		(400)	// [ms] - cas k vymazani rx bufferu
 #define		TIMEOUT_TX_REPEAT_DELAY		(500)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
-#define		TIMEOUT_TX_REPEAT_PERIOD	(250)	// [ms] - cas mezi znovu vyslanim opakovanych dat
-#define 	TIMEOUT_ATTEMPT_CNT			(6)		// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+#define		TIMEOUT_TX_REPEAT_PERIOD	(200)	// [ms] - cas mezi znovu vyslanim opakovanych dat
+#define 	TIMEOUT_ATTEMPT_CNT			(18)		// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+
+
+#define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
+#define 	SHORT_ID_YODA				((int16_t)0x00F0)
+#define 	SHORT_ID_ACK				((int16_t)0x00F1)
+#define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)
+
 
 #if DATA_RX_SIZE_BUFF/2 < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
 	#pragma message ( "Unsafe PCKT_ACK_EVERY count (too high value)." )
@@ -39,46 +46,57 @@
 #endif
 
 
-
-
-
-
-
-//#define 	PRTCLDBG_STATE_MACHINE
-//#define 	PRTCLDBG		// Debug vypis na nizsi urovni protokolu
-#define		PRTCLDBG_CB		// Debug vypis pro callbacky protocolu.
-#define 	UPPERDBG		// Debug vypis vyssi vrstvy.
-//#define 	PCKTDBG			// Debug vypis pri vtvareni pcktu.
-#define 	DEVLISTSDBG		// Debug vypis dev listu
-//#define		NEWPCKTDBG		// Debug pro veci okolo neveho pcktu
-
-
-#ifdef PRTCLDBG
-	#define			BUSDBG(...);  ByzanceLogger::debug(__VA_ARGS__);
-#else
-	#define			BUSDBG(...);	{}
+#if TIMEOUT_ATTEMPT_CNT < 12
+	#error Value TIMEOUT_ATTEMPT_CNT low. ClearRxPcktBuff may be called to often.
 #endif
 
-#ifdef PRTCLDBG_CB
-	#define			BUSDBG_CB(...);  ByzanceLogger::debug(__VA_ARGS__);
+
+
+
+
+// Nastaveni debugovacich vypisu
+#define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
+#define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
+#define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
+#define 	UPPERDBG					1	// Debug vypis vyssi vrstvy.
+#define 	PCKTDBG						0	// Debug vypis pri vtvareni pcktu.
+#define 	DEVLISTSDBG					1	// Debug vypis dev listu
+#define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
+
+
+// Nastaveni debugovacich IO pinu
+#define		IO_CLEAR_ENABLE				1
+#define		IO_BYTE_ENABLE				1
+#define		IO_BASE_PCKT_ENABLE			1
+
+
+
+#if PRTCLDBG
+	#define			BUSDBG(...);  		ByzanceLogger::debug(__VA_ARGS__);
 #else
-	#define			BUSDBG_CB(...);	{}
+	#define			BUSDBG(...);		{}
 #endif
 
-#ifdef UPPERDBG
+#if PRTCLDBG_CB
+	#define			BUSDBG_CB(...);  	ByzanceLogger::debug(__VA_ARGS__);
+#else
+	#define			BUSDBG_CB(...);		{}
+#endif
+
+#if UPPERDBG
 	#define			BUSDBG_UPP(...);	ByzanceLogger::debug(__VA_ARGS__);
 #else
 	#define			BUSDBG_UPP(...);	{}
 #endif
 
 
-#ifdef DEVLISTSDBG
-	#define			BUSDBG_DL(...);	ByzanceLogger::debug(__VA_ARGS__);
+#if DEVLISTSDBG
+	#define			BUSDBG_DL(...);		ByzanceLogger::debug(__VA_ARGS__);
 #else
-	#define			BUSDBG_DL(...);	{}
+	#define			BUSDBG_DL(...);		{}
 #endif
 
-#ifdef NEWPCKTDBG
+#if NEWPCKTDBG
 	#define			BUSDBG_PCKT(...);	ByzanceLogger::debug(__VA_ARGS__);
 #else
 	#define			BUSDBG_PCKT(...);	{}
@@ -86,12 +104,31 @@
 
 
 
-#define	SHORT_ID_BASE_ADD			((int16_t)0x0000)
-#define SHORT_ID_YODA				((int16_t)0x00F0)
-#define SHORT_ID_ACK				((int16_t)0x00F1)
-#define SHORT_ID_DEV_DEF			((int16_t)0x00FF)
+
+#if IO_CLEAR_ENABLE
+    #define		IO_CLEAN(...)   		__VA_ARGS__
+#else
+	#define		IO_CLEAN(...)
+#endif
+
+
+#if IO_BYTE_ENABLE
+    #define		IO_BYTE(...)   			__VA_ARGS__
+#else
+	#define		IO_BYTE(...)
+#endif
+
+#if IO_BASE_PCKT_ENABLE
+    #define		IO_BASE_PCKT(...)   	__VA_ARGS__
+#else
+	#define		IO_BASE_PCKT(...)
+#endif
+
+
 
 enum DataTypes { TYPE_USER_DATA = 0, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE};
+
+
 
 
 #endif	// PROTOCOLDEFINITIONS_H_
