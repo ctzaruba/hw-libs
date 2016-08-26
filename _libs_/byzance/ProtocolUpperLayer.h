@@ -35,7 +35,7 @@ extern DigitalOut			ledRed;
 
 // Struktura pro vymenu ID zarizei
 typedef struct IDStruct{
-	uint16_t	uiRepeatCntr;
+	uint32_t	uiRepeatCntr;
 	int32_t		lTime;
 	uint8_t 	pcID[45];
 	int16_t		sShortID;
@@ -295,7 +295,7 @@ protected:
 			_psID->uiRepeatCntr++;	// Inkrementuji poctiadlo pokusu.
 
 			// Vygeneruju si nahodny cas a pockam.
-			uint16_t pom = ((rand() % (64 + 4*_psID->uiRepeatCntr)) << 6);
+			uint32_t pom = (((rand() % (16 + 2*_psID->uiRepeatCntr)) + 1) << 7);
 			wait_ms(pom);
 
 
@@ -446,11 +446,13 @@ protected:
 		// Zapisu flag pro bootlader (prohozeni fw)
 		_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 
+		BUSDBG_UPP("[binary_transfer_finished] zapis flash flagu\n");
 		// Zablikam pred restartem.
 		for(uint8_t i = 0; i < 10; i++){
 			ledRed = !ledRed;
 			Thread::wait(100);
 		}
+		BUSDBG_UPP("[binary_transfer_finished] restart....\n");
 		NVIC_SystemReset();
 #endif
 	}

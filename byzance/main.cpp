@@ -16,10 +16,11 @@ InterruptIn button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-bool button_clicked = 0;
-static int click_counter;
-char 	buffer[100];
-uint8_t	pucData[700];
+bool                         button_clicked = 0;
+static int                     click_counter;
+char                         buffer[100];
+uint8_t                        pucData[700];
+volatile uint8_t            ucButton;
 
 
 
@@ -34,7 +35,8 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 }
 
 
-void button_callback(){
+void ButtonExecute(){
+
 	uint32_t uiLen = 50;
 	ledRed = !ledRed;
 	wait_ms(250);
@@ -59,6 +61,9 @@ void button_callback(){
 	button_clicked = 1;
 }
 
+void ButtonFunCall(void){
+    ucButton= 1;
+}
 
 
 
@@ -105,8 +110,15 @@ int main(int argc, char* argv[]){
 	// Pripoji user callback po enumeraci jednoho device
 	Byzance::attach_new_device(&callback_new_device);
 
+    button.rise(&ButtonFunCall);
+
 
     while(true) {
+
+        if(ucButton == 1){
+            ButtonExecute();
+            ucButton = 0;
+        }
 
     	// bez nejakeho Thread::wait to zatim nefunguje,
     	// protoze main vlakno (asi) zabere 100% vykonu procesoru
