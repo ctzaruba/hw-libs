@@ -9,7 +9,7 @@
 #define BYZANCE_DEVLIST_H_
 
 // enable or disable debug
-#define DEVLIST_DEBUG_ENABLE 		1
+#define DEVLIST_DEBUG_ENABLE 		0
 
 #define DEV_LIST_CAPACITY			((uint16_t)128)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
