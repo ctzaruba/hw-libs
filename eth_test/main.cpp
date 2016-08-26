@@ -1,7 +1,8 @@
-	#include "mbed.h"
+#include "mbed.h"
 #include "EthernetInterface.h"
 #include "TCPSocket.h"
 
+DigitalOut	ledGrn(LED_GREEN);
 Serial pc1(SERIAL_TX, SERIAL_RX);
 
 int main() {
@@ -67,14 +68,19 @@ int main() {
             wait_ms(100);
         }
 
-        sock.close();
-        eth.disconnect();
-
         /*
+			pc1.printf(">>> odpojujeme se\n");
+			sock.close();
+			eth.disconnect();
+        */
+
+
     while(1){
     	pc1.printf("IP: %s\n",eth.get_ip_address());
-    	wait_ms(5000);
+    	pc1.printf("MAC: %s\n",eth.get_mac_address());
+    	wait_ms(500);
+    	ledGrn = !ledGrn;
     }
-    */
+
 
 }
