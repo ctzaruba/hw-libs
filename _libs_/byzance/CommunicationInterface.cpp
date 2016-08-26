@@ -116,7 +116,7 @@
 		BUSDBG_CB("[Protocol] Data (len=%d): %s\n", Byzance::_pBus->psItf->ulRxDataLen, Byzance::_pBus->psItf->pucRxData);
 
 		// Prevedu protokol na MQTT format.
-		convert_protocol_to_mqtt(topic_name, &topic_len, payload, &payload_len, Byzance::_pBus->psItf->pucRxData, "");
+		convert_protocol_to_mqtt(topic_name, &topic_len, payload, &payload_len, Byzance::_pBus->psItf->pucRxData, (char *)"");
 
 		/*
 		 * TODO: Viktor

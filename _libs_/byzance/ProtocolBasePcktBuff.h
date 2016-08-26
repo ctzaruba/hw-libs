@@ -50,7 +50,7 @@ public:
 	/**
 	 * Smaze veskera data z bufferu (realne: interne oznaci buffer za prazdny)
 	 */
-	uint8_t clear(void){
+	void clear(void){
 		_usCntr = 0;
 	}
 

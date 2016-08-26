@@ -24,7 +24,7 @@ InterruptIn 	button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-uint8_t 		pucData[700];
+uint8_t 					pucData[700];
 volatile uint8_t			ucButton;
 
 
@@ -70,7 +70,7 @@ void ButtonFunCall(void){
 
 
 void callback_connection_change(int16_t value){
-	 pc.printf("[DEVICE] >>> Enemurace uspesne ukoncena (ShortID=0x%04X)\n", value);
+	 pc.printf("[DEVICE] >>> Callback Enemurace uspesne ukoncena (ShortID=0x%04X)\n", value);
 	 Byzance::_sysLedSpeed = 1;
 }
 
@@ -106,9 +106,9 @@ int main(int argc, char* argv[]){
 
     while(true){
     	if(Byzance::is_connected())
-    		pc.printf("----\nDevice je pripojeny 0x%04X\n-----\n", *(Byzance::_pBus->psItf->psMyShortID));
+    		pc.printf("---- Device je pripojeny 0x%04X\n", *(Byzance::_pBus->psItf->psMyShortID));
     	else
-    		pc.printf("----\nDevice NENI pripojeny\n-----\n");
+    		pc.printf("---- Device NENI pripojeny\n");
     	Thread::wait(1000);
 
 

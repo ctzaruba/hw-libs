@@ -23,7 +23,7 @@ class SerialProtocol{
 protected:
 	ProtocolTimeout 				*_tout;
 	SerialPckt 						*_spckt;
-	Protocol<SerialPckt> 			*_protocol;
+
 
 
 
@@ -32,7 +32,7 @@ public:
 	ItfStructTypeDef 				*psItf;
 	ProtocolUpperLayer<SerialPckt> 	*pUpLayer;
 	IDStructTypeDef					*_psID;
-
+	Protocol<SerialPckt> 			*_protocol;
 
     /**
      * Konstruktor tridy.

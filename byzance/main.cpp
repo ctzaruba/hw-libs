@@ -16,10 +16,12 @@ InterruptIn button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-bool button_clicked = 0;
-static int click_counter;
-char 	buffer[100];
-uint8_t	pucData[700];
+
+bool 						button_clicked = 0;
+static int 					click_counter;
+char 						buffer[100];
+uint8_t						pucData[700];
+volatile uint8_t			ucButton;
 
 
 
@@ -34,7 +36,7 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 }
 
 
-void button_callback(){
+void ButtonExecute(){
 	uint32_t uiLen = 50;
 	ledRed = !ledRed;
 	wait_ms(250);
@@ -51,7 +53,7 @@ void button_callback(){
 	//Wrls.SendData(pucData, uiLen);
     //Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 0);
    // Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 0);
-    Byzance::_pBus->SendBin(2000, SHORT_ID_BASE_ADD + 0);
+    Byzance::_pBus->SendBin(5000, SHORT_ID_BASE_ADD + 1);
 
     //Byzance::_psDevList->print_dev_list();
     pc.printf((const char*)"Button exit.\n\r");
@@ -59,7 +61,9 @@ void button_callback(){
 	button_clicked = 1;
 }
 
-
+void ButtonFunCall(void){
+    ucButton= 1;
+}
 
 
 
@@ -105,13 +109,20 @@ int main(int argc, char* argv[]){
 	// Pripoji user callback po enumeraci jednoho device
 	Byzance::attach_new_device(&callback_new_device);
 
+	button.rise(&ButtonFunCall);
+
 
     while(true) {
+
+        if(ucButton == 1){
+            ButtonExecute();
+            ucButton = 0;
+        }
 
     	// bez nejakeho Thread::wait to zatim nefunguje,
     	// protoze main vlakno (asi) zabere 100% vykonu procesoru
     	// a nedostane se na byzance knihovnu
     	// mozna by stacilo main vlaknu snizit prioritu a zvysit prioritu vlaknum v byzance knihovne
-        Thread::wait(100);
+        Thread::wait(500);
     }
 }
