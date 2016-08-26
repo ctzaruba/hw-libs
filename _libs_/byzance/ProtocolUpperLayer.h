@@ -36,6 +36,7 @@ extern DigitalOut			ledRed;
 // Struktura pro vymenu ID zarizei
 typedef struct IDStruct{
 	uint32_t	uiRepeatCntr;
+	int8_t 		ucLastState;
 	int32_t		lTime;
 	uint8_t 	pcID[45];
 	int16_t		sShortID;
@@ -63,9 +64,6 @@ template <class T>
 class ProtocolUpperLayer{
 
 public:
-	uint8_t pucTxBuff[PCKT_SIZE_ALL * 2], pucRxBuff[PCKT_SIZE_ALL * 2], ucRxLen;
-
-
 	// Konstruktor
 	ProtocolUpperLayer(Protocol<T>	*_protocol){
 		this->_protocol = _protocol;
@@ -75,6 +73,9 @@ public:
 		_psBinDev = new BinDevStructTypeDef;
 		_psBinDev->uiOffset = 0;
 		_psBinDev->uiRewrite = 0;
+		//_psID->ucLastState = (uint8_t) ID_EXCHANGE_STEP_1;
+#else
+		//_psID->ucLastState = (uint8_t) ID_EXCHANGE_STEP_2;
 #endif
 
 
@@ -275,10 +276,8 @@ protected:
 	 */
 	void exchange_id_state_machine(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		char pcData[FULL_ID_LENGTH + 10];
+		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2];
 
-		//BUSDBG_UPP("[DeviceExchangeID] isConn=%d, repeatCntr=%d, ucState=%d\n", _protocol->sItf.ucIsConnected, _psID->uiRepeatCntr, _psID->ucState);
-		//BUSDBG_UPP("xxxx\n");
 		// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
 		if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
 			//BUSDBG_UPP("DeviceExchangeID - Return.\n");
@@ -289,10 +288,10 @@ protected:
 		// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
 		// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
 		if((abs((int32_t)((int32_t)_protocol->_tout->read_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
-			BUSDBG_UPP("ID_EXCHANGE_STEP_1/-\n");
+			BUSDBG_UPP("ID_EXCHANGE_STEP_0\n");
 
 			_psID->lTime = _protocol->_tout->read_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
-			_psID->uiRepeatCntr++;	// Inkrementuji poctiadlo pokusu.
+			_psID->uiRepeatCntr++;						// Inkrementuji poctiadlo pokusu.
 
 			// Vygeneruju si nahodny cas a pockam.
 			uint32_t pom = (((rand() % (16 + 2*_psID->uiRepeatCntr)) + 1) << 7);
@@ -300,11 +299,11 @@ protected:
 
 
 			get_full_id((char *) _psID->pcID);		// Ziskam svoje full ID.
-			pcData[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
-			strncpy((pcData + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii FUll ID.
+			pucTxBuff[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
+			strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
 
 			_protocol->ClearRxPcktBuff();	// Procistim si buffery, abych zacal na cisto.
-			_protocol->SendData((uint8_t *)pcData, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
+			_protocol->SendData((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
 			BUSDBG_UPP("Device wait %dms, prave odeslal full ID (%s), addr=%d\n", pom,  _psID->pcID, SHORT_ID_YODA);
 		}
 #endif
@@ -318,43 +317,49 @@ protected:
 	 */
 		// prekopiruju si prijata data.
 	void exchange_id_rx_finished(void){
+		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2], pucRxBuff[PCKT_SIZE_ALL * 2], ucRxLen;
+
+
+		// Prevezmu dorucena data jejich delku.
 		ucRxLen = _protocol->sItf.ulRxDataLen < sizeof(pucRxBuff) ? _protocol->sItf.ulRxDataLen : sizeof(pucRxBuff);
 		memcpy(pucRxBuff, _protocol->sItf.pucRxData, ucRxLen);
 
+/*if((pucRxBuff[0] == (_psID->ucLastState - 1)) || (pucRxBuff[0] == ID_EXCHANGE_STEP_1)){
+
+}*/
+
 		switch(pucRxBuff[0]){
-		// Vykonava YODA: device mu poslal 1. zpravu se svym full ID
+			// Vykonava YODA: device mu poslal 1. zpravu se svym full ID
 			case ID_EXCHANGE_STEP_1:
 #if defined(TARGET_BYZANCE_YODAG2)
-				BUSDBG_UPP("ID_EXCHANGE_STEP_1\n");
+				BUSDBG_UPP("[YODA] ID_EXCHANGE_STEP_1: Prijato full ID od DEV (%dB).\n", ucRxLen);
 
-				BUSDBG_UPP("[YODA] Prijato full ID od DEV (%dB).\n", ucRxLen);
-				memcpy((void *)_psID->pcID, (const void *)(pucRxBuff + 1), FULL_ID_LENGTH);	// Prekopiruji Full ID.
-				_psID->pcID[FULL_ID_LENGTH ] = '\0';									// Ukoncovaci znak
+				// Prekopiruji si Full ID a pridam koncovaci znak (nulty byte = ID faze enumerace).
+				memcpy((void *)_psID->pcID, (const void *)(pucRxBuff + 1), FULL_ID_LENGTH);
+				_psID->pcID[FULL_ID_LENGTH ] = '\0';
 
 				// Prihodim device do listu a ziskam short ID.
 				_psID->sShortID = psDevList->add_device((char *) _psID->pcID, false, 1);
 				BUSDBG_UPP("[YODA] full ID=%s, short ID=0x%04X\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID);
 
-				// Vytvorim odpoved pro device (full + short ID).
+				// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
 				memcpy((char *)(pucTxBuff + 1), (char *)_psID->pcID, FULL_ID_LENGTH);
 				pucTxBuff[0] = ID_EXCHANGE_STEP_2;
 				pucTxBuff[FULL_ID_LENGTH + 1] = '_';
 				pucTxBuff[FULL_ID_LENGTH + 2] = (_psID->sShortID & 0xFF00) >> 8;
 				pucTxBuff[FULL_ID_LENGTH + 3] = _psID->sShortID & 0x00FF;
-				pucTxBuff[FULL_ID_LENGTH + 4] = '\0';
+                pucTxBuff[FULL_ID_LENGTH + 4] = '\0';
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
 				_protocol->SendData((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_DEV_DEF, TYPE_EXCHANGE_ID);
-
-				BUSDBG_UPP("[YODA] Odeslano full (%s) + vygenerovano short ID (0x%04X), addr=0x%04X\n", _psID->pcID, (int16_t)_psID->sShortID, SHORT_ID_DEV_DEF);
-#endif
+		#endif
 				break;
 
 
 			// Vykonava Device: Yoda mu poslal full + short ID.
 			case ID_EXCHANGE_STEP_2:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-				BUSDBG_UPP("ID_EXCHANGE_STEP_2\n");
+				BUSDBG_UPP("[Device] ID_EXCHANGE_STEP_2\n");
 
 				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
 				*(_protocol->sItf.psMyShortID) = _psID->sShortID;	// Nastavim sam sobe novou adresu
@@ -363,7 +368,6 @@ protected:
 
 				memcpy((void *)pucTxBuff, (const void *)pucRxBuff, FULL_ID_LENGTH + 4);
 				pucTxBuff[0] = ID_EXCHANGE_STEP_3;
-
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
 				_protocol->SendData((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
@@ -374,7 +378,7 @@ protected:
 			// Vykonava YODA: Device poslal do Yody full + short ID na kontrolu.
 			case ID_EXCHANGE_STEP_3:
 #if defined(TARGET_BYZANCE_YODAG2)
-				BUSDBG_UPP("ID_EXCHANGE_STEP_3\n");
+				BUSDBG_UPP("[YODA] ID_EXCHANGE_STEP_3\n");
 
 				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
 					if(_psID->pcID[i] != pucRxBuff[i + 1]){
@@ -393,27 +397,36 @@ protected:
 				// Zavolam callback po dokonceni enumerace
 				_psID->pfCallbackNewDevFound.call((char *)_psID->pcID);
 
-				// Odeslu jeste ukoncovaci zpravu do device
-				sprintf((char *)(pucTxBuff + 1), "hotovo");
+
+				// Odeslu jeste ukoncovaci zpravu do device - obsahuje Short ID device.
 				pucTxBuff[0] = ID_EXCHANGE_STEP_4;
+				pucTxBuff[1] = (_psID->sShortID & 0xFF00) >> 8;
+				pucTxBuff[2] = _psID->sShortID & 0x00FF;
+                pucTxBuff[3] = '\0';
+
 				_protocol->SendData((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID);
 #endif
 				break;
 
 
-				// Vykonava Device: Yoda mu poslal koncovou zpravu.
+			// Vykonava Device: Yoda mu poslal ukoncovaci zpravu.
 			case ID_EXCHANGE_STEP_4:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+
+				// Otestuji, jestli Yoda poslal to spravne ID a jestli se to nidke nepomichalo.
+				if(((uint16_t)pucRxBuff[1] << 8) + (uint16_t)pucRxBuff[2] == (int16_t)_psID->sShortID){
 					// Zavolam callback po dokonceni enumerace device
 					_psID->connection_change_function_pointer.call((int16_t)_psID->sShortID);
 
-					BUSDBG_UPP("[DEV] ==== NEW  NEW  NEW ==== Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.psMyShortID));
-
-					BUSDBG_UPP("MSG=%s\n", pucRxBuff);
+					BUSDBG_UPP("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_protocol->sItf.psMyShortID));
+					BUSDBG_UPP("[DEV] >>> Enemurace uspesne ukoncena.\n");
 
 					_psID->ucExchangeComplete = 1;
-
-					break;
+				}else{
+					*(_protocol->sItf.psMyShortID) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
+					BUSDBG_UPP("[DEV] Step ID_EXCHANGE_STEP_4 failed: 0x%04X, 0x%04X.\n", ((uint16_t)pucRxBuff[1] << 8) + (uint16_t)pucRxBuff[2], (int16_t)_psID->sShortID);
+				}
+				break;
 #endif
 			default:
 				break;

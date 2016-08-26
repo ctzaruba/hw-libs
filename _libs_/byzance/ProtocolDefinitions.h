@@ -27,8 +27,8 @@
 
 #define		TIMEOUT_RX_CLEAR_BUFF		(400)	// [ms] - cas k vymazani rx bufferu
 #define		TIMEOUT_TX_REPEAT_DELAY		(500)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
-#define		TIMEOUT_TX_REPEAT_PERIOD	(200)	// [ms] - cas mezi znovu vyslanim opakovanych dat
-#define 	TIMEOUT_ATTEMPT_CNT			(4)		// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+#define		TIMEOUT_TX_REPEAT_PERIOD	(250)	// [ms] - cas mezi znovu vyslanim opakovanych dat
+#define 	TIMEOUT_ATTEMPT_CNT			(6)		// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 #if DATA_RX_SIZE_BUFF/2 < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
 	#pragma message ( "Unsafe PCKT_ACK_EVERY count (too high value)." )
@@ -48,7 +48,7 @@
 //#define 	PRTCLDBG		// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB		// Debug vypis pro callbacky protocolu.
 #define 	UPPERDBG		// Debug vypis vyssi vrstvy.
-#define 	PCKTDBG			// Debug vypis pri vtvareni pcktu.
+//#define 	PCKTDBG			// Debug vypis pri vtvareni pcktu.
 #define 	DEVLISTSDBG		// Debug vypis dev listu
 //#define		NEWPCKTDBG		// Debug pro veci okolo neveho pcktu
 

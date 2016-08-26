@@ -250,10 +250,9 @@ static uint8_t CalcCrc(const volatile BasePcktUnionTypeDef * pPckt) {
 * @return 0/1
 */
 static uint8_t NewIsCrcOk(const volatile BasePcktUnionTypeDef * pPckt) {
-	BasePcktUnionTypeDef  pPcktLoc;
+	/*BasePcktUnionTypeDef  pPcktLoc;
 
-	/*BUSDBG("Inside\n");
-
+	BUSDBG("Inside\n");
 	if(pPckt == NULL){
 		BUSDBG("Je null\n");
 	}else{
