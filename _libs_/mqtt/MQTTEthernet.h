@@ -9,12 +9,18 @@
 class MQTTEthernet : public MQTTSocket
 {
 public:    
+
+	// todo: to tu nebylo
+	bool connected = 0;
+
     MQTTEthernet()
     {
+    	connected = 0;
         eth.init();                          // Use DHCP
     }
     
     char Connect(unsigned int timeout_ms=15000){
+    	connected = 1;
     	return eth.connect(timeout_ms);
     }
 

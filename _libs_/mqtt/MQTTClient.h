@@ -497,14 +497,21 @@ int MQTT::Client<Network, Timer, a, MAX_MESSAGE_HANDLERS>::deliverMessage(MQTTSt
 template<class Network, class Timer, int a, int b>
 int MQTT::Client<Network, Timer, a, b>::yield(unsigned long timeout_ms)
 {
+
+	ByzanceLogger::debug("Skocili jsme do yield\n");
     int rc = SUCCESS;
     Timer timer = Timer();
 
+    ByzanceLogger::debug("Spoustime countdown\n");
     timer.countdown_ms(timeout_ms);
+    ByzanceLogger::debug("Countdown probehl\n");
     while (!timer.expired())
     {
+    	ByzanceLogger::debug("timer not expired\n");
+
         if (cycle(timer) < 0)
         {
+        	ByzanceLogger::debug("vracime failture\n");
             rc = FAILURE;
             break;
         }
