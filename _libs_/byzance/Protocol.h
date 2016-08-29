@@ -35,14 +35,14 @@
 typedef struct PcktStruct{
 	volatile uint8_t *pucRxBuff;
 	volatile uint8_t *pucRxBuffFull;	// Pracovni buffer (ISR do neho sype data) a vyzvedavaci buffer (State machine z neho bere data).
-	volatile uint8_t pucRxBuffA[PCKT_SIZE_ALL + 2];
-	volatile uint8_t pucRxBuffB[PCKT_SIZE_ALL + 2];	// Skutecne buffery pro Rx packetu
+	//volatile uint8_t pucRxBuffA[PCKT_SIZE_ALL + 2];
+	//volatile uint8_t pucRxBuffB[PCKT_SIZE_ALL + 2];	// Skutecne buffery pro Rx packetu
 	uint8_t pucTxBuff[PCKT_SIZE_ALL + 2];
 	uint8_t pucTxBinBuff[BIN_BLOCK_SIZE + 10];
 
-	volatile uint8_t pucRxBuffAll_Comm[2][PCKT_BUFF_DEPTH][PCKT_SIZE_ALL + 2];
-	volatile uint8_t pucRxBuffAll_Empty[2];
-	volatile uint8_t pucRxBuffAll_Full[2];
+	//volatile uint8_t pucRxBuffAll_Comm[2][PCKT_BUFF_DEPTH][PCKT_SIZE_ALL + 2];
+	//volatile uint8_t pucRxBuffAll_Empty[2];
+	//volatile uint8_t pucRxBuffAll_Full[2];
 
 
 	ProtocolBasePcktBuff NewBuff[2];
@@ -340,11 +340,11 @@ public:
 		_bus->template sPckt.usRxAckEveryCntr = 0;
 		_bus->template sPckt.usTxAckEveryCntr = 0;
 		//_bus->template ucBuffActive = 0;	// Zacinam na 0. bufferu
-		_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll_Comm[0][0];	// Zacinam na 0. bufferu na 0. prvku
+		/*_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll_Comm[0][0];	// Zacinam na 0. bufferu na 0. prvku
 		_bus->template sPckt.pucRxBuffAll_Full[0] = 0;
 		_bus->template sPckt.pucRxBuffAll_Full[1] = 0;
 		_bus->template sPckt.pucRxBuffAll_Empty[0] = 1;
-		_bus->template sPckt.pucRxBuffAll_Empty[1] = 1;
+		_bus->template sPckt.pucRxBuffAll_Empty[1] = 1;*/
 		_bus->template sPckt.ucRepeatTransfer = 0;
 
 
@@ -538,13 +538,13 @@ public:
 		_bus->template sPckt.usRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
 
 		//_bus->template ucBuffActive = 0;	// Zacinam na 0. bufferu
-		_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll_Comm[0][0];	// Zacinam na 0. bufferu na 0. prvku
+		//_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll_Comm[0][0];	// Zacinam na 0. bufferu na 0. prvku
 		//_bus->template ucSwitchTo = 0;
 
-		_bus->template sPckt.pucRxBuffAll_Full[0] = 0;
+		/*_bus->template sPckt.pucRxBuffAll_Full[0] = 0;
 		_bus->template sPckt.pucRxBuffAll_Full[1] = 0;
 		_bus->template sPckt.pucRxBuffAll_Empty[0] = 1;
-		_bus->template sPckt.pucRxBuffAll_Empty[1] = 1;
+		_bus->template sPckt.pucRxBuffAll_Empty[1] = 1;*/
 
 		_bus->template sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
 		_bus->template sPckt.ucRxIsrFlag = 0;		// Vymazu flag pro prijem dalsich packetu.}
@@ -824,6 +824,8 @@ private:
 		}
 
 
+		// Pockam si, az se v ISR dokonci zapis jednoho pcktu.
+		while(_bus->template sPckt.NewBuffPtrISR->IsBusy() == true);
 
 		// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
 		if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
@@ -860,7 +862,7 @@ private:
 
 			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X\n", NewPcktWork->pckt.bSrcID, NewPcktWork->pckt.bDestID, *sItf.psMyShortID);
 
-			// FIXME
+			// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
 			if(NewGetPcktDestID(NewPcktWork) != *sItf.psMyShortID){
 				BUSDBG("[RX] ==== NEW ==== myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), iPom, _bus->template sPckt.ucWaitForAck);
 
@@ -872,7 +874,7 @@ private:
 			iPom = NewGetAcktPcktNum(NewPcktWork, sItf.usShortIdTx);
 
 			if((iPom >= 0)){
-				BUSDBG_UPP("[RX] ACK pckt, num=%d.\n", iPom);
+				BUSDBG("[RX] ACK pckt, num=%d.\n", iPom);
 				if(((_bus->template sPckt.ucWaitForAck == 1) || (_bus->template sPckt.ucRepeatTransfer == 1))){
 					BUSDBG("[RX] ---- ACK zpracuju.\n");
 					_bus->template sPckt.ucRepeatTransfer = 0;
@@ -894,40 +896,10 @@ private:
 				continue;	// return;
 			}
 
-			/*if(((iPom >= 0) && (_bus->template sPckt.ucWaitForAck == 1)) || (_bus->template sPckt.ucRepeatTransfer == 1)){
-				BUSDBG("[RX] ACK pckt, num=%d, zpracuji ho.\n", iPom);
-				_bus->template sPckt.ucRepeatTransfer = 0;
-
-				sData.lLastValidAckNum = iPom;				// Ulozim si cislo potvrzeneho pcktu.
-				_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
-				_bus->template sPckt.usTxAckEveryCntr = 0;	// TX cntr - vynuluji citac pro vyslani vice pcktu v davce (ACK po N pcktech)
-
-				_tout->lLastAck = _tout->read_ms();
-
-				BUSDBG("[RX] ACK cislo %d overeno (pckt celkem %d, tj. #0-#%d).\n", sData.lLastValidAckNum, GetPcktCntAll(sData.ulTxDataLen), GetPcktCntAll(sData.ulTxDataLen) - 1);
-				// Odeslal jsem posledni packet dat?
-				if(sData.lLastValidAckNum == (int32_t)(GetPcktCntAll(sData.ulTxDataLen) - 1)){
-					StateMachineTxCompleted(1);
-				}
-				continue;	// return;
-			}*/
-
-			/*else{
-				// ACK pckt to nebyl, je tento datovy pckt vubec pro me?
-				if(NewGetPcktDestID(NewPcktWork) != *sItf.psMyShortID){
-					BUSDBG("[RX] myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), iPom, _bus->template sPckt.ucWaitForAck);
-
-					_bus->template sPckt.ucWaitForAck = 0;	// Data nebyla pro me, necakam ACK
-					continue;
-				}
-				//BUSDBG("[RX] myID=0x%04X, pcktID=0x%04X - zpracovavam data pckt.\n", (int16_t)*sItf.psMyShortID, (int16_t)NewGetPcktDestID(&pomPckt));
-			}*/
-
 
 			// Ulozim si short ID posledniho dat. pcktu, pouzije se pri navazani na MQTT (preklad short ID odesilatele na full ID).
 			sData.sLastDataRxId = (int16_t)NewGetPcktSrcID(NewPcktWork);
 			BUSDBG("[RX] sLastDataRxID=0x%04X.\n", (int16_t) sData.sLastDataRxId);
-
 
 
 			// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
@@ -977,10 +949,8 @@ private:
 		}	// end for loop
 
 
-		//BUSDBG_PCKT("ZAMRZ 8\n");
 		// Smazu obsah aktualne zpracovaneho bufferu
 		NewBuffWork->clear();
-		//BUSDBG_PCKT("ZAMRZ 9\n");
 
 		// Pripravim si pckt buffer na prijimani dalsich dat.
 		_bus->template sPckt.ucRxIsrFlag = 0;		// Smazu flag, ze jsem zpracoval vsechna data v pcktech.
@@ -989,7 +959,10 @@ private:
 		_bus->template sPckt.ucHwIsrEnable = 1;		// NAKONEC, povolim prijem dalsich znaku
 
 
-		// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
+		// Pockam si, az se v ISR dokonci zapis jednoho pcktu.
+		while(_bus->template sPckt.NewBuffPtrISR->IsBusy() == true);
+
+		// Prohodim pointer na buffer, ktery se pouziva v ISR.
 		if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
 			_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[1];
 		}else{
@@ -1005,7 +978,6 @@ private:
 
 		// V pcktech data byla, poslu ACK, ze jsem data prijal (kdyz byl 1 z 3 data pcktu vadny, hold poslu ack jen na ty dva)
 		// Idelane se ACk posila pouze 1x za N pcktu.
-		//NewCreateAckPckt(&NewPcktTx, NewGetPcktDestID(NewPcktWork), *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
 		NewCreateAckPckt(&NewPcktTx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
 
 

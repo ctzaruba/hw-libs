@@ -18,12 +18,14 @@ class ProtocolBasePcktBuff{
 protected:
 	BasePcktUnionTypeDef 	_puBuff[BASE_PCKT_BUFF_SIZE];
 	uint8_t				 	_usCntr;
+	bool					_bBusy;
 public:
 
 
 	// Konstruktor tridy
 	ProtocolBasePcktBuff(void){
 		_usCntr = 0;
+		_bBusy = false;
 	};
 
 
@@ -33,17 +35,22 @@ public:
 	 * @return Vraci 0 po uspesnem pridani pcktu. Jinak 1.
 	 */
 	uint8_t add(BasePcktUnionTypeDef * puPckt){
+		_bBusy = true;
+
 		// Pokud mam misto, pckt si prekopiruju.
 		if(_usCntr < BASE_PCKT_BUFF_SIZE){
-			memcpy(&_puBuff[_usCntr], (const void*) puPckt, sizeof(BasePcktUnionTypeDef));
+			memcpy((void *)&_puBuff[_usCntr], (const void*) puPckt, sizeof(BasePcktUnionTypeDef));
 			_usCntr++;
 			//BUSDBG_PCKT("[Add] Pridan pckt do bufferu, obsazeno %d/%d\n", get_used_cnt(), get_capacity());
 			//BUSDBG_PCKT("bDestID=0x%04x, bSrcID=0x%04x\n", puPckt->pckt.bDestID, puPckt->pckt.bSrcID);
+			_bBusy = false;
 			return 0;
 		}else{
 			//BUSDBG_PCKT("[Add] nepridano, buffer plny, obsazeno %d/%d\n", get_used_cnt(), get_capacity());
+			_bBusy = false;
 			return 1;
 		}
+
 	}
 
 
@@ -52,6 +59,14 @@ public:
 	 */
 	void clear(void){
 		_usCntr = 0;
+	}
+
+
+	/**
+	 * Pokud je buffer zaneprazdnen pridavanim novych pcktu, hlasi stav busy = true
+	 */
+	bool IsBusy(void){
+		return _bBusy;
 	}
 
 
