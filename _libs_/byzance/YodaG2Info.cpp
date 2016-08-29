@@ -19,11 +19,12 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 		json_object_outcomming["status"] = picojson::value("ok");
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
-		sprintf(buffer,"%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+		sprintf(buffer,"%s: %d.%d.%d", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
 		json_object_outcomming["version_lib"] = picojson::value(buffer);
 		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
 		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
-		json_object_outcomming["build_datetime"] = picojson::value("some value");
+		sprintf(buffer, "some value");
+		json_object_outcomming["build_datetime"] = picojson::value(buffer);
 
 	/*****************************************************
 	 *

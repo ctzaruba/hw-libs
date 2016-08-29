@@ -665,6 +665,7 @@ void Byzance::mqtt_packet_process(MQTT::MessageData& md) {
 
 		// incomming json isn't object
 		} else {
+			ByzanceLogger::error("*** ERROR: incomming JSON isn't object\n");
 			json_object_outcomming["status"] = picojson::value("error");
 			json_object_outcomming["error"] = picojson::value("json is't object");
 		}
@@ -681,22 +682,29 @@ void Byzance::mqtt_packet_process(MQTT::MessageData& md) {
 	 *     SERIALIZACE ODPOVĚDI
 	 *
 	 *****************************************************/
-	string str = picojson::value(json_object_outcomming).serialize();
+
 	#if ENABLE_JSON_CONSOLE
-		ByzanceLogger::debug("************************************\n");
-		ByzanceLogger::debug("* Outcomming JSON:\n");
-		for (picojson::object::const_iterator i = json_object_outcomming.begin(); i != json_object_outcomming.end(); ++i) {
-			ByzanceLogger::debug("* %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
-		}
-		ByzanceLogger::debug("************************************\n");
+	ByzanceLogger::debug("************************************\n");
+	ByzanceLogger::debug("* Outcomming JSON:\n");
+	for (picojson::object::const_iterator i = json_object_outcomming.begin(); i != json_object_outcomming.end(); ++i) {
+		ByzanceLogger::debug("* %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
+	}
+	ByzanceLogger::debug("************************************\n");
 	#endif
+
+	static string str = picojson::value(json_object_outcomming).serialize();
+	ByzanceLogger::debug("serialized len = %d\n", str.length());
 
 	/*****************************************************
 	 *
 	 *     ODESLÁNÍ DO BROKERU
 	 *
 	 *****************************************************/
-	Byzance::_client->publish(outcomming_topic_name.c_str(), (char*)str.c_str(), str.length(), MQTT::QOS1);
+	if(!str.empty()){
+		Byzance::_client->publish(outcomming_topic_name.c_str(), (char*)str.c_str(), str.length(), MQTT::QOS1);
+	} else {
+		ByzanceLogger::error("ERROR: Serialized string is empty!!!\n");
+	}
 
 }
 
