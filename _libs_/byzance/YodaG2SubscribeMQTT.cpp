@@ -11,11 +11,11 @@ void YodaG2SubscribeMQTT::subscribe(){
 	 */
 	static char digitalInTopic[MQTT_MAX_TOPIC_SIZE];
 	snprintf(digitalInTopic, sizeof(digitalInTopic), "yoda_%s/digital_in/+", Byzance::_fullID);
-	ByzanceLogger::debug("Going subscribe topic %s\n", digitalInTopic);
+	ByzanceLogger::debug("client: subscribe to topic %s\n", digitalInTopic);
 	do{
 		rc = Byzance::_client->subscribe(digitalInTopic, MQTT::QOS1, &Byzance::mqtt_digital_inputs_message_arrived);
 		if(rc){
-			ByzanceLogger::debug("mqtt subscribe error %d\n", rc);
+			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
 		}
 	} while(rc);
@@ -25,11 +25,11 @@ void YodaG2SubscribeMQTT::subscribe(){
 	 */
 	static char analogInTopic[MQTT_MAX_TOPIC_SIZE];
 	snprintf(analogInTopic, sizeof(analogInTopic), "yoda_%s/analog_in/+", Byzance::_fullID);
-	ByzanceLogger::debug("Going subscribe topic %s\n", analogInTopic);
+	ByzanceLogger::debug("client: subscribe to topic %s\n", analogInTopic);
 	do{
 		rc = Byzance::_client->subscribe(analogInTopic, MQTT::QOS1, &Byzance::mqtt_analog_inputs_message_arrived);
 		if(rc){
-			ByzanceLogger::debug("mqtt subscribe error %d\n", rc);
+			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
 		}
 	} while(rc);
@@ -39,11 +39,11 @@ void YodaG2SubscribeMQTT::subscribe(){
 	 */
 	static char messageInTopic[MQTT_MAX_TOPIC_SIZE];
 	snprintf(messageInTopic, sizeof(messageInTopic), "yoda_%s/message_in/+", Byzance::_fullID);
-	ByzanceLogger::debug("Going subscribe topic %s\n", messageInTopic);
+	ByzanceLogger::debug("client: subscribe to topic %s\n", messageInTopic);
 	do{
 		rc = Byzance::_client->subscribe(messageInTopic, MQTT::QOS1, &Byzance::mqtt_message_inputs_message_arrived);
 		if(rc){
-			ByzanceLogger::debug("mqtt subscribe error %d\n", rc);
+			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
 		}
 	} while(rc);
@@ -60,11 +60,11 @@ void YodaG2SubscribeMQTT::subscribe(){
 	 */
 	static char commandTopic[MQTT_MAX_TOPIC_SIZE];
 	sprintf(commandTopic, "yoda_%s/command_in/#", Byzance::_fullID);
-	ByzanceLogger::debug("Going subscribe topic %s\n", commandTopic);
+	ByzanceLogger::debug("client: subscribe to topic %s\n", commandTopic);
 	do{
 		rc = Byzance::_client->subscribe(commandTopic, MQTT::QOS1, &Byzance::mqtt_packet_process);
 		if(rc){
-			ByzanceLogger::debug("mqtt subscribe error %d\n", rc);
+			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
 		}
 	} while(rc);
@@ -74,11 +74,11 @@ void YodaG2SubscribeMQTT::subscribe(){
 	 */
 	static char settingsTopic[MQTT_MAX_TOPIC_SIZE];
 	snprintf(settingsTopic, sizeof(settingsTopic), "yoda_%s/settings_in/+", Byzance::_fullID);
-	ByzanceLogger::debug("Going subscribe topic %s\n", settingsTopic);
+	ByzanceLogger::debug("client: subscribe to topic %s\n", settingsTopic);
 	do{
 		rc = Byzance::_client->subscribe(settingsTopic, MQTT::QOS1, &Byzance::mqtt_packet_process);
 		if(rc){
-			ByzanceLogger::debug("mqtt subscribe error %d\n", rc);
+			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
 		}
 	} while(rc);
@@ -89,11 +89,11 @@ void YodaG2SubscribeMQTT::subscribe(){
 	 */
 	static char infoTopic[MQTT_MAX_TOPIC_SIZE];
 	snprintf(infoTopic, sizeof(infoTopic), "yoda_%s/info_in/+", Byzance::_fullID);
-	ByzanceLogger::debug("Going subscribe topic %s\n", infoTopic);
+	ByzanceLogger::debug("client: subscribe to topic %s\n", infoTopic);
 	do{
 		rc = Byzance::_client->subscribe(infoTopic, MQTT::QOS1, &Byzance::mqtt_packet_process);
 		if(rc){
-			ByzanceLogger::debug("mqtt subscribe error %d\n", rc);
+			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
 		}
 	} while(rc);
@@ -103,11 +103,11 @@ void YodaG2SubscribeMQTT::subscribe(){
 	 */
 	static char debugTopic[MQTT_MAX_TOPIC_SIZE];
 	snprintf(debugTopic, sizeof(debugTopic), "yoda_%s/debug_in/#", Byzance::_fullID);
-	ByzanceLogger::debug("Going subscribe topic %s\n", debugTopic);
+	ByzanceLogger::debug("client: subscribe to topic %s\n", debugTopic);
 	do{
 		rc = Byzance::_client->subscribe(debugTopic, MQTT::QOS1, &Byzance::mqtt_debug_arrived);
 		if(rc){
-			ByzanceLogger::debug("mqtt subscribe error %d\n", rc);
+			ByzanceLogger::debug("client: subscribe failed (err=%d)n", rc);
 			wait_ms(100);
 		}
 	} while(rc);
@@ -121,12 +121,10 @@ void YodaG2SubscribeMQTT::subscribe(){
 	do{
 		rc = Byzance::_client->subscribe(deviceTopic, MQTT::QOS1, &Byzance::mqtt_device_topic);
 		if(rc){
-			ByzanceLogger::debug("mqtt subscribe error %d\n", rc);
+			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
 		}
 	} while(rc);
-
-	ByzanceLogger::info("Subscribed to all topics\n");
 
 }
 
