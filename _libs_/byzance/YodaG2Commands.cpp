@@ -99,6 +99,10 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 					switch(component)
 					{
+
+						/*****************************************************
+					 	 *     UPLOAD -> START -> YODA FIRMWARE
+					 	 *****************************************************/
 						case COMPONENT_YODA_FIRMWARE:
 
 							ByzanceLogger::log("matched topic command/upload/start (yoda_firmware)\n");
@@ -106,6 +110,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 							yoda_firmware_size = (uint32_t)round(json_data_incomming.get("size").get<double>());
 
 							ByzanceLogger::debug("Receiving %d bytes of yoda_firmware\n", yoda_firmware_size);
+
+							// yoda_firmware_size se zapisuje v upload -> end
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
@@ -128,6 +134,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> START -> YODA_BOOTLOADER
+						 *****************************************************/
 						case COMPONENT_YODA_BOOTLOADER:
 
 							ByzanceLogger::log("matched topic command/upload/start (yoda_bootloader)\n");
@@ -135,6 +144,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 							yoda_bootloader_size = (uint32_t)round(json_data_incomming.get("size").get<double>());
 
 							ByzanceLogger::debug("Receiving %d bytes of yoda_bootloader\n", yoda_bootloader_size);
+
+							// yoda_bootloader_size se zapisuje v upload -> end
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
@@ -158,6 +169,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> START -> YODA_BACKUP
+						 *****************************************************/
 						case COMPONENT_YODA_BACKUP:
 
 							ByzanceLogger::log("matched topic command/upload/start (yoda_backup)\n");
@@ -165,6 +179,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 							yoda_backup_size = (uint32_t)round(json_data_incomming.get("size").get<double>());
 
 							ByzanceLogger::debug("Receiving %d bytes of yoda_backup\n", yoda_backup_size);
+
+							// yoda_backup_size se zapisuje v upload -> end
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
@@ -187,6 +203,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> START -> DEVICE_FIRMWARE
+						 *****************************************************/
 						case COMPONENT_DEVICE_FIRMWARE:
 
 							ByzanceLogger::log("matched topic command/upload/start (device_firmware)\n");
@@ -194,6 +213,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 							device_firmware_size = (uint32_t)round(json_data_incomming.get("size").get<double>());
 
 							ByzanceLogger::debug("Receiving %d bytes of device_firmware\n", device_firmware_size);
+
+							// device_firmware_size se zapisuje v upload -> end
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
@@ -216,6 +237,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> START -> DEVICE_BOOTLOADER
+						 *****************************************************/
 						case COMPONENT_DEVICE_BOOTLOADER:
 
 							ByzanceLogger::log("matched topic command/upload/start (device_bootloader)\n");
@@ -223,6 +247,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 							device_bootloader_size = (uint32_t)round(json_data_incomming.get("size").get<double>());
 
 							ByzanceLogger::debug("Receiving %d bytes of device_bootloader\n", device_bootloader_size);
+
+							// zapíše device_bootloader_size se zapisuje v upload -> end
 
 							// crc je zatím nepovinný parametr
 							if(json_data_incomming.contains("crc")){
@@ -246,6 +272,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> START -> DEFAULT (ERROR)
+						*****************************************************/
 						default:
 							ByzanceLogger::debug("*** ERROR: unknown component\n");
 							json_object_outcomming["status"] = picojson::value("error");
@@ -269,6 +298,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 				switch(component)
 				{
+					/*****************************************************
+					 *     UPLOAD -> END -> YODA FIRMWARE
+					 *****************************************************/
 					case COMPONENT_YODA_FIRMWARE:
 
 						ByzanceLogger::log("matched topic command/upload/end (yoda_firmware)\n");
@@ -284,6 +316,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						break;
 
+					/*****************************************************
+					 *     UPLOAD -> END -> YODA BOOTLOADER
+					 *****************************************************/
 					case COMPONENT_YODA_BOOTLOADER:
 
 						ByzanceLogger::log("matched topic command/upload/end (yoda_bootloader)\n");
@@ -299,6 +334,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						break;
 
+					/*****************************************************
+					 *     UPLOAD -> END -> YODA BACKUP
+					 *****************************************************/
 					case COMPONENT_YODA_BACKUP:
 
 						ByzanceLogger::log("matched topic command/upload/end (yoda_backup)\n");
@@ -314,24 +352,45 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						break;
 
+					/*****************************************************
+					 *     UPLOAD -> END -> DEVICE FIRMWARE
+					 *****************************************************/
 					case COMPONENT_DEVICE_FIRMWARE:
 
 						ByzanceLogger::log("matched topic command/upload/end (device_firmware)\n");
 						ByzanceLogger::log("device_firmware CRC expected = %u, calculated = %u\n", device_firmware_crc_expected, device_firmware_crc_calculated);
 
+						// zapise CRC
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_CRC, &device_firmware_crc_calculated, EXTMEM_SIZEOF_DEVICE_FIRMWARE_CRC);
+
+						// zapise device_firmware size
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, &device_firmware_size, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
+
 						json_object_outcomming["status"] = picojson::value("ok");
 
 						break;
 
+					/*****************************************************
+					 *     UPLOAD -> END -> DEVICE BOOTLOADER
+					 *****************************************************/
 					case COMPONENT_DEVICE_BOOTLOADER:
 
 						ByzanceLogger::log("matched topic command/upload/end (device_bootloader)\n");
 						ByzanceLogger::log("device_bootloader CRC expected = %u, calculated = %u\n", device_bootloader_crc_expected, device_bootloader_crc_calculated);
 
+						// zapise CRC
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_CRC, &device_bootloader_crc_calculated, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_CRC);
+
+						// zapise device_bootloader size
+						Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE, &device_bootloader_size, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE);
+
 						json_object_outcomming["status"] = picojson::value("ok");
 
 						break;
 
+					/*****************************************************
+					 *     UPLOAD -> END -> DEFAULT (ERROR)
+					 *****************************************************/
 					default:
 
 						ByzanceLogger::error("*** ERROR: unknown component\n");
@@ -395,10 +454,14 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 					switch(component)
 					{
+						/*****************************************************
+					 	 *     UPLOAD -> DATA -> YODA FIRMWARE
+					 	 *****************************************************/
 						case COMPONENT_YODA_FIRMWARE:
 
 							ByzanceLogger::log("Receiving part %d of yoda_firmware with size %d\n", part_index, decoded_size);
 
+							// zápis samotné binárky yoda firmware
 							// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 							Byzance::_extmem->write_data(EXTPART_YODA_FIRMWARE, yoda_firmware_written, (char*)decoded_buffer, decoded_size, false);
 							yoda_firmware_written += decoded_size;
@@ -411,10 +474,14 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> DATA -> YODA BOOTLOADER
+						 *****************************************************/
 						case COMPONENT_YODA_BOOTLOADER:
 
 							ByzanceLogger::log("Receiving part %d of yoda_bootloader with size %d\n", part_index, decoded_size);
 
+							// zápis samotné binárky yoda bootloaderu
 							// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 							Byzance::_extmem->write_data(EXTPART_BOOTLOADER, yoda_bootloader_written, (char*)decoded_buffer, decoded_size, false);
 							yoda_bootloader_written += decoded_size;
@@ -427,10 +494,14 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> DATA -> YODA BACKUP
+						 *****************************************************/
 						case COMPONENT_YODA_BACKUP:
 
 							ByzanceLogger::log("Receiving part %d of yoda_backup with size %d\n", part_index, decoded_size);
 
+							// zápis samotné binárky yoda backupu
 							// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 							Byzance::_extmem->write_data(EXTPART_BACKUP_FIRMWARE, yoda_backup_written, (char*)decoded_buffer, decoded_size, false);
 							yoda_backup_written += decoded_size;
@@ -443,10 +514,14 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> DATA -> DEVICE FIRMWARE
+						*****************************************************/
 						case COMPONENT_DEVICE_FIRMWARE:
 
 							ByzanceLogger::log("Receiving part %d of device_firmware with size %d\n", part_index, decoded_size);
 
+							// zápis samotné binárky device firmware
 							// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 							Byzance::_extmem->write_data(EXTPART_DEVICE_FIRMWARE, device_firmware_written, (char*)decoded_buffer, decoded_size, false);
 							device_firmware_written += decoded_size;
@@ -459,10 +534,14 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> DATA -> DEVICE BOOTLOADER
+						 *****************************************************/
 						case COMPONENT_DEVICE_BOOTLOADER:
 
 							ByzanceLogger::log("Receiving part %d of device_bootloader with size %d\n", part_index, decoded_size);
 
+							// zápis binárky device bootloaderu
 							// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 							Byzance::_extmem->write_data(EXTPART_BOOTLOADER, device_bootloader_written, (char*)decoded_buffer, decoded_size, false);
 							device_bootloader_written += decoded_size;
@@ -475,6 +554,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 							break;
 
+						/*****************************************************
+						 *     UPLOAD -> DATA -> DEFAULT (ERROR)
+						 *****************************************************/
 						default:
 
 							ByzanceLogger::error("*** ERROR: unknown component\n");
@@ -517,9 +599,19 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "yoda_firmware") == 0){
 				ByzanceLogger::log("matched topic command/update (yoda_firmware)\n");
 
+				uint32_t yoda_firmware_size_extmem;
+
+				// pro kontrolu precte yoda_firmware_size
+				Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, (char*)&yoda_firmware_size_extmem, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
+				ByzanceLogger::debug("update yoda_firmware_size = %d", yoda_firmware_size_extmem);
+
 				// zapise flash_flag
 				uint32_t flag = 1;
 				Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
+
+				// po restartu MCU bootloader sám přesune binárku z externí paměti do interní
+
+				json_object_outcomming["status"] = picojson::value("ok");
 
 			/*****************************************************
 			 *     UPDATE -> YODA_BOOTLOADER
@@ -527,11 +619,31 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "yoda_bootloader") == 0){
 				ByzanceLogger::log("matched topic command/update (yoda_bootloader)\n");
 
+				uint32_t yoda_bootloader_size_extmem;
+
+				// pro kontrolu precte yoda_bootloader_size
+				Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE, (char*)&yoda_bootloader_size_extmem, EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE);
+				ByzanceLogger::debug("update yoda_bootloader_size = %d", yoda_bootloader_size_extmem);
+
+				json_object_outcomming["status"] = picojson::value("ok");
+
+				// tady se updatuje yoda_bootloader
+
 			/*****************************************************
 			 *     UPDATE -> YODA_BACKUP
 			 *****************************************************/
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "yoda_backup") == 0){
 				ByzanceLogger::log("matched topic command/update (yoda_backup)\n");
+
+				uint32_t yoda_backup_size_extmem;
+
+				// pro kontrolu precte yoda_backup_size
+				Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, (char*)&yoda_backup_size_extmem, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+				ByzanceLogger::debug("update yoda_backup_size = %d", yoda_backup_size_extmem);
+
+				json_object_outcomming["status"] = picojson::value("ok");
+
+				// yoda_backup - co se děje v bootloaderu?
 
 			/*****************************************************
 			 *     UPDATE -> DEVICE_BOOTLOADER
@@ -539,12 +651,21 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "device_bootloader") == 0){
 				ByzanceLogger::log("matched topic command/update (device_bootloader)\n");
 
-				// povinný label device
-				if(json_data_incomming.contains("device")){
-					json_object_outcomming["status"] = picojson::value("ok");
+				uint32_t device_bootloader_size_extmem;
 
-				// missing label 'device'
-				} else {
+				// pro kontrolu precte device_bootloader_size
+				Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE, (char*)&device_bootloader_size_extmem, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE);
+				ByzanceLogger::debug("update device_bootloader_size = %d", device_bootloader_size_extmem);
+
+				// compulsory label 'device' is present
+				if(json_data_incomming.contains("device"))
+				{
+					json_object_outcomming["status"] = picojson::value("ok");
+				}
+
+				// compulsory label 'device' is missing
+				else
+				{
 					ByzanceLogger::error("*** ERROR: missing label 'device'\n");
 					json_object_outcomming["status"] = picojson::value("error");
 					json_object_outcomming["error"] = picojson::value("missing label 'device'");
@@ -556,19 +677,28 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "device_firmware") == 0){
 				ByzanceLogger::log("matched topic command/update (device_firmware)\n");
 
-				// povinný label device
-				if(json_data_incomming.contains("device")){
-					json_object_outcomming["status"] = picojson::value("ok");
+				uint32_t device_firmware_size_extmem;
 
-				// missing label 'device'
-				} else {
+				// pro kontrolu precte device_firmware_size
+				Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, (char*)&device_firmware_size_extmem, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
+				ByzanceLogger::debug("update device_firmware_size = %d", device_firmware_size_extmem);
+
+				// compulsory label 'device' is present
+				if(json_data_incomming.contains("device"))
+				{
+					json_object_outcomming["status"] = picojson::value("ok");
+				}
+
+				// compulsory label 'device' is missing
+				else
+				{
 					ByzanceLogger::error("*** ERROR: missing label 'device'\n");
 					json_object_outcomming["status"] = picojson::value("error");
 					json_object_outcomming["error"] = picojson::value("missing label 'device'");
 				}
 
 			/*****************************************************
-			 *     ***** UPDATE -> COMPONENT ERROR *****
+			 *     UPDATE -> DEFAULT (ERROR)
 			*****************************************************/
 			} else {
 				ByzanceLogger::error("*** ERROR: unknown component\n");
