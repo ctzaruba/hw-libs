@@ -269,7 +269,7 @@ void Byzance::mqtt_thread() {
 	 */
 	do{
 		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-		ByzanceLogger::debug("ethernet: connecting\n", rc);
+		ByzanceLogger::debug("ethernet: connecting\n");
 		#endif
 		rc = Byzance::_eth->connect();
 		if(rc){
@@ -296,36 +296,43 @@ void Byzance::mqtt_thread() {
 	#endif
 
     /*
-     * MQTT THREAD WAIT
+     * MQTT THREAD WHILE
      */
     while(true) {
+
+    	/*
+    	 * CREATE SOCKET
+    	 */
+    	if(Byzance::_socket==NULL){
+			Byzance::_socket = new MQTTSocket(Byzance::_eth);
+			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+			ByzanceLogger::debug("socket: >>> created\n");
+			#endif
+    	}
 
     	if((Byzance::_socket->isConnected())){
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("socket: connected\n");
+			ByzanceLogger::debug("socket: is connected\n");
 			#endif
 
+	    	/*
+	    	 * CREATE CLIENT
+	    	 */
 			if(Byzance::_client==NULL){
 				Byzance::_client = new MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_socket, 15000);
+				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
 				ByzanceLogger::debug("client: created\n");
+				#endif
 			}
 
 			if (Byzance::_client->isConnected()) {
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: >>> CONNECTED\n");
-				#endif
-
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("jdeme na yield\n");
+				ByzanceLogger::debug("client: is connected\n");
 				#endif
 
 				rc = Byzance::_client->yield(1000);
-
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("Yield state: %d\n", rc);
-				#endif
 
 				// docasne, aby to nespadlo po shozeni klienta
 				Thread::wait(100);
@@ -333,7 +340,7 @@ void Byzance::mqtt_thread() {
 			} else {
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: disconnected\n");
+				ByzanceLogger::debug("client: is disconnected\n");
 				#endif
 
 				// pomale blikani ledkou == odpojeno
@@ -369,43 +376,58 @@ void Byzance::mqtt_thread() {
 				connect_data.clientID.cstring = (char *)clientId;
 				connect_data.username.cstring = mqtt_username;
 				connect_data.password.cstring = mqtt_password;
+				connect_data.keepAliveInterval = 15;
 
-				do{
-					ByzanceLogger::debug("client: connecting to broker\n");
-					rc = Byzance::_client->connect(connect_data);
-					if(rc){
-						ByzanceLogger::debug("client: connect to broker failed (err=%d)\n", rc);
-						do{
-							ByzanceLogger::debug("client: trying to disconnect\n");
-							rc2 = Byzance::_client->disconnect();
-							if(rc2){
-								ByzanceLogger::debug("client: disconnect failed (err=%d)\n");
-								Thread::wait(100);
-							}
-						} while(rc2);
-						Thread::wait(100);
-					}
-			   } while(rc);
+				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+				ByzanceLogger::debug("client: connecting to broker\n");
+				#endif
 
-				ByzanceLogger::info("client: >>> CONNECTED\n");
+				rc = Byzance::_client->connect(connect_data);
+				if(rc){
 
-				/*
-				 * MQTT SUBSCRIBE
-				 */
-				YodaG2SubscribeMQTT::subscribe();
+					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+					ByzanceLogger::debug("client: connect to broker failed (err=%d)\n", rc);
+					#endif
 
-				ByzanceLogger::info("client: >>> SUBSCRIBED\n");
+					// disconnect nepomaha, protoze pokud spadne Homer,
+					// tak disconnect MQTT zprava nikdy neprijde Homerovi a vyhazuje chybu
 
-				Byzance::mqtt_send_init_state();
+					// je treba znicit instanci clienta a pod nim i instanci socketu
+					delete(Byzance::_client);
+					Byzance::_client = NULL;
 
-				_sysLedSpeed = 1;
+					delete(Byzance::_socket);
+					Byzance::_socket = NULL;
+
+					Thread::wait(100);
+
+				} else {
+
+					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+					ByzanceLogger::info("client: >>> connected\n");
+					#endif
+
+					/*
+					 * MQTT SUBSCRIBE
+					 */
+					YodaG2SubscribeMQTT::subscribe();
+
+					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+					ByzanceLogger::info("client: >>> subscribed\n");
+					#endif
+
+					Byzance::mqtt_send_init_state();
+
+					_sysLedSpeed = 1;
+				}
+
 			}
 
 		// socket disconnected
     	} else {
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-    		ByzanceLogger::debug("socket: disconnected\n");
+    		ByzanceLogger::debug("socket: is disconnected\n");
 			#endif
 
 			/*
@@ -431,24 +453,27 @@ void Byzance::mqtt_thread() {
 			/*
 			 * CONNECT SOCKET
 			 */
-			rc = 0;
-			do{
-				// new instantion of socket
-			    Byzance::_socket = new MQTTSocket(Byzance::_eth);
+
+			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+			ByzanceLogger::debug("socket: connecting to %s:%d\n", mqtt_hostname, mqtt_port);
+			#endif
+
+			rc = Byzance::_socket->connect(const_cast<char*>(mqtt_hostname), mqtt_port);
+			if(rc){
+
+				// pokud se nepodari pripojit socket, nepomuze disconnect a connect
+				// musi se aktualni instance znicit
+				// v dalsim kole vlakna se detekuje, ze instance neni vytvorena a vytvori se
+
+				delete(Byzance::_socket);
+				Byzance::_socket = NULL;
+
+				Thread::wait(200);
+			} else {
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			    ByzanceLogger::debug("socket: created\n");
+				ByzanceLogger::debug("socket: >>> CONNECTED TO %s:%d\n", mqtt_hostname, mqtt_port);
 				#endif
-
-				ByzanceLogger::debug("socket: connecting to %s:%d\n", mqtt_hostname, mqtt_port);
-				rc = Byzance::_socket->connect(const_cast<char*>("192.168.65.179"), 1881);
-				if(rc){
-					// pokud se nepodari pripojit socket, nepomuze disconnect a connect
-					// pomaha ale vytvorit novou instanci pod pointerem a znovu zkusit pripojit
-					ByzanceLogger::debug("socket: connect failed (err=%d)\n", rc);
-				}
-		   } while(rc);
-
-			ByzanceLogger::debug("socket: >>> CONNECTED TO %s:%d\n", mqtt_hostname, mqtt_port);
+			}
 
     	}
 

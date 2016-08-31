@@ -117,7 +117,7 @@ void YodaG2SubscribeMQTT::subscribe(){
 	 */
 	static char deviceTopic[MQTT_MAX_TOPIC_SIZE];
 	snprintf(deviceTopic, sizeof(deviceTopic), "yoda_%s/device_in/#", Byzance::_fullID);
-	ByzanceLogger::debug("Going subscribe topic %s\n", deviceTopic);
+	ByzanceLogger::debug("client: subscribe to topic %s\n", deviceTopic);
 	do{
 		rc = Byzance::_client->subscribe(deviceTopic, MQTT::QOS1, &Byzance::mqtt_device_topic);
 		if(rc){
