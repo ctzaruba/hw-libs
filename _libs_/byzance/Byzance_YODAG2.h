@@ -30,7 +30,7 @@
 #define WARN ByzanceLogger::warning
 #define ERROR ByzanceLogger::error
 
-#include "MQTTEthernet.h"
+#include "MQTTSocket.h"
 #include "MQTTClient.h"
 
 #include "ExtMem.h"
@@ -54,9 +54,7 @@
  */
 #define MQTT_MAX_MESSAGE_HANDLERS 10
 
-
-#define ENABLE_ETH_CONNECTION						1
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
 #define ENABLE_LED_SYS 								1
 
 /*
@@ -74,6 +72,7 @@ class ByzanceSerializer;
 
 class SerialProtocol;
 class WirelessProtocol;
+class EthernetInterface;
 
 class Byzance {
 
@@ -103,8 +102,9 @@ public:
      * TODO: zatim jsou public, aby se do nich dalo hrabat odkudkoliv
      * TODO: vyrobit třídu Context, která bude instance spravovat a vracet vždy pointer na inicializovanou věc, co potřebuju
      */
-    static MQTTEthernet                                                                             *_ipstack;
-    static MQTT::Client<MQTTEthernet, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>   *_client;
+    static EthernetInterface                                                                        *_eth;
+    static MQTTSocket                                                                               *_socket;
+    static MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>     *_client;
     static Thread                                                                                   *_mqttThread;
     static Thread                                                                                   *_httpThread;
     static Thread                                                                                   *_ledSysThread;

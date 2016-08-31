@@ -18,42 +18,94 @@
 #define MQTTSOCKET_H
 
 #include "MQTTmbed.h"
-#include "TCPSocketConnection.h"
+#include "TCPSocket.h"
+#include "EthernetInterface.h"
 
 class MQTTSocket
 {
 public:    
+
+	bool connected = 0;
+
+	MQTTSocket(EthernetInterface *eth) {
+		mysock = new TCPSocket(eth);
+	}
+
+	~MQTTSocket() {
+		delete mysock;
+	}
+
     int connect(char* hostname, int port, int timeout=1000)
     {
-        mysock.set_blocking(false, timeout);    // 1 second Timeout 
-        return mysock.connect(hostname, port);
+    	//mysock->set_blocking(false);
+    	mysock->set_blocking(true);
+    	mysock->set_timeout(timeout);
+
+    	int rc;
+
+    	// 0 on success, negative error code on failure
+    	rc = mysock->connect(hostname, port);
+
+    	if(rc==0) connected = 1;
+
+    	return rc;
+
     }
 
     int read(unsigned char* buffer, int len, int timeout)
     {
-        mysock.set_blocking(false, timeout);  
-        return mysock.receive((char*)buffer, len);
+    	//mysock->set_blocking(false);
+    	mysock->set_blocking(true);
+    	mysock->set_timeout(timeout);
+
+    	int rc;
+    	//  Number of received bytes on success, negative error code on failure
+        rc = mysock->recv((char*)buffer, len);
+
+        //ByzanceLogger::debug("recv vratil %d\n", rc);
+
+        //if(rc<0) connected = 0;
+
+        return rc;
     }
     
     int write(unsigned char* buffer, int len, int timeout)
     {
-        mysock.set_blocking(false, timeout);  
-        return mysock.send((char*)buffer, len);
+    	//mysock->set_blocking(false);
+    	mysock->set_blocking(true);
+    	mysock->set_timeout(timeout);
+
+    	int rc;
+    	// Number of sent bytes on success, negative error code on failure
+        rc = mysock->send((char*)buffer, len);
+
+        //ByzanceLogger::debug("send vratil %d\n", rc);
+
+        //if(rc<0) connected = 0;
+
+        return rc;
     }
 
     bool isConnected()
     {
-        return mysock.is_connected();
+        return connected;
     }
     
     int disconnect()
     {
-        return mysock.close();
+    	int rc = 0;
+
+    	//0 on success, negative error code on failure
+        rc = mysock->close();
+
+        if(!rc) connected = 0;
+
+        return rc;
     }
     
 private:
 
-    TCPSocketConnection mysock; 
+    TCPSocket *mysock;
     
 };
 

@@ -2,9 +2,27 @@
 
 #include "YodaG2HttpServer.h"
 
+/*
 void YodaG2HttpServer::run(){
 
+	int rc = 0;
+
 	ByzanceLogger::debug("Going make HTTP server\n");
+
+	if(Byzance::_eth == NULL){
+		Byzance::_eth = new EthernetInterface();
+		ByzanceLogger::debug(">>> _eth created\n");
+	} else {
+		ByzanceLogger::debug(">>> _eth IS ALREADY EXISTING\n");
+	}
+
+    do{
+       rc = Byzance::_eth->connect();
+       if(rc){
+    	   ByzanceLogger::debug("eth connect error %d\n", rc);
+    	   Thread::wait(100);
+       }
+   } while(rc);
 
 	TCPSocketServer svr;
 	TCPSocketConnection client;
@@ -108,6 +126,8 @@ void YodaG2HttpServer::run(){
 		}
 	}
 
+
 }
+*/
 
 #endif /* TARGET_BYZANCE_YODAG2 */

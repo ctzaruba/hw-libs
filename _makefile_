@@ -220,7 +220,7 @@ ifeq ($(ADD_ETH), 1)
   LIBRARIES += -leth
   TARGET_CC_SYMBOLS += -DLWIP_TIMEVAL_PRIVATE=0
   LIBRARY_PATHS += -L./_libs_/net/eth/TARGET_$(BUILD_TARGET)/TOOLCHAIN_GCC_ARM
-  INCLUDE_PATHS += -I./_libs_/net/eth -I./_libs_/net/eth/EthernetInterface -I./_libs_/net/eth/lwip -I./_libs_/net/eth/lwip/include -I./_libs_/net/eth/lwip/include/ipv4 -I./_libs_/net/eth/lwip/include/ipv4/lwip -I./_libs_/net/eth/lwip/include/lwip -I./_libs_/net/eth/lwip/include/netif -I./_libs_/net/eth/lwip/netif -I./_libs_/net/eth/lwip/netif/ppp -I./_libs_/net/eth/lwip-eth -I./_libs_/net/eth/lwip-eth/arch -I./_libs_/net/eth/lwip-eth/arch/TARGET_STM -I./_libs_/net/eth/lwip-sys -I./_libs_/net/eth/lwip-sys/arch -I./_libs_/net/eth/Socket
+  INCLUDE_PATHS += -I./_libs_/net/eth -I./_libs_/net/eth/EthernetInterface -I./_libs_/net/eth/lwip -I./_libs_/net/eth/lwip/include -I./_libs_/net/eth/lwip/include/ipv4 -I./_libs_/net/eth/lwip/include/ipv4/lwip -I./_libs_/net/eth/lwip/include/lwip -I./_libs_/net/eth/lwip/include/netif -I./_libs_/net/eth/lwip/netif -I./_libs_/net/eth/lwip/netif/ppp -I./_libs_/net/eth/lwip-eth -I./_libs_/net/eth/lwip-eth/arch -I./_libs_/net/eth/lwip-eth/arch/TARGET_STM -I./_libs_/net/eth/lwip-sys -I./_libs_/net/eth/lwip-sys/arch -I./_libs_/net/eth/network-socket -I./_libs_/net/eth/network-socket/DnsQuery -I./_libs_/net/eth/Socket
 endif
 # ETH end
 

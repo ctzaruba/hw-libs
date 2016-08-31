@@ -492,19 +492,33 @@ int MQTT::Client<Network, Timer, a, MAX_MESSAGE_HANDLERS>::deliverMessage(MQTTSt
     return rc;
 }
 
-
-
 template<class Network, class Timer, int a, int b>
 int MQTT::Client<Network, Timer, a, b>::yield(unsigned long timeout_ms)
 {
+
+	//ByzanceLogger::debug("Skocili jsme do yield\n");
     int rc = SUCCESS;
     Timer timer = Timer();
 
+    //ByzanceLogger::debug("Spoustime countdown\n");
     timer.countdown_ms(timeout_ms);
+    //ByzanceLogger::debug("Countdown probehl\n");
     while (!timer.expired())
     {
+    	//ByzanceLogger::debug("timer not expired\n");
+
+    	int vysledek;
+    	vysledek = keepalive();
+    	//ByzanceLogger::debug("Keepalive vratil %d\n", vysledek);
+
+    	if(vysledek){
+    		isconnected = false;
+    		ByzanceLogger::debug("ODPOJIL SE KLIENT\n");
+    	}
+
         if (cycle(timer) < 0)
         {
+        	//ByzanceLogger::debug("vracime failture\n");
             rc = FAILURE;
             break;
         }
@@ -594,10 +608,13 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::cycle(Timer& timer)
             break;
 #endif
         case PINGRESP:
+        	//ByzanceLogger::debug(">>>>>>>> Pin outstanding se VYPL\n");
             ping_outstanding = false;
             break;
     }
-    keepalive();
+
+
+
 exit:
     if (rc == SUCCESS)
         rc = packet_type;
@@ -612,22 +629,52 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::keepalive()
 
     if (keepAliveInterval == 0)
     {
-        rc = SUCCESS;
-        goto exit;
+        return SUCCESS;
     }
 
+    // dlouho se nic neodeslalo nebo neprijalo, bude potreba ping
     if (last_sent.expired() || last_received.expired())
     {
+
+    	//ByzanceLogger::debug("keepalive: >>>> expirovalo\n");
+
+    	// toto nastane, pokud naposledy server odpovedel na posledni ping
         if (!ping_outstanding)
         {
+        	//ByzanceLogger::debug("keepalive: ping not outstanding\n");
+
             Timer timer = Timer(1000);
             int len = MQTTSerialize_pingreq(sendbuf, MAX_MQTT_PACKET_SIZE);
-            if (len > 0 && (rc = sendPacket(len, timer)) == SUCCESS) // send the ping packet
+
+            // ping packet se podarilo serializovat a odeslat
+            if (len > 0 && (rc = sendPacket(len, timer)) == SUCCESS)
+            {
                 ping_outstanding = true;
+                return SUCCESS;
+
+            // ping packet se nepodarilo serializovat, nebo odeslat
+            } else {
+            	//ByzanceLogger::debug(">>>> CLIENT JE ODPOJENY\n");
+
+            	return FAILURE;
+            }
         }
+
+        // toto nastane, pokud server neodpovedel na posledni ping
+        else
+        {
+
+        	//ByzanceLogger::debug("PING OUTSTANDING = 0\n");
+
+
+        	return FAILURE;
+        }
+
+    // neco bylo pred chvili poslano nebo prijato, ping neni treba
+	} else {
+    	return SUCCESS;
     }
 
-exit:
     return rc;
 }
 
