@@ -27,8 +27,8 @@ class ExtMem;
 class WirelessProtocol{
 protected:
 	ProtocolTimeout 					*_tout;
-	WirelessPckt 						*_wpckt;
-	Protocol<WirelessPckt> 				*_protocol;
+
+
 	IDStructTypeDef						*_psID;
 
 
@@ -36,7 +36,9 @@ protected:
 public:
 	ItfStructTypeDef 					*psItf;
 	ProtocolUpperLayer<WirelessPckt>	*pUpLayer;
+	Protocol<WirelessPckt> 				*_protocol;
 
+	WirelessPckt 						*_wpckt;
 
 
 	/**
@@ -60,12 +62,6 @@ public:
 
 		psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
 
-		/*
-		 * TODO: Viktor
-		 * Toto nějak nedává smysl. Vyšší vrstva by měla logicky volat VŽDYCKY JENOM NIŽŠÍ VRSTVY.
-		 * v tomto případě nižší vrstva v následujícím řádku volá vyšší vrstvu.
-		 * Moc nechápu, jak je to teda zapouzdřené do sebe...
-		 */
 		pUpLayer = new ProtocolUpperLayer<WirelessPckt>(_protocol);							// Navazani na vyssi vrstvu protokolu.
 	}
 
@@ -91,7 +87,7 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t SendBin(uint32_t uiLength, uint16_t usShortID){
+    uint8_t send_bin(uint32_t uiLength, uint16_t usShortID){
     	return _protocol->SendFw(uiLength, usShortID);
     }
 
@@ -125,6 +121,25 @@ public:
     void AttachExtMem(ExtMem **extmem){
     	_protocol->AttachExtMem(extmem);
     }
+#else
+	/**
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
+	 * Parametrem volane registrovane funkce je potom full_id
+	 */
+	void AttachConnectionChange(void (*function)(int16_t)) {
+		pUpLayer->AttachConnectionChange(function);
+	}
+
+	/**
+	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
+	 * Parametrem volane registrovane funkce je potom full_id
+	 */
+	template<typename Tloc>
+	void AttachConnectionChange(Tloc *object, void (Tloc::*member)(int16_t)) {
+		pUpLayer->AttachConnectionChange(object, member);
+	}
+
+
 #endif
 
 
@@ -153,11 +168,14 @@ public:
     }
 
 
-	void StateMachine(void){
-		_protocol->StateMachine();
-	}
 
-
+    /**
+     * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
+     */
+    void StateMachine(void){
+    	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
+		pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
+    }
 
 };
 

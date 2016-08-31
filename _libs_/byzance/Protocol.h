@@ -138,7 +138,7 @@ typedef struct ItfStruct{
 	uint8_t		*pucRxData;		// Data prijata od zarizeni s ID usRxShortId.
 	uint32_t	ulRxDataLen;	// Aktualni delka prichozich dat.
 	uint8_t		ucRxFlag;		// Aplikace nastavuje sama do 1, uzivatel po vyzvednuti dat nastavi 0.
-	uint16_t	usSrcID;	// ID zarizeni, od ktereho data prisla.
+	uint16_t	usSrcID;		// ID zarizeni, od ktereho data prisla.
 
 	// User callbacky
 	void 		(*pfCallbackRxFinished)(void);
@@ -162,8 +162,6 @@ typedef struct BinStruct{
 	uint32_t	uiBlockCntr;			// Citac poctu prenesenych bloku
 	uint32_t	uiBlockTotalCnt;		// Celkovy pocet bloku binarky
 }BinStructTypeDef;
-
-
 
 
 
@@ -376,6 +374,44 @@ public:
 		StateMachineRx();
 		StateMachineTx();
 	}
+
+
+
+	/**
+	 * Getter na pointer s prijatymi daty.
+	 */
+	uint8_t * get_rx_data(void){
+		return sItf.pucRxData;
+	}
+
+	/**
+	 * Getter na delku prijatych dat.
+	 */
+	uint32_t get_rx_data_len(void){
+		return sItf.ulRxDataLen;
+	}
+
+	/**
+	 * Getter na Flag rikajici, ze jsou pripravena data k vyzvednuti.
+	 */
+	uint8_t get_rx_flag(void){
+		return sItf.ucRxFlag;
+	}
+
+	/**
+	 * Vymazaze flag indikujici nove prijata data. Teprve po smazani protokol pripravi dalsi data k vyzvednuti.
+	 */
+	void clear_rx_flag(void){
+		sItf.ucRxFlag = 0;
+	}
+
+	/**
+	 * Getter na Short ID odesilatele dat.
+	 */
+	uint16_t get_src_id(void){
+		return sItf.usSrcID;
+	}
+
 
 
 #ifdef PRTCLDBG_FW
@@ -839,6 +875,8 @@ private:
 
 
 
+
+
 		// ###########################################################################
 		// ### Projedu si vsechny Rx packety (je jich <= N).
 		// ###########################################################################
@@ -860,7 +898,7 @@ private:
 			}
 			ucDemagedCntr = 0;
 
-			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X\n", NewPcktWork->pckt.bSrcID, NewPcktWork->pckt.bDestID, *sItf.psMyShortID);
+			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d\n", NewPcktWork->pckt.bSrcID, NewPcktWork->pckt.bDestID, *sItf.psMyShortID, NewGetPcktCntr(NewPcktWork));
 
 			// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
 			if(NewGetPcktDestID(NewPcktWork) != *sItf.psMyShortID){
@@ -882,6 +920,8 @@ private:
 					sData.lLastValidAckNum = iPom;				// Ulozim si cislo potvrzeneho pcktu.
 					_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
 					_bus->template sPckt.usTxAckEveryCntr = 0;	// TX cntr - vynuluji citac pro vyslani vice pcktu v davce (ACK po N pcktech)
+
+					sData.uiTxAttemptCntr = 0;					// Vynuluji pocitadlo nepovedenych pokusu.
 
 					_tout->lLastAck = _tout->read_ms();
 
@@ -916,7 +956,7 @@ private:
 				continue;
 			}
 			sData.lLastValidAckNum = iPom;			// Poznamenam si cislo potvrzovaciho ACK.
-			_tout->lRxTout = _tout->read_ms();	// Poznamenam si cas prijmu (= odlozim mazani Rx bufferu)
+			_tout->lRxTout = _tout->read_ms();		// Poznamenam si cas prijmu (= odlozim mazani Rx bufferu)
 			BUSDBG("[RX] Received DATA pck num %d\n", iPom);
 
 			// Spocitam si pocet packetu, ze kterych se data skladaji.
@@ -1063,8 +1103,6 @@ private:
 			}
 
 
-
-
 			// Pokud vysilam data z MCU, muzu vysilat jen iff necekam na provedeni ACK.
 			// BUSDBG((const char*)"[TX] Info %d, %d, %d, %d.\n", _bus->template ucTxActive, _bus->template sPckt.ucWaitForAck, sData.lLastValidAckNum, GetPcktCntAll(sData.ulTxDataLen) - 1);
 			if(((_bus->template sPckt.ucWaitForAck == 0) ) && (sData.lLastValidAckNum < (int32_t)(GetPcktCntAll(sData.ulTxDataLen) - 1))){
@@ -1077,7 +1115,6 @@ private:
 					BUSDBG("BIN ted budu odesilat: uiTxPcktCntr=%d, send=%d/%dB, off=%dB\n", sData.uiTxPcktCntr, sData.uiTxPcktCntr*PCKT_SIZE_DATA, BIN_BLOCK_SIZE * sBin.uiBlockCntr , sData.ulBinOffset);
 
 					// Rozhodnu se, jestli data (co tedka budu posilat) uz prekroci velikost rozsah aktualniho BIN_BLOCK_SIZE
-					//if(((sData.uiTxPcktCntr*PCKT_SIZE_DATA*PCKT_ACK_EVERY - sData.ulBinOffset) >= (BIN_BLOCK_SIZE * sBin.uiBlockCntr)) && (sData.uiTxPcktCntr  > 0)){
 					if(sData.uiTxPcktCntr >= (BIN_BLOCK_CONST * PCKT_ACK_EVERY * (sBin.uiBlockCntr))){
 						if(sBin.uiBlockCntr == sBin.uiBlockTotalCnt){
 							BUSDBG("BIN vsechny bloky odeslane.\n");
@@ -1102,8 +1139,6 @@ private:
 
 				// Odeslu dalsi packet
 				_bus->template sPckt.uiTxID = sItf.usShortIdTx;
-				//CreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID,  sData.ulTxDataLen, sData.uiTxPcktCntr, &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), PCKT_SIZE_DATA, sData.eType);
-				//NewCreateDataPckt(_bus->template sPckt.pucTxBuff, _bus->template sPckt.uiTxID, *(sItf.psMyShortID), &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), sData.ulTxDataLen, sData.uiTxPcktCntr, sData.eType);
 				NewCreateDataPckt(&NewPcktTx, _bus->template sPckt.uiTxID, *(sItf.psMyShortID), &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), sData.ulTxDataLen, sData.uiTxPcktCntr, sData.eType);
 
 

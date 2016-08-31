@@ -45,7 +45,7 @@ typedef struct IDStruct{
 #if defined(TARGET_BYZANCE_YODAG2)
 	FunctionPointerArg1<void, char*> 	pfCallbackNewDevFound;
 #else
-	FunctionPointerArg1<void, int16_t> 	connection_change_function_pointer;
+	FunctionPointerArg1<void, int16_t>	connection_change_function_pointer;
 #endif
 }IDStructTypeDef;
 
@@ -73,9 +73,6 @@ public:
 		_psBinDev = new BinDevStructTypeDef;
 		_psBinDev->uiOffset = 0;
 		_psBinDev->uiRewrite = 0;
-		//_psID->ucLastState = (uint8_t) ID_EXCHANGE_STEP_1;
-#else
-		//_psID->ucLastState = (uint8_t) ID_EXCHANGE_STEP_2;
 #endif
 
 
@@ -134,14 +131,14 @@ public:
 #else
 	/**
 	 */
-	void attach_connection_change(void (*function)(int16_t)) {
+	void AttachConnectionChange(void (*function)(int16_t)) {
 		_psID->connection_change_function_pointer.attach(function);
 	}
 
 	/**
 	 */
 	template<typename Tloc>
-	void attach_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
+	void AttachConnectionChange(Tloc *object, void (Tloc::*member)(int16_t)) {
 		_psID->connection_change_function_pointer.attach(object, member);
 	}
 #endif

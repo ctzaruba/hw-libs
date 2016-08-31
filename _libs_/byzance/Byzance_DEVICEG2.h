@@ -5,17 +5,8 @@
 
 #include "mbed.h"
 #include "ProtocolDefinitions.h"
-//#include "ProtocolTimeout.h"
-//#include "SerialPckt.h"
-//#include "Protocol.h"
-//#include "ProtocolDefinitions.h"
-#include "SerialProtocol.h"
-#include "ProtocolBasePckt.h"
-#include "ProtocolBasePcktBuff.h"
-#include "WirelessProtocol.h"
+#include "ProtocolBus.h"
 
-class SerialProtocol;
-class WirelessProtocol;
 
 #define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
 #define BYZANCE_LIB_VERSION_MAJOR		0
@@ -34,23 +25,16 @@ class WirelessProtocol;
 #include <string>
 
 // todo: možná taky vyhodit
-class ByzanceSerializer;
+//class ByzanceSerializer;
                                      
 class Byzance {
 
 public:
-
-	/*
-	 * Tady se inicializuje Byzance knihovna
-	 */
 	static void init();
-
-	/*
-	* Tady se začne připojovat k Yodovi
-	*/
 	static Byzance_Err_TypeDef connect();   
 
 	static void led_sys_thread();
+	static void protocol_thread();
 
     static void digital_output_set_value(const char *name, bool value);
     static void analog_output_set_value(const char *name, float value);
@@ -58,45 +42,36 @@ public:
     static void device_incomming_message(char* pcTopicName,  uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
     static void device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
 
-
-    /**
-     * Funkce pro navazani callbacku, ktery se vyvola, kdyz device dostane prirazeno Short ID,
-     * tj. callback se vyvola po dokonceni enumerace.
-     */
     static void attach_connection_change(void (*function)(int16_t));
-
-    /**
-     * Funkce pro zjisteni aktualniho stavu pripojeni device k Yodovi.
-     *
-     * @return true - pripojeno k Yodovi (tj. device ma priraze Short ID), jinak false
-     */
     static bool is_connected(void);
 
 
 
-
     // TODO: docasne public, pak to ale bude asi protected
-    static char *_fullID;
-    static Thread *_communicationThread;
-    static uint8_t _sysLedSpeed;	// todo: protected
+    static char 						*_fullID;
+
+    static uint8_t 						_sysLedSpeed;
+    static ProtocolBus 					*_pBus;
 
 
-#if defined(TARGET_BYZANCE_BUSKITG2)
-    static SerialProtocol *_pBus;	// Docasne, jinak protected
-#else
-    static WirelessProtocol *_pBus;	// Docasne, jinak protected
-#endif
 
 
 
 protected:
+    static Thread 						*_ledSysThread;
+    static Thread 						*_communicationThread;
+    static PwmOut 						*_ledSys;
+    static bool 						_inited;
 
-    static void communication_state_machine_thread();
 
-    static Thread *_ledSysThread;
-    static PwmOut *_ledSys;
+    static void callback_rx_finished(void);
+    static void callback_tx_finished(void);
+    static void callback_rx_long_data(void);
+    static void callback_rx_long_part(void);
+    static void callback_overflow(void);
+    static void callback_tx_failed(void);
+    static void callback_connection_change(int16_t value);
 
-    static bool _inited;
 
 
 private:

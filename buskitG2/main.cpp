@@ -17,15 +17,15 @@
 #include "byzance.h"
 
 
-DigitalOut		ledRed(LED_RED);
-DigitalOut		ledGreen(LED_GREEN);
-DigitalOut 		ledSys(LED_SYS);
-InterruptIn 	button(USER_BUTTON);
+DigitalOut				ledRed(LED_RED);
+DigitalOut				ledGreen(LED_GREEN);
+DigitalOut 				ledSys(LED_SYS);
+InterruptIn 			button(USER_BUTTON);
 
-Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
+Serial 					pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-uint8_t 					pucData[700];
-volatile uint8_t			ucButton;
+uint8_t 				pucData[700];
+volatile uint8_t		ucButton;
 
 
 /* Vygeneruje testovaci data
@@ -39,7 +39,6 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 }
 
 
-
 void ButtonExecute(void){
 	uint32_t uiLen = 50;
 
@@ -48,9 +47,7 @@ void ButtonExecute(void){
 
 	pc.printf((const char*)"Button pressed.\n\r");
 
-
 	CreateDummyData(pucData, uiLen);
-
 	//Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_YODA);
 	Byzance::digital_output_set_value("PokusnaImplementace", true);
 	Thread::wait(200);
@@ -59,26 +56,14 @@ void ButtonExecute(void){
 	Thread::wait(1200);
 	Byzance::device_outcomming_message("NazevTopicOdpovedi", strlen("NazevTopicOdpovedi"), "Toto je payload", strlen("Toto je payload"));
 
-
 	pc.printf((const char*)"Button exit.\n\r");
 }
-
 
 void ButtonFunCall(void){
 	ucButton= 1;
 }
 
-
-void callback_connection_change(int16_t value){
-	 pc.printf("[DEVICE] >>> Callback Enemurace uspesne ukoncena (ShortID=0x%04X)\n", value);
-	 Byzance::_sysLedSpeed = 1;
-}
-
-
-
-
-
-int main(int argc, char* argv[]){
+void user_init(void){
 	ledGreen = 1; 	ledRed = 1; ledSys = 1; wait_ms(200);
 	ledGreen = 0; 	ledRed = 0; ledSys = 0;
 
@@ -95,22 +80,25 @@ int main(int argc, char* argv[]){
     pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
     // verze specifické knihovny podle typu targetu
     pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+}
+
+
+
+
+int main(int argc, char* argv[]){
+	user_init();
 
     Byzance::init();
-
     Byzance::connect();
-    Byzance::attach_connection_change(&callback_connection_change);
+
     button.rise(&ButtonFunCall);
 
-
-
-    while(true){
-    	if(Byzance::is_connected())
-    		pc.printf("---- Device je pripojeny 0x%04X\n", *(Byzance::_pBus->psItf->psMyShortID));
+	while(true){
+    	if(Byzance::_pBus->is_connected())
+    		pc.printf("---- Device je pripojeny 0x%04X\n", Byzance::_pBus->get_my_short_id());
     	else
     		pc.printf("---- Device NENI pripojeny\n");
     	Thread::wait(1000);
-
 
 		if(ucButton == 1){
 			ButtonExecute();
@@ -118,3 +106,4 @@ int main(int argc, char* argv[]){
 		}
     };
 }
+

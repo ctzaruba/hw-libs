@@ -1,7 +1,7 @@
 #include "CommunicationInterface.h"
 
 
-
+#ifdef PRESUNUTO_DO_PROTOCOL_BUS
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	void BusRs485_CallbackRxFinished(void){
@@ -213,7 +213,7 @@
 #endif
 
 
-
+#endif
 
 
 

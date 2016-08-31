@@ -65,9 +65,9 @@
 
 
 // Nastaveni debugovacich IO pinu
-#define		IO_CLEAR_ENABLE				1
-#define		IO_BYTE_ENABLE				1
-#define		IO_BASE_PCKT_ENABLE			1
+#define		IO_CLEAR_ENABLE				0
+#define		IO_BYTE_ENABLE				0
+#define		IO_BASE_PCKT_ENABLE			0
 
 
 

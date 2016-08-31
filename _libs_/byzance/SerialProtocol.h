@@ -77,7 +77,7 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t SendBin(uint32_t uiLength, uint16_t usShortID){
+    uint8_t send_bin(uint32_t uiLength, uint16_t usShortID){
     	return _protocol->SendFw(uiLength, usShortID);
     }
 
@@ -117,8 +117,8 @@ public:
 	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
 	 * Parametrem volane registrovane funkce je potom full_id
 	 */
-	void attach_connection_change(void (*function)(int16_t)) {
-		pUpLayer->attach_connection_change(function);
+	void AttachConnectionChange(void (*function)(int16_t)) {
+		pUpLayer->AttachConnectionChange(function);
 	}
 
 	/**
@@ -126,22 +126,15 @@ public:
 	 * Parametrem volane registrovane funkce je potom full_id
 	 */
 	template<typename Tloc>
-	void attach_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
-		pUpLayer->attach_connection_change(object, member);
+	void AttachConnectionChange(Tloc *object, void (Tloc::*member)(int16_t)) {
+		pUpLayer->AttachConnectionChange(object, member);
 	}
 
 
 #endif
 
-    /**
-     * Callback pro navazani meho sdileneho short ID
-     */
-    void AttachMyShortId(int16_t * psShortId){
-    	_protocol->AttachMyShortId(psShortId);
-    }
 
-
-    /**
+	/**
      * Navazani uzivatelskych callbacku.
      */
     void AttachRxFinished(void (*pfCb)(void)){
@@ -167,7 +160,6 @@ public:
     void AttachTxFailed(void (*pfCb)(void)){
     	_protocol->AttachTxFailed(pfCb);
     }
-
 
 
 

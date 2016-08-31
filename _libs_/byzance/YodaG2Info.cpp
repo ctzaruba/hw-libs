@@ -78,10 +78,12 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 	} else if (subtopic_incomming.compare("device_counter") == 0) {
 
 		ByzanceLogger::log("matched topic info/device_counter\n");
-		ByzanceLogger::log("requesting device_counter = %u", (unsigned int)Byzance::_dev_list->list_length());
+		ByzanceLogger::log("requesting device_counter = %u", (unsigned int)Byzance::_pBus->get_dev_list()->list_length());
+
+
 
 		json_object_outcomming["status"] = picojson::value("ok");
-		json_object_outcomming["device_counter"] = picojson::value((double)(Byzance::_dev_list->list_length()));
+		json_object_outcomming["device_counter"] = picojson::value((double)(Byzance::_pBus->get_dev_list()->list_length()));
 
 	/*****************************************************
 	 *

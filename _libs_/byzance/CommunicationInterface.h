@@ -5,6 +5,9 @@
  *      Author: Viktor
  */
 
+#ifdef PRESUNUTO_DO_PROTOCOL_BUS
+
+
 #ifndef COMMUNICATIONINTERFACE_H_
 #define COMMUNICATIONINTERFACE_H_
 
@@ -50,3 +53,5 @@
 
 
 #endif /* COMMUNICATIONINTERFACE_H_ */
+
+#endif

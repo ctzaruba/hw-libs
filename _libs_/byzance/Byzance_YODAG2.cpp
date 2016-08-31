@@ -8,15 +8,7 @@
 #include "extmem_config.h"
 #include "intmem_config.h"
 
-//#include "DevList.h"
-
 #include "ProtocolDefinitions.h"
-#include "SerialProtocol.h"
-#include "WirelessProtocol.h"
-#include "Protocol.h"
-#include "CommunicationInterface.h"
-
-#include "support_functions.h"
 
 /*
  * MQTT callback functions
@@ -44,23 +36,9 @@ ExtMem	                                                        							*Byzance::
 PwmOut 																						*Byzance::_ledSys;
 uint8_t 																					Byzance::_sysLedSpeed = 5;
 
-
-SerialProtocol 		*Byzance::_pBus;
-//WirelessProtocol	*Byzance::_pBus;
-DevList				*Byzance::_dev_list;
-
-int16_t 			sMyShortId = SHORT_ID_YODA;	// Device short ID
-DigitalIn			bus_de(Y02);					// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
-
-//SerialProtocol 		Bus2(X11, X09, 115200, X01, &usMyShortId);	// cokoli na liste
-//FIXME odkomentovat WirelessProtocol	Wrls(Y17, Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, Y18);	// YODA
+ProtocolBus																					*Byzance::_pBus;
 
 
-/*
-#if !defined(DEBUG)
-    #define DEBUG(...) {}
-#endif
-*/
 
 /*
  * TODO: tyhle externy jsou prasečina
@@ -76,12 +54,10 @@ extern DigitalOut		ledSys;
 #endif
 
 void Byzance::init(){
-
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
 	HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
 
-	ByzanceLogger::debug("pokus 1\n");
 
 	/*
  	 * INPUTS REGISTRATION
@@ -96,7 +72,6 @@ void Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
-	ByzanceLogger::debug("pokus 2\n");
 
 	/*
 	 * SYS LED
@@ -106,7 +81,6 @@ void Byzance::init(){
 	Byzance::_ledSysThread = new Thread(osPriorityLow, 1024);
 	Byzance::_ledSysThread->start(&Byzance::led_sys_thread);
 
-	ByzanceLogger::debug("pokus 3\n");
 
 	/*
 	 * EXTMEM INIT
@@ -130,54 +104,37 @@ void Byzance::init(){
 	spi_settings.spi_csn		= PD_7;
 	Byzance::_extmem->init(&spi_settings);
 
-	ByzanceLogger::debug("pokus 4\n");
 
-	/*
-	 * SERIAL PROTOCOL
+	/**
+	 * Nacteni full ID pred spustenim vlakna v connect fci.
 	 */
-	Byzance::_pBus = new SerialProtocol(Y05, Y04, 115200, Y03, &sMyShortId);	// Y3 = dir yoda + exp. board
-	ByzanceLogger::debug("pokus 4.1\n");
-	Byzance::_dev_list = new DevList(Byzance::_extmem);
-	ByzanceLogger::debug("pokus 4.2\n");
-	Byzance::_pBus->AttachDevList(_dev_list);
-	Byzance::_pBus->AttachExtMem(&Byzance::_extmem);
-	Byzance::_pBus->AttachRxFinished(&BusRs485_CallbackRxFinished);
-	Byzance::_pBus->AttachTxFinished(&BusRs485_CallbackTxFinished);
-	Byzance::_pBus->AttachRxLongData(&BusRs485_CallbackRxLongData);
-	Byzance::_pBus->AttachRxLongPart(&BusRs485_CallbackRxLongPart);
-	Byzance::_pBus->AttachOverFlow(&BusRs485_CallbackOverFlow);
-	Byzance::_pBus->AttachTxFailed(&BusRs485_CallbackTxFailed);
+	static char full_id[32];
+	get_full_id(full_id);
+	Byzance::_fullID = full_id;
 
-	ByzanceLogger::debug("pokus 5\n");
 
-	/*
-	 * WIRELESS PROTOCOL
-	 */
-
-	/*
-	Byzance::_pBus = new WirelessProtocol(PC_3, PC_2, PB_10, PC_0, PE_4, PA_5, PE_3, PE_5, PC_13, PA_4, &sMyShortId);	// Y3 = dir yoda + exp. board
-	Byzance::_dev_list = new DevList(Byzance::_extmem);
-	Byzance::_pBus->AttachDevList(_dev_list);
-	Byzance::_pBus->AttachExtMem(&Byzance::_extmem);
-	Byzance::_pBus->AttachRxFinished(&BusWrls_CallbackRxFinished);
-	Byzance::_pBus->AttachTxFinished(&BusWrls_CallbackTxFinished);
-	Byzance::_pBus->AttachRxLongData(&BusWrls_CallbackRxLongData);
-	Byzance::_pBus->AttachRxLongPart(&BusWrls_CallbackRxLongPart);
-	Byzance::_pBus->AttachOverFlow(&BusWrls_CallbackOverFlow);
-	Byzance::_pBus->AttachTxFailed(&BusWrls_CallbackTxFailed);
-	*/
 
 	/*
 	 * COMMUNICATION THREADS
 	 * TODO: možná se komunikace může časem přesunout až do connect()
 	 * zatím connect() slouží jenom pro ethernet
 	 */
-    Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
-    Byzance::_communicationThread->start(&Byzance::communication_state_machine_thread);
+	Byzance::_pBus = new ProtocolBus(&Byzance::_extmem);
 
-    ByzanceLogger::debug("pokus 6\n");
+	Byzance::_pBus->attach_rx_finished(&callback_rx_finished);
+	Byzance::_pBus->attach_tx_finished(&callback_tx_finished);
+	Byzance::_pBus->attach_tx_failed(&callback_tx_failed);
+	Byzance::_pBus->attach_overflow(&callback_overflow);
+	Byzance::_pBus->attach_rx_long_data(&callback_rx_long_data);
+	Byzance::_pBus->attach_rx_long_data_part(&callback_rx_long_part);
+	Byzance::_pBus->attach_new_device_found(&callback_new_device_found);
+
+	Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
+    Byzance::_communicationThread->start(&Byzance::protocol_thread);
 
 }
+
+
 
 Byzance_Err_TypeDef Byzance::connect() {
 	int rc;
@@ -212,7 +169,7 @@ void Byzance::mqtt_send_state() {
 
 
 void Byzance::attach_new_device(void (*function)(char *)) {
-	Byzance::_pBus->AttachNewDevFound(function);
+	//Byzance::_pBus->AttachNewDevFound(function);
 }
 
 
@@ -352,9 +309,7 @@ void Byzance::mqtt_thread() {
 
 			        Byzance::_macAddress = Byzance::_ipstack->getEth().getMACAddress();
 
-			        static char full_id[32];
-			        get_full_id(full_id);
-			        Byzance::_fullID = full_id;
+
 
 			    	/*
 			    	 * mqtt broker user+pass
@@ -445,11 +400,8 @@ void Byzance::led_sys_thread() {
  * Vlakno je volano podle volby cekaci doby Thread::wait(50);, po vetsinu casu vlakno spi.
  * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
  */
-void Byzance::communication_state_machine_thread(){
-	while(true){
-		Byzance::_pBus->StateMachine();
-		Thread::wait(1);
-	}
+void Byzance::protocol_thread(){
+	Byzance::_pBus->run();
 }
 
 void Byzance::http_thread() {
@@ -770,8 +722,10 @@ void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len
 	if(fullID == NULL){
 		return;
 	}
-	usShortId = _dev_list->get_short_id(fullID);
-	Byzance::_pBus->SendData(msg, len, usShortId);
+
+	usShortId = _pBus->get_dev_list()->get_short_id(fullID);
+	Byzance::_pBus->send_data(msg, len, usShortId);
+
 }
 
 
@@ -789,15 +743,22 @@ void Byzance::device_incomming_message(char* fullID, uint8_t* data){
 
 	ByzanceLogger::log("DEVICE CALLBACK (OUT)\n");
 
+	ByzanceLogger::log("log 0\n");
+
 	// Pretvorim zpravu z protokolu do MQTT podoby a pripojim pocatecni cast MQTT topicu
 	sprintf(pretopic_name, "yoda_%s/device_out/%s/", Byzance::_fullID, fullID); 		// Prvni cast topicu
 
+	ByzanceLogger::log("log 1\n");
 	convert_protocol_to_mqtt(response_topic_name, &response_topic_len, response_payload, &us_payload_len, data, pretopic_name);
+
+	ByzanceLogger::log("log 2\n");
 
 	ByzanceLogger::debug("pretopic_name=%s, response_topic_name=%s, us_payload_len=%dB\n", pretopic_name, response_topic_name, us_payload_len);
 
+	ByzanceLogger::log("log 3\n");
 	// Poslu MQTT ven z Yody
 	Byzance::_client->publish(response_topic_name, response_payload, us_payload_len, MQTT::QOS1);
+	ByzanceLogger::log("log 4\n");
 }
 
 
@@ -822,5 +783,66 @@ void Byzance::connected_device(char *fullID) {
 	string str = picojson::value(json_object_outcomming).serialize();
 	Byzance::_client->publish((char*)response_topic_name.c_str(), (char*)str.c_str(), str.length(), MQTT::QOS1);
 }
+
+
+
+
+
+
+
+
+
+
+	void Byzance::callback_rx_finished(void){
+		BUSDBG_CB((const char*)"***** bus_callback_rx_finished %03dB\n\r", _pBus->get_rx_data_len());
+
+		for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
+			BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
+		}
+		BUSDBG_CB((const char*)"%\n\r");
+
+		// Zavolam si obsluhu MQTT a predam od device prijata data.
+		Byzance::device_incomming_message(_pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()), _pBus->get_rx_data());
+
+		// Smazu flag, tzn. data jsem si vyzvedl.
+		_pBus->clear_rx_flag();
+	}
+
+	void Byzance::callback_tx_finished(void){
+		BUSDBG_CB((const char*)"***** bus_callback_tx_finished - ALL SEND.\n\r");
+	}
+
+	void Byzance::callback_rx_long_data(void){
+		BUSDBG_CB((const char*)"***** bus_callback_rx_long_data\n\r");
+	}
+
+	void Byzance::callback_rx_long_part(void){
+		BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n\r", _pBus->get_rx_data_len());
+
+		for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
+			BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
+		}
+		BUSDBG_CB((const char*)"%\n\r");
+
+		// Smazu flag, tzn. data jsem si vyzvedl.
+		_pBus->clear_rx_flag();
+	}
+
+	void Byzance::callback_overflow(void){
+		BUSDBG_CB((const char*)"***** bus_callback_overflow\n\r");
+	}
+
+
+	void Byzance::callback_tx_failed(void){
+		BUSDBG_CB((const char*)"***** bus_callback_tx_failed\n\r");
+	}
+
+
+	void Byzance::callback_new_device_found(char * pcFullID){
+		BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s\n\r", pcFullID);
+	}
+
+
+
 
 #endif

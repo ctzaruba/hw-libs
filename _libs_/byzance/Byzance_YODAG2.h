@@ -37,13 +37,14 @@
 #include "IntMem.h"
 #include "extmem_config.h"
 #include "intmem_config.h"
-#include "DevList.h"
+//#include "DevList.h"
 
-#include "SerialProtocol.h"
-#include "WirelessProtocol.h"
+#include "ProtocolBus.h"
+//#include "SerialProtocol.h"
+//#include "WirelessProtocol.h"
 
-#include "ProtocolBasePckt.h"
-#include "ProtocolBasePcktBuff.h"
+//#include "ProtocolBasePckt.h"
+//#include "ProtocolBasePcktBuff.h"
 
 #include "support_functions.h"
 
@@ -93,9 +94,7 @@ public:
     static void digital_output_set_value(const char *name, bool value);   
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
-    static SerialProtocol *_pBus;	// Docasne, jinak protected
-   // static WirelessProtocol  *_pBus;	// Docasne, jinak protected
-    static DevList *_dev_list;	// Docasne, jinak protected
+    static ProtocolBus			*_pBus;
     
     static void device_incomming_message(char* fullID, uint8_t* msg);
 
@@ -140,6 +139,8 @@ public:
     static void mqtt_packet_process(MQTT::MessageData& md);
 
 
+
+
 protected:
 
     /*
@@ -148,14 +149,20 @@ protected:
     static void mqtt_thread();
     static void http_thread();
     static void led_sys_thread();
-    static void communication_state_machine_thread();
-
-
-
+    static void protocol_thread();
 
     static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);
 
     static void connected_device(char* fullID);
+
+
+    static void callback_rx_finished(void);
+    static void callback_tx_finished(void);
+    static void callback_rx_long_data(void);
+    static void callback_rx_long_part(void);
+    static void callback_overflow(void);
+    static void callback_tx_failed(void);
+    static void callback_new_device_found(char * pcFullID);
 
 
 private:

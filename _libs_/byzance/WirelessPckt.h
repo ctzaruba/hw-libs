@@ -50,10 +50,9 @@ public:
 		_nrf905 = new NRF905(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd);
 		_nrf905->attach_DR_interrupt(this, &WirelessPckt::DataReady);
 
-		char pole[50];
-
-		sprintf(pole, (const char *) "Pokus o vyslani.\n");
-		_nrf905->tx_packet((uint8_t *)pole, strlen(pole));
+		//char pole[50];
+		//sprintf(pole, (const char *) "Pokus o vyslani.\n");
+		//_nrf905->tx_packet((uint8_t *)pole, strlen(pole));
 	}
 
 
@@ -79,7 +78,7 @@ public:
 	 * @param p		Struktura s prijatym pcketem.
 	 */
 	void DataReady(NRF905_packet p) {
-		BUSDBG_PCKT("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
+		//BUSDBG_PCKT("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
 		memcpy((void *) pu_base_pckt.all, (const void *) p.data, PCKT_SIZE_ALL);
 		sPckt.NewBuffPtrISR->add(&pu_base_pckt);
 		pTout->lRxTout = pTout->read_ms();

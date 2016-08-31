@@ -42,17 +42,19 @@ void ButtonExecute(){
 
 	pc.printf((const char*)"Button pressed.\n\r");
 
-	for(uint16_t i = 0; i < Byzance::_dev_list->list_length(); i++){
-		pc.printf("[%d] %s\n", i, Byzance::_dev_list->get_full_id(i));
+	for(uint16_t i = 0; i < Byzance::_pBus->get_dev_list()->list_length(); i++){
+		pc.printf("[%d] %s\n", i, Byzance::_pBus->get_dev_list()->get_full_id(i));
 	}
-
 
 	CreateDummyData(pucData, uiLen);
 
 	//Wrls.SendData(pucData, uiLen);
     //Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 0);
-   // Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 0);
-    Byzance::_pBus->SendBin(2000, SHORT_ID_BASE_ADD + 0);
+	//Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 0);
+	Byzance::_pBus->send_bin(2000, SHORT_ID_BASE_ADD + 0);
+
+	//Byzance::_client->publish((const char*) "pokusny_topic_name", (void *)"payload_MQTT_zpravy", strlen("payload_MQTT_zpravy"), MQTT::QOS1);
+
 
     //Byzance::_psDevList->print_dev_list();
     pc.printf((const char*)"Button exit.\n\r");
@@ -76,7 +78,6 @@ void ButtonFunCall(void){
 }
 
 
-
 int main(int argc, char* argv[]){
 	ledGreen = 1; 	ledRed = 1; wait_ms(200);
 	ledGreen = 0; 	ledRed = 0;
@@ -91,6 +92,7 @@ int main(int argc, char* argv[]){
     BYZANCE_UNUSED_ARG(argc);
     BYZANCE_UNUSED_ARG(argv);
 
+
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
     pc.printf("Firmware build ID is %s\n", TOSTRING(__BUILD_ID__));
     // verze společné knihovny ByzanceCore
@@ -99,8 +101,8 @@ int main(int argc, char* argv[]){
     pc.printf("%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
     pc.printf("Waiting for init...\n");
 
-    Byzance::init();
 
+    Byzance::init();
     pc.printf("Waiting for connection...\n");
 
     // pokud se byzance knihovně nepodaří připojit k serveru (vrátí nenulové číslo),
@@ -111,23 +113,19 @@ int main(int argc, char* argv[]){
 
     button.rise(&ButtonFunCall);
 
-
 	// Pripoji user callback po enumeraci jednoho device
 	Byzance::attach_new_device(&callback_new_device);
 
 
     while(true) {
-
         if(ucButton == 1){
             ButtonExecute();
             ucButton = 0;
         }
-
-
     	// bez nejakeho Thread::wait to zatim nefunguje,
     	// protoze main vlakno (asi) zabere 100% vykonu procesoru
     	// a nedostane se na byzance knihovnu
     	// mozna by stacilo main vlaknu snizit prioritu a zvysit prioritu vlaknum v byzance knihovne
-        Thread::wait(100);
+        Thread::wait(500);
     }
 }
