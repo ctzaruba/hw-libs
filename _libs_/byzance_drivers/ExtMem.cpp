@@ -400,11 +400,11 @@ bool ExtMem::check_ok(void){
 
 	_extflash->get_jedec_id(&manID, &memType, &memCap);
 
-	if(_spi_settings->manID != manID) return 0;
-	if(_spi_settings->memType != memType) return 0;
-	if(_spi_settings->memCap != memCap) return 0;
+	if(_spi_settings->manID != manID) return 1;
+	if(_spi_settings->memType != memType) return 1;
+	if(_spi_settings->memCap != memCap) return 1;
 
-	return 1;
+	return 0;
 }
 
 #endif
