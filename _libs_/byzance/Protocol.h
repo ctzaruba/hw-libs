@@ -24,7 +24,6 @@
 #include "extmem.h"
 #include "extmem_config.h"
 #endif
-#include <queue>
 
 
 
@@ -33,57 +32,25 @@
 
 // Struktura pro data vyuzivana v ramci jednoho packetu
 typedef struct PcktStruct{
-	volatile uint8_t *pucRxBuff;
-	volatile uint8_t *pucRxBuffFull;	// Pracovni buffer (ISR do neho sype data) a vyzvedavaci buffer (State machine z neho bere data).
-	//volatile uint8_t pucRxBuffA[PCKT_SIZE_ALL + 2];
-	//volatile uint8_t pucRxBuffB[PCKT_SIZE_ALL + 2];	// Skutecne buffery pro Rx packetu
-	uint8_t pucTxBuff[PCKT_SIZE_ALL + 2];
-	uint8_t pucTxBinBuff[BIN_BLOCK_SIZE + 10];
+	uint8_t 				pucTxBuff[PCKT_SIZE_ALL + 2];
+	uint8_t 				pucTxBinBuff[BIN_BLOCK_SIZE + 10];
 
-	//volatile uint8_t pucRxBuffAll_Comm[2][PCKT_BUFF_DEPTH][PCKT_SIZE_ALL + 2];
-	//volatile uint8_t pucRxBuffAll_Empty[2];
-	//volatile uint8_t pucRxBuffAll_Full[2];
+	ProtocolBasePcktBuff 	NewBuff[2];
+	ProtocolBasePcktBuff 	*NewBuffPtrISR;
 
+	volatile uint16_t 		usAckEveryN;
+	volatile uint16_t 		usRxAckEveryCntr;
+	volatile uint16_t 		usTxAckEveryCntr;
+	volatile uint8_t 		ucRepeatTransfer;
 
-	ProtocolBasePcktBuff NewBuff[2];
-	ProtocolBasePcktBuff *NewBuffPtrISR;
-
-
-	volatile uint16_t usAckEveryN;
-	volatile uint16_t usRxAckEveryCntr;
-	volatile uint16_t usTxAckEveryCntr;
-
-	volatile uint8_t ucHwIsrEnable;
-	volatile uint8_t ucRepeatTransfer;
-
-
-	volatile uint8_t 	ucRxCntr;		// Pocitadlo prijatych znaku z packetu.
-	volatile uint16_t 	uiRxIDLast;		// ID packetu.
-	volatile uint8_t 	ucRxIsrFlag;	// Flag pro vyzvednuti noveho pcktu (1 = pckt pripraven k vyzvednuti).
-	volatile uint8_t	ucWaitForAck;	// Info ridici prijimani ACK u instance, ktera prave odesla data.
-	volatile uint16_t	uiTxID;
+	volatile uint16_t 		uiRxIDLast;		// ID packetu.
+	volatile uint8_t		ucWaitForAck;	// Info ridici prijimani ACK u instance, ktera prave odesla data.
 }PcktStructTypeDef;
-
-
-/*
-typedef struct BasePcktStruct{
-	uint32_t bcCRC:		 8;				// CRC soucet.
-
-	uint32_t bDestID: 	10;				// Short ID prijemce pcktu.
-	uint32_t bSrcID: 	10;				// Short ID odesilatele pcktu.
-	uint32_t bType:  	 4;				// Typ prenasenych dat.
-	uint32_t bDataLen: 	18;				// Delka prenasenych dat [B].
-	uint32_t bPcktCntr: 14;				// Pocitadlo pcktu.
-
-	uint8_t  pucData[PCKT_SIZE_DATA];	// Data samotna.
-} BasePcktStructTypeDef;*/
-
 
 
 
 // Struktura nadrazena packetum, zastresuje cela vysilana data
 typedef struct DataStruct{
-
 	uint16_t	uiTxPcktCntr;	// Kolik packetu z dat jsem uz odeslal.
 	uint16_t	uiTxPcktCntAll;	// Celkovy pocet packetu v datech.
 	uint16_t 	uiTxSubCntr;	// Pocitadlo pcktu pri odesilani s potvrzenim az po N.
@@ -111,12 +78,6 @@ typedef struct DataStruct{
 	FunctionPointerArg1<void, DataTypes> pfTxFinishedSystem_function_pointer;
 	FunctionPointerArg1<void, DataTypes> pfRxLongPartSystem_function_pointer;
 
-	// Zbyle klasicke callbacky
-	/*void 		(*pfCallbackRxFinished)(void);
-    void 		(*pfCallbackTxFinished)(void);
-    void 		(*pfCallbackRxLongData)(void);
-    void 		(*pfCallbackRxLongPart)(void);
-    void 		(*pfCallbackOverFlow)(void);*/
 
     // Promenne pro asynchronni zpracovani pozadavku na odesilani dat.
     uint8_t		ucCmdProc;
@@ -139,6 +100,8 @@ typedef struct ItfStruct{
 	uint32_t	ulRxDataLen;	// Aktualni delka prichozich dat.
 	uint8_t		ucRxFlag;		// Aplikace nastavuje sama do 1, uzivatel po vyzvednuti dat nastavi 0.
 	uint16_t	usSrcID;		// ID zarizeni, od ktereho data prisla.
+    int16_t 	*psMyShortID;	// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
+    int16_t 	usShortIdTx;	// Na takove short ID chci pckty odesilat.
 
 	// User callbacky
 	void 		(*pfCallbackRxFinished)(void);
@@ -147,11 +110,6 @@ typedef struct ItfStruct{
     void 		(*pfCallbackRxLongPart)(void);
     void 		(*pfCallbackOverFlow)(void);
     void 		(*pfCallbackTxFailed)(void);
-
-    // Pomocne promenne
-    uint8_t		ucPom;
-    int16_t 	*psMyShortID;	// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
-    int16_t 	usShortIdTx;	// Na takove short ID chci pckty odesilat.
 }ItfStructTypeDef;
 
 
@@ -166,31 +124,30 @@ typedef struct BinStruct{
 
 
 
-static int16_t NewGetPcktDestID(const volatile BasePcktUnionTypeDef * pPckt){
+static int16_t get_pckt_dest_id(const volatile BasePcktUnionTypeDef * pPckt){
 	return (int16_t) pPckt->pckt.bDestID;
 }
 
-static int16_t NewGetPcktSrcID(const volatile BasePcktUnionTypeDef * pPckt){
+static int16_t get_pckt_src_id(const volatile BasePcktUnionTypeDef * pPckt){
 	return (int16_t) pPckt->pckt.bSrcID;
 }
 
 static uint32_t NewGetPcktLength(const volatile BasePcktUnionTypeDef * pPckt){
-	//BUSDBG("NewGetPcktLength: bDataLen=%d\n", pPckt->bDataLen);
 	return (uint32_t) pPckt->pckt.bDataLen;
 }
 
 
-static uint32_t NewGetPcktCntr(const volatile BasePcktUnionTypeDef * pPckt){
+static uint32_t get_pckt_cntr(const volatile BasePcktUnionTypeDef * pPckt){
 	return (uint32_t) pPckt->pckt.bPcktCntr;
 }
 
 
-static DataTypes NewGetDataType(const volatile BasePcktUnionTypeDef * pPckt){
+static DataTypes get_data_type(const volatile BasePcktUnionTypeDef * pPckt){
 	return (DataTypes) pPckt->pckt.bType;
 }
 
 
-static uint32_t NewGetPcktCntAll(const volatile BasePcktUnionTypeDef * pPckt){
+static uint32_t get_pckt_cnt_all(const volatile BasePcktUnionTypeDef * pPckt){
 	uint32_t uiPcktDataLength = NewGetPcktLength(pPckt);
 	uint32_t uiPcktCntAll = uiPcktDataLength / PCKT_SIZE_DATA;
 
@@ -247,15 +204,10 @@ static uint8_t CalcCrc(const volatile BasePcktUnionTypeDef * pPckt) {
 * @param ucLength - pocet datovych bytu vcetne CRC bytu (tzn delka celeho paketu)
 * @return 0/1
 */
-static uint8_t NewIsCrcOk(const volatile BasePcktUnionTypeDef * pPckt) {
+static uint8_t is_crc_valid(const volatile BasePcktUnionTypeDef * pPckt) {
 	/*BasePcktUnionTypeDef  pPcktLoc;
 
 	BUSDBG("Inside\n");
-	if(pPckt == NULL){
-		BUSDBG("Je null\n");
-	}else{
-		BUSDBG("Neni null\n");
-	}
 
 	for(uint8_t i = 0; i < 32; i++){
 		BUSDBG("0x%02X, ", pPckt->all[i]);
@@ -330,19 +282,11 @@ public:
 		sItf.ucRxFlag = 0;
 		sData.lLastValidAckNum = -1;	// Nutne zaporne (test if -1 < 0).
 
-		_bus->template sPckt.ucRxIsrFlag = 0;
 		_bus->template ucTxActive = 0;
-		_bus->template sPckt.ucRxCntr = 0;
 		_bus->template sPckt.ucWaitForAck = 0;
 		_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;
 		_bus->template sPckt.usRxAckEveryCntr = 0;
 		_bus->template sPckt.usTxAckEveryCntr = 0;
-		//_bus->template ucBuffActive = 0;	// Zacinam na 0. bufferu
-		/*_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll_Comm[0][0];	// Zacinam na 0. bufferu na 0. prvku
-		_bus->template sPckt.pucRxBuffAll_Full[0] = 0;
-		_bus->template sPckt.pucRxBuffAll_Full[1] = 0;
-		_bus->template sPckt.pucRxBuffAll_Empty[0] = 1;
-		_bus->template sPckt.pucRxBuffAll_Empty[1] = 1;*/
 		_bus->template sPckt.ucRepeatTransfer = 0;
 
 
@@ -357,22 +301,23 @@ public:
 
 		sItf.psMyShortID = psMyShortI;
 
-		ucDemagedCntr = 0;
+		uc_demaged_cntr = 0;
 
 		_tout->lLastAck = _tout->read_ms();
 		_tout->lRxTout = _tout->lLastAck;
 
-		IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	 // Pin Rx/Tx pro rs485
+		IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	// Debug pin
 	}
 
 
 
 
-
-
+	/**
+	 * Hlavni stavova masina low lvl vrstvy protokolu.
+	 */
 	void inline StateMachine(void){
-		StateMachineRx();
-		StateMachineTx();
+		state_machine_rx();
+		state_mMachine_tx();
 	}
 
 
@@ -555,12 +500,21 @@ public:
 	}
 
 
-
-
-	void AttachMyShortId(int16_t * psShortId){
-		sItf.psMyShortID = psShortId;
+	/**
+	 * Navaze do protokolu Short ID daneho zarizeni a s timto ID odesilani pckty.
+	 *
+	 * @param *ps_short_id 	Pointer na Short ID
+	 */
+	void AttachMyShortId(int16_t * ps_short_id){
+		sItf.psMyShortID = ps_short_id;
 	}
 
+
+	/**
+	 * Navaze do protokolu referenci na externi pamet. Vyuziti pro pro prime nacitani binarky z flash pameti.
+	 *
+	 * @param **extmem 	Pointer na pointer na objekt externí paměti.
+	 */
 #if defined(TARGET_BYZANCE_YODAG2)
 	void AttachExtMem(ExtMem **extmem){
 		_extmem = *extmem;
@@ -568,28 +522,16 @@ public:
 #endif
 
 
-	void ClearRxPcktBuff(void){
+	/**
+	 * Vycisti prijimaci buffery protokolu. Cistka vcetne low lvl pcktu, tj.
+	 * od teto chvilu bude prichozi byte prvnim bytem pcktu a take jsou smazany uz prijate pckty.
+	 */
+	void clear_rx_pckt_buff(void){
 		IO_CLEAN(ioclean->write(1);)
-		// Smazani a reinit packetoveho bufferu
 		_bus->template sPckt.usRxAckEveryCntr = 0;	// Posunu citac bufferu na zacatek.
-
-		//_bus->template ucBuffActive = 0;	// Zacinam na 0. bufferu
-		//_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll_Comm[0][0];	// Zacinam na 0. bufferu na 0. prvku
-		//_bus->template ucSwitchTo = 0;
-
-		/*_bus->template sPckt.pucRxBuffAll_Full[0] = 0;
-		_bus->template sPckt.pucRxBuffAll_Full[1] = 0;
-		_bus->template sPckt.pucRxBuffAll_Empty[0] = 1;
-		_bus->template sPckt.pucRxBuffAll_Empty[1] = 1;*/
-
-		_bus->template sPckt.ucRxCntr = 0;			// V bufferu mam nula znaku.
-		_bus->template sPckt.ucRxIsrFlag = 0;		// Vymazu flag pro prijem dalsich packetu.}
-
-
-		_bus->template ClearISRBuffer();
+		_bus->template clear_isr_buffer();
 		_bus->template sPckt.NewBuff[0].clear();
 		_bus->template sPckt.NewBuff[1].clear();
-
 		IO_CLEAN(ioclean->write(0);)
 	}
 
@@ -600,10 +542,10 @@ public:
 // ############
 // ################################################################################################
 private:
-	uint32_t 			ulPom, ulPcktCnt;
-	uint8_t				ucDemagedCntr;
-	DataStructTypeDef 	sData;
-	BinStructTypeDef	sBin;
+	uint32_t 			ulPom, ulPcktCnt;		// Pomocne promenne.
+	uint8_t				uc_demaged_cntr;		// Pocitadlo pro znovu vyslani porusenho pcktu.
+	DataStructTypeDef 	sData;					// Struktura pro popi cely odesilanych dat.
+	BinStructTypeDef	sBin;					// Data pro rizeni odesilani binarky.
 	uint8_t 			pucMessageData[MQTT_MAX_PACKET_SIZE];		// Buffer pro odesilanou zpravu pres protokol
 
 
@@ -615,7 +557,7 @@ private:
 	 * Proto SendData pouze vytvori kopii pozadavku na odesilani a tato funkce skutecne odstartuje prenos.
 	 * Tato funkce vezme posledni platne pozadavky (posledni pozadavek na prenos je vykonan, ostatni zahozeny).
 	 */
-	inline uint8_t SendDataCmd(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType, uint8_t ucBin) {
+	inline uint8_t send_data_cmd(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType, uint8_t ucBin) {
 		if(sData.ucCmdProc == 0){
 			return 2;
 		}
@@ -628,23 +570,11 @@ private:
 
 			_tout->lLastAck = (int32_t)_tout->read_ms();
 
-
-			_bus->template sPckt.ucRxIsrFlag = 0;
-			_bus->template sPckt.ucRxCntr = 0;
-
 			_bus->template sPckt.ucWaitForAck = 0;
-
 			_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;
 			_bus->template sPckt.usRxAckEveryCntr = 0;
 			_bus->template sPckt.usTxAckEveryCntr = 0;
-			//_bus->template sPckt.pucRxBuff = _bus->template sPckt.pucRxBuffAll[0];
 
-			// Nastavim si pointer na pouzivany Rx buffer, tj. if(ISR plni 0){ ja tady ctu 1}
-			/*if(_bus->template ucBuffActive == 0){
-				_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll_Comm[1][0];
-			}else{
-				_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll_Comm[0][0];
-			}*/
 
 			// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
 			if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
@@ -682,9 +612,8 @@ private:
 	 * nebo ejstli musim prijmat na casti.
 	 * Tato funkce vyhodnoti delku packetu a podle toho nastavi buffery pro dany typ prijmu.
 	 */
-	void inline StateMachineRxPrepareBuffers(BasePcktUnionTypeDef *pomPckt){
+	void inline state_machine_rx_prepare_buffers(BasePcktUnionTypeDef *pomPckt){
 		// Data se nevejdou do Rx bufferu, zacnu to resit.
-		//if((GetPcktLength(_bus->template sPckt.pucRxBuffFull) > DATA_RX_SIZE_BUFF)){
 		if(NewGetPcktLength(pomPckt) > DATA_RX_SIZE_BUFF){
 			sData.pucRxDataA = &sData.pucRxData[0];		// Definuju si dilci buffery
 			sData.pucRxDataB = &sData.pucRxData[DATA_RX_SIZE_BUFF/2]; // Definuju si dilci buffery
@@ -708,7 +637,7 @@ private:
 	 * Pri zpracovani noveho packetu se divam, jestli se mi jeho datovou cast povede ulozit do rx bufferu.
 	 * Zejmena pro dlouha data to znamena prepinat BuffA/BuffB a o beznych dat je zde kontrola na preteceni rxbufferu.
 	 */
-	void inline StateMachineRxManageBuffers(void){
+	void inline state_machine_rx_manage_buffers(void){
 		// Jedu v rezimu dlouhych dat? Multibuffer podporu obslouzim.
 		if(sData.pucRxDataA != NULL){
 			// Predchozi data si uzivatal v Callbacku nevyzvedl? Pak dojde ke ztrate dat - data prepisu.
@@ -748,17 +677,16 @@ private:
 	 * Prepise datovou cast packetu do Rx bufferu.
 	 * Buffer je urcen pointerem pucRxDataWork, ktery je odlisny pro typ prenosu - kratka/dlouha data.
 	 */
-	void inline StateMachineRxSavePckt(BasePcktUnionTypeDef *pomPckt, uint32_t ulDataLen){
+	void inline state_machine_rx_save_pckt(BasePcktUnionTypeDef *pomPckt, uint32_t ulDataLen){
 		memcpy((void *)&sData.pucRxDataWork[sData.ulRxDataCntr], (const void*)pomPckt->pckt.pucData, ulDataLen); // Prekopiruju cista data.
 		sData.ulRxDataCntr += ulDataLen;	// Inkrementuju si citac v Rx bufferu dat.
-		_bus->template sPckt.ucRxIsrFlag = 0;				// Az po prekopirovani dat vymazu flag pro prijem dalsich packetu
 	}
 
 
 	/**
 	 * Funkce volana po uspesnem prijmu posledniho packetu
 	 */
-	void StateMachineRxCompleted(uint8_t ucCall, int16_t sShortId){
+	void state_machine_rx_completed(uint8_t ucCall, int16_t sShortId){
 		sData.pucRxDataWork[sData.ulRxDataCntr] = '\0';
 		sItf.ulRxDataLen = sData.ulRxDataCntr; 		// Zverejnim pocet dat v puvodnim bufferu.
 		sItf.pucRxData = sData.pucRxDataWork;		// Zverejnim pointer na data.
@@ -766,30 +694,11 @@ private:
 		sItf.ucRxFlag = 1;							// Nastavim flag, uzivatel ho po vyzvednuti dat smaze.
 
 		// Pripravim RX cast pro dalsi vymenu dat.
-		_bus->template sPckt.ucRxIsrFlag = 0;
-		_bus->template sPckt.ucRxCntr = 0;
 		_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;
 		_bus->template sPckt.usTxAckEveryCntr = 0;
 
 		sData.ulRxDataCntr = 0;
 		sData.lLastValidAckNum = -1;
-
-
-		// Nastavim si pointer na pouzivany Rx buffer, tj. if(ISR plni 0){ ja tady ctu 1}
-		/*if(_bus->template ucBuffActive == 0){
-			_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll_Comm[1][0];
-		}else{
-			_bus->template sPckt.pucRxBuffFull = _bus->template sPckt.pucRxBuffAll_Comm[0][0];
-		}*/
-
-		// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
-		/*if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
-			_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[1];
-		}else{
-			_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[0];
-		}*/
-
-
 		sData.ulBinOffset = 0;
 		sData.uiTxAttemptCntr = 0;
 
@@ -803,7 +712,7 @@ private:
 	/**
 	 * Funkce volana po uspesnem odeslani posledniho packetu
 	 */
-	void StateMachineTxCompleted(uint8_t ucCall){
+	void state_machine_tx_completed(uint8_t ucCall){
 		// Pripravim TX cast pro dalsi vymenu dat.
 		sData.uiTxPcktCntr = 0;
 		sData.lLastValidAckNum  = -1;	// FIX na -1, v initu je taky -1 a ne 0;
@@ -815,16 +724,11 @@ private:
 		_bus->template ucTxActive = 0;
 		_bus->template sPckt.uiRxIDLast = 0;
 		_bus->template sPckt.ucWaitForAck = 1;
-		_bus->template sPckt.ucRxCntr = 0;
-		_bus->template sPckt.ucRxIsrFlag = 0;
 		BUSDBG("[RX] VSECHNY PCKT ODESLANY = ted prislo posledni ACK.\n");
-
-		//ClearRxPcktBuff();
 
 		// Zavolam callback
 		if(ucCall == 1){
 			sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
-
 			BUSDBG("[RX] AckEvery=%d, ucTxActive=%d\n", _bus->template sPckt.usAckEveryN, _bus->template ucTxActive);
 		}
 	}
@@ -841,11 +745,11 @@ private:
      *
 	 * Rx state machine proces pro obsluhu funkci uartu.
 	 **********************************************************/
-	void inline StateMachineRx(void){
+	void inline state_machine_rx(void){
 		uint8_t 				ucTimeOut, ucSomeDataReceived = 0;
 		int16_t 				iPom;
-		ProtocolBasePcktBuff 	*NewBuffWork;
-		BasePcktUnionTypeDef	*NewPcktWork, NewPcktTx;
+		ProtocolBasePcktBuff 	*p_pckt_buff_work;
+		BasePcktUnionTypeDef	*p_pckt_work, pckt_tx;
 
 
 		// Poresim timeout
@@ -853,9 +757,8 @@ private:
 		if(ucTimeOut != 0){
 			_tout->lRxTout = _tout->read_ms();
 
-			// Smazani packetoveho bufferu po delsi dobe necinnosti
-			// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
-			ClearRxPcktBuff();
+			// Smazani packetoveho bufferu po delsi dobe necinnosti. Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
+			clear_rx_pckt_buff();
 			//BUSDBG("[RX] TIME_OUT buffery procisteny.\n");
 		}
 
@@ -865,9 +768,9 @@ private:
 
 		// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
 		if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
-			NewBuffWork =  &_bus->template sPckt.NewBuff[1];
+			p_pckt_buff_work =  &_bus->template sPckt.NewBuff[1];
 		}else{
-			NewBuffWork =  &_bus->template sPckt.NewBuff[0];
+			p_pckt_buff_work =  &_bus->template sPckt.NewBuff[0];
 
 		}
 		//BUSDBG("Buff 0,1,W:    %d, %d, %d\n", _bus->template sPckt.NewBuff[0].get_used_cnt(),  _bus->template sPckt.NewBuff[1].get_used_cnt(), NewBuffWork->get_used_cnt());
@@ -880,36 +783,36 @@ private:
 		// ###########################################################################
 		// ### Projedu si vsechny Rx packety (je jich <= N).
 		// ###########################################################################
-		for(uint8_t i = 0; i < NewBuffWork->get_used_cnt(); i++){
-			BUSDBG("------\n[RX] Zpracovavam pckt #%d/%d:\n", i, NewBuffWork->get_used_cnt());
+		for(uint8_t i = 0; i < p_pckt_buff_work->get_used_cnt(); i++){
+			BUSDBG("------\n[RX] Zpracovavam pckt #%d/%d:\n", i, p_pckt_buff_work->get_used_cnt());
 
 			// Vezmu si pointer na pouzivany pckt.
-			NewPcktWork = NewBuffWork->get(i);
+			p_pckt_work = p_pckt_buff_work->get(i);
 
-			if(NewIsCrcOk(NewPcktWork) == 0){
+			if(is_crc_valid(p_pckt_work) == 0){
 				BUSDBG("Poruseny pckt, continue\n");
-				ucDemagedCntr++;
+				uc_demaged_cntr++;
 
-				if(ucDemagedCntr >= TIMEOUT_ATTEMPT_CNT/3){
+				if(uc_demaged_cntr >= TIMEOUT_ATTEMPT_CNT/3){
 					// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
-					ClearRxPcktBuff();
+					clear_rx_pckt_buff();
 				}
 				continue;	// Tento je vadny, pokracuju dalsim.
 			}
-			ucDemagedCntr = 0;
+			uc_demaged_cntr = 0;
 
-			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d\n", NewPcktWork->pckt.bSrcID, NewPcktWork->pckt.bDestID, *sItf.psMyShortID, NewGetPcktCntr(NewPcktWork));
+			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d\n", p_pckt_work->pckt.bSrcID, p_pckt_work->pckt.bDestID, *sItf.psMyShortID, get_pckt_cntr(p_pckt_work));
 
 			// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
-			if(NewGetPcktDestID(NewPcktWork) != *sItf.psMyShortID){
-				BUSDBG("[RX] ==== NEW ==== myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), iPom, _bus->template sPckt.ucWaitForAck);
+			if(get_pckt_dest_id(p_pckt_work) != *sItf.psMyShortID){
+				BUSDBG("[RX] ==== NEW ==== myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), iPom, _bus->template sPckt.ucWaitForAck);
 
 				_bus->template sPckt.ucWaitForAck = 0;	// Data nebyla pro me, necakam ACK
 				continue;
 			}
 
 			// Jsem v rezimu Tx (tzn. tato instance vysila data a prijima ACK)? Zpracovavam prichozi ACK.
-			iPom = NewGetAcktPcktNum(NewPcktWork, sItf.usShortIdTx);
+			iPom = get_ackt_pckt_num(p_pckt_work, sItf.usShortIdTx);
 
 			if((iPom >= 0)){
 				BUSDBG("[RX] ACK pckt, num=%d.\n", iPom);
@@ -928,7 +831,7 @@ private:
 					BUSDBG("[RX] ACK cislo %d overeno (pckt celkem %d, tj. #0-#%d).\n", sData.lLastValidAckNum, GetPcktCntAll(sData.ulTxDataLen), GetPcktCntAll(sData.ulTxDataLen) - 1);
 					// Odeslal jsem posledni packet dat?
 					if(sData.lLastValidAckNum == (int32_t)(GetPcktCntAll(sData.ulTxDataLen) - 1)){
-						StateMachineTxCompleted(1);
+						state_machine_tx_completed(1);
 					}
 				}else{
 					BUSDBG("[RX] ---- ACK zahodim.\n");
@@ -938,20 +841,20 @@ private:
 
 
 			// Ulozim si short ID posledniho dat. pcktu, pouzije se pri navazani na MQTT (preklad short ID odesilatele na full ID).
-			sData.sLastDataRxId = (int16_t)NewGetPcktSrcID(NewPcktWork);
+			sData.sLastDataRxId = (int16_t)get_pckt_src_id(p_pckt_work);
 			BUSDBG("[RX] sLastDataRxID=0x%04X.\n", (int16_t) sData.sLastDataRxId);
 
 
 			// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
-			iPom = NewGetPcktCntr(NewPcktWork);
+			iPom = get_pckt_cntr(p_pckt_work);
 			if(!((iPom == (sData.lLastValidAckNum + 1)))){	//|| ((sData.lLastValidAckNum == 0) && (iPom == 0)))
 				BUSDBG("[RX] Received DATA - ZAHAZUJI (cekam %d, dostal jsem %d).\n", sData.lLastValidAckNum  + 1, iPom);
 
 				if((sData.lLastValidAckNum  + 1) > iPom){
 					BUSDBG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
 
-					NewCreateAckPckt(&NewPcktTx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)iPom, TYPE_USER_DATA);
-					_bus->template	SendPckt(NewPcktTx.all, PCKT_SIZE_ALL);
+					create_ack_pckt(&pckt_tx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)iPom, TYPE_USER_DATA);
+					_bus->template	send_pckt(pckt_tx.all, PCKT_SIZE_ALL);
 				}
 				continue;
 			}
@@ -960,18 +863,18 @@ private:
 			BUSDBG("[RX] Received DATA pck num %d\n", iPom);
 
 			// Spocitam si pocet packetu, ze kterych se data skladaji.
-			ulPcktCnt = NewGetPcktCntAll(NewPcktWork);
+			ulPcktCnt = get_pckt_cnt_all(p_pckt_work);
 
 			// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
 			if(iPom == 0){
-				sData.eType = NewGetDataType(NewPcktWork);
-				StateMachineRxPrepareBuffers(NewPcktWork);	// Pripravim buffery.
-				BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%04X, DestID=0x%04X, SrcID=0x%04X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, NewGetPcktDestID(NewPcktWork), NewGetPcktSrcID(NewPcktWork), NewGetPcktLength(NewPcktWork));
+				sData.eType = get_data_type(p_pckt_work);
+				state_machine_rx_prepare_buffers(p_pckt_work);	// Pripravim buffery.
+				BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%04X, DestID=0x%04X, SrcID=0x%04X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), get_pckt_src_id(p_pckt_work), NewGetPcktLength(p_pckt_work));
 			}
 
 			// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
 			if (sData.lLastValidAckNum == (int16_t)(ulPcktCnt - 1)) {
-				ulPom = (uint32_t)(NewGetPcktLength(NewPcktWork) - (ulPcktCnt - 1)*PCKT_SIZE_DATA); // Spocitam si, kolik bytu v poslednim packetu je opravdu datovych.
+				ulPom = (uint32_t)(NewGetPcktLength(p_pckt_work) - (ulPcktCnt - 1)*PCKT_SIZE_DATA); // Spocitam si, kolik bytu v poslednim packetu je opravdu datovych.
 			}else{
 				ulPom = PCKT_SIZE_DATA;	// Datovy packet je plne obsazeny.
 			}
@@ -980,24 +883,20 @@ private:
 
 			// Zpusobi ulozeni aktualnich dat z packetu preteceni Rx bufferu? Ano..
 			if((sData.ulRxDataCntr + ulPom) > sData.ulRxBuffSize){
-				StateMachineRxManageBuffers();
+				state_machine_rx_manage_buffers();
 			}
 
 			// Ulozim si cista data z packetu.
 			ucSomeDataReceived++;
-			StateMachineRxSavePckt(NewPcktWork, ulPom);
+			state_machine_rx_save_pckt(p_pckt_work, ulPom);
 		}	// end for loop
 
 
 		// Smazu obsah aktualne zpracovaneho bufferu
-		NewBuffWork->clear();
+		p_pckt_buff_work->clear();
 
 		// Pripravim si pckt buffer na prijimani dalsich dat.
-		_bus->template sPckt.ucRxIsrFlag = 0;		// Smazu flag, ze jsem zpracoval vsechna data v pcktech.
 		_bus->template sPckt.usRxAckEveryCntr = 0;	// Citac pckt Rx bufferu musi zacinat od 0.
-		_bus->template sPckt.ucRxCntr = 0;			// Pripraveny buffer zacnu plnit od pocatku.
-		_bus->template sPckt.ucHwIsrEnable = 1;		// NAKONEC, povolim prijem dalsich znaku
-
 
 		// Pockam si, az se v ISR dokonci zapis jednoho pcktu.
 		while(_bus->template sPckt.NewBuffPtrISR->IsBusy() == true);
@@ -1018,10 +917,10 @@ private:
 
 		// V pcktech data byla, poslu ACK, ze jsem data prijal (kdyz byl 1 z 3 data pcktu vadny, hold poslu ack jen na ty dva)
 		// Idelane se ACk posila pouze 1x za N pcktu.
-		NewCreateAckPckt(&NewPcktTx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
+		create_ack_pckt(&pckt_tx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
 
 
-		_bus->template	SendPckt(NewPcktTx.all, PCKT_SIZE_ALL);
+		_bus->template	send_pckt(pckt_tx.all, PCKT_SIZE_ALL);
 		BUSDBG("[RX] ACK send (%d, %d)\n", sData.lLastValidAckNum, (uint16_t)(ulPcktCnt - 1));
 
 
@@ -1035,7 +934,7 @@ private:
 
 		// Po dokonceni prijmu vsech DATOVYCH packetu transakci zakoncim callbackem a reinitem promennych.
 		if(_bus->template sPckt.usAckEveryN == 0){
-			StateMachineRxCompleted(1, sData.sLastDataRxId);
+			state_machine_rx_completed(1, sData.sLastDataRxId);
 		}
 	}
 
@@ -1049,13 +948,13 @@ private:
 	 *    ##       ##  ##
 	 * State machine - odesilani packetu z MCU
 	 **********************************************************/
-	void inline StateMachineTx(void){
-		uint8_t 				ucTout, ucTout2;
-		BasePcktUnionTypeDef	NewPcktTx;
+	void inline state_mMachine_tx(void){
+		uint8_t 					ucTout, ucTout2;
+		BasePcktUnionTypeDef		new_tx_pckt;
 
 
 		// Mam prikazano od uzivatele zacit s prenosem novych dat? Pokud ano, prenos zde zahajim.
-		SendDataCmd(sData.pucCmdData, sData.ulCmdLength, sData.usCmdShortIdTx, sData.eCmdType, sData.ucCmdBinActive);
+		send_data_cmd(sData.pucCmdData, sData.ulCmdLength, sData.usCmdShortIdTx, sData.eCmdType, sData.ucCmdBinActive);
 
 		// Pokud vysilam, zacnu vykonavat prikazy.
 		if(_bus->template ucTxActive == 1){
@@ -1081,7 +980,7 @@ private:
 
 					// Pohlidam si pocet pokusu o vyslani
 					if(sData.uiTxAttemptCntr > TIMEOUT_ATTEMPT_CNT - 2){
-						StateMachineTxCompleted(0);	// Pri prekroceni ukoncim vysilani.
+						state_machine_tx_completed(0);	// Pri prekroceni ukoncim vysilani.
 						BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani.\n");
 
 						if(sItf.pfCallbackTxFailed != NULL){
@@ -1094,7 +993,7 @@ private:
 					IO_CLEAN(ioclean->write(0);)
 					IO_CLEAN(ioclean->write(1);)
 					IO_CLEAN(ioclean->write(0);)
-					ClearRxPcktBuff();
+					clear_rx_pckt_buff();
 
 					BUSDBG("[TX] uiTxAttemptCntr %d/%d.\n", sData.uiTxAttemptCntr, TIMEOUT_ATTEMPT_CNT);
 				}else{
@@ -1104,7 +1003,6 @@ private:
 
 
 			// Pokud vysilam data z MCU, muzu vysilat jen iff necekam na provedeni ACK.
-			// BUSDBG((const char*)"[TX] Info %d, %d, %d, %d.\n", _bus->template ucTxActive, _bus->template sPckt.ucWaitForAck, sData.lLastValidAckNum, GetPcktCntAll(sData.ulTxDataLen) - 1);
 			if(((_bus->template sPckt.ucWaitForAck == 0) ) && (sData.lLastValidAckNum < (int32_t)(GetPcktCntAll(sData.ulTxDataLen) - 1))){
 				//BUSDBG("[TX] Entered, AckWait=%d, %d/%d.\n", _bus->template sPckt.ucWaitForAck, _bus->template sPckt.usTxAckEveryCntr, _bus->template sPckt.usAckEveryN);
 
@@ -1138,13 +1036,11 @@ private:
 #endif
 
 				// Odeslu dalsi packet
-				_bus->template sPckt.uiTxID = sItf.usShortIdTx;
-				NewCreateDataPckt(&NewPcktTx, _bus->template sPckt.uiTxID, *(sItf.psMyShortID), &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), sData.ulTxDataLen, sData.uiTxPcktCntr, sData.eType);
-
-
-				_bus->template	SendPckt(NewPcktTx.all, PCKT_SIZE_ALL);
+				create_data_pckt(&new_tx_pckt, sItf.usShortIdTx, *(sItf.psMyShortID), &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), sData.ulTxDataLen, sData.uiTxPcktCntr, sData.eType);
+				_bus->template	send_pckt(new_tx_pckt.all, PCKT_SIZE_ALL);
 				sData.uiTxPcktCntr++;	// Posunu se o jeden pckt dal.
-				_bus->template sPckt.uiRxIDLast = _bus->template sPckt.uiTxID;
+				_bus->template sPckt.uiRxIDLast = sItf.usShortIdTx;
+
 
 				// Vyprsel timeout? Ano..
 				if(ucTout != 0){
@@ -1193,31 +1089,7 @@ private:
 	 * @param uiDataLength - kolik z cistych dat se nakopiruje do packetu (pozor, ma vliv na delku packetu a nejde o celkovou delku dat)
 	 * @param ucType - typ prenasenych dat
 	 */
-	/*void _old_CreateDataPckt(uint8_t * pucPckt, uint16_t uiID, uint32_t uiLenLength, uint32_t uiLenCntr, const uint8_t* pucData, uint16_t uiDataLength, DataTypes ucType) {
-		uint32_t uiPom;
-
-
-		pucPckt[0] = (uint8_t) ((uiID >> 8) & 0xFF);   // MSB
-		pucPckt[1] = (uint8_t) ((uiID >> 0) & 0xFF);
-
-		uiPom = (uiLenLength << 14) + uiLenCntr;
-		pucPckt[2] = (uint8_t) ((uiPom >> 24) & 0xFF);  // MSB
-		pucPckt[3] = (uint8_t) ((uiPom >> 16) & 0xFF);
-		pucPckt[4] = (uint8_t) ((uiPom >> 8) & 0xFF);
-		pucPckt[5] = (uint8_t) ((uiPom >> 0) & 0xFF);
-
-		pucPckt[6] = (uint8_t)ucType;	// Typ prenasenych dat
-
-		memcpy(&pucPckt[7], pucData, uiDataLength);		// Prekopiruju vlastni data.
-
-		pucPckt[31] = CalcCrc(pucPckt, PCKT_SIZE_ALL - 1);	// Zakoncim delkou packetu.
-
-		BUSDBG("[CreateDataPckt] uiID=0x%04X, uiLenLength=%d, uiLenCntr=%d/%d, uiDataLength=%d, CRC=0x%2X\n", uiID, uiLenLength, uiLenCntr, GetPcktCntAll(pucPckt), uiDataLength,  pucPckt[31]);
-	}*/
-
-
-
-	void NewCreateDataPckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, const uint8_t* pucData, uint32_t uiDataLen, uint32_t uiPcktCntr, DataTypes ucType) {
+	void create_data_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, const uint8_t* pucData, uint32_t uiDataLen, uint32_t uiPcktCntr, DataTypes ucType) {
 		// Naplnim strukturu pcktu.
 		sPckt->pckt.bDestID = uiDestID;
 		sPckt->pckt.bSrcID = uiSrcID;
@@ -1235,23 +1107,7 @@ private:
 		BUSDBG("bType=%d/%d\n", sPckt.bType, (uint8_t)ucType);
 		BUSDBG("bcCRC=%d\n", sPckt.bcCRC);
 		BUSDBG("-------------\n");*/
-
-
-		// Prekopiruju hotovy pckt.
-		//memcpy(pucPckt, (const void*)&sPckt, PCKT_SIZE_ALL);
-
 		BUSDBG("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, pcktCntr=%03d\n", uiSrcID, uiDestID, *sItf.psMyShortID, sPckt->pckt.bPcktCntr);
-
-
-		/*for(uint32_t i = 0; i < PCKT_SIZE_ALL; i++){
-			BUSDBG("0x%02X, ", sPckt->all[i]);
-		}
-		BUSDBG("\n");*/
-
-		/*for(uint32_t i = 0; i < PCKT_SIZE_ALL; i++){
-			BUSDBG("0x%02X, ", ((const volatile uint8_t*)pucPckt)[i]);
-		}
-		BUSDBG("\n");*/
 	}
 
 
@@ -1264,7 +1120,7 @@ private:
 	 * @param uiRxExpectedPcktNum - cislo packetu, na ktery posilam ACK (= uiLenCntr potvrzovaneho pcktu)
 	 * @param ucType - typ prenasenych dat
 	 */
-	void NewCreateAckPckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, uint32_t uiRxExpectedPcktNum, DataTypes ucType){
+	void create_ack_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, uint32_t uiRxExpectedPcktNum, DataTypes ucType){
 			static uint8_t pucTxt[PCKT_SIZE_DATA];
 
 			pucTxt[0] = 'A';
@@ -1276,7 +1132,7 @@ private:
 			pucTxt[6] = (uint8_t) ((uiRxExpectedPcktNum >> 0) & 0xFF);
 			pucTxt[7] = 0;	// Dal uz muze byt cokoliv
 			BUSDBG("ACK-");
-			NewCreateDataPckt(sPckt, uiDestID, uiSrcID, pucTxt, PCKT_ACK_LENGTH, 0, ucType);
+			create_data_pckt(sPckt, uiDestID, uiSrcID, pucTxt, PCKT_ACK_LENGTH, 0, ucType);
 	}
 
 
@@ -1287,16 +1143,7 @@ private:
 	 * @param uiExpectedCntr - overovane cislo packetu
 	 *
 	 */
-	int16_t _old_ValidateAckPckt(const uint8_t * pucPcktData, uint16_t uiExpectedCntr) {
-		//BUSDBG((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
-
-		if(((pucPcktData[0] != 'A') || (pucPcktData[1] != 'C') || (pucPcktData[2] != 'K')) || ((((pucPcktData[3] << 8) + pucPcktData[4]) != uiExpectedCntr))){
-			//BUSDBG("RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
-			return (int16_t)((pucPcktData[3] << 8) + pucPcktData[4]);
-		}
-		return -1;
-	}
-	int16_t NewValidateAckPckt(const volatile BasePcktUnionTypeDef * pPckt, uint16_t uiExpectedCntr) {
+	int16_t validate_ack_pckt(const volatile BasePcktUnionTypeDef * pPckt, uint16_t uiExpectedCntr) {
 		//BUSDBG((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
 
 		if(((pPckt->pckt.pucData[0] != 'A') || (pPckt->pckt.pucData[1] != 'C') || (pPckt->pckt.pucData[2] != 'K')) || ((((pPckt->pckt.pucData[3] << 8) + pPckt->pckt.pucData[4]) != uiExpectedCntr))){
@@ -1312,7 +1159,7 @@ private:
 	 * Offset 7 je posun v packetu na datovou cast, jednotlive byty pak odpovidaji strukture definovane v CreateAckPckt()
 	 * @param pucPcktData - pointer na cely packet
 	 */
-	int16_t NewGetAcktPcktNum(const volatile BasePcktUnionTypeDef * pPckt, uint16_t usExpectedShortId) const{
+	int16_t get_ackt_pckt_num(const volatile BasePcktUnionTypeDef * pPckt, uint16_t usExpectedShortId) const{
 		//BUSDBG((const char*)"RCVD ACK: %c,%c,%c,0x%02X,0x%02X", pucPcktData[0],pucPcktData[1],pucPcktData[2],pucPcktData[3],pucPcktData[4]);
 
 		if(((pPckt->pckt.pucData[0] != 'A') || (pPckt->pckt.pucData[1] != 'C') || (pPckt->pckt.pucData[2] != 'K'))

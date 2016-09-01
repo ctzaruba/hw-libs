@@ -299,7 +299,7 @@ protected:
 			pucTxBuff[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
 			strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
 
-			_protocol->ClearRxPcktBuff();	// Procistim si buffery, abych zacal na cisto.
+			_protocol->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
 			_protocol->SendData((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
 			BUSDBG_UPP("Device wait %dms, prave odeslal full ID (%s), addr=%d\n", pom,  _psID->pcID, SHORT_ID_YODA);
 		}

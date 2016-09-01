@@ -17,7 +17,7 @@
 #define		PCKT_SIZE_DATA				(24)	// Pocet datovych bytu v packetu.
 #define		PCKT_ACK_LENGTH				(8)		// Celkova delka datove casti ACK packetu.
 
-#define		DATA_RX_SIZE_BUFF			(300)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
+#define		DATA_RX_SIZE_BUFF			(500)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
 #define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK
 #define		PCKT_BUFF_DEPTH				(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
 

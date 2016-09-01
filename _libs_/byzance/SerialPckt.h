@@ -49,11 +49,11 @@ public:
 	 */
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir) : Serial(tx, rx){
 		Serial::baud(uiBaudrate);
-		Serial::attach(this, &SerialPckt::ISR, Serial::RxIrq);
+		Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
 		pTout = tout;
-		_dir = new DigitalOut(dir, RS485_RX); // Pin Rx/Tx pro rs485
+		_dir = new DigitalOut(dir, RS485_RX); 		// Pin Rx/Tx pro rs485
 
-		IO_BYTE(iopin = new DigitalOut(X01, 0);)
+		IO_BYTE(iopin = new DigitalOut(X01, 0);)	// Debug pin
 	}
 
 	/**
@@ -63,7 +63,7 @@ public:
 	 * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
 	 * @param uiLength	Delka odesilanych dat (v Bytech)
 	 */
-	void SendPckt(uint8_t * pcData, uint16_t uiLength) {
+	void send_pckt(uint8_t * pcData, uint16_t uiLength) {
 		_dir->write(RS485_TX);
 		for (uint16_t i = 0; i < uiLength; i++){
 			Serial::putc((int)pcData[i]);
@@ -75,7 +75,7 @@ public:
 
 
 
-	void ClearISRBuffer(void){
+	void clear_isr_buffer(void){
 		// Oznacim pckt za prazdny a muzu sbirat dalsi data.
 		_uBasePckt.clear();
 
@@ -89,22 +89,20 @@ public:
 	/**
 	 * Vyzvednu si data znak po znaku ze seriovky.
 	 */
-    void ISR(void){
+    void isr(void){
     	IO_BYTE(iopin->write(1);)
-    	//if((ucTxActive == 1) /*|| (ucState != 0)*/){
-			// Vyzvednu znak a tim smazu HW ISR flag.
-			if(_uBasePckt.add_byte(Serial::getc()) == 1){
+		// Vyzvednu znak a tim smazu HW ISR flag.
+		if(_uBasePckt.add_byte(Serial::getc()) == 1){
 
-				// Packet si ulozim.
-				sPckt.NewBuffPtrISR->add(_uBasePckt.get_pckt());
+			// Packet si ulozim.
+			sPckt.NewBuffPtrISR->add(_uBasePckt.get_pckt());
 
-				// Oznacim pckt za prazdny a muzu sbirat dalsi data.
-				_uBasePckt.clear();
-			}
+			// Oznacim pckt za prazdny a muzu sbirat dalsi data.
+			_uBasePckt.clear();
+		}
 
-			pTout->lRxTout = pTout->read_ms();
-			IO_BYTE(iopin->write(0);)
-		//	}
+		pTout->lRxTout = pTout->read_ms();
+		IO_BYTE(iopin->write(0);)
 	}
 
 };

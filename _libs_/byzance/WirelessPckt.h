@@ -48,7 +48,7 @@ public:
 	WirelessPckt(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, ProtocolTimeout *tout) {
 		pTout = tout;
 		_nrf905 = new NRF905(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd);
-		_nrf905->attach_DR_interrupt(this, &WirelessPckt::DataReady);
+		_nrf905->attach_DR_interrupt(this, &WirelessPckt::data_ready);
 
 		//char pole[50];
 		//sprintf(pole, (const char *) "Pokus o vyslani.\n");
@@ -63,12 +63,12 @@ public:
 	 * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
 	 * @param uiLength	Delka odesilanych dat (v Bytech)
 	 */
-	void SendPckt(uint8_t * pcData, uint16_t uiLength){
+	void send_pckt(uint8_t * pcData, uint16_t uiLength){
 		_nrf905->tx_packet(pcData, (uint32_t)uiLength);
 	}
 
 
-	void ClearISRBuffer(void){
+	void clear_isr_buffer(void){
 	}
 
 
@@ -77,7 +77,7 @@ public:
 	 *
 	 * @param p		Struktura s prijatym pcketem.
 	 */
-	void DataReady(NRF905_packet p) {
+	void data_ready(NRF905_packet p) {
 		//BUSDBG_PCKT("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
 		memcpy((void *) pu_base_pckt.all, (const void *) p.data, PCKT_SIZE_ALL);
 		sPckt.NewBuffPtrISR->add(&pu_base_pckt);
