@@ -48,6 +48,10 @@ NRF905::NRF905(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce,
 	// todo: pohlídat si format, jestli je druhý parametr správně
 	nrf_spi.format(8,0);
 
+	#if defined(TARGET_BYZANCE_YODAG2)
+	nrf_spi.frequency(21000000);
+	#endif
+
 	wait_ms(3);
 	// vždy po inicializaci se musí zapsat aspoň nějaká konfigurace,
 	// protože po ztrátě napájení se konfigurace z čipu SMAŽE
