@@ -388,14 +388,20 @@ bool DevList::is_saved(uint16_t short_id){
 }
     
 /**
- * @brief	Length of devlist
+ * @brief	Maximum length of devlist
  * @param	none
- * @retval	length of devlist
+ * @retval	Maximum length of devlist
  */
 uint32_t DevList::get_list_max_size(){
 
 	return DevList::_list->max_size();
 }
+
+/**
+ * @brief	Actual devlist capacity
+ * @param	none
+ * @retval	Actual devlist capacity
+ */
 uint32_t DevList::get_list_capacity(){
 
 	return DevList::_list->capacity();
@@ -412,6 +418,11 @@ uint32_t DevList::list_length(){
 }
 
 
+/**
+ * @brief	Delete all devices in the list (in FLASH and also in RAM)
+ * @param	none
+ * @retval	none
+ */
 void DevList::clear_list(){
 	DevList::_extmem_device_counter = 0;
 	DevList::_list->clear();
