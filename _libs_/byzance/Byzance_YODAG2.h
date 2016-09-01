@@ -60,7 +60,7 @@
 /*
  * vypíše příchozí nebo odchozí json do konzole
  */
-#define ENABLE_JSON_CONSOLE							1
+#define ENABLE_JSON_CONSOLE							0
 
 /*
  * vypíše mqtt topic, do kterého to skočilo do konzole
@@ -111,6 +111,11 @@ public:
     static Thread                                                                                   *_communicationThread;
     static char   	                                                                                *_macAddress;
     static char   	                                                                                *_fullID;
+
+    static char *_normal_broker_ip;
+    static int	_normal_broker_port;
+    static char *_normal_broker_username;
+    static char *_normal_broker_password;
 
     static ExtMem *_extmem;
 

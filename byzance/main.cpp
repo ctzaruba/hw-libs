@@ -22,6 +22,7 @@ char                         buffer[100];
 uint8_t                        pucData[700];
 volatile uint8_t            ucButton;
 
+#define MEMORY_STATISTICS 1
 
 
 /* Vygeneruje testovaci data
@@ -118,6 +119,18 @@ int main(int argc, char* argv[]){
 
 
     while(true) {
+
+		#if MEMORY_STATISTICS
+    	pc.printf("********************************************\n");
+    	pc.printf("stack size = %d\n", Byzance::_mqttThread->stack_size());
+    	pc.printf("free stack = %d\n", Byzance::_mqttThread->free_stack());
+    	pc.printf("used stack = %d\n", Byzance::_mqttThread->used_stack());
+    	pc.printf("max stack = %d\n", Byzance::_mqttThread->max_stack());
+    	pc.printf("********************************************\n");
+		#endif
+
+
+
         if(ucButton == 1){
             ButtonExecute();
             ucButton = 0;
