@@ -1,7 +1,16 @@
 #include "spi_flash_mbed.h"
  
 SPIFLASH::SPIFLASH(PinName mosi, PinName miso, PinName sclk, PinName cs, uint32_t frequency):flash_spi(mosi, miso, sclk), flash_cs(cs) {
-    flash_spi.format(8,3);
+
+	/*
+	Mode	Pol		Phase
+	0		0		0
+	1		0		1
+	2		1		0
+	3		1		1
+	*/
+
+	flash_spi.format(8,0);
 
     flash_cs=1;
     flash_spi.frequency(frequency);
