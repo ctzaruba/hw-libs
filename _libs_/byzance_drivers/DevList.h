@@ -11,7 +11,7 @@
 // enable or disable debug
 #define DEVLIST_DEBUG_ENABLE 		0
 
-#define DEV_LIST_CAPACITY			((uint16_t)128)	// Max. pocet pripojitelnych zarizeni
+#define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -54,7 +54,10 @@ class DevList{
 		static bool		is_saved(char *full_id);
 		static bool		is_saved(uint16_t short_id);
 
-		static uint32_t  list_length();
+		static uint32_t get_list_max_size();
+		static uint32_t get_list_capacity();
+		static uint32_t list_length();
+		static void 	clear_list();
 
 	protected:
 

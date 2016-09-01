@@ -392,9 +392,30 @@ bool DevList::is_saved(uint16_t short_id){
  * @param	none
  * @retval	length of devlist
  */
+uint32_t DevList::get_list_max_size(){
+
+	return DevList::_list->max_size();
+}
+uint32_t DevList::get_list_capacity(){
+
+	return DevList::_list->capacity();
+}
+
+/**
+ * @brief	Length of devlist
+ * @param	none
+ * @retval	length of devlist
+ */
 uint32_t DevList::list_length(){
 
 	return DevList::_list->size();
+}
+
+
+void DevList::clear_list(){
+	DevList::_extmem_device_counter = 0;
+	DevList::_list->clear();
+	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 }
 
 #endif
