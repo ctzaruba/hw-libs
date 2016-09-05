@@ -793,13 +793,14 @@ private:
 				BUSDBG("Poruseny pckt, continue\n");
 				uc_demaged_cntr++;
 
+				// Po x poruseneych pcktech smazu buffery (zacnu tvorit pckty od prvniho bytu).
 				if(uc_demaged_cntr >= TIMEOUT_ATTEMPT_CNT/3){
 					// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
 					clear_rx_pckt_buff();
 				}
 				continue;	// Tento je vadny, pokracuju dalsim.
 			}
-			uc_demaged_cntr = 0;
+			uc_demaged_cntr = 0;	// Pckt mel validni CRC, vymazu pocitadlo poskozenych pcktu.
 
 			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d\n", p_pckt_work->pckt.bSrcID, p_pckt_work->pckt.bDestID, *sItf.psMyShortID, get_pckt_cntr(p_pckt_work));
 
@@ -823,7 +824,6 @@ private:
 					sData.lLastValidAckNum = iPom;				// Ulozim si cislo potvrzeneho pcktu.
 					_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
 					_bus->template sPckt.usTxAckEveryCntr = 0;	// TX cntr - vynuluji citac pro vyslani vice pcktu v davce (ACK po N pcktech)
-
 					sData.uiTxAttemptCntr = 0;					// Vynuluji pocitadlo nepovedenych pokusu.
 
 					_tout->lLastAck = _tout->read_ms();
