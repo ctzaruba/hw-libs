@@ -12,7 +12,7 @@ public:
     void call(ByzanceParser* value);
 protected:
     const char* _name;
-    FunctionPointerArg1<void, ByzanceParser*> _function;
+    Callback<void(ByzanceParser*)> _function;
 };
 
 #endif

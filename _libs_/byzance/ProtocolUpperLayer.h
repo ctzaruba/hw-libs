@@ -43,9 +43,11 @@ typedef struct IDStruct{
 	uint8_t		ucExchangeComplete;
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	FunctionPointerArg1<void, char*> 	pfCallbackNewDevFound;
+	//FunctionPointerArg1<void, char*> 	pfCallbackNewDevFound;
+	Callback<void(char*)> pfCallbackNewDevFound;
 #else
-	FunctionPointerArg1<void, int16_t>	connection_change_function_pointer;
+	//FunctionPointerArg1<void, int16_t>	connection_change_function_pointer;
+	Callback<void(int16_t)> connection_change_function_pointer;
 #endif
 }IDStructTypeDef;
 
@@ -295,7 +297,7 @@ protected:
 			wait_ms(pom);
 
 
-			get_full_id((char *) _psID->pcID);		// Ziskam svoje full ID.
+			get_full_id((char *) _psID->pcID);			// Ziskam svoje full ID.
 			pucTxBuff[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
 			strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
 
@@ -358,10 +360,21 @@ protected:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 				BUSDBG_UPP("[Device] ID_EXCHANGE_STEP_2\n");
 
+				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
+					if(_psID->pcID[i] != pucRxBuff[i + 1]){
+						BUSDBG_UPP("Nesedi overovane full ID, zahazuju data, i=%d, tj:\n", i);
+						BUSDBG_UPP("get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
+						*(_protocol->sItf.psMyShortID) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
+						return;
+					}
+				}
+
 				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
 				*(_protocol->sItf.psMyShortID) = _psID->sShortID;	// Nastavim sam sobe novou adresu
 
 				BUSDBG_UPP("[Device] Received full (%s) + short ID (0x%04X) od Yody, UKLADAM a odesilam zpet (%dB), addr=0x%04X\n", (char *)(pucRxBuff + 1), (uint16_t)_psID->sShortID, _protocol->sItf.ulRxDataLen, SHORT_ID_YODA);
+
+
 
 				memcpy((void *)pucTxBuff, (const void *)pucRxBuff, FULL_ID_LENGTH + 4);
 				pucTxBuff[0] = ID_EXCHANGE_STEP_3;
@@ -379,8 +392,8 @@ protected:
 
 				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
 					if(_psID->pcID[i] != pucRxBuff[i + 1]){
-						BUSDBG_UPP("[ID_YODA_STEP_2] Nesedi overovane full ID, zahazuju data (!= 1pckt), i=%d, tj:\n", i);
-						BUSDBG_UPP("[ID_YODA_STEP_2] get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
+						BUSDBG_UPP("Nesedi overovane full ID, zahazuju data (!= 1pckt), i=%d, tj:\n", i);
+						BUSDBG_UPP("get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
 
 						psDevList->remove_device((char *) _psID->pcID);	// Odeberu drive pridany device
 						return;

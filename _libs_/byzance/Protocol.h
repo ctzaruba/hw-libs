@@ -70,14 +70,22 @@ typedef struct DataStruct{
     uint32_t	ulRxBuffSize;	// Aktualni delka hlavniho DATA RxBufferu (= celkova kapacita bufferu, ne obsazenost).
 
     // Pointery na function pointer callbacky.
- 	// Volani interne uvnitr tridy:
-	// 		pfRxFinishedSystem_function_pointer.call(8);
-	// Registrace callbacku mimo tridu:
-	//		instance->attach_RxFinished(this, &NazevTridy::JmenoFukce);
-	FunctionPointerArg1<void, DataTypes> pfRxFinishedSystem_function_pointer;
-	FunctionPointerArg1<void, DataTypes> pfTxFinishedSystem_function_pointer;
-	FunctionPointerArg1<void, DataTypes> pfRxLongPartSystem_function_pointer;
+  	// Volani interne uvnitr tridy:
+ 	// 		pfRxFinishedSystem_function_pointer.call(8);
+ 	// Registrace callbacku mimo tridu:
+ 	//		instance->attach_RxFinished(this, &NazevTridy::JmenoFukce);
+ 	//FunctionPointerArg1<void, DataTypes> pfRxFinishedSystem_function_pointer;
+ 	//FunctionPointerArg1<void, DataTypes> pfTxFinishedSystem_function_pointer;
+ 	//FunctionPointerArg1<void, DataTypes> pfRxLongPartSystem_function_pointer;
 
+ 	Callback<void(DataTypes)> pfRxFinishedSystem_function_pointer;
+ 	Callback<void(DataTypes)> pfTxFinishedSystem_function_pointer;
+ 	Callback<void(DataTypes)> pfRxLongPartSystem_function_pointer;
+
+
+ 	// warning: 'mbed::FunctionPointerArg1<R, A1>::FunctionPointerArg1(R (*)(A1))
+ 	// [with R = void; A1 = DataTypes]' is deprecated: FunctionPointerArg1<R, A> has been
+ 	// replaced by Callback<R(A)>
 
     // Promenne pro asynchronni zpracovani pozadavku na odesilani dat.
     uint8_t		ucCmdProc;
@@ -793,13 +801,14 @@ private:
 				BUSDBG("Poruseny pckt, continue\n");
 				uc_demaged_cntr++;
 
+				// Po x poruseneych pcktech smazu buffery (zacnu tvorit pckty od prvniho bytu).
 				if(uc_demaged_cntr >= TIMEOUT_ATTEMPT_CNT/3){
 					// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
 					clear_rx_pckt_buff();
 				}
 				continue;	// Tento je vadny, pokracuju dalsim.
 			}
-			uc_demaged_cntr = 0;
+			uc_demaged_cntr = 0;	// Pckt mel validni CRC, vymazu pocitadlo poskozenych pcktu.
 
 			BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d\n", p_pckt_work->pckt.bSrcID, p_pckt_work->pckt.bDestID, *sItf.psMyShortID, get_pckt_cntr(p_pckt_work));
 
@@ -823,7 +832,6 @@ private:
 					sData.lLastValidAckNum = iPom;				// Ulozim si cislo potvrzeneho pcktu.
 					_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
 					_bus->template sPckt.usTxAckEveryCntr = 0;	// TX cntr - vynuluji citac pro vyslani vice pcktu v davce (ACK po N pcktech)
-
 					sData.uiTxAttemptCntr = 0;					// Vynuluji pocitadlo nepovedenych pokusu.
 
 					_tout->lLastAck = _tout->read_ms();

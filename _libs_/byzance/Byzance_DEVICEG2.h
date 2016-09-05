@@ -25,7 +25,7 @@
 #include <string>
 
 // todo: možná taky vyhodit
-//class ByzanceSerializer;
+class ProtocolBus;
                                      
 class Byzance {
 
