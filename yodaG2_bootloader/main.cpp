@@ -4,9 +4,9 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)6
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)7
 
-#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	5000
+#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
 // adresa, kde bude začínat samotný program
 #ifndef APPLICATION_ADDRESS
@@ -142,9 +142,8 @@ int main() {
 	pc.baud(115200);
 
 	external_spiflash spi_settings;
-	// 84MHz because MCU speed is 168 MHz;
 	// maximum frequency for ext memory is 108 MHz
-	spi_settings.speed	 		= 84000000;
+	spi_settings.speed	 		= 21000000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
 	spi_settings.memCap 		= 0x17;
@@ -290,7 +289,7 @@ int main() {
 			// zase zapnu ledku
 			ledRed = 1;
 
-			pc.printf("* Mode: COMMANDS\t");
+			pc.printf("* Mode: COMMANDS\n");
 
 			pc.printf("Now you can type serial commands.\n");
 			pc.printf("Type 'help' for help\n");
@@ -312,14 +311,14 @@ int main() {
 
 		} else if(mode == BOOTLOADER_MODE_RESTORE){
 			if(bootloader_report){
-				pc.printf("Mode: RESTORE\n");
+				pc.printf("* Mode: RESTORE\n");
 			}
 		}
 
 	} else {
 		mode = BOOTLOADER_MODE_FLASH;
 		if(bootloader_report){
-			pc.printf("Mode: FLASH\n");
+			pc.printf("* Mode: FLASH\n");
 		}
 	}
 
