@@ -12,7 +12,7 @@ public:
 protected:
     const char* _name;
     float _lastValue = 0.0f;
-    FunctionPointerArg1<void, float> _function;
+    Callback<void(float)> _function;
 };
 
 #endif

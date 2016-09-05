@@ -136,9 +136,9 @@ private:
 
     NRF905_StatusTypeDef  NRF905_status = NRF905_SLEEP;
 
-    FunctionPointerArg1<void, NRF905_packet> data_ready_function_pointer;
-    FunctionPointerArg1<void, void> address_match_function_pointer;
-    FunctionPointerArg1<void, void> carrier_detect_function_pointer;
+    Callback<void(NRF905_packet)> data_ready_function_pointer;
+    Callback<void(void)> address_match_function_pointer;
+    Callback<void(void)> carrier_detect_function_pointer;
 
     void dr_interrupt(void);
     void am_interrupt(void);

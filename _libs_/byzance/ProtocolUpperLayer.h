@@ -47,7 +47,7 @@ typedef struct IDStruct{
 	Callback<void(char*)> pfCallbackNewDevFound;
 #else
 	//FunctionPointerArg1<void, int16_t>	connection_change_function_pointer;
-	Callback<void(int16_t)> pfCallbackNewDevFound;
+	Callback<void(int16_t)> connection_change_function_pointer;
 #endif
 }IDStructTypeDef;
 
