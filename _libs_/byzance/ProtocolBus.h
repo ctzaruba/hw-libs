@@ -130,7 +130,7 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t send_bin(uint32_t uiLength, uint16_t usShortID){
+	void send_bin(uint32_t uiLength, uint16_t usShortID){
     	_p_bus_rs485->send_bin(uiLength, usShortID);
     	_p_bus_wrls->send_bin(uiLength, usShortID);
     }
