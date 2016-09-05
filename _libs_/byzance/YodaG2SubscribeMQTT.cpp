@@ -62,7 +62,7 @@ void YodaG2SubscribeMQTT::subscribe(){
 	sprintf(commandTopic, "yoda_%s/command_in/#", Byzance::_fullID);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", commandTopic);
 	do{
-		rc = Byzance::_client->subscribe(commandTopic, MQTT::QOS1, &Byzance::mqtt_packet_process);
+		rc = Byzance::_client->subscribe(commandTopic, MQTT::QOS1, &Byzance::mqtt_packet_received);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
@@ -76,7 +76,7 @@ void YodaG2SubscribeMQTT::subscribe(){
 	snprintf(settingsTopic, sizeof(settingsTopic), "yoda_%s/settings_in/+", Byzance::_fullID);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", settingsTopic);
 	do{
-		rc = Byzance::_client->subscribe(settingsTopic, MQTT::QOS1, &Byzance::mqtt_packet_process);
+		rc = Byzance::_client->subscribe(settingsTopic, MQTT::QOS1, &Byzance::mqtt_packet_received);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);
@@ -91,7 +91,7 @@ void YodaG2SubscribeMQTT::subscribe(){
 	snprintf(infoTopic, sizeof(infoTopic), "yoda_%s/info_in/+", Byzance::_fullID);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", infoTopic);
 	do{
-		rc = Byzance::_client->subscribe(infoTopic, MQTT::QOS1, &Byzance::mqtt_packet_process);
+		rc = Byzance::_client->subscribe(infoTopic, MQTT::QOS1, &Byzance::mqtt_packet_received);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);

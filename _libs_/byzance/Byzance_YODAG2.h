@@ -47,6 +47,7 @@
 //#include "ProtocolBasePcktBuff.h"
 
 #include "support_functions.h"
+#include "MqttBuffer.h"
 
 
 /*
@@ -124,6 +125,9 @@ public:
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
 
+    static MqttBuffer *_incomming_mqtt_buffer;
+    static MqttBuffer *_outcomming_mqtt_buffer;
+
     static void attach_new_device(void (*function)(char *));
 
     // todo: toto má přejít do Commands třídy
@@ -143,7 +147,9 @@ public:
     static void mqtt_debug_arrived(MQTT::MessageData& md);
     static void mqtt_device_topic(MQTT::MessageData& md);
 
-    static void mqtt_packet_process(MQTT::MessageData& md);
+    static void mqtt_packet_received(MQTT::MessageData& md);
+
+    static void mqtt_packet_process();
 
 
 

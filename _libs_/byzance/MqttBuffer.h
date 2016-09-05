@@ -22,7 +22,7 @@
 #endif
 
 struct message_struct {
-   string topic_name;
+   string topic;
    string payload;
 };
 
