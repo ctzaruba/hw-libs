@@ -8,13 +8,10 @@
 #ifndef BYZANCE_PROTOCOLBUS_H_
 #define BYZANCE_PROTOCOLBUS_H_
 
-#include "Byzance_YODAG2.h"
-
 #include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
 #include "DevList.h"
-#include "PinNames.h"
 
 
 
@@ -61,7 +58,7 @@ public:
 			_s_my_short_id = SHORT_ID_DEV_DEF;
 
 			_p_bus_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &_s_my_short_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
-
+			BYZANCE_UNUSED_ARG(_extmem);
 		#elif defined(TARGET_BYZANCE_WRLSKITG2)
 			_s_my_short_id = SHORT_ID_DEV_DEF;
 
@@ -71,11 +68,10 @@ public:
 
 			//NRF905       (mosi,  miso,  sck,   csn,   ce,   pwr,  txe,  dr,    am = NC, cd = NC);
 			_p_bus_wrls = new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_s_my_short_id); // WRLSKIT
+			BYZANCE_UNUSED_ARG(_extmem);
 		#endif
+
 	}
-
-
-
 
 
 
@@ -97,8 +93,6 @@ public:
 			Thread::wait(1);
 		}
 	}
-
-
 
 
 
@@ -235,6 +229,10 @@ public:
 
 
 
+
+	/**
+	 * Vraci Short ID zarizeni, od ktereho jsou prijata posledni data. Tzn. je to Short ID odesialtele posledni dorucene zpravy.
+	 */
 	uint16_t get_src_short_id(void){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			if(_p_bus_rs485->_protocol->get_rx_flag() != 0){
@@ -250,12 +248,23 @@ public:
 	}
 
 
+	/**
+	 * Vraci short ID daneho zarizeni.
+	 * Pokud dany Device nema jeste prirazeno Short ID, vraci se vychozi vychozi hodnota pro Device.
+	 * Yoda ma take svuj Short ID, je vsak pevne definovany (ProtocolDefinitions.h).
+	 *
+	 * Stav pripojeni Device lze zjistit fci is_connected().
+	 */
 	uint16_t get_my_short_id(void){
 		return _s_my_short_id;
 	}
 
 
 
+	/**
+	 * Funkce pro navazani uzivatelskeho callbacku.
+	 * Callback je zavolan po uspesnem dokonceni prijmu dat po sbernici.
+	 */
 	void attach_rx_finished(void (*pfCb)(void)){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			_p_bus_rs485->AttachRxFinished(pfCb);
@@ -267,6 +276,11 @@ public:
 		#endif
 	}
 
+
+	/**
+	 * Funkce pro navazani uzivatelskeho callbacku.
+	 * Callback je zavolan po uspesnem dokonceni odesilani dat po sbernici.
+	 */
     void attach_tx_finished(void (*pfCb)(void)){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			_p_bus_rs485->AttachTxFinished(pfCb);
@@ -279,6 +293,12 @@ public:
     }
 
 
+	/**
+	 * Funkce pro navazani uzivatelskeho callbacku.
+	 * Callback je zavolan po prijeti prvniho packetu po sbernici a zjisteni,
+	 * ze se data nevejdou do bufferu. Pote jsou data uzivateli predavana postupne a
+	 * kazda cast dat je vyzvednutelna funkci navazanou v callbacku attach_rx_long_data_part.
+	 */
     void attach_rx_long_data(void (*pfCb)(void)){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			_p_bus_rs485->AttachRxLongData(pfCb);
@@ -291,6 +311,10 @@ public:
     }
 
 
+    /**
+	 * Funkce pro navazani uzivatelskeho callbacku.
+	 * Callback je zavolan pri prijmu casti dlouhych dat (viz attach_rx_long_data)
+     */
     void attach_rx_long_data_part(void (*pfCb)(void)){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			_p_bus_rs485->AttachRxLongPart(pfCb);
@@ -304,6 +328,10 @@ public:
 
 
 
+    /**
+	 * Funkce pro navazani uzivatelskeho callbacku.
+	 * Callback je zavolan kdyz dojde k prepsani nevyzvednutych dat novymi daty.
+     */
     void attach_overflow(void (*pfCb)(void)){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			_p_bus_rs485->AttachOverFlow(pfCb);
@@ -316,6 +344,10 @@ public:
     }
 
 
+    /**
+	 * Funkce pro navazani uzivatelskeho callbacku.
+	 * Callback je zavolan po opakovane neuspesnem odeslani dat.
+     */
     void attach_tx_failed(void (*pfCb)(void)){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			_p_bus_rs485->AttachTxFailed(pfCb);
@@ -328,11 +360,20 @@ public:
     }
 
 
+    /**
+	 * Funkce pro navazani uzivatelskeho callbacku.
+	 * Callback je zavolan, kdyz v Yodovi uspesne skonci enumerace a je pridano nove zarizeni,
+     */
 	#if defined(TARGET_BYZANCE_YODAG2)
     void attach_new_device_found(void (*pfCb)(char *)){
 		_p_bus_rs485->AttachNewDevFound(pfCb);
 		_p_bus_wrls->AttachNewDevFound(pfCb);
     }
+
+    /**
+	 * Funkce pro navazani uzivatelskeho callbacku.
+	 * Callback je zavolan, kdyz v Device uspesne skonci enumerace. Do budoucna bude informovat i o odpojeni Device.
+     */
     #elif defined(TARGET_BYZANCE_BUSKITG2)
     void attach_connection_change(void (*pfCb)(int16_t)){
 		_p_bus_rs485->AttachConnectionChange(pfCb);
