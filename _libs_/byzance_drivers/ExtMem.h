@@ -2,7 +2,7 @@
 #define EXTMEM_H
  
 #include "mbed.h"
-#include "spi_flash_mbed.h"
+#include "SpiFlash.h"
 //#include "extmem_config.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -70,7 +70,7 @@ class ExtMem{
 
 	protected:
 
-		static SPIFLASH *_extflash;
+		static SpiFlash *_extflash;
 
 		static external_spiflash *_spi_settings;
 		static external_i2ceeprom *_i2c_settings;
@@ -79,6 +79,8 @@ class ExtMem{
 		static char *_subsector_buffer;
   
 	private:
+
+		static bool _initialized;
   
 		// constructor and destructor is private, because this is static class
 		ExtMem(){};

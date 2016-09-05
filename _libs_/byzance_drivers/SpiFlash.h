@@ -1,5 +1,5 @@
-#ifndef SPI_FLASH_MBED_H
-#define SPI_FLASH_MBED_H
+#ifndef SPIFLASH_H
+#define SPIFLASH_H
  
 #include "mbed.h"
 
@@ -46,7 +46,7 @@ COMPATIBLE COMMANDS
 * No write restrictions are implemented, the memory also should not
 * have write restrictions enabled, this is factory default.
 */
-class SPIFLASH {
+class SpiFlash {
 public:
  
 /** Constructor
@@ -56,7 +56,7 @@ public:
 * @param sclk - Sclk pin to be used
 * @param cs - CS pin to be used
 */
-SPIFLASH(PinName mosi, PinName miso, PinName sclk, PinName cs, uint32_t frequency);
+SpiFlash(PinName mosi, PinName miso, PinName sclk, PinName cs, uint32_t frequency);
  
 /** Checks if communication with the device functions
 *
@@ -90,32 +90,40 @@ void write(int address, char *buffer, int length, bool block = true);
 * @param address - address in the sector that needs to be erased 
 * @param block - true (default) to block until erasing is finished 
 */
-void eraseSubsector(int address, bool block = true);
+void erase_subsector(int address, bool block = true);
  
 /** Erase a sector (64KB)
 *
 * @param address - address in the block that needs to be erased 
 * @param block - true (default) to block until erasing is finished 
 */
-void eraseSector(int address, bool block = true);
+void erase_sector(int address, bool block = true);
  
 /** Erase the entire chip
 * 
 * @param block - true (default) to block until erasing is finished 
 */
-void eraseChip(bool block = true);
+void erase_chip(bool block = true);
  
 /** Check if writing/erasing is being performed
 *
 * @return - true if busy, false if idle
 */
-bool isBusy( void );
+bool is_busy( void );
 
-void setWriteEnable( void );
+/** Enable/disable write
+*
+* @return - none
+*/
+void set_write_enable(bool enable);
  
 private:
 
-char getStatus( void );
+/** Determine status
+*
+* @return - none
+*/
+char get_status( void );
 
 SPI flash_spi;
 DigitalOut flash_cs;

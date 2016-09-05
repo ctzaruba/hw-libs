@@ -3,12 +3,14 @@
 
 #if defined(TARGET_BYZANCE_YODAG2)
 
-SPIFLASH			*ExtMem::_extflash;
+SpiFlash			*ExtMem::_extflash;
 external_spiflash	*ExtMem::_spi_settings;
 external_i2ceeprom	*ExtMem::_i2c_settings;
 
 Extmem_TypeDef		ExtMem::_memtype;
 char				*ExtMem::_subsector_buffer;
+
+bool				ExtMem::_initialized;
  
 /**
   * @brief  Initialization of external memory
@@ -23,10 +25,12 @@ char ExtMem::init(struct external_spiflash *settings){
 	if(_spi_settings==NULL) return 1; // malloc failed
 	memcpy(_spi_settings, settings, sizeof(external_spiflash));
 
-	_extflash = new SPIFLASH(settings->spi_mosi, settings->spi_miso, settings->spi_sck, settings->spi_csn, settings->speed);
+	_extflash = new SpiFlash(settings->spi_mosi, settings->spi_miso, settings->spi_sck, settings->spi_csn, settings->speed);
 
 	ExtMem::_subsector_buffer = (char*)malloc(4096);
 	if(ExtMem::_subsector_buffer == NULL) return 2;
+
+	_initialized = 1;
 
 	return 0;
 }
@@ -37,8 +41,8 @@ char ExtMem::init(struct external_spiflash *settings){
   * @param  offset
   * @param  *data
   * @param  size
-  * @retval 0 - ok
-  * 		1 - error
+  * @retval ==0 - ok
+  * 		!=0 - error
   */
 char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
 
@@ -53,6 +57,9 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	// pokud je parametr "erase" nastavený na 1,
 	// tato funkce počítá s tím, že už místo bylo předmazáno někdy předtím
 	// a zapisuje po STRÁNKÁCH (je to mnohem rychlejší)
+
+	// not initialized
+	if(!_initialized) return 33;
 
 	uint32_t i = 0;
 	uint32_t j = 0;
@@ -124,7 +131,7 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 					_extflash->read(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
 				}
 
-				_extflash->eraseSubsector(zacatek_zapisu);
+				_extflash->erase_subsector(zacatek_zapisu);
 
 				nahrazeni_zacatek = zacatek_zapisu - calculate_subsector_begin(zacatek_zapisu);
 
@@ -178,6 +185,9 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
 	// page = nejmenší jednotka, která jde ZAPSAT, např. 256 B
 
 	// blok = moje univerzální označení pro stránku, nebo subsektor
+
+	// not initialized
+	if(!_initialized) return 33;
 
 	uint32_t i = 0;
 
@@ -251,7 +261,10 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
   * 		1 - error
   */
 char ExtMem::erase(void){
-	_extflash->eraseChip();
+	// not initialized
+	if(!_initialized) return 33;
+
+	_extflash->erase_chip();
 	return 0;
 }
 
@@ -264,10 +277,13 @@ char ExtMem::erase(void){
   */
 char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 
+	// not initialized
+	if(!_initialized) return 33;
+
 	uint32_t i = 0;
 
 	for(i = 0; i<counter; i++){
-		_extflash->eraseSubsector((start_index + i)*_spi_settings->subsector_size);
+		_extflash->erase_subsector((start_index + i)*_spi_settings->subsector_size);
 	}
 
 	return 0;
@@ -281,10 +297,14 @@ char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
   * 		1 - error
   */
 char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
+
+	// not initialized
+	if(!_initialized) return 33;
+
 	uint32_t i = 0;
 
 	for(i = 0; i<counter; i++){
-		_extflash->eraseSector((start_index + i)*_spi_settings->sector_size);
+		_extflash->erase_sector((start_index + i)*_spi_settings->sector_size);
 	}
 
 	return 0;
@@ -293,9 +313,13 @@ char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 /**
   * @brief  This function calculates index of the flash subsector belonging to given address
   * @param  address
-  * @retval index
+  * @retval index or NULL if not initialized
   */
 uint32_t ExtMem::calculate_subsector_index(uint32_t address){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	uint32_t index = 0;
 
 	// zjistí, v jakém subsektoru se adresa nachází
@@ -307,9 +331,13 @@ uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 /**
   * @brief  This function calculates index of the flash sector belonging to given address
   * @param  address
-  * @retval index
+  * @retval index or NULL if not initialized
   */
 uint32_t ExtMem::calculate_sector_index(uint32_t address){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	uint32_t index = 0;
 
 	// zjistí, v jakém subsektoru se adresa nachází
@@ -321,9 +349,13 @@ uint32_t ExtMem::calculate_sector_index(uint32_t address){
 /**
   * @brief  This function calculates index of the flash page belonging to given address
   * @param  address
-  * @retval index
+  * @retval index or NULL if not initialized
   */
 uint32_t ExtMem::calculate_page_index(uint32_t address){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	uint32_t index = 0;
 
 	// zjistí, v jakém subsektoru se adresa nachází
@@ -335,54 +367,78 @@ uint32_t ExtMem::calculate_page_index(uint32_t address){
 /**
   * @brief  This function calculates begin of the flash subsector belonging to given address
   * @param  address
-  * @retval subsector begin
+  * @retval subsector begin or NULL if not initialized
   */
 inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	return ((address/(_spi_settings->subsector_size))*_spi_settings->subsector_size);
 }
 
 /**
   * @brief  This function calculates begin of the flash sector belonging to given address
   * @param  address
-  * @retval sector begin
+  * @retval sector begin or NULL if not initialized
   */
 inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	return ((address/(_spi_settings->sector_size)*_spi_settings->sector_size));
 }
 
 /**
   * @brief  This function calculates begin of the flash page belonging to given address
   * @param  address
-  * @retval page begin
+  * @retval page begin or NULL if not initialized
   */
 inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	return ((address/(_spi_settings->page_size)*_spi_settings->page_size));
 }
 
 /**
   * @brief  This function determines subsector size of flash memory
   * @param  none
-  * @retval subsector size in bytes
+  * @retval subsector size in bytes or NULL if not initialized
   */
 uint32_t ExtMem::get_subsector_size(void){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	return _spi_settings->subsector_size;
 }
 
 /**
   * @brief  This function determines sector size of flash memory
   * @param  none
-  * @retval sector size in bytes
+  * @retval sector size in bytes or NULL if not initialized
   */
 uint32_t ExtMem::get_sector_size(void){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	return _spi_settings->sector_size;
 }
 
 /**
   * @brief  This function determines page size of flash memory
   * @param  none
-  * @retval page size in bytes
+  * @retval page size in bytes or NULL if not initialized
   */
 uint32_t ExtMem::get_page_size(void){
+
+	// not initialized
+	if(!_initialized) return NULL;
+
 	return _spi_settings->page_size;
 }
 
@@ -393,6 +449,9 @@ uint32_t ExtMem::get_page_size(void){
   * 		1 - error
   */
 bool ExtMem::check_ok(void){
+
+	// not initialized
+	if(!_initialized) return 1;
 
 	char manID = 0;
 	char memType = 0;
