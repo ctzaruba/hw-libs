@@ -72,6 +72,8 @@ class ByzanceSerializer;
 
 class SerialProtocol;
 class WirelessProtocol;
+class ProtocolBus;
+
 class EthernetInterface;
 
 class Byzance {
