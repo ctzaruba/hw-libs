@@ -70,14 +70,22 @@ typedef struct DataStruct{
     uint32_t	ulRxBuffSize;	// Aktualni delka hlavniho DATA RxBufferu (= celkova kapacita bufferu, ne obsazenost).
 
     // Pointery na function pointer callbacky.
- 	// Volani interne uvnitr tridy:
-	// 		pfRxFinishedSystem_function_pointer.call(8);
-	// Registrace callbacku mimo tridu:
-	//		instance->attach_RxFinished(this, &NazevTridy::JmenoFukce);
-	FunctionPointerArg1<void, DataTypes> pfRxFinishedSystem_function_pointer;
-	FunctionPointerArg1<void, DataTypes> pfTxFinishedSystem_function_pointer;
-	FunctionPointerArg1<void, DataTypes> pfRxLongPartSystem_function_pointer;
+  	// Volani interne uvnitr tridy:
+ 	// 		pfRxFinishedSystem_function_pointer.call(8);
+ 	// Registrace callbacku mimo tridu:
+ 	//		instance->attach_RxFinished(this, &NazevTridy::JmenoFukce);
+ 	//FunctionPointerArg1<void, DataTypes> pfRxFinishedSystem_function_pointer;
+ 	//FunctionPointerArg1<void, DataTypes> pfTxFinishedSystem_function_pointer;
+ 	//FunctionPointerArg1<void, DataTypes> pfRxLongPartSystem_function_pointer;
 
+ 	Callback<void(DataTypes)> pfRxFinishedSystem_function_pointer;
+ 	Callback<void(DataTypes)> pfTxFinishedSystem_function_pointer;
+ 	Callback<void(DataTypes)> pfRxLongPartSystem_function_pointer;
+
+
+ 	// warning: 'mbed::FunctionPointerArg1<R, A1>::FunctionPointerArg1(R (*)(A1))
+ 	// [with R = void; A1 = DataTypes]' is deprecated: FunctionPointerArg1<R, A> has been
+ 	// replaced by Callback<R(A)>
 
     // Promenne pro asynchronni zpracovani pozadavku na odesilani dat.
     uint8_t		ucCmdProc;

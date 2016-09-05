@@ -43,9 +43,11 @@ typedef struct IDStruct{
 	uint8_t		ucExchangeComplete;
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	FunctionPointerArg1<void, char*> 	pfCallbackNewDevFound;
+	//FunctionPointerArg1<void, char*> 	pfCallbackNewDevFound;
+	Callback<void(char*)> pfCallbackNewDevFound;
 #else
-	FunctionPointerArg1<void, int16_t>	connection_change_function_pointer;
+	//FunctionPointerArg1<void, int16_t>	connection_change_function_pointer;
+	Callback<void(int16_t)> pfCallbackNewDevFound;
 #endif
 }IDStructTypeDef;
 
