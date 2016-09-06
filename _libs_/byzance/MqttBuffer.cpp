@@ -83,6 +83,8 @@ char MqttBuffer::size(uint32_t *size){
 	_locked = true;
 	*size = _msg_list.size();
 	_locked = false;
+
+	return MQTT_BUFFER_OK;
 }
 
 /**
@@ -97,6 +99,8 @@ char MqttBuffer::clear(){
 	_locked = true;
 	_msg_list.clear();
 	_locked = false;
+
+	return MQTT_BUFFER_OK;
 }
 
 #endif
