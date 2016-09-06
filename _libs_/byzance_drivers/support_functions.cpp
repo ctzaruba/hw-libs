@@ -161,11 +161,14 @@ void convert_protocol_to_mqtt(char * result_topic_name, uint16_t * result_topic_
 
 	strcpy(result_topic_name, input_pre_topic_name);							// Prvni cast topicu (Full ID yody atp).
 	strncat(result_topic_name, (const char *) &input_data[4], usTopicLen);		// Pripojim cast topicu z device.
+	*result_topic_len = strlen(result_topic_name);								// Spocitam delku.
+	*result_topic_len =  *result_topic_len > MQTT_MAX_TOPIC_SIZE ? MQTT_MAX_TOPIC_SIZE : *result_topic_len;	// Delku si overim na max. velikost.
 
 	// Vytvorim payload.
 	memcpy(result_payload, &input_data[4 + usTopicLen + 1], usPayloadLen);		// +1, ptz mezi topicName a payload je '\0'
 	result_payload[usPayloadLen] = '\0';
-	*result_payload_len = usPayloadLen;	// Predam delku dat v payloadu.
+	*result_payload_len = usPayloadLen;											// Predam delku dat v payloadu.
+	*result_payload_len =  *result_payload_len > MQTT_MAX_PAYLOAD_SIZE ? MQTT_MAX_PAYLOAD_SIZE : *result_payload_len;	// Delku si overim na max. velikost.
 }
 
 
