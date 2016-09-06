@@ -86,9 +86,9 @@ public:
 
 
 		// Navazani callbacku, ktere filtruji udalosti na systemove a uzivatelske.
-		_protocol->AttachRxFinished(this, &ProtocolUpperLayer::callback_main_rx_finished);
-		_protocol->AttachTxFinished(this, &ProtocolUpperLayer::callback_main_tx_finished);
-		_protocol->AttachRxLongPart(this, &ProtocolUpperLayer::callback_main_rx_long_data_part);
+		_protocol->AttachRxFinished(this, &ProtocolUpperLayer::callback_core_rx_finished);
+		_protocol->AttachTxFinished(this, &ProtocolUpperLayer::callback_core_tx_finished);
+		_protocol->AttachRxLongPart(this, &ProtocolUpperLayer::callback_core_rx_long_data_part);
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		_intmem->init();
@@ -172,8 +172,8 @@ protected:
 	/**
 	 * Hlavni TX finished callback (pro filtrovani systemovych a uziv. callbacku)
 	 */
-    void callback_main_tx_finished(DataTypes ucType){
-    	BUSDBG_UPP("[CallbackMainTxFinished] ucType=%d\n", (uint8_t) ucType);
+    void callback_core_tx_finished(DataTypes ucType){
+    	BUSDBG_UPP("[callback_core_tx_finished] ucType=%d\n", (uint8_t) ucType);
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
     	switch (ucType) {
@@ -200,8 +200,8 @@ protected:
 	/**
 	 * Hlavni RX finished callback (pro filtrovani systemovych a uziv. callbacku)
 	 */
-    void callback_main_rx_finished(DataTypes ucType){
-    	BUSDBG_UPP("[CallbackMainRxFinished] ucType=%d\n", (uint8_t) ucType);
+    void callback_core_rx_finished(DataTypes ucType){
+    	BUSDBG_UPP("[callback_core_rx_finished] ucType=%d\n", (uint8_t) ucType);
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
     	switch (ucType) {
@@ -236,7 +236,7 @@ protected:
     /**
 	 * Hlavni RX long data PART callback (pro filtrovani systemovych a uziv. callbacku)
 	 */
-	void callback_main_rx_long_data_part(DataTypes ucType){
+	void callback_core_rx_long_data_part(DataTypes ucType){
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
 		switch (ucType) {
 			// Bezna data, obsluhu necham na uzivateli.
