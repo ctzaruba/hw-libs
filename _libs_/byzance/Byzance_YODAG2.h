@@ -61,7 +61,7 @@
 /*
  * vypíše příchozí nebo odchozí json do konzole
  */
-#define ENABLE_JSON_CONSOLE							0
+#define ENABLE_JSON_CONSOLE							1
 
 /*
  * vypíše mqtt topic, do kterého to skočilo do konzole
@@ -137,22 +137,22 @@ public:
     /*
      * Byzance MQTT messages callbacks; TODO protected, nebo s tím něco udělat
      */
+    /*
     static void mqtt_digital_inputs_message_arrived(MQTT::MessageData& md);
     static void mqtt_analog_inputs_message_arrived(MQTT::MessageData& md);
     static void mqtt_message_inputs_message_arrived(MQTT::MessageData& md);
+    */
 
     /*
      * MQTT topic match callbacks; TODO protected, nebo s tím něco udělat
      */
-    static void mqtt_debug_arrived(MQTT::MessageData& md);
+    //static void mqtt_debug_arrived(MQTT::MessageData& md);
     static void mqtt_device_topic(MQTT::MessageData& md);
 
     static void mqtt_packet_received(MQTT::MessageData& md);
 
-    static void mqtt_packet_process();
-
-
-
+    static void mqtt_process_incomming_json(message_struct *msg);
+    static void mqtt_process_incomming_data(message_struct *msg);
 
 protected:
 

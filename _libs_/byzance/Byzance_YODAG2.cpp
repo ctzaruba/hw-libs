@@ -246,11 +246,9 @@ void Byzance::analog_output_set_value(const char *name, float value) {
 void Byzance::message_output_set_value(const char *name, ByzanceSerializer* serializer) {
 	char 				buffer[MQTT_MAX_SINGLE_BUFF];
 	message_struct 		msg;
-
 	snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "yoda_%s/message_out/%s", Byzance::_fullID, name);
 	msg.topic = buffer;
-	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "FIXME ByzanceSerializer* serializer - co to je, jak to funguje?");
-	msg.payload = buffer;
+	msg.payload.assign(serializer->getValue(), serializer->getValueLen());
 	_outcomming_mqtt_buffer->add_message(msg);
 
 	BYZANCE_UNUSED_ARG(serializer);
@@ -347,12 +345,88 @@ void Byzance::mqtt_thread() {
 				ByzanceLogger::debug("client: is connected\n");
 				#endif
 
-				mqtt_packet_process();
+				uint32_t buffer_size;
+				char rc;
 
-				rc = Byzance::_client->yield(1000);
+				/*
+				 * VYŘIZOVÁNÍ NEODESLANÝCH ZPRÁV
+				 */
+				rc = _outcomming_mqtt_buffer->size(&buffer_size);
+				ByzanceLogger::info("... outcomming rc=%d, size=%d\n", rc, buffer_size);
+
+				while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
+					ByzanceLogger::info(">>> Vyrizuju odchozi MQTT zpravu\n");
+
+					message_struct msg;
+					_outcomming_mqtt_buffer->get_message(&msg);
+
+					Byzance::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
+
+					rc = _outcomming_mqtt_buffer->size(&buffer_size);
+				}
+
+
+				/*
+				 * VYŘIZOVÁNÍ PŘIJATÝCH ZPRÁV
+				 */
+				rc = _incomming_mqtt_buffer->size(&buffer_size);
+				ByzanceLogger::info("... incomming rc=%d, size=%d\n", rc, buffer_size);
+
+				while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
+					ByzanceLogger::info(">>> Vyrizuju prichozi MQTT zpravu\n");
+
+					message_struct msg;
+					_incomming_mqtt_buffer->get_message(&msg);
+
+					// zjistí se, do jakého topicu zpráva patří a pošle se tam
+					std::size_t pos;
+
+					// command_in
+					pos=msg.topic.find("command_in/");
+					if (pos!=std::string::npos){
+						mqtt_process_incomming_json(&msg);
+					}
+
+					// settings_in
+					pos=msg.topic.find("settings_in/");
+					if (pos!=std::string::npos){
+						mqtt_process_incomming_json(&msg);
+					}
+
+					// info_in
+					pos=msg.topic.find("info_in/");
+					if (pos!=std::string::npos){
+						mqtt_process_incomming_json(&msg);
+					}
+
+					// analog_in
+					pos=msg.topic.find("analog_in/");
+					if (pos!=std::string::npos){
+						mqtt_process_incomming_data(&msg);
+					}
+
+					// digital_in
+					pos=msg.topic.find("digital_in/");
+					if (pos!=std::string::npos){
+						mqtt_process_incomming_data(&msg);
+					}
+
+					// message_in
+					pos=msg.topic.find("message_in/");
+					if (pos!=std::string::npos){
+						mqtt_process_incomming_data(&msg);
+					}
+
+					rc = _incomming_mqtt_buffer->size(&buffer_size);
+				}
+
+				/*
+				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
+				 */
+				rc = Byzance::_client->yield(100);
 
 				// docasne, aby to nespadlo po shozeni klienta
-				Thread::wait(100);
+				//Thread::wait(100);
 
 			} else {
 
@@ -501,6 +575,7 @@ void Byzance::http_thread() {
 
 }
 
+/*
 void Byzance::mqtt_digital_inputs_message_arrived(MQTT::MessageData& md) {
     MQTT::Message &message = md.message;
     ByzanceLogger::debug("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
@@ -524,7 +599,9 @@ void Byzance::mqtt_digital_inputs_message_arrived(MQTT::MessageData& md) {
         }
     }
 }
+*/
 
+/*
 void Byzance::mqtt_analog_inputs_message_arrived(MQTT::MessageData& md) {
     MQTT::Message &message = md.message;
     ByzanceLogger::debug("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
@@ -551,7 +628,9 @@ void Byzance::mqtt_analog_inputs_message_arrived(MQTT::MessageData& md) {
         }
     }
 }
+*/
 
+/*
 void Byzance::mqtt_message_inputs_message_arrived(MQTT::MessageData& md) {
     MQTT::Message &message = md.message;
     ByzanceLogger::debug("Message arrived: qos %d, retained %d, dup %d, packetid %d\n", message.qos, message.retained, message.dup, message.id);
@@ -572,39 +651,71 @@ void Byzance::mqtt_message_inputs_message_arrived(MQTT::MessageData& md) {
         }
     }
 }
+*/
 
+/*
+ * Do tohoto callbacku skáče program automaticky, pokud něco přijde do jednoho z topiců viz níže
+ *
+ * - command_in
+ * - settings_in
+ * - info_in
+ *
+ * - analog_in
+ * - digital_in
+ * - message_in
+ *
+ * - debug_in
+ *
+ * Usekne se ze začátku prefix yoda_xxxxxxx/
+ * Funkce přidá příchozí zprávu do mqtt_bufferu mezi příchozí zprávy.
+ * Processing zprávy se pak dělá jindy, až má vlákno čas.
+ */
 void Byzance::mqtt_packet_received(MQTT::MessageData& md) {
 
-	string incomming_payload ((char*) md.message.payload, md.message.payloadlen);
-	string incomming_topic ((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
+	ByzanceLogger::info("message: arrived\n");
+	ByzanceLogger::debug("message: qos %d, retained %d, dup %d, packetid %d\n", md.message.qos, md.message.retained, md.message.dup, md.message.id);
 
-	message_struct msg;
-	msg.payload = incomming_payload;
-	msg.topic	= incomming_topic;
+	std::size_t pos;
+	string topic_pomocny;
 
-	int rc;
-	rc = _incomming_mqtt_buffer->add_message(msg);
-	if(rc){
-		ByzanceLogger::debug("Error while adding message (code=%d)\n", rc);
-	} else {
-		ByzanceLogger::debug("Added succesfully\n", rc);
+	topic_pomocny.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
+
+	// najde první lomítko
+	pos=topic_pomocny.find("/");
+	if (pos!=std::string::npos){
+		message_struct msg;
+
+		msg.topic = topic_pomocny.substr(pos+1);
+		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
+
+		ByzanceLogger::debug("message: topic=%s\n", msg.topic.c_str());
+
+		int rc;
+		rc = _incomming_mqtt_buffer->add_message(msg);
+		if(rc){
+			ByzanceLogger::debug("message: error while saving (code=%d)\n", rc);
+		} else {
+			ByzanceLogger::debug("message: added successfully\n", rc);
+		}
 	}
-
 }
 
-void Byzance::mqtt_packet_process(){
-
-	while(_incomming_mqtt_buffer->size()){
-
-		ByzanceLogger::debug("Nevyrizena prichozi zprava\n");
-
-		message_struct msg;
-		_incomming_mqtt_buffer->get_message(&msg);
+/*
+ * V této funkci se zpracovávají všechny zprávy z topiců
+ *
+ * - command_in
+ * - settings_in
+ * - info_in
+ *
+ * Protože v těchto topicích očekávám data ve formě JSONu
+ */
+void Byzance::mqtt_process_incomming_json(message_struct *msg){
 
 		// odchozí topic
 		string outcomming_topic_name;
 		outcomming_topic_name+="yoda_";
 		outcomming_topic_name+=Byzance::_fullID;
+		outcomming_topic_name+="/";
 
 		// příchozí data jsou zatím neurčitého typu
 		// později zvaliduju, jestli je to JSON objekt
@@ -616,7 +727,7 @@ void Byzance::mqtt_packet_process(){
 
 		// z příchozího payloadu si udělám string
 		string payload_incomming;
-		payload_incomming = msg.payload;
+		payload_incomming = msg->payload;
 
 		/*****************************************************
 		 *
@@ -660,39 +771,39 @@ void Byzance::mqtt_packet_process(){
 					// příchozí topic vypadá nějak takto:
 					// yoda_002600513533510B34353732/command_in/upload/start
 					string topic_incomming;
-					topic_incomming = msg.topic;
+					topic_incomming = msg->topic;
 
 					std::size_t pos;
 					string subtopic;
 
 					// command_in
-					pos=topic_incomming.find("/command_in/");
+					pos=topic_incomming.find("command_in/");
 					if (pos!=std::string::npos){
-						subtopic = topic_incomming.substr(pos + strlen("/command_in/"));
+						subtopic = topic_incomming.substr(pos + strlen("command_in/"));
 
-						outcomming_topic_name+="/command_out/";
+						outcomming_topic_name+="command_out/";
 						outcomming_topic_name+=subtopic;
 
 						YodaG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
 					}
 
 					// settings_in
-					pos=topic_incomming.find("/settings_in/");
+					pos=topic_incomming.find("settings_in/");
 					if (pos!=std::string::npos){
-						subtopic = topic_incomming.substr(pos + strlen("/settings_in/"));
+						subtopic = topic_incomming.substr(pos + strlen("settings_in/"));
 
-						outcomming_topic_name+="/settings_out/";
+						outcomming_topic_name+="settings_out/";
 						outcomming_topic_name+=subtopic;
 
 						YodaG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
 					}
 
 					// info_in
-					pos=topic_incomming.find("/info_in/");
+					pos=topic_incomming.find("info_in/");
 					if (pos!=std::string::npos){
-						subtopic = topic_incomming.substr(pos + strlen("/info_in/"));
+						subtopic = topic_incomming.substr(pos + strlen("info_in/"));
 
-						outcomming_topic_name+="/info_out/";
+						outcomming_topic_name+="info_out/";
 						outcomming_topic_name+=subtopic;
 
 						YodaG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
@@ -744,28 +855,94 @@ void Byzance::mqtt_packet_process(){
 		 *****************************************************/
 		if(!str.empty()){
 			message_struct msg_out;
-			msg.topic = outcomming_topic_name;
-			msg.payload = str;
+			msg_out.topic = outcomming_topic_name;
+			msg_out.payload = str;
 			_outcomming_mqtt_buffer->add_message(msg_out);
 		} else {
 			ByzanceLogger::error("ERROR: Serialized string is empty!!!\n");
 		}
-	}
-
-	/*
-	 * NEODESLANÁ ZPRÁVA
-	 */
-	while(_outcomming_mqtt_buffer->size()){
-		ByzanceLogger::debug("Nevyrizena odchozi zprava\n");
-
-		message_struct msg;
-		_outcomming_mqtt_buffer->get_message(&msg);
-
-		Byzance::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
-	}
 
 }
 
+/*
+ * V této funkci se zpracovávají všechny zprávy z topiců
+ *
+ * - analog_in
+ * - digital_in
+ * - message_in
+ *
+ * Protože v těchto topicích očekávám data v binární formě
+ */
+void Byzance::mqtt_process_incomming_data(message_struct *msg){
+
+	// zjistí se, do jakého topicu zpráva patří a pošle se tam
+	std::size_t pos;
+
+	/******************************
+	 *   DIGITAL_IN
+	 ******************************/
+	pos=msg->topic.find("digital_in/");
+	if (pos!=std::string::npos){
+
+		string digital_pin_name = msg->topic.substr(msg->topic.rfind("/") + 1);
+
+		ByzanceLogger::debug("name=%s\n", digital_pin_name.c_str());
+
+		char digital_pin_value = msg->payload.at(0);
+		ByzanceLogger::debug("firstPayloadChar=%c\n", digital_pin_value);
+
+		bool val = !(digital_pin_value == '0' || digital_pin_value == 'f' || digital_pin_value == 'F');
+
+		for(unsigned int i=0; i<ByzanceCore::_digitalInputs->size(); ++i) {
+			if (strcmp((*ByzanceCore::_digitalInputs)[i].get_name(), digital_pin_name.c_str()) == 0) {
+				(*ByzanceCore::_digitalInputs)[i].call(val);
+			}
+		}
+	}
+
+	/******************************
+	 *   ANALOG_IN
+	 ******************************/
+	pos=msg->topic.find("analog_in/");
+	if (pos!=std::string::npos){
+		string name = msg->topic.substr(msg->topic.rfind("/") + 1);
+
+		ByzanceLogger::debug("name=%s\n", name.c_str());
+
+		float val = atof(msg->payload.c_str());
+		ByzanceLogger::debug("val=%f\n", val);
+
+		for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); ++i) {
+			if (strcmp((*ByzanceCore::_analogInputs)[i].getName(), name.c_str()) == 0) {
+				(*ByzanceCore::_analogInputs)[i].call(val);
+			}
+		}
+	}
+
+	/******************************
+	 *   MESSAGE_IN
+	 ******************************/
+	pos=msg->topic.find("message_in/");
+	if (pos!=std::string::npos){
+		string name = msg->topic.substr(msg->topic.rfind("/") + 1);
+
+		ByzanceLogger::debug("name=%s\n", name.c_str());
+
+		for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
+			if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
+				ByzanceParser* bp = new ByzanceParser((char*)msg->payload.data(), msg->payload.length());
+				(*ByzanceCore::_messageInputs)[i].call(bp);
+				delete bp;
+			}
+		}
+	}
+}
+
+/*
+ * Do tohoto callbacku skáče program automaticky, pokud něco přijde do topicu
+ * - debug_in
+ */
+/*
 void Byzance::mqtt_debug_arrived(MQTT::MessageData& md) {
 
 	MQTT::Message &message = md.message;
@@ -783,6 +960,7 @@ void Byzance::mqtt_debug_arrived(MQTT::MessageData& md) {
 	snprintf(response_topic_name, sizeof(response_topic_name), "yoda_%s/debug_out", Byzance::_fullID);
 	Byzance::_client->publish(response_topic_name, response_payload, strlen(response_payload), MQTT::QOS1);
 }
+*/
 
 /*
  * Do tohoto callbacku budou chodit vsechny zpravy z topicu yodaxxxx/device_in/device_address
