@@ -172,20 +172,16 @@ int main(int argc, char* argv[]){
     pc.baud(115200);
 
     /*
+     * Inicializace Byzance knihovny
+     */
+    Byzance::init();
+    pc.printf("Byzance initialized\n");
+
+    /*
      * Připojení na Byzance servery.
      */
-    pc.printf("Waiting for connection...\n");
-    uint32_t res = Byzance::connect();
-	if(res==BYZANCE_IP_ERROR){
-		pc.printf("Invalid IP or error\n");
-		wait_ms(5000);
-		NVIC_SystemReset();
-	} else if (res==BYZANCE_LINKED_DOWN){
-		pc.printf("Link is down\n");
-		while(1);
-	} else if (res!=0){
-		NVIC_SystemReset();
-	}
+
+    Byzance::connect();
 	pc.printf("Succesfully connected to MQTT broker\n");
 
 	/*
