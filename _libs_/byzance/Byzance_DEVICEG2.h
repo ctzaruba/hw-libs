@@ -39,7 +39,10 @@ public:
     static void digital_output_set_value(const char *name, bool value);
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
-    static void device_incomming_message(char* pcTopicName,  uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
+
+    //static void device_incomming_message(char* pcTopicName,  uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
+    static void device_incomming_message(string topic_name, string payload);
+
     static void device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
 
     static void attach_connection_change(void (*function)(int16_t));

@@ -119,7 +119,7 @@ void YodaG2SubscribeMQTT::subscribe(){
 	snprintf(deviceTopic, sizeof(deviceTopic), "yoda_%s/device_in/#", Byzance::_fullID);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", deviceTopic);
 	do{
-		rc = Byzance::_client->subscribe(deviceTopic, MQTT::QOS1, &Byzance::mqtt_device_topic);
+		//odkomentovat, hlasilo je nekompatibilitu dat typu rc = Byzance::_client->subscribe(deviceTopic, MQTT::QOS1, &Byzance::mqtt_device_topic);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe failed (err=%d)\n", rc);
 			wait_ms(100);

@@ -162,7 +162,8 @@ ProtocolBus				*Byzance::_pBus;
 	 * @param
 	 * @param
 	 */
-	void Byzance::device_incomming_message(char* pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen){
+	//void Byzance::device_incomming_message(char* pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen){
+	void Byzance::device_incomming_message(string topic_name, string payload){
 
 		/*
 		 * TODO: odstranit bordel na začátku (typu yoda_002600513533510B34353732/device_in/001C00054247430D20363439/)
@@ -171,10 +172,10 @@ ProtocolBus				*Byzance::_pBus;
 		 *
 		 * zatím je to takhle na prasáka
 		 */
-		char buffer[128];
+		char buffer[MQTT_MAX_TOPIC_SIZE];
 		size_t buffer_len = 0;
-		buffer_len = (size_t)(strlen(pcTopicName)-65);
-		strncpy(buffer, pcTopicName+65, buffer_len);
+		buffer_len = (size_t)(topic_name.length() - 65);
+		strncpy(buffer, topic_name.data() + 65, buffer_len);
 		buffer[buffer_len] = 0x00;
 
 		// odchozí topic

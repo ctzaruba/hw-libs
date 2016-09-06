@@ -7,6 +7,7 @@
 */
 
 #include "byzance.h"
+#include "ProtocolPlus.h"
 
 DigitalOut	ledRed(LED_RED);
 DigitalOut	ledGreen(LED_GREEN);
@@ -115,6 +116,13 @@ void ButtonFunCall(void){
 int main(int argc, char* argv[]){
 	ledGreen = 1; 	ledRed = 1; wait_ms(200);
 	ledGreen = 0; 	ledRed = 0;
+
+	ProtocolPlus<SerialProtocol> * plus_rs485;
+	ProtocolPlus<WirelessProtocol> * plus_nrf;
+
+	plus_rs485 = new ProtocolPlus<SerialProtocol>(Y05, Y04, 115200, Y03, (int16_t *)&ucButton, NULL);
+	plus_nrf = new ProtocolPlus<WirelessProtocol>(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, (int16_t *)&ucButton, NULL);					// Y3 = dir yoda + exp. board
+
 
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);

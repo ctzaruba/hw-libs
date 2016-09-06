@@ -145,7 +145,7 @@ public:
      * MQTT topic match callbacks; TODO protected, nebo s tím něco udělat
      */
     static void mqtt_debug_arrived(MQTT::MessageData& md);
-    static void mqtt_device_topic(MQTT::MessageData& md);
+    static uint8_t mqtt_device_topic(MQTT::MessageData& md);
 
     static void mqtt_packet_received(MQTT::MessageData& md);
 
