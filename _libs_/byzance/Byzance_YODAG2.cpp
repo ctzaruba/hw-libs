@@ -164,7 +164,7 @@ void Byzance::init(){
 	ByzanceLogger::debug("broker password = %s\n", Byzance::_normal_broker_password);
 
 	/*
-	 * WIRELESS PROTOCOL
+	 * KOMUNIKCNI PROTOCOL
 	 */
 	Byzance::_pBus = new ProtocolBus(&Byzance::_extmem);
 	Byzance::_pBus->attach_rx_finished(&callback_rx_finished);
@@ -202,32 +202,15 @@ Byzance_Err_TypeDef Byzance::connect() {
     return BYZANCE_OK;
 }
 
+
 /*
-void Byzance::mqtt_send_state() {
-    char topicName[MQTT_MAX_TOPIC_SIZE];
-    snprintf(topicName, sizeof(topicName), "yoda_%s/command_out/state", Byzance::_fullID);
-    char payload[256];
-    snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
-    ByzanceLogger::debug("Send message with payload=%s to topic=%s\n", payload, topicName);
-    Byzance::_client->publish(topicName, payload, strlen(payload), MQTT::QOS1);
+void Byzance::attach_new_device(void (*function)(char *)) {
+	//Byzance::_pBus->AttachNewDevFound(function);
+	ByzanceLogger::debug("[Byzance::attach_new_device] \n", );
 }
 */
 
-
-void Byzance::attach_new_device(void (*function)(char *)) {
-	//Byzance::_pBus->AttachNewDevFound(function);
-}
-
-
 void Byzance::mqtt_send_init_state() {
-    /*char topicName[MQTT_MAX_TOPIC_SIZE];
-    snprintf(topicName, sizeof(topicName), "yoda_%s/command_out/init_state", Byzance::_fullID);
-    char payload[256];
-    snprintf(payload, sizeof(payload), "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
-    ByzanceLogger::debug("Send message with payload=%s to topic=%s\n", payload, topicName);
-    Byzance::_client->publish(topicName, payload, strlen(payload), MQTT::QOS1);*/
-
-
     char 				buffer[MQTT_MAX_SINGLE_BUFF];
     message_struct 		msg;
 
@@ -239,12 +222,6 @@ void Byzance::mqtt_send_init_state() {
 }
 
 void Byzance::digital_output_set_value(const char *name, bool value) {
-    /*char topicName[MQTT_MAX_TOPIC_SIZE];
-    snprintf(topicName, sizeof(topicName), "yoda_%s/digital_out/%s", Byzance::_fullID, name);
-    ByzanceLogger::debug("Send message with payload=%d to topic=%s\n", value, topicName);
-    Byzance::_client->publish(topicName, (void*)(value?"1":"0"), 1, MQTT::QOS1);*/
-
-
     char 				buffer[MQTT_MAX_SINGLE_BUFF];
     message_struct 		msg;
 
@@ -256,14 +233,6 @@ void Byzance::digital_output_set_value(const char *name, bool value) {
 }
 
 void Byzance::analog_output_set_value(const char *name, float value) {
-    /*char topicName[MQTT_MAX_TOPIC_SIZE];
-    snprintf(topicName, sizeof(topicName), "yoda_%s/analog_out/%s", Byzance::_fullID, name);
-    char val[MQTT_MAX_TOPIC_SIZE];
-    snprintf(val, sizeof(val), "%f", value);
-    ByzanceLogger::debug("Send message with payload=%d to topic=%s\n", val, topicName);
-    Byzance::_client->publish(topicName, val, strlen(val), MQTT::QOS1);*/
-
-
     char 				buffer[MQTT_MAX_SINGLE_BUFF];
     message_struct 		msg;
 
@@ -283,6 +252,8 @@ void Byzance::message_output_set_value(const char *name, ByzanceSerializer* seri
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "FIXME ByzanceSerializer* serializer - co to je, jak to funguje?");
 	msg.payload = buffer;
 	_outcomming_mqtt_buffer->add_message(msg);
+
+	BYZANCE_UNUSED_ARG(serializer);
 }
 
 
@@ -895,8 +866,9 @@ void Byzance::device_incomming_message(char* fullID, uint8_t* data){
 	snprintf(pretopic_name, MQTT_MAX_TOPIC_SIZE, "yoda_%s/device_out/%s/", Byzance::_fullID, fullID); 		// Prvni cast topicu
 	convert_protocol_to_mqtt(result_topic_name, &result_topic_len, result_payload, &result_payload_len, data, pretopic_name);
 
-	BUSDBG_CB((const char*)"[Byzance::device_incomming_message] full_id=%s\n\r",fullID);
-	BUSDBG_CB((const char*)"[Byzance::device_incomming_message] result_topic_name=%s (%d), result_payload_len=%d\n\r",result_topic_name, result_topic_len, result_payload_len);
+	ByzanceLogger::log((const char*)"[Byzance::device_incomming_message] full_id=%s\n\r",fullID);
+	ByzanceLogger::log((const char*)"[Byzance::device_incomming_message] result_topic_name=%s (%d), result_payload_len=%d\n\r",result_topic_name, result_topic_len, result_payload_len);
+
 
 
 	// Predani dat do MQTT bufferu.
@@ -904,6 +876,7 @@ void Byzance::device_incomming_message(char* fullID, uint8_t* data){
 	msg.payload.assign(result_payload, result_payload_len);
     _outcomming_mqtt_buffer->add_message(msg);
 }
+
 
 
 void Byzance::connected_device(char *fullID) {

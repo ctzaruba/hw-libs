@@ -128,7 +128,7 @@ public:
     static MqttBuffer *_incomming_mqtt_buffer;
     static MqttBuffer *_outcomming_mqtt_buffer;
 
-    static void attach_new_device(void (*function)(char *));
+    //static void attach_new_device(void (*function)(char *));
 
     // todo: toto má přejít do Commands třídy
     static void mqtt_send_state();

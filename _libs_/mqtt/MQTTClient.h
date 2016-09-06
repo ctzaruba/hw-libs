@@ -23,6 +23,7 @@
 #include "MQTTPacket.h"
 #include "stdio.h"
 #include "MQTTLogging.h"
+#include "ByzanceMacros.h"
 
 #if !defined(MQTTCLIENT_QOS1)
     #define MQTTCLIENT_QOS1 1
@@ -319,6 +320,7 @@ void MQTT::Client<Network, Timer, a, b>::freeQoS2msgid(unsigned short id)
 template<class Network, class Timer, int a, int b>
 int MQTT::Client<Network, Timer, a, b>::sendPacket(int length, Timer& timer)
 {
+	BYZANCE_UNUSED_ARG(timer);
     int rc = FAILURE,
         sent = 0;
         

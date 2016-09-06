@@ -460,6 +460,7 @@ protected:
 	 * @param Pointer na strukturu s daty k prenosu binarky.
 	 */
 	void binary_transfer_finished(BinDevStruct *psBD){
+		BYZANCE_UNUSED_ARG(psBD);
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 		int32_t tmp = 1;
 
@@ -488,6 +489,7 @@ protected:
 	 * @param Pointer na strukturu s daty k prenosu binarky.
 	 */
 	void binary_transfer_part(BinDevStruct *psBD){
+		BYZANCE_UNUSED_ARG(psBD);
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 
 

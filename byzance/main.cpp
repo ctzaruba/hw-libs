@@ -16,11 +16,10 @@ InterruptIn button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-bool                         button_clicked = 0;
-static int                     click_counter;
-char                         buffer[100];
-uint8_t                        pucData[700];
-volatile uint8_t            ucButton;
+bool							button_clicked = 0;
+char							buffer[100];
+uint8_t                    		pucData[700];
+volatile uint8_t            	ucButton;
 
 #define MEMORY_STATISTICS 		0
 
@@ -30,9 +29,6 @@ volatile uint8_t            ucButton;
  * http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.dai0298a/DAFGGBJD.html
  */
 extern "C" void HardFault_Handler() {
-	static char msg[80];
-	uint32_t stack[8];
-
 	pc.printf("\n >>>> Hard Fault!\n");
 	pc.printf("SCB->HFSR = 0x%08x\n", SCB->HFSR);
 	pc.printf("SCB->CFSR = 0x%08x\n", SCB->CFSR );
@@ -103,9 +99,6 @@ void ButtonExecute(){
 	//Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 0);
 	Byzance::_pBus->send_bin(2000, SHORT_ID_BASE_ADD + 0);
 
-	//Byzance::_client->publish((const char*) "pokusny_topic_name", (void *)"payload_MQTT_zpravy", strlen("payload_MQTT_zpravy"), MQTT::QOS1);
-
-
     //Byzance::_psDevList->print_dev_list();
     pc.printf((const char*)"Button exit.\n\r");
 
@@ -113,15 +106,6 @@ void ButtonExecute(){
 }
 
 
-
-
-
-
-
-void callback_new_device(char * value){
-	 pc.printf("[YODA] >>> Callback callback_new_device (%s)\n", value);
-	 Byzance::_sysLedSpeed = 1;
-}
 
 void ButtonFunCall(void){
     ucButton= 1;
@@ -162,9 +146,6 @@ int main(int argc, char* argv[]){
 	pc.printf("Connect passed\n");
 
     button.rise(&ButtonFunCall);
-
-	// Pripoji user callback po enumeraci jednoho device
-	Byzance::attach_new_device(&callback_new_device);
 
 
     while(true) {
