@@ -25,10 +25,12 @@ char  MqttBuffer::add_message(message_struct ms){
 	// zamknuty zamecek
 	if(_locked) return MQTT_BUFFER_BUSY;
 
+	// funkce size se lockne sama
+	if(_msg_list.size()>=MQTT_BUFFER_CAPACITY){
+		return MQTT_BUFFER_FULL;
+	}
+
 	_locked = true;
-
-	if(_msg_list.size()>=MQTT_BUFFER_CAPACITY) return MQTT_BUFFER_FULL;
-
 	// uloží na konec
 	// todo: throws exception on failure
 	_msg_list.push_back(ms);
