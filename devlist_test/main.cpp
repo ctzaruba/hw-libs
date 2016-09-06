@@ -13,8 +13,8 @@ InterruptIn button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-DevList *list;
-ExtMem *extmem;
+DevList *_devlist;
+ExtMem *_extmem;
 
 int main(int argc, char* argv[])
 {
@@ -29,7 +29,7 @@ int main(int argc, char* argv[])
 
 	external_spiflash spi_settings;
 
-	spi_settings.speed	 		= 84000000;
+	spi_settings.speed	 		= 21000000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
 	spi_settings.memCap 		= 0x17;
@@ -46,11 +46,11 @@ int main(int argc, char* argv[])
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
 
-	extmem = new ExtMem(spi_settings);
+	_extmem->init(&spi_settings);
 
 	pc.printf("DevList test\n");
 
-	list = new DevList(extmem);
+	_devlist = new DevList(_extmem);
 
 	char temp_fullid[25];
 	int16_t short_id;
@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
 		sprintf(temp_fullid, "%08X%08X%08X", rand(), rand(), rand());
 
 		// prida do device
-		short_id = list->add_device(temp_fullid, 1, i);
+		short_id = _devlist->add_device(temp_fullid, 1, i);
 		if(short_id<0){
 			pc.printf("Add device %s error\n", temp_fullid);
 		} else {
