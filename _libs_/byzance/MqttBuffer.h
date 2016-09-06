@@ -26,6 +26,15 @@ struct message_struct {
    string payload;
 };
 
+typedef enum
+{
+	MQTT_BUFFER_OK			= 0x00, // vsechno v pohode
+	MQTT_BUFFER_BUSY		= 0x01, // buffer neco processi a ma zamknuty zamecek
+	MQTT_BUFFER_FULL		= 0x02, // buffer je plny
+	MQTT_BUFFER_EMPTY		= 0x03, // buffer je prazdny
+	MQTT_BUFFER_ERROR		= 0x04	// vseobecna chyba
+} MqttBuffer_Err_TypeDef;
+
 class MqttBuffer{
 
 	public:
@@ -33,17 +42,19 @@ class MqttBuffer{
 		MqttBuffer();
 		~MqttBuffer() {};
 
-		char		add_message(message_struct ms);
-		char		get_message(message_struct *ms);
+		char	add_message(message_struct ms);
+		char	get_message(message_struct *ms);
 
-		void 		clear();
-
-		uint32_t	size();
+		char	clear();
+		char	size(uint32_t *size);
 
 	protected:
 
 		// interni vektor, do ktereho se ukladaji vsechna data
-		list<message_struct> _msg_list;
+		list<message_struct>	_msg_list;
+
+		// zamecek tridy
+		bool					_locked;
     
 };
 

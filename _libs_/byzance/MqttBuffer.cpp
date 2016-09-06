@@ -9,7 +9,9 @@
 #include "MqttBuffer.h"
 
 MqttBuffer::MqttBuffer(){
+	_locked = true;
 	_msg_list.clear();
+	_locked = false;
 }
 
 /**
@@ -20,12 +22,20 @@ MqttBuffer::MqttBuffer(){
  */
 char  MqttBuffer::add_message(message_struct ms){
 
-	if(_msg_list.size()>=MQTT_BUFFER_CAPACITY) return -1;
+	// zamknuty zamecek
+	if(_locked) return MQTT_BUFFER_BUSY;
+
+	_locked = true;
+
+	if(_msg_list.size()>=MQTT_BUFFER_CAPACITY) return MQTT_BUFFER_FULL;
 
 	// uloží na konec
+	// todo: throws exception on failure
 	_msg_list.push_back(ms);
 
-	return 0;
+	_locked = false;
+
+	return MQTT_BUFFER_OK;
 }
 
 /**
@@ -36,16 +46,26 @@ char  MqttBuffer::add_message(message_struct ms){
  */
 char  MqttBuffer::get_message(message_struct *ms){
 
+	// zamknuty zamecek
+	if(_locked) return MQTT_BUFFER_BUSY;
+
+	_locked = true;
+
 	if(_msg_list.size()){
 		// vyčte první prvek
 		*ms = _msg_list.front();
 		// smaže první prvek
+		// todo: throws exception on failure
 		_msg_list.pop_front();
+
 	} else {
-		return -1;
+		_locked = false;
+		return MQTT_BUFFER_EMPTY;
 	}
 
-	return 0;
+	_locked = false;
+
+	return MQTT_BUFFER_OK;
 }
 
 /**
@@ -53,8 +73,14 @@ char  MqttBuffer::get_message(message_struct *ms){
  * @param	none
  * @retval	Number of allocated messages
  */
-uint32_t MqttBuffer::size(){
-	return _msg_list.size();
+char MqttBuffer::size(uint32_t *size){
+
+	// zamknuty zamecek
+	if(_locked) return MQTT_BUFFER_BUSY;
+
+	_locked = true;
+	*size = _msg_list.size();
+	_locked = false;
 }
 
 /**
@@ -62,8 +88,13 @@ uint32_t MqttBuffer::size(){
  * @param	none
  * @retval	none
  */
-void MqttBuffer::clear(){
+char MqttBuffer::clear(){
+	// zamknuty zamecek
+	if(_locked) return MQTT_BUFFER_BUSY;
+
+	_locked = true;
 	_msg_list.clear();
+	_locked = false;
 }
 
 #endif
