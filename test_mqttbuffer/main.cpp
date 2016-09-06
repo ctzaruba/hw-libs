@@ -40,7 +40,10 @@ int main(int argc, char* argv[])
 		sprintf(buffer, "toto je testovaci incomming topic %d", i);
 		msg.topic_name = buffer;
 		sprintf(buffer, "toto je testovaci incomming payload %d", i);
-		msg.payload = buffer;
+    
+		msg.payload = buffer;   // Vhodne pouze kdyz mam jistotu, ze tam nebude binarni nula (msg.payload.size() vrati hodnotu po prvni terminacni nulu).                         
+    //msg.payload.assign(buffer, buffer_len);   // Toto reseni je robustnejsi a string msg.payload.size() vrati i korektni hodnotu.
+    
 		rc = incomming_mqtt_buffer->add_message(msg);
 		if(rc){
 			pc.printf("Error while adding message (code=%d)\n", rc);
@@ -53,7 +56,10 @@ int main(int argc, char* argv[])
 		sprintf(buffer, "toto je testovaci outcomming topic %d", i);
 		msg.topic_name = buffer;
 		sprintf(buffer, "toto je testovaci outcomming payload %d", i);
-		msg.payload = buffer;
+    
+		msg.payload = buffer;   // Vhodne pouze kdyz mam jistotu, ze tam nebude binarni nula (msg.payload.size() vrati hodnotu po prvni terminacni nulu).                         
+    //msg.payload.assign(buffer, buffer_len);   // Toto reseni je robustnejsi a string msg.payload.size() vrati i korektni hodnotu.
+    
 		rc = outcomming_mqtt_buffer->add_message(msg);
 		if(rc){
 			pc.printf("Error while adding message (code=%d)\n", rc);
