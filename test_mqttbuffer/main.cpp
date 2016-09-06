@@ -32,13 +32,14 @@ int main(int argc, char* argv[])
 	outcomming_mqtt_buffer = new MqttBuffer;
 
 	int rc = 0;
+	uint32_t size;
 
 	message_struct msg;
 	char buffer[100];
 
 	for(i = 0; i<10; i++){
 		sprintf(buffer, "toto je testovaci incomming topic %d", i);
-		msg.topic_name = buffer;
+		msg.topic = buffer;
 		sprintf(buffer, "toto je testovaci incomming payload %d", i);
     
 		msg.payload = buffer;   // Vhodne pouze kdyz mam jistotu, ze tam nebude binarni nula (msg.payload.size() vrati hodnotu po prvni terminacni nulu).                         
@@ -46,15 +47,15 @@ int main(int argc, char* argv[])
     
 		rc = incomming_mqtt_buffer->add_message(msg);
 		if(rc){
-			pc.printf("Error while adding message (code=%d)\n", rc);
+			pc.printf("Error while adding incomming message (code=%d)\n", rc);
 		} else {
-			pc.printf("Added succesfully\n", rc);
+			pc.printf("Incomming message added succesfully\n", rc);
 		}
 	}
 
 	for(i = 0; i<20; i++){
 		sprintf(buffer, "toto je testovaci outcomming topic %d", i);
-		msg.topic_name = buffer;
+		msg.topic = buffer;
 		sprintf(buffer, "toto je testovaci outcomming payload %d", i);
     
 		msg.payload = buffer;   // Vhodne pouze kdyz mam jistotu, ze tam nebude binarni nula (msg.payload.size() vrati hodnotu po prvni terminacni nulu).                         
@@ -62,27 +63,39 @@ int main(int argc, char* argv[])
     
 		rc = outcomming_mqtt_buffer->add_message(msg);
 		if(rc){
-			pc.printf("Error while adding message (code=%d)\n", rc);
+			pc.printf("Error while adding outcomming message (code=%d)\n", rc);
 		} else {
-			pc.printf("Added succesfully\n", rc);
+			pc.printf("Outcomming message added succesfully\n", rc);
 		}
 	}
 
-	pc.printf("incomming_mqtt_buffer size = %d\n", incomming_mqtt_buffer->size());
-	pc.printf("outcomming_mqtt_buffer size = %d\n", outcomming_mqtt_buffer->size());
+	incomming_mqtt_buffer->size(&size);
+	pc.printf("incomming_mqtt_buffer size = %d\n", size);
+	outcomming_mqtt_buffer->size(&size);
+	pc.printf("outcomming_mqtt_buffer size = %d\n", size);
 
-	while(incomming_mqtt_buffer->size()){
+	i = 0;
+	incomming_mqtt_buffer->size(&size);
+	while(size){
 		incomming_mqtt_buffer->get_message(&msg);
-		pc.printf("incomming msg %d: topic=%s, payload=%s\n", i, msg.topic_name.c_str(), msg.payload.c_str());
-	}
+		pc.printf("incomming msg %d: topic=%s, payload=%s\n", i, msg.topic.c_str(), msg.payload.c_str());
+		incomming_mqtt_buffer->size(&size);
+		i++;
+	};
 
-	while(outcomming_mqtt_buffer->size()){
+	i = 0;
+	outcomming_mqtt_buffer->size(&size);
+	while(size){
 		outcomming_mqtt_buffer->get_message(&msg);
-		pc.printf("incomming msg %d: topic=%s, payload=%s\n", i, msg.topic_name.c_str(), msg.payload.c_str());
+		pc.printf("incomming msg %d: topic=%s, payload=%s\n", i, msg.topic.c_str(), msg.payload.c_str());
+		outcomming_mqtt_buffer->size(&size);
+		i++;
 	}
 
-	pc.printf("incomming_mqtt_buffer size = %d\n", incomming_mqtt_buffer->size());
-	pc.printf("outcomming_mqtt_buffer size = %d\n", outcomming_mqtt_buffer->size());
+	incomming_mqtt_buffer->size(&size);
+	pc.printf("incomming_mqtt_buffer size = %d\n", size);
+	outcomming_mqtt_buffer->size(&size);
+	pc.printf("outcomming_mqtt_buffer size = %d\n", size);
 
 	pc.printf("MqttBuffer test finished\n");
 
