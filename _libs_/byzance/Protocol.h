@@ -78,9 +78,9 @@ typedef struct DataStruct{
  	//FunctionPointerArg1<void, DataTypes> pfTxFinishedSystem_function_pointer;
  	//FunctionPointerArg1<void, DataTypes> pfRxLongPartSystem_function_pointer;
 
- 	Callback<void(DataTypes)> pfRxFinishedSystem_function_pointer;
+ 	/*Callback<void(DataTypes)> pfRxFinishedSystem_function_pointer;
  	Callback<void(DataTypes)> pfTxFinishedSystem_function_pointer;
- 	Callback<void(DataTypes)> pfRxLongPartSystem_function_pointer;
+ 	Callback<void(DataTypes)> pfRxLongPartSystem_function_pointer;*/
 
 
  	// warning: 'mbed::FunctionPointerArg1<R, A1>::FunctionPointerArg1(R (*)(A1))
@@ -112,15 +112,21 @@ typedef struct ItfStruct{
     int16_t 	usShortIdTx;	// Na takove short ID chci pckty odesilat.
 
 	// User callbacky
-	void 		(*pfCallbackRxFinished)(void);
+	/*void 		(*pfCallbackRxFinished)(void);
     void 		(*pfCallbackTxFinished)(void);
     void 		(*pfCallbackRxLongData)(void);
     void 		(*pfCallbackRxLongPart)(void);
     void 		(*pfCallbackOverFlow)(void);
-    void 		(*pfCallbackTxFailed)(void);
+    void 		(*pfCallbackTxFailed)(void);*/
 
 
-    Callback<void(void)> core_callback_rx_finished;
+    Callback<void(DataTypes)> 	core_callback_rx_finished;
+    Callback<void(DataTypes)> 	core_callback_tx_finished;
+    Callback<void(DataTypes)> 	core_callback_tx_long_data;
+    Callback<void(DataTypes)> 	core_callback_tx_long_part;
+    Callback<void(void)> 		core_callback_overflow;
+    Callback<void(DataTypes)> 	core_callback_tx_failed;
+
 }ItfStructTypeDef;
 
 
@@ -296,12 +302,12 @@ public:
 		sData.pucRxDataBackUp = sData.pucRxDataWork;
 		sData.pucRxDataWork = sData.pucRxData;		// Standartni buffer.
 		sData.ulRxBuffSize = DATA_RX_SIZE_BUFF;
-		sItf.pfCallbackTxFailed = NULL;
+		/*sItf.pfCallbackTxFailed = NULL;
 		sItf.pfCallbackOverFlow = NULL;
 		sItf.pfCallbackRxFinished = NULL;
 		sItf.pfCallbackRxLongData = NULL;
 		sItf.pfCallbackRxLongPart = NULL;
-		sItf.pfCallbackTxFinished = NULL;
+		sItf.pfCallbackTxFinished = NULL;*/
 		sItf.ucRxFlag = 0;
 		sData.lLastValidAckNum = -1;	// Nutne zaporne (test if -1 < 0).
 
@@ -465,7 +471,7 @@ public:
 	}
 
 
-	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	/*// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
 	void AttachRxFinished(Tloc *object, void (Tloc::*member)(DataTypes)) {
 		sData.pfRxFinishedSystem_function_pointer.attach(object, member);
@@ -521,19 +527,36 @@ public:
 	// Uzivatelsky callback volany pri preteceni Rx bufferu (zavolani callbacku = ztrata dat).
 	void AttachTxFailed(void (*pfCb)(void)){
 		sItf.pfCallbackTxFailed = pfCb;
-	}
-
-
-
-	/*void attach_core_callback_rx_finished(void (*pfCb)(void)){
-		sItf.core_callback_rx_finished = pfCb;
 	}*/
+
+
 
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
-	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
 		sItf.core_callback_rx_finished.attach(object, member);
 	}
+	template<typename Tloc>
+	void attach_core_callback_tx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_tx_finished.attach(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_tx_long_data.attach(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_long_part(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_tx_long_part.attach(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+		sItf.core_callback_overflow.attach(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_tx_failed.attach(object, member);
+	}
+
 
 
 
@@ -658,9 +681,7 @@ private:
 			sData.ulRxBuffSize = DATA_RX_SIZE_BUFF/2;	// Pracovni kapacita bufferu.
 
 			// Zavolam callback pro indikaci dlouhych dat.
-			if(sItf.pfCallbackRxLongData != NULL){
-				(*sItf.pfCallbackRxLongData)();
-			}
+			sItf.core_callback_tx_long_data.call(get_data_type(pomPckt));
 		}else{
 			sData.pucRxDataWork = sData.pucRxData;		// Standartni buffer.
 			sData.pucRxDataA = NULL;					// Musi byt, kontroluju nize.
@@ -678,8 +699,8 @@ private:
 		// Jedu v rezimu dlouhych dat? Multibuffer podporu obslouzim.
 		if(sData.pucRxDataA != NULL){
 			// Predchozi data si uzivatal v Callbacku nevyzvedl? Pak dojde ke ztrate dat - data prepisu.
-			if((sItf.ucRxFlag == 1) && (sItf.pfCallbackOverFlow != NULL)){
-				(*sItf.pfCallbackOverFlow)();	// Zavolam callback pro preteceni bufferu a ztratu dat.
+			if((sItf.ucRxFlag == 1)){
+				sItf.core_callback_overflow.call();
 				BUSDBG("[RX] Multibuffer - Strop Rx bufferu.\n");
 
 			}
@@ -702,7 +723,8 @@ private:
 
 
 			// Zavolam systemovy callback pro vyzvednuti dilcich dat.
-			sData.pfRxLongPartSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			//sData.pfRxLongPartSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			sItf.core_callback_tx_long_part(sData.eType);
 		}else{ // Tato vetev by se nikdy nemela stat, ptz velka data jedou pres multi buffer a vsechno ostatni se musi do rx bufferu vejit
 			sData.ulRxDataCntr = 0;	// zacnu zapisovat zad od zacatku (nesmi mi buffer nikdy pretect!).
 			BUSDBG("[RX] Single - Strop Rx bufferu.\n");
@@ -741,7 +763,8 @@ private:
 
 		// Zavolam callback
 		if(ucCall == 1){
-			sData.pfRxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			//sData.pfRxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			sItf.core_callback_rx_finished(sData.eType);
 		}
 	}
 
@@ -765,7 +788,8 @@ private:
 
 		// Zavolam callback
 		if(ucCall == 1){
-			sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			//sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			sItf.core_callback_tx_finished(sData.eType);
 			BUSDBG("[RX] AckEvery=%d, ucTxActive=%d\n", _bus->template sPckt.usAckEveryN, _bus->template ucTxActive);
 		}
 	}
@@ -1022,9 +1046,8 @@ private:
 						state_machine_tx_completed(0);	// Pri prekroceni ukoncim vysilani.
 						BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani.\n");
 
-						if(sItf.pfCallbackTxFailed != NULL){
-							(*sItf.pfCallbackTxFailed)();
-						}
+						sItf.core_callback_tx_failed.call(sData.eType);
+						sItf.core_callback_rx_finished.call(sData.eType);
 					}
 					sData.uiTxAttemptCntr++;
 

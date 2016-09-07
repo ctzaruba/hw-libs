@@ -179,14 +179,13 @@ void Byzance::init(){
 
 
     // Protool v2
-    Byzance::_sender = new Sender();
+    Byzance::_sender = new Sender(Byzance::_extmem);
+    _sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
+    _sender->attach_byzance__callback_rx_finished(callback_rx_finished);
 
 
-	Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
+    Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
     Byzance::_communicationThread->start(&Byzance::protocol_thread);
-
-
-
 }
 
 
@@ -618,8 +617,11 @@ void Byzance::mqtt_packet_process(){
 	// *****************************************************
 	// *****************************************************
 	// *****************************************************
-	while(_incomming_mqtt_buffer->size(NULL)){
 
+
+	//FIXME odkomentovat a doplnit parametr
+	//while(_incomming_mqtt_buffer->size(NULL)){
+	while(0){
 		ByzanceLogger::debug("Nevyrizena prichozi zprava\n");
 
 		message_struct msg;
@@ -796,7 +798,8 @@ void Byzance::mqtt_packet_process(){
 	// *****************************************************
 	// *****************************************************
 	// *****************************************************
-	while(_outcomming_mqtt_buffer->size(NULL)){
+	while(0){
+	//while(_outcomming_mqtt_buffer->size(NULL)){
 		ByzanceLogger::debug("Nevyrizena odchozi zprava\n");
 
 		message_struct msg;
@@ -959,6 +962,8 @@ void Byzance::connected_device(char *fullID) {
 
 
 void Byzance::callback_rx_finished(void){
+	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ALL RECEIVED /VF/.\n\r");
+
 	/*BUSDBG_CB((const char*)"[Byzance::callback_rx_finished] data_len=%03dB, src short_id=%d ,src full_id=%s\n\r", _pBus->get_rx_data_len(), _pBus->get_src_short_id(), _pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()));
 
 	BUSDBG_CB((const char*)"Vypis dat po bytech:\n");

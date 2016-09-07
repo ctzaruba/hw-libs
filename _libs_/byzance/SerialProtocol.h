@@ -23,16 +23,10 @@ class SerialProtocol{
 protected:
 	ProtocolTimeout 				*_tout;
 	SerialPckt 						*_spckt;
-	uint32_t pokus_casu;
-
-
-
 
 
 public:
 	ItfStructTypeDef 				*psItf;
-	//ProtocolUpperLayer<SerialPckt> 	*pUpLayer;
-	IDStructTypeDef					*_psID;
 	Protocol<SerialPckt> 			*_protocol;
 
     /**
@@ -107,30 +101,30 @@ public:
      * @param psDevList		Pointer na strukturu s device listem.
      */
 
-    uint8_t AttachDevList(DevList * psDevList){
+   /* uint8_t AttachDevList(DevList * psDevList){
     	//return pUpLayer->attach_dev_list(psDevList);
-    }
+    }*/
 
 	/**
 	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
 	 * Parametrem volane registrovane funkce je potom full_id
 	 */
-	void AttachNewDevFound(void (*function)(char *)) {
+	/*void AttachNewDevFound(void (*function)(char *)) {
 	//	pUpLayer->AttachNewDevFound(function);
-	}
+	}*/
 
 	/**
 	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
 	 * Parametrem volane registrovane funkce je potom full_id
 	 */
-	template<typename Tloc>
+	/*template<typename Tloc>
 	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
 		//pUpLayer->AttachNewDevFound(object, member);
 	}
 
     void AttachExtMem(ExtMem **extmem){
     	_protocol->AttachExtMem(extmem);
-    }
+    }*/
 #else
 	/**
 	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
@@ -153,39 +147,31 @@ public:
 #endif
 
 
-	/**
-     * Navazani uzivatelskych callbacku.
-     */
-    void AttachRxFinished(void (*pfCb)(void)){
-    	_protocol->AttachRxFinished(pfCb);
-    }
-
-    void AttachTxFinished(void (*pfCb)(void)){
-    	_protocol->AttachTxFinished(pfCb);
-    }
-
-    void AttachRxLongData(void (*pfCb)(void)){
-    	_protocol->AttachRxLongData(pfCb);
-    }
-
-    void AttachRxLongPart(void (*pfCb)(void)){
-    	_protocol->AttachRxLongPart(pfCb);
-    }
-
-    void AttachOverFlow(void (*pfCb)(void)){
-    	_protocol->AttachOverFlow(pfCb);
-    }
-
-    void AttachTxFailed(void (*pfCb)(void)){
-    	_protocol->AttachTxFailed(pfCb);
-    }
-
-
 
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
-	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
 		_protocol->attach_core_callback_rx_finished(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_finished(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_long_data(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_long_part(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_long_part(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+		_protocol->attach_core_callback_overflow(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_failed(object, member);
 	}
 
 
@@ -195,7 +181,6 @@ public:
      */
     void StateMachine(void){
     	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
-		//pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
     }
 };
 

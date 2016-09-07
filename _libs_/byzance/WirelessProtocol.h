@@ -26,18 +26,14 @@ class ExtMem;
 class WirelessProtocol{
 protected:
 	ProtocolTimeout 					*_tout;
-
-
-	//IDStructTypeDef						*_psID;
-
+	WirelessPckt 						*_wpckt;
 
 
 public:
 	ItfStructTypeDef 					*psItf;
-	//ProtocolUpperLayer<WirelessPckt>	*pUpLayer;
 	Protocol<WirelessPckt> 				*_protocol;
 
-	WirelessPckt 						*_wpckt;
+
 
 
 	/**
@@ -97,18 +93,18 @@ public:
      *
      * @param psDevList		Pointer na strukturu s device listem.
      */
-    uint8_t AttachDevList(DevList * psDevList){
+   /* uint8_t AttachDevList(DevList * psDevList){
     	//return pUpLayer->attach_dev_list(psDevList);
     	return 0;
-    }
+    }/*/
 
 	/**
 	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
 	 * Parametrem volane registrovane funkce je potom full_id
 	 */
-	void AttachNewDevFound(void (*function)(char *)) {
+	/*void AttachNewDevFound(void (*function)(char *)) {
 		//pUpLayer->AttachNewDevFound(function);
-	}
+	}*/
 
 	/**
 	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
@@ -144,36 +140,30 @@ public:
 #endif
 
 
-	void AttachRxFinished(void (*pfCb)(void)){
-		_protocol->AttachRxFinished(pfCb);
-	}
-
-	void AttachTxFinished(void (*pfCb)(void)){
-		_protocol->AttachTxFinished(pfCb);
-	}
-
-	void AttachRxLongData(void (*pfCb)(void)){
-		_protocol->AttachRxLongData(pfCb);
-	}
-
-	void AttachRxLongPart(void (*pfCb)(void)){
-		_protocol->AttachRxLongPart(pfCb);
-	}
-
-	void AttachOverFlow(void (*pfCb)(void)){
-		_protocol->AttachOverFlow(pfCb);
-	}
-
-    void AttachTxFailed(void (*pfCb)(void)){
-    	_protocol->AttachTxFailed(pfCb);
-    }
-
-
-
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
-	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
 		_protocol->attach_core_callback_rx_finished(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_finished(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_long_data(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_long_part(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_long_part(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+		_protocol->attach_core_callback_overflow(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_failed(object, member);
 	}
 
     /**
@@ -181,7 +171,6 @@ public:
      */
     void StateMachine(void){
     	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
-		//pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
     }
 
 };

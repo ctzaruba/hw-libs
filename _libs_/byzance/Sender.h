@@ -25,18 +25,53 @@ protected:
 	ProtocolPlus<WirelessProtocol> 		* _plus_nrf;
 
 	int16_t								my_short_id;
+	DevList								* _p_dev_list;
+
+    Callback<void(void)> 				_byzance_callback_rx_finished;
+    Callback<void(void)> 				_byzance_callback_tx_finished;
+    Callback<void(void)> 				_byzance_callback_tx_long_data;
+    Callback<void(void)> 				_byzance_callback_tx_long_part;
+    Callback<void(void)> 				_byzance_callback_overflow;
+    Callback<void(void)> 				_byzance_callback_tx_failed;
+
+	Callback<void(char*)> 				_byzance_callback_new_device_found;
+	Callback<void(int16_t)> 			_byzance_callback_connection_change;
+
+
 
 public:
-	Sender(void){
+	Sender(ExtMem * _ext_memory){
+		_p_dev_list = new DevList(_ext_memory);
+
 		_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &my_short_id);	// Y3 = dir yoda + exp. board
 		_base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, &my_short_id);
 
-		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, (int16_t *)&my_short_id, NULL);
-		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, (int16_t *)&my_short_id, NULL);					// Y3 = dir yoda + exp. board
+		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, _p_dev_list, &my_short_id, _ext_memory);
+		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, _p_dev_list, &my_short_id, _ext_memory);					// Y3 = dir yoda + exp. board
+
+
+		_plus_rs485->attach_sender_callback_rx_finished(this, &Sender::byzance_callback_rx_finished);
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+		_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::byzance_callback_new_device_found);
+		_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::byzance_callback_new_device_found);
+#else
+		_plus_rs485->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
+		_plus_nrf->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
+#endif
 
 	};
 
 
+
+	void byzance_callback_rx_finished(void){
+		_byzance_callback_rx_finished.call();
+	}
+
+	void attach_byzance__callback_rx_finished(void (*function)(void)){
+		_byzance_callback_rx_finished.attach(function);
+	}
 
 	/**
 	 * State machine cele komunikace. Tato vlakno obslujuje veskerou komunikaci po sbernicich.
@@ -91,6 +126,44 @@ public:
 		#endif
 	}
 
+
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	void attach_sender_callback_new_device_found(void (*function)(char *)){
+		_byzance_callback_new_device_found.attach(function);
+	}
+
+	template<typename T>
+	void attach_sender_callback_new_device_found(T *object, void (T::*member)(char *)) {
+		_byzance_callback_new_device_found.attach(object, member);
+	}
+
+	void byzance_callback_new_device_found(char* param){
+		_byzance_callback_new_device_found.call(param);
+	}
+#else
+	void attach_sender_callback_connection_change(void (*function)(char *)){
+		_byzance_callback_connection_change.attach(function);
+	}
+
+	template<typename T>
+	void attach_sender_callback_connection_change(T *object, void (T::*member)(char *)) {
+		_byzance_callback_connection_change.attach(object, member);
+	}
+
+	void byzance_callback_connection_change(char* param){
+		_byzance_callback_connection_change.call(param);
+	}
+#endif
+
+
+
+
 };
 
 #endif /* BYZANCE_SENDER_H_ */
+
+
+
+
