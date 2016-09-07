@@ -4,7 +4,6 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor, Martin
  */
-#if defined(TARGET_BYZANCE_YODAG2)
 
 #include "MqttBuffer.h"
 
@@ -102,5 +101,3 @@ char MqttBuffer::clear(){
 
 	return MQTT_BUFFER_OK;
 }
-
-#endif
