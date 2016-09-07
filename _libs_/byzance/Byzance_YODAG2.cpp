@@ -168,20 +168,16 @@ void Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-	/*Byzance::_pBus = new ProtocolBus(&Byzance::_extmem);
-	Byzance::_pBus->attach_rx_finished(&callback_rx_finished);
-	Byzance::_pBus->attach_tx_finished(&callback_tx_finished);
-	Byzance::_pBus->attach_tx_failed(&callback_tx_failed);
-	Byzance::_pBus->attach_overflow(&callback_overflow);
-	Byzance::_pBus->attach_rx_long_data(&callback_rx_long_data);
-	Byzance::_pBus->attach_rx_long_data_part(&callback_rx_long_part);
-	Byzance::_pBus->attach_new_device_found(&callback_new_device_found);*/
-
-
-    // Protool v2
     Byzance::_sender = new Sender(Byzance::_extmem);
+
+    _sender->attach_byzance_callback_rx_finished(callback_rx_finished);
+    _sender->attach_byzance_callback_tx_finished(callback_tx_finished);
+    _sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
+    _sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
+    _sender->attach_byzance_callback_overflow(callback_overflow);
+    _sender->attach_byzance_callback_tx_failed(callback_tx_failed);
+
     _sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
-    _sender->attach_byzance__callback_rx_finished(callback_rx_finished);
 
 
     Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);

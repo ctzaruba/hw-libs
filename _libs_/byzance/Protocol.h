@@ -1047,7 +1047,7 @@ private:
 						BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani.\n");
 
 						sItf.core_callback_tx_failed.call(sData.eType);
-						sItf.core_callback_rx_finished.call(sData.eType);
+
 					}
 					sData.uiTxAttemptCntr++;
 

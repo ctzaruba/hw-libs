@@ -65,14 +65,6 @@ public:
 
 
 
-	void byzance_callback_rx_finished(void){
-		_byzance_callback_rx_finished.call();
-	}
-
-	void attach_byzance__callback_rx_finished(void (*function)(void)){
-		_byzance_callback_rx_finished.attach(function);
-	}
-
 	/**
 	 * State machine cele komunikace. Tato vlakno obslujuje veskerou komunikaci po sbernicich.
 	 * Vlakno je volano podle volby cekaci doby Thread::wait(cakaci_doba_v_ms);, po vetsinu casu vlakno spi.
@@ -128,7 +120,24 @@ public:
 
 
 
-
+	void attach_byzance_callback_rx_finished(void (*function)(void)){
+		_byzance_callback_rx_finished.attach(function);
+	}
+	void attach_byzance_callback_tx_finished(void (*function)(void)){
+		_byzance_callback_tx_finished.attach(function);
+	}
+	void attach_byzance_callback_tx_long_data(void (*function)(void)){
+		_byzance_callback_tx_long_data.attach(function);
+	}
+	void attach_byzance_callback_tx_long_part(void (*function)(void)){
+		_byzance_callback_tx_long_part.attach(function);
+	}
+	void attach_byzance_callback_overflow(void (*function)(void)){
+		_byzance_callback_overflow.attach(function);
+	}
+	void attach_byzance_callback_tx_failed(void (*function)(void)){
+		_byzance_callback_tx_failed.attach(function);
+	}
 #if defined(TARGET_BYZANCE_YODAG2)
 	void attach_sender_callback_new_device_found(void (*function)(char *)){
 		_byzance_callback_new_device_found.attach(function);
@@ -137,10 +146,6 @@ public:
 	template<typename T>
 	void attach_sender_callback_new_device_found(T *object, void (T::*member)(char *)) {
 		_byzance_callback_new_device_found.attach(object, member);
-	}
-
-	void byzance_callback_new_device_found(char* param){
-		_byzance_callback_new_device_found.call(param);
 	}
 #else
 	void attach_sender_callback_connection_change(void (*function)(char *)){
@@ -151,12 +156,38 @@ public:
 	void attach_sender_callback_connection_change(T *object, void (T::*member)(char *)) {
 		_byzance_callback_connection_change.attach(object, member);
 	}
+#endif
 
+
+
+
+	void byzance_callback_rx_finished(void){
+		_byzance_callback_rx_finished.call();
+	}
+	void byzance_callback_tx_finished(void){
+		_byzance_callback_tx_finished.call();
+	}
+	void byzance_callback_tx_long_data(void){
+		_byzance_callback_tx_long_data.call();
+	}
+	void byzance_callback_tx_long_part(void){
+		_byzance_callback_tx_long_part.call();
+	}
+	void byzance_callback_overflow(void){
+		_byzance_callback_overflow.call();
+	}
+	void byzance_callback_tx_failed(void){
+		_byzance_callback_tx_failed.call();
+	}
+#if defined(TARGET_BYZANCE_YODAG2)
+	void byzance_callback_new_device_found(char* param){
+		_byzance_callback_new_device_found.call(param);
+	}
+#else
 	void byzance_callback_connection_change(char* param){
 		_byzance_callback_connection_change.call(param);
 	}
 #endif
-
 
 
 
