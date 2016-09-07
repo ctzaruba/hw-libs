@@ -515,7 +515,7 @@ int MQTT::Client<Network, Timer, a, b>::yield(unsigned long timeout_ms)
 
     	if(vysledek){
     		isconnected = false;
-    		ByzanceLogger::debug("ODPOJIL SE KLIENT\n");
+    		//ByzanceLogger::debug("ODPOJIL SE KLIENT\n");
     	}
 
         if (cycle(timer) < 0)

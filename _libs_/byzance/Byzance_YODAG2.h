@@ -66,7 +66,6 @@ typedef enum
 /*
  * kolik ruznych prichozich mqtt callbacku pujde zaregistrovat do klienta
  */
-#define MQTT_MAX_MESSAGE_HANDLERS 10
 
 #define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
 #define ENABLE_LED_SYS 								1
@@ -102,6 +101,7 @@ public:
 	* Tady se začne připojovat k Homerovi
 	*/
 	static Byzance_Err_TypeDef connect();
+	static Byzance_Err_TypeDef disconnect();
 
     static ProtocolBus			*_pBus;
     
@@ -112,20 +112,10 @@ public:
      * TODO: zatim jsou public, aby se do nich dalo hrabat odkudkoliv
      * TODO: vyrobit třídu Context, která bude instance spravovat a vracet vždy pointer na inicializovanou věc, co potřebuju
      */
-    static EthernetInterface                                                                        *_eth;
-    static MQTTSocket                                                                               *_socket;
-    static MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>     *_client;
-    static Thread                                                                                   *_mqttThread;
     static Thread                                                                                   *_httpThread;
     static Thread                                                                                   *_ledSysThread;
     static Thread                                                                                   *_communicationThread;
-    static char   	                                                                                *_macAddress;
     static char   	                                                                                *_fullID;
-
-    static char *_normal_broker_ip;
-    static int	_normal_broker_port;
-    static char *_normal_broker_username;
-    static char *_normal_broker_password;
 
     static ExtMem *_extmem;
 
@@ -151,9 +141,7 @@ public:
      * MQTT topic match callbacks; TODO protected, nebo s tím něco udělat
      */
     //static void mqtt_debug_arrived(MQTT::MessageData& md);
-    static void mqtt_device_topic(MQTT::MessageData& md);
 
-    static void mqtt_packet_received(MQTT::MessageData& md);
 
     static void mqtt_process_incomming_json(message_struct *msg);
     static void mqtt_process_incomming_data(message_struct *msg);

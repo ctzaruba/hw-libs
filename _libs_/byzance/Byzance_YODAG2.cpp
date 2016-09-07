@@ -23,16 +23,14 @@
 
 #include "MqttBuffer.h"
 
+#include "ByzanceClient.h"
+
 //#define ENABLE_ETH_CONNECTION
 
-EthernetInterface                                                                           *Byzance::_eth;
-MQTTSocket                                                                                  *Byzance::_socket;
-MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>        *Byzance::_client;
-Thread                                                                                      *Byzance::_mqttThread;
 Thread                                                                                      *Byzance::_httpThread;
 Thread                                                                                      *Byzance::_ledSysThread;
 Thread                                                                                      *Byzance::_communicationThread;
-char                                                                                        *Byzance::_macAddress;
+
 char                                                                                        *Byzance::_fullID;
 
 ExtMem	                                                        							*Byzance::_extmem;
@@ -40,14 +38,6 @@ PwmOut 																						*Byzance::_ledSys;
 uint8_t 																					Byzance::_sysLedSpeed = 5;
 
 ProtocolBus																					*Byzance::_pBus;
-
-char	*Byzance::_normal_broker_ip;
-int		Byzance::_normal_broker_port;
-char	*Byzance::_normal_broker_username;
-char	*Byzance::_normal_broker_password;
-
-MqttBuffer *ByzanceCore::_incomming_mqtt_buffer;
-MqttBuffer *ByzanceCore::_outcomming_mqtt_buffer;
 
 /*
  * TODO: tyhle externy jsou prasečina
@@ -118,50 +108,7 @@ void Byzance::init(){
 	get_full_id(full_id);
 	Byzance::_fullID = full_id;
 
-	/*
-	 * MQTT HOSTNAME + PORT READ
-	 */
-	static char	tmp_ip[4];
-	static char	mqtt_hostname[32];
-	static int		mqtt_port;
-
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, tmp_ip, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqtt_port, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
-
-	/*
-	 * TODO: odkomentovat validaci IP adresy
-	 */
-	//if((mqttIP[0]=0x00) && (mqttIP[1]=0x00) && (mqttIP[2]=0x00) && (mqttIP[3]=0x00)) return BYZANCE_IP_ERROR;
-	//if((mqttIP[0]=0xFF) && (mqttIP[1]=0xFF) && (mqttIP[2]=0xFF) && (mqttIP[3]=0xFF)) return BYZANCE_IP_ERROR;
-
-	//if((mqttPort == 0x00000000) || (mqttPort == 0xFFFFFFFF)) return BYZANCE_IP_ERROR;
-
-	sprintf(mqtt_hostname, "%d.%d.%d.%d", tmp_ip[0], tmp_ip[1], tmp_ip[2], tmp_ip[3]);
-
-	Byzance::_normal_broker_ip = mqtt_hostname;
-	Byzance::_normal_broker_port = mqtt_port;
-
-	ByzanceLogger::debug("Broker IP   = %s\n", Byzance::_normal_broker_ip);
-	ByzanceLogger::debug("Broker PORT = %d\n", Byzance::_normal_broker_port);
-
-	/*
-	 * MQTT USERNAME + PASSWORD READ
-	 */
-
-	static char mqtt_username[64];
-	static char mqtt_password[64];
-
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, mqtt_username, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, mqtt_password, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
-
-	//if((mqtt_username[0] == 0x00)||(mqtt_username[0] == 0xFF)) return BYZANCE_MQTT_CREDENTIAL_ERROR;
-	//if((mqtt_password[0] == 0x00)||(mqtt_password[0] == 0xFF)) return BYZANCE_MQTT_CREDENTIAL_ERROR;
-
-	Byzance::_normal_broker_username = mqtt_username;
-	Byzance::_normal_broker_password = mqtt_password;
-
-	ByzanceLogger::debug("Broker username = %s\n", Byzance::_normal_broker_username);
-	ByzanceLogger::debug("broker password = %s\n", Byzance::_normal_broker_password);
+	ByzanceClient::init(Byzance::_extmem, Byzance::_fullID);
 
 	/*
 	 * KOMUNIKCNI PROTOCOL
@@ -185,19 +132,17 @@ void Byzance::init(){
 
 Byzance_Err_TypeDef Byzance::connect() {
 
-	ByzanceCore::_incomming_mqtt_buffer = new MqttBuffer;
-	ByzanceCore::_outcomming_mqtt_buffer = new MqttBuffer;
-
-	/*
-	 * MQTT THREAD
-	 */
-    Byzance::_mqttThread = new Thread(osPriorityLow, 12000);
-    Byzance::_mqttThread->start(&Byzance::mqtt_thread);
+	ByzanceClient::run();
 
     /*
     Byzance::_httpThread = new Thread(osPriorityLow, 4096);
     Byzance::_httpThread->start(&Byzance::http_thread);
     */
+
+    return BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::disconnect() {
 
     return BYZANCE_OK;
 }
@@ -210,6 +155,7 @@ void Byzance::attach_new_device(void (*function)(char *)) {
 }
 */
 
+/*
 void Byzance::mqtt_send_init_state() {
     char 				buffer[MQTT_MAX_SINGLE_BUFF];
     message_struct 		msg;
@@ -220,289 +166,7 @@ void Byzance::mqtt_send_init_state() {
 	msg.payload = buffer;
 	ByzanceCore::_outcomming_mqtt_buffer->add_message(msg);
 }
-
-
-// protected:
-void Byzance::mqtt_thread() {
-
-	int rc;
-	int rc2;
-
-	/*
-	 * ETHERNET - CREATE
-	 * tohle by se mělo vytvořit jenom jednou
-	 */
-	if(Byzance::_eth == NULL){
-		Byzance::_eth = new EthernetInterface();
-		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-		ByzanceLogger::debug("ethernet: created\n");
-		#endif
-	} else {
-		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-		ByzanceLogger::debug("ethernet: already existing\n");
-		#endif
-	}
-
-	/*
-	 * ETHERNET - CONNECT
-	 */
-	do{
-		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-		ByzanceLogger::debug("ethernet: connecting\n");
-		#endif
-		rc = Byzance::_eth->connect();
-		if(rc){
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("ethernet: connect failed (err=%d)\n", rc);
-			#endif
-			do{
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("ethernet: disconnecting\n");
-				#endif
-				rc2 = Byzance::_eth->disconnect();
-				if(rc2){
-					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::debug("ethernet: disconnect failed (err=%d)\n", rc2);
-					#endif
-					wait_ms(100);
-    		   }
-    	   } while (rc2);
-       }
-	} while(rc);
-
-	#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-    ByzanceLogger::debug("ethernet: >>> FUNGUJE\n");
-	#endif
-
-    /*
-     * MQTT THREAD WHILE
-     */
-    while(true) {
-
-    	/*
-    	 * CREATE SOCKET
-    	 */
-    	if(Byzance::_socket==NULL){
-			Byzance::_socket = new MQTTSocket(Byzance::_eth);
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("socket: >>> created\n");
-			#endif
-    	}
-
-    	if((Byzance::_socket->isConnected())){
-
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("socket: is connected\n");
-			#endif
-
-	    	/*
-	    	 * CREATE CLIENT
-	    	 */
-			if(Byzance::_client==NULL){
-				Byzance::_client = new MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*Byzance::_socket, 15000);
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: created\n");
-				#endif
-			}
-
-			if (Byzance::_client->isConnected()) {
-
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: is connected\n");
-				#endif
-
-				uint32_t buffer_size;
-				char rc;
-
-				/*
-				 * VYŘIZOVÁNÍ NEODESLANÝCH ZPRÁV
-				 */
-				rc = ByzanceCore::_outcomming_mqtt_buffer->size(&buffer_size);
-				ByzanceLogger::info("... outcomming rc=%d, size=%d\n", rc, buffer_size);
-
-				while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-					ByzanceLogger::info(">>> Vyrizuju odchozi MQTT zpravu\n");
-
-					message_struct msg;
-					ByzanceCore::_outcomming_mqtt_buffer->get_message(&msg);
-
-					msg.topic="/" + msg.topic;
-					msg.topic=Byzance::_fullID + msg.topic;
-					msg.topic="yoda_" + msg.topic;
-
-					Byzance::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
-
-					rc = ByzanceCore::_outcomming_mqtt_buffer->size(&buffer_size);
-				}
-
-
-				/*
-				 * VYŘIZOVÁNÍ PŘIJATÝCH ZPRÁV
-				 */
-				rc = ByzanceCore::_incomming_mqtt_buffer->size(&buffer_size);
-				ByzanceLogger::info("... incomming rc=%d, size=%d\n", rc, buffer_size);
-
-				while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-					ByzanceLogger::info(">>> Vyrizuju prichozi MQTT zpravu\n");
-
-					message_struct msg;
-					ByzanceCore::_incomming_mqtt_buffer->get_message(&msg);
-
-					// zjistí se, do jakého topicu zpráva patří a pošle se tam
-					std::size_t pos;
-
-					// command_in
-					pos=msg.topic.find("command_in/");
-					if (pos!=std::string::npos){
-						mqtt_process_incomming_json(&msg);
-					}
-
-					// settings_in
-					pos=msg.topic.find("settings_in/");
-					if (pos!=std::string::npos){
-						mqtt_process_incomming_json(&msg);
-					}
-
-					// info_in
-					pos=msg.topic.find("info_in/");
-					if (pos!=std::string::npos){
-						mqtt_process_incomming_json(&msg);
-					}
-
-					// analog_in
-					pos=msg.topic.find("analog_in/");
-					if (pos!=std::string::npos){
-						mqtt_process_incomming_data(&msg);
-					}
-
-					// digital_in
-					pos=msg.topic.find("digital_in/");
-					if (pos!=std::string::npos){
-						mqtt_process_incomming_data(&msg);
-					}
-
-					// message_in
-					pos=msg.topic.find("message_in/");
-					if (pos!=std::string::npos){
-						mqtt_process_incomming_data(&msg);
-					}
-
-					rc = ByzanceCore::_incomming_mqtt_buffer->size(&buffer_size);
-				}
-
-				/*
-				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
-				 */
-				rc = Byzance::_client->yield(100);
-
-				// docasne, aby to nespadlo po shozeni klienta
-				//Thread::wait(100);
-
-			} else {
-
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: is disconnected\n");
-				#endif
-
-				// pomale blikani ledkou == odpojeno
-				Byzance::_sysLedSpeed = 5;
-
-				ByzanceLogger::info("YODA IP Address\t= %s\n", Byzance::_eth->get_ip_address());
-				Byzance::_macAddress = (char*)Byzance::_eth->get_mac_address();
-				ByzanceLogger::info("YODA MAC Address\t= %s\n", Byzance::_macAddress);
-				ByzanceLogger::info("YODA 24B FULL ID\t= %s\n", Byzance::_fullID);
-				//ByzanceLogger::info("BROKER IP:PORT\t= %s:%d\n", hostname, port);
-
-				static char clientId[MQTT_MAX_TOPIC_SIZE];
-				snprintf(clientId, sizeof(clientId), "yoda_%s", Byzance::_fullID);
-
-				// MQTT Connect
-				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
-				connect_data.MQTTVersion = 3;
-				connect_data.clientID.cstring = (char *)clientId;
-				connect_data.username.cstring = Byzance::_normal_broker_username;
-				connect_data.password.cstring = Byzance::_normal_broker_password;
-				connect_data.keepAliveInterval = 15;
-
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: connecting to broker\n");
-				#endif
-
-				rc = Byzance::_client->connect(connect_data);
-				if(rc){
-
-					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::debug("client: connect to broker failed (err=%d)\n", rc);
-					#endif
-
-					// disconnect nepomaha, protoze pokud spadne Homer,
-					// tak disconnect MQTT zprava nikdy neprijde Homerovi a vyhazuje chybu
-
-					// je treba znicit instanci clienta a pod nim i instanci socketu
-					delete(Byzance::_client);
-					Byzance::_client = NULL;
-
-					delete(Byzance::_socket);
-					Byzance::_socket = NULL;
-
-				} else {
-
-					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::info("client: >>> connected\n");
-					#endif
-
-					/*
-					 * MQTT SUBSCRIBE
-					 */
-					YodaG2SubscribeMQTT::subscribe();
-
-					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::info("client: >>> subscribed\n");
-					#endif
-
-					Byzance::mqtt_send_init_state();
-
-					_sysLedSpeed = 1;
-				}
-
-			}
-
-		// socket disconnected
-    	} else {
-
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-    		ByzanceLogger::debug("socket: is disconnected\n");
-			#endif
-
-			/*
-			 * CONNECT SOCKET
-			 */
-
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("socket: connecting to %s:%d\n", Byzance::_normal_broker_ip, Byzance::_normal_broker_port);
-			#endif
-
-			rc = Byzance::_socket->connect(const_cast<char*>(Byzance::_normal_broker_ip), Byzance::_normal_broker_port);
-			if(rc){
-
-				// pokud se nepodari pripojit socket, nepomuze disconnect a connect
-				// musi se aktualni instance znicit
-				// v dalsim kole vlakna se detekuje, ze instance neni vytvorena a vytvori se
-
-				delete(Byzance::_socket);
-				Byzance::_socket = NULL;
-
-				Thread::wait(200);
-			} else {
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("socket: >>> CONNECTED TO %s:%d\n", Byzance::_normal_broker_ip, Byzance::_normal_broker_port);
-				#endif
-			}
-
-    	}
-
-    }
-}
+*/
 
 void Byzance::led_sys_thread() {
 
@@ -543,53 +207,6 @@ void Byzance::http_thread() {
     //listening for http GET request
 	YodaG2HttpServer::run();
 
-}
-
-/*
- * Do tohoto callbacku skáče program automaticky, pokud něco přijde do jednoho z topiců viz níže
- *
- * - command_in
- * - settings_in
- * - info_in
- *
- * - analog_in
- * - digital_in
- * - message_in
- *
- * - debug_in
- *
- * Usekne se ze začátku prefix yoda_xxxxxxx/
- * Funkce přidá příchozí zprávu do mqtt_bufferu mezi příchozí zprávy.
- * Processing zprávy se pak dělá jindy, až má vlákno čas.
- */
-void Byzance::mqtt_packet_received(MQTT::MessageData& md) {
-
-	ByzanceLogger::info("message: arrived\n");
-	ByzanceLogger::debug("message: qos %d, retained %d, dup %d, packetid %d\n", md.message.qos, md.message.retained, md.message.dup, md.message.id);
-
-	std::size_t pos;
-	string topic_pomocny;
-
-	topic_pomocny.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
-
-	// najde první lomítko
-	pos=topic_pomocny.find("/");
-	if (pos!=std::string::npos){
-		message_struct msg;
-
-		msg.topic = topic_pomocny.substr(pos+1);
-		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
-
-		ByzanceLogger::debug("message: topic=%s\n", msg.topic.c_str());
-
-		int rc;
-		rc = ByzanceCore::_incomming_mqtt_buffer->add_message(msg);
-		if(rc){
-			ByzanceLogger::debug("message: error while saving (code=%d)\n", rc);
-		} else {
-			ByzanceLogger::debug("message: added successfully\n", rc);
-		}
-	}
 }
 
 char Byzance::json_validate(message_struct *msg, picojson::value& json){
@@ -744,7 +361,7 @@ void Byzance::mqtt_process_incomming_json(message_struct *msg){
 			message_struct msg_out;
 			msg_out.topic = outcomming_topic_name;
 			msg_out.payload = str;
-			ByzanceCore::_outcomming_mqtt_buffer->add_message(msg_out);
+			ByzanceClient::send(msg_out);
 		} else {
 			ByzanceLogger::error("ERROR: Serialized string is empty!!!\n");
 		}
@@ -826,45 +443,6 @@ void Byzance::mqtt_process_incomming_data(message_struct *msg){
 }
 
 /*
- * Do tohoto callbacku budou chodit vsechny zpravy z topicu yodaxxxx/device_in/device_address
- */
-void Byzance::mqtt_device_topic(MQTT::MessageData& md) {
-
-	string device_fullID;
-	int res;
-
-	MQTT::Message &message = md.message;
-
-	// příchozí topic
-	// na druhé úrovni topic name je fullID koncového device
-	string incomming_topic_name((char*) md.topicName.lenstring.data, md.topicName.lenstring.len);
-
-	// načte druhý a třetí level topicu do proměnné
-	res = get_subtopic(incomming_topic_name, device_fullID, 2);
-	if(!res){
-		// v teto chvíli je v device_fullID ulozeno device ID
-		ByzanceLogger::debug("==device_fullID=%s incomming topic==\n", device_fullID.c_str());
-
-		string incomming_payload((char*) message.payload, message.payloadlen);
-		ByzanceLogger::debug("XXX: %s\n", incomming_payload.c_str());
-
-
-		uint8_t result_data[MQTT_MAX_PACKET_SIZE];
-		uint16_t result_data_len;
-
-		convert_mqtt_to_protocol(result_data, &result_data_len, (char*)incomming_topic_name.c_str(), incomming_topic_name.length(), (char*)incomming_payload.c_str(), incomming_payload.length());
-
-		// Necham to odeslat pres protokol.
-		Byzance::device_outcomming_message((char*)device_fullID.c_str(), result_data, result_data_len);
-	} else {
-		// v teto chvíli neni v device_fullID ulozeno nic
-		// muze to byt napr. kvuli tomu, ze v topicu vubec nebylo uvedeno
-		ByzanceLogger::debug("device_fullID=error");
-	}
-}
-
-
-/*
  * Do tohoto callbacku skoci program, pokud je serializovana MQTT zprava pro Device a ceka na odeslani do Device
  */
 void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len){
@@ -915,7 +493,7 @@ void Byzance::device_incomming_message(char* device_fullID, uint8_t* data){
 	// Predani dat do MQTT bufferu.
 	msg.topic.assign(result_topic_name, result_topic_len);
 	msg.payload.assign(result_payload, result_payload_len);
-	ByzanceCore::_outcomming_mqtt_buffer->add_message(msg);
+	ByzanceClient::send(msg);
 }
 
 
@@ -938,7 +516,7 @@ void Byzance::connected_device(char *fullID) {
     msg.topic+="report_out/device";
 	msg.payload = str;
 
-	ByzanceCore::_outcomming_mqtt_buffer->add_message(msg);
+	ByzanceClient::send(msg);
 }
 
 

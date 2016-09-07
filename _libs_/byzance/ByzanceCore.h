@@ -58,11 +58,6 @@ public:
     static std::vector<ByzanceAnalogInputRegistration>                                                   *_analogInputs;
     static std::vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
 
-	#if defined(TARGET_BYZANCE_YODAG2)
-    static MqttBuffer *_incomming_mqtt_buffer;
-    static MqttBuffer *_outcomming_mqtt_buffer;
-	#endif
-
 protected:
 
 private:

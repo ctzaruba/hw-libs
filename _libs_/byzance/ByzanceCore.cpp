@@ -12,6 +12,7 @@
 #include "ByzanceConfig.h"
 
 #include "MqttBuffer.h"
+#include "ByzanceClient.h"
 
 // static definitions
 std::vector<ByzanceDigitalInputRegistration>                                                     *ByzanceCore::_digitalInputs;
@@ -61,7 +62,7 @@ void ByzanceCore::digital_output_set_value(const char *name, bool value) {
 	msg.payload = buffer;
 
 	#if defined(TARGET_BYZANCE_YODAG2)
-		_outcomming_mqtt_buffer->add_message(msg);
+		ByzanceClient::send(msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2)
 		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
 	#elif defined(TARGET_BYZANCE_WRLSKITG2)
@@ -84,7 +85,7 @@ void ByzanceCore::analog_output_set_value(const char *name, float value) {
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "%f", value);
 	msg.payload = buffer;
 	#if defined(TARGET_BYZANCE_YODAG2)
-		_outcomming_mqtt_buffer->add_message(msg);
+		ByzanceClient::send(msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2)
 		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
 	#elif defined(TARGET_BYZANCE_WRLSKITG2)
@@ -105,7 +106,7 @@ void ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* 
 	msg.payload.assign(serializer->getValue(), serializer->getValueLen());
 
 	#if defined(TARGET_BYZANCE_YODAG2)
-		_outcomming_mqtt_buffer->add_message(msg);
+		ByzanceClient::send(msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2)
 		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
 	#elif defined(TARGET_BYZANCE_WRLSKITG2)
