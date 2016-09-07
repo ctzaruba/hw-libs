@@ -2,7 +2,7 @@
 
 #include "YodaG2Settings.h"
 
-void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, ExtMem *extmem){
 
 	ByzanceLogger::info("SETTINGS CALLBACK\n");
 
@@ -20,9 +20,10 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 		set_time(timestamp);
 		ByzanceLogger::log("Setting time to %u\n",(unsigned int)timestamp);
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		// label "value" is copied to response
 		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -41,9 +42,8 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::log("Setting autobackup to 'true'\n");
 
-			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_object_outcomming["value"] = picojson::value(true);
-			json_object_outcomming["status"] = picojson::value("ok");
 
 		// autobackup on
 		} else {
@@ -51,10 +51,11 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::log("Setting autobackup to 'false'\n");
 
-			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_object_outcomming["value"] = picojson::value(false);
-			json_object_outcomming["status"] = picojson::value("ok");
 		}
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -73,9 +74,8 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::log("Setting mqtt_debug to 'true'\n");
 
-			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_object_outcomming["value"] = picojson::value(true);
-			json_object_outcomming["status"] = picojson::value("ok");
 
 		// mqtt debug off
 		} else {
@@ -83,10 +83,11 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::log("Setting mqtt_debug to 'false'\n");
 
-			Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_object_outcomming["value"] = picojson::value(false);
-			json_object_outcomming["status"] = picojson::value("ok");
 		}
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -102,10 +103,11 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		ByzanceLogger::log("Setting mqtt_debug_level to %d\n", (int)mqtt_debug_level);
 
-		Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG);
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["value"] = picojson::value((double)mqtt_debug_level);
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -114,8 +116,9 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["value"] = picojson::value("todo");
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -124,8 +127,9 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["value"] = picojson::value("todo");
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -134,8 +138,9 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_username") == 0) {
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["value"] = picojson::value("todo");
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -144,8 +149,9 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_password") == 0) {
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["value"] = picojson::value("todo");
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -154,10 +160,7 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else {
 
-		// unknown subtopic
-    	ByzanceLogger::error("*** ERROR: unknown subtopic\n");
-    	json_object_outcomming["status"] = picojson::value("error");
-    	json_object_outcomming["error"] = picojson::value("unknown subtopic");
+		return SETTINGS_UNKNOWN_SUBTOPIC;
 	}
 
 }

@@ -2,7 +2,7 @@
 
 #include "YodaG2Info.h"
 
-void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, ExtMem* extmem){
 
 	ByzanceLogger::info("INFO CALLBACK\n");
 
@@ -16,7 +16,6 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		ByzanceLogger::log("matched topic info/firmware\n");
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
 		sprintf(buffer,"%s: %d.%d.%d", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
@@ -25,6 +24,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
 		sprintf(buffer, "some value");
 		json_object_outcomming["build_datetime"] = picojson::value(buffer);
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -37,11 +38,9 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		ByzanceLogger::log("matched topic info/bootloader\n");
 
-		json_object_outcomming["status"] = picojson::value("ok");
-
 		// determine bootloader version
 		char bootloader_version[4];
-		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
 		sprintf(buffer, "%c: %u.%u.%u", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
 
@@ -49,10 +48,12 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		// determine bootloader build id
 		char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
-		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
 		json_object_outcomming["build_id"] = picojson::value(bootloader_build_id);
 
 		json_object_outcomming["build_datetime"] = picojson::value("not implemented yet");
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -68,8 +69,9 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		ByzanceLogger::log("requesting timestamp = %u\n", (unsigned int)timestamp);
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -81,10 +83,9 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 		ByzanceLogger::log("matched topic info/device_counter\n");
 		ByzanceLogger::log("requesting device_counter = %u", (unsigned int)Byzance::_pBus->get_dev_list()->list_length());
 
-
-
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["device_counter"] = picojson::value((double)(Byzance::_pBus->get_dev_list()->list_length()));
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -96,9 +97,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		ByzanceLogger::log("matched topic info/autobackup\n");
 
-		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		if(autobackup){
 			ByzanceLogger::log("Requesting autobackup = true\n");
 			json_object_outcomming["autobackup"] = picojson::value(true);
@@ -106,6 +106,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 			ByzanceLogger::log("Requesting autobackup = false\n");
 			json_object_outcomming["autobackup"] = picojson::value(false);
 		}
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -116,8 +118,9 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		ByzanceLogger::log("matched topic info/state\n");
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["state"] = picojson::value("running");
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -130,12 +133,13 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		uint32_t mqtt_debug = 0;
 
-		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 
 		ByzanceLogger::log("Requesting mqtt_debug = %u\n", mqtt_debug);
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug);
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -148,12 +152,13 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		uint32_t mqtt_debug_level = 0;
 
-		Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG_LEVEL, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG_LEVEL);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG_LEVEL, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG_LEVEL);
 
 		ByzanceLogger::log("Requesting mqtt_debug_level = %d\n", (int)mqtt_debug_level);
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug_level);
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -161,10 +166,7 @@ void YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 	 *
 	 *****************************************************/
 	} else {
-		// unknown subtopic
-		ByzanceLogger::error("ERROR unknown subtopic in info\n");
-		json_object_outcomming["status"] = picojson::value("error");
-		json_object_outcomming["error"] = picojson::value("unknown subtopic");
+		return INFO_UNKNOWN_SUBTOPIC;
 	}
 
 }
