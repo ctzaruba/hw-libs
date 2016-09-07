@@ -5,16 +5,10 @@
 #include <string>
 #include <vector>
 
+#include "ByzanceConfig.h"
+
 // toto nebude fungovat v bootloaderu
 //#include "ByzanceLogger.h"
-
-#define MQTT_MAX_TOPIC_SIZE		128
-#define MQTT_MAX_PAYLOAD_SIZE	2048
-#define MQTT_MAX_OVERHEAD_SIZE	10
-#define MQTT_MAX_PACKET_SIZE 	MQTT_MAX_TOPIC_SIZE + MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_OVERHEAD_SIZE
-#define	MQTT_MAX_SINGLE_BUFF	(MQTT_MAX_TOPIC_SIZE > MQTT_MAX_PAYLOAD_SIZE ? MQTT_MAX_TOPIC_SIZE: MQTT_MAX_PAYLOAD_SIZE)
-
-
 
 /*
  * Used for determining FULL ID
