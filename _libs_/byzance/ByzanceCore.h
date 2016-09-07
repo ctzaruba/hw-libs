@@ -6,6 +6,11 @@
 #include <vector>
 #include <string>
 
+#include "MqttBuffer.h"
+
+/*
+ * TODO předělat
+ */
 typedef enum
 {
 	BYZANCE_OK						= 0x00, // vsechno v pohode
@@ -30,14 +35,33 @@ class ByzanceSerializer;
 class ByzanceCore {
 
 public:
+
+	/*
+	 * Outputs functions
+	 * TODO: musí toto být public?
+	 */
+    static void digital_output_set_value(const char *name, bool value);
+    static void analog_output_set_value(const char *name, float value);
+    static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
   
+    /*
+     * TODO: musí toto být public?
+     */
     static void add_digital_input_registration(ByzanceDigitalInputRegistration *registration);
     static void add_analog_input_registration(ByzanceAnalogInputRegistration *registration);  
     static void add_message_input_registration(ByzanceMessageInputRegistration *registration);
     
+    /*
+     * TODO: musí toto být public?
+     */
     static std::vector<ByzanceDigitalInputRegistration>                                                  *_digitalInputs;
     static std::vector<ByzanceAnalogInputRegistration>                                                   *_analogInputs;
     static std::vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
+
+	#if defined(TARGET_BYZANCE_YODAG2)
+    static MqttBuffer *_incomming_mqtt_buffer;
+    static MqttBuffer *_outcomming_mqtt_buffer;
+	#endif
 
 protected:
 

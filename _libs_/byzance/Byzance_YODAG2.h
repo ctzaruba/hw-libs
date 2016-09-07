@@ -89,13 +89,7 @@ public:
 	* Tady se začne připojovat k Homerovi
 	*/
 	static Byzance_Err_TypeDef connect();
-   
-	/*
-	 * Outputs functions
-	 */
-    static void digital_output_set_value(const char *name, bool value);   
-    static void analog_output_set_value(const char *name, float value);
-    static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
+
     static ProtocolBus			*_pBus;
     
     static void device_incomming_message(char* fullID, uint8_t* msg);
@@ -124,9 +118,6 @@ public:
 
     static PwmOut *_ledSys;
     static uint8_t _sysLedSpeed;
-
-    static MqttBuffer *_incomming_mqtt_buffer;
-    static MqttBuffer *_outcomming_mqtt_buffer;
 
     //static void attach_new_device(void (*function)(char *));
 

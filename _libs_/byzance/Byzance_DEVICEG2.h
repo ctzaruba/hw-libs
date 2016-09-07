@@ -6,6 +6,7 @@
 #include "mbed.h"
 #include "ProtocolDefinitions.h"
 #include "ProtocolBus.h"
+#include "MqttBuffer.h"
 
 
 #define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
@@ -45,17 +46,11 @@ public:
     static void attach_connection_change(void (*function)(int16_t));
     static bool is_connected(void);
 
-
-
     // TODO: docasne public, pak to ale bude asi protected
     static char 						*_fullID;
 
     static uint8_t 						_sysLedSpeed;
     static ProtocolBus 					*_pBus;
-
-
-
-
 
 protected:
     static Thread 						*_ledSysThread;
@@ -63,6 +58,11 @@ protected:
     static PwmOut 						*_ledSys;
     static bool 						_inited;
 
+    /*
+     * Příchozí a odchozí buffery pro Viktorův protokol
+     */
+    static MqttBuffer *_incomming_protocol_buffer;
+    static MqttBuffer *_outcomming_protocol_buffer;
 
     static void callback_rx_finished(void);
     static void callback_tx_finished(void);
