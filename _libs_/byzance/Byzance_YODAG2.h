@@ -40,6 +40,7 @@
 //#include "DevList.h"
 
 #include "ProtocolBus.h"
+#include "Sender.h"
 //#include "SerialProtocol.h"
 //#include "WirelessProtocol.h"
 
@@ -74,6 +75,7 @@ class ByzanceSerializer;
 class SerialProtocol;
 class WirelessProtocol;
 class ProtocolBus;
+class SenderBus;
 
 class EthernetInterface;
 
@@ -96,7 +98,8 @@ public:
     static void digital_output_set_value(const char *name, bool value);   
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
-    static ProtocolBus			*_pBus;
+    //static ProtocolBus			*_pBus;
+    static Sender 				* _sender;
     
     static void device_incomming_message(char* fullID, uint8_t* msg);
 

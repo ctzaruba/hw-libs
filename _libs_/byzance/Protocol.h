@@ -118,6 +118,9 @@ typedef struct ItfStruct{
     void 		(*pfCallbackRxLongPart)(void);
     void 		(*pfCallbackOverFlow)(void);
     void 		(*pfCallbackTxFailed)(void);
+
+
+    Callback<void(void)> core_callback_rx_finished;
 }ItfStructTypeDef;
 
 
@@ -272,8 +275,20 @@ public:
 
 	// Konstruktor tridy
 	Protocol( T *bus, ProtocolTimeout *tout, int16_t * psMyShortI){
+		ByzanceLogger::debug("[Protocol] Constructor.\n");
+
+
+
 		_bus = bus;
 		_tout = tout;
+
+		if(_tout == NULL){
+			BUSDBG("[Protocol] Deb je to null\n");
+		}else{
+			BUSDBG("[Protocol] Deb NENI to null\n");
+		}
+
+
 
 		sData.uiTxPcktCntr = 0;
 		sData.ulRxDataCntr = 0;
@@ -433,6 +448,7 @@ public:
 	 * @param usTargetShortID Adresa, kam maji byt data dorucena.
 	 */
 	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType = TYPE_USER_DATA, uint8_t ucBin = 0) {
+		BUSDBG("[Protocol: SendData] len=%dB, dest_short_id=0x%04X\n", ulLength, usTargetShortID);
 		if(eType == TYPE_BINARY){
 			memcpy(&pucMessageData, pucData, BIN_BLOCK_SIZE);	// Udelam si kopii dat.
 		}else{
@@ -506,6 +522,19 @@ public:
 	void AttachTxFailed(void (*pfCb)(void)){
 		sItf.pfCallbackTxFailed = pfCb;
 	}
+
+
+
+	/*void attach_core_callback_rx_finished(void (*pfCb)(void)){
+		sItf.core_callback_rx_finished = pfCb;
+	}*/
+
+	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	template<typename Tloc>
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(void)) {
+		sItf.core_callback_rx_finished.attach(object, member);
+	}
+
 
 
 	/**
@@ -760,6 +789,11 @@ private:
 		BasePcktUnionTypeDef	*p_pckt_work, pckt_tx;
 
 
+#define polib_si_prdel
+
+#ifdef polib_si_prdel
+
+
 		// Poresim timeout
 		ucTimeOut = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)TIMEOUT_RX_CLEAR_BUFF;
 		if(ucTimeOut != 0){
@@ -773,7 +807,6 @@ private:
 
 		// Pockam si, az se v ISR dokonci zapis jednoho pcktu.
 		while(_bus->template sPckt.NewBuffPtrISR->IsBusy() == true);
-
 		// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
 		if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
 			p_pckt_buff_work =  &_bus->template sPckt.NewBuff[1];
@@ -782,9 +815,6 @@ private:
 
 		}
 		//BUSDBG("Buff 0,1,W:    %d, %d, %d\n", _bus->template sPckt.NewBuff[0].get_used_cnt(),  _bus->template sPckt.NewBuff[1].get_used_cnt(), NewBuffWork->get_used_cnt());
-
-
-
 
 
 
@@ -944,6 +974,7 @@ private:
 		if(_bus->template sPckt.usAckEveryN == 0){
 			state_machine_rx_completed(1, sData.sLastDataRxId);
 		}
+#endif
 	}
 
 

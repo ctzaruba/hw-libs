@@ -8,6 +8,8 @@
 #ifndef BYZANCE_PROTOCOLBUS_H_
 #define BYZANCE_PROTOCOLBUS_H_
 
+#ifdef OBSOLETE_BUS
+
 #include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
@@ -86,4 +88,5 @@ public:
 
 };
 
+#endif
 #endif /* BYZANCE_PROTOCOLBUS_H_ */

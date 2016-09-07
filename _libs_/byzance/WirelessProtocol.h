@@ -15,12 +15,11 @@
 #include "WirelessPckt.h"
 #include "Protocol.h"
 #include "ProtocolUpperLayer.h"
+#include "ProtocolPlus.h"
 #include "extmem.h"
 #include "extmem_config.h"
 
-/*
- * TODO: Viktor: tato classa nemá v WRLSKITG2 co delat, je platna jenom v YODAG2
- */
+
 class ExtMem;
 
 
@@ -29,13 +28,13 @@ protected:
 	ProtocolTimeout 					*_tout;
 
 
-	IDStructTypeDef						*_psID;
+	//IDStructTypeDef						*_psID;
 
 
 
 public:
 	ItfStructTypeDef 					*psItf;
-	ProtocolUpperLayer<WirelessPckt>	*pUpLayer;
+	//ProtocolUpperLayer<WirelessPckt>	*pUpLayer;
 	Protocol<WirelessPckt> 				*_protocol;
 
 	WirelessPckt 						*_wpckt;
@@ -62,7 +61,7 @@ public:
 
 		psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
 
-		pUpLayer = new ProtocolUpperLayer<WirelessPckt>(_protocol);							// Navazani na vyssi vrstvu protokolu.
+	//	pUpLayer = new ProtocolUpperLayer<WirelessPckt>(_protocol);							// Navazani na vyssi vrstvu protokolu.
 	}
 
 
@@ -73,7 +72,7 @@ public:
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
      */
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
+	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
 		return _protocol->SendData(pucData, ulLength, usShortID);
 	}
 
@@ -88,7 +87,8 @@ public:
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
     uint8_t send_bin(uint32_t uiLength, uint16_t usShortID){
-    	return _protocol->SendFw(uiLength, usShortID);
+    	return 0;
+    	//return _protocol->SendFw(uiLength, usShortID);
     }
 
 
@@ -98,7 +98,8 @@ public:
      * @param psDevList		Pointer na strukturu s device listem.
      */
     uint8_t AttachDevList(DevList * psDevList){
-    	return pUpLayer->attach_dev_list(psDevList);
+    	//return pUpLayer->attach_dev_list(psDevList);
+    	return 0;
     }
 
 	/**
@@ -106,7 +107,7 @@ public:
 	 * Parametrem volane registrovane funkce je potom full_id
 	 */
 	void AttachNewDevFound(void (*function)(char *)) {
-		pUpLayer->AttachNewDevFound(function);
+		//pUpLayer->AttachNewDevFound(function);
 	}
 
 	/**
@@ -115,7 +116,7 @@ public:
 	 */
 	template<typename Tloc>
 	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
-		pUpLayer->AttachNewDevFound(object, member);
+		//pUpLayer->AttachNewDevFound(object, member);
 	}
 
     void AttachExtMem(ExtMem **extmem){
@@ -169,12 +170,18 @@ public:
 
 
 
+	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	template<typename Tloc>
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(void)) {
+		_protocol->attach_core_callback_rx_finished(object, member);
+	}
+
     /**
      * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
      */
     void StateMachine(void){
     	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
-		pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
+		//pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
     }
 
 };

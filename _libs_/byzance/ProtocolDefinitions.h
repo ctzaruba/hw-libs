@@ -56,12 +56,14 @@
 
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
-#define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
+#define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define 	UPPERDBG					1	// Debug vypis vyssi vrstvy.
 #define 	PCKTDBG						0	// Debug vypis pri vtvareni pcktu.
 #define 	DEVLISTSDBG					1	// Debug vypis dev listu
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
+#define		SENDER_DBG					1
+#define		PROT_PLUS_DBG				1
 
 
 // Nastaveni debugovacich IO pinu
@@ -101,6 +103,22 @@
 #else
 	#define			BUSDBG_PCKT(...);	{}
 #endif
+
+
+
+
+#if SENDER_DBG
+	#define			SENDER(...);	ByzanceLogger::log(__VA_ARGS__);
+#else
+	#define			SENDER(...);	{}
+#endif
+
+#if PROT_PLUS_DBG
+	#define			PROT_PLUS(...);	ByzanceLogger::log(__VA_ARGS__);
+#else
+	#define			PROT_PLUS(...);	{}
+#endif
+
 
 
 

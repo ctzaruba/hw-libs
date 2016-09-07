@@ -4,7 +4,7 @@
  *  Created on: 5. 9. 2016
  *      Author: Viktor
  */
-
+#ifdef OBSOLETE_BUS
 
 #include "ProtocolBus.h"
 /*
@@ -76,14 +76,14 @@ void ProtocolBus::run(){
 	while(true){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			// Postupne odesilani dat z bufferu.
-			if(_protocol_mqtt_buffer->size()){
+			/*if(_protocol_mqtt_buffer->size()){
 				bool ready_rs485 = true;
 
 				if(ready_rs485){
 
 
 				}
-			}
+			}*/
 
 			// Vykonavani cinnosti samotneho protokolu.
 			_p_bus_rs485->StateMachine();
@@ -394,6 +394,8 @@ void ProtocolBus::attach_connection_change(void (*pfCb)(int16_t)){
 void ProtocolBus::attach_connection_change(void (*pfCb)(int16_t)){
 	_p_bus_wrls->AttachConnectionChange(pfCb);
 }
+#endif
+
 #endif
 
 

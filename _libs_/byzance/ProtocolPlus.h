@@ -20,20 +20,38 @@ protected:
 	W 						*_bus;
 	DevList					*_p_dev_list;
 
+
+	Callback<void(void)> 	byzance_callback_rx_finished;
+
 public:
 	// Konstruktor
 	// ProtocolPlus<SerialProtocol>(piny na seriovku, )(
-	ProtocolPlus(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID, ExtMem ** _extmem){
+	ProtocolPlus(W *bus,  int16_t * psMyShortID, ExtMem ** _extmem){
 		_p_dev_list = new DevList(*_extmem);
-		_bus = new SerialProtocol(rx, tx, uiBaudrate, dir, psMyShortID);
+		_bus = bus;
 		_bus->AttachExtMem(_extmem);
+
+		// (this, &NazevTridy::JmenoFukce);
+		_bus->attach_core_callback_rx_finished(this, &ProtocolPlus::core_callback_rx_finished);
 	};
 
-	ProtocolPlus(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, int16_t * psMyShortID, ExtMem ** _extmem){
-		_p_dev_list = new DevList(*_extmem);
-		_bus = new WirelessProtocol(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd,  psMyShortID);
-		_bus->AttachExtMem(_extmem);
-	};
+
+	void send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
+		PROT_PLUS("[ProtocolPlus: send_data] len=%dB, dest_short_id=0x%04X\n", ulLength, usShortID);
+		_bus->send_data(pucData, ulLength, usShortID);
+	}
+
+
+
+	void state_machine(void){
+		_bus->StateMachine();
+	}
+
+
+	void core_callback_rx_finished(void){
+		BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n");
+	}
+	void attach_byzance_callback_rx_finished();
 };
 
 
