@@ -39,26 +39,6 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 }
 
 
-void ButtonExecute(void){
-	uint32_t uiLen = 50;
-
-	ledRed = !ledRed;
-	wait_ms(200);
-
-	pc.printf((const char*)"Button pressed.\n\r");
-
-	CreateDummyData(pucData, uiLen);
-	//Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_YODA);
-	Byzance::digital_output_set_value("PokusnaImplementace", true);
-	Thread::wait(200);
-	Byzance::analog_output_set_value("Teplota", 123.456);
-
-	Thread::wait(1200);
-	Byzance::device_outcomming_message("NazevTopicOdpovedi", strlen("NazevTopicOdpovedi"), "Toto je payload", strlen("Toto je payload"));
-
-	pc.printf((const char*)"Button exit.\n\r");
-}
-
 void ButtonFunCall(void){
 	ucButton= 1;
 }
@@ -101,7 +81,7 @@ int main(int argc, char* argv[]){
     	Thread::wait(1000);
 
 		if(ucButton == 1){
-			ButtonExecute();
+
 			ucButton = 0;
 		}
     };
