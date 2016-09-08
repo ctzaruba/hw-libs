@@ -9,6 +9,9 @@
 #ifndef BYZANCE_PROTOCOLUPPERLAYER_H_
 #define BYZANCE_PROTOCOLUPPERLAYER_H_
 
+
+#ifdef OBSOLETE_UPPER
+
 #include "byzance.h"
 #include "Protocol.h"
 #include "DevList.h"
@@ -445,11 +448,6 @@ protected:
 
 
 
-	/**
-	 * Funkce pro obsluhu vymeny short ID/full ID. Vola se po dokonceni VYSILANI dat.
-	 */
-	void exchange_id_tx_finished(void){
-	}
 
 
 
@@ -527,7 +525,7 @@ protected:
 };
 
 
-
+#endif
 
 
 #endif /* BYZANCE_PROTOCOLUPPERLAYER_H_ */

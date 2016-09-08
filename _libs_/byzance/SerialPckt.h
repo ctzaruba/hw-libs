@@ -48,6 +48,8 @@ public:
 	 * @param dir			Direction pin pro prepinani Rx/Tx u RS485.
 	 */
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir) : Serial(tx, rx){
+		ByzanceLogger::debug("[SerialPckt] Constructor.\n");
+
 		Serial::baud(uiBaudrate);
 		Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
 		pTout = tout;

@@ -76,7 +76,7 @@ DevList::DevList(ExtMem *extmem){
  * @retval	< 0		- error
  * 			>=0 	- short ID
  */
-int16_t DevList::add_device(char *full_id, bool save, uint8_t itf){
+int16_t DevList::add_device(char *full_id, bool save, ItfEnum_TypeDef itf){
 
 	device_item_struct tmp_dev;
 	int16_t short_id = 0;
@@ -166,7 +166,7 @@ int16_t DevList::add_device(char *full_id, bool save, uint8_t itf){
  * @retval	< 0		- error
  * 			>=0 	- short ID
  */
-int16_t DevList::get_short_id(char *full_id){
+int16_t DevList::get_short_id(const char *full_id){
 
 	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
 	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
@@ -208,16 +208,15 @@ char* DevList::get_full_id(uint16_t short_id){
 /**
  * @brief	Determine interface of connected device
  * @param	full_id	- pointer to full_id array (24 characters)
- * @retval	< 0		- error
- * 			>=0 	- interface
+ * @retval
  */
-char DevList::get_itf(char *full_id){
+ItfEnum_TypeDef DevList::get_itf(const char *full_id){
 
 	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
+	if(full_id[FULL_ID_LENGTH]!=0x00) return ITF_ERR;
 
 	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return -2;
+	if(strlen(full_id)!=FULL_ID_LENGTH) return ITF_ERR;
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i=0; i<_list->size(); i++){
@@ -228,7 +227,7 @@ char DevList::get_itf(char *full_id){
 	}
 
 	// nebylo nalezeno full_id v listu
-	return -3;
+	return ITF_ERR;
 
 }
 

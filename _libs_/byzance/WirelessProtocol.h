@@ -15,30 +15,25 @@
 #include "WirelessPckt.h"
 #include "Protocol.h"
 #include "ProtocolUpperLayer.h"
+#include "ProtocolPlus.h"
 #include "extmem.h"
 #include "extmem_config.h"
 
-/*
- * TODO: Viktor: tato classa nemá v WRLSKITG2 co delat, je platna jenom v YODAG2
- */
+
 class ExtMem;
 
 
 class WirelessProtocol{
 protected:
 	ProtocolTimeout 					*_tout;
-
-
-	IDStructTypeDef						*_psID;
-
+	WirelessPckt 						*_wpckt;
 
 
 public:
 	ItfStructTypeDef 					*psItf;
-	ProtocolUpperLayer<WirelessPckt>	*pUpLayer;
 	Protocol<WirelessPckt> 				*_protocol;
 
-	WirelessPckt 						*_wpckt;
+
 
 
 	/**
@@ -62,8 +57,9 @@ public:
 
 		psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
 
-		pUpLayer = new ProtocolUpperLayer<WirelessPckt>(_protocol);							// Navazani na vyssi vrstvu protokolu.
+
 	}
+
 
 
     /**
@@ -73,7 +69,7 @@ public:
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
      */
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
+	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
 		return _protocol->SendData(pucData, ulLength, usShortID);
 	}
 
@@ -87,94 +83,54 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t send_bin(uint32_t uiLength, uint16_t usShortID){
-    	return _protocol->SendFw(uiLength, usShortID);
+    uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
+    	return _protocol->SendFw(uiLength, sShortID);
     }
 
-
-    /**
-     * Callback pro navazani sdileneho device listu
-     *
-     * @param psDevList		Pointer na strukturu s device listem.
-     */
-    uint8_t AttachDevList(DevList * psDevList){
-    	return pUpLayer->attach_dev_list(psDevList);
-    }
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	void AttachNewDevFound(void (*function)(char *)) {
-		pUpLayer->AttachNewDevFound(function);
+	void attach_ext_mem(ExtMem * extmem){
+		_protocol->attach_ext_mem(extmem);
 	}
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	template<typename Tloc>
-	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
-		pUpLayer->AttachNewDevFound(object, member);
-	}
-
-    void AttachExtMem(ExtMem **extmem){
-    	_protocol->AttachExtMem(extmem);
-    }
-#else
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	void AttachConnectionChange(void (*function)(int16_t)) {
-		pUpLayer->AttachConnectionChange(function);
-	}
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	template<typename Tloc>
-	void AttachConnectionChange(Tloc *object, void (Tloc::*member)(int16_t)) {
-		pUpLayer->AttachConnectionChange(object, member);
-	}
-
-
 #endif
 
 
-	void AttachRxFinished(void (*pfCb)(void)){
-		_protocol->AttachRxFinished(pfCb);
+	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	template<typename Tloc>
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_rx_finished(object, member);
 	}
-
-	void AttachTxFinished(void (*pfCb)(void)){
-		_protocol->AttachTxFinished(pfCb);
+	template<typename Tloc>
+	void attach_core_callback_tx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_finished(object, member);
 	}
-
-	void AttachRxLongData(void (*pfCb)(void)){
-		_protocol->AttachRxLongData(pfCb);
+	template<typename Tloc>
+	void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_long_data(object, member);
 	}
-
-	void AttachRxLongPart(void (*pfCb)(void)){
-		_protocol->AttachRxLongPart(pfCb);
+	template<typename Tloc>
+	void attach_core_callback_tx_long_part(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_long_part(object, member);
 	}
-
-	void AttachOverFlow(void (*pfCb)(void)){
-		_protocol->AttachOverFlow(pfCb);
+	template<typename Tloc>
+	void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+		_protocol->attach_core_callback_overflow(object, member);
 	}
-
-    void AttachTxFailed(void (*pfCb)(void)){
-    	_protocol->AttachTxFailed(pfCb);
-    }
-
-
+	template<typename Tloc>
+	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		_protocol->attach_core_callback_tx_failed(object, member);
+	}
 
     /**
      * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
      */
     void StateMachine(void){
     	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
-		pUpLayer->state_machine();	// Vyssi nadstavby protokolu.
+    }
+
+	/**
+	 * Je protokol pripraven k odesilani dat?
+	 */
+    bool is_ready(void){
+    	return _protocol->is_ready();
     }
 
 };

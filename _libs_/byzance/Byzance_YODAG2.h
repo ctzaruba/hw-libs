@@ -40,20 +40,10 @@
 //#include "DevList.h"
 
 #include "ProtocolBus.h"
-//#include "SerialProtocol.h"
-//#include "WirelessProtocol.h"
-
-//#include "ProtocolBasePckt.h"
-//#include "ProtocolBasePcktBuff.h"
+#include "Sender.h"
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
-
-/*
- * kolik ruznych prichozich mqtt callbacku pujde zaregistrovat do klienta
- */
-
-#define ENABLE_LED_SYS 								1
 
 /*
  * vypíše příchozí nebo odchozí json do konzole
@@ -71,12 +61,14 @@ class ByzanceSerializer;
 class SerialProtocol;
 class WirelessProtocol;
 class ProtocolBus;
+class SenderBus;
 
 class EthernetInterface;
 
 class Byzance {
 
-public:
+	public:
+
 	/*
 	 * Tady se inicializuje Byzance knihovna
 	 */
@@ -86,11 +78,17 @@ public:
 	* Tady se začne připojovat k Homerovi
 	*/
 	static Byzance_Err_TypeDef connect();
-	static Byzance_Err_TypeDef disconnect();
 
-    static ProtocolBus			*_pBus;
-    
-    static void device_incomming_message(char* fullID, uint8_t* msg);
+	static Byzance_Err_TypeDef disconnect();
+   
+	/*
+	 * Outputs functions
+	 */
+    static void digital_output_set_value(const char *name, bool value);   
+    static void analog_output_set_value(const char *name, float value);
+    static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
+
+    //static void device_incomming_message(char* fullID, uint8_t* msg);
 
     /*
      * Objects pointers
@@ -98,54 +96,31 @@ public:
      * TODO: vyrobit třídu Context, která bude instance spravovat a vracet vždy pointer na inicializovanou věc, co potřebuju
      */
 
-    static Thread                                                                                   *_thread_byzance;
-    static Thread                                                                                   *_communicationThread;
+    static Thread		*_thread_byzance;
+    static char			*_macAddress;
+    static char			*_fullID;
+    static ExtMem		*_extmem;
+    static PwmOut		*_ledSys;
+    static uint8_t		_sysLedSpeed;
+    static DevList		*_dev_list;
+    static Sender 		*_sender;
 
-    static char   	                                                                                *_fullID;
-
-    static ExtMem *_extmem;
-
-    static PwmOut *_ledSys;
-    static uint8_t _sysLedSpeed;
-
-    //static void attach_new_device(void (*function)(char *));
-
-    // todo: toto má přejít do Commands třídy
-    static void mqtt_send_state();
-    static void mqtt_send_init_state();
-
-    /*
-     * Byzance MQTT messages callbacks; TODO protected, nebo s tím něco udělat
-     */
-    /*
-    static void mqtt_digital_inputs_message_arrived(MQTT::MessageData& md);
-    static void mqtt_analog_inputs_message_arrived(MQTT::MessageData& md);
-    static void mqtt_message_inputs_message_arrived(MQTT::MessageData& md);
-    */
-
-    /*
-     * MQTT topic match callbacks; TODO protected, nebo s tím něco udělat
-     */
-    //static void mqtt_debug_arrived(MQTT::MessageData& md);
-
-
-    static void mqtt_process_incomming_json(message_struct *msg);
-    static void mqtt_process_incomming_data(message_struct *msg);
+    // asi půjde do prdele
+    static uint8_t mqtt_device_topic(MQTT::MessageData& md);
+    static void mqtt_packet_received(MQTT::MessageData& md);
 
 protected:
+
 
     /*
      *	RTOS threads
      */
-    //static void http_thread();
+
     static void thread_byzance();
-    static void protocol_thread();
 
-    static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);
-
-    static void connected_device(char* fullID);
-
-
+    /*
+     * Callbacky z protokolu
+     */
     static void callback_rx_finished(void);
     static void callback_tx_finished(void);
     static void callback_rx_long_data(void);

@@ -23,19 +23,21 @@
 
 #include "ByzanceClient.h"
 
+
 #include "ByzanceWorker.h"
 
 
-Thread                                                                                      *Byzance::_thread_byzance;
-Thread                                                                                      *Byzance::_communicationThread;
+Thread		*Byzance::_thread_byzance;
 
-char                                                                                        *Byzance::_fullID;
+char		*Byzance::_macAddress;
+char		*Byzance::_fullID;
 
-ExtMem	                                                        							*Byzance::_extmem;
-PwmOut 																						*Byzance::_ledSys;
-uint8_t 																					Byzance::_sysLedSpeed = 5;
+ExtMem		*Byzance::_extmem;
+PwmOut		*Byzance::_ledSys;
+uint8_t		Byzance::_sysLedSpeed = 5;
+DevList		*Byzance::_dev_list;
+Sender		*Byzance::_sender;
 
-ProtocolBus																					*Byzance::_pBus;
 
 /*
  * TODO: tyhle externy jsou prasečina
@@ -111,21 +113,24 @@ void Byzance::init(){
 
 
 	/*
+	 * Device list
+	 */
+	_dev_list = new DevList(_extmem);
+
+
+	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-	Byzance::_pBus = new ProtocolBus(&Byzance::_extmem);
-	Byzance::_pBus->attach_rx_finished(&callback_rx_finished);
-	Byzance::_pBus->attach_tx_finished(&callback_tx_finished);
-	Byzance::_pBus->attach_tx_failed(&callback_tx_failed);
-	Byzance::_pBus->attach_overflow(&callback_overflow);
-	Byzance::_pBus->attach_rx_long_data(&callback_rx_long_data);
-	Byzance::_pBus->attach_rx_long_data_part(&callback_rx_long_part);
-	Byzance::_pBus->attach_new_device_found(&callback_new_device_found);
-
-
-	Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
-    Byzance::_communicationThread->start(&Byzance::protocol_thread);
-
+    Byzance::_sender = new Sender(Byzance::_extmem);
+    _sender->attach_byzance_callback_rx_finished(callback_rx_finished);
+    _sender->attach_byzance_callback_tx_finished(callback_tx_finished);
+    _sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
+    _sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
+    _sender->attach_byzance_callback_overflow(callback_overflow);
+    _sender->attach_byzance_callback_tx_failed(callback_tx_failed);
+    _sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
+    _sender->attach_dev_list(_dev_list);
+    _sender->init();
 }
 
 /*
@@ -153,18 +158,11 @@ Byzance_Err_TypeDef Byzance::disconnect() {
     return BYZANCE_OK;
 }
 
-
-/*
-void Byzance::attach_new_device(void (*function)(char *)) {
-	//Byzance::_pBus->AttachNewDevFound(function);
-	ByzanceLogger::debug("[Byzance::attach_new_device] \n", );
-}
-*/
-
 void Byzance::thread_byzance() {
 
 	Byzance::_ledSys->period(0.005f);
 
+	// ledka bliká pomalu
 	Byzance::_sysLedSpeed = 5;
 
 	char rc;
@@ -172,6 +170,8 @@ void Byzance::thread_byzance() {
 	while(true) {
 
 		if(ByzanceClient::is_connected()){
+
+			// ledka bliká rychle
 			Byzance::_sysLedSpeed = 1;
 
 			message_struct msg_in;
@@ -194,10 +194,11 @@ void Byzance::thread_byzance() {
 				 * asi by se tu mohla i zabalit do protokolu
 				 */
 
-				// tady by melo byt volani protokolu
+				_sender->send_msg(&msg_in);
 			}
 
 		} else {
+			// ledka bliká pomalu
 			Byzance::_sysLedSpeed = 5;
 		}
 
@@ -221,40 +222,6 @@ void Byzance::thread_byzance() {
 
 }
 
-/**
- * State machine cele komunikace.
- * Vlakno je volano podle volby cekaci doby Thread::wait(50);, po vetsinu casu vlakno spi.
- * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
- */
-void Byzance::protocol_thread(){
-	Byzance::_pBus->run();
-}
-
-/*
- * Do tohoto callbacku skoci program, pokud je serializovana MQTT zprava pro Device a ceka na odeslani do Device
- */
-void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len){
-	uint16_t usShortId;
-
-	ByzanceLogger::debug("[MQTT] Full ID=%s, payload_len=%d\n", fullID, len);
-
-	ByzanceLogger::log("DEVICE CALLBACK (IN)\n");
-	/*ByzanceLogger::debug("YYY: ", msg);
-
-	for(uint16_t i = 0; i < len; i++){
-		ByzanceLogger::debug("%c, ", msg[i]);
-	}
-	ByzanceLogger::debug("\n");*/
-
-	if(fullID == NULL){
-		return;
-	}
-
-	usShortId = _pBus->get_dev_list()->get_short_id(fullID);
-	Byzance::_pBus->send_data(msg, len, usShortId);
-
-}
-
 
 /**
  * Do tohoto callbacku skoci program, pokud prisla zprava z Device do Yody a je treba ji serializovat do MQTT syntaxe a poslat brokerovi
@@ -262,6 +229,7 @@ void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len
  * @param fullID 	FullID device, od ktereho zprava prisla.
  * @param data 		Data prijmuta od device, obsahuji zakodovanou MQTT zprravu.
  */
+/*
 void Byzance::device_incomming_message(char* device_fullID, uint8_t* data){
     char 				result_topic_name[MQTT_MAX_TOPIC_SIZE], pretopic_name[MQTT_MAX_TOPIC_SIZE];
 	char 				result_payload[MQTT_MAX_PAYLOAD_SIZE];
@@ -277,51 +245,15 @@ void Byzance::device_incomming_message(char* device_fullID, uint8_t* data){
 	ByzanceLogger::log((const char*)"[Byzance::device_incomming_message] result_topic_name=%s (%d), result_payload_len=%d\n\r",result_topic_name, result_topic_len, result_payload_len);
 
 
-
 	// Predani dat do MQTT bufferu.
 	msg.topic.assign(result_topic_name, result_topic_len);
 	msg.payload.assign(result_payload, result_payload_len);
 	ByzanceClient::send_device_message(msg);
 }
-
-
-void Byzance::connected_device(char *fullID) {
-
-	// zareportuje do terminálu
-	ByzanceLogger::info(">>>>>>>> New Device %s\n", fullID);
-
-	// vyrobí JSON s povinnýma labelama
-	picojson::object json_object_outcomming;
-	json_object_outcomming["type"] = picojson::value("report");
-	json_object_outcomming["device"] = picojson::value(fullID);
-	json_object_outcomming["status"] = picojson::value("connected");
-
-	// serializuje a odešle do brokeru
-	string str = picojson::value(json_object_outcomming).serialize();
-
-    message_struct 	msg;
-    msg.topic+="report_out/device";
-	msg.payload = str;
-
-	ByzanceClient::send_yoda_message(msg);
-}
-
-
+*/
 
 void Byzance::callback_rx_finished(void){
-	BUSDBG_CB((const char*)"[Byzance::callback_rx_finished] data_len=%03dB, src short_id=%d ,src full_id=%s\n\r", _pBus->get_rx_data_len(), _pBus->get_src_short_id(), _pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()));
-
-	BUSDBG_CB((const char*)"Vypis dat po bytech:\n");
-	for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
-		BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
-	}
-	BUSDBG_CB((const char*)"%\n\r");
-
-	// Zavolam si obsluhu MQTT a predam od device prijata data.
-	Byzance::device_incomming_message(_pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()), _pBus->get_rx_data());
-
-	// Smazu flag, tzn. data jsem si vyzvedl.
-	_pBus->clear_rx_flag();
+	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ALL RECEIVED /VF/.\n\r");
 }
 
 void Byzance::callback_tx_finished(void){
@@ -333,29 +265,37 @@ void Byzance::callback_rx_long_data(void){
 }
 
 void Byzance::callback_rx_long_part(void){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n\r", _pBus->get_rx_data_len());
-
-	for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
-		BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
-	}
-	BUSDBG_CB((const char*)"%\n\r");
-
-	// Smazu flag, tzn. data jsem si vyzvedl.
-	_pBus->clear_rx_flag();
+	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback \n\r");
 }
 
 void Byzance::callback_overflow(void){
 	BUSDBG_CB((const char*)"***** bus_callback_overflow\n\r");
 }
 
-
 void Byzance::callback_tx_failed(void){
 	BUSDBG_CB((const char*)"***** bus_callback_tx_failed\n\r");
 }
 
-
 void Byzance::callback_new_device_found(char * pcFullID){
 	BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s\n\r", pcFullID);
+
+	// zareportuje do terminálu
+	ByzanceLogger::info(">>>>>>>> New Device %s\n", pcFullID);
+
+	// vyrobí JSON s povinnýma labelama
+	picojson::object json_object_outcomming;
+	json_object_outcomming["type"] = picojson::value("report");
+	json_object_outcomming["device"] = picojson::value(pcFullID);
+	json_object_outcomming["status"] = picojson::value("connected");
+
+	// serializuje a odešle do brokeru
+	string str = picojson::value(json_object_outcomming).serialize();
+
+    message_struct 	msg;
+    msg.topic+="report_out/device";
+	msg.payload = str;
+
+	ByzanceClient::send_yoda_message(msg);
 }
 
 

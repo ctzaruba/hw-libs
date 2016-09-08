@@ -4,7 +4,7 @@
  *  Created on: 5. 9. 2016
  *      Author: Viktor
  */
-
+#ifdef OBSOLETE_BUS
 
 #include "ProtocolBus.h"
 /*
@@ -43,6 +43,8 @@ ProtocolBus::ProtocolBus(ExtMem ** _extmem){
 		_p_bus_wrls->AttachDevList(_p_dev_list);
 		_p_bus_wrls->AttachExtMem(_extmem);
 
+		_protocol_mqtt_buffer = new MqttBuffer();
+
 
 	#elif defined(TARGET_BYZANCE_BUSKITG2)
 		_bus_de = new DigitalIn(PB_7);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
@@ -73,6 +75,17 @@ ProtocolBus::ProtocolBus(ExtMem ** _extmem){
 void ProtocolBus::run(){
 	while(true){
 		#if defined(TARGET_BYZANCE_YODAG2)
+			// Postupne odesilani dat z bufferu.
+			/*if(_protocol_mqtt_buffer->size()){
+				bool ready_rs485 = true;
+
+				if(ready_rs485){
+
+
+				}
+			}*/
+
+			// Vykonavani cinnosti samotneho protokolu.
 			_p_bus_rs485->StateMachine();
 			_p_bus_wrls->StateMachine();
 		#elif defined(TARGET_BYZANCE_BUSKITG2)
@@ -103,6 +116,15 @@ void ProtocolBus::send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usSho
 	#elif defined(TARGET_BYZANCE_WRLSKITG2)
 		_p_bus_wrls->SendData(pucData, ulLength, usShortID);
 	#endif
+}
+
+
+/**
+ * Uzivatelska funkce pro odesilani dat pres libovolne rozhrani (RS485/433MHz).
+ * Data jsem pred odesilanim bufferovana.
+ */
+void ProtocolBus::send_data(message_struct * msg){
+	_protocol_mqtt_buffer->add_message(*msg);
 }
 
 
@@ -372,6 +394,8 @@ void ProtocolBus::attach_connection_change(void (*pfCb)(int16_t)){
 void ProtocolBus::attach_connection_change(void (*pfCb)(int16_t)){
 	_p_bus_wrls->AttachConnectionChange(pfCb);
 }
+#endif
+
 #endif
 
 

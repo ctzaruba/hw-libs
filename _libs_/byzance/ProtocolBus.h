@@ -8,11 +8,13 @@
 #ifndef BYZANCE_PROTOCOLBUS_H_
 #define BYZANCE_PROTOCOLBUS_H_
 
+#ifdef OBSOLETE_BUS
+
 #include "ProtocolDefinitions.h"
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
 #include "DevList.h"
-
+#include "MqttBuffer.h"
 
 
 class ProtocolBus{
@@ -25,6 +27,10 @@ protected:
 
 		int16_t 				_s_my_short_id;
 		DigitalIn				*_bus_de;
+		MqttBuffer 				*_protocol_mqtt_buffer;
+
+
+
 	#elif defined(TARGET_BYZANCE_BUSKITG2)
 		SerialProtocol 			*_p_bus_rs485;
 
@@ -44,6 +50,7 @@ public:
 
 
 	void send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID);
+	void send_data(message_struct * msg);
 #if defined(TARGET_BYZANCE_YODAG2)
 	void send_bin(uint32_t uiLength, uint16_t usShortID);
 	DevList * get_dev_list(void);
@@ -81,4 +88,5 @@ public:
 
 };
 
+#endif
 #endif /* BYZANCE_PROTOCOLBUS_H_ */

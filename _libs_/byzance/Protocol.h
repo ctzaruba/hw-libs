@@ -78,9 +78,9 @@ typedef struct DataStruct{
  	//FunctionPointerArg1<void, DataTypes> pfTxFinishedSystem_function_pointer;
  	//FunctionPointerArg1<void, DataTypes> pfRxLongPartSystem_function_pointer;
 
- 	Callback<void(DataTypes)> pfRxFinishedSystem_function_pointer;
+ 	/*Callback<void(DataTypes)> pfRxFinishedSystem_function_pointer;
  	Callback<void(DataTypes)> pfTxFinishedSystem_function_pointer;
- 	Callback<void(DataTypes)> pfRxLongPartSystem_function_pointer;
+ 	Callback<void(DataTypes)> pfRxLongPartSystem_function_pointer;*/
 
 
  	// warning: 'mbed::FunctionPointerArg1<R, A1>::FunctionPointerArg1(R (*)(A1))
@@ -112,12 +112,21 @@ typedef struct ItfStruct{
     int16_t 	usShortIdTx;	// Na takove short ID chci pckty odesilat.
 
 	// User callbacky
-	void 		(*pfCallbackRxFinished)(void);
+	/*void 		(*pfCallbackRxFinished)(void);
     void 		(*pfCallbackTxFinished)(void);
     void 		(*pfCallbackRxLongData)(void);
     void 		(*pfCallbackRxLongPart)(void);
     void 		(*pfCallbackOverFlow)(void);
-    void 		(*pfCallbackTxFailed)(void);
+    void 		(*pfCallbackTxFailed)(void);*/
+
+
+    Callback<void(DataTypes)> 	core_callback_rx_finished;
+    Callback<void(DataTypes)> 	core_callback_tx_finished;
+    Callback<void(DataTypes)> 	core_callback_tx_long_data;
+    Callback<void(DataTypes)> 	core_callback_tx_long_part;
+    Callback<void(void)> 		core_callback_overflow;
+    Callback<void(DataTypes)> 	core_callback_tx_failed;
+
 }ItfStructTypeDef;
 
 
@@ -272,8 +281,20 @@ public:
 
 	// Konstruktor tridy
 	Protocol( T *bus, ProtocolTimeout *tout, int16_t * psMyShortI){
+		ByzanceLogger::debug("[Protocol] Constructor.\n");
+
+
+
 		_bus = bus;
 		_tout = tout;
+
+		if(_tout == NULL){
+			BUSDBG("[Protocol] Deb je to null\n");
+		}else{
+			BUSDBG("[Protocol] Deb NENI to null\n");
+		}
+
+
 
 		sData.uiTxPcktCntr = 0;
 		sData.ulRxDataCntr = 0;
@@ -281,12 +302,12 @@ public:
 		sData.pucRxDataBackUp = sData.pucRxDataWork;
 		sData.pucRxDataWork = sData.pucRxData;		// Standartni buffer.
 		sData.ulRxBuffSize = DATA_RX_SIZE_BUFF;
-		sItf.pfCallbackTxFailed = NULL;
+		/*sItf.pfCallbackTxFailed = NULL;
 		sItf.pfCallbackOverFlow = NULL;
 		sItf.pfCallbackRxFinished = NULL;
 		sItf.pfCallbackRxLongData = NULL;
 		sItf.pfCallbackRxLongPart = NULL;
-		sItf.pfCallbackTxFinished = NULL;
+		sItf.pfCallbackTxFinished = NULL;*/
 		sItf.ucRxFlag = 0;
 		sData.lLastValidAckNum = -1;	// Nutne zaporne (test if -1 < 0).
 
@@ -314,6 +335,8 @@ public:
 		_tout->lLastAck = _tout->read_ms();
 		_tout->lRxTout = _tout->lLastAck;
 
+		_ready = true;	// Pripraveno na odesilani dat.
+
 		IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	// Debug pin
 	}
 
@@ -329,6 +352,12 @@ public:
 	}
 
 
+	/**
+	 * Je protokol pripraven k odesilani dat?
+	 */
+	bool is_ready(void){
+		return _ready;
+	}
 
 	/**
 	 * Getter na pointer s prijatymi daty.
@@ -383,7 +412,7 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t SendFw(uint32_t uiLength, uint16_t usShortID){
+	uint8_t SendFw(uint32_t uiLength, int16_t sShortID){
 
 #ifdef PRTCLDBG_FW
 		static uint8_t pcPole[2500];
@@ -419,7 +448,7 @@ public:
 		}
 
 		// Predam prvni cast dat a celkovou (!) delku dat.
-		SendData(sBin.pucBin, sBin.uiBinTotalSize, usShortID, TYPE_BINARY, 1);
+		SendData(sBin.pucBin, sBin.uiBinTotalSize, sShortID, TYPE_BINARY, 1);
 		return 0;
 	}
 #endif
@@ -432,7 +461,14 @@ public:
 	 * @param uiLength Delka odesilanych dat.
 	 * @param usTargetShortID Adresa, kam maji byt data dorucena.
 	 */
-	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType = TYPE_USER_DATA, uint8_t ucBin = 0) {
+	uint8_t SendData(uint8_t * pucData, uint32_t ulLength, int16_t sTargetShortID, DataTypes eType = TYPE_USER_DATA, uint8_t ucBin = 0) {
+		BUSDBG("[Protocol: SendData] len=%dB, dest_short_id=0x%04X\n", ulLength, sTargetShortID);
+
+		if(_ready == false){
+			return 1;
+		}
+		_ready = false;
+
 		if(eType == TYPE_BINARY){
 			memcpy(&pucMessageData, pucData, BIN_BLOCK_SIZE);	// Udelam si kopii dat.
 		}else{
@@ -440,7 +476,7 @@ public:
 		}
 		sData.pucCmdData = pucMessageData;
 		sData.ulCmdLength = ulLength;
-		sData.usCmdShortIdTx = usTargetShortID;
+		sData.usCmdShortIdTx = sTargetShortID;
 		sData.eCmdType = eType;
 		sData.ucCmdBinActive = ucBin;
 
@@ -449,7 +485,7 @@ public:
 	}
 
 
-	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	/*// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
 	void AttachRxFinished(Tloc *object, void (Tloc::*member)(DataTypes)) {
 		sData.pfRxFinishedSystem_function_pointer.attach(object, member);
@@ -505,7 +541,37 @@ public:
 	// Uzivatelsky callback volany pri preteceni Rx bufferu (zavolani callbacku = ztrata dat).
 	void AttachTxFailed(void (*pfCb)(void)){
 		sItf.pfCallbackTxFailed = pfCb;
+	}*/
+
+
+
+	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	template<typename Tloc>
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_rx_finished.attach(object, member);
 	}
+	template<typename Tloc>
+	void attach_core_callback_tx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_tx_finished.attach(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_tx_long_data.attach(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_long_part(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_tx_long_part.attach(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+		sItf.core_callback_overflow.attach(object, member);
+	}
+	template<typename Tloc>
+	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		sItf.core_callback_tx_failed.attach(object, member);
+	}
+
+
 
 
 	/**
@@ -524,8 +590,8 @@ public:
 	 * @param **extmem 	Pointer na pointer na objekt externí paměti.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-	void AttachExtMem(ExtMem **extmem){
-		_extmem = *extmem;
+	void attach_ext_mem(ExtMem *extmem){
+		_extmem = extmem;
 	}
 #endif
 
@@ -555,7 +621,7 @@ private:
 	DataStructTypeDef 	sData;					// Struktura pro popi cely odesilanych dat.
 	BinStructTypeDef	sBin;					// Data pro rizeni odesilani binarky.
 	uint8_t 			pucMessageData[MQTT_MAX_PACKET_SIZE];		// Buffer pro odesilanou zpravu pres protokol
-
+	bool				_ready;
 
 	/**
 	 * Funkce prevezme pozadavky na odesilani dat a pokud to jde, odesle je.
@@ -629,9 +695,7 @@ private:
 			sData.ulRxBuffSize = DATA_RX_SIZE_BUFF/2;	// Pracovni kapacita bufferu.
 
 			// Zavolam callback pro indikaci dlouhych dat.
-			if(sItf.pfCallbackRxLongData != NULL){
-				(*sItf.pfCallbackRxLongData)();
-			}
+			sItf.core_callback_tx_long_data.call(get_data_type(pomPckt));
 		}else{
 			sData.pucRxDataWork = sData.pucRxData;		// Standartni buffer.
 			sData.pucRxDataA = NULL;					// Musi byt, kontroluju nize.
@@ -649,8 +713,8 @@ private:
 		// Jedu v rezimu dlouhych dat? Multibuffer podporu obslouzim.
 		if(sData.pucRxDataA != NULL){
 			// Predchozi data si uzivatal v Callbacku nevyzvedl? Pak dojde ke ztrate dat - data prepisu.
-			if((sItf.ucRxFlag == 1) && (sItf.pfCallbackOverFlow != NULL)){
-				(*sItf.pfCallbackOverFlow)();	// Zavolam callback pro preteceni bufferu a ztratu dat.
+			if((sItf.ucRxFlag == 1)){
+				sItf.core_callback_overflow.call();
 				BUSDBG("[RX] Multibuffer - Strop Rx bufferu.\n");
 
 			}
@@ -673,7 +737,8 @@ private:
 
 
 			// Zavolam systemovy callback pro vyzvednuti dilcich dat.
-			sData.pfRxLongPartSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			//sData.pfRxLongPartSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			sItf.core_callback_tx_long_part(sData.eType);
 		}else{ // Tato vetev by se nikdy nemela stat, ptz velka data jedou pres multi buffer a vsechno ostatni se musi do rx bufferu vejit
 			sData.ulRxDataCntr = 0;	// zacnu zapisovat zad od zacatku (nesmi mi buffer nikdy pretect!).
 			BUSDBG("[RX] Single - Strop Rx bufferu.\n");
@@ -710,9 +775,12 @@ private:
 		sData.ulBinOffset = 0;
 		sData.uiTxAttemptCntr = 0;
 
+		_ready = true;	// Prijmuto vse, jsem ready.
+
 		// Zavolam callback
 		if(ucCall == 1){
-			sData.pfRxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			//sData.pfRxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			sItf.core_callback_rx_finished(sData.eType);
 		}
 	}
 
@@ -734,9 +802,13 @@ private:
 		_bus->template sPckt.ucWaitForAck = 1;
 		BUSDBG("[RX] VSECHNY PCKT ODESLANY = ted prislo posledni ACK.\n");
 
+
+		_ready = true;	// Doposilano, jsem ready.
+
 		// Zavolam callback
 		if(ucCall == 1){
-			sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			//sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
+			sItf.core_callback_tx_finished(sData.eType);
 			BUSDBG("[RX] AckEvery=%d, ucTxActive=%d\n", _bus->template sPckt.usAckEveryN, _bus->template ucTxActive);
 		}
 	}
@@ -760,6 +832,8 @@ private:
 		BasePcktUnionTypeDef	*p_pckt_work, pckt_tx;
 
 
+
+
 		// Poresim timeout
 		ucTimeOut = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)TIMEOUT_RX_CLEAR_BUFF;
 		if(ucTimeOut != 0){
@@ -773,7 +847,6 @@ private:
 
 		// Pockam si, az se v ISR dokonci zapis jednoho pcktu.
 		while(_bus->template sPckt.NewBuffPtrISR->IsBusy() == true);
-
 		// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
 		if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
 			p_pckt_buff_work =  &_bus->template sPckt.NewBuff[1];
@@ -782,9 +855,6 @@ private:
 
 		}
 		//BUSDBG("Buff 0,1,W:    %d, %d, %d\n", _bus->template sPckt.NewBuff[0].get_used_cnt(),  _bus->template sPckt.NewBuff[1].get_used_cnt(), NewBuffWork->get_used_cnt());
-
-
-
 
 
 
@@ -875,6 +945,8 @@ private:
 
 			// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
 			if(iPom == 0){
+				_ready = false;	// Prvni packet, protokol obsazen prijmem.
+
 				sData.eType = get_data_type(p_pckt_work);
 				state_machine_rx_prepare_buffers(p_pckt_work);	// Pripravim buffery.
 				BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%04X, DestID=0x%04X, SrcID=0x%04X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), get_pckt_src_id(p_pckt_work), NewGetPcktLength(p_pckt_work));
@@ -942,6 +1014,8 @@ private:
 
 		// Po dokonceni prijmu vsech DATOVYCH packetu transakci zakoncim callbackem a reinitem promennych.
 		if(_bus->template sPckt.usAckEveryN == 0){
+			_ready = true;	// Prijmuto vse, jsem ready.
+
 			state_machine_rx_completed(1, sData.sLastDataRxId);
 		}
 	}
@@ -991,9 +1065,9 @@ private:
 						state_machine_tx_completed(0);	// Pri prekroceni ukoncim vysilani.
 						BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani.\n");
 
-						if(sItf.pfCallbackTxFailed != NULL){
-							(*sItf.pfCallbackTxFailed)();
-						}
+						_ready = true;	// Selhalo, jsem zase ready.
+						sItf.core_callback_tx_failed.call(sData.eType);
+
 					}
 					sData.uiTxAttemptCntr++;
 

@@ -119,10 +119,12 @@ void ByzanceClient::send() {
 		rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
 
 		while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
+			ByzanceLogger::info("sender: rc=%d, size=%d\n", rc, buffer_size);
+
 			ByzanceLogger::info("sender: yoda outcomming message sending\n");
 
 			message_struct msg;
-			ByzanceClient::_buffer_yoda_outcomming->get_message(&msg);
+			ByzanceClient::_buffer_yoda_incomming->pick_up_message(&msg);
 
 			// přidá se prefix "yoda_XXXX/"
 			msg.topic="/" + msg.topic;
@@ -144,7 +146,7 @@ void ByzanceClient::send() {
 			ByzanceLogger::info("sender: device outcomming message sending\n");
 
 			message_struct msg;
-			ByzanceClient::_buffer_device_outcomming->get_message(&msg);
+			ByzanceClient::_buffer_yoda_incomming->pick_up_message(&msg);
 
 			// přidá se prefix "yoda_XXXX/"
 			// TODO: měl by se přidat device prefix
@@ -659,7 +661,7 @@ char ByzanceClient::get_yoda_message(message_struct* ms) {
 	if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 		ByzanceLogger::info("client: available YODA message\n");
 
-		ByzanceClient::_buffer_yoda_incomming->get_message(ms);
+		ByzanceClient::_buffer_yoda_incomming->pick_up_message(ms);
 		return 0;
 	}
 
@@ -676,7 +678,7 @@ char ByzanceClient::get_device_message(message_struct* ms) {
 	if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 		ByzanceLogger::info("client: available DEVICE message\n");
 
-		ByzanceClient::_buffer_device_incomming->get_message(ms);
+		ByzanceClient::_buffer_yoda_incomming->pick_up_message(ms);
 		return 0;
 	}
 

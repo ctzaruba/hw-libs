@@ -118,8 +118,8 @@ uint32_t get_chip_seed(void){
  * @param input_payload			Vstupni informace - payload topicu.
  * @param input_payload_len		Vstupni informace - delka pyloadu.
 */
-void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len, char * input_subtopic_name, uint16_t input_subtopic_len, char * input_payload, uint16_t input_payload_len){
-	uint16_t subtopic_name_len = strlen((const char *)input_subtopic_name);
+void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len, const char * input_subtopic_name, uint16_t input_subtopic_len, const char * input_payload, uint16_t input_payload_len){
+	//uint16_t subtopic_name_len = strlen((const char *)input_subtopic_name);
 	uint32_t result_data_length = 4 + input_subtopic_len + input_payload_len + 1;	// +1 za vlozeny '\0' mezi topicName a payload
 
 	//ByzanceLogger::log("result_data_length = %d", result_data_length);

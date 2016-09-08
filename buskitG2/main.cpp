@@ -66,6 +66,8 @@ void user_init(void){
 
 
 int main(int argc, char* argv[]){
+	BYZANCE_UNUSED_ARG(argv);	BYZANCE_UNUSED_ARG(argc);
+
 	user_init();
 
     Byzance::init();
@@ -74,8 +76,8 @@ int main(int argc, char* argv[]){
     button.rise(&ButtonFunCall);
 
 	while(true){
-    	if(Byzance::_pBus->is_connected())
-    		pc.printf("---- Device je pripojeny 0x%04X\n", Byzance::_pBus->get_my_short_id());
+    	if(Byzance::_sender->is_connected())
+    		pc.printf("---- Device je pripojeny 0x%04X\n", Byzance::_sender->get_my_short_id());
     	else
     		pc.printf("---- Device NENI pripojeny\n");
     	Thread::wait(1000);

@@ -7,6 +7,7 @@
 */
 
 #include "byzance.h"
+#include "Sender.h"
 
 DigitalOut	ledRed(LED_RED);
 DigitalOut	ledGreen(LED_GREEN);
@@ -82,22 +83,24 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 
 void ButtonExecute(){
-	uint32_t uiLen = 50;
+	uint32_t uiLen = 20;
 	ledRed = !ledRed;
 	wait_ms(250);
 
 	pc.printf((const char*)"Button pressed.\n\r");
 
-	for(uint16_t i = 0; i < Byzance::_pBus->get_dev_list()->list_length(); i++){
+	/*for(uint16_t i = 0; i < Byzance::_pBus->get_dev_list()->list_length(); i++){
 		pc.printf("[%d] %s\n", i, Byzance::_pBus->get_dev_list()->get_full_id(i));
-	}
+	}*/
 
 	CreateDummyData(pucData, uiLen);
+
+	//Byzance::_sender->send_data(pucData, uiLen, 0);
 
 	//Wrls.SendData(pucData, uiLen);
     //Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 0);
 	//Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 0);
-	Byzance::_pBus->send_bin(2000, SHORT_ID_BASE_ADD + 0);
+	//Byzance::_pBus->send_bin(2000, SHORT_ID_BASE_ADD + 0);
 
     //Byzance::_psDevList->print_dev_list();
     pc.printf((const char*)"Button exit.\n\r");
@@ -115,6 +118,14 @@ void ButtonFunCall(void){
 int main(int argc, char* argv[]){
 	ledGreen = 1; 	ledRed = 1; wait_ms(200);
 	ledGreen = 0; 	ledRed = 0;
+
+	/*ProtocolPlus<SerialProtocol> * plus_rs485;
+	ProtocolPlus<WirelessProtocol> * plus_nrf;
+
+	plus_rs485 = new ProtocolPlus<SerialProtocol>(Y05, Y04, 115200, Y03, (int16_t *)&ucButton, NULL);
+	plus_nrf = new ProtocolPlus<WirelessProtocol>(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, (int16_t *)&ucButton, NULL);					// Y3 = dir yoda + exp. board
+*/
+
 
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
