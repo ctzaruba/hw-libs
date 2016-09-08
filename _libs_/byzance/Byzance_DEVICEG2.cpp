@@ -31,7 +31,6 @@ extern DigitalOut		ledSys;
 
 
 Thread					*Byzance::_ledSysThread;
-Thread					*Byzance::_communicationThread;
 PwmOut					*Byzance::_ledSys;
 uint8_t					Byzance::_sysLedSpeed = 5;
 char                    *Byzance::_fullID;
@@ -87,11 +86,9 @@ IntMem					*Byzance::_int_mem;
 	    _sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 
 	    _sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
-	    _sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
+		_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
 
-
-	    Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
-	    Byzance::_communicationThread->start(&Byzance::protocol_thread);
+	    _sender->init();
 	}
 
 	/*

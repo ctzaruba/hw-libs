@@ -56,6 +56,7 @@ protected:
 
 	int16_t								_my_short_id;
 	MqttBuffer							* _to_send_buffer;
+	Thread                             	*_sender_thread;
 
     Callback<void(void)> 				_byzance_callback_rx_finished;
     Callback<void(void)> 				_byzance_callback_tx_finished;
@@ -76,7 +77,6 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 		_my_short_id = SHORT_ID_YODA;
 		_bus_de = new DigitalIn(Y02);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
-		_p_dev_list = new DevList(ext_mem);
 
 		_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_short_id);	// Y3 = dir yoda + exp. board
 		_base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, &_my_short_id);
@@ -145,9 +145,13 @@ public:
 		_plus_nrf->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
 		_plus_nrf->attach_sender_callback_binary_transfered(this, &Sender::byzance_callback_binary_transfered);
 #endif
-
 	};
 
+
+	void init(void){
+	    _sender_thread = new Thread(osPriorityHigh, 4096);
+	    _sender_thread->start(this, &Sender::run);
+	}
 
 
 	/**
@@ -155,7 +159,7 @@ public:
 	 * Vlakno je volano podle volby cekaci doby Thread::wait(cakaci_doba_v_ms);, po vetsinu casu vlakno spi.
 	 * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
 	 */
-	void run(){
+	void run(void){
 		while(true){
 			// Zpracovavam zpravy v bufferu a postupne predem k odeslani.
 			buffer_processing();
@@ -329,6 +333,11 @@ public:
 	void attach_sender_callback_new_device_found(T *object, void (T::*member)(char *)) {
 		_byzance_callback_new_device_found.attach(object, member);
 	}
+
+	void attach_dev_list(DevList * dev_list){
+		_p_dev_list = dev_list;
+	}
+
 #else
 	void attach_sender_callback_connection_change(void (*function)(int16_t)){
 		_byzance_callback_connection_change.attach(function);

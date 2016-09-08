@@ -60,7 +60,6 @@ public:
 
 protected:
     static Thread 						*_ledSysThread;
-    static Thread 						*_communicationThread;
     static PwmOut 						*_ledSys;
     static IntMem						*_int_mem;
 

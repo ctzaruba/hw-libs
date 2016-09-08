@@ -98,8 +98,7 @@ public:
     static void digital_output_set_value(const char *name, bool value);   
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
-    //static ProtocolBus			*_pBus;
-    static Sender 				* _sender;
+
     
     static void device_incomming_message(char* fullID, uint8_t* msg);
 
@@ -114,7 +113,6 @@ public:
     static Thread                                                                                   *_mqttThread;
     static Thread                                                                                   *_httpThread;
     static Thread                                                                                   *_ledSysThread;
-    static Thread                                                                                   *_communicationThread;
     static char   	                                                                                *_macAddress;
     static char   	                                                                                *_fullID;
 
@@ -130,6 +128,9 @@ public:
 
     static MqttBuffer *_incomming_mqtt_buffer;
     static MqttBuffer *_outcomming_mqtt_buffer;
+
+    static DevList			*_dev_list;
+    static Sender 			*_sender;
 
     //static void attach_new_device(void (*function)(char *));
 
@@ -157,6 +158,7 @@ public:
 
 
 protected:
+
 
     /*
      *	RTOS threads

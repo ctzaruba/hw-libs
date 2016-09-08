@@ -31,16 +31,15 @@ MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDL
 Thread                                                                                      *Byzance::_mqttThread;
 Thread                                                                                      *Byzance::_httpThread;
 Thread                                                                                      *Byzance::_ledSysThread;
-Thread                                                                                      *Byzance::_communicationThread;
+
 char                                                                                        *Byzance::_macAddress;
 char                                                                                        *Byzance::_fullID;
 
 ExtMem	                                                        							*Byzance::_extmem;
 PwmOut 																						*Byzance::_ledSys;
 uint8_t 																					Byzance::_sysLedSpeed = 5;
-
-//ProtocolBus	*Byzance::_pBus;
-Sender * Byzance::_sender;
+DevList			*Byzance::_dev_list;
+Sender			*Byzance::_sender;
 
 
 char	*Byzance::_normal_broker_ip;
@@ -165,23 +164,25 @@ void Byzance::init(){
 	ByzanceLogger::debug("Broker username = %s\n", Byzance::_normal_broker_username);
 	ByzanceLogger::debug("broker password = %s\n", Byzance::_normal_broker_password);
 
+	/**
+	 * Device list
+	 */
+	_dev_list = new DevList(_extmem);
+
+
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
     Byzance::_sender = new Sender(Byzance::_extmem);
-
     _sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     _sender->attach_byzance_callback_tx_finished(callback_tx_finished);
     _sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
     _sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
     _sender->attach_byzance_callback_overflow(callback_overflow);
     _sender->attach_byzance_callback_tx_failed(callback_tx_failed);
-
     _sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
-
-
-    Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
-    Byzance::_communicationThread->start(&Byzance::protocol_thread);
+    _sender->attach_dev_list(_dev_list);
+    _sender->init();
 }
 
 
@@ -488,14 +489,7 @@ void Byzance::led_sys_thread() {
 
 }
 
-/**
- * State machine cele komunikace.
- * Vlakno je volano podle volby cekaci doby Thread::wait(50);, po vetsinu casu vlakno spi.
- * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
- */
-void Byzance::protocol_thread(){
-	Byzance::_sender->run();
-}
+
 
 void Byzance::http_thread() {
 
