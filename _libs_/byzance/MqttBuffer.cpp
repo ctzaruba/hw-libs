@@ -4,7 +4,7 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor, Martin
  */
-#if defined(TARGET_BYZANCE_YODAG2)
+//#if defined(TARGET_BYZANCE_YODAG2)
 
 #include "MqttBuffer.h"
 
@@ -129,4 +129,4 @@ MqttBuffer_Err_TypeDef MqttBuffer::clear(){
 	return MQTT_BUFFER_OK;
 }
 
-#endif
+//#endif
