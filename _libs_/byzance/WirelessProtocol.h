@@ -87,56 +87,9 @@ public:
     	return _protocol->SendFw(uiLength, sShortID);
     }
 
-
-    /**
-     * Callback pro navazani sdileneho device listu
-     *
-     * @param psDevList		Pointer na strukturu s device listem.
-     */
-   /* uint8_t AttachDevList(DevList * psDevList){
-    	//return pUpLayer->attach_dev_list(psDevList);
-    	return 0;
-    }/*/
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	/*void AttachNewDevFound(void (*function)(char *)) {
-		//pUpLayer->AttachNewDevFound(function);
-	}*/
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	template<typename Tloc>
-	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
-		//pUpLayer->AttachNewDevFound(object, member);
-	}
-
 	void attach_ext_mem(ExtMem * extmem){
 		_protocol->attach_ext_mem(extmem);
 	}
-#else
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	void AttachConnectionChange(void (*function)(int16_t)) {
-		pUpLayer->AttachConnectionChange(function);
-	}
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	template<typename Tloc>
-	void AttachConnectionChange(Tloc *object, void (Tloc::*member)(int16_t)) {
-		pUpLayer->AttachConnectionChange(object, member);
-	}
-
-
 #endif
 
 
