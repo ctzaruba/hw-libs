@@ -42,11 +42,12 @@ class MqttBuffer{
 		MqttBuffer();
 		~MqttBuffer() {};
 
-		char	add_message(message_struct ms);
-		char	get_message(message_struct *ms);
+		MqttBuffer_Err_TypeDef	add_message(message_struct ms);
+		MqttBuffer_Err_TypeDef	pick_up_message(message_struct *ms);
+		MqttBuffer_Err_TypeDef  get_only_message(message_struct *ms);
 
-		char	clear();
-		char	size(uint32_t *size);
+		MqttBuffer_Err_TypeDef	clear();
+		MqttBuffer_Err_TypeDef	size(uint32_t *size);
 
 	protected:
 
