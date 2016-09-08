@@ -51,10 +51,9 @@ public:
 
     // TODO: docasne public, pak to ale bude asi protected
     static char 						*_fullID;
-
-    static uint8_t 						_sysLedSpeed;
     static Sender 						* _sender;
 
+    static uint8_t 						_sysLedSpeed;
 
 
 
@@ -63,7 +62,7 @@ protected:
     static Thread 						*_ledSysThread;
     static Thread 						*_communicationThread;
     static PwmOut 						*_ledSys;
-    static bool 						_inited;
+    static IntMem						*_int_mem;
 
 
     static void callback_rx_finished(void);
@@ -73,6 +72,7 @@ protected:
     static void callback_overflow(void);
     static void callback_tx_failed(void);
     static void callback_connection_change(int16_t value);
+    static void callback_binary_transfered(void);
 
 
 

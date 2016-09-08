@@ -36,7 +36,7 @@ PwmOut					*Byzance::_ledSys;
 uint8_t					Byzance::_sysLedSpeed = 5;
 char                    *Byzance::_fullID;
 Sender 					*Byzance::_sender;
-
+IntMem					*Byzance::_int_mem;
 
 
 
@@ -68,11 +68,16 @@ Sender 					*Byzance::_sender;
 		ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", Byzance::_fullID);
 
 
+		/**
+		 * Init interni flash pameti
+		 */
+		Byzance::_int_mem->init();
 
 		/*
 		 * KOMUNIKCNI PROTOCOL
 		 */
 	    Byzance::_sender = new Sender(NULL);
+	    _sender->attach_int_mem(_int_mem);
 
 	    _sender->attach_byzance_callback_rx_finished(callback_rx_finished);
 	    _sender->attach_byzance_callback_tx_finished(callback_tx_finished);
@@ -82,6 +87,7 @@ Sender 					*Byzance::_sender;
 	    _sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 
 	    _sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
+	    _sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
 
 
 	    Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
@@ -397,15 +403,15 @@ Sender 					*Byzance::_sender;
 
 
 	void Byzance::callback_rx_finished(void){
-		BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ALL RECEIVED /VF/.\n\r");
+		BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ALL RECEIVED /VF/.\n");
 
-		/*BUSDBG_CB((const char*)"[Byzance::callback_rx_finished] data_len=%03dB, src short_id=%d ,src full_id=%s\n\r", _pBus->get_rx_data_len(), _pBus->get_src_short_id(), _pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()));
+		/*BUSDBG_CB((const char*)"[Byzance::callback_rx_finished] data_len=%03dB, src short_id=%d ,src full_id=%s\n", _pBus->get_rx_data_len(), _pBus->get_src_short_id(), _pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()));
 
 		BUSDBG_CB((const char*)"Vypis dat po bytech:\n");
 		for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
 			BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
 		}
-		BUSDBG_CB((const char*)"%\n\r");
+		BUSDBG_CB((const char*)"%\n");
 
 		// Zavolam si obsluhu MQTT a predam od device prijata data.
 		Byzance::device_incomming_message(_pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()), _pBus->get_rx_data());
@@ -415,38 +421,53 @@ Sender 					*Byzance::_sender;
 	}
 
 	void Byzance::callback_tx_finished(void){
-		BUSDBG_CB((const char*)"***** bus_callback_tx_finished - ALL SEND.\n\r");
+		BUSDBG_CB((const char*)"***** bus_callback_tx_finished - ALL SEND.\n");
 	}
 
 	void Byzance::callback_rx_long_data(void){
-		BUSDBG_CB((const char*)"***** bus_callback_rx_long_data\n\r");
+		BUSDBG_CB((const char*)"***** bus_callback_rx_long_data\n");
 	}
 
 	void Byzance::callback_rx_long_part(void){
-		/*BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n\r", _pBus->get_rx_data_len());
+		/*BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n", _pBus->get_rx_data_len());
 
 		for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
 			BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
 		}
-		BUSDBG_CB((const char*)"%\n\r");
+		BUSDBG_CB((const char*)"%\n");
 
 		// Smazu flag, tzn. data jsem si vyzvedl.
 		_pBus->clear_rx_flag();*/
 	}
 
 	void Byzance::callback_overflow(void){
-		BUSDBG_CB((const char*)"***** bus_callback_overflow\n\r");
+		BUSDBG_CB((const char*)"***** bus_callback_overflow\n");
 	}
 
 
 	void Byzance::callback_tx_failed(void){
-		BUSDBG_CB((const char*)"***** bus_callback_tx_failed\n\r");
+		BUSDBG_CB((const char*)"***** bus_callback_tx_failed\n");
 	}
 
 
+
 	void Byzance::callback_connection_change(int16_t short_id){
-		BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = 0x%04X\n\r", short_id);
+		BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = 0x%04X\n", short_id);
 		Byzance::_sysLedSpeed = 1;	// Enumerace probehla, device ma nove Short ID.
+	}
+
+	void Byzance::callback_binary_transfered(void){
+		BUSDBG_CB((const char*)"***** callback_binary_transfered\nDevice restart...\n\n");
+		int32_t tmp = 1;
+
+		// Zapisu flag pro update fw pro bootlader
+		_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+
+		for(uint8_t i = 0; i < 8; i++){
+			ledRed.write(1); Thread::wait(20);
+			ledRed.write(0); Thread::wait(100);
+		}
+		NVIC_SystemReset();
 	}
 #endif
 

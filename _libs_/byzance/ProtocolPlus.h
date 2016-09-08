@@ -31,10 +31,11 @@
 
 // Struktura pro prenos binarky
 typedef struct BinDevStruct{
-	uint8_t pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
-	uint8_t pcPageTemp[DATA_RX_SIZE_BUFF + 10];
-	uint32_t uiOffset;
-	uint32_t uiRewrite;
+	uint8_t 					pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
+	uint8_t 					pcPageTemp[DATA_RX_SIZE_BUFF + 10];
+	uint32_t 					uiOffset;
+	uint32_t 					uiRewrite;
+	Callback<void(void)> 		_sender_callback_binary_transfered;
 }BinDevStructTypeDef;
 
 
@@ -66,6 +67,7 @@ protected:
 	W 						*_bus;
 	BinDevStructTypeDef		*_p_bin_dev;
 	IDStructTypeDef			*_psID;
+	ItfEnum_TypeDef			_my_itf;
 
     Callback<void(void)> 	_sender_callback_rx_finished;
     Callback<void(void)> 	_sender_callback_tx_finished;
@@ -79,7 +81,7 @@ protected:
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-	IntMem 					* _intmem;
+	IntMem 					* _int_mem;
 #endif
 
 
@@ -87,8 +89,9 @@ protected:
 public:
 	// Konstruktor
 	// ProtocolPlus<SerialProtocol>(piny na seriovku, )(
-	ProtocolPlus(W *bus){
+	ProtocolPlus(W *bus, ItfEnum_TypeDef my_itf){
 		_bus = bus;
+		_my_itf = my_itf;
 		_psID = new IDStructTypeDef;
 
 		_bus->attach_core_callback_rx_finished(this, &ProtocolPlus::core_callback_rx_finished);
@@ -109,28 +112,28 @@ public:
 		_p_bin_dev = new BinDevStructTypeDef;
 		_p_bin_dev->uiOffset = 0;
 		_p_bin_dev->uiRewrite = 0;
-
-		_intmem->init();	// FIXME z vnejsku pointer?
 #endif
-
-
 	};
 
 
+
+
 #if defined(TARGET_BYZANCE_YODAG2)
-	void attach_ext_mem(ExtMem * _extmem){
-		_bus->attach_ext_mem(_extmem);
+	void attach_ext_mem(ExtMem * ext_mem){
+		_bus->attach_ext_mem(ext_mem);
 	}
 
 	void attach_dev_list(DevList * dev_list){
 		_p_dev_list = dev_list;
 	}
 
-	uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
-		return _bus->send_bin(uiLength, sShortID);
+	uint8_t send_bin(uint32_t binary_len, int16_t short_id){
+		return _bus->send_bin(binary_len, short_id);
 	}
-
-
+#else
+	void attach_int_mem(IntMem * int_mem){
+		_int_mem = int_mem;
+	}
 #endif
 
 	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){
@@ -316,7 +319,7 @@ public:
 	}
 
 
-	// Attach funkce na callbacky od enumeracniho procesu.
+	// Attach funkce na callbacky od enumeracniho procesu a prenosu binarky.
 #if defined(TARGET_BYZANCE_YODAG2)
 	template<typename Tloc>
 	void attach_sender_callback_new_device_found(Tloc *object, void (Tloc::*member)(char *)) {
@@ -327,6 +330,14 @@ public:
 	void attach_sender_callback_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
 		_psID->_sender_callback_connection_change.attach(object, member);
 	}
+
+
+	template<typename Tloc>
+	void attach_sender_callback_binary_transfered(Tloc *object, void (Tloc::*member)(void)) {
+		_p_bin_dev->_sender_callback_binary_transfered.attach(object, member);
+	}
+
+
 #endif
 
 
@@ -380,7 +391,7 @@ public:
 				_psID->pcID[FULL_ID_LENGTH ] = '\0';
 
 				// Prihodim device do listu a ziskam short ID.
-				_psID->sShortID = _p_dev_list->add_device((char *) _psID->pcID, false, ITF_RS485);
+				_psID->sShortID = _p_dev_list->add_device((char *) _psID->pcID, false, _my_itf);
 				PROT_PLUS("[YODA] full ID=%s, short ID=0x%04X\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID);
 
 				// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
@@ -542,23 +553,10 @@ public:
 	void binary_transfer_finished(BinDevStruct *psBD){
 		BYZANCE_UNUSED_ARG(psBD);
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
-		int32_t tmp = 1;
 
-		PROT_PLUS("[binary_transfer_finished] zapisuji posledni cast\n");
-		_intmem->write_data(INTPART_BACKUP_FIRMWARE, psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, psBD->uiOffset - psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-
-		// Zapisu flag pro bootlader (prohozeni fw)
-		_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
-
-		PROT_PLUS("[binary_transfer_finished] zapis flash flagu\n");
-		// Zablikam pred restartem.
-		/*for(uint8_t i = 0; i < 10; i++){
-			ledRed = !ledRed;
-			Thread::wait(100);
-		}*/
-		PROT_PLUS("[binary_transfer_finished] restart....\n");
-		Thread::wait(100);
-		NVIC_SystemReset();
+		PROT_PLUS("[binary_transfer_finished] zapisuji posledni cast, volam callback\n");
+		_int_mem->write_data(INTPART_BACKUP_FIRMWARE, psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, psBD->uiOffset - psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+		_p_bin_dev->_sender_callback_binary_transfered.call();
 #endif
 	}
 
@@ -590,7 +588,7 @@ public:
 		if((psBD->uiRewrite != (psBD->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
 			psBD->uiRewrite = psBD->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
-			_intmem->write_data(INTPART_BACKUP_FIRMWARE, (psBD->uiRewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			_int_mem->write_data(INTPART_BACKUP_FIRMWARE, (psBD->uiRewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 
 			// Prekopiruju si zbytek bokem
 			memcpy((void*)(psBD->pcPageTemp), (void*)(psBD->pcPage + ADDR_FLASH_DEVICE_PAGE_SIZE), psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);

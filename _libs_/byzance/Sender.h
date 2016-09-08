@@ -43,6 +43,7 @@ protected:
 	DigitalIn							*_bus_de;
 
 	Callback<void(int16_t)> 			_byzance_callback_connection_change;
+	Callback<void(void)> 				_byzance_callback_binary_transfered;
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
@@ -50,6 +51,7 @@ protected:
 	ProtocolPlus<WirelessProtocol> 		* _plus_nrf;
 
 	Callback<void(int16_t)> 			_byzance_callback_connection_change;
+	Callback<void(void)> 				_byzance_callback_binary_transfered;
 #endif
 
 	int16_t								_my_short_id;
@@ -79,8 +81,8 @@ public:
 		_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_short_id);	// Y3 = dir yoda + exp. board
 		_base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, &_my_short_id);
 
-		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485);
-		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf);					// Y3 = dir yoda + exp. board
+		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
+		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 
 		_plus_rs485->attach_dev_list(_p_dev_list);
 		_plus_nrf->attach_dev_list(_p_dev_list);
@@ -95,7 +97,7 @@ public:
 		BYZANCE_UNUSED_ARG(ext_mem);
 
 		_base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &_my_short_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
-		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485);
+		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
@@ -107,7 +109,7 @@ public:
 		wait_ms(100);
 
 		_base_nrf =  new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_short_id);	// WRLSKIT
-		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf);					// Y3 = dir yoda + exp. board
+		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 #endif
 
 
@@ -137,9 +139,11 @@ public:
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 		_plus_rs485->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
+		_plus_rs485->attach_sender_callback_binary_transfered(this, &Sender::byzance_callback_binary_transfered);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		_plus_nrf->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
+		_plus_nrf->attach_sender_callback_binary_transfered(this, &Sender::byzance_callback_binary_transfered);
 #endif
 
 	};
@@ -202,15 +206,16 @@ public:
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
+	uint8_t send_bin(uint32_t binary_len, int16_t short_id){
 		ItfEnum_TypeDef		msg_itf;
 
-		msg_itf = _p_dev_list->get_itf(_p_dev_list->get_full_id(sShortID));
+		msg_itf = _p_dev_list->get_itf(_p_dev_list->get_full_id(short_id));
 
+		SENDER("[Sender:send_bin] short_id=0x%04X, binary_len=%d, msg_itf=%s (%d)\n", short_id, binary_len, msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 		if(msg_itf == ITF_RS485){
-			return _plus_rs485->send_bin(uiLength, sShortID);
+			return _plus_rs485->send_bin(binary_len, short_id);
 		}else if(msg_itf == ITF_NRF){
-			return _plus_nrf->send_bin(uiLength, sShortID);
+			return _plus_nrf->send_bin(binary_len, short_id);
 		}
 		return 1;	// Nezdarilo se.
 	}
@@ -313,6 +318,8 @@ public:
 		_byzance_callback_tx_failed.attach(function);
 	}
 
+
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	void attach_sender_callback_new_device_found(void (*function)(char *)){
 		_byzance_callback_new_device_found.attach(function);
@@ -331,9 +338,27 @@ public:
 	void attach_sender_callback_connection_change(T *object, void (T::*member)(int16_t)) {
 		_byzance_callback_connection_change.attach(object, member);
 	}
+
+
+	void attach_sender_callback_binary_transfered(void (*function)(void)){
+		_byzance_callback_binary_transfered.attach(function);
+	}
+
+	template<typename T>
+	void attach_sender_callback_binary_transfered(T *object, void (T::*member)(void)) {
+		_byzance_callback_binary_transfered.attach(object, member);
+	}
 #endif
 
 
+	void attach_int_mem(IntMem * int_mem){
+		#if defined(TARGET_BYZANCE_BUSKITG2)
+			_plus_rs485->attach_int_mem(int_mem);
+		#endif
+		#if  defined(TARGET_BYZANCE_WRLSKITG2)
+			_plus_nrf->attach_int_mem(int_mem);
+		#endif
+	}
 
 
 	void byzance_callback_rx_finished(void){
@@ -361,6 +386,10 @@ public:
 #else
 	void byzance_callback_connection_change(int16_t param){
 		_byzance_callback_connection_change.call(param);
+	}
+
+	void byzance_callback_binary_transfered(void){
+		_byzance_callback_binary_transfered.call();
 	}
 #endif
 
