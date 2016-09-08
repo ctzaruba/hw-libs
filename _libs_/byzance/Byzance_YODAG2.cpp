@@ -165,7 +165,7 @@ void Byzance::thread_byzance() {
 	// ledka bliká pomalu
 	Byzance::_sysLedSpeed = 5;
 
-	char rc;
+	char rc = 0;
 
 	while(true) {
 
@@ -177,7 +177,8 @@ void Byzance::thread_byzance() {
 			message_struct msg_in;
 
 			rc = ByzanceClient::get_yoda_message(&msg_in);
-			if(!rc){
+			if(rc==0){
+
 				/*
 				 * Tady se zpracovává zpráva určená Yodovi
 				 * prefix topic yoda_XXX/ je useknuty
@@ -187,7 +188,8 @@ void Byzance::thread_byzance() {
 			}
 
 			rc = ByzanceClient::get_device_message(&msg_in);
-			if(!rc){
+			if(rc==0){
+
 				/*
 				 * tady se zpráva předá Viktorovému protokolu
 				 * prefix topic yoda_XXX/device_in/XXXX je useknuty
@@ -204,6 +206,11 @@ void Byzance::thread_byzance() {
 
 		/*
 		 * TODO: tady asi poběží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
+		 *
+		 * pokud je třeba něco z device (protokolu) poslat přes yodu do brokeru, zavolá se funkce
+		 * ByzanceClient::send_device_message(msg);
+		 *
+		 * prefix yoda_xxx/device_out/ se ByzanceClient připojí sám
 		 */
 
 		/*
@@ -218,39 +225,7 @@ void Byzance::thread_byzance() {
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
 	}
-
-
 }
-
-
-/**
- * Do tohoto callbacku skoci program, pokud prisla zprava z Device do Yody a je treba ji serializovat do MQTT syntaxe a poslat brokerovi
- *
- * @param fullID 	FullID device, od ktereho zprava prisla.
- * @param data 		Data prijmuta od device, obsahuji zakodovanou MQTT zprravu.
- */
-/*
-void Byzance::device_incomming_message(char* device_fullID, uint8_t* data){
-    char 				result_topic_name[MQTT_MAX_TOPIC_SIZE], pretopic_name[MQTT_MAX_TOPIC_SIZE];
-	char 				result_payload[MQTT_MAX_PAYLOAD_SIZE];
-	uint16_t 			result_topic_len, result_payload_len;
-    message_struct 		msg;
-
-
-	// Pretvorim zpravu z protokolu do MQTT podoby a pripojim pocatecni cast MQTT topicu
-	snprintf(pretopic_name, MQTT_MAX_TOPIC_SIZE, "device_out/%s/", device_fullID); 		// Prvni cast topicu
-	convert_protocol_to_mqtt(result_topic_name, &result_topic_len, result_payload, &result_payload_len, data, pretopic_name);
-
-	ByzanceLogger::log((const char*)"[Byzance::device_incomming_message] full_id=%s\n\r",device_fullID);
-	ByzanceLogger::log((const char*)"[Byzance::device_incomming_message] result_topic_name=%s (%d), result_payload_len=%d\n\r",result_topic_name, result_topic_len, result_payload_len);
-
-
-	// Predani dat do MQTT bufferu.
-	msg.topic.assign(result_topic_name, result_topic_len);
-	msg.payload.assign(result_payload, result_payload_len);
-	ByzanceClient::send_device_message(msg);
-}
-*/
 
 void Byzance::callback_rx_finished(void){
 	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ALL RECEIVED /VF/.\n\r");
