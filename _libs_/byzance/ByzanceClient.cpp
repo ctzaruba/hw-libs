@@ -124,7 +124,7 @@ void ByzanceClient::send() {
 			ByzanceLogger::info("sender: yoda outcomming message sending\n");
 
 			message_struct msg;
-			ByzanceClient::_buffer_yoda_incomming->pick_up_message(&msg);
+			ByzanceClient::_buffer_yoda_outcomming->pick_up_message(&msg);
 
 			// přidá se prefix "yoda_XXXX/"
 			msg.topic="/" + msg.topic;
@@ -146,7 +146,7 @@ void ByzanceClient::send() {
 			ByzanceLogger::info("sender: device outcomming message sending\n");
 
 			message_struct msg;
-			ByzanceClient::_buffer_yoda_incomming->pick_up_message(&msg);
+			ByzanceClient::_buffer_device_outcomming->pick_up_message(&msg);
 
 			// přidá se prefix "yoda_XXXX/"
 			// TODO: měl by se přidat device prefix
@@ -573,7 +573,7 @@ void ByzanceClient::subscribe(){
  */
 void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 
-	ByzanceLogger::info("message: arrived\n");
+	ByzanceLogger::info("mqtt message: arrived\n");
 	ByzanceLogger::debug("message: qos %d, retained %d, dup %d, packetid %d\n", md.message.qos, md.message.retained, md.message.dup, md.message.id);
 
 	std::size_t pos;
@@ -589,14 +589,14 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 		msg.topic = topic_pomocny.substr(pos+1);
 		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
 
-		ByzanceLogger::debug("message: topic=%s\n", msg.topic.c_str());
+		ByzanceLogger::debug("mqtt message: topic=%s\n", msg.topic.c_str());
 
 		int rc;
 		rc = ByzanceClient::_buffer_yoda_incomming->add_message(msg);
 		if(rc){
-			ByzanceLogger::debug("message: error while saving (code=%d)\n", rc);
+			ByzanceLogger::debug("mqtt message: error while saving (code=%d)\n", rc);
 		} else {
-			ByzanceLogger::debug("message: added successfully\n", rc);
+			ByzanceLogger::debug("mqtt message: added successfully\n", rc);
 		}
 	}
 }
@@ -665,7 +665,7 @@ char ByzanceClient::get_yoda_message(message_struct* ms) {
 		return 0;
 	}
 
-	return 1;
+	return rc;
 }
 
 char ByzanceClient::get_device_message(message_struct* ms) {
@@ -678,11 +678,11 @@ char ByzanceClient::get_device_message(message_struct* ms) {
 	if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 		ByzanceLogger::info("client: available DEVICE message\n");
 
-		ByzanceClient::_buffer_yoda_incomming->pick_up_message(ms);
+		ByzanceClient::_buffer_device_incomming->pick_up_message(ms);
 		return 0;
 	}
 
-	return 1;
+	return rc;
 
 }
 
