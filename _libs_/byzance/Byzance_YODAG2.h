@@ -49,20 +49,6 @@
 #include "support_functions.h"
 #include "MqttBuffer.h"
 
-#include "picojson.h"
-
-/*
- * TODO asi se to pak přesune do samostatné třídy
- */
-typedef enum
-{
-	JSON_VALIDATOR_OK			= 0x00,
-	JSON_VALIDATOR_INVALID		= 0x01,
-	JSON_VALIDATOR_NOT_MSGID	= 0x02,
-	JSON_VALIDATOR_NOT_OBJECT	= 0x03,
-	JSON_VALIDATOR_OTHER		= 0x04
-} JsonValidator_TypeDef;
-
 /*
  * kolik ruznych prichozich mqtt callbacku pujde zaregistrovat do klienta
  */
@@ -147,13 +133,6 @@ public:
     static void mqtt_process_incomming_data(message_struct *msg);
 
 protected:
-
-    /*
-     * přesune se asi do samostatné třídy
-     */
-    static char json_validate(message_struct *msg, picojson::value& json_data_incomming);
-    static void json_show(picojson::value& json);
-    static void json_show(picojson::object& json);
 
     /*
      *	RTOS threads

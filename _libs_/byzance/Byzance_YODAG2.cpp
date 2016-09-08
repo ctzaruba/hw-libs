@@ -23,6 +23,8 @@
 
 #include "ByzanceClient.h"
 
+#include "ByzanceWorker.h"
+
 
 Thread                                                                                      *Byzance::_thread_byzance;
 Thread                                                                                      *Byzance::_communicationThread;
@@ -104,7 +106,9 @@ void Byzance::init(){
 	get_full_id(full_id);
 	Byzance::_fullID = full_id;
 
+	ByzanceWorker::init(Byzance::_extmem);
 	ByzanceClient::init(Byzance::_extmem, Byzance::_fullID);
+
 
 	/*
 	 * KOMUNIKCNI PROTOCOL
@@ -124,8 +128,9 @@ void Byzance::init(){
 
 }
 
-
-
+/*
+ * Byzance knihovna se připojí k Brokeru a pustí HTTP server
+ */
 Byzance_Err_TypeDef Byzance::connect() {
 
 	// uvnitř už se pustí svoje vlákno
@@ -136,6 +141,9 @@ Byzance_Err_TypeDef Byzance::connect() {
     return BYZANCE_OK;
 }
 
+/*
+ * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
+ */
 Byzance_Err_TypeDef Byzance::disconnect() {
 
 	ByzanceClient::stop();
@@ -167,27 +175,35 @@ void Byzance::thread_byzance() {
 			Byzance::_sysLedSpeed = 1;
 
 			message_struct msg_in;
-			message_struct msg_out;
 
 			rc = ByzanceClient::get_yoda_message(&msg_in);
 			if(!rc){
+				/*
+				 * Tady se zpracovává zpráva určená Yodovi
+				 * prefix topic yoda_XXX/ je useknuty
+				 */
+				ByzanceWorker::process(msg_in);
 
-				msg_out.topic = "topic";
-				msg_out.payload = "payload";
-				ByzanceClient::send_yoda_message(msg_out);
 			}
 
 			rc = ByzanceClient::get_device_message(&msg_in);
 			if(!rc){
 				/*
 				 * tady se zpráva předá Viktorovému protokolu
-				 * asi by se tu mohla i zabalit
+				 * prefix topic yoda_XXX/device_in/XXXX je useknuty
+				 * asi by se tu mohla i zabalit do protokolu
 				 */
+
+				// tady by melo byt volani protokolu
 			}
 
 		} else {
 			Byzance::_sysLedSpeed = 5;
 		}
+
+		/*
+		 * TODO: tady asi poběží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
+		 */
 
 		/*
 		 * SYSTEM LED
@@ -212,239 +228,6 @@ void Byzance::thread_byzance() {
  */
 void Byzance::protocol_thread(){
 	Byzance::_pBus->run();
-}
-
-char Byzance::json_validate(message_struct *msg, picojson::value& json){
-
-	// zvaliduju příchozí data, jestli jsou JSON libovolného typu
-	string err = picojson::parse(json, msg->payload);
-	// validace proběhla bez problémů, je to JSON
-	if(err.empty()){
-
-		// příchozí JSON je typu OBJEKT
-		if (json.is<picojson::object>()) {
-
-			// zkontroluju, jestli je přítomen povinný label messageId
-			if(json.contains("messageId")){
-				return JSON_VALIDATOR_OK;
-
-			// incomming json doesn't contain label messageId
-			} else {
-				return JSON_VALIDATOR_NOT_MSGID;
-			}
-
-		// incomming json isn't object
-		} else {
-			return JSON_VALIDATOR_NOT_OBJECT;
-		}
-
-	// incomming json isn't valid
-	} else {
-		return JSON_VALIDATOR_INVALID;
-	}
-
-}
-
-void Byzance::json_show(picojson::value& json){
-	ByzanceLogger::debug("*** JSON VALUE *********************\n");
-	const picojson::object& o = json.get<picojson::object>();
-	for (picojson::object::const_iterator i = o.begin(); i != o.end(); ++i) {
-		ByzanceLogger::debug("* %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
-	}
-	ByzanceLogger::debug("************************************\n");
-}
-
-void Byzance::json_show(picojson::object& json){
-	ByzanceLogger::debug("*** JSON OBJECT ********************\n");
-	for (picojson::object::const_iterator i = json.begin(); i != json.end(); ++i) {
-		ByzanceLogger::debug("* %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
-	}
-	ByzanceLogger::debug("************************************\n");
-}
-
-/*
- * V této funkci se zpracovávají všechny zprávy z topiců
- *
- * - command_in
- * - settings_in
- * - info_in
- *
- * Protože v těchto topicích očekávám data ve formě JSONu
- */
-void Byzance::mqtt_process_incomming_json(message_struct *msg){
-
-		// příchozí data jsou zatím neurčitého typu
-		// později zvaliduju, jestli je to JSON objekt
-		picojson::value json_data_incomming;
-
-		// odchozí data budou typu JSON objekt
-		picojson::object json_object_outcomming;
-		json_object_outcomming["type"] = picojson::value("response");
-
-		// odchozí topic
-		string outcomming_topic_name;
-
-		/*****************************************************
-		 *
-		 *     VALIDACE PŘÍCHOZÍCH DAT
-		 *
-		 *****************************************************/
-
-		int rc = 0;
-		rc = Byzance::json_validate(msg, json_data_incomming);
-
-		if(rc){
-			ByzanceLogger::error("INVALID JSON (error=%d)\n", rc);
-		} else {
-			ByzanceLogger::error("JSON OK\n");
-
-			#if ENABLE_JSON_CONSOLE
-			json_show(json_data_incomming);
-			#endif
-
-			// příchozí topic vypadá cca takto: yoda_002600513533510B34353732/command_in/upload/start
-			string topic_incomming;
-			topic_incomming = msg->topic;
-
-			std::size_t pos;
-			string subtopic;
-
-			// command_in
-			pos=topic_incomming.find("command_in/");
-			if (pos!=std::string::npos){
-				subtopic = topic_incomming.substr(pos + strlen("command_in/"));
-
-				outcomming_topic_name+="command_out/";
-				outcomming_topic_name+=subtopic;
-
-				YodaG2Commands::process(json_data_incomming, json_object_outcomming, subtopic, Byzance::_extmem);
-			}
-
-			// settings_in
-			pos=topic_incomming.find("settings_in/");
-			if (pos!=std::string::npos){
-				subtopic = topic_incomming.substr(pos + strlen("settings_in/"));
-
-				outcomming_topic_name+="settings_out/";
-				outcomming_topic_name+=subtopic;
-
-				YodaG2Settings::process(json_data_incomming, json_object_outcomming, subtopic, Byzance::_extmem);
-			}
-
-			// info_in
-			pos=topic_incomming.find("info_in/");
-			if (pos!=std::string::npos){
-				subtopic = topic_incomming.substr(pos + strlen("info_in/"));
-
-				outcomming_topic_name+="info_out/";
-				outcomming_topic_name+=subtopic;
-
-				YodaG2Info::process(json_data_incomming, json_object_outcomming, subtopic, Byzance::_extmem);
-			}
-		}
-
-		/*****************************************************
-		 *
-		 *     SERIALIZACE ODPOVĚDI
-		 *
-		 *****************************************************/
-
-
-		#if ENABLE_JSON_CONSOLE
-		json_show(json_object_outcomming);
-		#endif
-
-		static string str = picojson::value(json_object_outcomming).serialize();
-		ByzanceLogger::debug("serialized len = %d\n", str.length());
-
-		/*****************************************************
-		 *
-		 *     ODESLÁNÍ DO BROKERU
-		 *
-		 *****************************************************/
-		if(!str.empty()){
-			message_struct msg_out;
-			msg_out.topic = outcomming_topic_name;
-			msg_out.payload = str;
-			ByzanceClient::send_yoda_message(msg_out);
-		} else {
-			ByzanceLogger::error("ERROR: Serialized string is empty!!!\n");
-		}
-
-}
-
-/*
- * V této funkci se zpracovávají všechny zprávy z topiců
- *
- * - analog_in
- * - digital_in
- * - message_in
- *
- * Protože v těchto topicích očekávám data v binární formě
- */
-void Byzance::mqtt_process_incomming_data(message_struct *msg){
-
-	// zjistí se, do jakého topicu zpráva patří a pošle se tam
-	std::size_t pos;
-
-	/******************************
-	 *   DIGITAL_IN
-	 ******************************/
-	pos=msg->topic.find("digital_in/");
-	if (pos!=std::string::npos){
-
-		string digital_pin_name = msg->topic.substr(msg->topic.rfind("/") + 1);
-
-		ByzanceLogger::debug("name=%s\n", digital_pin_name.c_str());
-
-		char digital_pin_value = msg->payload.at(0);
-		ByzanceLogger::debug("firstPayloadChar=%c\n", digital_pin_value);
-
-		bool val = !(digital_pin_value == '0' || digital_pin_value == 'f' || digital_pin_value == 'F');
-
-		for(unsigned int i=0; i<ByzanceCore::_digitalInputs->size(); ++i) {
-			if (strcmp((*ByzanceCore::_digitalInputs)[i].get_name(), digital_pin_name.c_str()) == 0) {
-				(*ByzanceCore::_digitalInputs)[i].call(val);
-			}
-		}
-	}
-
-	/******************************
-	 *   ANALOG_IN
-	 ******************************/
-	pos=msg->topic.find("analog_in/");
-	if (pos!=std::string::npos){
-		string name = msg->topic.substr(msg->topic.rfind("/") + 1);
-
-		ByzanceLogger::debug("name=%s\n", name.c_str());
-
-		float val = atof(msg->payload.c_str());
-		ByzanceLogger::debug("val=%f\n", val);
-
-		for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); ++i) {
-			if (strcmp((*ByzanceCore::_analogInputs)[i].getName(), name.c_str()) == 0) {
-				(*ByzanceCore::_analogInputs)[i].call(val);
-			}
-		}
-	}
-
-	/******************************
-	 *   MESSAGE_IN
-	 ******************************/
-	pos=msg->topic.find("message_in/");
-	if (pos!=std::string::npos){
-		string name = msg->topic.substr(msg->topic.rfind("/") + 1);
-
-		ByzanceLogger::debug("name=%s\n", name.c_str());
-
-		for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
-			if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
-				ByzanceParser* bp = new ByzanceParser((char*)msg->payload.data(), msg->payload.length());
-				(*ByzanceCore::_messageInputs)[i].call(bp);
-				delete bp;
-			}
-		}
-	}
 }
 
 /*
@@ -500,7 +283,6 @@ void Byzance::device_incomming_message(char* device_fullID, uint8_t* data){
 	msg.payload.assign(result_payload, result_payload_len);
 	ByzanceClient::send_device_message(msg);
 }
-
 
 
 void Byzance::connected_device(char *fullID) {
