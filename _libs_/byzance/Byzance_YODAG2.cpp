@@ -494,7 +494,6 @@ void Byzance::led_sys_thread() {
  * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
  */
 void Byzance::protocol_thread(){
-	//Byzance::_pBus->run();
 	Byzance::_sender->run();
 }
 
@@ -621,7 +620,7 @@ void Byzance::mqtt_packet_process(){
 		ByzanceLogger::debug("Nevyrizena prichozi zprava\n");
 
 		message_struct msg;
-		_incomming_mqtt_buffer->get_message(&msg);
+		_incomming_mqtt_buffer->pick_up_message(&msg);
 
 		// odchozí topic
 		string outcomming_topic_name;
@@ -799,7 +798,7 @@ void Byzance::mqtt_packet_process(){
 		ByzanceLogger::debug("Nevyrizena odchozi zprava\n");
 
 		message_struct msg;
-		_outcomming_mqtt_buffer->get_message(&msg);
+		_outcomming_mqtt_buffer->pick_up_message(&msg);
 
 		Byzance::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 	}
@@ -882,7 +881,7 @@ uint8_t Byzance::mqtt_device_topic(MQTT::MessageData& md) {
  * Do tohoto callbacku skoci program, pokud do Yody prisla zprava pro Device.
  */
 void Byzance::device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len){
-	uint16_t usShortId;
+	//uint16_t usShortId;
 
 	ByzanceLogger::debug("[MQTT] Full ID=%s, payload_len=%d\n", fullID, len);
 

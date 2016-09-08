@@ -12,20 +12,48 @@
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
 #include "ProtocolPlus.h"
+#include "MqttBuffer.h"
 
+
+#define		MQTT_BUFF_ADD_REPEAT	(6)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
 
 class SerialProtocol;
+class MqttBuffer;
 
 
 class Sender{
 protected:
+#if defined(TARGET_BYZANCE_YODAG2)
 	SerialProtocol						* _base_rs485;
 	WirelessProtocol					* _base_nrf;
+
 	ProtocolPlus<SerialProtocol> 		* _plus_rs485;
 	ProtocolPlus<WirelessProtocol> 		* _plus_nrf;
 
-	int16_t								my_short_id;
+	DigitalIn							*_bus_de;
 	DevList								* _p_dev_list;
+
+	Callback<void(char*)> 				_byzance_callback_new_device_found;
+#endif
+
+#if defined(TARGET_BYZANCE_BUSKITG2)
+	SerialProtocol						* _base_rs485;
+	ProtocolPlus<SerialProtocol> 		* _plus_rs485;
+
+	DigitalIn							*_bus_de;
+
+	Callback<void(int16_t)> 			_byzance_callback_connection_change;
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	WirelessProtocol					* _base_nrf;
+	ProtocolPlus<WirelessProtocol> 		* _plus_nrf;
+
+	Callback<void(int16_t)> 			_byzance_callback_connection_change;
+#endif
+
+	int16_t								_my_short_id;
+	MqttBuffer							* _to_send_buffer;
 
     Callback<void(void)> 				_byzance_callback_rx_finished;
     Callback<void(void)> 				_byzance_callback_tx_finished;
@@ -34,30 +62,83 @@ protected:
     Callback<void(void)> 				_byzance_callback_overflow;
     Callback<void(void)> 				_byzance_callback_tx_failed;
 
-	Callback<void(char*)> 				_byzance_callback_new_device_found;
-	Callback<void(int16_t)> 			_byzance_callback_connection_change;
+
+
 
 
 
 public:
-	Sender(ExtMem * _ext_memory){
-		_p_dev_list = new DevList(_ext_memory);
+	Sender(ExtMem * ext_mem){
+		_to_send_buffer = new MqttBuffer();
 
-		_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &my_short_id);	// Y3 = dir yoda + exp. board
-		_base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, &my_short_id);
+#if defined(TARGET_BYZANCE_YODAG2)
+		_my_short_id = SHORT_ID_YODA;
+		_bus_de = new DigitalIn(Y02);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
+		_p_dev_list = new DevList(ext_mem);
 
-		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, _p_dev_list, &my_short_id, _ext_memory);
-		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, _p_dev_list, &my_short_id, _ext_memory);					// Y3 = dir yoda + exp. board
+		_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_short_id);	// Y3 = dir yoda + exp. board
+		_base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, &_my_short_id);
+
+		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485);
+		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf);					// Y3 = dir yoda + exp. board
+
+		_plus_rs485->attach_dev_list(_p_dev_list);
+		_plus_nrf->attach_dev_list(_p_dev_list);
+
+		_plus_rs485->attach_ext_mem(ext_mem);
+		_plus_nrf->attach_ext_mem(ext_mem);
+#endif
+
+#if defined(TARGET_BYZANCE_BUSKITG2)
+		_my_short_id = SHORT_ID_DEV_DEF;
+		_bus_de = new DigitalIn(PB_7);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
+		BYZANCE_UNUSED_ARG(ext_mem);
+
+		_base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &_my_short_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
+		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485);
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+		_my_short_id = SHORT_ID_DEV_DEF;
+		BYZANCE_UNUSED_ARG(ext_mem);
+
+		// 16 MHz XTAL / 4 -> 4 MHz clock
+		HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
+		wait_ms(100);
+
+		_base_nrf =  new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_short_id);	// WRLSKIT
+		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf);					// Y3 = dir yoda + exp. board
+#endif
 
 
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		_plus_rs485->attach_sender_callback_rx_finished(this, &Sender::byzance_callback_rx_finished);
+		_plus_rs485->attach_sender_callback_tx_finished(this, &Sender::byzance_callback_tx_finished);
+		_plus_rs485->attach_sender_callback_tx_long_data(this, &Sender::byzance_callback_tx_long_data);
+		_plus_rs485->attach_sender_callback_tx_long_part(this, &Sender::byzance_callback_tx_long_part);
+		_plus_rs485->attach_sender_callback_overflow(this, &Sender::byzance_callback_overflow);
+		_plus_rs485->attach_sender_callback_tx_failed(this, &Sender::byzance_callback_tx_failed);
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		_plus_nrf->attach_sender_callback_rx_finished(this, &Sender::byzance_callback_rx_finished);
+		_plus_nrf->attach_sender_callback_tx_finished(this, &Sender::byzance_callback_tx_finished);
+		_plus_nrf->attach_sender_callback_tx_long_data(this, &Sender::byzance_callback_tx_long_data);
+		_plus_nrf->attach_sender_callback_tx_long_part(this, &Sender::byzance_callback_tx_long_part);
+		_plus_nrf->attach_sender_callback_overflow(this, &Sender::byzance_callback_overflow);
+		_plus_nrf->attach_sender_callback_tx_failed(this, &Sender::byzance_callback_tx_failed);
+#endif
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::byzance_callback_new_device_found);
 		_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::byzance_callback_new_device_found);
-#else
+#endif
+#if defined(TARGET_BYZANCE_BUSKITG2)
 		_plus_rs485->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2)
 		_plus_nrf->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
 #endif
 
@@ -72,52 +153,132 @@ public:
 	 */
 	void run(){
 		while(true){
+			// Zpracovavam zpravy v bufferu a postupne predem k odeslani.
+			buffer_processing();
+
+			// Vykonavani cinnosti samotneho protokolu.
 			#if defined(TARGET_BYZANCE_YODAG2)
-				// Postupne odesilani dat z bufferu.
-				/*if(_protocol_mqtt_buffer->size()){
-					bool ready_rs485 = true;
-
-					if(ready_rs485){
-
-
-					}
-				}*/
-
-				// Vykonavani cinnosti samotneho protokolu.
 				_plus_rs485->state_machine();
 				_plus_nrf->state_machine();
 			#elif defined(TARGET_BYZANCE_BUSKITG2)
-				_p_bus_rs485->StateMachine();
+				_plus_rs485->state_machine();
 			#elif defined(TARGET_BYZANCE_WRLSKITG2)
-				_p_bus_wrls->StateMachine();
+				_plus_nrf->state_machine();
 			#endif
-			Thread::wait(100);
+			Thread::wait(80);
 		}
 	}
 
 
-
 	/**
 	 * Uzivatelska funkce pro odesilani dat pres libovolne rozhrani (RS485/433MHz).
-	 * TODO: implementovat rozhodovani, kam ktera data podle short ID posilat.
+	 * Realne je to pridani do odesilaciho bufferu. Funkce se pri problemech pokusi vlozeni opakovat a pomaha
+	 * si aktivnim cekanim. Z bufferu si zpravy pak sami posilaji.
 	 *
 	 * @param pucData 		Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
-	 * @param ulLength 		Delka odesilanych dat.
-	 * @param usShortID 	Adresa, kam maji byt data dorucena.
 	 */
-	void send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
-		SENDER("[Sender: send_data] len=%dB, dest_short_id=0x%04X\n", ulLength, usShortID);
+	MqttBuffer_Err_TypeDef send_msg(message_struct * msg){
+		static bool 	ready = true;
+		uint8_t			cntr;
 
-		#if defined(TARGET_BYZANCE_YODAG2)
-			_plus_rs485->send_data(pucData, ulLength, usShortID);
-			_plus_nrf->send_data(pucData, ulLength, usShortID);
-		#elif defined(TARGET_BYZANCE_BUSKITG2)
-			_p_bus_rs485->SendData(pucData, ulLength, usShortID);
-		#elif defined(TARGET_BYZANCE_WRLSKITG2)
-			_p_bus_wrls->SendData(pucData, ulLength, usShortID);
-		#endif
+		if(ready){
+			ready = false;
+			cntr = 0;	// Kdyz pridavani dostupne, mohu si mszat citac.
+
+			while((_to_send_buffer->add_message(*msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
+				cntr++;
+				SENDER("[Sender:send_msg] buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
+				Thread::wait(1);
+			}
+			if(cntr == MQTT_BUFF_ADD_REPEAT){
+				SENDER("[Sender:send_msg] msg adding to buffer failed\n");
+				return MQTT_BUFFER_ERROR;
+			}
+			ready = true;
+		}
+		SENDER("[Sender:send_msg] msg added to buffer\n");
+		return MQTT_BUFFER_OK;
 	}
 
+
+
+
+
+	void buffer_processing(void){
+		static uint32_t			buffer_filled = 0;
+		static message_struct 	msg;
+		static uint8_t 			result_data[MQTT_MAX_PACKET_SIZE];
+		static uint16_t			result_data_len;
+		static string 			device_full_id;
+		static int16_t 			device_short_id;
+		static ItfEnum_TypeDef	msg_itf;
+
+	// Postupne odesilani dat z bufferu.
+		if(_to_send_buffer->size(&buffer_filled) == MQTT_BUFFER_OK){
+			SENDER("[Sender:run] filled=%d\n", buffer_filled);
+
+			// Neni co odesilat, koncim.
+			if(buffer_filled == 0){
+				return;
+			}
+
+			// Vyjmu celou zpravu
+			_to_send_buffer->get_only_message(&msg);
+
+			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
+#if defined(TARGET_BYZANCE_YODAG2)
+			// Vyctu si ze zpravy Full ID a zjistim podle toho interface (rs485/nrf)
+			get_subtopic(msg.topic, device_full_id, 2);
+			msg_itf = _p_dev_list->get_itf(device_full_id.c_str());
+			device_short_id = _p_dev_list->get_short_id(device_full_id.c_str());
+#endif
+#if defined(TARGET_BYZANCE_BUSKITG2)
+			msg_itf = ITF_RS485;
+			device_short_id = SHORT_ID_YODA;
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+			msg_itf = ITF_NRF;
+			device_short_id = SHORT_ID_YODA;
+#endif
+
+			SENDER("[Sender:run] destination full_id=%s, ITF=%s (%d)\n", device_full_id, msg_itf == ITF_RS485 ? "ITF_RS485" : "ITF_NRF", msg_itf);
+
+			// Prevedu data z msg na pole bytu a jeho delku
+			convert_mqtt_to_protocol(result_data, &result_data_len, msg.topic.c_str(), (uint16_t)msg.topic.size(), msg.payload.c_str(), (uint16_t)msg.payload.size());
+			SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
+
+			switch(msg_itf){
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
+				case ITF_RS485:
+					// Necham to odeslat pres RS485.
+					if(_plus_rs485->is_ready()){
+						SENDER("[Sender:run] RS485 ready -> send\n");
+						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola)
+						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) == 0){
+							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+						}
+					}
+					break;
+#endif
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+				case ITF_NRF:
+					// Necham to odeslat pres NRF.
+					if(_plus_nrf->is_ready()){
+						SENDER("[Sender:run] NRF ready -> send\n");
+						// Kdyz je volno, odeslu to pres NRF (fixme mozna dulicitni kontrola)
+						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
+							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+						}
+					}
+					break;
+#endif
+				default:
+					// Zprava, co nepatri ani na jeden ITF se zahodi (takova by vubec existovat nemela).
+					_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+					SENDER("[Sender:run] MSG with unknown interface -> delete msg\n");
+			}
+		}
+	}
 
 
 	void attach_byzance_callback_rx_finished(void (*function)(void)){
@@ -138,6 +299,7 @@ public:
 	void attach_byzance_callback_tx_failed(void (*function)(void)){
 		_byzance_callback_tx_failed.attach(function);
 	}
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	void attach_sender_callback_new_device_found(void (*function)(char *)){
 		_byzance_callback_new_device_found.attach(function);
@@ -148,12 +310,12 @@ public:
 		_byzance_callback_new_device_found.attach(object, member);
 	}
 #else
-	void attach_sender_callback_connection_change(void (*function)(char *)){
+	void attach_sender_callback_connection_change(void (*function)(int16_t)){
 		_byzance_callback_connection_change.attach(function);
 	}
 
 	template<typename T>
-	void attach_sender_callback_connection_change(T *object, void (T::*member)(char *)) {
+	void attach_sender_callback_connection_change(T *object, void (T::*member)(int16_t)) {
 		_byzance_callback_connection_change.attach(object, member);
 	}
 #endif
@@ -184,12 +346,22 @@ public:
 		_byzance_callback_new_device_found.call(param);
 	}
 #else
-	void byzance_callback_connection_change(char* param){
+	void byzance_callback_connection_change(int16_t param){
 		_byzance_callback_connection_change.call(param);
 	}
 #endif
 
 
+
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+	bool is_connected(void){
+		return _my_short_id != SHORT_ID_DEV_DEF ? true : false;
+	}
+
+	int16_t get_my_short_id(void){
+		return _my_short_id;
+	}
+#endif
 
 };
 

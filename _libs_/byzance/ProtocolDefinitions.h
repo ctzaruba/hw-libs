@@ -33,7 +33,7 @@
 
 #define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
-#define 	SHORT_ID_ACK				((int16_t)0x00F1)
+//#define 	SHORT_ID_ACK				((int16_t)0x00F1)
 #define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)
 
 

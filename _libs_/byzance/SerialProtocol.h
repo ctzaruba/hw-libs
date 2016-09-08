@@ -25,6 +25,7 @@ protected:
 	SerialPckt 						*_spckt;
 
 
+
 public:
 	ItfStructTypeDef 				*psItf;
 	Protocol<SerialPckt> 			*_protocol;
@@ -47,23 +48,8 @@ public:
 		_protocol = new Protocol<SerialPckt>(_spckt, _tout, psMyShortID);	// Instance protokolu nad seriovou linkou.
 
 		psItf = &_protocol->sItf;											// Pointer pro zverejneni interfacu protokolu.
-		//pUpLayer = new ProtocolUpperLayer<SerialPckt>(_protocol);			// Navazani na vyssi vrstvu protokolu.
 
-		/*if(_tout == NULL){
-			BUSDBG("SerialProtocol: Deb je to null\n");
-		}else{
-			BUSDBG("SerialProtocol: Deb NENI to null\n");
-		}
 
-		BUSDBG("wait\n");
-		Thread::wait(10);
-		BUSDBG("stop:\n");
-		Thread::wait(10);
-		_tout->stop();
-
-		Thread::wait(10);
-		BUSDBG("SerialProtocol: run = %d\n", _tout->read_ms());
-		Thread::wait(20);*/
 	};
 
 
@@ -75,8 +61,8 @@ public:
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
      */
-    uint8_t send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
-    	return _protocol->SendData(pucData, ulLength, usShortID);
+    uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t sShortID){
+    	return _protocol->SendData(pucData, ulLength, sShortID);
     }
 
 
@@ -90,60 +76,13 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t send_bin(uint32_t uiLength, uint16_t usShortID){
-    	return _protocol->SendFw(uiLength, usShortID);
+    uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
+    	return _protocol->SendFw(uiLength, sShortID);
     }
 
-
-    /**
-     * Callback pro navazani sdileneho device listu
-     *
-     * @param psDevList		Pointer na strukturu s device listem.
-     */
-
-   /* uint8_t AttachDevList(DevList * psDevList){
-    	//return pUpLayer->attach_dev_list(psDevList);
-    }*/
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	/*void AttachNewDevFound(void (*function)(char *)) {
-	//	pUpLayer->AttachNewDevFound(function);
-	}*/
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	/*template<typename Tloc>
-	void AttachNewDevFound(Tloc *object, void (Tloc::*member)(char *)) {
-		//pUpLayer->AttachNewDevFound(object, member);
+	void attach_ext_mem(ExtMem * extmem){
+		_protocol->attach_ext_mem(extmem);
 	}
-
-    void AttachExtMem(ExtMem **extmem){
-    	_protocol->AttachExtMem(extmem);
-    }*/
-#else
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	void AttachConnectionChange(void (*function)(int16_t)) {
-		pUpLayer->AttachConnectionChange(function);
-	}
-
-	/**
-	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
-	 * Parametrem volane registrovane funkce je potom full_id
-	 */
-	template<typename Tloc>
-	void AttachConnectionChange(Tloc *object, void (Tloc::*member)(int16_t)) {
-		pUpLayer->AttachConnectionChange(object, member);
-	}
-
-
 #endif
 
 
@@ -181,6 +120,13 @@ public:
      */
     void StateMachine(void){
     	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
+    }
+
+	/**
+	 * Je protokol pripraven k odesilani dat?
+	 */
+    bool is_ready(void){
+    	return _protocol->is_ready();
     }
 };
 

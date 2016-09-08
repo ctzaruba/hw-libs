@@ -57,8 +57,9 @@ public:
 
 		psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
 
-	//	pUpLayer = new ProtocolUpperLayer<WirelessPckt>(_protocol);							// Navazani na vyssi vrstvu protokolu.
+
 	}
+
 
 
     /**
@@ -82,9 +83,8 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t send_bin(uint32_t uiLength, uint16_t usShortID){
-    	return 0;
-    	//return _protocol->SendFw(uiLength, usShortID);
+    uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
+    	return _protocol->SendFw(uiLength, sShortID);
     }
 
 
@@ -115,9 +115,9 @@ public:
 		//pUpLayer->AttachNewDevFound(object, member);
 	}
 
-    void AttachExtMem(ExtMem **extmem){
-    	_protocol->AttachExtMem(extmem);
-    }
+	void attach_ext_mem(ExtMem * extmem){
+		_protocol->attach_ext_mem(extmem);
+	}
 #else
 	/**
 	 * Funkce pro registraci callbacku, ktery je volan po dokonceni procesu prirazeni short_id
@@ -171,6 +171,13 @@ public:
      */
     void StateMachine(void){
     	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
+    }
+
+	/**
+	 * Je protokol pripraven k odesilani dat?
+	 */
+    bool is_ready(void){
+    	return _protocol->is_ready();
     }
 
 };

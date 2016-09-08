@@ -5,7 +5,7 @@
 
 #include "mbed.h"
 #include "ProtocolDefinitions.h"
-#include "ProtocolBus.h"
+#include "Sender.h"
 
 
 #define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
@@ -25,7 +25,7 @@
 #include <string>
 
 // todo: možná taky vyhodit
-class ProtocolBus;
+class Sender;
                                      
 class Byzance {
 
@@ -46,7 +46,6 @@ public:
     static void device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
 
     static void attach_connection_change(void (*function)(int16_t));
-    static bool is_connected(void);
 
 
 
@@ -54,7 +53,7 @@ public:
     static char 						*_fullID;
 
     static uint8_t 						_sysLedSpeed;
-    static ProtocolBus 					*_pBus;
+    static Sender 						* _sender;
 
 
 

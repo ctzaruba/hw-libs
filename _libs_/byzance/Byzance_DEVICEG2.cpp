@@ -35,7 +35,7 @@ Thread					*Byzance::_communicationThread;
 PwmOut					*Byzance::_ledSys;
 uint8_t					Byzance::_sysLedSpeed = 5;
 char                    *Byzance::_fullID;
-ProtocolBus				*Byzance::_pBus;
+Sender * Byzance::_sender;
 
 
 
@@ -70,21 +70,21 @@ ProtocolBus				*Byzance::_pBus;
 
 
 		/*
-		 * COMMUNICATION THREADS
-		 * TODO: možná se komunikace může časem přesunout až do connect()
-		 * zatím connect() slouží jenom pro ethernet
+		 * KOMUNIKCNI PROTOCOL
 		 */
-		Byzance::_pBus = new ProtocolBus(NULL);
+	    Byzance::_sender = new Sender(NULL);
 
-		Byzance::_pBus->attach_rx_finished(&callback_rx_finished);
-		Byzance::_pBus->attach_tx_finished(&callback_tx_finished);
-		Byzance::_pBus->attach_tx_failed(&callback_tx_failed);
-		Byzance::_pBus->attach_overflow(&callback_overflow);
-		Byzance::_pBus->attach_rx_long_data(&callback_rx_long_data);
-		Byzance::_pBus->attach_rx_long_data_part(&callback_rx_long_part);
-		Byzance::_pBus->attach_connection_change(callback_connection_change);
+	    _sender->attach_byzance_callback_rx_finished(callback_rx_finished);
+	    _sender->attach_byzance_callback_tx_finished(callback_tx_finished);
+	    _sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
+	    _sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
+	    _sender->attach_byzance_callback_overflow(callback_overflow);
+	    _sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 
-		Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
+	    _sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
+
+
+	    Byzance::_communicationThread = new Thread(osPriorityHigh, 4096);
 	    Byzance::_communicationThread->start(&Byzance::protocol_thread);
 	}
 
@@ -111,7 +111,7 @@ ProtocolBus				*Byzance::_pBus;
 	 * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
 	 */
 	void Byzance::protocol_thread(){
-		Byzance::_pBus->run();
+		Byzance::_sender->run();
 	}
 
 
@@ -131,7 +131,7 @@ ProtocolBus				*Byzance::_pBus;
 		convert_mqtt_to_protocol(device_data, &device_data_len, topic_name, strlen(topic_name), payload, 1);
 
 		ByzanceLogger::debug("[digital_output_set_value] topicName=%s (%dB), payload_len=%dB, device_data_len=%dB\n", topic_name, strlen(topic_name), 1, device_data_len);
-		Byzance::_pBus->send_data(device_data, device_data_len, SHORT_ID_YODA);
+		//Byzance::_pBus->send_data(device_data, device_data_len, SHORT_ID_YODA);
 	}
 
 
@@ -149,7 +149,7 @@ ProtocolBus				*Byzance::_pBus;
 		convert_mqtt_to_protocol(device_data, &device_data_len, topic_name, strlen(topic_name), payload, strlen(payload));
 
 		ByzanceLogger::debug("[analog_output_set_value] topicName=%s (%dB), payload_len=%dB, device_data_len=%dB\n", topic_name, strlen(topic_name), strlen(payload), device_data_len);
-		Byzance::_pBus->send_data(device_data, device_data_len, SHORT_ID_YODA);
+		//Byzance::_pBus->send_data(device_data, device_data_len, SHORT_ID_YODA);
 	}
 
 	void Byzance::message_output_set_value(const char *name, ByzanceSerializer* serializer) {
@@ -173,6 +173,7 @@ ProtocolBus				*Byzance::_pBus;
 		 * zatím je to takhle na prasáka
 		 */
 		char buffer[MQTT_MAX_TOPIC_SIZE];
+		char pcPayload[MQTT_MAX_PAYLOAD_SIZE];
 		size_t buffer_len = 0;
 		buffer_len = (size_t)(topic_name.length() - 65);
 		strncpy(buffer, topic_name.data() + 65, buffer_len);
@@ -189,8 +190,36 @@ ProtocolBus				*Byzance::_pBus;
 		picojson::object json_object_outcomming;
 		json_object_outcomming["type"] = picojson::value("response");
 
+
+
+
+
+		/*****************************************************
+		 *
+		 *    FIXME FIXME FIXME FIXME FIXME FIXME FIXME FIXME FIXME FIXME FIXME
+		 *
+		 *****************************************************/
 		// z příchozího payloadu si udělám string
-		string payload_incomming ((char*) pcPayload, usPayloadLen);
+
+		/// co to ma byt?
+
+		char payload_incomming[MQTT_MAX_PAYLOAD_SIZE];
+		//string payload_incomming ((char*) pcPayload, usPayloadLen);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 		/*****************************************************
 		 *
@@ -335,7 +364,7 @@ ProtocolBus				*Byzance::_pBus;
 		convert_mqtt_to_protocol(result_data, &result_data_len, pcTopicName, usTopicLen, pcPayload, usPayloadLen);
 
 		// Necham to odeslat pres protokol.
-		Byzance::_pBus->send_data(result_data, result_data_len, SHORT_ID_YODA);
+		//Byzance::_pBus->send_data(result_data, result_data_len, SHORT_ID_YODA);
 	}
 
 
@@ -366,27 +395,23 @@ ProtocolBus				*Byzance::_pBus;
 #define PRTCLDBG_CB 1
 
 
+
 	void Byzance::callback_rx_finished(void){
-		char 			topic_name[MQTT_MAX_TOPIC_SIZE];
-	    uint16_t		topic_len;
-		char 			payload[MQTT_MAX_PAYLOAD_SIZE];
-		uint16_t		payload_len;
+		BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ALL RECEIVED /VF/.\n\r");
 
-		BUSDBG_CB((const char*)"***** bus_callback_rx_finished %03dB\n\r", _pBus->get_rx_data_len());
+		/*BUSDBG_CB((const char*)"[Byzance::callback_rx_finished] data_len=%03dB, src short_id=%d ,src full_id=%s\n\r", _pBus->get_rx_data_len(), _pBus->get_src_short_id(), _pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()));
 
+		BUSDBG_CB((const char*)"Vypis dat po bytech:\n");
 		for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
 			BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
 		}
 		BUSDBG_CB((const char*)"%\n\r");
 
-		// Prevedu protokol na MQTT format.
-		convert_protocol_to_mqtt(topic_name, &topic_len, payload, &payload_len, _pBus->get_rx_data(), (char *)"");
-
-		// Predam data ke zpracovani do MQTT parseru.
-		Byzance::device_incomming_message(topic_name, topic_len, payload, payload_len);
+		// Zavolam si obsluhu MQTT a predam od device prijata data.
+		Byzance::device_incomming_message(_pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()), _pBus->get_rx_data());
 
 		// Smazu flag, tzn. data jsem si vyzvedl.
-		_pBus->clear_rx_flag();
+		_pBus->clear_rx_flag();*/
 	}
 
 	void Byzance::callback_tx_finished(void){
@@ -398,7 +423,7 @@ ProtocolBus				*Byzance::_pBus;
 	}
 
 	void Byzance::callback_rx_long_part(void){
-		BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n\r", _pBus->get_rx_data_len());
+		/*BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n\r", _pBus->get_rx_data_len());
 
 		for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
 			BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
@@ -406,7 +431,7 @@ ProtocolBus				*Byzance::_pBus;
 		BUSDBG_CB((const char*)"%\n\r");
 
 		// Smazu flag, tzn. data jsem si vyzvedl.
-		_pBus->clear_rx_flag();
+		_pBus->clear_rx_flag();*/
 	}
 
 	void Byzance::callback_overflow(void){
@@ -419,11 +444,9 @@ ProtocolBus				*Byzance::_pBus;
 	}
 
 
-	void Byzance::callback_connection_change(int16_t value){
-		BUSDBG_CB((const char*)"[DEVICE] >>> callback_connection_change (ShortID=0x%04X)\n", value);
-		 Byzance::_sysLedSpeed = 1;
+	void Byzance::callback_connection_change(int16_t short_id){
+		BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = %d\n\r", short_id);
 	}
-
 #endif
 
 

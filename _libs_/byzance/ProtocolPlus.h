@@ -46,6 +46,7 @@ typedef struct IDStruct{
 	uint8_t 	pcID[45];
 	int16_t		sShortID;
 	uint8_t		ucExchangeComplete;
+	uint8_t		uc_yoda_send_last_msg;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	Callback<void(char*)> 		_sender_callback_new_device_found;
@@ -63,7 +64,6 @@ class ProtocolPlus{
 
 protected:
 	W 						*_bus;
-	DevList					*_p_dev_list;
 	BinDevStructTypeDef		*_p_bin_dev;
 	IDStructTypeDef			*_psID;
 
@@ -74,7 +74,9 @@ protected:
     Callback<void(void)> 	_sender_callback_overflow;
     Callback<void(void)> 	_sender_callback_tx_failed;
 
-
+#if defined(TARGET_BYZANCE_YODAG2)
+	DevList					*_p_dev_list;
+#endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	IntMem 					* _intmem;
@@ -85,7 +87,7 @@ protected:
 public:
 	// Konstruktor
 	// ProtocolPlus<SerialProtocol>(piny na seriovku, )(
-	ProtocolPlus(W *bus, DevList * dev_list,  int16_t * psMyShortID,  ExtMem * _extmem){
+	ProtocolPlus(W *bus){
 		_bus = bus;
 		_psID = new IDStructTypeDef;
 
@@ -96,27 +98,53 @@ public:
 		_bus->attach_core_callback_overflow(this, &ProtocolPlus::core_callback_overflow);
 		_bus->attach_core_callback_tx_failed(this, &ProtocolPlus::core_callback_tx_failed);
 
-		#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-			_p_bin_dev = new BinDevStructTypeDef;
-			_p_bin_dev->uiOffset = 0;
-			_p_bin_dev->uiRewrite = 0;
-		#endif
+		// Inicializace struktury pro vymenu full/short ID
+		srand((unsigned int)_bus->template _protocol->_tout->read_ms() + get_chip_seed());
+		_psID->lTime = -ID_REPEAT_PERIOD;	// Zaporny cas -> device pri prvnim pokusu nebude odpocitavat prvni timeout ale jde hned na vec.
+		_psID->uiRepeatCntr = 0;
+		_psID->ucExchangeComplete = 0;
+
+
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		_p_bin_dev = new BinDevStructTypeDef;
+		_p_bin_dev->uiOffset = 0;
+		_p_bin_dev->uiRewrite = 0;
+
+		_intmem->init();	// FIXME z vnejsku pointer?
+#endif
+
 
 	};
 
 
-	void send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
+#if defined(TARGET_BYZANCE_YODAG2)
+	void attach_ext_mem(ExtMem * _extmem){
+		_bus->attach_ext_mem(_extmem);
+	}
+
+	void attach_dev_list(DevList * dev_list){
+		_p_dev_list = dev_list;
+	}
+#endif
+
+	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){
 		PROT_PLUS("[ProtocolPlus: send_data] len=%dB, dest_short_id=0x%04X\n", ulLength, usShortID);
-		_bus->send_data(pucData, ulLength, usShortID);
+		return _bus->send_data(pucData, ulLength, usShortID);
 	}
 
 
 
 	void state_machine(void){
-		_bus->StateMachine();
+		_bus->StateMachine();			// Beh nejnizsi vrstvy protokolu.
+		exchange_id_state_machine();	// Beh pridanych funkci totu vrstvou.
 	}
 
-
+	/**
+	 * Je protokol pripraven k odesilani dat?
+	 */
+    bool is_ready(void){
+    	return _bus->is_ready();
+    }
 
 
 	void core_callback_rx_finished(DataTypes ucType){
@@ -191,8 +219,6 @@ public:
 				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n");
 				break;
 		}
-
-
 	}
 
 
@@ -299,8 +325,27 @@ public:
 
 
 
+
+
+	// ###################################################################################################
+	// ###################################################################################################
+	// ###
+	// ### Proces enumerace
+	// ###
+	// ###################################################################################################
+	// ###################################################################################################
+
 	void exchange_id_tx_finished(void){
 		PROT_PLUS("[exchange_id_tx_finished] nothing\n");
+
+#if defined(TARGET_BYZANCE_YODAG2)
+		// Zavolam callback po dokonceni enumerace na strane Yody (tj. Yoda prijel ACK na svoji posledni enumeracni zpravu).
+		if(_psID->uc_yoda_send_last_msg == 1){
+			_psID->uc_yoda_send_last_msg = 0;
+			PROT_PLUS("[YODA] >>> Enemurace uspesne ukoncena.\n");
+			_psID->_sender_callback_new_device_found.call((char *)_psID->pcID);
+		}
+#endif
 	}
 
 	/**
@@ -322,13 +367,14 @@ public:
 			case ID_EXCHANGE_STEP_1:
 #if defined(TARGET_BYZANCE_YODAG2)
 				PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: Prijato full ID od DEV (%dB).\n", ucRxLen);
+				_psID->uc_yoda_send_last_msg = 0;
 
 				// Prekopiruji si Full ID a pridam koncovaci znak (nulty byte = ID faze enumerace).
 				memcpy((void *)_psID->pcID, (const void *)(pucRxBuff + 1), FULL_ID_LENGTH);
 				_psID->pcID[FULL_ID_LENGTH ] = '\0';
 
 				// Prihodim device do listu a ziskam short ID.
-				_psID->sShortID = _p_dev_list->add_device((char *) _psID->pcID, false, 1);
+				_psID->sShortID = _p_dev_list->add_device((char *) _psID->pcID, false, ITF_RS485);
 				PROT_PLUS("[YODA] full ID=%s, short ID=0x%04X\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID);
 
 				// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
@@ -392,11 +438,10 @@ public:
 
 				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
 				PROT_PLUS("[YODA] Yoda zpetne prijal full + short ID=0x%04X (%dB)\n", (int16_t)_psID->sShortID, ucRxLen);
-				PROT_PLUS("[YODA] >>> Enemurace uspesne ukoncena.\n");
 
-				// Zavolam callback po dokonceni enumerace
-				_psID->_sender_callback_new_device_found.call((char *)_psID->pcID);
 
+				// Poznamka o tom, ze jsem v posledni fazi a ze dalsi prijate ACK uz je opravdovy konec enumerace (na strane Yody)
+				_psID->uc_yoda_send_last_msg = 1;
 
 				// Odeslu jeste ukoncovaci zpravu do device - obsahuje Short ID device.
 				pucTxBuff[0] = ID_EXCHANGE_STEP_4;
@@ -404,6 +449,7 @@ public:
 				pucTxBuff[2] = _psID->sShortID & 0x00FF;
 				pucTxBuff[3] = '\0';
 
+				PROT_PLUS("[YODA] Odeslu 4. zpravu (ukoncovaci).\n");
 				_bus->template _protocol->SendData((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID);
 #endif
 				break;
@@ -435,8 +481,52 @@ public:
 
 
 
+	/**
+		 * Funkce pro obsluhu vymeny short ID/full ID. Hlavni fce stavoveho automatu.
+		 * Disponuje ji pouze zarizeni typu device, ptz ony inicializuji vymenu ID (sami se nahlasi po pripojeni do napajeni).
+		 */
+		void exchange_id_state_machine(void){
+	#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+			uint8_t pucTxBuff[PCKT_SIZE_ALL * 2];
+
+			// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
+			if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
+				//BUSDBG_UPP("DeviceExchangeID - Return.\n");
+				return;
+			}
 
 
+			// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
+			// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
+			if((abs((int32_t)((int32_t)_bus->template _protocol->_tout->read_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
+				PROT_PLUS("ID_EXCHANGE_STEP_0\n");
+
+				_psID->lTime = _bus->template _protocol->_tout->read_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
+				_psID->uiRepeatCntr++;						// Inkrementuji poctiadlo pokusu.
+
+				// Vygeneruju si nahodny cas a pockam.
+				uint32_t pom = (((rand() % (16 + 2*_psID->uiRepeatCntr)) + 1) << 7);
+				wait_ms(pom);
+
+
+				get_full_id((char *) _psID->pcID);			// Ziskam svoje full ID.
+				pucTxBuff[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
+				strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
+
+				_bus->template _protocol->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
+				_bus->template _protocol->SendData((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
+				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d\n", pom,  _psID->pcID, SHORT_ID_YODA);
+			}
+	#endif
+	    }
+
+	// ###################################################################################################
+	// ###################################################################################################
+	// ###
+	// ### Prenos binarky
+	// ###
+	// ###################################################################################################
+	// ###################################################################################################
 
 	/**
 	 * Funkce pro ukonceni prepisu binarky do pameti device. prepise posledni cast z ram do flash a udela restart.
@@ -456,11 +546,12 @@ public:
 
 		PROT_PLUS("[binary_transfer_finished] zapis flash flagu\n");
 		// Zablikam pred restartem.
-		for(uint8_t i = 0; i < 10; i++){
+		/*for(uint8_t i = 0; i < 10; i++){
 			ledRed = !ledRed;
 			Thread::wait(100);
-		}
+		}*/
 		PROT_PLUS("[binary_transfer_finished] restart....\n");
+		Thread::wait(100);
 		NVIC_SystemReset();
 #endif
 	}
