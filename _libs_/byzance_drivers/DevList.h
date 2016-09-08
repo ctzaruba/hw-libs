@@ -14,7 +14,7 @@
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
-#if defined(TARGET_BYZANCE_YODAG2)
+
 
 #include "mbed.h"
 #include "ExtMem.h"
@@ -46,6 +46,9 @@ struct device_item_struct {
    char				dummy3;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
 };
 
+#if defined(TARGET_BYZANCE_YODAG2)
+
+
 class DevList{
 
 	public:
@@ -53,7 +56,7 @@ class DevList{
 		DevList(ExtMem *extmem);
 		~DevList() {};
 
-		static int16_t			add_device(char *full_id, bool save, uint8_t itf = 0);
+		static int16_t			add_device(char *full_id, bool save, ItfEnum_TypeDef itf = ITF_ERR);
 		static int16_t			get_short_id(const  char *full_id);
 		static char*			get_full_id(uint16_t short_id);
 		static ItfEnum_TypeDef	get_itf(const char *full_id);

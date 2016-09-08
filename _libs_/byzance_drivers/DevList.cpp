@@ -76,7 +76,7 @@ DevList::DevList(ExtMem *extmem){
  * @retval	< 0		- error
  * 			>=0 	- short ID
  */
-int16_t DevList::add_device(char *full_id, bool save, uint8_t itf){
+int16_t DevList::add_device(char *full_id, bool save, ItfEnum_TypeDef itf){
 
 	device_item_struct tmp_dev;
 	int16_t short_id = 0;
