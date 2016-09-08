@@ -67,7 +67,6 @@ typedef enum
  * kolik ruznych prichozich mqtt callbacku pujde zaregistrovat do klienta
  */
 
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
 #define ENABLE_LED_SYS 								1
 
 /*
@@ -112,9 +111,10 @@ public:
      * TODO: zatim jsou public, aby se do nich dalo hrabat odkudkoliv
      * TODO: vyrobit třídu Context, která bude instance spravovat a vracet vždy pointer na inicializovanou věc, co potřebuju
      */
-    static Thread                                                                                   *_httpThread;
-    static Thread                                                                                   *_ledSysThread;
+
+    static Thread                                                                                   *_thread_byzance;
     static Thread                                                                                   *_communicationThread;
+
     static char   	                                                                                *_fullID;
 
     static ExtMem *_extmem;
@@ -158,9 +158,8 @@ protected:
     /*
      *	RTOS threads
      */
-    static void mqtt_thread();
-    static void http_thread();
-    static void led_sys_thread();
+    //static void http_thread();
+    static void thread_byzance();
     static void protocol_thread();
 
     static void device_outcomming_message(char* fullID, uint8_t* msg, uint32_t len);

@@ -9,15 +9,39 @@
 #include "ByzanceConfig.h"
 #include "MqttBuffer.h"
 
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
+
 class ByzanceClient {
 
 	public:
 
+		/*
+		 * Initialize static class
+		 */
 		static void init(ExtMem* extmem, char* client_id);
+
+		/*
+		 * Run or stop MQTT client
+		 */
 		static void run();
 		static void stop();
+
+		/*
+		 * Determine if the client is connected
+		 */
 		static bool is_connected();
-		static char send(message_struct ms);
+
+		/*
+		 * Send message to Homer
+		 */
+		static char send_yoda_message(message_struct ms);
+		static char send_device_message(message_struct ms);
+
+		/*
+		 * Receive message from Homer
+		 */
+	    static char get_yoda_message(message_struct* ms);
+	    static char get_device_message(message_struct* ms);
 
 	protected:
 
@@ -52,10 +76,12 @@ class ByzanceClient {
 		 * Thread functions
 		 */
 		static void thread_connection();
-		static void thread_sending();
+
+		static void send();
 
 	    static void mqtt_packet_device(MQTT::MessageData& md);
 	    static void mqtt_packet_yoda(MQTT::MessageData& md);
+
 
 	private:
 		ByzanceClient() {};

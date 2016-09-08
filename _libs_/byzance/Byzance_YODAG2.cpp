@@ -16,19 +16,15 @@
 #include "YodaG2Commands.h"
 #include "YodaG2Settings.h"
 #include "YodaG2Info.h"
-#include "YodaG2Device.h"
 
 #include "YodaG2HttpServer.h"
-#include "YodaG2SubscribeMQTT.h"
 
 #include "MqttBuffer.h"
 
 #include "ByzanceClient.h"
 
-//#define ENABLE_ETH_CONNECTION
 
-Thread                                                                                      *Byzance::_httpThread;
-Thread                                                                                      *Byzance::_ledSysThread;
+Thread                                                                                      *Byzance::_thread_byzance;
 Thread                                                                                      *Byzance::_communicationThread;
 
 char                                                                                        *Byzance::_fullID;
@@ -74,9 +70,9 @@ void Byzance::init(){
 	 * SYS LED
 	 */
 	Byzance::_ledSys = new PwmOut(LED_SYS);
-	Byzance::_sysLedSpeed = 5;
-	Byzance::_ledSysThread = new Thread(osPriorityLow, 1024);
-	Byzance::_ledSysThread->start(&Byzance::led_sys_thread);
+
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 4096);
+	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 
 	/*
@@ -132,17 +128,19 @@ void Byzance::init(){
 
 Byzance_Err_TypeDef Byzance::connect() {
 
+	// uvnitř už se pustí svoje vlákno
 	ByzanceClient::run();
 
-    /*
-    Byzance::_httpThread = new Thread(osPriorityLow, 4096);
-    Byzance::_httpThread->start(&Byzance::http_thread);
-    */
+	//YodaG2HttpServer::run();
 
     return BYZANCE_OK;
 }
 
 Byzance_Err_TypeDef Byzance::disconnect() {
+
+	ByzanceClient::stop();
+
+	//YodaG2HttpServer::stop();
 
     return BYZANCE_OK;
 }
@@ -155,25 +153,45 @@ void Byzance::attach_new_device(void (*function)(char *)) {
 }
 */
 
-/*
-void Byzance::mqtt_send_init_state() {
-    char 				buffer[MQTT_MAX_SINGLE_BUFF];
-    message_struct 		msg;
+void Byzance::thread_byzance() {
 
-    snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "command_out/init_state");
-	msg.topic = buffer;
-	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "BUILD_ID=%s\n", TOSTRING(__BUILD_ID__));
-	msg.payload = buffer;
-	ByzanceCore::_outcomming_mqtt_buffer->add_message(msg);
-}
-*/
+	Byzance::_ledSys->period(0.005f);
 
-void Byzance::led_sys_thread() {
+	Byzance::_sysLedSpeed = 5;
 
-#if ENABLE_LED_SYS
+	char rc;
 
-    Byzance::_ledSys->period(0.005f);
 	while(true) {
+
+		if(ByzanceClient::is_connected()){
+			Byzance::_sysLedSpeed = 1;
+
+			message_struct msg_in;
+			message_struct msg_out;
+
+			rc = ByzanceClient::get_yoda_message(&msg_in);
+			if(!rc){
+
+				msg_out.topic = "topic";
+				msg_out.payload = "payload";
+				ByzanceClient::send_yoda_message(msg_out);
+			}
+
+			rc = ByzanceClient::get_device_message(&msg_in);
+			if(!rc){
+				/*
+				 * tady se zpráva předá Viktorovému protokolu
+				 * asi by se tu mohla i zabalit
+				 */
+			}
+
+		} else {
+			Byzance::_sysLedSpeed = 5;
+		}
+
+		/*
+		 * SYSTEM LED
+		 */
 		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
 			*Byzance::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
@@ -184,12 +202,6 @@ void Byzance::led_sys_thread() {
 		}
 	}
 
-#else
-	while(1){
-		ledRed = !ledRed;
-		Thread::wait(100);
-	}
-#endif
 
 }
 
@@ -200,13 +212,6 @@ void Byzance::led_sys_thread() {
  */
 void Byzance::protocol_thread(){
 	Byzance::_pBus->run();
-}
-
-void Byzance::http_thread() {
-
-    //listening for http GET request
-	YodaG2HttpServer::run();
-
 }
 
 char Byzance::json_validate(message_struct *msg, picojson::value& json){
@@ -361,7 +366,7 @@ void Byzance::mqtt_process_incomming_json(message_struct *msg){
 			message_struct msg_out;
 			msg_out.topic = outcomming_topic_name;
 			msg_out.payload = str;
-			ByzanceClient::send(msg_out);
+			ByzanceClient::send_yoda_message(msg_out);
 		} else {
 			ByzanceLogger::error("ERROR: Serialized string is empty!!!\n");
 		}
@@ -493,7 +498,7 @@ void Byzance::device_incomming_message(char* device_fullID, uint8_t* data){
 	// Predani dat do MQTT bufferu.
 	msg.topic.assign(result_topic_name, result_topic_len);
 	msg.payload.assign(result_payload, result_payload_len);
-	ByzanceClient::send(msg);
+	ByzanceClient::send_device_message(msg);
 }
 
 
@@ -516,7 +521,7 @@ void Byzance::connected_device(char *fullID) {
     msg.topic+="report_out/device";
 	msg.payload = str;
 
-	ByzanceClient::send(msg);
+	ByzanceClient::send_yoda_message(msg);
 }
 
 
