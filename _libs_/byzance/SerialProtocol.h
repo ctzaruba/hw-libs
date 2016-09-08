@@ -66,8 +66,6 @@ public:
     }
 
 
-
-
 	/**
 	 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
 	 * Staci zavolat a fce se o cele postara.

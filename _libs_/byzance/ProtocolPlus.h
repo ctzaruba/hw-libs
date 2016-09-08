@@ -125,6 +125,12 @@ public:
 	void attach_dev_list(DevList * dev_list){
 		_p_dev_list = dev_list;
 	}
+
+	uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
+		return _bus->send_bin(uiLength, sShortID);
+	}
+
+
 #endif
 
 	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){

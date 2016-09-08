@@ -165,7 +165,7 @@ public:
 			#elif defined(TARGET_BYZANCE_WRLSKITG2)
 				_plus_nrf->state_machine();
 			#endif
-			Thread::wait(80);
+			Thread::wait(1);
 		}
 	}
 
@@ -201,7 +201,20 @@ public:
 	}
 
 
+#if defined(TARGET_BYZANCE_YODAG2)
+	uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
+		ItfEnum_TypeDef		msg_itf;
 
+		msg_itf = _p_dev_list->get_itf(_p_dev_list->get_full_id(sShortID));
+
+		if(msg_itf == ITF_RS485){
+			return _plus_rs485->send_bin(uiLength, sShortID);
+		}else if(msg_itf == ITF_NRF){
+			return _plus_nrf->send_bin(uiLength, sShortID);
+		}
+		return 1;	// Nezdarilo se.
+	}
+#endif
 
 
 	void buffer_processing(void){
@@ -215,7 +228,7 @@ public:
 
 	// Postupne odesilani dat z bufferu.
 		if(_to_send_buffer->size(&buffer_filled) == MQTT_BUFFER_OK){
-			SENDER("[Sender:run] filled=%d\n", buffer_filled);
+			//SENDER("[Sender:run] filled=%d\n", buffer_filled);
 
 			// Neni co odesilat, koncim.
 			if(buffer_filled == 0){
@@ -359,6 +372,7 @@ public:
 	}
 
 	int16_t get_my_short_id(void){
+		//SENDER("[Sender:get_my_short_id] 0x%04X\n", _my_short_id);
 		return _my_short_id;
 	}
 #endif

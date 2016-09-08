@@ -35,7 +35,7 @@ Thread					*Byzance::_communicationThread;
 PwmOut					*Byzance::_ledSys;
 uint8_t					Byzance::_sysLedSpeed = 5;
 char                    *Byzance::_fullID;
-Sender * Byzance::_sender;
+Sender 					*Byzance::_sender;
 
 
 
@@ -445,7 +445,8 @@ Sender * Byzance::_sender;
 
 
 	void Byzance::callback_connection_change(int16_t short_id){
-		BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = %d\n\r", short_id);
+		BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = 0x%04X\n\r", short_id);
+		Byzance::_sysLedSpeed = 1;	// Enumerace probehla, device ma nove Short ID.
 	}
 #endif
 
