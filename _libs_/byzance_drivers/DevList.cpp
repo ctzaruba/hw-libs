@@ -221,7 +221,7 @@ ItfEnum_TypeDef DevList::get_itf(const char *full_id){
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i=0; i<_list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
-		if(strcmp(_list->at(i).full_id, full_id)==0){
+		if(strncmp(_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
 			return _list->at(i).itf;
 		}
 	}
