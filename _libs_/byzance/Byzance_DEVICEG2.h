@@ -7,6 +7,8 @@
 #include "ProtocolDefinitions.h"
 #include "Sender.h"
 
+#include "ByzanceWorker.h"
+
 #define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
 #define BYZANCE_LIB_VERSION_MAJOR		0
 #define BYZANCE_LIB_VERSION_MINOR		1

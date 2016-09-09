@@ -9,7 +9,7 @@
 #include "ByzanceConfig.h"
 #include "MqttBuffer.h"
 
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
 
 class ByzanceClient {
 

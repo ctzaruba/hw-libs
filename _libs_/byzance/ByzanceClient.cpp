@@ -160,63 +160,6 @@ void ByzanceClient::send() {
 			rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
 		}
 
-		#ifdef ZATIM_SE_NEPOUZIJE
-		/*
-		 * VYŘIZOVÁNÍ PŘIJATÝCH ZPRÁV
-		 */
-		rc = ByzanceCore::_incomming_mqtt_buffer->size(&buffer_size);
-		ByzanceLogger::info("... incomming rc=%d, size=%d\n", rc, buffer_size);
-
-		while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-			ByzanceLogger::info(">>> Vyrizuju prichozi MQTT zpravu\n");
-
-			message_struct msg;
-			ByzanceCore::_incomming_mqtt_buffer->get_message(&msg);
-
-			// zjistí se, do jakého topicu zpráva patří a pošle se tam
-			std::size_t pos;
-
-			// command_in
-			pos=msg.topic.find("command_in/");
-			if (pos!=std::string::npos){
-				mqtt_process_incomming_json(&msg);
-			}
-
-			// settings_in
-			pos=msg.topic.find("settings_in/");
-			if (pos!=std::string::npos){
-				mqtt_process_incomming_json(&msg);
-			}
-
-			// info_in
-			pos=msg.topic.find("info_in/");
-			if (pos!=std::string::npos){
-				mqtt_process_incomming_json(&msg);
-			}
-
-			// analog_in
-			pos=msg.topic.find("analog_in/");
-			if (pos!=std::string::npos){
-				mqtt_process_incomming_data(&msg);
-			}
-
-			// digital_in
-			pos=msg.topic.find("digital_in/");
-			if (pos!=std::string::npos){
-				mqtt_process_incomming_data(&msg);
-			}
-
-			// message_in
-			pos=msg.topic.find("message_in/");
-			if (pos!=std::string::npos){
-				mqtt_process_incomming_data(&msg);
-			}
-
-			rc = ByzanceCore::_incomming_mqtt_buffer->size(&buffer_size);
-		}
-		#endif
-
-
 }
 
 // protected:
@@ -288,9 +231,11 @@ void ByzanceClient::thread_connection() {
 
     	if((ByzanceClient::_socket->isConnected())){
 
+    		/*
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
 			ByzanceLogger::debug("socket: is connected\n");
 			#endif
+			*/
 
 	    	/*
 	    	 * CREATE CLIENT

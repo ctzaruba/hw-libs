@@ -10,6 +10,8 @@
 #include "ProtocolDefinitions.h"
 #include "ProtocolBus.h"
 
+#include "ByzanceWorker.h"
+
 /*
  * CALLBACK FUNCTIONS
  */
@@ -64,11 +66,15 @@ void Byzance::init() {
 	Byzance::_fullID = full_id;
 	ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", Byzance::_fullID);
 
-
 	/*
 	 * Init interni flash pameti
 	 */
 	Byzance::_int_mem->init();
+
+	/*
+	 * Init workeru
+	 */
+	ByzanceWorker::init(Byzance::_int_mem, Byzance::_sender);
 
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 1024);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
@@ -146,7 +152,7 @@ void Byzance::thread_byzance() {
 						BUSDBG_CB("[thread_byzance] pick_up_message #%d, send worker //TODO martin\n", cntr);
 						_sender->recieved_buffer()->pick_up_message(&msg);
 
-						//ByzanceWorker::process(msg);
+						ByzanceWorker::process(msg);
 					}
 				}
 				cntr++;

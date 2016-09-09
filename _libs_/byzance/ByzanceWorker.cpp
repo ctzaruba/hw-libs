@@ -1,5 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2)
-
 #include "mbed.h"
 #include "ByzanceWorker.h"
 #include "ExtMem.h"
@@ -15,43 +13,46 @@
 #include "ByzanceClient.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
-#include "YodaG2Commands.h"
-#include "YodaG2Settings.h"
-#include "YodaG2Info.h"
+	#include "YodaG2Commands.h"
+	#include "YodaG2Settings.h"
+	#include "YodaG2Info.h"
 
-ExtMem *ByzanceWorker::_extmem;
+	ExtMem *ByzanceWorker::_extmem;
 
-void ByzanceWorker::init(ExtMem* extmem){
-	ByzanceWorker::_extmem = extmem;
-}
+	void ByzanceWorker::init(ExtMem* extmem){
+		ByzanceWorker::_extmem = extmem;
+	}
 
 #elif defined (TARGET_BYZANCE_BUSKITG2)
-#include "DeviceG2Commands.h"
-#include "DeviceG2Settings.h"
-#include "DeviceG2Info.h"
+	#include "DeviceG2Commands.h"
+	#include "DeviceG2Settings.h"
+	#include "DeviceG2Info.h"
 
-IntMem *ByzanceWorker::_intmem;
+	IntMem *ByzanceWorker::_intmem;
+	Sender *ByzanceWorker::_sender;
 
-void ByzanceWorker::init(IntMem* intmem, Sender *sender){
-	ByzanceWorker::_intmem = intmem;
-	ByzanceWorker::_sender = sender;
-}
+	void ByzanceWorker::init(IntMem* intmem, Sender *sender){
+		ByzanceWorker::_intmem = intmem;
+		ByzanceWorker::_sender = sender;
+	}
 
 #elif defined (TARGET_BYZANCE_WRLSKITG2)
-#include "DeviceG2Commands.h"
-#include "DeviceG2Settings.h"
-#include "DeviceG2Info.h"
+	#include "DeviceG2Commands.h"
+	#include "DeviceG2Settings.h"
+	#include "DeviceG2Info.h"
 
-IntMem *ByzanceWorker::_intmem;
+	IntMem *ByzanceWorker::_intmem;
+	Sender *ByzanceWorker::_sender;
 
-void ByzanceWorker::init(IntMem* intmem, Sender *sender){
-	ByzanceWorker::_intmem = intmem;
-	ByzanceWorker::_sender = sender;
-}
+	void ByzanceWorker::init(IntMem* intmem, Sender *sender){
+		ByzanceWorker::_intmem = intmem;
+		ByzanceWorker::_sender = sender;
+	}
 
 #else
-#error "Unknown target in ByzanceWorker.cpp"
+	#error "Unknown target in ByzanceWorker.cpp"
 #endif
+
 
 /*
  * ByzanceWorker třídí příchozí zprávy a zpracovává je,
@@ -333,11 +334,3 @@ char ByzanceWorker::process(message_struct msg_in){
 
 	return 1;
 }
-
-#endif
-
-
-
-
-
-
