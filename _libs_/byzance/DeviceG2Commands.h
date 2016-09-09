@@ -10,11 +10,25 @@
 #include "intmem_config.h"
 #include "picojson.h"
 
+typedef enum
+{
+	COMMAND_OK					= 0,
+	COMMAND_GENERAL_ERROR		= 1,
+	COMMAND_UNKNOWN_COMPONENT 	= 2,
+	COMMAND_UNKNOWN_SUBTOPIC 	= 3,
+	COMMAND_UNKNOWN_FULLID	 	= 4,
+	COMMAND_UNKNOWN_SHORTID	 	= 5,
+	COMMAND_MISSING_LABEL	 	= 6,
+	COMMAND_CRC_ERROR		 	= 7,
+	COMMAND_ADD_FAILED		 	= 8,
+	COMMAND_REMOVE_FAILED		= 9
+} Commands_TypeDef;
+
 class DeviceG2Commands {
 
 public:
 
-	static void process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
+	static char process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, IntMem *intmem);
    
 protected:
 

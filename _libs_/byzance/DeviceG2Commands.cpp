@@ -2,10 +2,10 @@
 
 #include "DeviceG2Commands.h"
 
-void DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, IntMem *intmem){
 	BYZANCE_UNUSED_ARG(json_data_incomming);
 
-	ByzanceLogger::info("COMMANDS CALLBACK\n");
+	ByzanceLogger::info("commands: callback\n");
 
 	string subtopic0;
 	string subtopic1;
@@ -26,15 +26,8 @@ void DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 		 *****************************************************/
 		if (subtopic1.compare("restart") == 0) {
 
-			ByzanceLogger::log("matched topic command/system/restart\n");
-
-			json_object_outcomming["status"] = picojson::value("ok");
-
-			ByzanceLogger::info("Restarting\n");
-
-			/*
-			 * TODO: vyřešit, jak device odpoví na restart
-			 */
+			ByzanceLogger::info("commands: system/restart\n");
+			ByzanceLogger::debug("commands: restarting\n");
 
 			wait_ms(500);
 			HAL_NVIC_SystemReset();
@@ -44,11 +37,18 @@ void DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 		 *****************************************************/
 		} else if (subtopic1.compare("ping") == 0) {
 
-			ByzanceLogger::log("matched topic command/system/ping\n");
+			ByzanceLogger::info("commands: system/ping\n");
+			ByzanceLogger::debug("commands: ping\n");
 
-			ByzanceLogger::debug("Ping\n");
+			return 0;
 
-			json_object_outcomming["status"] = picojson::value("ok");
+		/*****************************************************
+		 *     SYSTEM -> UNKKNOWN SUBTOPIC
+		 *****************************************************/
+		} else {
+
+			ByzanceLogger::error("commands: unknown subtopic\n");
+			return COMMAND_UNKNOWN_SUBTOPIC;
 		}
 
 	/*****************************************************
@@ -58,11 +58,12 @@ void DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else {
 
-		// unknown subtopic
-		ByzanceLogger::error("*** ERROR: unknown subtopic\n");
-		json_object_outcomming["status"] = picojson::value("error");
-		json_object_outcomming["error"] = picojson::value("unknown subtopic");
+		ByzanceLogger::error("commands: unknown subtopic\n");
+		return COMMAND_UNKNOWN_SUBTOPIC;
 	}
+
+	ByzanceLogger::error("commands: general error\n");
+	return COMMAND_GENERAL_ERROR;
 
 }
 

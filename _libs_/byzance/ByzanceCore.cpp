@@ -64,9 +64,9 @@ void ByzanceCore::digital_output_set_value(const char *name, bool value) {
 	#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_yoda_message(msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2)
-		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
+		//Byzance::_sender->send_msg(&msg);
 	#elif defined(TARGET_BYZANCE_WRLSKITG2)
-		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
+		//Byzance::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"
 	#endif
@@ -87,9 +87,9 @@ void ByzanceCore::analog_output_set_value(const char *name, float value) {
 	#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_yoda_message(msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2)
-		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
+		//Byzance::_sender->send_msg(&msg);
 	#elif defined(TARGET_BYZANCE_WRLSKITG2)
-		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
+		//Byzance::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"
 	#endif
@@ -108,9 +108,9 @@ void ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* 
 	#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_yoda_message(msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2)
-		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
+		//Byzance::_sender->send_msg(&msg);
 	#elif defined(TARGET_BYZANCE_WRLSKITG2)
-		// TODO: Viktor: tady se odchozí zpráva pošle přes protokol
+		//Byzance::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"
 	#endif
