@@ -27,7 +27,6 @@ protected:
 
 
 public:
-	ItfStructTypeDef 				*psItf;
 	Protocol<SerialPckt> 			*_protocol;
 
     /**
@@ -47,7 +46,7 @@ public:
     	_spckt = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);			// Vytvoreni instance seriove linky se sluzbou pckt.
 		_protocol = new Protocol<SerialPckt>(_spckt, _tout, psMyShortID);	// Instance protokolu nad seriovou linkou.
 
-		psItf = &_protocol->sItf;											// Pointer pro zverejneni interfacu protokolu.
+		//psItf = &_protocol->sItf;											// Pointer pro zverejneni interfacu protokolu.
 
 
 	};
@@ -125,6 +124,10 @@ public:
 	 */
     bool is_ready(void){
     	return _protocol->is_ready();
+    }
+
+    Protocol<SerialPckt> * get_base(void){
+    	return _protocol;
     }
 };
 

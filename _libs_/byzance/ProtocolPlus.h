@@ -73,7 +73,7 @@ protected:
     Callback<void(void)> 	_sender_callback_tx_finished;
     Callback<void(void)> 	_sender_callback_tx_long_data;
     Callback<void(void)> 	_sender_callback_tx_long_part;
-    Callback<void(void)> 	_sender_callback_overflow;
+    Callback<void(bool)> 	_sender_callback_overflow;
     Callback<void(void)> 	_sender_callback_tx_failed;
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -155,6 +155,29 @@ public:
     	return _bus->is_ready();
     }
 
+    W get_base_bus(void){
+    	return *_bus;
+    }
+
+
+
+    uint8_t * get_received_data(void){
+    	return _bus->_protocol->get_rx_data();
+    }
+
+    uint32_t get_received_data_len(void){
+    	return _bus->_protocol->get_rx_data_len();
+    }
+
+
+	bool get_rx_flag(void){
+		return _bus->_protocol->get_rx_flag();
+	}
+
+    void clear_received_flag(void){
+    	_bus->_protocol->clear_rx_flag();
+    }
+
 
 	void core_callback_rx_finished(DataTypes ucType){
 		PROT_PLUS("[callback_core_rx_finished] ucType=%d\n", (uint8_t) ucType);
@@ -169,17 +192,17 @@ public:
 			case TYPE_BINARY:
 				binary_transfer_part(_p_bin_dev);
 				binary_transfer_finished(_p_bin_dev);
-				_bus->template _protocol->sItf.ucRxFlag = 0;	// Rx flag si smazu sam.
+				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 
 			case TYPE_EXCHANGE_ID:
 				exchange_id_rx_finished();
-				_bus->template _protocol->sItf.ucRxFlag = 0;	// Rx flag si smazu sam.
+				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 
 			default:
 				PROT_PLUS("[UNKNOWN DATA TYPE]\n");
-				_bus->template _protocol->sItf.ucRxFlag = 0;	// Rx flag si smazu sam.
+				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 		}
 	}
@@ -217,15 +240,15 @@ public:
 				break;
 
 			case TYPE_BINARY:
-				BUSDBG_UPP("   [TYPE_BINARY]\n");
+				PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
 			case TYPE_EXCHANGE_ID:
-				BUSDBG_UPP("   [TYPE_EXCHANGE]\n");
+				PROT_PLUS("   [TYPE_EXCHANGE]\n");
 				break;
 
 			default:
-				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n");
+				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
 				break;
 		}
 	}
@@ -242,19 +265,19 @@ public:
 				break;
 
 			case TYPE_BINARY:
-				BUSDBG_UPP("   [TYPE_BINARY]\n");
+				PROT_PLUS("   [TYPE_BINARY]\n");
 				binary_transfer_part(_p_bin_dev);
-				_bus->template _protocol->sItf.ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 
 			case TYPE_EXCHANGE_ID:
-				BUSDBG_UPP("   [TYPE_EXCHANGE]\n");
-				_bus->template _protocol->sItf.ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+				PROT_PLUS("   [TYPE_EXCHANGE]\n");
+				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 
 			default:
-				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n");
-				_bus->template _protocol->sItf.ucRxFlag = 0;	// Smazu flag, tzn. data jsem si vyzvedl.
+				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
+				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 		}
 	}
@@ -262,7 +285,7 @@ public:
 
 	void core_callback_overflow(void){
 		PROT_PLUS("   [core_callback_overflow] spolecny callback pro vsechno\n");
-		_sender_callback_overflow.call();
+		_sender_callback_overflow.call(true);	// Overflow pochazi z nizsi vrstvy protokolu
 	}
 
 
@@ -277,15 +300,15 @@ public:
 				break;
 
 			case TYPE_BINARY:
-				BUSDBG_UPP("   [TYPE_BINARY]\n");
+				PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
 			case TYPE_EXCHANGE_ID:
-				BUSDBG_UPP("   [TYPE_EXCHANGE]\n");
+				PROT_PLUS("   [TYPE_EXCHANGE]\n");
 				break;
 
 			default:
-				BUSDBG_UPP("   [UNKNOWN DATA TYPE]\n");
+				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
 				break;
 		}
 	}
@@ -310,7 +333,7 @@ public:
 		_sender_callback_tx_long_part.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_sender_callback_overflow(Tloc *object, void (Tloc::*member)(bool)) {
 		_sender_callback_overflow.attach(object, member);
 	}
 	template<typename Tloc>
@@ -510,7 +533,7 @@ public:
 
 			// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
 			if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
-				//BUSDBG_UPP("DeviceExchangeID - Return.\n");
+				//PROT_PLUS("DeviceExchangeID - Return.\n");
 				return;
 			}
 

@@ -141,8 +141,8 @@ void Byzance::callback_rx_long_part(void){
 	_pBus->clear_rx_flag();*/
 }
 
-void Byzance::callback_overflow(void){
-	BUSDBG_CB((const char*)"***** bus_callback_overflow\n");
+void Byzance::callback_overflow(bool low_lvl){
+	BUSDBG_CB((const char*)"***** bus_callback_overflow - %s\n\r", low_lvl ? "low_lvl" : "mqtt_buffer");
 }
 
 

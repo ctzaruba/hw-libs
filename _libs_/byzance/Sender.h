@@ -55,14 +55,15 @@ protected:
 #endif
 
 	int16_t								_my_short_id;
-	MqttBuffer							* _to_send_buffer;
+	MqttBuffer							* _to_send_buffer;		// Poslat zpravu pres protokol
+	MqttBuffer							* _received_buffer;				// Zprava prijata pres protokol.
 	Thread                             	*_sender_thread;
 
     Callback<void(void)> 				_byzance_callback_rx_finished;
     Callback<void(void)> 				_byzance_callback_tx_finished;
     Callback<void(void)> 				_byzance_callback_tx_long_data;
     Callback<void(void)> 				_byzance_callback_tx_long_part;
-    Callback<void(void)> 				_byzance_callback_overflow;
+    Callback<void(bool)> 				_byzance_callback_overflow;
     Callback<void(void)> 				_byzance_callback_tx_failed;
 
 
@@ -73,6 +74,7 @@ protected:
 public:
 	Sender(ExtMem * ext_mem){
 		_to_send_buffer = new MqttBuffer();
+		_received_buffer = new MqttBuffer();
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		_my_short_id = SHORT_ID_YODA;
@@ -240,7 +242,7 @@ public:
 		static int16_t 			device_short_id;
 		static ItfEnum_TypeDef	msg_itf;
 
-	// Postupne odesilani dat z bufferu.
+		// Postupne odesilani dat z bufferu.
 		if(_to_send_buffer->size(&buffer_filled) == MQTT_BUFFER_OK){
 			//SENDER("[Sender:run] filled=%d\n", buffer_filled);
 
@@ -272,8 +274,6 @@ public:
 			// Vyctu si ze zpravy Full ID a zjistim podle toho interface (rs485/nrf)
 			// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
 			device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
-			SENDER("[Sender:run] device_full_id = %s\n", device_full_id.c_str());
-
 			msg_itf = _p_dev_list->get_itf(device_full_id.c_str());
 
 			// Pokud vycteni FULL ID hodilo chybu, je to nejaka vadna zprava a nebo takove device vubec nebylo enumerovano.
@@ -347,7 +347,7 @@ public:
 	void attach_byzance_callback_tx_long_part(void (*function)(void)){
 		_byzance_callback_tx_long_part.attach(function);
 	}
-	void attach_byzance_callback_overflow(void (*function)(void)){
+	void attach_byzance_callback_overflow(void (*function)(bool)){
 		_byzance_callback_overflow.attach(function);
 	}
 	void attach_byzance_callback_tx_failed(void (*function)(void)){
@@ -402,7 +402,83 @@ public:
 	}
 
 
+
+	MqttBuffer * get_rx_buffer(void){
+		return _received_buffer;
+	}
+
+
+	void add_msg_convertor(uint8_t * data, message_struct * msg){
+		static char  			topic_name[MQTT_MAX_TOPIC_SIZE];
+		static uint16_t			topic_name_len;
+		static char  			payload[MQTT_MAX_PAYLOAD_SIZE];
+		static uint16_t			payload_len;
+
+
+		convert_protocol_to_mqtt(topic_name, &topic_name_len, payload, &payload_len, data, NULL);
+
+		msg->topic.assign(topic_name, topic_name_len);
+		msg->payload.assign(payload, payload_len);
+
+		SENDER("[Sender: add_msg_convertor] topic=%s (%dB), payload=%dB\n", msg->topic.c_str(), msg->topic.size(), msg->payload.size());
+	}
+
+
+	void add_msg_helper(message_struct * msg){
+		uint8_t					cntr;
+		uint32_t				buff_size;
+
+		cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
+
+		while((_received_buffer->add_message(*msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
+			cntr++;
+			SENDER("[Sender:add_msg_helper] buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
+			Thread::wait(1);
+		}
+		if(cntr == MQTT_BUFF_ADD_REPEAT){
+			SENDER("[Sender:add_msg_helper] msg adding to buffer failed\n");
+			// Zavolam callback do byzance, nejspis buffer overflow.
+			_byzance_callback_overflow.call(false);	// Overflow pochazi z vyssi vrstvy protokolu
+		}
+		_received_buffer->size(&buff_size);
+		SENDER("[Sender:add_msg_helper] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+	}
+
+
+
+
+
 	void byzance_callback_rx_finished(void){
+		static message_struct 	msg;
+		static bool 			ready = true;
+
+
+		if(ready){
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
+			ready = false;
+			SENDER("[Sender: byzance_callback_rx_finished] rs485==%d\n", _plus_rs485->get_rx_flag());
+			if (_plus_rs485->get_rx_flag()){
+				add_msg_convertor(_plus_rs485->get_received_data(), &msg);
+				_plus_rs485->clear_received_flag();
+				add_msg_helper(&msg);
+			}
+			ready = true;
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+			ready = false;
+			SENDER("[Sender: byzance_callback_rx_finished] nrf==%d\n", _plus_nrf->get_rx_flag());
+			if(_plus_nrf->get_rx_flag()){
+				add_msg_convertor(_plus_nrf->get_received_data(), &msg);
+				_plus_nrf->clear_received_flag();
+				add_msg_helper(&msg);
+			}
+			ready = true;
+#endif
+		}
+
+
+		// Zavolam callback do byzance
 		_byzance_callback_rx_finished.call();
 	}
 	void byzance_callback_tx_finished(void){
@@ -414,8 +490,8 @@ public:
 	void byzance_callback_tx_long_part(void){
 		_byzance_callback_tx_long_part.call();
 	}
-	void byzance_callback_overflow(void){
-		_byzance_callback_overflow.call();
+	void byzance_callback_overflow(bool low_lvl){
+		_byzance_callback_overflow.call(low_lvl);
 	}
 	void byzance_callback_tx_failed(void){
 		_byzance_callback_tx_failed.call();

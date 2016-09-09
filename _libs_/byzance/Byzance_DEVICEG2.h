@@ -64,7 +64,7 @@ protected:
     static void callback_tx_finished(void);
     static void callback_rx_long_data(void);
     static void callback_rx_long_part(void);
-    static void callback_overflow(void);
+    static void callback_overflow(bool low_lvl);
     static void callback_tx_failed(void);
     static void callback_connection_change(int16_t value);
     static void callback_binary_transfered(void);

@@ -133,6 +133,9 @@ public:
     	return _protocol->is_ready();
     }
 
+    Protocol<WirelessPckt> * get_base(void){
+    	return _protocol;
+    }
 };
 
 

@@ -39,6 +39,30 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 }
 
 
+void ButtonExecute(void){
+	ledRed = !ledRed;
+	uint16_t len = 200;
+	uint8_t data[len];
+
+	pc.printf((const char*)"Button pressed.\n\r");
+
+	message_struct msg;
+
+	msg.topic.append(Byzance::_fullID);
+	msg.topic.append("/TopicName/OdDevice");
+	//msg.payload = "payload poslany z device";
+
+	CreateDummyData(data, len);
+	data[(uint16_t)(len/2)] = 0;
+
+	msg.payload.assign((char *)data, len);
+	Byzance::_sender->send_msg(&msg);
+
+	wait_ms(250);
+	pc.printf((const char*)"Button exit.\n\r");
+}
+
+
 void ButtonFunCall(void){
 	ucButton= 1;
 }
@@ -83,7 +107,7 @@ int main(int argc, char* argv[]){
     	Thread::wait(1000);
 
 		if(ucButton == 1){
-
+			ButtonExecute();
 			ucButton = 0;
 		}
     };

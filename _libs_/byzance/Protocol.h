@@ -106,7 +106,7 @@ typedef struct ItfStruct{
 	// Cast pro vymenu dat s nadrazenou vrstvou
 	uint8_t		*pucRxData;		// Data prijata od zarizeni s ID usRxShortId.
 	uint32_t	ulRxDataLen;	// Aktualni delka prichozich dat.
-	uint8_t		ucRxFlag;		// Aplikace nastavuje sama do 1, uzivatel po vyzvednuti dat nastavi 0.
+	bool		ucRxFlag;		// Aplikace nastavuje sama do 1, uzivatel po vyzvednuti dat nastavi 0.
 	uint16_t	usSrcID;		// ID zarizeni, od ktereho data prisla.
     int16_t 	*psMyShortID;	// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
     int16_t 	usShortIdTx;	// Na takove short ID chci pckty odesilat.
@@ -308,7 +308,7 @@ public:
 		sItf.pfCallbackRxLongData = NULL;
 		sItf.pfCallbackRxLongPart = NULL;
 		sItf.pfCallbackTxFinished = NULL;*/
-		sItf.ucRxFlag = 0;
+		sItf.ucRxFlag = false;
 		sData.lLastValidAckNum = -1;	// Nutne zaporne (test if -1 < 0).
 
 		_bus->template ucTxActive = 0;
@@ -376,7 +376,7 @@ public:
 	/**
 	 * Getter na Flag rikajici, ze jsou pripravena data k vyzvednuti.
 	 */
-	uint8_t get_rx_flag(void){
+	bool get_rx_flag(void){
 		return sItf.ucRxFlag;
 	}
 
@@ -384,7 +384,7 @@ public:
 	 * Vymazaze flag indikujici nove prijata data. Teprve po smazani protokol pripravi dalsi data k vyzvednuti.
 	 */
 	void clear_rx_flag(void){
-		sItf.ucRxFlag = 0;
+		sItf.ucRxFlag = false;
 	}
 
 	/**
@@ -713,7 +713,7 @@ private:
 		// Jedu v rezimu dlouhych dat? Multibuffer podporu obslouzim.
 		if(sData.pucRxDataA != NULL){
 			// Predchozi data si uzivatal v Callbacku nevyzvedl? Pak dojde ke ztrate dat - data prepisu.
-			if((sItf.ucRxFlag == 1)){
+			if((sItf.ucRxFlag)){
 				sItf.core_callback_overflow.call();
 				BUSDBG("[RX] Multibuffer - Strop Rx bufferu.\n");
 
@@ -733,7 +733,7 @@ private:
 			}
 
 			sData.ulRxDataCntr = 0;					// Vynuluju citac prac. bufferu.
-			sItf.ucRxFlag = 1;						// Info, ze jsou data neprectena.
+			sItf.ucRxFlag = true;						// Info, ze jsou data neprectena.
 
 
 			// Zavolam systemovy callback pro vyzvednuti dilcich dat.
@@ -764,7 +764,7 @@ private:
 		sItf.ulRxDataLen = sData.ulRxDataCntr; 		// Zverejnim pocet dat v puvodnim bufferu.
 		sItf.pucRxData = sData.pucRxDataWork;		// Zverejnim pointer na data.
 		sItf.usSrcID = sShortId;					// Predam Short ID odesilatele zpravy.
-		sItf.ucRxFlag = 1;							// Nastavim flag, uzivatel ho po vyzvednuti dat smaze.
+		sItf.ucRxFlag = true;							// Nastavim flag, uzivatel ho po vyzvednuti dat smaze.
 
 		// Pripravim RX cast pro dalsi vymenu dat.
 		_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;

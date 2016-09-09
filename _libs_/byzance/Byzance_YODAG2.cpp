@@ -159,6 +159,9 @@ Byzance_Err_TypeDef Byzance::disconnect() {
 }
 
 void Byzance::thread_byzance() {
+	static uint32_t			buffer_filled;
+	static message_struct	msg;
+	static uint8_t			cntr;
 
 	Byzance::_ledSys->period(0.005f);
 
@@ -205,13 +208,31 @@ void Byzance::thread_byzance() {
 		}
 
 		/*
-		 * TODO: tady asi poběží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
+		 * Tady asi běží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
 		 *
 		 * pokud je třeba něco z device (protokolu) poslat přes yodu do brokeru, zavolá se funkce
 		 * ByzanceClient::send_device_message(msg);
 		 *
 		 * prefix yoda_xxx/device_out/ se ByzanceClient připojí sám
 		 */
+
+
+
+		// Postupne odesilani dat z protokol bufferu, budu se pokouset jen nekolikrat.
+		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
+		cntr = 0;
+		do{
+			if(_sender->get_rx_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+				// Vyndam zpravu a predam ji.
+				if(buffer_filled != 0){
+					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
+					_sender->get_rx_buffer()->pick_up_message(&msg);
+					ByzanceClient::send_device_message(msg);
+				}
+			}
+			cntr++;
+		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
+
 
 		/*
 		 * SYSTEM LED
@@ -243,8 +264,8 @@ void Byzance::callback_rx_long_part(void){
 	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback \n\r");
 }
 
-void Byzance::callback_overflow(void){
-	BUSDBG_CB((const char*)"***** bus_callback_overflow\n\r");
+void Byzance::callback_overflow(bool low_lvl){
+	BUSDBG_CB((const char*)"***** bus_callback_overflow: %s\n\r", low_lvl ? "low_lvl" : "mqtt_buffer");
 }
 
 void Byzance::callback_tx_failed(void){
