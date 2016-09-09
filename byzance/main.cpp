@@ -157,6 +157,7 @@ int main(int argc, char* argv[]){
 	pc.printf("Connect passed\n");
 
     button.rise(&ButtonFunCall);
+    button.mode(PullUp);
 
 
     while(true) {

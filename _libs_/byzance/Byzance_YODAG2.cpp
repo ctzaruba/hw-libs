@@ -222,11 +222,11 @@ void Byzance::thread_byzance() {
 		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
 		cntr = 0;
 		do{
-			if(_sender->get_rx_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+			if(_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
 					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
-					_sender->get_rx_buffer()->pick_up_message(&msg);
+					_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceClient::send_device_message(msg);
 				}
 			}

@@ -54,7 +54,7 @@ protected:
 	Callback<void(void)> 				_byzance_callback_binary_transfered;
 #endif
 
-	int16_t								_my_short_id;
+	volatile int16_t					_my_short_id;
 	MqttBuffer							* _to_send_buffer;		// Poslat zpravu pres protokol
 	MqttBuffer							* _received_buffer;				// Zprava prijata pres protokol.
 	Thread                             	*_sender_thread;
@@ -98,7 +98,7 @@ public:
 		_bus_de = new DigitalIn(PB_7);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 		BYZANCE_UNUSED_ARG(ext_mem);
 
-		_base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &_my_short_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
+		_base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, (int16_t *)&_my_short_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
 		_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 #endif
 
@@ -110,7 +110,7 @@ public:
 		HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
 		wait_ms(100);
 
-		_base_nrf =  new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_short_id);	// WRLSKIT
+		_base_nrf =  new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, (int16_t *)&_my_short_id);	// WRLSKIT
 		_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 #endif
 
@@ -153,7 +153,7 @@ public:
 
 
 	void init(void){
-	    _sender_thread = new Thread(osPriorityHigh, 4096);
+	    _sender_thread = new Thread(osPriorityHigh, 2048);
 	    _sender_thread->start(this, &Sender::run);
 	}
 
@@ -178,6 +178,18 @@ public:
 				_plus_nrf->state_machine();
 			#endif
 			Thread::wait(1);
+
+			/*static uint32_t devka = 0;
+			if ((devka % 500) == 0){
+				SENDER("********************************************\n");
+				SENDER("stack size = %d\n", _sender_thread->stack_size());
+				SENDER("free stack = %d\n", _sender_thread->free_stack());
+				SENDER("used stack = %d\n", _sender_thread->used_stack());
+				SENDER("max stack = %d\n", _sender_thread->max_stack());
+				SENDER("********************************************\n");
+				devka = 0;
+			}
+			devka++;*/
 		}
 	}
 
@@ -331,6 +343,8 @@ public:
 					_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 					SENDER("[Sender:run] MSG with unknown interface -> delete msg\n");
 			}
+		}else{
+			SENDER("[Sender:run] neco se psoralo....\n");
 		}
 	}
 
@@ -403,7 +417,7 @@ public:
 
 
 
-	MqttBuffer * get_rx_buffer(void){
+	MqttBuffer * recieved_buffer(void){
 		return _received_buffer;
 	}
 

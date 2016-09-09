@@ -70,7 +70,7 @@ void Byzance::init() {
 	 */
 	Byzance::_int_mem->init();
 
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 4096);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 1024);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 }
@@ -114,6 +114,9 @@ Byzance_Err_TypeDef Byzance::disconnect(){
 }
 
 void Byzance::thread_byzance() {
+	static uint32_t			buffer_filled;
+	static message_struct	msg;
+	static uint8_t			cntr;
 
 	Byzance::_ledSys->period(0.005f);
 
@@ -123,36 +126,64 @@ void Byzance::thread_byzance() {
 	char rc = 0;
 
 	while(true) {
-
-		/*
-		 * DOPLNI VIKTOR
-		 */
-		/*
 		// device je pripojeny
-		if(){
+		if(_sender->is_connected()){
 
 			// ledka bliká rychle
-			Byzance::_sysLedSpeed = 1;
+			//Byzance::_sysLedSpeed = 1;
 
-			// vynda se zprava z Viktoroveho protokolu
-			// posle se workeru
-			// worker uz odpovi uvnitr
+
+			// TODO Martin: komentar niz asi moc nesedi
+
+
+			/*
+			 * Tady asi běží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
+			 *
+			 * pokud je třeba něco z device (protokolu) poslat přes yodu do brokeru, zavolá se funkce
+			 * ByzanceClient::send_device_message(msg);
+			 *
+			 * prefix yoda_xxx/device_out/ se ByzanceClient připojí sám
+			 */
+
+
+
+			// TODO Martin:
+			// Odesilani z Device do Yody (co mi sem vlozis, to protokol prenese do yody, pak to jde z yody do homera)
+			/*if(worker_chce_neco_poslat == true){
+				sender->send_msg(&msg);
+			}
+*/
+
+
 
 		// device neni pripojeny
 		} else {
 			// ledka bliká pomalu
-			Byzance::_sysLedSpeed = 5;
+		//	Byzance::_sysLedSpeed = 5;
 		}
-		*/
 
-		/*
-		 * TODO: tady asi poběží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
-		 *
-		 * pokud je třeba něco z device (protokolu) poslat přes yodu do brokeru, zavolá se funkce
-		 * ByzanceClient::send_device_message(msg);
-		 *
-		 * prefix yoda_xxx/device_out/ se ByzanceClient připojí sám
-		 */
+		// vynda se zprava z Viktoroveho protokolu
+		// posle se workeru
+		// worker uz odpovi uvnitr
+
+		// Postupne vyndavani dat prenesenych protokolem z Yody do Device.
+		// Muze se stat, ze nevyctu vsechny msg (MQTT_BUFFER_OK) najednou, ptz buffer bude busy. Pak to vyctu v dalsim behu.
+		cntr = 0;
+		do{
+			if(_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+				// Vyndam zpravu a predam ji.
+				if(buffer_filled != 0){
+					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send worker //TODO martin\n", cntr);
+					_sender->recieved_buffer()->pick_up_message(&msg);
+
+					// TODO Martin preda msg workerovi a zpracuje si to
+				}
+			}
+			cntr++;
+		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
+
+
+
 
 		/*
 		 * SYSTEM LED

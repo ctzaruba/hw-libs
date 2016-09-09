@@ -98,6 +98,8 @@ int main(int argc, char* argv[]){
     Byzance::connect();
 
     button.rise(&ButtonFunCall);
+    //button.mode(PullUp);
+
 
 	while(true){
     	if(Byzance::_sender->is_connected())
