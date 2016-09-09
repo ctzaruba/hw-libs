@@ -634,8 +634,10 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::keepalive()
         return SUCCESS;
     }
 
-    // dlouho se nic neodeslalo nebo neprijalo, bude potreba ping
-    if (last_sent.expired() || last_received.expired())
+    // dlouho se nic neodeslalo A ZAROVEN!!! neprijalo, bude potreba ping
+    // odeslani pingrequestu vyresetuje last_sent.expired
+    // takze se odpoved na predchozi ping kontroluje az ve chvili, kdy je treba poslat novy ping
+    if (last_sent.expired() && last_received.expired())
     {
 
     	//ByzanceLogger::debug("keepalive: >>>> expirovalo\n");
