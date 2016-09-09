@@ -194,14 +194,14 @@ int main(int argc, char* argv[]){
 	 */
     btnUp.fall(&button_up_fall_callback);
     btnUp.rise(&button_up_rise_callback);
-    btnUp.mode(PullDown); // toto musi byt za attachnuti callbacku
+    btnUp.mode(PullUp); // toto musi byt za attachnuti callbacku
 
 	/*
 	 * připojí callback, do kterého program skočí po stisku externě připojeného tlačítka UP
 	 */
     btnDown.fall(&button_down_fall_callback);
     btnDown.rise(&button_down_rise_callback);
-    btnDown.mode(PullDown); // toto musi byt za attachnuti callbacku
+    btnDown.mode(PullUp); // toto musi byt za attachnuti callbacku
 
     /*
      * běh programu
@@ -220,6 +220,7 @@ int main(int argc, char* argv[]){
 
     		char buffer[100];
     		sprintf(buffer, "Pocet stisknuti = %d\n", button_usr_counter);
+    		pc.printf(buffer);
 
     		/*
     		 * Toto je funkce, kterou jsem si před startem programu zaregistroval
@@ -235,6 +236,9 @@ int main(int argc, char* argv[]){
     	if(button_up_state!=button_up_last_state)
     	{
     		button_up_last_state = button_up_state;
+    		ledGrn = 1;
+    		wait_ms(20);
+    		ledGrn = 0;
 
    			dig_out_btn_up(button_up_state);
 
@@ -244,6 +248,9 @@ int main(int argc, char* argv[]){
     	if(button_down_state!=button_down_last_state)
     	{
     		button_down_last_state = button_down_state;
+    		ledRed = 1;
+    		wait_ms(20);
+    		ledRed = 0;
 
    			dig_out_btn_down(button_down_state);
 
