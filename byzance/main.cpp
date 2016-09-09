@@ -24,53 +24,6 @@ volatile uint8_t            	ucButton;
 
 #define MEMORY_STATISTICS 		0
 
-
-/**
- * The CFSR indicates the cause of a MemManage fault, BusFault, or UsageFault.
- * http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.dai0298a/DAFGGBJD.html
- */
-extern "C" void HardFault_Handler() {
-	pc.printf("\n >>>> Hard Fault!\n");
-	pc.printf("SCB->HFSR = 0x%08x\n", SCB->HFSR);
-	pc.printf("SCB->CFSR = 0x%08x\n", SCB->CFSR );
-	pc.printf("DWT->PCSR = 0x%08x\n", DWT->PCSR);
-
-	int *pc_reg asm ("r15");
-	int *lr_reg asm ("r14");
-	int *msp_reg asm ("r13");
-
-	pc.printf("R15 = 0x%08x \n", *pc_reg);
-	pc.printf("R14 = 0x%08x \n", *lr_reg);
-	pc.printf("R13 = 0x%08x \n", *msp_reg);
-
-	while(1){
-		ledRed.write(1); wait_ms(80);
-		ledRed.write(0); wait_ms(80);
-	}
-	//NVIC_SystemReset();
-}
-
-extern "C" void NMI_Handler() {
-   pc.printf("\n >>>> NMI Fault!\n");
-   //NVIC_SystemReset();
-}
-extern "C" void MemManage_Handler() {
-   pc.printf("\n >>>> MemManage Fault!\n");
-   //NVIC_SystemReset();
-}
-extern "C" void BusFault_Handler() {
-   pc.printf("\n >>>> BusFault Fault!\n");
-   //NVIC_SystemReset();
-}
-extern "C" void UsageFault_Handler() {
-   pc.printf("\n >>>> UsageFault Fault!\n");
-   //NVIC_SystemReset();
-}
-
-
-
-
-
 /* Vygeneruje testovaci data
 * @param pucData
 * @param ucLength - pocet dat v bytech

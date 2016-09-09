@@ -12,7 +12,7 @@
 /*
  * zobrazovat  zprávy o MQTT typu "Rc 0 from sending packet PUBLISH dup 0, QoS 1, retained 0, packet id 14, topic xxx, payload length 55, payload ..."
  */
-#define MQTT_DEBUG 1
+#define MQTT_DEBUG 0
 
 /*
  * debug MQTT paho knihovny
@@ -40,5 +40,13 @@
  *	zap/vyp zpráv v komunikačním vláknu
  */
 #define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
+
+/*
+ * pokud nastane nějaké katastrofické selhání, zařízení v něm zůstane (zamrzne a začne blikat),
+ * nebo se pokusí o restart
+ *
+ */
+
+#define BYZANCE_RESET_AFTER_FAILURE			1
 
 #endif /* _BYZANCE_SETTINGS_H */
