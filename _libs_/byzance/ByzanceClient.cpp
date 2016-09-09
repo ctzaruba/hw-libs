@@ -381,7 +381,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_digital, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_digital, rc);
-			wait_ms(100);
+			wait_ms(500);
 		}
 	} while(rc);
 
@@ -395,7 +395,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_analog, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_analog, rc);
-			wait_ms(100);
+			wait_ms(500);
 		}
 	} while(rc);
 
@@ -409,7 +409,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_message, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_message, rc);
-			wait_ms(100);
+			wait_ms(500);
 		}
 	} while(rc);
 
@@ -430,7 +430,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_command, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_command, rc);
-			wait_ms(100);
+			wait_ms(500);
 		}
 	} while(rc);
 
@@ -444,7 +444,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_settings, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_settings, rc);
-			wait_ms(100);
+			wait_ms(500);
 		}
 	} while(rc);
 
