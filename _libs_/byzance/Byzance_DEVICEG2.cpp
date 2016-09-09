@@ -30,12 +30,14 @@ extern DigitalOut		ledSys;
 
 #define ENABLE_LED_SYS1	1
 
-PwmOut					*Byzance::_ledSys;
-uint8_t					Byzance::_sysLedSpeed = 5;
-char                    *Byzance::_fullID;
+PwmOut		*Byzance::_ledSys;
+uint8_t		Byzance::_sysLedSpeed = 5;
+char		*Byzance::_fullID;
 
-Sender 					*Byzance::_sender;
-IntMem					*Byzance::_int_mem;
+Sender		*Byzance::_sender;
+IntMem		*Byzance::_int_mem;
+
+Thread		*Byzance::_thread_byzance;
 
 
 void Byzance::init() {
@@ -67,6 +69,9 @@ void Byzance::init() {
 	 * Init interni flash pameti
 	 */
 	Byzance::_int_mem->init();
+
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 4096);
+	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 }
 
@@ -101,6 +106,66 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	return BYZANCE_OK;
 
+}
+
+Byzance_Err_TypeDef Byzance::disconnect(){
+
+	return BYZANCE_OK;
+}
+
+void Byzance::thread_byzance() {
+
+	Byzance::_ledSys->period(0.005f);
+
+	// ledka bliká pomalu
+	Byzance::_sysLedSpeed = 5;
+
+	char rc = 0;
+
+	while(true) {
+
+		/*
+		 * DOPLNI VIKTOR
+		 */
+		/*
+		// device je pripojeny
+		if(){
+
+			// ledka bliká rychle
+			Byzance::_sysLedSpeed = 1;
+
+			// vynda se zprava z Viktoroveho protokolu
+			// posle se workeru
+			// worker uz odpovi uvnitr
+
+		// device neni pripojeny
+		} else {
+			// ledka bliká pomalu
+			Byzance::_sysLedSpeed = 5;
+		}
+		*/
+
+		/*
+		 * TODO: tady asi poběží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
+		 *
+		 * pokud je třeba něco z device (protokolu) poslat přes yodu do brokeru, zavolá se funkce
+		 * ByzanceClient::send_device_message(msg);
+		 *
+		 * prefix yoda_xxx/device_out/ se ByzanceClient připojí sám
+		 */
+
+		/*
+		 * SYSTEM LED
+		 */
+		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
+			*Byzance::_ledSys = p;
+			Thread::wait(Byzance::_sysLedSpeed*10);
+		}
+		for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
+			*Byzance::_ledSys = p;
+			Thread::wait(Byzance::_sysLedSpeed*10);
+		}
+	}
 }
 
 void Byzance::callback_rx_finished(void){

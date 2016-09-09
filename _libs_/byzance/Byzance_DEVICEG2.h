@@ -28,9 +28,9 @@ class Byzance {
 public:
 	static void init();
 	static Byzance_Err_TypeDef connect();   
+	static Byzance_Err_TypeDef disconnect();
 
-	static void led_sys_thread();
-	static void protocol_thread();
+	static void thread_byzance();
 
     static void digital_output_set_value(const char *name, bool value);
     static void analog_output_set_value(const char *name, float value);
@@ -44,15 +44,15 @@ public:
     static void attach_connection_change(void (*function)(int16_t));
 
     // TODO: docasne public, pak to ale bude asi protected
-    static char 						*_fullID;
-    static Sender 						* _sender;
-
-    static uint8_t 						_sysLedSpeed;
+    static char			*_fullID;
+    static Sender		* _sender;
 
 protected:
 
-    static PwmOut 						*_ledSys;
-    static IntMem						*_int_mem;
+    static Thread		*_thread_byzance;
+    static PwmOut		*_ledSys;
+    static IntMem		*_int_mem;
+    static uint8_t		_sysLedSpeed;
 
     /*
      * Příchozí a odchozí buffery pro Viktorův protokol
