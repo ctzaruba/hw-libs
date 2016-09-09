@@ -1,13 +1,6 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
-#include "mbed.h"
 #include "ByzanceClient.h"
-#include "extmem_config.h"
-
-#include "ByzanceLogger.h"
-
-#include "support_functions.h"
-#include "MqttBuffer.h"
 
 char	*ByzanceClient::_normal_broker_hostname;
 int		ByzanceClient::_normal_broker_port;

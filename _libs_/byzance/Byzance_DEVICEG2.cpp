@@ -13,15 +13,6 @@
 #include "ByzanceWorker.h"
 
 /*
- * CALLBACK FUNCTIONS
- */
-#include "DeviceG2Commands.h"
-#include "DeviceG2Settings.h"
-#include "DeviceG2Info.h"
-
-#include "MqttBuffer.h"
-
-/*
  * TODO: tyhle externy jsou prasečina
  * počítá se totiž s tím, že je má uživatel automaticky inicializované
  * což vůbec nemusí mít...
