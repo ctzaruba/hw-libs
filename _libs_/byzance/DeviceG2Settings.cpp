@@ -2,9 +2,9 @@
 
 #include "DeviceG2Settings.h"
 
-void DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+char DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, IntMem *intmem){
 
-	ByzanceLogger::info("SETTINGS CALLBACK\n");
+	ByzanceLogger::info("settings: callback\n");
 
 	/*****************************************************
 	 *
@@ -13,16 +13,17 @@ void DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	if (subtopic_incomming.compare("datetime") == 0) {
 
-		ByzanceLogger::log("matched topic settings/datetime\n");
+		ByzanceLogger::info("settings: datetime\n");
 
 		time_t timestamp;
 		timestamp = (uint32_t)(round(json_data_incomming.get("value").get<double>()));
 		set_time(timestamp);
-		ByzanceLogger::log("Setting time to %u\n",(unsigned int)timestamp);
+		ByzanceLogger::debug("settings: new time is %u\n",(unsigned int)timestamp);
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		// label "value" is copied to response
 		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
+
+		return SETTINGS_OK;
 
 	/*****************************************************
 	 *
@@ -31,11 +32,15 @@ void DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else {
 
-		// unknown subtopic
-		ByzanceLogger::error("*** ERROR: unknown subtopic\n");
-		json_object_outcomming["status"] = picojson::value("error");
-		json_object_outcomming["error"] = picojson::value("unknown subtopic");
+		ByzanceLogger::error("settings: unknown subtopic\n");
+
+		return SETTINGS_UNKNOWN_SUBTOPIC;
+
 	}
+
+	ByzanceLogger::error("settings: general error\n");
+
+	return SETTINGS_GENERAL_ERROR;
 
 }
 

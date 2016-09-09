@@ -4,7 +4,7 @@
 
 char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, ExtMem *extmem){
 
-	ByzanceLogger::info("SETTINGS CALLBACK\n");
+	ByzanceLogger::info("settings: callback\n");
 
 	/*****************************************************
 	 *
@@ -13,12 +13,12 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	if (subtopic_incomming.compare("datetime") == 0) {
 
-		ByzanceLogger::log("matched topic settings/datetime\n");
+		ByzanceLogger::info("settings: datetime\n");
 
 		time_t timestamp;
 		timestamp = (uint32_t)(round(json_data_incomming.get("value").get<double>()));
 		set_time(timestamp);
-		ByzanceLogger::log("Setting time to %u\n",(unsigned int)timestamp);
+		ByzanceLogger::debug("settings: time is %u\n",(unsigned int)timestamp);
 
 		// label "value" is copied to response
 		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
@@ -32,7 +32,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("autobackup") == 0) {
 
-		ByzanceLogger::log("matched topic settings/autobackup\n");
+		ByzanceLogger::info("settings: autobackup\n");
 
 		uint32_t autobackup;
 
@@ -40,7 +40,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 		if(json_data_incomming.get("value").get<bool>()){
 			autobackup = 1;
 
-			ByzanceLogger::log("Setting autobackup to 'true'\n");
+			ByzanceLogger::debug("settings: autobackup is 'true'\n");
 
 			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_object_outcomming["value"] = picojson::value(true);
@@ -49,7 +49,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 		} else {
 			autobackup = 0;
 
-			ByzanceLogger::log("Setting autobackup to 'false'\n");
+			ByzanceLogger::debug("settings: autobackup is 'false'\n");
 
 			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_object_outcomming["value"] = picojson::value(false);
@@ -64,7 +64,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_debug") == 0) {
 
-		ByzanceLogger::log("matched topic settings/mqtt_debug\n");
+		ByzanceLogger::info("settings: mqtt_debug\n");
 
 		uint32_t mqtt_debug;
 
@@ -72,7 +72,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 		if(json_data_incomming.get("value").get<bool>()){
 			mqtt_debug = 1;
 
-			ByzanceLogger::log("Setting mqtt_debug to 'true'\n");
+			ByzanceLogger::debug("settings: mqtt_debug is 'true'\n");
 
 			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_object_outcomming["value"] = picojson::value(true);
@@ -81,7 +81,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 		} else {
 			mqtt_debug = 0;
 
-			ByzanceLogger::log("Setting mqtt_debug to 'false'\n");
+			ByzanceLogger::debug("settings: mqtt_debug is 'false'\n");
 
 			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_object_outcomming["value"] = picojson::value(false);
@@ -96,12 +96,12 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_debug_level") == 0) {
 
-		ByzanceLogger::log("matched topic settings/mqtt_debug_level\n");
+		ByzanceLogger::info("settings: mqtt_debug_level\n");
 
 		uint32_t mqtt_debug_level;
 		mqtt_debug_level = (uint32_t)round(json_data_incomming.get("value").get<double>());
 
-		ByzanceLogger::log("Setting mqtt_debug_level to %d\n", (int)mqtt_debug_level);
+		ByzanceLogger::debug("settings: mqtt_debug_level is %d\n", (int)mqtt_debug_level);
 
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG);
 
@@ -116,6 +116,8 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
 
+		ByzanceLogger::info("settings: normal_mqtt_connection\n");
+
 		json_object_outcomming["value"] = picojson::value("todo");
 
 		return SETTINGS_OK;
@@ -126,6 +128,8 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
+
+		ByzanceLogger::info("settings: backup_mqtt_connection\n");
 
 		json_object_outcomming["value"] = picojson::value("todo");
 
@@ -138,6 +142,8 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_username") == 0) {
 
+		ByzanceLogger::info("settings: wifi_username\n");
+
 		json_object_outcomming["value"] = picojson::value("todo");
 
 		return SETTINGS_OK;
@@ -148,6 +154,8 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_password") == 0) {
+
+		ByzanceLogger::info("settings: wifi_password\n");
 
 		json_object_outcomming["value"] = picojson::value("todo");
 
@@ -160,8 +168,14 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else {
 
+		ByzanceLogger::error("settings: unknown subtopic\n");
+
 		return SETTINGS_UNKNOWN_SUBTOPIC;
 	}
+
+	ByzanceLogger::error("settings: general error\n");
+
+	return SETTINGS_GENERAL_ERROR;
 
 }
 

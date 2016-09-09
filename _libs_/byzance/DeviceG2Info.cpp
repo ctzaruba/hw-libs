@@ -2,9 +2,9 @@
 
 #include "DeviceG2Info.h"
 
-void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, IntMem *intmem){
 
-	ByzanceLogger::info("INFO CALLBACK\n");
+	ByzanceLogger::info("info: callback\n");
 
 	/*****************************************************
 	 *
@@ -14,9 +14,8 @@ void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 	if (subtopic_incomming.compare("firmware") == 0) {
 		char buffer[100];
 
-		ByzanceLogger::log("matched topic info/firmware\n");
+		ByzanceLogger::info("info: firmware\n");
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
 		sprintf(buffer,"%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
@@ -24,6 +23,8 @@ void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
 		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
 		json_object_outcomming["build_datetime"] = picojson::value("some value");
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -34,9 +35,7 @@ void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 
 		char buffer[100];
 
-		ByzanceLogger::log("matched topic info/bootloader\n");
-
-		json_object_outcomming["status"] = picojson::value("ok");
+		ByzanceLogger::info("info: bootloader\n");
 
 		// determine bootloader version
 		char bootloader_version[4];
@@ -53,6 +52,8 @@ void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 
 		json_object_outcomming["build_datetime"] = picojson::value("not implemented yet");
 
+		return INFO_OK;
+
 	/*****************************************************
 	 *
 	 *     TOPIC DATETIME
@@ -60,19 +61,20 @@ void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("datetime") == 0) {
 
-		ByzanceLogger::log("matched topic info/datetime\n");
+		ByzanceLogger::info("info: datetime\n");
 
-		time_t timestamp;
+		time_t timestamp = 0;
 
 		/*
 		 * TODO: na device to nefunguje
 		 */
 		//time(&timestamp);
 
-		ByzanceLogger::log("requesting timestamp = %u\n", (unsigned int)timestamp);
+		ByzanceLogger::info("info: timestamp = %u\n", (unsigned int)timestamp);
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
+
+		return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -81,50 +83,11 @@ void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("state") == 0) {
 
-		ByzanceLogger::log("matched topic info/state\n");
+		ByzanceLogger::info("info: state\n");
 
-		json_object_outcomming["status"] = picojson::value("ok");
 		json_object_outcomming["state"] = picojson::value("running");
 
-	/*****************************************************
-	 *
-	 *     TOPIC NORMAL_MQTT_CONNECTION
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
-
-		json_object_outcomming["status"] = picojson::value("ok");
-		json_object_outcomming["connection"] = picojson::value("todo");
-
-	/*****************************************************
-	 *
-	 *     TOPIC BACKUP_MQTT_CONNECTION
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
-
-		json_object_outcomming["status"] = picojson::value("ok");
-		json_object_outcomming["connection"] = picojson::value("todo");
-
-	/*****************************************************
-	 *
-	 *     TOPIC WIFI_USERNAME
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wifi_username") == 0) {
-
-		json_object_outcomming["status"] = picojson::value("ok");
-		json_object_outcomming["username"] = picojson::value("todo");
-
-	/*****************************************************
-	 *
-	 *     TOPIC WIFI_PASSWORD
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wifi_password") == 0) {
-
-		json_object_outcomming["status"] = picojson::value("ok");
-		json_object_outcomming["password"] = picojson::value("todo");
+	return INFO_OK;
 
 	/*****************************************************
 	 *
@@ -132,11 +95,15 @@ void DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 	 *
 	 *****************************************************/
 	} else {
-		// unknown subtopic
-		ByzanceLogger::error("ERROR unknown subtopic in info\n");
-		json_object_outcomming["status"] = picojson::value("error");
-		json_object_outcomming["error"] = picojson::value("unknown subtopic");
+
+		ByzanceLogger::error("info: unknown subtopic\n");
+
+		return INFO_UNKNOWN_SUBTOPIC;
 	}
+
+	ByzanceLogger::error("info: general error\n");
+
+	return INFO_GENERAL_ERROR;
 
 }
 

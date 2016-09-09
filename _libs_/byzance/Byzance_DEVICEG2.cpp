@@ -137,6 +137,7 @@ void Byzance::thread_byzance() {
 			// vynda se zprava z Viktoroveho protokolu
 			// posle se workeru
 			// worker uz odpovi uvnitr
+			ByzanceWorker::process(msg);
 
 		// device neni pripojeny
 		} else {
@@ -144,15 +145,6 @@ void Byzance::thread_byzance() {
 			Byzance::_sysLedSpeed = 5;
 		}
 		*/
-
-		/*
-		 * TODO: tady asi poběží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
-		 *
-		 * pokud je třeba něco z device (protokolu) poslat přes yodu do brokeru, zavolá se funkce
-		 * ByzanceClient::send_device_message(msg);
-		 *
-		 * prefix yoda_xxx/device_out/ se ByzanceClient připojí sám
-		 */
 
 		/*
 		 * SYSTEM LED
