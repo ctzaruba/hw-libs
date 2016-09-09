@@ -5,6 +5,7 @@
 #include "ByzanceConfig.h"
 #include "MqttBuffer.h"
 #include "picojson.h"
+#include "ByzanceLogger.h"
 
 /*
  * TODO asi se to pak přesune do samostatné třídy

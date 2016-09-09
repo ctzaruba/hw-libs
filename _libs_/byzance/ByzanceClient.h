@@ -1,3 +1,6 @@
+#ifndef BYZANCE_CLIENT_H_
+#define BYZANCE_CLIENT_H_
+
 #if defined(TARGET_BYZANCE_YODAG2)
 
 #include "mbed.h"
@@ -8,8 +11,6 @@
 
 #include "ByzanceConfig.h"
 #include "MqttBuffer.h"
-
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
 
 class ByzanceClient {
 
@@ -89,3 +90,5 @@ class ByzanceClient {
 };
 
 #endif
+
+#endif /* BYZANCE_CLIENT_H_ */

@@ -1,6 +1,4 @@
-#include "mbed.h"
 #include "ByzanceJson.h"
-#include "ByzanceLogger.h"
 
 char ByzanceJson::validate(message_struct *msg, picojson::value& json){
 
