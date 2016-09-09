@@ -145,6 +145,8 @@ public:
 		_plus_nrf->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
 		_plus_nrf->attach_sender_callback_binary_transfered(this, &Sender::byzance_callback_binary_transfered);
 #endif
+
+
 	};
 
 
@@ -188,10 +190,11 @@ public:
 	MqttBuffer_Err_TypeDef send_msg(message_struct * msg){
 		static bool 	ready = true;
 		uint8_t			cntr;
+		uint32_t		buff_size;
 
 		if(ready){
 			ready = false;
-			cntr = 0;	// Kdyz pridavani dostupne, mohu si mszat citac.
+			cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
 
 			while((_to_send_buffer->add_message(*msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
 				cntr++;
@@ -204,7 +207,9 @@ public:
 			}
 			ready = true;
 		}
-		SENDER("[Sender:send_msg] msg added to buffer\n");
+
+		 _to_send_buffer->size(&buff_size);
+		SENDER("[Sender:send_msg] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
 		return MQTT_BUFFER_OK;
 	}
 
@@ -246,12 +251,39 @@ public:
 
 			// Vyjmu celou zpravu
 			_to_send_buffer->get_only_message(&msg);
+			SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
+
+			// Zkontroluju topic name
+			if( msg.topic.size() == 0){
+				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+				SENDER("[Sender:run] msg.topic.size() == 0,  msg zahozena\n");
+				return;	// Kaslat na to.
+			}
+
 
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
 #if defined(TARGET_BYZANCE_YODAG2)
+			SENDER("[Sender:run] list size %d:\n", _p_dev_list->list_length());
+			for(uint8_t i = 0; i < _p_dev_list->list_length(); i++){
+				SENDER("[%d] %s   %s (%d)\n", i, _p_dev_list->get_full_id_at_index(i), _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)) == ITF_RS485 ? "ITF_RS485" : ( _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)) == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)));
+			}
+			SENDER("[Sender:run] topic=%s\n", msg.topic.c_str());
+
 			// Vyctu si ze zpravy Full ID a zjistim podle toho interface (rs485/nrf)
-			get_subtopic(msg.topic, device_full_id, 2);
+			// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
+			device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
+			SENDER("[Sender:run] device_full_id = %s\n", device_full_id.c_str());
+
 			msg_itf = _p_dev_list->get_itf(device_full_id.c_str());
+
+			// Pokud vycteni FULL ID hodilo chybu, je to nejaka vadna zprava a nebo takove device vubec nebylo enumerovano.
+			if(msg_itf == ITF_ERR) {
+				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+				SENDER("[Sender:run] msg_itf == ITF_ERR, msg zahozena\n");
+				return;	// Kaslat na to.
+			}
+
+			// K validnimu Full ID si najdu Short ID.
 			device_short_id = _p_dev_list->get_short_id(device_full_id.c_str());
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -263,11 +295,11 @@ public:
 			device_short_id = SHORT_ID_YODA;
 #endif
 
-			SENDER("[Sender:run] destination full_id=%s, ITF=%s (%d)\n", device_full_id, msg_itf == ITF_RS485 ? "ITF_RS485" : "ITF_NRF", msg_itf);
+			SENDER("[Sender:run] destination full_id=%s, ITF=%s (%d)\n", device_full_id.c_str(), msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 
 			// Prevedu data z msg na pole bytu a jeho delku
 			convert_mqtt_to_protocol(result_data, &result_data_len, msg.topic.c_str(), (uint16_t)msg.topic.size(), msg.payload.c_str(), (uint16_t)msg.payload.size());
-			SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
+
 
 			switch(msg_itf){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)

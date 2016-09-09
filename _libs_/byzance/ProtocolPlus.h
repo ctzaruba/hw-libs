@@ -384,6 +384,8 @@ public:
 			case ID_EXCHANGE_STEP_1:
 #if defined(TARGET_BYZANCE_YODAG2)
 				PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: Prijato full ID od DEV (%dB).\n", ucRxLen);
+				get_full_id((char *)pucTxBuff);
+				PROT_PLUS("[YODA] My Full ID = %s.\n", pucTxBuff);
 				_psID->uc_yoda_send_last_msg = 0;
 
 				// Prekopiruji si Full ID a pridam koncovaci znak (nulty byte = ID faze enumerace).
@@ -392,7 +394,7 @@ public:
 
 				// Prihodim device do listu a ziskam short ID.
 				_psID->sShortID = _p_dev_list->add_device((char *) _psID->pcID, false, _my_itf);
-				PROT_PLUS("[YODA] full ID=%s, short ID=0x%04X\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID);
+				PROT_PLUS("[YODA] Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
 				// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
 				memcpy((char *)(pucTxBuff + 1), (char *)_psID->pcID, FULL_ID_LENGTH);
