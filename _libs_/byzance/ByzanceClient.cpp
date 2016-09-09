@@ -254,7 +254,7 @@ void ByzanceClient::thread_connection() {
 				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 */
-				rc = ByzanceClient::_client->yield(100);
+				rc = ByzanceClient::_client->yield(10);
 				ByzanceClient::send();
 
 				// docasne, aby to nespadlo po shozeni klienta

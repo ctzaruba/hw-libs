@@ -40,7 +40,7 @@ char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 			ByzanceLogger::info("commands: system/ping\n");
 			ByzanceLogger::debug("commands: ping\n");
 
-			return 0;
+			return COMMAND_OK;
 
 		/*****************************************************
 		 *     SYSTEM -> UNKKNOWN SUBTOPIC

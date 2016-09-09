@@ -75,7 +75,7 @@ void Byzance::init(){
 	 */
 	Byzance::_ledSys = new PwmOut(LED_SYS);
 
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 4096);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 
@@ -293,6 +293,5 @@ void Byzance::callback_new_device_found(char * pcFullID){
 
 	ByzanceClient::send_yoda_message(msg);
 }
-
 
 #endif
