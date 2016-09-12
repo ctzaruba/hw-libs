@@ -161,6 +161,8 @@ void ByzanceClient::thread_connection() {
 	int rc;
 	int rc2;
 
+	static int view_counter;
+
 	/*
 	 * ETHERNET - CREATE
 	 * tohle by se mělo vytvořit jenom jednou
@@ -243,7 +245,13 @@ void ByzanceClient::thread_connection() {
 			if (ByzanceClient::_client->isConnected()) {
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: is connected\n");
+				if((view_counter%100)==0){
+					ByzanceLogger::debug("client: is connected\n");
+					view_counter = 0;
+				}
+
+				view_counter++;
+
 				#endif
 
 				/*
