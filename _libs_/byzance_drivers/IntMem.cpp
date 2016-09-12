@@ -2,20 +2,6 @@
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 
-#include <stdio.h>
-#include <string.h>
-
-// Cortex F0 targets
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-#include "stm32f0xx_hal.h"
-
-// Cortex F4 targets
-#elif defined(TARGET_BYZANCE_YODAG2)
-#include "stm32f4xx_hal.h"
-#endif
-
-#include "mbed.h"
-
 /**
   * @brief  Unlocks Flash for write access
   * @param  None
@@ -315,7 +301,7 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	zacatek_zapisu = address+offset;
 
 	#if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
-	static char _page_buffer[FLASH_PAGE_SIZE];
+	char _page_buffer[FLASH_PAGE_SIZE];
 
 	uint32_t j = 0;
 	uint32_t page_error = 0;
