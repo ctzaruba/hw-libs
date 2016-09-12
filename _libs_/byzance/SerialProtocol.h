@@ -10,13 +10,13 @@
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "SerialPckt.h"
-#include "Protocol.h"
-#include "ProtocolUpperLayer.h"
+#include "ProtocolBase.h"
 #include "extmem.h"
 #include "extmem_config.h"
 
 
 class ExtMem;
+
 
 
 class SerialProtocol{
@@ -27,7 +27,7 @@ protected:
 
 
 public:
-	Protocol<SerialPckt> 			*_protocol;
+	ProtocolBase<SerialPckt> 			*_protocol;
 
     /**
      * Konstruktor tridy.
@@ -44,11 +44,7 @@ public:
 		_tout = new ProtocolTimeout();										// Nova instance pro timeout.
     	_tout->start();														// Pustim timer
     	_spckt = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);			// Vytvoreni instance seriove linky se sluzbou pckt.
-		_protocol = new Protocol<SerialPckt>(_spckt, _tout, psMyShortID);	// Instance protokolu nad seriovou linkou.
-
-		//psItf = &_protocol->sItf;											// Pointer pro zverejneni interfacu protokolu.
-
-
+		_protocol = new ProtocolBase<SerialPckt>(_spckt, _tout, psMyShortID);	// Instance protokolu nad seriovou linkou.
 	};
 
 
@@ -60,8 +56,8 @@ public:
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
      */
-    uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t sShortID){
-    	return _protocol->SendData(pucData, ulLength, sShortID);
+	uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id){
+    	return _protocol->send_data(data, data_len, dest_short_id);
     }
 
 
@@ -73,8 +69,8 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
-    	return _protocol->SendFw(uiLength, sShortID);
+	uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id){
+    	return _protocol->send_bin(bin_len, dest_short_id);
     }
 
 	void attach_ext_mem(ExtMem * extmem){
@@ -116,7 +112,7 @@ public:
      * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
      */
     void StateMachine(void){
-    	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
+    	_protocol->state_machine();	// Nizsi vrstvy protokolu.
     }
 
 	/**
@@ -126,7 +122,7 @@ public:
     	return _protocol->is_ready();
     }
 
-    Protocol<SerialPckt> * get_base(void){
+    ProtocolBase<SerialPckt> * get_base(void){
     	return _protocol;
     }
 };

@@ -13,7 +13,7 @@
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "WirelessPckt.h"
-#include "Protocol.h"
+#include "ProtocolBase.h"
 #include "ProtocolUpperLayer.h"
 #include "ProtocolPlus.h"
 #include "extmem.h"
@@ -31,7 +31,7 @@ protected:
 
 public:
 	ItfStructTypeDef 					*psItf;
-	Protocol<WirelessPckt> 				*_protocol;
+	ProtocolBase<WirelessPckt> 				*_protocol;
 
 
 
@@ -53,9 +53,9 @@ public:
 		_tout = new ProtocolTimeout();														// Nova instance pro timeout.
 		_tout->start();																		// Pustim timer
 		_wpckt = new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt.
-		_protocol = new Protocol<WirelessPckt>(_wpckt, _tout, psMyShortID);					// Instance protokolu nad wireless pro YODU.
+		_protocol = new ProtocolBase<WirelessPckt>(_wpckt, _tout, psMyShortID);					// Instance protokolu nad wireless pro YODU.
 
-		psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
+		//psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
 
 
 	}
@@ -69,10 +69,9 @@ public:
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
      */
-	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, uint16_t usShortID){
-		return _protocol->SendData(pucData, ulLength, usShortID);
-	}
-
+	uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id){
+    	return _protocol->send_data(data, data_len, dest_short_id);
+    }
 
 
 	/**
@@ -83,8 +82,8 @@ public:
 	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
-    	return _protocol->SendFw(uiLength, sShortID);
+	uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id){
+    	return _protocol->send_bin(bin_len, dest_short_id);
     }
 
 	void attach_ext_mem(ExtMem * extmem){
@@ -123,7 +122,7 @@ public:
      * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
      */
     void StateMachine(void){
-    	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
+    	_protocol->state_machine();	// Nizsi vrstvy protokolu.
     }
 
 	/**
@@ -133,7 +132,7 @@ public:
     	return _protocol->is_ready();
     }
 
-    Protocol<WirelessPckt> * get_base(void){
+    ProtocolBase<WirelessPckt> * get_base(void){
     	return _protocol;
     }
 };

@@ -2,6 +2,8 @@
 #ifndef BYZANCETYPES_H
 #define BYZANCETYPES_H
  
+#include "mbed.h"
+
 typedef bool        ByzanceBool;
 typedef int32_t     ByzanceInt;
 typedef float       ByzanceFloat;

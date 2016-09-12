@@ -24,9 +24,6 @@
 #include "IntMem.h"
 #include "extmem_config.h"
 #include "intmem_config.h"
-//#include "DevList.h"
-
-#include "ProtocolBus.h"
 #include "Sender.h"
 
 #include "support_functions.h"

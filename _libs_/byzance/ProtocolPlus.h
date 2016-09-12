@@ -9,7 +9,7 @@
 #define BYZANCE_PROTOCOLPLUS_H_
 
 #include "byzance.h"
-#include "Protocol.h"
+#include "ProtocolBase.h"
 #include "SerialProtocol.h"
 #include "DevList.h"
 #include "IntMem.h"
@@ -102,7 +102,7 @@ public:
 		_bus->attach_core_callback_tx_failed(this, &ProtocolPlus::core_callback_tx_failed);
 
 		// Inicializace struktury pro vymenu full/short ID
-		srand((unsigned int)_bus->template _protocol->_tout->read_ms() + get_chip_seed());
+		srand((unsigned int)_bus->template _protocol->get_timeout_ms() + get_chip_seed());
 		_psID->lTime = -ID_REPEAT_PERIOD;	// Zaporny cas -> device pri prvnim pokusu nebude odpocitavat prvni timeout ale jde hned na vec.
 		_psID->uiRepeatCntr = 0;
 		_psID->ucExchangeComplete = 0;
@@ -398,8 +398,9 @@ public:
 
 
 		// Prevezmu dorucena data jejich delku.
-		ucRxLen = _bus->template _protocol->sItf.ulRxDataLen < sizeof(pucRxBuff) ? _bus->template _protocol->sItf.ulRxDataLen : sizeof(pucRxBuff);
-		memcpy(pucRxBuff, _bus->template _protocol->sItf.pucRxData, ucRxLen);
+		//ucRxLen = _bus->template _protocol->sItf.ulRxDataLen < sizeof(pucRxBuff) ? _bus->template _protocol->sItf.ulRxDataLen : sizeof(pucRxBuff);
+		ucRxLen = _bus->template get_base()->get_rx_data_len() < sizeof(pucRxBuff) ? _bus->template get_base()->get_rx_data_len() : sizeof(pucRxBuff);
+		memcpy(pucRxBuff, _bus->template get_base()->get_rx_data(), ucRxLen);
 
 
 		switch(pucRxBuff[0]){
@@ -428,7 +429,7 @@ public:
 				pucTxBuff[FULL_ID_LENGTH + 4] = '\0';
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_bus->template _protocol->SendData((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_DEV_DEF, TYPE_EXCHANGE_ID);
+				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_DEV_DEF, TYPE_EXCHANGE_ID);
 		#endif
 				break;
 
@@ -442,15 +443,15 @@ public:
 					if(_psID->pcID[i] != pucRxBuff[i + 1]){
 						PROT_PLUS("Nesedi overovane full ID, zahazuju data, i=%d, tj:\n", i);
 						PROT_PLUS("get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
-						*(_bus->template _protocol->sItf.psMyShortID) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
+						*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
 						return;
 					}
 				}
 
 				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
-				*(_bus->template _protocol->sItf.psMyShortID) = _psID->sShortID;	// Nastavim sam sobe novou adresu
+				*(_bus->template get_base()->get_my_short_id()) = _psID->sShortID;	// Nastavim sam sobe novou adresu
 
-				PROT_PLUS("[Device] Received full (%s) + short ID (0x%04X) od Yody, UKLADAM a odesilam zpet (%dB), addr=0x%04X\n", (char *)(pucRxBuff + 1), (uint16_t)_psID->sShortID, _bus->template _protocol->sItf.ulRxDataLen, SHORT_ID_YODA);
+				PROT_PLUS("[Device] Received full (%s) + short ID (0x%04X) od Yody, UKLADAM a odesilam zpet (%dB), addr=0x%04X\n", (char *)(pucRxBuff + 1), (uint16_t)_psID->sShortID, _bus->template get_base()->get_rx_data_len(), SHORT_ID_YODA);
 
 
 
@@ -458,7 +459,7 @@ public:
 				pucTxBuff[0] = ID_EXCHANGE_STEP_3;
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_bus->template _protocol->SendData((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
+				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 				break;
 #endif
 
@@ -492,7 +493,7 @@ public:
 				pucTxBuff[3] = '\0';
 
 				PROT_PLUS("[YODA] Odeslu 4. zpravu (ukoncovaci).\n");
-				_bus->template _protocol->SendData((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID);
+				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID);
 #endif
 				break;
 
@@ -506,12 +507,12 @@ public:
 					// Zavolam callback po dokonceni enumerace device
 					_psID->_sender_callback_connection_change.call((int16_t)_psID->sShortID);
 
-					PROT_PLUS("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_bus->template _protocol->sItf.psMyShortID));
+					PROT_PLUS("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_bus->template get_base()->get_my_short_id()));
 					PROT_PLUS("[DEV] >>> Enemurace uspesne ukoncena.\n");
 
 					_psID->ucExchangeComplete = 1;
 				}else{
-					*(_bus->template _protocol->sItf.psMyShortID) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
+					*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
 					PROT_PLUS("[DEV] Step ID_EXCHANGE_STEP_4 failed: 0x%04X, 0x%04X.\n", ((uint16_t)pucRxBuff[1] << 8) + (uint16_t)pucRxBuff[2], (int16_t)_psID->sShortID);
 				}
 				break;
@@ -540,10 +541,10 @@ public:
 
 			// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
 			// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
-			if((abs((int32_t)((int32_t)_bus->template _protocol->_tout->read_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
+			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
 				PROT_PLUS("ID_EXCHANGE_STEP_0\n");
 
-				_psID->lTime = _bus->template _protocol->_tout->read_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
+				_psID->lTime = _bus->template _protocol->get_timeout_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
 				_psID->uiRepeatCntr++;						// Inkrementuji poctiadlo pokusu.
 
 				// Vygeneruju si nahodny cas a pockam.
@@ -556,7 +557,7 @@ public:
 				strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
 
 				_bus->template _protocol->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
-				_bus->template _protocol->SendData((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
+				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
 				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d\n", pom,  _psID->pcID, SHORT_ID_YODA);
 			}
 	#endif
@@ -597,7 +598,7 @@ public:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 
 
-		PROT_PLUS("Received (%dB):\n",  _bus->template _protocol->sItf.ulRxDataLen);
+		PROT_PLUS("Received (%dB):\n",  _bus->template get_base()->get_rx_data_len());
 		/*for(uint32_t i = 0; i < _bus->template _protocol->sItf.ulRxDataLen; i++){
 			PROT_PLUS("%c,", _bus->template _protocol->sItf.pucRxData[i]);
 		}
@@ -605,8 +606,13 @@ public:
 
 
 		//PROT_PLUS("Last: %c, %c, %c, New: %c, %c, %c\n", *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 3),*(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 2), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 1), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _bus->template _protocol->sItf.pucRxData[0], _bus->template _protocol->sItf.pucRxData[1], _bus->template _protocol->sItf.pucRxData[2]);
-		memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _bus->template _protocol->sItf.pucRxData, _bus->template _protocol->sItf.ulRxDataLen);
-		psBD->uiOffset += _bus->template _protocol->sItf.ulRxDataLen;	// Tolik Bytu mam v bufferu
+		//memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _bus->template _protocol->sItf.pucRxData, _bus->template _protocol->sItf.ulRxDataLen);
+
+		memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _bus->template get_base()->get_rx_data(), _bus->template get_base()->get_rx_data_len());
+
+		psBD->uiOffset += _bus->template get_base()->get_rx_data_len();	// Tolik Bytu mam v bufferu
+
+
 
 
 		PROT_PLUS("[binary_transfer_part] offset=%d, uiRewrite=%d\n", psBD->uiOffset, psBD->uiRewrite);
