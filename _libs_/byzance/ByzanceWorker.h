@@ -36,6 +36,9 @@
 
 #include "picojson.h"
 
+
+class Sender;
+
 class ByzanceWorker{
 
 	public:

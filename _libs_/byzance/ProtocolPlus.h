@@ -10,7 +10,6 @@
 
 #include "byzance.h"
 #include "ProtocolBase.h"
-#include "SerialProtocol.h"
 #include "DevList.h"
 #include "IntMem.h"
 #include "intmem_config.h"
@@ -144,7 +143,7 @@ public:
 
 
 	void state_machine(void){
-		_bus->StateMachine();			// Beh nejnizsi vrstvy protokolu.
+		_bus->state_machine();			// Beh nejnizsi vrstvy protokolu.
 		exchange_id_state_machine();	// Beh pridanych funkci totu vrstvou.
 	}
 

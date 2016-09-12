@@ -1,0 +1,80 @@
+#include "SerialProtocol.h"
+
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+
+    /**
+     * Konstruktor tridy.
+     *
+	 * @param tx			Tx nozicka
+	 * @param rx			Rx nozicka
+	 * @param uiBaudrate	Baudova rychlost.
+	 * @param dir			Direction pin pro prepinani Rx/Tx u RS485.
+	 * @param psMyShortI	Pointer na ShortID daneho zarizeni.
+     */
+	SerialProtocol::SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID){
+		ByzanceLogger::debug("[SerialProtocol] Constructor.\n");
+
+		_tout = new ProtocolTimeout();										// Nova instance pro timeout.
+    	_tout->start();														// Pustim timer
+    	_spckt = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);			// Vytvoreni instance seriove linky se sluzbou pckt.
+		_protocol = new ProtocolBase<SerialPckt>(_spckt, _tout, psMyShortID);	// Instance protokolu nad seriovou linkou.
+	};
+
+
+
+
+    /**
+     * Uzivatelska funkce pro odesilani dat
+     *
+   	 * @param pucData 		Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
+	 * @param ulLength 		Delka odesilanych dat.
+	 * @param usShortID 	Adresa, kam maji byt data dorucena.
+     */
+	uint8_t SerialProtocol::send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id){
+    	return _protocol->send_data(data, data_len, dest_short_id);
+    }
+
+
+	/**
+	 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
+	 * Staci zavolat a fce se o cele postara.
+	 *
+	 * @param uiLength		Delka binarky v Bytech.
+	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
+	 */
+#if defined(TARGET_BYZANCE_YODAG2)
+	uint8_t SerialProtocol::send_bin(uint32_t bin_len, int16_t dest_short_id){
+    	return _protocol->send_bin(bin_len, dest_short_id);
+    }
+
+	void SerialProtocol::attach_ext_mem(ExtMem * extmem){
+		_protocol->attach_ext_mem(extmem);
+	}
+#endif
+
+
+
+    /**
+     * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
+     */
+    void SerialProtocol::state_machine(void){
+    	_protocol->state_machine();	// Nizsi vrstvy protokolu.
+    }
+
+	/**
+	 * Je protokol pripraven k odesilani dat?
+	 */
+    bool SerialProtocol::is_ready(void){
+    	return _protocol->is_ready();
+    }
+
+    ProtocolBase<SerialPckt> * SerialProtocol::get_base(void){
+    	return _protocol;
+    }
+
+#endif
+
+
+
+
+

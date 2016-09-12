@@ -25,6 +25,7 @@
 #include "extmem_config.h"
 #include "intmem_config.h"
 #include "Sender.h"
+#include "DevList.h"
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
@@ -44,10 +45,10 @@ class ByzanceSerializer;
 
 class SerialProtocol;
 class WirelessProtocol;
-class ProtocolBus;
-class SenderBus;
 
 class EthernetInterface;
+class Sender;
+
 
 class Byzance {
 

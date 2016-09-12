@@ -32,6 +32,8 @@ protected:
 	IO_BYTE(DigitalOut 			*iopin;)
 	ProtocolBasePckt 			_uBasePckt;
 
+	void isr(void);
+
 
 public:
 	PcktStructTypeDef 			sPckt;
@@ -42,7 +44,7 @@ public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir);
 	void send_pckt(uint8_t * pcData, uint16_t uiLength);
 	void clear_isr_buffer(void);
-    void isr(void);
+
 };
 
 #endif /* SERIALPCKT_H */

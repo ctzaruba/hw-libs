@@ -14,8 +14,6 @@
 #include "ProtocolTimeout.h"
 #include "WirelessPckt.h"
 #include "ProtocolBase.h"
-#include "ProtocolUpperLayer.h"
-#include "ProtocolPlus.h"
 #include "extmem.h"
 #include "extmem_config.h"
 
@@ -35,61 +33,16 @@ public:
 
 
 
-
-	/**
-     * Konstruktor tridy.
-     *
-	 * @param mosi
-	 * @param miso
-	 * @param sck
-	 * @param ce
-	 * @param pwr
-	 * @param txe
-	 * @param dr
-	 * @param am
-	 * @param cd
-	 */
-	WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, int16_t * psMyShortID){
-		_tout = new ProtocolTimeout();														// Nova instance pro timeout.
-		_tout->start();																		// Pustim timer
-		_wpckt = new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt.
-		_protocol = new ProtocolBase<WirelessPckt>(_wpckt, _tout, psMyShortID);					// Instance protokolu nad wireless pro YODU.
-
-		//psItf = &_protocol->sItf;															// Pointer pro zverejneni interfacu protokolu.
-
-
-	}
-
-
-
-    /**
-     * Uzivatelska funkce pro odesilani dat
-     *
-   	 * @param pucData 		Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
-	 * @param ulLength 		Delka odesilanych dat.
-	 * @param usShortID 	Adresa, kam maji byt data dorucena.
-     */
-	uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id){
-    	return _protocol->send_data(data, data_len, dest_short_id);
-    }
-
-
-	/**
-	 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
-	 * Staci zavolat a fce se o cele postara.
-	 *
-	 * @param uiLength		Delka binarky v Bytech.
-	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
-	 */
+	WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, int16_t * psMyShortID);
+	uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id);
 #if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id){
-    	return _protocol->send_bin(bin_len, dest_short_id);
-    }
-
-	void attach_ext_mem(ExtMem * extmem){
-		_protocol->attach_ext_mem(extmem);
-	}
+	uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id);
+	void attach_ext_mem(ExtMem * extmem);
 #endif
+
+    void state_machine(void);
+    bool is_ready(void);
+    ProtocolBase<WirelessPckt> * get_base(void);
 
 
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
@@ -117,24 +70,6 @@ public:
 	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
 		_protocol->attach_core_callback_tx_failed(object, member);
 	}
-
-    /**
-     * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
-     */
-    void StateMachine(void){
-    	_protocol->state_machine();	// Nizsi vrstvy protokolu.
-    }
-
-	/**
-	 * Je protokol pripraven k odesilani dat?
-	 */
-    bool is_ready(void){
-    	return _protocol->is_ready();
-    }
-
-    ProtocolBase<WirelessPckt> * get_base(void){
-    	return _protocol;
-    }
 };
 
 
