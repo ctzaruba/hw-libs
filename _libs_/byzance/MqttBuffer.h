@@ -42,7 +42,7 @@ class MqttBuffer{
 		MqttBuffer();
 		~MqttBuffer() {};
 
-		MqttBuffer_Err_TypeDef	add_message(message_struct ms);
+		MqttBuffer_Err_TypeDef	add_message(message_struct* ms);
 		MqttBuffer_Err_TypeDef	pick_up_message(message_struct *ms);
 		MqttBuffer_Err_TypeDef  get_only_message(message_struct *ms);
 

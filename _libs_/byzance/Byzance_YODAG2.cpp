@@ -186,7 +186,7 @@ void Byzance::thread_byzance() {
 				 * Tady se zpracovává zpráva určená Yodovi
 				 * prefix topic yoda_XXX/ je useknuty
 				 */
-				ByzanceWorker::process(msg_in);
+				ByzanceWorker::process(&msg_in);
 
 			}
 
@@ -227,12 +227,11 @@ void Byzance::thread_byzance() {
 				if(buffer_filled != 0){
 					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
 					_sender->recieved_buffer()->pick_up_message(&msg);
-					ByzanceClient::send_device_message(msg);
+					ByzanceClient::send_device_message(&msg);
 				}
 			}
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
-
 
 		/*
 		 * SYSTEM LED
@@ -291,7 +290,7 @@ void Byzance::callback_new_device_found(char * pcFullID){
     msg.topic+="report_out/device";
 	msg.payload = str;
 
-	ByzanceClient::send_yoda_message(msg);
+	ByzanceClient::send_yoda_message(&msg);
 }
 
 #endif

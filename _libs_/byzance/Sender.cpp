@@ -140,7 +140,7 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 		ready = false;
 		cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
 
-		while((_to_send_buffer->add_message(*msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
+		while((_to_send_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
 			cntr++;
 			SENDER("[Sender:send_msg] buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
 			Thread::wait(1);
@@ -347,7 +347,7 @@ void Sender::add_msg_helper(message_struct * msg){
 
 	cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
 
-	while((_received_buffer->add_message(*msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
+	while((_received_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
 		cntr++;
 		SENDER("[Sender:add_msg_helper] buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
 		Thread::wait(1);

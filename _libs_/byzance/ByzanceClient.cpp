@@ -262,7 +262,7 @@ void ByzanceClient::thread_connection() {
 				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 */
-				rc = ByzanceClient::_client->yield(10);
+				rc = ByzanceClient::_client->yield(2);
 				ByzanceClient::send();
 
 				// docasne, aby to nespadlo po shozeni klienta
@@ -520,7 +520,7 @@ void ByzanceClient::subscribe(){
  */
 void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 
-	ByzanceLogger::info("yoda message: arrived\n");
+	ByzanceLogger::info("client: yoda message arrived\n");
 
 	std::size_t pos;
 	string topic_pomocny;
@@ -538,14 +538,14 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 		msg.topic = topic_pomocny.substr(pos+1);
 		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
 
-		ByzanceLogger::debug("yoda message: topic=%s\n", msg.topic.c_str());
+		ByzanceLogger::info("client: yoda message topic=%s\n", msg.topic.c_str());
 
 		int rc;
-		rc = ByzanceClient::_buffer_yoda_incomming->add_message(msg);
+		rc = ByzanceClient::_buffer_yoda_incomming->add_message(&msg);
 		if(rc){
-			ByzanceLogger::debug("yoda message: error while saving (code=%d)\n", rc);
+			ByzanceLogger::info("client: yoda message error while saving (code=%d)\n", rc);
 		} else {
-			ByzanceLogger::debug("device message: added successfully\n", rc);
+			ByzanceLogger::info("client: device message added successfully\n", rc);
 		}
 	}
 }
@@ -556,7 +556,7 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
  */
 void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 
-	ByzanceLogger::info("device message: arrived\n");
+	ByzanceLogger::info("client: device message arrived\n");
 
 	std::size_t pos;
 	string topic_pomocny;
@@ -576,14 +576,14 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 		msg.topic = topic_pomocny.substr(pos+1);
 		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
 
-		ByzanceLogger::debug("device message: topic=%s\n", msg.topic.c_str());
+		ByzanceLogger::debug("client: device message topic=%s\n", msg.topic.c_str());
 
 		int rc;
-		rc = ByzanceClient::_buffer_device_incomming->add_message(msg);
+		rc = ByzanceClient::_buffer_device_incomming->add_message(&msg);
 		if(rc){
-			ByzanceLogger::debug("device message: error while saving (code=%d)\n", rc);
+			ByzanceLogger::debug("client: device message error while saving (code=%d)\n", rc);
 		} else {
-			ByzanceLogger::debug("device message: added successfully\n", rc);
+			ByzanceLogger::debug("client: device message added successfully\n", rc);
 		}
 	}
 }
@@ -592,7 +592,7 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
  * Vrací 0, pokud se podařilo přidat zprávu k odeslání
  * jinak vrací nějaké číslo chyby
  */
-char ByzanceClient::send_yoda_message(message_struct ms){
+char ByzanceClient::send_yoda_message(message_struct* ms){
 	char rc;
 	rc = ByzanceClient::_buffer_yoda_outcomming->add_message(ms);;
 	return rc;
@@ -604,7 +604,7 @@ char ByzanceClient::send_yoda_message(message_struct ms){
  *
  * prefix yoda_XXXX/device_out/ se přidá automaticky
  */
-char ByzanceClient::send_device_message(message_struct ms){
+char ByzanceClient::send_device_message(message_struct* ms){
 	char rc;
 	rc = ByzanceClient::_buffer_device_outcomming->add_message(ms);;
 	return rc;

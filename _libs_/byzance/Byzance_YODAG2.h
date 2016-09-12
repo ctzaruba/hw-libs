@@ -33,7 +33,7 @@
 /*
  * vypíše příchozí nebo odchozí json do konzole
  */
-#define ENABLE_JSON_CONSOLE							1
+#define ENABLE_JSON_CONSOLE							0
 
 /*
  * vypíše mqtt topic, do kterého to skočilo do konzole

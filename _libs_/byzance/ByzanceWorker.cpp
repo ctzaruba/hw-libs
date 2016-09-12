@@ -41,7 +41,7 @@ void ByzanceWorker::init(IntMem* intmem, Sender *sender){
  * return číslo - chyba
  * todo: dopsat lepší dokumentaci :)
  */
-char ByzanceWorker::process(message_struct msg_in){
+char ByzanceWorker::process(message_struct* msg_in){
 
 	std::size_t pos;
 	char rc;
@@ -55,14 +55,14 @@ char ByzanceWorker::process(message_struct msg_in){
 	/************************************************************
 	 *   DIGITAL_IN - vyvolá se interrupt v main
 	 ************************************************************/
-	pos=msg_in.topic.find("digital_in/");
+	pos=msg_in->topic.find("digital_in/");
 	if (pos!=std::string::npos){
 
-		string digital_pin_name = msg_in.topic.substr(msg_in.topic.rfind("/") + 1);
+		string digital_pin_name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
 
 		ByzanceLogger::debug("name=%s\n", digital_pin_name.c_str());
 
-		char digital_pin_value = msg_in.payload.at(0);
+		char digital_pin_value = msg_in->payload.at(0);
 		ByzanceLogger::debug("firstPayloadChar=%c\n", digital_pin_value);
 
 		bool val = !(digital_pin_value == '0' || digital_pin_value == 'f' || digital_pin_value == 'F');
@@ -79,13 +79,13 @@ char ByzanceWorker::process(message_struct msg_in){
 	/************************************************************
 	 *   ANALOG_IN - vyvolá se interrupt v main
 	 ************************************************************/
-	pos=msg_in.topic.find("analog_in/");
+	pos=msg_in->topic.find("analog_in/");
 	if (pos!=std::string::npos){
-		string name = msg_in.topic.substr(msg_in.topic.rfind("/") + 1);
+		string name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
 
 		ByzanceLogger::debug("name=%s\n", name.c_str());
 
-		float val = atof(msg_in.payload.c_str());
+		float val = atof(msg_in->payload.c_str());
 		ByzanceLogger::debug("val=%f\n", val);
 
 		for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); ++i) {
@@ -100,15 +100,15 @@ char ByzanceWorker::process(message_struct msg_in){
 	/************************************************************
 	 *   MESSAGE_IN - vyvolá se interrupt v main
 	 ************************************************************/
-	pos=msg_in.topic.find("message_in/");
+	pos=msg_in->topic.find("message_in/");
 	if (pos!=std::string::npos){
-		string name = msg_in.topic.substr(msg_in.topic.rfind("/") + 1);
+		string name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
 
 		ByzanceLogger::debug("name=%s\n", name.c_str());
 
 		for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
 			if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
-				ByzanceParser* bp = new ByzanceParser((char*)msg_in.payload.data(), msg_in.payload.length());
+				ByzanceParser* bp = new ByzanceParser((char*)msg_in->payload.data(), msg_in->payload.length());
 				(*ByzanceCore::_messageInputs)[i].call(bp);
 				delete bp;
 			}
@@ -136,15 +136,15 @@ char ByzanceWorker::process(message_struct msg_in){
 	/************************************************************
 	 *   COMMAND_IN - provede se command
 	 ************************************************************/
-	pos=msg_in.topic.find("command_in/");
+	pos=msg_in->topic.find("command_in/");
 	if (pos!=std::string::npos){
 
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
-		subtopic = msg_in.topic.substr(pos + strlen("command_in/"));
+		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
 
 		json_object_outcomming["type"] = picojson::value("response");
 
-		rc = ByzanceJson::validate(&msg_in, json_data_incomming);
+		rc = ByzanceJson::validate(msg_in, json_data_incomming);
 		if(rc){
 			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
@@ -185,15 +185,15 @@ char ByzanceWorker::process(message_struct msg_in){
 	/************************************************************
 	 *   SETTINGS_IN - provede se settings
 	 ************************************************************/
-	pos=msg_in.topic.find("settings_in/");
+	pos=msg_in->topic.find("settings_in/");
 	if (pos!=std::string::npos){
 
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
-		subtopic = msg_in.topic.substr(pos + strlen("settings_in/"));
+		subtopic = msg_in->topic.substr(pos + strlen("settings_in/"));
 
 		json_object_outcomming["type"] = picojson::value("response");
 
-		rc = ByzanceJson::validate(&msg_in, json_data_incomming);
+		rc = ByzanceJson::validate(msg_in, json_data_incomming);
 		if(rc){
 			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
@@ -234,15 +234,15 @@ char ByzanceWorker::process(message_struct msg_in){
 	/************************************************************
 	 *   INFO_IN - provede se info
 	 ************************************************************/
-	pos=msg_in.topic.find("info_in/");
+	pos=msg_in->topic.find("info_in/");
 	if (pos!=std::string::npos){
 
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
-		subtopic = msg_in.topic.substr(pos + strlen("info_in/"));
+		subtopic = msg_in->topic.substr(pos + strlen("info_in/"));
 
 		json_object_outcomming["type"] = picojson::value("response");
 
-		rc = ByzanceJson::validate(&msg_in, json_data_incomming);
+		rc = ByzanceJson::validate(msg_in, json_data_incomming);
 		if(rc){
 			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
@@ -298,7 +298,7 @@ char ByzanceWorker::process(message_struct msg_in){
 		msg_out.payload = str;
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		ByzanceClient::send_yoda_message(msg_out);
+		ByzanceClient::send_yoda_message(&msg_out);
 		#elif defined(TARGET_BYZANCE_WRLSKITG2)
 		Byzance::_sender->send_msg(&msg_out);
 		#elif defined(TARGET_BYZANCE_BUSKITG2)

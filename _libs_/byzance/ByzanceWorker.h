@@ -53,7 +53,7 @@ class ByzanceWorker{
 			#error "Unknown target in ByzanceWorker.cpp"
 		#endif
 
-		static char process(message_struct msg_in);
+		static char process(message_struct* msg_in);
 
 	protected:
 

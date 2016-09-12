@@ -19,7 +19,7 @@ MqttBuffer::MqttBuffer(){
  * @retval	==0 for success
  * 			!=0 for error
  */
-MqttBuffer_Err_TypeDef  MqttBuffer::add_message(message_struct ms){
+MqttBuffer_Err_TypeDef  MqttBuffer::add_message(message_struct* ms){
 
 	// zamknuty zamecek
 	if(_locked) return MQTT_BUFFER_BUSY;
@@ -32,7 +32,7 @@ MqttBuffer_Err_TypeDef  MqttBuffer::add_message(message_struct ms){
 	_locked = true;
 	// uloží na konec
 	// todo: throws exception on failure
-	_msg_list.push_back(ms);
+	_msg_list.push_back(*ms);
 
 	_locked = false;
 
