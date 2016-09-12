@@ -1,6 +1,8 @@
 #ifndef SPIFLASH_H
 #define SPIFLASH_H
  
+#if defined(TARGET_BYZANCE_YODAG2)
+
 #include "mbed.h"
 
 /*
@@ -129,5 +131,7 @@ SPI flash_spi;
 DigitalOut flash_cs;
   
 };
+
+#endif
   
 #endif

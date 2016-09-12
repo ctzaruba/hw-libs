@@ -1,3 +1,5 @@
+#if defined (TARGET_BYZANCE_YODAG2)
+
 #include "SpiFlash.h"
  
 SpiFlash::SpiFlash(PinName mosi, PinName miso, PinName sclk, PinName cs, uint32_t frequency):flash_spi(mosi, miso, sclk), flash_cs(cs) {
@@ -133,3 +135,5 @@ bool SpiFlash::is_busy( void ) {
     retval = retval & 0x01;
     return retval;
 }
+
+#endif
