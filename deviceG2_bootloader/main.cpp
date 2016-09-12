@@ -6,7 +6,7 @@
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)2
 #define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)3
 
-#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	5000
+#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
 // adresa, kde bude začínat samotný program
 #ifndef APPLICATION_ADDRESS
@@ -26,9 +26,7 @@ typedef enum
 
 #include "mbed.h"
 
-#include "ExtMem.h"
 #include "IntMem.h"
-#include "extmem_config.h"
 #include "intmem_config.h"
 
 #include "build_datetime.h"
@@ -265,7 +263,7 @@ int main() {
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 
-		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
 
 		#ifdef DEBUG_ENABLED
 		pc.printf("* Flash flag: \t");
