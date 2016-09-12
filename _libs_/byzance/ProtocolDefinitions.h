@@ -9,12 +9,10 @@
 #ifndef PROTOCOLDEFINITIONS_H_
 #define PROTOCOLDEFINITIONS_H_
 
+
 #include "ByzanceLogger.h"
 
 
-
-#define 	PCKT_SIZE_ALL				(32)	// Fyzicka delka packetu na sbernici (v bytech)
-#define		PCKT_SIZE_DATA				(24)	// Pocet datovych bytu v packetu.
 #define		PCKT_ACK_LENGTH				(8)		// Celkova delka datove casti ACK packetu.
 
 #define		DATA_RX_SIZE_BUFF			(500)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
@@ -23,17 +21,18 @@
 
 #define		BIN_BLOCK_CONST				(3*3)
 #define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
-																// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
+
+
+															// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
 #define		TIMEOUT_RX_CLEAR_BUFF		(400)	// [ms] - cas k vymazani rx bufferu
 #define		TIMEOUT_TX_REPEAT_DELAY		(500)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
 #define		TIMEOUT_TX_REPEAT_PERIOD	(200)	// [ms] - cas mezi znovu vyslanim opakovanych dat
-#define 	TIMEOUT_ATTEMPT_CNT			(18)		// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+#define 	TIMEOUT_ATTEMPT_CNT			(18)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 
 #define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
-//#define 	SHORT_ID_ACK				((int16_t)0x00F1)
 #define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)
 
 
@@ -49,6 +48,13 @@
 #if TIMEOUT_ATTEMPT_CNT < 12
 	#error Value TIMEOUT_ATTEMPT_CNT low. ClearRxPcktBuff may be called to often.
 #endif
+
+
+
+enum DataTypes { TYPE_USER_DATA = 0, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE};
+
+
+
 
 
 
@@ -120,8 +126,6 @@
 #endif
 
 
-
-enum DataTypes { TYPE_USER_DATA = 0, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE};
 
 
 

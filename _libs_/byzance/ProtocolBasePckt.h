@@ -8,25 +8,8 @@
 #ifndef BYZANCE_PROTOCOLBASEPCKT_H_
 #define BYZANCE_PROTOCOLBASEPCKT_H_
 
-#include "Protocol.h"
-#include "ProtocolDefinitions.h"
 
-
-
-typedef union {
-	struct {
-		uint32_t bcCRC:		 8;				// CRC soucet.
-
-		uint32_t bDestID: 	10;				// Short ID prijemce pcktu.
-		uint32_t bSrcID: 	10;				// Short ID odesilatele pcktu.
-		uint32_t bType:  	 4;				// Typ prenasenych dat.
-		uint32_t bDataLen: 	18;				// Delka prenasenych dat [B].
-		uint32_t bPcktCntr: 14;				// Pocitadlo pcktu.
-
-		uint8_t  pucData[PCKT_SIZE_DATA];	// Data samotna.
-	} pckt;
-	uint8_t  all[PCKT_SIZE_ALL];				// Cely pckt (data + hlavicka).
-} BasePcktUnionTypeDef;
+#include "ProtocolPckt.h"
 
 
 

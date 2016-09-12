@@ -70,7 +70,7 @@ class ProtocolUpperLayer{
 
 public:
 	// Konstruktor
-	ProtocolUpperLayer(Protocol<T>	*_protocol){
+	ProtocolUpperLayer(ProtocolBase<T>	*_protocol){
 		this->_protocol = _protocol;
 		_psID = new IDStructTypeDef;
 
@@ -160,7 +160,7 @@ public:
 
 
 protected:
-	Protocol<T>	 		*_protocol;
+	ProtocolBase<T>	 		*_protocol;
 	IDStructTypeDef		*_psID;
 	BinDevStructTypeDef	*_psBinDev;
 

@@ -1,22 +1,27 @@
 /*
  * File:   SerialProtocol.h
+
  * Author: Viktor
  *
  * Created on 24. června 2016, 11:40
  */
+
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+
+
 #ifndef SERIALPROTOCOL_H
 #define SERIALPROTOCOL_H
 
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "SerialPckt.h"
-#include "Protocol.h"
-#include "ProtocolUpperLayer.h"
+#include "ProtocolBase.h"
 #include "extmem.h"
 #include "extmem_config.h"
 
 
 class ExtMem;
+
 
 
 class SerialProtocol{
@@ -27,60 +32,21 @@ protected:
 
 
 public:
-	Protocol<SerialPckt> 			*_protocol;
-
-    /**
-     * Konstruktor tridy.
-     *
-	 * @param tx			Tx nozicka
-	 * @param rx			Rx nozicka
-	 * @param uiBaudrate	Baudova rychlost.
-	 * @param dir			Direction pin pro prepinani Rx/Tx u RS485.
-	 * @param psMyShortI	Pointer na ShortID daneho zarizeni.
-     */
-	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID){
-		ByzanceLogger::debug("[SerialProtocol] Constructor.\n");
-
-		_tout = new ProtocolTimeout();										// Nova instance pro timeout.
-    	_tout->start();														// Pustim timer
-    	_spckt = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);			// Vytvoreni instance seriove linky se sluzbou pckt.
-		_protocol = new Protocol<SerialPckt>(_spckt, _tout, psMyShortID);	// Instance protokolu nad seriovou linkou.
-
-		//psItf = &_protocol->sItf;											// Pointer pro zverejneni interfacu protokolu.
+	ProtocolBase<SerialPckt> 			*_protocol;
 
 
-	};
+	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID);
 
+	uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id);
 
-
-    /**
-     * Uzivatelska funkce pro odesilani dat
-     *
-   	 * @param pucData 		Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
-	 * @param ulLength 		Delka odesilanych dat.
-	 * @param usShortID 	Adresa, kam maji byt data dorucena.
-     */
-    uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t sShortID){
-    	return _protocol->SendData(pucData, ulLength, sShortID);
-    }
-
-
-	/**
-	 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
-	 * Staci zavolat a fce se o cele postara.
-	 *
-	 * @param uiLength		Delka binarky v Bytech.
-	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
-	 */
 #if defined(TARGET_BYZANCE_YODAG2)
-    uint8_t send_bin(uint32_t uiLength, int16_t sShortID){
-    	return _protocol->SendFw(uiLength, sShortID);
-    }
-
-	void attach_ext_mem(ExtMem * extmem){
-		_protocol->attach_ext_mem(extmem);
-	}
+	uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id);
+	void attach_ext_mem(ExtMem * extmem);
 #endif
+
+    void state_machine(void);
+    bool is_ready(void);
+    ProtocolBase<SerialPckt> * get_base(void);
 
 
 
@@ -109,30 +75,8 @@ public:
 	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
 		_protocol->attach_core_callback_tx_failed(object, member);
 	}
-
-
-
-    /**
-     * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
-     */
-    void StateMachine(void){
-    	_protocol->StateMachine();	// Nizsi vrstvy protokolu.
-    }
-
-	/**
-	 * Je protokol pripraven k odesilani dat?
-	 */
-    bool is_ready(void){
-    	return _protocol->is_ready();
-    }
-
-    Protocol<SerialPckt> * get_base(void){
-    	return _protocol;
-    }
 };
-
-
-
 
 #endif /* SERIALPROTOCOL_H */
 
+#endif

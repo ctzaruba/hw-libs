@@ -8,7 +8,6 @@
 #include "support_functions.h"
 
 #include "ProtocolDefinitions.h"
-#include "ProtocolBus.h"
 
 #include "ByzanceWorker.h"
 
@@ -140,7 +139,7 @@ void Byzance::thread_byzance() {
 				if(_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 					// Vyndam zpravu a predam ji.
 					if(buffer_filled != 0){
-						BUSDBG_CB("[thread_byzance] pick_up_message #%d, send worker //TODO martin\n", cntr);
+						BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to worker\n", cntr);
 						_sender->recieved_buffer()->pick_up_message(&msg);
 
 						ByzanceWorker::process(msg);
@@ -148,7 +147,6 @@ void Byzance::thread_byzance() {
 				}
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
-
 		} else {
 			Byzance::_sysLedSpeed = 5;
 		}

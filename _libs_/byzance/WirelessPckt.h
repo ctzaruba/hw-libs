@@ -11,9 +11,9 @@
 #define WIRELESSS_PCKT_H
 
 #include "ProtocolTimeout.h"
-#include "CommunicationInterface.h"
 #include "nrf905_mbed.h"
-#include "Protocol.h"
+#include "ProtocolPckt.h"
+#include "ProtocolBase.h"
 #include "ProtocolBasePckt.h"
 
 
