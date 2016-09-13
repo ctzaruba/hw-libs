@@ -42,11 +42,13 @@ public:
      *
      *  @param stack    Network stack as target for socket
      */
-    template <typename S>
-    TCPServer(S *stack)
+    TCPServer(NetworkStack *stack);
+
+    template <typename IF>
+    TCPServer(IF *iface)
         : _pending(0), _accept_sem(0)
     {
-        open(stack);
+        open(iface->get_stack());
     }
 
     /** Destroy a socket
