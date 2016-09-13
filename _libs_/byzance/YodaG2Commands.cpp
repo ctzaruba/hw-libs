@@ -650,8 +650,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			ByzanceLogger::info("commands: device/add\n");
 
 			int16_t short_id = 0;
-			//short_id = Byzance::_dev_list->add_device((char*)json_data_incomming.get("device").get<string>().c_str(), 1);
-			//short_id = Byzance::_pBus->get_dev_list()->add_device((char*)json_data_incomming.get("device").get<string>().c_str(), 1);
+			short_id = YodaG2Commands::_devlist->add_device((char*)json_data_incomming.get("device").get<string>().c_str(), 1);
 
 			// error
 			if(short_id<0){
@@ -671,8 +670,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			ByzanceLogger::info("commands: device/remove\n");
 
 			int16_t res = 0;
-			res = Byzance::_dev_list->remove_device((char*)json_data_incomming.get("device").get<string>().c_str());
-			//res = Byzance::_pBus->get_dev_list()->remove_device((char*)json_data_incomming.get("device").get<string>().c_str());
+			res = YodaG2Commands::_devlist->remove_device((char*)json_data_incomming.get("device").get<string>().c_str());
 
 			// error
 			if(res<=0){
@@ -694,10 +692,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			if(json_data_incomming.get("device").get<string>().length()==24){
 
 				int16_t short_id = 0;
-				//short_id = Byzance::_dev_list->get_short_id((char*)json_data_incomming.get("device").get<string>().c_str());
-				// TODO: toto je trošku prasečina, tahat z _pbus pointer na dev list
-				//short_id = Byzance::_pBus->get_dev_list()->get_short_id((char*)json_data_incomming.get("device").get<string>().c_str());
-
+				short_id = YodaG2Commands::_devlist->get_short_id((char*)json_data_incomming.get("device").get<string>().c_str());
 
 				char buffer[128];
 
@@ -727,8 +722,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 				int16_t index;
 				index = atoi((char*)json_data_incomming.get("device").get<string>().c_str());
 
-				//full_id = Byzance::_dev_list->get_full_id_at_index(index);
-				//full_id = Byzance::_pBus->get_dev_list()->get_full_id_at_index(index);
+				full_id = YodaG2Commands::_devlist->get_full_id_at_index(index);
 
 				// chyba device
 				if(full_id==NULL){

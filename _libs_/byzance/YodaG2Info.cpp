@@ -89,9 +89,10 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 	} else if (subtopic_incomming.compare("device_counter") == 0) {
 
 		ByzanceLogger::info("info: device_counter\n");
-		//ByzanceLogger::debug("info: device_counter = %u", (unsigned int)Byzance::_pBus->get_dev_list()->list_length());
 
-		//json_object_outcomming["device_counter"] = picojson::value((double)(Byzance::_pBus->get_dev_list()->list_length()));
+		ByzanceLogger::debug("info: device_counter = %u", (unsigned int)YodaG2Info::_devlist->list_length());
+
+		json_object_outcomming["device_counter"] = picojson::value((double)(YodaG2Info::_devlist->list_length()));
 
 		return INFO_OK;
 
