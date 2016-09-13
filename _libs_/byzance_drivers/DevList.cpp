@@ -81,6 +81,12 @@ int16_t DevList::add_device(char *full_id, bool save, ItfEnum_TypeDef itf){
 	device_item_struct tmp_dev;
 	int16_t short_id = 0;
 
+#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::debug("List size %d, max size=%d, capacity=%d\n", 	_list->size(), _list->max_size(), _list->capacity());
+	wait_ms(20);
+#endif
+
+
 	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
 	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
 
