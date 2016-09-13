@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)7
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)8
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -205,6 +205,9 @@ int main() {
 		pc.printf("* \n");
 		pc.printf("* Welcome to Byzance YODAG2 bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 		pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+		static char full_id[32];
+		get_full_id(full_id);
+		pc.printf("* FULL ID is %s\n", full_id);
 		pc.printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
 		get_mac_address(mac_addr);
 		pc.printf("* MAC address is %s\n", mac_addr);
