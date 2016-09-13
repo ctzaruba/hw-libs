@@ -2,7 +2,15 @@
 
 #include "YodaG2Settings.h"
 
-char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, ExtMem *extmem){
+ExtMem *YodaG2Settings::_extmem;
+DevList *YodaG2Settings::_devlist;
+
+void YodaG2Settings::init(ExtMem *extmem, DevList *devlist){
+	_extmem = extmem;
+	_devlist = devlist;
+}
+
+char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 
 	ByzanceLogger::info("settings: callback\n");
 
@@ -42,7 +50,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::debug("settings: autobackup is 'true'\n");
 
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_object_outcomming["value"] = picojson::value(true);
 
 		// autobackup on
@@ -51,7 +59,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::debug("settings: autobackup is 'false'\n");
 
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_object_outcomming["value"] = picojson::value(false);
 		}
 
@@ -74,7 +82,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::debug("settings: mqtt_debug is 'true'\n");
 
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_object_outcomming["value"] = picojson::value(true);
 
 		// mqtt debug off
@@ -83,7 +91,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::debug("settings: mqtt_debug is 'false'\n");
 
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_object_outcomming["value"] = picojson::value(false);
 		}
 
@@ -103,7 +111,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		ByzanceLogger::debug("settings: mqtt_debug_level is %d\n", (int)mqtt_debug_level);
 
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG);
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG);
 
 		json_object_outcomming["value"] = picojson::value((double)mqtt_debug_level);
 

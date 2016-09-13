@@ -15,13 +15,7 @@
 #include "YodaG2Commands.h"
 #include "YodaG2Settings.h"
 #include "YodaG2Info.h"
-#elif defined (TARGET_BYZANCE_BUSKITG2)
-#include "IntMem.h"
-#include "Sender.h"
-#include "DeviceG2Commands.h"
-#include "DeviceG2Settings.h"
-#include "DeviceG2Info.h"
-#elif defined (TARGET_BYZANCE_WRLSKITG2)
+#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 #include "IntMem.h"
 #include "Sender.h"
 #include "DeviceG2Commands.h"
@@ -44,10 +38,8 @@ class ByzanceWorker{
 	public:
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-			static void init(ExtMem* extmem);
-		#elif defined (TARGET_BYZANCE_BUSKITG2)
-			static void init(IntMem* intmem, Sender *sender);
-		#elif defined (TARGET_BYZANCE_WRLSKITG2)
+			static void init(ExtMem* extmem, DevList *devlist);
+		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 			static void init(IntMem* intmem, Sender *sender);
 		#else
 			#error "Unknown target in ByzanceWorker.cpp"
@@ -58,11 +50,9 @@ class ByzanceWorker{
 	protected:
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-			static ExtMem *_extmem;
-		#elif defined (TARGET_BYZANCE_BUSKITG2)
-			static IntMem *_intmem;
-			static Sender *_sender;
-		#elif defined (TARGET_BYZANCE_WRLSKITG2)
+			static ExtMem	*_extmem;
+			static DevList	*_devlist;
+		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 			static IntMem *_intmem;
 			static Sender *_sender;
 		#else

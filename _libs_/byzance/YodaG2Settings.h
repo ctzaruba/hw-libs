@@ -22,10 +22,13 @@ class YodaG2Settings {
 
 public:
 
-	static char process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, ExtMem *extmem);
+	static void	init(ExtMem *extmem, DevList *devlist);
+	static char process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
    
 protected:
 
+	static ExtMem	*_extmem;
+	static DevList	*_devlist;
 
 private:
     

@@ -2,7 +2,15 @@
 
 #include "DeviceG2Commands.h"
 
-char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, IntMem *intmem){
+IntMem *DeviceG2Commands::_intmem;
+Sender *DeviceG2Commands::_sender;
+
+void DeviceG2Commands::init(IntMem* intmem, Sender *sender){
+	DeviceG2Commands::_intmem = intmem;
+	DeviceG2Commands::_sender = sender;
+}
+
+char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 	BYZANCE_UNUSED_ARG(json_data_incomming);
 
 	ByzanceLogger::info("commands: callback\n");
@@ -46,8 +54,7 @@ char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 			if(!str.empty()){
 				message_struct msg_out;
 				msg_out.payload = str.c_str();
-				msg_out.topic+="command_out/";
-				msg_out.topic+=subtopic1;
+				msg_out.topic+="command_out/system/restart";
 				json_object_outcomming["status"] = picojson::value("ok");
 
 				ByzanceLogger::info("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());

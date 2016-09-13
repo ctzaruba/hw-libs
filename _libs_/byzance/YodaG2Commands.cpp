@@ -2,7 +2,15 @@
 
 #include "YodaG2Commands.h"
 
-char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, ExtMem *extmem){
+ExtMem *YodaG2Commands::_extmem;
+DevList *YodaG2Commands::_devlist;
+
+void YodaG2Commands::init(ExtMem *extmem, DevList *devlist){
+	_extmem = extmem;
+	_devlist = devlist;
+}
+
+char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 
 	ByzanceLogger::info("commands: callback\n");
 
@@ -129,11 +137,11 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					yoda_firmware_crc_calculated	= 0;
 
 					// promaže paměť
-					subsector_begin		= extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE);
-					subsector_counter	= extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE+yoda_firmware_size) - extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE) + 1;
+					subsector_begin		= _extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE);
+					subsector_counter	= _extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE+yoda_firmware_size) - _extmem->calculate_subsector_index(EXTPART_YODA_FIRMWARE) + 1;
 					ByzanceLogger::debug("commands: mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
-					extmem->erase_subsectors(subsector_begin, subsector_counter);
-					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*extmem->get_subsector_size());
+					_extmem->erase_subsectors(subsector_begin, subsector_counter);
+					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
 					return COMMAND_OK;
 
@@ -162,11 +170,11 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 					// promaže externí paměť
 					// Yoda Bootloader a Device Botloader jsou (zatím) ve stejné části paměti
-					subsector_begin		= extmem->calculate_subsector_index(EXTPART_BOOTLOADER);
-					subsector_counter	= extmem->calculate_subsector_index(EXTPART_BOOTLOADER+yoda_bootloader_size) - extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
+					subsector_begin		= _extmem->calculate_subsector_index(EXTPART_BOOTLOADER);
+					subsector_counter	= _extmem->calculate_subsector_index(EXTPART_BOOTLOADER+yoda_bootloader_size) - _extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
 					ByzanceLogger::debug("commands: mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
-					extmem->erase_subsectors(subsector_begin, subsector_counter);
-					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*extmem->get_subsector_size());
+					_extmem->erase_subsectors(subsector_begin, subsector_counter);
+					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
 					return COMMAND_OK;
 
@@ -194,11 +202,11 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					yoda_backup_crc_calculated	= 0;
 
 					// promaže paměť
-					subsector_begin		= extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE);
-					subsector_counter	= extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE+yoda_backup_size) - extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE) + 1;
+					subsector_begin		= _extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE);
+					subsector_counter	= _extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE+yoda_backup_size) - _extmem->calculate_subsector_index(EXTPART_BACKUP_FIRMWARE) + 1;
 					ByzanceLogger::debug("commands: mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
-					extmem->erase_subsectors(subsector_begin, subsector_counter);
-					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*extmem->get_subsector_size());
+					_extmem->erase_subsectors(subsector_begin, subsector_counter);
+					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
 					return COMMAND_OK;
 
@@ -226,11 +234,11 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					device_firmware_crc_calculated	= 0;
 
 					// promaže paměť
-					subsector_begin		= extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE);
-					subsector_counter	= extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE+device_firmware_size) - extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE) + 1;
+					subsector_begin		= _extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE);
+					subsector_counter	= _extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE+device_firmware_size) - _extmem->calculate_subsector_index(EXTPART_DEVICE_FIRMWARE) + 1;
 					ByzanceLogger::debug("commands: mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
-					extmem->erase_subsectors(subsector_begin, subsector_counter);
-					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*extmem->get_subsector_size());
+					_extmem->erase_subsectors(subsector_begin, subsector_counter);
+					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
 					return COMMAND_OK;
 
@@ -259,11 +267,11 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 					// promaže externí paměť
 					// Yoda Bootloader a Device Botloader jsou (zatím) ve stejné části paměti
-					subsector_begin		= extmem->calculate_subsector_index(EXTPART_BOOTLOADER);
-					subsector_counter	= extmem->calculate_subsector_index(EXTPART_BOOTLOADER+device_bootloader_size) - extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
+					subsector_begin		= _extmem->calculate_subsector_index(EXTPART_BOOTLOADER);
+					subsector_counter	= _extmem->calculate_subsector_index(EXTPART_BOOTLOADER+device_bootloader_size) - _extmem->calculate_subsector_index(EXTPART_BOOTLOADER) + 1;
 					ByzanceLogger::debug("commands: mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
-					extmem->erase_subsectors(subsector_begin, subsector_counter);
-					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*extmem->get_subsector_size());
+					_extmem->erase_subsectors(subsector_begin, subsector_counter);
+					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
 					return COMMAND_OK;
 			}
@@ -284,10 +292,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						ByzanceLogger::debug("commands: yoda_firmware CRC expected = %u, calculated = %u\n", yoda_firmware_crc_expected, yoda_firmware_crc_calculated);
 
 						// zapise CRC
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_CRC, &yoda_firmware_crc_calculated, EXTMEM_SIZEOF_YODA_FIRMWARE_CRC);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_CRC, &yoda_firmware_crc_calculated, EXTMEM_SIZEOF_YODA_FIRMWARE_CRC);
 
 						// zapise yoda_firmware size
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, &yoda_firmware_size, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, &yoda_firmware_size, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
 
 						return COMMAND_OK;
 
@@ -300,10 +308,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						ByzanceLogger::debug("commands: yoda_bootloader CRC expected = %u, calculated = %u\n", yoda_bootloader_crc_expected, yoda_bootloader_crc_calculated);
 
 						// zapise CRC
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_CRC, &yoda_bootloader_crc_calculated, EXTMEM_SIZEOF_YODA_BOOTLOADER_CRC);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_CRC, &yoda_bootloader_crc_calculated, EXTMEM_SIZEOF_YODA_BOOTLOADER_CRC);
 
 						// zapise yoda_bootloader size
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE, (char*)&yoda_bootloader_size, EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE, (char*)&yoda_bootloader_size, EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE);
 
 						return COMMAND_OK;
 
@@ -316,10 +324,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						ByzanceLogger::debug("commands: yoda_backup CRC expected = %u, calculated = %u\n", yoda_backup_crc_expected, yoda_backup_crc_calculated);
 
 						// zapise CRC
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, &yoda_backup_crc_calculated, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, &yoda_backup_crc_calculated, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
 
 						// zapise yoda_backup size
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &yoda_backup_size, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &yoda_backup_size, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
 
 						return COMMAND_OK;
 
@@ -332,10 +340,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						ByzanceLogger::debug("commands: device_firmware CRC expected = %u, calculated = %u\n", device_firmware_crc_expected, device_firmware_crc_calculated);
 
 						// zapise CRC
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_CRC, &device_firmware_crc_calculated, EXTMEM_SIZEOF_DEVICE_FIRMWARE_CRC);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_CRC, &device_firmware_crc_calculated, EXTMEM_SIZEOF_DEVICE_FIRMWARE_CRC);
 
 						// zapise device_firmware size
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, &device_firmware_size, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, &device_firmware_size, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
 
 						return COMMAND_OK;
 
@@ -348,10 +356,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						ByzanceLogger::debug("commands: device_bootloader CRC expected = %u, calculated = %u\n", device_bootloader_crc_expected, device_bootloader_crc_calculated);
 
 						// zapise CRC
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_CRC, &device_bootloader_crc_calculated, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_CRC);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_CRC, &device_bootloader_crc_calculated, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_CRC);
 
 						// zapise device_bootloader size
-						extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE, &device_bootloader_size, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE);
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE, &device_bootloader_size, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE);
 
 						return COMMAND_OK;
 				}
@@ -424,7 +432,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						// zápis samotné binárky yoda firmware
 						// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-						extmem->write_data(EXTPART_YODA_FIRMWARE, yoda_firmware_written, (char*)decoded_buffer, decoded_size, false);
+						_extmem->write_data(EXTPART_YODA_FIRMWARE, yoda_firmware_written, (char*)decoded_buffer, decoded_size, false);
 						yoda_firmware_written += decoded_size;
 
 						yoda_firmware_crc_calculated += part_crc_calculated;
@@ -442,7 +450,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						// zápis samotné binárky yoda bootloaderu
 						// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-						extmem->write_data(EXTPART_BOOTLOADER, yoda_bootloader_written, (char*)decoded_buffer, decoded_size, false);
+						_extmem->write_data(EXTPART_BOOTLOADER, yoda_bootloader_written, (char*)decoded_buffer, decoded_size, false);
 						yoda_bootloader_written += decoded_size;
 
 						yoda_bootloader_crc_calculated += part_crc_calculated;
@@ -460,7 +468,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						// zápis samotné binárky yoda backupu
 						// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-						extmem->write_data(EXTPART_BACKUP_FIRMWARE, yoda_backup_written, (char*)decoded_buffer, decoded_size, false);
+						_extmem->write_data(EXTPART_BACKUP_FIRMWARE, yoda_backup_written, (char*)decoded_buffer, decoded_size, false);
 						yoda_backup_written += decoded_size;
 
 						yoda_backup_crc_calculated += part_crc_calculated;
@@ -478,7 +486,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						// zápis samotné binárky device firmware
 						// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-						extmem->write_data(EXTPART_DEVICE_FIRMWARE, device_firmware_written, (char*)decoded_buffer, decoded_size, false);
+						_extmem->write_data(EXTPART_DEVICE_FIRMWARE, device_firmware_written, (char*)decoded_buffer, decoded_size, false);
 						device_firmware_written += decoded_size;
 
 						device_firmware_crc_calculated += part_crc_calculated;
@@ -496,7 +504,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						// zápis binárky device bootloaderu
 						// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-						extmem->write_data(EXTPART_BOOTLOADER, device_bootloader_written, (char*)decoded_buffer, decoded_size, false);
+						_extmem->write_data(EXTPART_BOOTLOADER, device_bootloader_written, (char*)decoded_buffer, decoded_size, false);
 						device_bootloader_written += decoded_size;
 
 						device_bootloader_crc_calculated += part_crc_calculated;
@@ -533,12 +541,12 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			uint32_t yoda_firmware_size_extmem;
 
 			// pro kontrolu precte yoda_firmware_size
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, (char*)&yoda_firmware_size_extmem, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, (char*)&yoda_firmware_size_extmem, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
 			ByzanceLogger::debug("commands: update yoda_firmware_size = %d", yoda_firmware_size_extmem);
 
 			// zapise flash_flag
 			uint32_t flag = 1;
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
 
 			// po restartu MCU bootloader sám přesune binárku z externí paměti do interní
 
@@ -553,7 +561,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			uint32_t yoda_bootloader_size_extmem;
 
 			// pro kontrolu precte yoda_bootloader_size
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE, (char*)&yoda_bootloader_size_extmem, EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE, (char*)&yoda_bootloader_size_extmem, EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE);
 			ByzanceLogger::debug("commands: update yoda_bootloader_size = %d", yoda_bootloader_size_extmem);
 
 			// tady se updatuje yoda_bootloader
@@ -569,7 +577,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			uint32_t yoda_backup_size_extmem;
 
 			// pro kontrolu precte yoda_backup_size
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, (char*)&yoda_backup_size_extmem, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, (char*)&yoda_backup_size_extmem, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
 			ByzanceLogger::debug("commands: update yoda_backup_size = %d", yoda_backup_size_extmem);
 
 			// yoda_backup - co se děje v bootloaderu?
@@ -585,7 +593,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			uint32_t device_bootloader_size_extmem;
 
 			// pro kontrolu precte device_bootloader_size
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE, (char*)&device_bootloader_size_extmem, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE, (char*)&device_bootloader_size_extmem, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE);
 			ByzanceLogger::debug("commands: update device_bootloader_size = %d", device_bootloader_size_extmem);
 
 			// compulsory label 'device' is present
@@ -606,7 +614,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			uint32_t device_firmware_size_extmem;
 
 			// pro kontrolu precte device_firmware_size
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, (char*)&device_firmware_size_extmem, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, (char*)&device_firmware_size_extmem, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
 			ByzanceLogger::debug("commands: update device_firmware_size = %d", device_firmware_size_extmem);
 
 			// compulsory label 'device' is present
@@ -663,7 +671,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			ByzanceLogger::info("commands: device/remove\n");
 
 			int16_t res = 0;
-			//res = Byzance::_dev_list->remove_device((char*)json_data_incomming.get("device").get<string>().c_str());
+			res = Byzance::_dev_list->remove_device((char*)json_data_incomming.get("device").get<string>().c_str());
 			//res = Byzance::_pBus->get_dev_list()->remove_device((char*)json_data_incomming.get("device").get<string>().c_str());
 
 			// error

@@ -2,7 +2,15 @@
 
 #include "DeviceG2Settings.h"
 
-char DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, IntMem *intmem){
+IntMem *DeviceG2Settings::_intmem;
+Sender *DeviceG2Settings::_sender;
+
+void DeviceG2Settings::init(IntMem* intmem, Sender *sender){
+	DeviceG2Settings::_intmem = intmem;
+	DeviceG2Settings::_sender = sender;
+}
+
+char DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 
 	ByzanceLogger::info("settings: callback\n");
 

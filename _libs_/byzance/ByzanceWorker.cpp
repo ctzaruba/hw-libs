@@ -3,29 +3,31 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
 ExtMem *ByzanceWorker::_extmem;
+DevList *ByzanceWorker::_devlist;
 
-void ByzanceWorker::init(ExtMem* extmem){
+void ByzanceWorker::init(ExtMem* extmem, DevList *devlist){
+
 	ByzanceWorker::_extmem = extmem;
+	ByzanceWorker::_devlist = devlist;
+
+	YodaG2Commands::init(extmem, devlist);
+	YodaG2Settings::init(extmem, devlist);
+	YodaG2Info::init(extmem, devlist);
 }
 
-#elif defined (TARGET_BYZANCE_BUSKITG2)
+#elif defined (TARGET_BYZANCE_BUSKITG2) || defined (TARGET_BYZANCE_WRLSKITG2)
 
 IntMem *ByzanceWorker::_intmem;
 Sender *ByzanceWorker::_sender;
 
 void ByzanceWorker::init(IntMem* intmem, Sender *sender){
+
 	ByzanceWorker::_intmem = intmem;
 	ByzanceWorker::_sender = sender;
-}
 
-#elif defined (TARGET_BYZANCE_WRLSKITG2)
-
-IntMem *ByzanceWorker::_intmem;
-Sender *ByzanceWorker::_sender;
-
-void ByzanceWorker::init(IntMem* intmem, Sender *sender){
-	ByzanceWorker::_intmem = intmem;
-	ByzanceWorker::_sender = sender;
+	DeviceG2Commands::init(intmem, sender);
+	DeviceG2Settings::init(intmem, sender);
+	DeviceG2Info::init(intmem, sender);
 }
 
 #else
@@ -160,13 +162,11 @@ char ByzanceWorker::process(message_struct* msg_in){
 			#endif
 
 			#if defined(TARGET_BYZANCE_YODAG2)
-			rc = YodaG2Commands::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_extmem);
-			#elif defined(TARGET_BYZANCE_WRLSKITG2)
-			rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_intmem);
-			#elif defined(TARGET_BYZANCE_BUSKITG2)
-			rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_intmem);
+			rc = YodaG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
+			#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+			rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
 			#else
-			#error "Unknown target in ByzanceWorker.cpp\n"
+			#error "Unknown target in ByzanceWorker.cpp"
 			#endif
 
 			if(!rc){
@@ -209,13 +209,11 @@ char ByzanceWorker::process(message_struct* msg_in){
 			#endif
 
 			#if defined(TARGET_BYZANCE_YODAG2)
-			rc = YodaG2Settings::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_extmem);
-			#elif defined(TARGET_BYZANCE_WRLSKITG2)
-			rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_intmem);
-			#elif defined(TARGET_BYZANCE_BUSKITG2)
-			rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_intmem);
+			rc = YodaG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
+			#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+			rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
 			#else
-			#error "Unknown target in ByzanceWorker.cpp\n"
+			#error "Unknown target in ByzanceWorker.cpp"
 			#endif
 
 			if(!rc){
@@ -258,13 +256,11 @@ char ByzanceWorker::process(message_struct* msg_in){
 			#endif
 
 			#if defined(TARGET_BYZANCE_YODAG2)
-			rc = YodaG2Info::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_extmem);
-			#elif defined(TARGET_BYZANCE_WRLSKITG2)
-			rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_intmem);
-			#elif defined(TARGET_BYZANCE_BUSKITG2)
-			rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic, ByzanceWorker::_intmem);
+			rc = YodaG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
+			#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+			rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
 			#else
-			#error "Unknown target in ByzanceWorker.cpp\n"
+			#error "Unknown target in ByzanceWorker.cpp"
 			#endif
 
 			if(!rc){
@@ -299,9 +295,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_yoda_message(&msg_out);
-		#elif defined(TARGET_BYZANCE_WRLSKITG2)
-		Byzance::_sender->send_msg(&msg_out);
-		#elif defined(TARGET_BYZANCE_BUSKITG2)
+		#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		Byzance::_sender->send_msg(&msg_out);
 		#endif
 

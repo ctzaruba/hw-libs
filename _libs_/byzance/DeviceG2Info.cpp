@@ -2,7 +2,15 @@
 
 #include "DeviceG2Info.h"
 
-char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, IntMem *intmem){
+IntMem *DeviceG2Info::_intmem;
+Sender *DeviceG2Info::_sender;
+
+void DeviceG2Info::init(IntMem* intmem, Sender *sender){
+	DeviceG2Info::_intmem = intmem;
+	DeviceG2Info::_sender = sender;
+}
+
+char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 
 	ByzanceLogger::info("info: callback\n");
 

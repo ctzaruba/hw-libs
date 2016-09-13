@@ -21,10 +21,13 @@ class DeviceG2Info {
 
 public:
 
-	static char process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming, IntMem* intmem);
+	static void init(IntMem* intmem, Sender *sender);
+	static char process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
    
 protected:
 
+	static IntMem *_intmem;
+	static Sender *_sender;
 
 private:
     

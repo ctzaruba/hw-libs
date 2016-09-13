@@ -112,7 +112,7 @@ void Byzance::init(){
 	get_full_id(full_id);
 	Byzance::_fullID = full_id;
 
-	ByzanceWorker::init(Byzance::_extmem);
+	ByzanceWorker::init(Byzance::_extmem, Byzance::_dev_list);
 	ByzanceClient::init(Byzance::_extmem, Byzance::_fullID);
 
 
