@@ -49,7 +49,7 @@ NRF905::NRF905(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce,
 	nrf_spi.format(8,0);
 
 	#if defined(TARGET_BYZANCE_YODAG2)
-	nrf_spi.frequency(21000000);
+	nrf_spi.frequency(5250000);
 	#endif
 
 	wait_ms(3);

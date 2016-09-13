@@ -87,7 +87,7 @@ void Byzance::init(){
 	 * EXTMEM INIT
 	 */
 	external_spiflash spi_settings;
-	spi_settings.speed	 		= 21000000;
+	spi_settings.speed	 		= 5250000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
 	spi_settings.memCap 		= 0x17;
