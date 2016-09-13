@@ -142,7 +142,7 @@ void Byzance::thread_byzance() {
 						BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to worker\n", cntr);
 						_sender->recieved_buffer()->pick_up_message(&msg);
 
-						ByzanceWorker::process(msg);
+						ByzanceWorker::process(&msg);
 					}
 				}
 				cntr++;
