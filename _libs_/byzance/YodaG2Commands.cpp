@@ -767,10 +767,31 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 		if (subtopic1.compare("restart") == 0) {
 
 			ByzanceLogger::info("commands: system/restart\n");
+			ByzanceLogger::info("commands: restarting\n");
 
-			ByzanceLogger::debug("commands: restarting\n");
+			/*****************************************************
+			 *     ODESLÁNÍ ODPOVĚDI
+			 *     jediná výjimka, kde se odpověď pošle
+			 *     už při commandech
+			 *****************************************************/
+			message_struct msg_out;
 
-			wait_ms(200);
+			// serializace odpovědi
+			json_object_outcomming["status"] = picojson::value("ok");
+			string str = picojson::value(json_object_outcomming).serialize();
+			ByzanceLogger::info("commands: restart response len = %d\n", str.length());
+
+			if(!str.empty()){
+				message_struct msg_out;
+				msg_out.payload = str.c_str();
+				msg_out.topic+="command_out/";
+				msg_out.topic+=subtopic1;
+				ByzanceLogger::info("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
+
+				ByzanceClient::send_yoda_message(&msg_out);
+			}
+
+			Thread::wait(500);
 			HAL_NVIC_SystemReset();
 
 			return COMMAND_OK;

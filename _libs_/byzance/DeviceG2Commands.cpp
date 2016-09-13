@@ -27,9 +27,36 @@ char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 		if (subtopic1.compare("restart") == 0) {
 
 			ByzanceLogger::info("commands: system/restart\n");
-			ByzanceLogger::debug("commands: restarting\n");
+			ByzanceLogger::info("commands: restarting\n");
 
-			wait_ms(500);
+			/*
+			 * Jediná výjimka, kdy se odpověď pošle dřív
+			 */
+			message_struct msg_out;
+
+			// serializace odpovědi
+			string str = picojson::value(json_object_outcomming).serialize();
+			ByzanceLogger::info("commands: restart response len = %d\n", str.length());
+
+			/*****************************************************
+			 *
+			 *     ODESLÁNÍ ODPOVĚDI
+			 *
+			 *****************************************************/
+			if(!str.empty()){
+				message_struct msg_out;
+				msg_out.payload = str.c_str();
+				msg_out.topic+="command_out/";
+				msg_out.topic+=subtopic1;
+				json_object_outcomming["status"] = picojson::value("ok");
+
+				ByzanceLogger::info("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
+
+				// TODO: tady musi byt sender
+				//ByzanceClient::send_yoda_message(&msg_out);
+			}
+
+			Thread::wait(500);
 			HAL_NVIC_SystemReset();
 
 		/*****************************************************

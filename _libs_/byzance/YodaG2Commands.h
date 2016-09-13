@@ -10,6 +10,9 @@
 #include "MQTTClient.h"
 #include "extmem_config.h"
 
+// kvuli resetartu, ktery potrebuje vyblit odpoved driv nez se restartuje
+#include "ByzanceClient.h"
+
 typedef enum
 {
 	COMPONENT_UNKNOWN			= 0,
