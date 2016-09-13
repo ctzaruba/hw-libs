@@ -39,17 +39,28 @@ int get_subtopic(string topic, string& subtopic, uint8_t level){
     // pokud není dostatek lomítek pro požadovaný level, vyhodí chybu
     if(results.size()<level) return 1;
 
-    // pokud chci vytáhnout první level, vytahuju subtopic od 0 do prvního lomítka
-    if(level==0){
+    // tahám nultý level a za ním není lomítko
+    if((level==0)&&(results.size()==0)) {
+    	start = 0;
+    	len = topic.length();
+    }
+
+    // tahám nultý level a za je lomítko
+    else if (level==0){
     	start = 0;
     	len = results.at(0);
     }
 
     // pokud chci vytáhnout poslední level, vytahuju subtopic od posledního lomítka do konce
-    else if (level==results.size()){
+    else if (level==results.size())
+    {
     	start = results.at(level-1) + 1;
     	len = topic.length() - results.at(level-1) - 1;
-    } else {
+    }
+
+    // vytahuju neco mezi tim
+    else
+    {
     	start = results.at(level-1) + 1;
     	len = results.at(level) - results.at(level-1) - 1;
     }
