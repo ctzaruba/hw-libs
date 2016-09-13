@@ -81,8 +81,10 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceLogger::debug("Broker username = %s\n", ByzanceClient::_normal_broker_username);
 	ByzanceLogger::debug("broker password = %s\n", ByzanceClient::_normal_broker_password);
   
-	ByzanceClient::_thread_connection	= new Thread(osPriorityLow, 12000);
-	//ByzanceClient::_thread_sending		= new Thread(osPriorityLow, 8000);
+	// vlákno zatím vždy využilo max 1416 bytů
+	// dostane přiděleny 2 KiB
+	// todo: pořešit priority vláken
+	ByzanceClient::_thread_connection	= new Thread(osPriorityLow, 2048);
 
 	ByzanceClient::_buffer_yoda_incomming = new MqttBuffer;
 	ByzanceClient::_buffer_yoda_outcomming = new MqttBuffer;
@@ -106,53 +108,52 @@ void ByzanceClient::send() {
 	char rc;
 
 
-		/*
-		 * NEODESLANÁ YODA ZPRÁVA
-		 */
+	/*
+	 * NEODESLANÁ YODA ZPRÁVA
+	 */
+	rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
+
+	while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
+		ByzanceLogger::info("sender: rc=%d, size=%d\n", rc, buffer_size);
+
+		ByzanceLogger::info("sender: yoda outcomming message sending\n");
+
+		message_struct msg;
+		ByzanceClient::_buffer_yoda_outcomming->pick_up_message(&msg);
+
+		// přidá se prefix "yoda_XXXX/"
+		msg.topic="/" + msg.topic;
+		msg.topic=ByzanceClient::_client_id + msg.topic;
+		msg.topic="yoda_" + msg.topic;
+
+		ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
+
 		rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
 
-		while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-			ByzanceLogger::info("sender: rc=%d, size=%d\n", rc, buffer_size);
+	}
 
-			ByzanceLogger::info("sender: yoda outcomming message sending\n");
+	/*
+	 * NEODESLANÁ DEVICE ZPRÁVA
+	 */
+	rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
 
-			message_struct msg;
-			ByzanceClient::_buffer_yoda_outcomming->pick_up_message(&msg);
+	while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
+		ByzanceLogger::info("sender: device outcomming message sending\n");
 
-			// přidá se prefix "yoda_XXXX/"
-			msg.topic="/" + msg.topic;
-			msg.topic=ByzanceClient::_client_id + msg.topic;
-			msg.topic="yoda_" + msg.topic;
+		message_struct msg;
+		ByzanceClient::_buffer_device_outcomming->pick_up_message(&msg);
 
-			ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
+		// přidá se prefix "yoda_XXXX/device_out/"
+		// TODO: měl by se přidat device prefix
+		msg.topic="/" + msg.topic;
+		msg.topic="/device_out" + msg.topic;
+		msg.topic=ByzanceClient::_client_id + msg.topic;
+		msg.topic="yoda_" + msg.topic;
 
-			rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
+		ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
-		}
-
-		/*
-		 * NEODESLANÁ DEVICE ZPRÁVA
-		 */
 		rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
-
-		while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-			ByzanceLogger::info("sender: device outcomming message sending\n");
-
-			message_struct msg;
-			ByzanceClient::_buffer_device_outcomming->pick_up_message(&msg);
-
-			// přidá se prefix "yoda_XXXX/device_out/"
-			// TODO: měl by se přidat device prefix
-			msg.topic="/" + msg.topic;
-			msg.topic="/device_out" + msg.topic;
-			msg.topic=ByzanceClient::_client_id + msg.topic;
-			msg.topic="yoda_" + msg.topic;
-
-			ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
-
-			rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
-		}
-
+	}
 }
 
 // protected:

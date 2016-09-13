@@ -34,10 +34,12 @@ char		*Byzance::_fullID;
 
 ExtMem		*Byzance::_extmem;
 PwmOut		*Byzance::_ledSys;
-uint8_t		Byzance::_sysLedSpeed = 5;
+uint8_t		Byzance::_led_sys_speed = 5;
 DevList		*Byzance::_dev_list;
 Sender		*Byzance::_sender;
 
+float		Byzance::_led_sys_intensity;
+bool		Byzance::_led_sys_direction;
 
 /*
  * TODO: tyhle externy jsou prasečina
@@ -75,9 +77,11 @@ void Byzance::init(){
 	 */
 	Byzance::_ledSys = new PwmOut(LED_SYS);
 
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
+	// thread zatím sežral maximálně 4688 bytů
+	// dostane prozatím přiděleno 6 KiB
+	// todo: pořešit priority vláken
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
-
 
 	/*
 	 * EXTMEM INIT
@@ -166,7 +170,9 @@ void Byzance::thread_byzance() {
 	Byzance::_ledSys->period(0.005f);
 
 	// ledka bliká pomalu
-	Byzance::_sysLedSpeed = 5;
+	Byzance::_led_sys_speed = 5;
+	Byzance::_led_sys_intensity = 0.0;
+	Byzance::_led_sys_direction = 0;
 
 	char rc = 0;
 
@@ -175,7 +181,7 @@ void Byzance::thread_byzance() {
 		if(ByzanceClient::is_connected()){
 
 			// ledka bliká rychle
-			Byzance::_sysLedSpeed = 1;
+			Byzance::_led_sys_speed = 1;
 
 			message_struct msg_in;
 
@@ -204,7 +210,7 @@ void Byzance::thread_byzance() {
 
 		} else {
 			// ledka bliká pomalu
-			Byzance::_sysLedSpeed = 5;
+			Byzance::_led_sys_speed = 5;
 		}
 
 		/*
@@ -215,8 +221,6 @@ void Byzance::thread_byzance() {
 		 *
 		 * prefix yoda_xxx/device_out/ se ByzanceClient připojí sám
 		 */
-
-
 
 		// Postupne odesilani dat z protokol bufferu, budu se pokouset jen nekolikrat.
 		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
@@ -236,14 +240,40 @@ void Byzance::thread_byzance() {
 		/*
 		 * SYSTEM LED
 		 */
+
+		// direction UP
+		if(Byzance::_led_sys_direction){
+			Byzance::_led_sys_intensity+=0.05f;
+			if(Byzance::_led_sys_intensity>0.90f){
+				Byzance::_led_sys_direction = 0;
+			}
+		}
+
+		// direction DOWN
+		else
+		{
+			Byzance::_led_sys_intensity-=0.05f;
+			if(Byzance::_led_sys_intensity<0.1f){
+				Byzance::_led_sys_direction = 1;
+			}
+		}
+
+		*Byzance::_ledSys = Byzance::_led_sys_intensity;
+		Thread::wait(Byzance::_led_sys_speed*10);
+
+		/*
 		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
 			*Byzance::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
+
 		for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
 			*Byzance::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
+		*/
+
+
 	}
 }
 
