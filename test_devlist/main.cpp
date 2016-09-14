@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
 		sprintf(temp_fullid, "%08X%08X%08X", rand(), rand(), rand());
 
 		// prida do device
-		short_id = _devlist->add_device(temp_fullid, 1, i);
+		short_id = _devlist->add_device(temp_fullid, 1, (ItfEnum_TypeDef)i);
 		if(short_id<0){
 			pc.printf("Add device %s error\n", temp_fullid);
 		} else {
