@@ -39,25 +39,18 @@ void ButtonExecute(){
 	uint32_t uiLen = 20;
 	ledRed = !ledRed;
 	wait_ms(250);
-
 	pc.printf((const char*)"Button pressed.\n\r");
 
-	/*for(uint16_t i = 0; i < Byzance::_pBus->get_dev_list()->list_length(); i++){
-		pc.printf("[%d] %s\n", i, Byzance::_pBus->get_dev_list()->get_full_id(i));
-	}*/
 
-	CreateDummyData(pucData, uiLen);
+	pc.printf("-------------\n");
+	pc.printf("Device list length = %d\n", Byzance::_dev_list->list_length());
 
-	//Byzance::_sender->send_data(pucData, uiLen, 0);
+	for(uint8_t i = 0; i < Byzance::_dev_list->list_length(); i++){
+		pc.printf("[%2d] 0x%04X   %s\n", i, Byzance::_dev_list->get_short_id(Byzance::_dev_list->get_full_id_at_index(i)), Byzance::_dev_list->get_full_id_at_index(i));
+	}
+	pc.printf("-------------\n");
 
-	//Wrls.SendData(pucData, uiLen);
-    //Byzance::_pBus->SendData(pucData, uiLen, SHORT_ID_BASE_ADD + 0);
-	//Byzance::_pBus->SendBin(32000, SHORT_ID_BASE_ADD + 0);
-	//Byzance::_pBus->send_bin(2000, SHORT_ID_BASE_ADD + 0);
-
-    //Byzance::_psDevList->print_dev_list();
     pc.printf((const char*)"Button exit.\n\r");
-
 	button_clicked = 1;
 }
 
@@ -71,13 +64,6 @@ void ButtonFunCall(void){
 int main(int argc, char* argv[]){
 	ledGreen = 1; 	ledRed = 1; wait_ms(200);
 	ledGreen = 0; 	ledRed = 0;
-
-	/*ProtocolPlus<SerialProtocol> * plus_rs485;
-	ProtocolPlus<WirelessProtocol> * plus_nrf;
-
-	plus_rs485 = new ProtocolPlus<SerialProtocol>(Y05, Y04, 115200, Y03, (int16_t *)&ucButton, NULL);
-	plus_nrf = new ProtocolPlus<WirelessProtocol>(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, (int16_t *)&ucButton, NULL);					// Y3 = dir yoda + exp. board
-*/
 
 
 
@@ -109,7 +95,7 @@ int main(int argc, char* argv[]){
 
 	pc.printf("Connect passed\n");
 
-    //button.rise(&ButtonFunCall);
+    button.rise(&ButtonFunCall);
     //button.mode(PullUp);
 
 
