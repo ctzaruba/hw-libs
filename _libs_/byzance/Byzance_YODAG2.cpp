@@ -105,6 +105,14 @@ void Byzance::init(){
 	spi_settings.spi_csn		= PD_7;
 	Byzance::_extmem->init(&spi_settings);
 
+
+	/*
+	 * Device list
+	 */
+	_dev_list = new DevList(_extmem);
+
+
+
 	/*
 	 * GET FULL ID
 	 */
@@ -115,11 +123,6 @@ void Byzance::init(){
 	ByzanceWorker::init(Byzance::_extmem, Byzance::_dev_list);
 	ByzanceClient::init(Byzance::_extmem, Byzance::_fullID);
 
-
-	/*
-	 * Device list
-	 */
-	_dev_list = new DevList(_extmem);
 
 
 	/*
@@ -305,7 +308,7 @@ void Byzance::callback_new_device_found(char * pcFullID){
 	BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s (0x%04X)\n\r", pcFullID, _dev_list->get_short_id(pcFullID));
 
 	// zareportuje do terminálu
-	ByzanceLogger::info(">>>>>>>> New Device %s\n", pcFullID);
+	ByzanceLogger::info(">>>>>>>> New Device %s (0x%04X)\n", pcFullID, _dev_list->get_short_id(pcFullID));
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object json_object_outcomming;

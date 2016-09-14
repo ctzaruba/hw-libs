@@ -66,7 +66,7 @@ void Byzance::init() {
 	 */
 	ByzanceWorker::init(Byzance::_int_mem, Byzance::_sender);
 
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 1024);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 }
