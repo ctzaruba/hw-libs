@@ -4,11 +4,10 @@
  *  Created on: 11. 7. 2016
  *      Author: Viktor, Martin
  */
-
-#if defined(TARGET_BYZANCE_YODAG2)
-
 #ifndef BYZANCE_DEVLIST_H_
 #define BYZANCE_DEVLIST_H_
+
+#if defined(TARGET_BYZANCE_YODAG2)
 
 // enable or disable debug
 #define DEVLIST_DEBUG_ENABLE 		0
@@ -17,10 +16,7 @@
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
 #include "mbed.h"
-
-#include "byzance.h"
-
-//#include "ExtMem.h"
+#include "ExtMem.h"
 #include "extmem_config.h"
 #include <vector>
 
@@ -61,14 +57,14 @@ typedef enum
 class ExtMem;
 
 struct device_item_struct {
-   char				full_id[FULL_ID_LENGTH + 1];	// ASCII full id
-   ItfEnum_TypeDef	itf;							// interface
-   char				saved;							// if its saved in
-   char				state;							// state of the device
-   char				timeout_cnt;					// timeout counter
-   char				dummy1;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
-   char				dummy2;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
-   char				dummy3;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
+   char					full_id[FULL_ID_LENGTH + 1];	// ASCII full id
+   ItfEnum_TypeDef		itf;							// interface
+   char					saved;							// if its saved in
+   StateEnum_TypeDef	state;							// state of the device
+   char					timeout_cnt;					// timeout counter
+   char					dummy1;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
+   char					dummy2;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
+   char					dummy3;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
 };
 
 class DevList{
@@ -112,13 +108,14 @@ class DevList{
 		static uint32_t 			list_length();
 		static void 				clear_list();
 
+		// interni vektor, do ktereho se ukladaji vsechna data
+		// TODO: udelat to protected, zatim to nefunguje
+		static vector<device_item_struct> *_list;
+
 	protected:
 
 		// proměnná, co kontroluje, jestli je devlist inicializovaný
 		static bool _initialized;
-
-		// interni vektor, do ktereho se ukladaji vsechna data
-		static vector<device_item_struct> *_list;
 
 		// pointer na extmem, ktery se naplni v konstruktoru
 		static ExtMem	*_extmem;
@@ -136,6 +133,6 @@ class DevList{
 		~DevList() {};
 };
 
-#endif /* BYZANCE_DEVLIST_H_ */
-
 #endif /* TARGET_BYZANCE_YODAG2 */
+
+#endif /* BYZANCE_DEVLIST_H_ */

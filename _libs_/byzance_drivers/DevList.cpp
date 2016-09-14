@@ -21,7 +21,7 @@ bool DevList::_initialized = 0;
  * @retval	==0 - ok
  * 			!=0 - error code
  */
-char Devlist::init(ExtMem *extmem){
+char DevList::init(ExtMem *extmem){
 
 	if(DevList::_initialized) return DEVLIST_NOT_INIT;
 
@@ -74,6 +74,8 @@ char Devlist::init(ExtMem *extmem){
 	#endif
 
 	DevList::_initialized = true;
+
+	return DEVLIST_OK;
 }
 
 /**
@@ -124,7 +126,7 @@ int16_t DevList::add_device(char *full_id, bool save, ItfEnum_TypeDef itf){
 
 			// tu se ulozi do extmem, pokud nebylo ulozeno
 			if(_list->at(i).saved==0){
-				char save_to_extmem(_list->at(i));
+				DevList::save_to_extmem(&DevList::_list->at(i));
 			}
 
 			return i;
@@ -395,11 +397,11 @@ char set_state(char *full_id, StateEnum_TypeDef state){
 	if(strlen(full_id)!=FULL_ID_LENGTH) return 2;
 
 	// prohleda, jestli uz prvek v listu existuje
-	for(uint32_t i=0; i<_list->size(); i++){
+	for(uint32_t i=0; i<DevList::_list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
-		if(strncmp(_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
 			// nastavi mu state
-			_list->at(i).state = state;
+			DevList::_list->at(i).state = state;
 
 			return 0;
 		}
@@ -424,7 +426,7 @@ char set_state(uint16_t short_id, StateEnum_TypeDef state){
 	// pokud je list délky 5, můžu vrátit max index 4
 	if(DevList::_list->size()<=short_id) return 1;
 
-	DevList::_list->at(index).state = state;
+	DevList::_list->at(short_id).state = state;
 
 	return 0;
 }
@@ -574,7 +576,7 @@ void DevList::clear_list(){
 
 // protected funkce, kterou si devlist volá sám uvnitř
 // parametrem je struktura zařízení, co se má uložit do extmem
-static char save_to_extmem(device_item_struct *tmp_dev){
+char DevList::save_to_extmem(device_item_struct *tmp_dev){
 
 	#if DEVLIST_DEBUG_ENABLE
 	ByzanceLogger::debug("devlist: zarizeni %s se prave uklada do extmem\n", tmp_dev->full_id);
