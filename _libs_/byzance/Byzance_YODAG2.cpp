@@ -302,7 +302,7 @@ void Byzance::callback_tx_failed(void){
 }
 
 void Byzance::callback_new_device_found(char * pcFullID){
-	BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s\n\r", pcFullID);
+	BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s (0x%04X)\n\r", pcFullID, _dev_list->get_short_id(pcFullID));
 
 	// zareportuje do terminálu
 	ByzanceLogger::info(">>>>>>>> New Device %s\n", pcFullID);
