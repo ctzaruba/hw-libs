@@ -13,14 +13,13 @@ InterruptIn button(USER_BUTTON);
 
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-DevList *_devlist;
 ExtMem *_extmem;
 
 int main(int argc, char* argv[])
 {
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
-	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
+	ByzanceLogger::set_level(LOGGER_LEVEL_INFO);
 
     pc.baud(115200);
 
@@ -29,7 +28,7 @@ int main(int argc, char* argv[])
 
 	external_spiflash spi_settings;
 
-	spi_settings.speed	 		= 21000000;
+	spi_settings.speed	 		= 5250000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
 	spi_settings.memCap 		= 0x17;
@@ -53,27 +52,163 @@ int main(int argc, char* argv[])
 	DevList::init(_extmem);
 
 	char temp_fullid[25];
+	char *temp_fullid_ptr;
+
+	temp_fullid_ptr = temp_fullid;
+
 	int16_t short_id;
+	char rc = 0;
+
+	pc.printf("-------------\n");
+	pc.printf("DevList po nacteni\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+	}
+	pc.printf("-------------\n");
 
 	// because random is not so random
 	// generate some seed
 	srand(time(NULL));
 
-	for(uint32_t i = 0; i<10; i++){
+	pc.printf("Pridavame nasledujici zarizeni do flashky: \n");
+
+	for(uint32_t i = 0; i<3; i++){
 		// vygeneruje random fullid
 		sprintf(temp_fullid, "%08X%08X%08X", rand(), rand(), rand());
 
 		// prida do device
-		short_id = _devlist->add_device(temp_fullid, 1, (ItfEnum_TypeDef)i);
+		short_id = DevList::add_device(temp_fullid, 1, (ItfEnum_TypeDef)i);
 		if(short_id<0){
 			pc.printf("Add device %s error\n", temp_fullid);
 		} else {
-			pc.printf("New device %s short_id = %d\n", temp_fullid, short_id);
+			pc.printf("%03d = %s\n", short_id, temp_fullid);
 		}
 	}
 
-  while(true) {
-    ledSys = !ledSys;
-    wait_ms(200);    
-  }
+	pc.printf("-------------\n");
+	pc.printf("Znovu vypis celeho listu\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+	}
+	pc.printf("-------------\n");
+
+	temp_fullid_ptr = DevList::get_full_id(0);
+	pc.printf("Cislo nulteho zarizeni je: %s\n", temp_fullid_ptr);
+	DevList::remove_device(temp_fullid_ptr);
+	pc.printf("Nyni se melo odebrat.\n");
+
+	pc.printf("-------------\n");
+
+	pc.printf("Znovu vypis celeho listu\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
+
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+	}
+
+	pc.printf("-------------\n");
+
+	pc.printf("Nyni se cely devlist smaze rucne od zacatku. \n");
+	pc.printf("Trva to, protoze se zarizeni musi preindexovavat\n");
+
+	uint32_t cnt = 0;
+
+	while(DevList::list_length()){
+		rc = DevList::remove_device(DevList::get_full_id(0));
+		if(rc){
+			pc.printf("Chyba mazani (kod= %d)\n", rc);
+		} else {
+			pc.printf("Smazano %d zarizeni\n", cnt);
+		}
+		cnt++;
+	}
+
+	pc.printf("Po smazani:\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
+
+	pc.printf("-------------\n");
+
+	pc.printf("Zase si naplnim list do RAMky bez interfacu: \n");
+
+	for(uint32_t i = 0; i<5; i++){
+		// vygeneruje random fullid
+		sprintf(temp_fullid, "%08X%08X%08X", rand(), rand(), rand());
+
+		// prida do device
+		short_id = DevList::add_device(temp_fullid, 0);
+		if(short_id<0){
+			pc.printf("Add device %s error\n", temp_fullid);
+		} else {
+			pc.printf("%03d = %s\n", short_id, temp_fullid);
+		}
+	}
+
+	pc.printf("-------------\n");
+
+	pc.printf("Znovu vypis celeho listu:\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
+
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+	}
+
+	pc.printf("-------------\n");
+
+	pc.printf("Smazu prvni a posledni prvek\n");
+	pc.printf("prvni    = %s\n", DevList::get_full_id(0));
+	rc = DevList::remove_device(DevList::get_full_id(0));
+	if(rc){
+		pc.printf("Chyba mazani (kod= %d)\n", rc);
+	}
+	pc.printf("posledni = %s\n", DevList::get_full_id(DevList::list_length()-1));
+	rc = DevList::remove_device(DevList::get_full_id(DevList::list_length()-1));
+	if(rc){
+		pc.printf("Chyba mazani (kod= %d)\n", rc);
+	}
+
+	pc.printf("Prvni a posledni smazan.\n");
+
+	pc.printf("-------------\n");
+
+	pc.printf("Znovu vypis celeho listu\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
+
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+	}
+
+	pc.printf("-------------\n");
+
+	pc.printf("Cely list si vemu a ulozim do sebe samotneho, ale tentokrat s parametrem save a interface\n");
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		DevList::add_device(temp_fullid, 1, (ItfEnum_TypeDef)i);
+	}
+
+	pc.printf("-------------\n");
+
+	pc.printf("Znovu vypis celeho listu\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
+
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		pc.printf("%03d = %s, saved = %d, itf = %d\n", i, temp_fullid_ptr, DevList::get_itf(temp_fullid_ptr), DevList::is_saved(temp_fullid_ptr));
+	}
+
+	pc.printf("-------------\n");
+
+
+	pc.printf("Test done.\n");
+
+	while(true) {
+		ledSys = !ledSys;
+		wait_ms(200);
+	}
 }

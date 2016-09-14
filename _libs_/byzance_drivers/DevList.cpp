@@ -94,7 +94,7 @@ int16_t DevList::add_device(char *full_id, bool save, ItfEnum_TypeDef itf){
 	int16_t short_id = 0;
 
 #if DEVLIST_DEBUG_ENABLE
-	ByzanceLogger::debug("devlist: list size %d, max size=%d, capacity=%d\n", 	_list->size(), _list->max_size(), _list->capacity());
+	ByzanceLogger::debug("devlist: list size %d, max size=%d, capacity=%d\n", 	_list->size(), DEV_LIST_CAPACITY, _list->capacity());
 	wait_ms(20);
 #endif
 
@@ -104,6 +104,9 @@ int16_t DevList::add_device(char *full_id, bool save, ItfEnum_TypeDef itf){
 
 	// full_id není délky FULL_ID_LENGTH
 	if(strlen(full_id)!=FULL_ID_LENGTH) return -2;
+
+	// TODO: pokud je ve flashce víc zařízení než DEV_LIST_CAPACITY
+	// vyhodím chybu
 
 	/*
 	 * zařízení zatím v listu už existuje
@@ -473,11 +476,10 @@ bool DevList::is_saved(uint16_t short_id){
  * @brief	Remove device from list
  * @param	full_id		- pointer to
  * @retval	positive	- success
- * 			<=0			- failture
+ * 			==0			- ok
+ * 			!=0			- error code
  */
 char DevList::remove_device(char *full_id){
-
-	device_item_struct tmp_dev;
 
 	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
 	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
@@ -485,50 +487,29 @@ char DevList::remove_device(char *full_id){
 	// full_id není délky FULL_ID_LENGTH
 	if(strlen(full_id)!=FULL_ID_LENGTH) return -2;
 
-	// prohleda, jestli uz prvek v listu existuje
+	// smaze i-tý prvek z RAM, pokud tam je
 	for(uint32_t i=0; i<DevList::_list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strcmp(DevList::_list->at(i).full_id, full_id)==0){
-			// smaze i-tý prvek z RAM
-			DevList::_list->erase(DevList::_list->begin() + i);
-			return 1;
-		}
-	}
 
-	// todo: zarizeni se musi smazat i z extmem
-	// todo: extmem se prvni prohleda, jestli tam to zarizeni vubec je, aby se pripadne smazalo
-	// todo: vsechny zarizeni v extmem za timto zarizenim se musi preindexovat o jedno min
-
-	#if DEVLIST_DEBUG_ENABLE
-	ByzanceLogger::debug("devlist_counter=%d\n", DevList::_extmem_device_counter);
-	#endif
-
-	// nacte ulozene zarizeni z extmem
-	for(uint32_t i = 0; i<DevList::_extmem_device_counter; i++){
-		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-
-		// zarizeni nalezeno v extmem
-		if(strcmp(tmp_dev.full_id, full_id)==0){
-			// novy cyklus projede vsechny zarizeni od smazaneho dale a preindexuje je o 1 index min
-			for(uint32_t j = i; j<(DevList::_extmem_device_counter-1); j++){
-				// nacte j+1 device
-				DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + (j+1)*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-				DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + (j)*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-				#if DEVLIST_DEBUG_ENABLE
-				ByzanceLogger::debug("extmem posunuta z %d do %d\n", j+1, j);
-				#endif
+			char rc = 0;
+			// smaze i-tý prvek z FLASH, pokud tam je
+			if(DevList::_list->at(i).saved){
+				rc = DevList::remove_from_extmem(full_id);
+				if(rc) return -3;
 			}
 
-			DevList::_extmem_device_counter--;
+			// smaze i-tý prvek z RAM
+			DevList::_list->erase(DevList::_list->begin() + i);
 
-			#if DEVLIST_DEBUG_ENABLE
-			ByzanceLogger::debug("devlist_counter=%d\n", DevList::_extmem_device_counter);
-			#endif
+			return 0;
 
-			return 1;
+		} else {
+			return -4;
 		}
 	}
 
+	// zarizeni neexistovalo
 	return 0;
 }
     
@@ -553,7 +534,7 @@ uint32_t DevList::get_list_capacity(){
 }
 
 /**
- * @brief	Length of devlist
+ * @brief	Length of devlist saved in RAM
  * @param	none
  * @retval	length of devlist
  */
@@ -561,6 +542,19 @@ uint32_t DevList::list_length(){
 
 	return DevList::_list->size();
 }
+
+/**
+ * @brief	Docasna funkce pro kontrolu
+ * @param	none
+ * @retval	length of devlist
+ */
+uint32_t DevList::list_length_flash(){
+
+	DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+
+	return DevList::_extmem_device_counter;
+}
+
 
 
 /**
@@ -594,7 +588,7 @@ char DevList::save_to_extmem(device_item_struct *tmp_dev){
 	// pokud by tam nebylo, tak by se nenacetlo v konstruktoru, ale stejne
 
 	// alokuje do extmem novou polozku devlistu
-	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + DevList::_extmem_device_counter*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + DevList::_extmem_device_counter*sizeof(device_item_struct), tmp_dev, sizeof(device_item_struct));
 
 	#if DEVLIST_DEBUG_ENABLE
 	ByzanceLogger::debug("devlist: device %s saved to extmem\n", tmp_dev->full_id);
@@ -611,6 +605,77 @@ char DevList::save_to_extmem(device_item_struct *tmp_dev){
 	#endif
 
 	return DEVLIST_ERROR;
+}
+
+// protected funkce, kterou si devlist volá sám uvnitř
+// parametrem je struktura zařízení, co se má uložit do extmem
+// return 0==Ok
+// return !=0 neni ok
+
+char DevList::remove_from_extmem(char *full_id){
+
+	device_item_struct tmp_dev;
+
+	#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::info("devlist: ................\n");
+	ByzanceLogger::info("devlist: budu mazat z extmem zarizeni %s\n", full_id);
+
+	DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	ByzanceLogger::info("devlist: ve flashce jsou pred smazanim nasledujici %d zarizeni\n", DevList::_extmem_device_counter);
+	for(uint32_t k = 0; k<DevList::_extmem_device_counter; k++){
+		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + k*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+		ByzanceLogger::info("%03d - %s\n", k, tmp_dev.full_id);
+	}
+	#endif
+
+	// nacte ulozene zarizeni z extmem
+	for(uint32_t i = 0; i<DevList::_extmem_device_counter; i++){
+		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+
+		// zarizeni nalezeno v extmem
+		if(strcmp(tmp_dev.full_id, full_id)==0){
+
+			// aktualizuje se extmem device counter
+			DevList::_extmem_device_counter--;
+			DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+
+			uint32_t j = i;
+
+			// pokud je counter nenulovy (po smazani zbyl aspon jeden prvek)
+			// tak se nasledujici prvky preindexujou o jedno niz
+			while(j<DevList::_extmem_device_counter){
+				//ByzanceLogger::info("i=%d, j=%d\n", i, j);
+				// nacte j+1 device
+				DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + (j+1)*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+				DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + (j)*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+				#if DEVLIST_DEBUG_ENABLE
+				//ByzanceLogger::info("devlist: extmem posunuta z %d do %d\n", j+1, j);
+				#endif
+
+				j++;
+			}
+
+			#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::info("devlist: ve flashce jsou po smazani nasledujici %d zarizeni\n", DevList::_extmem_device_counter);
+			for(uint32_t k = 0; k<DevList::_extmem_device_counter; k++){
+				DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + k*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+				ByzanceLogger::info("%03d - %s\n", k, tmp_dev.full_id);
+			}
+			#endif
+
+			return 0;
+		} else {
+			#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::info("devlist: (%d) %s!=%s \n", i, tmp_dev.full_id, full_id);
+			#endif
+		}
+	}
+
+	#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::info("devlist: ve flashce se prvek %s nenasel \n", full_id);
+	#endif
+
+	return 0;
 }
 
 #endif /* defined(TARGET_BYZANCE_YODAG2) */

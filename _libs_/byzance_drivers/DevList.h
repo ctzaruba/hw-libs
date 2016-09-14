@@ -10,7 +10,7 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
 // enable or disable debug
-#define DEVLIST_DEBUG_ENABLE 		0
+#define DEVLIST_DEBUG_ENABLE 		1
 
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
@@ -105,7 +105,12 @@ class DevList{
 		static char					remove_device(char *full_id);
 		static uint32_t 			get_list_max_size();
 		static uint32_t 			get_list_capacity();
+
 		static uint32_t 			list_length();
+
+		// docasna testovaci funkce, nepouzivat
+		static uint32_t 			list_length_flash();
+
 		static void 				clear_list();
 
 		// interni vektor, do ktereho se ukladaji vsechna data
@@ -125,6 +130,9 @@ class DevList{
 
 		// protected funkce, kterou si devlist volá sám uvnitř
 		static char save_to_extmem(device_item_struct *tmp_dev);
+
+		// protected funkce, kterou si devlist volá sám uvnitř
+		static char remove_from_extmem(char *full_id);
 
 	private:
 
