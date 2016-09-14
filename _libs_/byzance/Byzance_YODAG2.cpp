@@ -35,7 +35,7 @@ char		*Byzance::_fullID;
 ExtMem		*Byzance::_extmem;
 PwmOut		*Byzance::_ledSys;
 uint8_t		Byzance::_led_sys_speed = 5;
-DevList		*Byzance::_dev_list;
+//DevList		*Byzance::_dev_list;
 Sender		*Byzance::_sender;
 
 float		Byzance::_led_sys_intensity;
@@ -109,7 +109,7 @@ void Byzance::init(){
 	/*
 	 * Device list
 	 */
-	_dev_list = new DevList(_extmem);
+	DevList::init(_extmem);
 
 
 
@@ -120,7 +120,7 @@ void Byzance::init(){
 	get_full_id(full_id);
 	Byzance::_fullID = full_id;
 
-	ByzanceWorker::init(Byzance::_extmem, Byzance::_dev_list);
+	ByzanceWorker::init(Byzance::_extmem);
 	ByzanceClient::init(Byzance::_extmem, Byzance::_fullID);
 
 
@@ -136,7 +136,7 @@ void Byzance::init(){
     _sender->attach_byzance_callback_overflow(callback_overflow);
     _sender->attach_byzance_callback_tx_failed(callback_tx_failed);
     _sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
-    _sender->attach_dev_list(_dev_list);
+    //_sender->attach_dev_list(_dev_list);
     _sender->init();
 }
 
@@ -305,10 +305,10 @@ void Byzance::callback_tx_failed(void){
 }
 
 void Byzance::callback_new_device_found(char * pcFullID){
-	BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s (0x%04X)\n\r", pcFullID, _dev_list->get_short_id(pcFullID));
+	BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s (0x%04X)\n\r", pcFullID, DevList::get_short_id(pcFullID));
 
 	// zareportuje do terminálu
-	ByzanceLogger::info(">>>>>>>> New Device %s (0x%04X)\n", pcFullID, _dev_list->get_short_id(pcFullID));
+	ByzanceLogger::info(">>>>>>>> New Device %s (0x%04X)\n", pcFullID, DevList::get_short_id(pcFullID));
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object json_object_outcomming;

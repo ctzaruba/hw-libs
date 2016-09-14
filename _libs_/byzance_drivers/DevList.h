@@ -5,6 +5,8 @@
  *      Author: Viktor, Martin
  */
 
+#if defined(TARGET_BYZANCE_YODAG2)
+
 #ifndef BYZANCE_DEVLIST_H_
 #define BYZANCE_DEVLIST_H_
 
@@ -14,10 +16,11 @@
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
-
-
 #include "mbed.h"
-#include "ExtMem.h"
+
+#include "byzance.h"
+
+//#include "ExtMem.h"
 #include "extmem_config.h"
 #include <vector>
 
@@ -25,15 +28,37 @@
 	#include "ByzanceLogger.h"
 #endif
 
+typedef enum
+{
+	ITF_UNKNOWN = 0x00,
+	ITF_NRF		= 0x01,
+	ITF_RS485 	= 0x02,
+	ITF_ERROR	= 0xFF
+} ItfEnum_TypeDef;
 
 typedef enum
 {
-	ITF_NRF		= 0x01,
-	ITF_RS485 	= 0x02,
-	ITF_ERR 	= 0xFF
-} ItfEnum_TypeDef;
+	STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav
+	STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno
+	STATE_ALIVE  		= 0x02, // existuje, ale ještě není enumerováno
+	STATE_ENUMERATED	= 0x03,	// je enumerováno a normálně žije
+	STATE_TIMEOUT		= 0x04, // několikrát neodpovědělo, ale ještě není prohlášeno za mrtvé
+	STATE_DEAD			= 0x05, // prohlášeno za mrtvé
+	STATE_ERROR			= 0x06	// error
+} StateEnum_TypeDef;
 
+typedef enum
+{
+	DEVLIST_OK			= 0x00, // vše ok
+	DEVLIST_REINIT		= 0x01, // snažím se inicializovat už inicializovaný devlist
+	DEVLIST_NOT_INIT	= 0x02, // list nebyl inicializovaný a něco po něm chcu
+	DEVLIST_FULL		= 0x03, // devlist je plný
+	DEVLIST_EMPTY  		= 0x04, // devlist je prázdný
+	DEVLIST_OVERFLOW	= 0x05, // devlist overflow - může nastat v případě chyby externí paměti
+	DEVLIST_ERROR		= 0xFF
+} DevList_TypeDef;
 
+class ExtMem;
 
 struct device_item_struct {
    char				full_id[FULL_ID_LENGTH + 1];	// ASCII full id
@@ -46,33 +71,51 @@ struct device_item_struct {
    char				dummy3;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
 };
 
-#if defined(TARGET_BYZANCE_YODAG2)
-
-
 class DevList{
 
 	public:
   
-		DevList(ExtMem *extmem);
-		~DevList() {};
+		// inicializace devlistu
+		static char 				init(ExtMem *extmem);
 
-		static int16_t			add_device(char *full_id, bool save, ItfEnum_TypeDef itf = ITF_ERR);
-		static int16_t			get_short_id(const  char *full_id);
-		static char*			get_full_id(uint16_t short_id);
-		static ItfEnum_TypeDef	get_itf(const char *full_id);
-		static char* 			get_full_id_at_index(uint32_t index);
-		static char				remove_device(char *full_id);
-		static bool				exist(char *full_id);
-		static bool				exist(uint16_t short_id);
-		static bool				is_saved(char *full_id);
-		static bool				is_saved(uint16_t short_id);
+		// přidání zařízení
+		static int16_t				add_device(char *full_id, bool save, ItfEnum_TypeDef itf = ITF_UNKNOWN);
 
-		static uint32_t 		get_list_max_size();
-		static uint32_t 		get_list_capacity();
-		static uint32_t 		list_length();
-		static void 			clear_list();
+		// zjištění, jestli zařízení existuje podle full nebo short id
+		static bool					exist(char *full_id);
+		static bool					exist(uint16_t short_id);
+
+		// zjištění full nebo short id
+		static int16_t				get_short_id(const  char *full_id);
+		static char*				get_full_id(uint16_t short_id);
+
+		// zjištění interface podle full nebo short id
+		static ItfEnum_TypeDef		get_itf(const char *full_id);
+		static ItfEnum_TypeDef		get_itf(uint16_t short_id);
+
+		// zjištění stavu podle full id nebo short id
+		static StateEnum_TypeDef	get_state(char *full_id);
+		static StateEnum_TypeDef	get_state(uint16_t short_id);
+
+		// nastavení stavu podle full id nebo short id
+		static char					set_state(char *full_id, StateEnum_TypeDef state);
+		static char					set_state(uint16_t short_id, StateEnum_TypeDef state);
+
+		// zjištění, jestli je uložený podle full nebo short id
+		static bool					is_saved(char *full_id);
+		static bool					is_saved(uint16_t short_id);
+
+		static char* 				get_full_id_at_index(uint32_t index);
+		static char					remove_device(char *full_id);
+		static uint32_t 			get_list_max_size();
+		static uint32_t 			get_list_capacity();
+		static uint32_t 			list_length();
+		static void 				clear_list();
 
 	protected:
+
+		// proměnná, co kontroluje, jestli je devlist inicializovaný
+		static bool _initialized;
 
 		// interni vektor, do ktereho se ukladaji vsechna data
 		static vector<device_item_struct> *_list;
@@ -82,8 +125,17 @@ class DevList{
 
 		// pocitadlo, kolik platnych zarizeni je ulozeno v externi pameti
 		static uint32_t _extmem_device_counter;
+
+		// protected funkce, kterou si devlist volá sám uvnitř
+		static char save_to_extmem(device_item_struct *tmp_dev);
+
+	private:
+
+		// konstruktor a destruktor jsou privátní, protože celá třída je statická
+		DevList() {};
+		~DevList() {};
 };
 
-#endif /* TARGET_BYZANCE_YODAG2 */
-
 #endif /* BYZANCE_DEVLIST_H_ */
+
+#endif /* TARGET_BYZANCE_YODAG2 */

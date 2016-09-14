@@ -8,12 +8,11 @@
 #ifndef BYZANCE_PROTOCOLPLUS_H_
 #define BYZANCE_PROTOCOLPLUS_H_
 
+#include "DevList.h"
 #include "byzance.h"
 #include "ProtocolBase.h"
-#include "DevList.h"
 #include "IntMem.h"
 #include "intmem_config.h"
-
 
 
 #define	ID_REPEAT_PERIOD	((int32_t)2500)		// Casova zakladna pro opakovani vymeny ID.
@@ -76,7 +75,7 @@ protected:
     Callback<void(void)> 	_sender_callback_tx_failed;
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	DevList					*_p_dev_list;
+	//DevList					*_p_dev_list;
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
@@ -122,9 +121,11 @@ public:
 		_bus->attach_ext_mem(ext_mem);
 	}
 
+	/*
 	void attach_dev_list(DevList * dev_list){
 		_p_dev_list = dev_list;
 	}
+	*/
 
 	uint8_t send_bin(uint32_t binary_len, int16_t short_id){
 		return _bus->send_bin(binary_len, short_id);
@@ -416,7 +417,7 @@ public:
 				_psID->pcID[FULL_ID_LENGTH ] = '\0';
 
 				// Prihodim device do listu a ziskam short ID.
-				_psID->sShortID = _p_dev_list->add_device((char *) _psID->pcID, false, _my_itf);
+				_psID->sShortID = DevList::add_device((char *) _psID->pcID, false, _my_itf);
 				PROT_PLUS("[YODA] Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
 				// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
@@ -473,7 +474,7 @@ public:
 						PROT_PLUS("Nesedi overovane full ID, zahazuju data (!= 1pckt), i=%d, tj:\n", i);
 						PROT_PLUS("get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
 
-						_p_dev_list->remove_device((char *) _psID->pcID);	// Odeberu drive pridany device
+						DevList::remove_device((char *) _psID->pcID);	// Odeberu drive pridany device
 						return;
 					}
 				}

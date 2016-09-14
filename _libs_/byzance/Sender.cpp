@@ -16,8 +16,10 @@ Sender::Sender(ExtMem * ext_mem){
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 
+	/*
 	_plus_rs485->attach_dev_list(_p_dev_list);
 	_plus_nrf->attach_dev_list(_p_dev_list);
+	*/
 
 	_plus_rs485->attach_ext_mem(ext_mem);
 	_plus_nrf->attach_ext_mem(ext_mem);
@@ -243,7 +245,7 @@ void Sender::buffer_processing(void){
 			msg_itf = _p_dev_list->get_itf(device_full_id.c_str());
 
 			// Pokud vycteni FULL ID hodilo chybu, nevim, kam zpravu poslat a zahodim ji.
-			if((msg_itf == ITF_ERR)) {
+			if((msg_itf == ITF_ERROR)) {
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] msg_itf == ITF_ERR, msg zahozena\n");
 				return;	// Kaslat na to.

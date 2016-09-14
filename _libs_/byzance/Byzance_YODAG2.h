@@ -85,7 +85,7 @@ class Byzance {
     static char			*_macAddress;
     static char			*_fullID;
     static ExtMem		*_extmem;
-    static DevList		*_dev_list;
+    //static DevList		*_dev_list;
     static Sender 		*_sender;
 
     /*

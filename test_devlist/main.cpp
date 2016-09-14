@@ -50,7 +50,7 @@ int main(int argc, char* argv[])
 
 	pc.printf("DevList test\n");
 
-	_devlist = new DevList(_extmem);
+	DevList::init(_extmem);
 
 	char temp_fullid[25];
 	int16_t short_id;
