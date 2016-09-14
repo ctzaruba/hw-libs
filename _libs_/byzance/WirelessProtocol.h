@@ -14,7 +14,7 @@
 #include "ProtocolTimeout.h"
 #include "WirelessPckt.h"
 #include "ProtocolBase.h"
-#include "extmem.h"
+#include "ExtMem.h"
 #include "extmem_config.h"
 
 

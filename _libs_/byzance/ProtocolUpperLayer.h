@@ -17,7 +17,7 @@
 #include "DevList.h"
 #include "IntMem.h"
 #include "intmem_config.h"
-#include "extmem.h"
+#include "ExtMem.h"
 #include "extmem_config.h"
 #include "support_functions.h"
 

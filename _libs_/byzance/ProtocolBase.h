@@ -20,7 +20,7 @@
 #include "ProtocolTimeout.h"
 #include "ProtocolBasePcktBuff.h"
 #if defined(TARGET_BYZANCE_YODAG2)
-#include "extmem.h"
+#include "ExtMem.h"
 #include "extmem_config.h"
 #endif
 
