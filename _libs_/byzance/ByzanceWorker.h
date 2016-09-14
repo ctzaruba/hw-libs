@@ -38,7 +38,7 @@ class ByzanceWorker{
 	public:
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-			static void init(ExtMem* extmem, DevList *devlist);
+			static void init(ExtMem* extmem);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 			static void init(IntMem* intmem, Sender *sender);
 		#else
@@ -51,7 +51,6 @@ class ByzanceWorker{
 
 		#if defined(TARGET_BYZANCE_YODAG2)
 			static ExtMem	*_extmem;
-			static DevList	*_devlist;
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 			static IntMem *_intmem;
 			static Sender *_sender;

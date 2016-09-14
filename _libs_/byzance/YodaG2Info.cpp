@@ -3,11 +3,9 @@
 #include "YodaG2Info.h"
 
 ExtMem *YodaG2Info::_extmem;
-DevList *YodaG2Info::_devlist;
 
-void YodaG2Info::init(ExtMem *extmem, DevList *devlist){
+void YodaG2Info::init(ExtMem *extmem){
 	_extmem = extmem;
-	_devlist = devlist;
 }
 
 char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
@@ -90,9 +88,9 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		ByzanceLogger::info("info: device_counter\n");
 
-		ByzanceLogger::debug("info: device_counter = %u", (unsigned int)YodaG2Info::_devlist->list_length());
+		ByzanceLogger::debug("info: device_counter = %u", (unsigned int)DevList::list_length());
 
-		json_object_outcomming["device_counter"] = picojson::value((double)(YodaG2Info::_devlist->list_length()));
+		json_object_outcomming["device_counter"] = picojson::value((double)(DevList::list_length()));
 
 		return INFO_OK;
 

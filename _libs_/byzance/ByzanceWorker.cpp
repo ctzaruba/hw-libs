@@ -3,16 +3,14 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
 ExtMem *ByzanceWorker::_extmem;
-DevList *ByzanceWorker::_devlist;
 
-void ByzanceWorker::init(ExtMem* extmem, DevList *devlist){
+void ByzanceWorker::init(ExtMem* extmem){
 
 	ByzanceWorker::_extmem = extmem;
-	ByzanceWorker::_devlist = devlist;
 
-	YodaG2Commands::init(extmem, devlist);
-	YodaG2Settings::init(extmem, devlist);
-	YodaG2Info::init(extmem, devlist);
+	YodaG2Commands::init(extmem);
+	YodaG2Settings::init(extmem);
+	YodaG2Info::init(extmem);
 }
 
 #elif defined (TARGET_BYZANCE_BUSKITG2) || defined (TARGET_BYZANCE_WRLSKITG2)

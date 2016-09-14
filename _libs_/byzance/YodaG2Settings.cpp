@@ -3,11 +3,9 @@
 #include "YodaG2Settings.h"
 
 ExtMem *YodaG2Settings::_extmem;
-DevList *YodaG2Settings::_devlist;
 
-void YodaG2Settings::init(ExtMem *extmem, DevList *devlist){
+void YodaG2Settings::init(ExtMem *extmem){
 	_extmem = extmem;
-	_devlist = devlist;
 }
 
 char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
