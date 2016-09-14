@@ -37,6 +37,8 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 void ButtonExecute(){
 	uint32_t uiLen = 20;
+	ItfEnum_TypeDef temp_it;
+
 	ledRed = !ledRed;
 	wait_ms(250);
 	pc.printf((const char*)"Button pressed.\n\r");
@@ -46,7 +48,8 @@ void ButtonExecute(){
 	pc.printf("Device list length = %d\n", Byzance::_dev_list->list_length());
 
 	for(uint8_t i = 0; i < Byzance::_dev_list->list_length(); i++){
-		pc.printf("[%2d] 0x%04X   %s\n", i, Byzance::_dev_list->get_short_id(Byzance::_dev_list->get_full_id_at_index(i)), Byzance::_dev_list->get_full_id_at_index(i));
+		temp_it = Byzance::_dev_list->get_itf(Byzance::_dev_list->get_full_id_at_index(i)) ;
+		pc.printf("[%2d] 0x%04X   %s    %s\n", i, Byzance::_dev_list->get_short_id(Byzance::_dev_list->get_full_id_at_index(i)), Byzance::_dev_list->get_full_id_at_index(i),  temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 	}
 	pc.printf("-------------\n");
 
