@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)8
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)9
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -701,19 +701,18 @@ void bootloader_end(){
 
 void set_of_commands(){
 
-	char mqttIP[4];
-	uint32_t mqttPort = 0;
+	uint32_t tmp32;
 
 	// help
 	if (strncmp(serialCmd, "help", 4) == 0){
 		pc.printf("*** available commands ***\n");
 		pc.printf("help\n");
-		pc.printf("set_normal_mqtt_ip=[addr in format xxx.xxx.xxx.xxx]\n");
-		pc.printf("get_normal_mqtt_ip\n");
+		pc.printf("set_normal_mqtt_hosname=[ip addr or url]\n");
+		pc.printf("get_normal_mqtt_hostname\n");
 		pc.printf("set_normal_mqtt_port=[x]\n");
 		pc.printf("get_normal_mqtt_port\n");
-		pc.printf("set_backup_mqtt_ip=[addr in format xxx.xxx.xxx.xxx]\n");
-		pc.printf("get_backup_mqtt_ip\n");
+		pc.printf("set_backup_mqtt_hostname=[ip addr or url]\n");
+		pc.printf("get_backup_mqtt_hostname\n");
 		pc.printf("set_backup_mqtt_port=[x]\n");
 		pc.printf("get_backup_mqtt_port\n");
 		pc.printf("set_normal_mqtt_username=[x]; max 63 chars\n");
@@ -724,6 +723,10 @@ void set_of_commands(){
 		pc.printf("get_normal_mqtt_password\n");
 		pc.printf("get_backup_mqtt_username\n");
 		pc.printf("get_backup_mqtt_password\n");
+		pc.printf("set_wifi_ssid=\n");
+		pc.printf("get_wifi_ssid\n");
+		pc.printf("set_wifi_password=\n");
+		pc.printf("get_wifi_password=\n");
 		pc.printf("clear_devlist_counter\n");
 		pc.printf("get_devlist_counter\n");
 		pc.printf("get_devlist_list\n");
@@ -739,32 +742,23 @@ void set_of_commands(){
 		pc.printf("restart\n");
 		pc.printf("========================\n");
 
-	// sets mqtt normal broker ip address
-	// adress is expected in format XXX.XXX.XXX.XXX (pad with leading zeros); len = 15
-	} else if(strncmp(serialCmd, "set_normal_mqtt_ip=", 19) == 0){
+	// sets mqtt normal broker hostname
+	} else if(strncmp(serialCmd, "set_normal_mqtt_hostname=", 25) == 0){
 
-		if(serialCmdLen!=(19+15)){
-			pc.printf("Wrong IP size, try pad number with leading zeros\n");
-			pc.printf("========================\n");
-		} else {
-			strncpy(tmpBuffer, serialCmd+19, (serialCmdLen-19));
-			tmpBuffer[(serialCmdLen-19)] = '\0'; // terminační nula
-			mqttIP[0] = (tmpBuffer[0]-0x30)*100 + (tmpBuffer[1]-0x30)*10 + tmpBuffer[2]-0x30;
-			mqttIP[1] = (tmpBuffer[4]-0x30)*100 + (tmpBuffer[5]-0x30)*10 + tmpBuffer[6]-0x30;
-			mqttIP[2] = (tmpBuffer[8]-0x30)*100 + (tmpBuffer[9]-0x30)*10 + tmpBuffer[10]-0x30;
-			mqttIP[3] = (tmpBuffer[12]-0x30)*100 + (tmpBuffer[13]-0x30)*10 + tmpBuffer[14]-0x30;
-			pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+		strncpy(tmpBuffer, serialCmd+25, (serialCmdLen-25));
+		tmpBuffer[(serialCmdLen-25)] = '\0'; // terminační nula
 
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
-			pc.printf("mqttip save succesfull\n");
-			pc.printf("========================\n");
-		}
+		pc.printf("mqtt_hostname=%s\n", tmpBuffer);
+
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+		pc.printf("normal_mqtt_hostname save succesfull\n");
+		pc.printf("========================\n");
 
 	// prints mqtt broker ip address
-	} else if(strncmp(serialCmd, "get_normal_mqtt_ip", 18) == 0){
+	} else if(strncmp(serialCmd, "get_normal_mqtt_hostname", 24) == 0){
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
-		pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+		pc.printf("normal_mqtt_hostname=%s\n", tmpBuffer);
 		pc.printf("========================\n");
 
 	// mqtt port is expected as a number
@@ -772,46 +766,37 @@ void set_of_commands(){
 
 		strncpy(tmpBuffer, serialCmd+21, (serialCmdLen-21));
 		tmpBuffer[(serialCmdLen-21)] = '\0'; // terminační nula
-		mqttPort = atoi(tmpBuffer);
-		pc.printf("mqttport=%d\n", mqttPort);
+		tmp32 = atoi(tmpBuffer);
+		pc.printf("normal_mqtt_port=%d\n", tmp32);
 
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
-		pc.printf("mqttport save succesfull\n");
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		pc.printf("normal_mqtt_port save succesfull\n");
 		pc.printf("========================\n");
 
 	// shows saved mqtt port
 	} else if(strncmp(serialCmd, "get_normal_mqtt_port", 20) == 0){
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
-		pc.printf("mqttport=%d\n", mqttPort);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		pc.printf("normal_mqtt_port=%d\n", tmp32);
 		pc.printf("========================\n");
 
-	// sets mqtt normal broker ip address
-	// adress is expected in format XXX.XXX.XXX.XXX (pad with leading zeros); len = 15
-	} else if(strncmp(serialCmd, "set_backup_mqtt_ip=", 19) == 0){
+	// sets mqtt normal broker hostname
+	} else if(strncmp(serialCmd, "set_backup_mqtt_hostname=", 25) == 0){
 
-		if(serialCmdLen!=(19+15)){
-			pc.printf("Wrong IP size, try pad number with leading zeros\n");
-			pc.printf("========================\n");
-		} else {
-			strncpy(tmpBuffer, serialCmd+19, (serialCmdLen-19));
-			tmpBuffer[(serialCmdLen-19)] = '\0'; // terminační nula
-			mqttIP[0] = (tmpBuffer[0]-0x30)*100 + (tmpBuffer[1]-0x30)*10 + tmpBuffer[2]-0x30;
-			mqttIP[1] = (tmpBuffer[4]-0x30)*100 + (tmpBuffer[5]-0x30)*10 + tmpBuffer[6]-0x30;
-			mqttIP[2] = (tmpBuffer[8]-0x30)*100 + (tmpBuffer[9]-0x30)*10 + tmpBuffer[10]-0x30;
-			mqttIP[3] = (tmpBuffer[12]-0x30)*100 + (tmpBuffer[13]-0x30)*10 + tmpBuffer[14]-0x30;
-			pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+		strncpy(tmpBuffer, serialCmd+25, (serialCmdLen-25));
+		tmpBuffer[(serialCmdLen-25)] = '\0'; // terminační nula
 
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_IP);
-			pc.printf("mqttip save succesfull\n");
-			pc.printf("========================\n");
-		}
+		pc.printf("backup_mqtt_hostname=%s\n", tmpBuffer);
+
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
+		pc.printf("backup_mqtt_hostname save succesfull\n");
+		pc.printf("========================\n");
 
 	// prints mqtt broker ip address
-	} else if(strncmp(serialCmd, "get_backup_mqtt_ip", 18) == 0){
+	} else if(strncmp(serialCmd, "get_backup_mqtt_hostname", 18) == 0){
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_IP);
-		pc.printf("mqttip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
+		pc.printf("backup_mqtt_hostname=%s\n", tmpBuffer);
 		pc.printf("========================\n");
 
 	// mqtt port is expected as a number
@@ -819,26 +804,26 @@ void set_of_commands(){
 
 		strncpy(tmpBuffer, serialCmd+21, (serialCmdLen-21));
 		tmpBuffer[(serialCmdLen-21)] = '\0'; // terminační nula
-		mqttPort = atoi(tmpBuffer);
-		pc.printf("mqttport=%d\n", mqttPort);
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
-		pc.printf("mqttport save succesfull\n");
+		tmp32 = atoi(tmpBuffer);
+		pc.printf("backup_mqtt_port=%d\n", tmp32);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+		pc.printf("backup_mqtt_port save succesfull\n");
 		pc.printf("========================\n");
 
 	// shows saved mqtt port
 	} else if(strncmp(serialCmd, "get_backup_mqtt_port", 20) == 0){
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
-		pc.printf("mqttport=%d\n", mqttPort);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+		pc.printf("backup_mqtt_port=%d\n", tmp32);
 		pc.printf("========================\n");
 
 	// mqtt normal broker username, max 63 chars
 	} else if (strncmp(serialCmd, "set_normal_mqtt_username=", 25) == 0) {
 		strncpy(tmpBuffer, serialCmd+25, (serialCmdLen-25));
 		tmpBuffer[(serialCmdLen-25)] = '\0'; // terminační nula
-		pc.printf("username=%s\n", tmpBuffer);
+		pc.printf("normal_mqtt_username=%s\n", tmpBuffer);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
-		pc.printf("username save succesfull\n");
+		pc.printf("normal_mqtt_username save succesfull\n");
 		pc.printf("========================\n");
 
 	// mqtt normal broker username, max 63 chars
@@ -846,9 +831,9 @@ void set_of_commands(){
 
 		strncpy(tmpBuffer, serialCmd+25, (serialCmdLen-25));
 		tmpBuffer[(serialCmdLen-25)] = '\0'; // terminační nula
-		pc.printf("password=%s\n", tmpBuffer);
+		pc.printf("normal_mqtt_password=%s\n", tmpBuffer);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
-		pc.printf("password save succesfull\n");
+		pc.printf("normal_mqtt_password save succesfull\n");
 		pc.printf("========================\n");
 
 	// mqtt backup broker username, max 63 chars
@@ -856,9 +841,9 @@ void set_of_commands(){
 
 		strncpy(tmpBuffer, serialCmd+25, (serialCmdLen-25));
 		tmpBuffer[(serialCmdLen-25)] = '\0'; // terminační nula
-		pc.printf("username=%s\n", tmpBuffer);
+		pc.printf("backup_mqtt_username=%s\n", tmpBuffer);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
-		pc.printf("username save succesfull\n");
+		pc.printf("backup_mqtt_username save succesfull\n");
 		pc.printf("========================\n");
 
 	// mqtt backup broker username, max 63 chars
@@ -866,37 +851,75 @@ void set_of_commands(){
 
 		strncpy(tmpBuffer, serialCmd+25, (serialCmdLen-25));
 		tmpBuffer[(serialCmdLen-25)] = '\0'; // terminační nula
-		pc.printf("password=%s\n", tmpBuffer);
+		pc.printf("backup_mqtt_password=%s\n", tmpBuffer);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
-		pc.printf("password save succesfull\n");
+		pc.printf("backup_mqtt_password save succesfull\n");
 		pc.printf("========================\n");
 
 	// mqtt normal broker username, max 63 chars
 	} else if (strncmp(serialCmd, "get_normal_mqtt_username=", 24) == 0) {
 
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
-		pc.printf("username=%s\n", tmpBuffer);
+		pc.printf("normal_mqtt_username=%s\n", tmpBuffer);
 		pc.printf("========================\n");
 
 	// mqtt normal broker password, max 63 chars
 	} else if (strncmp(serialCmd, "get_normal_mqtt_password=", 24) == 0) {
 
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
-		pc.printf("password=%s\n", tmpBuffer);
+		pc.printf("normal_mqtt_password=%s\n", tmpBuffer);
 		pc.printf("========================\n");
 
 	// mqtt backup broker username, max 63 chars
 	} else if (strncmp(serialCmd, "get_backup_mqtt_username=", 24) == 0) {
 
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
-		pc.printf("username=%s\n", tmpBuffer);
+		pc.printf("backup_mqtt_username=%s\n", tmpBuffer);
 		pc.printf("========================\n");
 
 	// mqtt backup broker password, max 63 chars
 	} else if (strncmp(serialCmd, "get_backup_mqtt_password=", 24) == 0) {
 
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
-		pc.printf("password=%s\n", tmpBuffer);
+		pc.printf("backup_mqtt_password=%s\n", tmpBuffer);
+		pc.printf("========================\n");
+
+	// wifi ssid
+	} else if (strncmp(serialCmd, "set_wifi_ssid=", 14) == 0) {
+
+		strncpy(tmpBuffer, serialCmd+14, (serialCmdLen-14));
+		tmpBuffer[(serialCmdLen-14)] = '\0'; // terminační nula
+		pc.printf("wifi_ssid=%s\n", tmpBuffer);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &tmpBuffer, EXTMEM_SIZEOF_WIFI_SSID);
+		pc.printf("wifi_ssid save succesfull\n");
+
+		pc.printf("========================\n");
+
+	// wifi ssid
+	} else if (strncmp(serialCmd, "get_wifi_ssid", 13) == 0) {
+
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &tmpBuffer, EXTMEM_SIZEOF_WIFI_SSID);
+		pc.printf("wifi_ssid=%s\n", tmpBuffer);
+
+		pc.printf("========================\n");
+
+	// wifi password
+	} else if (strncmp(serialCmd, "set_wifi_password=", 18) == 0) {
+
+		strncpy(tmpBuffer, serialCmd+18, (serialCmdLen-18));
+		tmpBuffer[(serialCmdLen-18)] = '\0'; // terminační nula
+		pc.printf("wifi_password=%s\n", tmpBuffer);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+		pc.printf("wifi_password save succesfull\n");
+
+		pc.printf("========================\n");
+
+	// wifi password
+	} else if (strncmp(serialCmd, "get_wifi_password", 17) == 0) {
+
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+		pc.printf("wifi_password=%s\n", tmpBuffer);
+
 		pc.printf("========================\n");
 
 	// clear device list counter stored in extmem
@@ -926,14 +949,13 @@ void set_of_commands(){
 			// vypise ulozene zarizeni z extmem
 			for(uint32_t i = 0; i<cnt; i++){
 				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-				pc.printf(" * (%03d) %s, itf=%d, saved=%d, state=%d, timeout_cnt = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+				pc.printf("(%03d) %s, itf=%d, saved=%d, state=%d, timeout_cnt = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
 			}
 		}
 		pc.printf("========================\n");
 
 	// set bootloader report
 	} else if (strncmp(serialCmd, "set_bootloader_report=", 22) == 0) {
-		uint32_t tmp32;
 		strncpy(tmpBuffer, serialCmd+22, (serialCmdLen-22));
 		tmpBuffer[(serialCmdLen-22)] = '\0'; // terminační nula
 		tmp32 = atoi(tmpBuffer);
@@ -943,7 +965,7 @@ void set_of_commands(){
 
 	// get bootloader report
 	} else if (strncmp(serialCmd, "get_bootloader_report", 21) == 0) {
-		uint32_t tmp32;
+
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
 		pc.printf("bootloader_report=%d\n", tmp32);
 		pc.printf("========================\n");
@@ -1004,14 +1026,14 @@ void set_of_commands(){
 	// list of all settings
 	} else if (strncmp(serialCmd, "get_list", 8) == 0){
 		pc.printf("List of settings:\n");
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP);
-		pc.printf("normal_mqtt_ip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
-		pc.printf("normal_mqtt_port=%d\n", mqttPort);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_IP, mqttIP, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_IP);
-		pc.printf("backup_mqtt_ip=%03d.%03d.%03d.%03d\n", mqttIP[0], mqttIP[1], mqttIP[2], mqttIP[3]);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &mqttPort, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
-		pc.printf("backup_mqtt_port=%d\n", mqttPort);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+		pc.printf("normal_mqtt_hostname=%s\n", tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		pc.printf("normal_mqtt_port=%d\n", tmp32);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+		pc.printf("backup_mqtt_hostname=%s\n", tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+		pc.printf("backup_mqtt_port=%d\n", tmp32);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
 		pc.printf("normal_mqtt_username=%s\n", tmpBuffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
@@ -1020,6 +1042,10 @@ void set_of_commands(){
 		pc.printf("backup_mqtt_username=%s\n", tmpBuffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
 		pc.printf("backup_mqtt_password=%s\n", tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &tmpBuffer, EXTMEM_SIZEOF_WIFI_SSID);
+		pc.printf("wifi_ssid=%s\n", tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+		pc.printf("wifi_password=%s\n", tmpBuffer);
 		uint32_t cnt = 0;
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 		pc.printf("devlist_counter = %d\n", cnt);
@@ -1031,9 +1057,11 @@ void set_of_commands(){
 			// vypise ulozene zarizeni z extmem
 			for(uint32_t i = 0; i<cnt; i++){
 				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-				pc.printf(" * (%03d) %s, itf=%d, saved=%d, state=%d, timeout_cnt = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+				pc.printf("(%03d) %s, itf=%d, saved=%d, state=%d, timeout_cnt = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
 			}
 		}
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
+		pc.printf("bootloader_report=%s\n", tmp32);
 		char mac_addr[64];
 		get_mac_address(mac_addr);
 		pc.printf("mac=%s\n", mac_addr);
