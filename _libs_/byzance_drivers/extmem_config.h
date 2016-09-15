@@ -263,17 +263,24 @@ melo by to byt do 32 znaku, zatim radsi pouzijeme 128
 #define EXTMEM_SIZEOF_WIFI_SSID					(uint32_t)128
 
 /*
+WIFI USERNAME
+melo by to byt do 64 znaku, zatim radsi pouzijeme 128
+*/
+#define EXTMEM_OFFSET_WIFI_USERNAME				(uint32_t)2240
+#define EXTMEM_SIZEOF_WIFI_USERNAME				(uint32_t)128
+
+/*
 WIFI PASSWORD
 melo by to byt do 64 znaku, zatim radsi pouzijeme 128
 */
-#define EXTMEM_OFFSET_WIFI_PASSWORD				(uint32_t)2240
+#define EXTMEM_OFFSET_WIFI_PASSWORD				(uint32_t)2368
 #define EXTMEM_SIZEOF_WIFI_PASSWORD				(uint32_t)128
 
 /*
  *
  *
  *
- * mezi adresou 1216+128 a adresou 4096 budou volne byty pro budouci vyuziti
+ * mezi adresou 2368+128 a adresou 4096 budou volne byty pro budouci vyuziti
  *
  *
  *

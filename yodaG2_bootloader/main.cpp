@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)9
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)10
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -111,7 +111,7 @@ BootloaderMode_TypeDef mode;
 
 char serialCmd[128];
 int	serialCmdLen = 0;
-char tmpBuffer[128];
+char tmpBuffer[256];
 volatile char incommingData = 0;
 char c = 0;
 int  cCnt = 0;
@@ -725,8 +725,10 @@ void set_of_commands(){
 		pc.printf("get_backup_mqtt_password\n");
 		pc.printf("set_wifi_ssid=\n");
 		pc.printf("get_wifi_ssid\n");
+		pc.printf("set_wifi_username=\n");
+		pc.printf("get_wifi_username\n");
 		pc.printf("set_wifi_password=\n");
-		pc.printf("get_wifi_password=\n");
+		pc.printf("get_wifi_password\n");
 		pc.printf("clear_devlist_counter\n");
 		pc.printf("get_devlist_counter\n");
 		pc.printf("get_devlist_list\n");
@@ -903,6 +905,25 @@ void set_of_commands(){
 
 		pc.printf("========================\n");
 
+	// wifi username
+	} else if (strncmp(serialCmd, "set_wifi_username=", 18) == 0) {
+
+		strncpy(tmpBuffer, serialCmd+18, (serialCmdLen-18));
+		tmpBuffer[(serialCmdLen-18)] = '\0'; // terminační nula
+		pc.printf("wifi_username=%s\n", tmpBuffer);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_WIFI_USERNAME);
+		pc.printf("wifi_username save succesfull\n");
+
+		pc.printf("========================\n");
+
+	// wifi username
+	} else if (strncmp(serialCmd, "get_wifi_username", 17) == 0) {
+
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_WIFI_USERNAME);
+		pc.printf("wifi_username=%s\n", tmpBuffer);
+
+		pc.printf("========================\n");
+
 	// wifi password
 	} else if (strncmp(serialCmd, "set_wifi_password=", 18) == 0) {
 
@@ -1044,6 +1065,8 @@ void set_of_commands(){
 		pc.printf("backup_mqtt_password=%s\n", tmpBuffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &tmpBuffer, EXTMEM_SIZEOF_WIFI_SSID);
 		pc.printf("wifi_ssid=%s\n", tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_WIFI_USERNAME);
+		pc.printf("wifi_username=%s\n", tmpBuffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 		pc.printf("wifi_password=%s\n", tmpBuffer);
 		uint32_t cnt = 0;
@@ -1061,7 +1084,7 @@ void set_of_commands(){
 			}
 		}
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-		pc.printf("bootloader_report=%s\n", tmp32);
+		pc.printf("bootloader_report=%d\n", tmp32);
 		char mac_addr[64];
 		get_mac_address(mac_addr);
 		pc.printf("mac=%s\n", mac_addr);
