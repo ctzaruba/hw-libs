@@ -14,18 +14,16 @@
 #include "IntMem.h"
 #include "intmem_config.h"
 
+#define	ENUM_PART_CHECK		0
 
 #define	ID_REPEAT_PERIOD	((int32_t)2500)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT	((uint8_t)5)
+#define	ID_REPEAT_ATTEMPT	((uint8_t)8)
 
 
 #define	ID_EXCHANGE_STEP_1	((uint8_t)50)
 #define	ID_EXCHANGE_STEP_2	((uint8_t)51)
 #define	ID_EXCHANGE_STEP_3	((uint8_t)52)
 #define	ID_EXCHANGE_STEP_4	((uint8_t)53)
-
-
-
 
 // Struktura pro prenos binarky
 typedef struct BinDevStruct{
@@ -42,10 +40,16 @@ typedef struct IDStruct{
 	uint32_t	uiRepeatCntr;
 	int8_t 		ucLastState;
 	int32_t		lTime;
+	int32_t		lTimeEnum;
+	int32_t 	lTimeTempShortId;
 	uint8_t 	pcID[45];
 	int16_t		sShortID;
-	uint8_t		ucExchangeComplete;
-	uint8_t		uc_yoda_send_last_msg;
+	volatile uint8_t		temp_short_id_valid;
+	volatile uint8_t		ucExchangeComplete;
+	volatile uint8_t		uc_yoda_send_last_msg;
+
+	volatile uint8_t		uc_device_part;
+	volatile uint8_t		uc_yoda_part;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	Callback<void(char*)> 		_sender_callback_new_device_found;
@@ -86,7 +90,6 @@ protected:
 
 public:
 	// Konstruktor
-	// ProtocolPlus<SerialProtocol>(piny na seriovku, )(
 	ProtocolPlus(W *bus, ItfEnum_TypeDef my_itf){
 		_bus = bus;
 		_my_itf = my_itf;
@@ -104,6 +107,14 @@ public:
 		_psID->lTime = -ID_REPEAT_PERIOD;	// Zaporny cas -> device pri prvnim pokusu nebude odpocitavat prvni timeout ale jde hned na vec.
 		_psID->uiRepeatCntr = 0;
 		_psID->ucExchangeComplete = 0;
+		_psID->temp_short_id_valid = 0;
+
+
+		_psID->uc_yoda_part = 0;
+		//int32_t		lTime;
+		_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+
+
 
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
@@ -111,6 +122,8 @@ public:
 		_p_bin_dev->uiOffset = 0;
 		_p_bin_dev->uiRewrite = 0;
 #endif
+
+		PROT_PLUS("[ProtocolPlus: constructor] _my_itf=%s, (%d)\n", _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), _my_itf);
 	};
 
 
@@ -381,7 +394,11 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 		// Zavolam callback po dokonceni enumerace na strane Yody (tj. Yoda prijel ACK na svoji posledni enumeracni zpravu).
 		if(_psID->uc_yoda_send_last_msg == 1){
-			_psID->uc_yoda_send_last_msg = 0;
+			_psID->uc_yoda_send_last_msg = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
+			_psID->uc_yoda_part = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
+			_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+
+
 			PROT_PLUS("[YODA] >>> Enemurace uspesne ukoncena.\n");
 			_psID->_sender_callback_new_device_found.call((char *)_psID->pcID);
 		}
@@ -397,8 +414,15 @@ public:
 		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2], pucRxBuff[PCKT_SIZE_ALL * 2], ucRxLen;
 
 
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+		// Ve chvili, kdy uz se device enumeroval, ho uz zadne zpravy z enumerace nezajimaji, konci ve fci.
+		if(_psID->ucExchangeComplete == 1){
+			PROT_PLUS("[DEVICE] _psID->ucExchangeComplete == 1, return..\n");
+			return;
+		}
+#endif
+
 		// Prevezmu dorucena data jejich delku.
-		//ucRxLen = _bus->template _protocol->sItf.ulRxDataLen < sizeof(pucRxBuff) ? _bus->template _protocol->sItf.ulRxDataLen : sizeof(pucRxBuff);
 		ucRxLen = _bus->template get_base()->get_rx_data_len() < sizeof(pucRxBuff) ? _bus->template get_base()->get_rx_data_len() : sizeof(pucRxBuff);
 		memcpy(pucRxBuff, _bus->template get_base()->get_rx_data(), ucRxLen);
 
@@ -407,6 +431,16 @@ public:
 			// Vykonava YODA: device mu poslal 1. zpravu se svym full ID
 			case ID_EXCHANGE_STEP_1:
 #if defined(TARGET_BYZANCE_YODAG2)
+#if ENUM_PART_CHECK
+				if(_psID->uc_yoda_part == 0){
+					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: splneno\n");
+					_psID->uc_yoda_part = 1;
+					_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+				}else{
+					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: NEsplneno, return.. (%d, %4dms)\n", _psID->uc_yoda_part, _psID->lTimeEnum - _bus->template _protocol->get_timeout_ms());
+					return;
+				}
+#endif
 				PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: Prijato full ID od DEV (%dB).\n", ucRxLen);
 				get_full_id((char *)pucTxBuff);
 				PROT_PLUS("[YODA] My Full ID = %s.\n", pucTxBuff);
@@ -438,6 +472,18 @@ public:
 			// Vykonava Device: Yoda mu poslal full + short ID.
 			case ID_EXCHANGE_STEP_2:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+
+#if ENUM_PART_CHECK
+				if(_psID->uc_device_part == 1){
+					PROT_PLUS("[Device] ID_EXCHANGE_STEP_2: splneno\n");
+					//_psID->uc_device_part = 2;
+				}else{
+					PROT_PLUS("[Device] ID_EXCHANGE_STEP_2: NEsplneno, return..(%d)\n", _psID->uc_device_part);
+					return;
+				}
+#endif
+
+
 				PROT_PLUS("[Device] ID_EXCHANGE_STEP_2\n");
 
 				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
@@ -449,12 +495,21 @@ public:
 					}
 				}
 
+
 				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
-				*(_bus->template get_base()->get_my_short_id()) = _psID->sShortID;	// Nastavim sam sobe novou adresu
+				*(_bus->template get_base()->get_my_short_id()) = _psID->sShortID;		// Nastavim sam sobe novou adresu
+				_psID->temp_short_id_valid = 0xFF;										// Zapisu si, ze mam docasne short ID
+
+
+				if(!((*(_bus->template get_base()->get_my_short_id()) >= 0) && (*(_bus->template get_base()->get_my_short_id()) < 1024))){
+					PROT_PLUS("Ziskane Short ID od Yody je blbost: 0x%04X (0x%04X)\n", *(_bus->template get_base()->get_my_short_id()), _psID->sShortID);
+					return;
+				}
+				// Posunu se o krok dal po testech vyse.
+				_psID->uc_device_part = 2;
+
 
 				PROT_PLUS("[Device] Received full (%s) + short ID (0x%04X) od Yody, UKLADAM a odesilam zpet (%dB), addr=0x%04X\n", (char *)(pucRxBuff + 1), (uint16_t)_psID->sShortID, _bus->template get_base()->get_rx_data_len(), SHORT_ID_YODA);
-
-
 
 				memcpy((void *)pucTxBuff, (const void *)pucRxBuff, FULL_ID_LENGTH + 4);
 				pucTxBuff[0] = ID_EXCHANGE_STEP_3;
@@ -468,6 +523,18 @@ public:
 			// Vykonava YODA: Device poslal do Yody full + short ID na kontrolu.
 			case ID_EXCHANGE_STEP_3:
 #if defined(TARGET_BYZANCE_YODAG2)
+
+#if ENUM_PART_CHECK
+				if(_psID->uc_yoda_part == 1){
+					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_3: splneno\n");
+					//_psID->uc_yoda_part = 2;
+				}else{
+					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_3: NEsplneno, return.. (%d, %4dms)\n", _psID->uc_yoda_part, _psID->lTimeEnum - _bus->template _protocol->get_timeout_ms());
+					return;
+				}
+#endif
+
+
 				PROT_PLUS("[YODA] ID_EXCHANGE_STEP_3\n");
 
 				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
@@ -487,6 +554,10 @@ public:
 				// Poznamka o tom, ze jsem v posledni fazi a ze dalsi prijate ACK uz je opravdovy konec enumerace (na strane Yody)
 				_psID->uc_yoda_send_last_msg = 1;
 
+				_psID->uc_yoda_part = 2; // Ukoncovaci faze
+				_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+
+
 				// Odeslu jeste ukoncovaci zpravu do device - obsahuje Short ID device.
 				pucTxBuff[0] = ID_EXCHANGE_STEP_4;
 				pucTxBuff[1] = (_psID->sShortID & 0xFF00) >> 8;
@@ -503,15 +574,27 @@ public:
 			case ID_EXCHANGE_STEP_4:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 
+#if ENUM_PART_CHECK
+				if(_psID->uc_device_part == 2){
+					PROT_PLUS("[Device] ID_EXCHANGE_STEP_4: splneno\n");
+					//_psID->uc_device_part = 2;
+				}else{
+					PROT_PLUS("[Device] ID_EXCHANGE_STEP_4: NEsplneno, return..\n");
+				}
+#endif
+
 				// Otestuji, jestli Yoda poslal to spravne ID a jestli se to nidke nepomichalo.
 				if(((uint16_t)pucRxBuff[1] << 8) + (uint16_t)pucRxBuff[2] == (int16_t)_psID->sShortID){
 					// Zavolam callback po dokonceni enumerace device
 					_psID->_sender_callback_connection_change.call((int16_t)_psID->sShortID);
+					_psID->ucExchangeComplete = 1;
+					_psID->uc_device_part = 3;
+					_psID->temp_short_id_valid = 1;	// Reknu, ze docasne Short ID uz je na furt platne.
+
 
 					PROT_PLUS("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_bus->template get_base()->get_my_short_id()));
-					PROT_PLUS("[DEV] >>> Enemurace uspesne ukoncena.\n");
+					PROT_PLUS("[DEV] >>> Enemurace uspesne ukoncena (Exchange complete=%d).\n", _psID->ucExchangeComplete);
 
-					_psID->ucExchangeComplete = 1;
 				}else{
 					*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
 					PROT_PLUS("[DEV] Step ID_EXCHANGE_STEP_4 failed: 0x%04X, 0x%04X.\n", ((uint16_t)pucRxBuff[1] << 8) + (uint16_t)pucRxBuff[2], (int16_t)_psID->sShortID);
@@ -530,8 +613,17 @@ public:
 		 * Disponuje ji pouze zarizeni typu device, ptz ony inicializuji vymenu ID (sami se nahlasi po pripojeni do napajeni).
 		 */
 		void exchange_id_state_machine(void){
-	#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 			uint8_t pucTxBuff[PCKT_SIZE_ALL * 2];
+
+#if ENUM_PART_CHECK
+			// Pokud bych zustal viset na docasnem Short ID, po case ho zneplatnim.
+			if((_psID->temp_short_id_valid == 0xFF) && (abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeTempShortId)) > ((int32_t) 500))){
+				_psID->temp_short_id_valid = 0;
+				*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
+				PROT_PLUS("Platnost docasneho Short ID vyprsela.\n");
+			}
+#endif
 
 			// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
 			if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
@@ -546,7 +638,7 @@ public:
 				PROT_PLUS("ID_EXCHANGE_STEP_0\n");
 
 				_psID->lTime = _bus->template _protocol->get_timeout_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
-				_psID->uiRepeatCntr++;						// Inkrementuji poctiadlo pokusu.
+				_psID->uiRepeatCntr++;										// Inkrementuji poctiadlo pokusu.
 
 				// Vygeneruju si nahodny cas a pockam.
 				uint32_t pom = (((rand() % (16 + 2*_psID->uiRepeatCntr)) + 1) << 7);
@@ -559,9 +651,26 @@ public:
 
 				_bus->template _protocol->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
 				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
-				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d\n", pom,  _psID->pcID, SHORT_ID_YODA);
+				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->uiRepeatCntr);
+				_psID->uc_device_part = 1;
+				_psID->temp_short_id_valid = 0;
+				_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Aktualizace casu.
 			}
-	#endif
+
+
+
+#else
+#if ENUM_PART_CHECK
+			// Reinit enumeracni procesu po dobe necinnosti/neuspechu
+			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeEnum)) > ((int32_t) 45))){
+				_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+				_psID->uc_yoda_part = 0;
+			}
+
+#endif
+#endif
+
+
 	    }
 
 	// ###################################################################################################
