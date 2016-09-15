@@ -11,11 +11,14 @@
 #include "extmem_config.h"
 #include "picojson.h"
 
+#include <stdlib.h> /* strtol */
+
 typedef enum
 {
 	SETTINGS_OK					= 0,
 	SETTINGS_GENERAL_ERROR		= 1,
-	SETTINGS_UNKNOWN_SUBTOPIC 	= 2
+	SETTINGS_HOSTNAME_ERROR		= 2,
+	SETTINGS_UNKNOWN_SUBTOPIC 	= 3
 } Settings_TypeDef;
 
 class YodaG2Settings {

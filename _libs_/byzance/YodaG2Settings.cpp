@@ -124,9 +124,36 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		ByzanceLogger::info("settings: normal_mqtt_connection\n");
 
-		json_object_outcomming["value"] = picojson::value("todo");
+		string buffer;
+		buffer = json_data_incomming.get("value").get<string>();
 
-		return SETTINGS_OK;
+		std::size_t pos;
+		pos=buffer.find(":");
+		if (pos!=std::string::npos){
+
+			const char *hostname;
+			uint32_t port;
+
+			// všechno před dvojtečkou je hostname
+			hostname	= buffer.substr(0, pos).c_str();
+			// všechno za dvojtečkou je port
+			port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
+
+			// Stack Overflow: Any time you think about atoi, use strtol instead
+			ByzanceLogger::info("settings: normal hostname:port = %s:%u\n", hostname, port);
+
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &port, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+
+			json_object_outcomming["value"] = picojson::value(buffer);
+
+			return SETTINGS_OK;
+
+		} else {
+
+			return SETTINGS_GENERAL_ERROR;
+		}
+
 
 	/*****************************************************
 	 *
@@ -137,7 +164,50 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		ByzanceLogger::info("settings: backup_mqtt_connection\n");
 
-		json_object_outcomming["value"] = picojson::value("todo");
+		string buffer;
+		buffer = json_data_incomming.get("value").get<string>();
+
+		std::size_t pos;
+		pos=buffer.find(":");
+		if (pos!=std::string::npos){
+			const char *hostname;
+			uint32_t port;
+
+			// všechno před dvojtečkou je hostname
+			hostname	= buffer.substr(0, pos).c_str();
+			// všechno za dvojtečkou je port
+			port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
+
+			// Stack Overflow: Any time you think about atoi, use strtol instead
+			ByzanceLogger::info("settings: backup hostname:port = %s:%u\n", hostname, port);
+
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &port, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+
+			json_object_outcomming["value"] = picojson::value(buffer);
+
+			return SETTINGS_OK;
+
+		} else {
+
+			return SETTINGS_GENERAL_ERROR;
+		}
+
+	/*****************************************************
+	 *
+	 *     TOPIC WIFI_SSID
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wifi_ssid") == 0) {
+
+		ByzanceLogger::info("settings: wifi_ssid\n");
+
+		string buffer;
+		buffer = json_data_incomming.get("value").get<string>();
+
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, (char*)buffer.c_str(), EXTMEM_SIZEOF_WIFI_SSID);
+
+		json_object_outcomming["value"] = picojson::value(buffer);
 
 		return SETTINGS_OK;
 
@@ -148,9 +218,12 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_username") == 0) {
 
-		ByzanceLogger::info("settings: wifi_username\n");
+		string buffer;
+		buffer = json_data_incomming.get("value").get<string>();
 
-		json_object_outcomming["value"] = picojson::value("todo");
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, (char*)buffer.c_str(), EXTMEM_SIZEOF_WIFI_USERNAME);
+
+		json_object_outcomming["value"] = picojson::value(buffer);
 
 		return SETTINGS_OK;
 
@@ -161,9 +234,12 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_password") == 0) {
 
-		ByzanceLogger::info("settings: wifi_password\n");
+		string buffer;
+		buffer = json_data_incomming.get("value").get<string>();
 
-		json_object_outcomming["value"] = picojson::value("todo");
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, (char*)buffer.c_str(), EXTMEM_SIZEOF_WIFI_PASSWORD);
+
+		json_object_outcomming["value"] = picojson::value(buffer);
 
 		return SETTINGS_OK;
 
