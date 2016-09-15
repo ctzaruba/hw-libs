@@ -173,29 +173,17 @@ Offset a velikost proměnné (v bytech) CRC device bootloaderu
  *
  *
  */
-
-/*
-Offset a velikost proměnné (v bytech) IP adresy MQTT serveru
-*/ 
-#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_IP        (uint32_t)256
-#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_IP        (uint32_t)4
                                                                                                                            
 /*
 Offset a velikost proměnné (v bytech) portu MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT        (uint32_t)260
+#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT        (uint32_t)256
 #define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT        (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) IP adresy MQTT serveru
-*/ 
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_IP        (uint32_t)264
-#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_IP        (uint32_t)4
                                                            
 /*
 Offset a velikost proměnné (v bytech) portu MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT        (uint32_t)268
+#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT        (uint32_t)260
 #define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT        (uint32_t)4
 
 /*
@@ -237,10 +225,24 @@ Offset a velikost proměnné (v bytech) portu MQTT serveru
 #define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD	(uint32_t)64
 
 /*
+ * Offset a velikost (v bytech) uzivatelskeho jmena pro zalozni MQTT broker
+ *
+ */
+#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME	(uint32_t)770
+#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME	(uint32_t)256
+
+/*
+ * Offset a velikost (v bytech) hesla pro zalozni MQTT broker
+ *
+ */
+#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME	(uint32_t)1026
+#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME	(uint32_t)256
+
+/*
  *
  *
  *
- * mezi adresou 706+64 a adresou 1024 budou volne byty pro budouci vyuziti
+ * mezi adresou 1026+256 a adresou 2048 budou volne byty pro budouci vyuziti
  *
  *
  *
@@ -250,21 +252,21 @@ Offset a velikost proměnné (v bytech) portu MQTT serveru
 Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 */
 // build ID je max. 63 bytove pole ASCII znaku ukoncene znakem /0 (celkem 64 bytu)
-#define EXTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)1024
+#define EXTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)2048
 #define EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
 
 /*
 WIFI SSID
 melo by to byt do 32 znaku, zatim radsi pouzijeme 128
 */
-#define EXTMEM_OFFSET_WIFI_SSID					(uint32_t)1088
+#define EXTMEM_OFFSET_WIFI_SSID					(uint32_t)2112
 #define EXTMEM_SIZEOF_WIFI_SSID					(uint32_t)128
 
 /*
 WIFI PASSWORD
 melo by to byt do 64 znaku, zatim radsi pouzijeme 128
 */
-#define EXTMEM_OFFSET_WIFI_PASSWORD				(uint32_t)1216
+#define EXTMEM_OFFSET_WIFI_PASSWORD				(uint32_t)2240
 #define EXTMEM_SIZEOF_WIFI_PASSWORD				(uint32_t)128
 
 /*
