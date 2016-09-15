@@ -417,7 +417,8 @@ public:
 				_psID->pcID[FULL_ID_LENGTH ] = '\0';
 
 				// Prihodim device do listu a ziskam short ID.
-				_psID->sShortID = DevList::add_device((char *) _psID->pcID, false, _my_itf);
+				_psID->sShortID = DevList::add_device((char *) _psID->pcID, false);
+				DevList::set_itf(_psID->sShortID, _my_itf);
 				PROT_PLUS("[YODA] Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
 				// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.

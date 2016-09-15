@@ -57,7 +57,7 @@ int main(int argc, char* argv[])
 	temp_fullid_ptr = temp_fullid;
 
 	int16_t short_id;
-	char rc = 0;
+	signed char rc = 0;
 
 	pc.printf("-------------\n");
 	pc.printf("DevList po nacteni\n");
@@ -79,7 +79,7 @@ int main(int argc, char* argv[])
 		sprintf(temp_fullid, "%08X%08X%08X", rand(), rand(), rand());
 
 		// prida do device
-		short_id = DevList::add_device(temp_fullid, 1, (ItfEnum_TypeDef)i);
+		short_id = DevList::add_device(temp_fullid, 1);
 		if(short_id<0){
 			pc.printf("Add device %s error\n", temp_fullid);
 		} else {
@@ -187,9 +187,11 @@ int main(int argc, char* argv[])
 	pc.printf("-------------\n");
 
 	pc.printf("Cely list si vemu a ulozim do sebe samotneho, ale tentokrat s parametrem save a interface\n");
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
+	for(uint32_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
-		DevList::add_device(temp_fullid, 1, (ItfEnum_TypeDef)i);
+		pc.printf("pracuju s %d zarizenim %s\n", i, temp_fullid_ptr);
+		DevList::add_device(temp_fullid_ptr, 1);
+		DevList::set_itf(temp_fullid_ptr, (ItfEnum_TypeDef)i);
 	}
 
 	pc.printf("-------------\n");
@@ -199,7 +201,7 @@ int main(int argc, char* argv[])
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
-		pc.printf("%03d = %s, saved = %d, itf = %d\n", i, temp_fullid_ptr, DevList::get_itf(temp_fullid_ptr), DevList::is_saved(temp_fullid_ptr));
+		pc.printf("%03d = %s, saved = %d, itf = %d\n", i, temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr));
 	}
 
 	pc.printf("-------------\n");

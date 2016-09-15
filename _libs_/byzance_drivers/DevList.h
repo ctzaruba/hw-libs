@@ -10,7 +10,7 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
 // enable or disable debug
-#define DEVLIST_DEBUG_ENABLE 		1
+#define DEVLIST_DEBUG_ENABLE 		0
 
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
@@ -75,34 +75,38 @@ class DevList{
 		static char 				init(ExtMem *extmem);
 
 		// přidání zařízení
-		static int16_t				add_device(char *full_id, bool save, ItfEnum_TypeDef itf = ITF_UNKNOWN);
+		static int16_t				add_device(const char *full_id, bool save);
 
 		// zjištění, jestli zařízení existuje podle full nebo short id
-		static bool					exist(char *full_id);
+		static bool					exist(const char *full_id);
 		static bool					exist(uint16_t short_id);
 
 		// zjištění full nebo short id
-		static int16_t				get_short_id(const  char *full_id);
+		static int16_t				get_short_id(const char *full_id);
 		static char*				get_full_id(uint16_t short_id);
 
 		// zjištění interface podle full nebo short id
 		static ItfEnum_TypeDef		get_itf(const char *full_id);
 		static ItfEnum_TypeDef		get_itf(uint16_t short_id);
 
+		// zjištění interface podle full nebo short id
+		static char					set_itf(const char *full_id, ItfEnum_TypeDef itf);
+		static char					set_itf(uint16_t short_id, ItfEnum_TypeDef itf);
+
 		// zjištění stavu podle full id nebo short id
-		static StateEnum_TypeDef	get_state(char *full_id);
+		static StateEnum_TypeDef	get_state(const char *full_id);
 		static StateEnum_TypeDef	get_state(uint16_t short_id);
 
 		// nastavení stavu podle full id nebo short id
-		static char					set_state(char *full_id, StateEnum_TypeDef state);
+		static char					set_state(const char *full_id, StateEnum_TypeDef state);
 		static char					set_state(uint16_t short_id, StateEnum_TypeDef state);
 
 		// zjištění, jestli je uložený podle full nebo short id
-		static bool					is_saved(char *full_id);
+		static bool					is_saved(const char *full_id);
 		static bool					is_saved(uint16_t short_id);
 
 		static char* 				get_full_id_at_index(uint32_t index);
-		static char					remove_device(char *full_id);
+		static char					remove_device(const char *full_id);
 		static uint32_t 			get_list_max_size();
 		static uint32_t 			get_list_capacity();
 
@@ -129,10 +133,10 @@ class DevList{
 		static uint32_t _extmem_device_counter;
 
 		// protected funkce, kterou si devlist volá sám uvnitř
-		static char save_to_extmem(device_item_struct *tmp_dev);
+		static char save_to_extmem(device_item_struct *dev);
 
 		// protected funkce, kterou si devlist volá sám uvnitř
-		static char remove_from_extmem(char *full_id);
+		static char remove_from_extmem(const char *full_id);
 
 	private:
 
