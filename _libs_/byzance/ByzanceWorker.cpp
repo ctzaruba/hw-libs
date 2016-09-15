@@ -263,7 +263,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 			if(!rc){
 				ByzanceLogger::error("worker: info ok\n");
-				outcomming_topic_name+="command_out/";
+				outcomming_topic_name+="info_out/";
 				outcomming_topic_name+=subtopic;
 				json_object_outcomming["status"] = picojson::value("ok");
 			} else {
