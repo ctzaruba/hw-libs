@@ -7,8 +7,6 @@
 #ifndef BYZANCE_DEVLIST_H_
 #define BYZANCE_DEVLIST_H_
 
-#if defined(TARGET_BYZANCE_YODAG2)
-
 // enable or disable debug
 #define DEVLIST_DEBUG_ENABLE 		0
 
@@ -16,9 +14,12 @@
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
 #include "mbed.h"
+
+#if defined(TARGET_BYZANCE_YODAG2)
 #include "ExtMem.h"
 #include "extmem_config.h"
 #include <vector>
+#endif
 
 #if DEVLIST_DEBUG_ENABLE
 	#include "ByzanceLogger.h"
@@ -42,6 +43,10 @@ typedef enum
 	STATE_DEAD			= 0x05, // prohlášeno za mrtvé
 	STATE_ERROR			= 0x06	// error
 } StateEnum_TypeDef;
+
+
+// ifdef musi byt az tu, protoze device potrebuji definice itf a state
+#if defined(TARGET_BYZANCE_YODAG2)
 
 typedef enum
 {
