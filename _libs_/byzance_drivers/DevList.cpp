@@ -137,6 +137,10 @@ int16_t DevList::add_device(const char *full_id, bool save){
 
 			// tu se ulozi do extmem, pokud nebylo ulozeno a ma se ulozit
 			if((_list->at(i).saved == 0) && (save)){
+				// pokud zařízení v listu existovalo
+				// a nebylo uložené, tak se tu uloží
+				_list->at(i).saved			= save;
+
 				#if DEVLIST_DEBUG_ENABLE
 				ByzanceLogger::info("devlist: bude se ukladat do flashky\n");
 				#endif
@@ -146,9 +150,6 @@ int16_t DevList::add_device(const char *full_id, bool save){
 			#if DEVLIST_DEBUG_ENABLE
 			ByzanceLogger::info("devlist: itf v RAM nastaven na = %d, save nastaven na = %d\n", itf, save);
 			#endif
-
-			// pokud zařízení v listu existovalo, tak mu nic neaktualizuju, krom save
-			_list->at(i).saved			= save;
 
 			return i;
 		}
@@ -641,6 +642,12 @@ void DevList::clear_list(){
 // protected funkce, kterou si devlist volá sám uvnitř
 // parametrem je struktura zařízení, co se má uložit do extmem
 char DevList::save_to_extmem(device_item_struct *dev){
+
+	// před uložením do extmem se vyresetují věci, co se nemají uložit
+	dev->itf			= ITF_UNKNOWN;
+	dev->saved			= 1;
+	dev->state			= STATE_UNKNOWN;
+	dev->timeout_cnt 	= 0;
 
 	// nacte z extmem counter zarizeni
 	// zarizeni jsou uz nactene z konstruktoru, ale pro jistotu ;)
