@@ -46,7 +46,6 @@ public:
     static void attach_connection_change(void (*function)(int16_t));
 
     // TODO: docasne public, pak to ale bude asi protected
-    static char			*_fullID;
     static Sender		* _sender;
 
 protected:

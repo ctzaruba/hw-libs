@@ -30,7 +30,7 @@
 Thread		*Byzance::_thread_byzance;
 
 char		*Byzance::_macAddress;
-char		*Byzance::_fullID;
+char		*ByzanceCore::_fullID;
 
 ExtMem		*Byzance::_extmem;
 
@@ -122,10 +122,10 @@ void Byzance::init(){
 	 */
 	static char full_id[32];
 	get_full_id(full_id);
-	Byzance::_fullID = full_id;
+	ByzanceCore::_fullID = full_id;
 
 	ByzanceWorker::init(Byzance::_extmem);
-	ByzanceClient::init(Byzance::_extmem, Byzance::_fullID);
+	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
 
 
 
@@ -319,7 +319,7 @@ void Byzance::callback_new_device_found(char * pcFullID){
 	picojson::object json_object_outcomming;
 	json_object_outcomming["type"] = picojson::value("report");
 	json_object_outcomming["device"] = picojson::value(pcFullID);
-	json_object_outcomming["status"] = picojson::value("connected");
+	json_object_outcomming["state"] = picojson::value("connected");
 
 	// serializuje a odešle do brokeru
 	string str = picojson::value(json_object_outcomming).serialize();

@@ -65,6 +65,8 @@ public:
     static float		_led_sys_intensity;
     static bool			_led_sys_direction;
 
+    static char			*_fullID;
+
 protected:
 
 private:

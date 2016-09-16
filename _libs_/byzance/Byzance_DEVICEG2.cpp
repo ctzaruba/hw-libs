@@ -22,7 +22,7 @@ extern DigitalOut		ledSys;
 
 #define ENABLE_LED_SYS1	1
 
-char		*Byzance::_fullID;
+char		*ByzanceCore::_fullID;
 
 Sender		*Byzance::_sender;
 IntMem		*Byzance::_int_mem;
@@ -58,8 +58,8 @@ void Byzance::init() {
 	 */
 	static char full_id[32];
 	get_full_id(full_id);
-	Byzance::_fullID = full_id;
-	ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", Byzance::_fullID);
+	ByzanceCore::_fullID = full_id;
+	ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", ByzanceCore::_fullID);
 
 	/*
 	 * Init interni flash pameti
