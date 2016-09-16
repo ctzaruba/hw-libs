@@ -37,7 +37,7 @@ public:
 	 * @param ukladany byte do pcktu.
 	 * @return Vraci 1, pokud pridany znak byl ten posledni z pcktu. Jinak 0.
 	 */
-	uint8_t add_byte(uint8_t ucByte){
+	inline uint8_t add_byte(uint8_t ucByte){
 		//BUSDBG_PCKT("ISR=0x%02x\n", ucByte);
 		_uPckt.all[_usBytesReceived] = ucByte;	// Ulozim si novy znak
 
