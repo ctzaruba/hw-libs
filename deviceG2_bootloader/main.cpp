@@ -128,7 +128,7 @@ int main() {
 	ledGrn = 0;
 
 	#ifdef DEBUG_ENABLED
-	pc.baud(230400);
+	pc.baud(115200);
 	#endif
 
 	/*

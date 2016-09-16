@@ -139,7 +139,7 @@ int main() {
 	ledSys = 0;
 	ledGrn = 0;
 
-	pc.baud(230400);
+	pc.baud(115200);
 
 	external_spiflash spi_settings;
 	// maximum frequency for ext memory is 108 MHz
