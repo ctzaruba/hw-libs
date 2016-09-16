@@ -38,25 +38,32 @@ public:
 
 	/*
 	 * Outputs functions
-	 * TODO: musí toto být public?
 	 */
     static void digital_output_set_value(const char *name, bool value);
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
   
     /*
-     * TODO: musí toto být public?
+     * Byzance registrations
      */
     static void add_digital_input_registration(ByzanceDigitalInputRegistration *registration);
     static void add_analog_input_registration(ByzanceAnalogInputRegistration *registration);  
     static void add_message_input_registration(ByzanceMessageInputRegistration *registration);
     
     /*
-     * TODO: musí toto být public?
+     * Byzance vectors
      */
     static std::vector<ByzanceDigitalInputRegistration>                                                  *_digitalInputs;
     static std::vector<ByzanceAnalogInputRegistration>                                                   *_analogInputs;
     static std::vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
+
+    /*
+     * LED SYS
+     */
+    static PwmOut		*_ledSys;
+    static uint8_t		_led_sys_speed;
+    static float		_led_sys_intensity;
+    static bool			_led_sys_direction;
 
 protected:
 

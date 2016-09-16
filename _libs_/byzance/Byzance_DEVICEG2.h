@@ -52,9 +52,7 @@ public:
 protected:
 
     static Thread		*_thread_byzance;
-    static PwmOut		*_ledSys;
     static IntMem		*_int_mem;
-    static uint8_t		_sysLedSpeed;
 
     /*
      * Příchozí a odchozí buffery pro Viktorův protokol

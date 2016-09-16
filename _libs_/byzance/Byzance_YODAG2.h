@@ -88,15 +88,6 @@ class Byzance {
     //static DevList		*_dev_list;
     static Sender 		*_sender;
 
-    /*
-     * LED SYS
-     */
-    static PwmOut		*_ledSys;
-    static uint8_t		_led_sys_speed;
-    static float		_led_sys_intensity;
-    static bool			_led_sys_direction;
-
-
     // asi půjde do prdele
     static uint8_t mqtt_device_topic(MQTT::MessageData& md);
     static void mqtt_packet_received(MQTT::MessageData& md);

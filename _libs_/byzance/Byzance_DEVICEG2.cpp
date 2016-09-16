@@ -22,8 +22,6 @@ extern DigitalOut		ledSys;
 
 #define ENABLE_LED_SYS1	1
 
-PwmOut		*Byzance::_ledSys;
-uint8_t		Byzance::_sysLedSpeed = 5;
 char		*Byzance::_fullID;
 
 Sender		*Byzance::_sender;
@@ -31,6 +29,13 @@ IntMem		*Byzance::_int_mem;
 
 Thread		*Byzance::_thread_byzance;
 
+/*
+ * Led SYS
+ */
+PwmOut		*ByzanceCore::_ledSys;
+uint8_t		ByzanceCore::_led_sys_speed = 5;
+float		ByzanceCore::_led_sys_intensity;
+bool		ByzanceCore::_led_sys_direction;
 
 void Byzance::init() {
 	/*
@@ -45,8 +50,8 @@ void Byzance::init() {
 	/*
 	 * SYS LED
 	 */
-	Byzance::_ledSys = new PwmOut(LED_SYS);
-	Byzance::_sysLedSpeed = 5;
+	ByzanceCore::_ledSys = new PwmOut(LED_SYS);
+	ByzanceCore::_led_sys_speed = 5;
 
 	/*
 	 * FULL ID
@@ -114,10 +119,10 @@ void Byzance::thread_byzance() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 
-	Byzance::_ledSys->period(0.005f);
+	ByzanceCore::_ledSys->period(0.005f);
 
 	// ledka bliká pomalu
-	Byzance::_sysLedSpeed = 5;
+	ByzanceCore::_led_sys_speed = 5;
 
 	char rc = 0;
 
@@ -126,7 +131,7 @@ void Byzance::thread_byzance() {
 		if(_sender->is_connected()){
 
 			// ledka bliká rychle
-			Byzance::_sysLedSpeed = 1;
+			ByzanceCore::_led_sys_speed = 1;
 
 			// vynda se zprava z Viktoroveho protokolu
 			// posle se workeru
@@ -148,20 +153,42 @@ void Byzance::thread_byzance() {
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 		} else {
-			Byzance::_sysLedSpeed = 5;
+			ByzanceCore::_led_sys_speed = 5;
 		}
+
+		// direction UP
+		if(ByzanceCore::_led_sys_direction){
+			ByzanceCore::_led_sys_intensity+=0.05f;
+			if(ByzanceCore::_led_sys_intensity>0.90f){
+				ByzanceCore::_led_sys_direction = 0;
+			}
+		}
+
+		// direction DOWN
+		else
+		{
+			ByzanceCore::_led_sys_intensity-=0.05f;
+			if(ByzanceCore::_led_sys_intensity<0.1f){
+				ByzanceCore::_led_sys_direction = 1;
+			}
+		}
+
+		*ByzanceCore::_ledSys = ByzanceCore::_led_sys_intensity;
+		Thread::wait(ByzanceCore::_led_sys_speed*10);
 
 		/*
 		 * SYSTEM LED
 		 */
+		/*
 		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
-			*Byzance::_ledSys = p;
+			*ByzanceCore::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
 		for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
-			*Byzance::_ledSys = p;
+			*ByzanceCore::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
+		*/
 	}
 }
 
@@ -216,7 +243,7 @@ void Byzance::callback_tx_failed(void){
 
 void Byzance::callback_connection_change(int16_t short_id){
 	BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = 0x%04X\n", short_id);
-	Byzance::_sysLedSpeed = 1;	// Enumerace probehla, device ma nove Short ID.
+	ByzanceCore::_led_sys_speed = 1;	// Enumerace probehla, device ma nove Short ID.
 }
 
 void Byzance::callback_binary_transfered(void){

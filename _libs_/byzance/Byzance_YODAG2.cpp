@@ -33,13 +33,17 @@ char		*Byzance::_macAddress;
 char		*Byzance::_fullID;
 
 ExtMem		*Byzance::_extmem;
-PwmOut		*Byzance::_ledSys;
-uint8_t		Byzance::_led_sys_speed = 5;
+
 //DevList		*Byzance::_dev_list;
 Sender		*Byzance::_sender;
 
-float		Byzance::_led_sys_intensity;
-bool		Byzance::_led_sys_direction;
+/*
+ * Led SYS
+ */
+PwmOut		*ByzanceCore::_ledSys;
+uint8_t		ByzanceCore::_led_sys_speed = 5;
+float		ByzanceCore::_led_sys_intensity;
+bool		ByzanceCore::_led_sys_direction;
 
 /*
  * TODO: tyhle externy jsou prasečina
@@ -75,7 +79,7 @@ void Byzance::init(){
 	/*
 	 * SYS LED
 	 */
-	Byzance::_ledSys = new PwmOut(LED_SYS);
+	ByzanceCore::_ledSys = new PwmOut(LED_SYS);
 
 	// thread zatím sežral maximálně 4688 bytů
 	// dostane prozatím přiděleno 6 KiB
@@ -170,12 +174,12 @@ void Byzance::thread_byzance() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 
-	Byzance::_ledSys->period(0.005f);
+	ByzanceCore::_ledSys->period(0.005f);
 
 	// ledka bliká pomalu
-	Byzance::_led_sys_speed = 5;
-	Byzance::_led_sys_intensity = 0.0;
-	Byzance::_led_sys_direction = 0;
+	ByzanceCore::_led_sys_speed = 5;
+	ByzanceCore::_led_sys_intensity = 0.0;
+	ByzanceCore::_led_sys_direction = 0;
 
 	char rc = 0;
 
@@ -184,7 +188,7 @@ void Byzance::thread_byzance() {
 		if(ByzanceClient::is_connected()){
 
 			// ledka bliká rychle
-			Byzance::_led_sys_speed = 1;
+			ByzanceCore::_led_sys_speed = 1;
 
 			message_struct msg_in;
 
@@ -213,7 +217,7 @@ void Byzance::thread_byzance() {
 
 		} else {
 			// ledka bliká pomalu
-			Byzance::_led_sys_speed = 5;
+			ByzanceCore::_led_sys_speed = 5;
 		}
 
 		/*
@@ -233,6 +237,7 @@ void Byzance::thread_byzance() {
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
 					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
+					ByzanceLogger::info("Prijal\n");
 					_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceClient::send_device_message(&msg);
 				}
@@ -245,33 +250,33 @@ void Byzance::thread_byzance() {
 		 */
 
 		// direction UP
-		if(Byzance::_led_sys_direction){
-			Byzance::_led_sys_intensity+=0.05f;
-			if(Byzance::_led_sys_intensity>0.90f){
-				Byzance::_led_sys_direction = 0;
+		if(ByzanceCore::_led_sys_direction){
+			ByzanceCore::_led_sys_intensity+=0.05f;
+			if(ByzanceCore::_led_sys_intensity>0.90f){
+				ByzanceCore::_led_sys_direction = 0;
 			}
 		}
 
 		// direction DOWN
 		else
 		{
-			Byzance::_led_sys_intensity-=0.05f;
-			if(Byzance::_led_sys_intensity<0.1f){
-				Byzance::_led_sys_direction = 1;
+			ByzanceCore::_led_sys_intensity-=0.05f;
+			if(ByzanceCore::_led_sys_intensity<0.1f){
+				ByzanceCore::_led_sys_direction = 1;
 			}
 		}
 
-		*Byzance::_ledSys = Byzance::_led_sys_intensity;
-		Thread::wait(Byzance::_led_sys_speed*10);
+		*ByzanceCore::_ledSys = ByzanceCore::_led_sys_intensity;
+		Thread::wait(ByzanceCore::_led_sys_speed*10);
 
 		/*
 		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
-			*Byzance::_ledSys = p;
+			*ByzanceCore::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
 
 		for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
-			*Byzance::_ledSys = p;
+			*ByzanceCore::_ledSys = p;
 			Thread::wait(Byzance::_sysLedSpeed*10);
 		}
 		*/
