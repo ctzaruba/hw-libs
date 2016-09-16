@@ -17,7 +17,7 @@
 #include "MQTTClient.h"
 
 #include "MqttBuffer.h"
-
+#include "picojson.h"
 
 class ByzanceClient {
 
@@ -51,6 +51,11 @@ class ByzanceClient {
 	    static char get_yoda_message(message_struct* ms);
 	    static char get_device_message(message_struct* ms);
 
+	    /*
+	     * Report to broker that client is ready
+	     */
+	    static void report_new_connection();
+
 	protected:
 
 	    static EthernetInterface                                                                        *_eth;
@@ -76,6 +81,7 @@ class ByzanceClient {
 		static ExtMem *_extmem;
 		static bool _connected;
 		static char *_client_id;
+		static bool _subscribed;
 
 	    static MqttBuffer *_buffer_yoda_incomming;
 	    static MqttBuffer *_buffer_yoda_outcomming;
@@ -91,6 +97,9 @@ class ByzanceClient {
 
 		static void send();
 
+		/*
+		 * PAHO callbacks registered in subscribe
+		 */
 	    static void mqtt_packet_device(MQTT::MessageData& md);
 	    static void mqtt_packet_yoda(MQTT::MessageData& md);
 
