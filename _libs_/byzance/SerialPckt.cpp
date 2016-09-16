@@ -31,11 +31,17 @@
 	 */
 	void SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
 		_dir->write(RS485_TX);
+#if defined(TARGET_BYZANCE_YODAG2)
+		//event_callback_t pom;
+		//Serial::write((const uint8_t *)pcData, (int)uiLength, (const event_callback_t &)pom);
 		for (uint16_t i = 0; i < uiLength; i++){
 			Serial::putc((int)pcData[i]);
 			while(Serial::writeable() == 0){};
 		}
-		wait_us(150);
+#else
+		Serial::write(pcData, (size_t) uiLength);
+#endif
+		wait_us(130);
 		_dir->write(RS485_RX);
 	}
 
@@ -65,9 +71,11 @@
 
 			// Oznacim pckt za prazdny a muzu sbirat dalsi data.
 			_uBasePckt.clear();
-		}
 
-		pTout->lRxTout = pTout->read_ms();
+			// XXX Bylo to dole pod podminkou a cas se aktualizoval co byte.
+			// Device to ale casove nedava (@ 230400 Baud/s), read_ms zabere 11us
+			pTout->lRxTout = pTout->read_ms();
+		}
 		IO_BYTE(iopin->write(0);)
 	}
 
