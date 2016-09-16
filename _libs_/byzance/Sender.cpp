@@ -10,7 +10,7 @@ Sender::Sender(ExtMem * ext_mem){
 	_my_short_id = SHORT_ID_YODA;
 	_bus_de = new DigitalIn(Y02);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
-	_base_rs485 = new SerialProtocol(Y05, Y04, 230400, Y03, (int16_t *)&_my_short_id);	// Y3 = dir yoda + exp. board
+	_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, (int16_t *)&_my_short_id);	// Y3 = dir yoda + exp. board
 	_base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, (int16_t *)&_my_short_id);
 
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
@@ -30,7 +30,7 @@ Sender::Sender(ExtMem * ext_mem){
 	_bus_de = new DigitalIn(PB_7);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 	BYZANCE_UNUSED_ARG(ext_mem);
 
-	_base_rs485 = new SerialProtocol(PA_2, PA_3, 230400, PA_1, (int16_t *)&_my_short_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
+	_base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, (int16_t *)&_my_short_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 #endif
 
@@ -176,16 +176,7 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id){
 }
 #else
 bool Sender::is_connected(void){
-	//	return _my_short_id != SHORT_ID_DEV_DEF ? true : false;
-#if defined(TARGET_BYZANCE_BUSKITG2)
-	if((_my_short_id != SHORT_ID_DEV_DEF) && (_plus_rs485->is_temp_short_id_valid() == 1)){
-#elif defined(TARGET_BYZANCE_WRLSKITG2)
-	if((_my_short_id != SHORT_ID_DEV_DEF) && (_plus_nrf->is_temp_short_id_valid() == 1)){
-#endif
-			return true;
-		}else{
-			return false;
-		}
+		return _my_short_id != SHORT_ID_DEV_DEF ? true : false;
 	}
 
 	int16_t Sender::get_my_short_id(void){

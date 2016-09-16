@@ -37,7 +37,7 @@ typedef struct BinDevStruct{
 
 // Struktura pro vymenu ID zarizei
 typedef struct IDStruct{
-	int32_t		lRepeatCntr;
+	uint32_t	uiRepeatCntr;
 	int8_t 		ucLastState;
 	int32_t		lTime;
 	int32_t		lTimeEnum;
@@ -105,14 +105,12 @@ public:
 		// Inicializace struktury pro vymenu full/short ID
 		srand((unsigned int)_bus->template _protocol->get_timeout_ms() + get_chip_seed());
 		_psID->lTime = -ID_REPEAT_PERIOD;	// Zaporny cas -> device pri prvnim pokusu nebude odpocitavat prvni timeout ale jde hned na vec.
-		_psID->lRepeatCntr = 0;
+		_psID->uiRepeatCntr = 0;
 		_psID->ucExchangeComplete = 0;
 		_psID->temp_short_id_valid = 0;
 
 
-
 		_psID->uc_yoda_part = 0;
-		PROT_PLUS("===== [1] Nula, %d\n\n", _psID->uc_yoda_part);
 		//int32_t		lTime;
 		_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
 
@@ -172,10 +170,6 @@ public:
 
     W get_base_bus(void){
     	return *_bus;
-    }
-
-    volatile uint8_t is_temp_short_id_valid(void){
-    	return _psID->temp_short_id_valid;
     }
 
 
@@ -402,7 +396,6 @@ public:
 		if(_psID->uc_yoda_send_last_msg == 1){
 			_psID->uc_yoda_send_last_msg = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
 			_psID->uc_yoda_part = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
-			PROT_PLUS("===== [2] Nula, %d\n\n", _psID->uc_yoda_part);
 			_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
 
 
@@ -440,10 +433,9 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 #if ENUM_PART_CHECK
 				if(_psID->uc_yoda_part == 0){
+					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: splneno\n");
 					_psID->uc_yoda_part = 1;
 					_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: splneno, new=%d\n", _psID->uc_yoda_part);
-					PROT_PLUS("===== [3] Jedna, %d\n\n", _psID->uc_yoda_part);
 				}else{
 					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: NEsplneno, return.. (%d, %4dms)\n", _psID->uc_yoda_part, _psID->lTimeEnum - _bus->template _protocol->get_timeout_ms());
 					return;
@@ -507,8 +499,6 @@ public:
 				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
 				*(_bus->template get_base()->get_my_short_id()) = _psID->sShortID;		// Nastavim sam sobe novou adresu
 				_psID->temp_short_id_valid = 0xFF;										// Zapisu si, ze mam docasne short ID
-				_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Od ted pocitam platnost docasneho short ID.
-				PROT_PLUS("lTimeTempShortId=%dms (B)\n", _psID->lTimeTempShortId);
 
 
 				if(!((*(_bus->template get_base()->get_my_short_id()) >= 0) && (*(_bus->template get_base()->get_my_short_id()) < 1024))){
@@ -565,7 +555,6 @@ public:
 				_psID->uc_yoda_send_last_msg = 1;
 
 				_psID->uc_yoda_part = 2; // Ukoncovaci faze
-				PROT_PLUS("===== [3] Dva, %d\n\n", _psID->uc_yoda_part);
 				_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
 
 
@@ -600,10 +589,10 @@ public:
 					_psID->_sender_callback_connection_change.call((int16_t)_psID->sShortID);
 					_psID->ucExchangeComplete = 1;
 					_psID->uc_device_part = 3;
-					_psID->temp_short_id_valid = 1;	// Reknu, ze docasne Short ID uz je na furt platne - pozor na to, ze v senderu se to kontroluje na hodnotu rovnou 1.
+					_psID->temp_short_id_valid = 1;	// Reknu, ze docasne Short ID uz je na furt platne.
 
 
-					PROT_PLUS("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->lRepeatCntr, ID_REPEAT_ATTEMPT, *(_bus->template get_base()->get_my_short_id()));
+					PROT_PLUS("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_bus->template get_base()->get_my_short_id()));
 					PROT_PLUS("[DEV] >>> Enemurace uspesne ukoncena (Exchange complete=%d).\n", _psID->ucExchangeComplete);
 
 				}else{
@@ -619,7 +608,7 @@ public:
 
 
 
-		/**
+	/**
 		 * Funkce pro obsluhu vymeny short ID/full ID. Hlavni fce stavoveho automatu.
 		 * Disponuje ji pouze zarizeni typu device, ptz ony inicializuji vymenu ID (sami se nahlasi po pripojeni do napajeni).
 		 */
@@ -629,20 +618,15 @@ public:
 
 #if ENUM_PART_CHECK
 			// Pokud bych zustal viset na docasnem Short ID, po case ho zneplatnim.
-			if((_psID->temp_short_id_valid == 0xFF) && (abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeTempShortId)) > ((int32_t) 1500))){
-
-				PROT_PLUS("Platnost docasneho Short ID vyprsela.\n");
-				PROT_PLUS("lTimeTempShortId=%dms, timer=%d, abs(x-y)=%d, valid=%d(C)\n", _psID->lTimeTempShortId,
-						_bus->template _protocol->get_timeout_ms(),
-						abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeTempShortId)),
-						_psID->temp_short_id_valid);
+			if((_psID->temp_short_id_valid == 0xFF) && (abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeTempShortId)) > ((int32_t) 500))){
 				_psID->temp_short_id_valid = 0;
 				*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
+				PROT_PLUS("Platnost docasneho Short ID vyprsela.\n");
 			}
 #endif
 
 			// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
-			if ((_psID->ucExchangeComplete == 1) || (_psID->lRepeatCntr > ID_REPEAT_ATTEMPT)){
+			if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
 				//PROT_PLUS("DeviceExchangeID - Return.\n");
 				return;
 			}
@@ -650,15 +634,15 @@ public:
 
 			// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
 			// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
-			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->lRepeatCntr + (rand() % 1000))) != 0){
+			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
 				PROT_PLUS("ID_EXCHANGE_STEP_0\n");
 
 				_psID->lTime = _bus->template _protocol->get_timeout_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
-				_psID->lRepeatCntr++;										// Inkrementuji poctiadlo pokusu.
+				_psID->uiRepeatCntr++;										// Inkrementuji poctiadlo pokusu.
 
 				// Vygeneruju si nahodny cas a pockam.
-				uint32_t pom = (((rand() % (16 + 2*_psID->lRepeatCntr)) + 1) << 7);		// 7
-				Thread::wait(pom);
+				uint32_t pom = (((rand() % (16 + 2*_psID->uiRepeatCntr)) + 1) << 7);
+				wait_ms(pom);
 
 
 				get_full_id((char *) _psID->pcID);			// Ziskam svoje full ID.
@@ -667,11 +651,10 @@ public:
 
 				_bus->template _protocol->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
 				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
-				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->lRepeatCntr);
+				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->uiRepeatCntr);
 				_psID->uc_device_part = 1;
 				_psID->temp_short_id_valid = 0;
 				_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Aktualizace casu.
-				PROT_PLUS("lTimeTempShortId=%dms (A)\n", _psID->lTimeTempShortId);
 			}
 
 
@@ -679,10 +662,9 @@ public:
 #else
 #if ENUM_PART_CHECK
 			// Reinit enumeracni procesu po dobe necinnosti/neuspechu
-			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeEnum)) > ((int32_t) 350))){
+			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeEnum)) > ((int32_t) 45))){
 				_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
 				_psID->uc_yoda_part = 0;
-				//PROT_PLUS("===== [4] Nula, %d\n\n", _psID->uc_yoda_part);
 			}
 
 #endif
