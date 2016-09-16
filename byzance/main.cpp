@@ -74,7 +74,7 @@ int main(int argc, char* argv[]){
 	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
 
-    pc.baud(115200);
+    pc.baud(230400);
 
     BYZANCE_UNUSED_ARG(argc);
     BYZANCE_UNUSED_ARG(argv);
