@@ -30,12 +30,10 @@
 Thread		*Byzance::_thread_byzance;
 
 char		*Byzance::_macAddress;
-char		*ByzanceCore::_fullID;
-
 ExtMem		*Byzance::_extmem;
 
-//DevList		*Byzance::_dev_list;
-Sender		*Byzance::_sender;
+char		*ByzanceCore::_fullID;
+Sender		*ByzanceCore::_sender;
 
 /*
  * Led SYS
@@ -132,16 +130,16 @@ void Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-    Byzance::_sender = new Sender(Byzance::_extmem);
-    _sender->attach_byzance_callback_rx_finished(callback_rx_finished);
-    _sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-    _sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
-    _sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
-    _sender->attach_byzance_callback_overflow(callback_overflow);
-    _sender->attach_byzance_callback_tx_failed(callback_tx_failed);
-    _sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
-    //_sender->attach_dev_list(_dev_list);
-    _sender->init();
+    ByzanceCore::_sender = new Sender(Byzance::_extmem);
+    ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
+    ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
+    ByzanceCore::_sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
+    ByzanceCore::_sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
+    ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
+    ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
+    ByzanceCore::_sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
+
+    ByzanceCore::_sender->init();
 }
 
 /*
@@ -212,7 +210,7 @@ void Byzance::thread_byzance() {
 				 * asi by se tu mohla i zabalit do protokolu
 				 */
 
-				_sender->send_msg(&msg_in);
+				ByzanceCore::_sender->send_msg(&msg_in);
 			}
 
 		} else {
@@ -233,12 +231,12 @@ void Byzance::thread_byzance() {
 		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
 		cntr = 0;
 		do{
-			if(_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+			if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
 					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
 					ByzanceLogger::info("Prijal\n");
-					_sender->recieved_buffer()->pick_up_message(&msg);
+					ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceClient::send_device_message(&msg);
 				}
 			}

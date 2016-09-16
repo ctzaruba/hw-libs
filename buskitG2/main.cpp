@@ -48,7 +48,7 @@ void ButtonExecute(void){
 
 	message_struct msg;
 
-	msg.topic.append(Byzance::_fullID);
+	msg.topic.append(ByzanceCore::_fullID);
 	msg.topic.append("/TopicName/OdDevice");
 	//msg.payload = "payload poslany z device";
 
@@ -56,7 +56,7 @@ void ButtonExecute(void){
 	data[(uint16_t)(len/2)] = 0;
 
 	msg.payload.assign((char *)data, len);
-	Byzance::_sender->send_msg(&msg);
+	ByzanceCore::_sender->send_msg(&msg);
 
 	wait_ms(250);
 	pc.printf((const char*)"Button exit.\n\r");
@@ -102,8 +102,8 @@ int main(int argc, char* argv[]){
 
 
 	while(true){
-    	if(Byzance::_sender->is_connected())
-    		pc.printf("---- Device je pripojeny 0x%04X\n", Byzance::_sender->get_my_short_id());
+    	if(ByzanceCore::_sender->is_connected())
+    		pc.printf("---- Device je pripojeny 0x%04X\n", ByzanceCore::_sender->get_my_short_id());
     	else
     		pc.printf("---- Device NENI pripojeny\n");
     	Thread::wait(1000);

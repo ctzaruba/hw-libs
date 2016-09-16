@@ -1,15 +1,6 @@
 #if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 
-#include "ByzanceCore.h"
 #include "Byzance_DEVICEG2.h"
-#include "ByzanceDebug.h"
-#include "ByzanceMacros.h"
-
-#include "support_functions.h"
-
-#include "ProtocolDefinitions.h"
-
-#include "ByzanceWorker.h"
 
 /*
  * TODO: tyhle externy jsou prasečina
@@ -24,7 +15,7 @@ extern DigitalOut		ledSys;
 
 char		*ByzanceCore::_fullID;
 
-Sender		*Byzance::_sender;
+Sender		*ByzanceCore::_sender;
 IntMem		*Byzance::_int_mem;
 
 Thread		*Byzance::_thread_byzance;
@@ -69,7 +60,7 @@ void Byzance::init() {
 	/*
 	 * Init workeru
 	 */
-	ByzanceWorker::init(Byzance::_int_mem, Byzance::_sender);
+	ByzanceWorker::init(Byzance::_int_mem, ByzanceCore::_sender);
 
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
@@ -90,20 +81,20 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * KOMUNIKACNI PROTOCOL
 	 */
-	Byzance::_sender = new Sender(NULL);
-	_sender->attach_int_mem(_int_mem);
+	ByzanceCore::_sender = new Sender(NULL);
+	ByzanceCore::_sender->attach_int_mem(_int_mem);
 
-	_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
-	_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-	_sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
-	_sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
-	_sender->attach_byzance_callback_overflow(callback_overflow);
-	_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
+	ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
+	ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
+	ByzanceCore::_sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
+	ByzanceCore::_sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
+	ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
+	ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 
-	_sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
-	_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
+	ByzanceCore::_sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
+	ByzanceCore::_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
 
-	_sender->init();
+	ByzanceCore::_sender->init();
 
 	return BYZANCE_OK;
 
@@ -128,7 +119,7 @@ void Byzance::thread_byzance() {
 
 	while(true) {
 		// device je pripojeny
-		if(_sender->is_connected()){
+		if(ByzanceCore::_sender->is_connected()){
 
 			// ledka bliká rychle
 			ByzanceCore::_led_sys_speed = 1;
@@ -141,11 +132,11 @@ void Byzance::thread_byzance() {
 			// Muze se stat, ze nevyctu vsechny msg (MQTT_BUFFER_OK) najednou, ptz buffer bude busy. Pak to vyctu v dalsim behu.
 			cntr = 0;
 			do{
-				if(_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+				if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 					// Vyndam zpravu a predam ji.
 					if(buffer_filled != 0){
 						BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to worker\n", cntr);
-						_sender->recieved_buffer()->pick_up_message(&msg);
+						ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 
 						ByzanceWorker::process(&msg);
 					}

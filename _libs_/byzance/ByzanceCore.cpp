@@ -1,18 +1,5 @@
 #include "ByzanceCore.h"
-
-#include "ByzanceDebug.h"
-#include "ByzanceAnalogInputRegistration.h"
-#include "ByzanceDigitalInputRegistration.h"
-#include "ByzanceMessageInputRegistration.h"
-
-#include "ByzanceSerializer.h"
-#include "ByzanceParser.h"
-#include "ByzanceMacros.h"
-
-#include "ByzanceConfig.h"
-
-#include "MqttBuffer.h"
-#include "ByzanceClient.h"
+#include "Sender.h"
 
 // static definitions
 std::vector<ByzanceDigitalInputRegistration>                                                     *ByzanceCore::_digitalInputs;
@@ -63,10 +50,8 @@ void ByzanceCore::digital_output_set_value(const char *name, bool value) {
 
 	#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_yoda_message(&msg);
-	#elif defined(TARGET_BYZANCE_BUSKITG2)
-		//Byzance::_sender->send_msg(&msg);
-	#elif defined(TARGET_BYZANCE_WRLSKITG2)
-		//Byzance::_sender->send_msg(&msg);
+	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		ByzanceCore::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"
 	#endif
@@ -86,10 +71,8 @@ void ByzanceCore::analog_output_set_value(const char *name, float value) {
 	msg.payload = buffer;
 	#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_yoda_message(&msg);
-	#elif defined(TARGET_BYZANCE_BUSKITG2)
-		//Byzance::_sender->send_msg(&msg);
-	#elif defined(TARGET_BYZANCE_WRLSKITG2)
-		//Byzance::_sender->send_msg(&msg);
+	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		ByzanceCore::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"
 	#endif
@@ -107,10 +90,8 @@ void ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* 
 
 	#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_yoda_message(&msg);
-	#elif defined(TARGET_BYZANCE_BUSKITG2)
-		//Byzance::_sender->send_msg(&msg);
-	#elif defined(TARGET_BYZANCE_WRLSKITG2)
-		//Byzance::_sender->send_msg(&msg);
+	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		ByzanceCore::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"
 	#endif

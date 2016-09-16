@@ -84,8 +84,6 @@ class Byzance {
     static Thread		*_thread_byzance;
     static char			*_macAddress;
     static ExtMem		*_extmem;
-    //static DevList		*_dev_list;
-    static Sender 		*_sender;
 
     // asi půjde do prdele
     static uint8_t mqtt_device_topic(MQTT::MessageData& md);

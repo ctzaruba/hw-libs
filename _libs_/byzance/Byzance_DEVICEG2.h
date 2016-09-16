@@ -4,9 +4,13 @@
 #define _BYZANCE_PADAWAN_H
 
 #include "mbed.h"
-#include "ProtocolDefinitions.h"
 #include "Sender.h"
-
+#include "ByzanceCore.h"
+#include "ByzanceWorker.h"
+#include "ByzanceDebug.h"
+#include "ByzanceMacros.h"
+#include "support_functions.h"
+#include "ProtocolDefinitions.h"
 #include "ByzanceWorker.h"
 
 #define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
@@ -44,9 +48,6 @@ public:
     static void device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
 
     static void attach_connection_change(void (*function)(int16_t));
-
-    // TODO: docasne public, pak to ale bude asi protected
-    static Sender		* _sender;
 
 protected:
 

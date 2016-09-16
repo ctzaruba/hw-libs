@@ -1,12 +1,26 @@
-#ifndef _BYZANCE_TMP_H
-#define _BYZANCE_TMP_H
+#ifndef _BYZANCE_CORE_H
+#define _BYZANCE_CORE_H
 
 #include "mbed.h"
+
+#include "ByzanceDebug.h"
+
+#include "ByzanceAnalogInputRegistration.h"
+#include "ByzanceDigitalInputRegistration.h"
+#include "ByzanceMessageInputRegistration.h"
+
+#include "ByzanceSerializer.h"
+#include "ByzanceParser.h"
+#include "ByzanceMacros.h"
+
+#include "ByzanceConfig.h"
+
+#include "MqttBuffer.h"
+#include "ByzanceClient.h"
 
 #include <vector>
 #include <string>
 
-#include "MqttBuffer.h"
 
 /*
  * TODO předělat
@@ -31,6 +45,8 @@ class ByzanceDigitalInputRegistration;
 class ByzanceAnalogInputRegistration;
 class ByzanceMessageInputRegistration;
 class ByzanceSerializer;
+
+class Sender;
 
 class ByzanceCore {
 
@@ -66,6 +82,9 @@ public:
     static bool			_led_sys_direction;
 
     static char			*_fullID;
+
+    // TODO: docasne public, pak to ale bude asi protected
+    static Sender		* _sender;
 
 protected:
 
