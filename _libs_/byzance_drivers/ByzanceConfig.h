@@ -39,7 +39,7 @@
 /*
  *	zap/vyp zpráv v komunikačním vláknu
  */
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
 
 /*
  * pokud nastane nějaké katastrofické selhání, zařízení v něm zůstane (zamrzne a začne blikat),
@@ -47,6 +47,6 @@
  *
  */
 
-#define BYZANCE_RESET_AFTER_FAILURE			1
+#define BYZANCE_RESET_AFTER_FAILURE			0
 
 #endif /* _BYZANCE_SETTINGS_H */

@@ -82,9 +82,9 @@ enum OverflowCodes {
 
 // Nastaveni debugovacich IO pinu
 #define		IO_CLEAR_ENABLE				0
-#define		IO_BYTE_ENABLE				0
+#define		IO_BYTE_ENABLE				1
 #define		IO_BASE_PCKT_ENABLE			0
-
+#define		IO_BASE_LVL_ENABLE			1
 
 
 #if PRTCLDBG
@@ -137,7 +137,11 @@ enum OverflowCodes {
 #endif
 
 
-
+#if IO_BASE_LVL_ENABLE
+    #define		IO_BASE_LVL(...)   	__VA_ARGS__
+#else
+	#define		IO_BASE_LVL(...)
+#endif
 
 
 

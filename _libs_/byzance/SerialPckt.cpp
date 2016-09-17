@@ -18,7 +18,12 @@
         pTout = tout;
         _dir = new DigitalOut(dir, RS485_RX);         // Pin Rx/Tx pro rs485
 
-        IO_BYTE(iopin = new DigitalOut(X01, 0);)    // Debug pin
+        IO_BYTE(iopin = new DigitalOut(X03, 0);)    // Debug pin
+        for (uint8_t var = 0; var < 4; var++) {
+        	IO_BYTE(iopin->write(1));
+        	IO_BYTE(iopin->write(0));
+
+		}
     }
 
 

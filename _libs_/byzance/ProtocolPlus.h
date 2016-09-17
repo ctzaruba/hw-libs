@@ -631,7 +631,7 @@ public:
 				_psID->uiRepeatCntr++;										// Inkrementuji poctiadlo pokusu.
 
 				// Vygeneruju si nahodny cas a pockam.
-				uint32_t pom = (((rand() % (16 + 2*_psID->uiRepeatCntr)) + 1) << 7);
+				uint32_t pom = (((rand() % (16 + 2*_psID->uiRepeatCntr)) + 1) << 3);
 				wait_ms(pom);
 
 

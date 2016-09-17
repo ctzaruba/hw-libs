@@ -145,6 +145,12 @@ class ProtocolBase {
 #endif
 
 
+		IO_BASE_LVL(DigitalOut 			*iobaselvl;)
+		IO_BASE_LVL(DigitalOut 			*iotxactiv;)
+		IO_BASE_LVL(DigitalOut 			*iosenddata;)
+
+
+
 
 	public:
 		// Konstruktor tridy
@@ -187,6 +193,12 @@ class ProtocolBase {
 
 			_ready = true;	// Pripraveno na odesilani dat.
 			IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	// Debug pin
+			IO_BASE_LVL(iobaselvl = new DigitalOut(X00, 0);)    // Debug pin
+			IO_BASE_LVL(iotxactiv = new DigitalOut(X01, 0);)    // Debug pin
+			IO_BASE_LVL(iosenddata = new DigitalOut(X02, 0);)    // Debug pin
+
+
+
 		};
 
 
@@ -312,9 +324,13 @@ class ProtocolBase {
 		 * @param usTargetShortID Adresa, kam maji byt data dorucena.
 		 */
 		uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type = TYPE_USER_DATA, uint8_t send_bin = 0) {
-			BUSDBG("[Protocol: SendData] len=%dB, dest_short_id=0x%04X\n", data_len, dest_short_id);
+			BUSDBG("[Protocol: SendData] len=%dB, dest_short_id=0x%04X, _ready=%d\n", data_len, dest_short_id, _ready);
+
+
+			IO_BASE_LVL(iosenddata->write(1);)
 
 			if(_ready == false){
+				IO_BASE_LVL(iosenddata->write(0);)
 				return 1;
 			}
 			_ready = false;
@@ -331,6 +347,7 @@ class ProtocolBase {
 			sData.ucCmdBinActive = send_bin;
 
 			sData.ucCmdProc = 1;
+			IO_BASE_LVL(iosenddata->write(0);)
 			return 0;
 		}
 
@@ -421,7 +438,8 @@ class ProtocolBase {
 				return 2;
 			}
 			sData.ucCmdProc = 0;
-			BUSDBG("ucTxActive=%d, ulLength=%d \n", _bus->template ucTxActive, ulLength);
+			BUSDBG("[send_data_cmd] ucTxActive=%d, ulLength=%d \n", _bus->template ucTxActive, ulLength);
+
 
 
 			if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
@@ -456,7 +474,7 @@ class ProtocolBase {
 				sData.eType = eType;
 				sData.ucBinActive = ucBin;
 
-				BUSDBG("SendDataCmd: %dB, %dpckts, lLastAck=%d\n", ulLength, sData.uiTxPcktCntAll, _tout->lLastAck);
+				BUSDBG("[send_data_cmd] %dB, %dpckts, lLastAck=%d\n", ulLength, sData.uiTxPcktCntAll, _tout->lLastAck);
 
 				return 0;
 			}else{
@@ -823,8 +841,35 @@ class ProtocolBase {
 			// Mam prikazano od uzivatele zacit s prenosem novych dat? Pokud ano, prenos zde zahajim.
 			send_data_cmd(sData.pucCmdData, sData.ulCmdLength, sData.usCmdShortIdTx, sData.eCmdType, sData.ucCmdBinActive);
 
+
+			if(_bus->template ucTxActive == 1){
+				IO_BASE_LVL(iotxactiv->write(1);)
+			}else{
+				IO_BASE_LVL(iotxactiv->write(0);)
+			}
+
+
+
+			long pom = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)50;
+
+			if(pom == 0){
+				//BUSDBG("---------- Jeste nemohu vyslat (%d). return;\n", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
+				IO_BASE_LVL(iobaselvl->write(0);)
+				_tout->lLastAck = (int32_t)_tout->read_ms();
+				return;
+			}else{
+				IO_BASE_LVL(iobaselvl->write(1);)
+				//BUSDBG("---------- Uz necekam.. %d", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
+			}
+
+
 			// Pokud vysilam, zacnu vykonavat prikazy.
 			if(_bus->template ucTxActive == 1){
+
+
+
+
+
 				// Kontrola vyprseni timeoutu (na prijeti ACK k poslednimu odeslanemu pcktu), na ACK cekam max TIMEOUT_TX_REPEAT_DELAY
 				ucTout = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)) > (int32_t)TIMEOUT_TX_REPEAT_DELAY;
 				if(ucTout != 0){ // Timeout vyprsel? Ano..
