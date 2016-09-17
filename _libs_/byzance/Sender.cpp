@@ -205,7 +205,7 @@ void Sender::buffer_processing(void){
 				return;
 			}
 
-			// Vyjmu celou zpravu
+			// Vykopiruju celou zpravu
 			_to_send_buffer->get_only_message(&msg);
 			SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
 
@@ -213,6 +213,7 @@ void Sender::buffer_processing(void){
 			if( msg.topic.size() == 0){
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] msg.topic.size() == 0,  msg zahozena\n");
+				Sender::byzance_callback_tx_failed(TX_ERR_MSG_INVALID);
 				return;	// Kaslat na to.
 			}
 
@@ -238,6 +239,7 @@ void Sender::buffer_processing(void){
 			if(_p_dev_list->is_saved(device_short_id) == false){
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] Device is_saved == false, msg zahozena\n");
+				Sender::byzance_callback_tx_failed(TX_ERR_MSG_NOT_SAVED);
 				return;	// Kaslat na to.
 			}
 
@@ -248,6 +250,7 @@ void Sender::buffer_processing(void){
 			if((msg_itf == ITF_ERROR)) {
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] msg_itf == ITF_ERR, msg zahozena\n");
+				Sender::byzance_callback_tx_failed(TX_ERR_MSG_UNKNOWN_ITF);
 				return;	// Kaslat na to.
 			}
 
@@ -278,6 +281,8 @@ void Sender::buffer_processing(void){
 						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola)
 						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) == 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+						}else{
+							SENDER("[Sender:run] RS485 busy -> sending will be repeated\n");
 						}
 					}
 					break;
@@ -290,6 +295,8 @@ void Sender::buffer_processing(void){
 						// Kdyz je volno, odeslu to pres NRF (fixme mozna dulicitni kontrola)
 						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+						}else{
+							SENDER("[Sender:run] NRF busy -> sending will be repeated\n");
 						}
 					}
 					break;
@@ -297,10 +304,11 @@ void Sender::buffer_processing(void){
 				default:
 					// Zprava, co nepatri ani na jeden ITF se zahodi (takova by vubec existovat nemela).
 					_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+					Sender::byzance_callback_tx_failed(TX_ERR_MSG_UNKNOWN_ITF);
 					SENDER("[Sender:run] MSG with unknown interface -> delete msg\n");
 			}
 		}else{
-			SENDER("[Sender:run] neco se psoralo....\n");
+			SENDER("[Sender:run] MQTT_BUFFER_ERROR....\n");
 		}
 	}
 
@@ -317,10 +325,10 @@ void Sender::attach_byzance_callback_tx_long_data(void (*function)(void)){
 void Sender::attach_byzance_callback_tx_long_part(void (*function)(void)){
 	_byzance_callback_tx_long_part.attach(function);
 }
-void Sender::attach_byzance_callback_overflow(void (*function)(bool)){
+void Sender::attach_byzance_callback_overflow(void (*function)(uint8_t)){
 	_byzance_callback_overflow.attach(function);
 }
-void Sender::attach_byzance_callback_tx_failed(void (*function)(void)){
+void Sender::attach_byzance_callback_tx_failed(void (*function)(uint8_t)){
 	_byzance_callback_tx_failed.attach(function);
 }
 
@@ -371,7 +379,7 @@ void Sender::add_msg_helper(message_struct * msg){
 	if(cntr == MQTT_BUFF_ADD_REPEAT){
 		SENDER("[Sender:add_msg_helper] msg adding to buffer failed\n");
 		// Zavolam callback do byzance, nejspis buffer overflow.
-		_byzance_callback_overflow.call(false);	// Overflow pochazi z vyssi vrstvy protokolu
+		_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
 	}
 	_received_buffer->size(&buff_size);
 	SENDER("[Sender:add_msg_helper] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
@@ -423,11 +431,11 @@ void Sender::byzance_callback_tx_long_data(void){
 void Sender::byzance_callback_tx_long_part(void){
 		_byzance_callback_tx_long_part.call();
 	}
-void Sender::byzance_callback_overflow(bool low_lvl){
-		_byzance_callback_overflow.call(low_lvl);
+void Sender::byzance_callback_overflow(uint8_t type){
+		_byzance_callback_overflow.call(type);
 	}
-void Sender::byzance_callback_tx_failed(void){
-		_byzance_callback_tx_failed.call();
+void Sender::byzance_callback_tx_failed(uint8_t type){
+		_byzance_callback_tx_failed.call(type);
 	}
 #if defined(TARGET_BYZANCE_YODAG2)
 void Sender::byzance_callback_new_device_found(char* param){

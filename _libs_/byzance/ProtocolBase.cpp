@@ -175,7 +175,7 @@ void create_data_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t ui
 	BUSDBG("bType=%d/%d\n", sPckt.bType, (uint8_t)ucType);
 	BUSDBG("bcCRC=%d\n", sPckt.bcCRC);
 	BUSDBG("-------------\n");*/
-	BUSDBG("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, pcktCntr=%03d\n", uiSrcID, uiDestID, *sItf.psMyShortID, sPckt->pckt.bPcktCntr);
+	//BUSDBG("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, pcktCntr=%03d\n", uiSrcID, uiDestID, *sItf.psMyShortID, sPckt->pckt.bPcktCntr);
 }
 
 

@@ -46,8 +46,8 @@ class Sender{
 		void attach_byzance_callback_tx_finished(void (*function)(void));
 		void attach_byzance_callback_tx_long_data(void (*function)(void));
 		void attach_byzance_callback_tx_long_part(void (*function)(void));
-		void attach_byzance_callback_overflow(void (*function)(bool));
-		void attach_byzance_callback_tx_failed(void (*function)(void));
+		void attach_byzance_callback_overflow(void (*function)(uint8_t));
+		void attach_byzance_callback_tx_failed(void (*function)(uint8_t));
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		void attach_sender_callback_new_device_found(void (*function)(char *)){
@@ -89,8 +89,8 @@ class Sender{
 		void byzance_callback_tx_finished(void);
 		void byzance_callback_tx_long_data(void);
 		void byzance_callback_tx_long_part(void);
-		void byzance_callback_overflow(bool low_lvl);
-		void byzance_callback_tx_failed(void);
+		void byzance_callback_overflow(uint8_t type);
+		void byzance_callback_tx_failed(uint8_t type);
 #if defined(TARGET_BYZANCE_YODAG2)
 		void byzance_callback_new_device_found(char* param);
 #else
@@ -142,8 +142,8 @@ protected:
 		Callback<void(void)> 				_byzance_callback_tx_finished;
 		Callback<void(void)> 				_byzance_callback_tx_long_data;
 		Callback<void(void)> 				_byzance_callback_tx_long_part;
-		Callback<void(bool)> 				_byzance_callback_overflow;
-		Callback<void(void)> 				_byzance_callback_tx_failed;
+		Callback<void(uint8_t)> 			_byzance_callback_overflow;
+		Callback<void(uint8_t)> 			_byzance_callback_tx_failed;
 
 
 

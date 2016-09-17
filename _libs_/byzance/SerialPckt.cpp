@@ -65,8 +65,11 @@
 
 			// Oznacim pckt za prazdny a muzu sbirat dalsi data.
 			_uBasePckt.clear();
-		}
 
+
+		}
+		 // XXX Bylo to dole pod podminkou a cas se aktualizoval co byte.
+		// Device to ale casove nedava (@ 230400 Baud/s), read_ms zabere 11us
 		pTout->lRxTout = pTout->read_ms();
 		IO_BYTE(iopin->write(0);)
 	}

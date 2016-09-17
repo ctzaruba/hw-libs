@@ -10,6 +10,7 @@
 
 #include "DevList.h"
 #include "byzance.h"
+#include "ProtocolDefinitions.h"
 #include "ProtocolBase.h"
 #include "IntMem.h"
 #include "intmem_config.h"
@@ -75,12 +76,8 @@ protected:
     Callback<void(void)> 	_sender_callback_tx_finished;
     Callback<void(void)> 	_sender_callback_tx_long_data;
     Callback<void(void)> 	_sender_callback_tx_long_part;
-    Callback<void(bool)> 	_sender_callback_overflow;
-    Callback<void(void)> 	_sender_callback_tx_failed;
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	//DevList					*_p_dev_list;
-#endif
+    Callback<void(uint8_t)> _sender_callback_overflow;
+    Callback<void(uint8_t)> _sender_callback_tx_failed;
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	IntMem 					* _int_mem;
@@ -111,7 +108,6 @@ public:
 
 
 		_psID->uc_yoda_part = 0;
-		//int32_t		lTime;
 		_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
 
 
@@ -133,12 +129,6 @@ public:
 	void attach_ext_mem(ExtMem * ext_mem){
 		_bus->attach_ext_mem(ext_mem);
 	}
-
-	/*
-	void attach_dev_list(DevList * dev_list){
-		_p_dev_list = dev_list;
-	}
-	*/
 
 	uint8_t send_bin(uint32_t binary_len, int16_t short_id){
 		return _bus->send_bin(binary_len, short_id);
@@ -298,7 +288,7 @@ public:
 
 	void core_callback_overflow(void){
 		PROT_PLUS("   [core_callback_overflow] spolecny callback pro vsechno\n");
-		_sender_callback_overflow.call(true);	// Overflow pochazi z nizsi vrstvy protokolu
+		_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu
 	}
 
 
@@ -309,7 +299,7 @@ public:
 		switch (ucType) {
 			// Bezna data, obsluhu necham na uzivateli.
 			case TYPE_USER_DATA:
-				_sender_callback_tx_failed.call();
+				_sender_callback_tx_failed.call(TX_ERR_BASE_LVL);
 				break;
 
 			case TYPE_BINARY:
@@ -346,11 +336,11 @@ public:
 		_sender_callback_tx_long_part.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_overflow(Tloc *object, void (Tloc::*member)(bool)) {
+	void attach_sender_callback_overflow(Tloc *object, void (Tloc::*member)(uint8_t)) {
 		_sender_callback_overflow.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(uint8_t)) {
 		_sender_callback_tx_failed.attach(object, member);
 	}
 
@@ -649,9 +639,10 @@ public:
 				pucTxBuff[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
 				strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
 
+
+				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->uiRepeatCntr);
 				_bus->template _protocol->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
 				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
-				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->uiRepeatCntr);
 				_psID->uc_device_part = 1;
 				_psID->temp_short_id_valid = 0;
 				_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Aktualizace casu.

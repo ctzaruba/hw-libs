@@ -53,9 +53,20 @@
 
 enum DataTypes { TYPE_USER_DATA = 0, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE};
 
+enum TxFailedCodes {
+	TX_ERR_OK = 0, 			// Zprava odeslana v poradku (kod se nepouziva)
+	TX_ERR_MSG_NOT_SAVED, 	// Zarizeni adresovane ve zprave nema status "saved" == true, zprava se zahodi
+	TX_ERR_MSG_UNKNOWN_ITF, // Adresovane zarizeni nema znamy interface (RS485/NRF), zprava se zahodi
+	TX_ERR_MSG_INVALID,		// Takova zprava je chybna svym obsahem, tj. napr. topic name ma delku 0
+	TX_ERR_BASE_LVL			// Chyba pri odesilani na nizsi vrstve (zarizeni se odpojilo, dusledek kolize na sbernici, atp)
+};
 
 
-
+enum OverflowCodes {
+	OVERFLOW_ERR_OK = 0, 		// Zadne preteceni bufferu v protokolu (kod se nepouziva)
+	OVERFLOW_ERR_PLUS_LVL, 		// Buffery pretekly na "Plus" vrstve protokolu, doslo ke ztrate dat
+	OVERFLOW_ERR_MSG_LVL		// Buffery pretekly na vyssi (Msg/Sender) vrstve protokolu, doslo ke ztrate dat
+};
 
 
 
@@ -63,10 +74,10 @@ enum DataTypes { TYPE_USER_DATA = 0, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_S
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
 #define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
-#define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
+#define		PRTCLDBG_CB					0	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					0
-#define		PROT_PLUS_DBG				0
+#define		PROT_PLUS_DBG				1
 
 
 // Nastaveni debugovacich IO pinu

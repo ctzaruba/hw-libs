@@ -299,12 +299,38 @@ void Byzance::callback_rx_long_part(void){
 	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback \n\r");
 }
 
-void Byzance::callback_overflow(bool low_lvl){
-	BUSDBG_CB((const char*)"***** bus_callback_overflow: %s\n\r", low_lvl ? "low_lvl" : "mqtt_buffer");
+void Byzance::callback_overflow(uint8_t type){
+	BUSDBG_CB((const char*)"***** bus_callback_overflow: type (%d) \n\r", type);
+	switch (type) {
+		case OVERFLOW_ERR_PLUS_LVL:
+				BUSDBG_CB((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
+				break;
+		case OVERFLOW_ERR_MSG_LVL:
+				BUSDBG_CB((const char*)"OVERFLOW_ERR_MSG_LVL\n");
+				break;
+		default:
+			break;
+	}
 }
 
-void Byzance::callback_tx_failed(void){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_failed\n\r");
+void Byzance::callback_tx_failed(uint8_t type){
+	BUSDBG_CB((const char*)"***** bus_callback_tx_failed: type (%d) \n\r", type);
+	switch (type) {
+		case TX_ERR_MSG_NOT_SAVED:
+			BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_SAVED\n");
+			break;
+		case TX_ERR_MSG_UNKNOWN_ITF:
+				BUSDBG_CB((const char*)"TX_ERR_MSG_UNKNOWN_ITF\n");
+				break;
+		case TX_ERR_MSG_INVALID:
+				BUSDBG_CB((const char*)"TX_ERR_MSG_INVALID\n");
+				break;
+		case TX_ERR_BASE_LVL:
+				BUSDBG_CB((const char*)"TX_ERR_BASE_LVL\n");
+				break;
+		default:
+			break;
+	}
 }
 
 void Byzance::callback_new_device_found(char * pcFullID){
