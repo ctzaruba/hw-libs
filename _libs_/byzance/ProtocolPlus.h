@@ -86,8 +86,15 @@ protected:
 
 
 public:
+
+	IO_BASE_LVL(DigitalOut 			*iobaselvl;)
+
+
 	// Konstruktor
 	ProtocolPlus(W *bus, ItfEnum_TypeDef my_itf){
+		IO_BASE_LVL(iobaselvl = new DigitalOut(X00, 0);)    // Debug pin
+
+
 		_bus = bus;
 		_my_itf = my_itf;
 		_psID = new IDStructTypeDef;
@@ -120,6 +127,12 @@ public:
 #endif
 
 		PROT_PLUS("[ProtocolPlus: constructor] _my_itf=%s, (%d)\n", _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), _my_itf);
+
+		for (uint8_t var = 0; var < 6; var++) {
+				IO_BASE_LVL(iobaselvl->write(1)); 	__NOP();__NOP();__NOP();__NOP();__NOP(); __NOP();__NOP();__NOP();
+				IO_BASE_LVL(iobaselvl->write(0));	__NOP();__NOP();
+
+			}
 	};
 
 
@@ -454,7 +467,7 @@ public:
 				pucTxBuff[FULL_ID_LENGTH + 4] = '\0';
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_DEV_DEF, TYPE_EXCHANGE_ID);
+				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_DEV_ENUM, TYPE_EXCHANGE_ID);
 		#endif
 				break;
 
@@ -480,6 +493,7 @@ public:
 					if(_psID->pcID[i] != pucRxBuff[i + 1]){
 						PROT_PLUS("Nesedi overovane full ID, zahazuju data, i=%d, tj:\n", i);
 						PROT_PLUS("get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
+
 						*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
 						return;
 					}
@@ -493,6 +507,8 @@ public:
 
 				if(!((*(_bus->template get_base()->get_my_short_id()) >= 0) && (*(_bus->template get_base()->get_my_short_id()) < 1024))){
 					PROT_PLUS("Ziskane Short ID od Yody je blbost: 0x%04X (0x%04X)\n", *(_bus->template get_base()->get_my_short_id()), _psID->sShortID);
+
+					*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;
 					return;
 				}
 				// Posunu se o krok dal po testech vyse.
@@ -587,6 +603,7 @@ public:
 
 				}else{
 					*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
+
 					PROT_PLUS("[DEV] Step ID_EXCHANGE_STEP_4 failed: 0x%04X, 0x%04X.\n", ((uint16_t)pucRxBuff[1] << 8) + (uint16_t)pucRxBuff[2], (int16_t)_psID->sShortID);
 				}
 				break;
@@ -615,6 +632,25 @@ public:
 			}
 #endif
 
+
+
+			long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)50;
+			IO_BASE_LVL(iobaselvl->write(0);)
+			IO_BASE_LVL(iobaselvl->write(1);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
+			IO_BASE_LVL(iobaselvl->write(0);)
+
+			if(pom_time == 0){
+				//BUSDBG("---------- Jeste nemohu vyslat (%d). return;\n", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
+				IO_BASE_LVL(iobaselvl->write(0);)
+				//_tout->lLastAck = (int32_t)_bus->template _protocol->get_timeout_ms()
+					return;
+			}else{
+				IO_BASE_LVL(iobaselvl->write(1);)
+					//BUSDBG("---------- Uz necekam.. %d", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
+			}
+
+
+
 			// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
 			if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
 				//PROT_PLUS("DeviceExchangeID - Return.\n");
@@ -627,12 +663,27 @@ public:
 			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
 				PROT_PLUS("ID_EXCHANGE_STEP_0\n");
 
-				_psID->lTime = _bus->template _protocol->get_timeout_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
-				_psID->uiRepeatCntr++;										// Inkrementuji poctiadlo pokusu.
 
 				// Vygeneruju si nahodny cas a pockam.
 				uint32_t pom = (((rand() % (16 + 2*_psID->uiRepeatCntr)) + 1) << 3);
-				wait_ms(pom);
+				Thread::wait(pom);
+
+				long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)50;
+
+				if(pom_time == 0){
+					IO_BASE_LVL(iobaselvl->write(0);)
+
+					return;
+				}
+
+
+
+
+
+				_psID->lTime = _bus->template _protocol->get_timeout_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
+				_psID->uiRepeatCntr++;										// Inkrementuji poctiadlo pokusu.
+
+
 
 
 				get_full_id((char *) _psID->pcID);			// Ziskam svoje full ID.
@@ -642,7 +693,23 @@ public:
 
 				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->uiRepeatCntr);
 				_bus->template _protocol->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
+
+				*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_ENUM;
+
+
+				IO_BASE_LVL(iobaselvl->write(1);)
+				IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
+				IO_BASE_LVL(iobaselvl->write(1);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
+				IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
+				IO_BASE_LVL(iobaselvl->write(1);)
+
 				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
+				__NOP();__NOP();__NOP();__NOP();
+				_bus->template get_base()->state_machine();
+
+				__NOP();__NOP();__NOP();__NOP();
+				_bus->template get_base()->state_machine();
+
 				_psID->uc_device_part = 1;
 				_psID->temp_short_id_valid = 0;
 				_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Aktualizace casu.

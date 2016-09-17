@@ -176,7 +176,12 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id){
 }
 #else
 bool Sender::is_connected(void){
-		return _my_short_id != SHORT_ID_DEV_DEF ? true : false;
+		//return _my_short_id != SHORT_ID_DEV_DEF ? true : false;
+		if((_my_short_id != SHORT_ID_DEV_DEF) && (_my_short_id != SHORT_ID_DEV_ENUM)){
+			return true;
+		}else{
+			return false;
+		}
 	}
 
 	int16_t Sender::get_my_short_id(void){

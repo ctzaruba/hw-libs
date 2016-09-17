@@ -136,12 +136,12 @@ int16_t get_ackt_pckt_num(const volatile BasePcktUnionTypeDef * pPckt, uint16_t 
 			//|| (((pucPcktData[5 + 7] << 8)+ pucPcktData[6 + 7]) != usExpectedShortId)){
 
 		//BUSDBG((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n", ((pucPcktData[5 + 7] << 8) + pucPcktData[6 + 7]), usExpectedShortId);
-		return -1;
+		return -1;	// ACK to neni, jsou to data
 	}
 
 	if((((pPckt->pckt.pucData[3] << 8) + pPckt->pckt.pucData[4]) != usExpectedShortId)){
 		BUSDBG((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n", ((pPckt->pckt.pucData[3] << 8) + pPckt->pckt.pucData[4]), usExpectedShortId);
-		return -1;
+		return -2;	// Je to sice ACK, ale ne muj
 	}
 	return (int16_t)((pPckt->pckt.pucData[5] << 8) + pPckt->pckt.pucData[6]);
 }

@@ -34,6 +34,7 @@
 #define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
 #define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)
+#define 	SHORT_ID_DEV_ENUM			((int16_t)0x00FA)
 
 
 #if DATA_RX_SIZE_BUFF/2 < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
@@ -73,10 +74,10 @@ enum OverflowCodes {
 
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
-#define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
-#define		PRTCLDBG_CB					0	// Debug vypis pro callbacky protocolu.
+#define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
+#define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
-#define		SENDER_DBG					0
+#define		SENDER_DBG					1
 #define		PROT_PLUS_DBG				1
 
 

@@ -99,7 +99,7 @@ typedef struct DataStruct{
     uint8_t		uc_demaged_cntr;	// Pocitadlo pro znovu vyslani porusenho pcktu.
 
     // Promenne pro asynchronni zpracovani pozadavku na odesilani dat.
-    uint8_t		ucCmdProc;
+    volatile uint8_t		ucCmdProc;
     uint8_t * 	pucCmdData;
     uint32_t 	ulCmdLength;
     DataTypes 	eCmdType;
@@ -136,7 +136,7 @@ template <class T>
 class ProtocolBase {
 	protected:
 		ItfStructTypeDef		sItf;
-		ProtocolTimeout 		*_tout;
+		//ProtocolTimeout 		*_tout;
 		T 						*_bus;
 		IO_CLEAN(DigitalOut 	*ioclean;)
 
@@ -145,7 +145,7 @@ class ProtocolBase {
 #endif
 
 
-		IO_BASE_LVL(DigitalOut 			*iobaselvl;)
+		//IO_BASE_LVL(DigitalOut 			*iobaselvl;)
 		IO_BASE_LVL(DigitalOut 			*iotxactiv;)
 		IO_BASE_LVL(DigitalOut 			*iosenddata;)
 
@@ -153,6 +153,9 @@ class ProtocolBase {
 
 
 	public:
+		ProtocolTimeout 		*_tout;
+
+
 		// Konstruktor tridy
 		ProtocolBase( T *bus, ProtocolTimeout *tout, int16_t * my_short_id){
 			_bus = bus;
@@ -190,11 +193,13 @@ class ProtocolBase {
 
 			_tout->lLastAck = _tout->read_ms();
 			_tout->lRxTout = _tout->lLastAck;
+			_tout->lEnumTime = _tout->lLastAck;
+
 
 			_ready = true;	// Pripraveno na odesilani dat.
 			IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	// Debug pin
-			IO_BASE_LVL(iobaselvl = new DigitalOut(X00, 0);)    // Debug pin
-			IO_BASE_LVL(iotxactiv = new DigitalOut(X01, 0);)    // Debug pin
+			//IO_BASE_LVL(iobaselvl = new DigitalOut(X00, 0);)    // Debug pin
+			IO_BASE_LVL(iotxactiv = new DigitalOut(X03, 0);)    // Debug pin
 			IO_BASE_LVL(iosenddata = new DigitalOut(X02, 0);)    // Debug pin
 
 
@@ -324,7 +329,13 @@ class ProtocolBase {
 		 * @param usTargetShortID Adresa, kam maji byt data dorucena.
 		 */
 		uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type = TYPE_USER_DATA, uint8_t send_bin = 0) {
-			BUSDBG("[Protocol: SendData] len=%dB, dest_short_id=0x%04X, _ready=%d\n", data_len, dest_short_id, _ready);
+			//BUSDBG("[Protocol: SendData] len=%dB, dest_short_id=0x%04X, _ready=%d\n", data_len, dest_short_id, _ready);
+
+
+			for (uint8_t var = 0;  var < 2; var++) {
+				IO_BASE_LVL(iotxactiv->write(1);)
+				IO_BASE_LVL(iotxactiv->write(0);)
+			}
 
 
 			IO_BASE_LVL(iosenddata->write(1);)
@@ -438,7 +449,7 @@ class ProtocolBase {
 				return 2;
 			}
 			sData.ucCmdProc = 0;
-			BUSDBG("[send_data_cmd] ucTxActive=%d, ulLength=%d \n", _bus->template ucTxActive, ulLength);
+			//BUSDBG("[send_data_cmd] ucTxActive=%d, ulLength=%d \n", _bus->template ucTxActive, ulLength);
 
 
 
@@ -474,7 +485,7 @@ class ProtocolBase {
 				sData.eType = eType;
 				sData.ucBinActive = ucBin;
 
-				BUSDBG("[send_data_cmd] %dB, %dpckts, lLastAck=%d\n", ulLength, sData.uiTxPcktCntAll, _tout->lLastAck);
+				//BUSDBG("[send_data_cmd] %dB, %dpckts, lLastAck=%d\n", ulLength, sData.uiTxPcktCntAll, _tout->lLastAck);
 
 				return 0;
 			}else{
@@ -687,7 +698,7 @@ class ProtocolBase {
 
 				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
 				if(get_pckt_dest_id(p_pckt_work) != *sItf.psMyShortID){
-					BUSDBG("[RX] ==== NEW ==== myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), iPom, _bus->template sPckt.ucWaitForAck);
+					BUSDBG("[RX] myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), iPom, _bus->template sPckt.ucWaitForAck);
 
 					_bus->template sPckt.ucWaitForAck = 0;	// Data nebyla pro me, necakam ACK
 					continue;
@@ -717,6 +728,11 @@ class ProtocolBase {
 					}else{
 						BUSDBG("[RX] ---- ACK zahodim.\n");
 					}
+					continue;	// return;
+				}else if(iPom == -1){
+					BUSDBG("[RX] ---- jsou to data.\n");
+				}else if(iPom == -2){
+					BUSDBG("[RX] ---- Ma to strukturu ACK, ale je poskozeny/neni muj (%d).\n", iPom);
 					continue;	// return;
 				}
 
@@ -800,6 +816,8 @@ class ProtocolBase {
 
 			// V pcktech data byla, poslu ACK, ze jsem data prijal (kdyz byl 1 z 3 data pcktu vadny, hold poslu ack jen na ty dva)
 			// Idelane se ACk posila pouze 1x za N pcktu.
+
+
 			create_ack_pckt(&pckt_tx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
 
 
@@ -838,19 +856,25 @@ class ProtocolBase {
 			BasePcktUnionTypeDef		new_tx_pckt;
 
 
+			for (uint8_t var = 0;  var < 3; var++) {
+				IO_BASE_LVL(iotxactiv->write(1);)
+				IO_BASE_LVL(iotxactiv->write(0);)
+			}
+
 			// Mam prikazano od uzivatele zacit s prenosem novych dat? Pokud ano, prenos zde zahajim.
 			send_data_cmd(sData.pucCmdData, sData.ulCmdLength, sData.usCmdShortIdTx, sData.eCmdType, sData.ucCmdBinActive);
 
 
-			if(_bus->template ucTxActive == 1){
+
+			/*if(_bus->template ucTxActive == 1){
 				IO_BASE_LVL(iotxactiv->write(1);)
 			}else{
 				IO_BASE_LVL(iotxactiv->write(0);)
 			}
+*/
 
 
-
-			long pom = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)50;
+			/*long pom = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)50;
 
 			if(pom == 0){
 				//BUSDBG("---------- Jeste nemohu vyslat (%d). return;\n", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
@@ -860,20 +884,21 @@ class ProtocolBase {
 			}else{
 				IO_BASE_LVL(iobaselvl->write(1);)
 				//BUSDBG("---------- Uz necekam.. %d", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
-			}
+			}*/
 
 
 			// Pokud vysilam, zacnu vykonavat prikazy.
 			if(_bus->template ucTxActive == 1){
-
-
-
+				for (uint8_t var = 0;  var < 4; var++) {
+						IO_BASE_LVL(iotxactiv->write(1);)
+						IO_BASE_LVL(iotxactiv->write(0);)
+					}
 
 
 				// Kontrola vyprseni timeoutu (na prijeti ACK k poslednimu odeslanemu pcktu), na ACK cekam max TIMEOUT_TX_REPEAT_DELAY
 				ucTout = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)) > (int32_t)TIMEOUT_TX_REPEAT_DELAY;
 				if(ucTout != 0){ // Timeout vyprsel? Ano..
-					//BUSDBG("[TX] Vyprsel TIMEOUT na ACK, posledni zname ACK je %d.\n", sData.lLastValidAckNum );
+					BUSDBG("[TX] Vyprsel TIMEOUT na ACK, posledni zname ACK je %d.\n", sData.lLastValidAckNum );
 					//BUSDBG("[TX] TIMEOUT %d - %d >  %d, abs(%d), vysl=%d.\n", (int32_t)_tout->read_ms(),  (int32_t)_tout->lLastAck, (int32_t)TIMEOUT_TX_REPEAT_DELAY, abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)), ucTout);
 					_bus->template sPckt.ucWaitForAck = 0;	// Reknu, ze chci zopakovat posledni vysilana data (nize me to pusti do znovu odeslani).
 					sData.uiTxPcktCntr = sData.lLastValidAckNum + 1 + sData.uiTxSubCntr; 		// +1, ptz chci opakovat pckt nasledujici po pcktu jehoz ACK jsem obdrzel.
@@ -945,6 +970,13 @@ class ProtocolBase {
 						}
 					}
 #endif
+
+
+					for (uint8_t var = 0;  var < 5; var++) {
+						IO_BASE_LVL(iotxactiv->write(1);)
+						IO_BASE_LVL(iotxactiv->write(0);)
+					}
+
 
 					// Odeslu dalsi packet
 					create_data_pckt(&new_tx_pckt, sItf.usShortIdTx, *(sItf.psMyShortID), &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), sData.ulTxDataLen, sData.uiTxPcktCntr, sData.eType);
