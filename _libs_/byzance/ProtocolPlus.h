@@ -388,7 +388,7 @@ public:
 			_psID->uc_yoda_part = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
 			_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
 
-
+			DevList::set_state(_psID->sShortID, STATE_ENUMERATED);		// Aktualizovat stav zarizeni.
 			PROT_PLUS("[YODA] >>> Enemurace uspesne ukoncena.\n");
 			_psID->_sender_callback_new_device_found.call((char *)_psID->pcID);
 		}
@@ -442,7 +442,8 @@ public:
 
 				// Prihodim device do listu a ziskam short ID.
 				_psID->sShortID = DevList::add_device((char *) _psID->pcID, false);
-				DevList::set_itf(_psID->sShortID, _my_itf);
+				DevList::set_itf(_psID->sShortID, _my_itf);			// Ulozit interface, kde zarizeni komunikuje.
+				DevList::set_state(_psID->sShortID, STATE_ALIVE);	// Aktualizovat stav zarizeni.
 				PROT_PLUS("[YODA] Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
 				// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
@@ -532,7 +533,8 @@ public:
 						PROT_PLUS("Nesedi overovane full ID, zahazuju data (!= 1pckt), i=%d, tj:\n", i);
 						PROT_PLUS("get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
 
-						DevList::remove_device((char *) _psID->pcID);	// Odeberu drive pridany device
+						//DevList::set_state(_psID->sShortID, STATE_ALIVE);		// Aktualizovat stav zarizeni.
+						//DevList::remove_device((char *) _psID->pcID);			// Odeberu drive pridany device
 						return;
 					}
 				}
