@@ -248,6 +248,14 @@ void Sender::buffer_processing(void){
 				return;	// Kaslat na to.
 			}
 
+			// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
+			if(_p_dev_list->get_state(device_short_id) != STATE_ENUMERATED){
+				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+				SENDER("[Sender:run] Device state != STATE_ENUMERATED, msg zahozena\n");
+				Sender::byzance_callback_tx_failed(TX_ERR_MSG_NOT_ENUMERATED);
+				return;	// Kaslat na to.
+			}
+
 			// Zjistim podle Full ID interface (rs485/nrf)
 			msg_itf = _p_dev_list->get_itf(device_full_id.c_str());
 

@@ -55,11 +55,12 @@
 enum DataTypes { TYPE_USER_DATA = 0, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE};
 
 enum TxFailedCodes {
-	TX_ERR_OK = 0, 			// Zprava odeslana v poradku (kod se nepouziva)
-	TX_ERR_MSG_NOT_SAVED, 	// Zarizeni adresovane ve zprave nema status "saved" == true, zprava se zahodi
-	TX_ERR_MSG_UNKNOWN_ITF, // Adresovane zarizeni nema znamy interface (RS485/NRF), zprava se zahodi
-	TX_ERR_MSG_INVALID,		// Takova zprava je chybna svym obsahem, tj. napr. topic name ma delku 0
-	TX_ERR_BASE_LVL			// Chyba pri odesilani na nizsi vrstve (zarizeni se odpojilo, dusledek kolize na sbernici, atp)
+	TX_ERR_OK = 0, 				// Zprava odeslana v poradku (kod se nepouziva)
+	TX_ERR_MSG_NOT_SAVED, 		// Zarizeni adresovane ve zprave nema status "saved" == true, zprava se zahodi
+	TX_ERR_MSG_UNKNOWN_ITF, 	// Adresovane zarizeni nema znamy interface (RS485/NRF), zprava se zahodi
+	TX_ERR_MSG_INVALID,			// Takova zprava je chybna svym obsahem, tj. napr. topic name ma delku 0
+	TX_ERR_MSG_NOT_ENUMERATED,	// Zprava nemohla byt odeslana, protoze device neni enumerovan.
+	TX_ERR_BASE_LVL				// Chyba pri odesilani na nizsi vrstve (zarizeni se odpojilo, dusledek kolize na sbernici, atp)
 };
 
 
