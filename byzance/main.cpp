@@ -49,7 +49,12 @@ void ButtonExecute(){
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_it = DevList::get_itf(DevList::get_full_id_at_index(i)) ;
-		pc.printf("[%2d] 0x%04X   %s    %s\n", i, DevList::get_short_id(DevList::get_full_id_at_index(i)), DevList::get_full_id_at_index(i),  temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
+		pc.printf("[%2d] 0x%04X   %26s  %10s   saved=%d\n",
+				i,
+				DevList::get_short_id(DevList::get_full_id_at_index(i)),
+				DevList::get_full_id_at_index(i),
+				temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"),
+				DevList::is_saved(i));
 	}
 	pc.printf("-------------\n");
 
@@ -74,7 +79,7 @@ int main(int argc, char* argv[]){
 	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
 
-    pc.baud(115200);
+    pc.baud(921600);
 
     BYZANCE_UNUSED_ARG(argc);
     BYZANCE_UNUSED_ARG(argv);

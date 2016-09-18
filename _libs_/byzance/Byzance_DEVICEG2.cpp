@@ -52,6 +52,8 @@ void Byzance::init() {
 	ByzanceCore::_fullID = full_id;
 	ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", ByzanceCore::_fullID);
 
+
+
 	/*
 	 * Init interni flash pameti
 	 */
