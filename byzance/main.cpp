@@ -37,26 +37,40 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 void ButtonExecute(){
 	uint32_t uiLen = 20;
+	message_struct msg;
 	ItfEnum_TypeDef temp_it;
 
 	ledRed = !ledRed;
 	wait_ms(250);
-	pc.printf((const char*)"Button pressed.\n\r");
 
 
-	pc.printf("-------------\n");
-	pc.printf("Device list length = %d\n", DevList::list_length());
+	if(button.read() == 1){
+		pc.printf((const char*)"Button pressed - LONG.\n\r");
 
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_it = DevList::get_itf(DevList::get_full_id_at_index(i)) ;
-		pc.printf("[%2d] 0x%04X   %26s  %010s   saved=%d\n",
-				i,
-				DevList::get_short_id(DevList::get_full_id_at_index(i)),
-				DevList::get_full_id_at_index(i),
-				temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"),
-				DevList::is_saved(i));
+		msg.topic.assign("001200224247430E20363439/info_in/bootloader");
+		msg.payload.assign("{\"messageId\"      : \"SOME ID\" }");
+		ByzanceCore::_sender->send_msg(&msg);
+
+	}else{
+		pc.printf((const char*)"Button pressed - SHORT.\n\r");
+
+
+		pc.printf("-------------\n");
+		pc.printf("Device list length = %d\n", DevList::list_length());
+
+		for(uint8_t i = 0; i < DevList::list_length(); i++){
+			temp_it = DevList::get_itf(DevList::get_full_id_at_index(i)) ;
+			pc.printf("[%2d] 0x%04X   %s   %-9s  saved=%d\n",
+					i,
+					DevList::get_short_id(DevList::get_full_id_at_index(i)),
+					DevList::get_full_id_at_index(i),
+					temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"),
+					DevList::is_saved(i));
+		}
+		pc.printf("-------------\n");
 	}
-	pc.printf("-------------\n");
+
+
 
     pc.printf((const char*)"Button exit.\n\r");
 	button_clicked = 1;

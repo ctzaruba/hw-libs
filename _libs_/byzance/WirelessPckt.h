@@ -81,7 +81,9 @@ public:
 		//BUSDBG_PCKT("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
 		memcpy((void *) pu_base_pckt.all, (const void *) p.data, PCKT_SIZE_ALL);
 		sPckt.NewBuffPtrISR->add(&pu_base_pckt);
+
 		pTout->lRxTout = pTout->read_ms();
+		pTout->lEnumTime = pTout->lRxTout;
 	}
 };
 
