@@ -25,10 +25,10 @@
 
 															// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
-#define		TIMEOUT_RX_CLEAR_BUFF		(400)	// [ms] - cas k vymazani rx bufferu
-#define		TIMEOUT_TX_REPEAT_DELAY		(500)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
-#define		TIMEOUT_TX_REPEAT_PERIOD	(200)	// [ms] - cas mezi znovu vyslanim opakovanych dat
-#define 	TIMEOUT_ATTEMPT_CNT			(18)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+#define		TIMEOUT_RX_CLEAR_BUFF		(40)	// [ms] - cas k vymazani rx bufferu
+#define		TIMEOUT_TX_REPEAT_DELAY		(50)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
+#define		TIMEOUT_TX_REPEAT_PERIOD	(20)	// [ms] - cas mezi znovu vyslanim opakovanych dat
+#define 	TIMEOUT_ATTEMPT_CNT			(12)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 
 #define		SHORT_ID_BASE_ADD			((int16_t)0x0000)

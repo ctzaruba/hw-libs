@@ -49,7 +49,7 @@ void ButtonExecute(){
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_it = DevList::get_itf(DevList::get_full_id_at_index(i)) ;
-		pc.printf("[%2d] 0x%04X   %26s  %10s   saved=%d\n",
+		pc.printf("[%2d] 0x%04X   %26s  %010s   saved=%d\n",
 				i,
 				DevList::get_short_id(DevList::get_full_id_at_index(i)),
 				DevList::get_full_id_at_index(i),

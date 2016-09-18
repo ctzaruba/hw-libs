@@ -668,7 +668,7 @@ public:
 				uint32_t pom = (((rand() % (8 + 2*_psID->uiRepeatCntr)) + 1) << 3);
 				Thread::wait(pom);
 
-				long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)10;
+				long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)100;
 
 				if(pom_time == 0){
 					IO_BASE_LVL(iobaselvl->write(0);)
