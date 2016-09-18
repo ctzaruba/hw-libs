@@ -247,6 +247,9 @@ void Byzance::callback_tx_failed(uint8_t type){
 		case TX_ERR_MSG_INVALID:
 				BUSDBG_CB((const char*)"TX_ERR_MSG_INVALID\n");
 				break;
+		case TX_ERR_MSG_NOT_ENUMERATED:
+				BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_ENUMERATED\n");
+				break;
 		case TX_ERR_BASE_LVL:
 				BUSDBG_CB((const char*)"TX_ERR_BASE_LVL\n");
 				break;
