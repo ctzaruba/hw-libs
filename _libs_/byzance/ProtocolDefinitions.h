@@ -61,6 +61,7 @@ enum TxFailedCodes {
 	TX_ERR_MSG_UNKNOWN_ITF, 	// Adresovane zarizeni nema znamy interface (RS485/NRF), zprava se zahodi
 	TX_ERR_MSG_INVALID,			// Takova zprava je chybna svym obsahem, tj. napr. topic name ma delku 0
 	TX_ERR_MSG_NOT_ENUMERATED,	// Zprava nemohla byt odeslana, protoze device neni enumerovan.
+	TX_ERR_MSG_DEV_NOT_IN_LIST, // Adresovane zarizeni vubec neni v device listu, zprava se zahodi.
 	TX_ERR_BASE_LVL				// Chyba pri odesilani na nizsi vrstve (zarizeni se odpojilo, dusledek kolize na sbernici, atp)
 };
 
@@ -79,7 +80,7 @@ enum OverflowCodes {
 #define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
-#define		SENDER_DBG					1
+#define		SENDER_DBG					0
 #define		PROT_PLUS_DBG				0
 
 

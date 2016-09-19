@@ -768,8 +768,8 @@ char DevList::remove_from_extmem(const char *full_id){
 
 
 void DevList::print(void){
+//#if DEVLIST_DEBUG_ENABLE
 	ItfEnum_TypeDef temp_it;
-
 	ByzanceLogger::log("Device list length = %d\n", DevList::list_length());
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
@@ -782,6 +782,7 @@ void DevList::print(void){
 				DevList::is_saved(i),
 				DevList::get_state(i));
 	}
+//#endif
 }
 
 

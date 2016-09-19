@@ -156,6 +156,18 @@ public:
 #endif
 
 	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){
+
+		// Vygeneruju si nahodny cas a pockam.
+		uint32_t pom = (rand() % 32);
+		Thread::wait(pom);
+
+		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)100;
+
+		if(pom_time == 0){
+			// nepovedlo -> znovu
+			// return 1;
+		}
+
 		PROT_PLUS("[ProtocolPlus: send_data] len=%dB, dest_short_id=0x%04X\n", ulLength, usShortID);
 		return _bus->send_data(pucData, ulLength, usShortID);
 	}
@@ -705,7 +717,7 @@ public:
 			// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
 			// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
 			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
-				PROT_PLUS("ID_EXCHANGE_STEP_0 (%d/%d)\n", _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT);
+				PROT_PLUS("ID_EXCHANGE_STEP_0 (%d/%d) - %d\n", _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, _psID->ucExchangeComplete);
 
 
 				// Vygeneruju si nahodny cas a pockam.

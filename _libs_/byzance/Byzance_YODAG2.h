@@ -106,7 +106,7 @@ protected:
     static void callback_rx_long_data(void);
     static void callback_rx_long_part(void);
     static void callback_overflow(uint8_t type);
-    static void callback_tx_failed(uint8_t type);
+    static void callback_tx_failed(uint8_t type, message_struct * msg);
     static void callback_new_device_found(char * pcFullID);
 
 

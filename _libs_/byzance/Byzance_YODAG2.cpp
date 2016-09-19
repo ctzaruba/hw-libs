@@ -313,8 +313,15 @@ void Byzance::callback_overflow(uint8_t type){
 	}
 }
 
-void Byzance::callback_tx_failed(uint8_t type){
+void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 	BUSDBG_CB((const char*)"***** bus_callback_tx_failed: type (%d) \n\r", type);
+
+	if(msg == NULL){
+		BUSDBG_CB((const char*)"Nesahat na msg, je NULL.\n");
+	}else{
+		BUSDBG_CB((const char*)"topic.name=%s\n", msg->topic.c_str());
+	}
+
 	switch (type) {
 		case TX_ERR_MSG_NOT_SAVED:
 			BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_SAVED\n");
@@ -327,6 +334,9 @@ void Byzance::callback_tx_failed(uint8_t type){
 				break;
 		case TX_ERR_MSG_NOT_ENUMERATED:
 				BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_ENUMERATED\n");
+				break;
+		case TX_ERR_MSG_DEV_NOT_IN_LIST:
+				BUSDBG_CB((const char*)"TX_ERR_MSG_DEV_NOT_IN_LIST\n");
 				break;
 		case TX_ERR_BASE_LVL:
 				BUSDBG_CB((const char*)"TX_ERR_BASE_LVL\n");

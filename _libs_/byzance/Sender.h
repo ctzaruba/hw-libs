@@ -47,7 +47,7 @@ class Sender{
 		void attach_byzance_callback_tx_long_data(void (*function)(void));
 		void attach_byzance_callback_tx_long_part(void (*function)(void));
 		void attach_byzance_callback_overflow(void (*function)(uint8_t));
-		void attach_byzance_callback_tx_failed(void (*function)(uint8_t));
+		void attach_byzance_callback_tx_failed(void (*function)(uint8_t, message_struct *));
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		void attach_sender_callback_new_device_found(void (*function)(char *)){
@@ -138,12 +138,12 @@ protected:
 		MqttBuffer							* _received_buffer;				// Zprava prijata pres protokol.
 		Thread                             	*_sender_thread;
 
-		Callback<void(void)> 				_byzance_callback_rx_finished;
-		Callback<void(void)> 				_byzance_callback_tx_finished;
-		Callback<void(void)> 				_byzance_callback_tx_long_data;
-		Callback<void(void)> 				_byzance_callback_tx_long_part;
-		Callback<void(uint8_t)> 			_byzance_callback_overflow;
-		Callback<void(uint8_t)> 			_byzance_callback_tx_failed;
+		Callback<void(void)> 						_byzance_callback_rx_finished;
+		Callback<void(void)> 						_byzance_callback_tx_finished;
+		Callback<void(void)> 						_byzance_callback_tx_long_data;
+		Callback<void(void)> 						_byzance_callback_tx_long_part;
+		Callback<void(uint8_t)> 					_byzance_callback_overflow;
+		Callback<void(uint8_t, message_struct *)> 	_byzance_callback_tx_failed;
 
 
 
