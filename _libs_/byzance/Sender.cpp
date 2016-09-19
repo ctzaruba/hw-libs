@@ -237,17 +237,17 @@ void Sender::buffer_processing(void){
 
 			// Zkontroluju, jestli se mam s danym Device vubec bavit, tj. kdyz neni saved -> nebavim se s nim
 			if(_p_dev_list->is_saved(device_short_id) == false){
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_SAVED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] Device is_saved == false, msg zahozena\n");
-				Sender::byzance_callback_tx_failed(TX_ERR_MSG_NOT_SAVED);
 				return;	// Kaslat na to.
 			}
 
 			// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
 			if(_p_dev_list->get_state(device_short_id) != STATE_ENUMERATED){
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] Device state != STATE_ENUMERATED, msg zahozena\n");
-				Sender::byzance_callback_tx_failed(TX_ERR_MSG_NOT_ENUMERATED);
 				return;	// Kaslat na to.
 			}
 
@@ -256,9 +256,9 @@ void Sender::buffer_processing(void){
 
 			// Pokud vycteni FULL ID hodilo chybu, nevim, kam zpravu poslat a zahodim ji.
 			if((msg_itf == ITF_ERROR)) {
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] msg_itf == ITF_ERR, msg zahozena\n");
-				Sender::byzance_callback_tx_failed(TX_ERR_MSG_UNKNOWN_ITF);
 				return;	// Kaslat na to.
 			}
 
@@ -311,8 +311,8 @@ void Sender::buffer_processing(void){
 #endif
 				default:
 					// Zprava, co nepatri ani na jeden ITF se zahodi (takova by vubec existovat nemela).
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 					_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
-					Sender::byzance_callback_tx_failed(TX_ERR_MSG_UNKNOWN_ITF);
 					SENDER("[Sender:run] MSG with unknown interface -> delete msg\n");
 			}
 		}else{
@@ -336,7 +336,7 @@ void Sender::attach_byzance_callback_tx_long_part(void (*function)(void)){
 void Sender::attach_byzance_callback_overflow(void (*function)(uint8_t)){
 	_byzance_callback_overflow.attach(function);
 }
-void Sender::attach_byzance_callback_tx_failed(void (*function)(uint8_t)){
+void Sender::attach_byzance_callback_tx_failed(void (*function)(uint8_t, message_struct *)){
 	_byzance_callback_tx_failed.attach(function);
 }
 
@@ -443,7 +443,7 @@ void Sender::byzance_callback_overflow(uint8_t type){
 		_byzance_callback_overflow.call(type);
 	}
 void Sender::byzance_callback_tx_failed(uint8_t type){
-		_byzance_callback_tx_failed.call(type);
+		_byzance_callback_tx_failed.call(type, NULL);
 	}
 #if defined(TARGET_BYZANCE_YODAG2)
 void Sender::byzance_callback_new_device_found(char* param){
