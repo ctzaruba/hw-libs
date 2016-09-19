@@ -128,7 +128,6 @@ void ByzanceClient::send() {
 	rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
 
 	while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-		ByzanceLogger::info("sender: rc=%d, size=%d\n", rc, buffer_size);
 
 		ByzanceLogger::info("sender: yoda outcomming message sending\n");
 
@@ -451,7 +450,8 @@ void ByzanceClient::thread_connection() {
 
 void ByzanceClient::subscribe(){
 
-	int rc;
+	int rc = 0;
+	int send_attempt = 0;
 
 	 /*
 	 * Subscribe to DIGITAL_IN subtopic
@@ -463,7 +463,25 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_digital, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_digital, rc);
+
+			send_attempt++;
+
+			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				// je treba znicit instanci clienta a pod nim i instanci socketu
+				// vlakno se v dalsim kole pokusi samo znovu napojit
+				delete(ByzanceClient::_client);
+				ByzanceClient::_client = NULL;
+
+				delete(ByzanceClient::_socket);
+				ByzanceClient::_socket = NULL;
+
+				return;
+			}
+
 			Thread::wait(500);
+
+		} else {
+			send_attempt = 0;
 		}
 	} while(rc);
 
@@ -477,7 +495,25 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_analog, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_analog, rc);
+
+			send_attempt++;
+
+			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				// je treba znicit instanci clienta a pod nim i instanci socketu
+				// vlakno se v dalsim kole pokusi samo znovu napojit
+				delete(ByzanceClient::_client);
+				ByzanceClient::_client = NULL;
+
+				delete(ByzanceClient::_socket);
+				ByzanceClient::_socket = NULL;
+
+				return;
+			}
+
 			Thread::wait(500);
+
+		} else {
+			send_attempt = 0;
 		}
 	} while(rc);
 
@@ -491,7 +527,25 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_message, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_message, rc);
+
+			send_attempt++;
+
+			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				// je treba znicit instanci clienta a pod nim i instanci socketu
+				// vlakno se v dalsim kole pokusi samo znovu napojit
+				delete(ByzanceClient::_client);
+				ByzanceClient::_client = NULL;
+
+				delete(ByzanceClient::_socket);
+				ByzanceClient::_socket = NULL;
+
+				return;
+			}
+
 			Thread::wait(500);
+
+		} else {
+			send_attempt = 0;
 		}
 	} while(rc);
 
@@ -511,8 +565,26 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_command, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_command, rc);
+			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_digital, rc);
+
+			send_attempt++;
+
+			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				// je treba znicit instanci clienta a pod nim i instanci socketu
+				// vlakno se v dalsim kole pokusi samo znovu napojit
+				delete(ByzanceClient::_client);
+				ByzanceClient::_client = NULL;
+
+				delete(ByzanceClient::_socket);
+				ByzanceClient::_socket = NULL;
+
+				return;
+			}
+
 			Thread::wait(500);
+
+		} else {
+			send_attempt = 0;
 		}
 	} while(rc);
 
@@ -525,11 +597,10 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_settings, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_settings, rc);
+			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_command, rc);
 			Thread::wait(500);
 		}
 	} while(rc);
-
 
 	/*
 	 * Subscribe to INFO_IN subtopic
@@ -541,7 +612,25 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_info, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_info, rc);
-			Thread::wait(100);
+
+			send_attempt++;
+
+			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				// je treba znicit instanci clienta a pod nim i instanci socketu
+				// vlakno se v dalsim kole pokusi samo znovu napojit
+				delete(ByzanceClient::_client);
+				ByzanceClient::_client = NULL;
+
+				delete(ByzanceClient::_socket);
+				ByzanceClient::_socket = NULL;
+
+				return;
+			}
+
+			Thread::wait(500);
+
+		} else {
+			send_attempt = 0;
 		}
 	} while(rc);
 
@@ -554,8 +643,26 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_debug, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)n", topic_debug, rc);
-			Thread::wait(100);
+			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_debug, rc);
+
+			send_attempt++;
+
+			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				// je treba znicit instanci clienta a pod nim i instanci socketu
+				// vlakno se v dalsim kole pokusi samo znovu napojit
+				delete(ByzanceClient::_client);
+				ByzanceClient::_client = NULL;
+
+				delete(ByzanceClient::_socket);
+				ByzanceClient::_socket = NULL;
+
+				return;
+			}
+
+			Thread::wait(500);
+
+		} else {
+			send_attempt = 0;
 		}
 	} while(rc);
 
@@ -569,7 +676,25 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_device, MQTT::QOS1, &ByzanceClient::mqtt_packet_device);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_device, rc);
-			Thread::wait(100);
+
+			send_attempt++;
+
+			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				// je treba znicit instanci clienta a pod nim i instanci socketu
+				// vlakno se v dalsim kole pokusi samo znovu napojit
+				delete(ByzanceClient::_client);
+				ByzanceClient::_client = NULL;
+
+				delete(ByzanceClient::_socket);
+				ByzanceClient::_socket = NULL;
+
+				return;
+			}
+
+			Thread::wait(500);
+
+		} else {
+			send_attempt = 0;
 		}
 	} while(rc);
 
