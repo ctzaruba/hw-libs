@@ -21,9 +21,8 @@
 #include <vector>
 #endif
 
-#if DEVLIST_DEBUG_ENABLE
-	#include "ByzanceLogger.h"
-#endif
+#include "ByzanceLogger.h"
+
 
 typedef enum
 {
@@ -122,6 +121,7 @@ class DevList{
 
 		static void 				clear_list();
 
+		static void 				print(void);
 		// interni vektor, do ktereho se ukladaji vsechna data
 		// TODO: udelat to protected, zatim to nefunguje
 		static vector<device_item_struct> *_list;

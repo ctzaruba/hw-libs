@@ -766,4 +766,23 @@ char DevList::remove_from_extmem(const char *full_id){
 	return 0;
 }
 
+
+void DevList::print(void){
+	ItfEnum_TypeDef temp_it;
+
+	ByzanceLogger::log("Device list length = %d\n", DevList::list_length());
+
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_it = DevList::get_itf(DevList::get_full_id_at_index(i)) ;
+		ByzanceLogger::log("[%2d] 0x%04X   %s   %-9s  saved=%d   state=0x%02X\n",
+				i,
+				DevList::get_short_id(DevList::get_full_id_at_index(i)),
+				DevList::get_full_id_at_index(i),
+				temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"),
+				DevList::is_saved(i),
+				DevList::get_state(i));
+	}
+}
+
+
 #endif /* defined(TARGET_BYZANCE_YODAG2) */
