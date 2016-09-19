@@ -46,7 +46,13 @@
  * nebo se pokusí o restart
  *
  */
-
 #define BYZANCE_RESET_AFTER_FAILURE			1
+
+/*
+ * kolikrát se klient pokusí odeslat zprávu nebo subscribovat do určitého topicu
+ * pokud to do tohoto pokusu nevyjde, tak zruší aktuální socket a instanci klienta a naváže si novou
+ * při zrušení připojení se i vymažou buffery se zprávama
+ */
+#define CLIENT_NUMBER_OF_SEND_ATTEMPTS		10
 
 #endif /* _BYZANCE_SETTINGS_H */

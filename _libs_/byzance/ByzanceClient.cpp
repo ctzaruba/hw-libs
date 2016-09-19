@@ -119,6 +119,8 @@ void ByzanceClient::send() {
 	uint32_t buffer_size;
 	char rc;
 
+	char send_state;
+	int send_attempt;
 
 	/*
 	 * NEODESLANÁ YODA ZPRÁVA
@@ -138,7 +140,29 @@ void ByzanceClient::send() {
 		msg.topic=ByzanceClient::_client_id + msg.topic;
 		msg.topic="yoda_" + msg.topic;
 
-		ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
+		while(send_state){
+
+			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
+
+			if(send_state){
+				ByzanceLogger::error("sender: yoda msg send error = %d, attempt #%d\n", send_state, send_attempt);
+				send_attempt++;
+
+				// vyprsel pocet pokusu o odeslani
+				if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+
+					// je treba znicit instanci clienta a pod nim i instanci socketu
+					// vlakno se v dalsim kole pokusi samo znovu napojit
+					delete(ByzanceClient::_client);
+					ByzanceClient::_client = NULL;
+
+					delete(ByzanceClient::_socket);
+					ByzanceClient::_socket = NULL;
+
+					return;
+				}
+			}
+		}
 
 		rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
 
@@ -162,7 +186,29 @@ void ByzanceClient::send() {
 		msg.topic=ByzanceClient::_client_id + msg.topic;
 		msg.topic="yoda_" + msg.topic;
 
-		ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
+		while(send_state){
+
+			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
+
+			if(send_state){
+				ByzanceLogger::error("sender: device msg send error = %d, attempt #%d\n", send_state, send_attempt);
+				send_attempt++;
+
+				// vyprsel pocet pokusu o odeslani
+				if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+
+					// je treba znicit instanci clienta a pod nim i instanci socketu
+					// vlakno se v dalsim kole pokusi samo znovu napojit
+					delete(ByzanceClient::_client);
+					ByzanceClient::_client = NULL;
+
+					delete(ByzanceClient::_socket);
+					ByzanceClient::_socket = NULL;
+
+					return;
+				}
+			}
+		}
 
 		rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
 	}
@@ -329,6 +375,7 @@ void ByzanceClient::thread_connection() {
 					// tak disconnect MQTT zprava nikdy neprijde Homerovi a vyhazuje chybu
 
 					// je treba znicit instanci clienta a pod nim i instanci socketu
+					// vlakno se v dalsim kole pokusi samo znovu napojit
 					delete(ByzanceClient::_client);
 					ByzanceClient::_client = NULL;
 
@@ -411,7 +458,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_digital, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_digital, rc);
-			wait_ms(500);
+			Thread::wait(500);
 		}
 	} while(rc);
 
@@ -425,7 +472,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_analog, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_analog, rc);
-			wait_ms(500);
+			Thread::wait(500);
 		}
 	} while(rc);
 
@@ -439,7 +486,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_message, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_message, rc);
-			wait_ms(500);
+			Thread::wait(500);
 		}
 	} while(rc);
 
@@ -460,7 +507,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_command, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_command, rc);
-			wait_ms(500);
+			Thread::wait(500);
 		}
 	} while(rc);
 
@@ -474,7 +521,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_settings, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_settings, rc);
-			wait_ms(500);
+			Thread::wait(500);
 		}
 	} while(rc);
 
@@ -489,7 +536,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_info, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_info, rc);
-			wait_ms(100);
+			Thread::wait(100);
 		}
 	} while(rc);
 
@@ -503,7 +550,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_debug, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)n", topic_debug, rc);
-			wait_ms(100);
+			Thread::wait(100);
 		}
 	} while(rc);
 
@@ -517,7 +564,7 @@ void ByzanceClient::subscribe(){
 		rc = ByzanceClient::_client->subscribe(topic_device, MQTT::QOS1, &ByzanceClient::mqtt_packet_device);
 		if(rc){
 			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d)\n", topic_device, rc);
-			wait_ms(100);
+			Thread::wait(100);
 		}
 	} while(rc);
 
