@@ -267,19 +267,6 @@ void Byzance::thread_byzance() {
 		*ByzanceCore::_ledSys = ByzanceCore::_led_sys_intensity;
 		Thread::wait(ByzanceCore::_led_sys_speed*10);
 
-		/*
-		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
-			*ByzanceCore::_ledSys = p;
-			Thread::wait(Byzance::_sysLedSpeed*10);
-		}
-
-		for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
-			*ByzanceCore::_ledSys = p;
-			Thread::wait(Byzance::_sysLedSpeed*10);
-		}
-		*/
-
-
 	}
 }
 

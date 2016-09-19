@@ -269,8 +269,9 @@ void ByzanceClient::thread_connection() {
 
 				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
+				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
-				rc = ByzanceClient::_client->yield(2);
+				rc = ByzanceClient::_client->yield(20);
 				ByzanceClient::send();
 
 				// docasne, aby to nespadlo po shozeni klienta
@@ -598,7 +599,7 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 
 		topic_pomocny.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
 
-		// topic vypadá jako yoda_XXXXX/device_in/command_in/blablabla
+		// topic vypadá jako yoda_XXXXX/device_in/XXXXXXX/command_in/blablabla
 
 		// najde první lomítko
 		pos=topic_pomocny.find("/");
