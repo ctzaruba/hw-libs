@@ -314,32 +314,113 @@ void Byzance::callback_overflow(uint8_t type){
 }
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
+
 	BUSDBG_CB((const char*)"***** bus_callback_tx_failed: type (%d) \n\r", type);
 
-	if(msg == NULL){
-		BUSDBG_CB((const char*)"Nesahat na msg, je NULL.\n");
-	}else{
-		BUSDBG_CB((const char*)"topic.name=%s\n", msg->topic.c_str());
+	// příchozí data jsou zatím neurčitého typu
+	// proto zvaliduju, jestli je to JSON objekt
+	picojson::value		json_data_incomming;
+
+	// odchozí data budou typu JSON objekt
+	picojson::object json_object_outcomming;
+
+	string outcomming_topic_name;
+
+	/*
+	 * zvaliduje se příchozí JSON
+	 * vloží se do něho messageId, response
+	 */
+	if(msg!=NULL){
+		char rc;
+
+		json_object_outcomming["type"] = picojson::value("response");
+		json_object_outcomming["status"] = picojson::value("error");
+
+		rc = ByzanceJson::validate(msg, json_data_incomming);
+		if(rc){
+			ByzanceLogger::error("byzance: json invalid (error=%d)\n", rc);
+			json_object_outcomming["error"] = picojson::value("invalid json");
+		} else {
+			ByzanceLogger::error("byzance: json ok\n");
+
+			// vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+			json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+
+			#if ENABLE_JSON_CONSOLE
+			ByzanceJson::show(json_data_incomming);
+			#endif
+
+		}
+
+		// do odchozího topicu se zkopíruje příchozí
+		// *_in/* se nahradí za *_out/*
+
+		outcomming_topic_name = msg->topic;
+
+		std::size_t pos = outcomming_topic_name.find("_in/");
+		if (pos != string::npos ) {
+			outcomming_topic_name.replace(pos, 4, "_out/" );   // 4 = length("_in/)
+		}
+
+
+		ByzanceLogger::debug("byzance: outcomming topic = %s\n", msg->topic.c_str());
+
 	}
 
 	switch (type) {
 		case TX_ERR_MSG_NOT_SAVED:
-			BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_SAVED\n");
+			ByzanceLogger::error("byzance: device %s is not saved\n");
+			if(msg!=NULL){
+				json_object_outcomming["error"] = picojson::value("device is not saved");
+			}
 			break;
 		case TX_ERR_MSG_UNKNOWN_ITF:
-				BUSDBG_CB((const char*)"TX_ERR_MSG_UNKNOWN_ITF\n");
-				break;
+			ByzanceLogger::error("byzance: device has unknown interface\n");
+			if(msg!=NULL){
+				json_object_outcomming["error"] = picojson::value("unknown interface");
+			}
+			break;
 		case TX_ERR_MSG_INVALID:
-				BUSDBG_CB((const char*)"TX_ERR_MSG_INVALID\n");
-				break;
+			ByzanceLogger::error("byzance: message is invalid\n");
+			if(msg!=NULL){
+				json_object_outcomming["error"] = picojson::value("message is invalid");
+			}
+			break;
 		case TX_ERR_MSG_NOT_ENUMERATED:
-				BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_ENUMERATED\n");
-				break;
+			ByzanceLogger::error("byzance: device is not connected\n");
+			if(msg!=NULL){
+				json_object_outcomming["error"] = picojson::value("device is not connected");
+			}
+			break;
 		case TX_ERR_BASE_LVL:
-				BUSDBG_CB((const char*)"TX_ERR_BASE_LVL\n");
-				break;
+			ByzanceLogger::error("byzance: error while sending\n");
+			if(msg!=NULL){
+				json_object_outcomming["error"] = picojson::value("error while sending");
+			}
+			break;
 		default:
 			break;
+	}
+
+	if(msg!=NULL){
+		#if ENABLE_JSON_CONSOLE
+		ByzanceJson::show(json_object_outcomming);
+		#endif
+
+		string response = picojson::value(json_object_outcomming).serialize();
+		ByzanceLogger::debug("byzance: response len = %d\n", response.length());
+
+		if(!response.empty()){
+			message_struct msg_out;
+			msg_out.topic = outcomming_topic_name;
+			msg_out.payload = response;
+
+			ByzanceClient::send_device_message(&msg_out);
+			ByzanceLogger::debug("byzance: response sent\n");
+
+		} else {
+			ByzanceLogger::error("byzance: response serialize error\n");
+		}
 	}
 }
 
