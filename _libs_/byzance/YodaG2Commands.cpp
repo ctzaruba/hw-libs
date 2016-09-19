@@ -705,12 +705,16 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 				} else {
 
 					json_object_outcomming["full_id"] = picojson::value((char*)json_data_incomming.get("device").get<string>().c_str());
-					sprintf(buffer, "%d", short_id);
-					json_object_outcomming["short_id"] = picojson::value(buffer);
+					json_object_outcomming["short_id"] = picojson::value((double)short_id);
+
 					/*
-					 * TODO: dodělat zjištění, jestli je saved
+					 * TODO: dodělat
 					 */
-					json_object_outcomming["saved"] = picojson::value("true");
+					json_object_outcomming["saved"] = picojson::value("not implemented");
+					json_object_outcomming["interface"] = picojson::value("not_implemented");
+					json_object_outcomming["state"] = picojson::value("not_implemented");
+
+					// timeout cnt Tom nepotrebuje
 
 					return COMMAND_OK;
 				}
@@ -719,12 +723,12 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			} else if(json_data_incomming.get("device").get<string>().length()<24){
 
 				char* full_id;
-				int16_t index;
-				index = atoi((char*)json_data_incomming.get("device").get<string>().c_str());
+				int16_t short_id;
+				short_id = atoi((char*)json_data_incomming.get("device").get<string>().c_str());
 
-				ByzanceLogger::info("commands: expected short id = %d\n", index);
+				ByzanceLogger::info("commands: expected short id = %d\n", short_id);
 
-				full_id = DevList::get_full_id_at_index(index);
+				full_id = DevList::get_full_id_at_index(short_id);
 
 				// chyba device
 				if(full_id==NULL){
@@ -735,11 +739,16 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 				// device OK
 				} else {
 					json_object_outcomming["full_id"] = picojson::value(full_id);
-					json_object_outcomming["short_id"] = picojson::value(json_data_incomming.get("device").get<string>().c_str());
+					json_object_outcomming["short_id"] = picojson::value((double)short_id);
+
 					/*
-					* TODO: dodělat saved
+					* TODO: dodělat
 					*/
-					json_object_outcomming["saved"] = picojson::value("true");
+					json_object_outcomming["saved"] = picojson::value("not implemented");
+					json_object_outcomming["interface"] = picojson::value("not_implemented");
+					json_object_outcomming["state"] = picojson::value("not_implemented");
+
+					// timeout cnt Tom nepotrebuje
 
 					return COMMAND_OK;
 				}
