@@ -348,7 +348,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			outcomming_topic_name.replace(pos, 4, "_out/" );   // 4 = length("_in/)
 		}
 
-		ByzanceLogger::debug("byzance: outcomming topic = %s\n", msg->topic.c_str());
+		ByzanceLogger::debug("byzance: outcomming topic = %s\n", outcomming_topic_name);
 	}
 
 	switch (type) {

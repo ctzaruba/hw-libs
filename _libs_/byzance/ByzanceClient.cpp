@@ -119,8 +119,8 @@ void ByzanceClient::send() {
 	uint32_t buffer_size;
 	char rc;
 
-	char send_state;
-	int send_attempt;
+	char send_state = 0;
+	int send_attempt = 0;
 
 	/*
 	 * NEODESLANÁ YODA ZPRÁVA
@@ -140,8 +140,7 @@ void ByzanceClient::send() {
 		msg.topic=ByzanceClient::_client_id + msg.topic;
 		msg.topic="yoda_" + msg.topic;
 
-		while(send_state){
-
+		do {
 			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 			if(send_state){
@@ -161,8 +160,12 @@ void ByzanceClient::send() {
 
 					return;
 				}
+			} else {
+				// pokus probehl uspesne, reset counteru
+				send_attempt = 0;
 			}
-		}
+		} while (send_state);
+
 
 		rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
 
@@ -186,8 +189,7 @@ void ByzanceClient::send() {
 		msg.topic=ByzanceClient::_client_id + msg.topic;
 		msg.topic="yoda_" + msg.topic;
 
-		while(send_state){
-
+		do{
 			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 			if(send_state){
@@ -207,8 +209,11 @@ void ByzanceClient::send() {
 
 					return;
 				}
+			} else {
+				// pokus probehl uspesne, reset counteru
+				send_attempt = 0;
 			}
-		}
+		} while (send_state);
 
 		rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
 	}
