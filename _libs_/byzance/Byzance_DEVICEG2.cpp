@@ -52,6 +52,8 @@ void Byzance::init() {
 	ByzanceCore::_fullID = full_id;
 	ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", ByzanceCore::_fullID);
 
+
+
 	/*
 	 * Init interni flash pameti
 	 */
@@ -115,14 +117,18 @@ void Byzance::thread_byzance() {
 	// ledka bliká pomalu
 	ByzanceCore::_led_sys_speed = 5;
 
-	char rc = 0;
 
 	while(true) {
-		// device je pripojeny
-		if(ByzanceCore::_sender->is_connected()){
-
-			// ledka bliká rychle
-			ByzanceCore::_led_sys_speed = 1;
+		// Zarizeni odpojeno.
+		if(ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DEF){
+			ByzanceCore::_led_sys_speed = 5;		// ledka bliká pomalu
+		// Yoda umyslne odmitl toto zarizeni enumerovat.
+		}else if(ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DISABLE){
+			ByzanceCore::_led_sys_speed = 10;		// ledka bliká ultra pomalu
+			ledGreen = !ledGreen;
+		// Enumerace normalne probehla.
+		} else{
+			ByzanceCore::_led_sys_speed = 1;		// ledka bliká rychle
 
 			// vynda se zprava z Viktoroveho protokolu
 			// posle se workeru
@@ -143,8 +149,6 @@ void Byzance::thread_byzance() {
 				}
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
-		} else {
-			ByzanceCore::_led_sys_speed = 5;
 		}
 
 		// direction UP
@@ -258,6 +262,9 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 				break;
 		case TX_ERR_MSG_NOT_ENUMERATED:
 				BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_ENUMERATED\n");
+				break;
+		case TX_ERR_MSG_DEV_NOT_IN_LIST:
+				BUSDBG_CB((const char*)"TX_ERR_MSG_DEV_NOT_IN_LIST\n");
 				break;
 		case TX_ERR_BASE_LVL:
 				BUSDBG_CB((const char*)"TX_ERR_BASE_LVL\n");

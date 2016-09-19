@@ -35,7 +35,7 @@ class Sender{
 #if defined(TARGET_BYZANCE_YODAG2)
 		uint8_t send_bin(uint32_t binary_len, int16_t short_id);
 #else
-		bool is_connected(void);
+		int16_t is_connected(void);
 		int16_t get_my_short_id(void);
 #endif
 
@@ -90,7 +90,7 @@ class Sender{
 		void byzance_callback_tx_long_data(void);
 		void byzance_callback_tx_long_part(void);
 		void byzance_callback_overflow(uint8_t type);
-		void byzance_callback_tx_failed(uint8_t type);
+		void byzance_callback_tx_failed(uint8_t type,  bool device_dead, int16_t device_short_id);
 #if defined(TARGET_BYZANCE_YODAG2)
 		void byzance_callback_new_device_found(char* param);
 #else

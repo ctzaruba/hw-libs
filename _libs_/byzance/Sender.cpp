@@ -175,14 +175,25 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id){
 	return 1;	// Nezdarilo se.
 }
 #else
-bool Sender::is_connected(void){
-		return _my_short_id != SHORT_ID_DEV_DEF ? true : false;
+int16_t Sender::is_connected(void){
+	switch(_my_short_id){
+		case SHORT_ID_DEV_DEF:
+			return SHORT_ID_DEV_DEF;
+		case SHORT_ID_DEV_ENUM:
+			return SHORT_ID_DEV_ENUM;
+		case SHORT_ID_DEV_DISABLE:
+			return SHORT_ID_DEV_DISABLE;
+		case SHORT_ID_YODA:
+			return SHORT_ID_YODA;
+		default:
+			return 0;
 	}
+}
 
-	int16_t Sender::get_my_short_id(void){
-		// SENDER("[Sender:get_my_short_id] 0x%04X\n", _my_short_id);
-		return _my_short_id;
-	}
+int16_t Sender::get_my_short_id(void){
+	// SENDER("[Sender:get_my_short_id] 0x%04X\n", _my_short_id);
+	return _my_short_id;
+}
 #endif
 
 
@@ -211,9 +222,9 @@ void Sender::buffer_processing(void){
 
 			// Zkontroluju topic name, nulovy je spatne.
 			if( msg.topic.size() == 0){
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_INVALID, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] msg.topic.size() == 0,  msg zahozena\n");
-				Sender::byzance_callback_tx_failed(TX_ERR_MSG_INVALID);
 				return;	// Kaslat na to.
 			}
 
@@ -221,19 +232,24 @@ void Sender::buffer_processing(void){
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
 #if defined(TARGET_BYZANCE_YODAG2)
 #if SENDER_DBG
-			SENDER("[Sender:run] list size %d:\n", _p_dev_list->list_length());
-			for(uint8_t i = 0; i < _p_dev_list->list_length(); i++){
-				SENDER("[%d] %s   %s (%d)\n", i, _p_dev_list->get_full_id_at_index(i), _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)) == ITF_RS485 ? "ITF_RS485" : ( _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)) == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)));
-			}
+			DevList::print();
 			SENDER("[Sender:run] topic=%s\n", msg.topic.c_str());
 #endif
 
 			// Vyctu si ze zpravy Full ID
 			// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
 			device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
-
 			// K validnimu Full ID si najdu Short ID.
 			device_short_id = _p_dev_list->get_short_id(device_full_id.c_str());
+
+
+			// Pokud zarizeni neni v dev listu, nemuzu odesilat.
+			if(device_short_id < 0){
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+				SENDER("[Sender:run] Device neni v DevListu, msg zahozena\n");
+				return;	// Kaslat na to.
+			}
 
 			// Zkontroluju, jestli se mam s danym Device vubec bavit, tj. kdyz neni saved -> nebavim se s nim
 			if(_p_dev_list->is_saved(device_short_id) == false){
@@ -244,15 +260,18 @@ void Sender::buffer_processing(void){
 			}
 
 			// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
-			if(_p_dev_list->get_state(device_short_id) != STATE_ENUMERATED){
+
+			if(!((_p_dev_list->get_state(device_short_id) == STATE_ENUMERATED) ||
+					(_p_dev_list->get_state(device_short_id) == STATE_TIMEOUT))){
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-				SENDER("[Sender:run] Device state != STATE_ENUMERATED, msg zahozena\n");
+				SENDER("[Sender:run] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
 				return;	// Kaslat na to.
 			}
 
 			// Zjistim podle Full ID interface (rs485/nrf)
 			msg_itf = _p_dev_list->get_itf(device_full_id.c_str());
+
 
 			// Pokud vycteni FULL ID hodilo chybu, nevim, kam zpravu poslat a zahodim ji.
 			if((msg_itf == ITF_ERROR)) {
@@ -261,8 +280,6 @@ void Sender::buffer_processing(void){
 				SENDER("[Sender:run] msg_itf == ITF_ERR, msg zahozena\n");
 				return;	// Kaslat na to.
 			}
-
-
 
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -442,9 +459,21 @@ void Sender::byzance_callback_tx_long_part(void){
 void Sender::byzance_callback_overflow(uint8_t type){
 		_byzance_callback_overflow.call(type);
 	}
-void Sender::byzance_callback_tx_failed(uint8_t type){
-		_byzance_callback_tx_failed.call(type, NULL);
-	}
+
+void Sender::byzance_callback_tx_failed(uint8_t type, bool device_dead, int16_t device_short_id){
+#if defined(TARGET_BYZANCE_YODAG2)
+		// Povazuje spodni vrstva device za mrtvy? Ano..
+		if(device_dead){
+			// Nejdrive mu dam jen timoout, pri druhem failu ho povazuju za odpojeny
+			if(_p_dev_list->get_state(device_short_id) == STATE_TIMEOUT){
+				_p_dev_list->set_state(device_short_id, STATE_DEAD);
+			}else{
+				_p_dev_list->set_state(device_short_id, STATE_TIMEOUT);
+			}
+		}
+#endif
+}
+
 #if defined(TARGET_BYZANCE_YODAG2)
 void Sender::byzance_callback_new_device_found(char* param){
 		_byzance_callback_new_device_found.call(param);

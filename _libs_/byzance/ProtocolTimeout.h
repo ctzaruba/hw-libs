@@ -20,6 +20,7 @@ public:
 	volatile int32_t lRxTout;	// Mazani Rx bufferu (zbytky) po dobe necinnosti.
 	volatile int32_t lResendTime;	// Pro opakovani prenosu pri chybach.
 
+	volatile int32_t lEnumTime;	// Pro opakovani prenosu pri chybach.
 	/*
 	ProtocolTimeout(){
 

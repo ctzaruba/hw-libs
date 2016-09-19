@@ -301,7 +301,6 @@ void Byzance::callback_overflow(uint8_t type){
 }
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
-
 	BUSDBG_CB((const char*)"***** bus_callback_tx_failed: type (%d) \n\r", type);
 
 	// příchozí data jsou zatím neurčitého typu
@@ -349,9 +348,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			outcomming_topic_name.replace(pos, 4, "_out/" );   // 4 = length("_in/)
 		}
 
-
 		ByzanceLogger::debug("byzance: outcomming topic = %s\n", msg->topic.c_str());
-
 	}
 
 	switch (type) {
@@ -379,6 +376,14 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 				json_object_outcomming["error"] = picojson::value("device is not connected");
 			}
 			break;
+
+		case TX_ERR_MSG_DEV_NOT_IN_LIST:
+			ByzanceLogger::error("byzance: device not in list\n");
+			if(msg!=NULL){
+				json_object_outcomming["error"] = picojson::value("device not in list");
+			}
+			break;
+
 		case TX_ERR_BASE_LVL:
 			ByzanceLogger::error("byzance: error while sending\n");
 			if(msg!=NULL){

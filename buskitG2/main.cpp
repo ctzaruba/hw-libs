@@ -15,7 +15,8 @@
 */
 
 #include "byzance.h"
-
+#include "Serial.h"
+#include "SerialBase.h"
 
 DigitalOut				ledRed(LED_RED);
 DigitalOut				ledGreen(LED_GREEN);
@@ -75,7 +76,7 @@ void user_init(void){
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
-    pc.baud(115200);
+    pc.baud(921600);
 
     pc.printf("Welcome to DEVICE (%s).\n\n", __TIME__);
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
@@ -102,11 +103,7 @@ int main(int argc, char* argv[]){
 
 
 	while(true){
-    	if(ByzanceCore::_sender->is_connected())
-    		pc.printf("---- Device je pripojeny 0x%04X\n", ByzanceCore::_sender->get_my_short_id());
-    	else
-    		pc.printf("---- Device NENI pripojeny\n");
-    	Thread::wait(1000);
+    	Thread::wait(200);
 
 		if(ucButton == 1){
 			ButtonExecute();
