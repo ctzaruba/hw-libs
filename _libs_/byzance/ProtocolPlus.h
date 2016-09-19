@@ -70,17 +70,17 @@ template <class W>
 class ProtocolPlus{
 
 protected:
-	W 						*_bus;
-	BinDevStructTypeDef		*_p_bin_dev;
-	IDStructTypeDef			*_psID;
-	ItfEnum_TypeDef			_my_itf;
+	W 										*_bus;
+	BinDevStructTypeDef						*_p_bin_dev;
+	IDStructTypeDef							*_psID;
+	ItfEnum_TypeDef							_my_itf;
 
-    Callback<void(void)> 	_sender_callback_rx_finished;
-    Callback<void(void)> 	_sender_callback_tx_finished;
-    Callback<void(void)> 	_sender_callback_tx_long_data;
-    Callback<void(void)> 	_sender_callback_tx_long_part;
-    Callback<void(uint8_t)> _sender_callback_overflow;
-    Callback<void(uint8_t)> _sender_callback_tx_failed;
+    Callback<void(void)> 					_sender_callback_rx_finished;
+    Callback<void(void)> 					_sender_callback_tx_finished;
+    Callback<void(void)> 					_sender_callback_tx_long_data;
+    Callback<void(void)> 					_sender_callback_tx_long_part;
+    Callback<void(uint8_t)> 				_sender_callback_overflow;
+    Callback<void(uint8_t, bool, int16_t)> 	_sender_callback_tx_failed;
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	IntMem 					* _int_mem;
@@ -320,14 +320,14 @@ public:
 	}
 
 
-	void core_callback_tx_failed(DataTypes ucType){
+	void core_callback_tx_failed(DataTypes ucType, bool device_dead, int16_t device_short_id){
 		PROT_PLUS("   [core_callback_tx_failed]\n");
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
 		switch (ucType) {
 			// Bezna data, obsluhu necham na uzivateli.
 			case TYPE_USER_DATA:
-				_sender_callback_tx_failed.call(TX_ERR_BASE_LVL);
+				_sender_callback_tx_failed.call(TX_ERR_BASE_LVL, device_dead, device_short_id);
 				break;
 
 			case TYPE_BINARY:
@@ -368,7 +368,7 @@ public:
 		_sender_callback_overflow.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(uint8_t)) {
+	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(uint8_t, bool, int16_t)) {
 		_sender_callback_tx_failed.attach(object, member);
 	}
 

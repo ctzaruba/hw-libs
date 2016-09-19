@@ -90,7 +90,7 @@ class Sender{
 		void byzance_callback_tx_long_data(void);
 		void byzance_callback_tx_long_part(void);
 		void byzance_callback_overflow(uint8_t type);
-		void byzance_callback_tx_failed(uint8_t type);
+		void byzance_callback_tx_failed(uint8_t type,  bool device_dead, int16_t device_short_id);
 #if defined(TARGET_BYZANCE_YODAG2)
 		void byzance_callback_new_device_found(char* param);
 #else

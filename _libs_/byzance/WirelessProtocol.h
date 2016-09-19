@@ -67,7 +67,7 @@ public:
 		_protocol->attach_core_callback_overflow(object, member);
 	}
 	template<typename Tloc>
-	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
+	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes, bool, int16_t)) {
 		_protocol->attach_core_callback_tx_failed(object, member);
 	}
 };

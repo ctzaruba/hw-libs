@@ -55,12 +55,12 @@ typedef struct ItfStruct{
     int16_t 	*psMyShortID;	// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
     int16_t 	usShortIdTx;	// Na takove short ID chci pckty odesilat.
 
-    Callback<void(DataTypes)> 	core_callback_rx_finished;
-    Callback<void(DataTypes)> 	core_callback_tx_finished;
-    Callback<void(DataTypes)> 	core_callback_tx_long_data;
-    Callback<void(DataTypes)> 	core_callback_tx_long_part;
-    Callback<void(void)> 		core_callback_overflow;
-    Callback<void(DataTypes)> 	core_callback_tx_failed;
+    Callback<void(DataTypes)> 					core_callback_rx_finished;
+    Callback<void(DataTypes)> 					core_callback_tx_finished;
+    Callback<void(DataTypes)> 					core_callback_tx_long_data;
+    Callback<void(DataTypes)> 					core_callback_tx_long_part;
+    Callback<void(void)> 						core_callback_overflow;
+    Callback<void(DataTypes, bool, int16_t)> 	core_callback_tx_failed;
 
 }ItfStructTypeDef;
 
@@ -198,12 +198,8 @@ class ProtocolBase {
 
 			_ready = true;	// Pripraveno na odesilani dat.
 			IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	// Debug pin
-			//IO_BASE_LVL(iobaselvl = new DigitalOut(X00, 0);)    // Debug pin
 			IO_BASE_LVL(iotxactiv = new DigitalOut(X03, 0);)    // Debug pin
 			IO_BASE_LVL(iosenddata = new DigitalOut(X02, 0);)    // Debug pin
-
-
-
 		};
 
 
@@ -400,7 +396,7 @@ class ProtocolBase {
 			sItf.core_callback_overflow.attach(object, member);
 		}
 		template<typename Tloc>
-		void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes, bool, int16_t)) {
 			sItf.core_callback_tx_failed.attach(object, member);
 		}
 
@@ -920,9 +916,11 @@ class ProtocolBase {
 							state_machine_tx_completed(0);	// Pri prekroceni ukoncim vysilani.
 							BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani.\n");
 
-							_ready = true;	// Selhalo, jsem zase ready.
-							sItf.core_callback_tx_failed.call(sData.eType);
 
+							_ready = true;	// Selhalo, jsem zase ready.
+
+							// Nedostal jsem vubec zadne ACK, device je asi mrtvy dam to vedet vyse (1 = mtvy). Navim pridam jeho ID.
+							sItf.core_callback_tx_failed.call(sData.eType, sData.lLastValidAckNum == -1 ? 1 : 0, sItf.usShortIdTx);
 						}
 						sData.uiTxAttemptCntr++;
 

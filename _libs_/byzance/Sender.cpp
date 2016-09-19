@@ -222,9 +222,9 @@ void Sender::buffer_processing(void){
 
 			// Zkontroluju topic name, nulovy je spatne.
 			if( msg.topic.size() == 0){
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_INVALID, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] msg.topic.size() == 0,  msg zahozena\n");
-				Sender::byzance_callback_tx_failed(TX_ERR_MSG_INVALID);
 				return;	// Kaslat na to.
 			}
 
@@ -260,10 +260,11 @@ void Sender::buffer_processing(void){
 			}
 
 			// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
-			if(_p_dev_list->get_state(device_short_id) != STATE_ENUMERATED){
+			if(!((_p_dev_list->get_state(device_short_id) == STATE_ENUMERATED) ||
+					(_p_dev_list->get_state(device_short_id) == STATE_TIMEOUT))){
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-				SENDER("[Sender:run] Device state != STATE_ENUMERATED, msg zahozena\n");
+				SENDER("[Sender:run] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
 				return;	// Kaslat na to.
 			}
 
@@ -457,7 +458,19 @@ void Sender::byzance_callback_tx_long_part(void){
 void Sender::byzance_callback_overflow(uint8_t type){
 		_byzance_callback_overflow.call(type);
 	}
-void Sender::byzance_callback_tx_failed(uint8_t type){
+void Sender::byzance_callback_tx_failed(uint8_t type, bool device_dead, int16_t device_short_id){
+#if defined(TARGET_BYZANCE_YODAG2)
+		// Povazuje spodni vrstva device za mrtvy? Ano..
+		if(device_dead){
+			// Nejdrive mu dam jen timoout, pri druhem failu ho povazuju za odpojeny
+			if(_p_dev_list->get_state(device_short_id) == STATE_TIMEOUT){
+				_p_dev_list->set_state(device_short_id, STATE_DEAD);
+			}else{
+				_p_dev_list->set_state(device_short_id, STATE_TIMEOUT);
+			}
+		}
+#endif
+
 		_byzance_callback_tx_failed.call(type, NULL);
 	}
 #if defined(TARGET_BYZANCE_YODAG2)

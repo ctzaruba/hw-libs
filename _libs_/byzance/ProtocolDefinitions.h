@@ -80,7 +80,7 @@ enum OverflowCodes {
 #define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
-#define		SENDER_DBG					0
+#define		SENDER_DBG					1
 #define		PROT_PLUS_DBG				0
 
 
