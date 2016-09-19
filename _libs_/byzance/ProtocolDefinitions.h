@@ -33,8 +33,9 @@
 
 #define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
-#define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)
-#define 	SHORT_ID_DEV_ENUM			((int16_t)0x00FA)
+#define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)	// Adresa device po zapnuti napajeni.
+#define 	SHORT_ID_DEV_ENUM			((int16_t)0x00FA)	// Adresa device pouzivana pri procesu enuemrace.
+#define 	SHORT_ID_DEV_DISABLE		((int16_t)0x00FB)	// Adresa device pri odmitnute enumeraci Yodou.
 
 
 #if DATA_RX_SIZE_BUFF/2 < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
@@ -76,7 +77,7 @@ enum OverflowCodes {
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
 #define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
-#define		PRTCLDBG_CB					0	// Debug vypis pro callbacky protocolu.
+#define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					1
 #define		PROT_PLUS_DBG				0
@@ -84,9 +85,9 @@ enum OverflowCodes {
 
 // Nastaveni debugovacich IO pinu
 #define		IO_CLEAR_ENABLE				0
-#define		IO_BYTE_ENABLE				1
+#define		IO_BYTE_ENABLE				0
 #define		IO_BASE_PCKT_ENABLE			0
-#define		IO_BASE_LVL_ENABLE			1
+#define		IO_BASE_LVL_ENABLE			0
 
 
 #if PRTCLDBG

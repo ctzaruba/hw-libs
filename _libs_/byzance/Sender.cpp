@@ -175,19 +175,25 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id){
 	return 1;	// Nezdarilo se.
 }
 #else
-bool Sender::is_connected(void){
-		//return _my_short_id != SHORT_ID_DEV_DEF ? true : false;
-		if((_my_short_id != SHORT_ID_DEV_DEF) && (_my_short_id != SHORT_ID_DEV_ENUM)){
-			return true;
-		}else{
-			return false;
-		}
+int16_t Sender::is_connected(void){
+	switch(_my_short_id){
+		case SHORT_ID_DEV_DEF:
+			return SHORT_ID_DEV_DEF;
+		case SHORT_ID_DEV_ENUM:
+			return SHORT_ID_DEV_ENUM;
+		case SHORT_ID_DEV_DISABLE:
+			return SHORT_ID_DEV_DISABLE;
+		case SHORT_ID_YODA:
+			return SHORT_ID_YODA;
+		default:
+			return 0;
 	}
+}
 
-	int16_t Sender::get_my_short_id(void){
-		// SENDER("[Sender:get_my_short_id] 0x%04X\n", _my_short_id);
-		return _my_short_id;
-	}
+int16_t Sender::get_my_short_id(void){
+	// SENDER("[Sender:get_my_short_id] 0x%04X\n", _my_short_id);
+	return _my_short_id;
+}
 #endif
 
 
@@ -226,10 +232,7 @@ void Sender::buffer_processing(void){
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
 #if defined(TARGET_BYZANCE_YODAG2)
 #if SENDER_DBG
-			SENDER("[Sender:run] list size %d:\n", _p_dev_list->list_length());
-			for(uint8_t i = 0; i < _p_dev_list->list_length(); i++){
-				SENDER("[%d] %s   %s (%d)\n", i, _p_dev_list->get_full_id_at_index(i), _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)) == ITF_RS485 ? "ITF_RS485" : ( _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)) == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), _p_dev_list->get_itf(_p_dev_list->get_full_id_at_index(i)));
-			}
+			DevList::print();
 			SENDER("[Sender:run] topic=%s\n", msg.topic.c_str());
 #endif
 

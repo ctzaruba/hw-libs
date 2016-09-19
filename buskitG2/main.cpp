@@ -103,11 +103,7 @@ int main(int argc, char* argv[]){
 
 
 	while(true){
-    	if(ByzanceCore::_sender->is_connected())
-    		pc.printf("---- Device je pripojeny 0x%04X\n", ByzanceCore::_sender->get_my_short_id());
-    	else
-    		pc.printf("---- Device NENI pripojeny 0x%04X\n", ByzanceCore::_sender->get_my_short_id());
-    	Thread::wait(1000);
+    	Thread::wait(200);
 
 		if(ucButton == 1){
 			ButtonExecute();

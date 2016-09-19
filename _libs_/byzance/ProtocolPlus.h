@@ -15,16 +15,18 @@
 #include "IntMem.h"
 #include "intmem_config.h"
 
-#define	ENUM_PART_CHECK		0
+#define	ENUM_PART_CHECK			0
+#define ODMITNOU_ENUMERACI		1
+
 
 #define	ID_REPEAT_PERIOD	((int32_t)2500)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT	((uint8_t)8)
-
+#define	ID_REPEAT_ATTEMPT	((uint8_t)12)
 
 #define	ID_EXCHANGE_STEP_1	((uint8_t)50)
 #define	ID_EXCHANGE_STEP_2	((uint8_t)51)
 #define	ID_EXCHANGE_STEP_3	((uint8_t)52)
 #define	ID_EXCHANGE_STEP_4	((uint8_t)53)
+
 
 // Struktura pro prenos binarky
 typedef struct BinDevStruct{
@@ -48,6 +50,7 @@ typedef struct IDStruct{
 	volatile uint8_t		temp_short_id_valid;
 	volatile uint8_t		ucExchangeComplete;
 	volatile uint8_t		uc_yoda_send_last_msg;
+	volatile uint8_t		uc_yoda_nechci_enumeraci;
 
 	volatile uint8_t		uc_device_part;
 	volatile uint8_t		uc_yoda_part;
@@ -405,6 +408,15 @@ public:
 			PROT_PLUS("[YODA] >>> Enemurace uspesne ukoncena.\n");
 			_psID->_sender_callback_new_device_found.call((char *)_psID->pcID);
 		}
+		if(_psID->uc_yoda_nechci_enumeraci == 1){
+			_psID->uc_yoda_nechci_enumeraci = 0;
+			_psID->uc_yoda_send_last_msg = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
+			_psID->uc_yoda_part = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
+			_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+
+			PROT_PLUS("[YODA] >>> Nechci enumeraci.\n");
+
+		}
 #endif
 	}
 
@@ -453,22 +465,44 @@ public:
 				memcpy((void *)_psID->pcID, (const void *)(pucRxBuff + 1), FULL_ID_LENGTH);
 				_psID->pcID[FULL_ID_LENGTH ] = '\0';
 
-				// Prihodim device do listu a ziskam short ID.
+				// Prihodim device do listu, ziskam short ID, nastavim interface a state.
 				_psID->sShortID = DevList::add_device((char *) _psID->pcID, false);
-				DevList::set_itf(_psID->sShortID, _my_itf);			// Ulozit interface, kde zarizeni komunikuje.
-				DevList::set_state(_psID->sShortID, STATE_ALIVE);	// Aktualizovat stav zarizeni.
-				PROT_PLUS("[YODA] Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
+				DevList::set_itf(_psID->sShortID, _my_itf);
+				DevList::set_state(_psID->sShortID, STATE_ALIVE);
 
-				// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
-				memcpy((char *)(pucTxBuff + 1), (char *)_psID->pcID, FULL_ID_LENGTH);
-				pucTxBuff[0] = ID_EXCHANGE_STEP_2;
-				pucTxBuff[FULL_ID_LENGTH + 1] = '_';
-				pucTxBuff[FULL_ID_LENGTH + 2] = (_psID->sShortID & 0xFF00) >> 8;
-				pucTxBuff[FULL_ID_LENGTH + 3] = _psID->sShortID & 0x00FF;
-				pucTxBuff[FULL_ID_LENGTH + 4] = '\0';
+#if ODMITNOU_ENUMERACI
+				// Pokud device neni v listu se statusem is_saved==true, nebavim se s nim vubec.
+				if(DevList::is_saved((const char *)_psID->pcID) == false){
+					PROT_PLUS("[YODA] Enumerace zakazana, Device full ID=%s.\n", (char *)_psID->pcID);
+
+					// Vytvorim odpoved pro device (full + nechci te enumerovat), nulty byte = ID faze enumerace.
+					memcpy((char *)(pucTxBuff + 1), (char *)_psID->pcID, FULL_ID_LENGTH);
+					pucTxBuff[0] = ID_EXCHANGE_STEP_2;
+					pucTxBuff[FULL_ID_LENGTH + 1] = '_';
+					pucTxBuff[FULL_ID_LENGTH + 2] = 0xFF;	// Tri 0xFF za sebou misto Short ID znaci,
+					pucTxBuff[FULL_ID_LENGTH + 3] = 0xFF;	// ze enumerace ma byt zastavena.
+					pucTxBuff[FULL_ID_LENGTH + 4] = 0xFF;
+					pucTxBuff[FULL_ID_LENGTH + 5] = '\0';
+
+					_psID->uc_yoda_nechci_enumeraci = 1;
+				}else
+#endif
+				{
+					PROT_PLUS("[YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
+
+					// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
+					memcpy((char *)(pucTxBuff + 1), (char *)_psID->pcID, FULL_ID_LENGTH);
+					pucTxBuff[0] = ID_EXCHANGE_STEP_2;
+					pucTxBuff[FULL_ID_LENGTH + 1] = '_';
+					pucTxBuff[FULL_ID_LENGTH + 2] = (_psID->sShortID & 0xFF00) >> 8;
+					pucTxBuff[FULL_ID_LENGTH + 3] = _psID->sShortID & 0x00FF;
+					pucTxBuff[FULL_ID_LENGTH + 4] = '\0';
+					pucTxBuff[FULL_ID_LENGTH + 5] = '\0';
+				}
+
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_DEV_ENUM, TYPE_EXCHANGE_ID);
+				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 5, SHORT_ID_DEV_ENUM, TYPE_EXCHANGE_ID);
 		#endif
 				break;
 
@@ -487,7 +521,6 @@ public:
 				}
 #endif
 
-
 				PROT_PLUS("[Device] ID_EXCHANGE_STEP_2\n");
 
 				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
@@ -499,6 +532,15 @@ public:
 						return;
 					}
 				}
+
+#if ODMITNOU_ENUMERACI
+				if((pucRxBuff[FULL_ID_LENGTH + 2] == 0xFF) && (pucRxBuff[FULL_ID_LENGTH + 3] == 0xFF) && (pucRxBuff[FULL_ID_LENGTH + 4] == 0xFF)){
+					PROT_PLUS("[Device] Enumerace zakazana, koncim s ni.\n");
+					*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DISABLE;		// Adresa po odmitnuti enumerace.
+					_psID->ucExchangeComplete = 1;		// Tim by se mely prestat vykonavat veci spojene s enuemraci.
+					return;
+				}
+#endif
 
 
 				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
@@ -663,7 +705,7 @@ public:
 			// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
 			// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
 			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
-				PROT_PLUS("ID_EXCHANGE_STEP_0\n");
+				PROT_PLUS("ID_EXCHANGE_STEP_0 (%d/%d)\n", _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT);
 
 
 				// Vygeneruju si nahodny cas a pockam.

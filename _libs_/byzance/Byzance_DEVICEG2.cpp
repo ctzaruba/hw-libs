@@ -117,14 +117,18 @@ void Byzance::thread_byzance() {
 	// ledka bliká pomalu
 	ByzanceCore::_led_sys_speed = 5;
 
-	char rc = 0;
 
 	while(true) {
-		// device je pripojeny
-		if(ByzanceCore::_sender->is_connected()){
-
-			// ledka bliká rychle
-			ByzanceCore::_led_sys_speed = 1;
+		// Zarizeni odpojeno.
+		if(ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DEF){
+			ByzanceCore::_led_sys_speed = 5;		// ledka bliká pomalu
+		// Yoda umyslne odmitl toto zarizeni enumerovat.
+		}else if(ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DISABLE){
+			ByzanceCore::_led_sys_speed = 10;		// ledka bliká ultra pomalu
+			ledGreen = !ledGreen;
+		// Enumerace normalne probehla.
+		} else{
+			ByzanceCore::_led_sys_speed = 1;		// ledka bliká rychle
 
 			// vynda se zprava z Viktoroveho protokolu
 			// posle se workeru
@@ -145,8 +149,6 @@ void Byzance::thread_byzance() {
 				}
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
-		} else {
-			ByzanceCore::_led_sys_speed = 5;
 		}
 
 		// direction UP
