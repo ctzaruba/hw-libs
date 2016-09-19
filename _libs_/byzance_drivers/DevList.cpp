@@ -432,25 +432,6 @@ StateEnum_TypeDef DevList::get_state(uint16_t short_id){
 	return STATE_ERROR;
 }
 
-/**
- * @brief	Determines full id at given index
- * @param	index		- index of device
- * @retval	NULL		- error
- * 			not NULL	- pointer to full id
- */
-char* DevList::get_full_id_at_index(uint32_t index){
-
-	if(!DevList::_initialized) return NULL;
-
-	// de fakto to samé, co funkce get_full_id_at_index
-
-	// list je kratší, než index, který požaduju
-	// pokud je list délky 5, můžu vrátit max index 4
-	if(_list->size()<=index) return NULL;
-
-	return _list->at(index).full_id;
-
-}
 
 /**
  * @brief	Set state of device
@@ -503,6 +484,104 @@ char DevList::set_state(uint16_t short_id, StateEnum_TypeDef state){
 }
 
 /**
+ * @brief	Determine state of device
+ * @param	full_id	- pointer to full_id array (24 characters)
+ * @retval
+ */
+char DevList::get_timeout_cnt(const char *full_id){
+
+	if(!DevList::_initialized) return 0xFD;
+
+	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
+	if(full_id[FULL_ID_LENGTH]!=0x00) return 0xFE;
+
+	// full_id není délky FULL_ID_LENGTH
+	if(strlen(full_id)!=FULL_ID_LENGTH) return 0xFF;
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i=0; i<_list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			// zjisti jeho state
+			return _list->at(i).timeout_cnt;
+		}
+	}
+
+	// nebylo nalezeno full_id v listu
+	return 0xFF;
+}
+
+/**
+ * @brief	Determine timeout counter of connected device
+ * @param	short_id	- short id
+ * @retval
+ */
+char DevList::get_timeout_cnt(uint16_t short_id){
+
+	if(!DevList::_initialized) return 0xFE;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size()<=short_id) return 0xFF;
+
+	return _list->at(short_id).timeout_cnt;
+
+	// nebylo nalezeno short_id v listu
+	return 0xFF;
+}
+
+
+/**
+ * @brief	Set timeout counter of the device
+ * @param	full_id		- pointer to full id array
+ * @param	state		- given state
+ * @retval	==0			- ok
+ * 			!=0			- error code
+ */
+char DevList::set_timeout_cnt(const char *full_id, char cnt){
+
+	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
+	if(full_id[FULL_ID_LENGTH]!=0x00) return 1;
+
+	// full_id není délky FULL_ID_LENGTH
+	if(strlen(full_id)!=FULL_ID_LENGTH) return 2;
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i=0; i<DevList::_list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			// nastavi mu state
+			DevList::_list->at(i).timeout_cnt = cnt;
+
+			return 0;
+		}
+	}
+
+	// do flashky se state nenastavuje
+
+	return 3;
+
+}
+
+/**
+ * @brief	Set timeout counter of the device
+ * @param	full_id		- pointer to full id array
+ * @param	state		- given state
+ * @retval	==0			- ok
+ * 			!=0			- error code
+ */
+char DevList::set_timeout_cnt(uint16_t short_id, char cnt){
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(DevList::_list->size()<=short_id) return 1;
+
+	DevList::_list->at(short_id).timeout_cnt = cnt;
+
+	return 0;
+}
+
+/**
  * @brief	Check if device is saved in flash memory
  * @param	full_id		- device full_id
  * @retval	true		- is saved
@@ -538,6 +617,26 @@ bool DevList::is_saved(uint16_t short_id){
 	} else {
 		return false;
 	}
+}
+
+/**
+ * @brief	Determines full id at given index
+ * @param	index		- index of device
+ * @retval	NULL		- error
+ * 			not NULL	- pointer to full id
+ */
+char* DevList::get_full_id_at_index(uint32_t index){
+
+	if(!DevList::_initialized) return NULL;
+
+	// de fakto to samé, co funkce get_full_id_at_index
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size()<=index) return NULL;
+
+	return _list->at(index).full_id;
+
 }
 
 /**

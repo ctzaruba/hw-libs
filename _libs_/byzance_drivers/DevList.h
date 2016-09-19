@@ -105,6 +105,14 @@ class DevList{
 		static char					set_state(const char *full_id, StateEnum_TypeDef state);
 		static char					set_state(uint16_t short_id, StateEnum_TypeDef state);
 
+		// zjištění timeout counteru full id nebo short id
+		static char					get_timeout_cnt(const char *full_id);
+		static char					get_timeout_cnt(uint16_t short_id);
+
+		// nastavení timeout counteru podle full id nebo short id
+		static char					set_timeout_cnt(const char *full_id, char cnt);
+		static char					set_timeout_cnt(uint16_t short_id, char cnt);
+
 		// zjištění, jestli je uložený podle full nebo short id
 		static bool					is_saved(const char *full_id);
 		static bool					is_saved(uint16_t short_id);
