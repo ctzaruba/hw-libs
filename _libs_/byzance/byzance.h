@@ -25,4 +25,6 @@
 
 #include "build_datetime.h"
 
+#include "LedModule.h"
+
 #endif

@@ -27,6 +27,10 @@
 #include "ByzanceWorker.h"
 
 
+
+
+
+
 Thread		*Byzance::_thread_byzance;
 
 char		*Byzance::_macAddress;
@@ -38,10 +42,10 @@ Sender		*ByzanceCore::_sender;
 /*
  * Led SYS
  */
-PwmOut		*ByzanceCore::_ledSys;
+/*PwmOut		*ByzanceCore::_ledSys;
 uint8_t		ByzanceCore::_led_sys_speed = 5;
 float		ByzanceCore::_led_sys_intensity;
-bool		ByzanceCore::_led_sys_direction;
+bool		ByzanceCore::_led_sys_direction;*/
 
 /*
  * TODO: tyhle externy jsou prasečina
@@ -74,10 +78,14 @@ void Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
+
+	LedModule::init();
+	LedModule::set_system(LED_MODULE_CODE_DISCONNECTED);
+
 	/*
 	 * SYS LED
 	 */
-	ByzanceCore::_ledSys = new PwmOut(LED_SYS);
+	//ByzanceCore::_ledSys = new PwmOut(LED_SYS);
 
 	// thread zatím sežral maximálně 4688 bytů
 	// dostane prozatím přiděleno 6 KiB
@@ -172,13 +180,13 @@ void Byzance::thread_byzance() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 
-	ByzanceCore::_ledSys->period(0.005f);
+	/*ByzanceCore::_ledSys->period(0.005f);
 
 	// ledka bliká pomalu
 	ByzanceCore::_led_sys_speed = 5;
 	ByzanceCore::_led_sys_intensity = 0.0;
 	ByzanceCore::_led_sys_direction = 0;
-
+*/
 	char rc = 0;
 
 	while(true) {
@@ -186,7 +194,7 @@ void Byzance::thread_byzance() {
 		if(ByzanceClient::is_connected()){
 
 			// ledka bliká rychle
-			ByzanceCore::_led_sys_speed = 1;
+			//ByzanceCore::_led_sys_speed = 1;
 
 			message_struct msg_in;
 
@@ -215,7 +223,7 @@ void Byzance::thread_byzance() {
 
 		} else {
 			// ledka bliká pomalu
-			ByzanceCore::_led_sys_speed = 5;
+			//ByzanceCore::_led_sys_speed = 5;
 		}
 
 		/*
@@ -247,7 +255,7 @@ void Byzance::thread_byzance() {
 		 * SYSTEM LED
 		 */
 
-		// direction UP
+		/*// direction UP
 		if(ByzanceCore::_led_sys_direction){
 			ByzanceCore::_led_sys_intensity+=0.05f;
 			if(ByzanceCore::_led_sys_intensity>0.90f){
@@ -265,7 +273,10 @@ void Byzance::thread_byzance() {
 		}
 
 		*ByzanceCore::_ledSys = ByzanceCore::_led_sys_intensity;
-		Thread::wait(ByzanceCore::_led_sys_speed*10);
+		Thread::wait(ByzanceCore::_led_sys_speed*10);*/
+
+		LedModule::run();
+		Thread::wait(10);
 
 	}
 }

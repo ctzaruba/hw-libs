@@ -9,8 +9,9 @@
 #include "byzance.h"
 #include "Sender.h"
 
-DigitalOut	ledRed(LED_RED);
-DigitalOut	ledGreen(LED_GREEN);
+
+//DigitalOut	ledRed(LED_RED);
+//DigitalOut	ledGreen(LED_GREEN);
 //DigitalOut 	ledSys(LED_SYS);
 
 InterruptIn button(USER_BUTTON);
@@ -38,9 +39,30 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 void ButtonExecute(){
 	uint32_t uiLen = 20;
 	message_struct msg;
+	static uint8_t cislo = 0;
+
+	pc.printf((const char*)"Rozsvitim: %d\n", cislo);
+
+	if(cislo == 0){
+		LedModule::set_system(LED_MODULE_CODE_CONNECTED);
+		cislo++;
+	}else 	if(cislo == 1){
+		LedModule::set_system(LED_MODULE_CODE_DISCONNECTED);
+		cislo++;
+	}else 	if(cislo == 2){
+		LedModule::set_system(LED_MODULE_CODE_ENUEMRATION_DISABLED);
+		cislo++;
+	}else 	if(cislo == 3){
+		LedModule::set_system(1);
+		cislo++;
+	}else 	if(cislo == 4){
+		LedModule::set_system(0);
+		cislo = 0;
+	}
 
 
-	ledRed = !ledRed;
+
+	//ledRed = !ledRed;
 	wait_ms(250);
 
 
@@ -79,16 +101,11 @@ void ButtonFunCall(void){
 
 
 int main(int argc, char* argv[]){
-	ledGreen = 1; 	ledRed = 1; wait_ms(200);
-	ledGreen = 0; 	ledRed = 0;
-
-
-
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
 
-    pc.baud(115200);
+    pc.baud(921600);
 
     BYZANCE_UNUSED_ARG(argc);
     BYZANCE_UNUSED_ARG(argv);
