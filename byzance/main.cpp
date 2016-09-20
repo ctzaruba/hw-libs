@@ -43,20 +43,21 @@ void ButtonExecute(){
 
 	pc.printf((const char*)"Rozsvitim: %d\n", cislo);
 
+
 	if(cislo == 0){
-		LedModule::set_system(LED_MODULE_CODE_CONNECTED);
+		LedModule::set(led_id_enum::LED_ID_RED, LED_MODULE_CODE_CONNECTED);
 		cislo++;
 	}else 	if(cislo == 1){
-		LedModule::set_system(LED_MODULE_CODE_DISCONNECTED);
+		LedModule::set(led_id_enum::LED_ID_RED, LED_MODULE_CODE_DISCONNECTED);
 		cislo++;
 	}else 	if(cislo == 2){
-		LedModule::set_system(LED_MODULE_CODE_ENUEMRATION_DISABLED);
+		LedModule::set(led_id_enum::LED_ID_RED, LED_MODULE_CODE_ENUEMRATION_DISABLED);
 		cislo++;
 	}else 	if(cislo == 3){
-		LedModule::set_system(1);
+		LedModule::set(led_id_enum::LED_ID_RED, 1);
 		cislo++;
 	}else 	if(cislo == 4){
-		LedModule::set_system(0);
+		LedModule::set(led_id_enum::LED_ID_RED, 0);
 		cislo = 0;
 	}
 

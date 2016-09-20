@@ -80,7 +80,7 @@ void Byzance::init(){
 
 
 	LedModule::init();
-	LedModule::set_system(LED_MODULE_CODE_DISCONNECTED);
+	LedModule::set(led_id_enum::LED_ID_SYS, LED_MODULE_CODE_DISCONNECTED);
 
 	/*
 	 * SYS LED
