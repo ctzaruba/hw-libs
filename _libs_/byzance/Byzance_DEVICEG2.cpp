@@ -2,16 +2,6 @@
 
 #include "Byzance_DEVICEG2.h"
 
-/*
- * TODO: tyhle externy jsou prasečina
- * počítá se totiž s tím, že je má uživatel automaticky inicializované
- * což vůbec nemusí mít...
- */
-extern DigitalOut		ledRed;
-extern DigitalOut		ledGreen;
-extern DigitalOut		ledSys;
-
-#define ENABLE_LED_SYS1	1
 
 char		*ByzanceCore::_fullID;
 
@@ -20,13 +10,7 @@ IntMem		*Byzance::_int_mem;
 
 Thread		*Byzance::_thread_byzance;
 
-/*
- * Led SYS
- */
-PwmOut		*ByzanceCore::_ledSys;
-uint8_t		ByzanceCore::_led_sys_speed = 5;
-float		ByzanceCore::_led_sys_intensity;
-bool		ByzanceCore::_led_sys_direction;
+
 
 void Byzance::init() {
 	/*
@@ -38,11 +22,9 @@ void Byzance::init() {
 		ByzanceLogger::debug("WRLSKITG2 Byzance init.\n");
 	#endif
 
-	/*
-	 * SYS LED
-	 */
-	ByzanceCore::_ledSys = new PwmOut(LED_SYS);
-	ByzanceCore::_led_sys_speed = 5;
+
+	LedModule::init();
+	LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 
 	/*
 	 * FULL ID
@@ -112,28 +94,19 @@ void Byzance::thread_byzance() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 
-	ByzanceCore::_ledSys->period(0.005f);
-
-	// ledka bliká pomalu
-	ByzanceCore::_led_sys_speed = 5;
-
 
 	while(true) {
 		// Zarizeni odpojeno.
 		if(ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DEF){
-			ByzanceCore::_led_sys_speed = 5;		// ledka bliká pomalu
+			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 		// Yoda umyslne odmitl toto zarizeni enumerovat.
 		}else if(ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DISABLE){
-			ByzanceCore::_led_sys_speed = 10;		// ledka bliká ultra pomalu
-			ledGreen = !ledGreen;
+			LedModule::set(LED_ID_SYS, LED_CODE_ENUMERATION_DISABLED);
 		// Enumerace normalne probehla.
 		} else{
-			ByzanceCore::_led_sys_speed = 1;		// ledka bliká rychle
+			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
 
-			// vynda se zprava z Viktoroveho protokolu
-			// posle se workeru
-			// worker uz odpovi uvnitr
-
+			// Vynda se zprava z Viktoroveho protokolu, posle se workeru a on uz odpovi uvnitr
 			// Postupne vyndavani dat prenesenych protokolem z Yody do Device.
 			// Muze se stat, ze nevyctu vsechny msg (MQTT_BUFFER_OK) najednou, ptz buffer bude busy. Pak to vyctu v dalsim behu.
 			cntr = 0;
@@ -151,39 +124,8 @@ void Byzance::thread_byzance() {
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 		}
 
-		// direction UP
-		if(ByzanceCore::_led_sys_direction){
-			ByzanceCore::_led_sys_intensity+=0.05f;
-			if(ByzanceCore::_led_sys_intensity>0.90f){
-				ByzanceCore::_led_sys_direction = 0;
-			}
-		}
-
-		// direction DOWN
-		else
-		{
-			ByzanceCore::_led_sys_intensity-=0.05f;
-			if(ByzanceCore::_led_sys_intensity<0.1f){
-				ByzanceCore::_led_sys_direction = 1;
-			}
-		}
-
-		*ByzanceCore::_ledSys = ByzanceCore::_led_sys_intensity;
-		Thread::wait(ByzanceCore::_led_sys_speed*10);
-
-		/*
-		 * SYSTEM LED
-		 */
-		/*
-		for(float p = 0.0f; p < 1.0f; p += 0.05f) {
-			*ByzanceCore::_ledSys = p;
-			Thread::wait(Byzance::_sysLedSpeed*10);
-		}
-		for(float p = 1.0f; p > 0.0f; p -= 0.05f) {
-			*ByzanceCore::_ledSys = p;
-			Thread::wait(Byzance::_sysLedSpeed*10);
-		}
-		*/
+		LedModule::run();
+		Thread::wait(10);	// Volba ovlivni rychlost LedModulu.
 	}
 }
 
@@ -278,7 +220,6 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 
 void Byzance::callback_connection_change(int16_t short_id){
 	BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = 0x%04X\n", short_id);
-	ByzanceCore::_led_sys_speed = 1;	// Enumerace probehla, device ma nove Short ID.
 }
 
 void Byzance::callback_binary_transfered(void){
@@ -289,8 +230,8 @@ void Byzance::callback_binary_transfered(void){
 	_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 
 	for(uint8_t i = 0; i < 8; i++){
-		ledRed.write(1); Thread::wait(20);
-		ledRed.write(0); Thread::wait(100);
+		LedModule::set(LED_ID_RED, 1); Thread::wait(20);
+		LedModule::set(LED_ID_RED, 0); Thread::wait(100);
 	}
 	NVIC_SystemReset();
 }

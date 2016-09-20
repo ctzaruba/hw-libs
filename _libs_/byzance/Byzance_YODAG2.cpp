@@ -16,17 +16,10 @@
 #include "YodaG2Commands.h"
 #include "YodaG2Settings.h"
 #include "YodaG2Info.h"
-
 #include "YodaG2HttpServer.h"
-
 #include "MqttBuffer.h"
-
 #include "ByzanceClient.h"
-
-
 #include "ByzanceWorker.h"
-
-
 
 
 
@@ -39,26 +32,7 @@ ExtMem		*Byzance::_extmem;
 char		*ByzanceCore::_fullID;
 Sender		*ByzanceCore::_sender;
 
-/*
- * Led SYS
- */
-/*PwmOut		*ByzanceCore::_ledSys;
-uint8_t		ByzanceCore::_led_sys_speed = 5;
-float		ByzanceCore::_led_sys_intensity;
-bool		ByzanceCore::_led_sys_direction;*/
 
-/*
- * TODO: tyhle externy jsou prasečina
- * počítá se totiž s tím, že je má uživatel automaticky inicializované
- * což vůbec nemusí mít...
- */
-
-extern DigitalOut		ledRed;
-extern DigitalOut		ledGreen;
-
-#if ENABLE_LED_SYS
-extern DigitalOut		ledSys;
-#endif
 
 void Byzance::init(){
 	// TODO potom vyhodit,
@@ -80,12 +54,8 @@ void Byzance::init(){
 
 
 	LedModule::init();
-	LedModule::set(led_id_enum::LED_ID_SYS, LED_MODULE_CODE_DISCONNECTED);
+	LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 
-	/*
-	 * SYS LED
-	 */
-	//ByzanceCore::_ledSys = new PwmOut(LED_SYS);
 
 	// thread zatím sežral maximálně 4688 bytů
 	// dostane prozatím přiděleno 6 KiB
@@ -180,21 +150,12 @@ void Byzance::thread_byzance() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 
-	/*ByzanceCore::_ledSys->period(0.005f);
-
-	// ledka bliká pomalu
-	ByzanceCore::_led_sys_speed = 5;
-	ByzanceCore::_led_sys_intensity = 0.0;
-	ByzanceCore::_led_sys_direction = 0;
-*/
-	char rc = 0;
 
 	while(true) {
+		char rc = 0;
 
 		if(ByzanceClient::is_connected()){
-
-			// ledka bliká rychle
-			//ByzanceCore::_led_sys_speed = 1;
+			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
 
 			message_struct msg_in;
 
@@ -222,8 +183,7 @@ void Byzance::thread_byzance() {
 			}
 
 		} else {
-			// ledka bliká pomalu
-			//ByzanceCore::_led_sys_speed = 5;
+			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 		}
 
 		/*
@@ -251,33 +211,8 @@ void Byzance::thread_byzance() {
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 
-		/*
-		 * SYSTEM LED
-		 */
-
-		/*// direction UP
-		if(ByzanceCore::_led_sys_direction){
-			ByzanceCore::_led_sys_intensity+=0.05f;
-			if(ByzanceCore::_led_sys_intensity>0.90f){
-				ByzanceCore::_led_sys_direction = 0;
-			}
-		}
-
-		// direction DOWN
-		else
-		{
-			ByzanceCore::_led_sys_intensity-=0.05f;
-			if(ByzanceCore::_led_sys_intensity<0.1f){
-				ByzanceCore::_led_sys_direction = 1;
-			}
-		}
-
-		*ByzanceCore::_ledSys = ByzanceCore::_led_sys_intensity;
-		Thread::wait(ByzanceCore::_led_sys_speed*10);*/
-
 		LedModule::run();
-		Thread::wait(10);
-
+		Thread::wait(10);	// Volba ovlivni rychlost LedModulu.
 	}
 }
 

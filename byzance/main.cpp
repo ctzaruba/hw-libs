@@ -10,12 +10,7 @@
 #include "Sender.h"
 
 
-//DigitalOut	ledRed(LED_RED);
-//DigitalOut	ledGreen(LED_GREEN);
-//DigitalOut 	ledSys(LED_SYS);
-
 InterruptIn button(USER_BUTTON);
-
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 bool							button_clicked = 0;
@@ -43,27 +38,7 @@ void ButtonExecute(){
 
 	pc.printf((const char*)"Rozsvitim: %d\n", cislo);
 
-
-	if(cislo == 0){
-		LedModule::set(led_id_enum::LED_ID_RED, LED_MODULE_CODE_CONNECTED);
-		cislo++;
-	}else 	if(cislo == 1){
-		LedModule::set(led_id_enum::LED_ID_RED, LED_MODULE_CODE_DISCONNECTED);
-		cislo++;
-	}else 	if(cislo == 2){
-		LedModule::set(led_id_enum::LED_ID_RED, LED_MODULE_CODE_ENUEMRATION_DISABLED);
-		cislo++;
-	}else 	if(cislo == 3){
-		LedModule::set(led_id_enum::LED_ID_RED, 1);
-		cislo++;
-	}else 	if(cislo == 4){
-		LedModule::set(led_id_enum::LED_ID_RED, 0);
-		cislo = 0;
-	}
-
-
-
-	//ledRed = !ledRed;
+	LedModule::set(LED_ID_RED, 1);
 	wait_ms(250);
 
 
@@ -91,6 +66,7 @@ void ButtonExecute(){
 
 
     pc.printf((const char*)"Button exit.\n\r");
+    LedModule::set(LED_ID_RED, 0);
 	button_clicked = 1;
 }
 
@@ -106,7 +82,7 @@ int main(int argc, char* argv[]){
 	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
 
-    pc.baud(921600);
+    pc.baud(115200);
 
     BYZANCE_UNUSED_ARG(argc);
     BYZANCE_UNUSED_ARG(argv);

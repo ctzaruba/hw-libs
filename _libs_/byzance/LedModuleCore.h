@@ -1,0 +1,42 @@
+/*
+ * LedModuleCore.h
+ *
+ *  Created on: 20. 9. 2016
+ *      Author: Viktor
+ */
+
+#ifndef BYZANCE_LEDMODULECORE_H_
+#define BYZANCE_LEDMODULECORE_H_
+
+#include "byzance.h"
+
+#define		LED_MODULE_SIZE			32		// Maximalni delka binarni sekvence
+#define		LED_MODULE_SPEED		6		// Rycglost vykonavani led modulu (nuzsi cislo -> rychlejsi beh, min. 0)
+
+
+
+class LedModuleCore{
+public:
+	LedModuleCore(DigitalOut * led_core, uint32_t state);
+	~LedModuleCore(){};
+	void set(uint32_t state, bool delay);
+	void run();
+
+
+protected:
+	DigitalOut		*_led_core;
+
+	uint32_t		_state;
+	bool			_delay;
+	int8_t			_bit_cntr;
+	int8_t			_delay_cntr;
+	uint16_t		_speed;
+	uint16_t		_speed_cntr;
+	int8_t			_highest_bit;
+	bool			_instance_exist;
+
+};
+
+
+
+#endif /* BYZANCE_LEDMODULECORE_H_ */

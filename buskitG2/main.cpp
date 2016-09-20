@@ -18,13 +18,8 @@
 #include "Serial.h"
 #include "SerialBase.h"
 
-DigitalOut				ledRed(LED_RED);
-DigitalOut				ledGreen(LED_GREEN);
-DigitalOut 				ledSys(LED_SYS);
 InterruptIn 			button(USER_BUTTON);
-
 Serial 					pc(SERIAL_TX, SERIAL_RX); // tx, rx
-
 uint8_t 				pucData[700];
 volatile uint8_t		ucButton;
 
@@ -41,13 +36,16 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 
 void ButtonExecute(void){
-	ledRed = !ledRed;
 	uint16_t len = 200;
 	uint8_t data[len];
-
-	pc.printf((const char*)"Button pressed.\n\r");
-
 	message_struct msg;
+	static uint8_t cislo = 0;
+
+	pc.printf((const char*)"Rozsvitim: %d\n", cislo);
+
+	LedModule::set(LED_ID_RED, 1);
+	wait_ms(250);
+
 
 	msg.topic.append(ByzanceCore::_fullID);
 	msg.topic.append("/TopicName/OdDevice");
@@ -59,8 +57,8 @@ void ButtonExecute(void){
 	msg.payload.assign((char *)data, len);
 	ByzanceCore::_sender->send_msg(&msg);
 
-	wait_ms(250);
-	pc.printf((const char*)"Button exit.\n\r");
+    pc.printf((const char*)"Button exit.\n\r");
+    LedModule::set(LED_ID_RED, 0);
 }
 
 
@@ -69,14 +67,11 @@ void ButtonFunCall(void){
 }
 
 void user_init(void){
-	ledGreen = 1; 	ledRed = 1; ledSys = 1; wait_ms(200);
-	ledGreen = 0; 	ledRed = 0; ledSys = 0;
-
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
-    pc.baud(921600);
+    pc.baud(115200);
 
     pc.printf("Welcome to DEVICE (%s).\n\n", __TIME__);
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);

@@ -8,57 +8,26 @@
 #ifndef BYZANCE_LEDMODULE_H_
 #define BYZANCE_LEDMODULE_H_
 
-#include "byzance.h"
+#include "LedModuleCore.h"
 
 
 
-#define		LED_MODULE_SIZE			32
-#define		LED_MODULE_SPEED		6
+
+#define		LED_CODE_CONNECTED				((uint32_t) 0b111000)
+#define		LED_CODE_DISCONNECTED			((uint32_t) 0b1111111111111110000000)
+#define		LED_CODE_ENUMERATION_DISABLED	((uint32_t) 0b101000000000000)
+#define		LED_CODE_ENUEMRATION_XXX		((uint32_t) 0b100000000000000)
 
 
 
-#define		LED_MODULE_CODE_CONNECTED				((uint32_t) 0b111000)
-#define		LED_MODULE_CODE_DISCONNECTED			((uint32_t) 0b1111111111111110000000)
-#define		LED_MODULE_CODE_ENUEMRATION_DISABLED	((uint32_t) 0b101000000000000)
-#define		LED_MODULE_CODE_ENUEMRATION_XXX			((uint32_t) 0b100000000000000)
-
-
-
-enum class led_id_enum {
+enum led_id_enum {
 	LED_ID_SYS = 0,
 	LED_ID_RED,
 	LED_ID_GREEN
 };
 
 
-
-
-class LedModuleCore{
-public:
-	LedModuleCore(DigitalOut * led_core, uint32_t state);
-	~LedModuleCore(){};
-	void set(uint32_t state, bool delay);
-	void run();
-
-
-protected:
-	DigitalOut		*_led_core;
-
-	uint16_t		_state;
-	bool			_delay;
-	int8_t			_bit_cntr;
-	int8_t			_delay_cntr;
-	uint16_t		_speed;
-	uint16_t		_speed_cntr;
-	int8_t			_highest_bit;
-	bool			_instance_exist;
-
-};
-
-
-
-
-
+class LedModuleCore;
 
 class LedModule{
 public:
