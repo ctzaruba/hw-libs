@@ -1,7 +1,31 @@
 #include "LedModule.h"
 
-
-
+/**
+ * Pouziti:
+ *
+ * main.cpp:
+ *
+ * #include "mbed.h"
+ * #include "LedModule.h"
+ *
+ * // Led diody definovany v souboru "LedModule.h" v prislusnem enumu
+ * void main(uint8_t args){
+ *		LedModule::set(LED_ID_RED, 1);	// Rozsvit LED red a nech ji svitit
+ *		Thread::wait(1000);
+ *
+ *		LedModule::set(LED_ID_RED, 0b10100000);	// RED dvakrat blikne, pauza a znovu
+ *		Thread::wait(1000);
+ *
+ *		LedModule::set(LED_ID_RED, 0);	// Zhasni LED red a nech ji vypnutou
+ *		Thread::wait(1000);
+ *
+ * 		while(1){
+ * 			LedModule::run();
+ * 			Thread::wait(10);
+ * 		}
+ * }
+ *
+ */
 
 
 DigitalOut		*LedModule::_led_red;
@@ -12,7 +36,6 @@ LedModuleCore	*LedModule::_led_core_green;
 LedModuleCore	*LedModule::_led_core_sys;
 
 bool			LedModule::_instance_exist;
-
 
 
 
@@ -43,6 +66,58 @@ void LedModule::set(led_id_enum led, uint32_t state, bool delay){
 			break;
 		case led_id_enum::LED_ID_SYS:
 			_led_core_sys->set(state, delay);
+			break;
+	}
+}
+
+uint32_t LedModule::get(led_id_enum led){
+	switch(led){
+		case led_id_enum::LED_ID_RED:
+			_led_core_red->get();
+			break;
+		case led_id_enum::LED_ID_GREEN:
+			_led_core_green->get();
+			break;
+		case led_id_enum::LED_ID_SYS:
+			_led_core_sys->get();
+			break;
+	}
+}
+
+
+/**
+ * Nastaveuje rychlost blikani. Cim nizsi cislo, tim rychleji (min. 0).
+ */
+void LedModule::set_speed(uint16_t speed){
+	_led_core_red->set_speed(speed);
+	_led_core_green->set_speed(speed);
+	_led_core_sys->set_speed(speed);
+}
+
+void LedModule::set_speed(led_id_enum led, uint16_t speed){
+	switch(led){
+		case led_id_enum::LED_ID_RED:
+			_led_core_red->set_speed(speed);
+			break;
+		case led_id_enum::LED_ID_GREEN:
+			_led_core_green->set_speed(speed);
+			break;
+		case led_id_enum::LED_ID_SYS:
+			_led_core_sys->set_speed(speed);
+			break;
+	}
+}
+
+uint16_t LedModule::get_speed(led_id_enum led){
+	switch(led){
+		case led_id_enum::LED_ID_RED:
+			_led_core_red->get_speed();
+			break;
+		case led_id_enum::LED_ID_GREEN:
+			_led_core_green->get_speed();
+			break;
+		case led_id_enum::LED_ID_SYS:
+			_led_core_sys->get_speed();
 			break;
 	}
 }

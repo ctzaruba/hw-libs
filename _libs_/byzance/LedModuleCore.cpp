@@ -21,6 +21,7 @@ LedModuleCore::LedModuleCore(DigitalOut * led_core, uint32_t state){
 
 
 void LedModuleCore::run(void){
+	// ByzanceLogger::log("LED: led_core==NULL - %d\n", _led_core == NULL ? 1 : 0);
 	// Reseni celkove rychlosti modulu.
 	if(_speed_cntr < _speed){
 		_speed_cntr++;
@@ -70,4 +71,20 @@ void LedModuleCore::set(uint32_t state, bool delay){
     _bit_cntr = highest_bit;
     _highest_bit = highest_bit;
 }
+
+uint32_t LedModuleCore::get(void){
+	return _state;
+}
+
+
+void LedModuleCore::set_speed(uint16_t speed){
+	_speed_cntr = 0;
+	_speed = speed;
+}
+
+uint16_t LedModuleCore::get_speed(void){
+	return _speed;
+}
+
+
 

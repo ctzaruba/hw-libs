@@ -12,7 +12,7 @@
 
 
 
-
+// https://wiki.byzance.cz/wiki/doku.php?id=errorcodes:led_signalizace
 #define		LED_CODE_CONNECTED				((uint32_t) 0b111000)
 #define		LED_CODE_DISCONNECTED			((uint32_t) 0b1111111111111110000000)
 #define		LED_CODE_ENUMERATION_DISABLED	((uint32_t) 0b101000000000000)
@@ -32,8 +32,15 @@ class LedModuleCore;
 class LedModule{
 public:
 	static void init(void);
-	static void set(led_id_enum led, uint32_t state, bool delay = false);
-	static void run(void);
+	static void 			set(led_id_enum led, uint32_t state, bool delay = false);
+	static uint32_t 		get(led_id_enum led);
+
+	static void 			set_speed(uint16_t speed);
+	static void 			set_speed(led_id_enum led, uint16_t speed);
+	static uint16_t 		get_speed(led_id_enum led);
+
+
+	static void 			run(void);
 
 protected:
 	static DigitalOut		*_led_red;
