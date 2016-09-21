@@ -132,22 +132,8 @@ void Byzance::thread_byzance() {
 	}
 }
 
-void Byzance::callback_rx_finished(void){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ALL RECEIVED /VF/.\n");
-
-	/*BUSDBG_CB((const char*)"[Byzance::callback_rx_finished] data_len=%03dB, src short_id=%d ,src full_id=%s\n", _pBus->get_rx_data_len(), _pBus->get_src_short_id(), _pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()));
-
-	BUSDBG_CB((const char*)"Vypis dat po bytech:\n");
-	for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
-		BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
-	}
-	BUSDBG_CB((const char*)"%\n");
-
-	// Zavolam si obsluhu MQTT a predam od device prijata data.
-	Byzance::device_incomming_message(_pBus->get_dev_list()->get_full_id(_pBus->get_src_short_id()), _pBus->get_rx_data());
-
-	// Smazu flag, tzn. data jsem si vyzvedl.
-	_pBus->clear_rx_flag();*/
+void Byzance::callback_rx_finished(int16_t device_short_id){
+	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", device_short_id);
 }
 
 void Byzance::callback_tx_finished(void){

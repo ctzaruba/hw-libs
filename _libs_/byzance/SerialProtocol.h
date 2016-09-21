@@ -52,7 +52,7 @@ public:
 
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
-	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes, int16_t device_short_id)) {
 		_protocol->attach_core_callback_rx_finished(object, member);
 	}
 	template<typename Tloc>

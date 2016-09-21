@@ -55,7 +55,7 @@ typedef struct ItfStruct{
     int16_t 	*psMyShortID;	// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
     int16_t 	usShortIdTx;	// Na takove short ID chci pckty odesilat.
 
-    Callback<void(DataTypes)> 					core_callback_rx_finished;
+    Callback<void(DataTypes, int16_t)> 			core_callback_rx_finished;
     Callback<void(DataTypes)> 					core_callback_tx_finished;
     Callback<void(DataTypes)> 					core_callback_tx_long_data;
     Callback<void(DataTypes)> 					core_callback_tx_long_part;
@@ -376,7 +376,7 @@ class ProtocolBase {
 
 		// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 		template<typename Tloc>
-		void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes, int16_t)) {
 			sItf.core_callback_rx_finished.attach(object, member);
 		}
 		template<typename Tloc>
@@ -590,7 +590,7 @@ class ProtocolBase {
 			// Zavolam callback
 			if(ucCall == 1){
 				//sData.pfRxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
-				sItf.core_callback_rx_finished(sData.eType);
+				sItf.core_callback_rx_finished(sData.eType, sItf.usSrcID);
 			}
 		}
 

@@ -203,7 +203,6 @@ void Byzance::thread_byzance() {
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
 					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
-					ByzanceLogger::info("Prijal\n");
 					ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceClient::send_device_message(&msg);
 				}
@@ -216,8 +215,8 @@ void Byzance::thread_byzance() {
 	}
 }
 
-void Byzance::callback_rx_finished(void){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ALL RECEIVED /VF/.\n\r");
+void Byzance::callback_rx_finished(int16_t device_short_id){
+	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", device_short_id);
 }
 
 void Byzance::callback_tx_finished(void){

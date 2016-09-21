@@ -44,7 +44,7 @@ class Sender{
 
 		MqttBuffer * recieved_buffer(void);
 
-		void attach_byzance_callback_rx_finished(void (*function)(void));
+		void attach_byzance_callback_rx_finished(void (*function)(int16_t));
 		void attach_byzance_callback_tx_finished(void (*function)(void));
 		void attach_byzance_callback_tx_long_data(void (*function)(void));
 		void attach_byzance_callback_tx_long_part(void (*function)(void));
@@ -87,7 +87,7 @@ class Sender{
 #endif
 		void attach_int_mem(IntMem * int_mem);
 
-		void byzance_callback_rx_finished(void);
+		void byzance_callback_rx_finished(int16_t device_short_id);
 		void byzance_callback_tx_finished(void);
 		void byzance_callback_tx_long_data(void);
 		void byzance_callback_tx_long_part(void);
@@ -140,7 +140,7 @@ protected:
 		MqttBuffer							* _received_buffer;				// Zprava prijata pres protokol.
 		Thread                             	*_sender_thread;
 
-		Callback<void(void)> 						_byzance_callback_rx_finished;
+		Callback<void(int16_t)> 					_byzance_callback_rx_finished;
 		Callback<void(void)> 						_byzance_callback_tx_finished;
 		Callback<void(void)> 						_byzance_callback_tx_long_data;
 		Callback<void(void)> 						_byzance_callback_tx_long_part;
@@ -151,7 +151,7 @@ protected:
 
 		void buffer_processing(void);
 		void add_msg_convertor(uint8_t * data, message_struct * msg);
-		void add_msg_helper(message_struct * msg);
+		void add_msg_helper(message_struct * msg, int16_t device_short_id);
 
 };
 

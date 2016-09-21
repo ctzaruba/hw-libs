@@ -75,7 +75,7 @@ protected:
 	IDStructTypeDef							*_psID;
 	ItfEnum_TypeDef							_my_itf;
 
-    Callback<void(void)> 					_sender_callback_rx_finished;
+    Callback<void(int16_t)> 				_sender_callback_rx_finished;
     Callback<void(void)> 					_sender_callback_tx_finished;
     Callback<void(void)> 					_sender_callback_tx_long_data;
     Callback<void(void)> 					_sender_callback_tx_long_part;
@@ -214,14 +214,14 @@ public:
     }
 
 
-	void core_callback_rx_finished(DataTypes ucType){
+	void core_callback_rx_finished(DataTypes ucType, int16_t device_short_id){
 		PROT_PLUS("[callback_core_rx_finished] ucType=%d\n", (uint8_t) ucType);
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
     	switch (ucType) {
     		// Bezna data, obsluhu necham na uzivateli (callback + mazani flagu).
 			case TYPE_USER_DATA:
-				_sender_callback_rx_finished.call();
+				_sender_callback_rx_finished.call(device_short_id);
 				break;
 
 			case TYPE_BINARY:
@@ -352,7 +352,7 @@ public:
 
 	// Attach funkce na callbacky nahoru do byzance tridy uz na vytridene udalosti, tj. udalosti zajimave z pohledu byzance tridy.
 	template<typename Tloc>
-	void attach_sender_callback_rx_finished(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_sender_callback_rx_finished(Tloc *object, void (Tloc::*member)(int16_t device_short_id)) {
 		_sender_callback_rx_finished.attach(object, member);
 	}
 	template<typename Tloc>

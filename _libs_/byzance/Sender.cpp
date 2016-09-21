@@ -338,7 +338,7 @@ void Sender::buffer_processing(void){
 	}
 
 
-void Sender::attach_byzance_callback_rx_finished(void (*function)(void)){
+void Sender::attach_byzance_callback_rx_finished(void (*function)(int16_t)){
 	_byzance_callback_rx_finished.attach(function);
 }
 void Sender::attach_byzance_callback_tx_finished(void (*function)(void)){
@@ -390,11 +390,17 @@ void Sender::add_msg_convertor(uint8_t * data, message_struct * msg){
 }
 
 
-void Sender::add_msg_helper(message_struct * msg){
+void Sender::add_msg_helper(message_struct * msg, int16_t device_short_id){
 	uint8_t					cntr;
 	uint32_t				buff_size;
 
 	cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
+
+	// Msg prijmute od Device do Yody se posilaji do Homera, ale v topic name chybi cast s Full ID device.
+#if defined(TARGET_BYZANCE_YODAG2)
+	msg->topic.insert(0, DevList::get_full_id(device_short_id));
+#endif
+
 
 	while((_received_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
 		cntr++;
@@ -411,7 +417,9 @@ void Sender::add_msg_helper(message_struct * msg){
 }
 
 
-void Sender::byzance_callback_rx_finished(void){
+
+
+void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 	static message_struct 	msg;
 	static bool 			ready = true;
 
@@ -423,7 +431,7 @@ void Sender::byzance_callback_rx_finished(void){
 		if (_plus_rs485->get_rx_flag()){
 			add_msg_convertor(_plus_rs485->get_received_data(), &msg);
 			_plus_rs485->clear_received_flag();
-			add_msg_helper(&msg);
+			add_msg_helper(&msg, device_short_id);
 		}
 		ready = true;
 #endif
@@ -434,7 +442,7 @@ void Sender::byzance_callback_rx_finished(void){
 		if(_plus_nrf->get_rx_flag()){
 			add_msg_convertor(_plus_nrf->get_received_data(), &msg);
 			_plus_nrf->clear_received_flag();
-			add_msg_helper(&msg);
+			add_msg_helper(&msg, device_short_id);
 		}
 		ready = true;
 #endif
@@ -442,7 +450,7 @@ void Sender::byzance_callback_rx_finished(void){
 
 
 	// Zavolam callback do byzance
-	_byzance_callback_rx_finished.call();
+	_byzance_callback_rx_finished.call(device_short_id);
 }
 
 

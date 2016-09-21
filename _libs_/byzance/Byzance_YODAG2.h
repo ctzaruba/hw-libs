@@ -101,7 +101,7 @@ protected:
     /*
      * Callbacky z protokolu
      */
-    static void callback_rx_finished(void);
+    static void callback_rx_finished(int16_t device_short_id);
     static void callback_tx_finished(void);
     static void callback_rx_long_data(void);
     static void callback_rx_long_part(void);
