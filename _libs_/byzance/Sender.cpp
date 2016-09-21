@@ -398,7 +398,8 @@ void Sender::add_msg_helper(message_struct * msg, int16_t device_short_id){
 
 	// Msg prijmute od Device do Yody se posilaji do Homera, ale v topic name chybi cast s Full ID device.
 #if defined(TARGET_BYZANCE_YODAG2)
-	msg->topic.insert(0, DevList::get_full_id(device_short_id));
+	msg->topic.insert(0, DevList::get_full_id(device_short_id));	// Pridam Full ID
+	msg->topic.insert(FULL_ID_LENGTH, 1, '/');						// Doplnim lomitko mezi topicy.
 #endif
 
 
