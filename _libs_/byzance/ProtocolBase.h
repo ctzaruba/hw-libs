@@ -114,21 +114,21 @@ typedef struct DataStruct{
 
 
 
-int16_t get_pckt_dest_id(const volatile BasePcktUnionTypeDef * pPckt);
-int16_t get_pckt_src_id(const volatile BasePcktUnionTypeDef * pPckt);
-uint32_t get_pckt_length(const volatile BasePcktUnionTypeDef * pPckt);
-uint32_t get_pckt_cntr(const volatile BasePcktUnionTypeDef * pPckt);
-DataTypes get_data_type(const volatile BasePcktUnionTypeDef * pPckt);
-uint32_t get_pckt_cnt_all(const volatile BasePcktUnionTypeDef * pPckt);
-uint32_t get_pckt_cnt_all(volatile uint32_t  ulLength) ;
-uint8_t calc_crc(const volatile uint8_t* pucData, const uint16_t ucLength);
-uint8_t calc_crc(const volatile BasePcktUnionTypeDef * pPckt);
-uint8_t is_crc_valid(const volatile BasePcktUnionTypeDef * pPckt);
+int16_t 	get_pckt_dest_id(const volatile BasePcktUnionTypeDef * pPckt);
+int16_t 	get_pckt_src_id(const volatile BasePcktUnionTypeDef * pPckt);
+uint32_t 	get_pckt_length(const volatile BasePcktUnionTypeDef * pPckt);
+uint32_t 	get_pckt_cntr(const volatile BasePcktUnionTypeDef * pPckt);
+DataTypes 	get_data_type(const volatile BasePcktUnionTypeDef * pPckt);
+uint32_t 	get_pckt_cnt_all(const volatile BasePcktUnionTypeDef * pPckt);
+uint32_t 	get_pckt_cnt_all(volatile uint32_t  ulLength) ;
+uint8_t 	calc_crc(const volatile uint8_t* pucData, const uint16_t ucLength);
+uint8_t 	calc_crc(const volatile BasePcktUnionTypeDef * pPckt);
+uint8_t 	is_crc_valid(const volatile BasePcktUnionTypeDef * pPckt);
 
-int16_t validate_ack_pckt(const volatile BasePcktUnionTypeDef * pPckt, uint16_t uiExpectedCntr) ;
-int16_t get_ackt_pckt_num(const volatile BasePcktUnionTypeDef * pPckt, uint16_t usExpectedShortId);
-void create_data_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, const uint8_t* pucData, uint32_t uiDataLen, uint32_t uiPcktCntr, DataTypes ucType);
-void create_ack_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, uint32_t uiRxExpectedPcktNum, DataTypes ucType);
+int16_t 	validate_ack_pckt(const volatile BasePcktUnionTypeDef * pPckt, uint16_t uiExpectedCntr) ;
+int16_t 	get_ackt_pckt_num(const volatile BasePcktUnionTypeDef * pPckt, uint16_t usExpectedShortId);
+void 		create_data_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, const uint8_t* pucData, uint32_t uiDataLen, uint32_t uiPcktCntr, DataTypes ucType);
+void 		create_ack_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, uint32_t uiRxExpectedPcktNum, DataTypes ucType);
 
 
 
@@ -919,7 +919,8 @@ class ProtocolBase {
 
 							_ready = true;	// Selhalo, jsem zase ready.
 
-							// Nedostal jsem vubec zadne ACK, device je asi mrtvy dam to vedet vyse (1 = mtvy). Navim pridam jeho ID.
+							// Prenos selhal, dam to vedet vyse.
+							// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.
 							sItf.core_callback_tx_failed.call(sData.eType, sData.lLastValidAckNum == -1 ? 1 : 0, sItf.usShortIdTx);
 						}
 						sData.uiTxAttemptCntr++;

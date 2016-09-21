@@ -16,7 +16,9 @@
 #include "ExtMem.h"
 
 
-#define		MQTT_BUFF_ADD_REPEAT	(6)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
+#define		MQTT_BUFF_ADD_REPEAT	(6)		// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
+#define		SENDER_TIMEOUT_LIMIT	(8)	// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
+
 
 class SerialProtocol;
 class WirelessProtocol;

@@ -40,13 +40,13 @@ typedef struct BinDevStruct{
 
 // Struktura pro vymenu ID zarizei
 typedef struct IDStruct{
-	uint32_t	uiRepeatCntr;
-	int8_t 		ucLastState;
-	int32_t		lTime;
-	int32_t		lTimeEnum;
-	int32_t 	lTimeTempShortId;
-	uint8_t 	pcID[45];
-	int16_t		sShortID;
+	uint32_t				uiRepeatCntr;
+	int8_t 					ucLastState;
+	int32_t					lTime;
+	int32_t					lTimeEnum;
+	int32_t 				lTimeTempShortId;
+	uint8_t 				pcID[45];
+	int16_t					sShortID;
 	volatile uint8_t		temp_short_id_valid;
 	volatile uint8_t		ucExchangeComplete;
 	volatile uint8_t		uc_yoda_send_last_msg;

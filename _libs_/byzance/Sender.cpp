@@ -462,14 +462,14 @@ void Sender::byzance_callback_overflow(uint8_t type){
 
 void Sender::byzance_callback_tx_failed(uint8_t type, bool device_dead, int16_t device_short_id){
 #if defined(TARGET_BYZANCE_YODAG2)
-		// Povazuje spodni vrstva device za mrtvy? Ano..
-		if(device_dead){
-			// Nejdrive mu dam jen timoout, pri druhem failu ho povazuju za odpojeny
-			if(_p_dev_list->get_state(device_short_id) == STATE_TIMEOUT){
-				_p_dev_list->set_state(device_short_id, STATE_DEAD);
-			}else{
-				_p_dev_list->set_state(device_short_id, STATE_TIMEOUT);
-			}
+		// Povazuje spodni vrstva device za mrtvy? Podle toho pridam na citaci.
+		_p_dev_list->increase_timeout_cnt(device_short_id, device_dead == true ? 3 : 1);
+
+		// Neprokrocil jsem uz hranici, kdy je device dead?
+		if (_p_dev_list->get_timeout_cnt(device_short_id) > SENDER_TIMEOUT_LIMIT){
+			_p_dev_list->set_state(device_short_id, STATE_DEAD);
+		}else{
+			_p_dev_list->set_state(device_short_id, STATE_TIMEOUT);
 		}
 #endif
 }
