@@ -113,6 +113,10 @@ class DevList{
 		static char					set_timeout_cnt(const char *full_id, char cnt);
 		static char					set_timeout_cnt(uint16_t short_id, char cnt);
 
+		// Upravi timeout cntr o danou hodnotu
+		static char					increase_timeout_cnt(const char *full_id, char value);
+		static char					increase_timeout_cnt(uint16_t short_id, char value);
+
 		// zjištění, jestli je uložený podle full nebo short id
 		static bool					is_saved(const char *full_id);
 		static bool					is_saved(uint16_t short_id);

@@ -532,6 +532,61 @@ char DevList::get_timeout_cnt(uint16_t short_id){
 
 
 /**
+ * @brief	Determine state of device
+ * @param	full_id	- pointer to full_id array (24 characters)
+ * @retval
+ */
+/**
+ * @brief	Set timeout counter of the device
+ * @param	full_id		- pointer to full id array
+ * @param	state		- given state
+ * @retval	==0			- ok
+ * 			!=0			- error code
+ */
+char DevList::increase_timeout_cnt(const char *full_id, char value){
+
+	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
+	if(full_id[FULL_ID_LENGTH]!=0x00) return 1;
+
+	// full_id není délky FULL_ID_LENGTH
+	if(strlen(full_id)!=FULL_ID_LENGTH) return 2;
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i=0; i<DevList::_list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			// nastavi mu state
+			DevList::_list->at(i).timeout_cnt += value;
+
+			return 0;
+		}
+	}
+
+	// do flashky se state nenastavuje
+
+	return 3;
+}
+
+/**
+ * @brief	Set timeout counter of the device
+ * @param	full_id		- pointer to full id array
+ * @param	state		- given state
+ * @retval	==0			- ok
+ * 			!=0			- error code
+ */
+char DevList::increase_timeout_cnt(uint16_t short_id, char value){
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(DevList::_list->size()<=short_id) return 1;
+
+	DevList::_list->at(short_id).timeout_cnt += value;
+
+	return 0;
+}
+
+
+/**
  * @brief	Set timeout counter of the device
  * @param	full_id		- pointer to full id array
  * @param	state		- given state
@@ -560,7 +615,6 @@ char DevList::set_timeout_cnt(const char *full_id, char cnt){
 	// do flashky se state nenastavuje
 
 	return 3;
-
 }
 
 /**
