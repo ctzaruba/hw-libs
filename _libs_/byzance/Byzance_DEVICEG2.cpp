@@ -46,10 +46,13 @@ void Byzance::init() {
 	 */
 	ByzanceWorker::init(Byzance::_int_mem, ByzanceCore::_sender);
 
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
+	// pri 6kB a 7kBse device zabijel, update: i na 5kB to padne
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 4096);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 }
+
+
 
 /*
  * TODO: přidat dokumentaci :)
