@@ -923,17 +923,48 @@ char DevList::remove_from_extmem(const char *full_id){
 void DevList::print(void){
 //#if DEVLIST_DEBUG_ENABLE
 	ItfEnum_TypeDef temp_it;
+	StateEnum_TypeDef temp_state;
+	char string_state[25];
+
 	ByzanceLogger::log("Device list length = %d\n", DevList::list_length());
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_it = DevList::get_itf(DevList::get_full_id_at_index(i)) ;
-		ByzanceLogger::log("[%2d] 0x%04X   %s   %-9s  saved=%d   state=0x%02X\n",
+		temp_state = DevList::get_state(i);
+		switch (temp_state) {
+			case STATE_UNKNOWN:
+				strcpy(string_state, "UNKNOWN");
+				break;
+			case STATE_DISCONNECTED:
+				strcpy(string_state, "DISCONNECTED");
+				break;
+			case STATE_ALIVE:
+				strcpy(string_state, "ALIVE");
+				break;
+			case STATE_ENUMERATED:
+				strcpy(string_state, "ENUMERATED");
+				break;
+			case STATE_TIMEOUT:
+				strcpy(string_state, "TIMEOUT");
+				break;
+			case STATE_DEAD:
+				strcpy(string_state, "DEAD");
+				break;
+			case STATE_ERROR:
+				strcpy(string_state, "ERROR");
+				break;
+			default:
+				break;
+		}
+
+		ByzanceLogger::log("[%2d] 0x%04X %s %-9s  saved=%d %-12s (0x%02X)\n",
 				i,
 				DevList::get_short_id(DevList::get_full_id_at_index(i)),
 				DevList::get_full_id_at_index(i),
 				temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"),
 				DevList::is_saved(i),
-				DevList::get_state(i));
+				string_state,
+				temp_state);
 	}
 //#endif
 }
