@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)1
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)2
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)4
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)5
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -60,8 +60,6 @@ uint32_t j = 0;
 // pro BUSKITG2 a WRLSKITG2 je TX=X11 a RX=X09
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
-
-//SPIFLASH extflash(PC_3, PC_2, PB_10, PD_7, 42000000);
 
 DigitalOut ledSys(LED_SYS);
 DigitalOut ledRed(LED_RED);
@@ -160,47 +158,83 @@ int main() {
 	 */
 
 	/*
-	 * INTERNAL FLASH VERSION AND BUILD ID WRITE
-	 * v normalnim firmware nemam sanci jak zjistit, jakou verzi a jake BUILD_ID ma bootloader
-	 * proto se tu jeho verze a BUILD ID ulozi do interni pameti a v normalnim firmware se muze nacist a pouzit k necemu
+	 * NOTE
+	 * v normalnim firmware nemam sanci jak zjistit, jakou verzi,jake BUILD_ID a jaky BUILD_TIMESTAMP ma bootloader
+	 * proto se tu tyto veci ulozi do externi pameti a v normalnim firmware se nactou
+	 *
 	 * funkce prvne ulozenou verzi nacte, zjisti jestli je shodna s binarkou a pokud ne, teprve potom ji aktualizuje
 	 * usetri se tim zbytecne prepisy flashky, ktere by nastavaly pri kazdem restartu
 	 *
 	 * Version:
-	 * BYTE 0 - ASCII ZNAK 'b' (0x62)
+	 * BYTE 0 - ASCII ZNAK 'b' (0x62), u Yody B (0x42)
 	 * BYTE 1 - BOOTLOADER_VERSION_MAJOR
 	 * BYTE 2 - BOOTLOADER_VERSION_MINOR
 	 * BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
 	 *
 	 * BUILD_ID:
 	 * maximalne INTMEM_SIZEOF_BOOTLOADER_BUILD_ID ASCII znaku
+	 *
+	 * BUILD_TIMESTAMP:
+	 * unix timestamp, kdy byl bootloader vybuildeny
 	 */
 
+	/*
+	 * BOOTLOADER_VERSION
+	 */
 	char bootloader_version[4];
 	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
-	if((bootloader_version[0]!='B') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
+	if((bootloader_version[0]!='b') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
 		#ifdef DEBUG_ENABLED
 		pc.printf("* VERSION update:\n");
-		pc.printf("* Prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
-		pc.printf("* New : %c%d.%d.%d\n", 'B', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+		pc.printf("* -prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
+		pc.printf("* -new : %c%d.%d.%d\n", 'b', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 		#endif
-		bootloader_version[0]='B';
+		bootloader_version[0]='b';
 		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
 		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
 		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
 		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
 	}
 
+	/*
+	 * BUILD_ID
+	 */
 	char bootloader_build_id[INTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
 	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, INTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
 	if(strcmp(bootloader_build_id, (char*)TOSTRING(__BUILD_ID__))!=0){
 		#ifdef DEBUG_ENABLED
 		pc.printf("* BUILD_ID update:\n");
-		pc.printf("* Prev: %s\n", bootloader_build_id);
-		pc.printf("* New : %s\n", (char*)TOSTRING(__BUILD_ID__));
+		pc.printf("* -prev: %s\n", bootloader_build_id);
+		pc.printf("* -new : %s\n", (char*)TOSTRING(__BUILD_ID__));
 		#endif
 		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
 		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, (char*)TOSTRING(__BUILD_ID__), strlen((char*)TOSTRING(__BUILD_ID__))+1);
+	}
+
+	/*
+	 * BUILD_TIMESTAMP
+	 */
+	int bootloader_build_timestamp;
+	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_build_timestamp, INTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+
+	struct tm tmp_time;
+	tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
+	tmp_time.tm_mon		= __BUILD_MONTH__ - 1; 			// months since January 0-11
+	tmp_time.tm_mday	= __BUILD_DAY__;
+	tmp_time.tm_hour	= __BUILD_HOUR__;
+	tmp_time.tm_min		= __BUILD_MINUTE__;
+	tmp_time.tm_sec		= __BUILD_SECOND__;
+
+	time_t unix_time = mktime(&tmp_time);
+
+	if(bootloader_build_timestamp!=unix_time){
+		#ifdef DEBUG_ENABLED
+		pc.printf("* BUILD_TIMESTAMP update:\n");
+		pc.printf("* -prev: %u\n", bootloader_build_timestamp);
+		pc.printf("* -new : %u\n", unix_time);
+		#endif
+		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
+		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &unix_time, INTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
 	}
 
 	/*
