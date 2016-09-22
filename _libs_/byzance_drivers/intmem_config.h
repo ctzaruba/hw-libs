@@ -59,20 +59,47 @@ Offset a velikost proměnné (v bytech) záložního firmware
 #define INTMEM_SIZEOF_NEW_FIRMWARE_CRC   (uint32_t)4
 
 /*
+ *
+ *
+ *
+ * mezi adresou 20+4 a adresou 64 budou volne byty pro budouci vyuziti
+ *
+ *
+ *
+ */
+
+/*
 Offset a velikost (v bytech) verze bootloaderu
 */
 // BYTE 0 - ASCII ZNAK 'b' (0x62) // YODA má velké 'B', device má malé 'b'
 // BYTE 1 - BOOTLOADER_VERSION_MAJOR
 // BYTE 2 - BOOTLOADER_VERSION_MINOR
 // BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
-#define INTMEM_OFFSET_BOOTLOADER_VERSION		(uint32_t)52
+#define INTMEM_OFFSET_BOOTLOADER_VERSION		(uint32_t)64
 #define INTMEM_SIZEOF_BOOTLOADER_VERSION		(uint32_t)4
+
+/*
+ Offset a velikost (v bytech) timestampu, kdy byl bootloader vybuilden
+ aktualizuje se pravidelne pri pruchodu bootloaderem, pokud je nejaka zmena
+ */
+#define INTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP		(uint32_t)68
+#define INTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP		(uint32_t)4
+
+/*
+ *
+ *
+ *
+ * mezi adresou 68+4 a adresou 128 budou volne byty pro budouci vyuziti
+ *
+ *
+ *
+ */
 
 /*
 Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 */
 // build ID je max. 64 bitove pole ASCII znaku ukoncene znakem /0
-#define INTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)100
+#define INTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)128
 #define INTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
 
 #endif
