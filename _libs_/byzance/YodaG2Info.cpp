@@ -47,8 +47,17 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		json_object_outcomming["version_lib"] = picojson::value(buffer);
 		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
 		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
-		sprintf(buffer, "some value");
-		json_object_outcomming["build_datetime"] = picojson::value(buffer);
+
+		struct tm tmp_time;
+		tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
+		tmp_time.tm_mon		= __BUILD_MONTH__ - 1; 			// months since January 0-11
+		tmp_time.tm_mday	= __BUILD_DAY__;
+		tmp_time.tm_hour	= __BUILD_HOUR__;
+		tmp_time.tm_min		= __BUILD_MINUTE__;
+		tmp_time.tm_sec		= __BUILD_SECOND__;
+
+		time_t unix_timestamp = mktime(&tmp_time);
+		json_object_outcomming["build_datetime"] = picojson::value((double)unix_timestamp);
 
 		return ERROR_CODE_OK;
 
@@ -66,7 +75,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		// determine bootloader version
 		char bootloader_version[4];
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-		sprintf(buffer, "%c: %u.%u.%u", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+		sprintf(buffer, "%c%u.%u.%u", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
 
 		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
@@ -76,7 +85,10 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
 		json_object_outcomming["build_id"] = picojson::value(bootloader_build_id);
 
-		json_object_outcomming["build_datetime"] = picojson::value("not implemented yet");
+		uint32_t bootloader_timestamp;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+
+		json_object_outcomming["build_datetime"] = picojson::value((double)bootloader_timestamp);
 
 		return ERROR_CODE_OK;
 
@@ -107,7 +119,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		ByzanceLogger::info("info: device_counter\n");
 
-		ByzanceLogger::debug("info: device_counter = %u", (unsigned int)DevList::list_length());
+		ByzanceLogger::debug("info: device_counter = %u\n", (unsigned int)DevList::list_length());
 
 		json_object_outcomming["device_counter"] = picojson::value((double)(DevList::list_length()));
 
@@ -244,24 +256,24 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		return ERROR_CODE_OK;
 
-		/*****************************************************
-		 *
-		 *     TOPIC WIFI_USERNAME
-		 *
-		 *****************************************************/
-		} else if (subtopic_incomming.compare("wifi_ssid") == 0) {
+	/*****************************************************
+	 *
+	 *     TOPIC WIFI_USERNAME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wifi_ssid") == 0) {
 
-			ByzanceLogger::info("info: wifi_ssid\n");
+		ByzanceLogger::info("info: wifi_ssid\n");
 
-			char buffer[EXTMEM_SIZEOF_WIFI_SSID];
+		char buffer[EXTMEM_SIZEOF_WIFI_SSID];
 
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
 
-			ByzanceLogger::info("settings: wifi_ssid = %s\n", buffer);
+		ByzanceLogger::info("settings: wifi_ssid = %s\n", buffer);
 
-			json_object_outcomming["ssid"] = picojson::value(buffer);
+		json_object_outcomming["ssid"] = picojson::value(buffer);
 
-			return ERROR_CODE_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *

@@ -47,11 +47,21 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
-		sprintf(buffer,"%10s: %d.%d.%d;\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+		sprintf(buffer,"%s: %d.%d.%d", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
 		json_object_outcomming["version_lib"] = picojson::value(buffer);
 		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
 		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
-		json_object_outcomming["build_datetime"] = picojson::value("some value");
+
+		struct tm tmp_time;
+		tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
+		tmp_time.tm_mon		= __BUILD_MONTH__ - 1; 			// months since January 0-11
+		tmp_time.tm_mday	= __BUILD_DAY__;
+		tmp_time.tm_hour	= __BUILD_HOUR__;
+		tmp_time.tm_min		= __BUILD_MINUTE__;
+		tmp_time.tm_sec		= __BUILD_SECOND__;
+
+		time_t unix_timestamp = mktime(&tmp_time);
+		json_object_outcomming["build_datetime"] = picojson::value((double)unix_timestamp);
 
 		return ERROR_CODE_OK;
 
@@ -68,18 +78,21 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 		// determine bootloader version
 		char bootloader_version[4];
-		//Byzance::_intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
-		sprintf(buffer, "%c: %u.%u.%u", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
+		sprintf(buffer, "%c%u.%u.%u", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
 
 		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
 
 		// determine bootloader build id
 		char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
-		//Byzance::_intmem->read_data(INTMEM_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, INTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, INTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
 		json_object_outcomming["build_id"] = picojson::value(bootloader_build_id);
 
-		json_object_outcomming["build_datetime"] = picojson::value("not implemented yet");
+		uint32_t bootloader_timestamp;
+		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, INTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+
+		json_object_outcomming["build_datetime"] = picojson::value((double)bootloader_timestamp);
 
 		return ERROR_CODE_OK;
 
