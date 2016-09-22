@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)10
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)11
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -219,29 +219,36 @@ int main() {
 	 */
 
 	/*
-	 * EXTERNAL FLASH VERSION AND BUILD ID WRITE
-	 * v normalnim firmware nemam sanci jak zjistit, jakou verzi a jake BUILD_ID ma bootloader
-	 * proto se tu jeho verze a BUILD ID ulozi do externi pameti a v normalnim firmware se muze nacist a pouzit k necemu
+	 * NOTE
+	 * v normalnim firmware nemam sanci jak zjistit, jakou verzi,jake BUILD_ID a jaky BUILD_TIMESTAMP ma bootloader
+	 * proto se tu tyto veci ulozi do externi pameti a v normalnim firmware se nactou
+	 *
 	 * funkce prvne ulozenou verzi nacte, zjisti jestli je shodna s binarkou a pokud ne, teprve potom ji aktualizuje
 	 * usetri se tim zbytecne prepisy flashky, ktere by nastavaly pri kazdem restartu
 	 *
 	 * Version:
-	 * BYTE 0 - ASCII ZNAK 'B' (0x42)
+	 * BYTE 0 - ASCII ZNAK 'B' (0x42), u device 'b' (0x062)
 	 * BYTE 1 - BOOTLOADER_VERSION_MAJOR
 	 * BYTE 2 - BOOTLOADER_VERSION_MINOR
 	 * BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
 	 *
 	 * BUILD_ID:
 	 * maximalne EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID ASCII znaku
+	 *
+	 * BUILD_TIMESTAMP:
+	 * unix timestamp, kdy byl bootloader vybuildeny
 	 */
 
+	/*
+	 * BOOTLOADER_VERSION
+	 */
 	char bootloader_version[4];
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
 	if((bootloader_version[0]!='B') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
 		if(bootloader_report){
 			pc.printf("* VERSION update:\n");
-			pc.printf("* Prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
-			pc.printf("* New : %c%d.%d.%d\n", 'B', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+			pc.printf("* -prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
+			pc.printf("* -new : %c%d.%d.%d\n", 'B', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 		}
 		bootloader_version[0]='B';
 		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
@@ -250,16 +257,46 @@ int main() {
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
 	}
 
+	/*
+	 * BUILD_ID
+	 */
 	char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
 	if(strcmp(bootloader_build_id, (char*)TOSTRING(__BUILD_ID__))!=0){
 		if(bootloader_report){
 			pc.printf("* BUILD_ID update:\n");
-			pc.printf("* Prev: %s\n", bootloader_build_id);
-			pc.printf("* New : %s\n", (char*)TOSTRING(__BUILD_ID__));
+			pc.printf("* -prev: %s\n", bootloader_build_id);
+			pc.printf("* -new : %s\n", (char*)TOSTRING(__BUILD_ID__));
 		}
 		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, (char*)TOSTRING(__BUILD_ID__), strlen((char*)TOSTRING(__BUILD_ID__))+1);
+	}
+
+	/*
+	 * BUILD_TIMESTAMP
+	 */
+	int bootloader_build_timestamp;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_build_timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+
+	struct tm tmp_time;
+	tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
+	tmp_time.tm_mon		= __BUILD_MONTH__ - 1; 			// months since January 0-11
+	tmp_time.tm_mday	= __BUILD_DAY__;
+	tmp_time.tm_hour	= __BUILD_HOUR__;
+	tmp_time.tm_min		= __BUILD_MINUTE__;
+	tmp_time.tm_sec		= __BUILD_SECOND__;
+
+	time_t unix_time = mktime(&tmp_time);
+
+	if(bootloader_build_timestamp!=unix_time){
+
+		if(bootloader_report){
+			pc.printf("* BUILD_TIMESTAMP update:\n");
+			pc.printf("* -prev: %u\n", bootloader_build_timestamp);
+			pc.printf("* -new : %u\n", unix_time);
+		}
+		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &unix_time, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
 	}
 
 
