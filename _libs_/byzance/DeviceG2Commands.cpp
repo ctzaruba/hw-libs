@@ -10,7 +10,7 @@ void DeviceG2Commands::init(IntMem* intmem, Sender *sender){
 	DeviceG2Commands::_sender = sender;
 }
 
-char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 	BYZANCE_UNUSED_ARG(json_data_incomming);
 
 	ByzanceLogger::info("commands: callback\n");
@@ -74,7 +74,7 @@ char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 			ByzanceLogger::info("commands: system/ping\n");
 			ByzanceLogger::debug("commands: ping\n");
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     SYSTEM -> UNKKNOWN SUBTOPIC
@@ -82,7 +82,7 @@ char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 		} else {
 
 			ByzanceLogger::error("commands: unknown subtopic\n");
-			return COMMAND_UNKNOWN_SUBTOPIC;
+			return ERROR_CODE_UNKNOWN_TOPIC;
 		}
 
 	/*****************************************************
@@ -93,11 +93,11 @@ char DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::o
 	} else {
 
 		ByzanceLogger::error("commands: unknown subtopic\n");
-		return COMMAND_UNKNOWN_SUBTOPIC;
+		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
 	ByzanceLogger::error("commands: general error\n");
-	return COMMAND_GENERAL_ERROR;
+	return ERROR_CODE_GENERAL_ERROR;
 
 }
 

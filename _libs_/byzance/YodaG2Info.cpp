@@ -8,16 +8,35 @@ void YodaG2Info::init(ExtMem *extmem){
 	_extmem = extmem;
 }
 
-char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+
+	UNUSED(json_data_incomming);
 
 	ByzanceLogger::info("info: callback\n");
+
+	/*****************************************************
+	 *
+	 *     TOPIC TARGET
+	 *
+	 *****************************************************/
+	if (subtopic_incomming.compare("target") == 0) {
+
+		ByzanceLogger::info("info: target\n");
+
+		#if defined(TARGET_BYZANCE_YODAG2)
+		json_object_outcomming["target"] = picojson::value("BYZANCE_YODAG2");
+		#else
+		#error "Unknown target in YodaG2Info.cpp";
+		#endif
+
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
 	 *     TOPIC FIRMWARE
 	 *
 	 *****************************************************/
-	if (subtopic_incomming.compare("firmware") == 0) {
+	} else if (subtopic_incomming.compare("firmware") == 0) {
 		char buffer[100];
 
 		ByzanceLogger::info("info: firmware\n");
@@ -31,7 +50,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 		sprintf(buffer, "some value");
 		json_object_outcomming["build_datetime"] = picojson::value(buffer);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -59,7 +78,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["build_datetime"] = picojson::value("not implemented yet");
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -77,7 +96,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -92,7 +111,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["device_counter"] = picojson::value((double)(DevList::list_length()));
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -114,7 +133,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 			json_object_outcomming["autobackup"] = picojson::value(false);
 		}
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -127,7 +146,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["state"] = picojson::value("running");
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -146,7 +165,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -165,7 +184,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug_level);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -194,7 +213,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["connection"] = picojson::value(buffer);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -223,7 +242,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["connection"] = picojson::value(buffer);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *
@@ -242,7 +261,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 			json_object_outcomming["ssid"] = picojson::value(buffer);
 
-			return INFO_OK;
+			return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -261,7 +280,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["username"] = picojson::value(buffer);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -280,7 +299,7 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 
 		json_object_outcomming["password"] = picojson::value(buffer);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -290,11 +309,11 @@ char YodaG2Info::process(picojson::value& json_data_incomming, picojson::object&
 	} else {
 
 		ByzanceLogger::error("info: unknown subtopic\n");
-		return INFO_UNKNOWN_SUBTOPIC;
+		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
 	ByzanceLogger::error("info: general error\n");
-	return INFO_GENERAL_ERROR;
+	return ERROR_CODE_GENERAL_ERROR;
 
 }
 

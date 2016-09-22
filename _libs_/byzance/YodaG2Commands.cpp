@@ -8,7 +8,7 @@ void YodaG2Commands::init(ExtMem *extmem){
 	_extmem = extmem;
 }
 
-char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 
 	ByzanceLogger::info("commands: callback\n");
 
@@ -63,7 +63,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 		if(!json_data_incomming.contains("component")){
 
 			ByzanceLogger::error("commands: missing label component\n");
-			return COMMAND_MISSING_LABEL;
+			return ERROR_CODE_MISSING_LABEL;
 		}
 
 		Component_TypeDef component;
@@ -89,7 +89,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 		} else {
 
 			ByzanceLogger::error("commands: unknown component\n");
-			return COMMAND_UNKNOWN_COMPONENT;
+			return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
 
 		}
 
@@ -102,7 +102,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			if(!json_data_incomming.contains("size")){
 
 				ByzanceLogger::error("commands: missing label size\n");
-				return COMMAND_MISSING_LABEL;
+				return ERROR_CODE_MISSING_LABEL;
 			}
 
 			uint32_t subsector_begin = 0;
@@ -141,7 +141,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					_extmem->erase_subsectors(subsector_begin, subsector_counter);
 					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
-					return COMMAND_OK;
+					return ERROR_CODE_OK;
 
 				/*****************************************************
 				 *     UPLOAD -> START -> YODA_BOOTLOADER
@@ -174,7 +174,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					_extmem->erase_subsectors(subsector_begin, subsector_counter);
 					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
-					return COMMAND_OK;
+					return ERROR_CODE_OK;
 
 				/*****************************************************
 				 *     UPLOAD -> START -> YODA_BACKUP
@@ -206,7 +206,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					_extmem->erase_subsectors(subsector_begin, subsector_counter);
 					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
-					return COMMAND_OK;
+					return ERROR_CODE_OK;
 
 				/*****************************************************
 				 *     UPLOAD -> START -> DEVICE_FIRMWARE
@@ -238,7 +238,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					_extmem->erase_subsectors(subsector_begin, subsector_counter);
 					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
-					return COMMAND_OK;
+					return ERROR_CODE_OK;
 
 				/*****************************************************
 				 *     UPLOAD -> START -> DEVICE_BOOTLOADER
@@ -271,7 +271,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					_extmem->erase_subsectors(subsector_begin, subsector_counter);
 					ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
 
-					return COMMAND_OK;
+					return ERROR_CODE_OK;
 			}
 
 			/*****************************************************
@@ -295,7 +295,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						// zapise yoda_firmware size
 						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, &yoda_firmware_size, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					/*****************************************************
 					 *     UPLOAD -> END -> YODA BOOTLOADER
@@ -311,7 +311,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						// zapise yoda_bootloader size
 						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE, (char*)&yoda_bootloader_size, EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					/*****************************************************
 					 *     UPLOAD -> END -> YODA BACKUP
@@ -327,7 +327,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						// zapise yoda_backup size
 						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &yoda_backup_size, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					/*****************************************************
 					 *     UPLOAD -> END -> DEVICE FIRMWARE
@@ -343,7 +343,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						// zapise device_firmware size
 						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE, &device_firmware_size, EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					/*****************************************************
 					 *     UPLOAD -> END -> DEVICE BOOTLOADER
@@ -359,7 +359,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 						// zapise device_bootloader size
 						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE, &device_bootloader_size, EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 				}
 
 			/*****************************************************
@@ -374,7 +374,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 					ByzanceLogger::error("commands: missing label part or size or data or crc\n");
 
-					return COMMAND_MISSING_LABEL;
+					return ERROR_CODE_MISSING_LABEL;
 				}
 
 				uint32_t part_index = 0;
@@ -409,13 +409,13 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 					} else {
 
 						ByzanceLogger::error("commands: part CRC error\n");
-						return COMMAND_CRC_ERROR;
+						return ERROR_CODE_COMMAND_CRC_ERROR;
 					}
 
 				} else {
 
 					ByzanceLogger::error("commands: base64 decode error\n");
-					return COMMAND_GENERAL_ERROR;
+					return ERROR_CODE_GENERAL_ERROR;
 
 				}
 
@@ -437,7 +437,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						ByzanceLogger::debug("commands: succesfully written %d bytes\n", yoda_firmware_written);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					/*****************************************************
 					 *     UPLOAD -> DATA -> YODA BOOTLOADER
@@ -455,7 +455,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						ByzanceLogger::debug("commands: succesfully written %d bytes\n", yoda_bootloader_written);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					/*****************************************************
 					 *     UPLOAD -> DATA -> YODA BACKUP
@@ -473,7 +473,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						ByzanceLogger::debug("commands: succesfully written %d bytes\n", yoda_backup_written);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					/*****************************************************
 					 *     UPLOAD -> DATA -> DEVICE FIRMWARE
@@ -491,7 +491,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						ByzanceLogger::debug("commands: succesfully written %d bytes\n", device_firmware_written);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					/*****************************************************
 					 *     UPLOAD -> DATA -> DEVICE BOOTLOADER
@@ -509,7 +509,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 						ByzanceLogger::debug("commands: succesfully written %d bytes\n", device_bootloader_written);
 
-						return COMMAND_OK;
+						return ERROR_CODE_OK;
 
 					}
 
@@ -527,7 +527,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::error("commands: missing label component\n");
 
-			return COMMAND_MISSING_LABEL;
+			return ERROR_CODE_MISSING_LABEL;
 		}
 
 		/*****************************************************
@@ -548,7 +548,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 			// po restartu MCU bootloader sám přesune binárku z externí paměti do interní
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     UPDATE -> YODA_BOOTLOADER
@@ -564,7 +564,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 			// tady se updatuje yoda_bootloader
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     UPDATE -> YODA_BACKUP
@@ -580,7 +580,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 			// yoda_backup - co se děje v bootloaderu?
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     UPDATE -> DEVICE_BOOTLOADER
@@ -598,10 +598,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			if(!json_data_incomming.contains("device"))
 			{
 				ByzanceLogger::error("commands: missing label device\n");
-				return COMMAND_MISSING_LABEL;
+				return ERROR_CODE_MISSING_LABEL;
 			}
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     UPDATE -> DEVICE_FIRMWARE
@@ -619,10 +619,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			if(!json_data_incomming.contains("device")){
 
 				ByzanceLogger::error("commands: missing label device\n");
-				return COMMAND_MISSING_LABEL;
+				return ERROR_CODE_MISSING_LABEL;
 			}
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 		}
 
 	/*****************************************************
@@ -636,7 +636,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 		if(!json_data_incomming.contains("device")){
 
 			ByzanceLogger::error("commands: missing label device\n");
-			return COMMAND_MISSING_LABEL;
+			return ERROR_CODE_MISSING_LABEL;
 
 		}
 
@@ -654,10 +654,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			if(short_id<0){
 
 				ByzanceLogger::error("commands: add failed\n");
-				return COMMAND_ADD_FAILED;
+				return ERROR_CODE_COMMAND_ADD_FAILED;
 			}
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 
 		/*****************************************************
@@ -674,10 +674,10 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			if(res<=0){
 
 				ByzanceLogger::error("commands: remove failed\n");
-				return COMMAND_REMOVE_FAILED;
+				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     DEVICE -> GET
@@ -700,7 +700,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 				if(short_id<0){
 
 					ByzanceLogger::error("commands: unknown full id\n");
-					return COMMAND_UNKNOWN_FULLID;
+					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 
 				} else {
 
@@ -716,7 +716,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 					// timeout cnt Tom nepotrebuje
 
-					return COMMAND_OK;
+					return ERROR_CODE_OK;
 				}
 
 			// argument má míň než 24 bytů == očekávám pravděpodobně short id
@@ -734,7 +734,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 				if(full_id==NULL){
 
 					ByzanceLogger::error("commands: unknown short id\n");
-					return COMMAND_UNKNOWN_SHORTID;
+					return ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
 
 				// device OK
 				} else {
@@ -750,21 +750,21 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 					// timeout cnt Tom nepotrebuje
 
-					return COMMAND_OK;
+					return ERROR_CODE_OK;
 				}
 
 			// argument má víc než 24 bytů == chyba
 			} else {
 
 				ByzanceLogger::error("commands: unknown device id = %s, len = %d\n", (char*)json_data_incomming.get("device").get<string>().c_str(), (char*)json_data_incomming.get("device").get<string>().length());
-				return COMMAND_UNKNOWN_FULLID;
+				return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 
 			}
 
 		} else {
 
 			ByzanceLogger::error("commands: unknown subtopic\n");
-			return COMMAND_UNKNOWN_SUBTOPIC;
+			return ERROR_CODE_UNKNOWN_TOPIC;
 		}
 
 	/*****************************************************
@@ -807,7 +807,7 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 			Thread::wait(500);
 			HAL_NVIC_SystemReset();
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     SYSTEM -> PING
@@ -818,12 +818,12 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 
 			ByzanceLogger::debug("commands: ping\n");
 
-			return COMMAND_OK;
+			return ERROR_CODE_OK;
 
 		} else {
 
 			ByzanceLogger::error("commands: unknown subtopic\n");
-			return COMMAND_UNKNOWN_SUBTOPIC;
+			return ERROR_CODE_UNKNOWN_TOPIC;
 		}
 
 	/*****************************************************
@@ -834,11 +834,11 @@ char YodaG2Commands::process(picojson::value& json_data_incomming, picojson::obj
 	} else {
 
 		ByzanceLogger::error("commands: unknown subtopic\n");
-		return COMMAND_UNKNOWN_SUBTOPIC;
+		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
 	ByzanceLogger::error("commands: general error\n");
-	return COMMAND_GENERAL_ERROR;
+	return ERROR_CODE_GENERAL_ERROR;
 
 }
 

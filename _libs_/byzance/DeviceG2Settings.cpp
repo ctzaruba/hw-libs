@@ -10,7 +10,7 @@ void DeviceG2Settings::init(IntMem* intmem, Sender *sender){
 	DeviceG2Settings::_sender = sender;
 }
 
-char DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 
 	ByzanceLogger::info("settings: callback\n");
 
@@ -31,7 +31,7 @@ char DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::o
 		// label "value" is copied to response
 		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
-		return SETTINGS_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -42,13 +42,13 @@ char DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::o
 
 		ByzanceLogger::error("settings: unknown subtopic\n");
 
-		return SETTINGS_UNKNOWN_SUBTOPIC;
+		return ERROR_CODE_UNKNOWN_TOPIC;
 
 	}
 
 	ByzanceLogger::error("settings: general error\n");
 
-	return SETTINGS_GENERAL_ERROR;
+	return ERROR_CODE_GENERAL_ERROR;
 
 }
 

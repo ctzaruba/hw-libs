@@ -30,6 +30,8 @@
 
 #include "picojson.h"
 
+#include "error_codes.h"
+
 
 class Sender;
 

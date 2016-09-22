@@ -1,6 +1,6 @@
 #include "ByzanceJson.h"
 
-char ByzanceJson::validate(message_struct *msg, picojson::value& json){
+uint32_t ByzanceJson::validate(message_struct *msg, picojson::value& json){
 
 	// zvaliduju příchozí data, jestli jsou JSON libovolného typu
 	string err = picojson::parse(json, msg->payload);
@@ -12,21 +12,21 @@ char ByzanceJson::validate(message_struct *msg, picojson::value& json){
 
 			// zkontroluju, jestli je přítomen povinný label messageId
 			if(json.contains("messageId")){
-				return JSON_VALIDATOR_OK;
+				return ERROR_CODE_OK;
 
 			// incomming json doesn't contain label messageId
 			} else {
-				return JSON_VALIDATOR_NOT_MSGID;
+				return ERROR_CODE_JSON_MSGID_MISSING;
 			}
 
 		// incomming json isn't object
 		} else {
-			return JSON_VALIDATOR_NOT_OBJECT;
+			return ERROR_CODE_JSON_NOT_OBJECT;
 		}
 
 	// incomming json isn't valid
 	} else {
-		return JSON_VALIDATOR_INVALID;
+		return ERROR_CODE_JSON_INVALID;
 	}
 
 }

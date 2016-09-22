@@ -44,7 +44,7 @@ void ByzanceWorker::init(IntMem* intmem, Sender *sender){
 char ByzanceWorker::process(message_struct* msg_in){
 
 	std::size_t pos;
-	char rc;
+	uint32_t rc;
 
 	/************************************************************
 	 *
@@ -149,8 +149,9 @@ char ByzanceWorker::process(message_struct* msg_in){
 			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
 			json_object_outcomming["error"] = picojson::value("invalid json");
+			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		} else {
-			ByzanceLogger::error("worker: json ok\n");
+			ByzanceLogger::info("worker: json ok\n");
 
             // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
             json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
@@ -168,14 +169,15 @@ char ByzanceWorker::process(message_struct* msg_in){
 			#endif
 
 			if(!rc){
-				ByzanceLogger::error("worker: command ok\n");
+				ByzanceLogger::info("worker: command ok\n");
 				outcomming_topic_name+="command_out/";
 				outcomming_topic_name+=subtopic;
 				json_object_outcomming["status"] = picojson::value("ok");
 			} else {
-				ByzanceLogger::error("worker: command error (code=%d)\n", rc);
+				ByzanceLogger::error("worker: command error\n", rc);
 				json_object_outcomming["status"] = picojson::value("error");
 				json_object_outcomming["error"] = picojson::value("something is wrong in settings");
+				json_object_outcomming["error_code"] = picojson::value((double)rc);
 			}
 		}
 	}
@@ -196,8 +198,9 @@ char ByzanceWorker::process(message_struct* msg_in){
 			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
 			json_object_outcomming["error"] = picojson::value("invalid json");
+			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		} else {
-			ByzanceLogger::error("worker: json ok\n");
+			ByzanceLogger::info("worker: json ok\n");
 
 			// vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
 			json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
@@ -215,7 +218,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 			#endif
 
 			if(!rc){
-				ByzanceLogger::error("worker: settings ok\n");
+				ByzanceLogger::info("worker: settings ok\n");
 				outcomming_topic_name+="settings_out/";
 				outcomming_topic_name+=subtopic;
 				json_object_outcomming["status"] = picojson::value("ok");
@@ -223,6 +226,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 				ByzanceLogger::error("worker: settings error (code=%d)\n", rc);
 				json_object_outcomming["status"] = picojson::value("error");
 				json_object_outcomming["error"] = picojson::value("something is wrong in command");
+				json_object_outcomming["error_code"] = picojson::value((double)rc);
 			}
 		}
 	}
@@ -243,6 +247,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
 			json_object_outcomming["error"] = picojson::value("invalid json");
+			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		} else {
 			ByzanceLogger::error("worker: json ok\n");
 
@@ -262,7 +267,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 			#endif
 
 			if(!rc){
-				ByzanceLogger::error("worker: info ok\n");
+				ByzanceLogger::info("worker: info ok\n");
 				outcomming_topic_name+="info_out/";
 				outcomming_topic_name+=subtopic;
 				json_object_outcomming["status"] = picojson::value("ok");
@@ -270,6 +275,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 				ByzanceLogger::error("worker: info error (code=%d)\n", rc);
 				json_object_outcomming["status"] = picojson::value("error");
 				json_object_outcomming["error"] = picojson::value("something is wrong in info");
+				json_object_outcomming["error_code"] = picojson::value((double)rc);
 			}
 		}
 	}

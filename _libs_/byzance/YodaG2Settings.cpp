@@ -8,7 +8,7 @@ void YodaG2Settings::init(ExtMem *extmem){
 	_extmem = extmem;
 }
 
-char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 
 	ByzanceLogger::info("settings: callback\n");
 
@@ -29,7 +29,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 		// label "value" is copied to response
 		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
-		return SETTINGS_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -61,7 +61,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 			json_object_outcomming["value"] = picojson::value(false);
 		}
 
-		return SETTINGS_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -93,7 +93,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 			json_object_outcomming["value"] = picojson::value(false);
 		}
 
-		return SETTINGS_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -113,7 +113,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		json_object_outcomming["value"] = picojson::value((double)mqtt_debug_level);
 
-		return SETTINGS_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -147,11 +147,11 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			json_object_outcomming["value"] = picojson::value(buffer);
 
-			return SETTINGS_OK;
+			return ERROR_CODE_OK;
 
 		} else {
 
-			return SETTINGS_GENERAL_ERROR;
+			return ERROR_CODE_GENERAL_ERROR;
 		}
 
 
@@ -186,11 +186,11 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 			json_object_outcomming["value"] = picojson::value(buffer);
 
-			return SETTINGS_OK;
+			return ERROR_CODE_OK;
 
 		} else {
 
-			return SETTINGS_GENERAL_ERROR;
+			return ERROR_CODE_GENERAL_ERROR;
 		}
 
 	/*****************************************************
@@ -209,7 +209,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		json_object_outcomming["value"] = picojson::value(buffer);
 
-		return SETTINGS_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -225,7 +225,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		json_object_outcomming["value"] = picojson::value(buffer);
 
-		return SETTINGS_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -241,7 +241,7 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		json_object_outcomming["value"] = picojson::value(buffer);
 
-		return SETTINGS_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -252,12 +252,12 @@ char YodaG2Settings::process(picojson::value& json_data_incomming, picojson::obj
 
 		ByzanceLogger::error("settings: unknown subtopic\n");
 
-		return SETTINGS_UNKNOWN_SUBTOPIC;
+		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
 	ByzanceLogger::error("settings: general error\n");
 
-	return SETTINGS_GENERAL_ERROR;
+	return ERROR_CODE_GENERAL_ERROR;
 
 }
 

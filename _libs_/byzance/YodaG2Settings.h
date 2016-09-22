@@ -11,22 +11,16 @@
 #include "extmem_config.h"
 #include "picojson.h"
 
-#include <stdlib.h> /* strtol */
+#include "error_codes.h"
 
-typedef enum
-{
-	SETTINGS_OK					= 0,
-	SETTINGS_GENERAL_ERROR		= 1,
-	SETTINGS_HOSTNAME_ERROR		= 2,
-	SETTINGS_UNKNOWN_SUBTOPIC 	= 3
-} Settings_TypeDef;
+#include <stdlib.h> /* strtol */
 
 class YodaG2Settings {
 
 public:
 
-	static void	init(ExtMem *extmem);
-	static char process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
+	static void		init(ExtMem *extmem);
+	static uint32_t	process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
    
 protected:
 

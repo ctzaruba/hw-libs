@@ -10,16 +10,37 @@ void DeviceG2Info::init(IntMem* intmem, Sender *sender){
 	DeviceG2Info::_sender = sender;
 }
 
-char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+
+	UNUSED(json_data_incomming);
 
 	ByzanceLogger::info("info: callback\n");
+
+	/*****************************************************
+	 *
+	 *     TOPIC TARGET
+	 *
+	 *****************************************************/
+	if (subtopic_incomming.compare("target") == 0) {
+
+		ByzanceLogger::info("info: target\n");
+
+		#if defined(TARGET_BYZANCE_WRLSKITG2)
+		json_object_outcomming["target"] = picojson::value("BYZANCE_WRLSKITG2");
+		#elif defined(TARGET_BYZANCE_BUSKITG2)
+		json_object_outcomming["target"] = picojson::value("BYZANCE_BUSKITG2");
+		#else
+		#error "Unknown target in DeviceG2Info.cpp";
+		#endif
+
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
 	 *     TOPIC FIRMWARE
 	 *
 	 *****************************************************/
-	if (subtopic_incomming.compare("firmware") == 0) {
+	} else if (subtopic_incomming.compare("firmware") == 0) {
 		char buffer[100];
 
 		ByzanceLogger::info("info: firmware\n");
@@ -32,7 +53,7 @@ char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
 		json_object_outcomming["build_datetime"] = picojson::value("some value");
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -60,7 +81,7 @@ char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 
 		json_object_outcomming["build_datetime"] = picojson::value("not implemented yet");
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -82,7 +103,7 @@ char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 
 		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
 
-		return INFO_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -95,7 +116,7 @@ char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 
 		json_object_outcomming["state"] = picojson::value("running");
 
-	return INFO_OK;
+	return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -106,12 +127,12 @@ char DeviceG2Info::process(picojson::value& json_data_incomming, picojson::objec
 
 		ByzanceLogger::error("info: unknown subtopic\n");
 
-		return INFO_UNKNOWN_SUBTOPIC;
+		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
 	ByzanceLogger::error("info: general error\n");
 
-	return INFO_GENERAL_ERROR;
+	return ERROR_CODE_GENERAL_ERROR;
 
 }
 
