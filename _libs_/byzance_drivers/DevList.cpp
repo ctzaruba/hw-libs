@@ -925,7 +925,8 @@ char DevList::remove_from_extmem(const char *full_id){
 
 
 void DevList::print(void){
-//#if DEVLIST_DEBUG_ENABLE
+
+#if DEVLIST_DEBUG_ENABLE
 	ItfEnum_TypeDef temp_it;
 	StateEnum_TypeDef temp_state;
 	char string_state[25];
@@ -970,7 +971,7 @@ void DevList::print(void){
 				string_state,
 				temp_state);
 	}
-//#endif
+#endif
 }
 
 

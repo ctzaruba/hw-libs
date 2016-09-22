@@ -21,7 +21,7 @@
 #include <vector>
 #endif
 
-#include "ByzanceLogger.h"
+//#include "ByzanceLogger.h"
 
 
 typedef enum
