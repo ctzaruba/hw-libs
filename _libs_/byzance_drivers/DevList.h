@@ -23,7 +23,7 @@
 
 //#include "ByzanceLogger.h"
 
-
+// v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
 typedef enum
 {
 	ITF_UNKNOWN = 0x00,
@@ -32,6 +32,7 @@ typedef enum
 	ITF_ERROR	= 0xFF
 } ItfEnum_TypeDef;
 
+// v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
 typedef enum
 {
 	STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav
