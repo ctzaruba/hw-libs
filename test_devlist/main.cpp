@@ -64,7 +64,7 @@ int main(int argc, char* argv[])
 	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
-		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(i), DevList::get_state(i), DevList::get_itf(i), DevList::get_timeout_cnt(i));
 	}
 	pc.printf("-------------\n");
 
@@ -92,7 +92,7 @@ int main(int argc, char* argv[])
 	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
-		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(i), DevList::get_state(i), DevList::get_itf(i), DevList::get_timeout_cnt(i));
 	}
 	pc.printf("-------------\n");
 
@@ -108,7 +108,7 @@ int main(int argc, char* argv[])
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
-		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(i), DevList::get_state(i), DevList::get_itf(i), DevList::get_timeout_cnt(i));
 	}
 
 	pc.printf("-------------\n");
@@ -155,7 +155,7 @@ int main(int argc, char* argv[])
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
-		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(i), DevList::get_state(i), DevList::get_itf(i), DevList::get_timeout_cnt(i));
 	}
 
 	pc.printf("-------------\n");
@@ -181,12 +181,33 @@ int main(int argc, char* argv[])
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
-		pc.printf("%03d = %s\n", i, temp_fullid_ptr);
+		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(i), DevList::get_state(i), DevList::get_itf(i), DevList::get_timeout_cnt(i));
 	}
 
 	pc.printf("-------------\n");
 
-	pc.printf("Cely list si vemu a ulozim do sebe samotneho, ale tentokrat s parametrem save a interface\n");
+	pc.printf("Cely list si vemu a ulozim do sebe samotneho, ale tentokrat s parametrem state na nejakou hodnotu\n");
+	for(uint32_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		pc.printf("pracuju s %d zarizenim %s\n", i, temp_fullid_ptr);
+		DevList::add_device(temp_fullid_ptr, 0);
+		DevList::set_state(temp_fullid_ptr, (StateEnum_TypeDef)i);
+	}
+
+	pc.printf("-------------\n");
+
+	pc.printf("Znovu vypis celeho listu\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
+
+	for(uint8_t i = 0; i < DevList::list_length(); i++){
+		temp_fullid_ptr = DevList::get_full_id(i);
+		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(i), DevList::get_state(i), DevList::get_itf(i), DevList::get_timeout_cnt(i));
+	}
+
+	pc.printf("-------------\n");
+
+	pc.printf("Cely list si vemu a ulozim do sebe samotneho, ale tentokrat s parametrem save a interface.\n");
+	pc.printf("Polozky listu by si mely zachovat state nastaveny v predchozim kroku.\n");
 	for(uint32_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
 		pc.printf("pracuju s %d zarizenim %s\n", i, temp_fullid_ptr);
@@ -201,7 +222,7 @@ int main(int argc, char* argv[])
 
 	for(uint8_t i = 0; i < DevList::list_length(); i++){
 		temp_fullid_ptr = DevList::get_full_id(i);
-		pc.printf("%03d = %s, saved = %d, itf = %d\n", i, temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr));
+		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(i), DevList::get_state(i), DevList::get_itf(i), DevList::get_timeout_cnt(i));
 	}
 
 	pc.printf("-------------\n");

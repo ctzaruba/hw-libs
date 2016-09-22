@@ -94,7 +94,6 @@ int16_t DevList::add_device(const char *full_id, bool save){
 
 	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
-	device_item_struct tmp_dev;
 	int16_t short_id = 0;
 
 	#if DEVLIST_DEBUG_ENABLE
@@ -148,7 +147,7 @@ int16_t DevList::add_device(const char *full_id, bool save){
 			}
 
 			#if DEVLIST_DEBUG_ENABLE
-			ByzanceLogger::info("devlist: itf v RAM nastaven na = %d, save nastaven na = %d\n", itf, save);
+			ByzanceLogger::info("devlist: save v RAM nastaven na = %d\n", save);
 			#endif
 
 			return i;
@@ -166,6 +165,8 @@ int16_t DevList::add_device(const char *full_id, bool save){
 	short_id = DevList::_list->size();
 
 	// vytvori se zarizeni
+	device_item_struct tmp_dev;
+
 	strcpy(tmp_dev.full_id, full_id);
 	tmp_dev.itf			= ITF_UNKNOWN;
 	tmp_dev.state		= STATE_UNKNOWN;
@@ -796,12 +797,6 @@ void DevList::clear_list(){
 // parametrem je struktura zařízení, co se má uložit do extmem
 char DevList::save_to_extmem(device_item_struct *dev){
 
-	// před uložením do extmem se vyresetují věci, co se nemají uložit
-	dev->itf			= ITF_UNKNOWN;
-	dev->saved			= 1;
-	dev->state			= STATE_UNKNOWN;
-	dev->timeout_cnt 	= 0;
-
 	// nacte z extmem counter zarizeni
 	// zarizeni jsou uz nactene z konstruktoru, ale pro jistotu ;)
 	DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
@@ -811,20 +806,29 @@ char DevList::save_to_extmem(device_item_struct *dev){
 	ByzanceLogger::info("Chci do extmem pridat toto:\n");
 	ByzanceLogger::info("%s, itf = %d, state = %d\n", dev->full_id, dev->itf, dev->state);
 
-	device_item_struct tmp_dev;
+	device_item_struct read_dev;
 
 	ByzanceLogger::info("devlist: budeme ukladat do extmem, kde je pred operaci %d zarizeni\n", DevList::_extmem_device_counter);
 	for(uint32_t i = 0; i<DevList::_extmem_device_counter; i++){
-		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-		ByzanceLogger::info("%03d - %s, itf = %d, state = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.state);
+		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &read_dev, sizeof(device_item_struct));
+		ByzanceLogger::info("%03d - %s, itf = %d, state = %d\n", i, read_dev.full_id, read_dev.itf, read_dev.state);
 	}
 	#endif
 
 	//todo: mohl by zkontrolovat extmem, jestli tam zarizeni nahodou neni
 	// pokud by tam nebylo, tak by se nenacetlo v konstruktoru, ale stejne
 
+	device_item_struct tmp_dev;
+
+	memcpy(&tmp_dev, dev, sizeof(device_item_struct));
+
+	tmp_dev.itf 			= ITF_UNKNOWN;
+	tmp_dev.saved			= 1;
+	tmp_dev.state			= STATE_UNKNOWN;
+	tmp_dev.timeout_cnt 	= 0;
+
 	// alokuje do extmem novou polozku devlistu
-	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + DevList::_extmem_device_counter*sizeof(device_item_struct), dev, sizeof(device_item_struct));
+	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + DevList::_extmem_device_counter*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
 
 	#if DEVLIST_DEBUG_ENABLE
 	ByzanceLogger::info("devlist: device %s saved to extmem\n", dev->full_id);
@@ -839,8 +843,8 @@ char DevList::save_to_extmem(device_item_struct *dev){
 	#if DEVLIST_DEBUG_ENABLE
 	ByzanceLogger::info("devlist:po operaci je v extmem techto %d zarizeni\n", DevList::_extmem_device_counter);
 	for(uint32_t i = 0; i<DevList::_extmem_device_counter; i++){
-		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-		ByzanceLogger::info("%03d - %s, itf = %d, state = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.state);
+		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &read_dev, sizeof(device_item_struct));
+		ByzanceLogger::info("%03d - %s, itf = %d, state = %d\n", i, read_dev.full_id, read_dev.itf, read_dev.state);
 	}
 	#endif
 
