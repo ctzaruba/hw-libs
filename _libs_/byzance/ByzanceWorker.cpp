@@ -133,6 +133,37 @@ char ByzanceWorker::process(message_struct* msg_in){
 	// odchozí data budou typu JSON objekt
 	picojson::object json_object_outcomming;
 
+	// do odchozího topicu se zkopíruje příchozí
+	// *_in/* se nahradí za *_out/*
+
+	outcomming_topic_name = msg_in->topic;
+
+	pos = outcomming_topic_name.find("_in/");
+	if (pos != string::npos ) {
+		outcomming_topic_name.replace(pos, 4, "_out/" );   // 4 = length("_in/)
+	}
+
+	// do odpovědi se vloží, že je to odpověď
+	json_object_outcomming["type"] = picojson::value("response");
+
+	rc = ByzanceJson::validate(msg_in, json_data_incomming);
+	if(rc){
+		ByzanceLogger::error("worker: json invalid (error=0x%08X)\n", rc);
+		json_object_outcomming["status"] = picojson::value("error");
+		json_object_outcomming["error"] = picojson::value("invalid json");
+		json_object_outcomming["error_code"] = picojson::value((double)rc);
+		goto send_response;
+	};
+
+	ByzanceLogger::info("worker: json ok\n");
+
+    // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+    json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+
+	#if ENABLE_JSON_CONSOLE
+	ByzanceJson::show(json_data_incomming);
+	#endif
+
 	/************************************************************
 	 *   COMMAND_IN - provede se command
 	 ************************************************************/
@@ -142,44 +173,26 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
 
-		json_object_outcomming["type"] = picojson::value("response");
+		#if defined(TARGET_BYZANCE_YODAG2)
+		rc = YodaG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
+		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
+		#else
+		#error "Unknown target in ByzanceWorker.cpp"
+		#endif
 
-		rc = ByzanceJson::validate(msg_in, json_data_incomming);
-		if(rc){
-			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
-			json_object_outcomming["status"] = picojson::value("error");
-			json_object_outcomming["error"] = picojson::value("invalid json");
-			json_object_outcomming["error_code"] = picojson::value((double)rc);
+		if(!rc){
+			ByzanceLogger::info("worker: command ok\n");
+			json_object_outcomming["status"] = picojson::value("ok");
 		} else {
-			ByzanceLogger::info("worker: json ok\n");
-
-            // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-            json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
-
-			#if ENABLE_JSON_CONSOLE
-			ByzanceJson::show(json_data_incomming);
-			#endif
-
-			#if defined(TARGET_BYZANCE_YODAG2)
-			rc = YodaG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
-			#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-			rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
-			#else
-			#error "Unknown target in ByzanceWorker.cpp"
-			#endif
-
-			if(!rc){
-				ByzanceLogger::info("worker: command ok\n");
-				outcomming_topic_name+="command_out/";
-				outcomming_topic_name+=subtopic;
-				json_object_outcomming["status"] = picojson::value("ok");
-			} else {
-				ByzanceLogger::error("worker: command error\n", rc);
-				json_object_outcomming["status"] = picojson::value("error");
-				json_object_outcomming["error"] = picojson::value("something is wrong in settings");
-				json_object_outcomming["error_code"] = picojson::value((double)rc);
-			}
+			ByzanceLogger::error("worker: command error=0x%08X\n", rc);
+			json_object_outcomming["status"] = picojson::value("error");
+			json_object_outcomming["error"] = picojson::value("something is wrong in settings");
+			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		}
+
+		goto send_response;
+
 	}
 
 	/************************************************************
@@ -191,44 +204,26 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("settings_in/"));
 
-		json_object_outcomming["type"] = picojson::value("response");
+		#if defined(TARGET_BYZANCE_YODAG2)
+		rc = YodaG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
+		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
+		#else
+		#error "Unknown target in ByzanceWorker.cpp"
+		#endif
 
-		rc = ByzanceJson::validate(msg_in, json_data_incomming);
-		if(rc){
-			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
-			json_object_outcomming["status"] = picojson::value("error");
-			json_object_outcomming["error"] = picojson::value("invalid json");
-			json_object_outcomming["error_code"] = picojson::value((double)rc);
+		if(!rc){
+			ByzanceLogger::info("worker: settings ok\n");
+			json_object_outcomming["status"] = picojson::value("ok");
 		} else {
-			ByzanceLogger::info("worker: json ok\n");
-
-			// vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-			json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
-
-			#if ENABLE_JSON_CONSOLE
-			ByzanceJson::show(json_data_incomming);
-			#endif
-
-			#if defined(TARGET_BYZANCE_YODAG2)
-			rc = YodaG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
-			#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-			rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
-			#else
-			#error "Unknown target in ByzanceWorker.cpp"
-			#endif
-
-			if(!rc){
-				ByzanceLogger::info("worker: settings ok\n");
-				outcomming_topic_name+="settings_out/";
-				outcomming_topic_name+=subtopic;
-				json_object_outcomming["status"] = picojson::value("ok");
-			} else {
-				ByzanceLogger::error("worker: settings error (code=%d)\n", rc);
-				json_object_outcomming["status"] = picojson::value("error");
-				json_object_outcomming["error"] = picojson::value("something is wrong in command");
-				json_object_outcomming["error_code"] = picojson::value((double)rc);
-			}
+			ByzanceLogger::error("worker: settings error=0x%08X\n", rc);
+			json_object_outcomming["status"] = picojson::value("error");
+			json_object_outcomming["error"] = picojson::value("something is wrong in commands");
+			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		}
+
+		goto send_response;
+
 	}
 
 	/************************************************************
@@ -240,45 +235,28 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("info_in/"));
 
-		json_object_outcomming["type"] = picojson::value("response");
+		#if defined(TARGET_BYZANCE_YODAG2)
+		rc = YodaG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
+		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
+		#else
+		#error "Unknown target in ByzanceWorker.cpp"
+		#endif
 
-		rc = ByzanceJson::validate(msg_in, json_data_incomming);
-		if(rc){
-			ByzanceLogger::error("worker: json invalid (error=%d)\n", rc);
-			json_object_outcomming["status"] = picojson::value("error");
-			json_object_outcomming["error"] = picojson::value("invalid json");
-			json_object_outcomming["error_code"] = picojson::value((double)rc);
+		if(!rc){
+			ByzanceLogger::info("worker: info ok\n");
+			json_object_outcomming["status"] = picojson::value("ok");
 		} else {
-			ByzanceLogger::error("worker: json ok\n");
-
-            // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-            json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
-
-			#if ENABLE_JSON_CONSOLE
-			ByzanceJson::show(json_data_incomming);
-			#endif
-
-			#if defined(TARGET_BYZANCE_YODAG2)
-			rc = YodaG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
-			#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-			rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
-			#else
-			#error "Unknown target in ByzanceWorker.cpp"
-			#endif
-
-			if(!rc){
-				ByzanceLogger::info("worker: info ok\n");
-				outcomming_topic_name+="info_out/";
-				outcomming_topic_name+=subtopic;
-				json_object_outcomming["status"] = picojson::value("ok");
-			} else {
-				ByzanceLogger::error("worker: info error (code=%d)\n", rc);
-				json_object_outcomming["status"] = picojson::value("error");
-				json_object_outcomming["error"] = picojson::value("something is wrong in info");
-				json_object_outcomming["error_code"] = picojson::value((double)rc);
-			}
+			ByzanceLogger::error("worker: info error=0x%08X\n", rc);
+			json_object_outcomming["status"] = picojson::value("error");
+			json_object_outcomming["error"] = picojson::value("something is wrong in info");
+			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		}
+
+		goto send_response;
 	}
+
+	send_response:
 
 	#if ENABLE_JSON_CONSOLE
 	ByzanceJson::show(json_object_outcomming);
