@@ -318,7 +318,7 @@ char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	uint32_t index = 0;
 
@@ -336,7 +336,7 @@ uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 uint32_t ExtMem::calculate_sector_index(uint32_t address){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	uint32_t index = 0;
 
@@ -354,7 +354,7 @@ uint32_t ExtMem::calculate_sector_index(uint32_t address){
 uint32_t ExtMem::calculate_page_index(uint32_t address){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	uint32_t index = 0;
 
@@ -372,7 +372,7 @@ uint32_t ExtMem::calculate_page_index(uint32_t address){
 inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	return ((address/(_spi_settings->subsector_size))*_spi_settings->subsector_size);
 }
@@ -385,7 +385,7 @@ inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
 inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	return ((address/(_spi_settings->sector_size)*_spi_settings->sector_size));
 }
@@ -398,7 +398,7 @@ inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
 inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	return ((address/(_spi_settings->page_size)*_spi_settings->page_size));
 }
@@ -411,7 +411,7 @@ inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
 uint32_t ExtMem::get_subsector_size(void){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	return _spi_settings->subsector_size;
 }
@@ -424,7 +424,7 @@ uint32_t ExtMem::get_subsector_size(void){
 uint32_t ExtMem::get_sector_size(void){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	return _spi_settings->sector_size;
 }
@@ -437,7 +437,7 @@ uint32_t ExtMem::get_sector_size(void){
 uint32_t ExtMem::get_page_size(void){
 
 	// not initialized
-	if(!_initialized) return NULL;
+	if(!_initialized) return 0;
 
 	return _spi_settings->page_size;
 }

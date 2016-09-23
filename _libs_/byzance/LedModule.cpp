@@ -82,6 +82,8 @@ uint32_t LedModule::get(led_id_enum led){
 			_led_core_sys->get();
 			break;
 	}
+
+	return 0;
 }
 
 
