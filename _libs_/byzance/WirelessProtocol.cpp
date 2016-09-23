@@ -34,8 +34,8 @@
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
 	 */
-	uint8_t WirelessProtocol::send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id){
-		return _protocol->send_data(data, data_len, dest_short_id);
+	uint8_t WirelessProtocol::send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type){
+		return _protocol->send_data(data, data_len, dest_short_id, data_type);
 	}
 
 

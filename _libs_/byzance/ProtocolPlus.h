@@ -175,7 +175,7 @@ public:
 
 
 		PROT_PLUS("[ProtocolPlus: send_data] len=%dB, dest_short_id=0x%04X\n", ulLength, usShortID);
-		return _bus->send_data(pucData, ulLength, usShortID);
+		return _bus->send_data(pucData, ulLength, usShortID, TYPE_USER_DATA);
 	}
 
 
@@ -521,7 +521,7 @@ public:
 				}
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 5, SHORT_ID_DEV_ENUM, TYPE_EXCHANGE_ID);
+				_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 5, SHORT_ID_DEV_ENUM, TYPE_EXCHANGE_ID);
 		#endif
 				break;
 
@@ -583,7 +583,7 @@ public:
 				pucTxBuff[0] = ID_EXCHANGE_STEP_3;
 
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
+				_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
 				break;
 #endif
 
@@ -634,7 +634,7 @@ public:
 				pucTxBuff[3] = '\0';
 
 				PROT_PLUS("[YODA] Odeslu 4. zpravu (ukoncovaci).\n");
-				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID);
+				_bus->send_data((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID);
 #endif
 				break;
 
@@ -678,109 +678,109 @@ public:
 
 
 
-		/**
-		 * Funkce pro obsluhu vymeny short ID/full ID. Hlavni fce stavoveho automatu.
-		 * Disponuje ji pouze zarizeni typu device, ptz ony inicializuji vymenu ID (sami se nahlasi po pripojeni do napajeni).
-		 */
-		void exchange_id_state_machine(void){
+	/**
+	 * Funkce pro obsluhu vymeny short ID/full ID. Hlavni fce stavoveho automatu.
+	 * Disponuje ji pouze zarizeni typu device, ptz ony inicializuji vymenu ID (sami se nahlasi po pripojeni do napajeni).
+	 */
+	void exchange_id_state_machine(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-			uint8_t pucTxBuff[PCKT_SIZE_ALL * 2];
+		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2];
 
 #if ENUM_PART_CHECK
-			// Pokud bych zustal viset na docasnem Short ID, po case ho zneplatnim.
-			if((_psID->temp_short_id_valid == 0xFF) && (abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeTempShortId)) > ((int32_t) 500))){
-				_psID->temp_short_id_valid = 0;
-				*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
-				PROT_PLUS("Platnost docasneho Short ID vyprsela.\n");
-			}
+		// Pokud bych zustal viset na docasnem Short ID, po case ho zneplatnim.
+		if((_psID->temp_short_id_valid == 0xFF) && (abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeTempShortId)) > ((int32_t) 500))){
+			_psID->temp_short_id_valid = 0;
+			*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
+			PROT_PLUS("Platnost docasneho Short ID vyprsela.\n");
+		}
 #endif
 
 
-			long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)100;
+		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)100;
+		IO_BASE_LVL(iobaselvl->write(0);)
+		IO_BASE_LVL(iobaselvl->write(1);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
+		IO_BASE_LVL(iobaselvl->write(0);)
+
+		if(pom_time == 0){
+			//BUSDBG("---------- Jeste nemohu vyslat (%d). return;\n", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
 			IO_BASE_LVL(iobaselvl->write(0);)
-			IO_BASE_LVL(iobaselvl->write(1);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
-			IO_BASE_LVL(iobaselvl->write(0);)
+			//_tout->lLastAck = (int32_t)_bus->template _protocol->get_timeout_ms()
+				return;
+		}else{
+			IO_BASE_LVL(iobaselvl->write(1);)
+				//BUSDBG("---------- Uz necekam.. %d", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
+		}
+
+
+
+		// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
+		if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
+			//PROT_PLUS("DeviceExchangeID - Return.\n");
+			return;
+		}
+
+
+		// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
+		// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
+		if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
+			PROT_PLUS("ID_EXCHANGE_STEP_0 (%d/%d) - %d\n", _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, _psID->ucExchangeComplete);
+
+			// Vygeneruju si nahodny cas a pockam.
+			uint32_t pom = (((rand() % (8 + 2*_psID->uiRepeatCntr)) + 1) << 3);
+			Thread::wait(pom);
+
+			long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)INTEREFACE_FREE_TIME;
 
 			if(pom_time == 0){
-				//BUSDBG("---------- Jeste nemohu vyslat (%d). return;\n", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
 				IO_BASE_LVL(iobaselvl->write(0);)
-				//_tout->lLastAck = (int32_t)_bus->template _protocol->get_timeout_ms()
-					return;
-			}else{
-				IO_BASE_LVL(iobaselvl->write(1);)
-					//BUSDBG("---------- Uz necekam.. %d", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
-			}
-
-
-
-			// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
-			if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
-				//PROT_PLUS("DeviceExchangeID - Return.\n");
 				return;
 			}
 
 
-			// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
-			// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
-			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
-				PROT_PLUS("ID_EXCHANGE_STEP_0 (%d/%d) - %d\n", _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, _psID->ucExchangeComplete);
-
-				// Vygeneruju si nahodny cas a pockam.
-				uint32_t pom = (((rand() % (8 + 2*_psID->uiRepeatCntr)) + 1) << 3);
-				Thread::wait(pom);
-
-				long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)INTEREFACE_FREE_TIME;
-
-				if(pom_time == 0){
-					IO_BASE_LVL(iobaselvl->write(0);)
-					return;
-				}
+			_psID->lTime = _bus->template _protocol->get_timeout_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
+			_psID->uiRepeatCntr++;										// Inkrementuji poctiadlo pokusu az potom, co to orpavdu zkusim (tj az po returnu vyse).
 
 
-				_psID->lTime = _bus->template _protocol->get_timeout_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
-				_psID->uiRepeatCntr++;										// Inkrementuji poctiadlo pokusu az potom, co to orpavdu zkusim (tj az po returnu vyse).
+			get_full_id((char *) _psID->pcID);			// Ziskam svoje full ID.
+			pucTxBuff[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
+			strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
 
 
-				get_full_id((char *) _psID->pcID);			// Ziskam svoje full ID.
-				pucTxBuff[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
-				strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
+			PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->uiRepeatCntr);
+			_bus->get_base()->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
+			*(_bus->get_base()->get_my_short_id()) = SHORT_ID_DEV_ENUM;
 
 
-				PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->uiRepeatCntr);
-				_bus->template _protocol->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
-				*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_ENUM;
+			IO_BASE_LVL(iobaselvl->write(1);)
+			IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
+			IO_BASE_LVL(iobaselvl->write(1);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
+			IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
+			IO_BASE_LVL(iobaselvl->write(1);)
 
+			_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
+			_bus->get_base()->state_machine();	// Zavolam si state machine, abych odeslani urychlil.
+			_bus->get_base()->state_machine(); // Kolize se state machine by nastat nemal,ptz je to stejne vlakno a v soucasnosti tudiz bezet nemuze
 
-				IO_BASE_LVL(iobaselvl->write(1);)
-				IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
-				IO_BASE_LVL(iobaselvl->write(1);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
-				IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
-				IO_BASE_LVL(iobaselvl->write(1);)
-
-				_bus->template _protocol->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
-				_bus->template get_base()->state_machine();	// Zavolam si state machine, abych odeslani urychlil.
-				_bus->template get_base()->state_machine(); // Kolize se state machine by nastat nemal,ptz je to stejne vlakno a v soucasnosti tudiz bezet nemuze
-
-				_psID->uc_device_part = 1;
-				_psID->temp_short_id_valid = 0;
-				_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Aktualizace casu.
-			}
+			_psID->uc_device_part = 1;
+			_psID->temp_short_id_valid = 0;
+			_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Aktualizace casu.
+		}
 
 
 
 #else
 #if ENUM_PART_CHECK
-			// Reinit enumeracni procesu po dobe necinnosti/neuspechu
-			if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeEnum)) > ((int32_t) 45))){
-				_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-				_psID->uc_yoda_part = 0;
-			}
+		// Reinit enumeracni procesu po dobe necinnosti/neuspechu
+		if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeEnum)) > ((int32_t) 45))){
+			_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+			_psID->uc_yoda_part = 0;
+		}
 
 #endif
 #endif
 
 
-	    }
+	}
 
 	// ###################################################################################################
 	// ###################################################################################################
