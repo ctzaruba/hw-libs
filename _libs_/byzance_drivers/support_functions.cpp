@@ -142,9 +142,9 @@ void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len,
 	result_data[3] = (uint8_t) ((input_payload_len >> 0) & 0xFF);   	// LSB
 
 	// Prekopiruju topicName a pak payload do spolecne promenne.
-	memcpy((void *)result_data + 4, (const void *)input_subtopic_name, input_subtopic_len);
+	memcpy((uint8_t *)result_data + 4, (const char *)input_subtopic_name, input_subtopic_len);
 	result_data[4 + input_subtopic_len] = '\0';	// Pridam si ukoncovaci znak.
-	memcpy((void *)result_data + 4 + input_subtopic_len + 1, (const void *)input_payload, input_payload_len);	// +1 za vlozeny '\0' mezi topicName a payload
+	memcpy((uint8_t *)result_data + 4 + input_subtopic_len + 1, (const char *)input_payload, input_payload_len);	// +1 za vlozeny '\0' mezi topicName a payload
 
 	// Predam info o celkove delce dat.
 	*result_data_len = result_data_length;
