@@ -99,5 +99,51 @@
 #define ERROR_CODE_SETTINGS_HOSTNAME_ERROR		(uint32_t) 0x00040000
 #endif
 
+/*********************************************
+ *        ERROR CODES FROM SENDER
+ *        (group id 0x0005)
+ *********************************************/
+
+/*
+ * Zarizeni adresovane ve zprave nema status "saved" == true, zprava se se proto zahodila
+ */
+#ifndef ERROR_CODE_TX_MSG_NOT_SAVED
+#define ERROR_CODE_TX_MSG_NOT_SAVED				(uint32_t) 0x00050000
+#endif
+
+/*
+ * Adresovane zarizeni nema znamy interface (RS485/NRF), zprava se zahodi
+ */
+#ifndef ERROR_CODE_TX_MSG_UNKNOWN_ITF
+#define ERROR_CODE_TX_MSG_UNKNOWN_ITF			(uint32_t) 0x00050001
+#endif
+
+/*
+ * Takova zprava je chybna svym obsahem, tj. napr. topic name ma delku 0
+ */
+#ifndef ERROR_CODE_TX_MSG_INVALID
+#define ERROR_CODE_TX_MSG_INVALID				(uint32_t) 0x00050002
+#endif
+
+/*
+ * Zprava nemohla byt odeslana, protoze device neni enumerovan (nedokoncil se proces pripojeni k yodovi).
+ */
+#ifndef ERROR_CODE_TX_MSG_NOT_ENUMERATED
+#define ERROR_CODE_TX_MSG_NOT_ENUMERATED		(uint32_t) 0x00050003
+#endif
+
+/*
+ * Adresovane zarizeni vubec neni v device listu, zprava se zahodi.
+ */
+#ifndef ERROR_CODE_TX_MSG_DEV_NOT_IN_LIST
+#define ERROR_CODE_TX_MSG_DEV_NOT_IN_LIST		(uint32_t) 0x00050004
+#endif
+
+/*
+ * Chyba pri odesilani na nizsi vrstve (zarizeni se odpojilo, dusledek neresitelne kolize na sbernici, atp).
+ */
+#ifndef ERROR_CODE_TX_BASE_LVL
+#define ERROR_CODE_TX_BASE_LVL					(uint32_t) 0x00050005
+#endif
 
 #endif /* _BYZANCE_ERROR_CODES_H */
