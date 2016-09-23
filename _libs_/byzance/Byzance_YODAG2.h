@@ -109,6 +109,7 @@ protected:
     static void callback_tx_failed(uint8_t type, message_struct * msg);
     static void callback_new_device_found(char * pcFullID);
 
+    static void client_buffer_overflow(uint32_t code);
 
 private:
     /*

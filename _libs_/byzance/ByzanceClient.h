@@ -56,6 +56,16 @@ class ByzanceClient {
 	     */
 	    static void report_new_connection();
 
+	    /*
+	     * Callback attach
+	     */
+	    static void attach_buffer_overflow(void (*function)(uint32_t));
+	    template<typename T>
+
+	    static void attach_buffer_overflow(T *object, void (T::*member)(uint32_t)) {
+	  	  _buffer_overflow_function_pointer.attach(object, member);
+	    }
+
 	protected:
 
 	    static EthernetInterface                                                                        *_eth;
@@ -103,8 +113,10 @@ class ByzanceClient {
 	    static void mqtt_packet_device(MQTT::MessageData& md);
 	    static void mqtt_packet_yoda(MQTT::MessageData& md);
 
+	    static Callback<void(uint32_t)> _buffer_overflow_function_pointer;
 
 	private:
+
 		ByzanceClient() {};
 		~ByzanceClient() {};
 };

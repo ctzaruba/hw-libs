@@ -34,6 +34,8 @@ MqttBuffer *ByzanceClient::_buffer_yoda_outcomming;
 MqttBuffer *ByzanceClient::_buffer_device_incomming;
 MqttBuffer *ByzanceClient::_buffer_device_outcomming;
 
+Callback<void(uint32_t)> ByzanceClient::_buffer_overflow_function_pointer;
+
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	_extmem = extmem;
@@ -743,16 +745,18 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 
 			ByzanceLogger::info("client: yoda message topic=%s\n", msg.topic.c_str());
 
-			int rc;
+			uint32_t rc;
 			rc = ByzanceClient::_buffer_yoda_incomming->add_message(&msg);
 			if(rc){
-				ByzanceLogger::info("client: yoda message error while saving (code=%d)\n", rc);
+				_buffer_overflow_function_pointer.call(rc);
 			} else {
-				ByzanceLogger::info("client: device message added successfully\n", rc);
+				ByzanceLogger::info("client: device message added successfully\n");
 			}
 		}
 
 	} else {
+
+		_buffer_overflow_function_pointer.call(4321);
 
 		// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
 		ByzanceLogger::info("client: yoda message ignoring\n");
@@ -791,16 +795,18 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 
 			ByzanceLogger::debug("client: device message topic=%s\n", msg.topic.c_str());
 
-			int rc;
+			uint32_t rc;
 			rc = ByzanceClient::_buffer_device_incomming->add_message(&msg);
 			if(rc){
-				ByzanceLogger::debug("client: device message error while saving (code=%d)\n", rc);
+				_buffer_overflow_function_pointer.call(rc);
 			} else {
-				ByzanceLogger::debug("client: device message added successfully\n", rc);
+				ByzanceLogger::debug("client: device message added successfully\n");
 			}
 		}
 
 	} else {
+
+		_buffer_overflow_function_pointer.call(1234);
 
 		// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
 		ByzanceLogger::info("client: device message ignoring\n");
@@ -915,6 +921,10 @@ void ByzanceClient::report_new_connection(){
 
 bool ByzanceClient::is_connected(){
 	return _connected;
+}
+
+void ByzanceClient::attach_buffer_overflow(void (*function)(uint32_t)) {
+	_buffer_overflow_function_pointer.attach(function);
 }
 
 #endif

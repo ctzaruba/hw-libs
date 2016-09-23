@@ -128,6 +128,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	// uvnitř už se pustí svoje vlákno
 	ByzanceClient::run();
 
+	ByzanceClient::attach_buffer_overflow(&client_buffer_overflow);
+
 	//YodaG2HttpServer::run();
 
     return BYZANCE_OK;
@@ -381,6 +383,13 @@ void Byzance::callback_new_device_found(char * pcFullID){
 	msg.payload = str;
 
 	ByzanceClient::send_yoda_message(&msg);
+}
+
+/*
+ * Klient z nějakého důvodu zahodil zprávu
+ */
+void Byzance::client_buffer_overflow(uint32_t code){
+	ByzanceLogger::error("byzance: client error while receiving message (code=%d)\n", code);
 }
 
 #endif
