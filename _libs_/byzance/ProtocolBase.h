@@ -733,6 +733,13 @@ class ProtocolBase {
 				}
 
 
+				// Kdyz vysilam, jedine co prijimam jsou ACk packety a ty jsem zpracoval vyse. Proto zde koncim.
+				if(_bus->template ucTxActive == 1){
+					BUSDBG("[RX] Vysilam, muzu prijimat jen ACK pckty.\n");
+					return;
+				}
+
+
 				// Ulozim si short ID posledniho dat. pcktu, pouzije se pri navazani na MQTT (preklad short ID odesilatele na full ID).
 				sData.sLastDataRxId = (int16_t)get_pckt_src_id(p_pckt_work);
 				BUSDBG("[RX] sLastDataRxID=0x%04X.\n", (int16_t) sData.sLastDataRxId);
@@ -740,7 +747,7 @@ class ProtocolBase {
 
 				// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
 				iPom = get_pckt_cntr(p_pckt_work);
-				if(!((iPom == (sData.lLastValidAckNum + 1)))){	//|| ((sData.lLastValidAckNum == 0) && (iPom == 0)))
+				if(!((iPom == (sData.lLastValidAckNum + 1)))){
 					BUSDBG("[RX] Received DATA - ZAHAZUJI (cekam %d, dostal jsem %d).\n", sData.lLastValidAckNum  + 1, iPom);
 
 					if((sData.lLastValidAckNum  + 1) > iPom){
@@ -764,6 +771,7 @@ class ProtocolBase {
 
 					sData.eType = get_data_type(p_pckt_work);
 					state_machine_rx_prepare_buffers(p_pckt_work);	// Pripravim buffery.
+					BUSDBG("[GetDataType] FIRST PACKET PROCESSED RIGHT NOW:\n");
 					BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%04X, DestID=0x%04X, SrcID=0x%04X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), get_pckt_src_id(p_pckt_work), get_pckt_length(p_pckt_work));
 				}
 
@@ -883,13 +891,20 @@ class ProtocolBase {
 			}*/
 
 
+
 			// Pokud vysilam, zacnu vykonavat prikazy.
+
+
 			if(_bus->template ucTxActive == 1){
 				for (uint8_t var = 0;  var < 4; var++) {
-						IO_BASE_LVL(iotxactiv->write(1);)
-						IO_BASE_LVL(iotxactiv->write(0);)
-					}
+					IO_BASE_LVL(iotxactiv->write(1);)
+					IO_BASE_LVL(iotxactiv->write(0);)
+				}
 
+
+				if (sData.uiTxPcktCntr == 0){
+					BUSDBG("-------\n[state_machine_tx] FIRST PACKET WILL BE SEND (%d):\n", _bus->template ucTxActive );
+				}
 
 				// Kontrola vyprseni timeoutu (na prijeti ACK k poslednimu odeslanemu pcktu), na ACK cekam max TIMEOUT_TX_REPEAT_DELAY
 				ucTout = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)) > (int32_t)TIMEOUT_TX_REPEAT_DELAY;
