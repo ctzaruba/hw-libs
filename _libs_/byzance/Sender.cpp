@@ -149,6 +149,7 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 		}
 		if(cntr == MQTT_BUFF_ADD_REPEAT){
 			SENDER("[Sender:send_msg] msg adding to buffer failed\n");
+			ByzanceLogger::log("[Sender:send_msg] msg adding to buffer failed\n");
 			return MQTT_BUFFER_ERROR;
 		}
 		ready = true;
@@ -303,13 +304,14 @@ void Sender::buffer_processing(void){
 					// Necham to odeslat pres RS485.
 					if(_plus_rs485->is_ready()){
 						SENDER("[Sender:run] RS485 ready -> send\n");
-						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola)
+						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
+						// tzn. interface nevysila a ani neprijima data
 						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) == 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
-						}else{
-							SENDER("[Sender:run] RS485 busy -> sending will be repeated\n");
+							break;
 						}
 					}
+					SENDER("[Sender:run] RS485 busy -> sending will be repeated\n");
 					break;
 #endif
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
@@ -317,13 +319,14 @@ void Sender::buffer_processing(void){
 					// Necham to odeslat pres NRF.
 					if(_plus_nrf->is_ready()){
 						SENDER("[Sender:run] NRF ready -> send\n");
-						// Kdyz je volno, odeslu to pres NRF (fixme mozna dulicitni kontrola)
+						// Kdyz je volno, odeslu to pres NRF (fixme mozna dulicitni kontrola),
+						// tzn. interface nevysila a ani neprijima data
 						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
-						}else{
-							SENDER("[Sender:run] NRF busy -> sending will be repeated\n");
+							break;
 						}
 					}
+					SENDER("[Sender:run] NRF busy -> sending will be repeated\n");
 					break;
 #endif
 				default:
