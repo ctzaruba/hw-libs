@@ -92,15 +92,52 @@ protected:
 
 
 
-public:
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+	/**
+	 * Obsluha Yodou vynuceneho zacatku enumeracniho procesu na device.
+	 */
+	void exchange_id_force_process(void){
+		PROT_PLUS("[exchange_id_force] entered\n");
 
+		if(get_received_data_len() > EXCHANGE_ID_FORCE_TEXT_LEN){
+			PROT_PLUS("[exchange_id_force] Prilis dlouha data, ma to byt %dB (%d).\n", EXCHANGE_ID_FORCE_TEXT_LEN, get_received_data_len());
+			return;
+		}
+
+		// Provedu kontrolu packetu
+		if(strncmp((char *)get_received_data(), EXCHANGE_ID_FORCE_TEXT, EXCHANGE_ID_FORCE_TEXT_LEN) != 0){
+			PROT_PLUS("[exchange_id_force] Neplatny obsah pcktu (%s).\n", (char *) get_received_data());
+			return;
+		}
+
+
+		// Pcktu pro vynuceni enuemrace dojde vice v davce rychle za sebou (kvuli chybam pri prenosu)
+		// Timto si osetrim, abych neenumoroval na kazdy pckt.
+		if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _psID->lTimeEnum) < (int32_t)1000)){
+			PROT_PLUS("[exchange_id_force] Enumerace prilis brzo, return (%d, %d).\n", _bus->template _protocol->get_timeout_ms(), _psID->lTimeEnum);
+			return;
+		}
+
+
+		// Pripravim promenne na Device
+		*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;
+		_psID->ucExchangeComplete = 0;
+		_psID->uiRepeatCntr = 0;
+		_psID->lTime = -ID_REPEAT_PERIOD;	// Zaporny cas -> device pri prvnim pokusu nebude odpocitavat prvni timeout ale jde hned na vec.
+		_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+		PROT_PLUS("[exchange_id_force] Exit\n");
+	}
+#endif
+
+
+
+public:
 	IO_BASE_LVL(DigitalOut 			*iobaselvl;)
 
 
 	// Konstruktor
 	ProtocolPlus(W *bus, ItfEnum_TypeDef my_itf){
 		IO_BASE_LVL(iobaselvl = new DigitalOut(X00, 0);)    // Debug pin
-
 
 		_bus = bus;
 		_my_itf = my_itf;
@@ -237,6 +274,14 @@ public:
 				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+			case TYPE_EXCHANGE_FORCE:
+				exchange_id_force_process();
+				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
+				break;
+#endif
+
+
 			default:
 				PROT_PLUS("[UNKNOWN DATA TYPE]\n");
 				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
@@ -258,6 +303,9 @@ public:
 			case TYPE_EXCHANGE_ID:
 				exchange_id_tx_finished();
 				//PROT_PLUS("   [TYPE_EXCHANGE_ID]\n");
+				break;
+			case TYPE_EXCHANGE_FORCE:
+				//PROT_PLUS("   [TYPE_EXCHANGE_FORCE]\n");
 				break;
 			default:
 				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
@@ -778,9 +826,36 @@ public:
 
 #endif
 #endif
+	}
 
+
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	/**
+	 * Spusteni vynuce enuemrace Device v Yodovi.
+	 */
+	void exchange_id_force_start(void){
+		PROT_PLUS("[exchange_id_force_start] entered\n");
+		uint8_t data[32];
+		BasePcktUnionTypeDef pckt;
+
+		sprintf((char *) data, EXCHANGE_ID_FORCE_TEXT);
+		create_data_pckt(&pckt, SHORT_ID_BROADCAST, SHORT_ID_YODA, data, strlen((char *) data), 0, TYPE_EXCHANGE_FORCE);
+
+		//for(uint8_t i = 0;	i < EXCHANGE_ID_FORCE_CNT; i++){
+			_bus->send_pckt(pckt.all, PCKT_SIZE_ALL);
+			/*Thread:wait(10);
+		}*/
+
+		PROT_PLUS("[exchange_id_force_start] Exit.\n");
 
 	}
+#endif
+
+
+
+
 
 	// ###################################################################################################
 	// ###################################################################################################
@@ -804,7 +879,6 @@ public:
 		_p_bin_dev->_sender_callback_binary_transfered.call();
 #endif
 	}
-
 
 
 	/**

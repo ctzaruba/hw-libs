@@ -86,6 +86,11 @@ Sender::Sender(ExtMem * ext_mem){
 void Sender::init(void){
 	_sender_thread = new Thread(osPriorityHigh, 2048);
 	_sender_thread->start(this, &Sender::run);
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	_plus_rs485->exchange_id_force_start();	// Vynutim si enumeraci zarizeni
+	_plus_nrf->exchange_id_force_start();
+#endif
 }
 
 
@@ -175,6 +180,14 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id){
 	}
 	return 1;	// Nezdarilo se.
 }
+
+
+void Sender::exchange_id_force_start(void){
+	_plus_rs485->exchange_id_force_start();	// Vynutim si enumeraci zarizeni
+	_plus_nrf->exchange_id_force_start();
+}
+
+
 #else
 int16_t Sender::is_connected(void){
 	switch(_my_short_id){
@@ -196,6 +209,7 @@ int16_t Sender::get_my_short_id(void){
 	return _my_short_id;
 }
 #endif
+
 
 
 

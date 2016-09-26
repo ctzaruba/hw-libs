@@ -30,12 +30,17 @@
 #define		TIMEOUT_TX_REPEAT_PERIOD	(20)	// [ms] - cas mezi znovu vyslanim opakovanych dat
 #define 	TIMEOUT_ATTEMPT_CNT			(12)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
+#define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace
+#define		EXCHANGE_ID_FORCE_TEXT		("_FORCE_ID_EXCHANGE_")
+#define		EXCHANGE_ID_FORCE_TEXT_LEN	(19)
+
 
 #define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
 #define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)	// Adresa device po zapnuti napajeni.
 #define 	SHORT_ID_DEV_ENUM			((int16_t)0x00FA)	// Adresa device pouzivana pri procesu enuemrace.
 #define 	SHORT_ID_DEV_DISABLE		((int16_t)0x00FB)	// Adresa device pri odmitnute enumeraci Yodou.
+#define 	SHORT_ID_BROADCAST			((int16_t)0x00FC)	//
 
 
 #if DATA_RX_SIZE_BUFF/2 < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
@@ -53,7 +58,14 @@
 
 
 
-enum DataTypes { TYPE_USER_DATA = 0, TYPE_BINARY, TYPE_EXCHANGE_ID, TYPE_ERROR_STATE};
+enum DataTypes {
+	TYPE_USER_DATA = 0,
+	TYPE_BINARY,
+	TYPE_EXCHANGE_ID,
+	TYPE_EXCHANGE_FORCE,
+	TYPE_ERROR_STATE
+};
+
 
 enum TxFailedCodes {
 	TX_ERR_OK = 0, 				// Zprava odeslana v poradku (kod se nepouziva)
@@ -81,7 +93,7 @@ enum OverflowCodes {
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					1
-#define		PROT_PLUS_DBG				0
+#define		PROT_PLUS_DBG				1
 
 
 // Nastaveni debugovacich IO pinu
