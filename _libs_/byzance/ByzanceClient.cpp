@@ -24,7 +24,6 @@ MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDL
  * Threads
  */
 Thread *ByzanceClient::_thread_connection;
-//Thread *ByzanceClient::_thread_sending;
 
 char *ByzanceClient::_macAddress;
 char *ByzanceClient::_client_id;
@@ -109,12 +108,10 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id, EthernetInterface* eth) 
 
 void ByzanceClient::run() {
 	ByzanceClient::_thread_connection	->start(&ByzanceClient::thread_connection);
-	//ByzanceClient::_thread_sending		->start(&ByzanceClient::thread_sending);
 }
 
 void ByzanceClient::stop() {
 	ByzanceClient::_thread_connection	->terminate();
-	//ByzanceClient::_thread_sending		->terminate();
 }
 
 void ByzanceClient::send() {
@@ -226,52 +223,6 @@ void ByzanceClient::thread_connection() {
 
 	int rc;
 	int rc2;
-
-	/*
-	 * ETHERNET - CREATE
-	 * tohle by se mělo vytvořit jenom jednou
-	 */
-	if(ByzanceClient::_eth == NULL){
-		ByzanceClient::_eth = new EthernetInterface();
-		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-		ByzanceLogger::debug("ethernet: created\n");
-		#endif
-	} else {
-		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-		ByzanceLogger::debug("ethernet: already existing\n");
-		#endif
-	}
-
-	/*
-	 * ETHERNET - CONNECT
-	 */
-	do{
-		#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-		ByzanceLogger::debug("ethernet: connecting\n");
-		#endif
-		rc = ByzanceClient::_eth->connect();
-		if(rc){
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("ethernet: connect failed (err=%d)\n", rc);
-			#endif
-			do{
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("ethernet: disconnecting\n");
-				#endif
-				rc2 = ByzanceClient::_eth->disconnect();
-				if(rc2){
-					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::debug("ethernet: disconnect failed (err=%d)\n", rc2);
-					#endif
-					wait_ms(100);
-    		   }
-    	   } while (rc2);
-       }
-	} while(rc);
-
-	#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-    ByzanceLogger::debug("ethernet: >>> FUNGUJE\n");
-	#endif
 
     /*
      * MQTT THREAD WHILE

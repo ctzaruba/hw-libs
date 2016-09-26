@@ -120,6 +120,9 @@ void Byzance::init(){
  */
 Byzance_Err_TypeDef Byzance::connect() {
 
+	int rc;
+	int rc2;
+
 	/*
 	 * ETHERNET - CREATE
 	 * tohle by se mělo vytvořit jenom jednou
@@ -128,8 +131,29 @@ Byzance_Err_TypeDef Byzance::connect() {
 		_eth = new EthernetInterface();
 		ByzanceLogger::debug("byzance: ethernet created\n");
 	} else {
-		ByzanceLogger::debug("ethernet: already existing\n");
+		ByzanceLogger::debug("byzance: ethernet already existing\n");
 	}
+
+	/*
+	 * ETHERNET - CONNECT
+	 */
+	do{
+		ByzanceLogger::debug("byzance: ethernet connecting\n");
+		rc = _eth->connect();
+		if(rc){
+			ByzanceLogger::debug("byzance: ethernet connect failed (err=%d)\n", rc);
+			do{
+				ByzanceLogger::debug("byzance: ethernet disconnecting\n");
+				rc2 = _eth->disconnect();
+				if(rc2){
+					ByzanceLogger::debug("byzance: ethernet disconnect failed (err=%d)\n", rc2);
+					wait_ms(100);
+    		   }
+    	   } while (rc2);
+       }
+	} while(rc);
+
+    ByzanceLogger::info("byzance: ethernet inicializovan\n");
 
 	ByzanceWorker::init(Byzance::_extmem);
 	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID, _eth);

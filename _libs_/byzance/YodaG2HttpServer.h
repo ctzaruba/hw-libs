@@ -14,10 +14,23 @@ class YodaG2HttpServer {
 
 public:
 
+	static void init(EthernetInterface* eth);
 	static void run();
+	static void stop();
    
 protected:
 
+	 static EthernetInterface *_eth;
+
+	/*
+	 * Thread pointers
+	 */
+	static Thread *_thread_http;
+
+	 /*
+	  * Thread functions
+	  */
+	 static void thread_http();
 
 private:
     

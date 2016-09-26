@@ -76,7 +76,6 @@ class ByzanceClient {
 	     * Thread pointers
 	     */
 	    static Thread *_thread_connection;
-	    static Thread *_thread_sending;
 
 		static char *_normal_broker_hostname;
 		static int	_normal_broker_port;
