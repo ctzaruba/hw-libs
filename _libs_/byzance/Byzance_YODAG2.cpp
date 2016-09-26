@@ -153,17 +153,28 @@ Byzance_Err_TypeDef Byzance::connect() {
        }
 	} while(rc);
 
-    ByzanceLogger::info("byzance: ethernet inicializovan\n");
+    ByzanceLogger::info("byzance: ethernet OK, ip = %s\n", _eth->get_ip_address());
 
 	ByzanceWorker::init(Byzance::_extmem);
+
+	//Thread::wait(100);
+
+	// inicilizace clienta
 	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID, _eth);
 
-	// uvnitř už se pustí svoje vlákno
+	// pustí se client, uvnitř má svoje vlákno
 	ByzanceClient::run();
 
+	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
 	ByzanceClient::attach_buffer_overflow(&client_buffer_overflow);
 
-	//YodaG2HttpServer::run();
+	//Thread::wait(100);
+
+	// inicializace HTTP serveru
+	YodaG2HttpServer::init(_eth);
+
+	// pustí se http server, uvnitř má svoje vlákno
+	YodaG2HttpServer::run();
 
     return BYZANCE_OK;
 }
