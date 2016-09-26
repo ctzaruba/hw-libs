@@ -671,9 +671,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			res = DevList::remove_device((char*)json_data_incomming.get("device").get<string>().c_str());
 
 			// error
-			if(res<=0){
+			if(res < 0){
 
-				ByzanceLogger::error("commands: remove failed\n");
+				ByzanceLogger::error("commands: remove failed %d\n", res);
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
@@ -697,7 +697,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				char buffer[128];
 
 				// chyba pri zjistovani
-				if(short_id<0){
+				if(short_id < 0){
 
 					ByzanceLogger::error("commands: unknown full id\n");
 					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
