@@ -710,9 +710,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					/*
 					 * TODO: dodělat
 					 */
-					json_object_outcomming["saved"] = picojson::value("not implemented");
-					json_object_outcomming["interface"] = picojson::value("not_implemented");
-					json_object_outcomming["state"] = picojson::value("not_implemented");
+					json_object_outcomming["saved"] = picojson::value(DevList::is_saved(short_id));
+					json_object_outcomming["interface"] = picojson::value((double)DevList::get_itf(short_id));
+					json_object_outcomming["state"] = picojson::value((double)DevList::get_state(short_id));
 
 					// timeout cnt Tom nepotrebuje
 
@@ -744,9 +744,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					/*
 					* TODO: dodělat
 					*/
-					json_object_outcomming["saved"] = picojson::value("not implemented");
-					json_object_outcomming["interface"] = picojson::value("not_implemented");
-					json_object_outcomming["state"] = picojson::value("not_implemented");
+					json_object_outcomming["saved"] = picojson::value(DevList::is_saved(short_id));
+					json_object_outcomming["interface"] = picojson::value((double)DevList::get_itf(short_id));
+					json_object_outcomming["state"] = picojson::value((double)DevList::get_itf(short_id));
 
 					// timeout cnt Tom nepotrebuje
 

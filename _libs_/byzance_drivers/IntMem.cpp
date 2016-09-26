@@ -421,7 +421,7 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 			// tady by to asi slo bez memcpy
 			// jenom pomoci pointeru
 			uint32_t tmp32 = 0;
-			memcpy(&tmp32, data+i*4, 4);
+			memcpy(&tmp32, (char*)data+i*4, 4);
 
 		    // Device voltage range supposed to be [2.7V to 3.6V], the operation will be done by word
 		    if (HAL_FLASH_Program(TYPEPROGRAM_WORD, zacatek_zapisu, tmp32) == HAL_OK)

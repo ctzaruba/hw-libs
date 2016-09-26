@@ -21,7 +21,7 @@
 #include "ByzanceClient.h"
 #include "ByzanceWorker.h"
 
-
+#include "error_codes.h"
 
 
 Thread		*Byzance::_thread_byzance;
@@ -266,6 +266,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 	if(msg!=NULL){
 		char rc;
 
+		// u tohoto callbacku jsou všechny zprávy typu odpověď a jsou to errory
 		json_object_outcomming["type"] = picojson::value("response");
 		json_object_outcomming["status"] = picojson::value("error");
 
@@ -273,6 +274,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 		if(rc){
 			ByzanceLogger::error("byzance: json invalid (error=%d)\n", rc);
 			json_object_outcomming["error"] = picojson::value("invalid json");
+			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		} else {
 			ByzanceLogger::error("byzance: json ok\n");
 
@@ -303,24 +305,28 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			ByzanceLogger::error("byzance: device %s is not saved\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("device is not saved");
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_NOT_SAVED);
 			}
 			break;
 		case TX_ERR_MSG_UNKNOWN_ITF:
 			ByzanceLogger::error("byzance: device has unknown interface\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("unknown interface");
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_UNKNOWN_ITF);
 			}
 			break;
 		case TX_ERR_MSG_INVALID:
 			ByzanceLogger::error("byzance: message is invalid\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("message is invalid");
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_INVALID);
 			}
 			break;
 		case TX_ERR_MSG_NOT_ENUMERATED:
 			ByzanceLogger::error("byzance: device is not connected\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("device is not connected");
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_NOT_ENUMERATED);
 			}
 			break;
 
@@ -328,6 +334,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			ByzanceLogger::error("byzance: device not in list\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("device not in list");
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_DEV_NOT_IN_LIST);
 			}
 			break;
 
@@ -335,9 +342,15 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			ByzanceLogger::error("byzance: error while sending\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("error while sending");
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);
 			}
 			break;
 		default:
+			ByzanceLogger::error("byzance: general error while sending\n");
+			if(msg!=NULL){
+				json_object_outcomming["error"] = picojson::value("general error while sending");
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_GENERAL_ERROR);
+			}
 			break;
 	}
 

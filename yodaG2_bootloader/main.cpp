@@ -744,7 +744,7 @@ void set_of_commands(){
 	if (strncmp(serialCmd, "help", 4) == 0){
 		pc.printf("*** available commands ***\n");
 		pc.printf("help\n");
-		pc.printf("set_normal_mqtt_hosname=[ip addr or url]\n");
+		pc.printf("set_normal_mqtt_hostname=[ip addr or url]\n");
 		pc.printf("get_normal_mqtt_hostname\n");
 		pc.printf("set_normal_mqtt_port=[x]\n");
 		pc.printf("get_normal_mqtt_port\n");

@@ -1,5 +1,12 @@
 #include "ByzanceJson.h"
 
+/**
+ * @brief	Validation of JSON
+ * @param	Pointer to message_struct structure
+ * @param	json; if validation is succesfull, json::value is created
+ * @retval	== 0 - OK
+ * 			!= 0 - ERROR_CODE
+ */
 uint32_t ByzanceJson::validate(message_struct *msg, picojson::value& json){
 
 	// zvaliduju příchozí data, jestli jsou JSON libovolného typu
@@ -31,6 +38,11 @@ uint32_t ByzanceJson::validate(message_struct *msg, picojson::value& json){
 
 }
 
+/**
+ * @brief	Show JSON
+ * @param	picojson::value object
+ * @retval	none
+ */
 void ByzanceJson::show(picojson::value& json){
 	ByzanceLogger::debug("json: *** JSON VALUE *********************\n");
 	const picojson::object& o = json.get<picojson::object>();
@@ -40,6 +52,11 @@ void ByzanceJson::show(picojson::value& json){
 	ByzanceLogger::debug("json: ************************************\n");
 }
 
+/**
+ * @brief	Show JSON
+ * @param	picojson::object object
+ * @retval	none
+ */
 void ByzanceJson::show(picojson::object& json){
 	ByzanceLogger::debug("json: *** JSON OBJECT ********************\n");
 	for (picojson::object::const_iterator i = json.begin(); i != json.end(); ++i) {
