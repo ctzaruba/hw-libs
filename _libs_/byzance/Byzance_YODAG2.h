@@ -81,13 +81,10 @@ class Byzance {
      * TODO: vyrobit třídu Context, která bude instance spravovat a vracet vždy pointer na inicializovanou věc, co potřebuju
      */
 
-    static Thread		*_thread_byzance;
-    static char			*_macAddress;
-    static ExtMem		*_extmem;
-
-    // asi půjde do prdele
-    static uint8_t mqtt_device_topic(MQTT::MessageData& md);
-    static void mqtt_packet_received(MQTT::MessageData& md);
+    static Thread				*_thread_byzance;
+    static char					*_macAddress;
+    static ExtMem				*_extmem;
+    static EthernetInterface	*_eth;
 
 protected:
 

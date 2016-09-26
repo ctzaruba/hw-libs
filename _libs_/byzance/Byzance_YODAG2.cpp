@@ -24,13 +24,14 @@
 #include "error_codes.h"
 
 
-Thread		*Byzance::_thread_byzance;
+Thread					*Byzance::_thread_byzance;
 
-char		*Byzance::_macAddress;
-ExtMem		*Byzance::_extmem;
+char					*Byzance::_macAddress;
+ExtMem					*Byzance::_extmem;
+EthernetInterface 		*Byzance::_eth;
 
-char		*ByzanceCore::_fullID;
-Sender		*ByzanceCore::_sender;
+char					*ByzanceCore::_fullID;
+Sender					*ByzanceCore::_sender;
 
 
 
@@ -91,18 +92,12 @@ void Byzance::init(){
 	 */
 	DevList::init(_extmem);
 
-
-
 	/*
 	 * GET FULL ID
 	 */
 	static char full_id[32];
 	get_full_id(full_id);
 	ByzanceCore::_fullID = full_id;
-
-	ByzanceWorker::init(Byzance::_extmem);
-	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
-
 
 
 	/*
@@ -124,6 +119,20 @@ void Byzance::init(){
  * Byzance knihovna se připojí k Brokeru a pustí HTTP server
  */
 Byzance_Err_TypeDef Byzance::connect() {
+
+	/*
+	 * ETHERNET - CREATE
+	 * tohle by se mělo vytvořit jenom jednou
+	 */
+	if(_eth == NULL){
+		_eth = new EthernetInterface();
+		ByzanceLogger::debug("byzance: ethernet created\n");
+	} else {
+		ByzanceLogger::debug("ethernet: already existing\n");
+	}
+
+	ByzanceWorker::init(Byzance::_extmem);
+	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID, _eth);
 
 	// uvnitř už se pustí svoje vlákno
 	ByzanceClient::run();

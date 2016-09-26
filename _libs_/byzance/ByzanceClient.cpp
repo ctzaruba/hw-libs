@@ -36,10 +36,11 @@ MqttBuffer *ByzanceClient::_buffer_device_outcomming;
 
 Callback<void(uint32_t)> ByzanceClient::_buffer_overflow_function_pointer;
 
-void ByzanceClient::init(ExtMem* extmem, char* full_id) {
+void ByzanceClient::init(ExtMem* extmem, char* full_id, EthernetInterface* eth) {
 
-	_extmem = extmem;
-	_client_id = full_id;
+	ByzanceClient::_extmem		= extmem;
+	ByzanceClient::_client_id	= full_id;
+	ByzanceClient::_eth 		= eth;
 
 	_connected = false;
 	_subscribed = false;
@@ -225,8 +226,6 @@ void ByzanceClient::thread_connection() {
 
 	int rc;
 	int rc2;
-
-	static int view_counter;
 
 	/*
 	 * ETHERNET - CREATE

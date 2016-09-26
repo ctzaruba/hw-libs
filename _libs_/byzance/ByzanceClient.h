@@ -26,7 +26,7 @@ class ByzanceClient {
 		/*
 		 * Initialize static class
 		 */
-		static void init(ExtMem* extmem, char* client_id);
+		static void init(ExtMem* extmem, char* client_id, EthernetInterface* eth);
 
 		/*
 		 * Run or stop MQTT client
