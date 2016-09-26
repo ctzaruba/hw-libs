@@ -839,14 +839,28 @@ public:
 		PROT_PLUS("[exchange_id_force_start] entered\n");
 		uint8_t data[32];
 		BasePcktUnionTypeDef pckt;
+		uint32_t pom ;
+		long pom_time;
 
 		sprintf((char *) data, EXCHANGE_ID_FORCE_TEXT);
 		create_data_pckt(&pckt, SHORT_ID_BROADCAST, SHORT_ID_YODA, data, strlen((char *) data), 0, TYPE_EXCHANGE_FORCE);
 
-		//for(uint8_t i = 0;	i < EXCHANGE_ID_FORCE_CNT; i++){
+
+
+		// Vygeneruju si nahodny cas a pockam.
+		for(uint8_t i = 0;	i < EXCHANGE_ID_FORCE_CNT; i++){
+			pom = (((rand() % (8 + 2*_psID->uiRepeatCntr)) + 1) << 3);
+			Thread::wait(pom);
+
+			pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)INTEREFACE_FREE_TIME/2;
+			if(pom_time == 0){
+				IO_BASE_LVL(iobaselvl->write(0);)
+				continue;
+			}
+
 			_bus->send_pckt(pckt.all, PCKT_SIZE_ALL);
-			/*Thread:wait(10);
-		}*/
+
+		}
 
 		PROT_PLUS("[exchange_id_force_start] Exit.\n");
 
