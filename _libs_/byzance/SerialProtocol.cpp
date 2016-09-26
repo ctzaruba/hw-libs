@@ -30,8 +30,8 @@
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
      */
-	uint8_t SerialProtocol::send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id){
-    	return _protocol->send_data(data, data_len, dest_short_id);
+	uint8_t SerialProtocol::send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type){
+    	return _protocol->send_data(data, data_len, dest_short_id, data_type);
     }
 
 
@@ -70,6 +70,14 @@
 
     ProtocolBase<SerialPckt> * SerialProtocol::get_base(void){
     	return _protocol;
+    }
+
+    /**
+     * Pristup k low level odesilani packetu na nejnizsi urovni.
+     * Jde o zasah mimo protokol BaseProtocol.cpp primo do fyz. periferie.
+     */
+    void SerialProtocol::send_pckt(uint8_t * data, uint16_t data_len){
+    	_spckt->send_pckt(data, data_len);
     }
 
 #endif

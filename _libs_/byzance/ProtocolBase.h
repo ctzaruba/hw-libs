@@ -99,12 +99,12 @@ typedef struct DataStruct{
     uint8_t		uc_demaged_cntr;	// Pocitadlo pro znovu vyslani porusenho pcktu.
 
     // Promenne pro asynchronni zpracovani pozadavku na odesilani dat.
-    volatile uint8_t		ucCmdProc;
+   /* volatile uint8_t		ucCmdProc;
     uint8_t * 	pucCmdData;
     uint32_t 	ulCmdLength;
     DataTypes 	eCmdType;
     uint16_t 	usCmdShortIdTx;
-    uint8_t		ucCmdBinActive;
+    uint8_t		ucCmdBinActive;*/
 
     uint8_t		ucBinActive;		// Flag, jestli prenasim nebo neprenasim binarku.
     DataTypes 	eType;				// Typ dat
@@ -183,11 +183,20 @@ class ProtocolBase {
 			_bus->template sPckt.NewBuffPtrISR = &_bus->template sPckt.NewBuff[0];
 
 
-			sData.ucCmdProc = 0;
+
+
+			/*sData.ucCmdProc = 0;
 			sData.pucCmdData = NULL;
-			sData.ulCmdLength = 0;
+			sData.ulCmdLength = 0;*/
 			sData.ulBinOffset = 0;
 			sData.uc_demaged_cntr = 0;
+
+			sData.pucTxData = NULL;
+			sData.ulTxDataLen = 0;
+			sItf.usShortIdTx = 0;
+			sData.eType = TYPE_ERROR_STATE;
+			sData.ucBinActive = 0;
+
 
 			sItf.psMyShortID = my_short_id;
 
@@ -327,27 +336,34 @@ class ProtocolBase {
 		uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type = TYPE_USER_DATA, uint8_t send_bin = 0) {
 			//BUSDBG("[Protocol: SendData] len=%dB, dest_short_id=0x%04X, _ready=%d\n", data_len, dest_short_id, _ready);
 
-
+			// Debug:
 			for (uint8_t var = 0;  var < 2; var++) {
 				IO_BASE_LVL(iotxactiv->write(1);)
 				IO_BASE_LVL(iotxactiv->write(0);)
 			}
-
-
 			IO_BASE_LVL(iosenddata->write(1);)
 
+
+			// Je prenosova cesta pripravena k dalsimu odesilani?
 			if(_ready == false){
 				IO_BASE_LVL(iosenddata->write(0);)
-				return 1;
+				return 1;	// Neni, dam o to mvedet vyse.
 			}
-			_ready = false;
+			_ready = false;	// Byla pripravena, ale timto odeslanim uz neni.
+
+
+			// Kontrola validity dat + TODO duplicitni kontrola ucTxActive == 0 ???
+			if (!((_bus->template ucTxActive == 0) && (data_len != 0) && (data != NULL))){
+				return 2;
+			}
+
 
 			if(data_type == TYPE_BINARY){
 				memcpy(&pucMessageData, data, BIN_BLOCK_SIZE);	// Udelam si kopii dat.
 			}else{
 				memcpy(&pucMessageData, data, data_len);	// Udelam si kopii dat.
 			}
-			sData.pucCmdData = pucMessageData;
+			/*sData.pucCmdData = pucMessageData;
 			sData.ulCmdLength = data_len;
 			sData.usCmdShortIdTx = dest_short_id;
 			sData.eCmdType = data_type;
@@ -355,6 +371,47 @@ class ProtocolBase {
 
 			sData.ucCmdProc = 1;
 			IO_BASE_LVL(iosenddata->write(0);)
+			return 0;*/
+
+			//if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
+				_bus->template ucTxActive = 1;
+
+				_tout->lLastAck = (int32_t)_tout->read_ms();
+
+				_bus->template sPckt.ucWaitForAck = 0;
+				_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;
+				_bus->template sPckt.usRxAckEveryCntr = 0;
+				_bus->template sPckt.usTxAckEveryCntr = 0;
+
+
+				// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
+				if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
+					_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[1];
+				}else{
+					_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[0];
+				}
+
+				sData.uiTxPcktCntr = 0;
+				sData.uiTxPcktCntAll = get_pckt_cnt_all(data_len);
+				sData.ulRxDataCntr = 0;
+				sData.lLastValidAckNum = -1;
+				sData.ulBinOffset = 0;		// Nula, aby pri odesilani beznych dat (ne binarky) byla spravne posunuta adresa.
+				sData.uiTxAttemptCntr = 0;
+
+				// Prevezmu pozadavky do interni struktury.
+				sData.pucTxData = pucMessageData;
+				sData.ulTxDataLen = data_len;
+				sItf.usShortIdTx = dest_short_id;
+				sData.eType = data_type;
+				sData.ucBinActive = send_bin;
+
+				//BUSDBG("[send_data_cmd] %dB, %dpckts, lLastAck=%d\n", ulLength, sData.uiTxPcktCntAll, _tout->lLastAck);
+
+			/*	return 0;
+			}else{
+				return 1;
+			}*/
+
 			return 0;
 		}
 
@@ -440,7 +497,7 @@ class ProtocolBase {
 		 * Proto SendData pouze vytvori kopii pozadavku na odesilani a tato funkce skutecne odstartuje prenos.
 		 * Tato funkce vezme posledni platne pozadavky (posledni pozadavek na prenos je vykonan, ostatni zahozeny).
 		 */
-		inline uint8_t send_data_cmd(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType, uint8_t ucBin) {
+		/*inline uint8_t send_data_cmd(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType, uint8_t ucBin) {
 			if(sData.ucCmdProc == 0){
 				return 2;
 			}
@@ -487,7 +544,7 @@ class ProtocolBase {
 			}else{
 				return 1;
 			}
-		}
+		}*/
 
 
 
@@ -677,6 +734,7 @@ class ProtocolBase {
 				// Vezmu si pointer na pouzivany pckt.
 				p_pckt_work = p_pckt_buff_work->get(i);
 
+				// Zkontroluji platnost CRC
 				if(is_crc_valid(p_pckt_work) == 0){
 					BUSDBG("Poruseny pckt, continue\n");
 					sData.uc_demaged_cntr++;
@@ -689,6 +747,19 @@ class ProtocolBase {
 					continue;	// Tento je vadny, pokracuju dalsim.
 				}
 				sData.uc_demaged_cntr = 0;	// Pckt mel validni CRC, vymazu pocitadlo poskozenych pcktu.
+
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+				// Podpora pro Yodou vynucenou enumeraci zarizeni.
+				if(get_data_type(p_pckt_work) == TYPE_EXCHANGE_FORCE){
+					BUSDBG("[RX] TYPE_EXCHANGE_FORCE\n");
+
+					sData.eType = TYPE_EXCHANGE_FORCE;	// Vnutim do datove struktury spravny typ dat.
+					state_machine_rx_save_pckt(p_pckt_work, p_pckt_work->pckt.bDataLen);	// Prekopiruju data z pcktu do stand. bufferu.
+					state_machine_rx_completed(1, p_pckt_work->pckt.bSrcID);	// Buffery presypu do struktury pro vymenu dat a zavolam callback.
+					continue;	// S timhle pcktem uz nic nedelam, pokracuju dalsim.
+				}
+#endif
 
 				BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d\n", p_pckt_work->pckt.bSrcID, p_pckt_work->pckt.bDestID, *sItf.psMyShortID, get_pckt_cntr(p_pckt_work));
 
@@ -866,7 +937,7 @@ class ProtocolBase {
 			}
 
 			// Mam prikazano od uzivatele zacit s prenosem novych dat? Pokud ano, prenos zde zahajim.
-			send_data_cmd(sData.pucCmdData, sData.ulCmdLength, sData.usCmdShortIdTx, sData.eCmdType, sData.ucCmdBinActive);
+			//send_data_cmd(sData.pucCmdData, sData.ulCmdLength, sData.usCmdShortIdTx, sData.eCmdType, sData.ucCmdBinActive);
 
 
 
