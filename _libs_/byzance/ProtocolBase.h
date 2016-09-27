@@ -301,7 +301,7 @@ class ProtocolBase {
 #endif
 
 			// Nactu prvni blok binarky z externi flashky, dalsi bloky si sam nacita Tx statemachine protokolu.
-			_extmem->read_data(EXTPART_DEVICE_FIRMWARE, 0, sBin.pucBin, BIN_BLOCK_SIZE);
+			_extmem->read_data(EXTPART_BINARY, 0, sBin.pucBin, BIN_BLOCK_SIZE);
 
 #ifdef PRTCLDBG_FW
 			BUSDBG("Uvodni nacteni dat (%dB):\n", BIN_BLOCK_SIZE);
@@ -1042,7 +1042,7 @@ class ProtocolBase {
 							// Nacist nova a odecist presah z prvnich dat (spojit za sebe)
 							sData.ulBinOffset = BIN_BLOCK_SIZE * sBin.uiBlockCntr;	// Potrebuji nize, abych do CreatePckt nasypal spravna data (= offset adresy v ramce)
 							sBin.uiBlockCntr++;
-							_extmem->read_data(EXTPART_DEVICE_FIRMWARE, sData.ulBinOffset, sBin.pucBin, BIN_BLOCK_SIZE);
+							_extmem->read_data(EXTPART_BINARY, sData.ulBinOffset, sBin.pucBin, BIN_BLOCK_SIZE);
 
 							sData.pucTxData = sBin.pucBin;
 
