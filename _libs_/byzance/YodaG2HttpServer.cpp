@@ -73,6 +73,7 @@ void YodaG2HttpServer::thread_http() {
     menu+="<a href=\"/settings\">Settings</a><br />";
     menu+="<a href=\"/devices\">Devices</a><br />";
     menu+="<a href=\"/inputs\">Inputs</a><br />";
+    menu+="<a href=\"/wifi\">WiFi</a><br />";
 
     string html_out;
 
@@ -340,6 +341,38 @@ void YodaG2HttpServer::thread_http() {
 					}
 
 					html_out+="</body></html>";
+
+					send_response(HTTP_200_OK, html_out);
+
+				/************************************************
+				 * WIFI - webpage
+				 ************************************************/
+				} else if(strncmp(html_in, "GET /wifi HTTP/", 15) == 0){
+
+					ByzanceLogger::info("http: requesting wifi\n");
+
+					// vyrobim odpoved
+					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+					html_out+=menu;
+					html_out+="<h1>Wifi settings:</h1>";
+
+					html_out+="<form action=\"/wifi\" method=\"post\">";
+					html_out+="<input type=\"text\" name=\"wifi_ssid\" value=\"wifi_ssid\"><br>";
+					html_out+="<input type=\"text\" name=\"wifi_user\" value=\"wifi_user\"><br>";
+					html_out+="<input type=\"text\" name=\"wifi_pass\" value=\"wifi_pass\"><br>";
+					html_out+="<input type=\"submit\" value=\"Odeslat\">";
+					html_out+="</form>";
+
+					html_out+="</body></html>";
+
+					send_response(HTTP_200_OK, html_out);
+
+				/************************************************
+				 * WIFI - form handling
+				 ************************************************/
+				} else if(strncmp(html_in, "POST /wifi HTTP/", 16) == 0){
+
+					ByzanceLogger::info("http: handling wifi form\n");
 
 					send_response(HTTP_200_OK, html_out);
 
