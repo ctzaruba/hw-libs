@@ -10,6 +10,12 @@
 #include "MQTTClient.h"
 #include "extmem_config.h"
 
+typedef enum
+{
+	HTTP_200_OK			= (int16_t)200,
+	HTTP_404_NOT_FOUND	= (int16_t)404,
+} HttpErrorCodes_TypeDef;
+
 class YodaG2HttpServer {
 
 public:
@@ -20,7 +26,13 @@ public:
    
 protected:
 
-	 static EthernetInterface *_eth;
+	/*
+	 * Pointers
+	 */
+	 static EthernetInterface	*_eth;
+	 static TCPSocket			*_http_socket;
+	 static TCPServer			*_http_server;
+
 
 	/*
 	 * Thread pointers
@@ -31,6 +43,11 @@ protected:
 	  * Thread functions
 	  */
 	 static void thread_http();
+
+	 /*
+	  * Odesle HTTP odpoved vcetne hlavicky. Hlavicka se vyrobi uvnitr funkce v zavislosti na kodu, ktery zvolim.
+	  */
+	 static void send_response(HttpErrorCodes_TypeDef code, string& data);
 
 private:
     
