@@ -143,7 +143,7 @@ void YodaG2HttpServer::thread_http() {
 					// determine bootloader version
 					char bootloader_version[4];
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-					sprintf(buffer, "<li>version_core: %c%u.%u.%u</li>\n", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+					sprintf(buffer, "<li>version: %c%u.%u.%u</li>\n", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 					html_out+=buffer;
 
 					// determine bootloader build id
@@ -154,7 +154,7 @@ void YodaG2HttpServer::thread_http() {
 
 					uint32_t bootloader_timestamp;
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-					sprintf(buffer, "<li>build_timestamp: %d</li>\n", (char)bootloader_timestamp);
+					sprintf(buffer, "<li>build_datetime: %d</li>\n", (char)bootloader_timestamp);
 					html_out+=buffer;
 
 					html_out+="</ul>\n";

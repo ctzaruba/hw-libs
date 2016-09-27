@@ -79,10 +79,8 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		// determine bootloader version
 		char bootloader_version[4];
 		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
-		sprintf(buffer, "%c%u.%u.%u", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
-		json_object_outcomming["version_core"] = picojson::value(buffer);
-
-		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
+		sprintf(buffer, "%u.%u.%u", (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+		json_object_outcomming["version"] = picojson::value(buffer);
 
 		// determine bootloader build id
 		char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
