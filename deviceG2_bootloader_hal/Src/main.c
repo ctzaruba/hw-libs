@@ -33,24 +33,13 @@
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f0xx_hal.h"
 
-/* USER CODE BEGIN Includes */
-
-/* USER CODE END Includes */
-
-/* Private variables ---------------------------------------------------------*/
 IWDG_HandleTypeDef hiwdg;
-
 UART_HandleTypeDef huart1;
 UART_HandleTypeDef huart2;
-
 WWDG_HandleTypeDef hwwdg;
 
-/* USER CODE BEGIN PV */
-/* Private variables ---------------------------------------------------------*/
 
-/* USER CODE END PV */
 
-/* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 void Error_Handler(void);
 static void MX_GPIO_Init(void);
@@ -59,52 +48,40 @@ static void MX_USART1_UART_Init(void);
 static void MX_USART2_UART_Init(void);
 static void MX_WWDG_Init(void);
 
-/* USER CODE BEGIN PFP */
-/* Private function prototypes -----------------------------------------------*/
 
-/* USER CODE END PFP */
 
-/* USER CODE BEGIN 0 */
+int main(void){
+	/* Reset of all peripherals, Initializes the Flash interface and the Systick. */
+	HAL_Init();
 
-/* USER CODE END 0 */
+	/* Configure the system clock */
+	SystemClock_Config();
 
-int main(void)
-{
+	/* Initialize all configured peripherals */
+	MX_GPIO_Init();
+	MX_IWDG_Init();
+	MX_USART1_UART_Init();
+	MX_USART2_UART_Init();
+	MX_WWDG_Init();
 
-  /* USER CODE BEGIN 1 */
 
-  /* USER CODE END 1 */
+	GPIO_InitTypeDef  GPIO_InitStruct;
 
-  /* MCU Configuration----------------------------------------------------------*/
+	__GPIOB_CLK_ENABLE();
+	GPIO_InitStruct.Pin = GPIO_PIN_5;
+	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+	GPIO_InitStruct.Pull = GPIO_PULLUP;
+	GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
+	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
-  /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
-  HAL_Init();
 
-  /* Configure the system clock */
-  SystemClock_Config();
 
-  /* Initialize all configured peripherals */
-  MX_GPIO_Init();
-  MX_IWDG_Init();
-  MX_USART1_UART_Init();
-  MX_USART2_UART_Init();
-  MX_WWDG_Init();
-
-  /* USER CODE BEGIN 2 */
-
-  /* USER CODE END 2 */
-
-  /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
-  while (1)
-  {
-  /* USER CODE END WHILE */
-
-  /* USER CODE BEGIN 3 */
-
+  while (1){
+	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_SET);
+	  HAL_Delay(250);
+	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_RESET);
+	  HAL_Delay(250);
   }
-  /* USER CODE END 3 */
-
 }
 
 /** System Clock Configuration
