@@ -32,22 +32,20 @@
   */
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f0xx_hal.h"
+#include <string.h>
 
-IWDG_HandleTypeDef hiwdg;
-UART_HandleTypeDef huart1;
 UART_HandleTypeDef huart2;
-WWDG_HandleTypeDef hwwdg;
 
 
 
 void SystemClock_Config(void);
 void Error_Handler(void);
 static void MX_GPIO_Init(void);
-static void MX_IWDG_Init(void);
-static void MX_USART1_UART_Init(void);
 static void MX_USART2_UART_Init(void);
-static void MX_WWDG_Init(void);
 
+
+
+char buffer[100];
 
 
 int main(void){
@@ -59,11 +57,7 @@ int main(void){
 
 	/* Initialize all configured peripherals */
 	MX_GPIO_Init();
-	MX_IWDG_Init();
-	MX_USART1_UART_Init();
 	MX_USART2_UART_Init();
-	MX_WWDG_Init();
-
 
 	GPIO_InitTypeDef  GPIO_InitStruct;
 
@@ -75,13 +69,13 @@ int main(void){
 	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
 
-
-  while (1){
-	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_SET);
-	  HAL_Delay(250);
-	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_RESET);
-	  HAL_Delay(250);
-  }
+	while (1){
+		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_SET);
+		HAL_Delay(250);
+		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_RESET);
+		HAL_Delay(250);
+		HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 200);
+	}
 }
 
 /** System Clock Configuration
@@ -131,49 +125,14 @@ void SystemClock_Config(void)
   HAL_NVIC_SetPriority(SysTick_IRQn, 0, 0);
 }
 
-/* IWDG init function */
-static void MX_IWDG_Init(void)
-{
-
-  hiwdg.Instance = IWDG;
-  hiwdg.Init.Prescaler = IWDG_PRESCALER_4;
-  hiwdg.Init.Window = 4095;
-  hiwdg.Init.Reload = 4095;
-  if (HAL_IWDG_Init(&hiwdg) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-}
 
 /* USART1 init function */
-static void MX_USART1_UART_Init(void)
-{
-
-  huart1.Instance = USART1;
-  huart1.Init.BaudRate = 115200;
-  huart1.Init.WordLength = UART_WORDLENGTH_7B;
-  huart1.Init.StopBits = UART_STOPBITS_1;
-  huart1.Init.Parity = UART_PARITY_NONE;
-  huart1.Init.Mode = UART_MODE_TX_RX;
-  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
-  huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
-  huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
-  if (HAL_UART_Init(&huart1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-}
-
-/* USART2 init function */
 static void MX_USART2_UART_Init(void)
 {
 
-  huart2.Instance = USART2;
-  huart2.Init.BaudRate = 115200;
-  huart2.Init.WordLength = UART_WORDLENGTH_7B;
+  huart2.Instance = USART1;		// RS485 = USART2, debug = USART1
+  huart2.Init.BaudRate = 115200  ;
+  huart2.Init.WordLength = UART_WORDLENGTH_8B;
   huart2.Init.StopBits = UART_STOPBITS_1;
   huart2.Init.Parity = UART_PARITY_NONE;
   huart2.Init.Mode = UART_MODE_TX_RX;
@@ -188,20 +147,7 @@ static void MX_USART2_UART_Init(void)
 
 }
 
-/* WWDG init function */
-static void MX_WWDG_Init(void)
-{
 
-  hwwdg.Instance = WWDG;
-  hwwdg.Init.Prescaler = WWDG_PRESCALER_1;
-  hwwdg.Init.Window = 64;
-  hwwdg.Init.Counter = 64;
-  if (HAL_WWDG_Init(&hwwdg) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
-}
 
 /** Pinout Configuration
 */
