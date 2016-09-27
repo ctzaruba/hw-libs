@@ -3,11 +3,8 @@
 
 typedef enum
 {
-	EXTPART_YODA_FIRMWARE	= (uint32_t)0x00000000, //0MiB
-	EXTPART_BACKUP_FIRMWARE	= (uint32_t)0x00200000, //2MiB
-	EXTPART_DEVICE_FIRMWARE	= (uint32_t)0x00400000, //4MiB
-	EXTPART_CONFIG			= (uint32_t)0x00600000,	//6MiB
-	EXTPART_BOOTLOADER		= (uint32_t)0x007E0000  //8MiB - 128KiB
+	EXTPART_BINARY = (uint32_t)0x00000000, //0MiB
+	EXTPART_CONFIG = (uint32_t)0x00600000  //6MiB
 } Extpart_TypeDef;
 
 /*
@@ -30,9 +27,6 @@ typedef enum
 
 /*
  * Offset a velikost (v bytech) aktuální binárky v mikrokontroléru
- *
- * (nemusi byt shodna s YODA_FIRMWARE ani YODA_BACKUP)
- * nastavuje se v bootloaderu, pokud bootloader do MCU nahraje nejakou binarku
  */
 #define EXTMEM_OFFSET_MCU_FIRMWARE_SIZE		(uint32_t)8
 #define EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE		(uint32_t)4
@@ -104,78 +98,20 @@ WIFI PASSWORD lenthg
 /*
 Offset a velikost proměnné (v bytech) normálního yoda firmware
 */ 
-#define EXTMEM_OFFSET_YODA_FIRMWARE_SIZE   (uint32_t)64
-#define EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE   (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) záložního yoda firmware
-*/ 
-#define EXTMEM_OFFSET_YODA_BACKUP_SIZE   (uint32_t)68
-#define EXTMEM_SIZEOF_YODA_BACKUP_SIZE   (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) yoda bootloaderu
-*/ 
-#define EXTMEM_OFFSET_YODA_BOOTLOADER_SIZE       (uint32_t)72
-#define EXTMEM_SIZEOF_YODA_BOOTLOADER_SIZE       (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) device firmware
-*/
-#define EXTMEM_OFFSET_DEVICE_FIRMWARE_SIZE       (uint32_t)76
-#define EXTMEM_SIZEOF_DEVICE_FIRMWARE_SIZE       (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) device bootloaderu
-*/
-#define EXTMEM_OFFSET_DEVICE_BOOTLOADER_SIZE       (uint32_t)80
-#define EXTMEM_SIZEOF_DEVICE_BOOTLOADER_SIZE       (uint32_t)4
-
-/*
- *
- *
- *
- * mezi adresou 80+4 a adresou 128 budou volne byty pro budouci vyuziti
- *
- *
- *
- */
+#define EXTMEM_OFFSET_BINARY_SIZE   (uint32_t)64
+#define EXTMEM_SIZEOF_BINARY_SIZE   (uint32_t)4
 
 /*
 Offset a velikost proměnné (v bytech) CRC normálního yoda firmware
 */ 
-#define EXTMEM_OFFSET_YODA_FIRMWARE_CRC   (uint32_t)128
-#define EXTMEM_SIZEOF_YODA_FIRMWARE_CRC   (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) CRC záložního yoda firmware
-*/ 
-#define EXTMEM_OFFSET_YODA_BACKUP_CRC   (uint32_t)132
-#define EXTMEM_SIZEOF_YODA_BACKUP_CRC   (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) CRC normálního yoda bootloaderu
-*/
-#define EXTMEM_OFFSET_YODA_BOOTLOADER_CRC   (uint32_t)136
-#define EXTMEM_SIZEOF_YODA_BOOTLOADER_CRC   (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) CRC device firmware
-*/ 
-#define EXTMEM_OFFSET_DEVICE_FIRMWARE_CRC       (uint32_t)140
-#define EXTMEM_SIZEOF_DEVICE_FIRMWARE_CRC       (uint32_t)4
-
-/*
-Offset a velikost proměnné (v bytech) CRC device bootloaderu
-*/
-#define EXTMEM_OFFSET_DEVICE_BOOTLOADER_CRC       (uint32_t)144
-#define EXTMEM_SIZEOF_DEVICE_BOOTLOADER_CRC       (uint32_t)4
+#define EXTMEM_OFFSET_BINARY_CRC   (uint32_t)68
+#define EXTMEM_SIZEOF_BINARY_CRC   (uint32_t)4
 
 /*
  *
  *
  *
- * mezi adresou 144+4 a adresou 256 budou volne byty pro budouci vyuziti
+ * mezi adresou 68+4 a adresou 256 budou volne byty pro budouci vyuziti
  *
  *
  *
