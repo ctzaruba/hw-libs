@@ -91,6 +91,10 @@
 #define ERROR_CODE_COMMAND_REMOVE_FAILED			(uint32_t) 30006
 #endif
 
+#ifndef ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED
+#define ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED			(uint32_t) 30007
+#endif
+
 /*********************************************
  *        ERROR CODES TOPIC SETTINGS
  *        (group id 4)

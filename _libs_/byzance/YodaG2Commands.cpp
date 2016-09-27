@@ -235,6 +235,20 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 		case COMPONENT_BACKUP:
 
+			if(strcmp(updating_full_id, ByzanceCore::_fullID)==0){
+
+				ByzanceLogger::info("commands: yoda updatuje svuj backup\n");
+
+				// tady si yoda prekopiruje binarku z extmem univerzalniho sektoru do backupovaciho
+
+			} else {
+
+				// device nema moznost nahrat zalozni binarku, vratim chybu
+				ByzanceLogger::error("commands: device backup update not supported\n");
+
+				return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
+			}
+
 			break;
 		}
 
