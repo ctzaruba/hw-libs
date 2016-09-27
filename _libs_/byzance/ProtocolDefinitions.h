@@ -28,7 +28,7 @@
 #define		TIMEOUT_RX_CLEAR_BUFF		(40)	// [ms] - cas k vymazani rx bufferu
 #define		TIMEOUT_TX_REPEAT_DELAY		(50)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
 #define		TIMEOUT_TX_REPEAT_PERIOD	(20)	// [ms] - cas mezi znovu vyslanim opakovanych dat
-#define 	TIMEOUT_ATTEMPT_CNT			(12)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+#define 	TIMEOUT_ATTEMPT_CNT			(9)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 #define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace
 #define		EXCHANGE_ID_FORCE_TEXT		("_FORCE_ID_EXCHANGE_")
@@ -52,8 +52,8 @@
 #endif
 
 
-#if TIMEOUT_ATTEMPT_CNT < 12
-	#error Value TIMEOUT_ATTEMPT_CNT low. ClearRxPcktBuff may be called to often.
+#if TIMEOUT_ATTEMPT_CNT < 8
+	#error Value TIMEOUT_ATTEMPT_CNT low. Function clear_rx_pckt_buff may be called to often.
 #endif
 
 
@@ -89,7 +89,7 @@ enum OverflowCodes {
 
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
-#define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
+#define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					1

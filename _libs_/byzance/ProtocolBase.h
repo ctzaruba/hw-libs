@@ -206,6 +206,7 @@ class ProtocolBase {
 
 
 			_ready = true;	// Pripraveno na odesilani dat.
+			// BUSDBG("_ready y 1\n");
 			IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	// Debug pin
 			IO_BASE_LVL(iotxactiv = new DigitalOut(X03, 0);)    // Debug pin
 			IO_BASE_LVL(iosenddata = new DigitalOut(X02, 0);)    // Debug pin
@@ -226,6 +227,10 @@ class ProtocolBase {
 		 */
 		bool is_ready(void){
 			return _ready;
+		}
+
+		void set_ready(bool ready){
+			_ready = ready;
 		}
 
 		/**
@@ -350,10 +355,12 @@ class ProtocolBase {
 				return 1;	// Neni, dam o to mvedet vyse.
 			}
 			_ready = false;	// Byla pripravena, ale timto odeslanim uz neni.
-
+			// BUSDBG("_ready y 2\n");
 
 			// Kontrola validity dat + TODO duplicitni kontrola ucTxActive == 0 ???
 			if (!((_bus->template ucTxActive == 0) && (data_len != 0) && (data != NULL))){
+				_ready = true;
+				// BUSDBG("_ready y 3\n");
 				return 2;
 			}
 
@@ -643,6 +650,7 @@ class ProtocolBase {
 			sData.uiTxAttemptCntr = 0;
 
 			_ready = true;	// Prijmuto vse, jsem ready.
+			// BUSDBG("_ready y 4\n");
 
 			// Zavolam callback
 			if(ucCall == 1){
@@ -671,6 +679,7 @@ class ProtocolBase {
 
 
 			_ready = true;	// Doposilano, jsem ready.
+			// BUSDBG("_ready y 5\n");
 
 			// Zavolam callback
 			if(ucCall == 1){
@@ -699,8 +708,6 @@ class ProtocolBase {
 			BasePcktUnionTypeDef	*p_pckt_work, pckt_tx;
 
 
-
-
 			// Poresim timeout
 			ucTimeOut = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)TIMEOUT_RX_CLEAR_BUFF;
 			if(ucTimeOut != 0){
@@ -721,8 +728,6 @@ class ProtocolBase {
 				p_pckt_buff_work =  &_bus->template sPckt.NewBuff[0];
 
 			}
-			//BUSDBG("Buff 0,1,W:    %d, %d, %d\n", _bus->template sPckt.NewBuff[0].get_used_cnt(),  _bus->template sPckt.NewBuff[1].get_used_cnt(), NewBuffWork->get_used_cnt());
-
 
 
 			// ###########################################################################
@@ -740,7 +745,7 @@ class ProtocolBase {
 					sData.uc_demaged_cntr++;
 
 					// Po x poruseneych pcktech smazu buffery (zacnu tvorit pckty od prvniho bytu).
-					if(sData.uc_demaged_cntr >= TIMEOUT_ATTEMPT_CNT/3){
+					if(sData.uc_demaged_cntr >= TIMEOUT_ATTEMPT_CNT/2){
 						// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
 						clear_rx_pckt_buff();
 					}
@@ -839,6 +844,7 @@ class ProtocolBase {
 				// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
 				if(iPom == 0){
 					_ready = false;	// Prvni packet, protokol obsazen prijmem.
+					// BUSDBG("_ready y 6\n");
 
 					sData.eType = get_data_type(p_pckt_work);
 					state_machine_rx_prepare_buffers(p_pckt_work);	// Pripravim buffery.
@@ -911,6 +917,7 @@ class ProtocolBase {
 			// Po dokonceni prijmu vsech DATOVYCH packetu transakci zakoncim callbackem a reinitem promennych.
 			if(_bus->template sPckt.usAckEveryN == 0){
 				_ready = true;	// Prijmuto vse, jsem ready.
+				// BUSDBG("_ready y 7\n");
 
 				state_machine_rx_completed(1, sData.sLastDataRxId);
 			}
@@ -935,11 +942,6 @@ class ProtocolBase {
 				IO_BASE_LVL(iotxactiv->write(1);)
 				IO_BASE_LVL(iotxactiv->write(0);)
 			}
-
-			// Mam prikazano od uzivatele zacit s prenosem novych dat? Pokud ano, prenos zde zahajim.
-			//send_data_cmd(sData.pucCmdData, sData.ulCmdLength, sData.usCmdShortIdTx, sData.eCmdType, sData.ucCmdBinActive);
-
-
 
 			/*if(_bus->template ucTxActive == 1){
 				IO_BASE_LVL(iotxactiv->write(1);)
@@ -1004,6 +1006,7 @@ class ProtocolBase {
 
 
 							_ready = true;	// Selhalo, jsem zase ready.
+							// BUSDBG("_ready y 8\n");
 
 							// Prenos selhal, dam to vedet vyse.
 							// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.
@@ -1055,7 +1058,6 @@ class ProtocolBase {
 						}
 					}
 #endif
-
 
 					for (uint8_t var = 0;  var < 5; var++) {
 						IO_BASE_LVL(iotxactiv->write(1);)

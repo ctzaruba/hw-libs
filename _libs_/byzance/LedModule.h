@@ -14,7 +14,7 @@
 
 // https://wiki.byzance.cz/wiki/doku.php?id=errorcodes:led_signalizace
 #define		LED_CODE_CONNECTED				((uint32_t) 0b111000)
-#define		LED_CODE_DISCONNECTED			((uint32_t) 0b1111111111111110000000)
+#define		LED_CODE_DISCONNECTED			((uint32_t) 0b11111111111111111000000)
 #define		LED_CODE_ENUMERATION_DISABLED	((uint32_t) 0b101000000000000)
 #define		LED_CODE_ENUEMRATION_XXX		((uint32_t) 0b100000000000000)
 

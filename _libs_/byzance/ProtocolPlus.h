@@ -100,7 +100,7 @@ protected:
 		PROT_PLUS("[exchange_id_force] entered\n");
 
 		if(get_received_data_len() > EXCHANGE_ID_FORCE_TEXT_LEN){
-			PROT_PLUS("[exchange_id_force] Prilis dlouha data, ma to byt %dB (%d).\n", EXCHANGE_ID_FORCE_TEXT_LEN, get_received_data_len());
+			PROT_PLUS("[exchange_id_force] Prilis dlouha data, ma to byt %dB (%d, %s).\n", EXCHANGE_ID_FORCE_TEXT_LEN, get_received_data_len(), (char *) get_received_data());
 			return;
 		}
 
@@ -805,7 +805,17 @@ public:
 			IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
 			IO_BASE_LVL(iobaselvl->write(1);)
 
-			_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
+
+			// Vcelku hnusna vec, resi udalost, kdy se device mysli, ze sbernice je obsazena a ona neni ci byt nemusi.
+			// Sbernice je volna, ale muzu byt uvaznuty. Jelikoz device jeste nekomunikuje, muzu si dovolit nastavit flag natvrdo.
+			if (_bus->get_base()->is_ready() == false){
+				PROT_PLUS("ERROR\nERROR\nERROR\nERROR\nERROR\n");
+				_bus->get_base()->set_ready(true);
+			}
+
+
+			// Hodnota v pom by mela byt v pohode, ptz set_ready() to pripravi.
+			pom = _bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
 			_bus->get_base()->state_machine();	// Zavolam si state machine, abych odeslani urychlil.
 			_bus->get_base()->state_machine(); // Kolize se state machine by nastat nemal,ptz je to stejne vlakno a v soucasnosti tudiz bezet nemuze
 
@@ -813,8 +823,6 @@ public:
 			_psID->temp_short_id_valid = 0;
 			_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Aktualizace casu.
 		}
-
-
 
 #else
 #if ENUM_PART_CHECK
@@ -850,6 +858,7 @@ public:
 		// Vygeneruju si nahodny cas a pockam.
 		for(uint8_t i = 0;	i < EXCHANGE_ID_FORCE_CNT; i++){
 			pom = (((rand() % (8 + 2*_psID->uiRepeatCntr)) + 1) << 3);
+			PROT_PLUS("[exchange_id_force_start] wait %dms (%d/%d)\n", pom, i, EXCHANGE_ID_FORCE_CNT);
 			Thread::wait(pom);
 
 			pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)INTEREFACE_FREE_TIME/2;
