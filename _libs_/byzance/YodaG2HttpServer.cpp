@@ -72,6 +72,7 @@ void YodaG2HttpServer::thread_http() {
     menu+="<a href=\"/\">Root</a><br />";
     menu+="<a href=\"/settings\">Settings</a><br />";
     menu+="<a href=\"/devices\">Devices</a><br />";
+    menu+="<a href=\"/inputs\">Inputs</a><br />";
 
     string html_out;
 
@@ -249,7 +250,7 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="</ul>\n";
 					html_out+="</body></html>";
 
-					send_response(HTTP_404_NOT_FOUND, html_out);
+					send_response(HTTP_200_OK, html_out);
 
 				/************************************************
 				 * DEVICES
@@ -282,13 +283,70 @@ void YodaG2HttpServer::thread_http() {
 
 					html_out+="</body></html>";
 
-					send_response(HTTP_404_NOT_FOUND, html_out);
+					send_response(HTTP_200_OK, html_out);
+
+				/************************************************
+				 * INPUTS
+				 ************************************************/
+				} else if(strncmp(html_in, "GET /inputs HTTP/", 17) == 0){
+
+					ByzanceLogger::info("http: requesting inputs\n");
+
+					// vyrobim odpoved
+					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+					html_out+=menu;
+					html_out+="<h1>Inputs</h1>";
+					html_out+="<h2>Digital</h2>";
+
+					if(ByzanceCore::_digitalInputs->size()){
+						sprintf(buffer, "There are %d registered digital inputs:\n", ByzanceCore::_digitalInputs->size());
+						html_out+=buffer;
+						html_out+="<ol start=\"0\">";
+	                    for(unsigned int i=0; i<ByzanceCore::_digitalInputs->size(); i++) {
+	                        sprintf(buffer, "<li>Digital input: %s, value = %d</li>\n", (*ByzanceCore::_digitalInputs)[i].get_name(), (*ByzanceCore::_digitalInputs)[i].get_last_value());
+	                        html_out+=buffer;
+	                    }
+	                    html_out+="</ol>";
+					} else {
+						html_out+="There are no registered digital inputs";
+					}
+
+					html_out+="<h2>Analog</h2>";
+					if(ByzanceCore::_analogInputs->size()){
+						sprintf(buffer, "There are %d registered analog inputs:\n", ByzanceCore::_analogInputs->size());
+						html_out+=buffer;
+						html_out+="<ol start=\"0\">";
+	                    for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); i++) {
+	                    	sprintf(buffer, "<li>Analog input: %s, value = %f</li>\n", (*ByzanceCore::_analogInputs)[i].getName(), (*ByzanceCore::_analogInputs)[i].getLastValue());
+	                        html_out+=buffer;
+	                    }
+	                    html_out+="</ol>";
+					} else {
+						html_out+="There are no registered analog inputs";
+					}
+
+					html_out+="<h2>Message</h2>";
+					if(ByzanceCore::_messageInputs->size()){
+						sprintf(buffer, "There are %d registered message inputs:\n", ByzanceCore::_messageInputs->size());
+						html_out+=buffer;
+						html_out+="<ol start=\"0\">";
+	                    for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); i++) {
+	                        sprintf(buffer, "<li>Message input: %s</li>\n", (*ByzanceCore::_messageInputs)[i].get_name());
+	                        html_out+=buffer;
+	                    }
+	                    html_out+="</ol>";
+					} else {
+						html_out+="There are no registered message inputs";
+					}
+
+					html_out+="</body></html>";
+
+					send_response(HTTP_200_OK, html_out);
 
 				} else {
 
 					ByzanceLogger::error("http: E404\n");
 
-					// vyrobim odpoved
 					// vyrobim odpoved
 					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 					html_out+=menu;
