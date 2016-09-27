@@ -403,7 +403,7 @@ int main() {
 		if(bootloader_report){
 			pc.printf("* FLASH pending program size:\n");
 		}
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &program_size_new, EXTMEM_SIZEOF_BINARY_SIZE);
 	} else if(mode == BOOTLOADER_MODE_RESTORE){
 		if(bootloader_report){
 			pc.printf("* RESTORE pending program size:\n");
@@ -574,7 +574,7 @@ int main() {
 					fwbuffer[j] = *(uint8_t *)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE + j);
 				}
 
-				extmem->write_data(EXTPART_BACKUP_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+				extmem->write_data(EXTPART_YODA_BACKUP, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 
 				if(bootloader_report){
 					// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
@@ -640,9 +640,9 @@ int main() {
 
 		// reads out one page from external flash
 		if(mode==BOOTLOADER_MODE_FLASH){
-			extmem->read_data(EXTPART_YODA_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem->read_data(EXTPART_BINARY, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		} else {
-			extmem->read_data(EXTPART_BACKUP_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem->read_data(EXTPART_YODA_BACKUP, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
 
 		//intmem->write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
