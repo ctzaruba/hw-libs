@@ -171,7 +171,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	//Thread::wait(100);
 
 	// inicializace HTTP serveru
-	YodaG2HttpServer::init(_eth);
+	YodaG2HttpServer::init(_eth, Byzance::_extmem);
 
 	// pustí se http server, uvnitř má svoje vlákno
 	YodaG2HttpServer::run();

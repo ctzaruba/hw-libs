@@ -20,7 +20,7 @@ class YodaG2HttpServer {
 
 public:
 
-	static void init(EthernetInterface* eth);
+	static void init(EthernetInterface* eth, ExtMem* extmem);
 	static void run();
 	static void stop();
    
@@ -32,7 +32,7 @@ protected:
 	 static EthernetInterface	*_eth;
 	 static TCPSocket			*_http_socket;
 	 static TCPServer			*_http_server;
-
+	 static ExtMem				*_extmem;
 
 	/*
 	 * Thread pointers

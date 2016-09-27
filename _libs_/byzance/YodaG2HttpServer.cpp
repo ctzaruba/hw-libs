@@ -8,15 +8,17 @@
 EthernetInterface	*YodaG2HttpServer::_eth;
 TCPSocket			*YodaG2HttpServer::_http_socket;
 TCPServer			*YodaG2HttpServer::_http_server;
+ExtMem				*YodaG2HttpServer::_extmem;
 
 /*
  * Threads
  */
 Thread *YodaG2HttpServer::_thread_http;
 
-void YodaG2HttpServer::init(EthernetInterface* eth){
+void YodaG2HttpServer::init(EthernetInterface* eth, ExtMem* extmem){
 
-	YodaG2HttpServer::_eth = eth;
+	YodaG2HttpServer::_eth		= eth;
+	YodaG2HttpServer::_extmem	= extmem;
 
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
@@ -62,10 +64,13 @@ void YodaG2HttpServer::thread_http() {
     // TODO: něco s tím udělat a dodělat #define na velikost
     char html_in[512];
 
+    char buffer[128];
+    uint32_t tmp32;
+
     string menu;
-    menu+="<h1>Menu:</h1>";
+    menu+="<h1>Menu</h1>";
     menu+="<a href=\"/\">Root</a><br />";
-    menu+="<a href=\"/config\">Config</a><br />";
+    menu+="<a href=\"/settings\">Settings</a><br />";
     menu+="<a href=\"/devices\">Devices</a><br />";
 
     string html_out;
@@ -108,7 +113,52 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 					html_out+=menu;
 					html_out+="<h1>Root</h1>";
-					html_out+="Nejaka stranka";
+					html_out+="<h2>Firmware version</h2>\n";
+					html_out+="<ul>\n";
+					sprintf(buffer, "<li>version_core: %s %u.%u.%u</li>\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
+					html_out+=buffer;
+					sprintf(buffer,"<li>version_lib: %s %d.%d.%d</li>\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+					html_out+=buffer;
+					sprintf(buffer,"<li>version_mbed: %s</li>\n", TOSTRING(MBED_LIBRARY_VERSION));
+					html_out+=buffer;
+					sprintf(buffer,"<li>build_id: %s</li>\n", TOSTRING(__BUILD_ID__));
+					html_out+=buffer;
+
+					struct tm tmp_time;
+					tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
+					tmp_time.tm_mon		= __BUILD_MONTH__ - 1; 			// months since January 0-11
+					tmp_time.tm_mday	= __BUILD_DAY__;
+					tmp_time.tm_hour	= __BUILD_HOUR__;
+					tmp_time.tm_min		= __BUILD_MINUTE__;
+					tmp_time.tm_sec		= __BUILD_SECOND__;
+
+					time_t unix_timestamp = mktime(&tmp_time);
+					sprintf(buffer,"<li>build_datetime: %d</li>\n", (int)unix_timestamp);
+					html_out+=buffer;
+					html_out+="</ul>\n";
+
+					html_out+="<h2>Bootloader version</h2>";
+					html_out+="<ul>\n";
+
+					// determine bootloader version
+					char bootloader_version[4];
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+					sprintf(buffer, "<li>version_core: %c%u.%u.%u</li>\n", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+					html_out+=buffer;
+
+					// determine bootloader build id
+					char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+					sprintf(buffer, "<li>build_id: %s</li>\n", (char*)bootloader_build_id);
+					html_out+=buffer;
+
+					uint32_t bootloader_timestamp;
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+					sprintf(buffer, "<li>build_timestamp: %d</li>\n", (char)bootloader_timestamp);
+					html_out+=buffer;
+
+					html_out+="</ul>\n";
+
 					html_out+="</body></html>";
 
 					send_response(HTTP_200_OK, html_out);
@@ -125,15 +175,78 @@ void YodaG2HttpServer::thread_http() {
 				/************************************************
 				 * CONFIG
 				 ************************************************/
-				} else if(strncmp(html_in, "GET /config HTTP/", 17) == 0){
+				} else if(strncmp(html_in, "GET /settings HTTP/", 17) == 0){
 
 					ByzanceLogger::info("http: requesting config\n");
 
 					// vyrobim odpoved
 					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 					html_out+=menu;
-					html_out+="<h1>Config</h1>";
-					html_out+="Nejaka stranka s configem";
+					html_out+="<h1>Settings</h1>";
+					html_out+="List of settings:";
+					html_out+="<ul>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+					html_out+="<li>normal_mqtt_hostname=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+					html_out+="<li>normal_mqtt_port=";
+					sprintf(buffer, "%d", (int)tmp32);
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, &buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+					html_out+="<li>backup_mqtt_hostname=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+					html_out+="<li>backup_mqtt_port=";
+					sprintf(buffer, "%d", (int)tmp32);
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+					html_out+="<li>normal_mqtt_username=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+					html_out+="<li>normal_mqtt_password=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, &buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+					html_out+="<li>backup_mqtt_username=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+					html_out+="<li>backup_mqtt_password=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &buffer, EXTMEM_SIZEOF_WIFI_SSID);
+					html_out+="<li>wifi_ssid=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
+					html_out+="<li>wifi_username=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+					html_out+="<li>wifi_password=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
+					html_out+="<li>bootloader_report=";
+					sprintf(buffer, "%d", (int)tmp32);
+					html_out+=buffer;
+					html_out+="</li>\n";
+					char mac_addr[64];
+					get_mac_address(mac_addr);
+					html_out+="<li>mac_address=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					uint32_t autobackup = 0;
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+					html_out+="<li>autobackup=";
+					html_out+=buffer;
+					html_out+="</li>\n";
+					html_out+="</ul>\n";
 					html_out+="</body></html>";
 
 					send_response(HTTP_404_NOT_FOUND, html_out);
@@ -149,7 +262,23 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 					html_out+=menu;
 					html_out+="<h1>Devices</h1>";
-					html_out+="Nejaka stranka s devices";
+
+					uint32_t cnt = 0;
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+					html_out+="Devices in Yoda:\n";
+					device_item_struct tmp_dev;
+					if(cnt==0){
+						html_out+=("devlist is empty\n");
+					} else {
+						html_out+="<ol start = \"0\">";
+						// vypise ulozene zarizeni z extmem
+						for(uint32_t i = 0; i<cnt; i++){
+							_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+							sprintf(buffer, "<li>%s, itf=%d, saved=%d, state=%d, timeout_cnt = %d</li>\n", tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+							html_out+=buffer;
+						}
+						html_out+="</ol>";
+					}
 
 					html_out+="</body></html>";
 
