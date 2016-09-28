@@ -160,7 +160,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	//Thread::wait(100);
 
 	// inicilizace clienta
-	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID, _eth);
+	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID, Byzance::_eth);
 
 	// pustí se client, uvnitř má svoje vlákno
 	ByzanceClient::run();

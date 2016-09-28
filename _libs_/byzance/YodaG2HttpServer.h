@@ -24,6 +24,11 @@ public:
 	static void init(EthernetInterface* eth, ExtMem* extmem);
 	static void run();
 	static void stop();
+
+	static uint32_t get_stack_size(void);
+	static uint32_t get_free_stack(void);
+	static uint32_t get_used_stack(void);
+	static uint32_t get_max_stack(void);
    
 protected:
 

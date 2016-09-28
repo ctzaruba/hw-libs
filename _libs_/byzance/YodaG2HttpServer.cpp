@@ -79,6 +79,8 @@ void YodaG2HttpServer::thread_http() {
     string menu;
     menu+="<h1>Menu</h1>";
     menu+="<a href=\"/\">Root</a><br />";
+    menu+="<a href=\"/version\">Version</a><br />";
+    menu+="<a href=\"/threads\">Threads</a><br />";
     menu+="<a href=\"/settings\">Settings</a><br />";
     menu+="<a href=\"/devices\">Devices</a><br />";
     menu+="<a href=\"/inputs\">Inputs</a><br />";
@@ -93,7 +95,7 @@ void YodaG2HttpServer::thread_http() {
 		if(_http_server->accept(_http_socket)){
 			ByzanceLogger::error("http: failed to accept connection.\n");
 		} else {
-			ByzanceLogger::info("http: new connection accepted\n");
+			ByzanceLogger::info("http: waiting for new connection\n");
 
 			rc = _http_socket->recv(_html_in, 1023);
 			_html_in[rc] = 0x00; // terminacni nula na konec
@@ -108,10 +110,17 @@ void YodaG2HttpServer::thread_http() {
 				/*
 				 * Zobrazím request
 				 */
+
+				#if ENABLE_HTTP_THREAD_MESSAGES
 				ByzanceLogger::debug("###########################################\n");
+				#endif
+
 				ByzanceLogger::debug("http: received REQUEST = %d bytes\n", rc);
+
+				#if ENABLE_HTTP_THREAD_MESSAGES
 				ByzanceLogger::debug("http: received data = %s", _html_in);
 				ByzanceLogger::debug("###########################################\n");
+				#endif
 
 				/************************************************
 				 * ROOT
@@ -123,7 +132,21 @@ void YodaG2HttpServer::thread_http() {
 					// vyrobim odpoved
 					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 					html_out+=menu;
-					html_out+="<h1>Root</h1>";
+					html_out+="</body></html>";
+
+					send_response(HTTP_200_OK, html_out);
+
+				/************************************************
+				 * VERSION
+				 ************************************************/
+				} else if(strncmp(_html_in, "GET /version HTTP/", 18) == 0){
+
+					ByzanceLogger::info("http: requesting version\n");
+
+					// vyrobim odpoved
+					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+					html_out+=menu;
+					html_out+="<h1>Version</h1>";
 					html_out+="<h2>Firmware version</h2>\n";
 					html_out+="<ul>\n";
 					sprintf(_buffer, "<li>version_core: %s %u.%u.%u</li>\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
@@ -153,31 +176,303 @@ void YodaG2HttpServer::thread_http() {
 
 					// determine bootloader version
 					char bootloader_version[4];
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+					YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
 					sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 					html_out+=_buffer;
 
 					// determine bootloader build id
 					char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+					YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
 					sprintf(_buffer, "<li>build_id: %s</li>\n", (char*)bootloader_build_id);
 					html_out+=_buffer;
 
 					uint32_t bootloader_timestamp;
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+					YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
 					sprintf(_buffer, "<li>build_datetime: %d</li>\n", (char)bootloader_timestamp);
 					html_out+=_buffer;
 
 					html_out+="</ul>\n";
 
-					sprintf(_buffer, "stack_size = %d<br>\n", (int)YodaG2HttpServer::_thread_http->stack_size());
+					html_out+="</body></html>";
+
+					send_response(HTTP_200_OK, html_out);
+
+				/************************************************
+				 * THREADS
+				 ************************************************/
+				} else if(strncmp(_html_in, "GET /threads HTTP/", 18) == 0){
+
+					ByzanceLogger::info("http: requesting threads\n");
+
+					// vyrobim odpoved
+					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+					html_out+="<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
+					html_out+=menu;
+					html_out+="<h1>Threads</h1>";
+
+					html_out+="<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
+
+					html_out+="<h2>Byzance thread overview</h2>\n";
+					html_out+="<ul>\n";
+
+					/*
+					 * byzance stack size
+					 */
+					sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)Byzance::get_stack_size());
 					html_out+=_buffer;
-					sprintf(_buffer, "free_stack = %d<br>\n", (int)YodaG2HttpServer::_thread_http->free_stack());
+
+					/*
+					 * byzance free stack
+					 */
+					// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+					tmp32 = (Byzance::get_free_stack() * 100)/Byzance::get_stack_size();
+					if(tmp32<30){
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					} else if (tmp32<70){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					}
 					html_out+=_buffer;
-					sprintf(_buffer, "used_stack = %d<br>\n", (int)YodaG2HttpServer::_thread_http->used_stack());
+					sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>", (int)Byzance::get_free_stack(), (int)tmp32);
 					html_out+=_buffer;
-					sprintf(_buffer, "max_stack = %d<br>\n", (int)YodaG2HttpServer::_thread_http->max_stack());
+
+					/*
+					 * byzance used stack
+					 */
+					tmp32 = (Byzance::get_used_stack() * 100)/Byzance::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
 					html_out+=_buffer;
+					sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)Byzance::get_used_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * byzance max stack
+					 */
+					tmp32 = (Byzance::get_max_stack() * 100)/Byzance::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)Byzance::get_max_stack(), (int)tmp32);
+					html_out+=_buffer;
+					html_out+="</ul>\n";
+
+					html_out+="<h2>MQTT Client thread overview</h2>\n";
+					html_out+="<ul>\n";
+
+					/*
+					 * client stack size
+					 */
+					sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)ByzanceClient::get_stack_size());
+					html_out+=_buffer;
+
+					/*
+					 * client free stack
+					 */
+					// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+					tmp32 = (ByzanceClient::get_free_stack() * 100)/ByzanceClient::get_stack_size();
+					if(tmp32<30){
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					} else if (tmp32<70){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)ByzanceClient::get_free_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * client used stack
+					 */
+					tmp32 = (ByzanceClient::get_used_stack() * 100)/ByzanceClient::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)ByzanceClient::get_used_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * client max stack
+					 */
+					tmp32 = (ByzanceClient::get_max_stack() * 100)/ByzanceClient::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ByzanceClient::get_max_stack(), (int)tmp32);
+					html_out+=_buffer;
+					html_out+="</ul>\n";
+
+					html_out+="<h2>SENDER thread overview</h2>\n";
+					html_out+="<ul>\n";
+
+					/*
+					 * sender stack size
+					 */
+					sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)Sender::get_stack_size());
+					html_out+=_buffer;
+
+					/*
+					 * sender free stack
+					 */
+					// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+					tmp32 = (Sender::get_free_stack() * 100)/Sender::get_stack_size();
+					if(tmp32<30){
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					} else if (tmp32<70){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)Sender::get_free_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * sender used stack
+					 */
+					tmp32 = (Sender::get_used_stack() * 100)/Sender::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)Sender::get_used_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * sender max stack
+					 */
+					tmp32 = (Sender::get_max_stack() * 100)/Sender::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)Sender::get_max_stack(), (int)tmp32);
+					html_out+=_buffer;
+					html_out+="</ul>\n";
+
+
+					html_out+="<h2>HTTP thread overview</h2>\n";
+					html_out+="<ul>\n";
+
+					/*
+					 * server stack size
+					 */
+					sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)YodaG2HttpServer::get_stack_size());
+					html_out+=_buffer;
+
+					/*
+					 * server free stack
+					 */
+					// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+					tmp32 = (YodaG2HttpServer::get_free_stack() * 100)/YodaG2HttpServer::get_stack_size();
+					if(tmp32<30){
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					} else if (tmp32<70){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)YodaG2HttpServer::get_free_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * server used stack
+					 */
+					tmp32 = (YodaG2HttpServer::get_used_stack() * 100)/YodaG2HttpServer::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)YodaG2HttpServer::get_used_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * server max stack
+					 */
+					tmp32 = (YodaG2HttpServer::get_max_stack() * 100)/YodaG2HttpServer::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)YodaG2HttpServer::get_max_stack(), (int)tmp32);
+					html_out+=_buffer;
+					html_out+="</ul>\n";
+
 
 					html_out+="</body></html>";
 
@@ -197,15 +492,16 @@ void YodaG2HttpServer::thread_http() {
 				 ************************************************/
 				} else if(strncmp(_html_in, "GET /settings HTTP/", 17) == 0){
 
-					ByzanceLogger::info("http: requesting config\n");
+					ByzanceLogger::info("http: requesting settings\n");
 
 					// vyrobim odpoved
 					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 					html_out+=menu;
 					html_out+="<h1>Settings</h1>";
+
 					html_out+="List of settings:";
 					html_out+="<ul>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &_buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+					YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
 					html_out+="<li>normal_mqtt_hostname=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
@@ -214,7 +510,7 @@ void YodaG2HttpServer::thread_http() {
 					sprintf(_buffer, "%d", (int)tmp32);
 					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, &_buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
 					html_out+="<li>backup_mqtt_hostname=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
@@ -223,31 +519,31 @@ void YodaG2HttpServer::thread_http() {
 					sprintf(_buffer, "%d", (int)tmp32);
 					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &_buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
 					html_out+="<li>normal_mqtt_username=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &_buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
 					html_out+="<li>normal_mqtt_password=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, &_buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
 					html_out+="<li>backup_mqtt_username=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &_buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
 					html_out+="<li>backup_mqtt_password=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &_buffer, EXTMEM_SIZEOF_WIFI_SSID);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, _buffer, EXTMEM_SIZEOF_WIFI_SSID);
 					html_out+="<li>wifi_ssid=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &_buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, _buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
 					html_out+="<li>wifi_username=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &_buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, _buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 					html_out+="<li>wifi_password=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
@@ -259,11 +555,11 @@ void YodaG2HttpServer::thread_http() {
 					char mac_addr[64];
 					get_mac_address(mac_addr);
 					html_out+="<li>mac_address=";
-					html_out+=_buffer;
+					html_out+=mac_addr;
 					html_out+="</li>\n";
-					uint32_t autobackup = 0;
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
 					html_out+="<li>autobackup=";
+					sprintf(_buffer, "%d", (int)tmp32);
 					html_out+=_buffer;
 					html_out+="</li>\n";
 					html_out+="</ul>\n";
@@ -432,11 +728,16 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     	return;
     }
 
+	#if ENABLE_HTTP_THREAD_MESSAGES
     ByzanceLogger::debug("***********************************************************\n");
+	#endif
 
     // vypisu si velikost hlavicky
     ByzanceLogger::debug("http: response HEADER = %d bytes\n", strlen(_header));
+
+    #if ENABLE_HTTP_THREAD_MESSAGES
     ByzanceLogger::debug("http: header data = %s", _header);
+	#endif
 
 	// poslu hlavicku
     _http_socket->send(_header, strlen(_header));
@@ -445,7 +746,10 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     if(data.length()){
 
 		ByzanceLogger::debug("http: response HTML = %d bytes\n", data.length());
+
+		#if ENABLE_HTTP_THREAD_MESSAGES
 		ByzanceLogger::debug("http: response data = %s", data.c_str());
+		#endif
 
 		// poslu data
 		_http_socket->send(data.c_str(), data.length());
@@ -454,8 +758,26 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     	ByzanceLogger::debug("http: response HTML is EMPTY\n");
     }
 
+	#if ENABLE_HTTP_THREAD_MESSAGES
     ByzanceLogger::debug("***********************************************************\n");
+	#endif
 
+}
+
+uint32_t YodaG2HttpServer::get_stack_size(void) {
+	return _thread_http->stack_size();
+}
+
+uint32_t YodaG2HttpServer::get_free_stack(void) {
+	return _thread_http->free_stack();
+}
+
+uint32_t YodaG2HttpServer::get_used_stack(void) {
+	return _thread_http->used_stack();
+}
+
+uint32_t YodaG2HttpServer::get_max_stack(void) {
+	return _thread_http->max_stack();
 }
 
 

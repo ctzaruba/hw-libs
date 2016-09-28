@@ -56,4 +56,9 @@
  */
 #define CLIENT_NUMBER_OF_SEND_ATTEMPTS		10
 
+/*
+ *	zap/vyp kompletniho logu webovych stranek co prijima nebo odesila webserver
+ */
+#define ENABLE_HTTP_THREAD_MESSAGES			0
+
 #endif /* _BYZANCE_CONFIG_H */
