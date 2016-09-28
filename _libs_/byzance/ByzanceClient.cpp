@@ -877,6 +877,22 @@ void ByzanceClient::attach_buffer_overflow(void (*function)(uint32_t)) {
 	_buffer_overflow_function_pointer.attach(function);
 }
 
+uint32_t ByzanceClient::get_stack_size(void) {
+	return _thread_connection->stack_size();
+}
+
+uint32_t ByzanceClient::get_free_stack(void) {
+	return _thread_connection->free_stack();
+}
+
+uint32_t ByzanceClient::get_used_stack(void) {
+	return _thread_connection->used_stack();
+}
+
+uint32_t ByzanceClient::get_max_stack(void) {
+	return _thread_connection->max_stack();
+}
+
 #endif
 
 

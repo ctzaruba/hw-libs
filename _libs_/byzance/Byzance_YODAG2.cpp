@@ -449,4 +449,20 @@ void Byzance::client_buffer_overflow(uint32_t code){
 	ByzanceLogger::error("byzance: client error while receiving message (code=%d)\n", code);
 }
 
+uint32_t Byzance::get_stack_size(void) {
+	return _thread_byzance->stack_size();
+}
+
+uint32_t Byzance::get_free_stack(void) {
+	return _thread_byzance->free_stack();
+}
+
+uint32_t Byzance::get_used_stack(void) {
+	return _thread_byzance->used_stack();
+}
+
+uint32_t Byzance::get_max_stack(void) {
+	return _thread_byzance->max_stack();
+}
+
 #endif

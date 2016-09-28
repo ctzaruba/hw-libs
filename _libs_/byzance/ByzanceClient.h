@@ -66,6 +66,14 @@ class ByzanceClient {
 	  	  _buffer_overflow_function_pointer.attach(object, member);
 	    }
 
+	    /*
+	     * Stack getters
+	     */
+	    static uint32_t get_stack_size(void);
+	    static uint32_t get_free_stack(void);
+	    static uint32_t get_used_stack(void);
+	    static uint32_t get_max_stack(void);
+
 	protected:
 
 	    static EthernetInterface                                                                        *_eth;
