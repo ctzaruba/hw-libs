@@ -1,6 +1,6 @@
 #include "Sender.h"
 
-
+Thread *Sender::_thread_sender;
 
 Sender::Sender(ExtMem * ext_mem){
 	_to_send_buffer = new MqttBuffer();
@@ -84,8 +84,8 @@ Sender::Sender(ExtMem * ext_mem){
 
 
 void Sender::init(void){
-	_sender_thread = new Thread(osPriorityHigh, 2048);
-	_sender_thread->start(this, &Sender::run);
+	_thread_sender = new Thread(osPriorityHigh, 2048);
+	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_plus_rs485->exchange_id_force_start();	// Vynutim si enumeraci zarizeni
@@ -434,8 +434,21 @@ void Sender::add_msg_helper(message_struct * msg, int16_t device_short_id){
 	SENDER("[Sender:add_msg_helper] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
 }
 
+uint32_t Sender::get_stack_size(void) {
+	return _thread_sender->stack_size();
+}
 
+uint32_t Sender::get_free_stack(void) {
+	return _thread_sender->free_stack();
+}
 
+uint32_t Sender::get_used_stack(void) {
+	return _thread_sender->used_stack();
+}
+
+uint32_t Sender::get_max_stack(void) {
+	return _thread_sender->max_stack();
+}
 
 void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 	static message_struct 	msg;

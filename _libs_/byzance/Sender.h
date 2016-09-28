@@ -101,6 +101,10 @@ class Sender{
 		void byzance_callback_binary_transfered(void);
 #endif
 
+		static uint32_t get_stack_size(void);
+		static uint32_t get_free_stack(void);
+		static uint32_t get_used_stack(void);
+		static uint32_t get_max_stack(void);
 
 
 
@@ -139,7 +143,7 @@ protected:
 		volatile int16_t					_my_short_id;
 		MqttBuffer							* _to_send_buffer;		// Poslat zpravu pres protokol
 		MqttBuffer							* _received_buffer;				// Zprava prijata pres protokol.
-		Thread                             	*_sender_thread;
+		static Thread                       * _thread_sender;
 
 		Callback<void(int16_t)> 					_byzance_callback_rx_finished;
 		Callback<void(void)> 						_byzance_callback_tx_finished;
