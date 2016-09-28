@@ -9,6 +9,7 @@
 #include "ByzanceLogger.h"
 #include "MQTTClient.h"
 #include "extmem_config.h"
+#include "byzance_config.h"
 
 typedef enum
 {
@@ -33,6 +34,10 @@ protected:
 	 static TCPSocket			*_http_socket;
 	 static TCPServer			*_http_server;
 	 static ExtMem				*_extmem;
+
+	 static char				*_html_in;
+	 static char				*_buffer;
+	 static char				*_header;
 
 	/*
 	 * Thread pointers

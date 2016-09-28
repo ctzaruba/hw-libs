@@ -10,6 +10,10 @@ TCPSocket			*YodaG2HttpServer::_http_socket;
 TCPServer			*YodaG2HttpServer::_http_server;
 ExtMem				*YodaG2HttpServer::_extmem;
 
+char				*YodaG2HttpServer::_html_in;
+char				*YodaG2HttpServer::_buffer;
+char				*YodaG2HttpServer::_header;
+
 /*
  * Threads
  */
@@ -19,6 +23,15 @@ void YodaG2HttpServer::init(EthernetInterface* eth, ExtMem* extmem){
 
 	YodaG2HttpServer::_eth		= eth;
 	YodaG2HttpServer::_extmem	= extmem;
+
+    // TODO: něco s tím udělat a dodělat #define na velikost
+    _html_in = new char[1024];
+
+    // todo: define
+    _buffer = new char[256];
+
+	// todo: taky by to mohl byt string
+    _header = new char[256];
 
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
@@ -44,7 +57,7 @@ void YodaG2HttpServer::thread_http() {
 		_http_server = new TCPServer(_eth);
 	}
 
-	_http_socket->set_blocking(false);
+	_http_socket->set_blocking(true);
 	_http_socket->set_timeout(1000);
 
     if(_http_server->bind((uint16_t)80)){
@@ -61,10 +74,6 @@ void YodaG2HttpServer::thread_http() {
     	ByzanceLogger::info("http: tcp server is listening...\n");
     }
 
-    // TODO: něco s tím udělat a dodělat #define na velikost
-    char html_in[512];
-
-    char buffer[128];
     uint32_t tmp32;
 
     string menu;
@@ -86,8 +95,8 @@ void YodaG2HttpServer::thread_http() {
 		} else {
 			ByzanceLogger::info("http: new connection accepted\n");
 
-			rc = _http_socket->recv(html_in, 1023);
-			html_in[rc] = 0x00; // terminacni nula na konec
+			rc = _http_socket->recv(_html_in, 1023);
+			_html_in[rc] = 0x00; // terminacni nula na konec
 
 
 			if(rc==0){
@@ -101,13 +110,13 @@ void YodaG2HttpServer::thread_http() {
 				 */
 				ByzanceLogger::debug("###########################################\n");
 				ByzanceLogger::debug("http: received REQUEST = %d bytes\n", rc);
-				ByzanceLogger::debug("http: received data = %s", html_in);
+				ByzanceLogger::debug("http: received data = %s", _html_in);
 				ByzanceLogger::debug("###########################################\n");
 
 				/************************************************
 				 * ROOT
 				 ************************************************/
-				if(strncmp(html_in, "GET / HTTP/", 11) == 0){
+				if(strncmp(_html_in, "GET / HTTP/", 11) == 0){
 
 					ByzanceLogger::info("http: requesting root\n");
 
@@ -117,14 +126,14 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<h1>Root</h1>";
 					html_out+="<h2>Firmware version</h2>\n";
 					html_out+="<ul>\n";
-					sprintf(buffer, "<li>version_core: %s %u.%u.%u</li>\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
-					html_out+=buffer;
-					sprintf(buffer,"<li>version_lib: %s %d.%d.%d</li>\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
-					html_out+=buffer;
-					sprintf(buffer,"<li>version_mbed: %s</li>\n", TOSTRING(MBED_LIBRARY_VERSION));
-					html_out+=buffer;
-					sprintf(buffer,"<li>build_id: %s</li>\n", TOSTRING(__BUILD_ID__));
-					html_out+=buffer;
+					sprintf(_buffer, "<li>version_core: %s %u.%u.%u</li>\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
+					html_out+=_buffer;
+					sprintf(_buffer,"<li>version_lib: %s %d.%d.%d</li>\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+					html_out+=_buffer;
+					sprintf(_buffer,"<li>version_mbed: %s</li>\n", TOSTRING(MBED_LIBRARY_VERSION));
+					html_out+=_buffer;
+					sprintf(_buffer,"<li>build_id: %s</li>\n", TOSTRING(__BUILD_ID__));
+					html_out+=_buffer;
 
 					struct tm tmp_time;
 					tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
@@ -135,8 +144,8 @@ void YodaG2HttpServer::thread_http() {
 					tmp_time.tm_sec		= __BUILD_SECOND__;
 
 					time_t unix_timestamp = mktime(&tmp_time);
-					sprintf(buffer,"<li>build_datetime: %d</li>\n", (int)unix_timestamp);
-					html_out+=buffer;
+					sprintf(_buffer,"<li>build_datetime: %d</li>\n", (int)unix_timestamp);
+					html_out+=_buffer;
 					html_out+="</ul>\n";
 
 					html_out+="<h2>Bootloader version</h2>";
@@ -145,21 +154,30 @@ void YodaG2HttpServer::thread_http() {
 					// determine bootloader version
 					char bootloader_version[4];
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-					sprintf(buffer, "<li>version: %c%u.%u.%u</li>\n", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
-					html_out+=buffer;
+					sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+					html_out+=_buffer;
 
 					// determine bootloader build id
 					char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
-					sprintf(buffer, "<li>build_id: %s</li>\n", (char*)bootloader_build_id);
-					html_out+=buffer;
+					sprintf(_buffer, "<li>build_id: %s</li>\n", (char*)bootloader_build_id);
+					html_out+=_buffer;
 
 					uint32_t bootloader_timestamp;
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-					sprintf(buffer, "<li>build_datetime: %d</li>\n", (char)bootloader_timestamp);
-					html_out+=buffer;
+					sprintf(_buffer, "<li>build_datetime: %d</li>\n", (char)bootloader_timestamp);
+					html_out+=_buffer;
 
 					html_out+="</ul>\n";
+
+					sprintf(_buffer, "stack_size = %d<br>\n", (int)YodaG2HttpServer::_thread_http->stack_size());
+					html_out+=_buffer;
+					sprintf(_buffer, "free_stack = %d<br>\n", (int)YodaG2HttpServer::_thread_http->free_stack());
+					html_out+=_buffer;
+					sprintf(_buffer, "used_stack = %d<br>\n", (int)YodaG2HttpServer::_thread_http->used_stack());
+					html_out+=_buffer;
+					sprintf(_buffer, "max_stack = %d<br>\n", (int)YodaG2HttpServer::_thread_http->max_stack());
+					html_out+=_buffer;
 
 					html_out+="</body></html>";
 
@@ -168,7 +186,7 @@ void YodaG2HttpServer::thread_http() {
 				/************************************************
 				 * FAVICON
 				 ************************************************/
-				} else if(strncmp(html_in, "GET /favicon.ico HTTP/", 22) == 0){
+				} else if(strncmp(_html_in, "GET /favicon.ico HTTP/", 22) == 0){
 
 					ByzanceLogger::info("http: requesting favicon\n");
 
@@ -177,7 +195,7 @@ void YodaG2HttpServer::thread_http() {
 				/************************************************
 				 * CONFIG
 				 ************************************************/
-				} else if(strncmp(html_in, "GET /settings HTTP/", 17) == 0){
+				} else if(strncmp(_html_in, "GET /settings HTTP/", 17) == 0){
 
 					ByzanceLogger::info("http: requesting config\n");
 
@@ -187,66 +205,66 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<h1>Settings</h1>";
 					html_out+="List of settings:";
 					html_out+="<ul>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &_buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
 					html_out+="<li>normal_mqtt_hostname=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 					html_out+="<li>normal_mqtt_port=";
-					sprintf(buffer, "%d", (int)tmp32);
-					html_out+=buffer;
+					sprintf(_buffer, "%d", (int)tmp32);
+					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, &buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, &_buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
 					html_out+="<li>backup_mqtt_hostname=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
 					html_out+="<li>backup_mqtt_port=";
-					sprintf(buffer, "%d", (int)tmp32);
-					html_out+=buffer;
+					sprintf(_buffer, "%d", (int)tmp32);
+					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &_buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
 					html_out+="<li>normal_mqtt_username=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &_buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
 					html_out+="<li>normal_mqtt_password=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, &buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, &_buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
 					html_out+="<li>backup_mqtt_username=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &_buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
 					html_out+="<li>backup_mqtt_password=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &buffer, EXTMEM_SIZEOF_WIFI_SSID);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &_buffer, EXTMEM_SIZEOF_WIFI_SSID);
 					html_out+="<li>wifi_ssid=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &_buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
 					html_out+="<li>wifi_username=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &_buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 					html_out+="<li>wifi_password=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
 					html_out+="<li>bootloader_report=";
-					sprintf(buffer, "%d", (int)tmp32);
-					html_out+=buffer;
+					sprintf(_buffer, "%d", (int)tmp32);
+					html_out+=_buffer;
 					html_out+="</li>\n";
 					char mac_addr[64];
 					get_mac_address(mac_addr);
 					html_out+="<li>mac_address=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
 					uint32_t autobackup = 0;
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 					html_out+="<li>autobackup=";
-					html_out+=buffer;
+					html_out+=_buffer;
 					html_out+="</li>\n";
 					html_out+="</ul>\n";
 					html_out+="</body></html>";
@@ -256,7 +274,7 @@ void YodaG2HttpServer::thread_http() {
 				/************************************************
 				 * DEVICES
 				 ************************************************/
-				} else if(strncmp(html_in, "GET /devices HTTP/", 18) == 0){
+				} else if(strncmp(_html_in, "GET /devices HTTP/", 18) == 0){
 
 					ByzanceLogger::info("http: requesting devices\n");
 
@@ -276,8 +294,8 @@ void YodaG2HttpServer::thread_http() {
 						// vypise ulozene zarizeni z extmem
 						for(uint32_t i = 0; i<cnt; i++){
 							_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-							sprintf(buffer, "<li>%s, itf=%d, saved=%d, state=%d, timeout_cnt = %d</li>\n", tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
-							html_out+=buffer;
+							sprintf(_buffer, "<li>%s, itf=%d, saved=%d, state=%d, timeout_cnt = %d</li>\n", tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+							html_out+=_buffer;
 						}
 						html_out+="</ol>";
 					}
@@ -289,7 +307,7 @@ void YodaG2HttpServer::thread_http() {
 				/************************************************
 				 * INPUTS
 				 ************************************************/
-				} else if(strncmp(html_in, "GET /inputs HTTP/", 17) == 0){
+				} else if(strncmp(_html_in, "GET /inputs HTTP/", 17) == 0){
 
 					ByzanceLogger::info("http: requesting inputs\n");
 
@@ -300,12 +318,12 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<h2>Digital</h2>";
 
 					if(ByzanceCore::_digitalInputs->size()){
-						sprintf(buffer, "There are %d registered digital inputs:\n", ByzanceCore::_digitalInputs->size());
-						html_out+=buffer;
+						sprintf(_buffer, "There are %d registered digital inputs:\n", ByzanceCore::_digitalInputs->size());
+						html_out+=_buffer;
 						html_out+="<ol start=\"0\">";
 	                    for(unsigned int i=0; i<ByzanceCore::_digitalInputs->size(); i++) {
-	                        sprintf(buffer, "<li>Digital input: %s, value = %d</li>\n", (*ByzanceCore::_digitalInputs)[i].get_name(), (*ByzanceCore::_digitalInputs)[i].get_last_value());
-	                        html_out+=buffer;
+	                        sprintf(_buffer, "<li>Digital input: %s, value = %d</li>\n", (*ByzanceCore::_digitalInputs)[i].get_name(), (*ByzanceCore::_digitalInputs)[i].get_last_value());
+	                        html_out+=_buffer;
 	                    }
 	                    html_out+="</ol>";
 					} else {
@@ -314,12 +332,12 @@ void YodaG2HttpServer::thread_http() {
 
 					html_out+="<h2>Analog</h2>";
 					if(ByzanceCore::_analogInputs->size()){
-						sprintf(buffer, "There are %d registered analog inputs:\n", ByzanceCore::_analogInputs->size());
-						html_out+=buffer;
+						sprintf(_buffer, "There are %d registered analog inputs:\n", ByzanceCore::_analogInputs->size());
+						html_out+=_buffer;
 						html_out+="<ol start=\"0\">";
 	                    for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); i++) {
-	                    	sprintf(buffer, "<li>Analog input: %s, value = %f</li>\n", (*ByzanceCore::_analogInputs)[i].getName(), (*ByzanceCore::_analogInputs)[i].getLastValue());
-	                        html_out+=buffer;
+	                    	sprintf(_buffer, "<li>Analog input: %s, value = %f</li>\n", (*ByzanceCore::_analogInputs)[i].getName(), (*ByzanceCore::_analogInputs)[i].getLastValue());
+	                        html_out+=_buffer;
 	                    }
 	                    html_out+="</ol>";
 					} else {
@@ -328,12 +346,12 @@ void YodaG2HttpServer::thread_http() {
 
 					html_out+="<h2>Message</h2>";
 					if(ByzanceCore::_messageInputs->size()){
-						sprintf(buffer, "There are %d registered message inputs:\n", ByzanceCore::_messageInputs->size());
-						html_out+=buffer;
+						sprintf(_buffer, "There are %d registered message inputs:\n", ByzanceCore::_messageInputs->size());
+						html_out+=_buffer;
 						html_out+="<ol start=\"0\">";
 	                    for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); i++) {
-	                        sprintf(buffer, "<li>Message input: %s</li>\n", (*ByzanceCore::_messageInputs)[i].get_name());
-	                        html_out+=buffer;
+	                        sprintf(_buffer, "<li>Message input: %s</li>\n", (*ByzanceCore::_messageInputs)[i].get_name());
+	                        html_out+=_buffer;
 	                    }
 	                    html_out+="</ol>";
 					} else {
@@ -347,7 +365,7 @@ void YodaG2HttpServer::thread_http() {
 				/************************************************
 				 * WIFI - webpage
 				 ************************************************/
-				} else if(strncmp(html_in, "GET /wifi HTTP/", 15) == 0){
+				} else if(strncmp(_html_in, "GET /wifi HTTP/", 15) == 0){
 
 					ByzanceLogger::info("http: requesting wifi\n");
 
@@ -370,7 +388,7 @@ void YodaG2HttpServer::thread_http() {
 				/************************************************
 				 * WIFI - form handling
 				 ************************************************/
-				} else if(strncmp(html_in, "POST /wifi HTTP/", 16) == 0){
+				} else if(strncmp(_html_in, "POST /wifi HTTP/", 16) == 0){
 
 					ByzanceLogger::info("http: handling wifi form\n");
 
@@ -405,14 +423,11 @@ void YodaG2HttpServer::thread_http() {
 
 void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
 
-	// todo: taky by to mohl byt string
-    char header[256];
-
     if(code==HTTP_200_OK){
-    	sprintf(header, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", data.length());
+    	sprintf(_header, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", data.length());
     } else if (code==HTTP_404_NOT_FOUND){
     	// vyrobim hlavicku
-    	sprintf(header, "HTTP/1.1 404 Not Found\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", data.length());
+    	sprintf(_header, "HTTP/1.1 404 Not Found\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", data.length());
     } else {
     	return;
     }
@@ -420,11 +435,11 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     ByzanceLogger::debug("***********************************************************\n");
 
     // vypisu si velikost hlavicky
-    ByzanceLogger::debug("http: response HEADER = %d bytes\n", strlen(header));
-    ByzanceLogger::debug("http: header data = %s", header);
+    ByzanceLogger::debug("http: response HEADER = %d bytes\n", strlen(_header));
+    ByzanceLogger::debug("http: header data = %s", _header);
 
 	// poslu hlavicku
-    _http_socket->send(header, strlen(header));
+    _http_socket->send(_header, strlen(_header));
 
 	// vypisu si velikost odpovedi, pokud nejaka je
     if(data.length()){
