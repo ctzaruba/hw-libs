@@ -2,7 +2,7 @@
 #define BYZANCE_JSON_H
 
 #include "mbed.h"
-#include "ByzanceConfig.h"
+#include "byzance_config.h"
 #include "MqttBuffer.h"
 #include "picojson.h"
 #include "ByzanceLogger.h"

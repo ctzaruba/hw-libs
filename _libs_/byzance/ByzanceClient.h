@@ -11,7 +11,7 @@
 #include "ExtMem.h"
 #include "extmem_config.h"
 
-#include "ByzanceConfig.h"
+#include "byzance_config.h"
 
 #include "MQTTSocket.h"
 #include "MQTTClient.h"

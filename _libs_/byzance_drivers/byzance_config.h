@@ -1,5 +1,5 @@
-#ifndef _BYZANCE_SETTINGS_H
-#define _BYZANCE_SETTINGS_H
+#ifndef _BYZANCE_CONFIG_H
+#define _BYZANCE_CONFIG_H
 
 #include "mbed.h"
 
@@ -56,4 +56,4 @@
  */
 #define CLIENT_NUMBER_OF_SEND_ATTEMPTS		10
 
-#endif /* _BYZANCE_SETTINGS_H */
+#endif /* _BYZANCE_CONFIG_H */
