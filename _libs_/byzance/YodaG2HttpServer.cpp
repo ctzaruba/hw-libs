@@ -81,10 +81,10 @@ void YodaG2HttpServer::thread_http() {
     menu+="<a href=\"/\">Root</a><br />";
     menu+="<a href=\"/version\">Version</a><br />";
     menu+="<a href=\"/threads\">Threads</a><br />";
-    menu+="<a href=\"/settings\">Settings</a><br />";
+    menu+="<a href=\"/info\">Info</a><br />";
     menu+="<a href=\"/devices\">Devices</a><br />";
     menu+="<a href=\"/inputs\">Inputs</a><br />";
-    menu+="<a href=\"/wifi\">WiFi</a><br />";
+    menu+="<a href=\"/settings\">Settings</a><br />";
 
     string html_out;
 
@@ -473,7 +473,6 @@ void YodaG2HttpServer::thread_http() {
 					html_out+=_buffer;
 					html_out+="</ul>\n";
 
-
 					html_out+="</body></html>";
 
 					send_response(HTTP_200_OK, html_out);
@@ -488,18 +487,30 @@ void YodaG2HttpServer::thread_http() {
 					send_response(HTTP_404_NOT_FOUND, html_out);
 
 				/************************************************
-				 * CONFIG
+				 * INFO
 				 ************************************************/
-				} else if(strncmp(_html_in, "GET /settings HTTP/", 17) == 0){
+				} else if(strncmp(_html_in, "GET /info HTTP/", 15) == 0){
 
-					ByzanceLogger::info("http: requesting settings\n");
+					ByzanceLogger::info("http: requesting info\n");
 
 					// vyrobim odpoved
 					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 					html_out+=menu;
-					html_out+="<h1>Settings</h1>";
+					html_out+="<h1>Info</h1>";
 
-					html_out+="List of settings:";
+					html_out+="<h2>General</h2>\n";
+					html_out+="<ul>\n";
+					char mac_addr[64];
+					get_mac_address(mac_addr);
+					html_out+="<li>mac_address=";
+					html_out+=mac_addr;
+					html_out+="</li>\n";
+					html_out+="<li>full_id=";
+					html_out+=ByzanceCore::_fullID;
+					html_out+="</li>\n";
+					html_out+="</ul>\n";
+
+					html_out+="<h2>Normal broker</h2>\n";
 					html_out+="<ul>\n";
 					YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
 					html_out+="<li>normal_mqtt_hostname=";
@@ -507,15 +518,6 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="</li>\n";
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
 					html_out+="<li>normal_mqtt_port=";
-					sprintf(_buffer, "%d", (int)tmp32);
-					html_out+=_buffer;
-					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
-					html_out+="<li>backup_mqtt_hostname=";
-					html_out+=_buffer;
-					html_out+="</li>\n";
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
-					html_out+="<li>backup_mqtt_port=";
 					sprintf(_buffer, "%d", (int)tmp32);
 					html_out+=_buffer;
 					html_out+="</li>\n";
@@ -527,6 +529,19 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<li>normal_mqtt_password=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
+					html_out+="</ul>\n";
+
+					html_out+="<h2>Backup broker</h2>\n";
+					html_out+="<ul>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+					html_out+="<li>backup_mqtt_hostname=";
+					html_out+=_buffer;
+					html_out+="</li>\n";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+					html_out+="<li>backup_mqtt_port=";
+					sprintf(_buffer, "%d", (int)tmp32);
+					html_out+=_buffer;
+					html_out+="</li>\n";
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
 					html_out+="<li>backup_mqtt_username=";
 					html_out+=_buffer;
@@ -535,6 +550,10 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<li>backup_mqtt_password=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
+					html_out+="</ul>\n";
+
+					html_out+="<h2>Wifi</h2>\n";
+					html_out+="<ul>\n";
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, _buffer, EXTMEM_SIZEOF_WIFI_SSID);
 					html_out+="<li>wifi_ssid=";
 					html_out+=_buffer;
@@ -547,21 +566,22 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<li>wifi_password=";
 					html_out+=_buffer;
 					html_out+="</li>\n";
+					html_out+="</ul>\n";
+
+					html_out+="<h2>Other</h2>\n";
+					html_out+="<ul>\n";
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
 					html_out+="<li>bootloader_report=";
 					sprintf(_buffer, "%d", (int)tmp32);
 					html_out+=_buffer;
-					html_out+="</li>\n";
-					char mac_addr[64];
-					get_mac_address(mac_addr);
-					html_out+="<li>mac_address=";
-					html_out+=mac_addr;
 					html_out+="</li>\n";
 					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
 					html_out+="<li>autobackup=";
 					sprintf(_buffer, "%d", (int)tmp32);
 					html_out+=_buffer;
 					html_out+="</li>\n";
+					html_out+="</ul>\n";
+
 					html_out+="</ul>\n";
 					html_out+="</body></html>";
 
@@ -659,34 +679,207 @@ void YodaG2HttpServer::thread_http() {
 					send_response(HTTP_200_OK, html_out);
 
 				/************************************************
-				 * WIFI - webpage
+				 * SETTINGS
 				 ************************************************/
-				} else if(strncmp(_html_in, "GET /wifi HTTP/", 15) == 0){
+				} else if(strncmp(_html_in, "GET /settings HTTP/", 19) == 0){
 
-					ByzanceLogger::info("http: requesting wifi\n");
+					ByzanceLogger::info("http: requesting settings\n");
 
 					// vyrobim odpoved
 					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 					html_out+=menu;
-					html_out+="<h1>Wifi settings:</h1>";
+					html_out+="<h1>Settings</h1>";
 
-					html_out+="<form action=\"/wifi\" method=\"post\">";
-					html_out+="<input type=\"text\" name=\"wifi_ssid\" value=\"wifi_ssid\"><br>";
-					html_out+="<input type=\"text\" name=\"wifi_user\" value=\"wifi_user\"><br>";
-					html_out+="<input type=\"text\" name=\"wifi_pass\" value=\"wifi_pass\"><br>";
+					/*
+					 * normal broker
+					 */
+					html_out+="<fieldset>";
+					html_out+="<legend>Normal broker</legend>";
+					html_out+="<form action=\"/settings-normal-broker\" method=\"post\">";
+
+					html_out+="<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<input type=\"text\" name=\"normal_broker_port\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+					sprintf(_buffer, "%d", (int)tmp32);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<input type=\"text\" name=\"normal_broker_username\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<input type=\"text\" name=\"normal_broker_password\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<br>";
 					html_out+="<input type=\"submit\" value=\"Odeslat\">";
 					html_out+="</form>";
+					html_out+="</fieldset>";
+
+					html_out+="<br>";
+
+					/*
+					 * backup broker
+					 */
+					html_out+="<fieldset>";
+					html_out+="<legend>Backup broker</legend>";
+					html_out+="<form action=\"/settings-backup-broker\" method=\"post\">";
+
+					html_out+="<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<input type=\"text\" name=\"backup_broker_port\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+					sprintf(_buffer, "%d", (int)tmp32);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<input type=\"text\" name=\"backup_broker_username\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<input type=\"text\" name=\"backup_broker_password\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<br>";
+					html_out+="<input type=\"submit\" value=\"Odeslat\">";
+					html_out+="</form>";
+					html_out+="</fieldset>";
+
+					html_out+="<br>";
+
+					/*
+					 * wifi settings
+					 */
+					html_out+="<fieldset>";
+					html_out+="<legend>Wifi settings</legend>";
+					html_out+="<form action=\"/settings-wifi\" method=\"post\">";
+
+					html_out+="<input type=\"text\" name=\"wifi_ssid\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, _buffer, EXTMEM_SIZEOF_WIFI_SSID);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<input type=\"text\" name=\"wifi_user\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, _buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<input type=\"text\" name=\"wifi_pass\" value=\"";
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, _buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+					html_out+=_buffer;
+					html_out+="\"><br>";
+
+					html_out+="<br>";
+					html_out+="<input type=\"submit\" value=\"Odeslat\">";
+					html_out+="</form>";
+					html_out+="</fieldset>";
+
+					html_out+="<br>";
+
+					/*
+					 * klikatka
+					 */
+					html_out+="<fieldset>";
+					html_out+="<legend>Other</legend>";
+					html_out+="<form action=\"/settings-other\" method=\"post\">";
+
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
+					html_out+="Bootloader report <input type=\"checkbox\" name=\"bootloader_report\" ";
+					if(tmp32){
+						html_out+="checked";
+					}
+					html_out+="><br>";
+
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
+					html_out+="Autobackup <input type=\"checkbox\" name=\"autobackup\" ";
+					if(tmp32){
+						html_out+="checked";
+					}
+					html_out+="><br>";
+
+					html_out+="<br>";
+					html_out+="<input type=\"submit\" value=\"Odeslat\">";
+					html_out+="</form>";
+					html_out+="</fieldset>";
 
 					html_out+="</body></html>";
 
 					send_response(HTTP_200_OK, html_out);
 
 				/************************************************
-				 * WIFI - form handling
+				 * SETTINGS - normal broker
 				 ************************************************/
-				} else if(strncmp(_html_in, "POST /wifi HTTP/", 16) == 0){
+				} else if(strncmp(_html_in, "POST /settings-normal-broker HTTP/", 28) == 0){
 
-					ByzanceLogger::info("http: handling wifi form\n");
+					ByzanceLogger::info("http: handling settings-normal-broker form\n");
+
+					// vyrobim odpoved
+					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+					html_out+=menu;
+					html_out+="<p>Normal broker is set. <a href=\"/settings\">Back to settings.</a></p>";
+
+					html_out+="</body></html>";
+
+					send_response(HTTP_200_OK, html_out);
+
+				/************************************************
+				 * SETTINGS - backup broker
+				 ************************************************/
+				} else if(strncmp(_html_in, "POST /settings-backup-broker HTTP/", 28) == 0){
+
+					ByzanceLogger::info("http: handling settings-backup-broker form\n");
+
+					// vyrobim odpoved
+					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+					html_out+=menu;
+					html_out+="<p>Backup broker is set. <a href=\"/settings\">Back to settings.</a></p>";
+
+					html_out+="</body></html>";
+
+					send_response(HTTP_200_OK, html_out);
+
+				/************************************************
+				 * SETTINGS - wifi form handling
+				 ************************************************/
+				} else if(strncmp(_html_in, "POST /settings-wifi HTTP/", 25) == 0){
+
+					ByzanceLogger::info("http: handling settings-wifi form\n");
+
+					// vyrobim odpoved
+					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+					html_out+=menu;
+					html_out+="<p>Wifi is set. <a href=\"/settings\">Back to settings.</a></p>";
+
+					html_out+="</body></html>";
+
+					send_response(HTTP_200_OK, html_out);
+
+				/************************************************
+				 * SETTINGS - other handling
+				 ************************************************/
+				} else if(strncmp(_html_in, "POST /settings-other HTTP/", 25) == 0){
+
+					ByzanceLogger::info("http: handling settings-other form\n");
+
+					// vyrobim odpoved
+					html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+					html_out+=menu;
+					html_out+="<p>Options are set. <a href=\"/settings\">Back to settings.</a></p>";
+
+					html_out+="</body></html>";
 
 					send_response(HTTP_200_OK, html_out);
 
