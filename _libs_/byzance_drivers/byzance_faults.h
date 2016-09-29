@@ -2,6 +2,6 @@
 #define BYZANCE_FAULTS_H
 
 #include "mbed.h"
-#include "ByzanceConfig.h"
+#include "byzance_config.h"
 
 #endif  /* BYZANCE_FAULTS_H */

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "ByzanceConfig.h"
+#include "byzance_config.h"
 
 /*
  * Used for determining FULL ID

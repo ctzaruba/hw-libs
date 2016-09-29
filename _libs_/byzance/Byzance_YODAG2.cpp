@@ -160,7 +160,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	//Thread::wait(100);
 
 	// inicilizace clienta
-	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID, _eth);
+	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID, Byzance::_eth);
 
 	// pustí se client, uvnitř má svoje vlákno
 	ByzanceClient::run();
@@ -171,7 +171,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	//Thread::wait(100);
 
 	// inicializace HTTP serveru
-	YodaG2HttpServer::init(_eth);
+	YodaG2HttpServer::init(_eth, Byzance::_extmem);
 
 	// pustí se http server, uvnitř má svoje vlákno
 	YodaG2HttpServer::run();
@@ -447,6 +447,22 @@ void Byzance::callback_new_device_found(char * pcFullID){
  */
 void Byzance::client_buffer_overflow(uint32_t code){
 	ByzanceLogger::error("byzance: client error while receiving message (code=%d)\n", code);
+}
+
+uint32_t Byzance::get_stack_size(void) {
+	return _thread_byzance->stack_size();
+}
+
+uint32_t Byzance::get_free_stack(void) {
+	return _thread_byzance->free_stack();
+}
+
+uint32_t Byzance::get_used_stack(void) {
+	return _thread_byzance->used_stack();
+}
+
+uint32_t Byzance::get_max_stack(void) {
+	return _thread_byzance->max_stack();
 }
 
 #endif

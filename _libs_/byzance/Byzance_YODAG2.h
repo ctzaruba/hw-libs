@@ -86,6 +86,11 @@ class Byzance {
     static ExtMem				*_extmem;
     static EthernetInterface	*_eth;
 
+    static uint32_t get_stack_size(void);
+    static uint32_t get_free_stack(void);
+    static uint32_t get_used_stack(void);
+    static uint32_t get_max_stack(void);
+
 protected:
 
 
@@ -107,6 +112,7 @@ protected:
     static void callback_new_device_found(char * pcFullID);
 
     static void client_buffer_overflow(uint32_t code);
+
 
 private:
     /*

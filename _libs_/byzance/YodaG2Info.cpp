@@ -75,10 +75,8 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		// determine bootloader version
 		char bootloader_version[4];
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-		sprintf(buffer, "%c%u.%u.%u", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
-		json_object_outcomming["version_core"] = picojson::value(buffer);
-
-		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
+		sprintf(buffer, "%u.%u.%u", (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+		json_object_outcomming["version"] = picojson::value(buffer);
 
 		// determine bootloader build id
 		char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];

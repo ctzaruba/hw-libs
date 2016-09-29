@@ -25,7 +25,7 @@
 #error "Unknown target in ByzanceWorker.h"
 #endif
 
-#include "ByzanceConfig.h"
+#include "byzance_config.h"
 #include "MqttBuffer.h"
 
 #include "picojson.h"

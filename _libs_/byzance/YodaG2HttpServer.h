@@ -9,6 +9,7 @@
 #include "ByzanceLogger.h"
 #include "MQTTClient.h"
 #include "extmem_config.h"
+#include "byzance_config.h"
 
 typedef enum
 {
@@ -20,9 +21,14 @@ class YodaG2HttpServer {
 
 public:
 
-	static void init(EthernetInterface* eth);
+	static void init(EthernetInterface* eth, ExtMem* extmem);
 	static void run();
 	static void stop();
+
+	static uint32_t get_stack_size(void);
+	static uint32_t get_free_stack(void);
+	static uint32_t get_used_stack(void);
+	static uint32_t get_max_stack(void);
    
 protected:
 
@@ -32,7 +38,11 @@ protected:
 	 static EthernetInterface	*_eth;
 	 static TCPSocket			*_http_socket;
 	 static TCPServer			*_http_server;
+	 static ExtMem				*_extmem;
 
+	 static char				*_html_in;
+	 static char				*_buffer;
+	 static char				*_header;
 
 	/*
 	 * Thread pointers

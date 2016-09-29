@@ -3,8 +3,9 @@
 
 typedef enum
 {
-	EXTPART_BINARY = (uint32_t)0x00000000, //0MiB
-	EXTPART_CONFIG = (uint32_t)0x00600000  //6MiB
+	EXTPART_BINARY        = (uint32_t)0x00000000,	// 0MiB; binarka, co nahral tyrion
+	EXTPART_YODA_BACKUP   = (uint32_t)0x00200000,	// 2MiB; binarka, kterou pouzije yoda jako zalozni
+	EXTPART_CONFIG        = (uint32_t)0x00600000	// 6MiB; zacatek konfiguracnich dat
 } Extpart_TypeDef;
 
 /*
@@ -108,10 +109,22 @@ Offset a velikost proměnné (v bytech) CRC normálního yoda firmware
 #define EXTMEM_SIZEOF_BINARY_CRC   (uint32_t)4
 
 /*
+Offset a velikost proměnné (v bytech) normálního yoda firmware
+*/ 
+#define EXTMEM_OFFSET_YODA_BACKUP_SIZE   (uint32_t)72
+#define EXTMEM_SIZEOF_YODA_BACKUP_SIZE   (uint32_t)4
+
+/*
+Offset a velikost proměnné (v bytech) CRC normálního yoda firmware
+*/ 
+#define EXTMEM_OFFSET_YODA_BACKUP_CRC   (uint32_t)76
+#define EXTMEM_SIZEOF_YODA_BACKUP_CRC   (uint32_t)4
+
+/*
  *
  *
  *
- * mezi adresou 68+4 a adresou 256 budou volne byty pro budouci vyuziti
+ * mezi adresou 76+4 a adresou 256 budou volne byty pro budouci vyuziti
  *
  *
  *

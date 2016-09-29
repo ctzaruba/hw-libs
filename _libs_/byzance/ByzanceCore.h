@@ -13,7 +13,7 @@
 #include "ByzanceParser.h"
 #include "ByzanceMacros.h"
 
-#include "ByzanceConfig.h"
+#include "byzance_config.h"
 
 #include "MqttBuffer.h"
 #include "ByzanceClient.h"
