@@ -54,6 +54,8 @@ void bootloader_end();
 #ifdef DEBUG_ENABLED
 void init_uart1(void);
 void pc_printf(const char* format, ...);
+void receive_char(uint8_t c);
+void set_of_commands();
 #endif
 
 /*
@@ -88,6 +90,26 @@ typedef enum
 
 BootloaderMode_TypeDef mode;
 
+char serialCmd[128];
+int	serialCmdLen = 0;
+char tmpBuffer[128];
+volatile char incommingData = 0;
+char c = 0;
+int  cCnt = 0;
+
+void receive_char(uint8_t c) {
+	if(c=='\n'){
+		serialCmdLen = cCnt;
+		cCnt = 0;
+		incommingData = 1;
+	} else if(c=='\r') {
+		// ignoruje \r
+	} else {
+		serialCmd[cCnt] = c;
+		cCnt++;
+	}
+}
+
 int main(void){
 
 	HAL_Init();
@@ -101,6 +123,10 @@ int main(void){
 	BSP_LED_Init(RED);
 	BSP_LED_Init(GREEN);
 	BSP_LED_Init(SYS);
+
+	BSP_LED_On(RED);
+	BSP_LED_Off(GREEN);
+	BSP_LED_Off(SYS);
 
 	BSP_PB_Init(BUTTON_USR);
 
@@ -119,11 +145,11 @@ int main(void){
 	pc_printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 	pc_printf("* \n");
 	pc_printf("* Welcome to Byzance DEVICE bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
-	//pc_printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	pc_printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	//static char full_id[32];
 	//get_full_id(full_id);
 	//pc_printf("* FULL ID is %s\n", full_id);
-	//pc_printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
+	pc_printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
 	#endif
 
 	/*
@@ -219,17 +245,14 @@ int main(void){
 			pc_printf("COMMANDS\n");
 			pc_printf("Now you can type serial commands.\n");
 			pc_printf("Type 'help' for help\n");
-			#endif
 
 			// serial received char interrupt attach
-	        //pc.attach(&received_char);
+	        uint8_t znak;
 
 			while(1){
 
-				pc_printf("command rezim zatim neni implementovany\n");
-				HAL_Delay(100);
+				if(HAL_UART_Receive(&huart1, &znak, 1, 10)==HAL_OK)	receive_char(znak);
 
-				/*
 		    	if(incommingData){
 
 		    		incommingData = 0;
@@ -238,8 +261,9 @@ int main(void){
 
 		    		serialCmdLen = 0;
 		    	}
-		    	*/
 		    }
+
+			#endif
 
 		}
 
@@ -386,12 +410,16 @@ int main(void){
 		bigger = program_size_new;
 	}
 
+	#ifdef DEBUG_ENABLED
 	pc_printf("* Bigger = %d\n", bigger);
+	#endif
 
 	numOfProgramPages = bigger/ADDR_FLASH_DEVICE_PAGE_SIZE;
 	if(bigger%ADDR_FLASH_DEVICE_PAGE_SIZE) numOfProgramPages++;
 
+	#ifdef DEBUG_ENABLED
 	pc_printf("* pages=%d\n", numOfProgramPages);
+	#endif
 
 	for(i=0; i<numOfProgramPages; i++){
 
@@ -408,7 +436,9 @@ int main(void){
 		IntMem::write_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
 		IntMem::write_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
+		#ifdef DEBUG_ENABLED
 		pc_printf("* page=%d swapped\n", i);
+		#endif
 
 		if(i%2){
 			BSP_LED_On(GREEN);
@@ -463,8 +493,10 @@ void bootloader_end(){
 
 	uint32_t app_data = *(uint32_t *)(APPLICATION_ADDRESS);
     if(app_data == 0xFFFFFFFF){
+		#ifdef DEBUG_ENABLED
     	pc_printf("ERROR: There is no application on address 0x%08X\n", APPLICATION_ADDRESS);
     	pc_printf("waiting...\n");
+		#endif
     	BSP_LED_Off(RED);
     	BSP_LED_Off(GREEN);
     	BSP_LED_Off(SYS);
@@ -500,7 +532,6 @@ void pc_printf(const char* format, ...){
 	vsprintf(buffer, format, arg);
 	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
 	va_end (arg);
-
 }
 #endif
 
@@ -540,6 +571,54 @@ void init_uart1(void)
 		Error_Handler();
 	}
 
+}
+#endif
+
+#ifdef DEBUG_ENABLED
+void set_of_commands(){
+
+	// help
+	if (strncmp(serialCmd, "help", 4) == 0){
+		pc_printf("*** available commands ***\n");
+		pc_printf("help\n");
+		pc_printf("get_fullid\n");
+		pc_printf("intmem_format\n");
+		pc_printf("get_list\n");
+		pc_printf("restart\n");
+		pc_printf("========================\n");
+
+	// prints device full id
+	} else if(strncmp(serialCmd, "get_fullid", 10) == 0){
+		pc_printf("fullid=not implemented yet\n");
+		pc_printf("========================\n");
+
+	// formats internal memory except of bootloader
+	} else if (strncmp(serialCmd, "intmem_format", 13) == 0){
+		pc_printf("formatting... It can take few seconds; wait until done:\n");
+		pc_printf("Not implemented yet\n");
+		pc_printf("done!\n");
+		pc_printf("========================\n");
+
+	// list of all settings
+	} else if (strncmp(serialCmd, "get_list", 4) == 0){
+		pc_printf("List of settings:\n");
+		pc_printf("Not implemented yet\n");
+		pc_printf("========================\n");
+
+	// restart
+	} else if(strncmp(serialCmd, "restart", 5) == 0){
+		pc_printf("restarting...\n");
+		pc_printf("========================\n");
+		HAL_Delay(100);
+		HAL_NVIC_SystemReset();
+
+	// unsupported command
+	} else {
+		strncpy(tmpBuffer, serialCmd, serialCmdLen);
+		tmpBuffer[serialCmdLen]=0x00; // terminační nula
+		pc_printf("Unsupported command (%s; len=%d)\n", tmpBuffer, serialCmdLen);
+		pc_printf("========================\n");
+	}
 }
 #endif
 
