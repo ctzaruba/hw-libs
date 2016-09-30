@@ -1,42 +1,11 @@
-/**
-  ******************************************************************************
-  * File Name          : main.c
-  * Description        : Main program body
-  ******************************************************************************
-  *
-  * COPYRIGHT(c) 2016 STMicroelectronics
-  *
-  * Redistribution and use in source and binary forms, with or without modification,
-  * are permitted provided that the following conditions are met:
-  *   1. Redistributions of source code must retain the above copyright notice,
-  *      this list of conditions and the following disclaimer.
-  *   2. Redistributions in binary form must reproduce the above copyright notice,
-  *      this list of conditions and the following disclaimer in the documentation
-  *      and/or other materials provided with the distribution.
-  *   3. Neither the name of STMicroelectronics nor the names of its contributors
-  *      may be used to endorse or promote products derived from this software
-  *      without specific prior written permission.
-  *
-  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
-  * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
-  * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-  * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
-  * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
-  * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
-  * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
-  * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
-  * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-  *
-  ******************************************************************************
-  */
+
 /* Includes ------------------------------------------------------------------*/
 #include "stm32f0xx_hal.h"
-#include "stm32f0xx_hal_tim.h"
+//#include "stm32f0xx_hal_tim.h"
 
 #include <string.h>
 
-UART_HandleTypeDef huart2;
+UART_HandleTypeDef huart1;
 
 TIM_HandleTypeDef TimMasterHandle;
 uint32_t PreviousVal = 0;
@@ -57,8 +26,6 @@ void Error_Handler(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 
-void timer_update_irq_handler(void);
-void timer_oc_irq_handler(void);
 
 void jump(void){
     pFunction JumpToApplication;
@@ -68,92 +35,9 @@ void jump(void){
     JumpAddress = *(__IO uint32_t*) (APPLICATION_ADDRESS + 4);
     JumpToApplication = (pFunction) JumpAddress;
 
-#ifdef NEPOUZIJEME
-    NonMaskableInt_IRQn         = -14,    /*!< 2 Non Maskable Interrupt                                        */
-    HardFault_IRQn              = -13,    /*!< 3 Cortex-M0 Hard Fault Interrupt                                */
-    SVC_IRQn                    = -5,     /*!< 11 Cortex-M0 SV Call Interrupt                                  */
-    PendSV_IRQn                 = -2,     /*!< 14 Cortex-M0 Pend SV Interrupt                                  */
-    SysTick_IRQn                = -1,     /*!< 15 Cortex-M0 System Tick Interrupt                              */
-
-  /******  STM32F0 specific Interrupt Numbers ******************************************************************/
-    WWDG_IRQn                   = 0,      /*!< Window WatchDog Interrupt                               */
-    RTC_IRQn                    = 2,      /*!< RTC Interrupt through EXTI Lines 17, 19 and 20                  */
-    FLASH_IRQn                  = 3,      /*!< FLASH global Interrupt                                          */
-    RCC_IRQn                    = 4,      /*!< RCC global Interrupt                                            */
-    EXTI0_1_IRQn                = 5,      /*!< EXTI Line 0 and 1 Interrupt                                     */
-    EXTI2_3_IRQn                = 6,      /*!< EXTI Line 2 and 3 Interrupt                                     */
-    EXTI4_15_IRQn               = 7,      /*!< EXTI Line 4 to 15 Interrupt                                     */
-    DMA1_Channel1_IRQn          = 9,      /*!< DMA1 Channel 1 Interrupt                                        */
-    DMA1_Channel2_3_IRQn        = 10,     /*!< DMA1 Channel 2 and Channel 3 Interrupt                          */
-    DMA1_Channel4_5_IRQn        = 11,     /*!< DMA1 Channel 4 and Channel 5 Interrupt                          */
-    ADC1_IRQn                   = 12,     /*!< ADC1 Interrupt                                                  */
-    TIM1_BRK_UP_TRG_COM_IRQn    = 13,     /*!< TIM1 Break, Update, Trigger and Commutation Interrupt           */
-    TIM1_CC_IRQn                = 14,     /*!< TIM1 Capture Compare Interrupt                                  */
-    TIM3_IRQn                   = 16,     /*!< TIM3 global Interrupt                                           */
-    TIM6_IRQn                   = 17,     /*!< TIM6 global Interrupt                                           */
-    TIM7_IRQn                   = 18,     /*!< TIM7 global Interrupt                                           */
-    TIM14_IRQn                  = 19,     /*!< TIM14 global Interrupt                                          */
-    TIM15_IRQn                  = 20,     /*!< TIM15 global Interrupt                                          */
-    TIM16_IRQn                  = 21,     /*!< TIM16 global Interrupt                                          */
-    TIM17_IRQn                  = 22,     /*!< TIM17 global Interrupt                                          */
-    I2C1_IRQn                   = 23,     /*!< I2C1 Event Interrupt & EXTI Line23 Interrupt (I2C1 wakeup)      */
-    I2C2_IRQn                   = 24,     /*!< I2C2 Event Interrupt                                            */
-    SPI1_IRQn                   = 25,     /*!< SPI1 global Interrupt                                           */
-    SPI2_IRQn                   = 26,     /*!< SPI2 global Interrupt                                           */
-    USART1_IRQn                 = 27,     /*!< USART1 global Interrupt & EXTI Line25 Interrupt (USART1 wakeup) */
-    USART2_IRQn                 = 28,     /*!< USART2 global Interrupt & EXTI Line26 Interrupt (USART2 wakeup) */
-    USART3_6_IRQn               = 29,     /*!< USART3 to USART6 global Interrupt                               */
-#endif
-
-	/*
-	NVIC_DisableIRQ(SysTick_IRQn);
-	NVIC_DisableIRQ(TIM1_BRK_UP_TRG_COM_IRQn);
-	NVIC_DisableIRQ(TIM1_CC_IRQn);
-	NVIC_DisableIRQ(USART1_IRQn);
-	NVIC_DisableIRQ(USART2_IRQn);
-	*/
-
-    //__disable_irq();
-
-    //SysTick->CTRL = SysTick_CTRL_CLKSOURCE_Msk | SysTick_CTRL_ENABLE_Msk;
-
-    /*
-    // REMAP VECTOR TABLE:
-    #define NVIC_RAM_VECTOR_ADDRESS   (0x20000000)  // Vectors positioned at start of RAM
-    #define NVIC_FLASH_VECTOR_ADDRESS (0x08010000)  // Initial vector position in flash
-    #define NVIC_NUM_VECTORS      45
-    int i;
-    uint32_t *old_vectors = (uint32_t *)NVIC_FLASH_VECTOR_ADDRESS;
-    for (i = 0; i < NVIC_NUM_VECTORS; i++) {
-        *((uint32_t *)(NVIC_RAM_VECTOR_ADDRESS + (i*4))) = old_vectors[i];
-    }
-    SYSCFG->CFGR1 |= SYSCFG_CFGR1_MEM_MODE; // Embedded SRAM mapped at 0x00000000
-    */
-
     // Initialize user application's Stack Pointer
     __set_MSP(*(__IO uint32_t*) APPLICATION_ADDRESS);
 
-    /*
-     * pokud tu vypnu interrupty
-     * nenabehne druha aplikace !!!
-     */
-
-
-
-
-    /*
-	NVIC_DisableIRQ(RCC_IRQn);
-	NVIC_DisableIRQ(TIM1_BRK_TIM9_IRQn);
-	NVIC_DisableIRQ(TIM1_UP_TIM10_IRQn);
-	NVIC_DisableIRQ(TIM1_TRG_COM_TIM11_IRQn);
-	NVIC_DisableIRQ(TIM1_CC_IRQn);
-	NVIC_DisableIRQ(TIM2_IRQn);
-	NVIC_DisableIRQ(TIM3_IRQn);
-	NVIC_DisableIRQ(TIM4_IRQn);
-	NVIC_DisableIRQ(TIM5_IRQn);
-	NVIC_DisableIRQ(TIM6_DAC_IRQn);
-	NVIC_DisableIRQ(TIM7_IRQn);
-	*/
 
     JumpToApplication();
 }
@@ -183,7 +67,7 @@ int main(void){
 
 	HAL_Delay(100);
 	sprintf(buffer, "Test bootloaderu\n");
-	HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 200);
+	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
 	HAL_Delay(100);
 
 	jump();
@@ -194,7 +78,7 @@ int main(void){
 		HAL_Delay(250);
 		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_RESET);
 		HAL_Delay(250);
-		HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 200);
+		HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
 	}
 }
 
@@ -204,17 +88,31 @@ int main(void){
 static void MX_USART2_UART_Init(void)
 {
 
-  huart2.Instance = USART1;		// RS485 = USART2, debug = USART1
-  huart2.Init.BaudRate = 115200  ;
-  huart2.Init.WordLength = UART_WORDLENGTH_8B;
-  huart2.Init.StopBits = UART_STOPBITS_1;
-  huart2.Init.Parity = UART_PARITY_NONE;
-  huart2.Init.Mode = UART_MODE_TX_RX;
-  huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart2.Init.OverSampling = UART_OVERSAMPLING_16;
-  huart2.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
-  huart2.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
-  if (HAL_UART_Init(&huart2) != HAL_OK)
+    __HAL_RCC_USART1_CLK_ENABLE();
+
+    /**USART1 GPIO Configuration
+    PA9     ------> USART1_TX
+    PA10     ------> USART1_RX
+    */
+    GPIO_InitTypeDef GPIO_InitStruct;
+    GPIO_InitStruct.Pin = GPIO_PIN_9|GPIO_PIN_10;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_PULLUP;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF1_USART1;
+    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  huart1.Instance = USART1;		// RS485 = USART2, debug = USART1
+  huart1.Init.BaudRate = 115200;
+  huart1.Init.WordLength = UART_WORDLENGTH_8B;
+  huart1.Init.StopBits = UART_STOPBITS_1;
+  huart1.Init.Parity = UART_PARITY_NONE;
+  huart1.Init.Mode = UART_MODE_TX_RX;
+  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+  huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
+  huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+  if (HAL_UART_Init(&huart1) != HAL_OK)
   {
     Error_Handler();
   }
@@ -262,26 +160,6 @@ void Error_Handler(void)
 
 #define HAL_TICK_DELAY (1000) // 1 ms
 
-
-#ifdef KUS_HOVNA_0
-//void us_ticker_irq_handler_internal(struct tc_module* us_tc_module);
-
-void us_ticker_irq_handler_internal(struct tc_module* us_tc_module)
-{
-	/*
-    uint32_t status_flags;
-
-    // Clear TC capture overflow and TC count overflow
-    status_flags = TC_STATUS_CAPTURE_OVERFLOW | TC_STATUS_COUNT_OVERFLOW;
-    tc_clear_status(&us_ticker_module, status_flags);
-
-    us_ticker_irq_handler();
-    */
-}
-#endif
-
-void set_compare(uint16_t count);
-
 void set_compare(uint16_t count) {
     TimMasterHandle.Instance = TIM_MST;
 
@@ -290,9 +168,6 @@ void set_compare(uint16_t count) {
     // Enable IT
     __HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_CC1);
 }
-
-
-
 
 volatile uint32_t SlaveCounter;
 volatile uint32_t oc_int_part;
@@ -446,13 +321,3 @@ void HAL_ResumeTick(void)
 	// Enable HAL tick and us_ticker update interrupts (used for 32 bit counter)
 	__HAL_TIM_ENABLE_IT(&TimMasterHandle, (TIM_IT_CC2 | TIM_IT_UPDATE));
 }
-
-/**
-  * @}
-  */ 
-
-/**
-  * @}
-*/ 
-
-/************************ (C) COPYRIGHT STMicroelectronics *****END OF FILE****/
