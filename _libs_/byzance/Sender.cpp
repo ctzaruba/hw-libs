@@ -16,11 +16,6 @@ Sender::Sender(ExtMem * ext_mem){
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 
-	/*
-	_plus_rs485->attach_dev_list(_p_dev_list);
-	_plus_nrf->attach_dev_list(_p_dev_list);
-	*/
-
 	_plus_rs485->attach_ext_mem(ext_mem);
 	_plus_nrf->attach_ext_mem(ext_mem);
 #endif
@@ -84,7 +79,7 @@ Sender::Sender(ExtMem * ext_mem){
 
 
 void Sender::init(void){
-	_thread_sender = new Thread(osPriorityHigh, 2048);
+	_thread_sender = new Thread(osPriorityHigh, 3048);
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -167,16 +162,16 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id){
+uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type){
 	ItfEnum_TypeDef		msg_itf;
 
 	msg_itf = _p_dev_list->get_itf(_p_dev_list->get_full_id(short_id));
 
 	SENDER("[Sender:send_bin] short_id=0x%04X, binary_len=%d, msg_itf=%s (%d)\n", short_id, binary_len, msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 	if(msg_itf == ITF_RS485){
-		return _plus_rs485->send_bin(binary_len, short_id);
+		return _plus_rs485->send_bin(binary_len, short_id, binary_type);
 	}else if(msg_itf == ITF_NRF){
-		return _plus_nrf->send_bin(binary_len, short_id);
+		return _plus_nrf->send_bin(binary_len, short_id, binary_type);
 	}
 	return 1;	// Nezdarilo se.
 }
@@ -485,7 +480,6 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 }
 
 
-
 void Sender::byzance_callback_tx_finished(void){
 		_byzance_callback_tx_finished.call();
 	}
@@ -522,8 +516,14 @@ void Sender::byzance_callback_connection_change(int16_t param){
 		_byzance_callback_connection_change.call(param);
 	}
 
-void Sender::byzance_callback_binary_transfered(void){
-		_byzance_callback_binary_transfered.call();
+void Sender::byzance_callback_binary_transfered(uint8_t value, uint32_t size){
+		SENDER("********************************************\n");
+		SENDER("stack size = %d\n", _thread_sender->stack_size());
+		SENDER("free stack = %d\n", _thread_sender->free_stack());
+		SENDER("used stack = %d\n", _thread_sender->used_stack());
+		SENDER("max stack = %d\n", _thread_sender->max_stack());
+		SENDER("********************************************\n");
+		_byzance_callback_binary_transfered.call(value, size);
 	}
 #endif
 

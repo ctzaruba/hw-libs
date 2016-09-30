@@ -34,35 +34,35 @@
 
 // Struktura pro prenos binarky
 typedef struct BinDevStruct{
-	uint8_t 					pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
-	uint8_t 					pcPageTemp[DATA_RX_SIZE_BUFF + 10];
-	uint32_t 					uiOffset;
-	uint32_t 					uiRewrite;
-	Callback<void(void)> 		_sender_callback_binary_transfered;
+	uint32_t 							uiRewrite;
+	uint8_t 							pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
+	uint8_t 							pcPageTemp[DATA_RX_SIZE_BUFF + 10];
+	uint32_t							uiOffset;
+	Callback<void(uint8_t, uint32_t)> 	_sender_callback_binary_transfered;
 }BinDevStructTypeDef;
 
 
 // Struktura pro vymenu ID zarizei
 typedef struct IDStruct{
-	uint32_t				uiRepeatCntr;
-	int8_t 					ucLastState;
-	int32_t					lTime;
-	int32_t					lTimeEnum;
-	int32_t 				lTimeTempShortId;
-	uint8_t 				pcID[45];
-	int16_t					sShortID;
-	volatile uint8_t		temp_short_id_valid;
-	volatile uint8_t		ucExchangeComplete;
-	volatile uint8_t		uc_yoda_send_last_msg;
-	volatile uint8_t		uc_yoda_nechci_enumeraci;
+	uint32_t							uiRepeatCntr;
+	int8_t 								ucLastState;
+	int32_t								lTime;
+	int32_t								lTimeEnum;
+	int32_t 							lTimeTempShortId;
+	uint8_t 							pcID[45];
+	int16_t								sShortID;
+	volatile uint8_t					temp_short_id_valid;
+	volatile uint8_t					ucExchangeComplete;
+	volatile uint8_t					uc_yoda_send_last_msg;
+	volatile uint8_t					uc_yoda_nechci_enumeraci;
 
-	volatile uint8_t		uc_device_part;
-	volatile uint8_t		uc_yoda_part;
+	volatile uint8_t					uc_device_part;
+	volatile uint8_t					uc_yoda_part;
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	Callback<void(char*)> 		_sender_callback_new_device_found;
+	Callback<void(char*)> 				_sender_callback_new_device_found;
 #else
-	Callback<void(int16_t)> 	_sender_callback_connection_change;
+	Callback<void(int16_t)> 			_sender_callback_connection_change;
 #endif
 }IDStructTypeDef;
 
@@ -187,8 +187,8 @@ public:
 		_bus->attach_ext_mem(ext_mem);
 	}
 
-	uint8_t send_bin(uint32_t binary_len, int16_t short_id){
-		return _bus->send_bin(binary_len, short_id);
+	uint8_t send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type){
+		return _bus->send_bin(binary_len, short_id, binary_type);
 	}
 #else
 	void attach_int_mem(IntMem * int_mem){
@@ -263,9 +263,9 @@ public:
 				_sender_callback_rx_finished.call(device_short_id);
 				break;
 
-			case TYPE_BINARY:
-				binary_transfer_part(_p_bin_dev);
-				binary_transfer_finished(_p_bin_dev);
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
+				binary_transfer_part();
+				binary_transfer_finished((uint8_t) ucType, get_received_data_len());
 				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 
@@ -287,6 +287,7 @@ public:
 				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 		}
+    	BUSDBG("[RX] VYSKOCIM 3.\n");
 	}
 
 
@@ -296,8 +297,11 @@ public:
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
 		switch (ucType) {
 			// Bezna data, obsluhu necham na uzivateli (callback + mazani flagu).
-			case TYPE_USER_DATA: case TYPE_BINARY:
+			case TYPE_USER_DATA:
 				_sender_callback_tx_finished.call();
+				break;
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
+				_sender_callback_tx_finished.call();	// todo co s tim tady?
 				break;
 
 			case TYPE_EXCHANGE_ID:
@@ -324,7 +328,7 @@ public:
 				_sender_callback_tx_long_data.call();
 				break;
 
-			case TYPE_BINARY:
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
 				PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
@@ -349,9 +353,9 @@ public:
 				_sender_callback_tx_long_part.call();
 				break;
 
-			case TYPE_BINARY:
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
 				PROT_PLUS("   [TYPE_BINARY]\n");
-				binary_transfer_part(_p_bin_dev);
+				binary_transfer_part();
 				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 
@@ -384,7 +388,7 @@ public:
 				_sender_callback_tx_failed.call(TX_ERR_BASE_LVL, device_dead, device_short_id);
 				break;
 
-			case TYPE_BINARY:
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
 				PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
@@ -441,7 +445,7 @@ public:
 
 
 	template<typename Tloc>
-	void attach_sender_callback_binary_transfered(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_sender_callback_binary_transfered(Tloc *object, void (Tloc::*member)(uint8_t, uint32_t)) {
 		_p_bin_dev->_sender_callback_binary_transfered.attach(object, member);
 	}
 
@@ -893,15 +897,20 @@ public:
 	 * Yoda toto nevyuziva.
 	 * @param Pointer na strukturu s daty k prenosu binarky.
 	 */
-	void binary_transfer_finished(BinDevStruct *psBD){
-		BYZANCE_UNUSED_ARG(psBD);
+	void binary_transfer_finished(uint8_t value, uint32_t size){
+		BYZANCE_UNUSED_ARG(_p_bin_dev);
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 
-		PROT_PLUS("[binary_transfer_finished] zapisuji posledni cast, volam callback\n");
-		_int_mem->write_data(INTPART_BACKUP_FIRMWARE, psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, psBD->uiOffset - psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-		_p_bin_dev->_sender_callback_binary_transfered.call();
+		PROT_PLUS("[binary_transfer_finished] zapisuji posledni cast, volam callback (bin_size=%dB)\n", _p_bin_dev->uiOffset);
+		PROT_PLUS("[binary_transfer_finished] adress=0x%08X, offset=0x%08X, size=%d, uiRewrite=%d\n", INTPART_BACKUP_FIRMWARE,  _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiOffset - _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE,  _p_bin_dev->uiRewrite);
+
+		char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)_p_bin_dev->pcPage, _p_bin_dev->uiOffset - _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+
+		//PROT_PLUS("[binary_transfer_finished] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
+		_p_bin_dev->_sender_callback_binary_transfered.call(value, _p_bin_dev->uiOffset);
 #endif
 	}
+
 
 
 	/**
@@ -909,41 +918,35 @@ public:
 	 * Yoda toto nevyuziva.
 	 * @param Pointer na strukturu s daty k prenosu binarky.
 	 */
-	void binary_transfer_part(BinDevStruct *psBD){
-		BYZANCE_UNUSED_ARG(psBD);
+	void binary_transfer_part(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-
-
-		PROT_PLUS("Received (%dB):\n",  _bus->template get_base()->get_rx_data_len());
-		/*for(uint32_t i = 0; i < _bus->template _protocol->sItf.ulRxDataLen; i++){
-			PROT_PLUS("%c,", _bus->template _protocol->sItf.pucRxData[i]);
+		/*PROT_PLUS("Received (%dB):\n",  _bus->template get_base()->get_rx_data_len());
+		for(uint32_t i = 0; i < 24; i++){
+			PROT_PLUS("%c,",  _bus->template get_base()->get_rx_data()[i]);
 		}
 		PROT_PLUS("\n");*/
 
-
-		//PROT_PLUS("Last: %c, %c, %c, New: %c, %c, %c\n", *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 3),*(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 2), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite) - 1), *(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _bus->template _protocol->sItf.pucRxData[0], _bus->template _protocol->sItf.pucRxData[1], _bus->template _protocol->sItf.pucRxData[2]);
-		//memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _bus->template _protocol->sItf.pucRxData, _bus->template _protocol->sItf.ulRxDataLen);
-
-		memcpy((void*)(psBD->pcPage + (psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite)), _bus->template get_base()->get_rx_data(), _bus->template get_base()->get_rx_data_len());
-
-		psBD->uiOffset += _bus->template get_base()->get_rx_data_len();	// Tolik Bytu mam v bufferu
+		// Prevezmu data a nakopiruju si je do bufferu.
+		memcpy((void*)(_p_bin_dev->pcPage + (_p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite)), _bus->template get_base()->get_rx_data(), _bus->template get_base()->get_rx_data_len());
+		_p_bin_dev->uiOffset += _bus->template get_base()->get_rx_data_len();	// Tolik Bytu mam v bufferu
 
 
+		PROT_PLUS("[binary_transfer_part] offset=%d, uiRewrite=%d\n", _p_bin_dev->uiOffset, _p_bin_dev->uiRewrite);
+		if((_p_bin_dev->uiRewrite != (_p_bin_dev->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
+			_p_bin_dev->uiRewrite = _p_bin_dev->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
+			PROT_PLUS("[binary_transfer_part] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", INTPART_BACKUP_FIRMWARE, (_p_bin_dev->uiRewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiRewrite);
 
-		PROT_PLUS("[binary_transfer_part] offset=%d, uiRewrite=%d\n", psBD->uiOffset, psBD->uiRewrite);
-		if((psBD->uiRewrite != (psBD->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
-			psBD->uiRewrite = psBD->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE;
-
-			_int_mem->write_data(INTPART_BACKUP_FIRMWARE, (psBD->uiRewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (void *)psBD->pcPage, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (_p_bin_dev->uiRewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)_p_bin_dev->pcPage, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			PROT_PLUS("[binary_transfer_part] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
 			// Prekopiruju si zbytek bokem
-			memcpy((void*)(psBD->pcPageTemp), (void*)(psBD->pcPage + ADDR_FLASH_DEVICE_PAGE_SIZE), psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
+			memcpy((uint8_t*)(_p_bin_dev->pcPageTemp), (uint8_t*)(_p_bin_dev->pcPage + ADDR_FLASH_DEVICE_PAGE_SIZE), _p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite);
 
 			// Vratim na ZACATEK zpatky do hlavniho bufferu
-			memcpy((void*)(psBD->pcPage), (void*)(psBD->pcPageTemp), psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
+			memcpy((uint8_t*)(_p_bin_dev->pcPage), (uint8_t*)(_p_bin_dev->pcPageTemp), _p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite);
 
-			PROT_PLUS("[binary_transfer_part] start_addr=%d, copy %dB\n", psBD->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, psBD->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * psBD->uiRewrite);
+			// PROT_PLUS("[binary_transfer_part] uiRewrite=%d, ADDR_FLASH_DEVICE_PAGE_SIZE=%d, start_addr=0x%08X, copy %dB\n", _p_bin_dev->uiRewrite, ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite);
 		}
 #endif
 	}
