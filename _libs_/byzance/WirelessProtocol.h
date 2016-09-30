@@ -38,7 +38,7 @@ public:
 	void send_pckt(uint8_t * data, uint16_t data_len);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id);
+	uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type);
 	void attach_ext_mem(ExtMem * extmem);
 #endif
 

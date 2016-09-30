@@ -47,8 +47,8 @@
 		 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 		 */
 	#if defined(TARGET_BYZANCE_YODAG2)
-		uint8_t WirelessProtocol::send_bin(uint32_t bin_len, int16_t dest_short_id){
-	    	return _protocol->send_bin(bin_len, dest_short_id);
+		uint8_t WirelessProtocol::send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type){
+	    	return _protocol->send_bin(bin_len, dest_short_id, binary_type);
 	    }
 
 		void WirelessProtocol::attach_ext_mem(ExtMem * extmem){

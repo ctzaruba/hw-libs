@@ -60,10 +60,10 @@
 
 enum DataTypes {
 	TYPE_USER_DATA = 0,
-	TYPE_BINARY_FW,
-	TYPE_BINARY_BOOT,
 	TYPE_EXCHANGE_ID,
 	TYPE_EXCHANGE_FORCE,
+	TYPE_BINARY_FW,
+	TYPE_BINARY_BOOT,
 	TYPE_ERROR_STATE
 };
 
@@ -90,7 +90,7 @@ enum OverflowCodes {
 
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
-#define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
+#define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					1

@@ -49,10 +49,11 @@ public:
 
     static void attach_connection_change(void (*function)(int16_t));
 
-protected:
 
-    static Thread		*_thread_byzance;
+
+protected:
     static IntMem		*_int_mem;
+    static Thread		*_thread_byzance;
 
     /*
      * Příchozí a odchozí buffery pro Viktorův protokol
@@ -67,7 +68,7 @@ protected:
     static void callback_overflow(uint8_t type);
     static void callback_tx_failed(uint8_t type, message_struct * msg);
     static void callback_connection_change(int16_t value);
-    static void callback_binary_transfered(void);
+    static void callback_binary_transfered(uint8_t value, uint32_t size);
 
 
 private:

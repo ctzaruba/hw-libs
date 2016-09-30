@@ -25,6 +25,8 @@
 #endif
 
 
+//#define PRTCLDBG_FW
+
 
 // Struktura pro data vyuzivana v ramci jednoho packetu
 typedef struct PcktStruct{
@@ -182,12 +184,6 @@ class ProtocolBase {
 			// Vychozi buffer, se kterym pracuje SerialPckt/WrlsPkct
 			_bus->template sPckt.NewBuffPtrISR = &_bus->template sPckt.NewBuff[0];
 
-
-
-
-			/*sData.ucCmdProc = 0;
-			sData.pucCmdData = NULL;
-			sData.ulCmdLength = 0;*/
 			sData.ulBinOffset = 0;
 			sData.uc_demaged_cntr = 0;
 
@@ -206,7 +202,6 @@ class ProtocolBase {
 
 
 			_ready = true;	// Pripraveno na odesilani dat.
-			// BUSDBG("_ready y 1\n");
 			IO_CLEAN(ioclean = new DigitalOut(X03, 0);)	// Debug pin
 			IO_BASE_LVL(iotxactiv = new DigitalOut(X03, 0);)    // Debug pin
 			IO_BASE_LVL(iosenddata = new DigitalOut(X02, 0);)    // Debug pin
@@ -293,15 +288,20 @@ class ProtocolBase {
 		 * @param usShortID		Short ID device kam ma byt binarka dorucena.
 		 */
 #if defined(TARGET_BYZANCE_YODAG2)
-		uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id){
+		uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type){
+			if(!((binary_type == TYPE_BINARY_FW) || (binary_type == TYPE_BINARY_BOOT))){
+				BUSDBG("Nevalidny datovy typ pri prenosu binarky.\n");
+				return 2;
+			}
+
 #ifdef PRTCLDBG_FW
 			static uint8_t test_data[2500];
 
 			create_dummy_data_loc(test_data, 2500);
 			BUSDBG("Dummy generated.\n");
 
-			_extmem->write_data(EXTPART_DEVICE_FIRMWARE, 0, test_data, 2500);
-			wait_ms(500);
+			_extmem->write_data(EXTPART_BINARY, 0, test_data, 2500);
+			wait_ms(50);
 			BUSDBG("Dummy wrote %c, %c, %c, %c, %c.\n",test_data[0], test_data[1], test_data[2], test_data[3], test_data[4]);
 #endif
 
@@ -325,7 +325,7 @@ class ProtocolBase {
 			}
 
 			// Predam prvni cast dat a celkovou (!) delku dat.
-			send_data(sBin.pucBin, sBin.uiBinTotalSize, dest_short_id, TYPE_BINARY, 1);
+			send_data(sBin.pucBin, sBin.uiBinTotalSize, dest_short_id, binary_type, 1);
 			return 0;
 		}
 #endif
@@ -365,59 +365,43 @@ class ProtocolBase {
 			}
 
 
-			if(data_type == TYPE_BINARY){
+			if((data_type == TYPE_BINARY_FW) || (data_type == TYPE_BINARY_BOOT)){
 				memcpy(&pucMessageData, data, BIN_BLOCK_SIZE);	// Udelam si kopii dat.
 			}else{
 				memcpy(&pucMessageData, data, data_len);	// Udelam si kopii dat.
 			}
-			/*sData.pucCmdData = pucMessageData;
-			sData.ulCmdLength = data_len;
-			sData.usCmdShortIdTx = dest_short_id;
-			sData.eCmdType = data_type;
-			sData.ucCmdBinActive = send_bin;
-
-			sData.ucCmdProc = 1;
-			IO_BASE_LVL(iosenddata->write(0);)
-			return 0;*/
-
-			//if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
-				_bus->template ucTxActive = 1;
-
-				_tout->lLastAck = (int32_t)_tout->read_ms();
-
-				_bus->template sPckt.ucWaitForAck = 0;
-				_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;
-				_bus->template sPckt.usRxAckEveryCntr = 0;
-				_bus->template sPckt.usTxAckEveryCntr = 0;
 
 
-				// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
-				if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
-					_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[1];
-				}else{
-					_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[0];
-				}
+			_bus->template ucTxActive = 1;
 
-				sData.uiTxPcktCntr = 0;
-				sData.uiTxPcktCntAll = get_pckt_cnt_all(data_len);
-				sData.ulRxDataCntr = 0;
-				sData.lLastValidAckNum = -1;
-				sData.ulBinOffset = 0;		// Nula, aby pri odesilani beznych dat (ne binarky) byla spravne posunuta adresa.
-				sData.uiTxAttemptCntr = 0;
+			_tout->lLastAck = (int32_t)_tout->read_ms();
 
-				// Prevezmu pozadavky do interni struktury.
-				sData.pucTxData = pucMessageData;
-				sData.ulTxDataLen = data_len;
-				sItf.usShortIdTx = dest_short_id;
-				sData.eType = data_type;
-				sData.ucBinActive = send_bin;
+			_bus->template sPckt.ucWaitForAck = 0;
+			_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;
+			_bus->template sPckt.usRxAckEveryCntr = 0;
+			_bus->template sPckt.usTxAckEveryCntr = 0;
 
-				//BUSDBG("[send_data_cmd] %dB, %dpckts, lLastAck=%d\n", ulLength, sData.uiTxPcktCntAll, _tout->lLastAck);
 
-			/*	return 0;
+			// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
+			if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
+				_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[1];
 			}else{
-				return 1;
-			}*/
+				_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[0];
+			}
+
+			sData.uiTxPcktCntr = 0;
+			sData.uiTxPcktCntAll = get_pckt_cnt_all(data_len);
+			sData.ulRxDataCntr = 0;
+			sData.lLastValidAckNum = -1;
+			sData.ulBinOffset = 0;		// Nula, aby pri odesilani beznych dat (ne binarky) byla spravne posunuta adresa.
+			sData.uiTxAttemptCntr = 0;
+
+			// Prevezmu pozadavky do interni struktury.
+			sData.pucTxData = pucMessageData;
+			sData.ulTxDataLen = data_len;
+			sItf.usShortIdTx = dest_short_id;
+			sData.eType = data_type;
+			sData.ucBinActive = send_bin;
 
 			return 0;
 		}
@@ -495,63 +479,6 @@ class ProtocolBase {
 		BinStructTypeDef	sBin;					// Data pro rizeni odesilani binarky.
 		uint8_t 			pucMessageData[MQTT_MAX_PACKET_SIZE];		// Buffer pro odesilanou zpravu pres protokol
 		bool				_ready;
-
-		/**
-		 * Funkce prevezme pozadavky na odesilani dat a pokud to jde, odesle je.
-		 *
-		 * Jde o to, ze funkce SendData() muze byt zavolana jeste kdyz jsou odesilana minula
-		 * data a kdybych zavolal odesilani znovu, prepsal bych si promenne pod prdeli.
-		 * Proto SendData pouze vytvori kopii pozadavku na odesilani a tato funkce skutecne odstartuje prenos.
-		 * Tato funkce vezme posledni platne pozadavky (posledni pozadavek na prenos je vykonan, ostatni zahozeny).
-		 */
-		/*inline uint8_t send_data_cmd(uint8_t * pucData, uint32_t ulLength, uint16_t usTargetShortID, DataTypes eType, uint8_t ucBin) {
-			if(sData.ucCmdProc == 0){
-				return 2;
-			}
-			sData.ucCmdProc = 0;
-			//BUSDBG("[send_data_cmd] ucTxActive=%d, ulLength=%d \n", _bus->template ucTxActive, ulLength);
-
-
-
-			if ((_bus->template ucTxActive == 0) && (ulLength != 0) && (pucData != NULL)){
-				_bus->template ucTxActive = 1;
-
-				_tout->lLastAck = (int32_t)_tout->read_ms();
-
-				_bus->template sPckt.ucWaitForAck = 0;
-				_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;
-				_bus->template sPckt.usRxAckEveryCntr = 0;
-				_bus->template sPckt.usTxAckEveryCntr = 0;
-
-
-				// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
-				if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
-					_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[1];
-				}else{
-					_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[0];
-				}
-
-				sData.uiTxPcktCntr = 0;
-				sData.uiTxPcktCntAll = get_pckt_cnt_all(ulLength);
-				sData.ulRxDataCntr = 0;
-				sData.lLastValidAckNum = -1;
-				sData.ulBinOffset = 0;		// Nula, aby pri odesilani beznych dat (ne binarky) byla spravne posunuta adresa.
-				sData.uiTxAttemptCntr = 0;
-
-				// Prevezmu pozadavky do interni struktury.
-				sData.pucTxData = pucData;
-				sData.ulTxDataLen = ulLength;
-				sItf.usShortIdTx = usTargetShortID;
-				sData.eType = eType;
-				sData.ucBinActive = ucBin;
-
-				//BUSDBG("[send_data_cmd] %dB, %dpckts, lLastAck=%d\n", ulLength, sData.uiTxPcktCntAll, _tout->lLastAck);
-
-				return 0;
-			}else{
-				return 1;
-			}
-		}*/
 
 
 
@@ -715,7 +642,7 @@ class ProtocolBase {
 
 				// Smazani packetoveho bufferu po delsi dobe necinnosti. Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
 				clear_rx_pckt_buff();
-				//BUSDBG("[RX] TIME_OUT buffery procisteny.\n");
+				// BUSDBG("[RX] TIME_OUT buffery procisteny.\n");
 			}
 
 
@@ -920,6 +847,7 @@ class ProtocolBase {
 				// BUSDBG("_ready y 7\n");
 
 				state_machine_rx_completed(1, sData.sLastDataRxId);
+				BUSDBG("[RX] VYSKOCIM 1.\n");
 			}
 		}
 

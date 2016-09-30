@@ -41,6 +41,7 @@ void Byzance::init() {
 	 */
 	Byzance::_int_mem->init();
 
+
 	/*
 	 * Init workeru
 	 */
@@ -49,7 +50,6 @@ void Byzance::init() {
 	// pri 6kB a 7kBse device zabijel, update: i na 5kB to padne
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 4096);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
-
 }
 
 
@@ -69,7 +69,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 * KOMUNIKACNI PROTOCOL
 	 */
 	ByzanceCore::_sender = new Sender(NULL);
-	ByzanceCore::_sender->attach_int_mem(_int_mem);
+	ByzanceCore::_sender->attach_int_mem(Byzance::_int_mem);
 
 	ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
 	ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
@@ -147,15 +147,7 @@ void Byzance::callback_rx_long_data(void){
 }
 
 void Byzance::callback_rx_long_part(void){
-	/*BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n", _pBus->get_rx_data_len());
-
-	for(uint16_t i = 0; i < _pBus->get_rx_data_len(); i++){
-		BUSDBG_CB((const char*)"%c,", _pBus->get_rx_data()[i]);
-	}
-	BUSDBG_CB((const char*)"%\n");
-
-	// Smazu flag, tzn. data jsem si vyzvedl.
-	_pBus->clear_rx_flag();*/
+	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n");
 }
 
 void Byzance::callback_overflow(uint8_t type){
@@ -213,25 +205,36 @@ void Byzance::callback_connection_change(int16_t short_id){
 	BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = 0x%04X\n", short_id);
 }
 
-void Byzance::callback_binary_transfered(void){
-	BUSDBG_CB((const char*)"***** callback_binary_transfered\nDevice restart...\n\n");
-	int32_t tmp = 1;
 
-	// Zapisu flag pro update fw pro bootlader
-	_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+void Byzance::callback_binary_transfered(uint8_t value, uint32_t size){
+	BUSDBG_CB((const char*)"***** callback_binary_transfered\nType=%s (%d), size=%d\n", value == TYPE_BINARY_BOOT ? "TYPE_BINARY_BOOT" : (value == TYPE_BINARY_FW ? "TYPE_BINARY_FW" : "ERROR"), value, size);
+	int32_t tmp;
+	char pom;
 
-	for(uint8_t i = 0; i < 8; i++){
-		LedModule::set(LED_ID_RED, 1); Thread::wait(20);
-		LedModule::set(LED_ID_RED, 0); Thread::wait(100);
+
+	// Zkontroluju, jestli je volan callback s validnim parametrem
+	if(!((value == (uint8_t)TYPE_BINARY_BOOT) || (value == (uint8_t) TYPE_BINARY_FW))){
+		return;
 	}
-	NVIC_SystemReset();
+
+	// Zapisu si informace o tom, co za typ firmware to je.
+	tmp = (int32_t) value;
+	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
+	if(pom != HAL_OK){
+		BUSDBG_CB("write_data A error = %d)\n", pom);
+	}
+	// Zapisu si informace o velikosti firmware
+	tmp = size;
+	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+	if(pom != HAL_OK){
+		BUSDBG_CB("write_data B error = %d)\n", pom);
+	}
+
+	BUSDBG_CB((const char*)"Uplne hotovo\n\n");
+	// Thread::wait(500);
+	// NVIC_SystemReset();
 }
 
 #endif
-
-
-
-
-
 
 

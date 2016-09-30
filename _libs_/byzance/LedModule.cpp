@@ -113,13 +113,13 @@ void LedModule::set_speed(led_id_enum led, uint16_t speed){
 uint16_t LedModule::get_speed(led_id_enum led){
 	switch(led){
 		case led_id_enum::LED_ID_RED:
-			_led_core_red->get_speed();
+			return _led_core_red->get_speed();
 			break;
 		case led_id_enum::LED_ID_GREEN:
-			_led_core_green->get_speed();
+			return _led_core_green->get_speed();
 			break;
 		case led_id_enum::LED_ID_SYS:
-			_led_core_sys->get_speed();
+			return _led_core_sys->get_speed();
 			break;
 	}
 }

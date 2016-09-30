@@ -35,7 +35,7 @@ class Sender{
 		MqttBuffer_Err_TypeDef send_msg(message_struct * msg);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-		uint8_t send_bin(uint32_t binary_len, int16_t short_id);
+		uint8_t send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type);
 		void exchange_id_force_start(void);
 #else
 		int16_t is_connected(void);
@@ -77,12 +77,12 @@ class Sender{
 		}
 
 
-		void attach_sender_callback_binary_transfered(void (*function)(void)){
+		void attach_sender_callback_binary_transfered(void (*function)(uint8_t, uint32_t)){
 			_byzance_callback_binary_transfered.attach(function);
 		}
 
 		template<typename T>
-		void attach_sender_callback_binary_transfered(T *object, void (T::*member)(void)) {
+		void attach_sender_callback_binary_transfered(T *object, void (T::*member)(uint8_t)) {
 			_byzance_callback_binary_transfered.attach(object, member);
 		}
 #endif
@@ -98,7 +98,7 @@ class Sender{
 		void byzance_callback_new_device_found(char* param);
 #else
 		void byzance_callback_connection_change(int16_t param);
-		void byzance_callback_binary_transfered(void);
+		void byzance_callback_binary_transfered(uint8_t value, uint32_t size);
 #endif
 
 		static uint32_t get_stack_size(void);
@@ -110,40 +110,40 @@ class Sender{
 
 protected:
 #if defined(TARGET_BYZANCE_YODAG2)
-		SerialProtocol						* _base_rs485;
-		WirelessProtocol					* _base_nrf;
+		SerialProtocol								* _base_rs485;
+		WirelessProtocol							* _base_nrf;
 
-		ProtocolPlus<SerialProtocol> 		* _plus_rs485;
-		ProtocolPlus<WirelessProtocol> 		* _plus_nrf;
+		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
+		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
 
-		DigitalIn							*_bus_de;
-		DevList								* _p_dev_list;
+		DigitalIn									*_bus_de;
+		DevList										* _p_dev_list;
 
-		Callback<void(char*)> 				_byzance_callback_new_device_found;
+		Callback<void(char*)> 						_byzance_callback_new_device_found;
 #endif
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
-		SerialProtocol						* _base_rs485;
-		ProtocolPlus<SerialProtocol> 		* _plus_rs485;
+		SerialProtocol								* _base_rs485;
+		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
 
-		DigitalIn							*_bus_de;
+		DigitalIn									*_bus_de;
 
-		Callback<void(int16_t)> 			_byzance_callback_connection_change;
-		Callback<void(void)> 				_byzance_callback_binary_transfered;
+		Callback<void(int16_t)> 					_byzance_callback_connection_change;
+		Callback<void(uint8_t, uint32_t size)> 		_byzance_callback_binary_transfered;
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-		WirelessProtocol					* _base_nrf;
-		ProtocolPlus<WirelessProtocol> 		* _plus_nrf;
+		WirelessProtocol							* _base_nrf;
+		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
 
-		Callback<void(int16_t)> 			_byzance_callback_connection_change;
-		Callback<void(void)> 				_byzance_callback_binary_transfered;
+		Callback<void(int16_t)> 					_byzance_callback_connection_change;
+		Callback<void(uint8_t, uint32_t size)> 		_byzance_callback_binary_transfered;
 #endif
 
-		volatile int16_t					_my_short_id;
-		MqttBuffer							* _to_send_buffer;		// Poslat zpravu pres protokol
-		MqttBuffer							* _received_buffer;				// Zprava prijata pres protokol.
-		static Thread                       * _thread_sender;
+		volatile int16_t							_my_short_id;
+		MqttBuffer									* _to_send_buffer;		// Poslat zpravu pres protokol
+		MqttBuffer									* _received_buffer;				// Zprava prijata pres protokol.
+		static Thread                       		* _thread_sender;
 
 		Callback<void(int16_t)> 					_byzance_callback_rx_finished;
 		Callback<void(void)> 						_byzance_callback_tx_finished;
