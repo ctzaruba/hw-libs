@@ -21,9 +21,9 @@
  * DEFINITIONS
  */
 
-#define BOOTLOADER_VERSION_MAJOR	(uint8_t)1
-#define BOOTLOADER_VERSION_MINOR	(uint8_t)2
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)5
+#define BOOTLOADER_VERSION_MAJOR	(uint8_t)2
+#define BOOTLOADER_VERSION_MINOR	(uint8_t)0
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)0
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -49,6 +49,7 @@
 typedef  void (*pFunction)(void);
 void jump(void);
 void Error_Handler(void);
+void bootloader_end();
 
 #ifdef DEBUG_ENABLED
 void init_uart1(void);
@@ -66,6 +67,18 @@ TIM_HandleTypeDef TimMasterHandle;
  */
 uint32_t PreviousVal = 0;
 char buffer[100];
+
+uint32_t numOfProgramPages = 0;
+uint32_t flashFlag = 0;
+uint32_t flag_autobackup = 0;
+uint32_t program_size_new = 0;
+uint32_t program_size_actual = 0;
+
+uint32_t i = 0;
+uint32_t j = 0;
+
+uint8_t fwbuffer0[ADDR_FLASH_DEVICE_PAGE_SIZE];
+uint8_t fwbuffer1[ADDR_FLASH_DEVICE_PAGE_SIZE];
 
 typedef enum
 {
@@ -91,8 +104,6 @@ int main(void){
 
 	BSP_PB_Init(BUTTON_USR);
 
-	//jump();
-
 	/*
 	 * BOOTLOADER START
 	 */
@@ -115,20 +126,18 @@ int main(void){
 	//pc_printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
 	#endif
 
-	jump();
-
 	/*
 	 * BOOTLOADER_VERSION
 	 */
 	char bootloader_version[4];
 	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
-	if((bootloader_version[0]!='b') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
+	if((bootloader_version[0]!='h') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
 		#ifdef DEBUG_ENABLED
 		pc_printf("* VERSION update:\n");
 		pc_printf("* -prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
-		pc_printf("* -new : %c%d.%d.%d\n", 'b', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+		pc_printf("* -new : %c%d.%d.%d\n", 'h', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 		#endif
-		bootloader_version[0]='b';
+		bootloader_version[0]='h';
 		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
 		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
 		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
@@ -217,6 +226,9 @@ int main(void){
 
 			while(1){
 
+				pc_printf("command rezim zatim neni implementovany\n");
+				HAL_Delay(100);
+
 				/*
 		    	if(incommingData){
 
@@ -238,15 +250,244 @@ int main(void){
 		#endif
 	}
 
+	/*
+	 * FLAGS READING
+	 */
+
+	if(mode==BOOTLOADER_MODE_FLASH){
+
+		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
+
+		#ifdef DEBUG_ENABLED
+		pc_printf("* Flash flag: \t");
+		#endif
+
+		// flash flag is PRESENT
+		// flashing will follow
+		if(flashFlag == 1)
+		{
+			#ifdef DEBUG_ENABLED
+			pc_printf("PRESENT\n");
+			#endif
+		}
+
+		// flash flag is MISSING
+		// jump to application address defined in APPLICATION_ADDRESS
+		else
+		{
+			#ifdef DEBUG_ENABLED
+			pc_printf("MISSING\n");
+			#endif
+			bootloader_end();
+		}
+	}
+
+	/*
+	 * MCU FLASH
+	 */
+
+	// reads out future program size from external flash
+	if(mode == BOOTLOADER_MODE_FLASH){
+		#ifdef DEBUG_ENABLED
+		pc_printf("* New firmware size:\n");
+		#endif
+		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+	}
+
 	#ifdef DEBUG_ENABLED
-	pc_printf("jumping\n");
+	pc_printf("* (hex) %08X (bytes)\n", program_size_new);
+	pc_printf("* (dec) %08d (bytes)\n", program_size_new);
+	pc_printf("* MCU FLASH size:\n");
+	pc_printf("* (hex)0x%08X (bytes)\n", (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS));
+	pc_printf("* (dec)0x%08d (bytes)\n", (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS));
 	#endif
-	jump();
+
+	// if requested program size is bigger than MCU size
+	// jump to application address defined in APPLICATION_ADDRESS
+	#ifdef DEBUG_ENABLED
+	pc_printf("* Program size: \t");
+	#endif
+
+	// programSize is not set
+	if(program_size_new == 0x00000000)
+	{
+		#ifdef DEBUG_ENABLED
+		pc_printf("ERROR\n");
+		#endif
+		bootloader_end();
+	}
+
+	// internal memory is erased
+	else if(program_size_new == 0xFFFFFFFF)
+	{
+		#ifdef DEBUG_ENABLED
+		pc_printf("ERROR\n");
+		#endif
+		bootloader_end();
+	}
+
+	// future program size must be equal od smaller than MCU application sector
+	else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)>=(uint32_t)(program_size_new))
+	{
+		#ifdef DEBUG_ENABLED
+		pc_printf("OK\n");
+		#endif
+	}
+
+	// everything is OK
+	else
+	{
+		#ifdef DEBUG_ENABLED
+		pc_printf("BIG\n");
+		#endif
+		bootloader_end();
+	}
+
+	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+
+	// MCU program size is not set -> assume to full MCU flash size
+	if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF))
+	{
+		#ifdef DEBUG_ENABLED
+		pc_printf("* MCU program size not set (%d).\n", program_size_actual);
+		pc_printf("* Backing up all.\n");
+		#endif
+	}
+
+	else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)<(uint32_t)(program_size_actual))
+	{
+		#ifdef DEBUG_ENABLED
+		pc_printf("* MCU program size TOO BIG (%08X)\n", program_size_actual);
+		#endif
+
+		bootloader_end();
+	}
+
+	// everything is OK
+	else
+	{
+
+		#ifdef DEBUG_ENABLED
+		pc_printf("* Actual program size = %d\n", program_size_actual);
+		#endif
+	}
+
+	#ifdef DEBUG_ENABLED
+	pc_printf("***************************************************************\n");
+	pc_printf("* FLASH PAGE SWAP process start\n");
+	pc_printf("***************************************************************\n");
+	#endif
+
+	uint32_t bigger = 0;
+
+	if(program_size_actual>program_size_new){
+		bigger = program_size_actual;
+	} else {
+		bigger = program_size_new;
+	}
+
+	pc_printf("* Bigger = %d\n", bigger);
+
+	numOfProgramPages = bigger/ADDR_FLASH_DEVICE_PAGE_SIZE;
+	if(bigger%ADDR_FLASH_DEVICE_PAGE_SIZE) numOfProgramPages++;
+
+	pc_printf("* pages=%d\n", numOfProgramPages);
+
+	for(i=0; i<numOfProgramPages; i++){
+
+		// načte z každého firmware 2 KiB
+		IntMem::read_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::read_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+
+		// maže po 2KiB
+		IntMem::erase(INTPART_DEVICE_FIRMWARE+i*ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_DEVICE_FIRMWARE+(i+1)*ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::erase(INTPART_BACKUP_FIRMWARE+i*ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP_FIRMWARE+(i+1)*ADDR_FLASH_DEVICE_PAGE_SIZE);
+
+		// zapíše prohozeně 2 KiB
+		// potom měnit poslední parametr, nebo smazat erase příkazy
+		IntMem::write_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::write_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+
+		pc_printf("* page=%d swapped\n", i);
+
+		if(i%2){
+			BSP_LED_On(GREEN);
+		} else {
+			BSP_LED_Off(GREEN);
+		}
+	}
+
+	/*
+	 * FLAGS SWAPPING
+	 */
+
+	uint32_t program_size_tmp = 0;
+
+	program_size_tmp = program_size_new;
+	program_size_new = program_size_actual;
+	program_size_actual = program_size_tmp;
+
+	// ulozi aktualni velikost prohozenych binarek do interni pameti
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+
+	#ifdef DEBUG_ENABLED
+	pc_printf("* New program size is %d bytes\n", program_size_new);
+	pc_printf("* Actual program size is %d bytes\n", program_size_actual);
+	#endif
+
+	flashFlag = 0;
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
+	#ifdef DEBUG_ENABLED
+	pc_printf("* Flash flag:\tERASED\n");
+	pc_printf("* Flashing \tDONE\n");
+	#endif
+
+	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
+	bootloader_end();
 
 	while (1){
 
 		HAL_Delay(100);
 	}
+}
+
+void bootloader_end(){
+
+    /*
+     * standardně pokud naformátuju paměť a za bootloaderem
+     * není žádná další aplikace, tak má app_data hodnotu 0x00000000
+     *
+     * v normálním případě je tam číslo 0x20020000 (kdoví, jestli se na to můžeme spolehnout)
+     */
+
+	uint32_t app_data = *(uint32_t *)(APPLICATION_ADDRESS);
+    if(app_data == 0xFFFFFFFF){
+    	pc_printf("ERROR: There is no application on address 0x%08X\n", APPLICATION_ADDRESS);
+    	pc_printf("waiting...\n");
+    	BSP_LED_Off(RED);
+    	BSP_LED_Off(GREEN);
+    	BSP_LED_Off(SYS);
+    	while(1){
+    		BSP_LED_Toggle(RED);
+    		BSP_LED_Toggle(GREEN);
+    		BSP_LED_Toggle(SYS);
+    		HAL_Delay(500);
+    	}
+    }
+
+	#ifdef DEBUG_ENABLED
+	pc_printf("* Jumping to main app (addr 0x%08X)\n", APPLICATION_ADDRESS);
+	pc_printf("***************************************************************\n");
+	#endif
+
+	BSP_LED_Off(RED);
+	BSP_LED_Off(GREEN);
+	BSP_LED_Off(SYS);
+
+	HAL_Delay(10);
+
+	jump();
 }
 
 #ifdef DEBUG_ENABLED
@@ -258,7 +499,6 @@ void pc_printf(const char* format, ...){
 	va_start (arg, format);
 	vsprintf(buffer, format, arg);
 	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
-	//HAL_Delay(10);
 	va_end (arg);
 
 }
