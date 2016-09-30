@@ -24,7 +24,7 @@
 #include "ByzanceLogger.h"
 #endif
 */
-#include "ByzanceLogger.h"
+//#include "ByzanceLogger.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #define ADDR_FLASH_SECTOR_0     ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */

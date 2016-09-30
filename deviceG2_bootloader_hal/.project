@@ -25,4 +25,11 @@
 		<nature>fr.ac6.mcu.ide.core.MCUProjectNature</nature>
 		<nature>org.eclipse.cdt.core.ccnature</nature>
 	</natures>
+	<linkedResources>
+		<link>
+			<name>Src/IntMem.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/_libs_/byzance_drivers/IntMem.cpp</locationURI>
+		</link>
+	</linkedResources>
 </projectDescription>

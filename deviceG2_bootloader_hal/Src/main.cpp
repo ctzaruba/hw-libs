@@ -1,7 +1,7 @@
 #include "stm32f0xx_hal.h"
 #include "deviceG2_leds.h"
 
-#include <string.h>
+#include "IntMem.h"
 
 /*
  * DEFINITIONS
@@ -43,21 +43,12 @@ int main(void){
 	BSP_LED_Init(GREEN);
 	BSP_LED_Init(SYS);
 
-	/*
-	GPIO_InitTypeDef  GPIO_InitStruct;
-
-	__GPIOB_CLK_ENABLE();
-	GPIO_InitStruct.Pin = GPIO_PIN_5;
-	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-	GPIO_InitStruct.Pull = GPIO_PULLUP;
-	GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
-	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-	*/
-
 	HAL_Delay(100);
 	sprintf(buffer, "Test bootloaderu\n");
 	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
 	HAL_Delay(100);
+
+	IntMem::init();
 
 	jump();
 
@@ -136,12 +127,9 @@ void jump(void){
   */
 void Error_Handler(void)
 {
-  /* USER CODE BEGIN Error_Handler */
-  /* User can add his own implementation to report the HAL error return state */
-  while(1) 
-  {
-  }
-  /* USER CODE END Error_Handler */ 
+	while(1)
+	{
+	}
 }
 
 
