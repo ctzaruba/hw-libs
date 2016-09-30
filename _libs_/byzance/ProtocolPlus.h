@@ -28,8 +28,8 @@
 #define	ID_EXCHANGE_STEP_4	((uint8_t)53)
 
 
-#define	INTEREFACE_FREE_TIME		(50)	// Cas v ms po ktery ma byt sbernice v klidu, aby se mohla vyslat dalsi zprava
-
+#define	INTEREFACE_FREE_TIME		(50)				// Cas v ms po ktery ma byt sbernice v klidu, aby se mohla vyslat dalsi zprava
+#define BINARY_TRANSFER_TIMEOUT		((int32_t)(500))	// Cas, po kterem se prohlasi zaseknuty prenos binarky za problem.
 
 
 // Struktura pro prenos binarky
@@ -39,6 +39,8 @@ typedef struct BinDevStruct{
 	uint8_t 							pcPageTemp[DATA_RX_SIZE_BUFF + 10];
 	uint32_t							uiOffset;
 	Callback<void(uint8_t, uint32_t)> 	_sender_callback_binary_transfered;
+	uint8_t 							transfer_in_progress;
+	int32_t								transfer_started_time;
 }BinDevStructTypeDef;
 
 
@@ -156,27 +158,23 @@ public:
 		_psID->uiRepeatCntr = 0;
 		_psID->ucExchangeComplete = 0;
 		_psID->temp_short_id_valid = 0;
-
-
 		_psID->uc_yoda_part = 0;
 		_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-
-
 
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		_p_bin_dev = new BinDevStructTypeDef;
 		_p_bin_dev->uiOffset = 0;
 		_p_bin_dev->uiRewrite = 0;
+		_p_bin_dev->transfer_in_progress = 0;
 #endif
 
 		PROT_PLUS("[ProtocolPlus: constructor] _my_itf=%s, (%d)\n", _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), _my_itf);
 
 		for (uint8_t var = 0; var < 6; var++) {
-				IO_BASE_LVL(iobaselvl->write(1)); 	__NOP();__NOP();__NOP();__NOP();__NOP(); __NOP();__NOP();__NOP();
-				IO_BASE_LVL(iobaselvl->write(0));	__NOP();__NOP();
-
-			}
+			IO_BASE_LVL(iobaselvl->write(1)); 	__NOP();__NOP();__NOP();__NOP();__NOP(); __NOP();__NOP();__NOP();
+			IO_BASE_LVL(iobaselvl->write(0));	__NOP();__NOP();
+		}
 	};
 
 
@@ -218,8 +216,9 @@ public:
 
 
 	void state_machine(void){
-		_bus->state_machine();			// Beh nejnizsi vrstvy protokolu.
-		exchange_id_state_machine();	// Beh pridanych funkci totu vrstvou.
+		_bus->state_machine();				// Beh nejnizsi vrstvy protokolu.
+		exchange_id_state_machine();		// Beh veci okolo enumerace.
+		binary_transfer_state_machine();	// Beh veci pro prenos binarek.
 	}
 
 	/**
@@ -263,6 +262,8 @@ public:
 				_sender_callback_rx_finished.call(device_short_id);
 				break;
 
+			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
+			// Zde konkretne se prijima posledni cast dat binarky - timto prenos konci.
 			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
 				binary_transfer_part();
 				binary_transfer_finished((uint8_t) ucType, get_received_data_len());
@@ -328,8 +329,11 @@ public:
 				_sender_callback_tx_long_data.call();
 				break;
 
+			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
+			// Zde konkretne si poznamenam cas, kdy to zaclo, abych mohl detekovat pripadny problem.
 			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
-				PROT_PLUS("   [TYPE_BINARY]\n");
+				binary_transfer_started();
+				//PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
 			case TYPE_EXCHANGE_ID:
@@ -353,6 +357,8 @@ public:
 				_sender_callback_tx_long_part.call();
 				break;
 
+			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
+			// Zde konkretne se prijima dilci casti binarky.
 			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
 				PROT_PLUS("   [TYPE_BINARY]\n");
 				binary_transfer_part();
@@ -388,8 +394,11 @@ public:
 				_sender_callback_tx_failed.call(TX_ERR_BASE_LVL, device_dead, device_short_id);
 				break;
 
+			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
+			// Zde konkretne osetrim moznou chybu prenosu.
 			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
-				PROT_PLUS("   [TYPE_BINARY]\n");
+				binary_transfer_failed();
+				// PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
 			case TYPE_EXCHANGE_ID:
@@ -734,7 +743,7 @@ public:
 	 * Funkce pro obsluhu vymeny short ID/full ID. Hlavni fce stavoveho automatu.
 	 * Disponuje ji pouze zarizeni typu device, ptz ony inicializuji vymenu ID (sami se nahlasi po pripojeni do napajeni).
 	 */
-	void exchange_id_state_machine(void){
+	inline void exchange_id_state_machine(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2];
 
@@ -892,6 +901,19 @@ public:
 	// ###################################################################################################
 	// ###################################################################################################
 
+	inline void binary_transfer_state_machine(void){
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+		// Pokud prenasim binarku, budu kontrolovat timeout.
+		if(_p_bin_dev->transfer_in_progress == 1){
+
+			// Kdyz timeout vyprsi, prohlasim to za fail. FIXME neresi se, o jaky typ binarky se jednalo (je to zde natvrdo)
+			if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _p_bin_dev->transfer_started_time)) > BINARY_TRANSFER_TIMEOUT){
+				core_callback_tx_failed(TYPE_BINARY_FW, false, 0);
+			}
+		}
+#endif
+	}
+
 	/**
 	 * Funkce pro ukonceni prepisu binarky do pameti device. prepise posledni cast z ram do flash a udela restart.
 	 * Yoda toto nevyuziva.
@@ -906,8 +928,44 @@ public:
 
 		char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)_p_bin_dev->pcPage, _p_bin_dev->uiOffset - _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 
+		// Poznamenam si, ze prenos binarky je u konce.
+		_p_bin_dev->transfer_in_progress = 0;
+
 		//PROT_PLUS("[binary_transfer_finished] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
 		_p_bin_dev->_sender_callback_binary_transfered.call(value, _p_bin_dev->uiOffset);
+#endif
+	}
+
+
+	void binary_transfer_started(void){
+#if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
+		_p_bin_dev->transfer_in_progress = 1;
+		_p_bin_dev->transfer_started_time = _bus->template _protocol->get_timeout_ms();
+#endif
+	}
+
+
+
+	void binary_transfer_failed(void){
+#if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
+		char pom;
+		int32_t tmp = 0;
+
+		PROT_PLUS("[binary_transfer_failed] Prenos binarky selhal.\n");
+
+		// Do flagu si zapisu, ze binarka se uz neprenasi.
+		_p_bin_dev->transfer_in_progress = 0;
+
+		// Do flashky si zapisu nulove hodnoty. Budu tak vedet, ze obsah flashky muze byt nekompletni.
+		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
+		if(pom != HAL_OK){
+			PROT_PLUS("write_data A error = %d)\n", pom);
+		}
+		// Zapisu si informace o velikosti firmware
+		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+		if(pom != HAL_OK){
+			PROT_PLUS("write_data B error = %d)\n", pom);
+		}
 #endif
 	}
 
@@ -920,16 +978,12 @@ public:
 	 */
 	void binary_transfer_part(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		/*PROT_PLUS("Received (%dB):\n",  _bus->template get_base()->get_rx_data_len());
-		for(uint32_t i = 0; i < 24; i++){
-			PROT_PLUS("%c,",  _bus->template get_base()->get_rx_data()[i]);
-		}
-		PROT_PLUS("\n");*/
-
 		// Prevezmu data a nakopiruju si je do bufferu.
 		memcpy((void*)(_p_bin_dev->pcPage + (_p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite)), _bus->template get_base()->get_rx_data(), _bus->template get_base()->get_rx_data_len());
 		_p_bin_dev->uiOffset += _bus->template get_base()->get_rx_data_len();	// Tolik Bytu mam v bufferu
 
+		// Aktualizace casu, abych mel prehled, jestli se to kouslo.
+		_p_bin_dev->transfer_started_time = _bus->template _protocol->get_timeout_ms();
 
 		PROT_PLUS("[binary_transfer_part] offset=%d, uiRewrite=%d\n", _p_bin_dev->uiOffset, _p_bin_dev->uiRewrite);
 		if((_p_bin_dev->uiRewrite != (_p_bin_dev->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
