@@ -23,7 +23,7 @@ void jump(void);
 
 //void SystemClock_Config(void);
 void Error_Handler(void);
-static void MX_GPIO_Init(void);
+//static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 
 
@@ -53,7 +53,7 @@ int main(void){
 	//SystemClock_Config();
 
 	/* Initialize all configured peripherals */
-	MX_GPIO_Init();
+	//MX_GPIO_Init();
 	MX_USART2_UART_Init();
 
 	GPIO_InitTypeDef  GPIO_InitStruct;
@@ -119,22 +119,6 @@ static void MX_USART2_UART_Init(void)
 
 }
 
-
-
-/** Pinout Configuration
-*/
-static void MX_GPIO_Init(void)
-{
-
-  /* GPIO Ports Clock Enable */
-  __HAL_RCC_GPIOA_CLK_ENABLE();
-
-}
-
-/* USER CODE BEGIN 4 */
-
-/* USER CODE END 4 */
-
 /**
   * @brief  This function is executed in case of error occurrence.
   * @param  None
@@ -151,82 +135,24 @@ void Error_Handler(void)
 }
 
 #define TIM_MST         TIM1
-#define TIM_MST_UP_IRQ  TIM1_BRK_UP_TRG_COM_IRQn
-#define TIM_MST_OC_IRQ  TIM1_CC_IRQn
-#define TIM_MST_RCC     __TIM1_CLK_ENABLE()
+//#define TIM_MST_OC_IRQ  TIM1_CC_IRQn
+//#define TIM_MST_RCC     __TIM1_CLK_ENABLE()
 
-#define TIM_MST_RESET_ON   __TIM1_FORCE_RESET()
-#define TIM_MST_RESET_OFF  __TIM1_RELEASE_RESET()
+
 
 #define HAL_TICK_DELAY (1000) // 1 ms
 
-void set_compare(uint16_t count) {
-    TimMasterHandle.Instance = TIM_MST;
-
-    // Set new output compare value
-    __HAL_TIM_SetCompare(&TimMasterHandle, TIM_CHANNEL_1, count);
-    // Enable IT
-    __HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_CC1);
-}
-
-volatile uint32_t SlaveCounter;
-volatile uint32_t oc_int_part;
-volatile uint16_t oc_rem_part;
-
-
-// Used to increment the slave counter
-void TIM1_BRK_UP_TRG_COM_IRQHandler(){
-
-    TimMasterHandle.Instance = TIM_MST;
-
-    // Clear Update interrupt flag
-    if (__HAL_TIM_GET_FLAG(&TimMasterHandle, TIM_FLAG_UPDATE) == SET) {
-        if (__HAL_TIM_GET_IT_SOURCE(&TimMasterHandle, TIM_IT_UPDATE) == SET) {
-            __HAL_TIM_CLEAR_IT(&TimMasterHandle, TIM_IT_UPDATE);
-            SlaveCounter++;
-        }
-    }
-
-}
-
-//#ifdef KUS_HOVNA2
 // Used for mbed timeout (channel 1) and HAL tick (channel 2)
 void TIM1_CC_IRQHandler(void)
 {
-    uint16_t cval = TIM_MST->CNT;
+    //uint16_t cval = TIM_MST->CNT;
     TimMasterHandle.Instance = TIM_MST;
-
-
-
-    // Channel 1 for mbed timeout
-    if (__HAL_TIM_GET_FLAG(&TimMasterHandle, TIM_FLAG_CC1) == SET) {
-
-        if (__HAL_TIM_GET_IT_SOURCE(&TimMasterHandle, TIM_IT_CC1) == SET) {
-            __HAL_TIM_CLEAR_IT(&TimMasterHandle, TIM_IT_CC1);
-            HAL_GPIO_WritePin(GPIOA, GPIO_PIN_11, GPIO_PIN_SET);
-            if (oc_rem_part > 0) {
-                set_compare(oc_rem_part); // Finish the remaining time left
-                oc_rem_part = 0;
-            } else {
-                if (oc_int_part > 0) {
-                    set_compare(0xFFFF);
-                    oc_rem_part = cval; // To finish the counter loop the next time
-                    oc_int_part--;
-                } else {
-                    //us_ticker_irq_handler();
-                }
-            }
-            HAL_GPIO_WritePin(GPIOA, GPIO_PIN_11, GPIO_PIN_RESET);
-        }
-
-    }
 
     // Channel 2 for HAL tick
     if (__HAL_TIM_GET_FLAG(&TimMasterHandle, TIM_FLAG_CC2) == SET) {
 
         if (__HAL_TIM_GET_IT_SOURCE(&TimMasterHandle, TIM_IT_CC2) == SET) {
             __HAL_TIM_CLEAR_IT(&TimMasterHandle, TIM_IT_CC2);
-            HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, GPIO_PIN_SET);
             uint32_t val = __HAL_TIM_GetCounter(&TimMasterHandle);
             if ((val - PreviousVal) >= HAL_TICK_DELAY) {
                 // Increment HAL variable
@@ -235,36 +161,21 @@ void TIM1_CC_IRQHandler(void)
                 __HAL_TIM_SetCompare(&TimMasterHandle, TIM_CHANNEL_2, val + HAL_TICK_DELAY);
                 PreviousVal = val;
             }
-            HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, GPIO_PIN_RESET);
         }
-
     }
-
-
 }
-//#endif
+
 
 // Reconfigure the HAL tick using a standard timer instead of systick.
 HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority) {
 
-	GPIO_InitTypeDef  GPIO_InitStruct;
-
-	__GPIOA_CLK_ENABLE();
-	GPIO_InitStruct.Pin = GPIO_PIN_11 | GPIO_PIN_12;
-	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-	GPIO_InitStruct.Pull = GPIO_PULLUP;
-	GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
-	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_11, GPIO_PIN_RESET);
-	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_12, GPIO_PIN_RESET);
 
     // Enable timer clock
-    TIM_MST_RCC;
+	__TIM1_CLK_ENABLE();
 
     // Reset timer
-    TIM_MST_RESET_ON;
-    TIM_MST_RESET_OFF;
+	__TIM1_FORCE_RESET();
+	__TIM1_RELEASE_RESET();
 
     // Update the SystemCoreClock variable
     SystemCoreClockUpdate();
@@ -277,27 +188,16 @@ HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority) {
     TimMasterHandle.Init.CounterMode   = TIM_COUNTERMODE_UP;
     HAL_TIM_Base_Init(&TimMasterHandle);
 
-    // Configure output compare channel 1 for mbed timeout (enabled later when used)
-    HAL_TIM_OC_Start(&TimMasterHandle, TIM_CHANNEL_1);
-
     // Configure output compare channel 2 for HAL tick
     HAL_TIM_OC_Start(&TimMasterHandle, TIM_CHANNEL_2);
     PreviousVal = __HAL_TIM_GetCounter(&TimMasterHandle);
     __HAL_TIM_SetCompare(&TimMasterHandle, TIM_CHANNEL_2, PreviousVal + HAL_TICK_DELAY);
 
-    // Configure interrupts
-    // Update interrupt used for 32-bit counter
-    // Output compare channel 1 interrupt for mbed timeout
-    // Output compare channel 2 interrupt for HAL tick
-    //NVIC_SetVector(TIM_MST_UP_IRQ, (uint32_t)timer_update_irq_handler);
-    NVIC_EnableIRQ(TIM_MST_UP_IRQ);
-    NVIC_SetPriority(TIM_MST_UP_IRQ, 0);
-    //NVIC_SetVector(TIM_MST_OC_IRQ, (uint32_t)timer_oc_irq_handler);
-    NVIC_EnableIRQ(TIM_MST_OC_IRQ);
-    NVIC_SetPriority(TIM_MST_OC_IRQ, 1);
+    NVIC_EnableIRQ(TIM1_CC_IRQn);
+    NVIC_SetPriority(TIM1_CC_IRQn, 1);
 
     // Enable interrupts
-    __HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_UPDATE); // For 32-bit counter
+   // __HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_UPDATE); // For 32-bit counter
     __HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_CC2); // For HAL tick
 
     // Enable timer
@@ -311,7 +211,7 @@ void HAL_SuspendTick(void)
     TimMasterHandle.Instance = TIM_MST;
 
     // Disable HAL tick and us_ticker update interrupts (used for 32 bit counter)
-    __HAL_TIM_DISABLE_IT(&TimMasterHandle, (TIM_IT_CC2 | TIM_IT_UPDATE));
+    __HAL_TIM_DISABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
 
 void HAL_ResumeTick(void)
@@ -319,5 +219,5 @@ void HAL_ResumeTick(void)
     TimMasterHandle.Instance = TIM_MST;
 
 	// Enable HAL tick and us_ticker update interrupts (used for 32 bit counter)
-	__HAL_TIM_ENABLE_IT(&TimMasterHandle, (TIM_IT_CC2 | TIM_IT_UPDATE));
+	__HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
