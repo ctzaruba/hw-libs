@@ -58,6 +58,12 @@ Offset a velikost proměnné (v bytech) záložního firmware
 #define INTMEM_OFFSET_NEW_FIRMWARE_CRC   (uint32_t)20
 #define INTMEM_SIZEOF_NEW_FIRMWARE_CRC   (uint32_t)4
 
+
+/*
+Offset a velikost proměnné (v bytech) záložního firmware - typ firmware
+*/
+#define INTMEM_OFFSET_NEW_FIRMWARE_TYPE   (uint32_t)24
+#define INTMEM_SIZEOF_NEW_FIRMWARE_TYPE   (uint32_t)4
 /*
  *
  *
