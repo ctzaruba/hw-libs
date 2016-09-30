@@ -36,14 +36,56 @@
 
 UART_HandleTypeDef huart2;
 
+// adresa, kde bude začínat samotný program
+#ifndef APPLICATION_ADDRESS
+#define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
+#endif
 
+/*
+ * FUNCTION PROTOTYPES
+ */
+typedef  void (*pFunction)(void);
+void jump(void);
 
-void SystemClock_Config(void);
+//void SystemClock_Config(void);
 void Error_Handler(void);
 static void MX_GPIO_Init(void);
 static void MX_USART2_UART_Init(void);
 
+void jump(void){
+    pFunction JumpToApplication;
+    uint32_t JumpAddress;
 
+    // Jump to user application
+    JumpAddress = *(__IO uint32_t*) (APPLICATION_ADDRESS + 4);
+    JumpToApplication = (pFunction) JumpAddress;
+
+    // Initialize user application's Stack Pointer
+    __set_MSP(*(__IO uint32_t*) APPLICATION_ADDRESS);
+
+    /*
+     * pokud tu vypnu interrupty
+     * nenabehne druha aplikace !!!
+     */
+
+    __disable_irq();
+
+    /*
+	NVIC_DisableIRQ(RCC_IRQn);
+	NVIC_DisableIRQ(TIM1_BRK_TIM9_IRQn);
+	NVIC_DisableIRQ(TIM1_UP_TIM10_IRQn);
+	NVIC_DisableIRQ(TIM1_TRG_COM_TIM11_IRQn);
+	NVIC_DisableIRQ(TIM1_CC_IRQn);
+	NVIC_DisableIRQ(TIM2_IRQn);
+	NVIC_DisableIRQ(TIM3_IRQn);
+	NVIC_DisableIRQ(TIM4_IRQn);
+	NVIC_DisableIRQ(TIM5_IRQn);
+	NVIC_DisableIRQ(TIM6_DAC_IRQn);
+	NVIC_DisableIRQ(TIM7_IRQn);
+	*/
+
+    JumpToApplication();
+}
 
 char buffer[100];
 
@@ -53,7 +95,7 @@ int main(void){
 	HAL_Init();
 
 	/* Configure the system clock */
-	SystemClock_Config();
+	//SystemClock_Config();
 
 	/* Initialize all configured peripherals */
 	MX_GPIO_Init();
@@ -67,6 +109,13 @@ int main(void){
 	GPIO_InitStruct.Pull = GPIO_PULLUP;
 	GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
 	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+
+	HAL_Delay(100);
+	sprintf(buffer, "Test bootloaderu\n");
+	HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 200);
+	HAL_Delay(100);
+
+	jump();
 
 
 	while (1){
