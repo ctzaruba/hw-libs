@@ -52,7 +52,7 @@ void Error_Handler(void);
 
 #ifdef DEBUG_ENABLED
 void init_uart1(void);
-extern "C" void pc_printf(const char* format, ...);
+void pc_printf(const char* format, ...);
 #endif
 
 /*
@@ -107,7 +107,7 @@ int main(void){
 	pc_printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 	pc_printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 	pc_printf("* \n");
-	//pc_printf("* Welcome to Byzance DEVICE bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+	pc_printf("* Welcome to Byzance DEVICE bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 	//pc_printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	//static char full_id[32];
 	//get_full_id(full_id);
@@ -250,18 +250,17 @@ int main(void){
 }
 
 #ifdef DEBUG_ENABLED
-extern "C" void pc_printf(const char* format, ...){
+void pc_printf(const char* format, ...){
 
 	char buffer[100];
 
-	strcpy(buffer, "whatever\n");
-
-	//va_list arg;
-	//va_start (arg, format);
-	//sprintf(buffer, format, arg);
-	//va_end (arg);
-
+	va_list arg;
+	va_start (arg, format);
+	vsprintf(buffer, format, arg);
 	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
+	//HAL_Delay(10);
+	va_end (arg);
+
 }
 #endif
 
@@ -307,6 +306,8 @@ void init_uart1(void)
 void jump(void){
     pFunction JumpToApplication;
     uint32_t JumpAddress;
+
+    HAL_Delay(100);
 
     // Jump to user application
     JumpAddress = *(__IO uint32_t*) (APPLICATION_ADDRESS + 4);
