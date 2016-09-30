@@ -25,10 +25,10 @@
 
 															// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
-#define		TIMEOUT_RX_CLEAR_BUFF		(40)	// [ms] - cas k vymazani rx bufferu
-#define		TIMEOUT_TX_REPEAT_DELAY		(50)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
-#define		TIMEOUT_TX_REPEAT_PERIOD	(20)	// [ms] - cas mezi znovu vyslanim opakovanych dat
-#define 	TIMEOUT_ATTEMPT_CNT			(9)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+#define		TIMEOUT_RX_CLEAR_BUFF		(50)	// [ms] - cas k vymazani rx bufferu
+#define		TIMEOUT_TX_REPEAT_DELAY		(70)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
+#define		TIMEOUT_TX_REPEAT_PERIOD	(30)	// [ms] - cas mezi znovu vyslanim opakovanych dat
+#define 	TIMEOUT_ATTEMPT_CNT			(15)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 #define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace
 #define		EXCHANGE_ID_FORCE_TEXT		("_FORCE_ID_EXCHANGE_")
@@ -60,7 +60,8 @@
 
 enum DataTypes {
 	TYPE_USER_DATA = 0,
-	TYPE_BINARY,
+	TYPE_BINARY_FW,
+	TYPE_BINARY_BOOT,
 	TYPE_EXCHANGE_ID,
 	TYPE_EXCHANGE_FORCE,
 	TYPE_ERROR_STATE
