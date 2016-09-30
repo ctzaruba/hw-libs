@@ -1,37 +1,118 @@
-
-/* Includes ------------------------------------------------------------------*/
 #include "stm32f0xx_hal.h"
-//#include "stm32f0xx_hal_tim.h"
-
-/*
-#ifdef __cplusplus
- extern "C" {
-#endif
-*/
+#include "deviceG2_leds.h"
 
 #include <string.h>
 
-UART_HandleTypeDef huart1;
-
-TIM_HandleTypeDef TimMasterHandle;
-uint32_t PreviousVal = 0;
-
+/*
+ * DEFINITIONS
+ */
 // adresa, kde bude začínat samotný program
 #ifndef APPLICATION_ADDRESS
 #define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
 #endif
+
+#define HAL_TICK_DELAY (1000) // 1 ms
 
 /*
  * FUNCTION PROTOTYPES
  */
 typedef  void (*pFunction)(void);
 void jump(void);
-
-//void SystemClock_Config(void);
+void init_uart1(void);
 void Error_Handler(void);
-//static void MX_GPIO_Init(void);
-//static void MX_USART2_UART_Init(void);
 
+/*
+ * HANDLERS
+ */
+UART_HandleTypeDef huart1;
+TIM_HandleTypeDef TimMasterHandle;
+
+/*
+ * GLOBAL VARIABLES
+ */
+uint32_t PreviousVal = 0;
+char buffer[100];
+
+int main(void){
+
+	HAL_Init();
+
+	init_uart1();
+
+	BSP_LED_Init(RED);
+	BSP_LED_Init(GREEN);
+	BSP_LED_Init(SYS);
+
+	/*
+	GPIO_InitTypeDef  GPIO_InitStruct;
+
+	__GPIOB_CLK_ENABLE();
+	GPIO_InitStruct.Pin = GPIO_PIN_5;
+	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+	GPIO_InitStruct.Pull = GPIO_PULLUP;
+	GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
+	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
+	*/
+
+	HAL_Delay(100);
+	sprintf(buffer, "Test bootloaderu\n");
+	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
+	HAL_Delay(100);
+
+	jump();
+
+	while (1){
+		//HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_SET);
+		BSP_LED_On(GREEN);
+		BSP_LED_On(RED);
+		BSP_LED_On(SYS);
+		HAL_Delay(250);
+		//HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_RESET);
+		BSP_LED_Off(GREEN);
+		BSP_LED_Off(RED);
+		BSP_LED_Off(SYS);
+		HAL_Delay(250);
+		HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
+	}
+}
+
+
+void init_uart1(void)
+{
+
+	__HAL_RCC_USART1_CLK_ENABLE();
+	__HAL_RCC_GPIOA_CLK_ENABLE();
+
+	/*
+	 * USART1 GPIO Configuration
+	 * PA9     ------> USART1_TX
+	 * PA10     ------> USART1_RX
+	*/
+	GPIO_InitTypeDef GPIO_InitStruct;
+	GPIO_InitStruct.Pin = GPIO_PIN_9|GPIO_PIN_10;
+	GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+	GPIO_InitStruct.Pull = GPIO_PULLUP;
+	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+	GPIO_InitStruct.Alternate = GPIO_AF1_USART1;
+	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+	huart1.Instance = USART1;		// RS485 = USART2, debug = USART1
+	huart1.Init.BaudRate = 115200;
+	huart1.Init.WordLength = UART_WORDLENGTH_8B;
+	huart1.Init.StopBits = UART_STOPBITS_1;
+	huart1.Init.Parity = UART_PARITY_NONE;
+	huart1.Init.Mode = UART_MODE_TX_RX;
+	huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+	huart1.Init.OverSampling = UART_OVERSAMPLING_16;
+	huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
+	huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
+
+	if (HAL_UART_Init(&huart1) != HAL_OK)
+	{
+		Error_Handler();
+	}
+
+}
 
 void jump(void){
     pFunction JumpToApplication;
@@ -46,85 +127,6 @@ void jump(void){
 
 
     JumpToApplication();
-}
-
-char buffer[100];
-
-extern "C" void MX_USART2_UART_Init(void);
-
-
-int main(void){
-	/* Reset of all peripherals, Initializes the Flash interface and the Systick. */
-	HAL_Init();
-
-	/* Configure the system clock */
-	//SystemClock_Config();
-
-	/* Initialize all configured peripherals */
-	//MX_GPIO_Init();
-	MX_USART2_UART_Init();
-
-	GPIO_InitTypeDef  GPIO_InitStruct;
-
-	__GPIOB_CLK_ENABLE();
-	GPIO_InitStruct.Pin = GPIO_PIN_5;
-	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-	GPIO_InitStruct.Pull = GPIO_PULLUP;
-	GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
-	HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-	HAL_Delay(100);
-	sprintf(buffer, "Test bootloaderu\n");
-	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
-	HAL_Delay(100);
-
-	jump();
-
-	while (1){
-		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_SET);
-		HAL_Delay(250);
-		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_RESET);
-		HAL_Delay(250);
-		HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
-	}
-}
-
-
-
-/* USART1 init function */
-void MX_USART2_UART_Init(void)
-{
-
-    __HAL_RCC_USART1_CLK_ENABLE();
-    __HAL_RCC_GPIOA_CLK_ENABLE();
-
-    /**USART1 GPIO Configuration
-    PA9     ------> USART1_TX
-    PA10     ------> USART1_RX
-    */
-    GPIO_InitTypeDef GPIO_InitStruct;
-    GPIO_InitStruct.Pin = GPIO_PIN_9|GPIO_PIN_10;
-    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-    GPIO_InitStruct.Pull = GPIO_PULLUP;
-    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
-    GPIO_InitStruct.Alternate = GPIO_AF1_USART1;
-    HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-  huart1.Instance = USART1;		// RS485 = USART2, debug = USART1
-  huart1.Init.BaudRate = 115200;
-  huart1.Init.WordLength = UART_WORDLENGTH_8B;
-  huart1.Init.StopBits = UART_STOPBITS_1;
-  huart1.Init.Parity = UART_PARITY_NONE;
-  huart1.Init.Mode = UART_MODE_TX_RX;
-  huart1.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart1.Init.OverSampling = UART_OVERSAMPLING_16;
-  huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
-  huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
-  if (HAL_UART_Init(&huart1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-
 }
 
 /**
@@ -142,9 +144,6 @@ void Error_Handler(void)
   /* USER CODE END Error_Handler */ 
 }
 
-//#define TIM_MST         TIM1
-
-#define HAL_TICK_DELAY (1000) // 1 ms
 
 // Used for mbed timeout (channel 1) and HAL tick (channel 2)
 extern "C" void TIM1_CC_IRQHandler(void)
@@ -168,7 +167,6 @@ extern "C" void TIM1_CC_IRQHandler(void)
         }
     }
 }
-
 
 // Reconfigure the HAL tick using a standard timer instead of systick.
 HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority) {
@@ -213,7 +211,7 @@ void HAL_SuspendTick(void)
 {
     TimMasterHandle.Instance = TIM1;
 
-    // Disable HAL tick and us_ticker update interrupts (used for 32 bit counter)
+    // Disable HAL tick
     __HAL_TIM_DISABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
 
@@ -221,12 +219,6 @@ void HAL_ResumeTick(void)
 {
     TimMasterHandle.Instance = TIM1;
 
-	// Enable HAL tick and us_ticker update interrupts (used for 32 bit counter)
+	// Enable HAL tick
 	__HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
-
-/*
-#ifdef __cplusplus
-}
-#endif
-*/
