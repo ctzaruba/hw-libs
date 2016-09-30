@@ -60,7 +60,7 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	num = (EndAddress - StartAddress)/ADDR_FLASH_DEVICE_PAGE_SIZE;
 	if((EndAddress - StartAddress)%ADDR_FLASH_DEVICE_PAGE_SIZE) num++;
 
-	//pc1.printf("intmem maze = %d stranek od %08X\n", num, StartAddress);
+	// ByzanceLogger::log("intmem maze = %d stranek od %08X\n", num, StartAddress);
 
 	pEraseInit.TypeErase = FLASH_TYPEERASE_PAGES;
 	pEraseInit.PageAddress = start;
@@ -89,7 +89,7 @@ char IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size
 
 	// TODO: přidat podmínku, která kontroluje, jestli čtu v rámci FLASH paměti
 	// TODO: přidat podmínku, co kontroluje návratovou hodnotu z memcpy a případně vrátí error
-	//pc1.printf("Ctu %d bytu od adresy 0x%08X\n", size, part+offset);
+	// ByzanceLogger::log("Ctu %d bytu od adresy 0x%08X\n", size, part+offset);
 	memcpy((uint8_t*)data, (void*)(part+offset), size);
 
 	return 0;
@@ -277,13 +277,18 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
   * @retval 0:
   *         1:
   */
-char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
+char IntMem::write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase){
+	// ByzanceLogger::log("IntMem::write_data address=0x%08X, offset=0x%08X, size=%d\n", address, offset, size);
 
 	static FLASH_EraseInitTypeDef EraseInitStruct;
 
-	// data pretecou pres FLASH
-	// todo: má tu být -4?!
-	if ((address + offset + size) > (USER_FLASH_END_ADDRESS-4)){
+	// Pokud zapisuju nula dat, vyskocim. Pokud zapisuju vic nez teoreticky limit, reknu uzivateli, ze to nie je mozno.
+	if((size == 0) || (size > (USER_FLASH_END_ADDRESS - FLASH_BEGIN_ADDRESS))){
+		return HAL_ERROR;
+	}
+
+	// Pokud data pretecou pres FLASH, vykaslu se na to.
+	if ((address + offset + size) > (USER_FLASH_END_ADDRESS + 4)){
 		return HAL_ERROR;
 	}
 
@@ -296,11 +301,10 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	HAL_FLASH_Unlock();
 
 	uint32_t i = 0;
-
 	uint32_t zacatek_zapisu;
 	zacatek_zapisu = address+offset;
 
-	#if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 	char _page_buffer[FLASH_PAGE_SIZE];
 
 	uint32_t j = 0;
@@ -315,20 +319,19 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 
 	if(erase){
 		// vypočítá počet celých stránek použitých k alokaci
-		pocet_stranek = calculate_page_index(address + offset + size) - calculate_page_index(address+offset);
+		pocet_stranek = calculate_page_index(address + offset + size) - calculate_page_index(address + offset);
 		// pokud data čouhají o nějaký kus přes celý násobek stránek, musí pracovat s celou další stránkou
-		if(((address + offset + size)-FLASH_BEGIN_ADDRESS)%FLASH_PAGE_SIZE) pocet_stranek++;
+		if(((address + offset + size) - FLASH_BEGIN_ADDRESS) % FLASH_PAGE_SIZE) {
+			pocet_stranek++;
+		}
 
-		/*
-		pc1.printf("FLASH_PAGE_SIZE = %d\n", FLASH_PAGE_SIZE);
-		pc1.printf("Pocet stranek = %d\n", pocet_stranek);
-		pc1.printf("zacatek_zapisu = 0x%08X\n", zacatek_zapisu);
-		*/
 
-		for(i=0; i<pocet_stranek; i++){
+		/*ByzanceLogger::log("FLASH_PAGE_SIZE = %d\n", FLASH_PAGE_SIZE);
+		ByzanceLogger::log("Pocet stranek = %d\n", pocet_stranek);
+		ByzanceLogger::log("zacatek_zapisu = 0x%08X\n", zacatek_zapisu);*/
 
-			//pc1.printf("...\n");
 
+		for(i = 0; i < pocet_stranek; i++){
 			// pokud je konec čtení jinde, než na konci STRÁNKY
 			if((address + offset + size)<=calculate_page_begin(zacatek_zapisu)+FLASH_PAGE_SIZE){
 				konec_zapisu = address + offset + size;
@@ -336,17 +339,18 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 				konec_zapisu = calculate_page_begin(zacatek_zapisu)+FLASH_PAGE_SIZE;
 			}
 
-			//pc1.printf("konec_zapisu = 0x%08x\n", konec_zapisu);
+			// ByzanceLogger::log("konec_zapisu = 0x%08x\n", konec_zapisu);
 
 			delka_zapisu = konec_zapisu - zacatek_zapisu;
 
 			/*
-			pc1.printf("delka zapisu = %d\n", delka_zapisu);
-			pc1.printf("zacatek_subsektoru = 0x%08X\n", calculate_page_begin(zacatek_zapisu));
+			ByzanceLogger::log("delka zapisu = %d\n", delka_zapisu);
+			ByzanceLogger::log("zacatek_subsektoru = 0x%08X\n", calculate_page_begin(zacatek_zapisu));
 			*/
 
 			// zde se nacte stranka
 			IntMem::read_data(calculate_page_begin(zacatek_zapisu), 0, _page_buffer, FLASH_PAGE_SIZE);
+
 
 			// zde se premaze stranka
 			EraseInitStruct.TypeErase = TYPEERASE_PAGEERASE;
@@ -359,23 +363,23 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 
 			// zde se prepise stranka
 			nahrazeni_zacatek = zacatek_zapisu - calculate_page_begin(zacatek_zapisu);
-			//pc1.printf("nahrazeni_zacatek = %d\n", nahrazeni_zacatek);
+			// ByzanceLogger::log("nahrazeni_zacatek = %d\n", nahrazeni_zacatek);
 			memcpy((_page_buffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
 
 			// zde se zapise stranka po 32 bitových slovech do FLASH
 			for(j=0; j<(FLASH_PAGE_SIZE/4); j++){
-
 				uint32_t tmp32 = 0;
 				memcpy(&tmp32, _page_buffer+j*4, 4);
 
 				// bohužel CortexM0 z nějakého debilního důvodu umí do FLASH programovat jenom 16, 32 a 64bit slova, nikoliv 8bit byte.
 				// což vlastně nevadí, protože je to takto aspoň rychlejší
+				// ByzanceLogger::log("IntMem:: 0x%08X, j=%d\n", zacatek_zapisu, j);
+
 				if (HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, calculate_page_begin(zacatek_zapisu)+j*4, tmp32) != HAL_OK) {
-					return HAL_ERROR;
+					 return HAL_ERROR;
 				}
 			}
-
-			//pc1.printf("Zapsano\n");
+			// ByzanceLogger::log("Zapsano\n");
 
 			uint32_t tmp;
 			// zde se zkontroluje zapsana cast dat
@@ -386,24 +390,22 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 				}
 			}
 
-			//pc1.printf("kontrola OK\n");
-
+			// ByzanceLogger::log("kontrola OK\n");
 			zapsano += delka_zapisu;
 			zacatek_zapisu += delka_zapisu;
 
 			/*
-			pc1.printf("zapsano = %d\n", zapsano);
-			pc1.printf("zacatek_zapisu = 0x%08X\n", zacatek_zapisu);
+			ByzanceLogger::log("zapsano = %d\n", zapsano);
+			ByzanceLogger::log("zacatek_zapisu = 0x%08X\n", zacatek_zapisu);
 			*/
-
 		}
 
-		//pc1.printf("-----------------------\n");
+		// ByzanceLogger::log("-----------------------\n");
 
 	} else
-	#else
-	#warning "Mod automazani zatim neni pro YODAG2 implementovany."
-	#endif
+#else
+#warning "Mod automazani zatim neni pro YODAG2 implementovany."
+#endif
 
 	{
 
@@ -414,33 +416,25 @@ char IntMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 
 		// problém se bude odstraňovat dost netriviálně,
 		// protože funkce HAL_FLASH_Program funguje jenom s TYPEPROGRAM_WORD délkou :-(
-
-		  for (i = 0; i < size/4; i++)
-		  {
-
+		for (i = 0; i < size/4; i++){
 			// tady by to asi slo bez memcpy
 			// jenom pomoci pointeru
 			uint32_t tmp32 = 0;
 			memcpy(&tmp32, (char*)data+i*4, 4);
 
-		    // Device voltage range supposed to be [2.7V to 3.6V], the operation will be done by word
-		    if (HAL_FLASH_Program(TYPEPROGRAM_WORD, zacatek_zapisu, tmp32) == HAL_OK)
-		    {
-		      // Increment FLASH destination address
-		      zacatek_zapisu += 4;
-		    }
-		    else
-		    {
-		      // Error occurred while writing data in Flash memory
-		      return (FLASHIF_WRITING_ERROR);
-		    }
-		  }
+			// Device voltage range supposed to be [2.7V to 3.6V], the operation will be done by word
+			if (HAL_FLASH_Program(TYPEPROGRAM_WORD, zacatek_zapisu, tmp32) == HAL_OK){
+				// Increment FLASH destination address
+				zacatek_zapisu += 4;
+			}else{
+				// Error occurred while writing data in Flash memory
+				return (FLASHIF_WRITING_ERROR);
+			}
+		}
 	}
 
 	//HAL_FLASH_Lock();
-
 	return HAL_OK;
-
 }
 //#endif
 

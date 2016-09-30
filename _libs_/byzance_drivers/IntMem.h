@@ -24,6 +24,7 @@
 #include "ByzanceLogger.h"
 #endif
 */
+#include "ByzanceLogger.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #define ADDR_FLASH_SECTOR_0     ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */
@@ -36,7 +37,7 @@
 #define ADDR_FLASH_SECTOR_7     ((uint32_t)0x08060000) /* Base @ of Sector 7, 128 Kbyte */
 #endif
 
-#define ADDR_FLASH_DEVICE_PAGE_SIZE  2048
+#define ADDR_FLASH_DEVICE_PAGE_SIZE  ((uint32_t)2048)
 
 #define ADDR_MCU_FLASH_START ((uint32_t)0x08000000)
 
@@ -98,7 +99,7 @@ public:
 	static uint16_t          get_write_protection_status(void);
 	static HAL_StatusTypeDef write_protection_config(uint32_t modifier);
 
-	static char write_data(uint32_t part, uint32_t offset, void *data, uint32_t size, bool erase = true);
+	static char write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase = true);
 
 protected:
   #if defined(TARGET_BYZANCE_YODAG2)
