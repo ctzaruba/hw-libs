@@ -171,50 +171,6 @@ int main(void){
 	}
 
 	/*
-	 * BUILD_ID
-	 */
-	char bootloader_build_id[INTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
-	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, INTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
-	if(strcmp(bootloader_build_id, (char*)TOSTRING(__BUILD_ID__))!=0){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* BUILD_ID update:\n");
-		pc_printf("* -prev: %s\n", bootloader_build_id);
-		pc_printf("* -new : %s\n", (char*)TOSTRING(__BUILD_ID__));
-		#endif
-		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
-		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, (char*)TOSTRING(__BUILD_ID__), strlen((char*)TOSTRING(__BUILD_ID__))+1);
-	}
-
-	/*
-	 * BUILD_TIMESTAMP
-	 */
-	int bootloader_build_timestamp;
-	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_build_timestamp, INTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-
-	/*
-	struct tm tmp_time;
-	tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
-	tmp_time.tm_mon		= __BUILD_MONTH__ - 1; 			// months since January 0-11
-	tmp_time.tm_mday	= __BUILD_DAY__;
-	tmp_time.tm_hour	= __BUILD_HOUR__;
-	tmp_time.tm_min		= __BUILD_MINUTE__;
-	tmp_time.tm_sec		= __BUILD_SECOND__;
-	*/
-
-	time_t unix_time;
-	//unix_time= mktime(&tmp_time);
-
-	if(bootloader_build_timestamp!=unix_time){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* BUILD_TIMESTAMP update:\n");
-		pc_printf("* -prev: %u\n", bootloader_build_timestamp);
-		pc_printf("* -new : %u\n", unix_time);
-		#endif
-		// strlen je +1, kvuli terminacni nule, co se musi taky ulozit
-		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &unix_time, INTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-	}
-
-	/*
 	 * BOOTLOADER START
 	 */
 	#ifdef DEBUG_ENABLED

@@ -82,16 +82,6 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		sprintf(buffer, "%u.%u.%u", (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 		json_object_outcomming["version"] = picojson::value(buffer);
 
-		// determine bootloader build id
-		char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
-		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, INTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
-		json_object_outcomming["build_id"] = picojson::value(bootloader_build_id);
-
-		uint32_t bootloader_timestamp;
-		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, INTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-
-		json_object_outcomming["build_datetime"] = picojson::value((double)bootloader_timestamp);
-
 		return ERROR_CODE_OK;
 
 	/*****************************************************
