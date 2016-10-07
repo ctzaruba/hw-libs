@@ -73,9 +73,18 @@ enum{
 #define USER_FLASH_SIZE   (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS + 1)
 #endif
 
-// Define the address from where user application will be loaded.
-#ifndef APPLICATION_ADDRESS
-#define APPLICATION_ADDRESS   (uint32_t)0x08010000
+#if defined(TARGET_BYZANCE_YODAG2)
+  // Define the address from where user application will be loaded.
+  #ifndef APPLICATION_ADDRESS
+  #define APPLICATION_ADDRESS   (uint32_t)0x08010000
+  #endif
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+  // Define the address from where user application will be loaded.
+  #ifndef APPLICATION_ADDRESS
+  #define APPLICATION_ADDRESS   (uint32_t)0x08004000
+  #endif
+#else
+	#error "Target not defined in intmem";
 #endif
 
 #ifndef FLASH_BEGIN_ADDRESS

@@ -31,7 +31,7 @@
 
 // adresa, kde bude začínat samotný program
 #ifndef APPLICATION_ADDRESS
-#define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
+#define APPLICATION_ADDRESS   	((uint32_t) 0x08004000)
 #endif
 
 #define STRINGIFY(x) #x
