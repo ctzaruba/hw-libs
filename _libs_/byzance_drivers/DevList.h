@@ -82,7 +82,7 @@ class DevList{
 	public:
   
 		// inicializace devlistu
-		static char 				init(ExtMem *extmem);
+		static DevList_TypeDef		init(ExtMem *extmem);
 
 		// přidání zařízení
 		static int16_t				add_device(const char *full_id, bool save);

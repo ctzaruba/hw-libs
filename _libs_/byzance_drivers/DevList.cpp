@@ -18,15 +18,14 @@ bool DevList::_initialized = 0;
 /**
  * @brief	DevList constructor
  * @param	Pointer to ExtMem structure
- * @retval	==0 - ok
- * 			!=0 - error code
+ * @retval
  */
-char DevList::init(ExtMem *extmem){
+DevList_TypeDef DevList::init(ExtMem *extmem){
 	#if DEVLIST_DEBUG_ENABLE
 	ByzanceLogger::debug("sizeof(device_item_struct) = %dB\n", sizeof(device_item_struct));
 	#endif
 
-	if(DevList::_initialized) return DEVLIST_NOT_INIT;
+	if(DevList::_initialized) return DEVLIST_REINIT;
 
 	if(extmem!=NULL){
 		DevList::_extmem = extmem;
