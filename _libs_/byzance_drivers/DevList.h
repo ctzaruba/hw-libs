@@ -26,7 +26,7 @@
 #endif
 
 // v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
-typedef enum
+typedef enum : unsigned char
 {
 	ITF_UNKNOWN = 0x00,
 	ITF_NRF		= 0x01,
@@ -36,7 +36,7 @@ typedef enum
 
 
 // v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
-typedef enum
+typedef enum : unsigned char
 {
 	STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav
 	STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno
@@ -51,7 +51,7 @@ typedef enum
 // ifdef musi byt az tu, protoze device potrebuji definice itf a state
 #if defined(TARGET_BYZANCE_YODAG2)
 
-typedef enum
+typedef enum : unsigned char
 {
 	DEVLIST_OK			= 0x00, // vše ok
 	DEVLIST_REINIT		= 0x01, // snažím se inicializovat už inicializovaný devlist
@@ -64,16 +64,18 @@ typedef enum
 
 class ExtMem;
 
+
 struct device_item_struct {
    char					full_id[FULL_ID_LENGTH + 1];	// ASCII full id
+   int16_t 				short_id;						// Device Short ID
    ItfEnum_TypeDef		itf;							// interface
    char					saved;							// if its saved in
    StateEnum_TypeDef	state;							// state of the device
    char					timeout_cnt;					// timeout counter
-   char					dummy1;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
-   char					dummy2;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
-   char					dummy3;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
-};
+   //char				dummy1;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
+ };
+
+
 
 class DevList{
 
@@ -84,46 +86,47 @@ class DevList{
 
 		// přidání zařízení
 		static int16_t				add_device(const char *full_id, bool save);
+		static int16_t				add_device_OLD(const char *full_id, bool save);
 
 		// zjištění, jestli zařízení existuje podle full nebo short id
 		static bool					exist(const char *full_id);
-		static bool					exist(uint16_t short_id);
+		static bool					exist(int16_t short_id);
 
 		// zjištění full nebo short id
 		static int16_t				get_short_id(const char *full_id);
-		static char*				get_full_id(uint16_t short_id);
+		static char*				get_full_id(int16_t short_id);
 
 		// zjištění interface podle full nebo short id
 		static ItfEnum_TypeDef		get_itf(const char *full_id);
-		static ItfEnum_TypeDef		get_itf(uint16_t short_id);
+		static ItfEnum_TypeDef		get_itf(int16_t short_id);
 
 		// zjištění interface podle full nebo short id
 		static char					set_itf(const char *full_id, ItfEnum_TypeDef itf);
-		static char					set_itf(uint16_t short_id, ItfEnum_TypeDef itf);
+		static char					set_itf(int16_t short_id, ItfEnum_TypeDef itf);
 
 		// zjištění stavu podle full id nebo short id
 		static StateEnum_TypeDef	get_state(const char *full_id);
-		static StateEnum_TypeDef	get_state(uint16_t short_id);
+		static StateEnum_TypeDef	get_state(int16_t short_id);
 
 		// nastavení stavu podle full id nebo short id
 		static char					set_state(const char *full_id, StateEnum_TypeDef state);
-		static char					set_state(uint16_t short_id, StateEnum_TypeDef state);
+		static char					set_state(int16_t short_id, StateEnum_TypeDef state);
 
 		// zjištění timeout counteru full id nebo short id
 		static char					get_timeout_cnt(const char *full_id);
-		static char					get_timeout_cnt(uint16_t short_id);
+		static char					get_timeout_cnt(int16_t short_id);
 
 		// nastavení timeout counteru podle full id nebo short id
 		static char					set_timeout_cnt(const char *full_id, char cnt);
-		static char					set_timeout_cnt(uint16_t short_id, char cnt);
+		static char					set_timeout_cnt(int16_t short_id, char cnt);
 
 		// Upravi timeout cntr o danou hodnotu
 		static char					increase_timeout_cnt(const char *full_id, char value);
-		static char					increase_timeout_cnt(uint16_t short_id, char value);
+		static char					increase_timeout_cnt(int16_t short_id, char value);
 
 		// zjištění, jestli je uložený podle full nebo short id
 		static bool					is_saved(const char *full_id);
-		static bool					is_saved(uint16_t short_id);
+		static bool					is_saved(int16_t short_id);
 
 		static char* 				get_full_id_at_index(uint32_t index);
 		static char					remove_device(const char *full_id);
@@ -158,6 +161,8 @@ class DevList{
 
 		// protected funkce, kterou si devlist volá sám uvnitř
 		static char remove_from_extmem(const char *full_id);
+
+		static int16_t generate_short_id(void);
 
 	private:
 
