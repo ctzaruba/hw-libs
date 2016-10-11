@@ -289,16 +289,13 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			ByzanceLogger::info("commands: device/remove\n");
 
-			int16_t res = 0;
-			res = DevList::remove_device((char*)json_data_incomming.get("device").get<string>().c_str());
+
 
 			// error
-			if(res < 0){
-
-				ByzanceLogger::error("commands: remove failed %d\n", res);
+			if(DevList::remove_device((char*)json_data_incomming.get("device").get<string>().c_str()) != DEVLIST_OK){
+				ByzanceLogger::error("commands: remove failed (DevList err)\n");
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
-
 			return ERROR_CODE_OK;
 
 		/*****************************************************
@@ -309,21 +306,17 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			ByzanceLogger::info("commands: device/get\n");
 
 			// argument má 24 bytů == očekávám pravděpodobně full id
-			if(json_data_incomming.get("device").get<string>().length()==24){
+			if(json_data_incomming.get("device").get<string>().length() == 24){
 
 				ByzanceLogger::info("commands: expected full id = %s\n", (char*)json_data_incomming.get("device").get<string>().c_str());
 
 				int16_t short_id = 0;
-				DevList::get_short_id(&short_id, (char*)json_data_incomming.get("device").get<string>().c_str());
-
 				char buffer[128];
 
 				// chyba pri zjistovani
-				if(short_id < 0){
-
-					ByzanceLogger::error("commands: unknown full id\n");
+				if(DevList::get_short_id(&short_id, (char*)json_data_incomming.get("device").get<string>().c_str()) != DEVLIST_OK){
+					ByzanceLogger::error("commands: unknown full id (DevList err)\n");
 					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
-
 				} else {
 
 					json_object_outcomming["full_id"] = picojson::value((char*)json_data_incomming.get("device").get<string>().c_str());
@@ -347,20 +340,16 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				}
 
 			// argument má míň než 24 bytů == očekávám pravděpodobně short id
-			} else if(json_data_incomming.get("device").get<string>().length()<24){
-
+			} else if(json_data_incomming.get("device").get<string>().length() < 24){
 				char* full_id;
 				int16_t short_id;
 				short_id = atoi((char*)json_data_incomming.get("device").get<string>().c_str());
 
 				ByzanceLogger::info("commands: expected short id = %d\n", short_id);
 
-				DevList::get_full_id_at_index(&full_id, short_id);
-
 				// chyba device
-				if(full_id == NULL){
-
-					ByzanceLogger::error("commands: unknown short id\n");
+				if(DevList::get_full_id_at_index(&full_id, short_id) != DEVLIST_OK){
+					ByzanceLogger::error("commands: unknown short id (DevList err)\n");
 					return ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
 
 				// device OK
@@ -388,14 +377,10 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// argument má víc než 24 bytů == chyba
 			} else {
-
 				ByzanceLogger::error("commands: unknown device id = %s, len = %d\n", (char*)json_data_incomming.get("device").get<string>().c_str(), (char*)json_data_incomming.get("device").get<string>().length());
 				return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
-
 			}
-
 		} else {
-
 			ByzanceLogger::error("commands: unknown subtopic\n");
 			return ERROR_CODE_UNKNOWN_TOPIC;
 		}
