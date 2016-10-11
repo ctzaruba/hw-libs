@@ -85,20 +85,44 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 }
 
 
-int16_t DevList::generate_short_id(void){
-	if(!DevList::_initialized) return -2;
+DevList_TypeDef DevList::generate_short_id(int16_t * short_id){
+	bool value;
+
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (int16_t i = 0; i < DEV_LIST_CAPACITY; i++){
-		if(!DevList::exist(i)){
-			return i;
+		DevList::exist(&value, i);
+		if(!value){
+			*short_id = i;
+			return DEVLIST_OK;
 		}
 	}
-	return -1;
+	#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::info("devlist: nepodarilo se vygenerovat short id\n");
+	#endif
+
+	return DEVLIST_SHORT_ID_GEN;
 }
 
 
-int16_t DevList::add_device(const char *full_id, bool save){
-	uint32_t 			index = -1;
+DevList_TypeDef DevList::full_id_check(const char * full_id){
+	if(!DevList::_initialized)
+		return DEVLIST_NOT_INIT;
+
+	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
+	if(full_id[FULL_ID_LENGTH]!=0x00)
+		return DEVLIST_INVALID_INPUT;
+
+	// full_id není délky FULL_ID_LENGTH
+	if(strlen(full_id)!=FULL_ID_LENGTH)
+		return DEVLIST_INVALID_INPUT;
+
+	return DEVLIST_OK;
+}
+
+
+DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, const bool save){
+	uint32_t 			index = 0xFFFF;
 	device_item_struct 	tmp_dev;
 
 	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
@@ -114,7 +138,7 @@ int16_t DevList::add_device(const char *full_id, bool save){
 		#if DEVLIST_DEBUG_ENABLE
 		ByzanceLogger::info("devlist: chybi terminacni nula\n");
 		#endif
-		return -1;
+		return DEVLIST_INVALID_INPUT;
 	}
 
 	// full_id není délky FULL_ID_LENGTH
@@ -122,7 +146,7 @@ int16_t DevList::add_device(const char *full_id, bool save){
 		#if DEVLIST_DEBUG_ENABLE
 		ByzanceLogger::info("devlist: blba delka\n");
 		#endif
-		return -2;
+		return DEVLIST_INVALID_INPUT;
 	}
 
 
@@ -143,7 +167,7 @@ int16_t DevList::add_device(const char *full_id, bool save){
 	}
 
 	// Moznost A: Polozka s danym Full ID v listu vubec neni, vytvorim novou a pridelim ji Short ID.
-	if(index == -1){
+	if(index == 0xFFFF){
 		// Nakopiruju si Full ID.
 		strcpy(tmp_dev.full_id, full_id);
 
@@ -151,14 +175,8 @@ int16_t DevList::add_device(const char *full_id, bool save){
 		tmp_dev.saved = (save == true ? 1 : 0);
 
 		// Short ID pridelim prvni jeste nepouzite.
-		tmp_dev.short_id = DevList::generate_short_id();
-
-		// Kontrola chyb. stavu - nemel by vubec nastat, ale co kdyby.
-		if(tmp_dev.short_id	< 0){
-			#if DEVLIST_DEBUG_ENABLE
-			ByzanceLogger::info("devlist: nepodarilo se vygenerovat short id\n");
-			#endif
-			return -3;
+		if(DevList::generate_short_id(&(tmp_dev.short_id)) != DEVLIST_OK){
+			return DEVLIST_SHORT_ID_GEN;
 		}
 
 		// Ted jeste vrazim novy prvek do vectoru v RAMce.
@@ -169,14 +187,8 @@ int16_t DevList::add_device(const char *full_id, bool save){
 		// Polozka ma Full ID, ale je bez Short ID -> pridelim Short ID.
 		if(_list->at(index).short_id == -1){
 			// Short ID pridelim prvni jeste nepouzite.
-			_list->at(index).short_id = DevList::generate_short_id();
-
-			// Kontrola chyb. stavu - nemel by vubec nastat, ale co kdyby.
-			if(_list->at(index).short_id < 0){
-				#if DEVLIST_DEBUG_ENABLE
-				ByzanceLogger::info("devlist: nepodarilo se vygenerovat short id\n");
-				#endif
-				return -4;
+			if(DevList::generate_short_id(&(_list->at(index).short_id)) != DEVLIST_OK){
+				return DEVLIST_SHORT_ID_GEN;
 			}
 		}
 
@@ -195,213 +207,105 @@ int16_t DevList::add_device(const char *full_id, bool save){
 		#endif
 
 		save_to_extmem(&tmp_dev);	// Prepise prvek do FLASH pameti.
-
 	}
-	return tmp_dev.short_id;
+
+	// Naplnim navratovou hodnotu vysledkem.
+	if (short_id != NULL){
+		*short_id = tmp_dev.short_id;
+	}
+	return DEVLIST_OK;
 }
-/**
- * @brief	Add new device to DevList
- * @param	full_id	- pointer to full_id array (24 characters)
- * @param	save	- save to flash or not
- * @param	itf		- interface number
- * @retval	< 0		- error
- * 			>=0 	- short ID
- */
-int16_t DevList::add_device_OLD(const char *full_id, bool save){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
-
-	int16_t short_id = 0;
-
-	#if DEVLIST_DEBUG_ENABLE
-	ByzanceLogger::info("devlist: ram size %d, max size=%d, capacity=%d\n", 	_list->size(), DEV_LIST_CAPACITY, _list->capacity());
-	ByzanceLogger::info("devlist: snazim se pridat zarizeni %s\n", full_id);
-	#endif
 
 
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH] != 0x00){
-		#if DEVLIST_DEBUG_ENABLE
-		ByzanceLogger::info("devlist: chybi terminacni nula\n");
-		#endif
-		return -1;
-	}
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id) != FULL_ID_LENGTH) {
-		#if DEVLIST_DEBUG_ENABLE
-		ByzanceLogger::info("devlist: blba delka\n");
-		#endif
-		return -2;
-	}
-
-	// TODO: pokud je ve flashce víc zařízení než DEV_LIST_CAPACITY
-	// vyhodím chybu
-
-	/*
-	 * zařízení zatím v listu už existuje
-	 * přidání vrátí jeho short id a aktualizuje interface
-	 * pokud zařízení nebylo uloženo a chci ho ulozit, tak ho uloží
-	 */
-	for(uint32_t i = 0; i < _list->size(); i++){
-		// porovná i-tý prvek vektoru s full_id v parametru
-		if(strcmp(_list->at(i).full_id, full_id) == 0){
-
-			#if DEVLIST_DEBUG_ENABLE
-			ByzanceLogger::info("devlist: zarizeni %s existuje na indexu %d\, short_id=0x%04X\n", full_id, i, _list->at(i).short_id);
-			#endif
-
-			// tu se ulozi do extmem, pokud nebylo ulozeno a ma se ulozit
-			if((_list->at(i).saved == 0) && (save)){
-				// pokud zařízení v listu existovalo
-				// a nebylo uložené, tak se tu uloží
-				_list->at(i).saved			= save;
-
-				#if DEVLIST_DEBUG_ENABLE
-				ByzanceLogger::info("devlist: bude se ukladat do flashky\n");
-				#endif
-				DevList::save_to_extmem(&DevList::_list->at(i));
-			}
-
-			#if DEVLIST_DEBUG_ENABLE
-			ByzanceLogger::info("devlist: save v RAM nastaven na = %d\n", save);
-			#endif
-
-			return DevList::_list->at(i).short_id;	// Vraci se short ID.
-		}
-	}
-
-	/*
-	 * zařízení zatím v listu neexistuje - budu vytvářet nové
-	 */
-
-	#if DEVLIST_DEBUG_ENABLE
-	ByzanceLogger::info("devlist: zarizeni %s zatim v RAM neexistuje\n", full_id);
-	#endif
-
-	short_id = DevList::_list->size();
-
-	// vytvori se zarizeni
-	device_item_struct tmp_dev;
-
-	strcpy(tmp_dev.full_id, full_id);
-	tmp_dev.itf			= ITF_UNKNOWN;
-	tmp_dev.state		= STATE_UNKNOWN;
-	tmp_dev.timeout_cnt	= 0;
-
-	if(save){
-		tmp_dev.saved	= 1;
-	} else {
-		tmp_dev.saved	= 0;
-	}
-
-	// prida nove vznikly device do RAM do vektoru
-	DevList::_list->push_back(tmp_dev);
-
-	if(save){
-		#if DEVLIST_DEBUG_ENABLE
-		ByzanceLogger::info("devlist: zarizeni %s se BUDE ukladat do extmem\n", full_id);
-		#endif
-		// prida nove vznikly device do extmem
-		save_to_extmem(&tmp_dev);
-
-	} else {
-		#if DEVLIST_DEBUG_ENABLE
-		ByzanceLogger::info("devlist: zarizeni %s se NEBUDE ukladat do extmem\n", full_id);
-		#endif
-	}
-
-	#if DEVLIST_DEBUG_ENABLE
-	ByzanceLogger::debug("devlist: add device end, vrati se short_id = %d\n", short_id);
-	#endif
-
-	return short_id;
-
-}
 
 /**
  * @brief	Check if device exists in RAM
  * @param	full_id		- device full id
- * @retval	true		- exists
- * 			false		- doesn't exist
+ * @retval
  */
-bool DevList::exist(const char *full_id){
-	if(!DevList::_initialized) return false;
+DevList_TypeDef DevList::exist(bool * found, const char *full_id){
+	DevList_TypeDef validation;
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strcmp(_list->at(i).full_id, full_id) == 0){
-			return true;
+			*found = true;
+			return DEVLIST_OK;
 		}
 	}
 
-	return false;
+	*found = false;
+	return DEVLIST_OK;
 }
 
 /**
  * @brief	Check if device exists in RAM
  * @param	short_id	- device short_id
- * @retval	true		- exists
- * 			false		- doesn't exist
+ * @retval
  */
-bool DevList::exist(int16_t short_id){
-	if(!DevList::_initialized) return false;
+DevList_TypeDef DevList::exist(bool * found, const int16_t short_id){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s short id v parametru
 		if(_list->at(i).short_id == short_id){
-			return true;
+			*found = true;
+			return DEVLIST_OK;
 		}
 	}
 
-	return false;
+	*found = false;
+	return DEVLIST_OK;
 }
 
 /**
  * @brief	Get short id for given full id
  * @param	full_id	- pointer to full_id array (24 characters)
- * @retval	< 0		- error
- * 			>=0 	- short ID
+ * @retval
  */
-int16_t DevList::get_short_id(const char *full_id){
+DevList_TypeDef DevList::get_short_id(int16_t * short_id, const char *full_id){
+	DevList_TypeDef validation;
 
-	if(!DevList::_initialized) return -1;
-
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return -2;
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return -3;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strcmp(_list->at(i).full_id, full_id) == 0){
-			return _list->at(i).short_id;
+			*short_id = _list->at(i).short_id;
+			return DEVLIST_OK;
 		}
 	}
 
-	// nebylo nalezeno full_id v listu
-	return -4;
-
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
+ * Funkce operuje s pointerem na pointer - predavam adresu Full ID primo v dev listu.
+ *
  * @brief	Get full id for given short id
  * @param	short_id- short id of requested device
- * @retval	NULL	- error
- * 			>=0 	- full ID
+ * @retval
  */
-char* DevList::get_full_id(int16_t short_id){
-	if(!DevList::_initialized) return NULL;
+DevList_TypeDef DevList::get_full_id(char **full_id, const int16_t short_id){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
-			return _list->at(i).full_id;
+			*full_id = _list->at(i).full_id;
+			return DEVLIST_OK;
 		}
 	}
-	return NULL;
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -409,27 +313,23 @@ char* DevList::get_full_id(int16_t short_id){
  * @param	full_id	- pointer to full_id array (24 characters)
  * @retval
  */
-ItfEnum_TypeDef DevList::get_itf(const char *full_id){
+DevList_TypeDef DevList::get_itf(ItfEnum_TypeDef * itf, const char *full_id){
+	DevList_TypeDef validation;
 
-	if(!DevList::_initialized) return ITF_ERROR;
-
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return ITF_ERROR;
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return ITF_ERROR;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
-			// zjisti jeho itf
-			return _list->at(i).itf;
+			*itf = _list->at(i).itf;
+			return DEVLIST_OK;
 		}
 	}
 
-	// nebylo nalezeno full_id v listu
-	return ITF_ERROR;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -437,17 +337,17 @@ ItfEnum_TypeDef DevList::get_itf(const char *full_id){
  * @param	short_id	- short id
  * @retval
  */
-ItfEnum_TypeDef DevList::get_itf(int16_t short_id){
-	if(!DevList::_initialized) return ITF_ERROR;
+DevList_TypeDef DevList::get_itf(ItfEnum_TypeDef * itf, const int16_t short_id){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
-			return _list->at(i).itf;
+			*itf = _list->at(i).itf;
+			return DEVLIST_OK;
 		}
 	}
 
-	// nebylo nalezeno short_id v listu
-	return ITF_ERROR;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 
@@ -455,26 +355,25 @@ ItfEnum_TypeDef DevList::get_itf(int16_t short_id){
  * @brief	Set interface of device
  * @param	full_id		- pointer to full id array
  * @param	itf			- given interace
- * @retval	==0			- ok
- * 			!=0			- error code
+ * @retval
  */
-char DevList::set_itf(const char *full_id, ItfEnum_TypeDef itf){
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return 1;
+DevList_TypeDef DevList::set_itf(const char *full_id, const ItfEnum_TypeDef itf){
+	DevList_TypeDef validation;
 
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return 2;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
-	for(uint32_t i = 0; i < DevList::_list->size(); i++){
+	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
-			// nastavi mu state
-			DevList::_list->at(i).itf = itf;
-			return 0;
+			DevList::_list->at(i).itf = itf;	// nastavi mu interface
+			return DEVLIST_OK;
 		}
 	}
-	return 3;
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 
@@ -485,16 +384,17 @@ char DevList::set_itf(const char *full_id, ItfEnum_TypeDef itf){
  * @retval	==0			- ok
  * 			!=0			- error code
  */
-char DevList::set_itf(int16_t short_id, ItfEnum_TypeDef itf){
-	if(!DevList::_initialized) return 1;
+DevList_TypeDef DevList::set_itf(const int16_t short_id, const ItfEnum_TypeDef itf){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
 			_list->at(i).itf = itf;
-			return 0;
+			return DEVLIST_OK;
 		}
 	}
-	return 2;
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 
@@ -504,27 +404,23 @@ char DevList::set_itf(int16_t short_id, ItfEnum_TypeDef itf){
  * @param	full_id	- pointer to full_id array (24 characters)
  * @retval
  */
-StateEnum_TypeDef DevList::get_state(const char *full_id){
+DevList_TypeDef DevList::get_state(StateEnum_TypeDef * state, const char *full_id){
+	DevList_TypeDef validation;
 
-	if(!DevList::_initialized) return STATE_ERROR;
-
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return STATE_ERROR;
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return STATE_ERROR;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
-			// zjisti jeho state
-			return _list->at(i).state;
+			*state = _list->at(i).state;	// zjisti jeho state
+			return DEVLIST_OK;
 		}
 	}
 
-	// nebylo nalezeno full_id v listu
-	return STATE_ERROR;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -532,18 +428,17 @@ StateEnum_TypeDef DevList::get_state(const char *full_id){
  * @param	short_id	- short id
  * @retval
  */
-StateEnum_TypeDef DevList::get_state(int16_t short_id){
-
-	if(!DevList::_initialized) return STATE_ERROR;
+DevList_TypeDef DevList::get_state(StateEnum_TypeDef * state, const int16_t short_id){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
-			return _list->at(i).state;
+			*state = _list->at(i).state;
+			return DEVLIST_OK;
 		}
 	}
 
-	// nebylo nalezeno short_id v listu
-	return STATE_ERROR;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 
@@ -551,49 +446,44 @@ StateEnum_TypeDef DevList::get_state(int16_t short_id){
  * @brief	Set state of device
  * @param	full_id		- pointer to full id array
  * @param	state		- given state
- * @retval	==0			- ok
- * 			!=0			- error code
+ * @retval
  */
-char DevList::set_state(const char *full_id, StateEnum_TypeDef state){
+DevList_TypeDef DevList::set_state(const char *full_id, const StateEnum_TypeDef state){
+	DevList_TypeDef validation;
 
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return 1;
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return 2;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
-	for(uint32_t i=0; i<DevList::_list->size(); i++){
+	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
-			// nastavi mu state
 			DevList::_list->at(i).state = state;
-
-			return 0;
+			return DEVLIST_OK;
 		}
 	}
 
-	// do flashky se state nenastavuje
-
-	return 3;
-
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
  * @brief	Set state of device
  * @param	full_id		- pointer to full id array
  * @param	state		- given state
- * @retval	==0			- ok
- * 			!=0			- error code
+ * @retval
  */
-char DevList::set_state(int16_t short_id, StateEnum_TypeDef state){
+DevList_TypeDef DevList::set_state(const int16_t short_id, const StateEnum_TypeDef state){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
 			_list->at(i).state = state;
-			return 0;
+			return DEVLIST_OK;
 		}
 	}
-	return 1;
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -601,27 +491,23 @@ char DevList::set_state(int16_t short_id, StateEnum_TypeDef state){
  * @param	full_id	- pointer to full_id array (24 characters)
  * @retval
  */
-char DevList::get_timeout_cnt(const char *full_id){
+DevList_TypeDef DevList::get_timeout_cnt(unsigned char * cnt, const char *full_id){
+	DevList_TypeDef validation;
 
-	if(!DevList::_initialized) return 0xFD;
-
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return 0xFE;
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return 0xFF;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i=0; i<_list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
-			// zjisti jeho state
-			return _list->at(i).timeout_cnt;
+			*cnt = _list->at(i).timeout_cnt;
+			return DEVLIST_OK;
 		}
 	}
 
-	// nebylo nalezeno full_id v listu
-	return 0xFF;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -629,18 +515,17 @@ char DevList::get_timeout_cnt(const char *full_id){
  * @param	short_id	- short id
  * @retval
  */
-char DevList::get_timeout_cnt(int16_t short_id){
-
-	if(!DevList::_initialized) return 0xFE;
+DevList_TypeDef DevList::get_timeout_cnt(unsigned char * cnt, int16_t short_id){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
-			return _list->at(i).timeout_cnt;
+			*cnt = _list->at(i).timeout_cnt;
+			return DEVLIST_OK;
 		}
 	}
 
-	// nebylo nalezeno short_id v listu
-	return 0xFF;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 
@@ -653,31 +538,25 @@ char DevList::get_timeout_cnt(int16_t short_id){
  * @brief	Set timeout counter of the device
  * @param	full_id		- pointer to full id array
  * @param	state		- given state
- * @retval	==0			- ok
- * 			!=0			- error code
+ * @retval
  */
-char DevList::increase_timeout_cnt(const char *full_id, char value){
+DevList_TypeDef DevList::increase_timeout_cnt(const char *full_id, const unsigned char value){
+	DevList_TypeDef validation;
 
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return 1;
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return 2;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
-	for(uint32_t i=0; i<DevList::_list->size(); i++){
+	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
-			// nastavi mu state
 			DevList::_list->at(i).timeout_cnt += value;
-
-			return 0;
+			return DEVLIST_OK;
 		}
 	}
 
-	// do flashky se state nenastavuje
-
-	return 3;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -687,17 +566,17 @@ char DevList::increase_timeout_cnt(const char *full_id, char value){
  * @retval	==0			- ok
  * 			!=0			- error code
  */
-char DevList::increase_timeout_cnt(int16_t short_id, char value){
-	if(!DevList::_initialized) return 1;
+DevList_TypeDef DevList::increase_timeout_cnt(const int16_t short_id, const unsigned char value){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (uint32_t i = 0; i < _list->size(); i++){
-		if(_list->at(i).short_id  == short_id){
+		if(_list->at(i).short_id == short_id){
 			_list->at(i).timeout_cnt += value;
-			return 0;
+			return DEVLIST_OK;
 		}
 	}
 
-	return 2;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 
@@ -708,30 +587,24 @@ char DevList::increase_timeout_cnt(int16_t short_id, char value){
  * @retval	==0			- ok
  * 			!=0			- error code
  */
-char DevList::set_timeout_cnt(const char *full_id, char cnt){
+DevList_TypeDef DevList::set_timeout_cnt(const char *full_id, const unsigned char value){
+	DevList_TypeDef validation;
 
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return 1;
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return 2;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
-	for(uint32_t i=0; i<DevList::_list->size(); i++){
+	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
-			// nastavi mu state
-			DevList::_list->at(i).timeout_cnt = cnt;
-
-			return 0;
+			DevList::_list->at(i).timeout_cnt = value;
+			return DEVLIST_OK;
 		}
 	}
 
-	// do flashky se state nenastavuje
-
-	return 3;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
-
 /**
  * @brief	Set timeout counter of the device
  * @param	full_id		- pointer to full id array
@@ -739,17 +612,17 @@ char DevList::set_timeout_cnt(const char *full_id, char cnt){
  * @retval	==0			- ok
  * 			!=0			- error code
  */
-char DevList::set_timeout_cnt(int16_t short_id, char cnt){
-	if(!DevList::_initialized) return 1;
+DevList_TypeDef DevList::set_timeout_cnt(const int16_t short_id, const unsigned char value){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (uint32_t i = 0; i < _list->size(); i++){
-		if(_list->at(i).short_id  == short_id){
-			_list->at(i).timeout_cnt = cnt;
-			return 0;
+		if(_list->at(i).short_id == short_id){
+			_list->at(i).timeout_cnt = value;
+			return DEVLIST_OK;
 		}
 	}
 
-	return 2;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -758,21 +631,23 @@ char DevList::set_timeout_cnt(int16_t short_id, char cnt){
  * @retval	true		- is saved
  * 			false		- is not saved or doesn't exist
  */
-bool DevList::is_saved(const char *full_id){
+DevList_TypeDef DevList::is_saved(bool * saved, const char *full_id){
+	DevList_TypeDef validation;
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
-	for(uint32_t i=0; i<DevList::_list->size(); i++){
+	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
-		if(strcmp(DevList::_list->at(i).full_id, full_id)==0){
-			if(DevList::_list->at(i).saved) {
-				return true;
-			} else {
-				return false;
-			}
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			*saved = DevList::_list->at(i).saved == 1 ? true : false;
+			return DEVLIST_OK;
 		}
 	}
 
-	return false;
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -781,15 +656,17 @@ bool DevList::is_saved(const char *full_id){
  * @retval	true		- is saved
  * 			false		- is not saved or doesn't exist
  */
-bool DevList::is_saved(int16_t short_id){
-	if(!DevList::_initialized) return false;
+DevList_TypeDef DevList::is_saved(bool * saved, const int16_t short_id){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
-			return _list->at(i).saved == 1 ? true : false;
+			*saved = _list->at(i).saved == 1 ? true : false;
+			return DEVLIST_OK;
 		}
 	}
-	return false;
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -798,48 +675,46 @@ bool DevList::is_saved(int16_t short_id){
  * @retval	NULL		- error
  * 			not NULL	- pointer to full id
  */
-char* DevList::get_full_id_at_index(uint32_t index){
-	if(!DevList::_initialized) return NULL;
+DevList_TypeDef DevList::get_full_id_at_index(char ** full_id, const uint32_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
-	if(_list->size() <= index) return NULL;
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 
-	return _list->at(index).full_id;
-
+	/*sprintf(*full_id, "pokusny text");	*///
+	*full_id = _list->at(index).full_id;
+	return DEVLIST_OK;
 }
 
 /**
  * @brief	Remove device from list
  * @param	full_id		- pointer to
- * @retval	positive	- success
- * 			==0			- ok
- * 			!=0			- error code
+ * @retval	positive
  */
-char DevList::remove_device(const char *full_id){
+DevList_TypeDef DevList::remove_device(const char *full_id){
+	DevList_TypeDef validation;
 
-	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
-	if(full_id[FULL_ID_LENGTH]!=0x00) return -1;
-
-	// full_id není délky FULL_ID_LENGTH
-	if(strlen(full_id)!=FULL_ID_LENGTH) return -2;
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
 
 	// smaze i-tý prvek z RAM, pokud tam je
-	for(uint32_t i=0; i < DevList::_list->size(); i++){
+	for(uint32_t i = 0; i < _list->size(); i++){
 		// porovná i-tý prvek vektoru s full_id v parametru
-		if(strcmp(DevList::_list->at(i).full_id, full_id) == 0){
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
 
 			char rc = 0;
 			// smaze i-tý prvek z FLASH, pokud tam je
 			if(DevList::_list->at(i).saved){
 				rc = DevList::remove_from_extmem(full_id);
-				if(rc) return -3;
+				if(rc) return DEVLIST_ERROR;
 			}
 
 			// smaze i-tý prvek z RAM
 			DevList::_list->erase(DevList::_list->begin() + i);
 
-			return 0;
+			return DEVLIST_OK;
 
 		// tohle zarizeni neni to, co hledam
 		} else {
@@ -850,7 +725,7 @@ char DevList::remove_device(const char *full_id){
 	}
 
 	// zarizeni neexistovalo
-	return 0;
+	return DEVLIST_INVALID_DEVICE;
 }
     
 /**
@@ -878,9 +753,9 @@ uint32_t DevList::get_list_capacity(){
  * @param	none
  * @retval	length of devlist
  */
-uint32_t DevList::list_length(){
+uint32_t DevList::get_list_length(){
 
-	return DevList::_list->size();
+	return _list->size();
 }
 
 /**
@@ -888,7 +763,7 @@ uint32_t DevList::list_length(){
  * @param	none
  * @retval	length of devlist
  */
-uint32_t DevList::list_length_flash(){
+uint32_t DevList::get_list_length_flash(){
 
 	DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 
@@ -924,7 +799,7 @@ char DevList::save_to_extmem(device_item_struct *dev){
 	device_item_struct read_dev;
 
 	ByzanceLogger::info("devlist: budeme ukladat do extmem, kde je pred operaci %d zarizeni\n", DevList::_extmem_device_counter);
-	for(uint32_t i = 0; i<DevList::_extmem_device_counter; i++){
+	for(uint32_t i = 0; i < DevList::_extmem_device_counter; i++){
 		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &read_dev, sizeof(device_item_struct));
 		ByzanceLogger::info("%03d - %s, itf = %d, state = %d\n", i, read_dev.full_id, read_dev.itf, read_dev.state);
 	}
@@ -975,6 +850,7 @@ char DevList::save_to_extmem(device_item_struct *dev){
 char DevList::remove_from_extmem(const char *full_id){
 
 	device_item_struct tmp_dev;
+	int16_t	short_id;
 
 	DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 
@@ -984,7 +860,9 @@ char DevList::remove_from_extmem(const char *full_id){
 	ByzanceLogger::info("devlist: ve flashce jsou pred smazanim nasledujici %d zarizeni\n", DevList::_extmem_device_counter);
 	for(uint32_t k = 0; k<DevList::_extmem_device_counter; k++){
 		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + k*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-		ByzanceLogger::info("Index = %03d, short id=0x%04X: %s\n", k, get_short_id(tmp_dev.full_id), tmp_dev.full_id);
+
+		get_short_id(&short_id, tmp_dev.full_id);
+		ByzanceLogger::info("Index = %03d, short id=0x%04X: %s\n", k, short_id, tmp_dev.full_id);
 	}
 	#endif
 
@@ -1042,15 +920,23 @@ char DevList::remove_from_extmem(const char *full_id){
 void DevList::print(void){
 
 #if DEVLIST_DEBUG_ENABLE
-	ItfEnum_TypeDef temp_it;
-	StateEnum_TypeDef temp_state;
-	char string_state[25];
+	char 					temp_full_id[25];
+	int16_t					temp_short_id;
+	ItfEnum_TypeDef 		temp_it;
+	StateEnum_TypeDef 		temp_state;
+	bool					temp_saved;
+	char 					string_state[25];
 
-	ByzanceLogger::log("Device list length = %d\n", DevList::list_length());
 
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_it = DevList::get_itf(DevList::get_full_id_at_index(i)) ;
-		temp_state = DevList::get_state(i);
+	ByzanceLogger::log("Device list length = %d\n", DevList::get_list_length());
+
+	for(uint8_t i = 0; i < DevList::get_list_length(); i++){
+		DevList::get_full_id_at_index((char **) &temp_full_id, i);
+		DevList::get_short_id(&temp_short_id, temp_full_id);
+		DevList::get_itf(&temp_it, temp_short_id);
+		DevList::get_state(&temp_state, temp_short_id);
+		DevList::is_saved(&temp_saved, temp_short_id);
+
 		switch (temp_state) {
 			case STATE_UNKNOWN:
 				strcpy(string_state, "UNKNOWN");
@@ -1079,10 +965,10 @@ void DevList::print(void){
 
 		ByzanceLogger::log("[%2d] 0x%04X %s %-9s  saved=%d %-12s (0x%02X)\n",
 				i,
-				DevList::get_short_id(DevList::get_full_id_at_index(i)),
-				DevList::get_full_id_at_index(i),
+				temp_short_id,
+				temp_full_id,
 				temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"),
-				DevList::is_saved(i),
+				temp_saved,
 				string_state,
 				temp_state);
 	}

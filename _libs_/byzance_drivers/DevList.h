@@ -8,7 +8,7 @@
 #define BYZANCE_DEVLIST_H_
 
 // enable or disable debug
-#define DEVLIST_DEBUG_ENABLE 		0
+#define DEVLIST_DEBUG_ENABLE 		1
 
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
@@ -53,13 +53,16 @@ typedef enum : unsigned char
 
 typedef enum : unsigned char
 {
-	DEVLIST_OK			= 0x00, // vše ok
-	DEVLIST_REINIT		= 0x01, // snažím se inicializovat už inicializovaný devlist
-	DEVLIST_NOT_INIT	= 0x02, // list nebyl inicializovaný a něco po něm chcu
-	DEVLIST_FULL		= 0x03, // devlist je plný
-	DEVLIST_EMPTY  		= 0x04, // devlist je prázdný
-	DEVLIST_OVERFLOW	= 0x05, // devlist overflow - může nastat v případě chyby externí paměti
-	DEVLIST_ERROR		= 0xFF
+	DEVLIST_OK				= 0x00, // vše ok
+	DEVLIST_REINIT			= 0x01, // snažím se inicializovat už inicializovaný devlist
+	DEVLIST_NOT_INIT		= 0x02, // list nebyl inicializovaný a něco po něm chcu
+	DEVLIST_FULL			= 0x03, // devlist je plný
+	DEVLIST_EMPTY  			= 0x04, // devlist je prázdný
+	DEVLIST_OVERFLOW		= 0x05, // devlist overflow - může nastat v případě chyby externí paměti
+	DEVLIST_SHORT_ID_GEN	= 0x06, // chyba pri generovani short id
+	DEVLIST_INVALID_INPUT	= 0x07, // nevalidni vstupni parametr funkce
+	DEVLIST_INVALID_DEVICE  = 0x08, // Device s danym Full/Short ID neexistuje
+	DEVLIST_ERROR			= 0xFF
 } DevList_TypeDef;
 
 class ExtMem;
@@ -69,9 +72,9 @@ struct device_item_struct {
    char					full_id[FULL_ID_LENGTH + 1];	// ASCII full id
    int16_t 				short_id;						// Device Short ID
    ItfEnum_TypeDef		itf;							// interface
-   char					saved;							// if its saved in
+   unsigned char		saved;							// if its saved in
    StateEnum_TypeDef	state;							// state of the device
-   char					timeout_cnt;					// timeout counter
+   unsigned char		timeout_cnt;					// timeout counter
    //char				dummy1;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
  };
 
@@ -85,62 +88,60 @@ class DevList{
 		static DevList_TypeDef		init(ExtMem *extmem);
 
 		// přidání zařízení
-		static int16_t				add_device(const char *full_id, bool save);
-		static int16_t				add_device_OLD(const char *full_id, bool save);
+		static DevList_TypeDef 		add_device(int16_t * short_id, const char *full_id, const bool save);
 
 		// zjištění, jestli zařízení existuje podle full nebo short id
-		static bool					exist(const char *full_id);
-		static bool					exist(int16_t short_id);
+		static DevList_TypeDef 		exist(bool * found, const char *full_id);
+		static DevList_TypeDef 		exist(bool * found, const int16_t short_id);
 
 		// zjištění full nebo short id
-		static int16_t				get_short_id(const char *full_id);
-		static char*				get_full_id(int16_t short_id);
+		static DevList_TypeDef 		get_short_id(int16_t * short_id, const char *full_id);
+		static DevList_TypeDef 		get_full_id(char **full_id, const int16_t short_id);
 
 		// zjištění interface podle full nebo short id
-		static ItfEnum_TypeDef		get_itf(const char *full_id);
-		static ItfEnum_TypeDef		get_itf(int16_t short_id);
+		static DevList_TypeDef 		get_itf(ItfEnum_TypeDef * itf, const char *full_id);
+		static DevList_TypeDef 		get_itf(ItfEnum_TypeDef * itf, const int16_t short_id);
 
 		// zjištění interface podle full nebo short id
-		static char					set_itf(const char *full_id, ItfEnum_TypeDef itf);
-		static char					set_itf(int16_t short_id, ItfEnum_TypeDef itf);
+		static DevList_TypeDef 		set_itf(const char *full_id, const ItfEnum_TypeDef itf);
+		static DevList_TypeDef 		set_itf(const int16_t short_id, const ItfEnum_TypeDef itf);
 
 		// zjištění stavu podle full id nebo short id
-		static StateEnum_TypeDef	get_state(const char *full_id);
-		static StateEnum_TypeDef	get_state(int16_t short_id);
+		static DevList_TypeDef 		get_state(StateEnum_TypeDef * state, const char *full_id);
+		static DevList_TypeDef 		get_state(StateEnum_TypeDef * state, const int16_t short_id);
 
 		// nastavení stavu podle full id nebo short id
-		static char					set_state(const char *full_id, StateEnum_TypeDef state);
-		static char					set_state(int16_t short_id, StateEnum_TypeDef state);
+		static DevList_TypeDef		set_state(const char *full_id, const StateEnum_TypeDef state);
+		static DevList_TypeDef 		set_state(const int16_t short_id, const StateEnum_TypeDef state);
 
 		// zjištění timeout counteru full id nebo short id
-		static char					get_timeout_cnt(const char *full_id);
-		static char					get_timeout_cnt(int16_t short_id);
+		static DevList_TypeDef 		get_timeout_cnt(unsigned char * cnt, const char *full_id);
+		static DevList_TypeDef 		get_timeout_cnt(unsigned char * cnt, int16_t short_id);
 
 		// nastavení timeout counteru podle full id nebo short id
-		static char					set_timeout_cnt(const char *full_id, char cnt);
-		static char					set_timeout_cnt(int16_t short_id, char cnt);
+		static DevList_TypeDef 		set_timeout_cnt(const char *full_id, const unsigned char value);
+		static DevList_TypeDef 		set_timeout_cnt(const int16_t short_id, const unsigned char value);
+
 
 		// Upravi timeout cntr o danou hodnotu
-		static char					increase_timeout_cnt(const char *full_id, char value);
-		static char					increase_timeout_cnt(int16_t short_id, char value);
+		static DevList_TypeDef 		increase_timeout_cnt(const char *full_id, const unsigned char value);
+		static DevList_TypeDef 		increase_timeout_cnt(const int16_t short_id, const unsigned char value);
 
 		// zjištění, jestli je uložený podle full nebo short id
-		static bool					is_saved(const char *full_id);
-		static bool					is_saved(int16_t short_id);
+		static DevList_TypeDef 		is_saved(bool * saved, const char *full_id);
+		static DevList_TypeDef 		is_saved(bool * saved, const int16_t short_id);
 
-		static char* 				get_full_id_at_index(uint32_t index);
-		static char					remove_device(const char *full_id);
+		static DevList_TypeDef 		get_full_id_at_index(char ** full_id, const uint32_t index);
+		static DevList_TypeDef		remove_device(const char *full_id);
+
 		static uint32_t 			get_list_max_size();
 		static uint32_t 			get_list_capacity();
-
-		static uint32_t 			list_length();
-
-		// docasna testovaci funkce, nepouzivat
-		static uint32_t 			list_length_flash();
+		static uint32_t 			get_list_length();
+		static uint32_t 			get_list_length_flash();	// docasna testovaci funkce, nepouzivat
 
 		static void 				clear_list();
-
 		static void 				print(void);
+
 		// interni vektor, do ktereho se ukladaji vsechna data
 		// TODO: udelat to protected, zatim to nefunguje
 		static vector<device_item_struct> *_list;
@@ -162,7 +163,9 @@ class DevList{
 		// protected funkce, kterou si devlist volá sám uvnitř
 		static char remove_from_extmem(const char *full_id);
 
-		static int16_t generate_short_id(void);
+		static DevList_TypeDef generate_short_id(int16_t * short_id);
+		static DevList_TypeDef full_id_check(const char * full_id);
+
 
 	private:
 
