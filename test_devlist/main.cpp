@@ -15,6 +15,31 @@ Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 ExtMem *_extmem;
 
+
+void ListPrint(void){
+	char				*temp_ptr;
+	int16_t 			temp_short_id;
+	StateEnum_TypeDef	temp_state;
+	ItfEnum_TypeDef		temp_itf;
+	unsigned char 		temp_timeout_cnt;
+	bool 				temp_saved;
+
+	pc.printf("Print Device list:\n");
+	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::get_list_length(), DevList::get_list_length_flash());
+
+	for(uint32_t i = 0; i < DevList::get_list_length(); i++){
+		DevList::get_full_id_at_index(&temp_ptr, i);
+		DevList::get_short_id(&temp_short_id, temp_ptr);
+		DevList::get_state(&temp_state, temp_short_id);
+		DevList::get_itf(&temp_itf, temp_short_id);
+		DevList::get_timeout_cnt(&temp_timeout_cnt, temp_short_id);
+		DevList::is_saved(&temp_saved, temp_short_id);
+
+		pc.printf("Index = %03d, short id=0x%04X: %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_short_id, temp_ptr, temp_saved, temp_state, temp_itf, temp_timeout_cnt);
+	}
+
+}
+
 int main(int argc, char* argv[])
 {
 
@@ -56,22 +81,16 @@ int main(int argc, char* argv[])
 	wait_ms(200);
 
 
-	char temp_fullid[25];
-	char *temp_fullid_ptr;
-
-	temp_fullid_ptr = temp_fullid;
+	char temp_full_id[25];
+	char *temp_full_id_ptr;	//[25];
 
 	int16_t short_id;
 	signed char rc = 0;
 
-	pc.printf("-------------\n");
-	pc.printf("DevList po nacteni\n");
-	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("Index = %03d, short id=0x%04X: %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, DevList::get_short_id(temp_fullid_ptr), temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_state(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr), DevList::get_timeout_cnt(temp_fullid_ptr));
-	}
-	pc.printf("-------------\n");
+
+	pc.printf("DevList po pocatecnim smazani\n");
+	ListPrint(); // Vytisknu cely list
+	pc.printf("Part 0 end\n-------------\n");
 
 	// because random is not so random
 	// generate some seed
@@ -81,60 +100,43 @@ int main(int argc, char* argv[])
 
 	for(uint32_t i = 0; i < 4; i++){
 		// vygeneruje random fullid
-		sprintf(temp_fullid, "%08X%08X%08X", rand(), rand(), rand());
+		sprintf(temp_full_id, "%08X%08X%08X", rand(), rand(), rand());
 
 		// prida do device
-		short_id = DevList::add_device(temp_fullid, 1);
-		if(short_id<0){
-			pc.printf("Add device %s error\n", temp_fullid);
+		DevList::add_device(&short_id, temp_full_id, 1);
+		if(short_id < 0){
+			pc.printf("Add device %s error\n", temp_full_id);
 		} else {
-			pc.printf("%03d = %s\n", short_id, temp_fullid);
+			pc.printf("%03d = %s\n", short_id, temp_full_id);
 		}
 	}
 
 	pc.printf("-------------\n");
-	pc.printf("Znovu vypis celeho listu\n");
-	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("Index = %03d, short id=0x%04X: %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, DevList::get_short_id(temp_fullid_ptr), temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_state(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr), DevList::get_timeout_cnt(temp_fullid_ptr));
-	}
+	ListPrint(); // Vytisknu cely list
 	pc.printf("Part 1 end\n-------------\n");
 
-	temp_fullid_ptr = DevList::get_full_id(0);
-	pc.printf("Full ID zarizeni na nultem indexu je: %s\n", temp_fullid_ptr);
-	DevList::remove_device(temp_fullid_ptr);
+
+
+	DevList::get_full_id_at_index(&temp_full_id_ptr, 0);
+	pc.printf("Full ID zarizeni na nultem indexu je: %s\n", temp_full_id_ptr);
+	DevList::remove_device(temp_full_id_ptr);
 	pc.printf("Nyni se melo odebrat.\n");
 
-
-
 	pc.printf("-------------\n");
-
-	pc.printf("Znovu vypis celeho listu\n");
-	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
-
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("Index = %03d, short id=0x%04X: %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, DevList::get_short_id(temp_fullid_ptr), temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_state(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr), DevList::get_timeout_cnt(temp_fullid_ptr));
-	}
-
+	ListPrint(); // Vytisknu cely list
 	pc.printf("Part 2 end\n-------------\n");
-
-
-
 
 
 	pc.printf("Nyni se cely devlist smaze rucne od zacatku. \n");
 	pc.printf("Trva to, protoze se zarizeni musi preindexovavat\n");
 	wait_ms(200);
-
-
 	uint32_t cnt = 0;
+	DevList_TypeDef err;
 
-	while(DevList::list_length()){
-		rc = DevList::remove_device(DevList::get_full_id_at_index(0));
-		if(rc){
-			pc.printf("Chyba mazani (kod= %d)\n", rc);
+	while(DevList::get_list_length()){
+		DevList::get_full_id_at_index((char **) &temp_full_id_ptr, 0);
+		if((err = DevList::remove_device(temp_full_id_ptr)) != DEVLIST_OK){
+			pc.printf("Chyba mazani (kod= %d)\n", err);
 		} else {
 			pc.printf("Smazano %d zarizeni\n", cnt);
 		}
@@ -142,8 +144,7 @@ int main(int argc, char* argv[])
 	}
 
 	pc.printf("Po smazani:\n");
-	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
-
+	ListPrint(); // Vytisknu cely list
 	pc.printf("Part 3 end\n-------------\n");
 
 
@@ -152,101 +153,73 @@ int main(int argc, char* argv[])
 
 	for(uint32_t i = 0; i < 7; i++){
 		// vygeneruje random fullid
-		sprintf(temp_fullid, "%08X%08X%08X", rand(), rand(), rand());
+		sprintf(temp_full_id, "%08X%08X%08X", rand(), rand(), rand());
 
 		// prida do device
-		short_id = DevList::add_device(temp_fullid, 0);
+		DevList::add_device(&short_id, temp_full_id, 0);
 		if(short_id < 0){
-			pc.printf("Add device %s error\n", temp_fullid);
+			pc.printf("Add device %s error\n", temp_full_id);
 		} else {
-			pc.printf("short_id = 0x%04X: %s\n", short_id, temp_fullid);
+			pc.printf("short_id = 0x%04X: %s\n", short_id, temp_full_id);
 		}
 	}
 	pc.printf("Part 4 end\n-------------\n");
 
 
-
-
-	pc.printf("Znovu vypis celeho listu:\n");
-	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
-
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_state(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr), DevList::get_timeout_cnt(temp_fullid_ptr));
-	}
+	ListPrint(); // Vytisknu cely list
 	pc.printf("Part 5 end\n-------------\n");
 
 
 
+
 	pc.printf("Smazu prvni a posledni prvek\n");
-	pc.printf("prvni    = %s\n", DevList::get_full_id_at_index(0));
-	rc = DevList::remove_device(DevList::get_full_id_at_index(0));
-	if(rc){
-		pc.printf("Chyba mazani (kod= %d)\n", rc);
+
+	DevList::get_full_id_at_index((char **) &temp_full_id_ptr, 0);
+	pc.printf("prvni    = %s\n", temp_full_id_ptr);
+	if((err = DevList::remove_device(temp_full_id_ptr)) != DEVLIST_OK){
+		pc.printf("Chyba mazani (kod= %d)\n", err);
 	}
-	pc.printf("posledni = %s\n", DevList::get_full_id_at_index(DevList::list_length()-1));
-	rc = DevList::remove_device(DevList::get_full_id_at_index(DevList::list_length()-1));
-	if(rc){
-		pc.printf("Chyba mazani (kod= %d)\n", rc);
+
+
+	DevList::get_full_id_at_index((char **) &temp_full_id_ptr, DevList::get_list_length() - 1);
+	pc.printf("posledni = %s\n", temp_full_id_ptr);
+	if((err = DevList::remove_device(temp_full_id_ptr)) != DEVLIST_OK){
+		pc.printf("Chyba mazani (kod= %d)\n", err);
 	}
 
 	pc.printf("Prvni a posledni smazan.\n");
-	pc.printf("Part 6 end\n-------------\n");
-
-
-
-
-	pc.printf("Znovu vypis celeho listu\n");
-	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
-
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("Index = %03d, short id=0x%04X: = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, DevList::get_short_id(temp_fullid_ptr), temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_state(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr), DevList::get_timeout_cnt(temp_fullid_ptr));
-	}
+	ListPrint(); // Vytisknu cely list
 	pc.printf("Part 7 end\n-------------\n");
 
 
-
 	pc.printf("Cely list si vemu a ulozim do sebe samotneho, ale tentokrat s parametrem state na nejakou hodnotu\n");
-	for(uint32_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("pracuju s indexem %d, tj short id=0x%04X a Full ID %s\n", i, DevList::get_short_id(temp_fullid_ptr), temp_fullid_ptr);
-		DevList::add_device(temp_fullid_ptr, 0);
-		DevList::set_state(temp_fullid_ptr, (StateEnum_TypeDef)i);
+	for(uint32_t i = 0; i < DevList::get_list_length(); i++){
+		DevList::get_full_id_at_index((char **) &temp_full_id_ptr, i);
+		DevList::get_short_id(&short_id, temp_full_id_ptr);
+
+		pc.printf("pracuju s indexem %d, tj short id=0x%04X a Full ID %s\n", i, short_id, temp_full_id_ptr);
+		DevList::add_device(NULL, temp_full_id_ptr, 0);
+		DevList::set_state(temp_full_id_ptr, (StateEnum_TypeDef)i);
 	}
 
 	pc.printf("-------------\n");
-
-	pc.printf("Znovu vypis celeho listu\n");
-	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
-
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_state(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr), DevList::get_timeout_cnt(temp_fullid_ptr));
-	}
-
-	pc.printf("-------------\n");
+	ListPrint(); // Vytisknu cely list
+	pc.printf("Part 8 end\n-------------\n");
 
 	pc.printf("Cely list si vemu a ulozim do sebe samotneho, ale tentokrat s parametrem save a interface.\n");
 	pc.printf("Polozky listu by si mely zachovat state nastaveny v predchozim kroku.\n");
-	for(uint32_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("pracuju s %d zarizenim %s\n", i, temp_fullid_ptr);
-		DevList::add_device(temp_fullid_ptr, 1);
-		DevList::set_itf(temp_fullid_ptr, (ItfEnum_TypeDef)i);
+	for(uint32_t i = 0; i < DevList::get_list_length(); i++){
+		DevList::get_full_id_at_index((char **) &temp_full_id_ptr, i);
+
+		pc.printf("pracuju s indexem %d, tj. zarizeni %s\n", i, temp_full_id_ptr);
+		DevList::add_device(NULL, temp_full_id_ptr, 1);
+		DevList::set_itf(temp_full_id_ptr, (ItfEnum_TypeDef) i);
 	}
 
 	pc.printf("-------------\n");
+	ListPrint(); // Vytisknu cely list
+	pc.printf("Part 8 end\n-------------\n");
 
-	pc.printf("Znovu vypis celeho listu\n");
-	pc.printf("delka RAM = %d, delka FLASH = %d\n", DevList::list_length(), DevList::list_length_flash());
-
-	for(uint8_t i = 0; i < DevList::list_length(); i++){
-		temp_fullid_ptr = DevList::get_full_id_at_index(i);
-		pc.printf("%03d = %s, saved=%d, state=%d, itf=%d, timeout=%d\n", i, temp_fullid_ptr, DevList::is_saved(temp_fullid_ptr), DevList::get_state(temp_fullid_ptr), DevList::get_itf(temp_fullid_ptr), DevList::get_timeout_cnt(temp_fullid_ptr));
-	}
-
-	pc.printf("-------------\n");
 
 	pc.printf("Test done.\n");
 
