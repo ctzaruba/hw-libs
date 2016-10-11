@@ -63,7 +63,7 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 	for(uint32_t i = 0; i < DevList::_extmem_device_counter; i++){
 		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
 		// ulozi do vektoru
-		tmp_dev.short_id	= -1;
+		tmp_dev.short_id	= SHORT_ID_DEV_DEF;
 		tmp_dev.saved		= true;
 		tmp_dev.itf 		= ITF_UNKNOWN;
 		tmp_dev.state		= STATE_UNKNOWN;
@@ -162,17 +162,33 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strcmp(_list->at(i).full_id, full_id) == 0){
 			index = i;	// Ulozim si i index prvku.
+			#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::info("devlist: full id jsem nasel na indexu %d\n", index);
+			#endif
 			break;
 		}
 	}
 
 	// Moznost A: Polozka s danym Full ID v listu vubec neni, vytvorim novou a pridelim ji Short ID.
 	if(index == 0xFFFF){
+		#if DEVLIST_DEBUG_ENABLE
+		ByzanceLogger::info("devlist: device neni jeste v listu\n");
+		#endif
+
 		// Nakopiruju si Full ID.
 		strcpy(tmp_dev.full_id, full_id);
 
 		// Nastavim flag ulozeni do FLASH.
 		tmp_dev.saved = (save == true ? 1 : 0);
+
+		// Poresim ukladani na FLASH.
+		if(save){
+			#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::info("devlist: zarizeni %s se BUDE ukladat do extmem\n", full_id);
+			#endif
+
+			save_to_extmem(&tmp_dev);	// Prepise prvek do FLASH pameti.
+		}
 
 		// Short ID pridelim prvni jeste nepouzite.
 		if(DevList::generate_short_id(&(tmp_dev.short_id)) != DEVLIST_OK){
@@ -184,30 +200,37 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 
 	// Moznost B: Polozka s danym Full ID ve vectoru uz je, budu resit jen upravy.
 	}else{
+		#if DEVLIST_DEBUG_ENABLE
+		ByzanceLogger::info("devlist: device uz je v listu\n");
+		#endif
+
 		// Polozka ma Full ID, ale je bez Short ID -> pridelim Short ID.
-		if(_list->at(index).short_id == -1){
+		if(_list->at(index).short_id == SHORT_ID_DEV_DEF){
 			// Short ID pridelim prvni jeste nepouzite.
 			if(DevList::generate_short_id(&(_list->at(index).short_id)) != DEVLIST_OK){
 				return DEVLIST_SHORT_ID_GEN;
 			}
 		}
 
-		// Nastavim flag ulozeni do FLASH.
-		_list->at(index).saved = (save == true ? 1 : 0);
+
+		// Pokud nebyl ulozeny a chci ho ted ulozit, ulozim ho.
+		if((_list->at(index).saved == 0) && (save == true)){
+			#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::info("devlist: zarizeni %s se BUDE ukladat do extmem\n", full_id);
+			#endif
+
+
+			_list->at(index).saved = 1; 		// Nastavim flag ulozeni do FLASH.
+			save_to_extmem(&_list->at(index));	// Prepise prvek do FLASH pameti.
+		}
+
+
 
 		// Upraveny prvek si vykopiruju.
 		tmp_dev = _list->at(index);
 	}
 
 
-	// Poresim ukladani na FLASH.
-	if(save){
-		#if DEVLIST_DEBUG_ENABLE
-		ByzanceLogger::info("devlist: zarizeni %s se BUDE ukladat do extmem\n", full_id);
-		#endif
-
-		save_to_extmem(&tmp_dev);	// Prepise prvek do FLASH pameti.
-	}
 
 	// Naplnim navratovou hodnotu vysledkem.
 	if (short_id != NULL){
@@ -813,7 +836,7 @@ char DevList::save_to_extmem(device_item_struct *dev){
 	memcpy(&tmp_dev, dev, sizeof(device_item_struct));
 
 	tmp_dev.itf 			= ITF_UNKNOWN;
-	tmp_dev.short_id 		= -1;
+	tmp_dev.short_id 		= SHORT_ID_DEV_DEF;
 	tmp_dev.saved			= 1;
 	tmp_dev.state			= STATE_UNKNOWN;
 	tmp_dev.timeout_cnt 	= 0;
@@ -920,7 +943,7 @@ char DevList::remove_from_extmem(const char *full_id){
 void DevList::print(void){
 
 #if DEVLIST_DEBUG_ENABLE
-	char 					temp_full_id[25];
+	char					*temp_full_id_ptr;
 	int16_t					temp_short_id;
 	ItfEnum_TypeDef 		temp_it;
 	StateEnum_TypeDef 		temp_state;
@@ -931,8 +954,8 @@ void DevList::print(void){
 	ByzanceLogger::log("Device list length = %d\n", DevList::get_list_length());
 
 	for(uint8_t i = 0; i < DevList::get_list_length(); i++){
-		DevList::get_full_id_at_index((char **) &temp_full_id, i);
-		DevList::get_short_id(&temp_short_id, temp_full_id);
+		DevList::get_full_id_at_index(&temp_full_id_ptr, i);
+		DevList::get_short_id(&temp_short_id, temp_full_id_ptr);
 		DevList::get_itf(&temp_it, temp_short_id);
 		DevList::get_state(&temp_state, temp_short_id);
 		DevList::is_saved(&temp_saved, temp_short_id);
@@ -966,7 +989,7 @@ void DevList::print(void){
 		ByzanceLogger::log("[%2d] 0x%04X %s %-9s  saved=%d %-12s (0x%02X)\n",
 				i,
 				temp_short_id,
-				temp_full_id,
+				temp_full_id_ptr,
 				temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"),
 				temp_saved,
 				string_state,

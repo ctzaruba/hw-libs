@@ -271,15 +271,10 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		 *     DEVICE -> ADD
 		 *****************************************************/
 		if (subtopic1.compare("add") == 0) {
-
 			ByzanceLogger::info("commands: device/add\n");
 
-			int16_t short_id = 0;
-			short_id = DevList::add_device((char*)json_data_incomming.get("device").get<string>().c_str(), 1);
-
-			// error
-			if(short_id<0){
-
+			// Pridam device a rovnou zkontroluju vysledek operace.
+			if(DevList::add_device(NULL, (char*)json_data_incomming.get("device").get<string>().c_str(), 1) != DEVLIST_OK){
 				ByzanceLogger::error("commands: add failed\n");
 				return ERROR_CODE_COMMAND_ADD_FAILED;
 			}
@@ -319,7 +314,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				ByzanceLogger::info("commands: expected full id = %s\n", (char*)json_data_incomming.get("device").get<string>().c_str());
 
 				int16_t short_id = 0;
-				short_id = DevList::get_short_id((char*)json_data_incomming.get("device").get<string>().c_str());
+				DevList::get_short_id(&short_id, (char*)json_data_incomming.get("device").get<string>().c_str());
 
 				char buffer[128];
 
@@ -337,9 +332,14 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					/*
 					 * TODO: dodělat
 					 */
-					json_object_outcomming["saved"] = picojson::value(DevList::is_saved(short_id));
-					json_object_outcomming["interface"] = picojson::value((double)DevList::get_itf(short_id));
-					json_object_outcomming["state"] = picojson::value((double)DevList::get_state(short_id));
+					bool saved; 	DevList::is_saved(&saved, short_id);
+					json_object_outcomming["saved"] = picojson::value(saved);
+
+					ItfEnum_TypeDef itf; 	DevList::get_itf(&itf, short_id);
+					json_object_outcomming["interface"] = picojson::value((double) itf);
+
+					StateEnum_TypeDef state; 	DevList::get_state(&state, short_id);
+					json_object_outcomming["state"] = picojson::value((double) state);
 
 					// timeout cnt Tom nepotrebuje
 
@@ -355,10 +355,10 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 				ByzanceLogger::info("commands: expected short id = %d\n", short_id);
 
-				full_id = DevList::get_full_id_at_index(short_id);
+				DevList::get_full_id_at_index(&full_id, short_id);
 
 				// chyba device
-				if(full_id==NULL){
+				if(full_id == NULL){
 
 					ByzanceLogger::error("commands: unknown short id\n");
 					return ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
@@ -371,9 +371,15 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					/*
 					* TODO: dodělat
 					*/
-					json_object_outcomming["saved"] = picojson::value(DevList::is_saved(short_id));
-					json_object_outcomming["interface"] = picojson::value((double)DevList::get_itf(short_id));
-					json_object_outcomming["state"] = picojson::value((double)DevList::get_itf(short_id));
+					bool saved; 	DevList::is_saved(&saved, short_id);
+					json_object_outcomming["saved"] = picojson::value(saved);
+
+					ItfEnum_TypeDef itf; 	DevList::get_itf(&itf, short_id);
+					json_object_outcomming["interface"] = picojson::value((double) itf);
+
+					StateEnum_TypeDef state; 	DevList::get_state(&state, short_id);
+					json_object_outcomming["state"] = picojson::value((double) state);
+
 
 					// timeout cnt Tom nepotrebuje
 

@@ -421,10 +421,13 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 }
 
 void Byzance::callback_new_device_found(char * pcFullID){
-	BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s (0x%04X)\n\r", pcFullID, DevList::get_short_id(pcFullID));
+	int16_t short_id;
+
+	DevList::get_short_id(&short_id, pcFullID);
+	BUSDBG_CB((const char*)"***** callback_new_device_found: FULL ID = %s (0x%04X)\n\r", pcFullID, short_id);
 
 	// zareportuje do terminálu
-	ByzanceLogger::info(">>>>>>>> New Device %s (0x%04X)\n", pcFullID, DevList::get_short_id(pcFullID));
+	ByzanceLogger::info(">>>>>>>> New Device %s (0x%04X)\n", pcFullID, short_id);
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object json_object_outcomming;

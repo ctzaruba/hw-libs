@@ -107,9 +107,9 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		ByzanceLogger::info("info: device_counter\n");
 
-		ByzanceLogger::debug("info: device_counter = %u\n", (unsigned int)DevList::list_length());
+		ByzanceLogger::debug("info: device_counter = %u\n", (unsigned int)DevList::get_list_length());
 
-		json_object_outcomming["device_counter"] = picojson::value((double)(DevList::list_length()));
+		json_object_outcomming["device_counter"] = picojson::value((double)(DevList::get_list_length()));
 
 		return ERROR_CODE_OK;
 

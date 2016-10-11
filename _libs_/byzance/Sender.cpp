@@ -165,7 +165,7 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type){
 	ItfEnum_TypeDef		msg_itf;
 
-	msg_itf = _p_dev_list->get_itf(_p_dev_list->get_full_id(short_id));
+	_p_dev_list->get_itf(&msg_itf, short_id);
 
 	SENDER("[Sender:send_bin] short_id=0x%04X, binary_len=%d, msg_itf=%s (%d)\n", short_id, binary_len, msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 	if(msg_itf == ITF_RS485){
@@ -209,13 +209,15 @@ int16_t Sender::get_my_short_id(void){
 
 
 void Sender::buffer_processing(void){
-		static uint32_t			buffer_filled = 0;
-		static message_struct 	msg;
-		static uint8_t 			result_data[MQTT_MAX_PACKET_SIZE];
-		static uint16_t			result_data_len;
-		static string 			device_full_id;
-		static int16_t 			device_short_id;
-		static ItfEnum_TypeDef	msg_itf;
+		static uint32_t				buffer_filled = 0;
+		static message_struct 		msg;
+		static uint8_t 				result_data[MQTT_MAX_PACKET_SIZE];
+		static uint16_t				result_data_len;
+		static string 				device_full_id;
+		static int16_t 				device_short_id;
+		static bool					device_saved;
+		static ItfEnum_TypeDef		msg_itf;
+		static StateEnum_TypeDef	device_state;
 
 		// Postupne odesilani dat z bufferu.
 		if(_to_send_buffer->size(&buffer_filled) == MQTT_BUFFER_OK){
@@ -249,12 +251,10 @@ void Sender::buffer_processing(void){
 			// Vyctu si ze zpravy Full ID
 			// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
 			device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
+
+
 			// K validnimu Full ID si najdu Short ID.
-			device_short_id = _p_dev_list->get_short_id(device_full_id.c_str());
-
-
-			// Pokud zarizeni neni v dev listu, nemuzu odesilat.
-			if(device_short_id < 0){
+			if(_p_dev_list->get_short_id(&device_short_id, device_full_id.c_str()) != DEVLIST_OK){
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] Device neni v DevListu, msg zahozena\n");
@@ -262,7 +262,7 @@ void Sender::buffer_processing(void){
 			}
 
 			// Zkontroluju, jestli se mam s danym Device vubec bavit, tj. kdyz neni saved -> nebavim se s nim
-			if(_p_dev_list->is_saved(device_short_id) == false){
+			if((_p_dev_list->is_saved(&device_saved, device_short_id) != DEVLIST_OK) || (device_saved == false)){
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_SAVED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] Device is_saved == false, msg zahozena\n");
@@ -270,27 +270,22 @@ void Sender::buffer_processing(void){
 			}
 
 			// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
-
-			if(!((_p_dev_list->get_state(device_short_id) == STATE_ENUMERATED) ||
-					(_p_dev_list->get_state(device_short_id) == STATE_TIMEOUT))){
+			if((_p_dev_list->get_state(&device_state, device_short_id) != DEVLIST_OK) ||
+					!((device_state == STATE_ENUMERATED) || (device_state == STATE_TIMEOUT))){
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
 				return;	// Kaslat na to.
 			}
 
-			// Zjistim podle Full ID interface (rs485/nrf)
-			msg_itf = _p_dev_list->get_itf(device_full_id.c_str());
-
 
 			// Pokud vycteni FULL ID hodilo chybu, nevim, kam zpravu poslat a zahodim ji.
-			if((msg_itf == ITF_ERROR)) {
+			if((_p_dev_list->get_itf(&msg_itf, device_full_id.c_str()) != DEVLIST_OK) || (msg_itf == ITF_ERROR)) {
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] msg_itf == ITF_ERR, msg zahozena\n");
 				return;	// Kaslat na to.
 			}
-
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 			msg_itf = ITF_RS485;
@@ -405,12 +400,14 @@ void Sender::add_msg_convertor(uint8_t * data, message_struct * msg){
 void Sender::add_msg_helper(message_struct * msg, int16_t device_short_id){
 	uint8_t					cntr;
 	uint32_t				buff_size;
+	char 					*full_id;
 
 	cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
 
 	// Msg prijmute od Device do Yody se posilaji do Homera, ale v topic name chybi cast s Full ID device.
 #if defined(TARGET_BYZANCE_YODAG2)
-	msg->topic.insert(0, DevList::get_full_id(device_short_id));	// Pridam Full ID
+	DevList::get_full_id(&full_id, device_short_id);
+	msg->topic.insert(0, full_id);	// Pridam Full ID
 	msg->topic.insert(FULL_ID_LENGTH, 1, '/');						// Doplnim lomitko mezi topicy.
 #endif
 
@@ -495,11 +492,17 @@ void Sender::byzance_callback_overflow(uint8_t type){
 
 void Sender::byzance_callback_tx_failed(uint8_t type, bool device_dead, int16_t device_short_id){
 #if defined(TARGET_BYZANCE_YODAG2)
+		unsigned char cnt;
+
 		// Povazuje spodni vrstva device za mrtvy? Podle toho pridam na citaci.
 		_p_dev_list->increase_timeout_cnt(device_short_id, device_dead == true ? 3 : 1);
 
+		// Vyctu hodnotu timeout citace.
+		_p_dev_list->get_timeout_cnt(&cnt, device_short_id);
+
 		// Neprokrocil jsem uz hranici, kdy je device dead?
-		if (_p_dev_list->get_timeout_cnt(device_short_id) > SENDER_TIMEOUT_LIMIT){
+		_p_dev_list->get_timeout_cnt(&cnt, device_short_id);
+		if (cnt > SENDER_TIMEOUT_LIMIT){
 			_p_dev_list->set_state(device_short_id, STATE_DEAD);
 		}else{
 			_p_dev_list->set_state(device_short_id, STATE_TIMEOUT);

@@ -545,15 +545,23 @@ public:
 				_psID->pcID[FULL_ID_LENGTH ] = '\0';
 
 				// Prihodim device do listu, ziskam short ID, nastavim interface a state.
-				_psID->sShortID = DevList::add_device((char *) _psID->pcID, false);
+				// OLD: _psID->sShortID = DevList::add_device((char *) _psID->pcID, false);
+				DevList::add_device(&(_psID->sShortID), (char *) _psID->pcID, false);
+
 				DevList::set_itf(_psID->sShortID, _my_itf);			// Ulozit interface, kde zarizeni komunikuje.
 				DevList::set_state(_psID->sShortID, STATE_ALIVE);	// Aktualizovat stav zarizeni.
 				PROT_PLUS("[YODA] Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
 
 #if ODMITNOU_ENUMERACI
+				bool temp_saved;
+
 				// Pokud device neni v listu se statusem is_saved==true, nebavim se s nim vubec.
-				if(DevList::is_saved((const char *)_psID->pcID) == false){
+				if(DevList::is_saved(&temp_saved, (const char *)_psID->pcID) != DEVLIST_OK){
+					PROT_PLUS("[YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", (char *)_psID->pcID);
+				}
+
+				if(temp_saved == false){
 					PROT_PLUS("[YODA] Enumerace zakazana, Device full ID=%s.\n", (char *)_psID->pcID);
 
 					// Vytvorim odpoved pro device (full + nechci te enumerovat), nulty byte = ID faze enumerace.

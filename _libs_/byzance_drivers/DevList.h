@@ -18,6 +18,7 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 #include "ExtMem.h"
 #include "extmem_config.h"
+#include "ProtocolDefinitions.h"
 #include <vector>
 #endif
 
