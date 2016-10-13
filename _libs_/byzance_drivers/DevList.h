@@ -18,7 +18,7 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 #include "ExtMem.h"
 #include "extmem_config.h"
-#include "ProtocolDefinitions.h"
+#include "../byzance/ProtocolDefinitions.h"
 #include <vector>
 #endif
 
@@ -27,8 +27,7 @@
 #endif
 
 // v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
-typedef enum : unsigned char
-{
+typedef enum : unsigned char {
 	ITF_UNKNOWN = 0x00,
 	ITF_NRF		= 0x01,
 	ITF_RS485 	= 0x02,
@@ -37,23 +36,22 @@ typedef enum : unsigned char
 
 
 // v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
-typedef enum : unsigned char
-{
+typedef enum : unsigned char {
 	STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav
-	STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno
+	STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno - Homer si s nim nechce povidat
 	STATE_ALIVE  		= 0x02, // existuje, ale ještě není enumerováno
 	STATE_ENUMERATED	= 0x03,	// je enumerováno a normálně žije
 	STATE_TIMEOUT		= 0x04, // několikrát neodpovědělo, ale ještě není prohlášeno za mrtvé
 	STATE_DEAD			= 0x05, // prohlášeno za mrtvé
 	STATE_ERROR			= 0x06	// error
+
 } StateEnum_TypeDef;
 
 
 // ifdef musi byt az tu, protoze device potrebuji definice itf a state
 #if defined(TARGET_BYZANCE_YODAG2)
 
-typedef enum : unsigned char
-{
+typedef enum : unsigned char {
 	DEVLIST_OK				= 0x00, // vše ok
 	DEVLIST_REINIT			= 0x01, // snažím se inicializovat už inicializovaný devlist
 	DEVLIST_NOT_INIT		= 0x02, // list nebyl inicializovaný a něco po něm chcu
@@ -133,6 +131,8 @@ class DevList{
 		static DevList_TypeDef 		is_saved(bool * saved, const int16_t short_id);
 
 		static DevList_TypeDef 		get_full_id_at_index(char ** full_id, const uint32_t index);
+
+		static DevList_TypeDef		remove_device(const char *full_id, bool from_ram, bool from_flash);
 		static DevList_TypeDef		remove_device(const char *full_id);
 
 		static uint32_t 			get_list_max_size();

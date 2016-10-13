@@ -128,8 +128,8 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
 	#if DEVLIST_DEBUG_ENABLE
-	ByzanceLogger::info("devlist: ram size %d, max size=%d, capacity=%d\n", 	_list->size(), DEV_LIST_CAPACITY, _list->capacity());
-	ByzanceLogger::info("devlist: snazim se pridat zarizeni %s\n", full_id);
+	// ByzanceLogger::info("devlist: ram size %d, max size=%d, capacity=%d\n", 	_list->size(), DEV_LIST_CAPACITY, _list->capacity());
+	ByzanceLogger::info("devlist: add %s\n", full_id);
 	#endif
 
 
@@ -163,7 +163,7 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 		if(strcmp(_list->at(i).full_id, full_id) == 0){
 			index = i;	// Ulozim si i index prvku.
 			#if DEVLIST_DEBUG_ENABLE
-			ByzanceLogger::info("devlist: full id jsem nasel na indexu %d\n", index);
+			ByzanceLogger::info("devlist: full id nalezeno indexu %d\n", index);
 			#endif
 			break;
 		}
@@ -715,7 +715,7 @@ DevList_TypeDef DevList::get_full_id_at_index(char ** full_id, const uint32_t in
  * @param	full_id		- pointer to
  * @retval	positive
  */
-DevList_TypeDef DevList::remove_device(const char *full_id){
+DevList_TypeDef DevList::remove_device(const char *full_id, bool from_ram, bool from_flash){
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -727,15 +727,23 @@ DevList_TypeDef DevList::remove_device(const char *full_id){
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
 
-			char rc = 0;
-			// smaze i-tý prvek z FLASH, pokud tam je
-			if(DevList::_list->at(i).saved){
-				rc = DevList::remove_from_extmem(full_id);
-				if(rc) return DEVLIST_ERROR;
+			if(from_flash){
+				char rc = 0;
+				// smaze i-tý prvek z FLASH, pokud tam je
+				if(DevList::_list->at(i).saved){
+					rc = DevList::remove_from_extmem(full_id);
+					if(rc){
+						return DEVLIST_ERROR;
+					}
+					// Pri mazani z Flash si updatu flag, ze je smazane.
+					DevList::_list->at(i).saved = 0;
+				}
 			}
 
 			// smaze i-tý prvek z RAM
-			DevList::_list->erase(DevList::_list->begin() + i);
+			if (from_ram){
+				DevList::_list->erase(DevList::_list->begin() + i);
+			}
 
 			return DEVLIST_OK;
 
@@ -750,6 +758,12 @@ DevList_TypeDef DevList::remove_device(const char *full_id){
 	// zarizeni neexistovalo
 	return DEVLIST_INVALID_DEVICE;
 }
+
+DevList_TypeDef DevList::remove_device(const char *full_id){
+	return DevList::remove_device(full_id, true, true);
+}
+
+
     
 /**
  * @brief	Maximum length of devlist
