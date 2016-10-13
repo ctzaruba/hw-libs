@@ -2,13 +2,15 @@
 
 #if defined(TARGET_BYZANCE_YODAG2)
 
-ExtMem *ByzanceWorker::_extmem;
+ExtMem *ByzanceWorker::_ext_mem;
+IntMem *ByzanceWorker::_int_mem;
 
-void ByzanceWorker::init(ExtMem* extmem){
 
-	ByzanceWorker::_extmem = extmem;
+void ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
+	ByzanceWorker::_ext_mem = extmem;
+	ByzanceWorker::_int_mem = intmem;
 
-	YodaG2Commands::init(extmem);
+	YodaG2Commands::init(extmem, intmem);
 	YodaG2Settings::init(extmem);
 	YodaG2Info::init(extmem);
 }

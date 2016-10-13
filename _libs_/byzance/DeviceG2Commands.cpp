@@ -59,12 +59,14 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 
 				ByzanceLogger::info("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
 
-				// TODO: tady musi byt sender
-				//ByzanceClient::send_yoda_message(&msg_out);
+				// Odeslu odpoved hned, ptz odsud pujdu rovnou do restartu.
+				ByzanceCore::_sender->send_msg(&msg_out);
 			}
 
 			Thread::wait(500);
 			HAL_NVIC_SystemReset();
+
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     SYSTEM -> PING

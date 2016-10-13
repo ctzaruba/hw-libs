@@ -83,7 +83,8 @@ class Byzance {
 
     static Thread				*_thread_byzance;
     static char					*_macAddress;
-    static ExtMem				*_extmem;
+    static ExtMem				*_ext_mem;
+    static IntMem				*_int_mem;
     static EthernetInterface	*_eth;
 
     static uint32_t get_stack_size(void);

@@ -27,7 +27,8 @@
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macAddress;
-ExtMem					*Byzance::_extmem;
+ExtMem					*Byzance::_ext_mem;
+IntMem					*Byzance::_int_mem;
 EthernetInterface 		*Byzance::_eth;
 
 char					*ByzanceCore::_fullID;
@@ -84,13 +85,19 @@ void Byzance::init(){
 	spi_settings.spi_miso		= PC_2;
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
-	Byzance::_extmem->init(&spi_settings);
+	Byzance::_ext_mem->init(&spi_settings);
+
+
+	/*
+	 * Init interni flash pameti
+	 */
+	Byzance::_int_mem->init();
 
 
 	/*
 	 * Device list
 	 */
-	DevList::init(_extmem);
+	DevList::init(_ext_mem);
 
 	/*
 	 * GET FULL ID
@@ -103,7 +110,7 @@ void Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-    ByzanceCore::_sender = new Sender(Byzance::_extmem);
+    ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
@@ -155,12 +162,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     ByzanceLogger::info("byzance: ethernet OK, ip = %s\n", _eth->get_ip_address());
 
-	ByzanceWorker::init(Byzance::_extmem);
+	ByzanceWorker::init(Byzance::_ext_mem, Byzance::_int_mem);
 
 	//Thread::wait(100);
 
 	// inicilizace clienta
-	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID, Byzance::_eth);
+	ByzanceClient::init(Byzance::_ext_mem, ByzanceCore::_fullID, Byzance::_eth);
 
 	// pustí se client, uvnitř má svoje vlákno
 	ByzanceClient::run();
@@ -171,7 +178,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	//Thread::wait(100);
 
 	// inicializace HTTP serveru
-	YodaG2HttpServer::init(_eth, Byzance::_extmem);
+	YodaG2HttpServer::init(_eth, Byzance::_ext_mem);
 
 	// pustí se http server, uvnitř má svoje vlákno
 	YodaG2HttpServer::run();

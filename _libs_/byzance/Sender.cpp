@@ -149,13 +149,15 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 		}
 		if(cntr == MQTT_BUFF_ADD_REPEAT){
 			SENDER("[Sender:send_msg] msg adding to buffer failed\n");
-			ByzanceLogger::log("[Sender:send_msg] msg adding to buffer failed\n");
 			return MQTT_BUFFER_ERROR;
 		}
 		ready = true;
 	}
 
-	 _to_send_buffer->size(&buff_size);
+	if(( _to_send_buffer->size(&buff_size) != MQTT_BUFFER_OK)){
+		SENDER("[Sender:send_msg] buffer get size failed\n");
+	}
+
 	SENDER("[Sender:send_msg] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
 	return MQTT_BUFFER_OK;
 }
@@ -244,14 +246,13 @@ void Sender::buffer_processing(void){
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
 #if defined(TARGET_BYZANCE_YODAG2)
 #if SENDER_DBG
-			DevList::print();
+			//DevList::print();
 			SENDER("[Sender:run] topic=%s\n", msg.topic.c_str());
 #endif
 
 			// Vyctu si ze zpravy Full ID
 			// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
 			device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
-
 
 			// K validnimu Full ID si najdu Short ID.
 			if(_p_dev_list->get_short_id(&device_short_id, device_full_id.c_str()) != DEVLIST_OK){
@@ -520,14 +521,16 @@ void Sender::byzance_callback_connection_change(int16_t param){
 	}
 
 void Sender::byzance_callback_binary_transfered(uint8_t value, uint32_t size){
-		SENDER("********************************************\n");
-		SENDER("stack size = %d\n", _thread_sender->stack_size());
-		SENDER("free stack = %d\n", _thread_sender->free_stack());
-		SENDER("used stack = %d\n", _thread_sender->used_stack());
-		SENDER("max stack = %d\n", _thread_sender->max_stack());
-		SENDER("********************************************\n");
-		_byzance_callback_binary_transfered.call(value, size);
-	}
+	SENDER("********************************************\n");
+	SENDER("thread SENDER\n");
+	SENDER("stack size = %d\n", _thread_sender->stack_size());
+	SENDER("free stack = %d\n", _thread_sender->free_stack());
+	SENDER("used stack = %d\n", _thread_sender->used_stack());
+	SENDER("max stack = %d\n", _thread_sender->max_stack());
+	SENDER("********************************************\n");
+
+	_byzance_callback_binary_transfered.call(value, size);
+}
 #endif
 
 

@@ -232,6 +232,12 @@ class ProtocolBase {
 		 * Getter na pointer s prijatymi daty.
 		 */
 		uint8_t * get_rx_data(void){
+			/*PROT_PLUS("Protocol BASE:\n");
+			for(uint8_t i = 0; i < 12; i++){
+				PROT_PLUS("0x%02X, ", sItf.pucRxData[i]);
+			}
+			PROT_PLUS("\n\n");*/
+
 			return sItf.pucRxData;
 		}
 
@@ -289,7 +295,7 @@ class ProtocolBase {
 		 */
 #if defined(TARGET_BYZANCE_YODAG2)
 		uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type){
-			if(!((binary_type == TYPE_BINARY_FW) || (binary_type == TYPE_BINARY_BOOT))){
+			if(!((binary_type == TYPE_BINARY_FIRMWARE) || (binary_type == TYPE_BINARY_BOOT))){
 				BUSDBG("Nevalidny datovy typ pri prenosu binarky.\n");
 				return 2;
 			}
@@ -365,7 +371,7 @@ class ProtocolBase {
 			}
 
 
-			if((data_type == TYPE_BINARY_FW) || (data_type == TYPE_BINARY_BOOT)){
+			if((data_type == TYPE_BINARY_FIRMWARE) || (data_type == TYPE_BINARY_BOOT)){
 				memcpy(&pucMessageData, data, BIN_BLOCK_SIZE);	// Udelam si kopii dat.
 			}else{
 				memcpy(&pucMessageData, data, data_len);	// Udelam si kopii dat.
@@ -973,15 +979,16 @@ class ProtocolBase {
 							// Nacist nova a odecist presah z prvnich dat (spojit za sebe)
 							sData.ulBinOffset = BIN_BLOCK_SIZE * sBin.uiBlockCntr;	// Potrebuji nize, abych do CreatePckt nasypal spravna data (= offset adresy v ramce)
 							sBin.uiBlockCntr++;
-							_extmem->read_data(EXTPART_BINARY, sData.ulBinOffset, sBin.pucBin, BIN_BLOCK_SIZE);
-
+							_extmem->read_data(EXTPART_BINARY, sData.ulBinOffset, (uint8_t *)sBin.pucBin, BIN_BLOCK_SIZE);
 							sData.pucTxData = sBin.pucBin;
 
 #ifdef PRTCLDBG_FW
 							BUSDBG("BIN Nacitam nova data (%dB):\n",  BIN_BLOCK_SIZE);
-							for(uint32_t i = 0; i < BIN_BLOCK_SIZE; i++){
-								BUSDBG("%c,", sBin.pucBin[i]);
+							for(uint32_t i = 0; i < 10; i++){
+								BUSDBG("0x%02X, ", sData.pucTxData[i]);
 							}
+							BUSDBG("\n");
+
 #endif
 						}
 					}

@@ -2,10 +2,13 @@
 
 #include "YodaG2Commands.h"
 
-ExtMem *YodaG2Commands::_extmem;
+ExtMem *YodaG2Commands::_ext_mem;
+IntMem *YodaG2Commands::_int_mem;
 
-void YodaG2Commands::init(ExtMem *extmem){
-	_extmem = extmem;
+
+void YodaG2Commands::init(ExtMem *ext_mem, IntMem *int_mem){
+	_ext_mem = ext_mem;
+	_int_mem = int_mem;
 }
 
 uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
@@ -63,11 +66,13 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			binary_crc_calculated = 0;
 
 			// promaže EXTMEM
-			subsector_begin		= _extmem->calculate_subsector_index(EXTPART_BINARY);
-			subsector_counter	= _extmem->calculate_subsector_index(EXTPART_BINARY+binary_size_expected) - _extmem->calculate_subsector_index(EXTPART_BINARY) + 1;
+			subsector_begin		= _ext_mem->calculate_subsector_index(EXTPART_BINARY);
+			subsector_counter	= _ext_mem->calculate_subsector_index(EXTPART_BINARY+binary_size_expected) - _ext_mem->calculate_subsector_index(EXTPART_BINARY) + 1;
 			ByzanceLogger::debug("commands: mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
-			_extmem->erase_subsectors(subsector_begin, subsector_counter);
-			ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_extmem->get_subsector_size());
+			_ext_mem->erase_subsectors(subsector_begin, subsector_counter);
+			ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_ext_mem->get_subsector_size());
+
+			return ERROR_CODE_OK;
 
 		/*****************************************************
 		 *     UPLOAD -> END
@@ -78,10 +83,10 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			ByzanceLogger::debug("commands: binary CRC expected = %u, calculated = %u\n", binary_crc_expected, binary_crc_calculated);
 
 			// zapise CRC
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_CRC, &binary_crc_calculated, EXTMEM_SIZEOF_BINARY_CRC);
+			_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_CRC, &binary_crc_calculated, EXTMEM_SIZEOF_BINARY_CRC);
 
-			// zapise yoda_firmware size
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
+			// zapise velikost prenesene binarky
+			_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
 
 			return ERROR_CODE_OK;
 
@@ -99,7 +104,6 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 				return ERROR_CODE_MISSING_LABEL;
 			}
-
 			uint32_t part_index = 0;
 			uint32_t part_size = 0;
 			uint32_t part_crc_received = 0;
@@ -114,7 +118,6 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			size_t decoded_size;
 
 			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), part_size) == 0){
-
 				ByzanceLogger::debug("commands: base64 decode ok, decoded_size = %d ***\n", decoded_size);
 
 				// prepocita CRC konkretniho packetu
@@ -126,33 +129,35 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				ByzanceLogger::debug("commands: part CRC received = 0x%08X, calculated = 0x%08X\n", part_crc_received, part_crc_calculated);
 
 				if(part_crc_received==part_crc_calculated){
-
 					ByzanceLogger::debug("commands: part CRC OK\n");
-
 				} else {
-
 					ByzanceLogger::error("commands: part CRC error\n");
 					return ERROR_CODE_COMMAND_CRC_ERROR;
 				}
-
 			} else {
-
 				ByzanceLogger::error("commands: base64 decode error\n");
 				return ERROR_CODE_GENERAL_ERROR;
-
 			}
 
 			ByzanceLogger::info("commands: receiving part %d of binary, decoded part size %d\n", part_index, decoded_size);
 
+
+			/*ByzanceLogger::debug("Commands:\n");
+			for(uint32_t i = 0; i < 6; i++){
+				ByzanceLogger::debug("0x%02X, ", decoded_buffer[i]);
+			}
+			ByzanceLogger::debug("\n\n");*/
+
 			// zápis samotné binárky yoda firmware
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-			_extmem->write_data(EXTPART_BINARY, binary_size_written, (char*)decoded_buffer, decoded_size, false);
+			_ext_mem->write_data(EXTPART_BINARY, binary_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
 			binary_size_written += decoded_size;
 
 			binary_crc_calculated += part_crc_calculated;
 
 			ByzanceLogger::debug("commands: succesfully written %d bytes so far\n", binary_size_written);
 
+			return ERROR_CODE_OK;
 		}
 
 	/*****************************************************
@@ -161,19 +166,24 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 	 *
 	 *****************************************************/
 	} else if (subtopic0.compare("update") == 0) {
+		Component_TypeDef 	component;
+		char* 				updating_full_id;
+		int16_t 			short_id;
+		StateEnum_TypeDef 	state;
+		bool				yoda_update = 1;
 
-		Component_TypeDef component;
-		char* updating_full_id;
 
 		// povinný label "component" a "device"
-		if(!json_data_incomming.contains("component") || !json_data_incomming.contains("device")){
-
-			ByzanceLogger::error("commands: missing label component or device\n");
-
+		if(!(json_data_incomming.contains("component") || json_data_incomming.contains("device"))){
+			ByzanceLogger::error("commands: missing label component AND device\n");
 			return ERROR_CODE_MISSING_LABEL;
 		}
 
-		updating_full_id = (char*)json_data_incomming.get("component").get<string>().c_str();
+		updating_full_id = (char*)json_data_incomming.get("deviceId").get<string>().c_str();
+
+		ByzanceLogger::info("component full_id = %s\n", (char*)json_data_incomming.get("component").get<string>().c_str());
+		ByzanceLogger::info("updating_full_id  = %s\n", updating_full_id);
+		ByzanceLogger::info("Yoda full_id      = %s\n", ByzanceCore::_fullID);
 
 		if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "firmware") == 0){
 			component = COMPONENT_FIRMWARE;
@@ -189,58 +199,89 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
 		}
 
-		switch(component)
-		{
-		case COMPONENT_FIRMWARE:
 
-			if(strcmp(updating_full_id, ByzanceCore::_fullID)==0){
 
-				ByzanceLogger::info("commands: yoda updatuje sebe sameho\n");
+		// Kontrola predpokladu updatovaneho device (if to neni yoda, than kontrola)
+		if(strncmp(updating_full_id, ByzanceCore::_fullID, FULL_ID_LENGTH) != 0){
+			yoda_update = 0;
 
-				// zapise flash_flag
-				uint32_t flag = 1;
-				_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
-
-			} else {
-
-				ByzanceLogger::info("commands: yoda updatuje nejaky device\n");
-
-				// todo: tu by  mohla byt kontrola devlistu, jestli takovy device existuje
-
+			// Zjistim si o jake jde zarizeni
+			if(DevList::get_short_id(&short_id, updating_full_id) != DEVLIST_OK){
+				ByzanceLogger::info("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
+				return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
+			}else{
+				ByzanceLogger::info("commands: Yoda updatuje device - short id = 0x%04X - %s\n", short_id, updating_full_id);
 			}
 
-			return ERROR_CODE_OK;
+			// Podivat se na status - enumerated?
+			if(DevList::get_state(&state, short_id) != DEVLIST_OK){
+				ByzanceLogger::info("commands: chyba pri zjisteni device state - %d\n", state);
+				return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
+			}
+			if(!((state == STATE_ENUMERATED) || (state == STATE_TIMEOUT))){
+				ByzanceLogger::info("commands: neplatny device state - %d\n", state);
+				return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
+			}
+		}
 
-			break;
+
+		// Zjistim delku binarky
+		// Todo kontrola max. velikosti
+		_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
+		ByzanceLogger::info("commands: binary size=%dB\n", binary_size_expected);
+
+
+
+		switch(component){
+		case COMPONENT_FIRMWARE:
+			if(yoda_update){
+				ByzanceLogger::info("commands: update - Yoda FW\n");
+				uint32_t flag = 1;			// zapise se flash_flag, ze ma bootloader prohodit binarky
+				_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
+				return ERROR_CODE_OK;
+
+			}else{
+				ByzanceLogger::info("commands: update - Device FW\n");
+				ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_FIRMWARE);
+
+				return ERROR_CODE_OK;
+			}
+
+
 
 		case COMPONENT_BOOTLOADER:
+			if(yoda_update){
+				ByzanceLogger::info("commands: update - Yoda bootloader\n");
 
-			if(strcmp(updating_full_id, ByzanceCore::_fullID)==0){
+				uint32_t cnt = 0;
+				char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
 
-				ByzanceLogger::info("commands: yoda updatuje sebe sameho\n");
+				cnt = binary_size_expected/ADDR_FLASH_DEVICE_PAGE_SIZE;
+				if(binary_size_expected % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
 
-				// tady si yoda prekopiruje binarku z extmem do intmem
+				for(uint32_t i = 0; i < cnt; i++){
+					_ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+					_int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, 0);
 
-			} else {
+					ByzanceLogger::info("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 
-				ByzanceLogger::info("commands: yoda updatuje nejaky device\n");
+					return ERROR_CODE_OK;
+				}
 
-				// todo: tu by  mohla byt kontrola devlistu, jestli takovy device existuje
+			}else{
+				ByzanceLogger::info("commands: update - Device bootloader\n");
+				ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_BOOT);
 
-				// todo: tu yoda posle binarku do device
-
+				return ERROR_CODE_OK;
 			}
 
-			break;
-
 		case COMPONENT_BACKUP:
-
-			if(strcmp(updating_full_id, ByzanceCore::_fullID)==0){
-
+			if(yoda_update){
 				ByzanceLogger::info("commands: yoda updatuje svuj backup\n");
 
 				// tady si yoda prekopiruje binarku z extmem univerzalniho sektoru do backupovaciho
 
+				return ERROR_CODE_OK;
 			} else {
 
 				// device nema moznost nahrat zalozni binarku, vratim chybu
@@ -248,9 +289,10 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 				return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
 			}
-
-			break;
 		}
+
+
+
 
 	/*****************************************************
 	 *
@@ -286,16 +328,21 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		 *     DEVICE -> REMOVE
 		 *****************************************************/
 		} else if (subtopic1.compare("remove") == 0) {
-
 			ByzanceLogger::info("commands: device/remove\n");
 
-
-
-			// error
-			if(DevList::remove_device((char*)json_data_incomming.get("device").get<string>().c_str()) != DEVLIST_OK){
+			char * full_id = (char*) json_data_incomming.get("device").get<string>().c_str();
+			if(DevList::remove_device(full_id, false, true) != DEVLIST_OK){
 				ByzanceLogger::error("commands: remove failed (DevList err)\n");
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
+
+			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
+			if((DevList::set_state(full_id, STATE_DISCONNECTED) != DEVLIST_OK)){
+				ByzanceLogger::error("commands: get state failed (DevList err)\n");
+				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+			}
+
+			DevList::print();
 			return ERROR_CODE_OK;
 
 		/*****************************************************

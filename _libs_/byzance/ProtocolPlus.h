@@ -264,7 +264,7 @@ public:
 
 			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
 			// Zde konkretne se prijima posledni cast dat binarky - timto prenos konci.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
 				binary_transfer_part();
 				binary_transfer_finished((uint8_t) ucType, get_received_data_len());
 				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
@@ -301,7 +301,7 @@ public:
 			case TYPE_USER_DATA:
 				_sender_callback_tx_finished.call();
 				break;
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
 				_sender_callback_tx_finished.call();	// todo co s tim tady?
 				break;
 
@@ -331,7 +331,7 @@ public:
 
 			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
 			// Zde konkretne si poznamenam cas, kdy to zaclo, abych mohl detekovat pripadny problem.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
 				binary_transfer_started();
 				//PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
@@ -359,7 +359,7 @@ public:
 
 			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
 			// Zde konkretne se prijima dilci casti binarky.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
 				PROT_PLUS("   [TYPE_BINARY]\n");
 				binary_transfer_part();
 				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
@@ -396,7 +396,7 @@ public:
 
 			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
 			// Zde konkretne osetrim moznou chybu prenosu.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FW:
+			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
 				binary_transfer_failed();
 				// PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
@@ -916,7 +916,7 @@ public:
 
 			// Kdyz timeout vyprsi, prohlasim to za fail. FIXME neresi se, o jaky typ binarky se jednalo (je to zde natvrdo)
 			if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _p_bin_dev->transfer_started_time)) > BINARY_TRANSFER_TIMEOUT){
-				core_callback_tx_failed(TYPE_BINARY_FW, false, 0);
+				core_callback_tx_failed(TYPE_BINARY_FIRMWARE, false, 0);
 			}
 		}
 #endif
@@ -927,11 +927,11 @@ public:
 	 * Yoda toto nevyuziva.
 	 * @param Pointer na strukturu s daty k prenosu binarky.
 	 */
-	void binary_transfer_finished(uint8_t value, uint32_t size){
+	void binary_transfer_finished(uint8_t binary_type, uint32_t size){
 		BYZANCE_UNUSED_ARG(_p_bin_dev);
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 
-		PROT_PLUS("[binary_transfer_finished] zapisuji posledni cast, volam callback (bin_size=%dB)\n", _p_bin_dev->uiOffset);
+		PROT_PLUS("[binary_transfer_finished] zapisuji posledni cast, volam callback (complete bin size=%dB)\n", _p_bin_dev->uiOffset);
 		PROT_PLUS("[binary_transfer_finished] adress=0x%08X, offset=0x%08X, size=%d, uiRewrite=%d\n", INTPART_BACKUP_FIRMWARE,  _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiOffset - _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE,  _p_bin_dev->uiRewrite);
 
 		char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)_p_bin_dev->pcPage, _p_bin_dev->uiOffset - _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
@@ -939,10 +939,11 @@ public:
 		// Poznamenam si, ze prenos binarky je u konce.
 		_p_bin_dev->transfer_in_progress = 0;
 
-		//PROT_PLUS("[binary_transfer_finished] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
-		_p_bin_dev->_sender_callback_binary_transfered.call(value, _p_bin_dev->uiOffset);
+
+		_p_bin_dev->_sender_callback_binary_transfered.call(binary_type, _p_bin_dev->uiOffset);
 #endif
 	}
+
 
 
 	void binary_transfer_started(void){
@@ -993,7 +994,12 @@ public:
 		// Aktualizace casu, abych mel prehled, jestli se to kouslo.
 		_p_bin_dev->transfer_started_time = _bus->template _protocol->get_timeout_ms();
 
-		PROT_PLUS("[binary_transfer_part] offset=%d, uiRewrite=%d\n", _p_bin_dev->uiOffset, _p_bin_dev->uiRewrite);
+		/*for(uint8_t i = 0; i < 12; i++){
+			PROT_PLUS("0x%02X, ", _bus->template get_base()->get_rx_data()[i]);
+		}
+		PROT_PLUS("\n\n");*/
+
+		PROT_PLUS("[binary_transfer_part] offset=%d, uiRewrite=%d, data_len=%dB\n", _p_bin_dev->uiOffset, _p_bin_dev->uiRewrite, _bus->template get_base()->get_rx_data_len());
 		if((_p_bin_dev->uiRewrite != (_p_bin_dev->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
 			_p_bin_dev->uiRewrite = _p_bin_dev->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
@@ -1007,8 +1013,6 @@ public:
 
 			// Vratim na ZACATEK zpatky do hlavniho bufferu
 			memcpy((uint8_t*)(_p_bin_dev->pcPage), (uint8_t*)(_p_bin_dev->pcPageTemp), _p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite);
-
-			// PROT_PLUS("[binary_transfer_part] uiRewrite=%d, ADDR_FLASH_DEVICE_PAGE_SIZE=%d, start_addr=0x%08X, copy %dB\n", _p_bin_dev->uiRewrite, ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite);
 		}
 #endif
 	}

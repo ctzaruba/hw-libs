@@ -30,12 +30,13 @@ class YodaG2Commands {
 
 public:
 
-	static void		init(ExtMem *extmem);
+	static void		init(ExtMem* extmem, IntMem* intmem);
 	static uint32_t	process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
    
 protected:
 
-	static ExtMem	*_extmem;
+	static ExtMem	*_ext_mem;
+	static IntMem 	*_int_mem;
 
 private:
     
