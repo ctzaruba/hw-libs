@@ -277,9 +277,9 @@ int main(void){
 	#ifdef DEBUG_ENABLED
 	pc_printf("* (hex) %08X (bytes)\n", program_size_new);
 	pc_printf("* (dec) %08d (bytes)\n", program_size_new);
-	pc_printf("* MCU FLASH size:\n");
-	pc_printf("* (hex)0x%08X (bytes)\n", (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS));
-	pc_printf("* (dec)0x%08d (bytes)\n", (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS));
+	pc_printf("* Space for firmware:\n");
+	pc_printf("* (hex)0x%08X (bytes)\n", (INTPART_BACKUP_FIRMWARE - INTPART_DEVICE_FIRMWARE));
+	pc_printf("* (dec)0x%08d (bytes)\n", (INTPART_BACKUP_FIRMWARE - INTPART_DEVICE_FIRMWARE));
 	#endif
 
 	// if requested program size is bigger than MCU size
@@ -289,8 +289,7 @@ int main(void){
 	#endif
 
 	// programSize is not set
-	if(program_size_new == 0x00000000)
-	{
+	if(program_size_new == 0x00000000){
 		#ifdef DEBUG_ENABLED
 		pc_printf("ERROR\n");
 		#endif
@@ -298,8 +297,7 @@ int main(void){
 	}
 
 	// internal memory is erased
-	else if(program_size_new == 0xFFFFFFFF)
-	{
+	else if(program_size_new == 0xFFFFFFFF)	{
 		#ifdef DEBUG_ENABLED
 		pc_printf("ERROR\n");
 		#endif
@@ -307,16 +305,14 @@ int main(void){
 	}
 
 	// future program size must be equal od smaller than MCU application sector
-	else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)>=(uint32_t)(program_size_new))
-	{
+	else if((uint32_t)(INTPART_BACKUP_FIRMWARE - INTPART_DEVICE_FIRMWARE) >= (uint32_t)(program_size_new)){
 		#ifdef DEBUG_ENABLED
 		pc_printf("OK\n");
 		#endif
 	}
 
 	// everything is OK
-	else
-	{
+	else{
 		#ifdef DEBUG_ENABLED
 		pc_printf("BIG\n");
 		#endif
@@ -326,27 +322,22 @@ int main(void){
 	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
 
 	// MCU program size is not set -> assume to full MCU flash size
-	if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF))
-	{
+	if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF)){
 		#ifdef DEBUG_ENABLED
 		pc_printf("* MCU program size not set (%d).\n", program_size_actual);
 		pc_printf("* Backing up all.\n");
 		#endif
 	}
 
-	else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)<(uint32_t)(program_size_actual))
-	{
+	else if((uint32_t)(INTPART_BACKUP_FIRMWARE - INTPART_DEVICE_FIRMWARE) < (uint32_t)(program_size_actual)){
 		#ifdef DEBUG_ENABLED
-		pc_printf("* MCU program size TOO BIG (%08X)\n", program_size_actual);
+		pc_printf("* MCU program size TOO BIG (%08d)\n", program_size_actual);
 		#endif
 
 		bootloader_end();
 	}
-
 	// everything is OK
-	else
-	{
-
+	else{
 		#ifdef DEBUG_ENABLED
 		pc_printf("* Actual program size = %d\n", program_size_actual);
 		#endif
@@ -377,26 +368,46 @@ int main(void){
 	pc_printf("* pages=%d\n", numOfProgramPages);
 	#endif
 
-	for(i=0; i<numOfProgramPages; i++){
+	for(i = 0; i < numOfProgramPages; i++){
 
 		// načte z každého firmware 2 KiB
-		IntMem::read_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::read_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::read_data(INTPART_DEVICE_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+
+	/*	pc_printf("Read 1: \n");
+		for(uint8_t i = 0; i < 8; i++){
+			pc_printf("0x%02X,", fwbuffer0[i]);
+		}
+		pc_printf("\nRead 2: \n");
+		uint16_t pom = 1;
+		for(uint8_t i = 0; i < 8; i++){
+			pc_printf("0x%02X,", fwbuffer1[i]);
+			if(fwbuffer1[i] != 0xff){
+				pom = 0;
+			}
+		}*/
+		/*if(pom != 0){
+			pc_printf("Sama FFFFFF.\n");
+			while(true){
+				__NOP();
+			}
+		}*/
+
 
 		// maže po 2KiB
-		IntMem::erase(INTPART_DEVICE_FIRMWARE+i*ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_DEVICE_FIRMWARE+(i+1)*ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::erase(INTPART_BACKUP_FIRMWARE+i*ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP_FIRMWARE+(i+1)*ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::erase(INTPART_DEVICE_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_DEVICE_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::erase(INTPART_BACKUP_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		// zapíše prohozeně 2 KiB
 		// potom měnit poslední parametr, nebo smazat erase příkazy
-		IntMem::write_data(INTPART_DEVICE_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::write_data(INTPART_BACKUP_FIRMWARE, i*ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::write_data(INTPART_DEVICE_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::write_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		#ifdef DEBUG_ENABLED
 		pc_printf("* page=%d swapped\n", i);
 		#endif
 
-		if(i%2){
+		if(i % 2){
 			BSP_LED_On(GREEN);
 		} else {
 			BSP_LED_Off(GREEN);
@@ -433,7 +444,6 @@ int main(void){
 	bootloader_end();
 
 	while (1){
-
 		HAL_Delay(100);
 	}
 }
