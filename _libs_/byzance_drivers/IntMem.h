@@ -4,8 +4,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
-
 #if defined(TARGET_BYZANCE_YODAG2)
 #include "stm32f4xx_hal.h"
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)

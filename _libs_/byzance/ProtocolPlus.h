@@ -994,10 +994,10 @@ public:
 		// Aktualizace casu, abych mel prehled, jestli se to kouslo.
 		_p_bin_dev->transfer_started_time = _bus->template _protocol->get_timeout_ms();
 
-		/*for(uint8_t i = 0; i < 12; i++){
+		for(uint8_t i = 0; i < 6; i++){
 			PROT_PLUS("0x%02X, ", _bus->template get_base()->get_rx_data()[i]);
 		}
-		PROT_PLUS("\n\n");*/
+		PROT_PLUS("\n\n");
 
 		PROT_PLUS("[binary_transfer_part] offset=%d, uiRewrite=%d, data_len=%dB\n", _p_bin_dev->uiOffset, _p_bin_dev->uiRewrite, _bus->template get_base()->get_rx_data_len());
 		if((_p_bin_dev->uiRewrite != (_p_bin_dev->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){

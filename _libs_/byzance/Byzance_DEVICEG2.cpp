@@ -134,6 +134,18 @@ void Byzance::thread_byzance() {
 	}
 }
 
+
+void Byzance::print_stack(void){
+	ByzanceLogger::info("********************************************\n");
+	ByzanceLogger::info("thread BYZANCE\n");
+	ByzanceLogger::info("stack size = %d\n", Byzance::_thread_byzance->stack_size());
+	ByzanceLogger::info("free stack = %d\n", Byzance::_thread_byzance->free_stack());
+	ByzanceLogger::info("used stack = %d\n", Byzance::_thread_byzance->used_stack());
+	ByzanceLogger::info("max stack = %d\n", Byzance::_thread_byzance->max_stack());
+	ByzanceLogger::info("********************************************\n");
+}
+
+
 void Byzance::callback_rx_finished(int16_t device_short_id){
 	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", device_short_id);
 }
@@ -213,6 +225,8 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 	char pom;
 
 
+
+
 	// Zkontroluju, jestli je volan callback s validnim parametrem
 	if(!((binary_type == (uint8_t)TYPE_BINARY_BOOT) || (binary_type == (uint8_t) TYPE_BINARY_FIRMWARE))){
 		return;
@@ -223,51 +237,79 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
 	if(pom != HAL_OK){
 		BUSDBG_CB("write_data A error = %d)\n", pom);
+		return;
 	}
+
 	// Zapisu si informace o velikosti firmware
 	tmp = size;
 	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 	if(pom != HAL_OK){
 		BUSDBG_CB("write_data B error = %d)\n", pom);
+		return;
 	}
+
 
 	// Pokud je to bootloader, pak ho tady hned flashnu.
-	if(binary_type == TYPE_BINARY_BOOT){
-		PROT_PLUS("[binary_transfer_finished] Bootloader flashnu hned\n");
+	switch(binary_type){
+	case TYPE_BINARY_FIRMWARE:
+			PROT_PLUS("[binary_transfer_finished] Bezny FW, zapisu jen flag.\n");
+
+			// zapise se flash_flag, ze ma bootloader prohodit binarky
+			tmp = 1;
+			pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &tmp, INTMEM_SIZEOF_FLASHFLAG);
+			if(pom != HAL_OK){
+				BUSDBG_CB("write_data C error = %d)\n", pom);
+				return;
+			}
+			break;
 
 
-		// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
-		if(size > (APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS)){
-			BUSDBG_CB("Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", size, APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS);
+		case TYPE_BINARY_BOOT:
+			PROT_PLUS("[binary_transfer_finished] Bootloader flashnu hned\n");
 
-		}
+			// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
+			if(size > (APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS)){
+				BUSDBG_CB("Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", size, APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS);
+				return;
+			}
 
 
-		uint32_t cnt = 0;
-		char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
 
-		cnt = size/ADDR_FLASH_DEVICE_PAGE_SIZE;
-		if(size % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
+			char * ext_memory_buffer;
 
-		for(uint32_t i = 0; i < cnt; i++){
-			_int_mem->read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-			_int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			ext_memory_buffer = (char *) malloc(ADDR_FLASH_DEVICE_PAGE_SIZE*sizeof(char));
+			if(ext_memory_buffer == NULL){
+				BUSDBG_CB("Malloc failed\n");
 
-			ByzanceLogger::info("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-		}
+				BUSDBG_CB("********************************************\n");
+				BUSDBG_CB("thread BYZANCE\n");
+				BUSDBG_CB("stack size = %d\n", Byzance::_thread_byzance->stack_size());
+				BUSDBG_CB("free stack = %d\n", Byzance::_thread_byzance->free_stack());
+				BUSDBG_CB("used stack = %d\n", Byzance::_thread_byzance->used_stack());
+				BUSDBG_CB("max stack = %d\n", Byzance::_thread_byzance->max_stack());
+				BUSDBG_CB("********************************************\n");
+				return;
+			}
+
+			// Spocitam si, kolik sektoru prepisu.
+			tmp = size/ADDR_FLASH_DEVICE_PAGE_SIZE;
+			if(size % ADDR_FLASH_DEVICE_PAGE_SIZE) tmp++;
+
+			for(uint32_t i = 0; i < tmp; i++){
+				_int_mem->read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+				_int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+				ByzanceLogger::info("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+			}
+			break;
+
+		default:
+			BUSDBG_CB((const char*)"Unsupported binary type.\n");
+			return;
 	}
 
+
+
 	BUSDBG_CB((const char*)"Uplne hotovo\n\n");
-
-	BUSDBG_CB("********************************************\n");
-	SENDER("thread BYZANCE\n");
-	BUSDBG_CB("stack size = %d\n", Byzance::_thread_byzance->stack_size());
-	BUSDBG_CB("free stack = %d\n", Byzance::_thread_byzance->free_stack());
-	BUSDBG_CB("used stack = %d\n", Byzance::_thread_byzance->used_stack());
-	BUSDBG_CB("max stack = %d\n", Byzance::_thread_byzance->max_stack());
-	BUSDBG_CB("********************************************\n");
-
-	// Thread::wait(500);
 	// NVIC_SystemReset();
 }
 

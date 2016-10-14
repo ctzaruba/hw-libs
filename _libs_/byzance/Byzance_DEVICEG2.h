@@ -49,6 +49,7 @@ public:
 
     static void attach_connection_change(void (*function)(int16_t));
 
+    static void print_stack(void);
 
 
 protected:

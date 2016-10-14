@@ -232,11 +232,11 @@ class ProtocolBase {
 		 * Getter na pointer s prijatymi daty.
 		 */
 		uint8_t * get_rx_data(void){
-			/*PROT_PLUS("Protocol BASE:\n");
-			for(uint8_t i = 0; i < 12; i++){
+			PROT_PLUS("BASE:\n");
+			for(uint8_t i = 0; i < 4; i++){
 				PROT_PLUS("0x%02X, ", sItf.pucRxData[i]);
 			}
-			PROT_PLUS("\n\n");*/
+			PROT_PLUS("\n\n");
 
 			return sItf.pucRxData;
 		}
@@ -851,9 +851,13 @@ class ProtocolBase {
 			if(_bus->template sPckt.usAckEveryN == 0){
 				_ready = true;	// Prijmuto vse, jsem ready.
 				// BUSDBG("_ready y 7\n");
-
+				BUSDBG_CB("Vyskoceni 0.\n");
 				state_machine_rx_completed(1, sData.sLastDataRxId);
-				BUSDBG("[RX] VYSKOCIM 1.\n");
+				BUSDBG_CB("Vyskoceni 1.\n");
+				for(uint32_t i = 0; i < 12000; i++){
+					__NOP();
+				}
+				return;
 			}
 		}
 
@@ -981,6 +985,13 @@ class ProtocolBase {
 							sBin.uiBlockCntr++;
 							_extmem->read_data(EXTPART_BINARY, sData.ulBinOffset, (uint8_t *)sBin.pucBin, BIN_BLOCK_SIZE);
 							sData.pucTxData = sBin.pucBin;
+
+							PROT_PLUS("BIN Nacitam nova data (%dB):\n",  BIN_BLOCK_SIZE);
+							for(uint32_t i = 0; i < 6; i++){
+								PROT_PLUS("0x%02X, ", sData.pucTxData[i]);
+							}
+							PROT_PLUS("\n");
+
 
 #ifdef PRTCLDBG_FW
 							BUSDBG("BIN Nacitam nova data (%dB):\n",  BIN_BLOCK_SIZE);

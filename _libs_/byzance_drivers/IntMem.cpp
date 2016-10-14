@@ -307,6 +307,15 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 #if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 	char _page_buffer[FLASH_PAGE_SIZE];
 
+	/*_page_buffer = (char *) malloc(FLASH_PAGE_SIZE * sizeof(char));
+
+	if(_page_buffer == NULL){
+		ByzanceLogger::log("[IntMem::write_data] malloc failed\n");
+
+
+		return HAL_ERROR;
+	}*/
+
 	uint32_t j = 0;
 	uint32_t page_error = 0;
 
