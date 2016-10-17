@@ -59,7 +59,7 @@ typedef struct ItfStruct{
 
     Callback<void(DataTypes, int16_t)> 			core_callback_rx_finished;
     Callback<void(DataTypes)> 					core_callback_tx_finished;
-    Callback<void(DataTypes)> 					core_callback_tx_long_data;
+    Callback<void(DataTypes, int32_t)> 			core_callback_tx_long_data;
     Callback<void(DataTypes)> 					core_callback_tx_long_part;
     Callback<void(void)> 						core_callback_overflow;
     Callback<void(DataTypes, bool, int16_t)> 	core_callback_tx_failed;
@@ -193,6 +193,10 @@ class ProtocolBase {
 			sData.eType = TYPE_ERROR_STATE;
 			sData.ucBinActive = 0;
 
+			sBin.uiBinTotalSize = 0;
+			sBin.uiBlockCntr = 0;
+			sBin.uiBlockTotalCnt = 0;;
+
 
 			sItf.psMyShortID = my_short_id;
 
@@ -223,6 +227,13 @@ class ProtocolBase {
 		bool is_ready(void){
 			return _ready;
 		}
+
+	    /**
+	     * Prenasim aktualne binarku?
+	     */
+	    bool is_bin_active(void){
+	    	return (sData.ucBinActive == 1) ? true : false;
+	    }
 
 		void set_ready(bool ready){
 			_ready = ready;
@@ -438,7 +449,7 @@ class ProtocolBase {
 			sItf.core_callback_tx_finished.attach(object, member);
 		}
 		template<typename Tloc>
-		void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes)) {
+		void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes, int32_t)) {
 			sItf.core_callback_tx_long_data.attach(object, member);
 		}
 		template<typename Tloc>
@@ -478,6 +489,11 @@ class ProtocolBase {
 #endif
 
 
+		uint32_t get_tx_bin_progress(void){
+			//ByzanceLogger::info("uiBlockCntr=%d, uiBlockTotalCnt=%d\n", sBin.uiBlockCntr, sBin.uiBlockTotalCnt);
+			return ((100*sBin.uiBlockCntr) / sBin.uiBlockTotalCnt);
+		}
+
 
 	private:
 		uint32_t 			ulPom, ulPcktCnt;		// Pomocne promenne.
@@ -502,7 +518,7 @@ class ProtocolBase {
 				sData.ulRxBuffSize = DATA_RX_SIZE_BUFF/2;	// Pracovni kapacita bufferu.
 
 				// Zavolam callback pro indikaci dlouhych dat.
-				sItf.core_callback_tx_long_data.call(get_data_type(pomPckt));
+				sItf.core_callback_tx_long_data.call(get_data_type(pomPckt), (int32_t) get_pckt_length(pomPckt));
 			}else{
 				sData.pucRxDataWork = sData.pucRxData;		// Standartni buffer.
 				sData.pucRxDataA = NULL;					// Musi byt, kontroluju nize.
@@ -986,11 +1002,11 @@ class ProtocolBase {
 							_extmem->read_data(EXTPART_BINARY, sData.ulBinOffset, (uint8_t *)sBin.pucBin, BIN_BLOCK_SIZE);
 							sData.pucTxData = sBin.pucBin;
 
-							PROT_PLUS("BIN Nacitam nova data (%dB):\n",  BIN_BLOCK_SIZE);
-							for(uint32_t i = 0; i < 6; i++){
-								PROT_PLUS("0x%02X, ", sData.pucTxData[i]);
+							ByzanceLogger::log("BIN Nacitam nova data (%dB):\n",  BIN_BLOCK_SIZE);
+							for(uint32_t i = 0; i < 10; i++){
+								ByzanceLogger::log("0x%02X, ", sData.pucTxData[i]);
 							}
-							PROT_PLUS("\n");
+							ByzanceLogger::log("\n");
 
 
 #ifdef PRTCLDBG_FW

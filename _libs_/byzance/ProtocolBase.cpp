@@ -49,6 +49,7 @@ uint32_t get_pckt_cnt_all(volatile uint32_t  ulLength) {
 	return uiPcktCntAll;
 }
 
+
  /**
 	* Spocita a vrati CRC.
 	*

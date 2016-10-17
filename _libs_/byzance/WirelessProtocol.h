@@ -57,7 +57,7 @@ public:
 		_protocol->attach_core_callback_tx_finished(object, member);
 	}
 	template<typename Tloc>
-	void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes)) {
+	void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes, int32_t)) {
 		_protocol->attach_core_callback_tx_long_data(object, member);
 	}
 	template<typename Tloc>

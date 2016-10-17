@@ -125,6 +125,16 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					part_crc_calculated+=decoded_buffer[i];
 				}
 
+
+
+				ByzanceLogger::debug("Vypis dat:\n");
+				for(uint32_t i = 0; i < 10; i++){
+					ByzanceLogger::debug("0x%02x,", decoded_buffer[i]);
+				}
+
+
+
+
 				part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
 				ByzanceLogger::debug("commands: part CRC received = 0x%08X, calculated = 0x%08X\n", part_crc_received, part_crc_calculated);
 
@@ -166,132 +176,154 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 	 *
 	 *****************************************************/
 	} else if (subtopic0.compare("update") == 0) {
-		Component_TypeDef 	component;
-		char* 				updating_full_id;
-		int16_t 			short_id;
-		StateEnum_TypeDef 	state;
-		bool				yoda_update = 1;
+		/*****************************************************
+		 *     UPDATE -> START
+		 *****************************************************/
+		if (subtopic1.compare("start") == 0) {
+			Component_TypeDef 	component;
+			char* 				updating_full_id;
+			int16_t 			short_id;
+			StateEnum_TypeDef 	state;
+			bool				yoda_update = 1;
 
 
-		// povinný label "component" a "device"
-		if(!(json_data_incomming.contains("component") || json_data_incomming.contains("device"))){
-			ByzanceLogger::error("commands: missing label component AND device\n");
-			return ERROR_CODE_MISSING_LABEL;
-		}
-
-		updating_full_id = (char*)json_data_incomming.get("deviceId").get<string>().c_str();
-
-		ByzanceLogger::info("component full_id = %s\n", (char*)json_data_incomming.get("component").get<string>().c_str());
-		ByzanceLogger::info("updating_full_id  = %s\n", updating_full_id);
-		ByzanceLogger::info("Yoda full_id      = %s\n", ByzanceCore::_fullID);
-
-		if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "firmware") == 0){
-			component = COMPONENT_FIRMWARE;
-			ByzanceLogger::info("commands: update of component = firmware, full_id = %s\n", updating_full_id);
-		} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "bootloader") == 0){
-			component = COMPONENT_BOOTLOADER;
-			ByzanceLogger::info("commands: update of component  = bootloader, full_id = %s\n",  updating_full_id);
-		} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "backup") == 0){
-			component = COMPONENT_BACKUP;
-			ByzanceLogger::info("commands: update of component  = backup, full_id = %s\n", updating_full_id);
-		} else {
-			ByzanceLogger::error("commands: update of UNKNOWN COMPONENT");
-			return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
-		}
-
-
-
-		// Kontrola predpokladu updatovaneho device (if to neni yoda, than kontrola)
-		if(strncmp(updating_full_id, ByzanceCore::_fullID, FULL_ID_LENGTH) != 0){
-			yoda_update = 0;
-
-			// Zjistim si o jake jde zarizeni
-			if(DevList::get_short_id(&short_id, updating_full_id) != DEVLIST_OK){
-				ByzanceLogger::info("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
-				return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
-			}else{
-				ByzanceLogger::info("commands: Yoda updatuje device - short id = 0x%04X - %s\n", short_id, updating_full_id);
+			// povinný label "component" a "device"
+			if((!json_data_incomming.contains("component") || (!json_data_incomming.contains("deviceId")))){
+				ByzanceLogger::error("commands: missing label component AND device\n");
+				return ERROR_CODE_MISSING_LABEL;
 			}
 
-			// Podivat se na status - enumerated?
-			if(DevList::get_state(&state, short_id) != DEVLIST_OK){
-				ByzanceLogger::info("commands: chyba pri zjisteni device state - %d\n", state);
-				return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
+			updating_full_id = (char*)json_data_incomming.get("deviceId").get<string>().c_str();
+
+			ByzanceLogger::info("component full_id = %s\n", (char*)json_data_incomming.get("component").get<string>().c_str());
+			ByzanceLogger::info("updating_full_id  = %s\n", updating_full_id);
+			ByzanceLogger::info("Yoda full_id      = %s\n", ByzanceCore::_fullID);
+
+			if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "firmware") == 0){
+				component = COMPONENT_FIRMWARE;
+				ByzanceLogger::info("commands: update of component = firmware, full_id = %s\n", updating_full_id);
+			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "bootloader") == 0){
+				component = COMPONENT_BOOTLOADER;
+				ByzanceLogger::info("commands: update of component  = bootloader, full_id = %s\n",  updating_full_id);
+			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "backup") == 0){
+				component = COMPONENT_BACKUP;
+				ByzanceLogger::info("commands: update of component  = backup, full_id = %s\n", updating_full_id);
+			} else {
+				ByzanceLogger::error("commands: update of UNKNOWN COMPONENT");
+				return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
 			}
-			if(!((state == STATE_ENUMERATED) || (state == STATE_TIMEOUT))){
-				ByzanceLogger::info("commands: neplatny device state - %d\n", state);
-				return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
+
+
+
+			// Kontrola predpokladu updatovaneho device (if to neni yoda, than kontrola)
+			if(strncmp(updating_full_id, ByzanceCore::_fullID, FULL_ID_LENGTH) != 0){
+				yoda_update = 0;
+
+				// Zjistim si o jake jde zarizeni
+				if(DevList::get_short_id(&short_id, updating_full_id) != DEVLIST_OK){
+					ByzanceLogger::info("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
+					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
+				}else{
+					ByzanceLogger::info("commands: Yoda updatuje device - short id = 0x%04X - %s\n", short_id, updating_full_id);
+				}
+
+				// Podivat se na status - enumerated?
+				if(DevList::get_state(&state, short_id) != DEVLIST_OK){
+					ByzanceLogger::info("commands: chyba pri zjisteni device state - %d\n", state);
+					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
+				}
+				if(!((state == STATE_ENUMERATED) || (state == STATE_TIMEOUT))){
+					ByzanceLogger::info("commands: neplatny device state - %d\n", state);
+					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
+				}
 			}
-		}
 
 
-		// Zjistim delku binarky
-		// Todo kontrola max. velikosti
-		_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
-		ByzanceLogger::info("commands: binary size=%dB\n", binary_size_expected);
+			// Zjistim delku binarky
+			// Todo kontrola max. velikosti
+			_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
+			ByzanceLogger::info("commands: binary size=%dB\n", binary_size_expected);
 
 
-
-		switch(component){
-		case COMPONENT_FIRMWARE:
+			// Prihodim 'update_state' do odpovedi
 			if(yoda_update){
-				ByzanceLogger::info("commands: update - Yoda FW\n");
-				uint32_t flag = 1;			// zapise se flash_flag, ze ma bootloader prohodit binarky
-				_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
-				return ERROR_CODE_OK;
-
+				json_object_outcomming["update_state"] = picojson::value((char*) "immediately");
 			}else{
-				ByzanceLogger::info("commands: update - Device FW\n");
-				ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_FIRMWARE);
-
-				return ERROR_CODE_OK;
+				json_object_outcomming["update_state"] = picojson::value((char*) "longTerm");
 			}
 
 
+			switch(component){
+			case COMPONENT_FIRMWARE:
+				if(yoda_update){
+					ByzanceLogger::info("commands: update - Yoda FW\n");
+					uint32_t flag = 1;			// zapise se flash_flag, ze ma bootloader prohodit binarky
+					_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
+					return ERROR_CODE_OK;
 
-		case COMPONENT_BOOTLOADER:
-			if(yoda_update){
-				ByzanceLogger::info("commands: update - Yoda bootloader\n");
-
-				uint32_t cnt = 0;
-				char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
-
-				cnt = binary_size_expected/ADDR_FLASH_DEVICE_PAGE_SIZE;
-				if(binary_size_expected % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
-
-				for(uint32_t i = 0; i < cnt; i++){
-					_ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-					_int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, 0);
-
-					ByzanceLogger::info("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+				}else{
+					ByzanceLogger::info("commands: update - Device FW\n");
+					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_FIRMWARE);
 
 					return ERROR_CODE_OK;
 				}
 
-			}else{
-				ByzanceLogger::info("commands: update - Device bootloader\n");
-				ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_BOOT);
 
-				return ERROR_CODE_OK;
+
+			case COMPONENT_BOOTLOADER:
+				if(yoda_update){
+					ByzanceLogger::info("commands: update - Yoda bootloader\n");
+
+					uint32_t cnt = 0;
+					char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
+
+					cnt = binary_size_expected/ADDR_FLASH_DEVICE_PAGE_SIZE;
+					if(binary_size_expected % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
+
+					for(uint32_t i = 0; i < cnt; i++){
+						_ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+						_int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, 0);
+
+						ByzanceLogger::info("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+
+						return ERROR_CODE_OK;
+					}
+
+				}else{
+					ByzanceLogger::info("commands: update - Device bootloader\n");
+					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_BOOT);
+
+					return ERROR_CODE_OK;
+				}
+
+			case COMPONENT_BACKUP:
+				if(yoda_update){
+					ByzanceLogger::info("commands: yoda updatuje svuj backup\n");
+
+					// tady si yoda prekopiruje binarku z extmem univerzalniho sektoru do backupovaciho
+
+					return ERROR_CODE_OK;
+				} else {
+
+					// device nema moznost nahrat zalozni binarku, vratim chybu
+					ByzanceLogger::error("commands: device backup update not supported\n");
+
+					return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
+				}
 			}
 
-		case COMPONENT_BACKUP:
-			if(yoda_update){
-				ByzanceLogger::info("commands: yoda updatuje svuj backup\n");
 
-				// tady si yoda prekopiruje binarku z extmem univerzalniho sektoru do backupovaciho
-
-				return ERROR_CODE_OK;
-			} else {
-
-				// device nema moznost nahrat zalozni binarku, vratim chybu
-				ByzanceLogger::error("commands: device backup update not supported\n");
-
-				return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
-			}
+		/*****************************************************
+		 *     UPDATE -> STATUS
+		 *****************************************************/
+		} else if (subtopic1.compare("status") == 0) {
+			//ByzanceLogger::info("get_update_status=%d\n", ByzanceCore::_sender->get_update_status());
+			json_object_outcomming["progress"] = picojson::value((double) ByzanceCore::_sender->get_update_status());
+			return ERROR_CODE_OK;
+		} else {
+			ByzanceLogger::error("commands: unknown subtopic\n");
+			return ERROR_CODE_UNKNOWN_TOPIC;
 		}
-
-
 
 
 	/*****************************************************

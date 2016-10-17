@@ -38,6 +38,7 @@ typedef struct BinDevStruct{
 	uint8_t 							pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
 	uint8_t 							pcPageTemp[DATA_RX_SIZE_BUFF + 10];
 	uint32_t							uiOffset;
+	uint32_t							uiAllSize;
 	Callback<void(uint8_t, uint32_t)> 	_sender_callback_binary_transfered;
 	uint8_t 							transfer_in_progress;
 	int32_t								transfer_started_time;
@@ -76,20 +77,20 @@ template <class W>
 class ProtocolPlus{
 
 protected:
-	W 										*_bus;
-	BinDevStructTypeDef						*_p_bin_dev;
-	IDStructTypeDef							*_psID;
+	W 										*_bus = NULL;
+	BinDevStructTypeDef						*_p_bin_dev = NULL;
+	IDStructTypeDef							*_psID = NULL;
 	ItfEnum_TypeDef							_my_itf;
 
     Callback<void(int16_t)> 				_sender_callback_rx_finished;
     Callback<void(void)> 					_sender_callback_tx_finished;
-    Callback<void(void)> 					_sender_callback_tx_long_data;
+    Callback<void(int32_t)> 				_sender_callback_tx_long_data;
     Callback<void(void)> 					_sender_callback_tx_long_part;
     Callback<void(uint8_t)> 				_sender_callback_overflow;
     Callback<void(uint8_t, bool, int16_t)> 	_sender_callback_tx_failed;
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-	IntMem 					* _int_mem;
+	IntMem 					* _int_mem = NULL;
 #endif
 
 
@@ -228,6 +229,14 @@ public:
     	return _bus->is_ready();
     }
 
+    /**
+     * Prenasim aktualne binarku?
+     */
+    bool is_bin_active(void){
+    	return (!_bus->is_ready() && _bus->get_base()->is_bin_active());
+    }
+
+
     W get_base_bus(void){
     	return *_bus;
     }
@@ -250,6 +259,15 @@ public:
     void clear_received_flag(void){
     	_bus->_protocol->clear_rx_flag();
     }
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	uint32_t get_update_status(void){
+		uint32_t temp = _bus->template get_base()->get_tx_bin_progress();
+		PROT_PLUS("[get_update_status] finished %d/100\n", temp);
+		return temp;
+	}
+#endif
+
 
 
 	void core_callback_rx_finished(DataTypes ucType, int16_t device_short_id){
@@ -319,20 +337,20 @@ public:
 	}
 
 
-	void core_callback_tx_long_data(DataTypes ucType){
-		PROT_PLUS("[core_callback_tx_long_data] ucType=%d\n", (uint8_t) ucType);
+	void core_callback_tx_long_data(DataTypes ucType, int32_t data_len){
+		PROT_PLUS("[core_callback_tx_long_data] ucType=%d, data_len=%d\n", (uint8_t) ucType, data_len);
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
 		switch (ucType) {
 			// Bezna data, obsluhu necham na uzivateli.
 			case TYPE_USER_DATA:
-				_sender_callback_tx_long_data.call();
+				_sender_callback_tx_long_data.call(data_len);
 				break;
 
 			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
 			// Zde konkretne si poznamenam cas, kdy to zaclo, abych mohl detekovat pripadny problem.
 			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				binary_transfer_started();
+				binary_transfer_started(data_len);
 				//PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
@@ -423,7 +441,7 @@ public:
 		_sender_callback_tx_finished.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_long_data(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_sender_callback_tx_long_data(Tloc *object, void (Tloc::*member)(int32_t)) {
 		_sender_callback_tx_long_data.attach(object, member);
 	}
 	template<typename Tloc>
@@ -900,7 +918,6 @@ public:
 
 
 
-
 	// ###################################################################################################
 	// ###################################################################################################
 	// ###
@@ -939,17 +956,23 @@ public:
 		// Poznamenam si, ze prenos binarky je u konce.
 		_p_bin_dev->transfer_in_progress = 0;
 
+		if(_p_bin_dev->uiOffset != _p_bin_dev->uiAllSize) {
+			PROT_PLUS("[binary_transfer_finished] Nesedi velikost binarky po prenosu, chyba.");
+			return;
+		}
 
-		_p_bin_dev->_sender_callback_binary_transfered.call(binary_type, _p_bin_dev->uiOffset);
+		_p_bin_dev->_sender_callback_binary_transfered.call(binary_type, _p_bin_dev->uiAllSize);
 #endif
 	}
 
 
 
-	void binary_transfer_started(void){
+	void binary_transfer_started(int32_t data_len){
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 		_p_bin_dev->transfer_in_progress = 1;
+		_p_bin_dev->uiOffset = 0;
 		_p_bin_dev->transfer_started_time = _bus->template _protocol->get_timeout_ms();
+		_p_bin_dev->uiAllSize = (uint32_t) data_len;
 #endif
 	}
 

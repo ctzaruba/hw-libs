@@ -276,8 +276,8 @@ void Byzance::callback_tx_finished(void){
 	BUSDBG_CB((const char*)"***** bus_callback_tx_finished - ALL SEND.\n\r");
 }
 
-void Byzance::callback_rx_long_data(void){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_data\n\r");
+void Byzance::callback_rx_long_data(int32_t data_len){
+	BUSDBG_CB((const char*)"***** bus_callback_rx_long_data, data_len=%dB\n\r", data_len);
 }
 
 void Byzance::callback_rx_long_part(void){

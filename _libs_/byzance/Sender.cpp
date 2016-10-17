@@ -8,6 +8,7 @@ Sender::Sender(ExtMem * ext_mem){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_my_short_id = SHORT_ID_YODA;
+	_last_bin_interface = ITF_UNKNOWN;
 	_bus_de = new DigitalIn(Y02);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
 	_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, (int16_t *)&_my_short_id);	// Y3 = dir yoda + exp. board
@@ -167,7 +168,11 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type){
 	ItfEnum_TypeDef		msg_itf;
 
+	// zjistim interface
 	_p_dev_list->get_itf(&msg_itf, short_id);
+
+	// Interface si ulozim.
+	_last_bin_interface = msg_itf;
 
 	SENDER("[Sender:send_bin] short_id=0x%04X, binary_len=%d, msg_itf=%s (%d)\n", short_id, binary_len, msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 	if(msg_itf == ITF_RS485){
@@ -352,7 +357,7 @@ void Sender::attach_byzance_callback_rx_finished(void (*function)(int16_t)){
 void Sender::attach_byzance_callback_tx_finished(void (*function)(void)){
 	_byzance_callback_tx_finished.attach(function);
 }
-void Sender::attach_byzance_callback_tx_long_data(void (*function)(void)){
+void Sender::attach_byzance_callback_tx_long_data(void (*function)(int32_t data_len)){
 	_byzance_callback_tx_long_data.attach(function);
 }
 void Sender::attach_byzance_callback_tx_long_part(void (*function)(void)){
@@ -443,6 +448,24 @@ uint32_t Sender::get_max_stack(void) {
 	return _thread_sender->max_stack();
 }
 
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+uint32_t Sender::get_update_status(void) {
+	if(_last_bin_interface == ITF_RS485){
+		SENDER("[get_update_status] jsem uvnitr RS485\n\n");
+		return _plus_rs485->get_update_status();
+	}else if(_last_bin_interface == ITF_NRF){
+		SENDER("[get_update_status] jsem uvnitr NRF\n\n");
+		return _plus_nrf->get_update_status();
+	}else {
+		SENDER("[get_update_status] Ani NRF, ani RS485.\n");
+		return 0;
+	}
+}
+#endif
+
+
 void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 	static message_struct 	msg;
 	static bool 			ready = true;
@@ -481,8 +504,8 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 void Sender::byzance_callback_tx_finished(void){
 		_byzance_callback_tx_finished.call();
 	}
-void Sender::byzance_callback_tx_long_data(void){
-		_byzance_callback_tx_long_data.call();
+void Sender::byzance_callback_tx_long_data(int32_t data_len){
+		_byzance_callback_tx_long_data.call(data_len);
 	}
 void Sender::byzance_callback_tx_long_part(void){
 		_byzance_callback_tx_long_part.call();

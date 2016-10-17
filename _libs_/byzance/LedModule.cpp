@@ -122,6 +122,7 @@ uint16_t LedModule::get_speed(led_id_enum led){
 			return _led_core_sys->get_speed();
 			break;
 	}
+	return 0;
 }
 
 
