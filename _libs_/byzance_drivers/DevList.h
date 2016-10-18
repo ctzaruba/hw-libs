@@ -142,6 +142,7 @@ class DevList{
 
 		static void 				clear_list();
 		static void 				print(void);
+		static void 				test_read_mem(void);
 
 		// interni vektor, do ktereho se ukladaji vsechna data
 		// TODO: udelat to protected, zatim to nefunguje

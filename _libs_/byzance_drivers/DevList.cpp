@@ -1012,5 +1012,21 @@ void DevList::print(void){
 #endif
 }
 
+// Pouze testovaci funkce pro overeni funkcnosti externi pameti.
+void DevList::test_read_mem(void){
+#if DEVLIST_DEBUG_ENABLE
+		uint8_t pole[50];
+		uint8_t len = 18;
+
+		PROT_PLUS("--------------\n");
+		_extmem->read_data(EXTPART_BINARY, 0, (uint8_t *)pole, len);
+
+		for(uint32_t i = 0; i < len; i++){
+			PROT_PLUS("0x%02X, ", pole[i]);
+		}
+		PROT_PLUS("--------------\n");
+#endif
+}
+
 
 #endif /* defined(TARGET_BYZANCE_YODAG2) */
