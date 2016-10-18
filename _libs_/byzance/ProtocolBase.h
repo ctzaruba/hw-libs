@@ -34,7 +34,7 @@ typedef struct PcktStruct{
 	uint8_t 				pucTxBinBuff[BIN_BLOCK_SIZE + 10];
 
 	ProtocolBasePcktBuff 	NewBuff[2];
-	ProtocolBasePcktBuff 	*NewBuffPtrISR;
+	ProtocolBasePcktBuff 	*NewBuffPtrISR = NULL;
 
 	volatile uint16_t 		usAckEveryN;
 	volatile uint16_t 		usRxAckEveryCntr;
@@ -50,12 +50,12 @@ typedef struct PcktStruct{
 
 typedef struct ItfStruct{
 	// Cast pro vymenu dat s nadrazenou vrstvou
-	uint8_t		*pucRxData;		// Data prijata od zarizeni s ID usRxShortId.
-	uint32_t	ulRxDataLen;	// Aktualni delka prichozich dat.
-	bool		ucRxFlag;		// Aplikace nastavuje sama do 1, uzivatel po vyzvednuti dat nastavi 0.
-	uint16_t	usSrcID;		// ID zarizeni, od ktereho data prisla.
-    int16_t 	*psMyShortID;	// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
-    int16_t 	usShortIdTx;	// Na takove short ID chci pckty odesilat.
+	uint8_t		*pucRxData = NULL;		// Data prijata od zarizeni s ID usRxShortId.
+	uint32_t	ulRxDataLen;			// Aktualni delka prichozich dat.
+	bool		ucRxFlag;				// Aplikace nastavuje sama do 1, uzivatel po vyzvednuti dat nastavi 0.
+	uint16_t	usSrcID;				// ID zarizeni, od ktereho data prisla.
+    int16_t 	*psMyShortID = NULL;	// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
+    int16_t 	usShortIdTx;			// Na takove short ID chci pckty odesilat.
 
     Callback<void(DataTypes, int16_t)> 			core_callback_rx_finished;
     Callback<void(DataTypes)> 					core_callback_tx_finished;
@@ -91,22 +91,15 @@ typedef struct DataStruct{
 	int16_t		sLastDataRxId;		// Short ID posledniho data pcktu (= idealne pckt pred ACK).
 
     uint32_t 	ulTxDataLen;		// Celkova cistych delka odesilanych dat.
-    uint8_t 	*pucTxData;			// Pointer na odesilana data (uziv. aplikace musi data drzet v pameti, nemuzu si tvorit jejich kopii u velkych dat).
+    uint8_t 	*pucTxData = NULL;	// Pointer na odesilana data (uziv. aplikace musi data drzet v pameti, nemuzu si tvorit jejich kopii u velkych dat).
 
     uint8_t		pucRxData[DATA_RX_SIZE_BUFF];	// Velikost prijimaciho bufferu na cista (!) data.
     uint32_t	ulRxDataCntr;		// Citac pro zaplneni prijimaciho bufferu pucRxData.
 
-    uint8_t		*pucRxDataWork, *pucRxDataBackUp, *pucRxDataA, *pucRxDataB;	// Pomocne pointery na hlavni DATA RxBuffer.
+    uint8_t		*pucRxDataWork = NULL, *pucRxDataBackUp = NULL, *pucRxDataA = NULL, *pucRxDataB = NULL;	// Pomocne pointery na hlavni DATA RxBuffer.
     uint32_t	ulRxBuffSize;		// Aktualni delka hlavniho DATA RxBufferu (= celkova kapacita bufferu, ne obsazenost).
     uint8_t		uc_demaged_cntr;	// Pocitadlo pro znovu vyslani porusenho pcktu.
 
-    // Promenne pro asynchronni zpracovani pozadavku na odesilani dat.
-   /* volatile uint8_t		ucCmdProc;
-    uint8_t * 	pucCmdData;
-    uint32_t 	ulCmdLength;
-    DataTypes 	eCmdType;
-    uint16_t 	usCmdShortIdTx;
-    uint8_t		ucCmdBinActive;*/
 
     uint8_t		ucBinActive;		// Flag, jestli prenasim nebo neprenasim binarku.
     DataTypes 	eType;				// Typ dat
@@ -897,31 +890,8 @@ class ProtocolBase {
 				IO_BASE_LVL(iotxactiv->write(0);)
 			}
 
-			/*if(_bus->template ucTxActive == 1){
-				IO_BASE_LVL(iotxactiv->write(1);)
-			}else{
-				IO_BASE_LVL(iotxactiv->write(0);)
-			}
-*/
-
-
-			/*long pom = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)50;
-
-			if(pom == 0){
-				//BUSDBG("---------- Jeste nemohu vyslat (%d). return;\n", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
-				IO_BASE_LVL(iobaselvl->write(0);)
-				_tout->lLastAck = (int32_t)_tout->read_ms();
-				return;
-			}else{
-				IO_BASE_LVL(iobaselvl->write(1);)
-				//BUSDBG("---------- Uz necekam.. %d", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
-			}*/
-
-
 
 			// Pokud vysilam, zacnu vykonavat prikazy.
-
-
 			if(_bus->template ucTxActive == 1){
 				for (uint8_t var = 0;  var < 4; var++) {
 					IO_BASE_LVL(iotxactiv->write(1);)
@@ -958,9 +928,7 @@ class ProtocolBase {
 							state_machine_tx_completed(0);	// Pri prekroceni ukoncim vysilani.
 							BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani.\n");
 
-
 							_ready = true;	// Selhalo, jsem zase ready.
-							// BUSDBG("_ready y 8\n");
 
 							// Prenos selhal, dam to vedet vyse.
 							// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.
@@ -999,15 +967,11 @@ class ProtocolBase {
 							// Nacist nova a odecist presah z prvnich dat (spojit za sebe)
 							sData.ulBinOffset = BIN_BLOCK_SIZE * sBin.uiBlockCntr;	// Potrebuji nize, abych do CreatePckt nasypal spravna data (= offset adresy v ramce)
 							sBin.uiBlockCntr++;
+
+							BUSDBG("Offset=%d, BlockCntr=%d\n", sData.ulBinOffset, sBin.uiBlockCntr);
+
 							_extmem->read_data(EXTPART_BINARY, sData.ulBinOffset, (uint8_t *)sBin.pucBin, BIN_BLOCK_SIZE);
 							sData.pucTxData = sBin.pucBin;
-
-							ByzanceLogger::log("BIN Nacitam nova data (%dB):\n",  BIN_BLOCK_SIZE);
-							for(uint32_t i = 0; i < 10; i++){
-								ByzanceLogger::log("0x%02X, ", sData.pucTxData[i]);
-							}
-							ByzanceLogger::log("\n");
-
 
 #ifdef PRTCLDBG_FW
 							BUSDBG("BIN Nacitam nova data (%dB):\n",  BIN_BLOCK_SIZE);
