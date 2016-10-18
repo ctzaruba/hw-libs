@@ -116,7 +116,7 @@ protected:
 
 		// Pcktu pro vynuceni enuemrace dojde vice v davce rychle za sebou (kvuli chybam pri prenosu)
 		// Timto si osetrim, abych neenumoroval na kazdy pckt.
-		if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _psID->lTimeEnum) < (int32_t)1000)){
+		if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _psID->lTimeEnum)) < (int32_t)1000){
 			PROT_PLUS("[exchange_id_force] Enumerace prilis brzo, return (%d, %d).\n", _bus->template _protocol->get_timeout_ms(), _psID->lTimeEnum);
 			return;
 		}
