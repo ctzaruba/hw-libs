@@ -64,6 +64,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			ByzanceLogger::debug("commands: receiving %d bytes of binary with crc=%d\n", binary_size_expected, binary_crc_expected);
 
 			binary_crc_calculated = 0;
+			binary_size_written = 0;	 // Jo srat na init promenycch se nevyplaci..
 
 			// promaže EXTMEM
 			subsector_begin		= _ext_mem->calculate_subsector_index(EXTPART_BINARY);
