@@ -139,6 +139,12 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 	uint8_t			cntr;
 	uint32_t		buff_size;
 
+
+	/*while(!ready){
+		SENDER("[Sender:send_msg] MQTT_BUFFER_BUSY\n");
+		Thread::wait(1);
+	}*/
+
 	if(ready){
 		ready = false;
 		cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
@@ -150,9 +156,9 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 		}
 		if(cntr == MQTT_BUFF_ADD_REPEAT){
 			SENDER("[Sender:send_msg] msg adding to buffer failed\n");
+			ready = true;
 			return MQTT_BUFFER_ERROR;
 		}
-		ready = true;
 	}
 
 	if(( _to_send_buffer->size(&buff_size) != MQTT_BUFFER_OK)){
@@ -160,6 +166,7 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 	}
 
 	SENDER("[Sender:send_msg] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+	ready = true;
 	return MQTT_BUFFER_OK;
 }
 
@@ -237,7 +244,7 @@ void Sender::buffer_processing(void){
 
 			// Vykopiruju celou zpravu
 			_to_send_buffer->get_only_message(&msg);
-			SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
+			//SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
 
 			// Zkontroluju topic name, nulovy je spatne.
 			if( msg.topic.size() == 0){
@@ -252,7 +259,7 @@ void Sender::buffer_processing(void){
 #if defined(TARGET_BYZANCE_YODAG2)
 #if SENDER_DBG
 			//DevList::print();
-			SENDER("[Sender:run] topic=%s\n", msg.topic.c_str());
+			//SENDER("[Sender:run] topic=%s\n", msg.topic.c_str());
 #endif
 
 			// Vyctu si ze zpravy Full ID
@@ -302,7 +309,7 @@ void Sender::buffer_processing(void){
 			device_short_id = SHORT_ID_YODA;
 #endif
 
-			SENDER("[Sender:run] destination full_id=%s, ITF=%s (%d)\n", device_full_id.c_str(), msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
+			//SENDER("[Sender:run] destination full_id=%s, ITF=%s (%d)\n", device_full_id.c_str(), msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 
 			// Prevedu data z msg na pole bytu a jeho delku
 			convert_mqtt_to_protocol(result_data, &result_data_len, msg.topic.c_str(), (uint16_t)msg.topic.size(), msg.payload.c_str(), (uint16_t)msg.payload.size());
@@ -321,7 +328,7 @@ void Sender::buffer_processing(void){
 							break;
 						}
 					}
-					SENDER("[Sender:run] RS485 busy -> sending will be repeated\n");
+					//SENDER("[Sender:run] RS485 busy -> sending will be repeated\n");
 					break;
 #endif
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
@@ -336,7 +343,7 @@ void Sender::buffer_processing(void){
 							break;
 						}
 					}
-					SENDER("[Sender:run] NRF busy -> sending will be repeated\n");
+					//SENDER("[Sender:run] NRF busy -> sending will be repeated\n");
 					break;
 #endif
 				default:
@@ -474,7 +481,7 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 	if(ready){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		ready = false;
-		SENDER("[Sender: byzance_callback_rx_finished] rs485==%d\n", _plus_rs485->get_rx_flag());
+		//SENDER("[Sender: byzance_callback_rx_finished] rs485==%d\n", _plus_rs485->get_rx_flag());
 		if (_plus_rs485->get_rx_flag()){
 			add_msg_convertor(_plus_rs485->get_received_data(), &msg);
 			_plus_rs485->clear_received_flag();
@@ -485,7 +492,7 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		ready = false;
-		SENDER("[Sender: byzance_callback_rx_finished] nrf==%d\n", _plus_nrf->get_rx_flag());
+		//SENDER("[Sender: byzance_callback_rx_finished] nrf==%d\n", _plus_nrf->get_rx_flag());
 		if(_plus_nrf->get_rx_flag()){
 			add_msg_convertor(_plus_nrf->get_received_data(), &msg);
 			_plus_nrf->clear_received_flag();
