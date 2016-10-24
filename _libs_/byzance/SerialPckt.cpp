@@ -35,6 +35,10 @@
 	 * @param uiLength	Delka odesilanych dat (v Bytech)
 	 */
 	void SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
+		/*while (abs(pTout->lRxTout - pTout->read_ms()) < 2){
+			__NOP();
+		}*/
+
 		_dir->write(RS485_TX);
 		for (uint16_t i = 0; i < uiLength; i++){
 			Serial::putc((int)pcData[i]);
@@ -76,6 +80,7 @@
 		 // XXX Bylo to dole pod podminkou a cas se aktualizoval co byte.
 		// Device to ale casove nedava (@ 230400 Baud/s), read_ms zabere 11us
 		pTout->lRxTout = pTout->read_ms();
+		pTout->lRxLast = pTout->lRxTout;
 		pTout->lEnumTime = pTout->lRxTout;
 
 		IO_BYTE(iopin->write(0);)

@@ -83,6 +83,7 @@ public:
 		sPckt.NewBuffPtrISR->add(&pu_base_pckt);
 
 		pTout->lRxTout = pTout->read_ms();
+		pTout->lRxLast = pTout->lRxTout;
 		pTout->lEnumTime = pTout->lRxTout;
 	}
 };
