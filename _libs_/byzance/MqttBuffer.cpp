@@ -25,7 +25,7 @@ MqttBuffer_Err_TypeDef  MqttBuffer::add_message(message_struct* ms){
 	if(_locked) return MQTT_BUFFER_BUSY;
 
 	// funkce size se lockne sama
-	if(_msg_list.size()>=MQTT_BUFFER_CAPACITY){
+	if(_msg_list.size() >= MQTT_BUFFER_CAPACITY){
 		return MQTT_BUFFER_FULL;
 	}
 

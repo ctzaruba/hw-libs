@@ -11,7 +11,7 @@
 // enable or disable debug
 #define MQTT_BUFFER_DEBUG_ENABLE 		1
 
-#define MQTT_BUFFER_CAPACITY			((uint16_t)4)	// Max. pocet pripojitelnych zarizeni
+#define MQTT_BUFFER_CAPACITY			((uint16_t)4)	// Max. pocet zprav v bufferu
 
 #include "mbed.h"
 #include <string>

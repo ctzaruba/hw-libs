@@ -11,6 +11,7 @@
 
 
 #include "ByzanceLogger.h"
+#include "Serial.h"
 
 
 #define		PCKT_ACK_LENGTH				(8)		// Celkova delka datove casti ACK packetu.
@@ -104,14 +105,20 @@ enum OverflowCodes {
 #define		IO_BASE_LVL_ENABLE			0
 
 
+extern Serial pc;
+
+
 #if PRTCLDBG
-	#define			BUSDBG(...);  		ByzanceLogger::debug(__VA_ARGS__);
+
+	//#define			BUSDBG(...);  		ByzanceLogger::debug(__VA_ARGS__);
+	#define			BUSDBG(...);  		pc.printf(__VA_ARGS__);
 #else
 	#define			BUSDBG(...);		{}
 #endif
 
 #if PRTCLDBG_CB
-	#define			BUSDBG_CB(...);  	ByzanceLogger::debug(__VA_ARGS__);
+	//#define			BUSDBG_CB(...);  	ByzanceLogger::debug(__VA_ARGS__);
+	#define			BUSDBG_CB(...);  	pc.printf(__VA_ARGS__);
 #else
 	#define			BUSDBG_CB(...);		{}
 #endif
@@ -119,13 +126,16 @@ enum OverflowCodes {
 
 
 #if SENDER_DBG
-	#define			SENDER(...);	ByzanceLogger::log(__VA_ARGS__);
+	//#define			SENDER(...);	ByzanceLogger::log(__VA_ARGS__);
+	#define			SENDER(...);		pc.printf(__VA_ARGS__);
+
 #else
 	#define			SENDER(...);	{}
 #endif
 
 #if PROT_PLUS_DBG
-	#define			PROT_PLUS(...);	ByzanceLogger::log(__VA_ARGS__);
+	//#define			PROT_PLUS(...);	ByzanceLogger::log(__VA_ARGS__);
+	#define			PROT_PLUS(...);		pc.printf(__VA_ARGS__);
 #else
 	#define			PROT_PLUS(...);	{}
 #endif
