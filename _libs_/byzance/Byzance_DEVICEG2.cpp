@@ -3,12 +3,13 @@
 #include "Byzance_DEVICEG2.h"
 
 
-char		*ByzanceCore::_fullID;
+char				*ByzanceCore::_fullID;
 
-Sender		*ByzanceCore::_sender;
-IntMem		*Byzance::_int_mem;
+Sender				*ByzanceCore::_sender;
+IntMem				*Byzance::_int_mem;
 
-Thread		*Byzance::_thread_byzance;
+Thread				*Byzance::_thread_byzance;
+ByzanceWorker		*worker;
 
 
 
@@ -45,10 +46,11 @@ void Byzance::init() {
 	/*
 	 * Init workeru
 	 */
-	ByzanceWorker::init(Byzance::_int_mem, ByzanceCore::_sender);
+	worker = ByzanceWorker::init(Byzance::_int_mem, ByzanceCore::_sender);
+
 
 	// pri 6kB a 7kBse device zabijel, update: i na 5kB to padne
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 4096);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 2000);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 }
 
@@ -116,14 +118,21 @@ void Byzance::thread_byzance() {
 			// Muze se stat, ze nevyctu vsechny msg (MQTT_BUFFER_OK) najednou, ptz buffer bude busy. Pak to vyctu v dalsim behu.
 			cntr = 0;
 			do{
+				buffer_filled = 0;
 				if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+
 					// Vyndam zpravu a predam ji.
 					if(buffer_filled != 0){
+						BUSDBG_CB("[thread_byzance] buffer_filled =%d\n", buffer_filled);
 						BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to worker\n", cntr);
 						ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 
-						ByzanceWorker::process(&msg);
+						BUSDBG_CB("[thread_byzance] %s\n", msg.topic.c_str());
+						//ByzanceWorker::process(&msg);
+						worker->process(&msg);
 					}
+				}else{
+					BUSDBG_CB("SELAHALO vyndavani z bufferu\n");
 				}
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));

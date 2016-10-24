@@ -2,32 +2,64 @@
 
 #if defined(TARGET_BYZANCE_YODAG2)
 
-ExtMem *ByzanceWorker::_ext_mem;
-IntMem *ByzanceWorker::_int_mem;
+ExtMem 					*ByzanceWorker::_ext_mem;
+IntMem 					*ByzanceWorker::_int_mem;
+message_struct 			ByzanceWorker::msg_out;
+
+string 					ByzanceWorker::subtopic;
+string 					ByzanceWorker::outcomming_topic_name;
+string 					ByzanceWorker::str;
+picojson::value 		ByzanceWorker::json_data_incomming;
+picojson::object 		ByzanceWorker::json_object_outcomming;
+
+bool 					ByzanceWorker::instanceFlag = false;
+ByzanceWorker 			* ByzanceWorker::single = NULL;
 
 
-void ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
-	ByzanceWorker::_ext_mem = extmem;
-	ByzanceWorker::_int_mem = intmem;
 
-	YodaG2Commands::init(extmem, intmem);
-	YodaG2Settings::init(extmem);
-	YodaG2Info::init(extmem);
+ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
+	if(!instanceFlag){
+		single = new ByzanceWorker();
+		instanceFlag = true;
+
+		ByzanceWorker::_ext_mem = extmem;
+		ByzanceWorker::_int_mem = intmem;
+
+		YodaG2Commands::init(extmem, intmem);
+		YodaG2Settings::init(extmem);
+		YodaG2Info::init(extmem);
+	}
+	return single;
 }
 
 #elif defined (TARGET_BYZANCE_BUSKITG2) || defined (TARGET_BYZANCE_WRLSKITG2)
 
-IntMem *ByzanceWorker::_intmem;
-Sender *ByzanceWorker::_sender;
+IntMem 					*ByzanceWorker::_intmem;
+Sender 					*ByzanceWorker::_sender;
+message_struct 			ByzanceWorker::msg_out;
 
-void ByzanceWorker::init(IntMem* intmem, Sender *sender){
+string 					ByzanceWorker::subtopic;
+string 					ByzanceWorker::outcomming_topic_name;
+string 					ByzanceWorker::str;
+picojson::value 		ByzanceWorker::json_data_incomming;
+picojson::object 		ByzanceWorker::json_object_outcomming;
 
-	ByzanceWorker::_intmem = intmem;
-	ByzanceWorker::_sender = sender;
+bool 					ByzanceWorker::instanceFlag = false;
+ByzanceWorker 			* ByzanceWorker::single = NULL;
 
-	DeviceG2Commands::init(intmem, sender);
-	DeviceG2Settings::init(intmem, sender);
-	DeviceG2Info::init(intmem, sender);
+ByzanceWorker * ByzanceWorker::init(IntMem* intmem, Sender *sender){
+	if(!instanceFlag){
+		single = new ByzanceWorker();
+		instanceFlag = true;
+
+		ByzanceWorker::_intmem = intmem;
+		ByzanceWorker::_sender = sender;
+
+		DeviceG2Commands::init(intmem, sender);
+		DeviceG2Settings::init(intmem, sender);
+		DeviceG2Info::init(intmem, sender);
+	}
+	return single;
 }
 
 #else
@@ -48,6 +80,8 @@ char ByzanceWorker::process(message_struct* msg_in){
 	std::size_t pos;
 	uint32_t rc;
 
+
+	BUSDBG_CB("[worker] %s\n", msg_in->topic.c_str());
 	/************************************************************
 	 *
 	 *   VOLÁNÍ REGISTROVANÝCH CALLBACKŮ
@@ -125,18 +159,21 @@ char ByzanceWorker::process(message_struct* msg_in){
 	 *
 	 ************************************************************/
 
-	string subtopic;
-	string outcomming_topic_name;
+	//string subtopic;
+	//string outcomming_topic_name;
 
 	// příchozí data jsou zatím neurčitého typu
 	// proto zvaliduju, jestli je to JSON objekt
-	picojson::value json_data_incomming;
+	//
 
 	// odchozí data budou typu JSON objekt
-	picojson::object json_object_outcomming;
+	//picojson::object json_object_outcomming;
 
 	// do odchozího topicu se zkopíruje příchozí
 	// *_in/* se nahradí za *_out/*
+
+	json_object_outcomming.clear();
+	//picojson::value().clear();
 
 	outcomming_topic_name = msg_in->topic;
 
@@ -264,16 +301,39 @@ char ByzanceWorker::process(message_struct* msg_in){
 	ByzanceJson::show(json_object_outcomming);
 	#endif
 
-	string str = picojson::value(json_object_outcomming).serialize();
-	ByzanceLogger::debug("worker: response len = %d\n", str.length());
+	//json_object_outcomming.
+	//Byzance::print_stack();
+	//json_object_outcomming.clear();
+	//ByzanceLogger::debug("STR 1: capacity=%d, size=%d\n", str.capacity(), str.size());
+	//ByzanceLogger::debug("JSON: capacity=%d, size=%d\n", picojson::value(json_object_outcomming).serialize().capacity(), picojson::value(json_object_outcomming).serialize().size());
 
+	// tu je problem:
+	//str.clear();
+	//ByzanceLogger::debug("After clear..\n");
+	//str.reserve(250);
+	//ByzanceLogger::debug("After reserve..\n");
+	//ByzanceLogger::debug("After size.. %d\n", json_object_outcomming.size());
+
+
+	//picojson::value(json_object_outcomming).serialize(false);
+	//ByzanceLogger::debug("After serialize..\n");
+
+
+	str.assign(picojson::value(json_object_outcomming).serialize(false));
+	//ByzanceLogger::debug("STR 2: capacity=%d, size=%d\n", str.capacity(), str.size());
+
+
+	//ByzanceLogger::debug("worker: response len = %d ", str.length());
+	//ByzanceLogger::debug("(%s)\n", str.c_str());
+
+#define odeslat_json_do_yody
+#ifdef odeslat_json_do_yody
 	/*****************************************************
 	 *
 	 *     ODESLÁNÍ ODPOVĚDI
 	 *
 	 *****************************************************/
 	if(!str.empty()){
-		message_struct msg_out;
 		msg_out.topic = outcomming_topic_name;
 		msg_out.payload = str;
 
@@ -286,6 +346,8 @@ char ByzanceWorker::process(message_struct* msg_in){
 	} else {
 		ByzanceLogger::error("worker: response serialize error\n");
 	}
+#endif
+
 
 
 

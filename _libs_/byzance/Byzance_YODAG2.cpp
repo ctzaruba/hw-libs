@@ -33,7 +33,7 @@ EthernetInterface 		*Byzance::_eth;
 
 char					*ByzanceCore::_fullID;
 Sender					*ByzanceCore::_sender;
-
+ByzanceWorker			*worker;
 
 
 void Byzance::init(){
@@ -162,7 +162,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     ByzanceLogger::info("byzance: ethernet OK, ip = %s\n", _eth->get_ip_address());
 
-	ByzanceWorker::init(Byzance::_ext_mem, Byzance::_int_mem);
+    worker = ByzanceWorker::init(Byzance::_ext_mem, Byzance::_int_mem);
 
 	//Thread::wait(100);
 
@@ -214,25 +214,24 @@ void Byzance::thread_byzance() {
 
 			rc = ByzanceClient::get_yoda_message(&msg_in);
 			if(rc==0){
-
 				/*
 				 * Tady se zpracovává zpráva určená Yodovi
 				 * prefix topic yoda_XXX/ je useknuty
 				 */
-				ByzanceWorker::process(&msg_in);
-
+				//ByzanceWorker::process(&msg_in);
+				worker->process(&msg_in);
 			}
 
 			rc = ByzanceClient::get_device_message(&msg_in);
 			if(rc==0){
-
 				/*
 				 * tady se zpráva předá Viktorovému protokolu
 				 * prefix topic yoda_XXX/device_in/XXXX je useknuty
 				 * asi by se tu mohla i zabalit do protokolu
 				 */
-
-				ByzanceCore::_sender->send_msg(&msg_in);
+				if(ByzanceCore::_sender->send_msg(&msg_in) != MQTT_BUFFER_OK){
+					BUSDBG_CB("Ztrata MQTT msg -> buffer protokolu byl preplneny.");
+				}
 			}
 
 		} else {
