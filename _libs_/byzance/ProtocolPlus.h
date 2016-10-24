@@ -19,8 +19,8 @@
 #define ODMITNOU_ENUMERACI		1
 
 
-#define	ID_REPEAT_PERIOD	((int32_t)2500)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT	((uint8_t)12)
+#define	ID_REPEAT_PERIOD	((int32_t)1200)		// Casova zakladna pro opakovani vymeny ID.
+#define	ID_REPEAT_ATTEMPT	((uint8_t)18)
 
 #define	ID_EXCHANGE_STEP_1	((uint8_t)50)
 #define	ID_EXCHANGE_STEP_2	((uint8_t)51)
@@ -201,11 +201,15 @@ public:
 		uint32_t pom = (rand() % 32);
 		Thread::wait(pom);
 
-
-		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)INTEREFACE_FREE_TIME;
+		// Pozor, vymena lEnumTime za lRxTout.
+#if defined(TARGET_BYZANCE_YODAG2)
+		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > ((int32_t)INTEREFACE_FREE_TIME + 20);
+#else
+		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)INTEREFACE_FREE_TIME;
+#endif
 
 		if(pom_time == 0){
-			PROT_PLUS("PLUS: linka obsazena\n");
+			PROT_PLUS("PLUS: linka obsazena (%d, %d)\n", _bus->template _protocol->get_timeout_ms(), _bus->template _protocol->_tout->lRxLast);
 			return 1;
 		}
 
@@ -523,7 +527,7 @@ public:
 	 */
 		// prekopiruju si prijata data.
 	void exchange_id_rx_finished(void){
-		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2], pucRxBuff[PCKT_SIZE_ALL * 2], ucRxLen;
+		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2], pucRxBuff[PCKT_SIZE_ALL * 2], ucRxLen, pom;
 
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
@@ -606,9 +610,25 @@ public:
 					pucTxBuff[FULL_ID_LENGTH + 4] = '\0';
 					pucTxBuff[FULL_ID_LENGTH + 5] = '\0';
 				}
-
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 5, SHORT_ID_DEV_ENUM, TYPE_EXCHANGE_ID);
+				pom = 0;
+
+				do{
+					Thread::wait(1);
+					if(pom > 5){
+
+						if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)20){
+							PROT_PLUS("[YODA] vynutim ready (%d)", (uint32_t)_bus->template _protocol->is_ready());
+							_bus->template _protocol->set_ready(true);	// zkusim to vynutit
+
+						}
+					}
+					pom++;
+					PROT_PLUS("[YODA] Odeslu packet (%d)", pom);
+
+				}while((_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 5, SHORT_ID_DEV_ENUM, TYPE_EXCHANGE_ID) != 0) && (pom < 10));
+
+
 		#endif
 				break;
 
@@ -669,8 +689,24 @@ public:
 				memcpy((void *)pucTxBuff, (const void *)pucRxBuff, FULL_ID_LENGTH + 4);
 				pucTxBuff[0] = ID_EXCHANGE_STEP_3;
 
+
 				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_YODA, TYPE_EXCHANGE_ID);
+				pom = 0;
+
+				do{
+					Thread::wait(1);
+					if(pom > 5){
+
+						if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)20){
+							PROT_PLUS("[YODA] vynutim ready (%d)", (uint32_t)_bus->template _protocol->is_ready());
+							_bus->template _protocol->set_ready(true);	// zkusim to vynutit
+
+						}
+					}
+					pom++;
+					PROT_PLUS("[YODA] Odeslu packet (%d)", pom);
+
+				}while((_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_YODA, TYPE_EXCHANGE_ID) != 0) && (pom < 10));
 				break;
 #endif
 
@@ -721,7 +757,22 @@ public:
 				pucTxBuff[3] = '\0';
 
 				PROT_PLUS("[YODA] Odeslu 4. zpravu (ukoncovaci).\n");
-				_bus->send_data((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID);
+
+				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
+				pom = 0;
+
+				do{
+					Thread::wait(1);
+					if(pom > 5){
+
+						if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)20){
+							PROT_PLUS("[YODA] vynutim ready (%d)", (uint32_t)_bus->template _protocol->is_ready());
+							_bus->template _protocol->set_ready(true);	// zkusim to vynutit
+						}
+					}
+					pom++;
+					PROT_PLUS("[YODA] Odeslu packet (%d)", pom);
+				}while(_bus->send_data((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID) && (pom < 10));
 #endif
 				break;
 

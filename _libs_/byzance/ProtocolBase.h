@@ -22,6 +22,7 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 #include "ExtMem.h"
 #include "extmem_config.h"
+#include "mbed.h"
 #endif
 
 
@@ -236,11 +237,11 @@ class ProtocolBase {
 		 * Getter na pointer s prijatymi daty.
 		 */
 		uint8_t * get_rx_data(void){
-			PROT_PLUS("BASE:\n");
+			/*PROT_PLUS("BASE:\n");
 			for(uint8_t i = 0; i < 4; i++){
 				PROT_PLUS("0x%02X, ", sItf.pucRxData[i]);
 			}
-			PROT_PLUS("\n\n");
+			PROT_PLUS("\n\n");*/
 
 			return sItf.pucRxData;
 		}
@@ -365,12 +366,10 @@ class ProtocolBase {
 				return 1;	// Neni, dam o to mvedet vyse.
 			}
 			_ready = false;	// Byla pripravena, ale timto odeslanim uz neni.
-			// BUSDBG("_ready y 2\n");
 
 			// Kontrola validity dat + TODO duplicitni kontrola ucTxActive == 0 ???
 			if (!((_bus->template ucTxActive == 0) && (data_len != 0) && (data != NULL))){
 				_ready = true;
-				// BUSDBG("_ready y 3\n");
 				return 2;
 			}
 
@@ -405,6 +404,7 @@ class ProtocolBase {
 			sData.lLastValidAckNum = -1;
 			sData.ulBinOffset = 0;		// Nula, aby pri odesilani beznych dat (ne binarky) byla spravne posunuta adresa.
 			sData.uiTxAttemptCntr = 0;
+			_repeat_transfer = 0;
 
 			// Prevezmu pozadavky do interni struktury.
 			sData.pucTxData = pucMessageData;
@@ -494,7 +494,7 @@ class ProtocolBase {
 		BinStructTypeDef	sBin;					// Data pro rizeni odesilani binarky.
 		uint8_t 			pucMessageData[MQTT_MAX_PACKET_SIZE];		// Buffer pro odesilanou zpravu pres protokol
 		bool				_ready;
-
+		uint8_t				_repeat_transfer;		// Pocitadlo pro opakovani celeho prenosu v pripade chyby.
 
 
 		/**
@@ -575,7 +575,7 @@ class ProtocolBase {
 		/**
 		 * Funkce volana po uspesnem prijmu posledniho packetu
 		 */
-		void state_machine_rx_completed(uint8_t ucCall, int16_t sShortId){
+		void state_machine_rx_completed(uint8_t ucCall, int16_t sShortId, DataTypes eType){
 			sData.pucRxDataWork[sData.ulRxDataCntr] = '\0';
 			sItf.ulRxDataLen = sData.ulRxDataCntr; 		// Zverejnim pocet dat v puvodnim bufferu.
 			sItf.pucRxData = sData.pucRxDataWork;		// Zverejnim pointer na data.
@@ -597,7 +597,7 @@ class ProtocolBase {
 			// Zavolam callback
 			if(ucCall == 1){
 				//sData.pfRxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
-				sItf.core_callback_rx_finished(sData.eType, sItf.usSrcID);
+				sItf.core_callback_rx_finished(eType, sItf.usSrcID);
 			}
 		}
 
@@ -619,12 +619,10 @@ class ProtocolBase {
 			_bus->template sPckt.ucWaitForAck = 1;
 			BUSDBG("[RX] VSECHNY PCKT ODESLANY = ted prislo posledni ACK.\n");
 
-
-			_ready = true;	// Doposilano, jsem ready.
-			// BUSDBG("_ready y 5\n");
-
 			// Zavolam callback
 			if(ucCall == 1){
+				_ready = true;	// Doposilano, jsem ready.
+
 				//sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
 				sItf.core_callback_tx_finished(sData.eType);
 				BUSDBG("[RX] AckEvery=%d, ucTxActive=%d\n", _bus->template sPckt.usAckEveryN, _bus->template ucTxActive);
@@ -701,9 +699,9 @@ class ProtocolBase {
 				if(get_data_type(p_pckt_work) == TYPE_EXCHANGE_FORCE){
 					BUSDBG("[RX] TYPE_EXCHANGE_FORCE\n");
 
-					sData.eType = TYPE_EXCHANGE_FORCE;	// Vnutim do datove struktury spravny typ dat.
+					//sData.eType = TYPE_EXCHANGE_FORCE;	// Vnutim do datove struktury spravny typ dat.
 					state_machine_rx_save_pckt(p_pckt_work, p_pckt_work->pckt.bDataLen);	// Prekopiruju data z pcktu do stand. bufferu.
-					state_machine_rx_completed(1, p_pckt_work->pckt.bSrcID);	// Buffery presypu do struktury pro vymenu dat a zavolam callback.
+					state_machine_rx_completed(1, p_pckt_work->pckt.bSrcID, TYPE_EXCHANGE_FORCE);	// Buffery presypu do struktury pro vymenu dat a zavolam callback.
 					continue;	// S timhle pcktem uz nic nedelam, pokracuju dalsim.
 				}
 #endif
@@ -786,7 +784,6 @@ class ProtocolBase {
 				// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
 				if(iPom == 0){
 					_ready = false;	// Prvni packet, protokol obsazen prijmem.
-					// BUSDBG("_ready y 6\n");
 
 					sData.eType = get_data_type(p_pckt_work);
 					state_machine_rx_prepare_buffers(p_pckt_work);	// Pripravim buffery.
@@ -836,14 +833,9 @@ class ProtocolBase {
 				return;
 			}
 
-
 			// V pcktech data byla, poslu ACK, ze jsem data prijal (kdyz byl 1 z 3 data pcktu vadny, hold poslu ack jen na ty dva)
 			// Idelane se ACk posila pouze 1x za N pcktu.
-
-
 			create_ack_pckt(&pckt_tx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
-
-
 			_bus->template	send_pckt(pckt_tx.all, PCKT_SIZE_ALL);
 			BUSDBG("[RX] ACK send (%d, %d)\n", sData.lLastValidAckNum, (uint16_t)(ulPcktCnt - 1));
 
@@ -859,13 +851,7 @@ class ProtocolBase {
 			// Po dokonceni prijmu vsech DATOVYCH packetu transakci zakoncim callbackem a reinitem promennych.
 			if(_bus->template sPckt.usAckEveryN == 0){
 				_ready = true;	// Prijmuto vse, jsem ready.
-				// BUSDBG("_ready y 7\n");
-				BUSDBG_CB("Vyskoceni 0.\n");
-				state_machine_rx_completed(1, sData.sLastDataRxId);
-				BUSDBG_CB("Vyskoceni 1.\n");
-				for(uint32_t i = 0; i < 12000; i++){
-					__NOP();
-				}
+				state_machine_rx_completed(1, sData.sLastDataRxId, sData.eType);
 				return;
 			}
 		}
@@ -923,16 +909,30 @@ class ProtocolBase {
 							sData.uiTxSubCntr++;
 						}
 
-						// Pohlidam si pocet pokusu o vyslani
+						// Pohlidam si pocet pokusu o opakovane vysilani PACKETU
 						if(sData.uiTxAttemptCntr > TIMEOUT_ATTEMPT_CNT - 2){
-							state_machine_tx_completed(0);	// Pri prekroceni ukoncim vysilani.
-							BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani.\n");
+							state_machine_tx_completed(0);	// Pri prekroceni ukoncim JEDEN pokus o vysilani.
+							BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani PACKETU.\n");
 
-							_ready = true;	// Selhalo, jsem zase ready.
 
-							// Prenos selhal, dam to vedet vyse.
-							// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.
-							sItf.core_callback_tx_failed.call(sData.eType, sData.lLastValidAckNum == -1 ? 1 : 0, sItf.usShortIdTx);
+							// Prekrocil jsem pocet POKUSU o cely prenos? Ne jen jednoho packetu.
+							if(_repeat_transfer < 3){
+								_repeat_transfer++;
+								BUSDBG("[TX] Cely prenos na BASE vrtve selhal. Zacinam pokus c. %d (bin=%d, data_len=%d, data_type=%d).\n", _repeat_transfer + 1, sData.ucBinActive,  sData.ulTxDataLen, sData.eType);
+
+								wait_ms(60);
+								if(sData.ucBinActive == 1){
+#if defined(TARGET_BYZANCE_YODAG2)
+									send_bin(sData.ulTxDataLen, sItf.usShortIdTx, sData.eType);
+#endif
+								}else{
+									send_data(sData.pucTxData, sData.ulTxDataLen, sItf.usShortIdTx, sData.eType);
+								}
+							}else{
+								// Prenos selhal, dam to vedet vyse.
+								// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.
+								sItf.core_callback_tx_failed.call(sData.eType, sData.lLastValidAckNum == -1 ? 1 : 0, sItf.usShortIdTx);
+							}
 						}
 						sData.uiTxAttemptCntr++;
 
