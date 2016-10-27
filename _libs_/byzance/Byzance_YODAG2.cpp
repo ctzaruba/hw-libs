@@ -438,14 +438,16 @@ void Byzance::callback_new_device_found(char * pcFullID){
 	// vyrobí JSON s povinnýma labelama
 	picojson::object json_object_outcomming;
 	json_object_outcomming["type"] = picojson::value("report");
-	json_object_outcomming["device"] = picojson::value(pcFullID);
+	json_object_outcomming["deviceId"] = picojson::value(pcFullID);
 	json_object_outcomming["state"] = picojson::value("connected");
 
 	// serializuje a odešle do brokeru
 	string str = picojson::value(json_object_outcomming).serialize();
 
     message_struct 	msg;
-    msg.topic+="report_out/device";
+    msg.topic += "device_out/";
+    msg.topic += pcFullID;
+    msg.topic += "/report_out/device";
 	msg.payload = str;
 
 	ByzanceClient::send_yoda_message(&msg);
