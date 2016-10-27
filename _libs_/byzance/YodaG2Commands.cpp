@@ -334,12 +334,10 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	} else if (subtopic0.compare("device") == 0) {
 
-		// ve všech třech následujících funkcích je povinný label "device".
-		if(!json_data_incomming.contains("device")){
-
-			ByzanceLogger::error("commands: missing label device\n");
+		// ve všech třech následujících funkcích je povinný label "deviceId".
+		if(!(json_data_incomming.contains("deviceId") || json_data_incomming.contains("device_count"))){
+			ByzanceLogger::error("commands: missing label deviceId or device_count\n");
 			return ERROR_CODE_MISSING_LABEL;
-
 		}
 
 		/*****************************************************
