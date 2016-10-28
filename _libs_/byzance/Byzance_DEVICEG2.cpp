@@ -75,8 +75,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
 	ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-	ByzanceCore::_sender->attach_byzance_callback_tx_long_data(callback_rx_long_data);
-	ByzanceCore::_sender->attach_byzance_callback_tx_long_part(callback_rx_long_part);
+	ByzanceCore::_sender->attach_byzance_callback_rx_long_data(callback_rx_long_data);
+	ByzanceCore::_sender->attach_byzance_callback_rx_long_part(callback_rx_long_part);
 	ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
 	ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 

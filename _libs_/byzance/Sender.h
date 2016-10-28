@@ -47,8 +47,8 @@ class Sender{
 
 		void attach_byzance_callback_rx_finished(void (*function)(int16_t));
 		void attach_byzance_callback_tx_finished(void (*function)(void));
-		void attach_byzance_callback_tx_long_data(void (*function)(int32_t data_len));
-		void attach_byzance_callback_tx_long_part(void (*function)(void));
+		void attach_byzance_callback_rx_long_data(void (*function)(int32_t data_len));
+		void attach_byzance_callback_rx_long_part(void (*function)(void));
 		void attach_byzance_callback_overflow(void (*function)(uint8_t));
 		void attach_byzance_callback_tx_failed(void (*function)(uint8_t, message_struct *));
 
@@ -90,8 +90,8 @@ class Sender{
 
 		void byzance_callback_rx_finished(int16_t device_short_id);
 		void byzance_callback_tx_finished(void);
-		void byzance_callback_tx_long_data(int32_t data_len);
-		void byzance_callback_tx_long_part(void);
+		void byzance_callback_rx_long_data(int32_t data_len);
+		void byzance_callback_rx_long_part(void);
 		void byzance_callback_overflow(uint8_t type);
 		void byzance_callback_tx_failed(uint8_t type,  bool device_dead, int16_t device_short_id);
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -142,14 +142,14 @@ protected:
 
 		volatile int16_t							_my_short_id;
 		ItfEnum_TypeDef 							_last_bin_interface;
-		MqttBuffer									* _to_send_buffer;		// Poslat zpravu pres protokol
+		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
 		MqttBuffer									* _received_buffer;				// Zprava prijata pres protokol.
 		static Thread                       		* _thread_sender;
 
 		Callback<void(int16_t)> 					_byzance_callback_rx_finished;
 		Callback<void(void)> 						_byzance_callback_tx_finished;
-		Callback<void(int32_t)> 					_byzance_callback_tx_long_data;
-		Callback<void(void)> 						_byzance_callback_tx_long_part;
+		Callback<void(int32_t)> 					_byzance_callback_rx_long_data;
+		Callback<void(void)> 						_byzance_callback_rx_long_part;
 		Callback<void(uint8_t)> 					_byzance_callback_overflow;
 		Callback<void(uint8_t, message_struct *)> 	_byzance_callback_tx_failed;
 

@@ -60,8 +60,8 @@ typedef struct ItfStruct{
 
     Callback<void(DataTypes, int16_t)> 			core_callback_rx_finished;
     Callback<void(DataTypes)> 					core_callback_tx_finished;
-    Callback<void(DataTypes, int32_t)> 			core_callback_tx_long_data;
-    Callback<void(DataTypes)> 					core_callback_tx_long_part;
+    Callback<void(DataTypes, int32_t)> 			core_callback_rx_long_data;
+    Callback<void(DataTypes)> 					core_callback_rx_long_part;
     Callback<void(void)> 						core_callback_overflow;
     Callback<void(DataTypes, bool, int16_t)> 	core_callback_tx_failed;
 
@@ -442,12 +442,12 @@ class ProtocolBase {
 			sItf.core_callback_tx_finished.attach(object, member);
 		}
 		template<typename Tloc>
-		void attach_core_callback_tx_long_data(Tloc *object, void (Tloc::*member)(DataTypes, int32_t)) {
-			sItf.core_callback_tx_long_data.attach(object, member);
+		void attach_core_callback_rx_long_data(Tloc *object, void (Tloc::*member)(DataTypes, int32_t)) {
+			sItf.core_callback_rx_long_data.attach(object, member);
 		}
 		template<typename Tloc>
-		void attach_core_callback_tx_long_part(Tloc *object, void (Tloc::*member)(DataTypes)) {
-			sItf.core_callback_tx_long_part.attach(object, member);
+		void attach_core_callback_rx_long_part(Tloc *object, void (Tloc::*member)(DataTypes)) {
+			sItf.core_callback_rx_long_part.attach(object, member);
 		}
 		template<typename Tloc>
 		void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
@@ -511,7 +511,7 @@ class ProtocolBase {
 				sData.ulRxBuffSize = DATA_RX_SIZE_BUFF/2;	// Pracovni kapacita bufferu.
 
 				// Zavolam callback pro indikaci dlouhych dat.
-				sItf.core_callback_tx_long_data.call(get_data_type(pomPckt), (int32_t) get_pckt_length(pomPckt));
+				sItf.core_callback_rx_long_data.call(get_data_type(pomPckt), (int32_t) get_pckt_length(pomPckt));
 			}else{
 				sData.pucRxDataWork = sData.pucRxData;		// Standartni buffer.
 				sData.pucRxDataA = NULL;					// Musi byt, kontroluju nize.
@@ -554,7 +554,7 @@ class ProtocolBase {
 
 				// Zavolam systemovy callback pro vyzvednuti dilcich dat.
 				//sData.pfRxLongPartSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
-				sItf.core_callback_tx_long_part(sData.eType);
+				sItf.core_callback_rx_long_part(sData.eType);
 			}else{ // Tato vetev by se nikdy nemela stat, ptz velka data jedou pres multi buffer a vsechno ostatni se musi do rx bufferu vejit
 				sData.ulRxDataCntr = 0;	// zacnu zapisovat zad od zacatku (nesmi mi buffer nikdy pretect!).
 				BUSDBG("[RX] Single - Strop Rx bufferu.\n");

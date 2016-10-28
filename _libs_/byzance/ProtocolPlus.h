@@ -78,7 +78,7 @@ class ProtocolPlus{
 
 protected:
 	W 										*_bus = NULL;
-	BinDevStructTypeDef						*_p_bin_dev = NULL;
+	BinDevStructTypeDef						*_p_bin_dev = NULL;				// Pouziva se jen na Device.
 	IDStructTypeDef							*_psID = NULL;
 	ItfEnum_TypeDef							_my_itf;
 
@@ -148,8 +148,8 @@ public:
 
 		_bus->attach_core_callback_rx_finished(this, &ProtocolPlus::core_callback_rx_finished);
 		_bus->attach_core_callback_tx_finished(this, &ProtocolPlus::core_callback_tx_finished);
-		_bus->attach_core_callback_tx_long_data(this, &ProtocolPlus::core_callback_tx_long_data);
-		_bus->attach_core_callback_tx_long_part(this, &ProtocolPlus::core_callback_tx_long_part);
+		_bus->attach_core_callback_rx_long_data(this, &ProtocolPlus::core_callback_rx_long_data);
+		_bus->attach_core_callback_rx_long_part(this, &ProtocolPlus::core_callback_rx_long_part);
 		_bus->attach_core_callback_overflow(this, &ProtocolPlus::core_callback_overflow);
 		_bus->attach_core_callback_tx_failed(this, &ProtocolPlus::core_callback_tx_failed);
 
@@ -341,8 +341,8 @@ public:
 	}
 
 
-	void core_callback_tx_long_data(DataTypes ucType, int32_t data_len){
-		PROT_PLUS("[core_callback_tx_long_data] ucType=%d, data_len=%d\n", (uint8_t) ucType, data_len);
+	void core_callback_rx_long_data(DataTypes ucType, int32_t data_len){
+		PROT_PLUS("[core_callback_rx_long_data] ucType=%d, data_len=%d\n", (uint8_t) ucType, data_len);
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
 		switch (ucType) {
@@ -369,7 +369,7 @@ public:
 	}
 
 
-	void core_callback_tx_long_part(DataTypes ucType){
+	void core_callback_rx_long_part(DataTypes ucType){
 		PROT_PLUS("   [core_callback_tx_long_part] ucType=%d\n", (uint8_t) ucType)
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
@@ -445,11 +445,11 @@ public:
 		_sender_callback_tx_finished.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_long_data(Tloc *object, void (Tloc::*member)(int32_t)) {
+	void attach_sender_callback_rx_long_data(Tloc *object, void (Tloc::*member)(int32_t)) {
 		_sender_callback_tx_long_data.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_long_part(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_sender_callback_rx_long_part(Tloc *object, void (Tloc::*member)(void)) {
 		_sender_callback_tx_long_part.attach(object, member);
 	}
 	template<typename Tloc>
@@ -1029,6 +1029,9 @@ public:
 
 
 
+	/**
+	 * Funkce volana u prijemce binarky (=device) pri selhani prenosu.
+	 */
 	void binary_transfer_failed(void){
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 		char pom;

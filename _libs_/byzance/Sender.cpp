@@ -54,8 +54,8 @@ Sender::Sender(ExtMem * ext_mem){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	_plus_rs485->attach_sender_callback_rx_finished(this, &Sender::byzance_callback_rx_finished);
 	_plus_rs485->attach_sender_callback_tx_finished(this, &Sender::byzance_callback_tx_finished);
-	_plus_rs485->attach_sender_callback_tx_long_data(this, &Sender::byzance_callback_tx_long_data);
-	_plus_rs485->attach_sender_callback_tx_long_part(this, &Sender::byzance_callback_tx_long_part);
+	_plus_rs485->attach_sender_callback_rx_long_data(this, &Sender::byzance_callback_rx_long_data);
+	_plus_rs485->attach_sender_callback_rx_long_part(this, &Sender::byzance_callback_rx_long_part);
 	_plus_rs485->attach_sender_callback_overflow(this, &Sender::byzance_callback_overflow);
 	_plus_rs485->attach_sender_callback_tx_failed(this, &Sender::byzance_callback_tx_failed);
 #endif
@@ -63,8 +63,8 @@ Sender::Sender(ExtMem * ext_mem){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 	_plus_nrf->attach_sender_callback_rx_finished(this, &Sender::byzance_callback_rx_finished);
 	_plus_nrf->attach_sender_callback_tx_finished(this, &Sender::byzance_callback_tx_finished);
-	_plus_nrf->attach_sender_callback_tx_long_data(this, &Sender::byzance_callback_tx_long_data);
-	_plus_nrf->attach_sender_callback_tx_long_part(this, &Sender::byzance_callback_tx_long_part);
+	_plus_nrf->attach_sender_callback_rx_long_data(this, &Sender::byzance_callback_rx_long_data);
+	_plus_nrf->attach_sender_callback_rx_long_part(this, &Sender::byzance_callback_rx_long_part);
 	_plus_nrf->attach_sender_callback_overflow(this, &Sender::byzance_callback_overflow);
 	_plus_nrf->attach_sender_callback_tx_failed(this, &Sender::byzance_callback_tx_failed);
 #endif
@@ -178,13 +178,15 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 	SENDER("[Sender:send_msg] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
 
 
-
-	// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
+#if defined(TARGET_BYZANCE_YODAG2)
+	// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci.
+	// Za tuto kontrolu je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
 	if(get_json_msg_id(msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
 		_msg_id_list->add(msg_id);
 	}else{
 		SENDER("[Sender:send_msg] msg ID NE-pridano - nebyl to JSON: %s\n", msg->payload.c_str());
 	}
+#endif
 
 	ready = true;
 	return MQTT_BUFFER_OK;
@@ -407,11 +409,11 @@ void Sender::attach_byzance_callback_rx_finished(void (*function)(int16_t)){
 void Sender::attach_byzance_callback_tx_finished(void (*function)(void)){
 	_byzance_callback_tx_finished.attach(function);
 }
-void Sender::attach_byzance_callback_tx_long_data(void (*function)(int32_t data_len)){
-	_byzance_callback_tx_long_data.attach(function);
+void Sender::attach_byzance_callback_rx_long_data(void (*function)(int32_t data_len)){
+	_byzance_callback_rx_long_data.attach(function);
 }
-void Sender::attach_byzance_callback_tx_long_part(void (*function)(void)){
-	_byzance_callback_tx_long_part.attach(function);
+void Sender::attach_byzance_callback_rx_long_part(void (*function)(void)){
+	_byzance_callback_rx_long_part.attach(function);
 }
 void Sender::attach_byzance_callback_overflow(void (*function)(uint8_t)){
 	_byzance_callback_overflow.attach(function);
@@ -529,12 +531,16 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 			add_msg_convertor(_plus_rs485->get_received_data(), &msg);
 			_plus_rs485->clear_received_flag();
 
+#if defined(TARGET_BYZANCE_YODAG2)
+			// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
 			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
 			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
 				SENDER("MSG_ID: vymazano %d\n", _msg_id_list->remove(msg_id));
 			}else{
 				SENDER("MSG_ID: NE-vymazano - nebyl to JSON: %s\n", msg.payload.c_str());
 			}
+#endif
+			// Predam prijatou zpravu do prijimaciho bufferu.
 			add_msg_helper(&msg, device_short_id);
 		}
 		ready = true;
@@ -547,12 +553,16 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 			add_msg_convertor(_plus_nrf->get_received_data(), &msg);
 			_plus_nrf->clear_received_flag();
 
+#if defined(TARGET_BYZANCE_YODAG2)
+			// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
 			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
 			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
 				SENDER("MSG_ID: vymazano %d\n", _msg_id_list->remove(msg_id));
 			}else{
 				SENDER("MSG_ID: NE-vymazano\n");
 			}
+#endif
+			// Predam prijatou zpravu do prijimaciho bufferu.
 			add_msg_helper(&msg, device_short_id);
 		}
 		ready = true;
@@ -568,11 +578,11 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 void Sender::byzance_callback_tx_finished(void){
 		_byzance_callback_tx_finished.call();
 	}
-void Sender::byzance_callback_tx_long_data(int32_t data_len){
-		_byzance_callback_tx_long_data.call(data_len);
+void Sender::byzance_callback_rx_long_data(int32_t data_len){
+		_byzance_callback_rx_long_data.call(data_len);
 	}
-void Sender::byzance_callback_tx_long_part(void){
-		_byzance_callback_tx_long_part.call();
+void Sender::byzance_callback_rx_long_part(void){
+		_byzance_callback_rx_long_part.call();
 	}
 void Sender::byzance_callback_overflow(uint8_t type){
 		_byzance_callback_overflow.call(type);
