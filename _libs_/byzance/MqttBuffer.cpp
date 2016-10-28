@@ -6,6 +6,7 @@
  */
 
 #include "MqttBuffer.h"
+#include "ByzanceJson.h"
 
 MqttBuffer::MqttBuffer(){
 	_locked = true;
@@ -128,4 +129,26 @@ MqttBuffer_Err_TypeDef MqttBuffer::clear(){
 	_locked = false;
 
 	return MQTT_BUFFER_OK;
+}
+
+
+/**
+ * Overi, jestli dana struktura je validni JSON a vrati jeho messageId.
+ */
+uint32_t get_json_msg_id(message_struct * msg_in, string * out_string){
+		picojson::value		json_data_temp;
+
+		// Pokud je to JSON, zkontroluju jeho messageID (filtruji zpravy s opakujici mse messageID).
+		// Spoleham na to, ze JSON zacina '{', ptz jinka to neni validni JSON.
+		if(msg_in->payload.at(0) == '{'){
+
+			// Neni to validni JSON
+			if(ByzanceJson::validate(msg_in, json_data_temp) != ERROR_CODE_OK){
+				return 1;
+			}
+
+			*out_string = json_data_temp.get("messageId").get<string>();
+			return 0;
+		}
+		return 2;
 }

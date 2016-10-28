@@ -16,6 +16,9 @@
 #include "mbed.h"
 #include <string>
 #include <list>
+#include "picojson.h"
+
+
 
 #if MQTT_BUFFER_DEBUG_ENABLE
 	#include "ByzanceLogger.h"
@@ -58,5 +61,7 @@ class MqttBuffer{
 		bool					_locked;
     
 };
+
+uint32_t get_json_msg_id(message_struct * msg_in, string * out_string);
 
 #endif /* MQTT_BUFFER_H_ */
