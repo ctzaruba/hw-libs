@@ -1,4 +1,7 @@
 #include "Sender.h"
+#include "MessageIdBuffer.h"
+
+
 
 Thread *Sender::_thread_sender;
 
@@ -17,9 +20,13 @@ Sender::Sender(ExtMem * ext_mem){
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 
+	_msg_id_list = new MessageIdBuffer();
+
 	_plus_rs485->attach_ext_mem(ext_mem);
 	_plus_nrf->attach_ext_mem(ext_mem);
 #endif
+
+
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_my_short_id = SHORT_ID_DEV_DEF;
@@ -138,12 +145,15 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 	static bool 	ready = true;
 	uint8_t			cntr;
 	uint32_t		buff_size;
+	string			msg_id;
 
 
 	/*while(!ready){
 		SENDER("[Sender:send_msg] MQTT_BUFFER_BUSY\n");
 		Thread::wait(1);
 	}*/
+
+	SENDER("\n");
 
 	if(ready){
 		ready = false;
@@ -166,6 +176,16 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 	}
 
 	SENDER("[Sender:send_msg] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+
+
+
+	// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
+	if(get_json_msg_id(msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
+		_msg_id_list->add(msg_id);
+	}else{
+		SENDER("[Sender:send_msg] msg ID NE-pridano - nebyl to JSON: %s\n", msg->payload.c_str());
+	}
+
 	ready = true;
 	return MQTT_BUFFER_OK;
 }
@@ -232,6 +252,8 @@ void Sender::buffer_processing(void){
 		static bool					device_saved;
 		static ItfEnum_TypeDef		msg_itf;
 		static StateEnum_TypeDef	device_state;
+		static string				msg_id;
+
 
 		// Postupne odesilani dat z bufferu.
 		if(_to_send_buffer->size(&buffer_filled) == MQTT_BUFFER_OK){
@@ -261,6 +283,27 @@ void Sender::buffer_processing(void){
 			//DevList::print();
 			//SENDER("[Sender:run] topic=%s\n", msg.topic.c_str());
 #endif
+
+
+
+
+			// Udelam kontrolu duplicit instrukci (Youtrack HW-166)
+			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
+			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
+				if(_msg_id_list->state(msg_id) == 0){
+					_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+					SENDER("[Sender:send_msg] MSG_ID: uz vyresena, zahodim ji, ID \"%s\"\n", msg_id.c_str());
+					return;	// Kaslat na to.
+				}else{
+					SENDER("[Sender:send_msg] MSG_ID: instrukci s ID \"%s\" odeslu nyni\n", msg_id.c_str());
+				}
+			}else{
+				SENDER("[Sender:send_msg] MSG_ID: ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
+			}
+
+
+
+
 
 			// Vyctu si ze zpravy Full ID
 			// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
@@ -400,7 +443,6 @@ void Sender::add_msg_convertor(uint8_t * data, message_struct * msg){
 	static char  			payload[MQTT_MAX_PAYLOAD_SIZE];
 	static uint16_t			payload_len;
 
-
 	convert_protocol_to_mqtt(topic_name, &topic_name_len, payload, &payload_len, data, NULL);
 
 	msg->topic.assign(topic_name, topic_name_len);
@@ -418,11 +460,11 @@ void Sender::add_msg_helper(message_struct * msg, int16_t device_short_id){
 	cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
 
 	// Msg prijmute od Device do Yody se posilaji do Homera, ale v topic name chybi cast s Full ID device.
-#if defined(TARGET_BYZANCE_YODAG2)
+/*#if defined(TARGET_BYZANCE_YODAG2)
 	DevList::get_full_id(&full_id, device_short_id);
 	msg->topic.insert(0, full_id);	// Pridam Full ID
 	msg->topic.insert(FULL_ID_LENGTH, 1, '/');						// Doplnim lomitko mezi topicy.
-#endif
+#endif*/
 
 
 	while((_received_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
@@ -476,6 +518,7 @@ uint32_t Sender::get_update_status(void) {
 void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 	static message_struct 	msg;
 	static bool 			ready = true;
+	static string			msg_id;
 
 
 	if(ready){
@@ -485,6 +528,13 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 		if (_plus_rs485->get_rx_flag()){
 			add_msg_convertor(_plus_rs485->get_received_data(), &msg);
 			_plus_rs485->clear_received_flag();
+
+			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
+			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
+				SENDER("MSG_ID: vymazano %d\n", _msg_id_list->remove(msg_id));
+			}else{
+				SENDER("MSG_ID: NE-vymazano - nebyl to JSON: %s\n", msg.payload.c_str());
+			}
 			add_msg_helper(&msg, device_short_id);
 		}
 		ready = true;
@@ -496,6 +546,13 @@ void Sender::byzance_callback_rx_finished(int16_t device_short_id){
 		if(_plus_nrf->get_rx_flag()){
 			add_msg_convertor(_plus_nrf->get_received_data(), &msg);
 			_plus_nrf->clear_received_flag();
+
+			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
+			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
+				SENDER("MSG_ID: vymazano %d\n", _msg_id_list->remove(msg_id));
+			}else{
+				SENDER("MSG_ID: NE-vymazano\n");
+			}
 			add_msg_helper(&msg, device_short_id);
 		}
 		ready = true;

@@ -8,7 +8,6 @@
 #ifndef BYZANCE_SENDER_H_
 #define BYZANCE_SENDER_H_
 
-//#include "byzance.h"
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
 #include "ProtocolPlus.h"
@@ -23,7 +22,7 @@
 class SerialProtocol;
 class WirelessProtocol;
 class MqttBuffer;
-
+class MessageIdBuffer;
 
 class Sender{
 	public:
@@ -116,8 +115,9 @@ protected:
 		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
 		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
 
-		DigitalIn									*_bus_de;
+		DigitalIn									* _bus_de;
 		DevList										* _p_dev_list;
+		MessageIdBuffer								* _msg_id_list;
 
 		Callback<void(char*)> 						_byzance_callback_new_device_found;
 #endif
