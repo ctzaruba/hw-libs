@@ -502,12 +502,17 @@ uint32_t Sender::get_max_stack(void) {
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-uint32_t Sender::get_update_status(void) {
+uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
 	if(_last_bin_interface == ITF_RS485){
 		SENDER("[get_update_status] jsem uvnitr RS485\n\n");
+		*short_id = _plus_rs485->get_p_bin_yoda()->updated_dev_short_id;
+		*failed = _plus_rs485->get_p_bin_yoda()->updated_failed;
 		return _plus_rs485->get_update_status();
+
 	}else if(_last_bin_interface == ITF_NRF){
 		SENDER("[get_update_status] jsem uvnitr NRF\n\n");
+		*short_id = _plus_nrf->get_p_bin_yoda()->updated_dev_short_id;
+		*failed = _plus_nrf->get_p_bin_yoda()->updated_failed;
 		return _plus_nrf->get_update_status();
 	}else {
 		SENDER("[get_update_status] Ani NRF, ani RS485.\n");

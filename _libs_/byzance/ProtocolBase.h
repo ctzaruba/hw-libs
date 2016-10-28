@@ -920,9 +920,9 @@ class ProtocolBase {
 
 
 							// Prekrocil jsem pocet POKUSU o cely prenos? Ne jen jednoho packetu.
-							if(_repeat_transfer < 3){
-								uint32_t pom = _repeat_transfer;	// Ulozim si ho bokem, ptz v send_data se vynuluje
-								BUSDBG("[TX] Cely prenos na BASE vrtve selhal. Zacinam pokus c. %d (bin=%d, data_len=%d, data_type=%d, ready=%d).\n", _repeat_transfer + 1, sData.ucBinActive,  sData.ulTxDataLen, sData.eType, (uint32_t)_ready);
+							if(_repeat_transfer < (REPEAT_TRANSFER - 1)){
+								uint32_t pom = _repeat_transfer + 1;	// Ulozim si ho bokem, ptz v send_data se vynuluje. Zaroven inkrementuju.
+								BUSDBG("[TX] Cely prenos na BASE vrtve selhal. Zacinam pokus c. %d/%d (bin=%d, data_len=%d, data_type=%d, ready=%d).\n\n\n", _repeat_transfer + 1, REPEAT_TRANSFER, sData.ucBinActive,  sData.ulTxDataLen, sData.eType, (uint32_t)_ready);
 
 								wait_ms(60);	// Pockam chvili
 								_ready = true;	// Vynutim, ze je protokol pripraveny vysilat, abych to mohl zopakovat cele.
@@ -934,8 +934,8 @@ class ProtocolBase {
 									send_data(sData.pucTxData, sData.ulTxDataLen, sItf.usShortIdTx, sData.eType);
 								}
 
-								// Obnovim a inkrementuju.
-								_repeat_transfer = pom + 1;
+								// Obnovim citadlo opakovani.
+								_repeat_transfer = pom;
 							}else{
 								// Prenos selhal, dam to vedet vyse.
 								// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.

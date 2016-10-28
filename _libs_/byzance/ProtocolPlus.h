@@ -14,6 +14,7 @@
 #include "ProtocolBase.h"
 #include "IntMem.h"
 #include "intmem_config.h"
+#include "error_codes.h"
 
 #define	ENUM_PART_CHECK			0
 #define ODMITNOU_ENUMERACI		1
@@ -29,10 +30,10 @@
 
 
 #define	INTEREFACE_FREE_TIME		(50)				// Cas v ms po ktery ma byt sbernice v klidu, aby se mohla vyslat dalsi zprava
-#define BINARY_TRANSFER_TIMEOUT		((int32_t)(500))	// Cas, po kterem se prohlasi zaseknuty prenos binarky za problem.
+#define BINARY_TRANSFER_TIMEOUT		((int32_t)(1200))	// Cas, po kterem se prohlasi zaseknuty prenos binarky za problem (= cas mezi prepisy casti binarky do FLASHky. tj volanim fce "core_callback_rx_long_part").
 
 
-// Struktura pro prenos binarky
+// Struktura pro prenos binarky na DEVICE
 typedef struct BinDevStruct{
 	uint32_t 							uiRewrite;
 	uint8_t 							pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
@@ -41,8 +42,15 @@ typedef struct BinDevStruct{
 	uint32_t							uiAllSize;
 	Callback<void(uint8_t, uint32_t)> 	_sender_callback_binary_transfered;
 	uint8_t 							transfer_in_progress;
-	int32_t								transfer_started_time;
+	int32_t								last_data_rewrite_time;
 }BinDevStructTypeDef;
+
+
+// Struktura pro prenos binarky na YODA
+typedef struct BinYodaStruct{
+	int16_t 							updated_dev_short_id;	// Short ID updatavoaneho device
+	bool								updated_failed;			// jestli update v prubehu selhal, zapisu true
+}BinYodaStructTypeDef;
 
 
 // Struktura pro vymenu ID zarizei
@@ -79,6 +87,7 @@ class ProtocolPlus{
 protected:
 	W 										*_bus = NULL;
 	BinDevStructTypeDef						*_p_bin_dev = NULL;				// Pouziva se jen na Device.
+	BinYodaStructTypeDef					*_p_bin_yoda = NULL;			// Pouziva se jen na Yoda.
 	IDStructTypeDef							*_psID = NULL;
 	ItfEnum_TypeDef							_my_itf;
 
@@ -168,6 +177,9 @@ public:
 		_p_bin_dev->uiOffset = 0;
 		_p_bin_dev->uiRewrite = 0;
 		_p_bin_dev->transfer_in_progress = 0;
+#else
+		_p_bin_yoda = new BinYodaStructTypeDef;
+		_p_bin_yoda->updated_failed = false;
 #endif
 
 		PROT_PLUS("[ProtocolPlus: constructor] _my_itf=%s, (%d)\n", _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), _my_itf);
@@ -187,6 +199,7 @@ public:
 	}
 
 	uint8_t send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type){
+		_p_bin_yoda->updated_failed = false;	// Mazu tady, opakovani prenosu v ProtocolBase to nesmaze a nevadi to, ptz tento flag se chape jako celkove neuspech (vcetne pokusu o opakovani).
 		return _bus->send_bin(binary_len, short_id, binary_type);
 	}
 #else
@@ -270,7 +283,14 @@ public:
 		PROT_PLUS("[get_update_status] finished %d/100\n", temp);
 		return temp;
 	}
+
+	BinYodaStructTypeDef * get_p_bin_yoda(void){
+		return _p_bin_yoda;
+	}
+
 #endif
+
+
 
 
 
@@ -419,7 +439,7 @@ public:
 			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
 			// Zde konkretne osetrim moznou chybu prenosu.
 			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				binary_transfer_tx_failed();
+				binary_transfer_tx_failed(device_short_id);
 				// PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
@@ -983,7 +1003,7 @@ public:
 		if(_p_bin_dev->transfer_in_progress == 1){
 
 			// Kdyz timeout vyprsi, prohlasim to za fail. FIXME neresi se, o jaky typ binarky se jednalo (je to zde natvrdo)
-			if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _p_bin_dev->transfer_started_time)) > BINARY_TRANSFER_TIMEOUT){
+			if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _p_bin_dev->last_data_rewrite_time)) > BINARY_TRANSFER_TIMEOUT){
 				binary_transfer_rx_failed();
 			}
 		}
@@ -1022,7 +1042,7 @@ public:
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
 		_p_bin_dev->transfer_in_progress = 1;
 		_p_bin_dev->uiOffset = 0;
-		_p_bin_dev->transfer_started_time = _bus->template _protocol->get_timeout_ms();
+		_p_bin_dev->last_data_rewrite_time = _bus->template _protocol->get_timeout_ms();
 		_p_bin_dev->uiAllSize = (uint32_t) data_len;
 #endif
 	}
@@ -1032,11 +1052,15 @@ public:
 	/**
 	 * Funkce volana odesilatelem binarky (= Yoda) pri selhani prenosu.
 	 */
-	void binary_transfer_tx_failed(void){
+	void binary_transfer_tx_failed(const int16_t device_short_id){
 #if defined(TARGET_BYZANCE_YODAG2)
 		PROT_PLUS("SELAHANI PRENOSU BINARKY NA YODOVI\n");
+
+		_p_bin_yoda->updated_failed = true;
+		_p_bin_yoda->updated_dev_short_id = device_short_id;
 #endif
 	}
+
 
 	/**
 	 * Funkce volana prijemce binarky (= Device) pri selhani prenosu.
@@ -1077,7 +1101,7 @@ public:
 		_p_bin_dev->uiOffset += _bus->template get_base()->get_rx_data_len();	// Tolik Bytu mam v bufferu
 
 		// Aktualizace casu, abych mel prehled, jestli se to kouslo.
-		_p_bin_dev->transfer_started_time = _bus->template _protocol->get_timeout_ms();
+		_p_bin_dev->last_data_rewrite_time = _bus->template _protocol->get_timeout_ms();
 
 		for(uint8_t i = 0; i < 6; i++){
 			PROT_PLUS("0x%02X, ", _bus->template get_base()->get_rx_data()[i]);

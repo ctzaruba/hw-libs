@@ -318,8 +318,57 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		 *     UPDATE -> STATUS
 		 *****************************************************/
 		} else if (subtopic1.compare("status") == 0) {
+			bool failed;
+			int16_t short_id;
+			uint32_t progress;
+			//char * pole;
+
+			progress = ByzanceCore::_sender->get_update_status(&short_id, &failed);
+
 			//ByzanceLogger::info("get_update_status=%d\n", ByzanceCore::_sender->get_update_status());
-			json_object_outcomming["progress"] = picojson::value((double) ByzanceCore::_sender->get_update_status());
+
+			json_object_outcomming["progress"] = picojson::value((double) progress);
+
+			if(failed){
+				//DevList::get_full_id(&pole, short_id);
+
+				json_object_outcomming["status"] = picojson::value("error");
+				json_object_outcomming["error"] = picojson::value("Selhal prenos binarky.");
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);
+				return 111;
+			}
+
+
+			/*
+			char * pole;
+		DevList::get_full_id(&pole, device_short_id);
+		PROT_PLUS("Dest ShortID=%d, fullId=%s",  device_short_id, pole);
+
+		// vyrobí JSON s povinnýma labelama
+		picojson::object json_object_outcomming;
+		json_object_outcomming["messageId"] = picojson::value("zapamatovat_si_id_bokem");
+		json_object_outcomming["status"] = picojson::value("error");
+		json_object_outcomming["type"] = picojson::value("response");
+		json_object_outcomming["error"] = picojson::value("response");
+		json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);
+
+		// serializuje a odešle do brokeru
+		string str = picojson::value(json_object_outcomming).serialize();
+
+		message_struct 	msg;
+		msg.topic += "device_out/";
+	   // msg.topic += pcFullID;
+		msg.topic += "/report_out/device";
+		msg.payload = str;
+
+		ByzanceClient::send_yoda_message(&msg);
+
+
+			 * */
+
+
+
+
 			return ERROR_CODE_OK;
 		} else {
 			ByzanceLogger::error("commands: unknown subtopic\n");

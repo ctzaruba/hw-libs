@@ -36,7 +36,7 @@ class Sender{
 #if defined(TARGET_BYZANCE_YODAG2)
 		uint8_t send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type);
 		void exchange_id_force_start(void);
-		uint32_t get_update_status(void);
+		uint32_t get_update_status(int16_t * short_id, bool * failed);
 #else
 		int16_t is_connected(void);
 		int16_t get_my_short_id(void);
