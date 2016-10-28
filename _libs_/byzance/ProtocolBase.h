@@ -939,6 +939,8 @@ class ProtocolBase {
 							}else{
 								// Prenos selhal, dam to vedet vyse.
 								// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.
+
+								BUSDBG("[TX] volani tx failed odsud???\n\n");
 								sItf.core_callback_tx_failed.call(sData.eType, sData.lLastValidAckNum == -1 ? 1 : 0, sItf.usShortIdTx);
 							}
 						}

@@ -419,7 +419,7 @@ public:
 			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
 			// Zde konkretne osetrim moznou chybu prenosu.
 			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				binary_transfer_failed();
+				binary_transfer_tx_failed();
 				// PROT_PLUS("   [TYPE_BINARY]\n");
 				break;
 
@@ -984,7 +984,7 @@ public:
 
 			// Kdyz timeout vyprsi, prohlasim to za fail. FIXME neresi se, o jaky typ binarky se jednalo (je to zde natvrdo)
 			if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _p_bin_dev->transfer_started_time)) > BINARY_TRANSFER_TIMEOUT){
-				core_callback_tx_failed(TYPE_BINARY_FIRMWARE, false, 0);
+				binary_transfer_rx_failed();
 			}
 		}
 #endif
@@ -1030,12 +1030,19 @@ public:
 
 
 	/**
-	 * Funkce volana u prijemce binarky (=device) pri selhani prenosu.
+	 * Funkce volana odesilatelem binarky (= Yoda) pri selhani prenosu.
 	 */
-	void binary_transfer_failed(void){
-#if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
+	void binary_transfer_tx_failed(void){
+#if defined(TARGET_BYZANCE_YODAG2)
+		PROT_PLUS("SELAHANI PRENOSU BINARKY NA YODOVI\n");
+#endif
+	}
 
-#pragma "co to tady dela?"
+	/**
+	 * Funkce volana prijemce binarky (= Device) pri selhani prenosu.
+	 */
+	void binary_transfer_rx_failed(void){
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 		char pom;
 		int32_t tmp = 0;
 
@@ -1054,11 +1061,8 @@ public:
 		if(pom != HAL_OK){
 			PROT_PLUS("write_data B error = %d)\n", pom);
 		}
-#else
-		PROT_PLUS("SELAHANI PRENOSU BINARKY NA YODOVI\n");
 #endif
 	}
-
 
 
 	/**
