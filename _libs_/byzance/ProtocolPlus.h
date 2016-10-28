@@ -1034,6 +1034,8 @@ public:
 	 */
 	void binary_transfer_failed(void){
 #if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
+
+#pragma "co to tady dela?"
 		char pom;
 		int32_t tmp = 0;
 
@@ -1052,6 +1054,8 @@ public:
 		if(pom != HAL_OK){
 			PROT_PLUS("write_data B error = %d)\n", pom);
 		}
+#else
+		PROT_PLUS("SELAHANI PRENOSU BINARKY NA YODOVI\n");
 #endif
 	}
 

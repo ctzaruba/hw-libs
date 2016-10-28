@@ -351,6 +351,7 @@ class ProtocolBase {
 		 */
 		uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type = TYPE_USER_DATA, uint8_t send_bin = 0) {
 			//BUSDBG("[Protocol: SendData] len=%dB, dest_short_id=0x%04X, _ready=%d\n", data_len, dest_short_id, _ready);
+			BUSDBG("[Protocol: send_data enterer..\n");
 
 			// Debug:
 			for (uint8_t var = 0;  var < 2; var++) {
@@ -363,6 +364,7 @@ class ProtocolBase {
 			// Je prenosova cesta pripravena k dalsimu odesilani?
 			if(_ready == false){
 				IO_BASE_LVL(iosenddata->write(0);)
+				BUSDBG("[Protocol: send_data return 1..\n");
 				return 1;	// Neni, dam o to mvedet vyse.
 			}
 			_ready = false;	// Byla pripravena, ale timto odeslanim uz neni.
@@ -370,6 +372,7 @@ class ProtocolBase {
 			// Kontrola validity dat + TODO duplicitni kontrola ucTxActive == 0 ???
 			if (!((_bus->template ucTxActive == 0) && (data_len != 0) && (data != NULL))){
 				_ready = true;
+				BUSDBG("[Protocol: send_data return 2\n");
 				return 2;
 			}
 
@@ -413,6 +416,7 @@ class ProtocolBase {
 			sData.eType = data_type;
 			sData.ucBinActive = send_bin;
 
+			BUSDBG("[Protocol: send_data return 0\n");
 			return 0;
 		}
 
@@ -917,10 +921,11 @@ class ProtocolBase {
 
 							// Prekrocil jsem pocet POKUSU o cely prenos? Ne jen jednoho packetu.
 							if(_repeat_transfer < 3){
-								_repeat_transfer++;
-								BUSDBG("[TX] Cely prenos na BASE vrtve selhal. Zacinam pokus c. %d (bin=%d, data_len=%d, data_type=%d).\n", _repeat_transfer + 1, sData.ucBinActive,  sData.ulTxDataLen, sData.eType);
+								uint32_t pom = _repeat_transfer;	// Ulozim si ho bokem, ptz v send_data se vynuluje
+								BUSDBG("[TX] Cely prenos na BASE vrtve selhal. Zacinam pokus c. %d (bin=%d, data_len=%d, data_type=%d, ready=%d).\n", _repeat_transfer + 1, sData.ucBinActive,  sData.ulTxDataLen, sData.eType, (uint32_t)_ready);
 
-								wait_ms(60);
+								wait_ms(60);	// Pockam chvili
+								_ready = true;	// Vynutim, ze je protokol pripraveny vysilat, abych to mohl zopakovat cele.
 								if(sData.ucBinActive == 1){
 #if defined(TARGET_BYZANCE_YODAG2)
 									send_bin(sData.ulTxDataLen, sItf.usShortIdTx, sData.eType);
@@ -928,6 +933,9 @@ class ProtocolBase {
 								}else{
 									send_data(sData.pucTxData, sData.ulTxDataLen, sItf.usShortIdTx, sData.eType);
 								}
+
+								// Obnovim a inkrementuju.
+								_repeat_transfer = pom + 1;
 							}else{
 								// Prenos selhal, dam to vedet vyse.
 								// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.
