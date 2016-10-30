@@ -223,9 +223,9 @@ char ByzanceWorker::process(message_struct* msg_in){
 		if(!rc){
 			ByzanceLogger::info("worker: command ok\n");
 			json_object_outcomming["status"] = picojson::value("ok");
-		} else if(rc == 111) {	// Vyjimka
+		} /*else if(rc == 111) {	// Vyjimka
 			__NOP();
-		} else{
+		} */ else{
 			ByzanceLogger::error("worker: command error=0x%08X\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
 			json_object_outcomming["error"] = picojson::value("something is wrong in settings");

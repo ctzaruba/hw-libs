@@ -332,10 +332,12 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			if(failed){
 				//DevList::get_full_id(&pole, short_id);
 
-				json_object_outcomming["status"] = picojson::value("error");
+				/*json_object_outcomming["status"] = picojson::value("error");
 				json_object_outcomming["error"] = picojson::value("Selhal prenos binarky.");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);
-				return 111;
+				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);*/
+				return ERROR_CODE_TX_BASE_LVL;
+			}else{
+				return ERROR_CODE_OK;
 			}
 
 
@@ -366,10 +368,6 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			 * */
 
-
-
-
-			return ERROR_CODE_OK;
 		} else {
 			ByzanceLogger::error("commands: unknown subtopic\n");
 			return ERROR_CODE_UNKNOWN_TOPIC;
