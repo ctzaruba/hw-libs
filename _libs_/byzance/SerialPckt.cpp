@@ -82,6 +82,7 @@
 
 		// Poznamenam si cas posledniho prijmu BYTU.
 		_timeout->save_last_received_time();
+		_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
 		IO_BYTE(iopin->write(0);)
 	}
 

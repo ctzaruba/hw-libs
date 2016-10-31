@@ -17,7 +17,7 @@ protected:
 	volatile int32_t 		last_received_time;				// Cas posledniho prijmu lib. bytu (pcktu u NRF)
 	volatile int32_t 		last_my_received_data_time;		// Cas posledniho prijmu meho data pcktu.
 	volatile int32_t 		last_my_received_ack_time;		// Cas posledniho prijmu meho ACK pcktu.
-
+	volatile int32_t 		last_clean_time;				// Cas pravidelne mazani bufferu neaktvni linky.
 
 public:
 /*	volatile int32_t lLastAck;		// Cas posledniho prijateho ACK.
@@ -36,7 +36,7 @@ public:
 	inline volatile int32_t get_last_received_time(void){
 		return last_received_time;
 	}
-	inline volatile bool expired_get_last_received_time(uint32_t value){
+	inline volatile bool expired_last_received_time(uint32_t value){
 		if((((int32_t)read_ms()) - ((int32_t)last_received_time)) > ((int32_t) value)){
 			return true;
 		}else{
@@ -66,6 +66,25 @@ public:
 	}
 	inline volatile bool expired_my_last_received_ack_time(uint32_t value){
 		if((((int32_t)read_ms()) - ((int32_t)last_my_received_ack_time)) > ((int32_t) value)){
+			return true;
+		}else{
+			return false;
+		}
+	}
+
+
+
+	inline void save_last_clean_time(void){
+		last_clean_time = read_ms();
+	}
+	inline void save_last_clean_time(int32_t value){
+		last_clean_time = value;
+	}
+	inline volatile int32_t get_last_clean_time(void){
+		return last_clean_time;
+	}
+	inline volatile bool expired_last_clean_time(uint32_t value){
+		if((((int32_t)read_ms()) - ((int32_t)last_clean_time)) > ((int32_t) value)){
 			return true;
 		}else{
 			return false;

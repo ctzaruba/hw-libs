@@ -225,7 +225,7 @@ class ProtocolBase {
 		 * Vraci true, kdyz bylo v danem okamziku mozne zacit vysilat. Jinak false.
 		 */
 		bool is_ready(void){
-			return _bus->template get_timeout()->expired_get_last_received_time(TIMEOUT_BUS_IDLE);
+			return _bus->template get_timeout()->expired_last_received_time(TIMEOUT_BUS_IDLE);
 		}
 
 
@@ -237,14 +237,14 @@ class ProtocolBase {
 			}
 
 			// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
-			if (_bus->template get_timeout()->expired_get_last_received_time(TIMEOUT_BUS_IDLE) == false){
+			if (_bus->template get_timeout()->expired_last_received_time(TIMEOUT_BUS_IDLE) == false){
 				return 2;
 			}
 			// Pockam nahodny cas.
 			Thread::wait(rand() % 20);
 
 			// Znovu kouknu, jestli je HW volny.
-			if (_bus->template get_timeout()->expired_get_last_received_time(TIMEOUT_BUS_IDLE) == false){
+			if (_bus->template get_timeout()->expired_last_received_time(TIMEOUT_BUS_IDLE) == false){
 				return 3;
 			}
 
@@ -454,6 +454,15 @@ class ProtocolBase {
 			BasePcktUnionTypeDef	loc_tx_pckt, *loc_rx_pckt;
 
 
+			// Smazani packetoveho bufferu po delsi dobe necinnosti. Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
+			if (_bus->template get_timeout()->expired_last_clean_time(TIMEOUT_RX_CLEAR_BUFF)){
+				_bus->template get_timeout()->save_last_clean_time();	// Update casu, abych nemazal cyklicky v kazdem beu teto fce.
+
+				_transaction_struct->pckt_buff_working->clear();	// Smaze pouze pcktovy buffer (cele pckty).
+				_bus->template clear_working_pckt();				// Smaze i pracovni pckt a nove prijaty znak bude prvni v pcktu.
+			}
+
+
 			// Pockam si, az HW rozhrani dokonci zapis jednoho pcktu.
 			uint8_t i = 0;
 			while(_transaction_struct->pckt_buff_working->is_busy() == true){
@@ -469,6 +478,7 @@ class ProtocolBase {
 			}else{
 				loc_rx_pckt_buff = &_transaction_struct->pckt_buff_array[0];
 			}
+
 
 
 			/* //Kontrola, jestli se mi pckt buffery spravne prehazuji.
