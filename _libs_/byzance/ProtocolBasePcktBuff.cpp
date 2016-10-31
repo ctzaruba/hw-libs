@@ -1,4 +1,5 @@
 #include "ProtocolBasePcktBuff.h"
+#include "ProtocolDefinitions.h"
 
 
 
@@ -14,7 +15,7 @@ ProtocolBasePcktBuff::ProtocolBasePcktBuff(void){
  *
  * @return Vraci 0 po uspesnem pridani pcktu. Jinak 1.
  */
-uint8_t ProtocolBasePcktBuff::add(BasePcktUnionTypeDef * puPckt){
+uint8_t ProtocolBasePcktBuff::add(const BasePcktUnionTypeDef * puPckt){
 	_bBusy = true;
 
 	// Pokud mam misto, pckt si prekopiruju.
@@ -26,7 +27,7 @@ uint8_t ProtocolBasePcktBuff::add(BasePcktUnionTypeDef * puPckt){
 		_bBusy = false;
 		return 0;
 	}else{
-		//BUSDBG_PCKT("[Add] nepridano, buffer plny, obsazeno %d/%d\n", get_used_cnt(), get_capacity());
+		ByzanceLogger::debug("[ProtocolBasePcktBuff] ERROR: Add: nepridano, buffer plny %d/%d\n\n", get_used_cnt(), get_capacity());
 		_bBusy = false;
 		return 1;
 	}
@@ -45,7 +46,7 @@ void ProtocolBasePcktBuff::clear(void){
 /**
  * Pokud je buffer zaneprazdnen pridavanim novych pcktu, hlasi stav busy = true
  */
-bool ProtocolBasePcktBuff::IsBusy(void){
+bool ProtocolBasePcktBuff::is_busy(void){
 	return _bBusy;
 }
 

@@ -70,6 +70,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * KOMUNIKACNI PROTOCOL
 	 */
+	// todo ___________________________________________________________________
+	/*
 	ByzanceCore::_sender = new Sender(NULL);
 	ByzanceCore::_sender->attach_int_mem(Byzance::_int_mem);
 
@@ -84,6 +86,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceCore::_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
 
 	ByzanceCore::_sender->init();
+	*/
 
 	return BYZANCE_OK;
 
@@ -101,6 +104,7 @@ void Byzance::thread_byzance() {
 
 
 	while(true) {
+#ifdef chci_prelozit_byzance_srance
 		// Zarizeni odpojeno.
 		if((ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DEF) || (ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_ENUM)){
 			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
@@ -137,10 +141,11 @@ void Byzance::thread_byzance() {
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 		}
-
+#endif
 		LedModule::run();
 		Thread::wait(10);	// Volba ovlivni rychlost LedModulu.
 	}
+
 }
 
 

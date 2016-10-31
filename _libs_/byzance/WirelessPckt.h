@@ -82,9 +82,10 @@ public:
 		memcpy((void *) pu_base_pckt.all, (const void *) p.data, PCKT_SIZE_ALL);
 		sPckt.NewBuffPtrISR->add(&pu_base_pckt);
 
-		pTout->lRxTout = pTout->read_ms();
+		//fixme dodelat zase navazani protokolu na dalsi veci
+		/*pTout->lRxTout = pTout->read_ms();
 		pTout->lRxLast = pTout->lRxTout;
-		pTout->lEnumTime = pTout->lRxTout;
+		pTout->lEnumTime = pTout->lRxTout;*/
 	}
 };
 

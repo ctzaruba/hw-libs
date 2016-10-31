@@ -264,7 +264,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 				}else{
 					ByzanceLogger::info("commands: update - Device FW\n");
-					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_FIRMWARE);
+					// todo ___________________________________________________________________
+					//ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_FIRMWARE);
 
 					return ERROR_CODE_OK;
 				}
@@ -292,7 +293,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 				}else{
 					ByzanceLogger::info("commands: update - Device bootloader\n");
-					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_BOOT);
+					// todo ___________________________________________________________________
+					//ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_BOOT);
 
 					return ERROR_CODE_OK;
 				}
@@ -323,7 +325,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			uint32_t progress;
 			//char * pole;
 
-			progress = ByzanceCore::_sender->get_update_status(&short_id, &failed);
+			// todo ___________________________________________________________________
+			//progress = ByzanceCore::_sender->get_update_status(&short_id, &failed);
 
 			//ByzanceLogger::info("get_update_status=%d\n", ByzanceCore::_sender->get_update_status());
 

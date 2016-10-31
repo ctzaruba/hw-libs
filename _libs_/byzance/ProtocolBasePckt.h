@@ -42,7 +42,7 @@ public:
 		_uPckt.all[_usBytesReceived] = ucByte;	// Ulozim si novy znak
 
 
-		IO_BASE_PCKT(
+		/*IO_BASE_PCKT(
 		if(_usBytesReceived < 10){
 			for(uint8_t i = 0; i < 1; i++){
 				iopckt->write(1);
@@ -59,16 +59,16 @@ public:
 				iopckt->write(0);
 			}
 		}
-		)
+		)*/
 
 		// Ukladany znak byl ten posledni?
 		if(_usBytesReceived == (PCKT_SIZE_ALL - 1)){
-			IO_BASE_PCKT(
+			/*IO_BASE_PCKT(
 			for(uint8_t i = 0; i < 4; i++){
 				iopckt->write(1);
 				iopckt->write(0);
 			}
-			)
+			)*/
 			return 1;
 		}else{
 			_usBytesReceived++;

@@ -14,10 +14,10 @@
 	SerialProtocol::SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID){
 		ByzanceLogger::debug("[SerialProtocol] Constructor.\n");
 
-		_tout = new ProtocolTimeout();										// Nova instance pro timeout.
-    	_tout->start();														// Pustim timer
-    	_spckt = new SerialPckt(tx, rx, uiBaudrate, _tout, dir);			// Vytvoreni instance seriove linky se sluzbou pckt.
-		_protocol = new ProtocolBase<SerialPckt>(_spckt, _tout, psMyShortID);	// Instance protokolu nad seriovou linkou.
+		_protocol 	= new ProtocolBase<SerialPckt>(psMyShortID);			// Instance obecne vrstvy protokolu.
+    	_spckt		= new SerialPckt(tx, rx, uiBaudrate, dir);				// Vytvoreni HW instance s odesli/prijmi pckt.
+    	_protocol->attach_bus(_spckt);										// Do obecneho protokolu pridam HW rozhrani.
+    	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	};
 
 
@@ -30,9 +30,10 @@
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
      */
-	uint8_t SerialProtocol::send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type){
-    	return _protocol->send_data(data, data_len, dest_short_id, data_type);
+	uint8_t SerialProtocol::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id){
+    	return _protocol->send_data(data, data_len, dest_short_id);
     }
+
 
 
 	/**
@@ -44,7 +45,8 @@
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t SerialProtocol::send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type){
-    	return _protocol->send_bin(bin_len, dest_short_id, binary_type);
+    	//return _protocol->send_bin(bin_len, dest_short_id, binary_type);
+		return 0;
     }
 
 	void SerialProtocol::attach_ext_mem(ExtMem * extmem){

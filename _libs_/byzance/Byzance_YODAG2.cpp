@@ -32,7 +32,8 @@ IntMem					*Byzance::_int_mem;
 EthernetInterface 		*Byzance::_eth;
 
 char					*ByzanceCore::_fullID;
-Sender					*ByzanceCore::_sender;
+//fixme dodelat zase navazani protokolu na dalsi veci
+//Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
 
 
@@ -110,7 +111,7 @@ void Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-    ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
+    /*ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
     ByzanceCore::_sender->attach_byzance_callback_rx_long_data(callback_rx_long_data);
@@ -119,7 +120,7 @@ void Byzance::init(){
     ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
     ByzanceCore::_sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
 
-    ByzanceCore::_sender->init();
+    ByzanceCore::_sender->init();*/
 }
 
 /*
@@ -225,9 +226,10 @@ void Byzance::thread_byzance() {
 			rc = ByzanceClient::get_device_message(&msg_in);
 			if(rc == 0){
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
-				if(ByzanceCore::_sender->send_msg(&msg_in) != MQTT_BUFFER_OK){
+				/*if(ByzanceCore::_sender->send_msg(&msg_in) != MQTT_BUFFER_OK){
 					BUSDBG_CB("thread_byzance: Ztrata MQTT msg -> buffer preplneny.");
-				}
+				}*/
+				//fixme dodelat zase navazani protokolu na dalsi veci
 			}
 
 		} else {
@@ -247,14 +249,16 @@ void Byzance::thread_byzance() {
 		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
 		cntr = 0;
 		do{
-			if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+			//fixme dodelat zase navazani protokolu na dalsi veci
+			/*if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
 					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
 					ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceClient::send_device_message(&msg);
 				}
-			}
+			}*/
+
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 

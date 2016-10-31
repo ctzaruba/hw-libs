@@ -345,6 +345,7 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="<h2>SENDER thread overview</h2>\n";
 					html_out+="<ul>\n";
 
+#ifdef sender_chci_prelozit
 					/*
 					 * sender stack size
 					 */
@@ -406,7 +407,7 @@ void YodaG2HttpServer::thread_http() {
 					sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)Sender::get_max_stack(), (int)tmp32);
 					html_out+=_buffer;
 					html_out+="</ul>\n";
-
+#endif
 
 					html_out+="<h2>HTTP thread overview</h2>\n";
 					html_out+="<ul>\n";

@@ -31,6 +31,13 @@
 #define		TIMEOUT_TX_REPEAT_PERIOD	(30)	// [ms] - cas mezi znovu vyslanim opakovanych dat
 #define 	TIMEOUT_ATTEMPT_CNT			(10)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
+#if defined(TARGET_BYZANCE_YODAG2)
+	#define	TIMEOUT_BUS_IDLE			(30)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
+#else
+	#define	TIMEOUT_BUS_IDLE			(15)	// Pro device kratsi, aby stihli odpovidat
+#endif
+
+
 #define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace
 #define		EXCHANGE_ID_FORCE_TEXT		("_FORCE_ID_EXCHANGE_")
 #define		EXCHANGE_ID_FORCE_TEXT_LEN	(19)
@@ -52,8 +59,8 @@
 
 #if DATA_RX_SIZE_BUFF < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
 	#error Value PCKT_ACK_EVERY too high (higher than DATA_RX_SIZE_BUFF)
-#endif
 
+#endif
 
 #if TIMEOUT_ATTEMPT_CNT < 8
 	#error Value TIMEOUT_ATTEMPT_CNT low. Function clear_rx_pckt_buff may be called to often.
@@ -117,6 +124,9 @@ extern Serial pc;
 #else
 	#define			BUSDBG(...);		{}
 #endif
+#define				BUSDBG_ALL(...);  		pc.printf(__VA_ARGS__);
+
+
 
 #if PRTCLDBG_CB
 	//#define			BUSDBG_CB(...);  	ByzanceLogger::debug(__VA_ARGS__);
