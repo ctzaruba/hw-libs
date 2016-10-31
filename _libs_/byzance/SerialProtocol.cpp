@@ -14,9 +14,10 @@
 	SerialProtocol::SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID){
 		ByzanceLogger::debug("[SerialProtocol] Constructor.\n");
 
-		_protocol 	= new ProtocolBase<SerialPckt>(psMyShortID);			// Instance obecne vrstvy protokolu.
+		_protocol 	= new ProtocolBase<SerialPckt>();			// Instance obecne vrstvy protokolu.
     	_spckt		= new SerialPckt(tx, rx, uiBaudrate, dir);				// Vytvoreni HW instance s odesli/prijmi pckt.
     	_protocol->attach_bus(_spckt);										// Do obecneho protokolu pridam HW rozhrani.
+    	_protocol->attach_my_short_id(psMyShortID);							// Prihodim odkaz na Short ID.
     	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	};
 
@@ -36,25 +37,6 @@
 
 
 
-	/**
-	 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
-	 * Staci zavolat a fce se o cele postara.
-	 *
-	 * @param uiLength		Delka binarky v Bytech.
-	 * @param usShortID		Short ID device kam ma byt binarka dorucena.
-	 */
-#if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t SerialProtocol::send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type){
-    	//return _protocol->send_bin(bin_len, dest_short_id, binary_type);
-		return 0;
-    }
-
-	void SerialProtocol::attach_ext_mem(ExtMem * extmem){
-		_protocol->attach_ext_mem(extmem);
-	}
-#endif
-
-
 
     /**
      * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
@@ -67,7 +49,7 @@
 	 * Je protokol pripraven k odesilani dat?
 	 */
     bool SerialProtocol::is_ready(void){
-    	return _protocol->is_ready();
+    	//return _protocol->is_ready();
     }
 
     ProtocolBase<SerialPckt> * SerialProtocol::get_base(void){

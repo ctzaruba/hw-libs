@@ -23,7 +23,7 @@ protected:
 
 public:
 	NRF905 						*_nrf905;
-	PcktStructTypeDef 			sPckt;
+	//PcktStructTypeDef 			sPckt;
 	ProtocolTimeout 			*pTout;
 	volatile uint8_t			ucTxActive, ucState;
 	BasePcktUnionTypeDef		pu_base_pckt;
@@ -80,7 +80,7 @@ public:
 	void data_ready(NRF905_packet p) {
 		//BUSDBG_PCKT("WRLS packet received (%d, %d, len=%dB)\n\r   Data:", sPckt.usRxAckEveryCntr, sPckt.usAckEveryN, p.len);
 		memcpy((void *) pu_base_pckt.all, (const void *) p.data, PCKT_SIZE_ALL);
-		sPckt.NewBuffPtrISR->add(&pu_base_pckt);
+		//sPckt.NewBuffPtrISR->add(&pu_base_pckt);
 
 		//fixme dodelat zase navazani protokolu na dalsi veci
 		/*pTout->lRxTout = pTout->read_ms();

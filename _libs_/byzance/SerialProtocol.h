@@ -55,7 +55,7 @@ public:
 
 	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
 	template<typename Tloc>
-	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes, int16_t device_short_id)) {
+	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes, PureRxDataStructTypeDef *)) {
 		_protocol->attach_core_callback_rx_finished(object, member);
 	}
 	template<typename Tloc>
@@ -63,19 +63,11 @@ public:
 		_protocol->attach_core_callback_tx_finished(object, member);
 	}
 	template<typename Tloc>
-	void attach_core_callback_rx_long_data(Tloc *object, void (Tloc::*member)(DataTypes, int32_t)) {
-		_protocol->attach_core_callback_rx_long_data(object, member);
-	}
-	template<typename Tloc>
-	void attach_core_callback_rx_long_part(Tloc *object, void (Tloc::*member)(DataTypes)) {
-		_protocol->attach_core_callback_rx_long_part(object, member);
-	}
-	template<typename Tloc>
 	void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
 		_protocol->attach_core_callback_overflow(object, member);
 	}
 	template<typename Tloc>
-	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes, bool, int16_t)) {
+	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes, const PureTxDataStructTypeDef *)) {
 		_protocol->attach_core_callback_tx_failed(object, member);
 	}
 };
