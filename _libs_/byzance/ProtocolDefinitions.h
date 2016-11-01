@@ -14,7 +14,6 @@
 #include "Serial.h"
 
 
-#define		PCKT_ACK_LENGTH				(8)		// Celkova delka datove casti ACK packetu.
 
 #define		DATA_RX_SIZE_BUFF			(500)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
 #define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK

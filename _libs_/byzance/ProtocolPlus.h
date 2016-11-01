@@ -93,8 +93,6 @@ protected:
 
     Callback<void(int16_t)> 				_sender_callback_rx_finished;
     Callback<void(void)> 					_sender_callback_tx_finished;
-    Callback<void(int32_t)> 				_sender_callback_tx_long_data;
-    Callback<void(void)> 					_sender_callback_tx_long_part;
     Callback<void(uint8_t)> 				_sender_callback_overflow;
     Callback<void(uint8_t, bool, int16_t)> 	_sender_callback_tx_failed;
 
@@ -157,8 +155,6 @@ public:
 
 		_bus->attach_core_callback_rx_finished(this, &ProtocolPlus::core_callback_rx_finished);
 		_bus->attach_core_callback_tx_finished(this, &ProtocolPlus::core_callback_tx_finished);
-		_bus->attach_core_callback_rx_long_data(this, &ProtocolPlus::core_callback_rx_long_data);
-		_bus->attach_core_callback_rx_long_part(this, &ProtocolPlus::core_callback_rx_long_part);
 		_bus->attach_core_callback_overflow(this, &ProtocolPlus::core_callback_overflow);
 		_bus->attach_core_callback_tx_failed(this, &ProtocolPlus::core_callback_tx_failed);
 
@@ -361,7 +357,7 @@ public:
 	}
 
 
-	void core_callback_rx_long_data(DataTypes ucType, int32_t data_len){
+	/*void core_callback_rx_long_data(DataTypes ucType, int32_t data_len){
 		PROT_PLUS("[core_callback_rx_long_data] ucType=%d, data_len=%d\n", (uint8_t) ucType, data_len);
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
@@ -386,10 +382,10 @@ public:
 				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
 				break;
 		}
-	}
+	}*/
 
 
-	void core_callback_rx_long_part(DataTypes ucType){
+	/*void core_callback_rx_long_part(DataTypes ucType){
 		PROT_PLUS("   [core_callback_tx_long_part] ucType=%d\n", (uint8_t) ucType)
 
 		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
@@ -417,7 +413,7 @@ public:
 				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
 				break;
 		}
-	}
+	}*/
 
 
 	void core_callback_overflow(void){
@@ -463,14 +459,6 @@ public:
 	template<typename Tloc>
 	void attach_sender_callback_tx_finished(Tloc *object, void (Tloc::*member)(void)) {
 		_sender_callback_tx_finished.attach(object, member);
-	}
-	template<typename Tloc>
-	void attach_sender_callback_rx_long_data(Tloc *object, void (Tloc::*member)(int32_t)) {
-		_sender_callback_tx_long_data.attach(object, member);
-	}
-	template<typename Tloc>
-	void attach_sender_callback_rx_long_part(Tloc *object, void (Tloc::*member)(void)) {
-		_sender_callback_tx_long_part.attach(object, member);
 	}
 	template<typename Tloc>
 	void attach_sender_callback_overflow(Tloc *object, void (Tloc::*member)(uint8_t)) {
@@ -961,7 +949,7 @@ public:
 		long pom_time;
 
 		sprintf((char *) data, EXCHANGE_ID_FORCE_TEXT);
-		create_data_pckt(&pckt, SHORT_ID_BROADCAST, SHORT_ID_YODA, data, strlen((char *) data), 0, TYPE_EXCHANGE_FORCE);
+		//create_data_pckt(&pckt, SHORT_ID_BROADCAST, SHORT_ID_YODA, data, strlen((char *) data), 0, TYPE_EXCHANGE_FORCE);
 
 
 

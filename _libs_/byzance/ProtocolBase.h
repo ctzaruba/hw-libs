@@ -62,7 +62,7 @@ typedef struct PureRxDataStruct{
 typedef struct PureTxDataStruct{
 	uint8_t					data[DATA_RX_SIZE_BUFF];	// Cista data k odeslani behem jedne transakce.
 	uint16_t				data_len;					// Delka cistych  dat k odeslani.
-	int16_t					dst_short_id;				// Short ID prijemce dat.
+	int16_t					dest_short_id;				// Short ID prijemce dat.
 	int16_t					last_valid_pckt_num;		// Cislo posledniho prijateho ACK pcktu.
 	int16_t					pckt_repeat_cntr;			// Kolikrat jsem opakoval vysilani pcktu.
 }PureTxDataStructTypeDef;
@@ -98,26 +98,8 @@ typedef struct TransactionStruct{
 }BinStructTypeDef;*/
 
 
-
-
-
-int16_t 	get_pckt_dest_id(const volatile BasePcktUnionTypeDef * pPckt);
-int16_t 	get_pckt_src_id(const volatile BasePcktUnionTypeDef * pPckt);
-int16_t 	get_pckt_length(const volatile BasePcktUnionTypeDef * pPckt);
-int16_t 	get_pckt_cntr(const volatile BasePcktUnionTypeDef * pPckt);
-DataTypes 	get_data_type(const volatile BasePcktUnionTypeDef * pPckt);
-uint16_t 	get_pckt_cnt_all(const volatile BasePcktUnionTypeDef * pPckt);
-uint16_t 	get_pckt_cnt_all(const uint16_t ulLength);
-uint8_t 	calc_crc(const volatile uint8_t* pucData, const uint16_t ucLength);
-uint8_t 	calc_crc(const volatile BasePcktUnionTypeDef * pPckt);
-uint8_t 	is_crc_valid(const volatile BasePcktUnionTypeDef * pPckt);
-
-int16_t 	validate_ack_pckt(const volatile BasePcktUnionTypeDef * pPckt, uint16_t uiExpectedCntr) ;
-int16_t 	get_ackt_pckt_num(const volatile BasePcktUnionTypeDef * pPckt, uint16_t usExpectedShortId);
-int16_t 	get_ackt_pckt_num_pure(const volatile BasePcktUnionTypeDef * pPckt);
-void 		create_data_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, const uint8_t* pucData, uint16_t uiDataLen, uint32_t uiPcktCntr, DataTypes ucType);
-void 		create_ack_pckt(BasePcktUnionTypeDef * sPckt, int16_t uiDestID, int16_t uiSrcID, uint32_t uiRxExpectedPcktNum, DataTypes ucType);
-
+void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id);
+void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id);
 
 
 template <class T>
@@ -135,9 +117,14 @@ class ProtocolBase {
 			_transaction_struct->rx_data[0].picked_up			= PICKED_UP_STATES_EMPTY;	// Buffery na cista data jsou po startu prazdne.
 			_transaction_struct->rx_data[1].picked_up			= PICKED_UP_STATES_EMPTY;	// Buffery na cista data jsou po startu prazdne.
 
-			srand(get_chip_seed());										// Seed pro generator random cisel.
-		};
+			// Seed pro generator random cisel.
+			srand(get_chip_seed());
 
+			// Zkontroluju, jestli je datova struktura pcktu velikostne stejna, jako definuje PCKT_SIZE_ALL
+			if(sizeof(BasePcktUnionTypeDef) != PCKT_SIZE_ALL){
+				BUSDBG_ALL("ERROR - invalid pckt size.\n");
+			}
+		};
 
 
 		/**
@@ -252,7 +239,7 @@ class ProtocolBase {
 			// Splneny podminky volnosti sbernici, udelam si kopii dat a zahaim vysilani.
 			memcpy(_transaction_struct->tx_data.data, data, data_len);
 			_transaction_struct->tx_data.data_len = data_len;
-			_transaction_struct->tx_data.dst_short_id = dest_short_id;
+			_transaction_struct->tx_data.dest_short_id = dest_short_id;
 			_transaction_struct->tx_data.last_valid_pckt_num = -1;
 
 			_transaction_struct->tx_data.pckt_repeat_cntr = 0;		// Vynuluju citac opakovani pcktu pri chybe.
@@ -417,7 +404,7 @@ class ProtocolBase {
 		/**
 		 * Prepise datovou cast packetu do Rx bufferu. Ktery buffer to je je dano hodnotou ve 'work' pointerech.
 		 */
-		void pick_up_pure_data(const volatile BasePcktUnionTypeDef * pPckt, uint16_t real_data_len){
+		void pick_up_pure_data(const BasePcktUnionTypeDef * pPckt, uint16_t real_data_len){
 			if(_transaction_struct->rx_data_work == NULL){
 				BUSDBG_ALL("work=NULL\n");
 			}
@@ -435,7 +422,7 @@ class ProtocolBase {
 			BUSDBG_ALL("rx_1=0x%08X\n", &_transaction_struct->rx_data[1]);
 
 
-			memcpy((void *)&_transaction_struct->rx_data_work->data[_transaction_struct->rx_data_work->data_buff_filled], (const void*)pPckt->pckt.pucData, real_data_len); // Prekopiruju cista data.
+			memcpy((void *)&_transaction_struct->rx_data_work->data[_transaction_struct->rx_data_work->data_buff_filled], (const void*)pPckt->pckt.data, real_data_len); // Prekopiruju cista data.
 		    _transaction_struct->rx_data_work->data_buff_filled += real_data_len;	// Inkrementuju si citac v Rx bufferu dat.
 		}
 
@@ -519,7 +506,7 @@ class ProtocolBase {
 				//////////////////////////////////////////////////////////////////////////////////////////////
 				if(_transaction_struct->state == BASE_STATE_BUSY_TX){
 					BUSDBG("[RX] BASE_STATE_BUSY_TX.\n");
-					int16_t pom = get_ackt_pckt_num_pure(loc_rx_pckt);
+					int16_t pom = get_ackt_pckt_num(loc_rx_pckt);
 
 					// Je to ACK pckt? Ano..
 					if(pom >= 0){
@@ -597,7 +584,7 @@ class ProtocolBase {
 						// Pckty s nizsim cislem (starsi) potvrdim, aby mi odesilatel poslal dalsi. U ostatnich mlcim a odesilatel mi pak posle starsi pckt.
 						if((_transaction_struct->rx_last_data_pckt_num + 1) > iPom){
 							BUSDBG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
-							create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)iPom, TYPE_USER_DATA);
+							create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)iPom, 0, 0);
 							_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 						}else{
 							BUSDBG("[RX] Prilis novy ACK #%d. FIXME vysilac se ma vratit zpet kdyz nedojde ACK\n", iPom);
@@ -610,7 +597,7 @@ class ProtocolBase {
 					_transaction_struct->rx_last_data_pckt_num = iPom;
 
 					// Poslu ACK.
-					create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)_transaction_struct->rx_last_data_pckt_num, TYPE_USER_DATA);
+					create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, 0);
 					_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 
 
@@ -734,19 +721,11 @@ class ProtocolBase {
 				}
 
 				// Vytvorim dalsi pckt a poslu ho.
-				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dst_short_id, *(_my_short_id), &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, TYPE_USER_DATA);
+				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, *(_my_short_id), &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, true, 0, 0);
 				_bus->template	send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 				_transaction_struct->wait_for_ack = true;
-
-
-
 			}
-
-
 		}
-
-
-
 
 
 
