@@ -8,7 +8,6 @@
 #include "ProtocolPckt.h"
 
 
-
 int16_t get_pckt_crc(const BasePcktUnionTypeDef * pPckt){
 	return (int16_t) pPckt->pckt.bCRC;
 }
@@ -91,10 +90,10 @@ uint8_t calc_crc(const uint8_t* data, const uint16_t data_len){
 
 	//BUSDBG("CRC data: ");
 	for(uint16_t i = 0; i < data_len; i++){
-		crc_calculated += data[i];
+		crc_calculated ^= data[i];
 		//BUSDBG("0x%02X, ", pucData[i] );
 	}
-	//BUSDBG("\n");
+	//BUSDBG("CRC result = 0x%02X\n", crc_calculated);
 	return crc_calculated;
 }
 
