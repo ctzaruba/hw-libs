@@ -53,23 +53,25 @@ public:
 
 
 
-	// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+	//Callbacky
 	template<typename Tloc>
-	void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes, PureRxDataStructTypeDef *)) {
-		_protocol->attach_core_callback_rx_finished(object, member);
+	void attach_base_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef *)) {
+		_protocol->attach_base_callback_rx_finished(object, member);
 	}
 	template<typename Tloc>
-	void attach_core_callback_tx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
-		_protocol->attach_core_callback_tx_finished(object, member);
+	void attach_base_callback_tx_finished(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
+		_protocol->attach_base_callback_tx_finished(object, member);
 	}
 	template<typename Tloc>
-	void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
-		_protocol->attach_core_callback_overflow(object, member);
+	void attach_base_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+		_protocol->attach_base_callback_overflow(object, member);
 	}
 	template<typename Tloc>
-	void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes, const PureTxDataStructTypeDef *)) {
-		_protocol->attach_core_callback_tx_failed(object, member);
+	void attach_base_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
+		_protocol->attach_base_callback_tx_failed(object, member);
 	}
+
+
 };
 
 #endif /* SERIALPROTOCOL_H */

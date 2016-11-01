@@ -30,11 +30,12 @@
 #define		TIMEOUT_TX_REPEAT_PERIOD	(30)	// [ms] - cas mezi znovu vyslanim opakovanych dat
 #define 	TIMEOUT_ATTEMPT_CNT			(10)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
-#if defined(TARGET_BYZANCE_YODAG2)
+//#if defined(TARGET_BYZANCE_YODAG2)
 	#define	TIMEOUT_BUS_IDLE			(30)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
-#else
+	#define	TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 10)
+/*#else
 	#define	TIMEOUT_BUS_IDLE			(15)	// Pro device kratsi, aby stihli odpovidat
-#endif
+#endif*/
 
 
 #define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace
@@ -105,6 +106,8 @@ enum OverflowCodes {
 #define		SENDER_DBG					1
 #define		PROT_PLUS_DBG				1
 
+#define		PROT_PLUS_ENUM				1	// Debug pro enuemraci
+
 
 // Nastaveni debugovacich IO pinu
 #define		IO_CLEAR_ENABLE				0
@@ -149,6 +152,15 @@ extern Serial pc;
 	#define			PROT_PLUS(...);		pc.printf(__VA_ARGS__);
 #else
 	#define			PROT_PLUS(...);	{}
+#endif
+
+
+
+
+#if PROT_PLUS_ENUM
+	#define			PROT_PLUS_ENUM(...);		pc.printf(__VA_ARGS__);
+#else
+	#define			PROT_PLUS_ENUM(...);	{}
 #endif
 
 

@@ -65,6 +65,8 @@ typedef struct PureTxDataStruct{
 	int16_t					dest_short_id;				// Short ID prijemce dat.
 	int16_t					last_valid_pckt_num;		// Cislo posledniho prijateho ACK pcktu.
 	int16_t					pckt_repeat_cntr;			// Kolikrat jsem opakoval vysilani pcktu.
+	int16_t					transaction_id;				// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
+	bool					need_ack;
 }PureTxDataStructTypeDef;
 
 
@@ -85,6 +87,7 @@ typedef struct TransactionStruct{
 
 	bool					wait_for_ack;				// Rika, jestli tato instance ted ceka na ACK pckt.
 	ENUM_BASE_STATES		state;						// Rika, jestli odesilam, prijimam a nebo mam volno.
+	bool					do_shorter_wait;			// Iff prenasim za sebou nekolik transakci, je dobre mezi nimi delat kratsi pauzy. Flag rika 'delej kratsi pauzy'.
 }TransactionStructTypeDef;
 
 
@@ -172,11 +175,7 @@ class ProtocolBase {
 		/**
 		 * Getter na pointer s prijatymi daty (uzivatelska funkce).
 		 */
-		uint8_t get_rx_data(PureRxDataStructTypeDef * buff){
-			if(buff == NULL){
-				return 1;
-			}
-
+		uint8_t get_rx_data(PureRxDataStructTypeDef ** buff){
 			// Pokud maji oba buffery data pripravena k vyzvednuti, vratim nejdrive ten starsi.
 			if((_transaction_struct->rx_data[0].picked_up == PICKED_UP_STATES_DATA_PREPARED) &&
 				_transaction_struct->rx_data[1].picked_up == PICKED_UP_STATES_DATA_PREPARED){
@@ -187,9 +186,13 @@ class ProtocolBase {
 
 				// Cas t1 je starsi, vracim t1.
 				if (t1 < t2){
-					buff = &_transaction_struct->rx_data[0];
+					*buff = &_transaction_struct->rx_data[0];
+					BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[0]);
+					BUSDBG("[RX] get_rx_data=0 (A)\n");
 				}else{
-					buff = &_transaction_struct->rx_data[1];
+					*buff = &_transaction_struct->rx_data[1];
+					BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[1]);
+					BUSDBG("[RX] get_rx_data=1 (B)\n");
 				}
 				return 0;
 			}
@@ -197,13 +200,16 @@ class ProtocolBase {
 			// Jeden nebo zadny buffer je pripraveny.
 			for(uint8_t i = 0; i < 2; i++){
 				if(_transaction_struct->rx_data[i].picked_up == PICKED_UP_STATES_DATA_PREPARED){
-					buff = &_transaction_struct->rx_data[i];
+					*buff = &_transaction_struct->rx_data[i];
+					BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[i]);
+					BUSDBG("[RX] get_rx_data=%d (C)\n", i);
 					return 0;
 				}
 			}
 
 			// Nebylo co vyzvedavat.
-			buff = NULL;
+			*buff = NULL;
+			BUSDBG("[RX] get_rx_data=NULL\n");
 			return 0;
 		}
 
@@ -217,38 +223,53 @@ class ProtocolBase {
 
 
 
-		uint8_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id){
+		/**
+		 * Posle data na prvek site adresovany svym short id.
+		 */
+		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true){
 			// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
 			if(_transaction_struct->state != BASE_STATE_READY){
-				return 1;
+				return (int16_t)-1;
 			}
 
+			// Pokud jde o druhou a dalsi transakci v prenosu, zkrati mcekaci cas. Jednotransakcni prenos vzdy ceka bezny cas.
+			uint32_t waiting = (_transaction_struct->do_shorter_wait && multiple) ? TIMEOUT_BUS_IDLE_SHORT : TIMEOUT_BUS_IDLE;
+			BUSDBG("[Base] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
+
 			// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
-			if (_bus->template get_timeout()->expired_last_received_time(TIMEOUT_BUS_IDLE) == false){
-				return 2;
+			if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
+				return (int16_t)-2;
 			}
 			// Pockam nahodny cas.
 			Thread::wait(rand() % 20);
 
 			// Znovu kouknu, jestli je HW volny.
-			if (_bus->template get_timeout()->expired_last_received_time(TIMEOUT_BUS_IDLE) == false){
-				return 3;
+			if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
+				return (int16_t)-3;
 			}
 
+
+			// Posila data slozena z N transakci? Pak budu chtit po (!) prvni transakci cekat krasi cas.
+			if(multiple && (_transaction_struct->do_shorter_wait == false)){
+				_transaction_struct->do_shorter_wait = true;	// Od druhe (!) transakce cekej kratsi cas.
+			} else if(!(_transaction_struct->do_shorter_wait && multiple)){
+				_transaction_struct->do_shorter_wait = false;	// Po prenosu slozeneho z N transakci se ma vysilat N=1 a proto cas bude normalni.
+			}
 
 			// Splneny podminky volnosti sbernici, udelam si kopii dat a zahaim vysilani.
 			memcpy(_transaction_struct->tx_data.data, data, data_len);
 			_transaction_struct->tx_data.data_len = data_len;
 			_transaction_struct->tx_data.dest_short_id = dest_short_id;
+			_transaction_struct->tx_data.need_ack = need_ack;
 			_transaction_struct->tx_data.last_valid_pckt_num = -1;
 
-			_transaction_struct->tx_data.pckt_repeat_cntr = 0;		// Vynuluju citac opakovani pcktu pri chybe.
-
+			_transaction_struct->tx_data.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
+			_transaction_struct->tx_data.transaction_id = rand() % 4096;		// Na ID transakce mam 12b.
 			_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
 			_bus->template get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
 			_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani.
 
-			return 0;
+			return _transaction_struct->tx_data.transaction_id ;				// Vracim id transakce (vzdy kladne cislo).
 		}
 
 
@@ -307,22 +328,22 @@ class ProtocolBase {
 
 
 
-		// Hlavni callback (pro filtrovani systemovych a uziv. callbacku)
+		// Callbacky
 		template<typename Tloc>
-		void attach_core_callback_rx_finished(Tloc *object, void (Tloc::*member)(DataTypes, PureRxDataStructTypeDef *)) {
-			core_callback_rx_finished.attach(object, member);
+		void attach_base_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef *)) {
+			base_callback_rx_finished.attach(object, member);
 		}
 		template<typename Tloc>
-		void attach_core_callback_tx_finished(Tloc *object, void (Tloc::*member)(DataTypes)) {
-			core_callback_tx_finished.attach(object, member);
+		void attach_base_callback_tx_finished(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
+			base_callback_tx_finished.attach(object, member);
 		}
 		template<typename Tloc>
-		void attach_core_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
-			core_callback_overflow.attach(object, member);
+		void attach_base_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+			base_callback_overflow.attach(object, member);
 		}
 		template<typename Tloc>
-		void attach_core_callback_tx_failed(Tloc *object, void (Tloc::*member)(DataTypes, const PureTxDataStructTypeDef *)) {
-			core_callback_tx_failed.attach(object, member);
+		void attach_base_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
+			base_callback_tx_failed.attach(object, member);
 		}
 
 
@@ -335,10 +356,14 @@ class ProtocolBase {
 		TransactionStructTypeDef 					*_transaction_struct = NULL;
 		int16_t 									*_my_short_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
 
-	    Callback<void(DataTypes, PureRxDataStructTypeDef *)> 		core_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
-	    Callback<void(DataTypes)> 									core_callback_tx_finished;
-	    Callback<void(DataTypes, const PureTxDataStructTypeDef *)> 	core_callback_tx_failed;	// Rozhodne nechci, aby se do toho pres callback hrabalo.
-	    Callback<void(void)> 										core_callback_overflow;
+
+
+		Callback<void(PureRxDataStructTypeDef *)> 			base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
+		Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_finished;
+	    Callback<void(void)> 								base_callback_overflow;
+	    Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_failed;	// Rozhodne nechci, aby se do toho pres callback hrabalo.
+
+
 
 
 		/*uint32_t 			ulPom, ulPcktCnt;		// Pomocne promenne.
@@ -521,7 +546,7 @@ class ProtocolBase {
 							if(_transaction_struct->tx_data.last_valid_pckt_num == (get_pckt_cnt_all(_transaction_struct->tx_data.data_len) - 1)){
 								BUSDBG("[RX] Toto byl posledni pckt: callback tx_finished.\n");
 								_transaction_struct->state = BASE_STATE_READY;	// Prechazim do klidoveho stavu.
-								core_callback_tx_finished.call((DataTypes)0);	// FIXME parametr callbacku?
+								base_callback_tx_finished.call(&_transaction_struct->tx_data);
 								continue;
 							}
 
@@ -562,7 +587,7 @@ class ProtocolBase {
 						// Zde makam uz s prohozenym bufferem a ten by mel byt prazdny (jiz vyzvednuty), kontrola.
 						if (_transaction_struct->rx_data_work->picked_up == PICKED_UP_STATES_DATA_PREPARED){
 							BUSDBG_ALL("[RX] Working buffer overflow.\n");
-							core_callback_overflow.call();
+							base_callback_overflow.call();
 						}
 
 						// Procistim si buffer pred pouzitim.
@@ -618,11 +643,10 @@ class ProtocolBase {
 					// Vyzvednu si cista data z packetu a ulozim.
 					BUSDBG("[RX] Data picked up (%dBytes).\n", data_part_len);
 					pick_up_pure_data(loc_rx_pckt, data_part_len);
-					BUSDBG("[RX] Data picked up - OUT.\n");
 
 					// Pro posledni pckt ukoncim celou transakci.
 					if(last_pckt){
-						BUSDBG("[RX] Koncim transakci - rx_finished_callback.\n\n");
+						BUSDBG("[RX] Koncim transakci - rx_finished_callback.\n");
 
 						// Doplnim o ukoncujici informace.
 						_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_DATA_PREPARED;	// Nova data pripravena k vyzvednuti.
@@ -632,10 +656,17 @@ class ProtocolBase {
 						_transaction_struct->state = BASE_STATE_READY;		// Prechazim do klidoveho stavu.
 						_transaction_struct->rx_last_data_pckt_num	= -1;	// Reinit na vychozi hodnotu.
 
-						//todo parametry callback rx transakce
+						// Vyzvednu posledni data a predam je v callbacku
 						PureRxDataStructTypeDef * temp;
-						get_rx_data(temp);
-						core_callback_rx_finished.call((DataTypes) 0, temp);
+						get_rx_data(&temp);
+						if(temp == NULL){
+							BUSDBG("[RX] addr=0x%08X, temp je null\n", temp);
+						}else{
+							BUSDBG("[RX] addr=0x%08X, neni null, len=%d\n", temp, temp->data_buff_filled);
+
+						}
+
+						base_callback_rx_finished.call(temp);
 						continue;
 					}
 				}
@@ -713,15 +744,13 @@ class ProtocolBase {
 						BUSDBG("[TX] todo tx_failed callback.\n");
 						_transaction_struct->state = BASE_STATE_READY;							// Prechazim do klidoveho stavu.
 						_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;	// Prenos selhal, data v buffer zneplatnim.
-						// todo parametry callback rx transakce
-						core_callback_tx_failed.call((DataTypes)0, &_transaction_struct->tx_data);
-
+						base_callback_tx_failed.call(&_transaction_struct->tx_data);
 						return;		// Vyskakuju z funkce.
 					}
 				}
 
 				// Vytvorim dalsi pckt a poslu ho.
-				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, *(_my_short_id), &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, true, 0, 0);
+				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, *(_my_short_id), &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, _transaction_struct->tx_data.need_ack, 0, 0);
 				_bus->template	send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 				_transaction_struct->wait_for_ack = true;
 			}
