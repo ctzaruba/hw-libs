@@ -1,4 +1,5 @@
 #include "support_functions.h"
+#include "DevList.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 void get_mac_address(char* addr) {
@@ -106,7 +107,7 @@ void get_full_id(char * pcID){
 
 	sprintf(pcPart, "%08X", (int)STM32_UUID[2]);
 	strcat(pcID, pcPart);
-
+	pcID[FULL_ID_LENGTH] = '\0';
 	return;
 }
 
