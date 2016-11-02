@@ -120,6 +120,9 @@ class ProtocolBase {
 			_transaction_struct->rx_data[0].picked_up			= PICKED_UP_STATES_EMPTY;	// Buffery na cista data jsou po startu prazdne.
 			_transaction_struct->rx_data[1].picked_up			= PICKED_UP_STATES_EMPTY;	// Buffery na cista data jsou po startu prazdne.
 
+			_transaction_struct->do_shorter_wait = false;
+
+
 			// Seed pro generator random cisel.
 			srand(get_chip_seed());
 
@@ -162,6 +165,12 @@ class ProtocolBase {
 			_my_short_id = my_short_id;								// Prirazeni meho vlastniho Short ID.
 		}
 
+		void set_my_short_id(int16_t my_short_id){
+			*_my_short_id = my_short_id;								// Prirazeni meho vlastniho Short ID.
+		}
+		int16_t get_my_short_id(void){
+			return *_my_short_id;
+		}
 
 		/**
 		 * Vraci pointer na buffer pcktu, kam ma teplatovane HW rozhrani sypat prijate pckty.

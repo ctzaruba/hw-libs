@@ -31,8 +31,8 @@
 	 * @param ulLength 		Delka odesilanych dat.
 	 * @param usShortID 	Adresa, kam maji byt data dorucena.
      */
-	uint8_t SerialProtocol::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id){
-    	return _protocol->send_data(data, data_len, dest_short_id);
+	int16_t SerialProtocol::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack){
+    	return _protocol->send_data(data, data_len, dest_short_id, multiple, need_ack);
     }
 
 

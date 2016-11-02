@@ -148,12 +148,11 @@ extern Serial pc;
 #endif
 
 #if PROT_PLUS_DBG
-	//#define			PROT_PLUS(...);	ByzanceLogger::log(__VA_ARGS__);
 	#define			PROT_PLUS(...);		pc.printf(__VA_ARGS__);
 #else
 	#define			PROT_PLUS(...);	{}
 #endif
-
+#define				PROT_PLUS_ALL(...);		pc.printf(__VA_ARGS__);
 
 
 

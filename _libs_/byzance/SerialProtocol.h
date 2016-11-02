@@ -37,7 +37,7 @@ public:
 
 	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID);
 
-	uint8_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id);
+	int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true);
 
 	void send_pckt(uint8_t * data, uint16_t data_len);
 
