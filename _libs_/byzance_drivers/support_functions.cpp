@@ -116,6 +116,17 @@ uint32_t get_chip_seed(void){
 }
 
 
+
+
+bool timeout_expired(int32_t time_now, int32_t time_old, uint32_t time_out){
+	if((time_now - time_old) > ((int32_t) time_out)){
+		return true;
+	}else{
+		return false;
+	}
+}
+
+
 /**
  * Funkce na konverzi MQTT dat na data pro prime odeslani protokolem na sbernice.
  *
