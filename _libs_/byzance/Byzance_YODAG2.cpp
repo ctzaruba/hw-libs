@@ -33,7 +33,7 @@ EthernetInterface 		*Byzance::_eth;
 
 char					*ByzanceCore::_fullID;
 //fixme dodelat zase navazani protokolu na dalsi veci
-//Sender					*ByzanceCore::_sender;
+Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
 
 
@@ -111,7 +111,7 @@ void Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-    /*ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
+    ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
     ByzanceCore::_sender->attach_byzance_callback_rx_long_data(callback_rx_long_data);
@@ -120,7 +120,7 @@ void Byzance::init(){
     ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
     ByzanceCore::_sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
 
-    ByzanceCore::_sender->init();*/
+    ByzanceCore::_sender->init();
 }
 
 /*

@@ -54,6 +54,14 @@ public:
 	inline volatile int32_t get_my_last_received_data_time(void){
 		return last_my_received_data_time;
 	}
+	inline volatile bool expired_my_last_received_data_time(uint32_t value){
+		if((((int32_t)read_ms()) - ((int32_t)last_my_received_data_time)) > ((int32_t) value)){
+			return true;
+		}else{
+			return false;
+		}
+	}
+
 
 
 

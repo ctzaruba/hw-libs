@@ -55,6 +55,7 @@ typedef struct PureRxDataStruct{
 	int16_t					src_short_id;				// Short ID odesilatele dat.
 	ENUM_PICKED_UP_STATES	picked_up;					// Byla uz data vyzvednuta vyssi vrstvou?
 	uint32_t				time;						// Cas, kdy byla struktura pripravena k vyzvednuti.
+	int16_t					transaction_id;				// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
 }PureRxDataStructTypeDef;
 
 
@@ -150,7 +151,14 @@ class ProtocolBase {
 				BUSDBG("[Base] attach_bus: NULL\n");
 			}
 			_bus = bus;
+
+			// Init casovych veci
 			_bus->template get_timeout()->save_last_received_time();	// Aktualizace casu.
+			_bus->template get_timeout()->save_my_last_received_data_time();
+			_bus->template get_timeout()->save_my_last_received_ack_time();
+			_bus->template get_timeout()->save_last_clean_time();
+			_transaction_struct->rx_data[0].time = _bus->template get_timeout()->read_ms();
+			_transaction_struct->rx_data[1].time = _bus->template get_timeout()->read_ms();
 		}
 
 		/**
@@ -180,6 +188,14 @@ class ProtocolBase {
 			return _transaction_struct->pckt_buff_working;
 		}
 
+
+		void clear_pckt_buffers(void){
+
+			_transaction_struct->pckt_buff_array[0].clear();	// Smaze pouze pcktovy buffer (cele pckty).
+			_transaction_struct->pckt_buff_array[1].clear();
+			//_bus->template clear_working_pckt();				// Smaze i pracovni pckt a nove prijaty znak bude prvni v pcktu.
+
+		}
 
 		/**
 		 * Getter na pointer s prijatymi daty (uzivatelska funkce).
@@ -238,23 +254,45 @@ class ProtocolBase {
 		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true){
 			// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
 			if(_transaction_struct->state != BASE_STATE_READY){
+
+				BUSDBG("my X\n");
 				return (int16_t)-1;
 			}
 
 			// Pokud jde o druhou a dalsi transakci v prenosu, zkrati mcekaci cas. Jednotransakcni prenos vzdy ceka bezny cas.
 			uint32_t waiting = (_transaction_struct->do_shorter_wait && multiple) ? TIMEOUT_BUS_IDLE_SHORT : TIMEOUT_BUS_IDLE;
-			BUSDBG("[Base] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
+			//BUSDBG("[Base] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
 
+
+			BUSDBG("last_recived=%d, my_last=%d, now=%d\n", _bus->template get_timeout()->get_last_received_time(), _bus->template get_timeout()->get_my_last_received_data_time(),  _bus->template get_timeout()->read_ms());
 			// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
 			if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
-				return (int16_t)-2;
+				if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
+					// poslat
+					__NOP();
+					BUSDBG("my A\n");
+				}else {
+
+					BUSDBG("my C\n");
+					return (int16_t)-2;
+				}
+
 			}
 			// Pockam nahodny cas.
 			Thread::wait(rand() % 20);
 
 			// Znovu kouknu, jestli je HW volny.
 			if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
-				return (int16_t)-3;
+				if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
+					// poslat
+
+					BUSDBG("my B\n");
+					__NOP();
+				}else {
+
+					BUSDBG("my D\n");
+					return (int16_t)-3;
+				}
 			}
 
 
@@ -278,7 +316,7 @@ class ProtocolBase {
 			_bus->template get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
 			_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani.
 
-			return _transaction_struct->tx_data.transaction_id ;				// Vracim id transakce (vzdy kladne cislo).
+			return _transaction_struct->tx_data.transaction_id;					// Vracim id transakce (vzdy kladne cislo).
 		}
 
 
@@ -451,9 +489,9 @@ class ProtocolBase {
 			BUSDBG_ALL("Inside: real_data_len=%d\n", real_data_len);
 			BUSDBG_ALL("Inside: data=%c, %c\n", pPckt->pckt.pucData[0], pPckt->pckt.pucData[1]);*/
 
-			BUSDBG_ALL("rx_work=0x%08X,    ", _transaction_struct->rx_data_work);
+			/*BUSDBG_ALL("rx_work=0x%08X,    ", _transaction_struct->rx_data_work);
 			BUSDBG_ALL("rx_0=0x%08X,     ", &_transaction_struct->rx_data[0]);
-			BUSDBG_ALL("rx_1=0x%08X\n", &_transaction_struct->rx_data[1]);
+			BUSDBG_ALL("rx_1=0x%08X\n", &_transaction_struct->rx_data[1]);*/
 
 
 			memcpy((void *)&_transaction_struct->rx_data_work->data[_transaction_struct->rx_data_work->data_buff_filled], (const void*)pPckt->pckt.data, real_data_len); // Prekopiruju cista data.
@@ -490,6 +528,7 @@ class ProtocolBase {
 				if(i > 50){
 					BUSDBG_ALL("Uvaznuti 1.\n\n\n");
 				}
+				Thread::wait(1);
 				i++;
 			}
 
@@ -513,7 +552,7 @@ class ProtocolBase {
 			// ### Projedu si vsechny Rx packety (je jich <= N).
 			// ###########################################################################
 			for(uint8_t i = 0; i < loc_rx_pckt_buff->get_used_cnt() ;i++){
-				BUSDBG("-------\n[RX] Zpracovavam pckt #%d/%d:\n", i, loc_rx_pckt_buff->get_used_cnt());
+				BUSDBG("-------\n\n[[RX] Zpracovavam pckt #%d/%d:\n", i, loc_rx_pckt_buff->get_used_cnt());
 
 				// Vezmu si pointer na zpracovavany pckt.
 				loc_rx_pckt = loc_rx_pckt_buff->get(i);
@@ -524,7 +563,7 @@ class ProtocolBase {
 					continue;	// Tento je vadny, pokracuju dalsim.
 				}
 
-				BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, *_my_short_id, get_pckt_cntr(loc_rx_pckt));
+				BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d, TID=%d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, *_my_short_id, get_pckt_cntr(loc_rx_pckt), get_pckt_transaction_id(loc_rx_pckt));
 
 
 				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
@@ -539,12 +578,18 @@ class ProtocolBase {
 				// Jsem v rezimu Tx? (tzn. tato instance vysila data a prijima ACK) Zpracovavam prichozi ACK.
 				//////////////////////////////////////////////////////////////////////////////////////////////
 				if(_transaction_struct->state == BASE_STATE_BUSY_TX){
-					BUSDBG("[RX] BASE_STATE_BUSY_TX.\n");
+					BUSDBG("[RX] BASE_STATE_BUSY_TX (my tx TID=%d, get TID=%d)\n", _transaction_struct->tx_data.transaction_id, get_pckt_transaction_id(loc_rx_pckt));
 					int16_t pom = get_ackt_pckt_num(loc_rx_pckt);
 
 					// Je to ACK pckt? Ano..
 					if(pom >= 0){
-						BUSDBG("[RX] Je to ACK #%d.\n", pom);
+						BUSDBG("[RX] >>>> Je to ACK #%d <<<<\n", pom);
+
+						// Muze to byt sice muj pckt, ale patri do teto transakce? Neni to neco zbloudileho?
+						if(_transaction_struct->tx_data.transaction_id != get_pckt_transaction_id(loc_rx_pckt)){
+							BUSDBG("[RX] ACK - Packet transaction ID nesedi, get=%d, expected=%d\n", get_pckt_transaction_id(loc_rx_pckt), _transaction_struct->rx_data_work->transaction_id);
+							continue;
+						}
 
 						if(_transaction_struct->wait_for_ack == true){
 							BUSDBG("[RX]Zpracuju ACK.\n")
@@ -590,7 +635,7 @@ class ProtocolBase {
 					// Jsem ready a je toto PRVNI packet? Pak zahajim prijem.
 					int16_t iPom = get_pckt_cntr(loc_rx_pckt);
 					if((_transaction_struct->state == BASE_STATE_READY) && (iPom == 0)){
-						BUSDBG("[RX] Toto byl PRVNI pckt (pickedup=%d, time=%d).\n", _transaction_struct->rx_data_work->picked_up, _transaction_struct->rx_data_work->time);
+						BUSDBG("[RX] Toto byl PRVNI pckt (pickedup=%d, time=%d, TID=%d).\n", _transaction_struct->rx_data_work->picked_up, _transaction_struct->rx_data_work->time, get_pckt_transaction_id(loc_rx_pckt));
 						_transaction_struct->state = BASE_STATE_BUSY_RX;	// Nastavim si status.
 
 						// Zde makam uz s prohozenym bufferem a ten by mel byt prazdny (jiz vyzvednuty), kontrola.
@@ -607,9 +652,18 @@ class ProtocolBase {
 
 						// Ulozim si s kym jsem zacal komunikovat.
 						_transaction_struct->rx_data_work->src_short_id = get_pckt_src_id(loc_rx_pckt);
+
+						// Ulozim si i ID transakce (TID).
+						_transaction_struct->rx_data_work->transaction_id = get_pckt_transaction_id(loc_rx_pckt);
 					}
 
 					_bus->template get_timeout()->save_my_last_received_data_time();	// Ulozim cas posledniho prijmu MEHO data pcktu.
+
+					// Muze to byt sice muj pckt, ale patri do teto transakce? Neni to neco zbloudileho?
+					if(_transaction_struct->rx_data_work->transaction_id != get_pckt_transaction_id(loc_rx_pckt)){
+						BUSDBG("[RX] Packet transaction ID nesedi, get=%d, expected=%d\n", get_pckt_transaction_id(loc_rx_pckt), _transaction_struct->rx_data_work->transaction_id);
+						continue;
+					}
 
 					// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
 					if(!((iPom == (_transaction_struct->rx_last_data_pckt_num + 1)))){
@@ -618,31 +672,30 @@ class ProtocolBase {
 						// Pckty s nizsim cislem (starsi) potvrdim, aby mi odesilatel poslal dalsi. U ostatnich mlcim a odesilatel mi pak posle starsi pckt.
 						if((_transaction_struct->rx_last_data_pckt_num + 1) > iPom){
 							BUSDBG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
-							create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)iPom, 0, 0);
+							create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)iPom, 0, _transaction_struct->rx_data_work->transaction_id);
 							_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 						}else{
 							BUSDBG("[RX] Prilis novy ACK #%d. FIXME vysilac se ma vratit zpet kdyz nedojde ACK\n", iPom);
 						}
 						continue;
 					}
-					BUSDBG("[RX] Received DATA pck num %d\n", iPom);
+					BUSDBG("[RX] >>>> Received DATA pck num %d <<<<\n", iPom);
 
 					// Vsechno v pohode, ulozim si cislo pcktu.
 					_transaction_struct->rx_last_data_pckt_num = iPom;
 
 					// Poslu ACK.
-					create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, 0);
+					create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, _transaction_struct->rx_data_work->transaction_id);
 					_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 
 
 					// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
 					bool last_pckt = _transaction_struct->rx_last_data_pckt_num == (get_pckt_cnt_all(loc_rx_pckt) - 1);
 					int16_t data_part_len;
-					BUSDBG("[RX] Posledni pckt=#%d (N=%d)\n", last_pckt, get_pckt_cnt_all(loc_rx_pckt));
 					if(last_pckt){
-						BUSDBG("[RX] pckt_len=%d\n", get_pckt_length(loc_rx_pckt));
-						BUSDBG("[RX] pckt_cnt_all=%d\n", get_pckt_cnt_all(loc_rx_pckt));
-						BUSDBG("[RX] za_minusem=%d\n", (get_pckt_cnt_all(loc_rx_pckt) - 1)*PCKT_SIZE_DATA);
+						BUSDBG("[RX] POSLEDNI PCKT: pckt_len=%d, ", get_pckt_length(loc_rx_pckt));
+						BUSDBG("pckt_cnt_all=%d, ", get_pckt_cnt_all(loc_rx_pckt));
+						BUSDBG("za_minusem=%d\n", (get_pckt_cnt_all(loc_rx_pckt) - 1)*PCKT_SIZE_DATA);
 
 						data_part_len = get_pckt_length(loc_rx_pckt) - (get_pckt_cnt_all(loc_rx_pckt) - 1)*PCKT_SIZE_DATA; // Spocitam si, kolik bytu v poslednim packetu je opravdu datovych.
 					}else{
@@ -694,6 +747,7 @@ class ProtocolBase {
 					BUSDBG_ALL("Uvaznuti 2.\n\n\n");
 				}
 				i++;
+				Thread::wait(1);
 			}
 			// ISR maka s buff 0, tak ja zde pracuju s 1 (a naopak)
 			if(_transaction_struct->pckt_buff_working == &_transaction_struct->pckt_buff_array[0]) {
@@ -759,7 +813,7 @@ class ProtocolBase {
 				}
 
 				// Vytvorim dalsi pckt a poslu ho.
-				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, *(_my_short_id), &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, _transaction_struct->tx_data.need_ack, 0, 0);
+				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, *(_my_short_id), &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, _transaction_struct->tx_data.need_ack, 0, _transaction_struct->tx_data.transaction_id);
 				_bus->template	send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 				_transaction_struct->wait_for_ack = true;
 			}

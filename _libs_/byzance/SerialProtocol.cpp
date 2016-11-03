@@ -41,9 +41,9 @@
     /**
      * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
      */
-    void SerialProtocol::state_machine(void){
+   /* void SerialProtocol::state_machine(void){
     	_protocol->state_machine();	// Nizsi vrstvy protokolu.
-    }
+    }*/
 
 	/**
 	 * Je protokol pripraven k odesilani dat?

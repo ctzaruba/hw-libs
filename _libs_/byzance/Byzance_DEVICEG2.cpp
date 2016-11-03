@@ -71,7 +71,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 * KOMUNIKACNI PROTOCOL
 	 */
 	// todo ___________________________________________________________________
-	/*
+
 	ByzanceCore::_sender = new Sender(NULL);
 	ByzanceCore::_sender->attach_int_mem(Byzance::_int_mem);
 
@@ -82,11 +82,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
 	ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 
-	ByzanceCore::_sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
-	ByzanceCore::_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
+	// fixme ByzanceCore::_sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
+	// fixme ByzanceCore::_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
 
 	ByzanceCore::_sender->init();
-	*/
+
 
 	return BYZANCE_OK;
 

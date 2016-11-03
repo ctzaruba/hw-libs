@@ -34,7 +34,7 @@ void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_
 	BUSDBG("bType=%d/%d\n", sPckt.bType, (uint8_t)ucType);
 	BUSDBG("bcCRC=%d\n", sPckt.bcCRC);
 	BUSDBG("-------------\n");*/
-	BUSDBG("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, pcktCntr=%03d, len=%d, TranID=%03d, Hops=%02d\n", src_id, dest_id, pckt->pckt.bPcktCntr, data_len, transaction_id, hops_cntr);
+	BUSDBG("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, pcktCntr=%03d, len=%d, Hops=%02d, TID=%03d\n", src_id, dest_id, pckt->pckt.bPcktCntr, data_len, hops_cntr, transaction_id);
 }
 
 
@@ -47,6 +47,9 @@ void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_
  */
 void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id){
 	static uint8_t ack_data[PCKT_SIZE_DATA];
+	char pole[24];
+
+	sprintf(pole, "%04dsrc%02X,dst%02X", transaction_id, src_id, dest_id);
 
 	ack_data[0] = '*';	// Cela ACK data maji delku PCKT_ACK_LENGTH
 	ack_data[1] = 'A';
@@ -55,7 +58,11 @@ void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_i
 	ack_data[4] = '*';
 	ack_data[5] = (uint8_t) ((ack_pckt_num >> 8) & 0xFF);   // MSB;
 	ack_data[6] = (uint8_t) ((ack_pckt_num >> 0) & 0xFF);
-	ack_data[7] = 0;	// Dal uz muze byt cokoliv
+
+
+	memcpy(&ack_data[7], pole, strlen(pole));	// fixme jen pro debug
+
+	ack_data[7 + strlen(pole)] = 0;	// Dal uz muze byt cokoliv
 	BUSDBG("ACK-");
 
 	create_data_pckt(pckt, dest_id, src_id, ack_data, PCKT_ACK_LENGTH, 0, true, false, hops_cntr, transaction_id);

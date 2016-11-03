@@ -1000,7 +1000,7 @@ void DevList::print(void){
 				break;
 		}
 
-		ByzanceLogger::log("[%2d] 0x%04X %s %-9s  saved=%d %-12s (0x%02X)\n",
+		ByzanceLogger::log("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X)\n",
 				i,
 				temp_short_id,
 				temp_full_id_ptr,

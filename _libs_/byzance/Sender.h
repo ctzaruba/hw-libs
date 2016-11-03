@@ -140,7 +140,7 @@ protected:
 		Callback<void(uint8_t, uint32_t size)> 		_byzance_callback_binary_transfered;
 #endif
 
-		volatile int16_t							_my_short_id;
+		int16_t							_my_short_id;
 		ItfEnum_TypeDef 							_last_bin_interface;
 		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
 		MqttBuffer									* _received_buffer;				// Zprava prijata pres protokol.
