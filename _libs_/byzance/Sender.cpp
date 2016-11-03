@@ -150,6 +150,9 @@ void Sender::run(void){
 }
 
 
+void Sender::force_enum(void){
+	_plus_rs485->plus_enum_force();
+}
 
 /**
  * Uzivatelska funkce pro odesilani dat pres libovolne rozhrani (RS485/433MHz).
@@ -243,8 +246,8 @@ int16_t Sender::is_connected(void){
 			return SHORT_ID_DEV_DEF;
 		case SHORT_ID_DEV_ENUM:
 			return SHORT_ID_DEV_ENUM;
-		case SHORT_ID_DEV_DISABLE:
-			return SHORT_ID_DEV_DISABLE;
+	/*	case SHORT_ID_DEV_DISABLE:
+			return SHORT_ID_DEV_DISABLE;*/
 		case SHORT_ID_YODA:
 			return SHORT_ID_YODA;
 		default:

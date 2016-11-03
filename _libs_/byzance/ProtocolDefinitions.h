@@ -15,12 +15,12 @@
 
 
 
-#define		DATA_RX_SIZE_BUFF			(500)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
-#define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK
-#define		PCKT_BUFF_DEPTH				(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
+#define		PROT_BASE_RX_MAX_LENGTH			(550)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
+//#define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK
+#define		PCKT_BUFF_DEPTH					(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
 
-#define		BIN_BLOCK_CONST				(3*3)
-#define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
+//#define		BIN_BLOCK_CONST				(3*3)
+//#define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
 
 
 															// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
@@ -45,11 +45,11 @@
 #define		REPEAT_TRANSFER				(3)		// Kolikrat se ma opakovat cely prenos od znova kdyz dojde k chybe (tj. treba cely JSON, cela binarka, ne packet)
 
 
-#define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
+//#define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
 #define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)	// Adresa device po zapnuti napajeni.
 #define 	SHORT_ID_DEV_ENUM			((int16_t)0x00FA)	// Adresa device pouzivana pri procesu enuemrace.
-#define 	SHORT_ID_DEV_DISABLE		((int16_t)0x00FB)	// Adresa device pri odmitnute enumeraci Yodou.
+//#define 	SHORT_ID_DEV_DISABLE		((int16_t)0x00FB)	// Adresa device pri odmitnute enumeraci Yodou.
 #define 	SHORT_ID_BROADCAST			((int16_t)0x00FC)	//
 
 
@@ -68,14 +68,14 @@
 
 
 
-enum DataTypes {
+/*enum DataTypes {
 	TYPE_USER_DATA = 0,
 	TYPE_EXCHANGE_ID,
 	TYPE_EXCHANGE_FORCE,
 	TYPE_BINARY_FIRMWARE,
 	TYPE_BINARY_BOOT,
 	TYPE_ERROR_STATE
-};
+};*/
 
 
 enum TxFailedCodes {
@@ -107,6 +107,8 @@ enum OverflowCodes {
 #define		PROT_PLUS_DBG				1
 
 #define		PROT_PLUS_ENUM_ENABLE		1	// Debug pro enuemraci
+#define		PROT_PLUS_BIN_ENABLE		1
+
 
 
 // Nastaveni debugovacich IO pinu
@@ -162,6 +164,12 @@ extern Serial pc;
 	#define			PROT_PLUS_ENUM(...);	{}
 #endif
 
+
+#if PROT_PLUS_BIN_ENABLE
+	#define			PROT_PLUS_BIN(...);		pc.printf(__VA_ARGS__);
+#else
+	#define			PROT_PLUS_BIN(...);	{}
+#endif
 
 
 
