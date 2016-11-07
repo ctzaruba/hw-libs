@@ -49,7 +49,7 @@
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
 #define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)	// Adresa device po zapnuti napajeni.
 #define 	SHORT_ID_DEV_ENUM			((int16_t)0x00FA)	// Adresa device pouzivana pri procesu enuemrace.
-//#define 	SHORT_ID_DEV_DISABLE		((int16_t)0x00FB)	// Adresa device pri odmitnute enumeraci Yodou.
+#define 	SHORT_ID_DEV_DISABLE		((int16_t)0x00FB)	// Adresa device pri odmitnute enumeraci Yodou.
 #define 	SHORT_ID_BROADCAST			((int16_t)0x00FC)	//
 
 
@@ -96,6 +96,14 @@ enum OverflowCodes {
 };
 
 
+
+// Typy prenasenych binarek.
+enum BIN_TYPE : uint8_t{
+	BIN_TYPE_BOOT = 0,
+	BIN_TYPE_FW,
+	BIN_TYPE_BACK,
+	BIN_TYPE_ERR
+};
 
 
 // Nastaveni debugovacich vypisu

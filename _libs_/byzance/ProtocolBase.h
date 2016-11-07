@@ -252,6 +252,10 @@ class ProtocolBase {
 		 * Posle data na prvek site adresovany svym short id.
 		 */
 		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true){
+			if(data_len >= BASE_PCKT_MAX_DATA_LEN){
+				return -4;
+			}
+
 			// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
 			if(_transaction_struct->state != BASE_STATE_READY){
 
@@ -558,12 +562,12 @@ class ProtocolBase {
 					continue;	// Tento je vadny, pokracuju dalsim.
 				}
 
-				BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d, TID=%d, need ACK=%d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, *_my_short_id, get_pckt_cntr(loc_rx_pckt), get_pckt_transaction_id(loc_rx_pckt), get_pckt_need_ack(loc_rx_pckt));
+				BUSDBG("[RX] PCKT: SrcID=0x%03X, DestID=0x%03X, MyID=0x%03X, PcktCntr=%03d, PcktLen=%d, TID=%d, need ACK=%d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, *_my_short_id, get_pckt_cntr(loc_rx_pckt), get_pckt_length(loc_rx_pckt), get_pckt_transaction_id(loc_rx_pckt), get_pckt_need_ack(loc_rx_pckt));
 
 
 				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
 				if((get_pckt_dest_id(loc_rx_pckt) != *_my_short_id) && (get_pckt_dest_id(loc_rx_pckt) != SHORT_ID_BROADCAST)){
-					BUSDBG("[RX] myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (waitForAck=%d).\n", *_my_short_id, get_pckt_dest_id(loc_rx_pckt), _transaction_struct->wait_for_ack);
+					BUSDBG("[RX] myID=0x%03X, DestID=0x%03X - tento data pckt neni muj (waitForAck=%d).\n", *_my_short_id, get_pckt_dest_id(loc_rx_pckt), _transaction_struct->wait_for_ack);
 
 					//_transaction_struct->wait_for_ack = false;	// Data nebyla pro me, zahazuju je a necakam na ACK.
 					continue;
@@ -622,7 +626,7 @@ class ProtocolBase {
 
 					// Uz jsem ve stavu, ze prijmam a proto beru jen pckty se zajimavym SRC ID.
 					if((_transaction_struct->state == BASE_STATE_BUSY_RX) && (_transaction_struct->rx_data_work->src_short_id != get_pckt_src_id(loc_rx_pckt))){
-						BUSDBG("[RX] Neplatne SRC ID, get=0x%04X, ocekavano=0x%04X.\n", get_pckt_src_id(loc_rx_pckt), _transaction_struct->rx_data_work->src_short_id);
+						BUSDBG("[RX] Neplatne SRC ID, get=0x%03X, ocekavano=0x%03X.\n", get_pckt_src_id(loc_rx_pckt), _transaction_struct->rx_data_work->src_short_id);
 						continue;
 					}
 
@@ -1039,11 +1043,11 @@ class ProtocolBase {
 				}
 #endif
 
-				BUSDBG("[RX] PCKT: SrcID=0x%04X, DestID=0x%04X, myShortID=0x%04X, PcktCntr=%03d\n", p_pckt_work->pckt.bSrcID, p_pckt_work->pckt.bDestID, *sItf.psMyShortID, get_pckt_cntr(p_pckt_work));
+				BUSDBG("[RX] PCKT: SrcID=0x%03X, DestID=0x%03X, myShortID=0x%03X, PcktCntr=%03d\n", p_pckt_work->pckt.bSrcID, p_pckt_work->pckt.bDestID, *sItf.psMyShortID, get_pckt_cntr(p_pckt_work));
 
 				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
 				if(get_pckt_dest_id(p_pckt_work) != *sItf.psMyShortID){
-					BUSDBG("[RX] myID=0x%04X, DestID=0x%04X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), iPom, _bus->template sPckt.ucWaitForAck);
+					BUSDBG("[RX] myID=0x%03X, DestID=0x%03X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), iPom, _bus->template sPckt.ucWaitForAck);
 
 					_bus->template sPckt.ucWaitForAck = 0;	// Data nebyla pro me, necakam ACK
 					continue;
@@ -1091,7 +1095,7 @@ class ProtocolBase {
 
 				// Ulozim si short ID posledniho dat. pcktu, pouzije se pri navazani na MQTT (preklad short ID odesilatele na full ID).
 				sData.sLastDataRxId = (int16_t)get_pckt_src_id(p_pckt_work);
-				BUSDBG("[RX] sLastDataRxID=0x%04X.\n", (int16_t) sData.sLastDataRxId);
+				BUSDBG("[RX] sLastDataRxID=0x%03X.\n", (int16_t) sData.sLastDataRxId);
 
 
 				// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
@@ -1121,7 +1125,7 @@ class ProtocolBase {
 					sData.eType = get_data_type(p_pckt_work);
 					state_machine_rx_prepare_buffers(p_pckt_work);	// Pripravim buffery.
 					BUSDBG("[GetDataType] FIRST PACKET PROCESSED RIGHT NOW:\n");
-					BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%04X, DestID=0x%04X, SrcID=0x%04X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), get_pckt_src_id(p_pckt_work), get_pckt_length(p_pckt_work));
+					BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%03X, DestID=0x%03X, SrcID=0x%03X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), get_pckt_src_id(p_pckt_work), get_pckt_length(p_pckt_work));
 				}
 
 

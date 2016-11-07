@@ -82,8 +82,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
 	ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 
-	// fixme ByzanceCore::_sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
-	// fixme ByzanceCore::_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
+	ByzanceCore::_sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
+	ByzanceCore::_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
 
 	ByzanceCore::_sender->init();
 
@@ -104,7 +104,7 @@ void Byzance::thread_byzance() {
 
 
 	while(true) {
-#ifdef chci_prelozit_byzance_srance
+
 		// Zarizeni odpojeno.
 		if((ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DEF) || (ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_ENUM)){
 			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
@@ -141,7 +141,7 @@ void Byzance::thread_byzance() {
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 		}
-#endif
+
 		LedModule::run();
 		Thread::wait(10);	// Volba ovlivni rychlost LedModulu.
 	}
@@ -160,8 +160,8 @@ void Byzance::print_stack(void){
 }
 
 
-void Byzance::callback_rx_finished(int16_t device_short_id){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", device_short_id);
+void Byzance::callback_rx_finished(PureRxDataStructTypeDef * data){
+	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", data->src_short_id);
 }
 
 void Byzance::callback_tx_finished(void){
@@ -234,7 +234,7 @@ void Byzance::callback_connection_change(int16_t short_id){
 
 
 void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
-	BUSDBG_CB((const char*)"***** callback_binary_transfered\nType=%s (%d), size=%d\n", binary_type == TYPE_BINARY_BOOT ? "TYPE_BINARY_BOOT" : (binary_type == TYPE_BINARY_FIRMWARE ? "TYPE_BINARY_FW" : "ERROR"), binary_type, size);
+	BUSDBG_CB((const char*)"***** callback_binary_transfered\nType=%s (%d), size=%d\n", binary_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (binary_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), binary_type, size);
 	int32_t tmp;
 	char pom;
 
@@ -242,7 +242,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 
 
 	// Zkontroluju, jestli je volan callback s validnim parametrem
-	if(!((binary_type == (uint8_t)TYPE_BINARY_BOOT) || (binary_type == (uint8_t) TYPE_BINARY_FIRMWARE))){
+	if(!((binary_type == (uint8_t)BIN_TYPE_BOOT) || (binary_type == (uint8_t) BIN_TYPE_FW))){
 		return;
 	}
 
@@ -265,7 +265,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 
 	// Pokud je to bootloader, pak ho tady hned flashnu.
 	switch(binary_type){
-	case TYPE_BINARY_FIRMWARE:
+		case BIN_TYPE_FW:
 			PROT_PLUS("[binary_transfer_finished] Bezny FW, zapisu jen flag.\n");
 
 			// zapise se flash_flag, ze ma bootloader prohodit binarky
@@ -278,7 +278,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 			break;
 
 
-		case TYPE_BINARY_BOOT:
+		case BIN_TYPE_BOOT:
 			PROT_PLUS("[binary_transfer_finished] Bootloader flashnu hned\n");
 
 			// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.

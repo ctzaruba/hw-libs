@@ -52,6 +52,7 @@ typedef union {
     uint8_t  all[PCKT_SIZE_ALL];				// Cely pckt (data + hlavicka).
 } BasePcktUnionTypeDef;
 
+#define BASE_PCKT_MAX_DATA_LEN		((uint16_t) 512)	// Zalezi na potu bitu pro 'lenght' ve strkture vyse
 
 
 

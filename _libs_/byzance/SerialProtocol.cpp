@@ -56,13 +56,6 @@
     	return _protocol;
     }
 
-    /**
-     * Pristup k low level odesilani packetu na nejnizsi urovni.
-     * Jde o zasah mimo protokol BaseProtocol.cpp primo do fyz. periferie.
-     */
-    void SerialProtocol::send_pckt(uint8_t * data, uint16_t data_len){
-    	_spckt->send_pckt(data, data_len);
-    }
 
 #endif
 

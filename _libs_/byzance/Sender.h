@@ -21,8 +21,11 @@
 
 class SerialProtocol;
 class WirelessProtocol;
+template <class W> class ProtocolPlus;
 class MqttBuffer;
 class MessageIdBuffer;
+class IntMem;
+class ExtMem;
 
 class Sender{
 	public:
@@ -35,7 +38,7 @@ class Sender{
 		MqttBuffer_Err_TypeDef send_msg(message_struct * msg);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-		uint8_t send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type);
+		uint8_t send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type);
 		void exchange_id_force_start(void);
 		uint32_t get_update_status(int16_t * short_id, bool * failed);
 #else
@@ -46,7 +49,7 @@ class Sender{
 
 		MqttBuffer * recieved_buffer(void);
 
-		void attach_byzance_callback_rx_finished(void (*function)(int16_t));
+		void attach_byzance_callback_rx_finished(void (*function)(PureRxDataStructTypeDef *));
 		void attach_byzance_callback_tx_finished(void (*function)(void));
 		void attach_byzance_callback_rx_long_data(void (*function)(int32_t data_len));
 		void attach_byzance_callback_rx_long_part(void (*function)(void));
@@ -89,7 +92,7 @@ class Sender{
 #endif
 		void attach_int_mem(IntMem * int_mem);
 
-		void byzance_callback_rx_finished(int16_t device_short_id);
+		void byzance_callback_rx_finished(PureRxDataStructTypeDef * rx_data);
 		void byzance_callback_tx_finished(void);
 		void byzance_callback_rx_long_data(int32_t data_len);
 		void byzance_callback_rx_long_part(void);
@@ -114,7 +117,7 @@ protected:
 		WirelessProtocol							* _base_nrf;
 
 		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
-		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
+		//ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
 
 		DigitalIn									* _bus_de;
 		DevList										* _p_dev_list;
@@ -147,7 +150,7 @@ protected:
 		MqttBuffer									* _received_buffer;				// Zprava prijata pres protokol.
 		static Thread                       		* _thread_sender;
 
-		Callback<void(int16_t)> 					_byzance_callback_rx_finished;
+		Callback<void(PureRxDataStructTypeDef *)> 					_byzance_callback_rx_finished;
 		Callback<void(void)> 						_byzance_callback_tx_finished;
 		Callback<void(int32_t)> 					_byzance_callback_rx_long_data;
 		Callback<void(void)> 						_byzance_callback_rx_long_part;

@@ -226,10 +226,9 @@ void Byzance::thread_byzance() {
 			rc = ByzanceClient::get_device_message(&msg_in);
 			if(rc == 0){
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
-				/*if(ByzanceCore::_sender->send_msg(&msg_in) != MQTT_BUFFER_OK){
+				if(ByzanceCore::_sender->send_msg(&msg_in) != MQTT_BUFFER_OK){
 					BUSDBG_CB("thread_byzance: Ztrata MQTT msg -> buffer preplneny.");
-				}*/
-				//fixme dodelat zase navazani protokolu na dalsi veci
+				}
 			}
 
 		} else {
@@ -250,14 +249,14 @@ void Byzance::thread_byzance() {
 		cntr = 0;
 		do{
 			//fixme dodelat zase navazani protokolu na dalsi veci
-			/*if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+			if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
 					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
 					ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceClient::send_device_message(&msg);
 				}
-			}*/
+			}
 
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
@@ -267,8 +266,8 @@ void Byzance::thread_byzance() {
 	}
 }
 
-void Byzance::callback_rx_finished(int16_t device_short_id){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", device_short_id);
+void Byzance::callback_rx_finished(PureRxDataStructTypeDef * data){
+	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", data->src_short_id);
 }
 
 void Byzance::callback_tx_finished(void){

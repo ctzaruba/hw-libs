@@ -11,9 +11,9 @@
 #define WIRELESSPROTOCOL_H_
 
 #include "ProtocolDefinitions.h"
-#include "ProtocolTimeout.h"
+#include "ProtocolPlus.h"
 #include "WirelessPckt.h"
-#include "ProtocolBase.h"
+#include "ProtocolPlus.h"
 #include "ExtMem.h"
 #include "extmem_config.h"
 
@@ -34,11 +34,9 @@ public:
 
 
 	WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, int16_t * psMyShortID);
-	uint8_t send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type);
-	void send_pckt(uint8_t * data, uint16_t data_len);
+	int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type);
 	void attach_ext_mem(ExtMem * extmem);
 #endif
 
