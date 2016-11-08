@@ -59,7 +59,7 @@ typedef struct PureRxDataStruct{
 }PureRxDataStructTypeDef;
 
 
-// Struktura pro odesilana data.
+// Struktura pro odesilana data (= data posilana na sbernici + ridici promenne).
 typedef struct PureTxDataStruct{
 	uint8_t					data[PROT_BASE_RX_MAX_LENGTH];	// Cista data k odeslani behem jedne transakce.
 	uint16_t				data_len;					// Delka cistych  dat k odeslani.
@@ -259,7 +259,7 @@ class ProtocolBase {
 			// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
 			if(_transaction_struct->state != BASE_STATE_READY){
 
-				BUSDBG("my X\n");
+				BUSDBG("my X (%d)\n", _transaction_struct->state);
 				return (int16_t)-1;
 			}
 
@@ -320,60 +320,6 @@ class ProtocolBase {
 
 
 
-		/**
-		 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
-		 * Staci zavolat a fce se o cele postara.
-		 *
-		 * @param uiLength		Delka binarky v Bytech.
-		 * @param usShortID		Short ID device kam ma byt binarka dorucena.
-		 */
-		/*
-#if defined(TARGET_BYZANCE_YODAG2)
-		uint8_t send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type){
-			if(!((binary_type == TYPE_BINARY_FIRMWARE) || (binary_type == TYPE_BINARY_BOOT))){
-				BUSDBG("Nevalidny datovy typ pri prenosu binarky.\n");
-				return 2;
-			}
-
-#ifdef PRTCLDBG_FW
-			static uint8_t test_data[2500];
-
-			create_dummy_data_loc(test_data, 2500);
-			BUSDBG("Dummy generated.\n");
-
-			_extmem->write_data(EXTPART_BINARY, 0, test_data, 2500);
-			wait_ms(50);
-			BUSDBG("Dummy wrote %c, %c, %c, %c, %c.\n",test_data[0], test_data[1], test_data[2], test_data[3], test_data[4]);
-#endif
-
-			// Nactu prvni blok binarky z externi flashky, dalsi bloky si sam nacita Tx statemachine protokolu.
-			_extmem->read_data(EXTPART_BINARY, 0, sBin.pucBin, BIN_BLOCK_SIZE);
-
-#ifdef PRTCLDBG_FW
-			BUSDBG("Uvodni nacteni dat (%dB):\n", BIN_BLOCK_SIZE);
-			for(uint32_t i = 0; i < BIN_BLOCK_SIZE; i++){
-				BUSDBG("%c,", sBin.pucBin[i]);
-			}
-			BUSDBG("\n");
-#endif
-			sBin.uiBinTotalSize = bin_len;
-			sBin.uiBlockCntr = 1;
-
-			// Spocitam si, kolik bloku celkem budu z flashky vycitat (kolikrat udelam flash read)
-			sBin.uiBlockTotalCnt = sBin.uiBinTotalSize/BIN_BLOCK_SIZE;
-			if((sBin.uiBlockTotalCnt * BIN_BLOCK_SIZE) < sBin.uiBinTotalSize){
-				sBin.uiBlockTotalCnt++; //Prictu jeden blok , ktery neni cely zaplneny.
-			}
-
-			// Predam prvni cast dat a celkovou (!) delku dat.
-			send_data(sBin.pucBin, sBin.uiBinTotalSize, dest_short_id, binary_type, 1);
-			return 0;
-		}
-#endif
-*/
-
-
-
 		// Callbacky
 		template<typename Tloc>
 		void attach_base_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef *)) {
@@ -408,14 +354,6 @@ class ProtocolBase {
 		Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_finished;
 	    Callback<void(void)> 								base_callback_overflow;
 	    Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_failed;	// Rozhodne nechci, aby se do toho pres callback hrabalo.
-
-
-
-
-		/*uint32_t 			ulPom, ulPcktCnt;		// Pomocne promenne.
-		uint8_t 			pucMessageData[MQTT_MAX_PACKET_SIZE];		// Buffer pro odesilanou zpravu pres protokol
-		bool				_ready;
-		uint8_t				_repeat_transfer;		// Pocitadlo pro opakovani celeho prenosu v pripade chyby.*/
 
 
 		/**
@@ -807,7 +745,6 @@ class ProtocolBase {
 							_transaction_struct->tx_data.pckt_repeat_cntr++;
 						}
 					}else{
-						BUSDBG("[TX] todo tx_failed callback.\n");
 						_transaction_struct->state = BASE_STATE_READY;							// Prechazim do klidoveho stavu.
 						_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;	// Prenos selhal, data v buffer zneplatnim.
 						base_callback_tx_failed.call(&_transaction_struct->tx_data);

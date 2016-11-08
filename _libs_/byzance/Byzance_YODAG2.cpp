@@ -114,11 +114,9 @@ void Byzance::init(){
     ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-    ByzanceCore::_sender->attach_byzance_callback_rx_long_data(callback_rx_long_data);
-    ByzanceCore::_sender->attach_byzance_callback_rx_long_part(callback_rx_long_part);
     ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
     ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
-    ByzanceCore::_sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
+    ByzanceCore::_sender->attach_byzance_callback_new_device_found(&Byzance::callback_new_device_found);
 
     ByzanceCore::_sender->init();
 }
@@ -266,24 +264,17 @@ void Byzance::thread_byzance() {
 	}
 }
 
-void Byzance::callback_rx_finished(PureRxDataStructTypeDef * data){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", data->src_short_id);
+
+void Byzance::callback_rx_finished(const message_struct * msg){
+	BUSDBG_CB((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
 }
 
-void Byzance::callback_tx_finished(void){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_finished - ALL SEND.\n\r");
-}
-
-void Byzance::callback_rx_long_data(int32_t data_len){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_data, data_len=%dB\n\r", data_len);
-}
-
-void Byzance::callback_rx_long_part(void){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback \n\r");
+void Byzance::callback_tx_finished(const message_struct * msg){
+	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_overflow(uint8_t type){
-	BUSDBG_CB((const char*)"***** bus_callback_overflow: type (%d) \n\r", type);
+	BUSDBG_CB((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
 	switch (type) {
 		case OVERFLOW_ERR_PLUS_LVL:
 				BUSDBG_CB((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
@@ -297,7 +288,10 @@ void Byzance::callback_overflow(uint8_t type){
 }
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_failed: type (%d) \n\r", type);
+	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG failed: type %d.\n", type);
+
+
+	//FIXME co je to tady za zpracovani jsonu kdyz je to tx failed?
 
 	// příchozí data jsou zatím neurčitého typu
 	// proto zvaliduju, jestli je to JSON objekt

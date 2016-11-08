@@ -77,13 +77,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
 	ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-	ByzanceCore::_sender->attach_byzance_callback_rx_long_data(callback_rx_long_data);
-	ByzanceCore::_sender->attach_byzance_callback_rx_long_part(callback_rx_long_part);
 	ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
 	ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 
-	ByzanceCore::_sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
-	ByzanceCore::_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
+	ByzanceCore::_sender->attach_byzance_callback_connected(callback_connection_change);
+	ByzanceCore::_sender->attach_byzance_callback_binary_transfered(callback_binary_transfered);
 
 	ByzanceCore::_sender->init();
 
@@ -160,24 +158,16 @@ void Byzance::print_stack(void){
 }
 
 
-void Byzance::callback_rx_finished(PureRxDataStructTypeDef * data){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", data->src_short_id);
+void Byzance::callback_rx_finished(const message_struct * msg){
+	BUSDBG_CB((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
 }
 
-void Byzance::callback_tx_finished(void){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_finished - ALL SEND.\n");
-}
-
-void Byzance::callback_rx_long_data(int32_t data_len){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_data, uint32_t data_len=%dB\n", data_len);
-}
-
-void Byzance::callback_rx_long_part(void){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n");
+void Byzance::callback_tx_finished(const message_struct * msg){
+	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_overflow(uint8_t type){
-	BUSDBG_CB((const char*)"***** bus_callback_overflow: type (%d) \n\r", type);
+	BUSDBG_CB((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
 	switch (type) {
 		case OVERFLOW_ERR_PLUS_LVL:
 				BUSDBG_CB((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
@@ -193,7 +183,7 @@ void Byzance::callback_overflow(uint8_t type){
 
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_failed: type (%d) \n\r", type);
+	BUSDBG_CB((const char*)"[BYZ] Callback: Tx failed: type %d.\n", type);
 
 	if(msg == NULL){
 		BUSDBG_CB((const char*)"Nesahat na msg, je NULL.\n");
@@ -228,16 +218,15 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 
 
 void Byzance::callback_connection_change(int16_t short_id){
-	BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = 0x%04X\n", short_id);
+	BUSDBG_CB((const char*)"[BYZ] Callback: Connection change: short_id=0x%03X.\n", short_id);
 }
 
 
 
 void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
-	BUSDBG_CB((const char*)"***** callback_binary_transfered\nType=%s (%d), size=%d\n", binary_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (binary_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), binary_type, size);
+	BUSDBG_CB((const char*)"[BYZ] Callback: Bin transfered:\nType=%s (%d), size=%d\n", binary_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (binary_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), binary_type, size);
 	int32_t tmp;
 	char pom;
-
 
 
 
@@ -320,8 +309,6 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 			BUSDBG_CB((const char*)"Unsupported binary type.\n");
 			return;
 	}
-
-
 
 	BUSDBG_CB((const char*)"Uplne hotovo\n\n");
 	// NVIC_SystemReset();

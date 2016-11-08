@@ -55,29 +55,29 @@ Sender::Sender(ExtMem * ext_mem){
 
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	_plus_rs485->attach_sender_callback_rx_finished(this, &Sender::byzance_callback_rx_finished);
-	_plus_rs485->attach_sender_callback_tx_finished(this, &Sender::byzance_callback_tx_finished);
-	_plus_rs485->attach_sender_callback_overflow(this, &Sender::byzance_callback_overflow);
-	_plus_rs485->attach_sender_callback_tx_failed(this, &Sender::byzance_callback_tx_failed);
+	_plus_rs485->attach_sender_callback_rx_finished(this, &Sender::sender_callback_rx_finished);
+	_plus_rs485->attach_sender_callback_tx_finished(this, &Sender::sender_callback_tx_finished);
+	_plus_rs485->attach_sender_callback_overflow(this, &Sender::sender_callback_overflow);
+	_plus_rs485->attach_sender_callback_tx_failed(this, &Sender::sender_callback_tx_failed);
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 // fixme fffffffffffffffffffffffffffff
 #ifdef rrrr
-	_plus_nrf->attach_sender_callback_rx_finished(this, &Sender::byzance_callback_rx_finished);
-	_plus_nrf->attach_sender_callback_tx_finished(this, &Sender::byzance_callback_tx_finished);
-	_plus_nrf->attach_sender_callback_overflow(this, &Sender::byzance_callback_overflow);
-	_plus_nrf->attach_sender_callback_tx_failed(this, &Sender::byzance_callback_tx_failed);
+	_plus_nrf->attach_sender_callback_rx_finished(this, &Sender::sender_callback_rx_finished);
+	_plus_nrf->attach_sender_callback_tx_finished(this, &Sender::sender_callback_tx_finished);
+	_plus_nrf->attach_sender_callback_overflow(this, &Sender::sender_callback_overflow);
+	_plus_nrf->attach_sender_callback_tx_failed(this, &Sender::sender_callback_tx_failed);
 #endif
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::byzance_callback_new_device_found);
+	_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
 	//_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::byzance_callback_new_device_found);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
-	_plus_rs485->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
- 	_plus_rs485->attach_sender_callback_binary_transfered(this, &Sender::byzance_callback_binary_transfered);
+	_plus_rs485->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
+ 	_plus_rs485->attach_sender_callback_binary_transfered(this, &Sender::sender_callback_binary_transfered);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	// fixme _plus_nrf->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
@@ -308,16 +308,14 @@ void Sender::buffer_processing(void){
 			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
 				if(_msg_id_list->state(msg_id) == 0){
 					_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-					SENDER("[Sender:send_msg] MSG_ID: uz vyresena, zahodim ji, ID \"%s\"\n", msg_id.c_str());
+					SENDER("[Sender:send_msg] uz vyresena, zahodim ji, ID \"%s\"\n", msg_id.c_str());
 					return;	// Kaslat na to.
 				}else{
-					SENDER("[Sender:send_msg] MSG_ID: instrukci s ID \"%s\" odeslu nyni\n", msg_id.c_str());
+					SENDER("[Sender:send_msg] instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
 				}
 			}else{
-				SENDER("[Sender:send_msg] MSG_ID: ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
+				SENDER("[Sender:send_msg] ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
 			}
-
-
 
 
 
@@ -424,17 +422,11 @@ void Sender::buffer_processing(void){
 	}
 
 
-void Sender::attach_byzance_callback_rx_finished(void (*function)(PureRxDataStructTypeDef * )){
+void Sender::attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg)){
 	_byzance_callback_rx_finished.attach(function);
 }
-void Sender::attach_byzance_callback_tx_finished(void (*function)(void)){
+void Sender::attach_byzance_callback_tx_finished(void (*function)(const message_struct * msg)){
 	_byzance_callback_tx_finished.attach(function);
-}
-void Sender::attach_byzance_callback_rx_long_data(void (*function)(int32_t data_len)){
-	_byzance_callback_rx_long_data.attach(function);
-}
-void Sender::attach_byzance_callback_rx_long_part(void (*function)(void)){
-	_byzance_callback_rx_long_part.attach(function);
 }
 void Sender::attach_byzance_callback_overflow(void (*function)(uint8_t)){
 	_byzance_callback_overflow.attach(function);
@@ -443,6 +435,30 @@ void Sender::attach_byzance_callback_tx_failed(void (*function)(uint8_t, message
 	_byzance_callback_tx_failed.attach(function);
 }
 
+
+#if defined(TARGET_BYZANCE_YODAG2)
+void Sender::attach_byzance_callback_new_device_found(void (*function)(char *)){
+	_byzance_callback_new_device_found.attach(function);
+}
+
+/*template<typename T>
+void attach_byzance_callback_new_device_found(T *object, void (T::*member)(char *)) {
+	_byzance_callback_new_device_found.attach(object, member);
+}*/
+
+void Sender::attach_dev_list(DevList * dev_list){
+	_p_dev_list = dev_list;
+}
+#endif
+
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+void Sender::attach_byzance_callback_connected(void (*function)(int16_t)){
+	_byzance_callback_connection_change.attach(function);
+}
+void Sender::attach_byzance_callback_binary_transfered(void (*function)(uint8_t, uint32_t)){
+	_byzance_callback_binary_transfered.attach(function);
+}
+#endif
 
 
 void Sender::attach_int_mem(IntMem * int_mem){
@@ -548,13 +564,14 @@ else if(_last_bin_interface == ITF_NRF){
 #endif
 
 
-void Sender::byzance_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
+// Fce je volana z PLUS vrtvy - plus vrtsva prenesla pole dat, reprezentujici msg.
+void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
 	static message_struct 	msg;
 	static bool 			ready = true;
 	static string			msg_id;
 
 
-	SENDER("SENDER callback: 0x%02X, len=%dB\n", rx_data->src_short_id, rx_data->data_buff_filled);
+	SENDER("SENDER callback RX: 0x%02X, len=%dB\n", src_short_id, data_len);
 
 
 
@@ -563,10 +580,7 @@ void Sender::byzance_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
 		ready = false;
 		//SENDER("[Sender: byzance_callback_rx_finished] rs485==%d\n", _plus_rs485->get_rx_flag());
 		if (true){	//_plus_rs485->get_rx_flag()){
-			SENDER("SENDER: berofe convertor");
-			add_msg_convertor(((TransferAllStructTypeDef *)rx_data->data)->item.data, &msg);
-			SENDER("SENDER: after convertor");
-			//_plus_rs485->clear_received_flag();
+			add_msg_convertor(data, &msg);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 			// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
@@ -577,11 +591,8 @@ void Sender::byzance_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
 				SENDER("MSG_ID: NE-vymazano - nebyl to JSON: %s\n", msg.payload.c_str());
 			}
 #endif
-
-			SENDER("SENDER: berofe helper");
 			// Predam prijatou zpravu do prijimaciho bufferu.
-			add_msg_helper(&msg, rx_data->src_short_id);
-			SENDER("SENDER: after helper");
+			add_msg_helper(&msg, src_short_id);
 		}
 		ready = true;
 #endif
@@ -608,64 +619,65 @@ void Sender::byzance_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
 		}
 		ready = true;*/
 #endif
-
-
 	}
 
-	SENDER("SENDER: before callback");
+	SENDER("SENDER: Zavolam callback do byzance: %s\n", msg.topic.c_str());
 
 	// Zavolam callback do byzance
-	_byzance_callback_rx_finished.call(rx_data);
-
-
-	SENDER("SENDER: after callback");
-
+	_byzance_callback_rx_finished.call(&msg);
 }
 
 
-void Sender::byzance_callback_tx_finished(void){
-		_byzance_callback_tx_finished.call();
-	}
-void Sender::byzance_callback_rx_long_data(int32_t data_len){
-		_byzance_callback_rx_long_data.call(data_len);
-	}
-void Sender::byzance_callback_rx_long_part(void){
-		_byzance_callback_rx_long_part.call();
-	}
-void Sender::byzance_callback_overflow(uint8_t type){
-		_byzance_callback_overflow.call(type);
-	}
+// Fce je volana z PLUS vrtvy.
+void Sender::sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
+	static message_struct 	msg;
 
-void Sender::byzance_callback_tx_failed(uint8_t type, bool device_dead, int16_t device_short_id){
+
+	SENDER("SENDER callback TX: 0x%02X, len=%dB\n", src_short_id, data_len);
+	add_msg_convertor(data, &msg);
+
+
+	_byzance_callback_tx_finished.call(&msg);
+}
+
+
+// Fce je volana z PLUS vrtvy.
+void Sender::sender_callback_overflow(uint8_t type){
+	_byzance_callback_overflow.call(type);
+}
+
+// Fce je volana z PLUS vrtvy, chyby ovlivnuji err cntr daneho device. Az nabyde cntr dane hodnoty, vola se err callback ze senderu.
+void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_t dest_short_id){
 #if defined(TARGET_BYZANCE_YODAG2)
 		unsigned char cnt;
 
 		// Povazuje spodni vrstva device za mrtvy? Podle toho pridam na citaci.
-		_p_dev_list->increase_timeout_cnt(device_short_id, device_dead == true ? 3 : 1);
+		_p_dev_list->increase_timeout_cnt(dest_short_id, 2);
 
 		// Vyctu hodnotu timeout citace.
-		_p_dev_list->get_timeout_cnt(&cnt, device_short_id);
+		_p_dev_list->get_timeout_cnt(&cnt, dest_short_id);
 
 		// Neprokrocil jsem uz hranici, kdy je device dead?
-		_p_dev_list->get_timeout_cnt(&cnt, device_short_id);
+		_p_dev_list->get_timeout_cnt(&cnt, dest_short_id);
 		if (cnt > SENDER_TIMEOUT_LIMIT){
-			_p_dev_list->set_state(device_short_id, STATE_DEAD);
+			_p_dev_list->set_state(dest_short_id, STATE_DEAD);
 		}else{
-			_p_dev_list->set_state(device_short_id, STATE_TIMEOUT);
+			_p_dev_list->set_state(dest_short_id, STATE_TIMEOUT);
 		}
 #endif
 }
 
 #if defined(TARGET_BYZANCE_YODAG2)
-void Sender::byzance_callback_new_device_found(char* param){
+// Fce je volana z PLUS vrtvy.
+void Sender::sender_callback_new_device_found(char* param){
 		_byzance_callback_new_device_found.call(param);
 	}
 #else
-void Sender::byzance_callback_connection_change(int16_t param){
+void Sender::sender_callback_connection_change(int16_t param){
 		_byzance_callback_connection_change.call(param);
 	}
 
-void Sender::byzance_callback_binary_transfered(uint8_t value, uint32_t size){
+void Sender::sender_callback_binary_transfered(uint8_t value, uint32_t size){
 	SENDER("********************************************\n");
 	SENDER("thread SENDER\n");
 	SENDER("stack size = %d\n", _thread_sender->stack_size());

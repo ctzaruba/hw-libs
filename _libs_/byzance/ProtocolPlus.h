@@ -44,18 +44,6 @@
 #endif
 */
 
-// Struktura pro prenos binarky na DEVICE
-/*
-typedef struct BinDevStruct{
-	uint32_t 							uiRewrite;
-	uint8_t 							pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + PROT_BASE_RX_MAX_LENGTH + 10];	// Pagesize + velikost Rx bufferu + rezerva
-	uint8_t 							pcPageTemp[PROT_BASE_RX_MAX_LENGTH + 10];
-	uint32_t							uiOffset;
-	uint32_t							uiAllSize;
-	Callback<void(uint8_t, uint32_t)> 	_sender_callback_binary_transfered;
-	uint8_t 							transfer_in_progress;
-	int32_t								last_data_rewrite_time;
-}BinDevStructTypeDef;*/
 
 
 // Struktura pro prenos binarky na YODA
@@ -64,30 +52,6 @@ typedef struct BinYodaStruct{
 	bool								updated_failed;			// jestli update v prubehu selhal, zapisu true
 }BinYodaStructTypeDef;
 
-
-// Struktura pro vymenu ID zarizei
-/*typedef struct IDStruct{
-	uint32_t							uiRepeatCntr;
-	int8_t 								ucLastState;
-	int32_t								lTime;
-	int32_t								lTimeEnum;
-	int32_t 							lTimeTempShortId;
-	uint8_t 							pcID[45];
-	int16_t								sShortID;
-	volatile uint8_t					temp_short_id_valid;
-	volatile uint8_t					ucExchangeComplete;
-	volatile uint8_t					uc_yoda_send_last_msg;
-	volatile uint8_t					uc_yoda_nechci_enumeraci;
-
-	volatile uint8_t					uc_device_part;
-	volatile uint8_t					uc_yoda_part;
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	Callback<void(char*)> 				_sender_callback_new_device_found;
-#else
-	Callback<void(int16_t)> 			_sender_callback_connection_change;
-#endif
-}IDStructTypeDef;*/
 
 
 
@@ -101,7 +65,7 @@ typedef union TransferHeadStruct{
 
 
 
-// Hlavni union v ramci teto vrstvy.
+// Hlavni union v ramci teto vrstvy - ten se prenasi po sbernici.
 typedef union TransferAllStruct{
     struct {
     	uint32_t bCRC:             		8;				// CRC soucet - // fixme musi byt prvni, aby byl prvni v all poli
@@ -191,16 +155,16 @@ protected:
 	W 										*_bus = NULL;
 	ItfEnum_TypeDef							_my_itf;
 
-    Callback<void(PureRxDataStructTypeDef * )> 				_sender_callback_rx_finished;
-    Callback<void(void)> 					_sender_callback_tx_finished;
-    Callback<void(uint8_t)> 				_sender_callback_overflow;
-    Callback<void(uint8_t, bool, int16_t)> 	_sender_callback_tx_failed;
+    Callback<void(uint8_t *, uint16_t, int16_t)> 			_sender_callback_rx_finished;	// Callback pro MSG zpravy ze Senderu.
+    Callback<void(uint8_t *, uint16_t, int16_t)>			_sender_callback_tx_finished;	// Callback pro MSG zpravy ze Senderu.
+    Callback<void(uint8_t)> 								_sender_callback_overflow;		// Callback na preteceni bufferu v nizsich vrve.
+    Callback<void(uint8_t *, uint16_t, int16_t)> 			_sender_callback_tx_failed;		// Callback pro MSG zpravy ze Senderu.
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	Callback<void(char*)> 					_sender_callback_new_device_found;
+	Callback<void(char*)> 									_sender_callback_new_device_found;
 #else
-	Callback<void(int16_t)> 				_sender_callback_connection_change;
-	Callback<void(uint8_t, uint32_t)> 		_sender_callback_binary_transfered;
+	Callback<void(int16_t)> 								_sender_callback_connection_change;
+	Callback<void(uint8_t, uint32_t)> 						_sender_callback_binary_transfered;
 #endif
 
 /////////////////////////////////////////////////////
@@ -209,6 +173,8 @@ protected:
     TransferAllStructTypeDef		plus_transfer;
     ENUM_PLUS_STATES				plus_state;
     Timer							plus_timer;
+    uint8_t							plus_repeat_cntr;
+
 
     bool							plus_send;
     int16_t							plus_send_short_id;
@@ -269,10 +235,12 @@ public:
 		bin_state = BIN_STATE_NONE;
 
 
+		// Pripojim zde definovane posluchace (plus_core_callback_xxx) na udalosti z BASE vrstvy.
 		_bus->attach_base_callback_tx_finished(this, &ProtocolPlus::plus_core_callback_tx_finished);
 		_bus->attach_base_callback_rx_finished(this, &ProtocolPlus::plus_core_callback_rx_finished);
 		_bus->attach_base_callback_overflow(this, &ProtocolPlus::plus_core_callback_overflow);
 		_bus->attach_base_callback_tx_failed(this, &ProtocolPlus::plus_core_callback_tx_failed);
+
 	};
 
 
@@ -317,7 +285,11 @@ public:
 
 
 
-	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){
+	int16_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){
+		if(plus_state != PLUS_STATE_READY){
+			return 1;
+		}
+		plus_state = PLUS_STATE_BUSY_TX;
 
 
 		// Hodim enum. data do struktury plusove vrstvy
@@ -326,31 +298,12 @@ public:
 		plus_transfer.item.bLen = ulLength + PROT_PLUS_PCKT_HEAD_LEN;;
 		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
 
+		plus_repeat_cntr = 0;
 
 		// Odeslu to ven z Device
 		plus_add_sending_front(&plus_transfer, usShortID, true, true);
 
-
-
-		// Vygeneruju si nahodny cas a pockam.
-		/*uint32_t pom = (rand() % 32);
-		Thread::wait(pom);
-
-		// Pozor, vymena lEnumTime za lRxTout.
-#if defined(TARGET_BYZANCE_YODAG2)
-		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > ((int32_t)INTEREFACE_FREE_TIME + 20);
-#else
-		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)INTEREFACE_FREE_TIME;
-#endif
-
-		if(pom_time == 0){
-			PROT_PLUS("PLUS: linka obsazena (%d, %d)\n", _bus->template _protocol->get_timeout_ms(), _bus->template _protocol->_tout->lRxLast);
-			return 1;
-		}
-
-
-		PROT_PLUS("[ProtocolPlus: send_data] len=%dB, dest_short_id=0x%04X\n", ulLength, usShortID);
-		return _bus->send_data(pucData, ulLength, usShortID, TYPE_USER_DATA);*/
+		return 0;
 	}
 
 
@@ -365,23 +318,6 @@ public:
 
 
 
-
-  /*  uint8_t * get_received_data(void){
-    	return _bus->_protocol->get_rx_data();
-    }
-
-    uint32_t get_received_data_len(void){
-    	return _bus->_protocol->get_rx_data_len();
-    }
-
-
-	bool get_rx_flag(void){
-		return _bus->_protocol->get_rx_flag();
-	}
-
-    void clear_received_flag(void){
-    	_bus->_protocol->clear_rx_flag();
-    }*/
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint32_t get_update_status(void){
@@ -463,50 +399,13 @@ public:
 
 
 
-
-	void core_callback_overflow(void){
-		PROT_PLUS("   [core_callback_overflow] spolecny callback pro vsechno\n");
-		//_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu
-	}
-
-
-	/*
-	void core_callback_tx_failed(DataTypes ucType, bool device_dead, int16_t device_short_id){
-		PROT_PLUS("   [core_callback_tx_failed]\n");
-
-		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
-		switch (ucType) {
-			// Bezna data, obsluhu necham na uzivateli.
-			case TYPE_USER_DATA:
-				_sender_callback_tx_failed.call(TX_ERR_BASE_LVL, device_dead, device_short_id);
-				break;
-
-			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
-			// Zde konkretne osetrim moznou chybu prenosu.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				binary_transfer_tx_failed(device_short_id);
-				// PROT_PLUS("   [TYPE_BINARY]\n");
-				break;
-
-			case TYPE_EXCHANGE_ID:
-				PROT_PLUS("   [TYPE_EXCHANGE]\n");
-				break;
-
-			default:
-				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
-				break;
-		}
-	}*/
-
-
-
 	// Attach funkce na callbacky nahoru do byzance tridy uz na vytridene udalosti, tj. udalosti zajimave z pohledu byzance tridy.
 	template<typename Tloc>
-	void attach_sender_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef * rx_data)) {
+	void attach_sender_callback_rx_finished(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t src_short_id)){
 		_sender_callback_rx_finished.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_finished(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_sender_callback_tx_finished(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t src_short_id)){
 		_sender_callback_tx_finished.attach(object, member);
 	}
 	template<typename Tloc>
@@ -514,7 +413,7 @@ public:
 		_sender_callback_overflow.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(uint8_t, bool, int16_t)) {
+	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t dest_short_id)) {
 		_sender_callback_tx_failed.attach(object, member);
 	}
 
@@ -553,8 +452,6 @@ public:
 
 		// Mam co odesilat?
 		if(plus_send){
-			//PROT_PLUS("plus_state_machine...\n");
-
 			pom = _bus->template send_data(plus_send_tranfer->all, plus_send_tranfer->item.bLen, plus_send_short_id, plus_send_multiple, plus_send_need_ack);
 			if(pom >= 0){
 				PROT_PLUS_ENUM("Odeslano do base.. TID=%d\n", (int16_t) pom);
@@ -578,10 +475,15 @@ public:
 				}
 
 
+				// Mimo enuemraci se budu pokouset to posilat znovu.
 				plus_send_cntr++;
-				if(plus_send_cntr > 50){
-					PROT_PLUS_ALL("[PLUS] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", plus_send_cntr)
+				if(plus_send_cntr > 250){
+					// toto _sender_callback_tx_failed.call()
+					_sender_callback_tx_failed.call(plus_send_tranfer->item.data, (uint16_t)plus_send_tranfer->item.bLen, plus_send_short_id);
+
+					PROT_PLUS_ALL("[PLUS] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", plus_send_cntr);
 					plus_send = false;
+					plus_state = PLUS_STATE_READY;
 				}
 			}
 
@@ -591,9 +493,8 @@ public:
 
 
 	uint8_t plus_add_sending_front(TransferAllStructTypeDef * trans_data, int16_t dest_id, bool multiple = false, bool need_ack = true){
-
 		PROT_PLUS("plus_add_sending_front: entered\n")
-		plus_send = true;
+		plus_send = true;	// Chci odesilat data.
 		plus_send_short_id = dest_id;
 		plus_send_tranfer = trans_data;
 		plus_send_cntr = 0;
@@ -606,7 +507,7 @@ public:
 
 
 
-
+	// Fce je volana z BASE vrtvy.
 	void plus_core_callback_tx_finished(const PureTxDataStructTypeDef * tx_data){
 		PROT_PLUS("[PLUS] ***plus_core_callback_TX_finished***\n");
 		PROT_PLUS("[PLUS] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", tx_data->data_len, tx_data->dest_short_id, tx_data->transaction_id);
@@ -617,7 +518,9 @@ public:
 		// Vytahnu si typ dat a podle toho pokracuju dal.
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
-
+				PROT_PLUS("[PLUS] PLUS_TYPE_USER - Tx Finished\n");
+				plus_state = PLUS_STATE_READY;
+				_sender_callback_tx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, tx_data->dest_short_id);	// Zavolam callback nahoru
 
 				break;
 			case PLUS_TYPE_ENUM:
@@ -660,6 +563,7 @@ public:
 
 
 
+	// Fce je volana z BASE vrtvy.
 	void plus_core_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
 		PROT_PLUS("[PLUS] ***plus_callback_RX_finished***\n");
 		PROT_PLUS("[PLUS] PureRxData: :len=%dB, src_id=0x%03X, picked=%d, time=%d\n", rx_data->data_buff_filled, rx_data->src_short_id, rx_data->picked_up, rx_data->time);
@@ -673,7 +577,7 @@ public:
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
 				PROT_PLUS("[PLUS] PLUS_TYPE_USER - volam sender\n");
-				_sender_callback_rx_finished.call(rx_data);
+				_sender_callback_rx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, rx_data->src_short_id);	// Zavolam callback nahoru.
 
 				plus_state = PLUS_STATE_READY;
 				break;
@@ -691,11 +595,55 @@ public:
 		rx_data->picked_up = PICKED_UP_STATES_DATA_PICKED;
 	}
 
+
+	// Fce je volana z BASE vrtvy.
 	void plus_core_callback_overflow(void){
-		PROT_PLUS("[plus_callback_overflow] \n");
+		// Toto by se nemelo nikdy stat, ptz kazdy rxFinished callback data hnedka vyzvedne, zpracuje a vymaze flag.
+		PROT_PLUS_ALL("[PLUS] overflow: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n");
+		_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu (BASE/PLUS).
 	}
+
+
+
+	// Fce je volana z BASE vrtvy.
 	void plus_core_callback_tx_failed(const PureTxDataStructTypeDef * tx_data){
-		PROT_PLUS("[plus_callback_TX_failed] \n");
+		PROT_PLUS("[PLUS] ***plus_core_callback_TX_ FAILED***\n");
+		PROT_PLUS("[PLUS] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", tx_data->data_len, tx_data->dest_short_id, tx_data->transaction_id);
+
+		TransferAllStructTypeDef * loc = (TransferAllStructTypeDef *)tx_data->data;
+		PROT_PLUS("[PLUS] TransferAll: crc=0x%02X, len=%d, type=%dB\n", loc->item.bCRC, loc->item.bLen, loc->item.bType);
+
+
+
+
+		if(plus_repeat_cntr < 3){
+			plus_add_sending_front(plus_send_tranfer, plus_send_short_id, plus_send_multiple, plus_send_need_ack);
+				PROT_PLUS("\n\nOPAKUJI CELOU TRANSAKCI ZNOVU (%d)\n\n\n", plus_repeat_cntr);
+				plus_repeat_cntr++;
+				return;
+		}
+
+
+		// Vytahnu si typ dat a podle toho pokracuju dal.
+		switch(loc->item.bType){
+			case PLUS_TYPE_USER:
+				PROT_PLUS("[PLUS] PLUS_TYPE_USER - volam sender\n");
+				plus_state = PLUS_STATE_READY;
+				_sender_callback_tx_failed.call(loc->item.data, loc->item.bLen, tx_data->dest_short_id);
+				break;
+			case PLUS_TYPE_ENUM:
+				PROT_PLUS("[PLUS] PLUS_TYPE_ENUM - ERROR, todo.. \n");
+				// todo dopsat obsluhu
+				break;
+			case PLUS_TYPE_BIN:
+				PROT_PLUS("[PLUS] PLUS_TYPE_BIN - ERROR, todo.. \n");
+				// todo dopsat obsluhu
+				break;
+			default:
+				PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
+		}
+
+		plus_state = PLUS_STATE_READY;
 	}
 
 
@@ -1013,6 +961,7 @@ public:
 
 				PROT_PLUS("[DEV] Exchange ID FINISHED, DEVICE NEW SHORT ID=0x%03X\n",  _bus->get_base()->get_my_short_id());
 				PROT_PLUS("[DEV]    >>> ENUEMRACE USPESNE UKONCENA.\n");
+				_sender_callback_connection_change.call(_bus->get_base()->get_my_short_id());
 				enum_state = ENUM_STATE_FINISHED;
 				plus_state = PLUS_STATE_READY;
 				break;
@@ -1056,7 +1005,6 @@ public:
 
 	inline void bin_state_machine(void){
 #if defined(TARGET_BYZANCE_YODAG2)
-
 		if(bin_state == BIN_STATE_NONE){
 			return;
 		}
@@ -1117,7 +1065,7 @@ public:
 
 	void plus_bin_callback_tx_finished(BinaryStructTypeDef * outcomming_data){
 #if defined(TARGET_BYZANCE_YODAG2)
-		// Do Yody prislo potvrzeni na posledni odeslany bali kdat binarky.
+		// Do Yody prislo potvrzeni na posledni odeslany balik dat binarky.
 		if(bin_state == BIN_STATE_LAST){
 			bin_state = BIN_STATE_NONE;
 			plus_state = PLUS_STATE_READY;
@@ -1171,25 +1119,9 @@ public:
 			bin_state = BIN_STATE_LAST;
 			plus_state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
 
-			binary_transfer_finished(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
+			_sender_callback_binary_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
 		}
 #endif
-	}
-
-	/**
-	 * Funkce pro ukonceni prepisu binarky do pameti device. prepise posledni cast z ram do flash a udela restart.
-	 * Yoda toto nevyuziva.
-	 * @param Pointer na strukturu s daty k prenosu binarky.
-	 */
-	void binary_transfer_finished(uint8_t binary_type, uint32_t size){
-
-
-#if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
-		PROT_PLUS_BIN("_sender_callback_binary_transfered - ted ho zavolam.. \n");
-
-		_sender_callback_binary_transfered.call(binary_type, size);
-#endif
-
 	}
 
 
