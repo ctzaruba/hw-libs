@@ -563,11 +563,14 @@ class ProtocolBase {
 					BUSDBG("[RX] BASE_STATE_BUSY_RX.\n");
 
 					// Uz jsem ve stavu, ze prijmam a proto beru jen pckty se zajimavym SRC ID.
-					if((_transaction_struct->state == BASE_STATE_BUSY_RX) && (_transaction_struct->rx_data_work->src_short_id != get_pckt_src_id(loc_rx_pckt))){
+					/*if((_transaction_struct->state == BASE_STATE_BUSY_RX) && (_transaction_struct->rx_data_work->src_short_id != get_pckt_src_id(loc_rx_pckt))){
+						BUSDBG("[RX] Neplatne SRC ID, get=0x%03X, ocekavano=0x%03X.\n", get_pckt_src_id(loc_rx_pckt), _transaction_struct->rx_data_work->src_short_id);
+						continue;
+					}*/
+					if(( get_pckt_cntr(loc_rx_pckt) != 0) && (_transaction_struct->rx_data_work->src_short_id != get_pckt_src_id(loc_rx_pckt))){
 						BUSDBG("[RX] Neplatne SRC ID, get=0x%03X, ocekavano=0x%03X.\n", get_pckt_src_id(loc_rx_pckt), _transaction_struct->rx_data_work->src_short_id);
 						continue;
 					}
-
 
 					// Jsem ready a je toto PRVNI packet? Pak zahajim prijem.
 					int16_t iPom = get_pckt_cntr(loc_rx_pckt);
@@ -781,22 +784,8 @@ class ProtocolBase {
 
 
 
-
-
-	/*****************************************************************************************************************
-	/*****************************************************************************************************************
-	/*****************************************************************************************************************
-	/*****************************************************************************************************************
-	/**** DOLE STARE VECI
-	/*****************************************************************************************************************
-	/*****************************************************************************************************************
-	/*****************************************************************************************************************
-	/*****************************************************************************************************************
-
-
-
-		/**
-		 * Pri zpracovani noveho packetu se divam, jestli se mi jeho datovou cast povede ulozit do rx bufferu.
+		/*
+ 		 * Pri zpracovani noveho packetu se divam, jestli se mi jeho datovou cast povede ulozit do rx bufferu.
 		 * Zejmena pro dlouha data to znamena prepinat BuffA/BuffB a o beznych dat je zde kontrola na preteceni rxbufferu.
 		 */
 		/*void inline state_machine_rx_manage_buffers(void){
