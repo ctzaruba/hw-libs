@@ -15,8 +15,8 @@
 #include "ExtMem.h"
 
 
-#define		MQTT_BUFF_ADD_REPEAT	(6)		// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
-#define		SENDER_TIMEOUT_LIMIT	(8)	// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
+#define		MQTT_BUFF_ADD_REPEAT	(32)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
+#define		SENDER_TIMEOUT_LIMIT	(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
 class SerialProtocol;
@@ -72,6 +72,7 @@ class Sender{
 		void sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_t dest_short_id);
 #if defined(TARGET_BYZANCE_YODAG2)
 		void sender_callback_new_device_found(char* param);
+		void sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN_TYPE bin_type);
 #else
 		void sender_callback_connection_change(int16_t param);
 		void sender_callback_binary_transfered(uint8_t value, uint32_t size);
@@ -129,8 +130,8 @@ protected:
 
 
 		void buffer_processing(void);
-		void add_msg_convertor(uint8_t * data, message_struct * msg);
-		void add_msg_helper(message_struct * msg, int16_t device_short_id);
+		void add_rx_msg_convertor(uint8_t * data, message_struct * msg);
+		void add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
 
 };
 

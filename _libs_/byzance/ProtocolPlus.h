@@ -162,9 +162,10 @@ protected:
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	Callback<void(char*)> 									_sender_callback_new_device_found;
+	Callback<void(uint32_t, int16_t, BIN_TYPE)> 			_sender_callback_bin_failed;			// Prenos binarky selhal.
 #else
 	Callback<void(int16_t)> 								_sender_callback_connection_change;
-	Callback<void(uint8_t, uint32_t)> 						_sender_callback_binary_transfered;
+	Callback<void(uint8_t, uint32_t)> 						_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
 #endif
 
 /////////////////////////////////////////////////////
@@ -199,6 +200,7 @@ protected:
     int16_t							bin_block_size;
     int16_t							bin_block_cntr;
     int16_t							bin_wait_for_base;
+    int16_t							bin_block_err_cntr;		// Pocitadlo TxFailed volani od Base vrstvy.
 
     //device
     uint16_t						bin_dev_page_rewrite;
@@ -361,6 +363,14 @@ public:
 	void attach_sender_callback_new_device_found(Tloc *object, void (Tloc::*member)(char *)) {
 		_sender_callback_new_device_found.attach(object, member);
 	}
+
+	template<typename Tloc>
+	void attach_sender_callback_bin_failed(Tloc *object, void (Tloc::*member)(uint32_t, int16_t, BIN_TYPE)) {
+		_sender_callback_bin_failed.attach(object, member);
+	}
+
+
+
 #else
 	template<typename Tloc>
 	void attach_sender_callback_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
@@ -370,7 +380,7 @@ public:
 
 	template<typename Tloc>
 	void attach_sender_callback_binary_transfered(Tloc *object, void (Tloc::*member)(uint8_t, uint32_t)) {
-		_sender_callback_binary_transfered.attach(object, member);
+		_sender_callback_bin_transfered.attach(object, member);
 	}
 #endif
 
@@ -480,19 +490,19 @@ public:
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
 				PROT_PLUS("[PLUS] PLUS_TYPE_USER - Tx Finished\n");
-				plus_state = PLUS_STATE_READY;
-				_sender_callback_tx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, tx_data->dest_short_id);	// Zavolam callback nahoru
 
+				_sender_callback_tx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, tx_data->dest_short_id);	// Zavolam callback nahoru
+				plus_state = PLUS_STATE_READY;
 				break;
 			case PLUS_TYPE_ENUM:
 
 #if defined(TARGET_BYZANCE_YODAG2)
 				if(((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_4){
-					_sender_callback_new_device_found.call((char *)enum_data.full_id)
-					PROT_PLUS("[PLUS] Zavola callback new_device_found: %s\n", (char *) enum_data.full_id);
-					plus_state = PLUS_STATE_READY;
-
+					PROT_PLUS("[PLUS] Volam callback new_device_found: %s\n", (char *) enum_data.full_id);
 					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id , STATE_ENUMERATED);				// Aktualizovat stav zarizeni.
+
+					_sender_callback_new_device_found.call((char *)enum_data.full_id);
+					plus_state = PLUS_STATE_READY;
 
 				// Zakazana enuemrace
 				}else if((((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_2) && (enum_state == ENUM_STATE_FINISHED)){
@@ -590,6 +600,7 @@ public:
 				// Base vrstva dokoncila prenos balicku, sice s chybou, ale bin_block_cntr neinkrementuju a
 				// proto se posle zase stejny balicek.
 				bin_wait_for_base = false;
+				bin_block_err_cntr++;			// Inkrementuju si pocitadlo chyb.
 				break;
 
 			case PLUS_TYPE_ENUM:
@@ -945,7 +956,8 @@ public:
 			}
 		} else if ((incomming_data->item.type == ENUM_PCKT_TYPE_REPEAT)){
 			PROT_PLUS_ENUM("[ENUM] ****** ENUM_PCKT_TYPE_REPEAT ******\n\n");
-			enum_state = ENUM_STATE_STARTUP;	// Odstartuju novou enumeraci.
+			enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
+			_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 		} else{
 			PROT_PLUS_ALL("[ENUM] ERROR - unknown type\n\n");
 		}
@@ -995,10 +1007,11 @@ public:
 
 		if(bin_state == BIN_STATE_START){
 			plus_state = PLUS_STATE_BUSY_TX;
-			bin_state = BIN_STATE_PROGRESS;	// Fixme Duplicitni?? Ptz kdyz nastavim bin_state = BIN_STATE_START, udelam i toto.
+			bin_state = BIN_STATE_PROGRESS;		// Fixme Duplicitni?? Ptz kdyz nastavim bin_state = BIN_STATE_START, udelam i toto.
 
 			bin_wait_for_base = false;
-			bin_block_cntr = 0;
+			bin_block_cntr = 0;		// Odesilam od prvniho bloku.
+			bin_block_err_cntr = 0;		// Zacinam presnos snula chybami.
 			bin_block_size = PROT_PLUS_BIN_BLOCK_LEN;
 
 		}
@@ -1009,6 +1022,10 @@ public:
 				return;	// Prozatim cekam.
 			}
 			bin_wait_for_base = true;
+
+			if(bin_block_err_cntr > 3){
+				binary_transfer_tx_failed();
+			}
 
 			uint32_t bin_offset = bin_block_size * bin_block_cntr;
 
@@ -1060,7 +1077,8 @@ public:
 			plus_state = PLUS_STATE_READY;
 		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
 		}else if(bin_state == BIN_STATE_PROGRESS){
-			bin_block_cntr++;	// Prejdi na dalsi balicek.
+			bin_block_cntr++;			// Prejdi na dalsi balicek.
+			bin_block_err_cntr = 0;		// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
 			bin_wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 		}
 #endif
@@ -1090,10 +1108,10 @@ public:
 		if((bin_dev_page_rewrite != (bin_dev_offset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
 			bin_dev_page_rewrite = bin_dev_offset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
-			PROT_PLUS("[binary_transfer_part] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, bin_dev_page_rewrite);
+			PROT_PLUS_BIN("[BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, bin_dev_page_rewrite);
 
 			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-			PROT_PLUS("[binary_transfer_part] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
+			PROT_PLUS_BIN("[BIN] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
 			// Prekopiruju si zbytek bokem
 			memcpy(bin_dev_buffer_temp, (uint8_t*)(bin_dev_buffer + ADDR_FLASH_DEVICE_PAGE_SIZE), bin_dev_offset - ADDR_FLASH_DEVICE_PAGE_SIZE * bin_dev_page_rewrite);
@@ -1103,31 +1121,32 @@ public:
 		}
 
 
-		// Pokud je to posledni blok, ukoncim prenos.
+		// Pokud je to posledni blok, USPESNE ukoncim prenos a zavolam na DEVICE callback.
+		// Callback o uspesnem ukonceni prenosu binarky na Yodovi neni potreba, ptz Homer se pta pravidelne na progress.
 		if((((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1) == bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len)){
 			PROT_PLUS_BIN("[BIN] Prijmul jsme posledni blok binarky.\n");
+			_sender_callback_bin_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
+
 			bin_state = BIN_STATE_LAST;
 			plus_state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
-
-			_sender_callback_binary_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
 		}
 #endif
 	}
 
 
+
 	/**
 	 * Funkce volana odesilatelem binarky (= Yoda) pri selhani prenosu.
 	 */
-	void binary_transfer_tx_failed(const int16_t device_short_id){
-		/*
 #if defined(TARGET_BYZANCE_YODAG2)
-		PROT_PLUS("SELAHANI PRENOSU BINARKY NA YODOVI\n");
+	void binary_transfer_tx_failed(void){
+		PROT_PLUS_BIN("[BIN] Selhani prenosi binarky na Yodovi (dest_id=0x%03X).\n");
+		_sender_callback_bin_failed.call(bin_len, bin_send_short_id, bin_type);
 
-		_p_bin_yoda->updated_failed = true;
-		_p_bin_yoda->updated_dev_short_id = device_short_id;
-#endif
-*/
+		bin_state = BIN_STATE_NONE;
+		plus_state = PLUS_STATE_READY;
 	}
+#endif
 
 
 	/**

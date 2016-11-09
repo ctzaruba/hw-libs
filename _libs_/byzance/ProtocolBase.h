@@ -506,8 +506,6 @@ class ProtocolBase {
 				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
 				if((get_pckt_dest_id(loc_rx_pckt) != *_my_short_id) && (get_pckt_dest_id(loc_rx_pckt) != SHORT_ID_BROADCAST)){
 					BUSDBG("[RX] myID=0x%03X, DestID=0x%03X - tento data pckt neni muj (waitForAck=%d).\n", *_my_short_id, get_pckt_dest_id(loc_rx_pckt), _transaction_struct->wait_for_ack);
-
-					//_transaction_struct->wait_for_ack = false;	// Data nebyla pro me, zahazuju je a necakam na ACK.
 					continue;
 				}
 
@@ -567,14 +565,18 @@ class ProtocolBase {
 						BUSDBG("[RX] Neplatne SRC ID, get=0x%03X, ocekavano=0x%03X.\n", get_pckt_src_id(loc_rx_pckt), _transaction_struct->rx_data_work->src_short_id);
 						continue;
 					}*/
-					if(( get_pckt_cntr(loc_rx_pckt) != 0) && (_transaction_struct->rx_data_work->src_short_id != get_pckt_src_id(loc_rx_pckt))){
+					if((get_pckt_cntr(loc_rx_pckt) != 0) && (_transaction_struct->rx_data_work->src_short_id != get_pckt_src_id(loc_rx_pckt))){
 						BUSDBG("[RX] Neplatne SRC ID, get=0x%03X, ocekavano=0x%03X.\n", get_pckt_src_id(loc_rx_pckt), _transaction_struct->rx_data_work->src_short_id);
 						continue;
 					}
 
 					// Jsem ready a je toto PRVNI packet? Pak zahajim prijem.
 					int16_t iPom = get_pckt_cntr(loc_rx_pckt);
-					if((_transaction_struct->state == BASE_STATE_READY) && (iPom == 0)){
+					//if((_transaction_struct->state == BASE_STATE_READY) && (iPom == 0)){
+					// fixme: zruseni podminky s kontrolou _transaction_struct->state tady a o podminku vyse
+					// zapricini, ze nove prenos dokaze prerusit stavajici prenos.
+					// Kontrolu jsem zrusil, ptz nekdy to zustavala viset ve stavu, ze se nic neposilalo a stejne jsem nebyl ready
+					if(iPom == 0){
 						BUSDBG("[RX] Toto byl PRVNI pckt (pickedup=%d, time=%d, TID=%d).\n", _transaction_struct->rx_data_work->picked_up, _transaction_struct->rx_data_work->time, get_pckt_transaction_id(loc_rx_pckt));
 						_transaction_struct->state = BASE_STATE_BUSY_RX;	// Nastavim si status.
 

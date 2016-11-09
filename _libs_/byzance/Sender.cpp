@@ -73,6 +73,8 @@ Sender::Sender(ExtMem * ext_mem){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
+	_plus_rs485->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
+
 	//_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::byzance_callback_new_device_found);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -92,7 +94,8 @@ void Sender::init(void){
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	//_plus_rs485->exchange_id_force_start();	// Vynutim si enumeraci zarizeni
+	_plus_rs485->plus_enum_force();	// Vynutim si enumeraci zarizeni
+	// FIXME dodelat dodelat dodelat dodelat dodelat dodelat:
 	//_plus_nrf->exchange_id_force_start();
 #endif
 }
@@ -476,7 +479,7 @@ MqttBuffer * Sender::recieved_buffer(void){
 }
 
 
-void Sender::add_msg_convertor(uint8_t * data, message_struct * msg){
+void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 	static char  			topic_name[MQTT_MAX_TOPIC_SIZE];
 	static uint16_t			topic_name_len;
 	static char  			payload[MQTT_MAX_PAYLOAD_SIZE];
@@ -491,7 +494,7 @@ void Sender::add_msg_convertor(uint8_t * data, message_struct * msg){
 }
 
 
-void Sender::add_msg_helper(message_struct * msg, int16_t device_short_id){
+void Sender::add_rx_msg_helper(message_struct * msg, int16_t device_short_id){
 	uint8_t					cntr;
 	uint32_t				buff_size;
 	char 					*full_id;
@@ -567,61 +570,28 @@ else if(_last_bin_interface == ITF_NRF){
 // Fce je volana z PLUS vrtvy - plus vrtsva prenesla pole dat, reprezentujici msg.
 void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
 	static message_struct 	msg;
-	static bool 			ready = true;
 	static string			msg_id;
 
-
-	SENDER("SENDER callback RX: 0x%02X, len=%dB\n", src_short_id, data_len);
-
+	SENDER("[Sender] callback RX: 0x%02X, len=%dB\n", src_short_id, data_len);
 
 
-	if(ready){
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
-		ready = false;
-		//SENDER("[Sender: byzance_callback_rx_finished] rs485==%d\n", _plus_rs485->get_rx_flag());
-		if (true){	//_plus_rs485->get_rx_flag()){
-			add_msg_convertor(data, &msg);
 
+	add_rx_msg_convertor(data, &msg);
+	SENDER("[Sender] topic %s\n", msg.topic.c_str());
+	SENDER("[Sender] payload substring %s\n\n", msg.payload.substr(0, 40).c_str());
+
+
+	// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
+	// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
 #if defined(TARGET_BYZANCE_YODAG2)
-			// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
-			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
-			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
-				SENDER("MSG_ID: vymazano %d\n", _msg_id_list->remove(msg_id));
-			}else{
-				SENDER("MSG_ID: NE-vymazano - nebyl to JSON: %s\n", msg.payload.c_str());
-			}
-#endif
-			// Predam prijatou zpravu do prijimaciho bufferu.
-			add_msg_helper(&msg, src_short_id);
-		}
-		ready = true;
-#endif
-
-
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-	/*	ready = false;
-		//SENDER("[Sender: byzance_callback_rx_finished] nrf==%d\n", _plus_nrf->get_rx_flag());
-		if(_plus_nrf->get_rx_flag()){
-			add_msg_convertor(_plus_nrf->get_received_data(), &msg);
-			_plus_nrf->clear_received_flag();
-
-#if defined(TARGET_BYZANCE_YODAG2)
-			// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
-			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
-			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
-				SENDER("MSG_ID: vymazano %d\n", _msg_id_list->remove(msg_id));
-			}else{
-				SENDER("MSG_ID: NE-vymazano\n");
-			}
-#endif
-			// Predam prijatou zpravu do prijimaciho bufferu.
-			add_msg_helper(&msg, device_short_id);
-		}
-		ready = true;*/
-#endif
+	if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
+		SENDER("[Sender] vymazano MSG ID #%d.\n", _msg_id_list->remove(msg_id));
+	}else{
+		SENDER("[Sender] MSG ID NEbylo vymazano (neni to JSON).\n");
 	}
-
-	SENDER("SENDER: Zavolam callback do byzance: %s\n", msg.topic.c_str());
+#endif
+	// Predam prijatou zpravu do prijimaciho bufferu.
+	add_rx_msg_helper(&msg, src_short_id);
 
 	// Zavolam callback do byzance
 	_byzance_callback_rx_finished.call(&msg);
@@ -632,10 +602,8 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 void Sender::sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
 	static message_struct 	msg;
 
-
-	SENDER("SENDER callback TX: 0x%02X, len=%dB\n", src_short_id, data_len);
-	add_msg_convertor(data, &msg);
-
+	SENDER("[Sender] callback TX: 0x%02X, len=%dB\n", src_short_id, data_len);
+	add_rx_msg_convertor(data, &msg);
 
 	_byzance_callback_tx_finished.call(&msg);
 }
@@ -671,6 +639,15 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_new_device_found(char* param){
 		_byzance_callback_new_device_found.call(param);
+	}
+
+// Fce je volana z PLUS vrtvy.
+void Sender::sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN_TYPE bin_type){
+
+	SENDER("[Sender] TODO bin failed callback\n");
+	SENDER("[Sender] len=%d, short_id=0x%03X, type=%d\n", len, dest_short_id, bin_type);
+
+
 	}
 #else
 void Sender::sender_callback_connection_change(int16_t param){
