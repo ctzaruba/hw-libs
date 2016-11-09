@@ -94,7 +94,7 @@ void Sender::init(void){
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	_plus_rs485->plus_enum_force();	// Vynutim si enumeraci zarizeni
+	_plus_rs485->plus_enum_force(SHORT_ID_BROADCAST);	// Vynutim si enumeraci zarizeni
 	// FIXME dodelat dodelat dodelat dodelat dodelat dodelat:
 	//_plus_nrf->exchange_id_force_start();
 #endif
@@ -144,8 +144,9 @@ void Sender::run(void){
 }
 
 
-void Sender::force_enum(void){
-	_plus_rs485->plus_enum_force();
+void Sender::force_enum(int16_t dest_short_id){
+	_plus_rs485->plus_enum_force(dest_short_id);
+	// todo pridat podporu pro bezdrat
 }
 
 /**

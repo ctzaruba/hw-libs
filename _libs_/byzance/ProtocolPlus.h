@@ -19,7 +19,7 @@
 
 
 
-#define	ID_REPEAT_PERIOD	((int32_t)1500)		// Casova zakladna pro opakovani vymeny ID.
+#define	ID_REPEAT_PERIOD	((int32_t)1800)		// Casova zakladna pro opakovani vymeny ID.
 #define	ID_REPEAT_ATTEMPT	((uint8_t)32)
 
 
@@ -117,9 +117,10 @@ enum ENUM_PLUS_STATES : uint8_t{
 
 // Polzky do promenne type v EnumerationStructTypeDef.
 enum ENUM_PCKT_TYPE : uint8_t{
-	ENUM_PCKT_TYPE_EN = 0, 		// Stav pro beznou enuemraci.
-	ENUM_PCKT_TYPE_DIS,			// Enuemrace je zakazana.
-	ENUM_PCKT_TYPE_REPEAT		// Vynutim si opakovani enumerace.
+	ENUM_PCKT_TYPE_EN = 0, 				// Stav pro beznou enuemraci.
+	ENUM_PCKT_TYPE_DIS,					// Enuemrace je zakazana.
+	ENUM_PCKT_TYPE_REPEAT_BROADCAST,	// Vynutim si opakovani enumerace vsech device najednou.
+	ENUM_PCKT_TYPE_REPEAT_UNICAST		// Vynutim si opakovani enumerace vsech device najednou.
 };
 
 
@@ -424,15 +425,21 @@ public:
 							break;
 
 						case PLUS_TYPE_ENUM:
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 							// Pri ENUMERACI se na cekani a dalsi pokusy vykaslu.
 							// Kvuli enumeracni adrese bych behem cekani chytil pckt CIZI enumerace a zacal bych na ne reagovat a to nesmim.
 							//if(enum_state == ENUM_STATE_PROGRESS){
 							PROT_PLUS_ENUM("Obsazeno.. enumerace, kaslat na to.\n");
+
 							// Zavolam fci pro zrusim enumeracni pokusu a pripraveni se na novy.
 							// Fce enum_state_machine() se o dalsi pokus postara sama.
 							callback_enum_failed();
 							plus_send = false;		// Uz nechci nic posilat.
-
+#else
+							// Cokoliv, co se Yodovi nepovede pri enuemraci poslat, nebudu resit.
+							// Necham Device to zopakovat a bude klid.
+							plus_state = PLUS_STATE_READY;
+#endif
 							//	}
 							break;
 
@@ -508,8 +515,10 @@ public:
 				}else if((((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_2) && (enum_state == ENUM_STATE_FINISHED)){
 					PROT_PLUS("[YODA] >>> ENUMERACE ZAKAZANA - tx finished callback\n");
 					plus_state = PLUS_STATE_READY;
+				// Yoda odeslal jsem prikaz pro opakovanou enumeraci. Prikaz odeslan, zde zpracovani:
+				}else if(((EnumerationStructTypeDef *)loc->item.data)->item.type == ENUM_PCKT_TYPE_REPEAT_UNICAST){
+					plus_state = PLUS_STATE_READY;
 				}
-
 #endif
 				break;
 			case PLUS_TYPE_BIN:
@@ -745,12 +754,26 @@ public:
 
 	/**
 	 * Odstartuje vynucenou enumeraci (jeji opakovani).
+	 * Kdyz na odesilani teto zpravy nevyjde cas (BASE porad obsazena), neresi se to.
+	 * Bude na vyssi vrstve, aby si to zopakovala. Taky tyto prikazy posilam bez ACK.
 	 */
-	void plus_enum_force(void){
+	uint8_t plus_enum_force(int16_t dest_short_id){
 #if defined(TARGET_BYZANCE_YODAG2)
+		// Kdyz je PLUS vrstva obsazena, kaslu na to.
+		if(plus_state != PLUS_STATE_READY){
+			return 1;
+		}
+
+		//enum_state = ENUM_STATE_PROGRESS;  Na yodovi je to nezajimava promenna
+		plus_state = PLUS_STATE_BUSY_TX;	// PLUS vrstva je zaneprazdnena.
+
 		EnumerationStructTypeDef		temp_enum_pckt;
 
-		temp_enum_pckt.item.type = ENUM_PCKT_TYPE_REPEAT;
+		if(dest_short_id == SHORT_ID_BROADCAST){
+			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_REPEAT_BROADCAST;
+		}else{
+			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_REPEAT_UNICAST;
+		}
 		sprintf((char*) temp_enum_pckt.item.full_id, "CHCI_ZNOVA_ENUMEROVAT");
 		temp_enum_pckt.item.short_id = 0;	// Dummy data
 		temp_enum_pckt.item.step 	 = 0;	// Dummy data
@@ -762,8 +785,9 @@ public:
 		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
 
 		// Odeslu to do Device zpatky.
-		plus_add_sending_front(&plus_transfer, SHORT_ID_BROADCAST, false, false);
+		plus_add_sending_front(&plus_transfer, dest_short_id, false, false);
 #endif
+		return 0;
 	}
 
 
@@ -954,8 +978,12 @@ public:
 				PROT_PLUS_ALL("[ENUM] ERROR - unknown step\n\n");
 				break;
 			}
-		} else if ((incomming_data->item.type == ENUM_PCKT_TYPE_REPEAT)){
-			PROT_PLUS_ENUM("[ENUM] ****** ENUM_PCKT_TYPE_REPEAT ******\n\n");
+		} else if ((incomming_data->item.type == ENUM_PCKT_TYPE_REPEAT_BROADCAST)){
+			PROT_PLUS_ENUM("[ENUM] ****** ENUM_PCKT_TYPE_REPEAT_BROADCAST******\n\n");
+			enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
+			_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
+		} if ((incomming_data->item.type == ENUM_PCKT_TYPE_REPEAT_UNICAST)){
+			PROT_PLUS_ENUM("[ENUM] ****** ENUM_PCKT_TYPE_REPEAT_UNICAST ******\n\n");
 			enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
 			_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 		} else{

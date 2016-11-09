@@ -34,7 +34,7 @@ class Sender{
 		void init(void);
 		void run(void);
 
-		void force_enum(void);
+		void force_enum(int16_t dest_short_id);
 		MqttBuffer_Err_TypeDef send_msg(message_struct * msg);
 
 #if defined(TARGET_BYZANCE_YODAG2)
