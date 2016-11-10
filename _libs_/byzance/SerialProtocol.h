@@ -35,7 +35,7 @@ public:
 	ProtocolBase<SerialPckt> 			*_protocol;
 
 
-	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID);
+	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, DeviceStateStructTypeDef * my_id);
 	int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true);
 
 
@@ -44,7 +44,7 @@ public:
 #endif
 
     void state_machine(void);
-    bool is_ready(void);
+    bool is_ready_XXX(void);
     ProtocolBase<SerialPckt> * get_base(void);
 
 

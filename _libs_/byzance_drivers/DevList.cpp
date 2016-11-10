@@ -66,7 +66,7 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 		tmp_dev.short_id	= SHORT_ID_DEV_DEF;
 		tmp_dev.saved		= true;
 		tmp_dev.itf 		= ITF_UNKNOWN;
-		tmp_dev.state		= STATE_UNKNOWN;
+		tmp_dev.state		= DEV_STATE_UNKNOWN;
 		tmp_dev.timeout_cnt = 0;
 		DevList::_list->push_back(tmp_dev);
 
@@ -152,7 +152,7 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 
 	// Nasypu do docasne promenne vychozi hodnoty.
 	tmp_dev.itf			= ITF_UNKNOWN;
-	tmp_dev.state		= STATE_UNKNOWN;
+	tmp_dev.state		= DEV_STATE_UNKNOWN;
 	tmp_dev.timeout_cnt	= 0;
 	tmp_dev.short_id	= -1;
 
@@ -852,7 +852,7 @@ char DevList::save_to_extmem(device_item_struct *dev){
 	tmp_dev.itf 			= ITF_UNKNOWN;
 	tmp_dev.short_id 		= SHORT_ID_DEV_DEF;
 	tmp_dev.saved			= 1;
-	tmp_dev.state			= STATE_UNKNOWN;
+	tmp_dev.state			= DEV_STATE_UNKNOWN;
 	tmp_dev.timeout_cnt 	= 0;
 
 	// alokuje do extmem novou polozku devlistu
@@ -975,25 +975,25 @@ void DevList::print(void){
 		DevList::is_saved(&temp_saved, temp_short_id);
 
 		switch (temp_state) {
-			case STATE_UNKNOWN:
+			case DEV_STATE_UNKNOWN:
 				strcpy(string_state, "UNKNOWN");
 				break;
-			case STATE_DISCONNECTED:
+			case DEV_STATE_DISCONNECTED:
 				strcpy(string_state, "DISCONNECTED");
 				break;
-			case STATE_ALIVE:
+			case DEV_STATE_ALIVE:
 				strcpy(string_state, "ALIVE");
 				break;
-			case STATE_ENUMERATED:
+			case DEV_STATE_ENUMERATED:
 				strcpy(string_state, "ENUMERATED");
 				break;
-			case STATE_TIMEOUT:
+			case DEV_STATE_TIMEOUT:
 				strcpy(string_state, "TIMEOUT");
 				break;
-			case STATE_DEAD:
+			case DEV_STATE_DEAD:
 				strcpy(string_state, "DEAD");
 				break;
-			case STATE_ERROR:
+			case DEV_STATE_ERROR:
 				strcpy(string_state, "ERROR");
 				break;
 			default:

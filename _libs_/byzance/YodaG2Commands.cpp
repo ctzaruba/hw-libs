@@ -233,7 +233,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					ByzanceLogger::info("commands: chyba pri zjisteni device state - %d\n", state);
 					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
 				}
-				if(!((state == STATE_ENUMERATED) || (state == STATE_TIMEOUT))){
+				if(!((state == DEV_STATE_ENUMERATED) || (state == DEV_STATE_TIMEOUT))){
 					ByzanceLogger::info("commands: neplatny device state - %d\n", state);
 					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
 				}
@@ -409,14 +409,17 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			ByzanceLogger::info("commands: device/remove\n");
 
 			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
+			ByzanceLogger::info("removing FullID=\"%s\"\n", full_id);
 			if(DevList::remove_device(full_id, false, true) != DEVLIST_OK){
 				ByzanceLogger::error("commands: remove failed (DevList err)\n");
+				DevList::print();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
-			if((DevList::set_state(full_id, STATE_DISCONNECTED) != DEVLIST_OK)){
+			if((DevList::set_state(full_id, DEV_STATE_DISCONNECTED) != DEVLIST_OK)){
 				ByzanceLogger::error("commands: get state failed (DevList err)\n");
+				DevList::print();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 

@@ -54,7 +54,7 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 			if(!str.empty()){
 				message_struct msg_out;
 				msg_out.payload = str.c_str();
-				msg_out.topic+="command_out/system/restart";
+				msg_out.topic += "command_out/system/restart";
 				json_object_outcomming["status"] = picojson::value("ok");
 
 				ByzanceLogger::info("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());

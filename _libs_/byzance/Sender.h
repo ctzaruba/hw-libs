@@ -19,6 +19,7 @@
 #define		SENDER_TIMEOUT_LIMIT	(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
+
 class SerialProtocol;
 class WirelessProtocol;
 template <class W> class ProtocolPlus;
@@ -42,7 +43,7 @@ class Sender{
 		void exchange_id_force_start(void);
 		uint32_t get_update_status(int16_t * short_id, bool * failed);
 #else
-		int16_t is_connected(void);
+		StateEnum_TypeDef is_connected(void);
 		int16_t get_my_short_id(void);
 #endif
 
@@ -116,7 +117,8 @@ protected:
 		Callback<void(uint8_t, uint32_t)> 			_byzance_callback_binary_transfered;
 #endif
 
-		int16_t										_my_short_id;
+		DeviceStateStructTypeDef					_my_id;
+		//int16_t										_my_short_id;
 		ItfEnum_TypeDef 							_last_bin_interface;
 		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
 		MqttBuffer									* _received_buffer;				// Zprava prijata pres protokol.

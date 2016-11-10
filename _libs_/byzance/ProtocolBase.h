@@ -20,6 +20,7 @@
 #include "ProtocolTimeout.h"
 #include "ProtocolBasePcktBuff.h"
 #include "RTOS.h"
+#include "DevList.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #include "ExtMem.h"
@@ -90,6 +91,16 @@ typedef struct TransactionStruct{
 	ENUM_BASE_STATES		state;						// Rika, jestli odesilam, prijimam a nebo mam volno.
 	bool					do_shorter_wait;			// Iff prenasim za sebou nekolik transakci, je dobre mezi nimi delat kratsi pauzy. Flag rika 'delej kratsi pauzy'.
 }TransactionStructTypeDef;
+
+
+
+typedef struct {
+	   int16_t				my_short_id;	// Short ID daneho zarizeni.
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+	   StateEnum_TypeDef	state;			// Komunikacni stav zarizeni.
+#endif
+} DeviceStateStructTypeDef;
+
 
 
 
@@ -166,19 +177,28 @@ class ProtocolBase {
 		 *
 		 * @param *ps_short_id 	Pointer na Short ID
 		 */
-		void attach_my_short_id(int16_t * my_short_id){
-			if(my_short_id == NULL){
+		void attach_my_short_id(DeviceStateStructTypeDef * my_id){
+			if(my_id == NULL){
 				BUSDBG("[Base] my_short_id: NULL\n");
 			}
-			_my_short_id = my_short_id;								// Prirazeni meho vlastniho Short ID.
+			_my_id = my_id;								// Prirazeni meho vlastniho Short ID.
 		}
 
 		void set_my_short_id(int16_t my_short_id){
-			*_my_short_id = my_short_id;								// Prirazeni meho vlastniho Short ID.
+			_my_id->my_short_id = my_short_id;								// Prirazeni meho vlastniho Short ID.
 		}
 		int16_t get_my_short_id(void){
-			return *_my_short_id;
+			return _my_id->my_short_id;
 		}
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+		void set_my_state(StateEnum_TypeDef my_state){
+			_my_id->state = my_state;								// Prirazeni noveho stavu zarizeni.
+		}
+		StateEnum_TypeDef get_my_state(void){
+			return _my_id->state;
+		}
+#endif
 
 		/**
 		 * Vraci pointer na buffer pcktu, kam ma teplatovane HW rozhrani sypat prijate pckty.
@@ -346,7 +366,7 @@ class ProtocolBase {
 	protected:
 		T 											*_bus = NULL;
 		TransactionStructTypeDef 					*_transaction_struct = NULL;
-		int16_t 									*_my_short_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
+		DeviceStateStructTypeDef 					*_my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
 
 
 
@@ -500,12 +520,12 @@ class ProtocolBase {
 					continue;	// Tento je vadny, pokracuju dalsim.
 				}
 
-				BUSDBG("[RX] PCKT: SrcID=0x%03X, DestID=0x%03X, MyID=0x%03X, PcktCntr=%03d, PcktLen=%d, TID=%d, need ACK=%d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, *_my_short_id, get_pckt_cntr(loc_rx_pckt), get_pckt_length(loc_rx_pckt), get_pckt_transaction_id(loc_rx_pckt), get_pckt_need_ack(loc_rx_pckt));
+				BUSDBG("[RX] PCKT: SrcID=0x%03X, DestID=0x%03X, MyID=0x%03X, PcktCntr=%03d, PcktLen=%d, TID=%d, need ACK=%d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, _my_id->my_short_id, get_pckt_cntr(loc_rx_pckt), get_pckt_length(loc_rx_pckt), get_pckt_transaction_id(loc_rx_pckt), get_pckt_need_ack(loc_rx_pckt));
 
 
 				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
-				if((get_pckt_dest_id(loc_rx_pckt) != *_my_short_id) && (get_pckt_dest_id(loc_rx_pckt) != SHORT_ID_BROADCAST)){
-					BUSDBG("[RX] myID=0x%03X, DestID=0x%03X - tento data pckt neni muj (waitForAck=%d).\n", *_my_short_id, get_pckt_dest_id(loc_rx_pckt), _transaction_struct->wait_for_ack);
+				if((get_pckt_dest_id(loc_rx_pckt) != _my_id->my_short_id) && (get_pckt_dest_id(loc_rx_pckt) != SHORT_ID_BROADCAST)){
+					BUSDBG("[RX] myID=0x%03X, DestID=0x%03X - tento data pckt neni muj (waitForAck=%d).\n", _my_id->my_short_id, get_pckt_dest_id(loc_rx_pckt), _transaction_struct->wait_for_ack);
 					continue;
 				}
 
@@ -616,7 +636,7 @@ class ProtocolBase {
 							// Poslu ACK pokud je vyzadovano.
 							if(get_pckt_need_ack(loc_rx_pckt)){
 								BUSDBG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
-								create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)iPom, 0, _transaction_struct->rx_data_work->transaction_id);
+								create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)iPom, 0, _transaction_struct->rx_data_work->transaction_id);
 							_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 							}
 						}else{
@@ -631,7 +651,7 @@ class ProtocolBase {
 
 					// Poslu ACK pokud je vyzadovano.
 					if(get_pckt_need_ack(loc_rx_pckt)){
-						create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, *(_my_short_id), (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, _transaction_struct->rx_data_work->transaction_id);
+						create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, _transaction_struct->rx_data_work->transaction_id);
 						_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 					}
 
@@ -758,7 +778,7 @@ class ProtocolBase {
 				}
 
 				// Vytvorim dalsi pckt a poslu ho.
-				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, *(_my_short_id), &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, _transaction_struct->tx_data.need_ack, 0, _transaction_struct->tx_data.transaction_id);
+				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, _my_id->my_short_id, &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, _transaction_struct->tx_data.need_ack, 0, _transaction_struct->tx_data.transaction_id);
 				_bus->template	send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 
 				if(_transaction_struct->tx_data.need_ack){

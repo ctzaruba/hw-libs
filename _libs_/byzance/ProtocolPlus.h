@@ -506,7 +506,7 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 				if(((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_4){
 					PROT_PLUS("[PLUS] Volam callback new_device_found: %s\n", (char *) enum_data.full_id);
-					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id , STATE_ENUMERATED);				// Aktualizovat stav zarizeni.
+					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id , DEV_STATE_ENUMERATED);				// Aktualizovat stav zarizeni.
 
 					_sender_callback_new_device_found.call((char *)enum_data.full_id);
 					plus_state = PLUS_STATE_READY;
@@ -811,7 +811,7 @@ public:
 
 					DevList::add_device(&(enum_data.short_id), (char *) incomming_data->item.full_id, false);	// Pridam Device do listu, ulozim jeho short id do prac. struktury.
 					DevList::set_itf(enum_data.short_id, _my_itf);						// Ulozit interface, kde zarizeni komunikuje.
-					DevList::set_state(enum_data.short_id, STATE_ALIVE);				// Aktualizovat stav zarizeni.
+					DevList::set_state(enum_data.short_id, DEV_STATE_ALIVE);				// Aktualizovat stav zarizeni.
 					memcpy(enum_data.full_id, incomming_data->item.full_id, FULL_ID_LENGTH + 1);	// Ulozim si do prac. struktuy jeste full ID
 					PROT_PLUS_ENUM("[ENUM][YODA] Device full ID=%s, short ID=0x%02X, %s\n", (char *)enum_data.full_id, (int16_t)enum_data.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
@@ -969,6 +969,8 @@ public:
 
 				PROT_PLUS("[DEV] Exchange ID FINISHED, DEVICE NEW SHORT ID=0x%03X\n",  _bus->get_base()->get_my_short_id());
 				PROT_PLUS("[DEV]    >>> ENUEMRACE USPESNE UKONCENA.\n");
+
+				_bus->get_base()->set_my_state(DEV_STATE_ENUMERATED);
 				_sender_callback_connection_change.call(_bus->get_base()->get_my_short_id());
 				enum_state = ENUM_STATE_FINISHED;
 				plus_state = PLUS_STATE_READY;
@@ -987,7 +989,7 @@ public:
 			enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
 			_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 		} else{
-			PROT_PLUS_ALL("[ENUM] ERROR - unknown type\n\n");
+			PROT_PLUS_ALL("[ENUM] ERROR - unknown type: %d\n\n", incomming_data->item.step);
 		}
 	}
 

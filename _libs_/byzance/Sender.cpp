@@ -10,13 +10,13 @@ Sender::Sender(ExtMem * ext_mem){
 	_received_buffer = new MqttBuffer();
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	_my_short_id = SHORT_ID_YODA;
+	_my_id.my_short_id = SHORT_ID_YODA;
 	_last_bin_interface = ITF_UNKNOWN;
 	_bus_de = new DigitalIn(Y02);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
 
 	// YODA inicializace
-	_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_short_id);	// Y3 = dir yoda + exp. board
+	_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_id);	// Y3 = dir yoda + exp. board
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 
 	// fixme _base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, (int16_t *)&_my_short_id);
@@ -31,17 +31,19 @@ Sender::Sender(ExtMem * ext_mem){
 
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
-	_my_short_id = SHORT_ID_DEV_DEF;
+	_my_id.my_short_id = SHORT_ID_DEV_DEF;
+	_my_id.state = DEV_STATE_UNKNOWN;
 	_bus_de = new DigitalIn(PB_7);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 	BYZANCE_UNUSED_ARG(ext_mem);
 
     // DEVICE inicializace
-    _base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &_my_short_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
+    _base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &_my_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
     _plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	_my_short_id = SHORT_ID_DEV_DEF;
+	_my_id.my_short_id = SHORT_ID_DEV_DEF;
+	_my_id.state = DEV_STATE_UNKNOWN;
 	BYZANCE_UNUSED_ARG(ext_mem);
 
 	// 16 MHz XTAL / 4 -> 4 MHz clock
@@ -108,7 +110,7 @@ void Sender::init(void){
  */
 void Sender::run(void){
 	while(true){
-		// Zpracovavam zpravy v bufferu a postupne predem k odeslani.
+		// Zpracovavam zpravy v bufferu a postupne predam k odeslani.
 		buffer_processing();
 
 		// Vykonavani cinnosti samotneho protokolu.
@@ -235,26 +237,27 @@ void Sender::exchange_id_force_start(void){
 
 
 #else
-int16_t Sender::is_connected(void){
+StateEnum_TypeDef Sender::is_connected(void){
+	return 	_my_id.state;
 
 
-	switch(_my_short_id){
+/*	switch(_my_id.my_short_id){
 		case SHORT_ID_DEV_DEF:
 			return SHORT_ID_DEV_DEF;
 		case SHORT_ID_DEV_ENUM:
 			return SHORT_ID_DEV_ENUM;
-		/*case SHORT_ID_DEV_DISABLE:
-			return SHORT_ID_DEV_DISABLE;*/
+		case SHORT_ID_DEV_DISABLE:
+			return SHORT_ID_DEV_DISABLE;
 		case SHORT_ID_YODA:
 			return SHORT_ID_YODA;
 		default:
 			return 0;
-	}
+	}*/
 }
 
 int16_t Sender::get_my_short_id(void){
 	// SENDER("[Sender:get_my_short_id] 0x%04X\n", _my_short_id);
-	return _my_short_id;
+	return _my_id.my_short_id;
 }
 #endif
 
@@ -299,14 +302,6 @@ void Sender::buffer_processing(void){
 
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
 #if defined(TARGET_BYZANCE_YODAG2)
-#if SENDER_DBG
-			//DevList::print();
-			//SENDER("[Sender:run] topic=%s\n", msg.topic.c_str());
-#endif
-
-
-
-
 			// Udelam kontrolu duplicit instrukci (Youtrack HW-166)
 			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
 			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
@@ -345,7 +340,7 @@ void Sender::buffer_processing(void){
 
 			// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
 			if((_p_dev_list->get_state(&device_state, device_short_id) != DEVLIST_OK) ||
-					!((device_state == STATE_ENUMERATED) || (device_state == STATE_TIMEOUT))){
+					!((device_state == DEV_STATE_ENUMERATED) || (device_state == DEV_STATE_TIMEOUT))){
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER("[Sender:run] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
@@ -371,6 +366,15 @@ void Sender::buffer_processing(void){
 #endif
 
 			//SENDER("[Sender:run] destination full_id=%s, ITF=%s (%d)\n", device_full_id.c_str(), msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+			SENDER("TOPIC puvodni: \"%s\"\n", msg.topic.c_str());
+			// Useknu prefix full_id_device z topic name
+			msg.topic.assign(msg.topic.substr(FULL_ID_LENGTH + 1, msg.topic.length() - FULL_ID_LENGTH + 1));
+
+			SENDER("TOPIC novy: \"%s\"\n", msg.topic.c_str());
+#endif
 
 			// Prevedu data z msg na pole bytu a jeho delku
 			convert_mqtt_to_protocol(result_data, &result_data_len, msg.topic.c_str(), (uint16_t)msg.topic.size(), msg.payload.c_str(), (uint16_t)msg.payload.size());
@@ -503,17 +507,25 @@ void Sender::add_rx_msg_helper(message_struct * msg, int16_t device_short_id){
 	cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
 
 	// Msg prijmute od Device do Yody se posilaji do Homera, ale v topic name chybi cast s Full ID device.
-/*#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2)
+	SENDER("[Sender] TOPIC prijaty od Device: \"%s\"\n", msg->topic.c_str());
+
+
 	DevList::get_full_id(&full_id, device_short_id);
 	msg->topic.insert(0, full_id);	// Pridam Full ID
 	msg->topic.insert(FULL_ID_LENGTH, 1, '/');						// Doplnim lomitko mezi topicy.
-#endif*/
+	SENDER("[Sender] TOPIC doplneny od full id: \"%s\"\n", msg->topic.c_str());
+#endif
 
 
 	while((_received_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
 		cntr++;
 		SENDER("[Sender:add_msg_helper] buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
 		Thread::wait(1);
+		_received_buffer->size(&buff_size);
+		SENDER("SIZE:  %d/%d\n", buff_size, MQTT_BUFFER_CAPACITY);
+
+
 	}
 	if(cntr == MQTT_BUFF_ADD_REPEAT){
 		SENDER("[Sender:add_msg_helper] msg adding to buffer failed\n");
@@ -578,8 +590,8 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 
 
 	add_rx_msg_convertor(data, &msg);
-	SENDER("[Sender] topic %s\n", msg.topic.c_str());
-	SENDER("[Sender] payload substring %s\n\n", msg.payload.substr(0, 40).c_str());
+	SENDER("[Sender] topic \"%s\"\n", msg.topic.c_str());
+	SENDER("[Sender] payload substring \"%s...\"\n\n", msg.payload.substr(0, 40).c_str());
 
 
 	// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
@@ -629,9 +641,9 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 		// Neprokrocil jsem uz hranici, kdy je device dead?
 		_p_dev_list->get_timeout_cnt(&cnt, dest_short_id);
 		if (cnt > SENDER_TIMEOUT_LIMIT){
-			_p_dev_list->set_state(dest_short_id, STATE_DEAD);
+			_p_dev_list->set_state(dest_short_id, DEV_STATE_DEAD);
 		}else{
-			_p_dev_list->set_state(dest_short_id, STATE_TIMEOUT);
+			_p_dev_list->set_state(dest_short_id, DEV_STATE_TIMEOUT);
 		}
 #endif
 }

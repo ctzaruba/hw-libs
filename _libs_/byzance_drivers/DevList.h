@@ -37,14 +37,13 @@ typedef enum : unsigned char {
 
 // v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
 typedef enum : unsigned char {
-	STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav
-	STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno - Homer si s nim nechce povidat
-	STATE_ALIVE  		= 0x02, // existuje, ale ještě není enumerováno
-	STATE_ENUMERATED	= 0x03,	// je enumerováno a normálně žije
-	STATE_TIMEOUT		= 0x04, // několikrát neodpovědělo, ale ještě není prohlášeno za mrtvé
-	STATE_DEAD			= 0x05, // prohlášeno za mrtvé
-	STATE_ERROR			= 0x06	// error
-
+	DEV_STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav, tj po startu
+	DEV_STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno - Homer si s nim nechce povidat (nebo po startu
+	DEV_STATE_ALIVE  		= 0x02, // existuje, ale ještě není enumerováno
+	DEV_STATE_ENUMERATED	= 0x03,	// je enumerováno a normálně žije
+	DEV_STATE_TIMEOUT		= 0x04, // několikrát neodpovědělo, ale ještě není prohlášeno za mrtvé
+	DEV_STATE_DEAD			= 0x05, // prohlášeno za mrtvé
+	DEV_STATE_ERROR			= 0x06	// error
 } StateEnum_TypeDef;
 
 

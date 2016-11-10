@@ -11,13 +11,13 @@
 	 * @param dir			Direction pin pro prepinani Rx/Tx u RS485.
 	 * @param psMyShortI	Pointer na ShortID daneho zarizeni.
      */
-	SerialProtocol::SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, int16_t * psMyShortID){
+	SerialProtocol::SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, DeviceStateStructTypeDef * my_id){
 		ByzanceLogger::debug("[SerialProtocol] Constructor.\n");
 
 		_protocol 	= new ProtocolBase<SerialPckt>();			// Instance obecne vrstvy protokolu.
     	_spckt		= new SerialPckt(tx, rx, uiBaudrate, dir);				// Vytvoreni HW instance s odesli/prijmi pckt.
     	_protocol->attach_bus(_spckt);										// Do obecneho protokolu pridam HW rozhrani.
-    	_protocol->attach_my_short_id(psMyShortID);							// Prihodim odkaz na Short ID.
+    	_protocol->attach_my_short_id(my_id);							// Prihodim odkaz na Short ID.
     	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	};
 
@@ -48,7 +48,7 @@
 	/**
 	 * Je protokol pripraven k odesilani dat?
 	 */
-    bool SerialProtocol::is_ready(void){
+    bool SerialProtocol::is_ready_XXX(void){
     	//return _protocol->is_ready();
     }
 

@@ -104,13 +104,11 @@ void Byzance::thread_byzance() {
 	while(true) {
 
 		// Zarizeni odpojeno.
-		if((ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DEF) || (ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_ENUM)){
+		if(ByzanceCore::_sender->is_connected() == DEV_STATE_UNKNOWN){
 			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
-
 		// Yoda umyslne odmitl toto zarizeni enumerovat.
-		}else if(ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DISABLE){
+		}else if(ByzanceCore::_sender->is_connected() == DEV_STATE_DISCONNECTED){
 			LedModule::set(LED_ID_SYS, LED_CODE_ENUMERATION_DISABLED);
-
 		// Enumerace normalne probehla.
 		} else{
 			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
