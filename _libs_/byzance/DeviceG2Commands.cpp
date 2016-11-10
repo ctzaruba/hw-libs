@@ -42,6 +42,11 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 			 */
 			message_struct msg_out;
 
+
+
+			// Dopnim status
+			json_object_outcomming["status"] = picojson::value("ok");
+
 			// serializace odpovědi
 			string str = picojson::value(json_object_outcomming).serialize();
 			ByzanceLogger::info("commands: restart response len = %d\n", str.length());
@@ -55,12 +60,13 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 				message_struct msg_out;
 				msg_out.payload = str.c_str();
 				msg_out.topic += "command_out/system/restart";
-				json_object_outcomming["status"] = picojson::value("ok");
 
 				ByzanceLogger::info("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
 
 				// Odeslu odpoved hned, ptz odsud pujdu rovnou do restartu.
 				ByzanceCore::_sender->send_msg(&msg_out);
+			}else{
+				ByzanceLogger::error("Restart cmd: chyba serializace\n");
 			}
 
 			Thread::wait(500);
