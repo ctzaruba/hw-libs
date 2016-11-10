@@ -124,10 +124,20 @@ void Sender::run(void){
 		#endif
 		Thread::wait(1);
 
-	   static  uint32_t k = 0;
+	   static  uint32_t k = 0, rpt = 0;
+	   static  bool ready;
 
 		if((k % 1000) == 0){
-			SENDER("is_ready()=%d\n", _plus_rs485->is_ready());
+			ready =  _plus_rs485->is_ready();
+			SENDER("is_ready()=%d\n", ready);
+			if(ready == 0){
+				rpt++;
+				if(rpt > 3){
+					_plus_rs485->print_ready();
+				}
+			}else{
+				rpt = 0;
+			}
 		}
 		k++;
 
@@ -396,6 +406,8 @@ void Sender::buffer_processing(void){
 					//SENDER("[Sender:run] RS485 busy -> sending will be repeated\n");
 					break;
 #endif
+
+
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 				case ITF_NRF:
 
@@ -591,14 +603,14 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 
 	add_rx_msg_convertor(data, &msg);
 	SENDER("[Sender] topic \"%s\"\n", msg.topic.c_str());
-	SENDER("[Sender] payload substring \"%s...\"\n\n", msg.payload.substr(0, 40).c_str());
+	SENDER("[Sender] payload substring \"%s...\"\n\n", msg.payload.substr(0, 90).c_str());
 
 
 	// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
 	// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
 #if defined(TARGET_BYZANCE_YODAG2)
 	if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
-		SENDER("[Sender] vymazano MSG ID #%d.\n", _msg_id_list->remove(msg_id));
+		SENDER("[Sender] vymazano MSG ID #%d (%s).\n", _msg_id_list->remove(msg_id), msg_id.c_str());
 	}else{
 		SENDER("[Sender] MSG ID NEbylo vymazano (neni to JSON).\n");
 	}

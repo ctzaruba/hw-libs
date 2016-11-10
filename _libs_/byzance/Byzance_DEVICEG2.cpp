@@ -249,6 +249,29 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 		return;
 	}
 
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+
+	BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
+	tmp = 100000;
+	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+		if(pom != HAL_OK){
+			BUSDBG_CB("write_data B error = %d)\n", pom);
+			BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
+			return;
+		}
+
+		BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - bylo to ok\n\n\n");
+		// fixme dat pryc: - konec
+		// fixme dat pryc: - konec
+		// fixme dat pryc: - konec
+		// fixme dat pryc: - konec
+
 
 	// Pokud je to bootloader, pak ho tady hned flashnu.
 	switch(binary_type){

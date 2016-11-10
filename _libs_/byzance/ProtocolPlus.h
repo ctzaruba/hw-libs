@@ -142,7 +142,7 @@ typedef union BinaryStruct{
 		uint32_t 						len;	//
 		uint8_t 						data[PROT_PLUS_BIN_BLOCK_LEN];
 	} item;
-    uint8_t  							all[PROT_PLUS_BIN_BLOCK_LEN + PROT_PLUS_BIN_SUB_HEAD_LEN];	// Velikost data + bin hlavicka
+    uint8_t  							all[PROT_PLUS_BIN_BLOCK_LEN + PROT_PLUS_BIN_SUB_HEAD_LEN];	// Velikost data + bin hlavicka, celkem 460
 }BinaryStructTypeDef;
 
 
@@ -257,6 +257,13 @@ public:
 		}else {
 			return false;
 		}
+	}
+
+	void print_ready(void){
+		PROT_PLUS("[PLUS] plus_state=%d\n", plus_state);
+		PROT_PLUS("[PLUS] bin_state=%d\n", bin_state);
+		PROT_PLUS("[PLUS] enum_state=%d\n", enum_state);
+		PROT_PLUS("[PLUS] base is_ready=%s\n", _bus->get_base()->is_ready() ? "true" : "false");
 	}
 
 
@@ -591,10 +598,10 @@ public:
 				// Pri prenosu USER dat (tj. MQTT zprava) doslo k chybe a cela zprava se nedorucila.
 				// Po nevydarenem odeslani to zkusim jeste znovu a az pak to hlasim nahoru jako chybu.
 				if(plus_repeat_cntr < 3){
+					Thread::wait(TIMEOUT_BUS_IDLE + (rand() % 20));
 					plus_add_sending_front(plus_send_tranfer, plus_send_short_id, plus_send_multiple, plus_send_need_ack);
-					PROT_PLUS("\n\nOPAKUJI CELOU TRANSAKCI ZNOVU (%d)\n\n\n", plus_repeat_cntr);
 					plus_repeat_cntr++;
-					Thread::wait(rand() % 20);
+					PROT_PLUS("\n\nOPAKUJI CELOU TRANSAKCI ZNOVU (%d)\n\n\n", plus_repeat_cntr);
 					return;
 				}
 
@@ -1117,7 +1124,7 @@ public:
 
 	void plus_bin_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 #if  defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		uint32_t arrived_data_len = rx_data->item.bLen;
+		uint32_t arrived_data_len = PROT_PLUS_BIN_BLOCK_LEN;	// Zajima me velikost jen dat. casti, ne cele bin transakce vcetne hlavicky. // rx_data->item.bLen;
 
 
 
@@ -1129,7 +1136,7 @@ public:
 
 
 
-		PROT_PLUS_BIN("[BIN] offset=%d, rewrite=%d, dala_len=%d/%d (now/all),  cntr=%d, type=%d\n", bin_dev_offset, bin_dev_page_rewrite, rx_data->item.bLen, ((BinaryStructTypeDef *)rx_data->item.data)->item.len, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr, ((BinaryStructTypeDef *)rx_data->item.data)->item.type);
+		PROT_PLUS_BIN("[BIN] offset=%d, rewrite=%d, dala_len=%d/%d (pure data now/all),  cntr=%d, type=%d\n", bin_dev_offset, bin_dev_page_rewrite, arrived_data_len, ((BinaryStructTypeDef *)rx_data->item.data)->item.len, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr, ((BinaryStructTypeDef *)rx_data->item.data)->item.type);
 
 		// Prevezmu data a nakopiruju si je do bufferu.
 		memcpy((void*)(bin_dev_buffer + (bin_dev_offset - ADDR_FLASH_DEVICE_PAGE_SIZE * bin_dev_page_rewrite)), ((BinaryStructTypeDef *)rx_data->item.data)->item.data, arrived_data_len);
@@ -1155,7 +1162,14 @@ public:
 		// Callback o uspesnem ukonceni prenosu binarky na Yodovi neni potreba, ptz Homer se pta pravidelne na progress.
 		if((((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1) == bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len)){
 			PROT_PLUS_BIN("[BIN] Prijmul jsme posledni blok binarky.\n");
+
+
+			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			PROT_PLUS_BIN("[BIN] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
+
+
 			_sender_callback_bin_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
+
 
 			bin_state = BIN_STATE_LAST;
 			plus_state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.

@@ -764,7 +764,7 @@ class ProtocolBase {
 						if(timeout == false){
 							return;		// Vyskakuju z funkce.
 						}else{
-							BUSDBG("[TX] Zopakuj vysilani pcktu.\n");
+							BUSDBG("[TX] Zopakuj vysilani pcktu %d/%d.\n", _transaction_struct->tx_data.pckt_repeat_cntr, TIMEOUT_ATTEMPT_CNT);
 
 							// Zvysim pocet opakovani a dole znovu vyslu.
 							_transaction_struct->tx_data.pckt_repeat_cntr++;
