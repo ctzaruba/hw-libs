@@ -23,7 +23,6 @@
 
 #include "error_codes.h"
 
-
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macAddress;
@@ -34,6 +33,7 @@ EthernetInterface 		*Byzance::_eth;
 char					*ByzanceCore::_fullID;
 Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
+ESP8266					*_wifi;
 
 
 void Byzance::init(){
@@ -140,6 +140,13 @@ Byzance_Err_TypeDef Byzance::connect() {
 	} else {
 		ByzanceLogger::debug("byzance: ethernet already existing\n");
 	}
+
+	/*
+	 * WIFI - INIT
+	 *
+	 */
+
+	_wifi->init();
 
 	/*
 	 * ETHERNET - CONNECT

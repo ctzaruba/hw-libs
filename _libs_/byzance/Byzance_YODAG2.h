@@ -29,6 +29,7 @@
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
+#include "ESP8266.h"
 
 /*
  * vypíše příchozí nebo odchozí json do konzole
@@ -86,6 +87,7 @@ class Byzance {
     static ExtMem				*_ext_mem;
     static IntMem				*_int_mem;
     static EthernetInterface	*_eth;
+    static ESP8266				*_wifi;
 
     static uint32_t get_stack_size(void);
     static uint32_t get_free_stack(void);
