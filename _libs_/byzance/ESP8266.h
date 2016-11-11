@@ -23,18 +23,24 @@ public:
 	static uint32_t get_free_stack(void);
 	static uint32_t get_used_stack(void);
 	static uint32_t get_max_stack(void);
+
+	static char read(char* buffer, uint32_t len);
+	static char write(char* buffer, uint32_t len);
+	static char command(char* buffer, uint32_t len);
    
 protected:
 
 	/*
 	 * Thread pointers
 	 */
-	static Thread *_thread_communication;
+	static Thread	*_thread_communication;
 
-	 /*
-	  * Thread functions
-	  */
-	 static void thread_communication();
+	/*
+	 * Thread functions
+	 */
+	static void thread_communication();
+
+	static void wifi_received_char();
 
 private:
     

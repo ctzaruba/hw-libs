@@ -7,11 +7,58 @@
  */
 Thread *ESP8266::_thread_communication;
 
+// Seriovka pro wifinu
+Serial wifi(WIFI_TX, WIFI_RX);
+
+DigitalOut pinRst(WIFI_RST);
+DigitalOut pinGP0(WIFI_GPIO0);
+
+// prichozi znak zachyceny v interruptu Rx wifi seriovky
+char 			c = 0;
+
+/*
+ * TODO: mely by to byt v budoucnu jenom staticke pointery, aby se nepocitaly do stacku
+ */
+string	prichozi_data;
+list<string>	prichozi_buffer;
+char posledni[4];
+
+/*
+ * serial RX interrupt callback
+ */
+void ESP8266::wifi_received_char() {
+
+	c = wifi.getc();
+
+	// uklada si posledni 4 znaky
+	posledni[3] = posledni[2];
+	posledni[2] = posledni[1];
+	posledni[1] = posledni[0];
+	posledni[0] = c;
+
+	// posledni znaky byly \r\n\r\n = konec http requestu
+	// data se useknou jako nova zprava a pridaji do bufferu ke zpracovani
+	if((posledni[0]==0x0a) && (posledni[1]==0x0d) && (posledni[2]==0x0a) && (posledni[3]==0x0d)){
+		// pridavame na zacatek, odebirat budeme z konce
+		prichozi_buffer.push_front(prichozi_data);
+		prichozi_data.clear();
+	} else {
+		prichozi_data+=c;
+	}
+}
+
 void ESP8266::init(int baud){
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	ESP8266::_thread_communication	= new Thread(osPriorityLow, 1024);
+	ESP8266::_thread_communication	= new Thread(osPriorityRealtime, 2048);
+
+	wifi.baud(115200);
+	wifi.attach(&ESP8266::wifi_received_char, Serial::RxIrq);
+
+	pinGP0 = 1;
+	pinRst = 1;
+
 }
 
 void ESP8266::run(){
@@ -24,10 +71,50 @@ void ESP8266::stop() {
 
 void ESP8266::thread_communication() {
 
-	while(true){
-		ByzanceLogger::debug("wifi: running\n");
-		wait_ms(1000);
+	string tmp;
+	int i;
+
+	while(1){
+
+		if(prichozi_buffer.size()){
+			ByzanceLogger::debug("wifi: mame nejake data - %d polozek\n", prichozi_buffer.size());
+			/*
+			ByzanceLogger::debug("begin*******************************\n");
+			while(prichozi_buffer.size()){
+				// vyctu si posledni vec
+				tmp = prichozi_buffer.back();
+				ByzanceLogger::debug((const char*)tmp.c_str());
+				// smazu posledni vec
+				prichozi_buffer.pop_back();
+			}
+			ByzanceLogger::debug("end*******************************\n");
+			*/
+		}
+
+        Thread::wait(1000);
+
 	}
+}
+
+char ESP8266::read(char* buffer, uint32_t len){
+	return 0;
+}
+
+char ESP8266::write(char* buffer, uint32_t len){
+	pinGP0 = 0;
+	wifi.printf("Toto jsou data\n");
+	pinGP0 = 1;
+
+	return 0;
+}
+
+char ESP8266::command(char* buffer, uint32_t len){
+
+	pinGP0 = 0;
+	wifi.printf("Toto je prikaz\n");
+	pinGP0 = 1;
+
+	return 0;
 }
 
 uint32_t ESP8266::get_stack_size(void) {
