@@ -24,8 +24,8 @@ public:
 	static uint32_t get_used_stack(void);
 	static uint32_t get_max_stack(void);
 
-	static char read(char* buffer, uint32_t len);
-	static char write(char* buffer, uint32_t len);
+	static uint32_t read(string& data);
+	static uint32_t write(string data);
 	static char command(char* buffer, uint32_t len);
    
 protected:

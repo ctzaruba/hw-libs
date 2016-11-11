@@ -77,7 +77,7 @@ void ESP8266::thread_communication() {
 	while(1){
 
 		if(prichozi_buffer.size()){
-			ByzanceLogger::debug("wifi: mame nejake data - %d polozek\n", prichozi_buffer.size());
+			//ByzanceLogger::debug("wifi: mame nejake data - %d polozek\n", prichozi_buffer.size());
 			/*
 			ByzanceLogger::debug("begin*******************************\n");
 			while(prichozi_buffer.size()){
@@ -96,23 +96,32 @@ void ESP8266::thread_communication() {
 	}
 }
 
-char ESP8266::read(char* buffer, uint32_t len){
-	return 0;
+uint32_t ESP8266::read(string& data){
+
+	if(prichozi_buffer.size()){
+
+		// prectu a smazu posledni polozku z wifi bufferu
+		data = prichozi_buffer.back();
+		prichozi_buffer.pop_back();
+
+		return data.length();
+	} else {
+		return 0;
+	}
+
 }
 
-char ESP8266::write(char* buffer, uint32_t len){
-	pinGP0 = 0;
-	wifi.printf("Toto jsou data\n");
-	pinGP0 = 1;
+uint32_t ESP8266::write(string data){
+
+	ByzanceLogger::debug("posilam do wifiny toto: %s\n", data.c_str());
+	wifi.printf(data.c_str());
 
 	return 0;
 }
 
 char ESP8266::command(char* buffer, uint32_t len){
 
-	pinGP0 = 0;
-	wifi.printf("Toto je prikaz\n");
-	pinGP0 = 1;
+	// TODO: dodelat rozhrani prikazu na ESP
 
 	return 0;
 }
