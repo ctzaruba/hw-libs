@@ -29,7 +29,7 @@
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
-#include "ESP8266.h"
+//#include "ESP8266.h"
 
 /*
  * vypíše příchozí nebo odchozí json do konzole
@@ -49,6 +49,8 @@ class WirelessProtocol;
 
 class EthernetInterface;
 class Sender;
+
+class ESP8266;
 
 
 class Byzance {
@@ -88,6 +90,9 @@ class Byzance {
     static IntMem				*_int_mem;
     static EthernetInterface	*_eth;
     static ESP8266				*_wifi;
+
+    // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
+    static uint32_t				*_netsource;
 
     static uint32_t get_stack_size(void);
     static uint32_t get_free_stack(void);

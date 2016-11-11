@@ -23,6 +23,8 @@
 
 #include "error_codes.h"
 
+#include "ESP8266.h"
+
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macAddress;
@@ -33,8 +35,9 @@ EthernetInterface 		*Byzance::_eth;
 char					*ByzanceCore::_fullID;
 Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
-ESP8266					*_wifi;
+ESP8266					*Byzance::_wifi;
 
+uint32_t				*Byzance::_netsource;
 
 void Byzance::init(){
 	// TODO potom vyhodit,
@@ -131,6 +134,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 	int rc2;
 
 	/*
+	 * Zjisti netsource (odkud budeme primarne tahat internet)
+	 */
+	Byzance::_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &Byzance::_netsource, EXTMEM_SIZEOF_NETSOURCE);
+	ByzanceLogger::debug("byzance: netsource = %d\n", Byzance::_netsource);
+
+	/*
 	 * ETHERNET - CREATE
 	 * tohle by se mělo vytvořit jenom jednou
 	 */
@@ -146,7 +155,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 *
 	 */
 
-	_wifi->init();
+	Byzance::_wifi->init();
+	Byzance::_wifi->run();
 
 	/*
 	 * ETHERNET - CONNECT

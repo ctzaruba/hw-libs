@@ -5,20 +5,36 @@
 
 #include "mbed.h"
 
-/*
 #include "Byzance_YODAG2.h"
 #include "ByzanceLogger.h"
-#include "error_codes.h"
-*/
+#include "extmem_config.h"
+#include "byzance_config.h"
 
 class ESP8266{
 
 public:
 
-	static void	init();
+	static void	init(int baud=115200);
+
+	static void run();
+	static void stop();
+
+	static uint32_t get_stack_size(void);
+	static uint32_t get_free_stack(void);
+	static uint32_t get_used_stack(void);
+	static uint32_t get_max_stack(void);
    
 protected:
 
+	/*
+	 * Thread pointers
+	 */
+	static Thread *_thread_communication;
+
+	 /*
+	  * Thread functions
+	  */
+	 static void thread_communication();
 
 private:
     

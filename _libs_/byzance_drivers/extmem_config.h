@@ -87,10 +87,17 @@ WIFI PASSWORD lenthg
 #define EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP		(uint32_t)4
 
 /*
+ Offset a velikost (v bytech) netsource, tzn. odkud se bude primarne tahat internet
+ muze to byt napr. ethernet, nebo wifina
+ */
+#define EXTMEM_OFFSET_NETSOURCE		(uint32_t)44
+#define EXTMEM_SIZEOF_NETSOURCE		(uint32_t)4
+
+/*
  *
  *
  *
- * mezi adresou 40+4 a adresou 64 budou volne byty pro budouci vyuziti
+ * mezi adresou 44+4 a adresou 64 budou volne byty pro budouci vyuziti
  *
  *
  *
