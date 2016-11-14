@@ -311,6 +311,25 @@ DevList_TypeDef DevList::get_short_id(int16_t * short_id, const char *full_id){
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+DevList_TypeDef DevList::get_short_id_at_index(int16_t * short_id, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(short_id == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*short_id = _list->at(index).short_id;
+	return DEVLIST_OK;
+}
+
+
+
+
 /**
  * Funkce operuje s pointerem na pointer - predavam adresu Full ID primo v dev listu.
  *
@@ -373,6 +392,27 @@ DevList_TypeDef DevList::get_itf(ItfEnum_TypeDef * itf, const int16_t short_id){
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+
+/**
+ * @brief	Determine interface of device
+ * @param	short_id	- short id
+ * @retval
+ */
+DevList_TypeDef DevList::get_itf_at_index(ItfEnum_TypeDef * itf, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(itf == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*itf = _list->at(index).itf;
+	return DEVLIST_OK;
+}
 
 /**
  * @brief	Set interface of device
@@ -464,6 +504,26 @@ DevList_TypeDef DevList::get_state(StateEnum_TypeDef * state, const int16_t shor
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+/**
+ * @brief	Determine interface of connected device
+ * @param	short_id	- short id
+ * @retval
+ */
+DevList_TypeDef DevList::get_state_at_index(StateEnum_TypeDef * state, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(state == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*state = _list->at(index).state;
+	return DEVLIST_OK;
+}
 
 /**
  * @brief	Set state of device
@@ -692,6 +752,31 @@ DevList_TypeDef DevList::is_saved(bool * saved, const int16_t short_id){
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+
+/**
+ * @brief	Check if device is saved in flash memory
+ * @param	short		- device short_id
+ * @retval	true		- is saved
+ * 			false		- is not saved or doesn't exist
+ */
+DevList_TypeDef DevList::is_saved_at_index(bool * saved, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(saved == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*saved = _list->at(index).saved == 1 ? true : false;
+	return DEVLIST_OK;
+}
+
+
+
 /**
  * @brief	Determines full id at given index
  * @param	index		- index of device
@@ -705,7 +790,10 @@ DevList_TypeDef DevList::get_full_id_at_index(char ** full_id, const uint32_t in
 	// pokud je list délky 5, můžu vrátit max index 4
 	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 
-	/*sprintf(*full_id, "pokusny text");	*///
+	if(full_id == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
 	*full_id = _list->at(index).full_id;
 	return DEVLIST_OK;
 }

@@ -94,11 +94,13 @@ class DevList{
 
 		// zjištění full nebo short id
 		static DevList_TypeDef 		get_short_id(int16_t * short_id, const char *full_id);
+		static DevList_TypeDef 		get_short_id_at_index(int16_t * short_id, const uint16_t index);
 		static DevList_TypeDef 		get_full_id(char **full_id, const int16_t short_id);
 
 		// zjištění interface podle full nebo short id
 		static DevList_TypeDef 		get_itf(ItfEnum_TypeDef * itf, const char *full_id);
 		static DevList_TypeDef 		get_itf(ItfEnum_TypeDef * itf, const int16_t short_id);
+		static DevList_TypeDef 		get_itf_at_index(ItfEnum_TypeDef * itf, const uint16_t index);
 
 		// zjištění interface podle full nebo short id
 		static DevList_TypeDef 		set_itf(const char *full_id, const ItfEnum_TypeDef itf);
@@ -107,6 +109,8 @@ class DevList{
 		// zjištění stavu podle full id nebo short id
 		static DevList_TypeDef 		get_state(StateEnum_TypeDef * state, const char *full_id);
 		static DevList_TypeDef 		get_state(StateEnum_TypeDef * state, const int16_t short_id);
+		static DevList_TypeDef 		get_state_at_index(StateEnum_TypeDef * state, const uint16_t index);
+
 
 		// nastavení stavu podle full id nebo short id
 		static DevList_TypeDef		set_state(const char *full_id, const StateEnum_TypeDef state);
@@ -128,6 +132,7 @@ class DevList{
 		// zjištění, jestli je uložený podle full nebo short id
 		static DevList_TypeDef 		is_saved(bool * saved, const char *full_id);
 		static DevList_TypeDef 		is_saved(bool * saved, const int16_t short_id);
+		static DevList_TypeDef 		is_saved_at_index(bool * saved, const uint16_t index);
 
 		static DevList_TypeDef 		get_full_id_at_index(char ** full_id, const uint32_t index);
 
