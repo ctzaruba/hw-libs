@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)11
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)12
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -734,6 +734,8 @@ void set_of_commands(){
 		pc.printf("get_autobackup\n");
 		pc.printf("format_intmem\n");
 		pc.printf("format_extmem\n");
+		pc.printf("set_netsource=[0,1,...]\n");
+		pc.printf("get_netsource\n");
 		pc.printf("get_list\n");
 		pc.printf("restart\n");
 		pc.printf("========================\n");
@@ -946,9 +948,8 @@ void set_of_commands(){
 
 	// get device list counter stored in extmem
 	} else if (strncmp(serialCmd, "get_devlist_counter", 19) == 0) {
-		uint32_t cnt = 0;
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
-		pc.printf("devlist_counter = %d\n", cnt);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		pc.printf("devlist_counter = %d\n", tmp32);
 		pc.printf("========================\n");
 
 	// get device list stored in extmem
@@ -1038,6 +1039,21 @@ void set_of_commands(){
 		pc.printf("\ndone!\n");
 		pc.printf("========================\n");
 
+	} else if (strncmp(serialCmd, "set_netsource=", 14) == 0){
+		strncpy(tmpBuffer, serialCmd+14, (serialCmdLen-14));
+		tmpBuffer[(serialCmdLen-14)] = '\0'; // terminační nula
+		tmp32 = atoi(tmpBuffer);
+		// todo: zmenit nasledujici radek
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
+		pc.printf("netsource=%d\n", tmp32);
+		pc.printf("========================\n");
+
+	} else if (strncmp(serialCmd, "get_netsource", 13) == 0){
+		// zmenit
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
+		pc.printf("netsource = %d\n", tmp32);
+		pc.printf("========================\n");
+
 	// list of all settings
 	} else if (strncmp(serialCmd, "get_list", 8) == 0){
 		pc.printf("List of settings:\n");
@@ -1082,9 +1098,10 @@ void set_of_commands(){
 		char mac_addr[64];
 		get_mac_address(mac_addr);
 		pc.printf("mac=%s\n", mac_addr);
-		uint32_t autobackup = 0;
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
-		pc.printf("autobackup=%d\n", (unsigned int)autobackup);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
+		pc.printf("autobackup=%d\n", (unsigned int)tmp32);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
+		pc.printf("netsource=%d\n", (unsigned int)tmp32);
 		pc.printf("========================\n");
 
 	// reset

@@ -212,6 +212,10 @@ void YodaG2HttpServer::thread_http() {
 
 					html_out+="<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
 
+					/****************************
+					 * BYZANCE THREAD
+					****************************/
+
 					html_out+="<h2>Byzance thread overview</h2>\n";
 					html_out+="<ul>\n";
 
@@ -277,6 +281,9 @@ void YodaG2HttpServer::thread_http() {
 					html_out+=_buffer;
 					html_out+="</ul>\n";
 
+					/****************************
+					 * CLIENT THREAD
+					 ****************************/
 					html_out+="<h2>MQTT Client thread overview</h2>\n";
 					html_out+="<ul>\n";
 
@@ -341,6 +348,10 @@ void YodaG2HttpServer::thread_http() {
 					sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ByzanceClient::get_max_stack(), (int)tmp32);
 					html_out+=_buffer;
 					html_out+="</ul>\n";
+
+					/****************************
+					 * SENDER THREAD
+					****************************/
 
 					html_out+="<h2>SENDER thread overview</h2>\n";
 					html_out+="<ul>\n";
@@ -409,6 +420,9 @@ void YodaG2HttpServer::thread_http() {
 					html_out+="</ul>\n";
 #endif
 
+					/****************************
+					 * HTTP SERVER THREAD
+					 ****************************/
 					html_out+="<h2>HTTP thread overview</h2>\n";
 					html_out+="<ul>\n";
 
@@ -471,6 +485,75 @@ void YodaG2HttpServer::thread_http() {
 					}
 					html_out+=_buffer;
 					sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)YodaG2HttpServer::get_max_stack(), (int)tmp32);
+					html_out+=_buffer;
+					html_out+="</ul>\n";
+
+					/****************************
+					 * WIFI THREAD
+					 ****************************/
+
+					html_out+="<h2>WIFI thread overview</h2>\n";
+					html_out+="<ul>\n";
+
+					/*
+					 * WIFI stack size
+					 */
+					sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)ESP8266::get_stack_size());
+					html_out+=_buffer;
+
+					/*
+					 * WIFI free stack
+					 */
+					// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+					tmp32 = (ESP8266::get_free_stack() * 100)/ESP8266::get_stack_size();
+					if(tmp32<30){
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					} else if (tmp32<70){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)ESP8266::get_free_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * WIFI used stack
+					 */
+					tmp32 = (ESP8266::get_used_stack() * 100)/ESP8266::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_used_stack(), (int)tmp32);
+					html_out+=_buffer;
+
+					/*
+					 * WIFI max stack
+					 */
+					tmp32 = (ESP8266::get_max_stack() * 100)/ESP8266::get_stack_size();
+					if(tmp32<70){
+						// zelená
+						sprintf(_buffer, "<li><div style=\"color:#006400\">");
+					} else if (tmp32<90){
+						// oranžová
+						sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+					} else {
+						// červená
+						sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+					}
+					html_out+=_buffer;
+					sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_max_stack(), (int)tmp32);
 					html_out+=_buffer;
 					html_out+="</ul>\n";
 

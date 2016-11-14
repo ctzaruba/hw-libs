@@ -10,6 +10,7 @@
 #include "MQTTClient.h"
 #include "extmem_config.h"
 #include "byzance_config.h"
+#include "ESP8266.h"
 
 typedef enum
 {

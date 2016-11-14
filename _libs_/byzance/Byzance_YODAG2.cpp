@@ -23,6 +23,7 @@
 
 #include "error_codes.h"
 
+#include "ESP8266.h"
 
 Thread					*Byzance::_thread_byzance;
 
@@ -35,7 +36,9 @@ char					*ByzanceCore::_fullID;
 //fixme dodelat zase navazani protokolu na dalsi veci
 Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
+ESP8266					*Byzance::_wifi;
 
+uint32_t				*Byzance::_netsource;
 
 void Byzance::init(){
 	// TODO potom vyhodit,
@@ -130,6 +133,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 	int rc2;
 
 	/*
+	 * Zjisti netsource (odkud budeme primarne tahat internet)
+	 */
+	Byzance::_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &Byzance::_netsource, EXTMEM_SIZEOF_NETSOURCE);
+	ByzanceLogger::debug("byzance: netsource = %d\n", Byzance::_netsource);
+
+	/*
 	 * ETHERNET - CREATE
 	 * tohle by se mělo vytvořit jenom jednou
 	 */
@@ -139,6 +148,14 @@ Byzance_Err_TypeDef Byzance::connect() {
 	} else {
 		ByzanceLogger::debug("byzance: ethernet already existing\n");
 	}
+
+	/*
+	 * WIFI - INIT
+	 *
+	 */
+
+	Byzance::_wifi->init();
+	Byzance::_wifi->run();
 
 	/*
 	 * ETHERNET - CONNECT
@@ -202,8 +219,40 @@ void Byzance::thread_byzance() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 
+	// pak smazat odsud
+	string wifidata;
+	string outdata;
+	char hlavicka[512];
+	char data[1024];
+	// pak smazat posud
 
 	while(true) {
+
+		/*
+		 * POKUS, PAK SMAZAT
+		 */
+		if(_wifi->read(wifidata)){
+			ByzanceLogger::debug("Neco leze z wifi\n");
+
+			// prvni si vyrobim data
+			sprintf(data, "<html><head><title>Webova stranka</title></head><body>Webova stranka</body></html>\r\n\r\n");
+
+			// potom si vyrobim hlavicku, do ktere vlozim velikost dat
+			sprintf(hlavicka, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", strlen(data));
+
+			outdata.assign(hlavicka);
+			_wifi->write(outdata);
+
+			outdata.assign(data);
+			_wifi->write(outdata);
+		}
+
+
+
+		/*
+		 * KONEC POKUSU
+		 */
+
 		char rc = 0;
 
 		if(ByzanceClient::is_connected()){
