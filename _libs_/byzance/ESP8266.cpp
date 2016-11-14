@@ -91,7 +91,7 @@ void ESP8266::thread_communication() {
 			*/
 		}
 
-        Thread::wait(1000);
+        Thread::wait(10);
 
 	}
 }
@@ -113,7 +113,7 @@ uint32_t ESP8266::read(string& data){
 
 uint32_t ESP8266::write(string data){
 
-	ByzanceLogger::debug("posilam do wifiny toto: %s\n", data.c_str());
+	//ByzanceLogger::debug("posilam do wifiny toto: %s\n", data.c_str());
 	wifi.printf(data.c_str());
 
 	return 0;

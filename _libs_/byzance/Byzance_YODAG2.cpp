@@ -241,11 +241,12 @@ void Byzance::thread_byzance() {
 			// potom si vyrobim hlavicku, do ktere vlozim velikost dat
 			sprintf(hlavicka, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", strlen(data));
 
-			outdata.assign(hlavicka);
+			outdata.append(hlavicka);
+			outdata.append(data);
+
 			_wifi->write(outdata);
 
-			outdata.assign(data);
-			_wifi->write(outdata);
+			outdata.clear();
 		}
 
 
