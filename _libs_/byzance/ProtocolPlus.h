@@ -498,7 +498,7 @@ public:
 		PROT_PLUS("[PLUS] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", tx_data->data_len, tx_data->dest_short_id, tx_data->transaction_id);
 
 		TransferAllStructTypeDef * loc = (TransferAllStructTypeDef *)tx_data->data;
-		PROT_PLUS("[PLUS] TransferAll: crc=0x%02X, len=%d, type=%dB\n", loc->item.bCRC, loc->item.bLen, loc->item.bType);
+		PROT_PLUS("[PLUS] TransferAll: crc=0x%02X, len=%d, type=%d\n", loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
 		// Vytahnu si typ dat a podle toho pokracuju dal.
 		switch(loc->item.bType){
@@ -519,11 +519,13 @@ public:
 					plus_state = PLUS_STATE_READY;
 
 				// Zakazana enuemrace
-				}else if((((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_2) && (enum_state == ENUM_STATE_FINISHED)){
+				} else if((((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_2) && (enum_state == ENUM_STATE_FINISHED)){
 					PROT_PLUS("[YODA] >>> ENUMERACE ZAKAZANA - tx finished callback\n");
 					plus_state = PLUS_STATE_READY;
 				// Yoda odeslal jsem prikaz pro opakovanou enumeraci. Prikaz odeslan, zde zpracovani:
-				}else if(((EnumerationStructTypeDef *)loc->item.data)->item.type == ENUM_PCKT_TYPE_REPEAT_UNICAST){
+				} else if(((EnumerationStructTypeDef *)loc->item.data)->item.type == ENUM_PCKT_TYPE_REPEAT_UNICAST){
+					plus_state = PLUS_STATE_READY;
+				} else if(((EnumerationStructTypeDef *)loc->item.data)->item.type == ENUM_PCKT_TYPE_REPEAT_BROADCAST){
 					plus_state = PLUS_STATE_READY;
 				}
 #endif
