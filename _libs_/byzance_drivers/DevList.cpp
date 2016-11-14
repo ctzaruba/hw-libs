@@ -708,6 +708,93 @@ DevList_TypeDef DevList::set_timeout_cnt(const int16_t short_id, const unsigned 
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+
+
+DevList_TypeDef DevList::set_activity_cntr(const char *full_id, const unsigned char cntr){
+	DevList_TypeDef validation;
+
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i = 0; i < _list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			DevList::_list->at(i).activity_cntr = cntr;
+			return DEVLIST_OK;
+		}
+	}
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
+
+
+/**
+ * @brief	Check if device is saved in flash memory
+ * @param	short		- device short_id
+ * @retval	true		- is saved
+ * 			false		- is not saved or doesn't exist
+ */
+DevList_TypeDef DevList::set_activity_cntr_at_index(const uint16_t index, const unsigned char cntr){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	_list->at(index).activity_cntr = cntr;
+	return DEVLIST_OK;
+}
+
+
+
+DevList_TypeDef DevList::get_activity_cntr(unsigned char * cntr, const char *full_id){
+	DevList_TypeDef validation;
+
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i = 0; i < _list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			*cntr = DevList::_list->at(i).activity_cntr;
+			return DEVLIST_OK;
+		}
+	}
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
+
+
+/**
+ * @brief	Check if device is saved in flash memory
+ * @param	short		- device short_id
+ * @retval	true		- is saved
+ * 			false		- is not saved or doesn't exist
+ */
+DevList_TypeDef DevList::get_activity_cntr_at_index(unsigned char * cntr, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(cntr == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*cntr = _list->at(index).activity_cntr;
+	return DEVLIST_OK;
+}
+
 /**
  * @brief	Check if device is saved in flash memory
  * @param	full_id		- device full_id
@@ -1080,6 +1167,12 @@ void DevList::print(void){
 				break;
 			case DEV_STATE_DEAD:
 				strcpy(string_state, "DEAD");
+				break;
+			case DEV_STATE_REMOVE:
+				strcpy(string_state, "REMOVE");
+				break;
+			case DEV_STATE_ADD:
+				strcpy(string_state, "ADD");
 				break;
 			case DEV_STATE_ERROR:
 				strcpy(string_state, "ERROR");
