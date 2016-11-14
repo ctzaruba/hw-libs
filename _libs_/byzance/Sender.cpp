@@ -302,6 +302,7 @@ void Sender::device_manager(void){
 				StateEnum_TypeDef	state;
 				ItfEnum_TypeDef 	itf;
 				int16_t				short_id;
+				uint8_t				activity_cntr;
 
 
 				for (uint16_t i = 0; i < DevList::_list->size(); ++i) {
@@ -322,20 +323,40 @@ void Sender::device_manager(void){
 						break;
 					}
 
+					_dev_man.last_index = i;
+
+					if(DevList::get_state_at_index(&state, i) != DEVLIST_OK){
+						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
+						break;
+					}
+					SENDER_DEV_MAN("[DEV_MAN] get_state=%d (disconn=%d).\n", state, DEV_STATE_DISCONNECTED);
+
+
+					if(DevList::get_activity_cntr_at_index(&activity_cntr, i) != DEVLIST_OK){
+						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
+						break;
+					}
+
+					// Vynecham device, u ktereho jsem vycerpal pocet pokusu.
+					// Jinym device inkrementuju citac.
+					if(activity_cntr > (DEV_LIST_ACTIVITY_CNTR - 1)){
+						continue;
+					}
+					activity_cntr++;
+					if(DevList::set_activity_cntr_at_index(i, activity_cntr) != DEVLIST_OK){
+						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
+						break;
+					}
+
 					// Ulozeny device budu kontrolovat na jeho state.
+					// Ucel: reenumerace drive zakazaneho device.
 					if(saved){
 						SENDER_DEV_MAN("[DEV_MAN] index=%d, short_id=0x%03X.\n", i, short_id);
-						_dev_man.last_index = i;
-
-						if(DevList::get_state_at_index(&state, i) != DEVLIST_OK){
-							SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
-							break;
-						}
-						SENDER_DEV_MAN("[DEV_MAN] get_state=%d (disconn=%d).\n", state, DEV_STATE_DISCONNECTED);
-
 
 						// Device s timto stavem se budu pokouset znovu enumerovat.
-						if((state == DEV_STATE_DISCONNECTED) || (state == DEV_STATE_ALIVE)){
+						// DEV_STATE_ADD - nove pridane device
+						// DEV_STATE_ALIVE - muze byt zaseknuta enuemrace
+						if((state == DEV_STATE_ADD) || (state == DEV_STATE_ALIVE)){
 							if(DevList::get_itf_at_index(&itf, i) != DEVLIST_OK){
 								SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 								break;
@@ -355,6 +376,31 @@ void Sender::device_manager(void){
 							}
 							break;	// V kazdem behu udelam jen jeden Device, netreba zahlcovat sbernici (ma to nizsi prioritu).
 						}
+					}
+
+
+					// Zakazani enumerovaneho zarizeni.
+					// Ucel: Yoda poslal remove prikaz a Device by mel prestat komunikovat.
+					if(state == DEV_STATE_REMOVE){
+						if(DevList::get_itf_at_index(&itf, i) != DEVLIST_OK){
+							SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
+							break;
+						}
+						SENDER_DEV_MAN("[DEV_MAN] get_itf=%s.\n", itf == ITF_RS485 ? "ITF_RS485" : (itf == ITF_NRF ? "ITF_NRF" : "unknown"));
+
+
+						// Podle interface rozhodnu o tom, kam prikaz poslat. Kdyz se nevi, poslu na oba.
+						SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X.\n", short_id);
+						if(itf == ITF_RS485){
+							_plus_rs485->plus_enum_force(short_id);
+						} else if(itf == ITF_NRF){
+							//_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
+						} else{
+							_plus_rs485->plus_enum_force(short_id);
+							//_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
+						}
+
+						break;
 					}
 				}
 
