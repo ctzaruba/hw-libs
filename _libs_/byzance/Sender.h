@@ -19,6 +19,25 @@
 #define		SENDER_TIMEOUT_LIMIT	(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
+#define		DEV_MAN_POWER_UP_TIME	(8000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+
+
+// Stavy pro device manager.
+enum DEV_MAN_STATES : uint8_t{
+	DEV_MAN_POWER_UP = 0,
+	DEV_MAN_ACTIVE,
+	DEV_MAN_DISABLE
+};
+
+
+
+struct {
+	int32_t 					power_up_time;	// Cas od spusteni spravce zarizeni.
+	uint16_t					last_index;		// Index device, u ktereho jsem naposledy zkousel udelat enumeraci.
+	DEV_MAN_STATES				state;			// Stav sparvce zarizeni.
+} typedef DevManStructTypeDef;
+
+
 
 class SerialProtocol;
 class WirelessProtocol;
@@ -32,19 +51,20 @@ class Sender{
 	public:
 		Sender(ExtMem * ext_mem);
 
-		void init(void);
-		void run(void);
+		void 					init(void);
+		void 					run(void);
 
-		void force_enum(int16_t dest_short_id);
-		MqttBuffer_Err_TypeDef send_msg(message_struct * msg);
+		void 					force_enum(int16_t dest_short_id);
+		MqttBuffer_Err_TypeDef 	send_msg(message_struct * msg);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-		uint8_t send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type);
-		void exchange_id_force_start(void);
-		uint32_t get_update_status(int16_t * short_id, bool * failed);
+		uint8_t 				send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type);
+		void 					exchange_id_force_start(void);
+		uint32_t 				get_update_status(int16_t * short_id, bool * failed);
+		void					device_manager(void);
 #else
-		StateEnum_TypeDef is_connected(void);
-		int16_t get_my_short_id(void);
+		StateEnum_TypeDef 		is_connected(void);
+		int16_t 				get_my_short_id(void);
 #endif
 
 
@@ -97,6 +117,9 @@ protected:
 		DevList										* _p_dev_list;
 		MessageIdBuffer								* _msg_id_list;
 		Callback<void(char*)> 						_byzance_callback_new_device_found;
+		DevManStructTypeDef							_dev_man;
+		Timer										_sender_timer;
+
 #endif
 
 #if defined(TARGET_BYZANCE_BUSKITG2)

@@ -116,7 +116,7 @@ void Byzance::init(){
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
     ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
     ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
-    ByzanceCore::_sender->attach_byzance_callback_new_device_found(&Byzance::callback_new_device_found);
+    ByzanceCore::_sender->attach_byzance_callback_new_device_found(callback_new_device_found);
 
     ByzanceCore::_sender->init();
 }

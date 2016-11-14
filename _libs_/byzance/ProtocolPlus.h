@@ -521,6 +521,7 @@ public:
 				// Zakazana enuemrace
 				} else if((((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_2) && (enum_state == ENUM_STATE_FINISHED)){
 					PROT_PLUS("[YODA] >>> ENUMERACE ZAKAZANA - tx finished callback\n");
+					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id, DEV_STATE_DISCONNECTED);
 					plus_state = PLUS_STATE_READY;
 				// Yoda odeslal jsem prikaz pro opakovanou enumeraci. Prikaz odeslan, zde zpracovani:
 				} else if(((EnumerationStructTypeDef *)loc->item.data)->item.type == ENUM_PCKT_TYPE_REPEAT_UNICAST){
@@ -886,6 +887,7 @@ public:
 				if(incomming_data->item.type == ENUM_PCKT_TYPE_DIS){
 					enum_state = ENUM_STATE_DISABLED;	// Jsem zakazany Device (ale short ID si necham pridelene)
 					plus_state = PLUS_STATE_READY;
+
 					PROT_PLUS("[DEV]    >>> ENUMERACE ZAKAZANA. UKONCENO (my_short_id=0x%02X).\n", _bus->get_base()->get_my_short_id());
 
 					// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
@@ -894,8 +896,8 @@ public:
 					// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
 					// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
 					// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
-					_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DISABLE);
-
+					//_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DISABLE);
+					_bus->get_base()->set_my_state(DEV_STATE_DISCONNECTED);
 					return;
 				}
 

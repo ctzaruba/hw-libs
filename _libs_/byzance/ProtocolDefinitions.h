@@ -112,6 +112,7 @@ enum BIN_TYPE : uint8_t{
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					1
+#define		SENDER_DEV_MAN_DBG			1
 #define		PROT_PLUS_DBG				1
 
 #define		PROT_PLUS_ENUM_ENABLE		1	// Debug pro enuemraci
@@ -156,6 +157,17 @@ extern Serial pc;
 #else
 	#define			SENDER(...);	{}
 #endif
+
+#if SENDER_DBG
+	//#define			SENDER_DEV_MAN(...);	ByzanceLogger::log(__VA_ARGS__);
+	#define			SENDER_DEV_MAN(...);		pc.printf(__VA_ARGS__);
+
+#else
+	#define			SENDER_DEV_MAN(...);	{}
+#endif
+#define			SENDER_DEV_MAN_ALL(...);		pc.printf(__VA_ARGS__);
+
+
 
 #if PROT_PLUS_DBG
 	#define			PROT_PLUS(...);		pc.printf(__VA_ARGS__);
