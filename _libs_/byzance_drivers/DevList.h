@@ -40,14 +40,14 @@ typedef enum : unsigned char {
 
 // v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
 typedef enum : unsigned char {
-	DEV_STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav, tj po startu
-	DEV_STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno - Homer si s nim nechce povidat (nebo po startu
-	DEV_STATE_ADD			= 0x02, // device se bude enumerovat (prechodny stav), Yoda poslal prikaz add.
-	DEV_STATE_ALIVE  		= 0x03, // enumerace probiha (prechodny stav)
-	DEV_STATE_ENUMERATED	= 0x04,	// je enumerováno a normálně žije
+	DEV_STATE_UNKNOWN		= 0x00, // Device zatim nema nastaveny zadny stav, tj po startu.
+	DEV_STATE_DISCONNECTED	= 0x01, // Device je odpojeno - Homer si s nim nechce povidat.
+	DEV_STATE_ADD			= 0x02, // Device se bude enumerovat (prechodny stav), Yoda poslal prikaz add.
+	DEV_STATE_ALIVE  		= 0x03, // Enumerace probiha (prechodny stav).
+	DEV_STATE_ENUMERATED	= 0x04,	// Je enumerovano a normalne zije a komunikuje.
 	DEV_STATE_REMOVE		= 0x05,	// Device se ma zakazat (prechodny stav), Yoda poslal prikaz remove.
-	DEV_STATE_TIMEOUT		= 0x14, // několikrát neodpovědělo, ale ještě není prohlášeno za mrtvé
-	DEV_STATE_DEAD			= 0x15, // prohlášeno za mrtvé
+	DEV_STATE_TIMEOUT		= 0x14, // Nekolikrat neodpovedelo, ale jeste neni prohlaseno za mrtve.
+	DEV_STATE_DEAD			= 0x15, // Prohlaseno za mrtve - neodpovida.
 	DEV_STATE_ERROR			= 0x20	// error
 } StateEnum_TypeDef;
 
@@ -124,6 +124,7 @@ class DevList{
 		// nastavení stavu podle full id nebo short id
 		static DevList_TypeDef		set_state(const char *full_id, const StateEnum_TypeDef state);
 		static DevList_TypeDef 		set_state(const int16_t short_id, const StateEnum_TypeDef state);
+		static DevList_TypeDef 		set_state_at_index(const uint16_t index, const StateEnum_TypeDef state);
 
 		// zjištění timeout counteru full id nebo short id
 		static DevList_TypeDef 		get_timeout_cnt(unsigned char * cnt, const char *full_id);

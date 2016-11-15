@@ -569,6 +569,19 @@ DevList_TypeDef DevList::set_state(const int16_t short_id, const StateEnum_TypeD
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+DevList_TypeDef DevList::set_state_at_index(const uint16_t index, const StateEnum_TypeDef state){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	_list->at(index).state = state;
+	return DEVLIST_OK;
+}
+
+
 /**
  * @brief	Determine state of device
  * @param	full_id	- pointer to full_id array (24 characters)
