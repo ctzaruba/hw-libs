@@ -62,8 +62,8 @@ protected:
     static MqttBuffer *_incomming_protocol_buffer;
     static MqttBuffer *_outcomming_protocol_buffer;
 
-    static void callback_rx_finished(int16_t device_short_id);
-    static void callback_tx_finished(void);
+    static void callback_rx_finished(const message_struct * msg);
+    static void callback_tx_finished(const message_struct * msg);
     static void callback_rx_long_data(int32_t data_len);
     static void callback_rx_long_part(void);
     static void callback_overflow(uint8_t type);

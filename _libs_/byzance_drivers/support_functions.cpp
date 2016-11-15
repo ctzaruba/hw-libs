@@ -1,4 +1,5 @@
 #include "support_functions.h"
+#include "DevList.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 void get_mac_address(char* addr) {
@@ -106,12 +107,23 @@ void get_full_id(char * pcID){
 
 	sprintf(pcPart, "%08X", (int)STM32_UUID[2]);
 	strcat(pcID, pcPart);
-
+	pcID[FULL_ID_LENGTH] = '\0';
 	return;
 }
 
 uint32_t get_chip_seed(void){
 	return (uint32_t)(STM32_UUID[2] + STM32_UUID[1] + STM32_UUID[0]);
+}
+
+
+
+
+bool timeout_expired(int32_t time_now, int32_t time_old, uint32_t time_out){
+	if((time_now - time_old) > ((int32_t) time_out)){
+		return true;
+	}else{
+		return false;
+	}
 }
 
 

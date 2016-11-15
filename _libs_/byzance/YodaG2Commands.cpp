@@ -233,7 +233,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					ByzanceLogger::info("commands: chyba pri zjisteni device state - %d\n", state);
 					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
 				}
-				if(!((state == STATE_ENUMERATED) || (state == STATE_TIMEOUT))){
+				if(!((state == DEV_STATE_ENUMERATED) || (state == DEV_STATE_TIMEOUT))){
 					ByzanceLogger::info("commands: neplatny device state - %d\n", state);
 					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
 				}
@@ -264,7 +264,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 				}else{
 					ByzanceLogger::info("commands: update - Device FW\n");
-					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_FIRMWARE);
+					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, BIN_TYPE_FW);
 
 					return ERROR_CODE_OK;
 				}
@@ -292,7 +292,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 				}else{
 					ByzanceLogger::info("commands: update - Device bootloader\n");
-					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, TYPE_BINARY_BOOT);
+					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, BIN_TYPE_BOOT);
 
 					return ERROR_CODE_OK;
 				}
@@ -393,12 +393,25 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		if (subtopic1.compare("add") == 0) {
 			ByzanceLogger::info("commands: device/add\n");
 
+			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
+
 			// Pridam device a rovnou zkontroluju vysledek operace.
-			if(DevList::add_device(NULL, (char*)json_data_incomming.get("deviceId").get<string>().c_str(), 1) != DEVLIST_OK){
+			if(DevList::add_device(NULL, full_id, 1) != DEVLIST_OK){
 				ByzanceLogger::error("commands: add failed\n");
 				return ERROR_CODE_COMMAND_ADD_FAILED;
 			}
+			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
+			if((DevList::set_state(full_id, DEV_STATE_ADD) != DEVLIST_OK)){
+				ByzanceLogger::error("commands: set state failed (DevList err)\n");
+				DevList::print();
+				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+			}
 
+			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
+				ByzanceLogger::error("commands: set activity cntr failed (DevList err)\n");
+				DevList::print();
+				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+			}
 			return ERROR_CODE_OK;
 
 
@@ -409,18 +422,24 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			ByzanceLogger::info("commands: device/remove\n");
 
 			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
+			ByzanceLogger::info("removing FullID=\"%s\"\n", full_id);
 			if(DevList::remove_device(full_id, false, true) != DEVLIST_OK){
 				ByzanceLogger::error("commands: remove failed (DevList err)\n");
+				DevList::print();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
-			if((DevList::set_state(full_id, STATE_DISCONNECTED) != DEVLIST_OK)){
-				ByzanceLogger::error("commands: get state failed (DevList err)\n");
+			if((DevList::set_state(full_id, DEV_STATE_REMOVE) != DEVLIST_OK)){
+				ByzanceLogger::error("commands: set state failed (DevList err)\n");
+				DevList::print();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
-
-			DevList::print();
+			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
+				ByzanceLogger::error("commands: set activity cntr failed (DevList err)\n");
+				DevList::print();
+				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+			}
 			return ERROR_CODE_OK;
 
 		/*****************************************************

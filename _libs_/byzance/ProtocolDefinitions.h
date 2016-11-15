@@ -14,22 +14,29 @@
 #include "Serial.h"
 
 
-#define		PCKT_ACK_LENGTH				(8)		// Celkova delka datove casti ACK packetu.
 
-#define		DATA_RX_SIZE_BUFF			(500)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
-#define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK
-#define		PCKT_BUFF_DEPTH				(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
+#define		PROT_BASE_RX_MAX_LENGTH			(550)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
+//#define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK
+#define		PCKT_BUFF_DEPTH					(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
 
-#define		BIN_BLOCK_CONST				(3*3)
-#define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
+//#define		BIN_BLOCK_CONST				(3*3)
+//#define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
 
 
 															// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
 #define		TIMEOUT_RX_CLEAR_BUFF		(50)	// [ms] - cas k vymazani rx bufferu
-#define		TIMEOUT_TX_REPEAT_DELAY		(70)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu)
+#define		TIMEOUT_TX_REPEAT_DELAY		(70)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu), musi byt delsi nez na mazani bufferu
 #define		TIMEOUT_TX_REPEAT_PERIOD	(30)	// [ms] - cas mezi znovu vyslanim opakovanych dat
 #define 	TIMEOUT_ATTEMPT_CNT			(10)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+
+//#if defined(TARGET_BYZANCE_YODAG2)
+	#define	TIMEOUT_BUS_IDLE			(40)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
+	#define	TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 10)
+/*#else
+	#define	TIMEOUT_BUS_IDLE			(15)	// Pro device kratsi, aby stihli odpovidat
+#endif*/
+
 
 #define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace
 #define		EXCHANGE_ID_FORCE_TEXT		("_FORCE_ID_EXCHANGE_")
@@ -38,7 +45,7 @@
 #define		REPEAT_TRANSFER				(3)		// Kolikrat se ma opakovat cely prenos od znova kdyz dojde k chybe (tj. treba cely JSON, cela binarka, ne packet)
 
 
-#define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
+//#define		SHORT_ID_BASE_ADD			((int16_t)0x0000)
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
 #define 	SHORT_ID_DEV_DEF			((int16_t)0x00FF)	// Adresa device po zapnuti napajeni.
 #define 	SHORT_ID_DEV_ENUM			((int16_t)0x00FA)	// Adresa device pouzivana pri procesu enuemrace.
@@ -52,8 +59,8 @@
 
 #if DATA_RX_SIZE_BUFF < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
 	#error Value PCKT_ACK_EVERY too high (higher than DATA_RX_SIZE_BUFF)
-#endif
 
+#endif
 
 #if TIMEOUT_ATTEMPT_CNT < 8
 	#error Value TIMEOUT_ATTEMPT_CNT low. Function clear_rx_pckt_buff may be called to often.
@@ -61,14 +68,14 @@
 
 
 
-enum DataTypes {
+/*enum DataTypes {
 	TYPE_USER_DATA = 0,
 	TYPE_EXCHANGE_ID,
 	TYPE_EXCHANGE_FORCE,
 	TYPE_BINARY_FIRMWARE,
 	TYPE_BINARY_BOOT,
 	TYPE_ERROR_STATE
-};
+};*/
 
 
 enum TxFailedCodes {
@@ -90,6 +97,14 @@ enum OverflowCodes {
 
 
 
+// Typy prenasenych binarek.
+enum BIN_TYPE : uint8_t{
+	BIN_TYPE_BOOT = 0,
+	BIN_TYPE_FW,
+	BIN_TYPE_BACK,
+	BIN_TYPE_ERR
+};
+
 
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
@@ -97,7 +112,12 @@ enum OverflowCodes {
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					1
+#define		SENDER_DEV_MAN_DBG			1
 #define		PROT_PLUS_DBG				1
+
+#define		PROT_PLUS_ENUM_ENABLE		1	// Debug pro enuemraci
+#define		PROT_PLUS_BIN_ENABLE		1
+
 
 
 // Nastaveni debugovacich IO pinu
@@ -117,6 +137,9 @@ extern Serial pc;
 #else
 	#define			BUSDBG(...);		{}
 #endif
+#define				BUSDBG_ALL(...);  		pc.printf(__VA_ARGS__);
+
+
 
 #if PRTCLDBG_CB
 	//#define			BUSDBG_CB(...);  	ByzanceLogger::debug(__VA_ARGS__);
@@ -135,13 +158,38 @@ extern Serial pc;
 	#define			SENDER(...);	{}
 #endif
 
+#if SENDER_DBG
+	//#define			SENDER_DEV_MAN(...);	ByzanceLogger::log(__VA_ARGS__);
+	#define			SENDER_DEV_MAN(...);		pc.printf(__VA_ARGS__);
+
+#else
+	#define			SENDER_DEV_MAN(...);	{}
+#endif
+#define			SENDER_DEV_MAN_ALL(...);		pc.printf(__VA_ARGS__);
+
+
+
 #if PROT_PLUS_DBG
-	//#define			PROT_PLUS(...);	ByzanceLogger::log(__VA_ARGS__);
 	#define			PROT_PLUS(...);		pc.printf(__VA_ARGS__);
 #else
 	#define			PROT_PLUS(...);	{}
 #endif
+#define				PROT_PLUS_ALL(...);		pc.printf(__VA_ARGS__);
 
+
+
+#if PROT_PLUS_ENUM_ENABLE
+	#define			PROT_PLUS_ENUM(...);		pc.printf(__VA_ARGS__);
+#else
+	#define			PROT_PLUS_ENUM(...);	{}
+#endif
+
+
+#if PROT_PLUS_BIN_ENABLE
+	#define			PROT_PLUS_BIN(...);		pc.printf(__VA_ARGS__);
+#else
+	#define			PROT_PLUS_BIN(...);	{}
+#endif
 
 
 

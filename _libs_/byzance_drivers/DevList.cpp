@@ -66,7 +66,7 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 		tmp_dev.short_id	= SHORT_ID_DEV_DEF;
 		tmp_dev.saved		= true;
 		tmp_dev.itf 		= ITF_UNKNOWN;
-		tmp_dev.state		= STATE_UNKNOWN;
+		tmp_dev.state		= DEV_STATE_UNKNOWN;
 		tmp_dev.timeout_cnt = 0;
 		DevList::_list->push_back(tmp_dev);
 
@@ -152,7 +152,7 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 
 	// Nasypu do docasne promenne vychozi hodnoty.
 	tmp_dev.itf			= ITF_UNKNOWN;
-	tmp_dev.state		= STATE_UNKNOWN;
+	tmp_dev.state		= DEV_STATE_UNKNOWN;
 	tmp_dev.timeout_cnt	= 0;
 	tmp_dev.short_id	= -1;
 
@@ -311,6 +311,25 @@ DevList_TypeDef DevList::get_short_id(int16_t * short_id, const char *full_id){
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+DevList_TypeDef DevList::get_short_id_at_index(int16_t * short_id, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(short_id == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*short_id = _list->at(index).short_id;
+	return DEVLIST_OK;
+}
+
+
+
+
 /**
  * Funkce operuje s pointerem na pointer - predavam adresu Full ID primo v dev listu.
  *
@@ -373,6 +392,27 @@ DevList_TypeDef DevList::get_itf(ItfEnum_TypeDef * itf, const int16_t short_id){
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+
+/**
+ * @brief	Determine interface of device
+ * @param	short_id	- short id
+ * @retval
+ */
+DevList_TypeDef DevList::get_itf_at_index(ItfEnum_TypeDef * itf, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(itf == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*itf = _list->at(index).itf;
+	return DEVLIST_OK;
+}
 
 /**
  * @brief	Set interface of device
@@ -464,6 +504,26 @@ DevList_TypeDef DevList::get_state(StateEnum_TypeDef * state, const int16_t shor
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+/**
+ * @brief	Determine interface of connected device
+ * @param	short_id	- short id
+ * @retval
+ */
+DevList_TypeDef DevList::get_state_at_index(StateEnum_TypeDef * state, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(state == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*state = _list->at(index).state;
+	return DEVLIST_OK;
+}
 
 /**
  * @brief	Set state of device
@@ -648,6 +708,93 @@ DevList_TypeDef DevList::set_timeout_cnt(const int16_t short_id, const unsigned 
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+
+
+DevList_TypeDef DevList::set_activity_cntr(const char *full_id, const unsigned char cntr){
+	DevList_TypeDef validation;
+
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i = 0; i < _list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			DevList::_list->at(i).activity_cntr = cntr;
+			return DEVLIST_OK;
+		}
+	}
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
+
+
+/**
+ * @brief	Check if device is saved in flash memory
+ * @param	short		- device short_id
+ * @retval	true		- is saved
+ * 			false		- is not saved or doesn't exist
+ */
+DevList_TypeDef DevList::set_activity_cntr_at_index(const uint16_t index, const unsigned char cntr){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	_list->at(index).activity_cntr = cntr;
+	return DEVLIST_OK;
+}
+
+
+
+DevList_TypeDef DevList::get_activity_cntr(unsigned char * cntr, const char *full_id){
+	DevList_TypeDef validation;
+
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i = 0; i < _list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			*cntr = DevList::_list->at(i).activity_cntr;
+			return DEVLIST_OK;
+		}
+	}
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
+
+
+/**
+ * @brief	Check if device is saved in flash memory
+ * @param	short		- device short_id
+ * @retval	true		- is saved
+ * 			false		- is not saved or doesn't exist
+ */
+DevList_TypeDef DevList::get_activity_cntr_at_index(unsigned char * cntr, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(cntr == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*cntr = _list->at(index).activity_cntr;
+	return DEVLIST_OK;
+}
+
 /**
  * @brief	Check if device is saved in flash memory
  * @param	full_id		- device full_id
@@ -692,6 +839,31 @@ DevList_TypeDef DevList::is_saved(bool * saved, const int16_t short_id){
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+
+
+/**
+ * @brief	Check if device is saved in flash memory
+ * @param	short		- device short_id
+ * @retval	true		- is saved
+ * 			false		- is not saved or doesn't exist
+ */
+DevList_TypeDef DevList::is_saved_at_index(bool * saved, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+	if(saved == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
+	*saved = _list->at(index).saved == 1 ? true : false;
+	return DEVLIST_OK;
+}
+
+
+
 /**
  * @brief	Determines full id at given index
  * @param	index		- index of device
@@ -705,7 +877,10 @@ DevList_TypeDef DevList::get_full_id_at_index(char ** full_id, const uint32_t in
 	// pokud je list délky 5, můžu vrátit max index 4
 	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 
-	/*sprintf(*full_id, "pokusny text");	*///
+	if(full_id == NULL){
+		return DEVLIST_INVALID_INPUT;
+	}
+
 	*full_id = _list->at(index).full_id;
 	return DEVLIST_OK;
 }
@@ -852,7 +1027,7 @@ char DevList::save_to_extmem(device_item_struct *dev){
 	tmp_dev.itf 			= ITF_UNKNOWN;
 	tmp_dev.short_id 		= SHORT_ID_DEV_DEF;
 	tmp_dev.saved			= 1;
-	tmp_dev.state			= STATE_UNKNOWN;
+	tmp_dev.state			= DEV_STATE_UNKNOWN;
 	tmp_dev.timeout_cnt 	= 0;
 
 	// alokuje do extmem novou polozku devlistu
@@ -975,32 +1150,38 @@ void DevList::print(void){
 		DevList::is_saved(&temp_saved, temp_short_id);
 
 		switch (temp_state) {
-			case STATE_UNKNOWN:
+			case DEV_STATE_UNKNOWN:
 				strcpy(string_state, "UNKNOWN");
 				break;
-			case STATE_DISCONNECTED:
+			case DEV_STATE_DISCONNECTED:
 				strcpy(string_state, "DISCONNECTED");
 				break;
-			case STATE_ALIVE:
+			case DEV_STATE_ALIVE:
 				strcpy(string_state, "ALIVE");
 				break;
-			case STATE_ENUMERATED:
+			case DEV_STATE_ENUMERATED:
 				strcpy(string_state, "ENUMERATED");
 				break;
-			case STATE_TIMEOUT:
+			case DEV_STATE_TIMEOUT:
 				strcpy(string_state, "TIMEOUT");
 				break;
-			case STATE_DEAD:
+			case DEV_STATE_DEAD:
 				strcpy(string_state, "DEAD");
 				break;
-			case STATE_ERROR:
+			case DEV_STATE_REMOVE:
+				strcpy(string_state, "REMOVE");
+				break;
+			case DEV_STATE_ADD:
+				strcpy(string_state, "ADD");
+				break;
+			case DEV_STATE_ERROR:
 				strcpy(string_state, "ERROR");
 				break;
 			default:
 				break;
 		}
 
-		ByzanceLogger::log("[%2d] 0x%04X %s %-9s  saved=%d %-12s (0x%02X)\n",
+		ByzanceLogger::log("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X)\n",
 				i,
 				temp_short_id,
 				temp_full_id_ptr,

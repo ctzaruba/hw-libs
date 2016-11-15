@@ -10,21 +10,27 @@
 	 * @param uiBaudrate	Baudova rychlost.
 	 * @param dir			Direction pin pro prepinani Rx/Tx u RS485.
 	 */
-   SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir) : Serial(tx, rx){
-        ByzanceLogger::debug("[SerialPckt] Constructor.\n");
+   SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir) : Serial(tx, rx){
+        //ByzanceLogger::debug("[SerialPckt] Constructor.\n");
 
         Serial::baud(uiBaudrate);
         Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
-        pTout = tout;
-        _dir = new DigitalOut(dir, RS485_RX);         // Pin Rx/Tx pro rs485
+        _dir 			= 	new DigitalOut(dir, RS485_RX);  	// Pin Rx/Tx pro rs485
+        _timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
+        _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
+        _pckt_buffer 	= 	NULL;								// Pointer na buffer pro ukladani CELYCH PRIJATACH pcktu.
 
-        IO_BYTE(iopin = new DigitalOut(X03, 0);)    // Debug pin
-        for (uint8_t var = 0; var < 4; var++) {
-        	IO_BYTE(iopin->write(1));
-        	IO_BYTE(iopin->write(0));
-
-		}
+        _timeout->start();										// Pustim timeout timer.
     }
+
+
+   	void SerialPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc){
+        if(pckt_buffer_loc == NULL){
+        	ByzanceLogger::debug("[SerialPckt] ERROR: pckt_buffer was NULL\n\n");
+        }
+   		_pckt_buffer = pckt_buffer_loc;
+   	}
+
 
 
 	/**
@@ -35,10 +41,6 @@
 	 * @param uiLength	Delka odesilanych dat (v Bytech)
 	 */
 	void SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
-		/*while (abs(pTout->lRxTout - pTout->read_ms()) < 2){
-			__NOP();
-		}*/
-
 		_dir->write(RS485_TX);
 		for (uint16_t i = 0; i < uiLength; i++){
 			Serial::putc((int)pcData[i]);
@@ -49,40 +51,38 @@
 	}
 
 
-
-	void SerialPckt::clear_isr_buffer(void){
-		// Oznacim pckt za prazdny a muzu sbirat dalsi data.
-		_uBasePckt.clear();
-
-		for (uint8_t var = 0; var < 5; var++) {
-			IO_CLEAN(iopin->write(1));
-			IO_CLEAN(iopin->write(0));
-		}
+	/**
+	 * Vymaze ROZPRACOVANY pckt (dalsi prijaty bytu bude zacatek noveho pcktu).
+	 */
+	void SerialPckt::clear_working_pckt(void){
+		_pckt_working->clear();
 	}
 
+
+	ProtocolTimeout * SerialPckt::get_timeout(void){
+		return _timeout;
+	}
 
 	/**
 	 * Vyzvednu si data znak po znaku ze seriovky.
 	 */
 	void SerialPckt::isr(void){
 		IO_BYTE(iopin->write(1);)
-		// Vyzvednu znak a tim smazu HW ISR flag.
-		if(_uBasePckt.add_byte(Serial::getc()) == 1){
+		// Vyzvednu znak a tim smazu HW ISR flag. Pokud vraci 1, working_pckt mam cely a predam ho do bufferu hotovych pcktu.
+		if(_pckt_working->add_byte(Serial::getc()) == 1){
 
 			// Packet si ulozim.
-			sPckt.NewBuffPtrISR->add(_uBasePckt.get_pckt());
+			_pckt_buffer->add(_pckt_working->get_pckt());
 
-			// Oznacim pckt za prazdny a muzu sbirat dalsi data.
-			_uBasePckt.clear();
-
-
+			// Oznacim working pckt za prazdny a muzu sbirat dalsi data.
+			_pckt_working->clear();
 		}
-		 // XXX Bylo to dole pod podminkou a cas se aktualizoval co byte.
 		// Device to ale casove nedava (@ 230400 Baud/s), read_ms zabere 11us
-		pTout->lRxTout = pTout->read_ms();
-		pTout->lRxLast = pTout->lRxTout;
-		pTout->lEnumTime = pTout->lRxTout;
 
+
+		// Poznamenam si cas posledniho prijmu BYTU.
+		_timeout->save_last_received_time();
+		_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
 		IO_BYTE(iopin->write(0);)
 	}
 

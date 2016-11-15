@@ -70,20 +70,21 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * KOMUNIKACNI PROTOCOL
 	 */
+	// todo ___________________________________________________________________
+
 	ByzanceCore::_sender = new Sender(NULL);
 	ByzanceCore::_sender->attach_int_mem(Byzance::_int_mem);
 
 	ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
 	ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-	ByzanceCore::_sender->attach_byzance_callback_rx_long_data(callback_rx_long_data);
-	ByzanceCore::_sender->attach_byzance_callback_rx_long_part(callback_rx_long_part);
 	ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
 	ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
 
-	ByzanceCore::_sender->attach_sender_callback_connection_change(&Byzance::callback_connection_change);
-	ByzanceCore::_sender->attach_sender_callback_binary_transfered(&Byzance::callback_binary_transfered);
+	ByzanceCore::_sender->attach_byzance_callback_connected(callback_connection_change);
+	ByzanceCore::_sender->attach_byzance_callback_binary_transfered(callback_binary_transfered);
 
 	ByzanceCore::_sender->init();
+
 
 	return BYZANCE_OK;
 
@@ -101,14 +102,13 @@ void Byzance::thread_byzance() {
 
 
 	while(true) {
+
 		// Zarizeni odpojeno.
-		if((ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DEF) || (ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_ENUM)){
+		if(ByzanceCore::_sender->is_connected() == DEV_STATE_UNKNOWN){
 			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
-
 		// Yoda umyslne odmitl toto zarizeni enumerovat.
-		}else if(ByzanceCore::_sender->is_connected() == SHORT_ID_DEV_DISABLE){
+		}else if(ByzanceCore::_sender->is_connected() == DEV_STATE_DISCONNECTED){
 			LedModule::set(LED_ID_SYS, LED_CODE_ENUMERATION_DISABLED);
-
 		// Enumerace normalne probehla.
 		} else{
 			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
@@ -141,6 +141,7 @@ void Byzance::thread_byzance() {
 		LedModule::run();
 		Thread::wait(10);	// Volba ovlivni rychlost LedModulu.
 	}
+
 }
 
 
@@ -155,24 +156,16 @@ void Byzance::print_stack(void){
 }
 
 
-void Byzance::callback_rx_finished(int16_t device_short_id){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", device_short_id);
+void Byzance::callback_rx_finished(const message_struct * msg){
+	BUSDBG_CB((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
 }
 
-void Byzance::callback_tx_finished(void){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_finished - ALL SEND.\n");
-}
-
-void Byzance::callback_rx_long_data(int32_t data_len){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_data, uint32_t data_len=%dB\n", data_len);
-}
-
-void Byzance::callback_rx_long_part(void){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback = %03dB.\n");
+void Byzance::callback_tx_finished(const message_struct * msg){
+	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_overflow(uint8_t type){
-	BUSDBG_CB((const char*)"***** bus_callback_overflow: type (%d) \n\r", type);
+	BUSDBG_CB((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
 	switch (type) {
 		case OVERFLOW_ERR_PLUS_LVL:
 				BUSDBG_CB((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
@@ -188,7 +181,7 @@ void Byzance::callback_overflow(uint8_t type){
 
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_failed: type (%d) \n\r", type);
+	BUSDBG_CB((const char*)"[BYZ] Callback: Tx failed: type %d.\n", type);
 
 	if(msg == NULL){
 		BUSDBG_CB((const char*)"Nesahat na msg, je NULL.\n");
@@ -223,21 +216,20 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 
 
 void Byzance::callback_connection_change(int16_t short_id){
-	BUSDBG_CB((const char*)"***** callback_connection_change: Short ID = 0x%04X\n", short_id);
+	BUSDBG_CB((const char*)"[BYZ] Callback: Connection change: short_id=0x%03X.\n", short_id);
 }
 
 
 
 void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
-	BUSDBG_CB((const char*)"***** callback_binary_transfered\nType=%s (%d), size=%d\n", binary_type == TYPE_BINARY_BOOT ? "TYPE_BINARY_BOOT" : (binary_type == TYPE_BINARY_FIRMWARE ? "TYPE_BINARY_FW" : "ERROR"), binary_type, size);
+	BUSDBG_CB((const char*)"[BYZ] Callback: Bin transfered:\nType=%s (%d), size=%d\n", binary_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (binary_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), binary_type, size);
 	int32_t tmp;
 	char pom;
 
 
 
-
 	// Zkontroluju, jestli je volan callback s validnim parametrem
-	if(!((binary_type == (uint8_t)TYPE_BINARY_BOOT) || (binary_type == (uint8_t) TYPE_BINARY_FIRMWARE))){
+	if(!((binary_type == (uint8_t)BIN_TYPE_BOOT) || (binary_type == (uint8_t) BIN_TYPE_FW))){
 		return;
 	}
 
@@ -257,10 +249,33 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 		return;
 	}
 
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+
+	BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
+	tmp = 100000;
+	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+		if(pom != HAL_OK){
+			BUSDBG_CB("write_data B error = %d)\n", pom);
+			BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
+			return;
+		}
+
+		BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - bylo to ok\n\n\n");
+		// fixme dat pryc: - konec
+		// fixme dat pryc: - konec
+		// fixme dat pryc: - konec
+		// fixme dat pryc: - konec
+
 
 	// Pokud je to bootloader, pak ho tady hned flashnu.
 	switch(binary_type){
-	case TYPE_BINARY_FIRMWARE:
+		case BIN_TYPE_FW:
 			PROT_PLUS("[binary_transfer_finished] Bezny FW, zapisu jen flag.\n");
 
 			// zapise se flash_flag, ze ma bootloader prohodit binarky
@@ -273,7 +288,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 			break;
 
 
-		case TYPE_BINARY_BOOT:
+		case BIN_TYPE_BOOT:
 			PROT_PLUS("[binary_transfer_finished] Bootloader flashnu hned\n");
 
 			// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
@@ -315,8 +330,6 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 			BUSDBG_CB((const char*)"Unsupported binary type.\n");
 			return;
 	}
-
-
 
 	BUSDBG_CB((const char*)"Uplne hotovo\n\n");
 	// NVIC_SystemReset();

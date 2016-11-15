@@ -81,7 +81,17 @@ char ByzanceWorker::process(message_struct* msg_in){
 	uint32_t rc;
 
 
-	BUSDBG_CB("[worker] %s\n", msg_in->topic.c_str());
+	/*BUSDBG_CB("[worker] topic: %s\n", msg_in->topic.c_str());
+	BUSDBG_CB("[worker] payload: %s\n", msg_in->payload.c_str());
+
+	for(uint16_t i = 0; i < msg_in->payload.length(); i++){
+		BUSDBG_CB("%c, ", msg_in->payload.c_str()[i]);
+	}
+	BUSDBG_CB("\n");
+	for(uint16_t i = 0; i < msg_in->payload.length(); i++){
+		BUSDBG_CB("0x%02X, ", msg_in->payload.c_str()[i]);
+	}*/
+
 	/************************************************************
 	 *
 	 *   VOLÁNÍ REGISTROVANÝCH CALLBACKŮ

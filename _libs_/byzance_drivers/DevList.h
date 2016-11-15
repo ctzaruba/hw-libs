@@ -13,6 +13,9 @@
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
+#define	DEV_LIST_ACTIVITY_CNTR		((uint8_t)3)	// Vychozi hodnota activity cntr.
+
+
 #include "mbed.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -37,14 +40,15 @@ typedef enum : unsigned char {
 
 // v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
 typedef enum : unsigned char {
-	STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav
-	STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno - Homer si s nim nechce povidat
-	STATE_ALIVE  		= 0x02, // existuje, ale ještě není enumerováno
-	STATE_ENUMERATED	= 0x03,	// je enumerováno a normálně žije
-	STATE_TIMEOUT		= 0x04, // několikrát neodpovědělo, ale ještě není prohlášeno za mrtvé
-	STATE_DEAD			= 0x05, // prohlášeno za mrtvé
-	STATE_ERROR			= 0x06	// error
-
+	DEV_STATE_UNKNOWN		= 0x00, // zatím nemá nastavený žádný stav, tj po startu
+	DEV_STATE_DISCONNECTED	= 0x01, // zařízení je odpojeno - Homer si s nim nechce povidat (nebo po startu
+	DEV_STATE_ADD			= 0x02, // device se bude enumerovat (prechodny stav), Yoda poslal prikaz add.
+	DEV_STATE_ALIVE  		= 0x03, // enumerace probiha (prechodny stav)
+	DEV_STATE_ENUMERATED	= 0x04,	// je enumerováno a normálně žije
+	DEV_STATE_REMOVE		= 0x05,	// Device se ma zakazat (prechodny stav), Yoda poslal prikaz remove.
+	DEV_STATE_TIMEOUT		= 0x14, // několikrát neodpovědělo, ale ještě není prohlášeno za mrtvé
+	DEV_STATE_DEAD			= 0x15, // prohlášeno za mrtvé
+	DEV_STATE_ERROR			= 0x20	// error
 } StateEnum_TypeDef;
 
 
@@ -74,8 +78,12 @@ struct device_item_struct {
    unsigned char		saved;							// if its saved in
    StateEnum_TypeDef	state;							// state of the device
    unsigned char		timeout_cnt;					// timeout counter
-   //char				dummy1;							// dummy byte for sizeof(device_item_struct) == 32 (reserved for future use)
+   char					activity_cntr;                  // pomocna promenna pro pro beh device manageru
+   char					dummy1;							// dummy byte for sizeof(device_item_struct) == 36 (reserved for future use)
+   char					dummy2;							//
+   char					dummy3;							//
  };
+
 
 
 
@@ -95,11 +103,13 @@ class DevList{
 
 		// zjištění full nebo short id
 		static DevList_TypeDef 		get_short_id(int16_t * short_id, const char *full_id);
+		static DevList_TypeDef 		get_short_id_at_index(int16_t * short_id, const uint16_t index);
 		static DevList_TypeDef 		get_full_id(char **full_id, const int16_t short_id);
 
 		// zjištění interface podle full nebo short id
 		static DevList_TypeDef 		get_itf(ItfEnum_TypeDef * itf, const char *full_id);
 		static DevList_TypeDef 		get_itf(ItfEnum_TypeDef * itf, const int16_t short_id);
+		static DevList_TypeDef 		get_itf_at_index(ItfEnum_TypeDef * itf, const uint16_t index);
 
 		// zjištění interface podle full nebo short id
 		static DevList_TypeDef 		set_itf(const char *full_id, const ItfEnum_TypeDef itf);
@@ -108,6 +118,8 @@ class DevList{
 		// zjištění stavu podle full id nebo short id
 		static DevList_TypeDef 		get_state(StateEnum_TypeDef * state, const char *full_id);
 		static DevList_TypeDef 		get_state(StateEnum_TypeDef * state, const int16_t short_id);
+		static DevList_TypeDef 		get_state_at_index(StateEnum_TypeDef * state, const uint16_t index);
+
 
 		// nastavení stavu podle full id nebo short id
 		static DevList_TypeDef		set_state(const char *full_id, const StateEnum_TypeDef state);
@@ -126,9 +138,18 @@ class DevList{
 		static DevList_TypeDef 		increase_timeout_cnt(const char *full_id, const unsigned char value);
 		static DevList_TypeDef 		increase_timeout_cnt(const int16_t short_id, const unsigned char value);
 
+
+		static DevList_TypeDef 		set_activity_cntr_at_index(const uint16_t index, const unsigned char cntr);
+		static DevList_TypeDef 		set_activity_cntr(const char *full_id, const unsigned char cntr);
+
+		static DevList_TypeDef 		get_activity_cntr(unsigned char * cntr, const char *full_id);
+		static DevList_TypeDef 		get_activity_cntr_at_index(unsigned char * cntr, const uint16_t index);
+
+
 		// zjištění, jestli je uložený podle full nebo short id
 		static DevList_TypeDef 		is_saved(bool * saved, const char *full_id);
 		static DevList_TypeDef 		is_saved(bool * saved, const int16_t short_id);
+		static DevList_TypeDef 		is_saved_at_index(bool * saved, const uint16_t index);
 
 		static DevList_TypeDef 		get_full_id_at_index(char ** full_id, const uint32_t index);
 

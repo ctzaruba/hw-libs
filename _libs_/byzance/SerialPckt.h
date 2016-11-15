@@ -24,26 +24,30 @@
 #include "ProtocolTimeout.h"
 #include "ProtocolBase.h"
 #include "ProtocolBasePckt.h"
+#include "ProtocolBasePcktBuff.h"
 
 
 class SerialPckt : public Serial{
 protected:
+	ProtocolBasePckt 			*_pckt_working;
 	DigitalOut 					*_dir;
+	ProtocolTimeout 			*_timeout;
+	ProtocolBasePcktBuff 		*_pckt_buffer;
+
+	void 						isr(void);
+
 	IO_BYTE(DigitalOut 			*iopin;)
-	ProtocolBasePckt 			_uBasePckt;
-
-	void isr(void);
-
 
 public:
-	PcktStructTypeDef 			sPckt;
-	ProtocolTimeout 			*pTout;
-	volatile uint8_t			ucTxActive, ucState;
+	//PcktStructTypeDef 			sPckt;
+	//volatile uint8_t			ucTxActive, ucState;
 
 
-	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, ProtocolTimeout *tout, PinName dir);
-	void send_pckt(uint8_t * pcData, uint16_t uiLength);
-	void clear_isr_buffer(void);
+	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
+	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
+	void 						send_pckt(uint8_t * pcData, uint16_t uiLength);
+	void 						clear_working_pckt(void);
+	ProtocolTimeout *			get_timeout(void);
 
 };
 

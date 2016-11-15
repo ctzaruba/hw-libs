@@ -33,6 +33,7 @@ IntMem					*Byzance::_int_mem;
 EthernetInterface 		*Byzance::_eth;
 
 char					*ByzanceCore::_fullID;
+//fixme dodelat zase navazani protokolu na dalsi veci
 Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
 ESP8266					*Byzance::_wifi;
@@ -65,7 +66,7 @@ void Byzance::init(){
 	// thread zatím sežral maximálně 4688 bytů
 	// dostane prozatím přiděleno 6 KiB
 	// todo: pořešit priority vláken
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 7144);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 	/*
@@ -116,11 +117,9 @@ void Byzance::init(){
     ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-    ByzanceCore::_sender->attach_byzance_callback_rx_long_data(callback_rx_long_data);
-    ByzanceCore::_sender->attach_byzance_callback_rx_long_part(callback_rx_long_part);
     ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
     ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
-    ByzanceCore::_sender->attach_sender_callback_new_device_found(&Byzance::callback_new_device_found);
+    ByzanceCore::_sender->attach_byzance_callback_new_device_found(callback_new_device_found);
 
     ByzanceCore::_sender->init();
 }
@@ -270,6 +269,7 @@ void Byzance::thread_byzance() {
 		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
 		cntr = 0;
 		do{
+			//fixme dodelat zase navazani protokolu na dalsi veci
 			if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
@@ -278,6 +278,7 @@ void Byzance::thread_byzance() {
 					ByzanceClient::send_device_message(&msg);
 				}
 			}
+
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 
@@ -286,24 +287,17 @@ void Byzance::thread_byzance() {
 	}
 }
 
-void Byzance::callback_rx_finished(int16_t device_short_id){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_finished - ShortID = 0x%04X.\n", device_short_id);
+
+void Byzance::callback_rx_finished(const message_struct * msg){
+	BUSDBG_CB((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
 }
 
-void Byzance::callback_tx_finished(void){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_finished - ALL SEND.\n\r");
-}
-
-void Byzance::callback_rx_long_data(int32_t data_len){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_data, data_len=%dB\n\r", data_len);
-}
-
-void Byzance::callback_rx_long_part(void){
-	BUSDBG_CB((const char*)"***** bus_callback_rx_long_part - data available Callback \n\r");
+void Byzance::callback_tx_finished(const message_struct * msg){
+	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_overflow(uint8_t type){
-	BUSDBG_CB((const char*)"***** bus_callback_overflow: type (%d) \n\r", type);
+	BUSDBG_CB((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
 	switch (type) {
 		case OVERFLOW_ERR_PLUS_LVL:
 				BUSDBG_CB((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
@@ -317,7 +311,10 @@ void Byzance::callback_overflow(uint8_t type){
 }
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
-	BUSDBG_CB((const char*)"***** bus_callback_tx_failed: type (%d) \n\r", type);
+	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG failed: type %d.\n", type);
+
+
+	//FIXME co je to tady za zpracovani jsonu kdyz je to tx failed?
 
 	// příchozí data jsou zatím neurčitého typu
 	// proto zvaliduju, jestli je to JSON objekt

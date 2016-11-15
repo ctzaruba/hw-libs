@@ -15,35 +15,35 @@
 #include "IntMem.h"
 #include "intmem_config.h"
 #include "error_codes.h"
-
-#define	ENUM_PART_CHECK			0
-#define ODMITNOU_ENUMERACI		1
+#include "LedModule.h"
 
 
-#define	ID_REPEAT_PERIOD	((int32_t)1200)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT	((uint8_t)18)
 
-#define	ID_EXCHANGE_STEP_1	((uint8_t)50)
-#define	ID_EXCHANGE_STEP_2	((uint8_t)51)
-#define	ID_EXCHANGE_STEP_3	((uint8_t)52)
-#define	ID_EXCHANGE_STEP_4	((uint8_t)53)
+#define	ID_REPEAT_PERIOD	((int32_t)1800)		// Casova zakladna pro opakovani vymeny ID.
+#define	ID_REPEAT_ATTEMPT	((uint8_t)32)
 
 
-#define	INTEREFACE_FREE_TIME		(50)				// Cas v ms po ktery ma byt sbernice v klidu, aby se mohla vyslat dalsi zprava
-#define BINARY_TRANSFER_TIMEOUT		((int32_t)(1200))	// Cas, po kterem se prohlasi zaseknuty prenos binarky za problem (= cas mezi prepisy casti binarky do FLASHky. tj volanim fce "core_callback_rx_long_part").
+#define	ID_EXCHANGE_STEP_1	((uint8_t)0)
+#define	ID_EXCHANGE_STEP_2	((uint8_t)1)
+#define	ID_EXCHANGE_STEP_3	((uint8_t)2)
+#define	ID_EXCHANGE_STEP_4	((uint8_t)3)
 
 
-// Struktura pro prenos binarky na DEVICE
-typedef struct BinDevStruct{
-	uint32_t 							uiRewrite;
-	uint8_t 							pcPage[ADDR_FLASH_DEVICE_PAGE_SIZE + DATA_RX_SIZE_BUFF + 10];	// Pagesize + velikost Rx bufferu + rezerva
-	uint8_t 							pcPageTemp[DATA_RX_SIZE_BUFF + 10];
-	uint32_t							uiOffset;
-	uint32_t							uiAllSize;
-	Callback<void(uint8_t, uint32_t)> 	_sender_callback_binary_transfered;
-	uint8_t 							transfer_in_progress;
-	int32_t								last_data_rewrite_time;
-}BinDevStructTypeDef;
+#define	PLUS_TYPE_USER			(0)
+#define	PLUS_TYPE_ENUM			(1)
+#define	PLUS_TYPE_BIN			(2)
+
+#define PROT_PLUS_PCKT_HEAD_LEN		(4)
+#define PROT_PLUS_PCKT_DATA_LEN		(PROT_BASE_RX_MAX_LENGTH - PROT_PLUS_PCKT_HEAD_LEN)
+
+#define PROT_PLUS_BIN_BLOCK_LEN 	((uint32_t) 450)
+#define PROT_PLUS_BIN_SUB_HEAD_LEN 	((uint32_t) 8)
+/*
+#if PROT_PLUS_PCKT_DATA_LEN > PROT_PLUS_BIN_BLOCK_LEN
+#error "PROT_PLUS_BIN_BLOCK_LEN too large."
+#endif
+*/
+
 
 
 // Struktura pro prenos binarky na YODA
@@ -53,29 +53,97 @@ typedef struct BinYodaStruct{
 }BinYodaStructTypeDef;
 
 
-// Struktura pro vymenu ID zarizei
-typedef struct IDStruct{
-	uint32_t							uiRepeatCntr;
-	int8_t 								ucLastState;
-	int32_t								lTime;
-	int32_t								lTimeEnum;
-	int32_t 							lTimeTempShortId;
-	uint8_t 							pcID[45];
-	int16_t								sShortID;
-	volatile uint8_t					temp_short_id_valid;
-	volatile uint8_t					ucExchangeComplete;
-	volatile uint8_t					uc_yoda_send_last_msg;
-	volatile uint8_t					uc_yoda_nechci_enumeraci;
 
-	volatile uint8_t					uc_device_part;
-	volatile uint8_t					uc_yoda_part;
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	Callback<void(char*)> 				_sender_callback_new_device_found;
-#else
-	Callback<void(int16_t)> 			_sender_callback_connection_change;
-#endif
-}IDStructTypeDef;
+// Union hlavicky transferu.
+typedef union TransferHeadStruct{
+    struct {
+
+    } item;
+    uint32_t  all;
+}TransferHeadStructTypeDef;
+
+
+
+// Hlavni union v ramci teto vrstvy - ten se prenasi po sbernici.
+typedef union TransferAllStruct{
+    struct {
+    	uint32_t bCRC:             		8;				// CRC soucet - // fixme musi byt prvni, aby byl prvni v all poli
+		uint32_t bType:           		4;				// Typ dat v prenosu.
+		uint32_t bLen:			  		20;				// Delka dat
+		uint8_t 						data[PROT_BASE_RX_MAX_LENGTH - PROT_PLUS_PCKT_HEAD_LEN]; 	// Minus hlavicka (promenne vyse).
+	} item;
+    uint8_t  							all[PROT_BASE_RX_MAX_LENGTH];
+}TransferAllStructTypeDef;
+
+
+// Hlavni union pro reseni enumerace.
+typedef union EnumerationStruct{
+	struct{
+		uint8_t type:					4;		// Typ enumerace (do budoucna pro re-enumeraci atp).
+		uint8_t step:					4;		// Krok enumeracniho procesu.
+		int16_t 						short_id;
+		uint8_t 						full_id[FULL_ID_LENGTH + 1];	// Znak navi pro terminacni nulu.
+	} item;
+    uint8_t  							all[32];	// Ma to 32B cele, rika GCC.
+}EnumerationStructTypeDef;
+
+
+typedef struct WorkEnumStruct{
+	int16_t								short_id;
+	uint8_t 							full_id[25];
+}WorkEnumStructTypeDef;
+
+
+
+// Obecne stavy enumerace.
+enum ENUM_STATE : uint8_t{
+	ENUM_STATE_FINISHED = 0,
+	ENUM_STATE_PROGRESS,
+	ENUM_STATE_FAILED,
+	ENUM_STATE_STARTUP,
+	ENUM_STATE_NONE,
+	ENUM_STATE_DISABLED
+};
+
+
+// Nevyjssi obecne stavy teto vrstvy.
+enum ENUM_PLUS_STATES : uint8_t{
+	PLUS_STATE_READY = 0, 		// Volno, nevysila ani neprijima.
+	PLUS_STATE_BUSY_TX,			// Obsazeno vysilanim.
+	PLUS_STATE_BUSY_RX			// Obsazeno prijmem.
+};
+
+
+// Polzky do promenne type v EnumerationStructTypeDef.
+enum ENUM_PCKT_TYPE : uint8_t{
+	ENUM_PCKT_TYPE_EN = 0, 				// Stav pro beznou enuemraci po startu zarizeni.
+	ENUM_PCKT_TYPE_DIS,					// Prubeh ENUM_PCKT_TYPE_EN ma byt zakoncem zakazanim device.
+	ENUM_PCKT_TYPE_REPEAT_BROADCAST,	// Vynutim si opakovani enumerace vsech device najednou.
+	ENUM_PCKT_TYPE_REPEAT_UNICAST		// Vynutim si opakovani enumerace vsech device najednou.
+};
+
+
+// Obecne stavy prenosu binarky.
+enum BIN_STATE : uint8_t{
+	BIN_STATE_NONE = 0,
+	BIN_STATE_START,
+	BIN_STATE_PROGRESS,
+	BIN_STATE_LAST
+};
+
+
+
+// Hlavni union pro reseni enumerace.
+typedef union BinaryStruct{
+	struct{
+		uint32_t type:					8;		//
+		uint32_t cntr:					24;		//
+		uint32_t 						len;	//
+		uint8_t 						data[PROT_PLUS_BIN_BLOCK_LEN];
+	} item;
+    uint8_t  							all[PROT_PLUS_BIN_BLOCK_LEN + PROT_PLUS_BIN_SUB_HEAD_LEN];	// Velikost data + bin hlavicka, celkem 460
+}BinaryStructTypeDef;
 
 
 
@@ -86,398 +154,213 @@ class ProtocolPlus{
 
 protected:
 	W 										*_bus = NULL;
-	BinDevStructTypeDef						*_p_bin_dev = NULL;				// Pouziva se jen na Device.
-	BinYodaStructTypeDef					*_p_bin_yoda = NULL;			// Pouziva se jen na Yoda.
-	IDStructTypeDef							*_psID = NULL;
 	ItfEnum_TypeDef							_my_itf;
 
-    Callback<void(int16_t)> 				_sender_callback_rx_finished;
-    Callback<void(void)> 					_sender_callback_tx_finished;
-    Callback<void(int32_t)> 				_sender_callback_tx_long_data;
-    Callback<void(void)> 					_sender_callback_tx_long_part;
-    Callback<void(uint8_t)> 				_sender_callback_overflow;
-    Callback<void(uint8_t, bool, int16_t)> 	_sender_callback_tx_failed;
+    Callback<void(uint8_t *, uint16_t, int16_t)> 			_sender_callback_rx_finished;	// Callback pro MSG zpravy ze Senderu.
+    Callback<void(uint8_t *, uint16_t, int16_t)>			_sender_callback_tx_finished;	// Callback pro MSG zpravy ze Senderu.
+    Callback<void(uint8_t)> 								_sender_callback_overflow;		// Callback na preteceni bufferu v nizsich vrve.
+    Callback<void(uint8_t *, uint16_t, int16_t)> 			_sender_callback_tx_failed;		// Callback pro MSG zpravy ze Senderu.
 
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2)
+	Callback<void(char*)> 									_sender_callback_new_device_found;
+	Callback<void(uint32_t, int16_t, BIN_TYPE)> 			_sender_callback_bin_failed;			// Prenos binarky selhal.
+#else
+	Callback<void(int16_t)> 								_sender_callback_connection_change;
+	Callback<void(uint8_t, uint32_t)> 						_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
+#endif
+
+/////////////////////////////////////////////////////
+    // NOVE
+
+    TransferAllStructTypeDef		plus_transfer;
+    ENUM_PLUS_STATES				plus_state;
+    Timer							plus_timer;
+    uint8_t							plus_repeat_cntr;
+
+
+    bool							plus_send;
+    int16_t							plus_send_short_id;
+    TransferAllStructTypeDef*		plus_send_tranfer;
+    uint16_t						plus_send_cntr;
+    bool							plus_send_multiple;
+	bool							plus_send_need_ack;
+
+    ENUM_STATE						enum_state;
+    WorkEnumStructTypeDef			enum_data;		// Lokalni pamet pro rizeni enumerace.
+    uint8_t							enum_repeat;	// - fixme dev????
+    int32_t							enum_step_time;		// Cas posledniho stepu - fixme dev + yoda??
+    int32_t							enum_repeat_time;	// Cas posledniho opakovani - fixme dev????
+    uint32_t						enum_repeat_time_rand;
+
+    // u koho to je potreba kompilovat?
+    BIN_STATE						bin_state;
+    // yoda:
+    int16_t							bin_send_short_id;
+    uint32_t						bin_len;
+    BIN_TYPE						bin_type;
+    int16_t							bin_block_size;
+    int16_t							bin_block_cntr;
+    int16_t							bin_wait_for_base;
+    int16_t							bin_block_err_cntr;		// Pocitadlo TxFailed volani od Base vrstvy.
+
+    //device
+    uint16_t						bin_dev_page_rewrite;
+    uint32_t						bin_dev_offset;
+    uint8_t							bin_dev_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE + PROT_BASE_RX_MAX_LENGTH];	// fixme vztah ADDR_FLASH_DEVICE_PAGE_SIZE a  PROT_PLUS_BIN_BLOCK_LEN ???
+    uint8_t 						bin_dev_buffer_temp[PROT_BASE_RX_MAX_LENGTH + 10];
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	ExtMem 					* _ext_mem = NULL;
+#elif defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	IntMem 					* _int_mem = NULL;
 #endif
 
 
 
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-	/**
-	 * Obsluha Yodou vynuceneho zacatku enumeracniho procesu na device.
-	 */
-	void exchange_id_force_process(void){
-		PROT_PLUS("[exchange_id_force] entered\n");
-
-		if(get_received_data_len() > EXCHANGE_ID_FORCE_TEXT_LEN){
-			PROT_PLUS("[exchange_id_force] Prilis dlouha data, ma to byt %dB (%d, %s).\n", EXCHANGE_ID_FORCE_TEXT_LEN, get_received_data_len(), (char *) get_received_data());
-			return;
-		}
-
-		// Provedu kontrolu packetu
-		if(strncmp((char *)get_received_data(), EXCHANGE_ID_FORCE_TEXT, EXCHANGE_ID_FORCE_TEXT_LEN) != 0){
-			PROT_PLUS("[exchange_id_force] Neplatny obsah pcktu (%s).\n", (char *) get_received_data());
-			return;
-		}
-
-
-		// Pcktu pro vynuceni enuemrace dojde vice v davce rychle za sebou (kvuli chybam pri prenosu)
-		// Timto si osetrim, abych neenumoroval na kazdy pckt.
-		if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _psID->lTimeEnum)) < (int32_t)1000){
-			PROT_PLUS("[exchange_id_force] Enumerace prilis brzo, return (%d, %d).\n", _bus->template _protocol->get_timeout_ms(), _psID->lTimeEnum);
-			return;
-		}
-
-
-		// Pripravim promenne na Device
-		*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;
-		_psID->ucExchangeComplete = 0;
-		_psID->uiRepeatCntr = 0;
-		_psID->lTime = -ID_REPEAT_PERIOD;	// Zaporny cas -> device pri prvnim pokusu nebude odpocitavat prvni timeout ale jde hned na vec.
-		_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-		PROT_PLUS("[exchange_id_force] Exit\n");
-	}
-#endif
-
 
 
 public:
-	IO_BASE_LVL(DigitalOut 			*iobaselvl;)
-
-
 	// Konstruktor
 	ProtocolPlus(W *bus, ItfEnum_TypeDef my_itf){
-		IO_BASE_LVL(iobaselvl = new DigitalOut(X00, 0);)    // Debug pin
-
 		_bus = bus;
 		_my_itf = my_itf;
-		_psID = new IDStructTypeDef;
 
-		_bus->attach_core_callback_rx_finished(this, &ProtocolPlus::core_callback_rx_finished);
-		_bus->attach_core_callback_tx_finished(this, &ProtocolPlus::core_callback_tx_finished);
-		_bus->attach_core_callback_rx_long_data(this, &ProtocolPlus::core_callback_rx_long_data);
-		_bus->attach_core_callback_rx_long_part(this, &ProtocolPlus::core_callback_rx_long_part);
-		_bus->attach_core_callback_overflow(this, &ProtocolPlus::core_callback_overflow);
-		_bus->attach_core_callback_tx_failed(this, &ProtocolPlus::core_callback_tx_failed);
+		plus_timer.start();
+		plus_state = PLUS_STATE_READY;
+		plus_send = false;
 
-		// Inicializace struktury pro vymenu full/short ID
-		srand((unsigned int)_bus->template _protocol->get_timeout_ms() + get_chip_seed());
-		_psID->lTime = -ID_REPEAT_PERIOD;	// Zaporny cas -> device pri prvnim pokusu nebude odpocitavat prvni timeout ale jde hned na vec.
-		_psID->uiRepeatCntr = 0;
-		_psID->ucExchangeComplete = 0;
-		_psID->temp_short_id_valid = 0;
-		_psID->uc_yoda_part = 0;
-		_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
+		// Init hodnot pro enumeraci (zbytek enumerace v enum_state machine).
+		enum_state = ENUM_STATE_STARTUP;
 
 
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-		_p_bin_dev = new BinDevStructTypeDef;
-		_p_bin_dev->uiOffset = 0;
-		_p_bin_dev->uiRewrite = 0;
-		_p_bin_dev->transfer_in_progress = 0;
-#else
-		_p_bin_yoda = new BinYodaStructTypeDef;
-		_p_bin_yoda->updated_failed = false;
-#endif
+		// Init hodnot pro prenos binarky.
+		bin_state = BIN_STATE_NONE;
 
-		PROT_PLUS("[ProtocolPlus: constructor] _my_itf=%s, (%d)\n", _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), _my_itf);
 
-		for (uint8_t var = 0; var < 6; var++) {
-			IO_BASE_LVL(iobaselvl->write(1)); 	__NOP();__NOP();__NOP();__NOP();__NOP(); __NOP();__NOP();__NOP();
-			IO_BASE_LVL(iobaselvl->write(0));	__NOP();__NOP();
-		}
+		// Pripojim zde definovane posluchace (plus_core_callback_xxx) na udalosti z BASE vrstvy.
+		_bus->attach_base_callback_tx_finished(this, &ProtocolPlus::plus_core_callback_tx_finished);
+		_bus->attach_base_callback_rx_finished(this, &ProtocolPlus::plus_core_callback_rx_finished);
+		_bus->attach_base_callback_overflow(this, &ProtocolPlus::plus_core_callback_overflow);
+		_bus->attach_base_callback_tx_failed(this, &ProtocolPlus::plus_core_callback_tx_failed);
+
 	};
 
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	void attach_ext_mem(ExtMem * ext_mem){
-		_bus->attach_ext_mem(ext_mem);
+
+
+	bool is_ready(void){
+		if(_bus->get_base()->is_ready()){
+			return plus_state == PLUS_STATE_READY ? true : false;
+		}else {
+			return false;
+		}
 	}
 
-	uint8_t send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type){
-		_p_bin_yoda->updated_failed = false;	// Mazu tady, opakovani prenosu v ProtocolBase to nesmaze a nevadi to, ptz tento flag se chape jako celkove neuspech (vcetne pokusu o opakovani).
-		return _bus->send_bin(binary_len, short_id, binary_type);
+	void print_ready(void){
+		PROT_PLUS("[PLUS] plus_state=%d\n", plus_state);
+		PROT_PLUS("[PLUS] bin_state=%d\n", bin_state);
+		PROT_PLUS("[PLUS] enum_state=%d\n", enum_state);
+		PROT_PLUS("[PLUS] base is_ready=%s\n", _bus->get_base()->is_ready() ? "true" : "false");
 	}
-#else
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	void attach_ext_mem(ExtMem * ext_mem){
+		_ext_mem = ext_mem;
+	}
+
+	/**
+	 * Odesle binarku o dane delce a danem typu na urcene Short ID.
+	 */
+	uint8_t send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type){
+		if((plus_state != PLUS_STATE_READY) || (bin_state != BIN_STATE_NONE)){
+			return 1;
+		}
+		bin_state = BIN_STATE_START;
+		plus_state = PLUS_STATE_BUSY_TX;
+
+
+		bin_len = binary_len;
+		bin_send_short_id = short_id;
+		bin_type = binary_type;
+		// bin_wait_for_base = false; //fixme presunuti do bin_state_start je ok??
+		return 0;
+	}
+
+#elif defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	void attach_int_mem(IntMem * int_mem){
 		_int_mem = int_mem;
 	}
 #endif
 
-	uint8_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){
 
-		// Vygeneruju si nahodny cas a pockam.
-		uint32_t pom = (rand() % 32);
-		Thread::wait(pom);
 
-		// Pozor, vymena lEnumTime za lRxTout.
-#if defined(TARGET_BYZANCE_YODAG2)
-		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > ((int32_t)INTEREFACE_FREE_TIME + 20);
-#else
-		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)INTEREFACE_FREE_TIME;
-#endif
 
-		if(pom_time == 0){
-			PROT_PLUS("PLUS: linka obsazena (%d, %d)\n", _bus->template _protocol->get_timeout_ms(), _bus->template _protocol->_tout->lRxLast);
+	int16_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){
+		if(plus_state != PLUS_STATE_READY){
 			return 1;
 		}
+		plus_state = PLUS_STATE_BUSY_TX;
 
 
-		PROT_PLUS("[ProtocolPlus: send_data] len=%dB, dest_short_id=0x%04X\n", ulLength, usShortID);
-		return _bus->send_data(pucData, ulLength, usShortID, TYPE_USER_DATA);
+		// Hodim enum. data do struktury plusove vrstvy
+		plus_transfer.item.bType = PLUS_TYPE_USER;	// Jsou to ..
+		memcpy(plus_transfer.item.data, pucData, ulLength); // Nakopiruju, co
+		plus_transfer.item.bLen = ulLength + PROT_PLUS_PCKT_HEAD_LEN;;
+		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+
+		plus_repeat_cntr = 0;
+
+		// Odeslu to ven z Device
+		plus_add_sending_front(&plus_transfer, usShortID, true, true);
+
+		return 0;
 	}
 
 
 
 	void state_machine(void){
-		_bus->state_machine();				// Beh nejnizsi vrstvy protokolu.
-		exchange_id_state_machine();		// Beh veci okolo enumerace.
-		binary_transfer_state_machine();	// Beh veci pro prenos binarek.
+		_bus->get_base()->state_machine();	// Beh nejnizsi vrstvy protokolu.
+		enum_state_machine();				// Beh veci okolo enumerace.
+		bin_state_machine();				// Beh veci k prenosu binarky.
+		plus_state_machine();				// Beh obecne casti plusove vrstvy
 	}
 
-	/**
-	 * Je protokol pripraven k odesilani dat?
-	 */
-    bool is_ready(void){
-    	return _bus->is_ready();
-    }
-
-    /**
-     * Prenasim aktualne binarku?
-     */
-    bool is_bin_active(void){
-    	return (!_bus->is_ready() && _bus->get_base()->is_bin_active());
-    }
-
-
-    W get_base_bus(void){
-    	return *_bus;
-    }
 
 
 
-    uint8_t * get_received_data(void){
-    	return _bus->_protocol->get_rx_data();
-    }
-
-    uint32_t get_received_data_len(void){
-    	return _bus->_protocol->get_rx_data_len();
-    }
-
-
-	bool get_rx_flag(void){
-		return _bus->_protocol->get_rx_flag();
-	}
-
-    void clear_received_flag(void){
-    	_bus->_protocol->clear_rx_flag();
-    }
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint32_t get_update_status(void){
-		uint32_t temp = _bus->template get_base()->get_tx_bin_progress();
-		PROT_PLUS("[get_update_status] finished %d/100\n", temp);
+		uint32_t temp = ((bin_block_cntr + 1) * 100) / bin_block_cnt(bin_len);
+		PROT_PLUS("[BIN] get_update_status: finished %d/100\n", temp);
 		return temp;
 	}
-
-	BinYodaStructTypeDef * get_p_bin_yoda(void){
-		return _p_bin_yoda;
-	}
-
 #endif
 
 
 
-
-
-	void core_callback_rx_finished(DataTypes ucType, int16_t device_short_id){
-		PROT_PLUS("[callback_core_rx_finished] ucType=%d\n", (uint8_t) ucType);
-
-		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
-    	switch (ucType) {
-    		// Bezna data, obsluhu necham na uzivateli (callback + mazani flagu).
-			case TYPE_USER_DATA:
-				_sender_callback_rx_finished.call(device_short_id);
-				break;
-
-			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
-			// Zde konkretne se prijima posledni cast dat binarky - timto prenos konci.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				binary_transfer_part();
-				binary_transfer_finished((uint8_t) ucType, get_received_data_len());
-				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
-				break;
-
-			case TYPE_EXCHANGE_ID:
-				exchange_id_rx_finished();
-				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
-				break;
-
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-			case TYPE_EXCHANGE_FORCE:
-				exchange_id_force_process();
-				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
-				break;
-#endif
-
-
-			default:
-				PROT_PLUS("[UNKNOWN DATA TYPE]\n");
-				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
-				break;
-		}
-    	BUSDBG("[RX] VYSKOCIM 3.\n");
-	}
-
-
-	void core_callback_tx_finished(DataTypes ucType){
-		PROT_PLUS("[core_callback_tx_finished] ucType=%d\n", (uint8_t) ucType);
-
-		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
-		switch (ucType) {
-			// Bezna data, obsluhu necham na uzivateli (callback + mazani flagu).
-			case TYPE_USER_DATA:
-				_sender_callback_tx_finished.call();
-				break;
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				_sender_callback_tx_finished.call();	// todo co s tim tady?
-				break;
-
-			case TYPE_EXCHANGE_ID:
-				exchange_id_tx_finished();
-				//PROT_PLUS("   [TYPE_EXCHANGE_ID]\n");
-				break;
-			case TYPE_EXCHANGE_FORCE:
-				//PROT_PLUS("   [TYPE_EXCHANGE_FORCE]\n");
-				break;
-			default:
-				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
-				break;
-		}
-	}
-
-
-	void core_callback_rx_long_data(DataTypes ucType, int32_t data_len){
-		PROT_PLUS("[core_callback_rx_long_data] ucType=%d, data_len=%d\n", (uint8_t) ucType, data_len);
-
-		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
-		switch (ucType) {
-			// Bezna data, obsluhu necham na uzivateli.
-			case TYPE_USER_DATA:
-				_sender_callback_tx_long_data.call(data_len);
-				break;
-
-			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
-			// Zde konkretne si poznamenam cas, kdy to zaclo, abych mohl detekovat pripadny problem.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				binary_transfer_started(data_len);
-				//PROT_PLUS("   [TYPE_BINARY]\n");
-				break;
-
-			case TYPE_EXCHANGE_ID:
-				PROT_PLUS("   [TYPE_EXCHANGE]\n");
-				break;
-
-			default:
-				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
-				break;
-		}
-	}
-
-
-	void core_callback_rx_long_part(DataTypes ucType){
-		PROT_PLUS("   [core_callback_tx_long_part] ucType=%d\n", (uint8_t) ucType)
-
-		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
-		switch (ucType) {
-			// Bezna data, obsluhu necham na uzivateli.
-			case TYPE_USER_DATA:
-				_sender_callback_tx_long_part.call();
-				break;
-
-			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
-			// Zde konkretne se prijima dilci casti binarky.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				PROT_PLUS("   [TYPE_BINARY]\n");
-				binary_transfer_part();
-				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
-				break;
-
-			case TYPE_EXCHANGE_ID:
-				PROT_PLUS("   [TYPE_EXCHANGE]\n");
-				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
-				break;
-
-			default:
-				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
-				_bus->template get_base()->clear_rx_flag();		// Rx flag si smazu sam.
-				break;
-		}
-	}
-
-
-	void core_callback_overflow(void){
-		PROT_PLUS("   [core_callback_overflow] spolecny callback pro vsechno\n");
-		_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu
-	}
-
-
-	void core_callback_tx_failed(DataTypes ucType, bool device_dead, int16_t device_short_id){
-		PROT_PLUS("   [core_callback_tx_failed]\n");
-
-		// Podle typu dat rozhodnu o tom, kdo bude osbluhovat prijem dat
-		switch (ucType) {
-			// Bezna data, obsluhu necham na uzivateli.
-			case TYPE_USER_DATA:
-				_sender_callback_tx_failed.call(TX_ERR_BASE_LVL, device_dead, device_short_id);
-				break;
-
-			// Prenos binarky obslouzi tato vrstva sama a pozdeji da vedet vysledek jako celek.
-			// Zde konkretne osetrim moznou chybu prenosu.
-			case TYPE_BINARY_BOOT: case TYPE_BINARY_FIRMWARE:
-				binary_transfer_tx_failed(device_short_id);
-				// PROT_PLUS("   [TYPE_BINARY]\n");
-				break;
-
-			case TYPE_EXCHANGE_ID:
-				PROT_PLUS("   [TYPE_EXCHANGE]\n");
-				break;
-
-			default:
-				PROT_PLUS("   [UNKNOWN DATA TYPE]\n");
-				break;
-		}
-	}
 
 
 
 	// Attach funkce na callbacky nahoru do byzance tridy uz na vytridene udalosti, tj. udalosti zajimave z pohledu byzance tridy.
 	template<typename Tloc>
-	void attach_sender_callback_rx_finished(Tloc *object, void (Tloc::*member)(int16_t device_short_id)) {
+	void attach_sender_callback_rx_finished(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t src_short_id)){
 		_sender_callback_rx_finished.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_finished(Tloc *object, void (Tloc::*member)(void)) {
+	void attach_sender_callback_tx_finished(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t src_short_id)){
 		_sender_callback_tx_finished.attach(object, member);
-	}
-	template<typename Tloc>
-	void attach_sender_callback_rx_long_data(Tloc *object, void (Tloc::*member)(int32_t)) {
-		_sender_callback_tx_long_data.attach(object, member);
-	}
-	template<typename Tloc>
-	void attach_sender_callback_rx_long_part(Tloc *object, void (Tloc::*member)(void)) {
-		_sender_callback_tx_long_part.attach(object, member);
 	}
 	template<typename Tloc>
 	void attach_sender_callback_overflow(Tloc *object, void (Tloc::*member)(uint8_t)) {
 		_sender_callback_overflow.attach(object, member);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(uint8_t, bool, int16_t)) {
+	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t dest_short_id)) {
 		_sender_callback_tx_failed.attach(object, member);
 	}
 
@@ -486,22 +369,278 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 	template<typename Tloc>
 	void attach_sender_callback_new_device_found(Tloc *object, void (Tloc::*member)(char *)) {
-		_psID->_sender_callback_new_device_found.attach(object, member);
+		_sender_callback_new_device_found.attach(object, member);
 	}
+
+	template<typename Tloc>
+	void attach_sender_callback_bin_failed(Tloc *object, void (Tloc::*member)(uint32_t, int16_t, BIN_TYPE)) {
+		_sender_callback_bin_failed.attach(object, member);
+	}
+
+
+
 #else
 	template<typename Tloc>
 	void attach_sender_callback_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
-		_psID->_sender_callback_connection_change.attach(object, member);
+		_sender_callback_connection_change.attach(object, member);
 	}
 
 
 	template<typename Tloc>
 	void attach_sender_callback_binary_transfered(Tloc *object, void (Tloc::*member)(uint8_t, uint32_t)) {
-		_p_bin_dev->_sender_callback_binary_transfered.attach(object, member);
+		_sender_callback_bin_transfered.attach(object, member);
+	}
+#endif
+
+
+
+
+	// ###################################################################################################
+	// ###################################################################################################
+	// ###
+	// ### Obecne veci plus vrstvy
+	// ###
+	// ###################################################################################################
+	// ###################################################################################################
+	inline void plus_state_machine(void){
+		int16_t pom;
+
+		// Mam co odesilat? Az uz predane z vyssi vrstvy nebo pozadavek z PLUSka (binarka, enumerace).
+		if(plus_send){
+			// Zkusim to poslat a uvidim, jestli mela BASE vrstva volno.
+			pom = _bus->template send_data(plus_send_tranfer->all, plus_send_tranfer->item.bLen, plus_send_short_id, plus_send_multiple, plus_send_need_ack);
+			if(pom >= 0){
+				PROT_PLUS("Odeslano do base.. TID=%d\n", (int16_t) pom);
+				plus_send = false;
+			}else{
+				PROT_PLUS("Obsazeno.. ERR=%d, type=%d\n", (int16_t) pom, plus_send_tranfer->item.bType);
+
+					// Podle typu dat se postavim k opakovanemu cekani.
+					switch(plus_send_tranfer->item.bType){
+						case PLUS_TYPE_USER:
+							// Inkrementuju pocitadlo cekacich pokus (mazano je ve fci, ktera nastavuje flag plus_send).
+							plus_send_cntr++;
+
+							// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
+							// Zaroven zavolam callback vyse, ptz se to nepovedlo.
+							if(plus_send_cntr > 1200){
+								PROT_PLUS("[PLUS] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", plus_send_cntr);
+								_sender_callback_tx_failed.call(plus_send_tranfer->item.data, (uint16_t)plus_send_tranfer->item.bLen, plus_send_short_id);
+								plus_send = false;
+								plus_state = PLUS_STATE_READY;
+							}
+							break;
+
+						case PLUS_TYPE_ENUM:
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+							// Pri ENUMERACI se na cekani a dalsi pokusy vykaslu.
+							// Kvuli enumeracni adrese bych behem cekani chytil pckt CIZI enumerace a zacal bych na ne reagovat a to nesmim.
+							//if(enum_state == ENUM_STATE_PROGRESS){
+							PROT_PLUS_ENUM("Obsazeno.. enumerace, kaslat na to.\n");
+
+							// Zavolam fci pro zrusim enumeracni pokusu a pripraveni se na novy.
+							// Fce enum_state_machine() se o dalsi pokus postara sama.
+							plus_enum_callback_failed();
+							plus_send = false;		// Uz nechci nic posilat.
+#else
+							// Cokoliv, co se Yodovi nepovede pri enuemraci poslat, nebudu resit.
+							// Necham Device to zopakovat a bude klid.
+							plus_state = PLUS_STATE_READY;
+#endif
+							//	}
+							break;
+
+						case PLUS_TYPE_BIN:
+							// Inkrementuju pocitadlo cekacich pokus (mazano je ve fci, ktera nastavuje flag plus_send).
+							plus_send_cntr++;
+
+							// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
+							// Zde NEVOLAM callback vyse, ale oblouzi si to prenos binarky sam.
+							if(plus_send_cntr > 250){
+								PROT_PLUS_BIN("[PLUS] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", plus_send_cntr);
+
+								plus_send = false;
+								bin_wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
+							}
+							break;
+						default:
+							PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
+
+					}
+
+			}
+
+		}
+
 	}
 
 
+	// Zkopiruju si data, co se maji odeslat, tj. maji se predat do BASE vrstvy pokud je BASE vrstva ready.
+	// Pripravenost BASE vrstvy se kontroluje ve plus_state_machine().
+	uint8_t plus_add_sending_front(TransferAllStructTypeDef * trans_data, int16_t dest_id, bool multiple = false, bool need_ack = true){
+		PROT_PLUS("plus_add_sending_front: entered\n")
+		plus_send = true;	// Chci odesilat data.
+		plus_send_short_id = dest_id;
+		plus_send_tranfer = trans_data;
+		plus_send_cntr = 0;
+		plus_send_multiple = multiple;
+		plus_send_need_ack = need_ack;
+
+		return 0;
+	}
+
+
+
+
+	// Fce je volana z BASE vrtvy.
+	void plus_core_callback_tx_finished(const PureTxDataStructTypeDef * tx_data){
+		PROT_PLUS("[PLUS] ***plus_core_callback_TX_finished***\n");
+		PROT_PLUS("[PLUS] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", tx_data->data_len, tx_data->dest_short_id, tx_data->transaction_id);
+
+		TransferAllStructTypeDef * loc = (TransferAllStructTypeDef *)tx_data->data;
+		PROT_PLUS("[PLUS] TransferAll: crc=0x%02X, len=%d, type=%d\n", loc->item.bCRC, loc->item.bLen, loc->item.bType);
+
+		// Vytahnu si typ dat a podle toho pokracuju dal.
+		switch(loc->item.bType){
+			case PLUS_TYPE_USER:
+				PROT_PLUS("[PLUS] PLUS_TYPE_USER - Tx Finished\n");
+
+				_sender_callback_tx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, tx_data->dest_short_id);	// Zavolam callback nahoru
+				plus_state = PLUS_STATE_READY;
+				break;
+			case PLUS_TYPE_ENUM:
+
+#if defined(TARGET_BYZANCE_YODAG2)
+				if(((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_4){
+					PROT_PLUS("[PLUS] Volam callback new_device_found: %s\n", (char *) enum_data.full_id);
+					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id , DEV_STATE_ENUMERATED);				// Aktualizovat stav zarizeni.
+
+					_sender_callback_new_device_found.call((char *)enum_data.full_id);
+					plus_state = PLUS_STATE_READY;
+
+				// Zakazana enuemrace
+				} else if((((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_2) && (enum_state == ENUM_STATE_FINISHED)){
+					PROT_PLUS("[YODA] >>> ENUMERACE ZAKAZANA - tx finished callback\n");
+					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id, DEV_STATE_DISCONNECTED);
+					plus_state = PLUS_STATE_READY;
+				// Yoda odeslal jsem prikaz pro opakovanou enumeraci. Prikaz odeslan, zde zpracovani:
+				} else if(((EnumerationStructTypeDef *)loc->item.data)->item.type == ENUM_PCKT_TYPE_REPEAT_UNICAST){
+					plus_state = PLUS_STATE_READY;
+				} else if(((EnumerationStructTypeDef *)loc->item.data)->item.type == ENUM_PCKT_TYPE_REPEAT_BROADCAST){
+					plus_state = PLUS_STATE_READY;
+				}
 #endif
+				break;
+			case PLUS_TYPE_BIN:
+				plus_bin_callback_tx_finished(NULL);
+
+				break;
+			default:
+				PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
+		}
+	}
+
+
+
+
+	// Fce je volana z BASE vrtvy.
+	void plus_core_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
+		PROT_PLUS("[PLUS] ***plus_callback_RX_finished***\n");
+		PROT_PLUS("[PLUS] PureRxData: :len=%dB, src_id=0x%03X, picked=%d, time=%d\n", rx_data->data_buff_filled, rx_data->src_short_id, rx_data->picked_up, rx_data->time);
+
+		plus_state = PLUS_STATE_BUSY_RX;	// Reknu si, ze prijimam.
+
+		TransferAllStructTypeDef * loc = (TransferAllStructTypeDef *)rx_data->data;
+		PROT_PLUS("[PLUS] TransferAll: crc=0x%02X, len=%d, type=%dB\n", loc->item.bCRC, loc->item.bLen, loc->item.bType);
+
+		// Vytahnu si typ dat a podle toho pokracuju dal.
+		switch(loc->item.bType){
+			case PLUS_TYPE_USER:
+				PROT_PLUS("[PLUS] PLUS_TYPE_USER - volam sender\n");
+				_sender_callback_rx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, rx_data->src_short_id);	// Zavolam callback nahoru.
+
+				plus_state = PLUS_STATE_READY;
+				break;
+			case PLUS_TYPE_ENUM:
+				plus_enum_callback_rx_finished((EnumerationStructTypeDef *)loc->item.data);
+				break;
+			case PLUS_TYPE_BIN:
+				plus_bin_callback_rx_finished(loc);
+				break;
+			default:
+				PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
+		}
+
+		// Data jsem si vyzvedl
+		rx_data->picked_up = PICKED_UP_STATES_DATA_PICKED;
+	}
+
+
+	// Fce je volana z BASE vrtvy.
+	void plus_core_callback_overflow(void){
+		// Toto by se nemelo nikdy stat, ptz kazdy RxFinished callback data hnedka vyzvedne, zpracuje a vymaze flag.
+		PROT_PLUS_ALL("[PLUS] overflow: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n");
+		_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu (BASE/PLUS).
+	}
+
+
+
+	// Fce je volana z BASE vrtvy.
+	void plus_core_callback_tx_failed(const PureTxDataStructTypeDef * tx_data){
+		PROT_PLUS("[PLUS] Tx failed callback\n");
+		PROT_PLUS("[PLUS] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", tx_data->data_len, tx_data->dest_short_id, tx_data->transaction_id);
+
+		TransferAllStructTypeDef * loc = (TransferAllStructTypeDef *)tx_data->data;
+		PROT_PLUS("[PLUS] TransferAll: crc=0x%02X, len=%d, type=%dB\n", loc->item.bCRC, loc->item.bLen, loc->item.bType);
+
+
+		// Vytahnu si typ dat a podle toho pokracuju dal.
+		switch(loc->item.bType){
+			case PLUS_TYPE_USER:
+				PROT_PLUS("[PLUS] PLUS_TYPE_USER\n");
+				// Pri prenosu USER dat (tj. MQTT zprava) doslo k chybe a cela zprava se nedorucila.
+				// Po nevydarenem odeslani to zkusim jeste znovu a az pak to hlasim nahoru jako chybu.
+				if(plus_repeat_cntr < 3){
+					Thread::wait(TIMEOUT_BUS_IDLE + (rand() % 20));
+					plus_add_sending_front(plus_send_tranfer, plus_send_short_id, plus_send_multiple, plus_send_need_ack);
+					plus_repeat_cntr++;
+					PROT_PLUS("\n\nOPAKUJI CELOU TRANSAKCI ZNOVU (%d)\n\n\n", plus_repeat_cntr);
+					return;
+				}
+
+				// Bohuzel se mi to ani opakovane nepovedlo dorucit, nahlasim problem nahoru.
+				_sender_callback_tx_failed.call(loc->item.data, loc->item.bLen, tx_data->dest_short_id);
+				plus_state = PLUS_STATE_READY;	// Uvolnim PLUS vrstvu k dalsimu prenosu.
+				break;
+
+			case PLUS_TYPE_BIN:
+				PROT_PLUS("[PLUS] PLUS_TYPE_BIN\n");
+				// Prenos balicku binarky se nevydaril, ale bin_state_machine() PLUSka si to osefuje sam.
+				// Base vrstva dokoncila prenos balicku, sice s chybou, ale bin_block_cntr neinkrementuju a
+				// proto se posle zase stejny balicek.
+				bin_wait_for_base = false;
+				bin_block_err_cntr++;			// Inkrementuju si pocitadlo chyb.
+				break;
+
+			case PLUS_TYPE_ENUM:
+				PROT_PLUS("[PLUS] PLUS_TYPE_ENUM\n");
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+				// Enumerace se nepovedla a korektne ukoncim jeden pokus.
+				// Zavolam fci pro zrusim enumeracni pokusu a pripraveni se na novy.
+				// Fce enum_state_machine() se o dalsi pokus postara sama.
+				plus_enum_callback_failed();
+#else
+				// U Yody znamena nepovedena enumerace, ze ukoncim aktivitu vrstvy a cekam na dalsi udalosti.
+				plus_state = PLUS_STATE_READY;
+#endif
+				break;
+
+			default:
+				PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
+				plus_state = PLUS_STATE_READY;
+		}
+	}
+
 
 
 
@@ -514,477 +653,399 @@ public:
 	// ###
 	// ###################################################################################################
 	// ###################################################################################################
-
-	void exchange_id_tx_finished(void){
-		PROT_PLUS("[exchange_id_tx_finished] nothing\n");
-
-#if defined(TARGET_BYZANCE_YODAG2)
-		// Zavolam callback po dokonceni enumerace na strane Yody (tj. Yoda prijel ACK na svoji posledni enumeracni zpravu).
-		if(_psID->uc_yoda_send_last_msg == 1){
-			_psID->uc_yoda_send_last_msg = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
-			_psID->uc_yoda_part = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
-			_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-
-			DevList::set_state(_psID->sShortID, STATE_ENUMERATED);		// Aktualizovat stav zarizeni.
-			PROT_PLUS("[YODA] >>> Enemurace uspesne ukoncena.\n");
-			_psID->_sender_callback_new_device_found.call((char *)_psID->pcID);
-		}
-		if(_psID->uc_yoda_nechci_enumeraci == 1){
-			_psID->uc_yoda_nechci_enumeraci = 0;
-			_psID->uc_yoda_send_last_msg = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
-			_psID->uc_yoda_part = 0;	// Nastavim flagy a muzu zacit s dalsi enuemraci
-			_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-
-			PROT_PLUS("[YODA] >>> Nechci enumeraci.\n");
-
-		}
-#endif
-	}
-
-	/**
-	 * Funkce pro obsluhu vymeny short ID/full ID. Vola se po dokonceni PRIJMU dat.
-	 * Podle stavu _psID->ucState se vykonavaji vetve zavisle na typu zarizeni a stavu procesu vymeny ID.
-	 */
-		// prekopiruju si prijata data.
-	void exchange_id_rx_finished(void){
-		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2], pucRxBuff[PCKT_SIZE_ALL * 2], ucRxLen, pom;
-
-
+	inline void enum_state_machine(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		// Ve chvili, kdy uz se device enumeroval, ho uz zadne zpravy z enumerace nezajimaji, konci ve fci.
-		if(_psID->ucExchangeComplete == 1){
-			PROT_PLUS("[DEVICE] _psID->ucExchangeComplete == 1, return..\n");
-			return;
+		EnumerationStructTypeDef		temp_enum_pckt;
+
+		// Je enumerace uz hotova?
+		if(enum_state == ENUM_STATE_FINISHED){
+			return;	// Ano, koncim zde.
 		}
-#endif
 
-		// Prevezmu dorucena data jejich delku.
-		ucRxLen = _bus->template get_base()->get_rx_data_len() < sizeof(pucRxBuff) ? _bus->template get_base()->get_rx_data_len() : sizeof(pucRxBuff);
-		memcpy(pucRxBuff, _bus->template get_base()->get_rx_data(), ucRxLen);
-
-
-		switch(pucRxBuff[0]){
-			// Vykonava YODA: device mu poslal 1. zpravu se svym full ID
-			case ID_EXCHANGE_STEP_1:
-#if defined(TARGET_BYZANCE_YODAG2)
-#if ENUM_PART_CHECK
-				if(_psID->uc_yoda_part == 0){
-					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: splneno\n");
-					_psID->uc_yoda_part = 1;
-					_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-				}else{
-					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: NEsplneno, return.. (%d, %4dms)\n", _psID->uc_yoda_part, _psID->lTimeEnum - _bus->template _protocol->get_timeout_ms());
-					return;
-				}
-#endif
-				PROT_PLUS("[YODA] ID_EXCHANGE_STEP_1: Prijato full ID od DEV (%dB).\n", ucRxLen);
-				get_full_id((char *)pucTxBuff);
-				PROT_PLUS("[YODA] My Full ID = %s.\n", pucTxBuff);
-				_psID->uc_yoda_send_last_msg = 0;
-
-				// Prekopiruji si Full ID a pridam koncovaci znak (nulty byte = ID faze enumerace).
-				memcpy((void *)_psID->pcID, (const void *)(pucRxBuff + 1), FULL_ID_LENGTH);
-				_psID->pcID[FULL_ID_LENGTH ] = '\0';
-
-				// Prihodim device do listu, ziskam short ID, nastavim interface a state.
-				// OLD: _psID->sShortID = DevList::add_device((char *) _psID->pcID, false);
-				DevList::add_device(&(_psID->sShortID), (char *) _psID->pcID, false);
-
-				DevList::set_itf(_psID->sShortID, _my_itf);			// Ulozit interface, kde zarizeni komunikuje.
-				DevList::set_state(_psID->sShortID, STATE_ALIVE);	// Aktualizovat stav zarizeni.
-				PROT_PLUS("[YODA] Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
-
-
-#if ODMITNOU_ENUMERACI
-				bool temp_saved;
-
-				// Pokud device neni v listu se statusem is_saved==true, nebavim se s nim vubec.
-				if(DevList::is_saved(&temp_saved, (const char *)_psID->pcID) != DEVLIST_OK){
-					PROT_PLUS("[YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", (char *)_psID->pcID);
-				}
-
-				if(temp_saved == false){
-					PROT_PLUS("[YODA] Enumerace zakazana, Device full ID=%s.\n", (char *)_psID->pcID);
-
-					// Vytvorim odpoved pro device (full + nechci te enumerovat), nulty byte = ID faze enumerace.
-					memcpy((char *)(pucTxBuff + 1), (char *)_psID->pcID, FULL_ID_LENGTH);
-					pucTxBuff[0] = ID_EXCHANGE_STEP_2;
-					pucTxBuff[FULL_ID_LENGTH + 1] = '_';
-					pucTxBuff[FULL_ID_LENGTH + 2] = 0xFF;	// Tri 0xFF za sebou misto Short ID znaci,
-					pucTxBuff[FULL_ID_LENGTH + 3] = 0xFF;	// ze enumerace ma byt zastavena.
-					pucTxBuff[FULL_ID_LENGTH + 4] = 0xFF;
-					pucTxBuff[FULL_ID_LENGTH + 5] = '\0';
-
-					_psID->uc_yoda_nechci_enumeraci = 1;
-				}else
-#endif
-				{
-					PROT_PLUS("[YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%04X, %s\n", (char *)_psID->pcID,  (int16_t)_psID->sShortID, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
-
-					// Vytvorim odpoved pro device (full + short ID), nulty byte = ID faze enumerace.
-					memcpy((char *)(pucTxBuff + 1), (char *)_psID->pcID, FULL_ID_LENGTH);
-					pucTxBuff[0] = ID_EXCHANGE_STEP_2;
-					pucTxBuff[FULL_ID_LENGTH + 1] = '_';
-					pucTxBuff[FULL_ID_LENGTH + 2] = (_psID->sShortID & 0xFF00) >> 8;
-					pucTxBuff[FULL_ID_LENGTH + 3] = _psID->sShortID & 0x00FF;
-					pucTxBuff[FULL_ID_LENGTH + 4] = '\0';
-					pucTxBuff[FULL_ID_LENGTH + 5] = '\0';
-				}
-				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				pom = 0;
-
-				do{
-					Thread::wait(1);
-					if(pom > 5){
-
-						if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)20){
-							PROT_PLUS("[YODA] vynutim ready (%d)", (uint32_t)_bus->template _protocol->is_ready());
-							_bus->template _protocol->set_ready(true);	// zkusim to vynutit
-
-						}
-					}
-					pom++;
-					PROT_PLUS("[YODA] Odeslu packet (%d)", pom);
-
-				}while((_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 5, SHORT_ID_DEV_ENUM, TYPE_EXCHANGE_ID) != 0) && (pom < 10));
-
-
-		#endif
-				break;
-
-
-			// Vykonava Device: Yoda mu poslal full + short ID.
-			case ID_EXCHANGE_STEP_2:
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-
-#if ENUM_PART_CHECK
-				if(_psID->uc_device_part == 1){
-					PROT_PLUS("[Device] ID_EXCHANGE_STEP_2: splneno\n");
-					//_psID->uc_device_part = 2;
-				}else{
-					PROT_PLUS("[Device] ID_EXCHANGE_STEP_2: NEsplneno, return..(%d)\n", _psID->uc_device_part);
-					return;
-				}
-#endif
-
-				PROT_PLUS("[Device] ID_EXCHANGE_STEP_2\n");
-
-				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
-					if(_psID->pcID[i] != pucRxBuff[i + 1]){
-						PROT_PLUS("Nesedi overovane full ID, zahazuju data, i=%d, tj:\n", i);
-						PROT_PLUS("get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
-
-						*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
-						return;
-					}
-				}
-
-#if ODMITNOU_ENUMERACI
-				if((pucRxBuff[FULL_ID_LENGTH + 2] == 0xFF) && (pucRxBuff[FULL_ID_LENGTH + 3] == 0xFF) && (pucRxBuff[FULL_ID_LENGTH + 4] == 0xFF)){
-					PROT_PLUS("[Device] Enumerace zakazana, koncim s ni.\n");
-					*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DISABLE;		// Adresa po odmitnuti enumerace.
-					_psID->ucExchangeComplete = 1;		// Tim by se mely prestat vykonavat veci spojene s enuemraci.
-					return;
-				}
-#endif
-
-
-				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
-				*(_bus->template get_base()->get_my_short_id()) = _psID->sShortID;		// Nastavim sam sobe novou adresu
-				_psID->temp_short_id_valid = 0xFF;										// Zapisu si, ze mam docasne short ID
-
-
-				if(!((*(_bus->template get_base()->get_my_short_id()) >= 0) && (*(_bus->template get_base()->get_my_short_id()) < 1024))){
-					PROT_PLUS("Ziskane Short ID od Yody je blbost: 0x%04X (0x%04X)\n", *(_bus->template get_base()->get_my_short_id()), _psID->sShortID);
-
-					*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;
-					return;
-				}
-				// Posunu se o krok dal po testech vyse.
-				_psID->uc_device_part = 2;
-
-
-				PROT_PLUS("[Device] Received full (%s) + short ID (0x%04X) od Yody, UKLADAM a odesilam zpet (%dB), addr=0x%04X\n", (char *)(pucRxBuff + 1), (uint16_t)_psID->sShortID, _bus->template get_base()->get_rx_data_len(), SHORT_ID_YODA);
-
-				memcpy((void *)pucTxBuff, (const void *)pucRxBuff, FULL_ID_LENGTH + 4);
-				pucTxBuff[0] = ID_EXCHANGE_STEP_3;
-
-
-				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				pom = 0;
-
-				do{
-					Thread::wait(1);
-					if(pom > 5){
-
-						if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)20){
-							PROT_PLUS("[YODA] vynutim ready (%d)", (uint32_t)_bus->template _protocol->is_ready());
-							_bus->template _protocol->set_ready(true);	// zkusim to vynutit
-
-						}
-					}
-					pom++;
-					PROT_PLUS("[YODA] Odeslu packet (%d)", pom);
-
-				}while((_bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 4, SHORT_ID_YODA, TYPE_EXCHANGE_ID) != 0) && (pom < 10));
-				break;
-#endif
-
-
-			// Vykonava YODA: Device poslal do Yody full + short ID na kontrolu.
-			case ID_EXCHANGE_STEP_3:
-#if defined(TARGET_BYZANCE_YODAG2)
-
-#if ENUM_PART_CHECK
-				if(_psID->uc_yoda_part == 1){
-					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_3: splneno\n");
-					//_psID->uc_yoda_part = 2;
-				}else{
-					PROT_PLUS("[YODA] ID_EXCHANGE_STEP_3: NEsplneno, return.. (%d, %4dms)\n", _psID->uc_yoda_part, _psID->lTimeEnum - _bus->template _protocol->get_timeout_ms());
-					return;
-				}
-#endif
-
-
-				PROT_PLUS("[YODA] ID_EXCHANGE_STEP_3\n");
-
-				for(uint8_t i = 0; i < FULL_ID_LENGTH; i++){
-					if(_psID->pcID[i] != pucRxBuff[i + 1]){
-						PROT_PLUS("Nesedi overovane full ID, zahazuju data (!= 1pckt), i=%d, tj:\n", i);
-						PROT_PLUS("get=%s, expect=%s\n", _psID->pcID, (pucRxBuff + 1));
-
-						//DevList::set_state(_psID->sShortID, STATE_ALIVE);		// Aktualizovat stav zarizeni.
-						//DevList::remove_device((char *) _psID->pcID);			// Odeberu drive pridany device
-						return;
-					}
-				}
-
-				_psID->sShortID = ((uint16_t)pucRxBuff[FULL_ID_LENGTH + 2] << 8) + (uint16_t)pucRxBuff[FULL_ID_LENGTH + 3];
-				PROT_PLUS("[YODA] Yoda zpetne prijal full + short ID=0x%04X (%dB)\n", (int16_t)_psID->sShortID, ucRxLen);
-
-
-				// Poznamka o tom, ze jsem v posledni fazi a ze dalsi prijate ACK uz je opravdovy konec enumerace (na strane Yody)
-				_psID->uc_yoda_send_last_msg = 1;
-
-				_psID->uc_yoda_part = 2; // Ukoncovaci faze
-				_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-
-
-				// Odeslu jeste ukoncovaci zpravu do device - obsahuje Short ID device.
-				pucTxBuff[0] = ID_EXCHANGE_STEP_4;
-				pucTxBuff[1] = (_psID->sShortID & 0xFF00) >> 8;
-				pucTxBuff[2] = _psID->sShortID & 0x00FF;
-				pucTxBuff[3] = '\0';
-
-				PROT_PLUS("[YODA] Odeslu 4. zpravu (ukoncovaci).\n");
-
-				Thread::wait(1);	// Bezpecnosti hodnota, bezprostredni vyslani po prijmu muze ohrozit protokol.
-				pom = 0;
-
-				do{
-					Thread::wait(1);
-					if(pom > 5){
-
-						if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lRxLast)) > (int32_t)20){
-							PROT_PLUS("[YODA] vynutim ready (%d)", (uint32_t)_bus->template _protocol->is_ready());
-							_bus->template _protocol->set_ready(true);	// zkusim to vynutit
-						}
-					}
-					pom++;
-					PROT_PLUS("[YODA] Odeslu packet (%d)", pom);
-				}while(_bus->send_data((uint8_t *)pucTxBuff, 8, (int16_t)_psID->sShortID, TYPE_EXCHANGE_ID) && (pom < 10));
-#endif
-				break;
-
-
-			// Vykonava Device: Yoda mu poslal ukoncovaci zpravu.
-			case ID_EXCHANGE_STEP_4:
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-
-#if ENUM_PART_CHECK
-				if(_psID->uc_device_part == 2){
-					PROT_PLUS("[Device] ID_EXCHANGE_STEP_4: splneno\n");
-					//_psID->uc_device_part = 2;
-				}else{
-					PROT_PLUS("[Device] ID_EXCHANGE_STEP_4: NEsplneno, return..\n");
-				}
-#endif
-
-				// Otestuji, jestli Yoda poslal to spravne ID a jestli se to nidke nepomichalo.
-				if(((uint16_t)pucRxBuff[1] << 8) + (uint16_t)pucRxBuff[2] == (int16_t)_psID->sShortID){
-					// Zavolam callback po dokonceni enumerace device
-					_psID->_sender_callback_connection_change.call((int16_t)_psID->sShortID);
-					_psID->ucExchangeComplete = 1;
-					_psID->uc_device_part = 3;
-					_psID->temp_short_id_valid = 1;	// Reknu, ze docasne Short ID uz je na furt platne.
-
-
-					PROT_PLUS("[DEV] Exchange ID FINISHED (%d/%d), DEVICE NEW SHORT ID=0x%04X\n",  _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, *(_bus->template get_base()->get_my_short_id()));
-					PROT_PLUS("[DEV] >>> Enemurace uspesne ukoncena (Exchange complete=%d).\n", _psID->ucExchangeComplete);
-
-				}else{
-					*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
-
-					PROT_PLUS("[DEV] Step ID_EXCHANGE_STEP_4 failed: 0x%04X, 0x%04X.\n", ((uint16_t)pucRxBuff[1] << 8) + (uint16_t)pucRxBuff[2], (int16_t)_psID->sShortID);
-				}
-				break;
-#endif
-			default:
-				break;
+		// Po startu zarizeni pockam nejaky cas a pak zacnu zkouset enumeraci.
+		if(enum_state == ENUM_STATE_STARTUP){
+			enum_repeat = 0;							// Init. promennych.
+			enum_repeat_time = plus_timer.read_ms();
+
+			LedModule::set(LED_ID_RED, 1);
+			Thread::wait(rand() % (ID_REPEAT_PERIOD/2));
+			LedModule::set(LED_ID_RED, 0);
+			enum_state = ENUM_STATE_NONE;
 		}
-	}
 
+		// Postaram se o selhanou enumeraci
+		if(enum_state == ENUM_STATE_FAILED){
+			// Zmenim si adresu na vychozi.
+			_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);
 
+			// Vyprsel timeout? Zkusi mto znovu.
+			if(timeout_expired(plus_timer.read_ms(), enum_repeat_time, ID_REPEAT_PERIOD + enum_repeat_time_rand)){
+				//enum_repeat_time = plus_timer.read_ms();
+				enum_repeat++;
 
-	/**
-	 * Funkce pro obsluhu vymeny short ID/full ID. Hlavni fce stavoveho automatu.
-	 * Disponuje ji pouze zarizeni typu device, ptz ony inicializuji vymenu ID (sami se nahlasi po pripojeni do napajeni).
-	 */
-	inline void exchange_id_state_machine(void){
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		uint8_t pucTxBuff[PCKT_SIZE_ALL * 2];
+				if(enum_repeat > (ID_REPEAT_ATTEMPT - 1)){
+					enum_state = ENUM_STATE_FINISHED;
+					plus_state = PLUS_STATE_READY;
+					PROT_PLUS_ALL("[ENUM][DEV] Vycerpany vsechny pokusy o enumeraci, device mrtvy.");
+					return;
+				}
 
-#if ENUM_PART_CHECK
-		// Pokud bych zustal viset na docasnem Short ID, po case ho zneplatnim.
-		if((_psID->temp_short_id_valid == 0xFF) && (abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeTempShortId)) > ((int32_t) 500))){
-			_psID->temp_short_id_valid = 0;
-			*(_bus->template get_base()->get_my_short_id()) = SHORT_ID_DEV_DEF;	// Nepovedlo se to, vratim vychozi adresu.
-			PROT_PLUS("Platnost docasneho Short ID vyprsela.\n");
+				// Zkusim to cele znovu.
+				enum_state = ENUM_STATE_NONE;
+			}
 		}
-#endif
 
 
-		long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)100;
-		IO_BASE_LVL(iobaselvl->write(0);)
-		IO_BASE_LVL(iobaselvl->write(1);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
-		IO_BASE_LVL(iobaselvl->write(0);)
+		// Jeste jsem s ni ani nezacal?
+		if(enum_state == ENUM_STATE_NONE){
+			enum_state = ENUM_STATE_PROGRESS;	// Zacnu
+			plus_state = PLUS_STATE_BUSY_TX;
 
-		if(pom_time == 0){
-			//BUSDBG("---------- Jeste nemohu vyslat (%d). return;\n", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
-			IO_BASE_LVL(iobaselvl->write(0);)
-			//_tout->lLastAck = (int32_t)_bus->template _protocol->get_timeout_ms()
+			enum_repeat_time = plus_timer.read_ms();
+			enum_repeat_time_rand = rand() % (ID_REPEAT_PERIOD/2);	// Nageneruju si nahodne cekani pro priste.
+
+
+			PROT_PLUS_ENUM("\n[ENUM][DEV] Enumerace zacala %d/%d, rand_time=%d\n", enum_repeat + 1, ID_REPEAT_ATTEMPT, enum_repeat_time_rand);
+
+			// Ziskam sve FULL ID a ulozim ho do struktury.
+			get_full_id((char *) temp_enum_pckt.item.full_id);
+			temp_enum_pckt.item.full_id[FULL_ID_LENGTH] = '\0';
+			PROT_PLUS_ENUM("[ENUM][DEV] My Full ID = %s.\n", (char *) temp_enum_pckt.item.full_id);
+
+			// Jde o prvni krok enumerace.
+			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_1;
+			temp_enum_pckt.item.short_id = SHORT_ID_DEV_ENUM;
+			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;
+
+			// Hodim enum. data do struktury plusove vrstvy
+			plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
+			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
+			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+
+
+
+			bool pom = _bus->get_base()->is_ready();
+			PROT_PLUS_ENUM("[ENUM] Zacatek: %d\n", pom);
+
+			if(!pom){
+				PROT_PLUS_ENUM("[ENUM] Zacatek:return\n");
 				return;
+			}else{
+				PROT_PLUS_ENUM("[ENUM] Zacatek:mazu\n");
+			}
+
+			// Smazu doted vsechny prijate pckty.
+			_bus->get_base()->clear_pckt_buffers();
+
+			// Zmenim si adresu.
+			_bus->get_base()->set_my_short_id(SHORT_ID_DEV_ENUM);
+
+
+			pom = _bus->get_base()->is_ready();
+			if(!pom){
+				PROT_PLUS_ENUM("[ENUM] Zacatek22:return\n");
+				return;
+			}
+			// Odeslu to ven z Device
+			plus_add_sending_front(&plus_transfer, SHORT_ID_YODA, true, true);
+		}
+
+
+		if(enum_state == ENUM_STATE_PROGRESS){
+			// Pokud jsem od posledniho zacatku enumerace jeste v progressu, pravdepodobne se to pokazilo. Zacnu znova.
+			if(timeout_expired(plus_timer.read_ms(), enum_repeat_time, ID_REPEAT_PERIOD/2 )){
+				enum_state = ENUM_STATE_FAILED;
+			}
+		}
+#endif
+	}
+
+
+	/**
+	 * Odstartuje vynucenou enumeraci (jeji opakovani).
+	 * Kdyz na odesilani teto zpravy nevyjde cas (BASE porad obsazena), neresi se to.
+	 * Bude na vyssi vrstve, aby si to zopakovala. Taky tyto prikazy posilam bez ACK.
+	 *
+	 * Zprava funguje jak na unicast, tak broadcast.
+	 */
+	uint8_t plus_enum_force(int16_t dest_short_id){
+#if defined(TARGET_BYZANCE_YODAG2)
+		bool need_ack;
+
+		// Kdyz je PLUS vrstva obsazena, kaslu na to.
+		if(plus_state != PLUS_STATE_READY){
+			return 1;
+		}
+
+		//enum_state = ENUM_STATE_PROGRESS;  Na yodovi je to nezajimava promenna
+		plus_state = PLUS_STATE_BUSY_TX;	// PLUS vrstva je zaneprazdnena.
+
+		EnumerationStructTypeDef		temp_enum_pckt;
+
+		if(dest_short_id == SHORT_ID_BROADCAST){
+			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_REPEAT_BROADCAST;
+			need_ack = false;
 		}else{
-			IO_BASE_LVL(iobaselvl->write(1);)
-				//BUSDBG("---------- Uz necekam.. %d", abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)));
+			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_REPEAT_UNICAST;
+			need_ack = true;
 		}
+#if PROT_PLUS_BIN_ENABLE
+		sprintf((char*) temp_enum_pckt.item.full_id, "CHCI_ZNOVA_ENUMEROVAT");	// Debug text.
+#endif
+		temp_enum_pckt.item.short_id = 0;	// Dummy data
+		temp_enum_pckt.item.step 	 = 0;	// Dummy data
+
+		// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
+		plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
+		memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
+		plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
+		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+
+		// Odeslu to do Device zpatky.
+		plus_add_sending_front(&plus_transfer, dest_short_id, false, need_ack);
+#endif
+		return 0;
+	}
+
+
+	/**
+	 * Device byl z Homera zakazan a je potreba aktualizovat i stav na Device
+	 * a k tomu dojde po vykonani teto fce.
+	 * Funguje jen na unicast.
+	 */
+	/*uint8_t plus_enum_remove(int16_t dest_short_id){
+		return plus_enum_force(dest_short_id);
+	}*/
 
 
 
-		// Dokud mam vychozi adresu, budu se snazit o vymenu ID znovu a znovu
-		if ((_psID->ucExchangeComplete == 1) || (_psID->uiRepeatCntr > ID_REPEAT_ATTEMPT)){
-			//PROT_PLUS("DeviceExchangeID - Return.\n");
-			return;
+
+	void plus_enum_callback_rx_finished(EnumerationStructTypeDef * incomming_data){
+		PROT_PLUS_ENUM("[ENUM] full_id=%s\n", incomming_data->item.full_id);
+		PROT_PLUS_ENUM("[ENUM] shor_id=%d\n", (uint32_t) incomming_data->item.short_id);
+		PROT_PLUS_ENUM("[ENUM] step=%d\n", incomming_data->item.step);
+		PROT_PLUS_ENUM("[ENUM] type=%d\n", incomming_data->item.type);
+
+
+		switch(incomming_data->item.type){
+			case ENUM_PCKT_TYPE_EN:
+			case ENUM_PCKT_TYPE_DIS:
+				plus_enum_process(incomming_data);	// Enuemrace po spusteni device (Yoda + Device).
+				break;
+			case ENUM_PCKT_TYPE_REPEAT_BROADCAST:
+				PROT_PLUS_ENUM("[ENUM] ****** ENUM_PCKT_TYPE_REPEAT_BROADCAST******\n\n");
+				enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
+				_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
+				break;
+			case ENUM_PCKT_TYPE_REPEAT_UNICAST:
+				PROT_PLUS_ENUM("[ENUM] ****** ENUM_PCKT_TYPE_REPEAT_UNICAST ******\n\n");
+				enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
+				_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
+				break;
+			default:
+				PROT_PLUS_ALL("[ENUM] ERROR - unknown type: %d\n\n", incomming_data->item.step);
 		}
+	}
 
 
-		// Pokud vyprsel timeout, pokusim se vysilani zopakovat. K periode opakovani davam nahodny cas
-		// (pro pripad, ze by dva device byly spolu ve fazi a presne periodicke opakovani by nikam nevedlo).
-		if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTime)) > ((int32_t)ID_REPEAT_PERIOD * _psID->uiRepeatCntr + (rand() % 1000))) != 0){
-			PROT_PLUS("ID_EXCHANGE_STEP_0 (%d/%d) - %d\n", _psID->uiRepeatCntr, ID_REPEAT_ATTEMPT, _psID->ucExchangeComplete);
 
-			// Vygeneruju si nahodny cas a pockam.
-			uint32_t pom = (((rand() % (8 + 2*_psID->uiRepeatCntr)) + 1) << 3);
-			Thread::wait(pom);
+	/**
+	 * Pripraveni promennych na znovuopakovani enuemrace (enum state machine to odstaruje sam).
+	 */
+	void plus_enum_callback_failed(void){
+		enum_state = ENUM_STATE_FAILED;
 
-			long pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)INTEREFACE_FREE_TIME;
+		// Smazu doted vsechny prijate pckty.
+		_bus->get_base()->clear_pckt_buffers();
 
-			if(pom_time == 0){
-				IO_BASE_LVL(iobaselvl->write(0);)
+		// Zmenim si adresu na klidovou (neenumeracni).
+		_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);
+	}
+
+
+void plus_enum_process(EnumerationStructTypeDef * incomming_data){
+	EnumerationStructTypeDef		temp_enum_pckt;
+	switch(incomming_data->item.step){
+#if defined(TARGET_BYZANCE_YODAG2)
+		// Vykonava YODA: device mu poslal 1. zpravu se svym full ID
+		case ID_EXCHANGE_STEP_1:
+			PROT_PLUS_ENUM("\n[ENUM] ID_EXCHANGE_STEP_1\n");
+
+			DevList::add_device(&(enum_data.short_id), (char *) incomming_data->item.full_id, false);	// Pridam Device do listu, ulozim jeho short id do prac. struktury.
+			DevList::set_itf(enum_data.short_id, _my_itf);						// Ulozit interface, kde zarizeni komunikuje.
+			DevList::set_state(enum_data.short_id, DEV_STATE_ALIVE);				// Aktualizovat stav zarizeni.
+			memcpy(enum_data.full_id, incomming_data->item.full_id, FULL_ID_LENGTH + 1);	// Ulozim si do prac. struktuy jeste full ID
+			PROT_PLUS_ENUM("[ENUM][YODA] Device full ID=%s, short ID=0x%02X, %s\n", (char *)enum_data.full_id, (int16_t)enum_data.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
+
+			// jistim, jestli ma Device saved status.
+			bool temp_saved;
+			if(DevList::is_saved(&temp_saved, (char *) incomming_data->item.full_id) != DEVLIST_OK){
+				PROT_PLUS_ALL("[YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", (char *)incomming_data->item.full_id);
+				enum_state = ENUM_STATE_FINISHED;
+				plus_state = PLUS_STATE_READY;
+				return;
+			}
+
+			// Device neni saved, nebudu delat celou enumeraci.
+			if(temp_saved == false){
+				PROT_PLUS_ENUM("[ENUM][YODA] Enumerace budu zakazovat, Device full ID=%s.\n", (char *)enum_data.full_id);
+				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_DIS;		// Enumeraci chci zakazat.
+				enum_state = ENUM_STATE_FINISHED;
+				//plus_state = PLUS_STATE_READY;	// Tady ne, transakce konci az po TX_finished callbacku
+			}else {
+				PROT_PLUS_ENUM("[ENUM][YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%0X, %s\n", (char *)enum_data.full_id, (int16_t)enum_data.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
+				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;		// Enumerace povolena.
+			}
+
+			// Pripravim si pckt pro odeslani zpatky
+			memcpy(temp_enum_pckt.item.full_id, enum_data.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
+			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_2;		// Jde o DRUHY krok enumerace.
+			temp_enum_pckt.item.short_id = enum_data.short_id;	// Zapisu prirazeno short id
+
+
+			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
+			plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
+			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
+			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+
+			// Odeslu to do Device zpatky.
+			plus_add_sending_front(&plus_transfer, incomming_data->item.short_id, true, true);
+			break;
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+		// Vykonava Device: Yoda mu poslal full + short ID.
+		case ID_EXCHANGE_STEP_2:
+			PROT_PLUS_ENUM("\n[ENUM] ID_EXCHANGE_STEP_2\n");
+			char pole[30];
+
+			get_full_id(pole);			// Ziskam svoje full ID.
+
+			// Pokud se Full ID lisi, je to chyba.
+			if(strncmp((char *) incomming_data->item.full_id, pole, FULL_ID_LENGTH + 1) != 0){
+				PROT_PLUS_ENUM("[ENUM][DEV] Nesedi overovane full ID, zahazuju data.\n");
+				PROT_PLUS_ENUM("[ENUM][DEV] get=%s, expect=%s\n", incomming_data->item.full_id, pole);
+				enum_state = ENUM_STATE_FAILED;
+				plus_state = PLUS_STATE_READY;
+				return;
+			}
+
+			// Zmenim si adresu at budu nebo nebude enumerovany.
+			_bus->get_base()->set_my_short_id(incomming_data->item.short_id);
+
+
+			// Byla enumerace zakazana?
+			if(incomming_data->item.type == ENUM_PCKT_TYPE_DIS){
+				enum_state = ENUM_STATE_DISABLED;	// Jsem zakazany Device (ale short ID si necham pridelene)
+				plus_state = PLUS_STATE_READY;
+
+				PROT_PLUS("[DEV]    >>> ENUMERACE ZAKAZANA. UKONCENO (my_short_id=0x%02X).\n", _bus->get_base()->get_my_short_id());
+
+				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
+				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
+				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
+				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
+				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
+				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
+				//_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DISABLE);
+				_bus->get_base()->set_my_state(DEV_STATE_DISCONNECTED);
 				return;
 			}
 
 
-			_psID->lTime = _bus->template _protocol->get_timeout_ms();	// Zapisu si aktualni cas tohoto odesilaciho pokusu.
-			_psID->uiRepeatCntr++;										// Inkrementuji poctiadlo pokusu az potom, co to orpavdu zkusim (tj az po returnu vyse).
+			// Pripravim data k odeslani.
+			strncpy((char *)temp_enum_pckt.item.full_id, (char *)incomming_data->item.full_id, FULL_ID_LENGTH + 1);
+			temp_enum_pckt.item.short_id = incomming_data->item.short_id;
+			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_3;
+			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;
 
+			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
+			plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
+			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
+			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
 
-			get_full_id((char *) _psID->pcID);			// Ziskam svoje full ID.
-			pucTxBuff[0] = ID_EXCHANGE_STEP_1;			// Reknu, v jakem jsem stavu.
-			strncpy((char *)(pucTxBuff + 1), (char *) _psID->pcID, FULL_ID_LENGTH);	// Ulozim ke stavu kopii Full ID.
-
-
-			PROT_PLUS("Device wait %dms, prave odeslal full ID (%s), addr=%d, rpt=%d\n", pom,  _psID->pcID, SHORT_ID_YODA, _psID->uiRepeatCntr);
-			_bus->get_base()->clear_rx_pckt_buff();	// Procistim si buffery, abych zacal na cisto.
-			*(_bus->get_base()->get_my_short_id()) = SHORT_ID_DEV_ENUM;
-
-
-			IO_BASE_LVL(iobaselvl->write(1);)
-			IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
-			IO_BASE_LVL(iobaselvl->write(1);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
-			IO_BASE_LVL(iobaselvl->write(0);) __NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();__NOP();
-			IO_BASE_LVL(iobaselvl->write(1);)
-
-
-			// Vcelku hnusna vec, resi udalost, kdy se device mysli, ze sbernice je obsazena a ona neni ci byt nemusi.
-			// Sbernice je volna, ale muzu byt uvaznuty. Jelikoz device jeste nekomunikuje, muzu si dovolit nastavit flag natvrdo.
-			if (_bus->get_base()->is_ready() == false){
-				PROT_PLUS("ERROR\nERROR\nERROR\nERROR\nERROR\n");
-				_bus->get_base()->set_ready(true);
-			}
-
-
-			// Hodnota v pom by mela byt v pohode, ptz set_ready() to pripravi.
-			pom = _bus->send_data((uint8_t *)pucTxBuff, FULL_ID_LENGTH + 1, SHORT_ID_YODA, TYPE_EXCHANGE_ID);	// Odeslu data.
-			_bus->get_base()->state_machine();	// Zavolam si state machine, abych odeslani urychlil.
-			_bus->get_base()->state_machine(); // Kolize se state machine by nastat nemal,ptz je to stejne vlakno a v soucasnosti tudiz bezet nemuze
-
-			_psID->uc_device_part = 1;
-			_psID->temp_short_id_valid = 0;
-			_psID->lTimeTempShortId = _bus->template _protocol->get_timeout_ms();	// Aktualizace casu.
-		}
-
-#else
-#if ENUM_PART_CHECK
-		// Reinit enumeracni procesu po dobe necinnosti/neuspechu
-		if((abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_psID->lTimeEnum)) > ((int32_t) 45))){
-			_psID->lTimeEnum = _bus->template _protocol->get_timeout_ms();
-			_psID->uc_yoda_part = 0;
-		}
-
+			// Odeslu to do Yody zpatky.
+			plus_add_sending_front(&plus_transfer, SHORT_ID_YODA, true, true);
+			break;
 #endif
-#endif
-	}
-
-
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	/**
-	 * Spusteni vynuce enuemrace Device v Yodovi.
-	 */
-	void exchange_id_force_start(void){
-		PROT_PLUS("[exchange_id_force_start] entered\n");
-		uint8_t data[32];
-		BasePcktUnionTypeDef pckt;
-		uint32_t pom ;
-		long pom_time;
+		// Vykonava YODA: Device poslal do Yody full + short ID na kontrolu.
+		case ID_EXCHANGE_STEP_3:
+			PROT_PLUS_ENUM("\n[ENUM] ID_EXCHANGE_STEP_3\n");
 
-		sprintf((char *) data, EXCHANGE_ID_FORCE_TEXT);
-		create_data_pckt(&pckt, SHORT_ID_BROADCAST, SHORT_ID_YODA, data, strlen((char *) data), 0, TYPE_EXCHANGE_FORCE);
-
-
-
-		// Vygeneruju si nahodny cas a pockam.
-		for(uint8_t i = 0;	i < EXCHANGE_ID_FORCE_CNT; i++){
-			pom = (((rand() % (8 + 2*_psID->uiRepeatCntr)) + 1) << 3);
-			PROT_PLUS("[exchange_id_force_start] wait %dms (%d/%d)\n", pom, i, EXCHANGE_ID_FORCE_CNT);
-			Thread::wait(pom);
-
-			pom_time = abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - (int32_t)_bus->template _protocol->_tout->lEnumTime)) > (int32_t)INTEREFACE_FREE_TIME/2;
-			if(pom_time == 0){
-				IO_BASE_LVL(iobaselvl->write(0);)
-				continue;
+			// Pokud se Full ID lisi, je to chyba.
+			if(strncmp((char *) incomming_data->item.full_id, (char *) enum_data.full_id, FULL_ID_LENGTH) != 0){
+				PROT_PLUS_ENUM("[ENUM][DEV] Nesedi overovane full ID, zahazuju data.\n");
+				PROT_PLUS_ENUM("[ENUM][DEV] get=%s, expect=%s\n", incomming_data->item.full_id, enum_data.full_id);
+				enum_state = ENUM_STATE_FINISHED;
+				plus_state = PLUS_STATE_READY;
+				return;
 			}
 
-			_bus->send_pckt(pckt.all, PCKT_SIZE_ALL);
+			PROT_PLUS_ENUM("[ENUM][YODA] Yoda zpetne prijal full + short ID=0x%0X.\n", (int16_t)incomming_data->item.short_id);
 
-		}
 
-		PROT_PLUS("[exchange_id_force_start] Exit.\n");
+			// Pripravim si pckt pro odeslani zpatky
+			memcpy(temp_enum_pckt.item.full_id, enum_data.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
+			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_4;		// Jde o DRUHY krok enumerace.
+			temp_enum_pckt.item.short_id = enum_data.short_id;	// Zapisu prirazeno short id
+			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;
 
-	}
+			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
+			plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
+			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
+			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+
+			// Odeslu to do Device zpatky.
+			plus_add_sending_front(&plus_transfer, incomming_data->item.short_id, true, true);
+			break;
 #endif
+
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+		// Vykonava Device: Yoda mu poslal ukoncovaci zpravu.
+		case ID_EXCHANGE_STEP_4:
+			PROT_PLUS_ENUM("\n[ENUM] ID_EXCHANGE_STEP_4\n");
+			get_full_id(pole);			// Ziskam svoje full ID.
+
+			// Pokud se Full ID lisi, je to chyba.
+			if(strncmp((char *) incomming_data->item.full_id, pole, FULL_ID_LENGTH) != 0){
+				PROT_PLUS_ENUM("[ENUM][DEV] STEP_4: Nesedi overovane full ID, zahazuju data.\n");
+				PROT_PLUS_ENUM("[ENUM][DEV] STEP_4: get=%s, expect=%s\n", incomming_data->item.full_id, pole);
+				enum_state = ENUM_STATE_FAILED;
+				plus_state = PLUS_STATE_READY;
+				return;
+			}
+
+			if(incomming_data->item.short_id != _bus->get_base()->get_my_short_id()){
+				PROT_PLUS_ENUM("[ENUM][DEV] STEP_4: Nesedi overovane short ID.\n");
+				PROT_PLUS_ENUM("[ENUM][DEV] STEP_4: get=0x%03X, expect=0x%03X\n", incomming_data->item.short_id, _bus->get_base()->get_my_short_id());
+				enum_state = ENUM_STATE_FAILED;
+				plus_state = PLUS_STATE_READY;
+				return;
+			}
+
+			PROT_PLUS("[DEV] Exchange ID FINISHED, DEVICE NEW SHORT ID=0x%03X\n",  _bus->get_base()->get_my_short_id());
+			PROT_PLUS("[DEV]    >>> ENUEMRACE USPESNE UKONCENA.\n");
+
+			_bus->get_base()->set_my_state(DEV_STATE_ENUMERATED);
+			_sender_callback_connection_change.call(_bus->get_base()->get_my_short_id());
+			enum_state = ENUM_STATE_FINISHED;
+			plus_state = PLUS_STATE_READY;
+			break;
+#endif
+		default:
+			PROT_PLUS_ALL("[ENUM] ERROR - unknown step\n\n");
+			break;
+		}
+	}
+
 
 
 
@@ -996,54 +1057,153 @@ public:
 	// ###
 	// ###################################################################################################
 	// ###################################################################################################
+	uint16_t bin_block_cnt(uint32_t bin_len){
+		uint16_t pom = bin_len/PROT_PLUS_BIN_BLOCK_LEN;
+		if(bin_len !=  pom * PROT_PLUS_BIN_BLOCK_LEN){
+			pom++;
+		}
+		return pom;
+	}
 
-	inline void binary_transfer_state_machine(void){
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		// Pokud prenasim binarku, budu kontrolovat timeout.
-		if(_p_bin_dev->transfer_in_progress == 1){
 
-			// Kdyz timeout vyprsi, prohlasim to za fail. FIXME neresi se, o jaky typ binarky se jednalo (je to zde natvrdo)
-			if(abs((int32_t)((int32_t)_bus->template _protocol->get_timeout_ms() - _p_bin_dev->last_data_rewrite_time)) > BINARY_TRANSFER_TIMEOUT){
-				binary_transfer_rx_failed();
+	inline void bin_state_machine(void){
+#if defined(TARGET_BYZANCE_YODAG2)
+		if(bin_state == BIN_STATE_NONE){
+			return;
+		}
+
+		if(bin_state == BIN_STATE_START){
+			plus_state = PLUS_STATE_BUSY_TX;
+			bin_state = BIN_STATE_PROGRESS;		// Fixme Duplicitni?? Ptz kdyz nastavim bin_state = BIN_STATE_START, udelam i toto.
+
+			bin_wait_for_base = false;
+			bin_block_cntr = 0;		// Odesilam od prvniho bloku.
+			bin_block_err_cntr = 0;		// Zacinam presnos snula chybami.
+			bin_block_size = PROT_PLUS_BIN_BLOCK_LEN;
+
+		}
+
+		if(bin_state == BIN_STATE_PROGRESS){
+			// Odeslal jsem balicek binarky a cekam az mi BASE vrstva rekne, ze byl dorucen.
+			if(bin_wait_for_base){
+				return;	// Prozatim cekam.
+			}
+			bin_wait_for_base = true;
+
+			if(bin_block_err_cntr > 3){
+				binary_transfer_tx_failed();
+			}
+
+			uint32_t bin_offset = bin_block_size * bin_block_cntr;
+
+
+			PROT_PLUS_BIN("[BIN] offset=%d, cntr=%d\n", bin_offset, bin_block_cntr);
+
+			// Nactu blok binarky z externi flashky
+			_ext_mem->read_data(EXTPART_BINARY, bin_offset, ((BinaryStructTypeDef *)plus_transfer.item.data)->item.data, bin_block_size);
+
+			// Naplnim hlavicku bin struktury
+			((BinaryStructTypeDef *)plus_transfer.item.data)->item.cntr = bin_block_cntr;
+			((BinaryStructTypeDef *)plus_transfer.item.data)->item.len = bin_len;
+			((BinaryStructTypeDef *)plus_transfer.item.data)->item.type = bin_type;
+
+
+			PROT_PLUS_BIN("[BIN] XXX: cntr=%d, len=%d\n", ((BinaryStructTypeDef *)plus_transfer.item.data)->item.cntr, ((BinaryStructTypeDef *)plus_transfer.item.data)->item.len);
+
+
+			// Naplnim transfer strukturu
+			plus_transfer.item.bType = PLUS_TYPE_BIN;
+			plus_transfer.item.bLen = sizeof(BinaryStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+
+			PROT_PLUS_BIN("[BIN] YYY: %d (%d, %d)\n", plus_transfer.item.bLen, sizeof(BinaryStructTypeDef), PROT_PLUS_PCKT_HEAD_LEN);
+
+
+			// Odeslu to ven z Yody
+			plus_add_sending_front(&plus_transfer, bin_send_short_id, true, true);
+
+			// Pokud je to posledni blok, ukoncim prenos.
+			if((bin_block_cntr + 1) == bin_block_cnt(bin_len)){
+				PROT_PLUS_BIN("[BIN] Odesilam psoeldni blok binarky\n");
+				bin_state = BIN_STATE_LAST;
+				//plus_state = PLUS_STATE_READY;	// todo  tady? nebo spis az v tx_finished callbacku??
 			}
 		}
 #endif
 	}
 
+
 	/**
-	 * Funkce pro ukonceni prepisu binarky do pameti device. prepise posledni cast z ram do flash a udela restart.
-	 * Yoda toto nevyuziva.
-	 * @param Pointer na strukturu s daty k prenosu binarky.
+	 * Dokonceni jedne transakce z prenosu binarky (tj. prenos jednoho balicku binarky se dokoncil).
 	 */
-	void binary_transfer_finished(uint8_t binary_type, uint32_t size){
-		BYZANCE_UNUSED_ARG(_p_bin_dev);
-#if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
-
-		PROT_PLUS("[binary_transfer_finished] zapisuji posledni cast, volam callback (complete bin size=%dB)\n", _p_bin_dev->uiOffset);
-		PROT_PLUS("[binary_transfer_finished] adress=0x%08X, offset=0x%08X, size=%d, uiRewrite=%d\n", INTPART_BACKUP_FIRMWARE,  _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiOffset - _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE,  _p_bin_dev->uiRewrite);
-
-		char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)_p_bin_dev->pcPage, _p_bin_dev->uiOffset - _p_bin_dev->uiRewrite * ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-
-		// Poznamenam si, ze prenos binarky je u konce.
-		_p_bin_dev->transfer_in_progress = 0;
-
-		if(_p_bin_dev->uiOffset != _p_bin_dev->uiAllSize) {
-			PROT_PLUS("[binary_transfer_finished] Nesedi velikost binarky po prenosu, chyba.");
-			return;
+	void plus_bin_callback_tx_finished(BinaryStructTypeDef * outcomming_data){
+#if defined(TARGET_BYZANCE_YODAG2)
+		// Do Yody prislo potvrzeni na posledni odeslany balik dat binarky.
+		if(bin_state == BIN_STATE_LAST){
+			bin_state = BIN_STATE_NONE;
+			plus_state = PLUS_STATE_READY;
+		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
+		}else if(bin_state == BIN_STATE_PROGRESS){
+			bin_block_cntr++;			// Prejdi na dalsi balicek.
+			bin_block_err_cntr = 0;		// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
+			bin_wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 		}
-
-		_p_bin_dev->_sender_callback_binary_transfered.call(binary_type, _p_bin_dev->uiAllSize);
 #endif
 	}
 
 
+	void plus_bin_callback_rx_finished(TransferAllStructTypeDef * rx_data){
+#if  defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+		uint32_t arrived_data_len = PROT_PLUS_BIN_BLOCK_LEN;	// Zajima me velikost jen dat. casti, ne cele bin transakce vcetne hlavicky. // rx_data->item.bLen;
 
-	void binary_transfer_started(int32_t data_len){
-#if defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
-		_p_bin_dev->transfer_in_progress = 1;
-		_p_bin_dev->uiOffset = 0;
-		_p_bin_dev->last_data_rewrite_time = _bus->template _protocol->get_timeout_ms();
-		_p_bin_dev->uiAllSize = (uint32_t) data_len;
+
+
+		if(((BinaryStructTypeDef *)rx_data->item.data)->item.cntr == 0){
+			bin_dev_offset = 0;
+			bin_dev_page_rewrite = 0;
+			bin_state = BIN_STATE_PROGRESS;
+		}
+
+
+
+		PROT_PLUS_BIN("[BIN] offset=%d, rewrite=%d, dala_len=%d/%d (pure data now/all),  cntr=%d, type=%d\n", bin_dev_offset, bin_dev_page_rewrite, arrived_data_len, ((BinaryStructTypeDef *)rx_data->item.data)->item.len, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr, ((BinaryStructTypeDef *)rx_data->item.data)->item.type);
+
+		// Prevezmu data a nakopiruju si je do bufferu.
+		memcpy((void*)(bin_dev_buffer + (bin_dev_offset - ADDR_FLASH_DEVICE_PAGE_SIZE * bin_dev_page_rewrite)), ((BinaryStructTypeDef *)rx_data->item.data)->item.data, arrived_data_len);
+		bin_dev_offset += arrived_data_len;	// Tolik Bytu mam v bufferu
+
+		if((bin_dev_page_rewrite != (bin_dev_offset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
+			bin_dev_page_rewrite = bin_dev_offset / ADDR_FLASH_DEVICE_PAGE_SIZE;
+
+			PROT_PLUS_BIN("[BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, bin_dev_page_rewrite);
+
+			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			PROT_PLUS_BIN("[BIN] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
+
+			// Prekopiruju si zbytek bokem
+			memcpy(bin_dev_buffer_temp, (uint8_t*)(bin_dev_buffer + ADDR_FLASH_DEVICE_PAGE_SIZE), bin_dev_offset - ADDR_FLASH_DEVICE_PAGE_SIZE * bin_dev_page_rewrite);
+
+			// Vratim na ZACATEK zpatky do hlavniho bufferu
+			memcpy((uint8_t*)(bin_dev_buffer), (uint8_t*)(bin_dev_buffer_temp), bin_dev_offset- ADDR_FLASH_DEVICE_PAGE_SIZE * bin_dev_page_rewrite);
+		}
+
+
+		// Pokud je to posledni blok, USPESNE ukoncim prenos a zavolam na DEVICE callback.
+		// Callback o uspesnem ukonceni prenosu binarky na Yodovi neni potreba, ptz Homer se pta pravidelne na progress.
+		if((((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1) == bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len)){
+			PROT_PLUS_BIN("[BIN] Prijmul jsme posledni blok binarky.\n");
+
+
+			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			PROT_PLUS_BIN("[BIN] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
+
+
+			_sender_callback_bin_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
+
+
+			bin_state = BIN_STATE_LAST;
+			plus_state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
+		}
 #endif
 	}
 
@@ -1052,20 +1212,22 @@ public:
 	/**
 	 * Funkce volana odesilatelem binarky (= Yoda) pri selhani prenosu.
 	 */
-	void binary_transfer_tx_failed(const int16_t device_short_id){
 #if defined(TARGET_BYZANCE_YODAG2)
-		PROT_PLUS("SELAHANI PRENOSU BINARKY NA YODOVI\n");
+	void binary_transfer_tx_failed(void){
+		PROT_PLUS_BIN("[BIN] Selhani prenosi binarky na Yodovi (dest_id=0x%03X).\n");
+		_sender_callback_bin_failed.call(bin_len, bin_send_short_id, bin_type);
 
-		_p_bin_yoda->updated_failed = true;
-		_p_bin_yoda->updated_dev_short_id = device_short_id;
-#endif
+		bin_state = BIN_STATE_NONE;
+		plus_state = PLUS_STATE_READY;
 	}
+#endif
 
 
 	/**
 	 * Funkce volana prijemce binarky (= Device) pri selhani prenosu.
 	 */
 	void binary_transfer_rx_failed(void){
+		/*
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 		char pom;
 		int32_t tmp = 0;
@@ -1086,46 +1248,8 @@ public:
 			PROT_PLUS("write_data B error = %d)\n", pom);
 		}
 #endif
+*/
 	}
-
-
-	/**
-	 * Funkce pro prepisu binarky do pameti device, prepisu se cele stranky.
-	 * Yoda toto nevyuziva.
-	 * @param Pointer na strukturu s daty k prenosu binarky.
-	 */
-	void binary_transfer_part(void){
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		// Prevezmu data a nakopiruju si je do bufferu.
-		memcpy((void*)(_p_bin_dev->pcPage + (_p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite)), _bus->template get_base()->get_rx_data(), _bus->template get_base()->get_rx_data_len());
-		_p_bin_dev->uiOffset += _bus->template get_base()->get_rx_data_len();	// Tolik Bytu mam v bufferu
-
-		// Aktualizace casu, abych mel prehled, jestli se to kouslo.
-		_p_bin_dev->last_data_rewrite_time = _bus->template _protocol->get_timeout_ms();
-
-		for(uint8_t i = 0; i < 6; i++){
-			PROT_PLUS("0x%02X, ", _bus->template get_base()->get_rx_data()[i]);
-		}
-		PROT_PLUS("\n\n");
-
-		PROT_PLUS("[binary_transfer_part] offset=%d, uiRewrite=%d, data_len=%dB\n", _p_bin_dev->uiOffset, _p_bin_dev->uiRewrite, _bus->template get_base()->get_rx_data_len());
-		if((_p_bin_dev->uiRewrite != (_p_bin_dev->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
-			_p_bin_dev->uiRewrite = _p_bin_dev->uiOffset / ADDR_FLASH_DEVICE_PAGE_SIZE;
-
-			PROT_PLUS("[binary_transfer_part] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", INTPART_BACKUP_FIRMWARE, (_p_bin_dev->uiRewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, _p_bin_dev->uiRewrite);
-
-			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (_p_bin_dev->uiRewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)_p_bin_dev->pcPage, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-			PROT_PLUS("[binary_transfer_part] FLASH write=%d (%s)\n", pom, pom == HAL_OK ? "HAL_OK" : "some error");
-
-			// Prekopiruju si zbytek bokem
-			memcpy((uint8_t*)(_p_bin_dev->pcPageTemp), (uint8_t*)(_p_bin_dev->pcPage + ADDR_FLASH_DEVICE_PAGE_SIZE), _p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite);
-
-			// Vratim na ZACATEK zpatky do hlavniho bufferu
-			memcpy((uint8_t*)(_p_bin_dev->pcPage), (uint8_t*)(_p_bin_dev->pcPageTemp), _p_bin_dev->uiOffset - ADDR_FLASH_DEVICE_PAGE_SIZE * _p_bin_dev->uiRewrite);
-		}
-#endif
-	}
-
 };
 
 

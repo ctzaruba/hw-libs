@@ -15,90 +15,88 @@
 #include "ExtMem.h"
 
 
-#define		MQTT_BUFF_ADD_REPEAT	(6)		// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
-#define		SENDER_TIMEOUT_LIMIT	(8)	// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
+#define		MQTT_BUFF_ADD_REPEAT	(32)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
+#define		SENDER_TIMEOUT_LIMIT	(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
+
+
+#define		DEV_MAN_POWER_UP_TIME	(8000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+
+
+// Stavy pro device manager.
+enum DEV_MAN_STATES : uint8_t{
+	DEV_MAN_POWER_UP = 0,
+	DEV_MAN_ACTIVE,
+	DEV_MAN_DISABLE
+};
+
+
+
+struct {
+	int32_t 					power_up_time;	// Cas od spusteni spravce zarizeni.
+	uint16_t					last_index;		// Index device, u ktereho jsem naposledy zkousel udelat enumeraci.
+	DEV_MAN_STATES				state;			// Stav sparvce zarizeni.
+} typedef DevManStructTypeDef;
+
 
 
 class SerialProtocol;
 class WirelessProtocol;
+template <class W> class ProtocolPlus;
 class MqttBuffer;
 class MessageIdBuffer;
+class IntMem;
+class ExtMem;
 
 class Sender{
 	public:
 		Sender(ExtMem * ext_mem);
 
-		void init(void);
-		void run(void);
+		void 					init(void);
+		void 					run(void);
 
-		MqttBuffer_Err_TypeDef send_msg(message_struct * msg);
+		void 					force_enum(int16_t dest_short_id);
+		MqttBuffer_Err_TypeDef 	send_msg(message_struct * msg);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-		uint8_t send_bin(uint32_t binary_len, int16_t short_id, DataTypes binary_type);
-		void exchange_id_force_start(void);
-		uint32_t get_update_status(int16_t * short_id, bool * failed);
+		uint8_t 				send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type);
+		void 					exchange_id_force_start(void);
+		uint32_t 				get_update_status(int16_t * short_id, bool * failed);
+		void					device_manager(void);
 #else
-		int16_t is_connected(void);
-		int16_t get_my_short_id(void);
+		StateEnum_TypeDef 		is_connected(void);
+		int16_t 				get_my_short_id(void);
 #endif
 
 
 		MqttBuffer * recieved_buffer(void);
 
-		void attach_byzance_callback_rx_finished(void (*function)(int16_t));
-		void attach_byzance_callback_tx_finished(void (*function)(void));
-		void attach_byzance_callback_rx_long_data(void (*function)(int32_t data_len));
-		void attach_byzance_callback_rx_long_part(void (*function)(void));
+		void attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg));
+		void attach_byzance_callback_tx_finished(void (*function)(const message_struct * msg));
 		void attach_byzance_callback_overflow(void (*function)(uint8_t));
 		void attach_byzance_callback_tx_failed(void (*function)(uint8_t, message_struct *));
 
 #if defined(TARGET_BYZANCE_YODAG2)
-		void attach_sender_callback_new_device_found(void (*function)(char *)){
-			_byzance_callback_new_device_found.attach(function);
-		}
-
-		template<typename T>
-		void attach_sender_callback_new_device_found(T *object, void (T::*member)(char *)) {
-			_byzance_callback_new_device_found.attach(object, member);
-		}
-
-		void attach_dev_list(DevList * dev_list){
-			_p_dev_list = dev_list;
-		}
-
-#else
-		void attach_sender_callback_connection_change(void (*function)(int16_t)){
-			_byzance_callback_connection_change.attach(function);
-		}
-
-		template<typename T>
-		void attach_sender_callback_connection_change(T *object, void (T::*member)(int16_t)) {
-			_byzance_callback_connection_change.attach(object, member);
-		}
-
-
-		void attach_sender_callback_binary_transfered(void (*function)(uint8_t, uint32_t)){
-			_byzance_callback_binary_transfered.attach(function);
-		}
-
-		template<typename T>
-		void attach_sender_callback_binary_transfered(T *object, void (T::*member)(uint8_t)) {
-			_byzance_callback_binary_transfered.attach(object, member);
-		}
+		void attach_byzance_callback_new_device_found(void (*function)(char *));
+		void attach_dev_list(DevList * dev_list);
 #endif
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		void attach_byzance_callback_connected(void (*function)(int16_t));
+		void attach_byzance_callback_binary_transfered(void (*function)(uint8_t, uint32_t));
+#endif
+
+
 		void attach_int_mem(IntMem * int_mem);
 
-		void byzance_callback_rx_finished(int16_t device_short_id);
-		void byzance_callback_tx_finished(void);
-		void byzance_callback_rx_long_data(int32_t data_len);
-		void byzance_callback_rx_long_part(void);
-		void byzance_callback_overflow(uint8_t type);
-		void byzance_callback_tx_failed(uint8_t type,  bool device_dead, int16_t device_short_id);
+		void sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id);
+		void sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id);
+		void sender_callback_overflow(uint8_t type);
+		void sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_t dest_short_id);
 #if defined(TARGET_BYZANCE_YODAG2)
-		void byzance_callback_new_device_found(char* param);
+		void sender_callback_new_device_found(char* param);
+		void sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN_TYPE bin_type);
 #else
-		void byzance_callback_connection_change(int16_t param);
-		void byzance_callback_binary_transfered(uint8_t value, uint32_t size);
+		void sender_callback_connection_change(int16_t param);
+		void sender_callback_binary_transfered(uint8_t value, uint32_t size);
 #endif
 
 		static uint32_t get_stack_size(void);
@@ -113,13 +111,15 @@ protected:
 		WirelessProtocol							* _base_nrf;
 
 		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
-		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
+		//ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
 
 		DigitalIn									* _bus_de;
 		DevList										* _p_dev_list;
 		MessageIdBuffer								* _msg_id_list;
-
 		Callback<void(char*)> 						_byzance_callback_new_device_found;
+		DevManStructTypeDef							_dev_man;
+		Timer										_sender_timer;
+
 #endif
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -129,7 +129,7 @@ protected:
 		DigitalIn									*_bus_de;
 
 		Callback<void(int16_t)> 					_byzance_callback_connection_change;
-		Callback<void(uint8_t, uint32_t size)> 		_byzance_callback_binary_transfered;
+		Callback<void(uint8_t, uint32_t)> 			_byzance_callback_binary_transfered;
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
@@ -137,27 +137,26 @@ protected:
 		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
 
 		Callback<void(int16_t)> 					_byzance_callback_connection_change;
-		Callback<void(uint8_t, uint32_t size)> 		_byzance_callback_binary_transfered;
+		Callback<void(uint8_t, uint32_t)> 			_byzance_callback_binary_transfered;
 #endif
 
-		volatile int16_t							_my_short_id;
+		DeviceStateStructTypeDef					_my_id;
+		//int16_t										_my_short_id;
 		ItfEnum_TypeDef 							_last_bin_interface;
 		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
 		MqttBuffer									* _received_buffer;				// Zprava prijata pres protokol.
 		static Thread                       		* _thread_sender;
 
-		Callback<void(int16_t)> 					_byzance_callback_rx_finished;
-		Callback<void(void)> 						_byzance_callback_tx_finished;
-		Callback<void(int32_t)> 					_byzance_callback_rx_long_data;
-		Callback<void(void)> 						_byzance_callback_rx_long_part;
+		Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
+		Callback<void(const message_struct *)> 		_byzance_callback_tx_finished;
 		Callback<void(uint8_t)> 					_byzance_callback_overflow;
 		Callback<void(uint8_t, message_struct *)> 	_byzance_callback_tx_failed;
 
 
 
 		void buffer_processing(void);
-		void add_msg_convertor(uint8_t * data, message_struct * msg);
-		void add_msg_helper(message_struct * msg, int16_t device_short_id);
+		void add_rx_msg_convertor(uint8_t * data, message_struct * msg);
+		void add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
 
 };
 
