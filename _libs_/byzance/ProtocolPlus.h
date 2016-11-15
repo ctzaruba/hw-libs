@@ -201,7 +201,8 @@ protected:
     int16_t							bin_block_size;
     int16_t							bin_block_cntr;
     int16_t							bin_wait_for_base;
-    int16_t							bin_block_err_cntr;		// Pocitadlo TxFailed volani od Base vrstvy.
+    int16_t							bin_block_err_cntr;		// Pocitadlo TxFailed volani od Base vrstvy (pocet failu pri prenosu balicku).
+    int32_t							bin_timeout;
 
     //device
     uint16_t						bin_dev_page_rewrite;
@@ -286,6 +287,7 @@ public:
 		bin_len = binary_len;
 		bin_send_short_id = short_id;
 		bin_type = binary_type;
+		bin_timeout = plus_timer.read_ms();
 		// bin_wait_for_base = false; //fixme presunuti do bin_state_start je ok??
 		return 0;
 	}
@@ -938,19 +940,11 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			// Byla enumerace zakazana?
 			if(incomming_data->item.type == ENUM_PCKT_TYPE_DIS){
+				PROT_PLUS("[DEV]    >>> ENUMERACE ZAKAZANA. UKONCENO (my_short_id=0x%02X).\n", _bus->get_base()->get_my_short_id());
+				_bus->get_base()->set_my_state(DEV_STATE_DISCONNECTED);
+
 				enum_state = ENUM_STATE_DISABLED;	// Jsem zakazany Device (ale short ID si necham pridelene)
 				plus_state = PLUS_STATE_READY;
-
-				PROT_PLUS("[DEV]    >>> ENUMERACE ZAKAZANA. UKONCENO (my_short_id=0x%02X).\n", _bus->get_base()->get_my_short_id());
-
-				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
-				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
-				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
-				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
-				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
-				// FIXME nechci si davat disable adresu - tento radek smazat a v sender_is_connected to vymyslet jinak
-				//_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DISABLE);
-				_bus->get_base()->set_my_state(DEV_STATE_DISCONNECTED);
 				return;
 			}
 
@@ -1073,17 +1067,22 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		}
 
 		if(bin_state == BIN_STATE_START){
-			plus_state = PLUS_STATE_BUSY_TX;
-			bin_state = BIN_STATE_PROGRESS;		// Fixme Duplicitni?? Ptz kdyz nastavim bin_state = BIN_STATE_START, udelam i toto.
+			bin_state = BIN_STATE_PROGRESS;
 
 			bin_wait_for_base = false;
 			bin_block_cntr = 0;		// Odesilam od prvniho bloku.
 			bin_block_err_cntr = 0;		// Zacinam presnos snula chybami.
 			bin_block_size = PROT_PLUS_BIN_BLOCK_LEN;
-
 		}
 
 		if(bin_state == BIN_STATE_PROGRESS){
+			// Kontrola vyprseni timeoutu (zaseknuti prenosu) na strane Yoda.
+			if(timeout_expired(plus_timer.read_ms(), bin_timeout, 5000)){
+				PROT_PLUS_BIN("[BIN] timeout\n");
+				binary_transfer_tx_failed();	// Konec VYSILANI.
+			}
+
+
 			// Odeslal jsem balicek binarky a cekam az mi BASE vrstva rekne, ze byl dorucen.
 			if(bin_wait_for_base){
 				return;	// Prozatim cekam.
@@ -1092,6 +1091,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			if(bin_block_err_cntr > 3){
 				binary_transfer_tx_failed();
+				return;
 			}
 
 			uint32_t bin_offset = bin_block_size * bin_block_cntr;
@@ -1126,8 +1126,15 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			if((bin_block_cntr + 1) == bin_block_cnt(bin_len)){
 				PROT_PLUS_BIN("[BIN] Odesilam psoeldni blok binarky\n");
 				bin_state = BIN_STATE_LAST;
-				//plus_state = PLUS_STATE_READY;	// todo  tady? nebo spis az v tx_finished callbacku??
 			}
+		}
+#endif
+
+#if  defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+		// Kontrola vyprseni timeoutu (zaseknuti prenosu) na strane Device.
+		if((bin_state == BIN_STATE_PROGRESS) && (timeout_expired(plus_timer.read_ms(), bin_timeout, 5000)) ){
+			PROT_PLUS_BIN("[BIN] timeout\n");
+			binary_transfer_rx_failed();		// Konec PRIJMU.
 		}
 #endif
 	}
@@ -1144,9 +1151,10 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			plus_state = PLUS_STATE_READY;
 		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
 		}else if(bin_state == BIN_STATE_PROGRESS){
-			bin_block_cntr++;			// Prejdi na dalsi balicek.
-			bin_block_err_cntr = 0;		// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
-			bin_wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
+			bin_block_cntr++;					// Prejdi na dalsi balicek.
+			bin_block_err_cntr = 0;				// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
+			bin_wait_for_base = false;			// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
+			bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
 		}
 #endif
 	}
@@ -1157,20 +1165,39 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		uint32_t arrived_data_len = PROT_PLUS_BIN_BLOCK_LEN;	// Zajima me velikost jen dat. casti, ne cele bin transakce vcetne hlavicky. // rx_data->item.bLen;
 
 
-
+		// Zacinam prenos binarky, toto je prijem prvniho baliku dat.
 		if(((BinaryStructTypeDef *)rx_data->item.data)->item.cntr == 0){
+			bin_state = BIN_STATE_PROGRESS;
+			plus_state = PLUS_STATE_BUSY_RX;
 			bin_dev_offset = 0;
 			bin_dev_page_rewrite = 0;
-			bin_state = BIN_STATE_PROGRESS;
+			bin_block_cntr = -1;
+		}
+
+		// Prenos prvniho baliku to neni, tzn prenos binarky uz musel zacit drive a pokud
+		// nejsem ve stavu BIN_STATE_PROGRESS, pak baliky s jinym cislem neprijmu.
+		else if(bin_state != BIN_STATE_PROGRESS){
+			PROT_PLUS_BIN("[BIN] Not in progress (state=%d, cntr=%d).", bin_state, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr);
+			return;
 		}
 
 
+		PROT_PLUS_BIN("[BIN] offset=%d, rewrite=%d, dala_len=%d/%d (pure data now/all), cntr=%d/%d (pckt/loc), type=%d\n", bin_dev_offset, bin_dev_page_rewrite, arrived_data_len, ((BinaryStructTypeDef *)rx_data->item.data)->item.len, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr, bin_block_cntr, ((BinaryStructTypeDef *)rx_data->item.data)->item.type);
 
-		PROT_PLUS_BIN("[BIN] offset=%d, rewrite=%d, dala_len=%d/%d (pure data now/all),  cntr=%d, type=%d\n", bin_dev_offset, bin_dev_page_rewrite, arrived_data_len, ((BinaryStructTypeDef *)rx_data->item.data)->item.len, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr, ((BinaryStructTypeDef *)rx_data->item.data)->item.type);
+
+		// Kontrola cisla baliku dat, poznamenani si noveho.
+		if(((BinaryStructTypeDef *)rx_data->item.data)->item.cntr == bin_block_cntr + 1){
+			bin_block_cntr = ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr;
+		}else{
+			PROT_PLUS_BIN("[BIN] Nesedi cislo baliku dat\n.");
+			return;
+		}
+
 
 		// Prevezmu data a nakopiruju si je do bufferu.
 		memcpy((void*)(bin_dev_buffer + (bin_dev_offset - ADDR_FLASH_DEVICE_PAGE_SIZE * bin_dev_page_rewrite)), ((BinaryStructTypeDef *)rx_data->item.data)->item.data, arrived_data_len);
-		bin_dev_offset += arrived_data_len;	// Tolik Bytu mam v bufferu
+		bin_dev_offset += arrived_data_len;		// Tolik Bytu mam v bufferu.
+		bin_timeout = plus_timer.read_ms();		// Aktualizace casu.
 
 		if((bin_dev_page_rewrite != (bin_dev_offset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
 			bin_dev_page_rewrite = bin_dev_offset / ADDR_FLASH_DEVICE_PAGE_SIZE;
@@ -1200,8 +1227,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			_sender_callback_bin_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
 
-
-			bin_state = BIN_STATE_LAST;
+			bin_state = BIN_STATE_NONE;
 			plus_state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
 		}
 #endif
@@ -1214,7 +1240,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 	 */
 #if defined(TARGET_BYZANCE_YODAG2)
 	void binary_transfer_tx_failed(void){
-		PROT_PLUS_BIN("[BIN] Selhani prenosi binarky na Yodovi (dest_id=0x%03X).\n");
+		PROT_PLUS_BIN("[BIN] Selhani prenos binarky na Yodovi.\n");
 		_sender_callback_bin_failed.call(bin_len, bin_send_short_id, bin_type);
 
 		bin_state = BIN_STATE_NONE;
@@ -1226,30 +1252,29 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 	/**
 	 * Funkce volana prijemce binarky (= Device) pri selhani prenosu.
 	 */
-	void binary_transfer_rx_failed(void){
-		/*
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+	void binary_transfer_rx_failed(void){
+		PROT_PLUS("[BIN] Prijem binarky selhal.\n");
+
 		char pom;
 		int32_t tmp = 0;
 
-		PROT_PLUS("[binary_transfer_failed] Prenos binarky selhal.\n");
-
-		// Do flagu si zapisu, ze binarka se uz neprenasi.
-		_p_bin_dev->transfer_in_progress = 0;
 
 		// Do flashky si zapisu nulove hodnoty. Budu tak vedet, ze obsah flashky muze byt nekompletni.
 		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
 		if(pom != HAL_OK){
-			PROT_PLUS("write_data A error = %d)\n", pom);
+			PROT_PLUS("[BIN] FLASH A error = %d.\n", pom);
 		}
 		// Zapisu si informace o velikosti firmware
 		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 		if(pom != HAL_OK){
-			PROT_PLUS("write_data B error = %d)\n", pom);
+			PROT_PLUS("[BIN] FLASH B error = %d.\n", pom);
 		}
-#endif
-*/
+
+		bin_state = BIN_STATE_NONE;
+		plus_state = PLUS_STATE_READY;
 	}
+#endif
 };
 
 
