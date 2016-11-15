@@ -353,6 +353,13 @@ void Sender::device_manager(void){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
+					// Je toto posledni pokus?
+					if(activity_cntr == (DEV_LIST_ACTIVITY_CNTR - 1)){
+						if(DevList::set_state_at_index(i, DEV_STATE_DEAD) != DEVLIST_OK){
+							SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
+							break;
+						}
+					}
 
 					// Ulozeny device budu kontrolovat na jeho state.
 					// Ucel: reenumerace drive zakazaneho device.
