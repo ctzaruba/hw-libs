@@ -20,7 +20,7 @@
 
 #include "MqttBuffer.h"
 #include "picojson.h"
-//#include "ESP8266.h"
+#include "ESP8266.h"
 
 class ByzanceClient {
 
@@ -31,7 +31,7 @@ class ByzanceClient {
 		 */
 		static void init(ExtMem* extmem, char* client_id, EthernetInterface* eth);
 		static void init_eth(EthernetInterface* eth);
-		//static void init_wifi(ESP8266* wifi);
+		static void init_wifi(ESP8266* wifi);
 
 		/*
 		 * Run or stop MQTT client
@@ -85,6 +85,7 @@ class ByzanceClient {
 	     * pointer na fyzickou vrstvu ETH nebo WIFI
 	     */
 	    static EthernetInterface	*_eth;
+	    static ESP8266				*_wifi;
 
 	    /*
 	     * pointer na socket vytvoreny nad ETH nebo WIFI

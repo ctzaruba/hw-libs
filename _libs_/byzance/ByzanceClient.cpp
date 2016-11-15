@@ -17,6 +17,7 @@ bool ByzanceClient::_connected;
 bool ByzanceClient::_subscribed;
 
 EthernetInterface                                                                           *ByzanceClient::_eth;
+ESP8266                                                                           			*ByzanceClient::_wifi;
 MQTTEthSocket                                                                               *ByzanceClient::_ethsocket;
 MQTTWifiSocket                                                                              *ByzanceClient::_wifisocket;
 MQTT::Client<MQTTEthSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>        *ByzanceClient::_client;
@@ -105,6 +106,14 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id, EthernetInterface* eth) 
 	ByzanceClient::_buffer_yoda_outcomming = new MqttBuffer;
 	ByzanceClient::_buffer_device_incomming = new MqttBuffer;
 	ByzanceClient::_buffer_device_outcomming = new MqttBuffer;
+}
+
+void ByzanceClient::init_eth(EthernetInterface* eth){
+	ByzanceClient::_eth 		= eth;
+}
+
+void ByzanceClient::init_wifi(ESP8266* wifi){
+	ByzanceClient::_wifi		= wifi;
 }
 
 void ByzanceClient::run() {

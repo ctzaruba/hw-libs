@@ -184,6 +184,10 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	// inicilizace clienta
 	ByzanceClient::init(Byzance::_ext_mem, ByzanceCore::_fullID, Byzance::_eth);
+	// z nejakeho duvodu nefunguje, kdyz tu predavam pointer na wifi
+	// zatim nechame pointer predavany pres init funkci
+	// TODO: dodelat, aby to fungovalo
+	ByzanceClient::init_wifi(Byzance::_wifi);
 
 	// pustí se client, uvnitř má svoje vlákno
 	ByzanceClient::run();
