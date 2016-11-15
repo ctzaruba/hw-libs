@@ -17,8 +17,8 @@
 #include <vector>
 #include <string>
 
-#include "MQTTSocket.h"
-#include "MQTTClient.h"
+//#include "MQTTSocket.h"
+//#include "MQTTClient.h"
 
 #include "ExtMem.h"
 #include "IntMem.h"

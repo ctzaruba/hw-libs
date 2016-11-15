@@ -13,11 +13,14 @@
 
 #include "byzance_config.h"
 
-#include "MQTTSocket.h"
+#include "MQTTEthSocket.h"
+#include "MQTTWifiSocket.h"
+
 #include "MQTTClient.h"
 
 #include "MqttBuffer.h"
 #include "picojson.h"
+//#include "ESP8266.h"
 
 class ByzanceClient {
 
@@ -27,6 +30,8 @@ class ByzanceClient {
 		 * Initialize static class
 		 */
 		static void init(ExtMem* extmem, char* client_id, EthernetInterface* eth);
+		static void init_eth(EthernetInterface* eth);
+		//static void init_wifi(ESP8266* wifi);
 
 		/*
 		 * Run or stop MQTT client
@@ -76,9 +81,21 @@ class ByzanceClient {
 
 	protected:
 
-	    static EthernetInterface                                                                        *_eth;
-	    static MQTTSocket                                                                               *_socket;
-	    static MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>     *_client;
+	    /*
+	     * pointer na fyzickou vrstvu ETH nebo WIFI
+	     */
+	    static EthernetInterface	*_eth;
+
+	    /*
+	     * pointer na socket vytvoreny nad ETH nebo WIFI
+	     */
+	    static MQTTEthSocket		*_ethsocket;
+	    static MQTTWifiSocket		*_wifisocket;
+
+	    /*
+	     * samotny MQTT klient
+	     */
+	    static MQTT::Client<MQTTEthSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>     *_client;
 
 	    /*
 	     * Thread pointers
