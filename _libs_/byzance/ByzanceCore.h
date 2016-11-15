@@ -16,7 +16,7 @@
 #include "byzance_config.h"
 
 #include "MqttBuffer.h"
-#include "ByzanceClient.h"
+//#include "ByzanceClient.h"
 
 #include <vector>
 #include <string>

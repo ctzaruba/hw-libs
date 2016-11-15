@@ -1,5 +1,6 @@
 #include "ByzanceCore.h"
 #include "Sender.h"
+#include "ByzanceClient.h"
 
 // static definitions
 std::vector<ByzanceDigitalInputRegistration>                                                     *ByzanceCore::_digitalInputs;

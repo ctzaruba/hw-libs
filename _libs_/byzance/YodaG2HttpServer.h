@@ -11,6 +11,7 @@
 #include "extmem_config.h"
 #include "byzance_config.h"
 #include "ESP8266.h"
+#include "ByzanceClient.h"
 
 typedef enum
 {
