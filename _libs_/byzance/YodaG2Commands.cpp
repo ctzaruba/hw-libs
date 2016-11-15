@@ -126,16 +126,6 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					part_crc_calculated+=decoded_buffer[i];
 				}
 
-
-
-				ByzanceLogger::debug("Vypis dat:\n");
-				for(uint32_t i = 0; i < 10; i++){
-					ByzanceLogger::debug("0x%02x,", decoded_buffer[i]);
-				}
-
-
-
-
 				part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
 				ByzanceLogger::debug("commands: part CRC received = 0x%08X, calculated = 0x%08X\n", part_crc_received, part_crc_calculated);
 

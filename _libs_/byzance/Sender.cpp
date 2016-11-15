@@ -12,7 +12,7 @@ Sender::Sender(ExtMem * ext_mem){
 #if defined(TARGET_BYZANCE_YODAG2)
 	_sender_timer.start();					// Pustim si Timer pro tuto vrstvu.
 	_my_id.my_short_id = SHORT_ID_YODA;
-	_last_bin_interface = ITF_UNKNOWN;
+	_bin_last_interface = ITF_UNKNOWN;
 	_bus_de = new DigitalIn(Y02);			// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
 
@@ -235,7 +235,13 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_
 	_p_dev_list->get_itf(&msg_itf, short_id);
 
 	// Interface si ulozim.
-	_last_bin_interface = msg_itf;
+	_bin_last_interface = msg_itf;
+
+	// Vychozi hodnota.
+	_bin_failed = false;
+
+	// Ulozeni ID pro dany device.
+	_bin_short_id = short_id;
 
 	SENDER("[Sender:send_bin] short_id=0x%04X, binary_len=%d, msg_itf=%s (%d)\n", short_id, binary_len, msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 	if(msg_itf == ITF_RS485){
@@ -711,17 +717,17 @@ uint32_t Sender::get_max_stack(void) {
 
 #if defined(TARGET_BYZANCE_YODAG2)
 uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
-	if(_last_bin_interface == ITF_RS485){
+	if(_bin_last_interface == ITF_RS485){
 		SENDER("[get_update_status] jsem uvnitr RS485\n\n");
-		*short_id = 0xaaaa;
-		*failed = false;
+		*short_id = _bin_short_id;
+		*failed = _bin_failed;
 		return _plus_rs485->get_update_status();
 
 	}
 	return 0;
 	// fixme odkomentovat
 #ifdef fdgddfg
-else if(_last_bin_interface == ITF_NRF){
+else if(_bin_last_interface == ITF_NRF){
 		SENDER("[get_update_status] jsem uvnitr NRF\n\n");
 		*short_id = _plus_nrf->get_p_bin_yoda()->updated_dev_short_id;
 		*failed = _plus_nrf->get_p_bin_yoda()->updated_failed;
@@ -806,21 +812,20 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 #if defined(TARGET_BYZANCE_YODAG2)
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_new_device_found(char* param){
-		_byzance_callback_new_device_found.call(param);
-	}
+	_byzance_callback_new_device_found.call(param);
+}
 
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN_TYPE bin_type){
-
-	SENDER("[Sender] TODO bin failed callback\n");
+	SENDER("[Sender] BIN failed.\n");
 	SENDER("[Sender] len=%d, short_id=0x%03X, type=%d\n", len, dest_short_id, bin_type);
-
-
-	}
+	_bin_failed = true;					// Selhalo to.
+	_bin_short_id = dest_short_id;		// ID device, kde to selhalo.
+}
 #else
 void Sender::sender_callback_connection_change(int16_t param){
-		_byzance_callback_connection_change.call(param);
-	}
+	_byzance_callback_connection_change.call(param);
+}
 
 void Sender::sender_callback_binary_transfered(uint8_t value, uint32_t size){
 	SENDER("********************************************\n");

@@ -47,7 +47,7 @@ typedef union {
             uint32_t bHopsCntr:         6;              // Pocitadlo skoku.
             uint32_t bTransactionId:    12;				// ID transakce
 
-            uint8_t  data[PCKT_SIZE_DATA];	// Data samotna.
+            uint8_t  data[PCKT_SIZE_DATA];				// Data samotna.
     } pckt;
     uint8_t  all[PCKT_SIZE_ALL];				// Cely pckt (data + hlavicka).
 } BasePcktUnionTypeDef;

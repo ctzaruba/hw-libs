@@ -142,7 +142,9 @@ protected:
 
 		DeviceStateStructTypeDef					_my_id;
 		//int16_t										_my_short_id;
-		ItfEnum_TypeDef 							_last_bin_interface;
+		ItfEnum_TypeDef 							_bin_last_interface;
+		bool										_bin_failed;				// byl vyvolan callback se selhanim prenosu binarky.
+		int16_t										_bin_short_id;
 		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
 		MqttBuffer									* _received_buffer;				// Zprava prijata pres protokol.
 		static Thread                       		* _thread_sender;
