@@ -66,7 +66,7 @@ void Byzance::init(){
 	// thread zatím sežral maximálně 4688 bytů
 	// dostane prozatím přiděleno 6 KiB
 	// todo: pořešit priority vláken
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 7144);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 	/*
