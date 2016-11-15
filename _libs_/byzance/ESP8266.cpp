@@ -53,8 +53,10 @@ void ESP8266::init(int baud){
 	// todo: pořešit priority vláken
 	ESP8266::_thread_communication	= new Thread(osPriorityRealtime, 2048);
 
-	wifi.baud(115200);
+	wifi.baud(921600);
 	wifi.attach(&ESP8266::wifi_received_char, Serial::RxIrq);
+
+	prichozi_data.reserve(1024);
 
 	pinGP0 = 1;
 	pinRst = 1;
@@ -91,7 +93,7 @@ void ESP8266::thread_communication() {
 			*/
 		}
 
-        Thread::wait(1000);
+        Thread::wait(1);
 
 	}
 }
@@ -113,7 +115,7 @@ uint32_t ESP8266::read(string& data){
 
 uint32_t ESP8266::write(string data){
 
-	ByzanceLogger::debug("posilam do wifiny toto: %s\n", data.c_str());
+	//ByzanceLogger::debug("posilam do wifiny toto: %s\n", data.c_str());
 	wifi.printf(data.c_str());
 
 	return 0;

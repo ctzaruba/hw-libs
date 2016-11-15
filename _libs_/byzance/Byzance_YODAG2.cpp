@@ -194,7 +194,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 	//Thread::wait(100);
 
 	// inicializace HTTP serveru
-	YodaG2HttpServer::init(_eth, Byzance::_ext_mem);
+	YodaG2HttpServer::init(Byzance::_ext_mem);
+	YodaG2HttpServer::init_eth(Byzance::_eth);
+	YodaG2HttpServer::init_wifi(Byzance::_wifi);
 
 	// pustí se http server, uvnitř má svoje vlákno
 	YodaG2HttpServer::run();
@@ -219,35 +221,7 @@ void Byzance::thread_byzance() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 
-	// pak smazat odsud
-	string wifidata;
-	string outdata;
-	char hlavicka[512];
-	char data[1024];
-	// pak smazat posud
-
 	while(true) {
-
-		/*
-		 * POKUS, PAK SMAZAT
-		 */
-		if(_wifi->read(wifidata)){
-			ByzanceLogger::debug("Neco leze z wifi\n");
-
-			// prvni si vyrobim data
-			sprintf(data, "<html><head><title>Webova stranka</title></head><body>Webova stranka</body></html>\r\n\r\n");
-
-			// potom si vyrobim hlavicku, do ktere vlozim velikost dat
-			sprintf(hlavicka, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", strlen(data));
-
-			outdata.assign(hlavicka);
-			_wifi->write(outdata);
-
-			outdata.assign(data);
-			_wifi->write(outdata);
-		}
-
-
 
 		/*
 		 * KONEC POKUSU
