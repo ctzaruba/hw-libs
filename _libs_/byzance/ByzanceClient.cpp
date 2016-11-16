@@ -20,7 +20,7 @@ EthernetInterface                                                               
 ESP8266                                                                           			*ByzanceClient::_wifi;
 MQTTEthSocket                                                                               *ByzanceClient::_ethsocket;
 MQTTWifiSocket                                                                              *ByzanceClient::_wifisocket;
-MQTT::Client<MQTTEthSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>        *ByzanceClient::_client;
+MQTT::Client<MQTTWifiSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>        *ByzanceClient::_client;
 
 /*
  * Threads
@@ -164,8 +164,8 @@ void ByzanceClient::send() {
 					delete(ByzanceClient::_client);
 					ByzanceClient::_client = NULL;
 
-					delete(ByzanceClient::_ethsocket);
-					ByzanceClient::_ethsocket = NULL;
+					delete(ByzanceClient::_wifisocket);
+					ByzanceClient::_wifisocket = NULL;
 
 					return;
 				}
@@ -213,8 +213,8 @@ void ByzanceClient::send() {
 					delete(ByzanceClient::_client);
 					ByzanceClient::_client = NULL;
 
-					delete(ByzanceClient::_ethsocket);
-					ByzanceClient::_ethsocket = NULL;
+					delete(ByzanceClient::_wifisocket);
+					ByzanceClient::_wifisocket = NULL;
 
 					return;
 				}
@@ -234,6 +234,8 @@ void ByzanceClient::thread_connection() {
 	int rc;
 	int rc2;
 
+	int view_counter = 0;
+
     /*
      * MQTT THREAD WHILE
      */
@@ -242,18 +244,18 @@ void ByzanceClient::thread_connection() {
     	/*
     	 * CREATE SOCKET
     	 */
-    	if(ByzanceClient::_ethsocket==NULL){
-			ByzanceClient::_ethsocket = new MQTTEthSocket(ByzanceClient::_eth);
+    	if(ByzanceClient::_wifisocket==NULL){
+			ByzanceClient::_wifisocket = new MQTTWifiSocket(ByzanceClient::_wifi);
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("socket: >>> created\n");
+			ByzanceLogger::debug("client_socket: >>> created\n");
 			#endif
     	}
 
-    	if((ByzanceClient::_ethsocket->isConnected())){
+    	if((ByzanceClient::_wifisocket->isConnected())){
 
     		/*
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("socket: is connected\n");
+			ByzanceLogger::debug("client_socket: is connected\n");
 			#endif
 			*/
 
@@ -261,7 +263,7 @@ void ByzanceClient::thread_connection() {
 	    	 * CREATE CLIENT
 	    	 */
 			if(ByzanceClient::_client==NULL){
-				ByzanceClient::_client = new MQTT::Client<MQTTEthSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_ethsocket, 15000);
+				ByzanceClient::_client = new MQTT::Client<MQTTWifiSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_wifisocket, 15000);
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
 				ByzanceLogger::debug("client: created\n");
 				#endif
@@ -345,8 +347,8 @@ void ByzanceClient::thread_connection() {
 					delete(ByzanceClient::_client);
 					ByzanceClient::_client = NULL;
 
-					delete(ByzanceClient::_ethsocket);
-					ByzanceClient::_ethsocket = NULL;
+					delete(ByzanceClient::_wifisocket);
+					ByzanceClient::_wifisocket = NULL;
 
 				} else {
 
@@ -377,7 +379,7 @@ void ByzanceClient::thread_connection() {
     	} else {
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-    		ByzanceLogger::debug("socket: is disconnected\n");
+    		ByzanceLogger::debug("client_socket: is disconnected\n");
 			#endif
 
 			/*
@@ -385,23 +387,23 @@ void ByzanceClient::thread_connection() {
 			 */
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("socket: connecting to %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
+			ByzanceLogger::debug("client_socket: connecting to %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
 			#endif
 
-			rc = ByzanceClient::_ethsocket->connect(const_cast<char*>(ByzanceClient::_normal_broker_hostname), ByzanceClient::_normal_broker_port);
+			rc = ByzanceClient::_wifisocket->connect(const_cast<char*>(ByzanceClient::_normal_broker_hostname), ByzanceClient::_normal_broker_port);
 			if(rc){
 
 				// pokud se nepodari pripojit socket, nepomuze disconnect a connect
 				// musi se aktualni instance znicit
 				// v dalsim kole vlakna se detekuje, ze instance neni vytvorena a vytvori se
 
-				delete(ByzanceClient::_ethsocket);
-				ByzanceClient::_ethsocket = NULL;
+				delete(ByzanceClient::_wifisocket);
+				ByzanceClient::_wifisocket = NULL;
 
 				Thread::wait(200);
 			} else {
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
+				ByzanceLogger::debug("client_socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
 				#endif
 			}
 
@@ -434,8 +436,8 @@ void ByzanceClient::subscribe(){
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
-				delete(ByzanceClient::_ethsocket);
-				ByzanceClient::_ethsocket = NULL;
+				delete(ByzanceClient::_wifisocket);
+				ByzanceClient::_wifisocket = NULL;
 
 				return;
 			}
@@ -466,8 +468,8 @@ void ByzanceClient::subscribe(){
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
-				delete(ByzanceClient::_ethsocket);
-				ByzanceClient::_ethsocket = NULL;
+				delete(ByzanceClient::_wifisocket);
+				ByzanceClient::_wifisocket = NULL;
 
 				return;
 			}
@@ -498,8 +500,8 @@ void ByzanceClient::subscribe(){
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
-				delete(ByzanceClient::_ethsocket);
-				ByzanceClient::_ethsocket = NULL;
+				delete(ByzanceClient::_wifisocket);
+				ByzanceClient::_wifisocket = NULL;
 
 				return;
 			}
@@ -537,8 +539,8 @@ void ByzanceClient::subscribe(){
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
-				delete(ByzanceClient::_ethsocket);
-				ByzanceClient::_ethsocket = NULL;
+				delete(ByzanceClient::_wifisocket);
+				ByzanceClient::_wifisocket = NULL;
 
 				return;
 			}
@@ -583,8 +585,8 @@ void ByzanceClient::subscribe(){
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
-				delete(ByzanceClient::_ethsocket);
-				ByzanceClient::_ethsocket = NULL;
+				delete(ByzanceClient::_wifisocket);
+				ByzanceClient::_wifisocket = NULL;
 
 				return;
 			}
@@ -615,8 +617,8 @@ void ByzanceClient::subscribe(){
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
-				delete(ByzanceClient::_ethsocket);
-				ByzanceClient::_ethsocket = NULL;
+				delete(ByzanceClient::_wifisocket);
+				ByzanceClient::_wifisocket = NULL;
 
 				return;
 			}
@@ -647,8 +649,8 @@ void ByzanceClient::subscribe(){
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
-				delete(ByzanceClient::_ethsocket);
-				ByzanceClient::_ethsocket = NULL;
+				delete(ByzanceClient::_wifisocket);
+				ByzanceClient::_wifisocket = NULL;
 
 				return;
 			}

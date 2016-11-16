@@ -3,7 +3,7 @@
 
 //#include "MQTTmbed.h"
 
-//#include "ESP8266.h"
+#include "ESP8266.h"
 
 class MQTTWifiSocket
 {
@@ -14,15 +14,16 @@ public:
 	/*
 	konstruktor
 	*/
-	MQTTWifiSocket(int cislo) {
-
+	MQTTWifiSocket(ESP8266 *wifi) {
+		ByzanceLogger::debug("wifisocket: konstruktor\n");
+		_wifi = wifi;
 	}
 
 	/*
 	destruktor
 	*/
 	~MQTTWifiSocket() {
-
+		ByzanceLogger::debug("wifisocket: destruktor\n");
 	}
 
 	/*
@@ -30,6 +31,8 @@ public:
 	*/
 	int connect(char* hostname, int port, int timeout=1000)
 	{
+		ByzanceLogger::debug("wifisocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
+		connected = 1;
 		int rc = 0;
 		return rc;
 	}
@@ -39,7 +42,15 @@ public:
 	*/
 	int read(unsigned char* buffer, int len, int timeout)
 	{
-		int rc = 0;
+		ByzanceLogger::debug("wifisocket: read\n");
+
+		int rc;
+
+		string data;
+		rc = _wifi->read(data);
+
+		ByzanceLogger::debug("wifisocket: precteno %d znaku\n", data.length());
+
 		return rc;
 	}
 
@@ -48,8 +59,25 @@ public:
 	*/
 	int write(unsigned char* buffer, int len, int timeout)
 	{
-		int rc = 0;
-		return rc;
+		ByzanceLogger::debug("wifisocket: len=%d, timeout = %d, data: \n", buffer, len, timeout);
+
+		/*
+		int i = 0;
+
+		for(i=0; i<len; i++){
+			ByzanceLogger::debug("-%02X\n", buffer[i]);
+		}
+
+		ByzanceLogger::debug("wifisocket: end write\n");
+		*/
+		string data;
+		data.assign((const char *)buffer, (size_t)len);
+
+		_wifi->write(data);
+
+		wait_ms(200);
+
+		return 0;
 	}
 
 	/*
@@ -57,6 +85,7 @@ public:
 	*/
 	bool isConnected()
 	{
+		ByzanceLogger::debug("wifisocket: isconnected\n");
 		return connected;
 	}
 
@@ -65,12 +94,15 @@ public:
 	*/
 	int disconnect()
 	{
+		ByzanceLogger::debug("wifisocket: disconnect\n");
+		connected = 0;
 		int rc = 0;
 		return rc;
 	}
     
 private:
 
+	ESP8266 *_wifi;
     
 };      
 

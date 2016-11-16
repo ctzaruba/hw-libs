@@ -96,7 +96,7 @@ class ByzanceClient {
 	    /*
 	     * samotny MQTT klient
 	     */
-	    static MQTT::Client<MQTTEthSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>     *_client;
+	    static MQTT::Client<MQTTWifiSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>    *_client;
 
 	    /*
 	     * Thread pointers
