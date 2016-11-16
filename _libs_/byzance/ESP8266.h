@@ -16,7 +16,7 @@
 typedef enum
 {
 	SOCKET_UNKNOWN	= (char)0x00,
-	SOCKET_SETTINGS	= (char)'S',
+	SOCKET_COMMAND	= (char)'C',
 	SOCKET_HTML		= (char)'H',
 	SOCKET_MQTT 	= (char)'M'
 } socket_t;
@@ -36,10 +36,20 @@ public:
 	static void run();
 	static void stop();
 
-	static uint32_t readable();
+	// pokud je neco doruceneho k precteni, vrati true, jinak false
+	static bool readable();
 
-	static uint32_t read(string& data);
-	static uint32_t write(socket_t socket, string data);
+	/*
+	 * Cteci funkce
+	 */
+	static int read(socket_t socket, string& data);
+	static int read(socket_t socket, unsigned char* buffer, int len);
+
+	/*
+	 * Zapisovaci funkce
+	 */
+	static int write(socket_t socket, string data);
+	static int write(socket_t socket, unsigned char* buffer, int len);
 
 	static char command(char* buffer, uint32_t len);
 
@@ -54,6 +64,8 @@ protected:
 	 * Thread pointers
 	 */
 	static Thread	*_thread_communication;
+
+	static Timer *_timer;
 
 	/*
 	 * Thread functions
