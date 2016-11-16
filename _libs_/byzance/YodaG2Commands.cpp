@@ -333,7 +333,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					// Nactu data z jedne casti a preulozim do druhe.
 					for(uint32_t i = 0; i < cnt; i++){
 						pom  = _ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-						pom += _ext_mem->write_data(ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+						pom += _ext_mem->write_data(EXTPART_YODA_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 						if(pom != 0){
 							ByzanceLogger::error("ExtMem read error.\n");
 
