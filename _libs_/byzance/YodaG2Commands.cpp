@@ -139,25 +139,16 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				ByzanceLogger::error("commands: base64 decode error\n");
 				return ERROR_CODE_GENERAL_ERROR;
 			}
-
 			ByzanceLogger::info("commands: receiving part %d of binary, decoded part size %d\n", part_index, decoded_size);
 
-
-			/*ByzanceLogger::debug("Commands:\n");
-			for(uint32_t i = 0; i < 6; i++){
-				ByzanceLogger::debug("0x%02X, ", decoded_buffer[i]);
-			}
-			ByzanceLogger::debug("\n\n");*/
 
 			// zápis samotné binárky yoda firmware
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 			_ext_mem->write_data(EXTPART_BINARY, binary_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
 			binary_size_written += decoded_size;
-
 			binary_crc_calculated += part_crc_calculated;
 
 			ByzanceLogger::debug("commands: succesfully written %d bytes so far\n", binary_size_written);
-
 			return ERROR_CODE_OK;
 		}
 
@@ -214,9 +205,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				if(DevList::get_short_id(&short_id, updating_full_id) != DEVLIST_OK){
 					ByzanceLogger::info("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
 					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
-				}else{
-					ByzanceLogger::info("commands: Yoda updatuje device - short id = 0x%04X - %s\n", short_id, updating_full_id);
 				}
+				ByzanceLogger::info("commands: Yoda updatuje device - short id = 0x%04X - %s\n", short_id, updating_full_id);
+
 
 				// Podivat se na status - enumerated?
 				if(DevList::get_state(&state, short_id) != DEVLIST_OK){
@@ -251,11 +242,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					uint32_t flag = 1;			// zapise se flash_flag, ze ma bootloader prohodit binarky
 					_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
 					return ERROR_CODE_OK;
-
 				}else{
 					ByzanceLogger::info("commands: update - Device FW\n");
 					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, BIN_TYPE_FW);
-
 					return ERROR_CODE_OK;
 				}
 
@@ -267,23 +256,29 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 					uint32_t cnt = 0;
 					char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
+					char pom;
 
 					cnt = binary_size_expected/ADDR_FLASH_DEVICE_PAGE_SIZE;
 					if(binary_size_expected % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
 
+					ByzanceLogger::info("Erase IntMem: 0x%08X-0x%08X\n", (uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + binary_size_expected));
+					pom = _int_mem->erase((uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + binary_size_expected));
+
 					for(uint32_t i = 0; i < cnt; i++){
-						_ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-						_int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, 0);
+						pom += _ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+						pom += _int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+
+						if(pom != 0){
+							return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
+						}
 
 						ByzanceLogger::info("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-
-						return ERROR_CODE_OK;
 					}
+					return ERROR_CODE_OK;
 
 				}else{
 					ByzanceLogger::info("commands: update - Device bootloader\n");
 					ByzanceCore::_sender->send_bin(binary_size_expected, short_id, BIN_TYPE_BOOT);
-
 					return ERROR_CODE_OK;
 				}
 
@@ -311,53 +306,17 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			bool failed;
 			int16_t short_id;
 			uint32_t progress;
-			//char * pole;
 
+
+			// Zjisti, jak na tom prenos binarky je.
 			progress = ByzanceCore::_sender->get_update_status(&short_id, &failed);
-
-			//ByzanceLogger::info("get_update_status=%d\n", ByzanceCore::_sender->get_update_status());
-
 			json_object_outcomming["progress"] = picojson::value((double) progress);
 
 			if(failed){
-				//DevList::get_full_id(&pole, short_id);
-
-				/*json_object_outcomming["status"] = picojson::value("error");
-				json_object_outcomming["error"] = picojson::value("Selhal prenos binarky.");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);*/
 				return ERROR_CODE_TX_BASE_LVL;
 			}else{
 				return ERROR_CODE_OK;
 			}
-
-
-			/*
-			char * pole;
-		DevList::get_full_id(&pole, device_short_id);
-		PROT_PLUS("Dest ShortID=%d, fullId=%s",  device_short_id, pole);
-
-		// vyrobí JSON s povinnýma labelama
-		picojson::object json_object_outcomming;
-		json_object_outcomming["messageId"] = picojson::value("zapamatovat_si_id_bokem");
-		json_object_outcomming["status"] = picojson::value("error");
-		json_object_outcomming["type"] = picojson::value("response");
-		json_object_outcomming["error"] = picojson::value("response");
-		json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);
-
-		// serializuje a odešle do brokeru
-		string str = picojson::value(json_object_outcomming).serialize();
-
-		message_struct 	msg;
-		msg.topic += "device_out/";
-	   // msg.topic += pcFullID;
-		msg.topic += "/report_out/device";
-		msg.payload = str;
-
-		ByzanceClient::send_yoda_message(&msg);
-
-
-			 * */
-
 		} else {
 			ByzanceLogger::error("commands: unknown subtopic\n");
 			return ERROR_CODE_UNKNOWN_TOPIC;
