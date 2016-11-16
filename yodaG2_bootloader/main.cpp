@@ -736,6 +736,8 @@ void set_of_commands(){
 		pc.printf("format_extmem\n");
 		pc.printf("set_netsource=[0,1,...]\n");
 		pc.printf("get_netsource\n");
+		pc.printf("wifibridge\n");
+		pc.printf("wifiprogram\n");
 		pc.printf("get_list\n");
 		pc.printf("restart\n");
 		pc.printf("========================\n");
@@ -1053,6 +1055,70 @@ void set_of_commands(){
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
 		pc.printf("netsource = %d\n", tmp32);
 		pc.printf("========================\n");
+
+	} else if (strncmp(serialCmd, "wifibridge", 10) == 0){
+
+		__disable_irq();
+		Serial wifi(WIFI_TX, WIFI_RX);
+		DigitalOut pinRst(WIFI_RST);
+		DigitalOut pinGP0(WIFI_GPIO0);
+
+		pinGP0 = 1;
+		pinRst = 1;
+
+		int baud = 115200;
+		wifi.baud(baud);
+
+		pc.printf("wifibridge active, baud=%d\n", baud);
+
+		while(1){
+	        if(pc.readable()) {
+	            wifi.putc(pc.getc());
+	            ledSys =! ledSys;
+	        }
+	        if(wifi.readable()) {
+	            pc.putc(wifi.getc());
+	            ledSys =! ledSys;
+	        }
+
+		}
+
+	} else if (strncmp(serialCmd, "wifiprogram", 11) == 0){
+
+		__disable_irq();
+		pc.printf("starting wifiprogram\n");
+
+		Serial wifi(WIFI_TX, WIFI_RX);
+		DigitalOut pinRst(WIFI_RST);
+		DigitalOut pinGP0(WIFI_GPIO0);
+
+		int baud = 115200;
+		wifi.baud(baud);
+
+		pinGP0 = 1;
+		pinRst = 1;
+		wait_ms(1000);
+		pinRst = 0;
+		wait_ms(100);
+		pinGP0 = 0;
+		wait_ms(100);
+		pinRst = 1;
+		wait_ms(100);
+		pinGP0 = 1;
+
+		pc.printf("wifiprogram active, baud=%d\n", baud);
+
+		while(1){
+	        if(pc.readable()) {
+	            wifi.putc(pc.getc());
+	            ledSys =! ledSys;
+	        }
+	        if(wifi.readable()) {
+	            pc.putc(wifi.getc());
+	            ledSys =! ledSys;
+	        }
+
+		}
 
 	// list of all settings
 	} else if (strncmp(serialCmd, "get_list", 8) == 0){
