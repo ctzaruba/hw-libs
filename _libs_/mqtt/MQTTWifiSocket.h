@@ -51,6 +51,8 @@ public:
 
 		ByzanceLogger::debug("wifisocket: precteno %d znaku\n", data.length());
 
+		wait_ms(500);
+
 		return rc;
 	}
 
@@ -59,7 +61,7 @@ public:
 	*/
 	int write(unsigned char* buffer, int len, int timeout)
 	{
-		ByzanceLogger::debug("wifisocket: len=%d, timeout = %d, data: \n", buffer, len, timeout);
+		ByzanceLogger::debug("wifisocket: len=%d, timeout = %d\n", len, timeout);
 
 		/*
 		int i = 0;
@@ -73,11 +75,11 @@ public:
 		string data;
 		data.assign((const char *)buffer, (size_t)len);
 
-		_wifi->write(data);
+		_wifi->write(SOCKET_MQTT, data);
 
-		wait_ms(200);
+		wait_ms(500);
 
-		return 0;
+		return len;
 	}
 
 	/*

@@ -147,6 +147,7 @@ void YodaG2HttpServer::thread_http() {
 			/*
 			 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
 			 */
+
 			if(_wifi->read(wifidata)){
 				//ByzanceLogger::error("http: WIFI ma neco noveho\n");
 				zdroj_pozadavku = 2;
@@ -157,6 +158,7 @@ void YodaG2HttpServer::thread_http() {
 				*/
 				//goto connection_wait;
 			}
+
 		}
 
 
@@ -1087,7 +1089,7 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     	// poslu hlavicku
     	_http_socket->send(html_hlavicka.c_str(), html_hlavicka.length());
     } else if(zdroj_pozadavku == 2){
-    	_wifi->write(html_hlavicka);
+    	_wifi->write(SOCKET_HTML, html_hlavicka);
     }
 
 	// vypisu si velikost odpovedi, pokud nejaka je
@@ -1103,7 +1105,7 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
 		if(zdroj_pozadavku == 1){
 			_http_socket->send(data.c_str(), data.length());
 		} else if(zdroj_pozadavku == 2){
-			_wifi->write(data);
+			_wifi->write(SOCKET_HTML, data);
 		}
 
     } else {

@@ -10,6 +10,23 @@
 #include "extmem_config.h"
 #include "byzance_config.h"
 
+/*
+ * TODO předělat
+ */
+typedef enum
+{
+	SOCKET_UNKNOWN	= (char)0x00,
+	SOCKET_SETTINGS	= (char)'S',
+	SOCKET_HTML		= (char)'H',
+	SOCKET_MQTT 	= (char)'M'
+} socket_t;
+
+struct wifimsg_struct {
+	socket_t socket;
+	uint8_t crc;
+	string data;
+};
+
 class ESP8266{
 
 public:
@@ -19,14 +36,17 @@ public:
 	static void run();
 	static void stop();
 
+	static uint32_t readable();
+
+	static uint32_t read(string& data);
+	static uint32_t write(socket_t socket, string data);
+
+	static char command(char* buffer, uint32_t len);
+
 	static uint32_t get_stack_size(void);
 	static uint32_t get_free_stack(void);
 	static uint32_t get_used_stack(void);
 	static uint32_t get_max_stack(void);
-
-	static uint32_t read(string& data);
-	static uint32_t write(string data);
-	static char command(char* buffer, uint32_t len);
    
 protected:
 
@@ -41,6 +61,9 @@ protected:
 	static void thread_communication();
 
 	static void wifi_received_char();
+
+	static list<wifimsg_struct>	*_wifi_outcomming;
+	static list<wifimsg_struct>	*_wifi_incomming;
 
 private:
     

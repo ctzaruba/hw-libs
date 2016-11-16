@@ -23,6 +23,11 @@ string	prichozi_data;
 list<string>	prichozi_buffer;
 char posledni[4];
 
+list<wifimsg_struct>	*ESP8266::_wifi_outcomming;
+list<wifimsg_struct>	*ESP8266::_wifi_incomming;
+
+Timer t;
+
 /*
  * serial RX interrupt callback
  */
@@ -48,6 +53,7 @@ void ESP8266::wifi_received_char() {
 	} else {
 		prichozi_data+=c;
 	}
+
 }
 
 /*
@@ -57,7 +63,10 @@ void ESP8266::init(int baud){
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	ESP8266::_thread_communication	= new Thread(osPriorityRealtime, 2048);
+	ESP8266::_thread_communication	= new Thread(osPriorityLow, 2048);
+
+	ESP8266::_wifi_incomming	= new list<wifimsg_struct>;
+	ESP8266::_wifi_outcomming	= new list<wifimsg_struct>;
 
 	wifi.baud(921600);
 	wifi.attach(&ESP8266::wifi_received_char, Serial::RxIrq);
@@ -88,24 +97,36 @@ void ESP8266::stop() {
  */
 void ESP8266::thread_communication() {
 
-	string tmp;
-	int i;
+	uint32_t i;
 
 	while(1){
 
-		if(prichozi_buffer.size()){
-			//ByzanceLogger::debug("wifi: mame nejake data - %d polozek\n", prichozi_buffer.size());
-			/*
-			ByzanceLogger::debug("begin*******************************\n");
-			while(prichozi_buffer.size()){
-				// vyctu si posledni vec
-				tmp = prichozi_buffer.back();
-				ByzanceLogger::debug((const char*)tmp.c_str());
-				// smazu posledni vec
-				prichozi_buffer.pop_back();
+		/*
+		 * ODCHOZI ZPRAVA DO WIFINY
+		 */
+		if(_wifi_outcomming->size()){
+
+			// vyrobi tmp zpravu
+			wifimsg_struct message;
+
+			// vytahne si zacatek listu
+			message = _wifi_outcomming->front();
+
+			ByzanceLogger::debug("esp: data do wifi cipu, size = %d, socket=%c, crc=%d", message.data.size(), message.socket, message.crc);
+
+			// posle do wifiny typ socketu
+			wifi.putc(message.socket);
+			// posle do wifiny crc
+			wifi.putc(message.crc);
+			// posle do wifiny data
+			for(i=0; i<message.data.size(); i++){
+				wifi.putc(message.data.at(i));
 			}
-			ByzanceLogger::debug("end*******************************\n");
-			*/
+
+			// vymaze zacatek listu
+			_wifi_outcomming->pop_front();
+
+			wait_ms(200);
 		}
 
         Thread::wait(1);
@@ -139,10 +160,29 @@ uint32_t ESP8266::read(string& data){
  * TODO: dokumentace
  * TODO: návratová hodnota
  */
-uint32_t ESP8266::write(string data){
+uint32_t ESP8266::write(socket_t socket, string data){
 
-	//ByzanceLogger::debug("posilam do wifiny toto: %s\n", data.c_str());
-	wifi.printf(data.c_str());
+	uint32_t i;
+
+	/*
+	 * pozor, data muzou byt binarni, proto je nutne je odesilat po jednom a pouzivat data.size misto length
+	 * TODO: vymyslet to tak, aby se to nemuselo posilat cyklem a zaroven to slo binarne
+	 */
+
+	ByzanceLogger::debug("esp: posilam do wifiny %d znaku\n", data.size());
+
+	/*
+	for(i=0; i<data.size(); i++){
+		wifi.putc(data.at(i));
+	}
+	*/
+
+	wifimsg_struct message;
+	message.crc = 0;
+	message.data.assign(data);
+	message.socket = socket;
+
+	_wifi_outcomming->push_back(message);
 
 	return 0;
 }
