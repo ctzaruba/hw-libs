@@ -30,6 +30,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 	string subtopic0;
 	string subtopic1;
+	char pom;
 
 	// rozparsuje nultý a první level subtopicu
 	get_subtopic(subtopic_incomming.c_str(), subtopic0, 0);
@@ -68,7 +69,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// promaže EXTMEM
 			subsector_begin		= _ext_mem->calculate_subsector_index(EXTPART_BINARY);
-			subsector_counter	= _ext_mem->calculate_subsector_index(EXTPART_BINARY+binary_size_expected) - _ext_mem->calculate_subsector_index(EXTPART_BINARY) + 1;
+			subsector_counter	= _ext_mem->calculate_subsector_index(EXTPART_BINARY + binary_size_expected) - _ext_mem->calculate_subsector_index(EXTPART_BINARY) + 1;
 			ByzanceLogger::debug("commands: mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
 			_ext_mem->erase_subsectors(subsector_begin, subsector_counter);
 			ByzanceLogger::debug("commands: smazano= %d\n", subsector_counter*_ext_mem->get_subsector_size());
@@ -84,10 +85,15 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			ByzanceLogger::debug("commands: binary CRC expected = %u, calculated = %u\n", binary_crc_expected, binary_crc_calculated);
 
 			// zapise CRC
-			_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_CRC, &binary_crc_calculated, EXTMEM_SIZEOF_BINARY_CRC);
+			pom  = _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_CRC, &binary_crc_calculated, EXTMEM_SIZEOF_BINARY_CRC);
 
 			// zapise velikost prenesene binarky
-			_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
+			pom += _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
+
+			if(pom != 0){
+				ByzanceLogger::error("ExtMem write error.\n");
+				return ERROR_CODE_EXT_MEM_ERR;
+			}
 
 			return ERROR_CODE_OK;
 
@@ -256,7 +262,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 					uint32_t cnt = 0;
 					char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
-					char pom;
+
 
 					cnt = binary_size_expected/ADDR_FLASH_DEVICE_PAGE_SIZE;
 					if(binary_size_expected % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
@@ -282,18 +288,75 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					return ERROR_CODE_OK;
 				}
 
+
 			case COMPONENT_BACKUP:
+				// tady si yoda prekopiruje binarku z extmem univerzalniho sektoru do backupovaciho
 				if(yoda_update){
 					ByzanceLogger::info("commands: yoda updatuje svuj backup\n");
 
-					// tady si yoda prekopiruje binarku z extmem univerzalniho sektoru do backupovaciho
+					uint32_t cnt = 0, size_bin, crc_bin;
+					char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
+					char pom;
 
+
+					// Zjistim si velikost dat ve zdrojove casti pameti a vyctu CRC.
+					pom  = _ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &size_bin, EXTMEM_SIZEOF_BINARY_SIZE);
+					pom += _ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_CRC, &crc_bin, EXTMEM_SIZEOF_BINARY_CRC);
+					if(pom != 0){
+						ByzanceLogger::error("ExtMem read error.\n");
+						return ERROR_CODE_EXT_MEM_ERR;
+					}
+
+					// Pokud jsou ve flasce nesmyslne velikosti obsahu univerzalniho sektoru, vymyslim nahradni reseni.
+					if((size_bin == 0xFFFFFFFF) || (size_bin == 0) || (size_bin > EXTMEM_SPACE_BACKUP)){
+						ByzanceLogger::debug("Invalid source size=0x%X\n", size_bin);
+						size_bin = (EXTMEM_SPACE_BINARY > EXTMEM_SPACE_BACKUP ? EXTMEM_SPACE_BACKUP : EXTMEM_SPACE_BINARY); // Vezmu tu mensi, aby se to veslo.
+					}
+					ByzanceLogger::info("Binary size=%dB (max=%dB).\n", size_bin, EXTMEM_SPACE_BACKUP);
+
+
+					// Spocitam si, na kolik dilu to budu ukladat.
+					cnt = size_bin/ADDR_FLASH_DEVICE_PAGE_SIZE;
+					if(size_bin % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
+
+
+					// Promazu v extmem backup cast.
+					uint32_t subsector_begin	= _ext_mem->calculate_subsector_index(EXTPART_YODA_BACKUP);
+					uint32_t subsector_counter	= _ext_mem->calculate_subsector_index(EXTPART_YODA_BACKUP + size_bin) - _ext_mem->calculate_subsector_index(EXTPART_YODA_BACKUP) + 1;
+					ByzanceLogger::debug("Erase: %d sektoru od sektoru s cislem %d\n", subsector_counter, subsector_begin);
+					pom =_ext_mem->erase_subsectors(subsector_begin, subsector_counter);
+					if(pom != 0){
+						ByzanceLogger::error("ExtMem erase error.\n");
+						return ERROR_CODE_EXT_MEM_ERR;
+					}
+
+					// Nactu data z jedne casti a preulozim do druhe.
+					for(uint32_t i = 0; i < cnt; i++){
+						pom  = _ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+						pom += _ext_mem->write_data(ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+						if(pom != 0){
+							ByzanceLogger::error("ExtMem read error.\n");
+
+							// At se neco nakopirovalo nebo ne, zapisu tam velikost nula, abych vedel, ze to nemam pouzit.
+							size_bin = 0;
+							pom  = _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &size_bin, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+							return ERROR_CODE_EXT_MEM_ERR;
+						}
+						ByzanceLogger::info("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+					}
+
+					// Zapisu veliksot prekopirovane oblasti a zkopiruju CRC.
+					pom  = _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &size_bin, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+					pom += _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, &crc_bin, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
+					if(pom != 0){
+						ByzanceLogger::error("ExtMem write error.\n");
+						return ERROR_CODE_EXT_MEM_ERR;
+					}
+					ByzanceLogger::info("In backup saved %dB. Finished.\n", size_bin);
 					return ERROR_CODE_OK;
 				} else {
-
 					// device nema moznost nahrat zalozni binarku, vratim chybu
 					ByzanceLogger::error("commands: device backup update not supported\n");
-
 					return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
 				}
 			}
