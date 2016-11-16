@@ -413,7 +413,7 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 
 	} else
 #else
-#error "Mod automazani zatim neni pro YODAG2 implementovany."
+#warning "Mod automazani zatim neni pro YODAG2 implementovany."
 #endif
 
 	{
