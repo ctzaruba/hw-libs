@@ -35,6 +35,10 @@
 #define ERROR_CODE_MISSING_LABEL					(uint32_t) 2
 #endif
 
+#ifndef ERROR_CODE_EXT_MEM_ERR
+#define ERROR_CODE_EXT_MEM_ERR						(uint32_t) 3
+#endif
+
 #ifndef ERROR_CODE_GENERAL_ERROR
 #define ERROR_CODE_GENERAL_ERROR					(uint32_t) 99999999
 #endif
