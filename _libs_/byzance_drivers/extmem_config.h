@@ -8,6 +8,12 @@ typedef enum
 	EXTPART_CONFIG        = (uint32_t)0x00600000	// 6MiB; zacatek konfiguracnich dat
 } Extpart_TypeDef;
 
+
+
+#define EXTMEM_TOTAL_SIZE			(uint32_t)0x007FFFFF
+#define EXTMEM_SPACE_BINARY			(uint32_t)(EXTPART_YODA_BACKUP - EXTPART_BINARY)		// Velikost mista pro binarku
+#define EXTMEM_SPACE_BACKUP			(uint32_t)(EXTPART_CONFIG - EXTPART_YODA_BACKUP)		// Velikost mista pro backup binarku
+
 /*
  * Offset a velikost (v bytech) flashFlagu v externí paměti
  *
