@@ -148,7 +148,7 @@ void YodaG2HttpServer::thread_http() {
 			 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
 			 */
 
-			if(_wifi->read(wifidata)){
+			if(_wifi->read(SOCKET_HTML, wifidata)){
 				//ByzanceLogger::error("http: WIFI ma neco noveho\n");
 				zdroj_pozadavku = 2;
 				/*

@@ -40,44 +40,38 @@ public:
 	/*
 	parametry?
 	*/
+	//  Number of received bytes on success, negative error code on failure
 	int read(unsigned char* buffer, int len, int timeout)
 	{
-		ByzanceLogger::debug("wifisocket: read\n");
+		ByzanceLogger::debug("wifisocket: read %d, timeout = %d\n", len, timeout);
 
 		int rc;
 
-		string data;
-		rc = _wifi->read(data);
+		//string data;
+		rc = _wifi->read(SOCKET_MQTT, buffer, len);
 
-		ByzanceLogger::debug("wifisocket: precteno %d znaku\n", data.length());
+		//ByzanceLogger::debug("wifisocket: precteno %d znaku\n", data.length());
 
 		wait_ms(500);
+		//buffer = (unsigned char*)data.c_str();
+		//len = data.size();
 
-		return rc;
+		// 1 == OK
+		return 0;
 	}
 
 	/*
 	parametry?
 	*/
+	// Number of sent bytes on success, negative error code on failure
 	int write(unsigned char* buffer, int len, int timeout)
 	{
-		ByzanceLogger::debug("wifisocket: len=%d, timeout = %d\n", len, timeout);
+		ByzanceLogger::debug("wifisocket: write len=%d, timeout = %d\n", len, timeout);
 
-		/*
-		int i = 0;
-
-		for(i=0; i<len; i++){
-			ByzanceLogger::debug("-%02X\n", buffer[i]);
-		}
-
-		ByzanceLogger::debug("wifisocket: end write\n");
-		*/
 		string data;
 		data.assign((const char *)buffer, (size_t)len);
 
 		_wifi->write(SOCKET_MQTT, data);
-
-		wait_ms(500);
 
 		return len;
 	}
