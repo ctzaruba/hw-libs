@@ -34,7 +34,8 @@ int main() {
 	uint32_t i = 0;
 
 	/*
-	 * Nasere do wifiny nekolik zprav
+	 * Nasere do wifiny 24 zprav
+	 * Potom ceka 24 zprav zpet a cte je
 	 */
 
 	/*
