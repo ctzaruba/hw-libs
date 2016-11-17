@@ -272,7 +272,7 @@ void ByzanceClient::thread_connection() {
 			if (ByzanceClient::_client->isConnected()) {
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				if((view_counter%100)==0){
+				if((view_counter%10000)==0){
 					ByzanceLogger::debug("client: is connected\n");
 					view_counter = 0;
 				}

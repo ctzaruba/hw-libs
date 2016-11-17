@@ -39,7 +39,7 @@
 /*
  *	zap/vyp zpráv v komunikačním vláknu
  */
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		1
+#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
 
 /*
  * pokud nastane nějaké katastrofické selhání, zařízení v něm zůstane (zamrzne a začne blikat),

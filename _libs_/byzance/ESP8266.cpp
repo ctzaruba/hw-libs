@@ -20,13 +20,10 @@ char 			c = 0;
  * TODO: mely by to byt v budoucnu jenom staticke pointery, aby se nepocitaly do stacku
  */
 string	prichozi_data;
-//list<string>	prichozi_buffer;
-//char posledni[4];
 
 deque<wifimsg_struct>	*ESP8266::_wifi_outcomming;
 deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
-//Timer t;
 Timer *ESP8266::_timer;
 
 /*
@@ -103,12 +100,10 @@ void ESP8266::thread_communication() {
 	while(1){
 
 		// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
-		if((_timer->read_ms()>100) && (prichozi_data.size())){
+		if((_timer->read_ms()>10) && (prichozi_data.size())){
+			#if DEBUG_ESP8266
 			ByzanceLogger::debug("esp: !!! prichozi data z ESP, delka = %d, ", prichozi_data.size()-2);
 
-			/*
-			 * JENOM PRO ZOBRAZENI
-			 */
 		    switch(prichozi_data.at(0)){
 		      case 'C':
 		    	  ByzanceLogger::debug("typ COMMAND\n");
@@ -122,6 +117,7 @@ void ESP8266::thread_communication() {
 		      default:
 		    	  ByzanceLogger::debug(" ZAHOZENO\n");
 		    }
+			#endif
 
 		    // zahazuje kratke zpravy
 		    if(prichozi_data.size()<=2) {
@@ -158,7 +154,9 @@ void ESP8266::thread_communication() {
 			// vytahne si zacatek listu
 			message = _wifi_outcomming->front();
 
+			#if DEBUG_ESP8266
 			ByzanceLogger::debug("esp: !!! odchozi data do ESP, delka = %d, socket=%c, crc=%d\n", message.data.size(), message.socket, message.crc);
+			#endif
 
 			// posle do wifiny typ socketu
 			wifi.putc(message.socket);
@@ -172,6 +170,7 @@ void ESP8266::thread_communication() {
 			// vymaze zacatek listu
 			_wifi_outcomming->pop_front();
 
+			// musi byt vetsi nez CHARACTER_TIME_DIFF ve WIFI cipu
 			wait_ms(200);
 		}
 
@@ -297,7 +296,7 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 				//size_t copy (char* s, size_t len, size_t pos = 0) const;
 				skutecnadelka = message.data.copy((char*)buffer, len, 0);
 				buffer[skutecnadelka] = 0x00;
-				#if DEBUG_ESP6266
+				#if DEBUG_ESP8266
 				ByzanceLogger::debug("buffer=%s, size=%d, real=%d\n", buffer, skutecnadelka, strlen(buffer));
 				#endif
 
@@ -306,18 +305,18 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 
 				// smazu prvnich n-znaku
 				zbyvajici_znaky.assign(message.data.erase(0, len));
-				#if DEBUG_ESP6266
+				#if DEBUG_ESP8266
 				ByzanceLogger::debug("v stringu zbylo toto:%s\n", (char*)zbyvajici_znaky.data());
 				#endif
 
 				if(zbyvajici_znaky.size()){
 					message.data.assign(zbyvajici_znaky);
-					#if DEBUG_ESP6266
+					#if DEBUG_ESP8266
 					ByzanceLogger::debug("neco zbylo\n");
 					#endif
 					_wifi_incomming->at(i).data.assign(zbyvajici_znaky);
 				} else {
-					#if DEBUG_ESP6266
+					#if DEBUG_ESP8266
 					ByzanceLogger::debug("nic nezbylo, mazu\n");
 					#endif
 					// smazu i-tý prvek z deque
@@ -346,7 +345,9 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 // Number of sent bytes on success, negative error code on failure
 int ESP8266::write(socket_t socket, string data){
 
+	#if DEBUG_ESP8266
 	ByzanceLogger::debug("esp: posilam do wifiny %d znaku\n", data.size());
+	#endif
 
 	wifimsg_struct message;
 	message.crc = 0;
@@ -360,7 +361,9 @@ int ESP8266::write(socket_t socket, string data){
 
 int ESP8266::write(socket_t socket, const char* buffer, int len){
 
+	#if DEBGUG_ESP8266
 	ByzanceLogger::debug("esp: posilam do wifiny %d znaku\n", len);
+	#endif
 
 	wifimsg_struct message;
 	message.crc = 0;
