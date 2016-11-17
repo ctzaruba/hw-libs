@@ -736,8 +736,8 @@ void set_of_commands(){
 		pc.printf("format_extmem\n");
 		pc.printf("set_netsource=[0,1,...]\n");
 		pc.printf("get_netsource\n");
-		pc.printf("wifibridge\n");
-		pc.printf("wifiprogram\n");
+		pc.printf("wifibridge=[x] (baudrate)\n");
+		pc.printf("wifiprogram=[x] (baudrate)\n");
 		pc.printf("get_list\n");
 		pc.printf("restart\n");
 		pc.printf("========================\n");
@@ -1056,20 +1056,22 @@ void set_of_commands(){
 		pc.printf("netsource = %d\n", tmp32);
 		pc.printf("========================\n");
 
-	} else if (strncmp(serialCmd, "wifibridge", 10) == 0){
+	} else if (strncmp(serialCmd, "wifibridge=", 11) == 0){
+
+		strncpy(tmpBuffer, serialCmd + 11, (serialCmdLen - 11));
+		tmpBuffer[(serialCmdLen - 11)] = '\0'; // terminační nula
+		tmp32 = atoi(tmpBuffer);
 
 		__disable_irq();
 		Serial wifi(WIFI_TX, WIFI_RX);
 		DigitalOut pinRst(WIFI_RST);
 		DigitalOut pinGP0(WIFI_GPIO0);
 
+		wifi.baud(tmp32);
+		pc.printf("wifibridge active, baud=%d\n", tmp32);
+
 		pinGP0 = 1;
 		pinRst = 1;
-
-		int baud = 115200;
-		wifi.baud(baud);
-
-		pc.printf("wifibridge active, baud=%d\n", baud);
 
 		while(1){
 	        if(pc.readable()) {
@@ -1083,7 +1085,11 @@ void set_of_commands(){
 
 		}
 
-	} else if (strncmp(serialCmd, "wifiprogram", 11) == 0){
+	} else if (strncmp(serialCmd, "wifiprogram=", 12) == 0){
+
+		strncpy(tmpBuffer, serialCmd + 12, (serialCmdLen - 12));
+		tmpBuffer[(serialCmdLen - 12)] = '\0'; // terminační nula
+		tmp32 = atoi(tmpBuffer);
 
 		__disable_irq();
 		pc.printf("starting wifiprogram\n");
@@ -1092,8 +1098,8 @@ void set_of_commands(){
 		DigitalOut pinRst(WIFI_RST);
 		DigitalOut pinGP0(WIFI_GPIO0);
 
-		int baud = 115200;
-		wifi.baud(baud);
+		wifi.baud(tmp32);
+		pc.printf("wifiprogram active, baud=%d\n", tmp32);
 
 		pinGP0 = 1;
 		pinRst = 1;
@@ -1106,7 +1112,7 @@ void set_of_commands(){
 		wait_ms(100);
 		pinGP0 = 1;
 
-		pc.printf("wifiprogram active, baud=%d\n", baud);
+
 
 		while(1){
 	        if(pc.readable()) {
