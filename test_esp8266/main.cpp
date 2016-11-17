@@ -95,10 +95,43 @@ int main() {
 
     while(1){
 
+    	if(_wifi->pending()<24){
+    		ByzanceLogger::debug("Celkem prijato %d zprav\n", _wifi->pending());
+    		// bez thread wait to zatim nefunguje, nedostanou se tak ke zpracovani jine vlakna
+    		Thread::wait(100);
+    	} else {
+
+    		ByzanceLogger::debug("Prvnich 12 zprav z bufferu ctu jako stringy:\n");
+
+    		string data;
+    		for(i=0; i<12; i++){
+    			_wifi->read(SOCKET_MQTT, data);
+    			ByzanceLogger::debug("CTU: %s", data.c_str());
+    			wait_ms(100);
+    		}
+
+    		ByzanceLogger::debug("Konec prvni casti\n");
+
+    		ByzanceLogger::debug("Zbytek bufferu prectu po znacich:\n");
+
+    		char byzance_buffer[100];
+    		int testdelka = 0;
+
+    		do{
+    			testdelka = _wifi->read(SOCKET_MQTT, byzance_buffer, 50);
+    			if(testdelka>0){
+    				ByzanceLogger::debug("%s", byzance_buffer);
+    			}
+    		} while(testdelka>0);
 
 
-    	// bez thread wait to zatim nefunguje, nedostanou se tak ke zpracovani jine vlakna
-    	Thread::wait(10);
+    		ByzanceLogger::debug("Konec druhe casti\n");
+
+    		while(1){
+    			Thread::wait(10);
+    		}
+
+    	}
 
     }
 
