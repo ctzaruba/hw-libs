@@ -154,7 +154,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 *
 	 */
 
-	Byzance::_wifi->init();
+	Byzance::_wifi->init(115200);
 	Byzance::_wifi->run();
 
 	/*

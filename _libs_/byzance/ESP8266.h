@@ -9,6 +9,9 @@
 #include "ByzanceLogger.h"
 #include "extmem_config.h"
 #include "byzance_config.h"
+#include <deque>
+
+#define DEBUG_ESP8266 0
 
 /*
  * TODO předělat
@@ -17,7 +20,7 @@ typedef enum
 {
 	SOCKET_UNKNOWN	= (char)0x00,
 	SOCKET_COMMAND	= (char)'C',
-	SOCKET_HTML		= (char)'H',
+	SOCKET_HTTP		= (char)'H',
 	SOCKET_MQTT 	= (char)'M'
 } socket_t;
 
@@ -36,20 +39,27 @@ public:
 	static void run();
 	static void stop();
 
-	// pokud je neco doruceneho k precteni, vrati true, jinak false
+	// pokud je neco doruceneho k precteni (v libovolnem socketu), vrati true, jinak false
 	static bool readable();
+	// pokud je neco doruceneho k precteni (v konkretnim socketu), vrati true, jinak false
+	static bool readable(socket_t socket);
+
+	// vrati celkovy pocet VSECH prijatych nezpracovanych zprav v bufferu
+	static int pending();
+	// vrati celkovy pocet prijatych nezpracovanych zprav v bufferu v konkretnim socketu
+	static int pending(socket_t socket);
 
 	/*
 	 * Cteci funkce
 	 */
 	static int read(socket_t socket, string& data);
-	static int read(socket_t socket, unsigned char* buffer, int len);
+	static int read(socket_t socket, char* buffer, int len);
 
 	/*
 	 * Zapisovaci funkce
 	 */
 	static int write(socket_t socket, string data);
-	static int write(socket_t socket, unsigned char* buffer, int len);
+	static int write(socket_t socket, const char* buffer, int len);
 
 	static char command(char* buffer, uint32_t len);
 
@@ -74,8 +84,8 @@ protected:
 
 	static void wifi_received_char();
 
-	static list<wifimsg_struct>	*_wifi_outcomming;
-	static list<wifimsg_struct>	*_wifi_incomming;
+	static deque<wifimsg_struct>	*_wifi_outcomming;
+	static deque<wifimsg_struct>	*_wifi_incomming;
 
 private:
     

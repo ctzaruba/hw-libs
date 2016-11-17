@@ -48,7 +48,7 @@ public:
 		int rc;
 
 		//string data;
-		rc = _wifi->read(SOCKET_MQTT, buffer, len);
+		rc = _wifi->read(SOCKET_MQTT, (char*)buffer, len);
 
 		//ByzanceLogger::debug("wifisocket: precteno %d znaku\n", data.length());
 
@@ -57,7 +57,7 @@ public:
 		//len = data.size();
 
 		// 1 == OK
-		return 0;
+		return rc;
 	}
 
 	/*

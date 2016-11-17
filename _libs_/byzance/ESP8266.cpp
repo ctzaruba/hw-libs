@@ -23,8 +23,8 @@ string	prichozi_data;
 //list<string>	prichozi_buffer;
 //char posledni[4];
 
-list<wifimsg_struct>	*ESP8266::_wifi_outcomming;
-list<wifimsg_struct>	*ESP8266::_wifi_incomming;
+deque<wifimsg_struct>	*ESP8266::_wifi_outcomming;
+deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
 //Timer t;
 Timer *ESP8266::_timer;
@@ -55,15 +55,18 @@ void ESP8266::wifi_received_char() {
  * TODO: dokumentace
  */
 void ESP8266::init(int baud){
+
+	ByzanceLogger::debug("esp: starting with baud = %d\n", baud);
+
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
 	ESP8266::_thread_communication	= new Thread(osPriorityLow, 2048);
 
-	ESP8266::_wifi_incomming	= new list<wifimsg_struct>;
-	ESP8266::_wifi_outcomming	= new list<wifimsg_struct>;
+	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
+	ESP8266::_wifi_outcomming	= new deque<wifimsg_struct>;
 
-	wifi.baud(115200);
+	wifi.baud(baud);
 	wifi.attach(&ESP8266::wifi_received_char, Serial::RxIrq);
 
 	prichozi_data.reserve(1024);
@@ -101,7 +104,7 @@ void ESP8266::thread_communication() {
 
 		// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
 		if((_timer->read_ms()>100) && (prichozi_data.size())){
-			ByzanceLogger::debug("esp: !!! prichozi data z ESP, delka=%d, ", prichozi_data.size()-2);
+			ByzanceLogger::debug("esp: !!! prichozi data z ESP, delka = %d, ", prichozi_data.size()-2);
 
 			/*
 			 * JENOM PRO ZOBRAZENI
@@ -120,6 +123,13 @@ void ESP8266::thread_communication() {
 		    	  ByzanceLogger::debug(" ZAHOZENO\n");
 		    }
 
+		    // zahazuje kratke zpravy
+		    if(prichozi_data.size()<=2) {
+				prichozi_data.clear();
+				_timer->reset();
+				break;
+		    }
+
 		    /*
 		     * ULOZENI DO BUFFERU
 		     */
@@ -132,9 +142,6 @@ void ESP8266::thread_communication() {
 
 		    	_wifi_incomming->push_back(message);
 		    }
-
-
-
 
 			prichozi_data.clear();
 			_timer->reset();
@@ -173,36 +180,157 @@ void ESP8266::thread_communication() {
 	}
 }
 
+bool ESP8266::readable(){
+
+	if(_wifi_incomming->size()){
+		return 1;
+	} else {
+		return 0;
+	}
+}
+
+bool ESP8266::readable(socket_t socket){
+
+	uint32_t i;
+	wifimsg_struct message;
+
+	if(_wifi_incomming->size()){
+		for(i=0; i<_wifi_incomming->size(); i++){
+
+			// prectu prvni polozku z wifi bufferu
+			message = _wifi_incomming->at(i);
+
+			if(message.socket == socket){
+				return 1;
+			}
+
+		}
+	}
+
+	return 0;
+
+}
+
+int ESP8266::pending(){
+
+	return _wifi_incomming->size();
+}
+
+int ESP8266::pending(socket_t socket){
+
+	uint32_t i;
+	uint32_t tmp = 0;
+	wifimsg_struct message;
+
+	if(_wifi_incomming->size()){
+		for(i=0; i<_wifi_incomming->size(); i++){
+
+			// prectu prvni polozku z wifi bufferu
+			message = _wifi_incomming->at(i);
+
+			if(message.socket == socket){
+				tmp++;
+			}
+		}
+	}
+
+	return tmp;
+
+}
+
 /*
  * TODO: dokumentace
  */
 //  Number of received bytes on success, negative error code on failure
 int ESP8266::read(socket_t socket, string& data){
 
+	uint32_t i = 0;
+	wifimsg_struct message;
+
 	if(_wifi_incomming->size()){
 
-		wifimsg_struct message;
+		for(i=0; i<_wifi_incomming->size(); i++){
 
-		// prectu a smazu posledni polozku z wifi bufferu
-		message = _wifi_incomming->front();
+			// prectu prvni polozku z wifi bufferu
+			message = _wifi_incomming->at(i);
 
-		if(message.socket == socket){
-			data.assign(message.data);
-			_wifi_incomming->pop_front();
-			return data.size();
-		} else {
-			// prichozi data jsou pro jiny socket
-			return -1;
+			if(message.socket == socket){
+				data.assign(message.data);
+
+				// smazu prvni polozku
+				_wifi_incomming->pop_front();
+				return data.size();
+			}
 		}
-
-	} else {
-		// prichozi buffer je prazdny
-		return -1;
 	}
+
+	// prichozi buffer je prazdny
+	return -1;
 }
 
 //  Number of received bytes on success, negative error code on failure
-int ESP8266::read(socket_t socket, unsigned char* buffer, int len){
+int ESP8266::read(socket_t socket, char* buffer, int len){
+
+	uint32_t i = 0;
+	wifimsg_struct message;
+
+	if(_wifi_incomming->size()){
+
+		for(i=0; i<_wifi_incomming->size(); i++){
+
+			// prectu prvni polozku z wifi bufferu
+			message = _wifi_incomming->at(i);
+
+			if(message.socket == socket){
+
+				//char test[100];
+
+				int skutecnadelka;
+
+				// vratim do bufferu prvnich n znaku
+				//string return_buffer;
+				//return_buffer.assign(message.data.substr(0, len));
+				//ByzanceLogger::debug("usekl jsem toto:%s\n", (char*)return_buffer.data());
+
+				//buffer = (char*)return_buffer.data();
+				//memcpy(test, return_buffer.data(), return_buffer.size());
+				//size_t copy (char* s, size_t len, size_t pos = 0) const;
+				skutecnadelka = message.data.copy((char*)buffer, len, 0);
+				buffer[skutecnadelka] = 0x00;
+				#if DEBUG_ESP6266
+				ByzanceLogger::debug("buffer=%s, size=%d, real=%d\n", buffer, skutecnadelka, strlen(buffer));
+				#endif
+
+
+				string zbyvajici_znaky;
+
+				// smazu prvnich n-znaku
+				zbyvajici_znaky.assign(message.data.erase(0, len));
+				#if DEBUG_ESP6266
+				ByzanceLogger::debug("v stringu zbylo toto:%s\n", (char*)zbyvajici_znaky.data());
+				#endif
+
+				if(zbyvajici_znaky.size()){
+					message.data.assign(zbyvajici_znaky);
+					#if DEBUG_ESP6266
+					ByzanceLogger::debug("neco zbylo\n");
+					#endif
+					_wifi_incomming->at(i).data.assign(zbyvajici_znaky);
+				} else {
+					#if DEBUG_ESP6266
+					ByzanceLogger::debug("nic nezbylo, mazu\n");
+					#endif
+					// smazu i-tý prvek z deque
+					_wifi_incomming->erase(_wifi_incomming->begin() + i);
+				}
+
+				// vratim skutecnou platnou delku dat, co jsem cetl
+				return skutecnadelka;
+
+			}
+		}
+	}
+
 	return -1;
 }
 
@@ -230,7 +358,7 @@ int ESP8266::write(socket_t socket, string data){
 	return data.size();
 }
 
-int ESP8266::write(socket_t socket, unsigned char* buffer, int len){
+int ESP8266::write(socket_t socket, const char* buffer, int len){
 
 	ByzanceLogger::debug("esp: posilam do wifiny %d znaku\n", len);
 
