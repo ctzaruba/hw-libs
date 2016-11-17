@@ -8,6 +8,7 @@
 #ifndef BYZANCE_SENDER_H_
 #define BYZANCE_SENDER_H_
 
+#include "ProtocolBase.h"
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
 #include "ProtocolPlus.h"
@@ -62,7 +63,8 @@ class Sender{
 		void 					exchange_id_force_start(void);
 		uint32_t 				get_update_status(int16_t * short_id, bool * failed);
 		void					device_manager(void);
-#else
+#endif
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		StateEnum_TypeDef 		is_connected(void);
 		int16_t 				get_my_short_id(void);
 #endif
@@ -111,7 +113,7 @@ protected:
 		WirelessProtocol							* _base_nrf;
 
 		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
-		//ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
+		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
 
 		DigitalIn									* _bus_de;
 		DevList										* _p_dev_list;
@@ -122,31 +124,27 @@ protected:
 
 #endif
 
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		Callback<void(int16_t)> 					_byzance_callback_connection_change;
+		Callback<void(uint8_t, uint32_t)> 			_byzance_callback_binary_transfered;
+#endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 		SerialProtocol								* _base_rs485;
 		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
-
 		DigitalIn									*_bus_de;
-
-		Callback<void(int16_t)> 					_byzance_callback_connection_change;
-		Callback<void(uint8_t, uint32_t)> 			_byzance_callback_binary_transfered;
 #endif
-
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		WirelessProtocol							* _base_nrf;
 		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
-
-		Callback<void(int16_t)> 					_byzance_callback_connection_change;
-		Callback<void(uint8_t, uint32_t)> 			_byzance_callback_binary_transfered;
 #endif
 
+
 		DeviceStateStructTypeDef					_my_id;
-		//int16_t										_my_short_id;
 		ItfEnum_TypeDef 							_bin_last_interface;
 		bool										_bin_failed;				// byl vyvolan callback se selhanim prenosu binarky.
 		int16_t										_bin_short_id;
 		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
-		MqttBuffer									* _received_buffer;				// Zprava prijata pres protokol.
+		MqttBuffer									* _received_buffer;			// Zprava prijata pres protokol.
 		static Thread                       		* _thread_sender;
 
 		Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
@@ -155,11 +153,9 @@ protected:
 		Callback<void(uint8_t, message_struct *)> 	_byzance_callback_tx_failed;
 
 
-
 		void buffer_processing(void);
 		void add_rx_msg_convertor(uint8_t * data, message_struct * msg);
 		void add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
-
 };
 
 #endif /* BYZANCE_SENDER_H_ */

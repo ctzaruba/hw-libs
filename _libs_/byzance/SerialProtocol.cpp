@@ -14,10 +14,10 @@
 	SerialProtocol::SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, DeviceStateStructTypeDef * my_id){
 		ByzanceLogger::debug("[SerialProtocol] Constructor.\n");
 
-		_protocol 	= new ProtocolBase<SerialPckt>();			// Instance obecne vrstvy protokolu.
+		_protocol 	= new ProtocolBase<SerialPckt>();						// Instance obecne vrstvy protokolu.
     	_spckt		= new SerialPckt(tx, rx, uiBaudrate, dir);				// Vytvoreni HW instance s odesli/prijmi pckt.
     	_protocol->attach_bus(_spckt);										// Do obecneho protokolu pridam HW rozhrani.
-    	_protocol->attach_my_short_id(my_id);							// Prihodim odkaz na Short ID.
+    	_protocol->attach_my_short_id(my_id);								// Prihodim odkaz na Short ID.
     	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	};
 
@@ -27,30 +27,16 @@
     /**
      * Uzivatelska funkce pro odesilani dat
      *
-   	 * @param pucData 		Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
-	 * @param ulLength 		Delka odesilanych dat.
-	 * @param usShortID 	Adresa, kam maji byt data dorucena.
+   	 * @param data 				Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
+	 * @param data_len 			Delka odesilanych dat.
+	 * @param dest_short_id 	Adresa, kam maji byt data dorucena.
+	 * @param dest_short_id		Data jsou csoucasti multitransakcniho prenosu.
+	 * @param need_ack			Je vyzadaovana potvrzeni pres ACK.
      */
 	int16_t SerialProtocol::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack){
     	return _protocol->send_data(data, data_len, dest_short_id, multiple, need_ack);
     }
 
-
-
-
-    /**
-     * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
-     */
-   /* void SerialProtocol::state_machine(void){
-    	_protocol->state_machine();	// Nizsi vrstvy protokolu.
-    }*/
-
-	/**
-	 * Je protokol pripraven k odesilani dat?
-	 */
-    bool SerialProtocol::is_ready_XXX(void){
-    	//return _protocol->is_ready();
-    }
 
     ProtocolBase<SerialPckt> * SerialProtocol::get_base(void){
     	return _protocol;

@@ -39,10 +39,6 @@ protected:
 	IO_BYTE(DigitalOut 			*iopin;)
 
 public:
-	//PcktStructTypeDef 			sPckt;
-	//volatile uint8_t			ucTxActive, ucState;
-
-
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
 	void 						send_pckt(uint8_t * pcData, uint16_t uiLength);

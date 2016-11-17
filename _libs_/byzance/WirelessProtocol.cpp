@@ -18,68 +18,35 @@
 	 * @param am
 	 * @param cd
 	 */
-	WirelessProtocol::WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, int16_t * psMyShortID){
-		_tout = new ProtocolTimeout();														// Nova instance pro timeout.
-		_tout->start();																		// Pustim timer
-		_wpckt = new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd, _tout);	// Vytvoreni instance seriove linky se sluzbou pckt.
-		_protocol = new ProtocolBase<WirelessPckt>(_wpckt, _tout, psMyShortID);				// Instance protokolu nad wireless pro YODU.
+	WirelessProtocol::WirelessProtocol(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, DeviceStateStructTypeDef * my_id){
+		ByzanceLogger::debug("[WirelessProtocol] Constructor.\n");
+
+		_protocol 	= new ProtocolBase<WirelessPckt>();										// Instance obecne vrstvy protokolu.
+    	_spckt		= new WirelessPckt(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd);		// Vytvoreni HW instance s odesli/prijmi pckt.
+    	_protocol->attach_bus(_spckt);														// Do obecneho protokolu pridam HW rozhrani.
+    	_protocol->attach_my_short_id(my_id);												// Prihodim odkaz na Short ID.
+    	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());					// DO HW casti dam odkaz na buffer pro ukladani pcktu.
+
 	}
 
 
-
-	/**
-	 * Uzivatelska funkce pro odesilani dat
-	 *
-	 * @param pucData 		Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
-	 * @param ulLength 		Delka odesilanych dat.
-	 * @param usShortID 	Adresa, kam maji byt data dorucena.
-	 */
-	uint8_t WirelessProtocol::send_data(uint8_t * data, uint32_t data_len, int16_t dest_short_id, DataTypes data_type){
-		return _protocol->send_data(data, data_len, dest_short_id, data_type);
-	}
-
-
-	/**
-		 * Zajisti odeslani binarky ulozene v externi FLASH pameti Yody do device.
-		 * Staci zavolat a fce se o cele postara.
-		 *
-		 * @param uiLength		Delka binarky v Bytech.
-		 * @param usShortID		Short ID device kam ma byt binarka dorucena.
-		 */
-	#if defined(TARGET_BYZANCE_YODAG2)
-		uint8_t WirelessProtocol::send_bin(uint32_t bin_len, int16_t dest_short_id, DataTypes binary_type){
-	    	return _protocol->send_bin(bin_len, dest_short_id, binary_type);
-	    }
-
-		void WirelessProtocol::attach_ext_mem(ExtMem * extmem){
-			_protocol->attach_ext_mem(extmem);
-		}
-	#endif
-
-	/**
-	 * Externe periodicky volana funkce. Jeji volani zajisti chod protokolu.
-	 */
-	void WirelessProtocol::state_machine(void){
-		_protocol->state_machine();	// Nizsi vrstvy protokolu.
-	}
-
-	/**
-	 * Je protokol pripraven k odesilani dat?
-	 */
-	bool WirelessProtocol::is_ready(void){
-		return _protocol->is_ready();
-	}
-
-	ProtocolBase<WirelessPckt> * WirelessProtocol::get_base(void){
-		return _protocol;
-	}
 
     /**
-     * Pristup k low level odesilani packetu na nejnizsi urovni.
-     * Jde o zasah mimo protokol BaseProtocol.cpp primo do fyz. periferie.
+     * Uzivatelska funkce pro odesilani dat
+     *
+   	 * @param data 				Pointer na odesilana data (musi byt v pameti po celou dobu odesilani)
+	 * @param data_len 			Delka odesilanych dat.
+	 * @param dest_short_id 	Adresa, kam maji byt data dorucena.
+	 * @param dest_short_id		Data jsou csoucasti multitransakcniho prenosu.
+	 * @param need_ack			Je vyzadaovana potvrzeni pres ACK.
      */
-    void WirelessProtocol::send_pckt(uint8_t * data, uint16_t data_len){
-    	_wpckt->send_pckt(data, data_len);
+	int16_t WirelessProtocol::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack){
+    	return _protocol->send_data(data, data_len, dest_short_id, multiple, need_ack);
+    }
+
+
+    ProtocolBase<WirelessPckt> * WirelessProtocol::get_base(void){
+    	return _protocol;
     }
 
 #endif

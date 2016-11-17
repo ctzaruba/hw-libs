@@ -153,10 +153,10 @@ extern Serial pc;
 #if SENDER_DBG
 	//#define			SENDER(...);	ByzanceLogger::log(__VA_ARGS__);
 	#define			SENDER(...);		pc.printf(__VA_ARGS__);
-
 #else
 	#define			SENDER(...);	{}
 #endif
+#define			SENDER_ALL(...);		pc.printf(__VA_ARGS__);
 
 #if SENDER_DBG
 	//#define			SENDER_DEV_MAN(...);	ByzanceLogger::log(__VA_ARGS__);
