@@ -135,6 +135,7 @@ void ESP8266::thread_communication() {
 		    	// usekne prvni 2 znaky a ulozi
 		    	message.data.assign(prichozi_data.substr(2));
 		    	message.socket = (socket_t)prichozi_data.at(0);
+		    	//ByzanceLogger::debug("data (prichozi): %s\n", message.data.c_str());
 
 		    	_wifi_incomming->push_back(message);
 		    }
@@ -156,16 +157,21 @@ void ESP8266::thread_communication() {
 
 			#if DEBUG_ESP8266
 			ByzanceLogger::debug("esp: !!! odchozi data do ESP, delka = %d, socket=%c, crc=%d\n", message.data.size(), message.socket, message.crc);
+			//ByzanceLogger::debug("data (odchozi): %s\n", message.data.c_str());
 			#endif
 
 			// posle do wifiny typ socketu
 			wifi.putc(message.socket);
 			// posle do wifiny crc
 			wifi.putc(message.crc);
+
 			// posle do wifiny data
 			for(i=0; i<message.data.size(); i++){
 				wifi.putc(message.data.at(i));
 			}
+			//wifi.printf((char*)message.data.c_str());
+
+			//wifi.printf("Ahoj, toto je wifi test\n");
 
 			// vymaze zacatek listu
 			_wifi_outcomming->pop_front();
@@ -297,7 +303,7 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 				skutecnadelka = message.data.copy((char*)buffer, len, 0);
 				buffer[skutecnadelka] = 0x00;
 				#if DEBUG_ESP8266
-				ByzanceLogger::debug("buffer=%s, size=%d, real=%d\n", buffer, skutecnadelka, strlen(buffer));
+				ByzanceLogger::debug("buffer=%s, size=%d\n", buffer, skutecnadelka);
 				#endif
 
 

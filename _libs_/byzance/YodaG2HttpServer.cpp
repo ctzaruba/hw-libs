@@ -1070,51 +1070,18 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     	return;
     }
 
-    string html_hlavicka;
-    html_hlavicka.assign(_buffer);
+    ByzanceLogger::debug("http: responding HEADER=%d bytes, DATA=%d bytes\n", strlen(_buffer), data.size());
 
-	#if ENABLE_HTTP_THREAD_MESSAGES
-    ByzanceLogger::debug("***********************************************************\n");
-	#endif
+    // hlavicka se prilepi pred data
+    data = _buffer + data;
 
-    // vypisu si velikost hlavicky
-    ByzanceLogger::debug("http: response HEADER = %d bytes\n", html_hlavicka.length());
-
-    #if ENABLE_HTTP_THREAD_MESSAGES
-    ByzanceLogger::debug("http: header data = %s", _header);
-	#endif
-
-    // todo zde
+    // posle se odpoved
     if(zdroj_pozadavku == 1){
     	// poslu hlavicku
-    	_http_socket->send(html_hlavicka.c_str(), html_hlavicka.length());
+    	_http_socket->send((char*)data.data(), data.size());
     } else if(zdroj_pozadavku == 2){
-    	_wifi->write(SOCKET_HTTP, html_hlavicka);
+    	_wifi->write(SOCKET_HTTP, data);
     }
-
-	// vypisu si velikost odpovedi, pokud nejaka je
-    if(data.length()){
-
-		ByzanceLogger::debug("http: response HTML = %d bytes\n", data.length());
-
-		#if ENABLE_HTTP_THREAD_MESSAGES
-		ByzanceLogger::debug("http: response data = %s", data.c_str());
-		#endif
-
-		// poslu data
-		if(zdroj_pozadavku == 1){
-			_http_socket->send(data.c_str(), data.length());
-		} else if(zdroj_pozadavku == 2){
-			_wifi->write(SOCKET_HTTP, data);
-		}
-
-    } else {
-    	ByzanceLogger::debug("http: response HTML is EMPTY\n");
-    }
-
-	#if ENABLE_HTTP_THREAD_MESSAGES
-    ByzanceLogger::debug("***********************************************************\n");
-	#endif
 
 }
 
