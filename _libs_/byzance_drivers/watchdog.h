@@ -1,0 +1,44 @@
+/*
+ * watchdog.h
+ *
+ *  Created on: 17. 11. 2016
+ *      Author: Viktor
+ */
+
+#ifndef BYZANCE_DRIVERS_WATCHDOG_H_
+#define BYZANCE_DRIVERS_WATCHDOG_H_
+
+#include "mbed.h"
+
+// Typy prenasenych binarek.
+enum RESET_SOURCE_TYPE : uint8_t{
+	RESET_SOURCE_PIN = 0,
+	RESET_SOURCE_POR,
+	RESET_SOURCE_SW,
+	RESET_SOURCE_IWD,
+	RESET_SOURCE_WWD,
+	RESET_SOURCE_LOW_POWER,
+	RESET_SOURCE_UNKNOWN = 0xFF
+};
+
+class Watchdog {
+public:
+    Watchdog();
+
+
+
+    void Configure(float timeout);
+
+
+    void Service();
+
+    // WatchdogCausedReset identifies if the cause of the system
+    // reset was the Watchdog
+    RESET_SOURCE_TYPE WatchdogCausedReset();
+private:
+    RESET_SOURCE_TYPE reset_source;
+};
+
+
+
+#endif /* BYZANCE_DRIVERS_WATCHDOG_H_ */
