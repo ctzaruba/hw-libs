@@ -154,7 +154,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 *
 	 */
 
-	Byzance::_wifi->init(115200);
+	Byzance::_wifi->init(921600);
 	Byzance::_wifi->run();
 
 	/*
@@ -180,7 +180,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
     worker = ByzanceWorker::init(Byzance::_ext_mem, Byzance::_int_mem);
 
-	//Thread::wait(100);
+	wait_ms(100);
 
 	// inicilizace clienta
 	ByzanceClient::init(Byzance::_ext_mem, ByzanceCore::_fullID, Byzance::_eth);
@@ -195,7 +195,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
 	ByzanceClient::attach_buffer_overflow(&client_buffer_overflow);
 
-	//Thread::wait(100);
+	wait_ms(100);
 
 	// inicializace HTTP serveru
 	YodaG2HttpServer::init(Byzance::_ext_mem);

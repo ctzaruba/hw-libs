@@ -26,6 +26,8 @@ deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
 Timer *ESP8266::_timer;
 
+bool timer_reset = 0;
+
 /*
  * serial RX interrupt callback
  */
@@ -44,8 +46,7 @@ void ESP8266::wifi_received_char() {
 	// prijme znak
 	prichozi_data+=wifi.getc();;
 
-	// resetuje timer
-	_timer->reset();
+	timer_reset = 1;
 }
 
 /*
@@ -98,6 +99,15 @@ void ESP8266::thread_communication() {
 	uint32_t i;
 
 	while(1){
+
+		// existoval problém s tím, že se timer resetoval v interruptu při každém příchozím znaku
+		// bohužel, kvůli tomu občas chcípal příjem některých znaků v interruptu
+		// a znaky se ztrácely
+		if(timer_reset){
+			// resetuje timer
+			_timer->reset();
+			timer_reset = 0;
+		}
 
 		// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
 		if((_timer->read_ms()>10) && (prichozi_data.size())){
