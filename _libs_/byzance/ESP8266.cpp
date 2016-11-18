@@ -58,7 +58,7 @@ void ESP8266::init(int baud){
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	ESP8266::_thread_communication	= new Thread(osPriorityLow, 2048);
+	ESP8266::_thread_communication	= new Thread(osPriorityLow, 1024);
 
 	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
 	ESP8266::_wifi_outcomming	= new deque<wifimsg_struct>;
@@ -278,20 +278,20 @@ int ESP8266::read(socket_t socket, string& data){
 int ESP8266::read(socket_t socket, char* buffer, int len){
 
 	uint32_t i = 0;
-	wifimsg_struct message;
+	//wifimsg_struct message;
 
 	if(_wifi_incomming->size()){
 
 		for(i=0; i<_wifi_incomming->size(); i++){
 
 			// prectu prvni polozku z wifi bufferu
-			message = _wifi_incomming->at(i);
+			//message = _wifi_incomming->at(i);
 
-			if(message.socket == socket){
+			if(_wifi_incomming->at(i).socket == socket){
 
 				int skutecnadelka;
 
-				skutecnadelka = message.data.copy((char*)buffer, len, 0);
+				skutecnadelka = _wifi_incomming->at(i).data.copy((char*)buffer, len, 0);
 				buffer[skutecnadelka] = 0x00;
 				#if DEBUG_ESP8266
 				ByzanceLogger::debug("buffer=%s, size=%d\n", buffer, skutecnadelka);
@@ -301,13 +301,13 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 				string zbyvajici_znaky;
 
 				// smazu prvnich n-znaku
-				zbyvajici_znaky.assign(message.data.erase(0, len));
+				zbyvajici_znaky.assign(_wifi_incomming->at(i).data.erase(0, len));
 				#if DEBUG_ESP8266
 				ByzanceLogger::debug("v stringu zbylo toto:%s\n", (char*)zbyvajici_znaky.data());
 				#endif
 
 				if(zbyvajici_znaky.size()){
-					message.data.assign(zbyvajici_znaky);
+					_wifi_incomming->at(i).data.assign(zbyvajici_znaky);
 					#if DEBUG_ESP8266
 					ByzanceLogger::debug("neco zbylo\n");
 					#endif
@@ -352,6 +352,10 @@ int ESP8266::write(socket_t socket, string data){
 	message.socket = socket;
 
 	_wifi_outcomming->push_back(message);
+
+	#if DEBUG_ESP8266
+	ByzanceLogger::debug("esp: pushlo se to\n", data.size());
+	#endif
 
 	return data.size();
 }

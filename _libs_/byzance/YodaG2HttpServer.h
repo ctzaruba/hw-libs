@@ -19,6 +19,12 @@ typedef enum
 	HTTP_404_NOT_FOUND	= (int16_t)404,
 } HttpErrorCodes_TypeDef;
 
+#define	HTML_SHOW_THREAD_BYZANCE	1
+#define	HTML_SHOW_THREAD_CLIENT		1
+#define	HTML_SHOW_THREAD_SENDER		1
+#define	HTML_SHOW_THREAD_HTTP		1
+#define	HTML_SHOW_THREAD_WIFI		1
+
 class YodaG2HttpServer {
 
 public:

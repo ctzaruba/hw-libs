@@ -11,11 +11,9 @@
 #include "byzance_config.h"
 #include <deque>
 
+// todo: vyhodit nekam do definici
 #define DEBUG_ESP8266 0
 
-/*
- * TODO předělat
- */
 typedef enum
 {
 	SOCKET_UNKNOWN	= (char)0x00,

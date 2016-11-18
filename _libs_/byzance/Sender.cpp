@@ -96,7 +96,7 @@ Sender::Sender(ExtMem * ext_mem){
 
 
 void Sender::init(void){
-	_thread_sender = new Thread(osPriorityHigh, 3048);
+	_thread_sender = new Thread(osPriorityHigh, 1024);
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)

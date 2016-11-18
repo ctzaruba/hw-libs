@@ -38,7 +38,7 @@ void YodaG2HttpServer::init(ExtMem* extmem){
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
+	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 1024);
 }
 
 void YodaG2HttpServer::init_eth(EthernetInterface* eth){
@@ -68,7 +68,7 @@ void YodaG2HttpServer::thread_http() {
 	}
 
 	_http_socket->set_blocking(true);
-	_http_socket->set_timeout(1000);
+	_http_socket->set_timeout(10);
 
     if(_http_server->bind((uint16_t)80)){
         ByzanceLogger::error("http: bind at port 80 failed\n");
@@ -101,11 +101,10 @@ void YodaG2HttpServer::thread_http() {
     menu+="<a href=\"/inputs\">Inputs</a><br />";
     menu+="<a href=\"/settings\">Settings</a><br />";
 
-    string html_out;
-
     int rc = 0;
 
     string wifidata;
+    string html_out;
 
 	while(true) {
 
@@ -149,18 +148,9 @@ void YodaG2HttpServer::thread_http() {
 			 */
 
 			if(_wifi->read(SOCKET_HTTP, wifidata)>0){
-				//ByzanceLogger::error("http: WIFI ma neco noveho\n");
 				zdroj_pozadavku = 2;
-				/*
-				ByzanceLogger::debug("****************\n");
-				ByzanceLogger::debug("wifina: %s\n", wifidata.c_str());
-				ByzanceLogger::debug("****************\n");
-				*/
-				//goto connection_wait;
 			}
-
 		}
-
 
 		html_parse:
 
@@ -279,6 +269,7 @@ void YodaG2HttpServer::thread_http() {
 
 			html_out+="<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
 
+#if HTML_SHOW_THREAD_BYZANCE
 			/****************************
 			 * BYZANCE THREAD
 			****************************/
@@ -347,7 +338,9 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)Byzance::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
+#if HTML_SHOW_THREAD_CLIENT
 			/****************************
 			 * CLIENT THREAD
 			 ****************************/
@@ -415,7 +408,9 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ByzanceClient::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
+#if HTML_SHOW_THREAD_SENDER
 			/****************************
 			 * SENDER THREAD
 			****************************/
@@ -484,7 +479,9 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)Sender::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
+#if HTML_SHOW_THREAD_HTTP
 			/****************************
 			 * HTTP SERVER THREAD
 			 ****************************/
@@ -553,7 +550,9 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)YodaG2HttpServer::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
+#if HTML_SHOW_THREAD_WIFI
 			/****************************
 			 * WIFI THREAD
 			 ****************************/
@@ -622,6 +621,7 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
 			html_out+="</body></html>";
 
