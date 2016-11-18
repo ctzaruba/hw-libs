@@ -177,7 +177,8 @@ void ESP8266::thread_communication() {
 			_wifi_outcomming->pop_front();
 
 			// musi byt vetsi nez CHARACTER_TIME_DIFF ve WIFI cipu
-			wait_ms(200);
+			Thread::wait(20);
+			//wait_ms(100);
 		}
 
         Thread::wait(1);
@@ -288,18 +289,8 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 
 			if(message.socket == socket){
 
-				//char test[100];
-
 				int skutecnadelka;
 
-				// vratim do bufferu prvnich n znaku
-				//string return_buffer;
-				//return_buffer.assign(message.data.substr(0, len));
-				//ByzanceLogger::debug("usekl jsem toto:%s\n", (char*)return_buffer.data());
-
-				//buffer = (char*)return_buffer.data();
-				//memcpy(test, return_buffer.data(), return_buffer.size());
-				//size_t copy (char* s, size_t len, size_t pos = 0) const;
 				skutecnadelka = message.data.copy((char*)buffer, len, 0);
 				buffer[skutecnadelka] = 0x00;
 				#if DEBUG_ESP8266
