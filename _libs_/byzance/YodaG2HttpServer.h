@@ -32,6 +32,7 @@ public:
 	static void init(ExtMem* extmem);
 	static void init_eth(EthernetInterface* eth);
 	static void init_wifi(ESP8266* wifi);
+	static void set_netsource(Netsource_t source);
 
 	static void run();
 	static void stop();
@@ -48,13 +49,14 @@ protected:
 	 */
 	 static EthernetInterface	*_eth;
 	 static ESP8266				*_wifi;
+	 static Netsource_t			 _netsource;
+
 	 static TCPSocket			*_http_socket;
 	 static TCPServer			*_http_server;
+
 	 static ExtMem				*_extmem;
 
-	 //static char				*_html_in;
 	 static char				*_buffer;
-	 //static char				*_header;
 
 	/*
 	 * Thread pointers

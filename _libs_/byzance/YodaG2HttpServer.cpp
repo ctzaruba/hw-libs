@@ -3,10 +3,12 @@
 #include "YodaG2HttpServer.h"
 
 /*
- * Pointers
+ * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
 EthernetInterface	*YodaG2HttpServer::_eth;
 ESP8266				*YodaG2HttpServer::_wifi;
+Netsource_t			 YodaG2HttpServer::_netsource;
+
 TCPSocket			*YodaG2HttpServer::_http_socket;
 TCPServer			*YodaG2HttpServer::_http_server;
 ExtMem				*YodaG2HttpServer::_extmem;
@@ -47,6 +49,21 @@ void YodaG2HttpServer::init_eth(EthernetInterface* eth){
 
 void YodaG2HttpServer::init_wifi(ESP8266* wifi){
 	YodaG2HttpServer::_wifi		= wifi;
+}
+
+void YodaG2HttpServer::set_netsource(Netsource_t source){
+	YodaG2HttpServer::_netsource= source;
+
+	switch(YodaG2HttpServer::_netsource){
+		case NETSOURCE_ETHERNET:
+			ByzanceLogger::info("http: bude se pouzivat ETHERNET\n");
+			break;
+		case NETSOURCE_WIFI:
+			ByzanceLogger::info("http: bude se pouzivat WIFI\n");
+			break;
+		default:
+			ByzanceLogger::info("http: nezname rozhrani pro Internet\n");
+	}
 }
 
 void YodaG2HttpServer::run(){
@@ -108,7 +125,11 @@ void YodaG2HttpServer::thread_http() {
 
 	while(true) {
 
-		ByzanceLogger::info("http: ceka se na pripojeni z ETH nebo WIFI\n");
+		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
+			ByzanceLogger::debug("http: ceka se na prichozi pozadavek z ETHERNET\n");
+		} else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
+			ByzanceLogger::debug("http: ceka se na prichozi pozadavek z WIFI\n");
+		}
 
 		connection_wait:
 

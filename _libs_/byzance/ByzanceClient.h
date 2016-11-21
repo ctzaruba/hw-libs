@@ -32,6 +32,7 @@ class ByzanceClient {
 		static void init(ExtMem* extmem, char* client_id, EthernetInterface* eth);
 		static void init_eth(EthernetInterface* eth);
 		static void init_wifi(ESP8266* wifi);
+		static void set_netsource(Netsource_t source);
 
 		/*
 		 * Run or stop MQTT client
@@ -86,17 +87,18 @@ class ByzanceClient {
 	     */
 	    static EthernetInterface	*_eth;
 	    static ESP8266				*_wifi;
+		static Netsource_t			 _netsource;
 
 	    /*
 	     * pointer na socket vytvoreny nad ETH nebo WIFI
 	     */
-	    static MQTTEthSocket		*_ethsocket;
-	    static MQTTWifiSocket		*_wifisocket;
+	    static MQTTSocket			*_mqttsocket;
+	    //static MQTTWifiSocket		*_wifisocket;
 
 	    /*
 	     * samotny MQTT klient
 	     */
-	    static MQTT::Client<MQTTWifiSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>    *_client;
+	    static MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>    *_client;
 
 	    /*
 	     * Thread pointers

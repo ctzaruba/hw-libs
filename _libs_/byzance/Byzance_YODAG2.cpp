@@ -38,7 +38,7 @@ Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
 ESP8266					*Byzance::_wifi;
 
-uint32_t				*Byzance::_netsource;
+Netsource_t				 Byzance::_netsource;
 
 void Byzance::init(){
 	// TODO potom vyhodit,
@@ -136,7 +136,17 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 * Zjisti netsource (odkud budeme primarne tahat internet)
 	 */
 	Byzance::_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &Byzance::_netsource, EXTMEM_SIZEOF_NETSOURCE);
-	ByzanceLogger::debug("byzance: netsource = %d\n", Byzance::_netsource);
+
+	switch(Byzance::_netsource){
+		case NETSOURCE_ETHERNET:
+			ByzanceLogger::info("byzance: bude se pouzivat ETHERNET\n");
+			break;
+		case NETSOURCE_WIFI:
+			ByzanceLogger::info("byzance: bude se pouzivat WIFI\n");
+			break;
+		default:
+			ByzanceLogger::info("byzance: nezname rozhrani pro Internet\n");
+	}
 
 	/*
 	 * ETHERNET - CREATE
@@ -188,6 +198,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	// zatim nechame pointer predavany pres init funkci
 	// TODO: dodelat, aby to fungovalo
 	ByzanceClient::init_wifi(Byzance::_wifi);
+	ByzanceClient::set_netsource(Byzance::_netsource);
 
 	// pustí se client, uvnitř má svoje vlákno
 	ByzanceClient::run();
@@ -201,6 +212,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	YodaG2HttpServer::init(Byzance::_ext_mem);
 	YodaG2HttpServer::init_eth(Byzance::_eth);
 	YodaG2HttpServer::init_wifi(Byzance::_wifi);
+	YodaG2HttpServer::set_netsource(Byzance::_netsource);
 
 	// pustí se http server, uvnitř má svoje vlákno
 	YodaG2HttpServer::run();
