@@ -108,6 +108,6 @@ void Watchdog::service() {
 /**
  *  Get the flag to indicate if the watchdog causes the reset.
  */
-RESET_SOURCE_TYPE Watchdog::watchdog_caused_reset() {
+RESET_SOURCE_TYPE Watchdog::caused_reset() {
     return reset_source;
 }

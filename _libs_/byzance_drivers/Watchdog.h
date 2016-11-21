@@ -34,7 +34,7 @@ public:
 
     // WatchdogCausedReset identifies if the cause of the system
     // reset was the Watchdog
-    RESET_SOURCE_TYPE watchdog_caused_reset();
+    RESET_SOURCE_TYPE caused_reset();
 private:
     RESET_SOURCE_TYPE reset_source;
 };
