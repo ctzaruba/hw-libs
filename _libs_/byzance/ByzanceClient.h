@@ -13,9 +13,7 @@
 
 #include "byzance_config.h"
 
-#include "MQTTEthSocket.h"
-#include "MQTTWifiSocket.h"
-
+#include "MQTTSocket.h"
 #include "MQTTClient.h"
 
 #include "MqttBuffer.h"

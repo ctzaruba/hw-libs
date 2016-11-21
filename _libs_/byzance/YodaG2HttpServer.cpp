@@ -17,7 +17,7 @@ ExtMem				*YodaG2HttpServer::_extmem;
 char				*YodaG2HttpServer::_buffer;
 //char				*YodaG2HttpServer::_header;
 
-char zdroj_pozadavku = 0;
+//char zdroj_pozadavku = 0;
 
 /*
  * Threads
@@ -134,42 +134,48 @@ void YodaG2HttpServer::thread_http() {
 		connection_wait:
 
 		// TODO: vyrobit nejaky enum nebo tak neco
-		zdroj_pozadavku = 0;
+		//zdroj_pozadavku = 0;
 
 		/*
 		 * Cekani na nejaky pozadavek
 		 */
-		while(zdroj_pozadavku == 0){
+		while(1){
 
-			/*
-			 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
-			 */
-			rc = _http_server->accept(_http_socket);
-			if(!rc){
-				//ByzanceLogger::error("http: ETH ma neco noveho\n");
-				zdroj_pozadavku = 1;
+			if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 
-				rc = _http_socket->recv(_buffer, 1023);
-				//_buffer[rc] = 0x00; // terminacni nula na konec
-				wifidata.assign(_buffer);
+				/*
+				 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
+				 */
+				rc = _http_server->accept(_http_socket);
+				if(!rc){
+					//ByzanceLogger::error("http: ETH ma neco noveho\n");
+					//zdroj_pozadavku = 1;
 
-				if(rc>0){
+					rc = _http_socket->recv(_buffer, 1023);
+					//_buffer[rc] = 0x00; // terminacni nula na konec
+					wifidata.assign(_buffer);
+
+					if(rc>0){
+						goto html_parse;
+					} else if(rc==0){
+						ByzanceLogger::error("http: ETH recieved buffer is empty.\n");
+						goto connection_wait;
+					} else if (rc<0){
+						ByzanceLogger::error("http: client read failed (error=%d).\n", rc);
+						goto connection_wait;
+					}
+				}
+
+				/*
+				 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
+				 */
+			} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
+
+				if(_wifi->read(SOCKET_HTTP, wifidata)>0){
 					goto html_parse;
-				} else if(rc==0){
-					ByzanceLogger::error("http: ETH recieved buffer is empty.\n");
-					goto connection_wait;
-				} else if (rc<0){
-					ByzanceLogger::error("http: client read failed (error=%d).\n", rc);
+				} else {
 					goto connection_wait;
 				}
-			}
-
-			/*
-			 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
-			 */
-
-			if(_wifi->read(SOCKET_HTTP, wifidata)>0){
-				zdroj_pozadavku = 2;
 			}
 		}
 
@@ -184,9 +190,9 @@ void YodaG2HttpServer::thread_http() {
 		#endif
 
 		ByzanceLogger::debug("http: received REQUEST = %d bytes from ", wifidata.length());
-		if(zdroj_pozadavku == 1){
+		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 			ByzanceLogger::debug("ETH\n");
-		} else if (zdroj_pozadavku == 2) {
+		} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
 			ByzanceLogger::debug("WIFI\n");
 		}
 
@@ -204,9 +210,9 @@ void YodaG2HttpServer::thread_http() {
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
-			if(zdroj_pozadavku == 1){
+			if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 				html_out+="<h2>TOTO JE YODA ETERNET</h2>";
-			} else if(zdroj_pozadavku == 2){
+			} else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
 				html_out+="<h2>TOTO JE YODA WIFI</h2>";
 			}
 			html_out+=menu;
@@ -1070,7 +1076,7 @@ void YodaG2HttpServer::thread_http() {
 		}
 
 		//ByzanceLogger::debug("http: close connection\n");
-		if(zdroj_pozadavku == 1){
+		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 			_http_socket->close();
 		}
 
@@ -1097,10 +1103,9 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     data = _buffer + data;
 
     // posle se odpoved
-    if(zdroj_pozadavku == 1){
-    	// poslu hlavicku
+    if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
     	_http_socket->send((char*)data.data(), data.size());
-    } else if(zdroj_pozadavku == 2){
+    } else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
     	_wifi->write(SOCKET_HTTP, data);
     }
 
