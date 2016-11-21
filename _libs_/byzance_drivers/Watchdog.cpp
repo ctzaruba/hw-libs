@@ -7,7 +7,6 @@
 
 
 #include "Watchdog.h"
-#include "ByzanceLogger.h"
 
 
 /**
@@ -39,7 +38,7 @@ Watchdog::Watchdog() {
  *
  * @param timeout  - in seconds, as a floating point number
  */
-void Watchdog::Configure(float timeout) {
+void Watchdog::configure(float timeout) {
 #if defined(TARGET_BYZANCE_YODAG2)
     #define LSI_FREQ 		((uint32_t)32000)		// Zdrojova frekvence WD periferie.
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
@@ -86,7 +85,7 @@ void Watchdog::Configure(float timeout) {
     reload_value = (uint32_t)(timeout * (LSI_FREQ / prescaler));
 
     calculated_timeout = ((float)(prescaler * reload_value)) / LSI_FREQ;
-    ByzanceLogger::info("WATCHDOG set with prescaler: %d reload value: 0x%X - timeout: %fs\n",prescaler, reload_value, calculated_timeout);
+    //ByzanceLogger::info("WATCHDOG set with prescaler: %d reload value: 0x%X - timeout: %fs\n",prescaler, reload_value, calculated_timeout);
 
     IWDG->KR = 0x5555;			// Disable write protection of IWDG registers
     IWDG->PR = prescaler_code;   // Set PR value
@@ -95,20 +94,20 @@ void Watchdog::Configure(float timeout) {
     IWDG->KR = 0xCCCC;    		// Start IWDG - See more at: http://embedded-lab.com/blog/?p=9662#sthash.6VNxVSn0.dpuf
 
 
-    Service();
+    service();
 }
 
 
 /**
  *  Feed the dog. Service the Watchdog so it does not cause a system reset
  */
-void Watchdog::Service() {
+void Watchdog::service() {
     IWDG->KR = 0xAAAA;         //Reload IWDG - See more at: http://embedded-lab.com/blog/?p=9662#sthash.6VNxVSn0.dpuf
 }
 
 /**
  *  Get the flag to indicate if the watchdog causes the reset.
  */
-RESET_SOURCE_TYPE Watchdog::WatchdogCausedReset() {
+RESET_SOURCE_TYPE Watchdog::watchdog_caused_reset() {
     return reset_source;
 }

@@ -27,14 +27,14 @@ public:
 
 
 
-    void Configure(float timeout);
+    void configure(float timeout);
 
 
-    void Service();
+    void service();
 
     // WatchdogCausedReset identifies if the cause of the system
     // reset was the Watchdog
-    RESET_SOURCE_TYPE WatchdogCausedReset();
+    RESET_SOURCE_TYPE watchdog_caused_reset();
 private:
     RESET_SOURCE_TYPE reset_source;
 };

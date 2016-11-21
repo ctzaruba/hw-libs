@@ -30,6 +30,7 @@
 #include "support_functions.h"
 #include "MqttBuffer.h"
 //#include "ESP8266.h"
+#include "Watchdog.h"
 
 /*
  * vypíše příchozí nebo odchozí json do konzole
@@ -51,6 +52,7 @@ class EthernetInterface;
 class Sender;
 
 class ESP8266;
+class Watchdog;
 
 
 class Byzance {
@@ -93,6 +95,8 @@ class Byzance {
 
     // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
     static uint32_t				*_netsource;
+
+    static Watchdog				*_wd;
 
     static uint32_t get_stack_size(void);
     static uint32_t get_free_stack(void);

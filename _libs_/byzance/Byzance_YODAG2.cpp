@@ -40,6 +40,8 @@ ESP8266					*Byzance::_wifi;
 
 uint32_t				*Byzance::_netsource;
 
+Watchdog				*Byzance::_wd;
+
 void Byzance::init(){
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
@@ -59,9 +61,9 @@ void Byzance::init(){
 	}
 
 
-	LedModule::init();
-	LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
-
+	// Nastavim a spustim watchdog
+	Byzance::_wd = new Watchdog();
+	Byzance::_wd->configure(10.0);
 
 	// thread zatím sežral maximálně 4688 bytů
 	// dostane prozatím přiděleno 6 KiB
@@ -171,8 +173,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 				if(rc2){
 					ByzanceLogger::debug("byzance: ethernet disconnect failed (err=%d)\n", rc2);
 					wait_ms(100);
-    		   }
-    	   } while (rc2);
+				}
+				Byzance::_wd->service();		// Feed the dog.
+			} while (rc2);
        }
 	} while(rc);
 
@@ -290,8 +293,10 @@ void Byzance::thread_byzance() {
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 
-		LedModule::run();
-		Thread::wait(10);	// Volba ovlivni rychlost LedModulu.
+
+		Byzance::_wd->service();	// Feed the dog.
+		LedModule::run();			// Obsluha LED modulu.
+		Thread::wait(10);			// Volba ovlivni rychlost LedModulu.
 	}
 }
 
