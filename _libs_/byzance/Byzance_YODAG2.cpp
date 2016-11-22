@@ -60,6 +60,9 @@ void Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
+    LedModule::init();
+    LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
+
 
 	// Nastavim a spustim watchdog
 	Byzance::_wd = new Watchdog();
