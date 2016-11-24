@@ -18,16 +18,16 @@ bool				ExtMem::_initialized;
   * @retval 0 - ok
   * 		1 - error
   */
-char ExtMem::init(struct external_spiflash *settings){
+char ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 
 	_memtype = EXTMEM_SPIFLASH;
 	_spi_settings = (external_spiflash*) malloc(sizeof(external_spiflash));
 	if(_spi_settings==NULL) return 1; // malloc failed
 	memcpy(_spi_settings, settings, sizeof(external_spiflash));
 
-	_extflash = new SpiFlash(settings->spi_mosi, settings->spi_miso, settings->spi_sck, settings->spi_csn, settings->speed);
+	_extflash = new SpiFlash(byz_spi, settings->spi_csn, settings->speed);
 
-	ExtMem::_subsector_buffer = (char*)malloc(4096);
+	ExtMem::_subsector_buffer = (char*)malloc(4096);	// TODO Co pracovat jen s page a vyuzivat jen je  - tj. ze sektoru pouzit akorat prvni page -> naroky na ram klesnou na velikost page
 	if(ExtMem::_subsector_buffer == NULL) return 2;
 
 	_initialized = 1;
@@ -79,9 +79,7 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	/*
 	 * PAMĚŤ JE TYPU SPI FLASH
 	 */
-	if(_memtype==EXTMEM_SPIFLASH)
-	{
-
+	if(_memtype==EXTMEM_SPIFLASH){
 		uint32_t blocks = 0;
 
 		if(erase==1){
@@ -95,8 +93,6 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 			// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
 			if((address+offset+size)%_spi_settings->page_size) blocks++;
 		}
-
-		//pc2.printf("--extmem write %d blocks\n", blocks);
 
 		for(i = 0; i<blocks; i++){
 
@@ -115,7 +111,6 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 					konec_zapisu = calculate_page_begin(zacatek_zapisu)+_spi_settings->page_size;
 				}
 			}
-
 			delka_zapisu = konec_zapisu - zacatek_zapisu;
 
 			// pokud chci subsektor přemazávat za běhu

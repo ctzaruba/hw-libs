@@ -5,7 +5,7 @@
 Thread *Sender::_thread_sender;
 
 
-Sender::Sender(ExtMem * ext_mem){
+Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_to_send_buffer = new MqttBuffer();
 	_received_buffer = new MqttBuffer();
 
@@ -20,7 +20,7 @@ Sender::Sender(ExtMem * ext_mem){
 	_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_id);	// Y3 = dir yoda + exp. board
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 
-	_base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, &_my_id);
+	_base_nrf =  new WirelessProtocol(byz_spi, Y15, Y11, Y19, Y08, Y10, Y12, NC, &_my_id);
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);
 
 	_msg_id_list = new MessageIdBuffer();
@@ -167,6 +167,7 @@ void Sender::run(void){
 }
 
 // todo rozlisovat device drat/bezdrat a ne slepe vsechno posilat
+// chjci to vubec na device?
 void Sender::force_enum(int16_t dest_short_id){
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 	_plus_rs485->plus_enum_force(dest_short_id);

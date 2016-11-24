@@ -5,6 +5,7 @@
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 
 #include "mbed.h"
+#include "ByzanceSpi.h"
 
 typedef enum
 {
@@ -34,7 +35,7 @@ class NRF905
 public:
 
   // konstruktor
-  NRF905(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am = NC, PinName cd = NC);
+  NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am = NC, PinName cd = NC);
     
   // všeobecná konfigurace čipu
   void read_config(uint8_t *conf_buf);
@@ -120,7 +121,7 @@ public:
 
 private:  
 
-    SPI nrf_spi;
+  	ByzanceSpi *nrf_spi;
     DigitalOut nrf_csn;
     DigitalOut nrf_ce;
     DigitalOut nrf_pwr;

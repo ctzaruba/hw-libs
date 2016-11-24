@@ -50,7 +50,7 @@ class ExtMem;
 
 class Sender{
 	public:
-		Sender(ExtMem * ext_mem);
+		Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi);
 
 		void 					init(void);
 		void 					run(void);

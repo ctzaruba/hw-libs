@@ -21,8 +21,8 @@
  * @param am
  * @param cd
  */
-WirelessPckt::WirelessPckt(PinName mosi, PinName miso, PinName sck, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd) {
-	_nrf905 = new NRF905(mosi, miso, sck, csn, ce, pwr, txe, dr, am, cd);
+WirelessPckt::WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd) {
+	_nrf905 = new NRF905(byz_spi, csn, ce, pwr, txe, dr, am, cd);
 	_nrf905->attach_DR_interrupt(this, &WirelessPckt::data_ready);
     _timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
     _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.

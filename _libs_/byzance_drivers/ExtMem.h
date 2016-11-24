@@ -41,7 +41,7 @@ class ExtMem{
 	public:
 
 		// constructor
-		static char init(struct external_spiflash *settings);
+		static char init(struct external_spiflash *settings, ByzanceSpi * byz_spi);
 
 		// write and read functions
 		static char write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase = true);

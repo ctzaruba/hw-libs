@@ -7,6 +7,7 @@
 
 #include "extmem_config.h"
 #include "intmem_config.h"
+#include "ByzanceSpi.h"
 
 #include "ProtocolDefinitions.h"
 
@@ -39,8 +40,9 @@ ByzanceWorker			*worker;
 ESP8266					*Byzance::_wifi;
 
 uint32_t				*Byzance::_netsource;
-
 Watchdog				*Byzance::_wd;
+ByzanceSpi				*Byzance::_spi;
+
 
 void Byzance::init(){
 	// TODO potom vyhodit,
@@ -74,6 +76,12 @@ void Byzance::init(){
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
+
+
+	// Init spolecneho SPI.
+	Byzance::_spi = new ByzanceSpi(Y17,  Y14, Y16);
+
+
 	/*
 	 * EXTMEM INIT
 	 */
@@ -94,7 +102,7 @@ void Byzance::init(){
 	spi_settings.spi_miso		= PC_2;
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
-	Byzance::_ext_mem->init(&spi_settings);
+	Byzance::_ext_mem->init(&spi_settings, Byzance::_spi);
 
 
 	/*
@@ -119,7 +127,7 @@ void Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-    ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
+    ByzanceCore::_sender = new Sender(Byzance::_ext_mem, Byzance::_spi);
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
     ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);

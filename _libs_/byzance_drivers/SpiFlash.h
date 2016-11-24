@@ -4,6 +4,8 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
 #include "mbed.h"
+#include "ByzanceSpi.h"
+
 
 /*
 FLASH SIZE
@@ -58,7 +60,7 @@ public:
 * @param sclk - Sclk pin to be used
 * @param cs - CS pin to be used
 */
-SpiFlash(PinName mosi, PinName miso, PinName sclk, PinName cs, uint32_t frequency);
+SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency);
  
 /** Checks if communication with the device functions
 *
@@ -127,7 +129,7 @@ private:
 */
 char get_status( void );
 
-SPI flash_spi;
+ByzanceSpi * flash_spi;
 DigitalOut flash_cs;
   
 };

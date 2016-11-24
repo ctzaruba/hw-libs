@@ -1,139 +1,157 @@
 #if defined (TARGET_BYZANCE_YODAG2)
 
+#include "RTOS.h"
 #include "SpiFlash.h"
- 
-SpiFlash::SpiFlash(PinName mosi, PinName miso, PinName sclk, PinName cs, uint32_t frequency):flash_spi(mosi, miso, sclk), flash_cs(cs) {
 
+SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) :
+		flash_cs(cs) {
+	flash_spi = byz_spi;
 	/*
-	Mode	Pol		Phase
-	0		0		0
-	1		0		1
-	2		1		0
-	3		1		1
-	*/
+	 Mode	Pol		Phase
+	 0		0		0
+	 1		0		1
+	 2		1		0
+	 3		1		1
+	 */
+	flash_spi->format(8, 0);
 
-	flash_spi.format(8,0);
-
-    flash_cs=1;
-    flash_spi.frequency(frequency);
+	flash_cs = 1;
+	flash_spi->frequency(frequency);
 }
- 
+
 void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 	char b1, b2, b3;
 
-	flash_cs=0;
-    flash_spi.write(SPIFLASH_RDID);
-    b1 = flash_spi.write(0x00);
-    b2 = flash_spi.write(0x00);
-    b3 = flash_spi.write(0x00);
-    flash_cs=1;
-    
-    *manID = b1;
-    *memType = b2;
-    *memCap = b3;
-    
+	flash_spi->wait_for_free();
+	flash_cs = 0;
+	flash_spi->write(SPIFLASH_RDID);
+	b1 = flash_spi->write(0x00);
+	b2 = flash_spi->write(0x00);
+	b3 = flash_spi->write(0x00);
+	flash_cs = 1;
+	flash_spi->unlock();
+
+	*manID = b1;
+	*memType = b2;
+	*memCap = b3;
 }
- 
+
 void SpiFlash::read(int address, char *buffer, int length) {
-    flash_cs=0;
-    flash_spi.write(SPIFLASH_READ);
-    flash_spi.write(address>>16);
-    flash_spi.write(address>>8);
-    flash_spi.write(address);
-    for (int i = 0; i<length; i++)
-        buffer[i]=flash_spi.write(0x00);
-    flash_cs=1;
-
+	flash_spi->wait_for_free();
+	flash_cs = 0;
+	flash_spi->write(SPIFLASH_READ);
+	flash_spi->write(address >> 16);
+	flash_spi->write(address >> 8);
+	flash_spi->write(address);
+	for (int i = 0; i < length; i++) {
+		buffer[i] = flash_spi->write(0x00);
+	}
+	flash_cs = 1;
+	flash_spi->unlock();
 }
- 
+
 void SpiFlash::write(int address, char *buffer, int length, bool block) {
-    set_write_enable(true);
-    flash_cs=0;
-    flash_spi.write(SPIFLASH_PP);
-    flash_spi.write(address>>16);
-    flash_spi.write(address>>8);
-    flash_spi.write(address);
-    
-    for (int i = 0; i<length; i++)
-        flash_spi.write(buffer[i]);
-     
-    flash_cs=1;
-    
-    if (block)
-        while(is_busy());
+	set_write_enable(true);
+	flash_spi->wait_for_free();
+	flash_cs = 0;
+	flash_spi->write(SPIFLASH_PP);
+	flash_spi->write(address >> 16);
+	flash_spi->write(address >> 8);
+	flash_spi->write(address);
 
-    set_write_enable(false);
+	for (int i = 0; i < length; i++) {
+		flash_spi->write(buffer[i]);
+	}
+	flash_cs = 1;
+	flash_spi->unlock();
+
+	if (block) {
+		while (is_busy());
+	}
+	set_write_enable(false);
 
 }
- 
+
 void SpiFlash::erase_subsector(int address, bool block) {
-    set_write_enable(true);
-    flash_cs=0;
-    flash_spi.write(SPIFLASH_SSE);
-    flash_spi.write(address>>16);
-    flash_spi.write(address>>8);
-    flash_spi.write(address);
-     
-    flash_cs=1;
-    
-    if (block)
-        while(is_busy());
+	set_write_enable(true);
+	flash_spi->wait_for_free();
+	flash_cs = 0;
+	flash_spi->write(SPIFLASH_SSE);
+	flash_spi->write(address >> 16);
+	flash_spi->write(address >> 8);
+	flash_spi->write(address);
 
-    set_write_enable(false);
+	flash_cs = 1;
+	flash_spi->unlock();
+
+	if (block) {
+		while (is_busy());
+	}
+	set_write_enable(false);
 
 }
- 
+
 void SpiFlash::erase_sector(int address, bool block) {
-    set_write_enable(true);
-    flash_cs=0;
-    flash_spi.write(SPIFLASH_SE);
-    flash_spi.write(address>>16);
-    flash_spi.write(address>>8);
-    flash_spi.write(address);
-     
-    flash_cs=1;
-    
-    if (block)
-        while(is_busy());
+	set_write_enable(true);
+	flash_spi->wait_for_free();
+	flash_cs = 0;
+	flash_spi->write(SPIFLASH_SE);
+	flash_spi->write(address >> 16);
+	flash_spi->write(address >> 8);
+	flash_spi->write(address);
 
-    set_write_enable(false);
+	flash_cs = 1;
+	flash_spi->unlock();
+
+	if (block){
+		while (is_busy());
+	}
+	set_write_enable(false);
+
 }
- 
+
 void SpiFlash::erase_chip(bool block) {
-    set_write_enable(true);
-    flash_cs=0;
-    flash_spi.write(SPIFLASH_BE);
-    flash_cs=1;
-    
-    if (block)
-        while(is_busy());
+	set_write_enable(true);
+	flash_spi->wait_for_free();
+	flash_cs = 0;
+	flash_spi->write(SPIFLASH_BE);
+	flash_cs = 1;
+	flash_spi->unlock();
 
-    set_write_enable(false);
+	if (block) {
+		while (is_busy());
+	}
+	set_write_enable(false);
+
 }
- 
+
 void SpiFlash::set_write_enable(bool enable) {
-    flash_cs=0;
-    if(enable){
-    	flash_spi.write(SPIFLASH_WREN);
-    } else {
-    	flash_spi.write(SPIFLASH_WRDI);
-    }
-    flash_cs=1;
+	flash_spi->wait_for_free();
+	flash_cs = 0;
+	if (enable) {
+		flash_spi->write(SPIFLASH_WREN);
+	} else {
+		flash_spi->write(SPIFLASH_WRDI);
+	}
+	flash_cs = 1;
+	flash_spi->unlock();
 }
- 
-char SpiFlash::get_status( void ) {
-    flash_cs=0;
-    flash_spi.write(SPIFLASH_RDSR);
-    
-    char retval = flash_spi.write(0);
-    flash_cs=1;
-    return retval;
+
+char SpiFlash::get_status(void) {
+	flash_spi->wait_for_free();
+	flash_cs = 0;
+	flash_spi->write(SPIFLASH_RDSR);
+
+	char retval = flash_spi->write(0);
+	flash_cs = 1;
+	flash_spi->unlock();
+	return retval;
 }
- 
-bool SpiFlash::is_busy( void ) {
-    char retval = get_status();
-    retval = retval & 0x01;
-    return retval;
+
+bool SpiFlash::is_busy(void) {
+	char retval = get_status();
+	retval = retval & 0x01;
+	return retval;
 }
 
 #endif
