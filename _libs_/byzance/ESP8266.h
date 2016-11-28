@@ -37,6 +37,10 @@ public:
 	static void run();
 	static void stop();
 
+	static bool wifi_connected();
+	static bool mqtt_connected();
+	static bool http_running();
+
 	// pokud je neco doruceneho k precteni (v libovolnem socketu), vrati true, jinak false
 	static bool readable();
 	// pokud je neco doruceneho k precteni (v konkretnim socketu), vrati true, jinak false
@@ -84,6 +88,15 @@ protected:
 
 	static deque<wifimsg_struct>	*_wifi_outcomming;
 	static deque<wifimsg_struct>	*_wifi_incomming;
+
+	// ESP je pripojeno k wifine
+	static bool _wifi_connected;
+
+	// MQTT socket uvnitr ESP je napojen na MQTT broker
+	static bool _mqtt_connected;
+
+	// na ESP bezi nebo nebezi HTTP server
+	static bool _http_running;
 
 private:
     

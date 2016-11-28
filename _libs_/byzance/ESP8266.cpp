@@ -26,6 +26,10 @@ deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
 Timer *ESP8266::_timer;
 
+bool ESP8266::_wifi_connected;
+bool ESP8266::_mqtt_connected;
+bool ESP8266::_http_running;
+
 bool timer_reset = 0;
 
 /*
@@ -75,6 +79,10 @@ void ESP8266::init(int baud){
 	_timer = new Timer();
 	_timer->start();
 
+	_wifi_connected	= 0;
+	_mqtt_connected	= 0;
+	_http_running	= 0;
+
 }
 
 /*
@@ -89,6 +97,27 @@ void ESP8266::run(){
  */
 void ESP8266::stop() {
 	ESP8266::_thread_communication->terminate();
+}
+
+/*
+ * TODO: dokumentace
+ */
+bool ESP8266::wifi_connected() {
+	return _wifi_connected;
+}
+
+/*
+ * TODO: dokumentace
+ */
+bool ESP8266::mqtt_connected() {
+	return _mqtt_connected;
+}
+
+/*
+ * TODO: dokumentace
+ */
+bool ESP8266::http_running() {
+	return _http_running;
 }
 
 /*
@@ -190,6 +219,71 @@ void ESP8266::thread_communication() {
 			Thread::wait(20);
 			//wait_ms(100);
 		}
+
+		/*
+		 * PROHLEDAVANI PRICHOZICH COMMANDU
+		 */
+		if(_wifi_incomming->size()){
+
+			for(i=0; i<_wifi_incomming->size(); i++){
+
+				// pokud neni prvek v listu command, skoci na dalsi prvek
+				if(_wifi_incomming->at(i).socket != SOCKET_COMMAND){
+					continue;
+				}
+
+				if(_wifi_incomming->at(i).data.compare("ESP:START") == 0){
+
+					ByzanceLogger::debug("esp: start\n");
+
+					write(SOCKET_COMMAND, "NAME:123456789", strlen("NAME:123456789"));
+					//wait_ms(500);
+
+					write(SOCKET_COMMAND, "NAME:123456789", strlen("NAME:123456789"));
+					//wait_ms(500);
+
+					write(SOCKET_COMMAND, "NAME:123456789", strlen("NAME:123456789"));
+					//wait_ms(500);
+
+
+				} else if(_wifi_incomming->at(i).data.compare("WIFI:CONNECTED") == 0){
+
+					ByzanceLogger::debug("esp: WIFI connected\n");
+					_wifi_connected = 1;
+
+				} else if(_wifi_incomming->at(i).data.compare("WIFI:DISCONNECTED") == 0){
+
+					ByzanceLogger::debug("esp: WIFI disconnected\n");
+					_wifi_connected = 0;
+
+				} else if(_wifi_incomming->at(i).data.compare("MQTT:CONNECTED") == 0){
+
+					ByzanceLogger::debug("esp: MQTT connected\n");
+					_mqtt_connected = 1;
+
+				} else if(_wifi_incomming->at(i).data.compare("MQTT:DISCONNECTED") == 0){
+
+					ByzanceLogger::debug("esp: MQTT disconnected\n");
+					_mqtt_connected = 0;
+
+				} else if(_wifi_incomming->at(i).data.compare("FLASH:START") == 0){
+
+					ByzanceLogger::debug("esp: flash start\n");
+
+				} else if(_wifi_incomming->at(i).data.compare("FLASH:END") == 0){
+
+					ByzanceLogger::debug("esp: flash end\n");
+
+				} else {
+
+					ByzanceLogger::error("esp: unknown command!!!\n");
+
+				}
+
+				_wifi_incomming->erase(_wifi_incomming->begin() + i);
+			}
+		}
+
 
         Thread::wait(1);
 
