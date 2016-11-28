@@ -32,7 +32,11 @@ class ESP8266{
 
 public:
 
-	static void	init(int baud=115200);
+	static void	init(char* full_id, int baud=115200);
+	static void mqtt_connection(char* hostname, int port);
+
+	static char* get_mac(void);
+	static char* get_firmware(void);
 
 	static void run();
 	static void stop();
@@ -77,7 +81,35 @@ protected:
 	 */
 	static Thread	*_thread_communication;
 
+	/*
+	 * Timer, se kterym se meri timeout jednotlivych znaku po seriovce
+	 */
 	static Timer *_timer;
+
+	/*
+	 * Pomoci FULL_ID Yody se hlasi WIFI do OTA a jako hotspot
+	 */
+	static char *_full_id;
+
+	/*
+	 * Kam se bude připojovat MQTT socket v ESP
+	 */
+	static char *_mqtt_hostname;
+
+	/*
+	 * MQTT port
+	 */
+	static int 	 _mqtt_port;
+
+	/*
+	 * MAC adresa wifi
+	 */
+	static char*	_mac_address;
+
+	/*
+	 * Firmware verze wifi
+	 */
+	static char*	_firmware;
 
 	/*
 	 * Thread functions

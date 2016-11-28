@@ -32,6 +32,14 @@ bool ESP8266::_http_running;
 
 bool timer_reset = 0;
 
+char *ESP8266::_full_id;
+
+char *ESP8266::_mqtt_hostname;
+int	  ESP8266::_mqtt_port;
+
+char *ESP8266::_mac_address;
+char *ESP8266::_firmware;
+
 /*
  * serial RX interrupt callback
  */
@@ -56,7 +64,9 @@ void ESP8266::wifi_received_char() {
 /*
  * TODO: dokumentace
  */
-void ESP8266::init(int baud){
+void ESP8266::init(char* full_id, int baud){
+
+	ESP8266::_full_id = full_id;
 
 	ByzanceLogger::debug("esp: starting with baud = %d\n", baud);
 
@@ -82,6 +92,25 @@ void ESP8266::init(int baud){
 	_wifi_connected	= 0;
 	_mqtt_connected	= 0;
 	_http_running	= 0;
+
+	// todo: vyrobit nejaky #define na velikosti
+	_mac_address	= new char[32];
+	_firmware		= new char[16];
+
+}
+
+void ESP8266::mqtt_connection(char* hostname, int port){
+	_mqtt_hostname	= hostname;
+	_mqtt_port		= port;
+
+	// TODO: zrovna by se to mohlo při zavolání této funkce nahrát do ESP
+}
+
+char* ESP8266::get_mac(void){
+
+}
+
+char* ESP8266::get_firmware(void){
 
 }
 
@@ -236,13 +265,18 @@ void ESP8266::thread_communication() {
 
 					ByzanceLogger::debug("esp: start\n");
 
-					write(SOCKET_COMMAND, "NAME:123456789", strlen("NAME:123456789"));
-					//wait_ms(500);
+					char cmd_buffer[128];
+					sprintf(cmd_buffer, "FULLID:%s", ESP8266::_full_id);
 
-					write(SOCKET_COMMAND, "NAME:123456789", strlen("NAME:123456789"));
-					//wait_ms(500);
+					write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 
-					write(SOCKET_COMMAND, "NAME:123456789", strlen("NAME:123456789"));
+					sprintf(cmd_buffer, "HOSTNAME:%s", ESP8266::_mqtt_hostname);
+					write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+					sprintf(cmd_buffer, "PORT:%d", ESP8266::_mqtt_port);
+					write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+					//write(SOCKET_COMMAND, "NAME:123456789", strlen("NAME:123456789"));
 					//wait_ms(500);
 
 
@@ -273,6 +307,14 @@ void ESP8266::thread_communication() {
 				} else if(_wifi_incomming->at(i).data.compare("FLASH:END") == 0){
 
 					ByzanceLogger::debug("esp: flash end\n");
+
+				} else if(_wifi_incomming->at(i).data.substr(0,4).compare("MAC:") == 0){
+
+					ByzanceLogger::debug("esp: MAC adresa = %s\n", _wifi_incomming->at(i).data.substr(4).c_str());
+
+				} else if(_wifi_incomming->at(i).data.substr(0,5).compare("FIRM:") == 0){
+
+					ByzanceLogger::debug("esp: firmware = %s\n", _wifi_incomming->at(i).data.substr(5).c_str());
 
 				} else {
 
