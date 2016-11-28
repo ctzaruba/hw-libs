@@ -24,7 +24,6 @@ ESP8266             *ByzanceClient::_wifi;
 Netsource_t			 ByzanceClient::_netsource;
 
 MQTTSocket       	*ByzanceClient::_mqttsocket;
-//MQTTWifiSocket      *ByzanceClient::_mqttsocket;
 
 MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>	*ByzanceClient::_client;
 
@@ -55,9 +54,9 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id, EthernetInterface* eth) 
 	/*
 	 * MQTT HOSTNAME + PORT READ
 	 */
-	static char	normal_mqtt_hostname[64];
+	static char	normal_mqtt_hostname[EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME];
 	static int	normal_mqtt_port;
-	static char	backup_mqtt_hostname[64];
+	static char	backup_mqtt_hostname[EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME];
 	static int	backup_mqtt_port;
 
 	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, normal_mqtt_hostname, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
@@ -83,10 +82,10 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id, EthernetInterface* eth) 
 	 * MQTT USERNAME + PASSWORD READ
 	 */
 
-	static char normal_mqtt_username[64];
-	static char normal_mqtt_password[64];
-	static char backup_mqtt_username[64];
-	static char backup_mqtt_password[64];
+	static char normal_mqtt_username[EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME];
+	static char normal_mqtt_password[EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD];
+	static char backup_mqtt_username[EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME];
+	static char backup_mqtt_password[EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD];
 
 	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, normal_mqtt_username, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
 	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, normal_mqtt_password, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);

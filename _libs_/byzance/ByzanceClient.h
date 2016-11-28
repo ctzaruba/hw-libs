@@ -91,7 +91,6 @@ class ByzanceClient {
 	     * pointer na socket vytvoreny nad ETH nebo WIFI
 	     */
 	    static MQTTSocket			*_mqttsocket;
-	    //static MQTTWifiSocket		*_wifisocket;
 
 	    /*
 	     * samotny MQTT klient
