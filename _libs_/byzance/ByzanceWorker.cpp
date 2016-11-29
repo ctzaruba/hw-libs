@@ -8,7 +8,7 @@ message_struct 			ByzanceWorker::msg_out;
 
 string 					ByzanceWorker::subtopic;
 string 					ByzanceWorker::outcomming_topic_name;
-string 					ByzanceWorker::str;
+//string 					ByzanceWorker::str;
 picojson::value 		ByzanceWorker::json_data_incomming;
 picojson::object 		ByzanceWorker::json_object_outcomming;
 
@@ -331,7 +331,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	//ByzanceLogger::debug("After serialize..\n");
 
 
-	str.assign(picojson::value(json_object_outcomming).serialize(false));
+	msg_out.payload.assign(picojson::value(json_object_outcomming).serialize(false));
 	//ByzanceLogger::debug("STR 2: capacity=%d, size=%d\n", str.capacity(), str.size());
 
 
@@ -345,9 +345,9 @@ char ByzanceWorker::process(message_struct* msg_in){
 	 *     ODESLÁNÍ ODPOVĚDI
 	 *
 	 *****************************************************/
-	if(!str.empty()){
+	if(!msg_out.payload.empty()){
 		msg_out.topic = outcomming_topic_name;
-		msg_out.payload = str;
+		//msg_out.payload = str;
 
 		#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_yoda_message(&msg_out);

@@ -73,7 +73,7 @@ void Byzance::init(){
 	// thread zatím sežral maximálně 4688 bytů
 	// dostane prozatím přiděleno 6 KiB
 	// todo: pořešit priority vláken
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 4096);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
 
@@ -250,9 +250,7 @@ void Byzance::thread_byzance() {
 		if(ByzanceClient::is_connected()){
 			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
 
-			message_struct msg_in;
-
-			rc = ByzanceClient::get_yoda_message(&msg_in);
+			rc = ByzanceClient::get_yoda_message(&msg);
 			if(rc == 0){
 				/*
 				 * Tady se zpracovává zpráva určená Yodovi
@@ -263,13 +261,13 @@ void Byzance::thread_byzance() {
 				BUSDBG_CB("pred workerem\n");
 				Thread::wait(2);
 				//ByzanceWorker::process(&msg_in);
-				worker->process(&msg_in);
+				worker->process(&msg);
 			}
 
-			rc = ByzanceClient::get_device_message(&msg_in);
+			rc = ByzanceClient::get_device_message(&msg);
 			if(rc == 0){
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
-				if(ByzanceCore::_sender->send_msg(&msg_in) != MQTT_BUFFER_OK){
+				if(ByzanceCore::_sender->send_msg(&msg) != MQTT_BUFFER_OK){
 					BUSDBG_CB("thread_byzance: Ztrata MQTT msg -> buffer preplneny.");
 				}
 			}
