@@ -84,7 +84,12 @@ protected:
 	/*
 	 * Timer, se kterym se meri timeout jednotlivych znaku po seriovce
 	 */
-	static Timer *_timer;
+	static Timer *_timer_rx;
+
+	/*
+	 * Timer, se kterym se meri timeout jednotlivych znaku po seriovce
+	 */
+	static Timer *_timer_msg;
 
 	/*
 	 * Pomoci FULL_ID Yody se hlasi WIFI do OTA a jako hotspot
@@ -100,6 +105,11 @@ protected:
 	 * MQTT port
 	 */
 	static int 	 _mqtt_port;
+
+	/*
+	 * pridelena IP adresa HTTP servereu
+	 */
+	static char *_http_ip;
 
 	/*
 	 * MAC adresa wifi
@@ -122,7 +132,7 @@ protected:
 	static deque<wifimsg_struct>	*_wifi_incomming;
 
 	// wifi bezi a je pripraveno na prikazy
-	static bool _wifi_ready;
+	static bool _wifi_running;
 
 	// ESP je pripojeno k wifine
 	static bool _wifi_connected;

@@ -24,9 +24,10 @@ string	prichozi_data;
 deque<wifimsg_struct>	*ESP8266::_wifi_outcomming;
 deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
-Timer *ESP8266::_timer;
+Timer *ESP8266::_timer_rx;
+Timer *ESP8266::_timer_msg;
 
-bool ESP8266::_wifi_ready;
+bool ESP8266::_wifi_running;
 bool ESP8266::_wifi_connected;
 bool ESP8266::_mqtt_connected;
 bool ESP8266::_http_running;
@@ -37,6 +38,8 @@ char *ESP8266::_full_id;
 
 char *ESP8266::_mqtt_hostname;
 int	  ESP8266::_mqtt_port;
+
+char *ESP8266::_http_ip;
 
 char *ESP8266::_mac_address;
 char *ESP8266::_firmware;
@@ -74,7 +77,7 @@ void ESP8266::init(char* full_id, int baud){
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	ESP8266::_thread_communication	= new Thread(osPriorityLow, 1024);
+	ESP8266::_thread_communication	= new Thread(osPriorityLow, 2048);
 
 	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
 	ESP8266::_wifi_outcomming	= new deque<wifimsg_struct>;
@@ -87,10 +90,13 @@ void ESP8266::init(char* full_id, int baud){
 	pinGP0 = 1;
 	pinRst = 1;
 
-	_timer = new Timer();
-	_timer->start();
+	_timer_rx = new Timer();
+	_timer_rx->start();
 
-	_wifi_ready		= 0;
+	_timer_msg = new Timer();
+	_timer_msg->start();
+
+	_wifi_running	= 0;
 	_wifi_connected	= 0;
 	_mqtt_connected	= 0;
 	_http_running	= 0;
@@ -162,24 +168,31 @@ void ESP8266::thread_communication() {
 
 	while(1){
 
-		/*
-		while(_wifi_ready == 0){
-			sprintf(cmd_buffer, "FULLID:%s", ESP8266::_full_id);
-			write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		// pokud neni wifi cip inicializovany, kazdou sekundu se mu
+		// pokusi poslat dotaz na state
+		if(_wifi_running == 0){
+
+			if(_timer_msg->read_ms()>500){
+
+				ByzanceLogger::debug("esp: wifi is not ready!!!\n");
+
+				sprintf(cmd_buffer, "STATE");
+				write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+				_timer_msg->reset();
+			}
 		}
-		*/
 
 		// existoval problém s tím, že se timer resetoval v interruptu při každém příchozím znaku
 		// bohužel, kvůli tomu občas chcípal příjem některých znaků v interruptu
 		// a znaky se ztrácely
 		if(timer_reset){
 			// resetuje timer
-			_timer->reset();
+			_timer_rx->reset();
 			timer_reset = 0;
 		}
 
 		// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
-		if((_timer->read_ms()>10) && (prichozi_data.size())){
+		if((_timer_rx->read_ms()>10) && (prichozi_data.size())){
 			#if DEBUG_ESP8266
 			ByzanceLogger::debug("esp: !!! prichozi data z ESP, delka = %d, ", prichozi_data.size()-2);
 
@@ -201,7 +214,7 @@ void ESP8266::thread_communication() {
 		    // zahazuje kratke zpravy
 		    if(prichozi_data.size()<=2) {
 				prichozi_data.clear();
-				_timer->reset();
+				_timer_rx->reset();
 				break;
 		    }
 
@@ -220,19 +233,13 @@ void ESP8266::thread_communication() {
 		    }
 
 			prichozi_data.clear();
-			_timer->reset();
+			_timer_rx->reset();
 		}
 
 		/*
 		 * ODCHOZI ZPRAVA DO WIFINY
 		 */
 		if(_wifi_outcomming->size()){
-
-			// vyrobi tmp zpravu
-			//wifimsg_struct message;
-
-			// vytahne si zacatek listu
-			//message = _wifi_outcomming->front();
 
 			#if DEBUG_ESP8266
 			ByzanceLogger::debug("esp: !!! odchozi data do ESP, delka = %d, socket=%c, crc=%d\n", message.data.size(), message.socket, message.crc);
@@ -248,9 +255,6 @@ void ESP8266::thread_communication() {
 			for(i=0; i<_wifi_outcomming->front().data.size(); i++){
 				wifi.putc(_wifi_outcomming->front().data.at(i));
 			}
-			//wifi.printf((char*)message.data.c_str());
-
-			//wifi.printf("Ahoj, toto je wifi test\n");
 
 			// vymaze zacatek listu
 			_wifi_outcomming->pop_front();
@@ -272,20 +276,7 @@ void ESP8266::thread_communication() {
 					continue;
 				}
 
-				if(_wifi_incomming->at(i).data.compare("ESP:START") == 0){
-
-					ByzanceLogger::debug("esp: start\n");
-
-					sprintf(cmd_buffer, "FULLID:%s", ESP8266::_full_id);
-					write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-
-					sprintf(cmd_buffer, "HOSTNAME:%s", ESP8266::_mqtt_hostname);
-					write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-
-					sprintf(cmd_buffer, "PORT:%d", ESP8266::_mqtt_port);
-					write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-
-				} else if(_wifi_incomming->at(i).data.compare("WIFI:CONNECTED") == 0){
+				if(_wifi_incomming->at(i).data.compare("WIFI:CONNECTED") == 0){
 
 					ByzanceLogger::debug("esp: WIFI connected\n");
 					_wifi_connected = 1;
@@ -308,10 +299,12 @@ void ESP8266::thread_communication() {
 				} else if(_wifi_incomming->at(i).data.compare("FLASH:START") == 0){
 
 					ByzanceLogger::debug("esp: flash start\n");
+					_wifi_running = 0;
 
 				} else if(_wifi_incomming->at(i).data.compare("FLASH:END") == 0){
 
 					ByzanceLogger::debug("esp: flash end\n");
+					_wifi_running = 0;
 
 				} else if(_wifi_incomming->at(i).data.substr(0,4).compare("MAC:") == 0){
 
@@ -320,6 +313,42 @@ void ESP8266::thread_communication() {
 				} else if(_wifi_incomming->at(i).data.substr(0,5).compare("FIRM:") == 0){
 
 					ByzanceLogger::debug("esp: firmware = %s\n", _wifi_incomming->at(i).data.substr(5).c_str());
+
+				} else if(_wifi_incomming->at(i).data.substr(0,7).compare("RUNNING") == 0){
+
+					ByzanceLogger::debug("esp: wifi is running!!!\n");
+					_wifi_running = 1;
+
+					sprintf(cmd_buffer, "INFO");
+					write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+				} else if(_wifi_incomming->at(i).data.substr(0,6).compare("ESPID:") == 0){
+
+					ByzanceLogger::debug("esp: ESP ID = %s\n",  _wifi_incomming->at(i).data.substr(6).c_str());
+
+				} else if(_wifi_incomming->at(i).data.substr(0,8).compare("FLASHID:") == 0){
+
+					ByzanceLogger::debug("esp: FLASH ID = %s\n",  _wifi_incomming->at(i).data.substr(8).c_str());
+
+				} else if(_wifi_incomming->at(i).data.substr(0,10).compare("FLASHSIZE:") == 0){
+
+					ByzanceLogger::debug("esp: FLASH SIZE = %s\n",  _wifi_incomming->at(i).data.substr(10).c_str());
+
+				} else if(_wifi_incomming->at(i).data.substr(0,11).compare("FLASHSPEED:") == 0){
+
+					ByzanceLogger::debug("esp: flash speed = %s\n", _wifi_incomming->at(i).data.substr(11).c_str());
+
+				} else if(_wifi_incomming->at(i).data.substr(0,7).compare("FULLID:") == 0){
+
+					ByzanceLogger::debug("esp: FULL_ID = %s\n", _wifi_incomming->at(i).data.substr(7).c_str());
+
+				} else if(_wifi_incomming->at(i).data.substr(0,9).compare("HOSTNAME:") == 0){
+
+					ByzanceLogger::debug("esp: hostname = %s\n", _wifi_incomming->at(i).data.substr(9).c_str());
+
+				} else if(_wifi_incomming->at(i).data.substr(0,5).compare("PORT:") == 0){
+
+					ByzanceLogger::debug("esp: port = %s\n", _wifi_incomming->at(i).data.substr(5).c_str());
 
 				} else {
 
@@ -426,14 +455,10 @@ int ESP8266::read(socket_t socket, string& data){
 int ESP8266::read(socket_t socket, char* buffer, int len){
 
 	uint32_t i = 0;
-	//wifimsg_struct message;
 
 	if(_wifi_incomming->size()){
 
 		for(i=0; i<_wifi_incomming->size(); i++){
-
-			// prectu prvni polozku z wifi bufferu
-			//message = _wifi_incomming->at(i);
 
 			if(_wifi_incomming->at(i).socket == socket){
 
@@ -444,7 +469,6 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 				#if DEBUG_ESP8266
 				ByzanceLogger::debug("buffer=%s, size=%d\n", buffer, skutecnadelka);
 				#endif
-
 
 				string zbyvajici_znaky;
 
