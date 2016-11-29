@@ -5,6 +5,7 @@
 #include "rtos.h"
 
 #include "ByzanceLogger.h"
+#include "Watchdog.h"
 
 #include "ByzanceCore.h"
 #include "ByzanceMacros.h"

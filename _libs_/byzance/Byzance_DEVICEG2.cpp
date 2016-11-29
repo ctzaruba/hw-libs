@@ -11,6 +11,7 @@ IntMem				*Byzance::_int_mem;
 Thread				*Byzance::_thread_byzance;
 ByzanceWorker		*worker;
 
+Watchdog			*Byzance::_wd;
 
 
 void Byzance::init() {
@@ -23,6 +24,10 @@ void Byzance::init() {
 		ByzanceLogger::debug("WRLSKITG2 Byzance init.\n");
 	#endif
 
+
+	// Nastavim a spustim watchdog
+	Byzance::_wd = new Watchdog();
+	Byzance::_wd->configure(10.0);
 
 	LedModule::init();
 	LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
@@ -138,8 +143,9 @@ void Byzance::thread_byzance() {
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 		}
 
-		LedModule::run();
-		Thread::wait(10);	// Volba ovlivni rychlost LedModulu.
+		Byzance::_wd->service();	// Feed the dog.
+		LedModule::run();			// Obsluha LED modulu.
+		Thread::wait(10);			// Volba ovlivni rychlost LedModulu.
 	}
 
 }

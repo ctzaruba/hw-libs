@@ -108,7 +108,7 @@ enum BIN_TYPE : uint8_t{
 
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
-#define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
+#define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					0
@@ -153,10 +153,10 @@ extern Serial pc;
 #if SENDER_DBG
 	//#define			SENDER(...);	ByzanceLogger::log(__VA_ARGS__);
 	#define			SENDER(...);		pc.printf(__VA_ARGS__);
-
 #else
 	#define			SENDER(...);	{}
 #endif
+#define			SENDER_ALL(...);		pc.printf(__VA_ARGS__);
 
 #if SENDER_DBG
 	//#define			SENDER_DEV_MAN(...);	ByzanceLogger::log(__VA_ARGS__);

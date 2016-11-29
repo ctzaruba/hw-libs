@@ -5,7 +5,7 @@
 Thread *Sender::_thread_sender;
 
 
-Sender::Sender(ExtMem * ext_mem){
+Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_to_send_buffer = new MqttBuffer();
 	_received_buffer = new MqttBuffer();
 
@@ -20,13 +20,13 @@ Sender::Sender(ExtMem * ext_mem){
 	_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_id);	// Y3 = dir yoda + exp. board
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 
-	// fixme _base_nrf =  new WirelessProtocol(Y17,  Y14, Y16, Y15, Y11, Y19, Y08, Y10, Y12, NC, (int16_t *)&_my_short_id);
-	// fixme _plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
+	_base_nrf =  new WirelessProtocol(byz_spi, Y15, Y11, Y19, Y08, Y10, Y12, NC, &_my_id);
+	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);
 
 	_msg_id_list = new MessageIdBuffer();
 
 	_plus_rs485->attach_ext_mem(ext_mem);
-	// fixme _plus_nrf->attach_ext_mem(ext_mem);
+	_plus_nrf->attach_ext_mem(ext_mem);
 
 	_dev_man.state = DEV_MAN_POWER_UP;
 	_dev_man.power_up_time = _sender_timer.read_ms();
@@ -54,7 +54,7 @@ Sender::Sender(ExtMem * ext_mem){
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
 	wait_ms(100);
 
-	_base_nrf =  new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, (int16_t *)&_my_short_id);	// WRLSKIT
+	_base_nrf =  new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_id);	// WRLSKIT
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 #endif
 
@@ -68,41 +68,36 @@ Sender::Sender(ExtMem * ext_mem){
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-// fixme fffffffffffffffffffffffffffff
-#ifdef rrrr
 	_plus_nrf->attach_sender_callback_rx_finished(this, &Sender::sender_callback_rx_finished);
 	_plus_nrf->attach_sender_callback_tx_finished(this, &Sender::sender_callback_tx_finished);
 	_plus_nrf->attach_sender_callback_overflow(this, &Sender::sender_callback_overflow);
 	_plus_nrf->attach_sender_callback_tx_failed(this, &Sender::sender_callback_tx_failed);
 #endif
-#endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
 	_plus_rs485->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
-
-	//_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::byzance_callback_new_device_found);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_plus_rs485->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
  	_plus_rs485->attach_sender_callback_binary_transfered(this, &Sender::sender_callback_binary_transfered);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	// fixme _plus_nrf->attach_sender_callback_connection_change(this, &Sender::byzance_callback_connection_change);
-	// fixme _plus_nrf->attach_sender_callback_binary_transfered(this, &Sender::byzance_callback_binary_transfered);
+	_plus_nrf->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
+	_plus_nrf->attach_sender_callback_binary_transfered(this, &Sender::sender_callback_binary_transfered);
 #endif
 };
 
 
 
 void Sender::init(void){
-	_thread_sender = new Thread(osPriorityHigh, 1024);
+
+	_thread_sender = new Thread(osPriorityHigh, 3072);
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_plus_rs485->plus_enum_force(SHORT_ID_BROADCAST);	// Vynutim si enumeraci zarizeni
-	// FIXME dodelat dodelat dodelat dodelat dodelat dodelat:
-	//_plus_nrf->exchange_id_force_start();
+	_plus_nrf->plus_enum_force(SHORT_ID_BROADCAST);		// Vynutim si enumeraci zarizeni
 #endif
 }
 
@@ -120,13 +115,13 @@ void Sender::run(void){
 		// Vykonavani cinnosti samotneho protokolu.
 		#if defined(TARGET_BYZANCE_YODAG2)
 			_plus_rs485->state_machine();
-			// fixme 	_plus_nrf->state_machine();
+			_plus_nrf->state_machine();
 
 			device_manager();
 		#elif defined(TARGET_BYZANCE_BUSKITG2)
 			_plus_rs485->state_machine();
 		#elif defined(TARGET_BYZANCE_WRLSKITG2)
-			// fixme 	_plus_nrf->state_machine();
+			_plus_nrf->state_machine();
 		#endif
 		Thread::wait(1);
 
@@ -134,14 +129,24 @@ void Sender::run(void){
 	   static  bool ready;
 
 		if((k % 1000) == 0){
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 			ready =  _plus_rs485->is_ready();
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+			ready =  _plus_nrf->is_ready();
+#endif
 			k = 0;
 			SENDER("is_ready()=%d\n", ready);
 			if(ready == 0){
 				rpt++;
 				if(rpt > 3){
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 					_plus_rs485->print_ready();
-				}
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+					_plus_nrf->print_ready();
+#endif
+					}
 			}else{
 				rpt = 0;
 			}
@@ -162,10 +167,15 @@ void Sender::run(void){
 	}
 }
 
-
+// todo rozlisovat device drat/bezdrat a ne slepe vsechno posilat
+// chjci to vubec na device?
 void Sender::force_enum(int16_t dest_short_id){
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 	_plus_rs485->plus_enum_force(dest_short_id);
-	// todo pridat podporu pro bezdrat
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+	_plus_nrf->plus_enum_force(dest_short_id);
+#endif
 }
 
 /**
@@ -247,39 +257,18 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_
 	if(msg_itf == ITF_RS485){
 		return _plus_rs485->send_bin(binary_len, short_id, binary_type);
 	}else if(msg_itf == ITF_NRF){
-		//fixme return plus_nrf->send_bin(binary_len, short_id, binary_type);
+		return _plus_nrf->send_bin(binary_len, short_id, binary_type);
 	}
 	return 1;	// Nezdarilo se.
-}
-
-
-void Sender::exchange_id_force_start(void){
-	// fixme _plus_rs485->exchange_id_force_start();	// Vynutim si enumeraci zarizeni
-	// fixme _plus_nrf->exchange_id_force_start();
 }
 
 
 #else
 StateEnum_TypeDef Sender::is_connected(void){
 	return 	_my_id.state;
-
-
-/*	switch(_my_id.my_short_id){
-		case SHORT_ID_DEV_DEF:
-			return SHORT_ID_DEV_DEF;
-		case SHORT_ID_DEV_ENUM:
-			return SHORT_ID_DEV_ENUM;
-		case SHORT_ID_DEV_DISABLE:
-			return SHORT_ID_DEV_DISABLE;
-		case SHORT_ID_YODA:
-			return SHORT_ID_YODA;
-		default:
-			return 0;
-	}*/
 }
 
 int16_t Sender::get_my_short_id(void){
-	// SENDER("[Sender:get_my_short_id] 0x%04X\n", _my_short_id);
 	return _my_id.my_short_id;
 }
 #endif
@@ -292,7 +281,7 @@ void Sender::device_manager(void){
 
 	if((k % 1000) == 0){
 		k = 0;
-		SENDER_DEV_MAN("[DEV_MAN] entered.\n")
+		//SENDER_DEV_MAN("[DEV_MAN] entered.\n")
 
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
@@ -335,7 +324,7 @@ void Sender::device_manager(void){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
-					SENDER_DEV_MAN("[DEV_MAN] get_state=%d (disconn=%d).\n", state, DEV_STATE_DISCONNECTED);
+					//SENDER_DEV_MAN("[DEV_MAN] get_state=%d (disconn=%d).\n", state, DEV_STATE_DISCONNECTED);
 
 
 					if(DevList::get_activity_cntr_at_index(&activity_cntr, i) != DEVLIST_OK){
@@ -378,14 +367,14 @@ void Sender::device_manager(void){
 
 
 							// Podle interface rozhodnu o tom, kam prikaz poslat. Kdyz se nevi, poslu na oba.
-							SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X.\n", short_id);
+							SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X, itf=%d.\n", short_id, itf);
 							if(itf == ITF_RS485){
 								_plus_rs485->plus_enum_force(short_id);
 							} else if(itf == ITF_NRF){
-								//_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
+								_plus_nrf->plus_enum_force(short_id);
 							} else{
 								_plus_rs485->plus_enum_force(short_id);
-								//_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
+								_plus_nrf->plus_enum_force(short_id);
 							}
 							break;	// V kazdem behu udelam jen jeden Device, netreba zahlcovat sbernici (ma to nizsi prioritu).
 						}
@@ -403,14 +392,14 @@ void Sender::device_manager(void){
 
 
 						// Podle interface rozhodnu o tom, kam prikaz poslat. Kdyz se nevi, poslu na oba.
-						SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X.\n", short_id);
+						SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X, itf=%d.\n", short_id, itf);
 						if(itf == ITF_RS485){
 							_plus_rs485->plus_enum_force(short_id);
 						} else if(itf == ITF_NRF){
-							//_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
+							_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
 						} else{
 							_plus_rs485->plus_enum_force(short_id);
-							//_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
+							_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
 						}
 
 						break;
@@ -530,11 +519,11 @@ void Sender::buffer_processing(void){
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-		SENDER("TOPIC puvodni: \"%s\"\n", msg.topic.c_str());
+		//SENDER("TOPIC puvodni: \"%s\"\n", msg.topic.c_str());
 		// Useknu prefix full_id_device z topic name
 		msg.topic.assign(msg.topic.substr(FULL_ID_LENGTH + 1, msg.topic.length() - FULL_ID_LENGTH + 1));
 
-		SENDER("TOPIC novy: \"%s\"\n", msg.topic.c_str());
+		//SENDER("TOPIC novy: \"%s\"\n", msg.topic.c_str());
 #endif
 
 		// Prevedu data z msg na pole bytu a jeho delku
@@ -561,33 +550,27 @@ void Sender::buffer_processing(void){
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 			case ITF_NRF:
-
-				// fixme modkomentovat a radek hnedka pod titmo smazat
-				_to_send_buffer->pick_up_message(&msg);	//  smazat !!!
-
-
-				/*
 				// Necham to odeslat pres NRF.
 				if(_plus_nrf->is_ready()){
 					SENDER("[Sender:run] NRF ready -> send\n");
-					// Kdyz je volno, odeslu to pres NRF (fixme mozna dulicitni kontrola),
+					// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
 					// tzn. interface nevysila a ani neprijima data
 					if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
 						_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 						break;
 					}
 				}
-				//SENDER("[Sender:run] NRF busy -> sending will be repeated\n");*/
+				//SENDER("[Sender:run] NRF busy -> sending will be repeated\n");
 				break;
 #endif
 			default:
 				// Zprava, co nepatri ani na jeden ITF se zahodi (takova by vubec existovat nemela).
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
-				SENDER("[Sender:run] MSG with unknown interface -> delete msg\n");
+				SENDER_ALL("[Sender:run] MSG with unknown interface -> delete msg\n");
 		}
 	}else{
-		SENDER("[Sender:run] MQTT_BUFFER_ERROR....\n");
+		SENDER_ALL("[Sender:run] MQTT_BUFFER_ERROR....\n");
 	}
 
 }
@@ -615,10 +598,6 @@ void Sender::attach_byzance_callback_new_device_found(void (*function)(char *)){
 	_byzance_callback_new_device_found.attach(function);
 }
 
-/*template<typename T>
-void attach_byzance_callback_new_device_found(T *object, void (T::*member)(char *)) {
-	_byzance_callback_new_device_found.attach(object, member);
-}*/
 
 void Sender::attach_dev_list(DevList * dev_list){
 	_p_dev_list = dev_list;
@@ -730,20 +709,15 @@ uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
 		*failed = _bin_failed;
 		return _plus_rs485->get_update_status();
 
-	}
-	return 0;
-	// fixme odkomentovat
-#ifdef fdgddfg
-else if(_bin_last_interface == ITF_NRF){
+	}else if(_bin_last_interface == ITF_NRF){
 		SENDER("[get_update_status] jsem uvnitr NRF\n\n");
-		*short_id = _plus_nrf->get_p_bin_yoda()->updated_dev_short_id;
-		*failed = _plus_nrf->get_p_bin_yoda()->updated_failed;
+		*short_id = _bin_short_id;
+		*failed = _bin_failed;
 		return _plus_nrf->get_update_status();
 	}else {
-		SENDER("[get_update_status] Ani NRF, ani RS485.\n");
+		SENDER_ALL("[get_update_status] Ani NRF, ani RS485.\n");
 		return 0;
 	}
-#endif
 }
 #endif
 

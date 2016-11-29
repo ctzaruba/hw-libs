@@ -7,6 +7,7 @@
 
 #include "extmem_config.h"
 #include "intmem_config.h"
+#include "ByzanceSpi.h"
 
 #include "ProtocolDefinitions.h"
 
@@ -36,9 +37,11 @@ char					*ByzanceCore::_fullID;
 //fixme dodelat zase navazani protokolu na dalsi veci
 Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
-ESP8266					*Byzance::_wifi;
+ESP8266					*Byzance::_wifi;     
 
 Netsource_t				 Byzance::_netsource;
+Watchdog				*Byzance::_wd;
+ByzanceSpi				*Byzance::_spi;
 
 void Byzance::init(){
 	// TODO potom vyhodit,
@@ -58,16 +61,25 @@ void Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
+    LedModule::init();
+    LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 
-	LedModule::init();
-	LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 
+	// Nastavim a spustim watchdog
+	Byzance::_wd = new Watchdog();
+	Byzance::_wd->configure(10.0);
 
 	// thread zatím sežral maximálně 4688 bytů
 	// dostane prozatím přiděleno 6 KiB
 	// todo: pořešit priority vláken
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
+
+
+
+	// Init spolecneho SPI.
+	Byzance::_spi = new ByzanceSpi(Y17,  Y14, Y16);
+
 
 	/*
 	 * EXTMEM INIT
@@ -89,7 +101,7 @@ void Byzance::init(){
 	spi_settings.spi_miso		= PC_2;
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
-	Byzance::_ext_mem->init(&spi_settings);
+	Byzance::_ext_mem->init(&spi_settings, Byzance::_spi);
 
 
 	/*
@@ -114,7 +126,7 @@ void Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-    ByzanceCore::_sender = new Sender(Byzance::_ext_mem);
+    ByzanceCore::_sender = new Sender(Byzance::_ext_mem, Byzance::_spi);
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
     ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
@@ -183,8 +195,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 				if(rc2){
 					ByzanceLogger::debug("byzance: ethernet disconnect failed (err=%d)\n", rc2);
 					wait_ms(100);
-    		   }
-    	   } while (rc2);
+				}
+				Byzance::_wd->service();		// Feed the dog.
+			} while (rc2);
        }
 	} while(rc);
 
@@ -258,6 +271,10 @@ void Byzance::thread_byzance() {
 				 * Tady se zpracovává zpráva určená Yodovi
 				 * prefix topic yoda_XXX/ je useknuty
 				 */
+
+				// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
+				BUSDBG_CB("pred workerem\n");
+				Thread::wait(2);
 				//ByzanceWorker::process(&msg_in);
 				worker->process(&msg_in);
 			}
@@ -300,8 +317,10 @@ void Byzance::thread_byzance() {
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 
-		LedModule::run();
-		Thread::wait(10);	// Volba ovlivni rychlost LedModulu.
+
+		Byzance::_wd->service();	// Feed the dog.
+		LedModule::run();			// Obsluha LED modulu.
+		Thread::wait(10);			// Volba ovlivni rychlost LedModulu.
 	}
 }
 

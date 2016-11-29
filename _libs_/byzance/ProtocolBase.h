@@ -19,7 +19,7 @@
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "ProtocolBasePcktBuff.h"
-#include "RTOS.h"
+#include "rtos.h"
 #include "DevList.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)

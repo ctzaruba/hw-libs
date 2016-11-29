@@ -12,6 +12,7 @@
 #include "support_functions.h"
 #include "ProtocolDefinitions.h"
 #include "ByzanceWorker.h"
+#include "Watchdog.h"
 
 #define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
 #define BYZANCE_LIB_VERSION_MAJOR		0
@@ -28,7 +29,8 @@
 
 // todo: možná taky vyhodit
 class Sender;
-                                     
+class Watchdog;
+
 class Byzance {
 
 public:
@@ -50,6 +52,8 @@ public:
     static void attach_connection_change(void (*function)(int16_t));
 
     static void print_stack(void);
+
+    static Watchdog		*_wd;
 
 
 protected:

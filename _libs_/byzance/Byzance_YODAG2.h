@@ -21,6 +21,7 @@
 #include "IntMem.h"
 #include "extmem_config.h"
 #include "intmem_config.h"
+#include "ByzanceSpi.h"
 #include "Sender.h"
 #include "DevList.h"
 
@@ -36,6 +37,8 @@ typedef enum
 	NETSOURCE_ETHERNET	= (uint32_t)0x01,
 	NETSOURCE_WIFI		= (uint32_t)0x02
 } Netsource_t;
+              
+#include "Watchdog.h"
 
 /*
  * vypíše příchozí nebo odchozí json do konzole
@@ -57,6 +60,7 @@ class EthernetInterface;
 class Sender;
 
 class ESP8266;
+class Watchdog;
 
 
 class Byzance {
@@ -99,6 +103,9 @@ class Byzance {
 
     // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
     static Netsource_t			 _netsource;
+
+    static Watchdog				*_wd;
+    static ByzanceSpi			*_spi;
 
     static uint32_t get_stack_size(void);
     static uint32_t get_free_stack(void);

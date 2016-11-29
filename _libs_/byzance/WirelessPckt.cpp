@@ -1,0 +1,94 @@
+/*
+ * WirelessPckt.cpp
+ *
+ *  Created on: 16. 11. 2016
+ *      Author: Viktor
+ */
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#include "WirelessPckt.h"
+
+/**
+ * Konstruktor tridy.
+ *
+ * @param mosi
+ * @param miso
+ * @param sck
+ * @param ce
+ * @param pwr
+ * @param txe
+ * @param dr
+ * @param am
+ * @param cd
+ */
+WirelessPckt::WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd) {
+	_nrf905 = new NRF905(byz_spi, csn, ce, pwr, txe, dr, am, cd);
+	_nrf905->attach_DR_interrupt(this, &WirelessPckt::data_ready);
+    _timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
+    _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
+    _pckt_buffer 	= 	NULL;								// Pointer na buffer pro ukladani CELYCH PRIJATACH pcktu.
+
+    _timeout->start();										// Pustim timeout timer
+}
+
+
+void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc){
+	if(pckt_buffer_loc == NULL){
+		ByzanceLogger::debug("[WirelessPckt] ERROR: pckt_buffer was NULL\n\n");
+	}
+	_pckt_buffer = pckt_buffer_loc;
+}
+
+
+
+/**
+ * Funkce pro odesilani dat (packetu) pres dane rozhrani.
+ *
+ * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
+ * @param uiLength	Delka odesilanych dat (v Bytech)
+ */
+void WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
+	_nrf905->tx_packet(pcData, (uint32_t)uiLength);
+}
+
+
+/**
+ * Vymaze ROZPRACOVANY pckt (dalsi prijaty bytu bude zacatek noveho pcktu).
+ */
+void WirelessPckt::clear_working_pckt(void){
+	_pckt_working->clear();
+}
+
+
+
+ProtocolTimeout * WirelessPckt::get_timeout(void){
+	return _timeout;
+}
+
+
+/**
+ * Vyzvednu si data z bezdratu, vytvorim z nich pckt a ten predam dale.
+ *
+ * @param p		Struktura s prijatym pcketem.
+ */
+void WirelessPckt::data_ready(NRF905_packet p) {
+	// Prichozi data si ulozim do pracovniho pcktu.
+	memcpy((uint8_t *) _pckt_working->get_pckt()->all, (const uint8_t *) p.data, PCKT_SIZE_ALL);
+
+	// Packet si ulozim.
+	_pckt_buffer->add(_pckt_working->get_pckt());
+
+	// Poznamenam si cas posledniho prijmu PCKTU.
+	_timeout->save_last_received_time();
+	_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
+}
+
+
+#endif
+
+
+
+
+
+
+
