@@ -62,7 +62,7 @@ class ByzanceWorker{
 			static message_struct 	msg_out;
 			static string 			subtopic;
 			static string 			outcomming_topic_name;
-			static string 			str;
+			//static string 			str;
 			static picojson::value 	json_data_incomming;
 			static picojson::object json_object_outcomming;
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
