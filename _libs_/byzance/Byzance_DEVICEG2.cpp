@@ -12,6 +12,7 @@ Thread				*Byzance::_thread_byzance;
 ByzanceWorker		*worker;
 
 Watchdog			*Byzance::_wd;
+ByzanceSpi			*Byzance::_spi;
 
 
 void Byzance::init() {
@@ -40,7 +41,12 @@ void Byzance::init() {
 	ByzanceCore::_fullID = full_id;
 	ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", ByzanceCore::_fullID);
 
-
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	// Init spolecneho SPI.
+	Byzance::_spi = new ByzanceSpi(PB_15, PB_14, PB_13);
+#else
+	Byzance::_spi = NULL;
+#endif
 
 	/*
 	 * Init interni flash pameti
@@ -55,7 +61,7 @@ void Byzance::init() {
 
 
 	// pri 6kB a 7kBse device zabijel, update: i na 5kB to padne
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 2000);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 3000);
 	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 }
 
@@ -75,9 +81,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * KOMUNIKACNI PROTOCOL
 	 */
-	// todo ___________________________________________________________________
-
-	ByzanceCore::_sender = new Sender(NULL);
+	ByzanceCore::_sender = new Sender(NULL, Byzance::_spi);
 	ByzanceCore::_sender->attach_int_mem(Byzance::_int_mem);
 
 	ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
@@ -133,7 +137,6 @@ void Byzance::thread_byzance() {
 						ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 
 						BUSDBG_CB("[thread_byzance] %s\n", msg.topic.c_str());
-						//ByzanceWorker::process(&msg);
 						worker->process(&msg);
 					}
 				}else{

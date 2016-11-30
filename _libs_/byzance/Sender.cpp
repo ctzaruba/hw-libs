@@ -1,6 +1,6 @@
 #include "Sender.h"
 #include "MessageIdBuffer.h"
-
+#include "ByzanceLogger.h"
 
 Thread *Sender::_thread_sender;
 
@@ -54,7 +54,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
 	wait_ms(100);
 
-	_base_nrf =  new WirelessProtocol(PB_15, PB_14, PB_13, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_id);	// WRLSKIT
+	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_id);	// WRLSKIT
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 #endif
 
@@ -77,6 +77,9 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 #if defined(TARGET_BYZANCE_YODAG2)
 	_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
 	_plus_rs485->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
+
+	_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
+	_plus_nrf->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_plus_rs485->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
@@ -101,12 +104,21 @@ void Sender::init(void){
 }
 
 
+osThreadId Sender::get_my_id(void){
+	return _thread_sender_id;
+}
+
 /**
  * State machine cele komunikace. Tato vlakno obslujuje veskerou komunikaci po sbernicich.
  * Vlakno je volano podle volby cekaci doby Thread::wait(cakaci_doba_v_ms);, po vetsinu casu vlakno spi.
  * https://developer.mbed.org/questions/4632/Keeping-a-thread-object-alive-without-sp/
  */
 void Sender::run(void){
+	// Zjistim a ulozim si cislo tohoto threadu.
+	_thread_sender_id = osThreadGetId();
+	SENDER("Sender::run - _thread_sender_id %p\n", _thread_sender_id);
+
+
 	while(true){
 		// Zpracovavam zpravy v bufferu a postupne predam k odeslani.
 		buffer_processing();
@@ -122,7 +134,21 @@ void Sender::run(void){
 		#elif defined(TARGET_BYZANCE_WRLSKITG2)
 			_plus_nrf->state_machine();
 		#endif
-		Thread::wait(1);
+
+
+		// Pockam na dany signal.
+		osEvent evt = Thread::signal_wait(SGN_SENDER_SPI_ISR_RX, 1);
+
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+		// Obsluha vyzvedavani dat pres SPI z bezdratu.
+		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
+			//ByzanceLogger::debug("NRF ISR\n");
+			_base_nrf->get_pckt()->_nrf905->process_isr();
+			Thread::wait(2);			// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
+			continue;
+		}
+#endif
+
 
 	   static  uint32_t k = 0, rpt = 0;
 	   static  bool ready;
@@ -152,17 +178,22 @@ void Sender::run(void){
 		}
 		k++;
 
-		/*static uint32_t devka = 0;
-		if ((devka % 500) == 0){
-			SENDER("********************************************\n");
+
+		extern osThreadId main_thread_id;
+		static uint32_t devka = 0;
+		if ((devka % 5000) == 0){
+			/*SENDER("********************************************\n");
 			SENDER("stack size = %d\n", _sender_thread->stack_size());
 			SENDER("free stack = %d\n", _sender_thread->free_stack());
 			SENDER("used stack = %d\n", _sender_thread->used_stack());
 			SENDER("max stack = %d\n", _sender_thread->max_stack());
-			SENDER("********************************************\n");
+			SENDER("********************************************\n");*/
+			//ByzanceLogger::debug("SENDER main: %p, sender: %p, %p\n", mainThreadID, Thread::gettid(),  osThreadGetId());
+
+			osSignalSet(main_thread_id, SGN_MAIN_SENDER);
 			devka = 0;
 		}
-		devka++;*/
+		devka++;
 	}
 }
 
@@ -296,14 +327,15 @@ void Sender::device_manager(void){
 				StateEnum_TypeDef	state;
 				ItfEnum_TypeDef 	itf;
 				int16_t				short_id;
-				uint8_t				activity_cntr;
+				unsigned char		activity_cntr;
 
 
-				for (uint16_t i = 0; i < DevList::_list->size(); ++i) {
+				for (uint16_t i = 0; i < DevList::_list->size(); i++) {
 					if(DevList::get_short_id_at_index(&short_id, i) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
+					SENDER_DEV_MAN("\n[DEV_MAN] Device index %02d, 0x%03X\n", i, short_id);
 
 					// Nebudu enumerovat ten device, co posledne.
 					// Mohl se zaseknout a opakovane pokusy nad nim by zablokovali enuemraci dalsich prvku.
@@ -311,97 +343,87 @@ void Sender::device_manager(void){
 					if((_dev_man.last_index == i) && (DevList::get_list_length() != 0)){
 						continue;
 					}
+					_dev_man.last_index = i;
+
+					// Kontrola a inkrementace hodnoty activity cntru.
+					activity_cntr = 0;
+					if(DevList::get_activity_cntr_at_index(&activity_cntr, i) != DEVLIST_OK){
+						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n");
+						break;
+					}
+					SENDER_DEV_MAN("[DEV_MAN] activity_cntr=%d\n", activity_cntr);
+
+
+					// Vynecham device, u ktereho jsem vycerpal pocet pokusu.
+					// Jinym device inkrementuju citac.
+					if(activity_cntr > (DEV_LIST_ACTIVITY_CNTR)){
+						continue;
+					}
+
 
 					if(DevList::is_saved_at_index(&saved, i) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
 
-					_dev_man.last_index = i;
-
 					if(DevList::get_state_at_index(&state, i) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
-					//SENDER_DEV_MAN("[DEV_MAN] get_state=%d (disconn=%d).\n", state, DEV_STATE_DISCONNECTED);
+					SENDER_DEV_MAN("[DEV_MAN] state=0x%02X, saved=%d\n", state, saved ? 1 : 0);
 
 
-					if(DevList::get_activity_cntr_at_index(&activity_cntr, i) != DEVLIST_OK){
-						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
-						break;
-					}
 
-					// Vynecham device, u ktereho jsem vycerpal pocet pokusu.
-					// Jinym device inkrementuju citac.
-					if(activity_cntr > (DEV_LIST_ACTIVITY_CNTR - 1)){
-						continue;
-					}
-					activity_cntr++;
-					if(DevList::set_activity_cntr_at_index(i, activity_cntr) != DEVLIST_OK){
-						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
-						break;
-					}
-					// Je toto posledni pokus?
-					if(activity_cntr == (DEV_LIST_ACTIVITY_CNTR - 1)){
-						if(DevList::set_state_at_index(i, DEV_STATE_DEAD) != DEVLIST_OK){
-							SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
-							break;
-						}
-					}
-
+					// Podminka a
+					// Device s timto stavem se budu pokouset znovu enumerovat.
+					// DEV_STATE_ADD - nove pridane device
+					// DEV_STATE_ALIVE - muze byt zaseknuta enuemrace
 					// Ulozeny device budu kontrolovat na jeho state.
 					// Ucel: reenumerace drive zakazaneho device.
-					if(saved){
-						SENDER_DEV_MAN("[DEV_MAN] index=%d, short_id=0x%03X.\n", i, short_id);
-
-						// Device s timto stavem se budu pokouset znovu enumerovat.
-						// DEV_STATE_ADD - nove pridane device
-						// DEV_STATE_ALIVE - muze byt zaseknuta enuemrace
-						if((state == DEV_STATE_ADD) || (state == DEV_STATE_ALIVE)){
-							if(DevList::get_itf_at_index(&itf, i) != DEVLIST_OK){
-								SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
-								break;
-							}
-							SENDER_DEV_MAN("[DEV_MAN] get_itf=%s.\n", itf == ITF_RS485 ? "ITF_RS485" : (itf == ITF_NRF ? "ITF_NRF" : "unknown"));
-
-
-							// Podle interface rozhodnu o tom, kam prikaz poslat. Kdyz se nevi, poslu na oba.
-							SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X, itf=%d.\n", short_id, itf);
-							if(itf == ITF_RS485){
-								_plus_rs485->plus_enum_force(short_id);
-							} else if(itf == ITF_NRF){
-								_plus_nrf->plus_enum_force(short_id);
-							} else{
-								_plus_rs485->plus_enum_force(short_id);
-								_plus_nrf->plus_enum_force(short_id);
-							}
-							break;	// V kazdem behu udelam jen jeden Device, netreba zahlcovat sbernici (ma to nizsi prioritu).
-						}
-					}
-
+					bool a = (saved && ((state == DEV_STATE_ADD) || (state == DEV_STATE_UNKNOWN) || (state == DEV_STATE_ALIVE)));
 
 					// Zakazani enumerovaneho zarizeni.
 					// Ucel: Yoda poslal remove prikaz a Device by mel prestat komunikovat.
-					if(state == DEV_STATE_REMOVE){
+					bool b = (!saved && (state == DEV_STATE_REMOVE));
+
+
+					SENDER_DEV_MAN("[DEV_MAN] a=%d, b=%d\n", a, b);
+					if(a || b){
+						// Je toto posledni pokus?
+						if(activity_cntr == (DEV_LIST_ACTIVITY_CNTR)){
+							if(DevList::set_state_at_index(i, DEV_STATE_DEAD) != DEVLIST_OK){
+								SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
+								break;
+							}
+							continue;	// Posledni pokus, kaslu na neho.
+						}
+
+						// Inkrementuju activity cntr - ale jen zde u zarizeni, co splnuji podminky. O ostatni zarizeni se nestaram.
+						activity_cntr++;
+						if(DevList::set_activity_cntr_at_index(i, activity_cntr) != DEVLIST_OK){
+							SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
+							break;
+						}
+
+
+						// Zjistim si navic interface zarizeni.
 						if(DevList::get_itf_at_index(&itf, i) != DEVLIST_OK){
 							SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 							break;
 						}
 						SENDER_DEV_MAN("[DEV_MAN] get_itf=%s.\n", itf == ITF_RS485 ? "ITF_RS485" : (itf == ITF_NRF ? "ITF_NRF" : "unknown"));
 
-
 						// Podle interface rozhodnu o tom, kam prikaz poslat. Kdyz se nevi, poslu na oba.
-						SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X, itf=%d.\n", short_id, itf);
+						SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X, itf=%d, state=%d.\n", short_id, itf, state);
 						if(itf == ITF_RS485){
 							_plus_rs485->plus_enum_force(short_id);
 						} else if(itf == ITF_NRF){
-							_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
+							_plus_nrf->plus_enum_force(short_id);
 						} else{
 							_plus_rs485->plus_enum_force(short_id);
-							_plus_nrf->plus_enum_force(short_id);		// TODO nrf cast taky dodelat
+							_plus_nrf->plus_enum_force(short_id);
 						}
-
-						break;
+						break;	// V kazdem behu udelam jen jeden Device, netreba zahlcovat sbernici (ma to nizsi prioritu).
 					}
 				}
 

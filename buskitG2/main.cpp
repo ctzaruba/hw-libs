@@ -18,10 +18,12 @@
 #include "Serial.h"
 #include "SerialBase.h"
 
-InterruptIn 			button(USER_BUTTON);
-Serial 					pc(SERIAL_TX, SERIAL_RX); // tx, rx
-uint8_t 				pucData[700];
-volatile uint8_t		ucButton;
+InterruptIn 						button(USER_BUTTON);
+Serial 								pc(SERIAL_TX, SERIAL_RX); // tx, rx
+osThreadId 							main_thread_id;
+
+
+#define THREAD_DEBUG 				0
 
 
 /* Vygeneruje testovaci data
@@ -62,10 +64,6 @@ void ButtonExecute(void){
 }
 
 
-void ButtonFunCall(void){
-	ucButton= 1;
-}
-
 void user_init(void){
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
@@ -83,6 +81,9 @@ void user_init(void){
 }
 
 
+void ButtonFunCall(void){
+	osSignalSet(main_thread_id, SGN_MAIN_BTN);	// Vola se s ID obsluhujiciho threadu a ciselm signalu.
+}
 
 
 int main(int argc, char* argv[]){
@@ -96,14 +97,23 @@ int main(int argc, char* argv[]){
     button.rise(&ButtonFunCall);
     //button.mode(PullUp);
 
-
 	while(true){
-    	Thread::wait(200);
+    	// Cekej na jakoliv signal.
+    	osEvent evt = Thread::signal_wait(0, 2000);
 
-		if(ucButton == 1){
-			ButtonExecute();
-			ucButton = 0;
-		}
+
+        if (evt.value.signals & SGN_MAIN_BTN)  {
+        	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
+        	 ButtonExecute();
+        }
+
+#if THREAD_DEBUG
+        else if (evt.value.signals & SGN_MAIN_SENDER)  {
+        	pc.printf("[SIGNAL] SGN_MAIN_SENDER\n");
+        }
+
+        pc.printf("%s\n", Byzance::_spi->is_locked() == BYZ_SPI_BUSY ? "busy" : "free");
+#endif
     };
 }
 

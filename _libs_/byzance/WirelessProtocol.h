@@ -43,6 +43,7 @@ public:
     void state_machine(void);
     bool is_ready(void);
     ProtocolBase<WirelessPckt> * get_base(void);
+    WirelessPckt * get_pckt(void);
 
 
 	// Callbacky

@@ -25,14 +25,14 @@
 
 															// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
-#define		TIMEOUT_RX_CLEAR_BUFF		(50)	// [ms] - cas k vymazani rx bufferu
-#define		TIMEOUT_TX_REPEAT_DELAY		(70)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu), musi byt delsi nez na mazani bufferu
-#define		TIMEOUT_TX_REPEAT_PERIOD	(30)	// [ms] - cas mezi znovu vyslanim opakovanych dat
+#define		TIMEOUT_RX_CLEAR_BUFF		(60)	// [ms] - cas k vymazani rx bufferu
+#define		TIMEOUT_TX_REPEAT_DELAY		(80)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu), musi byt delsi nez na mazani bufferu
+#define		TIMEOUT_TX_REPEAT_PERIOD	(50)	// [ms] - cas mezi znovu vyslanim opakovanych dat
 #define 	TIMEOUT_ATTEMPT_CNT			(10)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 //#if defined(TARGET_BYZANCE_YODAG2)
-	#define	TIMEOUT_BUS_IDLE			(40)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
-	#define	TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 10)
+	#define	TIMEOUT_BUS_IDLE			(15)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
+	#define	TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 5)
 /*#else
 	#define	TIMEOUT_BUS_IDLE			(15)	// Pro device kratsi, aby stihli odpovidat
 #endif*/
@@ -108,12 +108,12 @@ enum BIN_TYPE : uint8_t{
 
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
-#define 	PRTCLDBG					0	// Debug vypis na nizsi urovni protokolu
+//#define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
-#define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
-#define		SENDER_DBG					0
+#define		NEWPCKTDBG					1	// Debug pro veci okolo neveho pcktu
+#define		SENDER_DBG					1
 #define		SENDER_DEV_MAN_DBG			0
-#define		PROT_PLUS_DBG				0
+#define		PROT_PLUS_DBG				1
 
 #define		PROT_PLUS_ENUM_ENABLE		0	// Debug pro enuemraci
 #define		PROT_PLUS_BIN_ENABLE		0
@@ -158,7 +158,7 @@ extern Serial pc;
 #endif
 #define			SENDER_ALL(...);		pc.printf(__VA_ARGS__);
 
-#if SENDER_DBG
+#if SENDER_DEV_MAN_DBG
 	//#define			SENDER_DEV_MAN(...);	ByzanceLogger::log(__VA_ARGS__);
 	#define			SENDER_DEV_MAN(...);		pc.printf(__VA_ARGS__);
 

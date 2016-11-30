@@ -20,7 +20,7 @@
 #define		SENDER_TIMEOUT_LIMIT	(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
-#define		DEV_MAN_POWER_UP_TIME	(8000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+#define		DEV_MAN_POWER_UP_TIME	(10000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
 
 
 // Stavy pro device manager.
@@ -47,12 +47,15 @@ class MqttBuffer;
 class MessageIdBuffer;
 class IntMem;
 class ExtMem;
+class ByzanceSpi;
 
 class Sender{
 	public:
 		Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi);
 
 		void 					init(void);
+		osThreadId 				get_my_id(void);
+
 		void 					run(void);
 
 		void 					force_enum(int16_t dest_short_id);
@@ -106,6 +109,9 @@ class Sender{
 		static uint32_t get_used_stack(void);
 		static uint32_t get_max_stack(void);
 
+		static Thread                       		* _thread_sender;
+		osThreadId 							 		_thread_sender_id;
+
 
 protected:
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -145,7 +151,6 @@ protected:
 		int16_t										_bin_short_id;
 		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
 		MqttBuffer									* _received_buffer;			// Zprava prijata pres protokol.
-		static Thread                       		* _thread_sender;
 
 		Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
 		Callback<void(const message_struct *)> 		_byzance_callback_tx_finished;
