@@ -78,7 +78,7 @@ struct device_item_struct {
    unsigned char		saved;							// if its saved in
    StateEnum_TypeDef	state;							// state of the device
    unsigned char		timeout_cnt;					// timeout counter
-   char					activity_cntr;                  // pomocna promenna pro pro beh device manageru
+   unsigned char		activity_cntr;                  // pomocna promenna pro pro beh device manageru
    char					dummy1;							// dummy byte for sizeof(device_item_struct) == 36 (reserved for future use)
    char					dummy2;							//
    char					dummy3;							//
