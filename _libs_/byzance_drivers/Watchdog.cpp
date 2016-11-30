@@ -50,7 +50,7 @@ void Watchdog::configure(float timeout) {
     uint16_t prescaler_code;
     uint16_t prescaler;
     uint16_t reload_value;
-    float calculated_timeout;
+    // float calculated_timeout;
 
     if ((timeout * (LSI_FREQ / 4)) < 0x7FF) {
         prescaler_code = IWDG_PRESCALER_4;
@@ -84,15 +84,14 @@ void Watchdog::configure(float timeout) {
     // specifies the IWDG Reload value. This parameter must be a number between 0 and 0x0FFF.
     reload_value = (uint32_t)(timeout * (LSI_FREQ / prescaler));
 
-    calculated_timeout = ((float)(prescaler * reload_value)) / LSI_FREQ;
-    //ByzanceLogger::info("WATCHDOG set with prescaler: %d reload value: 0x%X - timeout: %fs\n",prescaler, reload_value, calculated_timeout);
+    // calculated_timeout = ((float)(prescaler * reload_value)) / LSI_FREQ;
+    // ByzanceLogger::info("WATCHDOG set with prescaler: %d reload value: 0x%X - timeout: %fs\n",prescaler, reload_value, calculated_timeout);
 
     IWDG->KR = 0x5555;			// Disable write protection of IWDG registers
     IWDG->PR = prescaler_code;   // Set PR value
     IWDG->RLR = reload_value;    // Set RLR value
     IWDG->KR = 0xAAAA;    		// Reload IWDG
     IWDG->KR = 0xCCCC;    		// Start IWDG - See more at: http://embedded-lab.com/blog/?p=9662#sthash.6VNxVSn0.dpuf
-
 
     service();
 }
@@ -111,3 +110,36 @@ void Watchdog::service() {
 RESET_SOURCE_TYPE Watchdog::caused_reset() {
     return reset_source;
 }
+
+RESET_SOURCE_TYPE Watchdog::caused_reset(char * txt) {
+	switch (reset_source) {
+		case RESET_SOURCE_PIN:
+			strcpy(txt, "PIN");
+			break;
+		case RESET_SOURCE_POR:
+			strcpy(txt, "POR");
+			break;
+		case RESET_SOURCE_SW:
+			strcpy(txt, "SW");
+			break;
+		case RESET_SOURCE_IWD:
+			strcpy(txt, "IWD");
+			break;
+		case RESET_SOURCE_WWD:
+			strcpy(txt, "WWD");
+			break;
+		case RESET_SOURCE_LOW_POWER:
+			strcpy(txt, "LOW_POWER");
+			break;
+		case RESET_SOURCE_UNKNOWN:
+			strcpy(txt, "unknown");
+			break;
+		default:
+			strcpy(txt, "default");
+			break;
+	}
+
+    return reset_source;
+}
+
+
