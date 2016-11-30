@@ -9,6 +9,8 @@
 #define BYZANCE_DRIVERS_BYZANCESPI_H_
 
 #include "mbed.h"
+#include <RTOS.h>
+#include <Mutex.h>
 
 
 
@@ -24,13 +26,17 @@ class ByzanceSpi: public SPI{
 	public:
 		ByzanceSpi(PinName mosi, PinName miso, PinName sck);
 
-		ByzSpiEnum_TypeDef 		take_lock(void);
+		/*ByzSpiEnum_TypeDef 		take_lock(void);
 		void					wait_for_free(void);
 		ByzSpiEnum_TypeDef 		is_locked(void);
-		void 					unlock(void);
+		void 					unlock(void);  */
+		//int 					write(int data);
+
+
+		Mutex					_mutex;
 
 	protected:
-		bool _lock;
+
 };
 
 
