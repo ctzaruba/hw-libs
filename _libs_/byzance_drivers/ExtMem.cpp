@@ -1,5 +1,6 @@
 #include "mbed.h"
 #include "ExtMem.h"
+#include "ByzanceLogger.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 
@@ -132,9 +133,22 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 
 				memcpy((_subsector_buffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
 
+				// char pole[SPIFLASH_PAGE_SIZE];
+
 				for(j=0; j<(_spi_settings->subsector_size/_spi_settings->page_size); j++){
 					//mem.printf("zapis::::zapis stranky %02d od adresy 0x%08X\n", j, calculate_subsector_begin(zacatek_zapisu) + j*256);
 					_extflash->write(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
+
+					// Testovaci zpetne cteni, vytiskne rozdily:
+					/*_extflash->read(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, pole, _spi_settings->page_size);
+
+					bool fail = false;
+					for (int k = 0; k < SPIFLASH_PAGE_SIZE; k++) {
+						if((_subsector_buffer + j*_spi_settings->page_size)[k] != pole[k]){
+							ByzanceLogger::debug("DIFF: k=%d, 0x%02X-0x%02X\n", k, (_subsector_buffer + j*_spi_settings->page_size)[k], pole[k]);
+						}
+						fail = true;
+					}*/
 				}
 
 			// subsektor nechci přemazávat (počítám se tím, že se to udělalo mimo tuto knihovnu)
