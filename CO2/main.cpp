@@ -9,7 +9,7 @@
  * PRIPOJENI:
  * GND	-> GND
  * VCC	-> 5V0 nebo 3V3 (dle propojky na desce)
- * PWM	-> X07
+ * PWM	-> X05
  *
  * Senzor ma 3 minuty Preheat time behem ktereho nemeri spolehliva data
  *
@@ -20,7 +20,7 @@
 Serial pc(SERIAL_TX, SERIAL_RX);
 
 // PWM vystup senzoru MH-Z19
-InterruptIn senzor(X07);
+InterruptIn senzor(X05);
 
 // cervena ledka
 DigitalOut ledRed(LED_RED);
