@@ -30,8 +30,7 @@ struct NRF905_packet {
   uint32_t len;
 };
 
-class NRF905
-{
+class NRF905 {
 public:
 
   // konstruktor
@@ -118,6 +117,9 @@ public:
   void attach_CD_interrupt(T *object, void (T::*member)(void)) {
 	  carrier_detect_function_pointer.attach(object, member);
   }
+
+  void process_isr(void);
+
 
 private:  
 
