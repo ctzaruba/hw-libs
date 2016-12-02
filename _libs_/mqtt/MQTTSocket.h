@@ -61,25 +61,27 @@ public:
 		}
 	}
 
-    int connect(char* hostname, int port, int timeout=1000)
-    {
+    int connect(char* hostname, int port, int timeout=1000) {
+
+		int rc;
+
 		if(_netsource == NETSOURCE_ETHERNET){
 			//mysock->set_blocking(false);
 			mysock->set_blocking(true);
 			mysock->set_timeout(timeout);
 
-			int rc;
-
 			// 0 on success, negative error code on failure
 			rc = mysock->connect(hostname, port);
-
 			if(rc==0) connected = 1;
 
 			return rc;
-    	} else if (_netsource == NETSOURCE_WIFI){
+
+		} else if (_netsource == NETSOURCE_WIFI){
+
     		ByzanceLogger::debug("wifisocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
-    		connected = 1;
-    		int rc = 0;
+    		rc = _wifi->connect_mqtt(hostname, port);
+    		if(rc==0) connected = 1;
+
     		return rc;
     	}
 

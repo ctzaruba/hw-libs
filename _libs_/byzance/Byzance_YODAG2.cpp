@@ -177,8 +177,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 */
 
 	Byzance::_wifi->init(ByzanceCore::_fullID, 921600);
-
-	Byzance::_wifi->mqtt_connection((char*)"192.168.65.179", 1881);
 	Byzance::_wifi->run();
 
 	/*
