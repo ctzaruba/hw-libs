@@ -67,14 +67,15 @@ public:
 	static int write(socket_t socket, string data);
 	static int write(socket_t socket, const char* buffer, int len);
 
-	static char command(char* buffer, uint32_t len);
-
 	static uint32_t get_stack_size(void);
 	static uint32_t get_free_stack(void);
 	static uint32_t get_used_stack(void);
 	static uint32_t get_max_stack(void);
    
 protected:
+
+	static int write_ll(socket_t socket, char* buffer, uint32_t len);
+	static char command_read(char* buffer, uint32_t len, uint32_t timeout);
 
 	/*
 	 * Thread pointers
@@ -87,9 +88,14 @@ protected:
 	static Timer *_timer_rx;
 
 	/*
-	 * Timer, se kterym se meri timeout jednotlivych znaku po seriovce
+	 * Timer, se kterym se meri rozestup naposledy odeslanych zprav
 	 */
 	static Timer *_timer_msg;
+
+	/*
+	 * Timer, se kterym se meri timeout odeslanych requestu
+	 */
+	static Timer *_timeout_request;
 
 	/*
 	 * Pomoci FULL_ID Yody se hlasi WIFI do OTA a jako hotspot
@@ -114,7 +120,7 @@ protected:
 	/*
 	 * MAC adresa wifi
 	 */
-	static char*	_mac_address;
+	static char	*_mac_address;
 
 	/*
 	 * Firmware verze wifi

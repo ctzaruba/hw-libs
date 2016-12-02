@@ -26,6 +26,7 @@ deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
 Timer *ESP8266::_timer_rx;
 Timer *ESP8266::_timer_msg;
+Timer *ESP8266::_timeout_request;
 
 bool ESP8266::_wifi_running;
 bool ESP8266::_wifi_connected;
@@ -95,6 +96,9 @@ void ESP8266::init(char* full_id, int baud){
 
 	_timer_msg = new Timer();
 	_timer_msg->start();
+
+	_timeout_request = new Timer();
+	_timeout_request->start();
 
 	_wifi_running	= 0;
 	_wifi_connected	= 0;
@@ -172,13 +176,13 @@ void ESP8266::thread_communication() {
 		// pokusi poslat dotaz na state
 		if(_wifi_running == 0){
 
-			if(_timer_msg->read_ms()>500){
+			if(_timeout_request->read_ms()>500){
 
 				ByzanceLogger::debug("esp: wifi is not ready!!!\n");
 
 				sprintf(cmd_buffer, "STATE");
 				write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-				_timer_msg->reset();
+				_timeout_request->reset();
 			}
 		}
 
@@ -246,6 +250,9 @@ void ESP8266::thread_communication() {
 			//ByzanceLogger::debug("data (odchozi): %s\n", message.data.c_str());
 			#endif
 
+			write_ll(_wifi_outcomming->front().socket, (char*)_wifi_outcomming->front().data.data(), _wifi_outcomming->front().data.size());
+
+			/*
 			// posle do wifiny typ socketu
 			wifi.putc(_wifi_outcomming->front().socket);
 			// posle do wifiny crc
@@ -255,13 +262,13 @@ void ESP8266::thread_communication() {
 			for(i=0; i<_wifi_outcomming->front().data.size(); i++){
 				wifi.putc(_wifi_outcomming->front().data.at(i));
 			}
+			*/
 
 			// vymaze zacatek listu
 			_wifi_outcomming->pop_front();
 
-			// musi byt vetsi nez CHARACTER_TIME_DIFF ve WIFI cipu
-			Thread::wait(20);
-			//wait_ms(100);
+			// vyresetuje odesilaci timer
+			//_timer_msg->reset();
 		}
 
 		/*
@@ -278,81 +285,108 @@ void ESP8266::thread_communication() {
 
 				if(_wifi_incomming->at(i).data.compare("WIFI:CONNECTED") == 0){
 
-					ByzanceLogger::debug("esp: WIFI connected\n");
+					ByzanceLogger::debug("esp: prijato: WIFI connected\n");
 					_wifi_connected = 1;
 
 				} else if(_wifi_incomming->at(i).data.compare("WIFI:DISCONNECTED") == 0){
 
-					ByzanceLogger::debug("esp: WIFI disconnected\n");
+					ByzanceLogger::debug("esp: prijato: WIFI disconnected\n");
 					_wifi_connected = 0;
 
 				} else if(_wifi_incomming->at(i).data.compare("MQTT:CONNECTED") == 0){
 
-					ByzanceLogger::debug("esp: MQTT connected\n");
+					ByzanceLogger::debug("esp: prijato: MQTT connected\n");
 					_mqtt_connected = 1;
 
 				} else if(_wifi_incomming->at(i).data.compare("MQTT:DISCONNECTED") == 0){
 
-					ByzanceLogger::debug("esp: MQTT disconnected\n");
+					ByzanceLogger::debug("esp: prijato: MQTT disconnected\n");
 					_mqtt_connected = 0;
 
 				} else if(_wifi_incomming->at(i).data.compare("FLASH:START") == 0){
 
-					ByzanceLogger::debug("esp: flash start\n");
+					ByzanceLogger::debug("esp: prijato: flash start\n");
 					_wifi_running = 0;
 
 				} else if(_wifi_incomming->at(i).data.compare("FLASH:END") == 0){
 
-					ByzanceLogger::debug("esp: flash end\n");
+					ByzanceLogger::debug("esp: prijato: flash end\n");
 					_wifi_running = 0;
 
 				} else if(_wifi_incomming->at(i).data.substr(0,4).compare("MAC:") == 0){
 
-					ByzanceLogger::debug("esp: MAC adresa = %s\n", _wifi_incomming->at(i).data.substr(4).c_str());
+					ByzanceLogger::debug("esp: prijato: MAC adresa = %s\n", _wifi_incomming->at(i).data.substr(4).c_str());
 
 				} else if(_wifi_incomming->at(i).data.substr(0,5).compare("FIRM:") == 0){
 
-					ByzanceLogger::debug("esp: firmware = %s\n", _wifi_incomming->at(i).data.substr(5).c_str());
+					ByzanceLogger::debug("esp: prijato: firmware = %s\n", _wifi_incomming->at(i).data.substr(5).c_str());
 
 				} else if(_wifi_incomming->at(i).data.substr(0,7).compare("RUNNING") == 0){
 
-					ByzanceLogger::debug("esp: wifi is running!!!\n");
+					ByzanceLogger::debug("esp: prijato: wifi is running!!!\n");
 					_wifi_running = 1;
 
+					sprintf(cmd_buffer, "FULLID:%s", ESP8266::_full_id);
+					write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+					Thread::wait(1000);
+
+					sprintf(cmd_buffer, "HOSTNAME:%s", ESP8266::_mqtt_hostname);
+					write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+					Thread::wait(1000);
+
+					sprintf(cmd_buffer, "PORT:%d", ESP8266::_mqtt_port);
+					write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+					Thread::wait(1000);
+
 					sprintf(cmd_buffer, "INFO");
-					write(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+					write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+					Thread::wait(1000);
+
+					sprintf(cmd_buffer, "START:HTTP");
+					write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+					Thread::wait(1000);
+
+					sprintf(cmd_buffer, "START:MQTT");
+					write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+
+					Thread::wait(1000);
 
 				} else if(_wifi_incomming->at(i).data.substr(0,6).compare("ESPID:") == 0){
 
-					ByzanceLogger::debug("esp: ESP ID = %s\n",  _wifi_incomming->at(i).data.substr(6).c_str());
+					ByzanceLogger::debug("esp: prijato: ESP ID = %s\n",  _wifi_incomming->at(i).data.substr(6).c_str());
 
 				} else if(_wifi_incomming->at(i).data.substr(0,8).compare("FLASHID:") == 0){
 
-					ByzanceLogger::debug("esp: FLASH ID = %s\n",  _wifi_incomming->at(i).data.substr(8).c_str());
+					ByzanceLogger::debug("esp: prijato: FLASH ID = %s\n",  _wifi_incomming->at(i).data.substr(8).c_str());
 
 				} else if(_wifi_incomming->at(i).data.substr(0,10).compare("FLASHSIZE:") == 0){
 
-					ByzanceLogger::debug("esp: FLASH SIZE = %s\n",  _wifi_incomming->at(i).data.substr(10).c_str());
+					ByzanceLogger::debug("esp: prijato: FLASH SIZE = %s\n",  _wifi_incomming->at(i).data.substr(10).c_str());
 
 				} else if(_wifi_incomming->at(i).data.substr(0,11).compare("FLASHSPEED:") == 0){
 
-					ByzanceLogger::debug("esp: flash speed = %s\n", _wifi_incomming->at(i).data.substr(11).c_str());
+					ByzanceLogger::debug("esp: prijato: flash speed = %s\n", _wifi_incomming->at(i).data.substr(11).c_str());
 
 				} else if(_wifi_incomming->at(i).data.substr(0,7).compare("FULLID:") == 0){
 
-					ByzanceLogger::debug("esp: FULL_ID = %s\n", _wifi_incomming->at(i).data.substr(7).c_str());
+					ByzanceLogger::debug("esp: prijato: FULL_ID = %s\n", _wifi_incomming->at(i).data.substr(7).c_str());
 
 				} else if(_wifi_incomming->at(i).data.substr(0,9).compare("HOSTNAME:") == 0){
 
-					ByzanceLogger::debug("esp: hostname = %s\n", _wifi_incomming->at(i).data.substr(9).c_str());
+					ByzanceLogger::debug("esp: prijato: hostname = %s\n", _wifi_incomming->at(i).data.substr(9).c_str());
 
 				} else if(_wifi_incomming->at(i).data.substr(0,5).compare("PORT:") == 0){
 
-					ByzanceLogger::debug("esp: port = %s\n", _wifi_incomming->at(i).data.substr(5).c_str());
+					ByzanceLogger::debug("esp: prijato: port = %s\n", _wifi_incomming->at(i).data.substr(5).c_str());
 
 				} else {
 
-					ByzanceLogger::error("esp: unknown command!!!\n");
+					ByzanceLogger::error("esp: prijato: unknown command!!!\n");
 
 				}
 
@@ -504,10 +538,6 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 
 
 /*
- * TODO: byla by pekna pretizena funkce read a write, ktera by mela parametry char* buffer a size_t len
- */
-
-/*
  * TODO: dokumentace
  * TODO: návratová hodnota
  */
@@ -532,6 +562,11 @@ int ESP8266::write(socket_t socket, string data){
 	return data.size();
 }
 
+/*
+ * TODO: dokumentace
+ * TODO: návratová hodnota
+ */
+// Number of sent bytes on success, negative error code on failure
 int ESP8266::write(socket_t socket, const char* buffer, int len){
 
 	#if DEBGUG_ESP8266
@@ -552,7 +587,39 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
  * TODO: dokumentace
  * TODO: návratová hodnota
  */
-char ESP8266::command(char* buffer, uint32_t len){
+int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
+
+	// pokud od odeslani posledni zpravy uplynulo mene nez
+	if(_timer_msg->read_ms()<50){
+		ByzanceLogger::debug("ESP: odeslani: cekam jeste %d ms\n", 50-_timer_msg->read_ms());
+		Thread::wait(50-_timer_msg->read_ms());
+	} else {
+		ByzanceLogger::debug("ESP: odeslani: necekam\n");
+	}
+
+	uint32_t i = 0;
+
+	// posle do wifiny typ socketu
+	wifi.putc(socket);
+	// CRC
+	wifi.putc(0x00);
+
+	// posle do wifiny data
+	for(i=0; i<len; i++){
+		wifi.putc(buffer[i]);
+	}
+
+	// vyresetuje odesilaci timer
+	_timer_msg->reset();
+
+	return len;
+}
+
+/*
+ * TODO: dokumentace
+ * TODO: návratová hodnota
+ */
+char ESP8266::command_read(char* buffer, uint32_t len, uint32_t timeout){
 
 	// TODO: dodelat rozhrani prikazu na ESP
 
