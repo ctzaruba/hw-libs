@@ -109,11 +109,11 @@ enum BIN_TYPE : uint8_t{
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
 //#define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
-#define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
-#define		NEWPCKTDBG					1	// Debug pro veci okolo neveho pcktu
-#define		SENDER_DBG					1
+#define		PRTCLDBG_CB					0	// Debug vypis pro callbacky protocolu.
+#define		NEWPCKTDBG					0	// Debug pro veci okolo neveho pcktu
+#define		SENDER_DBG					0
 #define		SENDER_DEV_MAN_DBG			0
-#define		PROT_PLUS_DBG				1
+#define		PROT_PLUS_DBG				0
 
 #define		PROT_PLUS_ENUM_ENABLE		0	// Debug pro enuemraci
 #define		PROT_PLUS_BIN_ENABLE		0
