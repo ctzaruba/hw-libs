@@ -49,6 +49,11 @@
     	return _protocol;
     }
 
+
+    WirelessPckt * WirelessProtocol::get_pckt(void){
+    	return _spckt;
+    }
+
 #endif
 
 

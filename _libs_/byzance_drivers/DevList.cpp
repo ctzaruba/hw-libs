@@ -63,11 +63,12 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 	for(uint32_t i = 0; i < DevList::_extmem_device_counter; i++){
 		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
 		// ulozi do vektoru
-		tmp_dev.short_id	= SHORT_ID_DEV_DEF;
-		tmp_dev.saved		= true;
-		tmp_dev.itf 		= ITF_UNKNOWN;
-		tmp_dev.state		= DEV_STATE_UNKNOWN;
-		tmp_dev.timeout_cnt = 0;
+		tmp_dev.short_id		= SHORT_ID_DEV_DEF;
+		tmp_dev.saved			= true;
+		tmp_dev.itf 			= ITF_UNKNOWN;
+		tmp_dev.state			= DEV_STATE_UNKNOWN;
+		tmp_dev.timeout_cnt 	= 0;
+		tmp_dev.activity_cntr 	= 0;
 		DevList::_list->push_back(tmp_dev);
 
 		#if DEVLIST_DEBUG_ENABLE
@@ -236,6 +237,10 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 	if (short_id != NULL){
 		*short_id = tmp_dev.short_id;
 	}
+
+#if DEVLIST_DEBUG_ENABLE
+	ByzanceLogger::info("devlist: end state=0x%0X\n", tmp_dev.state);
+#endif
 	return DEVLIST_OK;
 }
 
@@ -535,6 +540,7 @@ DevList_TypeDef DevList::set_state(const char *full_id, const StateEnum_TypeDef 
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		ByzanceLogger::info("devlist: set_state - full_id_check FAILED (%d)\n", validation);
 		return validation;
 	}
 
@@ -543,9 +549,15 @@ DevList_TypeDef DevList::set_state(const char *full_id, const StateEnum_TypeDef 
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
 			DevList::_list->at(i).state = state;
+#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::info("devlist: set_state=0x%0X\n", state);
+#endif
 			return DEVLIST_OK;
 		}
 	}
+#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::info("devlist: set state: device not found\n", state);
+#endif
 
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
@@ -562,10 +574,12 @@ DevList_TypeDef DevList::set_state(const int16_t short_id, const StateEnum_TypeD
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
 			_list->at(i).state = state;
+#if DEVLIST_DEBUG_ENABLE
+			ByzanceLogger::info("devlist: set_state=0x%0X\n", state);
+#endif
 			return DEVLIST_OK;
 		}
 	}
-
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
@@ -1043,8 +1057,11 @@ char DevList::save_to_extmem(device_item_struct *dev){
 	tmp_dev.state			= DEV_STATE_UNKNOWN;
 	tmp_dev.timeout_cnt 	= 0;
 
+	ByzanceLogger::info("Before save\n");
 	// alokuje do extmem novou polozku devlistu
 	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + DevList::_extmem_device_counter*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+
+	ByzanceLogger::info("Aftersave\n");
 
 	#if DEVLIST_DEBUG_ENABLE
 	ByzanceLogger::info("devlist: device %s saved to extmem\n", dev->full_id);
@@ -1151,6 +1168,7 @@ void DevList::print(void){
 	StateEnum_TypeDef 		temp_state;
 	bool					temp_saved;
 	char 					string_state[25];
+	unsigned char			activity;
 
 
 	ByzanceLogger::log("Device list length = %d\n", DevList::get_list_length());
@@ -1161,6 +1179,7 @@ void DevList::print(void){
 		DevList::get_itf(&temp_it, temp_short_id);
 		DevList::get_state(&temp_state, temp_short_id);
 		DevList::is_saved(&temp_saved, temp_short_id);
+		DevList::get_activity_cntr(&activity, temp_full_id_ptr);
 
 		switch (temp_state) {
 			case DEV_STATE_UNKNOWN:
@@ -1194,14 +1213,15 @@ void DevList::print(void){
 				break;
 		}
 
-		ByzanceLogger::log("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X)\n",
+		ByzanceLogger::log("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X), act_cntr=%d\n",
 				i,
 				temp_short_id,
 				temp_full_id_ptr,
 				temp_it == ITF_RS485 ? "ITF_RS485" : ( temp_it == ITF_NRF ? "ITF_NRF" : "ITF_ERR"),
 				temp_saved,
 				string_state,
-				temp_state);
+				temp_state,
+				activity);
 	}
 #endif
 }

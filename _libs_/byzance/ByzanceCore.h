@@ -2,6 +2,7 @@
 #define _BYZANCE_CORE_H
 
 #include "mbed.h"
+#include "RTOS.h"
 
 #include "ByzanceDebug.h"
 
@@ -41,6 +42,13 @@ typedef enum
 #define BYZANCE_VERSION_MINOR		1
 #define BYZANCE_VERSION_SUBMINOR	2
 
+
+#define SGN_MAIN_BTN				(0x01)
+#define SGN_MAIN_SENDER				(0x02)
+
+#define SGN_SENDER_SPI_ISR_RX			(0x01)
+#define SGN_SENDER_SPI_ISR_TX			(0x02)
+
 class ByzanceDigitalInputRegistration;
 class ByzanceAnalogInputRegistration;
 class ByzanceMessageInputRegistration;
@@ -49,7 +57,6 @@ class ByzanceSerializer;
 class Sender;
 
 class ByzanceCore {
-
 public:
 
 	/*
@@ -76,15 +83,19 @@ public:
     /*
      * LED SYS
      */
-    static PwmOut		*_ledSys;
+  /*  static PwmOut		*_ledSys;
     static uint8_t		_led_sys_speed;
     static float		_led_sys_intensity;
     static bool			_led_sys_direction;
-
+*/
     static char			*_fullID;
 
     // TODO: docasne public, pak to ale bude asi protected
     static Sender		* _sender;
+
+
+
+
 
 protected:
 

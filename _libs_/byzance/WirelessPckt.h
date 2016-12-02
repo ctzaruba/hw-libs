@@ -19,7 +19,7 @@
 
 class WirelessPckt {
 protected:
-	NRF905 						*_nrf905;
+
 	ProtocolBasePckt 			*_pckt_working;
 	ProtocolTimeout 			*_timeout;
 	ProtocolBasePcktBuff 		*_pckt_buffer;
@@ -28,6 +28,7 @@ protected:
 
 
 public:
+	NRF905 						*_nrf905;
 	WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd);
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
 	void 						send_pckt(uint8_t * pcData, uint16_t uiLength);

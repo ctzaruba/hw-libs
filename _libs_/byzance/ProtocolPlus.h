@@ -515,7 +515,8 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 				if(((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_4){
 					PROT_PLUS("[PLUS] Volam callback new_device_found: %s\n", (char *) enum_data.full_id);
-					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id , DEV_STATE_ENUMERATED);				// Aktualizovat stav zarizeni.
+					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id, DEV_STATE_ENUMERATED);				// Aktualizovat stav zarizeni.
+					DevList::set_activity_cntr((char *) enum_data.full_id, 0);
 
 					_sender_callback_new_device_found.call((char *)enum_data.full_id);
 					plus_state = PLUS_STATE_READY;
@@ -524,6 +525,8 @@ public:
 				} else if((((EnumerationStructTypeDef *)loc->item.data)->item.step == ID_EXCHANGE_STEP_2) && (enum_state == ENUM_STATE_FINISHED)){
 					PROT_PLUS("[YODA] >>> ENUMERACE ZAKAZANA - tx finished callback\n");
 					DevList::set_state(((EnumerationStructTypeDef *)loc->item.data)->item.short_id, DEV_STATE_DISCONNECTED);
+					DevList::set_activity_cntr((char *) enum_data.full_id, 0);
+
 					plus_state = PLUS_STATE_READY;
 				// Yoda odeslal jsem prikaz pro opakovanou enumeraci. Prikaz odeslan, zde zpracovani:
 				} else if(((EnumerationStructTypeDef *)loc->item.data)->item.type == ENUM_PCKT_TYPE_REPEAT_UNICAST){
@@ -846,7 +849,7 @@ public:
 				_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 				break;
 			default:
-				PROT_PLUS_ALL("[ENUM] ERROR - unknown type: %d\n\n", incomming_data->item.step);
+				PROT_PLUS_ALL("[ENUM] ERROR - unknown type: %d\n\n", incomming_data->item.type);
 		}
 	}
 

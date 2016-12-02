@@ -18,6 +18,9 @@
 
 #include "nrf905_mbed.h"
 #include "mbed.h"
+#include "ByzanceLogger.h"
+#include "Sender.h"
+
 
 /**
  * @brief
@@ -83,6 +86,7 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 
 }
 
+
 /**
  * @brief
  * @param
@@ -91,16 +95,16 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 void NRF905::read_config(uint8_t *conf_buf) {
 	NRF905_Cmd_TypeDef cmd = NRF905_RC;
 
-	nrf_spi->wait_for_free();
+	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
 	for (int i = 0; i < 10; i++) {
-		conf_buf[i] = nrf_spi->write(0x00);
+		conf_buf[i] =nrf_spi->write(0x00);
 	}
 
 	nrf_csn = 1;
-	nrf_spi->unlock();
+	nrf_spi->_mutex.unlock();
 }
 
 /**
@@ -111,7 +115,7 @@ void NRF905::read_config(uint8_t *conf_buf) {
 void NRF905::write_config(uint8_t *conf_buf) {
 	NRF905_Cmd_TypeDef cmd = NRF905_WC;
 
-	nrf_spi->wait_for_free();
+	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
@@ -120,7 +124,7 @@ void NRF905::write_config(uint8_t *conf_buf) {
 	}
 
 	nrf_csn = 1;
-	nrf_spi->unlock();
+	nrf_spi->_mutex.unlock();
 }
 
 /**
@@ -129,8 +133,9 @@ void NRF905::write_config(uint8_t *conf_buf) {
  * @retval None
  */
 void NRF905::write_default_config(void) {
+
 #if defined(TARGET_BYZANCE_YODAG2)
-	uint8_t default_config[10] = { 0x6C,					// channel
+	const uint8_t default_config[10] = { 0x6C,					// channel
 			0x0C,					// paPwr +10 dBm
 			0x44,					// TxAfw+RxAfw = 4
 			0x20, 0x20,				// TxPw + RxPw = 32
@@ -140,7 +145,7 @@ void NRF905::write_default_config(void) {
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	uint8_t default_config[10] = {
+	const uint8_t default_config[10] = {
 		0x6C,					// channel
 		0x0C,// paPwr +10 dBm
 		0x44,// TxAfw+RxAfw = 4
@@ -152,7 +157,7 @@ void NRF905::write_default_config(void) {
 
 	NRF905_Cmd_TypeDef cmd = NRF905_WC;
 
-	nrf_spi->wait_for_free();
+	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
@@ -161,7 +166,7 @@ void NRF905::write_default_config(void) {
 	}
 
 	nrf_csn = 1;
-	nrf_spi->unlock();
+	nrf_spi->_mutex.unlock();
 }
 
 /**
@@ -205,6 +210,8 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 	NRF905_Cmd_TypeDef cmd;
 	uint8_t i;
 
+	nrf_spi->_mutex.lock(osWaitForever);
+
 	// přepne do režimu TX
 	// funkce už má v sobě ochranu, že čip nepřepíná, pokud už v tomto režimu je
 	// přepnutí trvá 650 mikrosekund
@@ -213,7 +220,6 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 	// pošle čipu příkaz o tom, že se bude odesílat packet
 	cmd = NRF905_WTP;
 
-	nrf_spi->wait_for_free();
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
@@ -227,14 +233,12 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 	}
 
 	nrf_csn = 1;
-	nrf_spi->unlock();
 
 	// tu musí být nějaký wait, aby SS stihl skočit do HIGH a zase do LOW
 	wait_us(10);
 
 	// zapíše do čipu adresu, kam se bude packet posílat
 	cmd = NRF905_WTA;
-	nrf_spi->wait_for_free();
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
@@ -242,11 +246,10 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 	nrf_spi->write(addr);
 
 	/*for (i = 0; i < 4; i++){
-	 nrf_spi->write((int)((uint8_t)&addr)[i]);
+	nrf_spi->write((int)((uint8_t)&addr)[i]);
 	 }*/
 
 	nrf_csn = 1;
-	nrf_spi->unlock();
 
 	// Set TRX_CE high, start Tx data transmission, CE pulse
 	nrf_txe = 1;
@@ -255,11 +258,28 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 	// při posílání se čeká, dokud jsou data kompletně odeslána
 	nrf_ce = 0;
 	//nrf_txe = 1;
+
+
+	// Bud budu cekat primo pres ISR na flag, nebo pouziju isgnal (zakomentovano)
 	while (NRF905_sent != 1);
 	NRF905_sent = 0;
 
-	set_rx();
+	/*
+	// Pockam na dany signal.
+	osEvent evt = Thread::signal_wait(SGN_SENDER_SPI_ISR_TX, 20);
 
+	ByzanceLogger::debug("TX wait=%d\n", evt.status);
+	// Obsluha vyzvedavani dat pres SPI z bezdratu.
+	if (evt.value.signals & SGN_SENDER_SPI_ISR_TX){
+		ByzanceLogger::debug("TX isr\n");
+		//process_isr();
+		//Thread::wait(2);
+		//continue;
+		NRF905_sent = 1;
+	}*/
+
+	set_rx();
+	nrf_spi->_mutex.unlock();
 	return 0;
 }
 
@@ -275,7 +295,7 @@ uint8_t NRF905::rx_packet(uint8_t *buff, uint32_t *len) {
 	uint8_t i = 0;
 	uint32_t msglen = 0;
 
-	nrf_spi->wait_for_free();
+	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_ce = 0;
 	nrf_csn = 0;
 
@@ -296,8 +316,7 @@ uint8_t NRF905::rx_packet(uint8_t *buff, uint32_t *len) {
 
 	nrf_csn = 1;
 	nrf_ce = 1;
-	nrf_spi->unlock();
-
+	nrf_spi->_mutex.unlock();
 	return 0;
 
 }
@@ -361,6 +380,7 @@ void NRF905::config_GetAutoRetran(uint8_t *autoRetran) {
  * @retval None
  */
 void NRF905::config_SetAutoRetran(uint8_t autoRetran) {
+	// return;		// todo REMOVE LINE
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
@@ -498,6 +518,8 @@ void NRF905::config_SetHfreqPll(uint8_t hfreqPll) {
  * @retval None
  */
 void NRF905::config_GetTxAfw(uint8_t *txAfw) {
+	// return;		// todo REMOVE LINE
+
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
@@ -894,30 +916,45 @@ void NRF905::config_SetUpClkFreq(uint8_t upClkFreq) {
 	write_config(tmpconf);
 }
 
+
+
 /**
+ * Vyzvedne datovy packet z bezdratoveho cipu. Fce je volana obsluhujicim vlaknem na zaklade signalu.
+ * U nas v RTOS neni bezpecne volat osbluhu SPI v ISR.
+ */
+void NRF905::process_isr(void){
+	//ByzanceLogger::info("process_isr - %p\n", osThreadGetId());
+	NRF905_packet p;
+	uint32_t len = 32;
+	p.len = len;
+
+	rx_packet((uint8_t*) p.data, &len);
+
+	data_ready_function_pointer.call(p);
+}
+
+
+
+/**
+ * Zpracuje interrpit od data redy bezdratoveho cipu a generuje signal pro obsluhujici thread.
+ * Sahat primo na SPI v ISR v multithread prostredi je nevalidni.
+ *
  * @brief
  * @param	None
  * @retval	None
  */
 void NRF905::dr_interrupt(void) {
-
-	// pokud je čip v režimu příjmu, zavolá se při Data Ready interruptu připojený callback
+	 // pokud je čip v režimu příjmu, zavolá se při Data Ready interruptu připojený callback
 	if (NRF905_status == NRF905_RX) {
-		NRF905_packet p;
-		uint32_t len = 32;
-		p.len = len;
-
-		rx_packet((uint8_t*) p.data, &len);
-
-		data_ready_function_pointer.call(p);
-
+		//ByzanceLogger::info("NRF set signal - %p\n", osThreadGetId());
+		osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_RX);
 	}
 
 	// pokud je čip v režimu vysílání, čeká se na Data Ready interrupt - terpve potom jsou data odeslána
 	else if (NRF905_status == NRF905_TX) {
 		NRF905_sent = 1;
+		//osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_TX);
 	}
-
 }
 
 /**

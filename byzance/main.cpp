@@ -10,15 +10,19 @@
 #include "Sender.h"
 
 
-InterruptIn button(USER_BUTTON);
-Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
+InterruptIn 						button(USER_BUTTON);
+Serial 								pc(SERIAL_TX, SERIAL_RX); // tx, rx
+char								txt[25];
 
-bool							button_clicked = 0;
-char							buffer[100];
-uint8_t                    		pucData[700];
-volatile uint8_t            	ucButton;
+osThreadId 							main_thread_id;
 
-#define MEMORY_STATISTICS 		0
+
+
+
+
+#define MEMORY_STATISTICS 			0
+
+#define THREAD_DEBUG 				0
 
 /* Vygeneruje testovaci data
 * @param pucData
@@ -31,32 +35,30 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 }
 
 
+
 void ButtonExecute(){
-	uint32_t uiLen = 20;
-	message_struct msg;
-	static uint8_t cislo = 0;
-
-	pc.printf((const char*)"Rozsvitim: %d\n", cislo);
-
 	LedModule::set(LED_ID_RED, 1);
 	wait_ms(250);
 
 
 	if(button.read() == 1){
 		pc.printf((const char*)"Button pressed - LONG.\n\r");
-
-		msg.topic.assign("001200224247430E20363439/command_in/system/ping");
-		msg.payload.assign("{\"messageId\"      : \"SOME ID jednicka\" }");
-		ByzanceCore::_sender->send_msg(&msg);
-
-		Thread::wait(200);
-		msg.topic.assign("001300244247430E20363439/command_in/system/ping");
-		msg.payload.assign("{\"messageId\"      : \"SOME ID dvojka\" }");
-		ByzanceCore::_sender->send_msg(&msg);
+		ByzanceCore::_sender->force_enum(SHORT_ID_BROADCAST);
 
 	}else{
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
+		/*bool pom = Byzance::_spi->is_locked() == BYZ_SPI_BUSY;
+		pc.printf("ISR A: %s\n", pom ? "busy" : "free");
+		if(pom){
+			Byzance::_spi->unlock();
+		}else{
 
+			if(Byzance::_spi->take_lock() == BYZ_SPI_BUSY){
+				pc.printf("ISR: nepovedlo se zamknout");
+			}
+		}
+		pom = Byzance::_spi->is_locked() == BYZ_SPI_BUSY;
+		pc.printf("ISR B: %s\n", pom ? "busy" : "free");*/
 
 		pc.printf("-------------\n");
 		DevList::print();
@@ -67,14 +69,15 @@ void ButtonExecute(){
 
     pc.printf((const char*)"Button exit.\n\r");
     LedModule::set(LED_ID_RED, 0);
-	button_clicked = 1;
 }
 
 
 
 void ButtonFunCall(void){
-    ucButton= 1;
+	osSignalSet(main_thread_id, SGN_MAIN_BTN);	// Vola se s ID obsluhujiciho threadu a ciselm signalu.
 }
+
+
 
 
 int main(int argc, char* argv[]){
@@ -82,10 +85,14 @@ int main(int argc, char* argv[]){
 	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
 
+	main_thread_id = osThreadGetId();
+
+
     pc.baud(921600);
 
     BYZANCE_UNUSED_ARG(argc);
     BYZANCE_UNUSED_ARG(argv);
+
 
 
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
@@ -104,33 +111,49 @@ int main(int argc, char* argv[]){
     // tak se resetne procesor a zkusí to znovu
     Byzance::connect();
 
+    Byzance::_wd->caused_reset(txt);
+    pc.printf("Reset caused by: %s\n", txt);
+
+
 	pc.printf("Connect passed\n");
 
     button.rise(&ButtonFunCall);
     //button.mode(PullUp);
 
+#if THREAD_DEBUG
+    pc.printf("THREADS:\n");
+	pc.printf("main_thread_id =     %p\n", main_thread_id);
+	//pc.printf("_thread_sender_id =  %p\n", (osThreadId)ByzanceCore::_sender->_thread_sender->gettid());
+	pc.printf("_thread_sender_id =  %p\n", (osThreadId)ByzanceCore::_sender->get_my_id());
+    pc.printf("Main thread acces test: %p, %p, ID=%p\n", main_thread_id, Thread::gettid(),  Sender::_thread_sender->gettid());
+#endif
 
     while(true) {
-
-		#if MEMORY_STATISTICS
-    	pc.printf("********************************************\n");
-    	pc.printf("stack size = %d\n", Byzance::_mqttThread->stack_size());
-    	pc.printf("free stack = %d\n", Byzance::_mqttThread->free_stack());
-    	pc.printf("used stack = %d\n", Byzance::_mqttThread->used_stack());
-    	pc.printf("max stack = %d\n", Byzance::_mqttThread->max_stack());
-    	pc.printf("********************************************\n");
-		#endif
+    	// Cekej na jakoliv signal.
+    	osEvent evt = Thread::signal_wait(0, 2000);
 
 
 
-        if(ucButton == 1){
-            ButtonExecute();
-            ucButton = 0;
+        if (evt.value.signals & SGN_MAIN_BTN)  {
+        	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
+        	 ButtonExecute();
         }
-    	// bez nejakeho Thread::wait to zatim nefunguje,
-    	// protoze main vlakno (asi) zabere 100% vykonu procesoru
-    	// a nedostane se na byzance knihovnu
-    	// mozna by stacilo main vlaknu snizit prioritu a zvysit prioritu vlaknum v byzance knihovne
-        Thread::wait(500);
+#if THREAD_DEBUG
+        else if (evt.value.signals & SGN_MAIN_SENDER)  {
+        	pc.printf("[SIGNAL] SGN_MAIN_SENDER\n");
+        }
+
+        pc.printf("%s\n", Byzance::_spi->is_locked() == BYZ_SPI_BUSY ? "busy" : "free");
+#endif
+
+
+#if MEMORY_STATISTICS
+		pc.printf("********************************************\n");
+		pc.printf("stack size = %d\n", Byzance::_mqttThread->stack_size());
+		pc.printf("free stack = %d\n", Byzance::_mqttThread->free_stack());
+		pc.printf("used stack = %d\n", Byzance::_mqttThread->used_stack());
+		pc.printf("max stack = %d\n", Byzance::_mqttThread->max_stack());
+		pc.printf("********************************************\n");
+#endif
     }
 }

@@ -1,14 +1,12 @@
 #include "ByzanceSpi.h"
 #include "RTOS.h"
 
-extern Serial pc;
-
 
 ByzanceSpi::ByzanceSpi(PinName mosi, PinName miso, PinName sck) : SPI(mosi, miso, sck){
-	_lock = false;
+//	_lock = false;
 };
 
-
+/*
 ByzSpiEnum_TypeDef ByzanceSpi::take_lock(void){
 	// Je to obsazene? Ano..
 	if(_lock){
@@ -38,6 +36,10 @@ ByzSpiEnum_TypeDef ByzanceSpi::is_locked(void){
 	}else{
 		return BYZ_SPI_FREE;
 	}
-}
+}*/
 
+/*
+int ByzanceSpi::write(int data){
+	return SPI::write(data);
+}*/
 
