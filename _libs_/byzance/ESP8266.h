@@ -24,7 +24,6 @@ typedef enum
 
 struct wifimsg_struct {
 	socket_t socket;
-	uint8_t crc;
 	string data;
 };
 
@@ -33,7 +32,7 @@ class ESP8266{
 public:
 
 	static void	init(char* full_id, int baud=115200);
-	static void mqtt_connection(char* hostname, int port);
+	static int connect_mqtt(char* hostname, int port);
 
 	static char* get_mac(void);
 	static char* get_firmware(void);
@@ -67,10 +66,15 @@ public:
 	static int write(socket_t socket, string data);
 	static int write(socket_t socket, const char* buffer, int len);
 
-	static uint32_t get_stack_size(void);
-	static uint32_t get_free_stack(void);
-	static uint32_t get_used_stack(void);
-	static uint32_t get_max_stack(void);
+	static uint32_t get_stack_size_communication(void);
+	static uint32_t get_free_stack_communication(void);
+	static uint32_t get_used_stack_communication(void);
+	static uint32_t get_max_stack_communication(void);
+
+	static uint32_t get_stack_size_logic(void);
+	static uint32_t get_free_stack_logic(void);
+	static uint32_t get_used_stack_logic(void);
+	static uint32_t get_max_stack_logic(void);
    
 protected:
 
@@ -81,6 +85,7 @@ protected:
 	 * Thread pointers
 	 */
 	static Thread	*_thread_communication;
+	static Thread	*_thread_logic;
 
 	/*
 	 * Timer, se kterym se meri timeout jednotlivych znaku po seriovce
@@ -106,11 +111,13 @@ protected:
 	 * Kam se bude připojovat MQTT socket v ESP
 	 */
 	static char *_mqtt_hostname;
+	static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * MQTT port
 	 */
 	static int 	 _mqtt_port;
+	static bool  _mqtt_port_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * pridelena IP adresa HTTP servereu
@@ -130,7 +137,11 @@ protected:
 	/*
 	 * Thread functions
 	 */
+	// toto vlakno zajistuje wifi komunikaci
 	static void thread_communication();
+
+	// toto vlakno zajistuje wifi logiku
+	static void thread_logic();
 
 	static void wifi_received_char();
 
@@ -143,7 +154,10 @@ protected:
 	// ESP je pripojeno k wifine
 	static bool _wifi_connected;
 
-	// MQTT socket uvnitr ESP je napojen na MQTT broker
+	// zapnul jsem MQTT
+	static bool _mqtt_enabled;
+
+	// MQTT socket uvnitr ESP je napojen na MQTT broker (skutecny stav)
 	static bool _mqtt_connected;
 
 	// na ESP bezi nebo nebezi HTTP server
