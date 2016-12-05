@@ -779,7 +779,7 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
  */
 char ByzanceClient::send_yoda_message(message_struct* ms){
 	char rc;
-	rc = ByzanceClient::_buffer_yoda_outcomming->add_message(ms);;
+	rc = ByzanceClient::_buffer_yoda_outcomming->add_message(ms);
 	return rc;
 }
 
@@ -791,7 +791,7 @@ char ByzanceClient::send_yoda_message(message_struct* ms){
  */
 char ByzanceClient::send_device_message(message_struct* ms){
 	char rc;
-	rc = ByzanceClient::_buffer_device_outcomming->add_message(ms);;
+	rc = ByzanceClient::_buffer_device_outcomming->add_message(ms);
 	return rc;
 }
 
