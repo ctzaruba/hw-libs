@@ -102,14 +102,13 @@ class ByzanceClient {
 	     */
 	    static Thread *_thread_connection;
 
-		static char *_normal_broker_hostname;
-		static int	_normal_broker_port;
-		static char *_backup_broker_hostname;
-		static int	_backup_broker_port;
-		static char *_normal_broker_username;
-		static char *_normal_broker_password;
-		static char *_backup_broker_username;
-		static char *_backup_broker_password;
+	    /*
+	     * Broker informations
+	     */
+		static char *_broker_hostname;
+		static int	_broker_port;
+		static char *_broker_username;
+		static char *_broker_password;
 
 	    static char *_macAddress;
 		static ExtMem *_extmem;

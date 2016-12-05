@@ -213,22 +213,6 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 	/*****************************************************
 	 *
-	 *     TOPIC WIFI_USERNAME
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wifi_username") == 0) {
-
-		string buffer;
-		buffer = json_data_incomming.get("value").get<string>();
-
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, (char*)buffer.c_str(), EXTMEM_SIZEOF_WIFI_USERNAME);
-
-		json_object_outcomming["value"] = picojson::value(buffer);
-
-		return ERROR_CODE_OK;
-
-	/*****************************************************
-	 *
 	 *     TOPIC WIFI_PASSWORD
 	 *
 	 *****************************************************/
