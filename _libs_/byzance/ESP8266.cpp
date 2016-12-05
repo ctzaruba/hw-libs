@@ -567,12 +567,15 @@ void ESP8266::thread_communication() {
 
 				if(crc_received!=crc_expected) {
 					ByzanceLogger::debug("esp: prichozi data zahozena kvuli CRC\n", crc_received, crc_expected);
-					break;
+				} else {
+					//ByzanceLogger::debug("esp: budeme pridavat\n");
+
+					incomming_mutex.lock();
+					_wifi_incomming->push_back(message);
+					incomming_mutex.unlock();
 				}
 
-				incomming_mutex.lock();
-				_wifi_incomming->push_back(message);
-				incomming_mutex.unlock();
+
 			}
 
 			rx_tmp.clear();
