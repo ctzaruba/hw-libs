@@ -706,10 +706,6 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<li>wifi_ssid=";
 			html_out+=_buffer;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, _buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
-			html_out+="<li>wifi_username=";
-			html_out+=_buffer;
-			html_out+="</li>\n";
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, _buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 			html_out+="<li>wifi_password=";
 			html_out+=_buffer;
@@ -917,11 +913,6 @@ void YodaG2HttpServer::thread_http() {
 
 			html_out+="<input type=\"text\" name=\"wifi_ssid\" value=\"";
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, _buffer, EXTMEM_SIZEOF_WIFI_SSID);
-			html_out+=_buffer;
-			html_out+="\"><br>";
-
-			html_out+="<input type=\"text\" name=\"wifi_user\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, _buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 

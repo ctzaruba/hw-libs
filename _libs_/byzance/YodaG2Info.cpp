@@ -265,25 +265,6 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	/*****************************************************
 	 *
-	 *     TOPIC WIFI_USERNAME
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wifi_username") == 0) {
-
-		ByzanceLogger::info("info: wifi_username\n");
-
-		char buffer[EXTMEM_SIZEOF_WIFI_USERNAME];
-
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, buffer, EXTMEM_SIZEOF_WIFI_USERNAME);
-
-		ByzanceLogger::info("settings: wifi_username = %s\n", buffer);
-
-		json_object_outcomming["username"] = picojson::value(buffer);
-
-		return ERROR_CODE_OK;
-
-	/*****************************************************
-	 *
 	 *     TOPIC WIFI_PASSWORD
 	 *
 	 *****************************************************/
@@ -291,7 +272,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		ByzanceLogger::info("info: wifi_password\n");
 
-		char buffer[EXTMEM_SIZEOF_WIFI_USERNAME];
+		char buffer[EXTMEM_SIZEOF_WIFI_PASSWORD];
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 
