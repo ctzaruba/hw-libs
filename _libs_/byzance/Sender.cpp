@@ -179,7 +179,7 @@ void Sender::run(void){
 		}
 		k++;
 
-
+#ifdef ZKOMPILUJ_ME
 		extern osThreadId main_thread_id;
 		static uint32_t devka = 0;
 		if ((devka % 5000) == 0){
@@ -195,8 +195,10 @@ void Sender::run(void){
 			devka = 0;
 		}
 		devka++;
+#endif
 	}
 }
+
 
 // todo rozlisovat device drat/bezdrat a ne slepe vsechno posilat
 // chjci to vubec na device?
