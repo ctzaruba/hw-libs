@@ -96,7 +96,6 @@ enum OverflowCodes {
 };
 
 
-
 // Typy prenasenych binarek.
 enum BIN_TYPE : uint8_t{
 	BIN_TYPE_BOOT = 0,
@@ -113,6 +112,7 @@ enum BIN_TYPE : uint8_t{
 #define		NEWPCKTDBG					1	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					1
 #define		SENDER_DEV_MAN_DBG			0
+#define		SENDER_RADIO_MAN_DBG		1
 #define		PROT_PLUS_DBG				1
 
 #define		PROT_PLUS_ENUM_ENABLE		0	// Debug pro enuemraci
@@ -166,6 +166,17 @@ extern Serial pc;
 	#define			SENDER_DEV_MAN(...);	{}
 #endif
 #define			SENDER_DEV_MAN_ALL(...);		pc.printf(__VA_ARGS__);
+
+
+#if SENDER_RADIO_MAN_DBG
+	//#define			SENDER_DEV_MAN(...);	ByzanceLogger::log(__VA_ARGS__);
+	#define			SENDER_RADIO_MAN_(...);		pc.printf(__VA_ARGS__);
+
+#else
+	#define			SENDER_RADIO_MAN_(...);	{}
+#endif
+#define				SENDER_RADIO_MAN__ALL(...);		pc.printf(__VA_ARGS__);
+
 
 
 
