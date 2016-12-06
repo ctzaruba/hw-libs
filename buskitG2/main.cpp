@@ -38,30 +38,23 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 
 void ButtonExecute(void){
-	uint16_t len = 200;
-	uint8_t data[len];
-	message_struct msg;
-	static uint8_t cislo = 0;
+	uint8_t data[20];
 
-	pc.printf((const char*)"Rozsvitim: %d\n", cislo);
-
+	pc.printf((const char*)"Rozsvitim\n");
 	LedModule::set(LED_ID_RED, 1);
 	wait_ms(250);
 
+	ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(0xe7e7e857);
+	wait_ms(1);
+	ByzanceCore::_sender->_plus_nrf->send_beacon(0xABCD, 1);
 
-	msg.topic.append(ByzanceCore::_fullID);
-	msg.topic.append("/TopicName/OdDevice");
-	//msg.payload = "payload poslany z device";
 
-	CreateDummyData(data, len);
-	data[(uint16_t)(len/2)] = 0;
-
-	msg.payload.assign((char *)data, len);
-	ByzanceCore::_sender->send_msg(&msg);
 
     pc.printf((const char*)"Button exit.\n\r");
     LedModule::set(LED_ID_RED, 0);
 }
+
+
 
 
 void user_init(void){
@@ -69,7 +62,7 @@ void user_init(void){
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
-    pc.baud(921600);
+    pc.baud(460800);
 
     pc.printf("Welcome to DEVICE (%s).\n\n", __TIME__);
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
@@ -86,8 +79,12 @@ void ButtonFunCall(void){
 }
 
 
+
+
 int main(int argc, char* argv[]){
 	BYZANCE_UNUSED_ARG(argv);	BYZANCE_UNUSED_ARG(argc);
+
+	main_thread_id = osThreadGetId();
 
 	user_init();
 
@@ -97,15 +94,16 @@ int main(int argc, char* argv[]){
     button.rise(&ButtonFunCall);
     //button.mode(PullUp);
 
+
 	while(true){
     	// Cekej na jakoliv signal.
     	osEvent evt = Thread::signal_wait(0, 2000);
-
 
         if (evt.value.signals & SGN_MAIN_BTN)  {
         	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
         	 ButtonExecute();
         }
+
 
 #if THREAD_DEBUG
         else if (evt.value.signals & SGN_MAIN_SENDER)  {
