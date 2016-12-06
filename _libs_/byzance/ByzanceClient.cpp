@@ -415,9 +415,7 @@ void ByzanceClient::thread_connection() {
 				ByzanceLogger::debug("client_socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 				#endif
 			}
-
     	}
-
     }
 }
 

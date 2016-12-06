@@ -12,7 +12,7 @@
 #include <deque>
 
 // todo: vyhodit nekam do definici
-#define DEBUG_ESP8266 0
+#define DEBUG_ESP8266 1
 
 typedef enum
 {
@@ -116,8 +116,8 @@ protected:
 	/*
 	 * MQTT port
 	 */
-	static int 	 _mqtt_port;
-	static bool  _mqtt_port_valid; // jestli je to skutecne nastaveno v ESP
+	static uint32_t	_mqtt_port;
+	static bool		_mqtt_port_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * pridelena IP adresa HTTP servereu
@@ -132,7 +132,9 @@ protected:
 	/*
 	 * Firmware verze wifi
 	 */
-	static char*	_firmware;
+	static char* _firmware;
+
+	static uint16_t _msg_counter;
 
 	/*
 	 * Thread functions
