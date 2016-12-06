@@ -20,7 +20,7 @@
 #define		SENDER_TIMEOUT_LIMIT			(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
-#define		DEV_MAN_POWER_UP_TIME			(25000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+#define		DEV_MAN_POWER_UP_TIME			(2000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
 
 
 #define 	RADIO_MONITOR_ATTEMPT			(10)
@@ -60,6 +60,7 @@ struct {
 	uint8_t 					addr_cntr = 0;			// Pocitadlo projitych adres.
 	uint8_t 					send_cntr;				// Kolikrat jsem beacon vyslal.
 	RADIO_MAN_STATES			state;					// Stav radio manageru.
+	uint32_t 					addr_temp;				// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
 } typedef RadioControlStructTypeDef;
 
 

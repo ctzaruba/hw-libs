@@ -43,7 +43,7 @@
 
 
 #define RADIO_NRF_ADDRESS_SERVICE			((uint32_t)0xE7E7E7E7)					// Vychozi adresa pro vysilani na bezdratu.
-#define	RADIO_NRF_ADDRESS_START				(RADIO_NRF_ADDRESS_SERVICE + 0x70)		// Od teto adresy yoda zacina hledat volnou adresu.
+//#define	RADIO_NRF_ADDRESS_START				(RADIO_NRF_ADDRESS_SERVICE + 0x70)		// Od teto adresy yoda zacina hledat volnou adresu.
 #define RADIO_NRF_BEACCON_CNTR				((uint32_t)3)							// Kolikrat za sebou chci poslat beacon s novou adresou.
 
 
@@ -731,34 +731,7 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 		//_bus->get_pckt()->_nrf905->reset();
 
 		PROT_PLUS_ALL("[BEACON] Prechazim na adresu %p.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address);
-		Thread::wait(100);
 	}
-
-
-	/*if (index_cntr ((BeaconStructTypeDef *)rx_data->item.data)->item.index){
-		index_cntr = ((BeaconStructTypeDef *)rx_data->item.data)->item.index;
-		PROT_PLUS_ALL("[BEACON] Adresa ulozena\n");
-	}else{
-
-		PROT_PLUS_ALL("[BEACON] Nesedi: 0x%08X - 0x%08X\n", index_cntr, ((BeaconStructTypeDef *)rx_data->item.data)->item.index);
-	}
-
-	if(index_cntr == 2){
-		// Zmenim si adresu.
-		//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
-
-
-		_bus->get_pckt()->_nrf905->config_SetRxAddress(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
-
-		_bus->get_base()->set_my_radio_address(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
-		index_cntr = 0;
-
-		PROT_PLUS_ALL("[BEACON] Prechazim na adresu %p.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address);
-
-	}*/
-
-
-
 	plus_state = PLUS_STATE_READY;
 #endif
 }

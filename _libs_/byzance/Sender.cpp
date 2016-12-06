@@ -4,7 +4,7 @@
 
 Thread *Sender::_thread_sender;
 
-uint32_t temp_add;
+
 
 
 Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
@@ -15,7 +15,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 #if defined(TARGET_BYZANCE_YODAG2)
 	_sender_timer.start();					// Pustim si Timer pro tuto vrstvu.
 	_my_id.my_short_id = SHORT_ID_YODA;
-	_my_id.radio_address = RADIO_NRF_ADDRESS_START;
+	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 	_bin_last_interface = ITF_UNKNOWN;
 	_bus_de = new DigitalIn(Y02);			// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
@@ -138,7 +138,7 @@ void Sender::run(void){
 
 	while(true){
 #if defined(TARGET_BYZANCE_YODAG2)
-		// Rizeni vyberu HW adresu bezdratoveho cipu
+		// Rizeni vyberu HW adresy bezdratoveho cipu.
 		radio_control_manager();
 
 		// Obsluha operaci nad DevListem
@@ -347,12 +347,17 @@ int16_t Sender::get_my_short_id(void){
 				_radio_man.scan_cntr = 0;
 				_radio_man.addr_cntr = 0;
 				_radio_man.send_cntr = 0;
+
+				// Zakladni adresa je generovana podle MAC. Nemelo by se stat, ze budu mit dve duplicitni adresy.
+				uint64_t mac;
+				get_mac_address(&mac);
+				_my_id.radio_address = (uint32_t)(mac & (uint64_t)0xFFFFFFFF);	// Beru psodnich 32b
 				break;
 
 			case RADIO_MAN_SEARCHING:
-				// Projizdim do maximalniho poctu adress
+				// Projizdim do maximalniho poctu adress - teoreticy by mela stacit prave jedna iterace.
 				if(_radio_man.addr_cntr < RADIO_MONITOR_ADDRESSES){
-					// Kazdo uadresu scanuju N casovych dilu.
+					// Kazdou adresu scanuju N casovych dilu.
 					if(_radio_man.scan_cntr < RADIO_MONITOR_ATTEMPT){
 						if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 1000 * _radio_man.scan_cntr)){
 							SENDER("[%d]=%d\n", _radio_man.scan_cntr, ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr());
@@ -381,10 +386,10 @@ int16_t Sender::get_my_short_id(void){
 						}
 					}else{
 						// Dobehl jsem az sem, byl splnen limit na prichizo pckty. Tuto adresu si encham.
-						SENDER("Sender::run - radio - vybrana adresa %p (cntr=%d)\n", (void*) _my_id.radio_address, ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr());
+						SENDER("Sender::run - radio - vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr());
 						_radio_man.addr_cntr = RADIO_MONITOR_ADDRESSES;	// Ukoncim skenovani dalsich adres.
 
-						temp_add = _my_id.radio_address;
+						_radio_man.addr_temp = _my_id.radio_address;
 						_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 
 
@@ -399,9 +404,9 @@ int16_t Sender::get_my_short_id(void){
 
 					// Vysilam to na service adresu
 					//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-					SENDER("Sender::run - radio - temp = %p, my = %p\n", (void *) temp_add, (void *)_my_id.radio_address);
+					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X\n", (void *) _radio_man.addr_temp, (void *)_my_id.radio_address);
 					// Do payloadu vlozim adresu, na ktere se chci nove bavit.
-					ByzanceCore::_sender->_plus_nrf->send_beacon(temp_add, _radio_man.send_cntr);
+					ByzanceCore::_sender->_plus_nrf->send_beacon(_radio_man.addr_temp, _radio_man.send_cntr);
 					_radio_man.seeking_start_time = _sender_timer.read_ms();
 					_radio_man.send_cntr++;
 				}
@@ -409,10 +414,10 @@ int16_t Sender::get_my_short_id(void){
 					// Prepnu se na novou adresu
 					//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
 
-					SENDER("Sender::run - radio - temp = %p, my = %p - FINISHED\n", (void *) temp_add, (void *)_my_id.radio_address);
+					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X - FINISHED\n", (void *) _radio_man.addr_temp, (void *)_my_id.radio_address);
 
 					// Zmenim si adresu pro vysilani.
-					_my_id.radio_address = temp_add;
+					_my_id.radio_address = _radio_man.addr_temp;
 
 					// Zmenim si adresu pro prijem.
 					ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
@@ -441,6 +446,10 @@ void Sender::device_manager(void){
 
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
+				// Pokud jeste nema vybranou adresu, ani se nepokousim poustet device manager.
+				if(_radio_man.state != RADIO_MAN_FOUND){
+					break;
+				}
 				// bool timeout_expired(int32_t time_now, int32_t time_old, uint32_t time_out){
 				if(timeout_expired(_sender_timer.read_ms(), _dev_man.power_up_time, DEV_MAN_POWER_UP_TIME)){
 					SENDER_DEV_MAN("[DEV_MAN] POWER_UP -> ACTIVE.\n")
@@ -448,6 +457,7 @@ void Sender::device_manager(void){
 					_dev_man.last_index = SHORT_ID_DEV_DEF;	// FIXME Chtelo by to nejakou hezkou init. hodnotu
 				}
 				break;
+
 			case DEV_MAN_ACTIVE:
 				bool 				saved;
 				StateEnum_TypeDef	state;
