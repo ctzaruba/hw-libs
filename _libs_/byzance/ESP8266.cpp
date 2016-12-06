@@ -60,7 +60,7 @@ char *ESP8266::_http_ip;
 char *ESP8266::_mac_address;
 char *ESP8266::_firmware;
 
-//Queue<wifimsg_struct, 8> queue_incomming;
+#define ESP_OUTCOMMING_MSG_DELAY	100
 
 /*
  * serial RX interrupt callback
@@ -95,7 +95,7 @@ void ESP8266::init(char* full_id, int baud){
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	ESP8266::_thread_communication	= new Thread(osPriorityLow, 512);
+	ESP8266::_thread_communication	= new Thread(osPriorityNormal, 512);
 	ESP8266::_thread_logic			= new Thread(osPriorityLow, 2048);
 
 	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
@@ -309,7 +309,14 @@ void ESP8266::thread_logic() {
 		 * PROHLEDAVANI PRICHOZICH COMMANDU
 		 */
 
+		/*
+		if(incomming_mutex.trylock()!=true){
+			ByzanceLogger::debug("______________\n");
+			continue;
+		}
+		*/
 		incomming_mutex.lock();
+
 		if(_wifi_incomming->size()){
 
 			for(i=0; i<_wifi_incomming->size(); i++){
@@ -460,7 +467,7 @@ void ESP8266::thread_logic() {
 		}
 		incomming_mutex.unlock();
 
-        Thread::wait(1);
+        Thread::wait(10);
 
 	}
 }
@@ -582,8 +589,7 @@ void ESP8266::thread_communication() {
 			_timer_rx->reset();
 		}
 
-
-		Thread::wait(1);
+		Thread::wait(10);
 	}
 }
 
@@ -873,9 +879,9 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 	//ByzanceLogger::debug("ESP: snazim se odeslat toto %s, len = %d\n", buffer, len);
 
 	// pokud od odeslani posledni zpravy uplynulo mene nez
-	if(_timer_msg->read_ms()<50){
-		//ByzanceLogger::debug("ESP: odeslani: cekam jeste %d ms\n", 50-_timer_msg->read_ms());
-		Thread::wait(50-_timer_msg->read_ms());
+	if(_timer_msg->read_ms()<ESP_OUTCOMMING_MSG_DELAY){
+		//ByzanceLogger::debug("ESP: odeslani: cekam jeste %d ms\n", ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
+		Thread::wait(ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
 	} else {
 		//ByzanceLogger::debug("ESP: odeslani: necekam\n");
 	}
