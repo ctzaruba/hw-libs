@@ -4,14 +4,18 @@
 
 Thread *Sender::_thread_sender;
 
+uint32_t temp_add;
+
 
 Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_to_send_buffer = new MqttBuffer();
 	_received_buffer = new MqttBuffer();
 
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	_sender_timer.start();					// Pustim si Timer pro tuto vrstvu.
 	_my_id.my_short_id = SHORT_ID_YODA;
+	_my_id.radio_address = RADIO_NRF_ADDRESS_START;
 	_bin_last_interface = ITF_UNKNOWN;
 	_bus_de = new DigitalIn(Y02);			// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
@@ -30,6 +34,8 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_dev_man.state = DEV_MAN_POWER_UP;
 	_dev_man.power_up_time = _sender_timer.read_ms();
+
+	_radio_man.state = RADIO_MAN_POWER_UP;
 #endif
 
 
@@ -47,6 +53,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
+	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 	_my_id.state = DEV_STATE_UNKNOWN;
 	BYZANCE_UNUSED_ARG(ext_mem);
 
@@ -56,6 +63,10 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_id);	// WRLSKIT
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
+
+	/*_base_nrf->get_pckt()->_nrf905->config_SetRxAfw(0b100);
+	_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+	_base_nrf->get_pckt()->_nrf905->reset();*/
 #endif
 
 
@@ -108,6 +119,7 @@ osThreadId Sender::get_my_id(void){
 	return _thread_sender_id;
 }
 
+
 /**
  * State machine cele komunikace. Tato vlakno obslujuje veskerou komunikaci po sbernicich.
  * Vlakno je volano podle volby cekaci doby Thread::wait(cakaci_doba_v_ms);, po vetsinu casu vlakno spi.
@@ -119,7 +131,20 @@ void Sender::run(void){
 	SENDER("Sender::run - _thread_sender_id %p\n", _thread_sender_id);
 
 
+#if defined(TARGET_BYZANCE_YODAG2)
+	ByzanceCore::_sender->_base_nrf->_protocol->set_monitor_radio_cntr(0);
+#endif
+
+
 	while(true){
+#if defined(TARGET_BYZANCE_YODAG2)
+		// Rizeni vyberu HW adresu bezdratoveho cipu
+		radio_control_manager();
+
+		// Obsluha operaci nad DevListem
+		device_manager();
+#endif
+
 		// Zpracovavam zpravy v bufferu a postupne predam k odeslani.
 		buffer_processing();
 
@@ -127,8 +152,6 @@ void Sender::run(void){
 		#if defined(TARGET_BYZANCE_YODAG2)
 			_plus_rs485->state_machine();
 			_plus_nrf->state_machine();
-
-			device_manager();
 		#elif defined(TARGET_BYZANCE_BUSKITG2)
 			_plus_rs485->state_machine();
 		#elif defined(TARGET_BYZANCE_WRLSKITG2)
@@ -142,7 +165,7 @@ void Sender::run(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
-			//ByzanceLogger::debug("NRF ISR\n");
+			// ByzanceLogger::debug("RX NRF ISR\n");
 			_base_nrf->get_pckt()->_nrf905->process_isr();
 			Thread::wait(2);			// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
@@ -177,11 +200,18 @@ void Sender::run(void){
 			}
 		}
 		k++;
-
+#define ZKOMPILUJ_ME
 #ifdef ZKOMPILUJ_ME
-		extern osThreadId main_thread_id;
+		//extern osThreadId main_thread_id;
 		static uint32_t devka = 0;
-		if ((devka % 5000) == 0){
+		if ((devka % 1000) == 0){
+		/*	SENDER("_my_id.radio_address = %p\n", (void *)_my_id.radio_address);
+			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+			_base_nrf->get_pckt()->_nrf905->config_SetRxAfw(0b100);
+			_base_nrf->get_pckt()->_nrf905->config_SetTxAfw(0b100);
+
+			_base_nrf->get_pckt()->_nrf905->reset();*/
+
 			/*SENDER("********************************************\n");
 			SENDER("stack size = %d\n", _sender_thread->stack_size());
 			SENDER("free stack = %d\n", _sender_thread->free_stack());
@@ -190,7 +220,7 @@ void Sender::run(void){
 			SENDER("********************************************\n");*/
 			//ByzanceLogger::debug("SENDER main: %p, sender: %p, %p\n", mainThreadID, Thread::gettid(),  osThreadGetId());
 
-			osSignalSet(main_thread_id, SGN_MAIN_SENDER);
+			//osSignalSet(main_thread_id, SGN_MAIN_SENDER);
 			devka = 0;
 		}
 		devka++;
@@ -303,6 +333,100 @@ StateEnum_TypeDef Sender::is_connected(void){
 int16_t Sender::get_my_short_id(void){
 	return _my_id.my_short_id;
 }
+#endif
+
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	void Sender::radio_control_manager(void){
+		switch(_radio_man.state){
+			case RADIO_MAN_POWER_UP:
+				SENDER_RADIO_MAN_("[RADIO_MAN] POWER_UP -> ACTIVE.\n")
+				_radio_man.state = RADIO_MAN_SEARCHING;
+				_radio_man.seeking_start_time = _sender_timer.read_ms();
+				_radio_man.scan_cntr = 0;
+				_radio_man.addr_cntr = 0;
+				_radio_man.send_cntr = 0;
+				break;
+
+			case RADIO_MAN_SEARCHING:
+				// Projizdim do maximalniho poctu adress
+				if(_radio_man.addr_cntr < RADIO_MONITOR_ADDRESSES){
+					// Kazdo uadresu scanuju N casovych dilu.
+					if(_radio_man.scan_cntr < RADIO_MONITOR_ATTEMPT){
+						if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 1000 * _radio_man.scan_cntr)){
+							SENDER("[%d]=%d\n", _radio_man.scan_cntr, ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr());
+							_radio_man.scan_cntr++;
+
+
+							if(ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr() > 6){
+								SENDER("Sender::run - radio - prilis  aktivity na  adrese %p\n", (void*) _my_id.radio_address);
+
+								// Posunu se na dalsi adresu.
+								if(_radio_man.addr_cntr < RADIO_MONITOR_ADDRESSES){
+									_my_id.radio_address += (rand() % RADIO_MONITOR_STEP_SIZE);	// Nova adresu se generuje s nahodnym inkrementem.
+								}
+								// Inkremenutuju pocitadlo projitych adres.
+								_radio_man.addr_cntr++;
+
+								// Prochazet novou adresu zacnu od nulteho pokusu.
+								_radio_man.scan_cntr = 0;
+
+								// Zmenim si adresu.
+								ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+
+								// Vycistim citac pcktu.
+								ByzanceCore::_sender->_base_nrf->_protocol->set_monitor_radio_cntr(0);
+							}
+						}
+					}else{
+						// Dobehl jsem az sem, byl splnen limit na prichizo pckty. Tuto adresu si encham.
+						SENDER("Sender::run - radio - vybrana adresa %p (cntr=%d)\n", (void*) _my_id.radio_address, ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr());
+						_radio_man.addr_cntr = RADIO_MONITOR_ADDRESSES;	// Ukoncim skenovani dalsich adres.
+
+						temp_add = _my_id.radio_address;
+						_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
+
+
+						_radio_man.state = RADIO_MAN_FOUND;
+					}
+				}
+				break;
+
+			// Na vsechny device poslu informaci o adrese, kterou jesm vybral.
+			case RADIO_MAN_FOUND:
+				if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 20)){
+
+					// Vysilam to na service adresu
+					//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+					SENDER("Sender::run - radio - temp = %p, my = %p\n", (void *) temp_add, (void *)_my_id.radio_address);
+					// Do payloadu vlozim adresu, na ktere se chci nove bavit.
+					ByzanceCore::_sender->_plus_nrf->send_beacon(temp_add, _radio_man.send_cntr);
+					_radio_man.seeking_start_time = _sender_timer.read_ms();
+					_radio_man.send_cntr++;
+				}
+				if(_radio_man.send_cntr == RADIO_NRF_BEACCON_CNTR){
+					// Prepnu se na novou adresu
+					//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+
+					SENDER("Sender::run - radio - temp = %p, my = %p - FINISHED\n", (void *) temp_add, (void *)_my_id.radio_address);
+
+					// Zmenim si adresu pro vysilani.
+					_my_id.radio_address = temp_add;
+
+					// Zmenim si adresu pro prijem.
+					ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+					_radio_man.state = RADIO_MAN_DISABLE;
+				}
+				break;
+
+			default:
+				__NOP();
+		}
+
+
+
+	}
 #endif
 
 

@@ -19,25 +19,35 @@
 
 
 
-#define	ID_REPEAT_PERIOD	((int32_t)1800)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT	((uint8_t)32)
+#define	ID_REPEAT_PERIOD					((int32_t)1800)		// Casova zakladna pro opakovani vymeny ID.
+#define	ID_REPEAT_ATTEMPT					((uint8_t)32)
 
 
-#define	ID_EXCHANGE_STEP_1	((uint8_t)0)
-#define	ID_EXCHANGE_STEP_2	((uint8_t)1)
-#define	ID_EXCHANGE_STEP_3	((uint8_t)2)
-#define	ID_EXCHANGE_STEP_4	((uint8_t)3)
+#define	ID_EXCHANGE_STEP_1					((uint8_t)0)
+#define	ID_EXCHANGE_STEP_2					((uint8_t)1)
+#define	ID_EXCHANGE_STEP_3					((uint8_t)2)
+#define	ID_EXCHANGE_STEP_4					((uint8_t)3)
 
 
-#define	PLUS_TYPE_USER			(0)
-#define	PLUS_TYPE_ENUM			(1)
-#define	PLUS_TYPE_BIN			(2)
+#define	PLUS_TYPE_USER						((uint8_t)0)
+#define	PLUS_TYPE_ENUM						((uint8_t)1)
+#define	PLUS_TYPE_BIN						((uint8_t)2)
+#define	PLUS_TYPE_BEACON					((uint8_t)3)
 
-#define PROT_PLUS_PCKT_HEAD_LEN		(4)
-#define PROT_PLUS_PCKT_DATA_LEN		(PROT_BASE_RX_MAX_LENGTH - PROT_PLUS_PCKT_HEAD_LEN)
+#define PROT_PLUS_PCKT_HEAD_LEN				((uint8_t)4)
+#define PROT_PLUS_PCKT_DATA_LEN				(PROT_BASE_RX_MAX_LENGTH - PROT_PLUS_PCKT_HEAD_LEN)
 
-#define PROT_PLUS_BIN_BLOCK_LEN 	((uint32_t) 450)
-#define PROT_PLUS_BIN_SUB_HEAD_LEN 	((uint32_t) 8)
+#define PROT_PLUS_BIN_BLOCK_LEN 			((uint32_t) 450)
+#define PROT_PLUS_BIN_SUB_HEAD_LEN 			((uint32_t) 8)
+
+
+
+#define RADIO_NRF_ADDRESS_SERVICE			((uint32_t)0xE7E7E7E7)					// Vychozi adresa pro vysilani na bezdratu.
+#define	RADIO_NRF_ADDRESS_START				(RADIO_NRF_ADDRESS_SERVICE + 0x70)		// Od teto adresy yoda zacina hledat volnou adresu.
+#define RADIO_NRF_BEACCON_CNTR				((uint32_t)3)							// Kolikrat za sebou chci poslat beacon s novou adresou.
+
+
+
 /*
 #if PROT_PLUS_PCKT_DATA_LEN > PROT_PLUS_BIN_BLOCK_LEN
 #error "PROT_PLUS_BIN_BLOCK_LEN too large."
@@ -93,6 +103,18 @@ typedef struct WorkEnumStruct{
 	int16_t								short_id;
 	uint8_t 							full_id[25];
 }WorkEnumStructTypeDef;
+
+
+
+// Hlavni union pro reseni enumerace.
+typedef union BeaconStruct{
+	struct{
+		uint32_t	address;		// Adresa, na ktere s bude nove komunikovat.
+		uint8_t 	index;			// Informace o tom, po kolikate tuto informaci posilam.
+	} item;
+    uint8_t  		all[8];			// Ma to 8B cele, rika GCC.
+}BeaconStructTypeDef;
+
 
 
 
@@ -447,6 +469,7 @@ public:
 #else
 							// Cokoliv, co se Yodovi nepovede pri enuemraci poslat, nebudu resit.
 							// Necham Device to zopakovat a bude klid.
+							plus_send = false;
 							plus_state = PLUS_STATE_READY;
 #endif
 							//	}
@@ -465,6 +488,11 @@ public:
 								bin_wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 							}
 							break;
+						case PLUS_TYPE_BEACON:
+							plus_send = false;
+							plus_state = PLUS_STATE_READY;
+							break;
+
 						default:
 							PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
 
@@ -538,7 +566,11 @@ public:
 				break;
 			case PLUS_TYPE_BIN:
 				plus_bin_callback_tx_finished(NULL);
-
+				break;
+			case PLUS_TYPE_BEACON:
+				PROT_PLUS("[PLUS] PLUS_TYPE_BEACON\n");
+				PROT_PLUS("[PLUS] Tx Finished\n");
+				plus_state = PLUS_STATE_READY;
 				break;
 			default:
 				PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
@@ -571,6 +603,11 @@ public:
 				break;
 			case PLUS_TYPE_BIN:
 				plus_bin_callback_rx_finished(loc);
+				break;
+			case PLUS_TYPE_BEACON:
+				PROT_PLUS("[PLUS] PLUS_TYPE_BEACON\n");
+				plus_beacon_callback_rx_finished(loc);
+				plus_state = PLUS_STATE_READY;
 				break;
 			default:
 				PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
@@ -640,11 +677,91 @@ public:
 #endif
 				break;
 
+			case PLUS_TYPE_BEACON:
+				PROT_PLUS("[PLUS] PLUS_TYPE_BEACON\n");
+				PROT_PLUS("[PLUS] Tx Failed\n");
+				plus_state = PLUS_STATE_READY;
+				break;
+
 			default:
 				PROT_PLUS_ALL("[PLUS] ERROR - neplatny data typ\n\n");
 				plus_state = PLUS_STATE_READY;
 		}
 	}
+
+
+
+
+uint8_t send_beacon(uint32_t payload_address, uint8_t index){
+	BeaconStructTypeDef beacon;
+
+	// Je plus vrstva obsazena?
+	if(plus_state != PLUS_STATE_READY){
+		return 1;	// Obsazeno..
+	}
+
+	beacon.item.address = payload_address;
+	beacon.item.index = index;
+
+
+	// Hodim enum. data do struktury plusove vrstvy
+	plus_transfer.item.bType = PLUS_TYPE_BEACON;	// Jsou to data enum. vrstvy
+	memcpy(plus_transfer.item.data, beacon.all, sizeof(BeaconStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
+	plus_transfer.item.bLen = sizeof(BeaconStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
+	plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+
+
+	plus_add_sending_front(&plus_transfer, SHORT_ID_BROADCAST, false, false);
+	return 0;
+}
+
+
+
+void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	uint8_t index;
+
+	PROT_PLUS_ALL("[BEACON] Dosel beacon s adresou %p a indexem %d.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address, ((BeaconStructTypeDef *)rx_data->item.data)->item.index);
+	index = ((BeaconStructTypeDef *)rx_data->item.data)->item.index;
+	if((3 > index) && (index > 0)){
+		_bus->get_pckt()->_nrf905->config_SetRxAddress(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
+		//_bus->get_pckt()->_nrf905->
+
+		_bus->get_base()->set_my_radio_address(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
+		//_bus->get_pckt()->_nrf905->reset();
+
+		PROT_PLUS_ALL("[BEACON] Prechazim na adresu %p.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address);
+		Thread::wait(100);
+	}
+
+
+	/*if (index_cntr ((BeaconStructTypeDef *)rx_data->item.data)->item.index){
+		index_cntr = ((BeaconStructTypeDef *)rx_data->item.data)->item.index;
+		PROT_PLUS_ALL("[BEACON] Adresa ulozena\n");
+	}else{
+
+		PROT_PLUS_ALL("[BEACON] Nesedi: 0x%08X - 0x%08X\n", index_cntr, ((BeaconStructTypeDef *)rx_data->item.data)->item.index);
+	}
+
+	if(index_cntr == 2){
+		// Zmenim si adresu.
+		//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
+
+
+		_bus->get_pckt()->_nrf905->config_SetRxAddress(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
+
+		_bus->get_base()->set_my_radio_address(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
+		index_cntr = 0;
+
+		PROT_PLUS_ALL("[BEACON] Prechazim na adresu %p.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address);
+
+	}*/
+
+
+
+	plus_state = PLUS_STATE_READY;
+#endif
+}
 
 
 
@@ -669,6 +786,16 @@ public:
 
 		// Po startu zarizeni pockam nejaky cas a pak zacnu zkouset enumeraci.
 		if(enum_state == ENUM_STATE_STARTUP){
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+			// Na service adresy drzim pusu.
+			if(_bus->get_base()->get_my_radio_address() == RADIO_NRF_ADDRESS_SERVICE){
+				return;
+			}
+
+			Thread::wait(5000);
+#endif
+
 			enum_repeat = 0;							// Init. promennych.
 			enum_repeat_time = plus_timer.read_ms();
 

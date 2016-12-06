@@ -16,11 +16,17 @@
 #include "ExtMem.h"
 
 
-#define		MQTT_BUFF_ADD_REPEAT	(32)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
-#define		SENDER_TIMEOUT_LIMIT	(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
+#define		MQTT_BUFF_ADD_REPEAT			(32)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
+#define		SENDER_TIMEOUT_LIMIT			(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
-#define		DEV_MAN_POWER_UP_TIME	(10000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+#define		DEV_MAN_POWER_UP_TIME			(25000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+
+
+#define 	RADIO_MONITOR_ATTEMPT			(10)
+#define 	RADIO_MONITOR_ADDRESSES			(64)
+#define 	RADIO_MONITOR_STEP_SIZE			(0xAA)
+
 
 
 // Stavy pro device manager.
@@ -37,6 +43,25 @@ struct {
 	uint16_t					last_index;		// Index device, u ktereho jsem naposledy zkousel udelat enumeraci.
 	DEV_MAN_STATES				state;			// Stav sparvce zarizeni.
 } typedef DevManStructTypeDef;
+
+
+
+// Stavy pro device manager.
+enum RADIO_MAN_STATES : uint8_t{
+	RADIO_MAN_POWER_UP = 0,
+	RADIO_MAN_SEARCHING,			// Faze hledani volne HW adresy pro vysilani.
+	RADIO_MAN_FOUND,				// Adresa nalezena, je potreba dat vedet device, kam se maji prepnout.
+	RADIO_MAN_DISABLE
+};
+
+struct {
+	int32_t 					seeking_start_time;		// Cas od prvni aktivity radio control manageru.
+	uint8_t 					scan_cntr = 0;			// Pocitadlo pruchodu na jedne konkreteni adrese.
+	uint8_t 					addr_cntr = 0;			// Pocitadlo projitych adres.
+	uint8_t 					send_cntr;				// Kolikrat jsem beacon vyslal.
+	RADIO_MAN_STATES			state;					// Stav radio manageru.
+} typedef RadioControlStructTypeDef;
+
 
 
 
@@ -113,7 +138,7 @@ class Sender{
 		osThreadId 							 		_thread_sender_id;
 
 
-protected:
+// FIXME protected:
 #if defined(TARGET_BYZANCE_YODAG2)
 		SerialProtocol								* _base_rs485;
 		WirelessProtocol							* _base_nrf;
@@ -126,6 +151,7 @@ protected:
 		MessageIdBuffer								* _msg_id_list;
 		Callback<void(char*)> 						_byzance_callback_new_device_found;
 		DevManStructTypeDef							_dev_man;
+		RadioControlStructTypeDef					_radio_man;
 		Timer										_sender_timer;
 
 #endif
@@ -145,6 +171,8 @@ protected:
 #endif
 
 
+// FIXME protected:
+protected:
 		DeviceStateStructTypeDef					_my_id;
 		ItfEnum_TypeDef 							_bin_last_interface;
 		bool										_bin_failed;				// byl vyvolan callback se selhanim prenosu binarky.
@@ -152,12 +180,14 @@ protected:
 		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
 		MqttBuffer									* _received_buffer;			// Zprava prijata pres protokol.
 
+
 		Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
 		Callback<void(const message_struct *)> 		_byzance_callback_tx_finished;
 		Callback<void(uint8_t)> 					_byzance_callback_overflow;
 		Callback<void(uint8_t, message_struct *)> 	_byzance_callback_tx_failed;
 
 
+		void radio_control_manager(void);
 		void buffer_processing(void);
 		void add_rx_msg_convertor(uint8_t * data, message_struct * msg);
 		void add_rx_msg_helper(message_struct * msg, int16_t device_short_id);

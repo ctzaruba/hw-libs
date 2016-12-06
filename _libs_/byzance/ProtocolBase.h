@@ -96,6 +96,10 @@ typedef struct TransactionStruct{
 
 typedef struct {
 	   int16_t				my_short_id;	// Short ID daneho zarizeni.
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_YODAG2)
+	   uint32_t 			radio_address;	// HW adresa cipu pro bezdrat.
+#endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	   StateEnum_TypeDef	state;			// Komunikacni stav zarizeni.
 #endif
@@ -197,6 +201,13 @@ class ProtocolBase {
 		}
 		StateEnum_TypeDef get_my_state(void){
 			return _my_id->state;
+		}
+
+		void set_my_radio_address(uint32_t address){
+			_my_id->radio_address = address;
+		}
+		uint32_t get_my_radio_address(void){
+			return _my_id->radio_address;
 		}
 #endif
 
@@ -360,14 +371,20 @@ class ProtocolBase {
 
 
 
+		uint32_t get_monitor_radio_cntr(void){
+			return _monitor_radio_cntr;
+		}
 
+		void set_monitor_radio_cntr(uint32_t cntr){
+			_monitor_radio_cntr = cntr;
+		}
 
 
 	protected:
 		T 											*_bus = NULL;
 		TransactionStructTypeDef 					*_transaction_struct = NULL;
 		DeviceStateStructTypeDef 					*_my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
-
+		uint32_t									_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 
 
 		Callback<void(PureRxDataStructTypeDef *)> 			base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
@@ -522,6 +539,11 @@ class ProtocolBase {
 
 				BUSDBG("[RX] PCKT: SrcID=0x%03X, DestID=0x%03X, MyID=0x%03X, PcktCntr=%03d, PcktLen=%d, TID=%d, need ACK=%d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, _my_id->my_short_id, get_pckt_cntr(loc_rx_pckt), get_pckt_length(loc_rx_pckt), get_pckt_transaction_id(loc_rx_pckt), get_pckt_need_ack(loc_rx_pckt));
 
+#if defined(TARGET_BYZANCE_YODAG2)
+				// Inkrementuju _monitor_radio_cntr pro vyber adresy prenosu na bezdratu.
+				_monitor_radio_cntr++;
+
+#endif
 
 				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
 				if((get_pckt_dest_id(loc_rx_pckt) != _my_id->my_short_id) && (get_pckt_dest_id(loc_rx_pckt) != SHORT_ID_BROADCAST)){
