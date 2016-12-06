@@ -22,6 +22,7 @@
 
 #if defined(TARGET_BYZANCE_YODAG2)
 void get_mac_address(char *addr);
+void get_mac_address(uint64_t * mac_int);
 #endif
 
 int get_subtopic(string topic, string& subtopic, uint8_t level);
