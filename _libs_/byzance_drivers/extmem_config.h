@@ -198,20 +198,20 @@ Offset a velikost proměnné (v bytech) portu MQTT serveru
  *
  */
 #define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME	(uint32_t)770
-#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME	(uint32_t)256
+#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME	(uint32_t)128
 
 /*
  * Offset a velikost (v bytech) hesla pro zalozni MQTT broker
  *
  */
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME	(uint32_t)1026
-#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME	(uint32_t)256
+#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME	(uint32_t)898
+#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME	(uint32_t)128
 
 /*
  *
  *
  *
- * mezi adresou 1026+256 a adresou 2048 budou volne byty pro budouci vyuziti
+ * mezi adresou 898+128 a adresou 2048 budou volne byty pro budouci vyuziti
  *
  *
  *
@@ -226,30 +226,23 @@ Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 
 /*
 WIFI SSID
-melo by to byt do 32 znaku, zatim radsi pouzijeme 128
+melo by to byt do 32 znaku, podle standardu pouze ASCII
 */
 #define EXTMEM_OFFSET_WIFI_SSID					(uint32_t)2112
-#define EXTMEM_SIZEOF_WIFI_SSID					(uint32_t)128
-
-/*
-WIFI USERNAME
-melo by to byt do 64 znaku, zatim radsi pouzijeme 128
-*/
-#define EXTMEM_OFFSET_WIFI_USERNAME				(uint32_t)2240
-#define EXTMEM_SIZEOF_WIFI_USERNAME				(uint32_t)128
+#define EXTMEM_SIZEOF_WIFI_SSID					(uint32_t)32
 
 /*
 WIFI PASSWORD
-melo by to byt do 64 znaku, zatim radsi pouzijeme 128
+melo by to byt do 64 znaku
 */
-#define EXTMEM_OFFSET_WIFI_PASSWORD				(uint32_t)2368
-#define EXTMEM_SIZEOF_WIFI_PASSWORD				(uint32_t)128
+#define EXTMEM_OFFSET_WIFI_PASSWORD				(uint32_t)2144
+#define EXTMEM_SIZEOF_WIFI_PASSWORD				(uint32_t)64
 
 /*
  *
  *
  *
- * mezi adresou 2368+128 a adresou 4096 budou volne byty pro budouci vyuziti
+ * mezi adresou 2144+128 a adresou 64 budou volne byty pro budouci vyuziti
  *
  *
  *

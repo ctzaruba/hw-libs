@@ -2,14 +2,13 @@
 
 #include "ByzanceClient.h"
 
-char	*ByzanceClient::_normal_broker_hostname;
-int		 ByzanceClient::_normal_broker_port;
-char	*ByzanceClient::_backup_broker_hostname;
-int		 ByzanceClient::_backup_broker_port;
-char	*ByzanceClient::_normal_broker_username;
-char	*ByzanceClient::_normal_broker_password;
-char	*ByzanceClient::_backup_broker_username;
-char	*ByzanceClient::_backup_broker_password;
+/*
+ * Broker informations
+ */
+char	*ByzanceClient::_broker_hostname;
+int		 ByzanceClient::_broker_port;
+char	*ByzanceClient::_broker_username;
+char	*ByzanceClient::_broker_password;
 
 ExtMem	*ByzanceClient::_extmem;
 
@@ -47,55 +46,31 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id, EthernetInterface* eth) 
 	_subscribed = false;
 
 	/*
-	 * MQTT HOSTNAME + PORT READ
+	 * Broker informations
 	 */
-	static char	normal_mqtt_hostname[64];
-	static int	normal_mqtt_port;
-	static char	backup_mqtt_hostname[64];
-	static int	backup_mqtt_port;
+	static char	mqtt_hostname[EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME];
+	static int	mqtt_port;
+	static char mqtt_username[EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME];
+	static char mqtt_password[EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD];
 
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, normal_mqtt_hostname, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &normal_mqtt_port, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, backup_mqtt_hostname, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &backup_mqtt_port, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, mqtt_hostname, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &mqtt_port, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, mqtt_username, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, mqtt_password, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
 
 	/*
-	 * TODO: bylo by super hostname a porty zvalidovat
+	 * TODO: bylo by super informace zvalidovat
 	 */
 
-	ByzanceClient::_normal_broker_hostname	= normal_mqtt_hostname;
-	ByzanceClient::_normal_broker_port		= normal_mqtt_port;
-	ByzanceClient::_backup_broker_hostname	= backup_mqtt_hostname;
-	ByzanceClient::_backup_broker_port		= backup_mqtt_port;
+	ByzanceClient::_broker_hostname	= mqtt_hostname;
+	ByzanceClient::_broker_port		= mqtt_port;
+	ByzanceClient::_broker_username	= mqtt_username;
+	ByzanceClient::_broker_password	= mqtt_password;
 
-	ByzanceLogger::info("client: normal mqtt host = %s\n", ByzanceClient::_normal_broker_hostname);
-	ByzanceLogger::info("client: normal mqtt port = %d\n", ByzanceClient::_normal_broker_port);
-	ByzanceLogger::info("client: backup mqtt host = %s\n", ByzanceClient::_normal_broker_hostname);
-	ByzanceLogger::info("client: backup mqtt port = %d\n", ByzanceClient::_normal_broker_port);
-
-	/*
-	 * MQTT USERNAME + PASSWORD READ
-	 */
-
-	static char normal_mqtt_username[64];
-	static char normal_mqtt_password[64];
-	static char backup_mqtt_username[64];
-	static char backup_mqtt_password[64];
-
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, normal_mqtt_username, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, normal_mqtt_password, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, backup_mqtt_username, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, backup_mqtt_password, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
-
-	ByzanceClient::_normal_broker_username = normal_mqtt_username;
-	ByzanceClient::_normal_broker_password = normal_mqtt_password;
-	ByzanceClient::_backup_broker_username = backup_mqtt_username;
-	ByzanceClient::_backup_broker_password = backup_mqtt_password;
-
-	ByzanceLogger::info("client: normal mqtt username = %s\n", ByzanceClient::_normal_broker_username);
-	ByzanceLogger::info("client: normal mqtt password = %s\n", ByzanceClient::_normal_broker_password);
-	ByzanceLogger::info("client: backup mqtt username = %s\n", ByzanceClient::_backup_broker_username);
-	ByzanceLogger::info("client: backup mqtt password = %s\n", ByzanceClient::_backup_broker_password);
+	ByzanceLogger::info("client: mqtt host = %s\n", ByzanceClient::_broker_hostname);
+	ByzanceLogger::info("client: mqtt port = %d\n", ByzanceClient::_broker_port);
+	ByzanceLogger::info("client: mqtt username = %s\n", ByzanceClient::_broker_username);
+	ByzanceLogger::info("client: mqtt password = %s\n", ByzanceClient::_broker_password);
   
 	// vlákno zatím vždy využilo max 1416 bytů
 	// dostane přiděleny 2 KiB
@@ -322,8 +297,8 @@ void ByzanceClient::thread_connection() {
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
 				connect_data.MQTTVersion = 3;
 				connect_data.clientID.cstring = (char *)clientId;
-				connect_data.username.cstring = ByzanceClient::_normal_broker_username;
-				connect_data.password.cstring = ByzanceClient::_normal_broker_password;
+				connect_data.username.cstring = ByzanceClient::_broker_username;
+				connect_data.password.cstring = ByzanceClient::_broker_password;
 				connect_data.keepAliveInterval = 15;
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
@@ -351,7 +326,7 @@ void ByzanceClient::thread_connection() {
 				} else {
 
 					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::info("client: connected to %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
+					ByzanceLogger::info("client: connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 					#endif
 
 					_connected = true;
@@ -385,10 +360,10 @@ void ByzanceClient::thread_connection() {
 			 */
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("socket: connecting to %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
+			ByzanceLogger::debug("socket: connecting to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 			#endif
 
-			rc = ByzanceClient::_ethsocket->connect(const_cast<char*>(ByzanceClient::_normal_broker_hostname), ByzanceClient::_normal_broker_port);
+			rc = ByzanceClient::_ethsocket->connect(const_cast<char*>(ByzanceClient::_broker_hostname), ByzanceClient::_broker_port);
 			if(rc){
 
 				// pokud se nepodari pripojit socket, nepomuze disconnect a connect
@@ -401,7 +376,7 @@ void ByzanceClient::thread_connection() {
 				Thread::wait(200);
 			} else {
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
+				ByzanceLogger::debug("socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 				#endif
 			}
 
@@ -779,7 +754,7 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
  */
 char ByzanceClient::send_yoda_message(message_struct* ms){
 	char rc;
-	rc = ByzanceClient::_buffer_yoda_outcomming->add_message(ms);;
+	rc = ByzanceClient::_buffer_yoda_outcomming->add_message(ms);
 	return rc;
 }
 
@@ -791,7 +766,7 @@ char ByzanceClient::send_yoda_message(message_struct* ms){
  */
 char ByzanceClient::send_device_message(message_struct* ms){
 	char rc;
-	rc = ByzanceClient::_buffer_device_outcomming->add_message(ms);;
+	rc = ByzanceClient::_buffer_device_outcomming->add_message(ms);
 	return rc;
 }
 
