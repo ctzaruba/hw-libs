@@ -18,18 +18,10 @@ protected:
 	volatile int32_t 		last_my_received_data_time;		// Cas posledniho prijmu meho data pcktu.
 	volatile int32_t 		last_my_received_ack_time;		// Cas posledniho prijmu meho ACK pcktu.
 	volatile int32_t 		last_clean_time;				// Cas pravidelne mazani bufferu neaktvni linky.
+	volatile int32_t 		last_received_time_with_ack;	// Cas posledni prijmu lib. packetu s validnim ACK.
+
 
 public:
-/*	volatile int32_t lLastAck;		// Cas posledniho prijateho ACK.
-	volatile int32_t lRxTout;		// Mazani Rx bufferu (zbytky) po dobe necinnosti.
-	volatile int32_t lResendTime;	// Pro opakovani prenosu pri chybach.
-	volatile int32_t lRxLast;		// Cas od posledniho prijmu dat
-
-	volatile int32_t lEnumTime;	// Pro opakovani prenosu pri chybach.*/
-
-
-
-
 	inline void save_last_received_time(void){
 		last_received_time = read_ms();
 	}
@@ -99,6 +91,24 @@ public:
 		}
 	}
 
+
+
+	inline void save_last_received_time_with_ack(void){
+		last_received_time_with_ack = read_ms();
+	}
+	inline void save_last_received_time_with_ack(int32_t value){
+		last_received_time_with_ack = value;
+	}
+	inline volatile int32_t get_last_received_time_with_ack(void){
+		return last_received_time_with_ack;
+	}
+	inline volatile bool expired_last_received_time_with_ack(uint32_t value){
+		if((((int32_t)read_ms()) - ((int32_t)last_received_time_with_ack)) > ((int32_t) value)){
+			return true;
+		}else{
+			return false;
+		}
+	}
 
 
 };
