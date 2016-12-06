@@ -26,7 +26,7 @@
     	_protocol->attach_bus(_spckt);														// Do obecneho protokolu pridam HW rozhrani.
     	_protocol->attach_my_short_id(my_id);												// Prihodim odkaz na Short ID.
     	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());					// DO HW casti dam odkaz na buffer pro ukladani pcktu.
-
+    	_spckt->attach_my_id(my_id);
 	}
 
 
