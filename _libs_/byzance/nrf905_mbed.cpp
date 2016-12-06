@@ -139,7 +139,7 @@ void NRF905::write_default_config(void) {
 			0x0C,					// paPwr +10 dBm
 			0x44,					// TxAfw+RxAfw = 4
 			0x20, 0x20,				// TxPw + RxPw = 32
-			0xE7, 0xE7, 0xE7, 0xE7,	// address
+			0xE7, 0xE7, 0xE7, 0xE7, 	// address
 			0x58// 8bit CRC, CRC EN, 16MHz XTAL, no external signal, output freq 500 kHz
 			};
 #endif
@@ -150,7 +150,7 @@ void NRF905::write_default_config(void) {
 		0x0C,// paPwr +10 dBm
 		0x44,// TxAfw+RxAfw = 4
 		0x20, 0x20,// TxPw + RxPw = 32
-		0xE7, 0xE7, 0xE7, 0xE7,// address
+		0xE7, 0xE7, 0xE7, 0xE7, // address
 		0x40// 8bit CRC, CRC EN, 4MHz XTAL, no external signal, output freq 500 kHz
 	};
 #endif
@@ -238,18 +238,21 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 	wait_us(10);
 
 	// zapíše do čipu adresu, kam se bude packet posílat
+	// A write operation always starts at byte 0.
 	cmd = NRF905_WTA;
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
-	// TODO: na toto si dát pozor
-	nrf_spi->write(addr);
-
-	/*for (i = 0; i < 4; i++){
-	nrf_spi->write((int)((uint8_t)&addr)[i]);
-	 }*/
-
+	uint8_t pole_adresy[4];
+	pole_adresy[3] = ((uint8_t) (addr >> 24)) & 0xFF;
+	pole_adresy[2] = ((uint8_t) (addr >> 16)) & 0xFF;
+	pole_adresy[1] = ((uint8_t) (addr >>  8)) & 0xFF;
+	pole_adresy[0] = ((uint8_t) (addr >>  0)) & 0xFF;
+	for (int k = 0; k < 4; k++) {
+		nrf_spi->write(pole_adresy[k]);
+	}
 	nrf_csn = 1;
+
 
 	// Set TRX_CE high, start Tx data transmission, CE pulse
 	nrf_txe = 1;
@@ -707,16 +710,10 @@ void NRF905::config_SetRxAddress(uint32_t rxAddress) {
 	// precte konfiguraci fyzicky z chipu
 	read_config(tmpconf);
 
-	tmp = (uint8_t) (rxAddress >> 24);
-	tmpconf[8] = tmp & 0xFF;
-
-	tmp = (uint8_t) (rxAddress >> 16);
-	tmpconf[7] = tmp & 0xFF;
-
-	tmp = (uint8_t) (rxAddress >> 8);
-	tmpconf[6] = tmp & 0xFF;
-
-	tmpconf[5] = (uint8_t) (tmp & 0xFF);
+	tmpconf[8] = ((uint8_t) (rxAddress >> 24)) & 0xFF;
+	tmpconf[7] = ((uint8_t) (rxAddress >> 16)) & 0xFF;
+	tmpconf[6] = ((uint8_t) (rxAddress >>  8)) & 0xFF;
+	tmpconf[5] = ((uint8_t) (rxAddress >>  0)) & 0xFF;
 
 	// zapise konfiguraci fyzicky do chipu
 	write_config(tmpconf);
