@@ -72,7 +72,11 @@ public:
 
 			// 0 on success, negative error code on failure
 			rc = mysock->connect(hostname, port);
-			if(rc==0) connected = 1;
+			if(rc==0){
+				connected = 1;
+			} else {
+				connected = 0;
+			}
 
 			return rc;
 
@@ -80,7 +84,11 @@ public:
 
     		ByzanceLogger::debug("MQTTsocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
     		rc = _wifi->connect_mqtt(hostname, port);
-    		if(rc==0) connected = 1;
+    		if(rc==0){
+    			connected = 1;
+    		} else {
+    			connected = 0;
+    		}
     		ByzanceLogger::debug("MQTTsocket: connect vratil %d\n", rc);
     		return rc;
     	}
@@ -160,6 +168,7 @@ public:
 			if(!rc) connected = 0;
 
 			return rc;
+
     	} else if(_netsource == NETSOURCE_WIFI){
     		ByzanceLogger::debug("MQTTsocket: disconnect\n");
     		connected = 0;
