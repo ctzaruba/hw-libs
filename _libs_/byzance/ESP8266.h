@@ -12,14 +12,15 @@
 #include <deque>
 
 // todo: vyhodit nekam do definici
-#define DEBUG_ESP8266 1
+#define DEBUG_ESP8266 0
 
 typedef enum
 {
 	SOCKET_UNKNOWN	= (char)0x00,
 	SOCKET_COMMAND	= (char)'C',
 	SOCKET_HTTP		= (char)'H',
-	SOCKET_MQTT 	= (char)'M'
+	SOCKET_MQTT 	= (char)'M',
+	SOCKET_ACK		= (char)'A'
 } socket_t;
 
 struct wifimsg_struct {
@@ -32,7 +33,7 @@ class ESP8266{
 public:
 
 	static void	init(char* full_id, int baud=115200);
-	static int connect_mqtt(char* hostname, int port);
+	static int connect_mqtt(char* hostname, int port, int timeout);
 
 	static char* get_mac(void);
 	static char* get_firmware(void);
@@ -111,7 +112,7 @@ protected:
 	 * Kam se bude připojovat MQTT socket v ESP
 	 */
 	static char *_mqtt_hostname;
-	static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
+	volatile static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * MQTT port

@@ -51,7 +51,7 @@ bool timer_reset = 0;
 char *ESP8266::_full_id;
 
 char *ESP8266::_mqtt_hostname; // hostname co mam nastavit do ESP
-bool  ESP8266::_mqtt_hostname_valid; // jestli je skutecne toto hostname nastaveno
+volatile bool  ESP8266::_mqtt_hostname_valid; // jestli je skutecne toto hostname nastaveno
 uint32_t  ESP8266::_mqtt_port; // port co mam nastavit do ESP
 bool  ESP8266::_mqtt_port_valid; // jestli je skutecne tento port nastaven
 
@@ -62,7 +62,7 @@ char *ESP8266::_firmware;
 
 uint16_t ESP8266::_msg_counter;
 
-#define ESP_OUTCOMMING_MSG_DELAY	100
+#define ESP_OUTCOMMING_MSG_DELAY	200
 
 /*
  * serial RX interrupt callback
@@ -135,7 +135,7 @@ void ESP8266::init(char* full_id, int baud){
 }
 
 // 0 if ok, negative if error (stejne jako TCP socket)
-int ESP8266::connect_mqtt(char* hostname, int port){
+int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 	_mqtt_hostname	= hostname;
 	_mqtt_port		= port;
 
@@ -156,33 +156,51 @@ int ESP8266::connect_mqtt(char* hostname, int port){
 
 		ByzanceLogger::debug("esp: connect_mqtt: neni pripojeno, pokusim se o pripojeni\n");
 
+		Timer t;
+		t.start();
+
 		char cmd_buffer[128];
 
-		if(_mqtt_hostname_valid){
-			ByzanceLogger::debug("esp: connect_mqtt: hostname je nastaveny Z DRIVEJSKA\n");
-		} else {
-			ByzanceLogger::debug("esp: connect_mqtt: setting mqtt hostname=%s\n", _mqtt_hostname);
-			sprintf(cmd_buffer, "MQTT/HOSTNAME:%s", ESP8266::_mqtt_hostname);
+		while(!_mqtt_hostname_valid){
+			ByzanceLogger::debug("esp: connect_mqtt: setting mqtt hostname=%s, timeout = %d\n", _mqtt_hostname, t.read_ms());
+			sprintf(cmd_buffer, "MQTT/HOSTNAME:%s", _mqtt_hostname);
 			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 			Thread::wait(200);
+			if(t.read_ms()>timeout){
+				return -1;
+			}
 		}
 
-		if(_mqtt_port_valid){
-			ByzanceLogger::debug("esp: connect_mqtt: port je nastaveny Z DRIVEJSKA\n");
-		} else {
-			ByzanceLogger::debug("esp: connect_mqtt: setting mqtt port=%d\n", _mqtt_port);
-			sprintf(cmd_buffer, "MQTT/PORT:%u", (unsigned int)ESP8266::_mqtt_port);
+		ByzanceLogger::debug("esp: connect_mqtt: hostname nastaveno na %s, timeout = %d\n", _mqtt_hostname, t.read_ms());
+
+		while(!_mqtt_port_valid){
+			ByzanceLogger::debug("esp: connect_mqtt: setting port = %u, timeout = %d\n", (unsigned int)_mqtt_port, t.read_ms());
+			sprintf(cmd_buffer, "MQTT/PORT:%u", (unsigned int)_mqtt_port);
 			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 			Thread::wait(200);
+			if(t.read_ms()>timeout){
+				return -2;
+			}
 		}
 
-		ByzanceLogger::debug("esp: connect_mqtt: startuju MQTT\n");
-		sprintf(cmd_buffer, "MQTT:START");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
+		ByzanceLogger::debug("esp: connect_mqtt: port nastaven na %u, timeout = %d\n", (unsigned int)_mqtt_port, t.read_ms());
+
+		while(!_mqtt_connected){
+			ByzanceLogger::debug("esp: connect_mqtt: connecting to mqtt server, timeout = %d\n", t.read_ms());
+			sprintf(cmd_buffer, "MQTT:START");
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			Thread::wait(200);
+			if(t.read_ms()>timeout){
+				return -3;
+			}
+		}
+
+		ByzanceLogger::debug("esp: connect_mqtt: pripojeno na mqtt server, timeout = %d\n", t.read_ms());
+
+		return 0;
 	}
 
-	return -1;
+	return -4;
 }
 
 char* ESP8266::get_mac(void){
@@ -327,13 +345,14 @@ void ESP8266::thread_logic() {
 						continue;
 					}
 
+					ByzanceLogger::debug("esp: vytazeno z bufferu: %s\n", _wifi_incomming->at(i).data.c_str());;
+
 					_timeout_request->reset();
 
 					if(_wifi_incomming->at(i).data.compare("WIFI/STATE:CONNECTED") == 0){
 
 						ByzanceLogger::debug("esp: prijato: WIFI connected\n");
 						_wifi_connected = 1;
-						_mqtt_connected = 0;
 
 					} else if(_wifi_incomming->at(i).data.compare("WIFI/STATE:DISCONNECTED") == 0){
 
@@ -401,13 +420,17 @@ void ESP8266::thread_logic() {
 						write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 						*/
 
+						/*
 						ByzanceLogger::debug("esp: requesting info\n");
 						sprintf(cmd_buffer, "WIFI/INFO");
 						write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+						*/
 
+						/*
 						ByzanceLogger::debug("esp: starting http\n");
 						sprintf(cmd_buffer, "HTTP:START");
 						write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+						*/
 
 					} else if(_wifi_incomming->at(i).data.substr(0,16).compare("WIFI/INFO/ESPID:") == 0){
 
@@ -527,13 +550,13 @@ void ESP8266::thread_communication() {
 				  ByzanceLogger::debug("socket MQTT\n");
 				  break;
 			  default:
-				  ByzanceLogger::debug(" ZAHOZENO\n");
+				  ByzanceLogger::debug(" ZAHOZENO (neznamy socket)\n");
 			}
 			#endif
 
 			// zahazuje kratke zpravy
 			if(rx_tmp.size()<=8) {
-				ByzanceLogger::debug("ESP: zahozena kratka zprava (len=%d)", rx_tmp.size());
+				//ByzanceLogger::debug("ESP: zahozena kratka prichozi zprava (len=%d)", rx_tmp.size());
 				rx_tmp.clear();
 				_timer_rx->reset();
 				break;
@@ -568,7 +591,18 @@ void ESP8266::thread_communication() {
 					crc_received ^= message.data.at(i);
 				}
 
-				//ByzanceLogger::debug("esp: prisly data\n");
+				uint16_t len_expected;
+				uint16_t counter_received;
+
+				len_expected  = rx_tmp.at(4)<<8;
+				len_expected |= rx_tmp.at(5);
+
+				counter_received  = rx_tmp.at(6)<<8;
+				counter_received |= rx_tmp.at(7);
+
+				message.data.size();
+
+				//ByzanceLogger::debug("esp: prichozi data; len_expected = %d, len_received = %d, counter_received = %d\n", len_expected, message.data.size(), counter_received);
 
 				//ByzanceLogger::debug("esp: prisly data; crc_received = 0x%04X, crc_expected = 0x%04X\n", crc_received, crc_expected);
 
@@ -587,7 +621,7 @@ void ESP8266::thread_communication() {
 			_timer_rx->reset();
 		}
 
-		Thread::wait(10);
+		Thread::wait(1);
 	}
 }
 

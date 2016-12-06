@@ -83,7 +83,7 @@ public:
 		} else if (_netsource == NETSOURCE_WIFI){
 
     		ByzanceLogger::debug("MQTTsocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
-    		rc = _wifi->connect_mqtt(hostname, port);
+    		rc = _wifi->connect_mqtt(hostname, port, timeout);
     		if(rc==0){
     			connected = 1;
     		} else {
