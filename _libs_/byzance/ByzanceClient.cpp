@@ -358,7 +358,7 @@ void ByzanceClient::thread_connection() {
 				} else {
 
 					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::info("client: connected to %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
+					ByzanceLogger::info("client: connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 					#endif
 
 					_connected = true;
@@ -392,11 +392,15 @@ void ByzanceClient::thread_connection() {
 			 */
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("client_socket: connecting to %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
+			ByzanceLogger::debug("client_socket: connecting to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 			#endif
 
 			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(ByzanceClient::_broker_hostname), ByzanceClient::_broker_port);
 			if(rc){
+
+				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+				ByzanceLogger::error("client_socket: connect failed (error=%d)\n", rc);
+				#endif
 
 				// pokud se nepodari pripojit socket, nepomuze disconnect a connect
 				// musi se aktualni instance znicit
@@ -408,7 +412,7 @@ void ByzanceClient::thread_connection() {
 				Thread::wait(200);
 			} else {
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client_socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_normal_broker_hostname, ByzanceClient::_normal_broker_port);
+				ByzanceLogger::debug("client_socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 				#endif
 			}
 
