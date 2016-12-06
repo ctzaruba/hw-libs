@@ -211,15 +211,18 @@ Byzance_Err_TypeDef Byzance::connect() {
 	//Thread::wait(100);
 
 	// inicializace HTTP serveru
-	/*YodaG2HttpServer::init(Byzance::_ext_mem);
+	YodaG2HttpServer::init(Byzance::_ext_mem);
 	YodaG2HttpServer::init_eth(Byzance::_eth);
 	YodaG2HttpServer::init_wifi(Byzance::_wifi);
 
 	// pustí se http server, uvnitř má svoje vlákno
-	YodaG2HttpServer::run();*/
+	YodaG2HttpServer::run();
 
     return BYZANCE_OK;
 }
+
+
+
 
 /*
  * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
