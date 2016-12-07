@@ -172,11 +172,31 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	/*
 	 * WIFI - INIT
-	 *
 	 */
+	rc = _wifi->init(ByzanceCore::_fullID, 10000, 921600);
+	if(!rc){
+		char buffer[32];
+		uint32_t tmp32 = 0;
 
-	Byzance::_wifi->init(ByzanceCore::_fullID, 921600);
-	Byzance::_wifi->run();
+		_wifi->get_mac(buffer);
+		ByzanceLogger::debug("byzance: wifi mac address = %s\n", buffer);
+		_wifi->get_firmware(buffer);
+		ByzanceLogger::debug("byzance: wifi firmware = %s\n", buffer);
+		_wifi->get_espid(&tmp32);
+		ByzanceLogger::debug("byzance: wifi ESPID = %d\n", tmp32);
+		_wifi->get_flashid(&tmp32);
+		ByzanceLogger::debug("byzance: wifi FLASHID = %d\n", tmp32);
+		_wifi->get_flashsize(&tmp32);
+		ByzanceLogger::debug("byzance: wifi FLASHSIZE = %d\n", tmp32);
+		_wifi->get_flashspeed(&tmp32);
+		ByzanceLogger::debug("byzance: wifi FLASHSPEED = %d\n", tmp32);
+
+	} else {
+		while(1){
+			ByzanceLogger::error("byzance: WIFI NENABEHLA\n");
+			Thread::wait(1000);
+		}
+	}
 
 	/*
 	 * ETHERNET - CONNECT
