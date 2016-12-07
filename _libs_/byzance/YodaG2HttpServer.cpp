@@ -44,15 +44,15 @@ void YodaG2HttpServer::init(ExtMem* extmem){
 }
 
 void YodaG2HttpServer::init_eth(EthernetInterface* eth){
-	YodaG2HttpServer::_eth		= eth;
+	YodaG2HttpServer::_eth = eth;
 }
 
 void YodaG2HttpServer::init_wifi(ESP8266* wifi){
-	YodaG2HttpServer::_wifi		= wifi;
+	YodaG2HttpServer::_wifi = wifi;
 }
 
 void YodaG2HttpServer::set_netsource(Netsource_t source){
-	YodaG2HttpServer::_netsource= source;
+	YodaG2HttpServer::_netsource = source;
 
 	switch(YodaG2HttpServer::_netsource){
 		case NETSOURCE_ETHERNET:
@@ -76,35 +76,41 @@ void YodaG2HttpServer::stop() {
 
 void YodaG2HttpServer::thread_http() {
 
-	if(_http_socket==NULL){
-		_http_socket = new TCPSocket(_eth);
+	ByzanceLogger::info("http: pustil se HTTP thread\n");
+
+	if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
+		if(_http_socket==NULL){
+			_http_socket = new TCPSocket(_eth);
+		}
+
+		if(_http_server==NULL){
+			_http_server = new TCPServer(_eth);
+		}
+
+		_http_socket->set_blocking(true);
+		_http_socket->set_timeout(10);
+
+		if(_http_server->bind((uint16_t)80)){
+			ByzanceLogger::error("http: bind at port 80 failed\n");
+			return;
+		} else {
+			ByzanceLogger::debug("http: bind at port 80 ok\n");
+		}
+
+		if(_http_server->listen(10) < 0) {
+			ByzanceLogger::error("http: tcp server listen failed.\n");
+			return;
+		} else {
+			ByzanceLogger::info("http: tcp server is listening...\n");
+		}
+
+		_http_server->set_blocking(false);
+
+		// volitelne k set_blocking, default 0
+		//_http_server->set_timeout(1000);
 	}
 
-	if(_http_server==NULL){
-		_http_server = new TCPServer(_eth);
-	}
-
-	_http_socket->set_blocking(true);
-	_http_socket->set_timeout(10);
-
-    if(_http_server->bind((uint16_t)80)){
-        ByzanceLogger::error("http: bind at port 80 failed\n");
-        return;
-    } else {
-    	ByzanceLogger::debug("http: bind at port 80 ok\n");
-    }
-
-    if(_http_server->listen(10) < 0) {
-    	ByzanceLogger::error("http: tcp server listen failed.\n");
-    	return;
-    } else {
-    	ByzanceLogger::info("http: tcp server is listening...\n");
-    }
-
-    _http_server->set_blocking(false);
-
-    // volitelne k set_blocking, default 0
-    //_http_server->set_timeout(1000);
+	ByzanceLogger::debug("HTTP server prosel skrz inicializaci\n");
 
     uint32_t tmp32;
 
