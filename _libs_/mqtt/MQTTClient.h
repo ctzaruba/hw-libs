@@ -342,7 +342,7 @@ int MQTT::Client<Network, Timer, a, b>::sendPacket(int length, Timer& timer)
         
 #if defined(MQTT_DEBUG)
     char printbuf[150];
-    DEBUG("Rc %d from sending packet %s\n", rc, MQTTFormat_toServerString(printbuf, sizeof(printbuf), sendbuf, length));
+    DEBUG("MQTTClient: Rc %d from sending packet %s\n", rc, MQTTFormat_toServerString(printbuf, sizeof(printbuf), sendbuf, length));
 #endif
     return rc;
 }
@@ -424,7 +424,7 @@ exit:
 	if (rc >= 0)
 	{
 		char printbuf[50];
-		DEBUG("Rc %d from receiving packet %s\n", rc, MQTTFormat_toClientString(printbuf, sizeof(printbuf), readbuf, len));
+		DEBUG("MQTTClient: Rc %d from receiving packet %s\n", rc, MQTTFormat_toClientString(printbuf, sizeof(printbuf), readbuf, len));
 	}
 #endif
     return rc;

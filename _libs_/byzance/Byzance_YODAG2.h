@@ -17,9 +17,6 @@
 #include <vector>
 #include <string>
 
-//#include "MQTTSocket.h"
-//#include "MQTTClient.h"
-
 #include "ExtMem.h"
 #include "IntMem.h"
 #include "extmem_config.h"
@@ -30,7 +27,17 @@
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
-//#include "ESP8266.h"
+
+/*
+ * INTERNET SOURCE TYPEDEF
+ */
+typedef enum
+{
+	NETSOURCE_UNKNOWN	= (uint32_t)0x00,
+	NETSOURCE_ETHERNET	= (uint32_t)0x01,
+	NETSOURCE_WIFI		= (uint32_t)0x02
+} Netsource_t;
+              
 #include "Watchdog.h"
 
 /*
@@ -95,7 +102,7 @@ class Byzance {
     static ESP8266				*_wifi;
 
     // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
-    static uint32_t				*_netsource;
+    static Netsource_t			 _netsource;
 
     static Watchdog				*_wd;
     static ByzanceSpi			*_spi;

@@ -3,10 +3,12 @@
 #include "YodaG2HttpServer.h"
 
 /*
- * Pointers
+ * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
 EthernetInterface	*YodaG2HttpServer::_eth;
 ESP8266				*YodaG2HttpServer::_wifi;
+Netsource_t			 YodaG2HttpServer::_netsource;
+
 TCPSocket			*YodaG2HttpServer::_http_socket;
 TCPServer			*YodaG2HttpServer::_http_server;
 ExtMem				*YodaG2HttpServer::_extmem;
@@ -15,7 +17,7 @@ ExtMem				*YodaG2HttpServer::_extmem;
 char				*YodaG2HttpServer::_buffer;
 //char				*YodaG2HttpServer::_header;
 
-char zdroj_pozadavku = 0;
+//char zdroj_pozadavku = 0;
 
 /*
  * Threads
@@ -38,15 +40,30 @@ void YodaG2HttpServer::init(ExtMem* extmem){
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
+	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 1024);
 }
 
 void YodaG2HttpServer::init_eth(EthernetInterface* eth){
-	YodaG2HttpServer::_eth		= eth;
+	YodaG2HttpServer::_eth = eth;
 }
 
 void YodaG2HttpServer::init_wifi(ESP8266* wifi){
-	YodaG2HttpServer::_wifi		= wifi;
+	YodaG2HttpServer::_wifi = wifi;
+}
+
+void YodaG2HttpServer::set_netsource(Netsource_t source){
+	YodaG2HttpServer::_netsource = source;
+
+	switch(YodaG2HttpServer::_netsource){
+		case NETSOURCE_ETHERNET:
+			ByzanceLogger::info("http: bude se pouzivat ETHERNET\n");
+			break;
+		case NETSOURCE_WIFI:
+			ByzanceLogger::info("http: bude se pouzivat WIFI\n");
+			break;
+		default:
+			ByzanceLogger::info("http: nezname rozhrani pro Internet\n");
+	}
 }
 
 void YodaG2HttpServer::run(){
@@ -59,35 +76,41 @@ void YodaG2HttpServer::stop() {
 
 void YodaG2HttpServer::thread_http() {
 
-	if(_http_socket==NULL){
-		_http_socket = new TCPSocket(_eth);
+	ByzanceLogger::info("http: pustil se HTTP thread\n");
+
+	if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
+		if(_http_socket==NULL){
+			_http_socket = new TCPSocket(_eth);
+		}
+
+		if(_http_server==NULL){
+			_http_server = new TCPServer(_eth);
+		}
+
+		_http_socket->set_blocking(true);
+		_http_socket->set_timeout(10);
+
+		if(_http_server->bind((uint16_t)80)){
+			ByzanceLogger::error("http: bind at port 80 failed\n");
+			return;
+		} else {
+			ByzanceLogger::debug("http: bind at port 80 ok\n");
+		}
+
+		if(_http_server->listen(10) < 0) {
+			ByzanceLogger::error("http: tcp server listen failed.\n");
+			return;
+		} else {
+			ByzanceLogger::info("http: tcp server is listening...\n");
+		}
+
+		_http_server->set_blocking(false);
+
+		// volitelne k set_blocking, default 0
+		//_http_server->set_timeout(1000);
 	}
 
-	if(_http_server==NULL){
-		_http_server = new TCPServer(_eth);
-	}
-
-	_http_socket->set_blocking(true);
-	_http_socket->set_timeout(1000);
-
-    if(_http_server->bind((uint16_t)80)){
-        ByzanceLogger::error("http: bind at port 80 failed\n");
-        return;
-    } else {
-    	ByzanceLogger::debug("http: bind at port 80 ok\n");
-    }
-
-    if(_http_server->listen(10) < 0) {
-    	ByzanceLogger::error("http: tcp server listen failed.\n");
-    	return;
-    } else {
-    	ByzanceLogger::info("http: tcp server is listening...\n");
-    }
-
-    _http_server->set_blocking(false);
-
-    // volitelne k set_blocking, default 0
-    //_http_server->set_timeout(1000);
+	ByzanceLogger::debug("HTTP server prosel skrz inicializaci\n");
 
     uint32_t tmp32;
 
@@ -101,64 +124,66 @@ void YodaG2HttpServer::thread_http() {
     menu+="<a href=\"/inputs\">Inputs</a><br />";
     menu+="<a href=\"/settings\">Settings</a><br />";
 
-    string html_out;
-
     int rc = 0;
 
     string wifidata;
+    string html_out;
 
 	while(true) {
 
-		ByzanceLogger::info("http: ceka se na pripojeni z ETH nebo WIFI\n");
+		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
+			ByzanceLogger::debug("http: ceka se na prichozi pozadavek z ETHERNET\n");
+		} else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
+			ByzanceLogger::debug("http: ceka se na prichozi pozadavek z WIFI\n");
+		}
 
 		connection_wait:
 
 		// TODO: vyrobit nejaky enum nebo tak neco
-		zdroj_pozadavku = 0;
+		//zdroj_pozadavku = 0;
 
 		/*
 		 * Cekani na nejaky pozadavek
 		 */
-		while(zdroj_pozadavku == 0){
+		while(1){
 
-			/*
-			 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
-			 */
-			rc = _http_server->accept(_http_socket);
-			if(!rc){
-				//ByzanceLogger::error("http: ETH ma neco noveho\n");
-				zdroj_pozadavku = 1;
+			if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 
-				rc = _http_socket->recv(_buffer, 1023);
-				//_buffer[rc] = 0x00; // terminacni nula na konec
-				wifidata.assign(_buffer);
+				/*
+				 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
+				 */
+				rc = _http_server->accept(_http_socket);
+				if(!rc){
+					//ByzanceLogger::error("http: ETH ma neco noveho\n");
+					//zdroj_pozadavku = 1;
 
-				if(rc>0){
+					rc = _http_socket->recv(_buffer, 1023);
+					//_buffer[rc] = 0x00; // terminacni nula na konec
+					wifidata.assign(_buffer);
+
+					if(rc>0){
+						goto html_parse;
+					} else if(rc==0){
+						ByzanceLogger::error("http: ETH recieved buffer is empty.\n");
+						goto connection_wait;
+					} else if (rc<0){
+						ByzanceLogger::error("http: client read failed (error=%d).\n", rc);
+						goto connection_wait;
+					}
+				}
+
+				/*
+				 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
+				 */
+			} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
+
+				if(_wifi->read(SOCKET_HTTP, wifidata)>0){
 					goto html_parse;
-				} else if(rc==0){
-					ByzanceLogger::error("http: ETH recieved buffer is empty.\n");
-					goto connection_wait;
-				} else if (rc<0){
-					ByzanceLogger::error("http: client read failed (error=%d).\n", rc);
+				} else {
 					goto connection_wait;
 				}
 			}
-
-			/*
-			 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
-			 */
-			if(_wifi->read(wifidata)){
-				//ByzanceLogger::error("http: WIFI ma neco noveho\n");
-				zdroj_pozadavku = 2;
-				/*
-				ByzanceLogger::debug("****************\n");
-				ByzanceLogger::debug("wifina: %s\n", wifidata.c_str());
-				ByzanceLogger::debug("****************\n");
-				*/
-				//goto connection_wait;
-			}
 		}
-
 
 		html_parse:
 
@@ -171,9 +196,9 @@ void YodaG2HttpServer::thread_http() {
 		#endif
 
 		ByzanceLogger::debug("http: received REQUEST = %d bytes from ", wifidata.length());
-		if(zdroj_pozadavku == 1){
+		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 			ByzanceLogger::debug("ETH\n");
-		} else if (zdroj_pozadavku == 2) {
+		} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
 			ByzanceLogger::debug("WIFI\n");
 		}
 
@@ -191,9 +216,9 @@ void YodaG2HttpServer::thread_http() {
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
-			if(zdroj_pozadavku == 1){
+			if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 				html_out+="<h2>TOTO JE YODA ETERNET</h2>";
-			} else if(zdroj_pozadavku == 2){
+			} else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
 				html_out+="<h2>TOTO JE YODA WIFI</h2>";
 			}
 			html_out+=menu;
@@ -277,6 +302,7 @@ void YodaG2HttpServer::thread_http() {
 
 			html_out+="<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
 
+#if HTML_SHOW_THREAD_BYZANCE
 			/****************************
 			 * BYZANCE THREAD
 			****************************/
@@ -345,7 +371,9 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)Byzance::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
+#if HTML_SHOW_THREAD_CLIENT
 			/****************************
 			 * CLIENT THREAD
 			 ****************************/
@@ -413,7 +441,9 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ByzanceClient::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
+#if HTML_SHOW_THREAD_SENDER
 			/****************************
 			 * SENDER THREAD
 			****************************/
@@ -482,7 +512,9 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)Sender::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
+#if HTML_SHOW_THREAD_HTTP
 			/****************************
 			 * HTTP SERVER THREAD
 			 ****************************/
@@ -551,25 +583,29 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)YodaG2HttpServer::get_max_stack(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+#endif
 
+#if HTML_SHOW_THREAD_WIFI
 			/****************************
 			 * WIFI THREAD
 			 ****************************/
 
 			html_out+="<h2>WIFI thread overview</h2>\n";
+
+			html_out+="<h3>Communication part</h3>\n";
 			html_out+="<ul>\n";
 
 			/*
-			 * WIFI stack size
+			 * WIFI communication stack size
 			 */
-			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)ESP8266::get_stack_size());
+			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)ESP8266::get_stack_size_communication());
 			html_out+=_buffer;
 
 			/*
-			 * WIFI free stack
+			 * WIFI communication free stack
 			 */
 			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
-			tmp32 = (ESP8266::get_free_stack() * 100)/ESP8266::get_stack_size();
+			tmp32 = (ESP8266::get_free_stack_communication() * 100)/ESP8266::get_stack_size_communication();
 			if(tmp32<30){
 				// červená
 				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
@@ -581,13 +617,13 @@ void YodaG2HttpServer::thread_http() {
 				sprintf(_buffer, "<li><div style=\"color:#006400\">");
 			}
 			html_out+=_buffer;
-			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)ESP8266::get_free_stack(), (int)tmp32);
+			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)ESP8266::get_free_stack_communication(), (int)tmp32);
 			html_out+=_buffer;
 
 			/*
-			 * WIFI used stack
+			 * WIFI communication used stack
 			 */
-			tmp32 = (ESP8266::get_used_stack() * 100)/ESP8266::get_stack_size();
+			tmp32 = (ESP8266::get_used_stack_communication() * 100)/ESP8266::get_stack_size_communication();
 			if(tmp32<70){
 				// zelená
 				sprintf(_buffer, "<li><div style=\"color:#006400\">");
@@ -599,13 +635,13 @@ void YodaG2HttpServer::thread_http() {
 				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
 			}
 			html_out+=_buffer;
-			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_used_stack(), (int)tmp32);
+			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_used_stack_communication(), (int)tmp32);
 			html_out+=_buffer;
 
 			/*
-			 * WIFI max stack
+			 * WIFI communication max stack
 			 */
-			tmp32 = (ESP8266::get_max_stack() * 100)/ESP8266::get_stack_size();
+			tmp32 = (ESP8266::get_max_stack_communication() * 100)/ESP8266::get_stack_size_communication();
 			if(tmp32<70){
 				// zelená
 				sprintf(_buffer, "<li><div style=\"color:#006400\">");
@@ -617,9 +653,80 @@ void YodaG2HttpServer::thread_http() {
 				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
 			}
 			html_out+=_buffer;
-			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_max_stack(), (int)tmp32);
+			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_max_stack_communication(), (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
+
+/*
+ * ODSUD
+ */
+			html_out+="<h3>Logic part</h3>\n";
+			html_out+="<ul>\n";
+
+			/*
+			 * WIFI logic stack size
+			 */
+			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)ESP8266::get_stack_size_logic());
+			html_out+=_buffer;
+
+			/*
+			 * WIFI logic free stack
+			 */
+			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+			tmp32 = (ESP8266::get_free_stack_logic() * 100)/ESP8266::get_stack_size_logic();
+			if(tmp32<30){
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			} else if (tmp32<70){
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			}
+			html_out+=_buffer;
+			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)ESP8266::get_free_stack_logic(), (int)tmp32);
+			html_out+=_buffer;
+
+			/*
+			 * WIFI logic used stack
+			 */
+			tmp32 = (ESP8266::get_used_stack_logic() * 100)/ESP8266::get_stack_size_logic();
+			if(tmp32<70){
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32<90){
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			html_out+=_buffer;
+			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_used_stack_logic(), (int)tmp32);
+			html_out+=_buffer;
+
+			/*
+			 * WIFI logic max stack
+			 */
+			tmp32 = (ESP8266::get_max_stack_logic() * 100)/ESP8266::get_stack_size_logic();
+			if(tmp32<70){
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32<90){
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			html_out+=_buffer;
+			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_max_stack_logic(), (int)tmp32);
+			html_out+=_buffer;
+			html_out+="</ul>\n";
+
+
+#endif /* HTML_SHOW_THREAD_WIFI */
 
 			html_out+="</body></html>";
 
@@ -1038,7 +1145,7 @@ void YodaG2HttpServer::thread_http() {
 		}
 
 		//ByzanceLogger::debug("http: close connection\n");
-		if(zdroj_pozadavku == 1){
+		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 			_http_socket->close();
 		}
 
@@ -1059,51 +1166,17 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     	return;
     }
 
-    string html_hlavicka;
-    html_hlavicka.assign(_buffer);
+    ByzanceLogger::debug("http: responding HEADER=%d bytes, DATA=%d bytes\n", strlen(_buffer), data.size());
 
-	#if ENABLE_HTTP_THREAD_MESSAGES
-    ByzanceLogger::debug("***********************************************************\n");
-	#endif
+    // hlavicka se prilepi pred data
+    data = _buffer + data;
 
-    // vypisu si velikost hlavicky
-    ByzanceLogger::debug("http: response HEADER = %d bytes\n", html_hlavicka.length());
-
-    #if ENABLE_HTTP_THREAD_MESSAGES
-    ByzanceLogger::debug("http: header data = %s", _header);
-	#endif
-
-    // todo zde
-    if(zdroj_pozadavku == 1){
-    	// poslu hlavicku
-    	_http_socket->send(html_hlavicka.c_str(), html_hlavicka.length());
-    } else if(zdroj_pozadavku == 2){
-    	_wifi->write(html_hlavicka);
+    // posle se odpoved
+    if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
+    	_http_socket->send((char*)data.data(), data.size());
+    } else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
+    	_wifi->write(SOCKET_HTTP, data);
     }
-
-	// vypisu si velikost odpovedi, pokud nejaka je
-    if(data.length()){
-
-		ByzanceLogger::debug("http: response HTML = %d bytes\n", data.length());
-
-		#if ENABLE_HTTP_THREAD_MESSAGES
-		ByzanceLogger::debug("http: response data = %s", data.c_str());
-		#endif
-
-		// poslu data
-		if(zdroj_pozadavku == 1){
-			_http_socket->send(data.c_str(), data.length());
-		} else if(zdroj_pozadavku == 2){
-			_wifi->write(data);
-		}
-
-    } else {
-    	ByzanceLogger::debug("http: response HTML is EMPTY\n");
-    }
-
-	#if ENABLE_HTTP_THREAD_MESSAGES
-    ByzanceLogger::debug("***********************************************************\n");
-	#endif
 
 }
 

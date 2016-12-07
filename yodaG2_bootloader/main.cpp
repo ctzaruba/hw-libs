@@ -736,6 +736,8 @@ void set_of_commands(){
 		pc.printf("format_extmem\n");
 		pc.printf("set_netsource=[0,1,...]\n");
 		pc.printf("get_netsource\n");
+		pc.printf("wifibridge=[x] (baudrate)\n");
+		pc.printf("wifiprogram=[x] (baudrate)\n");
 		pc.printf("get_list\n");
 		pc.printf("restart\n");
 		pc.printf("========================\n");
@@ -1053,6 +1055,76 @@ void set_of_commands(){
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
 		pc.printf("netsource = %d\n", tmp32);
 		pc.printf("========================\n");
+
+	} else if (strncmp(serialCmd, "wifibridge=", 11) == 0){
+
+		strncpy(tmpBuffer, serialCmd + 11, (serialCmdLen - 11));
+		tmpBuffer[(serialCmdLen - 11)] = '\0'; // terminační nula
+		tmp32 = atoi(tmpBuffer);
+
+		__disable_irq();
+		Serial wifi(WIFI_TX, WIFI_RX);
+		DigitalOut pinRst(WIFI_RST);
+		DigitalOut pinGP0(WIFI_GPIO0);
+
+		wifi.baud(tmp32);
+		pc.printf("wifibridge active, baud=%d\n", tmp32);
+
+		pinGP0 = 1;
+		pinRst = 1;
+
+		while(1){
+	        if(pc.readable()) {
+	            wifi.putc(pc.getc());
+	            ledSys =! ledSys;
+	        }
+	        if(wifi.readable()) {
+	            pc.putc(wifi.getc());
+	            ledSys =! ledSys;
+	        }
+
+		}
+
+	} else if (strncmp(serialCmd, "wifiprogram=", 12) == 0){
+
+		strncpy(tmpBuffer, serialCmd + 12, (serialCmdLen - 12));
+		tmpBuffer[(serialCmdLen - 12)] = '\0'; // terminační nula
+		tmp32 = atoi(tmpBuffer);
+
+		__disable_irq();
+		pc.printf("starting wifiprogram\n");
+
+		Serial wifi(WIFI_TX, WIFI_RX);
+		DigitalOut pinRst(WIFI_RST);
+		DigitalOut pinGP0(WIFI_GPIO0);
+
+		wifi.baud(tmp32);
+		pc.printf("wifiprogram active, baud=%d\n", tmp32);
+
+		pinGP0 = 1;
+		pinRst = 1;
+		wait_ms(1000);
+		pinRst = 0;
+		wait_ms(100);
+		pinGP0 = 0;
+		wait_ms(100);
+		pinRst = 1;
+		wait_ms(100);
+		pinGP0 = 1;
+
+
+
+		while(1){
+	        if(pc.readable()) {
+	            wifi.putc(pc.getc());
+	            ledSys =! ledSys;
+	        }
+	        if(wifi.readable()) {
+	            pc.putc(wifi.getc());
+	            ledSys =! ledSys;
+	        }
+
+		}
 
 	// list of all settings
 	} else if (strncmp(serialCmd, "get_list", 8) == 0){

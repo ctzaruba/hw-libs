@@ -37,12 +37,11 @@ char					*ByzanceCore::_fullID;
 //fixme dodelat zase navazani protokolu na dalsi veci
 Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
-ESP8266					*Byzance::_wifi;
+ESP8266					*Byzance::_wifi;     
 
-uint32_t				*Byzance::_netsource;
+Netsource_t				 Byzance::_netsource;
 Watchdog				*Byzance::_wd;
 ByzanceSpi				*Byzance::_spi;
-
 
 void Byzance::init(){
 	// TODO potom vyhodit,
@@ -148,74 +147,118 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 * Zjisti netsource (odkud budeme primarne tahat internet)
 	 */
 	Byzance::_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &Byzance::_netsource, EXTMEM_SIZEOF_NETSOURCE);
-	ByzanceLogger::debug("byzance: netsource = %d\n", Byzance::_netsource);
 
-	/*
-	 * ETHERNET - CREATE
-	 * tohle by se mělo vytvořit jenom jednou
-	 */
-	if(_eth == NULL){
-		_eth = new EthernetInterface();
-		ByzanceLogger::debug("byzance: ethernet created\n");
-	} else {
-		ByzanceLogger::debug("byzance: ethernet already existing\n");
-	}
-
-	/*
-	 * WIFI - INIT
+	/**************************************
 	 *
-	 */
+	 * INICIALIZUJU ETHERNET
+	 *
+	 **************************************/
+	if(_netsource == NETSOURCE_ETHERNET){
+		ByzanceLogger::info("byzance: bude se pouzivat ETHERNET\n");
 
-	Byzance::_wifi->init();
-	Byzance::_wifi->run();
+		/*
+		 * ETHERNET - CREATE INSTANCE
+		 */
+		if(_eth == NULL){
+			_eth = new EthernetInterface();
+			ByzanceLogger::debug("byzance: ethernet created\n");
+		} else {
+			ByzanceLogger::debug("byzance: ethernet already existing\n");
+		}
 
-	/*
-	 * ETHERNET - CONNECT
-	 */
-	do{
-		ByzanceLogger::debug("byzance: ethernet connecting\n");
-		rc = _eth->connect();
-		if(rc){
-			ByzanceLogger::debug("byzance: ethernet connect failed (err=%d)\n", rc);
-			do{
-				ByzanceLogger::debug("byzance: ethernet disconnecting\n");
-				rc2 = _eth->disconnect();
-				if(rc2){
-					ByzanceLogger::debug("byzance: ethernet disconnect failed (err=%d)\n", rc2);
-					wait_ms(100);
-				}
-				Byzance::_wd->service();		// Feed the dog.
-			} while (rc2);
-       }
-	} while(rc);
+		/*
+		 * ETHERNET - CONNECT
+		 */
+		do{
+			ByzanceLogger::debug("byzance: ethernet connecting\n");
+			rc = _eth->connect();
+			if(rc){
+				ByzanceLogger::debug("byzance: ethernet connect failed (err=%d)\n", rc);
+				do{
+					ByzanceLogger::debug("byzance: ethernet disconnecting\n");
+					rc2 = _eth->disconnect();
+					if(rc2){
+						ByzanceLogger::debug("byzance: ethernet disconnect failed (err=%d)\n", rc2);
+						wait_ms(100);
+					}
+					Byzance::_wd->service();		// Feed the dog.
+				} while (rc2);
+		   }
+		} while(rc);
 
-    ByzanceLogger::info("byzance: ethernet OK, ip = %s\n", _eth->get_ip_address());
+		ByzanceLogger::info("byzance: ethernet ip = %s\n", _eth->get_ip_address());
+		ByzanceLogger::info("byzance: ethernet mac = %s\n", _eth->get_mac_address());
+
+		// pointery na ethernet se predaji poddruzenym sluzbam
+		// sluzby se v dalsim kroku nastartuji
+		ByzanceClient::init_eth(Byzance::_eth);
+		YodaG2HttpServer::init_eth(Byzance::_eth);
+
+	/**************************************
+	 *
+	 * INICIALIZUJU WIFI
+	 *
+	 **************************************/
+	} else if(_netsource == NETSOURCE_WIFI){
+		ByzanceLogger::info("byzance: bude se pouzivat WIFI\n");
+
+		/*
+		 * WIFI - CONNECT
+		 */
+		do{
+			ByzanceLogger::debug("byzance: wifi connecting\n");
+			rc = _wifi->init(ByzanceCore::_fullID, 10000, 921600);
+			if(rc){
+				ByzanceLogger::debug("byzance: wifi connect failed (err=%d)\n", rc);
+		   }
+
+		} while(rc);
+
+		char buffer[32];
+		uint32_t tmp32 = 0;
+
+		_wifi->get_mac(buffer);
+		ByzanceLogger::debug("byzance: wifi mac address = %s\n", buffer);
+		_wifi->get_firmware(buffer);
+		ByzanceLogger::debug("byzance: wifi firmware = %s\n", buffer);
+		_wifi->get_espid(&tmp32);
+		ByzanceLogger::debug("byzance: wifi ESPID = %d\n", tmp32);
+		_wifi->get_flashid(&tmp32);
+		ByzanceLogger::debug("byzance: wifi FLASHID = %d\n", tmp32);
+		_wifi->get_flashsize(&tmp32);
+		ByzanceLogger::debug("byzance: wifi FLASHSIZE = %d\n", tmp32);
+		_wifi->get_flashspeed(&tmp32);
+		ByzanceLogger::debug("byzance: wifi FLASHSPEED = %d\n", tmp32);
+
+		// pointery na ethernet se predaji poddruzenym sluzbam
+		// sluzby se v dalsim kroku nastartuji
+		ByzanceClient::init_wifi(Byzance::_wifi);
+		YodaG2HttpServer::init_wifi(Byzance::_wifi);
+
+	} else {
+
+		ByzanceLogger::info("byzance: nezname rozhrani pro internet\n");
+
+		return BYZANCE_LINKED_DOWN;
+	}
 
     worker = ByzanceWorker::init(Byzance::_ext_mem, Byzance::_int_mem);
 
-	//Thread::wait(100);
+	wait_ms(100);
 
 	// inicilizace clienta
-	ByzanceClient::init(Byzance::_ext_mem, ByzanceCore::_fullID, Byzance::_eth);
-	// z nejakeho duvodu nefunguje, kdyz tu predavam pointer na wifi
-	// zatim nechame pointer predavany pres init funkci
-	// TODO: dodelat, aby to fungovalo
-	ByzanceClient::init_wifi(Byzance::_wifi);
-
-	// pustí se client, uvnitř má svoje vlákno
+	ByzanceClient::init(Byzance::_ext_mem, ByzanceCore::_fullID);
+	ByzanceClient::set_netsource(Byzance::_netsource);
 	ByzanceClient::run();
 
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
 	ByzanceClient::attach_buffer_overflow(&client_buffer_overflow);
 
-	//Thread::wait(100);
+	wait_ms(100);
 
 	// inicializace HTTP serveru
 	YodaG2HttpServer::init(Byzance::_ext_mem);
-	YodaG2HttpServer::init_eth(Byzance::_eth);
-	YodaG2HttpServer::init_wifi(Byzance::_wifi);
-
-	// pustí se http server, uvnitř má svoje vlákno
+	YodaG2HttpServer::set_netsource(Byzance::_netsource);
 	YodaG2HttpServer::run();
 
     return BYZANCE_OK;

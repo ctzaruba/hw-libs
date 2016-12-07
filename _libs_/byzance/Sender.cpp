@@ -105,6 +105,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 
 void Sender::init(void){
+
 	_thread_sender = new Thread(osPriorityHigh, 3072);
 	_thread_sender->start(this, &Sender::run);
 
