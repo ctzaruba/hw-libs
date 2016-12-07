@@ -8,7 +8,7 @@
 #define BYZANCE_DEVLIST_H_
 
 // enable or disable debug
-#define DEVLIST_DEBUG_ENABLE 		0
+#define DEVLIST_DEBUG_ENABLE 		1
 
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
@@ -78,10 +78,8 @@ struct device_item_struct {
    unsigned char		saved;							// if its saved in
    StateEnum_TypeDef	state;							// state of the device
    unsigned char		timeout_cnt;					// timeout counter
-   unsigned char		activity_cntr;                  // pomocna promenna pro pro beh device manageru
-   char					dummy1;							// dummy byte for sizeof(device_item_struct) == 36 (reserved for future use)
-   char					dummy2;							//
-   char					dummy3;							//
+   unsigned char		activity_cntr;                  // Pomocna promenna pro pro beh device manageru
+   int32_t				time;							//Pomocna promenna pro pro casovani device manageru
  };
 
 
@@ -147,6 +145,9 @@ class DevList{
 		static DevList_TypeDef 		get_activity_cntr_at_index(unsigned char * cntr, const uint16_t index);
 
 
+		static DevList_TypeDef 		set_time_at_index(const uint16_t index, int32_t time);
+		static DevList_TypeDef 		get_time_at_index(int32_t * time, const uint16_t index);
+
 		// zjištění, jestli je uložený podle full nebo short id
 		static DevList_TypeDef 		is_saved(bool * saved, const char *full_id);
 		static DevList_TypeDef 		is_saved(bool * saved, const int16_t short_id);
@@ -174,6 +175,8 @@ class DevList{
 
 		// proměnná, co kontroluje, jestli je devlist inicializovaný
 		static bool _initialized;
+
+		static Timer * _devlist_timer;
 
 		// pointer na extmem, ktery se naplni v konstruktoru
 		static ExtMem	*_extmem;

@@ -20,7 +20,7 @@
 
 
 #define	ID_REPEAT_PERIOD					((int32_t)1800)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT					((uint8_t)32)
+#define	ID_REPEAT_ATTEMPT					((uint8_t)4)
 
 
 #define	ID_EXCHANGE_STEP_1					((uint8_t)0)
@@ -186,6 +186,7 @@ protected:
 #if defined(TARGET_BYZANCE_YODAG2)
 	Callback<void(char*)> 									_sender_callback_new_device_found;
 	Callback<void(uint32_t, int16_t, BIN_TYPE)> 			_sender_callback_bin_failed;			// Prenos binarky selhal.
+	Callback<void(void)> 									_sender_callback_beacon_tx_finished;	// Callback po tom, co se dokoncilo poslani beaconu.
 #else
 	Callback<void(int16_t)> 								_sender_callback_connection_change;
 	Callback<void(uint8_t, uint32_t)> 						_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
@@ -401,6 +402,12 @@ public:
 		_sender_callback_bin_failed.attach(object, member);
 	}
 
+	template<typename Tloc>
+	void attach_sender_callback_beacon_tx_finished(Tloc *object, void (Tloc::*member)(void)) {
+		_sender_callback_beacon_tx_finished.attach(object, member);
+	}
+
+
 
 
 #else
@@ -570,6 +577,9 @@ public:
 			case PLUS_TYPE_BEACON:
 				PROT_PLUS("[PLUS] PLUS_TYPE_BEACON\n");
 				PROT_PLUS("[PLUS] Tx Finished\n");
+#if defined(TARGET_BYZANCE_YODAG2)
+				_sender_callback_beacon_tx_finished.call();
+#endif
 				plus_state = PLUS_STATE_READY;
 				break;
 			default:
@@ -723,7 +733,7 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 
 	PROT_PLUS_ALL("[BEACON] Dosel beacon s adresou %p a indexem %d.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address, ((BeaconStructTypeDef *)rx_data->item.data)->item.index);
 	index = ((BeaconStructTypeDef *)rx_data->item.data)->item.index;
-	if((3 > index) && (index > 0)){
+	//if((3 > index) && (index > 0)){
 		_bus->get_pckt()->_nrf905->config_SetRxAddress(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
 		//_bus->get_pckt()->_nrf905->
 
@@ -731,7 +741,7 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 		//_bus->get_pckt()->_nrf905->reset();
 
 		PROT_PLUS_ALL("[BEACON] Prechazim na adresu %p.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address);
-	}
+//	}
 	plus_state = PLUS_STATE_READY;
 #endif
 }
@@ -765,8 +775,6 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 			if(_bus->get_base()->get_my_radio_address() == RADIO_NRF_ADDRESS_SERVICE){
 				return;
 			}
-
-			Thread::wait(5000);
 #endif
 
 			enum_repeat = 0;							// Init. promennych.
@@ -1045,6 +1053,13 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			if(incomming_data->item.type == ENUM_PCKT_TYPE_DIS){
 				PROT_PLUS("[DEV]    >>> ENUMERACE ZAKAZANA. UKONCENO (my_short_id=0x%02X).\n", _bus->get_base()->get_my_short_id());
 				_bus->get_base()->set_my_state(DEV_STATE_DISCONNECTED);
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+				PROT_PLUS("[DEV]    >>> Prechod na RADIO_NRF_ADDRESS_SERVICE\n");
+			//	_bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+				//_bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+
+#endif
 
 				enum_state = ENUM_STATE_DISABLED;	// Jsem zakazany Device (ale short ID si necham pridelene)
 				plus_state = PLUS_STATE_READY;

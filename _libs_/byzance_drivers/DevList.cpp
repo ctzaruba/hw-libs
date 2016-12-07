@@ -9,11 +9,13 @@
 
 #include "DevList.h"
 
-vector<device_item_struct> *DevList::_list;
-ExtMem *DevList::_extmem;
+vector<device_item_struct>		*DevList::_list;
+ExtMem							*DevList::_extmem;
 
-uint32_t DevList::_extmem_device_counter = 0;
-bool DevList::_initialized = 0;
+uint32_t 						DevList::_extmem_device_counter = 0;
+bool 							DevList::_initialized = 0;
+Timer 							*DevList::_devlist_timer;
+
 
 /**
  * @brief	DevList constructor
@@ -30,6 +32,9 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 	if(extmem!=NULL){
 		DevList::_extmem = extmem;
 	}
+
+	DevList::_devlist_timer = new Timer();
+	_devlist_timer->start();
 
 	device_item_struct tmp_dev;
 
@@ -59,7 +64,8 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 	 */
 	if(DevList::_extmem_device_counter>DEV_LIST_CAPACITY) return DEVLIST_OVERFLOW;
 
-	// nacte ulozene zarizeni z extmem
+
+	// nacte mulozene zarizeni z extmem
 	for(uint32_t i = 0; i < DevList::_extmem_device_counter; i++){
 		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
 		// ulozi do vektoru
@@ -69,12 +75,14 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 		tmp_dev.state			= DEV_STATE_UNKNOWN;
 		tmp_dev.timeout_cnt 	= 0;
 		tmp_dev.activity_cntr 	= 0;
+		tmp_dev.time			= DevList::_devlist_timer->read_ms();
 		DevList::_list->push_back(tmp_dev);
 
 		#if DEVLIST_DEBUG_ENABLE
 		ByzanceLogger::info("devlist: extmem device index = %d, short_id = %d, full_id = %s\n", i, tmp_dev.short_id, tmp_dev.full_id);
 		#endif
 	}
+
 
 	#if DEVLIST_DEBUG_ENABLE
 	ByzanceLogger::debug("devlist: init end\n");
@@ -155,6 +163,7 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 	tmp_dev.itf			= ITF_UNKNOWN;
 	tmp_dev.state		= DEV_STATE_UNKNOWN;
 	tmp_dev.timeout_cnt	= 0;
+	tmp_dev.time		= 0;
 	tmp_dev.short_id	= -1;
 
 
@@ -740,6 +749,8 @@ DevList_TypeDef DevList::set_timeout_cnt(const int16_t short_id, const unsigned 
 
 DevList_TypeDef DevList::set_activity_cntr(const char *full_id, const unsigned char cntr){
 	DevList_TypeDef validation;
+	ByzanceLogger::log("Set Act_cntr=%d, full=%s\n", cntr, full_id);
+
 
 	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
@@ -768,6 +779,8 @@ DevList_TypeDef DevList::set_activity_cntr(const char *full_id, const unsigned c
  */
 DevList_TypeDef DevList::set_activity_cntr_at_index(const uint16_t index, const unsigned char cntr){
 	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	ByzanceLogger::log("Set Act_cntr=%d, short_id=%d\n", cntr, index);
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -821,6 +834,33 @@ DevList_TypeDef DevList::get_activity_cntr_at_index(unsigned char * cntr, const 
 	*cntr = _list->at(index).activity_cntr;
 	return DEVLIST_OK;
 }
+
+
+DevList_TypeDef DevList::set_time_at_index(const uint16_t index, int32_t time){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+
+	_list->at(index).time = time;
+	return DEVLIST_OK;
+}
+
+
+DevList_TypeDef DevList::get_time_at_index(int32_t * time, const uint16_t index){
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+
+	*time = _list->at(index).time;
+	return DEVLIST_OK;
+}
+
 
 /**
  * @brief	Check if device is saved in flash memory

@@ -20,7 +20,7 @@
 #define		SENDER_TIMEOUT_LIMIT			(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
-#define		DEV_MAN_POWER_UP_TIME			(2000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+#define		DEV_MAN_POWER_UP_TIME			(10000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
 
 
 #define 	RADIO_MONITOR_ATTEMPT			(10)
@@ -36,12 +36,22 @@ enum DEV_MAN_STATES : uint8_t{
 	DEV_MAN_DISABLE
 };
 
+// Stavy pro frontu v device manageru (enumerace bezdratu je beacon + enuemrace, ma to dve faze).
+enum DEV_MAN_SUBSTATES : uint8_t{
+	DEV_MAN_SUB_BEACON_SEND = 0,
+	DEV_MAN_SUB_BEACON_WAIT,
+	DEV_MAN_SUB_ENUM,
+	DEV_MAN_SUB_DISABLE
+};
 
 
 struct {
 	int32_t 					power_up_time;	// Cas od spusteni spravce zarizeni.
-	uint16_t					last_index;		// Index device, u ktereho jsem naposledy zkousel udelat enumeraci.
+	//uint16_t					last_index;		// Index device, u ktereho jsem naposledy zkousel udelat enumeraci.
 	DEV_MAN_STATES				state;			// Stav sparvce zarizeni.
+
+	DEV_MAN_SUBSTATES			sub_state;		// Stav pro slozenou enumeraci bezdratu (beacon + vlastni enuemrace)
+	int16_t						enum_short_id;	// ID bezdratu, ktery budu enumerovat.
 } typedef DevManStructTypeDef;
 
 
@@ -51,7 +61,7 @@ enum RADIO_MAN_STATES : uint8_t{
 	RADIO_MAN_POWER_UP = 0,
 	RADIO_MAN_SEARCHING,			// Faze hledani volne HW adresy pro vysilani.
 	RADIO_MAN_FOUND,				// Adresa nalezena, je potreba dat vedet device, kam se maji prepnout.
-	RADIO_MAN_DISABLE
+	RADIO_MAN_FINISHED
 };
 
 struct {
@@ -92,6 +102,7 @@ class Sender{
 		void 					exchange_id_force_start(void);
 		uint32_t 				get_update_status(int16_t * short_id, bool * failed);
 		void					device_manager(void);
+		void 					beacon_tx_finished(void);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		StateEnum_TypeDef 		is_connected(void);
@@ -172,9 +183,10 @@ class Sender{
 #endif
 
 
+		DeviceStateStructTypeDef					_my_id;
+
 // FIXME protected:
 protected:
-		DeviceStateStructTypeDef					_my_id;
 		ItfEnum_TypeDef 							_bin_last_interface;
 		bool										_bin_failed;				// byl vyvolan callback se selhanim prenosu binarky.
 		int16_t										_bin_short_id;

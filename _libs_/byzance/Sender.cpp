@@ -33,7 +33,6 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_plus_nrf->attach_ext_mem(ext_mem);
 
 	_dev_man.state = DEV_MAN_POWER_UP;
-	_dev_man.power_up_time = _sender_timer.read_ms();
 
 	_radio_man.state = RADIO_MAN_POWER_UP;
 #endif
@@ -91,6 +90,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
 	_plus_nrf->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
+	_plus_nrf->attach_sender_callback_beacon_tx_finished(this, &Sender::beacon_tx_finished);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_plus_rs485->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
@@ -165,7 +165,7 @@ void Sender::run(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
-			// ByzanceLogger::debug("RX NRF ISR\n");
+			ByzanceLogger::debug("RX NRF ISR\n");
 			_base_nrf->get_pckt()->_nrf905->process_isr();
 			Thread::wait(2);			// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
@@ -176,7 +176,7 @@ void Sender::run(void){
 	   static  uint32_t k = 0, rpt = 0;
 	   static  bool ready;
 
-		if((k % 1000) == 0){
+		if((k % 3000) == 0){
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 			ready =  _plus_rs485->is_ready();
 #endif
@@ -389,6 +389,7 @@ int16_t Sender::get_my_short_id(void){
 						SENDER("Sender::run - radio - vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr());
 						_radio_man.addr_cntr = RADIO_MONITOR_ADDRESSES;	// Ukoncim skenovani dalsich adres.
 
+						// Ulozim si vybranou adresu a svoji odesilaci zmenim docasne na SERVICE (na ni beacon poslu)
 						_radio_man.addr_temp = _my_id.radio_address;
 						_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 
@@ -421,7 +422,9 @@ int16_t Sender::get_my_short_id(void){
 
 					// Zmenim si adresu pro prijem.
 					ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
-					_radio_man.state = RADIO_MAN_DISABLE;
+					_radio_man.state = RADIO_MAN_FINISHED;				// Radio manager dokoncil svou praci.
+					_dev_man.power_up_time = _sender_timer.read_ms();	// Od teto chvili pocitam timeout pro zapoceti prace device managru.
+
 				}
 				break;
 
@@ -437,8 +440,59 @@ int16_t Sender::get_my_short_id(void){
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
+	void Sender::beacon_tx_finished(void){
+
+		SENDER_DEV_MAN("[DEV_MAN] beacon_tx_finished.\n")
+		if (_dev_man.sub_state == DEV_MAN_SUB_BEACON_WAIT){
+			_dev_man.sub_state = DEV_MAN_SUB_ENUM;	// Presunu se do dalsi faze
+		}
+	}
+
+
 void Sender::device_manager(void){
 	static uint32_t k = 0;
+	static int16_t nrf_short_id;
+
+
+	// Rizeni pro slozenou enumeraci bezdratu (beacon + vlastni enumerace).
+	switch(_dev_man.sub_state){
+		case DEV_MAN_SUB_BEACON_SEND:
+			SENDER_DEV_MAN("[DEV_MAN] DEV_MAN_SUB_BEACON_SEND.\n")
+
+			// Po cas vykonavani slozene enuemrace zakazu hlavni enumeracni proces.
+			_dev_man.state = DEV_MAN_DISABLE;
+
+			// Ulozim si vybranou adresu a svoji odesilaci zmenim docasne na SERVICE (na ni beacon poslu)
+			_radio_man.addr_temp = _my_id.radio_address;
+			_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
+
+			// Odeslu beacon s komunikacni adresou.
+			_plus_nrf->send_beacon(_radio_man.addr_temp, 1);
+
+			_dev_man.sub_state = DEV_MAN_SUB_BEACON_WAIT;
+			break;
+
+		case DEV_MAN_SUB_ENUM:
+			SENDER_DEV_MAN("[DEV_MAN] DEV_MAN_SUB_ENUM.\n")
+
+			// FIXME dost mozna neni potreba a zmena adresy na wrlskitu je bleskova
+			Thread::wait(5);
+
+			// Vezmu si zpatky svoji adresu.
+			_my_id.radio_address = _radio_man.addr_temp;
+
+			// Vynutim samotnou enumeraci.
+			_plus_nrf->plus_enum_force(_dev_man.enum_short_id);
+
+			// Zpatky povolim hlavni enumeracni proces a zakazu tento case.
+			_dev_man.state = DEV_MAN_ACTIVE;
+			_dev_man.sub_state = DEV_MAN_SUB_DISABLE;
+			break;
+	}
+
+
+
+
 
 	if((k % 1000) == 0){
 		k = 0;
@@ -447,14 +501,14 @@ void Sender::device_manager(void){
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
 				// Pokud jeste nema vybranou adresu, ani se nepokousim poustet device manager.
-				if(_radio_man.state != RADIO_MAN_FOUND){
+				if(_radio_man.state != RADIO_MAN_FINISHED){
 					break;
 				}
 				// bool timeout_expired(int32_t time_now, int32_t time_old, uint32_t time_out){
 				if(timeout_expired(_sender_timer.read_ms(), _dev_man.power_up_time, DEV_MAN_POWER_UP_TIME)){
 					SENDER_DEV_MAN("[DEV_MAN] POWER_UP -> ACTIVE.\n")
 					_dev_man.state = DEV_MAN_ACTIVE;
-					_dev_man.last_index = SHORT_ID_DEV_DEF;	// FIXME Chtelo by to nejakou hezkou init. hodnotu
+					//_dev_man.last_index = SHORT_ID_DEV_DEF;	// FIXME Chtelo by to nejakou hezkou init. hodnotu
 				}
 				break;
 
@@ -466,20 +520,28 @@ void Sender::device_manager(void){
 				unsigned char		activity_cntr;
 
 
+				//SENDER_DEV_MAN("---------------------\n");
 				for (uint16_t i = 0; i < DevList::_list->size(); i++) {
 					if(DevList::get_short_id_at_index(&short_id, i) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
-					SENDER_DEV_MAN("\n[DEV_MAN] Device index %02d, 0x%03X\n", i, short_id);
+					//SENDER_DEV_MAN("[DEV_MAN] Device index %02d, 0x%03X\n", i, short_id);
 
-					// Nebudu enumerovat ten device, co posledne.
-					// Mohl se zaseknout a opakovane pokusy nad nim by zablokovali enuemraci dalsich prvku.
-					// Podminka s delkou listu je pro pripad, ze v listi je prave jedno zarizeni.
-					if((_dev_man.last_index == i) && (DevList::get_list_length() != 0)){
+					// Nebudu enumerovat device, ktery pred chvili.
+					int32_t temp;
+					if(DevList::get_time_at_index(&temp, i) != DEVLIST_OK){
+						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n");
+						break;
+					}
+
+					// Zkontroluju cas.
+					if(!timeout_expired(_sender_timer.read_ms(), temp, 3000)){
 						continue;
 					}
-					_dev_man.last_index = i;
+					// Aktualizuju si cas.
+					DevList::set_time_at_index(i, _sender_timer.read_ms());
+
 
 					// Kontrola a inkrementace hodnoty activity cntru.
 					activity_cntr = 0;
@@ -487,7 +549,7 @@ void Sender::device_manager(void){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n");
 						break;
 					}
-					SENDER_DEV_MAN("[DEV_MAN] activity_cntr=%d\n", activity_cntr);
+					//SENDER_DEV_MAN("[DEV_MAN] activity_cntr=%d\n", activity_cntr);
 
 
 					// Vynecham device, u ktereho jsem vycerpal pocet pokusu.
@@ -506,7 +568,7 @@ void Sender::device_manager(void){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
-					SENDER_DEV_MAN("[DEV_MAN] state=0x%02X, saved=%d\n", state, saved ? 1 : 0);
+					//SENDER_DEV_MAN("[DEV_MAN] state=0x%02X, saved=%d\n", state, saved ? 1 : 0);
 
 
 
@@ -523,7 +585,8 @@ void Sender::device_manager(void){
 					bool b = (!saved && (state == DEV_STATE_REMOVE));
 
 
-					SENDER_DEV_MAN("[DEV_MAN] a=%d, b=%d\n", a, b);
+					SENDER_DEV_MAN("[DEV_MAN] a=%d, b=%d, act_cntr=%d\n", a, b, activity_cntr);
+					// SENDER_DEV_MAN("[DEV_MAN] a=%d, b=%d\n", a, b);
 					if(a || b){
 						// Je toto posledni pokus?
 						if(activity_cntr == (DEV_LIST_ACTIVITY_CNTR)){
@@ -554,13 +617,18 @@ void Sender::device_manager(void){
 						if(itf == ITF_RS485){
 							_plus_rs485->plus_enum_force(short_id);
 						} else if(itf == ITF_NRF){
-							_plus_nrf->plus_enum_force(short_id);
+							_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
+							_dev_man.enum_short_id = short_id;
+							//_plus_nrf->plus_enum_force(short_id);
 						} else{
 							_plus_rs485->plus_enum_force(short_id);
-							_plus_nrf->plus_enum_force(short_id);
+							//_plus_nrf->plus_enum_force(short_id);
+							_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
+							_dev_man.enum_short_id = short_id;
 						}
 						break;	// V kazdem behu udelam jen jeden Device, netreba zahlcovat sbernici (ma to nizsi prioritu).
 					}
+					//SENDER_DEV_MAN("---------------------\n");
 				}
 
 				break;

@@ -202,7 +202,8 @@ class ProtocolBase {
 		StateEnum_TypeDef get_my_state(void){
 			return _my_id->state;
 		}
-
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2)
 		void set_my_radio_address(uint32_t address){
 			_my_id->radio_address = address;
 		}

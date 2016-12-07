@@ -111,11 +111,11 @@ enum BIN_TYPE : uint8_t{
 #define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
 #define		NEWPCKTDBG					1	// Debug pro veci okolo neveho pcktu
 #define		SENDER_DBG					1
-#define		SENDER_DEV_MAN_DBG			0
+#define		SENDER_DEV_MAN_DBG			1
 #define		SENDER_RADIO_MAN_DBG		1
 #define		PROT_PLUS_DBG				1
 
-#define		PROT_PLUS_ENUM_ENABLE		0	// Debug pro enuemraci
+#define		PROT_PLUS_ENUM_ENABLE		1	// Debug pro enuemraci
 #define		PROT_PLUS_BIN_ENABLE		0
 
 
