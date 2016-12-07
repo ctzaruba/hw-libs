@@ -31,7 +31,7 @@ MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDL
  */
 Thread *ByzanceClient::_thread_connection;
 
-char *ByzanceClient::_macAddress;
+
 char *ByzanceClient::_client_id;
 
 MqttBuffer *ByzanceClient::_buffer_yoda_incomming;
@@ -41,11 +41,12 @@ MqttBuffer *ByzanceClient::_buffer_device_outcomming;
 
 Callback<void(uint32_t)> ByzanceClient::_buffer_overflow_function_pointer;
 
-void ByzanceClient::init(ExtMem* extmem, char* full_id, EthernetInterface* eth) {
+void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	ByzanceClient::_extmem		= extmem;
-	ByzanceClient::_client_id	= full_id;
-	ByzanceClient::_eth 		= eth;
+
+	// nalepi do _client_id "yoda_XXXXX", kdy XXXX je full id
+	asprintf(&ByzanceClient::_client_id, "yoda_%s", full_id);
 
 	_connected = false;
 	_subscribed = false;
@@ -142,7 +143,6 @@ void ByzanceClient::send() {
 		// přidá se prefix "yoda_XXXX/"
 		msg.topic="/" + msg.topic;
 		msg.topic=ByzanceClient::_client_id + msg.topic;
-		msg.topic="yoda_" + msg.topic;
 
 		do {
 			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
@@ -187,11 +187,8 @@ void ByzanceClient::send() {
 		ByzanceClient::_buffer_device_outcomming->pick_up_message(&msg);
 
 		// přidá se prefix "yoda_XXXX/device_out/"
-		// TODO: měl by se přidat device prefix
-		msg.topic="/" + msg.topic;
-		msg.topic="/device_out" + msg.topic;
+		msg.topic="/device_out/" + msg.topic;
 		msg.topic=ByzanceClient::_client_id + msg.topic;
-		msg.topic="yoda_" + msg.topic;
 
 		do{
 			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
@@ -227,9 +224,10 @@ void ByzanceClient::send() {
 void ByzanceClient::thread_connection() {
 
 	int rc;
-	int rc2;
 
 	int view_counter = 0;
+
+	ByzanceLogger::debug("client: pustilo se clienti vlakno\n");
 
     /*
      * MQTT THREAD WHILE
@@ -242,12 +240,13 @@ void ByzanceClient::thread_connection() {
     	if(ByzanceClient::_mqttsocket==NULL){
 			ByzanceClient::_mqttsocket = new MQTTSocket();
 
-			// TODO: tady se musí předat pointery na wifinu a ethernet
-			ByzanceClient::_mqttsocket->init_eth(ByzanceClient::_eth);
-			ByzanceClient::_mqttsocket->init_wifi(ByzanceClient::_wifi);
+			if(ByzanceClient::_netsource == NETSOURCE_ETHERNET){
+				ByzanceClient::_mqttsocket->init_eth(ByzanceClient::_eth);
+			} else if (ByzanceClient::_netsource == NETSOURCE_WIFI){
+				ByzanceClient::_mqttsocket->init_wifi(ByzanceClient::_wifi);
+			}
 
 			ByzanceClient::_mqttsocket->set_netsource(ByzanceClient::_netsource);
-
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
 			ByzanceLogger::debug("client_socket: >>> created\n");
@@ -290,7 +289,7 @@ void ByzanceClient::thread_connection() {
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
-				rc = ByzanceClient::_client->yield(20);
+				rc = ByzanceClient::_client->yield(200);
 				ByzanceClient::send();
 
 				// docasne, aby to nespadlo po shozeni klienta
@@ -312,23 +311,10 @@ void ByzanceClient::thread_connection() {
 				ByzanceClient::_buffer_device_outcomming->clear();
 				ByzanceClient::_buffer_device_incomming->clear();
 
-
-				// pomale blikani ledkou == odpojeno
-				//Byzance::_sysLedSpeed = 5;
-
-				ByzanceLogger::info("client: ip address = %s\n", ByzanceClient::_eth->get_ip_address());
-				ByzanceClient::_macAddress = (char*)ByzanceClient::_eth->get_mac_address();
-				ByzanceLogger::info("client: mac address = %s\n", ByzanceClient::_macAddress);
-				ByzanceLogger::info("client: id = %s\n", ByzanceClient::_client_id);
-				//ByzanceLogger::info("BROKER IP:PORT\t= %s:%d\n", hostname, port);
-
-				static char clientId[MQTT_MAX_TOPIC_SIZE];
-				snprintf(clientId, sizeof(clientId), "yoda_%s", ByzanceClient::_client_id);
-
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
 				connect_data.MQTTVersion = 3;
-				connect_data.clientID.cstring = (char *)clientId;
+				connect_data.clientID.cstring = ByzanceClient::_client_id;
 				connect_data.username.cstring = ByzanceClient::_broker_username;
 				connect_data.password.cstring = ByzanceClient::_broker_password;
 				connect_data.keepAliveInterval = 15;
@@ -430,7 +416,7 @@ void ByzanceClient::subscribe(){
 	static char *topic_digital;
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_digital, "yoda_%s/digital_in/+", ByzanceClient::_client_id);
+	asprintf(&topic_digital, "%s/digital_in/+", ByzanceClient::_client_id);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_digital);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_digital, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -464,7 +450,7 @@ void ByzanceClient::subscribe(){
 	static char *topic_analog;
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_analog, "yoda_%s/analog_in/+", ByzanceClient::_client_id);
+	asprintf(&topic_analog, "%s/analog_in/+", ByzanceClient::_client_id);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_analog);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_analog, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -498,7 +484,7 @@ void ByzanceClient::subscribe(){
 	static char* topic_message;
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_message, "yoda_%s/message_in/+", ByzanceClient::_client_id);
+	asprintf(&topic_message, "%s/message_in/+", ByzanceClient::_client_id);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_message);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_message, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -539,7 +525,7 @@ void ByzanceClient::subscribe(){
 	static char* topic_command;
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_command, "yoda_%s/command_in/#", ByzanceClient::_client_id);
+	asprintf(&topic_command, "%s/command_in/#", ByzanceClient::_client_id);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_command);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_command, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -573,7 +559,7 @@ void ByzanceClient::subscribe(){
 	static char* topic_settings;
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 		// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_settings, "yoda_%s/settings_in/+", ByzanceClient::_client_id);
+	asprintf(&topic_settings, "%s/settings_in/+", ByzanceClient::_client_id);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_settings);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_settings, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -607,7 +593,7 @@ void ByzanceClient::subscribe(){
 	static char* topic_info;
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 		// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_info, "yoda_%s/info_in/+", ByzanceClient::_client_id);
+	asprintf(&topic_info, "%s/info_in/+", ByzanceClient::_client_id);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_info);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_info, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -641,7 +627,7 @@ void ByzanceClient::subscribe(){
 	static char* topic_debug;
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 		// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_debug, "yoda_%s/debug_in/#", ByzanceClient::_client_id);
+	asprintf(&topic_debug, "%s/debug_in/#", ByzanceClient::_client_id);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_debug);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_debug, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -675,7 +661,7 @@ void ByzanceClient::subscribe(){
 	static char* topic_device;
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_device, "yoda_%s/device_in/#", ByzanceClient::_client_id);
+	asprintf(&topic_device, "%s/device_in/#", ByzanceClient::_client_id);
 	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_device);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_device, MQTT::QOS1, &ByzanceClient::mqtt_packet_device);

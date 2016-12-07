@@ -27,7 +27,7 @@ class ByzanceClient {
 		/*
 		 * Initialize static class
 		 */
-		static void init(ExtMem* extmem, char* client_id, EthernetInterface* eth);
+		static void init(ExtMem* extmem, char* client_id);
 		static void init_eth(EthernetInterface* eth);
 		static void init_wifi(ESP8266* wifi);
 		static void set_netsource(Netsource_t source);
@@ -110,7 +110,6 @@ class ByzanceClient {
 		static char *_broker_username;
 		static char *_broker_password;
 
-	    static char *_macAddress;
 		static ExtMem *_extmem;
 		static bool _connected;
 		static char *_client_id;
