@@ -34,6 +34,8 @@ string	rx_tmp;
 deque<wifimsg_struct>	*ESP8266::_wifi_outcomming;
 deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
+bool timer_reset = 0;
+
 Timer *ESP8266::_timer_rx;
 Timer *ESP8266::_timer_msg;
 Timer *ESP8266::_timeout_request;
@@ -44,23 +46,43 @@ bool ESP8266::_wifi_connected;
 bool ESP8266::_mqtt_enabled;	// zapnul jsem mqtt zvenku
 bool ESP8266::_mqtt_connected;	// skutecny stav mqtt v esp
 
-bool ESP8266::_http_running;
+bool ESP8266::_http_enabled; // zapnul jsem http zvenku
+bool ESP8266::_http_running; // skutecny stav http v esp
 
-bool timer_reset = 0;
+char		*ESP8266::_fullid;
+bool		 ESP8266::_fullid_valid;
 
-char *ESP8266::_full_id;
+char		*ESP8266::_mqtt_hostname; // hostname co mam nastavit do ESP
+bool		 ESP8266::_mqtt_hostname_valid; // jestli je skutecne toto hostname nastaveno
 
-char *ESP8266::_mqtt_hostname; // hostname co mam nastavit do ESP
-volatile bool  ESP8266::_mqtt_hostname_valid; // jestli je skutecne toto hostname nastaveno
-uint32_t  ESP8266::_mqtt_port; // port co mam nastavit do ESP
-bool  ESP8266::_mqtt_port_valid; // jestli je skutecne tento port nastaven
+uint32_t	 ESP8266::_mqtt_port; // port co mam nastavit do ESP
+bool		 ESP8266::_mqtt_port_valid; // jestli je skutecne tento port nastaven
 
-char *ESP8266::_http_ip;
+char		*ESP8266::_http_ip;
+bool		 ESP8266::_http_ip_valid;
 
-char *ESP8266::_mac_address;
-char *ESP8266::_firmware;
+uint32_t	 ESP8266::_http_port;
+bool		 ESP8266::_http_port_valid;
 
-uint16_t ESP8266::_msg_counter;
+char		*ESP8266::_mac_address;
+bool		 ESP8266::_mac_address_valid;
+
+char		*ESP8266::_firmware;
+bool		 ESP8266::_firmware_valid;
+
+uint32_t	 ESP8266::_espid;
+bool		 ESP8266::_espid_valid;
+
+uint32_t	 ESP8266::_flashid;
+bool		 ESP8266::_flashid_valid;
+
+uint32_t	 ESP8266::_flashsize;
+bool		 ESP8266::_flashsize_valid;
+
+uint32_t	 ESP8266::_flashspeed;
+bool		 ESP8266::_flashspeed_valid;
+
+uint16_t 	 ESP8266::_msg_counter;
 
 #define ESP_OUTCOMMING_MSG_DELAY	200
 
@@ -88,11 +110,11 @@ void ESP8266::wifi_received_char() {
 /*
  * TODO: dokumentace
  */
-void ESP8266::init(char* full_id, int baud){
-
-	ESP8266::_full_id = full_id;
+int ESP8266::init(char* full_id, int timeout, int baud){
 
 	ByzanceLogger::debug("esp: starting with baud = %d\n", baud);
+
+	_fullid = full_id;
 
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
@@ -132,6 +154,149 @@ void ESP8266::init(char* full_id, int baud){
 
 	_msg_counter = 0;
 
+	// bez techto vlaken nepobezi init_ll
+	ESP8266::_thread_communication->start(&ESP8266::thread_communication);
+	ESP8266::_thread_logic->start(&ESP8266::thread_logic);
+
+	int rc = 0;
+	rc = init_ll(timeout);
+
+	return rc;
+
+}
+
+bool ESP8266::running(void){
+	return 0;
+}
+
+int ESP8266::init_ll(int timeout){
+
+	Timer t;
+	t.start();
+
+	char cmd_buffer[128];
+
+	/*
+	 * Determine if ESP8266 is physically connected and running
+	 */
+	while(!_esp_running){
+		ByzanceLogger::debug("esp: init_ll: starting ESP, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "ESP/STATE");
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -1;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: ESP is running, timeout = %d\n", t.read_ms());
+
+	/*
+	 * Determine ESP MAC address
+	 */
+	while(!_mac_address_valid){
+		ByzanceLogger::debug("esp: init_ll: getting MAC ADDRESS, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "ESP/MAC");
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -2;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: MAC = %s, timeout = %d\n", _mac_address, t.read_ms());
+
+	/*
+	 * Determine firmware version
+	 */
+	while(!_firmware_valid){
+		ByzanceLogger::debug("esp: init_ll: getting FIRMWARE, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "ESP/FIRMWARE");
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -2;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: FIRMWARE = %s, timeout = %d\n", _firmware, t.read_ms());
+
+	/*
+	 * Determine ESP ID
+	 */
+	while(!_espid_valid){
+		ByzanceLogger::debug("esp: init_ll: getting ESPID, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "ESP/ESPID");
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -3;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: ESPID = %d, timeout = %d\n", _espid, t.read_ms());
+
+	/*
+	 * Determine FLASH ID
+	 */
+	while(!_flashid_valid){
+		ByzanceLogger::debug("esp: init_ll: getting FLASHID, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "ESP/FLASHID");
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -4;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: FLASHID = %d, timeout = %d\n", _flashid, t.read_ms());
+
+	/*
+	 * Determine ESP8266 external flash size
+	 */
+	while(!_flashsize_valid){
+		ByzanceLogger::debug("esp: init_ll: getting FLASHSIZE, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "ESP/FLASHSIZE");
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -5;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: FLASHSIZE = %d, timeout = %d\n", _flashsize, t.read_ms());
+
+	/*
+	 * Determine ESP8266 external flash speed
+	 */
+	while(!_flashspeed_valid){
+		ByzanceLogger::debug("esp: init_ll: getting FLASHSPEED, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "ESP/FLASHSPEED");
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -6;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: FLASHSPEED = %d, timeout = %d\n", _flashspeed, t.read_ms());
+
+	/*
+	 * Determine ESP8266 FULLID (should be the same as MCU full id)
+	 */
+	while(!_fullid_valid){
+		ByzanceLogger::debug("esp: init_ll: getting FULLID, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "ESP/FULLID:%s", _fullid);
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -7;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: FULLID = %s, timeout = %d\n", _fullid, t.read_ms());
+
+	return 0;
 }
 
 // 0 if ok, negative if error (stejne jako TCP socket)
@@ -144,7 +309,6 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 		ByzanceLogger::debug("esp: connect_mqtt: ESP cip jeste nebezi, zadost o pripojeni k MQTT zamitnuta\n");
 		return -1;
 	}
-
 
 	// TODO pustit si tu nejaky timer a dat tomu cas, aby to stihlo ponabihat
 	if(_mqtt_connected){
@@ -197,26 +361,100 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 
 		ByzanceLogger::debug("esp: connect_mqtt: pripojeno na mqtt server, timeout = %d\n", t.read_ms());
 
+		_mqtt_enabled = 1;
+
 		return 0;
 	}
 
 	return -4;
 }
 
-char* ESP8266::get_mac(void){
+int ESP8266::start_http(int port, int timeout){
 
+	Timer t;
+	t.start();
+
+	char cmd_buffer[128];
+
+	while(!_http_port_valid){
+		ByzanceLogger::debug("esp: start_http: setting HTTP port to %d, timeout = %d\n", port, t.read_ms());
+		sprintf(cmd_buffer, "HTTP/PORT:%d", port);
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -1;
+		}
+	}
+
+	ByzanceLogger::debug("esp: start_http: http port is %d, timeout = %d\n", port, t.read_ms());
+
+	while(!_http_running){
+		ByzanceLogger::debug("esp: init_ll: starting HTTP, timeout = %d\n", t.read_ms());
+		sprintf(cmd_buffer, "HTTP:START");
+		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+		Thread::wait(200);
+		if(t.read_ms()>timeout){
+			return -2;
+		}
+	}
+
+	ByzanceLogger::debug("esp: init_ll: HTTP is running, timeout = %d\n", t.read_ms());
+
+	_http_enabled = 1;
+
+	return 0;
 }
 
-char* ESP8266::get_firmware(void){
+int ESP8266::get_mac(char* mac){
+	if(_mac_address_valid){
+		strcpy(mac, _mac_address);
+		return 0;
+	}
 
+	return -1;
 }
 
-/*
- * TODO: dokumentace
- */
-void ESP8266::run(){
-	ESP8266::_thread_communication->start(&ESP8266::thread_communication);
-	ESP8266::_thread_logic->start(&ESP8266::thread_logic);
+int ESP8266::get_firmware(char* firmware){
+	if(_firmware_valid){
+		strcpy(firmware, _firmware);
+		return 0;
+	}
+
+	return -1;
+}
+
+int ESP8266::get_espid(uint32_t* espid){
+	if(_espid_valid){
+		*espid = _espid;
+		return 0;
+	}
+
+	return -1;
+}
+
+int ESP8266::get_flashid(uint32_t* flashid){
+	if(_flashid_valid){
+		*flashid = _flashid;
+		return 0;
+	}
+
+	return -1;
+}
+
+int ESP8266::get_flashsize(uint32_t* flashsize){
+	if(_flashsize_valid){
+		*flashsize = _flashsize;
+	}
+
+	return -1;
+}
+
+int ESP8266::get_flashspeed(uint32_t* flashspeed){
+	if(_flashspeed_valid){
+		*flashspeed = _flashspeed;
+	}
+
+	return -1;
 }
 
 /*
@@ -264,14 +502,14 @@ void ESP8266::thread_logic() {
 		if(_esp_running == 0){
 
 			_timeout_request->start();
-			ByzanceLogger::debug("esp: wifi is not ready, posilam request na stav\n");
-			sprintf(cmd_buffer, "WIFI/STATE");
+			ByzanceLogger::debug("esp: logic: wifi is not ready, posilam request na stav\n");
+			sprintf(cmd_buffer, "ESP/STATE");
 			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 
 			// zkusi pockat sekundu na odpoved a pak se na to vykasle
 			while(_timeout_request->read_ms()<1000){
 				if(_esp_running) {
-					ByzanceLogger::debug("esp: wifina behem cekani na request WIFI/STATE naskocila\n");
+					ByzanceLogger::debug("esp: logic: wifina behem cekani na request WIFI/STATE naskocila\n");
 					break;
 				}
 			}
@@ -281,14 +519,14 @@ void ESP8266::thread_logic() {
 
 			if((_mqtt_enabled == 1) && (_mqtt_connected == 0)){
 				_timeout_request->start();
-				ByzanceLogger::debug("esp: mqtt is not running, posilam request na stav\n");
+				ByzanceLogger::debug("esp: logic: mqtt is not running, posilam request na stav\n");
 				sprintf(cmd_buffer, "MQTT:START");
 				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 
 				// zkusi pockat sekundu na odpoved a pak se na to vykasle
 				while(_timeout_request->read_ms()<1000){
 					if(_mqtt_connected) {
-						ByzanceLogger::debug("esp: mqtt behem cekani na request MQTT:START naskocilo\n");
+						ByzanceLogger::debug("esp: logic: mqtt behem cekani na request MQTT:START naskocilo\n");
 						break;
 					}
 				}
@@ -300,27 +538,21 @@ void ESP8266::thread_logic() {
 			}
 			*/
 
-			if(_http_running == 0){
+			if((_http_enabled == 1) && (_http_running == 0)){
 				_timeout_request->start();
-				ByzanceLogger::debug("esp: http is not running, posilam request na stav\n");
+				ByzanceLogger::debug("esp: logic: http is not running, posilam request na stav\n");
 				sprintf(cmd_buffer, "HTTP:START");
 				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 
 				// zkusi pockat sekundu na odpoved a pak se na to vykasle
 				while(_timeout_request->read_ms()<1000){
 					if(_http_running) {
-						ByzanceLogger::debug("esp: http behem cekani na request HTTP:START naskocilo\n");
+						ByzanceLogger::debug("esp: logic: http behem cekani na request HTTP:START naskocilo\n");
 						break;
 					}
 				}
 				_timeout_request->reset();
 			}
-
-			/*else {
-				ByzanceLogger::debug("esp: HTTP bezi\n");
-				Thread::wait(100);
-			}
-			*/
 
 		}
 
@@ -329,12 +561,6 @@ void ESP8266::thread_logic() {
 		 * PROHLEDAVANI PRICHOZICH COMMANDU
 		 */
 
-		/*
-		if(incomming_mutex.trylock()!=true){
-			ByzanceLogger::debug("______________\n");
-			continue;
-		}
-		*/
 		if(incomming_mutex.trylock()){
 			if(_wifi_incomming->size()){
 
@@ -346,6 +572,8 @@ void ESP8266::thread_logic() {
 					}
 
 					ByzanceLogger::debug("esp: vytazeno z bufferu: %s\n", _wifi_incomming->at(i).data.c_str());;
+
+					uint32_t tmp32;
 
 					_timeout_request->reset();
 
@@ -400,82 +628,84 @@ void ESP8266::thread_logic() {
 						_mqtt_hostname_valid = 0;
 						_mqtt_port_valid = 0;
 
-					} else if(_wifi_incomming->at(i).data.substr(0,14).compare("WIFI/INFO/MAC:") == 0){
+					} else if(_wifi_incomming->at(i).data.substr(0,13).compare("ESP/FIRMWARE:") == 0){
 
-						ByzanceLogger::debug("esp: prijato: MAC adresa = %s\n", _wifi_incomming->at(i).data.substr(14).c_str());
+						ByzanceLogger::debug("esp: prijato: firmware = %s\n", _wifi_incomming->at(i).data.substr(13).c_str());
+						strcpy(_firmware, _wifi_incomming->at(i).data.substr(13).c_str());
+						_firmware_valid = 1;
 
-					} else if(_wifi_incomming->at(i).data.substr(0,19).compare("WIFI/INFO/FIRMWARE:") == 0){
+					} else if(_wifi_incomming->at(i).data.substr(0,8).compare("ESP/MAC:") == 0){
 
-						ByzanceLogger::debug("esp: prijato: firmware = %s\n", _wifi_incomming->at(i).data.substr(19).c_str());
+						ByzanceLogger::debug("esp: prijato: MAC adresa = %s\n", _wifi_incomming->at(i).data.substr(8).c_str());
+						strcpy(_mac_address, _wifi_incomming->at(i).data.substr(8).c_str());
+						_mac_address_valid = 1;
 
-					} else if(_wifi_incomming->at(i).data.substr(0,18).compare("WIFI/STATE:RUNNING") == 0){
+					} else if(_wifi_incomming->at(i).data.substr(0,17).compare("ESP/STATE:RUNNING") == 0){
 
 						ByzanceLogger::debug("esp: prijato: wifi is running!!!\n");
 						_esp_running = 1;
-						_timeout_request->reset();
 
-						/*
-						ByzanceLogger::debug("esp: setting fullid\n");
-						sprintf(cmd_buffer, "WIFI/INFO/FULLID:%s", ESP8266::_full_id);
-						write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-						*/
+					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("ESP/ESPID:") == 0){
 
-						/*
-						ByzanceLogger::debug("esp: requesting info\n");
-						sprintf(cmd_buffer, "WIFI/INFO");
-						write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-						*/
+						_espid = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
+						ByzanceLogger::debug("esp: prijato: espid = %d\n", _espid);
 
-						/*
-						ByzanceLogger::debug("esp: starting http\n");
-						sprintf(cmd_buffer, "HTTP:START");
-						write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-						*/
+						_espid_valid = 1;
 
-					} else if(_wifi_incomming->at(i).data.substr(0,16).compare("WIFI/INFO/ESPID:") == 0){
+					} else if(_wifi_incomming->at(i).data.substr(0,12).compare("ESP/FLASHID:") == 0){
 
-						ByzanceLogger::debug("esp: prijato: ESP ID = %s\n",  _wifi_incomming->at(i).data.substr(16).c_str());
+						_flashid = atoi(_wifi_incomming->at(i).data.substr(12).c_str());
+						ByzanceLogger::debug("esp: prijato: flashid = %d\n", _flashid);
 
-					} else if(_wifi_incomming->at(i).data.substr(0,18).compare("WIFI/INFO/FLASHID:") == 0){
+						_flashid_valid = 1;
 
-						ByzanceLogger::debug("esp: prijato: FLASH ID = %s\n",  _wifi_incomming->at(i).data.substr(18).c_str());
+					} else if(_wifi_incomming->at(i).data.substr(0,14).compare("ESP/FLASHSIZE:") == 0){
 
-					} else if(_wifi_incomming->at(i).data.substr(0,20).compare("WIFI/INFO/FLASHSIZE:") == 0){
+						_flashsize = atoi(_wifi_incomming->at(i).data.substr(14).c_str());
+						ByzanceLogger::debug("esp: prijato: flashsize = %d\n", _flashsize);
 
-						ByzanceLogger::debug("esp: prijato: FLASH SIZE = %s\n",  _wifi_incomming->at(i).data.substr(20).c_str());
+						_flashsize_valid = 1;
 
-					} else if(_wifi_incomming->at(i).data.substr(0,21).compare("WIFI/INFO/FLASHSPEED:") == 0){
+					} else if(_wifi_incomming->at(i).data.substr(0,15).compare("ESP/FLASHSPEED:") == 0){
 
-						ByzanceLogger::debug("esp: prijato: flash speed = %s\n", _wifi_incomming->at(i).data.substr(21).c_str());
+						_flashspeed = atoi(_wifi_incomming->at(i).data.substr(15).c_str());
+						ByzanceLogger::debug("esp: prijato: espid = %d\n", _flashspeed);
+						_flashspeed_valid = 1;
 
-					} else if(_wifi_incomming->at(i).data.substr(0,17).compare("WIFI/INFO/FULLID:") == 0){
+					} else if(_wifi_incomming->at(i).data.substr(0,11).compare("ESP/FULLID:") == 0){
 
-						ByzanceLogger::debug("esp: prijato: FULL_ID = %s\n", _wifi_incomming->at(i).data.substr(17).c_str());
+						ByzanceLogger::debug("esp: prijato: fullid = %s\n", _wifi_incomming->at(i).data.substr(11).c_str());
+
+						if(strcmp(_fullid, _wifi_incomming->at(i).data.substr(11).c_str()) == 0){
+							ByzanceLogger::debug("esp: prijato: FULLID V ESP NASTAVENO\n");
+							_fullid_valid = 1;
+						} else {
+							ByzanceLogger::debug("esp: prijato: FULLID V ESP NEVALIDNI\n");
+							_fullid_valid = 0;
+						}
 
 					} else if(_wifi_incomming->at(i).data.substr(0,14).compare("MQTT/HOSTNAME:") == 0){
 
 						ByzanceLogger::debug("esp: prijato: hostname = %s\n", _wifi_incomming->at(i).data.substr(14).c_str());
 
 						if(strcmp(_mqtt_hostname, _wifi_incomming->at(i).data.substr(14).c_str()) == 0){
-							ByzanceLogger::debug("esp: HOSTNAME V ESP NASTAVENO\n");
+							ByzanceLogger::debug("esp: prijato: HOSTNAME V ESP NASTAVENO\n");
 							_mqtt_hostname_valid = 1;
 						} else {
-							ByzanceLogger::debug("esp: HOSTNAME V ESP NEVALIDNI\n");
+							ByzanceLogger::debug("esp: prijato: HOSTNAME V ESP NEVALIDNI\n");
 							_mqtt_hostname_valid = 0;
 						}
 
 					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("MQTT/PORT:") == 0){
 
-						uint32_t port = 0;
-						port = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
+						tmp32 = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
+						ByzanceLogger::debug("esp: prijato: port = %d\n", tmp32);
 
-						ByzanceLogger::debug("esp: prijato: port = %d\n", port);
-
-						if(port == ESP8266::_mqtt_port){
-							ByzanceLogger::debug("esp: PORT V ESP NASTAVEN\n");
+						if(tmp32 == ESP8266::_mqtt_port){
+							ByzanceLogger::debug("esp: prijato: PORT V ESP NASTAVEN\n");
 							_mqtt_port_valid = 1;
 						} else {
-							ByzanceLogger::debug("esp: PORT V ESP NEVALIDNI\n");
+							ByzanceLogger::debug("esp: prijato: PORT V ESP NEVALIDNI\n");
 							_mqtt_port_valid = 0;
 						}
 
@@ -972,17 +1202,6 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 	//writell_mutex.unlock();
 
 	return len;
-}
-
-/*
- * TODO: dokumentace
- * TODO: návratová hodnota
- */
-char ESP8266::command_read(char* buffer, uint32_t len, uint32_t timeout){
-
-	// TODO: dodelat rozhrani prikazu na ESP
-
-	return 0;
 }
 
 /*

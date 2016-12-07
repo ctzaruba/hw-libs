@@ -32,15 +32,41 @@ class ESP8266{
 
 public:
 
-	static void	init(char* full_id, int baud=115200);
+	/*
+	 * Inicializace čipu
+	 */
+	static int	init(char* full_id, int timeout = 5000, int baud=115200);
+
+	/*
+	 * Kontrola, jestli je cip spravne zinicializovan a bezi
+	 */
+	static bool running(void);
+
+	/*
+	 *	Puštění MQTT nebo HTTP služby na čipu
+	 */
 	static int connect_mqtt(char* hostname, int port, int timeout);
+	static int start_http(int port, int timeout);
 
-	static char* get_mac(void);
-	static char* get_firmware(void);
+	/*
+	 * Informace o čipu
+	 */
+	static int get_mac(char* mac);
+	static int get_firmware(char* firmware);
+	static int get_espid(uint32_t* espid);
+	static int get_flashid(uint32_t* flashid);
+	static int get_flashsize(uint32_t* flashsize);
+	static int get_flashspeed(uint32_t* flashspeed);
 
-	static void run();
+	/*
+	 * Start/stop komunikačních vláken
+	 */
+	//static void run();
 	static void stop();
 
+	/*
+	 *
+	 */
 	static bool wifi_connected();
 	static bool mqtt_connected();
 	static bool http_running();
@@ -79,6 +105,7 @@ public:
    
 protected:
 
+	static int init_ll(int timeout);
 	static int write_ll(socket_t socket, char* buffer, uint32_t len);
 	static char command_read(char* buffer, uint32_t len, uint32_t timeout);
 
@@ -106,13 +133,14 @@ protected:
 	/*
 	 * Pomoci FULL_ID Yody se hlasi WIFI do OTA a jako hotspot
 	 */
-	static char *_full_id;
+	static char *_fullid;
+	static bool  _fullid_valid;
 
 	/*
 	 * Kam se bude připojovat MQTT socket v ESP
 	 */
 	static char *_mqtt_hostname;
-	volatile static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
+	static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * MQTT port
@@ -124,16 +152,49 @@ protected:
 	 * pridelena IP adresa HTTP servereu
 	 */
 	static char *_http_ip;
+	static bool  _http_ip_valid;
+
+	/*
+	 * HTTP port
+	 */
+	static uint32_t	_http_port;
+	static bool		_http_port_valid;
 
 	/*
 	 * MAC adresa wifi
 	 */
 	static char	*_mac_address;
+	static bool	 _mac_address_valid;
 
 	/*
 	 * Firmware verze wifi
 	 */
-	static char* _firmware;
+	static char	*_firmware;
+	static bool	 _firmware_valid;
+
+	/*
+	 * ID čipu ESP8266
+	 */
+	static uint32_t	_espid;
+	static bool		_espid_valid;
+
+	/*
+	 * ID flashky použité v čipu ESP8266
+	 */
+	static uint32_t	_flashid;
+	static bool		_flashid_valid;
+
+	/*
+	 * Velikost externí flashky v čipu ESP8266
+	 */
+	static uint32_t	_flashsize;
+	static bool		_flashsize_valid;
+
+	/*
+	 * Rychlost externí flash paměti v Hz
+	 */
+	static uint32_t	_flashspeed;
+	static bool	 	_flashspeed_valid;
 
 	static uint16_t _msg_counter;
 
@@ -162,6 +223,9 @@ protected:
 
 	// MQTT socket uvnitr ESP je napojen na MQTT broker (skutecny stav)
 	static bool _mqtt_connected;
+
+	// zapnul jsem http
+	static bool _http_enabled;
 
 	// na ESP bezi nebo nebezi HTTP server
 	static bool _http_running;
