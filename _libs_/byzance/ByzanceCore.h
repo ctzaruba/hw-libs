@@ -34,7 +34,8 @@ typedef enum
 	BYZANCE_MQTT_SUBSCRIBE_ERROR	= 0x03, // nepodril se subscribe na nektery topic
 	BYZANCE_MQTT_CREDENTIAL_ERROR	= 0x04, // chybne uzivatelske udaje MQTT brokeru
 	BYZANCE_LINKED_DOWN				= 0x05, // chybne uzivatelske udaje MQTT brokeru
-	BYZANCE_SYNTAX_ERROR			= 0x06	// vseobecna chyba syntaxe
+	BYZANCE_INVALID_INTERFACE		= 0x06, // interface je neco jineho, nez wifi nebo ethernet
+	BYZANCE_GENERAL_ERROR			= 0xFF	// vseobecna chyba syntaxe
 } Byzance_Err_TypeDef;
 
 #define BYZANCE_NAME				"CORE"

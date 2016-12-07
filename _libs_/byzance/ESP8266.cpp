@@ -573,8 +573,6 @@ void ESP8266::thread_logic() {
 
 					ByzanceLogger::debug("esp: vytazeno z bufferu: %s\n", _wifi_incomming->at(i).data.c_str());;
 
-					uint32_t tmp32;
-
 					_timeout_request->reset();
 
 					if(_wifi_incomming->at(i).data.compare("WIFI/STATE:CONNECTED") == 0){
@@ -698,7 +696,7 @@ void ESP8266::thread_logic() {
 
 					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("MQTT/PORT:") == 0){
 
-						tmp32 = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
+						uint32_t tmp32 = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
 						ByzanceLogger::debug("esp: prijato: port = %d\n", tmp32);
 
 						if(tmp32 == ESP8266::_mqtt_port){
