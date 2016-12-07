@@ -592,138 +592,147 @@ void YodaG2HttpServer::thread_http() {
 
 			html_out+="<h2>WIFI thread overview</h2>\n";
 
-			html_out+="<h3>Communication part</h3>\n";
-			html_out+="<ul>\n";
+			if(_netsource==NETSOURCE_WIFI){
 
-			/*
-			 * WIFI communication stack size
-			 */
-			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)ESP8266::get_stack_size_communication());
-			html_out+=_buffer;
+				/*
+				 * WIFI communication part
+				 */
+				html_out+="<h3>Communication part</h3>\n";
+				html_out+="<ul>\n";
 
-			/*
-			 * WIFI communication free stack
-			 */
-			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
-			tmp32 = (ESP8266::get_free_stack_communication() * 100)/ESP8266::get_stack_size_communication();
-			if(tmp32<30){
-				// červená
-				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
-			} else if (tmp32<70){
-				// oranžová
-				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
-			} else {
-				// zelená
-				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				/*
+				 * WIFI communication stack size
+				 */
+				sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)_wifi->get_stack_size_communication());
+				html_out+=_buffer;
+
+				/*
+				 * WIFI communication free stack
+				 */
+				// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+				tmp32 = (_wifi->get_free_stack_communication() * 100)/_wifi->get_stack_size_communication();
+				if(tmp32<30){
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				} else if (tmp32<70){
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				}
+				html_out+=_buffer;
+				sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)_wifi->get_free_stack_communication(), (int)tmp32);
+				html_out+=_buffer;
+
+				/*
+				 * WIFI communication used stack
+				 */
+				tmp32 = (_wifi->get_used_stack_communication() * 100)/_wifi->get_stack_size_communication();
+				if(tmp32<70){
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				} else if (tmp32<90){
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				}
+				html_out+=_buffer;
+				sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)_wifi->get_used_stack_communication(), (int)tmp32);
+				html_out+=_buffer;
+
+				/*
+				 * WIFI communication max stack
+				 */
+				tmp32 = (_wifi->get_max_stack_communication() * 100)/_wifi->get_stack_size_communication();
+				if(tmp32<70){
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				} else if (tmp32<90){
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				}
+				html_out+=_buffer;
+				sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)_wifi->get_max_stack_communication(), (int)tmp32);
+				html_out+=_buffer;
+				html_out+="</ul>\n";
+
+				/*
+				 * WIFI logic part
+				 */
+				html_out+="<h3>Logic part</h3>\n";
+				html_out+="<ul>\n";
+
+				/*
+				 * WIFI logic stack size
+				 */
+				sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)_wifi->get_stack_size_logic());
+				html_out+=_buffer;
+
+				/*
+				 * WIFI logic free stack
+				 */
+				// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+				tmp32 = (_wifi->get_free_stack_logic() * 100)/_wifi->get_stack_size_logic();
+				if(tmp32<30){
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				} else if (tmp32<70){
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				}
+				html_out+=_buffer;
+				sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)_wifi->get_free_stack_logic(), (int)tmp32);
+				html_out+=_buffer;
+
+				/*
+				 * WIFI logic used stack
+				 */
+				tmp32 = (_wifi->get_used_stack_logic() * 100)/_wifi->get_stack_size_logic();
+				if(tmp32<70){
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				} else if (tmp32<90){
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				}
+				html_out+=_buffer;
+				sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)_wifi->get_used_stack_logic(), (int)tmp32);
+				html_out+=_buffer;
+
+				/*
+				 * WIFI logic max stack
+				 */
+				tmp32 = (_wifi->get_max_stack_logic() * 100)/_wifi->get_stack_size_logic();
+				if(tmp32<70){
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				} else if (tmp32<90){
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				}
+				html_out+=_buffer;
+				sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)_wifi->get_max_stack_logic(), (int)tmp32);
+				html_out+=_buffer;
+				html_out+="</ul>\n";
+
+			} else if(_netsource == NETSOURCE_ETHERNET) {
+				html_out+="available only if wifi is enabled";
 			}
-			html_out+=_buffer;
-			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)ESP8266::get_free_stack_communication(), (int)tmp32);
-			html_out+=_buffer;
-
-			/*
-			 * WIFI communication used stack
-			 */
-			tmp32 = (ESP8266::get_used_stack_communication() * 100)/ESP8266::get_stack_size_communication();
-			if(tmp32<70){
-				// zelená
-				sprintf(_buffer, "<li><div style=\"color:#006400\">");
-			} else if (tmp32<90){
-				// oranžová
-				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
-			} else {
-				// červená
-				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
-			}
-			html_out+=_buffer;
-			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_used_stack_communication(), (int)tmp32);
-			html_out+=_buffer;
-
-			/*
-			 * WIFI communication max stack
-			 */
-			tmp32 = (ESP8266::get_max_stack_communication() * 100)/ESP8266::get_stack_size_communication();
-			if(tmp32<70){
-				// zelená
-				sprintf(_buffer, "<li><div style=\"color:#006400\">");
-			} else if (tmp32<90){
-				// oranžová
-				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
-			} else {
-				// červená
-				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
-			}
-			html_out+=_buffer;
-			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_max_stack_communication(), (int)tmp32);
-			html_out+=_buffer;
-			html_out+="</ul>\n";
-
-/*
- * ODSUD
- */
-			html_out+="<h3>Logic part</h3>\n";
-			html_out+="<ul>\n";
-
-			/*
-			 * WIFI logic stack size
-			 */
-			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int)ESP8266::get_stack_size_logic());
-			html_out+=_buffer;
-
-			/*
-			 * WIFI logic free stack
-			 */
-			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
-			tmp32 = (ESP8266::get_free_stack_logic() * 100)/ESP8266::get_stack_size_logic();
-			if(tmp32<30){
-				// červená
-				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
-			} else if (tmp32<70){
-				// oranžová
-				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
-			} else {
-				// zelená
-				sprintf(_buffer, "<li><div style=\"color:#006400\">");
-			}
-			html_out+=_buffer;
-			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int)ESP8266::get_free_stack_logic(), (int)tmp32);
-			html_out+=_buffer;
-
-			/*
-			 * WIFI logic used stack
-			 */
-			tmp32 = (ESP8266::get_used_stack_logic() * 100)/ESP8266::get_stack_size_logic();
-			if(tmp32<70){
-				// zelená
-				sprintf(_buffer, "<li><div style=\"color:#006400\">");
-			} else if (tmp32<90){
-				// oranžová
-				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
-			} else {
-				// červená
-				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
-			}
-			html_out+=_buffer;
-			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_used_stack_logic(), (int)tmp32);
-			html_out+=_buffer;
-
-			/*
-			 * WIFI logic max stack
-			 */
-			tmp32 = (ESP8266::get_max_stack_logic() * 100)/ESP8266::get_stack_size_logic();
-			if(tmp32<70){
-				// zelená
-				sprintf(_buffer, "<li><div style=\"color:#006400\">");
-			} else if (tmp32<90){
-				// oranžová
-				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
-			} else {
-				// červená
-				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
-			}
-			html_out+=_buffer;
-			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int)ESP8266::get_max_stack_logic(), (int)tmp32);
-			html_out+=_buffer;
-			html_out+="</ul>\n";
 
 
 #endif /* HTML_SHOW_THREAD_WIFI */
