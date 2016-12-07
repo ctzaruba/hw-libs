@@ -44,7 +44,6 @@
 #endif
 
 /* APPLICATION_ADDRESS (after bootloader) */
-#define FLASH_BEGIN_ADDRESS 0x08000000
 #define APPLICATION_ADDRESS 0x08004000
 
 /* Exported types ------------------------------------------------------------*/
