@@ -203,15 +203,24 @@ Byzance_Err_TypeDef Byzance::connect() {
 		ByzanceLogger::info("byzance: bude se pouzivat WIFI\n");
 
 		/*
+		 * WIFI - CREATE INSTANCE
+		 */
+		if(_wifi == NULL){
+			_wifi->init(ByzanceCore::_fullID, 921600);
+			ByzanceLogger::debug("byzance: wifi created\n");
+		} else {
+			ByzanceLogger::debug("byzance: wifi already existing\n");
+		}
+
+		/*
 		 * WIFI - CONNECT
 		 */
 		do{
 			ByzanceLogger::debug("byzance: wifi connecting\n");
-			rc = _wifi->init(ByzanceCore::_fullID, 10000, 921600);
+			rc = _wifi->connect();
 			if(rc){
 				ByzanceLogger::debug("byzance: wifi connect failed (err=%d)\n", rc);
 		   }
-
 		} while(rc);
 
 		char buffer[32];

@@ -35,7 +35,9 @@ public:
 	/*
 	 * Inicializace čipu
 	 */
-	static int	init(char* full_id, int timeout = 5000, int baud=115200);
+	static int	init(char* full_id, int baud = 921600);
+
+	static int	connect(int timeout = 10000);
 
 	/*
 	 * Kontrola, jestli je cip spravne zinicializovan a bezi
@@ -105,7 +107,6 @@ public:
    
 protected:
 
-	static int init_ll(int timeout);
 	static int write_ll(socket_t socket, char* buffer, uint32_t len);
 	static char command_read(char* buffer, uint32_t len, uint32_t timeout);
 

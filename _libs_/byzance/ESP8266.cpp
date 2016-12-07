@@ -110,7 +110,7 @@ void ESP8266::wifi_received_char() {
 /*
  * TODO: dokumentace
  */
-int ESP8266::init(char* full_id, int timeout, int baud){
+int ESP8266::init(char* full_id, int baud){
 
 	ByzanceLogger::debug("esp: starting with baud = %d\n", baud);
 
@@ -158,10 +158,12 @@ int ESP8266::init(char* full_id, int timeout, int baud){
 	ESP8266::_thread_communication->start(&ESP8266::thread_communication);
 	ESP8266::_thread_logic->start(&ESP8266::thread_logic);
 
+	/*
 	int rc = 0;
 	rc = init_ll(timeout);
 
 	return rc;
+	*/
 
 }
 
@@ -169,7 +171,7 @@ bool ESP8266::running(void){
 	return 0;
 }
 
-int ESP8266::init_ll(int timeout){
+int ESP8266::connect(int timeout){
 
 	Timer t;
 	t.start();
