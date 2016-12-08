@@ -118,7 +118,9 @@ public:
 	  carrier_detect_function_pointer.attach(object, member);
   }
 
-  void process_isr(void);
+  void 		process_isr(void);
+  uint8_t 	read_status(void);
+
 
 
 private:  

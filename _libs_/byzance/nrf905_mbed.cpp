@@ -87,6 +87,20 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 }
 
 
+
+uint8_t NRF905::read_status(void){
+
+	nrf_spi->_mutex.lock(osWaitForever);
+	nrf_csn = 0;
+
+	uint8_t pom = nrf_spi->write(0xFF);
+
+	nrf_csn = 1;
+	nrf_spi->_mutex.unlock();
+
+	return pom;
+}
+
 /**
  * @brief
  * @param
@@ -701,8 +715,9 @@ void NRF905::config_GetRxAddress(uint32_t *rxAddress) {
  * @retval None
  */
 void NRF905::config_SetRxAddress(uint32_t rxAddress) {
-	uint8_t tmpconf[10];
+	uint8_t tmpconf[32];
 	uint8_t tmp = 0;
+	uint32_t len;
 
 	// uloží si do pomocné proměnné adresu pro příjem, aby se s ní dalo pracovat jinde
 	address = rxAddress;
@@ -717,6 +732,9 @@ void NRF905::config_SetRxAddress(uint32_t rxAddress) {
 
 	// zapise konfiguraci fyzicky do chipu
 	write_config(tmpconf);
+
+	// Bez vycteni paylodu - bez ohledu na to, ze tam nic neni - to kasle na zmenu adresu a neprijme to nic.
+	rx_packet(tmpconf, &len);
 }
 
 /**
