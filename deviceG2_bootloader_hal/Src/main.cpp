@@ -23,7 +23,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)2
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)0
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)0
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)1
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -522,7 +522,7 @@ void init_uart1(void)
 	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
 	huart1.Instance = USART1;		// RS485 = USART2, debug = USART1
-	huart1.Init.BaudRate = 115200;
+	huart1.Init.BaudRate = 921600;
 	huart1.Init.WordLength = UART_WORDLENGTH_8B;
 	huart1.Init.StopBits = UART_STOPBITS_1;
 	huart1.Init.Parity = UART_PARITY_NONE;
