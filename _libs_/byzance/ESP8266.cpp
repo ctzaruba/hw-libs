@@ -24,7 +24,6 @@ char 			c = 0;
 
 Mutex incomming_mutex;
 Mutex outcomming_mutex;
-//Mutex writell_mutex;
 
 /*
  * TODO: mely by to byt v budoucnu jenom staticke pointery, aby se nepocitaly do stacku
@@ -40,7 +39,9 @@ Timer *ESP8266::_timer_rx;
 Timer *ESP8266::_timer_msg;
 Timer *ESP8266::_timeout_request;
 
-bool ESP8266::_esp_running;
+bool ESP8266::_esp_enabled; // zapnul jsem ESP zvenku
+bool ESP8266::_esp_running; // ESP skutecne bezi
+
 bool ESP8266::_wifi_connected;
 
 bool ESP8266::_mqtt_enabled;	// zapnul jsem mqtt zvenku
@@ -84,7 +85,16 @@ bool		 ESP8266::_flashspeed_valid;
 
 uint16_t 	 ESP8266::_msg_counter;
 
-#define ESP_OUTCOMMING_MSG_DELAY	200
+#define		ESP_OUTCOMMING_MSG_DELAY	200
+
+// dvojity buffer na 64 znaku
+char buffer_rx[2][64];
+// pocitadlo platnych znaku pro kazdy buffer
+char buffer_rx_cnt[2];
+// pointer na data platneho bufferu
+char *buffer_rx_ptr;
+
+bool buffer_rx_selector = 0;
 
 /*
  * serial RX interrupt callback
@@ -103,8 +113,10 @@ void ESP8266::wifi_received_char() {
 
 	// prijme znak
 	rx_tmp+=wifi.getc();
-
 	timer_reset = 1;
+
+	//ESP8266::_thread_communication->signal_set(0x1);
+
 }
 
 /*
@@ -112,14 +124,14 @@ void ESP8266::wifi_received_char() {
  */
 int ESP8266::init(char* full_id, int baud){
 
-	WIFI_DEBUG("esp: starting with baud = %d\n", baud);
+	WIFI_INFO("esp: starting with baud = %d\n", baud);
 
 	_fullid = full_id;
 
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	ESP8266::_thread_communication	= new Thread(osPriorityNormal, 512);
+	ESP8266::_thread_communication	= new Thread(osPriorityRealtime, 512);
 	ESP8266::_thread_logic			= new Thread(osPriorityLow, 2048);
 
 	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
@@ -141,6 +153,7 @@ int ESP8266::init(char* full_id, int baud){
 
 	_timeout_request = new Timer();
 
+	_esp_enabled	= 0;
 	_esp_running	= 0;
 	_wifi_connected	= 0;
 	_mqtt_enabled	= 0;
@@ -158,12 +171,7 @@ int ESP8266::init(char* full_id, int baud){
 	ESP8266::_thread_communication->start(&ESP8266::thread_communication);
 	ESP8266::_thread_logic->start(&ESP8266::thread_logic);
 
-	/*
-	int rc = 0;
-	rc = init_ll(timeout);
-
-	return rc;
-	*/
+	return 0;
 
 }
 
@@ -182,7 +190,7 @@ int ESP8266::connect(int timeout){
 	 * Determine if ESP8266 is physically connected and running
 	 */
 	while(!_esp_running){
-		WIFI_DEBUG("esp: init_ll: starting ESP, timeout = %d\n", t.read_ms());
+		WIFI_DEBUG("esp: connect: starting ESP, timeout = %d\n", t.read_ms());
 		sprintf(cmd_buffer, "ESP/STATE");
 		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 		Thread::wait(200);
@@ -191,13 +199,13 @@ int ESP8266::connect(int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: ESP is running, timeout = %d\n", t.read_ms());
+	WIFI_DEBUG("esp: connect: ESP is running, timeout = %d\n", t.read_ms());
 
 	/*
 	 * Determine ESP MAC address
 	 */
 	while(!_mac_address_valid){
-		WIFI_DEBUG("esp: init_ll: getting MAC ADDRESS, timeout = %d\n", t.read_ms());
+		WIFI_DEBUG("esp: connect: getting MAC ADDRESS, timeout = %d\n", t.read_ms());
 		sprintf(cmd_buffer, "ESP/MAC");
 		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 		Thread::wait(200);
@@ -206,13 +214,13 @@ int ESP8266::connect(int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: MAC = %s, timeout = %d\n", _mac_address, t.read_ms());
+	WIFI_DEBUG("esp: connect: MAC = %s, timeout = %d\n", _mac_address, t.read_ms());
 
 	/*
 	 * Determine firmware version
 	 */
 	while(!_firmware_valid){
-		WIFI_DEBUG("esp: init_ll: getting FIRMWARE, timeout = %d\n", t.read_ms());
+		WIFI_DEBUG("esp: connect: getting FIRMWARE, timeout = %d\n", t.read_ms());
 		sprintf(cmd_buffer, "ESP/FIRMWARE");
 		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 		Thread::wait(200);
@@ -221,13 +229,13 @@ int ESP8266::connect(int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: FIRMWARE = %s, timeout = %d\n", _firmware, t.read_ms());
+	WIFI_DEBUG("esp: connect: FIRMWARE = %s, timeout = %d\n", _firmware, t.read_ms());
 
 	/*
 	 * Determine ESP ID
 	 */
 	while(!_espid_valid){
-		WIFI_DEBUG("esp: init_ll: getting ESPID, timeout = %d\n", t.read_ms());
+		WIFI_DEBUG("esp: connect: getting ESPID, timeout = %d\n", t.read_ms());
 		sprintf(cmd_buffer, "ESP/ESPID");
 		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 		Thread::wait(200);
@@ -236,13 +244,13 @@ int ESP8266::connect(int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: ESPID = %d, timeout = %d\n", _espid, t.read_ms());
+	WIFI_DEBUG("esp: connect: ESPID = %d, timeout = %d\n", _espid, t.read_ms());
 
 	/*
 	 * Determine FLASH ID
 	 */
 	while(!_flashid_valid){
-		WIFI_DEBUG("esp: init_ll: getting FLASHID, timeout = %d\n", t.read_ms());
+		WIFI_DEBUG("esp: connect: getting FLASHID, timeout = %d\n", t.read_ms());
 		sprintf(cmd_buffer, "ESP/FLASHID");
 		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 		Thread::wait(200);
@@ -251,13 +259,13 @@ int ESP8266::connect(int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: FLASHID = %d, timeout = %d\n", _flashid, t.read_ms());
+	WIFI_DEBUG("esp: connect: FLASHID = %d, timeout = %d\n", _flashid, t.read_ms());
 
 	/*
 	 * Determine ESP8266 external flash size
 	 */
 	while(!_flashsize_valid){
-		WIFI_DEBUG("esp: init_ll: getting FLASHSIZE, timeout = %d\n", t.read_ms());
+		WIFI_DEBUG("esp: connect: getting FLASHSIZE, timeout = %d\n", t.read_ms());
 		sprintf(cmd_buffer, "ESP/FLASHSIZE");
 		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 		Thread::wait(200);
@@ -266,13 +274,13 @@ int ESP8266::connect(int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: FLASHSIZE = %d, timeout = %d\n", _flashsize, t.read_ms());
+	WIFI_DEBUG("esp: connect: FLASHSIZE = %d, timeout = %d\n", _flashsize, t.read_ms());
 
 	/*
 	 * Determine ESP8266 external flash speed
 	 */
 	while(!_flashspeed_valid){
-		WIFI_DEBUG("esp: init_ll: getting FLASHSPEED, timeout = %d\n", t.read_ms());
+		WIFI_DEBUG("esp: connect: getting FLASHSPEED, timeout = %d\n", t.read_ms());
 		sprintf(cmd_buffer, "ESP/FLASHSPEED");
 		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 		Thread::wait(200);
@@ -281,7 +289,7 @@ int ESP8266::connect(int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: FLASHSPEED = %d, timeout = %d\n", _flashspeed, t.read_ms());
+	WIFI_DEBUG("esp: connect: FLASHSPEED = %d, timeout = %d\n", _flashspeed, t.read_ms());
 
 	/*
 	 * Determine ESP8266 FULLID (should be the same as MCU full id)
@@ -296,7 +304,11 @@ int ESP8266::connect(int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: FULLID = %s, timeout = %d\n", _fullid, t.read_ms());
+	WIFI_DEBUG("esp: connect: FULLID = %s, timeout = %d\n", _fullid, t.read_ms());
+
+	WIFI_INFO("esp: connect: WIFI cip je pripojen a nakonfigurovan\n", t.read_ms());
+
+	_esp_enabled = 1;
 
 	return 0;
 }
@@ -312,15 +324,14 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 		return -1;
 	}
 
-	// TODO pustit si tu nejaky timer a dat tomu cas, aby to stihlo ponabihat
 	if(_mqtt_connected){
 
-		WIFI_DEBUG("esp: connect_mqtt: MQTT bezi z DRIVEJSKA\n");
+		WIFI_INFO("esp: connect_mqtt: MQTT bezi z DRIVEJSKA\n");
 		return 0;
 
 	} else {
 
-		WIFI_DEBUG("esp: connect_mqtt: neni pripojeno, pokusim se o pripojeni\n");
+		WIFI_INFO("esp: connect_mqtt: neni pripojeno, pokusim se o pripojeni\n");
 
 		Timer t;
 		t.start();
@@ -361,7 +372,7 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 			}
 		}
 
-		WIFI_DEBUG("esp: connect_mqtt: pripojeno na mqtt server, timeout = %d\n", t.read_ms());
+		WIFI_INFO("esp: connect_mqtt: pripojeno na mqtt server, timeout = %d\n", t.read_ms());
 
 		_mqtt_enabled = 1;
 
@@ -400,7 +411,7 @@ int ESP8266::start_http(int port, int timeout){
 		}
 	}
 
-	WIFI_DEBUG("esp: init_ll: HTTP is running, timeout = %d\n", t.read_ms());
+	WIFI_INFO("esp: init_ll: HTTP is running, timeout = %d\n", t.read_ms());
 
 	_http_enabled = 1;
 
@@ -501,17 +512,17 @@ void ESP8266::thread_logic() {
 
 		// pokud neni wifi cip inicializovany, kazdou sekundu se mu
 		// pokusi poslat dotaz na state
-		if(_esp_running == 0){
+		if((_esp_enabled == 1) && (_esp_running == 0)){
 
 			_timeout_request->start();
-			WIFI_DEBUG("esp: logic: wifi is not ready, posilam request na stav\n");
+			WIFI_INFO("esp: logic: wifi cip sam spadl, pokousim se ho nahodit\n");
 			sprintf(cmd_buffer, "ESP/STATE");
 			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 
 			// zkusi pockat sekundu na odpoved a pak se na to vykasle
 			while(_timeout_request->read_ms()<1000){
 				if(_esp_running) {
-					WIFI_DEBUG("esp: logic: wifina behem cekani na request WIFI/STATE naskocila\n");
+					WIFI_DEBUG("esp: logic: wifi cip se podaril automaticky pripojit\n");
 					break;
 				}
 			}
@@ -521,35 +532,30 @@ void ESP8266::thread_logic() {
 
 			if((_mqtt_enabled == 1) && (_mqtt_connected == 0)){
 				_timeout_request->start();
-				WIFI_DEBUG("esp: logic: mqtt is not running, posilam request na stav\n");
+				WIFI_DEBUG("esp: logic: mqtt pripojeni samo spadlo, pokousim se ho nahodit\n");
 				sprintf(cmd_buffer, "MQTT:START");
 				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 
 				// zkusi pockat sekundu na odpoved a pak se na to vykasle
 				while(_timeout_request->read_ms()<1000){
 					if(_mqtt_connected) {
-						WIFI_DEBUG("esp: logic: mqtt behem cekani na request MQTT:START naskocilo\n");
+						WIFI_DEBUG("esp: logic: mqtt se podarilo automaticky pripojit\n");
 						break;
 					}
 				}
 				_timeout_request->reset();
 			}
-			/*else {
-				WIFI_DEBUG("esp: MQTT bezi\n");
-				Thread::wait(100);
-			}
-			*/
 
 			if((_http_enabled == 1) && (_http_running == 0)){
 				_timeout_request->start();
-				WIFI_DEBUG("esp: logic: http is not running, posilam request na stav\n");
+				WIFI_DEBUG("esp: logic: http samo spadlo, pokousim se ho nahodit\n");
 				sprintf(cmd_buffer, "HTTP:START");
 				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
 
 				// zkusi pockat sekundu na odpoved a pak se na to vykasle
 				while(_timeout_request->read_ms()<1000){
 					if(_http_running) {
-						WIFI_DEBUG("esp: logic: http behem cekani na request HTTP:START naskocilo\n");
+						WIFI_DEBUG("esp: logic: http se podarilo automtaticky nahodit\n");
 						break;
 					}
 				}
@@ -573,39 +579,39 @@ void ESP8266::thread_logic() {
 						continue;
 					}
 
-					WIFI_DEBUG("esp: vytazeno z bufferu: %s\n", _wifi_incomming->at(i).data.c_str());;
+					WIFI_TRACE("esp: vytazeno z bufferu: %s\n", _wifi_incomming->at(i).data.c_str());;
 
 					_timeout_request->reset();
 
 					if(_wifi_incomming->at(i).data.compare("WIFI/STATE:CONNECTED") == 0){
 
-						WIFI_DEBUG("esp: prijato: WIFI connected\n");
+						WIFI_INFO("esp: prijato: WIFI connected\n");
 						_wifi_connected = 1;
 
 					} else if(_wifi_incomming->at(i).data.compare("WIFI/STATE:DISCONNECTED") == 0){
 
-						WIFI_DEBUG("esp: prijato: WIFI disconnected\n");
+						WIFI_INFO("esp: prijato: WIFI disconnected\n");
 						_wifi_connected = 0;
 						_mqtt_connected = 0;
 
 					} else if(_wifi_incomming->at(i).data.compare("MQTT/STATE:CONNECTED") == 0){
 
-						WIFI_DEBUG("esp: prijato: MQTT connected\n");
+						WIFI_INFO("esp: prijato: MQTT connected\n");
 						_mqtt_connected = 1;
 
 					} else if(_wifi_incomming->at(i).data.compare("MQTT/STATE:DISCONNECTED") == 0){
 
-						WIFI_DEBUG("esp: prijato: MQTT disconnected\n");
+						WIFI_INFO("esp: prijato: MQTT disconnected\n");
 						_mqtt_connected = 0;
 
 					} else if(_wifi_incomming->at(i).data.compare("HTTP/STATE:RUNNING") == 0){
 
-						WIFI_DEBUG("esp: prijato: HTTP running\n");
+						WIFI_INFO("esp: prijato: HTTP running\n");
 						_http_running = 1;
 
 					} else if(_wifi_incomming->at(i).data.compare("HTTP/STATE:DEAD") == 0){
 
-						WIFI_DEBUG("esp: prijato: HTTP dead\n");
+						WIFI_INFO("esp: prijato: HTTP dead\n");
 						_http_running = 0;
 
 					} else if(_wifi_incomming->at(i).data.compare("FLASH/STATE:RUNNING") == 0){
@@ -733,6 +739,8 @@ void ESP8266::thread_communication() {
 
 	while(1){
 
+		//Thread::signal_wait(0x1);
+
 		// existoval problém s tím, že se timer resetoval v interruptu při každém příchozím znaku
 		// bohužel, kvůli tomu občas chcípal příjem některých znaků v interruptu
 		// a znaky se ztrácely
@@ -766,23 +774,21 @@ void ESP8266::thread_communication() {
 		// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
 		if((_timer_rx->read_ms()>10) && (rx_tmp.size())){
 
-			#if DEBUG_ESP8266
-			WIFI_DEBUG("esp: > prichozi data z ESP, delka = %d, ", rx_tmp.size()-2);
+			WIFI_TRACE("esp: > prichozi data z ESP, delka = %d, ", rx_tmp.size()-2);
 
 			switch(rx_tmp.at(0)){
 			  case 'C':
-				  WIFI_DEBUG("typ COMMAND\n");
+				  WIFI_TRACE("typ COMMAND\n");
 				  break;
 			  case 'H':
-				  WIFI_DEBUG("socket HTML\n");
+				  WIFI_TRACE("socket HTML\n");
 				  break;
 			  case 'M':
-				  WIFI_DEBUG("socket MQTT\n");
+				  WIFI_TRACE("socket MQTT\n");
 				  break;
 			  default:
-				  WIFI_DEBUG(" ZAHOZENO (neznamy socket)\n");
+				  WIFI_TRACE(" ZAHOZENO (neznamy socket)\n");
 			}
-			#endif
 
 			// zahazuje kratke zpravy
 			if(rx_tmp.size()<=8) {
@@ -837,7 +843,7 @@ void ESP8266::thread_communication() {
 				//WIFI_DEBUG("esp: prisly data; crc_received = 0x%04X, crc_expected = 0x%04X\n", crc_received, crc_expected);
 
 				if(crc_received!=crc_expected) {
-					WIFI_DEBUG("esp: >>>>>>>>>>>>>>>>>> prichozi data zahozena kvuli CRC\n", crc_received, crc_expected);
+					WIFI_ERROR("esp: >>>>>>>>>>>>>>>>>> prichozi data zahozena kvuli CRC\n", crc_received, crc_expected);
 				} else {
 					//WIFI_DEBUG("esp: budeme pridavat\n");
 
@@ -1062,9 +1068,7 @@ int ESP8266::write(socket_t socket, string data){
 
 	if(outcomming_mutex.trylock()){
 
-		#if DEBUG_ESP8266
-		WIFI_DEBUG("esp: posilam do wifiny %d znaku\n", data.size());
-		#endif
+		WIFI_TRACE("esp: posilam do wifiny %d znaku\n", data.size());
 
 		wifimsg_struct message;
 		message.data.assign(data);
@@ -1107,9 +1111,7 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
 
 	if(outcomming_mutex.trylock()){
 
-		#if DEBGUG_ESP8266
-		WIFI_DEBUG("esp: posilam do wifiny %d znaku\n", len);
-		#endif
+		WIFI_TRACE("esp: posilam do wifiny %d znaku\n", len);
 
 		// TODO: nesel by tu vytvorit jenom pointer na message,
 		// ktery by se predal outcomming bufferu?
@@ -1132,19 +1134,15 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
  */
 int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 
-	//writell_mutex.lock();
-	//WIFI_DEBUG("ESP: snazim se odeslat len = %d\n", len);
-	//WIFI_DEBUG("ESP: snazim se odeslat toto %s, len = %d\n", buffer, len);
+	WIFI_TRACE("ESP: write_ll: snazim se odeslat len = %d\n", len);
 
 	// pokud od odeslani posledni zpravy uplynulo mene nez
 	if(_timer_msg->read_ms()<ESP_OUTCOMMING_MSG_DELAY){
-		//WIFI_DEBUG("ESP: odeslani: cekam jeste %d ms\n", ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
+		WIFI_TRACE("ESP: write_ll: cekam jeste %d ms\n", ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
 		Thread::wait(ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
 	} else {
-		//WIFI_DEBUG("ESP: odeslani: necekam\n");
+		WIFI_TRACE("ESP: write_ll: necekam\n");
 	}
-
-	//WIFI_DEBUG("ESP: odesilani proslo pres timer\n");
 
 	uint32_t i = 0;
 

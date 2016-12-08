@@ -260,7 +260,10 @@ protected:
 	static deque<wifimsg_struct>	*_wifi_outcomming;
 	static deque<wifimsg_struct>	*_wifi_incomming;
 
-	// wifi bezi a je pripraveno na prikazy
+	// zapnul jsem ESP
+	static bool _esp_enabled;
+
+	// ESP skutecne bezi
 	static bool _esp_running;
 
 	// ESP je pripojeno k wifine
