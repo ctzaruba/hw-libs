@@ -313,17 +313,18 @@ void Byzance::thread_byzance() {
 				 */
 
 				// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
-				BUSDBG_CB("pred workerem\n");
+				BYZANCE_TRACE("thread_byzance: pred workerem\n");
 				Thread::wait(2);
 				//ByzanceWorker::process(&msg_in);
 				worker->process(&msg);
+				BYZANCE_TRACE("thread_byzance: po workeru\n");
 			}
 
 			rc = ByzanceClient::get_device_message(&msg);
 			if(rc == 0){
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
 				if(ByzanceCore::_sender->send_msg(&msg) != MQTT_BUFFER_OK){
-					BUSDBG_CB("thread_byzance: Ztrata MQTT msg -> buffer preplneny.");
+					BYZANCE_ERROR("thread_byzance: Ztrata MQTT msg -> buffer preplneny.");
 				}
 			}
 
@@ -348,7 +349,7 @@ void Byzance::thread_byzance() {
 			if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
-					BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to homer\n", cntr);
+					BYZANCE_ERROR("thread_byzance: pick_up_message #%d, send to homer\n", cntr);
 					ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceClient::send_device_message(&msg);
 				}
@@ -366,21 +367,21 @@ void Byzance::thread_byzance() {
 
 
 void Byzance::callback_rx_finished(const message_struct * msg){
-	BUSDBG_CB((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
+	BYZANCE_TRACE((const char*)"byzance: callback: Rx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_tx_finished(const message_struct * msg){
-	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
+	BYZANCE_TRACE((const char*)"byzance: callback: Tx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_overflow(uint8_t type){
-	BUSDBG_CB((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
+	BYZANCE_ERROR((const char*)"byzance: callback: overflow: type %d.\n", type);
 	switch (type) {
 		case OVERFLOW_ERR_PLUS_LVL:
-				BUSDBG_CB((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
+				BYZANCE_ERROR((const char*)"byzance: callback: OVERFLOW_ERR_PLUS_LVL\n");
 				break;
 		case OVERFLOW_ERR_MSG_LVL:
-				BUSDBG_CB((const char*)"OVERFLOW_ERR_MSG_LVL\n");
+				BYZANCE_ERROR((const char*)"byzance: callback: OVERFLOW_ERR_MSG_LVL\n");
 				break;
 		default:
 			break;
@@ -388,7 +389,7 @@ void Byzance::callback_overflow(uint8_t type){
 }
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
-	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG failed: type %d.\n", type);
+	BYZANCE_ERROR((const char*)"byzance: callback: Tx MSG failed: type %d.\n", type);
 
 
 	//FIXME co je to tady za zpracovani jsonu kdyz je to tx failed?
@@ -440,7 +441,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			outcomming_topic_name.replace(pos, 4, "_out/" );   // 4 = length("_in/)
 		}
 
-		BYZANCE_DEBUG("byzance: outcomming topic = %s\n", outcomming_topic_name.c_str());
+		BYZANCE_TRACE("byzance: outcomming topic = %s\n", outcomming_topic_name.c_str());
 	}
 
 	switch (type) {
@@ -511,7 +512,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			msg_out.payload = response;
 
 			ByzanceClient::send_device_message(&msg_out);
-			BYZANCE_DEBUG("byzance: response sent\n");
+			BYZANCE_TRACE("byzance: response sent\n");
 
 		} else {
 			BYZANCE_ERROR("byzance: response serialize error\n");
