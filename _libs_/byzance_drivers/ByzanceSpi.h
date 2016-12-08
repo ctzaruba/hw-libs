@@ -12,7 +12,7 @@
 
 
 #if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	#include <RTOS.h>
+	#include <rtos.h>
 	#include <Mutex.h>
 	#define		RTOS_SPI(...);  	__VA_ARGS__;
 #else
