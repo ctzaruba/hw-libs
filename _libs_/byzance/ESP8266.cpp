@@ -128,15 +128,6 @@ void ESP8266::wifi_received_char() {
 
 		ESP8266::_thread_communication->signal_set(0x01);
 	}
-
-	/*
-	// prijme znak
-	rx_chunk+=wifi.getc();
-	timer_reset = 1;
-	*/
-
-
-
 }
 
 /*
@@ -152,7 +143,7 @@ int ESP8266::init(char* full_id, int baud){
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
 	ESP8266::_thread_communication	= new Thread(osPriorityRealtime, 1024);
-	ESP8266::_thread_logic			= new Thread(osPriorityLow, 2048);
+	ESP8266::_thread_logic			= new Thread(osPriorityLow, 3048);
 
 	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
 	ESP8266::_wifi_outcomming	= new deque<wifimsg_struct>;
@@ -588,7 +579,6 @@ void ESP8266::thread_logic() {
 		/*
 		 * PROHLEDAVANI PRICHOZICH COMMANDU
 		 */
-
 		if(incomming_mutex.trylock()){
 			if(_wifi_incomming->size()){
 
@@ -764,8 +754,11 @@ void ESP8266::thread_communication() {
 		 *  - pri 921600 baud trva prijem jednoho znaku 10.85 mikrosekund
 		 *  - pokud je buffer velky 128 znaku, trva jeho naplneni 1.389 ms
 		 *
-		 * pockam teda 2ms (i s rezervou) a pokud do te doby neprijde signal ze je buffer plny,
-		 * vyctu aspon to co tam je. Pokud to ma nejakou velikost, prohlasim to za data ke zpracovani.
+		 * Pockam na signal 2 ms (i s rezervou).
+		 * Pokud do te doby neprijde signal, ze je buffer plny, podivam se potom na buffer.
+		 * Pokud to ma nejakou velikost, pridam to k bufferu ke zpracovani.
+		 *
+		 * Pokud do 10 ms neprijde vic dat za sebou, prohlasim buffer za ukonceny a predam ho dal ke zpracovani.
 		 */
 		osEvent evt = Thread::signal_wait(0x01, 2);
 
@@ -777,17 +770,18 @@ void ESP8266::thread_communication() {
 			rx_msg.append(buffer_rx_ptr, buffer_rx_cnt[!buffer_rx_selector]);
 			_timer_rx->reset();
 
-		// signál nepřišel, vytáhnu si z bufferu aspon to, co tam je
+		// signál nepřišel, podivam se aspon tak na buffer
 		} else {
-			// - aktualizuju pointer na data
-			buffer_rx_ptr = buffer_rx[buffer_rx_selector];
-			// prepnu prijem na druhy buffer
-			buffer_rx_selector=!buffer_rx_selector;
-			// vynuluju novy prepnuty counter
-			buffer_rx_cnt[buffer_rx_selector] = 0x00;
-			// stary buffer vyctu, pokud v nem neco je
-			if(buffer_rx_cnt[!buffer_rx_selector]){
-				WIFI_TRACE("OLD %d\n", buffer_rx_cnt[!buffer_rx_selector]);
+			// neco v bufferu je
+			if(buffer_rx_cnt[buffer_rx_selector]){
+				// - aktualizuju pointer na data
+				buffer_rx_ptr = buffer_rx[buffer_rx_selector];
+				// prepnu prijem na druhy buffer
+				buffer_rx_selector=!buffer_rx_selector;
+				// vynuluju novy prepnuty counter
+				buffer_rx_cnt[buffer_rx_selector] = 0x00;
+
+				WIFI_TRACE("OLD, cnt = %d\n", buffer_rx_cnt[!buffer_rx_selector]);
 
 				// pri prichozim kousku dat si ho nekam ulozim a resetuju bezici timer
 				rx_msg.append(buffer_rx_ptr, buffer_rx_cnt[!buffer_rx_selector]);
@@ -799,108 +793,91 @@ void ESP8266::thread_communication() {
 		 * ODCHOZI ZPRAVA DO WIFINY
 		 */
 
-	    outcomming_mutex.trylock();
-		if(_wifi_outcomming->size()){
+	    if(outcomming_mutex.trylock()){
+			if(_wifi_outcomming->size()){
 
-			WIFI_TRACE("esp: > odchozi data do ESP, delka = %d, socket=%c\n", _wifi_outcomming->front().data.size(), _wifi_outcomming->front().socket);
+				WIFI_TRACE("esp: > odchozi data do ESP, delka = %d, socket=%c\n", _wifi_outcomming->front().data.size(), _wifi_outcomming->front().socket);
 
-			// low level zapise do wifiny prvni prvek z listu
-			write_ll(_wifi_outcomming->front().socket, (char*)_wifi_outcomming->front().data.data(), _wifi_outcomming->front().data.size());
+				// low level zapise do wifiny prvni prvek z listu
+				write_ll(_wifi_outcomming->front().socket, (char*)_wifi_outcomming->front().data.data(), _wifi_outcomming->front().data.size());
 
-			// vymaze zacatek listu
-			_wifi_outcomming->pop_front();
+				// vymaze zacatek listu
+				_wifi_outcomming->pop_front();
 
-		}
-		outcomming_mutex.unlock();
-
-		// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
-		if((_timer_rx->read_ms()>10) && (rx_msg.size())){
-
-			WIFI_DEBUG("esp: > prichozi data z ESP, delka = %d, ", rx_msg.size());
-
-			switch(rx_msg.at(0)){
-			  case 'C':
-				  WIFI_DEBUG("typ COMMAND\n");
-				  break;
-			  case 'H':
-				  WIFI_DEBUG("socket HTML\n");
-				  break;
-			  case 'M':
-				  WIFI_DEBUG("socket MQTT\n");
-				  break;
-			  default:
-				  WIFI_DEBUG(" ZAHOZENO (neznamy socket)\n");
 			}
 
-			// zahazuje kratke zpravy
-			if(rx_msg.size()<=8) {
-				//WIFI_DEBUG("ESP: zahozena kratka prichozi zprava (len=%d)", rx_chunk.size());
-				rx_msg.clear();
-				_timer_rx->reset();
-				break;
-			}
+			outcomming_mutex.unlock();
+	    }
 
-			/*
-			 * ULOZENI DO BUFFERU
-			 */
+		if(incomming_mutex.trylock()){
 
-			if((rx_msg.at(0)=='M') || (rx_msg.at(0)=='H') || (rx_msg.at(0)=='C')){
+			// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
+			if((_timer_rx->read_ms()>10) && (rx_msg.size())){
 
-				//TODO: tu by se melo prepocitat prichozi CRC
+				// zahazuje kratke zpravy
+				if(rx_msg.size()<=8) {
+					WIFI_ERROR("ESP: communication zahozena kratka prichozi zprava (len=%d)", rx_msg.size());
 
-				uint32_t i = 0;
-
-				//
-				uint16_t crc_expected = 0;
-				uint16_t crc_received = 0;
-
-				//WIFI_DEBUG("esp: rx_chunk(1) = 0x%02X, rx_chunk(2) = 0x%02X\n", rx_chunk.at(2), rx_chunk.at(3));
-
-				crc_expected  = rx_msg.at(2)<<8;
-				crc_expected |= rx_msg.at(3);
-
-				wifimsg_struct message;
-				// usekne prvni 2 znaky a ulozi
-				message.data.assign(rx_msg.substr(8));
-				message.socket = (socket_t)rx_msg.at(0);
-				//WIFI_DEBUG("data (prichozi): %s\n", message.data.c_str());
-
-				for(i=0; i<message.data.size(); i++){
-					crc_received ^= message.data.at(i);
-				}
-
-				uint16_t len_expected;
-				uint16_t counter_received;
-
-				len_expected  = rx_msg.at(4)<<8;
-				len_expected |= rx_msg.at(5);
-
-				counter_received  = rx_msg.at(6)<<8;
-				counter_received |= rx_msg.at(7);
-
-				message.data.size();
-
-				//WIFI_DEBUG("esp: prichozi data; len_expected = %d, len_received = %d, counter_received = %d\n", len_expected, message.data.size(), counter_received);
-
-				//WIFI_DEBUG("esp: prisly data; crc_received = 0x%04X, crc_expected = 0x%04X\n", crc_received, crc_expected);
-
-				if(crc_received!=crc_expected) {
-					WIFI_ERROR("esp: >>>>>>>>>>>>>>>>>> prichozi data zahozena kvuli CRC\n", crc_received, crc_expected);
+				// uklada dlouhe zpravy
 				} else {
-					//WIFI_DEBUG("esp: budeme pridavat\n");
 
-					incomming_mutex.lock();
-					_wifi_incomming->push_back(message);
-					incomming_mutex.unlock();
+					if((rx_msg.at(0)=='M') || (rx_msg.at(0)=='H') || (rx_msg.at(0)=='C')){
+
+						WIFI_TRACE("esp: prichozi data z ESP, delka = %d, socket = %c\n", rx_msg.size(), rx_msg.at(0));
+
+						uint32_t i = 0;
+
+						//
+						uint16_t crc_expected = 0;
+						uint16_t crc_received = 0;
+
+						//WIFI_DEBUG("esp: rx_chunk(1) = 0x%02X, rx_chunk(2) = 0x%02X\n", rx_chunk.at(2), rx_chunk.at(3));
+
+						crc_expected  = rx_msg.at(2)<<8;
+						crc_expected |= rx_msg.at(3);
+
+						wifimsg_struct message;
+						// usekne prvni 2 znaky a ulozi
+						message.data.assign(rx_msg.substr(8));
+						message.socket = (socket_t)rx_msg.at(0);
+						//WIFI_DEBUG("data (prichozi): %s\n", message.data.c_str());
+
+						for(i=0; i<message.data.size(); i++){
+							crc_received ^= message.data.at(i);
+						}
+
+						uint16_t len_expected;
+						uint16_t counter_received;
+
+						len_expected  = rx_msg.at(4)<<8;
+						len_expected |= rx_msg.at(5);
+
+						counter_received  = rx_msg.at(6)<<8;
+						counter_received |= rx_msg.at(7);
+
+						message.data.size();
+
+						WIFI_DEBUG("esp: communication: len_expected = %d, len_received = %d, counter_received = %d\n", len_expected, message.data.size(), counter_received);
+						WIFI_DEBUG("esp: communication: crc_received = 0x%04X, crc_expected = 0x%04X\n", crc_received, crc_expected);
+
+						if(crc_received!=crc_expected) {
+
+							WIFI_ERROR("esp: communication: >>>>>>>>>>>>>>>>>> prichozi data zahozena kvuli CRC\n", crc_received, crc_expected);
+
+						} else {
+
+							WIFI_TRACE("esp: communication: pridavam data do bufferu\n");
+
+							_wifi_incomming->push_back(message);
+						}
+					}
 				}
-			}
+				_timer_rx->reset();
+				rx_msg.clear();
+			} // konec timeru a overovani velikosti
 
-			rx_msg.clear();
-			_timer_rx->reset();
-		}
-
-		//Thread::wait(1);
-
+			incomming_mutex.unlock();
+		} /* konec mutex_incomming.trylock */
 	} /* konec while */
 }/* konec threadu */
 
@@ -951,9 +928,8 @@ int ESP8266::pending(){
 
 int ESP8266::pending(socket_t socket){
 
-	uint32_t tmp = 0;
-
 	if(incomming_mutex.trylock()){
+		int tmp = 0;
 		uint32_t i;
 
 		// pokud neco v bufferu je
@@ -968,10 +944,12 @@ int ESP8266::pending(socket_t socket){
 		}
 
 		incomming_mutex.unlock();
+
+		return tmp;
 	}
 
 	// vratim pocet zprav, ktere patri danemu socketu
-	return tmp;
+	return 0;
 
 }
 
