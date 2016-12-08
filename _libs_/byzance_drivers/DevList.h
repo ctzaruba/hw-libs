@@ -25,7 +25,7 @@
 #include <vector>
 #endif
 
-#if DEVLIST_DEBUG_ENABLE
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && DEVLIST_DEBUG_ENABLE
 #include "ByzanceLogger.h"
 #endif
 
