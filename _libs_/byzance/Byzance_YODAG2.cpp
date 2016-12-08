@@ -221,6 +221,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 			if(rc){
 				BYZANCE_DEBUG("byzance: wifi connect failed (err=%d)\n", rc);
 		   }
+			Byzance::_wd->service();		// Feed the dog.
 		} while(rc);
 
 		char buffer[32];
