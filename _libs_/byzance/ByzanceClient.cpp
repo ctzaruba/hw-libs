@@ -135,7 +135,7 @@ void ByzanceClient::send() {
 
 	while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 
-		CLIENT_INFO("sender: yoda outcomming message sending\n");
+		CLIENT_INFO("client: sender: yoda outcomming message sending\n");
 
 		message_struct msg;
 		ByzanceClient::_buffer_yoda_outcomming->pick_up_message(&msg);
@@ -148,17 +148,18 @@ void ByzanceClient::send() {
 			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 			if(send_state){
-				CLIENT_ERROR("sender: yoda msg send error = %d, attempt #%d\n", send_state, send_attempt);
+				CLIENT_ERROR("client: sender: yoda msg send error = %d, attempt #%d\n", send_state, send_attempt);
 				send_attempt++;
 
 				// vyprsel pocet pokusu o odeslani
 				if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
-
+					CLIENT_TRACE("client: budu nicit clienta\n");
 					// je treba znicit instanci clienta a pod nim i instanci socketu
 					// vlakno se v dalsim kole pokusi samo znovu napojit
 					delete(ByzanceClient::_client);
 					ByzanceClient::_client = NULL;
 
+					CLIENT_TRACE("client: budu nicit socket\n");
 					delete(ByzanceClient::_mqttsocket);
 					ByzanceClient::_mqttsocket = NULL;
 
@@ -181,7 +182,7 @@ void ByzanceClient::send() {
 	rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
 
 	while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-		CLIENT_INFO("sender: device outcomming message sending\n");
+		CLIENT_INFO("client: sender: device outcomming message sending\n");
 
 		message_struct msg;
 		ByzanceClient::_buffer_device_outcomming->pick_up_message(&msg);
@@ -194,17 +195,19 @@ void ByzanceClient::send() {
 			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 			if(send_state){
-				CLIENT_ERROR("sender: device msg send error = %d, attempt #%d\n", send_state, send_attempt);
+				CLIENT_ERROR("client: sender: device msg send error = %d, attempt #%d\n", send_state, send_attempt);
 				send_attempt++;
 
 				// vyprsel pocet pokusu o odeslani
 				if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
 
+					CLIENT_TRACE("client: budu nicit clienta\n");
 					// je treba znicit instanci clienta a pod nim i instanci socketu
 					// vlakno se v dalsim kole pokusi samo znovu napojit
 					delete(ByzanceClient::_client);
 					ByzanceClient::_client = NULL;
 
+					CLIENT_TRACE("client: budu nicit socket\n");
 					delete(ByzanceClient::_mqttsocket);
 					ByzanceClient::_mqttsocket = NULL;
 
@@ -225,9 +228,7 @@ void ByzanceClient::thread_connection() {
 
 	int rc;
 
-	int view_counter = 0;
-
-	CLIENT_DEBUG("client: pustilo se clienti vlakno\n");
+	CLIENT_TRACE("client: pustilo se vlakno\n");
 
     /*
      * MQTT THREAD WHILE
@@ -238,6 +239,8 @@ void ByzanceClient::thread_connection() {
     	 * CREATE SOCKET
     	 */
     	if(ByzanceClient::_mqttsocket==NULL){
+
+    		CLIENT_TRACE("client: vytvarim mqtt socket");
 			ByzanceClient::_mqttsocket = new MQTTSocket();
 
 			if(ByzanceClient::_netsource == NETSOURCE_ETHERNET){
@@ -248,42 +251,37 @@ void ByzanceClient::thread_connection() {
 
 			ByzanceClient::_mqttsocket->set_netsource(ByzanceClient::_netsource);
 
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			CLIENT_DEBUG("client_socket: >>> created\n");
-			#endif
     	}
 
 
 
     	if((ByzanceClient::_mqttsocket->isConnected())){
 
-    		/*
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			BYZANCE_LOGGER_DEBUG("client_socket: is connected\n");
-			#endif
-			*/
+    		//if((view_counter%10000)==0){
+    			//CLIENT_INFO("client: socket is connected\n");
+    			//view_counter = 0;
+    		//}
+
+    		//view_counter++;
 
 	    	/*
 	    	 * CREATE CLIENT
 	    	 */
 			if(ByzanceClient::_client==NULL){
 				ByzanceClient::_client = new MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_mqttsocket, 15000);
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				CLIENT_DEBUG("client: created\n");
-				#endif
+				CLIENT_TRACE("client: created\n");
 			}
 
 			if (ByzanceClient::_client->isConnected()) {
 
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
+				/*
 				if((view_counter%10000)==0){
-					CLIENT_DEBUG("client: is connected\n");
+					CLIENT_TRACE("client: is connected\n");
 					view_counter = 0;
 				}
 
 				view_counter++;
-
-				#endif
+				*/
 
 				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
@@ -297,9 +295,7 @@ void ByzanceClient::thread_connection() {
 
 			} else {
 
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				CLIENT_DEBUG("client: is disconnected\n");
-				#endif
+				CLIENT_INFO("client: is disconnected\n");
 
 				_connected = false;
 				_subscribed = false;
@@ -319,33 +315,29 @@ void ByzanceClient::thread_connection() {
 				connect_data.password.cstring = ByzanceClient::_broker_password;
 				connect_data.keepAliveInterval = 15;
 
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				CLIENT_DEBUG("client: connecting to broker\n");
-				#endif
+				CLIENT_INFO("client: connecting to broker\n");
 
 				rc = ByzanceClient::_client->connect(connect_data);
 				if(rc){
 
-					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					CLIENT_DEBUG("client: connect to broker failed (err=%d)\n", rc);
-					#endif
+					CLIENT_ERROR("client: connect to broker failed (err=%d)\n", rc);
 
 					// disconnect nepomaha, protoze pokud spadne Homer,
 					// tak disconnect MQTT zprava nikdy neprijde Homerovi a vyhazuje chybu
 
 					// je treba znicit instanci clienta a pod nim i instanci socketu
 					// vlakno se v dalsim kole pokusi samo znovu napojit
+					CLIENT_TRACE("client: budu nicit clienta\n");
 					delete(ByzanceClient::_client);
 					ByzanceClient::_client = NULL;
 
+					CLIENT_TRACE("client: budu nicit socket\n");
 					delete(ByzanceClient::_mqttsocket);
 					ByzanceClient::_mqttsocket = NULL;
 
 				} else {
 
-					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
 					CLIENT_INFO("client: connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
-					#endif
 
 					_connected = true;
 
@@ -354,9 +346,7 @@ void ByzanceClient::thread_connection() {
 					 */
 					ByzanceClient::subscribe();
 
-					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
 					CLIENT_INFO("client: subscribed\n");
-					#endif
 
 					_subscribed = true;
 
@@ -369,40 +359,36 @@ void ByzanceClient::thread_connection() {
 		// socket disconnected
     	} else {
 
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-    		CLIENT_DEBUG("client_socket: is disconnected\n");
-			#endif
+    		CLIENT_ERROR("client_socket: is disconnected\n");
 
 			/*
 			 * CONNECT SOCKET
 			 */
 
-			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			CLIENT_DEBUG("client_socket: connecting to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
-			#endif
+			CLIENT_DEBUG("client: socket connecting to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 
 			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(ByzanceClient::_broker_hostname), ByzanceClient::_broker_port);
 			if(rc){
 
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				CLIENT_ERROR("client_socket: connect failed (error=%d)\n", rc);
-				#endif
+				CLIENT_ERROR("client: socket connect failed (error=%d)\n", rc);
 
 				// pokud se nepodari pripojit socket, nepomuze disconnect a connect
 				// musi se aktualni instance znicit
 				// v dalsim kole vlakna se detekuje, ze instance neni vytvorena a vytvori se
 
+				CLIENT_TRACE("client: budu nicit socket\n");
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 
 				Thread::wait(200);
+
 			} else {
-				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				CLIENT_DEBUG("client_socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
-				#endif
+				CLIENT_INFO("client: socket connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 			}
     	}
     }
+
+    Thread::wait(1);
 }
 
 void ByzanceClient::subscribe(){
@@ -421,15 +407,19 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_digital, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_digital, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_digital, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
 			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				CLIENT_TRACE("client: budu nicit clienta\n");
+
 				// je treba znicit instanci clienta a pod nim i instanci socketu
 				// vlakno se v dalsim kole pokusi samo znovu napojit
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
+
+				CLIENT_TRACE("client: budu nicit socket\n");
 
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
@@ -455,16 +445,18 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_analog, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_analog, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_analog, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
 			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				CLIENT_TRACE("client: budu nicit clienta\n");
 				// je treba znicit instanci clienta a pod nim i instanci socketu
 				// vlakno se v dalsim kole pokusi samo znovu napojit
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
+				CLIENT_TRACE("client: budu nicit socket\n");
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 
@@ -489,16 +481,18 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_message, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_message, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_message, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
 			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				CLIENT_TRACE("client: budu nicit clienta\n");
 				// je treba znicit instanci clienta a pod nim i instanci socketu
 				// vlakno se v dalsim kole pokusi samo znovu napojit
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
+				CLIENT_TRACE("client: budu nicit socket\n");
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 
@@ -530,16 +524,18 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_command, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_command, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_command, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
 			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				CLIENT_TRACE("client: budu nicit clienta\n");
 				// je treba znicit instanci clienta a pod nim i instanci socketu
 				// vlakno se v dalsim kole pokusi samo znovu napojit
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
+				CLIENT_TRACE("client: budu nicit socket\n");
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 
@@ -564,16 +560,18 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_settings, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_settings, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_settings, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
 			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				CLIENT_TRACE("client: budu nicit clienta\n");
 				// je treba znicit instanci clienta a pod nim i instanci socketu
 				// vlakno se v dalsim kole pokusi samo znovu napojit
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
+				CLIENT_TRACE("client: budu nicit socket\n");
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 
@@ -598,16 +596,18 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_info, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_info, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_info, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
 			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				CLIENT_TRACE("client: budu nicit clienta\n");
 				// je treba znicit instanci clienta a pod nim i instanci socketu
 				// vlakno se v dalsim kole pokusi samo znovu napojit
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
+				CLIENT_TRACE("client: budu nicit socket\n");
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 
@@ -632,16 +632,18 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_debug, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_debug, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_debug, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
 			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				CLIENT_TRACE("client: budu nicit clienta\n");
 				// je treba znicit instanci clienta a pod nim i instanci socketu
 				// vlakno se v dalsim kole pokusi samo znovu napojit
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
+				CLIENT_TRACE("client: budu nicit socket\n");
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 
@@ -666,16 +668,18 @@ void ByzanceClient::subscribe(){
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_device, MQTT::QOS1, &ByzanceClient::mqtt_packet_device);
 		if(rc){
-			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_device, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_device, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
 			if(send_attempt>=CLIENT_NUMBER_OF_SEND_ATTEMPTS){
+				CLIENT_TRACE("client: budu nicit clienta\n");
 				// je treba znicit instanci clienta a pod nim i instanci socketu
 				// vlakno se v dalsim kole pokusi samo znovu napojit
 				delete(ByzanceClient::_client);
 				ByzanceClient::_client = NULL;
 
+				CLIENT_TRACE("client: budu nicit socket\n");
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 
