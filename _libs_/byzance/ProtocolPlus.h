@@ -734,11 +734,10 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 	PROT_PLUS_ALL("[BEACON] Dosel beacon s adresou %p a indexem %d.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address, ((BeaconStructTypeDef *)rx_data->item.data)->item.index);
 	index = ((BeaconStructTypeDef *)rx_data->item.data)->item.index;
 	//if((3 > index) && (index > 0)){
+
 		_bus->get_pckt()->_nrf905->config_SetRxAddress(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
-		//_bus->get_pckt()->_nrf905->
 
 		_bus->get_base()->set_my_radio_address(((BeaconStructTypeDef *)rx_data->item.data)->item.address);
-		//_bus->get_pckt()->_nrf905->reset();
 
 		PROT_PLUS_ALL("[BEACON] Prechazim na adresu %p.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address);
 //	}
@@ -1051,14 +1050,13 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			// Byla enumerace zakazana?
 			if(incomming_data->item.type == ENUM_PCKT_TYPE_DIS){
-				PROT_PLUS("[DEV]    >>> ENUMERACE ZAKAZANA. UKONCENO (my_short_id=0x%02X).\n", _bus->get_base()->get_my_short_id());
+				PROT_PLUS_ENUM("[DEV]    >>> ENUMERACE ZAKAZANA. UKONCENO (my_short_id=0x%02X).\n", _bus->get_base()->get_my_short_id());
 				_bus->get_base()->set_my_state(DEV_STATE_DISCONNECTED);
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-				PROT_PLUS("[DEV]    >>> Prechod na RADIO_NRF_ADDRESS_SERVICE\n");
-			//	_bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-				//_bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
-
+				PROT_PLUS_ENUM("[DEV]    >>> Prechod na RADIO_NRF_ADDRESS_SERVICE\n");
+				_bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+				_bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
 #endif
 
 				enum_state = ENUM_STATE_DISABLED;	// Jsem zakazany Device (ale short ID si necham pridelene)
