@@ -27,6 +27,7 @@ typedef enum
 
 #include "mbed.h"
 
+#include "ByzanceSpi.h"
 #include "ExtMem.h"
 #include "IntMem.h"
 #include "extmem_config.h"
@@ -139,9 +140,9 @@ int main() {
 	ledSys = 0;
 	ledGrn = 0;
 
-	pc.baud(115200);
+	pc.baud(921600);
 
-	external_spiflash spi_settings;
+	/*external_spiflash spi_settings;
 	// maximum frequency for ext memory is 108 MHz
 	spi_settings.speed	 		= 21000000;
 	spi_settings.manID	 		= 0x20;
@@ -158,11 +159,38 @@ int main() {
 	spi_settings.spi_mosi		= PC_3;
 	spi_settings.spi_miso		= PC_2;
 	spi_settings.spi_sck		= PB_10;
-	spi_settings.spi_csn		= PD_7;
+	spi_settings.spi_csn		= PD_7;*/
+	// Init spolecneho SPI.
+
 
 	char rc = 0;
 
-	rc = extmem->init(&spi_settings);
+	ByzanceSpi * _spi = new ByzanceSpi(Y17,  Y14, Y16);
+
+	/*
+	 * EXTMEM INIT
+	 */
+	external_spiflash spi_settings;
+	spi_settings.speed	 		= 5250000;
+	spi_settings.manID	 		= 0x20;
+	spi_settings.memType		= 0xBA;
+	spi_settings.memCap 		= 0x17;
+	spi_settings.size 			= SPIFLASH_SIZE;
+	spi_settings.sectors 		= SPIFLASH_SECTORS;
+	spi_settings.sector_size 	= SPIFLASH_SECTOR_SIZE;
+	spi_settings.subsectors 	= SPIFLASH_SUBSECTORS;
+	spi_settings.subsector_size = SPIFLASH_SUBSECTOR_SIZE;
+	spi_settings.pages 			= SPIFLASH_PAGES;
+	spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
+	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
+	spi_settings.spi_mosi		= PC_3;
+	spi_settings.spi_miso		= PC_2;
+	spi_settings.spi_sck		= PB_10;
+	spi_settings.spi_csn		= PD_7;
+
+	rc = extmem->init(&spi_settings, _spi);
+
+	//rc = extmem->init(&spi_settings);
 	if(rc) {
 		pc.printf("**** Extmem init FAIL *****\n");
 		while(1){
@@ -719,8 +747,6 @@ void set_of_commands(){
 		pc.printf("get_backup_mqtt_password\n");
 		pc.printf("set_wifi_ssid=\n");
 		pc.printf("get_wifi_ssid\n");
-		pc.printf("set_wifi_username=\n");
-		pc.printf("get_wifi_username\n");
 		pc.printf("set_wifi_password=\n");
 		pc.printf("get_wifi_password\n");
 		pc.printf("clear_devlist_counter\n");
@@ -734,7 +760,7 @@ void set_of_commands(){
 		pc.printf("get_autobackup\n");
 		pc.printf("format_intmem\n");
 		pc.printf("format_extmem\n");
-		pc.printf("set_netsource=[0,1,...]\n");
+		pc.printf("set_netsource=[0,1=eth, 2=wifi,...]\n");
 		pc.printf("get_netsource\n");
 		pc.printf("wifibridge=[x] (baudrate)\n");
 		pc.printf("wifiprogram=[x] (baudrate)\n");
@@ -900,25 +926,6 @@ void set_of_commands(){
 
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &tmpBuffer, EXTMEM_SIZEOF_WIFI_SSID);
 		pc.printf("wifi_ssid=%s\n", tmpBuffer);
-
-		pc.printf("========================\n");
-
-	// wifi username
-	} else if (strncmp(serialCmd, "set_wifi_username=", 18) == 0) {
-
-		strncpy(tmpBuffer, serialCmd+18, (serialCmdLen-18));
-		tmpBuffer[(serialCmdLen-18)] = '\0'; // terminační nula
-		pc.printf("wifi_username=%s\n", tmpBuffer);
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_WIFI_USERNAME);
-		pc.printf("wifi_username save succesfull\n");
-
-		pc.printf("========================\n");
-
-	// wifi username
-	} else if (strncmp(serialCmd, "get_wifi_username", 17) == 0) {
-
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_WIFI_USERNAME);
-		pc.printf("wifi_username=%s\n", tmpBuffer);
 
 		pc.printf("========================\n");
 
@@ -1147,8 +1154,6 @@ void set_of_commands(){
 		pc.printf("backup_mqtt_password=%s\n", tmpBuffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &tmpBuffer, EXTMEM_SIZEOF_WIFI_SSID);
 		pc.printf("wifi_ssid=%s\n", tmpBuffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_WIFI_USERNAME);
-		pc.printf("wifi_username=%s\n", tmpBuffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 		pc.printf("wifi_password=%s\n", tmpBuffer);
 		uint32_t cnt = 0;
