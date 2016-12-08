@@ -1,6 +1,5 @@
 #include "mbed.h"
 #include "ExtMem.h"
-#include "ByzanceLogger.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 

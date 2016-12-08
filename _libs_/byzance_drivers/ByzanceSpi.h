@@ -9,8 +9,15 @@
 #define BYZANCE_DRIVERS_BYZANCESPI_H_
 
 #include "mbed.h"
-#include <RTOS.h>
-#include <Mutex.h>
+
+
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	#include <RTOS.h>
+	#include <Mutex.h>
+	#define		RTOS_SPI(...);  	__VA_ARGS__;
+#else
+	#define		RTOS_SPI(...);		{}
+#endif
 
 
 
@@ -25,18 +32,9 @@ typedef enum : unsigned char {
 class ByzanceSpi: public SPI{
 	public:
 		ByzanceSpi(PinName mosi, PinName miso, PinName sck);
-
-		/*ByzSpiEnum_TypeDef 		take_lock(void);
-		void					wait_for_free(void);
-		ByzSpiEnum_TypeDef 		is_locked(void);
-		void 					unlock(void);  */
-		//int 					write(int data);
-
-
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 		Mutex					_mutex;
-
-	protected:
-
+#endif
 };
 
 

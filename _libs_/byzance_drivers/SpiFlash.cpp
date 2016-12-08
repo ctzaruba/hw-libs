@@ -1,7 +1,10 @@
 #if defined (TARGET_BYZANCE_YODAG2)
 
-#include "RTOS.h"
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	#include "RTOS.h"
+#endif
 #include "SpiFlash.h"
+
 
 SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) :
 	flash_cs(cs) {
@@ -22,14 +25,15 @@ SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) :
 void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 	char b1, b2, b3;
 
-	flash_spi->_mutex.lock(osWaitForever);
+
+	RTOS_SPI(flash_spi->_mutex.lock(osWaitForever));
 	flash_cs = 0;
 	flash_spi->write(SPIFLASH_RDID);
 	b1 = flash_spi->write(0x00);
 	b2 = flash_spi->write(0x00);
 	b3 = flash_spi->write(0x00);
 	flash_cs = 1;
-	flash_spi->_mutex.unlock();
+	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	*manID = b1;
 	*memType = b2;
@@ -37,7 +41,7 @@ void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 }
 
 void SpiFlash::read(int address, char *buffer, int length) {
-	flash_spi->_mutex.lock(osWaitForever);
+	RTOS_SPI(flash_spi->_mutex.lock(osWaitForever));;
 	flash_cs = 0;
 	flash_spi->write(SPIFLASH_READ);
 	flash_spi->write(address >> 16);
@@ -47,12 +51,12 @@ void SpiFlash::read(int address, char *buffer, int length) {
 		buffer[i] = flash_spi->write(0x00);
 	}
 	flash_cs = 1;
-	flash_spi->_mutex.unlock();
+	RTOS_SPI(flash_spi->_mutex.unlock());
 }
 
 void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	set_write_enable(true);
-	flash_spi->_mutex.lock(osWaitForever);
+	RTOS_SPI(flash_spi->_mutex.lock(osWaitForever));;
 	flash_cs = 0;
 	flash_spi->write(SPIFLASH_PP);
 	flash_spi->write(address >> 16);
@@ -63,7 +67,7 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 		flash_spi->write(buffer[i]);
 	}
 	flash_cs = 1;
-	flash_spi->_mutex.unlock();
+	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	if (block) {
 		while (is_busy());
@@ -74,7 +78,7 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 
 void SpiFlash::erase_subsector(int address, bool block) {
 	set_write_enable(true);
-	flash_spi->_mutex.lock(osWaitForever);
+	RTOS_SPI(flash_spi->_mutex.lock(osWaitForever));;
 	flash_cs = 0;
 	flash_spi->write(SPIFLASH_SSE);
 	flash_spi->write(address >> 16);
@@ -82,7 +86,7 @@ void SpiFlash::erase_subsector(int address, bool block) {
 	flash_spi->write(address);
 
 	flash_cs = 1;
-	flash_spi->_mutex.unlock();
+	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	if (block) {
 		while (is_busy());
@@ -93,7 +97,7 @@ void SpiFlash::erase_subsector(int address, bool block) {
 
 void SpiFlash::erase_sector(int address, bool block) {
 	set_write_enable(true);
-	flash_spi->_mutex.lock(osWaitForever);
+	RTOS_SPI(flash_spi->_mutex.lock(osWaitForever));;
 	flash_cs = 0;
 	flash_spi->write(SPIFLASH_SE);
 	flash_spi->write(address >> 16);
@@ -101,7 +105,7 @@ void SpiFlash::erase_sector(int address, bool block) {
 	flash_spi->write(address);
 
 	flash_cs = 1;
-	flash_spi->_mutex.unlock();
+	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	if (block){
 		while (is_busy());
@@ -112,11 +116,11 @@ void SpiFlash::erase_sector(int address, bool block) {
 
 void SpiFlash::erase_chip(bool block) {
 	set_write_enable(true);
-	flash_spi->_mutex.lock(osWaitForever);
+	RTOS_SPI(flash_spi->_mutex.lock(osWaitForever));;
 	flash_cs = 0;
 	flash_spi->write(SPIFLASH_BE);
 	flash_cs = 1;
-	flash_spi->_mutex.unlock();
+	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	if (block) {
 		while (is_busy());
@@ -126,7 +130,7 @@ void SpiFlash::erase_chip(bool block) {
 }
 
 void SpiFlash::set_write_enable(bool enable) {
-	flash_spi->_mutex.lock(osWaitForever);
+	RTOS_SPI(flash_spi->_mutex.lock(osWaitForever));;
 	flash_cs = 0;
 	if (enable) {
 		flash_spi->write(SPIFLASH_WREN);
@@ -134,17 +138,17 @@ void SpiFlash::set_write_enable(bool enable) {
 		flash_spi->write(SPIFLASH_WRDI);
 	}
 	flash_cs = 1;
-	flash_spi->_mutex.unlock();
+	RTOS_SPI(flash_spi->_mutex.unlock());
 }
 
 char SpiFlash::get_status(void) {
-	flash_spi->_mutex.lock(osWaitForever);
+	RTOS_SPI(flash_spi->_mutex.lock(osWaitForever));;
 	flash_cs = 0;
 	flash_spi->write(SPIFLASH_RDSR);
 
 	char retval = flash_spi->write(0);
 	flash_cs = 1;
-	flash_spi->_mutex.unlock();
+	RTOS_SPI(flash_spi->_mutex.unlock());
 	return retval;
 }
 
