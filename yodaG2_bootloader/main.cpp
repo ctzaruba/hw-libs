@@ -4,7 +4,7 @@
 
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)12
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)13
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -133,6 +133,7 @@ void received_char() {
 		cCnt++;
 	}
 }
+
 
 int main() {
 
