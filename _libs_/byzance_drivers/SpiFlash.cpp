@@ -1,7 +1,7 @@
 #if defined (TARGET_BYZANCE_YODAG2)
 
 #if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	#include "RTOS.h"
+	#include "rtos.h"
 #endif
 #include "SpiFlash.h"
 

@@ -2,7 +2,7 @@
 #define _BYZANCE_CORE_H
 
 #include "mbed.h"
-#include "RTOS.h"
+#include "rtos.h"
 
 #include "ByzanceDebug.h"
 
