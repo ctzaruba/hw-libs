@@ -6,24 +6,77 @@
 #include "mbed.h"
 
 #include "Byzance_YODAG2.h"
-#include "ByzanceLogger.h"
+#include "byzance_debug.h"
 #include "MQTTClient.h"
 #include "extmem_config.h"
 #include "byzance_config.h"
 #include "ESP8266.h"
 #include "ByzanceClient.h"
 
+#ifndef SERVER_DEBUGGING_LEVEL
+#define SERVER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if SERVER_DEBUGGING
+	#if SERVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define SERVER_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define SERVER_LOG(...);		{}
+	#endif
+
+	#if SERVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define SERVER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define SERVER_ERROR(...);		{}
+	#endif
+
+	#if SERVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define SERVER_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define SERVER_WARNING(...);	{}
+	#endif
+
+	#if SERVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define SERVER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define SERVER_INFO(...);	{}
+	#endif
+
+	#if SERVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define SERVER_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define SERVER_DEBUG(...);		{}
+	#endif
+
+	#if SERVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define SERVER_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define SERVER_TRACE(...);		{}
+	#endif
+
+#else
+	#define SERVER_LOG(...);		{}
+	#define SERVER_ERROR(...);		{}
+	#define SERVER_WARNING(...);	{}
+	#define SERVER_INFO(...);		{}
+	#define SERVER_DEBUG(...);		{}
+	#define SERVER_TRACE(...);		{}
+#endif
+
+/*
+ * Co všechno se bude zobrazovat v HTML stránce
+ */
+#define    HTML_SHOW_THREAD_BYZANCE		1
+#define    HTML_SHOW_THREAD_CLIENT		1
+#define    HTML_SHOW_THREAD_SENDER		1
+#define    HTML_SHOW_THREAD_HTTP		1
+#define    HTML_SHOW_THREAD_WIFI		1
+
 typedef enum
 {
 	HTTP_200_OK			= (int16_t)200,
 	HTTP_404_NOT_FOUND	= (int16_t)404,
 } HttpErrorCodes_TypeDef;
-
-#define	HTML_SHOW_THREAD_BYZANCE	1
-#define	HTML_SHOW_THREAD_CLIENT		1
-#define	HTML_SHOW_THREAD_SENDER		1
-#define	HTML_SHOW_THREAD_HTTP		1
-#define	HTML_SHOW_THREAD_WIFI		1
 
 class YodaG2HttpServer {
 

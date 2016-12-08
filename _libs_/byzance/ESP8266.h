@@ -6,13 +6,60 @@
 #include "mbed.h"
 
 #include "Byzance_YODAG2.h"
-#include "ByzanceLogger.h"
+#include "byzance_debug.h"
 #include "extmem_config.h"
 #include "byzance_config.h"
 #include <deque>
 
-// todo: vyhodit nekam do definici
-#define DEBUG_ESP8266 0
+#ifndef WIFI_DEBUGGING_LEVEL
+#define WIFI_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if WIFI_DEBUGGING
+	#if WIFI_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define WIFI_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define WIFI_LOG(...);		{}
+	#endif
+
+	#if WIFI_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define WIFI_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define WIFI_ERROR(...);		{}
+	#endif
+
+	#if WIFI_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define WIFI_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define WIFI_WARNING(...);	{}
+	#endif
+
+	#if WIFI_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define WIFI_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define WIFI_INFO(...);	{}
+	#endif
+
+	#if WIFI_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define WIFI_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define WIFI_DEBUG(...);		{}
+	#endif
+
+	#if WIFI_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define WIFI_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define WIFI_TRACE(...);		{}
+	#endif
+
+#else
+	#define WIFI_LOG(...);		{}
+	#define WIFI_ERROR(...);		{}
+	#define WIFI_WARNING(...);	{}
+	#define WIFI_INFO(...);		{}
+	#define WIFI_DEBUG(...);		{}
+	#define WIFI_TRACE(...);		{}
+#endif
 
 typedef enum
 {

@@ -2,7 +2,7 @@
 
 #include "ByzanceSerializer.h"
 #include "ByzanceProtocol.h"
-#include "ByzanceDebug.h"
+//#include "ByzanceDebug.h"
                            
 ByzanceSerializer::ByzanceSerializer() {
 	_value = (char*)malloc(BYZNACE_PROTOCOL_PACKET_MAX_LEN);

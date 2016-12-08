@@ -4,7 +4,7 @@
 #include "mbed.h"
 #include "rtos.h"
 
-#include "ByzanceDebug.h"
+//#include "ByzanceDebug.h"
 
 #include "ByzanceAnalogInputRegistration.h"
 #include "ByzanceDigitalInputRegistration.h"
@@ -17,7 +17,6 @@
 #include "byzance_config.h"
 
 #include "MqttBuffer.h"
-//#include "ByzanceClient.h"
 
 #include <vector>
 #include <string>

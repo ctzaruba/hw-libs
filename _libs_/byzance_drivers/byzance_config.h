@@ -37,11 +37,6 @@
 #define	MQTT_MAX_SINGLE_BUFF		(MQTT_MAX_TOPIC_SIZE > MQTT_MAX_PAYLOAD_SIZE ? MQTT_MAX_TOPIC_SIZE: MQTT_MAX_PAYLOAD_SIZE)
 
 /*
- *	zap/vyp zpráv v komunikačním vláknu
- */
-#define ENABLE_COMMUNICATION_THREAD_MESSAGES		0
-
-/*
  * pokud nastane nějaké katastrofické selhání, zařízení v něm zůstane (zamrzne a začne blikat),
  * nebo se pokusí o restart
  */

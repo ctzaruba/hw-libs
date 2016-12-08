@@ -73,10 +73,10 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceClient::_broker_username	= mqtt_username;
 	ByzanceClient::_broker_password	= mqtt_password;
 
-	ByzanceLogger::info("client: mqtt host = %s\n", ByzanceClient::_broker_hostname);
-	ByzanceLogger::info("client: mqtt port = %d\n", ByzanceClient::_broker_port);
-	ByzanceLogger::info("client: mqtt username = %s\n", ByzanceClient::_broker_username);
-	ByzanceLogger::info("client: mqtt password = %s\n", ByzanceClient::_broker_password);
+	CLIENT_INFO("client: mqtt host = %s\n", ByzanceClient::_broker_hostname);
+	CLIENT_INFO("client: mqtt port = %d\n", ByzanceClient::_broker_port);
+	CLIENT_INFO("client: mqtt username = %s\n", ByzanceClient::_broker_username);
+	CLIENT_INFO("client: mqtt password = %s\n", ByzanceClient::_broker_password);
   
 	// vlákno zatím vždy využilo max 1416 bytů
 	// dostane přiděleny 2 KiB
@@ -102,13 +102,13 @@ void ByzanceClient::set_netsource(Netsource_t source){
 
 	switch(ByzanceClient::_netsource){
 		case NETSOURCE_ETHERNET:
-			ByzanceLogger::info("client: bude se pouzivat ETHERNET\n");
+			CLIENT_INFO("client: bude se pouzivat ETHERNET\n");
 			break;
 		case NETSOURCE_WIFI:
-			ByzanceLogger::info("client: bude se pouzivat WIFI\n");
+			CLIENT_INFO("client: bude se pouzivat WIFI\n");
 			break;
 		default:
-			ByzanceLogger::info("client: nezname rozhrani pro Internet\n");
+			CLIENT_INFO("client: nezname rozhrani pro Internet\n");
 	}
 }
 
@@ -135,7 +135,7 @@ void ByzanceClient::send() {
 
 	while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 
-		ByzanceLogger::info("sender: yoda outcomming message sending\n");
+		CLIENT_INFO("sender: yoda outcomming message sending\n");
 
 		message_struct msg;
 		ByzanceClient::_buffer_yoda_outcomming->pick_up_message(&msg);
@@ -148,7 +148,7 @@ void ByzanceClient::send() {
 			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 			if(send_state){
-				ByzanceLogger::error("sender: yoda msg send error = %d, attempt #%d\n", send_state, send_attempt);
+				CLIENT_ERROR("sender: yoda msg send error = %d, attempt #%d\n", send_state, send_attempt);
 				send_attempt++;
 
 				// vyprsel pocet pokusu o odeslani
@@ -181,7 +181,7 @@ void ByzanceClient::send() {
 	rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
 
 	while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-		ByzanceLogger::info("sender: device outcomming message sending\n");
+		CLIENT_INFO("sender: device outcomming message sending\n");
 
 		message_struct msg;
 		ByzanceClient::_buffer_device_outcomming->pick_up_message(&msg);
@@ -194,7 +194,7 @@ void ByzanceClient::send() {
 			send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 			if(send_state){
-				ByzanceLogger::error("sender: device msg send error = %d, attempt #%d\n", send_state, send_attempt);
+				CLIENT_ERROR("sender: device msg send error = %d, attempt #%d\n", send_state, send_attempt);
 				send_attempt++;
 
 				// vyprsel pocet pokusu o odeslani
@@ -227,7 +227,7 @@ void ByzanceClient::thread_connection() {
 
 	int view_counter = 0;
 
-	ByzanceLogger::debug("client: pustilo se clienti vlakno\n");
+	CLIENT_DEBUG("client: pustilo se clienti vlakno\n");
 
     /*
      * MQTT THREAD WHILE
@@ -249,7 +249,7 @@ void ByzanceClient::thread_connection() {
 			ByzanceClient::_mqttsocket->set_netsource(ByzanceClient::_netsource);
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("client_socket: >>> created\n");
+			CLIENT_DEBUG("client_socket: >>> created\n");
 			#endif
     	}
 
@@ -259,7 +259,7 @@ void ByzanceClient::thread_connection() {
 
     		/*
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("client_socket: is connected\n");
+			BYZANCE_LOGGER_DEBUG("client_socket: is connected\n");
 			#endif
 			*/
 
@@ -269,7 +269,7 @@ void ByzanceClient::thread_connection() {
 			if(ByzanceClient::_client==NULL){
 				ByzanceClient::_client = new MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_mqttsocket, 15000);
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: created\n");
+				CLIENT_DEBUG("client: created\n");
 				#endif
 			}
 
@@ -277,7 +277,7 @@ void ByzanceClient::thread_connection() {
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
 				if((view_counter%10000)==0){
-					ByzanceLogger::debug("client: is connected\n");
+					CLIENT_DEBUG("client: is connected\n");
 					view_counter = 0;
 				}
 
@@ -298,7 +298,7 @@ void ByzanceClient::thread_connection() {
 			} else {
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: is disconnected\n");
+				CLIENT_DEBUG("client: is disconnected\n");
 				#endif
 
 				_connected = false;
@@ -320,14 +320,14 @@ void ByzanceClient::thread_connection() {
 				connect_data.keepAliveInterval = 15;
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client: connecting to broker\n");
+				CLIENT_DEBUG("client: connecting to broker\n");
 				#endif
 
 				rc = ByzanceClient::_client->connect(connect_data);
 				if(rc){
 
 					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::debug("client: connect to broker failed (err=%d)\n", rc);
+					CLIENT_DEBUG("client: connect to broker failed (err=%d)\n", rc);
 					#endif
 
 					// disconnect nepomaha, protoze pokud spadne Homer,
@@ -344,7 +344,7 @@ void ByzanceClient::thread_connection() {
 				} else {
 
 					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::info("client: connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
+					CLIENT_INFO("client: connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 					#endif
 
 					_connected = true;
@@ -355,7 +355,7 @@ void ByzanceClient::thread_connection() {
 					ByzanceClient::subscribe();
 
 					#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-					ByzanceLogger::info("client: subscribed\n");
+					CLIENT_INFO("client: subscribed\n");
 					#endif
 
 					_subscribed = true;
@@ -370,7 +370,7 @@ void ByzanceClient::thread_connection() {
     	} else {
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-    		ByzanceLogger::debug("client_socket: is disconnected\n");
+    		CLIENT_DEBUG("client_socket: is disconnected\n");
 			#endif
 
 			/*
@@ -378,14 +378,14 @@ void ByzanceClient::thread_connection() {
 			 */
 
 			#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-			ByzanceLogger::debug("client_socket: connecting to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
+			CLIENT_DEBUG("client_socket: connecting to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 			#endif
 
 			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(ByzanceClient::_broker_hostname), ByzanceClient::_broker_port);
 			if(rc){
 
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::error("client_socket: connect failed (error=%d)\n", rc);
+				CLIENT_ERROR("client_socket: connect failed (error=%d)\n", rc);
 				#endif
 
 				// pokud se nepodari pripojit socket, nepomuze disconnect a connect
@@ -398,7 +398,7 @@ void ByzanceClient::thread_connection() {
 				Thread::wait(200);
 			} else {
 				#if ENABLE_COMMUNICATION_THREAD_MESSAGES
-				ByzanceLogger::debug("client_socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
+				CLIENT_DEBUG("client_socket: >>> CONNECTED TO %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 				#endif
 			}
     	}
@@ -417,11 +417,11 @@ void ByzanceClient::subscribe(){
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
 	asprintf(&topic_digital, "%s/digital_in/+", ByzanceClient::_client_id);
-	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_digital);
+	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_digital);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_digital, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_digital, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_digital, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
@@ -451,11 +451,11 @@ void ByzanceClient::subscribe(){
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
 	asprintf(&topic_analog, "%s/analog_in/+", ByzanceClient::_client_id);
-	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_analog);
+	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_analog);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_analog, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_analog, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_analog, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
@@ -485,11 +485,11 @@ void ByzanceClient::subscribe(){
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
 	asprintf(&topic_message, "%s/message_in/+", ByzanceClient::_client_id);
-	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_message);
+	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_message);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_message, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_message, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_message, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
@@ -526,11 +526,11 @@ void ByzanceClient::subscribe(){
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
 	asprintf(&topic_command, "%s/command_in/#", ByzanceClient::_client_id);
-	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_command);
+	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_command);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_command, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_command, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_command, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
@@ -560,11 +560,11 @@ void ByzanceClient::subscribe(){
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 		// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
 	asprintf(&topic_settings, "%s/settings_in/+", ByzanceClient::_client_id);
-	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_settings);
+	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_settings);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_settings, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_settings, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_settings, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
@@ -594,11 +594,11 @@ void ByzanceClient::subscribe(){
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 		// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
 	asprintf(&topic_info, "%s/info_in/+", ByzanceClient::_client_id);
-	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_info);
+	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_info);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_info, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_info, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_info, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
@@ -628,11 +628,11 @@ void ByzanceClient::subscribe(){
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 		// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
 	asprintf(&topic_debug, "%s/debug_in/#", ByzanceClient::_client_id);
-	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_debug);
+	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_debug);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_debug, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_debug, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_debug, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
@@ -662,11 +662,11 @@ void ByzanceClient::subscribe(){
 	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
 	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
 	asprintf(&topic_device, "%s/device_in/#", ByzanceClient::_client_id);
-	ByzanceLogger::debug("client: subscribe to topic %s\n", topic_device);
+	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_device);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_device, MQTT::QOS1, &ByzanceClient::mqtt_packet_device);
 		if(rc){
-			ByzanceLogger::debug("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_device, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+			CLIENT_DEBUG("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_device, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 			send_attempt++;
 
@@ -714,7 +714,7 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 	// dokud neproběhnou obě části, tak zahazuje všechny zprávy
 	if(_subscribed && _connected){
 
-		ByzanceLogger::info("client: yoda message arrived\n");
+		CLIENT_INFO("client: yoda message arrived\n");
 
 		std::size_t pos;
 		string topic_pomocny;
@@ -732,14 +732,14 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 			msg.topic = topic_pomocny.substr(pos+1);
 			msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
 
-			ByzanceLogger::info("client: yoda message topic=%s\n", msg.topic.c_str());
+			CLIENT_INFO("client: yoda message topic=%s\n", msg.topic.c_str());
 
 			uint32_t rc;
 			rc = ByzanceClient::_buffer_yoda_incomming->add_message(&msg);
 			if(rc){
 				_buffer_overflow_function_pointer.call(rc);
 			} else {
-				ByzanceLogger::info("client: device message added successfully\n");
+				CLIENT_INFO("client: device message added successfully\n");
 			}
 		}
 
@@ -748,7 +748,7 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 		_buffer_overflow_function_pointer.call(4321);
 
 		// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
-		ByzanceLogger::info("client: yoda message ignoring\n");
+		CLIENT_INFO("client: yoda message ignoring\n");
 	}
 }
 
@@ -762,7 +762,7 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 	// dokud neproběhnou obě části, tak zahazuje všechny zprávy
 	if(_subscribed && _connected){
 
-		ByzanceLogger::info("client: device message arrived\n");
+		CLIENT_INFO("client: device message arrived\n");
 
 		std::size_t pos;
 		string topic_pomocny;
@@ -782,14 +782,14 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 			msg.topic = topic_pomocny.substr(pos+1);
 			msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
 
-			ByzanceLogger::debug("client: device message topic=%s\n", msg.topic.c_str());
+			CLIENT_DEBUG("client: device message topic=%s\n", msg.topic.c_str());
 
 			uint32_t rc;
 			rc = ByzanceClient::_buffer_device_incomming->add_message(&msg);
 			if(rc){
 				_buffer_overflow_function_pointer.call(rc);
 			} else {
-				ByzanceLogger::debug("client: device message added successfully\n");
+				CLIENT_DEBUG("client: device message added successfully\n");
 			}
 		}
 
@@ -798,7 +798,7 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 		_buffer_overflow_function_pointer.call(1234);
 
 		// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
-		ByzanceLogger::info("client: device message ignoring\n");
+		CLIENT_INFO("client: device message ignoring\n");
 	}
 }
 
@@ -839,7 +839,7 @@ char ByzanceClient::get_yoda_message(message_struct* ms) {
 		rc = ByzanceClient::_buffer_yoda_incomming->size(&buffer_size);
 
 		if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-			ByzanceLogger::info("client: available YODA message\n");
+			CLIENT_INFO("client: available YODA message\n");
 
 			ByzanceClient::_buffer_yoda_incomming->pick_up_message(ms);
 			return MQTT_BUFFER_OK;
@@ -873,7 +873,7 @@ char ByzanceClient::get_device_message(message_struct* ms) {
 		rc = ByzanceClient::_buffer_device_incomming->size(&buffer_size);
 
 		if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-			ByzanceLogger::info("client: available DEVICE message\n");
+			CLIENT_INFO("client: available DEVICE message\n");
 
 			ByzanceClient::_buffer_device_incomming->pick_up_message(ms);
 			return MQTT_BUFFER_OK;

@@ -154,31 +154,31 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 *
 	 **************************************/
 	if(_netsource == NETSOURCE_ETHERNET){
-		ByzanceLogger::info("byzance: bude se pouzivat ETHERNET\n");
+		BYZANCE_INFO("byzance: bude se pouzivat ETHERNET\n");
 
 		/*
 		 * ETHERNET - CREATE INSTANCE
 		 */
 		if(_eth == NULL){
 			_eth = new EthernetInterface();
-			ByzanceLogger::debug("byzance: ethernet created\n");
+			BYZANCE_DEBUG("byzance: ethernet created\n");
 		} else {
-			ByzanceLogger::debug("byzance: ethernet already existing\n");
+			BYZANCE_DEBUG("byzance: ethernet already existing\n");
 		}
 
 		/*
 		 * ETHERNET - CONNECT
 		 */
 		do{
-			ByzanceLogger::debug("byzance: ethernet connecting\n");
+			BYZANCE_DEBUG("byzance: ethernet connecting\n");
 			rc = _eth->connect();
 			if(rc){
-				ByzanceLogger::debug("byzance: ethernet connect failed (err=%d)\n", rc);
+				BYZANCE_DEBUG("byzance: ethernet connect failed (err=%d)\n", rc);
 				do{
-					ByzanceLogger::debug("byzance: ethernet disconnecting\n");
+					BYZANCE_DEBUG("byzance: ethernet disconnecting\n");
 					rc2 = _eth->disconnect();
 					if(rc2){
-						ByzanceLogger::debug("byzance: ethernet disconnect failed (err=%d)\n", rc2);
+						BYZANCE_DEBUG("byzance: ethernet disconnect failed (err=%d)\n", rc2);
 						wait_ms(100);
 					}
 					Byzance::_wd->service();		// Feed the dog.
@@ -186,8 +186,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 		   }
 		} while(rc);
 
-		ByzanceLogger::info("byzance: ethernet ip = %s\n", _eth->get_ip_address());
-		ByzanceLogger::info("byzance: ethernet mac = %s\n", _eth->get_mac_address());
+		BYZANCE_INFO("byzance: ethernet ip = %s\n", _eth->get_ip_address());
+		BYZANCE_INFO("byzance: ethernet mac = %s\n", _eth->get_mac_address());
 
 		// pointery na ethernet se predaji poddruzenym sluzbam
 		// sluzby se v dalsim kroku nastartuji
@@ -200,26 +200,26 @@ Byzance_Err_TypeDef Byzance::connect() {
 	 *
 	 **************************************/
 	} else if(_netsource == NETSOURCE_WIFI){
-		ByzanceLogger::info("byzance: bude se pouzivat WIFI\n");
+		BYZANCE_INFO("byzance: bude se pouzivat WIFI\n");
 
 		/*
 		 * WIFI - CREATE INSTANCE
 		 */
 		if(_wifi == NULL){
 			_wifi->init(ByzanceCore::_fullID, 921600);
-			ByzanceLogger::debug("byzance: wifi created\n");
+			BYZANCE_DEBUG("byzance: wifi created\n");
 		} else {
-			ByzanceLogger::debug("byzance: wifi already existing\n");
+			BYZANCE_DEBUG("byzance: wifi already existing\n");
 		}
 
 		/*
 		 * WIFI - CONNECT
 		 */
 		do{
-			ByzanceLogger::debug("byzance: wifi connecting\n");
+			BYZANCE_DEBUG("byzance: wifi connecting\n");
 			rc = _wifi->connect();
 			if(rc){
-				ByzanceLogger::debug("byzance: wifi connect failed (err=%d)\n", rc);
+				BYZANCE_DEBUG("byzance: wifi connect failed (err=%d)\n", rc);
 		   }
 		} while(rc);
 
@@ -227,17 +227,17 @@ Byzance_Err_TypeDef Byzance::connect() {
 		uint32_t tmp32 = 0;
 
 		_wifi->get_mac(buffer);
-		ByzanceLogger::debug("byzance: wifi mac address = %s\n", buffer);
+		BYZANCE_DEBUG("byzance: wifi mac address = %s\n", buffer);
 		_wifi->get_firmware(buffer);
-		ByzanceLogger::debug("byzance: wifi firmware = %s\n", buffer);
+		BYZANCE_DEBUG("byzance: wifi firmware = %s\n", buffer);
 		_wifi->get_espid(&tmp32);
-		ByzanceLogger::debug("byzance: wifi ESPID = %d\n", tmp32);
+		BYZANCE_DEBUG("byzance: wifi ESPID = %d\n", tmp32);
 		_wifi->get_flashid(&tmp32);
-		ByzanceLogger::debug("byzance: wifi FLASHID = %d\n", tmp32);
+		BYZANCE_DEBUG("byzance: wifi FLASHID = %d\n", tmp32);
 		_wifi->get_flashsize(&tmp32);
-		ByzanceLogger::debug("byzance: wifi FLASHSIZE = %d\n", tmp32);
+		BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d\n", tmp32);
 		_wifi->get_flashspeed(&tmp32);
-		ByzanceLogger::debug("byzance: wifi FLASHSPEED = %d\n", tmp32);
+		BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d\n", tmp32);
 
 		// pointery na ethernet se predaji poddruzenym sluzbam
 		// sluzby se v dalsim kroku nastartuji
@@ -246,7 +246,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	} else {
 
-		ByzanceLogger::info("byzance: nezname rozhrani pro internet\n");
+		BYZANCE_INFO("byzance: nezname rozhrani pro internet\n");
 
 		return BYZANCE_LINKED_DOWN;
 	}
@@ -414,11 +414,11 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 
 		rc = ByzanceJson::validate(msg, json_data_incomming);
 		if(rc){
-			ByzanceLogger::error("byzance: json invalid (error=%d)\n", rc);
+			BYZANCE_ERROR("byzance: json invalid (error=%d)\n", rc);
 			json_object_outcomming["error"] = picojson::value("invalid json");
 			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		} else {
-			ByzanceLogger::error("byzance: json ok\n");
+			BYZANCE_ERROR("byzance: json ok\n");
 
 			// vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
 			json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
@@ -439,33 +439,33 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			outcomming_topic_name.replace(pos, 4, "_out/" );   // 4 = length("_in/)
 		}
 
-		ByzanceLogger::debug("byzance: outcomming topic = %s\n", outcomming_topic_name.c_str());
+		BYZANCE_DEBUG("byzance: outcomming topic = %s\n", outcomming_topic_name.c_str());
 	}
 
 	switch (type) {
 		case TX_ERR_MSG_NOT_SAVED:
-			ByzanceLogger::error("byzance: device %s is not saved\n");
+			BYZANCE_ERROR("byzance: device %s is not saved\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("device is not saved");
 				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_NOT_SAVED);
 			}
 			break;
 		case TX_ERR_MSG_UNKNOWN_ITF:
-			ByzanceLogger::error("byzance: device has unknown interface\n");
+			BYZANCE_ERROR("byzance: device has unknown interface\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("unknown interface");
 				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_UNKNOWN_ITF);
 			}
 			break;
 		case TX_ERR_MSG_INVALID:
-			ByzanceLogger::error("byzance: message is invalid\n");
+			BYZANCE_ERROR("byzance: message is invalid\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("message is invalid");
 				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_INVALID);
 			}
 			break;
 		case TX_ERR_MSG_NOT_ENUMERATED:
-			ByzanceLogger::error("byzance: device is not connected\n");
+			BYZANCE_ERROR("byzance: device is not connected\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("device is not connected");
 				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_NOT_ENUMERATED);
@@ -473,7 +473,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			break;
 
 		case TX_ERR_MSG_DEV_NOT_IN_LIST:
-			ByzanceLogger::error("byzance: device not in list\n");
+			BYZANCE_ERROR("byzance: device not in list\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("device not in list");
 				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_DEV_NOT_IN_LIST);
@@ -481,14 +481,14 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			break;
 
 		case TX_ERR_BASE_LVL:
-			ByzanceLogger::error("byzance: error while sending\n");
+			BYZANCE_ERROR("byzance: error while sending\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("error while sending");
 				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);
 			}
 			break;
 		default:
-			ByzanceLogger::error("byzance: general error while sending\n");
+			BYZANCE_ERROR("byzance: general error while sending\n");
 			if(msg!=NULL){
 				json_object_outcomming["error"] = picojson::value("general error while sending");
 				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_GENERAL_ERROR);
@@ -502,7 +502,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 		#endif
 
 		string response = picojson::value(json_object_outcomming).serialize();
-		ByzanceLogger::debug("byzance: response len = %d\n", response.length());
+		BYZANCE_DEBUG("byzance: response len = %d\n", response.length());
 
 		if(!response.empty()){
 			message_struct msg_out;
@@ -510,10 +510,10 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			msg_out.payload = response;
 
 			ByzanceClient::send_device_message(&msg_out);
-			ByzanceLogger::debug("byzance: response sent\n");
+			BYZANCE_DEBUG("byzance: response sent\n");
 
 		} else {
-			ByzanceLogger::error("byzance: response serialize error\n");
+			BYZANCE_ERROR("byzance: response serialize error\n");
 		}
 	}
 }
@@ -524,7 +524,7 @@ void Byzance::callback_new_device_found(char * pcFullID){
 
 	DevList::get_short_id(&short_id, pcFullID);
 	DevList::get_state(&state, pcFullID);
-	ByzanceLogger::info(">>>>>>>> New Device %s (0x%04X, state=%d)\n", pcFullID, short_id, state);
+	BYZANCE_INFO(">>>>>>>> New Device %s (0x%04X, state=%d)\n", pcFullID, short_id, state);
 
 	// vyrobí JSON s povinnýma labelama
 	picojson::object json_object_outcomming;
@@ -548,7 +548,7 @@ void Byzance::callback_new_device_found(char * pcFullID){
  * Klient z nějakého důvodu zahodil zprávu
  */
 void Byzance::client_buffer_overflow(uint32_t code){
-	ByzanceLogger::error("byzance: client error while receiving message (code=%d)\n", code);
+	BYZANCE_ERROR("byzance: client error while receiving message (code=%d)\n", code);
 }
 
 uint32_t Byzance::get_stack_size(void) {

@@ -2,11 +2,12 @@
 #define BYZANCE_JSON_H
 
 #include "mbed.h"
+#include "byzance_debug.h"
 #include "byzance_config.h"
 #include "MqttBuffer.h"
 #include "picojson.h"
-#include "ByzanceLogger.h"
 #include "error_codes.h"
+
 
 class ByzanceJson {
 

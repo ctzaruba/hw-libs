@@ -13,11 +13,7 @@ TCPSocket			*YodaG2HttpServer::_http_socket;
 TCPServer			*YodaG2HttpServer::_http_server;
 ExtMem				*YodaG2HttpServer::_extmem;
 
-//char				*YodaG2HttpServer::_html_in;
 char				*YodaG2HttpServer::_buffer;
-//char				*YodaG2HttpServer::_header;
-
-//char zdroj_pozadavku = 0;
 
 /*
  * Threads
@@ -56,13 +52,13 @@ void YodaG2HttpServer::set_netsource(Netsource_t source){
 
 	switch(YodaG2HttpServer::_netsource){
 		case NETSOURCE_ETHERNET:
-			ByzanceLogger::info("http: bude se pouzivat ETHERNET\n");
+			SERVER_INFO("http: bude se pouzivat ETHERNET\n");
 			break;
 		case NETSOURCE_WIFI:
-			ByzanceLogger::info("http: bude se pouzivat WIFI\n");
+			SERVER_INFO("http: bude se pouzivat WIFI\n");
 			break;
 		default:
-			ByzanceLogger::info("http: nezname rozhrani pro Internet\n");
+			SERVER_INFO("http: nezname rozhrani pro Internet\n");
 	}
 }
 
@@ -76,7 +72,7 @@ void YodaG2HttpServer::stop() {
 
 void YodaG2HttpServer::thread_http() {
 
-	ByzanceLogger::info("http: pustil se HTTP thread\n");
+	SERVER_INFO("http: pustil se HTTP thread\n");
 
 	if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 		if(_http_socket==NULL){
@@ -91,17 +87,17 @@ void YodaG2HttpServer::thread_http() {
 		_http_socket->set_timeout(10);
 
 		if(_http_server->bind((uint16_t)80)){
-			ByzanceLogger::error("http: bind at port 80 failed\n");
+			SERVER_ERROR("http: bind at port 80 failed\n");
 			return;
 		} else {
-			ByzanceLogger::debug("http: bind at port 80 ok\n");
+			SERVER_DEBUG("http: bind at port 80 ok\n");
 		}
 
 		if(_http_server->listen(10) < 0) {
-			ByzanceLogger::error("http: tcp server listen failed.\n");
+			SERVER_ERROR("http: tcp server listen failed.\n");
 			return;
 		} else {
-			ByzanceLogger::info("http: tcp server is listening...\n");
+			SERVER_INFO("http: tcp server is listening...\n");
 		}
 
 		_http_server->set_blocking(false);
@@ -110,7 +106,7 @@ void YodaG2HttpServer::thread_http() {
 		//_http_server->set_timeout(1000);
 	}
 
-	ByzanceLogger::debug("HTTP server prosel skrz inicializaci\n");
+	SERVER_DEBUG("HTTP server prosel skrz inicializaci\n");
 
     uint32_t tmp32;
 
@@ -132,15 +128,12 @@ void YodaG2HttpServer::thread_http() {
 	while(true) {
 
 		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
-			ByzanceLogger::debug("http: ceka se na prichozi pozadavek z ETHERNET\n");
+			SERVER_DEBUG("http: ceka se na prichozi pozadavek z ETHERNET\n");
 		} else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
-			ByzanceLogger::debug("http: ceka se na prichozi pozadavek z WIFI\n");
+			SERVER_DEBUG("http: ceka se na prichozi pozadavek z WIFI\n");
 		}
 
 		connection_wait:
-
-		// TODO: vyrobit nejaky enum nebo tak neco
-		//zdroj_pozadavku = 0;
 
 		/*
 		 * Cekani na nejaky pozadavek
@@ -154,7 +147,7 @@ void YodaG2HttpServer::thread_http() {
 				 */
 				rc = _http_server->accept(_http_socket);
 				if(!rc){
-					//ByzanceLogger::error("http: ETH ma neco noveho\n");
+					//SERVER_ERROR("http: ETH ma neco noveho\n");
 					//zdroj_pozadavku = 1;
 
 					rc = _http_socket->recv(_buffer, 1023);
@@ -164,12 +157,14 @@ void YodaG2HttpServer::thread_http() {
 					if(rc>0){
 						goto html_parse;
 					} else if(rc==0){
-						ByzanceLogger::error("http: ETH recieved buffer is empty.\n");
+						SERVER_ERROR("http: ETH recieved buffer is empty.\n");
 						goto connection_wait;
 					} else if (rc<0){
-						ByzanceLogger::error("http: client read failed (error=%d).\n", rc);
+						SERVER_ERROR("http: client read failed (error=%d).\n", rc);
 						goto connection_wait;
 					}
+
+					Thread::wait(10);
 				}
 
 				/*
@@ -182,6 +177,8 @@ void YodaG2HttpServer::thread_http() {
 				} else {
 					goto connection_wait;
 				}
+
+				Thread::wait(10);
 			}
 		}
 
@@ -191,28 +188,21 @@ void YodaG2HttpServer::thread_http() {
 		 * Zobrazím request
 		 */
 
-		#if ENABLE_HTTP_THREAD_MESSAGES
-		ByzanceLogger::debug("###########################################\n");
-		#endif
-
-		ByzanceLogger::debug("http: received REQUEST = %d bytes from ", wifidata.length());
+		SERVER_DEBUG("http: received REQUEST = %d bytes from ", wifidata.length());
 		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
-			ByzanceLogger::debug("ETH\n");
+			SERVER_DEBUG("ETH\n");
 		} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
-			ByzanceLogger::debug("WIFI\n");
+			SERVER_DEBUG("WIFI\n");
 		}
 
-		#if ENABLE_HTTP_THREAD_MESSAGES
-		ByzanceLogger::debug("http: received data = %s", _html_in);
-		ByzanceLogger::debug("###########################################\n");
-		#endif
+		SERVER_DEBUG("http: received data = %s", _html_in);
 
 		/************************************************
 		 * ROOT
 		 ************************************************/
 		if(wifidata.compare(0, 11, "GET / HTTP/") == 0){
 
-			ByzanceLogger::info("http: requesting root\n");
+			SERVER_INFO("http: requesting root\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -231,7 +221,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 18, "GET /version HTTP/") == 0){
 
-			ByzanceLogger::info("http: requesting version\n");
+			SERVER_INFO("http: requesting version\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -292,7 +282,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 18, "GET /threads HTTP/") == 0){
 
-			ByzanceLogger::info("http: requesting threads\n");
+			SERVER_INFO("http: requesting threads\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -746,7 +736,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 22, "GET /favicon.ico HTTP/") == 0){
 
-			ByzanceLogger::info("http: requesting favicon\n");
+			SERVER_INFO("http: requesting favicon\n");
 
 			send_response(HTTP_404_NOT_FOUND, html_out);
 
@@ -755,7 +745,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 15, "GET /info HTTP/") == 0){
 
-			ByzanceLogger::info("http: requesting info\n");
+			SERVER_INFO("http: requesting info\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -852,7 +842,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 18, "GET /devices HTTP/") == 0){
 
-			ByzanceLogger::info("http: requesting devices\n");
+			SERVER_INFO("http: requesting devices\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -885,7 +875,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 17, "GET /inputs HTTP/") == 0){
 
-			ByzanceLogger::info("http: requesting inputs\n");
+			SERVER_INFO("http: requesting inputs\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -943,7 +933,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 19, "GET /settings HTTP/") == 0){
 
-			ByzanceLogger::info("http: requesting settings\n");
+			SERVER_INFO("http: requesting settings\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -1079,7 +1069,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 28, "POST /settings-normal-broker HTTP/") == 0){
 
-			ByzanceLogger::info("http: handling settings-normal-broker form\n");
+			SERVER_INFO("http: handling settings-normal-broker form\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -1095,7 +1085,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 28, "POST /settings-backup-broker HTTP/") == 0){
 
-			ByzanceLogger::info("http: handling settings-backup-broker form\n");
+			SERVER_INFO("http: handling settings-backup-broker form\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -1111,7 +1101,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 25, "POST /settings-wifi HTTP/") == 0){
 
-			ByzanceLogger::info("http: handling settings-wifi form\n");
+			SERVER_INFO("http: handling settings-wifi form\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -1127,7 +1117,7 @@ void YodaG2HttpServer::thread_http() {
 		 ************************************************/
 		} else if(wifidata.compare(0, 25, "POST /settings-other HTTP/") == 0){
 
-			ByzanceLogger::info("http: handling settings-other form\n");
+			SERVER_INFO("http: handling settings-other form\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -1140,7 +1130,7 @@ void YodaG2HttpServer::thread_http() {
 
 		} else {
 
-			ByzanceLogger::error("http: E404\n");
+			SERVER_ERROR("http: E404\n");
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
@@ -1153,7 +1143,7 @@ void YodaG2HttpServer::thread_http() {
 
 		}
 
-		//ByzanceLogger::debug("http: close connection\n");
+		//SERVER_DEBUG("http: close connection\n");
 		if(YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET){
 			_http_socket->close();
 		}
@@ -1175,7 +1165,7 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data){
     	return;
     }
 
-    ByzanceLogger::debug("http: responding HEADER=%d bytes, DATA=%d bytes\n", strlen(_buffer), data.size());
+    SERVER_DEBUG("http: responding HEADER=%d bytes, DATA=%d bytes\n", strlen(_buffer), data.size());
 
     // hlavicka se prilepi pred data
     data = _buffer + data;
