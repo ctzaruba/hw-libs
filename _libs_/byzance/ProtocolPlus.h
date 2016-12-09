@@ -111,6 +111,7 @@ typedef union BeaconStruct{
 	struct{
 		uint32_t	address;		// Adresa, na ktere s bude nove komunikovat.
 		uint8_t 	index;			// Informace o tom, po kolikate tuto informaci posilam.
+		uint8_t 	type;			// Odliseni beaconu a pingu
 	} item;
     uint8_t  		all[8];			// Ma to 8B cele, rika GCC.
 }BeaconStructTypeDef;
@@ -717,7 +718,7 @@ public:
 
 
 
-uint8_t send_beacon(uint32_t payload_address, uint8_t index){
+uint8_t send_yoda_address(uint32_t payload_address, uint8_t index, uint8_t type){
 	BeaconStructTypeDef beacon;
 
 	// Je plus vrstva obsazena?
@@ -727,6 +728,7 @@ uint8_t send_beacon(uint32_t payload_address, uint8_t index){
 
 	beacon.item.address = payload_address;
 	beacon.item.index = index;
+	beacon.item.type = type;
 
 
 	// Hodim enum. data do struktury plusove vrstvy

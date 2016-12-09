@@ -342,10 +342,30 @@ int16_t Sender::get_my_short_id(void){
 #endif
 
 
+#if defined(TARGET_BYZANCE_YODAG2)
+	uint8_t Sender::send_beacon(uint8_t index){
+		// Svoji odesilaci docasne odlozim doi promenne a nastavim se na SERVICE (na ni beacon poslu)
+		_radio_man.addr_temp = _my_id.radio_address;
+		_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
+
+		// Zmenim si adresu pro prijem. 								// fixme je to vubec potreba kdyz beacon jede bez ack?
+		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+
+		// Do payloadu vlozim adresu, na ktere se chci nove bavit a odeslu to.
+		return _plus_nrf->send_yoda_address(_radio_man.addr_temp , index, 1);
+	}
+
+	uint8_t Sender::send_ping(uint8_t index){
+		_plus_nrf->send_yoda_address(_my_id.radio_address, index, 2);
+		return 0;
+	}
+#endif
 
 
 	void Sender::radio_control_manager(void){
 #if defined(TARGET_BYZANCE_YODAG2)
+		int32_t temp;
+
 		switch(_radio_man.state){
 			case RADIO_MAN_POWER_UP:
 				SENDER_RADIO_MAN_("[RADIO_MAN] POWER_UP -> ACTIVE.\n")
@@ -367,11 +387,11 @@ int16_t Sender::get_my_short_id(void){
 					// Kazdou adresu scanuju N casovych dilu.
 					if(_radio_man.scan_cntr < RADIO_MONITOR_ATTEMPT){
 						if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 1000 * _radio_man.scan_cntr)){
-							SENDER("[%d]=%d\n", _radio_man.scan_cntr, ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr());
+							SENDER("[%d]=%d\n", _radio_man.scan_cntr, _base_nrf->_protocol->get_monitor_radio_cntr());
 							_radio_man.scan_cntr++;
 
 
-							if(ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr() > 6){
+							if(_base_nrf->_protocol->get_monitor_radio_cntr() > 6){
 								SENDER("Sender::run - radio - prilis  aktivity na  adrese %p\n", (void*) _my_id.radio_address);
 
 								// Posunu se na dalsi adresu.
@@ -385,21 +405,20 @@ int16_t Sender::get_my_short_id(void){
 								_radio_man.scan_cntr = 0;
 
 								// Zmenim si adresu.
-								ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+								_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
 
 								// Vycistim citac pcktu.
-								ByzanceCore::_sender->_base_nrf->_protocol->set_monitor_radio_cntr(0);
+								_base_nrf->_protocol->set_monitor_radio_cntr(0);
 							}
 						}
 					}else{
 						// Dobehl jsem az sem, byl splnen limit na prichizo pckty. Tuto adresu si encham.
-						SENDER("Sender::run - radio - vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, ByzanceCore::_sender->_base_nrf->_protocol->get_monitor_radio_cntr());
+						SENDER("Sender::run - radio - vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, _base_nrf->_protocol->get_monitor_radio_cntr());
 						_radio_man.addr_cntr = RADIO_MONITOR_ADDRESSES;	// Ukoncim skenovani dalsich adres.
 
 						// Ulozim si vybranou adresu a svoji odesilaci zmenim docasne na SERVICE (na ni beacon poslu)
-						_radio_man.addr_temp = _my_id.radio_address;
-						_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
-
+						//_radio_man.addr_temp = _my_id.radio_address;
+						//_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 
 						_radio_man.state = RADIO_MAN_FOUND;
 					}
@@ -414,7 +433,7 @@ int16_t Sender::get_my_short_id(void){
 					//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
 					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X\n", (void *) _radio_man.addr_temp, (void *)_my_id.radio_address);
 					// Do payloadu vlozim adresu, na ktere se chci nove bavit.
-					ByzanceCore::_sender->_plus_nrf->send_beacon(_radio_man.addr_temp, _radio_man.send_cntr);
+					send_beacon(_radio_man.send_cntr);
 					_radio_man.seeking_start_time = _sender_timer.read_ms();
 					_radio_man.send_cntr++;
 				}
@@ -424,14 +443,33 @@ int16_t Sender::get_my_short_id(void){
 
 					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X - FINISHED\n", (void *) _radio_man.addr_temp, (void *)_my_id.radio_address);
 
-					// Zmenim si adresu pro vysilani.
+					// vratim si vybranou adresu pro vysilani.
 					_my_id.radio_address = _radio_man.addr_temp;
 
-					// Zmenim si adresu pro prijem.
-					ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
-					_radio_man.state = RADIO_MAN_FINISHED;				// Radio manager dokoncil svou praci.
-					_dev_man.power_up_time = _sender_timer.read_ms();	// Od teto chvili pocitam timeout pro zapoceti prace device managru.
+					// Zmenim si adresu i pro prijem.
+					_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
 
+					_radio_man.state = RADIO_MAN_SEND_BEACON;			// Radio manager dokoncil svou praci.
+					_dev_man.power_up_time = _sender_timer.read_ms();	// Od teto chvili pocitam timeout pro zapoceti prace device managru.
+					_radio_man.beacon_ping_timer = _dev_man.power_up_time;	// Cas me zajima i tady.
+				}
+				break;
+
+			case RADIO_MAN_SEND_BEACON:
+				temp = _sender_timer.read_ms();
+				if(timeout_expired(temp, _radio_man.beacon_ping_timer, RADIO_MAN_BEACON_PING_PERIOD)){
+					send_beacon();
+					_radio_man.beacon_ping_timer = temp;		// Aktualizace casi.
+					_radio_man.state = RADIO_MAN_SEND_PING;		// Prechod do druhe vetve.
+				}
+				break;
+
+			case RADIO_MAN_SEND_PING:
+				temp = _sender_timer.read_ms();
+				if(timeout_expired(temp, _radio_man.beacon_ping_timer, RADIO_MAN_BEACON_PING_PERIOD)){
+					send_ping();
+					_radio_man.beacon_ping_timer = temp;		// Aktualizace casi.
+					_radio_man.state = RADIO_MAN_SEND_BEACON;	// Prechod do druhe vetve.
 				}
 				break;
 
@@ -507,12 +545,8 @@ void Sender::device_manager(void){
 			// Po cas vykonavani slozene enuemrace zakazu hlavni enumeracni proces.
 			_dev_man.state = DEV_MAN_DISABLE;
 
-			// Ulozim si vybranou adresu a svoji odesilaci zmenim docasne na SERVICE (na ni beacon poslu)
-			_radio_man.addr_temp = _my_id.radio_address;
-			_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
-
 			// Odeslu beacon s komunikacni adresou.
-			_plus_nrf->send_beacon(_radio_man.addr_temp, 1);
+			send_beacon(1);
 
 			_dev_man.sub_state = DEV_MAN_SUB_BEACON_WAIT;
 			break;
@@ -523,7 +557,7 @@ void Sender::device_manager(void){
 			// FIXME dost mozna neni potreba a zmena adresy na wrlskitu je bleskova
 			Thread::wait(5);
 
-			// Vezmu si zpatky svoji adresu.
+			// Vezmu si zpatky svoji adresu po odeslani beaconu.
 			_my_id.radio_address = _radio_man.addr_temp;
 
 			// Vynutim samotnou enumeraci.
@@ -546,7 +580,7 @@ void Sender::device_manager(void){
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
 				// Pokud jeste nema vybranou adresu, ani se nepokousim poustet device manager.
-				if(_radio_man.state != RADIO_MAN_FINISHED){
+				if((_radio_man.state != RADIO_MAN_SEND_BEACON) || (_radio_man.state != RADIO_MAN_SEND_PING) || (_radio_man.state != RADIO_MAN_NOTHING)){
 					break;
 				}
 				// bool timeout_expired(int32_t time_now, int32_t time_old, uint32_t time_out){

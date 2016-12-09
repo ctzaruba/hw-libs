@@ -27,6 +27,7 @@
 #define 	RADIO_MONITOR_ADDRESSES			(64)
 #define 	RADIO_MONITOR_STEP_SIZE			(0xAA)
 
+#define		RADIO_MAN_BEACON_PING_PERIOD	((uint32_t)2500)		// S jakou paeridou se vysila stridave beacon a ping pckt.
 
 
 // Stavy pro device manager.
@@ -61,7 +62,9 @@ enum RADIO_MAN_STATES : uint8_t{
 	RADIO_MAN_POWER_UP = 0,
 	RADIO_MAN_SEARCHING,			// Faze hledani volne HW adresy pro vysilani.
 	RADIO_MAN_FOUND,				// Adresa nalezena, je potreba dat vedet device, kam se maji prepnout.
-	RADIO_MAN_FINISHED
+	RADIO_MAN_SEND_BEACON,
+	RADIO_MAN_SEND_PING,
+	RADIO_MAN_NOTHING
 };
 
 
@@ -73,9 +76,10 @@ struct {
 	uint8_t 					send_cntr;				// Kolikrat jsem beacon vyslal.
 	RADIO_MAN_STATES			state;					// Stav radio manageru.
 	uint32_t 					addr_temp;				// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
+	int32_t						beacon_ping_timer;		// Casovani pro periodicke odesilani ping/beacon packetu.
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	uint32_t					last_beacon_time;		// Cas posledniho prijmu beaconu. Pro rizeni uvaznuti na adrese poslane v beaconech.
+	int32_t						last_beacon_time;		// Cas posledniho prijmu beaconu. Pro rizeni uvaznuti na adrese poslane v beaconech.
 	bool						new_beacon;				// Flag proto, jestli prisel novy beacon a jestli byl uz zpracovan.
 #endif
 } typedef RadioControlStructTypeDef;
@@ -150,6 +154,10 @@ class Sender{
 		void sender_callback_binary_transfered(uint8_t value, uint32_t size);
 #endif
 
+		uint8_t send_beacon(uint8_t index = 0);
+		uint8_t send_ping(uint8_t index = 0);
+
+
 		static uint32_t get_stack_size(void);
 		static uint32_t get_free_stack(void);
 		static uint32_t get_used_stack(void);
@@ -211,6 +219,8 @@ protected:
 		Callback<void(const message_struct *)> 		_byzance_callback_tx_finished;
 		Callback<void(uint8_t)> 					_byzance_callback_overflow;
 		Callback<void(uint8_t, message_struct *)> 	_byzance_callback_tx_failed;
+
+
 
 
 		void radio_control_manager(void);

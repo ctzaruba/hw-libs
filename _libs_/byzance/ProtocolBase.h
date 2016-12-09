@@ -98,7 +98,7 @@ typedef struct {
 	   int16_t				my_short_id;	// Short ID daneho zarizeni.
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_YODAG2)
-	   uint32_t 			radio_address;	// HW adresa cipu pro bezdrat.
+	   uint32_t 			radio_address;	// HW adresa cipu pro bezdrat. Packety se vyslou vzdy s adresou obsazenou v teto promenne.
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	   StateEnum_TypeDef	state;			// Komunikacni stav zarizeni.
