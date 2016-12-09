@@ -195,8 +195,6 @@ void YodaG2HttpServer::thread_http() {
 			SERVER_DEBUG("WIFI\n");
 		}
 
-		SERVER_DEBUG("http: received data = %s", _html_in);
-
 		/************************************************
 		 * ROOT
 		 ************************************************/
