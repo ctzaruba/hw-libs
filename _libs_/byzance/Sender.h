@@ -64,13 +64,20 @@ enum RADIO_MAN_STATES : uint8_t{
 	RADIO_MAN_FINISHED
 };
 
+
 struct {
+#if defined(TARGET_BYZANCE_YODAG2)
 	int32_t 					seeking_start_time;		// Cas od prvni aktivity radio control manageru.
 	uint8_t 					scan_cntr = 0;			// Pocitadlo pruchodu na jedne konkreteni adrese.
 	uint8_t 					addr_cntr = 0;			// Pocitadlo projitych adres.
 	uint8_t 					send_cntr;				// Kolikrat jsem beacon vyslal.
 	RADIO_MAN_STATES			state;					// Stav radio manageru.
 	uint32_t 					addr_temp;				// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	uint32_t					last_beacon_time;		// Cas posledniho prijmu beaconu.
+	bool						new_beacon;
+#endif
 } typedef RadioControlStructTypeDef;
 
 
@@ -108,6 +115,9 @@ class Sender{
 		StateEnum_TypeDef 		is_connected(void);
 		int16_t 				get_my_short_id(void);
 #endif
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+		void 					beacon_rx_finished(uint32_t address, uint8_t index);
+#endif
 
 
 		MqttBuffer * recieved_buffer(void);
@@ -125,7 +135,6 @@ class Sender{
 		void attach_byzance_callback_connected(void (*function)(int16_t));
 		void attach_byzance_callback_binary_transfered(void (*function)(uint8_t, uint32_t));
 #endif
-
 
 		void attach_int_mem(IntMem * int_mem);
 
@@ -148,7 +157,7 @@ class Sender{
 
 		static Thread                       		* _thread_sender;
 		osThreadId 							 		_thread_sender_id;
-
+		Timer										_sender_timer;
 
 // FIXME protected:
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -163,8 +172,8 @@ class Sender{
 		MessageIdBuffer								* _msg_id_list;
 		Callback<void(char*)> 						_byzance_callback_new_device_found;
 		DevManStructTypeDef							_dev_man;
-		RadioControlStructTypeDef					_radio_man;
-		Timer										_sender_timer;
+
+
 
 #endif
 
@@ -180,6 +189,10 @@ class Sender{
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		WirelessProtocol							* _base_nrf;
 		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+		RadioControlStructTypeDef					_radio_man;
 #endif
 
 

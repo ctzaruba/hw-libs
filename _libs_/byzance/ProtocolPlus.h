@@ -192,7 +192,11 @@ protected:
 	Callback<void(uint8_t, uint32_t)> 						_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
 #endif
 
-/////////////////////////////////////////////////////
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	Callback<void(uint32_t, uint8_t)> 						_sender_callback_beacon_rx_finished;	// Callback po tom, co se dokoncilo prijem beaconu.
+#endif
+
+	/////////////////////////////////////////////////////
     // NOVE
 
     TransferAllStructTypeDef		plus_transfer;
@@ -367,7 +371,14 @@ public:
 #endif
 
 
-
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	/*
+	 * Vraci cas posledniho zacatku enumerace.
+	 */
+	uint32_t get_enum_repeat_time(void){
+		return enum_repeat_time;
+	}
+#endif
 
 
 
@@ -407,9 +418,6 @@ public:
 		_sender_callback_beacon_tx_finished.attach(object, member);
 	}
 
-
-
-
 #else
 	template<typename Tloc>
 	void attach_sender_callback_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
@@ -423,7 +431,12 @@ public:
 	}
 #endif
 
-
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	template<typename Tloc>
+	void attach_sender_callback_beacon_rx_finished(Tloc *object, void (Tloc::*member)(uint32_t, uint8_t)) {
+		_sender_callback_beacon_rx_finished.attach(object, member);
+	}
+#endif
 
 
 	// ###################################################################################################
@@ -616,7 +629,9 @@ public:
 				break;
 			case PLUS_TYPE_BEACON:
 				PROT_PLUS("[PLUS] PLUS_TYPE_BEACON\n");
-				plus_beacon_callback_rx_finished(loc);
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+				_sender_callback_beacon_rx_finished.call(((BeaconStructTypeDef *)loc->item.data)->item.address, ((BeaconStructTypeDef *)loc->item.data)->item.index);
+#endif
 				plus_state = PLUS_STATE_READY;
 				break;
 			default:
@@ -726,7 +741,7 @@ uint8_t send_beacon(uint32_t payload_address, uint8_t index){
 }
 
 
-
+/*
 void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	uint8_t index;
@@ -741,10 +756,10 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 
 		PROT_PLUS_ALL("[BEACON] Prechazim na adresu %p.\n", (void *) ((BeaconStructTypeDef *)rx_data->item.data)->item.address);
 //	}
-	plus_state = PLUS_STATE_READY;
 #endif
+	plus_state = PLUS_STATE_READY;
 }
-
+*/
 
 
 
@@ -813,7 +828,7 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 			enum_state = ENUM_STATE_PROGRESS;	// Zacnu
 			plus_state = PLUS_STATE_BUSY_TX;
 
-			enum_repeat_time = plus_timer.read_ms();
+			enum_repeat_time = plus_timer.read_ms();	// Od toho se taky odviji, jestli si adresu poslanou beaconem necham ci nikoliv.
 			enum_repeat_time_rand = rand() % (ID_REPEAT_PERIOD/2);	// Nageneruju si nahodne cekani pro priste.
 
 

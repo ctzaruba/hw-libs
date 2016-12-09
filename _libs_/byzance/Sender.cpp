@@ -4,16 +4,16 @@
 
 Thread *Sender::_thread_sender;
 
-
+static uint32_t fer = 0;
 
 
 Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_to_send_buffer = new MqttBuffer();
 	_received_buffer = new MqttBuffer();
 
+	_sender_timer.start();					// Pustim si Timer pro tuto vrstvu.
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	_sender_timer.start();					// Pustim si Timer pro tuto vrstvu.
 	_my_id.my_short_id = SHORT_ID_YODA;
 	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 	_bin_last_interface = ITF_UNKNOWN;
@@ -99,6 +99,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	_plus_nrf->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
 	_plus_nrf->attach_sender_callback_binary_transfered(this, &Sender::sender_callback_binary_transfered);
+	_plus_nrf->attach_sender_callback_beacon_rx_finished(this, &Sender::beacon_rx_finished);
 #endif
 };
 
@@ -113,6 +114,13 @@ void Sender::init(void){
 	_plus_rs485->plus_enum_force(SHORT_ID_BROADCAST);	// Vynutim si enumeraci zarizeni
 	_plus_nrf->plus_enum_force(SHORT_ID_BROADCAST);		// Vynutim si enumeraci zarizeni
 #endif
+
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	_radio_man.last_beacon_time = _sender_timer.read_ms();
+	_radio_man.new_beacon = false;
+#endif
+
 }
 
 
@@ -139,12 +147,11 @@ void Sender::run(void){
 
 	while(true){
 #if defined(TARGET_BYZANCE_YODAG2)
-		// Rizeni vyberu HW adresy bezdratoveho cipu.
-		radio_control_manager();
-
 		// Obsluha operaci nad DevListem
 		device_manager();
 #endif
+		// Rizeni vyberu HW adresy bezdratoveho cipu.
+		radio_control_manager();
 
 		// Zpracovavam zpravy v bufferu a postupne predam k odeslani.
 		buffer_processing();
@@ -166,7 +173,7 @@ void Sender::run(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
-			//ByzanceLogger::debug("RX NRF ISR\n");
+			ByzanceLogger::debug("RX NRF ISR\n");
 			_base_nrf->get_pckt()->_nrf905->process_isr();
 			Thread::wait(2);			// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
@@ -338,8 +345,9 @@ int16_t Sender::get_my_short_id(void){
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+
 	void Sender::radio_control_manager(void){
+#if defined(TARGET_BYZANCE_YODAG2)
 		switch(_radio_man.state){
 			case RADIO_MAN_POWER_UP:
 				SENDER_RADIO_MAN_("[RADIO_MAN] POWER_UP -> ACTIVE.\n")
@@ -432,9 +440,62 @@ int16_t Sender::get_my_short_id(void){
 			default:
 				__NOP();
 		}
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+
+
+		uint32_t temp = _sender_timer.read_ms();
+
+		if((fer % 1500) == 0){
+			SENDER("[BEACON] now=%d, beacon_time=%d, my_last_received=%d\n", temp, _radio_man.last_beacon_time, _base_nrf->get_base()->get_my_last_received_data_time());
+			SENDER("[BEACON] now=%d, enum_time=%d\n", temp, _plus_nrf->get_enum_repeat_time());
+		}
+		fer++;
+
+
+		// Neprisekl novy beacon, neresim nic.
+		if(!_radio_man.new_beacon){
+			return;
+		}
+
+		if(!timeout_expired(temp, _plus_nrf->get_enum_repeat_time(), ID_REPEAT_PERIOD)){
+			SENDER("[BEACON] enuemrace, smazat - now=%d, enum_time=%d\n", temp, _plus_nrf->get_enum_repeat_time());
+			_radio_man.new_beacon = false;
+			return;
+		}
+
+		if(timeout_expired(temp, _radio_man.last_beacon_time, ID_REPEAT_PERIOD * 2) /*&&
+		   timeout_expired(temp, _base_nrf->get_base()->get_my_last_received_data_time(), ID_REPEAT_PERIOD * 2)*/){
+			_radio_man.new_beacon = false;
+
+			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+			SENDER("Sender::run - radio - timeout-> prechod na SERVICE ADDRESS\n");
+
+			SENDER("now=%d, beacon_time=%d, my_last_received=%d\n", temp, _radio_man.last_beacon_time, _base_nrf->get_base()->get_my_last_received_data_time());
+
+
+			SENDER("[BEACON] QQQ now=%d, beacon_time=%d, my_last_received=%d\n", temp, _radio_man.last_beacon_time, _base_nrf->get_base()->get_my_last_received_data_time());
+			SENDER("[BEACON] QQQ now=%d, enum_time=%d\n", temp, _plus_nrf->get_enum_repeat_time());
+
+		}
+
+#endif
+	}
 
 
 
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	void Sender::beacon_rx_finished(uint32_t address, uint8_t index){
+		// Zmenim si adresu.
+		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(address);
+		_my_id.radio_address = address;
+
+		// Poznamenam si cas.
+		_radio_man.last_beacon_time = _sender_timer.read_ms();
+		_radio_man.new_beacon = true;
+
+		PROT_PLUS_ALL("[BEACON] Dosel beacon, prechazim na adresu %p (%d).\n", (void *) (void *) address, index);
 	}
 #endif
 
