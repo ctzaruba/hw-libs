@@ -61,6 +61,7 @@ public:
 		}
 	}
 
+	// 0 on success, negative if error
     int connect(char* hostname, int port, int timeout=1000) {
 
 		int rc;
@@ -92,6 +93,8 @@ public:
     		ByzanceLogger::debug("MQTTsocket: connect vratil %d\n", rc);
     		return rc;
     	}
+
+		return -1;
 
     }
 
@@ -180,12 +183,13 @@ public:
 private:
 
     // pouze pro ethernet
-    TCPSocket *mysock;
+    TCPSocket *mysock = NULL;
     
     // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
-    Netsource_t			 _netsource;
+    Netsource_t	_netsource = NETSOURCE_UNKNOWN;
 
-    ESP8266 *_wifi;
+    // pointer na wifinu
+    ESP8266 *_wifi = NULL;
 
 };
 
