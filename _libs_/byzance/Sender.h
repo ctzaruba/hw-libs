@@ -75,8 +75,8 @@ struct {
 	uint32_t 					addr_temp;				// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	uint32_t					last_beacon_time;		// Cas posledniho prijmu beaconu.
-	bool						new_beacon;
+	uint32_t					last_beacon_time;		// Cas posledniho prijmu beaconu. Pro rizeni uvaznuti na adrese poslane v beaconech.
+	bool						new_beacon;				// Flag proto, jestli prisel novy beacon a jestli byl uz zpracovan.
 #endif
 } typedef RadioControlStructTypeDef;
 

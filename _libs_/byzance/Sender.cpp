@@ -4,8 +4,6 @@
 
 Thread *Sender::_thread_sender;
 
-static uint32_t fer = 0;
-
 
 Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_to_send_buffer = new MqttBuffer();
@@ -442,44 +440,29 @@ int16_t Sender::get_my_short_id(void){
 		}
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-
-
 		uint32_t temp = _sender_timer.read_ms();
 
-		if((fer % 1500) == 0){
-			SENDER("[BEACON] now=%d, beacon_time=%d, my_last_received=%d\n", temp, _radio_man.last_beacon_time, _base_nrf->get_base()->get_my_last_received_data_time());
-			SENDER("[BEACON] now=%d, enum_time=%d\n", temp, _plus_nrf->get_enum_repeat_time());
-		}
-		fer++;
 
-
-		// Neprisekl novy beacon, neresim nic.
+		// Neprisel novy beacon, neresim nic.
 		if(!_radio_man.new_beacon){
 			return;
 		}
 
+		// Mam novy beacon. Zacala do doby "ID_REPEAT_PERIOD" enuemrace? Jestli ano, nechci se vracet na servnisni adresu.
 		if(!timeout_expired(temp, _plus_nrf->get_enum_repeat_time(), ID_REPEAT_PERIOD)){
 			SENDER("[BEACON] enuemrace, smazat - now=%d, enum_time=%d\n", temp, _plus_nrf->get_enum_repeat_time());
-			_radio_man.new_beacon = false;
+			_radio_man.new_beacon = false;	// Beacon jsem zpracoval.
 			return;
 		}
 
-		if(timeout_expired(temp, _radio_man.last_beacon_time, ID_REPEAT_PERIOD * 2) /*&&
-		   timeout_expired(temp, _base_nrf->get_base()->get_my_last_received_data_time(), ID_REPEAT_PERIOD * 2)*/){
-			_radio_man.new_beacon = false;
+		// Mam novy beacon. Po zde definovane dobe se varim na servisni adrese(neuvaznu na servisni adrese).
+		if(timeout_expired(temp, _radio_man.last_beacon_time, ID_REPEAT_PERIOD * 2)){
+			_radio_man.new_beacon = false;	// Beacon jsem zpracoval.
 
 			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
 			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
-			SENDER("Sender::run - radio - timeout-> prechod na SERVICE ADDRESS\n");
-
-			SENDER("now=%d, beacon_time=%d, my_last_received=%d\n", temp, _radio_man.last_beacon_time, _base_nrf->get_base()->get_my_last_received_data_time());
-
-
-			SENDER("[BEACON] QQQ now=%d, beacon_time=%d, my_last_received=%d\n", temp, _radio_man.last_beacon_time, _base_nrf->get_base()->get_my_last_received_data_time());
-			SENDER("[BEACON] QQQ now=%d, enum_time=%d\n", temp, _plus_nrf->get_enum_repeat_time());
-
+			SENDER("Sender::run - BEACON - timeout-> zpet na SERVICE ADDRESS\n");
 		}
-
 #endif
 	}
 
