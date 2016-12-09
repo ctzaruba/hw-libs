@@ -961,17 +961,17 @@ int ESP8266::read(socket_t socket, string& data){
 
 	if(_esp_running == 0){
 		//WIFI_DEBUG("ESP: cip jeste nebezi, odmitam jakekoliv cteni\n");
-		return 0;
+		return -1;
 	}
 
 	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
 		//WIFI_DEBUG("ESP: mqtt jeste neni ready, odmitam MQTT cteni\n");
-		return 0;
+		return -2;
 	}
 
 	if((socket==SOCKET_HTTP) && (_http_running==0)){
 		//WIFI_DEBUG("ESP: http jeste neni ready, odmitam HTTP cteni\n");
-		return 0;
+		return -3;
 	}
 
 	if(mutex_incomming_esp.trylock()){
@@ -1009,17 +1009,17 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 
 	if(_esp_running == 0){
 		//WIFI_DEBUG("ESP: cip jeste nebezi, odmitam jakekoliv cteni\n");
-		return 0;
+		return -1;
 	}
 
 	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
 		//WIFI_DEBUG("ESP: mqtt jeste neni ready, odmitam MQTT cteni\n");
-		return 0;
+		return -2;
 	}
 
 	if((socket==SOCKET_HTTP) && (_http_running==0)){
 		//WIFI_DEBUG("ESP: http jeste neni ready, odmitam HTTP cteni\n");
-		return 0;
+		return -3;
 	}
 
 	if(mutex_incomming_esp.trylock()){
@@ -1074,17 +1074,17 @@ int ESP8266::write(socket_t socket, string data){
 
 	if(_esp_running == 0){
 		//WIFI_DEBUG("ESP: cip jeste nebezi, odmitam jakykoliv zapis\n");
-		return 0;
+		return -1;
 	}
 
 	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
 		//WIFI_DEBUG("ESP: mqtt jeste neni ready, odmitam MQTT zapis\n");
-		return 0;
+		return -2;
 	}
 
 	if((socket==SOCKET_HTTP) && (_http_running==0)){
 		//WIFI_DEBUG("ESP: http jeste neni ready, odmitam HTTP zapis\n");
-		return 0;
+		return -3;
 	}
 
 	if(mutex_outcomming_esp.trylock()){
@@ -1116,17 +1116,17 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
 
 	if(_esp_running == 0){
 		//WIFI_DEBUG("ESP: cip jeste nebezi, odmitam jakykoliv zapis\n");
-		return 0;
+		return -1;
 	}
 
 	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
 		//WIFI_DEBUG("ESP: mqtt jeste neni ready, odmitam MQTT zapis\n");
-		return 0;
+		return -2;
 	}
 
 	if((socket==SOCKET_HTTP) && (_http_running==0)){
 		//WIFI_DEBUG("ESP: http jeste neni ready, odmitam HTTP zapis\n");
-		return 0;
+		return -3;
 	}
 
 

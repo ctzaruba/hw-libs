@@ -1005,7 +1005,11 @@ void ByzanceClient::report_new_connection(){
 }
 
 bool ByzanceClient::is_connected(){
-	return _client_connected;
+	if((_client_connected)&&(_client_subscribed)){
+		return 1;
+	}
+
+	return 0;
 }
 
 void ByzanceClient::attach_buffer_overflow(void (*function)(uint32_t)) {

@@ -290,11 +290,23 @@ Byzance_Err_TypeDef Byzance::disconnect() {
 }
 
 void Byzance::thread_byzance() {
+
 	static uint32_t			buffer_filled;
 	static message_struct	msg;
 	static uint8_t			cntr;
 
+	bool client_last_state = 0;
+
 	while(true) {
+
+		if(client_last_state!=ByzanceClient::is_connected()){
+			if(ByzanceClient::is_connected()){
+				BYZANCE_WARNING("byzance: stav pripojeni se zmenil, nyni PRIPOJENO\n");
+			} else {
+				BYZANCE_WARNING("byzance: stav pripojeni se zmenil, nyni ODPOJENO\n");
+			}
+			client_last_state = ByzanceClient::is_connected();
+		}
 
 		/*
 		 * KONEC POKUSU
