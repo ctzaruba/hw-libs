@@ -170,14 +170,14 @@ class ByzanceClient {
 	    static MqttBuffer *_buffer_device_incomming;
 	    static MqttBuffer *_buffer_device_outcomming;
 
-		static void subscribe();
+		static int subscribe_all(uint32_t retry, uint32_t timeout);
 
 		/*
 		 * Thread functions
 		 */
 		static void thread_connection();
 
-		static void send();
+		static int send(uint32_t retry, uint32_t timeout);
 
 		/*
 		 * PAHO callbacks registered in subscribe
