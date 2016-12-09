@@ -210,7 +210,13 @@ class ProtocolBase {
 		uint32_t get_my_radio_address(void){
 			return _my_id->radio_address;
 		}
+
+		uint32_t get_my_last_received_data_time(void){
+			return _bus->template get_timeout()->get_my_last_received_data_time();
+		}
 #endif
+
+
 
 		/**
 		 * Vraci pointer na buffer pcktu, kam ma teplatovane HW rozhrani sypat prijate pckty.
@@ -543,7 +549,6 @@ class ProtocolBase {
 #if defined(TARGET_BYZANCE_YODAG2)
 				// Inkrementuju _monitor_radio_cntr pro vyber adresy prenosu na bezdratu.
 				_monitor_radio_cntr++;
-
 #endif
 
 				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
