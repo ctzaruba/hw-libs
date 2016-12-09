@@ -22,8 +22,8 @@ DigitalOut pinGP0(WIFI_GPIO0);
 // prichozi znak zachyceny v interruptu Rx wifi seriovky
 char 			c = 0;
 
-Mutex incomming_mutex;
-Mutex outcomming_mutex;
+Mutex mutex_incomming_esp;
+Mutex mutex_outcomming_esp;
 
 // do teto promenne si skladam kousky dat, co mi chodi ze seriovky
 // TODO: to by melo byt v budoucnu predelane tak, aby se to nepocitalo do stacku
@@ -579,7 +579,7 @@ void ESP8266::thread_logic() {
 		/*
 		 * PROHLEDAVANI PRICHOZICH COMMANDU
 		 */
-		if(incomming_mutex.trylock()){
+		if(mutex_incomming_esp.trylock()){
 			if(_wifi_incomming->size()){
 
 				for(i=0; i<_wifi_incomming->size(); i++){
@@ -734,7 +734,7 @@ void ESP8266::thread_logic() {
 					_wifi_incomming->erase(_wifi_incomming->begin() + i);
 				}
 			}
-			incomming_mutex.unlock();
+			mutex_incomming_esp.unlock();
 		}
 
         Thread::wait(10);
@@ -793,7 +793,7 @@ void ESP8266::thread_communication() {
 		 * ODCHOZI ZPRAVA DO WIFINY
 		 */
 
-	    if(outcomming_mutex.trylock()){
+	    if(mutex_outcomming_esp.trylock()){
 			if(_wifi_outcomming->size()){
 
 				WIFI_TRACE("esp: > odchozi data do ESP, delka = %d, socket=%c\n", _wifi_outcomming->front().data.size(), _wifi_outcomming->front().socket);
@@ -806,10 +806,10 @@ void ESP8266::thread_communication() {
 
 			}
 
-			outcomming_mutex.unlock();
+			mutex_outcomming_esp.unlock();
 	    }
 
-		if(incomming_mutex.trylock()){
+		if(mutex_incomming_esp.trylock()){
 
 			// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
 			if((_timer_rx->read_ms()>10) && (rx_msg.size())){
@@ -876,19 +876,19 @@ void ESP8266::thread_communication() {
 				rx_msg.clear();
 			} // konec timeru a overovani velikosti
 
-			incomming_mutex.unlock();
+			mutex_incomming_esp.unlock();
 		} /* konec mutex_incomming.trylock */
 	} /* konec while */
 }/* konec threadu */
 
 bool ESP8266::readable(){
 
-	if(incomming_mutex.trylock()){
+	if(mutex_incomming_esp.trylock()){
 		if(_wifi_incomming->size()){
-			incomming_mutex.unlock();
+			mutex_incomming_esp.unlock();
 			return 1;
 		} else {
-			incomming_mutex.unlock();
+			mutex_incomming_esp.unlock();
 			return 0;
 		}
 	}
@@ -898,7 +898,7 @@ bool ESP8266::readable(){
 
 bool ESP8266::readable(socket_t socket){
 
-	if(incomming_mutex.trylock()){
+	if(mutex_incomming_esp.trylock()){
 		uint32_t i;
 
 		// pokud neco v bufferu je
@@ -908,13 +908,13 @@ bool ESP8266::readable(socket_t socket){
 			for(i=0; i<_wifi_incomming->size(); i++){
 				if(_wifi_incomming->at(i).socket == socket){
 					// pokud je alespon jedna zprava pro dany socket, vratim true
-					incomming_mutex.unlock();
+					mutex_incomming_esp.unlock();
 					return 1;
 				}
 			}
 		}
 
-		incomming_mutex.unlock();
+		mutex_incomming_esp.unlock();
 	}
 
 	return 0;
@@ -928,7 +928,7 @@ int ESP8266::pending(){
 
 int ESP8266::pending(socket_t socket){
 
-	if(incomming_mutex.trylock()){
+	if(mutex_incomming_esp.trylock()){
 		int tmp = 0;
 		uint32_t i;
 
@@ -943,7 +943,7 @@ int ESP8266::pending(socket_t socket){
 			}
 		}
 
-		incomming_mutex.unlock();
+		mutex_incomming_esp.unlock();
 
 		return tmp;
 	}
@@ -974,7 +974,7 @@ int ESP8266::read(socket_t socket, string& data){
 		return 0;
 	}
 
-	if(incomming_mutex.trylock()){
+	if(mutex_incomming_esp.trylock()){
 
 		uint32_t i = 0;
 		wifimsg_struct message;
@@ -991,13 +991,13 @@ int ESP8266::read(socket_t socket, string& data){
 
 					// smazu prvni polozku
 					_wifi_incomming->pop_front();
-					incomming_mutex.unlock();
+					mutex_incomming_esp.unlock();
 					return data.size();
 				}
 			}
 		}
 
-		incomming_mutex.unlock();
+		mutex_incomming_esp.unlock();
 	}
 
 	// prichozi buffer je prazdny
@@ -1022,7 +1022,7 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 		return 0;
 	}
 
-	if(incomming_mutex.trylock()){
+	if(mutex_incomming_esp.trylock()){
 
 		uint32_t i = 0;
 
@@ -1051,14 +1051,14 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 					}
 
 					// vratim skutecnou platnou delku dat, co jsem cetl
-					incomming_mutex.unlock();
+					mutex_incomming_esp.unlock();
 					return skutecnadelka;
 
 				}
 			}
 		}
 
-		incomming_mutex.unlock();
+		mutex_incomming_esp.unlock();
 	}
 
 	return 0;
@@ -1087,7 +1087,7 @@ int ESP8266::write(socket_t socket, string data){
 		return 0;
 	}
 
-	if(outcomming_mutex.trylock()){
+	if(mutex_outcomming_esp.trylock()){
 
 		WIFI_TRACE("esp: posilam do wifiny %d znaku\n", data.size());
 
@@ -1097,7 +1097,7 @@ int ESP8266::write(socket_t socket, string data){
 
 		_wifi_outcomming->push_back(message);
 
-		outcomming_mutex.unlock();
+		mutex_outcomming_esp.unlock();
 
 		return data.size();
 
@@ -1130,7 +1130,7 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
 	}
 
 
-	if(outcomming_mutex.trylock()){
+	if(mutex_outcomming_esp.trylock()){
 
 		WIFI_TRACE("esp: posilam do wifiny %d znaku\n", len);
 
@@ -1141,7 +1141,7 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
 		message.socket = socket;
 
 		_wifi_outcomming->push_back(message);
-		outcomming_mutex.unlock();
+		mutex_outcomming_esp.unlock();
 
 		return len;
 	}
