@@ -161,9 +161,9 @@ class ByzanceClient {
 		static char *_broker_password;
 
 		static ExtMem *_extmem;
-		static bool _connected;
+		static bool _client_connected;
 		static char *_client_id;
-		static bool _subscribed;
+		static bool _client_subscribed;
 
 	    static MqttBuffer *_buffer_yoda_incomming;
 	    static MqttBuffer *_buffer_yoda_outcomming;
