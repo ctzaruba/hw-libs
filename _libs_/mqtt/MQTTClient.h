@@ -22,8 +22,59 @@
 #include "FP.h"
 #include "MQTTPacket.h"
 #include "stdio.h"
-#include "MQTTLogging.h"
+//#include "MQTTLogging.h"
 #include "ByzanceMacros.h"
+#include "byzance_debug.h"
+
+#ifndef PAHO_DEBUGGING_LEVEL
+#define PAHO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if PAHO_DEBUGGING
+	#if PAHO_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define PAHO_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define PAHO_LOG(...);		{}
+	#endif
+
+	#if PAHO_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define PAHO_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define PAHO_ERROR(...);		{}
+	#endif
+
+	#if PAHO_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define PAHO_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define PAHO_WARNING(...);	{}
+	#endif
+
+	#if PAHO_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define PAHO_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define PAHO_INFO(...);	{}
+	#endif
+
+	#if PAHO_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define PAHO_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define PAHO_DEBUG(...);		{}
+	#endif
+
+	#if PAHO_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define PAHO_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define PAHO_TRACE(...);		{}
+	#endif
+
+#else
+	#define PAHO_LOG(...);		{}
+	#define PAHO_ERROR(...);		{}
+	#define PAHO_WARNING(...);	{}
+	#define PAHO_INFO(...);		{}
+	#define PAHO_DEBUG(...);		{}
+	#define PAHO_TRACE(...);		{}
+#endif
 
 #if !defined(MQTTCLIENT_QOS1)
     #define MQTTCLIENT_QOS1 1
@@ -340,9 +391,9 @@ int MQTT::Client<Network, Timer, a, b>::sendPacket(int length, Timer& timer)
     else
         rc = FAILURE;
         
-#if defined(MQTT_DEBUG)
+#if PAHO_DEBUGGING_LEVEL!=DEBUG_LEVEL_NONE
     char printbuf[150];
-    DEBUG("MQTTClient: Rc %d from sending packet %s\n", rc, MQTTFormat_toServerString(printbuf, sizeof(printbuf), sendbuf, length));
+    PAHO_DEBUG("paho: Rc %d from sending packet %s\n", rc, MQTTFormat_toServerString(printbuf, sizeof(printbuf), sendbuf, length));
 #endif
     return rc;
 }
@@ -420,11 +471,11 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::readPacket(Timer& tim
         last_received.countdown(this->keepAliveInterval); // record the fact that we have successfully received a packet
 exit:
         
-#if defined(MQTT_DEBUG)
+#if PAHO_DEBUGGING_LEVEL!=DEBUG_LEVEL_NONE
 	if (rc >= 0)
 	{
 		char printbuf[50];
-		DEBUG("MQTTClient: Rc %d from receiving packet %s\n", rc, MQTTFormat_toClientString(printbuf, sizeof(printbuf), readbuf, len));
+		PAHO_DEBUG("MQTTClient: Rc %d from receiving packet %s\n", rc, MQTTFormat_toClientString(printbuf, sizeof(printbuf), readbuf, len));
 	}
 #endif
     return rc;

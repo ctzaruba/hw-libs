@@ -22,6 +22,57 @@
 #include "EthernetInterface.h"
 #include "Byzance_YODAG2.h"
 #include "ESP8266.h"
+#include "byzance_debug.h"
+
+#ifndef MQTTSOCKET_DEBUGGING_LEVEL
+#define MQTTSOCKET_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if MQTTSOCKET_DEBUGGING
+	#if MQTTSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define MQTTSOCKET_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define MQTTSOCKET_LOG(...);		{}
+	#endif
+
+	#if MQTTSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define MQTTSOCKET_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define MQTTSOCKET_ERROR(...);		{}
+	#endif
+
+	#if MQTTSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define MQTTSOCKET_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define MQTTSOCKET_WARNING(...);	{}
+	#endif
+
+	#if MQTTSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define MQTTSOCKET_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define MQTTSOCKET_INFO(...);	{}
+	#endif
+
+	#if MQTTSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define MQTTSOCKET_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define MQTTSOCKET_DEBUG(...);		{}
+	#endif
+
+	#if MQTTSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define MQTTSOCKET_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define MQTTSOCKET_TRACE(...);		{}
+	#endif
+
+#else
+	#define MQTTSOCKET_LOG(...);		{}
+	#define MQTTSOCKET_ERROR(...);		{}
+	#define MQTTSOCKET_WARNING(...);	{}
+	#define MQTTSOCKET_INFO(...);		{}
+	#define MQTTSOCKET_DEBUG(...);		{}
+	#define MQTTSOCKET_TRACE(...);		{}
+#endif
 
 class MQTTSocket
 {
@@ -51,13 +102,13 @@ public:
 
 		switch(_netsource){
 			case NETSOURCE_ETHERNET:
-				ByzanceLogger::info("MQTTsocket: bude se pouzivat ETHERNET\n");
+				MQTTSOCKET_INFO("MQTTsocket: bude se pouzivat ETHERNET\n");
 				break;
 			case NETSOURCE_WIFI:
-				ByzanceLogger::info("MQTTsocket: bude se pouzivat WIFI\n");
+				MQTTSOCKET_INFO("MQTTsocket: bude se pouzivat WIFI\n");
 				break;
 			default:
-				ByzanceLogger::info("MQTTsocket: nezname rozhrani pro Internet\n");
+				MQTTSOCKET_INFO("MQTTsocket: nezname rozhrani pro Internet\n");
 		}
 	}
 
@@ -83,14 +134,14 @@ public:
 
 		} else if (_netsource == NETSOURCE_WIFI){
 
-    		ByzanceLogger::debug("MQTTsocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
+    		MQTTSOCKET_DEBUG("MQTTsocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
     		rc = _wifi->connect_mqtt(hostname, port, timeout);
     		if(rc==0){
     			connected = 1;
     		} else {
     			connected = 0;
     		}
-    		ByzanceLogger::debug("MQTTsocket: connect vratil %d\n", rc);
+    		MQTTSOCKET_DEBUG("MQTTsocket: connect vratil %d\n", rc);
     		return rc;
     	}
 
@@ -109,7 +160,7 @@ public:
 			//  Number of received bytes on success, negative error code on failure
 			rc = mysock->recv((char*)buffer, len);
 
-			//ByzanceLogger::debug("recv vratil %d\n", rc);
+			//MQTTSOCKET_DEBUG("recv vratil %d\n", rc);
 
 			//if(rc<0) connected = 0;
 
@@ -117,16 +168,18 @@ public:
 			return rc;
 
     	} else if(_netsource == NETSOURCE_WIFI){
-    		//ByzanceLogger::debug("MQTTsocket: read %d, timeout = %d\n", len, timeout);
+    		//MQTTSOCKET_DEBUG("MQTTsocket: read %d, timeout = %d\n", len, timeout);
 
     		int rc;
 
     		rc = _wifi->read(SOCKET_MQTT, (char*)buffer, len);
 
-    		//ByzanceLogger::debug("MQTTSocket: cteni z ESP vratilo %d\n", rc);
+    		//MQTTSOCKET_DEBUG("MQTTSocket: cteni z ESP vratilo %d\n", rc);
 
     		return rc;
     	}
+
+    	return -1;
     }
     
     int write(unsigned char* buffer, int len, int timeout)
@@ -144,15 +197,17 @@ public:
 
 			return rc;
     	} else if (_netsource == NETSOURCE_WIFI){
-    		//ByzanceLogger::debug("MQTTsocket: write len=%d, timeout = %d\n", len, timeout);
+    		//MQTTSOCKET_DEBUG("MQTTsocket: write len=%d, timeout = %d\n", len, timeout);
 
     		int rc;
     		rc = _wifi->write(SOCKET_MQTT, (char*)buffer, len);
 
-    		//ByzanceLogger::debug("MQTTSocket: zapis do ESP vratil %d\n", rc);
+    		//MQTTSOCKET_DEBUG("MQTTSocket: zapis do ESP vratil %d\n", rc);
 
     		return rc;
     	}
+
+    	return -1;
     }
 
     bool isConnected()
@@ -173,11 +228,13 @@ public:
 			return rc;
 
     	} else if(_netsource == NETSOURCE_WIFI){
-    		ByzanceLogger::debug("MQTTsocket: disconnect\n");
+    		MQTTSOCKET_DEBUG("MQTTsocket: disconnect\n");
     		connected = 0;
     		int rc = 0;
     		return rc;
     	}
+
+    	return -1;
     }
     
 private:

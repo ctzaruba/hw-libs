@@ -70,4 +70,16 @@
 #define PARSER_DEBUGGING			OFF
 #define PARSER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 
+/*
+ * PAHO knihovna (vyzahuje veci typu Rc XX from receiving packet...)
+ */
+#define PAHO_DEBUGGING			OFF
+#define PAHO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+
+/*
+ * MQTTSocket, vec co zaobaluje Wifi a Ethernet socket tak, aby se dal predat MQTT Clientu
+ */
+#define MQTTSOCKET_DEBUGGING			OFF
+#define MQTTSOCKET_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+
 #endif /* _BYZANCE_DEBUG_H */
