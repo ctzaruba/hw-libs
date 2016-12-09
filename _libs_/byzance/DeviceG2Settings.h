@@ -9,8 +9,57 @@
 #include "ByzanceLogger.h"
 #include "intmem_config.h"
 #include "picojson.h"
-
 #include "error_codes.h"
+
+#ifndef TOPIC_SETTINGS_DEBUGGING_LEVEL
+#define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if TOPIC_SETTINGS_DEBUGGING
+	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define TOPIC_SETTINGS_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define TOPIC_SETTINGS_LOG(...);		{}
+	#endif
+
+	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define TOPIC_SETTINGS_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define TOPIC_SETTINGS_ERROR(...);		{}
+	#endif
+
+	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define TOPIC_SETTINGS_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define TOPIC_SETTINGS_WARNING(...);	{}
+	#endif
+
+	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define TOPIC_SETTINGS_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define TOPIC_SETTINGS_INFO(...);	{}
+	#endif
+
+	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define TOPIC_SETTINGS_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define TOPIC_SETTINGS_DEBUG(...);		{}
+	#endif
+
+	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define TOPIC_SETTINGS_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define TOPIC_SETTINGS_TRACE(...);		{}
+	#endif
+
+#else
+	#define TOPIC_SETTINGS_LOG(...);		{}
+	#define TOPIC_SETTINGS_ERROR(...);		{}
+	#define TOPIC_SETTINGS_WARNING(...);	{}
+	#define TOPIC_SETTINGS_INFO(...);		{}
+	#define TOPIC_SETTINGS_DEBUG(...);		{}
+	#define TOPIC_SETTINGS_TRACE(...);		{}
+#endif
 
 class DeviceG2Settings {
 

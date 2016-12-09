@@ -12,7 +12,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	UNUSED(json_data_incomming);
 
-	ByzanceLogger::info("info: callback\n");
+	TOPIC_INFO_TRACE("info: callback\n");
 
 	/*****************************************************
 	 *
@@ -21,7 +21,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	if (subtopic_incomming.compare("target") == 0) {
 
-		ByzanceLogger::info("info: target\n");
+		TOPIC_INFO_INFO("info: target\n");
 
 		#if defined(TARGET_BYZANCE_YODAG2)
 		json_object_outcomming["target"] = picojson::value("BYZANCE_YODAG2");
@@ -39,7 +39,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	} else if (subtopic_incomming.compare("firmware") == 0) {
 		char buffer[100];
 
-		ByzanceLogger::info("info: firmware\n");
+		TOPIC_INFO_INFO("info: firmware\n");
 
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
@@ -70,7 +70,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		char buffer[100];
 
-		ByzanceLogger::info("info: bootloader\n");
+		TOPIC_INFO_INFO("info: bootloader\n");
 
 		// determine bootloader version
 		char bootloader_version[4];
@@ -87,12 +87,12 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("datetime") == 0) {
 
-		ByzanceLogger::info("info: datetime\n");
+		TOPIC_INFO_INFO("info: datetime\n");
 
 		time_t timestamp;
 		time(&timestamp);
 
-		ByzanceLogger::debug("info: timestamp = %u\n", (unsigned int)timestamp);
+		TOPIC_INFO_DEBUG("info: timestamp = %u\n", (unsigned int)timestamp);
 
 		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
 
@@ -105,9 +105,9 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("device_counter") == 0) {
 
-		ByzanceLogger::info("info: device_counter\n");
+		TOPIC_INFO_INFO("info: device_counter\n");
 
-		ByzanceLogger::debug("info: device_counter = %u\n", (unsigned int)DevList::get_list_length());
+		TOPIC_INFO_DEBUG("info: device_counter = %u\n", (unsigned int)DevList::get_list_length());
 
 		json_object_outcomming["device_counter"] = picojson::value((double)(DevList::get_list_length()));
 
@@ -121,15 +121,15 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	} else if (subtopic_incomming.compare("autobackup") == 0) {
 		uint32_t autobackup;
 
-		ByzanceLogger::info("info: autobackup\n");
+		TOPIC_INFO_INFO("info: autobackup\n");
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
 		if(autobackup){
-			ByzanceLogger::debug("info: autobackup = true\n");
+			TOPIC_INFO_DEBUG("info: autobackup = true\n");
 			json_object_outcomming["autobackup"] = picojson::value(true);
 		} else {
-			ByzanceLogger::debug("info: autobackup = false\n");
+			TOPIC_INFO_DEBUG("info: autobackup = false\n");
 			json_object_outcomming["autobackup"] = picojson::value(false);
 		}
 
@@ -142,7 +142,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("state") == 0) {
 
-		ByzanceLogger::info("info: state\n");
+		TOPIC_INFO_INFO("info: state\n");
 
 		json_object_outcomming["state"] = picojson::value("running");
 
@@ -155,13 +155,13 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_debug") == 0) {
 
-		ByzanceLogger::info("info: mqtt_debug\n");
+		TOPIC_INFO_INFO("info: mqtt_debug\n");
 
 		uint32_t mqtt_debug = 0;
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 
-		ByzanceLogger::debug("info: mqtt_debug = %u\n", mqtt_debug);
+		TOPIC_INFO_DEBUG("info: mqtt_debug = %u\n", mqtt_debug);
 
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug);
 
@@ -174,13 +174,13 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_debug_level") == 0) {
 
-		ByzanceLogger::info("info: mqtt_debug_level\n");
+		TOPIC_INFO_INFO("info: mqtt_debug_level\n");
 
 		uint32_t mqtt_debug_level = 0;
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG_LEVEL, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG_LEVEL);
 
-		ByzanceLogger::debug("info: mqtt_debug_level = %d\n", (int)mqtt_debug_level);
+		TOPIC_INFO_DEBUG("info: mqtt_debug_level = %d\n", (int)mqtt_debug_level);
 
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug_level);
 
@@ -193,7 +193,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
 
-		ByzanceLogger::info("info: normal_mqtt_connection\n");
+		TOPIC_INFO_INFO("info: normal_mqtt_connection\n");
 
 		char hostname[EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME];
 		int port;
@@ -209,7 +209,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		buffer+=":";
 		buffer+=port_char;
 
-		ByzanceLogger::info("settings: normal_mqtt_connection %s\n", buffer.c_str());
+		TOPIC_INFO_INFO("settings: normal_mqtt_connection %s\n", buffer.c_str());
 
 		json_object_outcomming["connection"] = picojson::value(buffer);
 
@@ -222,7 +222,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
 
-		ByzanceLogger::info("info: backup_mqtt_connection\n");
+		TOPIC_INFO_INFO("info: backup_mqtt_connection\n");
 
 		char hostname[EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME];
 		int port;
@@ -238,7 +238,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		buffer+=":";
 		buffer+=port_char;
 
-		ByzanceLogger::info("settings: backu_mqtt_connection = %s\n", buffer.c_str());
+		TOPIC_INFO_INFO("settings: backu_mqtt_connection = %s\n", buffer.c_str());
 
 		json_object_outcomming["connection"] = picojson::value(buffer);
 
@@ -251,13 +251,13 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_ssid") == 0) {
 
-		ByzanceLogger::info("info: wifi_ssid\n");
+		TOPIC_INFO_INFO("info: wifi_ssid\n");
 
 		char buffer[EXTMEM_SIZEOF_WIFI_SSID];
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
 
-		ByzanceLogger::info("settings: wifi_ssid = %s\n", buffer);
+		TOPIC_INFO_INFO("settings: wifi_ssid = %s\n", buffer);
 
 		json_object_outcomming["ssid"] = picojson::value(buffer);
 
@@ -270,13 +270,13 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_password") == 0) {
 
-		ByzanceLogger::info("info: wifi_password\n");
+		TOPIC_INFO_INFO("info: wifi_password\n");
 
 		char buffer[EXTMEM_SIZEOF_WIFI_PASSWORD];
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 
-		ByzanceLogger::info("settings: wifi_password = %s\n", buffer);
+		TOPIC_INFO_INFO("settings: wifi_password = %s\n", buffer);
 
 		json_object_outcomming["password"] = picojson::value(buffer);
 
@@ -289,11 +289,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else {
 
-		ByzanceLogger::error("info: unknown subtopic\n");
+		TOPIC_INFO_ERROR("info: unknown subtopic\n");
 		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
-	ByzanceLogger::error("info: general error\n");
+	TOPIC_INFO_ERROR("info: general error\n");
 	return ERROR_CODE_GENERAL_ERROR;
 
 }

@@ -14,7 +14,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 	UNUSED(json_data_incomming);
 
-	ByzanceLogger::info("info: callback\n");
+	TOPIC_INFO_TRACE("info: callback\n");
 
 	/*****************************************************
 	 *
@@ -23,7 +23,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	if (subtopic_incomming.compare("target") == 0) {
 
-		ByzanceLogger::info("info: target\n");
+		TOPIC_INFO_INFO("info: target\n");
 
 		#if defined(TARGET_BYZANCE_WRLSKITG2)
 		json_object_outcomming["target"] = picojson::value("BYZANCE_WRLSKITG2");
@@ -43,7 +43,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	} else if (subtopic_incomming.compare("firmware") == 0) {
 		char buffer[100];
 
-		ByzanceLogger::info("info: firmware\n");
+		TOPIC_INFO_INFO("info: firmware\n");
 
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
@@ -74,7 +74,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 		char buffer[100];
 
-		ByzanceLogger::info("info: bootloader\n");
+		TOPIC_INFO_INFO("info: bootloader\n");
 
 		// determine bootloader version
 		char bootloader_version[4];
@@ -91,7 +91,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("datetime") == 0) {
 
-		ByzanceLogger::info("info: datetime\n");
+		TOPIC_INFO_INFO("info: datetime\n");
 
 		time_t timestamp = 0;
 
@@ -100,7 +100,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		 */
 		//time(&timestamp);
 
-		ByzanceLogger::info("info: timestamp = %u\n", (unsigned int)timestamp);
+		TOPIC_INFO_INFO("info: timestamp = %u\n", (unsigned int)timestamp);
 
 		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
 
@@ -113,11 +113,11 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("state") == 0) {
 
-		ByzanceLogger::info("info: state\n");
+		TOPIC_INFO_INFO("info: state\n");
 
 		json_object_outcomming["state"] = picojson::value("running");
 
-	return ERROR_CODE_OK;
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -126,12 +126,12 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else {
 
-		ByzanceLogger::error("info: unknown subtopic\n");
+		TOPIC_INFO_ERROR("info: unknown subtopic\n");
 
 		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
-	ByzanceLogger::error("info: general error\n");
+	TOPIC_INFO_ERROR("info: general error\n");
 
 	return ERROR_CODE_GENERAL_ERROR;
 
