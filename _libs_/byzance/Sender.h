@@ -75,7 +75,7 @@ struct {
 	uint8_t 					addr_cntr = 0;			// Pocitadlo projitych adres.
 	uint8_t 					send_cntr;				// Kolikrat jsem beacon vyslal.
 	RADIO_MAN_STATES			state;					// Stav radio manageru.
-	uint32_t 					addr_temp;				// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
+	uint32_t 					addr_backup;				// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
 	int32_t						beacon_ping_timer;		// Casovani pro periodicke odesilani ping/beacon packetu.
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
@@ -115,6 +115,7 @@ class Sender{
 		uint32_t 				get_update_status(int16_t * short_id, bool * failed);
 		void					device_manager(void);
 		void 					beacon_tx_finished(void);
+		void					beacon_tx_failed(void);
 		void 					ping_tx_finished(void);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)

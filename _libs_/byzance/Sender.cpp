@@ -89,6 +89,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
 	_plus_nrf->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
 	_plus_nrf->attach_sender_callback_beacon_tx_finished(this, &Sender::beacon_tx_finished);
+	_plus_nrf->attach_sender_callback_beacon_tx_failed(this, &Sender::beacon_tx_failed);
 	_plus_nrf->attach_sender_callback_ping_tx_finished(this, &Sender::ping_tx_finished);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -350,14 +351,13 @@ int16_t Sender::get_my_short_id(void){
 		SENDER("[Sender] send_beacon\n");
 
 		// Svoji odesilaci docasne odlozim doi promenne a nastavim se na SERVICE (na ni beacon poslu)
-		_radio_man.addr_temp = _my_id.radio_address;
 		_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 
 		// Zmenim si adresu pro prijem. 								// fixme je to vubec potreba kdyz beacon jede bez ack?
 		//_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
 
 		// Do payloadu vlozim adresu, na ktere se chci nove bavit a odeslu to.
-		return _plus_nrf->send_yoda_send_service(_radio_man.addr_temp , index, PLUS_TYPE_BEACON);
+		return _plus_nrf->send_yoda_send_service(_radio_man.addr_backup , index, PLUS_TYPE_BEACON);
 	}
 
 
@@ -422,6 +422,7 @@ int16_t Sender::get_my_short_id(void){
 						// Dobehl jsem az sem, byl splnen limit na prichizo pckty. Tuto adresu si encham.
 						SENDER("Sender::run - radio - vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, _base_nrf->_protocol->get_monitor_radio_cntr());
 						_radio_man.addr_cntr = RADIO_MONITOR_ADDRESSES;	// Ukoncim skenovani dalsich adres.
+						_radio_man.addr_backup = _my_id.radio_address;
 
 						// Ulozim si vybranou adresu a svoji odesilaci zmenim docasne na SERVICE (na ni beacon poslu)
 						//_radio_man.addr_temp = _my_id.radio_address;
@@ -438,7 +439,7 @@ int16_t Sender::get_my_short_id(void){
 
 					// Vysilam to na service adresu
 					//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X\n", (void *) _radio_man.addr_temp, (void *)_my_id.radio_address);
+					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
 					// Do payloadu vlozim adresu, na ktere se chci nove bavit.
 					send_beacon(_radio_man.send_cntr);
 					_radio_man.seeking_start_time = _sender_timer.read_ms();
@@ -448,7 +449,7 @@ int16_t Sender::get_my_short_id(void){
 					// Prepnu se na novou adresu
 					//ByzanceCore::_sender->_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
 
-					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X - FINISHED\n", (void *) _radio_man.addr_temp, (void *)_my_id.radio_address);
+					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X - FINISHED\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
 
 					// vratim si vybranou adresu pro vysilani.
 					//_my_id.radio_address = _radio_man.addr_temp;
@@ -561,10 +562,10 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	void Sender::beacon_tx_finished(void){
-		SENDER_DEV_MAN("[DEV_MAN] beacon_tx_finished.\n");
+		SENDER_DEV_MAN("[BEACON] beacon_tx_finished.\n");
 
 		// Vezmu si zpatky svoji adresu po odeslani beaconu.
-		_my_id.radio_address = _radio_man.addr_temp;
+		_my_id.radio_address = _radio_man.addr_backup;
 
 		// Zmenim si adresu.
 		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
@@ -579,9 +580,23 @@ int16_t Sender::get_my_short_id(void){
 	}
 
 	void Sender::ping_tx_finished(void){
-		SENDER_DEV_MAN("[DEV_MAN] ping_tx_finished.\n");
+		SENDER_DEV_MAN("[PING] ping_tx_finished.\n");
 		SENDER_DEV_MAN(" > ping no command\n", _my_id.radio_address);
 	}
+
+
+
+	void Sender::beacon_tx_failed(void){
+		SENDER_DEV_MAN("[BEACON] beacon_tx_failed.\n");
+
+		// Vezmu si zpatky svoji adresu po odeslani beaconu.
+		_my_id.radio_address = _radio_man.addr_backup;
+
+		// Zmenim si adresu.
+		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+	}
+
+
 
 
 void Sender::device_manager(void){
