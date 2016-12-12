@@ -192,132 +192,217 @@ bool ESP8266::running(void){
 
 int ESP8266::connect(int timeout){
 
-	Timer t;
-	t.start();
+	Timer t_connect;
+	Timer t_request;
+
+	t_connect.start();
+	t_request.start();
 
 	char cmd_buffer[128];
+
+	bool request_sent;
 
 	/*
 	 * Determine if ESP8266 is physically connected and running
 	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/STATE");
 	while(!_esp_running){
-		WIFI_DEBUG("esp: connect: starting ESP, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "ESP/STATE");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: connect: starting ESP, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
+		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
 			return -1;
 		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: ESP is running, timeout = %d\n", t.read_ms());
+	WIFI_DEBUG("esp: connect: ESP is running, timeout = %d\n", t_connect.read_ms());
 
 	/*
 	 * Determine ESP MAC address
 	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/MAC");
 	while(!_mac_address_valid){
-		WIFI_DEBUG("esp: connect: getting MAC ADDRESS, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "ESP/MAC");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: connect: getting MAC ADDRESS, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
+		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
 			return -2;
 		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: MAC = %s, timeout = %d\n", _mac_address, t.read_ms());
+	WIFI_DEBUG("esp: connect: MAC = %s, timeout = %d\n", _mac_address, t_connect.read_ms());
 
 	/*
 	 * Determine firmware version
 	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/FIRMWARE");
 	while(!_firmware_valid){
-		WIFI_DEBUG("esp: connect: getting FIRMWARE, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "ESP/FIRMWARE");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
-			return -2;
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: connect: getting FIRMWARE, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
 		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
+			return -3;
+		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: FIRMWARE = %s, timeout = %d\n", _firmware, t.read_ms());
+	WIFI_DEBUG("esp: connect: FIRMWARE = %s, timeout = %d\n", _firmware, t_connect.read_ms());
 
 	/*
 	 * Determine ESP ID
 	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/ESPID");
 	while(!_espid_valid){
-		WIFI_DEBUG("esp: connect: getting ESPID, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "ESP/ESPID");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
-			return -3;
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: connect: getting ESPID, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
 		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
+			return -4;
+		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: ESPID = %d, timeout = %d\n", _espid, t.read_ms());
+	WIFI_DEBUG("esp: connect: ESPID = %d, timeout = %d\n", _espid, t_connect.read_ms());
 
 	/*
 	 * Determine FLASH ID
 	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/FLASHID");
 	while(!_flashid_valid){
-		WIFI_DEBUG("esp: connect: getting FLASHID, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "ESP/FLASHID");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
-			return -4;
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: connect: getting FLASHID, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
 		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
+			return -5;
+		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: FLASHID = %d, timeout = %d\n", _flashid, t.read_ms());
+	WIFI_DEBUG("esp: connect: FLASHID = %d, timeout = %d\n", _flashid, t_connect.read_ms());
 
 	/*
 	 * Determine ESP8266 external flash size
 	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/FLASHSIZE");
 	while(!_flashsize_valid){
-		WIFI_DEBUG("esp: connect: getting FLASHSIZE, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "ESP/FLASHSIZE");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
-			return -5;
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: connect: getting FLASHSIZE, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
 		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
+			return -6;
+		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: FLASHSIZE = %d, timeout = %d\n", _flashsize, t.read_ms());
+	WIFI_DEBUG("esp: connect: FLASHSIZE = %d, timeout = %d\n", _flashsize, t_connect.read_ms());
 
 	/*
 	 * Determine ESP8266 external flash speed
 	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/FLASHSPEED");
 	while(!_flashspeed_valid){
-		WIFI_DEBUG("esp: connect: getting FLASHSPEED, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "ESP/FLASHSPEED");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
-			return -6;
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: connect: getting FLASHSPEED, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
 		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
+			return -7;
+		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: FLASHSPEED = %d, timeout = %d\n", _flashspeed, t.read_ms());
+	WIFI_DEBUG("esp: connect: FLASHSPEED = %d, timeout = %d\n", _flashspeed, t_connect.read_ms());
 
 	/*
 	 * Determine ESP8266 FULLID (should be the same as MCU full id)
 	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/FULLID:%s", _fullid);
 	while(!_fullid_valid){
-		WIFI_DEBUG("esp: init_ll: getting FULLID, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "ESP/FULLID:%s", _fullid);
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
-			return -7;
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: init_ll: getting FULLID, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
 		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
+			return -8;
+		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: FULLID = %s, timeout = %d\n", _fullid, t.read_ms());
+	WIFI_DEBUG("esp: connect: FULLID = %s, timeout = %d\n", _fullid, t_connect.read_ms());
 
-	WIFI_INFO("esp: connect: WIFI cip je pripojen a nakonfigurovan\n", t.read_ms());
+	WIFI_INFO("esp: connect: WIFI cip je pripojen a nakonfigurovan\n", t_connect.read_ms());
 
 	_esp_enabled = 1;
 
@@ -344,46 +429,74 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 
 		WIFI_INFO("esp: connect_mqtt: neni pripojeno, pokusim se o pripojeni\n");
 
-		Timer t;
-		t.start();
+		Timer t_connect;
+		Timer t_request;
+
+		t_connect.start();
+		t_request.start();
 
 		char cmd_buffer[128];
 
+		bool request_sent;
+
+		request_sent = 0;
+		sprintf(cmd_buffer, "MQTT/HOSTNAME:%s", _mqtt_hostname);
 		while(!_mqtt_hostname_valid){
-			WIFI_DEBUG("esp: connect_mqtt: setting mqtt hostname=%s, timeout = %d\n", _mqtt_hostname, t.read_ms());
-			sprintf(cmd_buffer, "MQTT/HOSTNAME:%s", _mqtt_hostname);
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			Thread::wait(200);
-			if(t.read_ms()>timeout){
+
+			// na začátku a každých 200 ms pošle request
+			if((!request_sent)||(t_request.read_ms()>200)){
+				WIFI_DEBUG("esp: connect_mqtt: setting mqtt hostname=%s, timeout = %d\n", _mqtt_hostname, t_connect.read_ms());
+				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+				t_request.reset();
+				request_sent = 1;
+			}
+
+			if(t_connect.read_ms()>timeout){
 				return -1;
 			}
+
+			Thread::wait(1);
 		}
 
-		WIFI_DEBUG("esp: connect_mqtt: hostname nastaveno na %s, timeout = %d\n", _mqtt_hostname, t.read_ms());
+		WIFI_DEBUG("esp: connect_mqtt: hostname nastaveno na %s, timeout = %d\n", _mqtt_hostname, t_connect.read_ms());
 
+		request_sent = 0;
+		sprintf(cmd_buffer, "MQTT/PORT:%u", (unsigned int)_mqtt_port);
 		while(!_mqtt_port_valid){
-			WIFI_DEBUG("esp: connect_mqtt: setting port = %u, timeout = %d\n", (unsigned int)_mqtt_port, t.read_ms());
-			sprintf(cmd_buffer, "MQTT/PORT:%u", (unsigned int)_mqtt_port);
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			Thread::wait(200);
-			if(t.read_ms()>timeout){
+
+			// na začátku a každých 200 ms pošle request
+			if((!request_sent)||(t_request.read_ms()>200)){
+				WIFI_DEBUG("esp: connect_mqtt: setting port = %u, timeout = %d\n", (unsigned int)_mqtt_port, t_connect.read_ms());
+				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+				t_request.reset();
+				request_sent = 1;
+			}
+
+			if(t_connect.read_ms()>timeout){
 				return -2;
 			}
 		}
 
-		WIFI_DEBUG("esp: connect_mqtt: port nastaven na %u, timeout = %d\n", (unsigned int)_mqtt_port, t.read_ms());
+		WIFI_DEBUG("esp: connect_mqtt: port nastaven na %u, timeout = %d\n", (unsigned int)_mqtt_port, t_connect.read_ms());
 
+		request_sent = 0;
+		sprintf(cmd_buffer, "MQTT:START");
 		while(!_mqtt_connected){
-			WIFI_DEBUG("esp: connect_mqtt: connecting to mqtt server, timeout = %d\n", t.read_ms());
-			sprintf(cmd_buffer, "MQTT:START");
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			Thread::wait(200);
-			if(t.read_ms()>timeout){
+
+			// na začátku a každých 200 ms pošle request
+			if((!request_sent)||(t_request.read_ms()>200)){
+				WIFI_DEBUG("esp: connect_mqtt: connecting to mqtt server, timeout = %d\n", t_connect.read_ms());
+				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+				t_request.reset();
+				request_sent = 1;
+			}
+
+			if(t_connect.read_ms()>timeout){
 				return -3;
 			}
 		}
 
-		WIFI_INFO("esp: connect_mqtt: pripojeno na mqtt server, timeout = %d\n", t.read_ms());
+		WIFI_INFO("esp: connect_mqtt: pripojeno na mqtt server, timeout = %d\n", t_connect.read_ms());
 
 		_mqtt_enabled = 1;
 
@@ -397,34 +510,57 @@ int ESP8266::start_http(int port, int timeout){
 
 	_http_port		= port;
 
-	Timer t;
-	t.start();
+	Timer t_connect;
+	Timer t_request;
+
+	t_connect.start();
+	t_request.start();
 
 	char cmd_buffer[128];
 
+	bool request_sent;
+
+	request_sent = 0;
+	sprintf(cmd_buffer, "HTTP/PORT:%d", port);
 	while(!_http_port_valid){
-		WIFI_DEBUG("esp: start_http: setting HTTP port to %d, timeout = %d\n", port, t.read_ms());
-		sprintf(cmd_buffer, "HTTP/PORT:%d", port);
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: start_http: setting HTTP port to %d, timeout = %d\n", port, t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
+		}
+
+		if(t_connect.read_ms()>timeout){
 			return -1;
 		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: start_http: http port is %d, timeout = %d\n", port, t.read_ms());
+	WIFI_DEBUG("esp: start_http: http port is %d, timeout = %d\n", port, t_connect.read_ms());
 
+	request_sent = 0;
+	sprintf(cmd_buffer, "HTTP:START");
 	while(!_http_running){
-		WIFI_DEBUG("esp: init_ll: starting HTTP, timeout = %d\n", t.read_ms());
-		sprintf(cmd_buffer, "HTTP:START");
-		write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-		Thread::wait(200);
-		if(t.read_ms()>timeout){
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: init_ll: starting HTTP, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			t_request.reset();
+			request_sent = 1;
+		}
+
+		if(t_connect.read_ms()>timeout){
 			return -2;
 		}
+
+		Thread::wait(1);
 	}
 
-	WIFI_INFO("esp: init_ll: HTTP is running, timeout = %d\n", t.read_ms());
+	WIFI_INFO("esp: init_ll: HTTP is running, timeout = %d\n", t_connect.read_ms());
 
 	_http_enabled = 1;
 
