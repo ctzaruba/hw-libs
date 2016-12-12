@@ -395,6 +395,8 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 
 int ESP8266::start_http(int port, int timeout){
 
+	_http_port		= port;
+
 	Timer t;
 	t.start();
 
@@ -633,6 +635,7 @@ void ESP8266::thread_logic() {
 						_http_running = 0;
 						_mqtt_hostname_valid = 0;
 						_mqtt_port_valid = 0;
+						_http_port_valid = 0;
 
 					} else if(_wifi_incomming->at(i).data.compare("FLASH/STATE:END") == 0){
 
@@ -643,6 +646,7 @@ void ESP8266::thread_logic() {
 						_http_running = 0;
 						_mqtt_hostname_valid = 0;
 						_mqtt_port_valid = 0;
+						_http_port_valid = 0;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,13).compare("ESP/FIRMWARE:") == 0){
 
@@ -705,10 +709,10 @@ void ESP8266::thread_logic() {
 						WIFI_DEBUG("esp: prijato: hostname = %s\n", _wifi_incomming->at(i).data.substr(14).c_str());
 
 						if(strcmp(_mqtt_hostname, _wifi_incomming->at(i).data.substr(14).c_str()) == 0){
-							WIFI_DEBUG("esp: prijato: HOSTNAME V ESP NASTAVENO\n");
+							WIFI_DEBUG("esp: prijato: MQTT HOSTNAME V ESP NASTAVENO\n");
 							_mqtt_hostname_valid = 1;
 						} else {
-							WIFI_DEBUG("esp: prijato: HOSTNAME V ESP NEVALIDNI\n");
+							WIFI_DEBUG("esp: prijato: MQTT HOSTNAME V ESP NEVALIDNI\n");
 							_mqtt_hostname_valid = 0;
 						}
 
@@ -718,11 +722,24 @@ void ESP8266::thread_logic() {
 						WIFI_DEBUG("esp: prijato: port = %d\n", tmp32);
 
 						if(tmp32 == ESP8266::_mqtt_port){
-							WIFI_DEBUG("esp: prijato: PORT V ESP NASTAVEN\n");
+							WIFI_DEBUG("esp: prijato: MQTT PORT V ESP NASTAVEN\n");
 							_mqtt_port_valid = 1;
 						} else {
-							WIFI_DEBUG("esp: prijato: PORT V ESP NEVALIDNI\n");
+							WIFI_DEBUG("esp: prijato: MQTT PORT V ESP NEVALIDNI\n");
 							_mqtt_port_valid = 0;
+						}
+
+					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("HTTP/PORT:") == 0){
+
+						uint32_t tmp32 = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
+						WIFI_DEBUG("esp: prijato: http port = %d\n", tmp32);
+
+						if(tmp32 == ESP8266::_http_port){
+							WIFI_DEBUG("esp: prijato: HTTP PORT V ESP NASTAVEN\n");
+							_http_port_valid = 1;
+						} else {
+							WIFI_DEBUG("esp: prijato: HTTP PORT V ESP NEVALIDNI\n");
+							_http_port_valid = 0;
 						}
 
 					} else {
