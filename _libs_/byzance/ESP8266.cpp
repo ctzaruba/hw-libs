@@ -85,9 +85,11 @@ bool		 ESP8266::_flashspeed_valid;
 uint16_t 	 ESP8266::_msg_counter;
 
 #define		ESP_OUTCOMMING_MSG_DELAY	200
+#define 	ESP_BUFFER_SIZE				256
 
-// dvojity buffer na 64 znaku
-char buffer_rx[2][128];
+
+// dvojity buffer na ESP_BUFFER_SIZE znaku
+char buffer_rx[2][ESP_BUFFER_SIZE];
 // pocitadlo platnych znaku pro kazdy buffer
 int buffer_rx_cnt[2];
 // pointer na data platneho bufferu
@@ -114,7 +116,7 @@ void ESP8266::wifi_received_char() {
 	buffer_rx[buffer_rx_selector][buffer_rx_cnt[buffer_rx_selector]] = wifi.getc();
 
 	// je zaplneno mene nez 128 znaku - inkrementuju counter
-	if(buffer_rx_cnt[buffer_rx_selector]<128){
+	if(buffer_rx_cnt[buffer_rx_selector]<ESP_BUFFER_SIZE){
 
 		buffer_rx_cnt[buffer_rx_selector]++;
 
@@ -990,10 +992,9 @@ void ESP8266::thread_communication() {
 						crc_expected |= rx_msg.at(3);
 
 						wifimsg_struct message;
-						// usekne prvni 2 znaky a ulozi
+						// usekne prvnich 8 znaku a ulozi
 						message.data.assign(rx_msg.substr(8));
 						message.socket = (socket_t)rx_msg.at(0);
-						//WIFI_DEBUG("data (prichozi): %s\n", message.data.c_str());
 
 						for(i=0; i<message.data.size(); i++){
 							crc_received ^= message.data.at(i);
@@ -1008,14 +1009,13 @@ void ESP8266::thread_communication() {
 						counter_received  = rx_msg.at(6)<<8;
 						counter_received |= rx_msg.at(7);
 
-						message.data.size();
+						if(message.data.size()!=len_expected){
 
-						WIFI_DEBUG("esp: communication: len_expected = %d, len_received = %d, counter_received = %d\n", len_expected, message.data.size(), counter_received);
-						WIFI_DEBUG("esp: communication: crc_received = 0x%04X, crc_expected = 0x%04X\n", crc_received, crc_expected);
+							WIFI_ERROR("esp: >>>>>>>>>>>>>   communication: len_expected = %d, len_received = %d\n", len_expected, message.data.size());
 
-						if(crc_received!=crc_expected) {
+						} else if(crc_received!=crc_expected) {
 
-							WIFI_ERROR("esp: communication: >>>>>>>>>>>>>>>>>> prichozi data zahozena kvuli CRC\n", crc_received, crc_expected);
+							WIFI_ERROR("esp: >>>>>>>>>>>>>    communication: crc_received = 0x%04X, crc_expected = 0x%04X\n", crc_received, crc_expected);
 
 						} else {
 

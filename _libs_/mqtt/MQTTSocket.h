@@ -115,7 +115,7 @@ public:
 	// 0 on success, negative if error
     int connect(char* hostname, int port, int timeout=1000) {
 
-		int rc;
+		int rc = -1;
 
 		if(_netsource == NETSOURCE_ETHERNET){
 			//mysock->set_blocking(false);

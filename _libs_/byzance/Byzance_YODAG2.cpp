@@ -67,7 +67,7 @@ void Byzance::init(){
 
 	// Nastavim a spustim watchdog
 	Byzance::_wd = new Watchdog();
-	Byzance::_wd->configure(10.0);
+	Byzance::_wd->configure(15.0);
 
 	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
 	// todo: pořešit priority vláken
@@ -186,6 +186,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 		   }
 		} while(rc);
 
+		Byzance::_wd->service();		// Feed the dog.
+
 		BYZANCE_INFO("byzance: ethernet ip = %s\n", _eth->get_ip_address());
 		BYZANCE_INFO("byzance: ethernet mac = %s\n", _eth->get_mac_address());
 
@@ -223,6 +225,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 		   }
 			Byzance::_wd->service();		// Feed the dog.
 		} while(rc);
+
+		Byzance::_wd->service();		// Feed the dog.
 
 		char buffer[32];
 		uint32_t tmp32 = 0;
@@ -270,6 +274,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	YodaG2HttpServer::init(Byzance::_ext_mem);
 	YodaG2HttpServer::set_netsource(Byzance::_netsource);
 	YodaG2HttpServer::run();
+
+	Byzance::_wd->service();		// Feed the dog.
 
     return BYZANCE_OK;
 }

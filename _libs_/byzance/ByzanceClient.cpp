@@ -285,6 +285,7 @@ void ByzanceClient::thread_connection() {
 	    	 * CREATE CLIENT
 	    	 */
 			if(ByzanceClient::_client==NULL){
+				CLIENT_TRACE("client: creating\n");
 				ByzanceClient::_client = new MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_mqttsocket, 15000);
 				CLIENT_TRACE("client: created\n");
 			}
@@ -448,8 +449,6 @@ void ByzanceClient::thread_connection() {
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 				CLIENT_TRACE("client: znicil jsem socket\n");
-
-				//Thread::wait(200);
 
 			} else {
 
