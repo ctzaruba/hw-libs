@@ -20,14 +20,14 @@
 #define		SENDER_TIMEOUT_LIMIT			(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
-#define		DEV_MAN_POWER_UP_TIME			(10000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+#define		DEV_MAN_POWER_UP_TIME			(5000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
 
 
 #define 	RADIO_MONITOR_ATTEMPT			(10)
 #define 	RADIO_MONITOR_ADDRESSES			(64)
 #define 	RADIO_MONITOR_STEP_SIZE			(0xAA)
 
-#define		RADIO_MAN_BEACON_PING_PERIOD	((uint32_t)2500)		// S jakou paeridou se vysila stridave beacon a ping pckt.
+#define		RADIO_MAN_BEACON_PING_PERIOD	((uint32_t)5000)		// S jakou paeridou se vysila stridave beacon a ping pckt.
 
 
 // Stavy pro device manager.
@@ -80,6 +80,7 @@ struct {
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	int32_t						last_beacon_time;		// Cas posledniho prijmu beaconu. Pro rizeni uvaznuti na adrese poslane v beaconech.
+	int32_t						last_ping_time;			// Cas posledniho prijmu beaconu.
 	bool						new_beacon;				// Flag proto, jestli prisel novy beacon a jestli byl uz zpracovan.
 #endif
 } typedef RadioControlStructTypeDef;
@@ -114,6 +115,7 @@ class Sender{
 		uint32_t 				get_update_status(int16_t * short_id, bool * failed);
 		void					device_manager(void);
 		void 					beacon_tx_finished(void);
+		void 					ping_tx_finished(void);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		StateEnum_TypeDef 		is_connected(void);
@@ -121,6 +123,7 @@ class Sender{
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		void 					beacon_rx_finished(uint32_t address, uint8_t index);
+		void 					ping_rx_finished(uint32_t address, uint8_t index);
 #endif
 
 

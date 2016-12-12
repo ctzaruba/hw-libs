@@ -13,7 +13,7 @@
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
-#define	DEV_LIST_ACTIVITY_CNTR		((uint8_t)3)	// Vychozi hodnota activity cntr.
+#define	DEV_LIST_ACTIVITY_CNTR		((uint8_t)32)	// Vychozi hodnota activity cntr.
 
 
 #include "mbed.h"
