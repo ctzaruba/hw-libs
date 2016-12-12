@@ -29,7 +29,7 @@ Mutex mutex_outcomming_esp;
 // TODO: to by melo byt v budoucnu predelane tak, aby se to nepocitalo do stacku
 string	rx_msg;
 
-deque<wifimsg_struct>	*ESP8266::_wifi_outcomming;
+//deque<wifimsg_struct>	*ESP8266::_wifi_outcomming;
 deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
 bool timer_reset = 0;
@@ -85,7 +85,7 @@ bool		 ESP8266::_flashspeed_valid;
 uint16_t 	 ESP8266::_msg_counter;
 
 #define		ESP_OUTCOMMING_MSG_DELAY	200
-#define 	ESP_BUFFER_SIZE				256
+#define 	ESP_BUFFER_SIZE				128
 
 
 // dvojity buffer na ESP_BUFFER_SIZE znaku
@@ -148,7 +148,7 @@ int ESP8266::init(char* full_id, int baud){
 	ESP8266::_thread_logic			= new Thread(osPriorityLow, 3048);
 
 	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
-	ESP8266::_wifi_outcomming	= new deque<wifimsg_struct>;
+	//ESP8266::_wifi_outcomming	= new deque<wifimsg_struct>;
 
 	wifi.baud(baud);
 	wifi.attach(&ESP8266::wifi_received_char, Serial::RxIrq);
@@ -915,7 +915,7 @@ void ESP8266::thread_communication() {
 		 *
 		 * Pokud do 10 ms neprijde vic dat za sebou, prohlasim buffer za ukonceny a predam ho dal ke zpracovani.
 		 */
-		osEvent evt = Thread::signal_wait(0x01, 2);
+		osEvent evt = Thread::signal_wait(0x01, 1);
 
 		// přišel signál, to znamená, že je buffer plný
 		if(evt.value.signals & 0x01){
@@ -948,6 +948,7 @@ void ESP8266::thread_communication() {
 		 * ODCHOZI ZPRAVA DO WIFINY
 		 */
 
+		/*
 	    if(mutex_outcomming_esp.trylock()){
 			if(_wifi_outcomming->size()){
 
@@ -963,6 +964,7 @@ void ESP8266::thread_communication() {
 
 			mutex_outcomming_esp.unlock();
 	    }
+	    */
 
 		if(mutex_incomming_esp.trylock()){
 
@@ -1244,16 +1246,22 @@ int ESP8266::write(socket_t socket, string data){
 
 		WIFI_TRACE("esp: posilam do wifiny %d znaku\n", data.size());
 
-		wifimsg_struct message;
-		message.data.assign(data);
-		message.socket = socket;
+		//wifimsg_struct message;
+		//message.data.assign(data);
+		//message.socket = socket;
 
-		_wifi_outcomming->push_back(message);
+		//_wifi_outcomming->push_back(message);
+
+		write_ll(socket, (char*)data.c_str(), data.size());
 
 		mutex_outcomming_esp.unlock();
 
 		return data.size();
 
+	} else {
+		WIFI_ERROR("esp: 1 zahazuju kvuli zamknutemu vlaknu");
+		mutex_outcomming_esp.unlock();
+		return -5;
 	}
 
 	return 0;
@@ -1289,14 +1297,23 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
 
 		// TODO: nesel by tu vytvorit jenom pointer na message,
 		// ktery by se predal outcomming bufferu?
+		/*
 		wifimsg_struct message;
 		message.data.assign((const char *)buffer, (size_t)len);
 		message.socket = socket;
 
 		_wifi_outcomming->push_back(message);
+		*/
+
+		write_ll(socket, (char*)buffer, len);
+
 		mutex_outcomming_esp.unlock();
 
 		return len;
+	} else {
+		WIFI_ERROR("esp: 2 zahazuju kvuli zamknutemu vlaknu\n");
+		mutex_outcomming_esp.unlock();
+		return -4;
 	}
 
 	return 0;

@@ -107,11 +107,14 @@ void YodaG2HttpServer::thread_http() {
 
 	} else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
 		uint32_t rc = 0;
-		rc = _wifi->start_http(80, 3000);
-		if(rc){
-			SERVER_ERROR("http: server nenabehl\n");
-			while(1);
-		}
+
+		do{
+			rc = _wifi->start_http(80, 3000);
+			if(rc){
+				SERVER_ERROR("http: server nenabehl\n");
+			}
+
+		} while (rc);
 	}
 
 	SERVER_TRACE("http: server prosel skrz inicializaci\n");
