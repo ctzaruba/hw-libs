@@ -161,6 +161,8 @@ void YodaG2HttpServer::thread_http() {
 					//SERVER_ERROR("http: ETH ma neco noveho\n");
 					//zdroj_pozadavku = 1;
 
+					Thread::wait(1);
+
 					rc = _http_socket->recv(_buffer, 1023);
 					//_buffer[rc] = 0x00; // terminacni nula na konec
 					wifidata.assign(_buffer);
@@ -183,13 +185,14 @@ void YodaG2HttpServer::thread_http() {
 				 */
 			} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
 
+				Thread::wait(1);
+
 				if(_wifi->read(SOCKET_HTTP, wifidata)>0){
 					goto html_parse;
 				} else {
 					goto connection_wait;
 				}
 
-				Thread::wait(10);
 			}
 		}
 

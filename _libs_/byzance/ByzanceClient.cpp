@@ -157,6 +157,18 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 			do {
 				CLIENT_TRACE("client: sender: pokus o odeslani zpravy\n");
 
+				/*
+				if((_netsource == NETSOURCE_WIFI) & (!_wifi->mqtt_connected())){
+					CLIENT_ERROR("error: sender: >>>>>>>>>> klient ma byt pripojeny a odpojil se\n");
+					_client_connected = false;
+					while(1){
+						CLIENT_ERROR("preventivne chcipam\n");
+						Thread::wait(100);
+					}
+
+				}
+				*/
+
 				send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 				if(send_state){
@@ -182,6 +194,8 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 			succesfull++;
 
 			rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
+
+			Thread::wait(1);
 
 		}
 
@@ -229,6 +243,8 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 			succesfull++;
 
 			rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
+
+			Thread::wait(1);
 		}
 
 		mutex_outcomming_client.unlock();
@@ -253,6 +269,22 @@ void ByzanceClient::thread_connection() {
      * MQTT THREAD WHILE
      */
     while(true) {
+
+		// pouze pokud jsem pripojeny pres wifinu
+		// a na dolni vrstve spadl mqtt socket
+    	// a tato vrstva si mysli, ze socket je nahozeny
+		// zareportuju to a zabiju socket
+    	/*
+		if((_netsource == NETSOURCE_WIFI) & (!_wifi->mqtt_connected()) & ByzanceClient::_mqttsocket->isConnected()){
+			CLIENT_ERROR("error: >>>>>>>>>> klient ma byt pripojeny a odpojil se\n");
+			_client_connected = false;
+
+			CLIENT_TRACE("client: budu nicit socket\n");
+			delete(ByzanceClient::_mqttsocket);
+			ByzanceClient::_mqttsocket = NULL;
+
+		}
+		*/
 
     	/*
     	 * CREATE SOCKET
@@ -286,7 +318,7 @@ void ByzanceClient::thread_connection() {
 	    	 */
 			if(ByzanceClient::_client==NULL){
 				CLIENT_TRACE("client: creating\n");
-				ByzanceClient::_client = new MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_mqttsocket, 15000);
+				ByzanceClient::_client = new MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_mqttsocket, 5000);
 				CLIENT_TRACE("client: created\n");
 			}
 
@@ -308,8 +340,8 @@ void ByzanceClient::thread_connection() {
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
 				rc = ByzanceClient::_client->yield(200);
-				if(rc!=-1){
-					CLIENT_INFO("client: YIELD vratil rc = %d\n", rc);
+				if(rc){
+					CLIENT_INFO("client: >>>>>>>>>  YIELD vratil rc = %d\n", rc);
 				}
 
 				rc = ByzanceClient::send(CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
@@ -326,6 +358,8 @@ void ByzanceClient::thread_connection() {
 
 					_client_connected = false;
 					_client_subscribed = false;
+
+					Thread::wait(500);
 
 				} else if (rc>0){
 					CLIENT_TRACE("client: sender odeslal %d zprav\n", rc);
@@ -386,6 +420,10 @@ void ByzanceClient::thread_connection() {
 					_client_connected = false;
 					_client_subscribed = false;
 
+					CLIENT_TRACE("client: zniceno, pokracujeme\n");
+
+					Thread::wait(500);
+
 				} else {
 
 					CLIENT_INFO("client: connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
@@ -395,7 +433,7 @@ void ByzanceClient::thread_connection() {
 					/*
 					 * MQTT SUBSCRIBE
 					 */
-					rc = ByzanceClient::subscribe_all(CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
+					rc = ByzanceClient::subscribe_all(CLIENT_NUMBER_OF_SEND_ATTEMPTS, 1);
 					if(rc<0){
 						CLIENT_ERROR("client: subscribe failed (err=%d)\n", rc);
 
@@ -410,6 +448,8 @@ void ByzanceClient::thread_connection() {
 						ByzanceClient::_mqttsocket = NULL;
 
 						_client_connected = false;
+
+						Thread::wait(500);
 
 					} else {
 
@@ -449,6 +489,11 @@ void ByzanceClient::thread_connection() {
 				delete(ByzanceClient::_mqttsocket);
 				ByzanceClient::_mqttsocket = NULL;
 				CLIENT_TRACE("client: znicil jsem socket\n");
+
+				Thread::wait(500);
+
+				_client_connected = false;
+				_client_subscribed = false;
 
 			} else {
 
@@ -496,6 +541,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		} else {
 			send_attempt = 0;
 		}
+
+		Thread::wait(1);
+
 	} while(rc);
 
 	succesfull++;
@@ -525,6 +573,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		} else {
 			send_attempt = 0;
 		}
+
+		Thread::wait(1);
+
 	} while(rc);
 
 	succesfull++;
@@ -554,6 +605,8 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		} else {
 			send_attempt = 0;
 		}
+
+		Thread::wait(1);
 	} while(rc);
 
 	succesfull++;
@@ -590,6 +643,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		} else {
 			send_attempt = 0;
 		}
+
+		Thread::wait(1);
+
 	} while(rc);
 
 	succesfull++;
@@ -619,6 +675,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		} else {
 			send_attempt = 0;
 		}
+
+		Thread::wait(1);
+
 	} while(rc);
 
 	succesfull++;
@@ -648,6 +707,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		} else {
 			send_attempt = 0;
 		}
+
+		Thread::wait(1);
+
 	} while(rc);
 
 	succesfull++;
@@ -677,6 +739,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		} else {
 			send_attempt = 0;
 		}
+
+		Thread::wait(1);
+
 	} while(rc);
 
 	succesfull++;
@@ -706,6 +771,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		} else {
 			send_attempt = 0;
 		}
+
+		Thread::wait(1);
+
 	} while(rc);
 
 	succesfull++;

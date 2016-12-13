@@ -134,14 +134,15 @@ public:
 
 		} else if (_netsource == NETSOURCE_WIFI){
 
-    		MQTTSOCKET_DEBUG("MQTTsocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
+    		MQTTSOCKET_INFO("MQTTsocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
     		rc = _wifi->connect_mqtt(hostname, port, timeout);
     		if(rc==0){
     			connected = 1;
     		} else {
     			connected = 0;
+    			MQTTSOCKET_WARNING("MQTTsocket: connect vratil %d\n", rc);
     		}
-    		MQTTSOCKET_DEBUG("MQTTsocket: connect vratil %d\n", rc);
+
     		return rc;
     	}
 
@@ -160,7 +161,7 @@ public:
 			//  Number of received bytes on success, negative error code on failure
 			rc = mysock->recv((char*)buffer, len);
 
-			//MQTTSOCKET_DEBUG("recv vratil %d\n", rc);
+			MQTTSOCKET_TRACE("recv vratil %d\n", rc);
 
 			//if(rc<0) connected = 0;
 
@@ -174,7 +175,9 @@ public:
 
     		rc = _wifi->read(SOCKET_MQTT, (char*)buffer, len);
 
-    		//MQTTSOCKET_DEBUG("MQTTSocket: cteni z ESP vratilo %d\n", rc);
+    		MQTTSOCKET_TRACE("MQTTSocket: cteni z ESP vratilo %d\n", rc);
+
+    		if(rc<0) connected = 0;
 
     		return rc;
     	}
@@ -197,12 +200,14 @@ public:
 
 			return rc;
     	} else if (_netsource == NETSOURCE_WIFI){
-    		//MQTTSOCKET_DEBUG("MQTTsocket: write len=%d, timeout = %d\n", len, timeout);
+    		MQTTSOCKET_TRACE("MQTTsocket: write len=%d, timeout = %d\n", len, timeout);
 
     		int rc;
     		rc = _wifi->write(SOCKET_MQTT, (char*)buffer, len);
 
-    		//MQTTSOCKET_DEBUG("MQTTSocket: zapis do ESP vratil %d\n", rc);
+    		MQTTSOCKET_TRACE("MQTTSocket: zapis do ESP vratil %d\n", rc);
+
+    		if(rc<0) connected = 0;
 
     		return rc;
     	}
@@ -228,7 +233,7 @@ public:
 			return rc;
 
     	} else if(_netsource == NETSOURCE_WIFI){
-    		MQTTSOCKET_DEBUG("MQTTsocket: disconnect\n");
+    		MQTTSOCKET_TRACE("MQTTsocket: disconnect\n");
     		connected = 0;
     		int rc = 0;
     		return rc;
