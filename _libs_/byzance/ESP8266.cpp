@@ -949,6 +949,8 @@ void ESP8266::thread_communication() {
 			// neco v bufferu je
 			if(buffer_rx_cnt[buffer_rx_selector]){
 
+				// todo: nicemu nepomohlo disable IRQ
+				// ale nicemu to asi neuskodi
 				NVIC_DisableIRQ(USART6_IRQn);
 				// - aktualizuju pointer na data
 				buffer_rx_ptr = buffer_rx[buffer_rx_selector];
@@ -992,7 +994,8 @@ void ESP8266::thread_communication() {
 				// uklada dlouhe zpravy
 				} else {
 
-					if((rx_msg.at(0)=='M') || (rx_msg.at(0)=='H') || (rx_msg.at(0)=='C')){
+					// parsuje zname zpravy
+					if((rx_msg.at(0)=='M') || (rx_msg.at(0)=='H') || (rx_msg.at(0)=='C') || (rx_msg.at(0)=='A')){
 
 						WIFI_WARNING("esp: prichozi data z ESP, delka = %d, socket = %c\n", rx_msg.size(), rx_msg.at(0));
 
@@ -1035,18 +1038,35 @@ void ESP8266::thread_communication() {
 
 						} else {
 
-							WIFI_TRACE("esp: communication: pridavam data do bufferu\n");
+							// prislo cokoliv jineho nez ACK - ulozim a poslu na to ACK
+							if(rx_msg.at(0)!=SOCKET_ACK){
 
-							_wifi_incomming->push_back(message);
+								WIFI_TRACE("esp: communication: pridavam data do bufferu\n");
+
+								_wifi_incomming->push_back(message);
+
+								char buffer_ack[16];
+								sprintf(buffer_ack, "%d", counter_received);
+
+								//WIFI_WARNING("esp: poslal jsem ack %s\n", buffer_ack);
+
+								write_ll(SOCKET_ACK, buffer_ack, strlen(buffer_ack));
+
+							// prisel ACK - vypisu
+							} else {
+
+								WIFI_WARNING("esp: prisel mi ack na zpravu %s\n", message.data.c_str());
+							}
 						}
 					}
 				}
-				WIFI_WARNING("esp: budu cleanovat zpravu a resetovat timer\n");
+
+				WIFI_TRACE("esp: budu cleanovat zpravu a resetovat timer\n");
 
 				_timer_rx->reset();
 				rx_msg.clear();
 
-				WIFI_WARNING("esp: zapsano do bufferu\n");
+				WIFI_TRACE("esp: zapsano do bufferu\n");
 
 			// konec timeru a overovani velikosti
 			} else {
@@ -1066,9 +1086,11 @@ void ESP8266::thread_communication() {
 			}
 			*/
 
+			/*
 			if((_timer_rx->read_ms()>10) && (rx_msg.size())){
 				WIFI_ERROR("esp: communication: stalo se to co nemelo = %d ms\n");
 			}
+			*/
 		}
 
 		//Thread::wait(10);
@@ -1358,16 +1380,16 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
  */
 int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 
-	WIFI_WARNING("ESP: write_ll: snazim se odeslat len = %d\n", len);
+	//WIFI_TRACE("ESP: write_ll: snazim se odeslat len = %d\n", len);
 
 	if(mutex_outcomming_esp.trylock()){
 
 		// pokud od odeslani posledni zpravy uplynulo mene nez
 		if(_timer_msg->read_ms()<ESP_OUTCOMMING_MSG_DELAY){
-			WIFI_WARNING("ESP: write_ll: cekam jeste %d ms\n", ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
+			WIFI_TRACE("ESP: write_ll: cekam jeste %d ms\n", ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
 			Thread::wait(ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
 		} else {
-			WIFI_WARNING("ESP: write_ll: necekam\n");
+			WIFI_TRACE("ESP: write_ll: necekam\n");
 		}
 
 		uint32_t i = 0;
@@ -1420,11 +1442,16 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 		// vyresetuje odesilaci timer
 		_timer_msg->reset();
 
-		_msg_counter++;
+		if(socket==SOCKET_ACK){
+			WIFI_WARNING("esp: odesilani: posilam ACK na zpravu %s\n", buffer);
+		} else {
+			WIFI_WARNING("esp: odesilani: posilam data s cislem %d\n", _msg_counter);
+			_msg_counter++;
+		}
 
 		mutex_outcomming_esp.unlock();
 
-		WIFI_WARNING("ESP: odeslani: probehlo, vracim %d\n", len);
+		WIFI_TRACE("ESP: odeslani: probehlo, vracim %d\n", len);
 
 		return len;
 
