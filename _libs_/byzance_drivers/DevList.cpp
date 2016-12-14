@@ -164,7 +164,7 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 	tmp_dev.state		= DEV_STATE_UNKNOWN;
 	tmp_dev.timeout_cnt	= 0;
 	tmp_dev.time		= 0;
-	tmp_dev.short_id	= -1;
+	tmp_dev.short_id	= SHORT_ID_DEV_DEF;
 
 
 	// Projedu si list a hledam tam prvek podle Full ID.
