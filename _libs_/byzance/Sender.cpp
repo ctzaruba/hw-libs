@@ -1157,9 +1157,9 @@ void Sender::sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN
 
 #else
 void Sender::sender_callback_connection_change(int16_t param){
+#if defined(TARGET_BYZANCE_WRLSKITG2)
 	_radio_man.last_ping_time = _sender_timer.read_ms();	// Cas me zajima i tady.
 
-#if defined(TARGET_BYZANCE_WRLSKITG2)
 	// Muze se stat, ze prijmu beacon kratce po zakazani device (enuemraci obecne). Beacon se zpracovava natsavenim nove adresy, nebo ignoraci, pokud zacnu s enuemraci.
 	// Pokud ale dokoncim zakazaovaci enuemraci a pak prijmu beacon, jeste bude platny timeout z enuemrace a beacon es nezpracuje ignoraci a device zustane viset na nastavene adrese.
 	// proto po konci enumerace beacon ignoruju (mohl jsem prijmout beacon v jejim prubehu).

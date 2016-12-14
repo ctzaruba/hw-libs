@@ -889,9 +889,10 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 				if(enum_repeat > (ID_REPEAT_ATTEMPT - 1)){
 					enum_state = ENUM_STATE_FINISHED;
 					plus_state = PLUS_STATE_READY;
+#if defined(TARGET_BYZANCE_WRLSKITG2)
 					_bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
 					_bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-
+#endif
 					PROT_PLUS_ALL("[ENUM][DEV] Vycerpany vsechny pokusy o enumeraci, device mrtvy.");
 					return;
 				}
