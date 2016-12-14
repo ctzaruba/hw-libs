@@ -27,7 +27,8 @@
 #define 	RADIO_MONITOR_ADDRESSES			(64)
 #define 	RADIO_MONITOR_STEP_SIZE			(0xAA)
 
-#define		RADIO_MAN_BEACON_PING_PERIOD	((uint32_t)5000)		// S jakou paeridou se vysila stridave beacon a ping pckt.
+#define		RADIO_MAN_BEACON_PING_PERIOD	((uint32_t)4000)		// S jakou paeridou se vysila stridave beacon a ping pckt.
+#define		RADIO_MAN_BEACON_PING_TIMEOUT	((uint32_t)30000)		// Po jake dobe dojde k preladeni na sedrvisni frekvenci bez prijmu pingu.
 
 
 // Stavy pro device manager.
@@ -48,7 +49,6 @@ enum DEV_MAN_SUBSTATES : uint8_t{
 
 struct {
 	int32_t 					power_up_time;	// Cas od spusteni spravce zarizeni.
-	//uint16_t					last_index;		// Index device, u ktereho jsem naposledy zkousel udelat enumeraci.
 	DEV_MAN_STATES				state;			// Stav sparvce zarizeni.
 
 	DEV_MAN_SUBSTATES			sub_state;		// Stav pro slozenou enumeraci bezdratu (beacon + vlastni enuemrace)

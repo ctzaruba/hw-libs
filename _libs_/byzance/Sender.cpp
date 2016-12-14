@@ -143,7 +143,7 @@ void Sender::run(void){
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	ByzanceCore::_sender->_base_nrf->_protocol->set_monitor_radio_cntr(0);
+	// ByzanceCore::_sender->_base_nrf->_protocol->set_monitor_radio_cntr(0);
 #endif
 
 
@@ -184,24 +184,25 @@ void Sender::run(void){
 
 
 	   static  uint32_t k = 0, rpt = 0;
-	   static  bool ready;
+	   static  bool ready1, ready2;
 
 		if((k % 3000) == 0){
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-			ready =  _plus_rs485->is_ready();
+			ready1 =  _plus_rs485->is_ready();
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-			ready =  _plus_nrf->is_ready();
+			ready2 =  _plus_nrf->is_ready();
 #endif
 			k = 0;
-			SENDER("is_ready()=%d\n", ready);
-			if(ready == 0){
+			if((ready1 == 0) || (ready2 == 0)){
 				rpt++;
 				if(rpt > 3){
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+					SENDER("RS485 is_ready()=%d\n",  _plus_rs485->is_ready());
 					_plus_rs485->print_ready();
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+					SENDER("NRF905 is_ready()=%d\n",  _plus_nrf->is_ready());
 					_plus_nrf->print_ready();
 #endif
 					}
@@ -481,7 +482,7 @@ int16_t Sender::get_my_short_id(void){
 
 
 		// Kdyz dlouho nedosel ping, je Yoda asi mrtvy nebo Device mimo dosah signalu. Vratim se na service adresu.
-		if(timeout_expired(temp, _radio_man.last_ping_time, 24000) && (_my_id.state != DEV_STATE_DISCONNECTED)){
+		if(timeout_expired(temp, _radio_man.last_ping_time, RADIO_MAN_BEACON_PING_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
 			SENDER("Sender::run - PING - timeout-> zpet na SERVICE ADDRESS (now=%d, var=%d)\n", temp, _radio_man.last_ping_time);
 
 			_radio_man.last_ping_time = temp;		// Ulozim si cas, abych sem neskocil hned znovu.

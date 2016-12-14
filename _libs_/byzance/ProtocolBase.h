@@ -138,6 +138,7 @@ class ProtocolBase {
 
 			_transaction_struct->do_shorter_wait = false;
 
+			_monitor_radio_cntr = 0;
 
 			// Seed pro generator random cisel.
 			srand(get_chip_seed());
@@ -146,6 +147,7 @@ class ProtocolBase {
 			if(sizeof(BasePcktUnionTypeDef) != PCKT_SIZE_ALL){
 				BUSDBG_ALL("ERROR - invalid pckt size.\n");
 			}
+			BUSDBG_ALL("ProtocolBase: constructor\n");
 		};
 
 
@@ -228,52 +230,61 @@ class ProtocolBase {
 
 
 		void clear_pckt_buffers(void){
-
-			_transaction_struct->pckt_buff_array[0].clear();	// Smaze pouze pcktovy buffer (cele pckty).
-			_transaction_struct->pckt_buff_array[1].clear();
-			//_bus->template clear_working_pckt();				// Smaze i pracovni pckt a nove prijaty znak bude prvni v pcktu.
-
+			if(_base_mutex.lock(50) == osOK){
+				_transaction_struct->pckt_buff_array[0].clear();	// Smaze pouze pcktovy buffer (cele pckty).
+				_transaction_struct->pckt_buff_array[1].clear();
+				_base_mutex.unlock();
+			}else{
+				BUSDBG_ALL("------- _base_mutex - lock FAILED -------\n");
+			}
 		}
 
 		/**
 		 * Getter na pointer s prijatymi daty (uzivatelska funkce).
 		 */
 		uint8_t get_rx_data(PureRxDataStructTypeDef ** buff){
-			// Pokud maji oba buffery data pripravena k vyzvednuti, vratim nejdrive ten starsi.
-			if((_transaction_struct->rx_data[0].picked_up == PICKED_UP_STATES_DATA_PREPARED) &&
-				_transaction_struct->rx_data[1].picked_up == PICKED_UP_STATES_DATA_PREPARED){
+			if(_base_mutex.lock(50) == osOK){
+				// Pokud maji oba buffery data pripravena k vyzvednuti, vratim nejdrive ten starsi.
+				if((_transaction_struct->rx_data[0].picked_up == PICKED_UP_STATES_DATA_PREPARED) &&
+					_transaction_struct->rx_data[1].picked_up == PICKED_UP_STATES_DATA_PREPARED){
 
-				// Najdu si casy naplneny.
-				uint32_t t1 = _transaction_struct->rx_data[0].time;
-				uint32_t t2 = _transaction_struct->rx_data[1].time;
+					// Najdu si casy naplneny.
+					uint32_t t1 = _transaction_struct->rx_data[0].time;
+					uint32_t t2 = _transaction_struct->rx_data[1].time;
 
-				// Cas t1 je starsi, vracim t1.
-				if (t1 < t2){
-					*buff = &_transaction_struct->rx_data[0];
-					BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[0]);
-					BUSDBG("[RX] get_rx_data=0 (A)\n");
-				}else{
-					*buff = &_transaction_struct->rx_data[1];
-					BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[1]);
-					BUSDBG("[RX] get_rx_data=1 (B)\n");
-				}
-				return 0;
-			}
-
-			// Jeden nebo zadny buffer je pripraveny.
-			for(uint8_t i = 0; i < 2; i++){
-				if(_transaction_struct->rx_data[i].picked_up == PICKED_UP_STATES_DATA_PREPARED){
-					*buff = &_transaction_struct->rx_data[i];
-					BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[i]);
-					BUSDBG("[RX] get_rx_data=%d (C)\n", i);
+					// Cas t1 je starsi, vracim t1.
+					if (t1 < t2){
+						*buff = &_transaction_struct->rx_data[0];
+						BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[0]);
+						BUSDBG("[RX] get_rx_data=0 (A)\n");
+					}else{
+						*buff = &_transaction_struct->rx_data[1];
+						BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[1]);
+						BUSDBG("[RX] get_rx_data=1 (B)\n");
+					}
+					_base_mutex.unlock();
 					return 0;
 				}
-			}
 
-			// Nebylo co vyzvedavat.
-			*buff = NULL;
-			BUSDBG("[RX] get_rx_data=NULL\n");
-			return 0;
+				// Jeden nebo zadny buffer je pripraveny.
+				for(uint8_t i = 0; i < 2; i++){
+					if(_transaction_struct->rx_data[i].picked_up == PICKED_UP_STATES_DATA_PREPARED){
+						*buff = &_transaction_struct->rx_data[i];
+						BUSDBG("[RX] param=0x%08X, buff=0x%08X\n", *buff, &_transaction_struct->rx_data[i]);
+						BUSDBG("[RX] get_rx_data=%d (C)\n", i);
+						_base_mutex.unlock();
+						return 0;
+					}
+				}
+
+				// Nebylo co vyzvedavat.
+				*buff = NULL;
+				BUSDBG("[RX] get_rx_data=NULL\n");
+				_base_mutex.unlock();
+				return 0;
+			}else{
+				BUSDBG_ALL("------- _base_mutex - lock FAILED -------\n");
+			}
 		}
 
 
@@ -290,70 +301,81 @@ class ProtocolBase {
 		 * Posle data na prvek site adresovany svym short id.
 		 */
 		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true){
-			if(data_len >= BASE_PCKT_MAX_DATA_LEN){
+			if(_base_mutex.lock(50) == osOK){
+				if(data_len >= BASE_PCKT_MAX_DATA_LEN){
+					_base_mutex.unlock();
+					return -4;
+				}
+
+				// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
+				if(_transaction_struct->state != BASE_STATE_READY){
+
+					BUSDBG("my X (%d)\n", _transaction_struct->state);
+					_base_mutex.unlock();
+					return (int16_t)-1;
+				}
+
+				// Pokud jde o druhou a dalsi transakci v prenosu, zkrati mcekaci cas. Jednotransakcni prenos vzdy ceka bezny cas.
+				uint32_t waiting = (_transaction_struct->do_shorter_wait && multiple) ? TIMEOUT_BUS_IDLE_SHORT : TIMEOUT_BUS_IDLE;
+				//BUSDBG("[Base] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
+
+
+				BUSDBG("last_recived=%d, my_last=%d, now=%d\n", _bus->template get_timeout()->get_last_received_time(), _bus->template get_timeout()->get_my_last_received_data_time(),  _bus->template get_timeout()->read_ms());
+				// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
+				if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
+					if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
+						BUSDBG("my A\n");	// poslat
+						__NOP();
+					}else {
+						BUSDBG("my C\n");
+						_base_mutex.unlock();
+						return (int16_t)-2;
+					}
+
+				}
+				// Pockam nahodny cas.
+				Thread::wait(rand() % 20);
+
+				// Znovu kouknu, jestli je HW volny.
+				if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
+					if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
+						BUSDBG("my B\n");	// poslat
+						__NOP();
+					}else {
+						BUSDBG("my D\n");
+						_base_mutex.unlock();
+						return (int16_t)-3;
+					}
+				}
+
+
+				// Posila data slozena z N transakci? Pak budu chtit po (!) prvni transakci cekat krasi cas.
+				if(multiple && (_transaction_struct->do_shorter_wait == false)){
+					_transaction_struct->do_shorter_wait = true;	// Od druhe (!) transakce cekej kratsi cas.
+				} else if(!(_transaction_struct->do_shorter_wait && multiple)){
+					_transaction_struct->do_shorter_wait = false;	// Po prenosu slozeneho z N transakci se ma vysilat N=1 a proto cas bude normalni.
+				}
+
+				// Splneny podminky volnosti sbernici, udelam si kopii dat a zahaim vysilani.
+				memcpy(_transaction_struct->tx_data.data, data, data_len);
+				_transaction_struct->tx_data.data_len = data_len;
+				_transaction_struct->tx_data.dest_short_id = dest_short_id;
+				_transaction_struct->tx_data.need_ack = need_ack;
+				_transaction_struct->tx_data.last_valid_pckt_num = -1;
+
+				_transaction_struct->tx_data.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
+				_transaction_struct->tx_data.transaction_id = rand() % 4096;		// Na ID transakce mam 12b.
+				_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
+				_bus->template get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
+				_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani.
+
+				_base_mutex.unlock();
+				return _transaction_struct->tx_data.transaction_id;					// Vracim id transakce (vzdy kladne cislo).
+			}else{
+				BUSDBG_ALL("------- _base_mutex - lock FAILED -------\n");
 				return -4;
 			}
 
-			// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
-			if(_transaction_struct->state != BASE_STATE_READY){
-
-				BUSDBG("my X (%d)\n", _transaction_struct->state);
-				return (int16_t)-1;
-			}
-
-			// Pokud jde o druhou a dalsi transakci v prenosu, zkrati mcekaci cas. Jednotransakcni prenos vzdy ceka bezny cas.
-			uint32_t waiting = (_transaction_struct->do_shorter_wait && multiple) ? TIMEOUT_BUS_IDLE_SHORT : TIMEOUT_BUS_IDLE;
-			//BUSDBG("[Base] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
-
-
-			BUSDBG("last_recived=%d, my_last=%d, now=%d\n", _bus->template get_timeout()->get_last_received_time(), _bus->template get_timeout()->get_my_last_received_data_time(),  _bus->template get_timeout()->read_ms());
-			// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
-			if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
-				if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
-					BUSDBG("my A\n");	// poslat
-					__NOP();
-				}else {
-					BUSDBG("my C\n");
-					return (int16_t)-2;
-				}
-
-			}
-			// Pockam nahodny cas.
-			Thread::wait(rand() % 20);
-
-			// Znovu kouknu, jestli je HW volny.
-			if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
-				if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
-					BUSDBG("my B\n");	// poslat
-					__NOP();
-				}else {
-					BUSDBG("my D\n");
-					return (int16_t)-3;
-				}
-			}
-
-
-			// Posila data slozena z N transakci? Pak budu chtit po (!) prvni transakci cekat krasi cas.
-			if(multiple && (_transaction_struct->do_shorter_wait == false)){
-				_transaction_struct->do_shorter_wait = true;	// Od druhe (!) transakce cekej kratsi cas.
-			} else if(!(_transaction_struct->do_shorter_wait && multiple)){
-				_transaction_struct->do_shorter_wait = false;	// Po prenosu slozeneho z N transakci se ma vysilat N=1 a proto cas bude normalni.
-			}
-
-			// Splneny podminky volnosti sbernici, udelam si kopii dat a zahaim vysilani.
-			memcpy(_transaction_struct->tx_data.data, data, data_len);
-			_transaction_struct->tx_data.data_len = data_len;
-			_transaction_struct->tx_data.dest_short_id = dest_short_id;
-			_transaction_struct->tx_data.need_ack = need_ack;
-			_transaction_struct->tx_data.last_valid_pckt_num = -1;
-
-			_transaction_struct->tx_data.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
-			_transaction_struct->tx_data.transaction_id = rand() % 4096;		// Na ID transakce mam 12b.
-			_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
-			_bus->template get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
-			_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani.
-
-			return _transaction_struct->tx_data.transaction_id;					// Vracim id transakce (vzdy kladne cislo).
 		}
 
 
@@ -386,14 +408,14 @@ class ProtocolBase {
 			_monitor_radio_cntr = cntr;
 		}
 
-		TransactionStructTypeDef 					*_transaction_struct = NULL;
+		TransactionStructTypeDef 							*_transaction_struct = NULL;
 
 	protected:
-		T 											*_bus = NULL;
-		// TransactionStructTypeDef 					*_transaction_struct = NULL;  // fixme vratit na protected
-		DeviceStateStructTypeDef 					*_my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
-		uint32_t									_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
-
+		T 													*_bus = NULL;
+		// TransactionStructTypeDef 						*_transaction_struct = NULL;  // fixme vratit na protected
+		DeviceStateStructTypeDef 							*_my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
+		uint32_t											_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
+		Mutex												_base_mutex;
 
 		Callback<void(PureRxDataStructTypeDef *)> 			base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
 		Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_finished;
@@ -405,16 +427,21 @@ class ProtocolBase {
 		 * Nastavi na jeden ze dvou bufferu pro cista prijimana data.
 		 */
 		void set_rx_data_buff(uint8_t i){
-			switch(i){
-				case 0:
-					_transaction_struct->rx_data_work 				= &_transaction_struct->rx_data[0];
-					break;
+			if(_base_mutex.lock(50) == osOK){
+				switch(i){
+					case 0:
+						_transaction_struct->rx_data_work 				= &_transaction_struct->rx_data[0];
+						break;
 
-				case 1:
-					_transaction_struct->rx_data_work 				= &_transaction_struct->rx_data[1];
-					break;
-				default:
-					BUSDBG("[RX]set_rx_data_buff - invalid = %d.\n\n", i);
+					case 1:
+						_transaction_struct->rx_data_work 				= &_transaction_struct->rx_data[1];
+						break;
+					default:
+						BUSDBG("[RX]set_rx_data_buff - invalid = %d.\n\n", i);
+				}
+				_base_mutex.unlock();
+			}else{
+				BUSDBG_ALL("------- _base_mutex - lock FAILED 2 -------\n");
 			}
 		}
 
@@ -422,13 +449,21 @@ class ProtocolBase {
 		 * Aktualne pouzivana struktura.
 		 */
 		uint8_t get_rx_data_buff_activ(void){
-			if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[0]){
-				return 0;
-			}else if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[1]){
-				return 1;
+			if(_base_mutex.lock(50) == osOK){
+				if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[0]){
+					_base_mutex.unlock();
+					return 0;
+				}else if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[1]){
+					_base_mutex.unlock();
+					return 1;
+				}else{
+					_base_mutex.unlock();
+					BUSDBG("[RX]get_rx_data_buff - ERROR.\n\n");
+					return 255;
+				}
 			}else{
-				BUSDBG("[RX]get_rx_data_buff - ERROR.\n\n");
-				return 255;
+				BUSDBG_ALL("------- _base_mutex - lock FAILED 3 -------\n");
+				return 0;
 			}
 		}
 
@@ -438,10 +473,15 @@ class ProtocolBase {
 		 * Prohodi oba datove buffery na prijata data mezi sebou.
 		 */
 		void switch_rx_data_buff(void){
-			if(get_rx_data_buff_activ() == 0){
-				set_rx_data_buff(1);
+			if(_base_mutex.lock(50) == osOK){
+				if(get_rx_data_buff_activ() == 0){
+					set_rx_data_buff(1);
+				}else{
+					set_rx_data_buff(0);
+				}
+				_base_mutex.unlock();
 			}else{
-				set_rx_data_buff(0);
+				BUSDBG_ALL("------- _base_mutex - lock FAILED 4 -------\n");
 			}
 		}
 
@@ -449,9 +489,13 @@ class ProtocolBase {
 		 * Vycisti aktualni pracovni buffer na prijata data (oznaci ho za prazdny).
 		 */
 		void clear_rx_data_buff_work(void){
-			_transaction_struct->rx_data_work->data_buff_filled = 0;
-			_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;
-			_transaction_struct->rx_last_data_pckt_num = -1;
+			if(_base_mutex.lock(50) == osOK){
+				_transaction_struct->rx_data_work->data_buff_filled = 0;
+				_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;
+				_transaction_struct->rx_last_data_pckt_num = -1;
+			}else{
+				BUSDBG_ALL("------- _base_mutex - lock FAILED 4 -------\n");
+			}
 		}
 
 
@@ -459,27 +503,31 @@ class ProtocolBase {
 		 * Prepise datovou cast packetu do Rx bufferu. Ktery buffer to je je dano hodnotou ve 'work' pointerech.
 		 */
 		void pick_up_pure_data(const BasePcktUnionTypeDef * pPckt, uint16_t real_data_len){
-			if(_transaction_struct->rx_data_work == NULL){
-				BUSDBG_ALL("work=NULL\n");
+			if(_base_mutex.lock(50) == osOK){
+				if(_transaction_struct->rx_data_work == NULL){
+					BUSDBG_ALL("work=NULL\n");
+				}
+				if(pPckt == NULL){
+					BUSDBG_ALL("pckt=NULL\n");
+				}
+				/*BUSDBG_ALL("pckt_data_len=%d\n", pPckt->pckt.bDataLen);
+
+				BUSDBG_ALL("Inside: filled=%d\n", _transaction_struct->rx_data_work->data_buff_filled);
+				BUSDBG_ALL("Inside: real_data_len=%d\n", real_data_len);
+				BUSDBG_ALL("Inside: data=%c, %c\n", pPckt->pckt.pucData[0], pPckt->pckt.pucData[1]);*/
+
+				/*BUSDBG_ALL("rx_work=0x%08X,    ", _transaction_struct->rx_data_work);
+				BUSDBG_ALL("rx_0=0x%08X,     ", &_transaction_struct->rx_data[0]);
+				BUSDBG_ALL("rx_1=0x%08X\n", &_transaction_struct->rx_data[1]);*/
+
+
+				memcpy((void *)&_transaction_struct->rx_data_work->data[_transaction_struct->rx_data_work->data_buff_filled], (const void*)pPckt->pckt.data, real_data_len); // Prekopiruju cista data.
+				_transaction_struct->rx_data_work->data_buff_filled += real_data_len;	// Inkrementuju si citac v Rx bufferu dat.
+				_base_mutex.unlock();
+			}else{
+				BUSDBG_ALL("------- _base_mutex - lock FAILED 4 -------\n");
 			}
-			if(pPckt == NULL){
-				BUSDBG_ALL("pckt=NULL\n");
-			}
-			/*BUSDBG_ALL("pckt_data_len=%d\n", pPckt->pckt.bDataLen);
-
-			BUSDBG_ALL("Inside: filled=%d\n", _transaction_struct->rx_data_work->data_buff_filled);
-			BUSDBG_ALL("Inside: real_data_len=%d\n", real_data_len);
-			BUSDBG_ALL("Inside: data=%c, %c\n", pPckt->pckt.pucData[0], pPckt->pckt.pucData[1]);*/
-
-			/*BUSDBG_ALL("rx_work=0x%08X,    ", _transaction_struct->rx_data_work);
-			BUSDBG_ALL("rx_0=0x%08X,     ", &_transaction_struct->rx_data[0]);
-			BUSDBG_ALL("rx_1=0x%08X\n", &_transaction_struct->rx_data[1]);*/
-
-
-			memcpy((void *)&_transaction_struct->rx_data_work->data[_transaction_struct->rx_data_work->data_buff_filled], (const void*)pPckt->pckt.data, real_data_len); // Prekopiruju cista data.
-		    _transaction_struct->rx_data_work->data_buff_filled += real_data_len;	// Inkrementuju si citac v Rx bufferu dat.
 		}
-
 
 		/**********************************************************
 		 *   ____  __  __
@@ -827,521 +875,6 @@ class ProtocolBase {
 				}
 			}
 		}
-
-
-
-
-
-
-
-
-		/*
- 		 * Pri zpracovani noveho packetu se divam, jestli se mi jeho datovou cast povede ulozit do rx bufferu.
-		 * Zejmena pro dlouha data to znamena prepinat BuffA/BuffB a o beznych dat je zde kontrola na preteceni rxbufferu.
-		 */
-		/*void inline state_machine_rx_manage_buffers(void){
-			// Jedu v rezimu dlouhych dat? Multibuffer podporu obslouzim.
-			if(sData.pucRxDataA != NULL){
-				// Predchozi data si uzivatal v Callbacku nevyzvedl? Pak dojde ke ztrate dat - data prepisu.
-				if((sItf.ucRxFlag)){
-					sItf.core_callback_overflow.call();
-					BUSDBG("[RX] Multibuffer - Strop Rx bufferu.\n");
-
-				}
-				// Do ted pracuju s BuffA (sem jsem zapisoval data), presunu se na BuffB (z toho si data uzivatel cetl).
-				if(sData.pucRxDataWork == sData.pucRxDataA){
-					sData.pucRxDataWork = sData.pucRxDataB; 	// Presun pointeru na druhy buffer
-					sItf.ulRxDataLen = sData.ulRxDataCntr; // Zverejnim pocet dat v puvodnim bufferu.
-					sItf.pucRxData = sData.pucRxDataA;		// Zverejnim pointer na data.
-					BUSDBG("[RX] Multibuffer - Switch to Buff B.\n");
-
-				}else{
-					sData.pucRxDataWork = sData.pucRxDataA; 	// Presun pointeru na druhy buffer
-					sItf.ulRxDataLen = sData.ulRxDataCntr; // Zverejnim pocet dat v puvodnim bufferu.
-					sItf.pucRxData = sData.pucRxDataB;		// Zverejnim pointer na data.
-					BUSDBG("[RX] Multibuffer - Switch to Buff A.\n");
-				}
-
-				sData.ulRxDataCntr = 0;					// Vynuluju citac prac. bufferu.
-				sItf.ucRxFlag = true;						// Info, ze jsou data neprectena.
-
-
-				// Zavolam systemovy callback pro vyzvednuti dilcich dat.
-				//sData.pfRxLongPartSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
-				sItf.core_callback_rx_long_part(sData.eType);
-			}else{ // Tato vetev by se nikdy nemela stat, ptz velka data jedou pres multi buffer a vsechno ostatni se musi do rx bufferu vejit
-				sData.ulRxDataCntr = 0;	// zacnu zapisovat zad od zacatku (nesmi mi buffer nikdy pretect!).
-				BUSDBG("[RX] Single - Strop Rx bufferu.\n");
-			}
-		}*/
-
-
-		/**
-		 * Prepise datovou cast packetu do Rx bufferu.
-		 * Buffer je urcen pointerem pucRxDataWork, ktery je odlisny pro typ prenosu - kratka/dlouha data.
-		 */
-	/*	void inline state_machine_rx_save_pckt(BasePcktUnionTypeDef *pomPckt, uint32_t ulDataLen){
-			memcpy((void *)&sData.pucRxDataWork[sData.ulRxDataCntr], (const void*)pomPckt->pckt.pucData, ulDataLen); // Prekopiruju cista data.
-			sData.ulRxDataCntr += ulDataLen;	// Inkrementuju si citac v Rx bufferu dat.
-		}*/
-
-
-		/**
-		 * Funkce volana po uspesnem prijmu posledniho packetu
-		 */
-	/*	void state_machine_rx_completed(uint8_t ucCall, int16_t sShortId, DataTypes eType){
-			sData.pucRxDataWork[sData.ulRxDataCntr] = '\0';
-			sItf.ulRxDataLen = sData.ulRxDataCntr; 		// Zverejnim pocet dat v puvodnim bufferu.
-			sItf.pucRxData = sData.pucRxDataWork;		// Zverejnim pointer na data.
-			sItf.usSrcID = sShortId;					// Predam Short ID odesilatele zpravy.
-			sItf.ucRxFlag = true;							// Nastavim flag, uzivatel ho po vyzvednuti dat smaze.
-
-			// Pripravim RX cast pro dalsi vymenu dat.
-			_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;
-			_bus->template sPckt.usTxAckEveryCntr = 0;
-
-			sData.ulRxDataCntr = 0;
-			sData.lLastValidAckNum = -1;
-			sData.ulBinOffset = 0;
-			sData.uiTxAttemptCntr = 0;
-
-			_ready = true;	// Prijmuto vse, jsem ready.
-			// BUSDBG("_ready y 4\n");
-
-			// Zavolam callback
-			if(ucCall == 1){
-				//sData.pfRxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
-				sItf.core_callback_rx_finished(eType, sItf.usSrcID);
-			}
-		}
-*/
-
-		/**
-		 * Funkce volana po uspesnem odeslani posledniho packetu
-		 */
-		/*void state_machine_tx_completed(uint8_t ucCall){
-			// Pripravim TX cast pro dalsi vymenu dat.
-			sData.uiTxPcktCntr = 0;
-			sData.lLastValidAckNum  = -1;	// FIX na -1, v initu je taky -1 a ne 0;
-			sData.uiTxAttemptCntr = 0;
-
-			_bus->template sPckt.usRxAckEveryCntr = 0;
-			_bus->template sPckt.usTxAckEveryCntr = 0;
-
-			_bus->template ucTxActive = 0;
-			_bus->template sPckt.uiRxIDLast = 0;
-			_bus->template sPckt.ucWaitForAck = 1;
-			BUSDBG("[RX] VSECHNY PCKT ODESLANY = ted prislo posledni ACK.\n");
-
-			// Zavolam callback
-			if(ucCall == 1){
-				_ready = true;	// Doposilano, jsem ready.
-
-				//sData.pfTxFinishedSystem_function_pointer.call(sData.eType);	// TODO kontrola nulovosti pointeru
-				sItf.core_callback_tx_finished(sData.eType);
-				BUSDBG("[RX] AckEvery=%d, ucTxActive=%d\n", _bus->template sPckt.usAckEveryN, _bus->template ucTxActive);
-			}
-		}
-*/
-
-
-
-		/**********************************************************
-		 *   ____  __  __
-		 *	|  _ \ \ \/ /
-		 *	| |_) | \  /
-		 *	|  _ <  /  \
-		 *	|_| \_\/_/\_\
-		 *
-		 * Rx state machine proces pro obsluhu funkci uartu.
-		 **********************************************************/
-		/*void inline state_machine_rx(void){
-			uint8_t 				ucTimeOut, ucSomeDataReceived = 0;
-			int16_t 				iPom;
-			ProtocolBasePcktBuff 	*p_pckt_buff_work;
-			BasePcktUnionTypeDef	*p_pckt_work, pckt_tx;
-
-
-			// Poresim timeout
-			ucTimeOut = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lRxTout)) > (int32_t)TIMEOUT_RX_CLEAR_BUFF;
-			if(ucTimeOut != 0){
-				_tout->lRxTout = _tout->read_ms();
-
-				// Smazani packetoveho bufferu po delsi dobe necinnosti. Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
-				clear_rx_pckt_buff();
-				// BUSDBG("[RX] TIME_OUT buffery procisteny.\n");
-			}
-
-
-			// Pockam si, az se v ISR dokonci zapis jednoho pcktu.
-			while(_bus->template sPckt.NewBuffPtrISR->is_busy() == true);
-			// ISR maka s buff 1, tak ja zde pracuju s 0 (a naopak)
-			if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
-				p_pckt_buff_work =  &_bus->template sPckt.NewBuff[1];
-			}else{
-				p_pckt_buff_work =  &_bus->template sPckt.NewBuff[0];
-
-			}
-
-
-			// ###########################################################################
-			// ### Projedu si vsechny Rx packety (je jich <= N).
-			// ###########################################################################
-			for(uint8_t i = 0; i < p_pckt_buff_work->get_used_cnt(); i++){
-				BUSDBG("------\n[RX] Zpracovavam pckt #%d/%d:\n", i, p_pckt_buff_work->get_used_cnt());
-
-				// Vezmu si pointer na pouzivany pckt.
-				p_pckt_work = p_pckt_buff_work->get(i);
-
-				// Zkontroluji platnost CRC
-				if(is_crc_valid(p_pckt_work) == 0){
-					BUSDBG("Poruseny pckt, continue\n");
-					sData.uc_demaged_cntr++;
-
-					// Po x poruseneych pcktech smazu buffery (zacnu tvorit pckty od prvniho bytu).
-					if(sData.uc_demaged_cntr >= TIMEOUT_ATTEMPT_CNT/2){
-						// Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
-						clear_rx_pckt_buff();
-					}
-					continue;	// Tento je vadny, pokracuju dalsim.
-				}
-				sData.uc_demaged_cntr = 0;	// Pckt mel validni CRC, vymazu pocitadlo poskozenych pcktu.
-
-
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-				// Podpora pro Yodou vynucenou enumeraci zarizeni.
-				if(get_data_type(p_pckt_work) == TYPE_EXCHANGE_FORCE){
-					BUSDBG("[RX] TYPE_EXCHANGE_FORCE\n");
-
-					//sData.eType = TYPE_EXCHANGE_FORCE;	// Vnutim do datove struktury spravny typ dat.
-					state_machine_rx_save_pckt(p_pckt_work, p_pckt_work->pckt.bDataLen);	// Prekopiruju data z pcktu do stand. bufferu.
-					state_machine_rx_completed(1, p_pckt_work->pckt.bSrcID, TYPE_EXCHANGE_FORCE);	// Buffery presypu do struktury pro vymenu dat a zavolam callback.
-					continue;	// S timhle pcktem uz nic nedelam, pokracuju dalsim.
-				}
-#endif
-
-				BUSDBG("[RX] PCKT: SrcID=0x%03X, DestID=0x%03X, myShortID=0x%03X, PcktCntr=%03d\n", p_pckt_work->pckt.bSrcID, p_pckt_work->pckt.bDestID, *sItf.psMyShortID, get_pckt_cntr(p_pckt_work));
-
-				// Kontrola, jestli DestinationID v pcktu odpovida memu ID. Pokud neodpovida, pckt neni pro me.
-				if(get_pckt_dest_id(p_pckt_work) != *sItf.psMyShortID){
-					BUSDBG("[RX] myID=0x%03X, DestID=0x%03X - tento data pckt neni muj (pom=%d, waitForAck=%d).\n", *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), iPom, _bus->template sPckt.ucWaitForAck);
-
-					_bus->template sPckt.ucWaitForAck = 0;	// Data nebyla pro me, necakam ACK
-					continue;
-				}
-
-				// Jsem v rezimu Tx (tzn. tato instance vysila data a prijima ACK)? Zpracovavam prichozi ACK.
-				iPom = get_ackt_pckt_num(p_pckt_work, sItf.usShortIdTx);
-
-				if((iPom >= 0)){
-					BUSDBG("[RX] ACK pckt, num=%d.\n", iPom);
-					if(((_bus->template sPckt.ucWaitForAck == 1) || (_bus->template sPckt.ucRepeatTransfer == 1))){
-						BUSDBG("[RX] ---- ACK zpracuju.\n");
-						_bus->template sPckt.ucRepeatTransfer = 0;
-
-						sData.lLastValidAckNum = iPom;				// Ulozim si cislo potvrzeneho pcktu.
-						_bus->template sPckt.ucWaitForAck = 0;		// ACK packet jsem si vyzvedl je je v poradku.
-						_bus->template sPckt.usTxAckEveryCntr = 0;	// TX cntr - vynuluji citac pro vyslani vice pcktu v davce (ACK po N pcktech)
-						sData.uiTxAttemptCntr = 0;					// Vynuluji pocitadlo nepovedenych pokusu.
-
-						_tout->lLastAck = _tout->read_ms();
-
-						BUSDBG("[RX] ACK cislo %d overeno (pckt celkem %d, tj. #0-#%d).\n", sData.lLastValidAckNum, get_pckt_cnt_all(sData.ulTxDataLen), get_pckt_cnt_all(sData.ulTxDataLen) - 1);
-						// Odeslal jsem posledni packet dat?
-						if(sData.lLastValidAckNum == (int32_t)(get_pckt_cnt_all(sData.ulTxDataLen) - 1)){
-							state_machine_tx_completed(1);
-						}
-					}else{
-						BUSDBG("[RX] ---- ACK zahodim.\n");
-					}
-					continue;	// return;
-				}else if(iPom == -1){
-					BUSDBG("[RX] ---- jsou to data.\n");
-				}else if(iPom == -2){
-					BUSDBG("[RX] ---- Ma to strukturu ACK, ale je poskozeny/neni muj (%d).\n", iPom);
-					continue;	// return;
-				}
-
-
-				// Kdyz vysilam, jedine co prijimam jsou ACk packety a ty jsem zpracoval vyse. Proto zde koncim.
-				if(_bus->template ucTxActive == 1){
-					BUSDBG("[RX] Vysilam, muzu prijimat jen ACK pckty.\n");
-					return;		/// ZASADNI CHYBA - melo byt zde continue
-				}
-
-
-				// Ulozim si short ID posledniho dat. pcktu, pouzije se pri navazani na MQTT (preklad short ID odesilatele na full ID).
-				sData.sLastDataRxId = (int16_t)get_pckt_src_id(p_pckt_work);
-				BUSDBG("[RX] sLastDataRxID=0x%03X.\n", (int16_t) sData.sLastDataRxId);
-
-
-				// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
-				iPom = get_pckt_cntr(p_pckt_work);
-				if(!((iPom == (sData.lLastValidAckNum + 1)))){
-					BUSDBG("[RX] Received DATA - ZAHAZUJI (cekam %d, dostal jsem %d).\n", sData.lLastValidAckNum  + 1, iPom);
-
-					if((sData.lLastValidAckNum  + 1) > iPom){
-						BUSDBG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
-
-						create_ack_pckt(&pckt_tx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)iPom, TYPE_USER_DATA);
-						_bus->template	send_pckt(pckt_tx.all, PCKT_SIZE_ALL);
-					}
-					continue;
-				}
-				sData.lLastValidAckNum = iPom;			// Poznamenam si cislo potvrzovaciho ACK.
-				_tout->lRxTout = _tout->read_ms();		// Poznamenam si cas prijmu (= odlozim mazani Rx bufferu)
-				BUSDBG("[RX] Received DATA pck num %d\n", iPom);
-
-				// Spocitam si pocet packetu, ze kterych se data skladaji.
-				ulPcktCnt = get_pckt_cnt_all(p_pckt_work);
-
-				// U PRVNIHO packetu rozhoduju o zpusobu vyzvedavani dat (zvlastni situace u velmi dlouhych dat).
-				if(iPom == 0){
-					_ready = false;	// Prvni packet, protokol obsazen prijmem.
-
-					sData.eType = get_data_type(p_pckt_work);
-					state_machine_rx_prepare_buffers(p_pckt_work);	// Pripravim buffery.
-					BUSDBG("[GetDataType] FIRST PACKET PROCESSED RIGHT NOW:\n");
-					BUSDBG("[GetDataType] First pckt, eType=%d, myID=0x%03X, DestID=0x%03X, SrcID=0x%03X, dataLen=%dB.\n", sData.eType, *sItf.psMyShortID, get_pckt_dest_id(p_pckt_work), get_pckt_src_id(p_pckt_work), get_pckt_length(p_pckt_work));
-				}
-
-
-
-				// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
-				if (sData.lLastValidAckNum == (int16_t)(ulPcktCnt - 1)) {
-					ulPom = (uint32_t)(get_pckt_length(p_pckt_work) - (ulPcktCnt - 1)*PCKT_SIZE_DATA); // Spocitam si, kolik bytu v poslednim packetu je opravdu datovych.
-				}else{
-					ulPom = PCKT_SIZE_DATA;	// Datovy packet je plne obsazeny.
-				}
-
-				BUSDBG("[RX] Buffer free space = %d/%d (%dB).\n", sData.ulRxBuffSize - sData.ulRxDataCntr ,sData.ulRxBuffSize, ulPom);
-
-				// Zpusobi ulozeni aktualnich dat z packetu preteceni Rx bufferu? Ano..
-				if((sData.ulRxDataCntr + ulPom) > sData.ulRxBuffSize){
-					state_machine_rx_manage_buffers();
-				}
-
-				// Ulozim si cista data z packetu.
-				ucSomeDataReceived++;
-				state_machine_rx_save_pckt(p_pckt_work, ulPom);
-			}	// end for loop
-
-
-			// Smazu obsah aktualne zpracovaneho bufferu
-			p_pckt_buff_work->clear();
-
-			// Pripravim si pckt buffer na prijimani dalsich dat.
-			_bus->template sPckt.usRxAckEveryCntr = 0;	// Citac pckt Rx bufferu musi zacinat od 0.
-
-			// Pockam si, az se v ISR dokonci zapis jednoho pcktu.
-			while(_bus->template sPckt.NewBuffPtrISR->is_busy() == true);
-
-			// Prohodim pointer na buffer, ktery se pouziva v ISR.
-			if(_bus->template sPckt.NewBuffPtrISR == &_bus->template sPckt.NewBuff[0]) {
-				_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[1];
-			}else{
-				_bus->template sPckt.NewBuffPtrISR =  &_bus->template sPckt.NewBuff[0];
-			}
-
-
-			// Pokud v packetech nebyla data, koncim ve funkci.
-			if(ucSomeDataReceived == 0){
-				return;
-			}
-
-			// V pcktech data byla, poslu ACK, ze jsem data prijal (kdyz byl 1 z 3 data pcktu vadny, hold poslu ack jen na ty dva)
-			// Idelane se ACk posila pouze 1x za N pcktu.
-			create_ack_pckt(&pckt_tx, sData.sLastDataRxId, *(sItf.psMyShortID), (uint32_t)sData.lLastValidAckNum, TYPE_USER_DATA);
-			_bus->template	send_pckt(pckt_tx.all, PCKT_SIZE_ALL);
-			BUSDBG("[RX] ACK send (%d, %d)\n", sData.lLastValidAckNum, (uint16_t)(ulPcktCnt - 1));
-
-
-			// Spocitam, kolik DATOVYCH pcktu jeste budu prijimat. Pokud mene nez N, musim to ocekavat.
-			_bus->template sPckt.usAckEveryN  = ulPcktCnt - sData.lLastValidAckNum - 1;		// Kolik pcktu mi chybi prijimout.
-			if(_bus->template sPckt.usAckEveryN > PCKT_ACK_EVERY){
-				_bus->template sPckt.usAckEveryN = PCKT_ACK_EVERY;							// Prijimat budu max N pcktu.
-			}
-			BUSDBG("[RX] Budu sem dorucovat %d pcktu.\n", _bus->template sPckt.usAckEveryN);
-
-
-			// Po dokonceni prijmu vsech DATOVYCH packetu transakci zakoncim callbackem a reinitem promennych.
-			if(_bus->template sPckt.usAckEveryN == 0){
-				_ready = true;	// Prijmuto vse, jsem ready.
-				state_machine_rx_completed(1, sData.sLastDataRxId, sData.eType);
-				return;
-			}
-		}*/
-
-
-
-		/**********************************************************
-		 * ########    ##  ##
-		 *    ##        ####
-		 *    ##         ##
-		 *    ##        ####
-		 *    ##       ##  ##
-		 * State machine - odesilani packetu z MCU
-		 **********************************************************/
-		/*void inline state_machine_tx(void){
-			uint8_t 					ucTout, ucTout2;
-			BasePcktUnionTypeDef		new_tx_pckt;
-
-
-			for (uint8_t var = 0;  var < 3; var++) {
-				IO_BASE_LVL(iotxactiv->write(1);)
-				IO_BASE_LVL(iotxactiv->write(0);)
-			}
-
-
-			// Pokud vysilam, zacnu vykonavat prikazy.
-			if(_bus->template ucTxActive == 1){
-				for (uint8_t var = 0;  var < 4; var++) {
-					IO_BASE_LVL(iotxactiv->write(1);)
-					IO_BASE_LVL(iotxactiv->write(0);)
-				}
-
-
-				if (sData.uiTxPcktCntr == 0){
-					BUSDBG("-------\n[state_machine_tx] FIRST PACKET WILL BE SEND (%d):\n", _bus->template ucTxActive );
-				}
-
-				// Kontrola vyprseni timeoutu (na prijeti ACK k poslednimu odeslanemu pcktu), na ACK cekam max TIMEOUT_TX_REPEAT_DELAY
-				ucTout = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)) > (int32_t)TIMEOUT_TX_REPEAT_DELAY;
-				if(ucTout != 0){ // Timeout vyprsel? Ano..
-					BUSDBG("[TX] Vyprsel TIMEOUT na ACK, posledni zname ACK je %d.\n", sData.lLastValidAckNum );
-					//BUSDBG("[TX] TIMEOUT %d - %d >  %d, abs(%d), vysl=%d.\n", (int32_t)_tout->read_ms(),  (int32_t)_tout->lLastAck, (int32_t)TIMEOUT_TX_REPEAT_DELAY, abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lLastAck)), ucTout);
-					_bus->template sPckt.ucWaitForAck = 0;	// Reknu, ze chci zopakovat posledni vysilana data (nize me to pusti do znovu odeslani).
-					sData.uiTxPcktCntr = sData.lLastValidAckNum + 1 + sData.uiTxSubCntr; 		// +1, ptz chci opakovat pckt nasledujici po pcktu jehoz ACK jsem obdrzel.
-
-					// Opakovat to nebudu kontinualne, ale v davkach s periodou TIMEOUT_TX_REPEAT_PERIOD
-					ucTout2 = abs((int32_t)((int32_t)_tout->read_ms() - (int32_t)_tout->lResendTime)) > (int32_t)TIMEOUT_TX_REPEAT_PERIOD;
-					if(ucTout2 != 0){   // Chci vyslat packety znovu.
-						// Hodnota citace rika, ktery pckt se bude vysilat a po mnozstvi PCKT_ACK_EVERY se pocka zase TIMEOUT_TX_REPEAT_PERIOD.
-						// Vysilat budu pckt cislo <potvrzeno ACK> + ulSubCntr (vysilani s potvrzovanim kazdych N pcktu)
-						if(sData.uiTxSubCntr == PCKT_ACK_EVERY - 1){
-							_tout->lResendTime = _tout->read_ms();
-							sData.uiTxSubCntr = 0;
-						}else{
-							sData.uiTxSubCntr++;
-						}
-
-						// Pohlidam si pocet pokusu o opakovane vysilani PACKETU
-						if(sData.uiTxAttemptCntr > TIMEOUT_ATTEMPT_CNT - 2){
-							state_machine_tx_completed(0);	// Pri prekroceni ukoncim JEDEN pokus o vysilani.
-							BUSDBG("[TX] Toto byl posledni pokus o opakovane vyslani PACKETU.\n");
-
-
-							// Prekrocil jsem pocet POKUSU o cely prenos? Ne jen jednoho packetu.
-							if(_repeat_transfer < (REPEAT_TRANSFER - 1)){
-								uint32_t pom = _repeat_transfer + 1;	// Ulozim si ho bokem, ptz v send_data se vynuluje. Zaroven inkrementuju.
-								BUSDBG("[TX] Cely prenos na BASE vrtve selhal. Zacinam pokus c. %d/%d (bin=%d, data_len=%d, data_type=%d, ready=%d).\n\n\n", _repeat_transfer + 1, REPEAT_TRANSFER, sData.ucBinActive,  sData.ulTxDataLen, sData.eType, (uint32_t)_ready);
-
-								wait_ms(60);	// Pockam chvili
-								_ready = true;	// Vynutim, ze je protokol pripraveny vysilat, abych to mohl zopakovat cele.
-								if(sData.ucBinActive == 1){
-#if defined(TARGET_BYZANCE_YODAG2)
-									send_bin(sData.ulTxDataLen, sItf.usShortIdTx, sData.eType);
-#endif
-								}else{
-									send_data(sData.pucTxData, sData.ulTxDataLen, sItf.usShortIdTx, sData.eType);
-								}
-
-								// Obnovim citadlo opakovani.
-								_repeat_transfer = pom;
-							}else{
-								// Prenos selhal, dam to vedet vyse.
-								// Nedostal jsem vubec zadne ACK? Device je asi mrtvy (vracim true). Navim pridam jeho Short ID.
-
-								BUSDBG("[TX] volani tx failed odsud???\n\n");
-								sItf.core_callback_tx_failed.call(sData.eType, sData.lLastValidAckNum == -1 ? 1 : 0, sItf.usShortIdTx);
-							}
-						}
-						sData.uiTxAttemptCntr++;
-
-						IO_CLEAN(ioclean->write(1);)
-						IO_CLEAN(ioclean->write(0);)
-						IO_CLEAN(ioclean->write(1);)
-						IO_CLEAN(ioclean->write(0);)
-						clear_rx_pckt_buff();
-
-						BUSDBG("[TX] uiTxAttemptCntr %d/%d.\n", sData.uiTxAttemptCntr, TIMEOUT_ATTEMPT_CNT);
-					}else{
-						return;  // S opakovanym vysilanim pockam na uplynuti timeoutu.
-					}
-				}
-
-
-				// Pokud vysilam data z MCU, muzu vysilat jen iff necekam na provedeni ACK.
-				if(((_bus->template sPckt.ucWaitForAck == 0) ) && (sData.lLastValidAckNum < (int32_t)(get_pckt_cnt_all(sData.ulTxDataLen) - 1))){
-					//BUSDBG("[TX] Entered, AckWait=%d, %d/%d.\n", _bus->template sPckt.ucWaitForAck, _bus->template sPckt.usTxAckEveryCntr, _bus->template sPckt.usAckEveryN);
-
-
-				// Prenos binarky (jeji nacteni z FLASHky)
-#if defined(TARGET_BYZANCE_YODAG2)
-					if((sData.ucBinActive == 1)){
-						BUSDBG("BIN ted budu odesilat: uiTxPcktCntr=%d, send=%d/%dB, off=%dB\n", sData.uiTxPcktCntr, sData.uiTxPcktCntr*PCKT_SIZE_DATA, BIN_BLOCK_SIZE * sBin.uiBlockCntr , sData.ulBinOffset);
-
-						// Rozhodnu se, jestli data (co tedka budu posilat) uz prekroci velikost rozsah aktualniho BIN_BLOCK_SIZE
-						if(sData.uiTxPcktCntr >= (BIN_BLOCK_CONST * PCKT_ACK_EVERY * (sBin.uiBlockCntr))){
-							if(sBin.uiBlockCntr == sBin.uiBlockTotalCnt){
-								BUSDBG("BIN vsechny bloky odeslane.\n");
-							}
-							// Nacist nova a odecist presah z prvnich dat (spojit za sebe)
-							sData.ulBinOffset = BIN_BLOCK_SIZE * sBin.uiBlockCntr;	// Potrebuji nize, abych do CreatePckt nasypal spravna data (= offset adresy v ramce)
-							sBin.uiBlockCntr++;
-
-							BUSDBG("Offset=%d, BlockCntr=%d\n", sData.ulBinOffset, sBin.uiBlockCntr);
-
-							_extmem->read_data(EXTPART_BINARY, sData.ulBinOffset, (uint8_t *)sBin.pucBin, BIN_BLOCK_SIZE);
-							sData.pucTxData = sBin.pucBin;
-
-#ifdef PRTCLDBG_FW
-							BUSDBG("BIN Nacitam nova data (%dB):\n",  BIN_BLOCK_SIZE);
-							for(uint32_t i = 0; i < 10; i++){
-								BUSDBG("0x%02X, ", sData.pucTxData[i]);
-							}
-							BUSDBG("\n");
-
-#endif
-						}
-					}
-#endif
-
-					for (uint8_t var = 0;  var < 5; var++) {
-						IO_BASE_LVL(iotxactiv->write(1);)
-						IO_BASE_LVL(iotxactiv->write(0);)
-					}
-
-
-					// Odeslu dalsi packet
-					create_data_pckt(&new_tx_pckt, sItf.usShortIdTx, *(sItf.psMyShortID), &(sData.pucTxData[sData.uiTxPcktCntr * PCKT_SIZE_DATA - sData.ulBinOffset]), sData.ulTxDataLen, sData.uiTxPcktCntr, sData.eType);
-					_bus->template	send_pckt(new_tx_pckt.all, PCKT_SIZE_ALL);
-					sData.uiTxPcktCntr++;	// Posunu se o jeden pckt dal.
-					_bus->template sPckt.uiRxIDLast = sItf.usShortIdTx;
-
-
-					// Vyprsel timeout? Ano..
-					if(ucTout != 0){
-						_bus->template sPckt.ucRepeatTransfer = 1;
-						BUSDBG(" WaitForAck=%d, ucRepeatTransfer=%d\n", _bus->template sPckt.ucWaitForAck , _bus->template sPckt.ucRepeatTransfer);
-						return;
-					}
-
-					// Pokud uz jsem odeslal N packetu, budu cekat na vyrizeni ACK.
-					_bus->template sPckt.usTxAckEveryCntr++;	// Posunu se o jedno ACK
-					if(_bus->template sPckt.usTxAckEveryCntr == _bus->template sPckt.usAckEveryN){
-						_bus->template sPckt.ucWaitForAck = 1;
-					}
-
-
-					// Odeslal jsem posledni packet dat? Pripravim se na zpracovani psledniho ACK..
-					if((sData.uiTxPcktCntr) == get_pckt_cnt_all(sData.ulTxDataLen)){
-						_bus->template sPckt.ucWaitForAck = 1;
-						BUSDBG("[TX] Prave jsem odeslal posledni data pckt.\n");
-					}
-				}
-			}
-		}*/
 };
 
 
