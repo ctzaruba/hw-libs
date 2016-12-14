@@ -987,7 +987,7 @@ void ESP8266::thread_communication() {
 			// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
 			if((_timer_rx->read_ms()>10) && (rx_msg.size())){
 
-				WIFI_WARNING("ESP: budu zapisovat do bufferu %d znaku\n", rx_msg.size());
+				WIFI_TRACE("ESP: budu zapisovat do bufferu %d znaku\n", rx_msg.size());
 
 				// zahazuje kratke zpravy
 				if(rx_msg.size()<=8) {
@@ -999,7 +999,7 @@ void ESP8266::thread_communication() {
 					// parsuje zname zpravy
 					if((rx_msg.at(0)=='M') || (rx_msg.at(0)=='H') || (rx_msg.at(0)=='C') || (rx_msg.at(0)=='A')){
 
-						WIFI_WARNING("esp: prichozi data z ESP, delka = %d, socket = %c\n", rx_msg.size(), rx_msg.at(0));
+						WIFI_TRACE("esp: prichozi data z ESP, delka = %d, socket = %c\n", rx_msg.size(), rx_msg.at(0));
 
 						uint32_t i = 0;
 
@@ -1032,34 +1032,38 @@ void ESP8266::thread_communication() {
 
 						if(message.data.size()!=len_expected){
 
-							WIFI_ERROR("esp: >>>>>>>>>>>>>   communication: len_expected = %d, len_received = %d\n", len_expected, message.data.size());
+							WIFI_ERROR("esp: >>>>>>>>>>>>>   prislo mi neco rozbiteho; len_expected = %d, len_received = %d\n", len_expected, message.data.size());
 
 						} else if(crc_received!=crc_expected) {
 
-							WIFI_ERROR("esp: >>>>>>>>>>>>>    communication: crc_received = 0x%04X, crc_expected = 0x%04X\n", crc_received, crc_expected);
+							WIFI_ERROR("esp: >>>>>>>>>>>>>    prislo mi neco rozbiteho; crc_received = 0x%04X, crc_expected = 0x%04X\n", crc_received, crc_expected);
 
 						} else {
 
 							// prislo cokoliv jineho nez ACK - ulozim a poslu na to ACK
 							if(rx_msg.at(0)!=SOCKET_ACK){
 
-								WIFI_TRACE("esp: communication: pridavam data do bufferu\n");
-
-								_wifi_incomming->push_back(message);
-
+								// pokousim se poslat acknowledge
+								int rc = 0;
 								char buffer_ack[16];
 								sprintf(buffer_ack, "%d", counter_received);
+								rc = write_ll(SOCKET_ACK, buffer_ack, strlen(buffer_ack));
 
-								//WIFI_WARNING("esp: poslal jsem ack %s\n", buffer_ack);
-
-								write_ll(SOCKET_ACK, buffer_ack, strlen(buffer_ack));
+								if(rc == strlen(buffer_ack)){
+									WIFI_TRACE("esp: communication: podarilo se poslat ACK, pridavam prichozi data do bufferu\n");
+									_wifi_incomming->push_back(message);
+								} else {
+									WIFI_ERROR("esp: communication: NEpodarilo se poslat ACK, zahazuju prichozi zpravu\n");
+								}
 
 							// prisel ACK - vypisu
 							} else {
 								uint32_t tmp32 = 0;
 								tmp32 = atoi(message.data.c_str());
 
-								WIFI_WARNING("esp: prisel mi ack na zpravu %d\n", tmp32);
+								WIFI_TRACE("esp: prisel mi ack na zpravu %d\n", tmp32);
+
+								// pridam prichozi ACK do fronty acknowledgi, pak si to vyzvednu jinde
 								queue_ack.put(&tmp32);
 							}
 						}
@@ -1336,10 +1340,6 @@ int ESP8266::write(socket_t socket, string data){
 		return -3;
 	}
 
-	WIFI_TRACE("esp: posilam do wifiny %d znaku\n", data.size());
-
-	Thread::wait(10);
-
 	int rc = 0;
 	rc = write_ll(socket, (char*)data.c_str(), data.size());
 
@@ -1369,10 +1369,6 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
 		return -3;
 	}
 
-	WIFI_TRACE("esp: posilam do wifiny %d znaku\n", len);
-
-	Thread::wait(10);
-
 	int rc = 0;
 	rc = write_ll(socket, (char*)buffer, len);
 
@@ -1383,7 +1379,7 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
  * TODO: dokumentace
  * TODO: návratová hodnota
  */
-int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, uint32_t timeout){
+int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, int timeout){
 
 	//WIFI_TRACE("ESP: write_ll: snazim se odeslat len = %d\n", len);
 
@@ -1398,9 +1394,11 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, uint32_t time
 			WIFI_TRACE("ESP: write_ll: necekam\n");
 		}
 
-		Timer t_ack;
+		Timer _timer_ack;
 
 		uint32_t i = 0;
+
+		int totaltime = 0;
 
 		/*
 		 * STRUKTURA PACKETU
@@ -1414,84 +1412,117 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, uint32_t time
 		 * BYTE7 - MSGCNT LSB
 		 */
 
-		// posle do wifiny typ socketu
-		wifi.putc(socket);
-		// future
-		wifi.putc(0x00);
+		// pustim timer, ktery meri, jak rychle prisla odpoved
+		_timer_ack.start();
 
-		uint16_t crc = 0;
+		do{
 
-		for(i=0; i<len; i++){
-			crc^=buffer[i];
-		}
+			// posle do wifiny typ socketu
+			wifi.putc(socket);
+			// future
+			wifi.putc(0x00);
 
-		//WIFI_DEBUG("esp: odesilane CRC bude = 0x%04X\n", crc);
+			uint16_t crc = 0;
 
-		// CRC MSB
-		wifi.putc((uint8_t)(crc>>8)&0xFF);
-		// CRC LSB
-		wifi.putc((uint8_t)(crc&0xFF));
-
-		// LEN MSB
-		wifi.putc((uint8_t)(len>>8)&0xFF);
-		// LEN LSB
-		wifi.putc((uint8_t)(len&0xFF));
-
-		// MSGCNT MSB
-		wifi.putc((uint8_t)(_msg_counter>>8)&0xFF);
-		// MSGCNT LSB
-		wifi.putc((uint8_t)(_msg_counter&0xFF));
-
-		// posle do wifiny data
-		for(i=0; i<len; i++){
-			wifi.putc(buffer[i]);
-		}
-
-		t_ack.start();
-
-		// vyresetuje odesilaci timer
-		_timer_msg->reset();
-
-		if(socket==SOCKET_ACK){
-
-			// u ACK necekam potvrzeni
-			WIFI_WARNING("esp: odesilani: posilam ACK na zpravu %s\n", buffer);
-
-		} else {
-
-			WIFI_WARNING("esp: odesilani: posilam data s cislem %d\n", _msg_counter);
-			WIFI_INFO("esp: odesilani: cekam na potvrzeni\n");
-
-			// u dat čekám 100ms na odpověď
-			osEvent evt = queue_ack.get(100);
-			// prisel ACK
-			if (evt.status == osEventMessage) {
-			    uint32_t num;
-			    // TODO: jde to i bez memcpy
-			    memcpy(&num, (uint32_t*)(evt.value.p), 4);
-			    if(num == _msg_counter){
-			    	WIFI_INFO(">>> esp: odesilani: zprava %d byla potvrzena za %u ms\n", _msg_counter, t_ack.read_ms());
-			    } else {
-			    	WIFI_INFO(">>> esp: odesilani: zprava %d NEbyla potvrzena za %u ms (misto ni %u)\n", _msg_counter, t_ack.read_ms(), num);
-			    }
-
-			// neprisel ACK
-			} else {
-				WIFI_INFO("esp: odesilani: zprava %d timeout\n", _msg_counter);
+			for(i=0; i<len; i++){
+				crc^=buffer[i];
 			}
 
-			_msg_counter++;
-		}
+			//WIFI_DEBUG("esp: odesilane CRC bude = 0x%04X\n", crc);
+
+			// CRC MSB
+			wifi.putc((uint8_t)(crc>>8)&0xFF);
+			// CRC LSB
+			wifi.putc((uint8_t)(crc&0xFF));
+
+			// LEN MSB
+			wifi.putc((uint8_t)(len>>8)&0xFF);
+			// LEN LSB
+			wifi.putc((uint8_t)(len&0xFF));
+
+			// MSGCNT MSB
+			wifi.putc((uint8_t)(_msg_counter>>8)&0xFF);
+			// MSGCNT LSB
+			wifi.putc((uint8_t)(_msg_counter&0xFF));
+
+			// posle do wifiny data
+			for(i=0; i<len; i++){
+				wifi.putc(buffer[i]);
+			}
+
+			// vyresetuje globalni odesilaci timer, co meri rozestupy mezi odeslanyma zpravama
+			_timer_msg->reset();
+
+			// poslal jsem ACK a necekam na jeho potvrzeni
+			if(socket==SOCKET_ACK){
+
+				// funkce odemkne mutex a vrati delku ACK packetu
+				WIFI_TRACE("esp: odesilani: odeslal jsem ACK na zpravu %s a vracim %d\n", buffer, len);
+				mutex_outcomming_esp.unlock();
+				return len;
+
+			// poslal jsem nejake data a jeste budu cekat na jejich potvrzeni
+			} else {
+
+				WIFI_DEBUG("esp: odesilani: poslal jsem data s cislem %d, totaltime = %d\n", _msg_counter, totaltime);
+				//WIFI_INFO("esp: odesilani: cekam na potvrzeni\n");
+
+				// u dat čekám 100ms na odpověď
+				// todo: udělat čekani variabilni podle delky dat
+				osEvent evt = queue_ack.get(100);
+
+				// prišel ACK
+				if (evt.status == osEventMessage) {
+					uint32_t num;
+					// TODO: jde to i bez memcpy
+					memcpy(&num, (uint32_t*)(evt.value.p), 4);
+
+					// prislo potvrzeni stejne zpravy
+					if(num == _msg_counter){
+
+						WIFI_DEBUG(">>> esp: odesilani: zprava %d byla potvrzena za %u ms, totaltime = %d\n", _msg_counter, _timer_ack.read_ms(), totaltime);
+
+						_msg_counter++;
+
+						// odesilana zprava byla protistranou potvrzena
+						// odemykam mutex a vracim pocet odeslanych dat
+						mutex_outcomming_esp.unlock();
+						WIFI_TRACE("ESP: odeslani: probehlo, vracim %d, totaltime = %d\n", len, totaltime);
+						return len;
+
+					// přišlo potvrzení jiné zprávy
+					// cyklus se otoci posle zpravu znova, pokud ma cas
+					} else {
+
+						WIFI_WARNING(">>> esp: odesilani: zprava %d NEbyla potvrzena za %u ms (misto ni %u), totaltime = %d\n", _msg_counter, _timer_ack.read_ms(), num, totaltime);
+					}
+
+				// neprisel ACK v dobe kdy mel
+				// cyklus se otoci posle zpravu znova, pokud ma cas
+				} else {
+					WIFI_WARNING("esp: odesilani: zprava %d timeout, totaltime = %d\n", _msg_counter, totaltime);
+				}
+			}
+
+			// vypocitam si, jak dlouho zatim plni funkce pozadavek
+			totaltime+=_timer_ack.read_ms();
+
+			// vyresetuje lokalni timer, co meri, za jak dlouho od zacatku vysilani prisel ACK
+			_timer_ack.reset();
+
+		} while(totaltime<=timeout);
 
 		mutex_outcomming_esp.unlock();
 
-		WIFI_TRACE("ESP: odeslani: probehlo, vracim %d\n", len);
+		WIFI_ERROR("ESP: odeslani: neprobehlo protoze vyprsel cas, totaltime = %d, timeout = %d, vracim 0\n", totaltime, timeout);
 
-		return len;
+		return -1;
 
 	} else {
 
 		WIFI_WARNING("ESP: odeslani: NEPROBEHLO (%d znaku), zamkle vlakno\n", len);
+		// todo: co vracet, pokud je zamkle vlakno?
+		// 0 jakoze nic neodeslano, nebo nejake zaporne cislo?
 		return 0;
 	}
 
