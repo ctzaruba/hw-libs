@@ -97,6 +97,8 @@ char *buffer_rx_ptr;
 // prepinac mezi dvojitym buffererm
 int buffer_rx_selector = 0;
 
+// fronta acknowledge na odeslané zprávy
+Queue<uint32_t, 16> queue_ack;
 
 DigitalOut testpin(X01);
 
@@ -1054,8 +1056,11 @@ void ESP8266::thread_communication() {
 
 							// prisel ACK - vypisu
 							} else {
+								uint32_t tmp32 = 0;
+								tmp32 = atoi(message.data.c_str());
 
-								WIFI_WARNING("esp: prisel mi ack na zpravu %s\n", message.data.c_str());
+								WIFI_WARNING("esp: prisel mi ack na zpravu %d\n", tmp32);
+								queue_ack.put(&tmp32);
 							}
 						}
 					}
@@ -1378,19 +1383,22 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
  * TODO: dokumentace
  * TODO: návratová hodnota
  */
-int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
+int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, uint32_t timeout){
 
 	//WIFI_TRACE("ESP: write_ll: snazim se odeslat len = %d\n", len);
 
 	if(mutex_outcomming_esp.trylock()){
 
-		// pokud od odeslani posledni zpravy uplynulo mene nez
+		// pokud od odeslani posledni zpravy uplynulo mene nez ESP_OUTCOMMING_MSG_DELAY,
+		// tak si cekaci rutina dopocita cekani prave na ESP_OUTCOMMING_MSG_DELAY
 		if(_timer_msg->read_ms()<ESP_OUTCOMMING_MSG_DELAY){
 			WIFI_TRACE("ESP: write_ll: cekam jeste %d ms\n", ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
 			Thread::wait(ESP_OUTCOMMING_MSG_DELAY-_timer_msg->read_ms());
 		} else {
 			WIFI_TRACE("ESP: write_ll: necekam\n");
 		}
+
+		Timer t_ack;
 
 		uint32_t i = 0;
 
@@ -1439,13 +1447,39 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 			wifi.putc(buffer[i]);
 		}
 
+		t_ack.start();
+
 		// vyresetuje odesilaci timer
 		_timer_msg->reset();
 
 		if(socket==SOCKET_ACK){
+
+			// u ACK necekam potvrzeni
 			WIFI_WARNING("esp: odesilani: posilam ACK na zpravu %s\n", buffer);
+
 		} else {
+
 			WIFI_WARNING("esp: odesilani: posilam data s cislem %d\n", _msg_counter);
+			WIFI_INFO("esp: odesilani: cekam na potvrzeni\n");
+
+			// u dat čekám 100ms na odpověď
+			osEvent evt = queue_ack.get(100);
+			// prisel ACK
+			if (evt.status == osEventMessage) {
+			    uint32_t num;
+			    // TODO: jde to i bez memcpy
+			    memcpy(&num, (uint32_t*)(evt.value.p), 4);
+			    if(num == _msg_counter){
+			    	WIFI_INFO(">>> esp: odesilani: zprava %d byla potvrzena za %u ms\n", _msg_counter, t_ack.read_ms());
+			    } else {
+			    	WIFI_INFO(">>> esp: odesilani: zprava %d NEbyla potvrzena za %u ms (misto ni %u)\n", _msg_counter, t_ack.read_ms(), num);
+			    }
+
+			// neprisel ACK
+			} else {
+				WIFI_INFO("esp: odesilani: zprava %d timeout\n", _msg_counter);
+			}
+
 			_msg_counter++;
 		}
 

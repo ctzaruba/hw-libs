@@ -154,7 +154,7 @@ public:
    
 protected:
 
-	static int write_ll(socket_t socket, char* buffer, uint32_t len);
+	static int write_ll(socket_t socket, char* buffer, uint32_t len, uint32_t timeout = 1000);
 	static char command_read(char* buffer, uint32_t len, uint32_t timeout);
 
 	/*
