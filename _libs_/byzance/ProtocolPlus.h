@@ -383,6 +383,10 @@ public:
 		return enum_repeat_time;
 	}
 
+	void set_enum_repeat_time(uint32_t ii){
+		enum_repeat_time = ii;
+	}
+
 	void restart_enumeration(void){
 		enum_state = ENUM_STATE_STARTUP;
 	}
@@ -999,7 +1003,7 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 
 		EnumerationStructTypeDef		temp_enum_pckt;
 
-		if(dest_short_id == SHORT_ID_BROADCAST){
+		if((dest_short_id == SHORT_ID_BROADCAST) || (dest_short_id == SHORT_ID_DEV_DEF)){
 			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_REPEAT_BROADCAST;
 			need_ack = false;
 		}else{

@@ -386,10 +386,11 @@ class ProtocolBase {
 			_monitor_radio_cntr = cntr;
 		}
 
+		TransactionStructTypeDef 					*_transaction_struct = NULL;
 
 	protected:
 		T 											*_bus = NULL;
-		TransactionStructTypeDef 					*_transaction_struct = NULL;
+		// TransactionStructTypeDef 					*_transaction_struct = NULL;  // fixme vratit na protected
 		DeviceStateStructTypeDef 					*_my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
 		uint32_t									_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 

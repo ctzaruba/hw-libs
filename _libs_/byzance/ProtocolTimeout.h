@@ -29,7 +29,7 @@ public:
 		return last_received_time;
 	}
 	inline volatile bool expired_last_received_time(uint32_t value){
-		if((((int32_t)read_ms()) - ((int32_t)last_received_time)) > ((int32_t) value)){
+		if(abs(((int32_t)read_ms()) - ((int32_t)last_received_time)) > ((int32_t) value)){
 			return true;
 		}else{
 			return false;
@@ -47,7 +47,7 @@ public:
 		return last_my_received_data_time;
 	}
 	inline volatile bool expired_my_last_received_data_time(uint32_t value){
-		if((((int32_t)read_ms()) - ((int32_t)last_my_received_data_time)) > ((int32_t) value)){
+		if(abs(((int32_t)read_ms()) - ((int32_t)last_my_received_data_time)) > ((int32_t) value)){
 			return true;
 		}else{
 			return false;
@@ -65,7 +65,7 @@ public:
 		return last_my_received_ack_time;
 	}
 	inline volatile bool expired_my_last_received_ack_time(uint32_t value){
-		if((((int32_t)read_ms()) - ((int32_t)last_my_received_ack_time)) > ((int32_t) value)){
+		if(abs(((int32_t)read_ms()) - ((int32_t)last_my_received_ack_time)) > ((int32_t) value)){
 			return true;
 		}else{
 			return false;
@@ -84,7 +84,7 @@ public:
 		return last_clean_time;
 	}
 	inline volatile bool expired_last_clean_time(uint32_t value){
-		if((((int32_t)read_ms()) - ((int32_t)last_clean_time)) > ((int32_t) value)){
+		if(abs(((int32_t)read_ms()) - ((int32_t)last_clean_time)) > ((int32_t) value)){
 			return true;
 		}else{
 			return false;
@@ -103,7 +103,7 @@ public:
 		return last_received_time_with_ack;
 	}
 	inline volatile bool expired_last_received_time_with_ack(uint32_t value){
-		if((((int32_t)read_ms()) - ((int32_t)last_received_time_with_ack)) > ((int32_t) value)){
+		if(abs(((int32_t)read_ms()) - ((int32_t)last_received_time_with_ack)) > ((int32_t) value)){
 			return true;
 		}else{
 			return false;
