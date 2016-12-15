@@ -7,7 +7,7 @@
 #include "Sender.h"
 #include "ByzanceCore.h"
 #include "ByzanceWorker.h"
-#include "ByzanceDebug.h"
+//#include "ByzanceDebug.h"
 #include "ByzanceMacros.h"
 #include "support_functions.h"
 #include "ProtocolDefinitions.h"
