@@ -56,7 +56,7 @@ void WirelessPckt::attach_my_id(DeviceStateStructTypeDef * my_id){
  * @param uiLength	Delka odesilanych dat (v Bytech)
  */
 void WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
-	ByzanceLogger::debug("[WirelessPckt] adresa %p\n", _my_id->radio_address);
+	ByzanceLogger::debug("[WrlsTx] %p\n", _my_id->radio_address);
 	_nrf905->tx_packet(pcData, (uint32_t)uiLength, _my_id->radio_address);
 }
 

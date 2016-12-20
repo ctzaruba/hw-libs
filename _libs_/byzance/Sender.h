@@ -20,7 +20,7 @@
 #define		SENDER_TIMEOUT_LIMIT			(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
-#define		DEV_MAN_POWER_UP_TIME			(5000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
+#define		DEV_MAN_POWER_UP_TIME			(8000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
 
 
 #define 	RADIO_MONITOR_ATTEMPT			(10)
@@ -50,9 +50,11 @@ enum DEV_MAN_SUBSTATES : uint8_t{
 struct {
 	int32_t 					power_up_time;	// Cas od spusteni spravce zarizeni.
 	DEV_MAN_STATES				state;			// Stav sparvce zarizeni.
+	DEV_MAN_STATES				state_backup;	// Zaloha stavu na prechodnou dobu.
 
 	DEV_MAN_SUBSTATES			sub_state;		// Stav pro slozenou enumeraci bezdratu (beacon + vlastni enuemrace)
 	int16_t						enum_short_id;	// ID bezdratu, ktery budu enumerovat.
+	uint16_t					sub_state_cntr;	// Pocitadlo pokusu sub_state casti.
 } typedef DevManStructTypeDef;
 
 
@@ -87,6 +89,63 @@ struct {
 
 
 
+#define SENDER_DEBUGGING					1
+#define SENDER_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+
+
+#ifndef SENDER_DEBUGGING_LEVEL
+#define SENDER_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
+#endif
+
+#if SENDER_DEBUGGING
+	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define SENDER_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define SENDER_LOG(...);			{}
+	#endif
+
+	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define SENDER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define SENDER_ERROR(...);		{}
+	#endif
+
+	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define SENDER_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define SENDER_WARNING(...);		{}
+	#endif
+
+	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define SENDER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define SENDER_INFO(...);		{}
+	#endif
+
+	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define SENDER_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define SENDER_DEBUG(...);		{}
+	#endif
+
+	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define SENDER_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define SENDER_TRACE(...);		{}
+	#endif
+
+#else
+	#define SENDER_LOG(...);				{}
+	#define SENDER_ERROR(...);			{}
+	#define SENDER_WARNING(...);			{}
+	#define SENDER_INFO(...);			{}
+	#define SENDER_DEBUG(...);			{}
+	#define SENDER_TRACE(...);			{}
+#endif
+
+
+
+
 
 class SerialProtocol;
 class WirelessProtocol;
@@ -106,6 +165,7 @@ class Sender{
 
 		void 					run(void);
 
+		void 					force_enum_with_beacon(int16_t dest_short_id);
 		void 					force_enum(int16_t dest_short_id);
 		MqttBuffer_Err_TypeDef 	send_msg(message_struct * msg);
 
@@ -116,6 +176,7 @@ class Sender{
 		void					device_manager(void);
 		void 					beacon_tx_finished(void);
 		void					beacon_tx_failed(void);
+		void 					enum_tx_failed(void);
 		void 					ping_tx_finished(void);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)

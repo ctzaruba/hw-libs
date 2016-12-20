@@ -106,15 +106,62 @@ typedef struct {
 } DeviceStateStructTypeDef;
 
 
+#define PROT_BASE_DEBUGGING					1
+#define PROT_BASE_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 
-// Struktura pro prenos binarky
-/*typedef struct BinStruct{
-	uint8_t 	pucBin[BIN_BLOCK_SIZE];	// Prostor pro cas binarky
-	uint32_t	uiBinTotalSize;			// Celkova velikost binarky v B
-	uint32_t	uiBlockCntr;			// Citac poctu prenesenych bloku
-	uint32_t	uiBlockTotalCnt;		// Celkovy pocet bloku binarky
-}BinStructTypeDef;*/
+#ifndef PROT_BASE_DEBUGGING_LEVEL
+#define PROT_BASE_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
+#endif
+
+#if PROT_BASE_DEBUGGING
+	#if PROT_BASE_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define PROT_BASE_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define PROT_BASE_LOG(...);			{}
+	#endif
+
+	#if PROT_BASE_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define PROT_BASE_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define PROT_BASE_ERROR(...);		{}
+	#endif
+
+	#if PROT_BASE_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define PROT_BASE_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define PROT_BASE_WARNING(...);		{}
+	#endif
+
+	#if PROT_BASE_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define PROT_BASE_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define PROT_BASE_INFO(...);		{}
+	#endif
+
+	#if PROT_BASE_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define PROT_BASE_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define PROT_BASE_DEBUG(...);		{}
+	#endif
+
+	#if PROT_BASE_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define PROT_BASE_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define PROT_BASE_TRACE(...);		{}
+	#endif
+
+#else
+	#define PROT_BASE_LOG(...);				{}
+	#define PROT_BASE_ERROR(...);			{}
+	#define PROT_BASE_WARNING(...);			{}
+	#define PROT_BASE_INFO(...);			{}
+	#define PROT_BASE_DEBUG(...);			{}
+	#define PROT_BASE_TRACE(...);			{}
+#endif
+
+
+
 
 
 void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id);
@@ -164,6 +211,8 @@ class ProtocolBase {
 		 * Napojeni na HW rozhrani pro prijem/odesilani pcktu.
 		 */
 		void attach_bus(T *bus){
+			PROT_BASE_TRACE("[attach_bus]\n");
+
 			if(bus == NULL){
 				BUSDBG("[Base] attach_bus: NULL\n");
 			}
@@ -184,6 +233,8 @@ class ProtocolBase {
 		 * @param *ps_short_id 	Pointer na Short ID
 		 */
 		void attach_my_short_id(DeviceStateStructTypeDef * my_id){
+			PROT_BASE_TRACE("[attach_my_short_id]\n");
+
 			if(my_id == NULL){
 				BUSDBG("[Base] my_short_id: NULL\n");
 			}
@@ -191,29 +242,36 @@ class ProtocolBase {
 		}
 
 		void set_my_short_id(int16_t my_short_id){
+			//PROT_BASE_TRACE("[set_my_short_id]\n");
 			_my_id->my_short_id = my_short_id;								// Prirazeni meho vlastniho Short ID.
 		}
 		int16_t get_my_short_id(void){
+			PROT_BASE_TRACE("[get_my_short_id]\n");
 			return _my_id->my_short_id;
 		}
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 		void set_my_state(StateEnum_TypeDef my_state){
+			PROT_BASE_TRACE("[set_my_state]\n");
 			_my_id->state = my_state;								// Prirazeni noveho stavu zarizeni.
 		}
 		StateEnum_TypeDef get_my_state(void){
+			//PROT_BASE_TRACE("[get_my_state]\n");
 			return _my_id->state;
 		}
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		void set_my_radio_address(uint32_t address){
+			PROT_BASE_TRACE("[set_my_radio_address]\n");
 			_my_id->radio_address = address;
 		}
 		uint32_t get_my_radio_address(void){
+			//PROT_BASE_TRACE("[get_my_radio_address]\n");
 			return _my_id->radio_address;
 		}
 
 		uint32_t get_my_last_received_data_time(void){
+			//PROT_BASE_TRACE("[get_my_radio_address]\n");
 			return _bus->template get_timeout()->get_my_last_received_data_time();
 		}
 #endif
@@ -225,11 +283,13 @@ class ProtocolBase {
 		 * Funkce slouzici na provazani s jinou tridou, uzivatel by ji nemel pouzivat.
 		 */
 		ProtocolBasePcktBuff * get_working_buff(void){
+			PROT_BASE_TRACE("[get_working_buff]\n");
 			return _transaction_struct->pckt_buff_working;
 		}
 
 
 		void clear_pckt_buffers(void){
+			PROT_BASE_TRACE("[clear_pckt_buffers]\n");
 			if(_base_mutex.lock(50) == osOK){
 				_transaction_struct->pckt_buff_array[0].clear();	// Smaze pouze pcktovy buffer (cele pckty).
 				_transaction_struct->pckt_buff_array[1].clear();
@@ -243,6 +303,8 @@ class ProtocolBase {
 		 * Getter na pointer s prijatymi daty (uzivatelska funkce).
 		 */
 		uint8_t get_rx_data(PureRxDataStructTypeDef ** buff){
+			PROT_BASE_TRACE("[get_rx_data]\n");
+
 			if(_base_mutex.lock(50) == osOK){
 				// Pokud maji oba buffery data pripravena k vyzvednuti, vratim nejdrive ten starsi.
 				if((_transaction_struct->rx_data[0].picked_up == PICKED_UP_STATES_DATA_PREPARED) &&
@@ -301,6 +363,8 @@ class ProtocolBase {
 		 * Posle data na prvek site adresovany svym short id.
 		 */
 		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true){
+			PROT_BASE_TRACE("[Base] send_data\n");
+
 			if(_base_mutex.lock(50) == osOK){
 				if(data_len >= BASE_PCKT_MAX_DATA_LEN){
 					_base_mutex.unlock();
@@ -427,6 +491,8 @@ class ProtocolBase {
 		 * Nastavi na jeden ze dvou bufferu pro cista prijimana data.
 		 */
 		void set_rx_data_buff(uint8_t i){
+			PROT_BASE_TRACE("[set_rx_data_buff]\n");
+
 			if(_base_mutex.lock(50) == osOK){
 				switch(i){
 					case 0:
@@ -449,6 +515,8 @@ class ProtocolBase {
 		 * Aktualne pouzivana struktura.
 		 */
 		uint8_t get_rx_data_buff_activ(void){
+			PROT_BASE_TRACE("[BASE] get_rx_data_buff_activ\n");
+
 			if(_base_mutex.lock(50) == osOK){
 				if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[0]){
 					_base_mutex.unlock();
@@ -489,6 +557,8 @@ class ProtocolBase {
 		 * Vycisti aktualni pracovni buffer na prijata data (oznaci ho za prazdny).
 		 */
 		void clear_rx_data_buff_work(void){
+			PROT_BASE_TRACE("[BASE] clear_rx_data_buff_work (%d->0)\n", _transaction_struct->rx_data_work->data_buff_filled);
+
 			if(_base_mutex.lock(50) == osOK){
 				_transaction_struct->rx_data_work->data_buff_filled = 0;
 				_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;
@@ -498,11 +568,12 @@ class ProtocolBase {
 			}
 		}
 
-
 		/**
 		 * Prepise datovou cast packetu do Rx bufferu. Ktery buffer to je je dano hodnotou ve 'work' pointerech.
 		 */
 		void pick_up_pure_data(const BasePcktUnionTypeDef * pPckt, uint16_t real_data_len){
+			PROT_BASE_TRACE("[BASE] pick_up_pure_data\n");
+
 			if(_base_mutex.lock(50) == osOK){
 				if(_transaction_struct->rx_data_work == NULL){
 					BUSDBG_ALL("work=NULL\n");
@@ -762,7 +833,7 @@ class ProtocolBase {
 						_transaction_struct->rx_last_data_pckt_num	= -1;	// Reinit na vychozi hodnotu.
 
 						// Vyzvednu posledni data a predam je v callbacku
-						PureRxDataStructTypeDef * temp;
+						PureRxDataStructTypeDef * temp = NULL;
 						get_rx_data(&temp);
 						if(temp == NULL){
 							BUSDBG("[RX] addr=0x%08X, temp je null\n", temp);
