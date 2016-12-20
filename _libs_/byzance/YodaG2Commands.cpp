@@ -441,6 +441,28 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
+
+			StateEnum_TypeDef state;
+			if((DevList::get_state(&state, full_id) != DEVLIST_OK)){
+				ByzanceLogger::error("commands: get state failed (DevList err)\n");
+				DevList::print();
+				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+			}
+
+
+			// Mrtva zarizeni se ani nebudu pokouset deenumerovat, rovnou je smazu z pameti.
+			//if((state == DEV_STATE_DEAD)  || (state == DEV_STATE_TIMEOUT) || (state == DEV_STATE_ALIVE) || (state == DEV_STATE_UNKNOWN) || (state == DEV_STATE_ADD) || (state == DEV_STATE_REMOVE)){
+			if((state != DEV_STATE_ENUMERATED)  || (state != DEV_STATE_DISCONNECTED) ){
+				ByzanceLogger::log("commands: remove - dead device\n");
+				if(DevList::set_state(full_id, DEV_STATE_DISCONNECTED) != DEVLIST_OK){
+					ByzanceLogger::error("commands: set_state DEV_STATE_DISCONNECTED failed\n");
+					DevList::print();
+					return ERROR_CODE_COMMAND_REMOVE_FAILED;
+				}
+				return ERROR_CODE_OK;
+			}
+
+
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
 			if((DevList::set_state(full_id, DEV_STATE_REMOVE) != DEVLIST_OK)){
 				ByzanceLogger::error("commands: set state failed (DevList err)\n");
