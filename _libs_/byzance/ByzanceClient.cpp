@@ -49,7 +49,9 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceClient::_extmem		= extmem;
 
 	// nalepi do _client_id "yoda_XXXXX", kdy XXXX je full id
-	asprintf(&ByzanceClient::_client_id, "yoda_%s", full_id);
+	//asprintf(&ByzanceClient::_client_id, "yoda_%s", full_id);
+	ByzanceClient::_client_id = (char*)malloc(sizeof(CLIENT_PREFIX) + sizeof(full_id) + 1);
+	sprintf(ByzanceClient::_client_id, "%s%s", CLIENT_PREFIX, full_id);
 
 	_client_connected = false;
 	_client_subscribed = false;
@@ -520,9 +522,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	 * Subscribe to DIGITAL_IN subtopic
 	 */
 	static char *topic_digital;
-	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
-	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_digital, "%s/digital_in/+", ByzanceClient::_client_id);
+	topic_digital = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DIGITAL) + 1);
+	sprintf(topic_digital, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DIGITAL);
+
 	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_digital);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_digital, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -552,9 +554,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	 * Subscribe to ANALOG_IN subtopic
 	 */
 	static char *topic_analog;
-	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
-	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_analog, "%s/analog_in/+", ByzanceClient::_client_id);
+	topic_analog = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_ANALOG) + 1);
+	sprintf(topic_analog, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_ANALOG);
+
 	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_analog);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_analog, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -584,9 +586,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	 * Subscribe to MESSAGE_IN subtopic
 	 */
 	static char* topic_message;
-	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
-	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_message, "%s/message_in/+", ByzanceClient::_client_id);
+	topic_message = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_MESSAGE) + 1);
+	sprintf(topic_message, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_MESSAGE);
+
 	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_message);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_message, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -622,9 +624,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	 * Subscribe to COMMAND_IN subtopic
 	 */
 	static char* topic_command;
-	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
-	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_command, "%s/command_in/#", ByzanceClient::_client_id);
+	topic_command = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_COMMAND) + 1);
+	sprintf(topic_command, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_COMMAND);
+
 	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_command);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_command, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -654,9 +656,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	 * Subscribe to SETTINGS_IN subtopic
 	 */
 	static char* topic_settings;
-	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
-	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_settings, "%s/settings_in/+", ByzanceClient::_client_id);
+	topic_settings = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_SETTINGS) + 1);
+	sprintf(topic_settings, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_SETTINGS);
+
 	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_settings);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_settings, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -686,9 +688,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	 * Subscribe to INFO_IN subtopic
 	 */
 	static char* topic_info;
-	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
-	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_info, "%s/info_in/+", ByzanceClient::_client_id);
+	topic_info = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_INFO) + 1);
+	sprintf(topic_info, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_INFO);
+
 	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_info);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_info, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -718,9 +720,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	 * Subscribe to DEBUG_IN subtopic
 	 */
 	static char* topic_debug;
-	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
-	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_debug, "%s/debug_in/#", ByzanceClient::_client_id);
+	topic_debug = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEBUG) + 1);
+	sprintf(topic_debug, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEBUG);
+
 	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_debug);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_debug, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
@@ -750,9 +752,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	 * Subscribe to DEVICE_IN subtopic
 	 */
 	static char* topic_device;
-	// TODO: dynamicka alokace, kontrolovat navratovou hodnotu
-	// TODO: nebo jeste lepe - spocitat si, kolik znaku bude mit retezec po sprintf a vyrobit si pole presne o teto velikosti
-	asprintf(&topic_device, "%s/device_in/#", ByzanceClient::_client_id);
+	topic_device = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEVICE) + 1);
+	sprintf(topic_device, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEVICE);
+
 	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_device);
 	do{
 		rc = ByzanceClient::_client->subscribe(topic_device, MQTT::QOS1, &ByzanceClient::mqtt_packet_device);
