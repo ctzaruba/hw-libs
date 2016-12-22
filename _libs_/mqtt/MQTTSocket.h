@@ -161,7 +161,7 @@ public:
 			//  Number of received bytes on success, negative error code on failure
 			rc = mysock->recv((char*)buffer, len);
 
-			MQTTSOCKET_TRACE("recv vratil %d\n", rc);
+			MQTTSOCKET_TRACE("MQTTSocket: recv vratil %d\n", rc);
 
 			//if(rc<0) connected = 0;
 
