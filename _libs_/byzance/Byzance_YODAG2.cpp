@@ -172,17 +172,17 @@ Byzance_Err_TypeDef Byzance::connect() {
 		do{
 			BYZANCE_DEBUG("byzance: ethernet connecting\n");
 			rc = _eth->connect();
+			BYZANCE_DEBUG("byzance: connect probehl\n");
+			wait_ms(100);
 			if(rc){
 				BYZANCE_DEBUG("byzance: ethernet connect failed (err=%d)\n", rc);
-				do{
-					BYZANCE_DEBUG("byzance: ethernet disconnecting\n");
-					rc2 = _eth->disconnect();
-					if(rc2){
-						BYZANCE_DEBUG("byzance: ethernet disconnect failed (err=%d)\n", rc2);
-						wait_ms(100);
-					}
-					Byzance::_wd->service();		// Feed the dog.
-				} while (rc2);
+				BYZANCE_DEBUG("byzance: ethernet disconnecting\n");
+				rc2 = _eth->disconnect();
+				if(rc2){
+					BYZANCE_DEBUG("byzance: ethernet disconnect failed (err=%d)\n", rc2);
+					wait_ms(100);
+				}
+				Byzance::_wd->service();		// Feed the dog.
 		   }
 		} while(rc);
 
