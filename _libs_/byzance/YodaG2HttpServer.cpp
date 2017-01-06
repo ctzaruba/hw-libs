@@ -149,6 +149,7 @@ void YodaG2HttpServer::thread_http() {
 				if(!rc){
 					//SERVER_ERROR("http: ETH ma neco noveho\n");
 					//zdroj_pozadavku = 1;
+					Thread::wait(10);
 
 					rc = _http_socket->recv(_buffer, 1023);
 					//_buffer[rc] = 0x00; // terminacni nula na konec
@@ -164,7 +165,7 @@ void YodaG2HttpServer::thread_http() {
 						goto connection_wait;
 					}
 
-					Thread::wait(10);
+
 				}
 
 				/*
@@ -172,13 +173,15 @@ void YodaG2HttpServer::thread_http() {
 				 */
 			} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
 
+
+
 				if(_wifi->read(SOCKET_HTTP, wifidata)>0){
 					goto html_parse;
 				} else {
 					goto connection_wait;
 				}
 
-				Thread::wait(10);
+				//Thread::wait(10);
 			}
 		}
 

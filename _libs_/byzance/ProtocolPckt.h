@@ -64,7 +64,7 @@ bool 		get_pckt_need_ack(const BasePcktUnionTypeDef * pPckt);
 uint16_t 	get_pckt_length(const BasePcktUnionTypeDef * pPckt);
 int16_t 	get_pckt_cntr(const BasePcktUnionTypeDef * pPckt);
 int16_t 	get_pckt_hops(const BasePcktUnionTypeDef * pPckt);
-int16_t 	get_pckt_transaction_id(const BasePcktUnionTypeDef * pPckt);
+int16_t 	get_pckt_tid(const BasePcktUnionTypeDef * pPckt);
 
 
 uint16_t 	get_pckt_cnt_all(uint16_t ulLength);

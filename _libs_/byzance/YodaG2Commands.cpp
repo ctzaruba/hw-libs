@@ -452,8 +452,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// Mrtva zarizeni se ani nebudu pokouset deenumerovat, rovnou je smazu z pameti.
 			//if((state == DEV_STATE_DEAD)  || (state == DEV_STATE_TIMEOUT) || (state == DEV_STATE_ALIVE) || (state == DEV_STATE_UNKNOWN) || (state == DEV_STATE_ADD) || (state == DEV_STATE_REMOVE)){
-			if((state != DEV_STATE_ENUMERATED)  || (state != DEV_STATE_DISCONNECTED) ){
-				ByzanceLogger::log("commands: remove - dead device\n");
+			if((state != DEV_STATE_ENUMERATED) && (state != DEV_STATE_DISCONNECTED)){
+				ByzanceLogger::log("commands: remove - dead device - state = %d\n", state);
 				if(DevList::set_state(full_id, DEV_STATE_DISCONNECTED) != DEVLIST_OK){
 					ByzanceLogger::error("commands: set_state DEV_STATE_DISCONNECTED failed\n");
 					DevList::print();

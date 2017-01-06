@@ -780,7 +780,7 @@ DevList_TypeDef DevList::set_activity_cntr(const char *full_id, const unsigned c
 DevList_TypeDef DevList::set_activity_cntr_at_index(const uint16_t index, const unsigned char cntr){
 	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
 
-	ByzanceLogger::log("Set Act_cntr=%d, short_id=%d\n", cntr, index);
+	//ByzanceLogger::log("Set Act_cntr=%d, short_id=%d\n", cntr, index);
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -1199,6 +1199,44 @@ char DevList::remove_from_extmem(const char *full_id){
 }
 
 
+
+
+void DevList::print_state_list(StateEnum_TypeDef temp_state, char * string_state){
+	switch (temp_state) {
+		case DEV_STATE_UNKNOWN:
+			strcpy(string_state, "UNKNOWN");
+			break;
+		case DEV_STATE_DISCONNECTED:
+			strcpy(string_state, "DISCONNECTED");
+			break;
+		case DEV_STATE_ALIVE:
+			strcpy(string_state, "ALIVE");
+			break;
+		case DEV_STATE_ENUMERATED:
+			strcpy(string_state, "ENUMERATED");
+			break;
+		case DEV_STATE_TIMEOUT:
+			strcpy(string_state, "TIMEOUT");
+			break;
+		case DEV_STATE_DEAD:
+			strcpy(string_state, "DEAD");
+			break;
+		case DEV_STATE_REMOVE:
+			strcpy(string_state, "REMOVE");
+			break;
+		case DEV_STATE_ADD:
+			strcpy(string_state, "ADD");
+			break;
+		case DEV_STATE_ERROR:
+			strcpy(string_state, "ERROR");
+			break;
+		default:
+			break;
+	}
+}
+
+
+
 void DevList::print(void){
 
 #if DEVLIST_DEBUG_ENABLE
@@ -1221,7 +1259,7 @@ void DevList::print(void){
 		DevList::is_saved(&temp_saved, temp_short_id);
 		DevList::get_activity_cntr(&activity, temp_full_id_ptr);
 
-		switch (temp_state) {
+		/*switch (temp_state) {
 			case DEV_STATE_UNKNOWN:
 				strcpy(string_state, "UNKNOWN");
 				break;
@@ -1251,7 +1289,8 @@ void DevList::print(void){
 				break;
 			default:
 				break;
-		}
+		}*/
+		print_state_list(temp_state, string_state);
 
 		ByzanceLogger::log("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X), act_cntr=%d\n",
 				i,
@@ -1282,5 +1321,8 @@ void DevList::test_read_mem(void){
 #endif
 }
 
-
 #endif /* defined(TARGET_BYZANCE_YODAG2) */
+
+
+
+

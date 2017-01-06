@@ -113,7 +113,7 @@ void Sender::init(void){
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	_plus_rs485->plus_enum_force(SHORT_ID_BROADCAST);	// Vynutim si enumeraci zarizeni
+	//_plus_rs485->plus_enum_force(SHORT_ID_BROADCAST);	// Vynutim si enumeraci zarizeni
 	//_plus_nrf->plus_enum_force(SHORT_ID_BROADCAST);		// Vynutim si enumeraci zarizeni
 #endif
 
@@ -195,21 +195,23 @@ void Sender::run(void){
 			ready2 =  _plus_nrf->is_ready();
 #endif
 			k = 0;
-			if((ready1 == 0) || (ready2 == 0)){
+			//if((ready1 == 0) || (ready2 == 0)){
 				rpt++;
-				if(rpt > 3){
+				//if(rpt > 3){
+					SENDER("---------------------------------------\n");
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-					SENDER("RS485 is_ready()=%d\n",  _plus_rs485->is_ready());
+					SENDER("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
 					_plus_rs485->print_ready();
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-					SENDER("NRF905 is_ready()=%d\n",  _plus_nrf->is_ready());
+					SENDER("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
 					_plus_nrf->print_ready();
 #endif
-					}
-			}else{
+					SENDER("---------------------------------------\n");
+				//}
+			/*}else{
 				rpt = 0;
-			}
+			}*/
 		}
 		k++;
 #define ZKOMPILUJ_ME
@@ -242,6 +244,13 @@ void Sender::run(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 void Sender::force_enum_with_beacon(int16_t dest_short_id){
+	/*if(_plus_nrf->plus_state != PLUS_STATE_READY){
+		return 1;
+	}
+	plus_state = PLUS_STATE_BUSY_TX;
+	PROT_PLUS_ALL(">>> BUSY TX 2\n");*/
+
+
 	// Odstartovani slozene enuemracena bezdratu.
 	_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
 	_dev_man.enum_short_id = dest_short_id;
@@ -351,8 +360,46 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_
 
 
 #else
-StateEnum_TypeDef Sender::is_connected(void){
+StateEnum_TypeDef Sender::get_state(void){
 	return 	_my_id.state;
+}
+
+char * Sender::print_state(void){
+	static char string_state[25];
+
+	switch (_my_id.state) {
+		case DEV_STATE_UNKNOWN:
+			strcpy(string_state, "UNKNOWN");
+			break;
+		case DEV_STATE_DISCONNECTED:
+			strcpy(string_state, "DISCONNECTED");
+			break;
+		case DEV_STATE_ALIVE:
+			strcpy(string_state, "ALIVE");
+			break;
+		case DEV_STATE_ENUMERATED:
+			strcpy(string_state, "ENUMERATED");
+			break;
+		case DEV_STATE_TIMEOUT:
+			strcpy(string_state, "TIMEOUT");
+			break;
+		case DEV_STATE_DEAD:
+			strcpy(string_state, "DEAD");
+			break;
+		case DEV_STATE_REMOVE:
+			strcpy(string_state, "REMOVE");
+			break;
+		case DEV_STATE_ADD:
+			strcpy(string_state, "ADD");
+			break;
+		case DEV_STATE_ERROR:
+			strcpy(string_state, "ERROR");
+			break;
+		default:
+			break;
+	}
+
+	return string_state;
 }
 
 int16_t Sender::get_my_short_id(void){
@@ -397,7 +444,8 @@ int16_t Sender::get_my_short_id(void){
 				// Zakladni adresa je generovana podle MAC. Nemelo by se stat, ze budu mit dve duplicitni adresy.
 				uint64_t mac;
 				get_mac_address(&mac);
-				_my_id.radio_address = (uint32_t)(mac & (uint64_t)0xFFFFFFFF);	// Beru psodnich 32b
+				//_my_id.radio_address = (uint32_t)(mac & (uint64_t)0xFFFFFFFF);	// Beru psodnich 32b
+				_my_id.radio_address = (uint32_t)((mac ^ (uint64_t)RADIO_NRF_ADDRESS_SERVICE) + (rand() % 0xFFFF));	// Beru psodnich 32b
 				break;
 
 			case RADIO_MAN_SEARCHING:
@@ -637,7 +685,7 @@ void Sender::device_manager(void){
 				_dev_man.sub_state_cntr ++;
 
 				// Pcotam si pokusy, pri prekroceni prestanu.
-				if(_dev_man.sub_state_cntr > 50){
+				if(_dev_man.sub_state_cntr > 12){
 					_dev_man.sub_state = DEV_MAN_SUB_DISABLE;	// Substate cast uakazu.
 					_dev_man.state = _dev_man.state_backup;		// Obnovim hlavni state machine do puvodniho stavu.
 					SENDER_DEV_MAN("[DEV_MAN] A-Vycerpan pocet pokusu (%d).\n", _dev_man.sub_state_cntr);
@@ -680,8 +728,8 @@ void Sender::device_manager(void){
 
 
 
-
-	if((k % 1000) == 0){
+	// Device manager nejede casteji nez 1x za vterinu
+	if((k % 2500) == 0){
 		k = 0;
 		SENDER_DEV_MAN("[DEV_MAN] dev man state = %d\n", _dev_man.state);
 
@@ -705,11 +753,18 @@ void Sender::device_manager(void){
 				int16_t				short_id;
 				unsigned char		activity_cntr;
 				int32_t 			temp_time;
+				uint8_t				len, index, rand_temp;
 
 				// SENDER_DEV_MAN("---------------------\n");
 				temp_time = _sender_timer.read_ms();
-				for (uint16_t i = 0; i < DevList::_list->size(); i++) {
-					if(DevList::get_short_id_at_index(&short_id, i) != DEVLIST_OK){
+				len = DevList::_list->size();
+				rand_temp = rand() % len;
+
+				SENDER_DEV_MAN("---------------------- (%d/%d)\n", rand_temp, len);
+				for (uint16_t i = 0; i < len; i++) {
+					index = (rand_temp + i) % len;
+
+					if(DevList::get_short_id_at_index(&short_id, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
@@ -717,7 +772,7 @@ void Sender::device_manager(void){
 
 					// Nebudu enumerovat device, ktery pred chvili.
 					int32_t temp;
-					if(DevList::get_time_at_index(&temp, i) != DEVLIST_OK){
+					if(DevList::get_time_at_index(&temp, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n");
 						break;
 					}
@@ -728,12 +783,12 @@ void Sender::device_manager(void){
 						continue;
 					}
 					// Aktualizuju si cas.
-					DevList::set_time_at_index(i, _sender_timer.read_ms());
+					DevList::set_time_at_index(index, _sender_timer.read_ms());
 
 
 					// Kontrola a inkrementace hodnoty activity cntru.
 					activity_cntr = 0;
-					if(DevList::get_activity_cntr_at_index(&activity_cntr, i) != DEVLIST_OK){
+					if(DevList::get_activity_cntr_at_index(&activity_cntr, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n");
 						break;
 					}
@@ -747,12 +802,12 @@ void Sender::device_manager(void){
 					}
 
 
-					if(DevList::is_saved_at_index(&saved, i) != DEVLIST_OK){
+					if(DevList::is_saved_at_index(&saved, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
 
-					if(DevList::get_state_at_index(&state, i) != DEVLIST_OK){
+					if(DevList::get_state_at_index(&state, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
@@ -773,11 +828,11 @@ void Sender::device_manager(void){
 					// Ucel: Yoda poslal remove prikaz a Device by mel prestat komunikovat.
 					bool b = (!saved && ((state == DEV_STATE_REMOVE)|| (state == DEV_STATE_ALIVE)));
 
-					SENDER_DEV_MAN("[DEV_MAN] i=%d: a=%d, b=%d, act_cntr=%d\n", i, a, b, activity_cntr);
+					SENDER_DEV_MAN("[DEV_MAN] index=%d: a=%d, b=%d, act_cntr=%d\n", index, a, b, activity_cntr);
 					if(a || b){
 						// Je toto posledni pokus?
 						if(activity_cntr == (DEV_LIST_ACTIVITY_CNTR)){
-							if(DevList::set_state_at_index(i, DEV_STATE_DEAD) != DEVLIST_OK){
+							if(DevList::set_state_at_index(index, DEV_STATE_DEAD) != DEVLIST_OK){
 								SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 								break;
 							}
@@ -786,14 +841,14 @@ void Sender::device_manager(void){
 
 						// Inkrementuju activity cntr - ale jen zde u zarizeni, co splnuji podminky. O ostatni zarizeni se nestaram.
 						activity_cntr++;
-						if(DevList::set_activity_cntr_at_index(i, activity_cntr) != DEVLIST_OK){
+						if(DevList::set_activity_cntr_at_index(index, activity_cntr) != DEVLIST_OK){
 							SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 							break;
 						}
 
 
 						// Zjistim si navic interface zarizeni.
-						if(DevList::get_itf_at_index(&itf, i) != DEVLIST_OK){
+						if(DevList::get_itf_at_index(&itf, index) != DEVLIST_OK){
 							SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 							break;
 						}
@@ -802,10 +857,13 @@ void Sender::device_manager(void){
 						// Podle interface rozhodnu o tom, kam prikaz poslat. Kdyz se nevi, poslu na oba.
 						SENDER_DEV_MAN("[DEV_MAN] enum_force(): 0x%03X, itf=%d, state=%d.\n", short_id, itf, state);
 						if(itf == ITF_RS485){
+							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_RS485\n");
+
 							// Start enumerace na dratu.
 							_plus_rs485->plus_enum_force(short_id);
 						} else if(itf == ITF_NRF){
+							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_NRF\n");
 							// Odstartovani slozene enuemracena bezdratu.
 							/*_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
@@ -813,10 +871,12 @@ void Sender::device_manager(void){
 							_dev_man.sub_state_cntr = 0;*/
 							force_enum_with_beacon(short_id);
 						} else{
+							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_RS485 both\n");
 							// Start enumerace na dratu.
 							_plus_rs485->plus_enum_force(short_id);
 
+							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_NRF both\n");
 							// Odstartovani slozene enuemracena bezdratu.
 							/*_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
@@ -1222,7 +1282,8 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 #if defined(TARGET_BYZANCE_YODAG2)
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_new_device_found(char* param){
-	SENDER_TRACE("[Sender] new Dev found\n");
+	SENDER_TRACE("[Sender] [YODA]    >>> NEW DEVICE FOUND (%s).\n", param);
+
 	_byzance_callback_new_device_found.call(param);
 }
 

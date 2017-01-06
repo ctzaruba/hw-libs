@@ -52,6 +52,8 @@ typedef enum : unsigned char {
 } StateEnum_TypeDef;
 
 
+
+
 // ifdef musi byt az tu, protoze device potrebuji definice itf a state
 #if defined(TARGET_BYZANCE_YODAG2)
 
@@ -164,6 +166,7 @@ class DevList{
 		static uint32_t 			get_list_length_flash();	// docasna testovaci funkce, nepouzivat
 
 		static void 				clear_list();
+		static void 				print_state_list(StateEnum_TypeDef temp_state, char * string_state);
 		static void 				print(void);
 		static void 				test_read_mem(void);
 

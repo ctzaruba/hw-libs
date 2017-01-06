@@ -40,7 +40,7 @@ int16_t get_pckt_hops(const BasePcktUnionTypeDef * pPckt){
 	return (int16_t) pPckt->pckt.bHopsCntr;
 }
 
-int16_t get_pckt_transaction_id(const BasePcktUnionTypeDef * pPckt){
+int16_t get_pckt_tid(const BasePcktUnionTypeDef * pPckt){
 	return (int16_t) pPckt->pckt.bTransactionId;
 }
 

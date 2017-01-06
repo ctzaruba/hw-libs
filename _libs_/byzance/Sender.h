@@ -14,7 +14,7 @@
 #include "ProtocolPlus.h"
 #include "MqttBuffer.h"
 #include "ExtMem.h"
-
+#include "DevList.h"
 
 #define		MQTT_BUFF_ADD_REPEAT			(32)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
 #define		SENDER_TIMEOUT_LIMIT			(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
@@ -180,7 +180,8 @@ class Sender{
 		void 					ping_tx_finished(void);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-		StateEnum_TypeDef 		is_connected(void);
+		StateEnum_TypeDef 		get_state(void);
+		char * 					print_state(void);
 		int16_t 				get_my_short_id(void);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
