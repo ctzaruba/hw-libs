@@ -183,6 +183,8 @@ class ByzanceClient {
 	    static MqttBuffer *_buffer_device_incomming;
 	    static MqttBuffer *_buffer_device_outcomming;
 
+	    static char *_topics[10];
+
 		static int subscribe_all(uint32_t retry, uint32_t timeout);
 
 		/*

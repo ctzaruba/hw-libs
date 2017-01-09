@@ -10,6 +10,9 @@ int		 ByzanceClient::_broker_port;
 char	*ByzanceClient::_broker_username;
 char	*ByzanceClient::_broker_password;
 
+// pole pointeru na topicy, do kterych se budu subscribovat
+char	*ByzanceClient::_topics[10];
+
 ExtMem	*ByzanceClient::_extmem;
 
 bool ByzanceClient::_client_connected;
@@ -48,10 +51,30 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	ByzanceClient::_extmem		= extmem;
 
-	// nalepi do _client_id "yoda_XXXXX", kdy XXXX je full id
-	//asprintf(&ByzanceClient::_client_id, "yoda_%s", full_id);
+	// nalepi do _client_id prefix a fullid, napriklad yoda_004B00393533510B34353732
 	ByzanceClient::_client_id = (char*)malloc(strlen(CLIENT_PREFIX) + strlen(full_id) + 1);
 	sprintf(ByzanceClient::_client_id, "%s%s", CLIENT_PREFIX, full_id);
+
+	_topics[0] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DIGITAL) + 1);
+	sprintf(_topics[0], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DIGITAL);
+
+	_topics[1] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_ANALOG) + 1);
+	sprintf(_topics[1], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_ANALOG);
+
+	_topics[2] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_MESSAGE) + 1);
+	sprintf(_topics[2], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_MESSAGE);
+
+	_topics[3] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_COMMAND) + 1);
+	sprintf(_topics[3], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_COMMAND);
+
+	_topics[4] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_SETTINGS) + 1);
+	sprintf(_topics[4], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_SETTINGS);
+
+	_topics[5] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_INFO) + 1);
+	sprintf(_topics[5], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_INFO);
+
+	_topics[6] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEBUG) + 1);
+	sprintf(_topics[6], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEBUG);
 
 	_client_connected = false;
 	_client_subscribed = false;
@@ -518,45 +541,17 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	int rc = 0;
 	uint32_t send_attempt = 0;
 
-	/*
-	 * nové
-	 */
-	static char *topics[10];
-
-	topics[0] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DIGITAL) + 1);
-	sprintf(topics[0], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DIGITAL);
-
-	topics[1] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_ANALOG) + 1);
-	sprintf(topics[1], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_ANALOG);
-
-	topics[2] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_MESSAGE) + 1);
-	sprintf(topics[2], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_MESSAGE);
-
-	topics[3] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_COMMAND) + 1);
-	sprintf(topics[3], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_COMMAND);
-
-	topics[4] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_SETTINGS) + 1);
-	sprintf(topics[4], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_SETTINGS);
-
-	topics[5] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_INFO) + 1);
-	sprintf(topics[5], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_INFO);
-
-	topics[6] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEBUG) + 1);
-	sprintf(topics[6], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEBUG);
-
-	//int i = 0;
-
-	while(topics[cnt]!=NULL){
-		CLIENT_DEBUG("client: subscribe to topic %s\n", topics[cnt]);
+	while(_topics[cnt]!=NULL){
+		CLIENT_DEBUG("client: subscribe to topic %s\n", _topics[cnt]);
 		do{
-			rc = ByzanceClient::_client->subscribe(topics[cnt], MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
+			rc = ByzanceClient::_client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
 			if(rc){
-				CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topics[cnt], rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+				CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", _topics[cnt], rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
 				send_attempt++;
 
 				if(send_attempt>=retry){
-					CLIENT_TRACE("client: subscribe failed (%s)\n", topics[cnt]);
+					CLIENT_TRACE("client: subscribe failed (%s)\n", _topics[cnt]);
 
 					// vrati se zaporna hodnota pokusu, na kterem to ztroskotalo
 					// kladne hodnoty jsou "ok", zaporne jsou chybove
