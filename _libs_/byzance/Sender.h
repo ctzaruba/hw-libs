@@ -23,12 +23,14 @@
 #define		DEV_MAN_POWER_UP_TIME			(8000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
 
 
-#define 	RADIO_MONITOR_ATTEMPT			(10)
-#define 	RADIO_MONITOR_ADDRESSES			(64)
-#define 	RADIO_MONITOR_STEP_SIZE			(0xAA)
+#define 	RADIO_MAN_ATTEMPT				(10)
+#define 	RADIO_MAN_ADDRESSES				(64)
+#define 	RADIO_MAN_STEP_SIZE				(0xAA)
+#define		RADIO_MAN_BEACON_TX_PERIOD		((uint32_t)4000)
 
-#define		RADIO_MAN_BEACON_PING_PERIOD	((uint32_t)4000)		// S jakou paeridou se vysila stridave beacon a ping pckt.
-#define		RADIO_MAN_BEACON_PING_TIMEOUT	((uint32_t)30000)		// Po jake dobe dojde k preladeni na sedrvisni frekvenci bez prijmu pingu.
+#define		PING_MAN_TX_PERIOD				((uint32_t)4000)		// S jakou paeridou se vysila stridave beacon a ping pckt.
+#define		PING_MAN_RX_TIMEOUT				((uint32_t)32000)		// Po jake dobe dojde k preladeni na sedrvisni frekvenci bez prijmu pingu.
+
 
 
 // Stavy pro device manager.
@@ -49,7 +51,7 @@ enum DEV_MAN_SUBSTATES : uint8_t{
 
 struct {
 	int32_t 					power_up_time;	// Cas od spusteni spravce zarizeni.
-	DEV_MAN_STATES				state;			// Stav sparvce zarizeni.
+	DEV_MAN_STATES				state;			// Stav spravce zarizeni.
 	DEV_MAN_STATES				state_backup;	// Zaloha stavu na prechodnou dobu.
 
 	DEV_MAN_SUBSTATES			sub_state;		// Stav pro slozenou enumeraci bezdratu (beacon + vlastni enuemrace)
@@ -64,6 +66,7 @@ enum RADIO_MAN_STATES : uint8_t{
 	RADIO_MAN_POWER_UP = 0,
 	RADIO_MAN_SEARCHING,			// Faze hledani volne HW adresy pro vysilani.
 	RADIO_MAN_FOUND,				// Adresa nalezena, je potreba dat vedet device, kam se maji prepnout.
+	RADIO_MAN_FINISHED,				// vyber a prepnuti na novou adresu hotovo.
 	RADIO_MAN_SEND_BEACON,
 	RADIO_MAN_SEND_PING,
 	RADIO_MAN_NOTHING
@@ -77,15 +80,26 @@ struct {
 	uint8_t 					addr_cntr = 0;			// Pocitadlo projitych adres.
 	uint8_t 					send_cntr;				// Kolikrat jsem beacon vyslal.
 	RADIO_MAN_STATES			state;					// Stav radio manageru.
-	uint32_t 					addr_backup;				// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
-	int32_t						beacon_ping_timer;		// Casovani pro periodicke odesilani ping/beacon packetu.
+	uint32_t 					addr_backup;			// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
+	int32_t						last_beacon_tx_time;	// Casovani pro periodicke odesilani beacon packetu.
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	int32_t						last_beacon_time;		// Cas posledniho prijmu beaconu. Pro rizeni uvaznuti na adrese poslane v beaconech.
-	int32_t						last_ping_time;			// Cas posledniho prijmu beaconu.
+	int32_t						last_beacon_rx_time;		// Cas posledniho prijmu beaconu. Pro rizeni uvaznuti na adrese poslane v beaconech.
 	bool						new_beacon;				// Flag proto, jestli prisel novy beacon a jestli byl uz zpracovan.
 #endif
 } typedef RadioControlStructTypeDef;
+
+
+
+struct {
+#if defined(TARGET_BYZANCE_YODAG2)
+	int32_t						last_tx_time;			// Cas odeslani pingu.
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	int32_t						last_rx_time;			// Cas prijmu pingu.
+#endif
+}typedef PingManagerStructTypeDef;
+
 
 
 
@@ -169,11 +183,12 @@ class Sender{
 		void 					force_enum(int16_t dest_short_id);
 		MqttBuffer_Err_TypeDef 	send_msg(message_struct * msg);
 
+
 #if defined(TARGET_BYZANCE_YODAG2)
 		uint8_t 				send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type);
 		void 					exchange_id_force_start(void);
 		uint32_t 				get_update_status(int16_t * short_id, bool * failed);
-		void					device_manager(void);
+
 		void 					beacon_tx_finished(void);
 		void					beacon_tx_failed(void);
 		void 					enum_tx_failed(void);
@@ -183,10 +198,10 @@ class Sender{
 		StateEnum_TypeDef 		get_state(void);
 		char * 					print_state(void);
 		int16_t 				get_my_short_id(void);
+		void 					ping_rx_finished(uint32_t address, uint8_t index);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		void 					beacon_rx_finished(uint32_t address, uint8_t index);
-		void 					ping_rx_finished(uint32_t address, uint8_t index);
 #endif
 
 
@@ -268,6 +283,7 @@ class Sender{
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		RadioControlStructTypeDef					_radio_man;
 #endif
+		PingManagerStructTypeDef					_ping_man;
 
 
 		DeviceStateStructTypeDef					_my_id;
@@ -288,11 +304,12 @@ protected:
 
 
 
-
-		void radio_control_manager(void);
-		void buffer_processing(void);
-		void add_rx_msg_convertor(uint8_t * data, message_struct * msg);
-		void add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
+		void			device_manager(void);
+		void 			radio_control_manager(void);
+		void 			ping_manager(void);
+		void 			buffer_processing(void);
+		void 			add_rx_msg_convertor(uint8_t * data, message_struct * msg);
+		void 			add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
 };
 
 #endif /* BYZANCE_SENDER_H_ */

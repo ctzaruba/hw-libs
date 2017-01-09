@@ -96,6 +96,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_plus_rs485->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
  	_plus_rs485->attach_sender_callback_binary_transfered(this, &Sender::sender_callback_binary_transfered);
+ 	_plus_rs485->attach_sender_callback_ping_rx_finished(this, &Sender::ping_rx_finished);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	_plus_nrf->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
@@ -113,15 +114,20 @@ void Sender::init(void){
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	//_plus_rs485->plus_enum_force(SHORT_ID_BROADCAST);	// Vynutim si enumeraci zarizeni
+	//_plus_rs485->plus_enum_force(SHORT_ID_BROADCAST);		// Vynutim si enumeraci zarizeni
 	//_plus_nrf->plus_enum_force(SHORT_ID_BROADCAST);		// Vynutim si enumeraci zarizeni
+	_ping_man.last_tx_time = _sender_timer.read_ms();
 #endif
 
 
+#if defined(TARGET_BYZANCE_BUSKITG2)
+    _ping_man.last_rx_time = _sender_timer.read_ms();
+#endif
+
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	_radio_man.last_beacon_time = _sender_timer.read_ms();
-	_radio_man.last_ping_time = _radio_man.last_beacon_time;
+	_radio_man.last_beacon_rx_time = _sender_timer.read_ms();
 	_radio_man.new_beacon = false;
+	_ping_man.last_rx_time = _sender_timer.read_ms();
 #endif
 
 }
@@ -143,18 +149,15 @@ void Sender::run(void){
 	SENDER("Sender::run - _thread_sender_id %p\n", _thread_sender_id);
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	// ByzanceCore::_sender->_base_nrf->_protocol->set_monitor_radio_cntr(0);
-#endif
-
-
 	while(true){
-#if defined(TARGET_BYZANCE_YODAG2)
 		// Obsluha operaci nad DevListem
 		device_manager();
-#endif
+
 		// Rizeni vyberu HW adresy bezdratoveho cipu.
 		radio_control_manager();
+
+		// Odesilani a prijimani pingu.
+		ping_manager();
 
 		// Zpracovavam zpravy v bufferu a postupne predam k odeslani.
 		buffer_processing();
@@ -199,6 +202,8 @@ void Sender::run(void){
 				rpt++;
 				//if(rpt > 3){
 					SENDER("---------------------------------------\n");
+
+
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 					SENDER("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
 					_plus_rs485->print_ready();
@@ -421,11 +426,62 @@ int16_t Sender::get_my_short_id(void){
 
 
 	uint8_t Sender::send_ping(uint8_t index){
-		SENDER_TRACE("[Sender] send_ping\n");
-		_plus_nrf->send_yoda_send_service(_my_id.radio_address, index, PLUS_TYPE_PING);
+		uint8_t ret1, ret2;
+		SENDER_TRACE("[Sender] send_ping START\n");
+
+		ret1 = _plus_rs485->send_yoda_send_service(_my_id.radio_address, index, PLUS_TYPE_PING);
+		ret2 = _plus_nrf->send_yoda_send_service(_my_id.radio_address, index, PLUS_TYPE_PING);
+
+		SENDER_TRACE("[Sender] send_ping  END (ret1=%d, ret2=%d)\n", ret1, ret2);
+		if(ret1 != 0){
+			return ret1;
+		}
+		if(ret2 != 0){
+			return ret2;
+		}
 		return 0;
 	}
 #endif
+
+
+	void Sender::ping_manager(void){
+		int32_t temp = _sender_timer.read_ms();
+
+#if defined(TARGET_BYZANCE_YODAG2)
+		if (_radio_man.state == RADIO_MAN_FINISHED){
+			// Odesilam brodcast pingy z Yody.
+			if(timeout_expired(temp, _ping_man.last_tx_time, PING_MAN_TX_PERIOD)){
+				// Pokud se ping podaril oodeslat, aktualizuju cas.
+				if(send_ping() == 0){
+					_ping_man.last_tx_time = temp;	// Podarilo se, aktualizace casu.
+				}else{
+					_ping_man.last_tx_time += 500;	// Za 500ms to zkusim znova.
+				}
+			}
+		}
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+		// Kdyz dlouho nedosel ping, je Yoda asi mrtvy nebo Device mimo dosah signalu. Vratim se na service adresu.
+		// Kdyz jsem DEV_STATE_DISCONNECTED, ping pro me nic neznamena.
+		if(timeout_expired(temp, _ping_man.last_rx_time, PING_MAN_RX_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
+			SENDER("Sender::run - PING - timeout-> zpet na SERVICE ADDRESS (now=%d, var=%d)\n", temp, _ping_man.last_rx_time);
+
+			_ping_man.last_rx_time = temp;		// Ulozim si cas, abych sem neskocil hned znovu.
+			_my_id.state = DEV_STATE_DISCONNECTED;	// Ztratil jsem spojeni, aktualizuju svuj stav.
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+			_plus_nrf->restart_enumeration();
+#endif
+#if defined(TARGET_BYZANCE_BUSKITG2)
+			_plus_rs485->restart_enumeration();
+#endif
+		}
+#endif
+	}
+
 
 
 	void Sender::radio_control_manager(void){
@@ -450,9 +506,9 @@ int16_t Sender::get_my_short_id(void){
 
 			case RADIO_MAN_SEARCHING:
 				// Projizdim do maximalniho poctu adress - teoreticy by mela stacit prave jedna iterace.
-				if(_radio_man.addr_cntr < RADIO_MONITOR_ADDRESSES){
+				if(_radio_man.addr_cntr < RADIO_MAN_ADDRESSES){
 					// Kazdou adresu scanuju N casovych dilu.
-					if(_radio_man.scan_cntr < RADIO_MONITOR_ATTEMPT){
+					if(_radio_man.scan_cntr < RADIO_MAN_ATTEMPT){
 						if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 1000 * _radio_man.scan_cntr)){
 							SENDER("[%d]=%d\n", _radio_man.scan_cntr, _base_nrf->_protocol->get_monitor_radio_cntr());
 							_radio_man.scan_cntr++;
@@ -462,8 +518,8 @@ int16_t Sender::get_my_short_id(void){
 								SENDER("Sender::run - radio - prilis  aktivity na  adrese %p\n", (void*) _my_id.radio_address);
 
 								// Posunu se na dalsi adresu.
-								if(_radio_man.addr_cntr < RADIO_MONITOR_ADDRESSES){
-									_my_id.radio_address += (rand() % RADIO_MONITOR_STEP_SIZE);	// Nova adresu se generuje s nahodnym inkrementem.
+								if(_radio_man.addr_cntr < RADIO_MAN_ADDRESSES){
+									_my_id.radio_address += (rand() % RADIO_MAN_STEP_SIZE);	// Nova adresu se generuje s nahodnym inkrementem.
 								}
 								// Inkremenutuju pocitadlo projitych adres.
 								_radio_man.addr_cntr++;
@@ -481,7 +537,7 @@ int16_t Sender::get_my_short_id(void){
 					}else{
 						// Dobehl jsem az sem, byl splnen limit na prichozi pckty. Tuto adresu si necham.
 						SENDER("Sender::run - radio - vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, _base_nrf->_protocol->get_monitor_radio_cntr());
-						_radio_man.addr_cntr = RADIO_MONITOR_ADDRESSES;	// Ukoncim skenovani dalsich adres.
+						_radio_man.addr_cntr = RADIO_MAN_ADDRESSES;	// Ukoncim skenovani dalsich adres.
 						_radio_man.addr_backup = _my_id.radio_address;
 
 						// Ulozim si vybranou adresu a svoji odesilaci zmenim docasne na SERVICE (na ni beacon poslu)
@@ -508,33 +564,32 @@ int16_t Sender::get_my_short_id(void){
 				if(_radio_man.send_cntr == RADIO_NRF_BEACCON_CNTR){
 					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X - FINISHED\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
 
-					_radio_man.state = RADIO_MAN_SEND_BEACON;			// Radio manager dokoncil svou praci.
+					_radio_man.state = RADIO_MAN_FINISHED;				// Radio manager dokoncil svou praci.
 					_dev_man.power_up_time = _sender_timer.read_ms();	// Od teto chvili pocitam timeout pro zapoceti prace device manageru.
 				}
 				break;
 
 			// Obsluha periodickeho vysilani beaconu, strida se s pingem.
-			case RADIO_MAN_SEND_BEACON:
+			case RADIO_MAN_FINISHED:
 				temp = _sender_timer.read_ms();
-				if(timeout_expired(temp, _radio_man.beacon_ping_timer, RADIO_MAN_BEACON_PING_PERIOD) /*&&
-						(timeout_expired(temp, _plus_nrf->get_enum_repeat_time(), 100))*/){
-					send_beacon();
-					_radio_man.beacon_ping_timer = temp;		// Aktualizace casi.
-					_radio_man.state = RADIO_MAN_SEND_PING;		// Prechod do druhe vetve.
+				if(timeout_expired(temp, _radio_man.last_beacon_tx_time, RADIO_MAN_BEACON_TX_PERIOD)){
+					if(send_beacon() == 0){
+						_radio_man.last_beacon_tx_time = temp;		// Aktualizace casi.
+					}
 				}
 				break;
-
+/*
 			// Obsluha periodickeho vysilani pingu, strida se s beaconem.
 			case RADIO_MAN_SEND_PING:
+
 				temp = _sender_timer.read_ms();
-				if(timeout_expired(temp, _radio_man.beacon_ping_timer, RADIO_MAN_BEACON_PING_PERIOD)/*&&
-						(timeout_expired(temp, _plus_nrf->get_enum_repeat_time(), 100))*/){
+				if(timeout_expired(temp, _radio_man.beacon_ping_timer, RADIO_MAN_BEACON_PING_PERIOD)){
 					send_ping();
 					_radio_man.beacon_ping_timer = temp;		// Aktualizace casi.
 					_radio_man.state = RADIO_MAN_SEND_BEACON;	// Prechod do druhe vetve.
 				}
 				break;
-
+*/
 			default:
 				__NOP();
 		}
@@ -544,7 +599,7 @@ int16_t Sender::get_my_short_id(void){
 
 
 		// Kdyz dlouho nedosel ping, je Yoda asi mrtvy nebo Device mimo dosah signalu. Vratim se na service adresu.
-		if(timeout_expired(temp, _radio_man.last_ping_time, RADIO_MAN_BEACON_PING_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
+	/*	if(timeout_expired(temp, _radio_man.last_ping_time, RADIO_MAN_BEACON_PING_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
 			SENDER("Sender::run - PING - timeout-> zpet na SERVICE ADDRESS (now=%d, var=%d)\n", temp, _radio_man.last_ping_time);
 
 			_radio_man.last_ping_time = temp;		// Ulozim si cas, abych sem neskocil hned znovu.
@@ -553,7 +608,7 @@ int16_t Sender::get_my_short_id(void){
 			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
 			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
 			_plus_nrf->restart_enumeration();
-		}
+		}*/
 
 
 		// Neprisel novy beacon, neresim nic a koncim ve funkci.
@@ -565,14 +620,14 @@ int16_t Sender::get_my_short_id(void){
 		// POZOR: cas tiemoutu se modifikuje ve fci void Sender::sender_callback_connection_change(int16_t param)
 		if(!timeout_expired(temp, _plus_nrf->get_enum_repeat_time(), ID_REPEAT_PERIOD)){
 			SENDER("[BEACON] enuemrace, smazat - now=%d, enum_time=%d (beacon=%d)\n", temp, _plus_nrf->get_enum_repeat_time(), (uint32_t) _radio_man.new_beacon);
-			_radio_man.new_beacon = false;	// Beacon jsem zpracoval.
-			_radio_man.last_ping_time = temp;
+			_radio_man.new_beacon = false;		// Beacon jsem zpracoval.
+			_ping_man.last_rx_time = temp;		// Refresh ping timeoutu (abych nespadl do resetu enuemrace vlivem timeoutu pingu).
 			return;
 		}
 
-		// Mam novy beacon. Po zde definovane dobe se varim na servisni adrese(neuvaznu na servisni adrese).
-		if(timeout_expired(temp, _radio_man.last_beacon_time, ID_REPEAT_PERIOD * 2)){
-			SENDER("Sender::run - BEACON - timeout-> zpet na SERVICE ADDRESS - now=%d, time=%d (beacon=%d)\n", temp, _radio_man.last_beacon_time, (uint32_t) _radio_man.new_beacon);
+		// Mam novy beacon. Po zde definovane dobe se vratim na servisni adresu (neuvaznu na servisni adrese).
+		if(timeout_expired(temp, _radio_man.last_beacon_rx_time, ID_REPEAT_PERIOD * 2)){
+			SENDER("Sender::run - BEACON - timeout-> zpet na SERVICE ADDRESS - now=%d, time=%d (beacon=%d)\n", temp, _radio_man.last_beacon_rx_time, (uint32_t) _radio_man.new_beacon);
 			_radio_man.new_beacon = false;				// Beacon jsem zpracoval.
 			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
 			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
@@ -593,16 +648,17 @@ int16_t Sender::get_my_short_id(void){
 
 		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(address);	// Zmena prijimaci adresy.
 		_my_id.radio_address = address;									// Zmena vysilaci adresy.
-		_radio_man.last_beacon_time = _sender_timer.read_ms();			// Poznamenam si cas.
+		_radio_man.last_beacon_rx_time = _sender_timer.read_ms();		// Poznamenam si cas prijmu beaconu.
 		_radio_man.new_beacon = true;									// Flag, ze beacon dorazil.
 	}
+#endif
 
 	void Sender::ping_rx_finished(uint32_t address, uint8_t index){
 		SENDER_TRACE("[Sender] Rx Finished - ping\n");
-		_radio_man.last_ping_time = _sender_timer.read_ms();
-		PROT_PLUS_ALL("[PING] Dosel ping s adresou %p (%d), time=%d.\n", (void *) address, index, _radio_man.last_ping_time);
+		_ping_man.last_rx_time = _sender_timer.read_ms();
+		PROT_PLUS_ALL("[PING] Dosel ping s adresou %p (%d), time=%d.\n", (void *) address, index, _ping_man.last_rx_time);
 	}
-#endif
+
 
 
 
@@ -662,10 +718,11 @@ int16_t Sender::get_my_short_id(void){
 		SENDER_TRACE("[Sender] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
 
 	}
-
+#endif
 
 
 void Sender::device_manager(void){
+#if defined(TARGET_BYZANCE_YODAG2)
 	static uint32_t k = 0;
 	static int16_t nrf_short_id;
 	static uint32_t attampt_cntr = 0;
@@ -895,8 +952,9 @@ void Sender::device_manager(void){
 		}
 	}
 	k++;
-}
 #endif
+}
+
 
 void Sender::buffer_processing(void){
 	static uint32_t				buffer_filled = 0;
@@ -1299,7 +1357,7 @@ void Sender::sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN
 void Sender::sender_callback_connection_change(int16_t param){
 	SENDER_TRACE("[Sender] Connection_change\n");
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	_radio_man.last_ping_time = _sender_timer.read_ms();	// Cas me zajima i tady.
+	_ping_man.last_rx_time = _sender_timer.read_ms();	// Cas me zajima i tady.
 
 	// Muze se stat, ze prijmu beacon kratce po zakazani device (enuemraci obecne). Beacon se zpracovava natsavenim nove adresy, nebo ignoraci, pokud zacnu s enuemraci.
 	// Pokud ale dokoncim zakazaovaci enuemraci a pak prijmu beacon, jeste bude platny timeout z enuemrace a beacon es nezpracuje ignoraci a device zustane viset na nastavene adrese.

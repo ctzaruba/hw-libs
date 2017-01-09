@@ -256,11 +256,11 @@ protected:
 #else
 	Callback<void(int16_t)> 								_sender_callback_connection_change;
 	Callback<void(uint8_t, uint32_t)> 						_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
+	Callback<void(uint32_t, uint8_t)> 						_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	Callback<void(uint32_t, uint8_t)> 						_sender_callback_beacon_rx_finished;	// Callback po tom, co se dokoncilo prijem beaconu.
-	Callback<void(uint32_t, uint8_t)> 						_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
 #endif
 
 	/////////////////////////////////////////////////////
@@ -457,15 +457,12 @@ public:
 		// PROT_PLUS_TRACE("[PLUS] set_enum_repeat_time\n");
 		enum_repeat_time = ii;
 	}
+#endif
 
 	void restart_enumeration(void){
 		PROT_PLUS_TRACE("[PLUS] restart_enumeration\n");
 		enum_state = ENUM_STATE_STARTUP;
 	}
-
-
-#endif
-
 
 
 	// Attach funkce na callbacky nahoru do byzance tridy uz na vytridene udalosti, tj. udalosti zajimave z pohledu byzance tridy.
@@ -539,12 +536,13 @@ public:
 	void attach_sender_callback_beacon_rx_finished(Tloc *object, void (Tloc::*member)(uint32_t, uint8_t)) {
 		_sender_callback_beacon_rx_finished.attach(object, member);
 	}
+#endif
 
 	template<typename Tloc>
 	void attach_sender_callback_ping_rx_finished(Tloc *object, void (Tloc::*member)(uint32_t, uint8_t)) {
 		_sender_callback_ping_rx_finished.attach(object, member);
 	}
-#endif
+
 
 
 	// ###################################################################################################
@@ -867,7 +865,7 @@ public:
 
 	void plus_ping_callback_rx_finished(ServiceStructTypeDef * var){
 		PROT_PLUS_TRACE("[PLUS] Rx Finished - ping - %s\n", print_itf());
-#if defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		_sender_callback_ping_rx_finished.call(var->item.address, var->item.index);
 #endif
 		plus_state = PLUS_STATE_READY;
@@ -1375,6 +1373,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			}else {
 				PROT_PLUS_ENUM("[ENUM][YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%0X, %s\n", (char *)enum_data.full_id, (int16_t)enum_data.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;		// Enumerace povolena.
+				enum_state = ENUM_STATE_PROGRESS;
 			}
 
 			// Pripravim si pckt pro odeslani zpatky
