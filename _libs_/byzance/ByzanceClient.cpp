@@ -50,7 +50,7 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	// nalepi do _client_id "yoda_XXXXX", kdy XXXX je full id
 	//asprintf(&ByzanceClient::_client_id, "yoda_%s", full_id);
-	ByzanceClient::_client_id = (char*)malloc(sizeof(CLIENT_PREFIX) + sizeof(full_id) + 1);
+	ByzanceClient::_client_id = (char*)malloc(strlen(CLIENT_PREFIX) + strlen(full_id) + 1);
 	sprintf(ByzanceClient::_client_id, "%s%s", CLIENT_PREFIX, full_id);
 
 	_client_connected = false;
@@ -514,273 +514,70 @@ void ByzanceClient::thread_connection() {
 // return positive - number of subscribed topics
 int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 
-	int succesfull = 0;
+	int cnt = 0;
 	int rc = 0;
 	uint32_t send_attempt = 0;
 
-	 /*
-	 * Subscribe to DIGITAL_IN subtopic
+	/*
+	 * nové
 	 */
-	static char *topic_digital;
-	topic_digital = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DIGITAL) + 1);
-	sprintf(topic_digital, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DIGITAL);
+	static char *topics[10];
 
-	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_digital);
-	do{
-		rc = ByzanceClient::_client->subscribe(topic_digital, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
-		if(rc){
-			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_digital, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+	topics[0] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DIGITAL) + 1);
+	sprintf(topics[0], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DIGITAL);
 
-			send_attempt++;
+	topics[1] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_ANALOG) + 1);
+	sprintf(topics[1], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_ANALOG);
 
-			if(send_attempt>=retry){
-				CLIENT_TRACE("client: subscribe failed (%s)\n", topic_digital);
-				return -1;
+	topics[2] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_MESSAGE) + 1);
+	sprintf(topics[2], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_MESSAGE);
+
+	topics[3] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_COMMAND) + 1);
+	sprintf(topics[3], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_COMMAND);
+
+	topics[4] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_SETTINGS) + 1);
+	sprintf(topics[4], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_SETTINGS);
+
+	topics[5] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_INFO) + 1);
+	sprintf(topics[5], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_INFO);
+
+	topics[6] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEBUG) + 1);
+	sprintf(topics[6], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEBUG);
+
+	//int i = 0;
+
+	while(topics[cnt]!=NULL){
+		CLIENT_DEBUG("client: subscribe to topic %s\n", topics[cnt]);
+		do{
+			rc = ByzanceClient::_client->subscribe(topics[cnt], MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
+			if(rc){
+				CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topics[cnt], rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
+
+				send_attempt++;
+
+				if(send_attempt>=retry){
+					CLIENT_TRACE("client: subscribe failed (%s)\n", topics[cnt]);
+
+					// vrati se zaporna hodnota pokusu, na kterem to ztroskotalo
+					// kladne hodnoty jsou "ok", zaporne jsou chybove
+					return -cnt;
+				}
+
+				Thread::wait(timeout);
+
+			} else {
+				send_attempt = 0;
 			}
 
-			Thread::wait(timeout);
+			Thread::wait(1);
 
-		} else {
-			send_attempt = 0;
-		}
+		} while(rc);
 
-		Thread::wait(1);
+		cnt++;
 
-	} while(rc);
+	}
 
-	succesfull++;
-
-	/*
-	 * Subscribe to ANALOG_IN subtopic
-	 */
-	static char *topic_analog;
-	topic_analog = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_ANALOG) + 1);
-	sprintf(topic_analog, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_ANALOG);
-
-	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_analog);
-	do{
-		rc = ByzanceClient::_client->subscribe(topic_analog, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
-		if(rc){
-			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_analog, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
-
-			send_attempt++;
-
-			if(send_attempt>=retry){
-				CLIENT_TRACE("client: subscribe failed (%s)\n", topic_analog);
-				return -2;
-			}
-
-			Thread::wait(timeout);
-
-		} else {
-			send_attempt = 0;
-		}
-
-		Thread::wait(1);
-
-	} while(rc);
-
-	succesfull++;
-
-	/*
-	 * Subscribe to MESSAGE_IN subtopic
-	 */
-	static char* topic_message;
-	topic_message = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_MESSAGE) + 1);
-	sprintf(topic_message, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_MESSAGE);
-
-	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_message);
-	do{
-		rc = ByzanceClient::_client->subscribe(topic_message, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
-		if(rc){
-			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_message, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
-
-			send_attempt++;
-
-			if(send_attempt>=retry){
-				CLIENT_TRACE("client: subscribe failed (%s)\n", topic_message);
-				return -3;
-			}
-
-			Thread::wait(timeout);
-
-		} else {
-			send_attempt = 0;
-		}
-
-		Thread::wait(1);
-	} while(rc);
-
-	succesfull++;
-
-	/*
-	 * Používají se topicy command_in a command_out.
-	 * Pokud do nějakého topicu něco pošlu a jsem do něho subscribovaný, tak mi to dojde zpátky.
-	 * To úplně nechci, proto se subscribuju jenom do topicu command_in (z pohledu yody)
-	 * a topic command_out nesubscribuju a v příslušném místě tam jenom nasypu odpověď.
-	 */
-
-	/*
-	 * Subscribe to COMMAND_IN subtopic
-	 */
-	static char* topic_command;
-	topic_command = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_COMMAND) + 1);
-	sprintf(topic_command, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_COMMAND);
-
-	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_command);
-	do{
-		rc = ByzanceClient::_client->subscribe(topic_command, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
-		if(rc){
-			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_command, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
-
-			send_attempt++;
-
-			if(send_attempt>=retry){
-				CLIENT_TRACE("client: subscribe failed (%s)\n", topic_command);
-				return -4;
-			}
-
-			Thread::wait(timeout);
-
-		} else {
-			send_attempt = 0;
-		}
-
-		Thread::wait(1);
-
-	} while(rc);
-
-	succesfull++;
-
-	/*
-	 * Subscribe to SETTINGS_IN subtopic
-	 */
-	static char* topic_settings;
-	topic_settings = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_SETTINGS) + 1);
-	sprintf(topic_settings, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_SETTINGS);
-
-	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_settings);
-	do{
-		rc = ByzanceClient::_client->subscribe(topic_settings, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
-		if(rc){
-			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_settings, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
-
-			send_attempt++;
-
-			if(send_attempt>=retry){
-				CLIENT_TRACE("client: subscribe failed (%s)\n", topic_settings);
-				return -5;
-			}
-
-			Thread::wait(timeout);
-
-		} else {
-			send_attempt = 0;
-		}
-
-		Thread::wait(1);
-
-	} while(rc);
-
-	succesfull++;
-
-	/*
-	 * Subscribe to INFO_IN subtopic
-	 */
-	static char* topic_info;
-	topic_info = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_INFO) + 1);
-	sprintf(topic_info, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_INFO);
-
-	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_info);
-	do{
-		rc = ByzanceClient::_client->subscribe(topic_info, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
-		if(rc){
-			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_info, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
-
-			send_attempt++;
-
-			if(send_attempt>=retry){
-				CLIENT_TRACE("client: subscribe failed (%s)\n", topic_info);
-				return -6;
-			}
-
-			Thread::wait(timeout);
-
-		} else {
-			send_attempt = 0;
-		}
-
-		Thread::wait(1);
-
-	} while(rc);
-
-	succesfull++;
-
-	/*
-	 * Subscribe to DEBUG_IN subtopic
-	 */
-	static char* topic_debug;
-	topic_debug = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEBUG) + 1);
-	sprintf(topic_debug, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEBUG);
-
-	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_debug);
-	do{
-		rc = ByzanceClient::_client->subscribe(topic_debug, MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
-		if(rc){
-			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_debug, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
-
-			send_attempt++;
-
-			if(send_attempt>=retry){
-				CLIENT_TRACE("client: subscribe failed (%s)\n", topic_debug);
-				return -7;
-			}
-
-			Thread::wait(timeout);
-
-		} else {
-			send_attempt = 0;
-		}
-
-		Thread::wait(1);
-
-	} while(rc);
-
-	succesfull++;
-
-	/*
-	 * Subscribe to DEVICE_IN subtopic
-	 */
-	static char* topic_device;
-	topic_device = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEVICE) + 1);
-	sprintf(topic_device, "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEVICE);
-
-	CLIENT_DEBUG("client: subscribe to topic %s\n", topic_device);
-	do{
-		rc = ByzanceClient::_client->subscribe(topic_device, MQTT::QOS1, &ByzanceClient::mqtt_packet_device);
-		if(rc){
-			CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", topic_device, rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
-
-			send_attempt++;
-
-			if(send_attempt>=retry){
-				CLIENT_TRACE("client: subscribe failed (%s)\n", topic_device);
-				return -8;
-			}
-
-			Thread::wait(timeout);
-
-		} else {
-			send_attempt = 0;
-		}
-
-		Thread::wait(1);
-
-	} while(rc);
-
-	succesfull++;
-
-	return succesfull;
+	return cnt;
 
 }
 
