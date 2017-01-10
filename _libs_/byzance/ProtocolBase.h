@@ -104,6 +104,7 @@ typedef struct {
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	   StateEnum_TypeDef	state;			// Komunikacni stav zarizeni.
+	   uint64_t				yoda_hash;		// Hash Yody, ke kteremu device patri.
 #endif
 } DeviceStateStructTypeDef;
 
@@ -260,6 +261,15 @@ class ProtocolBase {
 		StateEnum_TypeDef get_my_state(void){
 			//PROT_BASE_TRACE("[get_my_state]\n");
 			return _my_id->state;
+		}
+
+		void set_yoda_hash(uint64_t hash){
+			PROT_BASE_TRACE("[set_yoda_hash]\n");
+			_my_id->yoda_hash = hash;								// Prirazeni nove hodnoty.
+		}
+		uint64_t get_yoda_hash(void){
+			//PROT_BASE_TRACE("[get_my_state]\n");
+			return _my_id->yoda_hash;
 		}
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)

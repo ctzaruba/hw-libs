@@ -40,6 +40,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
 	_my_id.state = DEV_STATE_UNKNOWN;
+	_my_id.yoda_hash = 0;
 	_bus_de = new DigitalIn(PB_7);	// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 	BYZANCE_UNUSED_ARG(ext_mem);
 
@@ -52,6 +53,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
 	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 	_my_id.state = DEV_STATE_UNKNOWN;
+	_my_id.yoda_hash = 0;
 	BYZANCE_UNUSED_ARG(ext_mem);
 
 	// 16 MHz XTAL / 4 -> 4 MHz clock
@@ -109,7 +111,6 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 
 void Sender::init(void){
-
 	_thread_sender = new Thread(osPriorityHigh, 3072);
 	_thread_sender->start(this, &Sender::run);
 
@@ -129,7 +130,6 @@ void Sender::init(void){
 	_radio_man.new_beacon = false;
 	_ping_man.last_rx_time = _sender_timer.read_ms();
 #endif
-
 }
 
 
@@ -147,6 +147,7 @@ void Sender::run(void){
 	// Zjistim a ulozim si cislo tohoto threadu.
 	_thread_sender_id = osThreadGetId();
 	SENDER("Sender::run - _thread_sender_id %p\n", _thread_sender_id);
+
 
 
 	while(true){
@@ -191,6 +192,8 @@ void Sender::run(void){
 	   static  bool ready1, ready2;
 
 		if((k % 3000) == 0){
+
+
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 			ready1 =  _plus_rs485->is_ready();
 #endif
@@ -415,13 +418,14 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t Sender::send_beacon(uint8_t index){
+		SENDER_TRACE("--------------------\n");
 		SENDER_TRACE("[Sender] send_beacon\n");
 
 		// Svoji odesilaci docasne odlozim doi promenne a nastavim se na SERVICE (na ni beacon poslu). Svoji Rx adresu nemenim, beacon jede bez ACK.
 		_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 
 		// Do payloadu vlozim adresu, na ktere se chci nove bavit a odeslu to.
-		return _plus_nrf->send_yoda_send_service(_radio_man.addr_backup , index, PLUS_TYPE_BEACON);
+		return _plus_nrf->send_yoda_send_service(_radio_man.addr_backup, index, PLUS_TYPE_BEACON);
 	}
 
 
@@ -467,8 +471,12 @@ int16_t Sender::get_my_short_id(void){
 		if(timeout_expired(temp, _ping_man.last_rx_time, PING_MAN_RX_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
 			SENDER("Sender::run - PING - timeout-> zpet na SERVICE ADDRESS (now=%d, var=%d)\n", temp, _ping_man.last_rx_time);
 
-			_ping_man.last_rx_time = temp;		// Ulozim si cas, abych sem neskocil hned znovu.
-			_my_id.state = DEV_STATE_DISCONNECTED;	// Ztratil jsem spojeni, aktualizuju svuj stav.
+			_ping_man.last_rx_time = temp;			// Ulozim si cas, abych sem neskocil hned znovu.
+
+			// Kdyz jsem pred enuemraci, nemenim stav na disconnected.
+			if(_my_id.state != DEV_STATE_UNKNOWN){
+				_my_id.state = DEV_STATE_DISCONNECTED;	// Ztratil jsem spojeni, aktualizuju svuj stav.
+			}
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
@@ -575,6 +583,8 @@ int16_t Sender::get_my_short_id(void){
 				if(timeout_expired(temp, _radio_man.last_beacon_tx_time, RADIO_MAN_BEACON_TX_PERIOD)){
 					if(send_beacon() == 0){
 						_radio_man.last_beacon_tx_time = temp;		// Aktualizace casi.
+					}else{
+						_radio_man.last_beacon_tx_time += 500;	// Za 500ms to zkusim znova.
 					}
 				}
 				break;
@@ -653,11 +663,14 @@ int16_t Sender::get_my_short_id(void){
 	}
 #endif
 
+
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	void Sender::ping_rx_finished(uint32_t address, uint8_t index){
 		SENDER_TRACE("[Sender] Rx Finished - ping\n");
 		_ping_man.last_rx_time = _sender_timer.read_ms();
 		PROT_PLUS_ALL("[PING] Dosel ping s adresou %p (%d), time=%d.\n", (void *) address, index, _ping_man.last_rx_time);
 	}
+#endif
 
 
 
@@ -786,7 +799,7 @@ void Sender::device_manager(void){
 
 
 	// Device manager nejede casteji nez 1x za vterinu
-	if((k % 2500) == 0){
+	if((k % 1500) == 0){
 		k = 0;
 		SENDER_DEV_MAN("[DEV_MAN] dev man state = %d\n", _dev_man.state);
 
@@ -821,11 +834,11 @@ void Sender::device_manager(void){
 				for (uint16_t i = 0; i < len; i++) {
 					index = (rand_temp + i) % len;
 
+					// Njadu si prislusne ID, ale porad pristupuju pres index (Device muze mit NEjedinecne default ID).
 					if(DevList::get_short_id_at_index(&short_id, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ALL("[DEV_MAN] DevList ERROR.\n")
 						break;
 					}
-					// SENDER_DEV_MAN("[DEV_MAN] Device index %02d, 0x%03X\n", i, short_id);
 
 					// Nebudu enumerovat device, ktery pred chvili.
 					int32_t temp;
@@ -835,7 +848,7 @@ void Sender::device_manager(void){
 					}
 
 					// Zkontroluju cas.
-					if(!timeout_expired(temp_time, temp, 3000)){
+					if(!timeout_expired(temp_time, temp, 3200)){
 						SENDER_DEV_MAN("[DEV_MAN]now=%d, saved=%d\n", _sender_timer.read_ms(), temp);
 						continue;
 					}
@@ -852,8 +865,7 @@ void Sender::device_manager(void){
 					// SENDER_DEV_MAN("[DEV_MAN] activity_cntr=%d/%d\n", activity_cntr, DEV_LIST_ACTIVITY_CNTR);
 
 
-					// Vynecham device, u ktereho jsem vycerpal pocet pokusu.
-					// Jinym device inkrementuju citac.
+					// Vynecham device, u ktereho jsem vycerpal pocet pokusu o enuemraci.
 					if(activity_cntr > (DEV_LIST_ACTIVITY_CNTR)){
 						continue;
 					}
@@ -923,9 +935,6 @@ void Sender::device_manager(void){
 							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_NRF\n");
 							// Odstartovani slozene enuemracena bezdratu.
-							/*_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
-							_dev_man.enum_short_id = short_id;
-							_dev_man.sub_state_cntr = 0;*/
 							force_enum_with_beacon(short_id);
 						} else{
 							SENDER_DEV_MAN("----------------------\n");
@@ -936,18 +945,15 @@ void Sender::device_manager(void){
 							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_NRF both\n");
 							// Odstartovani slozene enuemracena bezdratu.
-							/*_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
-							_dev_man.enum_short_id = short_id;
-							_dev_man.sub_state_cntr = 0;*/
 							force_enum_with_beacon(short_id);
 						}
 						break;	// V kazdem behu udelam jen jeden Device, netreba zahlcovat sbernici (ma to nizsi prioritu).
 					}
 					//SENDER_DEV_MAN("---------------------\n");
 				}
-
 				break;
 			default:
+				//SENDER_DEV_MAN_ALL("[DEV_MAN] default case->ERROR\n\n");
 				__NOP();
 		}
 	}
