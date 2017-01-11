@@ -962,7 +962,8 @@ void NRF905::dr_interrupt(void) {
 	 // pokud je čip v režimu příjmu, zavolá se při Data Ready interruptu připojený callback
 	if (NRF905_status == NRF905_RX) {
 		//ByzanceLogger::info("NRF set signal - %p\n", osThreadGetId());
-		osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_RX);
+		//osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_RX);
+		data_rx_finished_callback.call();
 	}
 
 	// pokud je čip v režimu vysílání, čeká se na Data Ready interrupt - terpve potom jsou data odeslána
@@ -997,6 +998,10 @@ void NRF905::cd_interrupt(void) {
  */
 void NRF905::attach_DR_interrupt(void (*function)(NRF905_packet)) {
 	data_ready_function_pointer.attach(function);
+}
+
+void NRF905::attach_data_rx_finished_callback(void (*function)(void)) {
+	data_rx_finished_callback.attach(function);
 }
 
 /**
