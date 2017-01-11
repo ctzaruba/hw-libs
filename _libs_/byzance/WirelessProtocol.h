@@ -26,6 +26,10 @@ protected:
 	ProtocolTimeout 					*_tout;
 	WirelessPckt 						*_spckt;
 
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+	Callback<void(void)> 				data_rx_finished_callback;
+#endif
+
 
 public:
 	//ItfStructTypeDef 					*psItf;
@@ -44,6 +48,7 @@ public:
     bool is_ready(void);
     ProtocolBase<WirelessPckt> * get_base(void);
     WirelessPckt * get_pckt(void);
+    void data_rx_finished(void);
 
 
 	// Callbacky
@@ -63,7 +68,10 @@ public:
 	void attach_base_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
 		_protocol->attach_base_callback_tx_failed(object, member);
 	}
-
+	template<typename Tloc>
+	void attach_data_rx_finished_callback(Tloc *object, void (Tloc::*member)(void)) {
+		_spckt->attach_data_rx_finished_callback(object, member);
+	}
 };
 
 

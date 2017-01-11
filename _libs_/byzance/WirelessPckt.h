@@ -24,7 +24,7 @@ protected:
 	ProtocolTimeout 			*_timeout;
 	ProtocolBasePcktBuff 		*_pckt_buffer;
 	DeviceStateStructTypeDef 	*_my_id;
-
+	Callback<void(void)> 		data_rx_finished_callback;
 	void 						data_ready(NRF905_packet p);
 
 
@@ -36,6 +36,15 @@ public:
 	void 						send_pckt(uint8_t * pcData, uint16_t uiLength);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
+
+	void 						data_rx_finished(void);
+
+	void attach_data_rx_finished_callback(void (*function)(void));
+	template<typename T>
+	void attach_data_rx_finished_callback(T *object, void (T::*member)(void)) {
+		data_rx_finished_callback.attach(object, member);
+	}
+
 };
 
 #endif

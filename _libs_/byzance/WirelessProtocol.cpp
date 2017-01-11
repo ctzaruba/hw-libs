@@ -21,12 +21,13 @@
 	WirelessProtocol::WirelessProtocol(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, DeviceStateStructTypeDef * my_id){
 		ByzanceLogger::debug("[WirelessProtocol] Constructor.\n");
 
-		_protocol 	= new ProtocolBase<WirelessPckt>();										// Instance obecne vrstvy protokolu.
-    	_spckt		= new WirelessPckt(byz_spi, csn, ce, pwr, txe, dr, am, cd);		// Vytvoreni HW instance s odesli/prijmi pckt.
-    	_protocol->attach_bus(_spckt);														// Do obecneho protokolu pridam HW rozhrani.
-    	_protocol->attach_my_short_id(my_id);												// Prihodim odkaz na Short ID.
-    	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());					// DO HW casti dam odkaz na buffer pro ukladani pcktu.
+		_protocol 	= new ProtocolBase<WirelessPckt>();											// Instance obecne vrstvy protokolu.
+    	_spckt		= new WirelessPckt(byz_spi, csn, ce, pwr, txe, dr, am, cd);					// Vytvoreni HW instance s odesli/prijmi pckt.
+    	_protocol->attach_bus(_spckt);															// Do obecneho protokolu pridam HW rozhrani.
+    	_protocol->attach_my_short_id(my_id);													// Prihodim odkaz na Short ID.
+    	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());						// DO HW casti dam odkaz na buffer pro ukladani pcktu.
     	_spckt->attach_my_id(my_id);
+    	_spckt->attach_data_rx_finished_callback(this, &WirelessProtocol::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 	}
 
 
@@ -54,6 +55,10 @@
     	return _spckt;
     }
 
+
+    void WirelessProtocol::data_rx_finished(void){
+    	data_rx_finished_callback.call();
+    }
 #endif
 
 

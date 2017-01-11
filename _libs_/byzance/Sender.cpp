@@ -25,6 +25,10 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_base_nrf =  new WirelessProtocol(byz_spi, Y15, Y11, Y19, Y08, Y10, Y12, NC, &_my_id);
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);
 
+	_base_nrf->attach_data_rx_finished_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+
+
+
 	_msg_id_list = new MessageIdBuffer();
 
 	_plus_rs485->attach_ext_mem(ext_mem);
@@ -34,7 +38,6 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_radio_man.state = RADIO_MAN_POWER_UP;
 #endif
-
 
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -62,10 +65,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_id);	// WRLSKIT
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
-
-	/*_base_nrf->get_pckt()->_nrf905->config_SetRxAfw(0b100);
-	_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
-	_base_nrf->get_pckt()->_nrf905->reset();*/
+	_base_nrf->attach_data_rx_finished_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 #endif
 
 
@@ -182,7 +182,7 @@ void Sender::run(void){
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
 			ByzanceLogger::debug("RX ISR\n");
 			_base_nrf->get_pckt()->_nrf905->process_isr();
-			Thread::wait(2);			// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
+			Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
 		}
 #endif
@@ -252,13 +252,6 @@ void Sender::run(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 void Sender::force_enum_with_beacon(int16_t dest_short_id){
-	/*if(_plus_nrf->plus_state != PLUS_STATE_READY){
-		return 1;
-	}
-	plus_state = PLUS_STATE_BUSY_TX;
-	PROT_PLUS_ALL(">>> BUSY TX 2\n");*/
-
-
 	// Odstartovani slozene enuemracena bezdratu.
 	_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
 	_dev_man.enum_short_id = dest_short_id;
@@ -275,7 +268,6 @@ void Sender::force_enum(int16_t dest_short_id){
 	_plus_rs485->plus_enum_force(dest_short_id);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-	//_plus_nrf->plus_enum_force(dest_short_id);
 	force_enum_with_beacon(dest_short_id);
 #endif
 }
@@ -1340,7 +1332,6 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 			_p_dev_list->set_state(dest_short_id, DEV_STATE_TIMEOUT);
 		}
 #endif
-
 }
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -1388,6 +1379,16 @@ void Sender::sender_callback_binary_transfered(uint8_t value, uint32_t size){
 	_byzance_callback_binary_transfered.call(value, size);
 }
 #endif
+
+
+
+void Sender::data_rx_finished(void){
+	SENDER("[Sender] data_rx_finished - signal set\n");
+	osSignalSet(_thread_sender_id, SGN_SENDER_SPI_ISR_RX);
+}
+
+
+
 
 
 

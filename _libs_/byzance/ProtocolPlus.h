@@ -1140,13 +1140,11 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 		if((dest_short_id == SHORT_ID_BROADCAST) ){
 			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_BRUTE;	// Nekontroluju full id u prijemce, nemusim ted nic poslat.
 			need_ack = false;
-			//dest_short_id = SHORT_ID_BROADCAST;
 			PROT_PLUS_ENUM("[ENUM] short_id=0x%02X, BROADCAST_BRUTE\n", dest_short_id, temp_enum_pckt.item.type);
 
 		}else if((dest_short_id == SHORT_ID_DEV_DEF) ){
 			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_SOFT;	// Nekontroluju full id u prijemce, nemusim ted nic poslat.
 			need_ack = false;
-			//dest_short_id = SHORT_ID_BROADCAST;
 			PROT_PLUS_ENUM("[ENUM] short_id=0x%02X, BROADCAST_SOFT\n", dest_short_id, temp_enum_pckt.item.type);
 		}else{
 			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_UNICAST;
@@ -1198,7 +1196,6 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 
 		// Necham to odeslat nizsimi vrstvami.
 		plus_add_sending_front(&plus_transfer, dest_short_id, false, need_ack);
-
 #endif
 		return 0;
 	}

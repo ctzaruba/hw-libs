@@ -212,6 +212,10 @@ class Sender{
 		void attach_byzance_callback_overflow(void (*function)(uint8_t));
 		void attach_byzance_callback_tx_failed(void (*function)(uint8_t, message_struct *));
 
+
+		void data_rx_finished(void);
+
+
 #if defined(TARGET_BYZANCE_YODAG2)
 		void attach_byzance_callback_new_device_found(void (*function)(char *));
 		void attach_dev_list(DevList * dev_list);

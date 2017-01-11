@@ -7,6 +7,10 @@
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 #include "WirelessPckt.h"
+#include "ByzanceCore.h"
+
+
+class Sender;
 
 /**
  * Konstruktor tridy.
@@ -24,6 +28,8 @@
 WirelessPckt::WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd) {
 	_nrf905 = new NRF905(byz_spi, csn, ce, pwr, txe, dr, am, cd);
 	_nrf905->attach_DR_interrupt(this, &WirelessPckt::data_ready);
+	_nrf905->attach_data_rx_finished_callback(this, &WirelessPckt::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+
 	_timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
     _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
     _pckt_buffer 	= 	NULL;								// Pointer na buffer pro ukladani CELYCH PRIJATACH pcktu.
@@ -91,6 +97,19 @@ void WirelessPckt::data_ready(NRF905_packet p) {
 	_timeout->save_last_received_time();
 	_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
 }
+
+
+
+void WirelessPckt::data_rx_finished(void){
+	data_rx_finished_callback.call();
+}
+
+void WirelessPckt::attach_data_rx_finished_callback(void (*function)(void)) {
+	data_rx_finished_callback.attach(function);
+}
+
+
+
 
 
 #endif
