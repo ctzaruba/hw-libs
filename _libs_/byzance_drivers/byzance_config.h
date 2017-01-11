@@ -10,19 +10,6 @@
 #define MQTTCLIENT_QOS2 0
 
 /*
- * zobrazovat  zprávy o MQTT typu "Rc 0 from sending packet PUBLISH dup 0, QoS 1, retained 0, packet id 14, topic xxx, payload length 55, payload ..."
- */
-#define MQTT_DEBUG 0
-
-/*
- * debug MQTT paho knihovny
- */
-#define DEBUG ByzanceLogger::debug
-#define LOG ByzanceLogger::log
-#define WARN ByzanceLogger::warning
-#define ERROR ByzanceLogger::error
-
-/*
  * nastavení PAHO knihovny, kolik callbacků dokáže zaregistrovat
  */
 #define MQTT_MAX_MESSAGE_HANDLERS	10

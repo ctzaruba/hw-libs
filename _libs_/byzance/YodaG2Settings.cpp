@@ -10,7 +10,7 @@ void YodaG2Settings::init(ExtMem *extmem){
 
 uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 
-	ByzanceLogger::info("settings: callback\n");
+	TOPIC_SETTINGS_TRACE("settings: callback\n");
 
 	/*****************************************************
 	 *
@@ -19,12 +19,12 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	if (subtopic_incomming.compare("datetime") == 0) {
 
-		ByzanceLogger::info("settings: datetime\n");
+		TOPIC_SETTINGS_INFO("settings: datetime\n");
 
 		time_t timestamp;
 		timestamp = (uint32_t)(round(json_data_incomming.get("value").get<double>()));
 		set_time(timestamp);
-		ByzanceLogger::debug("settings: time is %u\n",(unsigned int)timestamp);
+		TOPIC_SETTINGS_DEBUG("settings: time is %u\n",(unsigned int)timestamp);
 
 		// label "value" is copied to response
 		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
@@ -38,7 +38,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("autobackup") == 0) {
 
-		ByzanceLogger::info("settings: autobackup\n");
+		TOPIC_SETTINGS_INFO("settings: autobackup\n");
 
 		uint32_t autobackup;
 
@@ -46,7 +46,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		if(json_data_incomming.get("value").get<bool>()){
 			autobackup = 1;
 
-			ByzanceLogger::debug("settings: autobackup is 'true'\n");
+			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'true'\n");
 
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_object_outcomming["value"] = picojson::value(true);
@@ -55,7 +55,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		} else {
 			autobackup = 0;
 
-			ByzanceLogger::debug("settings: autobackup is 'false'\n");
+			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'false'\n");
 
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 			json_object_outcomming["value"] = picojson::value(false);
@@ -70,7 +70,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_debug") == 0) {
 
-		ByzanceLogger::info("settings: mqtt_debug\n");
+		TOPIC_SETTINGS_INFO("settings: mqtt_debug\n");
 
 		uint32_t mqtt_debug;
 
@@ -78,7 +78,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		if(json_data_incomming.get("value").get<bool>()){
 			mqtt_debug = 1;
 
-			ByzanceLogger::debug("settings: mqtt_debug is 'true'\n");
+			TOPIC_SETTINGS_DEBUG("settings: mqtt_debug is 'true'\n");
 
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_object_outcomming["value"] = picojson::value(true);
@@ -87,7 +87,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		} else {
 			mqtt_debug = 0;
 
-			ByzanceLogger::debug("settings: mqtt_debug is 'false'\n");
+			TOPIC_SETTINGS_DEBUG("settings: mqtt_debug is 'false'\n");
 
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
 			json_object_outcomming["value"] = picojson::value(false);
@@ -102,12 +102,12 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_debug_level") == 0) {
 
-		ByzanceLogger::info("settings: mqtt_debug_level\n");
+		TOPIC_SETTINGS_INFO("settings: mqtt_debug_level\n");
 
 		uint32_t mqtt_debug_level;
 		mqtt_debug_level = (uint32_t)round(json_data_incomming.get("value").get<double>());
 
-		ByzanceLogger::debug("settings: mqtt_debug_level is %d\n", (int)mqtt_debug_level);
+		TOPIC_SETTINGS_DEBUG("settings: mqtt_debug_level is %d\n", (int)mqtt_debug_level);
 
 		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG);
 
@@ -122,7 +122,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
 
-		ByzanceLogger::info("settings: normal_mqtt_connection\n");
+		TOPIC_SETTINGS_INFO("settings: normal_mqtt_connection\n");
 
 		string buffer;
 		buffer = json_data_incomming.get("value").get<string>();
@@ -140,7 +140,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 			port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
 
 			// Stack Overflow: Any time you think about atoi, use strtol instead
-			ByzanceLogger::info("settings: normal hostname:port = %s:%u\n", hostname, port);
+			TOPIC_SETTINGS_INFO("settings: normal hostname:port = %s:%u\n", hostname, port);
 
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &port, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
@@ -162,7 +162,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
 
-		ByzanceLogger::info("settings: backup_mqtt_connection\n");
+		TOPIC_SETTINGS_INFO("settings: backup_mqtt_connection\n");
 
 		string buffer;
 		buffer = json_data_incomming.get("value").get<string>();
@@ -179,7 +179,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 			port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
 
 			// Stack Overflow: Any time you think about atoi, use strtol instead
-			ByzanceLogger::info("settings: backup hostname:port = %s:%u\n", hostname, port);
+			TOPIC_SETTINGS_INFO("settings: backup hostname:port = %s:%u\n", hostname, port);
 
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &port, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
@@ -200,7 +200,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_ssid") == 0) {
 
-		ByzanceLogger::info("settings: wifi_ssid\n");
+		TOPIC_SETTINGS_INFO("settings: wifi_ssid\n");
 
 		string buffer;
 		buffer = json_data_incomming.get("value").get<string>();
@@ -234,12 +234,12 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 	 *****************************************************/
 	} else {
 
-		ByzanceLogger::error("settings: unknown subtopic\n");
+		TOPIC_SETTINGS_ERROR("settings: unknown subtopic\n");
 
 		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
-	ByzanceLogger::error("settings: general error\n");
+	TOPIC_SETTINGS_ERROR("settings: general error\n");
 
 	return ERROR_CODE_GENERAL_ERROR;
 

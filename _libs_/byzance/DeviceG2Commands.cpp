@@ -13,7 +13,7 @@ void DeviceG2Commands::init(IntMem* intmem, Sender *sender){
 uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
 	BYZANCE_UNUSED_ARG(json_data_incomming);
 
-	ByzanceLogger::info("commands: callback\n");
+	TOPIC_COMMANDS_TRACE("commands: callback\n");
 
 	string subtopic0;
 	string subtopic1;
@@ -34,8 +34,7 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 		 *****************************************************/
 		if (subtopic1.compare("restart") == 0) {
 
-			ByzanceLogger::info("commands: system/restart\n");
-			ByzanceLogger::info("commands: restarting\n");
+			TOPIC_COMMANDS_INFO("commands: system/restart\n");
 
 			/*
 			 * Jediná výjimka, kdy se odpověď pošle dřív
@@ -49,7 +48,7 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 
 			// serializace odpovědi
 			string str = picojson::value(json_object_outcomming).serialize();
-			ByzanceLogger::info("commands: restart response len = %d\n", str.length());
+			TOPIC_COMMANDS_INFO("commands: restart response len = %d\n", str.length());
 
 			/*****************************************************
 			 *
@@ -61,12 +60,12 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 				msg_out.payload = str.c_str();
 				msg_out.topic += "command_out/system/restart";
 
-				ByzanceLogger::info("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
+				TOPIC_COMMANDS_INFO("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
 
 				// Odeslu odpoved hned, ptz odsud pujdu rovnou do restartu.
 				ByzanceCore::_sender->send_msg(&msg_out);
 			}else{
-				ByzanceLogger::error("Restart cmd: chyba serializace\n");
+				TOPIC_COMMANDS_ERROR("Restart cmd: chyba serializace\n");
 			}
 
 			Thread::wait(500);
@@ -79,8 +78,8 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 		 *****************************************************/
 		} else if (subtopic1.compare("ping") == 0) {
 
-			ByzanceLogger::info("commands: system/ping\n");
-			ByzanceLogger::debug("commands: ping\n");
+			TOPIC_COMMANDS_INFO("commands: system/ping\n");
+			TOPIC_COMMANDS_DEBUG("commands: ping\n");
 
 			return ERROR_CODE_OK;
 
@@ -89,7 +88,7 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 		 *****************************************************/
 		} else {
 
-			ByzanceLogger::error("commands: unknown subtopic\n");
+			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
 			return ERROR_CODE_UNKNOWN_TOPIC;
 		}
 
@@ -100,11 +99,11 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 	 *****************************************************/
 	} else {
 
-		ByzanceLogger::error("commands: unknown subtopic\n");
+		TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
 		return ERROR_CODE_UNKNOWN_TOPIC;
 	}
 
-	ByzanceLogger::error("commands: general error\n");
+	TOPIC_COMMANDS_ERROR("commands: general error\n");
 	return ERROR_CODE_GENERAL_ERROR;
 
 }

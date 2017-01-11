@@ -37,37 +37,67 @@
 /*
  * Hlavní Byzance vlákno
  */
-#define BYZANCE_DEBUGGING			OFF
-#define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#define BYZANCE_DEBUGGING			ON
+#define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
 
 /*
  * MQTT Client
  */
-#define CLIENT_DEBUGGING			OFF
-#define CLIENT_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#define CLIENT_DEBUGGING			ON
+#define CLIENT_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
 
 /*
  * HTTP Server
  */
-#define SERVER_DEBUGGING			OFF
-#define SERVER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#define SERVER_DEBUGGING			ON
+#define SERVER_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
 
 /*
  * Byzance Worker
  */
-#define WORKER_DEBUGGING			OFF
-#define WORKER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#define WORKER_DEBUGGING			ON
+#define WORKER_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
 
 /*
  * WIFI
  */
-#define WIFI_DEBUGGING				OFF
-#define WIFI_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#define WIFI_DEBUGGING				ON
+#define WIFI_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
 
 /*
  * Byzance Parser
  */
-#define PARSER_DEBUGGING			OFF
-#define PARSER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#define PARSER_DEBUGGING			ON
+#define PARSER_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
+
+/*
+ * PAHO knihovna (vyzahuje veci typu Rc XX from receiving packet...)
+ */
+#define PAHO_DEBUGGING			ON
+#define PAHO_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
+
+/*
+ * MQTTSocket, vec co zaobaluje Wifi a Ethernet socket tak, aby se dal predat MQTT Clientu
+ */
+#define MQTTSOCKET_DEBUGGING			ON
+#define MQTTSOCKET_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+
+/*
+ * Všechno, co ve Workerovi spadne do topicu Commands
+ */
+#define TOPIC_COMMANDS_DEBUGGING  OFF
+#define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+
+/*
+ * Všechno, co ve Workerovi spadne do topicu Settings
+ */
+#define TOPIC_SETTINGS_DEBUGGING  OFF
+#define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+
+/*
+ * Všechno, co ve Workerovi spadne do topicu Info
+ */
+#define TOPIC_INFO_DEBUGGING  OFF
+#define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 
 #endif /* _BYZANCE_DEBUG_H */

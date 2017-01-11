@@ -15,6 +15,10 @@
 // kvuli resetartu, ktery potrebuje vyblit odpoved driv nez se restartuje
 #include "ByzanceClient.h"
 
+#include "picojson.h"
+#include "base64.h"
+#include <math.h> // round()
+
 typedef enum
 {
 	COMPONENT_FIRMWARE			= 0,
@@ -22,9 +26,55 @@ typedef enum
 	COMPONENT_BACKUP			= 2
 } Component_TypeDef;
 
-#include "picojson.h"
-#include "base64.h"
-#include <math.h> // round()
+#ifndef TOPIC_COMMANDS_DEBUGGING_LEVEL
+#define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if TOPIC_COMMANDS_DEBUGGING
+	#if TOPIC_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define TOPIC_COMMANDS_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define TOPIC_COMMANDS_LOG(...);		{}
+	#endif
+
+	#if TOPIC_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define TOPIC_COMMANDS_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define TOPIC_COMMANDS_ERROR(...);		{}
+	#endif
+
+	#if TOPIC_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define TOPIC_COMMANDS_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define TOPIC_COMMANDS_WARNING(...);	{}
+	#endif
+
+	#if TOPIC_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define TOPIC_COMMANDS_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define TOPIC_COMMANDS_INFO(...);	{}
+	#endif
+
+	#if TOPIC_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define TOPIC_COMMANDS_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define TOPIC_COMMANDS_DEBUG(...);		{}
+	#endif
+
+	#if TOPIC_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define TOPIC_COMMANDS_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define TOPIC_COMMANDS_TRACE(...);		{}
+	#endif
+
+#else
+	#define TOPIC_COMMANDS_LOG(...);		{}
+	#define TOPIC_COMMANDS_ERROR(...);		{}
+	#define TOPIC_COMMANDS_WARNING(...);	{}
+	#define TOPIC_COMMANDS_INFO(...);		{}
+	#define TOPIC_COMMANDS_DEBUG(...);		{}
+	#define TOPIC_COMMANDS_TRACE(...);		{}
+#endif
 
 class YodaG2Commands {
 

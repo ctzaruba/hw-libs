@@ -67,7 +67,7 @@ void Byzance::init(){
 
 	// Nastavim a spustim watchdog
 	Byzance::_wd = new Watchdog();
-	Byzance::_wd->configure(10.0);
+	Byzance::_wd->configure(15.0);
 
 	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
 	// todo: pořešit priority vláken
@@ -172,19 +172,21 @@ Byzance_Err_TypeDef Byzance::connect() {
 		do{
 			BYZANCE_DEBUG("byzance: ethernet connecting\n");
 			rc = _eth->connect();
+			BYZANCE_DEBUG("byzance: connect probehl\n");
+			wait_ms(100);
 			if(rc){
 				BYZANCE_DEBUG("byzance: ethernet connect failed (err=%d)\n", rc);
-				do{
-					BYZANCE_DEBUG("byzance: ethernet disconnecting\n");
-					rc2 = _eth->disconnect();
-					if(rc2){
-						BYZANCE_DEBUG("byzance: ethernet disconnect failed (err=%d)\n", rc2);
-						wait_ms(100);
-					}
-					Byzance::_wd->service();		// Feed the dog.
-				} while (rc2);
+				BYZANCE_DEBUG("byzance: ethernet disconnecting\n");
+				rc2 = _eth->disconnect();
+				if(rc2){
+					BYZANCE_DEBUG("byzance: ethernet disconnect failed (err=%d)\n", rc2);
+					wait_ms(100);
+				}
+				Byzance::_wd->service();		// Feed the dog.
 		   }
 		} while(rc);
+
+		Byzance::_wd->service();		// Feed the dog.
 
 		BYZANCE_INFO("byzance: ethernet ip = %s\n", _eth->get_ip_address());
 		BYZANCE_INFO("byzance: ethernet mac = %s\n", _eth->get_mac_address());
@@ -223,6 +225,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 		   }
 			Byzance::_wd->service();		// Feed the dog.
 		} while(rc);
+
+		Byzance::_wd->service();		// Feed the dog.
 
 		char buffer[32];
 		uint32_t tmp32 = 0;
@@ -271,6 +275,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	YodaG2HttpServer::set_netsource(Byzance::_netsource);
 	YodaG2HttpServer::run();
 
+	Byzance::_wd->service();		// Feed the dog.
+
     return BYZANCE_OK;
 }
 
@@ -290,11 +296,23 @@ Byzance_Err_TypeDef Byzance::disconnect() {
 }
 
 void Byzance::thread_byzance() {
+
 	static uint32_t			buffer_filled;
 	static message_struct	msg;
 	static uint8_t			cntr;
 
+	bool client_last_state = 0;
+
 	while(true) {
+
+		if(client_last_state!=ByzanceClient::is_connected()){
+			if(ByzanceClient::is_connected()){
+				BYZANCE_WARNING("byzance: stav pripojeni se zmenil, nyni PRIPOJENO\n");
+			} else {
+				BYZANCE_WARNING("byzance: stav pripojeni se zmenil, nyni ODPOJENO\n");
+			}
+			client_last_state = ByzanceClient::is_connected();
+		}
 
 		/*
 		 * KONEC POKUSU

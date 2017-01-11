@@ -104,9 +104,20 @@ void YodaG2HttpServer::thread_http() {
 
 		// volitelne k set_blocking, default 0
 		//_http_server->set_timeout(1000);
+
+	} else if(YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
+		uint32_t rc = 0;
+
+		do{
+			rc = _wifi->start_http(80, 3000);
+			if(rc){
+				SERVER_ERROR("http: server nenabehl\n");
+			}
+
+		} while (rc);
 	}
 
-	SERVER_DEBUG("HTTP server prosel skrz inicializaci\n");
+	SERVER_TRACE("http: server prosel skrz inicializaci\n");
 
     uint32_t tmp32;
 
@@ -149,7 +160,8 @@ void YodaG2HttpServer::thread_http() {
 				if(!rc){
 					//SERVER_ERROR("http: ETH ma neco noveho\n");
 					//zdroj_pozadavku = 1;
-					Thread::wait(10);
+
+					Thread::wait(1);
 
 					rc = _http_socket->recv(_buffer, 1023);
 					//_buffer[rc] = 0x00; // terminacni nula na konec
@@ -165,7 +177,7 @@ void YodaG2HttpServer::thread_http() {
 						goto connection_wait;
 					}
 
-
+					Thread::wait(10);
 				}
 
 				/*
@@ -173,7 +185,7 @@ void YodaG2HttpServer::thread_http() {
 				 */
 			} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI){
 
-
+				Thread::wait(1);
 
 				if(_wifi->read(SOCKET_HTTP, wifidata)>0){
 					goto html_parse;
@@ -181,7 +193,6 @@ void YodaG2HttpServer::thread_http() {
 					goto connection_wait;
 				}
 
-				//Thread::wait(10);
 			}
 		}
 
@@ -197,8 +208,6 @@ void YodaG2HttpServer::thread_http() {
 		} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
 			SERVER_DEBUG("WIFI\n");
 		}
-
-		SERVER_DEBUG("http: received data = %s", _html_in);
 
 		/************************************************
 		 * ROOT
