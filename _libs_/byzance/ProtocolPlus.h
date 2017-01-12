@@ -859,7 +859,9 @@ public:
 	void plus_ping_callback_tx_finished(void){
 		PROT_PLUS_TRACE("[PLUS] Tx Finished - ping - %s\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
+		PROT_PLUS_TRACE("[PLUS] pred smrti...\n\n");
 		_sender_callback_ping_tx_finished.call();
+		PROT_PLUS_TRACE("[PLUS] po smrti...\n\n");
 #endif
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_ALL(">>> READY 16\n");
@@ -1161,6 +1163,7 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 		if(temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST){
 			if (DevList::get_full_id(&full_id, dest_short_id) != DEVLIST_OK){
 				PROT_PLUS_ENUM("[ENUM] full se NEPODARILo zjistit!!!\n\n");
+				plus_state = PLUS_STATE_READY;
 				return 2;
 			}else{
 				memcpy(temp_enum_pckt.item.dev_full_id, full_id, FULL_ID_LENGTH + 1);		// Vykopiruju vcetne terminacni nuly.

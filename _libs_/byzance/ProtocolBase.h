@@ -730,10 +730,10 @@ class ProtocolBase {
 
 							// Byl to posledni pckt?
 							if(_transaction_struct->tx_data.last_valid_pckt_num == (get_pckt_cnt_all(_transaction_struct->tx_data.data_len) - 1)){
+								BUSDBG("[RX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", _transaction_struct->tid_last);
 								_transaction_struct->state = BASE_STATE_READY;	// Prechazim do klidoveho stavu.
 								_transaction_struct->tid_last = _transaction_struct->tx_data.tid;	// Poznamenam si TID posledni uspesne transakce
 								base_callback_tx_finished.call(&_transaction_struct->tx_data);
-								BUSDBG("[RX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", _transaction_struct->tid_last);
 								continue;
 							}
 
@@ -968,10 +968,11 @@ class ProtocolBase {
 
 					// Byl to posledni pckt?
 					if(_transaction_struct->tx_data.last_valid_pckt_num >= (get_pckt_cnt_all(_transaction_struct->tx_data.data_len) - 1)){
+						BUSDBG("[RX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", _transaction_struct->tid_last);
+
 						_transaction_struct->state = BASE_STATE_READY;	// Prechazim do klidoveho stavu.
 						_transaction_struct->tid_last = _transaction_struct->tx_data.tid;	// Poznamenam si TID posledni uspesne transakce
 						base_callback_tx_finished.call(&_transaction_struct->tx_data);
-						BUSDBG("[RX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", _transaction_struct->tid_last);
 					}
 
 				}

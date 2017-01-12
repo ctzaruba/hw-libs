@@ -87,6 +87,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 #if defined(TARGET_BYZANCE_YODAG2)
 	_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
 	_plus_rs485->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
+	_plus_rs485->attach_sender_callback_ping_tx_finished(this, &Sender::ping_tx_finished);
 
 	_plus_nrf->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
 	_plus_nrf->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
@@ -111,7 +112,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 
 void Sender::init(void){
-	_thread_sender = new Thread(osPriorityHigh, 3072);
+	_thread_sender = new Thread(osPriorityHigh, 3572);
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -155,10 +156,10 @@ void Sender::run(void){
 		device_manager();
 
 		// Rizeni vyberu HW adresy bezdratoveho cipu.
-		radio_control_manager();
+		radio_control_manager();						// problem
 
 		// Odesilani a prijimani pingu.
-		ping_manager();
+		ping_manager();									// problem
 
 		// Zpracovavam zpravy v bufferu a postupne predam k odeslani.
 		buffer_processing();
