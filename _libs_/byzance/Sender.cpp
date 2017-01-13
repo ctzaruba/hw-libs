@@ -22,7 +22,16 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_id);	// Y3 = dir yoda + exp. board
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 
-	_base_nrf =  new WirelessProtocol(byz_spi, Y15, Y11, Y19, Y08, Y10, Y12, NC, &_my_id);
+  /*
+  CSN - Y15 
+  CE  - Y11 
+  PWR - Y19 
+  TXE - Y08 
+  DR  - Y10
+  AM  - NC
+  CD  - NC 
+  */
+	_base_nrf =  new WirelessProtocol(byz_spi, Y15, Y11, Y19, Y08, Y10, NC, NC, &_my_id);
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);
 
 	_base_nrf->attach_data_rx_finished_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
