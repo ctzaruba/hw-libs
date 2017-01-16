@@ -936,16 +936,20 @@ void set_of_commands(){
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_NETSOURCE, (unsigned int)tmp32);
 
-		// todo: configured
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_CONFIGURED, "todo");
+		// configured
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_CONFIGURED, (unsigned int)tmp32);
 
-		// todo: timestamp
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TIMESTAMP, "todo");
+		// timestamp
+		time_t timestamp = 0;
+		time(&timestamp);
+		pc.printf("%s=%u\n", BOOTLOADER_COMMAND_TIMESTAMP, (unsigned int)timestamp);
 
 	/*
 	 * RESTART
 	 */
 	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_RESTART)) == 0){
+
 		pc.printf("%s\n", BOOTLOADER_COMMAND_RESTART);
 		wait_ms(100);
 		HAL_NVIC_SystemReset();
@@ -1601,12 +1605,74 @@ void set_of_commands(){
 	/*
 	 * CONFIGURED
 	 */
-	} else if(serialCmd.compare(BOOTLOADER_COMMAND_CONFIGURED) == 0){
+	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_CONFIGURED), BOOTLOADER_COMMAND_CONFIGURED) == 0){
+
+		pc.printf("%s=", BOOTLOADER_COMMAND_CONFIGURED);
+
+		// dostatecna delka pro set
+		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_CONFIGURED)+1){
+
+			// obsahuje rovnitko
+			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_CONFIGURED)) == '='){
+
+				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_CONFIGURED)+1);
+				tmp32 = atoi(arg.c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+				pc.printf("%d\n", tmp32);
+
+			} else {
+				pc.printf("error\n");
+			}
+
+		// presna delka pro get
+		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_CONFIGURED)){
+
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+			pc.printf("%d\n", tmp32);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
+		}
 
 	/*
 	 * TIMESTAMP
 	 */
-	} else if(serialCmd.compare(BOOTLOADER_COMMAND_CONFIGURED) == 0){
+	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_TIMESTAMP), BOOTLOADER_COMMAND_TIMESTAMP) == 0){
+
+		wait_ms(100);
+		pc.printf("%s=", BOOTLOADER_COMMAND_TIMESTAMP);
+
+		// dostatecna delka pro set
+		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_TIMESTAMP)+1){
+
+			// obsahuje rovnitko
+			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_TIMESTAMP)) == '='){
+
+				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_TIMESTAMP)+1);
+				time_t timestamp = 0;
+				timestamp = atoi(arg.c_str());
+				set_time(timestamp);
+
+				// nastavit timestamp
+				pc.printf("%u\n", (unsigned int)timestamp);
+
+			} else {
+				pc.printf("error\n");
+			}
+
+		// presna delka pro get
+		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_TIMESTAMP)){
+
+			// precist timestamp
+			time_t timestamp = 0;
+			time(&timestamp);
+			pc.printf("%u\n", (unsigned int)timestamp);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
+		}
 
 	/*
 	 * UNSUPPORTED COMMAND
@@ -1614,6 +1680,7 @@ void set_of_commands(){
 	} else {
 
 		/*
+		// todo vstupni_command=error
 		strncpy(tmpBuffer, serialCmd, serialCmdLen);
 		tmpBuffer[serialCmdLen]=0x00; // terminační nula
 		pc.printf("Unsupported command (%s; len=%d)\n", tmpBuffer, serialCmdLen);

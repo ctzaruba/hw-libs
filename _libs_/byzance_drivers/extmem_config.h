@@ -100,10 +100,19 @@ WIFI PASSWORD lenthg
 #define EXTMEM_SIZEOF_NETSOURCE		(uint32_t)4
 
 /*
+ Offset a velikost (v bytech) položky Configured, ve ktere je ulozeno, jestli je bootloader nakonfigurovan
+ 0xFF - nenakonfigurovan
+ 0x00 - nenakonfigurovan
+jinak - nakonfigurovan
+ */
+#define EXTMEM_OFFSET_CONFIGURED		(uint32_t)48
+#define EXTMEM_SIZEOF_CONFIGURED		(uint32_t)4
+
+/*
  *
  *
  *
- * mezi adresou 44+4 a adresou 64 budou volne byty pro budouci vyuziti
+ * mezi adresou 48+4 a adresou 64 budou volne byty pro budouci vyuziti
  *
  *
  *
