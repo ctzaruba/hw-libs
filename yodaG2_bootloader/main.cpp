@@ -167,6 +167,7 @@ typedef  void (*pFunction)(void);
 void jump(void);
 void bootloader_end();
 void set_of_commands();
+void commands();
 
 /*
  * VARIABLES
@@ -185,6 +186,11 @@ uint32_t program_size_actual = 0;
  * Promenna, ktera identifikuje, jestli bootloader bude vypisovat info do terminalu, nebo ne
  */
 uint32_t bootloader_report = 0;
+
+/*
+ * Promenna, ktera identifikuje, jestli je device nakonfigurovany, nebo ne
+ */
+uint32_t configured = 0;
 
 // read and write buffer from external flash
 char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
@@ -325,6 +331,22 @@ int main() {
 	}
 
 	/*
+	 * Zjistí se, jestli device nakonfigurovaný, nebo ne
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &configured, EXTMEM_SIZEOF_CONFIGURED);
+
+	/*
+	 * pokud nebyla externí flash nikdy nastavená, má hodnotu 0xFFFFFFFF
+	 * v takovém případě chceme skočit do command režimu
+	 * v opačném případě bootloader pokračuje standardně
+	 */
+	if(configured == 0xFFFFFFFF){
+		configured = 0;
+	} else if(configured > 1){
+		configured = 1;
+	}
+
+	/*
 	 * BOOTLOADER START
 	 */
 	if(bootloader_report){
@@ -340,10 +362,9 @@ int main() {
 		pc.printf("* \n");
 		pc.printf("* Welcome to Byzance YODAG2 bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 		pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-		static char full_id[32];
+		char full_id[32];
 		get_full_id(full_id);
 		pc.printf("* FULL ID is %s\n", full_id);
-		pc.printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
 		get_mac_address(mac_addr);
 		pc.printf("* MAC address is %s\n", mac_addr);
 	}
@@ -396,6 +417,8 @@ int main() {
 	 * BOOTLOADER START
 	 */
 
+	if(!configured) commands();
+
 	if(usrBtn){
 
 		uint32_t start = HAL_GetTick();
@@ -418,27 +441,8 @@ int main() {
 		}
 
 		if(mode == BOOTLOADER_MODE_COMMANDS){
-			// zase zapnu ledku
-			ledRed = 1;
 
-			pc.printf("* Mode: COMMANDS\n");
-
-			pc.printf("Now you can type serial commands.\n");
-			pc.printf("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
-
-			// serial received char interrupt attach
-	        pc.attach(&received_char);
-
-			while(1){
-
-		    	if(incommingData){
-
-		    		set_of_commands();
-
-		    		incommingData = 0;
-		    		serialCmd.clear();
-		    	}
-		    }
+	        commands();
 
 		} else if(mode == BOOTLOADER_MODE_RESTORE){
 			if(bootloader_report){
@@ -877,6 +881,19 @@ void set_of_commands(){
 	 */
 	} else if(serialCmd.compare(BOOTLOADER_COMMAND_OVERVIEW) == 0){
 
+		// version
+		pc.printf("%s=%d.%d.%d\n", BOOTLOADER_COMMAND_VERSION, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+
+		// fullid
+		char full_id[32];
+		get_full_id(full_id);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_FULLID, full_id);
+
+		// hash
+		uint32_t hash = 0;
+		hash = get_chip_hash();
+		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
+
 		// normal connection
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME, tmpBuffer);
@@ -959,24 +976,26 @@ void set_of_commands(){
 	 */
 	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_VERSION)) == 0){
 
-		// todo: version
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_VERSION, "todo");
+		pc.printf("%s=%d.%d.%d\n", BOOTLOADER_COMMAND_VERSION, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 
 	/*
 	 * FULLID
 	 */
 	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_FULLID)) == 0){
 
-		// todo: fullid
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_FULLID, "todo");
+		// fullid
+		char full_id[32];
+		get_full_id(full_id);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_FULLID, full_id);
 
 	/*
 	 * HASH
 	 */
 	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_HASH)) == 0){
 
-		// todo: hash
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_HASH, "todo");
+		uint32_t hash = 0;
+		hash = get_chip_hash();
+		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
 
 	/*
 	 * FORMAT INTMEM
@@ -1640,7 +1659,6 @@ void set_of_commands(){
 	 */
 	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_TIMESTAMP), BOOTLOADER_COMMAND_TIMESTAMP) == 0){
 
-		wait_ms(100);
 		pc.printf("%s=", BOOTLOADER_COMMAND_TIMESTAMP);
 
 		// dostatecna delka pro set
@@ -1679,15 +1697,33 @@ void set_of_commands(){
 	 */
 	} else {
 
-		/*
-		// todo vstupni_command=error
-		strncpy(tmpBuffer, serialCmd, serialCmdLen);
-		tmpBuffer[serialCmdLen]=0x00; // terminační nula
-		pc.printf("Unsupported command (%s; len=%d)\n", tmpBuffer, serialCmdLen);
-		pc.printf("========================\n");
-		*/
+		pc.printf("%s=error\n", serialCmd.c_str());
 	}
 
+}
+
+void commands(){
+	// zase zapnu ledku
+	ledRed = 1;
+
+	pc.printf("* Mode: COMMANDS\n");
+
+	pc.printf("Now you can type serial commands.\n");
+	pc.printf("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
+
+	// serial received char interrupt attach
+    pc.attach(&received_char);
+
+	while(1){
+
+		if(incommingData){
+
+			set_of_commands();
+
+			incommingData = 0;
+			serialCmd.clear();
+		}
+	}
 }
 
 void jump(void){
