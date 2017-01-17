@@ -9,6 +9,7 @@
 #define BYZANCE_DRIVERS_WATCHDOG_H_
 
 #include "mbed.h"
+#include "byzance_debug.h"
 
 // Typy prenasenych binarek.
 enum RESET_SOURCE_TYPE : uint8_t{
@@ -20,6 +21,56 @@ enum RESET_SOURCE_TYPE : uint8_t{
 	RESET_SOURCE_LOW_POWER,
 	RESET_SOURCE_UNKNOWN = 0xFF
 };
+
+#ifndef WATCHDOG_DEBUGGING_LEVEL
+#define WATCHDOG_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if WATCHDOG_DEBUGGING
+	#if WATCHDOG_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define WATCHDOG_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define WATCHDOG_LOG(...);		{}
+	#endif
+
+	#if WATCHDOG_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define WATCHDOG_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define WATCHDOG_ERROR(...);		{}
+	#endif
+
+	#if WATCHDOG_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define WATCHDOG_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define WATCHDOG_WARNING(...);	{}
+	#endif
+
+	#if WATCHDOG_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define WATCHDOG_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define WATCHDOG_INFO(...);	{}
+	#endif
+
+	#if WATCHDOG_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define WATCHDOG_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define WATCHDOG_DEBUG(...);		{}
+	#endif
+
+	#if WATCHDOG_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define WATCHDOG_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define WATCHDOG_TRACE(...);		{}
+	#endif
+
+#else
+	#define WATCHDOG_LOG(...);		{}
+	#define WATCHDOG_ERROR(...);		{}
+	#define WATCHDOG_WARNING(...);	{}
+	#define WATCHDOG_INFO(...);		{}
+	#define WATCHDOG_DEBUG(...);		{}
+	#define WATCHDOG_TRACE(...);		{}
+#endif
 
 class Watchdog {
 public:

@@ -13,6 +13,9 @@
  * Read source of the previous restart.
  */
 Watchdog::Watchdog() {
+
+	WATCHDOG_TRACE("watchdog: constructor\n");
+
     // capture the cause of the previous reset
     if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST)) {
     	reset_source = RESET_SOURCE_IWD;
@@ -39,6 +42,9 @@ Watchdog::Watchdog() {
  * @param timeout  - in seconds, as a floating point number
  */
 void Watchdog::configure(float timeout) {
+
+	WATCHDOG_TRACE("watchdog: configure\n");
+
 #if defined(TARGET_BYZANCE_YODAG2)
     #define LSI_FREQ 		((uint32_t)32000)		// Zdrojova frekvence WD periferie.
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
@@ -101,6 +107,9 @@ void Watchdog::configure(float timeout) {
  *  Feed the dog. Service the Watchdog so it does not cause a system reset
  */
 void Watchdog::service() {
+
+	WATCHDOG_TRACE("watchdog: HAF!\n");
+
     IWDG->KR = 0xAAAA;         //Reload IWDG - See more at: http://embedded-lab.com/blog/?p=9662#sthash.6VNxVSn0.dpuf
 }
 
@@ -108,10 +117,16 @@ void Watchdog::service() {
  *  Get the flag to indicate if the watchdog causes the reset.
  */
 RESET_SOURCE_TYPE Watchdog::caused_reset() {
+
+	WATCHDOG_TRACE("watchdog: caused_reset\n");
+
     return reset_source;
 }
 
 RESET_SOURCE_TYPE Watchdog::caused_reset(char * txt) {
+
+	WATCHDOG_TRACE("watchdog: caused_reset\n");
+
 	switch (reset_source) {
 		case RESET_SOURCE_PIN:
 			strcpy(txt, "PIN");
