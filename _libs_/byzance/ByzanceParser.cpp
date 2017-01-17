@@ -52,7 +52,7 @@ ByzanceParser::~ByzanceParser()
 	free(_value);
 }
 
-ByzanceInt ByzanceParser::getByzanceInt(const char position)
+ByzanceInt ByzanceParser::getByzanceINTEGER(const char position)
 {
 	ByzanceInt ret = 0;
 	if (!_end) {
@@ -72,7 +72,7 @@ ByzanceInt ByzanceParser::getByzanceInt(const char position)
 	return ret;
 }
 
-ByzanceString ByzanceParser::getByzanceString(const char position)
+ByzanceString ByzanceParser::getByzanceSTRING(const char position)
 {
 	ByzanceString ret = (ByzanceString)"";
 	if (!_end) {
@@ -93,7 +93,7 @@ ByzanceString ByzanceParser::getByzanceString(const char position)
 	return ret;
 }
 
-ByzanceBool ByzanceParser::getByzanceBool(const char position)
+ByzanceBool ByzanceParser::getByzanceBOOLEAN(const char position)
 {
 	ByzanceBool ret = 0;
 	if (!_end) {
@@ -113,7 +113,7 @@ ByzanceBool ByzanceParser::getByzanceBool(const char position)
 	return ret;
 }
 
-ByzanceFloat ByzanceParser::getByzanceFloat(const char position)
+ByzanceFloat ByzanceParser::getByzanceFLOAT(const char position)
 {
 	ByzanceFloat ret = 0.0f;
 	if (!_end) {

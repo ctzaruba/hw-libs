@@ -20,7 +20,7 @@
 
 // DIGITAL IN
 
-#define BYZANCE_DIGITAL_IN(NAME, METHOD)\
+#define DIGITAL_INPUT(NAME, METHOD)\
 void digital_input_ ## NAME (bool value) {\
     METHOD\
 }\
@@ -28,14 +28,14 @@ ByzanceDigitalInputRegistration digital_input_ ## NAME ## _registration( #NAME, 
 
 // DIGITAL OUT
 
-#define BYZANCE_DIGITAL_OUT(NAME)\
+#define DIGITAL_OUTPUT(NAME)\
 void NAME (bool arg) {\
     ByzanceCore::digital_output_set_value( #NAME, arg );\
 }
 
 // ANALOG IN
 
-#define BYZANCE_ANALOG_IN(NAME, METHOD)\
+#define ANALOG_INPUT(NAME, METHOD)\
 void analog_input_ ## NAME (float value) {\
     METHOD\
 }\
@@ -43,14 +43,14 @@ ByzanceAnalogInputRegistration analog_input_ ## NAME ## _registration( #NAME, an
 
 // ANALOG OUT
 
-#define BYZANCE_ANALOG_OUT(NAME)\
+#define ANALOG_OUTPUT(NAME)\
 void NAME (float arg) {\
     ByzanceCore::analog_output_set_value( #NAME, arg );\
 }
 
 // MESSAGE IN
 
-#define BYZANCE_MESSAGE_IN_1A(NAME, ARG1, METHOD)\
+#define MESSAGE_INPUT_1A(NAME, ARG1, METHOD)\
 void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
     ARG1 arg1 = byzanceParser->get ## ARG1(1);\
     METHOD\
@@ -58,7 +58,7 @@ void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
 }\
 ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
 
-#define BYZANCE_MESSAGE_IN_2A(NAME, ARG1, ARG2, METHOD)\
+#define MESSAGE_INPUT_2A(NAME, ARG1, ARG2, METHOD)\
 void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
     ARG1 arg1 = byzanceParser->get ## ARG1(1);\
     ARG2 arg2 = byzanceParser->get ## ARG2(2);\
@@ -68,7 +68,7 @@ void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
 }\
 ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
 
-#define BYZANCE_MESSAGE_IN_3A(NAME, ARG1, ARG2, ARG3, METHOD)\
+#define MESSAGE_INPUT_3A(NAME, ARG1, ARG2, ARG3, METHOD)\
 void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
     ARG1 arg1 = byzanceParser->get ## ARG1(1);\
     ARG2 arg2 = byzanceParser->get ## ARG2(2);\
@@ -80,7 +80,7 @@ void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
 }\
 ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
 
-#define BYZANCE_MESSAGE_IN_4A(NAME, ARG1, ARG2, ARG3, ARG4, METHOD)\
+#define MESSAGE_INPUT_4A(NAME, ARG1, ARG2, ARG3, ARG4, METHOD)\
 void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
     ARG1 arg1 = byzanceParser->get ## ARG1(1);\
     ARG2 arg2 = byzanceParser->get ## ARG2(2);\
@@ -94,7 +94,7 @@ void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
 }\
 ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
 
-#define BYZANCE_MESSAGE_IN_5A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, METHOD)\
+#define MESSAGE_INPUT_5A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, METHOD)\
 void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
     ARG1 arg1 = byzanceParser->get ## ARG1(1);\
     ARG2 arg2 = byzanceParser->get ## ARG2(2);\
@@ -110,7 +110,7 @@ void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
 }\
 ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
 
-#define BYZANCE_MESSAGE_IN_6A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, METHOD)\
+#define MESSAGE_INPUT_6A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, METHOD)\
 void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
     ARG1 arg1 = byzanceParser->get ## ARG1(1);\
     ARG2 arg2 = byzanceParser->get ## ARG2(2);\
@@ -128,7 +128,7 @@ void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
 }\
 ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
 
-#define BYZANCE_MESSAGE_IN_7A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, METHOD)\
+#define MESSAGE_INPUT_7A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, METHOD)\
 void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
     ARG1 arg1 = byzanceParser->get ## ARG1(1);\
     ARG2 arg2 = byzanceParser->get ## ARG2(2);\
@@ -148,7 +148,7 @@ void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
 }\
 ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
 
-#define BYZANCE_MESSAGE_IN_8A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, ARG8, METHOD)\
+#define MESSAGE_INPUT_8A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, ARG8, METHOD)\
 void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
     ARG1 arg1 = byzanceParser->get ## ARG1(1);\
     ARG2 arg2 = byzanceParser->get ## ARG2(2);\
@@ -170,16 +170,16 @@ void message_input_ ## NAME (ByzanceParser* byzanceParser) {\
 }\
 ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, message_input_ ## NAME );
 
-#define BYZANCE_MESSAGE_IN_ERROR(...)    _Pragma ("BYZANCE_MESSAGE_IN has 3-10 parameters (format is BYZANCE_MESSAGE_IN(NAME, ARG1_TYPE-ARG8_TYPE, METHOD))")
-#define BYZANCE_MESSAGE_IN_ERROR_0A(...)    BYZANCE_MESSAGE_IN_ERROR()
-#define BYZANCE_MESSAGE_IN_ERROR_00A(...)   BYZANCE_MESSAGE_IN_ERROR()
+#define MESSAGE_INPUT_ERROR(...)    _Pragma ("MESSAGE_INPUT has 3-10 parameters (format is MESSAGE_INPUT(NAME, ARG1_TYPE-ARG8_TYPE, METHOD))")
+#define MESSAGE_INPUT_ERROR_0A(...)    MESSAGE_INPUT_ERROR()
+#define MESSAGE_INPUT_ERROR_00A(...)   MESSAGE_INPUT_ERROR()
 
-#define BYZANCE_GET_MESSAGE_IN_MACRO(_00,_0,_1,_2,_3,_4,_5,_6,_7,_8,NAME,...) NAME
-#define BYZANCE_MESSAGE_IN(...) BYZANCE_GET_MESSAGE_IN_MACRO(__VA_ARGS__, BYZANCE_MESSAGE_IN_8A, BYZANCE_MESSAGE_IN_7A, BYZANCE_MESSAGE_IN_6A, BYZANCE_MESSAGE_IN_5A, BYZANCE_MESSAGE_IN_4A, BYZANCE_MESSAGE_IN_3A, BYZANCE_MESSAGE_IN_2A, BYZANCE_MESSAGE_IN_1A, BYZANCE_MESSAGE_IN_ERROR_0A, BYZANCE_MESSAGE_IN_ERROR_00A)(__VA_ARGS__)
+#define GET_MESSAGE_INPUT_MACRO(_00,_0,_1,_2,_3,_4,_5,_6,_7,_8,NAME,...) NAME
+#define MESSAGE_INPUT(...) GET_MESSAGE_INPUT_MACRO(__VA_ARGS__, MESSAGE_INPUT_8A, MESSAGE_INPUT_7A, MESSAGE_INPUT_6A, MESSAGE_INPUT_5A, MESSAGE_INPUT_4A, MESSAGE_INPUT_3A, MESSAGE_INPUT_2A, MESSAGE_INPUT_1A, MESSAGE_INPUT_ERROR_0A, MESSAGE_INPUT_ERROR_00A)(__VA_ARGS__)
 
 // MESSAGE OUT
 
-#define BYZANCE_MESSAGE_OUT_1A(NAME, ARG1)\
+#define MESSAGE_OUTPUT_1A(NAME, ARG1)\
 void NAME(ARG1 ## Const arg1) {\
 ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
 byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
@@ -187,7 +187,7 @@ ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 delete byzance_serializer_ ## NAME;\
 }
 
-#define BYZANCE_MESSAGE_OUT_2A(NAME, ARG1, ARG2)\
+#define MESSAGE_OUTPUT_2A(NAME, ARG1, ARG2)\
 void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2) {\
 ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
 byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
@@ -196,7 +196,7 @@ ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 delete byzance_serializer_ ## NAME;\
 }
 
-#define BYZANCE_MESSAGE_OUT_3A(NAME, ARG1, ARG2, ARG3)\
+#define MESSAGE_OUTPUT_3A(NAME, ARG1, ARG2, ARG3)\
 void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3) {\
 ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
 byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
@@ -206,7 +206,7 @@ ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 delete byzance_serializer_ ## NAME;\
 }
 
-#define BYZANCE_MESSAGE_OUT_4A(NAME, ARG1, ARG2, ARG3, ARG4)\
+#define MESSAGE_OUTPUT_4A(NAME, ARG1, ARG2, ARG3, ARG4)\
 void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4) {\
 ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
 byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
@@ -217,7 +217,7 @@ ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 delete byzance_serializer_ ## NAME;\
 }
 
-#define BYZANCE_MESSAGE_OUT_5A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5)\
+#define MESSAGE_OUTPUT_5A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5)\
 void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5) {\
 ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
 byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
@@ -229,7 +229,7 @@ ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 delete byzance_serializer_ ## NAME;\
 }
 
-#define BYZANCE_MESSAGE_OUT_6A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6)\
+#define MESSAGE_OUTPUT_6A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6)\
 void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6) {\
 ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
 byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
@@ -242,7 +242,7 @@ ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 delete byzance_serializer_ ## NAME;\
 }
 
-#define BYZANCE_MESSAGE_OUT_7A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7)\
+#define MESSAGE_OUTPUT_7A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7)\
 void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6, ARG7 ## Const arg7) {\
 ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
 byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
@@ -256,7 +256,7 @@ ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 delete byzance_serializer_ ## NAME;\
 }
 
-#define BYZANCE_MESSAGE_OUT_8A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, ARG8)\
+#define MESSAGE_OUTPUT_8A(NAME, ARG1, ARG2, ARG3, ARG4, ARG5, ARG6, ARG7, ARG8)\
 void NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6, ARG7 ## Const arg7, ARG8 ## Const arg8) {\
 ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
 byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
@@ -271,10 +271,10 @@ ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 delete byzance_serializer_ ## NAME;\
 }
 
-#define BYZANCE_MESSAGE_OUT_ERROR(...)   _Pragma ("BYZANCE_MESSAGE_OUT has 2-9 parameters (format is BYZANCE_MESSAGE_OUT(NAME, ARG1_TYPE-ARG8_TYPE))")
-#define BYZANCE_MESSAGE_OUT_ERROR_0A(...)   BYZANCE_MESSAGE_OUT_ERROR()
+#define MESSAGE_OUTPUT_ERROR(...)   _Pragma ("MESSAGE_OUTPUT has 2-9 parameters (format is MESSAGE_OUTPUT(NAME, ARG1_TYPE-ARG8_TYPE))")
+#define MESSAGE_OUTPUT_ERROR_00A(...)   MESSAGE_OUTPUT_ERROR()
 
-#define BYZANCE_GET_MESSAGE_OUT_MACRO(_00,_1,_2,_3,_4,_5,_6,_7,_8,NAME,...) NAME
-#define BYZANCE_MESSAGE_OUT(...) BYZANCE_GET_MESSAGE_OUT_MACRO(__VA_ARGS__, BYZANCE_MESSAGE_OUT_8A, BYZANCE_MESSAGE_OUT_7A, BYZANCE_MESSAGE_OUT_6A, BYZANCE_MESSAGE_OUT_5A, BYZANCE_MESSAGE_OUT_4A, BYZANCE_MESSAGE_OUT_3A, BYZANCE_MESSAGE_OUT_2A, BYZANCE_MESSAGE_OUT_1A, BYZANCE_MESSAGE_OUT_ERROR_00A)(__VA_ARGS__)
+#define GET_MESSAGE_OUTPUT_MACRO(_00,_1,_2,_3,_4,_5,_6,_7,_8,NAME,...) NAME
+#define MESSAGE_OUTPUT(...) GET_MESSAGE_OUTPUT_MACRO(__VA_ARGS__, MESSAGE_OUTPUT_8A, MESSAGE_OUTPUT_7A, MESSAGE_OUTPUT_6A, MESSAGE_OUTPUT_5A, MESSAGE_OUTPUT_4A, MESSAGE_OUTPUT_3A, MESSAGE_OUTPUT_2A, MESSAGE_OUTPUT_1A, MESSAGE_OUTPUT_ERROR_00A)(__VA_ARGS__)
 
 #endif

@@ -68,7 +68,7 @@ Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
  * (to, co mi přijde z Blocka DO desky)
  * Budou vidět v Blocku.
  */
-BYZANCE_DIGITAL_IN (led_green, {
+DIGITAL_INPUT(led_green, {
     ledGrn = value;
     pc.printf("led_green: %d \n", value);
 })
@@ -78,7 +78,7 @@ BYZANCE_DIGITAL_IN (led_green, {
  * (to, co mi přijde z Blocka DO desky)
  * Budou vidět v Blocku.
  */
-BYZANCE_ANALOG_IN(led_pwm, {
+ANALOG_INPUT(led_pwm, {
     ledTom = value;
     pc.printf("led_pwm: %f \n", value);
 })
@@ -89,7 +89,7 @@ BYZANCE_ANALOG_IN(led_pwm, {
  * Budou vidět v Blocku.
  */
 
-BYZANCE_MESSAGE_IN(msg, ByzanceString, {
+MESSAGE_INPUT(msg, STRING, {
     pc.printf("message_in=%s\n", arg1);
 });
 
@@ -98,15 +98,15 @@ BYZANCE_MESSAGE_IN(msg, ByzanceString, {
  * (to, co mi přijde z Blocka Z desky)
  * Budou vidět v Blocku.
  */
-BYZANCE_MESSAGE_OUT(message_out_counter, ByzanceString);
+MESSAGE_OUTPUT(message_out_counter, STRING);
 
 /*
  * Zaregistruju si digitální výstupy.
  * (to, co mi přijde z Blocka Z desky)
  * Budou vidět v Blocku.
  */
-BYZANCE_DIGITAL_OUT(dig_out_btn_up);
-BYZANCE_DIGITAL_OUT(dig_out_btn_down);
+DIGITAL_OUTPUT(dig_out_btn_up);
+DIGITAL_OUTPUT(dig_out_btn_down);
 
 /*
  * Proměnné potřebné pro program.

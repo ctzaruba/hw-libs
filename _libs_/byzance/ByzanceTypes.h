@@ -14,9 +14,9 @@ typedef const int32_t     ByzanceIntConst;
 typedef const float       ByzanceFloatConst;
 typedef const char*       ByzanceStringConst;
 
-#define ByzanceBoolFree(ARG) {}
-#define ByzanceIntFree(ARG) {}
-#define ByzanceFloatFree(ARG) {}
-#define ByzanceStringFree(ARG) free(ARG)
+#define ByzanceBOOLEANFree(ARG) {}
+#define ByzanceINTEGERFree(ARG) {}
+#define ByzanceFLOATFree(ARG) {}
+#define ByzanceSTRINGFree(ARG) free(ARG)
 
 #endif
