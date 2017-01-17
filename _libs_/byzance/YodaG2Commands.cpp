@@ -70,9 +70,17 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			// promaže EXTMEM
 			subsector_begin		= _ext_mem->calculate_subsector_index(EXTPART_BINARY);
 			subsector_counter	= _ext_mem->calculate_subsector_index(EXTPART_BINARY + binary_size_expected) - _ext_mem->calculate_subsector_index(EXTPART_BINARY) + 1;
-			TOPIC_COMMANDS_DEBUG("commands: mazeme=0x%08X sektoru od sektoru s cislem 0x%08X\n", subsector_counter, subsector_begin);
-			_ext_mem->erase_subsectors(subsector_begin, subsector_counter);
-			TOPIC_COMMANDS_DEBUG("commands: smazano= %d\n", subsector_counter*_ext_mem->get_subsector_size());
+			TOPIC_COMMANDS_DEBUG("commands: erasing %d subsectors from subsector no. 0x%08X\n", subsector_counter, subsector_begin);
+
+			uint32_t i = 0;
+			for(i=subsector_begin; i<subsector_counter; i++){
+				TOPIC_COMMANDS_DEBUG("commands: erasing subsector %d from %d\n", i, subsector_counter);
+				_ext_mem->erase_subsectors(i, 1);
+				// mazani trva dost dlouho a mezi tim musi bezet i jine procesy a volat se watchdog
+				Byzance::_wd->service();
+			}
+
+			TOPIC_COMMANDS_DEBUG("commands: smazano = %d bytes\n", subsector_counter*_ext_mem->get_subsector_size());
 
 			return ERROR_CODE_OK;
 
