@@ -32,7 +32,7 @@ char buffer[100];
  * (to, co mi přijde z Blocka Z desky)
  * Budou vidět v Blocku.
  */
-BYZANCE_MESSAGE_OUT(message_out_counter, ByzanceString);
+MESSAGE_OUTPUT(message_out_counter, STRING);
 
 /*
  * Callback, který bude vyvolán po stisku USR tlačítka.
