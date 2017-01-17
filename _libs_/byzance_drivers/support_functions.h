@@ -31,7 +31,7 @@ vector<int> find_location(string sample, char c);
 void get_full_id(char * pcID);
 
 uint32_t get_chip_seed(void);
-uint64_t get_chip_hash(void);
+uint32_t get_chip_hash(void);
 
 bool timeout_expired(int32_t time_now, int32_t time_old, uint32_t time_out);
 

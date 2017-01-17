@@ -144,8 +144,8 @@ uint32_t get_chip_seed(void){
 }
 
 
-uint64_t get_chip_hash(void){
-	uint64_t pom = ((STM32_UUID[2] ^ STM32_UUID[1]) ^ STM32_UUID[0]);
+uint32_t get_chip_hash(void){
+	uint32_t pom = ((STM32_UUID[2] ^ STM32_UUID[1]) ^ STM32_UUID[0]);
 
 	// Pokud by to nahodou byla nula, zmenim ji. V Devicech se pocita s tim, ze nula to byt nesmi.
 	if(pom == 0){

@@ -96,7 +96,7 @@ typedef union EnumerationStruct{
 		uint8_t step:					4;		// Krok enumeracniho procesu.
 		int16_t 						short_id;
 		uint8_t 						dev_full_id[FULL_ID_LENGTH + 1];	// Znak navi pro terminacni nulu.
-		uint64_t						yoda_hash;
+		uint32_t						yoda_hash;
 	} item;
     uint8_t  							all[40];	// Velikost tak, aby to vyslo na dva packety (4 Byte tento union + data)..
 }EnumerationStructTypeDef;
