@@ -59,10 +59,10 @@ class ByzanceParser {
 public:
     ByzanceParser(char *value, int valueLen);
     ~ByzanceParser();
-    ByzanceInt getByzanceINTEGER(const char position);
-    ByzanceString getByzanceSTRING(const char position);
-    ByzanceBool getByzanceBOOLEAN(const char position);
-    ByzanceFloat getByzanceFLOAT(const char position);
+    ByzanceInt getByzanceInt(const char position);
+    ByzanceString getByzanceString(const char position);
+    ByzanceBool getByzanceBool(const char position);
+    ByzanceFloat getByzanceFloat(const char position);
 
 protected:
     char *_value;

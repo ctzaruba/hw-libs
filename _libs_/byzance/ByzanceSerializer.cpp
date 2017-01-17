@@ -18,7 +18,7 @@ ByzanceSerializer::~ByzanceSerializer() {
 	free(_value);
 }
 
-bool ByzanceSerializer::addByzanceINTEGER(ByzanceInt value, const char position) {
+bool ByzanceSerializer::addByzanceInt(ByzanceInt value, const char position) {
 	int valueLen = sizeof(value);
 	writeType(position, BYZANCE_PROTOCOL_INT_TYPE);
 	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
@@ -30,7 +30,7 @@ bool ByzanceSerializer::addByzanceINTEGER(ByzanceInt value, const char position)
 	}
 }
 
-bool ByzanceSerializer::addByzanceBOOLEAN(ByzanceBool value, const char position) {
+bool ByzanceSerializer::addByzanceBool(ByzanceBool value, const char position) {
 	int valueLen = sizeof(value);
 	writeType(position, BYZANCE_PROTOCOL_BOOL_TYPE);
 	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
@@ -42,7 +42,7 @@ bool ByzanceSerializer::addByzanceBOOLEAN(ByzanceBool value, const char position
 	}
 }
 
-bool ByzanceSerializer::addByzanceFLOAT(ByzanceFloat value, const char position) {
+bool ByzanceSerializer::addByzanceFloat(ByzanceFloat value, const char position) {
 	int valueLen = sizeof(value);
 	writeType(position, BYZANCE_PROTOCOL_FLOAT_TYPE);
 	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
@@ -54,7 +54,7 @@ bool ByzanceSerializer::addByzanceFLOAT(ByzanceFloat value, const char position)
 	}
 }
 
-bool ByzanceSerializer::addByzanceSTRING(ByzanceStringConst value, const char position) {
+bool ByzanceSerializer::addByzanceString(ByzanceStringConst value, const char position) {
 	int valueLen = strlen(value) + 1;
 	writeType(position, BYZANCE_PROTOCOL_STRING_TYPE);
 	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
@@ -66,7 +66,7 @@ bool ByzanceSerializer::addByzanceSTRING(ByzanceStringConst value, const char po
 	}
 }
 
-bool ByzanceSerializer::addByzanceSTRING(ByzanceString value, const char position) {
+bool ByzanceSerializer::addByzanceString(ByzanceString value, const char position) {
 	int valueLen = strlen(value) + 1;
 	writeType(position, BYZANCE_PROTOCOL_STRING_TYPE);
 	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {

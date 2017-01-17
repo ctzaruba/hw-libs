@@ -10,11 +10,11 @@ public:
 
     ByzanceSerializer();
     ~ByzanceSerializer();
-    bool addByzanceINTEGER(ByzanceInt value, const char position);
-    bool addByzanceBOOLEAN(ByzanceBool value, const char position);
-    bool addByzanceFLOAT(ByzanceFloat value, const char position);
-    bool addByzanceSTRING(ByzanceStringConst value, const char position);
-    bool addByzanceSTRING(ByzanceString value, const char position);
+    bool addByzanceInt(ByzanceInt value, const char position);
+    bool addByzanceBool(ByzanceBool value, const char position);
+    bool addByzanceFloat(ByzanceFloat value, const char position);
+    bool addByzanceString(ByzanceStringConst value, const char position);
+    bool addByzanceString(ByzanceString value, const char position);
     char* getValue();
     int getValueLen();
 
