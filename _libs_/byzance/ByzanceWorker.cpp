@@ -208,9 +208,9 @@ char ByzanceWorker::process(message_struct* msg_in){
     // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
     json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
 
-	#if ENABLE_JSON_CONSOLE
+#if WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE
 	ByzanceJson::show(json_data_incomming);
-	#endif
+#endif
 
 	/************************************************************
 	 *   COMMAND_IN - provede se command
@@ -230,14 +230,12 @@ char ByzanceWorker::process(message_struct* msg_in){
 		#endif
 
 		if(!rc){
-			WORKER_INFO("worker: command ok\n");
+			WORKER_INFO("worker: command processing done\n");
 			json_object_outcomming["status"] = picojson::value("ok");
-		} /*else if(rc == 111) {	// Vyjimka
-			__NOP();
-		} */ else{
+		} else{
 			WORKER_ERROR("worker: command error=0x%08X\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
-			json_object_outcomming["error"] = picojson::value("something is wrong in settings");
+			json_object_outcomming["error"] = picojson::value("something is wrong in command");
 			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		}
 
@@ -263,12 +261,12 @@ char ByzanceWorker::process(message_struct* msg_in){
 		#endif
 
 		if(!rc){
-			WORKER_INFO("worker: settings ok\n");
+			WORKER_INFO("worker: settings processing done\n");
 			json_object_outcomming["status"] = picojson::value("ok");
 		} else {
 			WORKER_ERROR("worker: settings error=0x%08X\n", rc);
 			json_object_outcomming["status"] = picojson::value("error");
-			json_object_outcomming["error"] = picojson::value("something is wrong in commands");
+			json_object_outcomming["error"] = picojson::value("something is wrong in settings");
 			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		}
 
@@ -294,7 +292,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		#endif
 
 		if(!rc){
-			WORKER_INFO("worker: info ok\n");
+			WORKER_INFO("worker: info processing done\n");
 			json_object_outcomming["status"] = picojson::value("ok");
 		} else {
 			WORKER_ERROR("worker: info error=0x%08X\n", rc);
@@ -308,8 +306,8 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 	send_response:
 
-	#if ENABLE_JSON_CONSOLE
-	ByzanceJson::show(json_object_outcomming);
+	#if WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE
+		ByzanceJson::show(json_object_outcomming);
 	#endif
 
 	//json_object_outcomming.
@@ -337,8 +335,6 @@ char ByzanceWorker::process(message_struct* msg_in){
 	//WORKER_DEBUG("worker: response len = %d ", str.length());
 	//WORKER_DEBUG("(%s)\n", str.c_str());
 
-#define odeslat_json_do_yody
-#ifdef odeslat_json_do_yody
 	/*****************************************************
 	 *
 	 *     ODESLÁNÍ ODPOVĚDI
@@ -357,10 +353,6 @@ char ByzanceWorker::process(message_struct* msg_in){
 	} else {
 		WORKER_ERROR("worker: response serialize error\n");
 	}
-#endif
-
-
-
 
 	return 1;
 }
