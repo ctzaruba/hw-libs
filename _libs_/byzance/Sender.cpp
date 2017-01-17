@@ -72,7 +72,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
 	wait_ms(100);
 
-	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, PA_1, NC, &_my_id);	// WRLSKIT
+	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, NC, NC, &_my_id);	// WRLSKIT - PA_1
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 	_base_nrf->attach_data_rx_finished_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 #endif
@@ -125,8 +125,6 @@ void Sender::init(void){
 	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	//_plus_rs485->plus_enum_force(SHORT_ID_BROADCAST);		// Vynutim si enumeraci zarizeni
-	//_plus_nrf->plus_enum_force(SHORT_ID_BROADCAST);		// Vynutim si enumeraci zarizeni
 	_ping_man.last_tx_time = _sender_timer.read_ms();
 #endif
 
@@ -190,7 +188,7 @@ void Sender::run(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
-			ByzanceLogger::debug("RX ISR\n");
+			//ByzanceLogger::debug("RX ISR\n");
 			_base_nrf->get_pckt()->_nrf905->process_isr();
 			Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
@@ -261,10 +259,12 @@ void Sender::run(void){
 }
 
 #if defined(TARGET_BYZANCE_YODAG2)
-void Sender::force_enum_with_beacon(int16_t dest_short_id){
+void Sender::force_enum_with_beacon(bool broadcast, bool brute, int16_t device_index){
 	// Odstartovani slozene enuemracena bezdratu.
 	_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
-	_dev_man.enum_short_id = dest_short_id;
+	_dev_man.enum_device_index = device_index;
+	_dev_man.enum_broadcast = broadcast;
+	_dev_man.enum_brute = brute;
 	_dev_man.sub_state_cntr = 0;
 }
 #endif
@@ -272,13 +272,13 @@ void Sender::force_enum_with_beacon(int16_t dest_short_id){
 
 // todo rozlisovat device drat/bezdrat a ne slepe vsechno posilat
 // chjci to vubec na device?
-void Sender::force_enum(int16_t dest_short_id){
+void Sender::force_enum(bool broadcast, bool brute, int16_t device_index){
 	SENDER_TRACE("[Sender] force_enum\n");
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-	_plus_rs485->plus_enum_force(dest_short_id);
+	_plus_rs485->plus_enum_force(broadcast, brute, device_index);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-	force_enum_with_beacon(dest_short_id);
+	force_enum_with_beacon(broadcast, brute, device_index);
 #endif
 }
 
@@ -568,14 +568,17 @@ int16_t Sender::get_my_short_id(void){
 					// Poslu beacon, kde do payloadu vlozim adresu, na ktere se chci nove bavit.
 					send_beacon(_radio_man.send_cntr);
 					_radio_man.seeking_start_time = _sender_timer.read_ms();
+					_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu (cas odeslani beaconu).
 					_radio_man.send_cntr++;
 				}
 				// Vsechny beacony jsem odeslal, posunu se na dalsi fazi.
 				if(_radio_man.send_cntr == RADIO_NRF_BEACCON_CNTR){
-					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X - FINISHED\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
+					SENDER("Sender::run - radio - temp = 0x%08X, my = 0x%08X - FINISHED, exit\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
 
 					_radio_man.state = RADIO_MAN_FINISHED;				// Radio manager dokoncil svou praci.
 					_dev_man.power_up_time = _sender_timer.read_ms();	// Od teto chvili pocitam timeout pro zapoceti prace device manageru.
+					_beacon_send_time = _sender_timer.read_ms();			// Od ted taky zacnu pouzivat periodicke odesilani beaconu
+					_ping_man.last_tx_time = _sender_timer.read_ms();
 				}
 				break;
 
@@ -585,6 +588,7 @@ int16_t Sender::get_my_short_id(void){
 				if(timeout_expired(temp, _radio_man.last_beacon_tx_time, RADIO_MAN_BEACON_TX_PERIOD)){
 					if(send_beacon() == 0){
 						_radio_man.last_beacon_tx_time = temp;		// Aktualizace casi.
+						_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu (cas odeslani beaconu).
 					}else{
 						_radio_man.last_beacon_tx_time += 500;	// Za 500ms to zkusim znova.
 					}
@@ -740,7 +744,8 @@ void Sender::device_manager(void){
 #if defined(TARGET_BYZANCE_YODAG2)
 	static uint32_t k = 0;
 	static int16_t nrf_short_id;
-	static uint32_t attampt_cntr = 0;
+	//static uint32_t attampt_cntr = 0;
+
 
 
 	// Rizeni pro slozenou enumeraci bezdratu (beacon + vlastni enumerace).
@@ -764,6 +769,7 @@ void Sender::device_manager(void){
 				}
 				break;	// Poslani se nepovedlo, budu opakova tuto fazi
 			}
+			_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu (cas odeslani beaconu).
 
 			// Vyresetuju.
 			_dev_man.sub_state_cntr = 0;
@@ -779,7 +785,7 @@ void Sender::device_manager(void){
 			Thread::wait(2);
 
 			// Vynutim samotnou enumeraci.
-			if(_plus_nrf->plus_enum_force(_dev_man.enum_short_id) != 0){
+			if(_plus_nrf->plus_enum_force(_dev_man.enum_broadcast, _dev_man.enum_brute, _dev_man.enum_device_index) != 0){
 				_dev_man.sub_state_cntr ++;
 
 				// Pcotam si pokusy, pri prekroceni prestanu.
@@ -796,8 +802,6 @@ void Sender::device_manager(void){
 			_dev_man.state = _dev_man.state_backup;		// Obnovim hlavni state machine do puvodniho stavu.
 			break;
 	}
-
-
 
 
 	// Device manager nejede casteji nez 1x za vterinu
@@ -830,10 +834,10 @@ void Sender::device_manager(void){
 				// SENDER_DEV_MAN("---------------------\n");
 				temp_time = _sender_timer.read_ms();
 				len = DevList::_list->size();
-				rand_temp = rand() % len;
+				rand_temp = (len == 0) ? 0 : (rand() % len);
 
 				SENDER_DEV_MAN("---------------------- (%d/%d)\n", rand_temp, len);
-				for (uint16_t i = 0; i < len; i++) {
+				for (uint16_t i = 0; i < len; i++){
 					index = (rand_temp + i) % len;
 
 					// Njadu si prislusne ID, ale porad pristupuju pres index (Device muze mit NEjedinecne default ID).
@@ -932,22 +936,24 @@ void Sender::device_manager(void){
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_RS485\n");
 
 							// Start enumerace na dratu.
-							_plus_rs485->plus_enum_force(short_id);
+							_plus_rs485->plus_enum_force(false, false, index);
 						} else if(itf == ITF_NRF){
 							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_NRF\n");
 							// Odstartovani slozene enuemracena bezdratu.
-							force_enum_with_beacon(short_id);
+							force_enum_with_beacon(false, false, index);
+							_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu.
 						} else{
 							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_RS485 both\n");
 							// Start enumerace na dratu.
-							_plus_rs485->plus_enum_force(short_id);
+							_plus_rs485->plus_enum_force(false, false, index);
 
 							SENDER_DEV_MAN("----------------------\n");
 							SENDER_DEV_MAN("[DEV_MAN] enum_force(): ITF_NRF both\n");
 							// Odstartovani slozene enuemracena bezdratu.
-							force_enum_with_beacon(short_id);
+							force_enum_with_beacon(false, false, index);
+							_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu.
 						}
 						break;	// V kazdem behu udelam jen jeden Device, netreba zahlcovat sbernici (ma to nizsi prioritu).
 					}
@@ -957,6 +963,16 @@ void Sender::device_manager(void){
 			default:
 				//SENDER_DEV_MAN_ALL("[DEV_MAN] default case->ERROR\n\n");
 				__NOP();
+		}
+
+		// Periodicky budu vysilat beacon, aby se mohla chytit zarizeni, ktera se restartovala.
+		// Yoda si restartu nemusi vsimnout, dokud nebude na device chtit neco dorucit. A zaroven
+		// pokud Yoda uz ma celou enuemraci hotovou, nevysilal by se zadny beacon a device by nedostal HW adresu bezdratu.
+		if((_radio_man.state == RADIO_MAN_FINISHED) && (timeout_expired(_sender_timer.read_ms(), _beacon_send_time, 5000))){
+			SENDER_DEV_MAN("[DEV_MAN] BEACON periodic sender.\n");
+			_dev_man.state_backup = _dev_man.state;		// Zaloha bezne adresy.
+			_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu (cas odeslani beaconu).
+			send_beacon(0);								// Odeslani beaconu.
 		}
 	}
 	k++;
@@ -1393,7 +1409,7 @@ void Sender::sender_callback_binary_transfered(uint8_t value, uint32_t size){
 
 
 void Sender::data_rx_finished(void){
-	SENDER("[Sender] data_rx_finished - signal set\n");
+	//SENDER("[Sender] data_rx_finished - signal set\n");
 	osSignalSet(_thread_sender_id, SGN_SENDER_SPI_ISR_RX);
 }
 

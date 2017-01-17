@@ -9,6 +9,7 @@
 #define BYZANCE_SENDER_H_
 
 #include "ProtocolBase.h"
+#include "ProtocolPlus.h"
 #include "SerialProtocol.h"
 #include "WirelessProtocol.h"
 #include "ProtocolPlus.h"
@@ -26,9 +27,9 @@
 #define 	RADIO_MAN_ATTEMPT				(10)
 #define 	RADIO_MAN_ADDRESSES				(64)
 #define 	RADIO_MAN_STEP_SIZE				(0xAA)
-#define		RADIO_MAN_BEACON_TX_PERIOD		((uint32_t)4000)
+#define		RADIO_MAN_BEACON_TX_PERIOD		((uint32_t)5000)
 
-#define		PING_MAN_TX_PERIOD				((uint32_t)4000)		// S jakou paeridou se vysila stridave beacon a ping pckt.
+#define		PING_MAN_TX_PERIOD				((uint32_t)5000)		// S jakou paeridou se vysila stridave beacon a ping pckt.
 #define		PING_MAN_RX_TIMEOUT				((uint32_t)32000)		// Po jake dobe dojde k preladeni na sedrvisni frekvenci bez prijmu pingu.
 
 
@@ -54,9 +55,11 @@ struct {
 	DEV_MAN_STATES				state;			// Stav spravce zarizeni.
 	DEV_MAN_STATES				state_backup;	// Zaloha stavu na prechodnou dobu.
 
-	DEV_MAN_SUBSTATES			sub_state;		// Stav pro slozenou enumeraci bezdratu (beacon + vlastni enuemrace)
-	int16_t						enum_short_id;	// ID bezdratu, ktery budu enumerovat.
-	uint16_t					sub_state_cntr;	// Pocitadlo pokusu sub_state casti.
+	DEV_MAN_SUBSTATES			sub_state;			// Stav pro slozenou enumeraci bezdratu (beacon + vlastni enuemrace)
+	int16_t						enum_device_index;	// Index zarizeni, ktere budu enumerovat.
+	bool						enum_broadcast;		// Vynucuju enuemraci na broadcast (typ brute=true/false).
+	bool						enum_brute;			// Enumerace uplne vsech zarizeni? (platne pouze pro brodcast == true)
+	uint16_t					sub_state_cntr;		// Pocitadlo pokusu sub_state casti.
 } typedef DevManStructTypeDef;
 
 
@@ -179,8 +182,8 @@ class Sender{
 
 		void 					run(void);
 
-		void 					force_enum_with_beacon(int16_t dest_short_id);
-		void 					force_enum(int16_t dest_short_id);
+		void 					force_enum_with_beacon(bool broadcast, bool brute, int16_t device_index);
+		void 					force_enum(bool broadcast, bool brute, int16_t device_index);
 		MqttBuffer_Err_TypeDef 	send_msg(message_struct * msg);
 
 
@@ -265,7 +268,7 @@ class Sender{
 		MessageIdBuffer								* _msg_id_list;
 		Callback<void(char*)> 						_byzance_callback_new_device_found;
 		DevManStructTypeDef							_dev_man;
-
+		int32_t 								_beacon_send_time;
 
 
 #endif

@@ -678,7 +678,7 @@ class ProtocolBase {
 			// ### Projedu si vsechny Rx packety (je jich <= N).
 			// ###########################################################################
 			for(uint8_t i = 0; i < loc_rx_pckt_buff->get_used_cnt() ;i++){
-				BUSDBG("-------\n\n[RX] Zpracovavam pckt #%d/%d:\n", i, loc_rx_pckt_buff->get_used_cnt());
+				BUSDBG("-------\n[RX] Zpracovavam pckt #%d/%d:\n", i, loc_rx_pckt_buff->get_used_cnt());
 
 				// Vezmu si pointer na zpracovavany pckt.
 				loc_rx_pckt = loc_rx_pckt_buff->get(i);

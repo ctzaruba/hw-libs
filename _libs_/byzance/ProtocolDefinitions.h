@@ -105,6 +105,20 @@ enum BIN_TYPE : uint8_t{
 };
 
 
+/*
+// Polzky do promenne type v EnumerationStructTypeDef.
+enum ENUM_PCKT_TYPE : uint8_t{
+	ENUM_PCKT_TYPE_EN = 0, 					// Stav pro beznou enuemraci po startu zarizeni.
+	ENUM_PCKT_TYPE_DIS,						// Prubeh ENUM_PCKT_TYPE_EN ma byt zakoncem zakazanim device.
+	ENUM_PCKT_TYPE_BROADCAST_BRUTE,			// Vynutim si opakovani enumerace vsech device najednou - enumerovane, neenumerovane, proste vsechny.
+	ENUM_PCKT_TYPE_BROADCAST_SOFT,			// Vynutim si opakovani enumerace vsech device najednou - pouze ty NEenumerovane.
+	ENUM_PCKT_TYPE_BROADCAST_DEF,			// Enumerace konkretniho zarizeni, pro ktere neznam short id..
+	ENUM_PCKT_TYPE_UNICAST,					// Enumarce zarizeni se znamym short id
+	ENUM_PCKT_TYPE_DEAD						// Pouziva se vubec aktivne?
+};*/
+
+
+
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
 #define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu

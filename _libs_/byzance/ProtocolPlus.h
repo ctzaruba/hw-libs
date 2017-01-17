@@ -145,9 +145,11 @@ enum ENUM_PCKT_TYPE : uint8_t{
 	ENUM_PCKT_TYPE_DIS,						// Prubeh ENUM_PCKT_TYPE_EN ma byt zakoncem zakazanim device.
 	ENUM_PCKT_TYPE_BROADCAST_BRUTE,			// Vynutim si opakovani enumerace vsech device najednou - enumerovane, neenumerovane, proste vsechny.
 	ENUM_PCKT_TYPE_BROADCAST_SOFT,			// Vynutim si opakovani enumerace vsech device najednou - pouze ty NEenumerovane.
-	ENUM_PCKT_TYPE_UNICAST,					// Vynutim si opakovani enumerace vsech device najednou.
+	ENUM_PCKT_TYPE_BROADCAST_DEF,			// Enumerace konkretniho zarizeni, pro ktere neznam short id..
+	ENUM_PCKT_TYPE_UNICAST,					// Enumarce zarizeni se znamym short id
 	ENUM_PCKT_TYPE_DEAD						// Pouziva se vubec aktivne?
 };
+
 
 
 // Obecne stavy prenosu binarky.
@@ -859,9 +861,7 @@ public:
 	void plus_ping_callback_tx_finished(void){
 		PROT_PLUS_TRACE("[PLUS] Tx Finished - ping - %s\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
-		PROT_PLUS_TRACE("[PLUS] pred smrti...\n\n");
 		_sender_callback_ping_tx_finished.call();
-		PROT_PLUS_TRACE("[PLUS] po smrti...\n\n");
 #endif
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_ALL(">>> READY 16\n");
@@ -1118,13 +1118,15 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 	 *
 	 * Zprava funguje jak na unicast, tak broadcast.
 	 */
-	uint8_t plus_enum_force(int16_t dest_short_id){
+	uint8_t plus_enum_force(bool broadcast, bool brute, int16_t device_index){
 #if defined(TARGET_BYZANCE_YODAG2)
 		bool 						need_ack;
 		char 						pole[30];
 		char* 						full_id = NULL;
 		StateEnum_TypeDef 			dev_state;
 		EnumerationStructTypeDef	temp_enum_pckt;
+		int16_t 					dest_short_id;
+		//ENUM_PCKT_TYPE				type;
 
 		PROT_PLUS_TRACE("[PLUS] Enum force\n");
 
@@ -1138,61 +1140,97 @@ void plus_beacon_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 		PROT_PLUS_ALL(">>> TX 22\n");
 
 
+		if(broadcast) {
+			if(brute) {
+				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_BRUTE;
+				PROT_PLUS_ENUM("[ENUM] ENUM_PCKT_TYPE_BROADCAST_BRUTE\n");
+			} else {
+				temp_enum_pckt.item.type == ENUM_PCKT_TYPE_BROADCAST_SOFT;
+				PROT_PLUS_ENUM("[ENUM] ENUM_PCKT_TYPE_BROADCAST_SOFT\n");
+			}
+			need_ack = false;
+			dest_short_id = SHORT_ID_DEV_DEF;
+		} else {
+			if (DevList::get_short_id_at_index(&dest_short_id, device_index) != DEVLIST_OK){
+				PROT_PLUS_ENUM("[ENUM] short id se NEPODARILo zjistit!\n\n");
+				plus_state = PLUS_STATE_READY;
+				return 5;
+			}
+
+			if (dest_short_id == SHORT_ID_DEV_DEF){
+				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_DEF;
+				need_ack = false;
+				PROT_PLUS_ENUM("[ENUM] ENUM_PCKT_TYPE_BROADCAST_DEF\n");
+			} else {
+				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_UNICAST;
+				need_ack = true;
+				PROT_PLUS_ENUM("[ENUM] ENUM_PCKT_TYPE_UNICAST\n");
+			}
+		}
+		PROT_PLUS_ENUM("[ENUM] device_index=%d, short_id=0x%02X\n", device_index, dest_short_id, temp_enum_pckt.item.type);
+
+
 		// Podle parametru rozhoduju, o jaky typ enuemrace pujde.
-		if((dest_short_id == SHORT_ID_BROADCAST) ){
+		/*if((type == ENUM_PCKT_TYPE_BROADCAST_BRUTE)){	// || (dest_short_id == SHORT_ID_BROADCAST) ){
 			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_BRUTE;	// Nekontroluju full id u prijemce, nemusim ted nic poslat.
 			need_ack = false;
-			PROT_PLUS_ENUM("[ENUM] short_id=0x%02X, BROADCAST_BRUTE\n", dest_short_id, temp_enum_pckt.item.type);
+			PROT_PLUS_ENUM("[ENUM] device_index=0x%02X, BROADCAST_BRUTE\n", device_index, temp_enum_pckt.item.type);
 
-		}else if((dest_short_id == SHORT_ID_DEV_DEF) ){
+		}else if((dest_short_id == SHORT_ID_DEV_DEF) ){		// type == ENUM_PCKT_TYPE_BROADCAST_SOFT){
 			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_SOFT;	// Nekontroluju full id u prijemce, nemusim ted nic poslat.
 			need_ack = false;
-			PROT_PLUS_ENUM("[ENUM] short_id=0x%02X, BROADCAST_SOFT\n", dest_short_id, temp_enum_pckt.item.type);
-		}else{
+			PROT_PLUS_ENUM("[ENUM] device_index=0x%02X, BROADCAST_SOFT\n", device_index, temp_enum_pckt.item.type);
+		}else if(type == ENUM_PCKT_TYPE_UNICAST){
 			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_UNICAST;
 			need_ack = true;
-			PROT_PLUS_ENUM("[ENUM] short_id=0x%02X, UNICAST (%d)\n", dest_short_id, temp_enum_pckt.item.type);
-		}
+			PROT_PLUS_ENUM("[ENUM] device_index=0x%02X, UNICAST (%d)\n", device_index, temp_enum_pckt.item.type);
+		}*/
 #if PROT_PLUS_BIN_ENABLE
 		sprintf((char*) temp_enum_pckt.item.dev_full_id, "CHCI_ZNOVA_ENUMEROVAT");	// Debug text.
 #endif
 
 
 
-		// Pro unicast najdu full id, s kterym pracuji.
-		if(temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST){
-			if (DevList::get_full_id(&full_id, dest_short_id) != DEVLIST_OK){
+		// Pro unicast a default_broadcast najdu full id + short_id, s kterym pracuji a pribalim ho do zpravy.
+		if((temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST) || (temp_enum_pckt.item.type == ENUM_PCKT_TYPE_BROADCAST_DEF)){
+			if (DevList::get_full_id_at_index(&full_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM("[ENUM] full se NEPODARILo zjistit!!!\n\n");
 				plus_state = PLUS_STATE_READY;
 				return 2;
 			}else{
 				memcpy(temp_enum_pckt.item.dev_full_id, full_id, FULL_ID_LENGTH + 1);		// Vykopiruju vcetne terminacni nuly.
-				PROT_PLUS_ENUM("[ENUM] full = %s, short=0x%03x\n", (char *)temp_enum_pckt.item.dev_full_id, dest_short_id);
+				PROT_PLUS_ENUM("[ENUM] full = %s\n", (char *)temp_enum_pckt.item.dev_full_id);
 			}
-		}else{
+		}/*else{
 			// Kdyz je adresa SHORT_ID_DEV_DEF, nevim kam to poslat. Poslu na broadcast.
 			dest_short_id = SHORT_ID_BROADCAST;
-		}
+		}*/
 
 		temp_enum_pckt.item.short_id = 0;	// Dummy data - polozka uzitecna az v samotnem procesu enumerace.
 		temp_enum_pckt.item.step 	 = 0;	// Dummy data - polozka uzitecna az v samotnem procesu enumerace.
 
 
 		// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
-		plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-		memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
-		plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
-		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+		plus_transfer.item.bType = PLUS_TYPE_ENUM;												// Jsou to data enum. vrstvy
+		memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
+		plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;							// Reknu, koli kdat jsem poslal - hlavicka + data
+		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);		// Dopocitam CRC a ulozi
 
 		// Pro unicast zjistim, na jakem interface zarizeni bezi.
-		if(temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST){
+		/*if(temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST){
 			// Pro bezdraty posilam vzdy na vychozi adresu (slozena enuemrace)
 			if (DevList::get_state(&dev_state, dest_short_id) != DEVLIST_OK){
 				PROT_PLUS_ENUM("[ENUM] dev_state se NEPODARILo zjistit!!!\n\n");
-				return 3;
+				return 4;
 			}
-		}
+		}*/
 
+
+		// Pro unicast zjistim, na jakem interface zarizeni bezi.
+		if (DevList::get_state_at_index(&dev_state, device_index) != DEVLIST_OK){
+			PROT_PLUS_ENUM("[ENUM] dev_state se NEPODARILo zjistit!!!\n\n");
+			return 4;
+		}
 
 		DevList::print_state_list(dev_state, pole);
 		PROT_PLUS_ENUM("[ENUM] short_id=0x%02X, state=%s, %s\n", dest_short_id, pole, temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST ? "UNICAST" : "BROADCAST_xxx");
