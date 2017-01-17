@@ -48,6 +48,7 @@ typedef enum : unsigned char {
 	DEV_STATE_REMOVE		= 0x05,	// Device se ma zakazat (prechodny stav), Yoda poslal prikaz remove.
 	DEV_STATE_TIMEOUT		= 0x14, // Nekolikrat neodpovedelo, ale jeste neni prohlaseno za mrtve.
 	DEV_STATE_DEAD			= 0x15, // Prohlaseno za mrtve - neodpovida.
+	DEV_STATE_LOST			= 0x16,	// Device prestal slyset ping zpravy.
 	DEV_STATE_ERROR			= 0x20	// error
 } StateEnum_TypeDef;
 

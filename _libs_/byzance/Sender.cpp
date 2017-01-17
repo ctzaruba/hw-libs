@@ -477,7 +477,7 @@ int16_t Sender::get_my_short_id(void){
 
 			// Kdyz jsem pred enuemraci, nemenim stav na disconnected.
 			if(_my_id.state != DEV_STATE_UNKNOWN){
-				_my_id.state = DEV_STATE_DISCONNECTED;	// Ztratil jsem spojeni, aktualizuju svuj stav.
+				_my_id.state = DEV_STATE_LOST;	// Ztratil jsem spojeni, aktualizuju svuj stav.
 			}
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)

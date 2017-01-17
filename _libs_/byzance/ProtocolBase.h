@@ -385,7 +385,6 @@ class ProtocolBase {
 
 				// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
 				if(_transaction_struct->state != BASE_STATE_READY){
-
 					BUSDBG("my X (%d)\n", _transaction_struct->state);
 					_base_mutex.unlock();
 					return (int16_t)-1;

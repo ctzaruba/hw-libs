@@ -119,7 +119,9 @@ void Byzance::thread_byzance() {
 		}else if(ByzanceCore::_sender->get_state() == DEV_STATE_DISCONNECTED){
 			LedModule::set(LED_ID_SYS, LED_CODE_ENUMERATION_DISABLED);
 		// Enumerace normalne probehla.
-		} else{
+		}else if(ByzanceCore::_sender->get_state() == DEV_STATE_LOST){
+			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTION_LOST);
+		}else{
 			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
 
 			// Vynda se zprava z Viktoroveho protokolu, posle se workeru a on uz odpovi uvnitr
