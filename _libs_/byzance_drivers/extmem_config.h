@@ -155,14 +155,14 @@ Offset a velikost proměnné (v bytech) CRC normálního yoda firmware
 /*
 Offset a velikost proměnné (v bytech) portu MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT        (uint32_t)256
-#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT        (uint32_t)4
+#define EXTMEM_OFFSET_NORMAL_MQTT_PORT        (uint32_t)256
+#define EXTMEM_SIZEOF_NORMAL_MQTT_PORT        (uint32_t)4
                                                            
 /*
 Offset a velikost proměnné (v bytech) portu MQTT serveru
 */ 
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT        (uint32_t)260
-#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT        (uint32_t)4
+#define EXTMEM_OFFSET_BACKUP_MQTT_PORT        (uint32_t)260
+#define EXTMEM_SIZEOF_BACKUP_MQTT_PORT        (uint32_t)4
 
 /*
  *
@@ -178,43 +178,43 @@ Offset a velikost proměnné (v bytech) portu MQTT serveru
  * Offset a velikost (v bytech) uzivatelskeho jmena pro normalni MQTT broker
  *
  */
-#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME	(uint32_t)514
-#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME	(uint32_t)64
+#define EXTMEM_OFFSET_NORMAL_MQTT_USERNAME	(uint32_t)514
+#define EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME	(uint32_t)64
 
 /*
  * Offset a velikost (v bytech) hesla pro normalni MQTT broker
  *
  */
-#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD	(uint32_t)578
-#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD	(uint32_t)64
+#define EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD	(uint32_t)578
+#define EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD	(uint32_t)64
 
 /*
  * Offset a velikost (v bytech) uzivatelskeho jmena pro zalozni MQTT broker
  *
  */
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME	(uint32_t)642
-#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME	(uint32_t)64
+#define EXTMEM_OFFSET_BACKUP_MQTT_USERNAME	(uint32_t)642
+#define EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME	(uint32_t)64
 
 /*
  * Offset a velikost (v bytech) hesla pro zalozni MQTT broker
  *
  */
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD	(uint32_t)706
-#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD	(uint32_t)64
+#define EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD	(uint32_t)706
+#define EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD	(uint32_t)64
 
 /*
  * Offset a velikost (v bytech) uzivatelskeho jmena pro zalozni MQTT broker
  *
  */
-#define EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME	(uint32_t)770
-#define EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME	(uint32_t)128
+#define EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME	(uint32_t)770
+#define EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME	(uint32_t)128
 
 /*
  * Offset a velikost (v bytech) hesla pro zalozni MQTT broker
  *
  */
-#define EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME	(uint32_t)898
-#define EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME	(uint32_t)128
+#define EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME	(uint32_t)898
+#define EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME	(uint32_t)128
 
 /*
  *

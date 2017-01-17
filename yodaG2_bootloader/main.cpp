@@ -895,23 +895,23 @@ void set_of_commands(){
 		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
 
 		// normal connection
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME, tmpBuffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PORT, tmp32);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME, tmpBuffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD, tmpBuffer);
 
 		// backup connection
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME, tmpBuffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PORT, tmp32);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME, tmpBuffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD, tmpBuffer);
 
 		// wifi
@@ -1035,7 +1035,7 @@ void set_of_commands(){
 			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME)) == '='){
 
 				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 				pc.printf("%s\n", arg.c_str());
 
 			} else {
@@ -1045,7 +1045,7 @@ void set_of_commands(){
 		// presna delka pro get
 		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 			pc.printf("%s\n", tmpBuffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
@@ -1068,7 +1068,7 @@ void set_of_commands(){
 
 				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PORT)+1);
 				tmp32 = atoi(arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 				pc.printf("%d\n", tmp32);
 
 			} else {
@@ -1078,7 +1078,7 @@ void set_of_commands(){
 		// presna delka pro get
 		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PORT)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 			pc.printf("%d\n", tmp32);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
@@ -1100,7 +1100,7 @@ void set_of_commands(){
 			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME)) == '='){
 
 				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
 				pc.printf("%s\n", arg.c_str());
 
 			} else {
@@ -1110,7 +1110,7 @@ void set_of_commands(){
 		// presna delka pro get
 		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
 			pc.printf("%s\n", tmpBuffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
@@ -1132,7 +1132,7 @@ void set_of_commands(){
 			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD)) == '='){
 
 				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
 				pc.printf("%s\n", arg.c_str());
 
 			} else {
@@ -1142,7 +1142,7 @@ void set_of_commands(){
 		// presna delka pro get
 		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
 			pc.printf("%s\n", tmpBuffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
@@ -1164,7 +1164,7 @@ void set_of_commands(){
 			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME)) == '='){
 
 				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
 				pc.printf("%s\n", arg.c_str());
 
 			} else {
@@ -1174,7 +1174,7 @@ void set_of_commands(){
 		// presna delka pro get
 		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
 			pc.printf("%s\n", tmpBuffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
@@ -1197,7 +1197,7 @@ void set_of_commands(){
 
 				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PORT)+1);
 				tmp32 = atoi(arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 				pc.printf("%d\n", tmp32);
 
 			} else {
@@ -1207,7 +1207,7 @@ void set_of_commands(){
 		// presna delka pro get
 		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PORT)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 			pc.printf("%d\n", tmp32);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
@@ -1229,7 +1229,7 @@ void set_of_commands(){
 			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME)) == '='){
 
 				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
 				pc.printf("%s\n", arg.c_str());
 
 			} else {
@@ -1239,7 +1239,7 @@ void set_of_commands(){
 		// presna delka pro get
 		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
 			pc.printf("%s\n", tmpBuffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
@@ -1261,7 +1261,7 @@ void set_of_commands(){
 			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD)) == '='){
 
 				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
 				pc.printf("%s\n", arg.c_str());
 
 			} else {
@@ -1271,7 +1271,7 @@ void set_of_commands(){
 		// presna delka pro get
 		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
 			pc.printf("%s\n", tmpBuffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem

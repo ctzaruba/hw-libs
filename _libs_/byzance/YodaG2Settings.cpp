@@ -142,8 +142,8 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 			// Stack Overflow: Any time you think about atoi, use strtol instead
 			TOPIC_SETTINGS_INFO("settings: normal hostname:port = %s:%u\n", hostname, port);
 
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &port, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &port, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 
 			json_object_outcomming["value"] = picojson::value(buffer);
 
@@ -181,8 +181,8 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 			// Stack Overflow: Any time you think about atoi, use strtol instead
 			TOPIC_SETTINGS_INFO("settings: backup hostname:port = %s:%u\n", hostname, port);
 
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &port, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &port, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 
 			json_object_outcomming["value"] = picojson::value(buffer);
 

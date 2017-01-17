@@ -778,20 +778,20 @@ void YodaG2HttpServer::thread_http() {
 
 			html_out+="<h2>Normal broker</h2>\n";
 			html_out+="<ul>\n";
-			YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+			YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 			html_out+="<li>normal_mqtt_hostname=";
 			html_out+=_buffer;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 			html_out+="<li>normal_mqtt_port=";
 			sprintf(_buffer, "%d", (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
 			html_out+="<li>normal_mqtt_username=";
 			html_out+=_buffer;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
 			html_out+="<li>normal_mqtt_password=";
 			html_out+=_buffer;
 			html_out+="</li>\n";
@@ -799,20 +799,20 @@ void YodaG2HttpServer::thread_http() {
 
 			html_out+="<h2>Backup broker</h2>\n";
 			html_out+="<ul>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 			html_out+="<li>backup_mqtt_hostname=";
 			html_out+=_buffer;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 			html_out+="<li>backup_mqtt_port=";
 			sprintf(_buffer, "%d", (int)tmp32);
 			html_out+=_buffer;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
 			html_out+="<li>backup_mqtt_username=";
 			html_out+=_buffer;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
 			html_out+="<li>backup_mqtt_password=";
 			html_out+=_buffer;
 			html_out+="</li>\n";
@@ -960,23 +960,23 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<form action=\"/settings-normal-broker\" method=\"post\">";
 
 			html_out+="<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 
 			html_out+="<input type=\"text\" name=\"normal_broker_port\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 			sprintf(_buffer, "%d", (int)tmp32);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 
 			html_out+="<input type=\"text\" name=\"normal_broker_username\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_USERNAME);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 
 			html_out+="<input type=\"text\" name=\"normal_broker_password\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PASSWORD, _buffer, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PASSWORD);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 
@@ -995,23 +995,23 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<form action=\"/settings-backup-broker\" method=\"post\">";
 
 			html_out+="<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 
 			html_out+="<input type=\"text\" name=\"backup_broker_port\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &tmp32, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 			sprintf(_buffer, "%d", (int)tmp32);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 
 			html_out+="<input type=\"text\" name=\"backup_broker_username\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_USERNAME, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_USERNAME);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 
 			html_out+="<input type=\"text\" name=\"backup_broker_password\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PASSWORD, _buffer, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PASSWORD);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
 			html_out+=_buffer;
 			html_out+="\"><br>";
 

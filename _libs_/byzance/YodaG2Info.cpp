@@ -195,11 +195,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_INFO("info: normal_mqtt_connection\n");
 
-		char hostname[EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME];
+		char hostname[EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME];
 		int port;
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_HOSTNAME, hostname, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_HOSTNAME);
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_NORMAL_BROKER_PORT, &port, EXTMEM_SIZEOF_MQTT_NORMAL_BROKER_PORT);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, hostname, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &port, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 
 		string buffer;
 		char port_char[10];
@@ -224,11 +224,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_INFO("info: backup_mqtt_connection\n");
 
-		char hostname[EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME];
+		char hostname[EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME];
 		int port;
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_HOSTNAME, hostname, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_HOSTNAME);
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_BACKUP_BROKER_PORT, &port, EXTMEM_SIZEOF_MQTT_BACKUP_BROKER_PORT);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, hostname, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &port, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 
 		string buffer;
 		char port_char[10];
