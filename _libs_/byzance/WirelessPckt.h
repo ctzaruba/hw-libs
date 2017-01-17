@@ -15,6 +15,62 @@
 #include "ProtocolPckt.h"
 #include "ProtocolBase.h"
 #include "ProtocolBasePckt.h"
+#include "byzance_debug.h"
+
+
+
+
+#ifndef WRLS_PCKT_DEBUGGING
+#define WRLS_PCKT_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
+#endif
+
+#if WRLS_PCKT_DEBUGGING
+	#if WRLS_PCKT_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define WRLS_PCKT_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define WRLS_PCKT_LOG(...);			{}
+	#endif
+
+	#if WRLS_PCKT_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define WRLS_PCKT_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define WRLS_PCKT_ERROR(...);		{}
+	#endif
+
+	#if WRLS_PCKT_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define WRLS_PCKT_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define WRLS_PCKT_WARNING(...);		{}
+	#endif
+
+	#if WRLS_PCKT_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define WRLS_PCKT_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define WRLS_PCKT_INFO(...);		{}
+	#endif
+
+	#if WRLS_PCKT_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define WRLS_PCKT_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define WRLS_PCKT_DEBUG(...);		{}
+	#endif
+
+	#if WRLS_PCKT_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define WRLS_PCKT_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define WRLS_PCKT_TRACE(...);		{}
+	#endif
+
+#else
+	#define WRLS_PCKT_LOG(...);				{}
+	#define WRLS_PCKT_ERROR(...);			{}
+	#define WRLS_PCKT_WARNING(...);			{}
+	#define WRLS_PCKT_INFO(...);			{}
+	#define WRLS_PCKT_DEBUG(...);			{}
+	#define WRLS_PCKT_TRACE(...);			{}
+#endif
+
+
 
 
 class WirelessPckt {

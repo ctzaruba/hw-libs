@@ -12,7 +12,7 @@
 	 * @param psMyShortI	Pointer na ShortID daneho zarizeni.
      */
 	SerialProtocol::SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, DeviceStateStructTypeDef * my_id){
-		ByzanceLogger::debug("[SerialProtocol] Constructor.\n");
+		SERIAL_PROT_TRACE("[SerialProtocol] Constructor.\n");
 
 		_protocol 	= new ProtocolBase<SerialPckt>();						// Instance obecne vrstvy protokolu.
     	_spckt		= new SerialPckt(tx, rx, uiBaudrate, dir);				// Vytvoreni HW instance s odesli/prijmi pckt.

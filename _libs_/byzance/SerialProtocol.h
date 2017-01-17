@@ -18,11 +18,66 @@
 #include "ProtocolPlus.h"
 #include "ExtMem.h"
 #include "extmem_config.h"
+#include "byzance_debug.h"
+
+
+
+
+
+
+#ifndef SERIAL_PROT_DEBUGGING
+#define SERIAL_PROT_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
+#endif
+
+#if SERIAL_PROT_DEBUGGING
+	#if SERIAL_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define SERIAL_PROT_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define SERIAL_PROT_LOG(...);			{}
+	#endif
+
+	#if SERIAL_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define SERIAL_PROT_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define SERIAL_PROT_ERROR(...);			{}
+	#endif
+
+	#if SERIAL_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define SERIAL_PROT_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define SERIAL_PROT_WARNING(...);		{}
+	#endif
+
+	#if SERIAL_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define SERIAL_PROT_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define SERIAL_PROT_INFO(...);			{}
+	#endif
+
+	#if SERIAL_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define SERIAL_PROT_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define SERIAL_PROT_DEBUG(...);			{}
+	#endif
+
+	#if SERIAL_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define SERIAL_PROT_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define SERIAL_PROT_TRACE(...);			{}
+	#endif
+
+#else
+	#define SERIAL_PROT_LOG(...);				{}
+	#define SERIAL_PROT_ERROR(...);				{}
+	#define SERIAL_PROT_WARNING(...);			{}
+	#define SERIAL_PROT_INFO(...);				{}
+	#define SERIAL_PROT_DEBUG(...);				{}
+	#define SERIAL_PROT_TRACE(...);				{}
+#endif
+
 
 
 class ExtMem;
-
-
 
 class SerialProtocol{
 protected:

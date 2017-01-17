@@ -19,7 +19,7 @@
 	 * @param cd
 	 */
 	WirelessProtocol::WirelessProtocol(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, DeviceStateStructTypeDef * my_id){
-		ByzanceLogger::debug("[WirelessProtocol] Constructor.\n");
+		WRLS_PROT_TRACE("[WirelessProtocol] Constructor.\n");
 
 		_protocol 	= new ProtocolBase<WirelessPckt>();											// Instance obecne vrstvy protokolu.
     	_spckt		= new WirelessPckt(byz_spi, csn, ce, pwr, txe, dr, am, cd);					// Vytvoreni HW instance s odesli/prijmi pckt.

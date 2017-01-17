@@ -16,6 +16,8 @@
 #include "MqttBuffer.h"
 #include "ExtMem.h"
 #include "DevList.h"
+#include "byzance_debug.h"
+
 
 #define		MQTT_BUFF_ADD_REPEAT			(32)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
 #define		SENDER_TIMEOUT_LIMIT			(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
@@ -106,12 +108,8 @@ struct {
 
 
 
-#define SENDER_DEBUGGING					1
-#define SENDER_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
-
-
-#ifndef SENDER_DEBUGGING_LEVEL
-#define SENDER_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
+#ifndef SENDER_DEBUGGING
+#define SENDER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
 #endif
 
 #if SENDER_DEBUGGING
@@ -122,9 +120,9 @@ struct {
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define SENDER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+		#define SENDER_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
 	#else
-		#define SENDER_ERROR(...);		{}
+		#define SENDER_ERROR(...);			{}
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
@@ -134,30 +132,30 @@ struct {
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define SENDER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+		#define SENDER_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
 	#else
-		#define SENDER_INFO(...);		{}
+		#define SENDER_INFO(...);			{}
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define SENDER_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+		#define SENDER_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
 	#else
-		#define SENDER_DEBUG(...);		{}
+		#define SENDER_DEBUG(...);			{}
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define SENDER_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+		#define SENDER_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
 	#else
-		#define SENDER_TRACE(...);		{}
+		#define SENDER_TRACE(...);			{}
 	#endif
 
 #else
 	#define SENDER_LOG(...);				{}
-	#define SENDER_ERROR(...);			{}
+	#define SENDER_ERROR(...);				{}
 	#define SENDER_WARNING(...);			{}
-	#define SENDER_INFO(...);			{}
-	#define SENDER_DEBUG(...);			{}
-	#define SENDER_TRACE(...);			{}
+	#define SENDER_INFO(...);				{}
+	#define SENDER_DEBUG(...);				{}
+	#define SENDER_TRACE(...);				{}
 #endif
 
 

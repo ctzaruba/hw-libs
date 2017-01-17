@@ -16,10 +16,65 @@
 #include "ProtocolPlus.h"
 #include "ExtMem.h"
 #include "extmem_config.h"
+#include "byzance_debug.h"
+
+
+
+
+
+#ifndef WRLS_PROT_DEBUGGING
+#define WRLS_PROT_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
+#endif
+
+#if WRLS_PROT_DEBUGGING
+	#if WRLS_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define WRLS_PROT_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define WRLS_PROT_LOG(...);			{}
+	#endif
+
+	#if WRLS_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define WRLS_PROT_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define WRLS_PROT_ERROR(...);		{}
+	#endif
+
+	#if WRLS_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define WRLS_PROT_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define WRLS_PROT_WARNING(...);		{}
+	#endif
+
+	#if WRLS_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define WRLS_PROT_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define WRLS_PROT_INFO(...);		{}
+	#endif
+
+	#if WRLS_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define WRLS_PROT_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define WRLS_PROT_DEBUG(...);		{}
+	#endif
+
+	#if WRLS_PROT_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define WRLS_PROT_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define WRLS_PROT_TRACE(...);		{}
+	#endif
+
+#else
+	#define WRLS_PROT_LOG(...);				{}
+	#define WRLS_PROT_ERROR(...);			{}
+	#define WRLS_PROT_WARNING(...);			{}
+	#define WRLS_PROT_INFO(...);			{}
+	#define WRLS_PROT_DEBUG(...);			{}
+	#define WRLS_PROT_TRACE(...);			{}
+#endif
+
 
 
 class ExtMem;
-
 
 class WirelessProtocol{
 protected:
