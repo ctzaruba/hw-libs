@@ -14,8 +14,6 @@ picojson::object 		ByzanceWorker::json_object_outcomming;
 bool 					ByzanceWorker::instanceFlag = false;
 ByzanceWorker 			* ByzanceWorker::single = NULL;
 
-
-
 ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
@@ -78,18 +76,6 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 	std::size_t pos;
 	uint32_t rc;
-
-
-	/*BUSDBG_CB("[worker] topic: %s\n", msg_in->topic.c_str());
-	BUSDBG_CB("[worker] payload: %s\n", msg_in->payload.c_str());
-
-	for(uint16_t i = 0; i < msg_in->payload.length(); i++){
-		BUSDBG_CB("%c, ", msg_in->payload.c_str()[i]);
-	}
-	BUSDBG_CB("\n");
-	for(uint16_t i = 0; i < msg_in->payload.length(); i++){
-		BUSDBG_CB("0x%02X, ", msg_in->payload.c_str()[i]);
-	}*/
 
 	/************************************************************
 	 *
@@ -208,7 +194,7 @@ char ByzanceWorker::process(message_struct* msg_in){
     // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
     json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
 
-#if WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE
+#if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
 	ByzanceJson::show(json_data_incomming);
 #endif
 
@@ -306,7 +292,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 	send_response:
 
-	#if WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE
+	#if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
 		ByzanceJson::show(json_object_outcomming);
 	#endif
 
