@@ -154,16 +154,14 @@ osThreadId Sender::get_my_id(void){
 void Sender::run(void){
 	// Zjistim a ulozim si cislo tohoto threadu.
 	_thread_sender_id = osThreadGetId();
-	SENDER_INFO("Sender::run - _thread_sender_id %p\n", _thread_sender_id);
-
-
+	SENDER_INFO("[SENDER] _thread_sender_id %p\n", _thread_sender_id);
 
 	while(true){
 		// Obsluha operaci nad DevListem
 		device_manager();
 
 		// Rizeni vyberu HW adresy bezdratoveho cipu.
-		radio_control_manager();						// problem
+		radio_manager();						// problem
 
 		// Odesilani a prijimani pingu.
 		ping_manager();									// problem
@@ -291,34 +289,28 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 	string			msg_id;
 
 
-	/*while(!ready){
-		SENDER("[Sender:send_msg] MQTT_BUFFER_BUSY\n");
-		Thread::wait(1);
-	}*/
-
 	SENDER_TRACE("[Sender] send msg\n");
-
 	if(ready){
 		ready = false;
 		cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
 
 		while((_to_send_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
 			cntr++;
-			SENDER_DEBUG("[Sender:send_msg] buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
+			SENDER_DEBUG("[Sender] send_msg: buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
 			Thread::wait(1);
 		}
 		if(cntr == MQTT_BUFF_ADD_REPEAT){
-			SENDER_ERROR("[Sender:send_msg] msg adding to buffer failed\n");
+			SENDER_ERROR("[Sender] send_msg: msg adding to buffer failed\n");
 			ready = true;
 			return MQTT_BUFFER_ERROR;
 		}
 	}
 
 	if(( _to_send_buffer->size(&buff_size) != MQTT_BUFFER_OK)){
-		SENDER_ERROR("[Sender:send_msg] buffer get size failed\n");
+		SENDER_ERROR("[Sender] send_msg: buffer get size failed\n");
 	}
 
-	SENDER_DEBUG("[Sender:send_msg] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+	SENDER_DEBUG("[Sender] send_msg: msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -327,7 +319,7 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 	if(get_json_msg_id(msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
 		_msg_id_list->add(msg_id);
 	}else{
-		SENDER_DEBUG("[Sender:send_msg] msg ID NE-pridano - nebyl to JSON: %s\n", msg->payload.c_str());
+		SENDER_DEBUG("[Sender] send_msg: msg ID NE-pridano - nebyl to JSON: %s\n", msg->payload.c_str());
 	}
 #endif
 
@@ -354,7 +346,7 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_
 	// Ulozeni ID pro dany device.
 	_bin_short_id = short_id;
 
-	SENDER_INFO("[Sender:send_bin] short_id=0x%04X, binary_len=%d, msg_itf=%s (%d)\n", short_id, binary_len, msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
+	SENDER_INFO("[Sender] send_bin: short_id=0x%04X, binary_len=%d, msg_itf=%s (%d)\n", short_id, binary_len, msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 	if(msg_itf == ITF_RS485){
 		return _plus_rs485->send_bin(binary_len, short_id, binary_type);
 	}else if(msg_itf == ITF_NRF){
@@ -415,8 +407,8 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t Sender::send_beacon(uint8_t index){
-		SENDER_INFO("--------------------\n");
-		SENDER_INFO("[Sender] send_beacon\n");
+		SENDER_BEACON_INFO("--------------------\n");
+		SENDER_BEACON_INFO("[Sender][BEACON] send_beacon\n");
 
 		// Svoji odesilaci docasne odlozim doi promenne a nastavim se na SERVICE (na ni beacon poslu). Svoji Rx adresu nemenim, beacon jede bez ACK.
 		_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
@@ -428,12 +420,12 @@ int16_t Sender::get_my_short_id(void){
 
 	uint8_t Sender::send_ping(uint8_t index){
 		uint8_t ret1, ret2;
-		SENDER_INFO("[Sender] send_ping START\n");
+		SENDER_PING_INFO("[Sender][PING] send_ping START\n");
 
 		ret1 = _plus_rs485->send_yoda_send_service(_my_id.radio_address, index, PLUS_TYPE_PING);
 		ret2 = _plus_nrf->send_yoda_send_service(_my_id.radio_address, index, PLUS_TYPE_PING);
 
-		SENDER_DEBUG("[Sender] send_ping  END (ret1=%d, ret2=%d)\n", ret1, ret2);
+		SENDER_PING_DEBUG("[Sender][PING] send_ping  END (ret1=%d, ret2=%d)\n", ret1, ret2);
 		if(ret1 != 0){
 			return ret1;
 		}
@@ -466,7 +458,7 @@ int16_t Sender::get_my_short_id(void){
 		// Kdyz dlouho nedosel ping, je Yoda asi mrtvy nebo Device mimo dosah signalu. Vratim se na service adresu.
 		// Kdyz jsem DEV_STATE_DISCONNECTED, ping pro me nic neznamena.
 		if(timeout_expired(temp, _ping_man.last_rx_time, PING_MAN_RX_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
-			SENDER_INFO("Sender::run - PING - timeout-> zpet na SERVICE ADDRESS (now=%d, var=%d)\n", temp, _ping_man.last_rx_time);
+			SENDER_PING_INFO("[Sender][PING] timeout-> zpet na SERVICE ADDRESS (now=%d, var=%d)\n", temp, _ping_man.last_rx_time);
 
 			_ping_man.last_rx_time = temp;			// Ulozim si cas, abych sem neskocil hned znovu.
 
@@ -489,13 +481,13 @@ int16_t Sender::get_my_short_id(void){
 
 
 
-	void Sender::radio_control_manager(void){
+	void Sender::radio_manager(void){
 #if defined(TARGET_BYZANCE_YODAG2)
 		int32_t temp;
 
 		switch(_radio_man.state){
 			case RADIO_MAN_POWER_UP:
-				SENDER_INFO("[RADIO_MAN] POWER_UP -> ACTIVE.\n")
+				SENDER_RADIO_MAN_INFO("[Sender][RADIO_MAN] POWER_UP -> ACTIVE.\n")
 				_radio_man.state = RADIO_MAN_SEARCHING;
 				_radio_man.seeking_start_time = _sender_timer.read_ms();
 				_radio_man.scan_cntr = 0;
@@ -515,12 +507,12 @@ int16_t Sender::get_my_short_id(void){
 					// Kazdou adresu scanuju N casovych dilu.
 					if(_radio_man.scan_cntr < RADIO_MAN_ATTEMPT){
 						if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 1000 * _radio_man.scan_cntr)){
-							SENDER_DEBUG("[%d]=%d\n", _radio_man.scan_cntr, _base_nrf->_protocol->get_monitor_radio_cntr());
+							SENDER_RADIO_MAN_DEBUG("[Sender][RADIO_MAN] [%d]=%d\n", _radio_man.scan_cntr, _base_nrf->_protocol->get_monitor_radio_cntr());
 							_radio_man.scan_cntr++;
 
 
 							if(_base_nrf->_protocol->get_monitor_radio_cntr() > 6){
-								SENDER_ERROR("Sender::run - radio - prilis  aktivity na  adrese %p\n", (void*) _my_id.radio_address);
+								SENDER_RADIO_MAN_ERROR("[Sender][RADIO_MAN] prilis  aktivity na  adrese %p\n", (void*) _my_id.radio_address);
 
 								// Posunu se na dalsi adresu.
 								if(_radio_man.addr_cntr < RADIO_MAN_ADDRESSES){
@@ -541,7 +533,7 @@ int16_t Sender::get_my_short_id(void){
 						}
 					}else{
 						// Dobehl jsem az sem, byl splnen limit na prichozi pckty. Tuto adresu si necham.
-						SENDER_INFO("Sender::run - radio - vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, _base_nrf->_protocol->get_monitor_radio_cntr());
+						SENDER_RADIO_MAN_INFO("[Sender][RADIO_MAN] vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, _base_nrf->_protocol->get_monitor_radio_cntr());
 						_radio_man.addr_cntr = RADIO_MAN_ADDRESSES;	// Ukoncim skenovani dalsich adres.
 						_radio_man.addr_backup = _my_id.radio_address;
 
@@ -558,7 +550,7 @@ int16_t Sender::get_my_short_id(void){
 			case RADIO_MAN_FOUND:
 				// Posilat beacony budu s danou periodou (radeji vice, ptz jedu bez ACK na broadcast).
 				if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 20)){
-					SENDER_DEBUG("Sender::run - radio - temp = 0x%08X, my = 0x%08X\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
+					SENDER_RADIO_MAN_DEBUG("[Sender][RADIO_MAN]	NRF address backup=0x%08X, my=0x%08X, send_beacon\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
 
 					// Poslu beacon, kde do payloadu vlozim adresu, na ktere se chci nove bavit.
 					send_beacon(_radio_man.send_cntr);
@@ -568,7 +560,7 @@ int16_t Sender::get_my_short_id(void){
 				}
 				// Vsechny beacony jsem odeslal, posunu se na dalsi fazi.
 				if(_radio_man.send_cntr == RADIO_NRF_BEACCON_CNTR){
-					SENDER_DEBUG("Sender::run - radio - temp = 0x%08X, my = 0x%08X - FINISHED, exit\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
+					SENDER_RADIO_MAN_DEBUG("[Sender][RADIO_MAN]	NRF address backup=0x%08X, my=0x%08X, send_beacon - FINISHED, exit\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
 
 					_radio_man.state = RADIO_MAN_FINISHED;				// Radio manager dokoncil svou praci.
 					_dev_man.power_up_time = _sender_timer.read_ms();	// Od teto chvili pocitam timeout pro zapoceti prace device manageru.
@@ -589,38 +581,12 @@ int16_t Sender::get_my_short_id(void){
 					}
 				}
 				break;
-/*
-			// Obsluha periodickeho vysilani pingu, strida se s beaconem.
-			case RADIO_MAN_SEND_PING:
-
-				temp = _sender_timer.read_ms();
-				if(timeout_expired(temp, _radio_man.beacon_ping_timer, RADIO_MAN_BEACON_PING_PERIOD)){
-					send_ping();
-					_radio_man.beacon_ping_timer = temp;		// Aktualizace casi.
-					_radio_man.state = RADIO_MAN_SEND_BEACON;	// Prechod do druhe vetve.
-				}
-				break;
-*/
 			default:
 				__NOP();
 		}
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-		uint32_t temp = _sender_timer.read_ms();
-
-
-		// Kdyz dlouho nedosel ping, je Yoda asi mrtvy nebo Device mimo dosah signalu. Vratim se na service adresu.
-	/*	if(timeout_expired(temp, _radio_man.last_ping_time, RADIO_MAN_BEACON_PING_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
-			SENDER("Sender::run - PING - timeout-> zpet na SERVICE ADDRESS (now=%d, var=%d)\n", temp, _radio_man.last_ping_time);
-
-			_radio_man.last_ping_time = temp;		// Ulozim si cas, abych sem neskocil hned znovu.
-			_my_id.state = DEV_STATE_DISCONNECTED;	// Ztratil jsem spojeni, aktualizuju svuj stav.
-
-			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
-			_plus_nrf->restart_enumeration();
-		}*/
-
+		int32_t temp;
 
 		// Neprisel novy beacon, neresim nic a koncim ve funkci.
 		if(!_radio_man.new_beacon){
@@ -630,7 +596,7 @@ int16_t Sender::get_my_short_id(void){
 		// Mam novy beacon. Zacala do doby "ID_REPEAT_PERIOD" enuemrace? Jestli ano, nechci se vracet na servnisni adresu.
 		// POZOR: cas tiemoutu se modifikuje ve fci void Sender::sender_callback_connection_change(int16_t param)
 		if(!timeout_expired(temp, _plus_nrf->get_enum_repeat_time(), ID_REPEAT_PERIOD)){
-			SENDER_DEBUG("[BEACON] enuemrace, smazat - now=%d, enum_time=%d (beacon=%d)\n", temp, _plus_nrf->get_enum_repeat_time(), (uint32_t) _radio_man.new_beacon);
+			SENDER_BEACON_DEBUG("[Sender][BEACON] enuemrace, smazat - now=%d, enum_time=%d (beacon=%d)\n", temp, _plus_nrf->get_enum_repeat_time(), (uint32_t) _radio_man.new_beacon);
 			_radio_man.new_beacon = false;		// Beacon jsem zpracoval.
 			_ping_man.last_rx_time = temp;		// Refresh ping timeoutu (abych nespadl do resetu enuemrace vlivem timeoutu pingu).
 			return;
@@ -638,7 +604,7 @@ int16_t Sender::get_my_short_id(void){
 
 		// Mam novy beacon. Po zde definovane dobe se vratim na servisni adresu (neuvaznu na servisni adrese).
 		if(timeout_expired(temp, _radio_man.last_beacon_rx_time, ID_REPEAT_PERIOD * 2)){
-			SENDER_INFO("Sender::run - BEACON - timeout-> zpet na SERVICE ADDRESS - now=%d, time=%d (beacon=%d)\n", temp, _radio_man.last_beacon_rx_time, (uint32_t) _radio_man.new_beacon);
+			SENDER_BEACON_INFO("[Sender][BEACON] timeout-> zpet na SERVICE ADDRESS - now=%d, time=%d (beacon=%d)\n", temp, _radio_man.last_beacon_rx_time, (uint32_t) _radio_man.new_beacon);
 			_radio_man.new_beacon = false;				// Beacon jsem zpracoval.
 			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
 			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
@@ -653,8 +619,8 @@ int16_t Sender::get_my_short_id(void){
 	 * Prisel beacon, zmenim si adresu na v nem obsazenou.
 	 */
 	void Sender::beacon_rx_finished(uint32_t address, uint8_t index){
-		SENDER_TRACE("[Sender] Rx Finished - beacon\n");
-		SENDER_INFO("[BEACON] Dosel beacon, prechazim na adresu %p (%d).\n", (void *) address, index);
+		SENDER_BEACON_TRACE("[Sender][BEACON] Rx Finished\n");
+		SENDER_BEACON_INFO("[Sender][BEACON] Dosel beacon, prechazim na adresu %p (%d).\n", (void *) address, index);
 
 
 		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(address);	// Zmena prijimaci adresy.
@@ -667,9 +633,9 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	void Sender::ping_rx_finished(uint32_t address, uint8_t index){
-		SENDER_TRACE("[Sender] Rx Finished - ping\n");
+		SENDER_PING_TRACE("[Sender][PING] Rx Finished\n");
 		_ping_man.last_rx_time = _sender_timer.read_ms();
-		SENDER_INFO("[PING] Dosel ping s adresou %p (%d), time=%d.\n", (void *) address, index, _ping_man.last_rx_time);
+		SENDER_PING_INFO("[Sender][PING] Dosel ping s adresou %p (%d), time=%d.\n", (void *) address, index, _ping_man.last_rx_time);
 	}
 #endif
 
@@ -678,7 +644,7 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	void Sender::beacon_tx_finished(void){
-		SENDER_TRACE("[Sender] Tx Finished - beacon\n");
+		SENDER_BEACON_TRACE("[Sender][BEACON] Tx Finished\n");
 
 		// Vezmu si zpatky svoji adresu po odeslani beaconu - odesilaci adresa.
 		_my_id.radio_address = _radio_man.addr_backup;
@@ -692,17 +658,17 @@ int16_t Sender::get_my_short_id(void){
 			_dev_man.sub_state = DEV_MAN_SUB_ENUM;
 		}
 
-		SENDER_DEBUG("radio_address=0x%08X\n", _my_id.radio_address);
+		SENDER_BEACON_DEBUG("[Sender][BEACON] radio_address=0x%08X\n", _my_id.radio_address);
 	}
 
 	void Sender::ping_tx_finished(void){
-		SENDER_TRACE("[Sender] Tx Finished - ping\n");
+		SENDER_PING_TRACE("[Sender][PING] Tx Finished - ping\n");
 	}
 
 
 
 	void Sender::beacon_tx_failed(void){
-		SENDER_TRACE("[Sender] Tx Failed - beacon\n");
+		SENDER_BEACON_TRACE("[Sender][BEACON] Tx Failed - beacon\n");
 
 		// Vezmu si zpatky svoji adresu po odeslani beaconu - odesilaci adresa.
 		_my_id.radio_address = _radio_man.addr_backup;
@@ -711,23 +677,23 @@ int16_t Sender::get_my_short_id(void){
 		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
 
 
-		SENDER_DEBUG("[Sender] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
+		SENDER_BEACON_DEBUG("[Sender][BEACON] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
 		if(_dev_man.sub_state != DEV_MAN_SUB_DISABLE){
 			_dev_man.state = DEV_MAN_ACTIVE;
 		}
-		SENDER_DEBUG("[Sender] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
+		SENDER_BEACON_DEBUG("[Sender][BEACON] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
 	}
 
 
 
 	void Sender::enum_tx_failed(void){
-		SENDER_TRACE("[Sender] Tx Failed - enum\n");
+		SENDER_TRACE("[Sender][ENUM] Tx Failed - enum\n");
 
-		SENDER_DEBUG("[Sender] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
+		SENDER_DEBUG("[Sender][ENUM] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
 		if(_dev_man.sub_state != DEV_MAN_SUB_DISABLE){
 			_dev_man.state = DEV_MAN_ACTIVE;
 		}
-		SENDER_DEBUG("[Sender] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
+		SENDER_DEBUG("[Sender][ENUM] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
 	}
 #endif
 
@@ -741,7 +707,7 @@ void Sender::device_manager(void){
 	// Rizeni pro slozenou enumeraci bezdratu (beacon + vlastni enumerace).
 	switch(_dev_man.sub_state){
 		case DEV_MAN_SUB_BEACON_SEND:
-			SENDER_TRACE("[DEV_MAN] DEV_MAN_SUB_BEACON_SEND.\n")
+			SENDER_DEV_MAN_TRACE("[Sender][DEV_MAN] DEV_MAN_SUB_BEACON_SEND.\n")
 
 			// Po cas vykonavani slozene enuemrace zakazu hlavni enumeracni proces.
 			_dev_man.state_backup = _dev_man.state;
@@ -755,7 +721,7 @@ void Sender::device_manager(void){
 				if(_dev_man.sub_state_cntr > 12){
 					_dev_man.sub_state = DEV_MAN_SUB_DISABLE;	// Substate cast uakazu.
 					_dev_man.state = _dev_man.state_backup;		// Obnovim hlavni state machine do puvodniho stavu.
-					SENDER_ERROR("[DEV_MAN] A-Vycerpan pocet pokusu (%d).\n", _dev_man.sub_state_cntr);
+					SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] A-Vycerpan pocet pokusu (%d).\n", _dev_man.sub_state_cntr);
 				}
 				break;	// Poslani se nepovedlo, budu opakova tuto fazi
 			}
@@ -769,7 +735,7 @@ void Sender::device_manager(void){
 			break;
 
 		case DEV_MAN_SUB_ENUM:
-			SENDER_TRACE("[DEV_MAN] DEV_MAN_SUB_ENUM.\n")
+			SENDER_DEV_MAN_TRACE("[Sender][DEV_MAN] DEV_MAN_SUB_ENUM.\n")
 
 			// FIXME dost mozna neni potreba a zmena adresy na wrlskitu je bleskova
 			Thread::wait(2);
@@ -782,7 +748,7 @@ void Sender::device_manager(void){
 				if(_dev_man.sub_state_cntr > 50){
 					_dev_man.sub_state = DEV_MAN_SUB_DISABLE;	// Substate cast uakazu.
 					_dev_man.state = _dev_man.state_backup;		// Obnovim hlavni state machine do puvodniho stavu.
-					SENDER_ERROR("[DEV_MAN] B-Vycerpan pocet pokusu (%d).\n", _dev_man.sub_state_cntr);
+					SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] B-Vycerpan pocet pokusu (%d).\n", _dev_man.sub_state_cntr);
 				}
 				break;	// Poslani se nepovedlo, budu opakova tuto fazi
 			}
@@ -797,7 +763,7 @@ void Sender::device_manager(void){
 	// Device manager nejede casteji nez 1x za vterinu
 	if((k % 1500) == 0){
 		k = 0;
-		SENDER_INFO("[DEV_MAN] dev man state = %d\n", _dev_man.state);
+		SENDER_DEV_MAN_INFO("[Sender][DEV_MAN] dev man state = %d\n", _dev_man.state);
 
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
@@ -807,7 +773,7 @@ void Sender::device_manager(void){
 				}
 				// I kdyby podminka vyse prosla, stejne nezacnu drive nez po urcitem case (device potrebuje cas, aby sam mohl zacit s enuemraci po startu).
 				if(timeout_expired(_sender_timer.read_ms(), _dev_man.power_up_time, DEV_MAN_POWER_UP_TIME)){
-					SENDER_INFO("[DEV_MAN] POWER_UP -> ACTIVE.\n")
+					SENDER_DEV_MAN_INFO("[Sender][DEV_MAN] POWER_UP -> ACTIVE.\n")
 					_dev_man.state = DEV_MAN_ACTIVE;
 				}
 				break;
@@ -826,26 +792,26 @@ void Sender::device_manager(void){
 				len = DevList::_list->size();
 				rand_temp = (len == 0) ? 0 : (rand() % len);
 
-				SENDER_INFO("---------------------- (%d/%d)\n", rand_temp, len);
+				SENDER_DEV_MAN_INFO("---------------------- (%d/%d)\n", rand_temp, len);
 				for (uint16_t i = 0; i < len; i++){
 					index = (rand_temp + i) % len;
 
 					// Njadu si prislusne ID, ale porad pristupuju pres index (Device muze mit NEjedinecne default ID).
 					if(DevList::get_short_id_at_index(&short_id, index) != DEVLIST_OK){
-						SENDER_ERROR("[DEV_MAN] DevList ERROR.\n")
+						SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] DevList ERROR.\n")
 						break;
 					}
 
 					// Nebudu enumerovat device, ktery pred chvili.
 					int32_t temp;
 					if(DevList::get_time_at_index(&temp, index) != DEVLIST_OK){
-						SENDER_ERROR("[DEV_MAN] DevList ERROR.\n");
+						SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] DevList ERROR.\n");
 						break;
 					}
 
 					// Zkontroluju cas.
 					if(!timeout_expired(temp_time, temp, 3200)){
-						SENDER_TRACE("[DEV_MAN]now=%d, saved=%d\n", _sender_timer.read_ms(), temp);
+						SENDER_DEV_MAN_TRACE("[Sender][DEV_MAN]now=%d, saved=%d\n", _sender_timer.read_ms(), temp);
 						continue;
 					}
 					// Aktualizuju si cas.
@@ -855,7 +821,7 @@ void Sender::device_manager(void){
 					// Kontrola a inkrementace hodnoty activity cntru.
 					activity_cntr = 0;
 					if(DevList::get_activity_cntr_at_index(&activity_cntr, index) != DEVLIST_OK){
-						SENDER_ERROR("[DEV_MAN] DevList ERROR.\n");
+						SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] DevList ERROR.\n");
 						break;
 					}
 					// SENDER_DEV_MAN("[DEV_MAN] activity_cntr=%d/%d\n", activity_cntr, DEV_LIST_ACTIVITY_CNTR);
@@ -868,17 +834,14 @@ void Sender::device_manager(void){
 
 
 					if(DevList::is_saved_at_index(&saved, index) != DEVLIST_OK){
-						SENDER_ERROR("[DEV_MAN] DevList ERROR.\n")
+						SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] DevList ERROR.\n")
 						break;
 					}
 
 					if(DevList::get_state_at_index(&state, index) != DEVLIST_OK){
-						SENDER_ERROR("[DEV_MAN] DevList ERROR.\n")
+						SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] DevList ERROR.\n")
 						break;
 					}
-					//SENDER_DEV_MAN("[DEV_MAN] state=0x%02X, saved=%d\n", state, saved ? 1 : 0);
-
-
 
 					// Podminka a:
 					// Device s timto stavem se budu pokouset znovu enumerovat.
@@ -893,12 +856,12 @@ void Sender::device_manager(void){
 					// Ucel: Yoda poslal remove prikaz a Device by mel prestat komunikovat.
 					bool b = (!saved && ((state == DEV_STATE_REMOVE)|| (state == DEV_STATE_ALIVE)));
 
-					SENDER_DEBUG("[DEV_MAN] index=%d: a=%d, b=%d, act_cntr=%d\n", index, a, b, activity_cntr);
+					SENDER_DEV_MAN_DEBUG("[Sender][DEV_MAN] index=%d: a=%d, b=%d, act_cntr=%d\n", index, a, b, activity_cntr);
 					if(a || b){
 						// Je toto posledni pokus?
 						if(activity_cntr == (DEV_LIST_ACTIVITY_CNTR)){
 							if(DevList::set_state_at_index(index, DEV_STATE_DEAD) != DEVLIST_OK){
-								SENDER_ERROR("[DEV_MAN] DevList ERROR.\n")
+								SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] DevList ERROR.\n")
 								break;
 							}
 							continue;	// Posledni pokus, kaslu na neho.
@@ -907,40 +870,40 @@ void Sender::device_manager(void){
 						// Inkrementuju activity cntr - ale jen zde u zarizeni, co splnuji podminky. O ostatni zarizeni se nestaram.
 						activity_cntr++;
 						if(DevList::set_activity_cntr_at_index(index, activity_cntr) != DEVLIST_OK){
-							SENDER_ERROR("[DEV_MAN] DevList ERROR.\n")
+							SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] DevList ERROR.\n")
 							break;
 						}
 
 
 						// Zjistim si navic interface zarizeni.
 						if(DevList::get_itf_at_index(&itf, index) != DEVLIST_OK){
-							SENDER_ERROR("[DEV_MAN] DevList ERROR.\n")
+							SENDER_DEV_MAN_ERROR("[Sender][DEV_MAN] DevList ERROR.\n")
 							break;
 						}
-						SENDER_DEBUG("[DEV_MAN] get_itf=%s.\n", itf == ITF_RS485 ? "ITF_RS485" : (itf == ITF_NRF ? "ITF_NRF" : "unknown"));
+						SENDER_DEV_MAN_DEBUG("[Sender][DEV_MAN] get_itf=%s.\n", itf == ITF_RS485 ? "ITF_RS485" : (itf == ITF_NRF ? "ITF_NRF" : "unknown"));
 
 						// Podle interface rozhodnu o tom, kam prikaz poslat. Kdyz se nevi, poslu na oba.
-						SENDER_DEBUG("[DEV_MAN] enum_force(): 0x%03X, itf=%d, state=%d.\n", short_id, itf, state);
+						SENDER_DEV_MAN_DEBUG("[Sender][DEV_MAN] enum_force(): 0x%03X, itf=%d, state=%d.\n", short_id, itf, state);
 						if(itf == ITF_RS485){
-							SENDER_INFO("----------------------\n");
-							SENDER_INFO("[DEV_MAN] enum_force(): ITF_RS485\n");
+							SENDER_DEV_MAN_INFO("----------------------\n");
+							SENDER_DEV_MAN_INFO("[Sender][DEV_MAN] enum_force(): ITF_RS485\n");
 
 							// Start enumerace na dratu.
 							_plus_rs485->plus_enum_force(false, false, index);
 						} else if(itf == ITF_NRF){
-							SENDER_INFO("----------------------\n");
-							SENDER_INFO("[DEV_MAN] enum_force(): ITF_NRF\n");
+							SENDER_DEV_MAN_INFO("----------------------\n");
+							SENDER_DEV_MAN_INFO("[Sender][DEV_MAN] enum_force(): ITF_NRF\n");
 							// Odstartovani slozene enuemracena bezdratu.
 							force_enum_with_beacon(false, false, index);
 							_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu.
 						} else{
-							SENDER_INFO("----------------------\n");
-							SENDER_INFO("[DEV_MAN] enum_force(): ITF_RS485 both\n");
+							SENDER_DEV_MAN_INFO("----------------------\n");
+							SENDER_DEV_MAN_INFO("[Sender][DEV_MAN] enum_force(): ITF_RS485 both\n");
 							// Start enumerace na dratu.
 							_plus_rs485->plus_enum_force(false, false, index);
 
-							SENDER_INFO("----------------------\n");
-							SENDER_INFO("[DEV_MAN] enum_force(): ITF_NRF both\n");
+							SENDER_DEV_MAN_INFO("----------------------\n");
+							SENDER_DEV_MAN_INFO("[Sender][DEV_MAN] enum_force(): ITF_NRF both\n");
 							// Odstartovani slozene enuemracena bezdratu.
 							force_enum_with_beacon(false, false, index);
 							_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu.
@@ -959,7 +922,7 @@ void Sender::device_manager(void){
 		// Yoda si restartu nemusi vsimnout, dokud nebude na device chtit neco dorucit. A zaroven
 		// pokud Yoda uz ma celou enuemraci hotovou, nevysilal by se zadny beacon a device by nedostal HW adresu bezdratu.
 		if((_radio_man.state == RADIO_MAN_FINISHED) && (timeout_expired(_sender_timer.read_ms(), _beacon_send_time, 5000))){
-			SENDER_INFO("[DEV_MAN] BEACON periodic sender.\n");
+			SENDER_DEV_MAN_INFO("[Sender][DEV_MAN] BEACON periodic sender.\n");
 			_dev_man.state_backup = _dev_man.state;		// Zaloha bezne adresy.
 			_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu (cas odeslani beaconu).
 			send_beacon(0);								// Odeslani beaconu.
@@ -1000,7 +963,7 @@ void Sender::buffer_processing(void){
 		if( msg.topic.size() == 0){
 			_byzance_callback_tx_failed.call(TX_ERR_MSG_INVALID, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_DEBUG("[Sender:run] msg.topic.size() == 0,  msg zahozena\n");
+			SENDER_DEBUG("[Sender] msg.topic.size() == 0,  msg zahozena\n");
 			return;	// Kaslat na to.
 		}
 
@@ -1012,13 +975,13 @@ void Sender::buffer_processing(void){
 		if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
 			if(_msg_id_list->state(msg_id) == 0){
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-				SENDER_DEBUG("[Sender:send_msg] uz vyresena, zahodim ji, ID \"%s\"\n", msg_id.c_str());
+				SENDER_DEBUG("[Sender] send_msg: uz vyresena, zahodim ji, ID \"%s\"\n", msg_id.c_str());
 				return;	// Kaslat na to.
 			}else{
-				SENDER_INFO("[Sender:send_msg] instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
+				SENDER_INFO("[Sender] send_msg: instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
 			}
 		}else{
-			SENDER_DEBUG("[Sender:send_msg] ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
+			SENDER_DEBUG("[Sender] send_msg: ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
 		}
 
 
@@ -1031,7 +994,7 @@ void Sender::buffer_processing(void){
 		if(_p_dev_list->get_short_id(&device_short_id, device_full_id.c_str()) != DEVLIST_OK){
 			_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_ERROR("[Sender:run] Device neni v DevListu, msg zahozena\n");
+			SENDER_ERROR("[Sender] Device neni v DevListu, msg zahozena\n");
 			return;	// Kaslat na to.
 		}
 
@@ -1039,7 +1002,7 @@ void Sender::buffer_processing(void){
 		if((_p_dev_list->is_saved(&device_saved, device_short_id) != DEVLIST_OK) || (device_saved == false)){
 			_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_SAVED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_ERROR("[Sender:run] Device is_saved == false, msg zahozena\n");
+			SENDER_ERROR("[Sender] Device is_saved == false, msg zahozena\n");
 			return;	// Kaslat na to.
 		}
 
@@ -1048,7 +1011,7 @@ void Sender::buffer_processing(void){
 				!((device_state == DEV_STATE_ENUMERATED) || (device_state == DEV_STATE_TIMEOUT))){
 			_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_ERROR("[Sender:run] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
+			SENDER_ERROR("[Sender] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
 			return;	// Kaslat na to.
 		}
 
@@ -1057,7 +1020,7 @@ void Sender::buffer_processing(void){
 		if((_p_dev_list->get_itf(&msg_itf, device_full_id.c_str()) != DEVLIST_OK) || (msg_itf == ITF_ERROR)) {
 			_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_ERROR("[Sender:run] msg_itf == ITF_ERR, msg zahozena\n");
+			SENDER_ERROR("[Sender] msg_itf == ITF_ERR, msg zahozena\n");
 			return;	// Kaslat na to.
 		}
 #endif
@@ -1090,7 +1053,7 @@ void Sender::buffer_processing(void){
 			case ITF_RS485:
 				// Necham to odeslat pres RS485.
 				if(_plus_rs485->is_ready()){
-					SENDER_INFO("[Sender:run] RS485 ready -> send\n");
+					SENDER_INFO("[Sender] RS485 ready -> send\n");
 					// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
 					// tzn. interface nevysila a ani neprijima data
 					if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) == 0){
@@ -1107,7 +1070,7 @@ void Sender::buffer_processing(void){
 			case ITF_NRF:
 				// Necham to odeslat pres NRF.
 				if(_plus_nrf->is_ready()){
-					SENDER_INFO("[Sender:run] NRF ready -> send\n");
+					SENDER_INFO("[Sender] NRF ready -> send\n");
 					// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
 					// tzn. interface nevysila a ani neprijima data
 					if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
@@ -1122,10 +1085,10 @@ void Sender::buffer_processing(void){
 				// Zprava, co nepatri ani na jeden ITF se zahodi (takova by vubec existovat nemela).
 				_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
-				SENDER_ERROR("[Sender:run] MSG with unknown interface -> delete msg\n");
+				SENDER_ERROR("[Sender] MSG with unknown interface -> delete msg\n");
 		}
 	}else{
-		SENDER_ERROR("[Sender:run] MQTT_BUFFER_ERROR....\n");
+		SENDER_ERROR("[Sender] MQTT_BUFFER_ERROR....\n");
 	}
 
 }
@@ -1197,7 +1160,7 @@ void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 	msg->topic.assign(topic_name, topic_name_len);
 	msg->payload.assign(payload, payload_len);
 
-	SENDER_DEBUG("[Sender: add_msg_convertor] topic=%s (%dB), payload=%dB\n", msg->topic.c_str(), msg->topic.size(), msg->payload.size());
+	SENDER_DEBUG("[Sender] add_msg_convertor: topic=%s (%dB), payload=%dB\n", msg->topic.c_str(), msg->topic.size(), msg->payload.size());
 }
 
 
@@ -1222,20 +1185,20 @@ void Sender::add_rx_msg_helper(message_struct * msg, int16_t device_short_id){
 
 	while((_received_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
 		cntr++;
-		SENDER_DEBUG("[Sender:add_msg_helper] buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
+		SENDER_DEBUG("[Sender] add_msg_helper: buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
 		Thread::wait(1);
 		_received_buffer->size(&buff_size);
-		SENDER_DEBUG("SIZE:  %d/%d\n", buff_size, MQTT_BUFFER_CAPACITY);
+		SENDER_DEBUG("[Sender] SIZE: %d/%d\n", buff_size, MQTT_BUFFER_CAPACITY);
 
 
 	}
 	if(cntr == MQTT_BUFF_ADD_REPEAT){
-		SENDER_ERROR("[Sender:add_msg_helper] msg adding to buffer failed\n");
+		SENDER_ERROR("[Sender] add_msg_helper: msg adding to buffer failed\n");
 		// Zavolam callback do byzance, nejspis buffer overflow.
 		_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
 	}
 	_received_buffer->size(&buff_size);
-	SENDER_INFO("[Sender:add_msg_helper] msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+	SENDER_INFO("[Sender] add_msg_helper: msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
 }
 
 uint32_t Sender::get_stack_size(void) {
@@ -1259,18 +1222,18 @@ uint32_t Sender::get_max_stack(void) {
 #if defined(TARGET_BYZANCE_YODAG2)
 uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
 	if(_bin_last_interface == ITF_RS485){
-		SENDER_DEBUG("[get_update_status] jsem uvnitr RS485\n\n");
+		SENDER_DEBUG("[Sender] get_update_status: jsem uvnitr RS485\n\n");
 		*short_id = _bin_short_id;
 		*failed = _bin_failed;
 		return _plus_rs485->get_update_status();
 
 	}else if(_bin_last_interface == ITF_NRF){
-		SENDER_DEBUG("[get_update_status] jsem uvnitr NRF\n\n");
+		SENDER_DEBUG("[Sender] get_update_status: jsem uvnitr NRF\n\n");
 		*short_id = _bin_short_id;
 		*failed = _bin_failed;
 		return _plus_nrf->get_update_status();
 	}else {
-		SENDER_DEBUG("[get_update_status] Ani NRF, ani RS485.\n");
+		SENDER_DEBUG("[Sender] get_update_status: Ani NRF, ani RS485.\n");
 		return 0;
 	}
 }
@@ -1353,7 +1316,7 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 #if defined(TARGET_BYZANCE_YODAG2)
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_new_device_found(char* param){
-	SENDER_TRACE("[Sender] [YODA]    >>> NEW DEVICE FOUND (%s).\n", param);
+	SENDER_TRACE("[Sender]    >>> NEW DEVICE FOUND (%s).\n", param);
 
 	_byzance_callback_new_device_found.call(param);
 }

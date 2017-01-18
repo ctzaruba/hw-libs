@@ -141,7 +141,7 @@
 
 	#if PROT_PLUS_ENUM_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
 		#define PROT_PLUS_ENUM_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else_
+	#else
 		#define PROT_PLUS_ENUM_TRACE(...);		{}
 	#endif
 
@@ -194,7 +194,7 @@
 
 	#if PROT_PLUS_BEACON_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
 		#define PROT_PLUS_BEACON_TRACE(...);	ByzanceLogger::trace(__VA_ARGS__);
-	#else_
+	#else
 		#define PROT_PLUS_BEACON_TRACE(...);	{}
 	#endif
 
@@ -246,7 +246,7 @@
 
 	#if PROT_PLUS_PING_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
 		#define PROT_PLUS_PING_TRACE(...);	ByzanceLogger::trace(__VA_ARGS__);
-	#else_
+	#else
 		#define PROT_PLUS_PING_TRACE(...);	{}
 	#endif
 
@@ -298,7 +298,7 @@
 
 	#if PROT_PLUS_BIN_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
 		#define PROT_PLUS_BIN_TRACE(...);	ByzanceLogger::trace(__VA_ARGS__);
-	#else_
+	#else
 		#define PROT_PLUS_BIN_TRACE(...);	{}
 	#endif
 

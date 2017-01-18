@@ -109,56 +109,268 @@ struct {
 
 
 #ifndef SENDER_DEBUGGING
-#define SENDER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
+#define SENDER_DEBUGGING_LEVEL						DEBUG_LEVEL_NONE
 #endif
 
 #if SENDER_DEBUGGING
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define SENDER_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+		#define SENDER_LOG(...);					ByzanceLogger::log(__VA_ARGS__);
 	#else
-		#define SENDER_LOG(...);			{}
+		#define SENDER_LOG(...);					{}
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define SENDER_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+		#define SENDER_ERROR(...);					ByzanceLogger::error(__VA_ARGS__);
 	#else
-		#define SENDER_ERROR(...);			{}
+		#define SENDER_ERROR(...);					{}
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define SENDER_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+		#define SENDER_WARNING(...);				ByzanceLogger::warning(__VA_ARGS__);
 	#else
-		#define SENDER_WARNING(...);		{}
+		#define SENDER_WARNING(...);				{}
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define SENDER_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+		#define SENDER_INFO(...);					ByzanceLogger::info(__VA_ARGS__);
 	#else
-		#define SENDER_INFO(...);			{}
+		#define SENDER_INFO(...);					{}
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define SENDER_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+		#define SENDER_DEBUG(...);					ByzanceLogger::debug(__VA_ARGS__);
 	#else
-		#define SENDER_DEBUG(...);			{}
+		#define SENDER_DEBUG(...);					{}
 	#endif
 
 	#if SENDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define SENDER_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+		#define SENDER_TRACE(...);					ByzanceLogger::trace(__VA_ARGS__);
 	#else
-		#define SENDER_TRACE(...);			{}
+		#define SENDER_TRACE(...);					{}
 	#endif
 
 #else
-	#define SENDER_LOG(...);				{}
-	#define SENDER_ERROR(...);				{}
-	#define SENDER_WARNING(...);			{}
-	#define SENDER_INFO(...);				{}
-	#define SENDER_DEBUG(...);				{}
-	#define SENDER_TRACE(...);				{}
+	#define SENDER_LOG(...);						{}
+	#define SENDER_ERROR(...);						{}
+	#define SENDER_WARNING(...);					{}
+	#define SENDER_INFO(...);						{}
+	#define SENDER_DEBUG(...);						{}
+	#define SENDER_TRACE(...);						{}
 #endif
 
 
+
+
+
+
+#ifndef SENDER_DEV_MAN_DEBUGGING
+#define SENDER_DEV_MAN_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
+#endif
+
+#if SENDER_DEV_MAN_DEBUGGING
+	#if SENDER_DEV_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define SENDER_DEV_MAN_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define SENDER_DEV_MAN_LOG(...);			{}
+	#endif
+
+	#if SENDER_DEV_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define SENDER_DEV_MAN_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define SENDER_DEV_MAN_ERROR(...);			{}
+	#endif
+
+	#if SENDER_DEV_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define SENDER_DEV_MAN_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define SENDER_DEV_MAN_WARNING(...);		{}
+	#endif
+
+	#if SENDER_DEV_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define SENDER_DEV_MAN_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define SENDER_DEV_MAN_INFO(...);			{}
+	#endif
+
+	#if SENDER_DEV_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define SENDER_DEV_MAN_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define SENDER_DEV_MAN_DEBUG(...);			{}
+	#endif
+
+	#if SENDER_DEV_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define SENDER_DEV_MAN_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define SENDER_DEV_MAN_TRACE(...);			{}
+	#endif
+
+#else
+	#define SENDER_DEV_MAN_LOG(...);				{}
+	#define SENDER_DEV_MAN_ERROR(...);				{}
+	#define SENDER_DEV_MAN_WARNING(...);			{}
+	#define SENDER_DEV_MAN_INFO(...);				{}
+	#define SENDER_DEV_MAN_DEBUG(...);				{}
+	#define SENDER_DEV_MAN_TRACE(...);				{}
+#endif
+
+
+
+#ifndef SENDER_RADIO_MAN_DEBUGGING
+#define SENDER_RADIO_MAN_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
+#endif
+
+#if SENDER_RADIO_MAN_DEBUGGING
+	#if SENDER_RADIO_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define SENDER_RADIO_MAN_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define SENDER_RADIO_MAN_LOG(...);			{}
+	#endif
+
+	#if SENDER_RADIO_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define SENDER_RADIO_MAN_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define SENDER_RADIO_MAN_ERROR(...);		{}
+	#endif
+
+	#if SENDER_RADIO_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define SENDER_RADIO_MAN_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define SENDER_RADIO_MAN_WARNING(...);		{}
+	#endif
+
+	#if SENDER_RADIO_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define SENDER_RADIO_MAN_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define SENDER_RADIO_MAN_INFO(...);			{}
+	#endif
+
+	#if SENDER_RADIO_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define SENDER_RADIO_MAN_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define SENDER_RADIO_MAN_DEBUG(...);		{}
+	#endif
+
+	#if SENDER_RADIO_MAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define SENDER_RADIO_MAN_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define SENDER_RADIO_MAN_TRACE(...);		{}
+	#endif
+
+#else
+	#define SENDER_RADIO_MAN_LOG(...);				{}
+	#define SENDER_RADIO_MAN_ERROR(...);			{}
+	#define SENDER_RADIO_MAN_WARNING(...);			{}
+	#define SENDER_RADIO_MAN_INFO(...);				{}
+	#define SENDER_RADIO_MAN_DEBUG(...);			{}
+	#define SENDER_RADIO_MAN_TRACE(...);			{}
+#endif
+
+
+
+
+
+#ifndef SENDER_PING_DEBUGGING
+#define SENDER_PING_DEBUGGING_LEVEL					DEBUG_LEVEL_NONE
+#endif
+
+#if SENDER_PING_DEBUGGING
+	#if SENDER_PING_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define SENDER_PING_LOG(...);				ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define SENDER_PING_LOG(...);				{}
+	#endif
+
+	#if SENDER_PING_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define SENDER_PING_ERROR(...);				ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define SENDER_PING_ERROR(...);				{}
+	#endif
+
+	#if SENDER_PING_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define SENDER_PING_WARNING(...);			ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define SENDER_PING_WARNING(...);			{}
+	#endif
+
+	#if SENDER_PING_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define SENDER_PING_INFO(...);				ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define SENDER_PING_INFO(...);				{}
+	#endif
+
+	#if SENDER_PING_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define SENDER_PING_DEBUG(...);				ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define SENDER_PING_DEBUG(...);				{}
+	#endif
+
+	#if SENDER_PING_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define SENDER_PING_TRACE(...);				ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define SENDER_PING_TRACE(...);				{}
+	#endif
+
+#else
+	#define SENDER_PING_LOG(...);					{}
+	#define SENDER_PING_ERROR(...);					{}
+	#define SENDER_PING_WARNING(...);				{}
+	#define SENDER_PING_INFO(...);					{}
+	#define SENDER_PING_DEBUG(...);					{}
+	#define SENDER_PING_TRACE(...);					{}
+#endif
+
+
+
+
+#ifndef SENDER_BEACON_DEBUGGING
+#define SENDER_BEACON_DEBUGGING_LEVEL					DEBUG_LEVEL_NONE
+#endif
+
+#if SENDER_BEACON_DEBUGGING
+	#if SENDER_BEACON_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define SENDER_BEACON_LOG(...);					ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define SENDER_BEACON_LOG(...);					{}
+	#endif
+
+	#if SENDER_BEACON_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define SENDER_BEACON_ERROR(...);				ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define SENDER_BEACON_ERROR(...);				{}
+	#endif
+
+	#if SENDER_BEACON_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define SENDER_BEACON_WARNING(...);				ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define SENDER_BEACON_WARNING(...);				{}
+	#endif
+
+	#if SENDER_BEACON_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define SENDER_BEACON_INFO(...);				ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define SENDER_BEACON_INFO(...);				{}
+	#endif
+
+	#if SENDER_BEACON_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define SENDER_BEACON_DEBUG(...);				ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define SENDER_BEACON_DEBUG(...);				{}
+	#endif
+
+	#if SENDER_BEACON_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define SENDER_BEACON_TRACE(...);				ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define SENDER_BEACON_TRACE(...);				{}
+	#endif
+
+#else
+	#define SENDER_BEACON_LOG(...);						{}
+	#define SENDER_BEACON_ERROR(...);					{}
+	#define SENDER_BEACON_WARNING(...);					{}
+	#define SENDER_BEACON_INFO(...);					{}
+	#define SENDER_BEACON_DEBUG(...);					{}
+	#define SENDER_BEACON_TRACE(...);					{}
+#endif
 
 
 
@@ -310,7 +522,7 @@ protected:
 
 
 		void			device_manager(void);
-		void 			radio_control_manager(void);
+		void 			radio_manager(void);
 		void 			ping_manager(void);
 		void 			buffer_processing(void);
 		void 			add_rx_msg_convertor(uint8_t * data, message_struct * msg);

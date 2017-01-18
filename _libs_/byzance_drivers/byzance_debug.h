@@ -7,18 +7,18 @@
  * GLOBÁLNÍ DEFINE, nehrabat do toho
  */
 #define DEBUG_LEVEL_LOG				-1	// LOG se vypíše vždy (katastrofické selhání a tak)
-#define DEBUG_LEVEL_NONE			0	// vypnutý debug (krom LOGů)
+#define DEBUG_LEVEL_NOFFE			0	// vypnutý debug (krom LOGů)
 #define DEBUG_LEVEL_ERROR			1	// chybové stavy
 #define DEBUG_LEVEL_WARNING			2	// warningy
-#define DEBUG_LEVEL_INFO			3	// informační hlášky (např. že program vlezl do určité sekce, vykonává nějaký proces a tak)
+#define DEBUG_LEVEL_INFO			3	// informační hlášky (např. že program vlezl do určité sekce, vykOFFává nějaký proces a tak)
 #define DEBUG_LEVEL_DEBUG			4	// debugovací hlášky, podorobnější než INFO, ale ne zas tak podrobný jako trace
 #define DEBUG_LEVEL_TRACE			5	// super-podrobné nedůležité věci, např. že program vlezl nebo vylezl z/do funkce a tak
 
 /*
  * ZAP/VYP makra, nehrabat do toho
  */
-#ifndef ON
-#define ON	1
+#ifndef OFF
+#define OFF	1
 #endif
 
 #ifndef OFF
@@ -27,7 +27,7 @@
 
 /*********************************************************************************************
  *
- * DEBUG JEDNOTLIVÝCH KOMPONENT
+ * DEBUG JEDNOTLIVÝCH KOMPOFFENT
  * KAŽDOU LZE ZAPNOUT NEBO VYPNOUT A NASTAVIT JEJÍ LEVEL
  *
  * ABY TO FUNGOVALO, JE TŘEBA MÍT V MAINU ZAPLÝ DEBUGGER A SPRÁVNĚ NASTAVENÝ GLOBÁLNÍ LEVEL
@@ -108,11 +108,44 @@
 
 
 
+
+
+
+
+
 /*
  * Obecne veci senderu.
  */
 #define SENDER_DEBUGGING  					OFF
 #define SENDER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+
+/*
+ * Specificke veci Senderu: device manager.
+ */
+#define SENDER_DEV_MAN_DEBUGGING  			OFF
+#define SENDER_DEV_MAN_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+
+/*
+ * Specificke veci Senderu: device manager.
+ */
+#define SENDER_RADIO_MAN_DEBUGGING  		OFF
+#define SENDER_RADIO_MAN_DEBUGGING_LEVEL	DEBUG_LEVEL_TRACE
+
+/*
+ * Specificke veci Senderu: ping.
+ */
+#define SENDER_PING_DEBUGGING  				OFF
+#define SENDER_PING_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+
+
+/*
+ * Specificke veci Senderu: ping.
+ */
+#define SENDER_BEACOFF_DEBUGGING  			OFF
+#define SENDER_BEACOFF_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+
+
+
 
 /*
  * Obecne veci plus vrstvy (core veci).
