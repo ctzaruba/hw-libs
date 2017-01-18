@@ -437,7 +437,7 @@ int MQTT::Client<Network, Timer, a, b>::decodePacket(int* value, int timeout)
     } while ((c & 128) != 0);
 exit:
 
-	PAHO_TRACE("paho: konec decodePacket\n");
+	PAHO_TRACE("paho: konec decodePacket, vraci se %d\n", len);
 
     return len;
 }
@@ -452,7 +452,9 @@ exit:
 template<class Network, class Timer, int MAX_MQTT_PACKET_SIZE, int b>
 int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::readPacket(Timer& timer)
 {
-	//PAHO_TRACE("paho: zacatek readPacket\n");
+	int read = 0;
+
+	PAHO_TRACE("paho: zacatek readPacket\n");
 
     int rc = FAILURE;
     MQTTHeader header = {0};
@@ -472,15 +474,34 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::readPacket(Timer& tim
     decodePacket(&rem_len, timer.left_ms());
     len += MQTTPacket_encode(readbuf + 1, rem_len); /* put the original remaining length into the buffer */
 
+    PAHO_TRACE("paho: readPacket: MAX_MQTT_PACKET_SIZE = %d, rem_len = %d, len = %d\n", MAX_MQTT_PACKET_SIZE, rem_len, len);
+
+    /*
+     * Reamaining packet size to read is bigger than MAX_MQTT_PACKET_SIZE -> exit
+     */
 	if (rem_len > (MAX_MQTT_PACKET_SIZE - len))
 	{
+		PAHO_ERROR("paho: readPacket: buffer overflow\n");
 		rc = BUFFER_OVERFLOW;
 		goto exit;
 	}
 
-    /* 3. read the rest of the buffer using a callback to supply the rest of the data */
-    if (rem_len > 0 && (ipstack.read(readbuf + len, rem_len, timer.left_ms()) != rem_len))
-        goto exit;
+	// dokud je něco třeba ještě číst, tak to snažím číst;
+	// když vyprší timeout na čtení, vyskočím na konec s chybou
+	while(rem_len){
+		read = ipstack.read(readbuf + len, rem_len, timer.left_ms());
+		PAHO_TRACE("1paho: readPacket: timeout = %d, rem_len = %d, read = %d, len = %d\n", timer.left_ms(), rem_len, read, len);
+		if(read>0){
+			len+=read;
+			rem_len-=read;
+		}
+		PAHO_TRACE("2paho: readPacket: timeout = %d, rem_len = %d, read = %d, len = %d\n", timer.left_ms(), rem_len, read, len);
+
+		if(timer.left_ms()<=0){
+			PAHO_ERROR("paho: readPacket: vyprsel timeout pro cteni\n");
+			goto exit;
+		}
+	}
 
     header.byte = readbuf[0];
     rc = header.bits.type;
@@ -492,10 +513,10 @@ exit:
 	if (rc >= 0)
 	{
 		char printbuf[50];
-		PAHO_DEBUG("MQTTClient: Rc %d from receiving packet %s\n", rc, MQTTFormat_toClientString(printbuf, sizeof(printbuf), readbuf, len));
+		PAHO_TRACE("MQTTClient: Rc %d from receiving packet %s\n", rc, MQTTFormat_toClientString(printbuf, sizeof(printbuf), readbuf, len));
 	}
 #endif
-	//PAHO_TRACE("paho: konec readPacket\n");
+	PAHO_TRACE("paho: konec readPacket, rc=%d\n", rc);
 
     return rc;
 }
