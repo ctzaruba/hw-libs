@@ -656,10 +656,8 @@ public:
 	}
 #endif
 
-	template<typename Tloc>
 	void restart_enumeration(void){
 		enum_state = ENUM_STATE_STARTUP;
-		PROT_PLUS_ENUM_DEBUG("[PLUS] restart_enumeration\n");
 	}
 
 
@@ -1917,7 +1915,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		// Pokud je to posledni blok, USPESNE ukoncim prenos a zavolam na DEVICE callback.
 		// Callback o uspesnem ukonceni prenosu binarky na Yodovi neni potreba, ptz Homer se pta pravidelne na progress.
 		if((((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1) == bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len)){
-			PROT_PLUSBIN__INFO("[BIN] Prijmul jsme posledni blok binarky.\n");
+			PROT_PLUS_BIN_INFO("[BIN] Prijmul jsme posledni blok binarky.\n");
 
 
 			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
