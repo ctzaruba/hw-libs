@@ -67,17 +67,6 @@
 #endif
 
 
-
-/*enum DataTypes {
-	TYPE_USER_DATA = 0,
-	TYPE_EXCHANGE_ID,
-	TYPE_EXCHANGE_FORCE,
-	TYPE_BINARY_FIRMWARE,
-	TYPE_BINARY_BOOT,
-	TYPE_ERROR_STATE
-};*/
-
-
 enum TxFailedCodes {
 	TX_ERR_OK = 0, 				// Zprava odeslana v poradku (kod se nepouziva)
 	TX_ERR_MSG_NOT_SAVED, 		// Zarizeni adresovane ve zprave nema status "saved" == true, zprava se zahodi
@@ -105,20 +94,6 @@ enum BIN_TYPE : uint8_t{
 };
 
 
-/*
-// Polzky do promenne type v EnumerationStructTypeDef.
-enum ENUM_PCKT_TYPE : uint8_t{
-	ENUM_PCKT_TYPE_EN = 0, 					// Stav pro beznou enuemraci po startu zarizeni.
-	ENUM_PCKT_TYPE_DIS,						// Prubeh ENUM_PCKT_TYPE_EN ma byt zakoncem zakazanim device.
-	ENUM_PCKT_TYPE_BROADCAST_BRUTE,			// Vynutim si opakovani enumerace vsech device najednou - enumerovane, neenumerovane, proste vsechny.
-	ENUM_PCKT_TYPE_BROADCAST_SOFT,			// Vynutim si opakovani enumerace vsech device najednou - pouze ty NEenumerovane.
-	ENUM_PCKT_TYPE_BROADCAST_DEF,			// Enumerace konkretniho zarizeni, pro ktere neznam short id..
-	ENUM_PCKT_TYPE_UNICAST,					// Enumarce zarizeni se znamym short id
-	ENUM_PCKT_TYPE_DEAD						// Pouziva se vubec aktivne?
-};*/
-
-
-
 // Nastaveni debugovacich vypisu
 #define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
 #define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
@@ -139,83 +114,6 @@ enum ENUM_PCKT_TYPE : uint8_t{
 #define		IO_BYTE_ENABLE				0
 #define		IO_BASE_PCKT_ENABLE			0
 #define		IO_BASE_LVL_ENABLE			0
-
-
-extern Serial pc;
-
-
-#if PRTCLDBG
-
-	//#define			BUSDBG(...);  		ByzanceLogger::debug(__VA_ARGS__);
-	#define			BUSDBG(...);  		pc.printf(__VA_ARGS__);
-#else
-	#define			BUSDBG(...);		{}
-#endif
-#define				BUSDBG_ALL(...);  		pc.printf(__VA_ARGS__);
-
-
-
-#if PRTCLDBG_CB
-	//#define			BUSDBG_CB(...);  	ByzanceLogger::debug(__VA_ARGS__);
-	#define			BUSDBG_CB(...);  	pc.printf(__VA_ARGS__);
-#else
-	#define			BUSDBG_CB(...);		{}
-#endif
-
-
-
-#if SENDER_DBG
-	//#define			SENDER(...);	ByzanceLogger::log(__VA_ARGS__);
-	#define			SENDER(...);		pc.printf(__VA_ARGS__);
-#else
-	#define			SENDER(...);	{}
-#endif
-#define			SENDER_ALL(...);		pc.printf(__VA_ARGS__);
-
-#if SENDER_DEV_MAN_DBG
-	//#define			SENDER_DEV_MAN(...);	ByzanceLogger::log(__VA_ARGS__);
-
-	#define			SENDER_DEV_MAN(...);		pc.printf(__VA_ARGS__);
-#else
-	#define			SENDER_DEV_MAN(...);	{}
-#endif
-#define			SENDER_DEV_MAN_ALL(...);		pc.printf(__VA_ARGS__);
-
-
-#if SENDER_RADIO_MAN_DBG
-	//#define			SENDER_DEV_MAN(...);	ByzanceLogger::log(__VA_ARGS__);
-	#define			SENDER_RADIO_MAN_(...);		pc.printf(__VA_ARGS__);
-
-#else
-	#define			SENDER_RADIO_MAN_(...);	{}
-#endif
-#define				SENDER_RADIO_MAN__ALL(...);		pc.printf(__VA_ARGS__);
-
-
-
-
-#if PROT_PLUS_DBG
-	#define			PROT_PLUS(...);		pc.printf(__VA_ARGS__);
-#else
-	#define			PROT_PLUS(...);	{}
-#endif
-#define				PROT_PLUS_ALL(...);		pc.printf(__VA_ARGS__);
-
-
-
-#if PROT_PLUS_ENUM_ENABLE
-	#define			PROT_PLUS_ENUM(...);		pc.printf(__VA_ARGS__);
-#else
-	#define			PROT_PLUS_ENUM(...);	{}
-#endif
-
-
-#if PROT_PLUS_BIN_ENABLE
-	#define			PROT_PLUS_BIN(...);		pc.printf(__VA_ARGS__);
-#else
-	#define			PROT_PLUS_BIN(...);	{}
-#endif
-
 
 
 
