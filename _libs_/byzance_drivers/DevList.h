@@ -7,8 +7,6 @@
 #ifndef BYZANCE_DEVLIST_H_
 #define BYZANCE_DEVLIST_H_
 
-// enable or disable debug
-#define DEVLIST_DEBUG_ENABLE 		1
 
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
@@ -17,6 +15,7 @@
 
 
 #include "mbed.h"
+#include "byzance_debug.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #include "ExtMem.h"
@@ -25,9 +24,68 @@
 #include <vector>
 #endif
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && DEVLIST_DEBUG_ENABLE
-#include "ByzanceLogger.h"
+// V bootloaderu neexistuje debug vec
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#define DEVLIST_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
 #endif
+
+
+
+
+
+#ifndef DEVLIST_DEBUGGING
+#define DEVLIST_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
+#endif
+
+#if DEVLIST_DEBUGGING
+	#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define DEVLIST_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define DEVLIST_LOG(...);			{}
+	#endif
+
+	#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define DEVLIST_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define DEVLIST_ERROR(...);			{}
+	#endif
+
+	#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define DEVLIST_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define DEVLIST_WARNING(...);		{}
+	#endif
+
+	#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define DEVLIST_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define DEVLIST_INFO(...);			{}
+	#endif
+
+	#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define DEVLIST_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define DEVLIST_DEBUG(...);			{}
+	#endif
+
+	#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define DEVLIST_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define DEVLIST_TRACE(...);			{}
+	#endif
+
+#else
+	#define DEVLIST_LOG(...);				{}
+	#define DEVLIST_ERROR(...);				{}
+	#define DEVLIST_WARNING(...);			{}
+	#define DEVLIST_INFO(...);				{}
+	#define DEVLIST_DEBUG(...);				{}
+	#define DEVLIST_TRACE(...);				{}
+#endif
+
+
+
+
 
 // v případě změny aktualizovat na wiki jako návratovou hodnotu device->get v commands
 typedef enum : unsigned char {
@@ -84,6 +142,7 @@ struct device_item_struct {
    unsigned char		activity_cntr;                  // Pomocna promenna pro pro beh device manageru
    int32_t				time;							//Pomocna promenna pro pro casovani device manageru
  };
+
 
 
 
