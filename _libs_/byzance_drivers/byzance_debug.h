@@ -108,13 +108,45 @@
 
 
 
-
-
+/*
+ * Obecne veci senderu.
+ */
 #define SENDER_DEBUGGING  					OFF
 #define SENDER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
+/*
+ * Obecne veci plus vrstvy (core veci).
+ */
 #define PROT_PLUS_DEBUGGING					OFF
 #define PROT_PLUS_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+
+/*
+ * Specificke veci plus vrstvy: enumerace.
+ */
+#define PROT_PLUS_ENUM_DEBUGGING			OFF
+#define PROT_PLUS_ENUM_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+
+/*
+ * Specificke veci plus vrstvy: beacon.
+ */
+#define PROT_PLUS_BEACON_DEBUGGING			OFF
+#define PROT_PLUS_BEACON_DEBUGGING_LEVEL	DEBUG_LEVEL_TRACE
+
+/*
+ * Specificke veci plus vrstvy: ping.
+ */
+#define PROT_PLUS_PING_DEBUGGING			OFF
+#define PROT_PLUS_PING_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+
+
+/*
+ * Specificke veci plus vrstvy: binarka.
+ */
+#define PROT_PLUS_BIN_DEBUGGING				OFF
+#define PROT_PLUS_BIN_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+
+
+
 
 #define WRLS_PROT_DEBUGGING					OFF
 #define WRLS_PROT_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
