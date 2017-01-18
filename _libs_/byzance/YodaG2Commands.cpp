@@ -110,7 +110,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		 *****************************************************/
 		} else if (subtopic1.compare("data") == 0) {
 
-			TOPIC_COMMANDS_INFO("commands: upload/data\n");
+			TOPIC_COMMANDS_TRACE("commands: upload/data\n");
 
 			// povinný label part
 			if(!json_data_incomming.contains("part") || !json_data_incomming.contains("size") || !json_data_incomming.contains("data") || !json_data_incomming.contains("crc")){
@@ -127,7 +127,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			part_index	= (uint32_t)round(json_data_incomming.get("part").get<double>());
 			part_size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
 
-			TOPIC_COMMANDS_INFO("commands: part_index = %d, part_size = %d\n", part_index, part_size);
+			TOPIC_COMMANDS_TRACE("commands: part_index = %d, part_size = %d\n", part_index, part_size);
 
 			unsigned char decoded_buffer[1024];
 			size_t decoded_size;
@@ -191,19 +191,19 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			updating_full_id = (char*)json_data_incomming.get("deviceId").get<string>().c_str();
 
-			TOPIC_COMMANDS_INFO("component full_id = %s\n", (char*)json_data_incomming.get("component").get<string>().c_str());
-			TOPIC_COMMANDS_INFO("updating_full_id  = %s\n", updating_full_id);
-			TOPIC_COMMANDS_INFO("Yoda full_id      = %s\n", ByzanceCore::_fullID);
+			TOPIC_COMMANDS_TRACE("component full_id = %s\n", (char*)json_data_incomming.get("component").get<string>().c_str());
+			//TOPIC_COMMANDS_INFO("updating_full_id  = %s\n", updating_full_id);
+			//TOPIC_COMMANDS_INFO("Yoda full_id      = %s\n", ByzanceCore::_fullID);
 
 			if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "firmware") == 0){
 				component = COMPONENT_FIRMWARE;
 				TOPIC_COMMANDS_INFO("commands: update of component = firmware, full_id = %s\n", updating_full_id);
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "bootloader") == 0){
 				component = COMPONENT_BOOTLOADER;
-				TOPIC_COMMANDS_INFO("commands: update of component  = bootloader, full_id = %s\n",  updating_full_id);
+				TOPIC_COMMANDS_INFO("commands: update of component = bootloader, full_id = %s\n",  updating_full_id);
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "backup") == 0){
 				component = COMPONENT_BACKUP;
-				TOPIC_COMMANDS_INFO("commands: update of component  = backup, full_id = %s\n", updating_full_id);
+				TOPIC_COMMANDS_INFO("commands: update of component = backup, full_id = %s\n", updating_full_id);
 			} else {
 				TOPIC_COMMANDS_ERROR("commands: update of UNKNOWN COMPONENT");
 				return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
@@ -595,7 +595,6 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		if (subtopic1.compare("restart") == 0) {
 
 			TOPIC_COMMANDS_INFO("commands: system/restart\n");
-			TOPIC_COMMANDS_INFO("commands: restarting\n");
 
 			/*****************************************************
 			 *     ODESLÁNÍ ODPOVĚDI
@@ -607,19 +606,23 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			// serializace odpovědi
 			json_object_outcomming["status"] = picojson::value("ok");
 			string str = picojson::value(json_object_outcomming).serialize();
-			TOPIC_COMMANDS_INFO("commands: restart response len = %d\n", str.length());
+			TOPIC_COMMANDS_TRACE("commands: restart response len = %d\n", str.length());
 
 			if(!str.empty()){
 				message_struct msg_out;
 				msg_out.payload = str.c_str();
 				msg_out.topic+="command_out/";
 				msg_out.topic+=subtopic1;
-				TOPIC_COMMANDS_INFO("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
+				TOPIC_COMMANDS_TRACE("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
 
 				ByzanceClient::send_yoda_message(&msg_out);
 			}
 
+			TOPIC_COMMANDS_INFO("commands: restarting\n");
+
+			// wait to send response to homer
 			Thread::wait(500);
+
 			HAL_NVIC_SystemReset();
 
 			return ERROR_CODE_OK;
