@@ -19,11 +19,11 @@ void Byzance::init() {
 	/*
 	 * Console
 	 */
-	#if defined(TARGET_BYZANCE_BUSKITG2)
-		ByzanceLogger::debug("BUSKITG2 Byzance init.\n");
-	#elif defined(TARGET_BYZANCE_WRLSKITG2)
-		ByzanceLogger::debug("WRLSKITG2 Byzance init.\n");
-	#endif
+#if defined(TARGET_BYZANCE_BUSKITG2)
+	BYZANCE_DEVICE_INFO("BUSKITG2 Byzance init.\n");
+#elif defined(TARGET_BYZANCE_WRLSKITG2)
+	BYZANCE_DEVICE_INFO("WRLSKITG2 Byzance init.\n");
+#endif
 
 
 	// Nastavim a spustim watchdog
@@ -39,7 +39,7 @@ void Byzance::init() {
 	static char full_id[32];
 	get_full_id(full_id);
 	ByzanceCore::_fullID = full_id;
-	ByzanceLogger::info("DEVICE 24B FULL ID\t= %s\n", ByzanceCore::_fullID);
+	ByzanceLogger::info("DEVICE 12B FULL ID\t= %s\n", ByzanceCore::_fullID);
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	// Init spolecneho SPI.
@@ -72,11 +72,11 @@ void Byzance::init() {
  */
 Byzance_Err_TypeDef Byzance::connect() {
 
-	#if defined(TARGET_BYZANCE_BUSKITG2)
-	ByzanceLogger::debug("BUSKITG2 connect start.\n");
-	#elif defined(TARGET_BYZANCE_WRLSKITG2)
-	ByzanceLogger::debug("WRLSKITG2 connect start.\n");
-	#endif
+#if defined(TARGET_BYZANCE_BUSKITG2)
+	BYZANCE_DEVICE_DEBUG("BUSKITG2 connect start.\n");
+#elif defined(TARGET_BYZANCE_WRLSKITG2)
+	BYZANCE_DEVICE_DEBUG("WRLSKITG2 connect start.\n");
+#endif
 
 	/*
 	 * KOMUNIKACNI PROTOCOL
@@ -134,15 +134,15 @@ void Byzance::thread_byzance() {
 
 					// Vyndam zpravu a predam ji.
 					if(buffer_filled != 0){
-						BUSDBG_CB("[thread_byzance] buffer_filled =%d\n", buffer_filled);
-						BUSDBG_CB("[thread_byzance] pick_up_message #%d, send to worker\n", cntr);
+						BYZANCE_DEVICE_DEBUG("[thread_byzance] buffer_filled =%d\n", buffer_filled);
+						BYZANCE_DEVICE_DEBUG("[thread_byzance] pick_up_message #%d, send to worker\n", cntr);
 						ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 
-						BUSDBG_CB("[thread_byzance] %s\n", msg.topic.c_str());
+						BYZANCE_DEVICE_DEBUG("[thread_byzance] %s\n", msg.topic.c_str());
 						worker->process(&msg);
 					}
 				}else{
-					BUSDBG_CB("SELAHALO vyndavani z bufferu\n");
+					BYZANCE_DEVICE_ERROR("SELAHALO vyndavani z bufferu\n");
 				}
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
@@ -157,33 +157,33 @@ void Byzance::thread_byzance() {
 
 
 void Byzance::print_stack(void){
-	ByzanceLogger::info("********************************************\n");
-	ByzanceLogger::info("thread BYZANCE\n");
-	ByzanceLogger::info("stack size = %d\n", Byzance::_thread_byzance->stack_size());
-	ByzanceLogger::info("free stack = %d\n", Byzance::_thread_byzance->free_stack());
-	ByzanceLogger::info("used stack = %d\n", Byzance::_thread_byzance->used_stack());
-	ByzanceLogger::info("max stack = %d\n", Byzance::_thread_byzance->max_stack());
-	ByzanceLogger::info("********************************************\n");
+	BYZANCE_DEVICE_INFO("********************************************\n");
+	BYZANCE_DEVICE_INFO("thread BYZANCE\n");
+	BYZANCE_DEVICE_INFO("stack size = %d\n", Byzance::_thread_byzance->stack_size());
+	BYZANCE_DEVICE_INFO("free stack = %d\n", Byzance::_thread_byzance->free_stack());
+	BYZANCE_DEVICE_INFO("used stack = %d\n", Byzance::_thread_byzance->used_stack());
+	BYZANCE_DEVICE_INFO("max stack = %d\n", Byzance::_thread_byzance->max_stack());
+	BYZANCE_DEVICE_INFO("********************************************\n");
 }
 
 
 void Byzance::callback_rx_finished(const message_struct * msg){
-	BUSDBG_CB((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
+	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_tx_finished(const message_struct * msg){
-	BUSDBG_CB((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
+	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_overflow(uint8_t type){
-	BUSDBG_CB((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
+	BYZANCE_DEVICE_ERROR((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
 	switch (type) {
 		case OVERFLOW_ERR_PLUS_LVL:
-				BUSDBG_CB((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
-				break;
+			BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
+			break;
 		case OVERFLOW_ERR_MSG_LVL:
-				BUSDBG_CB((const char*)"OVERFLOW_ERR_MSG_LVL\n");
-				break;
+			BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_MSG_LVL\n");
+			break;
 		default:
 			break;
 	}
@@ -192,33 +192,33 @@ void Byzance::callback_overflow(uint8_t type){
 
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
-	BUSDBG_CB((const char*)"[BYZ] Callback: Tx failed: type %d.\n", type);
+	BYZANCE_DEVICE_ERROR((const char*)"[BYZ] Callback: Tx failed: type %d.\n", type);
 
 	if(msg == NULL){
-		BUSDBG_CB((const char*)"Nesahat na msg, je NULL.\n");
+		BYZANCE_DEVICE_DEBUG((const char*)"Nesahat na msg, je NULL.\n");
 	}else{
-		BUSDBG_CB((const char*)"topic.name=%s\n", msg->topic.c_str());
+		BYZANCE_DEVICE_DEBUG((const char*)"topic.name=%s\n", msg->topic.c_str());
 	}
 
 	switch (type) {
 		case TX_ERR_MSG_NOT_SAVED:
-			BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_SAVED\n");
+			BYZANCE_DEVICE_ERROR((const char*)"TX_ERR_MSG_NOT_SAVED\n");
 			break;
 		case TX_ERR_MSG_UNKNOWN_ITF:
-				BUSDBG_CB((const char*)"TX_ERR_MSG_UNKNOWN_ITF\n");
-				break;
+			BYZANCE_DEVICE_ERROR((const char*)"TX_ERR_MSG_UNKNOWN_ITF\n");
+			break;
 		case TX_ERR_MSG_INVALID:
-				BUSDBG_CB((const char*)"TX_ERR_MSG_INVALID\n");
-				break;
+			BYZANCE_DEVICE_ERROR((const char*)"TX_ERR_MSG_INVALID\n");
+			break;
 		case TX_ERR_MSG_NOT_ENUMERATED:
-				BUSDBG_CB((const char*)"TX_ERR_MSG_NOT_ENUMERATED\n");
-				break;
+			BYZANCE_DEVICE_ERROR((const char*)"TX_ERR_MSG_NOT_ENUMERATED\n");
+			break;
 		case TX_ERR_MSG_DEV_NOT_IN_LIST:
-				BUSDBG_CB((const char*)"TX_ERR_MSG_DEV_NOT_IN_LIST\n");
-				break;
+			BYZANCE_DEVICE_ERROR((const char*)"TX_ERR_MSG_DEV_NOT_IN_LIST\n");
+			break;
 		case TX_ERR_BASE_LVL:
-				BUSDBG_CB((const char*)"TX_ERR_BASE_LVL\n");
-				break;
+			BYZANCE_DEVICE_ERROR((const char*)"TX_ERR_BASE_LVL\n");
+			break;
 		default:
 			break;
 	}
@@ -227,13 +227,13 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 
 
 void Byzance::callback_connection_change(int16_t short_id){
-	BUSDBG_CB((const char*)"[BYZ] Callback: Connection change: short_id=0x%03X.\n", short_id);
+	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Connection change: short_id=0x%03X.\n", short_id);
 }
 
 
 
 void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
-	BUSDBG_CB((const char*)"[BYZ] Callback: Bin transfered:\nType=%s (%d), size=%d\n", binary_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (binary_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), binary_type, size);
+	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Bin transfered:\nType=%s (%d), size=%d\n", binary_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (binary_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), binary_type, size);
 	int32_t tmp;
 	char pom;
 
@@ -248,7 +248,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 	tmp = (int32_t) binary_type;
 	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
 	if(pom != HAL_OK){
-		BUSDBG_CB("write_data A error = %d)\n", pom);
+		BYZANCE_DEVICE_ERROR("write_data A error = %d)\n", pom);
 		return;
 	}
 
@@ -256,7 +256,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 	tmp = size;
 	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 	if(pom != HAL_OK){
-		BUSDBG_CB("write_data B error = %d)\n", pom);
+		BYZANCE_DEVICE_DEBUG("write_data B error = %d)\n", pom);
 		return;
 	}
 
@@ -268,43 +268,44 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 	// fixme dat pryc:
 	// fixme dat pryc:
 
-	BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
+	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
 	tmp = 100000;
 	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
-		if(pom != HAL_OK){
-			BUSDBG_CB("write_data B error = %d)\n", pom);
-			BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
-			return;
-		}
+	if(pom != HAL_OK){
+		BYZANCE_DEVICE_DEBUG("write_data B error = %d)\n", pom);
+		BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
+		return;
+	}
 
-		BUSDBG_CB("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - bylo to ok\n\n\n");
-		// fixme dat pryc: - konec
-		// fixme dat pryc: - konec
-		// fixme dat pryc: - konec
-		// fixme dat pryc: - konec
+	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - bylo to ok\n\n\n");
+	// fixme dat pryc: - konec
+	// fixme dat pryc: - konec
+	// fixme dat pryc: - konec
+	// fixme dat pryc: - konec
+
 
 
 	// Pokud je to bootloader, pak ho tady hned flashnu.
 	switch(binary_type){
 		case BIN_TYPE_FW:
-			PROT_PLUS("[binary_transfer_finished] Bezny FW, zapisu jen flag.\n");
+			BYZANCE_DEVICE_DEBUG("[binary_transfer_finished] Bezny FW, zapisu jen flag.\n");
 
 			// zapise se flash_flag, ze ma bootloader prohodit binarky
 			tmp = 1;
 			pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &tmp, INTMEM_SIZEOF_FLASHFLAG);
 			if(pom != HAL_OK){
-				BUSDBG_CB("write_data C error = %d)\n", pom);
+				BYZANCE_DEVICE_ERROR("write_data C error = %d)\n", pom);
 				return;
 			}
 			break;
 
 
 		case BIN_TYPE_BOOT:
-			PROT_PLUS("[binary_transfer_finished] Bootloader flashnu hned\n");
+			BYZANCE_DEVICE_DEBUG("[binary_transfer_finished] Bootloader flashnu hned\n");
 
 			// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
 			if(size > (APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS)){
-				BUSDBG_CB("Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", size, APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS);
+				BYZANCE_DEVICE_ERROR("Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", size, APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS);
 				return;
 			}
 
@@ -314,15 +315,15 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 
 			ext_memory_buffer = (char *) malloc(ADDR_FLASH_DEVICE_PAGE_SIZE*sizeof(char));
 			if(ext_memory_buffer == NULL){
-				BUSDBG_CB("Malloc failed\n");
+				BYZANCE_DEVICE_ERROR("Malloc failed\n");
 
-				BUSDBG_CB("********************************************\n");
-				BUSDBG_CB("thread BYZANCE\n");
-				BUSDBG_CB("stack size = %d\n", Byzance::_thread_byzance->stack_size());
-				BUSDBG_CB("free stack = %d\n", Byzance::_thread_byzance->free_stack());
-				BUSDBG_CB("used stack = %d\n", Byzance::_thread_byzance->used_stack());
-				BUSDBG_CB("max stack = %d\n", Byzance::_thread_byzance->max_stack());
-				BUSDBG_CB("********************************************\n");
+				BYZANCE_DEVICE_ERROR("********************************************\n");
+				BYZANCE_DEVICE_ERROR("thread BYZANCE\n");
+				BYZANCE_DEVICE_ERROR("stack size = %d\n", Byzance::_thread_byzance->stack_size());
+				BYZANCE_DEVICE_ERROR("free stack = %d\n", Byzance::_thread_byzance->free_stack());
+				BYZANCE_DEVICE_ERROR("used stack = %d\n", Byzance::_thread_byzance->used_stack());
+				BYZANCE_DEVICE_ERROR("max stack = %d\n", Byzance::_thread_byzance->max_stack());
+				BYZANCE_DEVICE_ERROR("********************************************\n");
 				return;
 			}
 
@@ -333,16 +334,16 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 			for(uint32_t i = 0; i < tmp; i++){
 				_int_mem->read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
 				_int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-				ByzanceLogger::info("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+				BYZANCE_DEVICE_DEBUG("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 			}
 			break;
 
 		default:
-			BUSDBG_CB((const char*)"Unsupported binary type.\n");
+			BYZANCE_DEVICE_ERROR((const char*)"Unsupported binary type.\n");
 			return;
 	}
 
-	BUSDBG_CB((const char*)"Uplne hotovo\n\n");
+	BYZANCE_DEVICE_DEBUG((const char*)"Uplne hotovo\n\n");
 	// NVIC_SystemReset();
 }
 

@@ -7,13 +7,13 @@
 #include "Sender.h"
 #include "ByzanceCore.h"
 #include "ByzanceWorker.h"
-//#include "ByzanceDebug.h"
 #include "ByzanceMacros.h"
 #include "support_functions.h"
 #include "ProtocolDefinitions.h"
 #include "ByzanceWorker.h"
 #include "Watchdog.h"
 #include "ByzanceSpi.h"
+#include "byzance_debug.h"
 
 
 #define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
@@ -25,6 +25,62 @@
  * vypíše příchozí nebo odchozí json do konzole
  */
 #define ENABLE_JSON_CONSOLE				0
+
+
+
+
+#ifndef BYZANCE_DEVICE_DEBUGGING
+#define BYZANCE_DEVICE_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
+#endif
+
+#if BYZANCE_DEVICE_DEBUGGING
+	#if BYZANCE_DEVICE_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define BYZANCE_DEVICE_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define BYZANCE_DEVICE_LOG(...);			{}
+	#endif
+
+	#if BYZANCE_DEVICE_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define BYZANCE_DEVICE_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define BYZANCE_DEVICE_ERROR(...);			{}
+	#endif
+
+	#if BYZANCE_DEVICE_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define BYZANCE_DEVICE_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define BYZANCE_DEVICE_WARNING(...);		{}
+	#endif
+
+	#if BYZANCE_DEVICE_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define BYZANCE_DEVICE_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define BYZANCE_DEVICE_INFO(...);			{}
+	#endif
+
+	#if BYZANCE_DEVICE_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define BYZANCE_DEVICE_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define BYZANCE_DEVICE_DEBUG(...);			{}
+	#endif
+
+	#if BYZANCE_DEVICE_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define BYZANCE_DEVICE_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define BYZANCE_DEVICE_TRACE(...);			{}
+	#endif
+
+#else
+	#define BYZANCE_DEVICE_LOG(...);				{}
+	#define BYZANCE_DEVICE_ERROR(...);				{}
+	#define BYZANCE_DEVICE_WARNING(...);			{}
+	#define BYZANCE_DEVICE_INFO(...);				{}
+	#define BYZANCE_DEVICE_DEBUG(...);				{}
+	#define BYZANCE_DEVICE_TRACE(...);				{}
+#endif
+
+
+
 
 #include <vector>
 #include <string>
