@@ -1,0 +1,24 @@
+#ifndef _MEMSIZE_H
+#define _MEMSIZE_H
+
+#include "mbed.h"
+
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+  #define MEMSIZE_BOOTLOADER  0x10000   // 64 KiB
+  #define MEMSIZE_FIRMWARE    0x70000   // 512 KiB - 64 KiB
+  #define MEMSIZE_BUFFER      0x200000  // 2 MiB
+  
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_DEVICEG2_BOOTLOADER)
+  #define MEMSIZE_BOOTLOADER  0x4000  // 16 KiB
+  #define MEMSIZE_FIRMWARE    0x1D800 // 118 KiB
+
+#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_DEVICEG2_BOOTLOADER)
+  #define MEMSIZE_BOOTLOADER  0x4000  // 16 KiB
+  #define MEMSIZE_FIRMWARE    0x1D800 // 118 KiB
+  
+#else
+
+#endif
+
+
+#endif /* _MEMSIZE_H */

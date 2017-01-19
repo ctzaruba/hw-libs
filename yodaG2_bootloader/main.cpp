@@ -1,3 +1,16 @@
+#include "mbed.h"
+
+#include "ByzanceSpi.h"
+#include "ExtMem.h"
+#include "IntMem.h"
+#include "extmem_config.h"
+#include "intmem_config.h"
+
+#include "build_datetime.h"
+#include "support_functions.h"
+#include "DevList.h"
+#include "memsize.h"
+
 /****************************************************************
  ****************************************************************
  **********			 BOOTLOADER COMMANDS
@@ -22,11 +35,19 @@
 // version of bootloader
 #define BOOTLOADER_COMMAND_VERSION						(const char*)"version"
 
+// type of target
+#define BOOTLOADER_COMMAND_TARGET						(const char*)"target"
+
 // yoda fullid
 #define BOOTLOADER_COMMAND_FULLID						(const char*)"fullid"
 
 // hash
 #define BOOTLOADER_COMMAND_HASH							(const char*)"hash"
+
+// velikost pameti
+#define BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER			(const char*)"memsize_bootloader"
+#define BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE				(const char*)"memsize_firmware"
+#define BOOTLOADER_COMMAND_MEMSIZE_BUFFER				(const char*)"memsize_buffer"
 
 // format memory
 #define BOOTLOADER_COMMAND_FORMAT_INTMEM				(const char*)"format_intmem"
@@ -148,18 +169,6 @@ typedef enum
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)
 
-#include "mbed.h"
-
-#include "ByzanceSpi.h"
-#include "ExtMem.h"
-#include "IntMem.h"
-#include "extmem_config.h"
-#include "intmem_config.h"
-
-#include "build_datetime.h"
-#include "support_functions.h"
-#include "DevList.h"
-
 /*
  * FUNCTION PROTOTYPES
  */
@@ -274,7 +283,7 @@ int main() {
 	ledSys = 0;
 	ledGrn = 0;
 
-	pc.baud(115200);
+	pc.baud(921600);
 
 	char rc = 0;
 
@@ -844,8 +853,12 @@ void set_of_commands(){
 		pc.printf("%s\n", BOOTLOADER_COMMAND_OVERVIEW);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_RESTART);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_VERSION);
+		pc.printf("%s\n", BOOTLOADER_COMMAND_TARGET);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_FULLID);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_HASH);
+		pc.printf("%s\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER);
+		pc.printf("%s\n", BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE);
+		pc.printf("%s\n", BOOTLOADER_COMMAND_MEMSIZE_BUFFER);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_FORMAT_INTMEM);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
 
@@ -884,6 +897,9 @@ void set_of_commands(){
 		// version
 		pc.printf("%s=%d.%d.%d\n", BOOTLOADER_COMMAND_VERSION, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 
+		// target
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
+
 		// fullid
 		char full_id[32];
 		get_full_id(full_id);
@@ -893,6 +909,11 @@ void set_of_commands(){
 		uint32_t hash = 0;
 		hash = get_chip_hash();
 		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
+
+		// memsize
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER, MEMSIZE_BOOTLOADER);
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE, MEMSIZE_FIRMWARE);
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_BUFFER, MEMSIZE_BUFFER);
 
 		// normal connection
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
@@ -979,6 +1000,13 @@ void set_of_commands(){
 		pc.printf("%s=%d.%d.%d\n", BOOTLOADER_COMMAND_VERSION, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
 
 	/*
+	 * TARGET
+	 */
+	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_TARGET)) == 0){
+
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
+
+	/*
 	 * FULLID
 	 */
 	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_FULLID)) == 0){
@@ -996,6 +1024,23 @@ void set_of_commands(){
 		uint32_t hash = 0;
 		hash = get_chip_hash();
 		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
+
+	/*
+	 * MEMSIZE BOOTLOADER
+	 */
+	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER)) == 0){
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER, MEMSIZE_BOOTLOADER);
+	/*
+	 * MEMSIZE FIRMWARE
+	 */
+	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE)) == 0){
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE, MEMSIZE_FIRMWARE);
+
+	/*
+	 * MEMSIZE BUFFER
+	 */
+	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_MEMSIZE_BUFFER)) == 0){
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_BUFFER, MEMSIZE_BUFFER);
 
 	/*
 	 * FORMAT INTMEM
