@@ -251,7 +251,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	} else {
 
-		BYZANCE_INFO("byzance: nezname rozhrani pro internet\n");
+		BYZANCE_ERROR("byzance: nezname rozhrani pro internet\n");
 
 		return BYZANCE_LINKED_DOWN;
 	}
@@ -331,18 +331,19 @@ void Byzance::thread_byzance() {
 				 */
 
 				// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
-				BYZANCE_TRACE("thread_byzance: pred workerem\n");
+				BYZANCE_TRACE("byzance: pred workerem\n");
 				Thread::wait(2);
 				//ByzanceWorker::process(&msg_in);
 				worker->process(&msg);
-				BYZANCE_TRACE("thread_byzance: po workeru\n");
+				BYZANCE_TRACE("byzance: po workeru\n");
 			}
 
 			rc = ByzanceClient::get_device_message(&msg);
 			if(rc == 0){
+				BYZANCE_INFO("byzance: available message homer->device\n");
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
 				if(ByzanceCore::_sender->send_msg(&msg) != MQTT_BUFFER_OK){
-					BYZANCE_ERROR("thread_byzance: Ztrata MQTT msg -> buffer preplneny.");
+					BYZANCE_ERROR("byzance: Ztrata MQTT msg -> buffer preplneny.");
 				}
 			}
 
@@ -367,7 +368,7 @@ void Byzance::thread_byzance() {
 			if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
-					BYZANCE_ERROR("thread_byzance: pick_up_message #%d, send to homer\n", cntr);
+					BYZANCE_INFO("byzance: available message device->homer\n", cntr);
 					ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceClient::send_device_message(&msg);
 				}
@@ -407,8 +408,8 @@ void Byzance::callback_overflow(uint8_t type){
 }
 
 void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
-	BYZANCE_ERROR((const char*)"byzance: callback: Tx MSG failed: type %d.\n", type);
 
+	BYZANCE_ERROR((const char*)"byzance: callback: Tx MSG failed: type %d.\n", type);
 
 	//FIXME co je to tady za zpracovani jsonu kdyz je to tx failed?
 
@@ -438,7 +439,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 			json_object_outcomming["error"] = picojson::value("invalid json");
 			json_object_outcomming["error_code"] = picojson::value((double)rc);
 		} else {
-			BYZANCE_ERROR("byzance: json ok\n");
+			BYZANCE_TRACE("byzance: json ok\n");
 
 			// vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
 			json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
