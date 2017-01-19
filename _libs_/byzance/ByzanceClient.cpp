@@ -76,6 +76,9 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	_topics[6] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEBUG) + 1);
 	sprintf(_topics[6], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEBUG);
 
+	_topics[7] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEVICE) + 1);
+	sprintf(_topics[7], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEVICE);
+
 	_client_connected = false;
 	_client_subscribed = false;
 
@@ -364,7 +367,7 @@ void ByzanceClient::thread_connection() {
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
-				rc = ByzanceClient::_client->yield(200);
+				rc = ByzanceClient::_client->yield(20);
 				if(rc){
 					CLIENT_INFO("client: >>>>>>>>>  YIELD vratil rc = %d\n", rc);
 				}
@@ -544,7 +547,14 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 	while(_topics[cnt]!=NULL){
 		CLIENT_DEBUG("client: subscribe to topic %s\n", _topics[cnt]);
 		do{
-			rc = ByzanceClient::_client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
+
+			// pokud je v topicu "/device_in/", tak se registruje jiny callback, nez pro vsechny ostatni topicy
+			if(strstr(_topics[cnt], "/device_in/")!=NULL){
+				rc = ByzanceClient::_client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::mqtt_packet_device);
+			} else {
+				rc = ByzanceClient::_client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
+			}
+
 			if(rc){
 				CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", _topics[cnt], rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
 
