@@ -82,6 +82,24 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	/*****************************************************
 	 *
+	 *     TOPIC MEMSIZE
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("memsize") == 0) {
+
+		TOPIC_INFO_INFO("info: memsize\n");
+
+		// maximální velikost bootloaderu v bytech
+		json_object_outcomming["bootloader"] = picojson::value((double)MEMSIZE_BOOTLOADER);
+
+		// maximální velikost firmware v bytech
+		json_object_outcomming["firmware"] = picojson::value((double)MEMSIZE_FIRMWARE);
+
+		// maximální velikost bufferu pro binárky v bytech
+		json_object_outcomming["buffer"] = picojson::value((double)MEMSIZE_BUFFER);
+
+	/*****************************************************
+	 *
 	 *     TOPIC DATETIME
 	 *
 	 *****************************************************/

@@ -10,6 +10,7 @@
 #include "intmem_config.h"
 #include "picojson.h"
 #include "error_codes.h"
+#include "memsize.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
