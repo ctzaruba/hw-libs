@@ -23,14 +23,18 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	if (subtopic_incomming.compare("target") == 0) {
 
-		TOPIC_INFO_INFO("info: target\n");
+		TOPIC_INFO_TRACE("info: yoda is requesting target\n");
 
 		#if defined(TARGET_BYZANCE_WRLSKITG2)
-		json_object_outcomming["target"] = picojson::value("BYZANCE_WRLSKITG2");
+			json_object_outcomming["target"] = picojson::value("BYZANCE_WRLSKITG2");
+			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_WRLSKITG2");
+
 		#elif defined(TARGET_BYZANCE_BUSKITG2)
-		json_object_outcomming["target"] = picojson::value("BYZANCE_BUSKITG2");
+			json_object_outcomming["target"] = picojson::value("BYZANCE_BUSKITG2");
+			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_BUSKITG2");
+
 		#else
-		#error "Unknown target in DeviceG2Info.cpp";
+			#error "Unknown target in DeviceG2Info.cpp";
 		#endif
 
 		return ERROR_CODE_OK;
@@ -43,14 +47,22 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	} else if (subtopic_incomming.compare("firmware") == 0) {
 		char buffer[100];
 
-		TOPIC_INFO_INFO("info: firmware\n");
+		TOPIC_INFO_TRACE("info: yoda is requesting firmware\n");
 
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
+		TOPIC_INFO_INFO("info: firmware: version_core = %s\n", buffer);
+
 		sprintf(buffer,"%s: %d.%d.%d", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
 		json_object_outcomming["version_lib"] = picojson::value(buffer);
-		json_object_outcomming["version_mbed"] = picojson::value(TOSTRING(MBED_LIBRARY_VERSION));
+		TOPIC_INFO_INFO("info: firmware: version_lib = %s\n", buffer);
+
+		sprintf(buffer,"%d.%d.%d", (unsigned int)MBED_MAJOR_VERSION, (unsigned int)MBED_MINOR_VERSION, (unsigned int)MBED_PATCH_VERSION);
+		json_object_outcomming["version_mbed"] = picojson::value(buffer);
+		TOPIC_INFO_INFO("info: firmware: version_mbed = %s\n", buffer);
+
 		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
+		TOPIC_INFO_INFO("info: firmware: build_id = %s\n", TOSTRING(__BUILD_ID__));
 
 		struct tm tmp_time;
 		tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
@@ -62,6 +74,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 		time_t unix_timestamp = mktime(&tmp_time);
 		json_object_outcomming["build_datetime"] = picojson::value((double)unix_timestamp);
+		TOPIC_INFO_INFO("info: firmware: build_datetime = %u\n", unix_timestamp);
 
 		return ERROR_CODE_OK;
 
@@ -72,15 +85,14 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("bootloader") == 0) {
 
-		char buffer[100];
-
-		TOPIC_INFO_INFO("info: bootloader\n");
+		TOPIC_INFO_TRACE("info: yoda is requesting bootloader\n");
 
 		// determine bootloader version
 		char bootloader_version[4];
 		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
 		sprintf(buffer, "%u.%u.%u", (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 		json_object_outcomming["version"] = picojson::value(buffer);
+		TOPIC_INFO_INFO("info: bootloader: version = %s\n", buffer);
 
 		return ERROR_CODE_OK;
 
@@ -91,13 +103,17 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("memsize") == 0) {
 
-		TOPIC_INFO_INFO("info: memsize\n");
+		TOPIC_INFO_TRACE("info: memsize\n");
 
 		// maximální velikost bootloaderu v bytech
 		json_object_outcomming["bootloader"] = picojson::value((double)MEMSIZE_BOOTLOADER);
+		TOPIC_INFO_INFO("info: memsize: bootloader = %d\n", MEMSIZE_BOOTLOADER);
 
 		// maximální velikost firmware v bytech
 		json_object_outcomming["firmware"] = picojson::value((double)MEMSIZE_FIRMWARE);
+		TOPIC_INFO_INFO("info: memsize: firmware = %d\n", MEMSIZE_FIRMWARE);
+
+		return ERROR_CODE_OK;
 
 	/*****************************************************
 	 *
@@ -109,15 +125,10 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		TOPIC_INFO_INFO("info: datetime\n");
 
 		time_t timestamp = 0;
-
-		/*
-		 * TODO: na device to nefunguje
-		 */
-		//time(&timestamp);
-
-		TOPIC_INFO_INFO("info: timestamp = %u\n", (unsigned int)timestamp);
+		time(&timestamp);
 
 		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
+		TOPIC_INFO_INFO("info: timestamp = %u\n", (unsigned int)timestamp);
 
 		return ERROR_CODE_OK;
 
@@ -128,9 +139,10 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("state") == 0) {
 
-		TOPIC_INFO_INFO("info: state\n");
+		TOPIC_INFO_TRACE("info: yoda is requesting state\n");
 
 		json_object_outcomming["state"] = picojson::value("running");
+		TOPIC_INFO_INFO("info: state = %s\n", "running");
 
 		return ERROR_CODE_OK;
 

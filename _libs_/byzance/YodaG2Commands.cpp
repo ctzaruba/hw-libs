@@ -90,6 +90,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		} else if (subtopic1.compare("end") == 0) {
 
 			TOPIC_COMMANDS_INFO("commands: upload/end\n");
+
 			TOPIC_COMMANDS_DEBUG("commands: binary CRC expected = %u, calculated = %u\n", binary_crc_expected, binary_crc_calculated);
 
 			// zapise CRC
@@ -119,6 +120,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 				return ERROR_CODE_MISSING_LABEL;
 			}
+
+
+
 			uint32_t part_index = 0;
 			uint32_t part_size = 0;
 			uint32_t part_crc_received = 0;
@@ -439,31 +443,29 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		 *     DEVICE -> REMOVE
 		 *****************************************************/
 		} else if (subtopic1.compare("remove") == 0) {
-			TOPIC_COMMANDS_INFO("commands: device/remove\n");
+			TOPIC_COMMANDS_TRACE("commands: yoda is requesting device/remove\n");
 
 			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
-			TOPIC_COMMANDS_INFO("removing FullID=\"%s\"\n", full_id);
+			TOPIC_COMMANDS_INFO("commands: remove: fullid=%s\n", full_id);
 			if(DevList::remove_device(full_id, false, true) != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: remove failed (DevList err)\n");
+				TOPIC_COMMANDS_ERROR("commands: remove: failed (DevList err)\n");
 				DevList::print();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
-
 
 			StateEnum_TypeDef state;
 			if((DevList::get_state(&state, full_id) != DEVLIST_OK)){
-				ByzanceLogger::error("commands: get state failed (DevList err)\n");
+				TOPIC_COMMANDS_ERROR("commands: remove: get state failed (DevList err)\n");
 				DevList::print();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
-
 
 			// Mrtva zarizeni se ani nebudu pokouset deenumerovat, rovnou je smazu z pameti.
 			//if((state == DEV_STATE_DEAD)  || (state == DEV_STATE_TIMEOUT) || (state == DEV_STATE_ALIVE) || (state == DEV_STATE_UNKNOWN) || (state == DEV_STATE_ADD) || (state == DEV_STATE_REMOVE)){
 			if((state != DEV_STATE_ENUMERATED) && (state != DEV_STATE_DISCONNECTED)){
-				ByzanceLogger::log("commands: remove - dead device - state = %d\n", state);
+				TOPIC_COMMANDS_INFO("commands: remove: dead device - state = %d\n", state);
 				if(DevList::set_state(full_id, DEV_STATE_DISCONNECTED) != DEVLIST_OK){
-					ByzanceLogger::error("commands: set_state DEV_STATE_DISCONNECTED failed\n");
+					TOPIC_COMMANDS_ERROR("commands: remove: set_state DEV_STATE_DISCONNECTED failed\n");
 					DevList::print();
 					return ERROR_CODE_COMMAND_REMOVE_FAILED;
 				}
@@ -489,12 +491,12 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		 *****************************************************/
 		} else if (subtopic1.compare("get") == 0) {
 
-			TOPIC_COMMANDS_INFO("commands: device/get\n");
+			TOPIC_COMMANDS_TRACE("commands: device/get\n");
 
 			// argument má 24 bytů == očekávám pravděpodobně full id
 			if((json_data_incomming.contains("deviceId") == true) && (strlen((char*)json_data_incomming.get("deviceId").get<string>().c_str()) == 24)){
 
-				TOPIC_COMMANDS_INFO("commands: expected full id = %s\n", (char*)json_data_incomming.get("deviceId").get<string>().c_str());
+				TOPIC_COMMANDS_INFO("commands: device/get full id = %s\n", (char*)json_data_incomming.get("deviceId").get<string>().c_str());
 
 				int16_t short_id = 0;
 				char buffer[128];
@@ -543,6 +545,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// Argument je typu index v textove podobe
 			} else if((json_data_incomming.contains("device_count") == true)){
+
+				TOPIC_COMMANDS_INFO("commands: device/get cnt = %s\n", (char*)json_data_incomming.get("device_count").get<string>().c_str());
+
 				char* full_id;
 				int16_t short_id;
 
