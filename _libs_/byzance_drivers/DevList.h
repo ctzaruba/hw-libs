@@ -126,6 +126,7 @@ typedef enum : unsigned char {
 	DEVLIST_SHORT_ID_GEN	= 0x06, // chyba pri generovani short id
 	DEVLIST_INVALID_INPUT	= 0x07, // nevalidni vstupni parametr funkce
 	DEVLIST_INVALID_DEVICE  = 0x08, // Device s danym Full/Short ID neexistuje
+	DEVLIST_BUSY			= 0x09, // devlist vyuziva jine vlakno a nepodarilo se ho odemknout v ziskanem case
 	DEVLIST_ERROR			= 0xFF
 } DevList_TypeDef;
 
@@ -153,6 +154,11 @@ class DevList{
   
 		// inicializace devlistu
 		static DevList_TypeDef		init(ExtMem *extmem);
+
+		// zamknutí nebo odemknutí mqttbufferu,
+		// aby bylo možné s ním pracovat bezpečně ve vláknu
+		static DevList_TypeDef		lock(uint32_t ms = 10);
+		static DevList_TypeDef		unlock();
 
 		// přidání zařízení
 		static DevList_TypeDef 		add_device(int16_t * short_id, const char *full_id, const bool save);
@@ -256,6 +262,7 @@ class DevList{
 		static DevList_TypeDef generate_short_id(int16_t * short_id);
 		static DevList_TypeDef full_id_check(const char * full_id);
 
+		static Mutex mutex;
 
 	private:
 

@@ -81,6 +81,29 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 	return DEVLIST_OK;
 }
 
+DevList_TypeDef DevList::lock(uint32_t ms){
+
+	osStatus status;
+	status = mutex.lock(ms);
+	if(status!=osOK){
+		return DEVLIST_BUSY;
+	}
+
+	return DEVLIST_OK;
+
+}
+
+DevList_TypeDef DevList::unlock(){
+
+	osStatus status;
+	status = mutex.unlock();
+	if(status!=osOK){
+		return DEVLIST_BUSY;
+	}
+
+	return DEVLIST_OK;
+
+}
 
 DevList_TypeDef DevList::generate_short_id(int16_t * short_id){
 	bool value;
