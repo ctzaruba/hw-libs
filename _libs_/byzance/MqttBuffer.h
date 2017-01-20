@@ -8,19 +8,65 @@
 #ifndef MQTT_BUFFER_H_
 #define MQTT_BUFFER_H_
 
-// enable or disable debug
-#define MQTT_BUFFER_DEBUG_ENABLE 		1
-
 #define MQTT_BUFFER_CAPACITY			((uint16_t)4)	// Max. pocet zprav v bufferu
 
 #include "mbed.h"
 #include <string>
 #include <list>
 #include "picojson.h"
+#include "byzance_debug.h"
 
+#ifndef MQTTBUFFER_DEBUGGING_LEVEL
+#define MQTTBUFFER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
 
+#if MQTTBUFFER_DEBUGGING
+	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define MQTTBUFFER_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define MQTTBUFFER_LOG(...);		{}
+	#endif
 
-#if MQTT_BUFFER_DEBUG_ENABLE
+	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define MQTTBUFFER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define MQTTBUFFER_ERROR(...);		{}
+	#endif
+
+	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define MQTTBUFFER_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define MQTTBUFFER_WARNING(...);	{}
+	#endif
+
+	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define MQTTBUFFER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define MQTTBUFFER_INFO(...);	{}
+	#endif
+
+	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define MQTTBUFFER_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define MQTTBUFFER_DEBUG(...);		{}
+	#endif
+
+	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define MQTTBUFFER_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define MQTTBUFFER_TRACE(...);		{}
+	#endif
+
+#else
+	#define MQTTBUFFER_LOG(...);		{}
+	#define MQTTBUFFER_ERROR(...);		{}
+	#define MQTTBUFFER_WARNING(...);	{}
+	#define MQTTBUFFER_INFO(...);		{}
+	#define MQTTBUFFER_DEBUG(...);		{}
+	#define MQTTBUFFER_TRACE(...);		{}
+#endif
+
+#if MQTTBUFFER_DEBUGGING
 	#include "ByzanceLogger.h"
 #endif
 
@@ -45,6 +91,11 @@ class MqttBuffer{
 		MqttBuffer();
 		~MqttBuffer() {};
 
+		// zamknutí nebo odemknutí mqttbufferu,
+		// aby bylo možné s ním pracovat bezpečně ve vláknu
+		MqttBuffer_Err_TypeDef	lock(uint32_t ms = 10);
+		MqttBuffer_Err_TypeDef	unlock();
+
 		MqttBuffer_Err_TypeDef	add_message(message_struct* ms);
 		MqttBuffer_Err_TypeDef	pick_up_message(message_struct *ms);
 		MqttBuffer_Err_TypeDef  get_only_message(message_struct *ms);
@@ -59,6 +110,7 @@ class MqttBuffer{
 
 		// zamecek tridy
 		bool					_locked;
+		Mutex mutex;
     
 };
 

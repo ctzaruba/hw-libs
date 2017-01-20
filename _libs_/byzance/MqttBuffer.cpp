@@ -8,10 +8,54 @@
 #include "MqttBuffer.h"
 #include "ByzanceJson.h"
 
+#define ZAMECKY
+
 MqttBuffer::MqttBuffer(){
+#ifdef ZAMECKY
 	_locked = true;
+#endif
+
 	_msg_list.clear();
+
+#ifdef ZAMECKY
 	_locked = false;
+#endif
+}
+
+// todo: destruktor!!!
+
+/**
+ * @brief	Lock buffer
+ * @param	none
+ * @retval	==0 for success
+ * 			!=0 for error
+ */
+MqttBuffer_Err_TypeDef MqttBuffer::lock(uint32_t ms){
+
+	osStatus status;
+	status = mutex.lock(ms);
+	if(status!=osOK){
+		return MQTT_BUFFER_BUSY;
+	}
+
+	return MQTT_BUFFER_OK;
+}
+
+/**
+ * @brief	Lock buffer
+ * @param	none
+ * @retval	==0 for success
+ * 			!=0 for error
+ */
+MqttBuffer_Err_TypeDef  MqttBuffer::unlock(){
+
+	osStatus status;
+	status = mutex.unlock();
+	if(status!=osOK){
+		return MQTT_BUFFER_BUSY;
+	}
+
+	return MQTT_BUFFER_OK;
 }
 
 /**
@@ -22,20 +66,27 @@ MqttBuffer::MqttBuffer(){
  */
 MqttBuffer_Err_TypeDef  MqttBuffer::add_message(message_struct* ms){
 
+#ifdef ZAMECKY
 	// zamknuty zamecek
 	if(_locked) return MQTT_BUFFER_BUSY;
+#endif
 
 	// funkce size se lockne sama
 	if(_msg_list.size() >= MQTT_BUFFER_CAPACITY){
 		return MQTT_BUFFER_FULL;
 	}
 
+#ifdef ZAMECKY
 	_locked = true;
+#endif
+
 	// uloží na konec
 	// todo: throws exception on failure
 	_msg_list.push_back(*ms);
 
+#ifdef ZAMECKY
 	_locked = false;
+#endif
 
 	return MQTT_BUFFER_OK;
 }
@@ -48,10 +99,12 @@ MqttBuffer_Err_TypeDef  MqttBuffer::add_message(message_struct* ms){
  */
 MqttBuffer_Err_TypeDef  MqttBuffer::pick_up_message(message_struct *ms){
 
+#ifdef ZAMECKY
 	// zamknuty zamecek
 	if(_locked) return MQTT_BUFFER_BUSY;
 
 	_locked = true;
+#endif
 
 	if(_msg_list.size()){
 		// vyčte první prvek
@@ -61,11 +114,15 @@ MqttBuffer_Err_TypeDef  MqttBuffer::pick_up_message(message_struct *ms){
 		_msg_list.pop_front();
 
 	} else {
+#ifdef ZAMECKY
 		_locked = false;
+#endif
 		return MQTT_BUFFER_EMPTY;
 	}
 
+#ifdef ZAMECKY
 	_locked = false;
+#endif
 
 	return MQTT_BUFFER_OK;
 }
@@ -79,21 +136,27 @@ MqttBuffer_Err_TypeDef  MqttBuffer::pick_up_message(message_struct *ms){
  */
 MqttBuffer_Err_TypeDef  MqttBuffer::get_only_message(message_struct *ms){
 
+#ifdef ZAMECKY
 	// zamknuty zamecek
 	if(_locked) return MQTT_BUFFER_BUSY;
 
 	_locked = true;
+#endif
 
 	if(_msg_list.size()){
 		// vyčte první prvek
 		*ms = _msg_list.front();
 
 	} else {
+#ifdef ZAMECKY
 		_locked = false;
+#endif
 		return MQTT_BUFFER_EMPTY;
 	}
 
+#ifdef ZAMECKY
 	_locked = false;
+#endif
 
 	return MQTT_BUFFER_OK;
 }
@@ -105,12 +168,16 @@ MqttBuffer_Err_TypeDef  MqttBuffer::get_only_message(message_struct *ms){
  */
 MqttBuffer_Err_TypeDef MqttBuffer::size(uint32_t *size){
 
+#ifdef ZAMECKY
 	// zamknuty zamecek
 	if(_locked) return MQTT_BUFFER_BUSY;
 
 	_locked = true;
+#endif
 	*size = _msg_list.size();
+#ifdef ZAMECKY
 	_locked = false;
+#endif
 
 	return MQTT_BUFFER_OK;
 }
@@ -121,12 +188,19 @@ MqttBuffer_Err_TypeDef MqttBuffer::size(uint32_t *size){
  * @retval	none
  */
 MqttBuffer_Err_TypeDef MqttBuffer::clear(){
+
+#ifdef ZAMECKY
 	// zamknuty zamecek
 	if(_locked) return MQTT_BUFFER_BUSY;
 
 	_locked = true;
+#endif
+
 	_msg_list.clear();
+
+#ifdef ZAMECKY
 	_locked = false;
+#endif
 
 	return MQTT_BUFFER_OK;
 }
