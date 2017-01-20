@@ -158,8 +158,14 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: yoda is requesting device_counter\n");
 
+		if(DevList::lock() != DEVLIST_OK){
+			TOPIC_INFO_ERROR("info: device_counter - nepodarilo se locknout devlist, vracim error\n");
+			return ERROR_CODE_GENERAL_ERROR;
+		}
+
 		json_object_outcomming["device_counter"] = picojson::value((double)(DevList::get_list_length()));
 		TOPIC_INFO_INFO("info: device_counter = %u\n", (unsigned int)DevList::get_list_length());
+		DevList::unlock();
 
 		return ERROR_CODE_OK;
 

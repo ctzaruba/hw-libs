@@ -112,7 +112,15 @@ void Byzance::init(){
 	/*
 	 * Device list
 	 */
-	DevList::init(_ext_mem);
+	if(DevList::lock() == DEVLIST_OK){
+
+		DevList::init(_ext_mem);
+		DevList::unlock();
+
+	} else {
+
+		BYZANCE_ERROR("byzance: nepodarilo se locknout devlist kvuli inicializaci");
+	}
 
 	/*
 	 * GET FULL ID
@@ -188,7 +196,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 		Byzance::_wd->service();		// Feed the dog.
 
-		BYZANCE_INFO("byzance: ethernet ip = %s\n", _eth->get_ip_address());
+		BYZANCE_LOG("byzance: ethernet ip = %s\n", _eth->get_ip_address());
 		BYZANCE_INFO("byzance: ethernet mac = %s\n", _eth->get_mac_address());
 
 		// pointery na ethernet se predaji poddruzenym sluzbam
@@ -543,26 +551,33 @@ void Byzance::callback_new_device_found(char * pcFullID){
 	int16_t short_id;
 	StateEnum_TypeDef state;
 
-	DevList::get_short_id(&short_id, pcFullID);
-	DevList::get_state(&state, pcFullID);
-	BYZANCE_INFO(">>>>>>>> New Device %s (0x%04X, state=%d)\n", pcFullID, short_id, state);
+	if(DevList::lock() == DEVLIST_OK){
+		DevList::get_short_id(&short_id, pcFullID);
+		DevList::get_state(&state, pcFullID);
+		BYZANCE_INFO(">>>>>>>> New Device %s (0x%04X, state=%d)\n", pcFullID, short_id, state);
 
-	// vyrobí JSON s povinnýma labelama
-	picojson::object json_object_outcomming;
-	json_object_outcomming["type"] = picojson::value("report");
-	json_object_outcomming["deviceId"] = picojson::value(pcFullID);
-	json_object_outcomming["state"] = picojson::value("connected");
+		// vyrobí JSON s povinnýma labelama
+		picojson::object json_object_outcomming;
+		json_object_outcomming["type"] = picojson::value("report");
+		json_object_outcomming["deviceId"] = picojson::value(pcFullID);
+		json_object_outcomming["state"] = picojson::value("connected");
 
-	// serializuje a odešle do brokeru
-	string str = picojson::value(json_object_outcomming).serialize();
+		// serializuje a odešle do brokeru
+		string str = picojson::value(json_object_outcomming).serialize();
 
-    message_struct 	msg;
-    msg.topic += "device_out/";
-    msg.topic += pcFullID;
-    msg.topic += "/report_out/device";
-	msg.payload = str;
+		message_struct 	msg;
+		msg.topic += "device_out/";
+		msg.topic += pcFullID;
+		msg.topic += "/report_out/device";
+		msg.payload = str;
 
-	ByzanceClient::send_yoda_message(&msg);
+		ByzanceClient::send_yoda_message(&msg);
+
+		DevList::unlock();
+
+	} else {
+		BYZANCE_ERROR("byzance: nepodarilo se locknout devlist, neprobehl callback_new_device_found")
+	}
 }
 
 /*

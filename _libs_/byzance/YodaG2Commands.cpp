@@ -213,7 +213,11 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
 			}
 
-
+			// zamknu si devlist, protože v dalším kroku s ním budu pracovat
+			if(DevList::lock() != DEVLIST_OK){
+				TOPIC_COMMANDS_ERROR("commands: devlist se nepodarilo zamknout, vracim error\n");
+				return ERROR_CODE_GENERAL_ERROR;
+			}
 
 			// Kontrola predpokladu updatovaneho device (if to neni yoda, than kontrola)
 			if(strncmp(updating_full_id, ByzanceCore::_fullID, FULL_ID_LENGTH) != 0){
@@ -222,6 +226,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				// Zjistim si o jake jde zarizeni
 				if(DevList::get_short_id(&short_id, updating_full_id) != DEVLIST_OK){
 					TOPIC_COMMANDS_INFO("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
+					DevList::unlock();
 					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 				}
 				TOPIC_COMMANDS_INFO("commands: Yoda updatuje device - short id = 0x%04X - %s\n", short_id, updating_full_id);
@@ -230,14 +235,17 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				// Podivat se na status - enumerated?
 				if(DevList::get_state(&state, short_id) != DEVLIST_OK){
 					TOPIC_COMMANDS_INFO("commands: chyba pri zjisteni device state - %d\n", state);
+					DevList::unlock();
 					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
 				}
 				if(!((state == DEV_STATE_ENUMERATED) || (state == DEV_STATE_TIMEOUT))){
 					TOPIC_COMMANDS_INFO("commands: neplatny device state - %d\n", state);
+					DevList::unlock();
 					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
 				}
 			}
 
+			DevList::unlock();
 
 			// Zjistim delku binarky
 			// Todo kontrola max. velikosti
@@ -419,23 +427,34 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
 
+			if(DevList::lock() != DEVLIST_OK){
+				TOPIC_COMMANDS_ERROR("commands: device/add devlist se nepodarilo zamknout, vracim error\n");
+				return ERROR_CODE_GENERAL_ERROR;
+			}
+
 			// Pridam device a rovnou zkontroluju vysledek operace.
 			if(DevList::add_device(NULL, full_id, 1) != DEVLIST_OK){
 				TOPIC_COMMANDS_ERROR("commands: add failed\n");
+				DevList::unlock();
 				return ERROR_CODE_COMMAND_ADD_FAILED;
 			}
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
 			if((DevList::set_state(full_id, DEV_STATE_ADD) != DEVLIST_OK)){
 				TOPIC_COMMANDS_ERROR("commands: set state failed (DevList err)\n");
 				DevList::print();
+				DevList::unlock();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
 			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
 				TOPIC_COMMANDS_ERROR("commands: set activity cntr failed (DevList err)\n");
 				DevList::print();
+				DevList::unlock();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
+
+			DevList::unlock();
+
 			return ERROR_CODE_OK;
 
 
