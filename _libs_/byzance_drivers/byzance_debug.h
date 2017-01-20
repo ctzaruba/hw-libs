@@ -111,7 +111,17 @@
 
 
 
+/*
+ * MQTT buffer třída
+ */
+#define MQTTBUFFER_DEBUGGING  				OFF
+#define MQTTBUFFER_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
+/*
+ * JSON třída
+ */
+#define JSON_DEBUGGING  					OFF
+#define JSON_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 /*
  * Obecne veci senderu.
