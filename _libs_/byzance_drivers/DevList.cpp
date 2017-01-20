@@ -16,6 +16,8 @@ uint32_t 						DevList::_extmem_device_counter = 0;
 bool 							DevList::_initialized = 0;
 Timer 							*DevList::_devlist_timer;
 
+Mutex 							DevList::_mutex;
+
 
 /**
  * @brief	DevList constructor
@@ -84,7 +86,7 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 DevList_TypeDef DevList::lock(uint32_t ms){
 
 	osStatus status;
-	status = mutex.lock(ms);
+	status = _mutex.lock(ms);
 	if(status!=osOK){
 		return DEVLIST_BUSY;
 	}
@@ -96,7 +98,7 @@ DevList_TypeDef DevList::lock(uint32_t ms){
 DevList_TypeDef DevList::unlock(){
 
 	osStatus status;
-	status = mutex.unlock();
+	status = _mutex.unlock();
 	if(status!=osOK){
 		return DEVLIST_BUSY;
 	}

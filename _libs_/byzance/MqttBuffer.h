@@ -110,7 +110,7 @@ class MqttBuffer{
 
 		// zamecek tridy
 		bool					_locked;
-		Mutex mutex;
+		Mutex _mutex;
     
 };
 

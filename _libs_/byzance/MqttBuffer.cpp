@@ -33,7 +33,7 @@ MqttBuffer::MqttBuffer(){
 MqttBuffer_Err_TypeDef MqttBuffer::lock(uint32_t ms){
 
 	osStatus status;
-	status = mutex.lock(ms);
+	status = _mutex.lock(ms);
 	if(status!=osOK){
 		return MQTT_BUFFER_BUSY;
 	}
@@ -50,7 +50,7 @@ MqttBuffer_Err_TypeDef MqttBuffer::lock(uint32_t ms){
 MqttBuffer_Err_TypeDef  MqttBuffer::unlock(){
 
 	osStatus status;
-	status = mutex.unlock();
+	status = _mutex.unlock();
 	if(status!=osOK){
 		return MQTT_BUFFER_BUSY;
 	}

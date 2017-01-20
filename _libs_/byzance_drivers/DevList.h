@@ -262,7 +262,7 @@ class DevList{
 		static DevList_TypeDef generate_short_id(int16_t * short_id);
 		static DevList_TypeDef full_id_check(const char * full_id);
 
-		static Mutex mutex;
+		static Mutex _mutex;
 
 	private:
 
