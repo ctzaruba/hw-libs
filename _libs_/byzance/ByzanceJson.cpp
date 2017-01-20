@@ -44,12 +44,12 @@ uint32_t ByzanceJson::validate(message_struct *msg, picojson::value& json){
  * @retval	none
  */
 void ByzanceJson::show(picojson::value& json){
-	ByzanceLogger::debug("json: *** JSON VALUE *********************\n");
+	JSON_DEBUG("json: *** JSON VALUE *********************\n");
 	const picojson::object& o = json.get<picojson::object>();
 	for (picojson::object::const_iterator i = o.begin(); i != o.end(); ++i) {
-		ByzanceLogger::debug("json: * %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
+		JSON_DEBUG("json: * %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
 	}
-	ByzanceLogger::debug("json: ************************************\n");
+	JSON_DEBUG("json: ************************************\n");
 }
 
 /**
@@ -58,9 +58,9 @@ void ByzanceJson::show(picojson::value& json){
  * @retval	none
  */
 void ByzanceJson::show(picojson::object& json){
-	ByzanceLogger::debug("json: *** JSON OBJECT ********************\n");
+	JSON_DEBUG("json: *** JSON OBJECT ********************\n");
 	for (picojson::object::const_iterator i = json.begin(); i != json.end(); ++i) {
-		ByzanceLogger::debug("json: * %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
+		JSON_DEBUG("json: * %s - %s\n", i->first.c_str(), i->second.to_str().c_str());
 	}
-	ByzanceLogger::debug("json: ************************************\n");
+	JSON_DEBUG("json: ************************************\n");
 }
