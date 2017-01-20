@@ -4,6 +4,7 @@
  
 #include "ByzanceTypes.h"
 #include "byzance_debug.h"
+#include "ByzanceLogger.h"
 
 #ifndef PARSER_DEBUGGING_LEVEL
 #define PARSER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

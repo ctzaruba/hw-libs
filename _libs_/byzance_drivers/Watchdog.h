@@ -10,6 +10,7 @@
 
 #include "mbed.h"
 #include "byzance_debug.h"
+#include "ByzanceLogger.h"
 
 // Typy prenasenych binarek.
 enum RESET_SOURCE_TYPE : uint8_t{
