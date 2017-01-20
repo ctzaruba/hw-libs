@@ -109,8 +109,8 @@ class ByzanceClient {
 		/*
 		 * Send message to Homer
 		 */
-		static char send_yoda_message(message_struct* ms);
-		static char send_device_message(message_struct* ms);
+		static char send_yoda_message(message_struct* ms, uint32_t timeout = 10);
+		static char send_device_message(message_struct* ms, uint32_t timeout = 10);
 
 		/*
 		 * Receive message from Homer

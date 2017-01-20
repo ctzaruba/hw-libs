@@ -44,8 +44,10 @@ MqttBuffer *ByzanceClient::_buffer_device_outcomming;
 
 Callback<void(uint32_t)> ByzanceClient::_buffer_overflow_function_pointer;
 
+/*
 Mutex mutex_incomming_client;
 Mutex mutex_outcomming_client;
+*/
 
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
@@ -156,14 +158,15 @@ void ByzanceClient::stop() {
 // return záporné číslo - odesílání chcíplo
 int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 
-	if(mutex_outcomming_client.trylock()){
-		uint32_t buffer_size;
-		char rc;
+	char rc;
+	uint32_t buffer_size;
 
-		char send_state = 0;
-		uint32_t send_attempt = 0;
+	char send_state = 0;
+	uint32_t send_attempt = 0;
 
-		int succesfull = 0;
+	int succesfull = 0;
+
+	if(_buffer_yoda_outcomming->lock() == MQTT_BUFFER_OK){
 
 		/*
 		 * NEODESLANÁ YODA ZPRÁVA
@@ -185,18 +188,6 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 			do {
 				CLIENT_TRACE("client: sender: pokus o odeslani zpravy\n");
 
-				/*
-				if((_netsource == NETSOURCE_WIFI) & (!_wifi->mqtt_connected())){
-					CLIENT_ERROR("error: sender: >>>>>>>>>> klient ma byt pripojeny a odpojil se\n");
-					_client_connected = false;
-					while(1){
-						CLIENT_ERROR("preventivne chcipam\n");
-						Thread::wait(100);
-					}
-
-				}
-				*/
-
 				send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 				if(send_state){
@@ -206,7 +197,7 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 					// vyprsel pocet pokusu o odeslani
 					if(send_attempt>=retry){
 						CLIENT_ERROR("client: sender: send failed\n");
-						mutex_outcomming_client.unlock();
+						_buffer_yoda_outcomming->unlock();
 						return -1;
 					}
 
@@ -217,6 +208,7 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 					send_attempt = 0;
 					CLIENT_TRACE("client: sender: zprava odeslana\n");
 				}
+
 			} while (send_state);
 
 			succesfull++;
@@ -226,6 +218,14 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 			Thread::wait(1);
 
 		}
+
+		_buffer_yoda_outcomming->unlock();
+
+	} else {
+		CLIENT_TRACE("client: sender neodeslal veci do Yody\n");
+	}
+
+	if(_buffer_device_outcomming->lock() == MQTT_BUFFER_OK){
 
 		/*
 		 * NEODESLANÁ DEVICE ZPRÁVA
@@ -255,7 +255,7 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 					// vyprsel pocet pokusu o odeslani
 					if(send_attempt>=retry){
 						CLIENT_ERROR("client: sender: send failed\n");
-						mutex_outcomming_client.unlock();
+						_buffer_device_outcomming->unlock();
 						return -2;
 					}
 
@@ -275,7 +275,7 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 			Thread::wait(1);
 		}
 
-		mutex_outcomming_client.unlock();
+		_buffer_device_outcomming->unlock();
 
 		return succesfull;
 
@@ -403,18 +403,37 @@ void ByzanceClient::thread_connection() {
 				_client_connected = false;
 				_client_subscribed = false;
 
-				// vyprázdní buffery, protože už jsou neplatné¨
-				// TODO: tady by se to nemělo jenom pokoušet zamknout, ale wait forever
-				if(mutex_outcomming_client.trylock()){
+
+				if(_buffer_yoda_outcomming->lock() == MQTT_BUFFER_OK){
+					CLIENT_TRACE("client: buffer cleared\n");
 					ByzanceClient::_buffer_yoda_outcomming->clear();
-					ByzanceClient::_buffer_device_outcomming->clear();
-					mutex_outcomming_client.unlock();
+					_buffer_yoda_outcomming->unlock();
+				} else {
+					CLIENT_ERROR("client: buffer clear error\n");
 				}
 
-				if(mutex_incomming_client.trylock()){
+				if(_buffer_device_outcomming->lock() == MQTT_BUFFER_OK){
+					CLIENT_TRACE("client: buffer cleared\n");
+					ByzanceClient::_buffer_device_outcomming->clear();
+					_buffer_device_outcomming->unlock();
+				} else {
+					CLIENT_ERROR("client: buffer clear error\n");
+				}
+
+				if(_buffer_yoda_incomming->lock()== MQTT_BUFFER_OK){
+					CLIENT_TRACE("client: buffer cleared\n");
 					ByzanceClient::_buffer_yoda_incomming->clear();
+					_buffer_yoda_incomming->unlock();
+				} else {
+					CLIENT_ERROR("client: buffer clear error\n");
+				}
+
+				if(_buffer_device_incomming->lock()== MQTT_BUFFER_OK){
+					CLIENT_TRACE("client: buffer cleared\n");
 					ByzanceClient::_buffer_device_incomming->clear();
-					mutex_incomming_client.unlock();
+					_buffer_device_incomming->unlock();
+				} else {
+					CLIENT_ERROR("client: buffer clear error\n");
 				}
 
 				// MQTT Connect
@@ -518,10 +537,10 @@ void ByzanceClient::thread_connection() {
 				ByzanceClient::_mqttsocket = NULL;
 				CLIENT_TRACE("client: znicil jsem socket\n");
 
-				Thread::wait(500);
-
 				_client_connected = false;
 				_client_subscribed = false;
+
+				Thread::wait(500);
 
 			} else {
 
@@ -605,7 +624,7 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
  */
 void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 
-	if(mutex_incomming_client.trylock()){
+	if(_buffer_yoda_incomming->lock() == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje
 		// dokud neproběhnou obě části, tak zahazuje všechny zprávy
 		if(_client_subscribed && _client_connected){
@@ -649,7 +668,7 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 			CLIENT_INFO("client: yoda message ignoring\n");
 		}
 
-		mutex_incomming_client.unlock();
+		_buffer_yoda_incomming->unlock();
 
 	} else {
 		CLIENT_ERROR("client: zahazuju yoda mqtt packet\n");
@@ -662,7 +681,7 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
  */
 void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 
-	if(mutex_incomming_client.trylock()){
+	if(_buffer_device_incomming->lock() == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje
 		// dokud neproběhnou obě části, tak zahazuje všechny zprávy
 		if(_client_subscribed && _client_connected){
@@ -692,7 +711,7 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 				CLIENT_DEBUG("client: device message topic=%s\n", msg.topic.c_str());
 
 				uint32_t rc;
-				rc = ByzanceClient::_buffer_device_incomming->add_message(&msg);
+				rc = _buffer_device_incomming->add_message(&msg);
 				if(rc){
 					_buffer_overflow_function_pointer.call(rc);
 				} else {
@@ -708,7 +727,7 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 			CLIENT_INFO("client: device message ignoring\n");
 		}
 
-		mutex_incomming_client.unlock();
+		_buffer_device_incomming->unlock();
 
 	} else {
 		CLIENT_ERROR("client: zahazuju yoda mqtt packet\n");
@@ -719,18 +738,18 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
  * Vrací 0, pokud se podařilo přidat zprávu k odeslání
  * jinak vrací nějaké číslo chyby
  */
-char ByzanceClient::send_yoda_message(message_struct* ms){
+char ByzanceClient::send_yoda_message(message_struct* ms, uint32_t timeout){
 
-	if(mutex_outcomming_client.trylock()){
+	if(_buffer_yoda_outcomming->lock(timeout) == MQTT_BUFFER_OK){
 		char rc;
-		rc = ByzanceClient::_buffer_yoda_outcomming->add_message(ms);
+		rc = _buffer_yoda_outcomming->add_message(ms);
 
-		mutex_outcomming_client.unlock();
+		_buffer_yoda_outcomming->unlock();
 
 		return rc;
 
 	} else {
-		CLIENT_ERROR("client: zahazuju odchozi yoda mqtt packet\n");
+		CLIENT_ERROR("client: nepodarilo se pridat yoda msg do odesilaciho listu, timeout = %d\n", timeout);
 		return MQTT_BUFFER_BUSY;
 	}
 
@@ -743,18 +762,18 @@ char ByzanceClient::send_yoda_message(message_struct* ms){
  *
  * prefix yoda_XXXX/device_out/ se přidá automaticky
  */
-char ByzanceClient::send_device_message(message_struct* ms){
+char ByzanceClient::send_device_message(message_struct* ms, uint32_t timeout){
 
-	if(mutex_outcomming_client.trylock()){
+	if(_buffer_device_outcomming->lock(timeout) == MQTT_BUFFER_OK){
 		char rc;
-		rc = ByzanceClient::_buffer_device_outcomming->add_message(ms);
+		rc = _buffer_device_outcomming->add_message(ms);
 
-		mutex_outcomming_client.unlock();
+		_buffer_device_outcomming->unlock();
 
 		return rc;
 
 	} else {
-		CLIENT_ERROR("client: zahazuju odchozi device mqtt packet\n");
+		CLIENT_ERROR("client: nepodarilo se pridat device msg do odesilaciho listu, timeout = %d\n", timeout);
 		return MQTT_BUFFER_BUSY;
 	}
 
@@ -767,34 +786,36 @@ char ByzanceClient::send_device_message(message_struct* ms){
  */
 char ByzanceClient::get_yoda_message(message_struct* ms) {
 
-	if(mutex_incomming_client.trylock()){
+	CLIENT_INFO("client: requesting yoda message\n");
+
+	if(_buffer_yoda_incomming->lock() == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje
 		// dokud neproběhnou obě části, tak z něho nepůjdou vyndávat zprávy
 		if(_client_subscribed && _client_connected){
 			char rc;
 			uint32_t buffer_size;
 
-			rc = ByzanceClient::_buffer_yoda_incomming->size(&buffer_size);
+			rc = _buffer_yoda_incomming->size(&buffer_size);
 
 			if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 				CLIENT_INFO("client: available YODA message\n");
 
-				ByzanceClient::_buffer_yoda_incomming->pick_up_message(ms);
+				_buffer_yoda_incomming->pick_up_message(ms);
 
-				mutex_incomming_client.unlock();
+				_buffer_yoda_incomming->unlock();
 
 				return MQTT_BUFFER_OK;
 
 			} else {
 
-				mutex_incomming_client.unlock();
+				_buffer_yoda_incomming->unlock();
 
 				return MQTT_BUFFER_EMPTY;
 			}
 
 		} else {
 
-			mutex_incomming_client.unlock();
+			_buffer_yoda_incomming->unlock();
 
 			// nejsem připojený, nebo subscribnutý
 			return MQTT_BUFFER_BUSY;
@@ -816,34 +837,37 @@ char ByzanceClient::get_yoda_message(message_struct* ms) {
  */
 char ByzanceClient::get_device_message(message_struct* ms) {
 
-	if(mutex_incomming_client.trylock()){
+	CLIENT_INFO("client: requesting device message\n");
+
+	if(_buffer_device_incomming->lock() == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje
 		// dokud neproběhnou obě části, tak z něho nepůjdou vyndávat zprávy
 		if(_client_subscribed && _client_connected){
+
 			char rc;
 			uint32_t buffer_size;
 
-			rc = ByzanceClient::_buffer_device_incomming->size(&buffer_size);
+			rc = _buffer_device_incomming->size(&buffer_size);
 
 			if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 				CLIENT_INFO("client: available DEVICE message\n");
 
-				ByzanceClient::_buffer_device_incomming->pick_up_message(ms);
+				_buffer_device_incomming->pick_up_message(ms);
 
-				mutex_incomming_client.unlock();
+				_buffer_device_incomming->unlock();
 
 				return MQTT_BUFFER_OK;
 
 			} else {
 
-				mutex_incomming_client.unlock();
+				_buffer_device_incomming->unlock();
 
 				return MQTT_BUFFER_EMPTY;
 			}
 
 		} else {
 
-			mutex_incomming_client.unlock();
+			_buffer_device_incomming->unlock();
 
 			// nejsem připojený, nebo subscribnutý
 			return MQTT_BUFFER_BUSY;
