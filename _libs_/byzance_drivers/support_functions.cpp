@@ -1,5 +1,5 @@
 #include "support_functions.h"
-#include "DevList.h"
+#include "devlist_structs.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 void get_mac_address(char* addr) {
