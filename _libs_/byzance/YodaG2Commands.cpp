@@ -585,13 +585,16 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					json_object_outcomming["full_id"] = picojson::value(full_id);
 					json_object_outcomming["short_id"] = picojson::value((double)short_id);
 
-					bool saved; 	DevList::is_saved(&saved, short_id);
+					bool saved;
+					DevList::is_saved(&saved, short_id);
 					json_object_outcomming["saved"] = picojson::value(saved);
 
-					ItfEnum_TypeDef itf; 	DevList::get_itf(&itf, short_id);
+					ItfEnum_TypeDef itf;
+					DevList::get_itf(&itf, short_id);
 					json_object_outcomming["interface"] = picojson::value((double) itf);
 
-					StateEnum_TypeDef state; 	DevList::get_state(&state, short_id);
+					StateEnum_TypeDef state;
+					DevList::get_state(&state, short_id);
 					json_object_outcomming["state"] = picojson::value((double) state);
 					return ERROR_CODE_OK;
 				}

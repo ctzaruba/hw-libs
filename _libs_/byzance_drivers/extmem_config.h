@@ -248,10 +248,17 @@ melo by to byt do 64 znaku
 #define EXTMEM_SIZEOF_WIFI_PASSWORD				(uint32_t)64
 
 /*
+ALIAS
+alias, jakym si pojmenuju svoje zarizeni
+*/
+#define EXTMEM_OFFSET_ALIAS       				(uint32_t)2208
+#define EXTMEM_SIZEOF_ALIAS       				(uint32_t)64
+
+/*
  *
  *
  *
- * mezi adresou 2144+128 a adresou 64 budou volne byty pro budouci vyuziti
+ * mezi adresou 2208+64 a adresou 4096 budou volne byty pro budouci vyuziti
  *
  *
  *

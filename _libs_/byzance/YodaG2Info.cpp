@@ -35,6 +35,23 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	/*****************************************************
 	 *
+	 *     ALIAS
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("alias") == 0) {
+
+		TOPIC_INFO_TRACE("info: yoda is requesting alias\n");
+
+		char alias[EXTMEM_SIZEOF_ALIAS];
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, alias, EXTMEM_SIZEOF_ALIAS);
+
+		json_object_outcomming["alias"] = picojson::value(alias);
+		TOPIC_INFO_INFO("info: alias = %s\n", alias);
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
 	 *     TOPIC FIRMWARE
 	 *
 	 *****************************************************/

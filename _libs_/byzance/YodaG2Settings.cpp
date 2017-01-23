@@ -14,10 +14,32 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 	/*****************************************************
 	 *
+	 *     TOPIC ALIAS
+	 *
+	 *****************************************************/
+	if (subtopic_incomming.compare("alias") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: alias\n");
+
+		char alias[EXTMEM_SIZEOF_ALIAS];
+
+		strcpy(alias, json_data_incomming.get("value").get<string>().c_str());
+
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &alias, EXTMEM_SIZEOF_ALIAS);
+
+		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", alias.c_str());
+
+		// label "value" is copied to response
+		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
 	 *     TOPIC DATETIME
 	 *
 	 *****************************************************/
-	if (subtopic_incomming.compare("datetime") == 0) {
+	} else if (subtopic_incomming.compare("datetime") == 0) {
 
 		TOPIC_SETTINGS_INFO("settings: datetime\n");
 
