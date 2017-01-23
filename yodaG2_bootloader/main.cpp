@@ -8,7 +8,7 @@
 
 #include "build_datetime.h"
 #include "support_functions.h"
-#include "DevList.h"
+#include "devlist_structs.h"
 #include "memsize.h"
 
 /****************************************************************
@@ -37,6 +37,9 @@
 
 // type of target
 #define BOOTLOADER_COMMAND_TARGET						(const char*)"target"
+
+// alias
+#define BOOTLOADER_COMMAND_ALIAS						(const char*)"alias"
 
 // yoda fullid
 #define BOOTLOADER_COMMAND_FULLID						(const char*)"fullid"
@@ -854,6 +857,7 @@ void set_of_commands(){
 		pc.printf("%s\n", BOOTLOADER_COMMAND_RESTART);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_VERSION);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_TARGET);
+		pc.printf("%s\n", BOOTLOADER_COMMAND_ALIAS);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_FULLID);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_HASH);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER);
@@ -899,6 +903,10 @@ void set_of_commands(){
 
 		// target
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
+
+		// alias
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &tmpBuffer, EXTMEM_SIZEOF_ALIAS);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_ALIAS, tmpBuffer);
 
 		// fullid
 		char full_id[32];
@@ -1005,6 +1013,38 @@ void set_of_commands(){
 	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_TARGET)) == 0){
 
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
+
+	/*
+	 * ALIAS
+	 */
+	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_ALIAS), BOOTLOADER_COMMAND_ALIAS) == 0){
+
+		pc.printf("%s=", BOOTLOADER_COMMAND_ALIAS);
+
+		// dostatecna delka pro set
+		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_ALIAS)+1){
+
+			// obsahuje rovnitko
+			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_ALIAS)) == '='){
+
+				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_ALIAS)+1);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, (char*)arg.c_str(), EXTMEM_SIZEOF_ALIAS);
+				pc.printf("%s\n", arg.c_str());
+
+			} else {
+				pc.printf("error\n");
+			}
+
+		// presna delka pro get
+		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_ALIAS)){
+
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &tmpBuffer, EXTMEM_SIZEOF_ALIAS);
+			pc.printf("%s\n", tmpBuffer);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
+		}
 
 	/*
 	 * FULLID
