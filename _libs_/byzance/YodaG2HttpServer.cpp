@@ -24,14 +24,8 @@ void YodaG2HttpServer::init(ExtMem* extmem){
 
 	YodaG2HttpServer::_extmem	= extmem;
 
-    // TODO: něco s tím udělat a dodělat #define na velikost
-    //_html_in = new char[1024];
-
-    // todo: define
+    // todo: define velikosti bufferu
     _buffer = new char[1024];
-
-	// todo: taky by to mohl byt string
-    //_header = new char[256];
 
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
@@ -858,24 +852,118 @@ void YodaG2HttpServer::thread_http() {
 
 			// vyrobim odpoved
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
+			html_out+="<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
 			html_out+=menu;
 			html_out+="<h1>Devices</h1>";
 
-			uint32_t cnt = 0;
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
-			html_out+="Devices in Yoda:\n";
-			device_item_struct tmp_dev;
-			if(cnt==0){
-				html_out+=("devlist is empty\n");
-			} else {
-				html_out+="<ol start = \"0\">";
-				// vypise ulozene zarizeni z extmem
-				for(uint32_t i = 0; i<cnt; i++){
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-					sprintf(_buffer, "<li>%s, itf=%d, saved=%d, state=%d, timeout_cnt = %d</li>\n", tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+			SERVER_TRACE("http: ceka se na lock\n");
+			if(DevList::lock()==DEVLIST_OK){
+
+				SERVER_TRACE("http: locked\n");
+
+				uint32_t size = 0;
+				uint32_t short_id = 0;
+				char* full_id;
+
+				size = DevList::get_list_length();
+
+				if(size){
+
+					sprintf(_buffer, "<h2>Devices connected to Yoda (%d)</h2>", (int)size);
 					html_out+=_buffer;
+
+					html_out+="<ol start = \"0\">";
+					for(short_id=0; short_id<size; short_id++){
+
+						if(DevList::get_full_id_at_index(&full_id, short_id) == DEVLIST_OK){
+
+							bool saved;
+							DevList::is_saved(&saved, short_id);
+
+							// saved
+							sprintf(_buffer, "<li>FULL ID = <span style=\"font-family: monospace;\">%s</span>", full_id);
+							html_out+=_buffer;
+
+							html_out+=", saved=";
+							if(saved){
+								html_out+="<span style=\"color:#00FF00;\">true</span>";
+							} else {
+								html_out+="<span style=\"color:#FF0000;\">false</span>";
+							}
+
+							// interface
+							ItfEnum_TypeDef itf;
+							DevList::get_itf(&itf, short_id);
+
+							html_out+=", interface=";
+							switch(itf){
+							case ITF_UNKNOWN:
+								html_out+="<span style=\"color:#FF0000;\">unknown</span>";
+								break;
+							case ITF_NRF:
+								html_out+="<span style=\"color:#00FF00;\">wireless</span>";
+								break;
+							case ITF_RS485:
+								html_out+="<span style=\"color:#0000FF;\">RS485</span>";
+								break;
+							default:
+								html_out+="<span style=\"color:#FF0000;\">error</span>";
+							}
+
+							// state
+							StateEnum_TypeDef state;
+							DevList::get_state(&state, short_id);
+
+							html_out+=", state=";
+							switch(state){
+							case DEV_STATE_UNKNOWN:
+								html_out+="<span style=\"color:#FF0000;\">unknown</span>";
+								break;
+							case DEV_STATE_DISCONNECTED:
+								html_out+="<span style=\"color:#FF0000;\">disconnected</span>";
+								break;
+							case DEV_STATE_ADD:
+								html_out+="<span style=\"color:#0000FF;\">add</span>";
+								break;
+							case DEV_STATE_ALIVE:
+								html_out+="<span style=\"color:#0000FF;\">alive</span>";
+								break;
+							case DEV_STATE_ENUMERATED:
+								html_out+="<span style=\"color:#00FF00;\">enumerated</span>";
+								break;
+							case DEV_STATE_REMOVE:
+								html_out+="<span style=\"color:#0000FF;\">remove</span>";
+								break;
+							case DEV_STATE_TIMEOUT:
+								html_out+="<span style=\"color:#FF0000;\">timeout</span>";
+								break;
+							case DEV_STATE_DEAD:
+								html_out+="<span tyle=\"color:#FF0000;\">dead</span>";
+								break;
+							case DEV_STATE_LOST:
+								html_out+="<span style=\"color:#FF0000;\">lost</span>";
+								break;
+							default:
+								html_out+="<span style=\"color:#FF0000;\">error</span>";
+							}
+
+							html_out+="</li>\n";
+
+						} else {
+							html_out+="error\n";
+							SERVER_TRACE("http: nepodarilo se ziskat FULLID\n");
+						}
+					}
+					html_out+="</ol>";
+				} else {
+					html_out+="<h2>devlist is empty<h2>\n";
 				}
-				html_out+="</ol>";
+
+				DevList::unlock();
+
+			} else {
+				html_out+="devlist lock error";
+				SERVER_TRACE("http: lock error\n");
 			}
 
 			html_out+="</body></html>";
