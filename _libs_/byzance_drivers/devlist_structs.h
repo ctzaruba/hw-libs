@@ -59,7 +59,8 @@ struct device_item_struct {
    StateEnum_TypeDef	state;							// state of the device
    unsigned char		timeout_cnt;					// timeout counter
    unsigned char		activity_cntr;                  // Pomocna promenna pro pro beh device manageru
-   int32_t				time;							//Pomocna promenna pro pro casovani device manageru
+   int32_t				time;							// Pomocna promenna pro pro casovani device manageru
+   char					alias[32];						// Alias zarizeni
 };
 
 #endif
