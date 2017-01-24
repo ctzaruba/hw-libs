@@ -97,12 +97,20 @@ class DevList{
 		static DevList_TypeDef 		get_short_id_at_index(int16_t * short_id, const uint16_t index);
 		static DevList_TypeDef 		get_full_id(char **full_id, const int16_t short_id);
 
+		// zjištění aliasu
+		static DevList_TypeDef		get_alias(char *alias, char *full_id);
+		static DevList_TypeDef		get_alias(char *alias, uint16_t short_id);
+
+		// nastavení aliasu
+		static DevList_TypeDef		set_alias(const char *full_id, char *alias);
+		static DevList_TypeDef		set_alias(const int16_t short_id, char *alias);
+
 		// zjištění interface podle full nebo short id
 		static DevList_TypeDef 		get_itf(ItfEnum_TypeDef * itf, const char *full_id);
 		static DevList_TypeDef 		get_itf(ItfEnum_TypeDef * itf, const int16_t short_id);
 		static DevList_TypeDef 		get_itf_at_index(ItfEnum_TypeDef * itf, const uint16_t index);
 
-		// zjištění interface podle full nebo short id
+		// nastavení interface podle full nebo short id
 		static DevList_TypeDef 		set_itf(const char *full_id, const ItfEnum_TypeDef itf);
 		static DevList_TypeDef 		set_itf(const int16_t short_id, const ItfEnum_TypeDef itf);
 
@@ -110,7 +118,6 @@ class DevList{
 		static DevList_TypeDef 		get_state(StateEnum_TypeDef * state, const char *full_id);
 		static DevList_TypeDef 		get_state(StateEnum_TypeDef * state, const int16_t short_id);
 		static DevList_TypeDef 		get_state_at_index(StateEnum_TypeDef * state, const uint16_t index);
-
 
 		// nastavení stavu podle full id nebo short id
 		static DevList_TypeDef		set_state(const char *full_id, const StateEnum_TypeDef state);

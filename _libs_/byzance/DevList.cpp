@@ -63,7 +63,7 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 	if(DevList::_extmem_device_counter>DEV_LIST_CAPACITY) return DEVLIST_OVERFLOW;
 
 
-	// nacte mulozene zarizeni z extmem
+	// nacte ulozene zarizeni z extmem
 	for(uint32_t i = 0; i < DevList::_extmem_device_counter; i++){
 		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
 		// ulozi do vektoru
@@ -73,6 +73,7 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 		tmp_dev.state			= DEV_STATE_UNKNOWN;
 		tmp_dev.timeout_cnt 	= 0;
 		tmp_dev.activity_cntr 	= 0;
+		tmp_dev.alias[0]		= 0;
 		tmp_dev.time			= DevList::_devlist_timer->read_ms();
 		DevList::_list->push_back(tmp_dev);
 
@@ -168,6 +169,7 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 	tmp_dev.state		= DEV_STATE_UNKNOWN;
 	tmp_dev.timeout_cnt	= 0;
 	tmp_dev.time		= 0;
+	tmp_dev.alias[0]	= 0;
 	tmp_dev.short_id	= SHORT_ID_DEV_DEF;
 
 
@@ -348,6 +350,93 @@ DevList_TypeDef DevList::get_full_id(char **full_id, const int16_t short_id){
 	}
 
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
+
+/**
+ * @brief	Determine alias of device
+ * @param	full_id	- pointer to full_id array (24 characters)
+ * @param	alias - alias
+ * @retval
+ */
+DevList_TypeDef	DevList::get_alias(char *alias, char *full_id){
+
+	DevList_TypeDef validation;
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i = 0; i < _list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			if(_list->at(i).alias[0] == 0x00){
+				strcpy(alias, "unknown");
+			} else {
+				strcpy(alias, _list->at(i).alias);
+			}
+			return DEVLIST_OK;
+		}
+	}
+
+	return DEVLIST_INVALID_DEVICE;
+}
+
+/**
+ * @brief	Determine alias of device
+ * @param	short_id - pointer to full_id array (24 characters)
+ * @param	alias - alias
+ * @retval
+ */
+DevList_TypeDef	DevList::get_alias(char *alias, uint16_t short_id){
+
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	for (uint32_t i = 0; i < _list->size(); i++){
+		if(_list->at(i).short_id  == short_id){
+			if(_list->at(i).alias == NULL){
+				strcpy(alias, "unknown");
+			} else {
+				strcpy(alias, _list->at(i).alias);
+			}
+			return DEVLIST_OK;
+		}
+	}
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
+
+DevList_TypeDef	DevList::set_alias(const char *full_id, char *alias){
+	DevList_TypeDef validation;
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i = 0; i < _list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
+			strcpy(DevList::_list->at(i).alias, alias);	// nastavi mu interface
+			return DEVLIST_OK;
+		}
+	}
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
+
+DevList_TypeDef	DevList::set_alias(const int16_t short_id, char *alias){
+
+	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+		for (uint32_t i = 0; i < _list->size(); i++){
+			if(_list->at(i).short_id  == short_id){
+				strcpy(_list->at(i).alias, alias);
+				return DEVLIST_OK;
+			}
+		}
+
+		return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
