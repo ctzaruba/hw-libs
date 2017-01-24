@@ -865,6 +865,9 @@ void YodaG2HttpServer::thread_http() {
 				uint32_t short_id = 0;
 				char* full_id;
 
+				// todo: dodat #define velikosti
+				char	alias[32];
+
 				size = DevList::get_list_length();
 
 				if(size){
@@ -877,12 +880,21 @@ void YodaG2HttpServer::thread_http() {
 
 						if(DevList::get_full_id_at_index(&full_id, short_id) == DEVLIST_OK){
 
-							bool saved;
-							DevList::is_saved(&saved, short_id);
-
-							// saved
+							// full id
 							sprintf(_buffer, "<li>FULL ID = <span style=\"font-family: monospace;\">%s</span>", full_id);
 							html_out+=_buffer;
+
+							// alias
+							if(DevList::get_alias(alias, full_id) == DEVLIST_OK){
+								sprintf(_buffer, ", alias = %s", alias);
+								html_out+=_buffer;
+							} else {
+								SERVER_ERROR("server: devlist read error\n");
+							}
+
+							// saved
+							bool saved;
+							DevList::is_saved(&saved, short_id);
 
 							html_out+=", saved=";
 							if(saved){
@@ -946,6 +958,24 @@ void YodaG2HttpServer::thread_http() {
 							default:
 								html_out+="<span style=\"color:#FF0000;\">error</span>";
 							}
+
+							// timeout_cnt
+							unsigned char timeout_cnt = 0;
+							DevList::get_timeout_cnt(&timeout_cnt, short_id);
+							sprintf(_buffer, ", timeout_cnt=%d", timeout_cnt);
+							html_out+=_buffer;
+
+							// activity_cntr
+							unsigned char activity_cntr = 0;
+							DevList::get_activity_cntr_at_index(&activity_cntr, short_id);
+							sprintf(_buffer, ", activity_cntr=%d", activity_cntr);
+							html_out+=_buffer;
+
+							// time
+							long int time;
+							DevList::get_time_at_index(&time, short_id);
+							sprintf(_buffer, ", time=%u", (unsigned int)time);
+							html_out+=_buffer;
 
 							html_out+="</li>\n";
 
