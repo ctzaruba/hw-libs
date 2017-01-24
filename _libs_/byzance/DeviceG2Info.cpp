@@ -84,7 +84,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("bootloader") == 0) {
-
+		char buffer[100];
 		TOPIC_INFO_TRACE("info: yoda is requesting bootloader\n");
 
 		// determine bootloader version
