@@ -372,12 +372,13 @@ void Byzance::thread_byzance() {
 		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
 		cntr = 0;
 		do{
-			//fixme dodelat zase navazani protokolu na dalsi veci
-			if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+			// stare zamecky: if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+			if(ByzanceCore::_sender->get_received_message_buffer_size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
 					BYZANCE_INFO("byzance: available message device->homer\n", cntr);
-					ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
+					// stare zamecky: ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
+					ByzanceCore::_sender->get_received_message_pick_up(&msg);
 					ByzanceClient::send_device_message(&msg);
 				}
 			}

@@ -127,16 +127,18 @@ void Byzance::thread_byzance() {
 			// Vynda se zprava z Viktoroveho protokolu, posle se workeru a on uz odpovi uvnitr
 			// Postupne vyndavani dat prenesenych protokolem z Yody do Device.
 			// Muze se stat, ze nevyctu vsechny msg (MQTT_BUFFER_OK) najednou, ptz buffer bude busy. Pak to vyctu v dalsim behu.
-			cntr = 0;
+			/*cntr = 0;
 			do{
 				buffer_filled = 0;
-				if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+				//if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
+				if(ByzanceCore::_sender->get_received_message_buffer_size(&buffer_filled) == MQTT_BUFFER_OK){
 
 					// Vyndam zpravu a predam ji.
 					if(buffer_filled != 0){
 						BYZANCE_DEVICE_DEBUG("[thread_byzance] buffer_filled =%d\n", buffer_filled);
 						BYZANCE_DEVICE_DEBUG("[thread_byzance] pick_up_message #%d, send to worker\n", cntr);
-						ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
+						//ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
+						ByzanceCore::_sender->get_received_message_pick_up(&msg);
 
 						BYZANCE_DEVICE_DEBUG("[thread_byzance] %s\n", msg.topic.c_str());
 						worker->process(&msg);
@@ -145,7 +147,7 @@ void Byzance::thread_byzance() {
 					BYZANCE_DEVICE_ERROR("SELAHALO vyndavani z bufferu\n");
 				}
 				cntr++;
-			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
+			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));*/
 		}
 
 		Byzance::_wd->service();	// Feed the dog.

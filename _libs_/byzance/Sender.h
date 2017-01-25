@@ -418,7 +418,9 @@ class Sender{
 #endif
 
 
-		MqttBuffer * recieved_buffer(void);
+		// MqttBuffer * recieved_buffer(void);
+		MqttBuffer_Err_TypeDef get_received_message_buffer_size(uint32_t * par);
+		MqttBuffer_Err_TypeDef get_received_message_pick_up(message_struct * msg);
 
 		void attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg));
 		void attach_byzance_callback_tx_finished(void (*function)(const message_struct * msg));
@@ -524,9 +526,9 @@ protected:
 		void			device_manager(void);
 		void 			radio_manager(void);
 		void 			ping_manager(void);
-		void 			buffer_processing(void);
-		void 			add_rx_msg_convertor(uint8_t * data, message_struct * msg);
-		void 			add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
+		MqttBuffer_Err_TypeDef  buffer_processing(void);
+		void 					add_rx_msg_convertor(uint8_t * data, message_struct * msg);
+		MqttBuffer_Err_TypeDef	add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
 };
 
 #endif /* BYZANCE_SENDER_H_ */

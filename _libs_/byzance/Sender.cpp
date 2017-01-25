@@ -161,10 +161,10 @@ void Sender::run(void){
 		device_manager();
 
 		// Rizeni vyberu HW adresy bezdratoveho cipu.
-		radio_manager();						// problem
+		radio_manager();
 
 		// Odesilani a prijimani pingu.
-		ping_manager();									// problem
+		ping_manager();
 
 		// Zpracovavam zpravy v bufferu a postupne predam k odeslani.
 		buffer_processing();
@@ -198,8 +198,6 @@ void Sender::run(void){
 	   static  bool ready1, ready2;
 
 		if((k % 3000) == 0){
-
-
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 			ready1 =  _plus_rs485->is_ready();
 #endif
@@ -290,27 +288,54 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 
 
 	SENDER_TRACE("[Sender] send msg\n");
-	if(ready){
+	/*if(ready){
 		ready = false;
-		cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
+		cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.*/
 
-		while((_to_send_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
-			cntr++;
-			SENDER_DEBUG("[Sender] send_msg: buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
-			Thread::wait(1);
+		if(_to_send_buffer->lock() == MQTT_BUFFER_OK){
+			/*while((_to_send_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
+				cntr++;
+				SENDER_DEBUG("[Sender] send_msg: buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
+				Thread::wait(1);
+			}
+			if(cntr == MQTT_BUFF_ADD_REPEAT){
+				SENDER_ERROR("[Sender] send_msg: msg adding to buffer failed\n");
+				ready = true;
+				_received_buffer->unlock();
+				return MQTT_BUFFER_ERROR;
+			}*/
+
+
+			// Zjisti zaplnenost bufferu.
+			if((_to_send_buffer->size(&buff_size) != MQTT_BUFFER_OK)){
+				SENDER_ERROR("[Sender] send_msg: buffer get size failed\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_ERROR;
+			}
+
+			// Mam plny buffer? Dojde k preteceni bufferu. Zavolam callback do byzance, nejspis buffer overflow.
+			if(buff_size == MQTT_BUFFER_CAPACITY){
+				_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_ERROR;
+			}
+
+			// Zkusim pridat dalsi msg.
+			if(_to_send_buffer->add_message(msg) != MQTT_BUFFER_OK){
+				SENDER_ERROR("[Sender] send_msg: msg adding to buffer failed\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_ERROR;
+			}
+			SENDER_DEBUG("[Sender] send_msg: msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+			_to_send_buffer->unlock();
+
+
+		} else {
+			SENDER_ERROR("[Sender] send_msg: nepodarilo se add_message\n");
+			return MQTT_BUFFER_BUSY;
 		}
-		if(cntr == MQTT_BUFF_ADD_REPEAT){
-			SENDER_ERROR("[Sender] send_msg: msg adding to buffer failed\n");
-			ready = true;
-			return MQTT_BUFFER_ERROR;
-		}
-	}
+	//}
 
-	if(( _to_send_buffer->size(&buff_size) != MQTT_BUFFER_OK)){
-		SENDER_ERROR("[Sender] send_msg: buffer get size failed\n");
-	}
-
-	SENDER_DEBUG("[Sender] send_msg: msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -323,7 +348,7 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 	}
 #endif
 
-	ready = true;
+	//ready = true;
 	return MQTT_BUFFER_OK;
 }
 
@@ -586,7 +611,7 @@ int16_t Sender::get_my_short_id(void){
 		}
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-		int32_t temp;
+		int32_t temp = _sender_timer.read_ms();
 
 		// Neprisel novy beacon, neresim nic a koncim ve funkci.
 		if(!_radio_man.new_beacon){
@@ -933,7 +958,7 @@ void Sender::device_manager(void){
 }
 
 
-void Sender::buffer_processing(void){
+MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 	static uint32_t				buffer_filled = 0;
 	static message_struct 		msg;
 	static uint8_t 				result_data[MQTT_MAX_PACKET_SIZE];
@@ -946,151 +971,191 @@ void Sender::buffer_processing(void){
 	static string				msg_id;
 
 
-	// Postupne odesilani dat z bufferu.
-	if(_to_send_buffer->size(&buffer_filled) == MQTT_BUFFER_OK){
-		//SENDER("[Sender:run] filled=%d\n", buffer_filled);
-
-		// Neni co odesilat, koncim.
-		if(buffer_filled == 0){
-			return;
-		}
-
-		// Vykopiruju celou zpravu
-		_to_send_buffer->get_only_message(&msg);
-		//SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
-
-		// Zkontroluju topic name, nulovy je spatne.
-		if( msg.topic.size() == 0){
-			_byzance_callback_tx_failed.call(TX_ERR_MSG_INVALID, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
-			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_DEBUG("[Sender] msg.topic.size() == 0,  msg zahozena\n");
-			return;	// Kaslat na to.
-		}
-
-
-		// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
-#if defined(TARGET_BYZANCE_YODAG2)
-		// Udelam kontrolu duplicit instrukci (Youtrack HW-166)
-		// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
-		if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
-			if(_msg_id_list->state(msg_id) == 0){
-				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-				SENDER_DEBUG("[Sender] send_msg: uz vyresena, zahodim ji, ID \"%s\"\n", msg_id.c_str());
-				return;	// Kaslat na to.
-			}else{
-				SENDER_INFO("[Sender] send_msg: instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
+	if(_to_send_buffer->lock() == MQTT_BUFFER_OK){
+		// Postupne odesilani dat z bufferu.
+		if(_to_send_buffer->size(&buffer_filled) == MQTT_BUFFER_OK){
+			// Neni co odesilat, koncim.
+			if(buffer_filled == 0){
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_OK;
 			}
-		}else{
-			SENDER_DEBUG("[Sender] send_msg: ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
-		}
 
+			SENDER_DEBUG("[Sender] 2\n");
+			// Vykopiruju celou zpravu.
+			if(_to_send_buffer->get_only_message(&msg) != MQTT_BUFFER_OK){
+				SENDER_DEBUG("[Sender] 3\n");
+				_to_send_buffer->unlock();
+				SENDER_DEBUG("[Sender] buffer_processing: get_only_message-MQTT_BUFFER_ERROR\n");
+				return MQTT_BUFFER_ERROR;
+			}
 
+			SENDER_DEBUG("[Sender] 4\n");
+			//SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
 
-		// Vyctu si ze zpravy Full ID
-		// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
-		device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
+			// Zkontroluju topic name, nulovy je spatne.
+			if( msg.topic.size() == 0){
+				SENDER_DEBUG("[Sender] 5\n");
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_INVALID, &msg);		// Zavolam soukromou formu callbacku s pointerem na msg.
+				if(_to_send_buffer->pick_up_message(&msg)!= MQTT_BUFFER_OK){	// Vymazat zpravu z bufferu
+					_to_send_buffer->unlock();
+					SENDER_DEBUG("[Sender] buffer_processing: msg.topic.size()-MQTT_BUFFER_ERROR\n");
+					return MQTT_BUFFER_ERROR;
+				}
+				SENDER_DEBUG("[Sender]  buffer_processing: msg.topic.size()==0, msg zahozena\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_OK;		// Kaslat na to.
+			}
 
-		// K validnimu Full ID si najdu Short ID.
-		if(_p_dev_list->get_short_id(&device_short_id, device_full_id.c_str()) != DEVLIST_OK){
-			_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
-			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_ERROR("[Sender] Device neni v DevListu, msg zahozena\n");
-			return;	// Kaslat na to.
-		}
+			SENDER_DEBUG("[Sender] 6\n");
+			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
+#if defined(TARGET_BYZANCE_YODAG2)
+			// Udelam kontrolu duplicit instrukci (Youtrack HW-166)
+			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
+			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
+				SENDER_DEBUG("[Sender] 7\n");
+				if(_msg_id_list->state(msg_id) == 0){
 
-		// Zkontroluju, jestli se mam s danym Device vubec bavit, tj. kdyz neni saved -> nebavim se s nim
-		if((_p_dev_list->is_saved(&device_saved, device_short_id) != DEVLIST_OK) || (device_saved == false)){
-			_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_SAVED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
-			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_ERROR("[Sender] Device is_saved == false, msg zahozena\n");
-			return;	// Kaslat na to.
-		}
+					SENDER_DEBUG("[Sender] 8\n");
+					if(_to_send_buffer->pick_up_message(&msg)!= MQTT_BUFFER_OK){	// Vymazat zpravu z bufferu
+						SENDER_DEBUG("[Sender] buffer_processing: get_json_msg_id-MQTT_BUFFER_ERROR\n");
+						_to_send_buffer->unlock();
+						return MQTT_BUFFER_ERROR;
+					}
+					SENDER_DEBUG("[Sender] send_msg: uz vyresena, zahodim ji, ID \"%s\"\n", msg_id.c_str());
+					_to_send_buffer->unlock();
+					return MQTT_BUFFER_OK;	// Kaslat na to.
+				}else{
+					SENDER_INFO("[Sender] send_msg: instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
+				}
+			}else{
+				SENDER_DEBUG("[Sender] send_msg: ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
+			}
 
-		// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
-		if((_p_dev_list->get_state(&device_state, device_short_id) != DEVLIST_OK) ||
-				!((device_state == DEV_STATE_ENUMERATED) || (device_state == DEV_STATE_TIMEOUT))){
-			_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
-			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_ERROR("[Sender] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
-			return;	// Kaslat na to.
-		}
+			SENDER_DEBUG("[Sender] 9\n");
 
+			// Vyctu si ze zpravy Full ID
+			// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
+			device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
+			SENDER_DEBUG("[Sender] 10\n");
+			// K validnimu Full ID si najdu Short ID.
+			if(_p_dev_list->get_short_id(&device_short_id, device_full_id.c_str()) != DEVLIST_OK){
 
-		// Pokud vycteni FULL ID hodilo chybu, nevim, kam zpravu poslat a zahodim ji.
-		if((_p_dev_list->get_itf(&msg_itf, device_full_id.c_str()) != DEVLIST_OK) || (msg_itf == ITF_ERROR)) {
-			_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
-			_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
-			SENDER_ERROR("[Sender] msg_itf == ITF_ERR, msg zahozena\n");
-			return;	// Kaslat na to.
-		}
+				SENDER_DEBUG("[Sender] 11\n");
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+
+				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+				SENDER_ERROR("[Sender] Device neni v DevListu, msg zahozena\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_OK;	// Kaslat na to.
+			}
+
+			SENDER_DEBUG("[Sender] 12\n");
+			// Zkontroluju, jestli se mam s danym Device vubec bavit, tj. kdyz neni saved -> nebavim se s nim
+			if((_p_dev_list->is_saved(&device_saved, device_short_id) != DEVLIST_OK) || (device_saved == false)){
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_SAVED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+				SENDER_ERROR("[Sender] Device is_saved == false, msg zahozena\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_OK;	// Kaslat na to.
+			}
+
+			SENDER_DEBUG("[Sender] 13\n");
+			// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
+			if((_p_dev_list->get_state(&device_state, device_short_id) != DEVLIST_OK) ||
+					!((device_state == DEV_STATE_ENUMERATED) || (device_state == DEV_STATE_TIMEOUT))){
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+				SENDER_ERROR("[Sender] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_OK;	// Kaslat na to.
+			}
+
+			SENDER_DEBUG("[Sender] 14\n");
+			// Pokud vycteni FULL ID hodilo chybu, nevim, kam zpravu poslat a zahodim ji.
+			if((_p_dev_list->get_itf(&msg_itf, device_full_id.c_str()) != DEVLIST_OK) || (msg_itf == ITF_ERROR)) {
+				_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
+				SENDER_ERROR("[Sender] msg_itf == ITF_ERR, msg zahozena\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_OK;	// Kaslat na to.
+			}
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
-		msg_itf = ITF_RS485;
-		device_short_id = SHORT_ID_YODA;
+			msg_itf = ITF_RS485;
+			device_short_id = SHORT_ID_YODA;
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-		msg_itf = ITF_NRF;
-		device_short_id = SHORT_ID_YODA;
+			msg_itf = ITF_NRF;
+			device_short_id = SHORT_ID_YODA;
 #endif
 
-		//SENDER("[Sender:run] destination full_id=%s, ITF=%s (%d)\n", device_full_id.c_str(), msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
+			//SENDER("[Sender:run] destination full_id=%s, ITF=%s (%d)\n", device_full_id.c_str(), msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-		//SENDER("TOPIC puvodni: \"%s\"\n", msg.topic.c_str());
-		// Useknu prefix full_id_device z topic name
-		msg.topic.assign(msg.topic.substr(FULL_ID_LENGTH + 1, msg.topic.length() - FULL_ID_LENGTH + 1));
+			//SENDER("TOPIC puvodni: \"%s\"\n", msg.topic.c_str());
+			// Useknu prefix full_id_device z topic name
+			msg.topic.assign(msg.topic.substr(FULL_ID_LENGTH + 1, msg.topic.length() - FULL_ID_LENGTH + 1));
 
-		//SENDER("TOPIC novy: \"%s\"\n", msg.topic.c_str());
+			//SENDER("TOPIC novy: \"%s\"\n", msg.topic.c_str());
 #endif
 
-		// Prevedu data z msg na pole bytu a jeho delku
-		convert_mqtt_to_protocol(result_data, &result_data_len, msg.topic.c_str(), (uint16_t)msg.topic.size(), msg.payload.c_str(), (uint16_t)msg.payload.size());
+			SENDER_DEBUG("[Sender] 15\n");
+			// Prevedu data z msg na pole bytu a jeho delku
+			convert_mqtt_to_protocol(result_data, &result_data_len, msg.topic.c_str(), (uint16_t)msg.topic.size(), msg.payload.c_str(), (uint16_t)msg.payload.size());
 
 
-		switch(msg_itf){
+			switch(msg_itf){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
-			case ITF_RS485:
-				// Necham to odeslat pres RS485.
-				if(_plus_rs485->is_ready()){
-					SENDER_INFO("[Sender] RS485 ready -> send\n");
-					// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
-					// tzn. interface nevysila a ani neprijima data
-					if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) == 0){
-						_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
-						break;
+				case ITF_RS485:
+					// Necham to odeslat pres RS485.
+					if(_plus_rs485->is_ready()){
+						SENDER_INFO("[Sender] RS485 ready -> send\n");
+						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
+						// tzn. interface nevysila a ani neprijima data
+						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) == 0){
+							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+							break;
+						}
 					}
-				}
-				//SENDER("[Sender:run] RS485 busy -> sending will be repeated\n");
-				break;
+					//SENDER("[Sender:run] RS485 busy -> sending will be repeated\n");
+					break;
 #endif
 
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-			case ITF_NRF:
-				// Necham to odeslat pres NRF.
-				if(_plus_nrf->is_ready()){
-					SENDER_INFO("[Sender] NRF ready -> send\n");
-					// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
-					// tzn. interface nevysila a ani neprijima data
-					if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
-						_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
-						break;
+				case ITF_NRF:
+					SENDER_DEBUG("[Sender] 16\n");
+					// Necham to odeslat pres NRF.
+					if(_plus_nrf->is_ready()){
+						SENDER_INFO("[Sender] NRF ready -> send\n");
+						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
+						// tzn. interface nevysila a ani neprijima data
+						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
+							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+							break;
+						}
 					}
-				}
-				//SENDER("[Sender:run] NRF busy -> sending will be repeated\n");
-				break;
+					//SENDER("[Sender:run] NRF busy -> sending will be repeated\n");
+					break;
 #endif
-			default:
-				// Zprava, co nepatri ani na jeden ITF se zahodi (takova by vubec existovat nemela).
-				_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
-				_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
-				SENDER_ERROR("[Sender] MSG with unknown interface -> delete msg\n");
+				default:
+					// Zprava, co nepatri ani na jeden ITF se zahodi (takova by vubec existovat nemela).
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+					_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+					SENDER_ERROR("[Sender] MSG with unknown interface -> delete msg\n");
+			}
+		}else{
+			SENDER_ERROR("[Sender] _to_send_buffer->size ERROR\n");
+			_to_send_buffer->unlock();
+			return MQTT_BUFFER_ERROR;
 		}
-	}else{
-		SENDER_ERROR("[Sender] MQTT_BUFFER_ERROR....\n");
+		_to_send_buffer->unlock();
+		return MQTT_BUFFER_OK;
+	} else {
+		SENDER_ERROR("[Sender] add_rx_msg_helper: nepodarilo se add_message\n");
+		return MQTT_BUFFER_BUSY;
 	}
-
 }
 
 
@@ -1142,10 +1207,48 @@ void Sender::attach_int_mem(IntMem * int_mem){
 }
 
 
-
+/*
 MqttBuffer * Sender::recieved_buffer(void){
 	return _received_buffer;
+}*/
+
+
+/**
+ * Kolik zprav je prijata protokolem a ceka na predani do Brokera (= ceka na vyzvednuti ze Senderu).
+ */
+MqttBuffer_Err_TypeDef Sender::get_received_message_buffer_size(uint32_t * par){
+	if(_received_buffer->lock() == MQTT_BUFFER_OK){
+		if(_received_buffer->size(par) == MQTT_BUFFER_OK){
+			_received_buffer->unlock();
+			return MQTT_BUFFER_OK;
+		}else{
+			_received_buffer->unlock();
+			return MQTT_BUFFER_ERROR;
+		}
+	} else {
+		SENDER_ERROR("[Sender] nepodarilo se ziskat msg buffer size\n");
+		return MQTT_BUFFER_BUSY;
+	}
 }
+
+/**
+ * Vyjme z msg bufferu nejstarsi zpravu, ktera ceka na predani do Brokera (= ceka na vyzvednuti ze Senderu).
+ */
+MqttBuffer_Err_TypeDef Sender::get_received_message_pick_up(message_struct * msg){
+	if(_received_buffer->lock() == MQTT_BUFFER_OK){
+		if(_received_buffer->pick_up_message(msg) == MQTT_BUFFER_OK){
+			_received_buffer->unlock();
+			return MQTT_BUFFER_OK;
+		}else{
+			_received_buffer->unlock();
+			return MQTT_BUFFER_ERROR;
+		}
+	} else {
+		SENDER_ERROR("[Sender] nepodarilo se vyjmout msg z mqtt bufferu\n");
+		return MQTT_BUFFER_BUSY;
+	}
+}
+
 
 
 
@@ -1164,25 +1267,56 @@ void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 }
 
 
-void Sender::add_rx_msg_helper(message_struct * msg, int16_t device_short_id){
-	uint8_t					cntr;
+MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t device_short_id){
+	//uint8_t					cntr;
 	uint32_t				buff_size;
 	char 					*full_id;
 
-	cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
+	//cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
 
 	// Msg prijmute od Device do Yody se posilaji do Homera, ale v topic name chybi cast s Full ID device.
 #if defined(TARGET_BYZANCE_YODAG2)
 	SENDER_INFO("[Sender] TOPIC prijaty od Device: \"%s\"\n", msg->topic.c_str());
 
-
-	DevList::get_full_id(&full_id, device_short_id);
-	msg->topic.insert(0, full_id);	// Pridam Full ID
-	msg->topic.insert(FULL_ID_LENGTH, 1, '/');						// Doplnim lomitko mezi topicy.
-	SENDER_DEBUG("[Sender] TOPIC doplneny od full id: \"%s\"\n", msg->topic.c_str());
+	DevList::get_full_id(&full_id, device_short_id);	// Vyctu Full ID
+	msg->topic.insert(0, full_id);						// Pridam Full ID
+	msg->topic.insert(FULL_ID_LENGTH, 1, '/');			// Doplnim lomitko mezi topicy.
+	SENDER_DEBUG("[Sender] TOPIC doplneny o full id: \"%s\"\n", msg->topic.c_str());
 #endif
 
 
+	if(_received_buffer->lock() == MQTT_BUFFER_OK){
+		// Zjisti zaplnenost bufferu.
+		if((_received_buffer->size(&buff_size) != MQTT_BUFFER_OK)){
+			SENDER_ERROR("[Sender] add_rx_msg_helper: buffer get size failed\n");
+			_received_buffer->unlock();
+			return MQTT_BUFFER_ERROR;
+		}
+
+		// Mam plny buffer? Dojde k preteceni bufferu. Zavolam callback do byzance, nejspis buffer overflow.
+		if(buff_size == MQTT_BUFFER_CAPACITY){
+			_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
+			_received_buffer->unlock();
+			return MQTT_BUFFER_ERROR;
+		}
+
+		// Zkusim pridat dalsi msg.
+		if(_received_buffer->add_message(msg) != MQTT_BUFFER_OK){
+			SENDER_ERROR("[Sender] add_rx_msg_helper: msg adding to buffer failed\n");
+			_received_buffer->unlock();
+			return MQTT_BUFFER_ERROR;
+		}
+
+		SENDER_DEBUG("[Sender] add_rx_msg_helper: msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+		_received_buffer->unlock();
+	} else {
+		SENDER_ERROR("[Sender] add_rx_msg_helper: nepodarilo se add_message\n");
+		return MQTT_BUFFER_BUSY;
+	}
+
+
+
+/*
 	while((_received_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
 		cntr++;
 		SENDER_DEBUG("[Sender] add_msg_helper: buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
@@ -1199,6 +1333,7 @@ void Sender::add_rx_msg_helper(message_struct * msg, int16_t device_short_id){
 	}
 	_received_buffer->size(&buff_size);
 	SENDER_INFO("[Sender] add_msg_helper: msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+*/
 }
 
 uint32_t Sender::get_stack_size(void) {
