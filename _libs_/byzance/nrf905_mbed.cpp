@@ -63,18 +63,18 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 	wait_ms(3);
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci dr_interrupt
-	nrf_dr.rise(this, &NRF905::dr_interrupt); // attach the address of the flip function to the rising edge
+	nrf_dr.rise(callback(this, &NRF905::dr_interrupt)); // attach the address of the flip function to the rising edge
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci am_interrupt
 	// pouze v případě, že pin 'am' je v konstruktoru specifikovaný (není not connected)
 	if (am != NC) {
-		nrf_am.rise(this, &NRF905::am_interrupt); // attach the address of the flip function to the rising edge
+		nrf_am.rise(callback(this, &NRF905::am_interrupt)); // attach the address of the flip function to the rising edge
 	}
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci cd_interrupt
 	// pouze v případě, že pin 'cd' je v konstruktoru specifikovaný (není not connected)
 	if (cd != NC) {
-		nrf_cd.rise(this, &NRF905::cd_interrupt); // attach the address of the flip function to the rising edge
+		nrf_cd.rise(callback(this, &NRF905::cd_interrupt)); // attach the address of the flip function to the rising edge
 	}
 
 	// defaultně je čip v příjmu
@@ -963,7 +963,9 @@ void NRF905::dr_interrupt(void) {
 	if (NRF905_status == NRF905_RX) {
 		//ByzanceLogger::info("NRF set signal - %p\n", osThreadGetId());
 		//osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_RX);
-		data_rx_finished_callback.call();
+		if(data_rx_finished_callback){
+			data_rx_finished_callback.call();
+		}
 	}
 
 	// pokud je čip v režimu vysílání, čeká se na Data Ready interrupt - terpve potom jsou data odeslána
@@ -979,7 +981,9 @@ void NRF905::dr_interrupt(void) {
  * @retval	None
  */
 void NRF905::am_interrupt(void) {
-	address_match_function_pointer.call();
+	if (address_match_function_pointer) {
+		address_match_function_pointer.call();
+	}
 }
 
 /**
@@ -988,7 +992,9 @@ void NRF905::am_interrupt(void) {
  * @retval	None
  */
 void NRF905::cd_interrupt(void) {
-	carrier_detect_function_pointer.call();
+	if(carrier_detect_function_pointer){
+		carrier_detect_function_pointer.call();
+	}
 }
 
 /**
