@@ -149,10 +149,10 @@
 
 
 /*
- * Specificke veci Senderu: ping.
+ * Specificke veci Senderu: beacon.
  */
-#define SENDER_BEACOFF_DEBUGGING  			OFF
-#define SENDER_BEACOFF_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+#define SENDER_BEACON_DEBUGGING  			OFF
+#define SENDER_BEACON_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 
 
