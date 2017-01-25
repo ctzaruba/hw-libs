@@ -1319,6 +1319,13 @@ public:
 		plus_state = PLUS_STATE_BUSY_TX;	// PLUS vrstva je zaneprazdnena
 		PROT_PLUS_ENUM_TRACE(">>> TX 22\n");
 
+		// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
+		if(DevList::lock() != DEVLIST_OK){
+			PROT_PLUS_ENUM_ERROR("[PLUS][ENUM] DevList::lock() failed\n");
+			return 6;
+		}
+		PROT_PLUS_ENUM_TRACE("[PLUS][lock] 1\n");
+
 
 		if(broadcast) {
 			if(brute) {
@@ -1334,6 +1341,8 @@ public:
 			if (DevList::get_short_id_at_index(&dest_short_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_TRACE("[PLUS][ENUM] short id se NEPODARILo zjistit!\n\n");
 				plus_state = PLUS_STATE_READY;
+				DevList::unlock();
+				PROT_PLUS_ENUM_TRACE("[PLUS][unlock] 1\n");
 				return 5;
 			}
 
@@ -1376,6 +1385,8 @@ public:
 			if (DevList::get_full_id_at_index(&full_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_ERROR("[PLUS][ENUM] full se NEPODARILo zjistit!!!\n\n");
 				plus_state = PLUS_STATE_READY;
+				DevList::unlock();
+				PROT_PLUS_ENUM_TRACE("[PLUS][unlock] 2\n");
 				return 2;
 			}else{
 				memcpy(temp_enum_pckt.item.dev_full_id, full_id, FULL_ID_LENGTH + 1);		// Vykopiruju vcetne terminacni nuly.
@@ -1409,6 +1420,8 @@ public:
 		// Pro unicast zjistim, na jakem interface zarizeni bezi.
 		if (DevList::get_state_at_index(&dev_state, device_index) != DEVLIST_OK){
 			PROT_PLUS_ENUM_ERROR("[PLUS][ENUM] dev_state se NEPODARILo zjistit!!!\n\n");
+			DevList::unlock();
+			PROT_PLUS_ENUM_TRACE("[PLUS][unlock] 3\n");
 			return 4;
 		}
 
@@ -1417,6 +1430,8 @@ public:
 
 		// Necham to odeslat nizsimi vrstvami.
 		plus_add_sending_front(&plus_transfer, dest_short_id, false, need_ack);
+		DevList::unlock();
+		PROT_PLUS_ENUM_TRACE("[PLUS][unlock] 4\n");
 #endif
 		return 0;
 	}
@@ -1491,21 +1506,43 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(var->item.step == ID_EXCHANGE_STEP_4){
 			PROT_PLUS_ENUM_INFO("[PLUS] Volam callback new_device_found: %s\n", (char *) enum_data.full_id);
+
+			// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
+			if(DevList::lock() != DEVLIST_OK){
+				PROT_PLUS_ENUM_ERROR("[PLUS][ENUM] DevList::lock() failed\n");
+				plus_state = PLUS_STATE_READY;
+				PROT_PLUS_TRACE(">>> READY 23 B\n");
+				return;
+			}
+			PROT_PLUS_ENUM_TRACE("[PLUS][lock] 2\n");
 			DevList::set_state(var->item.short_id, DEV_STATE_ENUMERATED);				// Aktualizovat stav zarizeni.
 			DevList::set_activity_cntr((char *) enum_data.full_id, 0);
+			DevList::unlock();
+			PROT_PLUS_ENUM_TRACE("[PLUS][unlock] 5\n");
 
 			_sender_callback_new_device_found.call((char *)enum_data.full_id);
 			plus_state = PLUS_STATE_READY;
-			PROT_PLUS_TRACE(">>> READY 23\n");
+			PROT_PLUS_TRACE(">>> READY 23 A\n");
 
 		// Zakazana enuemrace
 		} else if((var->item.step == ID_EXCHANGE_STEP_2) && (enum_state == ENUM_STATE_FINISHED)){
 			PROT_PLUS_ENUM_INFO("[YODA] >>> ENUMERACE ZAKAZANA - tx finished callback\n");
+
+			// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
+			if(DevList::lock() != DEVLIST_OK){
+				PROT_PLUS_ENUM_ERROR("[PLUS][ENUM] DevList::lock() failed\n");
+				plus_state = PLUS_STATE_READY;
+				PROT_PLUS_TRACE(">>> READY 24 B\n");
+				return;
+			}
+			PROT_PLUS_ENUM_TRACE("[PLUS][lock] 3\n");
 			DevList::set_state(var->item.short_id, DEV_STATE_DISCONNECTED);
 			DevList::set_activity_cntr((char *) enum_data.full_id, 0);
+			DevList::unlock();
+			PROT_PLUS_ENUM_TRACE("[PLUS][unlock] 6\n");
 
 			plus_state = PLUS_STATE_READY;
-			PROT_PLUS_TRACE(">>> READY 24\n");
+			PROT_PLUS_TRACE(">>> READY 24 A\n");
 		// Yoda odeslal jsem prikaz pro opakovanou enumeraci. Prikaz odeslan, zde zpracovani:
 		} else if(var->item.type == ENUM_PCKT_TYPE_UNICAST){
 			plus_state = PLUS_STATE_READY;
@@ -1561,6 +1598,14 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		case ID_EXCHANGE_STEP_1:
 			PROT_PLUS_ENUM_INFO("\n[PLUS][ENUM] ID_EXCHANGE_STEP_1\n");
 
+			// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
+			if(DevList::lock() != DEVLIST_OK){
+				PROT_PLUS_ENUM_ERROR("[PLUS][ENUM] DevList::lock() failed\n");
+				plus_state = PLUS_STATE_READY;
+				PROT_PLUS_TRACE(">>> READY 27 B\n");
+				return;
+			}
+			PROT_PLUS_ENUM_TRACE("[PLUS][lock] 4\n");
 			DevList::add_device(&(enum_data.short_id), (char *) incomming_data->item.dev_full_id, false);	// Pridam Device do listu, ulozim jeho short id do prac. struktury.
 			DevList::set_itf(enum_data.short_id, _my_itf);						// Ulozit interface, kde zarizeni komunikuje.
 			DevList::set_state(enum_data.short_id, DEV_STATE_ALIVE);				// Aktualizovat stav zarizeni.
@@ -1573,9 +1618,13 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 				PROT_PLUS_ENUM_ERROR("[YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", (char *)incomming_data->item.dev_full_id);
 				enum_state = ENUM_STATE_FINISHED;
 				plus_state = PLUS_STATE_READY;
-				PROT_PLUS_TRACE(">>> READY 27\n");
+				DevList::unlock();
+				PROT_PLUS_ENUM_TRACE("[PLUS][unlock] 7 A\n");
+				PROT_PLUS_TRACE(">>> READY 27 A\n");
 				return;
 			}
+			DevList::unlock();
+			PROT_PLUS_ENUM_TRACE("[PLUS][unlock] 7 B\n");
 
 			// Device neni saved, nebudu delat celou enumeraci.
 			if(temp_saved == false){
