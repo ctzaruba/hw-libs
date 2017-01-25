@@ -91,7 +91,7 @@
 /*
  * Všechno, co ve Workerovi spadne do topicu Commands
  */
-#define TOPIC_COMMANDS_DEBUGGING  			OFF
+#define TOPIC_COMMANDS_DEBUGGING  			ON
 #define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
@@ -126,32 +126,32 @@
 /*
  * Obecne veci senderu.
  */
-#define SENDER_DEBUGGING  					OFF
+#define SENDER_DEBUGGING  					ON
 #define SENDER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci Senderu: device manager.
  */
-#define SENDER_DEV_MAN_DEBUGGING  			OFF
+#define SENDER_DEV_MAN_DEBUGGING  			ON
 #define SENDER_DEV_MAN_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci Senderu: device manager.
  */
-#define SENDER_RADIO_MAN_DEBUGGING  		OFF
+#define SENDER_RADIO_MAN_DEBUGGING  		ON
 #define SENDER_RADIO_MAN_DEBUGGING_LEVEL	DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci Senderu: ping.
  */
-#define SENDER_PING_DEBUGGING  				OFF
+#define SENDER_PING_DEBUGGING  				ON
 #define SENDER_PING_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 
 /*
  * Specificke veci Senderu: beacon.
  */
-#define SENDER_BEACON_DEBUGGING  			OFF
+#define SENDER_BEACON_DEBUGGING  			ON
 #define SENDER_BEACON_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 
@@ -160,25 +160,25 @@
 /*
  * Obecne veci plus vrstvy (core veci).
  */
-#define PROT_PLUS_DEBUGGING					OFF
+#define PROT_PLUS_DEBUGGING					ON
 #define PROT_PLUS_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci plus vrstvy: enumerace.
  */
-#define PROT_PLUS_ENUM_DEBUGGING			OFF
+#define PROT_PLUS_ENUM_DEBUGGING			ON
 #define PROT_PLUS_ENUM_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci plus vrstvy: beacon.
  */
-#define PROT_PLUS_BEACON_DEBUGGING			OFF
+#define PROT_PLUS_BEACON_DEBUGGING			ON
 #define PROT_PLUS_BEACON_DEBUGGING_LEVEL	DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci plus vrstvy: ping.
  */
-#define PROT_PLUS_PING_DEBUGGING			OFF
+#define PROT_PLUS_PING_DEBUGGING			ON
 #define PROT_PLUS_PING_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 
@@ -191,22 +191,22 @@
 
 
 
-#define WRLS_PROT_DEBUGGING					OFF
+#define WRLS_PROT_DEBUGGING					ON
 #define WRLS_PROT_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
-#define WRLS_PCKT_DEBUGGING					OFF
+#define WRLS_PCKT_DEBUGGING					ON
 #define WRLS_PCKT_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
-#define SERIAL_PROT_DEBUGGING				OFF
+#define SERIAL_PROT_DEBUGGING				ON
 #define SERIAL_PROT_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
-#define PROT_BASE_DEBUGGING					OFF
+#define PROT_BASE_DEBUGGING					ON
 #define PROT_BASE_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
-#define DEVLIST_DEBUGGING					OFF
+#define DEVLIST_DEBUGGING					ON
 #define DEVLIST_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
-#define BYZANCE_DEVICE_DEBUGGING			OFF
+#define BYZANCE_DEVICE_DEBUGGING			ON
 #define BYZANCE_DEVICE_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 

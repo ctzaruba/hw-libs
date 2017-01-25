@@ -774,7 +774,7 @@ class ProtocolBase {
 					if(iPom == 0){
 						PROT_BASE_INFO("[BASE][RX] Toto byl PRVNI pckt (pickedup=%d, time=%d, TID=%03d, last TID=%03d).\n", _transaction_struct->rx_data_work->picked_up, _transaction_struct->rx_data_work->time, get_pckt_tid(loc_rx_pckt), _transaction_struct->tid_last);
 						_transaction_struct->state = BASE_STATE_BUSY_RX;	// Nastavim si status.
-
+						wait_ms(5);
 						// Zde makam uz s prohozenym bufferem a ten by mel byt prazdny (jiz vyzvednuty), kontrola.
 						if (_transaction_struct->rx_data_work->picked_up == PICKED_UP_STATES_DATA_PREPARED){
 							PROT_BASE_ERROR("[BASE][RX] Working buffer overflow.\n");
@@ -812,7 +812,7 @@ class ProtocolBase {
 							if(get_pckt_need_ack(loc_rx_pckt)){
 								PROT_BASE_DEBUG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
 								create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)iPom, 0, _transaction_struct->rx_data_work->tid);
-							_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
+								_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
 							}
 						}else{
 							PROT_BASE_DEBUG("[BASE][RX] Prilis novy ACK #%d. FIXME vysilac se ma vratit zpet kdyz nedojde ACK\n", iPom);
