@@ -15,6 +15,8 @@
 // kvuli resetartu, ktery potrebuje vyblit odpoved driv nez se restartuje
 #include "ByzanceClient.h"
 
+#include "byzance_debug.h"
+
 #include "picojson.h"
 #include "base64.h"
 #include <math.h> // round()
