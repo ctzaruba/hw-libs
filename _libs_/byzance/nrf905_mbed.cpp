@@ -937,6 +937,7 @@ void NRF905::config_SetUpClkFreq(uint8_t upClkFreq) {
  * Vyzvedne datovy packet z bezdratoveho cipu. Fce je volana obsluhujicim vlaknem na zaklade signalu.
  * U nas v RTOS neni bezpecne volat osbluhu SPI v ISR.
  */
+/*
 void NRF905::process_isr(void){
 	//ByzanceLogger::info("process_isr - %p\n", osThreadGetId());
 	NRF905_packet p;
@@ -945,7 +946,7 @@ void NRF905::process_isr(void){
 
 	rx_packet((uint8_t*) p.data, &len);
 
-	data_ready_function_pointer.call(p);
+	//data_ready_function_pointer.call(p);
 }
 
 

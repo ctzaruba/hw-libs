@@ -86,7 +86,12 @@ ProtocolTimeout * WirelessPckt::get_timeout(void){
  *
  * @param p		Struktura s prijatym pcketem.
  */
-void WirelessPckt::data_ready(NRF905_packet p) {
+void WirelessPckt::data_ready(void) {
+  
+  NRF905_packet p;
+  
+  _nrf905->rx_packet(p.data, &p.len);  
+  
 	// Prichozi data si ulozim do pracovniho pcktu.
 	memcpy((uint8_t *) _pckt_working->get_pckt()->all, (const uint8_t *) p.data, PCKT_SIZE_ALL);
 
@@ -97,9 +102,7 @@ void WirelessPckt::data_ready(NRF905_packet p) {
 	_timeout->save_last_received_time();
 	_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
 }
-
-
-
+        
 void WirelessPckt::data_rx_finished(void){
 	data_rx_finished_callback.call();
 }
@@ -107,10 +110,6 @@ void WirelessPckt::data_rx_finished(void){
 void WirelessPckt::attach_data_rx_finished_callback(void (*function)(void)) {
 	data_rx_finished_callback.attach(function);
 }
-
-
-
-
 
 #endif
 

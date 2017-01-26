@@ -81,7 +81,7 @@ protected:
 	ProtocolBasePcktBuff 		*_pckt_buffer;
 	DeviceStateStructTypeDef 	*_my_id;
 	Callback<void(void)> 		data_rx_finished_callback;
-	void 						data_ready(NRF905_packet p);
+	void 						data_ready(void);
 
 
 public:

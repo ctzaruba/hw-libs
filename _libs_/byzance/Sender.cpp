@@ -188,7 +188,12 @@ void Sender::run(void){
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
 			//ByzanceLogger::debug("RX ISR\n");
-			_base_nrf->get_pckt()->_nrf905->process_isr();
+		//	_base_nrf->get_pckt()->_nrf905->process_isr();
+    
+
+
+	     _base_nrf->get_pckt()->_nrf905->data_ready();
+    
 			Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
 		}
