@@ -59,7 +59,7 @@ typedef union {
 int16_t 	get_pckt_crc(const BasePcktUnionTypeDef * pPckt);
 int16_t 	get_pckt_dest_id(const BasePcktUnionTypeDef * pPckt);
 int16_t 	get_pckt_src_id(const BasePcktUnionTypeDef * pPckt);
-bool 		get_pckt_is_ack(const BasePcktUnionTypeDef * pPckt);
+bool 		is_pckt_ack(const BasePcktUnionTypeDef * pPckt);
 bool 		get_pckt_need_ack(const BasePcktUnionTypeDef * pPckt);
 uint16_t 	get_pckt_length(const BasePcktUnionTypeDef * pPckt);
 int16_t 	get_pckt_cntr(const BasePcktUnionTypeDef * pPckt);

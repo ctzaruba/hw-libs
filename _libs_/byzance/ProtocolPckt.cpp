@@ -20,8 +20,8 @@ int16_t get_pckt_src_id(const BasePcktUnionTypeDef * pPckt){
 	return (int16_t) pPckt->pckt.bSrcID;
 }
 
-bool get_pckt_is_ack(const BasePcktUnionTypeDef * pPckt){
-	return pPckt->pckt.bIsAck== 1 ? true : false;
+bool is_pckt_ack(const BasePcktUnionTypeDef * pPckt){
+	return pPckt->pckt.bIsAck == 1 ? true : false;
 }
 
 bool get_pckt_need_ack(const BasePcktUnionTypeDef * pPckt){

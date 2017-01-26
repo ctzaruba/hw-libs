@@ -122,23 +122,30 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 
 void Sender::init(void){
+	SENDER_INFO("[SEN] Init.\n");
 	_thread_sender = new Thread(osPriorityHigh, 3572);
-	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_ping_man.last_tx_time = _sender_timer.read_ms();
+	SENDER_INFO("[SEN] _ping_man.last_tx_time=%d\n", _ping_man.last_tx_time);
+
 #endif
 
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
     _ping_man.last_rx_time = _sender_timer.read_ms();
+    SENDER_INFO("[SEN] _ping_man.last_rx_time=%d\n", _ping_man.last_rx_time);
+
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	_radio_man.last_beacon_rx_time = _sender_timer.read_ms();
 	_radio_man.new_beacon = false;
 	_ping_man.last_rx_time = _sender_timer.read_ms();
+	SENDER_INFO("[SEN] _ping_man.last_rx_time=%d, _radio_man.last_beacon_rx_time=%d\n", _ping_man.last_rx_time, _radio_man.last_beacon_rx_time);
 #endif
+
+	_thread_sender->start(this, &Sender::run);
 }
 
 
@@ -837,9 +844,10 @@ void Sender::device_manager(void){
 				rand_temp = (len == 0) ? 0 : (rand() % len);
 
 				if(!(_plus_rs485->is_ready() && _plus_nrf->is_ready())){
-					DevList::unlock();
 					k = 1400;
 					SENDER_DEV_MAN_TRACE("[SEN][DEV_MAN] Sbernice nejsou ready, preskakuju device manager.\n");
+					DevList::unlock();
+					SENDER_DEV_MAN_ERROR("[SEN][unlock] 2 C\n");
 					break;
 				}
 

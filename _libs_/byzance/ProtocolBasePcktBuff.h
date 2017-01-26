@@ -10,7 +10,7 @@
 
 #include "ProtocolPckt.h"
 
-#define BASE_PCKT_BUFF_SIZE		((uint8_t) 6)
+#define BASE_PCKT_BUFF_SIZE		((uint8_t) 8)
 
 
 class ProtocolBasePcktBuff{
