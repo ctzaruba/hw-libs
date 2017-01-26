@@ -122,23 +122,30 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 
 void Sender::init(void){
+	SENDER_INFO("[SEN] Init.\n");
 	_thread_sender = new Thread(osPriorityHigh, 3572);
-	_thread_sender->start(this, &Sender::run);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_ping_man.last_tx_time = _sender_timer.read_ms();
+	SENDER_INFO("[SEN] _ping_man.last_tx_time=%d\n", _ping_man.last_tx_time);
+
 #endif
 
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
     _ping_man.last_rx_time = _sender_timer.read_ms();
+    SENDER_INFO("[SEN] _ping_man.last_rx_time=%d\n", _ping_man.last_rx_time);
+
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	_radio_man.last_beacon_rx_time = _sender_timer.read_ms();
 	_radio_man.new_beacon = false;
 	_ping_man.last_rx_time = _sender_timer.read_ms();
+	SENDER_INFO("[SEN] _ping_man.last_rx_time=%d, _radio_man.last_beacon_rx_time=%d\n", _ping_man.last_rx_time, _radio_man.last_beacon_rx_time);
 #endif
+
+	_thread_sender->start(this, &Sender::run);
 }
 
 
