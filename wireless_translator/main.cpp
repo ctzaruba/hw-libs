@@ -92,13 +92,18 @@ int main(int argc, char* argv[]){
 
 	while(true){
 
+		// prisly data ze seriovky, odeslu je pres bezdrat
 		if(rx_incomming){
-			pc.printf("Sending packet %s", rx_buffer);
+			pc.printf("Sending packet %s\n", rx_buffer);
 			wireless.set_tx();
 			wireless.tx_packet((uint8_t*)rx_buffer, strlen(rx_buffer));
 			wireless.set_rx();
 			rx_incomming = 0;
 			rx_counter = 0;
+
+			ledGreen	= !ledGreen;
+			ledRed		= !ledRed;
+			ledSys		= !ledSys;
 		}
 
 		// prisly data z NRF, vyctu je z cipu a vypisu
@@ -107,13 +112,11 @@ int main(int argc, char* argv[]){
 			wireless.rx_packet(packet.data, &packet.len);
 			pc.printf("New packet, len = %d, data = %s\n", packet.len, packet.data);
 			dr = 0;
+
+			ledGreen	= !ledGreen;
+			ledRed		= !ledRed;
+			ledSys		= !ledSys;
 		}
-
-		ledGreen	= !ledGreen;
-		ledRed		= !ledRed;
-		ledSys		= !ledSys;
-
-		//wait_ms(1000);
     }
 }
 
