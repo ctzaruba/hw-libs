@@ -839,9 +839,10 @@ void Sender::device_manager(void){
 				rand_temp = (len == 0) ? 0 : (rand() % len);
 
 				if(!(_plus_rs485->is_ready() && _plus_nrf->is_ready())){
-					DevList::unlock();
 					k = 1400;
 					SENDER_DEV_MAN_TRACE("[SEN][DEV_MAN] Sbernice nejsou ready, preskakuju device manager.\n");
+					DevList::unlock();
+					SENDER_DEV_MAN_ERROR("[SEN][unlock] 2 C\n");
 					break;
 				}
 
