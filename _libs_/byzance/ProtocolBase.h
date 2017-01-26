@@ -683,10 +683,10 @@ class ProtocolBase {
 				// Zkontroluji platnost CRC
 				if(is_crc_valid(loc_rx_pckt) == 0){
 					PROT_BASE_DEBUG("[BASE][RX] Poruseny pckt, continue\n");
-					/*for (int k = 0; k < 32; k++) {
+					for (int k = 0; k < 32; k++) {
 						PROT_BASE_DEBUG("%c,", loc_rx_pckt->all[k]);
 					}
-					PROT_BASE_DEBUG("\n");*/
+					PROT_BASE_DEBUG("\n");
 					continue;	// Tento je vadny, pokracuju dalsim.
 				}
 
@@ -765,13 +765,18 @@ class ProtocolBase {
 						continue;
 					}
 
+					if(is_pckt_ack(loc_rx_pckt)){
+						PROT_BASE_DEBUG("[BASE][RX] Prislo ACK a ja ACK generuju, ptz prijmam data. Zahodit pckt. (TID=%d, src_id=0x%03X, dst_id=0x%03X).\n", get_pckt_tid(loc_rx_pckt), get_pckt_src_id(loc_rx_pckt), get_pckt_dest_id(loc_rx_pckt));
+						continue;
+					}
+
 					// Jsem ready a je toto PRVNI packet? Pak zahajim prijem.
 					int16_t iPom = get_pckt_cntr(loc_rx_pckt);
 					//if((_transaction_struct->state == BASE_STATE_READY) && (iPom == 0)){
 					// fixme: zruseni podminky s kontrolou _transaction_struct->state tady a o podminku vyse
 					// zapricini, ze nove prenos dokaze prerusit stavajici prenos.
 					// Kontrolu jsem zrusil, ptz nekdy to zustavala viset ve stavu, ze se nic neposilalo a stejne jsem nebyl ready
-					if(iPom == 0){
+					if((iPom == 0)){
 						PROT_BASE_INFO("[BASE][RX] Toto byl PRVNI pckt (pickedup=%d, time=%d, TID=%03d, last TID=%03d).\n", _transaction_struct->rx_data_work->picked_up, _transaction_struct->rx_data_work->time, get_pckt_tid(loc_rx_pckt), _transaction_struct->tid_last);
 						_transaction_struct->state = BASE_STATE_BUSY_RX;	// Nastavim si status.
 						wait_ms(5);
