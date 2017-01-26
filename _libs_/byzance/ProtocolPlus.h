@@ -1341,6 +1341,7 @@ public:
 			if (DevList::get_short_id_at_index(&dest_short_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] short id se NEPODARILo zjistit!\n\n", print_itf());
 				plus_state = PLUS_STATE_READY;
+				PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 46\n", print_itf());
 				DevList::unlock();
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 1\n", print_itf());
 				return 5;
@@ -1386,6 +1387,7 @@ public:
 			if (DevList::get_full_id_at_index(&full_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] full se NEPODARILo zjistit!!!\n\n", print_itf());
 				plus_state = PLUS_STATE_READY;
+				PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 47\n", print_itf());
 				DevList::unlock();
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 2\n", print_itf());
 				return 2;
@@ -1455,6 +1457,7 @@ public:
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM] ****** ENUM_PCKT_TYPE_REPEAT_BROADCAST_BRUTE ******\n\n", print_itf());
 				enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
 				plus_state = PLUS_STATE_READY;							// FIXME pridano kvuli uvaznuti 05012017
+				PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 40\n", print_itf());
 				_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 				break;
 
@@ -1466,9 +1469,12 @@ public:
 					PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] restart enumerace\n", print_itf());
 					enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
 					plus_state = PLUS_STATE_READY;							// FIXME pridano kvuli uvaznuti 05012017
+					PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 41\n", print_itf());
 					_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 				}else{
 					PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] Neni enuemrace pro me.\n", print_itf());
+					plus_state = PLUS_STATE_READY;							// FIXME pridano 26012017
+					PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 42\n", print_itf());
 				}
 				break;
 
@@ -1479,10 +1485,14 @@ public:
 				get_full_id((char *) pole);
 
 				if(strncmp(pole, (char *)incomming_data->item.dev_full_id, FULL_ID_LENGTH) == 0){
+					PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM] Full ID je moje\n", print_itf());
 					enum_state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
 					plus_state = PLUS_STATE_READY;							// FIXME pridano kvuli uvaznuti 05012017
+					PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 43\n", print_itf());
 					_bus->get_base()->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 				}else{
+					plus_state = PLUS_STATE_READY;							// FIXME pridano 26012017
+					PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 44\n", print_itf());
 					PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] Neni enuemrace pro me ", print_itf());
 					PROT_PLUS_ENUM_DEBUG("my_full=%s, ", pole);
 					PROT_PLUS_ENUM_DEBUG("get_full=%s\n",(char *)incomming_data->item.dev_full_id);
@@ -1490,6 +1500,8 @@ public:
 				break;
 #endif
 			default:
+				plus_state = PLUS_STATE_READY;							// FIXME pridano 26012017
+				PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 45\n", print_itf());
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] ERROR - unknown type: %d\n\n\n", print_itf(), incomming_data->item.type);
 		}
 	}
