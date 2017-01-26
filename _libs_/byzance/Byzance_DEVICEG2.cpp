@@ -127,7 +127,7 @@ void Byzance::thread_byzance() {
 			// Vynda se zprava z Viktoroveho protokolu, posle se workeru a on uz odpovi uvnitr
 			// Postupne vyndavani dat prenesenych protokolem z Yody do Device.
 			// Muze se stat, ze nevyctu vsechny msg (MQTT_BUFFER_OK) najednou, ptz buffer bude busy. Pak to vyctu v dalsim behu.
-			cntr = 0;
+		cntr = 0;
 			do{
 				buffer_filled = 0;
 				//if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){

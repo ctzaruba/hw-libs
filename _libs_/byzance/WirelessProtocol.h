@@ -82,7 +82,7 @@ protected:
 	WirelessPckt 						*_spckt;
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-	Callback<void(void)> 				data_rx_finished_callback;
+	Callback<void(void)> 				_dr_callback;
 #endif
 
 
@@ -103,7 +103,7 @@ public:
     bool is_ready(void);
     ProtocolBase<WirelessPckt> * get_base(void);
     WirelessPckt * get_pckt(void);
-    void data_rx_finished(void);
+    void dr_callback(void);
 
 
 	// Callbacky
@@ -124,8 +124,8 @@ public:
 		_protocol->attach_base_callback_tx_failed(object, member);
 	}
 	template<typename Tloc>
-	void attach_data_rx_finished_callback(Tloc *object, void (Tloc::*member)(void)) {
-		_spckt->attach_data_rx_finished_callback(object, member);
+	void attach_dr_callback(Tloc *object, void (Tloc::*member)(void)) {
+		_spckt->attach_dr_callback(object, member);
 	}
 };
 

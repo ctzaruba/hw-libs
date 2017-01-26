@@ -730,7 +730,9 @@ class ProtocolBase {
 								PROT_BASE_INFO("[BASE][RX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", _transaction_struct->tid_last);
 								_transaction_struct->state = BASE_STATE_READY;	// Prechazim do klidoveho stavu.
 								_transaction_struct->tid_last = _transaction_struct->tx_data.tid;	// Poznamenam si TID posledni uspesne transakce
-								base_callback_tx_finished.call(&_transaction_struct->tx_data);
+								if(base_callback_tx_finished){
+									base_callback_tx_finished.call(&_transaction_struct->tx_data);
+								}
 								continue;
 							}
 
@@ -783,7 +785,9 @@ class ProtocolBase {
 						// Zde makam uz s prohozenym bufferem a ten by mel byt prazdny (jiz vyzvednuty), kontrola.
 						if (_transaction_struct->rx_data_work->picked_up == PICKED_UP_STATES_DATA_PREPARED){
 							PROT_BASE_ERROR("[BASE][RX] Working buffer overflow.\n");
-							base_callback_overflow.call();
+							if(base_callback_overflow){
+								base_callback_overflow.call();
+							}
 						}
 
 						// Procistim si buffer pred pristim pouzitim - buffer s cistymi daty vyseparovanymi z pcktu.
@@ -873,8 +877,9 @@ class ProtocolBase {
 							PROT_BASE_DEBUG("[BASE][RX] addr=0x%08X, neni null, len=%d\n", temp, temp->data_buff_filled);
 
 						}
-
-						base_callback_rx_finished.call(temp);
+						if(base_callback_rx_finished){
+							base_callback_rx_finished.call(temp);
+						}
 						continue;
 					}
 				}
@@ -952,7 +957,9 @@ class ProtocolBase {
 					}else{
 						_transaction_struct->state = BASE_STATE_READY;							// Prechazim do klidoveho stavu.
 						_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;	// Prenos selhal, data v buffer zneplatnim.
-						base_callback_tx_failed.call(&_transaction_struct->tx_data);
+						if(base_callback_tx_failed){
+							base_callback_tx_failed.call(&_transaction_struct->tx_data);
+						}
 						return;		// Vyskakuju z funkce.
 					}
 				}
@@ -974,7 +981,9 @@ class ProtocolBase {
 
 						_transaction_struct->state = BASE_STATE_READY;	// Prechazim do klidoveho stavu.
 						_transaction_struct->tid_last = _transaction_struct->tx_data.tid;	// Poznamenam si TID posledni uspesne transakce
-						base_callback_tx_finished.call(&_transaction_struct->tx_data);
+						if(base_callback_tx_finished){
+							base_callback_tx_finished.call(&_transaction_struct->tx_data);
+						}
 					}
 
 				}

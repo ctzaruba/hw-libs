@@ -25,9 +25,9 @@
     	_spckt		= new WirelessPckt(byz_spi, csn, ce, pwr, txe, dr, am, cd);					// Vytvoreni HW instance s odesli/prijmi pckt.
     	_protocol->attach_bus(_spckt);															// Do obecneho protokolu pridam HW rozhrani.
     	_protocol->attach_my_short_id(my_id);													// Prihodim odkaz na Short ID.
-    	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());						// DO HW casti dam odkaz na buffer pro ukladani pcktu.
     	_spckt->attach_my_id(my_id);
-    	_spckt->attach_data_rx_finished_callback(this, &WirelessProtocol::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+    	_spckt->attach_working_pckt_buff(_protocol->get_working_buff());						// DO HW casti dam odkaz na buffer pro ukladani pcktu.
+    	_spckt->attach_dr_callback(this, &WirelessProtocol::dr_callback);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 	}
 
 
@@ -56,8 +56,10 @@
     }
 
 
-    void WirelessProtocol::data_rx_finished(void){
-    	data_rx_finished_callback.call();
+    void WirelessProtocol::dr_callback(void){
+    	if(_dr_callback){
+    		_dr_callback.call();
+    	}
     }
 #endif
 

@@ -11,6 +11,8 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_sender_timer.start();					// Pustim si Timer pro tuto vrstvu.
 
+	SENDER_INFO("[SEN] devka 1\n");
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	_my_id.my_short_id = SHORT_ID_YODA;
 	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
@@ -34,7 +36,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_base_nrf =  new WirelessProtocol(byz_spi, Y15, Y11, Y19, Y08, Y10, NC, NC, &_my_id);
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);
 
-	_base_nrf->attach_data_rx_finished_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 
 
 
@@ -47,6 +49,8 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_radio_man.state = RADIO_MAN_POWER_UP;
 #endif
+	SENDER_INFO("[SEN] devka 2\n");
+
 
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -60,21 +64,45 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
     _base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &_my_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
     _plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 #endif
+    SENDER_INFO("[SEN] devka 2A\n");
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
+	SENDER_INFO("[SEN] devka 2B\n");
+	wait_ms(20);
+
+
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
+	wait_ms(20);
+
 	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
+
+	SENDER_INFO("[SEN] devka 2C\n");
+	//wait_ms(20);
+	wait_ms(20);
+
+
 	_my_id.state = DEV_STATE_UNKNOWN;
 	_my_id.yoda_hash = 0;
+	SENDER_INFO("[SEN] devka 2D\n");
+	wait_ms(20);
 	BYZANCE_UNUSED_ARG(ext_mem);
 
 	// 16 MHz XTAL / 4 -> 4 MHz clock
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
 	wait_ms(100);
+	SENDER_INFO("[SEN] devka 3\n");
+	wait_ms(20);
 
 	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, NC, NC, &_my_id);	// WRLSKIT - PA_1
+	SENDER_INFO("[SEN] devka 4\n");
+	wait_ms(20);
+
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
-	_base_nrf->attach_data_rx_finished_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+	SENDER_INFO("[SEN] devka 5\n");
+	wait_ms(20);
+	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+	SENDER_INFO("[SEN] devka 6\n");
+	wait_ms(20);
 #endif
 
 
@@ -91,6 +119,8 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_plus_nrf->attach_sender_callback_tx_finished(this, &Sender::sender_callback_tx_finished);
 	_plus_nrf->attach_sender_callback_overflow(this, &Sender::sender_callback_overflow);
 	_plus_nrf->attach_sender_callback_tx_failed(this, &Sender::sender_callback_tx_failed);
+	SENDER_INFO("[SEN] devka 7\n");
+	wait_ms(2);
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -114,8 +144,13 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	_plus_nrf->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
 	_plus_nrf->attach_sender_callback_binary_transfered(this, &Sender::sender_callback_binary_transfered);
+	SENDER_INFO("[SEN] devka 8\n");
+	wait_ms(2);
+
 	_plus_nrf->attach_sender_callback_beacon_rx_finished(this, &Sender::beacon_rx_finished);
 	_plus_nrf->attach_sender_callback_ping_rx_finished(this, &Sender::ping_rx_finished);
+	SENDER_INFO("[SEN] devka 9\n");
+	wait_ms(2);
 #endif
 };
 
@@ -199,7 +234,7 @@ void Sender::run(void){
     
 
 
-	     _base_nrf->get_pckt()->_nrf905->data_ready();
+			_base_nrf->get_pckt()->data_ready();
     
 			Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
@@ -328,7 +363,9 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 
 			// Mam plny buffer? Dojde k preteceni bufferu. Zavolam callback do byzance, nejspis buffer overflow.
 			if(buff_size == MQTT_BUFFER_CAPACITY){
-				_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
+				if(_byzance_callback_overflow){
+					_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
+				}
 				_to_send_buffer->unlock();
 				return MQTT_BUFFER_ERROR;
 			}
@@ -1040,7 +1077,9 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 			// Zkontroluju topic name, nulovy je spatne.
 			if( msg.topic.size() == 0){
-				_byzance_callback_tx_failed.call(TX_ERR_MSG_INVALID, &msg);		// Zavolam soukromou formu callbacku s pointerem na msg.
+				if(_byzance_callback_tx_failed){
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_INVALID, &msg);		// Zavolam soukromou formu callbacku s pointerem na msg.
+				}
 				if(_to_send_buffer->pick_up_message(&msg)!= MQTT_BUFFER_OK){	// Vymazat zpravu z bufferu
 					_to_send_buffer->unlock();
 					SENDER_DEBUG("[SEN] buffer_processing: msg.topic.size()-MQTT_BUFFER_ERROR\n");
@@ -1087,7 +1126,9 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 			device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
 			// K validnimu Full ID si najdu Short ID.
 			if(DevList::get_short_id(&device_short_id, device_full_id.c_str()) != DEVLIST_OK){
-				_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				if(_byzance_callback_tx_failed){
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				}
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER_ERROR("[SEN] Device neni v DevListu, msg zahozena\n");
 				_to_send_buffer->unlock();
@@ -1098,7 +1139,9 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 			// Zkontroluju, jestli se mam s danym Device vubec bavit, tj. kdyz neni saved -> nebavim se s nim
 			if((DevList::is_saved(&device_saved, device_short_id) != DEVLIST_OK) || (device_saved == false)){
-				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_SAVED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				if(_byzance_callback_tx_failed){
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_SAVED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				}
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER_ERROR("[SEN] Device is_saved == false, msg zahozena\n");
 				_to_send_buffer->unlock();
@@ -1110,7 +1153,9 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 			// Zkontroluju, jaky ma device status -> bavim se jen s temi se stavem "STATE_ENUMERATED" (StateEnum_TypeDef)
 			if((DevList::get_state(&device_state, device_short_id) != DEVLIST_OK) ||
 					!((device_state == DEV_STATE_ENUMERATED) || (device_state == DEV_STATE_TIMEOUT))){
-				_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				if(_byzance_callback_tx_failed){
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				}
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER_ERROR("[SEN] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
 				_to_send_buffer->unlock();
@@ -1121,7 +1166,9 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 			// Pokud vycteni FULL ID hodilo chybu, nevim, kam zpravu poslat a zahodim ji.
 			if((DevList::get_itf(&msg_itf, device_full_id.c_str()) != DEVLIST_OK) || (msg_itf == ITF_ERROR)) {
-				_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				if(_byzance_callback_tx_failed){
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+				}
 				_to_send_buffer->pick_up_message(&msg);	// Vymazat zpravu z bufferu
 				SENDER_ERROR("[SEN] msg_itf == ITF_ERR, msg zahozena\n");
 				_to_send_buffer->unlock();
@@ -1188,7 +1235,9 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 #endif
 				default:
 					// Zprava, co nepatri ani na jeden ITF se zahodi (takova by vubec existovat nemela).
-					_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+					if(_byzance_callback_tx_failed){
+						_byzance_callback_tx_failed.call(TX_ERR_MSG_UNKNOWN_ITF, &msg);	// Zavolam soukromou formu callbacku s pointerem na msg.
+					}
 					_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 					SENDER_ERROR("[SEN] MSG with unknown interface -> delete msg\n");
 			}
@@ -1350,7 +1399,9 @@ MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t d
 
 		// Mam plny buffer? Dojde k preteceni bufferu. Zavolam callback do byzance, nejspis buffer overflow.
 		if(buff_size == MQTT_BUFFER_CAPACITY){
-			_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
+			if(_byzance_callback_overflow){
+				_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
+			}
 			_received_buffer->unlock();
 			return MQTT_BUFFER_ERROR;
 		}
@@ -1459,7 +1510,9 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 	add_rx_msg_helper(&msg, src_short_id);
 
 	// Zavolam callback do byzance
-	_byzance_callback_rx_finished.call(&msg);
+	if(_byzance_callback_rx_finished){
+		_byzance_callback_rx_finished.call(&msg);
+	}
 }
 
 
@@ -1471,14 +1524,18 @@ void Sender::sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int1
 	SENDER_DEBUG("[SEN] callback TX: 0x%02X, len=%dB\n", src_short_id, data_len);
 	add_rx_msg_convertor(data, &msg);
 
-	_byzance_callback_tx_finished.call(&msg);
+	if(_byzance_callback_tx_finished){
+		_byzance_callback_tx_finished.call(&msg);
+	}
 }
 
 
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_overflow(uint8_t type){
 	SENDER_TRACE("[SEN] Overflow - user\n");
-	_byzance_callback_overflow.call(type);
+	if(_byzance_callback_overflow){
+		_byzance_callback_overflow.call(type);
+	}
 }
 
 // Fce je volana z PLUS vrtvy, chyby ovlivnuji err cntr daneho device. Az nabyde cntr dane hodnoty, vola se err callback ze senderu.
@@ -1515,8 +1572,9 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_new_device_found(char* param){
 	SENDER_TRACE("[SEN]    >>> NEW DEVICE FOUND (%s).\n", param);
-
-	_byzance_callback_new_device_found.call(param);
+	if(_byzance_callback_new_device_found){
+		_byzance_callback_new_device_found.call(param);
+	}
 }
 
 // Fce je volana z PLUS vrtvy.
@@ -1540,8 +1598,9 @@ void Sender::sender_callback_connection_change(int16_t param){
 	_radio_man.new_beacon = false;	// Beacon jsem zpracoval.
 	_plus_nrf->set_enum_repeat_time(_plus_nrf->get_enum_repeat_time() - ID_REPEAT_PERIOD - 10);	// Upravim timeou o hodnotu ID_REPEAT_PERIOD, abych se dostal pod hranici v radio_control_manager (device kod)
 #endif
-
-	_byzance_callback_connection_change.call(param);
+	if(_byzance_callback_connection_change){
+		_byzance_callback_connection_change.call(param);
+	}
 }
 
 void Sender::sender_callback_binary_transfered(uint8_t value, uint32_t size){
@@ -1553,7 +1612,9 @@ void Sender::sender_callback_binary_transfered(uint8_t value, uint32_t size){
 	SENDER_DEBUG("max stack = %d\n", _thread_sender->max_stack());
 	SENDER_DEBUG("********************************************\n");
 
-	_byzance_callback_binary_transfered.call(value, size);
+	if(_byzance_callback_binary_transfered){
+		_byzance_callback_binary_transfered.call(value, size);
+	}
 }
 #endif
 

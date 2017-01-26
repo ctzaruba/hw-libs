@@ -134,6 +134,7 @@ void Byzance::init(){
 	 * KOMUNIKCNI PROTOCOL
 	 */
     ByzanceCore::_sender = new Sender(Byzance::_ext_mem, Byzance::_spi);
+    // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
     ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);

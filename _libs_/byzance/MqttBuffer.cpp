@@ -8,7 +8,7 @@
 #include "MqttBuffer.h"
 #include "ByzanceJson.h"
 
-#define ZAMECKY
+//#define ZAMECKY
 
 MqttBuffer::MqttBuffer(){
 #ifdef ZAMECKY

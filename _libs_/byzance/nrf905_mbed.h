@@ -100,17 +100,17 @@ public:
   void config_GetUpClkFreq(uint8_t *upClkFreq);
   void config_SetUpClkFreq(uint8_t upClkFreq);
 
-  void attach_DR_interrupt(void (*function)(NRF905_packet));
+ /* void attach_DR_interrupt(void (*function)(NRF905_packet));
   template<typename T>
   void attach_DR_interrupt(T *object, void (T::*member)(NRF905_packet)) {
 	  data_ready_function_pointer.attach(object, member);
-  }
+  }*/
 
-  void attach_data_rx_finished_callback(void (*function)(void));
+  void attach_DR_callback(void (*function)(void));
   template<typename T>
-  void attach_data_rx_finished_callback(T *object, void (T::*member)(void)) {
+  void attach_DR_callback(T *object, void (T::*member)(void)) {
 	  // ByzanceLogger::debug("[NRF905] attach_data_rx_finished_callback - dvou\n");
-	  data_rx_finished_callback.attach(object, member);
+	  _dr_callback.attach(object, member);
   }
 
 
@@ -149,8 +149,8 @@ private:
 
     NRF905_StatusTypeDef  NRF905_status = NRF905_SLEEP;
 
-    Callback<void(NRF905_packet)> data_ready_function_pointer;
-    Callback<void(void)> data_rx_finished_callback;
+    //Callback<void(NRF905_packet)> data_ready_function_pointer;
+    Callback<void(void)> _dr_callback;
     Callback<void(void)> address_match_function_pointer;
     Callback<void(void)> carrier_detect_function_pointer;
 

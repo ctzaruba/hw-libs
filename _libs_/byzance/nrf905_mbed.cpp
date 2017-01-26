@@ -964,8 +964,8 @@ void NRF905::dr_interrupt(void) {
 	if (NRF905_status == NRF905_RX) {
 		//ByzanceLogger::info("NRF set signal - %p\n", osThreadGetId());
 		//osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_RX);
-		if(data_rx_finished_callback){
-			data_rx_finished_callback.call();
+		if(_dr_callback){
+			_dr_callback.call();
 		}
 	}
 
@@ -1002,13 +1002,13 @@ void NRF905::cd_interrupt(void) {
  * @brief
  * @param
  * @retval None
- */
+ *//*
 void NRF905::attach_DR_interrupt(void (*function)(NRF905_packet)) {
 	data_ready_function_pointer.attach(function);
-}
+}*/
 
-void NRF905::attach_data_rx_finished_callback(void (*function)(void)) {
-	data_rx_finished_callback.attach(function);
+void NRF905::attach_DR_callback(void (*function)(void)) {
+	_dr_callback.attach(function);
 }
 
 /**

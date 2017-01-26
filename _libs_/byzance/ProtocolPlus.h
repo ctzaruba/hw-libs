@@ -775,7 +775,9 @@ public:
 						// Zaroven zavolam callback vyse, ptz se to nepovedlo.
 						if(plus_send_cntr > 1200){
 							PROT_PLUS_ERROR("[PLUS][%s] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_send_cntr);
-							_sender_callback_tx_failed.call(plus_send_tranfer->item.data, (uint16_t)plus_send_tranfer->item.bLen, plus_send_short_id);
+							if(_sender_callback_tx_failed){
+								_sender_callback_tx_failed.call(plus_send_tranfer->item.data, (uint16_t)plus_send_tranfer->item.bLen, plus_send_short_id);
+							}
 							plus_send_flag = false;
 							plus_state = PLUS_STATE_READY;
 							PROT_PLUS_TRACE("[PLUS][%s] >>> READY 2\n", print_itf());
@@ -967,7 +969,9 @@ public:
 	void plus_core_callback_overflow(void){
 		// Toto by se nemelo nikdy stat, ptz kazdy RxFinished callback data hnedka vyzvedne, zpracuje a vymaze flag.
 		PROT_PLUS_TRACE("[PLUS][%s] overflow: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n");
-		_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu (BASE/PLUS).
+		if(_sender_callback_overflow){
+			_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu (BASE/PLUS).
+		}
 	}
 
 
@@ -978,7 +982,9 @@ public:
 		PROT_PLUS_TRACE("[PLUS][%s] Rx finished\n", print_itf());;
 
 		TransferAllStructTypeDef * loc = (TransferAllStructTypeDef *)rx_data->data;
-		_sender_callback_rx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, rx_data->src_short_id);	// Zavolam callback nahoru.
+		if(_sender_callback_rx_finished){
+			_sender_callback_rx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, rx_data->src_short_id);	// Zavolam callback nahoru.
+		}
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 10\n", print_itf());
 	}
@@ -986,8 +992,9 @@ public:
 
 	void plus_user_callback_tx_finished(const PureTxDataStructTypeDef * tx_data){
 		PROT_PLUS_TRACE("[PLUS][%s] Tx finished\n", print_itf());
-
-		_sender_callback_tx_finished.call(((TransferAllStructTypeDef *)tx_data->data)->item.data, (uint16_t)((TransferAllStructTypeDef *)tx_data->data)->item.bLen, tx_data->dest_short_id);	// Zavolam callback nahoru
+		if(_sender_callback_tx_finished){
+			_sender_callback_tx_finished.call(((TransferAllStructTypeDef *)tx_data->data)->item.data, (uint16_t)((TransferAllStructTypeDef *)tx_data->data)->item.bLen, tx_data->dest_short_id);	// Zavolam callback nahoru
+		}
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 11\n", print_itf());
 	}
@@ -1008,7 +1015,9 @@ public:
 		// Bohuzel se mi to ani opakovane nepovedlo dorucit, nahlasim problem nahoru.
 		TransferAllStructTypeDef * loc = (TransferAllStructTypeDef *)tx_data->data;
 
-		_sender_callback_tx_failed.call(loc->item.data, loc->item.bLen, tx_data->dest_short_id);
+		if(_sender_callback_tx_failed){
+			_sender_callback_tx_failed.call(loc->item.data, loc->item.bLen, tx_data->dest_short_id);
+		}
 		plus_state = PLUS_STATE_READY;	// Uvolnim PLUS vrstvu k dalsimu prenosu.
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 12\n", print_itf());
 	}
@@ -1022,7 +1031,9 @@ public:
 	void plus_beacon_callback_tx_finished(void){
 		PROT_PLUS_BEACON_TRACE("[BEACON][%s] Tx Finished %s\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
-		_sender_callback_beacon_tx_finished.call();
+		if(_sender_callback_beacon_tx_finished){
+			_sender_callback_beacon_tx_finished.call();
+		}
 #endif
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 13\n", print_itf());
@@ -1032,7 +1043,9 @@ public:
 		PROT_PLUS_BEACON_TRACE("[BEACON][%s] Rx Finished\n", print_itf());
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		PROT_PLUS_BEACON_TRACE("[BEACON][%s] Pred volanim caalbacku\n", print_itf());
-		_sender_callback_beacon_rx_finished.call(var->item.address, var->item.index);
+		if(_sender_callback_beacon_rx_finished){
+			_sender_callback_beacon_rx_finished.call(var->item.address, var->item.index);
+		}
 #endif
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 14\n", print_itf());
@@ -1041,8 +1054,10 @@ public:
 	void plus_beacon_callback_tx_failed(void){
 		PROT_PLUS_BEACON_TRACE("[BEACON][%s] Tx failed\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
-		_sender_callback_beacon_tx_failed.call();
-#endif
+		if(_sender_callback_beacon_tx_failed){
+			_sender_callback_beacon_tx_failed.call();
+		}
+		#endif
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 15\n", print_itf());
 	}
@@ -1055,7 +1070,9 @@ public:
 	void plus_ping_callback_tx_finished(void){
 		PROT_PLUS_PING_TRACE("[PING][%s] Tx Finished\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
-		_sender_callback_ping_tx_finished.call();
+		if(_sender_callback_ping_tx_finished){
+			_sender_callback_ping_tx_finished.call();
+		}
 #endif
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 16\n", print_itf());
@@ -1065,7 +1082,9 @@ public:
 	void plus_ping_callback_rx_finished(ServiceStructTypeDef * var){
 		PROT_PLUS_PING_TRACE("[PING][%s] Rx Finished\n", print_itf());
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-		_sender_callback_ping_rx_finished.call(var->item.address, var->item.index);
+		if(_sender_callback_ping_rx_finished){
+			_sender_callback_ping_rx_finished.call(var->item.address, var->item.index);
+		}
 #endif
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 17\n", print_itf());
@@ -1531,7 +1550,9 @@ public:
 			DevList::unlock();
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 5\n", print_itf());
 
-			_sender_callback_new_device_found.call((char *)enum_data.full_id);
+			if(_sender_callback_new_device_found){
+				_sender_callback_new_device_found.call((char *)enum_data.full_id);
+			}
 			plus_state = PLUS_STATE_READY;
 			PROT_PLUS_TRACE("[PLUS][%s] >>> READY 23 A\n", print_itf());
 
@@ -1588,7 +1609,9 @@ public:
 
 #else
 		PROT_PLUS_ENUM_TRACE("[PLUS][%s] Pred callbackem\n", print_itf());
-		_sender_callback_enum_tx_failed.call();
+		if(_sender_callback_enum_tx_failed){
+			_sender_callback_enum_tx_failed.call();
+		}
 
 		// U Yody znamena nepovedena enumerace, ze ukoncim aktivitu vrstvy a cekam na dalsi udalosti.
 		plus_state = PLUS_STATE_READY;
@@ -1802,7 +1825,9 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM]xxxxxxxxxxxxxxxxxxxxxxxxx\n", print_itf());
 
 			_bus->get_base()->set_my_state(DEV_STATE_ENUMERATED);
-			_sender_callback_connection_change.call(_bus->get_base()->get_my_short_id());
+			if(_sender_callback_connection_change){
+				_sender_callback_connection_change.call(_bus->get_base()->get_my_short_id());
+			}
 			enum_state = ENUM_STATE_FINISHED;
 			plus_state = PLUS_STATE_READY;
 			PROT_PLUS_TRACE("[PLUS][%s] >>> READY 33\n", print_itf());
@@ -1999,9 +2024,9 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
-
-			_sender_callback_bin_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
-
+			if(_sender_callback_bin_transfered){
+				_sender_callback_bin_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
+			}
 			bin_state = BIN_STATE_NONE;
 			plus_state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
 			PROT_PLUS_TRACE("[PLUS][%s] >>> READY 35\n", print_itf());
@@ -2027,7 +2052,9 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 #if defined(TARGET_BYZANCE_YODAG2)
 	void binary_transfer_tx_failed(void){
 		PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Selhani prenos binarky na Yodovi.\n", print_itf());
-		_sender_callback_bin_failed.call(bin_len, bin_send_short_id, bin_type);
+		if(_sender_callback_bin_failed){
+			_sender_callback_bin_failed.call(bin_len, bin_send_short_id, bin_type);
+		}
 
 		bin_state = BIN_STATE_NONE;
 		plus_state = PLUS_STATE_READY;

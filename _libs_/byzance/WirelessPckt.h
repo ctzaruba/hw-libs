@@ -80,8 +80,8 @@ protected:
 	ProtocolTimeout 			*_timeout;
 	ProtocolBasePcktBuff 		*_pckt_buffer;
 	DeviceStateStructTypeDef 	*_my_id;
-	Callback<void(void)> 		data_rx_finished_callback;
-	void 						data_ready(void);
+	Callback<void(void)> 		_dr_callback;
+
 
 
 public:
@@ -93,12 +93,15 @@ public:
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 
-	void 						data_rx_finished(void);
+	//void 						data_rx_finished(void);
+	void 						data_ready(void);
+	void dr_callback(void);
 
-	void attach_data_rx_finished_callback(void (*function)(void));
+
+	void attach_dr_callback(void (*function)(void));
 	template<typename T>
-	void attach_data_rx_finished_callback(T *object, void (T::*member)(void)) {
-		data_rx_finished_callback.attach(object, member);
+	void attach_dr_callback(T *object, void (T::*member)(void)) {
+		_dr_callback.attach(object, member);
 	}
 
 };

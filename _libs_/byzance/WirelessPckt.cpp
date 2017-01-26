@@ -27,8 +27,8 @@ class Sender;
  */
 WirelessPckt::WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd) {
 	_nrf905 = new NRF905(byz_spi, csn, ce, pwr, txe, dr, am, cd);
-	_nrf905->attach_DR_interrupt(this, &WirelessPckt::data_ready);
-	_nrf905->attach_data_rx_finished_callback(this, &WirelessPckt::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+	_nrf905->attach_DR_callback(this, &WirelessPckt::dr_callback);
+	//_nrf905->attach_data_rx_finished_callback(this, &WirelessPckt::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 
 	_timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
     _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
@@ -87,12 +87,13 @@ ProtocolTimeout * WirelessPckt::get_timeout(void){
  * @param p		Struktura s prijatym pcketem.
  */
 void WirelessPckt::data_ready(void) {
+
+	NRF905_packet p;
+
+	// Vyzvednu data fyzicky z NRF cipu.
+	_nrf905->rx_packet(p.data, &p.len);
   
-  NRF905_packet p;
-  
-  _nrf905->rx_packet(p.data, &p.len);  
-  
-	// Prichozi data si ulozim do pracovniho pcktu.
+	// Prichozi data si preulozim do pracovniho pcktu.
 	memcpy((uint8_t *) _pckt_working->get_pckt()->all, (const uint8_t *) p.data, PCKT_SIZE_ALL);
 
 	// Packet si ulozim.
@@ -102,13 +103,26 @@ void WirelessPckt::data_ready(void) {
 	_timeout->save_last_received_time();
 	_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
 }
-        
+
+     /*
 void WirelessPckt::data_rx_finished(void){
-	data_rx_finished_callback.call();
+	if(data_rx_finished_callback){
+		dr_callback.call();
+	}
+}*/
+
+
+void WirelessPckt::dr_callback(void){
+	if(_dr_callback){
+		_dr_callback.call();
+	}
 }
 
-void WirelessPckt::attach_data_rx_finished_callback(void (*function)(void)) {
-	data_rx_finished_callback.attach(function);
+/**
+ * callback nahoru do senderu pro nastaveni flagu rtos
+ */
+void WirelessPckt::attach_dr_callback(void (*function)(void)) {
+	_dr_callback.attach(function);
 }
 
 #endif
