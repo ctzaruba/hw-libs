@@ -42,8 +42,7 @@ void Byzance::init() {
 	ByzanceLogger::info("DEVICE 12B FULL ID\t= %s\n", ByzanceCore::_fullID);
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	// Init spolecneho SPI.
-	Byzance::_spi = new ByzanceSpi(PB_15, PB_14, PB_13);
+	Byzance::_spi = new ByzanceSpi(PB_15, PB_14, PB_13);// Init spolecneho SPI.
 #else
 	Byzance::_spi = NULL;
 #endif
@@ -58,11 +57,6 @@ void Byzance::init() {
 	 * Init workeru
 	 */
 	worker = ByzanceWorker::init(Byzance::_int_mem, ByzanceCore::_sender);
-
-
-	// pri 6kB a 7kBse device zabijel, update: i na 5kB to padne
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 3000);
-	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 }
 
 
@@ -71,16 +65,14 @@ void Byzance::init() {
  * TODO: přidat dokumentaci :)
  */
 Byzance_Err_TypeDef Byzance::connect() {
-
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	BYZANCE_DEVICE_DEBUG("BUSKITG2 connect start.\n");
 #elif defined(TARGET_BYZANCE_WRLSKITG2)
 	BYZANCE_DEVICE_DEBUG("WRLSKITG2 connect start.\n");
 #endif
 
-	/*
-	 * KOMUNIKACNI PROTOCOL
-	 */
+
+	// INIT KOMUNIKACNIHO PROTOKOLU
 	ByzanceCore::_sender = new Sender(NULL, Byzance::_spi);
 	ByzanceCore::_sender->attach_int_mem(Byzance::_int_mem);
 
@@ -95,12 +87,15 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceCore::_sender->init();
 
 
-	return BYZANCE_OK;
+	// INIT BYZANCE THREADU (Byzance thread pristupuje k objektum Senderu, Sender musi vzkniknout drive)
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 3000);
+	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
 
+	return BYZANCE_OK;
 }
 
-Byzance_Err_TypeDef Byzance::disconnect(){
 
+Byzance_Err_TypeDef Byzance::disconnect(){
 	return BYZANCE_OK;
 }
 
@@ -127,7 +122,7 @@ void Byzance::thread_byzance() {
 			// Vynda se zprava z Viktoroveho protokolu, posle se workeru a on uz odpovi uvnitr
 			// Postupne vyndavani dat prenesenych protokolem z Yody do Device.
 			// Muze se stat, ze nevyctu vsechny msg (MQTT_BUFFER_OK) najednou, ptz buffer bude busy. Pak to vyctu v dalsim behu.
-		cntr = 0;
+			cntr = 0;
 			do{
 				buffer_filled = 0;
 				//if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
