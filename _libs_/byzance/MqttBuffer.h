@@ -107,9 +107,6 @@ class MqttBuffer{
 
 		// interni vektor, do ktereho se ukladaji vsechna data
 		list<message_struct>	_msg_list;
-
-		// zamecek tridy
-		bool					_locked;
 		Mutex _mutex;
     
 };
