@@ -40,6 +40,8 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 		nrf_csn(csn), nrf_ce(ce), nrf_pwr(pwr), nrf_txe(txe), nrf_dr(dr), nrf_am(
 				am), nrf_cd(cd) {
 
+	WIRELESS_TRACE("konstruktor: zacatek\n");
+
 	uint8_t buff[32];
 	uint32_t len = 0;
 
@@ -63,18 +65,17 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 	wait_ms(3);
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci dr_interrupt
-	nrf_dr.rise(callback(this, &NRF905::dr_interrupt)); // attach the address of the flip function to the rising edge
+	nrf_dr.rise(callback(this, &NRF905::dr_interrupt));
+	nrf_dr.fall(callback(this, &NRF905::dr_fall));
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci am_interrupt
-	// pouze v případě, že pin 'am' je v konstruktoru specifikovaný (není not connected)
 	if (am != NC) {
-		nrf_am.rise(callback(this, &NRF905::am_interrupt)); // attach the address of the flip function to the rising edge
+		nrf_am.rise(callback(this, &NRF905::am_interrupt));
 	}
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci cd_interrupt
-	// pouze v případě, že pin 'cd' je v konstruktoru specifikovaný (není not connected)
 	if (cd != NC) {
-		nrf_cd.rise(callback(this, &NRF905::cd_interrupt)); // attach the address of the flip function to the rising edge
+		nrf_cd.rise(callback(this, &NRF905::cd_interrupt));
 	}
 
 	// defaultně je čip v příjmu
@@ -84,11 +85,14 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 	// todo: asi to tu není potřeba, ale kdo ví
 	rx_packet(buff, &len);
 
+	WIRELESS_TRACE("konstruktor: probehl\n");
+
 }
 
-
-
+// todo dokumentace
 uint8_t NRF905::read_status(void){
+
+	WIRELESS_TRACE("read_status: zacatek\n");
 
 	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
@@ -97,6 +101,8 @@ uint8_t NRF905::read_status(void){
 
 	nrf_csn = 1;
 	nrf_spi->_mutex.unlock();
+
+	WIRELESS_TRACE("read_status: konec\n");
 
 	return pom;
 }
@@ -107,6 +113,9 @@ uint8_t NRF905::read_status(void){
  * @retval None
  */
 void NRF905::read_config(uint8_t *conf_buf) {
+
+	WIRELESS_TRACE("read_config: zacatek\n");
+
 	NRF905_Cmd_TypeDef cmd = NRF905_RC;
 
 	nrf_spi->_mutex.lock(osWaitForever);
@@ -119,6 +128,8 @@ void NRF905::read_config(uint8_t *conf_buf) {
 
 	nrf_csn = 1;
 	nrf_spi->_mutex.unlock();
+
+	WIRELESS_TRACE("read_config: konec\n");
 }
 
 /**
@@ -127,8 +138,12 @@ void NRF905::read_config(uint8_t *conf_buf) {
  * @retval None
  */
 void NRF905::write_config(uint8_t *conf_buf) {
+
+	WIRELESS_TRACE("write_config: zacatek\n");
+
 	NRF905_Cmd_TypeDef cmd = NRF905_WC;
 
+	// todo: wait forever je prasečina
 	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
@@ -139,6 +154,8 @@ void NRF905::write_config(uint8_t *conf_buf) {
 
 	nrf_csn = 1;
 	nrf_spi->_mutex.unlock();
+
+	WIRELESS_TRACE("write_config: konec\n");
 }
 
 /**
@@ -148,8 +165,11 @@ void NRF905::write_config(uint8_t *conf_buf) {
  */
 void NRF905::write_default_config(void) {
 
+	WIRELESS_TRACE("write_default_config: zacatek\n");
+
 #if defined(TARGET_BYZANCE_YODAG2)
-	const uint8_t default_config[10] = { 0x6C,					// channel
+	const uint8_t default_config[10] = {
+			0x6C,					// channel
 			0x0C,					// paPwr +10 dBm
 			0x44,					// TxAfw+RxAfw = 4
 			0x20, 0x20,				// TxPw + RxPw = 32
@@ -181,6 +201,8 @@ void NRF905::write_default_config(void) {
 
 	nrf_csn = 1;
 	nrf_spi->_mutex.unlock();
+
+	WIRELESS_TRACE("write_default_config: konec\n");
 }
 
 /**
@@ -189,13 +211,22 @@ void NRF905::write_default_config(void) {
  * @retval None
  */
 void NRF905::set_tx(void) {
+
+	WIRELESS_TRACE("set_tx; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
 	if (NRF905_status != NRF905_TX) {
+		WIRELESS_TRACE("set_tx: prepinam do TX\n");
+
 		NRF905_status = NRF905_TX;
 		nrf_txe = 1;
 		nrf_ce = 0;
 		// delay for mode change(>=650us)
 		wait_us(650);
+	} else {
+		WIRELESS_TRACE("set_tx: uz jsem v TX, nedelam nic\n");
 	}
+
+	WIRELESS_TRACE("set_tx; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
 }
 
 /**
@@ -204,13 +235,21 @@ void NRF905::set_tx(void) {
  * @retval None
  */
 void NRF905::set_rx(void) {
+
+	WIRELESS_TRACE("set_rx; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
 	if (NRF905_status != NRF905_RX) {
+		WIRELESS_TRACE("set_rx: prepinam do RX\n");
 		NRF905_status = NRF905_RX;
 		nrf_txe = 0;
 		nrf_ce = 1;
 		// delay for mode change(>=650us)
 		wait_us(650);
+	} else {
+		WIRELESS_TRACE("set_tx: uz jsem v RX, nedelam nic\n");
 	}
+
+	WIRELESS_TRACE("set_rx; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
 }
 
 /**
@@ -221,9 +260,13 @@ void NRF905::set_rx(void) {
  * @retval
  */
 uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
+
+	WIRELESS_TRACE("tx_packet: zacatek, len = %d, addr=0x%08X\n", len, addr);
+
 	NRF905_Cmd_TypeDef cmd;
 	uint8_t i;
 
+	// TODO: wait forever je prasečina
 	nrf_spi->_mutex.lock(osWaitForever);
 
 	// přepne do režimu TX
@@ -231,9 +274,30 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 	// přepnutí trvá 650 mikrosekund
 	set_tx();
 
-	// pošle čipu příkaz o tom, že se bude odesílat packet
-	cmd = NRF905_WTP;
 
+	// zapíše do čipu adresu, kam se bude packet posílat
+	// A write operation always starts at byte 0.
+	cmd = NRF905_WTA; // write tx address
+	nrf_csn = 0;
+	nrf_spi->write(cmd);
+
+	uint8_t pole_adresy[4];
+	pole_adresy[3] = ((uint8_t) (addr >> 24)) & 0xFF;
+	pole_adresy[2] = ((uint8_t) (addr >> 16)) & 0xFF;
+	pole_adresy[1] = ((uint8_t) (addr >>  8)) & 0xFF;
+	pole_adresy[0] = ((uint8_t) (addr >>  0)) & 0xFF;
+
+	for (int k = 0; k < 4; k++) {
+		nrf_spi->write(pole_adresy[k]);
+	}
+
+	nrf_csn = 1;
+
+	// tu musí být nějaký wait, aby SS stihl skočit do HIGH a zase do LOW
+	wait_us(10);
+
+	// pošle čipu příkaz o tom, že se bude odesílat packet
+	cmd = NRF905_WTP; // write tx packet
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
@@ -247,26 +311,6 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 	}
 
 	nrf_csn = 1;
-
-	// tu musí být nějaký wait, aby SS stihl skočit do HIGH a zase do LOW
-	wait_us(10);
-
-	// zapíše do čipu adresu, kam se bude packet posílat
-	// A write operation always starts at byte 0.
-	cmd = NRF905_WTA;
-	nrf_csn = 0;
-	nrf_spi->write(cmd);
-
-	uint8_t pole_adresy[4];
-	pole_adresy[3] = ((uint8_t) (addr >> 24)) & 0xFF;
-	pole_adresy[2] = ((uint8_t) (addr >> 16)) & 0xFF;
-	pole_adresy[1] = ((uint8_t) (addr >>  8)) & 0xFF;
-	pole_adresy[0] = ((uint8_t) (addr >>  0)) & 0xFF;
-	for (int k = 0; k < 4; k++) {
-		nrf_spi->write(pole_adresy[k]);
-	}
-	nrf_csn = 1;
-
 
 	// Set TRX_CE high, start Tx data transmission, CE pulse
 	nrf_txe = 1;
@@ -295,8 +339,11 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 		NRF905_sent = 1;
 	}*/
 
-	set_rx();
+	//set_rx();
 	nrf_spi->_mutex.unlock();
+
+	WIRELESS_TRACE("tx_packet: konec\n");
+
 	return 0;
 }
 
@@ -308,10 +355,14 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
  * @retval None
  */
 uint8_t NRF905::rx_packet(uint8_t *buff, uint32_t *len) {
+
+	WIRELESS_TRACE("rx_packet: zacatek\n");
+
 	NRF905_Cmd_TypeDef cmd;
 	uint8_t i = 0;
 	uint32_t msglen = 0;
 
+	// todo: waitForever je prasečina
 	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_ce = 0;
 	nrf_csn = 0;
@@ -320,6 +371,7 @@ uint8_t NRF905::rx_packet(uint8_t *buff, uint32_t *len) {
 	cmd = NRF905_RRP;
 	nrf_spi->write(cmd);
 
+	WIRELESS_TRACE("rx_packet: zacinam cist data\n");
 	// vyclockava data ven, dokud pin DataReady nespadne do nuly, maximalne vsak 32 znaku
 	for (i = 0; i < 32; i++) {
 		buff[i] = nrf_spi->write(0x00);
@@ -328,12 +380,16 @@ uint8_t NRF905::rx_packet(uint8_t *buff, uint32_t *len) {
 			break;
 		}
 	}
+	WIRELESS_TRACE("rx_packet: precetl jsem data\n");
 
 	*len = msglen;
 
 	nrf_csn = 1;
 	nrf_ce = 1;
 	nrf_spi->_mutex.unlock();
+
+	WIRELESS_TRACE("rx_packet: konec\n");
+
 	return 0;
 
 }
@@ -361,6 +417,11 @@ void NRF905::config_GetChNo(uint16_t *chno) {
  * @retval None
  */
 void NRF905::config_SetChNo(uint16_t chno) {
+
+	// TODO: channel number by se měl zapisovat asi specialnim prikazem CC
+	// odstavec SPI Instruction Set v datasheetu
+	// https://www.sparkfun.com/datasheets/IC/nRF905_rev1_1.pdf
+
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
@@ -716,7 +777,7 @@ void NRF905::config_GetRxAddress(uint32_t *rxAddress) {
  */
 void NRF905::config_SetRxAddress(uint32_t rxAddress) {
 	uint8_t tmpconf[32];
-	uint8_t tmp = 0;
+	//uint8_t tmp = 0;
 	uint32_t len;
 
 	// uloží si do pomocné proměnné adresu pro příjem, aby se s ní dalo pracovat jinde
@@ -733,6 +794,7 @@ void NRF905::config_SetRxAddress(uint32_t rxAddress) {
 	// zapise konfiguraci fyzicky do chipu
 	write_config(tmpconf);
 
+	// todo: tohle možná zahodit
 	// Bez vycteni paylodu - bez ohledu na to, ze tam nic neni - to kasle na zmenu adresu a neprijme to nic.
 	rx_packet(tmpconf, &len);
 }
@@ -931,28 +993,8 @@ void NRF905::config_SetUpClkFreq(uint8_t upClkFreq) {
 	write_config(tmpconf);
 }
 
-
-
-/**
- * Vyzvedne datovy packet z bezdratoveho cipu. Fce je volana obsluhujicim vlaknem na zaklade signalu.
- * U nas v RTOS neni bezpecne volat osbluhu SPI v ISR.
- */
 /*
-void NRF905::process_isr(void){
-	//ByzanceLogger::info("process_isr - %p\n", osThreadGetId());
-	NRF905_packet p;
-	uint32_t len = 32;
-	p.len = len;
-
-	rx_packet((uint8_t*) p.data, &len);
-
-	//data_ready_function_pointer.call(p);
-}
-
-
-
-/**
- * Zpracuje interrpit od data redy bezdratoveho cipu a generuje signal pro obsluhujici thread.
+ * Zpracuje interrupt
  * Sahat primo na SPI v ISR v multithread prostredi je nevalidni.
  *
  * @brief
@@ -960,10 +1002,12 @@ void NRF905::process_isr(void){
  * @retval	None
  */
 void NRF905::dr_interrupt(void) {
+
+	WIRELESS_TRACE("dr_interrupt; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
 	 // pokud je čip v režimu příjmu, zavolá se při Data Ready interruptu připojený callback
 	if (NRF905_status == NRF905_RX) {
-		//ByzanceLogger::info("NRF set signal - %p\n", osThreadGetId());
-		//osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_RX);
+		WIRELESS_TRACE("dr_interrupt: mode RX\n");
 		if(_dr_callback){
 			_dr_callback.call();
 		}
@@ -971,8 +1015,20 @@ void NRF905::dr_interrupt(void) {
 
 	// pokud je čip v režimu vysílání, čeká se na Data Ready interrupt - terpve potom jsou data odeslána
 	else if (NRF905_status == NRF905_TX) {
+		WIRELESS_TRACE("dr_interrupt: mode TX\n");
 		NRF905_sent = 1;
-		//osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_TX);
+	} else {
+		WIRELESS_ERROR("dr_interrupt: error\n");
+	}
+}
+
+void NRF905::dr_fall(void) {
+	WIRELESS_TRACE("dr_fall; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
+	if(NRF905_status == NRF905_RX){
+		WIRELESS_TRACE("dr_fall: mode RX\n");
+	} else if (NRF905_status == NRF905_TX){
+		WIRELESS_TRACE("dr_fall: mode TX\n");
 	}
 }
 
@@ -982,6 +1038,14 @@ void NRF905::dr_interrupt(void) {
  * @retval	None
  */
 void NRF905::am_interrupt(void) {
+	WIRELESS_TRACE("am_interrupt; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
+	if(NRF905_status == NRF905_RX){
+		WIRELESS_TRACE("am_interrupt: mode RX\n");
+	} else if (NRF905_status == NRF905_TX){
+		WIRELESS_TRACE("am_interrupt: mode TX\n");
+	}
+
 	if (address_match_function_pointer) {
 		address_match_function_pointer.call();
 	}
@@ -993,21 +1057,14 @@ void NRF905::am_interrupt(void) {
  * @retval	None
  */
 void NRF905::cd_interrupt(void) {
+	WIRELESS_TRACE("cd_interrupt\n");
 	if(carrier_detect_function_pointer){
 		carrier_detect_function_pointer.call();
 	}
 }
 
-/**
- * @brief
- * @param
- * @retval None
- *//*
-void NRF905::attach_DR_interrupt(void (*function)(NRF905_packet)) {
-	data_ready_function_pointer.attach(function);
-}*/
-
 void NRF905::attach_DR_callback(void (*function)(void)) {
+	WIRELESS_TRACE("attaching DR interrupt\n");
 	_dr_callback.attach(function);
 }
 
@@ -1016,17 +1073,8 @@ void NRF905::attach_DR_callback(void (*function)(void)) {
  * @param
  * @retval None
  */
-/*template<typename T>
- void NRF905::attach_DR_interrupt(T *object, void (T::*member)(NRF905_packet)) {
- data_ready_function_pointer.attach(object, member);
- }*/
-
-/**
- * @brief
- * @param
- * @retval None
- */
 void NRF905::attach_AM_interrupt(void (*function)(void)) {
+	WIRELESS_TRACE("attaching AM interrupt\n");
 	address_match_function_pointer.attach(function);
 }
 
@@ -1035,28 +1083,9 @@ void NRF905::attach_AM_interrupt(void (*function)(void)) {
  * @param
  * @retval None
  */
-/*template<typename T>
- void NRF905::attach_AM_interrupt(T *object, void (T::*member)(void)) {
- address_match_function_pointer.attach(object, member);
- }*/
-
-/**
- * @brief
- * @param
- * @retval None
- */
 void NRF905::attach_CD_interrupt(void (*function)(void)) {
+	WIRELESS_TRACE("attaching CD interrupt\n");
 	carrier_detect_function_pointer.attach(function);
 }
-
-/**
- * @brief
- * @param
- * @retval None
- */
-/*template<typename T>
- void NRF905::attach_CD_interrupt(T *object, void (T::*member)(void)) {
- carrier_detect_function_pointer.attach(object, member);
- }*/
 
 #endif

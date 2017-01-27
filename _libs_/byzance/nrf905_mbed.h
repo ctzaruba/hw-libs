@@ -5,7 +5,58 @@
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 
 #include "mbed.h"
+#include "byzance_debug.h"
 #include "ByzanceSpi.h"
+
+#ifndef WIRELESS_DEBUGGING
+#define WIRELESS_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
+#endif
+
+#if WIRELESS_DEBUGGING
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define WIRELESS_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define WIRELESS_LOG(...);			{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define WIRELESS_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define WIRELESS_ERROR(...);		{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define WIRELESS_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define WIRELESS_WARNING(...);		{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define WIRELESS_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define WIRELESS_INFO(...);			{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define WIRELESS_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define WIRELESS_DEBUG(...);		{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define WIRELESS_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define WIRELESS_TRACE(...);		{}
+	#endif
+
+#else
+	#define WIRELESS_LOG(...);				{}
+	#define WIRELESS_ERROR(...);			{}
+	#define WIRELESS_WARNING(...);			{}
+	#define WIRELESS_INFO(...);				{}
+	#define WIRELESS_DEBUG(...);			{}
+	#define WIRELESS_TRACE(...);			{}
+#endif
 
 typedef enum
 {
@@ -16,13 +67,17 @@ typedef enum
 
 typedef enum
 {
-	NRF905_WC		= 0x00,
-	NRF905_RC		= 0x10,
-	NRF905_WTP		= 0x20,
-	NRF905_RTP		= 0x21,
-	NRF905_WTA		= 0x22,
-	NRF905_RTA		= 0x23,
-	NRF905_RRP		= 0x24
+	NRF905_WC		= 0x00, // write configuration register
+	NRF905_RC		= 0x10, // read configuration register
+
+	NRF905_WTP		= 0x20, // write tx payload
+	NRF905_RTP		= 0x21,	// read tx payload
+
+	NRF905_WTA		= 0x22, // write tx address
+	NRF905_RTA		= 0x23, // read tx address
+
+	NRF905_RRP		= 0x24	// read rx payload
+	// todo: channel config
 } NRF905_Cmd_TypeDef;
 
 struct NRF905_packet {
@@ -100,16 +155,9 @@ public:
   void config_GetUpClkFreq(uint8_t *upClkFreq);
   void config_SetUpClkFreq(uint8_t upClkFreq);
 
- /* void attach_DR_interrupt(void (*function)(NRF905_packet));
-  template<typename T>
-  void attach_DR_interrupt(T *object, void (T::*member)(NRF905_packet)) {
-	  data_ready_function_pointer.attach(object, member);
-  }*/
-
   void attach_DR_callback(void (*function)(void));
   template<typename T>
   void attach_DR_callback(T *object, void (T::*member)(void)) {
-	  // ByzanceLogger::debug("[NRF905] attach_data_rx_finished_callback - dvou\n");
 	  _dr_callback.attach(object, member);
   }
 
@@ -126,7 +174,7 @@ public:
 	  carrier_detect_function_pointer.attach(object, member);
   }
 
-  void 		process_isr(void);
+  //void 		process_isr(void);
   uint8_t 	read_status(void);
 
 
@@ -149,7 +197,6 @@ private:
 
     NRF905_StatusTypeDef  NRF905_status = NRF905_SLEEP;
 
-    //Callback<void(NRF905_packet)> data_ready_function_pointer;
     Callback<void(void)> _dr_callback;
     Callback<void(void)> address_match_function_pointer;
     Callback<void(void)> carrier_detect_function_pointer;
@@ -157,6 +204,8 @@ private:
     void dr_interrupt(void);
     void am_interrupt(void);
     void cd_interrupt(void);
+
+    void dr_fall(void);
 
 
 };
