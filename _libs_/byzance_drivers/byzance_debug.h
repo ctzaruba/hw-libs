@@ -91,7 +91,7 @@
 /*
  * Všechno, co ve Workerovi spadne do topicu Commands
  */
-#define TOPIC_COMMANDS_DEBUGGING  			OFF
+#define TOPIC_COMMANDS_DEBUGGING  			ON
 #define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
@@ -109,6 +109,8 @@
 
 
 
+
+
 /*
  * MQTT buffer třída
  */
@@ -120,9 +122,6 @@
  */
 #define JSON_DEBUGGING  					OFF
 #define JSON_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
-
-
-
 
 /*
  * Obecne veci senderu.
@@ -186,7 +185,7 @@
 /*
  * Specificke veci plus vrstvy: binarka.
  */
-#define PROT_PLUS_BIN_DEBUGGING				ON
+#define PROT_PLUS_BIN_DEBUGGING				OFF
 #define PROT_PLUS_BIN_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 
