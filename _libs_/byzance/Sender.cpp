@@ -27,7 +27,8 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);
 
 	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
-
+	//_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+	//_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
 
 	_msg_id_list = new MessageIdBuffer();		// Konstrukc eobjektu pro kontrolu vyresenych MessageId v JSONech.
 
@@ -63,7 +64,9 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, NC, NC, &_my_id);	// WRLSKIT - PA_1
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
-	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);						// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
+	_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+	_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
 #endif
 
 
@@ -494,7 +497,10 @@ int16_t Sender::get_my_short_id(void){
 
 			// Kdyz jsem pred enuemraci, nemenim stav na disconnected.
 			if(_my_id.state != DEV_STATE_UNKNOWN){
+				SENDER_PING_TRACE("[SEN][PING] set DEV_STATE_LOST\n");
 				_my_id.state = DEV_STATE_LOST;	// Ztratil jsem spojeni, aktualizuju svuj stav.
+			}else{
+				SENDER_PING_TRACE("[SEN][PING] device state unchanged\n");
 			}
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
