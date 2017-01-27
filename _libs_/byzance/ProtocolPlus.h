@@ -1325,6 +1325,7 @@ public:
 		StateEnum_TypeDef 			dev_state;
 		EnumerationStructTypeDef	temp_enum_pckt;
 		int16_t 					dest_short_id;
+		ItfEnum_TypeDef 			itf;
 		//ENUM_PCKT_TYPE				type;
 
 		PROT_PLUS_ENUM_TRACE("[PLUS][%s] Enum force\n", print_itf());
@@ -1360,13 +1361,23 @@ public:
 			if (DevList::get_short_id_at_index(&dest_short_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] short id se NEPODARILo zjistit!\n\n", print_itf());
 				plus_state = PLUS_STATE_READY;
-				PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 46\n", print_itf());
+				PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 46 A\n", print_itf());
 				DevList::unlock();
-				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 1\n", print_itf());
+				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 1 A\n", print_itf());
 				return 5;
 			}
 
-			if (dest_short_id == SHORT_ID_DEV_DEF){
+
+			if (DevList::get_itf_at_index(&itf, device_index) != DEVLIST_OK){
+				PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] interface se NEPODARILo zjistit!\n\n", print_itf());
+				plus_state = PLUS_STATE_READY;
+				PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 46 B\n", print_itf());
+				DevList::unlock();
+				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 1 B\n", print_itf());
+				return 5;
+			}
+
+			if ((dest_short_id == SHORT_ID_DEV_DEF) || ((itf != ITF_NRF) && (itf != ITF_RS485))){
 				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_DEF;
 				dest_short_id = SHORT_ID_BROADCAST;	//SHORT_ID_DEV_DEF;
 				need_ack = false;
