@@ -512,8 +512,8 @@ protected:
 		ItfEnum_TypeDef 							_bin_last_interface;
 		bool										_bin_failed;				// byl vyvolan callback se selhanim prenosu binarky.
 		int16_t										_bin_short_id;
-		MqttBuffer									* _to_send_buffer;			// Poslat zpravu pres protokol
-		MqttBuffer									* _received_buffer;			// Zprava prijata pres protokol.
+		MqttBuffer									* _to_send_buffer = NULL;			// Poslat zpravu pres protokol
+		MqttBuffer									* _received_buffer = NULL;			// Zprava prijata pres protokol.
 
 
 		Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;

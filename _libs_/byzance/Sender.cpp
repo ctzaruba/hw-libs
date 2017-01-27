@@ -6,12 +6,10 @@ Thread *Sender::_thread_sender;
 
 
 Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
-	_to_send_buffer = new MqttBuffer();
-	_received_buffer = new MqttBuffer();
-
+	_to_send_buffer = new MqttBuffer();		// Inicializace bufferu na data odesilana Senderem pryc.
+	_received_buffer = new MqttBuffer();	// Inicializace bufferu na prijimana data.
 	_sender_timer.start();					// Pustim si Timer pro tuto vrstvu.
 
-	SENDER_INFO("[SEN] devka 1\n");
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_my_id.my_short_id = SHORT_ID_YODA;
@@ -24,34 +22,21 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_base_rs485 = new SerialProtocol(Y05, Y04, 115200, Y03, &_my_id);	// Y3 = dir yoda + exp. board
 	_plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 
-  /*
-  CSN - Y15 
-  CE  - Y11 
-  PWR - Y19 
-  TXE - Y08 
-  DR  - Y10
-  AM  - NC
-  CD  - NC 
-  */
+	// CSN - Y15, CE  - Y11, PWR - Y19, TXE - Y08, DR  - Y10, AM  - NC, CD  - NC
 	_base_nrf =  new WirelessProtocol(byz_spi, Y15, Y11, Y19, Y08, Y10, NC, NC, &_my_id);
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);
 
 	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 
 
-
-	_msg_id_list = new MessageIdBuffer();
+	_msg_id_list = new MessageIdBuffer();		// Konstrukc eobjektu pro kontrolu vyresenych MessageId v JSONech.
 
 	_plus_rs485->attach_ext_mem(ext_mem);
 	_plus_nrf->attach_ext_mem(ext_mem);
 
 	_dev_man.state = DEV_MAN_POWER_UP;
-
 	_radio_man.state = RADIO_MAN_POWER_UP;
 #endif
-	SENDER_INFO("[SEN] devka 2\n");
-
-
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
@@ -64,45 +49,21 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
     _base_rs485 = new SerialProtocol(PA_2, PA_3, 115200, PA_1, &_my_id);	// Pozor, ze BUS_DIR (PA_1) a BUS_DE (PB_7) jsou spojene na buskitu.
     _plus_rs485 = new ProtocolPlus<SerialProtocol>(_base_rs485, ITF_RS485);
 #endif
-    SENDER_INFO("[SEN] devka 2A\n");
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	SENDER_INFO("[SEN] devka 2B\n");
-	wait_ms(20);
-
-
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
-	wait_ms(20);
-
 	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
-
-	SENDER_INFO("[SEN] devka 2C\n");
-	//wait_ms(20);
-	wait_ms(20);
-
-
 	_my_id.state = DEV_STATE_UNKNOWN;
 	_my_id.yoda_hash = 0;
-	SENDER_INFO("[SEN] devka 2D\n");
-	wait_ms(20);
 	BYZANCE_UNUSED_ARG(ext_mem);
 
 	// 16 MHz XTAL / 4 -> 4 MHz clock
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
 	wait_ms(100);
-	SENDER_INFO("[SEN] devka 3\n");
-	wait_ms(20);
 
 	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, NC, NC, &_my_id);	// WRLSKIT - PA_1
-	SENDER_INFO("[SEN] devka 4\n");
-	wait_ms(20);
-
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
-	SENDER_INFO("[SEN] devka 5\n");
-	wait_ms(20);
 	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
-	SENDER_INFO("[SEN] devka 6\n");
-	wait_ms(20);
 #endif
 
 
@@ -119,8 +80,6 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_plus_nrf->attach_sender_callback_tx_finished(this, &Sender::sender_callback_tx_finished);
 	_plus_nrf->attach_sender_callback_overflow(this, &Sender::sender_callback_overflow);
 	_plus_nrf->attach_sender_callback_tx_failed(this, &Sender::sender_callback_tx_failed);
-	SENDER_INFO("[SEN] devka 7\n");
-	wait_ms(2);
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -144,13 +103,8 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	_plus_nrf->attach_sender_callback_connection_change(this, &Sender::sender_callback_connection_change);
 	_plus_nrf->attach_sender_callback_binary_transfered(this, &Sender::sender_callback_binary_transfered);
-	SENDER_INFO("[SEN] devka 8\n");
-	wait_ms(2);
-
 	_plus_nrf->attach_sender_callback_beacon_rx_finished(this, &Sender::beacon_rx_finished);
 	_plus_nrf->attach_sender_callback_ping_rx_finished(this, &Sender::ping_rx_finished);
-	SENDER_INFO("[SEN] devka 9\n");
-	wait_ms(2);
 #endif
 };
 
@@ -158,19 +112,16 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 void Sender::init(void){
 	SENDER_INFO("[SEN] Init.\n");
-	_thread_sender = new Thread(osPriorityHigh, 3572);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_ping_man.last_tx_time = _sender_timer.read_ms();
 	SENDER_INFO("[SEN] _ping_man.last_tx_time=%d\n", _ping_man.last_tx_time);
-
 #endif
 
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
     _ping_man.last_rx_time = _sender_timer.read_ms();
     SENDER_INFO("[SEN] _ping_man.last_rx_time=%d\n", _ping_man.last_rx_time);
-
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
@@ -180,7 +131,10 @@ void Sender::init(void){
 	SENDER_INFO("[SEN] _ping_man.last_rx_time=%d, _radio_man.last_beacon_rx_time=%d\n", _ping_man.last_rx_time, _radio_man.last_beacon_rx_time);
 #endif
 
+	_thread_sender = new Thread(osPriorityHigh, 3572);
+	SENDER_TRACE("[SEN] Vytvoren thread.\n");
 	_thread_sender->start(this, &Sender::run);
+	SENDER_TRACE("[SEN] Spusten thread.\n");
 }
 
 
@@ -229,13 +183,7 @@ void Sender::run(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
-			//ByzanceLogger::debug("RX ISR\n");
-		//	_base_nrf->get_pckt()->_nrf905->process_isr();
-    
-
-
 			_base_nrf->get_pckt()->data_ready();
-    
 			Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
 		}
