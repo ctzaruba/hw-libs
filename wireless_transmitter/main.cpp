@@ -34,6 +34,8 @@ int main(int argc, char* argv[]){
     char tx_buffer[128];
     int i = 0;
 
+    pc.printf("Hello world from wireless transmitter\n");
+
 	while(true){
 
 		#if defined(TARGET_BYZANCE_YODAG2)
