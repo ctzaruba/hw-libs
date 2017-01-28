@@ -123,6 +123,10 @@ public:
 	void attach_base_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
 		_protocol->attach_base_callback_tx_failed(object, member);
 	}
+
+	void attach_dr_callback(void (*function)(void)) {
+		_spckt->attach_dr_callback(function);
+	}
 	template<typename Tloc>
 	void attach_dr_callback(Tloc *object, void (Tloc::*member)(void)) {
 		_spckt->attach_dr_callback(object, member);
