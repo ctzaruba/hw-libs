@@ -455,8 +455,8 @@ class ProtocolBase {
 				_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
 				_bus->template get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
 				_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani.
-
 				_base_mutex.unlock();
+				PROT_BASE_DEBUG("[BASE] >>> BUSY Tx 1\n");
 				return _transaction_struct->tx_data.tid;					// Vracim id transakce (vzdy kladne cislo).
 			}else{
 				PROT_BASE_ERROR("[BASE] ------- _base_mutex - lock FAILED 1 -------\n");
@@ -690,7 +690,7 @@ class ProtocolBase {
 					continue;	// Tento je vadny, pokracuju dalsim.
 				}
 
-				PROT_BASE_INFO("[BASE][RX] PCKT: SrcID=0x%03X, DestID=0x%03X, MyID=0x%03X, PcktCntr=%03d, PcktLen=%d, TID=%d, need ACK=%d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, _my_id->my_short_id, get_pckt_cntr(loc_rx_pckt), get_pckt_length(loc_rx_pckt), get_pckt_tid(loc_rx_pckt), get_pckt_need_ack(loc_rx_pckt));
+				PROT_BASE_INFO("[BASE][RX][!] PCKT: SrcID=0x%03X, DestID=0x%03X, MyID=0x%03X, PcktCntr=%03d, PcktLen=%d, TID=%d, need ACK=%d\n", loc_rx_pckt->pckt.bSrcID, loc_rx_pckt->pckt.bDestID, _my_id->my_short_id, get_pckt_cntr(loc_rx_pckt), get_pckt_length(loc_rx_pckt), get_pckt_tid(loc_rx_pckt), get_pckt_need_ack(loc_rx_pckt));
 
 #if defined(TARGET_BYZANCE_YODAG2)
 				// Inkrementuju _monitor_radio_cntr pro vyber adresy prenosu na bezdratu.
@@ -730,6 +730,7 @@ class ProtocolBase {
 								PROT_BASE_INFO("[BASE][RX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", _transaction_struct->tid_last);
 								_transaction_struct->state = BASE_STATE_READY;	// Prechazim do klidoveho stavu.
 								_transaction_struct->tid_last = _transaction_struct->tx_data.tid;	// Poznamenam si TID posledni uspesne transakce
+								PROT_BASE_DEBUG("[BASE] >>> Ready 2\n");
 								if(base_callback_tx_finished){
 									base_callback_tx_finished.call(&_transaction_struct->tx_data);
 								}
@@ -781,7 +782,9 @@ class ProtocolBase {
 					if((iPom == 0)){
 						PROT_BASE_INFO("[BASE][RX] Toto byl PRVNI pckt (pickedup=%d, time=%d, TID=%03d, last TID=%03d).\n", _transaction_struct->rx_data_work->picked_up, _transaction_struct->rx_data_work->time, get_pckt_tid(loc_rx_pckt), _transaction_struct->tid_last);
 						_transaction_struct->state = BASE_STATE_BUSY_RX;	// Nastavim si status.
-						wait_ms(5);
+						PROT_BASE_DEBUG("[BASE] >>> BUSY Rx 3\n");
+
+						//wait_ms(5);
 						// Zde makam uz s prohozenym bufferem a ten by mel byt prazdny (jiz vyzvednuty), kontrola.
 						if (_transaction_struct->rx_data_work->picked_up == PICKED_UP_STATES_DATA_PREPARED){
 							PROT_BASE_ERROR("[BASE][RX] Working buffer overflow.\n");
@@ -853,7 +856,7 @@ class ProtocolBase {
 					}
 
 					// Vyzvednu si cista data z packetu a ulozim.
-					PROT_BASE_DEBUG("[RX] Data picked up (%dBytes).\n", data_part_len);
+					PROT_BASE_DEBUG("[BASE][RX] Data picked up (%dBytes).\n", data_part_len);
 					pick_up_pure_data(loc_rx_pckt, data_part_len);
 
 					// Pro posledni pckt ukoncim celou transakci.
@@ -867,14 +870,14 @@ class ProtocolBase {
 						switch_rx_data_buff();								// Prohodim buffery, pristi prijem je do druheho bufferu.
 						_transaction_struct->state = BASE_STATE_READY;		// Prechazim do klidoveho stavu.
 						_transaction_struct->rx_last_data_pckt_num	= -1;	// Reinit na vychozi hodnotu.
-
+						PROT_BASE_DEBUG("[BASE] >>> Ready 4\n");
 						// Vyzvednu posledni data a predam je v callbacku
 						PureRxDataStructTypeDef * temp = NULL;
 						get_rx_data(&temp);
 						if(temp == NULL){
-							PROT_BASE_DEBUG("[BASE][RX] addr=0x%08X, temp je null\n", temp);
+							PROT_BASE_TRACE("[BASE][RX] addr=0x%08X, temp je null\n", temp);
 						}else{
-							PROT_BASE_DEBUG("[BASE][RX] addr=0x%08X, neni null, len=%d\n", temp, temp->data_buff_filled);
+							PROT_BASE_TRACE("[BASE][RX] addr=0x%08X, neni null, len=%d\n", temp, temp->data_buff_filled);
 
 						}
 						if(base_callback_rx_finished){
@@ -957,6 +960,7 @@ class ProtocolBase {
 					}else{
 						_transaction_struct->state = BASE_STATE_READY;							// Prechazim do klidoveho stavu.
 						_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;	// Prenos selhal, data v buffer zneplatnim.
+						PROT_BASE_DEBUG("[BASE] >>> Ready 5\n");
 						if(base_callback_tx_failed){
 							base_callback_tx_failed.call(&_transaction_struct->tx_data);
 						}
@@ -980,6 +984,7 @@ class ProtocolBase {
 						PROT_BASE_INFO("[BASE][RX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", _transaction_struct->tid_last);
 
 						_transaction_struct->state = BASE_STATE_READY;	// Prechazim do klidoveho stavu.
+						PROT_BASE_DEBUG("[BASE] >>> Ready 6\n");
 						_transaction_struct->tid_last = _transaction_struct->tx_data.tid;	// Poznamenam si TID posledni uspesne transakce
 						if(base_callback_tx_finished){
 							base_callback_tx_finished.call(&_transaction_struct->tx_data);
