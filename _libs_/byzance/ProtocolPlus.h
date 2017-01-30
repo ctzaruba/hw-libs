@@ -1070,7 +1070,7 @@ public:
 
 
 	void plus_ping_callback_tx_finished(void){
-		PROT_PLUS_PING_TRACE("[PING][%s] Tx Finished\n", print_itf());
+		PROT_PLUS_PING_TRACE("[PLUS][PING][%s] Tx Finished\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(_sender_callback_ping_tx_finished){
 			_sender_callback_ping_tx_finished.call();
