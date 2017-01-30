@@ -341,6 +341,7 @@ void Byzance::thread_byzance() {
 
 				// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
 				BYZANCE_TRACE("byzance: pred workerem\n");
+				BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
 				Thread::wait(2);
 				//ByzanceWorker::process(&msg_in);
 				worker->process(&msg);
