@@ -33,25 +33,6 @@ volatile char c = 0;
 
 uint32_t address = 0xE7E7E7E7;
 
-/*
- * serial RX interrupt callback
- */
-void received_char() {
-
-	c = pc.getc();
-
-	if(c=='\n'){
-		rx_incomming = 1;
-		// terminacni nula na konci
-		rx_buffer[rx_counter] = 0x00;
-	} else if(c=='\r') {
-		// ignoruje \r
-	} else {
-		rx_buffer[rx_counter] = c;
-		rx_counter++;
-	}
-}
-
 void dr_callback(void);
 void am_callback(void);
 void cd_callback(void);
@@ -83,6 +64,10 @@ int main(int argc, char* argv[]){
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);
 #endif
 
+	// u device vic nefunguje !!!!
+    pc.baud(115200);
+    //pc.attach(&received_char);
+
 	wait_ms(100);
 
 	ByzanceSpi byz_spi(WRLS_MOSI, WRLS_MISO, WRLS_SCK);
@@ -93,24 +78,36 @@ int main(int argc, char* argv[]){
 	wireless.attach_AM_interrupt(&am_callback);
 	wireless.attach_CD_interrupt(&cd_callback);
 
-	// u device vic nefunguje !!!!
-    pc.baud(115200);
-
-    pc.attach(&received_char, Serial::RxIrq);
-
     pc.printf("\nHello world from wireless translator\n");
 
 	while(true){
+
+		// cte ze seriovky
+		// z nejakeho duvodu pokud je zapnuty debugger, tak seriovka neskace do interruptu
+		if(pc.readable()){
+			c = pc.getc();
+
+			if(c=='\n'){
+				rx_incomming = 1;
+				// terminacni nula na konci
+				rx_buffer[rx_counter] = 0x00;
+			} else if(c=='\r') {
+				// ignoruje \r
+			} else {
+				rx_buffer[rx_counter] = c;
+				rx_counter++;
+			}
+		}
 
 		// prisly data ze seriovky, odeslu je pres bezdrat
 		if(rx_incomming){
 			if(usrBtn){
 				address = (uint32_t)strtol(rx_buffer, NULL, 16);
 				wireless.config_SetRxAddress(address);
-				pc.printf("Address changed to 0x%08X\n", address);
+				pc.printf("*** Address changed to 0x%08X\n", address);
 
 			} else {
-				pc.printf("Sending packet (addr=0x%08X) %s\n", address, rx_buffer);
+				pc.printf("*** Sending packet (addr=0x%08X) %s\n", address, rx_buffer);
 				wireless.set_tx();
 				wireless.tx_packet((uint8_t*)rx_buffer, strlen(rx_buffer), address);
 				wireless.set_rx();
@@ -128,7 +125,7 @@ int main(int argc, char* argv[]){
 		if(dr){
 			NRF905_packet packet;
 			wireless.rx_packet(packet.data, &packet.len);
-			pc.printf("New packet, len = %d, data = %s\n", packet.len, packet.data);
+			pc.printf("*** New packet, len = %d, data = %s\n", packet.len, packet.data);
 			dr = 0;
 
 			ledGreen	= !ledGreen;
