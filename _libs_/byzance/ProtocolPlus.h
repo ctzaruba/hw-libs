@@ -823,12 +823,14 @@ public:
 						break;
 					case PLUS_TYPE_BEACON:
 						plus_send_flag = false;
-						plus_state = PLUS_STATE_READY;
+						plus_beacon_callback_tx_failed();
+
 						PROT_PLUS_TRACE("[PLUS][%s] >>> READY 5\n", print_itf());
 						break;
 					case PLUS_TYPE_PING:
 						plus_send_flag = false;
-						plus_state = PLUS_STATE_READY;
+
+						plus_ping_callback_tx_failed();
 						PROT_PLUS_TRACE("[PLUS][%s] >>> READY 6\n", print_itf());
 						break;
 					default:
@@ -1029,7 +1031,7 @@ public:
 
 
 	void plus_beacon_callback_tx_finished(void){
-		PROT_PLUS_BEACON_TRACE("[BEACON][%s] Tx Finished %s\n", print_itf());
+		PROT_PLUS_BEACON_TRACE("[PLUS][BEACON][%s] Tx Finished %s\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(_sender_callback_beacon_tx_finished){
 			_sender_callback_beacon_tx_finished.call();
@@ -1040,9 +1042,9 @@ public:
 	}
 
 	void plus_beacon_callback_rx_finished(ServiceStructTypeDef * var){
-		PROT_PLUS_BEACON_TRACE("[BEACON][%s] Rx Finished\n", print_itf());
+		PROT_PLUS_BEACON_TRACE("[PLUS][BEACON][%s] Rx Finished\n", print_itf());
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-		PROT_PLUS_BEACON_TRACE("[BEACON][%s] Pred volanim caalbacku\n", print_itf());
+		PROT_PLUS_BEACON_TRACE("[PLUS][BEACON][%s] Pred volanim caalbacku\n", print_itf());
 		if(_sender_callback_beacon_rx_finished){
 			_sender_callback_beacon_rx_finished.call(var->item.address, var->item.index);
 		}
@@ -1052,12 +1054,12 @@ public:
 	}
 
 	void plus_beacon_callback_tx_failed(void){
-		PROT_PLUS_BEACON_TRACE("[BEACON][%s] Tx failed\n", print_itf());
+		PROT_PLUS_BEACON_TRACE("[PLUS][BEACON][%s] Tx failed\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(_sender_callback_beacon_tx_failed){
 			_sender_callback_beacon_tx_failed.call();
 		}
-		#endif
+#endif
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 15\n", print_itf());
 	}

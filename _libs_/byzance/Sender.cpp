@@ -570,8 +570,8 @@ int16_t Sender::get_my_short_id(void){
 					}else{
 						// Dobehl jsem az sem, byl splnen limit na prichozi pckty. Tuto adresu si necham.
 						SENDER_RADIO_MAN_INFO("[SEN][RADIO_MAN] vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, _base_nrf->_protocol->get_monitor_radio_cntr());
-						_radio_man.addr_cntr = RADIO_MAN_ADDRESSES;	// Ukoncim skenovani dalsich adres.
-						_radio_man.addr_backup = _my_id.radio_address;
+						_radio_man.addr_cntr = RADIO_MAN_ADDRESSES;			// Ukoncim skenovani dalsich adres.
+						_radio_man.addr_backup = _my_id.radio_address;		// Do zalohy si ulozim vybranou pracovni adresu.
 
 						// Ulozim si vybranou adresu a svoji odesilaci zmenim docasne na SERVICE (na ni beacon poslu)
 						//_radio_man.addr_temp = _my_id.radio_address;
