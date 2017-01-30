@@ -1628,6 +1628,7 @@ public:
 
 		// U Yody znamena nepovedena enumerace, ze ukoncim aktivitu vrstvy a cekam na dalsi udalosti.
 		plus_state = PLUS_STATE_READY;
+		PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 20 C\n", print_itf());
 #endif
 	}
 
