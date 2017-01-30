@@ -14,7 +14,7 @@
 	SerialProtocol::SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, DeviceStateStructTypeDef * my_id){
 		SERIAL_PROT_TRACE("[SerialProtocol] Constructor.\n");
 
-		_protocol 	= new ProtocolBase<SerialPckt>();						// Instance obecne vrstvy protokolu.
+		_protocol 	= new ProtocolBase<SerialPckt>(ITF_RS485);						// Instance obecne vrstvy protokolu.
     	_spckt		= new SerialPckt(tx, rx, uiBaudrate, dir);				// Vytvoreni HW instance s odesli/prijmi pckt.
     	_protocol->attach_bus(_spckt);										// Do obecneho protokolu pridam HW rozhrani.
     	_protocol->attach_my_short_id(my_id);								// Prihodim odkaz na Short ID.
