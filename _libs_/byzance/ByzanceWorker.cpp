@@ -86,12 +86,16 @@ char ByzanceWorker::process(message_struct* msg_in){
 	/************************************************************
 	 *   DIGITAL_IN - vyvolá se interrupt v main
 	 ************************************************************/
+	constexpr uint32_t din_len = strlen("digital_in/");
 	pos=msg_in->topic.find("digital_in/");
 	if (pos!=std::string::npos){
 
-		string digital_pin_name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
+		/*string digital_pin_name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
+		WORKER_DEBUG("name=%s\n", digital_pin_name.c_str());*/
 
-		WORKER_DEBUG("name=%s\n", digital_pin_name.c_str());
+		string digital_pin_name = msg_in->topic.substr(din_len, msg_in->topic.find("/", din_len) - din_len);
+		WORKER_DEBUG("name =%s\n", digital_pin_name.c_str());
+
 
 		char digital_pin_value = msg_in->payload.at(0);
 		WORKER_DEBUG("firstPayloadChar=%c\n", digital_pin_value);
@@ -110,11 +114,29 @@ char ByzanceWorker::process(message_struct* msg_in){
 	/************************************************************
 	 *   ANALOG_IN - vyvolá se interrupt v main
 	 ************************************************************/
+	constexpr uint32_t ain_len = strlen("analog_in/");
 	pos=msg_in->topic.find("analog_in/");
-	if (pos!=std::string::npos){
-		string name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
 
-		WORKER_DEBUG("name=%s\n", name.c_str());
+	WORKER_DEBUG("pos=%d (%d)\n", pos, std::string::npos);
+	if (pos!=std::string::npos){
+
+		/*WORKER_DEBUG("topic.length=%d\n", (uint32_t)pos, (uint32_t)msg_in->topic.length());
+		WORKER_DEBUG("rfind=%d\n", msg_in->topic.rfind("/"));
+		WORKER_DEBUG("find=%d\n", msg_in->topic.find("/"));
+		WORKER_DEBUG("strlen(\"analog_in/\")=%d\n", strlen("analog_in/"));*/
+
+		/*string name = msg_in->topic.substr(ain_len, msg_in->topic.length() - ain_len);
+		WORKER_DEBUG("name 1=%s\n", name.c_str());
+
+		name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
+		WORKER_DEBUG("name 2=%s\n", name.c_str());
+
+
+		name = msg_in->topic.substr(len, msg_in->topic.rfind("/") - ain_len);
+		WORKER_DEBUG("name 3=%s\n", name.c_str());*/
+
+		string name = msg_in->topic.substr(ain_len, msg_in->topic.find("/", ain_len) - ain_len);
+		WORKER_DEBUG("name =%s\n", name.c_str());
 
 		float val = atof(msg_in->payload.c_str());
 		WORKER_DEBUG("val=%f\n", val);
@@ -131,9 +153,11 @@ char ByzanceWorker::process(message_struct* msg_in){
 	/************************************************************
 	 *   MESSAGE_IN - vyvolá se interrupt v main
 	 ************************************************************/
+	constexpr uint32_t min_len = strlen("message_in/");
 	pos=msg_in->topic.find("message_in/");
 	if (pos!=std::string::npos){
-		string name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
+		//string name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
+		string name = msg_in->topic.substr(min_len, msg_in->topic.find("/", min_len) - min_len);
 
 		WORKER_DEBUG("name=%s\n", name.c_str());
 

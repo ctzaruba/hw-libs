@@ -112,8 +112,17 @@
 #define TOPIC_INFO_DEBUGGING  				OFF
 #define TOPIC_INFO_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
+/*
+ * Modul externí flashky
+ */
+#define EXTMEM_DEBUGGING  					OFF
+#define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
-
+/*
+ * Modul interní flashky
+ */
+#define INTMEM_DEBUGGING  					OFF
+#define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 
 

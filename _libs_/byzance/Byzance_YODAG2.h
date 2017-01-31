@@ -120,7 +120,7 @@ class Byzance {
 	/*
 	 * Tady se inicializuje Byzance knihovna
 	 */
-	static void init();
+	static Byzance_Err_TypeDef init();
 
 	/*
 	* Tady se začne připojovat k Homerovi

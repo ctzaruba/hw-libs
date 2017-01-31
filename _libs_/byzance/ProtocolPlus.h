@@ -1070,7 +1070,7 @@ public:
 
 
 	void plus_ping_callback_tx_finished(void){
-		PROT_PLUS_PING_TRACE("[PING][%s] Tx Finished\n", print_itf());
+		PROT_PLUS_PING_TRACE("[PLUS][PING][%s] Tx Finished\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(_sender_callback_ping_tx_finished){
 			_sender_callback_ping_tx_finished.call();
@@ -1628,6 +1628,7 @@ public:
 
 		// U Yody znamena nepovedena enumerace, ze ukoncim aktivitu vrstvy a cekam na dalsi udalosti.
 		plus_state = PLUS_STATE_READY;
+		PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 20 C\n", print_itf());
 #endif
 	}
 

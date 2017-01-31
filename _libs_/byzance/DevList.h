@@ -164,8 +164,8 @@ class DevList{
 		static uint32_t 			get_list_length_flash();	// docasna testovaci funkce, nepouzivat
 
 		static void 				clear_list();
-		static void 				print_state_list(StateEnum_TypeDef temp_state, char * string_state);
-		static void 				print(void);
+		static DevList_TypeDef		print_state_list(StateEnum_TypeDef temp_state, char * string_state);
+		static DevList_TypeDef		print(void);
 		static void 				test_read_mem(void);
 
 		// interni vektor, do ktereho se ukladaji vsechna data

@@ -21,7 +21,7 @@
 	WirelessProtocol::WirelessProtocol(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, DeviceStateStructTypeDef * my_id){
 		WRLS_PROT_TRACE("[WirelessProtocol] Constructor.\n");
 
-		_protocol 	= new ProtocolBase<WirelessPckt>();											// Instance obecne vrstvy protokolu.
+		_protocol 	= new ProtocolBase<WirelessPckt>(ITF_NRF);											// Instance obecne vrstvy protokolu.
     	_spckt		= new WirelessPckt(byz_spi, csn, ce, pwr, txe, dr, am, cd);					// Vytvoreni HW instance s odesli/prijmi pckt.
     	_protocol->attach_bus(_spckt);															// Do obecneho protokolu pridam HW rozhrani.
     	_protocol->attach_my_short_id(my_id);													// Prihodim odkaz na Short ID.
