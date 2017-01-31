@@ -25,13 +25,26 @@ Mutex 							DevList::_mutex;
  * @retval
  */
 DevList_TypeDef DevList::init(ExtMem *extmem){
-	DEVLIST_DEBUG("sizeof(device_item_struct) = %dB\n", sizeof(device_item_struct));
 
-	if(DevList::_initialized) return DEVLIST_REINIT;
+	if(DevList::_initialized){
+		DEVLIST_ERROR("devlist: init: reinitialising devlist\n");
+		return DEVLIST_REINIT;
+	}
+
+	DEVLIST_DEBUG("sizeof(device_item_struct) = %dB\n", sizeof(device_item_struct));
 
 	if(extmem!=NULL){
 		DevList::_extmem = extmem;
 	}
+
+	/*
+
+	// TODO: z nejakeho duvodu je EXTMEM NULL
+	else {
+		DEVLIST_ERROR("devlist: init: extmem is NULL\n");
+		return DEVLIST_EXTMEM;
+	}
+	*/
 
 	DevList::_devlist_timer = new Timer();
 	_devlist_timer->start();
@@ -60,7 +73,10 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 	 * DEVLIST OVERFLOW
 	 * může to nastat např. když se smaže extmem a nastaví se tam nějaká divnohodnota
 	 */
-	if(DevList::_extmem_device_counter>DEV_LIST_CAPACITY) return DEVLIST_OVERFLOW;
+	if(DevList::_extmem_device_counter>DEV_LIST_CAPACITY) {
+		DEVLIST_DEBUG("devlist: counter errror");
+		return DEVLIST_OVERFLOW;
+	}
 
 
 	// nacte ulozene zarizeni z extmem
@@ -88,6 +104,7 @@ DevList_TypeDef DevList::lock(uint32_t ms){
 
 	osStatus status;
 	status = _mutex.lock(ms);
+
 	if(status!=osOK){
 		return DEVLIST_BUSY;
 	}
@@ -111,7 +128,10 @@ DevList_TypeDef DevList::unlock(){
 DevList_TypeDef DevList::generate_short_id(int16_t * short_id){
 	bool value;
 
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: generate_short_id: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (int16_t i = 0; i < DEV_LIST_CAPACITY; i++){
 		DevList::exist(&value, i);
@@ -126,8 +146,10 @@ DevList_TypeDef DevList::generate_short_id(int16_t * short_id){
 
 
 DevList_TypeDef DevList::full_id_check(const char * full_id){
-	if(!DevList::_initialized)
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: full_id_check: devlist is not initialised\n");
 		return DEVLIST_NOT_INIT;
+	}
 
 	// pokud nemá full_id terminační nulu, vyhodí to chybu, aby následující funkce nepřetekla
 	if(full_id[FULL_ID_LENGTH]!=0x00)
@@ -145,7 +167,10 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 	uint32_t 			index = 0xFFFF;
 	device_item_struct 	tmp_dev;
 
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: add_device: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	DEVLIST_DEBUG("devlist: ram size %d, max size=%d, capacity=%d\n", 	_list->size(), DEV_LIST_CAPACITY, _list->capacity());
 	DEVLIST_DEBUG("devlist: add %s\n", full_id);
@@ -251,6 +276,11 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 DevList_TypeDef DevList::exist(bool * found, const char *full_id){
 	DevList_TypeDef validation;
 
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: exist: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
 		return validation;
 	}
@@ -274,7 +304,11 @@ DevList_TypeDef DevList::exist(bool * found, const char *full_id){
  * @retval
  */
 DevList_TypeDef DevList::exist(bool * found, const int16_t short_id){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: exist: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// prohleda, jestli uz prvek v listu existuje
 	for(uint32_t i = 0; i < _list->size(); i++){
@@ -297,6 +331,11 @@ DevList_TypeDef DevList::exist(bool * found, const int16_t short_id){
 DevList_TypeDef DevList::get_short_id(int16_t * short_id, const char *full_id){
 	DevList_TypeDef validation;
 
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_short_id: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
 		return validation;
 	}
@@ -315,7 +354,11 @@ DevList_TypeDef DevList::get_short_id(int16_t * short_id, const char *full_id){
 
 
 DevList_TypeDef DevList::get_short_id_at_index(int16_t * short_id, const uint16_t index){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_short_id_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -340,7 +383,11 @@ DevList_TypeDef DevList::get_short_id_at_index(int16_t * short_id, const uint16_
  * @retval
  */
 DevList_TypeDef DevList::get_full_id(char **full_id, const int16_t short_id){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_full_id: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
@@ -359,6 +406,11 @@ DevList_TypeDef DevList::get_full_id(char **full_id, const int16_t short_id){
  * @retval
  */
 DevList_TypeDef	DevList::get_alias(char *alias, char *full_id){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_alias: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	DevList_TypeDef validation;
 
@@ -390,7 +442,10 @@ DevList_TypeDef	DevList::get_alias(char *alias, char *full_id){
  */
 DevList_TypeDef	DevList::get_alias(char *alias, uint16_t short_id){
 
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_alias: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
@@ -407,6 +462,12 @@ DevList_TypeDef	DevList::get_alias(char *alias, uint16_t short_id){
 }
 
 DevList_TypeDef	DevList::set_alias(const char *full_id, char *alias){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_alias: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -427,16 +488,19 @@ DevList_TypeDef	DevList::set_alias(const char *full_id, char *alias){
 
 DevList_TypeDef	DevList::set_alias(const int16_t short_id, char *alias){
 
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_alias: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
-		for (uint32_t i = 0; i < _list->size(); i++){
-			if(_list->at(i).short_id  == short_id){
-				strcpy(_list->at(i).alias, alias);
-				return DEVLIST_OK;
-			}
+	for (uint32_t i = 0; i < _list->size(); i++){
+		if(_list->at(i).short_id  == short_id){
+			strcpy(_list->at(i).alias, alias);
+			return DEVLIST_OK;
 		}
+	}
 
-		return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
 /**
@@ -445,6 +509,12 @@ DevList_TypeDef	DevList::set_alias(const int16_t short_id, char *alias){
  * @retval
  */
 DevList_TypeDef DevList::get_itf(ItfEnum_TypeDef * itf, const char *full_id){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_itf: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -469,7 +539,11 @@ DevList_TypeDef DevList::get_itf(ItfEnum_TypeDef * itf, const char *full_id){
  * @retval
  */
 DevList_TypeDef DevList::get_itf(ItfEnum_TypeDef * itf, const int16_t short_id){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_itf: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
@@ -489,7 +563,11 @@ DevList_TypeDef DevList::get_itf(ItfEnum_TypeDef * itf, const int16_t short_id){
  * @retval
  */
 DevList_TypeDef DevList::get_itf_at_index(ItfEnum_TypeDef * itf, const uint16_t index){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_itf_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -510,6 +588,12 @@ DevList_TypeDef DevList::get_itf_at_index(ItfEnum_TypeDef * itf, const uint16_t 
  * @retval
  */
 DevList_TypeDef DevList::set_itf(const char *full_id, const ItfEnum_TypeDef itf){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_itf: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -537,7 +621,11 @@ DevList_TypeDef DevList::set_itf(const char *full_id, const ItfEnum_TypeDef itf)
  * 			!=0			- error code
  */
 DevList_TypeDef DevList::set_itf(const int16_t short_id, const ItfEnum_TypeDef itf){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_itf: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
@@ -557,6 +645,12 @@ DevList_TypeDef DevList::set_itf(const int16_t short_id, const ItfEnum_TypeDef i
  * @retval
  */
 DevList_TypeDef DevList::get_state(StateEnum_TypeDef * state, const char *full_id){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_state: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -581,7 +675,11 @@ DevList_TypeDef DevList::get_state(StateEnum_TypeDef * state, const char *full_i
  * @retval
  */
 DevList_TypeDef DevList::get_state(StateEnum_TypeDef * state, const int16_t short_id){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_state: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
@@ -600,7 +698,11 @@ DevList_TypeDef DevList::get_state(StateEnum_TypeDef * state, const int16_t shor
  * @retval
  */
 DevList_TypeDef DevList::get_state_at_index(StateEnum_TypeDef * state, const uint16_t index){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_state_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -621,6 +723,12 @@ DevList_TypeDef DevList::get_state_at_index(StateEnum_TypeDef * state, const uin
  * @retval
  */
 DevList_TypeDef DevList::set_state(const char *full_id, const StateEnum_TypeDef state){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_state: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -648,7 +756,11 @@ DevList_TypeDef DevList::set_state(const char *full_id, const StateEnum_TypeDef 
  * @retval
  */
 DevList_TypeDef DevList::set_state(const int16_t short_id, const StateEnum_TypeDef state){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_state: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
@@ -662,7 +774,11 @@ DevList_TypeDef DevList::set_state(const int16_t short_id, const StateEnum_TypeD
 
 
 DevList_TypeDef DevList::set_state_at_index(const uint16_t index, const StateEnum_TypeDef state){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_state_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -679,6 +795,12 @@ DevList_TypeDef DevList::set_state_at_index(const uint16_t index, const StateEnu
  * @retval
  */
 DevList_TypeDef DevList::get_timeout_cnt(unsigned char * cnt, const char *full_id){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_timeout_cnt: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -703,7 +825,11 @@ DevList_TypeDef DevList::get_timeout_cnt(unsigned char * cnt, const char *full_i
  * @retval
  */
 DevList_TypeDef DevList::get_timeout_cnt(unsigned char * cnt, int16_t short_id){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_timeout_cnt: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
@@ -728,6 +854,12 @@ DevList_TypeDef DevList::get_timeout_cnt(unsigned char * cnt, int16_t short_id){
  * @retval
  */
 DevList_TypeDef DevList::increase_timeout_cnt(const char *full_id, const unsigned char value){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: increase_timeout_cnt: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -754,7 +886,11 @@ DevList_TypeDef DevList::increase_timeout_cnt(const char *full_id, const unsigne
  * 			!=0			- error code
  */
 DevList_TypeDef DevList::increase_timeout_cnt(const int16_t short_id, const unsigned char value){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: increase_timeout_cnt: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id == short_id){
@@ -775,6 +911,12 @@ DevList_TypeDef DevList::increase_timeout_cnt(const int16_t short_id, const unsi
  * 			!=0			- error code
  */
 DevList_TypeDef DevList::set_timeout_cnt(const char *full_id, const unsigned char value){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_timeout_cnt: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -800,7 +942,11 @@ DevList_TypeDef DevList::set_timeout_cnt(const char *full_id, const unsigned cha
  * 			!=0			- error code
  */
 DevList_TypeDef DevList::set_timeout_cnt(const int16_t short_id, const unsigned char value){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_timeout_cnt: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id == short_id){
@@ -816,6 +962,12 @@ DevList_TypeDef DevList::set_timeout_cnt(const int16_t short_id, const unsigned 
 
 
 DevList_TypeDef DevList::set_activity_cntr(const char *full_id, const unsigned char cntr){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_activity_cntr: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 	DEVLIST_DEBUG("Set Act_cntr=%d, full=%s\n", cntr, full_id);
 
@@ -846,7 +998,11 @@ DevList_TypeDef DevList::set_activity_cntr(const char *full_id, const unsigned c
  * 			false		- is not saved or doesn't exist
  */
 DevList_TypeDef DevList::set_activity_cntr_at_index(const uint16_t index, const unsigned char cntr){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_activiti_cntr_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	//ByzanceLogger::log("Set Act_cntr=%d, short_id=%d\n", cntr, index);
 
@@ -861,10 +1017,13 @@ DevList_TypeDef DevList::set_activity_cntr_at_index(const uint16_t index, const 
 
 
 DevList_TypeDef DevList::get_activity_cntr(unsigned char * cntr, const char *full_id){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_activity_cntr: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
-
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
-
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
 		return validation;
@@ -889,7 +1048,11 @@ DevList_TypeDef DevList::get_activity_cntr(unsigned char * cntr, const char *ful
  * 			false		- is not saved or doesn't exist
  */
 DevList_TypeDef DevList::get_activity_cntr_at_index(unsigned char * cntr, const uint16_t index){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_activity_cntr_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -905,7 +1068,11 @@ DevList_TypeDef DevList::get_activity_cntr_at_index(unsigned char * cntr, const 
 
 
 DevList_TypeDef DevList::set_time_at_index(const uint16_t index, int32_t time){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: set_time_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -918,7 +1085,11 @@ DevList_TypeDef DevList::set_time_at_index(const uint16_t index, int32_t time){
 
 
 DevList_TypeDef DevList::get_time_at_index(int32_t * time, const uint16_t index){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_time_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -937,6 +1108,12 @@ DevList_TypeDef DevList::get_time_at_index(int32_t * time, const uint16_t index)
  * 			false		- is not saved or doesn't exist
  */
 DevList_TypeDef DevList::is_saved(bool * saved, const char *full_id){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: is_saved: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -962,7 +1139,11 @@ DevList_TypeDef DevList::is_saved(bool * saved, const char *full_id){
  * 			false		- is not saved or doesn't exist
  */
 DevList_TypeDef DevList::is_saved(bool * saved, const int16_t short_id){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: is_saved: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	for (uint32_t i = 0; i < _list->size(); i++){
 		if(_list->at(i).short_id  == short_id){
@@ -983,7 +1164,11 @@ DevList_TypeDef DevList::is_saved(bool * saved, const int16_t short_id){
  * 			false		- is not saved or doesn't exist
  */
 DevList_TypeDef DevList::is_saved_at_index(bool * saved, const uint16_t index){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: is_saved_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -1006,7 +1191,11 @@ DevList_TypeDef DevList::is_saved_at_index(bool * saved, const uint16_t index){
  * 			not NULL	- pointer to full id
  */
 DevList_TypeDef DevList::get_full_id_at_index(char ** full_id, const uint32_t index){
-	if(!DevList::_initialized) return DEVLIST_NOT_INIT;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_full_id_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 	// list je kratší, než index, který požaduju
 	// pokud je list délky 5, můžu vrátit max index 4
@@ -1026,6 +1215,12 @@ DevList_TypeDef DevList::get_full_id_at_index(char ** full_id, const uint32_t in
  * @retval	positive
  */
 DevList_TypeDef DevList::remove_device(const char *full_id, bool from_ram, bool from_flash){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: remove_device: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	DevList_TypeDef validation;
 
 	if((validation = full_id_check(full_id)) != DEVLIST_OK){
@@ -1068,6 +1263,12 @@ DevList_TypeDef DevList::remove_device(const char *full_id, bool from_ram, bool 
 }
 
 DevList_TypeDef DevList::remove_device(const char *full_id){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: remove_device: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	return DevList::remove_device(full_id, true, true);
 }
 
@@ -1080,6 +1281,11 @@ DevList_TypeDef DevList::remove_device(const char *full_id){
  */
 uint32_t DevList::get_list_max_size(){
 
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_list_max_size: devlist is not initialised\n");
+		return 0;
+	}
+
 	return DevList::_list->max_size();
 }
 
@@ -1089,6 +1295,11 @@ uint32_t DevList::get_list_max_size(){
  * @retval	Actual devlist capacity
  */
 uint32_t DevList::get_list_capacity(){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_list_capacity: devlist is not initialised\n");
+		return 0;
+	}
 
 	return DevList::_list->capacity();
 }
@@ -1100,6 +1311,11 @@ uint32_t DevList::get_list_capacity(){
  */
 uint32_t DevList::get_list_length(){
 
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_list_lenght: devlist is not initialised\n");
+		return 0;
+	}
+
 	return _list->size();
 }
 
@@ -1109,6 +1325,11 @@ uint32_t DevList::get_list_length(){
  * @retval	length of devlist
  */
 uint32_t DevList::get_list_length_flash(){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_list_lenght_flash: devlist is not initialised\n");
+		return 0;
+	}
 
 	DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 
@@ -1123,6 +1344,12 @@ uint32_t DevList::get_list_length_flash(){
  * @retval	none
  */
 void DevList::clear_list(){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: clear_list: devlist is not initialised\n");
+		return;
+	}
+
 	DevList::_extmem_device_counter = 0;
 	DevList::_list->clear();
 	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
@@ -1131,6 +1358,11 @@ void DevList::clear_list(){
 // protected funkce, kterou si devlist volá sám uvnitř
 // parametrem je struktura zařízení, co se má uložit do extmem
 char DevList::save_to_extmem(device_item_struct *dev){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: save_to_extmem: devlist is not initialised\n");
+		return 0;
+	}
 
 	// nacte z extmem counter zarizeni
 	// zarizeni jsou uz nactene z konstruktoru, ale pro jistotu ;)
@@ -1194,6 +1426,11 @@ char DevList::save_to_extmem(device_item_struct *dev){
 
 char DevList::remove_from_extmem(const char *full_id){
 
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: remove_from_extmem: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	device_item_struct tmp_dev;
 	int16_t	short_id;
 
@@ -1252,7 +1489,13 @@ char DevList::remove_from_extmem(const char *full_id){
 
 
 
-void DevList::print_state_list(StateEnum_TypeDef temp_state, char * string_state){
+DevList_TypeDef DevList::print_state_list(StateEnum_TypeDef temp_state, char * string_state){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: print_state_list: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
 	switch (temp_state) {
 		case DEV_STATE_UNKNOWN:
 			strcpy(string_state, "UNKNOWN");
@@ -1284,11 +1527,18 @@ void DevList::print_state_list(StateEnum_TypeDef temp_state, char * string_state
 		default:
 			break;
 	}
+
+	return DEVLIST_OK;
 }
 
 
 
-void DevList::print(void){
+DevList_TypeDef DevList::print(void){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: print: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
 
 #if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
 	char					*temp_full_id_ptr;
@@ -1323,10 +1573,18 @@ void DevList::print(void){
 				activity);
 	}
 #endif
+
+	return DEVLIST_OK;
 }
 
 // Pouze testovaci funkce pro overeni funkcnosti externi pameti.
 void DevList::test_read_mem(void){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("test_read_mem: lock: devlist is not initialised\n");
+		return;
+	}
+
 #if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
 		uint8_t pole[50];
 		uint8_t len = 18;
