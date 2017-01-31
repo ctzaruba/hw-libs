@@ -43,7 +43,10 @@ Netsource_t				 Byzance::_netsource;
 Watchdog				*Byzance::_wd;
 ByzanceSpi				*Byzance::_spi;
 
-void Byzance::init(){
+Byzance_Err_TypeDef Byzance::init(){
+
+	int rc = 0;
+
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
 	HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
@@ -68,12 +71,6 @@ void Byzance::init(){
 	// Nastavim a spustim watchdog
 	Byzance::_wd = new Watchdog();
 	Byzance::_wd->configure(15.0);
-
-	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
-	// todo: pořešit priority vláken
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
-	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
-
 
 
 	// Init spolecneho SPI.
@@ -100,8 +97,17 @@ void Byzance::init(){
 	spi_settings.spi_miso		= PC_2;
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
-	Byzance::_ext_mem->init(&spi_settings, Byzance::_spi);
 
+	rc = Byzance::_ext_mem->init(&spi_settings, Byzance::_spi);
+	if(rc==0){
+		BYZANCE_TRACE("byzance: extmem init OK\n");
+	} else {
+		BYZANCE_ERROR("byzance: extmem init ERROR\n");
+	}
+
+	if(Byzance::_ext_mem==NULL){
+		BYZANCE_TRACE("byzance: JE TO NULL\n");
+	}
 
 	/*
 	 * Init interni flash pameti
@@ -112,14 +118,22 @@ void Byzance::init(){
 	/*
 	 * Device list
 	 */
-	if(DevList::lock() == DEVLIST_OK){
+	if(DevList::lock(5000) == DEVLIST_OK){
 
-		DevList::init(_ext_mem);
+		rc = DevList::init(Byzance::_ext_mem);
+
+		if(rc == DEVLIST_OK){
+			BYZANCE_TRACE("byzance: devlist init OK\n");
+		} else {
+			BYZANCE_TRACE("byzance: devlist init ERROR 0x%02X\n", rc);
+		}
+
 		DevList::unlock();
 
 	} else {
 
-		BYZANCE_ERROR("byzance: nepodarilo se locknout devlist kvuli inicializaci");
+		BYZANCE_ERROR("byzance: nepodarilo se locknout devlist kvuli inicializaci\n");
+		return BYZANCE_GENERAL_ERROR;
 	}
 
 	/*
@@ -142,6 +156,15 @@ void Byzance::init(){
     ByzanceCore::_sender->attach_byzance_callback_new_device_found(callback_new_device_found);
 
     ByzanceCore::_sender->init();
+
+	BYZANCE_TRACE("byzance: pousti se thread_byzance\n");
+
+	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
+	// todo: pořešit priority vláken
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
+	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
+
+    return BYZANCE_OK;
 }
 
 /*
