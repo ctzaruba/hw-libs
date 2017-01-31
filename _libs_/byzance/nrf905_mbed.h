@@ -68,7 +68,8 @@ typedef enum
 typedef enum
 {
 	NRF905_STATUS_OK				= 0x00, // ok
-	NRF905_STATUS_BUSY				= 0x01, // timeout
+	NRF905_STATUS_BUSY				= 0x01, // NRF is used in another thread
+	NRF905_STATUS_TIMEOUT			= 0x01, // response timeout
 	NRF905_STATUS_READ_ERROR		= 0x02, // unsuccessful SPI read
 	NRF905_STATUS_WRITE_ERROR		= 0x03, // unsuccessful SPI write
 	NRF905_STATUS_GENERAL_ERROR 	= 0xFF	// unknown error
