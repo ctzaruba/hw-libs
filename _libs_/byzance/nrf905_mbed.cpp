@@ -23,17 +23,17 @@
 
 
 /**
- * @brief
- * @param
- * @param
- * @param
- * @param
- * @param
- * @param
- * @param
- * @param
- * @param
- * @retval None
+ * NRF905 constructor
+ *
+ * @param 	byz_spi	pointer to instance of spi
+ * @param 	csn		chip select
+ * @param 	ce		ce pin
+ * @param 	pwr		pwr pin
+ * @param 	txe		txe pin
+ * @param 	dr		dr pin
+ * @param 	am		am pin
+ * @param 	cd		cd pin
+ * @return	Return code NRF905_status_t
  */
 NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 		PinName txe, PinName dr, PinName am, PinName cd) :
@@ -66,7 +66,7 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci dr_interrupt
 	nrf_dr.rise(callback(this, &NRF905::dr_interrupt));
-	nrf_dr.fall(callback(this, &NRF905::dr_fall));
+	//nrf_dr.fall(callback(this, &NRF905::dr_fall));
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci am_interrupt
 	if (am != NC) {
@@ -89,8 +89,14 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 
 }
 
-// todo dokumentace
-uint8_t NRF905::read_status(int ms){
+/**
+ * NRF905 constructor
+ *
+ * @param 	val
+ * @param 	ms
+ * @return	Return code NRF905_status_t
+ */
+NRF905_status_t NRF905::read_status(uint8_t *val, int ms){
 
 	WIRELESS_TRACE("wireless: read_status: begin\n");
 
@@ -103,7 +109,7 @@ uint8_t NRF905::read_status(int ms){
 
 	nrf_csn = 0;
 
-	uint8_t pom = nrf_spi->write(0xFF);
+	*val = nrf_spi->write(0xFF);
 
 	nrf_csn = 1;
 
@@ -115,15 +121,17 @@ uint8_t NRF905::read_status(int ms){
 
 	WIRELESS_TRACE("wireless: read_status: end\n");
 
-	return pom;
+	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param
- * @retval None
+ * Read configuration
+ *
+ * @param 	conf
+ * @param 	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::read_config(uint8_t *conf_buf, int ms) {
+NRF905_status_t NRF905::read_config(uint8_t *conf, int ms) {
 
 	WIRELESS_TRACE("wireless: read_config: zacatek\n");
 
@@ -140,7 +148,7 @@ NRF905_status_t NRF905::read_config(uint8_t *conf_buf, int ms) {
 	nrf_spi->write(cmd);
 
 	for (int i = 0; i < 10; i++) {
-		conf_buf[i] =nrf_spi->write(0x00);
+		conf[i] =nrf_spi->write(0x00);
 	}
 
 	nrf_csn = 1;
@@ -151,19 +159,21 @@ NRF905_status_t NRF905::read_config(uint8_t *conf_buf, int ms) {
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
-	WIRELESS_TRACE("read_config: konec\n");
+	WIRELESS_TRACE("wireless: read_config: konec\n");
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param
- * @retval None
+ * Write configuration
+ *
+ * @param	conf
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::write_config(uint8_t *conf_buf, int ms) {
+NRF905_status_t NRF905::write_config(uint8_t *conf, int ms) {
 
-	WIRELESS_TRACE("write_config: zacatek\n");
+	WIRELESS_TRACE("wireless: write_config: zacatek\n");
 
 	osStatus status;
 	status = nrf_spi->_mutex.lock(ms);
@@ -178,7 +188,7 @@ NRF905_status_t NRF905::write_config(uint8_t *conf_buf, int ms) {
 	nrf_spi->write(cmd);
 
 	for (int i = 0; i < 10; i++) {
-		nrf_spi->write(conf_buf[i]);
+		nrf_spi->write(conf[i]);
 	}
 
 	nrf_csn = 1;
@@ -189,15 +199,16 @@ NRF905_status_t NRF905::write_config(uint8_t *conf_buf, int ms) {
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
-	WIRELESS_TRACE("write_config: konec\n");
+	WIRELESS_TRACE("wireless: write_config: konec\n");
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param	None
- * @retval None
+ * Write default configuration
+ *
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
 NRF905_status_t NRF905::write_default_config(int ms) {
 
@@ -255,9 +266,10 @@ NRF905_status_t NRF905::write_default_config(int ms) {
 }
 
 /**
- * @brief
- * @param	None
- * @retval None
+ * Switch to TX mode
+ *
+ * @param	none
+ * @return	none
  */
 void NRF905::set_tx(void) {
 
@@ -281,9 +293,10 @@ void NRF905::set_tx(void) {
 }
 
 /**
- * @brief
- * @param	None
- * @retval None
+ * Switch to RX mode
+ *
+ * @param	none
+ * @return	none
  */
 void NRF905::set_rx(void) {
 
@@ -307,11 +320,13 @@ void NRF905::set_rx(void) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @param
- * @retval
+ * Transfer packet
+ *
+ * @param	buff
+ * @param	len
+ * @param	addr
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
 NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, int ms) {
 
@@ -437,11 +452,12 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 }
 
 /**
- * @brief
- * @param
- * @param
- * @param
- * @retval None
+ * Receive packet
+ *
+ * @param	buff
+ * @param	len
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
 NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
 
@@ -498,11 +514,13 @@ NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @retval None
+ * Get channel number
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetChNo(uint16_t *chno, int ms) {
+NRF905_status_t NRF905::config_GetChNo(uint16_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -517,17 +535,19 @@ NRF905_status_t NRF905::config_GetChNo(uint16_t *chno, int ms) {
 
 	tmp |= tmpconf[0] + ((tmpconf[1] & 0x01) << 8);	// 8b + 1b z chan num
 
-	*chno = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param chno = hodnota 9b dlouha, zadny offset (cislo napr 0b10001100)
- * @retval None
+ * Set channel number
+ *
+ * @param val	hodnota 9b dlouha, zadny offset (cislo napr 0b10001100)
+ * @param ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetChNo(uint16_t chno, int ms) {
+NRF905_status_t NRF905::config_SetChNo(uint16_t val, int ms) {
 
 	// TODO: channel number by se měl zapisovat asi specialnim prikazem CC
 	// odstavec SPI Instruction Set v datasheetu
@@ -543,9 +563,9 @@ NRF905_status_t NRF905::config_SetChNo(uint16_t chno, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	tmpconf[0] = chno & 0xFF;		// Pouze spodnich 8b
+	tmpconf[0] = val & 0xFF;		// Pouze spodnich 8b
 	tmpconf[1] &= 0xFE;			// 9. bit vynuluju
-	tmpconf[1] |= (chno >> 8) & 0x01; // 9. bit nastavim podle parametru
+	tmpconf[1] |= (val >> 8) & 0x01; // 9. bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -558,11 +578,13 @@ NRF905_status_t NRF905::config_SetChNo(uint16_t chno, int ms) {
 }
 
 /**
- * @brief bit b5
- * @param
- * @retval None
+ * Get auto retransmittion
+ *
+ * @param	val
+ * @param 	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetAutoRetran(uint8_t *autoRetran, int ms) {
+NRF905_status_t NRF905::config_GetAutoRetran(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -577,17 +599,19 @@ NRF905_status_t NRF905::config_GetAutoRetran(uint8_t *autoRetran, int ms) {
 
 	tmp = tmpconf[1] & 0x20;
 	tmp >>= 5;
-	*autoRetran = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief bit b5
- * @param autoRetran = hodnota 0b1/0b0
- * @retval None
+ * Set auto retransmittion
+ *
+ * @param	val	number 0 or 1
+ * @param 	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetAutoRetran(uint8_t autoRetran, int ms) {
+NRF905_status_t NRF905::config_SetAutoRetran(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -599,9 +623,9 @@ NRF905_status_t NRF905::config_SetAutoRetran(uint8_t autoRetran, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	autoRetran &= (0x20 >> 5);					// Vezmu jen informaci 0/1
+	val &= (0x20 >> 5);					// Vezmu jen informaci 0/1
 	tmpconf[1] &= (~0x20);			// b5 v registru vynuluju
-	tmpconf[1] |= (autoRetran << 5); 	// b5 bit nastavim podle parametru
+	tmpconf[1] |= (val << 5); 	// b5 bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -614,11 +638,13 @@ NRF905_status_t NRF905::config_SetAutoRetran(uint8_t autoRetran, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @retval None
+ * Get Reduce current in RX mode
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetRxRedPwr(uint8_t *rxRedPwr, int ms) {
+NRF905_status_t NRF905::config_GetRxRedPwr(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -634,18 +660,19 @@ NRF905_status_t NRF905::config_GetRxRedPwr(uint8_t *rxRedPwr, int ms) {
 	tmp = tmpconf[1] & 0x10;
 	tmp >>= 4;
 
-	*rxRedPwr = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief b4
- * @param rxRedPwr = hodnota 0b1/0b0
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 0b1/0b0
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetRxRedPwr(uint8_t rxRedPwr, int ms) {
+NRF905_status_t NRF905::config_SetRxRedPwr(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -657,9 +684,9 @@ NRF905_status_t NRF905::config_SetRxRedPwr(uint8_t rxRedPwr, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	rxRedPwr &= (0x10 >> 4);				// Vezmu jen informaci 0/1
+	val &= (0x10 >> 4);				// Vezmu jen informaci 0/1
 	tmpconf[1] &= (~0x10);		// b5 v registru vynuluju
-	tmpconf[1] |= (rxRedPwr << 4);		// b5 bit nastavim podle parametru
+	tmpconf[1] |= (val << 4);		// b5 bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -672,12 +699,13 @@ NRF905_status_t NRF905::config_SetRxRedPwr(uint8_t rxRedPwr, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetPaPwr(uint8_t *paPwr, int ms) {
+NRF905_status_t NRF905::config_GetPaPwr(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -693,18 +721,19 @@ NRF905_status_t NRF905::config_GetPaPwr(uint8_t *paPwr, int ms) {
 	tmp = tmpconf[1] & 0x0C;
 	tmp >>= 2;
 
-	*paPwr = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param rxRedPwr = hodnota 2b dlouha, tj. od 0b00 do 0b11
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 2b dlouha, tj. od 0b00 do 0b11
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetPaPwr(uint8_t paPwr, int ms) {
+NRF905_status_t NRF905::config_SetPaPwr(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -716,9 +745,9 @@ NRF905_status_t NRF905::config_SetPaPwr(uint8_t paPwr, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	paPwr &= (0x0C >> 2);					// Vezmu jen informaci 0/1
+	val &= (0x0C >> 2);					// Vezmu jen informaci 0/1
 	tmpconf[1] &= (~0x0C);		// b2 a b3 v registru vynuluju
-	tmpconf[1] |= (paPwr << 2); 	// b2 a b3 nastavim podle parametru
+	tmpconf[1] |= (val << 2); 	// b2 a b3 nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -731,12 +760,13 @@ NRF905_status_t NRF905::config_SetPaPwr(uint8_t paPwr, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetHfreqPll(uint8_t *hfreqPll, int ms) {
+NRF905_status_t NRF905::config_GetHfreqPll(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -753,18 +783,19 @@ NRF905_status_t NRF905::config_GetHfreqPll(uint8_t *hfreqPll, int ms) {
 	tmp = tmpconf[1] & 0x02;
 	tmp >>= 1;
 
-	*hfreqPll = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief b1
- * @param rxRedPwr = hodnota 1b dlouha, tj. 0b1 nebo 0b1
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 1b dlouha, tj. 0b1 nebo 0b1
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetHfreqPll(uint8_t hfreqPll, int ms) {
+NRF905_status_t NRF905::config_SetHfreqPll(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -776,9 +807,9 @@ NRF905_status_t NRF905::config_SetHfreqPll(uint8_t hfreqPll, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	hfreqPll &= (0x02 >> 1);					// Vezmu jen informaci 0/1
+	val &= (0x02 >> 1);					// Vezmu jen informaci 0/1
 	tmpconf[1] &= (~0x02);			// b1 v registru vynuluju
-	tmpconf[1] |= (hfreqPll << 1); 	// b1 bit nastavim podle parametru
+	tmpconf[1] |= (val << 1); 	// b1 bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf);
@@ -791,12 +822,13 @@ NRF905_status_t NRF905::config_SetHfreqPll(uint8_t hfreqPll, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetTxAfw(uint8_t *txAfw, int ms) {
+NRF905_status_t NRF905::config_GetTxAfw(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -813,18 +845,19 @@ NRF905_status_t NRF905::config_GetTxAfw(uint8_t *txAfw, int ms) {
 	tmp = (tmpconf[2] & 0x70);
 	tmp >>= 4;
 
-	*txAfw = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param txAfw = hodnota 3b dlouha, tj. od 0b000 do 0b111
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 3b dlouha, tj. od 0b000 do 0b111
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetTxAfw(uint8_t txAfw, int ms) {
+NRF905_status_t NRF905::config_SetTxAfw(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -836,9 +869,9 @@ NRF905_status_t NRF905::config_SetTxAfw(uint8_t txAfw, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	txAfw &= (0x70 >> 4);		// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x70 >> 4);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[2] &= (~0x70);		// b6:b4 v registru vynuluju
-	tmpconf[2] |= (txAfw << 4); 	// b6:b4  bit nastavim podle parametru
+	tmpconf[2] |= (val << 4); 	// b6:b4  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -851,12 +884,13 @@ NRF905_status_t NRF905::config_SetTxAfw(uint8_t txAfw, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetRxAfw(uint8_t *rxAfw, int ms) {
+NRF905_status_t NRF905::config_GetRxAfw(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -871,18 +905,19 @@ NRF905_status_t NRF905::config_GetRxAfw(uint8_t *rxAfw, int ms) {
 
 	tmp = (tmpconf[2] & 0x07);
 
-	*rxAfw = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param rxAfw = hodnota 3b dlouha, tj. od 0b000 do 0b111
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 3b dlouha, tj. od 0b000 do 0b111
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetRxAfw(uint8_t rxAfw, int ms) {
+NRF905_status_t NRF905::config_SetRxAfw(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -894,9 +929,9 @@ NRF905_status_t NRF905::config_SetRxAfw(uint8_t rxAfw, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	rxAfw &= (0x07 >> 0);		// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x07 >> 0);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[2] &= (~0x07);		// b2:b0 v registru vynuluju
-	tmpconf[2] |= (rxAfw << 0); 	// b2:b0  bit nastavim podle parametru
+	tmpconf[2] |= (val << 0); 	// b2:b0  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -909,12 +944,13 @@ NRF905_status_t NRF905::config_SetRxAfw(uint8_t rxAfw, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetRxPw(uint8_t *rxPw, int ms) {
+NRF905_status_t NRF905::config_GetRxPw(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -929,18 +965,19 @@ NRF905_status_t NRF905::config_GetRxPw(uint8_t *rxPw, int ms) {
 
 	tmp = (tmpconf[3] & 0x3F);
 
-	*rxPw = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param rxPw = hodnota 6b dlouha, tj. od 0b00000 do 0b111111
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 6b dlouha, tj. od 0b00000 do 0b111111
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetRxPw(uint8_t rxPw, int ms) {
+NRF905_status_t NRF905::config_SetRxPw(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -952,9 +989,9 @@ NRF905_status_t NRF905::config_SetRxPw(uint8_t rxPw, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	rxPw &= (0x3F >> 0);		// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x3F >> 0);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[3] &= (~0x3F);		// b5:b0 v registru vynuluju
-	tmpconf[3] |= (rxPw << 0); 	// b5:b0  bit nastavim podle parametru
+	tmpconf[3] |= (val << 0); 	// b5:b0  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -967,12 +1004,13 @@ NRF905_status_t NRF905::config_SetRxPw(uint8_t rxPw, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetTxPw(uint8_t *txPw, int ms) {
+NRF905_status_t NRF905::config_GetTxPw(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -987,18 +1025,19 @@ NRF905_status_t NRF905::config_GetTxPw(uint8_t *txPw, int ms) {
 
 	tmp = (tmpconf[4] & 0x3F);
 
-	*txPw = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param txPw = hodnota 6b dlouha, tj. od 0b00000 do 0b111111
- * @param
- * @retval None
+ *
+ *
+ * @param 	val = hodnota 6b dlouha, tj. od 0b00000 do 0b111111
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetTxPw(uint8_t txPw, int ms) {
+NRF905_status_t NRF905::config_SetTxPw(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1010,9 +1049,9 @@ NRF905_status_t NRF905::config_SetTxPw(uint8_t txPw, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	txPw &= (0x3F >> 0);		// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x3F >> 0);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[4] &= (~0x3F);		// b5:b0 v registru vynuluju
-	tmpconf[4] |= (txPw << 0); 	// b5:b0  bit nastavim podle parametru
+	tmpconf[4] |= (val << 0); 	// b5:b0  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -1025,12 +1064,13 @@ NRF905_status_t NRF905::config_SetTxPw(uint8_t txPw, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetRxAddress(uint32_t *rxAddress, int ms) {
+NRF905_status_t NRF905::config_GetRxAddress(uint32_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1051,25 +1091,26 @@ NRF905_status_t NRF905::config_GetRxAddress(uint32_t *rxAddress, int ms) {
 	tmp <<= 8;
 	tmp |= tmpconf[5];
 
-	*rxAddress = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetRxAddress(uint32_t rxAddress, int ms) {
+NRF905_status_t NRF905::config_SetRxAddress(uint32_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[32];
 	uint32_t len;
 
 	// uloží si do pomocné proměnné adresu pro příjem, aby se s ní dalo pracovat jinde
-	address = rxAddress;
+	_address = val;
 
 	// precte konfiguraci fyzicky z chipu
 	rc = read_config(tmpconf, ms);
@@ -1078,10 +1119,10 @@ NRF905_status_t NRF905::config_SetRxAddress(uint32_t rxAddress, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	tmpconf[8] = ((uint8_t) (rxAddress >> 24)) & 0xFF;
-	tmpconf[7] = ((uint8_t) (rxAddress >> 16)) & 0xFF;
-	tmpconf[6] = ((uint8_t) (rxAddress >>  8)) & 0xFF;
-	tmpconf[5] = ((uint8_t) (rxAddress >>  0)) & 0xFF;
+	tmpconf[8] = ((uint8_t) (val >> 24)) & 0xFF;
+	tmpconf[7] = ((uint8_t) (val >> 16)) & 0xFF;
+	tmpconf[6] = ((uint8_t) (val >>  8)) & 0xFF;
+	tmpconf[5] = ((uint8_t) (val >>  0)) & 0xFF;
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -1098,12 +1139,13 @@ NRF905_status_t NRF905::config_SetRxAddress(uint32_t rxAddress, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetCrcMode(uint8_t *crcMode, int ms) {
+NRF905_status_t NRF905::config_GetCrcMode(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1119,18 +1161,19 @@ NRF905_status_t NRF905::config_GetCrcMode(uint8_t *crcMode, int ms) {
 	tmp = tmpconf[9] & 0x80;
 	tmp >>= 7;
 
-	*crcMode = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param crcMode = hodnota 1b dlouha, tj. 0b0 nebo 0b1
- * @param
- * @retval None
+ *
+ *
+ * @param 	val = hodnota 1b dlouha, tj. 0b0 nebo 0b1
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetCrcMode(uint8_t crcMode, int ms) {
+NRF905_status_t NRF905::config_SetCrcMode(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1142,9 +1185,9 @@ NRF905_status_t NRF905::config_SetCrcMode(uint8_t crcMode, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	crcMode &= (0x80 >> 7);		// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x80 >> 7);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x80);		// b7 v registru vynuluju
-	tmpconf[9] |= (crcMode << 7); // b7  bit nastavim podle parametru
+	tmpconf[9] |= (val << 7); // b7  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -1157,12 +1200,13 @@ NRF905_status_t NRF905::config_SetCrcMode(uint8_t crcMode, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param 	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetCrcEn(uint8_t *crcEn, int ms) {
+NRF905_status_t NRF905::config_GetCrcEn(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1178,18 +1222,19 @@ NRF905_status_t NRF905::config_GetCrcEn(uint8_t *crcEn, int ms) {
 	tmp = tmpconf[9] & 0x40;
 	tmp >>= 6;
 
-	*crcEn = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param crcEn = hodnota 1b dlouha, tj. 0b0 nebo 0b1
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 1b dlouha, tj. 0b0 nebo 0b1
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetCrcEn(uint8_t crcEn, int ms) {
+NRF905_status_t NRF905::config_SetCrcEn(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1201,9 +1246,9 @@ NRF905_status_t NRF905::config_SetCrcEn(uint8_t crcEn, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	crcEn &= (0x40 >> 6);		// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x40 >> 6);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x40);		// b6 v registru vynuluju
-	tmpconf[9] |= (crcEn << 6); 	// b6  bit nastavim podle parametru
+	tmpconf[9] |= (val << 6); 	// b6  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -1216,12 +1261,13 @@ NRF905_status_t NRF905::config_SetCrcEn(uint8_t crcEn, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetXof(uint8_t *xof, int ms) {
+NRF905_status_t NRF905::config_GetXof(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1237,18 +1283,19 @@ NRF905_status_t NRF905::config_GetXof(uint8_t *xof, int ms) {
 	tmp = tmpconf[9] & 0x38;
 	tmp >>= 3;
 
-	*xof = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param xof = hodnota 3b dlouha, tj. od 0b000 do 0b111
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 3b dlouha, tj. od 0b000 do 0b111
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetXof(uint8_t xof, int ms) {
+NRF905_status_t NRF905::config_SetXof(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1260,9 +1307,9 @@ NRF905_status_t NRF905::config_SetXof(uint8_t xof, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	xof &= (0x38 >> 3);			// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x38 >> 3);			// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x38);		// b5:b3 v registru vynuluju
-	tmpconf[9] |= (xof << 3); 	// b5:b3  bit nastavim podle parametru
+	tmpconf[9] |= (val << 3); 	// b5:b3  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -1275,12 +1322,13 @@ NRF905_status_t NRF905::config_SetXof(uint8_t xof, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetUpClkEn(uint8_t *upClkEn, int ms) {
+NRF905_status_t NRF905::config_GetUpClkEn(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1296,18 +1344,19 @@ NRF905_status_t NRF905::config_GetUpClkEn(uint8_t *upClkEn, int ms) {
 	tmp = tmpconf[9] & 0x04;
 	tmp >>= 2;
 
-	*upClkEn = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param upClkEn = hodnota 1b dlouha, tj. 0b0 nebo 0b1
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 1b dlouha, tj. 0b0 nebo 0b1
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetUpClkEn(uint8_t upClkEn, int ms) {
+NRF905_status_t NRF905::config_SetUpClkEn(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1319,9 +1368,9 @@ NRF905_status_t NRF905::config_SetUpClkEn(uint8_t upClkEn, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	upClkEn &= (0x4 >> 2);		// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x4 >> 2);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x04);		// b2 registru vynuluju
-	tmpconf[9] |= (upClkEn << 2); // b2 bit nastavim podle parametru
+	tmpconf[9] |= (val << 2); // b2 bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -1334,12 +1383,13 @@ NRF905_status_t NRF905::config_SetUpClkEn(uint8_t upClkEn, int ms) {
 }
 
 /**
- * @brief
- * @param
- * @param
- * @retval None
+ *
+ *
+ * @param	val
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_GetUpClkFreq(uint8_t *upClkFreq, int ms) {
+NRF905_status_t NRF905::config_GetUpClkFreq(uint8_t *val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1354,18 +1404,19 @@ NRF905_status_t NRF905::config_GetUpClkFreq(uint8_t *upClkFreq, int ms) {
 
 	tmp = tmpconf[9] & 0x03;
 
-	*upClkFreq = tmp;
+	*val = tmp;
 
 	return NRF905_STATUS_OK;
 }
 
 /**
- * @brief
- * @param upClkFreq = hodnota 2b dlouha, tj. od 0b00 do 0b11
- * @param
- * @retval None
+ *
+ *
+ * @param	val = hodnota 2b dlouha, tj. od 0b00 do 0b11
+ * @param	ms
+ * @return	Return code NRF905_status_t
  */
-NRF905_status_t NRF905::config_SetUpClkFreq(uint8_t upClkFreq, int ms) {
+NRF905_status_t NRF905::config_SetUpClkFreq(uint8_t val, int ms) {
 
 	NRF905_status_t rc;
 	uint8_t tmpconf[10];
@@ -1377,9 +1428,9 @@ NRF905_status_t NRF905::config_SetUpClkFreq(uint8_t upClkFreq, int ms) {
 		return NRF905_STATUS_READ_ERROR;
 	}
 
-	upClkFreq &= (0x3 >> 0);	// Vezmu jen informaci na spodnich trech bitech
+	val &= (0x3 >> 0);	// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x03);			// b1:b0 v registru vynuluju
-	tmpconf[9] |= (upClkFreq << 0); 	// b1:b0  bit nastavim podle parametru
+	tmpconf[9] |= (val << 0); 	// b1:b0  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
 	rc = write_config(tmpconf, ms);
@@ -1391,16 +1442,78 @@ NRF905_status_t NRF905::config_SetUpClkFreq(uint8_t upClkFreq, int ms) {
 	return NRF905_STATUS_OK;
 }
 
+/**
+ *
+ *
+ * @param
+ * @retval None
+ */
+void NRF905::attach_CD_callback(void (*function)(void)) {
+	WIRELESS_TRACE("wireless: attaching CD interrupt\n");
+	_cd_callback.attach(function);
+}
+
+/**
+ *
+ *
+ * @param
+ * @retval None
+ */
+void NRF905::attach_AM_callback(void (*function)(void)) {
+	WIRELESS_TRACE("wireless: attaching AM interrupt\n");
+	_am_callback.attach(function);
+}
+
+/**
+ *
+ *
+ * @param	None
+ * @retval	None
+ */
+void NRF905::attach_DR_callback(void (*function)(void)) {
+	WIRELESS_TRACE("wireless: attaching DR interrupt\n");
+	_dr_callback.attach(function);
+}
+
+/**
+ *
+ *
+ * @param	None
+ * @retval	None
+ */
+void NRF905::cd_interrupt(void) {
+	WIRELESS_TRACE("wireless: cd_interrupt\n");
+	if(_cd_callback){
+		_cd_callback.call();
+	}
+}
+
+/**
+ *
+ *
+ * @param	None
+ * @retval	None
+ */
+void NRF905::am_interrupt(void) {
+
+	if(NRF905_status == NRF905_RX){
+		WIRELESS_TRACE("wireless: am_interrupt: mode RX\n");
+	} else if (NRF905_status == NRF905_TX){
+		WIRELESS_TRACE("wireless: am_interrupt: mode TX\n");
+	}
+
+	if (_am_callback) {
+		_am_callback.call();
+	}
+}
+
 /*
  * Zpracuje interrupt
  *
- * @brief
  * @param	None
  * @retval	None
  */
 void NRF905::dr_interrupt(void) {
-
-	WIRELESS_TRACE("wireless: dr_interrupt; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
 
 	 // pokud je čip v režimu příjmu, zavolá se při Data Ready interruptu připojený callback
 	if (NRF905_status == NRF905_RX) {
@@ -1417,72 +1530,6 @@ void NRF905::dr_interrupt(void) {
 	} else {
 		WIRELESS_ERROR("wireless: dr_interrupt: error\n");
 	}
-}
-
-void NRF905::dr_fall(void) {
-	WIRELESS_TRACE("wireless: dr_fall; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
-
-	if(NRF905_status == NRF905_RX){
-		WIRELESS_TRACE("wireless: dr_fall: mode RX\n");
-	} else if (NRF905_status == NRF905_TX){
-		WIRELESS_TRACE("wireless: dr_fall: mode TX\n");
-	}
-}
-
-/**
- * @brief
- * @param	None
- * @retval	None
- */
-void NRF905::am_interrupt(void) {
-	WIRELESS_TRACE("wireless: am_interrupt; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
-
-	if(NRF905_status == NRF905_RX){
-		WIRELESS_TRACE("wireless: am_interrupt: mode RX\n");
-	} else if (NRF905_status == NRF905_TX){
-		WIRELESS_TRACE("wireless: am_interrupt: mode TX\n");
-	}
-
-	if (address_match_function_pointer) {
-		address_match_function_pointer.call();
-	}
-}
-
-/**
- * @brief
- * @param	None
- * @retval	None
- */
-void NRF905::cd_interrupt(void) {
-	WIRELESS_TRACE("wireless: cd_interrupt\n");
-	if(carrier_detect_function_pointer){
-		carrier_detect_function_pointer.call();
-	}
-}
-
-void NRF905::attach_DR_callback(void (*function)(void)) {
-	WIRELESS_TRACE("wireless: attaching DR interrupt\n");
-	_dr_callback.attach(function);
-}
-
-/**
- * @brief
- * @param
- * @retval None
- */
-void NRF905::attach_AM_interrupt(void (*function)(void)) {
-	WIRELESS_TRACE("wireless: attaching AM interrupt\n");
-	address_match_function_pointer.attach(function);
-}
-
-/**
- * @brief
- * @param
- * @retval None
- */
-void NRF905::attach_CD_interrupt(void (*function)(void)) {
-	WIRELESS_TRACE("wireless: attaching CD interrupt\n");
-	carrier_detect_function_pointer.attach(function);
 }
 
 #endif
