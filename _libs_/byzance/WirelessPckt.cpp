@@ -44,14 +44,14 @@ void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_l
 	}
 	_pckt_buffer = pckt_buffer_loc;
 }
-
+/*
 void WirelessPckt::attach_my_id(DeviceStateStructTypeDef * my_id){
 	if(my_id == NULL){
 		WRLS_PCKT_ERROR("[WirelessPckt] ERROR: my_id was NULL\n\n");
 	}
 	_my_id = my_id;
 }
-
+*/
 
 
 
@@ -62,8 +62,8 @@ void WirelessPckt::attach_my_id(DeviceStateStructTypeDef * my_id){
  * @param uiLength	Delka odesilanych dat (v Bytech)
  */
 void WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
-	WRLS_PCKT_DEBUG("[WrlsTx] 0x%08X\n", _my_id->radio_address);
-	_nrf905->tx_packet(pcData, (uint32_t)uiLength, _my_id->radio_address);
+	WRLS_PCKT_DEBUG("[WrlsTx] 0x%08X\n", _nrf_tx_address);
+	_nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
 }
 
 
@@ -124,6 +124,33 @@ void WirelessPckt::dr_callback(void){
 void WirelessPckt::attach_dr_callback(void (*function)(void)) {
 	_dr_callback.attach(function);
 }
+
+/**
+ */
+void WirelessPckt::set_nrf_tx_address(uint32_t addr){
+	WRLS_PCKT_DEBUG("[WirelessPckt][TX] set_nrf_tx_address=0x%08X\n", addr);
+	_nrf_tx_address = addr;
+}
+
+/**
+ */
+void WirelessPckt::set_nrf_rx_address(uint32_t addr){
+	WRLS_PCKT_DEBUG("[WirelessPckt][RX] set_nrf_Rx_address=0x%08X\n", addr);
+	_nrf_rx_address = addr;
+	_nrf905->config_SetRxAddress(addr);
+}
+
+
+uint32_t WirelessPckt::get_nrf_tx_address(void){
+	return _nrf_tx_address;
+}
+
+/**
+ */
+uint32_t WirelessPckt::get_nrf_rx_address(void){
+	return _nrf_rx_address;
+}
+
 
 #endif
 

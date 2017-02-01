@@ -13,7 +13,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_my_id.my_short_id = SHORT_ID_YODA;
-	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
+	// old _my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 	_bin_last_interface = ITF_UNKNOWN;
 	_bus_de = new DigitalIn(Y02);			// BUS_DIR a BUS_DE piny jsou spojeny, aby se neovlivnovaly, je jeden v High Z
 
@@ -29,6 +29,9 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 	//_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
 	//_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+	_base_nrf->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
+	_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
+
 
 	_msg_id_list = new MessageIdBuffer();		// Konstrukc eobjektu pro kontrolu vyresenych MessageId v JSONech.
 
@@ -53,7 +56,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
-	_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
+	//_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 	_my_id.state = DEV_STATE_UNKNOWN;
 	_my_id.yoda_hash = 0;
 	BYZANCE_UNUSED_ARG(ext_mem);
@@ -65,8 +68,9 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_base_nrf =  new WirelessProtocol(byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, NC, NC, &_my_id);	// WRLSKIT - PA_1
 	_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 	_base_nrf->attach_dr_callback(this, &Sender::data_rx_finished);						// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
-	_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-	_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+	//_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+	_base_nrf->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
+	_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
 #endif
 
 
@@ -440,14 +444,23 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t Sender::send_beacon(uint8_t index){
+		uint8_t ret1;
 		SENDER_BEACON_INFO("--------------------\n");
 		SENDER_BEACON_INFO("[SEN][BEACON] send_beacon\n");
 
-		// Svoji odesilaci docasne odlozim doi promenne a nastavim se na SERVICE (na ni beacon poslu). Svoji Rx adresu nemenim, beacon jede bez ACK.
-		_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
+		// Do payloadu vlozim adresu, na ktere se chci nove bavit a odeslu to. Odeslu to na SERVICE adresu.
+		ret1 = _plus_nrf->send_yoda_send_service(_radio_man.addr_backup, index, PLUS_TYPE_BEACON);
 
-		// Do payloadu vlozim adresu, na ktere se chci nove bavit a odeslu to.
-		return _plus_nrf->send_yoda_send_service(_radio_man.addr_backup, index, PLUS_TYPE_BEACON);
+		// Pokud se bude skutecne odesilat, zmenim svoji vysilaci adresu. Jinak si necham svoji puvodni.
+		if(ret1 == 0){
+			// Nastavim se na SERVICE (na ni beacon poslu). Svoji Rx adresu nemenim, beacon jede bez ACK.
+			// _my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
+			_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);	// Zmena vysilaci adresy.
+			SENDER_BEACON_INFO("[SEN][BEACON] Change Tx address: 0x%X\n", _base_nrf->get_pckt()->get_nrf_tx_address());
+		}
+
+		SENDER_BEACON_INFO("[SEN][BEACON] send_beacon END (ret1=%d))\n", ret1);
+		return ret1;
 	}
 
 
@@ -455,8 +468,8 @@ int16_t Sender::get_my_short_id(void){
 		uint8_t ret1, ret2;
 		SENDER_PING_INFO("[SEN][PING] send_ping START\n");
 
-		ret1 = _plus_rs485->send_yoda_send_service(_my_id.radio_address, index, PLUS_TYPE_PING);
-		ret2 = _plus_nrf->send_yoda_send_service(_my_id.radio_address, index, PLUS_TYPE_PING);
+		ret1 = _plus_rs485->send_yoda_send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
+		ret2 = _plus_nrf->send_yoda_send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
 
 		SENDER_PING_DEBUG("[SEN][PING] send_ping  END (ret1=%d, ret2=%d)\n", ret1, ret2);
 		if(ret1 != 0){
@@ -504,8 +517,10 @@ int16_t Sender::get_my_short_id(void){
 			}
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+			// old _base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+			// old _base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+			_base_nrf->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
+			_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
 			_plus_nrf->restart_enumeration();
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
@@ -534,7 +549,9 @@ int16_t Sender::get_my_short_id(void){
 				uint64_t mac;
 				get_mac_address(&mac);
 				//_my_id.radio_address = (uint32_t)(mac & (uint64_t)0xFFFFFFFF);	// Beru psodnich 32b
-				_my_id.radio_address = (uint32_t)((mac ^ (uint64_t)RADIO_NRF_ADDRESS_SERVICE) + (rand() % 0xFFFF));	// Beru psodnich 32b
+				_radio_man.addr_temp = (uint32_t)((mac ^ (uint64_t)RADIO_NRF_ADDRESS_SERVICE) + (rand() % 0xFFFF));	// Beru psodnich 32b
+				_base_nrf->get_pckt()->set_nrf_rx_address(_radio_man.addr_temp);
+				SENDER_BEACON_INFO("[SEN][RADIO_MAN] Change Tx address: 0x%X\n", _radio_man.addr_temp);
 				break;
 
 			case RADIO_MAN_SEARCHING:
@@ -548,11 +565,12 @@ int16_t Sender::get_my_short_id(void){
 
 
 							if(_base_nrf->_protocol->get_monitor_radio_cntr() > 6){
-								SENDER_RADIO_MAN_ERROR("[SEN][RADIO_MAN] prilis  aktivity na  adrese %p\n", (void*) _my_id.radio_address);
+								SENDER_RADIO_MAN_ERROR("[SEN][RADIO_MAN] prilis  aktivity na  adrese %p\n", (void*) _radio_man.addr_temp);
 
 								// Posunu se na dalsi adresu.
 								if(_radio_man.addr_cntr < RADIO_MAN_ADDRESSES){
-									_my_id.radio_address += (rand() % RADIO_MAN_STEP_SIZE);	// Nova adresu se generuje s nahodnym inkrementem.
+									_radio_man.addr_temp += (rand() % RADIO_MAN_STEP_SIZE);	// Nova adresu se generuje s nahodnym inkrementem.
+									SENDER_BEACON_INFO("[SEN][BEACON] Change Tx address: 0x%X\n", _radio_man.addr_temp);
 								}
 								// Inkremenutuju pocitadlo projitych adres.
 								_radio_man.addr_cntr++;
@@ -560,8 +578,10 @@ int16_t Sender::get_my_short_id(void){
 								// Prochazet novou adresu zacnu od nulteho pokusu.
 								_radio_man.scan_cntr = 0;
 
-								// Zmenim si adresu.
-								_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+								// Zmenim si prijimaci adresu.
+								_base_nrf->get_pckt()->set_nrf_rx_address(_radio_man.addr_temp);
+								// old _base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+								SENDER_BEACON_INFO("[SEN][BEACON] NRF New Rx set: 0x%X\n", _radio_man.addr_temp);
 
 								// Vycistim citac pcktu.
 								_base_nrf->_protocol->set_monitor_radio_cntr(0);
@@ -569,14 +589,17 @@ int16_t Sender::get_my_short_id(void){
 						}
 					}else{
 						// Dobehl jsem az sem, byl splnen limit na prichozi pckty. Tuto adresu si necham.
-						SENDER_RADIO_MAN_INFO("[SEN][RADIO_MAN] vybrana adresa 0x%08X (cntr=%d)\n", (void*) _my_id.radio_address, _base_nrf->_protocol->get_monitor_radio_cntr());
+						SENDER_RADIO_MAN_INFO("[SEN][RADIO_MAN] vybrana adresa 0x%08X (cntr=%d)\n", (void*) _radio_man.addr_temp, _base_nrf->_protocol->get_monitor_radio_cntr());
 						_radio_man.addr_cntr = RADIO_MAN_ADDRESSES;			// Ukoncim skenovani dalsich adres.
-						_radio_man.addr_backup = _my_id.radio_address;		// Do zalohy si ulozim vybranou pracovni adresu.
+						// _radio_man.addr_backup = _my_id.radio_address;		// Do zalohy si ulozim vybranou pracovni adresu.
+
+						_base_nrf->get_pckt()->set_nrf_rx_address(_radio_man.addr_temp);	// Zmena prijimaci adresy.
+						_base_nrf->get_pckt()->set_nrf_tx_address(_radio_man.addr_temp);	// Zmena vysilaci adresy.
+						_radio_man.addr_backup = _radio_man.addr_temp;						// Zalozni kopie vybranne adresy.
 
 						// Ulozim si vybranou adresu a svoji odesilaci zmenim docasne na SERVICE (na ni beacon poslu)
 						//_radio_man.addr_temp = _my_id.radio_address;
 						//_my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
-
 						_radio_man.state = RADIO_MAN_FOUND;
 					}
 				}
@@ -586,7 +609,7 @@ int16_t Sender::get_my_short_id(void){
 			case RADIO_MAN_FOUND:
 				// Posilat beacony budu s danou periodou (radeji vice, ptz jedu bez ACK na broadcast).
 				if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 20)){
-					SENDER_RADIO_MAN_DEBUG("[SEN][RADIO_MAN]	NRF address backup=0x%08X, my=0x%08X, send_beacon\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
+					SENDER_RADIO_MAN_DEBUG("[SEN][RADIO_MAN][RADIO_MAN_FOUND] NRF address backup=0x%08X, Tx=0x%08X, Rx=0x%08X send_beacon - FINISHED, exit\n", _radio_man.addr_backup, _base_nrf->get_pckt()->get_nrf_tx_address(), _base_nrf->get_pckt()->get_nrf_rx_address());
 
 					// Poslu beacon, kde do payloadu vlozim adresu, na ktere se chci nove bavit.
 					send_beacon(_radio_man.send_cntr);
@@ -596,7 +619,7 @@ int16_t Sender::get_my_short_id(void){
 				}
 				// Vsechny beacony jsem odeslal, posunu se na dalsi fazi.
 				if(_radio_man.send_cntr == RADIO_NRF_BEACCON_CNTR){
-					SENDER_RADIO_MAN_DEBUG("[SEN][RADIO_MAN]	NRF address backup=0x%08X, my=0x%08X, send_beacon - FINISHED, exit\n", (void *) _radio_man.addr_backup, (void *)_my_id.radio_address);
+					SENDER_RADIO_MAN_DEBUG("[SEN][RADIO_MAN][RADIO_MAN_FOUND] RADIO_MAN_FOUND -> RADIO_MAN_FINISHED\n");
 
 					_radio_man.state = RADIO_MAN_FINISHED;				// Radio manager dokoncil svou praci.
 					_dev_man.power_up_time = _sender_timer.read_ms();	// Od teto chvili pocitam timeout pro zapoceti prace device manageru.
@@ -642,8 +665,11 @@ int16_t Sender::get_my_short_id(void){
 		if(timeout_expired(temp, _radio_man.last_beacon_rx_time, ID_REPEAT_PERIOD * 2)){
 			SENDER_BEACON_INFO("[SEN][BEACON] timeout-> zpet na SERVICE ADDRESS - now=%d, time=%d (beacon=%d)\n", temp, _radio_man.last_beacon_rx_time, (uint32_t) _radio_man.new_beacon);
 			_radio_man.new_beacon = false;				// Beacon jsem zpracoval.
-			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-			_base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+			// old _base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+			// old _base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+
+			_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
+			_base_nrf->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
 		}
 #endif
 	}
@@ -658,9 +684,8 @@ int16_t Sender::get_my_short_id(void){
 		SENDER_BEACON_TRACE("[SEN][BEACON] Rx Finished\n");
 		SENDER_BEACON_INFO("[SEN][BEACON] Dosel beacon, prechazim na adresu %p (%d).\n", (void *) address, index);
 
-
-		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(address);	// Zmena prijimaci adresy.
-		_my_id.radio_address = address;									// Zmena vysilaci adresy.
+		_base_nrf->get_pckt()->set_nrf_rx_address(address);				// Zmena prijimaci adresy.
+		_base_nrf->get_pckt()->set_nrf_tx_address(address);				// Zmena vysilaci adresy.
 		_radio_man.last_beacon_rx_time = _sender_timer.read_ms();		// Poznamenam si cas prijmu beaconu.
 		_radio_man.new_beacon = true;									// Flag, ze beacon dorazil.
 	}
@@ -683,18 +708,18 @@ int16_t Sender::get_my_short_id(void){
 		SENDER_BEACON_TRACE("[SEN][BEACON] Tx Finished\n");
 
 		// Vezmu si zpatky svoji adresu po odeslani beaconu - odesilaci adresa.
-		_my_id.radio_address = _radio_man.addr_backup;
+		_base_nrf->get_pckt()->set_nrf_tx_address(_radio_man.addr_backup);
+		SENDER_BEACON_INFO("[SEN][BEACON] Change Tx address: 0x%X\n", _base_nrf->get_pckt()->get_nrf_tx_address());
 
 		// Zmenim si adresu pri prijem.
-		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
+		_base_nrf->get_pckt()->set_nrf_rx_address(_radio_man.addr_backup);
+		SENDER_BEACON_INFO("[SEN][BEACON] NRF New Rx set: 0x%X\n", _base_nrf->get_pckt()->get_nrf_rx_address());
 
 
 		// Presunu se do dalsi faze slozene enumerace.
 		if (_dev_man.sub_state == DEV_MAN_SUB_BEACON_WAIT){
 			_dev_man.sub_state = DEV_MAN_SUB_ENUM;
 		}
-
-		SENDER_BEACON_DEBUG("[SEN][BEACON] radio_address=0x%08X\n", _my_id.radio_address);
 	}
 
 	void Sender::ping_tx_finished(void){
@@ -707,11 +732,12 @@ int16_t Sender::get_my_short_id(void){
 		SENDER_BEACON_TRACE("[SEN][BEACON] Tx Failed - beacon\n");
 
 		// Vezmu si zpatky svoji adresu po odeslani beaconu - odesilaci adresa.
-		_my_id.radio_address = _radio_man.addr_backup;
+		_base_nrf->get_pckt()->set_nrf_tx_address(_radio_man.addr_backup);
+		SENDER_BEACON_INFO("[SEN][BEACON] Change Tx address: 0x%X\n", _base_nrf->get_pckt()->get_nrf_tx_address());
 
 		// Zmenim si adresu pri prijem.
-		_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
-
+		_base_nrf->get_pckt()->set_nrf_rx_address(_radio_man.addr_backup);
+		SENDER_BEACON_INFO("[SEN][BEACON] NRF New Rx set: 0x%X\n", _base_nrf->get_pckt()->get_nrf_rx_address());
 
 		SENDER_BEACON_DEBUG("[SEN][BEACON] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
 		if(_dev_man.sub_state != DEV_MAN_SUB_DISABLE){
@@ -837,6 +863,11 @@ void Sender::device_manager(void){
 				if(!(_plus_rs485->is_ready() && _plus_nrf->is_ready())){
 					k = 1400;
 					SENDER_DEV_MAN_TRACE("[SEN][DEV_MAN] Sbernice nejsou ready, preskakuju device manager.\n");
+					SENDER_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
+					_plus_rs485->print_ready();
+					SENDER_INFO("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
+					_plus_nrf->print_ready();
+
 					DevList::unlock();
 					SENDER_DEV_MAN_ERROR("[SEN][unlock] 2 C\n");
 					break;
@@ -1369,6 +1400,7 @@ MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t d
 
 		SENDER_DEBUG("[SEN] add_rx_msg_helper: msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
 		_received_buffer->unlock();
+		return MQTT_BUFFER_OK;
 	} else {
 		SENDER_ERROR("[SEN] add_rx_msg_helper: nepodarilo se add_message\n");
 		return MQTT_BUFFER_BUSY;
