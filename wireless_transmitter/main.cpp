@@ -4,6 +4,7 @@
 #endif
 #include "nrf905_mbed.h"
 #include "ByzanceSpi.h"
+#include "ByzanceLogger.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	#include "yodaexpG2.h"
@@ -18,6 +19,12 @@ Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 int main(int argc, char* argv[]){
 	UNUSED(argc);
 	UNUSED(argv);
+
+	/*
+	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
+	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
+	ByzanceLogger::enable_prefix(false);
+	*/
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);

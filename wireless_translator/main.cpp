@@ -68,7 +68,6 @@ int main(int argc, char* argv[]){
 
 	// u device vic nefunguje !!!!
     pc.baud(115200);
-    //pc.attach(&received_char);
 
 	wait_ms(100);
 
