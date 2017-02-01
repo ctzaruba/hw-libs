@@ -356,8 +356,8 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 	/*
 	 * SS PULSE
 	 */
-	//wait_us(10);
-	wait_ms(1);
+	wait_us(10);
+	//wait_ms(1);
 
 	/*
 	 * WRITE TX PACKET
@@ -392,28 +392,33 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 	//nrf_txe = 1;
 	//nrf_ce = 1;
 	//wait_us(10);
-	wait_ms(10);
+	//wait_ms(10);
 	// při posílání se čeká, dokud jsou data kompletně odeslána
-	nrf_ce = 0;
 	//nrf_txe = 1;
 
-bool tx_ok = 1;
+	// az se data odeslou, DR skoci do 1, cimz se nastavi NRF905_sent na true
 
-#ifdef NECEKAM
+	wait_us(10);
+
+	bool tx_timeout = 0;
+
 	Timer t;
 	t.start();
 
 	// Bud budu cekat primo pres ISR na flag, nebo pouziju isgnal (zakomentovano)
 	while (NRF905_sent != 1){
-		if(t.read_ms()>ms){
-			tx_ok = 0;
+		if(t.read_ms()>200){
+			tx_timeout = 1;
 			break;
 		}
 	}
 
+	// data byla odeslana (nebo timeout), ukoncim vysilaci rezim
+	set_rx();
+
 	NRF905_sent = 0;
 
-#endif
+	WIRELESS_ERROR("wireless: tx_packet: timer = %d ms\n", t.read_ms());
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
@@ -421,13 +426,14 @@ bool tx_ok = 1;
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
-	if(tx_ok){
-		WIRELESS_TRACE("wireless: tx_packet: ok; end\n");
-		return NRF905_STATUS_OK;
+	if(tx_timeout){
+		WIRELESS_TRACE("wireless: tx_packet: timeout; end\n");
+		return NRF905_STATUS_TIMEOUT;
 	}
 
-	WIRELESS_TRACE("wireless: tx_packet: timeout; end\n");
-	return NRF905_STATUS_TIMEOUT;
+	WIRELESS_TRACE("wireless: tx_packet: ok; end\n");
+	return NRF905_STATUS_OK;
+
 }
 
 /**
@@ -455,7 +461,7 @@ NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
 	nrf_ce = 0;
 	nrf_csn = 0;
 
-	wait_ms(1);
+	//wait_ms(1);
 
 	// zapíše do čipu příkaz, že se bude vyčítat packet
 	cmd = NRF905_RRP;
@@ -475,9 +481,9 @@ NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
 	*len = msglen;
 
 	nrf_csn = 1;
-	wait_ms(1);
+	//wait_ms(1);
 	nrf_ce = 1;
-	wait_ms(1);
+	//wait_ms(1);
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
