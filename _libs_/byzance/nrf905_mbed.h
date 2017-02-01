@@ -5,24 +5,89 @@
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 
 #include "mbed.h"
+#include "byzance_debug.h"
 #include "ByzanceSpi.h"
+
+#ifndef WIRELESS_DEBUGGING
+#define WIRELESS_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
+#endif
+
+#if WIRELESS_DEBUGGING
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define WIRELESS_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define WIRELESS_LOG(...);			{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define WIRELESS_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define WIRELESS_ERROR(...);		{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define WIRELESS_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define WIRELESS_WARNING(...);		{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define WIRELESS_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define WIRELESS_INFO(...);			{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define WIRELESS_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define WIRELESS_DEBUG(...);		{}
+	#endif
+
+	#if WIRELESS_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define WIRELESS_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define WIRELESS_TRACE(...);		{}
+	#endif
+
+#else
+	#define WIRELESS_LOG(...);				{}
+	#define WIRELESS_ERROR(...);			{}
+	#define WIRELESS_WARNING(...);			{}
+	#define WIRELESS_INFO(...);				{}
+	#define WIRELESS_DEBUG(...);			{}
+	#define WIRELESS_TRACE(...);			{}
+#endif
 
 typedef enum
 {
 	NRF905_SLEEP	= 0x00,
 	NRF905_TX		= 0x01,
 	NRF905_RX		= 0x02
-} NRF905_StatusTypeDef;
+} NRF905_state_t;
 
 typedef enum
 {
-	NRF905_WC		= 0x00,
-	NRF905_RC		= 0x10,
-	NRF905_WTP		= 0x20,
-	NRF905_RTP		= 0x21,
-	NRF905_WTA		= 0x22,
-	NRF905_RTA		= 0x23,
-	NRF905_RRP		= 0x24
+	NRF905_STATUS_OK				= 0x00, // ok
+	NRF905_STATUS_BUSY				= 0x01, // NRF is used in another thread
+	NRF905_STATUS_TIMEOUT			= 0x01, // response timeout
+	NRF905_STATUS_READ_ERROR		= 0x02, // unsuccessful SPI read
+	NRF905_STATUS_WRITE_ERROR		= 0x03, // unsuccessful SPI write
+	NRF905_STATUS_GENERAL_ERROR 	= 0xFF	// unknown error
+} NRF905_status_t;
+
+typedef enum
+{
+	NRF905_WC		= 0x00, // write configuration register
+	NRF905_RC		= 0x10, // read configuration register
+
+	NRF905_WTP		= 0x20, // write tx payload
+	NRF905_RTP		= 0x21,	// read tx payload
+
+	NRF905_WTA		= 0x22, // write tx address
+	NRF905_RTA		= 0x23, // read tx address
+
+	NRF905_RRP		= 0x24	// read rx payload
+	// todo: channel config
 } NRF905_Cmd_TypeDef;
 
 struct NRF905_packet {
@@ -37,82 +102,75 @@ public:
   NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am = NC, PinName cd = NC);
     
   // všeobecná konfigurace čipu
-  void read_config(uint8_t *conf_buf);
-  void write_config(uint8_t *conf_buf);
-  void write_default_config(void);
+  NRF905_status_t read_config(uint8_t *conf_buf, int ms = 10);
+  NRF905_status_t write_config(uint8_t *conf_buf, int ms = 10);
+  NRF905_status_t write_default_config(int ms = 10);
 
   // zapne/vypne/resetuje čip
-  void start();
-  void stop();
-  void reset(uint8_t delay);  
+  // todo: zatím není doimplementované
+  NRF905_status_t start(int ms = 10);
+  NRF905_status_t stop(int ms = 10);
+  NRF905_status_t reset(int ms = 10);
 
   // přepnutí do režimu TX nebo RX
-  void set_tx(void);
-  void set_rx(void);
+  void set_tx();
+  void set_rx();
 
   // odeslání/přečtení packetu
-  uint8_t tx_packet(uint8_t *buff, uint32_t len, uint32_t addr = 0xE7E7E7E7);
-  uint8_t rx_packet(uint8_t *buff, uint32_t *len);
+  NRF905_status_t tx_packet(uint8_t *buff, uint32_t len, uint32_t addr = 0xE7E7E7E7, int ms = 10);
+  NRF905_status_t rx_packet(uint8_t *buff, uint32_t *len, int ms = 10);
     
   // vytažení některých parametrů
-  void config_GetChNo(uint16_t *chno);
-  void config_SetChNo(uint16_t chno);
+  NRF905_status_t config_GetChNo(uint16_t *chno, int ms = 10);
+  NRF905_status_t config_SetChNo(uint16_t chno, int ms = 10);
 
-  void config_GetAutoRetran(uint8_t *autoRetran);
-  void config_SetAutoRetran(uint8_t autoRetran);
+  NRF905_status_t config_GetAutoRetran(uint8_t *autoRetran, int ms = 10);
+  NRF905_status_t config_SetAutoRetran(uint8_t autoRetran, int ms = 10);
 
-  void config_GetRxRedPwr(uint8_t *rxRedPwr);
-  void config_SetRxRedPwr(uint8_t rxRedPwr);
+  NRF905_status_t config_GetRxRedPwr(uint8_t *rxRedPwr, int ms = 10);
+  NRF905_status_t config_SetRxRedPwr(uint8_t rxRedPwr, int ms = 10);
 
-  void config_GetPaPwr(uint8_t *paPwr);
-  void config_SetPaPwr(uint8_t paPwr);
+  NRF905_status_t config_GetPaPwr(uint8_t *paPwr, int ms = 10);
+  NRF905_status_t config_SetPaPwr(uint8_t paPwr, int ms = 10);
 
-  void config_GetHfreqPll(uint8_t *hfreqPll);
-  void config_SetHfreqPll(uint8_t hfreqPll);
+  NRF905_status_t config_GetHfreqPll(uint8_t *hfreqPll, int ms = 10);
+  NRF905_status_t config_SetHfreqPll(uint8_t hfreqPll, int ms = 10);
 
-  void config_GetTxAfw(uint8_t *txAfw);
-  void config_SetTxAfw(uint8_t txAfw);
+  NRF905_status_t config_GetTxAfw(uint8_t *txAfw, int ms = 10);
+  NRF905_status_t config_SetTxAfw(uint8_t txAfw, int ms = 10);
 
-  void config_GetRxAfw(uint8_t *rxAfw);
-  void config_SetRxAfw(uint8_t rxAfw);
+  NRF905_status_t config_GetRxAfw(uint8_t *rxAfw, int ms = 10);
+  NRF905_status_t config_SetRxAfw(uint8_t rxAfw, int ms = 10);
 
-  void config_GetRxPw(uint8_t *rxPw);
-  void config_SetRxPw(uint8_t rxPw);
+  NRF905_status_t config_GetRxPw(uint8_t *rxPw, int ms = 10);
+  NRF905_status_t config_SetRxPw(uint8_t rxPw, int ms = 10);
 
-  void config_GetTxPw(uint8_t *txPw);
-  void config_SetTxPw(uint8_t txPw);
+  NRF905_status_t config_GetTxPw(uint8_t *txPw, int ms = 10);
+  NRF905_status_t config_SetTxPw(uint8_t txPw, int ms = 10);
 
-  void config_GetRxAddress(uint32_t *rxAddress);
-  void config_SetRxAddress(uint32_t rxAddress);
+  NRF905_status_t config_GetRxAddress(uint32_t *rxAddress, int ms = 10);
+  NRF905_status_t config_SetRxAddress(uint32_t rxAddress, int ms = 10);
 
-  void config_GetCrcMode(uint8_t *crcMode);
-  void config_SetCrcMode(uint8_t crcMode);
+  NRF905_status_t config_GetCrcMode(uint8_t *crcMode, int ms = 10);
+  NRF905_status_t config_SetCrcMode(uint8_t crcMode, int ms = 10);
 
-  void config_GetCrcEn(uint8_t *crcEn);
-  void config_SetCrcEn(uint8_t crcEn);
+  NRF905_status_t config_GetCrcEn(uint8_t *crcEn, int ms = 10);
+  NRF905_status_t config_SetCrcEn(uint8_t crcEn, int ms = 10);
 
-  void config_GetXof(uint8_t *xof);
-  void config_SetXof(uint8_t xof);
+  NRF905_status_t config_GetXof(uint8_t *xof, int ms = 10);
+  NRF905_status_t config_SetXof(uint8_t xof, int ms = 10);
 
-  void config_GetUpClkEn(uint8_t *upClkEn);
-  void config_SetUpClkEn(uint8_t upClkEn);
+  NRF905_status_t config_GetUpClkEn(uint8_t *upClkEn, int ms = 10);
+  NRF905_status_t config_SetUpClkEn(uint8_t upClkEn, int ms = 10);
 
-  void config_GetUpClkFreq(uint8_t *upClkFreq);
-  void config_SetUpClkFreq(uint8_t upClkFreq);
-
- /* void attach_DR_interrupt(void (*function)(NRF905_packet));
-  template<typename T>
-  void attach_DR_interrupt(T *object, void (T::*member)(NRF905_packet)) {
-	  data_ready_function_pointer.attach(object, member);
-  }*/
+  NRF905_status_t config_GetUpClkFreq(uint8_t *upClkFreq, int ms = 10);
+  NRF905_status_t config_SetUpClkFreq(uint8_t upClkFreq, int ms = 10);
 
   void attach_DR_callback(void (*function)(void));
   template<typename T>
   void attach_DR_callback(T *object, void (T::*member)(void)) {
-	  // ByzanceLogger::debug("[NRF905] attach_data_rx_finished_callback - dvou\n");
 	  _dr_callback.attach(object, member);
   }
-
 
   void attach_AM_interrupt(void (*function)(void));
   template<typename T>
@@ -126,10 +184,7 @@ public:
 	  carrier_detect_function_pointer.attach(object, member);
   }
 
-  void 		process_isr(void);
-  uint8_t 	read_status(void);
-
-
+  uint8_t 	read_status(int ms = 10);
 
 private:  
 
@@ -147,9 +202,8 @@ private:
     // přepisuje se v DR interruptu, pokud je vysílač v režimu TX a všechna data jsou v pořádku odeslána
     volatile uint8_t NRF905_sent = 0;
 
-    NRF905_StatusTypeDef  NRF905_status = NRF905_SLEEP;
+    NRF905_state_t  NRF905_status = NRF905_SLEEP;
 
-    //Callback<void(NRF905_packet)> data_ready_function_pointer;
     Callback<void(void)> _dr_callback;
     Callback<void(void)> address_match_function_pointer;
     Callback<void(void)> carrier_detect_function_pointer;
@@ -157,6 +211,8 @@ private:
     void dr_interrupt(void);
     void am_interrupt(void);
     void cd_interrupt(void);
+
+    void dr_fall(void);
 
 
 };

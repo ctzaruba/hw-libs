@@ -40,6 +40,8 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 		nrf_csn(csn), nrf_ce(ce), nrf_pwr(pwr), nrf_txe(txe), nrf_dr(dr), nrf_am(
 				am), nrf_cd(cd) {
 
+	WIRELESS_TRACE("wireless: constructor: begin\n");
+
 	uint8_t buff[32];
 	uint32_t len = 0;
 
@@ -63,18 +65,17 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 	wait_ms(3);
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci dr_interrupt
-	nrf_dr.rise(callback(this, &NRF905::dr_interrupt)); // attach the address of the flip function to the rising edge
+	nrf_dr.rise(callback(this, &NRF905::dr_interrupt));
+	nrf_dr.fall(callback(this, &NRF905::dr_fall));
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci am_interrupt
-	// pouze v případě, že pin 'am' je v konstruktoru specifikovaný (není not connected)
 	if (am != NC) {
-		nrf_am.rise(callback(this, &NRF905::am_interrupt)); // attach the address of the flip function to the rising edge
+		nrf_am.rise(callback(this, &NRF905::am_interrupt));
 	}
 
 	// zaregistruje interrupt na náběžnou hranu jako pointer na fukci cd_interrupt
-	// pouze v případě, že pin 'cd' je v konstruktoru specifikovaný (není not connected)
 	if (cd != NC) {
-		nrf_cd.rise(callback(this, &NRF905::cd_interrupt)); // attach the address of the flip function to the rising edge
+		nrf_cd.rise(callback(this, &NRF905::cd_interrupt));
 	}
 
 	// defaultně je čip v příjmu
@@ -84,19 +85,35 @@ NRF905::NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr,
 	// todo: asi to tu není potřeba, ale kdo ví
 	rx_packet(buff, &len);
 
+	WIRELESS_TRACE("wireless: constructor: end\n");
+
 }
 
+// todo dokumentace
+uint8_t NRF905::read_status(int ms){
 
+	WIRELESS_TRACE("wireless: read_status: begin\n");
 
-uint8_t NRF905::read_status(void){
+	osStatus status;
+	status = nrf_spi->_mutex.lock(ms);
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: read_status: lock unsucessfull\n");
+		return NRF905_STATUS_BUSY;
+	}
 
-	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
 
 	uint8_t pom = nrf_spi->write(0xFF);
 
 	nrf_csn = 1;
-	nrf_spi->_mutex.unlock();
+
+	status = nrf_spi->_mutex.unlock();
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: read_status: unlock unsucessfull\n");
+		return NRF905_STATUS_GENERAL_ERROR;
+	}
+
+	WIRELESS_TRACE("wireless: read_status: end\n");
 
 	return pom;
 }
@@ -106,10 +123,19 @@ uint8_t NRF905::read_status(void){
  * @param
  * @retval None
  */
-void NRF905::read_config(uint8_t *conf_buf) {
+NRF905_status_t NRF905::read_config(uint8_t *conf_buf, int ms) {
+
+	WIRELESS_TRACE("wireless: read_config: zacatek\n");
+
+	osStatus status;
+	status = nrf_spi->_mutex.lock(ms);
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: read_config: lock unsucessfull\n");
+		return NRF905_STATUS_BUSY;
+	}
+
 	NRF905_Cmd_TypeDef cmd = NRF905_RC;
 
-	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
@@ -118,7 +144,16 @@ void NRF905::read_config(uint8_t *conf_buf) {
 	}
 
 	nrf_csn = 1;
-	nrf_spi->_mutex.unlock();
+
+	status = nrf_spi->_mutex.unlock();
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: read_config: unlock unsucessfull\n");
+		return NRF905_STATUS_GENERAL_ERROR;
+	}
+
+	WIRELESS_TRACE("read_config: konec\n");
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -126,10 +161,19 @@ void NRF905::read_config(uint8_t *conf_buf) {
  * @param
  * @retval None
  */
-void NRF905::write_config(uint8_t *conf_buf) {
+NRF905_status_t NRF905::write_config(uint8_t *conf_buf, int ms) {
+
+	WIRELESS_TRACE("write_config: zacatek\n");
+
+	osStatus status;
+	status = nrf_spi->_mutex.lock(ms);
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: write_config: lock unsucessfull\n");
+		return NRF905_STATUS_BUSY;
+	}
+
 	NRF905_Cmd_TypeDef cmd = NRF905_WC;
 
-	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
@@ -138,7 +182,16 @@ void NRF905::write_config(uint8_t *conf_buf) {
 	}
 
 	nrf_csn = 1;
-	nrf_spi->_mutex.unlock();
+
+	status = nrf_spi->_mutex.unlock();
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: write_config: unlock unsucessfull\n");
+		return NRF905_STATUS_GENERAL_ERROR;
+	}
+
+	WIRELESS_TRACE("write_config: konec\n");
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -146,16 +199,26 @@ void NRF905::write_config(uint8_t *conf_buf) {
  * @param	None
  * @retval None
  */
-void NRF905::write_default_config(void) {
+NRF905_status_t NRF905::write_default_config(int ms) {
+
+	WIRELESS_TRACE("wireless: write_default_config: zacatek\n");
+
+	osStatus status;
+	status = nrf_spi->_mutex.lock(ms);
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: write_default_config: lock unsucessfull\n");
+		return NRF905_STATUS_BUSY;
+	}
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	const uint8_t default_config[10] = { 0x6C,					// channel
-			0x0C,					// paPwr +10 dBm
-			0x44,					// TxAfw+RxAfw = 4
-			0x20, 0x20,				// TxPw + RxPw = 32
-			0xE7, 0xE7, 0xE7, 0xE7, 	// address
-			0x58// 8bit CRC, CRC EN, 16MHz XTAL, no external signal, output freq 500 kHz
-			};
+	const uint8_t default_config[10] = {
+		0x6C,					// channel
+		0x0C,					// paPwr +10 dBm
+		0x44,					// TxAfw+RxAfw = 4
+		0x20, 0x20,				// TxPw + RxPw = 32
+		0xE7, 0xE7, 0xE7, 0xE7, 	// address
+		0x58// 8bit CRC, CRC EN, 16MHz XTAL, no external signal, output freq 500 kHz
+	};
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
@@ -171,7 +234,6 @@ void NRF905::write_default_config(void) {
 
 	NRF905_Cmd_TypeDef cmd = NRF905_WC;
 
-	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_csn = 0;
 	nrf_spi->write(cmd);
 
@@ -180,7 +242,16 @@ void NRF905::write_default_config(void) {
 	}
 
 	nrf_csn = 1;
-	nrf_spi->_mutex.unlock();
+
+	status = nrf_spi->_mutex.unlock();
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: write_config: unlock unsucessfull\n");
+		return NRF905_STATUS_GENERAL_ERROR;
+	}
+
+	WIRELESS_TRACE("wireless: write_default_config: konec\n");
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -189,13 +260,24 @@ void NRF905::write_default_config(void) {
  * @retval None
  */
 void NRF905::set_tx(void) {
+
+	WIRELESS_TRACE("set_tx begin; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
 	if (NRF905_status != NRF905_TX) {
-		NRF905_status = NRF905_TX;
+		WIRELESS_TRACE(" set_tx: prepinam do TX\n");
+
 		nrf_txe = 1;
-		nrf_ce = 0;
+		nrf_ce = 1;
+
+		NRF905_status = NRF905_TX;
 		// delay for mode change(>=650us)
 		wait_us(650);
+	} else {
+		WIRELESS_TRACE(" set_tx: uz jsem v TX, nedelam nic\n");
 	}
+
+	WIRELESS_TRACE("set_tx end; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
 }
 
 /**
@@ -204,13 +286,24 @@ void NRF905::set_tx(void) {
  * @retval None
  */
 void NRF905::set_rx(void) {
+
+	WIRELESS_TRACE("wireless: set_rx begin; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
 	if (NRF905_status != NRF905_RX) {
-		NRF905_status = NRF905_RX;
+		WIRELESS_TRACE(" wireless: set_rx: prepinam do RX\n");
+
 		nrf_txe = 0;
 		nrf_ce = 1;
+
+		NRF905_status = NRF905_RX;
+
 		// delay for mode change(>=650us)
 		wait_us(650);
+	} else {
+		WIRELESS_TRACE(" wireless: set_tx: uz jsem v RX, nedelam nic\n");
 	}
+
+	WIRELESS_TRACE("wireless: set_rx end; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
 }
 
 /**
@@ -220,21 +313,59 @@ void NRF905::set_rx(void) {
  * @param
  * @retval
  */
-uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
+NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, int ms) {
+
+	WIRELESS_TRACE("wireless: tx_packet: begin, len = %d, addr=0x%08X\n", len, addr);
+
+	// wait for mutex lock
+	osStatus status;
+	status = nrf_spi->_mutex.lock(ms);
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: tx_packet: lock unsucessfull\n");
+		return NRF905_STATUS_BUSY;
+	}
+
 	NRF905_Cmd_TypeDef cmd;
 	uint8_t i;
 
-	nrf_spi->_mutex.lock(osWaitForever);
-
-	// přepne do režimu TX
-	// funkce už má v sobě ochranu, že čip nepřepíná, pokud už v tomto režimu je
-	// přepnutí trvá 650 mikrosekund
-	set_tx();
-
-	// pošle čipu příkaz o tom, že se bude odesílat packet
-	cmd = NRF905_WTP;
+	/*
+	 * WRITE TX ADDRESS
+	 */
 
 	nrf_csn = 0;
+
+	cmd = NRF905_WTA; // write tx address
+	nrf_spi->write(cmd);
+
+	uint8_t pole_adresy[4];
+	pole_adresy[3] = ((uint8_t) (addr >> 24)) & 0xFF;
+	pole_adresy[2] = ((uint8_t) (addr >> 16)) & 0xFF;
+	pole_adresy[1] = ((uint8_t) (addr >>  8)) & 0xFF;
+	pole_adresy[0] = ((uint8_t) (addr >>  0)) & 0xFF;
+
+	for (int k = 0; k < 4; k++) {
+		nrf_spi->write(pole_adresy[k]);
+	}
+
+	nrf_csn = 1;
+
+	/*
+	 * END OF WRITE TX ADDRESS
+	 */
+
+	/*
+	 * SS PULSE
+	 */
+	wait_us(10);
+	//wait_ms(1);
+
+	/*
+	 * WRITE TX PACKET
+	 */
+
+	nrf_csn = 0;
+
+	cmd = NRF905_WTP; // write tx packet
 	nrf_spi->write(cmd);
 
 	// čip žere 32B platných dat, takže pokud jich posílám míň, je třeba je doplnit nulama
@@ -248,56 +379,61 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
 
 	nrf_csn = 1;
 
-	// tu musí být nějaký wait, aby SS stihl skočit do HIGH a zase do LOW
-	wait_us(10);
+	/*
+	 * END OF WRITE TX PACKET
+	 */
 
-	// zapíše do čipu adresu, kam se bude packet posílat
-	// A write operation always starts at byte 0.
-	cmd = NRF905_WTA;
-	nrf_csn = 0;
-	nrf_spi->write(cmd);
-
-	uint8_t pole_adresy[4];
-	pole_adresy[3] = ((uint8_t) (addr >> 24)) & 0xFF;
-	pole_adresy[2] = ((uint8_t) (addr >> 16)) & 0xFF;
-	pole_adresy[1] = ((uint8_t) (addr >>  8)) & 0xFF;
-	pole_adresy[0] = ((uint8_t) (addr >>  0)) & 0xFF;
-	for (int k = 0; k < 4; k++) {
-		nrf_spi->write(pole_adresy[k]);
-	}
-	nrf_csn = 1;
-
+	// přepne do režimu TX
+	// funkce už má v sobě ochranu, že čip nepřepíná, pokud už v tomto režimu je
+	// přepnutí trvá 650 mikrosekund
+	set_tx();
 
 	// Set TRX_CE high, start Tx data transmission, CE pulse
-	nrf_txe = 1;
-	nrf_ce = 1;
-	wait_us(10);
+	//nrf_txe = 1;
+	//nrf_ce = 1;
+	//wait_us(10);
+	//wait_ms(10);
 	// při posílání se čeká, dokud jsou data kompletně odeslána
-	nrf_ce = 0;
 	//nrf_txe = 1;
 
+	// az se data odeslou, DR skoci do 1, cimz se nastavi NRF905_sent na true
+
+	wait_us(10);
+
+	bool tx_timeout = 0;
+
+	Timer t;
+	t.start();
 
 	// Bud budu cekat primo pres ISR na flag, nebo pouziju isgnal (zakomentovano)
-	while (NRF905_sent != 1);
+	while (NRF905_sent != 1){
+		if(t.read_ms()>200){
+			tx_timeout = 1;
+			break;
+		}
+	}
+
+	// data byla odeslana (nebo timeout), ukoncim vysilaci rezim
+	set_rx();
+
 	NRF905_sent = 0;
 
-	/*
-	// Pockam na dany signal.
-	osEvent evt = Thread::signal_wait(SGN_SENDER_SPI_ISR_TX, 20);
+	WIRELESS_ERROR("wireless: tx_packet: timer = %d ms\n", t.read_ms());
 
-	ByzanceLogger::debug("TX wait=%d\n", evt.status);
-	// Obsluha vyzvedavani dat pres SPI z bezdratu.
-	if (evt.value.signals & SGN_SENDER_SPI_ISR_TX){
-		ByzanceLogger::debug("TX isr\n");
-		//process_isr();
-		//Thread::wait(2);
-		//continue;
-		NRF905_sent = 1;
-	}*/
+	status = nrf_spi->_mutex.unlock();
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: tx_packet: unlock unsucessfull\n");
+		return NRF905_STATUS_GENERAL_ERROR;
+	}
 
-	set_rx();
-	nrf_spi->_mutex.unlock();
-	return 0;
+	if(tx_timeout){
+		WIRELESS_TRACE("wireless: tx_packet: timeout; end\n");
+		return NRF905_STATUS_TIMEOUT;
+	}
+
+	WIRELESS_TRACE("wireless: tx_packet: ok; end\n");
+	return NRF905_STATUS_OK;
+
 }
 
 /**
@@ -307,19 +443,31 @@ uint8_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr) {
  * @param
  * @retval None
  */
-uint8_t NRF905::rx_packet(uint8_t *buff, uint32_t *len) {
+NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
+
+	WIRELESS_TRACE("wireless: rx_packet: zacatek\n");
+
+	osStatus status;
+	status = nrf_spi->_mutex.lock(ms);
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: rx_packet: lock unsucessfull\n");
+		return NRF905_STATUS_BUSY;
+	}
+
 	NRF905_Cmd_TypeDef cmd;
 	uint8_t i = 0;
 	uint32_t msglen = 0;
 
-	nrf_spi->_mutex.lock(osWaitForever);
 	nrf_ce = 0;
 	nrf_csn = 0;
+
+	//wait_ms(1);
 
 	// zapíše do čipu příkaz, že se bude vyčítat packet
 	cmd = NRF905_RRP;
 	nrf_spi->write(cmd);
 
+	WIRELESS_TRACE("wireless: rx_packet: zacinam cist data\n");
 	// vyclockava data ven, dokud pin DataReady nespadne do nuly, maximalne vsak 32 znaku
 	for (i = 0; i < 32; i++) {
 		buff[i] = nrf_spi->write(0x00);
@@ -328,13 +476,24 @@ uint8_t NRF905::rx_packet(uint8_t *buff, uint32_t *len) {
 			break;
 		}
 	}
+	WIRELESS_TRACE("wireless: rx_packet: precetl jsem data\n");
 
 	*len = msglen;
 
 	nrf_csn = 1;
+	//wait_ms(1);
 	nrf_ce = 1;
-	nrf_spi->_mutex.unlock();
-	return 0;
+	//wait_ms(1);
+
+	status = nrf_spi->_mutex.unlock();
+	if(status!=osOK){
+		WIRELESS_ERROR("wireless: rx_packet: unlock unsucessfull\n");
+		return NRF905_STATUS_GENERAL_ERROR;
+	}
+
+	WIRELESS_TRACE("wireless: rx_packet: konec\n");
+
+	return NRF905_STATUS_OK;
 
 }
 
@@ -343,16 +502,24 @@ uint8_t NRF905::rx_packet(uint8_t *buff, uint32_t *len) {
  * @param
  * @retval None
  */
-void NRF905::config_GetChNo(uint16_t *chno) {
+NRF905_status_t NRF905::config_GetChNo(uint16_t *chno, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint8_t tmp = 0;
 
 	// precte celou konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetChNo: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp |= tmpconf[0] + ((tmpconf[1] & 0x01) << 8);	// 8b + 1b z chan num
 
 	*chno = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -360,18 +527,34 @@ void NRF905::config_GetChNo(uint16_t *chno) {
  * @param chno = hodnota 9b dlouha, zadny offset (cislo napr 0b10001100)
  * @retval None
  */
-void NRF905::config_SetChNo(uint16_t chno) {
+NRF905_status_t NRF905::config_SetChNo(uint16_t chno, int ms) {
+
+	// TODO: channel number by se měl zapisovat asi specialnim prikazem CC
+	// odstavec SPI Instruction Set v datasheetu
+	// https://www.sparkfun.com/datasheets/IC/nRF905_rev1_1.pdf
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetChNo: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmpconf[0] = chno & 0xFF;		// Pouze spodnich 8b
 	tmpconf[1] &= 0xFE;			// 9. bit vynuluju
 	tmpconf[1] |= (chno >> 8) & 0x01; // 9. bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetChNo: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -379,16 +562,24 @@ void NRF905::config_SetChNo(uint16_t chno) {
  * @param
  * @retval None
  */
-void NRF905::config_GetAutoRetran(uint8_t *autoRetran) {
+NRF905_status_t NRF905::config_GetAutoRetran(uint8_t *autoRetran, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetAutoRetran: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[1] & 0x20;
 	tmp >>= 5;
 	*autoRetran = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -396,19 +587,30 @@ void NRF905::config_GetAutoRetran(uint8_t *autoRetran) {
  * @param autoRetran = hodnota 0b1/0b0
  * @retval None
  */
-void NRF905::config_SetAutoRetran(uint8_t autoRetran) {
-	// return;		// todo REMOVE LINE
+NRF905_status_t NRF905::config_SetAutoRetran(uint8_t autoRetran, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetAutoRetran: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	autoRetran &= (0x20 >> 5);					// Vezmu jen informaci 0/1
 	tmpconf[1] &= (~0x20);			// b5 v registru vynuluju
 	tmpconf[1] |= (autoRetran << 5); 	// b5 bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetAutoRetran: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -416,17 +618,25 @@ void NRF905::config_SetAutoRetran(uint8_t autoRetran) {
  * @param
  * @retval None
  */
-void NRF905::config_GetRxRedPwr(uint8_t *rxRedPwr) {
+NRF905_status_t NRF905::config_GetRxRedPwr(uint8_t *rxRedPwr, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetRxRedPwr: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[1] & 0x10;
 	tmp >>= 4;
 
 	*rxRedPwr = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -435,18 +645,30 @@ void NRF905::config_GetRxRedPwr(uint8_t *rxRedPwr) {
  * @param
  * @retval None
  */
-void NRF905::config_SetRxRedPwr(uint8_t rxRedPwr) {
+NRF905_status_t NRF905::config_SetRxRedPwr(uint8_t rxRedPwr, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetRxRedPwr: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	rxRedPwr &= (0x10 >> 4);				// Vezmu jen informaci 0/1
 	tmpconf[1] &= (~0x10);		// b5 v registru vynuluju
 	tmpconf[1] |= (rxRedPwr << 4);		// b5 bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetRxRedPwr: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -455,17 +677,25 @@ void NRF905::config_SetRxRedPwr(uint8_t rxRedPwr) {
  * @param
  * @retval None
  */
-void NRF905::config_GetPaPwr(uint8_t *paPwr) {
+NRF905_status_t NRF905::config_GetPaPwr(uint8_t *paPwr, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetPaPwr: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[1] & 0x0C;
 	tmp >>= 2;
 
 	*paPwr = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -474,18 +704,30 @@ void NRF905::config_GetPaPwr(uint8_t *paPwr) {
  * @param
  * @retval None
  */
-void NRF905::config_SetPaPwr(uint8_t paPwr) {
+NRF905_status_t NRF905::config_SetPaPwr(uint8_t paPwr, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetPaPwr: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	paPwr &= (0x0C >> 2);					// Vezmu jen informaci 0/1
 	tmpconf[1] &= (~0x0C);		// b2 a b3 v registru vynuluju
 	tmpconf[1] |= (paPwr << 2); 	// b2 a b3 nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetPaPwr: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -494,18 +736,26 @@ void NRF905::config_SetPaPwr(uint8_t paPwr) {
  * @param
  * @retval None
  */
-void NRF905::config_GetHfreqPll(uint8_t *hfreqPll) {
+NRF905_status_t NRF905::config_GetHfreqPll(uint8_t *hfreqPll, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetHfreqPll: write unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	// vytahne prislusny bit a zarovna ho vpravo
 	tmp = tmpconf[1] & 0x02;
 	tmp >>= 1;
 
 	*hfreqPll = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -514,18 +764,30 @@ void NRF905::config_GetHfreqPll(uint8_t *hfreqPll) {
  * @param
  * @retval None
  */
-void NRF905::config_SetHfreqPll(uint8_t hfreqPll) {
+NRF905_status_t NRF905::config_SetHfreqPll(uint8_t hfreqPll, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetHfreqPll: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	hfreqPll &= (0x02 >> 1);					// Vezmu jen informaci 0/1
 	tmpconf[1] &= (~0x02);			// b1 v registru vynuluju
 	tmpconf[1] |= (hfreqPll << 1); 	// b1 bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetHfreqPll: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -534,20 +796,26 @@ void NRF905::config_SetHfreqPll(uint8_t hfreqPll) {
  * @param
  * @retval None
  */
-void NRF905::config_GetTxAfw(uint8_t *txAfw) {
-	// return;		// todo REMOVE LINE
+NRF905_status_t NRF905::config_GetTxAfw(uint8_t *txAfw, int ms) {
 
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetTxAfw: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	// vytahne prislusne bity a zarovna je vpravo
 	tmp = (tmpconf[2] & 0x70);
 	tmp >>= 4;
 
 	*txAfw = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -556,18 +824,30 @@ void NRF905::config_GetTxAfw(uint8_t *txAfw) {
  * @param
  * @retval None
  */
-void NRF905::config_SetTxAfw(uint8_t txAfw) {
+NRF905_status_t NRF905::config_SetTxAfw(uint8_t txAfw, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetTxAfw: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	txAfw &= (0x70 >> 4);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[2] &= (~0x70);		// b6:b4 v registru vynuluju
 	tmpconf[2] |= (txAfw << 4); 	// b6:b4  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetTxAfw: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -576,16 +856,24 @@ void NRF905::config_SetTxAfw(uint8_t txAfw) {
  * @param
  * @retval None
  */
-void NRF905::config_GetRxAfw(uint8_t *rxAfw) {
+NRF905_status_t NRF905::config_GetRxAfw(uint8_t *rxAfw, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetRxAfw: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = (tmpconf[2] & 0x07);
 
 	*rxAfw = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -594,18 +882,30 @@ void NRF905::config_GetRxAfw(uint8_t *rxAfw) {
  * @param
  * @retval None
  */
-void NRF905::config_SetRxAfw(uint8_t rxAfw) {
+NRF905_status_t NRF905::config_SetRxAfw(uint8_t rxAfw, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetRxAfw: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	rxAfw &= (0x07 >> 0);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[2] &= (~0x07);		// b2:b0 v registru vynuluju
 	tmpconf[2] |= (rxAfw << 0); 	// b2:b0  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetRxAfw: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -614,16 +914,24 @@ void NRF905::config_SetRxAfw(uint8_t rxAfw) {
  * @param
  * @retval None
  */
-void NRF905::config_GetRxPw(uint8_t *rxPw) {
+NRF905_status_t NRF905::config_GetRxPw(uint8_t *rxPw, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetRxPw: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = (tmpconf[3] & 0x3F);
 
 	*rxPw = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -632,18 +940,30 @@ void NRF905::config_GetRxPw(uint8_t *rxPw) {
  * @param
  * @retval None
  */
-void NRF905::config_SetRxPw(uint8_t rxPw) {
+NRF905_status_t NRF905::config_SetRxPw(uint8_t rxPw, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetRxPw: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	rxPw &= (0x3F >> 0);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[3] &= (~0x3F);		// b5:b0 v registru vynuluju
 	tmpconf[3] |= (rxPw << 0); 	// b5:b0  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetRxPw: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -652,16 +972,24 @@ void NRF905::config_SetRxPw(uint8_t rxPw) {
  * @param
  * @retval None
  */
-void NRF905::config_GetTxPw(uint8_t *txPw) {
+NRF905_status_t NRF905::config_GetTxPw(uint8_t *txPw, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetTxPw: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = (tmpconf[4] & 0x3F);
 
 	*txPw = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -670,18 +998,30 @@ void NRF905::config_GetTxPw(uint8_t *txPw) {
  * @param
  * @retval None
  */
-void NRF905::config_SetTxPw(uint8_t txPw) {
+NRF905_status_t NRF905::config_SetTxPw(uint8_t txPw, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetTxPw: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	txPw &= (0x3F >> 0);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[4] &= (~0x3F);		// b5:b0 v registru vynuluju
 	tmpconf[4] |= (txPw << 0); 	// b5:b0  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetTxPw: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -690,12 +1030,18 @@ void NRF905::config_SetTxPw(uint8_t txPw) {
  * @param
  * @retval None
  */
-void NRF905::config_GetRxAddress(uint32_t *rxAddress) {
+NRF905_status_t NRF905::config_GetRxAddress(uint32_t *rxAddress, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetRxAddress: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[8];
 	tmp <<= 8;
@@ -706,6 +1052,8 @@ void NRF905::config_GetRxAddress(uint32_t *rxAddress) {
 	tmp |= tmpconf[5];
 
 	*rxAddress = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -714,16 +1062,21 @@ void NRF905::config_GetRxAddress(uint32_t *rxAddress) {
  * @param
  * @retval None
  */
-void NRF905::config_SetRxAddress(uint32_t rxAddress) {
+NRF905_status_t NRF905::config_SetRxAddress(uint32_t rxAddress, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[32];
-	uint8_t tmp = 0;
 	uint32_t len;
 
 	// uloží si do pomocné proměnné adresu pro příjem, aby se s ní dalo pracovat jinde
 	address = rxAddress;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetRxAddress: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmpconf[8] = ((uint8_t) (rxAddress >> 24)) & 0xFF;
 	tmpconf[7] = ((uint8_t) (rxAddress >> 16)) & 0xFF;
@@ -731,10 +1084,17 @@ void NRF905::config_SetRxAddress(uint32_t rxAddress) {
 	tmpconf[5] = ((uint8_t) (rxAddress >>  0)) & 0xFF;
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetRxAddress: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
 
+	// todo: tohle možná zahodit
 	// Bez vycteni paylodu - bez ohledu na to, ze tam nic neni - to kasle na zmenu adresu a neprijme to nic.
 	rx_packet(tmpconf, &len);
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -743,17 +1103,25 @@ void NRF905::config_SetRxAddress(uint32_t rxAddress) {
  * @param
  * @retval None
  */
-void NRF905::config_GetCrcMode(uint8_t *crcMode) {
+NRF905_status_t NRF905::config_GetCrcMode(uint8_t *crcMode, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetCrcMode: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[9] & 0x80;
 	tmp >>= 7;
 
 	*crcMode = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -762,18 +1130,30 @@ void NRF905::config_GetCrcMode(uint8_t *crcMode) {
  * @param
  * @retval None
  */
-void NRF905::config_SetCrcMode(uint8_t crcMode) {
+NRF905_status_t NRF905::config_SetCrcMode(uint8_t crcMode, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetCrcMode: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	crcMode &= (0x80 >> 7);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x80);		// b7 v registru vynuluju
 	tmpconf[9] |= (crcMode << 7); // b7  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetCrcMode: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -782,17 +1162,25 @@ void NRF905::config_SetCrcMode(uint8_t crcMode) {
  * @param
  * @retval None
  */
-void NRF905::config_GetCrcEn(uint8_t *crcEn) {
+NRF905_status_t NRF905::config_GetCrcEn(uint8_t *crcEn, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetCrcEn: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[9] & 0x40;
 	tmp >>= 6;
 
 	*crcEn = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -801,18 +1189,30 @@ void NRF905::config_GetCrcEn(uint8_t *crcEn) {
  * @param
  * @retval None
  */
-void NRF905::config_SetCrcEn(uint8_t crcEn) {
+NRF905_status_t NRF905::config_SetCrcEn(uint8_t crcEn, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetCrcEn: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	crcEn &= (0x40 >> 6);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x40);		// b6 v registru vynuluju
 	tmpconf[9] |= (crcEn << 6); 	// b6  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetCrcEn: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -821,17 +1221,25 @@ void NRF905::config_SetCrcEn(uint8_t crcEn) {
  * @param
  * @retval None
  */
-void NRF905::config_GetXof(uint8_t *xof) {
+NRF905_status_t NRF905::config_GetXof(uint8_t *xof, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetXof: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[9] & 0x38;
 	tmp >>= 3;
 
 	*xof = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -840,18 +1248,30 @@ void NRF905::config_GetXof(uint8_t *xof) {
  * @param
  * @retval None
  */
-void NRF905::config_SetXof(uint8_t xof) {
+NRF905_status_t NRF905::config_SetXof(uint8_t xof, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetXof: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	xof &= (0x38 >> 3);			// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x38);		// b5:b3 v registru vynuluju
 	tmpconf[9] |= (xof << 3); 	// b5:b3  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetXof: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -860,17 +1280,25 @@ void NRF905::config_SetXof(uint8_t xof) {
  * @param
  * @retval None
  */
-void NRF905::config_GetUpClkEn(uint8_t *upClkEn) {
+NRF905_status_t NRF905::config_GetUpClkEn(uint8_t *upClkEn, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetUpClkEn: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[9] & 0x04;
 	tmp >>= 2;
 
 	*upClkEn = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -879,18 +1307,30 @@ void NRF905::config_GetUpClkEn(uint8_t *upClkEn) {
  * @param
  * @retval None
  */
-void NRF905::config_SetUpClkEn(uint8_t upClkEn) {
+NRF905_status_t NRF905::config_SetUpClkEn(uint8_t upClkEn, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetUpClkEn: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	upClkEn &= (0x4 >> 2);		// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x04);		// b2 registru vynuluju
 	tmpconf[9] |= (upClkEn << 2); // b2 bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetUpClkEn: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -899,16 +1339,24 @@ void NRF905::config_SetUpClkEn(uint8_t upClkEn) {
  * @param
  * @retval None
  */
-void NRF905::config_GetUpClkFreq(uint8_t *upClkFreq) {
+NRF905_status_t NRF905::config_GetUpClkFreq(uint8_t *upClkFreq, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 	uint32_t tmp = 0;
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_GetUpClkFreq: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	tmp = tmpconf[9] & 0x03;
 
 	*upClkFreq = tmp;
+
+	return NRF905_STATUS_OK;
 }
 
 /**
@@ -917,53 +1365,46 @@ void NRF905::config_GetUpClkFreq(uint8_t *upClkFreq) {
  * @param
  * @retval None
  */
-void NRF905::config_SetUpClkFreq(uint8_t upClkFreq) {
+NRF905_status_t NRF905::config_SetUpClkFreq(uint8_t upClkFreq, int ms) {
+
+	NRF905_status_t rc;
 	uint8_t tmpconf[10];
 
 	// precte konfiguraci fyzicky z chipu
-	read_config(tmpconf);
+	rc = read_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetUpClkFreq: read unsuccessful\n")
+		return NRF905_STATUS_READ_ERROR;
+	}
 
 	upClkFreq &= (0x3 >> 0);	// Vezmu jen informaci na spodnich trech bitech
 	tmpconf[9] &= (~0x03);			// b1:b0 v registru vynuluju
 	tmpconf[9] |= (upClkFreq << 0); 	// b1:b0  bit nastavim podle parametru
 
 	// zapise konfiguraci fyzicky do chipu
-	write_config(tmpconf);
+	rc = write_config(tmpconf, ms);
+	if(rc!=NRF905_STATUS_OK){
+		WIRELESS_ERROR("wireless: config_SetUpClkFreq: write unsuccessful\n")
+		return NRF905_STATUS_WRITE_ERROR;
+	}
+
+	return NRF905_STATUS_OK;
 }
 
-
-
-/**
- * Vyzvedne datovy packet z bezdratoveho cipu. Fce je volana obsluhujicim vlaknem na zaklade signalu.
- * U nas v RTOS neni bezpecne volat osbluhu SPI v ISR.
- */
 /*
-void NRF905::process_isr(void){
-	//ByzanceLogger::info("process_isr - %p\n", osThreadGetId());
-	NRF905_packet p;
-	uint32_t len = 32;
-	p.len = len;
-
-	rx_packet((uint8_t*) p.data, &len);
-
-	//data_ready_function_pointer.call(p);
-}
-
-
-
-/**
- * Zpracuje interrpit od data redy bezdratoveho cipu a generuje signal pro obsluhujici thread.
- * Sahat primo na SPI v ISR v multithread prostredi je nevalidni.
+ * Zpracuje interrupt
  *
  * @brief
  * @param	None
  * @retval	None
  */
 void NRF905::dr_interrupt(void) {
+
+	WIRELESS_TRACE("wireless: dr_interrupt; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
 	 // pokud je čip v režimu příjmu, zavolá se při Data Ready interruptu připojený callback
 	if (NRF905_status == NRF905_RX) {
-		//ByzanceLogger::info("NRF set signal - %p\n", osThreadGetId());
-		//osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_RX);
+		WIRELESS_TRACE("wireless: dr_interrupt: mode RX\n");
 		if(_dr_callback){
 			_dr_callback.call();
 		}
@@ -971,8 +1412,20 @@ void NRF905::dr_interrupt(void) {
 
 	// pokud je čip v režimu vysílání, čeká se na Data Ready interrupt - terpve potom jsou data odeslána
 	else if (NRF905_status == NRF905_TX) {
+		WIRELESS_TRACE("wireless: dr_interrupt: mode TX\n");
 		NRF905_sent = 1;
-		//osSignalSet((osThreadId)ByzanceCore::_sender->get_my_id(), SGN_SENDER_SPI_ISR_TX);
+	} else {
+		WIRELESS_ERROR("wireless: dr_interrupt: error\n");
+	}
+}
+
+void NRF905::dr_fall(void) {
+	WIRELESS_TRACE("wireless: dr_fall; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
+	if(NRF905_status == NRF905_RX){
+		WIRELESS_TRACE("wireless: dr_fall: mode RX\n");
+	} else if (NRF905_status == NRF905_TX){
+		WIRELESS_TRACE("wireless: dr_fall: mode TX\n");
 	}
 }
 
@@ -982,6 +1435,14 @@ void NRF905::dr_interrupt(void) {
  * @retval	None
  */
 void NRF905::am_interrupt(void) {
+	WIRELESS_TRACE("wireless: am_interrupt; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
+
+	if(NRF905_status == NRF905_RX){
+		WIRELESS_TRACE("wireless: am_interrupt: mode RX\n");
+	} else if (NRF905_status == NRF905_TX){
+		WIRELESS_TRACE("wireless: am_interrupt: mode TX\n");
+	}
+
 	if (address_match_function_pointer) {
 		address_match_function_pointer.call();
 	}
@@ -993,21 +1454,14 @@ void NRF905::am_interrupt(void) {
  * @retval	None
  */
 void NRF905::cd_interrupt(void) {
+	WIRELESS_TRACE("wireless: cd_interrupt\n");
 	if(carrier_detect_function_pointer){
 		carrier_detect_function_pointer.call();
 	}
 }
 
-/**
- * @brief
- * @param
- * @retval None
- *//*
-void NRF905::attach_DR_interrupt(void (*function)(NRF905_packet)) {
-	data_ready_function_pointer.attach(function);
-}*/
-
 void NRF905::attach_DR_callback(void (*function)(void)) {
+	WIRELESS_TRACE("wireless: attaching DR interrupt\n");
 	_dr_callback.attach(function);
 }
 
@@ -1016,17 +1470,8 @@ void NRF905::attach_DR_callback(void (*function)(void)) {
  * @param
  * @retval None
  */
-/*template<typename T>
- void NRF905::attach_DR_interrupt(T *object, void (T::*member)(NRF905_packet)) {
- data_ready_function_pointer.attach(object, member);
- }*/
-
-/**
- * @brief
- * @param
- * @retval None
- */
 void NRF905::attach_AM_interrupt(void (*function)(void)) {
+	WIRELESS_TRACE("wireless: attaching AM interrupt\n");
 	address_match_function_pointer.attach(function);
 }
 
@@ -1035,28 +1480,9 @@ void NRF905::attach_AM_interrupt(void (*function)(void)) {
  * @param
  * @retval None
  */
-/*template<typename T>
- void NRF905::attach_AM_interrupt(T *object, void (T::*member)(void)) {
- address_match_function_pointer.attach(object, member);
- }*/
-
-/**
- * @brief
- * @param
- * @retval None
- */
 void NRF905::attach_CD_interrupt(void (*function)(void)) {
+	WIRELESS_TRACE("wireless: attaching CD interrupt\n");
 	carrier_detect_function_pointer.attach(function);
 }
-
-/**
- * @brief
- * @param
- * @retval None
- */
-/*template<typename T>
- void NRF905::attach_CD_interrupt(T *object, void (T::*member)(void)) {
- carrier_detect_function_pointer.attach(object, member);
- }*/
 
 #endif

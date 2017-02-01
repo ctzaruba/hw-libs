@@ -56,9 +56,11 @@ int main(int argc, char* argv[]){
 	UNUSED(argc);
 	UNUSED(argv);
 
+	/*
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
+	*/
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);
@@ -102,15 +104,13 @@ int main(int argc, char* argv[]){
 		// prisly data ze seriovky, odeslu je pres bezdrat
 		if(rx_incomming){
 			if(usrBtn){
-				address = (uint32_t)strtol(rx_buffer, NULL, 16);
+				address = (uint32_t)strtoul(rx_buffer, NULL, 16);
 				wireless.config_SetRxAddress(address);
-				pc.printf("*** Address changed to 0x%08X\n", address);
+				pc.printf("*** Address changed to 0x%08X\n", (unsigned int)address);
 
 			} else {
-				pc.printf("*** Sending packet (addr=0x%08X) %s\n", address, rx_buffer);
-				wireless.set_tx();
+				pc.printf("*** Sending packet (addr=0x%08X) %s\n", (unsigned int)address, rx_buffer);
 				wireless.tx_packet((uint8_t*)rx_buffer, strlen(rx_buffer), address);
-				wireless.set_rx();
 			}
 
 			rx_incomming = 0;

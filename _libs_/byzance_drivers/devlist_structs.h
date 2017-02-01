@@ -46,6 +46,7 @@ typedef enum : unsigned char {
 	DEVLIST_INVALID_INPUT	= 0x07, // nevalidni vstupni parametr funkce
 	DEVLIST_INVALID_DEVICE  = 0x08, // Device s danym Full/Short ID neexistuje
 	DEVLIST_BUSY			= 0x09, // devlist vyuziva jine vlakno a nepodarilo se ho odemknout v ziskanem case
+	DEVLIST_EXTMEM			= 0x0A, // devlist vyuziva jine vlakno a nepodarilo se ho odemknout v ziskanem case
 	DEVLIST_ERROR			= 0xFF
 } DevList_TypeDef;
 

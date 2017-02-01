@@ -1,7 +1,7 @@
 #ifndef _BYZANCE_DEBUG_H
 #define _BYZANCE_DEBUG_H
 
-#include "ByzanceLogger.h"
+//#include "ByzanceLogger.h"
 
 /*
  * GLOBÁLNÍ DEFINE, nehrabat do toho
@@ -39,6 +39,12 @@
  */
 #define BYZANCE_DEBUGGING					OFF
 #define BYZANCE_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+
+/*
+ * NRF905 driver
+ */
+#define WIRELESS_DEBUGGING  				ON
+#define WIRELESS_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 /*
  * MQTT Client
@@ -106,8 +112,17 @@
 #define TOPIC_INFO_DEBUGGING  				OFF
 #define TOPIC_INFO_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
+/*
+ * Modul externí flashky
+ */
+#define EXTMEM_DEBUGGING  					OFF
+#define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
-
+/*
+ * Modul interní flashky
+ */
+#define INTMEM_DEBUGGING  					OFF
+#define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 
 
