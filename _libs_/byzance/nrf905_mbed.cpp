@@ -372,7 +372,6 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 	 * SS PULSE
 	 */
 	wait_us(10);
-	//wait_ms(1);
 
 	/*
 	 * WRITE TX PACKET
@@ -383,7 +382,8 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 	cmd = NRF905_WTP; // write tx packet
 	nrf_spi->write(cmd);
 
-	// čip žere 32B platných dat, takže pokud jich posílám míň, je třeba je doplnit nulama
+	// there must be 32 bytes of payload
+	// shorter messages are filled with dummy zeroes
 	for (i = 0; i < 32; i++) {
 		if (i < len) {
 			nrf_spi->write(buff[i]);
@@ -398,42 +398,32 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 	 * END OF WRITE TX PACKET
 	 */
 
-	// přepne do režimu TX
-	// funkce už má v sobě ochranu, že čip nepřepíná, pokud už v tomto režimu je
-	// přepnutí trvá 650 mikrosekund
+	// when switched to tx mode all previously clocked data are sent
 	set_tx();
 
-	// Set TRX_CE high, start Tx data transmission, CE pulse
-	//nrf_txe = 1;
-	//nrf_ce = 1;
+	// todo: maybe unnecessarry wait
 	//wait_us(10);
-	//wait_ms(10);
-	// při posílání se čeká, dokud jsou data kompletně odeslána
-	//nrf_txe = 1;
 
-	// az se data odeslou, DR skoci do 1, cimz se nastavi NRF905_sent na true
-
-	wait_us(10);
-
+	// when data is completely sent, DR pin is set high in corresponding interrupt
+	// it could get wrong so there is an timer which ends waiting
 	bool tx_timeout = 0;
 
 	Timer t;
 	t.start();
 
-	// Bud budu cekat primo pres ISR na flag, nebo pouziju isgnal (zakomentovano)
 	while (NRF905_sent != 1){
-		if(t.read_ms()>200){
+		if(t.read_ms()>ms){
 			tx_timeout = 1;
 			break;
 		}
 	}
 
-	// data byla odeslana (nebo timeout), ukoncim vysilaci rezim
+	WIRELESS_ERROR("wireless: tx_packet: timer = %d ms\n", t.read_ms());
+
+	// data are sent -> switch to rx mode
 	set_rx();
 
 	NRF905_sent = 0;
-
-	WIRELESS_ERROR("wireless: tx_packet: timer = %d ms\n", t.read_ms());
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
@@ -477,14 +467,13 @@ NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
 	nrf_ce = 0;
 	nrf_csn = 0;
 
-	//wait_ms(1);
-
-	// zapíše do čipu příkaz, že se bude vyčítat packet
-	cmd = NRF905_RRP;
+	cmd = NRF905_RRP; // read rx payload
 	nrf_spi->write(cmd);
 
-	WIRELESS_TRACE("wireless: rx_packet: zacinam cist data\n");
-	// vyclockava data ven, dokud pin DataReady nespadne do nuly, maximalne vsak 32 znaku
+	WIRELESS_TRACE("wireless: rx_packet: reading data\n");
+
+	// clocking out data until DR pin is set low
+	// maximum is 32 bytes
 	for (i = 0; i < 32; i++) {
 		buff[i] = nrf_spi->write(0x00);
 		msglen++;
@@ -492,14 +481,12 @@ NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
 			break;
 		}
 	}
-	WIRELESS_TRACE("wireless: rx_packet: precetl jsem data\n");
+	WIRELESS_TRACE("wireless: rx_packet: data read\n");
 
 	*len = msglen;
 
 	nrf_csn = 1;
-	//wait_ms(1);
 	nrf_ce = 1;
-	//wait_ms(1);
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
@@ -578,7 +565,7 @@ NRF905_status_t NRF905::config_SetChNo(uint16_t val, int ms) {
 }
 
 /**
- * Get auto retransmittion
+ * Get auto retransmission
  *
  * @param	val
  * @param 	ms
@@ -605,7 +592,7 @@ NRF905_status_t NRF905::config_GetAutoRetran(uint8_t *val, int ms) {
 }
 
 /**
- * Set auto retransmittion
+ * Set auto retransmission
  *
  * @param	val	number 0 or 1
  * @param 	ms

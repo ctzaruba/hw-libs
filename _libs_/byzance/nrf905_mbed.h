@@ -58,8 +58,9 @@
 	#define WIRELESS_TRACE(...);			{}
 #endif
 
+// sending data takes 5ms
 #ifndef NRF_DEFAULT_TIMEOUT
-#define NRF_DEFAULT_TIMEOUT	10
+#define NRF_DEFAULT_TIMEOUT	20
 #endif
 
 typedef enum
