@@ -29,7 +29,7 @@ int main(int argc, char* argv[]){
 	//NRF905(		byz_spi,  csn, 		ce, 	 pwr, 	   txe, 	  dr);
 	NRF905 wireless(&byz_spi, WRLS_CSN, WRLS_CE, WRLS_PWR, WRLS_TXEN, WRLS_DR);
 
-    pc.baud(921600);
+    pc.baud(115200);
 
     char tx_buffer[128];
     int i = 0;
@@ -46,9 +46,23 @@ int main(int argc, char* argv[]){
 			#error "undefined target in main.cpp"
 		#endif
 
-		wireless.tx_packet((uint8_t*)tx_buffer, strlen(tx_buffer));
-		pc.printf("Poslal jsem data:%s", tx_buffer);
-		i++;
+		for(i=0; i<20; i++){
+			sprintf(tx_buffer, "data %d\n", i);
+
+			int rc = 0;
+
+			if(i%2){
+				rc = wireless.tx_packet((uint8_t*)tx_buffer, strlen(tx_buffer), 0x12345678);
+			} else {
+				rc = wireless.tx_packet((uint8_t*)tx_buffer, strlen(tx_buffer), 0x87654321);
+			}
+
+			if(rc!=0){
+				pc.printf("-chyba %d\n", rc);
+			} else {
+				pc.printf("-ok %d\n", i);
+			}
+		}
 
 		ledSys = !ledSys;
 
