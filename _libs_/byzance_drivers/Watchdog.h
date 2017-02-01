@@ -10,7 +10,12 @@
 
 #include "mbed.h"
 #include "byzance_debug.h"
+
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 #include "ByzanceLogger.h"
+#else
+#undef WATCHDOG_DEBUGGING
+#endif
 
 // Typy prenasenych binarek.
 enum RESET_SOURCE_TYPE : uint8_t{
