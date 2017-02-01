@@ -58,6 +58,11 @@
 	#define WIRELESS_TRACE(...);			{}
 #endif
 
+// sending data takes 5ms
+#ifndef NRF_DEFAULT_TIMEOUT
+#define NRF_DEFAULT_TIMEOUT	20
+#endif
+
 typedef enum
 {
 	NRF905_SLEEP	= 0x00,
@@ -100,91 +105,91 @@ public:
 
   // konstruktor
   NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am = NC, PinName cd = NC);
+
+  NRF905_status_t read_status(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
     
   // všeobecná konfigurace čipu
-  NRF905_status_t read_config(uint8_t *conf_buf, int ms = 10);
-  NRF905_status_t write_config(uint8_t *conf_buf, int ms = 10);
-  NRF905_status_t write_default_config(int ms = 10);
+  NRF905_status_t read_config(uint8_t *conf, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t write_config(uint8_t *conf, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t write_default_config(int ms = NRF_DEFAULT_TIMEOUT);
 
   // zapne/vypne/resetuje čip
   // todo: zatím není doimplementované
-  NRF905_status_t start(int ms = 10);
-  NRF905_status_t stop(int ms = 10);
-  NRF905_status_t reset(int ms = 10);
+  NRF905_status_t start(int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t stop(int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t reset(int ms = NRF_DEFAULT_TIMEOUT);
 
   // přepnutí do režimu TX nebo RX
   void set_tx();
   void set_rx();
 
   // odeslání/přečtení packetu
-  NRF905_status_t tx_packet(uint8_t *buff, uint32_t len, uint32_t addr = 0xE7E7E7E7, int ms = 10);
-  NRF905_status_t rx_packet(uint8_t *buff, uint32_t *len, int ms = 10);
+  NRF905_status_t tx_packet(uint8_t *buff, uint32_t len, uint32_t addr = 0xE7E7E7E7, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t rx_packet(uint8_t *buff, uint32_t *len, int ms = NRF_DEFAULT_TIMEOUT);
     
   // vytažení některých parametrů
-  NRF905_status_t config_GetChNo(uint16_t *chno, int ms = 10);
-  NRF905_status_t config_SetChNo(uint16_t chno, int ms = 10);
+  NRF905_status_t config_GetChNo(uint16_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetChNo(uint16_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetAutoRetran(uint8_t *autoRetran, int ms = 10);
-  NRF905_status_t config_SetAutoRetran(uint8_t autoRetran, int ms = 10);
+  NRF905_status_t config_GetAutoRetran(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetAutoRetran(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetRxRedPwr(uint8_t *rxRedPwr, int ms = 10);
-  NRF905_status_t config_SetRxRedPwr(uint8_t rxRedPwr, int ms = 10);
+  NRF905_status_t config_GetRxRedPwr(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetRxRedPwr(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetPaPwr(uint8_t *paPwr, int ms = 10);
-  NRF905_status_t config_SetPaPwr(uint8_t paPwr, int ms = 10);
+  NRF905_status_t config_GetPaPwr(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetPaPwr(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetHfreqPll(uint8_t *hfreqPll, int ms = 10);
-  NRF905_status_t config_SetHfreqPll(uint8_t hfreqPll, int ms = 10);
+  NRF905_status_t config_GetHfreqPll(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetHfreqPll(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetTxAfw(uint8_t *txAfw, int ms = 10);
-  NRF905_status_t config_SetTxAfw(uint8_t txAfw, int ms = 10);
+  NRF905_status_t config_GetTxAfw(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetTxAfw(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetRxAfw(uint8_t *rxAfw, int ms = 10);
-  NRF905_status_t config_SetRxAfw(uint8_t rxAfw, int ms = 10);
+  NRF905_status_t config_GetRxAfw(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetRxAfw(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetRxPw(uint8_t *rxPw, int ms = 10);
-  NRF905_status_t config_SetRxPw(uint8_t rxPw, int ms = 10);
+  NRF905_status_t config_GetRxPw(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetRxPw(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetTxPw(uint8_t *txPw, int ms = 10);
-  NRF905_status_t config_SetTxPw(uint8_t txPw, int ms = 10);
+  NRF905_status_t config_GetTxPw(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetTxPw(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetRxAddress(uint32_t *rxAddress, int ms = 10);
-  NRF905_status_t config_SetRxAddress(uint32_t rxAddress, int ms = 10);
+  NRF905_status_t config_GetRxAddress(uint32_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetRxAddress(uint32_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetCrcMode(uint8_t *crcMode, int ms = 10);
-  NRF905_status_t config_SetCrcMode(uint8_t crcMode, int ms = 10);
+  NRF905_status_t config_GetCrcMode(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetCrcMode(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetCrcEn(uint8_t *crcEn, int ms = 10);
-  NRF905_status_t config_SetCrcEn(uint8_t crcEn, int ms = 10);
+  NRF905_status_t config_GetCrcEn(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetCrcEn(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetXof(uint8_t *xof, int ms = 10);
-  NRF905_status_t config_SetXof(uint8_t xof, int ms = 10);
+  NRF905_status_t config_GetXof(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetXof(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetUpClkEn(uint8_t *upClkEn, int ms = 10);
-  NRF905_status_t config_SetUpClkEn(uint8_t upClkEn, int ms = 10);
+  NRF905_status_t config_GetUpClkEn(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetUpClkEn(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
-  NRF905_status_t config_GetUpClkFreq(uint8_t *upClkFreq, int ms = 10);
-  NRF905_status_t config_SetUpClkFreq(uint8_t upClkFreq, int ms = 10);
+  NRF905_status_t config_GetUpClkFreq(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  NRF905_status_t config_SetUpClkFreq(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  void attach_CD_callback(void (*function)(void));
+  template<typename T>
+  void attach_CD_callback(T *object, void (T::*member)(void)) {
+	  _cd_callback.attach(object, member);
+  }
+
+  void attach_AM_callback(void (*function)(void));
+  template<typename T>
+  void attach_AM_callback(T *object, void (T::*member)(void)) {
+	  _am_callback.attach(object, member);
+  }
 
   void attach_DR_callback(void (*function)(void));
   template<typename T>
   void attach_DR_callback(T *object, void (T::*member)(void)) {
 	  _dr_callback.attach(object, member);
   }
-
-  void attach_AM_interrupt(void (*function)(void));
-  template<typename T>
-  void attach_AM_interrupt(T *object, void (T::*member)(void)) {
-	  address_match_function_pointer.attach(object, member);
-  }
-
-  void attach_CD_interrupt(void (*function)(void));
-  template<typename T>
-  void attach_CD_interrupt(T *object, void (T::*member)(void)) {
-	  carrier_detect_function_pointer.attach(object, member);
-  }
-
-  uint8_t 	read_status(int ms = 10);
 
 private:  
 
@@ -197,23 +202,20 @@ private:
     InterruptIn nrf_am;
     InterruptIn nrf_cd;
     
-    uint32_t address = 0x00000000;
+    uint32_t _address = 0x00000000;
 
     // přepisuje se v DR interruptu, pokud je vysílač v režimu TX a všechna data jsou v pořádku odeslána
     volatile uint8_t NRF905_sent = 0;
 
     NRF905_state_t  NRF905_status = NRF905_SLEEP;
 
+    Callback<void(void)> _cd_callback;
+    Callback<void(void)> _am_callback;
     Callback<void(void)> _dr_callback;
-    Callback<void(void)> address_match_function_pointer;
-    Callback<void(void)> carrier_detect_function_pointer;
 
-    void dr_interrupt(void);
-    void am_interrupt(void);
     void cd_interrupt(void);
-
-    void dr_fall(void);
-
+    void am_interrupt(void);
+    void dr_interrupt(void);
 
 };
 

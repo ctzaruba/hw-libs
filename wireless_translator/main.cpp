@@ -68,7 +68,6 @@ int main(int argc, char* argv[]){
 
 	// u device vic nefunguje !!!!
     pc.baud(115200);
-    //pc.attach(&received_char);
 
 	wait_ms(100);
 
@@ -77,8 +76,8 @@ int main(int argc, char* argv[]){
 	NRF905 wireless(&byz_spi, WRLS_CSN, WRLS_CE, WRLS_PWR, WRLS_TXEN, WRLS_DR, WRLS_AM);
 
 	wireless.attach_DR_callback(&dr_callback);
-	wireless.attach_AM_interrupt(&am_callback);
-	wireless.attach_CD_interrupt(&cd_callback);
+	wireless.attach_AM_callback(&am_callback);
+	wireless.attach_CD_callback(&cd_callback);
 
     pc.printf("\nHello world from wireless translator\n");
 
