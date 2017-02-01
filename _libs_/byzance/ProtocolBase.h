@@ -274,7 +274,7 @@ class ProtocolBase {
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		void set_my_radio_address(uint32_t address){
-			PROT_BASE_TRACE("[BASE][%s] set_my_radio_address=0x%08X\n", print_itf());
+			PROT_BASE_TRACE("[BASE][%s] set_my_radio_address=0x%08X\n", print_itf(), address);
 			_my_id->radio_address = address;
 		}
 		uint32_t get_my_radio_address(void){
