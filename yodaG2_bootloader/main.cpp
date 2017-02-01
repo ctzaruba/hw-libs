@@ -11,6 +11,13 @@
 #include "devlist_structs.h"
 #include "memsize.h"
 
+/*
+ * COMMAND PERMISSIONS
+ */
+#define PERMISSION_READ		"r"
+#define PERMISSION_WRITE	"w"
+#define PERMISSION_RW		"rw"
+
 /****************************************************************
  ****************************************************************
  **********			 BOOTLOADER COMMANDS
@@ -19,7 +26,7 @@
 
 /**********************************************
  *
- * COMMANDS WITHOUT PARAMETERS
+ * Read commands (without parameter)
  *
  **********************************************/
 
@@ -38,9 +45,6 @@
 // type of target
 #define BOOTLOADER_COMMAND_TARGET						(const char*)"target"
 
-// alias
-#define BOOTLOADER_COMMAND_ALIAS						(const char*)"alias"
-
 // yoda fullid
 #define BOOTLOADER_COMMAND_FULLID						(const char*)"fullid"
 
@@ -56,9 +60,14 @@
 #define BOOTLOADER_COMMAND_FORMAT_INTMEM				(const char*)"format_intmem"
 #define BOOTLOADER_COMMAND_FORMAT_EXTMEM				(const char*)"format_extmem"
 
+// devlist
+#define BOOTLOADER_COMMAND_DEVLIST_CLEAR				(const char*)"devlist_clear"
+#define BOOTLOADER_COMMAND_DEVLIST_COUNTER				(const char*)"devlist_counter"
+#define BOOTLOADER_COMMAND_DEVLIST_LIST					(const char*)"devlist_list"
+
 /**********************************************
  *
- * COMMANDS WITH PARAMETERS
+ * Read and write commands (with and without parameter)
  *
  **********************************************/
 
@@ -88,12 +97,10 @@
 #define BOOTLOADER_COMMAND_WIFI_PASSWORD				(const char*)"wifi_password"
 
 /*
- * DEVLIST
- * manage devlist
+ * Alias
+ * used for better device recognition in human readable format (ASCII)
  */
-#define BOOTLOADER_COMMAND_DEVLIST_CLEAR				(const char*)"devlist_clear"
-#define BOOTLOADER_COMMAND_DEVLIST_COUNTER				(const char*)"devlist_counter"
-#define BOOTLOADER_COMMAND_DEVLIST_LIST					(const char*)"devlist_list"
+#define BOOTLOADER_COMMAND_ALIAS						(const char*)"alias"
 
 /*
  * MAC address
@@ -120,18 +127,6 @@
 #define BOOTLOADER_COMMAND_NETSOURCE					(const char*)"netsource"
 
 /*
- * WIFIBRIDGE
- * enable ESP8266 bridge mode
- */
-#define BOOTLOADER_COMMAND_WIFIBRIDGE					(const char*)"wifibridge"
-
-/*
- * WIFIPROGRAM
- * enable ESP8266 programming mode
- */
-#define BOOTLOADER_COMMAND_WIFIPROGRAM					(const char*)"wifiprogram"
-
-/*
  * CONFIGURED
  * manage if bootloader is configured
  */
@@ -143,15 +138,33 @@
  */
 #define BOOTLOADER_COMMAND_TIMESTAMP					(const char*)"timestamp"
 
+/**********************************************
+ *
+ * Write commands only (parameter only)
+ *
+ **********************************************/
+
+/*
+ * WIFIBRIDGE
+ * enable ESP8266 bridge mode
+ */
+#define BOOTLOADER_COMMAND_WIFIBRIDGE					(const char*)"wifibridge"
+
+/*
+ * WIFIPROGRAM
+ * enable ESP8266 programming mode
+ */
+#define BOOTLOADER_COMMAND_WIFIPROGRAM					(const char*)"wifiprogram"
+
 /****************************************************************
  *
  * END OF COMMANDS
  *
  ****************************************************************/
 
-#define BOOTLOADER_VERSION_MAJOR	(uint8_t)0
-#define BOOTLOADER_VERSION_MINOR	(uint8_t)4
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)13
+#define BOOTLOADER_VERSION_MAJOR	(uint8_t)1
+#define BOOTLOADER_VERSION_MINOR	(uint8_t)0
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)0
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -852,46 +865,50 @@ void set_of_commands(){
 	if (serialCmd.compare(BOOTLOADER_COMMAND_HELP) == 0){
 
 		// without parameters
-		pc.printf("%s\n", BOOTLOADER_COMMAND_HELP);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_OVERVIEW);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_RESTART);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_VERSION);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_TARGET);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_ALIAS);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_FULLID);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_HASH);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_MEMSIZE_BUFFER);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_FORMAT_INTMEM);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_HELP, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_OVERVIEW, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_RESTART, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_VERSION, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_TARGET, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FULLID, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_HASH, PERMISSION_READ);
 
-		// with parameters
-		pc.printf("%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PORT);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_MEMSIZE_BUFFER, PERMISSION_READ);
 
-		pc.printf("%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PORT);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FORMAT_INTMEM, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM, PERMISSION_READ);
 
-		pc.printf("%s\n", BOOTLOADER_COMMAND_WIFI_SSID);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_WIFI_PASSWORD);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_DEVLIST_CLEAR, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_DEVLIST_COUNTER, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_DEVLIST_LIST, PERMISSION_READ);
 
-		pc.printf("%s\n", BOOTLOADER_COMMAND_DEVLIST_CLEAR);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_DEVLIST_COUNTER);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_DEVLIST_LIST);
+		// with and without parameters
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PORT, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD, PERMISSION_RW);
 
-		pc.printf("%s\n", BOOTLOADER_COMMAND_MAC);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_BOOTLOADER_REPORT);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_AUTOBACKUP);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_NETSOURCE);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_WIFIBRIDGE);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_WIFIPROGRAM);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_CONFIGURED);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_TIMESTAMP);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PORT, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD, PERMISSION_RW);
+
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WIFI_SSID, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WIFI_PASSWORD, PERMISSION_RW);
+
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_ALIAS, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_MAC, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_BOOTLOADER_REPORT, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_AUTOBACKUP, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_NETSOURCE, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_CONFIGURED, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_TIMESTAMP, PERMISSION_RW);
+
+		// with parameter only
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WIFIBRIDGE, PERMISSION_WRITE);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WIFIPROGRAM, PERMISSION_WRITE);
 
 	/*
 	 * OVERVIEW OF SETTINGS
@@ -903,10 +920,6 @@ void set_of_commands(){
 
 		// target
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
-
-		// alias
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &tmpBuffer, EXTMEM_SIZEOF_ALIAS);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_ALIAS, tmpBuffer);
 
 		// fullid
 		char full_id[32];
@@ -965,6 +978,10 @@ void set_of_commands(){
 			}
 		}
 
+		// alias
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &tmpBuffer, EXTMEM_SIZEOF_ALIAS);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_ALIAS, tmpBuffer);
+
 		// mac address
 		char mac_addr[64];
 		get_mac_address(mac_addr);
@@ -1013,38 +1030,6 @@ void set_of_commands(){
 	} else if ((serialCmd.compare(BOOTLOADER_COMMAND_TARGET)) == 0){
 
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
-
-	/*
-	 * ALIAS
-	 */
-	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_ALIAS), BOOTLOADER_COMMAND_ALIAS) == 0){
-
-		pc.printf("%s=", BOOTLOADER_COMMAND_ALIAS);
-
-		// dostatecna delka pro set
-		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_ALIAS)+1){
-
-			// obsahuje rovnitko
-			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_ALIAS)) == '='){
-
-				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_ALIAS)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, (char*)arg.c_str(), EXTMEM_SIZEOF_ALIAS);
-				pc.printf("%s\n", arg.c_str());
-
-			} else {
-				pc.printf("error\n");
-			}
-
-		// presna delka pro get
-		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_ALIAS)){
-
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &tmpBuffer, EXTMEM_SIZEOF_ALIAS);
-			pc.printf("%s\n", tmpBuffer);
-
-		// pravdepodobne zapomenuty argument za rovnitkem
-		} else {
-			pc.printf("error\n");
-		}
 
 	/*
 	 * FULLID
@@ -1105,6 +1090,40 @@ void set_of_commands(){
 		}
 
 		pc.printf("\ndone!\n");
+
+	/*
+	 * DEVLIST CLEAR
+	 */
+	} else if (serialCmd.compare(BOOTLOADER_COMMAND_DEVLIST_CLEAR) == 0){
+		uint32_t cnt = 0;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		pc.printf("%s\n", BOOTLOADER_COMMAND_DEVLIST_CLEAR);
+
+	/*
+	 * DEVLIST COUNTER
+	 */
+	} else if (serialCmd.compare(BOOTLOADER_COMMAND_DEVLIST_COUNTER) == 0){
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_DEVLIST_COUNTER, tmp32);
+
+	/*
+	 * DEVLIST LIST
+	 */
+	} else if (serialCmd.compare(BOOTLOADER_COMMAND_DEVLIST_LIST) == 0){
+		uint32_t cnt = 0;
+		device_item_struct tmp_dev;
+
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		if(cnt==0){
+			pc.printf("%s=empty\n", BOOTLOADER_COMMAND_DEVLIST_LIST);
+		} else {
+			pc.printf("devlist_list:\n");
+			// vypise ulozene zarizeni z extmem
+			for(uint32_t i = 0; i<cnt; i++){
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+				pc.printf("(%03d) %s, itf=%d, saved=%d, state=%d, timeout_cnt = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+			}
+		}
 
 	/*
 	 * NORMAL broker HOSTNAME
@@ -1429,37 +1448,35 @@ void set_of_commands(){
 		}
 
 	/*
-	 * DEVLIST CLEAR
+	 * ALIAS
 	 */
-	} else if (serialCmd.compare(BOOTLOADER_COMMAND_DEVLIST_CLEAR) == 0){
-		uint32_t cnt = 0;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
-		pc.printf("%s\n", BOOTLOADER_COMMAND_DEVLIST_CLEAR);
+	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_ALIAS), BOOTLOADER_COMMAND_ALIAS) == 0){
 
-	/*
-	 * DEVLIST COUNTER
-	 */
-	} else if (serialCmd.compare(BOOTLOADER_COMMAND_DEVLIST_COUNTER) == 0){
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
-		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_DEVLIST_COUNTER, tmp32);
+		pc.printf("%s=", BOOTLOADER_COMMAND_ALIAS);
 
-	/*
-	 * DEVLIST LIST
-	 */
-	} else if (serialCmd.compare(BOOTLOADER_COMMAND_DEVLIST_LIST) == 0){
-		uint32_t cnt = 0;
-		device_item_struct tmp_dev;
+		// dostatecna delka pro set
+		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_ALIAS)+1){
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
-		if(cnt==0){
-			pc.printf("%s=empty\n", BOOTLOADER_COMMAND_DEVLIST_LIST);
-		} else {
-			pc.printf("devlist_list:\n");
-			// vypise ulozene zarizeni z extmem
-			for(uint32_t i = 0; i<cnt; i++){
-				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-				pc.printf("(%03d) %s, itf=%d, saved=%d, state=%d, timeout_cnt = %d\n", i, tmp_dev.full_id, tmp_dev.itf, tmp_dev.saved, tmp_dev.state, tmp_dev.timeout_cnt);
+			// obsahuje rovnitko
+			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_ALIAS)) == '='){
+
+				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_ALIAS)+1);
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, (char*)arg.c_str(), EXTMEM_SIZEOF_ALIAS);
+				pc.printf("%s\n", arg.c_str());
+
+			} else {
+				pc.printf("error\n");
 			}
+
+		// presna delka pro get
+		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_ALIAS)){
+
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &tmpBuffer, EXTMEM_SIZEOF_ALIAS);
+			pc.printf("%s\n", tmpBuffer);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
 		}
 
 	/*
@@ -1598,6 +1615,77 @@ void set_of_commands(){
 		}
 
 	/*
+	 * CONFIGURED
+	 */
+	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_CONFIGURED), BOOTLOADER_COMMAND_CONFIGURED) == 0){
+
+		pc.printf("%s=", BOOTLOADER_COMMAND_CONFIGURED);
+
+		// dostatecna delka pro set
+		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_CONFIGURED)+1){
+
+			// obsahuje rovnitko
+			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_CONFIGURED)) == '='){
+
+				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_CONFIGURED)+1);
+				tmp32 = atoi(arg.c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+				pc.printf("%d\n", tmp32);
+
+			} else {
+				pc.printf("error\n");
+			}
+
+		// presna delka pro get
+		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_CONFIGURED)){
+
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+			pc.printf("%d\n", tmp32);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
+		}
+
+	/*
+	 * TIMESTAMP
+	 */
+	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_TIMESTAMP), BOOTLOADER_COMMAND_TIMESTAMP) == 0){
+
+		pc.printf("%s=", BOOTLOADER_COMMAND_TIMESTAMP);
+
+		// dostatecna delka pro set
+		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_TIMESTAMP)+1){
+
+			// obsahuje rovnitko
+			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_TIMESTAMP)) == '='){
+
+				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_TIMESTAMP)+1);
+				time_t timestamp = 0;
+				timestamp = atoi(arg.c_str());
+				set_time(timestamp);
+
+				// nastavit timestamp
+				pc.printf("%u\n", (unsigned int)timestamp);
+
+			} else {
+				pc.printf("error\n");
+			}
+
+		// presna delka pro get
+		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_TIMESTAMP)){
+
+			// precist timestamp
+			time_t timestamp = 0;
+			time(&timestamp);
+			pc.printf("%u\n", (unsigned int)timestamp);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
+		}
+
+	/*
 	 * WIFIBRIDGE
 	 */
 	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_WIFIBRIDGE), BOOTLOADER_COMMAND_WIFIBRIDGE) == 0){
@@ -1700,77 +1788,6 @@ void set_of_commands(){
 			} else {
 				pc.printf("error\n");
 			}
-
-		// pravdepodobne zapomenuty argument za rovnitkem
-		} else {
-			pc.printf("error\n");
-		}
-
-	/*
-	 * CONFIGURED
-	 */
-	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_CONFIGURED), BOOTLOADER_COMMAND_CONFIGURED) == 0){
-
-		pc.printf("%s=", BOOTLOADER_COMMAND_CONFIGURED);
-
-		// dostatecna delka pro set
-		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_CONFIGURED)+1){
-
-			// obsahuje rovnitko
-			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_CONFIGURED)) == '='){
-
-				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_CONFIGURED)+1);
-				tmp32 = atoi(arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
-				pc.printf("%d\n", tmp32);
-
-			} else {
-				pc.printf("error\n");
-			}
-
-		// presna delka pro get
-		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_CONFIGURED)){
-
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
-			pc.printf("%d\n", tmp32);
-
-		// pravdepodobne zapomenuty argument za rovnitkem
-		} else {
-			pc.printf("error\n");
-		}
-
-	/*
-	 * TIMESTAMP
-	 */
-	} else if(serialCmd.compare(0, strlen(BOOTLOADER_COMMAND_TIMESTAMP), BOOTLOADER_COMMAND_TIMESTAMP) == 0){
-
-		pc.printf("%s=", BOOTLOADER_COMMAND_TIMESTAMP);
-
-		// dostatecna delka pro set
-		if(serialCmd.size()>strlen(BOOTLOADER_COMMAND_TIMESTAMP)+1){
-
-			// obsahuje rovnitko
-			if(serialCmd.at(strlen(BOOTLOADER_COMMAND_TIMESTAMP)) == '='){
-
-				string arg = serialCmd.substr(strlen(BOOTLOADER_COMMAND_TIMESTAMP)+1);
-				time_t timestamp = 0;
-				timestamp = atoi(arg.c_str());
-				set_time(timestamp);
-
-				// nastavit timestamp
-				pc.printf("%u\n", (unsigned int)timestamp);
-
-			} else {
-				pc.printf("error\n");
-			}
-
-		// presna delka pro get
-		} else if(serialCmd.size()==strlen(BOOTLOADER_COMMAND_TIMESTAMP)){
-
-			// precist timestamp
-			time_t timestamp = 0;
-			time(&timestamp);
-			pc.printf("%u\n", (unsigned int)timestamp);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
