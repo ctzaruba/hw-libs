@@ -83,13 +83,14 @@ struct {
 	int32_t 					seeking_start_time;		// Cas od prvni aktivity radio control manageru.
 	uint8_t 					scan_cntr = 0;			// Pocitadlo pruchodu na jedne konkreteni adrese.
 	uint8_t 					addr_cntr = 0;			// Pocitadlo projitych adres.
-	uint8_t 					send_cntr;				// Kolikrat jsem beacon vyslal.
-	RADIO_MAN_STATES			state;					// Stav radio manageru.
-	uint32_t 					addr_backup;			// Docasne ulozena vybranna adresa (zaloha po dobu, co na service adresu odeslu beacon).
+	uint32_t 					addr_temp = 0;			// Promenna pro docasne ulozeni adresy NRF cipu.
+	uint32_t 					addr_backup = 0;		// Zaloha vybranne adresy NRF cipu.
+	uint8_t 					send_cntr = 0;			// Kolikrat jsem beacon vyslal
 	int32_t						last_beacon_tx_time;	// Casovani pro periodicke odesilani beacon packetu.
+	RADIO_MAN_STATES			state;					// Stav radio manageru.
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	int32_t						last_beacon_rx_time;		// Cas posledniho prijmu beaconu. Pro rizeni uvaznuti na adrese poslane v beaconech.
+	int32_t						last_beacon_rx_time;	// Cas posledniho prijmu beaconu. Pro rizeni uvaznuti na adrese poslane v beaconech.
 	bool						new_beacon;				// Flag proto, jestli prisel novy beacon a jestli byl uz zpracovan.
 #endif
 } typedef RadioControlStructTypeDef;

@@ -1105,13 +1105,13 @@ public:
 
 
 	uint8_t send_yoda_send_service(uint32_t payload_address, uint8_t index, uint8_t type){
+		ServiceStructTypeDef data;
 #if (PROT_PLUS_BEACON_DEBUGGING_LEVEL >  DEBUG_LEVEL_NONE)
 		PROT_PLUS_BEACON_TRACE("[%s][----] Send Service\n", print_itf());
 #elif (PROT_PLUS_PING_DEBUGGING_LEVEL >  DEBUG_LEVEL_NONE)
 		PROT_PLUS_PING_TRACE("[%s][----] Send Service\n", print_itf());
 #endif
 
-		ServiceStructTypeDef data;
 
 		// Je plus vrstva obsazena?
 		if(plus_state != PLUS_STATE_READY){
@@ -1157,11 +1157,13 @@ public:
 		if(enum_state == ENUM_STATE_STARTUP){
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 			// Na service adresy drzim pusu, tj. dokud jsem nechytil beacon s adresou, nic nedelam.
-			if(_bus->get_base()->get_my_radio_address() == RADIO_NRF_ADDRESS_SERVICE){
+			/*old if(_bus->get_base()->get_my_radio_address() == RADIO_NRF_ADDRESS_SERVICE){
+				return;
+			}*/
+			if(_bus->get_pckt()->get_nrf_tx_address() == RADIO_NRF_ADDRESS_SERVICE){
 				return;
 			}
-			PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM][DEV] my_radio_address=0x%08X, service=0x%08X\n", print_itf(),_bus->get_base()->get_my_radio_address(), RADIO_NRF_ADDRESS_SERVICE);
-
+			PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM][DEV] my_radio_address=0x%08X, service=0x%08X\n", print_itf(),_bus->get_pckt()->get_nrf_tx_address(), RADIO_NRF_ADDRESS_SERVICE);
 #endif
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM][DEV] ENUM_STATE_STARTUP\n", print_itf());
 
@@ -1195,8 +1197,10 @@ public:
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 					// Bezdrat nahodim zpet do SERVICE adresy, aby mohl chytit dalsi beacon.
-					_bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
-					_bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+					// old _bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+					// old _bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+					_bus->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
+					_bus->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
 #endif
 					PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] Vycerpany vsechny pokusy o enumeraci, device mrtvy.", print_itf());
 					return;
@@ -1733,8 +1737,10 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][DEV]    >>> Prechod na RADIO_NRF_ADDRESS_SERVICE\n", print_itf());
-				_bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-				_bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+				//old _bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
+				//old _bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+				_bus->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
+				_bus->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
 #endif
 
 				enum_state = ENUM_STATE_DISABLED;	// Jsem zakazany Device (ale short ID si necham pridelene)

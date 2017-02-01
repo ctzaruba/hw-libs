@@ -101,7 +101,7 @@ typedef struct {
 	   int16_t				my_short_id;	// Short ID daneho zarizeni.
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_YODAG2)
-	   uint32_t 			radio_address;	// HW adresa cipu pro bezdrat. Packety se vyslou vzdy s adresou obsazenou v teto promenne.
+	  // uint32_t 			radio_address;	// HW adresa cipu pro bezdrat. Packety se vyslou vzdy s adresou obsazenou v teto promenne.
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 	   StateEnum_TypeDef	state;			// Komunikacni stav zarizeni.
@@ -273,14 +273,24 @@ class ProtocolBase {
 		}
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-		void set_my_radio_address(uint32_t address){
-			PROT_BASE_TRACE("[BASE][%s] set_my_radio_address=0x%08X\n", print_itf());
+		/*void set_nrf_tx_address(uint32_t address){
+			PROT_BASE_TRACE("[BASE][%s] set_my_radio_address=0x%08X\n", print_itf(), address);
 			_my_id->radio_address = address;
 		}
-		uint32_t get_my_radio_address(void){
+		uint32_t get_nrf_tx_address(void){
 			//PROT_BASE_TRACE("[get_my_radio_address]\n");
 			return _my_id->radio_address;
 		}
+
+		void set_nrf_rx_address(uint32_t address){
+			PROT_BASE_TRACE("[BASE][%s] set_my_radio_address=0x%08X\n", print_itf(), address);
+			_my_id->radio_address = address;
+		}
+		uint32_t get_nrf_rx_address(void){
+			//PROT_BASE_TRACE("[get_my_radio_address]\n");
+			return _my_id->radio_address;
+		}*/
+
 
 		uint32_t get_my_last_received_data_time(void){
 			//PROT_BASE_TRACE("[get_my_radio_address]\n");
@@ -358,6 +368,7 @@ class ProtocolBase {
 				return 0;
 			}else{
 				PROT_BASE_ERROR("[BASE][%s]------- _base_mutex - lock FAILED -------\n", print_itf());
+				return 1;
 			}
 		}
 
