@@ -24,7 +24,7 @@
 
 
 #define		DEV_MAN_POWER_UP_TIME			(8000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
-
+#define		DEV_MAN_PERIOD					(1500)	// Cas v ms, jak casto se vola device manager
 
 #define 	RADIO_MAN_ATTEMPT				(10)
 #define 	RADIO_MAN_ADDRESSES				(64)
