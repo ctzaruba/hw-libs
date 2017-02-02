@@ -1,3 +1,5 @@
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+
 #include "yodaG2_bootloader_commands.h"
              
 Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd){
@@ -954,3 +956,5 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	return BOOTLOADER_COMMAND_OK;
   
 }
+
+#endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
