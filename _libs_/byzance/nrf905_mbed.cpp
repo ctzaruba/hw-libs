@@ -1096,9 +1096,6 @@ NRF905_status_t NRF905::config_SetRxAddress(uint32_t val, int ms) {
 	uint8_t tmpconf[32];
 	uint32_t len;
 
-	// uloží si do pomocné proměnné adresu pro příjem, aby se s ní dalo pracovat jinde
-	_address = val;
-
 	// precte konfiguraci fyzicky z chipu
 	rc = read_config(tmpconf, ms);
 	if(rc!=NRF905_STATUS_OK){
@@ -1117,6 +1114,9 @@ NRF905_status_t NRF905::config_SetRxAddress(uint32_t val, int ms) {
 		WIRELESS_ERROR("wireless: config_SetRxAddress: write unsuccessful\n")
 		return NRF905_STATUS_WRITE_ERROR;
 	}
+
+	// uloží si do pomocné proměnné adresu pro příjem, aby se s ní dalo pracovat jinde
+	_address = val;
 
 	// todo: tohle možná zahodit
 	// Bez vycteni paylodu - bez ohledu na to, ze tam nic neni - to kasle na zmenu adresu a neprijme to nic.
