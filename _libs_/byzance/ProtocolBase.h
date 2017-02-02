@@ -837,7 +837,9 @@ class ProtocolBase {
 							if(get_pckt_need_ack(loc_rx_pckt)){
 								PROT_BASE_DEBUG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
 								create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)iPom, 0, _transaction_struct->rx_data_work->tid);
-								_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
+								if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+									PROT_BASE_INFO("[BASE][%s][RX][ERR] send_pckt() failed A\n", print_itf());
+								}
 							}
 						}else{
 							PROT_BASE_DEBUG("[BASE][%s][RX] Prilis novy ACK #%d. FIXME vysilac se ma vratit zpet kdyz nedojde ACK\n", print_itf(), iPom);
@@ -852,7 +854,10 @@ class ProtocolBase {
 					// Poslu ACK pokud je vyzadovano.
 					if(get_pckt_need_ack(loc_rx_pckt)){
 						create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, _transaction_struct->rx_data_work->tid);
-						_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
+
+						if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+							PROT_BASE_INFO("[BASE][%s][RX][ERR] send_pckt() failed B\n", print_itf());
+						}
 					}
 
 					// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
@@ -983,7 +988,9 @@ class ProtocolBase {
 
 				// Vytvorim dalsi pckt a poslu ho.
 				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, _my_id->my_short_id, &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, _transaction_struct->tx_data.need_ack, 0, _transaction_struct->tx_data.tid);
-				_bus->template	send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL);
+				if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+					PROT_BASE_INFO("[BASE][%s][RX][ERR] send_pckt() failed C\n", print_itf());
+				}
 
 				if(_transaction_struct->tx_data.need_ack){
 					_transaction_struct->wait_for_ack = true;

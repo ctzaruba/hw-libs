@@ -41,7 +41,7 @@ protected:
 public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
-	void 						send_pckt(uint8_t * pcData, uint16_t uiLength);
+	uint8_t						send_pckt(uint8_t * pcData, uint16_t uiLength);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 

@@ -42,7 +42,7 @@
 	 * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
 	 * @param uiLength	Delka odesilanych dat (v Bytech)
 	 */
-	void SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
+   	uint8_t SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
 		_dir->write(RS485_TX);
 		for (uint16_t i = 0; i < uiLength; i++){
 			Serial::putc((int)pcData[i]);
@@ -50,6 +50,7 @@
 		}
 		wait_us(150);
 		_dir->write(RS485_RX);
+		return 0;
 	}
 
 

@@ -75,7 +75,6 @@
 
 class WirelessPckt {
 protected:
-
 	ProtocolBasePckt 			*_pckt_working;
 	ProtocolTimeout 			*_timeout;
 	ProtocolBasePcktBuff 		*_pckt_buffer;
@@ -90,16 +89,14 @@ public:
 	NRF905 						*_nrf905;
 	WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd);
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
-	//void 						attach_my_id(DeviceStateStructTypeDef * my_id);
-	void 						send_pckt(uint8_t * pcData, uint16_t uiLength);
+	uint8_t						send_pckt(uint8_t * pcData, uint16_t uiLength);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 
-	//void 						data_rx_finished(void);
-	void 						data_ready(void);
+	uint8_t 					data_ready(void);
 	void 						dr_callback(void);
 	void 						set_nrf_tx_address(uint32_t addr);
-	void 						set_nrf_rx_address(uint32_t addr);
+	uint8_t						set_nrf_rx_address(uint32_t addr);
 	uint32_t					get_nrf_tx_address(void);
 	uint32_t 					get_nrf_rx_address(void);
 
@@ -109,7 +106,6 @@ public:
 	void attach_dr_callback(T *object, void (T::*member)(void)) {
 		_dr_callback.attach(object, member);
 	}
-
 };
 
 #endif

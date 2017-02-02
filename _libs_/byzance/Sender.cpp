@@ -609,7 +609,7 @@ int16_t Sender::get_my_short_id(void){
 			case RADIO_MAN_FOUND:
 				// Posilat beacony budu s danou periodou (radeji vice, ptz jedu bez ACK na broadcast).
 				if(timeout_expired(_sender_timer.read_ms(), _radio_man.seeking_start_time, 20)){
-					SENDER_RADIO_MAN_DEBUG("[SEN][RADIO_MAN][RADIO_MAN_FOUND] NRF address backup=0x%08X, Tx=0x%08X, Rx=0x%08X send_beacon - FINISHED, exit\n", _radio_man.addr_backup, _base_nrf->get_pckt()->get_nrf_tx_address(), _base_nrf->get_pckt()->get_nrf_rx_address());
+					SENDER_RADIO_MAN_DEBUG("[SEN][RADIO_MAN][RADIO_MAN_FOUND] NRF address backup=0x%08X, Tx=0x%08X, Rx=0x%08X send_beacon\n", _radio_man.addr_backup, _base_nrf->get_pckt()->get_nrf_tx_address(), _base_nrf->get_pckt()->get_nrf_rx_address());
 
 					// Poslu beacon, kde do payloadu vlozim adresu, na ktere se chci nove bavit.
 					send_beacon(_radio_man.send_cntr);

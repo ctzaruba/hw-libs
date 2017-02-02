@@ -28,7 +28,6 @@ class Sender;
 WirelessPckt::WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd) {
 	_nrf905 = new NRF905(byz_spi, csn, ce, pwr, txe, dr, am, cd);
 	_nrf905->attach_DR_callback(this, &WirelessPckt::dr_callback);
-	//_nrf905->attach_data_rx_finished_callback(this, &WirelessPckt::data_rx_finished);	// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
 
 	_timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
     _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
@@ -44,15 +43,6 @@ void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_l
 	}
 	_pckt_buffer = pckt_buffer_loc;
 }
-/*
-void WirelessPckt::attach_my_id(DeviceStateStructTypeDef * my_id){
-	if(my_id == NULL){
-		WRLS_PCKT_ERROR("[WirelessPckt] ERROR: my_id was NULL\n\n");
-	}
-	_my_id = my_id;
-}
-*/
-
 
 
 /**
@@ -61,9 +51,14 @@ void WirelessPckt::attach_my_id(DeviceStateStructTypeDef * my_id){
  * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
  * @param uiLength	Delka odesilanych dat (v Bytech)
  */
-void WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
+uint8_t WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
 	WRLS_PCKT_DEBUG("[WrlsTx] 0x%08X\n", _nrf_tx_address);
-	_nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
+	uint8_t temp = (uint8_t) _nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
+
+	if(temp != NRF905_STATUS_OK){
+		WRLS_PCKT_ERROR("[WirelessPckt][ERR] send_pckt: %d\n", temp);
+	}
+	return temp;
 }
 
 
@@ -86,12 +81,17 @@ ProtocolTimeout * WirelessPckt::get_timeout(void){
  *
  * @param p		Struktura s prijatym pcketem.
  */
-void WirelessPckt::data_ready(void) {
-
+uint8_t WirelessPckt::data_ready(void) {
 	NRF905_packet p;
 
 	// Vyzvednu data fyzicky z NRF cipu.
-	_nrf905->rx_packet(p.data, &p.len);
+	uint8_t temp = (uint8_t) _nrf905->rx_packet(p.data, &p.len);
+
+	if(temp != NRF905_STATUS_OK){
+		WRLS_PCKT_ERROR("[WirelessPckt][ERR] data_ready: %d\n", temp);
+		return 1;
+	}
+
   
 	// Prichozi data si preulozim do pracovniho pcktu.
 	memcpy((uint8_t *) _pckt_working->get_pckt()->all, (const uint8_t *) p.data, PCKT_SIZE_ALL);
@@ -102,14 +102,8 @@ void WirelessPckt::data_ready(void) {
 	// Poznamenam si cas posledniho prijmu PCKTU.
 	_timeout->save_last_received_time();
 	_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
+	return 0;
 }
-
-     /*
-void WirelessPckt::data_rx_finished(void){
-	if(data_rx_finished_callback){
-		dr_callback.call();
-	}
-}*/
 
 
 void WirelessPckt::dr_callback(void){
@@ -134,10 +128,18 @@ void WirelessPckt::set_nrf_tx_address(uint32_t addr){
 
 /**
  */
-void WirelessPckt::set_nrf_rx_address(uint32_t addr){
+uint8_t WirelessPckt::set_nrf_rx_address(uint32_t addr){
 	WRLS_PCKT_DEBUG("[WirelessPckt][RX] set_nrf_Rx_address=0x%08X\n", addr);
 	_nrf_rx_address = addr;
-	_nrf905->config_SetRxAddress(addr);
+
+	uint8_t temp = (uint8_t) _nrf905->config_SetRxAddress(addr);
+
+	if(temp != NRF905_STATUS_OK){
+		WRLS_PCKT_ERROR("[WirelessPckt][ERR] data_ready: %d\n", temp);
+		return 1;
+	}
+
+	return 0;
 }
 
 
