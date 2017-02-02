@@ -1,12 +1,13 @@
 #ifndef YODAG2_BOOTLOADER_COMMANDS_H
 #define YODAG2_BOOTLOADER_COMMANDS_H
 
-#if defined(BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 #include "mbed.h"
 #include "extmem.h"
 #include "extmem_config.h"
 #include "devlist_structs.h"
 #include "support_functions.h"
+#include "yodaG2_bootloader_defaults.h"
 #include "memsize.h"
 
 #include <string>
@@ -175,6 +176,6 @@ typedef enum
 
 Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd);
 
-#endif /* defined(BYZANCE_YODAG2_BOOTLOADER) */
+#endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 
 #endif  /* YODAG2_BOOTLOADER_COMMANDS_H */

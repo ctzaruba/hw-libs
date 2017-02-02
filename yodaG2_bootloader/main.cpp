@@ -7,6 +7,7 @@
 #include "build_datetime.h"
 #include "support_functions.h"
 #include "yodaG2_bootloader_commands.h"
+#include "yodaG2_bootloader_defaults.h"
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -104,10 +105,7 @@ uint32_t tmp = 0;
 BootloaderMode_TypeDef mode;
 
 string serialCmd;
-//int	serialCmdLen = 0;
 volatile char incommingData = 0;
-
-//int  cCnt = 0;
 
 /*
  * serial RX interrupt callback
@@ -119,14 +117,11 @@ void received_char() {
 	c = pc.getc();
 
 	if(c=='\n'){
-		//serialCmdLen = cCnt;
-		//cCnt = 0;
 		incommingData = 1;
 	} else if(c=='\r') {
 		// ignoruje \r
 	} else {
 		serialCmd += c;
-		//cCnt++;
 	}
 }
 
@@ -176,36 +171,16 @@ int main() {
 	char mac_addr[64];
 
 	/*
-	 * Zjistí se, jestli má bootloader srat do terminálu informace, nebo je to vypnuté
+	 * SET DEFAULT VALUES
+	 */
+	// todo: mohly by se vypsat hodnoty, co se tu zmenily
+	set_defaults(extmem);
+
+	/*
+	 * READ CONFIGURATION
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &bootloader_report, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-
-	/*
-	 * pokud nebyla externí flash nikdy nastavená, má hodnotu 0xFFFFFFFF
-	 * v takovém případě chceme report vypnutý na 0
-	 * v opačném případě se zapne na 1
-	 */
-	if(bootloader_report == 0xFFFFFFFF){
-		bootloader_report = 0;
-	} else if(bootloader_report > 1){
-		bootloader_report = 1;
-	}
-
-	/*
-	 * Zjistí se, jestli device nakonfigurovaný, nebo ne
-	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &configured, EXTMEM_SIZEOF_CONFIGURED);
-
-	/*
-	 * pokud nebyla externí flash nikdy nastavená, má hodnotu 0xFFFFFFFF
-	 * v takovém případě chceme skočit do command režimu
-	 * v opačném případě bootloader pokračuje standardně
-	 */
-	if(configured == 0xFFFFFFFF){
-		configured = 0;
-	} else if(configured > 1){
-		configured = 1;
-	}
 
 	/*
 	 * BOOTLOADER START
