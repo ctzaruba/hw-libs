@@ -425,34 +425,39 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		if (subtopic1.compare("add") == 0) {
 			TOPIC_COMMANDS_INFO("commands: device/add\n");
 
-			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
-
+			TOPIC_COMMANDS_TRACE("commands: device/add: devlist lock\n");
 			if(DevList::lock() != DEVLIST_OK){
 				TOPIC_COMMANDS_ERROR("commands: device/add devlist se nepodarilo zamknout, vracim error\n");
 				return ERROR_CODE_GENERAL_ERROR;
 			}
 
+			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
+
 			// Pridam device a rovnou zkontroluju vysledek operace.
 			if(DevList::add_device(NULL, full_id, 1) != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: add failed\n");
+				TOPIC_COMMANDS_ERROR("commands: device/add: add failed\n");
+				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 				DevList::unlock();
 				return ERROR_CODE_COMMAND_ADD_FAILED;
 			}
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
 			if((DevList::set_state(full_id, DEV_STATE_ADD) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: set state failed (DevList err)\n");
+				TOPIC_COMMANDS_ERROR("commands: device/add: set state failed (DevList err)\n");
 				DevList::print();
+				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 				DevList::unlock();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
 			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: set activity cntr failed (DevList err)\n");
+				TOPIC_COMMANDS_ERROR("commands: device/add: set activity cntr failed (DevList err)\n");
 				DevList::print();
+				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 				DevList::unlock();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
+			TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 			DevList::unlock();
 
 			return ERROR_CODE_OK;
@@ -464,45 +469,67 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		} else if (subtopic1.compare("remove") == 0) {
 			TOPIC_COMMANDS_TRACE("commands: yoda is requesting device/remove\n");
 
+			TOPIC_COMMANDS_TRACE("commands: device/remove: devlist lock\n");
+			if(DevList::lock() != DEVLIST_OK){
+				TOPIC_COMMANDS_ERROR("commands: device/remove: devlist se nepodarilo zamknout, vracim error\n");
+				return ERROR_CODE_GENERAL_ERROR;
+			}
+
 			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
 			TOPIC_COMMANDS_INFO("commands: remove: fullid=%s\n", full_id);
 			if(DevList::remove_device(full_id, false, true) != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: remove: failed (DevList err)\n");
+				TOPIC_COMMANDS_ERROR("commands: device/remove: failed (DevList err)\n");
 				DevList::print();
+				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
+				DevList::unlock();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
 			StateEnum_TypeDef state;
 			if((DevList::get_state(&state, full_id) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: remove: get state failed (DevList err)\n");
+				TOPIC_COMMANDS_ERROR("commands: device/remove: get state failed (DevList err)\n");
 				DevList::print();
+				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
+				DevList::unlock();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 
 			// Mrtva zarizeni se ani nebudu pokouset deenumerovat, rovnou je smazu z pameti.
 			//if((state == DEV_STATE_DEAD)  || (state == DEV_STATE_TIMEOUT) || (state == DEV_STATE_ALIVE) || (state == DEV_STATE_UNKNOWN) || (state == DEV_STATE_ADD) || (state == DEV_STATE_REMOVE)){
 			if((state != DEV_STATE_ENUMERATED) && (state != DEV_STATE_DISCONNECTED)){
-				TOPIC_COMMANDS_INFO("commands: remove: dead device - state = %d\n", state);
+				TOPIC_COMMANDS_INFO("commands: device/remove: dead device - state = %d\n", state);
 				if(DevList::set_state(full_id, DEV_STATE_DISCONNECTED) != DEVLIST_OK){
-					TOPIC_COMMANDS_ERROR("commands: remove: set_state DEV_STATE_DISCONNECTED failed\n");
+					TOPIC_COMMANDS_ERROR("commands: device/remove: set_state DEV_STATE_DISCONNECTED failed\n");
 					DevList::print();
+					TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
+					DevList::unlock();
 					return ERROR_CODE_COMMAND_REMOVE_FAILED;
 				}
+
+				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
+				DevList::unlock();
 				return ERROR_CODE_OK;
 			}
 
 
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
 			if((DevList::set_state(full_id, DEV_STATE_REMOVE) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: set state failed (DevList err)\n");
+				TOPIC_COMMANDS_ERROR("commands: device/remove: set state failed (DevList err)\n");
 				DevList::print();
+				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
+				DevList::unlock();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
 			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: set activity cntr failed (DevList err)\n");
+				TOPIC_COMMANDS_ERROR("commands: device/remove: set activity cntr failed (DevList err)\n");
 				DevList::print();
+				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
+				DevList::unlock();
 				return ERROR_CODE_COMMAND_REMOVE_FAILED;
 			}
+
+			TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
+			DevList::unlock();
 			return ERROR_CODE_OK;
 
 		/*****************************************************
@@ -512,33 +539,41 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			TOPIC_COMMANDS_TRACE("commands: device/get\n");
 
+			TOPIC_COMMANDS_TRACE("commands: device/get: devlist lock\n");
+			if(DevList::lock() != DEVLIST_OK){
+				TOPIC_COMMANDS_ERROR("commands: device/get: devlist lock unsuccessful, return error\n");
+				return ERROR_CODE_GENERAL_ERROR;
+			}
+
 			// argument má 24 bytů == očekávám pravděpodobně full id
 			if((json_data_incomming.contains("deviceId") == true) && (strlen((char*)json_data_incomming.get("deviceId").get<string>().c_str()) == 24)){
 
-				TOPIC_COMMANDS_INFO("commands: device/get full id = %s\n", (char*)json_data_incomming.get("deviceId").get<string>().c_str());
+				TOPIC_COMMANDS_INFO("commands: device/get: full id = %s\n", (char*)json_data_incomming.get("deviceId").get<string>().c_str());
 
 				int16_t short_id = 0;
 				char buffer[128];
 
 				// chyba pri zjistovani
 				if(DevList::get_short_id(&short_id, (char*)json_data_incomming.get("deviceId").get<string>().c_str()) != DEVLIST_OK){
-					TOPIC_COMMANDS_ERROR("commands: unknown full id (DevList err)\n");
+					TOPIC_COMMANDS_ERROR("commands: device/get: unknown full id (DevList err)\n");
+					TOPIC_COMMANDS_TRACE("commands: device/get: devlist lock\n");
+					DevList::unlock();
 					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 				} else {
 
 					json_object_outcomming["full_id"] = picojson::value((char*)json_data_incomming.get("deviceId").get<string>().c_str());
 					json_object_outcomming["short_id"] = picojson::value((double)short_id);
 
-					TOPIC_COMMANDS_ERROR("print listu\n");
+					TOPIC_COMMANDS_TRACE("commands: device/get: print listu\n");
 					DevList::print();
-					TOPIC_COMMANDS_ERROR("print listu\n");
+					TOPIC_COMMANDS_TRACE("commands: device/get: print listu\n");
 
 					/*
 					 * TODO: dodělat
 					 */
 					bool saved;
 					if(DevList::is_saved(&saved, short_id) != DEVLIST_OK){
-						TOPIC_COMMANDS_ERROR("commands: is_saved se pokazilo!!!!\n");
+						TOPIC_COMMANDS_ERROR("commands: device/get: is_saved se pokazilo!!!!\n");
 					}
 
 					TOPIC_COMMANDS_ERROR("saved = %d\n", (int)saved);
@@ -547,38 +582,43 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 					ItfEnum_TypeDef itf;
 					if(DevList::get_itf(&itf, short_id) != DEVLIST_OK){
-						TOPIC_COMMANDS_ERROR("commands: get_itf se pokazilo!!!!\n");
+						TOPIC_COMMANDS_ERROR("commands: device/get: get_itf se pokazilo!!!!\n");
 					}
 					json_object_outcomming["interface"] = picojson::value((double) itf);
 
 					StateEnum_TypeDef state;
 					if(DevList::get_state(&state, short_id) != DEVLIST_OK){
-						TOPIC_COMMANDS_ERROR("commands: get_state se pokazilo!!!!\n");
+						TOPIC_COMMANDS_ERROR("commands: device/get: get_state se pokazilo!!!!\n");
 					}
 					json_object_outcomming["state"] = picojson::value((double) state);
 
 					// timeout cnt Tom nepotrebuje
-
+					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
+					DevList::unlock();
 					return ERROR_CODE_OK;
 				}
 
 			// Argument je typu index v textove podobe
 			} else if((json_data_incomming.contains("device_count") == true)){
 
-				TOPIC_COMMANDS_INFO("commands: device/get cnt = %s\n", (char*)json_data_incomming.get("device_count").get<string>().c_str());
+				TOPIC_COMMANDS_INFO("commands: device/get: cnt = %s\n", (char*)json_data_incomming.get("device_count").get<string>().c_str());
 
 				char* full_id;
 				int16_t short_id;
 
 				// Vyctu si full id device podle predaneho indexu.
 				if(DevList::get_full_id_at_index(&full_id, atoi((char*)json_data_incomming.get("device_count").get<string>().c_str())) != DEVLIST_OK){
-					TOPIC_COMMANDS_ERROR("commands: unknown index %s (DevList err)\n",  atoi((char*)json_data_incomming.get("device_count").get<string>().c_str()));
+					TOPIC_COMMANDS_ERROR("commands: device/get: unknown index %s (DevList err)\n",  atoi((char*)json_data_incomming.get("device_count").get<string>().c_str()));
+					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
+					DevList::unlock();
 					return ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
 
 				// device OK
 				} else {
 					if(DevList::get_short_id(&short_id, full_id) != DEVLIST_OK){
-						TOPIC_COMMANDS_ERROR("commands: get short id err\n");
+						TOPIC_COMMANDS_ERROR("commands: device/get: get short id err\n");
+						TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
+						DevList::unlock();
 						return ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
 					}
 
@@ -596,16 +636,22 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					StateEnum_TypeDef state;
 					DevList::get_state(&state, short_id);
 					json_object_outcomming["state"] = picojson::value((double) state);
+
+					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
+					DevList::unlock();
 					return ERROR_CODE_OK;
 				}
 
 			// Jiny argument -> chyba.
 			} else {
-				TOPIC_COMMANDS_ERROR("commands: only JSON labels deviceId or device_count supported\n");
+				TOPIC_COMMANDS_ERROR("commands: device/get: only JSON labels deviceId or device_count supported\n");
+				TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
+				DevList::unlock();
 				return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 			}
 		} else {
-			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
+			TOPIC_COMMANDS_ERROR("commands: device/get: unknown subtopic\n");
+
 			return ERROR_CODE_UNKNOWN_TOPIC;
 		}
 
