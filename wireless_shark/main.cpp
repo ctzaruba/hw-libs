@@ -51,9 +51,8 @@ void ButtonFunCall(void){
 
 void change_address(uint32_t addr){
 	pc.printf("New address = 0x%08X\n", addr);
-	_my_id.radio_address = addr;
-	_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
-	_base_nrf->get_base()->set_my_radio_address(_my_id.radio_address);
+	_base_nrf->get_pckt()->set_nrf_tx_address(addr);
+	_base_nrf->get_pckt()->set_nrf_rx_address(addr);
 }
 
 
@@ -68,7 +67,7 @@ void ButtonExecute(void){
 
 	}else{
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
-		change_address(0x123456);
+		change_address(0x33FEDB7F);
 	}
 
 	pc.printf((const char*)"Button exit.\n\r");
@@ -116,13 +115,13 @@ int main(int argc, char* argv[]){
 	HAL_RCC_MCOConfig(RCC_MCO, RCC_MCOSOURCE_HSE, RCC_MCO_DIV4);  // WRLSKIT HSE
 	wait_ms(100);
 
-	_my_id.my_short_id = SHORT_ID_BROADCAST;
+	_my_id.my_short_id = 0x33FEDB7F;
 
 	ByzanceSpi byz_spi(WRLS_MOSI, WRLS_MISO, WRLS_SCK);
 	_base_nrf =  new WirelessProtocol(&byz_spi, PB_12, PA_3, PB_7, PA_2, PC_13, NC, NC, &_my_id);	// WRLSKIT - PA_1
 	//_plus_nrf = new ProtocolPlus<WirelessProtocol>(_base_nrf, ITF_NRF);					// Y3 = dir yoda + exp. board
 	_base_nrf->attach_dr_callback(&data_rx_finished);						// Callback nahoru, thread safe obluha ISR prijmu z NRF pres SPI
-	change_address(RADIO_NRF_ADDRESS_SERVICE);
+	change_address(0x33FEDB7F);
 	base_thread = new Thread(osPriorityNormal, 4096);
 	base_thread->start(&state_machine);
 	flipper.attach(&flip, 0.5); // the address of the function to be attached (flip) and the interval (2 seconds)
@@ -136,7 +135,8 @@ int main(int argc, char* argv[]){
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
-		    pc.printf("Signal set - received on address 0x%08X.\n", _my_id.radio_address);
+		    pc.printf("Signal set - received on address 0x%08X.\n", _base_nrf->get_pckt()->get_nrf_rx_address());
+
 			_base_nrf->get_pckt()->data_ready();
 			Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
