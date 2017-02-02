@@ -10,6 +10,7 @@
 #include "support_functions.h"
 #include "devlist_structs.h"
 #include "memsize.h"
+#include "yodaG2_bootloader_commands.h"
 
 /*
  * COMMAND PERMISSIONS
