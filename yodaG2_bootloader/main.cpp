@@ -8,6 +8,7 @@
 #include "support_functions.h"
 #include "yodaG2_bootloader_commands.h"
 #include "yodaG2_bootloader_defaults.h"
+#include "yodaG2_bootloader_version.h"
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -142,7 +143,18 @@ int main() {
 	 * EXTMEM INIT
 	 */
 	external_spiflash spi_settings;
-	spi_settings.speed	 		= 5250000;
+	/*
+	SPI 1 - 42 MHz
+	SPI 2 - 21 MHz -> extmem and NRF905 are connected to SPI2
+	SPI 3 - 21 MHz
+
+	Max frequency from datasheet
+	extmem - 108 MHz
+	nrf905 - 10 MHz
+
+	There is not used nrf905 in bootloader -> SPI speed can be maximum - 21 MHz
+	*/
+	spi_settings.speed	 		= 21000000;
 	spi_settings.manID	 		= 0x20;
 	spi_settings.memType		= 0xBA;
 	spi_settings.memCap 		= 0x17;
@@ -639,17 +651,8 @@ void bootloader_end(){
 
 	uint32_t app_data = *(uint32_t *)(APPLICATION_ADDRESS);
     if(app_data == 0xFFFFFFFF){
-    	pc.printf("ERROR: There is no application on address 0x%08X\n", APPLICATION_ADDRESS);
-    	pc.printf("waiting...\n");
-    	ledRed = 0;
-    	ledSys = 0;
-    	ledGrn = 0;
-    	while(1){
-    		ledRed=!ledRed;
-    		ledSys=!ledSys;
-    		ledGrn=!ledGrn;
-    		wait_ms(500);
-    	}
+    	pc.printf("* Main APP: \t MISSING\n", APPLICATION_ADDRESS);
+    	command_mode();
     }
 
 	if(bootloader_report){

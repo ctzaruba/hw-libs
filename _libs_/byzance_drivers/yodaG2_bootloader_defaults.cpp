@@ -5,7 +5,20 @@
 void set_defaults(ExtMem *extmem){
 
 	uint32_t tmp32 = 0;
-	char buffer[64];
+	char buffer[128];
+
+	/*
+	 * VERSION
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, &tmp32, EXTMEM_OFFSET_BOOTLOADER_VERSION);
+	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
+		char bootloader_version[4];
+		bootloader_version[0]='B';
+		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
+		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
+		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_OFFSET_BOOTLOADER_VERSION);
+	}
 
 	/*
 	 * DEVICE ALIAS
@@ -22,8 +35,7 @@ void set_defaults(ExtMem *extmem){
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 	if(buffer[0] == 0xFF){
-		// default alias is full id
-		sprintf(buffer, BOOTLOADER_DEFAULT_HOSTNAME);
+		strcpy(buffer, BOOTLOADER_DEFAULT_MQTT_HOSTNAME);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 	}
 
@@ -32,8 +44,7 @@ void set_defaults(ExtMem *extmem){
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
 	if(buffer[0] == 0xFF){
-		// default alias is full id
-		sprintf(buffer, BOOTLOADER_DEFAULT_HOSTNAME);
+		strcpy(buffer, BOOTLOADER_DEFAULT_MQTT_HOSTNAME);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
 	}
 
@@ -41,20 +52,18 @@ void set_defaults(ExtMem *extmem){
 	 * DEVICE NORMAL PORT
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
-	if(buffer[0] == 0xFF){
-		// default alias is full id
-		tmp32 = BOOTLOADER_DEFAULT_PORT;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
+	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
+		tmp32 = BOOTLOADER_DEFAULT_MQTT_PORT;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 	}
 
 	/*
 	 * DEVICE BACKUP PORT
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
-	if(buffer[0] == 0xFF){
-		// default alias is full id
-		tmp32 = BOOTLOADER_DEFAULT_PORT;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
+		tmp32 = BOOTLOADER_DEFAULT_MQTT_PORT;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 	}
 
 	/*
@@ -62,8 +71,7 @@ void set_defaults(ExtMem *extmem){
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
 	if(buffer[0] == 0xFF){
-		// default alias is full id
-		sprintf(buffer, BOOTLOADER_DEFAULT_USERNAME);
+		strcpy(buffer, BOOTLOADER_DEFAULT_MQTT_USERNAME);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
 	}
 
@@ -72,8 +80,7 @@ void set_defaults(ExtMem *extmem){
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
 	if(buffer[0] == 0xFF){
-		// default alias is full id
-		sprintf(buffer, BOOTLOADER_DEFAULT_USERNAME);
+		strcpy(buffer, BOOTLOADER_DEFAULT_MQTT_USERNAME);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
 	}
 
@@ -82,19 +89,35 @@ void set_defaults(ExtMem *extmem){
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
 	if(buffer[0] == 0xFF){
-		// default alias is full id
-		sprintf(buffer, BOOTLOADER_DEFAULT_PASSWORD);
+		strcpy(buffer, BOOTLOADER_DEFAULT_MQTT_PASSWORD);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
 	}
 
 	/*
-	 * DEVICE BACKUP USERNAME
+	 * DEVICE BACKUP PASSWORD
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
 	if(buffer[0] == 0xFF){
-		// default alias is full id
-		sprintf(buffer, BOOTLOADER_DEFAULT_PASSWORD);
+		strcpy(buffer, BOOTLOADER_DEFAULT_MQTT_PASSWORD);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
+	}
+
+	/*
+	 * WIFI SSID
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
+	if(buffer[0] == 0xFF){
+		strcpy(buffer, BOOTLOADER_DEFAULT_WIFI_SSID);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
+	}
+
+	/*
+	 * WIFI PASSWORD
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+	if(buffer[0] == 0xFF){
+		strcpy(buffer, BOOTLOADER_DEFAULT_WIFI_PASSWORD);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 	}
 
 	/*
@@ -116,12 +139,30 @@ void set_defaults(ExtMem *extmem){
 	}
 
 	/*
-	 * DEVLIST
+	 * DEVLIST COUNTER
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
 		tmp32 = 0;
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	}
+
+	/*
+	 * AUTOBACKUP
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
+	if((tmp32 == BOOTLOADER_UNKNOWN_VALUE)||(tmp32 > 1)){
+		tmp32 = BOOTLOADER_DEFAULT_AUTOBACKUP;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
+	}
+
+	/*
+	 * NETSOURCE
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
+	if((tmp32 == BOOTLOADER_UNKNOWN_VALUE)||(tmp32 > 1)){
+		tmp32 = BOOTLOADER_DEFAULT_NETSOURCE;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
 	}
 
 }

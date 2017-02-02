@@ -9,6 +9,7 @@
 #include "support_functions.h"
 #include "yodaG2_bootloader_defaults.h"
 #include "memsize.h"
+#include "yodaG2_bootloader_version.h"
 
 #include <string>
 using namespace std;
@@ -18,10 +19,6 @@ typedef enum
 	BOOTLOADER_COMMAND_OK		= 0x00, // vsechno v pohode
 	BOOTLOADER_COMMAND_ERROR	= 0x01
 } Bootloader_Command_t;
-
-#define BOOTLOADER_VERSION_MAJOR	(uint8_t)1
-#define BOOTLOADER_VERSION_MINOR	(uint8_t)0
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)1
 
 /*
  * COMMAND PERMISSIONS
