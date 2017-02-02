@@ -1,0 +1,177 @@
+#ifndef YODAG2_BOOTLOADER_COMMANDS_H
+#define YODAG2_BOOTLOADER_COMMANDS_H
+
+#include "mbed.h"
+#include "extmem.h"
+#include "extmem_config.h"
+#include "devlist_structs.h"
+#include "support_functions.h"
+#include "memsize.h"
+
+#include <string>
+using namespace std;
+
+typedef enum
+{
+	BOOTLOADER_COMMAND_OK		= 0x00, // vsechno v pohode
+	BOOTLOADER_COMMAND_ERROR	= 0x01
+} Bootloader_Command_t;
+
+#define BOOTLOADER_VERSION_MAJOR	(uint8_t)1
+#define BOOTLOADER_VERSION_MINOR	(uint8_t)0
+#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)1
+
+/*
+ * COMMAND PERMISSIONS
+ */
+#define PERMISSION_READ		"r"
+#define PERMISSION_WRITE	"w"
+#define PERMISSION_RW		"rw"
+
+/****************************************************************
+ ****************************************************************
+ **********			 BOOTLOADER COMMANDS
+ ****************************************************************
+ ****************************************************************/
+
+/**********************************************
+ *
+ * Read commands (without parameter)
+ *
+ **********************************************/
+
+// show help
+#define BOOTLOADER_COMMAND_HELP							(const char*)"help"
+
+// overview of parameters
+#define BOOTLOADER_COMMAND_OVERVIEW						(const char*)"overview"
+
+// restart MCU
+#define BOOTLOADER_COMMAND_RESTART						(const char*)"restart"
+
+// version of bootloader
+#define BOOTLOADER_COMMAND_VERSION						(const char*)"version"
+
+// type of target
+#define BOOTLOADER_COMMAND_TARGET						(const char*)"target"
+
+// yoda fullid
+#define BOOTLOADER_COMMAND_FULLID						(const char*)"fullid"
+
+// hash
+#define BOOTLOADER_COMMAND_HASH							(const char*)"hash"
+
+// velikost pameti
+#define BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER			(const char*)"memsize_bootloader"
+#define BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE				(const char*)"memsize_firmware"
+#define BOOTLOADER_COMMAND_MEMSIZE_BUFFER				(const char*)"memsize_buffer"
+
+// format memory
+#define BOOTLOADER_COMMAND_FORMAT_INTMEM				(const char*)"format_intmem"
+#define BOOTLOADER_COMMAND_FORMAT_EXTMEM				(const char*)"format_extmem"
+
+// devlist
+#define BOOTLOADER_COMMAND_DEVLIST_CLEAR				(const char*)"devlist_clear"
+#define BOOTLOADER_COMMAND_DEVLIST_COUNTER				(const char*)"devlist_counter"
+#define BOOTLOADER_COMMAND_DEVLIST_LIST					(const char*)"devlist_list"
+
+/**********************************************
+ *
+ * Read and write commands (with and without parameter)
+ *
+ **********************************************/
+
+/*
+ * NORMAL connection
+ * manage normal MQTT connection
+ */
+#define BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME			(const char*)"normal_mqtt_hostname"
+#define BOOTLOADER_COMMAND_NORMAL_MQTT_PORT				(const char*)"normal_mqtt_port"
+#define BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME			(const char*)"normal_mqtt_username"
+#define BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD			(const char*)"normal_mqtt_password"
+
+/*
+ * BACKUP connection
+ * manage backup MQTT connection
+ */
+#define BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME			(const char*)"backup_mqtt_hostname"
+#define BOOTLOADER_COMMAND_BACKUP_MQTT_PORT				(const char*)"backup_mqtt_port"
+#define BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME			(const char*)"backup_mqtt_username"
+#define BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD			(const char*)"backup_mqtt_password"
+
+/*
+ * WIFI
+ * manage wireless connection
+ */
+#define BOOTLOADER_COMMAND_WIFI_SSID					(const char*)"wifi_ssid"
+#define BOOTLOADER_COMMAND_WIFI_PASSWORD				(const char*)"wifi_password"
+
+/*
+ * Alias
+ * used for better device recognition in human readable format (ASCII)
+ */
+#define BOOTLOADER_COMMAND_ALIAS						(const char*)"alias"
+
+/*
+ * MAC address
+ * manage MAC address
+ */
+#define BOOTLOADER_COMMAND_MAC							(const char*)"mac"
+
+/*
+ * BOOTLOADER REPORT
+ * enable or disable text bootloader report
+ */
+#define BOOTLOADER_COMMAND_BOOTLOADER_REPORT			(const char*)"bootloader_report"
+
+/*
+ * AUTOBACKUP
+ * enable or disable firmware autobackup feature
+ */
+#define BOOTLOADER_COMMAND_AUTOBACKUP					(const char*)"autobackup"
+
+/*
+ * NETSOURCE
+ * enable or disable netsource (preferred internet interface)
+ */
+#define BOOTLOADER_COMMAND_NETSOURCE					(const char*)"netsource"
+
+/*
+ * CONFIGURED
+ * manage if bootloader is configured
+ */
+#define BOOTLOADER_COMMAND_CONFIGURED					(const char*)"configured"
+
+/*
+ * TIMESTAMP
+ * manage RTC settings
+ */
+#define BOOTLOADER_COMMAND_TIMESTAMP					(const char*)"timestamp"
+
+/**********************************************
+ *
+ * Write commands only (parameter only)
+ *
+ **********************************************/
+
+/*
+ * WIFIBRIDGE
+ * enable ESP8266 bridge mode
+ */
+#define BOOTLOADER_COMMAND_WIFIBRIDGE					(const char*)"wifibridge"
+
+/*
+ * WIFIPROGRAM
+ * enable ESP8266 programming mode
+ */
+#define BOOTLOADER_COMMAND_WIFIPROGRAM					(const char*)"wifiprogram"
+
+/****************************************************************
+ *
+ * END OF COMMANDS
+ *
+ ****************************************************************/
+
+Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd);
+
+#endif  /*  YODAG2_BOOTLOADER_COMMANDS_H */
