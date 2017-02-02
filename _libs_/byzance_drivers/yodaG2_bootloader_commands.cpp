@@ -242,6 +242,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 
 		pc.printf("\ndone!\n");
 
+		set_defaults(extmem);
+
 	/*
 	 * DEVLIST CLEAR
 	 */

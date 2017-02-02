@@ -1,0 +1,129 @@
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+
+#include "yodaG2_bootloader_defaults.h"
+
+void set_defaults(ExtMem *extmem){
+
+	uint32_t tmp32 = 0;
+	char buffer[64];
+
+	/*
+	 * DEVICE ALIAS
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, buffer, EXTMEM_SIZEOF_ALIAS);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		get_full_id(buffer);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, buffer, EXTMEM_SIZEOF_ALIAS);
+	}
+
+	/*
+	 * DEVICE NORMAL HOSTNAME
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		sprintf(buffer, BOOTLOADER_DEFAULT_HOSTNAME);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
+	}
+
+	/*
+	 * DEVICE BACKUP HOSTNAME
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		sprintf(buffer, BOOTLOADER_DEFAULT_HOSTNAME);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
+	}
+
+	/*
+	 * DEVICE NORMAL PORT
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		tmp32 = BOOTLOADER_DEFAULT_PORT;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
+	}
+
+	/*
+	 * DEVICE BACKUP PORT
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		tmp32 = BOOTLOADER_DEFAULT_PORT;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+	}
+
+	/*
+	 * DEVICE NORMAL USERNAME
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		sprintf(buffer, BOOTLOADER_DEFAULT_USERNAME);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
+	}
+
+	/*
+	 * DEVICE BACKUP USERNAME
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		sprintf(buffer, BOOTLOADER_DEFAULT_USERNAME);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
+	}
+
+	/*
+	 * DEVICE NORMAL PASSWORD
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		sprintf(buffer, BOOTLOADER_DEFAULT_PASSWORD);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
+	}
+
+	/*
+	 * DEVICE BACKUP USERNAME
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
+	if(buffer[0] == 0xFF){
+		// default alias is full id
+		sprintf(buffer, BOOTLOADER_DEFAULT_PASSWORD);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
+	}
+
+	/*
+	 * BOOTLOADER REPORT
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
+	if((tmp32 == BOOTLOADER_UNKNOWN_VALUE)||(tmp32 > 1)){
+		tmp32 = BOOTLOADER_DEFAULT_REPORT;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
+	}
+
+	/*
+	 * BOOTLOADER CONFIGURED
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+	if((tmp32 == BOOTLOADER_UNKNOWN_VALUE)||(tmp32 > 1)){
+		tmp32 = BOOTLOADER_DEFAULT_CONFIGURED;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+	}
+
+	/*
+	 * DEVLIST
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
+		tmp32 = 0;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	}
+
+}
+
+#endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
