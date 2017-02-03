@@ -165,10 +165,46 @@ Offset a velikost proměnné (v bytech) portu MQTT serveru
 #define EXTMEM_SIZEOF_BACKUP_MQTT_PORT        (uint32_t)4
 
 /*
+MAC adresa wifi čipu
+*/
+#define EXTMEM_OFFSET_WIFI_MAC               (uint32_t)264
+#define EXTMEM_SIZEOF_WIFI_MAC               (uint32_t)32
+
+/*
+Verze firmware wifi čipu
+*/
+#define EXTMEM_OFFSET_WIFI_FIRMWARE           (uint32_t)296
+#define EXTMEM_SIZEOF_WIFI_FIRMWARE           (uint32_t)4
+
+/*
+ID wifi čipu
+*/
+#define EXTMEM_OFFSET_WIFI_ESPID              (uint32_t)300
+#define EXTMEM_SIZEOF_WIFI_ESPID              (uint32_t)4
+
+/*
+ID wifi FLASH čipu
+*/
+#define EXTMEM_OFFSET_WIFI_FLASHID            (uint32_t)304
+#define EXTMEM_SIZEOF_WIFI_FLASHID            (uint32_t)4
+
+/*
+Velikost wifi flash čipu
+*/
+#define EXTMEM_OFFSET_WIFI_FLASHSIZE          (uint32_t)308
+#define EXTMEM_SIZEOF_WIFI_FLASHSIZE          (uint32_t)4
+
+/*
+Rychlost wifi flash čipu
+*/
+#define EXTMEM_OFFSET_WIFI_FLASHSPEED         (uint32_t)312
+#define EXTMEM_SIZEOF_WIFI_FLASHSPEED         (uint32_t)4
+
+/*
  *
  *
  *
- * mezi adresou 268+4 a adresou 512 budou volne byty pro budouci vyuziti
+ * mezi adresou 312+4 a adresou 512 budou volne byty pro budouci vyuziti
  *
  *
  *
