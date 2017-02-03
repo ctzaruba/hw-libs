@@ -25,7 +25,7 @@ void get_mac_address(char *addr);
 void get_mac_address(uint64_t * mac_int);
 #endif
 
-int get_subtopic(string topic, string& subtopic, uint8_t level);
+int get_subpart(string base, string& sub, uint8_t level, char c);
 vector<int> find_location(string sample, char c);
 
 void get_full_id(char * pcID);
