@@ -33,8 +33,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 	char pom;
 
 	// rozparsuje nultý a první level subtopicu
-	get_subtopic(subtopic_incomming.c_str(), subtopic0, 0);
-	get_subtopic(subtopic_incomming.c_str(), subtopic1, 1);
+	get_subpart(subtopic_incomming.c_str(), subtopic0, 0, '/');
+	get_subpart(subtopic_incomming.c_str(), subtopic1, 1, '/');
 
 	/*****************************************************
 	 *

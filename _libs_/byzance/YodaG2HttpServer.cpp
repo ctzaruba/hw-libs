@@ -278,7 +278,7 @@ void YodaG2HttpServer::thread_http() {
 
 			char firmware[4];
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FIRMWARE, &firmware, EXTMEM_SIZEOF_WIFI_FIRMWARE);
-			sprintf(_buffer, "<li>firmware: %d.%d.%d</li>\n", firmware[1], firmware[2], firmware[3]);
+			sprintf(_buffer, "<li>firmware: %c%d.%d.%d</li>\n", firmware[0], firmware[1], firmware[2], firmware[3]);
 			html_out+=_buffer;
 
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_ESPID, &tmp32, EXTMEM_SIZEOF_WIFI_ESPID);
@@ -290,11 +290,11 @@ void YodaG2HttpServer::thread_http() {
 			html_out+=_buffer;
 
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSIZE, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSIZE);
-			sprintf(_buffer, "<li>flashsize: 0x%08X</li>\n", (unsigned int)tmp32);
+			sprintf(_buffer, "<li>flashsize: %d (B)</li>\n", (unsigned int)tmp32);
 			html_out+=_buffer;
 
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
-			sprintf(_buffer, "<li>espid: 0x%08X</li>\n", (unsigned int)tmp32);
+			sprintf(_buffer, "<li>espid: %d (Hz)</li>\n", (unsigned int)tmp32);
 			html_out+=_buffer;
 
 			html_out+="</ul>\n";
