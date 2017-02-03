@@ -28,9 +28,9 @@
 
 Thread					*Byzance::_thread_byzance;
 
-char					*Byzance::_macAddress;
-ExtMem					*Byzance::_ext_mem;
-IntMem					*Byzance::_int_mem;
+char					*Byzance::_macaddr;
+ExtMem					*Byzance::_extmem;
+IntMem					*Byzance::_intmem;
 EthernetInterface 		*Byzance::_eth;
 
 char					*ByzanceCore::_fullID;
@@ -98,21 +98,21 @@ Byzance_Err_TypeDef Byzance::init(){
 	spi_settings.spi_sck		= PB_10;
 	spi_settings.spi_csn		= PD_7;
 
-	rc = Byzance::_ext_mem->init(&spi_settings, Byzance::_spi);
+	rc = Byzance::_extmem->init(&spi_settings, Byzance::_spi);
 	if(rc==0){
 		BYZANCE_TRACE("byzance: extmem init OK\n");
 	} else {
 		BYZANCE_ERROR("byzance: extmem init ERROR\n");
 	}
 
-	if(Byzance::_ext_mem==NULL){
+	if(Byzance::_extmem==NULL){
 		BYZANCE_TRACE("byzance: JE TO NULL\n");
 	}
 
 	/*
 	 * Init interni flash pameti
 	 */
-	Byzance::_int_mem->init();
+	Byzance::_intmem->init();
 
 
 	/*
@@ -120,7 +120,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
 	if(DevList::lock(5000) == DEVLIST_OK){
 
-		rc = DevList::init(Byzance::_ext_mem);
+		rc = DevList::init(Byzance::_extmem);
 
 		if(rc == DEVLIST_OK){
 			BYZANCE_TRACE("byzance: devlist init OK\n");
@@ -147,7 +147,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-    ByzanceCore::_sender = new Sender(Byzance::_ext_mem, Byzance::_spi);
+    ByzanceCore::_sender = new Sender(Byzance::_extmem, Byzance::_spi);
     // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
@@ -178,7 +178,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * Zjisti netsource (odkud budeme primarne tahat internet)
 	 */
-	Byzance::_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &Byzance::_netsource, EXTMEM_SIZEOF_NETSOURCE);
+	Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &Byzance::_netsource, EXTMEM_SIZEOF_NETSOURCE);
 
 	/**************************************
 	 *
@@ -264,17 +264,28 @@ Byzance_Err_TypeDef Byzance::connect() {
 		uint32_t tmp32 = 0;
 
 		_wifi->get_mac(buffer);
-		BYZANCE_DEBUG("byzance: wifi mac address = %s\n", buffer);
+		BYZANCE_DEBUG("byzance: wifi mac address = %s, updated in extmem\n", buffer);
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_MAC, buffer, EXTMEM_SIZEOF_WIFI_MAC);
+
 		_wifi->get_firmware(buffer);
-		BYZANCE_DEBUG("byzance: wifi firmware = %s\n", buffer);
+		BYZANCE_DEBUG("byzance: wifi firmware = %c %02X.%02X.%02X, updated in extmem\n", buffer[0], buffer[1], buffer[2], buffer[3]);
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FIRMWARE, buffer, EXTMEM_SIZEOF_WIFI_FIRMWARE);
+
 		_wifi->get_espid(&tmp32);
-		BYZANCE_DEBUG("byzance: wifi ESPID = %d\n", tmp32);
+		BYZANCE_DEBUG("byzance: wifi ESPID = 0x%08X, updated in extmem\n", tmp32);
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_ESPID, &tmp32, EXTMEM_SIZEOF_WIFI_ESPID);
+
 		_wifi->get_flashid(&tmp32);
-		BYZANCE_DEBUG("byzance: wifi FLASHID = %d\n", tmp32);
+		BYZANCE_DEBUG("byzance: wifi FLASHID = 0x%08X, updated in extmem\n", tmp32);
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHID, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHID);
+
 		_wifi->get_flashsize(&tmp32);
-		BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d\n", tmp32);
+		BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d B, updated in extmem\n", tmp32);
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSIZE, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSIZE);
+
 		_wifi->get_flashspeed(&tmp32);
-		BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d\n", tmp32);
+		BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d Hz, updated in extmem\n", tmp32);
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
 
 		// pointery na ethernet se predaji poddruzenym sluzbam
 		// sluzby se v dalsim kroku nastartuji
@@ -288,12 +299,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 		return BYZANCE_LINKED_DOWN;
 	}
 
-    worker = ByzanceWorker::init(Byzance::_ext_mem, Byzance::_int_mem, Byzance::_eth, Byzance::_wifi);
+    worker = ByzanceWorker::init(Byzance::_extmem, Byzance::_intmem, Byzance::_eth, Byzance::_wifi);
 
 	wait_ms(100);
 
 	// inicilizace clienta
-	ByzanceClient::init(Byzance::_ext_mem, ByzanceCore::_fullID);
+	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
 	ByzanceClient::set_netsource(Byzance::_netsource);
 	ByzanceClient::run();
 
@@ -303,7 +314,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	wait_ms(100);
 
 	// inicializace HTTP serveru
-	YodaG2HttpServer::init(Byzance::_ext_mem);
+	YodaG2HttpServer::init(Byzance::_extmem);
 	YodaG2HttpServer::set_netsource(Byzance::_netsource);
 	YodaG2HttpServer::run();
 

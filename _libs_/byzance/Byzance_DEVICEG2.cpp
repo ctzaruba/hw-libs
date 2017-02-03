@@ -6,7 +6,7 @@
 char				*ByzanceCore::_fullID;
 
 Sender				*ByzanceCore::_sender;
-IntMem				*Byzance::_int_mem;
+IntMem				*Byzance::_intmem;
 
 Thread				*Byzance::_thread_byzance;
 ByzanceWorker		*worker;
@@ -50,13 +50,13 @@ void Byzance::init() {
 	/*
 	 * Init interni flash pameti
 	 */
-	Byzance::_int_mem->init();
+	Byzance::_intmem->init();
 
 
 	/*
 	 * Init workeru
 	 */
-	worker = ByzanceWorker::init(Byzance::_int_mem, ByzanceCore::_sender);
+	worker = ByzanceWorker::init(Byzance::_intmem, ByzanceCore::_sender);
 }
 
 
@@ -74,7 +74,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	// INIT KOMUNIKACNIHO PROTOKOLU
 	ByzanceCore::_sender = new Sender(NULL, Byzance::_spi);
-	ByzanceCore::_sender->attach_int_mem(Byzance::_int_mem);
+	ByzanceCore::_sender->attach_int_mem(Byzance::_intmem);
 
 	ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
 	ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
@@ -243,7 +243,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 
 	// Zapisu si informace o tom, co za typ firmware to je.
 	tmp = (int32_t) binary_type;
-	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
+	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
 	if(pom != HAL_OK){
 		BYZANCE_DEVICE_ERROR("write_data A error = %d)\n", pom);
 		return;
@@ -251,7 +251,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 
 	// Zapisu si informace o velikosti firmware
 	tmp = size;
-	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 	if(pom != HAL_OK){
 		BYZANCE_DEVICE_DEBUG("write_data B error = %d)\n", pom);
 		return;
@@ -267,7 +267,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 
 	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
 	tmp = 100000;
-	pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
 	if(pom != HAL_OK){
 		BYZANCE_DEVICE_DEBUG("write_data B error = %d)\n", pom);
 		BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
@@ -289,7 +289,7 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 
 			// zapise se flash_flag, ze ma bootloader prohodit binarky
 			tmp = 1;
-			pom = Byzance::_int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &tmp, INTMEM_SIZEOF_FLASHFLAG);
+			pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &tmp, INTMEM_SIZEOF_FLASHFLAG);
 			if(pom != HAL_OK){
 				BYZANCE_DEVICE_ERROR("write_data C error = %d)\n", pom);
 				return;
@@ -329,8 +329,8 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 			if(size % ADDR_FLASH_DEVICE_PAGE_SIZE) tmp++;
 
 			for(uint32_t i = 0; i < tmp; i++){
-				_int_mem->read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-				_int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+				_intmem->read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+				_intmem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 				BYZANCE_DEVICE_DEBUG("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 			}
 			break;

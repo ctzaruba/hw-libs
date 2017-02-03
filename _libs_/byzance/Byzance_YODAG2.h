@@ -145,9 +145,9 @@ class Byzance {
      */
 
     static Thread				*_thread_byzance;
-    static char					*_macAddress;
-    static ExtMem				*_ext_mem;
-    static IntMem				*_int_mem;
+    static char					*_macaddr;
+    static ExtMem				*_extmem;
+    static IntMem				*_intmem;
     static EthernetInterface	*_eth;
     static ESP8266				*_wifi;
 

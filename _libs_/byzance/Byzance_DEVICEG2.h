@@ -116,7 +116,7 @@ public:
 
 
 protected:
-    static IntMem		*_int_mem;
+    static IntMem		*_intmem;
     static Thread		*_thread_byzance;
 
     /*
