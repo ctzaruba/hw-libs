@@ -288,7 +288,7 @@ int ESP8266::connect(int timeout){
 		Thread::wait(1);
 	}
 
-	WIFI_DEBUG("esp: connect: FIRMWARE = %s, timeout = %d\n", _firmware, t_connect.read_ms());
+	WIFI_DEBUG("esp: connect: FIRMWARE = %c%d.%d.%d, timeout = %d\n", _firmware[0], _firmware[1], _firmware[2], _firmware[3], t_connect.read_ms());
 
 	/*
 	 * Determine ESP ID
@@ -793,8 +793,25 @@ void ESP8266::thread_logic() {
 
 					} else if(_wifi_incomming->at(i).data.substr(0,13).compare("ESP/FIRMWARE:") == 0){
 
-						WIFI_DEBUG("esp: prijato: firmware = %s\n", _wifi_incomming->at(i).data.substr(13).c_str());
-						strcpy(_firmware, _wifi_incomming->at(i).data.substr(13).c_str());
+						string ver;
+						string subver;
+						ver.assign(_wifi_incomming->at(i).data.substr(13).c_str());
+
+						WIFI_DEBUG("esp: prijato: firmware = %s\n", ver.c_str());
+
+						for(i=0; i<4; i++){
+							get_subpart(ver, subver, i, '.');
+							// first character is ASCII W
+							// next 3 characters will be in binary
+							_firmware[i]=atoi(subver.c_str());
+						}
+
+						// todo: v nultem znaku bude int 57; potrebujeme z toho udelat 0x57
+						// zatim nasrat
+						_firmware[0]='W';
+
+						WIFI_DEBUG("esp: prijato: firmware = %c%d.%d.%d\n", _firmware[0], _firmware[1], _firmware[2], _firmware[3]);
+
 						_firmware_valid = 1;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,8).compare("ESP/MAC:") == 0){
@@ -810,7 +827,7 @@ void ESP8266::thread_logic() {
 
 					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("ESP/ESPID:") == 0){
 
-						WIFI_DEBUG("esp: prijato: ESPID MATCH");
+						WIFI_DEBUG("esp: prijato: ESPID MATCH\n");
 
 						_espid = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
 						WIFI_DEBUG("esp: prijato: espid = %d\n", _espid);
@@ -819,7 +836,7 @@ void ESP8266::thread_logic() {
 
 					} else if(_wifi_incomming->at(i).data.substr(0,12).compare("ESP/FLASHID:") == 0){
 
-						WIFI_DEBUG("esp: prijato: FLASHID MATCH MATCH");
+						WIFI_DEBUG("esp: prijato: FLASHID MATCH\n");
 
 						_flashid = atoi(_wifi_incomming->at(i).data.substr(12).c_str());
 						WIFI_DEBUG("esp: prijato: flashid = %d\n", _flashid);
@@ -828,7 +845,7 @@ void ESP8266::thread_logic() {
 
 					} else if(_wifi_incomming->at(i).data.substr(0,14).compare("ESP/FLASHSIZE:") == 0){
 
-						WIFI_DEBUG("esp: prijato: FLASHSIZE MATCH");
+						WIFI_DEBUG("esp: prijato: FLASHSIZE MATCH\n");
 
 						_flashsize = atoi(_wifi_incomming->at(i).data.substr(14).c_str());
 						WIFI_DEBUG("esp: prijato: flashsize = %d\n", _flashsize);
@@ -837,7 +854,7 @@ void ESP8266::thread_logic() {
 
 					} else if(_wifi_incomming->at(i).data.substr(0,15).compare("ESP/FLASHSPEED:") == 0){
 
-						WIFI_DEBUG("esp: prijato: FLASHSPEED MATCH");
+						WIFI_DEBUG("esp: prijato: FLASHSPEED MATCH\n");
 
 						_flashspeed = atoi(_wifi_incomming->at(i).data.substr(15).c_str());
 						WIFI_DEBUG("esp: prijato: espid = %d\n", _flashspeed);
@@ -869,7 +886,7 @@ void ESP8266::thread_logic() {
 
 					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("MQTT/PORT:") == 0){
 
-						WIFI_DEBUG("esp: prijato: MQTT PORT MATCH");
+						WIFI_DEBUG("esp: prijato: MQTT PORT MATCH\n");
 
 						uint32_t tmp32 = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
 						WIFI_DEBUG("esp: prijato: port = %d\n", tmp32);
@@ -884,7 +901,7 @@ void ESP8266::thread_logic() {
 
 					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("HTTP/PORT:") == 0){
 
-						WIFI_DEBUG("esp: prijato: HTTP PORT MATCH");
+						WIFI_DEBUG("esp: prijato: HTTP PORT MATCH\n");
 
 						uint32_t tmp32 = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
 						WIFI_DEBUG("esp: prijato: http port = %d\n", tmp32);
