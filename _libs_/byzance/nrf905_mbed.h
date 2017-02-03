@@ -7,6 +7,8 @@
 #include "mbed.h"
 #include "byzance_debug.h"
 #include "ByzanceSpi.h"
+#include "ByzanceLogger.h"
+#include "Sender.h"
 
 #ifndef WIRELESS_DEBUGGING
 #define WIRELESS_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE

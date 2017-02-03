@@ -43,7 +43,7 @@
 /*
  * NRF905 driver
  */
-#define WIRELESS_DEBUGGING  				ON
+#define WIRELESS_DEBUGGING  				OFF
 #define WIRELESS_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 /*

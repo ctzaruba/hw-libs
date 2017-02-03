@@ -17,10 +17,6 @@
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 
 #include "nrf905_mbed.h"
-#include "mbed.h"
-#include "ByzanceLogger.h"
-#include "Sender.h"
-
 
 /**
  * NRF905 constructor
@@ -103,7 +99,7 @@ NRF905_status_t NRF905::read_status(uint8_t *val, int ms){
 	osStatus status;
 	status = nrf_spi->_mutex.lock(ms);
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: read_status: lock unsucessfull\n");
+		WIRELESS_ERROR("wireless: read_status: lock unsuccessful\n");
 		return NRF905_STATUS_BUSY;
 	}
 
@@ -115,7 +111,7 @@ NRF905_status_t NRF905::read_status(uint8_t *val, int ms){
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: read_status: unlock unsucessfull\n");
+		WIRELESS_ERROR("wireless: read_status: unlock unsuccessful\n");
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
@@ -133,12 +129,12 @@ NRF905_status_t NRF905::read_status(uint8_t *val, int ms){
  */
 NRF905_status_t NRF905::read_config(uint8_t *conf, int ms) {
 
-	WIRELESS_TRACE("wireless: read_config: zacatek\n");
+	WIRELESS_TRACE("wireless: read_config: begin\n");
 
 	osStatus status;
 	status = nrf_spi->_mutex.lock(ms);
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: read_config: lock unsucessfull\n");
+		WIRELESS_ERROR("wireless: read_config: lock unsuccessful\n");
 		return NRF905_STATUS_BUSY;
 	}
 
@@ -155,11 +151,11 @@ NRF905_status_t NRF905::read_config(uint8_t *conf, int ms) {
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: read_config: unlock unsucessfull\n");
+		WIRELESS_ERROR("wireless: read_config: unlock unsuccessful\n");
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
-	WIRELESS_TRACE("wireless: read_config: konec\n");
+	WIRELESS_TRACE("wireless: read_config: end\n");
 
 	return NRF905_STATUS_OK;
 }
@@ -173,12 +169,12 @@ NRF905_status_t NRF905::read_config(uint8_t *conf, int ms) {
  */
 NRF905_status_t NRF905::write_config(uint8_t *conf, int ms) {
 
-	WIRELESS_TRACE("wireless: write_config: zacatek\n");
+	WIRELESS_TRACE("wireless: write_config: begin\n");
 
 	osStatus status;
 	status = nrf_spi->_mutex.lock(ms);
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: write_config: lock unsucessfull\n");
+		WIRELESS_ERROR("wireless: write_config: lock unsuccessful\n");
 		return NRF905_STATUS_BUSY;
 	}
 
@@ -195,11 +191,11 @@ NRF905_status_t NRF905::write_config(uint8_t *conf, int ms) {
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: write_config: unlock unsucessfull\n");
+		WIRELESS_ERROR("wireless: write_config: unlock unsuccessful\n");
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
-	WIRELESS_TRACE("wireless: write_config: konec\n");
+	WIRELESS_TRACE("wireless: write_config: end\n");
 
 	return NRF905_STATUS_OK;
 }
@@ -212,12 +208,12 @@ NRF905_status_t NRF905::write_config(uint8_t *conf, int ms) {
  */
 NRF905_status_t NRF905::write_default_config(int ms) {
 
-	WIRELESS_TRACE("wireless: write_default_config: zacatek\n");
+	WIRELESS_TRACE("wireless: write_default_config: begin\n");
 
 	osStatus status;
 	status = nrf_spi->_mutex.lock(ms);
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: write_default_config: lock unsucessfull\n");
+		WIRELESS_ERROR("wireless: write_default_config: lock unsuccessful\n");
 		return NRF905_STATUS_BUSY;
 	}
 
@@ -256,11 +252,11 @@ NRF905_status_t NRF905::write_default_config(int ms) {
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: write_config: unlock unsucessfull\n");
+		WIRELESS_ERROR("wireless: write_config: unlock unsuccessful\n");
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
-	WIRELESS_TRACE("wireless: write_default_config: konec\n");
+	WIRELESS_TRACE("wireless: write_default_config: end\n");
 
 	return NRF905_STATUS_OK;
 }
@@ -273,10 +269,8 @@ NRF905_status_t NRF905::write_default_config(int ms) {
  */
 void NRF905::set_tx(void) {
 
-	WIRELESS_TRACE("set_tx begin; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
-
 	if (NRF905_status != NRF905_TX) {
-		WIRELESS_TRACE(" set_tx: prepinam do TX\n");
+		WIRELESS_TRACE("wireless: set_tx: switching to TX\n");
 
 		nrf_txe = 1;
 		nrf_ce = 1;
@@ -285,10 +279,8 @@ void NRF905::set_tx(void) {
 		// delay for mode change(>=650us)
 		wait_us(650);
 	} else {
-		WIRELESS_TRACE(" set_tx: uz jsem v TX, nedelam nic\n");
+		WIRELESS_TRACE("wireless: set_tx: already in TX\n");
 	}
-
-	WIRELESS_TRACE("set_tx end; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
 
 }
 
@@ -300,10 +292,8 @@ void NRF905::set_tx(void) {
  */
 void NRF905::set_rx(void) {
 
-	WIRELESS_TRACE("wireless: set_rx begin; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
-
 	if (NRF905_status != NRF905_RX) {
-		WIRELESS_TRACE(" wireless: set_rx: prepinam do RX\n");
+		WIRELESS_TRACE("wireless: set_rx: switching to RX\n");
 
 		nrf_txe = 0;
 		nrf_ce = 1;
@@ -313,10 +303,9 @@ void NRF905::set_rx(void) {
 		// delay for mode change(>=650us)
 		wait_us(650);
 	} else {
-		WIRELESS_TRACE(" wireless: set_tx: uz jsem v RX, nedelam nic\n");
+		WIRELESS_TRACE("wireless: set_tx: already RX\n");
 	}
 
-	WIRELESS_TRACE("wireless: set_rx end; am=%d, dr=%d, ce=%d, txe=%d\n", (nrf_am==1)?1:0, (nrf_dr==1)?1:0, (nrf_ce==1)?1:0, (nrf_txe==1)?1:0);
 }
 
 /**
@@ -336,7 +325,7 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 	osStatus status;
 	status = nrf_spi->_mutex.lock(ms);
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: tx_packet: lock unsucessfull\n");
+		WIRELESS_ERROR("wireless: tx_packet: lock unsuccessful\n");
 		return NRF905_STATUS_BUSY;
 	}
 
@@ -427,7 +416,7 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: tx_packet: unlock unsucessfull\n");
+		WIRELESS_ERROR("wireless: tx_packet: unlock unsuccessful\n");
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
@@ -451,12 +440,12 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
  */
 NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
 
-	WIRELESS_TRACE("wireless: rx_packet: zacatek\n");
+	WIRELESS_TRACE("wireless: rx_packet: begin\n");
 
 	osStatus status;
 	status = nrf_spi->_mutex.lock(ms);
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: rx_packet: lock unsucessfull\n");
+		WIRELESS_ERROR("wireless: rx_packet: lock unsuccessful\n");
 		return NRF905_STATUS_BUSY;
 	}
 
@@ -490,11 +479,11 @@ NRF905_status_t NRF905::rx_packet(uint8_t *buff, uint32_t *len, int ms) {
 
 	status = nrf_spi->_mutex.unlock();
 	if(status!=osOK){
-		WIRELESS_ERROR("wireless: rx_packet: unlock unsucessfull\n");
+		WIRELESS_ERROR("wireless: rx_packet: unlock unsuccessful\n");
 		return NRF905_STATUS_GENERAL_ERROR;
 	}
 
-	WIRELESS_TRACE("wireless: rx_packet: konec\n");
+	WIRELESS_TRACE("wireless: rx_packet: end\n");
 
 	return NRF905_STATUS_OK;
 
