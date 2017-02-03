@@ -2,10 +2,14 @@
 
 #include "YodaG2Info.h"
 
-ExtMem *YodaG2Info::_extmem;
+ExtMem 				*YodaG2Info::_extmem;
+EthernetInterface	*YodaG2Info::_eth;
+ESP8266				*YodaG2Info::_wifi;
 
-void YodaG2Info::init(ExtMem *extmem){
+void YodaG2Info::init(ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
 	_extmem = extmem;
+	_eth	= eth;
+	_wifi	= wifi;
 }
 
 uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
@@ -123,6 +127,24 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		get_mac_address(mac_addr);
 		json_object_outcomming["mac"] = picojson::value(mac_addr);
 		TOPIC_INFO_INFO("info: mac: %s\n", mac_addr);
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
+	 *     TOPIC IP
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("ip") == 0) {
+
+		TOPIC_INFO_TRACE("info: yoda is requesting IP\n");
+
+		// todo: nejaky define
+		const char *ip;
+		ip = _eth->get_ip_address();
+
+		json_object_outcomming["ip"] = picojson::value(ip);
+		TOPIC_INFO_INFO("info: ip: %s\n", ip);
 
 		return ERROR_CODE_OK;
 

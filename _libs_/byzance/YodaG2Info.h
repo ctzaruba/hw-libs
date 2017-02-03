@@ -12,6 +12,7 @@
 #include "picojson.h"
 #include "error_codes.h"
 #include "memsize.h"
+#include "EthernetInterface.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -67,12 +68,14 @@ class YodaG2Info {
 
 public:
 
-	static void		init(ExtMem *extmem);
+	static void		init(ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi);
 	static uint32_t	process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
    
 protected:
 
-	static ExtMem	*_extmem;
+	static ExtMem				*_extmem;
+	static EthernetInterface	*_eth;
+	static ESP8266				*_wifi;
 
 private:
     

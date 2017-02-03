@@ -4,6 +4,10 @@
 
 ExtMem 					*ByzanceWorker::_ext_mem;
 IntMem 					*ByzanceWorker::_int_mem;
+EthernetInterface		*ByzanceWorker::_eth;
+ESP8266					*ByzanceWorker::_wifi;
+
+
 message_struct 			ByzanceWorker::msg_out;
 
 string 					ByzanceWorker::subtopic;
@@ -14,17 +18,19 @@ picojson::object 		ByzanceWorker::json_object_outcomming;
 bool 					ByzanceWorker::instanceFlag = false;
 ByzanceWorker 			* ByzanceWorker::single = NULL;
 
-ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
+ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInterface* eth, ESP8266* wifi){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
 
 		ByzanceWorker::_ext_mem = extmem;
 		ByzanceWorker::_int_mem = intmem;
+		ByzanceWorker::_eth		= eth;
+		ByzanceWorker::_wifi 	= wifi;
 
 		YodaG2Commands::init(extmem, intmem);
 		YodaG2Settings::init(extmem);
-		YodaG2Info::init(extmem);
+		YodaG2Info::init(extmem, eth, wifi);
 	}
 	return single;
 }

@@ -288,7 +288,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 		return BYZANCE_LINKED_DOWN;
 	}
 
-    worker = ByzanceWorker::init(Byzance::_ext_mem, Byzance::_int_mem);
+    worker = ByzanceWorker::init(Byzance::_ext_mem, Byzance::_int_mem, Byzance::_eth, Byzance::_wifi);
 
 	wait_ms(100);
 
