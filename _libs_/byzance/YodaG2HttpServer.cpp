@@ -239,7 +239,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out+=_buffer;
 			sprintf(_buffer,"<li>version_lib: %s %d.%d.%d</li>\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
 			html_out+=_buffer;
-			sprintf(_buffer,"<li>version_mbed: %s</li>\n", TOSTRING(MBED_LIBRARY_VERSION));
+			sprintf(_buffer,"<li>version_mbed: %d.%d.%d</li>\n", (unsigned int)MBED_MAJOR_VERSION, (unsigned int)MBED_MINOR_VERSION, (unsigned int)MBED_PATCH_VERSION);
 			html_out+=_buffer;
 			sprintf(_buffer,"<li>build_id: %s</li>\n", TOSTRING(__BUILD_ID__));
 			html_out+=_buffer;
@@ -266,15 +266,35 @@ void YodaG2HttpServer::thread_http() {
 			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
 			html_out+=_buffer;
 
-			// determine bootloader build id
-			char bootloader_build_id[EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID];
-			YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, bootloader_build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
-			sprintf(_buffer, "<li>build_id: %s</li>\n", (char*)bootloader_build_id);
+			html_out+="</ul>\n";
+
+			html_out+="<h2>Wifi version</h2>";
+			html_out+="<ul>\n";
+
+			html_out+="<li>mac: ";
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_MAC, _buffer, EXTMEM_SIZEOF_WIFI_MAC);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+
+			char firmware[4];
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FIRMWARE, &firmware, EXTMEM_SIZEOF_WIFI_FIRMWARE);
+			sprintf(_buffer, "<li>firmware: %d.%d.%d</li>\n", firmware[1], firmware[2], firmware[3]);
 			html_out+=_buffer;
 
-			uint32_t bootloader_timestamp;
-			YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &bootloader_timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-			sprintf(_buffer, "<li>build_datetime: %d</li>\n", (char)bootloader_timestamp);
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_ESPID, &tmp32, EXTMEM_SIZEOF_WIFI_ESPID);
+			sprintf(_buffer, "<li>espid: 0x%08X</li>\n", (unsigned int)tmp32);
+			html_out+=_buffer;
+
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHID, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHID);
+			sprintf(_buffer, "<li>flashid: 0x%08X</li>\n", (unsigned int)tmp32);
+			html_out+=_buffer;
+
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSIZE, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSIZE);
+			sprintf(_buffer, "<li>flashsize: 0x%08X</li>\n", (unsigned int)tmp32);
+			html_out+=_buffer;
+
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
+			sprintf(_buffer, "<li>espid: 0x%08X</li>\n", (unsigned int)tmp32);
 			html_out+=_buffer;
 
 			html_out+="</ul>\n";
