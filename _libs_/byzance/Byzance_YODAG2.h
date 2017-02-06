@@ -169,20 +169,20 @@ protected:
      *	RTOS threads
      */
 
-    static void thread_byzance();
+    static void _thread_byzance_function();
 
     /*
      * Callbacky z protokolu
      */
-    static void callback_rx_finished(const message_struct * msg);
-    static void callback_tx_finished(const message_struct * msg);
-    static void callback_rx_long_data(int32_t data_len);
-    static void callback_rx_long_part(void);
-    static void callback_overflow(uint8_t type);
-    static void callback_tx_failed(uint8_t type, message_struct * msg);
-    static void callback_new_device_found(char * pcFullID);
+    static void _callback_rx_finished(const message_struct * msg);
+    static void _callback_tx_finished(const message_struct * msg);
+    static void _callback_rx_long_data(int32_t data_len);
+    static void _callback_rx_long_part(void);
+    static void _callback_overflow(uint8_t type);
+    static void _callback_tx_failed(uint8_t type, message_struct * msg);
+    static void _callback_new_device_found(char * pcFullID);
 
-    static void client_buffer_overflow(uint32_t code);
+    static void _client_buffer_overflow(uint32_t code);
 
 
 private:
