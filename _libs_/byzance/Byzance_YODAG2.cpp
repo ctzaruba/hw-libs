@@ -149,11 +149,11 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
     ByzanceCore::_sender = new Sender(Byzance::_extmem, Byzance::_spi);
     // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
-    ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
-    ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-    ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
-    ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
-    ByzanceCore::_sender->attach_byzance_callback_new_device_found(callback_new_device_found);
+    ByzanceCore::_sender->attach_byzance_callback_rx_finished(_callback_rx_finished);
+    ByzanceCore::_sender->attach_byzance_callback_tx_finished(_callback_tx_finished);
+    ByzanceCore::_sender->attach_byzance_callback_overflow(_callback_overflow);
+    ByzanceCore::_sender->attach_byzance_callback_tx_failed(_callback_tx_failed);
+    ByzanceCore::_sender->attach_byzance_callback_new_device_found(_callback_new_device_found);
 
     ByzanceCore::_sender->init();
 
@@ -162,7 +162,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
 	// todo: pořešit priority vláken
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
-	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
+	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
     return BYZANCE_OK;
 }
@@ -309,7 +309,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceClient::run();
 
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
-	ByzanceClient::attach_buffer_overflow(&client_buffer_overflow);
+	ByzanceClient::attach_buffer_overflow(&_client_buffer_overflow);
 
 	wait_ms(100);
 
@@ -338,7 +338,7 @@ Byzance_Err_TypeDef Byzance::disconnect() {
     return BYZANCE_OK;
 }
 
-void Byzance::thread_byzance() {
+void Byzance::_thread_byzance_function() {
 
 	static uint32_t			buffer_filled;
 	static message_struct	msg;
@@ -430,15 +430,15 @@ void Byzance::thread_byzance() {
 }
 
 
-void Byzance::callback_rx_finished(const message_struct * msg){
+void Byzance::_callback_rx_finished(const message_struct * msg){
 	BYZANCE_TRACE((const char*)"byzance: callback: Rx MSG finished success: %s.\n", msg->topic.c_str());
 }
 
-void Byzance::callback_tx_finished(const message_struct * msg){
+void Byzance::_callback_tx_finished(const message_struct * msg){
 	BYZANCE_TRACE((const char*)"byzance: callback: Tx MSG finished success: %s.\n", msg->topic.c_str());
 }
 
-void Byzance::callback_overflow(uint8_t type){
+void Byzance::_callback_overflow(uint8_t type){
 	BYZANCE_ERROR((const char*)"byzance: callback: overflow: type %d.\n", type);
 	switch (type) {
 		case OVERFLOW_ERR_PLUS_LVL:
@@ -452,7 +452,7 @@ void Byzance::callback_overflow(uint8_t type){
 	}
 }
 
-void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
+void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 
 	BYZANCE_ERROR((const char*)"byzance: callback: Tx MSG failed: type %d.\n", type);
 
@@ -584,7 +584,7 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 	}
 }
 
-void Byzance::callback_new_device_found(char * pcFullID){
+void Byzance::_callback_new_device_found(char * pcFullID){
 	int16_t short_id;
 	StateEnum_TypeDef state;
 
@@ -620,7 +620,7 @@ void Byzance::callback_new_device_found(char * pcFullID){
 /*
  * Klient z nějakého důvodu zahodil zprávu
  */
-void Byzance::client_buffer_overflow(uint32_t code){
+void Byzance::_client_buffer_overflow(uint32_t code){
 	BYZANCE_ERROR("byzance: client error while receiving message (code=%d)\n", code);
 }
 
@@ -639,5 +639,7 @@ uint32_t Byzance::get_used_stack(void) {
 uint32_t Byzance::get_max_stack(void) {
 	return _thread_byzance->max_stack();
 }
+
+
 
 #endif

@@ -76,20 +76,20 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceCore::_sender = new Sender(NULL, Byzance::_spi);
 	ByzanceCore::_sender->attach_int_mem(Byzance::_intmem);
 
-	ByzanceCore::_sender->attach_byzance_callback_rx_finished(callback_rx_finished);
-	ByzanceCore::_sender->attach_byzance_callback_tx_finished(callback_tx_finished);
-	ByzanceCore::_sender->attach_byzance_callback_overflow(callback_overflow);
-	ByzanceCore::_sender->attach_byzance_callback_tx_failed(callback_tx_failed);
+	ByzanceCore::_sender->attach_byzance_callback_rx_finished(_callback_rx_finished);
+	ByzanceCore::_sender->attach_byzance_callback_tx_finished(_callback_tx_finished);
+	ByzanceCore::_sender->attach_byzance_callback_overflow(_callback_overflow);
+	ByzanceCore::_sender->attach_byzance_callback_tx_failed(_callback_tx_failed);
 
-	ByzanceCore::_sender->attach_byzance_callback_connected(callback_connection_change);
-	ByzanceCore::_sender->attach_byzance_callback_binary_transfered(callback_binary_transfered);
+	ByzanceCore::_sender->attach_byzance_callback_connected(_callback_connection_change);
+	ByzanceCore::_sender->attach_byzance_callback_binary_transfered(_callback_binary_transfered);
 
 	ByzanceCore::_sender->init();
 
 
 	// INIT BYZANCE THREADU (Byzance thread pristupuje k objektum Senderu, Sender musi vzkniknout drive)
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 3000);
-	Byzance::_thread_byzance->start(&Byzance::thread_byzance);
+	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
 	return BYZANCE_OK;
 }
@@ -99,7 +99,7 @@ Byzance_Err_TypeDef Byzance::disconnect(){
 	return BYZANCE_OK;
 }
 
-void Byzance::thread_byzance() {
+void Byzance::_thread_byzance_function() {
 	static uint32_t			buffer_filled;
 	static message_struct	msg;
 	static uint8_t			cntr;
@@ -152,7 +152,7 @@ void Byzance::thread_byzance() {
 
 }
 
-
+/*
 void Byzance::print_stack(void){
 	BYZANCE_DEVICE_INFO("********************************************\n");
 	BYZANCE_DEVICE_INFO("thread BYZANCE\n");
@@ -162,17 +162,17 @@ void Byzance::print_stack(void){
 	BYZANCE_DEVICE_INFO("max stack = %d\n", Byzance::_thread_byzance->max_stack());
 	BYZANCE_DEVICE_INFO("********************************************\n");
 }
+*/
 
-
-void Byzance::callback_rx_finished(const message_struct * msg){
+void Byzance::_callback_rx_finished(const message_struct * msg){
 	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
 }
 
-void Byzance::callback_tx_finished(const message_struct * msg){
+void Byzance::_callback_tx_finished(const message_struct * msg){
 	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
 }
 
-void Byzance::callback_overflow(uint8_t type){
+void Byzance::_callback_overflow(uint8_t type){
 	BYZANCE_DEVICE_ERROR((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
 	switch (type) {
 		case OVERFLOW_ERR_PLUS_LVL:
@@ -188,7 +188,7 @@ void Byzance::callback_overflow(uint8_t type){
 
 
 
-void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
+void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 	BYZANCE_DEVICE_ERROR((const char*)"[BYZ] Callback: Tx failed: type %d.\n", type);
 
 	if(msg == NULL){
@@ -223,13 +223,13 @@ void Byzance::callback_tx_failed(uint8_t type, message_struct * msg){
 
 
 
-void Byzance::callback_connection_change(int16_t short_id){
+void Byzance::_callback_connection_change(int16_t short_id){
 	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Connection change: short_id=0x%03X.\n", short_id);
 }
 
 
 
-void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
+void Byzance::_callback_binary_transfered(uint8_t binary_type, uint32_t size){
 	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Bin transfered:\nType=%s (%d), size=%d\n", binary_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (binary_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), binary_type, size);
 	int32_t tmp;
 	char pom;
@@ -342,6 +342,22 @@ void Byzance::callback_binary_transfered(uint8_t binary_type, uint32_t size){
 
 	BYZANCE_DEVICE_DEBUG((const char*)"Uplne hotovo\n\n");
 	// NVIC_SystemReset();
+}
+
+uint32_t Byzance::get_stack_size(void) {
+	return _thread_byzance->stack_size();
+}
+
+uint32_t Byzance::get_free_stack(void) {
+	return _thread_byzance->free_stack();
+}
+
+uint32_t Byzance::get_used_stack(void) {
+	return _thread_byzance->used_stack();
+}
+
+uint32_t Byzance::get_max_stack(void) {
+	return _thread_byzance->max_stack();
 }
 
 #endif
