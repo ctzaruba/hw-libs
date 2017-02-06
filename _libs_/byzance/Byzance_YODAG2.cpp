@@ -431,11 +431,11 @@ void Byzance::thread_byzance() {
 
 
 void Byzance::callback_rx_finished(const message_struct * msg){
-	BYZANCE_TRACE((const char*)"byzance: callback: Rx MSG finished: %s.\n", msg->topic.c_str());
+	BYZANCE_TRACE((const char*)"byzance: callback: Rx MSG finished success: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_tx_finished(const message_struct * msg){
-	BYZANCE_TRACE((const char*)"byzance: callback: Tx MSG finished: %s.\n", msg->topic.c_str());
+	BYZANCE_TRACE((const char*)"byzance: callback: Tx MSG finished success: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::callback_overflow(uint8_t type){

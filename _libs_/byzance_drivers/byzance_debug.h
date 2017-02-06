@@ -37,136 +37,139 @@
 /*
  * Hlavní Byzance vlákno
  */
-#define BYZANCE_DEBUGGING					OFF
+#define BYZANCE_DEBUGGING					ON
 #define BYZANCE_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * NRF905 driver
  */
-#define WIRELESS_DEBUGGING  				OFF
-#define WIRELESS_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+#define WIRELESS_DEBUGGING  				ON
+#define WIRELESS_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+
 
 /*
  * MQTT Client
  */
-#define CLIENT_DEBUGGING					OFF
-#define CLIENT_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+#define CLIENT_DEBUGGING					ON
+#define CLIENT_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * HTTP Server
  */
-#define SERVER_DEBUGGING					OFF
+#define SERVER_DEBUGGING					ON
 #define SERVER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * Byzance Worker
  */
-#define WORKER_DEBUGGING					OFF
-#define WORKER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+#define WORKER_DEBUGGING					ON
+#define WORKER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * WIFI
  */
-#define WIFI_DEBUGGING						OFF
+#define WIFI_DEBUGGING						ON
 #define WIFI_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * Byzance Parser
  */
-#define PARSER_DEBUGGING					OFF
+#define PARSER_DEBUGGING					ON
 #define PARSER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * PAHO knihovna (vyzahuje veci typu Rc XX from receiving packet...)
  */
-#define PAHO_DEBUGGING						OFF
+#define PAHO_DEBUGGING						ON
 #define PAHO_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * MQTTSocket, vec co zaobaluje Wifi a Ethernet socket tak, aby se dal predat MQTT Clientu
  */
-#define MQTTSOCKET_DEBUGGING				OFF
+#define MQTTSOCKET_DEBUGGING				ON
 #define MQTTSOCKET_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
  * Watchdog
  */
-#define WATCHDOG_DEBUGGING					OFF
+#define WATCHDOG_DEBUGGING					ON
 #define WATCHDOG_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Commands
  */
-#define TOPIC_COMMANDS_DEBUGGING  			OFF
+#define TOPIC_COMMANDS_DEBUGGING  			ON
 #define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Settings
  */
-#define TOPIC_SETTINGS_DEBUGGING  			OFF
-#define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+#define TOPIC_SETTINGS_DEBUGGING  			ON
+#define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Info
  */
-#define TOPIC_INFO_DEBUGGING  				OFF
-#define TOPIC_INFO_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+#define TOPIC_INFO_DEBUGGING  				ON
+#define TOPIC_INFO_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
  * Modul externí flashky
  */
-#define EXTMEM_DEBUGGING  					OFF
-#define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+#define EXTMEM_DEBUGGING  					ON
+#define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * Modul interní flashky
  */
-#define INTMEM_DEBUGGING  					OFF
-#define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+#define INTMEM_DEBUGGING  					ON
+#define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 
 
 /*
  * MQTT buffer třída
  */
-#define MQTTBUFFER_DEBUGGING  				OFF
-#define MQTTBUFFER_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+#define MQTTBUFFER_DEBUGGING  				ON
+#define MQTTBUFFER_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
  * JSON třída
  */
-#define JSON_DEBUGGING  					OFF
-#define JSON_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+#define JSON_DEBUGGING  					ON
+#define JSON_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+
+
 
 /*
  * Obecne veci senderu.
  */
-#define SENDER_DEBUGGING  					OFF
+#define SENDER_DEBUGGING  					ON
 #define SENDER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci Senderu: device manager.
  */
-#define SENDER_DEV_MAN_DEBUGGING  			OFF
+#define SENDER_DEV_MAN_DEBUGGING  			ON
 #define SENDER_DEV_MAN_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci Senderu: device manager.
  */
-#define SENDER_RADIO_MAN_DEBUGGING  		OFF
+#define SENDER_RADIO_MAN_DEBUGGING  		ON
 #define SENDER_RADIO_MAN_DEBUGGING_LEVEL	DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci Senderu: ping.
  */
-#define SENDER_PING_DEBUGGING  				OFF
+#define SENDER_PING_DEBUGGING  				ON
 #define SENDER_PING_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 
 /*
  * Specificke veci Senderu: beacon.
  */
-#define SENDER_BEACON_DEBUGGING  			OFF
+#define SENDER_BEACON_DEBUGGING  			ON
 #define SENDER_BEACON_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 
@@ -175,25 +178,25 @@
 /*
  * Obecne veci plus vrstvy (core veci).
  */
-#define PROT_PLUS_DEBUGGING					OFF
+#define PROT_PLUS_DEBUGGING					ON
 #define PROT_PLUS_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci plus vrstvy: enumerace.
  */
-#define PROT_PLUS_ENUM_DEBUGGING			OFF
+#define PROT_PLUS_ENUM_DEBUGGING			ON
 #define PROT_PLUS_ENUM_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci plus vrstvy: beacon.
  */
-#define PROT_PLUS_BEACON_DEBUGGING			OFF
+#define PROT_PLUS_BEACON_DEBUGGING			ON
 #define PROT_PLUS_BEACON_DEBUGGING_LEVEL	DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci plus vrstvy: ping.
  */
-#define PROT_PLUS_PING_DEBUGGING			OFF
+#define PROT_PLUS_PING_DEBUGGING			ON
 #define PROT_PLUS_PING_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 
@@ -206,22 +209,22 @@
 
 
 
-#define WRLS_PROT_DEBUGGING					OFF
+#define WRLS_PROT_DEBUGGING					ON
 #define WRLS_PROT_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
-#define WRLS_PCKT_DEBUGGING					OFF
+#define WRLS_PCKT_DEBUGGING					ON
 #define WRLS_PCKT_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
-#define SERIAL_PROT_DEBUGGING				OFF
+#define SERIAL_PROT_DEBUGGING				ON
 #define SERIAL_PROT_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
-#define PROT_BASE_DEBUGGING					ONFF
+#define PROT_BASE_DEBUGGING					ON
 #define PROT_BASE_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
-#define DEVLIST_DEBUGGING					OFF
+#define DEVLIST_DEBUGGING					ON
 #define DEVLIST_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
-#define BYZANCE_DEVICE_DEBUGGING			OFF
+#define BYZANCE_DEVICE_DEBUGGING			ON
 #define BYZANCE_DEVICE_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 
