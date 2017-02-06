@@ -369,10 +369,10 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_
 		SENDER_DEV_MAN_ERROR("[SEN] DevList::lock() failed\n");
 		return 2;
 	}
-	SENDER_DEV_MAN_ERROR("[SEN][lock] 1\n");
+	SENDER_TRACE("[SEN][lock] 1\n");
 	DevList::get_itf(&msg_itf, short_id);
 	DevList::unlock();
-	SENDER_DEV_MAN_ERROR("[SEN][unlock] 1\n");
+	SENDER_TRACE("[SEN][unlock] 1\n");
 
 	// Interface si ulozim.
 	_bin_last_interface = msg_itf;
@@ -854,7 +854,7 @@ void Sender::device_manager(void){
 					SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList::lock() failed\n");
 					break;
 				}
-				SENDER_DEV_MAN_ERROR("[SEN][lock] 2\n");
+				SENDER_DEV_MAN_TRACE("[SEN][lock] 2\n");
 				temp_time = _sender_timer.read_ms();
 				len = DevList::_list->size();
 				rand_temp = (len == 0) ? 0 : (rand() % len);
@@ -862,13 +862,13 @@ void Sender::device_manager(void){
 				if(!(_plus_rs485->is_ready() && _plus_nrf->is_ready())){
 					k = DEV_MAN_PERIOD - 300;	// Po 300ms to zkusim znovu.
 					SENDER_DEV_MAN_TRACE("[SEN][DEV_MAN] Sbernice nejsou ready, preskakuju device manager.\n");
-					SENDER_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
+					SENDER_DEV_MAN_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
 					_plus_rs485->print_ready();
-					SENDER_INFO("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
+					SENDER_DEV_MAN_INFO("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
 					_plus_nrf->print_ready();
 
 					DevList::unlock();
-					SENDER_DEV_MAN_ERROR("[SEN][unlock] 2 C\n");
+					SENDER_DEV_MAN_TRACE("[SEN][unlock] 2 C\n");
 					break;
 				}
 
@@ -880,7 +880,7 @@ void Sender::device_manager(void){
 					if(DevList::get_short_id_at_index(&short_id, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList ERROR.\n")
 						DevList::unlock();
-						SENDER_DEV_MAN_ERROR("[SEN][unlock] 2 A\n");
+						SENDER_DEV_MAN_TRACE("[SEN][unlock] 2 A\n");
 						break;
 					}
 
@@ -889,7 +889,7 @@ void Sender::device_manager(void){
 					if(DevList::get_time_at_index(&temp, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList ERROR.\n");
 						DevList::unlock();
-						SENDER_DEV_MAN_ERROR("[SEN][unlock] 3\n");
+						SENDER_DEV_MAN_TRACE("[SEN][unlock] 3\n");
 						break;
 					}
 
@@ -907,7 +907,7 @@ void Sender::device_manager(void){
 					if(DevList::get_activity_cntr_at_index(&activity_cntr, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList ERROR.\n");
 						DevList::unlock();
-						SENDER_DEV_MAN_ERROR("[SEN][unlock] 4\n");
+						SENDER_DEV_MAN_TRACE("[SEN][unlock] 4\n");
 						break;
 					}
 
@@ -920,14 +920,14 @@ void Sender::device_manager(void){
 					if(DevList::is_saved_at_index(&saved, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList ERROR.\n")
 						DevList::unlock();
-						SENDER_DEV_MAN_ERROR("[SEN][unlock] 5\n");
+						SENDER_DEV_MAN_TRACE("[SEN][unlock] 5\n");
 						break;
 					}
 
 					if(DevList::get_state_at_index(&state, index) != DEVLIST_OK){
 						SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList ERROR.\n")
 						DevList::unlock();
-						SENDER_DEV_MAN_ERROR("[SEN][unlock] 6\n");
+						SENDER_DEV_MAN_TRACE("[SEN][unlock] 6\n");
 						break;
 					}
 
@@ -951,7 +951,7 @@ void Sender::device_manager(void){
 							if(DevList::set_state_at_index(index, DEV_STATE_DEAD) != DEVLIST_OK){
 								SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList ERROR.\n")
 								DevList::unlock();
-								SENDER_DEV_MAN_ERROR("[SEN][unlock] 7\n");
+								SENDER_DEV_MAN_TRACE("[SEN][unlock] 7\n");
 								break;
 							}
 							continue;	// Posledni pokus, kaslu na neho a zacnu s dalsim device (CONTINUE -> Devlist necham zatim lock.)
@@ -962,7 +962,7 @@ void Sender::device_manager(void){
 						if(DevList::set_activity_cntr_at_index(index, activity_cntr) != DEVLIST_OK){
 							SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList ERROR.\n")
 							DevList::unlock();
-							SENDER_DEV_MAN_ERROR("[SEN][unlock] 8\n");
+							SENDER_DEV_MAN_TRACE("[SEN][unlock] 8\n");
 							break;
 						}
 
@@ -971,7 +971,7 @@ void Sender::device_manager(void){
 						if(DevList::get_itf_at_index(&itf, index) != DEVLIST_OK){
 							SENDER_DEV_MAN_ERROR("[SEN][DEV_MAN] DevList ERROR.\n")
 							DevList::unlock();
-							SENDER_DEV_MAN_ERROR("[SEN][unlock] 9\n");
+							SENDER_DEV_MAN_TRACE("[SEN][unlock] 9\n");
 							break;
 						}
 						SENDER_DEV_MAN_DEBUG("[SEN][DEV_MAN] get_itf=%s.\n", itf == ITF_RS485 ? "ITF_RS485" : (itf == ITF_NRF ? "ITF_NRF" : "unknown"));
@@ -1003,12 +1003,12 @@ void Sender::device_manager(void){
 							_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu.
 						}
 						DevList::unlock();
-						SENDER_DEV_MAN_ERROR("[SEN][unlock] 10\n");
+						SENDER_DEV_MAN_TRACE("[SEN][unlock] 10\n");
 						break;	// V kazdem behu udelam jen jeden Device, netreba zahlcovat sbernici (ma to nizsi prioritu).
 					}
 				}
 				DevList::unlock();
-				SENDER_DEV_MAN_ERROR("[SEN][unlock] 11\n");
+				SENDER_DEV_MAN_TRACE("[SEN][unlock] 11\n");
 				break;
 			default:
 				__NOP();
@@ -1104,7 +1104,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				return MQTT_BUFFER_BUSY;
 			}
 
-			SENDER_DEV_MAN_ERROR("[SEN][lock] 3\n");
+			SENDER_TRACE("[SEN][lock] 3\n");
 			// Vyctu si ze zpravy Full ID
 			// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
 			device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
@@ -1117,7 +1117,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				SENDER_ERROR("[SEN] Device neni v DevListu, msg zahozena\n");
 				_to_send_buffer->unlock();
 				DevList::unlock();
-				SENDER_DEV_MAN_ERROR("[SEN][unlock] 12\n");
+				SENDER_TRACE("[SEN][unlock] 12\n");
 				return MQTT_BUFFER_OK;	// Kaslat na to.
 			}
 
@@ -1130,7 +1130,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				SENDER_ERROR("[SEN] Device is_saved == false, msg zahozena\n");
 				_to_send_buffer->unlock();
 				DevList::unlock();
-				SENDER_DEV_MAN_ERROR("[SEN][unlock] 13\n");
+				SENDER_TRACE("[SEN][unlock] 13\n");
 				return MQTT_BUFFER_OK;	// Kaslat na to.
 			}
 
@@ -1144,7 +1144,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				SENDER_ERROR("[SEN] Device state != STATE_ENUMERATED || STATE_TIMEOUT, msg zahozena\n");
 				_to_send_buffer->unlock();
 				DevList::unlock();
-				SENDER_DEV_MAN_ERROR("[SEN][unlock] 14\n");
+				SENDER_TRACE("[SEN][unlock] 14\n");
 				return MQTT_BUFFER_OK;	// Kaslat na to.
 			}
 
@@ -1157,11 +1157,11 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				SENDER_ERROR("[SEN] msg_itf == ITF_ERR, msg zahozena\n");
 				_to_send_buffer->unlock();
 				DevList::unlock();
-				SENDER_DEV_MAN_ERROR("[SEN][unlock] 15\n");
+				SENDER_TRACE("[SEN][unlock] 15\n");
 				return MQTT_BUFFER_OK;	// Kaslat na to.
 			}
 			DevList::unlock();
-			SENDER_DEV_MAN_ERROR("[SEN][unlock] 16\n");
+			SENDER_TRACE("[SEN][unlock] 16\n");
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 			msg_itf = ITF_RS485;
@@ -1350,13 +1350,14 @@ void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 
 
 MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t device_short_id){
-	//uint8_t					cntr;
 	uint32_t				buff_size;
 	char 					*full_id;
+	StateEnum_TypeDef		state;
+	bool					saved;
 
-	//cntr = 0;	// Kdyz pridavani dostupne, mohu si mazat citac.
-
-	// Msg prijmute od Device do Yody se posilaji do Homera, ale v topic name chybi cast s Full ID device.
+	// Msg prijmute od Device do Yody se posilaji do Homera.
+	// V topic name chybi cast s Full ID device a ta se zde doplnuje.
+	// Take zde probiha kontrola stata/saved informaci device.
 #if defined(TARGET_BYZANCE_YODAG2)
 	SENDER_INFO("[SEN] TOPIC prijaty od Device: \"%s\"\n", msg->topic.c_str());
 
@@ -1365,20 +1366,65 @@ MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t d
 		SENDER_ERROR("[SEN] DevList::lock() failed\n");
 		return MQTT_BUFFER_BUSY;
 	}
-	SENDER_DEV_MAN_ERROR("[SEN][lock] 4\n");
+	SENDER_TRACE("[SEN][lock] 4\n");
 
 	// Vyctu Full ID
 	if(DevList::get_full_id(&full_id, device_short_id) != DEVLIST_OK){
-		SENDER_DEV_MAN_ERROR("[SEN] DevList ERROR - msg zahozena.\n")
+		SENDER_ERROR("[SEN] DevList ERROR - msg zahozena.\n")
 		DevList::unlock();
-		SENDER_DEV_MAN_ERROR("[SEN][unlock] 17 A\n");
+		SENDER_TRACE("[SEN][unlock] 17 A\n");
 		return MQTT_BUFFER_ERROR;
+	}
+	SENDER_INFO("[SEN] Device 0x%02X, %s\n", device_short_id,  full_id);
+
+	// Zjistim, jestli je zarizeni ulozeno?
+	if(DevList::is_saved(&saved, device_short_id) != DEVLIST_OK){
+		SENDER_ERROR("[SEN] DevList ERROR - msg zahozena.\n")
+		DevList::unlock();
+		SENDER_TRACE("[SEN][unlock] 17 B\n");
+		return MQTT_BUFFER_ERROR;
+	}
+
+	// Pokud neni ulozeno, takove zpravy do homera jit vubec nemaji.
+	if(saved == false){
+		SENDER_ERROR("[SEN] Device not saved - msg zahozena.\n")
+		DevList::unlock();
+		SENDER_TRACE("[SEN][unlock] 17 C\n");
+		return MQTT_BUFFER_ERROR;
+	}
+
+
+	// Zjistim stav zarizeni
+	if(DevList::get_state(&state, device_short_id) != DEVLIST_OK){
+		SENDER_ERROR("[SEN] DevList ERROR - msg zahozena.\n")
+		DevList::unlock();
+		SENDER_TRACE("[SEN][unlock] 17 C\n");
+		return MQTT_BUFFER_ERROR;
+	}
+
+
+	// Zpravy od zarizenimi s nevhodnymi stavy zahodim.
+	if(!((state == DEV_STATE_ENUMERATED) || (state == DEV_STATE_ADD) || (state == DEV_STATE_TIMEOUT) || (state == DEV_STATE_DEAD))){
+		SENDER_ERROR("[SEN] Bad Device state %d - msg zahozena.\n", state)
+		DevList::unlock();
+		SENDER_TRACE("[SEN][unlock] 17 D\n");
+		return MQTT_BUFFER_OK;
+	}
+
+	// Pokud prisla msg od mrtveho device, timto ho zacnu povazovat zase za zivy.
+	if((state == DEV_STATE_TIMEOUT) || (state == DEV_STATE_DEAD)){
+		SENDER_INFO("[SEN] Prisla msg od device (0x%03X, %s), ktery mel divny stav: %d. Zmena na ENUMERATED.\n", device_short_id, full_id, state);
+		if(DevList::set_state(device_short_id, DEV_STATE_ENUMERATED) != DEVLIST_OK){
+			SENDER_ERROR("[SEN] DevList ERROR - msg NEBUDU zahazovat.\n", state)
+		}else{
+			SENDER_INFO("[SEN] Zmena state uspesna.\n");
+		}
 	}
 
 	msg->topic.insert(0, full_id);						// Pridam Full ID - insert udela kopii dat.
 	msg->topic.insert(FULL_ID_LENGTH, 1, '/');			// Doplnim lomitko mezi topicy - insert udela kopii dat.
 	DevList::unlock();									// Uvolnim az po pridani kopie.
-	SENDER_DEV_MAN_ERROR("[SEN][unlock] 17 B\n");
+	SENDER_TRACE("[SEN][unlock] 17 E\n");
 	SENDER_DEBUG("[SEN] TOPIC doplneny o full id: \"%s\"\n", msg->topic.c_str());
 #endif
 
@@ -1414,27 +1460,6 @@ MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t d
 		SENDER_ERROR("[SEN] add_rx_msg_helper: nepodarilo se add_message\n");
 		return MQTT_BUFFER_BUSY;
 	}
-
-
-
-/*
-	while((_received_buffer->add_message(msg) != MQTT_BUFFER_OK) && (cntr < MQTT_BUFF_ADD_REPEAT)){
-		cntr++;
-		SENDER_DEBUG("[SEN] add_msg_helper: buffer wait (%d/%d)\n", cntr, MQTT_BUFF_ADD_REPEAT);
-		Thread::wait(1);
-		_received_buffer->size(&buff_size);
-		SENDER_DEBUG("[SEN] SIZE: %d/%d\n", buff_size, MQTT_BUFFER_CAPACITY);
-
-
-	}
-	if(cntr == MQTT_BUFF_ADD_REPEAT){
-		SENDER_ERROR("[SEN] add_msg_helper: msg adding to buffer failed\n");
-		// Zavolam callback do byzance, nejspis buffer overflow.
-		_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
-	}
-	_received_buffer->size(&buff_size);
-	SENDER_INFO("[SEN] add_msg_helper: msg added to buffer (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
-*/
 }
 
 uint32_t Sender::get_stack_size(void) {
@@ -1544,7 +1569,7 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 			SENDER_ERROR("[SEN] DevList::lock() failed\n");
 			return;
 		}
-		SENDER_DEV_MAN_ERROR("[SEN][lock] 5\n");
+		SENDER_TRACE("[SEN][lock] 5\n");
 		// Povazuje spodni vrstva device za mrtvy? Podle toho pridam na citaci.
 		DevList::increase_timeout_cnt(dest_short_id, 2);
 
@@ -1559,7 +1584,7 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 			DevList::set_state(dest_short_id, DEV_STATE_TIMEOUT);
 		}
 		DevList::unlock();
-		SENDER_DEV_MAN_ERROR("[SEN][unlock] 18\n");
+		SENDER_TRACE("[SEN][unlock] 18\n");
 #endif
 }
 
