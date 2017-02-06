@@ -407,7 +407,7 @@ NRF905_status_t NRF905::tx_packet(uint8_t *buff, uint32_t len, uint32_t addr, in
 		}
 	}
 
-	WIRELESS_ERROR("wireless: tx_packet: timer = %d ms\n", t.read_ms());
+	WIRELESS_TRACE("wireless: tx_packet: timer = %d ms\n", t.read_ms());
 
 	// data are sent -> switch to rx mode
 	set_rx();
