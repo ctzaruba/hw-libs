@@ -43,6 +43,8 @@ Netsource_t				 Byzance::_netsource;
 Watchdog				*Byzance::_wd;
 ByzanceSpi				*Byzance::_spi;
 
+Callback<void(bool)> 	Byzance::_connection_change_callback;
+
 Byzance_Err_TypeDef Byzance::init(){
 
 	int rc = 0;
@@ -640,6 +642,8 @@ uint32_t Byzance::get_max_stack(void) {
 	return _thread_byzance->max_stack();
 }
 
-
+void Byzance::attach_connection_change(void (*function)(bool)) {
+	Byzance::_connection_change_callback.attach(function);
+}
 
 #endif

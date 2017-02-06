@@ -162,6 +162,12 @@ class Byzance {
     static uint32_t get_used_stack(void);
     static uint32_t get_max_stack(void);
 
+    static void attach_connection_change(void (*function)(bool));
+    template<typename T>
+    void attach_connection_change(T *object, void (T::*member)(bool)) {
+    	_connection_change_callback.attach(object, member);
+    }
+
 protected:
 
 
@@ -183,6 +189,8 @@ protected:
     static void _callback_new_device_found(char * pcFullID);
 
     static void _client_buffer_overflow(uint32_t code);
+
+    static Callback<void(bool)> _connection_change_callback;
 
 
 private:

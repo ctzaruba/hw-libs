@@ -14,6 +14,7 @@ ByzanceWorker		*worker;
 Watchdog			*Byzance::_wd;
 ByzanceSpi			*Byzance::_spi;
 
+Callback<void(bool)> 	Byzance::_connection_change_callback;
 
 void Byzance::init() {
 	/*
@@ -359,6 +360,11 @@ uint32_t Byzance::get_used_stack(void) {
 uint32_t Byzance::get_max_stack(void) {
 	return _thread_byzance->max_stack();
 }
+
+void Byzance::attach_connection_change(void (*function)(bool)) {
+	Byzance::_connection_change_callback.attach(function);
+}
+
 
 #endif
 

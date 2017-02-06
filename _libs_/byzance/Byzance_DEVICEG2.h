@@ -105,10 +105,6 @@ public:
 
     static void device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
 
-    static void attach_connection_change(void (*function)(int16_t));
-
-    static void print_stack(void);
-
     static Watchdog		*_wd;
     static ByzanceSpi	*_spi;
 
@@ -117,6 +113,11 @@ public:
     static uint32_t get_used_stack(void);
     static uint32_t get_max_stack(void);
 
+    static void attach_connection_change(void (*function)(bool));
+    template<typename T>
+    void attach_connection_change(T *object, void (T::*member)(bool)) {
+    	_connection_change_callback.attach(object, member);
+    }
 
 protected:
     static IntMem		*_intmem;
@@ -138,6 +139,8 @@ protected:
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_connection_change(int16_t value);
     static void _callback_binary_transfered(uint8_t value, uint32_t size);
+
+    static Callback<void(bool)> _connection_change_callback;
 
 private:
     Byzance() {};
