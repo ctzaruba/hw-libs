@@ -1166,10 +1166,12 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 #if defined(TARGET_BYZANCE_BUSKITG2)
 			msg_itf = ITF_RS485;
 			device_short_id = SHORT_ID_YODA;
+			device_full_id = "";
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 			msg_itf = ITF_NRF;
 			device_short_id = SHORT_ID_YODA;
+			device_full_id = "";
 #endif
 			SENDER_TRACE("[SEN] destination full_id=%s, ITF=%s (%d)\n", device_full_id.c_str(), msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 
@@ -1364,11 +1366,19 @@ MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t d
 		return MQTT_BUFFER_BUSY;
 	}
 	SENDER_DEV_MAN_ERROR("[SEN][lock] 4\n");
-	DevList::get_full_id(&full_id, device_short_id);	// Vyctu Full ID
+
+	// Vyctu Full ID
+	if(DevList::get_full_id(&full_id, device_short_id) != DEVLIST_OK){
+		SENDER_DEV_MAN_ERROR("[SEN] DevList ERROR - msg zahozena.\n")
+		DevList::unlock();
+		SENDER_DEV_MAN_ERROR("[SEN][unlock] 17 A\n");
+		return MQTT_BUFFER_ERROR;
+	}
+
 	msg->topic.insert(0, full_id);						// Pridam Full ID - insert udela kopii dat.
 	msg->topic.insert(FULL_ID_LENGTH, 1, '/');			// Doplnim lomitko mezi topicy - insert udela kopii dat.
 	DevList::unlock();									// Uvolnim az po pridani kopie.
-	SENDER_DEV_MAN_ERROR("[SEN][unlock] 17\n");
+	SENDER_DEV_MAN_ERROR("[SEN][unlock] 17 B\n");
 	SENDER_DEBUG("[SEN] TOPIC doplneny o full id: \"%s\"\n", msg->topic.c_str());
 #endif
 
