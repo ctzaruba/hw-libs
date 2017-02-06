@@ -99,10 +99,27 @@ if (command == "all") {
     console.log("MAKE COMMAND: "+makeCommand);
 
     try {
-        var out = child_process.execSync(makeCommand, {cwd: __dirname});
-        console.log(out.toString("utf8"));
+        //var out = child_process.execSync(makeCommand, {cwd: __dirname});
+
+        var parts = makeCommand.split(" ");
+
+        const ls = child_process.spawn(parts[0], parts.slice(1), {cwd: __dirname, shell: true});
+
+        ls.stdout.on('data', (data) => {
+          process.stdout.write(data.toString("utf8"));
+        });
+
+        ls.stderr.on('data', (data) => {
+          process.stdout.write(data.toString("utf8"));
+        });
+
+        ls.on('close', (code) => {
+            console.log("");
+            console.log(`Compile process exited with code ${code}`);
+        });
+
     } catch (e) {
-        //console.log(e.stderr.toString("utf8"));
+        //console.log(e.toString("utf8"));
     }
 
 }
