@@ -1408,7 +1408,7 @@ MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t d
 		SENDER_ERROR("[SEN] Bad Device state %d - msg zahozena.\n", state)
 		DevList::unlock();
 		SENDER_TRACE("[SEN][unlock] 17 D\n");
-		return MQTT_BUFFER_OK;
+		return MQTT_BUFFER_ERROR;
 	}
 
 	// Pokud prisla msg od mrtveho device, timto ho zacnu povazovat zase za zivy.
@@ -1507,9 +1507,7 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 	static string			msg_id;
 
 	SENDER_TRACE("[SEN] Rx Finished - user\n");
-
 	SENDER_DEBUG("[SEN] callback RX: 0x%02X, len=%dB\n", src_short_id, data_len);
-
 
 
 	add_rx_msg_convertor(data, &msg);
@@ -1527,11 +1525,13 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 	}
 #endif
 	// Predam prijatou zpravu do prijimaciho bufferu.
-	add_rx_msg_helper(&msg, src_short_id);
-
-	// Zavolam callback do byzance
-	if(_byzance_callback_rx_finished){
-		_byzance_callback_rx_finished.call(&msg);
+	if(add_rx_msg_helper(&msg, src_short_id) == MQTT_BUFFER_OK) {
+		SENDER_TRACE("[SEN] MSG pridana do Rx bufferu.\n");
+		if(_byzance_callback_rx_finished){
+			_byzance_callback_rx_finished.call(&msg);	// Zavolam callback do byzance
+		}
+	}else{
+		SENDER_ERROR("[SEN] MSG predavana do Rx bufferu byla odmitnuta.\n");
 	}
 }
 
