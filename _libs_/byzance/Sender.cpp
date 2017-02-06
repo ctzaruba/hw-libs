@@ -824,7 +824,6 @@ void Sender::device_manager(void){
 
 	// Device manager nejede casteji nez 1x za vterinu
 	if((k % DEV_MAN_PERIOD) == 0){
-		k = DEV_MAN_PERIOD - 300;	// Po 300ms to zkusim znovu.
 		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] dev man state = %d\n", _dev_man.state);
 
 		switch(_dev_man.state){
@@ -861,7 +860,7 @@ void Sender::device_manager(void){
 				rand_temp = (len == 0) ? 0 : (rand() % len);
 
 				if(!(_plus_rs485->is_ready() && _plus_nrf->is_ready())){
-					k = 1200;
+					k = DEV_MAN_PERIOD - 300;	// Po 300ms to zkusim znovu.
 					SENDER_DEV_MAN_TRACE("[SEN][DEV_MAN] Sbernice nejsou ready, preskakuju device manager.\n");
 					SENDER_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
 					_plus_rs485->print_ready();
