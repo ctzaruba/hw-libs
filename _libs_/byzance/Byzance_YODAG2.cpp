@@ -26,6 +26,8 @@
 
 #include "ESP8266.h"
 
+#include "MsgIdGenerator.h"
+
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
@@ -70,10 +72,8 @@ Byzance_Err_TypeDef Byzance::init(){
     LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 
 
-	// Nastavim a spustim watchdog
+	// New watchdog instance
 	Byzance::_wd = new Watchdog();
-	Byzance::_wd->configure(15.0);
-
 
 	// Init spolecneho SPI.
 	Byzance::_spi = new ByzanceSpi(Y17,  Y14, Y16);
@@ -145,6 +145,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	get_full_id(full_id);
 	ByzanceCore::_fullID = full_id;
 
+	MsgIdGenerator::init();
 
 	/*
 	 * KOMUNIKCNI PROTOCOL
@@ -600,6 +601,13 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 		json_object_outcomming["type"] = picojson::value("report");
 		json_object_outcomming["deviceId"] = picojson::value(pcFullID);
 		json_object_outcomming["state"] = picojson::value("connected");
+
+		// generate msgId label
+		uint32_t msgid = 0;
+		MsgIdGenerator::generate(&msgid);
+		char buffer[10];
+		sprintf(buffer, "%u", (unsigned int)msgid);
+		json_object_outcomming["messageId"] = picojson::value(buffer);
 
 		// serializuje a odešle do brokeru
 		string str = picojson::value(json_object_outcomming).serialize();
