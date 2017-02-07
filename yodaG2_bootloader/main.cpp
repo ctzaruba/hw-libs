@@ -9,6 +9,7 @@
 #include "yodaG2_bootloader_commands.h"
 #include "yodaG2_bootloader_defaults.h"
 #include "yodaG2_bootloader_version.h"
+#include "Watchdog.h"
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -642,6 +643,13 @@ int main() {
 
 void bootloader_end(){
 
+	/*
+	 * Watchdog enable
+	 */
+    Watchdog wd;
+    wd.configure(15.0);
+    pc.printf("* Watchdog enabled and configured to 15 seconds\n");
+
     /*
      * standardně pokud naformátuju paměť a za bootloaderem
      * není žádná další aplikace, tak má app_data hodnotu 0x00000000
@@ -725,6 +733,8 @@ void jump(void){
 	NVIC_DisableIRQ(TIM6_DAC_IRQn);
 	NVIC_DisableIRQ(TIM7_IRQn);
 	*/
+
+
 
     JumpToApplication();
 }
