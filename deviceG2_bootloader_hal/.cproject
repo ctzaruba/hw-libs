@@ -46,6 +46,8 @@
 									<listOptionValue builtIn="false" value="__packed=&quot;__attribute__((__packed__))&quot;"/>
 									<listOptionValue builtIn="false" value="USE_HAL_DRIVER"/>
 									<listOptionValue builtIn="false" value="STM32F030xC"/>
+									<listOptionValue builtIn="false" value="TARGET_BYZANCE_WRLSKITG2_BOOTLOADER"/>
+									<listOptionValue builtIn="false" value="TARGET_BYZANCE_BUSKITG2_BOOTLOADER"/>
 								</option>
 								<option id="fr.ac6.managedbuild.gnu.c.compiler.option.misc.other.403348789" superClass="fr.ac6.managedbuild.gnu.c.compiler.option.misc.other" useByScannerDiscovery="false" value="-fmessage-length=0" valueType="string"/>
 								<option id="gnu.c.compiler.option.dialect.std.181949927" name="Language standard" superClass="gnu.c.compiler.option.dialect.std" useByScannerDiscovery="true" value="gnu.c.compiler.dialect.c11" valueType="enumerated"/>
@@ -69,6 +71,8 @@
 									<listOptionValue builtIn="false" value="USE_HAL_DRIVER"/>
 									<listOptionValue builtIn="false" value="STM32F030xC"/>
 									<listOptionValue builtIn="false" value="TARGET_BYZANCE_BUSKITG2"/>
+									<listOptionValue builtIn="false" value="TARGET_BYZANCE_WRLSKITG2_BOOTLOADER"/>
+									<listOptionValue builtIn="false" value="TARGET_BYZANCE_BUSKITG2_BOOTLOADER"/>
 								</option>
 								<option id="gnu.cpp.compiler.option.dialect.std.359561010" name="Language standard" superClass="gnu.cpp.compiler.option.dialect.std" useByScannerDiscovery="true" value="gnu.cpp.compiler.dialect.c++11" valueType="enumerated"/>
 								<inputType id="fr.ac6.managedbuild.tool.gnu.cross.cpp.compiler.input.cpp.10212869" superClass="fr.ac6.managedbuild.tool.gnu.cross.cpp.compiler.input.cpp"/>
