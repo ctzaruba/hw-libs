@@ -80,13 +80,9 @@ enum RESET_SOURCE_TYPE : uint8_t{
 
 class Watchdog {
 public:
-    Watchdog();
 
-
-
+	Watchdog();
     void configure(float timeout);
-
-
     void service();
 
     // WatchdogCausedReset identifies if the cause of the system
