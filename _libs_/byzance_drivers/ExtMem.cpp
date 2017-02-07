@@ -18,28 +18,35 @@ bool				ExtMem::_initialized;
   * @retval 0 - ok
   * 		1 - error
   */
-char ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
+ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 
 	if(ExtMem::_initialized){
 		EXTMEM_ERROR("extmem: init: reinit extmem\n");
-		wait_ms(10);
-		return 1;
+		return EXTMEM_REINIT;
 	}
 
 	_memtype = EXTMEM_SPIFLASH;
 
 	_spi_settings = (external_spiflash*) malloc(sizeof(external_spiflash));
-	if(_spi_settings==NULL) return 1; // malloc failed
+
+	// malloc failed
+	if(_spi_settings==NULL){
+		return EXTMEM_MALLOC_ERROR;
+	}
 	memcpy(_spi_settings, settings, sizeof(external_spiflash));
 
 	_extflash = new SpiFlash(byz_spi, settings->spi_csn, settings->speed);
 
 	ExtMem::_subsector_buffer = (char*)malloc(4096);	// TODO Co pracovat jen s page a vyuzivat jen je  - tj. ze sektoru pouzit akorat prvni page -> naroky na ram klesnou na velikost page
-	if(ExtMem::_subsector_buffer == NULL) return 2;
+
+	// malloc failed
+	if(ExtMem::_subsector_buffer == NULL) {
+		return EXTMEM_MALLOC_ERROR;
+	}
 
 	_initialized = 1;
 
-	return 0;
+	return EXTMEM_OK;
 }
 
 /**
@@ -51,7 +58,7 @@ char ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
   * @retval ==0 - ok
   * 		!=0 - error
   */
-char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
+ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
 
 	// subsector = nejmenší jednotka, která jde SMAZAT, např. 4 KB
 	// sector = největší jednotka, která jde smazat, např. 64 KB
@@ -68,8 +75,7 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: write_data: extmem is not initialised\n");
-		wait_ms(10);
-		return 33;
+		return EXTMEM_NOT_INITIALISED;
 	}
 
 	uint32_t i = 0;
@@ -182,10 +188,10 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
 	}
 	else
 	{
-		return 1;
+		return EXTMEM_ERROR;
 	}
 
-	return 0;
+	return EXTMEM_OK;
 }
 
 /**
@@ -197,7 +203,7 @@ char ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t 
   * @retval 0 - ok
   * 		1 - error
   */
-char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t size){
+ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t size){
 
 	// subsector = nejmenší jednotka, která jde SMAZAT, např. 4 KB
 	// sector = největší jednotka, která jde smazat, např. 64 KB
@@ -208,8 +214,7 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: read_data: extmem is not initialised\n");
-		wait_ms(10);
-		return 33;
+		return EXTMEM_NOT_INITIALISED;
 	}
 
 	uint32_t i = 0;
@@ -271,10 +276,10 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
 	 *  paměť je nějaký megačudo typ
 	 */
 	{
-		return 1;
+		return EXTMEM_ERROR;
 	}
 
-	return 0;
+	return EXTMEM_OK;
 }
 
 /**
@@ -283,16 +288,15 @@ char ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t s
   * @retval 0 - ok
   * 		1 - error
   */
-char ExtMem::erase(void){
+ExtMem_t ExtMem::erase(void){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: erase: extmem is not initialised\n");
-		wait_ms(10);
-		return 33;
+		return EXTMEM_NOT_INITIALISED;
 	}
 
 	_extflash->erase_chip();
-	return 0;
+	return EXTMEM_OK;
 }
 
 /**
@@ -302,13 +306,12 @@ char ExtMem::erase(void){
   * @retval 0 - ok
   * 		1 - error
   */
-char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
+ExtMem_t ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 
 	// not initialized
 	if(!_initialized){
 		EXTMEM_ERROR("extmem: erase_subsectors: extmem is not initialised\n");
-		wait_ms(10);
-		return 33;
+		return EXTMEM_NOT_INITIALISED;
 	}
 
 	uint32_t i = 0;
@@ -317,7 +320,7 @@ char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 		_extflash->erase_subsector((start_index + i)*_spi_settings->subsector_size);
 	}
 
-	return 0;
+	return EXTMEM_OK;
 }
 
 /**
@@ -327,13 +330,13 @@ char ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
   * @retval 0 - ok
   * 		1 - error
   */
-char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
+ExtMem_t ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: erase_sectors: reinit extmem\n");
 		wait_ms(10);
-		return 33;
+		return EXTMEM_NOT_INITIALISED;
 	}
 
 	uint32_t i = 0;
@@ -342,7 +345,7 @@ char ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 		_extflash->erase_sector((start_index + i)*_spi_settings->sector_size);
 	}
 
-	return 0;
+	return EXTMEM_OK;
 }
 
 /**

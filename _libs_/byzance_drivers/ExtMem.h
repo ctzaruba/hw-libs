@@ -66,6 +66,9 @@ typedef enum : unsigned char {
 	EXTMEM_ERASE_ERROR		= 0x02, // nepodarilo se mazani
 	EXTMEM_WRITE_ERROR		= 0x03, // nepodaril se zapis
 	EXTMEM_OVERLAP			= 0x04,	// zapisuju, kam nemam
+	EXTMEM_MALLOC_ERROR		= 0x05, // malloc chcipnul
+	EXTMEM_NOT_INITIALISED	= 0x06,
+	EXTMEM_REINIT			= 0x07,
 	EXTMEM_ERROR			= 0xFF
 } ExtMem_t;
 
@@ -106,16 +109,16 @@ class ExtMem{
 	public:
 
 		// constructor
-		static char init(struct external_spiflash *settings, ByzanceSpi * byz_spi);
+		static ExtMem_t init(struct external_spiflash *settings, ByzanceSpi * byz_spi);
 
 		// write and read functions
-		static char write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase = true);
-		static char read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
+		static ExtMem_t write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase = true);
+		static ExtMem_t read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
 
 		// erase functions
-		static char erase(void);
-		static char erase_subsectors(uint32_t start_index, uint32_t counter);
-		static char erase_sectors(uint32_t start_index, uint32_t counter);
+		static ExtMem_t erase(void);
+		static ExtMem_t erase_subsectors(uint32_t start_index, uint32_t counter);
+		static ExtMem_t erase_sectors(uint32_t start_index, uint32_t counter);
 
 		// todo: následující funkce pak budou protected
 		static uint32_t calculate_subsector_index(uint32_t address);
