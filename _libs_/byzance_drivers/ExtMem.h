@@ -3,7 +3,11 @@
  
 #include "mbed.h"
 #include "SpiFlash.h"
-//#include "extmem_config.h"
+
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	#include "byzance_debug.h"
+	#include "ByzanceLogger.h"
+#endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
 

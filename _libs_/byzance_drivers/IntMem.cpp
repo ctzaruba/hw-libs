@@ -9,6 +9,8 @@
   */
 void IntMem::init(void)
 { 
+	INTMEM_TRACE("intmem: init begin\n");
+
 	HAL_FLASH_Unlock();
 
 	// Clear pending flags (if any)
@@ -19,6 +21,8 @@ void IntMem::init(void)
 	#if defined(TARGET_BYZANCE_WRLSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2)
 		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_PGERR | FLASH_FLAG_WRPERR);
 	#endif
+
+	INTMEM_TRACE("intmem: init end\n");
 
 }
 
@@ -31,6 +35,9 @@ void IntMem::init(void)
   */
 uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 {
+
+	INTMEM_TRACE("intmem: erase begin\n");
+
 	// there are sectors in Cortex M4 and pages in Cortex M0
 
 	uint32_t start;
@@ -70,8 +77,11 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	if (HAL_FLASHEx_Erase(&pEraseInit, &error) != HAL_OK)
 	{
 		// error occurred while page erase
+		INTMEM_ERROR("intmem: erase error\n");
 		return (1);
 	}
+
+	INTMEM_TRACE("intmem: erase end\n");
 
 	return (0);
 }
@@ -87,10 +97,15 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
   */
 char IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
 
+	INTMEM_TRACE("intmem: read_data begin\n");
+
 	// TODO: přidat podmínku, která kontroluje, jestli čtu v rámci FLASH paměti
 	// TODO: přidat podmínku, co kontroluje návratovou hodnotu z memcpy a případně vrátí error
+	// TODO: skutecne tu musi byt memcpy? Nestaci udelat pointer, pres ktery to pujde ven?
 	// ByzanceLogger::log("Ctu %d bytu od adresy 0x%08X\n", size, part+offset);
 	memcpy((uint8_t*)data, (void*)(part+offset), size);
+
+	INTMEM_TRACE("intmem: read_data end\n");
 
 	return 0;
 }
@@ -149,50 +164,54 @@ uint16_t IntMem::get_write_protection_status(void)
 
 uint32_t IntMem::get_sector(uint32_t Address)
 {
-  uint32_t sector = 0;
-  
-  // YODAG2 má 8 různě velkých stránek
-  
-  if((Address < ADDR_FLASH_SECTOR_1) && (Address >= ADDR_FLASH_SECTOR_0))
-  {
-    sector = FLASH_SECTOR_0;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_2) && (Address >= ADDR_FLASH_SECTOR_1))
-  {
-    sector = FLASH_SECTOR_1;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_3) && (Address >= ADDR_FLASH_SECTOR_2))
-  {
-    sector = FLASH_SECTOR_2;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_4) && (Address >= ADDR_FLASH_SECTOR_3))
-  {
-    sector = FLASH_SECTOR_3;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_5) && (Address >= ADDR_FLASH_SECTOR_4))
-  {
-    sector = FLASH_SECTOR_4;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_6) && (Address >= ADDR_FLASH_SECTOR_5))
-  {
-    sector = FLASH_SECTOR_5;  
-  }
-  else if((Address < ADDR_FLASH_SECTOR_7) && (Address >= ADDR_FLASH_SECTOR_6))
-  {
-    sector = FLASH_SECTOR_6;  
-  }
 
+	INTMEM_TRACE("intmem: get_sector begin\n");
 
-  else/*(Address < FLASH_END_ADDR) && (Address >= ADDR_FLASH_SECTOR_7))*/
-  {
-    sector = FLASH_SECTOR_7;  
-  }
-  
-  // pro Cortex M0 tato funkce vůbec není potřeba
-  // protože se používá akorát při mazání a M0 maže po stránkách (nikoliv sektorech)
-  // a parametrem není číslo sektoru, ale přímo adresa stránky
-  
-  return sector;
+	uint32_t sector = 0;
+
+	// YODAG2 má 8 různě velkých stránek
+
+	if((Address < ADDR_FLASH_SECTOR_1) && (Address >= ADDR_FLASH_SECTOR_0))
+	{
+	sector = FLASH_SECTOR_0;
+	}
+	else if((Address < ADDR_FLASH_SECTOR_2) && (Address >= ADDR_FLASH_SECTOR_1))
+	{
+	sector = FLASH_SECTOR_1;
+	}
+	else if((Address < ADDR_FLASH_SECTOR_3) && (Address >= ADDR_FLASH_SECTOR_2))
+	{
+	sector = FLASH_SECTOR_2;
+	}
+	else if((Address < ADDR_FLASH_SECTOR_4) && (Address >= ADDR_FLASH_SECTOR_3))
+	{
+	sector = FLASH_SECTOR_3;
+	}
+	else if((Address < ADDR_FLASH_SECTOR_5) && (Address >= ADDR_FLASH_SECTOR_4))
+	{
+	sector = FLASH_SECTOR_4;
+	}
+	else if((Address < ADDR_FLASH_SECTOR_6) && (Address >= ADDR_FLASH_SECTOR_5))
+	{
+	sector = FLASH_SECTOR_5;
+	}
+	else if((Address < ADDR_FLASH_SECTOR_7) && (Address >= ADDR_FLASH_SECTOR_6))
+	{
+	sector = FLASH_SECTOR_6;
+	}
+
+	else/*(Address < FLASH_END_ADDR) && (Address >= ADDR_FLASH_SECTOR_7))*/
+	{
+	sector = FLASH_SECTOR_7;
+	}
+
+	// pro Cortex M0 tato funkce vůbec není potřeba
+	// protože se používá akorát při mazání a M0 maže po stránkách (nikoliv sektorech)
+	// a parametrem není číslo sektoru, ale přímo adresa stránky
+
+	INTMEM_TRACE("intmem: get_sector end\n");
+
+	return sector;
 }
 #endif
 
@@ -204,8 +223,12 @@ uint32_t IntMem::get_sector(uint32_t Address)
   */
 uint32_t IntMem::calculate_page_index(uint32_t address)
 {
+	INTMEM_TRACE("intmem: calculate_page_index begin\n");
+
 	uint32_t index = 0;
 	index = (address-FLASH_BEGIN_ADDRESS)/(ADDR_FLASH_DEVICE_PAGE_SIZE);
+
+	INTMEM_TRACE("intmem: calculate_page_index end\n");
 
 	return index;
 }
@@ -216,6 +239,9 @@ uint32_t IntMem::calculate_page_index(uint32_t address)
   * @retval The begin address of the page
   */
 inline uint32_t IntMem::calculate_page_begin(uint32_t address){
+
+	INTMEM_TRACE("intmem: calculate_page_begin\n");
+
 	return ((address/(ADDR_FLASH_DEVICE_PAGE_SIZE)*ADDR_FLASH_DEVICE_PAGE_SIZE));
 }
 #endif
@@ -278,22 +304,28 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
   *         1:
   */
 char IntMem::write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase){
+
+	INTMEM_TRACE("intmem: write_data begin\n");
+
 	// ByzanceLogger::log("IntMem::write_data address=0x%08X, offset=0x%08X, size=%d\n", address, offset, size);
 
 	static FLASH_EraseInitTypeDef EraseInitStruct;
 
 	// Pokud zapisuju nula dat, vyskocim. Pokud zapisuju vic nez teoreticky limit, reknu uzivateli, ze to nie je mozno.
 	if((size == 0) || (size > (USER_FLASH_END_ADDRESS - FLASH_BEGIN_ADDRESS))){
+		INTMEM_ERROR("intmem: write_data error\n");
 		return HAL_ERROR;
 	}
 
 	// Pokud data pretecou pres FLASH, vykaslu se na to.
 	if ((address + offset + size) > (USER_FLASH_END_ADDRESS + 4)){
+		INTMEM_ERROR("intmem: write_data error\n");
 		return HAL_ERROR;
 	}
 
 	// zacatek dat je jinde
 	if(address + offset < ADDR_MCU_FLASH_START){
+		INTMEM_ERROR("intmem: write_data error\n");
 		return HAL_ERROR;
 	}
 
@@ -305,6 +337,7 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 	zacatek_zapisu = address+offset;
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
+
 	char _page_buffer[FLASH_PAGE_SIZE];
 
 	/*_page_buffer = (char *) malloc(FLASH_PAGE_SIZE * sizeof(char));

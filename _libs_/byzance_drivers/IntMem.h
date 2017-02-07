@@ -6,6 +6,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	#include "byzance_debug.h"
+	#include "ByzanceLogger.h"
+#endif
+
 #if defined(TARGET_BYZANCE_YODAG2)
 #include "stm32f4xx_hal.h"
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
@@ -14,17 +20,55 @@
 #error "Target not defined in IntMem.h"
 #endif
 
-/*
-// ByzanceLogger jde pouzit pouze pokud je kompilovana i byzance knihovna
-// v bootloaderu byzance knihovna neni - > ByzanceLogger je k nicemu
-#if (defined(TARGET_BYZANCE_YODAG2) && !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)) || \
-	(defined(TARGET_BYZANCE_WRLSKITG2) && !defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)) || \
-	(defined(TARGET_BYZANCE_BUSKITG2) && !defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER))
-// byzance
-#include "ByzanceLogger.h"
+#ifndef INTMEM_DEBUGGING
+#define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
 #endif
-*/
-//#include "ByzanceLogger.h"
+
+#if INTMEM_DEBUGGING
+	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define INTMEM_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define INTMEM_LOG(...);			{}
+	#endif
+
+	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define INTMEM_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define INTMEM_ERROR(...);			{}
+	#endif
+
+	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define INTMEM_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define INTMEM_WARNING(...);		{}
+	#endif
+
+	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define INTMEM_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define INTMEM_INFO(...);			{}
+	#endif
+
+	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define INTMEM_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define INTMEM_DEBUG(...);			{}
+	#endif
+
+	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define INTMEM_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define INTMEM_TRACE(...);			{}
+	#endif
+
+#else
+	#define INTMEM_LOG(...);				{}
+	#define INTMEM_ERROR(...);				{}
+	#define INTMEM_WARNING(...);			{}
+	#define INTMEM_INFO(...);				{}
+	#define INTMEM_DEBUG(...);				{}
+	#define INTMEM_TRACE(...);				{}
+#endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #define ADDR_FLASH_SECTOR_0     ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */
