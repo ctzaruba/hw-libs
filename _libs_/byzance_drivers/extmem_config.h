@@ -100,7 +100,7 @@ WIFI PASSWORD lenthg
 #define EXTMEM_SIZEOF_NETSOURCE		(uint32_t)4
 
 /*
- Offset a velikost (v bytech) položky Configured, ve ktere je ulozeno, jestli je bootloader nakonfigurovan
+ Offset a velikost (v bytech) flagu Configured, ve ktere je ulozeno, jestli je bootloader nakonfigurovan
  0xFF - nenakonfigurovan
  0x00 - nenakonfigurovan
 jinak - nakonfigurovan
@@ -109,10 +109,23 @@ jinak - nakonfigurovan
 #define EXTMEM_SIZEOF_CONFIGURED		(uint32_t)4
 
 /*
+  Offset a velikost (v bytech) flagu Launched
+  Bootloader pri flashnuti noveho programu nastavi polozku Launched na true.
+  Normalni program pokud zjisti, ze je Launched=true, tak ho vypne na false.
+  
+  Pokud se program zasekne, watchdog resetuje MCU a bootloader zjistí,
+  že Launched nebyl vypnutý -> program nenabehl
+  
+  Bootloader v takovem pripade spusti obnovu posledniho funkcniho firmware.
+ */
+#define EXTMEM_OFFSET_LAUNCHED		(uint32_t)52
+#define EXTMEM_SIZEOF_LAUNCHED		(uint32_t)4
+
+/*
  *
  *
  *
- * mezi adresou 48+4 a adresou 64 budou volne byty pro budouci vyuziti
+ * mezi adresou 52+4 a adresou 64 budou volne byty pro budouci vyuziti
  *
  *
  *

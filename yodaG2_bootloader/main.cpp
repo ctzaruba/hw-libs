@@ -20,9 +20,11 @@
 
 typedef enum
 {
-	BOOTLOADER_MODE_FLASH		= 0x00,
-	BOOTLOADER_MODE_RESTORE		= 0x01,
-	BOOTLOADER_MODE_COMMANDS	= 0x02
+	BOOTLOADER_MODE_UNKNOWN		= 0x00,
+	BOOTLOADER_MODE_FLASH		= 0x01,
+	BOOTLOADER_MODE_RESTORE		= 0x02,
+	BOOTLOADER_MODE_COMMANDS	= 0x03,
+	BOOTLOADER_MODE_JUMP		= 0x04
 } BootloaderMode_TypeDef;
 
 #define STRINGIFY(x) #x
@@ -103,6 +105,7 @@ IntMem *intmem;
  */
 
 uint32_t tmp = 0;
+uint32_t tmp32 = 0;
 
 BootloaderMode_TypeDef mode;
 
@@ -260,6 +263,24 @@ int main() {
 		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
 		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+	}
+
+	/*
+	 * PREVIOUS LAUNCH CHECK
+	 */
+	tmp32 = 0;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
+	if(bootloader_report){
+		pc.printf("* Previous launch: \t");
+
+		// launch == true means app run was unsuccessful
+
+		if(tmp32){
+			pc.printf("ERROR\n");
+			// todo: mode restore
+		} else {
+			pc.printf("OK\n");
+		}
 	}
 
 	/*
@@ -608,14 +629,21 @@ int main() {
 	}
 
 	/*
-	 * FLAGS ERASING
+	 * FLAGS SETTING
 	 */
 
-	// ulozi aktualni velikost binarky v MCU do externi pameti a vymaze vse ostatni
+	// update program size
 	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
-
 	if(bootloader_report){
 		pc.printf("* New MCU program size is %d bytes\n", program_size_new);
+	}
+
+	// set launched flag
+	tmp32 = 1;
+	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
+
+	if(bootloader_report){
+		pc.printf("* Flag 'launched' set\n");
 	}
 
 	flashFlag = 0;

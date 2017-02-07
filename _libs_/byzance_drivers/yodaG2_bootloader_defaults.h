@@ -51,6 +51,9 @@
 #define BOOTLOADER_DEFAULT_WIFI_FLASHSIZE			0
 #define BOOTLOADER_DEFAULT_WIFI_FLASHSPEED			0
 
+// default hodnota launched flagu
+#define BOOTLOADER_DEFAULT_LAUNCHED					0
+
 void set_defaults(ExtMem *extmem);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
