@@ -6,13 +6,7 @@
 #include "mbed.h"
 
 #include "ByzanceLogger.h"
-//#include "ByzanceDebug.h"
 #include "ProtocolDefinitions.h"
-
-#define BYZANCE_LIB_NAME				"LIB_YODAG2"
-#define BYZANCE_LIB_VERSION_MAJOR		0
-#define BYZANCE_LIB_VERSION_MINOR		2
-#define BYZANCE_LIB_VERSION_SUBMINOR	0
 
 #include <vector>
 #include <string>

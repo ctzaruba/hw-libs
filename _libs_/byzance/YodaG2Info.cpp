@@ -64,13 +64,9 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: yoda is requesting firmware\n");
 
-		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
+		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: firmware: version_core = %s\n", buffer);
-
-		sprintf(buffer,"%s: %d.%d.%d", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
-		json_object_outcomming["version_lib"] = picojson::value(buffer);
-		TOPIC_INFO_INFO("info: firmware: version_lib = %s\n", buffer);
 
 		sprintf(buffer,"%d.%d.%d", (unsigned int)MBED_MAJOR_VERSION, (unsigned int)MBED_MINOR_VERSION, (unsigned int)MBED_PATCH_VERSION);
 		json_object_outcomming["version_mbed"] = picojson::value(buffer);

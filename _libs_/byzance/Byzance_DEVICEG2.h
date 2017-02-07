@@ -15,14 +15,10 @@
 #include "ByzanceSpi.h"
 #include "byzance_debug.h"
 
-
-#define BYZANCE_LIB_NAME				"LIB_DEVICEG2"
-#define BYZANCE_LIB_VERSION_MAJOR		0
-#define BYZANCE_LIB_VERSION_MINOR		1
-#define BYZANCE_LIB_VERSION_SUBMINOR	0
-
 /*
  * vypíše příchozí nebo odchozí json do konzole
+ *
+ * TODO: zahodit, prepsat podle new debug standardu a zkontrolovat
  */
 #define ENABLE_JSON_CONSOLE				0
 

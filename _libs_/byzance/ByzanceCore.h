@@ -37,10 +37,10 @@ typedef enum
 	BYZANCE_GENERAL_ERROR			= 0xFF	// vseobecna chyba syntaxe
 } Byzance_Err_TypeDef;
 
-#define BYZANCE_NAME				"CORE"
+#define BYZANCE_NAME				"V"
 #define BYZANCE_VERSION_MAJOR		0
-#define BYZANCE_VERSION_MINOR		1
-#define BYZANCE_VERSION_SUBMINOR	2
+#define BYZANCE_VERSION_MINOR		0
+#define BYZANCE_VERSION_PATCH		1
 
 
 #define SGN_MAIN_BTN				(0x01)

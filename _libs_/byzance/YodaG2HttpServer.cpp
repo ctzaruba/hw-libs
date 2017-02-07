@@ -233,11 +233,11 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<html><head><title>Byzance Yoda G2</title></head><body>";
 			html_out+=menu;
 			html_out+="<h1>Version</h1>";
+
+			// firmware
 			html_out+="<h2>Firmware version</h2>\n";
 			html_out+="<ul>\n";
-			sprintf(_buffer, "<li>version_core: %s %u.%u.%u</li>\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_SUBMINOR);
-			html_out+=_buffer;
-			sprintf(_buffer,"<li>version_lib: %s %d.%d.%d</li>\n", (char*)BYZANCE_LIB_NAME, (unsigned int)BYZANCE_LIB_VERSION_MAJOR, (unsigned int)BYZANCE_LIB_VERSION_MINOR, (unsigned int)BYZANCE_LIB_VERSION_SUBMINOR);
+			sprintf(_buffer, "<li>version_core: %s %u.%u.%u</li>\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
 			html_out+=_buffer;
 			sprintf(_buffer,"<li>version_mbed: %d.%d.%d</li>\n", (unsigned int)MBED_MAJOR_VERSION, (unsigned int)MBED_MINOR_VERSION, (unsigned int)MBED_PATCH_VERSION);
 			html_out+=_buffer;
@@ -257,6 +257,20 @@ void YodaG2HttpServer::thread_http() {
 			html_out+=_buffer;
 			html_out+="</ul>\n";
 
+			html_out+="<h2>Backup version</h2>\n";
+			html_out+="<ul>\n";
+			sprintf(_buffer, "<li>version_core: todo</li>\n");
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>version_mbed: todo</li>\n");
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>build_id: todo</li>\n");
+			html_out+=_buffer;
+
+			sprintf(_buffer,"<li>build_datetime: todo</li>\n");
+			html_out+=_buffer;
+			html_out+="</ul>\n";
+
+			// bootloader
 			html_out+="<h2>Bootloader version</h2>";
 			html_out+="<ul>\n";
 
@@ -294,7 +308,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out+=_buffer;
 
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
-			sprintf(_buffer, "<li>espid: %d (Hz)</li>\n", (unsigned int)tmp32);
+			sprintf(_buffer, "<li>flashspeed: %d (Hz)</li>\n", (unsigned int)tmp32);
 			html_out+=_buffer;
 
 			html_out+="</ul>\n";
