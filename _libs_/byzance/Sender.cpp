@@ -1,5 +1,5 @@
 #include "Sender.h"
-#include "MessageIdBuffer.h"
+#include "MsgIdBuffer.h"
 #include "ByzanceLogger.h"
 
 Thread *Sender::_thread_sender;
@@ -33,7 +33,7 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
 
 
-	_msg_id_list = new MessageIdBuffer();		// Konstrukc eobjektu pro kontrolu vyresenych MessageId v JSONech.
+	_msg_id_list = new MsgIdBuffer();		// Konstrukc eobjektu pro kontrolu vyresenych MessageId v JSONech.
 
 	_plus_rs485->attach_ext_mem(ext_mem);
 	_plus_nrf->attach_ext_mem(ext_mem);
