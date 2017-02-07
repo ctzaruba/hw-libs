@@ -7,7 +7,7 @@
   * @param  None
   * @retval None
   */
-void IntMem::init(void)
+IntMem_t IntMem::init(void)
 { 
 	INTMEM_TRACE("intmem: init begin\n");
 
@@ -24,6 +24,8 @@ void IntMem::init(void)
 
 	INTMEM_TRACE("intmem: init end\n");
 
+	return INTMEM_OK;
+
 }
 
 /**
@@ -33,7 +35,7 @@ void IntMem::init(void)
   * @retval 0: user flash area successfully erased
   *         1: error occurred
   */
-uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
+IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 {
 
 	INTMEM_TRACE("intmem: erase begin\n");
@@ -78,12 +80,12 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	{
 		// error occurred while page erase
 		INTMEM_ERROR("intmem: erase error\n");
-		return (1);
+		return INTMEM_ERASE_ERROR;
 	}
 
 	INTMEM_TRACE("intmem: erase end\n");
 
-	return (0);
+	return INTMEM_OK;
 }
 
 /**
@@ -95,7 +97,7 @@ uint32_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
   * @retval 0:
   *         1:
   */
-char IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
+IntMem_t IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
 
 	INTMEM_TRACE("intmem: read_data begin\n");
 
@@ -107,7 +109,7 @@ char IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size
 
 	INTMEM_TRACE("intmem: read_data end\n");
 
-	return 0;
+	return INTMEM_OK;
 }
 
 /**
@@ -303,7 +305,7 @@ HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
   * @retval 0:
   *         1:
   */
-char IntMem::write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase){
+IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase){
 
 	INTMEM_TRACE("intmem: write_data begin\n");
 
@@ -314,23 +316,24 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 	// Pokud zapisuju nula dat, vyskocim. Pokud zapisuju vic nez teoreticky limit, reknu uzivateli, ze to nie je mozno.
 	if((size == 0) || (size > (USER_FLASH_END_ADDRESS - FLASH_BEGIN_ADDRESS))){
 		INTMEM_ERROR("intmem: write_data error\n");
-		return HAL_ERROR;
+		return INTMEM_OVERLAP;
 	}
 
 	// Pokud data pretecou pres FLASH, vykaslu se na to.
 	if ((address + offset + size) > (USER_FLASH_END_ADDRESS + 4)){
 		INTMEM_ERROR("intmem: write_data error\n");
-		return HAL_ERROR;
+		return INTMEM_OVERLAP;
 	}
 
 	// zacatek dat je jinde
 	if(address + offset < ADDR_MCU_FLASH_START){
 		INTMEM_ERROR("intmem: write_data error\n");
-		return HAL_ERROR;
+		return INTMEM_OVERLAP;
 	}
 
 	// odemče FLASH
 	HAL_FLASH_Unlock();
+	// todo: kontrolovat navratovou hodnotu
 
 	uint32_t i = 0;
 	uint32_t zacatek_zapisu;
@@ -338,6 +341,8 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 
+	// todo: alokovat pres malloc a zahodit pomoci free
+	// todo: kontrolovat navratovou hodnotu malloc
 	char _page_buffer[FLASH_PAGE_SIZE];
 
 	/*_page_buffer = (char *) malloc(FLASH_PAGE_SIZE * sizeof(char));
@@ -400,7 +405,7 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 			EraseInitStruct.NbPages = 1;
 
 			if (HAL_FLASHEx_Erase(&EraseInitStruct, &page_error) != HAL_OK) {
-				return HAL_ERROR;
+				return INTMEM_ERASE_ERROR;
 			}
 
 			// zde se prepise stranka
@@ -418,7 +423,7 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 				// ByzanceLogger::log("IntMem:: 0x%08X, j=%d\n", zacatek_zapisu, j);
 
 				if (HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, calculate_page_begin(zacatek_zapisu)+j*4, tmp32) != HAL_OK) {
-					 return HAL_ERROR;
+					 return INTMEM_WRITE_ERROR;
 				}
 			}
 			// ByzanceLogger::log("Zapsano\n");
@@ -428,7 +433,7 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 			for(j=0; j<(delka_zapisu); j++){
 				tmp = *(__IO uint8_t *)(zacatek_zapisu+j);
 				if(_page_buffer[nahrazeni_zacatek + j] != tmp){
-					return HAL_ERROR;
+					return INTMEM_WRITE_ERROR;
 				}
 			}
 
@@ -458,7 +463,11 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 
 		// problém se bude odstraňovat dost netriviálně,
 		// protože funkce HAL_FLASH_Program funguje jenom s TYPEPROGRAM_WORD délkou :-(
+
+		// todo: pridat debug warning hlasku, pokud nastala vyse popsana situace
+
 		for (i = 0; i < size/4; i++){
+
 			// tady by to asi slo bez memcpy
 			// jenom pomoci pointeru
 			uint32_t tmp32 = 0;
@@ -470,13 +479,13 @@ char IntMem::write_data(const uint32_t address, const uint32_t offset, const voi
 				zacatek_zapisu += 4;
 			}else{
 				// Error occurred while writing data in Flash memory
-				return (FLASHIF_WRITING_ERROR);
+				return INTMEM_WRITE_ERROR;
 			}
 		}
 	}
 
 	//HAL_FLASH_Lock();
-	return HAL_OK;
+	return INTMEM_OK;
 }
 //#endif
 

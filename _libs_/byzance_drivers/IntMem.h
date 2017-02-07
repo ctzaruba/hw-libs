@@ -7,7 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	#include "byzance_debug.h"
 	#include "ByzanceLogger.h"
 #endif
@@ -70,6 +70,15 @@
 	#define INTMEM_TRACE(...);				{}
 #endif
 
+typedef enum : unsigned char {
+	INTMEM_OK				= 0x00, // vše ok
+	INTMEM_LOCKED			= 0x01, // pamet je hardwarove zamkla
+	INTMEM_ERASE_ERROR		= 0x02, // nepodarilo se mazani
+	INTMEM_WRITE_ERROR		= 0x03,
+	INTMEM_OVERLAP			= 0x04,	// zapisuju, kam nemam
+	INTMEM_ERROR			= 0xFF
+} IntMem_t;
+
 #if defined(TARGET_BYZANCE_YODAG2)
 #define ADDR_FLASH_SECTOR_0     ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */
 #define ADDR_FLASH_SECTOR_1     ((uint32_t)0x08004000) /* Base @ of Sector 1, 16 Kbyte */
@@ -85,6 +94,7 @@
 
 #define ADDR_MCU_FLASH_START ((uint32_t)0x08000000)
 
+/*
 enum 
 {
   FLASHIF_OK = 0,
@@ -92,6 +102,7 @@ enum
   FLASHIF_WRITINGCTRL_ERROR,
   FLASHIF_WRITING_ERROR
 };
+*/
   
 enum{
   FLASHIF_PROTECTION_NONE         = 0x0,
@@ -145,21 +156,27 @@ enum{
 class IntMem {
 
 public:
-	static void              init(void);
-	static uint32_t          erase(uint32_t StartAddress, uint32_t EndAddress);
-	static uint32_t          write(uint32_t FlashAddress, uint8_t* Data, uint32_t DataLength);
-	static char 			read_data(uint32_t part, uint32_t offset, void *data, uint32_t size);
-	static uint16_t          get_write_protection_status(void);
-	static HAL_StatusTypeDef write_protection_config(uint32_t modifier);
+	static IntMem_t	init(void);
+	static IntMem_t	erase(uint32_t StartAddress, uint32_t EndAddress);
+	static IntMem_t	write(uint32_t FlashAddress, uint8_t* Data, uint32_t DataLength);
+	static IntMem_t	read_data(uint32_t part, uint32_t offset, void *data, uint32_t size);
 
-	static char write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase = true);
+	/*
+	 * TODO: implement
+	 */
+	static IntMem_t	get_write_protection_status(void);
+	static IntMem_t	write_protection_config(uint32_t modifier);
+
+	static IntMem_t write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase = true);
 
 protected:
   #if defined(TARGET_BYZANCE_YODAG2)
+	// todo: navratova hodnota
 	static uint32_t get_sector(uint32_t Address);
   #endif
 
   #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	// todo: navratova hodnota
 	static uint32_t calculate_page_index(uint32_t address);
 	static inline uint32_t calculate_page_begin(uint32_t address);
   #endif

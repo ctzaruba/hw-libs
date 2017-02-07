@@ -61,6 +61,14 @@
 	#define EXTMEM_TRACE(...);				{}
 #endif
 
+typedef enum : unsigned char {
+	EXTMEM_OK				= 0x00, // vše ok
+	EXTMEM_ERASE_ERROR		= 0x02, // nepodarilo se mazani
+	EXTMEM_WRITE_ERROR		= 0x03, // nepodaril se zapis
+	EXTMEM_OVERLAP			= 0x04,	// zapisuju, kam nemam
+	EXTMEM_ERROR			= 0xFF
+} ExtMem_t;
+
 struct external_spiflash {
 	uint32_t speed;
 	uint32_t manID;
@@ -84,6 +92,9 @@ struct external_i2ceeprom {
 	uint32_t speed;
 };
 
+/*
+ * Návratový typ
+ */
 typedef enum
 {
 	EXTMEM_SPIFLASH		= 0x00,

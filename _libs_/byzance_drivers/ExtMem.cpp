@@ -27,6 +27,7 @@ char ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 	}
 
 	_memtype = EXTMEM_SPIFLASH;
+
 	_spi_settings = (external_spiflash*) malloc(sizeof(external_spiflash));
 	if(_spi_settings==NULL) return 1; // malloc failed
 	memcpy(_spi_settings, settings, sizeof(external_spiflash));
