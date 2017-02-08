@@ -81,7 +81,7 @@ int getDistance(void){
 
     timer.reset();			// casovac resetujeme
     trig = 1;   			// TRIG nastavim na 1
-    wait_us(1); 			// pockam 10us (viz datasheet)
+    wait_us(10); 			// pockam 10us (viz datasheet)
     trig = 0;   			// TRIG na 0
 
     while(!echo); 			// cekame na ECHO pulz
