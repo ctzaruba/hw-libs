@@ -212,7 +212,7 @@ int main() {
 		pc.printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 		pc.printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 		pc.printf("* \n");
-		pc.printf("* Welcome to Byzance YODAG2 bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+		pc.printf("* Welcome to Byzance YODAG2 bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 		pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 		char full_id[32];
 		get_full_id(full_id);
@@ -252,17 +252,51 @@ int main() {
 	 */
 	char bootloader_version[4];
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-	if((bootloader_version[0]!='B') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
+	if((bootloader_version[0]!=BOOTLOADER_VERSION_NAME) || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_PATCH)){
 		if(bootloader_report){
 			pc.printf("* VERSION update:\n");
 			pc.printf("* -prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
-			pc.printf("* -new : %c%d.%d.%d\n", 'B', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+			pc.printf("* -new : %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 		}
-		bootloader_version[0]='B';
+		bootloader_version[0]=BOOTLOADER_VERSION_NAME;
 		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
 		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
-		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
+		bootloader_version[3]=BOOTLOADER_VERSION_PATCH;
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+	}
+
+	/*
+	 * BOOTLOADER BUILD ID == BOOTLOADER VERSION
+	 */
+
+	char build_id_expected[64];
+	sprintf(build_id_expected, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+
+	char build_id_saved[64]; // todo define
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, build_id_saved, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+	if(strcmp(build_id_saved, build_id_expected)!=0){
+		if(bootloader_report){
+			pc.printf("* BUILD_ID update:\n");
+			pc.printf("* -prev: %s\n", build_id_saved);
+			pc.printf("* -new : %s\n", build_id_expected);
+		}
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, build_id_expected, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+	}
+
+	/*
+	 * AUTO BACKUP
+	 */
+
+	// nacte si autobackup flag
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+
+	if(bootloader_report){
+		pc.printf("* Autobackup: \t");
+		if(flag_autobackup)	{
+			pc.printf("ON\n");
+		 }else {
+			pc.printf("OFF\n");
+		}
 	}
 
 	/*
@@ -271,13 +305,19 @@ int main() {
 	tmp32 = 0;
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
 	if(bootloader_report){
-		pc.printf("* Previous launch: \t");
+		pc.printf("* Prev. launch: \t");
 
-		// launch == true means app run was unsuccessful
+		// launch == true means app launch was unsuccessful
 
 		if(tmp32){
 			pc.printf("ERROR\n");
-			// todo: mode restore
+
+			if(flag_autobackup){
+				// todo: pokud je zapnuty autobackup -> mode restore
+			} else {
+				command_mode();
+			}
+
 		} else {
 			pc.printf("OK\n");
 		}
@@ -460,33 +500,6 @@ int main() {
 		pc.printf("* FLASH pending program CRC (calculated):\t0x%08X\n", program_crc_new_calculated);
 	}
 	*/
-
-	/*
-	 * AUTO BACKUP
-	 */
-
-	// nacte si autobackup flag
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
-
-	if(bootloader_report){
-		pc.printf("* Autobackup: \t");
-	}
-
-	// autobackup is ON
-	if(flag_autobackup)
-	{
-		if(bootloader_report){
-			pc.printf("ON\n");
-		}
-	}
-
-	// autobackup is OFF
-	else
-	{
-		if(bootloader_report){
-			pc.printf("OFF\n");
-		}
-	}
 
 	if((flag_autobackup)&&(mode==BOOTLOADER_MODE_FLASH)){
 
@@ -671,13 +684,6 @@ int main() {
 
 void bootloader_end(){
 
-	/*
-	 * Watchdog enable
-	 */
-    Watchdog wd;
-    wd.configure(15.0);
-    pc.printf("* Watchdog enabled and configured to 15 seconds\n");
-
     /*
      * standardně pokud naformátuju paměť a za bootloaderem
      * není žádná další aplikace, tak má app_data hodnotu 0x00000000
@@ -690,6 +696,13 @@ void bootloader_end(){
     	pc.printf("* Main APP: \t MISSING\n", APPLICATION_ADDRESS);
     	command_mode();
     }
+
+	/*
+	 * Watchdog enable
+	 */
+    Watchdog wd;
+    wd.configure(15.0);
+    pc.printf("* Watchdog enabled and configured to 15 seconds\n");
 
 	if(bootloader_report){
 		pc.printf("* Jumping to main app (addr 0x%08X)\n", APPLICATION_ADDRESS);

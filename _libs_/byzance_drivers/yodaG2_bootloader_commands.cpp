@@ -8,7 +8,7 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	uint32_t i = 0;
 
 	// todo: define velikosti bufferu
-	char tmpBuffer[256];
+	char buffer[256];
 
 	/*
 	 * HELP
@@ -19,7 +19,9 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_HELP, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_OVERVIEW, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_RESTART, PERMISSION_READ);
-		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_VERSION, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_VERSION_BOOTLOADER, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_VERSION_FIRMWARE, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_VERSION_BACKUP, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_TARGET, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FULLID, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_HASH, PERMISSION_READ);
@@ -66,8 +68,32 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(BOOTLOADER_COMMAND_OVERVIEW) == 0){
 
-		// version
-		pc.printf("%s=%d.%d.%d\n", BOOTLOADER_COMMAND_VERSION, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+		char buffer[64];
+
+		char version[4];
+		char build_id[64];
+		uint32_t timestamp;
+		uint32_t size = 0;
+		uint32_t crc = 0;
+
+		// load bootloader variables
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);		// load bootloader build id
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+		pc.printf("%s=%c%d.%d.%d, build_id=%s, build_timestamp=%u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_BOOTLOADER, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+
+		// load firmware variables
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_VERSION, version, EXTMEM_SIZEOF_FIRMWARE_VERSION);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_ID, build_id, EXTMEM_SIZEOF_FIRMWARE_BUILD_ID);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_FIRMWARE_BUILD_TIMESTAMP);
+		pc.printf("%s=%c%d.%d.%d, build_id=%s, build_timestamp=%u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_FIRMWARE, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+
+		// load backup variables
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_VERSION, version, EXTMEM_SIZEOF_BACKUP_VERSION);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_ID, build_id, EXTMEM_SIZEOF_BACKUP_BUILD_ID);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BACKUP_BUILD_TIMESTAMP);
+		pc.printf("%s=%c%d.%d.%d, build_id: %s, build_timestamp: %u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_BACKUP, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
 
 		// target
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
@@ -88,30 +114,30 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_BUFFER, MEMSIZE_BUFFER);
 
 		// normal connection
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME, tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME, buffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PORT, tmp32);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME, tmpBuffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD, tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME, buffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD, buffer);
 
 		// backup connection
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME, tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME, buffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PORT, tmp32);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME, tmpBuffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD, tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME, buffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD, buffer);
 
 		// wifi
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &tmpBuffer, EXTMEM_SIZEOF_WIFI_SSID);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_SSID, tmpBuffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_PASSWORD, tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &buffer, EXTMEM_SIZEOF_WIFI_SSID);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_SSID, buffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_PASSWORD, buffer);
 
 		// devlist
 		uint32_t cnt = 0;
@@ -130,8 +156,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		}
 
 		// alias
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &tmpBuffer, EXTMEM_SIZEOF_ALIAS);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_ALIAS, tmpBuffer);
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &buffer, EXTMEM_SIZEOF_ALIAS);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_ALIAS, buffer);
 
 		// mac address
 		char mac_addr[64];
@@ -155,9 +181,9 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_CONFIGURED, (unsigned int)tmp32);
 
 		// timestamp
-		time_t timestamp = 0;
-		time(&timestamp);
-		pc.printf("%s=%u\n", BOOTLOADER_COMMAND_TIMESTAMP, (unsigned int)timestamp);
+		time_t t = 0;
+		time(&t);
+		pc.printf("%s=%u\n", BOOTLOADER_COMMAND_TIMESTAMP, (unsigned int)t);
 
 	/*
 	 * RESTART
@@ -169,11 +195,73 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		HAL_NVIC_SystemReset();
 
 	/*
-	 * VERSION
+	 * VERSION BOOTLOADER
 	 */
-	} else if ((cmd.compare(BOOTLOADER_COMMAND_VERSION)) == 0){
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_VERSION_BOOTLOADER)) == 0){
 
-		pc.printf("%s=%d.%d.%d\n", BOOTLOADER_COMMAND_VERSION, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+		char version[4];
+		char build_id[64];
+		uint32_t timestamp;
+		uint32_t size = 0;
+		uint32_t crc = 0;
+
+		// load bootloader version
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+
+		// load bootloader build id
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+
+		// load bootloader build timestamp
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+
+		// load bootloader binary size
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
+
+		pc.printf("%s=%c%d.%d.%d, build_id=%s, build_timestamp=%u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_BOOTLOADER, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+
+	/*
+	 * VERSION FIRMWARE
+	 */
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_VERSION_FIRMWARE)) == 0){
+
+		char version[4];
+		char build_id[64];
+		uint32_t timestamp;
+		uint32_t size = 0;
+		uint32_t crc = 0;
+
+		// load firmware version
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_VERSION, version, EXTMEM_SIZEOF_FIRMWARE_VERSION);
+
+		// load firmware build id
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_ID, build_id, EXTMEM_SIZEOF_FIRMWARE_BUILD_ID);
+
+		// load firmware build timestamp
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_FIRMWARE_BUILD_TIMESTAMP);
+
+		pc.printf("%s=%c%d.%d.%d, build_id=%s, build_timestamp=%u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_FIRMWARE, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+
+	/*
+	 * VERSION BACKUP
+	 */
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_VERSION_BACKUP)) == 0){
+
+		char version[4];
+		char build_id[64];
+		uint32_t timestamp;
+		uint32_t size = 0;
+		uint32_t crc = 0;
+
+		// load backup version
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_VERSION, version, EXTMEM_SIZEOF_BACKUP_VERSION);
+
+		// load backup build id
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_ID, build_id, EXTMEM_SIZEOF_BACKUP_BUILD_ID);
+
+		// load backup build timestamp
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BACKUP_BUILD_TIMESTAMP);
+
+		pc.printf("%s=%c%d.%d.%d, build_id: %s, build_timestamp: %u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_BACKUP, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
 
 	/*
 	 * TARGET
@@ -302,8 +390,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -367,8 +455,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -399,8 +487,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -431,8 +519,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -496,8 +584,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -528,8 +616,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -560,8 +648,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_WIFI_SSID)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &tmpBuffer, EXTMEM_SIZEOF_WIFI_SSID);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &buffer, EXTMEM_SIZEOF_WIFI_SSID);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -592,8 +680,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &tmpBuffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -624,8 +712,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_ALIAS)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &tmpBuffer, EXTMEM_SIZEOF_ALIAS);
-			pc.printf("%s\n", tmpBuffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &buffer, EXTMEM_SIZEOF_ALIAS);
+			pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {

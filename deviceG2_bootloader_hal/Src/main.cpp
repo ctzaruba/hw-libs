@@ -21,9 +21,10 @@
  * DEFINITIONS
  */
 
+#define BOOTLOADER_VERSION_NAME		(uint8_t)'b'
 #define BOOTLOADER_VERSION_MAJOR	(uint8_t)2
 #define BOOTLOADER_VERSION_MINOR	(uint8_t)0
-#define BOOTLOADER_VERSION_SUBMINOR	(uint8_t)1
+#define BOOTLOADER_VERSION_PATCH	(uint8_t)1
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -144,7 +145,7 @@ int main(void){
 	pc_printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 	pc_printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 	pc_printf("* \n");
-	pc_printf("* Welcome to Byzance DEVICE bootloader v%d.%d.%d\n", BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+	pc_printf("* Welcome to Byzance DEVICE bootloader v%c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	pc_printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	//static char full_id[32];
 	//get_full_id(full_id);
@@ -157,16 +158,16 @@ int main(void){
 	 */
 	char bootloader_version[4];
 	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
-	if((bootloader_version[0]!='h') || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_SUBMINOR)){
+	if((bootloader_version[0]!=BOOTLOADER_VERSION_NAME) || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_PATCH)){
 		#ifdef DEBUG_ENABLED
 		pc_printf("* VERSION update:\n");
 		pc_printf("* -prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
-		pc_printf("* -new : %c%d.%d.%d\n", 'h', BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_SUBMINOR);
+		pc_printf("* -new : %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 		#endif
 		bootloader_version[0]='h';
 		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
 		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
-		bootloader_version[3]=BOOTLOADER_VERSION_SUBMINOR;
+		bootloader_version[3]=BOOTLOADER_VERSION_PATCH;
 		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
 	}
 

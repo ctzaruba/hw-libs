@@ -283,6 +283,56 @@ Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 #define EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
 
 /*
+Offset a velikost (v bytech) build ID identifikatoru main firmware
+*/
+// build ID je max. 63 bytove pole ASCII znaku ukoncene znakem /0 (celkem 64 bytu)
+#define EXTMEM_OFFSET_FIRMWARE_BUILD_ID		(uint32_t)2112
+#define EXTMEM_SIZEOF_FIRMWARE_BUILD_ID		(uint32_t)64
+
+/*
+Offset a velikost (v bytech) build ID identifikatoru backup firmware
+*/
+// build ID je max. 63 bytove pole ASCII znaku ukoncene znakem /0 (celkem 64 bytu)
+#define EXTMEM_OFFSET_BACKUP_BUILD_ID		(uint32_t)2176
+#define EXTMEM_SIZEOF_BACKUP_BUILD_ID		(uint32_t)64
+
+/*
+ * Offset a velikost (v bytech) verze FIRMWARE
+ *
+ * BYTE 0 - ASCII CHAR
+ * BYTE 1 - FIRMWARE_VERSION_MAJOR
+ * BYTE 2 - FIRMWARE_VERSION_MINOR
+ * BYTE 3 - FIRMWARE_VERSION_PATCH
+ */
+#define EXTMEM_OFFSET_FIRMWARE_VERSION		(uint32_t)2240
+#define EXTMEM_SIZEOF_FIRMWARE_VERSION		(uint32_t)4
+
+/*
+ * Offset a velikost (v bytech) verze BACKUP
+ *
+ * BYTE 0 - ASCII CHAR
+ * BYTE 1 - BACKUP_VERSION_MAJOR
+ * BYTE 2 - BACKUP_VERSION_MINOR
+ * BYTE 3 - BACKUP_VERSION_PATCH
+ */
+#define EXTMEM_OFFSET_BACKUP_VERSION		(uint32_t)2244
+#define EXTMEM_SIZEOF_BACKUP_VERSION		(uint32_t)4
+
+/*
+ * Offset a velikost (v bytech) FIRMWARE build datetime
+ *
+ */
+#define EXTMEM_OFFSET_FIRMWARE_BUILD_TIMESTAMP		(uint32_t)2248
+#define EXTMEM_SIZEOF_FIRMWARE_BUILD_TIMESTAMP		(uint32_t)4
+
+/*
+ * Offset a velikost (v bytech) verze BACKUP build datetime
+ *
+ */
+#define EXTMEM_OFFSET_BACKUP_BUILD_TIMESTAMP		(uint32_t)2252
+#define EXTMEM_SIZEOF_BACKUP_BUILD_TIMESTAMP		(uint32_t)4
+
+/*
 WIFI SSID
 melo by to byt do 32 znaku, podle standardu pouze ASCII
 */

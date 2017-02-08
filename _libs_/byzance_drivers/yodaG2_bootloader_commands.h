@@ -45,11 +45,17 @@ typedef enum
 // overview of parameters
 #define BOOTLOADER_COMMAND_OVERVIEW						(const char*)"overview"
 
+// version of bootloader
+#define BOOTLOADER_COMMAND_VERSION_BOOTLOADER			(const char*)"version_bootloader"
+
+// version of firmware
+#define BOOTLOADER_COMMAND_VERSION_FIRMWARE				(const char*)"version_firmware"
+
+// version of backup
+#define BOOTLOADER_COMMAND_VERSION_BACKUP				(const char*)"version_backup"
+
 // restart MCU
 #define BOOTLOADER_COMMAND_RESTART						(const char*)"restart"
-
-// version of bootloader
-#define BOOTLOADER_COMMAND_VERSION						(const char*)"version"
 
 // type of target
 #define BOOTLOADER_COMMAND_TARGET						(const char*)"target"
