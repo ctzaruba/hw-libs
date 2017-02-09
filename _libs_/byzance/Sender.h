@@ -32,7 +32,7 @@
 #define		RADIO_MAN_BEACON_TX_PERIOD		((uint32_t)5000)
 
 #define		PING_MAN_TX_PERIOD				((uint32_t)5000)		// S jakou paeridou se vysila stridave beacon a ping pckt.
-#define		PING_MAN_RX_TIMEOUT				((uint32_t)32000)		// Po jake dobe dojde k preladeni na sedrvisni frekvenci bez prijmu pingu.
+#define		PING_MAN_RX_TIMEOUT				((uint32_t)240000)		// Po jake dobe dojde k preladeni na sedrvisni frekvenci bez prijmu pingu.
 
 
 

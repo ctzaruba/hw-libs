@@ -1899,7 +1899,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 		if(bin_state == BIN_STATE_START){
 			bin_state = BIN_STATE_PROGRESS;
-
+			bin_timeout = plus_timer.read_ms();
 			bin_wait_for_base = false;
 			bin_block_cntr = 0;		// Odesilam od prvniho bloku.
 			bin_block_err_cntr = 0;		// Zacinam presnos snula chybami.
@@ -1963,7 +1963,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 #if  defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 		// Kontrola vyprseni timeoutu (zaseknuti prenosu) na strane Device.
-		if((bin_state == BIN_STATE_PROGRESS) && (timeout_expired(plus_timer.read_ms(), bin_timeout, 5000)) ){
+		if((bin_state == BIN_STATE_PROGRESS) && (timeout_expired(plus_timer.read_ms(), bin_timeout, 15000)) ){
 			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] timeout\n", print_itf());
 			binary_transfer_rx_failed();		// Konec PRIJMU.
 		}
@@ -1975,17 +1975,41 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 	 * Dokonceni jedne transakce z prenosu binarky (tj. prenos jednoho balicku binarky se dokoncil).
 	 */
 	void plus_bin_callback_tx_finished(BinaryStructTypeDef * outcomming_data){
+		PROT_PLUS_BIN_TRACE("[PLUS][%s] plus_bin_callback_tx_finished entered\n", print_itf());
 #if defined(TARGET_BYZANCE_YODAG2)
 		// Do Yody prislo potvrzeni na posledni odeslany balik dat binarky.
 		if(bin_state == BIN_STATE_LAST){
+			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state == BIN_STATE_LAST\n", print_itf());
 			bin_state = BIN_STATE_NONE;
 			plus_state = PLUS_STATE_READY;
+
+			for (int var = 0; var < 10; var++) {
+				PROT_PLUS_BIN_TRACE("[PLUS] zakoncuju %d: \n", var);
+				bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
+				Thread::wait(250);
+			}
+
 		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
 		}else if(bin_state == BIN_STATE_PROGRESS){
+			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state == BIN_STATE_PROGRESS (%d)\n", print_itf(), bin_block_cntr);
+
 			bin_block_cntr++;					// Prejdi na dalsi balicek.
 			bin_block_err_cntr = 0;				// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
 			bin_wait_for_base = false;			// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 			bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
+
+			//if(bin_block_cntr == 1){
+				PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] PRVNI BALICEK ZA MNOU. BUDU CHTIT DAT TEDKA PAUZU\n", print_itf());
+
+				for (int var = 0; var < 6; var++) {
+					PROT_PLUS_BIN_TRACE("[PLUS] %d: \n", var);
+					bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
+					Thread::wait(250);
+				}
+
+				PROT_PLUS_BIN_TRACE("[PLUS] cekani dokonceno\n");
+
+			//}
 		}
 #endif
 	}
@@ -2032,7 +2056,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		uint32_t block_cnt = bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len);
 
 		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] parts_cntr=%d, block_cnt=%d\n\n\n", print_itf(), parts_cntr, block_cnt);
-		return;
+		//return;
 		// ========================== vlozeny kod - konec  ==========================
 
 
@@ -2049,8 +2073,13 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			bin_dev_page_rewrite = bin_dev_offset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, bin_dev_page_rewrite);
+			Timer * t = new Timer();
+			t->start();
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] timer=%d\n", print_itf(), t->read_ms());
 
 			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] timer=%d\n", print_itf(), t->read_ms());
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
 			// Prekopiruju si zbytek bokem

@@ -203,7 +203,7 @@
 /*
  * Specificke veci plus vrstvy: binarka.
  */
-#define PROT_PLUS_BIN_DEBUGGING				OFF
+#define PROT_PLUS_BIN_DEBUGGING				ON
 #define PROT_PLUS_BIN_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 

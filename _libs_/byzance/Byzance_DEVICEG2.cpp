@@ -90,7 +90,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 
 	// INIT BYZANCE THREADU (Byzance thread pristupuje k objektum Senderu, Sender musi vzkniknout drive)
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 3000);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 2200);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
 	return BYZANCE_OK;
