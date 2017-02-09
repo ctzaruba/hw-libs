@@ -167,26 +167,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
-	/*
-	 * FIRMWARE INFORMATIONS UPDATE
-	 */
-	char buffer[64];
-	buffer[0] = BYZANCE_NAME;
-	buffer[1] = BYZANCE_VERSION_MAJOR;
-	buffer[2] = BYZANCE_VERSION_MINOR;
-	buffer[3] = BYZANCE_VERSION_PATCH;
-
-	// version update
-	BYZANCE_INFO("byzance: version = %s%d.%d.%d;\n", buffer[0], buffer[1], buffer[2], buffer[3]);
-	Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_VERSION, buffer, EXTMEM_SIZEOF_FIRMWARE_VERSION);
-
-	// build id update
-	strcpy(buffer, TOSTRING(__BUILD_ID__));
-	BYZANCE_INFO("byzance: build ID = %s\n", buffer);
-	Byzance::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_ID, buffer, EXTMEM_SIZEOF_FIRMWARE_BUILD_ID);
-
-	// todo: timestamp update
-
     return BYZANCE_OK;
 }
 

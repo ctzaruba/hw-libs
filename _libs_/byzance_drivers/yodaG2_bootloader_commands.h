@@ -54,6 +54,9 @@ typedef enum
 // version of backup
 #define BOOTLOADER_COMMAND_VERSION_BACKUP				(const char*)"version_backup"
 
+// version of buffer
+#define BOOTLOADER_COMMAND_VERSION_BUFFER				(const char*)"version_buffer"
+
 // restart MCU
 #define BOOTLOADER_COMMAND_RESTART						(const char*)"restart"
 

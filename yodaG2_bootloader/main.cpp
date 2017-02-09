@@ -141,7 +141,7 @@ int main() {
 
 	char rc = 0;
 
-	ByzanceSpi * _spi = new ByzanceSpi(Y17,  Y14, Y16);
+	ByzanceSpi * _spi = new ByzanceSpi(Y17, Y14, Y16);
 
 	/*
 	 * EXTMEM INIT
@@ -356,14 +356,14 @@ int main() {
 
 		} else if(mode == BOOTLOADER_MODE_RESTORE){
 			if(bootloader_report){
-				pc.printf("* Mode: RESTORE\n");
+				pc.printf("* Mode: \t\tRESTORE\n");
 			}
 		}
 
 	} else {
 		mode = BOOTLOADER_MODE_FLASH;
 		if(bootloader_report){
-			pc.printf("* Mode: FLASH\n");
+			pc.printf("* Mode: \t\tFLASH\n");
 		}
 	}
 
@@ -693,8 +693,10 @@ void bootloader_end(){
 
 	uint32_t app_data = *(uint32_t *)(APPLICATION_ADDRESS);
     if(app_data == 0xFFFFFFFF){
-    	pc.printf("* Main APP: \t MISSING\n", APPLICATION_ADDRESS);
+    	pc.printf("* Main APP: \tMISSING\n");
     	command_mode();
+    } else {
+    	pc.printf("* Main APP: \tPRESENT\n");
     }
 
 	/*
@@ -705,7 +707,7 @@ void bootloader_end(){
     pc.printf("* Watchdog enabled and configured to 15 seconds\n");
 
 	if(bootloader_report){
-		pc.printf("* Jumping to main app (addr 0x%08X)\n", APPLICATION_ADDRESS);
+		pc.printf("* Jump to 0x%08X\n", APPLICATION_ADDRESS);
 		pc.printf("***************************************************************\n");
 	}
 
