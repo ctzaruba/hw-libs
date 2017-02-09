@@ -2014,6 +2014,16 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		}
 		PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] offset=%d, rewrite=%d, dala_len=%d/%d (pure data now/all), cntr=%d/%d (pckt/loc), type=%d\n", print_itf(), bin_dev_offset, bin_dev_page_rewrite, arrived_data_len, ((BinaryStructTypeDef *)rx_data->item.data)->item.len, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr, bin_block_cntr, ((BinaryStructTypeDef *)rx_data->item.data)->item.type);
 
+		// Kontrola cisla baliku dat, poznamenani si noveho.
+		if(((BinaryStructTypeDef *)rx_data->item.data)->item.cntr == bin_block_cntr + 1){
+			bin_block_cntr = ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr;
+		}else{
+			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nesedi cislo baliku dat\n.", print_itf());
+			return;
+		}
+
+
+
 
 		// ========================== vlozeny kod - start  ==========================
 		_wd->service();							// Feed the dog.
@@ -2028,15 +2038,6 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 
 
-
-
-		// Kontrola cisla baliku dat, poznamenani si noveho.
-		if(((BinaryStructTypeDef *)rx_data->item.data)->item.cntr == bin_block_cntr + 1){
-			bin_block_cntr = ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr;
-		}else{
-			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nesedi cislo baliku dat\n.", print_itf());
-			return;
-		}
 
 
 		// Prevezmu data a nakopiruju si je do bufferu.

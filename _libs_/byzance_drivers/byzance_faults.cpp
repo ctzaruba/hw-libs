@@ -32,6 +32,8 @@ extern "C" void HardFault_Handler() {
 		NVIC_SystemReset();
 	#else
 		while(1){
+			FAUL_DEBUG("HardFault_Handler\n");
+
 			ledError.write(1);
 			wait_ms(80);
 			ledError.write(0);
@@ -49,6 +51,7 @@ extern "C" void NMI_Handler() {
 	NVIC_SystemReset();
 #else
 	while(1){
+		FAUL_DEBUG("NMI_Handler\n");
 		ledError.write(1);
 		wait_ms(80);
 		ledError.write(0);
@@ -66,6 +69,7 @@ extern "C" void MemManage_Handler() {
 	NVIC_SystemReset();
 #else
 	while(1){
+		FAUL_DEBUG("MemManage_Handler\n");
 		ledError.write(1);
 		wait_ms(80);
 		ledError.write(0);
@@ -83,6 +87,7 @@ extern "C" void BusFault_Handler() {
 	NVIC_SystemReset();
 #else
 	while(1){
+		FAUL_DEBUG("BusFault_Handler\n");
 		ledError.write(1);
 		wait_ms(80);
 		ledError.write(0);
@@ -100,6 +105,7 @@ extern "C" void UsageFault_Handler() {
 		NVIC_SystemReset();
 	#else
 		while(1){
+			FAUL_DEBUG("UsageFault_Handler\n");
 			ledError.write(1);
 			wait_ms(80);
 			ledError.write(0);

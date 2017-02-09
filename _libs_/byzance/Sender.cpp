@@ -138,7 +138,13 @@ void Sender::init(void){
 	SENDER_INFO("[SEN] _ping_man.last_rx_time=%d, _radio_man.last_beacon_rx_time=%d\n", _ping_man.last_rx_time, _radio_man.last_beacon_rx_time);
 #endif
 
+#if defined(TARGET_BYZANCE_YODAG2)
+	_thread_sender = new Thread(osPriorityHigh, 3500);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	_thread_sender = new Thread(osPriorityHigh, 2200);
+#endif
+
 	SENDER_TRACE("[SEN] Vytvoren thread.\n");
 	_thread_sender->start(this, &Sender::run);
 	SENDER_TRACE("[SEN] Spusten thread.\n");
