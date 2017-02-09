@@ -10,6 +10,7 @@
 #include "yodaG2_bootloader_defaults.h"
 #include "yodaG2_bootloader_version.h"
 #include "Watchdog.h"
+#include "binary_struct.h"
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -226,61 +227,38 @@ int main() {
 	 * TODO: udelat nejakou kontrolu, aby se vypsala chyba, pokud extmem nebude pripojena
 	 */
 
-	/*
-	 * NOTE
-	 * v normalnim firmware nemam sanci jak zjistit, jakou verzi,jake BUILD_ID a jaky BUILD_TIMESTAMP ma bootloader
-	 * proto se tu tyto veci ulozi do externi pameti a v normalnim firmware se nactou
-	 *
-	 * funkce prvne ulozenou verzi nacte, zjisti jestli je shodna s binarkou a pokud ne, teprve potom ji aktualizuje
-	 * usetri se tim zbytecne prepisy flashky, ktere by nastavaly pri kazdem restartu
-	 *
-	 * Version:
-	 * BYTE 0 - ASCII ZNAK 'B' (0x42), u device 'b' (0x062)
-	 * BYTE 1 - BOOTLOADER_VERSION_MAJOR
-	 * BYTE 2 - BOOTLOADER_VERSION_MINOR
-	 * BYTE 3 - BOOTLOADER_VERSION_SUBMINOR
-	 *
-	 * BUILD_ID:
-	 * maximalne EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID ASCII znaku
-	 *
-	 * BUILD_TIMESTAMP:
-	 * unix timestamp, kdy byl bootloader vybuildeny
-	 */
+	bool settings_changed = false;
 
-	/*
-	 * BOOTLOADER_VERSION
-	 */
-	char bootloader_version[4];
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-	if((bootloader_version[0]!=BOOTLOADER_VERSION_NAME) || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_PATCH)){
-		if(bootloader_report){
-			pc.printf("* VERSION update:\n");
-			pc.printf("* -prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
-			pc.printf("* -new : %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-		}
-		bootloader_version[0]=BOOTLOADER_VERSION_NAME;
-		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
-		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
-		bootloader_version[3]=BOOTLOADER_VERSION_PATCH;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+	binary_struct bin_bootloader;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(binary_struct));
+
+	if(bin_bootloader.version_name!=BOOTLOADER_VERSION_NAME){
+		bin_bootloader.version_name=BOOTLOADER_VERSION_NAME;
+		settings_changed = true;
 	}
 
-	/*
-	 * BOOTLOADER BUILD ID == BOOTLOADER VERSION
-	 */
+	if(bin_bootloader.version_major!=BOOTLOADER_VERSION_MAJOR){
+		bin_bootloader.version_major=BOOTLOADER_VERSION_MAJOR;
+		settings_changed = true;
+	}
 
-	char build_id_expected[64];
-	sprintf(build_id_expected, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	if(bin_bootloader.version_minor!=BOOTLOADER_VERSION_MINOR){
+		bin_bootloader.version_minor=BOOTLOADER_VERSION_MINOR;
+		settings_changed = true;
+	}
 
-	char build_id_saved[64]; // todo define
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, build_id_saved, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
-	if(strcmp(build_id_saved, build_id_expected)!=0){
-		if(bootloader_report){
-			pc.printf("* BUILD_ID update:\n");
-			pc.printf("* -prev: %s\n", build_id_saved);
-			pc.printf("* -new : %s\n", build_id_expected);
-		}
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, build_id_expected, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
+	if(bin_bootloader.version_patch!=BOOTLOADER_VERSION_PATCH){
+		bin_bootloader.version_patch=BOOTLOADER_VERSION_PATCH;
+		settings_changed = true;
+	}
+
+	// todo: detekce zmen ostatnich polozek
+
+	if(settings_changed){
+		pc.printf("* BOOTLOADER HAS CHANGED\n");
+		// TODO: print struktury
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(binary_struct));
+
 	}
 
 	/*
@@ -403,25 +381,33 @@ int main() {
 	 * MCU FLASH
 	 */
 
+	binary_struct bin_firmware;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(binary_struct));
+
+	binary_struct bin_backup;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(binary_struct));
+
+	binary_struct bin_buffer;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
+
 	// reads out future program size from external flash
 	if(mode == BOOTLOADER_MODE_FLASH){
 		if(bootloader_report){
-			pc.printf("* FLASH pending program size:\n");
+			pc.printf("* FLASH binary info:\n");
 		}
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &program_size_new, EXTMEM_SIZEOF_BINARY_SIZE);
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BUFFER_SIZE, &program_size_new, EXTMEM_SIZEOF_BUFFER_SIZE);
+		program_size_new=bin_buffer.size;
 	} else if(mode == BOOTLOADER_MODE_RESTORE){
 		if(bootloader_report){
-			pc.printf("* RESTORE pending program size:\n");
+			pc.printf("* RESTORE binary info:\n");
 		}
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &program_size_new, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_SIZE, &program_size_new, EXTMEM_SIZEOF_BACKUP_SIZE);
+		program_size_new=bin_backup.size;
 	}
 
 	if(bootloader_report){
 		pc.printf("* (hex) %08X (bytes)\n", program_size_new);
 		pc.printf("* (dec) %08d (bytes)\n", program_size_new);
-		pc.printf("* MCU FLASH size:\n");
-		pc.printf("* (hex)0x%08X (bytes)\n", (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS));
-		pc.printf("* (dec)0x%08d (bytes)\n", (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS));
 	}
 
 	// if requested program size is bigger than MCU size
@@ -466,41 +452,8 @@ int main() {
 	}
 
 	/*
-	 * CRC check
+	 * BACKUP PROCESS
 	 */
-
-	/*
-	if(mode==BOOTLOADER_MODE_FLASH){
-
-		// načte si CRC programu, který bude přesunovat z externí flashky do MCU
-		uint32_t program_crc_new_read = 0;
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_FIRMWARE_CRC, &program_crc_new_read, EXTMEM_SIZEOF_YODA_FIRMWARE_SIZE);
-		pc.printf("* FLASH pending program CRC should be:\t0x%08X\n", program_crc_new_read);
-
-		// vypočítá si CRC programu, který bude přesunovat z externí flashky do MCU
-		uint32_t program_crc_new_calculated = 0;
-		uint32_t crc_counter = 0;
-
-		uint32_t cnt = 0;
-		cnt = program_size_new/SPIFLASH_SUBSECTOR_SIZE;
-		if(program_size_new%SPIFLASH_SUBSECTOR_SIZE) cnt++;
-
-		// čte po subsektorech
-		for(i=0; i<cnt; i++){
-
-			extmem->read_data(EXTPART_YODA_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
-			for(j=0; ((j<SPIFLASH_SUBSECTOR_SIZE)&&(crc_counter<program_size_new)); j++){
-				program_crc_new_calculated+=ext_memory_buffer[j];
-				crc_counter++;
-			}
-
-			ledGrn = !ledGrn;
-		}
-
-		pc.printf("* FLASH pending program CRC (calculated):\t0x%08X\n", program_crc_new_calculated);
-	}
-	*/
-
 	if((flag_autobackup)&&(mode==BOOTLOADER_MODE_FLASH)){
 
 		if(bootloader_report){
@@ -509,7 +462,8 @@ int main() {
 			pc.printf("***************************************************************\n");
 		}
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &program_size_actual, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_SIZE, &program_size_actual, EXTMEM_SIZEOF_FIRMWARE_SIZE);
+		program_size_actual = bin_firmware.size;
 
 		// MCU program size is not set -> assume to full MCU flash size
 		if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF))
@@ -564,7 +518,11 @@ int main() {
 			}
 
 			// tu se zapíše do externí flashky, jak velký je backup firmware
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &program_size_actual, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+			//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_SIZE, &program_size_actual, EXTMEM_SIZEOF_BACKUP_SIZE);
+
+			bin_backup.size = program_size_actual;
+			// todo: update dalsich polozek
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(binary_struct));
 
 			if(bootloader_report){
 				pc.printf("* Succesfully backed up %8d bytes\n", program_size_actual);
@@ -573,6 +531,9 @@ int main() {
 		}
 	} // konec autobackup
 
+	/*
+	 * FLASH PROCESS
+	 */
 	if(bootloader_report){
 		pc.printf("***************************************************************\n");
 		if(mode == BOOTLOADER_MODE_FLASH){
@@ -617,7 +578,7 @@ int main() {
 
 		// reads out one page from external flash
 		if(mode==BOOTLOADER_MODE_FLASH){
-			extmem->read_data(EXTPART_BINARY, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem->read_data(EXTPART_BUFFER, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		} else {
 			extmem->read_data(EXTPART_YODA_BACKUP, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
@@ -646,7 +607,10 @@ int main() {
 	 */
 
 	// update program size
-	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MCU_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_MCU_FIRMWARE_SIZE);
+	bin_firmware.size = program_size_new;
+	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(binary_struct));
+
+	//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_FIRMWARE_SIZE);
 	if(bootloader_report){
 		pc.printf("* New MCU program size is %d bytes\n", program_size_new);
 	}

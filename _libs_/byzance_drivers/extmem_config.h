@@ -139,23 +139,19 @@ typedef enum
  ***************************************************************
  **************************************************************/
 
-#define EXTMEM_OFFSET_BOOTLOADER_STRUCT_PLACE	(uint32_t)1024
-#define EXTMEM_SIZEOF_BOOTLOADER_STRUCT_PLACE	(uint32_t)SIZEOF_BINARY_STRUCT
+#define EXTMEM_OFFSET_STRUCT_BOOTLOADER			(uint32_t)1024
 
 // 48 bytes reserved for future use
 
-#define EXTMEM_OFFSET_FIRMWARE_STRUCT_PLACE		(uint32_t)1280
-#define EXTMEM_SIZEOF_FIRMWARE_STRUCT_PLACE		(uint32_t)SIZEOF_BINARY_STRUCT
+#define EXTMEM_OFFSET_STRUCT_FIRMWARE			(uint32_t)1280
 
 // 48 bytes reserved for future use
 
-#define EXTMEM_OFFSET_BACKUP_STRUCT_PLACE		(uint32_t)1536
-#define EXTMEM_SIZEOF_BACKUP_STRUCT_PLACE		(uint32_t)SIZEOF_BINARY_STRUCT
+#define EXTMEM_OFFSET_STRUCT_BACKUP				(uint32_t)1536
 
 // 48 bytes reserved for future use
 
-#define EXTMEM_OFFSET_BUFFER_STRUCT_PLACE		(uint32_t)1792
-#define EXTMEM_SIZEOF_BUFFER_STRUCT_PLACE		(uint32_t)SIZEOF_BINARY_STRUCT
+#define EXTMEM_OFFSET_STRUCT_BUFFER				(uint32_t)1792
 
 // 48 bytes reserved for future use
 
