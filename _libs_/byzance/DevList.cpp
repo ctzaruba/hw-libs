@@ -1577,28 +1577,6 @@ DevList_TypeDef DevList::print(void){
 	return DEVLIST_OK;
 }
 
-// Pouze testovaci funkce pro overeni funkcnosti externi pameti.
-void DevList::test_read_mem(void){
-
-	if(!DevList::_initialized){
-		DEVLIST_ERROR("test_read_mem: lock: devlist is not initialised\n");
-		return;
-	}
-
-#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		uint8_t pole[50];
-		uint8_t len = 18;
-
-		DEVLIST_DEBUG("--------------\n");
-		_extmem->read_data(EXTPART_BINARY, 0, (uint8_t *)pole, len);
-
-		for(uint32_t i = 0; i < len; i++){
-			DEVLIST_DEBUG("0x%02X, ", pole[i]);
-		}
-		DEVLIST_DEBUG("--------------\n");
-#endif
-}
-
 #endif /* defined(TARGET_BYZANCE_YODAG2) */
 
 
