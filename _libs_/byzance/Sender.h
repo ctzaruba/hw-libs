@@ -428,6 +428,7 @@ class Sender{
 		void attach_byzance_callback_overflow(void (*function)(uint8_t));
 		void attach_byzance_callback_tx_failed(void (*function)(uint8_t, message_struct *));
 
+        void attach_watchdog(Watchdog * wd);
 
 		void data_rx_finished(void);
 
@@ -515,6 +516,7 @@ protected:
 		int16_t										_bin_short_id;
 		MqttBuffer									* _to_send_buffer = NULL;			// Poslat zpravu pres protokol
 		MqttBuffer									* _received_buffer = NULL;			// Zprava prijata pres protokol.
+        Watchdog                                    * _wd;
 
 
 		Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;

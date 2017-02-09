@@ -7,6 +7,8 @@
 #include "mbed.h"
 #include "byzance.h"
 #include "Serial.h"
+#include "byzance_faults.h"
+
 
 
 InterruptIn 						button(USER_BUTTON);
@@ -25,6 +27,27 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 }
 
 
+void print_stack(void){
+	pc.printf("********************************************\n");
+	pc.printf("thread BYZANCE\n");
+	pc.printf("stack size = %d\n", Byzance::get_stack_size());
+	pc.printf("free stack = %d\n", Byzance::get_free_stack());
+	pc.printf("used stack = %d\n", Byzance::get_used_stack());
+	pc.printf("max stack = %d\n", Byzance::get_max_stack());
+	pc.printf("********************************************\n");
+
+	pc.printf("********************************************\n");
+	pc.printf("thread SENDER\n");
+	pc.printf("stack size = %d\n", ByzanceCore::_sender->_thread_sender->stack_size());
+	pc.printf("free stack = %d\n", ByzanceCore::_sender->_thread_sender->free_stack());
+	pc.printf("used stack = %d\n", ByzanceCore::_sender->_thread_sender->used_stack());
+	pc.printf("max stack = %d\n", ByzanceCore::_sender->_thread_sender->max_stack());
+	pc.printf("********************************************\n");
+}
+
+
+
+
 void ButtonExecute(void){
 	LedModule::set(LED_ID_RED, 1);
 	wait_ms(250);
@@ -34,10 +57,21 @@ void ButtonExecute(void){
 		pc.printf((const char*)"Button pressed - LONG.\n\r");
 
 
+        // Vytisknout stack
+        print_stack();
 	}else{
 		pc.printf("-------------\n");
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
 
+		// ALOKACE volen pameti v heapu
+		for (int var = 0; var < 10000; var++) {
+			char * pom = (char *) malloc(16 * sizeof(char));
+
+			if(pom == NULL){
+				pc.printf("alokoval jsem %d Byte\n", 16*var);
+				break;
+			}
+		}
 
 
 		pc.printf((const char*)"Device state = %s (%d), my_id=0x%02X\n", ByzanceCore::_sender->print_state(), ByzanceCore::_sender->get_state(), ByzanceCore::_sender->_my_id.my_short_id);
@@ -78,6 +112,7 @@ void ButtonFunCall(void){
 
 
 
+
 /*
  * Zaregistruju si analogové vstupy.
  * (to, co mi přijde z Blocka DO desky)
@@ -103,6 +138,31 @@ int main(int argc, char* argv[]){
 
     button.rise(&ButtonFunCall);
 
+    char reset[20];
+    Byzance::_wd->caused_reset(reset);
+    pc.printf("\nDuvod restartu: %s\n\n", reset);
+
+
+    /*
+         //uint32_t erase_start;    // = INTPART_BACKUP_FIRMWARE;
+    //uint32_t erase_end;        // = INTPART_BACKUP_FIRMWARE + ((BinaryStructTypeDef *)rx_data->item.data)->item.len;
+    //PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] FLASH mazu 0x%08X - 0x%08X.\n", print_itf(),erase_start, erase_end);
+    _int_mem->init();
+    wait_ms(10);
+
+    pc.printf("erase start ok\n\n");
+    for (int var = 0; var <  30; var++) {
+        pc.printf("var=%d\n", var);
+        erase_start = INTPART_BACKUP_FIRMWARE + ADDR_FLASH_DEVICE_PAGE_SIZE * var;
+        erase_end = INTPART_BACKUP_FIRMWARE + ADDR_FLASH_DEVICE_PAGE_SIZE * (var + 1);
+        pc.printf("[PLUS[BIN] FLASH mazu 0x%08X - 0x%08X.\n", erase_start, erase_end);
+        Byzance::_intmem->erase(erase_start, erase_end);
+        wait_ms(10);
+    }
+     pc.printf("erase ok\n\n");
+
+     */
+
 	while(true){
     	// Cekej na jakoliv signal.
     	osEvent evt = Thread::signal_wait(0, 2000);
@@ -111,6 +171,9 @@ int main(int argc, char* argv[]){
         	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
         	 ButtonExecute();
         }
+
+        // Vytisknout stack
+        print_stack();
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		pc.printf("Short_id=0x%03X, state=%s (%d)\n", ByzanceCore::_sender->_my_id.my_short_id, ByzanceCore::_sender->print_state(), ByzanceCore::_sender->_my_id.state);

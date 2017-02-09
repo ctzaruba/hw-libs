@@ -84,6 +84,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	ByzanceCore::_sender->attach_byzance_callback_connected(_callback_connection_change);
 	ByzanceCore::_sender->attach_byzance_callback_binary_transfered(_callback_binary_transfered);
+    ByzanceCore::_sender->attach_watchdog(_wd);
 
 	ByzanceCore::_sender->init();
 

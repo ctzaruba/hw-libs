@@ -17,6 +17,7 @@
 #include "error_codes.h"
 #include "LedModule.h"
 #include "byzance_debug.h"
+#include "Watchdog.h"
 
 
 
@@ -437,6 +438,8 @@ class ProtocolPlus{
 protected:
 	W 										*_bus = NULL;
 	ItfEnum_TypeDef							_my_itf;
+    Watchdog                                * _wd;
+
 
     Callback<void(uint8_t *, uint16_t, int16_t)> 			_sender_callback_rx_finished;	// Callback pro MSG zpravy ze Senderu.
     Callback<void(uint8_t *, uint16_t, int16_t)>			_sender_callback_tx_finished;	// Callback pro MSG zpravy ze Senderu.
@@ -538,6 +541,15 @@ public:
 
 	};
 
+
+    void attach_watchdog(Watchdog * wd){
+        PROT_PLUS_TRACE("[PLUS][%s] attach_watchdog entered\n", print_itf());
+        if(wd != NULL){
+            _wd = wd;
+            return;
+        }
+        PROT_PLUS_ERROR("[PLUS][%s] attach_watchdog failed\n", print_itf());
+    }
 
 
 
@@ -2000,9 +2012,22 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Not in progress (state=%d, cntr=%d).", print_itf(), bin_state, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr);
 			return;
 		}
-
-
 		PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] offset=%d, rewrite=%d, dala_len=%d/%d (pure data now/all), cntr=%d/%d (pckt/loc), type=%d\n", print_itf(), bin_dev_offset, bin_dev_page_rewrite, arrived_data_len, ((BinaryStructTypeDef *)rx_data->item.data)->item.len, ((BinaryStructTypeDef *)rx_data->item.data)->item.cntr, bin_block_cntr, ((BinaryStructTypeDef *)rx_data->item.data)->item.type);
+
+
+		// ========================== vlozeny kod - start  ==========================
+		_wd->service();							// Feed the dog.
+		bin_timeout = plus_timer.read_ms();		// Aktualizace casu.
+		uint32_t parts_cntr = (((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1);
+		uint32_t block_cnt = bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len);
+
+		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] parts_cntr=%d, block_cnt=%d\n\n\n", print_itf(), parts_cntr, block_cnt);
+		return;
+		// ========================== vlozeny kod - konec  ==========================
+
+
+
+
 
 
 		// Kontrola cisla baliku dat, poznamenani si noveho.

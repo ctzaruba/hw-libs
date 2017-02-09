@@ -138,7 +138,7 @@ void Sender::init(void){
 	SENDER_INFO("[SEN] _ping_man.last_rx_time=%d, _radio_man.last_beacon_rx_time=%d\n", _ping_man.last_rx_time, _radio_man.last_beacon_rx_time);
 #endif
 
-	_thread_sender = new Thread(osPriorityHigh, 3572);
+	_thread_sender = new Thread(osPriorityHigh, 2200);
 	SENDER_TRACE("[SEN] Vytvoren thread.\n");
 	_thread_sender->start(this, &Sender::run);
 	SENDER_TRACE("[SEN] Spusten thread.\n");
@@ -1279,6 +1279,23 @@ void Sender::attach_byzance_callback_binary_transfered(void (*function)(uint8_t,
 #endif
 
 
+void Sender::attach_watchdog(Watchdog * wd){
+    SENDER_TRACE("[SEN] attach_watchdog entered\n");
+    if(wd != NULL){
+        _wd = wd;
+
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+        _plus_rs485->attach_watchdog(wd);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+        _plus_nrf->attach_watchdog(wd);
+#endif
+        return;
+    }
+    SENDER_ERROR("[SEN] attach_watchdog failed\n");
+}
+
+
 void Sender::attach_int_mem(IntMem * int_mem){
 	#if defined(TARGET_BYZANCE_BUSKITG2)
 		_plus_rs485->attach_int_mem(int_mem);
@@ -1337,7 +1354,7 @@ MqttBuffer_Err_TypeDef Sender::get_received_message_pick_up(message_struct * msg
 void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 	static char  			topic_name[MQTT_MAX_TOPIC_SIZE];
 	static uint16_t			topic_name_len;
-	static char  			payload[MQTT_MAX_PAYLOAD_SIZE];
+	static char  			payload[PROT_BASE_RX_MAX_LENGTH];
 	static uint16_t			payload_len;
 
 	convert_protocol_to_mqtt(topic_name, &topic_name_len, payload, &payload_len, data, NULL);
