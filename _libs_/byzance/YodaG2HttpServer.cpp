@@ -275,9 +275,13 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<ul>\n";
 
 			// determine bootloader version
-			char bootloader_version[4];
-			YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)bootloader_version[0], (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+			//char bootloader_version[4];
+			//YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+
+			binary_struct tmp_bin;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
+
+			sprintf(_buffer, "<li>version: %c%u.%u.%u", (unsigned int)tmp_bin.version_patch, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 			html_out+=_buffer;
 
 			html_out+="</ul>\n";

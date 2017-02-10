@@ -166,7 +166,6 @@ class DevList{
 		static void 				clear_list();
 		static DevList_TypeDef		print_state_list(StateEnum_TypeDef temp_state, char * string_state);
 		static DevList_TypeDef		print(void);
-		static void 				test_read_mem(void);
 
 		// interni vektor, do ktereho se ukladaji vsechna data
 		// TODO: udelat to protected, zatim to nefunguje

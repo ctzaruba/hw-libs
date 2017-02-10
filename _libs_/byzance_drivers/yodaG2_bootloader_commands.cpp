@@ -19,9 +19,10 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_HELP, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_OVERVIEW, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_RESTART, PERMISSION_READ);
-		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_VERSION_BOOTLOADER, PERMISSION_READ);
-		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_VERSION_FIRMWARE, PERMISSION_READ);
-		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_VERSION_BACKUP, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_INFO_BOOTLOADER, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_INFO_FIRMWARE, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_INFO_BACKUP, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_INFO_BUFFER, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_TARGET, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FULLID, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_HASH, PERMISSION_READ);
@@ -70,30 +71,24 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 
 		char buffer[64];
 
-		char version[4];
-		char build_id[64];
-		uint32_t timestamp;
-		uint32_t size = 0;
-		uint32_t crc = 0;
+		binary_struct bin_tmp;
 
-		// load bootloader variables
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);		// load bootloader build id
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-		pc.printf("%s=%c%d.%d.%d, build_id=%s, build_timestamp=%u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_BOOTLOADER, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+		// load and show BOOTLOADER info
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(binary_struct));
+		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BOOTLOADER, pc);
 
-		// load firmware variables
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_VERSION, version, EXTMEM_SIZEOF_FIRMWARE_VERSION);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_ID, build_id, EXTMEM_SIZEOF_FIRMWARE_BUILD_ID);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_FIRMWARE_BUILD_TIMESTAMP);
-		pc.printf("%s=%c%d.%d.%d, build_id=%s, build_timestamp=%u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_FIRMWARE, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+		// load and show FIRMWARE info
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(binary_struct));
+		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_FIRMWARE, pc);
 
-		// load backup variables
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_VERSION, version, EXTMEM_SIZEOF_BACKUP_VERSION);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_ID, build_id, EXTMEM_SIZEOF_BACKUP_BUILD_ID);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BACKUP_BUILD_TIMESTAMP);
-		pc.printf("%s=%c%d.%d.%d, build_id: %s, build_timestamp: %u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_BACKUP, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+		// load and show BACKUP info
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(binary_struct));
+		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BACKUP, pc);
+
+		// load and show BUFFER info
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(binary_struct));
+		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BUFFER, pc);
+
 
 		// target
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
@@ -197,71 +192,46 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	/*
 	 * VERSION BOOTLOADER
 	 */
-	} else if ((cmd.compare(BOOTLOADER_COMMAND_VERSION_BOOTLOADER)) == 0){
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_INFO_BOOTLOADER)) == 0){
 
-		char version[4];
-		char build_id[64];
-		uint32_t timestamp;
-		uint32_t size = 0;
-		uint32_t crc = 0;
+		binary_struct bin_tmp;
 
-		// load bootloader version
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-
-		// load bootloader build id
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_ID, build_id, EXTMEM_SIZEOF_BOOTLOADER_BUILD_ID);
-
-		// load bootloader build timestamp
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-
-		// load bootloader binary size
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-
-		pc.printf("%s=%c%d.%d.%d, build_id=%s, build_timestamp=%u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_BOOTLOADER, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+		// load and show BOOTLOADER info
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(binary_struct));
+		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BOOTLOADER, pc);
 
 	/*
 	 * VERSION FIRMWARE
 	 */
-	} else if ((cmd.compare(BOOTLOADER_COMMAND_VERSION_FIRMWARE)) == 0){
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_INFO_FIRMWARE)) == 0){
 
-		char version[4];
-		char build_id[64];
-		uint32_t timestamp;
-		uint32_t size = 0;
-		uint32_t crc = 0;
+		binary_struct bin_tmp;
 
-		// load firmware version
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_VERSION, version, EXTMEM_SIZEOF_FIRMWARE_VERSION);
-
-		// load firmware build id
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_ID, build_id, EXTMEM_SIZEOF_FIRMWARE_BUILD_ID);
-
-		// load firmware build timestamp
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_FIRMWARE_BUILD_TIMESTAMP);
-
-		pc.printf("%s=%c%d.%d.%d, build_id=%s, build_timestamp=%u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_FIRMWARE, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+		// load and show FIRMWARE info
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(binary_struct));
+		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_FIRMWARE, pc);
 
 	/*
 	 * VERSION BACKUP
 	 */
-	} else if ((cmd.compare(BOOTLOADER_COMMAND_VERSION_BACKUP)) == 0){
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_INFO_BACKUP)) == 0){
 
-		char version[4];
-		char build_id[64];
-		uint32_t timestamp;
-		uint32_t size = 0;
-		uint32_t crc = 0;
+		binary_struct bin_tmp;
 
-		// load backup version
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_VERSION, version, EXTMEM_SIZEOF_BACKUP_VERSION);
+		// load and show BACKUP info
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(binary_struct));
+		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BACKUP, pc);
 
-		// load backup build id
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_ID, build_id, EXTMEM_SIZEOF_BACKUP_BUILD_ID);
+	/*
+	 * VERSION BUFFER
+	 */
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_INFO_BUFFER)) == 0){
 
-		// load backup build timestamp
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_TIMESTAMP, &timestamp, EXTMEM_SIZEOF_BACKUP_BUILD_TIMESTAMP);
+		binary_struct bin_tmp;
 
-		pc.printf("%s=%c%d.%d.%d, build_id: %s, build_timestamp: %u, size=%d, crc=0x%08X\n", BOOTLOADER_COMMAND_VERSION_BACKUP, version[0], version[1], version[2], version[3], build_id, timestamp, size, crc);
+		// load and show BUFFER info
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(binary_struct));
+		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BUFFER, pc);
 
 	/*
 	 * TARGET
@@ -1045,6 +1015,15 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 
 	return BOOTLOADER_COMMAND_OK;
   
+}
+
+void show_binary_info(binary_struct *bin, const char* prefix, Serial &serial){
+	serial.printf("%s=ver:\t%c%d.%d.%d\n", prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	serial.printf("%s=size:\t%u\n", prefix, bin->size);
+	serial.printf("%s=crc:\t0x%08X\n", prefix, bin->crc);
+	serial.printf("%s=time:\t%u\n", prefix, bin->timestamp);
+	serial.printf("%s=b_id:\t%s\n", prefix, bin->build_id);
+	serial.printf("%s=name:\t%s\n", prefix, bin->name);
 }
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */

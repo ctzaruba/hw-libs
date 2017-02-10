@@ -8,6 +8,7 @@
 #include "extmem_config.h"
 #include "support_functions.h"
 #include "yodaG2_bootloader_version.h"
+#include "binary_struct.h"
 
 // obecna neinicializovana polozka
 #define BOOTLOADER_UNKNOWN_VALUE						0xFFFFFFFF
@@ -54,22 +55,19 @@
 // default hodnota launched flagu
 #define BOOTLOADER_DEFAULT_LAUNCHED						0
 
-// default version
-#define BOOTLOADER_DEFAULT_BOOTLOADER_VERSION			{'V', 0x00, 0x00, 0x00}
-#define BOOTLOADER_DEFAULT_FIRMWARE_VERSION				{'V', 0x00, 0x00, 0x00}
-#define BOOTLOADER_DEFAULT_BACKUP_VERSION				{'V', 0x00, 0x00, 0x00}
-
-// default build id
-#define BOOTLOADER_DEFAULT_BOOTLOADER_BUILD_ID			0
-#define BOOTLOADER_DEFAULT_FIRMWARE_BUILD_ID			0
-#define BOOTLOADER_DEFAULT_BACKUP_BUILD_ID				0
-
-// default timestamp
-#define BOOTLOADER_DEFAULT_BOOTLOADER_BUILD_TIMESTAMP	0
-#define BOOTLOADER_DEFAULT_FIRMWARE_BUILD_TIMESTAMP		0
-#define BOOTLOADER_DEFAULT_BACKUP_BUILD_TIMESTAMP		0
+// binary defaults
+#define BOOTLOADER_DEFAULT_BIN_VERSION_NAME				'V'
+#define BOOTLOADER_DEFAULT_BIN_VERSION_MAJOR			0
+#define BOOTLOADER_DEFAULT_BIN_VERSION_MINOR			0
+#define BOOTLOADER_DEFAULT_BIN_VERSION_PATCH			0
+#define BOOTLOADER_DEFAULT_BIN_SIZE						0
+#define BOOTLOADER_DEFAULT_BIN_CRC						0
+#define BOOTLOADER_DEFAULT_BIN_TIMESTAMP				0
+#define BOOTLOADER_DEFAULT_BIN_BUILD_ID					'0'
+#define BOOTLOADER_DEFAULT_BIN_NAME						'0'
 
 void set_defaults(ExtMem *extmem);
+bool clear_binary_info(ExtMem *extmem, uint32_t address);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 

@@ -1933,7 +1933,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] offset=%d, cntr=%d\n", print_itf(), bin_offset, bin_block_cntr);
 
 			// Nactu blok binarky z externi flashky
-			_ext_mem->read_data(EXTPART_BINARY, bin_offset, ((BinaryStructTypeDef *)plus_transfer.item.data)->item.data, bin_block_size);
+			_ext_mem->read_data(EXTPART_BUFFER, bin_offset, ((BinaryStructTypeDef *)plus_transfer.item.data)->item.data, bin_block_size);
 
 			// Naplnim hlavicku bin struktury
 			((BinaryStructTypeDef *)plus_transfer.item.data)->item.cntr = bin_block_cntr;

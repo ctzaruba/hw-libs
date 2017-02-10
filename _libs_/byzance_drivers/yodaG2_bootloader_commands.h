@@ -10,6 +10,7 @@
 #include "yodaG2_bootloader_defaults.h"
 #include "memsize.h"
 #include "yodaG2_bootloader_version.h"
+#include "binary_struct.h"
 
 #include <string>
 using namespace std;
@@ -46,13 +47,16 @@ typedef enum
 #define BOOTLOADER_COMMAND_OVERVIEW						(const char*)"overview"
 
 // version of bootloader
-#define BOOTLOADER_COMMAND_VERSION_BOOTLOADER			(const char*)"version_bootloader"
+#define BOOTLOADER_COMMAND_INFO_BOOTLOADER				(const char*)"info_bootloader"
 
 // version of firmware
-#define BOOTLOADER_COMMAND_VERSION_FIRMWARE				(const char*)"version_firmware"
+#define BOOTLOADER_COMMAND_INFO_FIRMWARE				(const char*)"info_firmware"
 
 // version of backup
-#define BOOTLOADER_COMMAND_VERSION_BACKUP				(const char*)"version_backup"
+#define BOOTLOADER_COMMAND_INFO_BACKUP					(const char*)"info_backup"
+
+// version of buffer
+#define BOOTLOADER_COMMAND_INFO_BUFFER					(const char*)"info_buffer"
 
 // restart MCU
 #define BOOTLOADER_COMMAND_RESTART						(const char*)"restart"
@@ -177,7 +181,9 @@ typedef enum
  *
  ****************************************************************/
 
-Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd);
+Bootloader_Command_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd);
+
+void 					show_binary_info(binary_struct *bin, const char* prefix, Serial &serial);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 

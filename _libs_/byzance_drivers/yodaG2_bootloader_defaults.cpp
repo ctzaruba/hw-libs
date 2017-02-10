@@ -8,19 +8,6 @@ void set_defaults(ExtMem *extmem){
 	char buffer[128];
 
 	/*
-	 * VERSION
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, &tmp32, EXTMEM_OFFSET_BOOTLOADER_VERSION);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		char bootloader_version[4];
-		bootloader_version[0]='B';
-		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
-		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
-		bootloader_version[3]=BOOTLOADER_VERSION_PATCH;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_OFFSET_BOOTLOADER_VERSION);
-	}
-
-	/*
 	 * DEVICE ALIAS
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, buffer, EXTMEM_SIZEOF_ALIAS);
@@ -246,61 +233,60 @@ void set_defaults(ExtMem *extmem){
 	}
 
 	/*
-	 * BOOTLOADER VERSION
+	 * CLEAR BINARIES INFO
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		char version[]= BOOTLOADER_DEFAULT_BOOTLOADER_VERSION;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BOOTLOADER);
+	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_FIRMWARE);
+	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BACKUP);
+	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BUFFER);
+
+}
+
+/*
+ * @param address - adress in extmem where binary structure is stored
+ * @return 0 if ok, otherwise error code
+ */
+bool clear_binary_info(ExtMem *extmem, uint32_t address){
+
+	binary_struct bin_tmp;
+	uint32_t i = 0;
+	uint32_t x = 0;
+
+	// load binary struct
+	extmem->read_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(binary_struct));
+	for(i=0; i<sizeof(bin_tmp); i++){
+		// increments x everytime byte of structure equals 0xFF -> uncleared memory
+		if(((uint8_t*)&bin_tmp)[i] == 0xFF)x++;
 	}
 
-	/*
-	 * FIRMWARE VERSION
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_VERSION, &tmp32, EXTMEM_SIZEOF_FIRMWARE_VERSION);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		char version[]= BOOTLOADER_DEFAULT_FIRMWARE_VERSION;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_VERSION, version, EXTMEM_SIZEOF_FIRMWARE_VERSION);
+	// whole structure consists of 0xFF
+	if(sizeof(bin_tmp)==x){
+
+		// set default values
+		bin_tmp.version_name	= BOOTLOADER_DEFAULT_BIN_VERSION_NAME;
+		bin_tmp.version_major	= BOOTLOADER_DEFAULT_BIN_VERSION_MAJOR;
+		bin_tmp.version_minor	= BOOTLOADER_DEFAULT_BIN_VERSION_MINOR;
+		bin_tmp.version_patch	= BOOTLOADER_DEFAULT_BIN_VERSION_PATCH;
+		bin_tmp.size			= BOOTLOADER_DEFAULT_BIN_SIZE;
+		bin_tmp.crc				= BOOTLOADER_DEFAULT_BIN_CRC;
+		bin_tmp.timestamp		= BOOTLOADER_DEFAULT_BIN_TIMESTAMP;
+
+		for(i=0; i<sizeof(bin_tmp.build_id); i++){
+			bin_tmp.build_id[i]	= BOOTLOADER_DEFAULT_BIN_BUILD_ID;
+		}
+		bin_tmp.build_id[sizeof(bin_tmp.build_id)-1]	= 0x00; // termination zero
+
+		for(i=0; i<sizeof(bin_tmp.name); i++){
+			bin_tmp.name[i]		= BOOTLOADER_DEFAULT_BIN_NAME;
+		}
+		bin_tmp.name[sizeof(bin_tmp.name)-1]	= 0x00; // termination zero
+
+		// save binary struct
+		extmem->write_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(binary_struct));
+
 	}
 
-	/*
-	 * BACKUP VERSION
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_VERSION, &tmp32, EXTMEM_SIZEOF_BACKUP_VERSION);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		char version[]= BOOTLOADER_DEFAULT_BACKUP_VERSION;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_VERSION, version, EXTMEM_SIZEOF_BACKUP_VERSION);
-	}
-
-	// build id
-
-	/*
-	 * BOOTLOADER BUILD TIMESTAMP
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		tmp32 = BOOTLOADER_DEFAULT_BOOTLOADER_BUILD_TIMESTAMP;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_BUILD_TIMESTAMP, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_BUILD_TIMESTAMP);
-	}
-
-	/*
-	 * FIRMWARE BUILD TIMESTAMP
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_TIMESTAMP, &tmp32, EXTMEM_SIZEOF_FIRMWARE_BUILD_TIMESTAMP);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		tmp32 = BOOTLOADER_DEFAULT_FIRMWARE_BUILD_TIMESTAMP;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_BUILD_TIMESTAMP, &tmp32, EXTMEM_SIZEOF_FIRMWARE_BUILD_TIMESTAMP);
-	}
-
-	/*
-	 * BACKUP BUILD TIMESTAMP
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_TIMESTAMP, &tmp32, EXTMEM_SIZEOF_BACKUP_BUILD_TIMESTAMP);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		tmp32 = BOOTLOADER_DEFAULT_BACKUP_BUILD_TIMESTAMP;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_BUILD_TIMESTAMP, &tmp32, EXTMEM_SIZEOF_BACKUP_BUILD_TIMESTAMP);
-	}
-
+	return 0;
 }
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
