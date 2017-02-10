@@ -253,9 +253,13 @@ int main() {
 	}
 
 	// todo: detekce zmen ostatnich polozek
+	// todo: napsat funkci, ktera porovna 2 struktury tak, ze si je pretypuje obe na pole a projede prvek po prvku
 
 	if(settings_changed){
-		pc.printf("* BOOTLOADER HAS CHANGED\n");
+		pc.printf("* Bootloader has changed\n");
+		pc.printf("* PREVIOUS:\n");
+
+		pc.printf("* CURRENT:\n");
 		// TODO: print struktury
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(binary_struct));
 
@@ -298,6 +302,21 @@ int main() {
 
 		} else {
 			pc.printf("OK\n");
+		}
+	}
+
+	/*
+	 * PREVIOUS LAUNCH CHECK
+	 */
+	tmp32 = 0;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+	if(bootloader_report){
+		pc.printf("* Configured: \t");
+
+		if(tmp32){
+			pc.printf("TRUE\n");
+		} else {
+			pc.printf("FALSE\n");
 		}
 	}
 

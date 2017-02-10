@@ -2,7 +2,7 @@
 
 #include "yodaG2_bootloader_commands.h"
              
-Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd){
+boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd){
 
 	uint32_t tmp32;
 	uint32_t i = 0;
@@ -109,6 +109,14 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE, MEMSIZE_FIRMWARE);
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_BUFFER, MEMSIZE_BUFFER);
 
+		mqtt_struct tmp_mqtt;
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+		show_mqtt_connection(&tmp_mqtt, "normal_mqtt", pc);
+
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+		show_mqtt_connection(&tmp_mqtt, "backup_mqtt", pc);
+
+		/*
 		// normal connection
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME, buffer);
@@ -128,6 +136,7 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME, buffer);
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD, buffer);
+		*/
 
 		// wifi
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &buffer, EXTMEM_SIZEOF_WIFI_SSID);
@@ -303,14 +312,13 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(BOOTLOADER_COMMAND_FORMAT_EXTMEM) == 0){
 
-		pc.printf("formatting %d sectors", SPIFLASH_SECTORS);
-
 		for(i=0; i<SPIFLASH_SECTORS; i++){
 			extmem->erase_sectors(i, 1);
-			pc.printf(".");
+			// during 0th iteration shows sector 1 etc.
+			pc.printf("%s=%03d/%03d\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM, i+1, SPIFLASH_SECTORS);
 		}
 
-		pc.printf("\ndone!\n");
+		pc.printf("%s=done\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
 
 		set_defaults(extmem);
 
@@ -353,6 +361,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME), BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME) == 0){
 
+		mqtt_struct tmp_mqtt;
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME);
 
 		// dostatecna delka pro set
@@ -362,8 +372,12 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME)) == '='){
 
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-				pc.printf("%s\n", arg.c_str());
+
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+				strcpy(tmp_mqtt.hostname, (char*)arg.c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+
+				pc.printf("%s\n", tmp_mqtt.hostname);
 
 			} else {
 				pc.printf("error\n");
@@ -372,8 +386,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-			pc.printf("%s\n", buffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+			pc.printf("%s\n", tmp_mqtt.hostname);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -385,6 +399,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PORT), BOOTLOADER_COMMAND_NORMAL_MQTT_PORT) == 0){
 
+		mqtt_struct tmp_mqtt;
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_NORMAL_MQTT_PORT);
 
 		// dostatecna delka pro set
@@ -395,8 +411,11 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PORT)+1);
 				tmp32 = atoi(arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
-				pc.printf("%d\n", tmp32);
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+				tmp_mqtt.port=tmp32;
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+				pc.printf("%d\n", tmp_mqtt.port);
 
 			} else {
 				pc.printf("error\n");
@@ -405,8 +424,9 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PORT)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
-			pc.printf("%d\n", tmp32);
+			//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+			pc.printf("%d\n", tmp_mqtt.port);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -418,6 +438,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME), BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME) == 0){
 
+		mqtt_struct tmp_mqtt;
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME);
 
 		// dostatecna delka pro set
@@ -427,8 +449,13 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME)) == '='){
 
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
-				pc.printf("%s\n", arg.c_str());
+
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+				strcpy(tmp_mqtt.username, (char*)arg.c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
+				pc.printf("%s\n", tmp_mqtt.username);
 
 			} else {
 				pc.printf("error\n");
@@ -437,8 +464,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
-			pc.printf("%s\n", buffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+			pc.printf("%s\n", tmp_mqtt.username);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -450,6 +477,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD), BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD) == 0){
 
+		mqtt_struct tmp_mqtt;
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD);
 
 		// dostatecna delka pro set
@@ -459,8 +488,13 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD)) == '='){
 
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
-				pc.printf("%s\n", arg.c_str());
+
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+				strcpy(tmp_mqtt.password, (char*)arg.c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
+				pc.printf("%s\n", tmp_mqtt.password);
 
 			} else {
 				pc.printf("error\n");
@@ -469,8 +503,12 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
-			pc.printf("%s\n", buffer);
+			//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
+
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+			pc.printf("%s\n", tmp_mqtt.password);
+
+			//pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -482,6 +520,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME), BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME) == 0){
 
+		mqtt_struct tmp_mqtt;
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME);
 
 		// dostatecna delka pro set
@@ -491,8 +531,13 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME)) == '='){
 
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
-				pc.printf("%s\n", arg.c_str());
+
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+				strcpy(tmp_mqtt.hostname, (char*)arg.c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
+				pc.printf("%s\n", tmp_mqtt.hostname);
 
 			} else {
 				pc.printf("error\n");
@@ -501,8 +546,11 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
-			pc.printf("%s\n", buffer);
+			//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
+			//pc.printf("%s\n", buffer);¨
+
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+			pc.printf("%s\n", tmp_mqtt.hostname);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -514,6 +562,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PORT), BOOTLOADER_COMMAND_BACKUP_MQTT_PORT) == 0){
 
+		mqtt_struct tmp_mqtt;
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_BACKUP_MQTT_PORT);
 
 		// dostatecna delka pro set
@@ -524,7 +574,12 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PORT)+1);
 				tmp32 = atoi(arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+				tmp_mqtt.port=tmp32;
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+
 				pc.printf("%d\n", tmp32);
 
 			} else {
@@ -534,8 +589,11 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PORT)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
-			pc.printf("%d\n", tmp32);
+			//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+			//pc.printf("%d\n", tmp32);
+
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+			pc.printf("%d\n", tmp_mqtt.port);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -547,6 +605,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME), BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME) == 0){
 
+		mqtt_struct tmp_mqtt;
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME);
 
 		// dostatecna delka pro set
@@ -556,8 +616,13 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME)) == '='){
 
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
-				pc.printf("%s\n", arg.c_str());
+
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+				strcpy(tmp_mqtt.username, (char*)arg.c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
+				pc.printf("%s\n", tmp_mqtt.username);
 
 			} else {
 				pc.printf("error\n");
@@ -566,8 +631,11 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
-			pc.printf("%s\n", buffer);
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+			pc.printf("%s\n", tmp_mqtt.username);
+
+			//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
+			//pc.printf("%s\n", buffer);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -579,6 +647,8 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD), BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD) == 0){
 
+		mqtt_struct tmp_mqtt;
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD);
 
 		// dostatecna delka pro set
@@ -588,8 +658,13 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD)) == '='){
 
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
-				pc.printf("%s\n", arg.c_str());
+
+				extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+				strcpy(tmp_mqtt.password, (char*)arg.c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
+				pc.printf("%s\n", tmp_mqtt.password);
 
 			} else {
 				pc.printf("error\n");
@@ -598,8 +673,11 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
-			pc.printf("%s\n", buffer);
+			//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, &buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
+			//pc.printf("%s\n", buffer);
+
+			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+			pc.printf("%s\n", tmp_mqtt.password);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -1036,6 +1114,13 @@ void show_binary_info(binary_struct *bin, const char* prefix, Serial &serial){
 	serial.printf("%s=time:\t%u\n", prefix, bin->timestamp);
 	serial.printf("%s=b_id:\t%s\n", prefix, bin->build_id);
 	serial.printf("%s=name:\t%s\n", prefix, bin->name);
+}
+
+void show_mqtt_connection(mqtt_struct *mqtt, const char* prefix, Serial &serial){
+	serial.printf("%s=host:\t%s\n", prefix, mqtt->hostname);
+	serial.printf("%s=port:\t%d\n", prefix, mqtt->port);
+	serial.printf("%s=user:\t%s\n", prefix, mqtt->username);
+	serial.printf("%s=pass:\t%s\n", prefix, mqtt->password);
 }
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */

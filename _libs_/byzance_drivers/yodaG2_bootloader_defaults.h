@@ -9,6 +9,7 @@
 #include "support_functions.h"
 #include "yodaG2_bootloader_version.h"
 #include "binary_struct.h"
+#include "mqtt_struct.h"
 
 // obecna neinicializovana polozka
 #define BOOTLOADER_UNKNOWN_VALUE						0xFFFFFFFF
@@ -68,6 +69,7 @@
 
 void set_defaults(ExtMem *extmem);
 bool clear_binary_info(ExtMem *extmem, uint32_t address);
+bool clear_mqtt_info(ExtMem *extmem, uint32_t address);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 

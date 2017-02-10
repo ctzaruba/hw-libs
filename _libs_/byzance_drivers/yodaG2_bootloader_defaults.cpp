@@ -17,6 +17,7 @@ void set_defaults(ExtMem *extmem){
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, buffer, EXTMEM_SIZEOF_ALIAS);
 	}
 
+#ifdef NECHCI_TOTO
 	/*
 	 * DEVICE NORMAL HOSTNAME
 	 */
@@ -88,6 +89,7 @@ void set_defaults(ExtMem *extmem){
 		strcpy(buffer, BOOTLOADER_DEFAULT_MQTT_PASSWORD);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
 	}
+#endif
 
 	/*
 	 * WIFI SSID
@@ -240,6 +242,12 @@ void set_defaults(ExtMem *extmem){
 	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BACKUP);
 	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BUFFER);
 
+	/*
+	 * CLEAR MQTT configuration
+	 */
+	clear_mqtt_info(extmem, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL);
+	clear_mqtt_info(extmem, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP);
+
 }
 
 /*
@@ -283,6 +291,36 @@ bool clear_binary_info(ExtMem *extmem, uint32_t address){
 
 		// save binary struct
 		extmem->write_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(binary_struct));
+
+	}
+
+	return 0;
+}
+
+bool clear_mqtt_info(ExtMem *extmem, uint32_t address){
+
+	mqtt_struct tmp_mqtt;
+	uint32_t i = 0;
+	uint32_t x = 0;
+
+	// load binary struct
+	extmem->read_data(EXTPART_CONFIG, address, &tmp_mqtt, sizeof(mqtt_struct));
+	for(i=0; i<sizeof(tmp_mqtt); i++){
+		// increments x everytime byte of structure equals 0xFF -> uncleared memory
+		if(((uint8_t*)&tmp_mqtt)[i] == 0xFF)x++;
+	}
+
+	// whole structure consists of 0xFF
+	if(sizeof(tmp_mqtt)==x){
+
+		// set default values
+		strcpy(tmp_mqtt.hostname, BOOTLOADER_DEFAULT_MQTT_HOSTNAME);
+		tmp_mqtt.port			= BOOTLOADER_DEFAULT_MQTT_PORT;
+		strcpy(tmp_mqtt.username, BOOTLOADER_DEFAULT_MQTT_USERNAME);
+		strcpy(tmp_mqtt.password, BOOTLOADER_DEFAULT_MQTT_PASSWORD);
+
+		// save mqtt struct
+		extmem->write_data(EXTPART_CONFIG, address, &tmp_mqtt, sizeof(mqtt_struct));
 
 	}
 

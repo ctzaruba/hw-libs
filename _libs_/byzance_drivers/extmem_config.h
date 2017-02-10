@@ -20,19 +20,10 @@ typedef enum
  * SIZE macros
  */
 #define SIZEOF_INTEGER			4
-
 #define SIZEOF_WIFI_SSID		32
 #define SIZEOF_WIFI_PASSWORD	64
-
 #define SIZEOF_MAC				32
-
-#define SIZEOF_MQTT_USERNAME	64
-#define SIZEOF_MQTT_PASSWORD	64
-#define SIZEOF_MQTT_HOSTNAME	128
-
 #define SIZEOF_ALIAS			64
-
-#define SIZEOF_BINARY_STRUCT	144
 
 /***************************************************************
  ***************************************************************
@@ -75,18 +66,6 @@ typedef enum
  */
 #define EXTMEM_OFFSET_MQTT_DEBUG_LEVEL		(uint32_t)16
 #define EXTMEM_SIZEOF_MQTT_DEBUG_LEVEL		(uint32_t)SIZEOF_INTEGER
-
-/*
- * WIFI SSID length
- */
-#define EXTMEM_OFFSET_WIFI_SSID_LENGTH		(uint32_t)20
-#define EXTMEM_SIZEOF_WIFI_SSID_LENGTH		(uint32_t)SIZEOF_INTEGER
-
-/*
- * WIFI PASSWORD length
- */
-#define EXTMEM_OFFSET_WIFI_PASSWORD_LENGTH	(uint32_t)24
-#define EXTMEM_SIZEOF_WIFI_PASSWORD_LENGTH	(uint32_t)SIZEOF_INTEGER
 
 /*
  * Offset a velikost (v bytech) promenne co udrzuje bootloader_report
@@ -135,6 +114,20 @@ typedef enum
 
 /***************************************************************
  ***************************************************************
+ * 						MQTT
+ ***************************************************************
+ **************************************************************/
+
+#define EXTMEM_OFFSET_STRUCT_MQTT_NORMAL		(uint32_t)512
+
+// 60 bytes reserved for future use
+
+#define EXTMEM_OFFSET_STRUCT_MQTT_BACKUP		(uint32_t)768
+
+// 60 bytes reserved for future use
+
+/***************************************************************
+ ***************************************************************
  * 						BINARIES
  ***************************************************************
  **************************************************************/
@@ -157,124 +150,44 @@ typedef enum
 
 /***************************************************************
  ***************************************************************
- * 						MQTT
- ***************************************************************
- **************************************************************/
-                                                                                                                           
-/*
-Offset a velikost proměnné (v bytech) portu MQTT serveru
-*/ 
-#define EXTMEM_OFFSET_NORMAL_MQTT_PORT        (uint32_t)256
-#define EXTMEM_SIZEOF_NORMAL_MQTT_PORT        (uint32_t)SIZEOF_INTEGER
-                                                           
-/*
-Offset a velikost proměnné (v bytech) portu MQTT serveru
-*/ 
-#define EXTMEM_OFFSET_BACKUP_MQTT_PORT        (uint32_t)260
-#define EXTMEM_SIZEOF_BACKUP_MQTT_PORT        (uint32_t)SIZEOF_INTEGER
-
-/***************************************************************
- ***************************************************************
  * 						WIFI
  ***************************************************************
  **************************************************************/
 /*
 MAC adresa wifi čipu
 */
-#define EXTMEM_OFFSET_WIFI_MAC               (uint32_t)264
-#define EXTMEM_SIZEOF_WIFI_MAC               (uint32_t)32
+#define EXTMEM_OFFSET_WIFI_MAC				(uint32_t)264
+#define EXTMEM_SIZEOF_WIFI_MAC				(uint32_t)32
 
 /*
 Verze firmware wifi čipu
 */
-#define EXTMEM_OFFSET_WIFI_FIRMWARE           (uint32_t)296
-#define EXTMEM_SIZEOF_WIFI_FIRMWARE           (uint32_t)SIZEOF_INTEGER
+#define EXTMEM_OFFSET_WIFI_FIRMWARE			(uint32_t)296
+#define EXTMEM_SIZEOF_WIFI_FIRMWARE			(uint32_t)SIZEOF_INTEGER
 
 /*
 ID wifi čipu
 */
-#define EXTMEM_OFFSET_WIFI_ESPID              (uint32_t)300
-#define EXTMEM_SIZEOF_WIFI_ESPID              (uint32_t)SIZEOF_INTEGER
+#define EXTMEM_OFFSET_WIFI_ESPID			(uint32_t)300
+#define EXTMEM_SIZEOF_WIFI_ESPID			(uint32_t)SIZEOF_INTEGER
 
 /*
 ID wifi FLASH čipu
 */
-#define EXTMEM_OFFSET_WIFI_FLASHID            (uint32_t)304
-#define EXTMEM_SIZEOF_WIFI_FLASHID            (uint32_t)SIZEOF_INTEGER
+#define EXTMEM_OFFSET_WIFI_FLASHID			(uint32_t)304
+#define EXTMEM_SIZEOF_WIFI_FLASHID			(uint32_t)SIZEOF_INTEGER
 
 /*
 Velikost wifi flash čipu
 */
-#define EXTMEM_OFFSET_WIFI_FLASHSIZE          (uint32_t)308
-#define EXTMEM_SIZEOF_WIFI_FLASHSIZE          (uint32_t)SIZEOF_INTEGER
+#define EXTMEM_OFFSET_WIFI_FLASHSIZE		(uint32_t)308
+#define EXTMEM_SIZEOF_WIFI_FLASHSIZE		(uint32_t)SIZEOF_INTEGER
 
 /*
 Rychlost wifi flash čipu
 */
-#define EXTMEM_OFFSET_WIFI_FLASHSPEED         (uint32_t)312
-#define EXTMEM_SIZEOF_WIFI_FLASHSPEED         (uint32_t)SIZEOF_INTEGER
-
-/*
- *
- *
- *
- * mezi adresou 312+4 a adresou 512 budou volne byty pro budouci vyuziti
- *
- *
- *
- */
-
-/*
- * Offset a velikost (v bytech) uzivatelskeho jmena pro normalni MQTT broker
- *
- */
-#define EXTMEM_OFFSET_NORMAL_MQTT_USERNAME	(uint32_t)514
-#define EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME	(uint32_t)64
-
-/*
- * Offset a velikost (v bytech) hesla pro normalni MQTT broker
- *
- */
-#define EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD	(uint32_t)578
-#define EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD	(uint32_t)64
-
-/*
- * Offset a velikost (v bytech) uzivatelskeho jmena pro zalozni MQTT broker
- *
- */
-#define EXTMEM_OFFSET_BACKUP_MQTT_USERNAME	(uint32_t)642
-#define EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME	(uint32_t)64
-
-/*
- * Offset a velikost (v bytech) hesla pro zalozni MQTT broker
- *
- */
-#define EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD	(uint32_t)706
-#define EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD	(uint32_t)64
-
-/*
- * Offset a velikost (v bytech) uzivatelskeho jmena pro zalozni MQTT broker
- *
- */
-#define EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME	(uint32_t)770
-#define EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME	(uint32_t)128
-
-/*
- * Offset a velikost (v bytech) hesla pro zalozni MQTT broker
- *
- */
-#define EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME	(uint32_t)898
-#define EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME	(uint32_t)128
-
-/*
- *
- *
- *
- * mezi adresou 898+128 a adresou 2048 budou volne byty pro budouci vyuziti
- *
- *
- *
- */
+#define EXTMEM_OFFSET_WIFI_FLASHSPEED		(uint32_t)312
+#define EXTMEM_SIZEOF_WIFI_FLASHSPEED		(uint32_t)SIZEOF_INTEGER
 
 /*
 WIFI SSID
