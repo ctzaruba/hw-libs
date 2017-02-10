@@ -1017,13 +1017,13 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
   
 }
 
-void show_binary_info(binary_struct *bin, const char* bin_type, Serial &serial){
-	serial.printf("%s=version:%c%d.%d.%d\n", bin_type, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
-	serial.printf("%s=size:%u\n", bin_type, bin->size);
-	serial.printf("%s=crc:0x%08X\n", bin_type, bin->crc);
-	serial.printf("%s=timestamp:%u\n", bin_type, bin->timestamp);
-	serial.printf("%s=build_id:%s\n", bin_type, bin->build_id);
-	serial.printf("%s=name:%s\n", bin_type, bin->name);
+void show_binary_info(binary_struct *bin, const char* prefix, Serial &serial){
+	serial.printf("%s=ver:\t%c%d.%d.%d\n", prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	serial.printf("%s=size:\t%u\n", prefix, bin->size);
+	serial.printf("%s=crc:\t0x%08X\n", prefix, bin->crc);
+	serial.printf("%s=time:\t%u\n", prefix, bin->timestamp);
+	serial.printf("%s=b_id:\t%s\n", prefix, bin->build_id);
+	serial.printf("%s=name:\t%s\n", prefix, bin->name);
 }
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */

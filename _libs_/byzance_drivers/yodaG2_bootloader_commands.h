@@ -183,7 +183,7 @@ typedef enum
 
 Bootloader_Command_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd);
 
-void 					show_binary_info(binary_struct *bin, const char* bin_type, Serial &serial);
+void 					show_binary_info(binary_struct *bin, const char* prefix, Serial &serial);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 
