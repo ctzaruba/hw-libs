@@ -1985,10 +1985,10 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			bin_state = BIN_STATE_NONE;
 			plus_state = PLUS_STATE_READY;
 
-			for (int var = 0; var < 10; var++) {
+			for (int var = 0; var < 8; var++) {
 				PROT_PLUS_BIN_TRACE("[PLUS] zakoncuju %d: \n", var);
 				bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
-				Thread::wait(250);
+				Thread::wait(10);
 			}
 
 		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
