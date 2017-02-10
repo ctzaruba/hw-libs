@@ -153,19 +153,17 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		pos=buffer.find(":");
 		if (pos!=std::string::npos){
 
-			const char *hostname;
-			uint32_t port;
+			mqtt_struct tmp_mqtt;
 
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
 			// všechno před dvojtečkou je hostname
-			hostname	= buffer.substr(0, pos).c_str();
+			strcpy(tmp_mqtt.hostname, buffer.substr(0, pos).c_str());
 			// všechno za dvojtečkou je port
-			port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
-
 			// Stack Overflow: Any time you think about atoi, use strtol instead
-			TOPIC_SETTINGS_INFO("settings: normal hostname:port = %s:%u\n", hostname, port);
+			tmp_mqtt.port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
+			_extmem->write_data(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
 
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &port, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
+			TOPIC_SETTINGS_INFO("settings: normal_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
 			json_object_outcomming["value"] = picojson::value(buffer);
 
@@ -192,19 +190,18 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		std::size_t pos;
 		pos=buffer.find(":");
 		if (pos!=std::string::npos){
-			const char *hostname;
-			uint32_t port;
 
+			mqtt_struct tmp_mqtt;
+
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
 			// všechno před dvojtečkou je hostname
-			hostname	= buffer.substr(0, pos).c_str();
+			strcpy(tmp_mqtt.hostname, buffer.substr(0, pos).c_str());
 			// všechno za dvojtečkou je port
-			port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
-
 			// Stack Overflow: Any time you think about atoi, use strtol instead
-			TOPIC_SETTINGS_INFO("settings: backup hostname:port = %s:%u\n", hostname, port);
+			tmp_mqtt.port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
+			_extmem->write_data(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
 
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, (char*)hostname, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &port, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+			TOPIC_SETTINGS_INFO("settings: backup_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
 			json_object_outcomming["value"] = picojson::value(buffer);
 

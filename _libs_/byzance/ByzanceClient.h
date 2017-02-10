@@ -32,6 +32,7 @@
 #include "MqttBuffer.h"
 #include "picojson.h"
 #include "ESP8266.h"
+#include "mqtt_struct.h"
 
 #ifndef CLIENT_DEBUGGING_LEVEL
 #define CLIENT_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

@@ -290,19 +290,17 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
 
+		mqtt_struct tmp_mqtt;
+
 		TOPIC_INFO_TRACE("info: yoda is requesting normal_mqtt_connection\n");
 
-		char hostname[EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME];
-		int port;
-
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, hostname, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &port, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
 
 		string buffer;
 		char port_char[10];
-		sprintf(port_char, "%d", port);
+		sprintf(port_char, "%d", tmp_mqtt.port);
 
-		buffer+=hostname;
+		buffer+=tmp_mqtt.hostname;
 		buffer+=":";
 		buffer+=port_char;
 
@@ -318,19 +316,17 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
 
+		mqtt_struct tmp_mqtt;
+
 		TOPIC_INFO_TRACE("info: yoda is requesting backup_mqtt_connection\n");
 
-		char hostname[EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME];
-		int port;
-
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, hostname, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &port, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
 
 		string buffer;
 		char port_char[10];
-		sprintf(port_char, "%d", port);
+		sprintf(port_char, "%d", tmp_mqtt.port);
 
-		buffer+=hostname;
+		buffer+=tmp_mqtt.hostname;
 		buffer+=":";
 		buffer+=port_char;
 

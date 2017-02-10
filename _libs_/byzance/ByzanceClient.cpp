@@ -85,26 +85,19 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	_client_subscribed = false;
 
 	/*
-	 * Broker informations
+	 * Load broker informations
 	 */
-	static char	mqtt_hostname[EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME];
-	static int	mqtt_port;
-	static char mqtt_username[EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME];
-	static char mqtt_password[EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD];
-
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, mqtt_hostname, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &mqtt_port, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, mqtt_username, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, mqtt_password, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
+	static mqtt_struct tmp_mqtt;
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
 
 	/*
 	 * TODO: bylo by super informace zvalidovat
 	 */
 
-	ByzanceClient::_broker_hostname	= mqtt_hostname;
-	ByzanceClient::_broker_port		= mqtt_port;
-	ByzanceClient::_broker_username	= mqtt_username;
-	ByzanceClient::_broker_password	= mqtt_password;
+	ByzanceClient::_broker_hostname	= tmp_mqtt.hostname;
+	ByzanceClient::_broker_port		= tmp_mqtt.port;
+	ByzanceClient::_broker_username	= tmp_mqtt.username;
+	ByzanceClient::_broker_password	= tmp_mqtt.password;
 
 	CLIENT_INFO("client: mqtt host = %s\n", ByzanceClient::_broker_hostname);
 	CLIENT_INFO("client: mqtt port = %d\n", ByzanceClient::_broker_port);

@@ -13,6 +13,7 @@
 #include "ESP8266.h"
 #include "ByzanceClient.h"
 #include "binary_struct.h"
+#include "mqtt_struct.h"
 
 #ifndef SERVER_DEBUGGING_LEVEL
 #define SERVER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

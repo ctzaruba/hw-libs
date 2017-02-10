@@ -12,6 +12,7 @@
 #include "picojson.h"
 #include "error_codes.h"
 #include <stdlib.h> /* strtol */
+#include "mqtt_struct.h"
 
 #ifndef TOPIC_SETTINGS_DEBUGGING_LEVEL
 #define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
