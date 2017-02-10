@@ -367,7 +367,7 @@ void ByzanceClient::thread_connection() {
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
-				rc = ByzanceClient::_client->yield(20);
+				rc = ByzanceClient::_client->yield(30);
 				if(rc){
 					CLIENT_INFO("client: >>>>>>>>>  YIELD vratil rc = %d\n", rc);
 				}
