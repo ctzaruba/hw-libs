@@ -176,7 +176,7 @@ class ProtocolBase {
 		// Konstruktor tridy
 		ProtocolBase(ItfEnum_TypeDef my_itf){
 			_my_itf 											= my_itf;
-			_transaction_struct									= new TransactionStructTypeDef;
+			_transaction_struct									= new TransactionStruct();
 			_transaction_struct->pckt_buff_working				= &_transaction_struct->pckt_buff_array[0];
 			_transaction_struct->wait_for_ack					= false;
 			_transaction_struct->state 							= BASE_STATE_READY;
@@ -336,15 +336,17 @@ class ProtocolBase {
 					uint32_t t1 = _transaction_struct->rx_data[0].time;
 					uint32_t t2 = _transaction_struct->rx_data[1].time;
 
+					PROT_BASE_DEBUG("[BASE][%s][RX][*] Oba rx_data[0/1] plne, vyzvednu ten starsi (%6d, %6d).\n", print_itf(), t1, t2);
+
 					// Cas t1 je starsi, vracim t1.
 					if (t1 < t2){
 						*buff = &_transaction_struct->rx_data[0];
-						PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[0]);
-						PROT_BASE_DEBUG("[BASE][%s][RX] get_rx_data=0 (A)\n", print_itf());
+						//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[0]);
+						PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data=0 (__A__)\n", print_itf());
 					}else{
 						*buff = &_transaction_struct->rx_data[1];
-						PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[1]);
-						PROT_BASE_DEBUG("[BASE][%s][RX] get_rx_data=1 (B)\n", print_itf());
+						//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[1]);
+						PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data=1 (__B__)\n", print_itf());
 					}
 					_base_mutex.unlock();
 					return 0;
@@ -354,8 +356,8 @@ class ProtocolBase {
 				for(uint8_t i = 0; i < 2; i++){
 					if(_transaction_struct->rx_data[i].picked_up == PICKED_UP_STATES_DATA_PREPARED){
 						*buff = &_transaction_struct->rx_data[i];
-						PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[i]);
-						PROT_BASE_DEBUG("[BASE][%s][RX] get_rx_data=%d (C)\n", print_itf(), i);
+						//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[i]);
+						PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data = __%d__ (__C__)\n", print_itf(), i);
 						_base_mutex.unlock();
 						return 0;
 					}
@@ -593,7 +595,7 @@ class ProtocolBase {
 		 * Vycisti aktualni pracovni buffer na prijata data (buffer s cistymi daty vyseparovanymi z pcktu), oznaci ho za prazdny.
 		 */
 		void clear_rx_data_buff_work(void){
-			PROT_BASE_TRACE("[BASE][%s] clear_rx_data_buff_work (%d->0)\n", print_itf(), _transaction_struct->rx_data_work->data_buff_filled);
+			PROT_BASE_TRACE("[BASE][%s][RX][*] clear_rx_data_buff_work (%d->0), active = __%d__\n", print_itf(), _transaction_struct->rx_data_work->data_buff_filled, get_rx_data_buff_activ());
 
 			if(_base_mutex.lock(50) == osOK){
 				_transaction_struct->rx_data_work->data_buff_filled = 0;
@@ -797,16 +799,18 @@ class ProtocolBase {
 						_transaction_struct->state = BASE_STATE_BUSY_RX;	// Nastavim si status.
 						PROT_BASE_DEBUG("[BASE][%s] >>> BUSY Rx 3\n", print_itf());
 
-						//wait_ms(5);
-						// Zde makam uz s prohozenym bufferem a ten by mel byt prazdny (jiz vyzvednuty), kontrola.
+						// Zde makam uz s prohozenym bufferem (data jedne transakce) a ten by mel byt prazdny (jiz vyzvednuty), kontrola.
+						// Prehozeni bufferu se deje po dokonceni prijmu posledni transakce.
 						if (_transaction_struct->rx_data_work->picked_up == PICKED_UP_STATES_DATA_PREPARED){
 							PROT_BASE_ERROR("[BASE][%s][RX] Working buffer overflow.\n", print_itf());
+							PROT_BASE_ERROR("[BASE][%s] Toto je kriticka chyba, ktera nesmi nastat.\n\n", print_itf());
 							if(base_callback_overflow){
 								base_callback_overflow.call();
 							}
 						}
 
-						// Procistim si buffer pred pristim pouzitim - buffer s cistymi daty vyseparovanymi z pcktu.
+						// Procistim si buffer pred pristim pouzitim - buffer s cistymi daty vyseparovanymi z pcktu (data jedne transakce).
+						// Pokud minula data nebyla vyzvednuta, zavola se callback vyse a stara data se zahodi.
 						clear_rx_data_buff_work();
 
 						// Novy stav prijimaciho bufferu - buffer jsem zacal pouzivat, nesahat na neho z vnejsku.
@@ -881,11 +885,11 @@ class ProtocolBase {
 					if(last_pckt){
 						PROT_BASE_DEBUG("[BASE][%s][RX] Koncim transakci - rx_finished_callback.\n", print_itf());
 
-						// Doplnim o ukoncujici informace.
+						// Doplnim o ukoncujici informace do bufferu cistych dat (je v nem jedna cela transakce).
 						_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_DATA_PREPARED;	// Nova data pripravena k vyzvednuti.
 						_transaction_struct->rx_data_work->time = _bus->template get_timeout()->read_ms();
 
-						switch_rx_data_buff();								// Prohodim buffery, pristi prijem je do druheho bufferu.
+						switch_rx_data_buff();								// Prohodim buffery cistych dat, pristi prijem je do druheho bufferu.
 						_transaction_struct->state = BASE_STATE_READY;		// Prechazim do klidoveho stavu.
 						_transaction_struct->rx_last_data_pckt_num	= -1;	// Reinit na vychozi hodnotu.
 						PROT_BASE_DEBUG("[BASE][%s] >>> Ready 4\n", print_itf());

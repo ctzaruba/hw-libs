@@ -176,15 +176,18 @@ void Byzance::_callback_tx_finished(const message_struct * msg){
 
 void Byzance::_callback_overflow(uint8_t type){
 	BYZANCE_DEVICE_ERROR((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
-	switch (type) {
-		case OVERFLOW_ERR_PLUS_LVL:
-			BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
-			break;
-		case OVERFLOW_ERR_MSG_LVL:
-			BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_MSG_LVL\n");
-			break;
-		default:
-			break;
+	while(true){
+		switch (type) {
+			case OVERFLOW_ERR_PLUS_LVL:
+				BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
+				break;
+			case OVERFLOW_ERR_MSG_LVL:
+				BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_MSG_LVL\n");
+				break;
+			default:
+				break;
+		}
+		Thread:: wait(200);
 	}
 }
 

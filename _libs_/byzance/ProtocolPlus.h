@@ -505,6 +505,8 @@ protected:
     uint8_t 						bin_dev_buffer_temp[PROT_BASE_RX_MAX_LENGTH + 10];
 
 
+    bool zamknuto = false;
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	ExtMem 					* _ext_mem = NULL;
 #elif defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
@@ -2001,10 +2003,10 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			//if(bin_block_cntr == 1){
 				PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] PRVNI BALICEK ZA MNOU. BUDU CHTIT DAT TEDKA PAUZU\n", print_itf());
 
-				for (int var = 0; var < 6; var++) {
+				for (int var = 0; var < 8; var++) {
 					PROT_PLUS_BIN_TRACE("[PLUS] %d: \n", var);
 					bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
-					Thread::wait(250);
+					Thread::wait(10);
 				}
 
 				PROT_PLUS_BIN_TRACE("[PLUS] cekani dokonceno\n");
@@ -2047,7 +2049,9 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		}
 
 
+		uint8_t pole[800];
 
+		memcpy(pole, ((BinaryStructTypeDef *)rx_data->item.data)->all, 600);
 
 		// ========================== vlozeny kod - start  ==========================
 		_wd->service();							// Feed the dog.
@@ -2056,6 +2060,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		uint32_t block_cnt = bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len);
 
 		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] parts_cntr=%d, block_cnt=%d\n\n\n", print_itf(), parts_cntr, block_cnt);
+		//zamknuto = false;
 		//return;
 		// ========================== vlozeny kod - konec  ==========================
 
