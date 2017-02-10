@@ -454,7 +454,7 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::readPacket(Timer& tim
 {
 	int read = 0;
 
-	PAHO_TRACE("paho: zacatek readPacket\n");
+	PAHO_TRACE("paho: zacatek readPacket, timeout = %d\n", timer.left_ms());
 
     int rc = FAILURE;
     MQTTHeader header = {0};
@@ -490,18 +490,20 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::readPacket(Timer& tim
 	// když vyprší timeout na čtení, vyskočím na konec s chybou
 	while(rem_len){
 		read = ipstack.read(readbuf + len, rem_len, timer.left_ms());
-		PAHO_TRACE("1paho: readPacket: timeout = %d, rem_len = %d, read = %d, len = %d\n", timer.left_ms(), rem_len, read, len);
+		PAHO_TRACE("paho: readPacket pred: timeout = %d, rem_len = %d, read = %d, len = %d\n", timer.left_ms(), rem_len, read, len);
 		if(read>0){
 			len+=read;
 			rem_len-=read;
 		}
-		PAHO_TRACE("2paho: readPacket: timeout = %d, rem_len = %d, read = %d, len = %d\n", timer.left_ms(), rem_len, read, len);
+		PAHO_TRACE("paho: readPacket po: timeout = %d, rem_len = %d, read = %d, len = %d\n", timer.left_ms(), rem_len, read, len);
 
-		if(timer.left_ms()<=0){
-			PAHO_ERROR("paho: readPacket: vyprsel timeout pro cteni\n");
+		if((timer.left_ms())<=0){
+			PAHO_ERROR("paho: readPacket: vyprsel timeout pro cteni, t=%d\n", timer.left_ms());
 			goto exit;
 		}
 	}
+
+	PAHO_TRACE("paho: readPacket: all data are read, t=%d\n", timer.left_ms());
 
     header.byte = readbuf[0];
     rc = header.bits.type;
