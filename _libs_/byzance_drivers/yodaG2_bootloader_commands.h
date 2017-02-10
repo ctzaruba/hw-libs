@@ -70,6 +70,10 @@ typedef enum
 // hash
 #define BOOTLOADER_COMMAND_HASH							(const char*)"hash"
 
+// if previous launch was unsuccesfull and autobackup if off
+// this command allows manually reset launch flag after new working binary is manually uploaded
+#define BOOTLOADER_COMMAND_LAUNCH_RESET					(const char*)"launch_reset"
+
 // velikost pameti
 #define BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER			(const char*)"memsize_bootloader"
 #define BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE				(const char*)"memsize_firmware"

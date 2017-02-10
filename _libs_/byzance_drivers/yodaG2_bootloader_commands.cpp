@@ -260,6 +260,17 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
 
 	/*
+	 * LAUNCH RESET
+	 */
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_LAUNCH_RESET)) == 0){
+
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
+		tmp32 = 0;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
+
+		pc.printf("%s=ok\n", BOOTLOADER_COMMAND_LAUNCH_RESET);
+
+	/*
 	 * MEMSIZE BOOTLOADER
 	 */
 	} else if ((cmd.compare(BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER)) == 0){

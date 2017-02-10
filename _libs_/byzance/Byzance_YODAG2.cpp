@@ -168,6 +168,19 @@ Byzance_Err_TypeDef Byzance::init(){
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
+	/*
+	 * LAUNCH flag reset
+	 */
+	uint32_t launched = 0;
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &launched, EXTMEM_SIZEOF_LAUNCHED);
+	if(launched){
+		launched = 0;
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &launched, EXTMEM_SIZEOF_LAUNCHED);
+		BYZANCE_WARNING("byzance: launch flag reset\n");
+	} else {
+		BYZANCE_WARNING("byzance: launch flag missing - probably programmed via programmer\n");
+	}
+
     return BYZANCE_OK;
 }
 
