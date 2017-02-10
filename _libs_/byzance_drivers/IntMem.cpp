@@ -460,7 +460,7 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 			*/
 		}
 
-		INTMEM_ERROR("intmem: sucessfull->exit\n");
+		INTMEM_TRACE("intmem: sucessfull->exit\n");
 		free(_page_buffer);
 		// ByzanceLogger::log("-----------------------\n");
 
