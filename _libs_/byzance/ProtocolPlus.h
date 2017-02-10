@@ -566,10 +566,10 @@ public:
 	}
 
 	void print_ready(void){
-		PROT_PLUS_INFO("[PLUS][%s] plus_state=%d,  ", print_itf(), plus_state);
-		PROT_PLUS_INFO("bin_state=%d,  ", bin_state);
-		PROT_PLUS_INFO("enum_state=%d,  ", enum_state);
-		PROT_PLUS_INFO("base is_ready=%s\n", _bus->get_base()->is_ready() ? "TRUE" : "FALSE");
+		PROT_PLUS_ERROR("[PLUS][%s] plus_state=%d,  ", print_itf(), plus_state);
+		PROT_PLUS_ERROR("bin_state=%d,  ", bin_state);
+		PROT_PLUS_ERROR("enum_state=%d,  ", enum_state);
+		PROT_PLUS_ERROR("base is_ready=%s\n", _bus->get_base()->is_ready() ? "TRUE" : "FALSE");
 	}
 
 
@@ -2049,9 +2049,8 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		}
 
 
-		uint8_t pole[800];
-
-		memcpy(pole, ((BinaryStructTypeDef *)rx_data->item.data)->all, 600);
+		// uint8_t pole[800];
+		// memcpy(pole, ((BinaryStructTypeDef *)rx_data->item.data)->all, 600);
 
 		// ========================== vlozeny kod - start  ==========================
 		_wd->service();							// Feed the dog.
@@ -2059,7 +2058,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		uint32_t parts_cntr = (((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1);
 		uint32_t block_cnt = bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len);
 
-		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] parts_cntr=%d, block_cnt=%d\n\n\n", print_itf(), parts_cntr, block_cnt);
+		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] parts_cntr=%d, block_cnt=%d\n", print_itf(), parts_cntr, block_cnt);
 		//zamknuto = false;
 		//return;
 		// ========================== vlozeny kod - konec  ==========================
@@ -2078,13 +2077,9 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			bin_dev_page_rewrite = bin_dev_offset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, bin_dev_page_rewrite);
-			Timer * t = new Timer();
-			t->start();
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] timer=%d\n", print_itf(), t->read_ms());
 
+			// Zapis jedne stranky trval cca 83ms 10202017
 			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] timer=%d\n", print_itf(), t->read_ms());
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
 			// Prekopiruju si zbytek bokem
