@@ -25,6 +25,7 @@ Bootloader_Command_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &led
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_INFO_BUFFER, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_TARGET, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FULLID, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_LAUNCH_RESET, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_HASH, PERMISSION_READ);
 
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER, PERMISSION_READ);
