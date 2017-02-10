@@ -2,13 +2,13 @@
 
 #include "YodaG2Commands.h"
 
-ExtMem *YodaG2Commands::_ext_mem;
-IntMem *YodaG2Commands::_int_mem;
+ExtMem *YodaG2Commands::_extmem;
+IntMem *YodaG2Commands::_intmem;
 
 
 void YodaG2Commands::init(ExtMem *ext_mem, IntMem *int_mem){
-	_ext_mem = ext_mem;
-	_int_mem = int_mem;
+	_extmem = ext_mem;
+	_intmem = int_mem;
 }
 
 uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
@@ -49,38 +49,40 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		if (subtopic1.compare("start") == 0) {
 
 			// povinný label size
-			if(!json_data_incomming.contains("size") || !json_data_incomming.contains("crc")){
+			if(!json_data_incomming.contains("size") || !json_data_incomming.contains("crc") || !json_data_incomming.contains("buildId")){
 
-				TOPIC_COMMANDS_ERROR("commands: missing label size or crc\n");
+				TOPIC_COMMANDS_ERROR("commands: start: missing label 'size' or 'crc' or 'buildId'\n");
 				return ERROR_CODE_MISSING_LABEL;
 			}
 
 			uint32_t subsector_begin = 0;
 			uint32_t subsector_counter = 0;
 
-			TOPIC_COMMANDS_INFO("commands: upload/start (yoda_firmware)\n");
+			TOPIC_COMMANDS_INFO("commands: upload/start\n");
 
 			binary_crc_expected = (uint32_t)round(json_data_incomming.get("crc").get<double>());
 			binary_size_expected = (uint32_t)round(json_data_incomming.get("size").get<double>());
-			TOPIC_COMMANDS_DEBUG("commands: receiving %d bytes of binary with crc=%d\n", binary_size_expected, binary_crc_expected);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: receiving %d bytes of binary with crc=%d\n", binary_size_expected, binary_crc_expected);
 
 			binary_crc_calculated = 0;
 			binary_size_written = 0;	 // Jo srat na init promenycch se nevyplaci..
 
 			// promaže EXTMEM
-			subsector_begin		= _ext_mem->calculate_subsector_index(EXTPART_BINARY);
-			subsector_counter	= _ext_mem->calculate_subsector_index(EXTPART_BINARY + binary_size_expected) - _ext_mem->calculate_subsector_index(EXTPART_BINARY) + 1;
-			TOPIC_COMMANDS_DEBUG("commands: erasing %d subsectors from subsector no. 0x%08X\n", subsector_counter, subsector_begin);
+			subsector_begin		= _extmem->calculate_subsector_index(EXTPART_BUFFER);
+			subsector_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + binary_size_expected) - _extmem->calculate_subsector_index(EXTPART_BUFFER) + 1;
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: erasing %d subsectors from subsector no. 0x%08X\n", subsector_counter, subsector_begin);
 
 			uint32_t i = 0;
 			for(i=subsector_begin; i<subsector_counter; i++){
-				TOPIC_COMMANDS_DEBUG("commands: erasing subsector %d from %d\n", i, subsector_counter);
-				_ext_mem->erase_subsectors(i, 1);
+				TOPIC_COMMANDS_DEBUG("commands: upload/start: erasing subsector %d from %d\n", i, subsector_counter);
+				_extmem->erase_subsectors(i, 1);
 				// mazani trva dost dlouho a mezi tim musi bezet i jine procesy a volat se watchdog
 				Byzance::_wd->service();
 			}
 
-			TOPIC_COMMANDS_DEBUG("commands: smazano = %d bytes\n", subsector_counter*_ext_mem->get_subsector_size());
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: erased = %d bytes\n", subsector_counter*_extmem->get_subsector_size());
+
+
 
 			return ERROR_CODE_OK;
 
@@ -93,11 +95,25 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			TOPIC_COMMANDS_DEBUG("commands: binary CRC expected = %u, calculated = %u\n", binary_crc_expected, binary_crc_calculated);
 
+			// todo: doplnit legitimní hodnoty
+			binary_struct tmp_bin;
+			tmp_bin.version_name	= 'V';
+			tmp_bin.version_major	= 0;
+			tmp_bin.version_minor	= 0;
+			tmp_bin.version_patch	= 0;
+			tmp_bin.size			= binary_size_expected;
+			tmp_bin.crc				= binary_crc_calculated;
+			tmp_bin.timestamp		= 0;
+			strcpy(tmp_bin.build_id, "UNKNOWN\n");
+			strcpy(tmp_bin.name, "UNKNOWN\n");
+
+			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(binary_struct));
+
 			// zapise CRC
-			pom  = _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_CRC, &binary_crc_calculated, EXTMEM_SIZEOF_BINARY_CRC);
+			//pom  = _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BUFFER_CRC, &binary_crc_calculated, EXTMEM_SIZEOF_BUFFER_CRC);
 
 			// zapise velikost prenesene binarky
-			pom += _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
+			//pom += _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BUFFER_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BUFFER_SIZE);
 
 			if(pom != 0){
 				TOPIC_COMMANDS_ERROR("ExtMem write error.\n");
@@ -162,7 +178,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// zápis samotné binárky yoda firmware
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-			_ext_mem->write_data(EXTPART_BINARY, binary_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
+			_extmem->write_data(EXTPART_BUFFER, binary_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
 			binary_size_written += decoded_size;
 			binary_crc_calculated += part_crc_calculated;
 
@@ -249,9 +265,15 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// Zjistim delku binarky
 			// Todo kontrola max. velikosti
-			_ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BINARY_SIZE);
-			TOPIC_COMMANDS_INFO("commands: binary size=%dB\n", binary_size_expected);
 
+			binary_struct bin_buffer;
+			pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
+			binary_size_expected = bin_buffer.size;
+
+			/*
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BUFFER_SIZE, &binary_size_expected, EXTMEM_SIZEOF_BUFFER_SIZE);
+			TOPIC_COMMANDS_INFO("commands: binary size=%dB\n", binary_size_expected);
+			*/
 
 			// Prihodim 'update_state' do odpovedi
 			if(yoda_update){
@@ -266,7 +288,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				if(yoda_update){
 					TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
 					uint32_t flag = 1;			// zapise se flash_flag, ze ma bootloader prohodit binarky
-					_ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
+					_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
 					return ERROR_CODE_OK;
 				}else{
 					TOPIC_COMMANDS_INFO("commands: update - Device FW\n");
@@ -288,11 +310,11 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					if(binary_size_expected % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
 
 					TOPIC_COMMANDS_INFO("Erase IntMem: 0x%08X-0x%08X\n", (uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + binary_size_expected));
-					pom = _int_mem->erase((uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + binary_size_expected));
+					pom = _intmem->erase((uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + binary_size_expected));
 
 					for(uint32_t i = 0; i < cnt; i++){
-						pom += _ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-						pom += _int_mem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+						pom += _extmem->read_data(EXTPART_BUFFER, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+						pom += _intmem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 
 						if(pom != 0){
 							return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
@@ -318,10 +340,12 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
 					char pom;
 
+					binary_struct tmp_bin;
+					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(binary_struct));
 
 					// Zjistim si velikost dat ve zdrojove casti pameti a vyctu CRC.
-					pom  = _ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_SIZE, &size_bin, EXTMEM_SIZEOF_BINARY_SIZE);
-					pom += _ext_mem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BINARY_CRC, &crc_bin, EXTMEM_SIZEOF_BINARY_CRC);
+					//pom  = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BUFFER_SIZE, &size_bin, EXTMEM_SIZEOF_BUFFER_SIZE);
+					//pom += _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BUFFER_CRC, &crc_bin, EXTMEM_SIZEOF_BUFFER_CRC);
 					if(pom != 0){
 						TOPIC_COMMANDS_ERROR("ExtMem read error.\n");
 						return ERROR_CODE_EXT_MEM_ERR;
@@ -330,7 +354,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					// Pokud jsou ve flasce nesmyslne velikosti obsahu univerzalniho sektoru, vymyslim nahradni reseni.
 					if((size_bin == 0xFFFFFFFF) || (size_bin == 0) || (size_bin > EXTMEM_SPACE_BACKUP)){
 						TOPIC_COMMANDS_DEBUG("Invalid source size=0x%X\n", size_bin);
-						size_bin = (EXTMEM_SPACE_BINARY > EXTMEM_SPACE_BACKUP ? EXTMEM_SPACE_BACKUP : EXTMEM_SPACE_BINARY); // Vezmu tu mensi, aby se to veslo.
+						size_bin = (EXTMEM_SPACE_BUFFER > EXTMEM_SPACE_BACKUP ? EXTMEM_SPACE_BACKUP : EXTMEM_SPACE_BUFFER); // Vezmu tu mensi, aby se to veslo.
 					}
 					TOPIC_COMMANDS_INFO("Binary size=%dB (max=%dB).\n", size_bin, EXTMEM_SPACE_BACKUP);
 
@@ -341,10 +365,10 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 
 					// Promazu v extmem backup cast.
-					uint32_t subsector_begin	= _ext_mem->calculate_subsector_index(EXTPART_YODA_BACKUP);
-					uint32_t subsector_counter	= _ext_mem->calculate_subsector_index(EXTPART_YODA_BACKUP + size_bin) - _ext_mem->calculate_subsector_index(EXTPART_YODA_BACKUP) + 1;
+					uint32_t subsector_begin	= _extmem->calculate_subsector_index(EXTPART_YODA_BACKUP);
+					uint32_t subsector_counter	= _extmem->calculate_subsector_index(EXTPART_YODA_BACKUP + size_bin) - _extmem->calculate_subsector_index(EXTPART_YODA_BACKUP) + 1;
 					TOPIC_COMMANDS_DEBUG("Erase: %d sektoru od sektoru s cislem %d\n", subsector_counter, subsector_begin);
-					pom =_ext_mem->erase_subsectors(subsector_begin, subsector_counter);
+					pom =_extmem->erase_subsectors(subsector_begin, subsector_counter);
 					if(pom != 0){
 						TOPIC_COMMANDS_ERROR("ExtMem erase error.\n");
 						return ERROR_CODE_EXT_MEM_ERR;
@@ -352,22 +376,26 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 					// Nactu data z jedne casti a preulozim do druhe.
 					for(uint32_t i = 0; i < cnt; i++){
-						pom  = _ext_mem->read_data(EXTPART_BINARY, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-						pom += _ext_mem->write_data(EXTPART_YODA_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+						pom  = _extmem->read_data(EXTPART_BUFFER, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+						pom += _extmem->write_data(EXTPART_YODA_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 						if(pom != 0){
 							TOPIC_COMMANDS_ERROR("ExtMem read error.\n");
 
 							// At se neco nakopirovalo nebo ne, zapisu tam velikost nula, abych vedel, ze to nemam pouzit.
-							size_bin = 0;
-							pom  = _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &size_bin, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
+							//size_bin = 0;
+							//pom  = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_SIZE, &size_bin, EXTMEM_SIZEOF_BACKUP_SIZE);
+							// todo: zkusit korektne ukoncit kopirovani
+							// todo: naplnit strukturu nulama a zapsat
 							return ERROR_CODE_EXT_MEM_ERR;
 						}
 						TOPIC_COMMANDS_INFO("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 					}
 
 					// Zapisu veliksot prekopirovane oblasti a zkopiruju CRC.
-					pom  = _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_SIZE, &size_bin, EXTMEM_SIZEOF_YODA_BACKUP_SIZE);
-					pom += _ext_mem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_YODA_BACKUP_CRC, &crc_bin, EXTMEM_SIZEOF_YODA_BACKUP_CRC);
+					//pom  = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_SIZE, &size_bin, EXTMEM_SIZEOF_BACKUP_SIZE);
+					//pom += _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_CRC, &crc_bin, EXTMEM_SIZEOF_BACKUP_CRC);
+
+					pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(binary_struct));
 					if(pom != 0){
 						TOPIC_COMMANDS_ERROR("ExtMem write error.\n");
 						return ERROR_CODE_EXT_MEM_ERR;

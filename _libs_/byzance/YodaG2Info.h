@@ -13,6 +13,7 @@
 #include "error_codes.h"
 #include "memsize.h"
 #include "EthernetInterface.h"
+#include "binary_struct.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

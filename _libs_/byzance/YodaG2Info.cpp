@@ -64,6 +64,9 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: yoda is requesting firmware\n");
 
+		/*
+		 * TODO: spíš by se měla načíst struktura z flashky
+		 */
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: firmware: version_core = %s\n", buffer);
@@ -96,14 +99,18 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("bootloader") == 0) {
 
-		char buffer[100];
+		char buffer[16];
 
 		TOPIC_INFO_TRACE("info: yoda is requesting bootloader\n");
 
 		// determine bootloader version
-		char bootloader_version[4];
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-		sprintf(buffer, "%u.%u.%u", (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
+		//char bootloader_version[4];
+		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
+
+		binary_struct tmp_bin;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
+
+		sprintf(buffer, "%c%u.%u.%u", (unsigned int)tmp_bin.version_patch, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 		json_object_outcomming["version"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: bootloader: version = %s\n", buffer);
 

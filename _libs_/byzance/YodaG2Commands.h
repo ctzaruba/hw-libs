@@ -21,6 +21,8 @@
 #include "base64.h"
 #include <math.h> // round()
 
+#include "binary_struct.h"
+
 typedef enum
 {
 	COMPONENT_FIRMWARE			= 0,
@@ -87,8 +89,8 @@ public:
    
 protected:
 
-	static ExtMem	*_ext_mem;
-	static IntMem 	*_int_mem;
+	static ExtMem	*_extmem;
+	static IntMem 	*_intmem;
 
 private:
     
