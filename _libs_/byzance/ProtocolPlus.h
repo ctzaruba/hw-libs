@@ -21,21 +21,24 @@
 
 
 
-#define	ID_REPEAT_PERIOD					((int32_t)2400)		// Casova zakladna pro opakovani vymeny ID.
-#define	ID_REPEAT_ATTEMPT					((uint8_t)4)
+#define	ID_REPEAT_PERIOD					((int32_t)2400)		// Casova zakladna pro opakovani vymeny Short-Full.
+#define	ID_REPEAT_ATTEMPT					((uint8_t)4)		// Kolikrat se Device pokusi o enuemraci, pak se Device prestane aktivne snazit.
 
 
-#define	ID_EXCHANGE_STEP_1					((uint8_t)0)
-#define	ID_EXCHANGE_STEP_2					((uint8_t)1)
-#define	ID_EXCHANGE_STEP_3					((uint8_t)2)
-#define	ID_EXCHANGE_STEP_4					((uint8_t)3)
+#define	ID_EXCHANGE_STEP_1					((uint8_t)0)		// Faze enumace (vymeny Short-Full ID mezi Yodou a Device).
+#define	ID_EXCHANGE_STEP_2					((uint8_t)1)		// Faze enumace (vymeny Short-Full ID mezi Yodou a Device).
+#define	ID_EXCHANGE_STEP_3					((uint8_t)2)		// Faze enumace (vymeny Short-Full ID mezi Yodou a Device).
+#define	ID_EXCHANGE_STEP_4					((uint8_t)3)		// Faze enumace (vymeny Short-Full ID mezi Yodou a Device).
+
+#define	PLU_BASE_ATTEMPT_USER				((uint32_t)32)		// Odesilani user dat - kolikrat se Plus vrstva pokusi odeslat pres Base vrstuv nez vyhlasi error.
+#define	PLU_BASE_ATTEMPT_BIN				((uint32_t)32)		// Odesilani binarky - kolikrat se Plus vrstva pokusi odeslat pres Base vrstuv nez vyhlasi error.
 
 
-#define	PLUS_TYPE_USER						((uint8_t)0)
-#define	PLUS_TYPE_ENUM						((uint8_t)1)
-#define	PLUS_TYPE_BIN						((uint8_t)2)
-#define	PLUS_TYPE_BEACON					((uint8_t)3)
-#define	PLUS_TYPE_PING						((uint8_t)4)
+#define	PLUS_TYPE_USER						((uint8_t)0)		// Bezna data - komunikace Homer - Yoda -Device a zpet.
+#define	PLUS_TYPE_ENUM						((uint8_t)1)		// Data procesu enumerace.
+#define	PLUS_TYPE_BIN						((uint8_t)2)		// Data pro odesilani binarky.
+#define	PLUS_TYPE_BEACON					((uint8_t)3)		// Data beacon manageru.
+#define	PLUS_TYPE_PING						((uint8_t)4)		// Data ping manageru.
 
 
 #define PROT_PLUS_PCKT_HEAD_LEN				((uint8_t)4)
@@ -812,7 +815,7 @@ public:
 
 						// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
 						// Zaroven zavolam callback vyse, ptz se to nepovedlo.
-						if(plus_send_cntr > 1200){
+						if(plus_send_cntr > PLU_BASE_ATTEMPT_USER){
 							PROT_PLUS_ERROR("[PLUS][%s] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_send_cntr);
 							if(_sender_callback_tx_failed){
 								_sender_callback_tx_failed.call(plus_send_tranfer->item.data, (uint16_t)plus_send_tranfer->item.bLen, plus_send_short_id);
@@ -824,27 +827,21 @@ public:
 						break;
 
 					case PLUS_TYPE_ENUM:
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-						// Pri ENUMERACI se na cekani a dalsi pokusy vykaslu.
-						// Kvuli enumeracni adrese bych behem cekani chytil pckt CIZI enumerace a zacal bych na ne reagovat a to nesmim.
-						//if(enum_state == ENUM_STATE_PROGRESS){
-						PROT_PLUS_ENUM_ERROR("[PLUS][%s] Obsazeno.. enumerace, kaslat na to.\n", print_itf());
-
-						// Zavolam fci pro zrusim enumeracni pokusu a pripraveni se na novy.
-						// Fce enum_state_machine() se o dalsi pokus postara sama.
-						plus_enum_process_failed_operation();
-						plus_send_flag = false;		// Uz nechci nic posilat.
-
-						plus_state = PLUS_STATE_READY;		// FIXME  ma to tady byt? nove jsem to sem pridal 05012017
-
-#else
+#if defined(TARGET_BYZANCE_YODAG2)
 						// Cokoliv, co se Yodovi nepovede pri enuemraci poslat, nebudu resit.
 						// Necham Device to zopakovat a bude klid.
 						plus_send_flag = false;
 						plus_state = PLUS_STATE_READY;
+						PROT_PLUS_TRACE("[PLUS][%s] >>> READY 4 B\n", print_itf());
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
+						PROT_PLUS_ENUM_ERROR("[PLUS][%s] Obsazeno.. enumerace, kaslat na to.\n", print_itf());
+						// Zrusim enumeracni pokusu
+						plus_enum_process_failed_operation();	// Fce enum_state_machine() se o dalsi pokus postara sama.
+						plus_send_flag = false;					// Uz nechci nic posilat.
+						plus_state = PLUS_STATE_READY;			// FIXME  ma to tady byt? nove jsem to sem pridal 05012017
 						PROT_PLUS_TRACE("[PLUS][%s] >>> READY 4\n", print_itf());
 #endif
-						//	}
 						break;
 
 					case PLUS_TYPE_BIN:
@@ -853,9 +850,8 @@ public:
 
 						// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
 						// Zde NEVOLAM callback vyse, ale oblouzi si to prenos binarky sam.
-						if(plus_send_cntr > 250){
+						if(plus_send_cntr > PLU_BASE_ATTEMPT_BIN){
 							PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_send_cntr);
-
 							plus_send_flag = false;
 							bin_wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 						}
@@ -1084,6 +1080,7 @@ public:
 	}
 
 	void plus_beacon_callback_rx_finished(ServiceStructTypeDef * var){
+		BYZANCE_UNUSED_ARG(var);
 		PROT_PLUS_BEACON_TRACE("[PLUS][BEACON][%s] Rx Finished\n", print_itf());
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		PROT_PLUS_BEACON_TRACE("[PLUS][BEACON][%s] Pred volanim caalbacku\n", print_itf());
@@ -1950,7 +1947,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			}
 			bin_wait_for_base = true;
 
-			if(bin_block_err_cntr > 3){
+			if(bin_block_err_cntr > 5){
 				binary_transfer_tx_failed();
 				return;
 			}
@@ -2009,37 +2006,22 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 #if defined(TARGET_BYZANCE_YODAG2)
 		// Do Yody prislo potvrzeni na posledni odeslany balik dat binarky.
 		if(bin_state == BIN_STATE_LAST){
-			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state == BIN_STATE_LAST\n", print_itf());
-			for (int var = 0; var < 8; var++) {
-				PROT_PLUS_BIN_TRACE("[PLUS] zakoncuju %d: \n", var);
-				bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
-				Thread::wait(250);
-			}
-
-			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state_procenta = true;\n", print_itf());
-			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state -> BIN_STATE_NONE\n", print_itf());
+			PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] bin_state == BIN_STATE_LAST\n", print_itf());
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] bin_state_procenta = true;\n", print_itf());
+			Thread::wait(25);	// 1302217: wait() 200 ok, 25 ok, 5 ok
 
 			bin_state_procenta = true;
 			bin_state = BIN_STATE_NONE;
 			plus_state = PLUS_STATE_READY;
+
 		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
 		}else if(bin_state == BIN_STATE_PROGRESS){
-			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state == BIN_STATE_PROGRESS\n", print_itf());
-			PROT_PLUS_BIN_TRACE("[PLUS][%s] Odeslan balicek %d, dalsi bude %d\n", print_itf(), bin_block_cntr, bin_block_cntr + 1);
+			PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] bin_state == BIN_STATE_LAST\n", print_itf());
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] Send package %d, next %d\n", print_itf(), bin_block_cntr, bin_block_cntr + 1);
 			bin_block_cntr++;					// Prejdi na dalsi balicek.
 			bin_block_err_cntr = 0;				// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
 			bin_wait_for_base = false;			// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 			bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
-
-			//PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] PRVNI BALICEK ZA MNOU. BUDU CHTIT DAT TEDKA PAUZU\n", print_itf());
-			for (int var = 0; var < 8; var++) {
-				PROT_PLUS_BIN_TRACE("[PLUS] %d: \n", var);
-				bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
-				//Thread::wait(10);
-			}
-
-			PROT_PLUS_BIN_TRACE("[PLUS] cekani dokonceno\n");
-
 		}
 #endif
 	}
@@ -2048,7 +2030,6 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 	void plus_bin_callback_rx_finished(TransferAllStructTypeDef * rx_data){
 #if  defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 		uint32_t arrived_data_len = PROT_PLUS_BIN_BLOCK_LEN;	// Zajima me velikost jen dat. casti, ne cele bin transakce vcetne hlavicky. // rx_data->item.bLen;
-
 
 		// Zacinam prenos binarky, toto je prijem PRVNIHO baliku dat.
 		if(((BinaryStructTypeDef *)rx_data->item.data)->item.cntr == 0){
