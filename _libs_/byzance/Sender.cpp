@@ -171,10 +171,10 @@ void Sender::run(void){
 		device_manager();
 
 		// Rizeni vyberu HW adresy bezdratoveho cipu.
-		//radio_manager();
+		radio_manager();
 
 		// Odesilani a prijimani pingu.
-		//ping_manager();
+		ping_manager();
 
 		// Zpracovavam zpravy v bufferu a postupne predam k odeslani.
 		buffer_processing();
