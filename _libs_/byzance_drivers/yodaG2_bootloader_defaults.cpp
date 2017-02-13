@@ -7,6 +7,7 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 	uint32_t tmp32 = 0;
 	char buffer[128];
 
+#ifdef UZ_NECHCEME
 	/*
 	 * WIFI SSID
 	 */
@@ -95,6 +96,7 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		tmp32 = BOOTLOADER_DEFAULT_WIFI_FLASHSPEED;
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
 	}
+#endif
 
 	Defaults_t rc;
 
@@ -140,6 +142,22 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 	}
 
 	/*
+	 * CLEAR WIFI credentials structure
+	 */
+	rc = clear_wifi_credentials(extmem, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sWIFI CREDENTIALS set to default\n", prefix);
+	}
+
+	/*
+	 * CLEAR WIFI MODULE structure
+	 */
+	rc = clear_wifi_info(extmem, EXTMEM_OFFSET_STRUCT_WIFI_MODULE);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sWIFI MODULE set to default\n", prefix);
+	}
+
+	/*
 	 * DEVLIST_COUNTER
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
@@ -180,12 +198,7 @@ Defaults_t clear_binary_info(ExtMem *extmem, uint32_t address){
 		bin_tmp.size			= BOOTLOADER_DEFAULT_BIN_SIZE;
 		bin_tmp.crc				= BOOTLOADER_DEFAULT_BIN_CRC;
 		bin_tmp.timestamp		= BOOTLOADER_DEFAULT_BIN_TIMESTAMP;
-
-		for(i=0; i<sizeof(bin_tmp.build_id); i++){
-			bin_tmp.build_id[i]	= BOOTLOADER_DEFAULT_BIN_BUILD_ID;
-		}
-		bin_tmp.build_id[sizeof(bin_tmp.build_id)-1]	= 0x00; // termination zero
-
+		strcpy(bin_tmp.build_id, BOOTLOADER_DEFAULT_BIN_BUILD_ID);
 		strcpy(bin_tmp.name, BOOTLOADER_DEFAULT_BIN_NAME);
 
 		// save binary struct
@@ -287,6 +300,17 @@ Defaults_t clear_wifi_info(ExtMem *extmem, uint32_t address){
 	// whole structure consists of 0xFF
 	if(sizeof(struct_wifi_module)==x){
 
+		tmp_wifi.firmware_name	= BOOTLOADER_DEFAULT_WIFI_VERSION_NAME;
+		tmp_wifi.firmware_major = BOOTLOADER_DEFAULT_WIFI_VERSION_MAJOR;
+		tmp_wifi.firmware_minor = BOOTLOADER_DEFAULT_WIFI_VERSION_MINOR;
+		tmp_wifi.firmware_patch = BOOTLOADER_DEFAULT_WIFI_VERSION_PATCH;
+
+		strcpy(tmp_wifi.mac, BOOTLOADER_DEFAULT_WIFI_MAC);
+
+		tmp_wifi.espid			= BOOTLOADER_DEFAULT_WIFI_ESPID;
+		tmp_wifi.flashid		= BOOTLOADER_DEFAULT_WIFI_FLASHID;
+		tmp_wifi.flashsize		= BOOTLOADER_DEFAULT_WIFI_FLASHSIZE;
+		tmp_wifi.flashspeed		= BOOTLOADER_DEFAULT_WIFI_FLASHSPEED;
 
 		// save config
 		extmem->write_data(EXTPART_CONFIG, address, &tmp_wifi, sizeof(struct_wifi_module));
@@ -314,6 +338,9 @@ Defaults_t clear_wifi_credentials(ExtMem *extmem, uint32_t address){
 
 	// whole structure consists of 0xFF
 	if(sizeof(struct_wifi_credentials)==x){
+
+		strcpy(tmp_credentials.ssid, BOOTLOADER_DEFAULT_WIFI_CRED_SSID);
+		strcpy(tmp_credentials.pass, BOOTLOADER_DEFAULT_WIFI_CRED_PASSWORD);
 
 		// save config
 		extmem->write_data(EXTPART_CONFIG, address, &tmp_credentials, sizeof(struct_wifi_credentials));

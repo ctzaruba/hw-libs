@@ -281,29 +281,37 @@ Byzance_Err_TypeDef Byzance::connect() {
 		char buffer[32];
 		uint32_t tmp32 = 0;
 
+		struct_wifi_module tmp_wifi;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_wifi, sizeof(struct_wifi_module));
+
 		_wifi->get_mac(buffer);
 		BYZANCE_DEBUG("byzance: wifi mac address = %s, updated in extmem\n", buffer);
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_MAC, buffer, EXTMEM_SIZEOF_WIFI_MAC);
+		strcpy(tmp_wifi.mac, buffer);
 
 		_wifi->get_firmware(buffer);
 		BYZANCE_DEBUG("byzance: wifi firmware = %c %02X.%02X.%02X, updated in extmem\n", buffer[0], buffer[1], buffer[2], buffer[3]);
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FIRMWARE, buffer, EXTMEM_SIZEOF_WIFI_FIRMWARE);
+		tmp_wifi.firmware_name	= buffer[0];
+		tmp_wifi.firmware_major	= buffer[1];
+		tmp_wifi.firmware_minor	= buffer[2];
+		tmp_wifi.firmware_patch	= buffer[3];
 
 		_wifi->get_espid(&tmp32);
 		BYZANCE_DEBUG("byzance: wifi ESPID = 0x%08X, updated in extmem\n", tmp32);
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_ESPID, &tmp32, EXTMEM_SIZEOF_WIFI_ESPID);
+		tmp_wifi.espid = tmp32;
 
 		_wifi->get_flashid(&tmp32);
 		BYZANCE_DEBUG("byzance: wifi FLASHID = 0x%08X, updated in extmem\n", tmp32);
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHID, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHID);
+		tmp_wifi.flashid = tmp32;
 
 		_wifi->get_flashsize(&tmp32);
 		BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d B, updated in extmem\n", tmp32);
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSIZE, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSIZE);
+		tmp_wifi.flashsize = tmp32;
 
 		_wifi->get_flashspeed(&tmp32);
 		BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d Hz, updated in extmem\n", tmp32);
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
+		tmp_wifi.flashspeed = tmp32;
+
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_wifi, sizeof(struct_wifi_module));
 
 		// pointery na ethernet se predaji poddruzenym sluzbam
 		// sluzby se v dalsim kroku nastartuji

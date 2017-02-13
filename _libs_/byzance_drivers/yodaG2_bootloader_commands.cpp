@@ -120,10 +120,10 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		show_mqtt_connection(&tmp_mqtt, "backup_mqtt", pc);
 
 		// wifi
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_SSID, buffer);
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_PASSWORD, buffer);
+		struct_wifi_credentials tmp_credentials;
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_module));
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_SSID, tmp_credentials.ssid);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_PASSWORD, tmp_credentials.pass);
 
 		// devlist
 		uint32_t cnt = 0;
@@ -672,6 +672,9 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WIFI_SSID), BOOTLOADER_COMMAND_WIFI_SSID) == 0){
 
+		struct_wifi_credentials tmp_credentials;
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_WIFI_SSID);
 
 		// dostatecna delka pro set
@@ -680,9 +683,9 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			// obsahuje rovnitko
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_WIFI_SSID)) == '='){
 
-				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_WIFI_SSID)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, (char*)arg.c_str(), EXTMEM_SIZEOF_WIFI_SSID);
-				pc.printf("%s\n", arg.c_str());
+				strcpy(tmp_credentials.ssid, cmd.substr(strlen(BOOTLOADER_COMMAND_WIFI_SSID)+1).c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+				pc.printf("%s\n", tmp_credentials.ssid);
 
 			} else {
 				pc.printf("error\n");
@@ -691,8 +694,7 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_WIFI_SSID)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, &buffer, EXTMEM_SIZEOF_WIFI_SSID);
-			pc.printf("%s\n", buffer);
+			pc.printf("%s\n", tmp_credentials.ssid);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -704,6 +706,9 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD), BOOTLOADER_COMMAND_WIFI_PASSWORD) == 0){
 
+		struct_wifi_credentials tmp_credentials;
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
 		pc.printf("%s=", BOOTLOADER_COMMAND_WIFI_PASSWORD);
 
 		// dostatecna delka pro set
@@ -712,9 +717,9 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			// obsahuje rovnitko
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD)) == '='){
 
-				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD)+1);
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, (char*)arg.c_str(), EXTMEM_SIZEOF_WIFI_PASSWORD);
-				pc.printf("%s\n", arg.c_str());
+				strcpy(tmp_credentials.pass, cmd.substr(strlen(BOOTLOADER_COMMAND_WIFI_SSID)+1).c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+				pc.printf("%s\n", tmp_credentials.pass);
 
 			} else {
 				pc.printf("error\n");
@@ -723,8 +728,7 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD)){
 
-			extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, &buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
-			pc.printf("%s\n", buffer);
+			pc.printf("%s\n", tmp_credentials.pass);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {

@@ -286,33 +286,29 @@ void YodaG2HttpServer::thread_http() {
 
 			html_out+="</ul>\n";
 
-			html_out+="<h2>Wifi version</h2>";
+			struct_wifi_module tmp_wifi;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_wifi, sizeof(struct_wifi_module));
+
+			html_out+="<h2>WIFI module</h2>";
 			html_out+="<ul>\n";
 
 			html_out+="<li>mac: ";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_MAC, _buffer, EXTMEM_SIZEOF_WIFI_MAC);
-			html_out+=_buffer;
+			html_out+=tmp_wifi.mac;
 			html_out+="</li>\n";
 
-			char firmware[4];
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FIRMWARE, &firmware, EXTMEM_SIZEOF_WIFI_FIRMWARE);
-			sprintf(_buffer, "<li>firmware: %c%d.%d.%d</li>\n", firmware[0], firmware[1], firmware[2], firmware[3]);
+			sprintf(_buffer, "<li>firmware: %c%d.%d.%d</li>\n", tmp_wifi.firmware_name, tmp_wifi.firmware_major, tmp_wifi.firmware_minor, tmp_wifi.firmware_patch);
 			html_out+=_buffer;
 
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_ESPID, &tmp32, EXTMEM_SIZEOF_WIFI_ESPID);
-			sprintf(_buffer, "<li>espid: 0x%08X</li>\n", (unsigned int)tmp32);
+			sprintf(_buffer, "<li>espid: 0x%08X</li>\n", (unsigned int)tmp_wifi.espid);
 			html_out+=_buffer;
 
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHID, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHID);
-			sprintf(_buffer, "<li>flashid: 0x%08X</li>\n", (unsigned int)tmp32);
+			sprintf(_buffer, "<li>flashid: 0x%08X</li>\n", (unsigned int)tmp_wifi.flashid);
 			html_out+=_buffer;
 
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSIZE, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSIZE);
-			sprintf(_buffer, "<li>flashsize: %d (B)</li>\n", (unsigned int)tmp32);
+			sprintf(_buffer, "<li>flashsize: %d (B)</li>\n", (unsigned int)tmp_wifi.flashsize);
 			html_out+=_buffer;
 
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
-			sprintf(_buffer, "<li>flashspeed: %d (Hz)</li>\n", (unsigned int)tmp32);
+			sprintf(_buffer, "<li>flashspeed: %d (Hz)</li>\n", (unsigned int)tmp_wifi.flashspeed);
 			html_out+=_buffer;
 
 			html_out+="</ul>\n";
