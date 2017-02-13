@@ -72,7 +72,7 @@ void ButtonExecute(void){
         print_stack();
 	}else{
 		pc.printf("-------------\n");
-		pc.printf((const char*)"Button pressed - SHORT.\n\r");
+		pc.printf((const char*)"Button pressed - SHORT - drobna zmena.\n\r");
 
 
 		pc.printf((const char*)"Device state = %s (%d), my_id=0x%02X\n", ByzanceCore::_sender->print_state(), ByzanceCore::_sender->get_state(), ByzanceCore::_sender->_my_id.my_short_id);
