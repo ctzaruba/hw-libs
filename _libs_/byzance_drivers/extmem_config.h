@@ -127,6 +127,26 @@ typedef enum
 
 /***************************************************************
  ***************************************************************
+ * 						WIFI CREDENTIALS
+ ***************************************************************
+ **************************************************************/
+
+#define EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS	(uint32_t)128
+
+// todo: sizeof
+
+/***************************************************************
+ ***************************************************************
+ * 						WIFI MODULE
+ ***************************************************************
+ **************************************************************/
+
+#define EXTMEM_OFFSET_STRUCT_WIFI_MODULE		(uint32_t)256
+
+// todo: sizeof
+
+/***************************************************************
+ ***************************************************************
  * 						MQTT
  ***************************************************************
  **************************************************************/
@@ -202,6 +222,7 @@ Rychlost wifi flash čipu
 #define EXTMEM_OFFSET_WIFI_FLASHSPEED		(uint32_t)312
 #define EXTMEM_SIZEOF_WIFI_FLASHSPEED		(uint32_t)SIZEOF_INTEGER
 
+#ifdef WIFI_CREDENTIALS
 /*
 WIFI SSID
 melo by to byt do 32 znaku, podle standardu pouze ASCII
@@ -215,6 +236,7 @@ melo by to byt do 64 znaku
 */
 #define EXTMEM_OFFSET_WIFI_PASSWORD				(uint32_t)2144
 #define EXTMEM_SIZEOF_WIFI_PASSWORD				(uint32_t)64
+#endif
 
 
 /*

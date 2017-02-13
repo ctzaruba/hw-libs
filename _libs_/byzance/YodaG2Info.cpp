@@ -381,10 +381,9 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: yoda is requesting wifi_ssid\n");
 
-		char buffer[EXTMEM_SIZEOF_WIFI_SSID];
-
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["ssid"] = picojson::value(buffer);
+		struct_wifi_credentials tmp_credentials;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+		json_object_outcomming["ssid"] = picojson::value(tmp_credentials.ssid);
 		TOPIC_INFO_INFO("info: wifi_ssid = %s\n", buffer);
 
 		return ERROR_CODE_OK;
@@ -398,10 +397,9 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: yoda is requesting wifi_password\n");
 
-		char buffer[EXTMEM_SIZEOF_WIFI_PASSWORD];
-
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
-		json_object_outcomming["password"] = picojson::value(buffer);
+		struct_wifi_credentials tmp_credentials;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+		json_object_outcomming["password"] = picojson::value(tmp_credentials.pass);
 		TOPIC_INFO_INFO("settings: wifi_password = %s\n", buffer);
 
 		return ERROR_CODE_OK;

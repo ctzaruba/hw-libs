@@ -15,6 +15,7 @@
 #include "EthernetInterface.h"
 #include "binary_struct.h"
 #include "mqtt_struct.h"
+#include "struct_wifi_credentials.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

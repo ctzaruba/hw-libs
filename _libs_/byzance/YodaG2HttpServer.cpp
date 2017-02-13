@@ -849,15 +849,16 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
 
-			html_out+="<h2>Wifi</h2>\n";
+			struct_wifi_credentials tmp_credentials;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
+			html_out+="<h2>WIFI credentials</h2>\n";
 			html_out+="<ul>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, _buffer, EXTMEM_SIZEOF_WIFI_SSID);
 			html_out+="<li>wifi_ssid=";
-			html_out+=_buffer;
+			html_out+=tmp_credentials.ssid;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, _buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 			html_out+="<li>wifi_password=";
-			html_out+=_buffer;
+			html_out+=tmp_credentials.pass;
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
 
@@ -1180,18 +1181,19 @@ void YodaG2HttpServer::thread_http() {
 			/*
 			 * wifi settings
 			 */
+			struct_wifi_credentials tmp_credentials;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
 			html_out+="<fieldset>";
-			html_out+="<legend>Wifi settings</legend>";
+			html_out+="<legend>WIFI credentials</legend>";
 			html_out+="<form action=\"/settings-wifi\" method=\"post\">";
 
 			html_out+="<input type=\"text\" name=\"wifi_ssid\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, _buffer, EXTMEM_SIZEOF_WIFI_SSID);
-			html_out+=_buffer;
+			html_out+=tmp_credentials.ssid;
 			html_out+="\"><br>";
 
 			html_out+="<input type=\"text\" name=\"wifi_pass\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, _buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
-			html_out+=_buffer;
+			html_out+=tmp_credentials.pass;
 			html_out+="\"><br>";
 
 			html_out+="<br>";
