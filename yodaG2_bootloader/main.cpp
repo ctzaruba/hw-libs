@@ -194,7 +194,7 @@ int main() {
 	 * SET DEFAULT VALUES
 	 */
 	// todo: mohly by se vypsat hodnoty, co se tu zmenily
-	set_defaults(extmem);
+	set_defaults(extmem, "* ", pc);
 
 	/*
 	 * READ CONFIGURATION

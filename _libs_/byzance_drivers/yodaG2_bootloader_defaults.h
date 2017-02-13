@@ -11,6 +11,8 @@
 #include "binary_struct.h"
 #include "mqtt_struct.h"
 #include "yoda_config_struct.h"
+#include "struct_wifi_credentials.h"
+#include "struct_wifi_module.h"
 
 // obecna neinicializovana polozka
 #define BOOTLOADER_UNKNOWN_VALUE						0xFFFFFFFF
@@ -23,23 +25,18 @@
 #define BOOTLOADER_DEFAULT_MQTT_USERNAME				(const char*)"user"
 #define BOOTLOADER_DEFAULT_MQTT_PASSWORD				(const char*)"pass"
 
-// default wifi ssid
-#define BOOTLOADER_DEFAULT_WIFI_SSID					(const char*)"TARA"
+#define BOOTLOADER_DEFAULT_DEVLIST_COUNTER				0
 
-// default wifi password
-#define BOOTLOADER_DEFAULT_WIFI_PASSWORD				(const char*)"TaraNet147"
-
-// default hodnota bootloader reportu
-#define BOOTLOADER_DEFAULT_REPORT						1
-
-// default hodnota bootloader autobackupu
-#define BOOTLOADER_DEFAULT_AUTOBACKUP					0
-
-// default hodnota netsource
-#define BOOTLOADER_DEFAULT_NETSOURCE					1
-
-// default hodnota configured
-#define BOOTLOADER_DEFAULT_CONFIGURED					0
+// configuration
+#define BOOTLOADER_DEFAULT_CONF_FLASHFLAG				0
+#define BOOTLOADER_DEFAULT_CONF_AUTOBACKUP				0
+#define BOOTLOADER_DEFAULT_CONF_MQTT_DEBUG				0
+#define BOOTLOADER_DEFAULT_CONF_MQTT_DEBUG_LEVEL		0
+#define BOOTLOADER_DEFAULT_CONF_BOOTLOADER_REPORT		1
+#define BOOTLOADER_DEFAULT_CONF_NETSOURCE				1
+#define BOOTLOADER_DEFAULT_CONF_CONFIGURED				0
+#define BOOTLOADER_DEFAULT_CONF_LAUNCHED				0
+#define BOOTLOADER_DEFAULT_CONF_ALIAS					"ALIAS"
 
 #define BOOTLOADER_DEFAULT_WIFI_MAC						'0'
 #define BOOTLOADER_DEFAULT_WIFI_FIRMWARE				0
@@ -48,8 +45,9 @@
 #define BOOTLOADER_DEFAULT_WIFI_FLASHSIZE				0
 #define BOOTLOADER_DEFAULT_WIFI_FLASHSPEED				0
 
-// default hodnota launched flagu
-#define BOOTLOADER_DEFAULT_LAUNCHED						0
+// default wifi credentials
+#define BOOTLOADER_DEFAULT_WIFI_SSID					(const char*)"TARA"
+#define BOOTLOADER_DEFAULT_WIFI_PASSWORD				(const char*)"TaraNet147"
 
 // binary defaults
 #define BOOTLOADER_DEFAULT_BIN_VERSION_NAME				'V'
@@ -60,12 +58,21 @@
 #define BOOTLOADER_DEFAULT_BIN_CRC						0
 #define BOOTLOADER_DEFAULT_BIN_TIMESTAMP				0
 #define BOOTLOADER_DEFAULT_BIN_BUILD_ID					'0'
-#define BOOTLOADER_DEFAULT_BIN_NAME						'0'
+#define BOOTLOADER_DEFAULT_BIN_NAME						"UNKNOWN"
 
-void set_defaults(ExtMem *extmem);
-bool clear_binary_info(ExtMem *extmem, uint32_t address);
-bool clear_mqtt_info(ExtMem *extmem, uint32_t address);
-bool clear_config(ExtMem *extmem, uint32_t address);
+typedef enum : unsigned char {
+	DEFAULTS_OK				= 0x00, // vše ok
+	DEFAULTS_CHANGED		= 0x01,
+	DEFAULTS_ERROR			= 0xFF
+} Defaults_t;
+
+void set_defaults(ExtMem *extmem, char* prefix, Serial &serial);
+
+Defaults_t clear_binary_info(ExtMem *extmem, uint32_t address);
+Defaults_t clear_mqtt_info(ExtMem *extmem, uint32_t address);
+Defaults_t clear_config(ExtMem *extmem, uint32_t address);
+Defaults_t clear_wifi_info(ExtMem *extmem, uint32_t address);
+Defaults_t clear_wifi_credentials(ExtMem *extmem, uint32_t address);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 

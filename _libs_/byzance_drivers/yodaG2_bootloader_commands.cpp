@@ -300,9 +300,10 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			pc.printf("%s=%03d/%03d\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM, i+1, SPIFLASH_SECTORS);
 		}
 
-		pc.printf("%s=done\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
+		set_defaults(extmem, buffer, pc);
 
-		set_defaults(extmem);
+		pc.printf("%s=done\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
 
 	/*
 	 * DEVLIST CLEAR

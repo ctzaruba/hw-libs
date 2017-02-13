@@ -2,7 +2,7 @@
 
 #include "yodaG2_bootloader_defaults.h"
 
-void set_defaults(ExtMem *extmem){
+void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 
 	uint32_t tmp32 = 0;
 	char buffer[128];
@@ -24,73 +24,6 @@ void set_defaults(ExtMem *extmem){
 		strcpy(buffer, BOOTLOADER_DEFAULT_WIFI_PASSWORD);
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
 	}
-
-#ifdef NOVY_CONFIG
-	/*
-	 * DEVICE ALIAS
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, buffer, EXTMEM_SIZEOF_ALIAS);
-	if(buffer[0] == 0xFF){
-		// default alias is full id
-		get_full_id(buffer);
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, buffer, EXTMEM_SIZEOF_ALIAS);
-	}
-
-
-	/*
-	 * BOOTLOADER REPORT
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-	if((tmp32 == BOOTLOADER_UNKNOWN_VALUE)||(tmp32 > 1)){
-		tmp32 = BOOTLOADER_DEFAULT_REPORT;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-	}
-
-	/*
-	 * BOOTLOADER CONFIGURED
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
-	if((tmp32 == BOOTLOADER_UNKNOWN_VALUE)||(tmp32 > 1)){
-		tmp32 = BOOTLOADER_DEFAULT_CONFIGURED;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
-	}
-
-	/*
-	 * DEVLIST COUNTER
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		tmp32 = 0;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
-	}
-
-	/*
-	 * AUTOBACKUP
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
-	if((tmp32 == BOOTLOADER_UNKNOWN_VALUE)||(tmp32 > 1)){
-		tmp32 = BOOTLOADER_DEFAULT_AUTOBACKUP;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
-	}
-
-	/*
-	 * NETSOURCE
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
-	if((tmp32 == BOOTLOADER_UNKNOWN_VALUE)||(tmp32 > 2)){
-		tmp32 = BOOTLOADER_DEFAULT_NETSOURCE;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
-	}
-
-	/*
-	 * LAUNCHED
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
-	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
-		tmp32 = BOOTLOADER_DEFAULT_LAUNCHED;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
-	}
-#endif
 
 	/*
 	 * WIFI MAC
@@ -163,24 +96,57 @@ void set_defaults(ExtMem *extmem){
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
 	}
 
+	Defaults_t rc;
+
 	/*
 	 * CLEAR BINARIES INFO
 	 */
-	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BOOTLOADER);
-	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_FIRMWARE);
-	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BACKUP);
-	clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BUFFER);
+	rc = clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BOOTLOADER);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sBINARY bootloader set to default\n", prefix);
+	}
+	rc = clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_FIRMWARE);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sBINARY firmware set to default\n", prefix);
+	}
+	rc = clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BACKUP);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sBINARY backup set to default\n", prefix);
+	}
+	rc = clear_binary_info(extmem, EXTMEM_OFFSET_STRUCT_BUFFER);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sBINARY buffer set to default\n", prefix);
+	}
 
 	/*
 	 * CLEAR MQTT configuration
 	 */
-	clear_mqtt_info(extmem, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL);
-	clear_mqtt_info(extmem, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP);
+	rc = clear_mqtt_info(extmem, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sMQTT normal connection set to default\n", prefix);
+	}
+
+	rc = clear_mqtt_info(extmem, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sMQTT backup connection set to default\n", prefix);
+	}
 
 	/*
 	 * CLEAR CONFIGURATION structure
 	 */
-	clear_config(extmem, EXTMEM_OFFSET_STRUCT_CONFIGURATION);
+	rc = clear_config(extmem, EXTMEM_OFFSET_STRUCT_CONFIGURATION);
+	if(rc == DEFAULTS_CHANGED){
+		serial.printf("%sCONFIGURATION set to default\n", prefix);
+	}
+
+	/*
+	 * DEVLIST_COUNTER
+	 */
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
+		tmp32 = BOOTLOADER_DEFAULT_DEVLIST_COUNTER;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	}
 
 }
 
@@ -188,7 +154,7 @@ void set_defaults(ExtMem *extmem){
  * @param address - adress in extmem where binary structure is stored
  * @return 0 if ok, otherwise error code
  */
-bool clear_binary_info(ExtMem *extmem, uint32_t address){
+Defaults_t clear_binary_info(ExtMem *extmem, uint32_t address){
 
 	binary_struct bin_tmp;
 	uint32_t i = 0;
@@ -196,6 +162,8 @@ bool clear_binary_info(ExtMem *extmem, uint32_t address){
 
 	// load binary struct
 	extmem->read_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(binary_struct));
+
+	// how many bytes from struct are 0xFF
 	for(i=0; i<sizeof(bin_tmp); i++){
 		// increments x everytime byte of structure equals 0xFF -> uncleared memory
 		if(((uint8_t*)&bin_tmp)[i] == 0xFF)x++;
@@ -218,20 +186,19 @@ bool clear_binary_info(ExtMem *extmem, uint32_t address){
 		}
 		bin_tmp.build_id[sizeof(bin_tmp.build_id)-1]	= 0x00; // termination zero
 
-		for(i=0; i<sizeof(bin_tmp.name); i++){
-			bin_tmp.name[i]		= BOOTLOADER_DEFAULT_BIN_NAME;
-		}
-		bin_tmp.name[sizeof(bin_tmp.name)-1]	= 0x00; // termination zero
+		strcpy(bin_tmp.name, BOOTLOADER_DEFAULT_BIN_NAME);
 
 		// save binary struct
 		extmem->write_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(binary_struct));
 
+		return DEFAULTS_CHANGED;
+
 	}
 
-	return 0;
+	return DEFAULTS_OK;
 }
 
-bool clear_mqtt_info(ExtMem *extmem, uint32_t address){
+Defaults_t clear_mqtt_info(ExtMem *extmem, uint32_t address){
 
 	mqtt_struct tmp_mqtt;
 	uint32_t i = 0;
@@ -239,13 +206,15 @@ bool clear_mqtt_info(ExtMem *extmem, uint32_t address){
 
 	// load binary struct
 	extmem->read_data(EXTPART_CONFIG, address, &tmp_mqtt, sizeof(mqtt_struct));
-	for(i=0; i<sizeof(tmp_mqtt); i++){
+
+	// how many bytes from struct are 0xFF
+	for(i=0; i<sizeof(mqtt_struct); i++){
 		// increments x everytime byte of structure equals 0xFF -> uncleared memory
 		if(((uint8_t*)&tmp_mqtt)[i] == 0xFF)x++;
 	}
 
 	// whole structure consists of 0xFF
-	if(sizeof(tmp_mqtt)==x){
+	if(sizeof(mqtt_struct)==x){
 
 		// set default values
 		strcpy(tmp_mqtt.hostname, BOOTLOADER_DEFAULT_MQTT_HOSTNAME);
@@ -256,17 +225,105 @@ bool clear_mqtt_info(ExtMem *extmem, uint32_t address){
 		// save mqtt struct
 		extmem->write_data(EXTPART_CONFIG, address, &tmp_mqtt, sizeof(mqtt_struct));
 
+		return DEFAULTS_CHANGED;
+
 	}
 
-	return 0;
+	return DEFAULTS_OK;
 }
 
-bool clear_config(ExtMem *extmem, uint32_t address){
+Defaults_t clear_config(ExtMem *extmem, uint32_t address){
 
-	return 0;
+	yoda_config_struct tmp_conf;
+	uint32_t i = 0;
+	uint32_t x = 0;
+
+	extmem->read_data(EXTPART_CONFIG, address, &tmp_conf, sizeof(yoda_config_struct));
+
+	// how many bytes from struct are 0xFF
+	for(i=0; i<sizeof(yoda_config_struct); i++){
+		// increments x everytime byte of structure equals 0xFF -> uncleared memory
+		if(((uint8_t*)&tmp_conf)[i] == 0xFF)x++;
+	}
+
+	// whole structure consists of 0xFF
+	if(sizeof(yoda_config_struct)==x){
+		tmp_conf.flashflag 			= BOOTLOADER_DEFAULT_CONF_FLASHFLAG;
+		tmp_conf.autobackup			= BOOTLOADER_DEFAULT_CONF_AUTOBACKUP;
+		tmp_conf.mqtt_debug			= BOOTLOADER_DEFAULT_CONF_MQTT_DEBUG;
+		tmp_conf.mqtt_debug_level	= BOOTLOADER_DEFAULT_CONF_MQTT_DEBUG_LEVEL;
+		tmp_conf.bootloader_report	= BOOTLOADER_DEFAULT_CONF_BOOTLOADER_REPORT;
+		tmp_conf.netsource			= BOOTLOADER_DEFAULT_CONF_NETSOURCE;
+		tmp_conf.configured			= BOOTLOADER_DEFAULT_CONF_CONFIGURED;
+		tmp_conf.launched			= BOOTLOADER_DEFAULT_CONF_LAUNCHED;
+
+		strcpy(tmp_conf.alias, BOOTLOADER_DEFAULT_CONF_ALIAS);
+
+		// save config
+		extmem->write_data(EXTPART_CONFIG, address, &tmp_conf, sizeof(yoda_config_struct));
+
+		return DEFAULTS_CHANGED;
+
+	}
+
+	return DEFAULTS_OK;
 
 }
 
+Defaults_t clear_wifi_info(ExtMem *extmem, uint32_t address){
+
+	struct_wifi_module tmp_wifi;
+	uint32_t i = 0;
+	uint32_t x = 0;
+
+	extmem->read_data(EXTPART_CONFIG, address, &tmp_wifi, sizeof(struct_wifi_module));
+
+	// how many bytes from struct are 0xFF
+	for(i=0; i<sizeof(struct_wifi_module); i++){
+		// increments x everytime byte of structure equals 0xFF -> uncleared memory
+		if(((uint8_t*)&tmp_wifi)[i] == 0xFF)x++;
+	}
+
+	// whole structure consists of 0xFF
+	if(sizeof(struct_wifi_module)==x){
+
+
+		// save config
+		extmem->write_data(EXTPART_CONFIG, address, &tmp_wifi, sizeof(struct_wifi_module));
+
+		return DEFAULTS_CHANGED;
+
+	}
+
+	return DEFAULTS_OK;
+}
+
+Defaults_t clear_wifi_credentials(ExtMem *extmem, uint32_t address){
+
+	struct_wifi_credentials tmp_credentials;
+	uint32_t i = 0;
+	uint32_t x = 0;
+
+	extmem->read_data(EXTPART_CONFIG, address, &tmp_credentials, sizeof(struct_wifi_credentials));
+
+	// how many bytes from struct are 0xFF
+	for(i=0; i<sizeof(struct_wifi_credentials); i++){
+		// increments x everytime byte of structure equals 0xFF -> uncleared memory
+		if(((uint8_t*)&tmp_credentials)[i] == 0xFF)x++;
+	}
+
+	// whole structure consists of 0xFF
+	if(sizeof(struct_wifi_credentials)==x){
+
+		// save config
+		extmem->write_data(EXTPART_CONFIG, address, &tmp_credentials, sizeof(struct_wifi_credentials));
+
+		return DEFAULTS_CHANGED;
+
+	}
+
+	return DEFAULTS_OK;
+}
 
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
