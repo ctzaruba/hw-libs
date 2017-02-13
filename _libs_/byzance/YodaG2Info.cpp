@@ -46,10 +46,10 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: yoda is requesting alias\n");
 
-		char alias[EXTMEM_SIZEOF_ALIAS];
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, alias, EXTMEM_SIZEOF_ALIAS);
+		yoda_config_struct config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
-		json_object_outcomming["alias"] = picojson::value(alias);
+		json_object_outcomming["alias"] = picojson::value(config.alias);
 		TOPIC_INFO_INFO("info: alias = %s\n", alias);
 
 		return ERROR_CODE_OK;
@@ -219,13 +219,13 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("autobackup") == 0) {
-		uint32_t autobackup;
 
 		TOPIC_INFO_TRACE("info: yoda is requesting autobackup\n");
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+		yoda_config_struct config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
-		if(autobackup){
+		if(config.autobackup){
 			json_object_outcomming["autobackup"] = picojson::value(true);
 			TOPIC_INFO_INFO("info: autobackup = true\n");
 		} else {
@@ -258,10 +258,10 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: yoda is requesting mqtt_debug\n");
 
-		uint32_t mqtt_debug = 0;
+		yoda_config_struct config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
-		json_object_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug);
+		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug);
 		TOPIC_INFO_INFO("info: mqtt_debug = %u\n", mqtt_debug);
 
 		return ERROR_CODE_OK;
@@ -275,10 +275,9 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: yoda is requesting mqtt_debug_level\n");
 
-		uint32_t mqtt_debug_level = 0;
-
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG_LEVEL, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG_LEVEL);
-		json_object_outcomming["mqtt_debug"] = picojson::value((double)mqtt_debug_level);
+		yoda_config_struct config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug_level);
 		TOPIC_INFO_INFO("info: mqtt_debug_level = %d\n", (int)mqtt_debug_level);
 
 		return ERROR_CODE_OK;
@@ -298,7 +297,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		string buffer;
 		char port_char[10];
-		sprintf(port_char, "%d", tmp_mqtt.port);
+		sprintf(port_char, "%d", (unsigned int)tmp_mqtt.port);
 
 		buffer+=tmp_mqtt.hostname;
 		buffer+=":";

@@ -10,29 +10,24 @@
 #include "yodaG2_bootloader_version.h"
 #include "binary_struct.h"
 #include "mqtt_struct.h"
+#include "yoda_config_struct.h"
 
 // obecna neinicializovana polozka
 #define BOOTLOADER_UNKNOWN_VALUE						0xFFFFFFFF
 
 // default alias = FULL ID
 
-// default broker hostname
-#define BOOTLOADER_DEFAULT_MQTT_HOSTNAME				(const char*)"byzance.cz"
-
-// default broker port
-#define BOOTLOADER_DEFAULT_MQTT_PORT					(uint32_t)1883
-
-// default broker username
+// MQTT defaults
+#define BOOTLOADER_DEFAULT_MQTT_HOSTNAME				(const char*)"192.168.65.179"
+#define BOOTLOADER_DEFAULT_MQTT_PORT					(uint32_t)1881
 #define BOOTLOADER_DEFAULT_MQTT_USERNAME				(const char*)"user"
-
-// default broker password
 #define BOOTLOADER_DEFAULT_MQTT_PASSWORD				(const char*)"pass"
 
 // default wifi ssid
-#define BOOTLOADER_DEFAULT_WIFI_SSID					(const char*)"ssid"
+#define BOOTLOADER_DEFAULT_WIFI_SSID					(const char*)"TARA"
 
 // default wifi password
-#define BOOTLOADER_DEFAULT_WIFI_PASSWORD				(const char*)"pass"
+#define BOOTLOADER_DEFAULT_WIFI_PASSWORD				(const char*)"TaraNet147"
 
 // default hodnota bootloader reportu
 #define BOOTLOADER_DEFAULT_REPORT						1
@@ -70,6 +65,7 @@
 void set_defaults(ExtMem *extmem);
 bool clear_binary_info(ExtMem *extmem, uint32_t address);
 bool clear_mqtt_info(ExtMem *extmem, uint32_t address);
+bool clear_config(ExtMem *extmem, uint32_t address);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 

@@ -21,11 +21,10 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 		TOPIC_SETTINGS_INFO("settings: alias\n");
 
-		char alias[EXTMEM_SIZEOF_ALIAS];
-
-		strcpy(alias, json_data_incomming.get("value").get<string>().c_str());
-
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &alias, EXTMEM_SIZEOF_ALIAS);
+		yoda_config_struct config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+		strcpy(config.alias, json_data_incomming.get("value").get<string>().c_str());
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
 		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", alias);
 
@@ -62,24 +61,21 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 		TOPIC_SETTINGS_INFO("settings: autobackup\n");
 
-		uint32_t autobackup;
+		yoda_config_struct config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
 		// autobackup on
 		if(json_data_incomming.get("value").get<bool>()){
-			autobackup = 1;
-
+			config.autobackup = 1;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'true'\n");
-
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 			json_object_outcomming["value"] = picojson::value(true);
 
 		// autobackup on
 		} else {
-			autobackup = 0;
-
+			config.autobackup = 0;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'false'\n");
-
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 			json_object_outcomming["value"] = picojson::value(false);
 		}
 
@@ -94,24 +90,21 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 		TOPIC_SETTINGS_INFO("settings: mqtt_debug\n");
 
-		uint32_t mqtt_debug;
+		yoda_config_struct config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
 		// mqtt debug on
 		if(json_data_incomming.get("value").get<bool>()){
-			mqtt_debug = 1;
-
+			config.mqtt_debug = 1;
 			TOPIC_SETTINGS_DEBUG("settings: mqtt_debug is 'true'\n");
-
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 			json_object_outcomming["value"] = picojson::value(true);
 
 		// mqtt debug off
 		} else {
-			mqtt_debug = 0;
-
+			config.mqtt_debug = 0;
 			TOPIC_SETTINGS_DEBUG("settings: mqtt_debug is 'false'\n");
-
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug, EXTMEM_SIZEOF_MQTT_DEBUG);
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 			json_object_outcomming["value"] = picojson::value(false);
 		}
 
@@ -126,14 +119,13 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 		TOPIC_SETTINGS_INFO("settings: mqtt_debug_level\n");
 
-		uint32_t mqtt_debug_level;
-		mqtt_debug_level = (uint32_t)round(json_data_incomming.get("value").get<double>());
-
+		yoda_config_struct config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+		config.mqtt_debug_level = (uint32_t)round(json_data_incomming.get("value").get<double>());
 		TOPIC_SETTINGS_DEBUG("settings: mqtt_debug_level is %d\n", (int)mqtt_debug_level);
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_MQTT_DEBUG, &mqtt_debug_level, EXTMEM_SIZEOF_MQTT_DEBUG);
-
-		json_object_outcomming["value"] = picojson::value((double)mqtt_debug_level);
+		json_object_outcomming["value"] = picojson::value((double)config.mqtt_debug_level);
 
 		return ERROR_CODE_OK;
 

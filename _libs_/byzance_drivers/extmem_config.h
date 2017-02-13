@@ -31,6 +31,7 @@ typedef enum
  ***************************************************************
  **************************************************************/
 
+#ifdef NOVY_CONFIG
 /*
  * Offset a velikost (v bytech) flashFlagu v externí paměti
  *
@@ -49,12 +50,15 @@ typedef enum
 #define EXTMEM_OFFSET_AUTOBACKUP			(uint32_t)4
 #define EXTMEM_SIZEOF_AUTOBACKUP			(uint32_t)SIZEOF_INTEGER
 
+#endif
+
 /*
  Offset a velikost (v bytech) device listu; samotny device list je alokovany od adresy 2048
  */
 #define EXTMEM_OFFSET_DEVLIST_COUNTER		(uint32_t)8
 #define EXTMEM_SIZEOF_DEVLIST_COUNTER		(uint32_t)SIZEOF_INTEGER
 
+#ifdef NOVY_CONFIG
 /*
  * Offset a velikost (v bytech) promenne co udrzuje MQTT_DEBUG
  */
@@ -111,6 +115,15 @@ typedef enum
  */
 #define EXTMEM_OFFSET_ALIAS       				(uint32_t)64
 #define EXTMEM_SIZEOF_ALIAS       				(uint32_t)SIZEOF_ALIAS
+#endif
+
+/***************************************************************
+ ***************************************************************
+ * 						CONFIGURATION
+ ***************************************************************
+ **************************************************************/
+
+#define EXTMEM_OFFSET_STRUCT_CONFIGURATION		(uint32_t)0
 
 /***************************************************************
  ***************************************************************

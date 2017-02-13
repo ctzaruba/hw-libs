@@ -11,6 +11,7 @@
 #include "yodaG2_bootloader_version.h"
 #include "Watchdog.h"
 #include "binary_struct.h"
+#include "yoda_config_struct.h"
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -42,25 +43,27 @@ void command_mode();
 /*
  * VARIABLES
  */
-char manID		= 0;
-char memType	= 0;
-char memCap 	= 0;
+//char manID		= 0;
+//char memType	= 0;
+//char memCap 	= 0;
 
 uint32_t numOfProgramPages = 0;
-uint32_t flashFlag = 0;
-uint32_t flag_autobackup = 0;
+//uint32_t flashFlag = 0;
+//uint32_t flag_autobackup = 0;
 uint32_t program_size_new = 0;
 uint32_t program_size_actual = 0;
+
+yoda_config_struct config;
 
 /*
  * Promenna, ktera identifikuje, jestli bootloader bude vypisovat info do terminalu, nebo ne
  */
-uint32_t bootloader_report = 0;
+//uint32_t bootloader_report = 0;
 
 /*
  * Promenna, ktera identifikuje, jestli je device nakonfigurovany, nebo ne
  */
-uint32_t configured = 0;
+//uint32_t configured = 0;
 
 // read and write buffer from external flash
 char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
@@ -196,13 +199,15 @@ int main() {
 	/*
 	 * READ CONFIGURATION
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &bootloader_report, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &configured, EXTMEM_SIZEOF_CONFIGURED);
+	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &bootloader_report, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
+	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &configured, EXTMEM_SIZEOF_CONFIGURED);
+
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
 	/*
 	 * BOOTLOADER START
 	 */
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("***************************************************************\n");
 		pc.printf("*\n");
 		pc.printf("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
@@ -270,11 +275,11 @@ int main() {
 	 */
 
 	// nacte si autobackup flag
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
+	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("* Autobackup: \t");
-		if(flag_autobackup)	{
+		if(config.autobackup)	{
 			pc.printf("ON\n");
 		 }else {
 			pc.printf("OFF\n");
@@ -284,17 +289,17 @@ int main() {
 	/*
 	 * PREVIOUS LAUNCH CHECK
 	 */
-	tmp32 = 0;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
-	if(bootloader_report){
+	//tmp32 = 0;
+	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
+	if(config.bootloader_report){
 		pc.printf("* Prev. launch: \t");
 
 		// launch == true means app launch was unsuccessful
 
-		if(tmp32){
+		if(config.launched){
 			pc.printf("ERROR\n");
 
-			if(flag_autobackup){
+			if(config.autobackup){
 				// todo: pokud je zapnuty autobackup -> mode restore
 			} else {
 				command_mode();
@@ -306,14 +311,14 @@ int main() {
 	}
 
 	/*
-	 * PREVIOUS LAUNCH CHECK
+	 * CONFIGURED CHECK
 	 */
-	tmp32 = 0;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
-	if(bootloader_report){
+	//tmp32 = 0;
+	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
+	if(config.bootloader_report){
 		pc.printf("* Configured: \t");
 
-		if(tmp32){
+		if(config.configured){
 			pc.printf("TRUE\n");
 		} else {
 			pc.printf("FALSE\n");
@@ -324,7 +329,7 @@ int main() {
 	 * BOOTLOADER START
 	 */
 
-	if(!configured) command_mode();
+	if(!config.configured) command_mode();
 
 	if(usrBtn){
 
@@ -352,14 +357,14 @@ int main() {
 	        command_mode();
 
 		} else if(mode == BOOTLOADER_MODE_RESTORE){
-			if(bootloader_report){
+			if(config.bootloader_report){
 				pc.printf("* Mode: \t\tRESTORE\n");
 			}
 		}
 
 	} else {
 		mode = BOOTLOADER_MODE_FLASH;
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("* Mode: \t\tFLASH\n");
 		}
 	}
@@ -370,17 +375,17 @@ int main() {
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 		// reads out settings
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("* Flash flag: \t");
 		}
 
 		// flash flag is PRESENT
 		// flashing will follow
-		if(flashFlag == 1)
+		if(config.flashflag == 1)
 		{
-			if(bootloader_report){
+			if(config.bootloader_report){
 				pc.printf("PRESENT\n");
 			}
 		}
@@ -389,7 +394,7 @@ int main() {
 		// jump to application address defined in APPLICATION_ADDRESS
 		else
 		{
-			if(bootloader_report){
+			if(config.bootloader_report){
 				pc.printf("MISSING\n");
 			}
 			bootloader_end();
@@ -411,34 +416,34 @@ int main() {
 
 	// reads out future program size from external flash
 	if(mode == BOOTLOADER_MODE_FLASH){
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("* FLASH binary info:\n");
 		}
 		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BUFFER_SIZE, &program_size_new, EXTMEM_SIZEOF_BUFFER_SIZE);
 		program_size_new=bin_buffer.size;
 	} else if(mode == BOOTLOADER_MODE_RESTORE){
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("* RESTORE binary info:\n");
 		}
 		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_SIZE, &program_size_new, EXTMEM_SIZEOF_BACKUP_SIZE);
 		program_size_new=bin_backup.size;
 	}
 
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("* (hex) %08X (bytes)\n", program_size_new);
 		pc.printf("* (dec) %08d (bytes)\n", program_size_new);
 	}
 
 	// if requested program size is bigger than MCU size
 	// jump to application address defined in APPLICATION_ADDRESS
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("* Program size: \t");
 	}
 
 	// programSize is not set
 	if(program_size_new == 0x00000000)
 	{
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("ERROR\n");
 		}
 		bootloader_end();
@@ -447,7 +452,7 @@ int main() {
 	// external memory is erased
 	else if(program_size_new == 0xFFFFFFFF)
 	{
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("ERROR\n");
 		}
 		bootloader_end();
@@ -456,7 +461,7 @@ int main() {
 	// future program size must be equal od smaller than MCU application sector
 	else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)>=(uint32_t)(program_size_new))
 	{
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("OK\n");
 		}
 	}
@@ -464,7 +469,7 @@ int main() {
 	// everything is OK
 	else
 	{
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("BIG\n");
 		}
 		bootloader_end();
@@ -473,9 +478,9 @@ int main() {
 	/*
 	 * BACKUP PROCESS
 	 */
-	if((flag_autobackup)&&(mode==BOOTLOADER_MODE_FLASH)){
+	if((config.autobackup)&&(mode==BOOTLOADER_MODE_FLASH)){
 
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("***************************************************************\n");
 			pc.printf("* BACKUP process start\n");
 			pc.printf("***************************************************************\n");
@@ -487,7 +492,7 @@ int main() {
 		// MCU program size is not set -> assume to full MCU flash size
 		if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF))
 		{
-			if(bootloader_report){
+			if(config.bootloader_report){
 				pc.printf("* MCU program size not set (%d).\n", program_size_actual);
 				pc.printf("* Skipping backup.\n", program_size_actual);
 			}
@@ -495,7 +500,7 @@ int main() {
 
 		else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)<(uint32_t)(program_size_actual))
 		{
-			if(bootloader_report){
+			if(config.bootloader_report){
 				pc.printf("* MCU program size TOO BIG (%08X)\n", program_size_actual);
 			}
 
@@ -506,7 +511,7 @@ int main() {
 		else
 		{
 
-			if(bootloader_report){
+			if(config.bootloader_report){
 				pc.printf("* Backing up %8d bytes from MCU to ext flash\n", program_size_actual);
 			}
 
@@ -527,7 +532,7 @@ int main() {
 
 				extmem->write_data(EXTPART_YODA_BACKUP, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 
-				if(bootloader_report){
+				if(config.bootloader_report){
 					// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
 					// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
 					pc.printf("* Backed up %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
@@ -543,7 +548,7 @@ int main() {
 			// todo: update dalsich polozek
 			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(binary_struct));
 
-			if(bootloader_report){
+			if(config.bootloader_report){
 				pc.printf("* Succesfully backed up %8d bytes\n", program_size_actual);
 			}
 
@@ -553,7 +558,7 @@ int main() {
 	/*
 	 * FLASH PROCESS
 	 */
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("***************************************************************\n");
 		if(mode == BOOTLOADER_MODE_FLASH){
 			pc.printf("* FLASH process start\n");
@@ -566,14 +571,14 @@ int main() {
 	/*
 	 * MCU ERASING
 	 */
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("* MCU erasing\n");
 	}
 
 	// erase MCU memory for future application
 	intmem->erase((uint32_t)APPLICATION_ADDRESS, (uint32_t)(APPLICATION_ADDRESS + program_size_new));
 
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("* MCU erased\n");
 	}
 
@@ -581,7 +586,7 @@ int main() {
 	 * FIRMWARE COPY FROM EXT FLASH TO MCU
 	 */
 
-	if(bootloader_report){
+	if(config.bootloader_report){
 		if(mode==BOOTLOADER_MODE_FLASH){
 			pc.printf("* Copying %8d bytes from external flash to MCU\n", program_size_new);
 		} else if(mode==BOOTLOADER_MODE_RESTORE){
@@ -606,7 +611,7 @@ int main() {
 
 		intmem->write_data((uint32_t)APPLICATION_ADDRESS, i*SPIFLASH_SUBSECTOR_SIZE, (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE, 0);
 
-		if(bootloader_report){
+		if(config.bootloader_report){
 			if(mode == BOOTLOADER_MODE_FLASH){
 				// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
 				// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
@@ -630,29 +635,25 @@ int main() {
 	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(binary_struct));
 
 	//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_FIRMWARE_SIZE);
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("* New MCU program size is %d bytes\n", program_size_new);
 	}
 
-	// set launched flag
-	tmp32 = 1;
-	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
+	config.launched = 1;
 
-	if(bootloader_report){
+	if(config.bootloader_report){
 		pc.printf("* Flag 'launched' set\n");
 	}
 
-	flashFlag = 0;
-	program_size_new = 0;
-
 	if(mode==BOOTLOADER_MODE_FLASH){
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
-		if(bootloader_report){
+		config.flashflag = 0;
+
+		if(config.bootloader_report){
 			pc.printf("* Flash flag:\tERASED\n");
 			pc.printf("* Flashing \tDONE\n");
 		}
 	} else if(mode==BOOTLOADER_MODE_RESTORE){
-		if(bootloader_report){
+		if(config.bootloader_report){
 			pc.printf("* Restore \tDONE\n");
 		}
 	}
@@ -689,7 +690,14 @@ void bootloader_end(){
     wd.configure(15.0);
     pc.printf("* Watchdog enabled and configured to 15 seconds\n");
 
-	if(bootloader_report){
+    // todo: tady bude funkce, která porovná aktuální uloženou strukturu
+    // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené
+    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+    if(config.bootloader_report){
+    	pc.printf("* Config saved\n");
+    }
+
+	if(config.bootloader_report){
 		pc.printf("* Jump to 0x%08X\n", APPLICATION_ADDRESS);
 		pc.printf("***************************************************************\n");
 	}

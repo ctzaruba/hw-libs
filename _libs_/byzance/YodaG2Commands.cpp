@@ -287,8 +287,11 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			case COMPONENT_FIRMWARE:
 				if(yoda_update){
 					TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
-					uint32_t flag = 1;			// zapise se flash_flag, ze ma bootloader prohodit binarky
-					_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, (char*)&flag, EXTMEM_SIZEOF_FLASHFLAG);
+
+					yoda_config_struct config;
+					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+					config.flashflag = 1;			// zapise se flash_flag, ze ma bootloader prohodit binarky
+					_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 					return ERROR_CODE_OK;
 				}else{
 					TOPIC_COMMANDS_INFO("commands: update - Device FW\n");

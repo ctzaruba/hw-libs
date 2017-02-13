@@ -861,16 +861,16 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
 
-			html_out+="<h2>Other</h2>\n";
+			yoda_config_struct config;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+			html_out+="<h2>Configuration</h2>\n";
 			html_out+="<ul>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
 			html_out+="<li>bootloader_report=";
-			sprintf(_buffer, "%d", (int)tmp32);
+			sprintf(_buffer, "%d", (int)config.bootloader_report);
 			html_out+=_buffer;
 			html_out+="</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
 			html_out+="<li>autobackup=";
-			sprintf(_buffer, "%d", (int)tmp32);
+			sprintf(_buffer, "%d", (int)config.autobackup);
 			html_out+=_buffer;
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
@@ -1202,22 +1202,21 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<br>";
 
 			/*
-			 * klikatka
+			 * CONFIGURATION
 			 */
-			html_out+="<fieldset>";
-			html_out+="<legend>Other</legend>";
-			html_out+="<form action=\"/settings-other\" method=\"post\">";
 
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
+			yoda_config_struct config;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+			html_out+="<fieldset>";
+			html_out+="<legend>Configuration</legend>";
+			html_out+="<form action=\"/settings-other\" method=\"post\">";
 			html_out+="Bootloader report <input type=\"checkbox\" name=\"bootloader_report\" ";
-			if(tmp32){
+			if(config.bootloader_report){
 				html_out+="checked";
 			}
 			html_out+="><br>";
-
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
 			html_out+="Autobackup <input type=\"checkbox\" name=\"autobackup\" ";
-			if(tmp32){
+			if(config.autobackup){
 				html_out+="checked";
 			}
 			html_out+="><br>";
