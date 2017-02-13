@@ -46,6 +46,16 @@ void ButtonExecute(){
 	if(button.read() == 1){
 		pc.printf((const char*)"Button pressed - LONG.\n\r");
 
+		pc.printf((const char*)"Test volneho heapu\n\r");
+		// ALOKACE volen pameti v heapu
+		for (int var = 0; var < 10000; var++) {
+			char * pom = (char *) malloc(16 * sizeof(char));
+
+			if(pom == NULL){
+				pc.printf("alokoval jsem %d Byte\n", 16*var);
+				break;
+			}
+		}
 
 	}else{
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");

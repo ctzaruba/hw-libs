@@ -56,13 +56,7 @@ void ButtonExecute(void){
 	if(button.read() == 1){
 		pc.printf((const char*)"Button pressed - LONG.\n\r");
 
-
-        // Vytisknout stack
-        print_stack();
-	}else{
-		pc.printf("-------------\n");
-		pc.printf((const char*)"Button pressed - SHORT.\n\r");
-
+		pc.printf((const char*)"Test volneho heapu\n\r");
 		// ALOKACE volen pameti v heapu
 		for (int var = 0; var < 10000; var++) {
 			char * pom = (char *) malloc(16 * sizeof(char));
@@ -72,6 +66,13 @@ void ButtonExecute(void){
 				break;
 			}
 		}
+
+
+        // Vytisknout stack
+        print_stack();
+	}else{
+		pc.printf("-------------\n");
+		pc.printf((const char*)"Button pressed - SHORT.\n\r");
 
 
 		pc.printf((const char*)"Device state = %s (%d), my_id=0x%02X\n", ByzanceCore::_sender->print_state(), ByzanceCore::_sender->get_state(), ByzanceCore::_sender->_my_id.my_short_id);
@@ -160,7 +161,6 @@ int main(int argc, char* argv[]){
         wait_ms(10);
     }
      pc.printf("erase ok\n\n");
-
      */
 
 	while(true){
@@ -174,6 +174,10 @@ int main(int argc, char* argv[]){
 
         // Vytisknout stack
         print_stack();
+
+
+
+    	pc.printf("\n* Hardstyle.\n\n");
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		pc.printf("Short_id=0x%03X, state=%s (%d)\n", ByzanceCore::_sender->_my_id.my_short_id, ByzanceCore::_sender->print_state(), ByzanceCore::_sender->_my_id.state);

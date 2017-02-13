@@ -104,6 +104,11 @@ public:
     static Watchdog		*_wd;
     static ByzanceSpi	*_spi;
 
+    static bool			_bin_transfered;
+    static uint8_t 		_bin_type;
+    static uint32_t 	_bin_size;
+
+
     static uint32_t get_stack_size(void);
     static uint32_t get_free_stack(void);
     static uint32_t get_used_stack(void);
@@ -135,6 +140,9 @@ protected:
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_connection_change(int16_t value);
     static void _callback_binary_transfered(uint8_t value, uint32_t size);
+
+
+    static void _process_update(uint8_t binary_type, uint32_t size);
 
     static Callback<void(bool)> _connection_change_callback;
 

@@ -413,7 +413,8 @@ enum BIN_STATE : uint8_t{
 	BIN_STATE_NONE = 0,
 	BIN_STATE_START,
 	BIN_STATE_PROGRESS,
-	BIN_STATE_LAST
+	BIN_STATE_LAST,
+	BIN_STATE_FINISHED
 };
 
 
@@ -488,12 +489,13 @@ protected:
 
     // u koho to je potreba kompilovat?
     BIN_STATE						bin_state;
+    bool 							bin_state_procenta;
     // yoda:
     int16_t							bin_send_short_id;
     uint32_t						bin_len;
     BIN_TYPE						bin_type;
     int16_t							bin_block_size;
-    int16_t							bin_block_cntr;
+    int16_t							bin_block_cntr = 0;
     int16_t							bin_wait_for_base;
     int16_t							bin_block_err_cntr;		// Pocitadlo TxFailed volani od Base vrstvy (pocet failu pri prenosu balicku).
     int32_t							bin_timeout;
@@ -585,7 +587,14 @@ public:
 	uint8_t send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type){
 		PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] send_bin\n", print_itf());
 
+		bin_block_cntr = 0;		// Hned na zacatku. Predchozi prenos binarky a tedka obsazena sbernice by vyustilo
+		bin_block_err_cntr = 0; // ve status_update = 100%.
+		bin_state_procenta = false;
+
+
 		if((plus_state != PLUS_STATE_READY) || (bin_state != BIN_STATE_NONE)){
+			PROT_PLUS_BIN_ERROR("[PLUS][%s] Return - obsazeno\n", print_itf());
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s] plus_state=%d, bin_state=%d\n", print_itf(), plus_state, bin_state);
 			return 1;
 		}
 		bin_state = BIN_STATE_START;
@@ -596,6 +605,7 @@ public:
 		bin_send_short_id = short_id;
 		bin_type = binary_type;
 		bin_timeout = plus_timer.read_ms();
+
 		// bin_wait_for_base = false; //fixme presunuti do bin_state_start je ok??
 		return 0;
 	}
@@ -648,7 +658,22 @@ public:
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint32_t get_update_status(void){
-		uint32_t temp = ((bin_block_cntr + 1) * 100) / bin_block_cnt(bin_len);
+		uint32_t block_cnt = bin_block_cnt(bin_len);
+		PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] get_update_status: bin_block_cnt=%d\n", print_itf(), block_cnt);
+
+		// Pro nulovou vratim nulu (ptz bych dale delil nulou).
+		if(block_cnt == 0){
+			return 0;
+		}
+
+
+		uint32_t temp = ((bin_block_cntr + 1) * 100) / block_cnt;
+
+		if((temp == 100) && (bin_state_procenta == false)){
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] bin_state_procenta == false: nesmim dat 100, dam 99\n", print_itf());
+			return 99;
+		}
+
 		PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] get_update_status: finished %d/100\n", print_itf(), temp);
 		return temp;
 	}
@@ -894,6 +919,7 @@ public:
 				plus_enum_callback_tx_finished((EnumerationStructTypeDef *)loc->item.data);
 				break;
 			case PLUS_TYPE_BIN:
+				PROT_PLUS_BIN_INFO("\n[PLUS][%s][BIN] Tx finished: len=%dB, TID=%d\n", print_itf(), tx_data->data_len, tx_data->tid);
 				plus_bin_callback_tx_finished(NULL);
 				break;
 			case PLUS_TYPE_BEACON:
@@ -930,6 +956,7 @@ public:
 				plus_enum_callback_rx_finished((EnumerationStructTypeDef *)loc->item.data);
 				break;
 			case PLUS_TYPE_BIN:
+				PROT_PLUS_BIN_INFO("\n[PLUS][%s][BIN] RX finished: TID=%d\n", print_itf(), rx_data->tid);
 				plus_bin_callback_rx_finished(loc);
 				break;
 			case PLUS_TYPE_BEACON:
@@ -962,6 +989,7 @@ public:
 				plus_user_callback_tx_failed(tx_data);
 				break;
 			case PLUS_TYPE_BIN:
+				PROT_PLUS_BIN_INFO("\n[PLUS][%s][BIN] Tx Failed: len=%dB, TID=%d\n", print_itf(), tx_data->data_len, tx_data->tid);
 				plus_bin_callback_tx_failed();
 				break;
 			case PLUS_TYPE_ENUM:
@@ -1982,36 +2010,36 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		// Do Yody prislo potvrzeni na posledni odeslany balik dat binarky.
 		if(bin_state == BIN_STATE_LAST){
 			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state == BIN_STATE_LAST\n", print_itf());
-			bin_state = BIN_STATE_NONE;
-			plus_state = PLUS_STATE_READY;
-
 			for (int var = 0; var < 8; var++) {
 				PROT_PLUS_BIN_TRACE("[PLUS] zakoncuju %d: \n", var);
 				bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
-				Thread::wait(10);
+				Thread::wait(250);
 			}
 
+			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state_procenta = true;\n", print_itf());
+			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state -> BIN_STATE_NONE\n", print_itf());
+
+			bin_state_procenta = true;
+			bin_state = BIN_STATE_NONE;
+			plus_state = PLUS_STATE_READY;
 		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
 		}else if(bin_state == BIN_STATE_PROGRESS){
-			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state == BIN_STATE_PROGRESS (%d)\n", print_itf(), bin_block_cntr);
-
+			PROT_PLUS_BIN_TRACE("[PLUS][%s] bin_state == BIN_STATE_PROGRESS\n", print_itf());
+			PROT_PLUS_BIN_TRACE("[PLUS][%s] Odeslan balicek %d, dalsi bude %d\n", print_itf(), bin_block_cntr, bin_block_cntr + 1);
 			bin_block_cntr++;					// Prejdi na dalsi balicek.
 			bin_block_err_cntr = 0;				// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
 			bin_wait_for_base = false;			// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 			bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
 
-			//if(bin_block_cntr == 1){
-				PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] PRVNI BALICEK ZA MNOU. BUDU CHTIT DAT TEDKA PAUZU\n", print_itf());
+			//PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] PRVNI BALICEK ZA MNOU. BUDU CHTIT DAT TEDKA PAUZU\n", print_itf());
+			for (int var = 0; var < 8; var++) {
+				PROT_PLUS_BIN_TRACE("[PLUS] %d: \n", var);
+				bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
+				//Thread::wait(10);
+			}
 
-				for (int var = 0; var < 8; var++) {
-					PROT_PLUS_BIN_TRACE("[PLUS] %d: \n", var);
-					bin_timeout = plus_timer.read_ms();	// Aktualizuju si timeout
-					Thread::wait(10);
-				}
+			PROT_PLUS_BIN_TRACE("[PLUS] cekani dokonceno\n");
 
-				PROT_PLUS_BIN_TRACE("[PLUS] cekani dokonceno\n");
-
-			//}
 		}
 #endif
 	}
@@ -2022,7 +2050,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		uint32_t arrived_data_len = PROT_PLUS_BIN_BLOCK_LEN;	// Zajima me velikost jen dat. casti, ne cele bin transakce vcetne hlavicky. // rx_data->item.bLen;
 
 
-		// Zacinam prenos binarky, toto je prijem prvniho baliku dat.
+		// Zacinam prenos binarky, toto je prijem PRVNIHO baliku dat.
 		if(((BinaryStructTypeDef *)rx_data->item.data)->item.cntr == 0){
 			bin_state = BIN_STATE_PROGRESS;
 			plus_state = PLUS_STATE_BUSY_RX;
@@ -2055,10 +2083,10 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		// ========================== vlozeny kod - start  ==========================
 		_wd->service();							// Feed the dog.
 		bin_timeout = plus_timer.read_ms();		// Aktualizace casu.
-		uint32_t parts_cntr = (((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1);
+		uint32_t parts_cntr = (((BinaryStructTypeDef *)rx_data->item.data)->item.cntr);
 		uint32_t block_cnt = bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len);
 
-		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] parts_cntr=%d, block_cnt=%d\n", print_itf(), parts_cntr, block_cnt);
+		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Prijat balicek parts_cntr=%d, celkem block_cnt=%d\n", print_itf(), parts_cntr, block_cnt);
 		//zamknuto = false;
 		//return;
 		// ========================== vlozeny kod - konec  ==========================
@@ -2087,20 +2115,33 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			// Vratim na ZACATEK zpatky do hlavniho bufferu
 			memcpy((uint8_t*)(bin_dev_buffer), (uint8_t*)(bin_dev_buffer_temp), bin_dev_offset- ADDR_FLASH_DEVICE_PAGE_SIZE * bin_dev_page_rewrite);
+
+			/*if((((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1) == bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len)){
+				bin_dev_page_rewrite--;
+				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] odectu -1, nyni bin_dev_page_rewrite=%d\n", print_itf(),bin_dev_page_rewrite);
+			}*/
 		}
 
 
-		// Pokud je to posledni blok, USPESNE ukoncim prenos a zavolam na DEVICE callback.
+		// Pokud je to POSLEDNI blok, USPESNE ukoncim prenos a zavolam na DEVICE callback.
 		// Callback o uspesnem ukonceni prenosu binarky na Yodovi neni potreba, ptz Homer se pta pravidelne na progress.
 		if((((BinaryStructTypeDef *)rx_data->item.data)->item.cntr + 1) == bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len)){
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Prijmul jsme posledni blok binarky.\n", print_itf());
 
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP_FIRMWARE,  (bin_dev_page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, bin_dev_page_rewrite);
 
+			//Thread::wait(250);
+			//PROT_PLUS_BIN_DEBUG("vynecham prepis do flashky\n");
 			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
+			//Thread::wait(250);
+
+			uint32_t prvni = (uint32_t)((BinaryStructTypeDef *)rx_data->item.data)->item.type;
+			uint32_t druhy = (uint32_t)((BinaryStructTypeDef *)rx_data->item.data)->item.len;
+			PROT_PLUS_BIN_DEBUG("parametry _sender_callback_bin_transfered pred volanim: %d, %d\n", prvni, druhy);
 			if(_sender_callback_bin_transfered){
-				_sender_callback_bin_transfered.call(((BinaryStructTypeDef *)rx_data->item.data)->item.type, ((BinaryStructTypeDef *)rx_data->item.data)->item.len);
+				_sender_callback_bin_transfered.call(prvni, druhy);
 			}
 			bin_state = BIN_STATE_NONE;
 			plus_state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
@@ -2131,6 +2172,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			_sender_callback_bin_failed.call(bin_len, bin_send_short_id, bin_type);
 		}
 
+		bin_block_cntr = 0;
 		bin_state = BIN_STATE_NONE;
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 36\n", print_itf());
@@ -2160,6 +2202,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] FLASH B error = %d.\n", print_itf(), pom);
 		}
 
+		bin_block_cntr = 0;
 		bin_state = BIN_STATE_NONE;
 		plus_state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 37\n", print_itf());

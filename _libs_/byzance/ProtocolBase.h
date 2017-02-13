@@ -501,6 +501,8 @@ class ProtocolBase {
 		uint32_t											_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 		Mutex												_base_mutex;
 
+		volatile bool												 zamek = false;
+
 		Callback<void(PureRxDataStructTypeDef *)> 			base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
 		Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_finished;
 	    Callback<void(void)> 								base_callback_overflow;
@@ -764,9 +766,17 @@ class ProtocolBase {
 						PROT_BASE_WARNING("[BASE][%s][RX] Prislo ACK a ja ACK generuju, ptz prijmam data. Zahodit pckt. (TID=%d, src_id=0x%03X, dst_id=0x%03X).\n", print_itf(), get_pckt_tid(loc_rx_pckt), get_pckt_src_id(loc_rx_pckt), get_pckt_dest_id(loc_rx_pckt));
 						continue;
 					}
-
-					// Jsem ready a je toto PRVNI packet? Pak zahajim prijem.
 					int16_t iPom = get_pckt_cntr(loc_rx_pckt);
+
+
+					/*if((_transaction_struct->state != BASE_STATE_READY) && (iPom == 0)){
+						PROT_BASE_ERROR("[BASE][%s][RX] Nejsem ready (%d) a prisel NULTY pckt, zahazuju ho.\n\n", print_itf(), _transaction_struct->state);
+						Thread::wait(20);
+						wait_ms(20);
+						continue;
+					}*/
+					// Jsem ready a je toto PRVNI packet? Pak zahajim prijem.
+
 					//if((_transaction_struct->state == BASE_STATE_READY) && (iPom == 0)){
 					// fixme: zruseni podminky s kontrolou _transaction_struct->state tady a o podminku vyse
 					// zapricini, ze nove prenos dokaze prerusit stavajici prenos.
@@ -808,6 +818,8 @@ class ProtocolBase {
 						continue;
 					}
 
+
+					bool send_ack = false;
 					// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
 					if(!((iPom == (_transaction_struct->rx_last_data_pckt_num + 1)))){
 						PROT_BASE_DEBUG("[BASE][%s][RX] Received DATA - ZAHAZUJI (cekam %d, dostal jsem %d).\n", print_itf(), _transaction_struct->rx_last_data_pckt_num  + 1, iPom);
@@ -818,6 +830,8 @@ class ProtocolBase {
 							if(get_pckt_need_ack(loc_rx_pckt)){
 								PROT_BASE_DEBUG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
 								create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)iPom, 0, _transaction_struct->rx_data_work->tid);
+
+								//send_ack = true;
 								if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 									PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
 								}
@@ -836,9 +850,10 @@ class ProtocolBase {
 					if(get_pckt_need_ack(loc_rx_pckt)){
 						create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, _transaction_struct->rx_data_work->tid);
 
-						if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+						send_ack = true;
+						/*if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 							PROT_BASE_WARNING("[BASE][%s][RX][ERR] send_pckt() failed B\n", print_itf());
-						}
+						}*/
 					}
 
 					// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
@@ -880,13 +895,38 @@ class ProtocolBase {
 						}
 						PROT_BASE_TRACE("[BASE][%s] Rx finished callback\n", print_itf());
 						if(base_callback_rx_finished){
-							base_callback_rx_finished.call(temp);
+
+							if(zamek){
+								PROT_BASE_ERROR("[BASE][%s] Zamek zamceny Zamek zamceny Zamek zamceny Zamek zamceny\n\n\n", print_itf());
+								wait_ms(10);
+							}else{
+								zamek = true;
+								base_callback_rx_finished.call(temp);
+								zamek = false;
+							}
+						}
+
+
+						if(send_ack){
+							if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+								PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
+							}
+							send_ack = false;
 						}
 
 						PROT_BASE_INFO("[BASE][%s] >>> Ready 4\n", print_itf());
 						_transaction_struct->state = BASE_STATE_READY;		// Prechazim do klidoveho stavu.
+
 						continue;
 					}
+
+					if(send_ack){
+						if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+							PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
+						}
+						send_ack = false;
+					}
+
 				}
 			}	// end for loop
 
