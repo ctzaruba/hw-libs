@@ -30,7 +30,7 @@ void YodaG2HttpServer::init(ExtMem* extmem){
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 1024);
+	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 1536);
 }
 
 void YodaG2HttpServer::init_eth(EthernetInterface* eth){
