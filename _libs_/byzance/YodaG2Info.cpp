@@ -25,7 +25,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	if (subtopic_incomming.compare("target") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting target\n");
+		TOPIC_INFO_TRACE("info: homer is requesting target\n");
 
 		#if defined(TARGET_BYZANCE_YODAG2)
 			json_object_outcomming["target"] = picojson::value("BYZANCE_YODAG2");
@@ -44,7 +44,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("alias") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting alias\n");
+		TOPIC_INFO_TRACE("info: homer is requesting alias\n");
 
 		yoda_config_struct config;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
@@ -56,65 +56,67 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	/*****************************************************
 	 *
-	 *     TOPIC FIRMWARE
+	 *     TOPIC VERSION
 	 *
 	 *****************************************************/
-	} else if (subtopic_incomming.compare("firmware") == 0) {
-		char buffer[100];
+	} else if (subtopic_incomming.compare("version") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting firmware\n");
-
-		/*
-		 * TODO: spíš by se měla načíst struktura z flashky
-		 */
-		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
-		json_object_outcomming["version_core"] = picojson::value(buffer);
-		TOPIC_INFO_INFO("info: firmware: version_core = %s\n", buffer);
-
-		sprintf(buffer,"%d.%d.%d", (unsigned int)MBED_MAJOR_VERSION, (unsigned int)MBED_MINOR_VERSION, (unsigned int)MBED_PATCH_VERSION);
-		json_object_outcomming["version_mbed"] = picojson::value(buffer);
-		TOPIC_INFO_INFO("info: firmware: version_mbed = %s\n", buffer);
-
-		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
-		TOPIC_INFO_INFO("info: firmware: build_id = %s\n", TOSTRING(__BUILD_ID__));
-
-		struct tm tmp_time;
-		tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
-		tmp_time.tm_mon		= __BUILD_MONTH__ - 1; 			// months since January 0-11
-		tmp_time.tm_mday	= __BUILD_DAY__;
-		tmp_time.tm_hour	= __BUILD_HOUR__;
-		tmp_time.tm_min		= __BUILD_MINUTE__;
-		tmp_time.tm_sec		= __BUILD_SECOND__;
-
-		time_t unix_timestamp = mktime(&tmp_time);
-		json_object_outcomming["build_datetime"] = picojson::value((double)unix_timestamp);
-		TOPIC_INFO_INFO("info: firmware: build_datetime = %u\n", unix_timestamp);
-
-		return ERROR_CODE_OK;
-
-	/*****************************************************
-	 *
-	 *     TOPIC BOOTLOADER
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("bootloader") == 0) {
-
-		char buffer[16];
-
-		TOPIC_INFO_TRACE("info: yoda is requesting bootloader\n");
-
-		// determine bootloader version
-		//char bootloader_version[4];
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-
+		char buffer[32];
+		string component;
 		binary_struct tmp_bin;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
 
-		sprintf(buffer, "%c%u.%u.%u", (unsigned int)tmp_bin.version_patch, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+		TOPIC_INFO_TRACE("info: version: homer is requesting component version\n");
+
+		// compulsory label "component"
+		if(!json_data_incomming.contains("component")){
+			TOPIC_INFO_ERROR("info: version: missing label 'component'\n");
+			return ERROR_CODE_MISSING_LABEL;
+		}
+
+		// copy from JSON label to string
+		component.assign(json_data_incomming.get("component").get<string>());
+		// copy component to response JSON
+		json_object_outcomming["component"] = picojson::value(component.c_str());
+
+		// load corresponding component info from extmem
+		if(strcmp(component.c_str(), "firmware")==0){
+			TOPIC_INFO_INFO("info: version: component FIRMWARE\n");
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(binary_struct));
+		} else if(strcmp(component.c_str(), "bootloader")==0){
+			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
+		} else if(strcmp(component.c_str(), "backup")==0){
+			TOPIC_INFO_INFO("info: version: component BACKUP\n");
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(binary_struct));
+		} else if(strcmp(component.c_str(), "buffer")==0){
+			TOPIC_INFO_INFO("info: version: component BUFFER\n");
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(binary_struct));
+		} else {
+			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");
+			return ERROR_CODE_UNKNOWN_LABEL;
+		}
+
+		sprintf(buffer, "%c%u.%u.%u", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 		json_object_outcomming["version"] = picojson::value(buffer);
-		TOPIC_INFO_INFO("info: bootloader: version = %s\n", buffer);
+		TOPIC_INFO_INFO("info: version: version = %s\n", buffer);
+
+		json_object_outcomming["size"] = picojson::value((double)tmp_bin.size);
+		TOPIC_INFO_INFO("info: version: size = %d\n", tmp_bin.size);
+
+		json_object_outcomming["crc"] = picojson::value((double)tmp_bin.crc);
+		TOPIC_INFO_INFO("info: version: crc = 0x%08X\n", tmp_bin.crc);
+
+		json_object_outcomming["timestamp"] = picojson::value((double)tmp_bin.timestamp);
+		TOPIC_INFO_INFO("info: version: timestamp = %d\n", tmp_bin.timestamp);
+
+		json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
+		TOPIC_INFO_INFO("info: version: build_id = %s\n", tmp_bin.build_id);
+
+		json_object_outcomming["name"] = picojson::value(tmp_bin.name);
+		TOPIC_INFO_INFO("info: version: name = %s\n", tmp_bin.name);
 
 		return ERROR_CODE_OK;
+
 
 	/*****************************************************
 	 *
@@ -123,7 +125,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mac") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting MAC address\n");
+		TOPIC_INFO_TRACE("info: homer is requesting MAC address\n");
 
 		// determine mac address
 		char mac_addr[32];
@@ -140,7 +142,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("ip") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting IP\n");
+		TOPIC_INFO_TRACE("info: homer is requesting IP\n");
 
 		// todo: nejaky define
 		const char *ip;
@@ -158,7 +160,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("memsize") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting memsize\n");
+		TOPIC_INFO_TRACE("info: homer is requesting memsize\n");
 
 		// maximální velikost bootloaderu v bytech
 		json_object_outcomming["bootloader"] = picojson::value((double)MEMSIZE_BOOTLOADER);
@@ -181,7 +183,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("datetime") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting datetime\n");
+		TOPIC_INFO_TRACE("info: homer is requesting datetime\n");
 
 		time_t timestamp = 0;
 		time(&timestamp);
@@ -198,7 +200,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("device_counter") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting device_counter\n");
+		TOPIC_INFO_TRACE("info: homer is requesting device_counter\n");
 
 		TOPIC_INFO_TRACE("info: device_counter: devlist lock\n");
 		if(DevList::lock() != DEVLIST_OK){
@@ -220,7 +222,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("autobackup") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting autobackup\n");
+		TOPIC_INFO_TRACE("info: homer is requesting autobackup\n");
 
 		yoda_config_struct config;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
@@ -242,7 +244,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("state") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting state\n");
+		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
 		json_object_outcomming["state"] = picojson::value("running");
 		TOPIC_INFO_INFO("info: state = %s\n", "running");
@@ -256,7 +258,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_debug") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting mqtt_debug\n");
+		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug\n");
 
 		yoda_config_struct config;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
@@ -273,7 +275,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_debug_level") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting mqtt_debug_level\n");
+		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug_level\n");
 
 		yoda_config_struct config;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
@@ -291,7 +293,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		mqtt_struct tmp_mqtt;
 
-		TOPIC_INFO_TRACE("info: yoda is requesting normal_mqtt_connection\n");
+		TOPIC_INFO_TRACE("info: homer is requesting normal_mqtt_connection\n");
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
 
@@ -317,7 +319,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		mqtt_struct tmp_mqtt;
 
-		TOPIC_INFO_TRACE("info: yoda is requesting backup_mqtt_connection\n");
+		TOPIC_INFO_TRACE("info: homer is requesting backup_mqtt_connection\n");
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
 
@@ -341,7 +343,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting wifi\n");
+		TOPIC_INFO_TRACE("info: homer is requesting wifi\n");
 
 		char buffer[128];
 		uint32_t tmp32 = 0;
@@ -379,7 +381,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_ssid") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting wifi_ssid\n");
+		TOPIC_INFO_TRACE("info: homer is requesting wifi_ssid\n");
 
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
@@ -395,7 +397,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wifi_password") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting wifi_password\n");
+		TOPIC_INFO_TRACE("info: homer is requesting wifi_password\n");
 
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
