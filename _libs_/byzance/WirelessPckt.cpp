@@ -56,7 +56,7 @@ uint8_t WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
 	uint8_t temp = (uint8_t) _nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
 
 	if(temp != NRF905_STATUS_OK){
-		WRLS_PCKT_ERROR("[WirelessPckt][ERR] send_pckt: %d\n", temp);
+		WRLS_PCKT_WARNING("[WirelessPckt][ERR] send_pckt: %d\n", temp);
 	}
 	return temp;
 }
