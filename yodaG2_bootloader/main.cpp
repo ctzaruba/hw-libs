@@ -141,7 +141,7 @@ int main() {
 	ledSys = 0;
 	ledGrn = 0;
 
-	pc.baud(921600);
+	pc.baud(115200);
 
 	char rc = 0;
 
