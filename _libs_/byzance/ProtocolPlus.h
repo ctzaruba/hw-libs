@@ -264,6 +264,56 @@
 	#define PROT_PLUS_PING_TRACE(...);		{}
 #endif
 
+#ifndef PROT_PLUS_PING_DEBUGGING
+#define PROT_PLUS_PING_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if PROT_PLUS_STATE_DEBUGGING
+	#if PROT_PLUS_STATE_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define PROT_PLUS_STATE_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define PROT_PLUS_STATE_LOG(...);		{}
+	#endif
+
+	#if PROT_PLUS_STATE_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define PROT_PLUS_STATE_ERROR(...);	ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define PROT_PLUS_STATE_ERROR(...);	{}
+	#endif
+
+	#if PROT_PLUS_STATE_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define PROT_PLUS_STATE_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define PROT_PLUS_STATE_WARNING(...);	{}
+	#endif
+
+	#if PROT_PLUS_STATE_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define PROT_PLUS_STATE_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define PROT_PLUS_STATE_INFO(...);		{}
+	#endif
+
+	#if PROT_PLUS_STATE_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define PROT_PLUS_STATE_DEBUG(...);	ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define PROT_PLUS_STATE_DEBUG(...);	{}
+	#endif
+
+	#if PROT_PLUS_STATE_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define PROT_PLUS_STATE_TRACE(...);	ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define PROT_PLUS_STATE_TRACE(...);	{}
+	#endif
+
+#else
+	#define PROT_PLUS_STATE_LOG(...);			{}
+	#define PROT_PLUS_STATE_ERROR(...);		{}
+	#define PROT_PLUS_STATE_WARNING(...);		{}
+	#define PROT_PLUS_STATE_INFO(...);			{}
+	#define PROT_PLUS_STATE_DEBUG(...);		{}
+	#define PROT_PLUS_STATE_TRACE(...);		{}
+#endif
+
 
 
 #ifndef PROT_PLUS_BIN_DEBUGGING
@@ -574,10 +624,10 @@ public:
 	}
 
 	void print_ready(void){
-		PROT_PLUS_ERROR("[PLUS][%s] plus_state=%d,  ", print_itf(), plus_state);
-		PROT_PLUS_ERROR("bin_state=%d,  ", bin_state);
-		PROT_PLUS_ERROR("enum_state=%d,  ", enum_state);
-		PROT_PLUS_ERROR("base is_ready=%s\n", _bus->get_base()->is_ready() ? "TRUE" : "FALSE");
+		PROT_PLUS_STATE_INFO("[PLUS][%s] plus_state=%d,  ", print_itf(), plus_state);
+		PROT_PLUS_STATE_INFO("bin_state=%d,  ", bin_state);
+		PROT_PLUS_STATE_INFO("enum_state=%d,  ", enum_state);
+		PROT_PLUS_STATE_INFO("base is_ready=%s\n", _bus->get_base()->is_ready() ? "TRUE" : "FALSE");
 	}
 
 
