@@ -30,8 +30,9 @@
 #define	ID_EXCHANGE_STEP_3					((uint8_t)2)		// Faze enumace (vymeny Short-Full ID mezi Yodou a Device).
 #define	ID_EXCHANGE_STEP_4					((uint8_t)3)		// Faze enumace (vymeny Short-Full ID mezi Yodou a Device).
 
-#define	PLU_BASE_ATTEMPT_USER				((uint32_t)32)		// Odesilani user dat - kolikrat se Plus vrstva pokusi odeslat pres Base vrstuv nez vyhlasi error.
-#define	PLU_BASE_ATTEMPT_BIN				((uint32_t)32)		// Odesilani binarky - kolikrat se Plus vrstva pokusi odeslat pres Base vrstuv nez vyhlasi error.
+#define	PLUS_BASE_ATTEMPT_USER				((uint32_t)32)		// Odesilani user dat - kolikrat se Plus vrstva pokusi odeslat transakci pres Base vrstuv nez vyhlasi error (= prevzeti dat Base vrstvou).
+#define	PLUS_BASE_ATTEMPT_BIN				((uint32_t)32)		// Odesilani binarky - kolikrat se Plus vrstva pokusi odeslat transakci pres Base vrstuv nez vyhlasi error (= prevzeti dat Base vrstvou).
+
 
 
 #define	PLUS_TYPE_USER						((uint8_t)0)		// Bezna data - komunikace Homer - Yoda -Device a zpet.
@@ -46,7 +47,7 @@
 
 #define PROT_PLUS_BIN_BLOCK_LEN 			((uint32_t) 450)
 #define PROT_PLUS_BIN_SUB_HEAD_LEN 			((uint32_t) 8)
-
+#define PROT_PLUS_BIN_REPEAT				((uint32_t) 5)		// Kolirkat se Plus vrstva pokusu zopakovat cely proces vyslani transakce.
 
 
 #define RADIO_NRF_ADDRESS_SERVICE			((uint32_t)0xCC01DD23)					// Vychozi adresa pro vysilani na bezdratu.
@@ -489,6 +490,8 @@ protected:
     int32_t							enum_step_time;		// Cas posledniho stepu - fixme dev + yoda??
     int32_t							enum_repeat_time;	// Cas posledniho opakovani - fixme dev????
     uint32_t						enum_repeat_time_rand;
+    int32_t							enum_radio_back_time;
+    bool							enum_radio_back_bool;
 
     // u koho to je potreba kompilovat?
     BIN_STATE						bin_state;
@@ -815,7 +818,7 @@ public:
 
 						// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
 						// Zaroven zavolam callback vyse, ptz se to nepovedlo.
-						if(plus_send_cntr > PLU_BASE_ATTEMPT_USER){
+						if(plus_send_cntr > PLUS_BASE_ATTEMPT_USER){
 							PROT_PLUS_ERROR("[PLUS][%s] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_send_cntr);
 							if(_sender_callback_tx_failed){
 								_sender_callback_tx_failed.call(plus_send_tranfer->item.data, (uint16_t)plus_send_tranfer->item.bLen, plus_send_short_id);
@@ -850,7 +853,7 @@ public:
 
 						// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
 						// Zde NEVOLAM callback vyse, ale oblouzi si to prenos binarky sam.
-						if(plus_send_cntr > PLU_BASE_ATTEMPT_BIN){
+						if(plus_send_cntr > PLUS_BASE_ATTEMPT_BIN){
 							PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_send_cntr);
 							plus_send_flag = false;
 							bin_wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
@@ -1187,6 +1190,16 @@ public:
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
 		EnumerationStructTypeDef		temp_enum_pckt;
 
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+		// Mam navratit na vychozi komunikacni HW adresu bezdratu?
+		if((enum_radio_back_bool) && (timeout_expired(plus_timer.read_ms(), enum_radio_back_time, 300))){
+			enum_radio_back_bool = false;
+			_bus->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
+			_bus->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
+		}
+#endif
+
+
 		// Je enumerace uz hotova?
 		if(enum_state == ENUM_STATE_FINISHED){
 			return;	// Ano, koncim zde.
@@ -1196,9 +1209,6 @@ public:
 		if(enum_state == ENUM_STATE_STARTUP){
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 			// Na service adresy drzim pusu, tj. dokud jsem nechytil beacon s adresou, nic nedelam.
-			/*old if(_bus->get_base()->get_my_radio_address() == RADIO_NRF_ADDRESS_SERVICE){
-				return;
-			}*/
 			if(_bus->get_pckt()->get_nrf_tx_address() == RADIO_NRF_ADDRESS_SERVICE){
 				return;
 			}
@@ -1776,10 +1786,10 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][DEV]    >>> Prechod na RADIO_NRF_ADDRESS_SERVICE\n", print_itf());
-				//old _bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-				//old _bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
-				_bus->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
-				_bus->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
+				//_bus->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
+				//_bus->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
+				enum_radio_back_bool = true;
+				enum_radio_back_time = plus_timer.read_ms();
 #endif
 
 				enum_state = ENUM_STATE_DISABLED;	// Jsem zakazany Device (ale short ID si necham pridelene)
@@ -1947,7 +1957,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			}
 			bin_wait_for_base = true;
 
-			if(bin_block_err_cntr > 5){
+			if(bin_block_err_cntr > PROT_PLUS_BIN_REPEAT){
 				binary_transfer_tx_failed();
 				return;
 			}
@@ -2133,29 +2143,34 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 
 
+	/**
+	 * Prenos balicku (transakce) binarky se nevydaril, ale bin_state_machine() PLUSka si to osefuje sam.
+	 * Base vrstva dokoncila prenos balicku, sice s chybou, ale bin_block_cntr neinkrementuju a
+	 * proto se posle zase stejny balicek.
+	 */
 	void plus_bin_callback_tx_failed(void){
-		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] BIN TX FAILED\n", print_itf());
-		// Prenos balicku binarky se nevydaril, ale bin_state_machine() PLUSka si to osefuje sam.
-		// Base vrstva dokoncila prenos balicku, sice s chybou, ale bin_block_cntr neinkrementuju a
-		// proto se posle zase stejny balicek.
+#if defined(TARGET_BYZANCE_YODAG2)
+		PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] bin trasaction failed (%d/%d)\n", print_itf(), bin_block_err_cntr, PROT_PLUS_BIN_REPEAT);
 		bin_wait_for_base = false;
 		bin_block_err_cntr++;			// Inkrementuju si pocitadlo chyb.
+#endif
 	}
 
 
+#if defined(TARGET_BYZANCE_YODAG2)
 	/**
 	 * Funkce volana odesilatelem binarky (= Yoda) pri selhani prenosu.
+	 * Tzn. az po vycerpani vsech pokusu o poslani daneho balicku.
 	 */
-#if defined(TARGET_BYZANCE_YODAG2)
 	void binary_transfer_tx_failed(void){
-		PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Selhani prenos binarky na Yodovi.\n", print_itf());
+		PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Binary transfer failed.\n", print_itf());
 		if(_sender_callback_bin_failed){
 			_sender_callback_bin_failed.call(bin_len, bin_send_short_id, bin_type);
 		}
 
-		bin_block_cntr = 0;
-		bin_state = BIN_STATE_NONE;
-		plus_state = PLUS_STATE_READY;
+		bin_block_cntr = 0;				// Pcoitadlo balicku vynuluju (mozna to delalo problem pri initu dalsiho prenosu).
+		bin_state = BIN_STATE_NONE;		// Prenos binarky se cel yukoncuje.
+		plus_state = PLUS_STATE_READY;	// Plus vrstva uz bude taky volna.
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 36\n", print_itf());
 	}
 #endif
