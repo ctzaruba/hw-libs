@@ -157,6 +157,7 @@ Byzance_Err_TypeDef Byzance::init(){
     ByzanceCore::_sender->attach_byzance_callback_overflow(_callback_overflow);
     ByzanceCore::_sender->attach_byzance_callback_tx_failed(_callback_tx_failed);
     ByzanceCore::_sender->attach_byzance_callback_new_device_found(_callback_new_device_found);
+    ByzanceCore::_sender->attach_watchdog(_wd);
 
     ByzanceCore::_sender->init();
 

@@ -138,7 +138,13 @@ void Sender::init(void){
 	SENDER_INFO("[SEN] _ping_man.last_rx_time=%d, _radio_man.last_beacon_rx_time=%d\n", _ping_man.last_rx_time, _radio_man.last_beacon_rx_time);
 #endif
 
-	_thread_sender = new Thread(osPriorityHigh, 3572);
+#if defined(TARGET_BYZANCE_YODAG2)
+	_thread_sender = new Thread(osPriorityHigh, 3500);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	_thread_sender = new Thread(osPriorityHigh, 2600);
+#endif
+
 	SENDER_TRACE("[SEN] Vytvoren thread.\n");
 	_thread_sender->start(this, &Sender::run);
 	SENDER_TRACE("[SEN] Spusten thread.\n");
@@ -366,7 +372,7 @@ uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_
 
 	// Zjistim interface. Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
 	if(DevList::lock() != DEVLIST_OK){
-		SENDER_DEV_MAN_ERROR("[SEN] DevList::lock() failed\n");
+		SENDER_TRACE("[SEN] DevList::lock() failed\n");
 		return 2;
 	}
 	SENDER_TRACE("[SEN][lock] 1\n");
@@ -488,15 +494,30 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		if (_radio_man.state == RADIO_MAN_FINISHED){
-			// Odesilam brodcast pingy z Yody.
-			if(timeout_expired(temp, _ping_man.last_tx_time, PING_MAN_TX_PERIOD)){
-				// Pokud se ping podaril oodeslat, aktualizuju cas.
-				if(send_ping() == 0){
-					_ping_man.last_tx_time = temp;	// Podarilo se, aktualizace casu.
-				}else{
-					_ping_man.last_tx_time += 500;	// Za 500ms to zkusim znova.
+
+
+
+				// Odesilam brodcast pingy z Yody.
+				if(timeout_expired(temp, _ping_man.last_tx_time, PING_MAN_TX_PERIOD)){
+
+					if(!(_plus_rs485->is_ready() && _plus_nrf->is_ready())){
+						_ping_man.last_tx_time  = temp;	//PING_MAN_TX_PERIOD - 300;	// Po 300ms to zkusim znovu.
+						SENDER_DEV_MAN_TRACE("[SEN][PING] PING - Sbernice nejsou ready, preskakuju PING manager.\n");
+						SENDER_DEV_MAN_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
+						_plus_rs485->print_ready();
+						SENDER_DEV_MAN_INFO("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
+						_plus_nrf->print_ready();
+
+					}
+
+					// Pokud se ping podaril oodeslat, aktualizuju cas.
+					if(send_ping() == 0){
+						_ping_man.last_tx_time = temp;	// Podarilo se, aktualizace casu.
+					}else{
+						_ping_man.last_tx_time += 500;	// Za 500ms to zkusim znova.
+					}
 				}
-			}
+
 		}
 #endif
 
@@ -630,15 +651,29 @@ int16_t Sender::get_my_short_id(void){
 
 			// Obsluha periodickeho vysilani beaconu, strida se s pingem.
 			case RADIO_MAN_FINISHED:
-				temp = _sender_timer.read_ms();
-				if(timeout_expired(temp, _radio_man.last_beacon_tx_time, RADIO_MAN_BEACON_TX_PERIOD)){
-					if(send_beacon() == 0){
-						_radio_man.last_beacon_tx_time = temp;		// Aktualizace casi.
-						_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu (cas odeslani beaconu).
-					}else{
-						_radio_man.last_beacon_tx_time += 500;	// Za 500ms to zkusim znova.
+
+
+					temp = _sender_timer.read_ms();
+					if(timeout_expired(temp, _radio_man.last_beacon_tx_time, RADIO_MAN_BEACON_TX_PERIOD)){
+
+
+						if(!( _plus_nrf->is_ready())){
+							_radio_man.last_beacon_tx_time  = temp;	//RADIO_MAN_BEACON_TX_PERIOD - 300;	// Po 300ms to zkusim znovu.
+							SENDER_DEV_MAN_TRACE("[SEN][BEACON] BEACON - Sbernice nejsou ready, preskakuju RADIO manager.\n");
+
+							SENDER_DEV_MAN_INFO("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
+							_plus_nrf->print_ready();
+						}
+
+
+						if(send_beacon() == 0){
+							_radio_man.last_beacon_tx_time = temp;		// Aktualizace casi.
+							_beacon_send_time = _sender_timer.read_ms();	// Aktualizace casu (cas odeslani beaconu).
+						}else{
+							_radio_man.last_beacon_tx_time += 500;	// Za 500ms to zkusim znova.
+						}
 					}
-				}
+
 				break;
 			default:
 				__NOP();
@@ -678,7 +713,7 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	/**
-	 * Prisel beacon, zmenim si adresu na v nem obsazenou.
+	 * Prisel beacon, zmenim si adresu na v nem obsazenoMAN] Sbernice nejsou ready, preskakuju device u.
 	 */
 	void Sender::beacon_rx_finished(uint32_t address, uint8_t index){
 		SENDER_BEACON_TRACE("[SEN][BEACON] Rx Finished\n");
@@ -1279,6 +1314,23 @@ void Sender::attach_byzance_callback_binary_transfered(void (*function)(uint8_t,
 #endif
 
 
+void Sender::attach_watchdog(Watchdog * wd){
+    SENDER_TRACE("[SEN] attach_watchdog entered\n");
+    if(wd != NULL){
+        _wd = wd;
+
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+        _plus_rs485->attach_watchdog(wd);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+        _plus_nrf->attach_watchdog(wd);
+#endif
+        return;
+    }
+    SENDER_ERROR("[SEN] attach_watchdog failed\n");
+}
+
+
 void Sender::attach_int_mem(IntMem * int_mem){
 	#if defined(TARGET_BYZANCE_BUSKITG2)
 		_plus_rs485->attach_int_mem(int_mem);
@@ -1337,7 +1389,7 @@ MqttBuffer_Err_TypeDef Sender::get_received_message_pick_up(message_struct * msg
 void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 	static char  			topic_name[MQTT_MAX_TOPIC_SIZE];
 	static uint16_t			topic_name_len;
-	static char  			payload[MQTT_MAX_PAYLOAD_SIZE];
+	static char  			payload[PROT_BASE_RX_MAX_LENGTH];
 	static uint16_t			payload_len;
 
 	convert_protocol_to_mqtt(topic_name, &topic_name_len, payload, &payload_len, data, NULL);
@@ -1494,7 +1546,7 @@ uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
 		*failed = _bin_failed;
 		return _plus_nrf->get_update_status();
 	}else {
-		SENDER_DEBUG("[SEN] get_update_status: Ani NRF, ani RS485.\n");
+		SENDER_ERROR("[SEN] get_update_status: Ani NRF, ani RS485.\n");
 		return 0;
 	}
 }

@@ -343,7 +343,7 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 
 	// todo: alokovat pres malloc a zahodit pomoci free
 	// todo: kontrolovat navratovou hodnotu malloc
-	char _page_buffer[FLASH_PAGE_SIZE];
+	//char _page_buffer[FLASH_PAGE_SIZE];
 
 	/*_page_buffer = (char *) malloc(FLASH_PAGE_SIZE * sizeof(char));
 
@@ -365,6 +365,13 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 	uint32_t pocet_stranek;
 
 	if(erase){
+		char *_page_buffer = (char *) malloc(FLASH_PAGE_SIZE * sizeof(char));
+		if(_page_buffer == NULL){
+			INTMEM_ERROR("intmem: malloc failed\n");
+			return INTMEM_WRITE_ERROR;
+		}
+
+
 		// vypočítá počet celých stránek použitých k alokaci
 		pocet_stranek = calculate_page_index(address + offset + size) - calculate_page_index(address + offset);
 		// pokud data čouhají o nějaký kus přes celý násobek stránek, musí pracovat s celou další stránkou
@@ -405,6 +412,8 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 			EraseInitStruct.NbPages = 1;
 
 			if (HAL_FLASHEx_Erase(&EraseInitStruct, &page_error) != HAL_OK) {
+				free(_page_buffer);
+				INTMEM_ERROR("intmem: HAL_FLASHEx_Erase failed\n");
 				return INTMEM_ERASE_ERROR;
 			}
 
@@ -423,6 +432,8 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 				// ByzanceLogger::log("IntMem:: 0x%08X, j=%d\n", zacatek_zapisu, j);
 
 				if (HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, calculate_page_begin(zacatek_zapisu)+j*4, tmp32) != HAL_OK) {
+					free(_page_buffer);
+					INTMEM_ERROR("intmem: HAL_FLASH_Program failed\n");
 					 return INTMEM_WRITE_ERROR;
 				}
 			}
@@ -433,6 +444,8 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 			for(j=0; j<(delka_zapisu); j++){
 				tmp = *(__IO uint8_t *)(zacatek_zapisu+j);
 				if(_page_buffer[nahrazeni_zacatek + j] != tmp){
+					free(_page_buffer);
+					INTMEM_ERROR("intmem: checking failed\n");
 					return INTMEM_WRITE_ERROR;
 				}
 			}
@@ -447,6 +460,8 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 			*/
 		}
 
+		INTMEM_TRACE("intmem: sucessfull->exit\n");
+		free(_page_buffer);
 		// ByzanceLogger::log("-----------------------\n");
 
 	} else

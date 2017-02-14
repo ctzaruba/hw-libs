@@ -6,57 +6,32 @@
  */
 #include "mbed.h"
 #include "byzance.h"
-#include "Serial.h"
 
 
-InterruptIn 						button(USER_BUTTON);
-Serial 								pc(SERIAL_TX, SERIAL_RX); // tx, rx
-osThreadId 							main_thread_id;
+Serial 		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 
-/* Vygeneruje testovaci data
-* @param pucData
-* @param ucLength - pocet dat v bytech
-*/
-void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
-	for (uint16_t j = 0; j < uiLen; j++) {
-		pucData[j] = (uint8_t) ('A') + j % 26;
-	}
+void print_reset(void){
+	char reset[20];
+    Byzance::_wd->caused_reset(reset);
+    pc.printf("Reset caused by: %s\n", reset);
 }
 
 
-void ButtonExecute(void){
-	LedModule::set(LED_ID_RED, 1);
-	wait_ms(250);
-
-	pc.printf("-------------\n");
-	if(button.read() == 1){
-		pc.printf((const char*)"Button pressed - LONG.\n\r");
-
-
-	}else{
-		pc.printf("-------------\n");
-		pc.printf((const char*)"Button pressed - SHORT.\n\r");
-
-
-
-		pc.printf((const char*)"Device state = %s (%d), my_id=0x%02X\n", ByzanceCore::_sender->print_state(), ByzanceCore::_sender->get_state(), ByzanceCore::_sender->_my_id.my_short_id);
-	}
-
-
-	pc.printf((const char*)"Button exit.\n\r");
-	pc.printf("-------------\n");
-	LedModule::set(LED_ID_RED, 0);
+void print_stack(void){
+	pc.printf("********************************************\n");
+	pc.printf("stack size = %d\n", Byzance::get_stack_size());
+	pc.printf("free stack = %d\n", Byzance::get_free_stack());
+	pc.printf("used stack = %d\n", Byzance::get_used_stack());
+	pc.printf("max stack  = %d\n", Byzance::get_max_stack());
+	pc.printf("********************************************\n");
 }
-
-
 
 
 void user_init(void){
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
-
 
     pc.baud(921600);
 
@@ -71,99 +46,19 @@ void user_init(void){
 }
 
 
-void ButtonFunCall(void){
-	osSignalSet(main_thread_id, SGN_MAIN_BTN);	// Vola se s ID obsluhujiciho threadu a ciselm signalu.
-}
-
-
-
-
-/*
- * Zaregistruju si analogové vstupy.
- * (to, co mi přijde z Blocka DO desky)
- * Budou vidět v Blocku.
- */
-ANALOG_INPUT(blink_led, {
-	pc.printf("ANALOG_INPUT: blink_led\n");
-	LedModule::set(LED_ID_GREEN, (uint32_t) value);
-	LedModule::set(LED_ID_RED, (uint32_t) value);
-})
-
 
 
 int main(int argc, char* argv[]){
 	BYZANCE_UNUSED_ARG(argv);	BYZANCE_UNUSED_ARG(argc);
 
-	main_thread_id = osThreadGetId();
-
 	user_init();
-
     Byzance::init();
     Byzance::connect();
+    print_reset();
 
-    button.rise(&ButtonFunCall);
-
+    // Main loop
 	while(true){
-    	// Cekej na jakoliv signal.
-    	osEvent evt = Thread::signal_wait(0, 2000);
-
-        if (evt.value.signals & SGN_MAIN_BTN)  {
-        	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
-        	 ButtonExecute();
-        }
-
-#if defined(TARGET_BYZANCE_WRLSKITG2)
-		pc.printf("Short_id=0x%03X, state=%s (%d)\n", ByzanceCore::_sender->_my_id.my_short_id, ByzanceCore::_sender->print_state(), ByzanceCore::_sender->_my_id.state);
-		pc.printf("NRF Tx address=0x%08X\n", ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
-		pc.printf("NRF Rx address=0x%08X\n", ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address());
-		#endif
-    };
+		Thread::wait(500);
+    }
 }
 
-
-
-
-
-#ifdef debug_blikani_test_module
-
-#include "mbed.h"
-#include "byzance.h"
-
-
-Serial	pc(SERIAL_TX, SERIAL_RX); // tx, rx
-uint32_t i = 0;
-
-int main(int argc, char* argv[]){
-
-	BYZANCE_UNUSED_ARG(argc);
-	BYZANCE_UNUSED_ARG(argv);
-
-	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
-	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
-
-	pc.baud(115200);
-	pc.printf("LED Module test\n");
-
-
-	LedModule::init();				// Init LED modulu.
-	LedModule::set_speed(3);		// Nastvuje celkovou rychlost blikani.
-
-	while(true) {
-		LedModule::run();
-		Thread::wait(20);
-
-		if((i % 1000) == 0){
-			LedModule::set(LED_ID_RED, 	0b1111110000);	// Nastav blikaci sekvenci pro RED LEDku.
-			LedModule::set(LED_ID_GREEN,0b1111110000);					// Rozsvit LED a nech ji svitit
-			LedModule::set(LED_ID_SYS, 	0b1111110000);
-		} else if((i % 1000) == 500){
-			LedModule::set(LED_ID_RED, 	0b10100000);	// Nastav blikaci sekvenci pro RED LEDku.
-			LedModule::set(LED_ID_GREEN,0b10100000);// Rozsvit LED a nech ji svitit
-			LedModule::set(LED_ID_SYS, 	0b10100000);
-		}
-		i++;
-
-	}
-}
-
-#endif

@@ -1,33 +1,39 @@
 #include "byzance_faults.h"
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
 
 DigitalOut	ledError(LED_RED);
 
-Serial serialFault(SERIAL_TX, SERIAL_RX);
+#define FAUL_DEBUG(...);			ByzanceLogger::log(__VA_ARGS__);
+
+
 
 /**
  * The CFSR indicates the cause of a MemManage fault, BusFault, or UsageFault.
  * http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.dai0298a/DAFGGBJD.html
  */
 extern "C" void HardFault_Handler() {
-	serialFault.printf("\n");
+	FAUL_DEBUG("\n");
 	#if defined(TARGET_BYZANCE_YODAG2)
-	serialFault.printf("hardfault: SCB->HFSR = 0x%08x\n", SCB->HFSR);
-	serialFault.printf("hardfault: SCB->CFSR = 0x%08x\n", SCB->CFSR );
-	serialFault.printf("hardfault: DWT->PCSR = 0x%08x\n", DWT->PCSR);
+	FAUL_DEBUG("hardfault: SCB->HFSR = 0x%08x\n", SCB->HFSR);
+	FAUL_DEBUG("hardfault: SCB->CFSR = 0x%08x\n", SCB->CFSR );
+	FAUL_DEBUG("hardfault: DWT->PCSR = 0x%08x\n", DWT->PCSR);
 	#endif
 
 	int *pc_reg asm ("r15");
 	int *lr_reg asm ("r14");
 	int *msp_reg asm ("r13");
 
-	serialFault.printf("hardfault: R15 = 0x%08x \n", *pc_reg);
-	serialFault.printf("hardfault: R14 = 0x%08x \n", *lr_reg);
-	serialFault.printf("hardfault: R13 = 0x%08x \n", *msp_reg);
+	FAUL_DEBUG("hardfault: R15 = 0x%08x \n", *pc_reg);
+	FAUL_DEBUG("hardfault: R14 = 0x%08x \n", *lr_reg);
+	FAUL_DEBUG("hardfault: R13 = 0x%08x \n", *msp_reg);
 
 	#if BYZANCE_RESET_AFTER_FAILURE
 		NVIC_SystemReset();
 	#else
 		while(1){
+			FAUL_DEBUG("HardFault_Handler\n");
+
 			ledError.write(1);
 			wait_ms(80);
 			ledError.write(0);
@@ -38,13 +44,14 @@ extern "C" void HardFault_Handler() {
 
 extern "C" void NMI_Handler() {
 
-	serialFault.printf("\n");
-	serialFault.printf("nmi fault\n");
+	FAUL_DEBUG("\n");
+	FAUL_DEBUG("nmi fault\n");
 
 #if BYZANCE_RESET_AFTER_FAILURE
 	NVIC_SystemReset();
 #else
 	while(1){
+		FAUL_DEBUG("NMI_Handler\n");
 		ledError.write(1);
 		wait_ms(80);
 		ledError.write(0);
@@ -55,13 +62,14 @@ extern "C" void NMI_Handler() {
 
 extern "C" void MemManage_Handler() {
 
-	serialFault.printf("\n");
-	serialFault.printf("mem manage fault\n");
+	FAUL_DEBUG("\n");
+	FAUL_DEBUG("mem manage fault\n");
 
 #if BYZANCE_RESET_AFTER_FAILURE
 	NVIC_SystemReset();
 #else
 	while(1){
+		FAUL_DEBUG("MemManage_Handler\n");
 		ledError.write(1);
 		wait_ms(80);
 		ledError.write(0);
@@ -72,13 +80,14 @@ extern "C" void MemManage_Handler() {
 
 extern "C" void BusFault_Handler() {
 
-	serialFault.printf("\n");
-	serialFault.printf("bus fault\n");
+	FAUL_DEBUG("\n");
+	FAUL_DEBUG("bus fault\n");
 
 #if BYZANCE_RESET_AFTER_FAILURE
 	NVIC_SystemReset();
 #else
 	while(1){
+		FAUL_DEBUG("BusFault_Handler\n");
 		ledError.write(1);
 		wait_ms(80);
 		ledError.write(0);
@@ -89,13 +98,14 @@ extern "C" void BusFault_Handler() {
 
 extern "C" void UsageFault_Handler() {
 
-	serialFault.printf("\n");
-	serialFault.printf("usage fault\n");
+	FAUL_DEBUG("\n");
+	FAUL_DEBUG("usage fault\n");
 
 	#if BYZANCE_RESET_AFTER_FAILURE
 		NVIC_SystemReset();
 	#else
 		while(1){
+			FAUL_DEBUG("UsageFault_Handler\n");
 			ledError.write(1);
 			wait_ms(80);
 			ledError.write(0);

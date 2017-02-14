@@ -16,6 +16,11 @@ ByzanceSpi			*Byzance::_spi;
 
 Callback<void(bool)> 	Byzance::_connection_change_callback;
 
+bool				Byzance::_bin_transfered;		// Flag pro zpracovani nove prenesene binarky.
+uint8_t 			Byzance::_bin_type;				// Typ prenesene binarky.
+uint32_t 			Byzance::_bin_size;				// Velikost prenesene binarkjy ([Byte]).
+
+
 void Byzance::init() {
 	/*
 	 * Console
@@ -33,6 +38,11 @@ void Byzance::init() {
 
 	LedModule::init();
 	LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
+
+	Byzance::_bin_transfered = false;
+	Byzance::_bin_type = 0;
+	Byzance::_bin_size = 0;
+
 
 	/*
 	 * FULL ID
@@ -84,12 +94,13 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	ByzanceCore::_sender->attach_byzance_callback_connected(_callback_connection_change);
 	ByzanceCore::_sender->attach_byzance_callback_binary_transfered(_callback_binary_transfered);
+    ByzanceCore::_sender->attach_watchdog(_wd);
 
 	ByzanceCore::_sender->init();
 
 
 	// INIT BYZANCE THREADU (Byzance thread pristupuje k objektum Senderu, Sender musi vzkniknout drive)
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 3000);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 2200);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
 	return BYZANCE_OK;
@@ -107,7 +118,6 @@ void Byzance::_thread_byzance_function() {
 
 
 	while(true) {
-
 		// Zarizeni odpojeno.
 		if(ByzanceCore::_sender->get_state() == DEV_STATE_UNKNOWN){
 			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
@@ -146,6 +156,14 @@ void Byzance::_thread_byzance_function() {
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 		}
 
+
+		// Zkontroluju, jestli nemam zareagovat na prenesenou binarku.
+		if(Byzance::_bin_transfered == true){
+			BYZANCE_DEVICE_DEBUG("[thread_byzance] Byzance::_bin_transfered == true\n");
+			Byzance::_process_update(_bin_type, _bin_size); // Zavolam obsluhu zpracovani binarky.
+			Byzance::_bin_transfered = false;				// Binarka zpracovano.
+		}
+
 		Byzance::_wd->service();	// Feed the dog.
 		LedModule::run();			// Obsluha LED modulu.
 		Thread::wait(10);			// Volba ovlivni rychlost LedModulu.
@@ -175,15 +193,18 @@ void Byzance::_callback_tx_finished(const message_struct * msg){
 
 void Byzance::_callback_overflow(uint8_t type){
 	BYZANCE_DEVICE_ERROR((const char*)"[BYZ] Callback: overflow: type %d.\n", type);
-	switch (type) {
-		case OVERFLOW_ERR_PLUS_LVL:
-			BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
-			break;
-		case OVERFLOW_ERR_MSG_LVL:
-			BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_MSG_LVL\n");
-			break;
-		default:
-			break;
+	while(true){
+		switch (type) {
+			case OVERFLOW_ERR_PLUS_LVL:
+				BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_PLUS_LVL\n");
+				break;
+			case OVERFLOW_ERR_MSG_LVL:
+				BYZANCE_DEVICE_ERROR((const char*)"OVERFLOW_ERR_MSG_LVL\n");
+				break;
+			default:
+				break;
+		}
+		Thread:: wait(200);
 	}
 }
 
@@ -229,120 +250,12 @@ void Byzance::_callback_connection_change(int16_t short_id){
 }
 
 
-
-void Byzance::_callback_binary_transfered(uint8_t binary_type, uint32_t size){
-	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Bin transfered:\nType=%s (%d), size=%d\n", binary_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (binary_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), binary_type, size);
-	int32_t tmp;
-	char pom;
-
-
-
-	// Zkontroluju, jestli je volan callback s validnim parametrem
-	if(!((binary_type == (uint8_t)BIN_TYPE_BOOT) || (binary_type == (uint8_t) BIN_TYPE_FW))){
-		return;
-	}
-
-	// Zapisu si informace o tom, co za typ firmware to je.
-	tmp = (int32_t) binary_type;
-	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
-	if(pom != HAL_OK){
-		BYZANCE_DEVICE_ERROR("write_data A error = %d)\n", pom);
-		return;
-	}
-
-	// Zapisu si informace o velikosti firmware
-	tmp = size;
-	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
-	if(pom != HAL_OK){
-		BYZANCE_DEVICE_DEBUG("write_data B error = %d)\n", pom);
-		return;
-	}
-
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-
-	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
-	tmp = 100000;
-	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
-	if(pom != HAL_OK){
-		BYZANCE_DEVICE_DEBUG("write_data B error = %d)\n", pom);
-		BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
-		return;
-	}
-
-	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - bylo to ok\n\n\n");
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-
-
-
-	// Pokud je to bootloader, pak ho tady hned flashnu.
-	switch(binary_type){
-		case BIN_TYPE_FW:
-			BYZANCE_DEVICE_DEBUG("[binary_transfer_finished] Bezny FW, zapisu jen flag.\n");
-
-			// zapise se flash_flag, ze ma bootloader prohodit binarky
-			tmp = 1;
-			pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &tmp, INTMEM_SIZEOF_FLASHFLAG);
-			if(pom != HAL_OK){
-				BYZANCE_DEVICE_ERROR("write_data C error = %d)\n", pom);
-				return;
-			}
-			break;
-
-
-		case BIN_TYPE_BOOT:
-			BYZANCE_DEVICE_DEBUG("[binary_transfer_finished] Bootloader flashnu hned\n");
-
-			// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
-			if(size > (APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS)){
-				BYZANCE_DEVICE_ERROR("Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", size, APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS);
-				return;
-			}
-
-
-
-			char * ext_memory_buffer;
-
-			ext_memory_buffer = (char *) malloc(ADDR_FLASH_DEVICE_PAGE_SIZE*sizeof(char));
-			if(ext_memory_buffer == NULL){
-				BYZANCE_DEVICE_ERROR("Malloc failed\n");
-
-				BYZANCE_DEVICE_ERROR("********************************************\n");
-				BYZANCE_DEVICE_ERROR("thread BYZANCE\n");
-				BYZANCE_DEVICE_ERROR("stack size = %d\n", Byzance::_thread_byzance->stack_size());
-				BYZANCE_DEVICE_ERROR("free stack = %d\n", Byzance::_thread_byzance->free_stack());
-				BYZANCE_DEVICE_ERROR("used stack = %d\n", Byzance::_thread_byzance->used_stack());
-				BYZANCE_DEVICE_ERROR("max stack = %d\n", Byzance::_thread_byzance->max_stack());
-				BYZANCE_DEVICE_ERROR("********************************************\n");
-				return;
-			}
-
-			// Spocitam si, kolik sektoru prepisu.
-			tmp = size/ADDR_FLASH_DEVICE_PAGE_SIZE;
-			if(size % ADDR_FLASH_DEVICE_PAGE_SIZE) tmp++;
-
-			for(uint32_t i = 0; i < tmp; i++){
-				_intmem->read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-				_intmem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-				BYZANCE_DEVICE_DEBUG("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-			}
-			break;
-
-		default:
-			BYZANCE_DEVICE_ERROR((const char*)"Unsupported binary type.\n");
-			return;
-	}
-
-	BYZANCE_DEVICE_DEBUG((const char*)"Uplne hotovo\n\n");
-	// NVIC_SystemReset();
+void Byzance::_callback_binary_transfered(uint8_t bin_type, uint32_t bin_size){
+	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Bin transfered: bin_type=%s (%d), bin_size=%d\n", bin_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (bin_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), bin_type, bin_size);
+	Byzance::_bin_type = bin_type;		// Poznamenam si typo binarky.
+	Byzance::_bin_size = bin_size;		// Velikost binarky si ulozim.
+	Byzance::_bin_transfered = true;	// Nastavim flag, ze mam binarku pripravenou ke zpracovani.
+	return;
 }
 
 uint32_t Byzance::get_stack_size(void) {
@@ -365,6 +278,121 @@ void Byzance::attach_connection_change(void (*function)(bool)) {
 	Byzance::_connection_change_callback.attach(function);
 }
 
+
+
+void Byzance::_process_update(uint8_t binary_type, uint32_t size){
+	BYZANCE_DEVICE_TRACE("[BYZ] _process_update entered.\n");
+	uint32_t tmp, pom;
+
+	// Zkontroluju, jestli je volan callback s validnim parametrem
+	if(!((binary_type == (uint8_t)BIN_TYPE_BOOT) || (binary_type == (uint8_t) BIN_TYPE_FW))){
+		BYZANCE_DEVICE_ERROR("[BYZ] Neplatny typ binarky (%d), return.\n", binary_type);
+		return;
+	}
+
+	// Zapisu si informace o tom, co za typ firmware to je.
+	tmp = (int32_t) binary_type;
+	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
+	if(pom != HAL_OK){
+		BYZANCE_DEVICE_ERROR("write_data A error = %d)\n", pom);
+		return;
+	}
+	Thread::yield();
+
+	// Zapisu si informace o velikosti firmware
+	tmp = size;
+	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+	if(pom != HAL_OK){
+		BYZANCE_DEVICE_ERROR("write_data B error = %d)\n", pom);
+		return;
+	}
+	Thread::yield();
+
+
+
+	/*// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+	// fixme dat pryc:
+
+	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
+	tmp = 100000;
+	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
+	if(pom != HAL_OK){
+		BYZANCE_DEVICE_DEBUG("write_data B error = %d)\n", pom);
+		BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
+		return;
+	}
+
+	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - bylo to ok\n\n\n");
+	// fixme dat pryc: - konec
+	// fixme dat pryc: - konec
+	// fixme dat pryc: - konec
+	// fixme dat pryc: - konec
+	Thread::yield();*/
+
+	// Pokud je to bootloader, pak ho tady hned flashnu.
+	switch(binary_type){
+		case BIN_TYPE_FW:
+			BYZANCE_DEVICE_DEBUG("[BYZ] Bezny FW, zapisu jen flag.\n");
+
+			// zapise se flash_flag, ze ma bootloader prohodit binarky
+			tmp = 1;
+			pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &tmp, INTMEM_SIZEOF_FLASHFLAG);
+			if(pom != HAL_OK){
+				BYZANCE_DEVICE_ERROR("[BYZ] write_data C error = %d)\n", pom);
+				return;
+			}
+			break;
+
+
+		case BIN_TYPE_BOOT:
+			BYZANCE_DEVICE_DEBUG("[BYZ] Bootloader flashnu hned\n");
+
+			// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
+			if(size > (APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS)){
+				BYZANCE_DEVICE_ERROR("[BYZ] Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", size, APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS);
+				return;
+			}
+
+
+			char * ext_memory_buffer;
+			ext_memory_buffer = (char *) malloc(ADDR_FLASH_DEVICE_PAGE_SIZE*sizeof(char));
+			if(ext_memory_buffer == NULL){
+				BYZANCE_DEVICE_ERROR("Malloc failed\n");
+
+				BYZANCE_DEVICE_ERROR("********************************************\n");
+				BYZANCE_DEVICE_ERROR("thread BYZANCE\n");
+				BYZANCE_DEVICE_ERROR("stack size = %d\n", Byzance::_thread_byzance->stack_size());
+				BYZANCE_DEVICE_ERROR("free stack = %d\n", Byzance::_thread_byzance->free_stack());
+				BYZANCE_DEVICE_ERROR("used stack = %d\n", Byzance::_thread_byzance->used_stack());
+				BYZANCE_DEVICE_ERROR("max stack = %d\n", Byzance::_thread_byzance->max_stack());
+				BYZANCE_DEVICE_ERROR("********************************************\n");
+				return;
+			}
+
+			// Spocitam si, kolik sektoru prepisu.
+			tmp = size/ADDR_FLASH_DEVICE_PAGE_SIZE;
+			if(size % ADDR_FLASH_DEVICE_PAGE_SIZE) tmp++;
+
+			for(uint32_t i = 0; i < tmp; i++){
+				_intmem->read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+				_intmem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+				Thread::yield();
+				BYZANCE_DEVICE_DEBUG("[BYZ] Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+			}
+			BYZANCE_DEVICE_DEBUG("[BYZ] Bootloader write finished.\n");
+			break;
+
+		default:
+			BYZANCE_DEVICE_ERROR((const char*)"[BYZ] Unsupported binary type.\n");
+			return;
+	}
+	BYZANCE_DEVICE_TRACE((const char*)"[BYZ] Uplne hotovo\n\n");
+}
 
 #endif
 

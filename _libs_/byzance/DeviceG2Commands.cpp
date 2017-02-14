@@ -68,9 +68,10 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 				TOPIC_COMMANDS_ERROR("Restart cmd: chyba serializace\n");
 			}
 
+
+			TOPIC_COMMANDS_INFO("commands: restart before wait\n");
 			Thread::wait(500);
 			HAL_NVIC_SystemReset();
-
 			return ERROR_CODE_OK;
 
 		/*****************************************************
