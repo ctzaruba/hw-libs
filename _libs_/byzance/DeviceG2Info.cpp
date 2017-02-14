@@ -23,7 +23,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	if (subtopic_incomming.compare("target") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting target\n");
+		TOPIC_INFO_TRACE("info: homer is requesting target\n");
 
 		#if defined(TARGET_BYZANCE_WRLSKITG2)
 			json_object_outcomming["target"] = picojson::value("BYZANCE_WRLSKITG2");
@@ -47,7 +47,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	} else if (subtopic_incomming.compare("firmware") == 0) {
 		char buffer[100];
 
-		TOPIC_INFO_TRACE("info: yoda is requesting firmware\n");
+		TOPIC_INFO_TRACE("info: homer is requesting firmware\n");
 
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
@@ -81,7 +81,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("bootloader") == 0) {
 		char buffer[100];
-		TOPIC_INFO_TRACE("info: yoda is requesting bootloader\n");
+		TOPIC_INFO_TRACE("info: homer is requesting bootloader\n");
 
 		// determine bootloader version
 		char bootloader_version[4];
@@ -91,6 +91,15 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		TOPIC_INFO_INFO("info: bootloader: version = %s\n", buffer);
 
 		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
+	 *     TOPIC BACKUP
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("backup") == 0) {
+
+		return ERROR_CODE_GENERAL_ERROR;
 
 	/*****************************************************
 	 *
@@ -135,7 +144,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("state") == 0) {
 
-		TOPIC_INFO_TRACE("info: yoda is requesting state\n");
+		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
 		json_object_outcomming["state"] = picojson::value("running");
 		TOPIC_INFO_INFO("info: state = %s\n", "running");
