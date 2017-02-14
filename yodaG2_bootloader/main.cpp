@@ -188,20 +188,14 @@ int main() {
 		}
 	}
 
-	char mac_addr[64];
-
 	/*
 	 * SET DEFAULT VALUES
 	 */
-	// todo: mohly by se vypsat hodnoty, co se tu zmenily
 	set_defaults(extmem, "* ", pc);
 
 	/*
 	 * READ CONFIGURATION
 	 */
-	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &bootloader_report, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &configured, EXTMEM_SIZEOF_CONFIGURED);
-
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
 
 	/*
@@ -223,113 +217,83 @@ int main() {
 		char full_id[32];
 		get_full_id(full_id);
 		pc.printf("* FULL ID is %s\n", full_id);
+		char mac_addr[64];
 		get_mac_address(mac_addr);
 		pc.printf("* MAC address is %s\n", mac_addr);
 	}
 
 	/*
-	 * EXTERNAL FLASH CHECK
-	 * TODO: udelat nejakou kontrolu, aby se vypsala chyba, pokud extmem nebude pripojena
+	 * CHECK IF BOOTLOADER HAS CHANGED
 	 */
-
-	bool settings_changed = false;
-
+	// load binary from extmem
 	binary_struct bin_bootloader;
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(binary_struct));
 
-	if(bin_bootloader.version_name!=BOOTLOADER_VERSION_NAME){
-		bin_bootloader.version_name=BOOTLOADER_VERSION_NAME;
-		settings_changed = true;
+	// construct local binary
+	binary_struct bin_current;
+	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
+	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
+	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
+	bin_current.version_patch	= BOOTLOADER_VERSION_PATCH;
+	bin_current.crc = 0;
+	bin_current.size = 0;
+	bin_current.timestamp = 0;
+	char buffer[32];
+	sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	strcpy(bin_current.build_id, buffer);
+	strcpy(bin_current.name, buffer);
+
+	if(memcmp(&bin_bootloader, &bin_current, sizeof(binary_struct))!=0){
+		pc.printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+		pc.printf("* OLD:\n");
+		show_binary_info(&bin_bootloader, "* -", pc);
+		pc.printf("* NEW:\n");
+		show_binary_info(&bin_current, "* -", pc);
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(binary_struct));
 	}
 
-	if(bin_bootloader.version_major!=BOOTLOADER_VERSION_MAJOR){
-		bin_bootloader.version_major=BOOTLOADER_VERSION_MAJOR;
-		settings_changed = true;
-	}
-
-	if(bin_bootloader.version_minor!=BOOTLOADER_VERSION_MINOR){
-		bin_bootloader.version_minor=BOOTLOADER_VERSION_MINOR;
-		settings_changed = true;
-	}
-
-	if(bin_bootloader.version_patch!=BOOTLOADER_VERSION_PATCH){
-		bin_bootloader.version_patch=BOOTLOADER_VERSION_PATCH;
-		settings_changed = true;
-	}
-
-	// todo: detekce zmen ostatnich polozek
-	// todo: napsat funkci, ktera porovna 2 struktury tak, ze si je pretypuje obe na pole a projede prvek po prvku
-
-	if(settings_changed){
-		pc.printf("* Bootloader has changed\n");
-		pc.printf("* PREVIOUS:\n");
-
-		pc.printf("* CURRENT:\n");
-		// TODO: print struktury
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(binary_struct));
-
-	}
-
-	/*
-	 * AUTO BACKUP
-	 */
-
-	// nacte si autobackup flag
-	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &flag_autobackup, EXTMEM_SIZEOF_AUTOBACKUP);
 
 	if(config.bootloader_report){
+		/*
+		 * AUTO BACKUP
+		 */
 		pc.printf("* Autobackup: \t");
 		if(config.autobackup)	{
 			pc.printf("ON\n");
 		 }else {
 			pc.printf("OFF\n");
 		}
-	}
 
-	/*
-	 * PREVIOUS LAUNCH CHECK
-	 */
-	//tmp32 = 0;
-	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_LAUNCHED, &tmp32, EXTMEM_SIZEOF_LAUNCHED);
-	if(config.bootloader_report){
+		/*
+		 * PREVIOUS LAUNCH CHECK
+		 */
 		pc.printf("* Prev. launch: \t");
-
-		// launch == true means app launch was unsuccessful
-
 		if(config.launched){
 			pc.printf("ERROR\n");
-
 			if(config.autobackup){
 				// todo: pokud je zapnuty autobackup -> mode restore
 			} else {
 				command_mode();
 			}
-
 		} else {
 			pc.printf("OK\n");
 		}
-	}
 
-	/*
-	 * CONFIGURED CHECK
-	 */
-	//tmp32 = 0;
-	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
-	if(config.bootloader_report){
+		/*
+		 * CONFIGURED CHECK
+		 */
 		pc.printf("* Configured: \t");
-
 		if(config.configured){
 			pc.printf("TRUE\n");
 		} else {
 			pc.printf("FALSE\n");
+			command_mode();
 		}
 	}
 
 	/*
 	 * BOOTLOADER START
 	 */
-
-	if(!config.configured) command_mode();
 
 	if(usrBtn){
 

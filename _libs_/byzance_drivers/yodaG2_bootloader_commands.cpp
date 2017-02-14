@@ -80,19 +80,23 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 
 		// load and show BOOTLOADER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(binary_struct));
-		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BOOTLOADER, pc);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BOOTLOADER);
+		show_binary_info(&bin_tmp, buffer, pc);
 
 		// load and show FIRMWARE info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(binary_struct));
-		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_FIRMWARE, pc);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_FIRMWARE);
+		show_binary_info(&bin_tmp, buffer, pc);
 
 		// load and show BACKUP info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(binary_struct));
-		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BACKUP, pc);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BACKUP);
+		show_binary_info(&bin_tmp, buffer, pc);
 
 		// load and show BUFFER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(binary_struct));
-		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BUFFER, pc);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BUFFER);
+		show_binary_info(&bin_tmp, buffer, pc);
 
 		// target
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
@@ -181,48 +185,56 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		HAL_NVIC_SystemReset();
 
 	/*
-	 * VERSION BOOTLOADER
+	 * BOOTLOADER INFO
 	 */
 	} else if ((cmd.compare(BOOTLOADER_COMMAND_INFO_BOOTLOADER)) == 0){
 
+		char buffer[32];
 		binary_struct bin_tmp;
 
 		// load and show BOOTLOADER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(binary_struct));
-		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BOOTLOADER, pc);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BOOTLOADER);
+		show_binary_info(&bin_tmp, buffer, pc);
 
 	/*
-	 * VERSION FIRMWARE
+	 * FIRMWARE INFO
 	 */
 	} else if ((cmd.compare(BOOTLOADER_COMMAND_INFO_FIRMWARE)) == 0){
 
+		char buffer[32];
 		binary_struct bin_tmp;
 
 		// load and show FIRMWARE info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(binary_struct));
-		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_FIRMWARE, pc);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_FIRMWARE);
+		show_binary_info(&bin_tmp, buffer, pc);
 
 	/*
-	 * VERSION BACKUP
+	 * BACKUP INFO
 	 */
 	} else if ((cmd.compare(BOOTLOADER_COMMAND_INFO_BACKUP)) == 0){
 
+		char buffer[32];
 		binary_struct bin_tmp;
 
 		// load and show BACKUP info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(binary_struct));
-		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BACKUP, pc);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BACKUP);
+		show_binary_info(&bin_tmp, buffer, pc);
 
 	/*
-	 * VERSION BUFFER
+	 * BUFFER INFO
 	 */
 	} else if ((cmd.compare(BOOTLOADER_COMMAND_INFO_BUFFER)) == 0){
 
+		char buffer[32];
 		binary_struct bin_tmp;
 
 		// load and show BUFFER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(binary_struct));
-		show_binary_info(&bin_tmp, BOOTLOADER_COMMAND_INFO_BUFFER, pc);
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BUFFER);
+		show_binary_info(&bin_tmp, buffer, pc);
 
 	/*
 	 * TARGET
@@ -1111,12 +1123,12 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 }
 
 void show_binary_info(binary_struct *bin, const char* prefix, Serial &serial){
-	serial.printf("%s=ver:\t%c%d.%d.%d\n", prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
-	serial.printf("%s=size:\t%u\n", prefix, bin->size);
-	serial.printf("%s=crc:\t0x%08X\n", prefix, bin->crc);
-	serial.printf("%s=time:\t%u\n", prefix, bin->timestamp);
-	serial.printf("%s=b_id:\t%s\n", prefix, bin->build_id);
-	serial.printf("%s=name:\t%s\n", prefix, bin->name);
+	serial.printf("%sver:\t%c%d.%d.%d\n", prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	serial.printf("%ssize:\t%u\n", prefix, bin->size);
+	serial.printf("%scrc:\t0x%08X\n", prefix, bin->crc);
+	serial.printf("%stime:\t%u\n", prefix, bin->timestamp);
+	serial.printf("%sb_id:\t%s\n", prefix, bin->build_id);
+	serial.printf("%sname:\t%s\n", prefix, bin->name);
 }
 
 void show_mqtt_connection(mqtt_struct *mqtt, const char* prefix, Serial &serial){
