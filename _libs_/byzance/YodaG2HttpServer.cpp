@@ -1004,7 +1004,7 @@ void YodaG2HttpServer::thread_http() {
 								html_out += "<span style=\"color:#FF0000;\">timeout      </span>";
 								break;
 							case DEV_STATE_DEAD:
-								html_out += "<span tyle=\"color:#FF0000;\">dead          </span>";
+								html_out += "<span style=\"color:#FF0000;\">dead          </span>";
 								break;
 							case DEV_STATE_LOST:
 								html_out += "<span style=\"color:#FF0000;\">lost         </span>";
