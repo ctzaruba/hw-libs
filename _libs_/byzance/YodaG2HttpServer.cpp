@@ -234,60 +234,82 @@ void YodaG2HttpServer::thread_http() {
 			html_out+=menu;
 			html_out+="<h1>Version</h1>";
 
+			binary_struct tmp_bin;
+
 			// firmware
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(binary_struct));
 			html_out+="<h2>Firmware version</h2>\n";
 			html_out+="<ul>\n";
-			sprintf(_buffer, "<li>version_core: %s %u.%u.%u</li>\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
+			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 			html_out+=_buffer;
-			sprintf(_buffer,"<li>version_mbed: %d.%d.%d</li>\n", (unsigned int)MBED_MAJOR_VERSION, (unsigned int)MBED_MINOR_VERSION, (unsigned int)MBED_PATCH_VERSION);
+			sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
 			html_out+=_buffer;
-			sprintf(_buffer,"<li>build_id: %s</li>\n", TOSTRING(__BUILD_ID__));
+			sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
 			html_out+=_buffer;
-
-			struct tm tmp_time;
-			tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
-			tmp_time.tm_mon		= __BUILD_MONTH__ - 1; 			// months since January 0-11
-			tmp_time.tm_mday	= __BUILD_DAY__;
-			tmp_time.tm_hour	= __BUILD_HOUR__;
-			tmp_time.tm_min		= __BUILD_MINUTE__;
-			tmp_time.tm_sec		= __BUILD_SECOND__;
-
-			time_t unix_timestamp = mktime(&tmp_time);
-			sprintf(_buffer,"<li>build_datetime: %d</li>\n", (int)unix_timestamp);
+			sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
 
+			// backup
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(binary_struct));
 			html_out+="<h2>Backup version</h2>\n";
 			html_out+="<ul>\n";
-			sprintf(_buffer, "<li>version_core: todo</li>\n");
+			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 			html_out+=_buffer;
-			sprintf(_buffer,"<li>version_mbed: todo</li>\n");
+			sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
 			html_out+=_buffer;
-			sprintf(_buffer,"<li>build_id: todo</li>\n");
+			sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
 			html_out+=_buffer;
-
-			sprintf(_buffer,"<li>build_datetime: todo</li>\n");
+			sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
 			html_out+=_buffer;
 			html_out+="</ul>\n";
 
 			// bootloader
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
 			html_out+="<h2>Bootloader version</h2>";
 			html_out+="<ul>\n";
-
-			// determine bootloader version
-			//char bootloader_version[4];
-			//YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-
-			binary_struct tmp_bin;
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
-
-			sprintf(_buffer, "<li>version: %c%u.%u.%u", (unsigned int)tmp_bin.version_patch, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 			html_out+=_buffer;
+			sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
+			html_out+=_buffer;
+			html_out+="</ul>\n";
 
+			// buffer
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(binary_struct));
+			html_out+="<h2>Buffer version</h2>";
+			html_out+="<ul>\n";
+			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
+			html_out+=_buffer;
+			sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
+			html_out+=_buffer;
 			html_out+="</ul>\n";
 
 			struct_wifi_module tmp_wifi;
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_wifi, sizeof(struct_wifi_module));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &tmp_wifi, sizeof(struct_wifi_module));
 
 			html_out+="<h2>WIFI module</h2>";
 			html_out+="<ul>\n";
