@@ -23,7 +23,7 @@ Thread *YodaG2HttpServer::_thread_http;
 void YodaG2HttpServer::init(ExtMem* extmem) {
 
 	YodaG2HttpServer::_extmem = extmem;
-
+	// todo: udelat pres malloc a vracet navratovou hodnotu init funkci, jestli se malloc podaril
 	// todo: define velikosti bufferu
 	_buffer = new char[1024];
 
@@ -240,7 +240,6 @@ void YodaG2HttpServer::thread_http() {
 			binary_struct tmp_bin;
 
 			// firmware
-//<<<<<<< HEAD
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(binary_struct));
 			html_out+="<h2>Firmware version</h2>\n";
 			html_out+="<ul>\n";
@@ -336,90 +335,6 @@ void YodaG2HttpServer::thread_http() {
 
 			sprintf(_buffer, "<li>flashspeed: %d (Hz)</li>\n", (unsigned int)tmp_wifi.flashspeed);
 			html_out+=_buffer;
-/*=======
-			html_out += "<h2>Firmware version</h2>\n";
-			html_out += "<ul>\n";
-			sprintf(_buffer, "<li>version_core: %s %u.%u.%u</li>\n", (char*) BYZANCE_NAME, (unsigned int) BYZANCE_VERSION_MAJOR,
-					(unsigned int) BYZANCE_VERSION_MINOR, (unsigned int) BYZANCE_VERSION_PATCH);
-			html_out += _buffer;
-			sprintf(_buffer, "<li>version_mbed: %d.%d.%d</li>\n", (unsigned int) MBED_MAJOR_VERSION, (unsigned int) MBED_MINOR_VERSION,
-					(unsigned int) MBED_PATCH_VERSION);
-			html_out += _buffer;
-			sprintf(_buffer, "<li>build_id: %s</li>\n", TOSTRING(__BUILD_ID__));
-			html_out += _buffer;
-
-			struct tm tmp_time;
-			tmp_time.tm_year = __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
-			tmp_time.tm_mon = __BUILD_MONTH__ - 1; 			// months since January 0-11
-			tmp_time.tm_mday = __BUILD_DAY__;
-			tmp_time.tm_hour = __BUILD_HOUR__;
-			tmp_time.tm_min = __BUILD_MINUTE__;
-			tmp_time.tm_sec = __BUILD_SECOND__;
-
-			time_t unix_timestamp = mktime(&tmp_time);
-			sprintf(_buffer, "<li>build_datetime: %d</li>\n", (int) unix_timestamp);
-			html_out += _buffer;
-			html_out += "</ul>\n";
-
-			html_out += "<h2>Backup version</h2>\n";
-			html_out += "<ul>\n";
-			sprintf(_buffer, "<li>version_core: todo</li>\n");
-			html_out += _buffer;
-			sprintf(_buffer, "<li>version_mbed: todo</li>\n");
-			html_out += _buffer;
-			sprintf(_buffer, "<li>build_id: todo</li>\n");
-			html_out += _buffer;
-
-			sprintf(_buffer, "<li>build_datetime: todo</li>\n");
-			html_out += _buffer;
-			html_out += "</ul>\n";
-
-			// bootloader
-			html_out += "<h2>Bootloader version</h2>";
-			html_out += "<ul>\n";
-
-			// determine bootloader version
-			//char bootloader_version[4];
-			//YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, EXTMEM_SIZEOF_BOOTLOADER_VERSION);
-
-			binary_struct tmp_bin;
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
-
-			sprintf(_buffer, "<li>version: %c%u.%u.%u", (unsigned int) tmp_bin.version_patch, (unsigned int) tmp_bin.version_major,
-					(unsigned int) tmp_bin.version_minor, (unsigned int) tmp_bin.version_patch);
-			html_out += _buffer;
-
-			html_out += "</ul>\n";
-
-			html_out += "<h2>Wifi version</h2>";
-			html_out += "<ul>\n";
-
-			html_out += "<li>mac: ";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_MAC, _buffer, EXTMEM_SIZEOF_WIFI_MAC);
-			html_out += _buffer;
-			html_out += "</li>\n";
-
-			char firmware[4];
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FIRMWARE, &firmware, EXTMEM_SIZEOF_WIFI_FIRMWARE);
-			sprintf(_buffer, "<li>firmware: %c%d.%d.%d</li>\n", firmware[0], firmware[1], firmware[2], firmware[3]);
-			html_out += _buffer;
-
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_ESPID, &tmp32, EXTMEM_SIZEOF_WIFI_ESPID);
-			sprintf(_buffer, "<li>espid: 0x%08X</li>\n", (unsigned int) tmp32);
-			html_out += _buffer;
-
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHID, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHID);
-			sprintf(_buffer, "<li>flashid: 0x%08X</li>\n", (unsigned int) tmp32);
-			html_out += _buffer;
-
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSIZE, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSIZE);
-			sprintf(_buffer, "<li>flashsize: %d (B)</li>\n", (unsigned int) tmp32);
-			html_out += _buffer;
-
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_FLASHSPEED, &tmp32, EXTMEM_SIZEOF_WIFI_FLASHSPEED);
-			sprintf(_buffer, "<li>flashspeed: %d (Hz)</li>\n", (unsigned int) tmp32);
-			html_out += _buffer;
->>>>>>> erase_error*/
 
 			html_out += "</ul>\n";
 
@@ -905,7 +820,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out += "<ul>\n";
 			char mac_addr[64];
 			get_mac_address(mac_addr);
-//<<<<<<< HEAD
+
 			html_out+="<li>mac_address=";
 			html_out+=mac_addr;
 			html_out+="</li>\n";
@@ -981,83 +896,6 @@ void YodaG2HttpServer::thread_http() {
 			html_out+=_buffer;
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
-/*=======
-			html_out += "<li>mac_address=";
-			html_out += mac_addr;
-			html_out += "</li>\n";
-			html_out += "<li>full_id=";
-			html_out += ByzanceCore::_fullID;
-			html_out += "</li>\n";
-			html_out += "</ul>\n";
-
-			html_out += "<h2>Normal broker</h2>\n";
-			html_out += "<ul>\n";
-			YodaG2HttpServer::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-			html_out += "<li>normal_mqtt_hostname=";
-			html_out += _buffer;
-			html_out += "</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
-			html_out += "<li>normal_mqtt_port=";
-			sprintf(_buffer, "%d", (int) tmp32);
-			html_out += _buffer;
-			html_out += "</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
-			html_out += "<li>normal_mqtt_username=";
-			html_out += _buffer;
-			html_out += "</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
-			html_out += "<li>normal_mqtt_password=";
-			html_out += _buffer;
-			html_out += "</li>\n";
-			html_out += "</ul>\n";
-
-			html_out += "<h2>Backup broker</h2>\n";
-			html_out += "<ul>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-			html_out += "<li>backup_mqtt_hostname=";
-			html_out += _buffer;
-			html_out += "</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
-			html_out += "<li>backup_mqtt_port=";
-			sprintf(_buffer, "%d", (int) tmp32);
-			html_out += _buffer;
-			html_out += "</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
-			html_out += "<li>backup_mqtt_username=";
-			html_out += _buffer;
-			html_out += "</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
-			html_out += "<li>backup_mqtt_password=";
-			html_out += _buffer;
-			html_out += "</li>\n";
-			html_out += "</ul>\n";
-
-			html_out += "<h2>Wifi</h2>\n";
-			html_out += "<ul>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, _buffer, EXTMEM_SIZEOF_WIFI_SSID);
-			html_out += "<li>wifi_ssid=";
-			html_out += _buffer;
-			html_out += "</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, _buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
-			html_out += "<li>wifi_password=";
-			html_out += _buffer;
-			html_out += "</li>\n";
-			html_out += "</ul>\n";
-
-			html_out += "<h2>Other</h2>\n";
-			html_out += "<ul>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-			html_out += "<li>bootloader_report=";
-			sprintf(_buffer, "%d", (int) tmp32);
-			html_out += _buffer;
-			html_out += "</li>\n";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
-			html_out += "<li>autobackup=";
-			sprintf(_buffer, "%d", (int) tmp32);
-			html_out += _buffer;
-			html_out += "</li>\n";
-			html_out += "</ul>\n";
->>>>>>> erase_error*/
 
 			html_out += "</ul>\n";
 			html_out += "</body></html>";
@@ -1221,7 +1059,8 @@ void YodaG2HttpServer::thread_http() {
 						if(DevList::get_time_at_index(&time, i) != DEVLIST_OK) {
 							SERVER_ERROR("server: devlist read error\n");
 						}
-						sprintf(_buffer, "  time=%u", (unsigned int) time);
+						// mbed time is int (not unsigned int) according to mbed specification
+						sprintf(_buffer, "  time=%d", (int) time);
 						html_out += _buffer;
 
 
@@ -1323,7 +1162,6 @@ void YodaG2HttpServer::thread_http() {
 			html_out += "<legend>Normal broker</legend>";
 			html_out += "<form action=\"/settings-normal-broker\" method=\"post\">";
 
-//<<<<<<< HEAD
 			// load mqtt structure
 			mqtt_struct tmp_mqtt;
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
@@ -1344,28 +1182,6 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<input type=\"text\" name=\"normal_broker_password\" value=\"";
 			html_out+=tmp_mqtt.password;
 			html_out+="\"><br>";
-/*=======
-			html_out += "<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_HOSTNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_HOSTNAME);
-			html_out += _buffer;
-			html_out += "\"><br>";
-
-			html_out += "<input type=\"text\" name=\"normal_broker_port\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_NORMAL_MQTT_PORT);
-			sprintf(_buffer, "%d", (int) tmp32);
-			html_out += _buffer;
-			html_out += "\"><br>";
-
-			html_out += "<input type=\"text\" name=\"normal_broker_username\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_USERNAME, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_USERNAME);
-			html_out += _buffer;
-			html_out += "\"><br>";
-
-			html_out += "<input type=\"text\" name=\"normal_broker_password\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NORMAL_MQTT_PASSWORD, _buffer, EXTMEM_SIZEOF_NORMAL_MQTT_PASSWORD);
-			html_out += _buffer;
-			html_out += "\"><br>";
->>>>>>> erase_error*/
 
 			html_out += "<br>";
 			html_out += "<input type=\"submit\" value=\"Odeslat\">";
@@ -1381,7 +1197,6 @@ void YodaG2HttpServer::thread_http() {
 			html_out += "<legend>Backup broker</legend>";
 			html_out += "<form action=\"/settings-backup-broker\" method=\"post\">";
 
-//<<<<<<< HEAD
 			// load mqtt structure
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
 
@@ -1402,28 +1217,6 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<input type=\"text\" name=\"backup_broker_password\" value=\"";
 			html_out+=tmp_mqtt.password;
 			html_out+="\"><br>";
-/*=======
-			html_out += "<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_HOSTNAME, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_HOSTNAME);
-			html_out += _buffer;
-			html_out += "\"><br>";
-
-			html_out += "<input type=\"text\" name=\"backup_broker_port\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PORT, &tmp32, EXTMEM_SIZEOF_BACKUP_MQTT_PORT);
-			sprintf(_buffer, "%d", (int) tmp32);
-			html_out += _buffer;
-			html_out += "\"><br>";
-
-			html_out += "<input type=\"text\" name=\"backup_broker_username\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_USERNAME, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_USERNAME);
-			html_out += _buffer;
-			html_out += "\"><br>";
-
-			html_out += "<input type=\"text\" name=\"backup_broker_password\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_MQTT_PASSWORD, _buffer, EXTMEM_SIZEOF_BACKUP_MQTT_PASSWORD);
-			html_out += _buffer;
-			html_out += "\"><br>";
->>>>>>> erase_error*/
 
 			html_out += "<br>";
 			html_out += "<input type=\"submit\" value=\"Odeslat\">";
@@ -1435,7 +1228,6 @@ void YodaG2HttpServer::thread_http() {
 			/*
 			 * wifi settings
 			 */
-//<<<<<<< HEAD
 			struct_wifi_credentials tmp_credentials;
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 
@@ -1450,21 +1242,6 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="<input type=\"text\" name=\"wifi_pass\" value=\"";
 			html_out+=tmp_credentials.pass;
 			html_out+="\"><br>";
-/*=======
-			html_out += "<fieldset>";
-			html_out += "<legend>Wifi settings</legend>";
-			html_out += "<form action=\"/settings-wifi\" method=\"post\">";
-
-			html_out += "<input type=\"text\" name=\"wifi_ssid\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, _buffer, EXTMEM_SIZEOF_WIFI_SSID);
-			html_out += _buffer;
-			html_out += "\"><br>";
-
-			html_out += "<input type=\"text\" name=\"wifi_pass\" value=\"";
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_PASSWORD, _buffer, EXTMEM_SIZEOF_WIFI_PASSWORD);
-			html_out += _buffer;
-			html_out += "\"><br>";
->>>>>>> erase_error*/
 
 			html_out += "<br>";
 			html_out += "<input type=\"submit\" value=\"Odeslat\">";
@@ -1476,7 +1253,6 @@ void YodaG2HttpServer::thread_http() {
 			/*
 			 * CONFIGURATION
 			 */
-//<<<<<<< HEAD
 
 			yoda_config_struct config;
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
@@ -1491,23 +1267,6 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="Autobackup <input type=\"checkbox\" name=\"autobackup\" ";
 			if(config.autobackup){
 				html_out+="checked";
-/*=======
-			html_out += "<fieldset>";
-			html_out += "<legend>Other</legend>";
-			html_out += "<form action=\"/settings-other\" method=\"post\">";
-
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-			html_out += "Bootloader report <input type=\"checkbox\" name=\"bootloader_report\" ";
-			if (tmp32) {
-				html_out += "checked";
-			}
-			html_out += "><br>";
-
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
-			html_out += "Autobackup <input type=\"checkbox\" name=\"autobackup\" ";
-			if (tmp32) {
-				html_out += "checked";
->>>>>>> erase_error*/
 			}
 			html_out += "><br>";
 
