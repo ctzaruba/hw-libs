@@ -185,6 +185,7 @@ protected:
     static void _callback_new_device_found(char * pcFullID);
 
     static void _client_buffer_overflow(uint32_t code);
+    static void _client_connection_change(bool connected);
 
     static Callback<void(bool)> _connection_change_callback;
 

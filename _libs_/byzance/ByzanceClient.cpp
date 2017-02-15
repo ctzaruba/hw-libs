@@ -2,13 +2,7 @@
 
 #include "ByzanceClient.h"
 
-/*
- * Broker informations
- */
-char	*ByzanceClient::_broker_hostname;
-int		 ByzanceClient::_broker_port;
-char	*ByzanceClient::_broker_username;
-char	*ByzanceClient::_broker_password;
+mqtt_struct ByzanceClient::_connection;
 
 // pole pointeru na topicy, do kterych se budu subscribovat
 char	*ByzanceClient::_topics[10];
@@ -45,7 +39,8 @@ MqttBuffer *ByzanceClient::_buffer_yoda_outcomming;
 MqttBuffer *ByzanceClient::_buffer_device_incomming;
 MqttBuffer *ByzanceClient::_buffer_device_outcomming;
 
-Callback<void(uint32_t)> ByzanceClient::_buffer_overflow_function_pointer;
+Callback<void(uint32_t)> ByzanceClient::_buffer_overflow_callback;
+Callback<void(bool)> ByzanceClient::_connection_change_callback;
 
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
@@ -65,26 +60,6 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	_connection_attempts = 0;
 	CLIENT_DEBUG("client: number of connection attempts = %d", _connection_attempts);
-
-	/*
-	 * Load broker informations
-	 */
-	static mqtt_struct tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
-
-	/*
-	 * TODO: bylo by super informace zvalidovat
-	 */
-
-	ByzanceClient::_broker_hostname	= tmp_mqtt.hostname;
-	ByzanceClient::_broker_port		= tmp_mqtt.port;
-	ByzanceClient::_broker_username	= tmp_mqtt.username;
-	ByzanceClient::_broker_password	= tmp_mqtt.password;
-
-	CLIENT_INFO("client: mqtt host = %s\n", ByzanceClient::_broker_hostname);
-	CLIENT_INFO("client: mqtt port = %d\n", ByzanceClient::_broker_port);
-	CLIENT_INFO("client: mqtt username = %s\n", ByzanceClient::_broker_username);
-	CLIENT_INFO("client: mqtt password = %s\n", ByzanceClient::_broker_password);
   
 	// vlákno zatím vždy využilo max 1416 bytů
 	// dostane přiděleny 2 KiB
@@ -120,18 +95,20 @@ void ByzanceClient::set_netsource(Netsource_t source){
 	}
 }
 
-void ByzanceClient::run() {
-	ByzanceClient::_thread_connection	->start(&ByzanceClient::thread_connection);
+void ByzanceClient::connect(mqtt_struct *connection) {
+	memcpy(&_connection, connection, sizeof(mqtt_struct));
+	ByzanceClient::_thread_connection->start(&ByzanceClient::thread_connection);
 }
 
-void ByzanceClient::stop() {
-	ByzanceClient::_thread_connection	->terminate();
+void ByzanceClient::disconnect() {
+	ByzanceClient::_thread_connection->terminate();
+	destroy_client();
 }
 
 // return 0 - žádná zpráva se neodeslala
 // return kladné číslo - kolik zpráv se odeslalo
 // return záporné číslo - odesílání chcíplo
-int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
+int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 
 	char rc;
 	uint32_t buffer_size;
@@ -141,12 +118,12 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 
 	int succesfull = 0;
 
-	if(_buffer_yoda_outcomming->lock() == MQTT_BUFFER_OK){
+	if(buffer->lock() == MQTT_BUFFER_OK){
 
 		/*
-		 * NEODESLANÁ YODA ZPRÁVA
+		 * NEODESLANÁ ZPRÁVA
 		 */
-		rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
+		rc = buffer->size(&buffer_size);
 
 		while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 
@@ -154,9 +131,9 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 
 			// todo: tady by možná stačilo pracovat jenom s pointerem
 			message_struct msg;
-			ByzanceClient::_buffer_yoda_outcomming->pick_up_message(&msg);
+			buffer->pick_up_message(&msg);
 
-			// přidá se prefix "yoda_XXXX/"
+			// add prefix "yoda_XXXX/"
 			msg.topic="/" + msg.topic;
 			msg.topic=ByzanceClient::_client_id + msg.topic;
 
@@ -172,7 +149,7 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 					// vyprsel pocet pokusu o odeslani
 					if(send_attempt>=retry){
 						CLIENT_ERROR("client: sender: send failed\n");
-						_buffer_yoda_outcomming->unlock();
+						buffer->unlock();
 						return -1;
 					}
 
@@ -188,74 +165,14 @@ int ByzanceClient::send(uint32_t retry, uint32_t timeout) {
 
 			succesfull++;
 
-			rc = ByzanceClient::_buffer_yoda_outcomming->size(&buffer_size);
+			rc = buffer->size(&buffer_size);
 
 			Thread::wait(1);
 
 		}
 
-		_buffer_yoda_outcomming->unlock();
+		buffer->unlock();
 
-	} else {
-		CLIENT_TRACE("client: sender neodeslal veci do Yody\n");
-	}
-
-	if(_buffer_device_outcomming->lock() == MQTT_BUFFER_OK){
-
-		/*
-		 * NEODESLANÁ DEVICE ZPRÁVA
-		 */
-		rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
-
-		while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-			CLIENT_INFO("client: sender: device outcomming message sending\n");
-
-			// todo: tady by možná stačilo pracovat jenom s pointerem
-			message_struct msg;
-			ByzanceClient::_buffer_device_outcomming->pick_up_message(&msg);
-
-			// přidá se prefix "yoda_XXXX/device_out/"
-			msg.topic="/device_out/" + msg.topic;
-			msg.topic=ByzanceClient::_client_id + msg.topic;
-
-			do{
-				CLIENT_TRACE("client: sender: pokus o odeslani zpravy\n");
-
-				send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
-
-				if(send_state){
-					CLIENT_ERROR("client: sender: device msg send error = %d, attempt #%d\n", send_state, send_attempt);
-					send_attempt++;
-
-					// vyprsel pocet pokusu o odeslani
-					if(send_attempt>=retry){
-						CLIENT_ERROR("client: sender: send failed\n");
-						_buffer_device_outcomming->unlock();
-						return -2;
-					}
-
-					Thread::wait(timeout);
-
-				} else {
-					// pokus probehl uspesne, reset counteru
-					send_attempt = 0;
-					CLIENT_TRACE("client: sender: zprava odeslana\n");
-				}
-			} while (send_state);
-
-			succesfull++;
-
-			rc = ByzanceClient::_buffer_device_outcomming->size(&buffer_size);
-
-			Thread::wait(1);
-		}
-
-		_buffer_device_outcomming->unlock();
-
-		return succesfull;
-
-	} else {
-		CLIENT_TRACE("client: sender nic neodeslal\n");
 	}
 
 	return 0;
@@ -310,15 +227,6 @@ void ByzanceClient::thread_connection() {
 				_client_connected = true;
 
 				/*
-				if((view_counter%10000)==0){
-					CLIENT_TRACE("client: is connected\n");
-					view_counter = 0;
-				}
-
-				view_counter++;
-				*/
-
-				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
@@ -327,29 +235,29 @@ void ByzanceClient::thread_connection() {
 					CLIENT_INFO("client: >>>>>>>>>  YIELD vratil rc = %d\n", rc);
 				}
 
-				rc = ByzanceClient::send(CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
+				/*
+				 * SEND DATA FROM YODA
+				 */
+				rc = ByzanceClient::send(_buffer_yoda_outcomming, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
 				if(rc<0){
 					CLIENT_ERROR("client: send error = %d\n", rc);
-
-					CLIENT_TRACE("client: budu nicit clienta\n");
-					delete(ByzanceClient::_client);
-					ByzanceClient::_client = NULL;
-
-					CLIENT_TRACE("client: budu nicit socket\n");
-					delete(ByzanceClient::_mqttsocket);
-					ByzanceClient::_mqttsocket = NULL;
-
-					_client_connected = false;
-					_client_subscribed = false;
-
+					destroy_client();
 					Thread::wait(500);
-
 				} else if (rc>0){
-					CLIENT_TRACE("client: sender odeslal %d zprav\n", rc);
+					CLIENT_TRACE("client: sent %d messages from YODA\n", rc);
 				}
 
-				// docasne, aby to nespadlo po shozeni klienta
-				//Thread::wait(100);
+				/*
+				 * SEND DATA FROM DEVICES
+				 */
+				rc = ByzanceClient::send(_buffer_device_outcomming, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
+				if(rc<0){
+					CLIENT_ERROR("client: send error = %d\n", rc);
+					destroy_client();
+					Thread::wait(500);
+				} else if (rc>0){
+					CLIENT_TRACE("client: sent %d messages from devices\n", rc);
+				}
 
 			} else {
 
@@ -358,76 +266,28 @@ void ByzanceClient::thread_connection() {
 				_client_connected = false;
 				_client_subscribed = false;
 
-
-				if(_buffer_yoda_outcomming->lock() == MQTT_BUFFER_OK){
-					CLIENT_TRACE("client: buffer cleared\n");
-					ByzanceClient::_buffer_yoda_outcomming->clear();
-					_buffer_yoda_outcomming->unlock();
-				} else {
-					CLIENT_ERROR("client: buffer clear error\n");
-				}
-
-				if(_buffer_device_outcomming->lock() == MQTT_BUFFER_OK){
-					CLIENT_TRACE("client: buffer cleared\n");
-					ByzanceClient::_buffer_device_outcomming->clear();
-					_buffer_device_outcomming->unlock();
-				} else {
-					CLIENT_ERROR("client: buffer clear error\n");
-				}
-
-				if(_buffer_yoda_incomming->lock()== MQTT_BUFFER_OK){
-					CLIENT_TRACE("client: buffer cleared\n");
-					ByzanceClient::_buffer_yoda_incomming->clear();
-					_buffer_yoda_incomming->unlock();
-				} else {
-					CLIENT_ERROR("client: buffer clear error\n");
-				}
-
-				if(_buffer_device_incomming->lock()== MQTT_BUFFER_OK){
-					CLIENT_TRACE("client: buffer cleared\n");
-					ByzanceClient::_buffer_device_incomming->clear();
-					_buffer_device_incomming->unlock();
-				} else {
-					CLIENT_ERROR("client: buffer clear error\n");
-				}
+				client_clear_buffer(_buffer_yoda_outcomming);
+				client_clear_buffer(_buffer_device_outcomming);
+				client_clear_buffer(_buffer_yoda_incomming);
+				client_clear_buffer(_buffer_device_incomming);
 
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
 				connect_data.MQTTVersion = 3;
 				connect_data.clientID.cstring = ByzanceClient::_client_id;
-				connect_data.username.cstring = ByzanceClient::_broker_username;
-				connect_data.password.cstring = ByzanceClient::_broker_password;
+				connect_data.username.cstring = _connection.username;
+				connect_data.password.cstring = _connection.password;
 				connect_data.keepAliveInterval = 15;
 
 				CLIENT_INFO("client: connecting to broker\n");
 
 				rc = ByzanceClient::_client->connect(connect_data);
 				if(rc){
-
 					CLIENT_ERROR("client: connect to broker failed (err=%d)\n", rc);
-
-					// disconnect nepomaha, protoze pokud spadne Homer,
-					// tak disconnect MQTT zprava nikdy neprijde Homerovi a vyhazuje chybu
-
-					// je treba znicit instanci clienta a pod nim i instanci socketu
-					// vlakno se v dalsim kole pokusi samo znovu napojit
-					CLIENT_TRACE("client: budu nicit clienta\n");
-					delete(ByzanceClient::_client);
-					ByzanceClient::_client = NULL;
-
-					CLIENT_TRACE("client: budu nicit socket\n");
-					delete(ByzanceClient::_mqttsocket);
-					ByzanceClient::_mqttsocket = NULL;
-
-					_client_connected = false;
-					_client_subscribed = false;
-
-					CLIENT_TRACE("client: zniceno, pokracujeme\n");
-
+					destroy_client();
+					CLIENT_TRACE("client: client is destroyed\n");
 					Thread::wait(500);
-
 				} else {
-
 					CLIENT_INFO("client: connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 
 					_client_connected = true;
@@ -438,28 +298,13 @@ void ByzanceClient::thread_connection() {
 					rc = ByzanceClient::subscribe_all(CLIENT_NUMBER_OF_SEND_ATTEMPTS, 1);
 					if(rc<0){
 						CLIENT_ERROR("client: subscribe failed (err=%d)\n", rc);
-
-						_client_subscribed = false;
-
-						CLIENT_TRACE("client: budu nicit clienta\n");
-						delete(ByzanceClient::_client);
-						ByzanceClient::_client = NULL;
-
-						CLIENT_TRACE("client: budu nicit socket\n");
-						delete(ByzanceClient::_mqttsocket);
-						ByzanceClient::_mqttsocket = NULL;
-
-						_client_connected = false;
-
-						Thread::wait(500);
-
+						destroy_client();
 					} else {
-
 						CLIENT_INFO("client: subscribed\n");
-
 						_client_subscribed = true;
-
-						report_new_connection();
+						if(_connection_change_callback){
+							_connection_change_callback(true);
+						}
 					}
 				}
 			}
@@ -467,44 +312,58 @@ void ByzanceClient::thread_connection() {
 		// socket disconnected
     	} else {
 
-    		CLIENT_WARNING("client: 666 socket is disconnected\n");
+    		CLIENT_WARNING("client: socket is disconnected\n");
 
     		_client_connected = false;
     		_client_subscribed = false;
 
 			/*
-			 * CONNECT SOCKET
+			 * TRY TO CONNECT SOCKET
 			 */
-
-			CLIENT_DEBUG("client: socket connecting to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
-
-			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(ByzanceClient::_broker_hostname), ByzanceClient::_broker_port);
+			CLIENT_DEBUG("client: socket connecting to %s:%d\n", _connection.hostname, _connection.port);
+			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(_connection.hostname), _connection.port);
 			if(rc){
-
-				CLIENT_WARNING("client: 123 socket connect failed (error=%d)\n", rc);
-
-				// pokud se nepodari pripojit socket, nepomuze disconnect a connect
-				// musi se aktualni instance znicit
-				// v dalsim kole vlakna se detekuje, ze instance neni vytvorena a vytvori se
-
-				CLIENT_TRACE("client: budu nicit socket\n");
-				delete(ByzanceClient::_mqttsocket);
-				ByzanceClient::_mqttsocket = NULL;
-				CLIENT_TRACE("client: znicil jsem socket\n");
-
-				_client_connected = false;
-				_client_subscribed = false;
-
-				Thread::wait(500);
-
+				CLIENT_WARNING("client: socket connect failed (error=%d)\n", rc);
+				destroy_socket();
 			} else {
-
 				CLIENT_INFO("client: socket connected to %s:%d\n", ByzanceClient::_broker_hostname, ByzanceClient::_broker_port);
 			}
     	}
     }
 
     Thread::wait(1);
+}
+
+void ByzanceClient::destroy_client(){
+
+	// todo: tady by se mohl udělat unsubscribe, pokud je _client_subscribed
+
+	CLIENT_TRACE("client: destroy_client: start\n");
+	delete(ByzanceClient::_client);
+	ByzanceClient::_client = NULL;
+
+	destroy_socket();
+
+	_client_connected = false;
+	_client_subscribed = false;
+
+	CLIENT_TRACE("client: destroy_client: client destroyed\n");
+
+	if(_connection_change_callback){
+		_connection_change_callback.call(false);
+	}
+
+}
+
+void ByzanceClient::destroy_socket(){
+	CLIENT_TRACE("client: destroy_socket: start\n");
+
+	delete(ByzanceClient::_mqttsocket);
+	ByzanceClient::_mqttsocket = NULL;
+
+	CLIENT_TRACE("client: destroy_socket: socket destroyed\n");
+
+	Thread::wait(500);
 }
 
 // retry - kolikrat se klient pokusi o subscribe
@@ -609,7 +468,9 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 				uint32_t rc;
 				rc = ByzanceClient::_buffer_yoda_incomming->add_message(&msg);
 				if(rc){
-					_buffer_overflow_function_pointer.call(rc);
+					if(_buffer_overflow_callback){
+						_buffer_overflow_callback.call(rc);
+					}
 				} else {
 					CLIENT_INFO("client: device message added successfully\n");
 				}
@@ -617,7 +478,9 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 
 		} else {
 
-			_buffer_overflow_function_pointer.call(4321);
+			if(_buffer_overflow_callback){
+				_buffer_overflow_callback.call(4321);
+			}
 
 			// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
 			CLIENT_INFO("client: yoda message ignoring\n");
@@ -668,7 +531,9 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 				uint32_t rc;
 				rc = _buffer_device_incomming->add_message(&msg);
 				if(rc){
-					_buffer_overflow_function_pointer.call(rc);
+					if(_buffer_overflow_callback){
+						_buffer_overflow_callback.call(rc);
+					}
 				} else {
 					CLIENT_DEBUG("client: device message added successfully\n");
 				}
@@ -676,7 +541,9 @@ void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
 
 		} else {
 
-			_buffer_overflow_function_pointer.call(1234);
+			if(_buffer_overflow_callback){
+				_buffer_overflow_callback.call(1234);
+			}
 
 			// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
 			CLIENT_INFO("client: device message ignoring\n");
@@ -719,14 +586,11 @@ char ByzanceClient::send_yoda_message(message_struct* ms, uint32_t timeout){
  */
 char ByzanceClient::send_device_message(message_struct* ms, uint32_t timeout){
 
+	char rc;
 	if(_buffer_device_outcomming->lock(timeout) == MQTT_BUFFER_OK){
-		char rc;
 		rc = _buffer_device_outcomming->add_message(ms);
-
 		_buffer_device_outcomming->unlock();
-
 		return rc;
-
 	} else {
 		CLIENT_ERROR("client: nepodarilo se pridat device msg do odesilaciho listu, timeout = %d\n", timeout);
 		return MQTT_BUFFER_BUSY;
@@ -751,27 +615,18 @@ char ByzanceClient::get_yoda_message(message_struct* ms) {
 			uint32_t buffer_size;
 
 			rc = _buffer_yoda_incomming->size(&buffer_size);
-
 			if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 				CLIENT_INFO("client: available YODA message\n");
-
 				_buffer_yoda_incomming->pick_up_message(ms);
-
 				_buffer_yoda_incomming->unlock();
-
 				return MQTT_BUFFER_OK;
-
 			} else {
-
 				_buffer_yoda_incomming->unlock();
-
 				return MQTT_BUFFER_EMPTY;
 			}
 
 		} else {
-
 			_buffer_yoda_incomming->unlock();
-
 			// nejsem připojený, nebo subscribnutý
 			return MQTT_BUFFER_BUSY;
 		}
@@ -801,29 +656,18 @@ char ByzanceClient::get_device_message(message_struct* ms) {
 
 			char rc;
 			uint32_t buffer_size;
-
 			rc = _buffer_device_incomming->size(&buffer_size);
-
 			if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 				CLIENT_INFO("client: available DEVICE message\n");
-
 				_buffer_device_incomming->pick_up_message(ms);
-
 				_buffer_device_incomming->unlock();
-
 				return MQTT_BUFFER_OK;
-
 			} else {
-
 				_buffer_device_incomming->unlock();
-
 				return MQTT_BUFFER_EMPTY;
 			}
-
 		} else {
-
 			_buffer_device_incomming->unlock();
-
 			// nejsem připojený, nebo subscribnutý
 			return MQTT_BUFFER_BUSY;
 		}
@@ -837,23 +681,6 @@ char ByzanceClient::get_device_message(message_struct* ms) {
 
 }
 
-void ByzanceClient::report_new_connection(){
-
-	// vyrobí JSON s povinnýma labelama
-	picojson::object json_object_outcomming;
-	json_object_outcomming["type"] = picojson::value("report");
-	json_object_outcomming["state"] = picojson::value("ready");
-
-	// serializuje a odešle do brokeru
-	string str = picojson::value(json_object_outcomming).serialize();
-
-    message_struct 	msg;
-    msg.topic+="report_out/state";
-	msg.payload = str;
-
-	ByzanceClient::send_yoda_message(&msg);
-}
-
 bool ByzanceClient::is_connected(){
 	if((_client_connected)&&(_client_subscribed)){
 		return 1;
@@ -863,7 +690,11 @@ bool ByzanceClient::is_connected(){
 }
 
 void ByzanceClient::attach_buffer_overflow(void (*function)(uint32_t)) {
-	_buffer_overflow_function_pointer.attach(function);
+	_buffer_overflow_callback.attach(function);
+}
+
+void ByzanceClient::attach_connection_change(void (*function)(bool)) {
+	_connection_change_callback.attach(function);
 }
 
 uint32_t ByzanceClient::get_stack_size(void) {
@@ -883,10 +714,3 @@ uint32_t ByzanceClient::get_max_stack(void) {
 }
 
 #endif
-
-
-
-
-
-
-

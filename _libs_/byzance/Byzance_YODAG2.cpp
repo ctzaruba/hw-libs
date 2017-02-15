@@ -333,10 +333,17 @@ Byzance_Err_TypeDef Byzance::connect() {
 	// inicilizace clienta
 	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
 	ByzanceClient::set_netsource(Byzance::_netsource);
-	ByzanceClient::run();
+
+	BYZANCE_TRACE("byzance: loading mqtt connection informations\n");
+	mqtt_struct connection;
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &connection, sizeof(mqtt_struct));
+	BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
+	ByzanceClient::connect(&connection);
 
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
 	ByzanceClient::attach_buffer_overflow(&_client_buffer_overflow);
+
+	ByzanceClient::attach_connection_change(&_client_connection_change);
 
 	wait_ms(100);
 
@@ -357,11 +364,8 @@ Byzance_Err_TypeDef Byzance::connect() {
  * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
  */
 Byzance_Err_TypeDef Byzance::disconnect() {
-
-	ByzanceClient::stop();
-
-	//YodaG2HttpServer::stop();
-
+	ByzanceClient::disconnect();
+	YodaG2HttpServer::stop();
     return BYZANCE_OK;
 }
 
@@ -656,6 +660,41 @@ void Byzance::_callback_new_device_found(char * pcFullID){
  */
 void Byzance::_client_buffer_overflow(uint32_t code){
 	BYZANCE_ERROR("byzance: client error while receiving message (code=%d)\n", code);
+}
+
+void Byzance::_client_connection_change(bool connected){
+
+	if(connected){
+		/*
+		 * REPORT TO HOMER THAT CLIENT IS READY
+		 */
+		BYZANCE_ERROR("byzance: client connection change - NOW CONNECTED\n");
+
+		// vyrobí JSON s povinnýma labelama
+		picojson::object json_object_outcomming;
+		json_object_outcomming["type"] = picojson::value("report");
+		json_object_outcomming["state"] = picojson::value("ready");
+
+		// serializuje a odešle do brokeru
+		string str = picojson::value(json_object_outcomming).serialize();
+
+		message_struct 	msg;
+		msg.topic+="report_out/state";
+		msg.payload = str;
+
+		ByzanceClient::send_yoda_message(&msg);
+
+	} else {
+		BYZANCE_ERROR("byzance: client connection change - NOW DISCONNECTED\n");
+	}
+
+	/*
+	 * CALLBACK FOR USER
+	 */
+	if(_connection_change_callback){
+		_connection_change_callback.call(connected);
+	}
+
 }
 
 uint32_t Byzance::get_stack_size(void) {

@@ -82,6 +82,15 @@ typedef enum
 	CLIENT_CONNECTION_BACKUP	= 0x01
 } Connection_t;
 
+/*
+ * SOURCE TYPE
+ */
+typedef enum
+{
+	DEVICE_YODA		= 0x00,
+	DEVICE_DEVICE	= 0x01
+} DevType_t;
+
 class ByzanceClient {
 
 	public:
@@ -94,11 +103,8 @@ class ByzanceClient {
 		static void init_wifi(ESP8266* wifi);
 		static void set_netsource(Netsource_t source);
 
-		/*
-		 * Run or stop MQTT client
-		 */
-		static void run();
-		static void stop();
+		static void connect(mqtt_struct *connection);
+		static void disconnect();
 
 		/*
 		 * Determine if the client is connected
@@ -118,22 +124,27 @@ class ByzanceClient {
 	    static char get_device_message(message_struct* ms);
 
 	    /*
-	     * Report to broker that client is ready
-	     */
-	    static void report_new_connection();
-
-	    /*
-	     * Callback attach
+	     * Buffer overflow callback
 	     */
 	    static void attach_buffer_overflow(void (*function)(uint32_t));
 	    template<typename T>
 
 	    static void attach_buffer_overflow(T *object, void (T::*member)(uint32_t)) {
-	  	  _buffer_overflow_function_pointer.attach(object, member);
+	  	  _buffer_overflow_callback.attach(object, member);
 	    }
 
 	    /*
-	     * Stack getters
+	     * Connection change callback
+	     */
+	    static void attach_connection_change(void (*function)(bool));
+	    template<typename T>
+
+	    static void attach_connection_change(T *object, void (T::*member)(bool)) {
+	  	  _connection_change_callback.attach(object, member);
+	    }
+
+	    /*
+	     * Stack size getters
 	     */
 	    static uint32_t get_stack_size(void);
 	    static uint32_t get_free_stack(void);
@@ -169,15 +180,12 @@ class ByzanceClient {
 	    /*
 	     * Broker informations
 	     */
-		static char *_broker_hostname;
-		static int	_broker_port;
-		static char *_broker_username;
-		static char *_broker_password;
+	    static mqtt_struct _connection;
 
 		static ExtMem *_extmem;
 		static bool _client_connected;
-		static char *_client_id;
 		static bool _client_subscribed;
+		static char *_client_id;
 
 	    static MqttBuffer *_buffer_yoda_incomming;
 	    static MqttBuffer *_buffer_yoda_outcomming;
@@ -193,7 +201,10 @@ class ByzanceClient {
 		 */
 		static void thread_connection();
 
-		static int send(uint32_t retry, uint32_t timeout);
+		static int send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout);
+
+		static void destroy_client();
+		static void destroy_socket();
 
 		/*
 		 * PAHO callbacks registered in subscribe
@@ -201,7 +212,8 @@ class ByzanceClient {
 	    static void mqtt_packet_device(MQTT::MessageData& md);
 	    static void mqtt_packet_yoda(MQTT::MessageData& md);
 
-	    static Callback<void(uint32_t)> _buffer_overflow_function_pointer;
+	    static Callback<void(uint32_t)> _buffer_overflow_callback;
+	    static Callback<void(bool)> _connection_change_callback;
 
 	private:
 
