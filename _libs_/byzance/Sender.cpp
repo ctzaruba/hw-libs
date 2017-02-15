@@ -861,7 +861,7 @@ void Sender::device_manager(void){
 
 	// Device manager nejede casteji nez 1x za vterinu
 	if((k % DEV_MAN_PERIOD) == 0){
-		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] dev man state = %d (sub_state = %d, sub_state_cntr=%d, state_backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
+		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] state=%d (sub_state=%d, cntr=%d, backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
 
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
@@ -1066,6 +1066,13 @@ void Sender::device_manager(void){
 }
 
 
+
+/**
+ * Funkce bere msg zpravy (MQTT zpravy, ktere Homer poslal na Device).
+ * Msg zpravy (Homer <-> Device) se v Senderu nedeli na vice kousku. Nedeli je ani Plus vrstva.
+ * Proto je maximalni velikost celeho posilaneho objemu dat dana hodnotou PROT_PLUS_PCKT_DATA_LEN.
+ *
+ */
 MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 	static uint32_t				buffer_filled = 0;
 	static message_struct 		msg;
@@ -1088,13 +1095,30 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				return MQTT_BUFFER_OK;
 			}
 
-			// Vykopiruju celou zpravu.
+			// Vykopiruju celou zpravu - z bufferu vezmu prvni zpravu.
 			if(_to_send_buffer->get_only_message(&msg) != MQTT_BUFFER_OK){
 				_to_send_buffer->unlock();
 				SENDER_DEBUG("[SEN] buffer_processing: get_only_message-MQTT_BUFFER_ERROR\n");
 				return MQTT_BUFFER_ERROR;
 			}
-			//SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
+
+
+			// Kontroluju maximalni velikost msg, kterou akceptuji. Kontrola probehne na Device i Yodovi.
+			// Homer mohl vygenerovat dlouhou zpravu a stejne tak i Device mohl odpoved prilis dlouze.
+			if((msg.payload.length() + msg.topic.length()) > PROT_PLUS_PCKT_DATA_LEN){
+				if(_byzance_callback_tx_failed){
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_TOO_LONG, &msg);		// Zavolam soukromou formu callbacku s pointerem na msg.
+				}
+				if(_to_send_buffer->pick_up_message(&msg)!= MQTT_BUFFER_OK){	// Vymazat zpravu z bufferu
+					_to_send_buffer->unlock();
+					SENDER_DEBUG("[SEN] buffer_processing: msg.topic.size()-MQTT_BUFFER_ERROR\n");
+					return MQTT_BUFFER_ERROR;
+				}
+				SENDER_DEBUG("[SEN] buffer_processing: TX_ERR_MSG_TOO_LONG - msg zahozena\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_ERROR;
+			}
+
 
 			// Zkontroluju topic name, nulovy je spatne.
 			if( msg.topic.size() == 0){
@@ -1110,6 +1134,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				_to_send_buffer->unlock();
 				return MQTT_BUFFER_OK;		// Kaslat na to.
 			}
+
 
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -1219,7 +1244,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 			msg.topic.assign(msg.topic.substr(FULL_ID_LENGTH + 1, msg.topic.length() - FULL_ID_LENGTH + 1));
 			//SENDER("TOPIC novy: \"%s\"\n", msg.topic.c_str());
 #endif
-			// Prevedu data z msg na pole bytu a jeho delku
+			// Prevedu data z msg na pole bytu a jeho delku.
 			convert_mqtt_to_protocol(result_data, &result_data_len, msg.topic.c_str(), (uint16_t)msg.topic.size(), msg.payload.c_str(), (uint16_t)msg.payload.size());
 
 
@@ -1385,11 +1410,16 @@ MqttBuffer_Err_TypeDef Sender::get_received_message_pick_up(message_struct * msg
 
 
 
-
+/**
+ * V teto funkci je otazka, jak se postavit k velikostem bufferu.
+ * Msg zpravy (Homer <-> Device) se v Senderu nedeli na vice kousku. Nedeli je ani Plus vrstva.
+ * Proto je maximalni velikost celeho posilaneho objemu dat dana hodnotou PROT_PLUS_PCKT_DATA_LEN.
+ * Tato fce konvertuje ze Senderu do MQTT, coz je s buffery relativne v pohode. Horsi je to na druhou stranu.
+ */
 void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 	static char  			topic_name[MQTT_MAX_TOPIC_SIZE];
 	static uint16_t			topic_name_len;
-	static char  			payload[PROT_BASE_RX_MAX_LENGTH];
+	static char  			payload[PROT_PLUS_PCKT_DATA_LEN];
 	static uint16_t			payload_len;
 
 	convert_protocol_to_mqtt(topic_name, &topic_name_len, payload, &payload_len, data, NULL);
@@ -1553,7 +1583,9 @@ uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
 #endif
 
 
-// Fce je volana z PLUS vrtvy - plus vrtsva prenesla pole dat, reprezentujici msg.
+/**
+ * Fce je volana z PLUS vrtvy - plus vrtsva prenesla pole dat, reprezentujici msg.
+ */
 void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
 	static message_struct 	msg;
 	static string			msg_id;

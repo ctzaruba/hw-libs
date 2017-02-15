@@ -15,9 +15,12 @@
 
 
 
-#define		PROT_BASE_RX_MAX_LENGTH			(550)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
-//#define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK
-#define		PCKT_BUFF_DEPTH					(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
+//#define		PROT_BASE_RX_MAX_LENGTH			(BASE_PCKT_MAX_DATA_LEN + 21)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
+// todo dost mozna uz to nemusi byt sude cislo
+// je to max. delka, co zvladne poslat base vrstva  + nejaka rezerva
+
+
+//#define		PCKT_BUFF_DEPTH					(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
 
 //#define		BIN_BLOCK_CONST				(3*3)
 //#define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
@@ -72,6 +75,7 @@ enum TxFailedCodes {
 	TX_ERR_MSG_NOT_SAVED, 		// Zarizeni adresovane ve zprave nema status "saved" == true, zprava se zahodi
 	TX_ERR_MSG_UNKNOWN_ITF, 	// Adresovane zarizeni nema znamy interface (RS485/NRF), zprava se zahodi
 	TX_ERR_MSG_INVALID,			// Takova zprava je chybna svym obsahem, tj. napr. topic name ma delku 0
+	TX_ERR_MSG_TOO_LONG,		// Takova zprava je prilis dlouha na to, aby ji Sender a jeho vrstvy zpracovali
 	TX_ERR_MSG_NOT_ENUMERATED,	// Zprava nemohla byt odeslana, protoze device neni enumerovan.
 	TX_ERR_MSG_DEV_NOT_IN_LIST, // Adresovane zarizeni vubec neni v device listu, zprava se zahodi.
 	TX_ERR_BASE_LVL				// Chyba pri odesilani na nizsi vrstve (zarizeni se odpojilo, dusledek kolize na sbernici, atp)

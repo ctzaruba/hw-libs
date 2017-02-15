@@ -32,6 +32,7 @@
 
 //#define PRTCLDBG_FW
 
+#define	PROT_BASE_BUFFER_SIZE 		((uint32_t) BASE_TRANSACTION_MAX_DATA_LEN + 25)	// Velikost datovych buffer na urovni Base vrstvy.
 
 
 // Nevyjssi obecne stavy teto vrstvy.
@@ -52,7 +53,7 @@ enum ENUM_PICKED_UP_STATES : uint8_t{
 
 // Struktura pro cista prijata data.
 typedef struct PureRxDataStruct{
-	uint8_t					data[PROT_BASE_RX_MAX_LENGTH];	// Dvojita pamet pro cista data prijmuta behem jedne transakce.
+	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Dvojita pamet pro cista data prijmuta behem jedne transakce.
 	uint32_t				data_buff_filled;			// Aktualni obsazenost pracovniho bufferu.
 	int16_t					src_short_id;				// Short ID odesilatele dat.
 	ENUM_PICKED_UP_STATES	picked_up;					// Byla uz data vyzvednuta vyssi vrstvou?
@@ -63,7 +64,7 @@ typedef struct PureRxDataStruct{
 
 // Struktura pro odesilana data (= data posilana na sbernici + ridici promenne).
 typedef struct PureTxDataStruct{
-	uint8_t					data[PROT_BASE_RX_MAX_LENGTH];	// Cista data k odeslani behem jedne transakce.
+	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Cista data k odeslani behem jedne transakce.
 	uint16_t				data_len;					// Delka cistych  dat k odeslani.
 	int16_t					dest_short_id;				// Short ID prijemce dat.
 	int16_t					last_valid_pckt_num;		// Cislo posledniho prijateho ACK pcktu.
@@ -372,8 +373,9 @@ class ProtocolBase {
 			PROT_BASE_TRACE("[BASE][%s] send_data\n", print_itf());
 
 			if(_base_mutex.lock(50) == osOK){
-				if(data_len >= BASE_PCKT_MAX_DATA_LEN){
+				if(data_len > BASE_TRANSACTION_MAX_DATA_LEN){
 					_base_mutex.unlock();
+					PROT_BASE_ERROR("[BASE][%s] send_data: max data length exceed (%d, max=%d)\n", print_itf(), data_len, BASE_TRANSACTION_MAX_DATA_LEN );
 					return -4;
 				}
 

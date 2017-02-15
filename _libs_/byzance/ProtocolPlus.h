@@ -44,11 +44,11 @@
 #define	PLUS_TYPE_PING						((uint8_t)4)		// Data ping manageru.
 
 
-#define PROT_PLUS_PCKT_HEAD_LEN				((uint8_t)4)
-#define PROT_PLUS_PCKT_DATA_LEN				(PROT_BASE_RX_MAX_LENGTH - PROT_PLUS_PCKT_HEAD_LEN)
+#define PROT_PLUS_PCKT_HEAD_LEN				((uint8_t)4)		// Plus vrstva ma sva provozni data, pridava taky nejaky overhead.
+#define PROT_PLUS_PCKT_DATA_LEN				(BASE_TRANSACTION_MAX_DATA_LEN - PROT_PLUS_PCKT_HEAD_LEN)	// Max. delka dat, co je schopna odejit pres Plus vrstvu.
 
-#define PROT_PLUS_BIN_BLOCK_LEN 			((uint32_t) 450)
-#define PROT_PLUS_BIN_SUB_HEAD_LEN 			((uint32_t) 8)
+#define PROT_PLUS_BIN_BLOCK_LEN 			((uint32_t) 450)	// Datova velikost balicku binarky odesilane v ramci jedne transakce. Nesmi prekrocit PROT_PLUS_PCKT_DATA_LEN (
+#define PROT_PLUS_BIN_SUB_HEAD_LEN 			((uint32_t) 10)		// Subhlavicka binarky ma 8B, ale dalsi 2 jsou, aby cislo 450 bylo delitelne 4 beze zbytku.
 #define PROT_PLUS_BIN_REPEAT				((uint32_t) 5)		// Kolirkat se Plus vrstva pokusu zopakovat cely proces vyslani transakce.
 
 
@@ -268,8 +268,8 @@
 
 
 
-#ifndef PROT_PLUS_PING_DEBUGGING
-#define PROT_PLUS_PING_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#ifndef PROT_PLUS_STATE_DEBUGGING
+#define PROT_PLUS_STATE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 #endif
 
 #if PROT_PLUS_STATE_DEBUGGING
@@ -365,7 +365,7 @@
 	#define PROT_PLUS_BIN_LOG(...);			{}
 	#define PROT_PLUS_BIN_ERROR(...);		{}
 	#define PROT_PLUS_BIN_WARNING(...);		{}
-	#define PROT_PLUS_BIN_INFO(...);			{}
+	#define PROT_PLUS_BIN_INFO(...);		{}
 	#define PROT_PLUS_BIN_DEBUG(...);		{}
 	#define PROT_PLUS_BIN_TRACE(...);		{}
 #endif
@@ -397,9 +397,9 @@ typedef union TransferAllStruct{
     	uint32_t bCRC:             		8;				// CRC soucet - // fixme musi byt prvni, aby byl prvni v all poli
 		uint32_t bType:           		4;				// Typ dat v prenosu.
 		uint32_t bLen:			  		20;				// Delka dat
-		uint8_t 						data[PROT_BASE_RX_MAX_LENGTH - PROT_PLUS_PCKT_HEAD_LEN]; 	// Minus hlavicka (promenne vyse).
+		uint8_t 						data[BASE_TRANSACTION_MAX_DATA_LEN - PROT_PLUS_PCKT_HEAD_LEN]; 	// Minus hlavicka (promenne vyse).
 	} item;
-    uint8_t  							all[PROT_BASE_RX_MAX_LENGTH];
+    uint8_t  							all[BASE_TRANSACTION_MAX_DATA_LEN];
 }TransferAllStructTypeDef;
 
 
@@ -564,8 +564,8 @@ protected:
     //device
     uint16_t						bin_dev_page_rewrite;
     uint32_t						bin_dev_offset;
-    uint8_t							bin_dev_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE + PROT_BASE_RX_MAX_LENGTH];	// fixme vztah ADDR_FLASH_DEVICE_PAGE_SIZE a  PROT_PLUS_BIN_BLOCK_LEN ???
-    uint8_t 						bin_dev_buffer_temp[PROT_BASE_RX_MAX_LENGTH + 10];
+    uint8_t							bin_dev_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE + BASE_TRANSACTION_MAX_DATA_LEN + 20];	// velikost page ve FLASH + jedna transakce (= nehorsi pripad), neco navic pro jistotu.
+    uint8_t 						bin_dev_buffer_temp[BASE_TRANSACTION_MAX_DATA_LEN + 20];	// Co zbyde po prepsani page do FLASH.
 
     uint32_t						enum_tx_id;
 
@@ -646,6 +646,7 @@ public:
 	/**
 	 * Odesle binarku o dane delce a danem typu na urcene Short ID.
 	 */
+
 	uint8_t send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type){
 		PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] send_bin\n", print_itf());
 
@@ -682,7 +683,11 @@ public:
 
 
 
-	int16_t send_data(uint8_t * pucData, uint32_t ulLength, int16_t usShortID){
+	/**
+	 * Funkce pro odesilani dat ze Senderu. Typicky jde o Msg (MQTT zpravu) jdouci na Device/Yodu.
+	 * Tato funkce by mela byt viditelna z vnejsku.
+	 */
+	int16_t send_data(uint8_t * data, uint32_t data_len, int16_t usShortID){
 		PROT_PLUS_TRACE("[PLUS][%s] send_data\n", print_itf());
 
 		if(plus_state != PLUS_STATE_READY){
@@ -691,10 +696,17 @@ public:
 		plus_state = PLUS_STATE_BUSY_TX;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> BUSY TX 2\n", print_itf());
 
+
+		if(data_len > PROT_PLUS_PCKT_DATA_LEN){
+			PROT_PLUS_ERROR("[PLUS][%s] send_data: max data length exceed (%d, max=%d)\n", print_itf(), data_len, PROT_PLUS_PCKT_DATA_LEN);
+			return -101;
+		}
+
+
 		// Hodim enum. data do struktury plusove vrstvy
-		plus_transfer.item.bType = PLUS_TYPE_USER;	// Jsou to ..
-		memcpy(plus_transfer.item.data, pucData, ulLength); // Nakopiruju, co
-		plus_transfer.item.bLen = ulLength + PROT_PLUS_PCKT_HEAD_LEN;;
+		plus_transfer.item.bType = PLUS_TYPE_USER;						// Jsou to user data (messages homer <-> Device).
+		memcpy(plus_transfer.item.data, data, data_len); 				// Nakopiruju data.
+		plus_transfer.item.bLen = data_len + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
 		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
 
 		plus_repeat_cntr = 0;
@@ -1221,13 +1233,12 @@ public:
 		data.item.address = payload_address;
 		data.item.index = index;
 
-		//PROT_PLUS("send_yoda_send_service=%d (PLUS_TYPE_BEACON=%d)\n", type, PLUS_TYPE_BEACON);
 
 		// Hodim enum. data do struktury plusove vrstvy
-		plus_transfer.item.bType = (type == PLUS_TYPE_BEACON ? PLUS_TYPE_BEACON : PLUS_TYPE_PING);	// Ping, nebo beacon.
-		memcpy(plus_transfer.item.data, data.all, sizeof(ServiceStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
-		plus_transfer.item.bLen = sizeof(ServiceStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
-		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+		plus_transfer.item.bType = (type == PLUS_TYPE_BEACON ? PLUS_TYPE_BEACON : PLUS_TYPE_PING);		// Ping, nebo beacon.
+		memcpy(plus_transfer.item.data, data.all, sizeof(ServiceStructTypeDef)); 						// Nakopiruju, co enum. vrstva chce poslat
+		plus_transfer.item.bLen = sizeof(ServiceStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;				/// Delka = cista data + overhead plus vrstvy.
+		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);				// Dopocitam CRC a ulozi
 
 
 		int16_t tid = plus_add_sending_front(&plus_transfer, SHORT_ID_BROADCAST, false, false);
@@ -1357,10 +1368,9 @@ public:
 
 			// Hodim enum. data do struktury plusove vrstvy
 			plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
-			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
-			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
-
+			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
+			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);		// Dopocitam CRC a ulozi
 
 
 			bool pom = _bus->get_base()->is_ready();
@@ -1581,7 +1591,7 @@ public:
 		// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
 		plus_transfer.item.bType = PLUS_TYPE_ENUM;												// Jsou to data enum. vrstvy
 		memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
-		plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;							// Reknu, koli kdat jsem poslal - hlavicka + data
+		plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
 		plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);		// Dopocitam CRC a ulozi
 
 		// Pro unicast zjistim, na jakem interface zarizeni bezi.
@@ -1844,9 +1854,9 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
 			plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
-			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
-			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat.
+			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);		// Dopocitam CRC a ulozi.
 
 			//enum_tx_id = rand() % 0xFFFF;
 			// Odeslu to do Device zpatky.
@@ -1913,9 +1923,9 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
 			plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
-			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;							// Reknu, koli kdat jsem poslal - hlavicka + data
-			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);		// Dopocitam CRC a ulozi
+			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat.
+			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);		// Dopocitam CRC a ulozi.
 
 			// Odeslu to do Yody zpatky.
 			if(plus_add_sending_front(&plus_transfer, SHORT_ID_YODA, true, true) < 0){
@@ -1952,9 +1962,9 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
 			plus_transfer.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); // Nakopiruju, co enum. vrstva chce poslat
-			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + 4;		// Reknu, koli kdat jsem poslal - hlavicka + data
-			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
+			memcpy(plus_transfer.item.data, temp_enum_pckt.all, sizeof(EnumerationStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
+			plus_transfer.item.bLen = sizeof(EnumerationStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
+			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);		// Dopocitam CRC a ulozi
 
 			// Odeslu to do Device zpatky.
 			if(plus_add_sending_front(&plus_transfer, incomming_data->item.short_id, true, true) < 0){
@@ -2085,7 +2095,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			// Naplnim transfer strukturu
 			plus_transfer.item.bType = PLUS_TYPE_BIN;
-			plus_transfer.item.bLen = sizeof(BinaryStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;
+			plus_transfer.item.bLen = sizeof(BinaryStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
 			plus_transfer.item.bCRC = calc_crc(&plus_transfer.all[1], plus_transfer.item.bLen);	// Dopocitam CRC a ulozi
 
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] YYY: %d (%d, %d)\n", print_itf(), plus_transfer.item.bLen, sizeof(BinaryStructTypeDef), PROT_PLUS_PCKT_HEAD_LEN);
