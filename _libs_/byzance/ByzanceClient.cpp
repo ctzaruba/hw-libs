@@ -24,8 +24,11 @@ bool ByzanceClient::_client_subscribed;
 EthernetInterface   *ByzanceClient::_eth;
 ESP8266             *ByzanceClient::_wifi;
 Netsource_t			 ByzanceClient::_netsource;
-
+char 				*ByzanceClient::_client_id;
 MQTTSocket       	*ByzanceClient::_mqttsocket;
+
+Connection_t 		 ByzanceClient::_client_connection;
+uint32_t			 ByzanceClient::_connection_attempts;
 
 MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>	*ByzanceClient::_client;
 
@@ -34,20 +37,15 @@ MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDL
  */
 Thread *ByzanceClient::_thread_connection;
 
-
-char *ByzanceClient::_client_id;
-
+/*
+ * MQTT buffers
+ */
 MqttBuffer *ByzanceClient::_buffer_yoda_incomming;
 MqttBuffer *ByzanceClient::_buffer_yoda_outcomming;
 MqttBuffer *ByzanceClient::_buffer_device_incomming;
 MqttBuffer *ByzanceClient::_buffer_device_outcomming;
 
 Callback<void(uint32_t)> ByzanceClient::_buffer_overflow_function_pointer;
-
-/*
-Mutex mutex_incomming_client;
-Mutex mutex_outcomming_client;
-*/
 
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
@@ -57,32 +55,16 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceClient::_client_id = (char*)malloc(strlen(CLIENT_PREFIX) + strlen(full_id) + 1);
 	sprintf(ByzanceClient::_client_id, "%s%s", CLIENT_PREFIX, full_id);
 
-	_topics[0] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DIGITAL) + 1);
-	sprintf(_topics[0], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DIGITAL);
-
-	_topics[1] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_ANALOG) + 1);
-	sprintf(_topics[1], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_ANALOG);
-
-	_topics[2] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_MESSAGE) + 1);
-	sprintf(_topics[2], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_MESSAGE);
-
-	_topics[3] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_COMMAND) + 1);
-	sprintf(_topics[3], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_COMMAND);
-
-	_topics[4] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_SETTINGS) + 1);
-	sprintf(_topics[4], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_SETTINGS);
-
-	_topics[5] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_INFO) + 1);
-	sprintf(_topics[5], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_INFO);
-
-	_topics[6] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEBUG) + 1);
-	sprintf(_topics[6], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEBUG);
-
-	_topics[7] = (char*)malloc(strlen(ByzanceClient::_client_id) + strlen(CLIENT_TOPIC_DEVICE) + 1);
-	sprintf(_topics[7], "%s%s", ByzanceClient::_client_id, CLIENT_TOPIC_DEVICE);
+	client_fill_topics(ByzanceClient::_client_id, _topics);
 
 	_client_connected = false;
 	_client_subscribed = false;
+
+	_client_connection = CLIENT_CONNECTION_NORMAL;
+	CLIENT_INFO("client: Loading NORMAL connection informations");
+
+	_connection_attempts = 0;
+	CLIENT_DEBUG("client: number of connection attempts = %d", _connection_attempts);
 
 	/*
 	 * Load broker informations
@@ -291,22 +273,6 @@ void ByzanceClient::thread_connection() {
      */
     while(true) {
 
-		// pouze pokud jsem pripojeny pres wifinu
-		// a na dolni vrstve spadl mqtt socket
-    	// a tato vrstva si mysli, ze socket je nahozeny
-		// zareportuju to a zabiju socket
-    	/*
-		if((_netsource == NETSOURCE_WIFI) & (!_wifi->mqtt_connected()) & ByzanceClient::_mqttsocket->isConnected()){
-			CLIENT_ERROR("error: >>>>>>>>>> klient ma byt pripojeny a odpojil se\n");
-			_client_connected = false;
-
-			CLIENT_TRACE("client: budu nicit socket\n");
-			delete(ByzanceClient::_mqttsocket);
-			ByzanceClient::_mqttsocket = NULL;
-
-		}
-		*/
-
     	/*
     	 * CREATE SOCKET
     	 */
@@ -327,13 +293,6 @@ void ByzanceClient::thread_connection() {
 
     	if((ByzanceClient::_mqttsocket->isConnected())){
 
-    		//if((view_counter%10000)==0){
-    			//CLIENT_INFO("client: socket is connected\n");
-    			//view_counter = 0;
-    		//}
-
-    		//view_counter++;
-
 	    	/*
 	    	 * CREATE CLIENT
 	    	 */
@@ -343,6 +302,9 @@ void ByzanceClient::thread_connection() {
 				CLIENT_TRACE("client: created\n");
 			}
 
+			/*
+			 * CLIENT IS CONNECTED
+			 */
 			if (ByzanceClient::_client->isConnected()) {
 
 				_client_connected = true;

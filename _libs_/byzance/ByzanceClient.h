@@ -3,19 +3,6 @@
 
 #if defined(TARGET_BYZANCE_YODAG2)
 
-/*
- * Nastavení topiců, do kterých se subscribuje klient
- */
-#define CLIENT_PREFIX			(const char*)"yoda_"
-#define CLIENT_TOPIC_DIGITAL 	(const char*)"/digital_in/#"
-#define CLIENT_TOPIC_ANALOG 	(const char*)"/analog_in/#"
-#define CLIENT_TOPIC_MESSAGE	(const char*)"/message_in/#"
-#define CLIENT_TOPIC_COMMAND	(const char*)"/command_in/#"
-#define CLIENT_TOPIC_SETTINGS	(const char*)"/settings_in/+"
-#define CLIENT_TOPIC_INFO		(const char*)"/info_in/+"
-#define CLIENT_TOPIC_DEBUG		(const char*)"/debug_in/#"
-#define CLIENT_TOPIC_DEVICE		(const char*)"/device_in/#"
-
 #include "mbed.h"
 
 #include "byzance_debug.h"
@@ -33,6 +20,8 @@
 #include "picojson.h"
 #include "ESP8266.h"
 #include "mqtt_struct.h"
+
+#include "ByzanceClientRoutines.h"
 
 #ifndef CLIENT_DEBUGGING_LEVEL
 #define CLIENT_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -83,6 +72,15 @@
 	#define CLIENT_DEBUG(...);		{}
 	#define CLIENT_TRACE(...);		{}
 #endif
+
+/*
+ * CONNECTION TYPE
+ */
+typedef enum
+{
+	CLIENT_CONNECTION_NORMAL	= 0x00,
+	CLIENT_CONNECTION_BACKUP	= 0x01
+} Connection_t;
 
 class ByzanceClient {
 
@@ -150,6 +148,8 @@ class ByzanceClient {
 	    static EthernetInterface	*_eth;
 	    static ESP8266				*_wifi;
 		static Netsource_t			 _netsource;
+		static Connection_t 		 _client_connection;
+		static uint32_t				 _connection_attempts;
 
 	    /*
 	     * pointer na socket vytvoreny nad ETH nebo WIFI
