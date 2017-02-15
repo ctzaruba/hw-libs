@@ -450,41 +450,43 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t Sender::send_beacon(uint8_t index){
-		uint8_t ret1;
-		SENDER_BEACON_INFO("--------------------\n");
-		SENDER_BEACON_INFO("[SEN][BEACON] send_beacon\n");
+		int16_t ret1;
+		SENDER_BEACON_TRACE("[SEN][BEACON] send_beacon\n");
 
 		// Do payloadu vlozim adresu, na ktere se chci nove bavit a odeslu to. Odeslu to na SERVICE adresu.
 		ret1 = _plus_nrf->send_yoda_send_service(_radio_man.addr_backup, index, PLUS_TYPE_BEACON);
 
 		// Pokud se bude skutecne odesilat, zmenim svoji vysilaci adresu. Jinak si necham svoji puvodni.
-		if(ret1 == 0){
+		// Zaporna cisla jsou chybove stavy.
+		if(ret1 >= 0){
 			// Nastavim se na SERVICE (na ni beacon poslu). Svoji Rx adresu nemenim, beacon jede bez ACK.
-			// _my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 			_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);	// Zmena vysilaci adresy.
 			SENDER_BEACON_INFO("[SEN][BEACON] Change Tx address: 0x%X\n", _base_nrf->get_pckt()->get_nrf_tx_address());
+			SENDER_BEACON_TRACE("[SEN][BEACON] send_beacon OK (ret1=%d))\n", ret1);
+			return 0;
+		}else{
+			SENDER_BEACON_WARNING("[SEN][BEACON] send_beacon FAILED (ret1=%d))\n", ret1);
+			return 1;
 		}
-
-		SENDER_BEACON_INFO("[SEN][BEACON] send_beacon END (ret1=%d))\n", ret1);
-		return ret1;
 	}
 
 
 	uint8_t Sender::send_ping(uint8_t index){
-		uint8_t ret1, ret2;
+		int16_t ret1, ret2;
 		SENDER_PING_INFO("[SEN][PING] send_ping START\n");
 
 		ret1 = _plus_rs485->send_yoda_send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
 		ret2 = _plus_nrf->send_yoda_send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
 
+		// Zaporna cisla jsou chybove stavy.
 		SENDER_PING_DEBUG("[SEN][PING] send_ping  END (ret1=%d, ret2=%d)\n", ret1, ret2);
-		if(ret1 != 0){
+		if(ret1 < 0){
 			return ret1;
 		}
-		if(ret2 != 0){
+		if(ret2 < 0){
 			return ret2;
 		}
-		return 0;
+		return 0; 	// Vsechno v poradku.
 	}
 #endif
 
@@ -835,11 +837,11 @@ void Sender::device_manager(void){
 			SENDER_DEV_MAN_TRACE("[SEN][DEV_MAN] DEV_MAN_SUB_ENUM.\n")
 
 			// FIXME dost mozna neni potreba a zmena adresy na wrlskitu je bleskova
-			Thread::wait(2);
+			// Thread::wait(2);
 
 			// Vynutim samotnou enumeraci.
 			if(_plus_nrf->plus_enum_force(_dev_man.enum_broadcast, _dev_man.enum_brute, _dev_man.enum_device_index) != 0){
-				_dev_man.sub_state_cntr ++;
+				_dev_man.sub_state_cntr++;
 
 				// Pcotam si pokusy, pri prekroceni prestanu.
 				if(_dev_man.sub_state_cntr > 50){
@@ -859,7 +861,7 @@ void Sender::device_manager(void){
 
 	// Device manager nejede casteji nez 1x za vterinu
 	if((k % DEV_MAN_PERIOD) == 0){
-		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] dev man state = %d\n", _dev_man.state);
+		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] dev man state = %d (sub_state = %d, sub_state_cntr=%d, state_backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
 
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
@@ -1125,7 +1127,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 					_to_send_buffer->unlock();
 					return MQTT_BUFFER_OK;	// Kaslat na to.
 				}else{
-					SENDER_INFO("[SEN] send_msg: instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
+					//SENDER_INFO("[SEN] send_msg: instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
 				}
 			}else{
 				SENDER_DEBUG("[SEN] send_msg: ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
@@ -1227,9 +1229,8 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 					// Necham to odeslat pres RS485.
 					if(_plus_rs485->is_ready()){
 						SENDER_INFO("[SEN] RS485 ready -> send\n");
-						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
-						// tzn. interface nevysila a ani neprijima data
-						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) == 0){
+						// Pro nezaporne hodnoty se vyslani podarilo a lze msg vyhodit z bufferu
+						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) >= 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 							break;
 						}
@@ -1244,9 +1245,8 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 					// Necham to odeslat pres NRF.
 					if(_plus_nrf->is_ready()){
 						SENDER_INFO("[SEN] NRF ready -> send\n");
-						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
-						// tzn. interface nevysila a ani neprijima data
-						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
+						// Pro nezaporne hodnoty se vyslani podarilo a lze msg vyhodit z bufferu
+						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) >= 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 							break;
 						}

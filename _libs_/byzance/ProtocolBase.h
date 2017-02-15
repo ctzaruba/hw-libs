@@ -368,7 +368,7 @@ class ProtocolBase {
 		/**
 		 * Posle data na prvek site adresovany svym short id.
 		 */
-		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true){
+		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id){
 			PROT_BASE_TRACE("[BASE][%s] send_data\n", print_itf());
 
 			if(_base_mutex.lock(50) == osOK){
@@ -444,7 +444,7 @@ class ProtocolBase {
 				_transaction_struct->tx_data.last_valid_pckt_num = -1;
 
 				_transaction_struct->tx_data.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
-				_transaction_struct->tx_data.tid = rand() % 4096;					// Na ID transakce mam 12b.
+				_transaction_struct->tx_data.tid = tx_id;							//FIXME  rand() % 4096;					// Na ID transakce mam 12b.
 				_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
 				_bus->template get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
 				_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani.
@@ -502,6 +502,13 @@ class ProtocolBase {
 		Mutex												_base_mutex;
 
 		volatile bool												 zamek = false;
+
+
+		int32_t			first_pckt_time;
+		int16_t			first_pckt_tid;
+		int16_t			last_pckt_tid;
+		uint16_t		last_pckt_cntr;
+
 
 		Callback<void(PureRxDataStructTypeDef *)> 			base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
 		Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_finished;
@@ -634,6 +641,25 @@ class ProtocolBase {
 				_transaction_struct->pckt_buff_working->clear();	// Smaze pouze pcktovy buffer (cele pckty).
 				_bus->template clear_working_pckt();				// Smaze i pracovni pckt a nove prijaty znak bude prvni v pcktu.
 			}
+
+
+
+			// reseni uvaznuti
+			//first_pckt_time = _bus->template get_timeout()->read_ms();
+			//first_pckt_tid = _transaction_struct->rx_data_work->tid ;
+
+
+			if((timeout_expired(_bus->template get_timeout()->read_ms(), first_pckt_time, 25) && (_transaction_struct->state == BASE_STATE_BUSY_RX))){
+
+				if(!(last_pckt_cntr > 0) && (first_pckt_tid == last_pckt_tid)){
+
+					_transaction_struct->state = BASE_STATE_READY;	// Nastavim si status.
+					PROT_BASE_INFO("[BASE][%s] >>> UMELE UKONCENI NIN_READY STAVU\n", print_itf());
+					PROT_BASE_INFO("[BASE][%s] >>> Ready 30\n", print_itf());
+				}
+			}
+
+
 
 
 			// Pockam si, az HW rozhrani dokonci zapis jednoho pcktu.
@@ -808,6 +834,10 @@ class ProtocolBase {
 
 						// Ulozim si i ID transakce (TID).
 						_transaction_struct->rx_data_work->tid = get_pckt_tid(loc_rx_pckt);
+
+
+						first_pckt_time = _bus->template get_timeout()->read_ms();
+						first_pckt_tid = _transaction_struct->rx_data_work->tid ;
 					}
 
 					_bus->template get_timeout()->save_my_last_received_data_time();	// Ulozim cas posledniho prijmu MEHO data pcktu.
@@ -817,6 +847,12 @@ class ProtocolBase {
 						PROT_BASE_DEBUG("[BASE][%s][RX] Packet transaction ID nesedi, zahodim (get=%d, expected=%d)\n", print_itf(), get_pckt_tid(loc_rx_pckt), _transaction_struct->rx_data_work->tid);
 						continue;
 					}
+
+
+
+					last_pckt_tid = get_pckt_tid(loc_rx_pckt);
+					last_pckt_cntr = get_pckt_cntr(loc_rx_pckt);
+
 
 
 					bool send_ack = false;
