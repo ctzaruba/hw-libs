@@ -164,6 +164,7 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 	if(tmp32 == BOOTLOADER_UNKNOWN_VALUE){
 		tmp32 = BOOTLOADER_DEFAULT_DEVLIST_COUNTER;
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		serial.printf("%sDEVLIST set to default\n", prefix);
 	}
 
 }
