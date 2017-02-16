@@ -754,13 +754,13 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::keepalive()
             // ping packet se podarilo serializovat a odeslat
             if (len > 0 && (rc = sendPacket(len, timer)) == SUCCESS)
             {
-            	PAHO_ERROR("paho: >>>> POSLAL JSEM PING\n");
+            	PAHO_TRACE("paho: >>>> POSLAL JSEM PING\n");
                 ping_outstanding = true;
                 return SUCCESS;
 
             // ping packet se nepodarilo serializovat, nebo odeslat
             } else {
-            	PAHO_ERROR("paho: >>>> CLIENT JE ODPOJENY\n");
+            	PAHO_ERROR("paho: >>>> PING PROBLEM -> bude se odpojovat\n");
 
             	return FAILURE;
             }
@@ -768,7 +768,7 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::keepalive()
         // toto nastane, pokud jsem neodpovedel na ping
         } else {
 
-        	PAHO_ERROR("PING OUTSTANDING = 0\n");
+        	PAHO_TRACE("PING OUTSTANDING = 0\n");
 
         	return FAILURE;
         }
