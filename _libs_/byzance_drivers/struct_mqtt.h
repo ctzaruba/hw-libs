@@ -1,9 +1,9 @@
-#ifndef MQTT_STRUCT_H
-#define MQTT_STRUCT_H
+#ifndef STRUCT_MQTT_H
+#define STRUCT_MQTT_H
  
 #include "mbed.h"
 
-struct mqtt_struct {
+struct struct_mqtt {
   
   char		hostname[64];
   uint32_t  port;
@@ -12,4 +12,4 @@ struct mqtt_struct {
   
 };
 
-#endif /* MQTT_STRUCT_H */ 
+#endif /* STRUCT_MQTT_H */ 

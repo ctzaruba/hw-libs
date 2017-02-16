@@ -21,7 +21,7 @@
 #include "base64.h"
 #include <math.h> // round()
 
-#include "binary_struct.h"
+#include "struct_binary.h"
 #include "YodaG2_binary_routines.h"
 #include "typedef_component.h"
 

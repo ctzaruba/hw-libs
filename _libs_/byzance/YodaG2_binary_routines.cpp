@@ -10,8 +10,8 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	BINARY_TRACE("binary: update start\n");
 
 	// load buffer info
-	binary_struct bin_buffer;
-	rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
+	struct_binary bin_buffer;
+	rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 	if(rc != EXTMEM_OK){
 		BINARY_ERROR("binary: extmem read error");
 		return ERROR_CODE_EXTMEM_READ_ERROR;
@@ -116,13 +116,13 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	 */
 	switch(component){
 	case COMPONENT_BOOTLOADER:
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_buffer, sizeof(binary_struct));
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_buffer, sizeof(struct_binary));
 		break;
 	case COMPONENT_FIRMWARE:
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_buffer, sizeof(binary_struct));
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_buffer, sizeof(struct_binary));
 		break;
 	case COMPONENT_BACKUP:
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_buffer, sizeof(binary_struct));
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_buffer, sizeof(struct_binary));
 		break;
 	default:
 		return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;

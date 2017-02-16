@@ -237,10 +237,10 @@ void YodaG2HttpServer::thread_http() {
 			html_out += menu;
 			html_out += "<h1>Version</h1>";
 
-			binary_struct tmp_bin;
+			struct_binary tmp_bin;
 
 			// firmware
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(binary_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 			html_out+="<h2>Firmware version</h2>\n";
 			html_out+="<ul>\n";
 			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
@@ -258,7 +258,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="</ul>\n";
 
 			// backup
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(binary_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
 			html_out+="<h2>Backup version</h2>\n";
 			html_out+="<ul>\n";
 			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
@@ -276,7 +276,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="</ul>\n";
 
 			// bootloader
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 			html_out+="<h2>Bootloader version</h2>";
 			html_out+="<ul>\n";
 			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
@@ -294,7 +294,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="</ul>\n";
 
 			// buffer
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(binary_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 			html_out+="<h2>Buffer version</h2>";
 			html_out+="<ul>\n";
 			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
@@ -830,8 +830,8 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="</ul>\n";
 
 			// load mqtt structure
-			mqtt_struct tmp_mqtt;
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+			struct_mqtt tmp_mqtt;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 			html_out+="<h2>Normal broker</h2>\n";
 			html_out+="<ul>\n";
@@ -851,7 +851,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="</ul>\n";
 
 			// load mqtt structure
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 			html_out+="<h2>Backup broker</h2>\n";
 			html_out+="<ul>\n";
@@ -1163,8 +1163,8 @@ void YodaG2HttpServer::thread_http() {
 			html_out += "<form action=\"/settings-normal-broker\" method=\"post\">";
 
 			// load mqtt structure
-			mqtt_struct tmp_mqtt;
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+			struct_mqtt tmp_mqtt;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 			html_out+="<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
 			html_out+=tmp_mqtt.hostname;
@@ -1198,7 +1198,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out += "<form action=\"/settings-backup-broker\" method=\"post\">";
 
 			// load mqtt structure
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 			html_out+="<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
 			html_out+=tmp_mqtt.hostname;

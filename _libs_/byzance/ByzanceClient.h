@@ -19,7 +19,7 @@
 #include "MqttBuffer.h"
 #include "picojson.h"
 #include "ESP8266.h"
-#include "mqtt_struct.h"
+#include "struct_mqtt.h"
 
 #include "ByzanceClientRoutines.h"
 
@@ -103,7 +103,7 @@ class ByzanceClient {
 		static void init_wifi(ESP8266* wifi);
 		static void set_netsource(Netsource_t source);
 
-		static void connect(mqtt_struct *connection);
+		static void connect(struct_mqtt *connection);
 		static void disconnect();
 		static void stop();
 
@@ -181,7 +181,7 @@ class ByzanceClient {
 	    /*
 	     * Broker informations
 	     */
-	    static mqtt_struct _connection;
+	    static struct_mqtt _connection;
 
 		static ExtMem *_extmem;
 		static bool _client_connected;

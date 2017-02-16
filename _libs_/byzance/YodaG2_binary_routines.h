@@ -10,7 +10,7 @@
 #include "Extmem.h"
 #include "intmem_config.h"
 #include "extmem_config.h"
-#include "binary_struct.h"
+#include "struct_binary.h"
 #include "typedef_component.h"
 #include "byzance_debug.h"
 

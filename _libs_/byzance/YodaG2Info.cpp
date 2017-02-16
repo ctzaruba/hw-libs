@@ -63,7 +63,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		char buffer[32];
 		string component;
-		binary_struct tmp_bin;
+		struct_binary tmp_bin;
 
 		TOPIC_INFO_TRACE("info: version: homer is requesting component version\n");
 
@@ -81,16 +81,16 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		// load corresponding component info from extmem
 		if(strcmp(component.c_str(), "firmware")==0){
 			TOPIC_INFO_INFO("info: version: component FIRMWARE\n");
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(binary_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 		} else if(strcmp(component.c_str(), "bootloader")==0){
 			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(binary_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 		} else if(strcmp(component.c_str(), "backup")==0){
 			TOPIC_INFO_INFO("info: version: component BACKUP\n");
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(binary_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
 		} else if(strcmp(component.c_str(), "buffer")==0){
 			TOPIC_INFO_INFO("info: version: component BUFFER\n");
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(binary_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 		} else {
 			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");
 			return ERROR_CODE_UNKNOWN_LABEL;
@@ -291,11 +291,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
 
-		mqtt_struct tmp_mqtt;
+		struct_mqtt tmp_mqtt;
 
 		TOPIC_INFO_TRACE("info: homer is requesting normal_mqtt_connection\n");
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 		string buffer;
 		char port_char[10];
@@ -317,11 +317,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
 
-		mqtt_struct tmp_mqtt;
+		struct_mqtt tmp_mqtt;
 
 		TOPIC_INFO_TRACE("info: homer is requesting backup_mqtt_connection\n");
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 		string buffer;
 		char port_char[10];

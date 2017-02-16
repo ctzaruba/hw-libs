@@ -12,7 +12,7 @@
 #include "picojson.h"
 #include "error_codes.h"
 #include <stdlib.h> /* strtol */
-#include "mqtt_struct.h"
+#include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
 
 #ifndef TOPIC_SETTINGS_DEBUGGING_LEVEL

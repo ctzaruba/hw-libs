@@ -12,8 +12,8 @@
 #include "byzance_config.h"
 #include "ESP8266.h"
 #include "ByzanceClient.h"
-#include "binary_struct.h"
-#include "mqtt_struct.h"
+#include "struct_binary.h"
+#include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
 
 #ifndef SERVER_DEBUGGING_LEVEL

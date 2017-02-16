@@ -26,7 +26,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 	static uint32_t binary_crc_calculated;
 	static uint32_t binary_size_written;
 
-	static binary_struct tmp_bin;
+	static struct_binary tmp_bin;
 
 	string subtopic0;
 	string subtopic1;
@@ -71,7 +71,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			tmp_bin.timestamp		= 0;
 			strcpy(tmp_bin.build_id, "UNKNOWN\n");
 			strcpy(tmp_bin.name, "UNKNOWN\n");
-			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(binary_struct));
+			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 
 			/*
 			 * update temporary struct in RAM with given parameters
@@ -124,7 +124,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// todo: tady se overi jedno s druhym CRC
 
-			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(binary_struct));
+			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 			if(pom != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 				return ERROR_CODE_EXTMEM_WRITE_ERROR;
@@ -313,8 +313,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 					TOPIC_COMMANDS_INFO("commands: update - Device FW\n");
 					// load binary info and pass to sender
-					binary_struct bin_buffer;
-					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
+					struct_binary bin_buffer;
+					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 					if(pom!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
 						return ERROR_CODE_EXTMEM_READ_ERROR;
@@ -351,8 +351,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					TOPIC_COMMANDS_INFO("commands: update: device bootloader - start\n");
 
 					// load buffer info
-					binary_struct bin_buffer;
-					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
+					struct_binary bin_buffer;
+					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 					if(pom != EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
 						return ERROR_CODE_EXTMEM_READ_ERROR;

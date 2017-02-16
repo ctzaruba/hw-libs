@@ -145,15 +145,15 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		pos=buffer.find(":");
 		if (pos!=std::string::npos){
 
-			mqtt_struct tmp_mqtt;
+			struct_mqtt tmp_mqtt;
 
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 			// všechno před dvojtečkou je hostname
 			strcpy(tmp_mqtt.hostname, buffer.substr(0, pos).c_str());
 			// všechno za dvojtečkou je port
 			// Stack Overflow: Any time you think about atoi, use strtol instead
 			tmp_mqtt.port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
-			_extmem->write_data(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(mqtt_struct));
+			_extmem->write_data(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 			TOPIC_SETTINGS_INFO("settings: normal_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
@@ -183,15 +183,15 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		pos=buffer.find(":");
 		if (pos!=std::string::npos){
 
-			mqtt_struct tmp_mqtt;
+			struct_mqtt tmp_mqtt;
 
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 			// všechno před dvojtečkou je hostname
 			strcpy(tmp_mqtt.hostname, buffer.substr(0, pos).c_str());
 			// všechno za dvojtečkou je port
 			// Stack Overflow: Any time you think about atoi, use strtol instead
 			tmp_mqtt.port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
-			_extmem->write_data(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(mqtt_struct));
+			_extmem->write_data(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 			TOPIC_SETTINGS_INFO("settings: backup_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 

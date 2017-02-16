@@ -337,8 +337,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceClient::set_netsource(Byzance::_netsource);
 
 	BYZANCE_TRACE("byzance: loading mqtt connection informations\n");
-	mqtt_struct connection;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &connection, sizeof(mqtt_struct));
+	struct_mqtt connection;
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &connection, sizeof(struct_mqtt));
 	BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
 	ByzanceClient::connect(&connection);
 

@@ -2,7 +2,7 @@
 
 #include "ByzanceClient.h"
 
-mqtt_struct ByzanceClient::_connection;
+struct_mqtt ByzanceClient::_connection;
 
 // pole pointeru na topicy, do kterych se budu subscribovat
 char	*ByzanceClient::_topics[10];
@@ -95,8 +95,8 @@ void ByzanceClient::set_netsource(Netsource_t source){
 	}
 }
 
-void ByzanceClient::connect(mqtt_struct *connection) {
-	memcpy(&_connection, connection, sizeof(mqtt_struct));
+void ByzanceClient::connect(struct_mqtt *connection) {
+	memcpy(&_connection, connection, sizeof(struct_mqtt));
 	ByzanceClient::_thread_connection->start(&ByzanceClient::thread_connection);
 }
 

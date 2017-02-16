@@ -1,11 +1,11 @@
-#ifndef BINARY_STRUCT_H
-#define BINARY_STRUCT_H
+#ifndef STRUCT_BINARY_H
+#define STRUCT_BINARY_H
  
 #include "mbed.h"
 
-//sizeof(binary_struct) ==  16+64+64 = 144
+//sizeof(struct_binary) ==  16+64+64 = 144
 
-struct binary_struct {
+struct struct_binary {
 
 	uint8_t version_name;
 	uint8_t	version_major;
@@ -21,4 +21,4 @@ struct binary_struct {
   
 };
 
-#endif /* BINARY_STRUCT_H */ 
+#endif /* STRUCT_BINARY_H */ 
