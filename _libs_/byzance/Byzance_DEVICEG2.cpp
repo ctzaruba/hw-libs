@@ -159,7 +159,7 @@ void Byzance::_thread_byzance_function() {
 
 		// Zkontroluju, jestli nemam zareagovat na prenesenou binarku.
 		if(Byzance::_bin_transfered == true){
-			BYZANCE_DEVICE_DEBUG("[thread_byzance] Byzance::_bin_transfered == true\n");
+			BYZANCE_DEVICE_INFO("[thread_byzance] Byzance::_bin_transfered == true\n");
 			Byzance::_process_update(_bin_type, _bin_size); // Zavolam obsluhu zpracovani binarky.
 			Byzance::_bin_transfered = false;				// Binarka zpracovano.
 		}
@@ -310,14 +310,7 @@ void Byzance::_process_update(uint8_t binary_type, uint32_t size){
 
 
 
-	/*// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-
+	// fixme Docasne reseni, dat pryc. Bez zapsani aktualni velikosti fw do flashky by bootloader odmitl swap binarek. Vypalovani pres ST-link velikost vyplnit neumi.
 	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
 	tmp = 100000;
 	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
@@ -326,13 +319,8 @@ void Byzance::_process_update(uint8_t binary_type, uint32_t size){
 		BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
 		return;
 	}
-
 	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - bylo to ok\n\n\n");
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-	Thread::yield();*/
+	// fixme Docasne resen konec
 
 	// Pokud je to bootloader, pak ho tady hned flashnu.
 	switch(binary_type){
