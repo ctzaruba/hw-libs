@@ -22,7 +22,7 @@
 
 
 #define	ID_REPEAT_PERIOD					((int32_t)2400)		// Casova zakladna pro opakovani vymeny Short-Full.
-#define	ID_REPEAT_ATTEMPT					((uint8_t)4)		// Kolikrat se Device pokusi o enuemraci, pak se Device prestane aktivne snazit.
+#define	ID_REPEAT_ATTEMPT					((uint8_t)12)		// Kolikrat se Device pokusi o enuemraci, pak se Device prestane aktivne snazit.
 
 
 #define	ID_EXCHANGE_STEP_1					((uint8_t)0)		// Faze enumace (vymeny Short-Full ID mezi Yodou a Device).
@@ -1313,8 +1313,6 @@ public:
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 					// Bezdrat nahodim zpet do SERVICE adresy, aby mohl chytit dalsi beacon.
-					// old _bus->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
-					// old _bus->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
 					_bus->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
 					_bus->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
 #endif
@@ -1393,6 +1391,7 @@ public:
 			if(!pom){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] Base NOT ready B (%d).\n", print_itf(), pom);
 				plus_state = PLUS_STATE_READY;		// Hodim se do ready, abych mohl do tohoto case vstoupit znovu.
+				enum_state = ENUM_STATE_FAILED;		// todo pridal jsem 160217- ckema od toho mensi kolize n asbernici diky preladeni se na default short id pri neuspesnem pokusu
 				PROT_PLUS_TRACE("[PLUS][%s] >>> TX 21 C\n", print_itf());
 				return;
 			}
@@ -1633,7 +1632,7 @@ public:
 	 *
 	 */
 	void plus_enum_callback_rx_finished(EnumerationStructTypeDef * incomming_data){
-		PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] Enum Rx finished\n", print_itf());
+		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] Enum Rx finished\n", print_itf());
 		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] full_id=%s, shor_id=%d, step=%d, type=%d\n", print_itf(), incomming_data->item.dev_full_id, (uint32_t) incomming_data->item.short_id,  incomming_data->item.step,  incomming_data->item.type);
 
 

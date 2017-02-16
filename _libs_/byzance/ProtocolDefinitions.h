@@ -28,13 +28,13 @@
 
 															// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
-#define		TIMEOUT_RX_CLEAR_BUFF		(60)	// [ms] - cas k vymazani rx bufferu
-#define		TIMEOUT_TX_REPEAT_DELAY		(80)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu), musi byt delsi nez na mazani bufferu
-#define		TIMEOUT_TX_REPEAT_PERIOD	(50)	// [ms] - cas mezi znovu vyslanim opakovanych dat
-#define 	TIMEOUT_ATTEMPT_CNT			(10)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+#define		TIMEOUT_RX_CLEAR_BUFF		(70)	// [ms] - cas k vymazani rx bufferu
+#define		TIMEOUT_TX_REPEAT_DELAY		(90)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu), musi byt delsi nez na mazani bufferu
+#define		TIMEOUT_TX_REPEAT_PERIOD	(40)	// [ms] - cas mezi znovu vyslanim opakovanych dat
+#define 	TIMEOUT_ATTEMPT_CNT			(5)		// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 //#if defined(TARGET_BYZANCE_YODAG2)
-	#define	TIMEOUT_BUS_IDLE			(15)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
+	#define	TIMEOUT_BUS_IDLE			(20)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
 	#define	TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 5)
 /*#else
 	#define	TIMEOUT_BUS_IDLE			(15)	// Pro device kratsi, aby stihli odpovidat
@@ -65,9 +65,9 @@
 
 #endif
 
-#if TIMEOUT_ATTEMPT_CNT < 8
+/*#if TIMEOUT_ATTEMPT_CNT < 8
 	#error Value TIMEOUT_ATTEMPT_CNT low. Function clear_rx_pckt_buff may be called to often.
-#endif
+#endif*/
 
 
 enum TxFailedCodes {

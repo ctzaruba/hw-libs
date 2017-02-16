@@ -40,7 +40,12 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_dev_man.state = DEV_MAN_POWER_UP;
 	_radio_man.state = RADIO_MAN_POWER_UP;
+	_dev_man.sub_state = DEV_MAN_SUB_DISABLE;
+	_dev_man.sub_state_cntr = 0;
+	_dev_man.state_backup = DEV_MAN_POWER_UP;
 #endif
+
+
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
@@ -197,7 +202,8 @@ void Sender::run(void){
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
 			_base_nrf->get_pckt()->data_ready();
-			Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
+			SENDER_INFO("SIG\n");
+			//Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
 		}
 #endif
@@ -568,6 +574,7 @@ int16_t Sender::get_my_short_id(void){
 				_radio_man.addr_cntr = 0;
 				_radio_man.send_cntr = 0;
 
+
 				// Zakladni adresa je generovana podle MAC. Nemelo by se stat, ze budu mit dve duplicitni adresy.
 				uint64_t mac;
 				get_mac_address(&mac);
@@ -597,6 +604,9 @@ int16_t Sender::get_my_short_id(void){
 								}
 								// Inkremenutuju pocitadlo projitych adres.
 								_radio_man.addr_cntr++;
+
+								// Merim cas zase od znovu
+								_radio_man.seeking_start_time = _sender_timer.read_ms();
 
 								// Prochazet novou adresu zacnu od nulteho pokusu.
 								_radio_man.scan_cntr = 0;
@@ -786,7 +796,7 @@ int16_t Sender::get_my_short_id(void){
 
 
 	void Sender::enum_tx_failed(void){
-		SENDER_TRACE("[SEN][ENUM] Tx Failed - enum\n");
+		SENDER_DEBUG("[SEN][ENUM] Tx Failed - enum\n");
 
 		SENDER_DEBUG("[SEN][ENUM] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
 		if(_dev_man.sub_state != DEV_MAN_SUB_DISABLE){
@@ -837,7 +847,7 @@ void Sender::device_manager(void){
 			SENDER_DEV_MAN_TRACE("[SEN][DEV_MAN] DEV_MAN_SUB_ENUM.\n")
 
 			// FIXME dost mozna neni potreba a zmena adresy na wrlskitu je bleskova
-			// Thread::wait(2);
+			 Thread::wait(2);
 
 			// Vynutim samotnou enumeraci.
 			if(_plus_nrf->plus_enum_force(_dev_man.enum_broadcast, _dev_man.enum_brute, _dev_man.enum_device_index) != 0){
@@ -858,22 +868,34 @@ void Sender::device_manager(void){
 			break;
 	}
 
+	// Device manager nejede casteji nez 1x za vterinu
+	if((k % 200) == 0){
+		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] A state=%d (sub_state=%d, cntr=%d, backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
+	}
 
 	// Device manager nejede casteji nez 1x za vterinu
 	if((k % DEV_MAN_PERIOD) == 0){
-		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] state=%d (sub_state=%d, cntr=%d, backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
+		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] B state=%d (sub_state=%d, cntr=%d, backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
 
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
+				SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] _radio_man.state=%d\n", _radio_man.state)
 				// Pokud jeste nema vybranou adresu, ani se nepokousim poustet device manager.
 				if((_radio_man.state == RADIO_MAN_POWER_UP) || (_radio_man.state == RADIO_MAN_SEARCHING) || (_radio_man.state == RADIO_MAN_FOUND)){
+					SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] BREAK\n", _radio_man.state)
 					break;
 				}
+
+				SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] Cteni casu.\n")
+				int32_t temp_time2;
+				temp_time2= _sender_timer.read_ms();
 				// I kdyby podminka vyse prosla, stejne nezacnu drive nez po urcitem case (device potrebuje cas, aby sam mohl zacit s enuemraci po startu).
-				if(timeout_expired(_sender_timer.read_ms(), _dev_man.power_up_time, DEV_MAN_POWER_UP_TIME)){
+				if(timeout_expired(temp_time2, _dev_man.power_up_time, DEV_MAN_POWER_UP_TIME)){
 					SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] POWER_UP -> ACTIVE.\n")
 					_dev_man.state = DEV_MAN_ACTIVE;
 				}
+
+				SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] konec case.\n")
 				break;
 
 			case DEV_MAN_ACTIVE:
@@ -1662,9 +1684,10 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 
 		// Neprokrocil jsem uz hranici, kdy je device dead?
 		DevList::get_timeout_cnt(&cnt, dest_short_id);
-		if (cnt > SENDER_TIMEOUT_LIMIT){
+
+		if (cnt > SENDER_DEAD_LIMIT){
 			DevList::set_state(dest_short_id, DEV_STATE_DEAD);
-		}else{
+		} else if (cnt > SENDER_TIMEOUT_LIMIT){
 			DevList::set_state(dest_short_id, DEV_STATE_TIMEOUT);
 		}
 		DevList::unlock();

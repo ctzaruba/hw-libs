@@ -650,13 +650,13 @@ class ProtocolBase {
 			//first_pckt_time = _bus->template get_timeout()->read_ms();
 			//first_pckt_tid = _transaction_struct->rx_data_work->tid ;
 
+			int32_t temp_time = _bus->template get_timeout()->read_ms();
+			if((timeout_expired(temp_time, first_pckt_time, 80) && (_transaction_struct->state == BASE_STATE_BUSY_RX))){
 
-			if((timeout_expired(_bus->template get_timeout()->read_ms(), first_pckt_time, 25) && (_transaction_struct->state == BASE_STATE_BUSY_RX))){
-
-				if(!(last_pckt_cntr > 0) && (first_pckt_tid == last_pckt_tid)){
+				if((!(last_pckt_cntr > 0)) && (first_pckt_tid == last_pckt_tid)){
 
 					_transaction_struct->state = BASE_STATE_READY;	// Nastavim si status.
-					PROT_BASE_INFO("[BASE][%s] >>> UMELE UKONCENI NIN_READY STAVU\n", print_itf());
+					PROT_BASE_INFO("[BASE][%s] >>> UMELE UKONCENI NIN_READY STAVU (TID=%d, time=%d/%d)\n", print_itf(), first_pckt_tid, temp_time, first_pckt_time);
 					PROT_BASE_INFO("[BASE][%s] >>> Ready 30\n", print_itf());
 				}
 			}
@@ -840,6 +840,7 @@ class ProtocolBase {
 
 						first_pckt_time = _bus->template get_timeout()->read_ms();
 						first_pckt_tid = _transaction_struct->rx_data_work->tid ;
+						PROT_BASE_INFO("[BASE][%s] first_pckt_time=%d, first_pckt_tid=%d\n", print_itf(), first_pckt_time, first_pckt_tid);
 					}
 
 					_bus->template get_timeout()->save_my_last_received_data_time();	// Ulozim cas posledniho prijmu MEHO data pcktu.
