@@ -22,13 +22,8 @@
 #include <math.h> // round()
 
 #include "binary_struct.h"
-
-typedef enum
-{
-	COMPONENT_FIRMWARE			= 0,
-	COMPONENT_BOOTLOADER		= 1,
-	COMPONENT_BACKUP			= 2
-} Component_TypeDef;
+#include "YodaG2_binary_routines.h"
+#include "typedef_component.h"
 
 #ifndef TOPIC_COMMANDS_DEBUGGING_LEVEL
 #define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

@@ -1,0 +1,12 @@
+#ifndef TYPEDEF_COMPONENT_H
+#define TYPEDEF_COMPONENT_H
+
+typedef enum
+{
+	COMPONENT_FIRMWARE			= 0,
+	COMPONENT_BOOTLOADER		= 1,
+	COMPONENT_BACKUP			  = 2,
+  COMPONENT_BUFFER        = 3
+} Component_t;
+
+#endif /* TYPEDEF_COMPONENT_H */

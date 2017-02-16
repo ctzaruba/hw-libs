@@ -38,7 +38,7 @@
  * Hlavní Byzance vlákno
  */
 #define BYZANCE_DEBUGGING					ON
-#define BYZANCE_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+#define BYZANCE_DEBUGGING_LEVEL				DEBUG_LEVEL_WARNING
 
 /*
  * NRF905 driver

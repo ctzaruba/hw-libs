@@ -202,7 +202,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 		 *     UPDATE -> START
 		 *****************************************************/
 		if (subtopic1.compare("start") == 0) {
-			Component_TypeDef 	component;
+			Component_t 		component;
 			char* 				updating_full_id;
 			int16_t 			short_id;
 			StateEnum_TypeDef 	state;
@@ -235,6 +235,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				TOPIC_COMMANDS_ERROR("commands: update of UNKNOWN COMPONENT");
 				return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
 			}
+
+			// todo: check size
 
 			// zamknu si devlist, protože v dalším kroku s ním budu pracovat
 			if(DevList::lock() != DEVLIST_OK){
@@ -273,10 +275,11 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			// Prihodim 'update_state' do odpovedi
 			if(yoda_update){
 				json_object_outcomming["update_state"] = picojson::value((char*) "immediately");
-			}else{
+			} else {
 				json_object_outcomming["update_state"] = picojson::value((char*) "longTerm");
 			}
 
+			uint32_t rc = 0;
 
 			switch(component){
 			case COMPONENT_FIRMWARE:
@@ -306,7 +309,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					TOPIC_COMMANDS_INFO("commands: update - flashflag enabled\n");
 					return ERROR_CODE_OK;
 
-				}else{
+				} else {
 
 					TOPIC_COMMANDS_INFO("commands: update - Device FW\n");
 					// load binary info and pass to sender
@@ -327,77 +330,34 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					return ERROR_CODE_OK;
 				}
 
-
+				break;
 
 			case COMPONENT_BOOTLOADER:
 
-				// load buffer info
-				binary_struct bin_buffer;
-				pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
-				if(pom != EXTMEM_OK){
-					TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
-					return ERROR_CODE_EXTMEM_READ_ERROR;
-				}
-
-				// todo: vypsat info o binarce
-
 				// update yoda bootloader
 				if(yoda_update){
-					TOPIC_COMMANDS_INFO("commands: update: bootloader - Yoda\n");
-
-					uint32_t cnt = 0;
-					// todo: asi malloc a navratova hodnota z neho
-					char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
-
-					cnt = bin_buffer.size/ADDR_FLASH_DEVICE_PAGE_SIZE;
-					if(bin_buffer.size % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
-
-					// todo: kontrola velikosti
-
-					/*
-					 * Erase current bootloader section
-					 */
-					TOPIC_COMMANDS_INFO("commands: update: bootloader - erase intmem 0x%08X-0x%08X\n", (uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + bin_buffer.size));
-					pom = _intmem->erase((uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + bin_buffer.size));
-					if(pom != INTMEM_OK){
-						TOPIC_COMMANDS_ERROR("commands: update - intmem erase error");
-						return ERROR_CODE_INTMEM_ERASE_ERROR;
+					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
+					rc = update_yoda_component(COMPONENT_BOOTLOADER, _extmem, _intmem);
+					if(rc){
+						TOPIC_COMMANDS_INFO("commands: update: error while update yoda bootloader\n");
+						return rc;
 					}
-
-					/*
-					 * Copy data from buffer to bootloader section
-					 */
-					for(uint32_t i = 0; i < cnt; i++){
-
-						// load page from 'buffer' section and copy to 'bootloader' section
-						pom += _extmem->read_data(EXTPART_BUFFER, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-						if(pom != EXTMEM_OK){
-							TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
-							return ERROR_CODE_EXTMEM_READ_ERROR;
-						}
-						pom += _intmem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
-						if(pom != INTMEM_OK){
-							TOPIC_COMMANDS_ERROR("commands: update - intmem write error");
-							return ERROR_CODE_INTMEM_WRITE_ERROR;
-						}
-
-						TOPIC_COMMANDS_INFO("commands: update: bootloader - copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-					}
-
-					/*
-					 * Copy data from buffer section informations to bootloader section informations
-					 */
-					pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_buffer, sizeof(binary_struct));
-					if(pom != EXTMEM_OK){
-						TOPIC_COMMANDS_ERROR("commands: update - extmem write error");
-						return ERROR_CODE_EXTMEM_WRITE_ERROR;
-					}
-
+					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
 					return ERROR_CODE_OK;
 
 				// update device bootloader
-				}else{
+				} else {
+
 					TOPIC_COMMANDS_INFO("commands: update: device bootloader - start\n");
+
+					// load buffer info
+					binary_struct bin_buffer;
+					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
+					if(pom != EXTMEM_OK){
+						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
+						return ERROR_CODE_EXTMEM_READ_ERROR;
+					}
+
 					/*
 					 * TODO: tady se Viktorovi předá celá struktura, ne jenom size
 					 */
@@ -405,71 +365,20 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					TOPIC_COMMANDS_INFO("commands: update: device bootloader - pased to sender\n");
 					return ERROR_CODE_OK;
 				}
-
+				break;
 
 			case COMPONENT_BACKUP:
 
 				// update yoda backup
 				if(yoda_update){
-					TOPIC_COMMANDS_INFO("commands: yoda updatuje svuj backup\n");
-
-					uint32_t cnt = 0;
-					char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
-					char pom;
-
-					binary_struct bin_buffer;
-					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
-					if(pom != 0){
-						TOPIC_COMMANDS_ERROR("ExtMem read error.\n");
-						return ERROR_CODE_EXTMEM_READ_ERROR;
+					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP update start\n");
+					rc = update_yoda_component(COMPONENT_BACKUP, _extmem, _intmem);
+					if(rc){
+						TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");
+						return rc;
 					}
+					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP updated succesfully\n");
 
-					// Pokud jsou ve flasce nesmyslne velikosti obsahu univerzalniho sektoru, vymyslim nahradni reseni.
-					if((bin_buffer.size == 0xFFFFFFFF) || (bin_buffer.size == 0) || (bin_buffer.size > EXTMEM_SPACE_BACKUP)){
-						TOPIC_COMMANDS_WARNING("Invalid source size=0x%X\n", bin_buffer.size);
-						bin_buffer.size = (EXTMEM_SPACE_BUFFER > EXTMEM_SPACE_BACKUP ? EXTMEM_SPACE_BACKUP : EXTMEM_SPACE_BUFFER); // Vezmu tu mensi, aby se to veslo.
-					}
-					TOPIC_COMMANDS_INFO("Binary size=%dB (max=%dB).\n", bin_buffer.size, EXTMEM_SPACE_BACKUP);
-
-
-					// Spocitam si, na kolik dilu to budu ukladat.
-					cnt = bin_buffer.size/ADDR_FLASH_DEVICE_PAGE_SIZE;
-					if(bin_buffer.size % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
-
-
-					// Promazu v extmem backup cast.
-					uint32_t subsector_begin	= _extmem->calculate_subsector_index(EXTPART_YODA_BACKUP);
-					uint32_t subsector_counter	= _extmem->calculate_subsector_index(EXTPART_YODA_BACKUP + bin_buffer.size) - _extmem->calculate_subsector_index(EXTPART_YODA_BACKUP) + 1;
-					TOPIC_COMMANDS_DEBUG("Erase: %d sektoru od sektoru s cislem %d\n", subsector_counter, subsector_begin);
-					pom =_extmem->erase_subsectors(subsector_begin, subsector_counter);
-					if(pom != 0){
-						TOPIC_COMMANDS_ERROR("ExtMem erase error.\n");
-						return ERROR_CODE_EXTMEM_ERASE_ERROR;
-					}
-
-					// Nactu data z jedne casti a preulozim do druhe.
-					for(uint32_t i = 0; i < cnt; i++){
-						pom  = _extmem->read_data(EXTPART_BUFFER, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-						pom += _extmem->write_data(EXTPART_YODA_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
-						if(pom != 0){
-							TOPIC_COMMANDS_ERROR("ExtMem read error.\n");
-
-							// At se neco nakopirovalo nebo ne, zapisu tam velikost nula, abych vedel, ze to nemam pouzit.
-							//size_bin = 0;
-							//pom  = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_SIZE, &size_bin, EXTMEM_SIZEOF_BACKUP_SIZE);
-							// todo: zkusit korektne ukoncit kopirovani
-							// todo: naplnit strukturu nulama a zapsat
-							return ERROR_CODE_EXTMEM_WRITE_ERROR;
-						}
-						TOPIC_COMMANDS_INFO("Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-					}
-
-					pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(binary_struct));
-					if(pom != 0){
-						TOPIC_COMMANDS_ERROR("ExtMem write error.\n");
-						return ERROR_CODE_EXTMEM_WRITE_ERROR;
-					}
-					TOPIC_COMMANDS_INFO("In backup saved %dB. Finished.\n", bin_buffer.size);
 					return ERROR_CODE_OK;
 
 				} else {
@@ -477,8 +386,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					TOPIC_COMMANDS_ERROR("commands: device backup update not supported\n");
 					return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
 				}
-			}
+				break;
 
+			}
 
 		/*****************************************************
 		 *     UPDATE -> STATUS
