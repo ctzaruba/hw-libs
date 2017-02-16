@@ -13,6 +13,8 @@
 #include "struct_binary.h"
 #include "struct_yoda_config.h"
 
+#include "YodaG2_binary_routines.h"
+
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
 // adresa, kde bude začínat samotný program
