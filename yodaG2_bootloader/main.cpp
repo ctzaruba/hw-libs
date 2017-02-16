@@ -603,12 +603,6 @@ int main() {
 		pc.printf("* New MCU program size is %d bytes\n", program_size_new);
 	}
 
-	config.launched = 1;
-
-	if(config.bootloader_report){
-		pc.printf("* Flag 'launched' set\n");
-	}
-
 	if(mode==BOOTLOADER_MODE_FLASH){
 		config.flashflag = 0;
 
@@ -653,6 +647,12 @@ void bootloader_end(){
     Watchdog wd;
     wd.configure(15.0);
     pc.printf("* Watchdog enabled and configured to 15 seconds\n");
+
+    config.launched = 1;
+
+	if(config.bootloader_report){
+		pc.printf("* Flag 'launched' set\n");
+	}
 
     // todo: tady bude funkce, která porovná aktuální uloženou strukturu
     // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené

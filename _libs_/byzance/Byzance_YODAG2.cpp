@@ -180,7 +180,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 		BYZANCE_WARNING("byzance: launch flag reset\n");
 	} else {
-		BYZANCE_WARNING("byzance: launch flag missing - probably programmed via programmer\n");
+		BYZANCE_WARNING("byzance: launch flag missing\n");
 	}
 
     return BYZANCE_OK;
