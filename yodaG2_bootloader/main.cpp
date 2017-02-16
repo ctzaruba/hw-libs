@@ -494,7 +494,7 @@ int main() {
 					fwbuffer[j] = *(uint8_t *)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE + j);
 				}
 
-				extmem->write_data(EXTPART_YODA_BACKUP, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+				extmem->write_data(EXTPART_BACKUP, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 
 				if(config.bootloader_report){
 					// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
@@ -568,7 +568,7 @@ int main() {
 		if(mode==BOOTLOADER_MODE_FLASH){
 			extmem->read_data(EXTPART_BUFFER, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		} else {
-			extmem->read_data(EXTPART_YODA_BACKUP, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
+			extmem->read_data(EXTPART_BACKUP, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 		}
 
 		//intmem->write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);

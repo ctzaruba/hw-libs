@@ -45,8 +45,8 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		break;
 	case COMPONENT_BACKUP:
 		// erase backup section
-		subsector_begin	= extmem->calculate_subsector_index(EXTPART_YODA_BACKUP);
-		subsector_counter	= extmem->calculate_subsector_index(EXTPART_YODA_BACKUP + bin_buffer.size) - extmem->calculate_subsector_index(EXTPART_YODA_BACKUP) + 1;
+		subsector_begin	= extmem->calculate_subsector_index(EXTPART_BACKUP);
+		subsector_counter	= extmem->calculate_subsector_index(EXTPART_BACKUP + bin_buffer.size) - extmem->calculate_subsector_index(EXTPART_BACKUP) + 1;
 		BINARY_DEBUG("binary: erase extmem %d sectors from sector %d\n", subsector_counter, subsector_begin);
 		rc = extmem->erase_subsectors(subsector_begin, subsector_counter);
 		if(rc != 0){
@@ -96,7 +96,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		case COMPONENT_FIRMWARE:
 			break;
 		case COMPONENT_BACKUP:
-			rc = extmem->write_data(EXTPART_YODA_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+			rc = extmem->write_data(EXTPART_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 			if(rc != EXTMEM_OK){
 				BINARY_ERROR("binary: write error");
 				return ERROR_CODE_EXTMEM_WRITE_ERROR;

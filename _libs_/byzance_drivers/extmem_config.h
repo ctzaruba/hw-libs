@@ -3,9 +3,9 @@
 
 typedef enum
 {
-	EXTPART_BUFFER        = (uint32_t)0x00000000,	// 0MiB; binarka, co nahral homer
-	EXTPART_YODA_BACKUP   = (uint32_t)0x00200000,	// 2MiB; binarka, kterou pouzije yoda jako zalozni
-	EXTPART_CONFIG        = (uint32_t)0x00600000	// 6MiB; zacatek konfiguracnich dat
+	EXTPART_BUFFER	= (uint32_t)0x00000000,	// 0MiB; binarka, co nahral homer
+	EXTPART_BACKUP	= (uint32_t)0x00200000,	// 2MiB; binarka, kterou pouzije yoda jako zalozni
+	EXTPART_CONFIG	= (uint32_t)0x00600000	// 6MiB; zacatek konfiguracnich dat
 } Extpart_t;
 
 /*
