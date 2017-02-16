@@ -10,8 +10,8 @@
 #include "yodaG2_bootloader_defaults.h"
 #include "yodaG2_bootloader_version.h"
 #include "Watchdog.h"
-#include "binary_struct.h"
-#include "yoda_config_struct.h"
+#include "struct_binary.h"
+#include "struct_yoda_config.h"
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
@@ -53,7 +53,7 @@ uint32_t numOfProgramPages = 0;
 uint32_t program_size_new = 0;
 uint32_t program_size_actual = 0;
 
-yoda_config_struct config;
+struct_yoda_config config;
 
 /*
  * Promenna, ktera identifikuje, jestli bootloader bude vypisovat info do terminalu, nebo ne
@@ -196,7 +196,7 @@ int main() {
 	/*
 	 * READ CONFIGURATION
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 
 	/*
 	 * BOOTLOADER START
@@ -226,11 +226,11 @@ int main() {
 	 * CHECK IF BOOTLOADER HAS CHANGED
 	 */
 	// load binary from extmem
-	binary_struct bin_bootloader;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(binary_struct));
+	struct_binary bin_bootloader;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
 
 	// construct local binary
-	binary_struct bin_current;
+	struct_binary bin_current;
 	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
 	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
 	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
@@ -243,13 +243,13 @@ int main() {
 	strcpy(bin_current.build_id, buffer);
 	strcpy(bin_current.name, buffer);
 
-	if(memcmp(&bin_bootloader, &bin_current, sizeof(binary_struct))!=0){
+	if(memcmp(&bin_bootloader, &bin_current, sizeof(struct_binary))!=0){
 		pc.printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
 		pc.printf("* OLD:\n");
 		show_binary_info(&bin_bootloader, "* -", pc);
 		pc.printf("* NEW:\n");
 		show_binary_info(&bin_current, "* -", pc);
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(binary_struct));
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
 	}
 
 
@@ -369,14 +369,14 @@ int main() {
 	 * MCU FLASH
 	 */
 
-	binary_struct bin_firmware;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(binary_struct));
+	struct_binary bin_firmware;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
 
-	binary_struct bin_backup;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(binary_struct));
+	struct_binary bin_backup;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
 
-	binary_struct bin_buffer;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(binary_struct));
+	struct_binary bin_buffer;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 
 	// reads out future program size from external flash
 	if(mode == BOOTLOADER_MODE_FLASH){
@@ -510,7 +510,7 @@ int main() {
 
 			bin_backup.size = program_size_actual;
 			// todo: update dalsich polozek
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(binary_struct));
+			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
 
 			if(config.bootloader_report){
 				pc.printf("* Succesfully backed up %8d bytes\n", program_size_actual);
@@ -596,7 +596,7 @@ int main() {
 
 	// update program size
 	bin_firmware.size = program_size_new;
-	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(binary_struct));
+	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
 
 	//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_FIRMWARE_SIZE);
 	if(config.bootloader_report){
@@ -656,7 +656,7 @@ void bootloader_end(){
 
     // todo: tady bude funkce, která porovná aktuální uloženou strukturu
     // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené
-    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
     if(config.bootloader_report){
     	pc.printf("* Config saved\n");
     }

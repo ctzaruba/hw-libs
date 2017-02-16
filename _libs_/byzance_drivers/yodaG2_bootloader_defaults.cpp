@@ -175,12 +175,12 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
  */
 Defaults_t clear_binary_info(ExtMem *extmem, uint32_t address){
 
-	binary_struct bin_tmp;
+	struct_binary bin_tmp;
 	uint32_t i = 0;
 	uint32_t x = 0;
 
 	// load binary struct
-	extmem->read_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(binary_struct));
+	extmem->read_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(struct_binary));
 
 	// how many bytes from struct are 0xFF
 	for(i=0; i<sizeof(bin_tmp); i++){
@@ -203,7 +203,7 @@ Defaults_t clear_binary_info(ExtMem *extmem, uint32_t address){
 		strcpy(bin_tmp.name, BOOTLOADER_DEFAULT_BIN_NAME);
 
 		// save binary struct
-		extmem->write_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(binary_struct));
+		extmem->write_data(EXTPART_CONFIG, address, &bin_tmp, sizeof(struct_binary));
 
 		return DEFAULTS_CHANGED;
 
@@ -214,21 +214,21 @@ Defaults_t clear_binary_info(ExtMem *extmem, uint32_t address){
 
 Defaults_t clear_mqtt_info(ExtMem *extmem, uint32_t address){
 
-	mqtt_struct tmp_mqtt;
+	struct_mqtt tmp_mqtt;
 	uint32_t i = 0;
 	uint32_t x = 0;
 
 	// load binary struct
-	extmem->read_data(EXTPART_CONFIG, address, &tmp_mqtt, sizeof(mqtt_struct));
+	extmem->read_data(EXTPART_CONFIG, address, &tmp_mqtt, sizeof(struct_mqtt));
 
 	// how many bytes from struct are 0xFF
-	for(i=0; i<sizeof(mqtt_struct); i++){
+	for(i=0; i<sizeof(struct_mqtt); i++){
 		// increments x everytime byte of structure equals 0xFF -> uncleared memory
 		if(((uint8_t*)&tmp_mqtt)[i] == 0xFF)x++;
 	}
 
 	// whole structure consists of 0xFF
-	if(sizeof(mqtt_struct)==x){
+	if(sizeof(struct_mqtt)==x){
 
 		// set default values
 		strcpy(tmp_mqtt.hostname, BOOTLOADER_DEFAULT_MQTT_HOSTNAME);
@@ -237,7 +237,7 @@ Defaults_t clear_mqtt_info(ExtMem *extmem, uint32_t address){
 		strcpy(tmp_mqtt.password, BOOTLOADER_DEFAULT_MQTT_PASSWORD);
 
 		// save mqtt struct
-		extmem->write_data(EXTPART_CONFIG, address, &tmp_mqtt, sizeof(mqtt_struct));
+		extmem->write_data(EXTPART_CONFIG, address, &tmp_mqtt, sizeof(struct_mqtt));
 
 		return DEFAULTS_CHANGED;
 
@@ -248,20 +248,20 @@ Defaults_t clear_mqtt_info(ExtMem *extmem, uint32_t address){
 
 Defaults_t clear_config(ExtMem *extmem, uint32_t address){
 
-	yoda_config_struct tmp_conf;
+	struct_yoda_config tmp_conf;
 	uint32_t i = 0;
 	uint32_t x = 0;
 
-	extmem->read_data(EXTPART_CONFIG, address, &tmp_conf, sizeof(yoda_config_struct));
+	extmem->read_data(EXTPART_CONFIG, address, &tmp_conf, sizeof(struct_yoda_config));
 
 	// how many bytes from struct are 0xFF
-	for(i=0; i<sizeof(yoda_config_struct); i++){
+	for(i=0; i<sizeof(struct_yoda_config); i++){
 		// increments x everytime byte of structure equals 0xFF -> uncleared memory
 		if(((uint8_t*)&tmp_conf)[i] == 0xFF)x++;
 	}
 
 	// whole structure consists of 0xFF
-	if(sizeof(yoda_config_struct)==x){
+	if(sizeof(struct_yoda_config)==x){
 		tmp_conf.flashflag 			= BOOTLOADER_DEFAULT_CONF_FLASHFLAG;
 		tmp_conf.autobackup			= BOOTLOADER_DEFAULT_CONF_AUTOBACKUP;
 		tmp_conf.mqtt_debug			= BOOTLOADER_DEFAULT_CONF_MQTT_DEBUG;
@@ -274,7 +274,7 @@ Defaults_t clear_config(ExtMem *extmem, uint32_t address){
 		strcpy(tmp_conf.alias, BOOTLOADER_DEFAULT_CONF_ALIAS);
 
 		// save config
-		extmem->write_data(EXTPART_CONFIG, address, &tmp_conf, sizeof(yoda_config_struct));
+		extmem->write_data(EXTPART_CONFIG, address, &tmp_conf, sizeof(struct_yoda_config));
 
 		return DEFAULTS_CHANGED;
 

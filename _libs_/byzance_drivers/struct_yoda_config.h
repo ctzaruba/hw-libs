@@ -1,9 +1,9 @@
-#ifndef YODA_CONFIG_STRUCT_H
-#define YODA_CONFIG_STRUCT_H
+#ifndef STRUCT_YODA_CONFIG_H
+#define STRUCT_YODA_CONFIG_H
  
 #include "mbed.h"
 
-struct yoda_config_struct {  
+struct struct_yoda_config {  
   uint32_t  flashflag;
   uint32_t  autobackup;
   uint32_t  mqtt_debug;
@@ -15,4 +15,4 @@ struct yoda_config_struct {
   char      alias[64];  
 };
 
-#endif /* YODA_CONFIG_STRUCT_H */ 
+#endif /* STRUCT_YODA_CONFIG_H */ 
