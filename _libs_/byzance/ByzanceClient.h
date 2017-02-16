@@ -105,6 +105,7 @@ class ByzanceClient {
 
 		static void connect(mqtt_struct *connection);
 		static void disconnect();
+		static void stop();
 
 		/*
 		 * Determine if the client is connected

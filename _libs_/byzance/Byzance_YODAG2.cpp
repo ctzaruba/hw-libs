@@ -45,6 +45,8 @@ Netsource_t				 Byzance::_netsource;
 Watchdog				*Byzance::_wd;
 ByzanceSpi				*Byzance::_spi;
 
+bool					Byzance::_connection_state;
+
 Callback<void(bool)> 	Byzance::_connection_change_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
@@ -379,15 +381,6 @@ void Byzance::_thread_byzance_function() {
 
 	while(true) {
 
-		if(client_last_state!=ByzanceClient::is_connected()){
-			if(ByzanceClient::is_connected()){
-				BYZANCE_WARNING("byzance: stav pripojeni se zmenil, nyni PRIPOJENO\n");
-			} else {
-				BYZANCE_WARNING("byzance: stav pripojeni se zmenil, nyni ODPOJENO\n");
-			}
-			client_last_state = ByzanceClient::is_connected();
-		}
-
 		/*
 		 * KONEC POKUSU
 		 */
@@ -668,12 +661,19 @@ void Byzance::_client_connection_change(bool connected){
 		/*
 		 * REPORT TO HOMER THAT CLIENT IS READY
 		 */
-		BYZANCE_ERROR("byzance: client connection change - NOW CONNECTED\n");
+		BYZANCE_WARNING("byzance: client connection change - NOW CONNECTED\n");
 
 		// vyrobí JSON s povinnýma labelama
 		picojson::object json_object_outcomming;
 		json_object_outcomming["type"] = picojson::value("report");
 		json_object_outcomming["state"] = picojson::value("ready");
+
+		// generate msgId label
+		uint32_t msgid = 0;
+		MsgIdGenerator::generate(&msgid);
+		char buffer[10];
+		sprintf(buffer, "%u", (unsigned int)msgid);
+		json_object_outcomming["messageId"] = picojson::value(buffer);
 
 		// serializuje a odešle do brokeru
 		string str = picojson::value(json_object_outcomming).serialize();
@@ -685,7 +685,7 @@ void Byzance::_client_connection_change(bool connected){
 		ByzanceClient::send_yoda_message(&msg);
 
 	} else {
-		BYZANCE_ERROR("byzance: client connection change - NOW DISCONNECTED\n");
+		BYZANCE_WARNING("byzance: client connection change - NOW DISCONNECTED\n");
 	}
 
 	/*
@@ -694,6 +694,9 @@ void Byzance::_client_connection_change(bool connected){
 	if(_connection_change_callback){
 		_connection_change_callback.call(connected);
 	}
+
+	// change internal variable
+	_connection_state = connected;
 
 }
 

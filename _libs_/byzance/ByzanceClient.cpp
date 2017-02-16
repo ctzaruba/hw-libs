@@ -101,6 +101,10 @@ void ByzanceClient::connect(mqtt_struct *connection) {
 }
 
 void ByzanceClient::disconnect() {
+	destroy_client();
+}
+
+void ByzanceClient::stop() {
 	ByzanceClient::_thread_connection->terminate();
 	destroy_client();
 }
@@ -352,6 +356,8 @@ void ByzanceClient::destroy_client(){
 	if(_connection_change_callback){
 		_connection_change_callback.call(false);
 	}
+
+	//ByzanceClient::disconnect();
 
 }
 
