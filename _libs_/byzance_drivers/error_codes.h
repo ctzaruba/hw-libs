@@ -35,12 +35,12 @@
 #define ERROR_CODE_MISSING_LABEL					(uint32_t) 2
 #endif
 
-#ifndef ERROR_CODE_EXT_MEM_ERR
-#define ERROR_CODE_EXT_MEM_ERR						(uint32_t) 3
+#ifndef ERROR_CODE_UNKNOWN_LABEL
+#define ERROR_CODE_UNKNOWN_LABEL					(uint32_t) 3
 #endif
 
-#ifndef ERROR_CODE_UNKNOWN_LABEL
-#define ERROR_CODE_UNKNOWN_LABEL					(uint32_t) 4
+#ifndef ERROR_CODE_MALLOC_ERROR
+#define ERROR_CODE_MALLOC_ERROR						(uint32_t) 4
 #endif
 
 #ifndef ERROR_CODE_GENERAL_ERROR
@@ -163,6 +163,56 @@
  */
 #ifndef ERROR_CODE_TX_BASE_LVL
 #define ERROR_CODE_TX_BASE_LVL						(uint32_t) 50005
+#endif
+
+/*********************************************
+ *        ERROR CODES FOR EXTMEM
+ *        (group id 6)
+ *********************************************/
+/*
+ * Extmem general read error
+ */
+#ifndef ERROR_CODE_EXTMEM_READ_ERROR
+#define ERROR_CODE_EXTMEM_READ_ERROR				(uint32_t) 60000
+#endif
+
+/*
+ * Extmem general write error
+ */
+#ifndef ERROR_CODE_EXTMEM_WRITE_ERROR
+#define ERROR_CODE_EXTMEM_WRITE_ERROR				(uint32_t) 60001
+#endif
+
+/*
+ * Extmem general write error
+ */
+#ifndef ERROR_CODE_EXTMEM_ERASE_ERROR
+#define ERROR_CODE_EXTMEM_ERASE_ERROR				(uint32_t) 60002
+#endif
+
+/*********************************************
+ *        ERROR CODES FOR INTMEM
+ *        (group id 7)
+ *********************************************/
+/*
+ * Extmem general read error
+ */
+#ifndef ERROR_CODE_INTMEM_READ_ERROR
+#define ERROR_CODE_INTMEM_READ_ERROR				(uint32_t) 70000
+#endif
+
+/*
+ * Extmem general write error
+ */
+#ifndef ERROR_CODE_INTMEM_WRITE_ERROR
+#define ERROR_CODE_INTMEM_WRITE_ERROR				(uint32_t) 70001
+#endif
+
+/*
+ * Extmem general write error
+ */
+#ifndef ERROR_CODE_INTMEM_ERASE_ERROR
+#define ERROR_CODE_INTMEM_ERASE_ERROR				(uint32_t) 70002
 #endif
 
 #endif /* _BYZANCE_ERROR_CODES_H */
