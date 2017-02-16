@@ -883,8 +883,8 @@ void YodaG2HttpServer::thread_http() {
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
 
-			yoda_config_struct config;
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+			struct_yoda_config config;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 			html_out+="<h2>Configuration</h2>\n";
 			html_out+="<ul>\n";
 			html_out+="<li>bootloader_report=";
@@ -1254,8 +1254,8 @@ void YodaG2HttpServer::thread_http() {
 			 * CONFIGURATION
 			 */
 
-			yoda_config_struct config;
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+			struct_yoda_config config;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 			html_out+="<fieldset>";
 			html_out+="<legend>Configuration</legend>";
 			html_out+="<form action=\"/settings-other\" method=\"post\">";

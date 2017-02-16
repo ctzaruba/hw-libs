@@ -46,8 +46,8 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting alias\n");
 
-		yoda_config_struct config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+		struct_yoda_config config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 
 		json_object_outcomming["alias"] = picojson::value(config.alias);
 		TOPIC_INFO_INFO("info: alias = %s\n", alias);
@@ -224,8 +224,8 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting autobackup\n");
 
-		yoda_config_struct config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+		struct_yoda_config config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 
 		if(config.autobackup){
 			json_object_outcomming["autobackup"] = picojson::value(true);
@@ -260,8 +260,8 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug\n");
 
-		yoda_config_struct config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+		struct_yoda_config config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug);
 		TOPIC_INFO_INFO("info: mqtt_debug = %u\n", mqtt_debug);
@@ -277,8 +277,8 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug_level\n");
 
-		yoda_config_struct config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+		struct_yoda_config config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug_level);
 		TOPIC_INFO_INFO("info: mqtt_debug_level = %d\n", (int)mqtt_debug_level);
 

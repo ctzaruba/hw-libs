@@ -21,8 +21,9 @@
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
-#include "yoda_config_struct.h"
+#include "struct_yoda_config.h"
 #include "struct_wifi_module.h"
+#include "struct_binary.h"
 
 #ifndef BYZANCE_DEBUGGING_LEVEL
 #define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

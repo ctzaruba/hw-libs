@@ -173,11 +173,11 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * LAUNCH flag reset
 	 */
-	yoda_config_struct config;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+	struct_yoda_config config;
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 	if(config.launched){
 		config.launched = 0;
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 		BYZANCE_WARNING("byzance: launch flag reset\n");
 	} else {
 		BYZANCE_WARNING("byzance: launch flag missing - probably programmed via programmer\n");
@@ -197,8 +197,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * Zjisti netsource (odkud budeme primarne tahat internet)
 	 */
-	yoda_config_struct config;
-	Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(yoda_config_struct));
+	struct_yoda_config config;
+	Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 	Byzance::_netsource = (Netsource_t)config.netsource;
 
 	/**************************************
