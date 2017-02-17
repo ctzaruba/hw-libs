@@ -2345,6 +2345,18 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 		return pole;
 	}
 
+
+	inline BIN_STATE getBinState() const {
+		return bin_state;
+	}
+
+	inline ENUM_STATE getEnumState() const {
+		return enum_state;
+	}
+
+	inline ENUM_PLUS_STATES getPlusState() const {
+		return plus_state;
+	}
 };
 
 
