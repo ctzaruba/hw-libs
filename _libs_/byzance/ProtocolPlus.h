@@ -2148,7 +2148,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, bin_dev_page_rewrite);
 
 			// Zapis jedne stranky trval cca 83ms 10202017
-			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			char pom = _int_mem->write_data(INTPART_BACKUP, (bin_dev_page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
 			// Prekopiruju si zbytek bokem
@@ -2173,7 +2173,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 			//Thread::wait(250);
 			//PROT_PLUS_BIN_DEBUG("vynecham prepis do flashky\n");
-			char pom = _int_mem->write_data(INTPART_BACKUP_FIRMWARE, (bin_dev_page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			char pom = _int_mem->write_data(INTPART_BACKUP, (bin_dev_page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)bin_dev_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
 			//Thread::wait(250);

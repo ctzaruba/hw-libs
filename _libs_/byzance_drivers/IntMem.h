@@ -7,6 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "intmem_config.h"
+
 #if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	#include "byzance_debug.h"
 	#include "ByzanceLogger.h"
@@ -91,18 +93,6 @@ typedef enum : unsigned char {
 #endif
 
 #define ADDR_FLASH_DEVICE_PAGE_SIZE  ((uint32_t)2048)
-
-#define ADDR_MCU_FLASH_START ((uint32_t)0x08000000)
-
-/*
-enum 
-{
-  FLASHIF_OK = 0,
-  FLASHIF_ERASEKO,
-  FLASHIF_WRITINGCTRL_ERROR,
-  FLASHIF_WRITING_ERROR
-};
-*/
   
 enum{
   FLASHIF_PROTECTION_NONE         = 0x0,
@@ -111,43 +101,7 @@ enum{
   FLASHIF_PROTECTION_RDPENABLED   = 0x4,
 };
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	#ifndef USER_FLASH_END_ADDRESS
-	#define USER_FLASH_END_ADDRESS        0x0807FFFF // 512 KiB
-	#endif
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	#ifndef USER_FLASH_END_ADDRESS
-	#define USER_FLASH_END_ADDRESS        0x0803FFFF // 256 KiB
-	#endif
-#else
-	#error "Target not defined in intmem";
-#endif
-
-// Define the user application size
-#ifndef USER_FLASH_SIZE
-#define USER_FLASH_SIZE   (USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS + 1)
-#endif
-
-#if defined(TARGET_BYZANCE_YODAG2)
-  // Define the address from where user application will be loaded.
-  #ifndef APPLICATION_ADDRESS
-  #define APPLICATION_ADDRESS   (uint32_t)0x08010000
-  #endif
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-  // Define the address from where user application will be loaded.
-  #ifndef APPLICATION_ADDRESS
-  #define APPLICATION_ADDRESS   (uint32_t)0x08004000
-  #endif
-#else
-	#error "Target not defined in intmem";
-#endif
-
-#ifndef FLASH_BEGIN_ADDRESS
-#define FLASH_BEGIN_ADDRESS   (uint32_t)0x08000000
-#endif
-
 // Define bitmap representing user flash area that could be write protected (check restricted to pages 8-39)
-
 #if defined(TARGET_BYZANCE_YODAG2)
 #define FLASH_SECTOR_TO_BE_PROTECTED (OB_WRP_SECTOR_0 | OB_WRP_SECTOR_1 | OB_WRP_SECTOR_2 | OB_WRP_SECTOR_3 |\
                                       OB_WRP_SECTOR_4 | OB_WRP_SECTOR_5 | OB_WRP_SECTOR_6 | OB_WRP_SECTOR_7 )
@@ -185,12 +139,8 @@ private:
     /*
      * Private constructor and destructor
      */
-
 	IntMem() {};
 	~IntMem() {};
-
-	//char IntMem::_page_buffer[FLASH_PAGE_SIZE];
-	//char* _page_buffer;
 };
 
 #endif

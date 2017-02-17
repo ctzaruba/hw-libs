@@ -1,21 +1,28 @@
 #ifndef EXTMEM_CONFIG_H
 #define EXTMEM_CONFIG_H
 
-typedef enum
-{
-	EXTPART_BUFFER	= (uint32_t)0x00000000,	// 0MiB; binarka, co nahral homer
-	EXTPART_BACKUP	= (uint32_t)0x00200000,	// 2MiB; binarka, kterou pouzije yoda jako zalozni
-	EXTPART_CONFIG	= (uint32_t)0x00600000	// 6MiB; zacatek konfiguracnich dat
-} Extpart_t;
+/*
+ * Memory sectors size
+ */
+#define EXTMEM_BEGIN              	(uint32_t)0x00000000 // 0 MiB
+#define EXTMEM_SIZEOF             	(uint32_t)0x00800000 // 8 MiB
+
+#define EXTMEM_SIZEOF_BUFFER		(uint32_t)0x00200000 // 2 MiB
+#define EXTMEM_SIZEOF_BACKUP		(uint32_t)0x00200000 // 2 MiB
+#define EXTMEM_SIZEOF_UNUSED		(uint32_t)0x00200000 // 2 MiB
+#define EXTMEM_SIZEOF_CONFIG		(uint32_t)0x00200000 // 2 MiB
 
 /*
- * Memory allocation
+ * Memory sectors adresses
  */
-#define EXTMEM_TOTAL_SIZE			(uint32_t)0x007FFFFF
-#define EXTMEM_SPACE_BUFFER			(uint32_t)(EXTPART_YODA_BACKUP - EXTPART_BUFFER)		// Velikost mista pro binarku
-#define EXTMEM_SPACE_BACKUP			(uint32_t)(EXTPART_CONFIG - EXTPART_YODA_BACKUP)		// Velikost mista pro backup binarku
-
-
+typedef enum
+{
+	EXTPART_BUFFER	= (uint32_t)EXTMEM_BEGIN,																		// 0 MiB -> 2 MiB; buffer sector, used for storing binary from Homer
+	EXTPART_BACKUP	= (uint32_t)EXTMEM_BEGIN + EXTMEM_SIZEOF_BUFFER,												// 2 MiB -> 4 MiB; backup binary
+	EXTPART_UNUSED	= (uint32_t)EXTMEM_BEGIN + EXTMEM_SIZEOF_BUFFER + EXTMEM_SIZEOF_BACKUP,							// 4 MiB -> 6 MiB; unused
+	EXTPART_CONFIG	= (uint32_t)EXTMEM_BEGIN + EXTMEM_SIZEOF_BUFFER + EXTMEM_SIZEOF_BACKUP + EXTMEM_SIZEOF_UNUSED,	// 6 MiB -> 8 MiB; configuration
+} Extpart_t;
+                                                      
 /*
  * SIZE macros
  */

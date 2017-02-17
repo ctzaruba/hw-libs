@@ -13,6 +13,7 @@
 #include "struct_binary.h"
 #include "typedef_component.h"
 #include "byzance_debug.h"
+#include "register_debug.h"
 
 #ifndef BINARY_DEBUGGING_LEVEL
 #define BINARY_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -66,7 +67,9 @@
 
 uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *intmem);
 
-void binary_show();
+uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut &led_grn);
+
+void show_binary();
 
 #endif /* YODAG2_BINARY_ROUTINES_H */
 

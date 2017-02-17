@@ -353,11 +353,10 @@ void Byzance::_process_update(uint8_t binary_type, uint32_t size){
 			BYZANCE_DEVICE_DEBUG("[BYZ] Bootloader flashnu hned\n");
 
 			// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
-			if(size > (APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS)){
-				BYZANCE_DEVICE_ERROR("[BYZ] Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", size, APPLICATION_ADDRESS - FLASH_BEGIN_ADDRESS);
+			if(size > INTMEM_SIZEOF_BOOTLOADER){
+				BYZANCE_DEVICE_ERROR("[BYZ] Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", size, INTMEM_SIZEOF_BOOTLOADER);
 				return;
 			}
-
 
 			char * ext_memory_buffer;
 			ext_memory_buffer = (char *) malloc(ADDR_FLASH_DEVICE_PAGE_SIZE*sizeof(char));
@@ -379,8 +378,8 @@ void Byzance::_process_update(uint8_t binary_type, uint32_t size){
 			if(size % ADDR_FLASH_DEVICE_PAGE_SIZE) tmp++;
 
 			for(uint32_t i = 0; i < tmp; i++){
-				_intmem->read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-				_intmem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+				_intmem->read_data(INTPART_BACKUP	, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+				_intmem->write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 				Thread::yield();
 				BYZANCE_DEVICE_DEBUG("[BYZ] Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 			}

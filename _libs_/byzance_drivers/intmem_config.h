@@ -1,32 +1,40 @@
 #ifndef INTMEM_CONFIG_H
 #define INTMEM_CONFIG_H
 
-/*
-  WRLSKITG2 A BUSKITG2
-  oba mají 256KiB paměti
-  
-  stránka FLASH má 2KiB
-  
-  16 KiB pro bootloader        (0x10000)
-  118 KiB pro device firmware  (0x1D800)
-  118 KiB pro backup firmware  (0x1D800)
-  4 KiB pro config            (0x1000)             
-*/
+#define INTMEM_BEGIN              	(uint32_t)0x08000000 //   0 MiB
 
+/*
+ * Memory sectors size
+ */
+#if defined(TARGET_BYZANCE_YODAG2)
+#define INTMEM_SIZEOF             	(uint32_t)0x00080000 // 512 KiB
+#define INTMEM_SIZEOF_BOOTLOADER	(uint32_t)0x00010000 //  64 KiB
+#define INTMEM_SIZEOF_FIRMWARE		(uint32_t)0x00070000 // 448 KiB
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#define INTMEM_SIZEOF             	(uint32_t)0x00040000 // 256 KiB
+#define INTMEM_SIZEOF_BOOTLOADER	(uint32_t)0x00004000 //  16 KiB
+#define INTMEM_SIZEOF_FIRMWARE    	(uint32_t)0x0001D800 // 118 KiB
+#define INTMEM_SIZEOF_BACKUP      	(uint32_t)0x0001D800 // 118 KiB
+#define INTMEM_SIZEOF_CONFIG      	(uint32_t)0x00001000 //   4 KiB
+#endif
+
+/*
+ * Memory sectors adresses
+ */
 typedef enum
 {
 #if defined(TARGET_BYZANCE_YODAG2)
-	INTPART_BOOTLOADER		= (uint32_t)0x08000000, // begin of MCU flash + 0 b
-	INTPART_YODA_FIRMWARE	= (uint32_t)0x08010000, // begin of MCU flash + 64 KiB
+	INTPART_BOOTLOADER   = (uint32_t)INTMEM_BEGIN,
+	INTPART_FIRMWARE     = (uint32_t)INTMEM_BEGIN + INTMEM_SIZEOF_BOOTLOADER,
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	INTPART_BOOTLOADER		= (uint32_t)0x08000000, // begin of MCU flash + 0 b
-	INTPART_DEVICE_FIRMWARE	= (uint32_t)0x08004000, // begin of MCU flash + 16 KiB; odsud bezi normalni firmare pro device
-	INTPART_BACKUP_FIRMWARE	= (uint32_t)0x08021800, // begin of MCU flash + 16 KiB + 118 KiB; novy firmware se zapisuje do backup
-	INTPART_CONFIG			= (uint32_t)0x0803F000,	// begin of MCU flash + 16 KiB + 118 KiB + 118 KiB
-#else
+	INTPART_BOOTLOADER   = (uint32_t)INTMEM_BEGIN,
+	INTPART_FIRMWARE     = (uint32_t)INTMEM_BEGIN + INTMEM_SIZEOF_BOOTLOADER, 
+	INTPART_BACKUP       = (uint32_t)INTMEM_BEGIN + INTMEM_SIZEOF_BOOTLOADER + INTMEM_SIZEOF_FIRMWARE,
+	INTPART_CONFIG       = (uint32_t)INTMEM_BEGIN + INTMEM_SIZEOF_BOOTLOADER + INTMEM_SIZEOF_FIRMWARE + INTMEM_SIZEOF_BACKUP,
+#else 
 #error "Target not defined in intmem_config.h"
 #endif
-} Intmem_TypeDef;
+} Intpart_t;
  
 /*
 Offset a velikost (v bytech) flashFlagu v interní paměti

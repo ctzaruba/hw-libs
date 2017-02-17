@@ -30,10 +30,12 @@
 
 #define __BUILD_ID__ "123456789"
 
+ /*
 // adresa, kde bude začínat samotný program
 #ifndef APPLICATION_ADDRESS
 #define APPLICATION_ADDRESS   	((uint32_t) 0x08004000)
 #endif
+*/
 
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)
@@ -279,8 +281,8 @@ int main(void){
 	pc_printf("* (hex) %08X (bytes)\n", program_size_new);
 	pc_printf("* (dec) %08d (bytes)\n", program_size_new);
 	pc_printf("* Space for firmware:\n");
-	pc_printf("* (hex)0x%08X (bytes)\n", (INTPART_BACKUP_FIRMWARE - INTPART_DEVICE_FIRMWARE));
-	pc_printf("* (dec)0x%08d (bytes)\n", (INTPART_BACKUP_FIRMWARE - INTPART_DEVICE_FIRMWARE));
+	pc_printf("* (hex)0x%08X (bytes)\n", INTMEM_SIZEOF_FIRMWARE);
+	pc_printf("* (dec)0x%08d (bytes)\n", INTMEM_SIZEOF_FIRMWARE);
 	#endif
 
 	// if requested program size is bigger than MCU size
@@ -306,7 +308,7 @@ int main(void){
 	}
 
 	// future program size must be equal od smaller than MCU application sector
-	else if((uint32_t)(INTPART_BACKUP_FIRMWARE - INTPART_DEVICE_FIRMWARE) >= (uint32_t)(program_size_new)){
+	else if((uint32_t)(INTMEM_SIZEOF_FIRMWARE) >= (uint32_t)(program_size_new)){
 		#ifdef DEBUG_ENABLED
 		pc_printf("OK\n");
 		#endif
@@ -330,7 +332,7 @@ int main(void){
 		#endif
 	}
 
-	else if((uint32_t)(INTPART_BACKUP_FIRMWARE - INTPART_DEVICE_FIRMWARE) < (uint32_t)(program_size_actual)){
+	else if((uint32_t)(INTMEM_SIZEOF_FIRMWARE) < (uint32_t)(program_size_actual)){
 		#ifdef DEBUG_ENABLED
 		pc_printf("* MCU program size TOO BIG (%08d)\n", program_size_actual);
 		#endif
@@ -372,8 +374,8 @@ int main(void){
 	for(i = 0; i < numOfProgramPages; i++){
 
 		// načte z každého firmware 2 KiB
-		IntMem::read_data(INTPART_DEVICE_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::read_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::read_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::read_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 	/*	pc_printf("Read 1: \n");
 		for(uint8_t i = 0; i < 8; i++){
@@ -396,13 +398,13 @@ int main(void){
 
 
 		// maže po 2KiB
-		IntMem::erase(INTPART_DEVICE_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_DEVICE_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::erase(INTPART_BACKUP_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::erase(INTPART_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::erase(INTPART_BACKUP   + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP   + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		// zapíše prohozeně 2 KiB
 		// potom měnit poslední parametr, nebo smazat erase příkazy
-		IntMem::write_data(INTPART_DEVICE_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::write_data(INTPART_BACKUP_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		IntMem::write_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		#ifdef DEBUG_ENABLED
 		pc_printf("* page=%d swapped\n", i);
@@ -458,10 +460,10 @@ void bootloader_end(){
      * v normálním případě je tam číslo 0x20020000 (kdoví, jestli se na to můžeme spolehnout)
      */
 
-	uint32_t app_data = *(uint32_t *)(APPLICATION_ADDRESS);
+	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
 		#ifdef DEBUG_ENABLED
-    	pc_printf("ERROR: There is no application on address 0x%08X\n", APPLICATION_ADDRESS);
+    	pc_printf("ERROR: There is no application on address 0x%08X\n", INTPART_FIRMWARE);
     	pc_printf("waiting...\n");
 		#endif
     	BSP_LED_Off(RED);
@@ -476,7 +478,7 @@ void bootloader_end(){
     }
 
 	#ifdef DEBUG_ENABLED
-	pc_printf("* Jumping to main app (addr 0x%08X)\n", APPLICATION_ADDRESS);
+	pc_printf("* Jumping to main app (addr 0x%08X)\n", INTPART_FIRMWARE);
 	pc_printf("***************************************************************\n");
 	#endif
 
@@ -596,11 +598,11 @@ void jump(void){
     HAL_Delay(100);
 
     // Jump to user application
-    JumpAddress = *(__IO uint32_t*) (APPLICATION_ADDRESS + 4);
+    JumpAddress = *(__IO uint32_t*) (INTPART_FIRMWARE + 4);
     JumpToApplication = (pFunction) JumpAddress;
 
     // Initialize user application's Stack Pointer
-    __set_MSP(*(__IO uint32_t*) APPLICATION_ADDRESS);
+    __set_MSP(*(__IO uint32_t*) INTPART_FIRMWARE);
 
 
     JumpToApplication();

@@ -17,10 +17,12 @@
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
+/*
 // adresa, kde bude začínat samotný program
 #ifndef APPLICATION_ADDRESS
 #define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
 #endif
+*/
 
 typedef enum
 {
@@ -42,30 +44,11 @@ void jump(void);
 void bootloader_end();
 void command_mode();
 
-/*
- * VARIABLES
- */
-//char manID		= 0;
-//char memType	= 0;
-//char memCap 	= 0;
-
 uint32_t numOfProgramPages = 0;
-//uint32_t flashFlag = 0;
-//uint32_t flag_autobackup = 0;
 uint32_t program_size_new = 0;
 uint32_t program_size_actual = 0;
 
 struct_yoda_config config;
-
-/*
- * Promenna, ktera identifikuje, jestli bootloader bude vypisovat info do terminalu, nebo ne
- */
-//uint32_t bootloader_report = 0;
-
-/*
- * Promenna, ktera identifikuje, jestli je device nakonfigurovany, nebo ne
- */
-//uint32_t configured = 0;
 
 // read and write buffer from external flash
 char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
@@ -78,8 +61,6 @@ uint32_t j = 0;
  */
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-//SPIFLASH extflash(PC_3, PC_2, PB_10, PD_7, 42000000);
-
 DigitalOut ledSys(LED_SYS);
 DigitalOut ledRed(LED_RED);
 DigitalOut ledGrn(LED_GRN);
@@ -89,26 +70,6 @@ DigitalIn usrBtn(USER_BUTTON);
 // pointer na objekt externi pameti
 ExtMem *extmem;
 IntMem *intmem;
-
-
-/*
- * TODO: pokud v tomto místě deklaruju nějaký RTOS thread,
- * tak po jumpu nepoběží druhý program
- * je třeba to nějak vyřešit
- */
-
-/*
- * TODO:
- * v bootloaderu NEFUNGUJE TICKER ANI TIMER
- * resp. pokud cokoliv z toho byť už jenom deklaruju
- * (nemusím to ani definovat) např.
- * Ticker tick;
- * Timer tim;
- * BOOTLOADER NESKOČÍ DO DRUHÉ APLIKACE
- *
- * proto pokud chci měřit delay, zatím používám
- * HAL_GetTick();
- */
 
 uint32_t tmp = 0;
 uint32_t tmp32 = 0;
@@ -162,7 +123,7 @@ int main() {
 	extmem - 108 MHz
 	nrf905 - 10 MHz
 
-	There is not used nrf905 in bootloader -> SPI speed can be maximum - 21 MHz
+	There is nrf905 not used in bootloader -> SPI speed can be set to maximum - 21 MHz
 	*/
 	spi_settings.speed	 		= 21000000;
 	spi_settings.manID	 		= 0x20;
@@ -425,7 +386,7 @@ int main() {
 	}
 
 	// future program size must be equal od smaller than MCU application sector
-	else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)>=(uint32_t)(program_size_new))
+	else if(INTMEM_SIZEOF_FIRMWARE>=(uint32_t)(program_size_new))
 	{
 		if(config.bootloader_report){
 			pc.printf("OK\n");
@@ -446,80 +407,10 @@ int main() {
 	 */
 	if((config.autobackup)&&(mode==BOOTLOADER_MODE_FLASH)){
 
-		if(config.bootloader_report){
-			pc.printf("***************************************************************\n");
-			pc.printf("* BACKUP process start\n");
-			pc.printf("***************************************************************\n");
-		}
+		pc.printf("backup process\n");
 
-		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_SIZE, &program_size_actual, EXTMEM_SIZEOF_FIRMWARE_SIZE);
-		program_size_actual = bin_firmware.size;
-
-		// MCU program size is not set -> assume to full MCU flash size
-		if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF))
-		{
-			if(config.bootloader_report){
-				pc.printf("* MCU program size not set (%d).\n", program_size_actual);
-				pc.printf("* Skipping backup.\n", program_size_actual);
-			}
-		}
-
-		else if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)<(uint32_t)(program_size_actual))
-		{
-			if(config.bootloader_report){
-				pc.printf("* MCU program size TOO BIG (%08X)\n", program_size_actual);
-			}
-
-			bootloader_end();
-		}
-
-		// everything is OK
-		else
-		{
-
-			if(config.bootloader_report){
-				pc.printf("* Backing up %8d bytes from MCU to ext flash\n", program_size_actual);
-			}
-
-			// bude načítat firmware z procesoru po 4 KiB stránkách
-			// a zapisovat je tak do externí paměti.
-			// Je to nejrychlejší, protože subsector má 4KiB.
-			uint8_t fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
-
-			uint32_t cnt = 0;
-			cnt = program_size_actual/SPIFLASH_SUBSECTOR_SIZE;
-			if(program_size_actual%SPIFLASH_SUBSECTOR_SIZE) cnt++;
-
-			for(i=0; i<cnt; i++){
-
-				for(j=0; j<SPIFLASH_SUBSECTOR_SIZE; j++){
-					fwbuffer[j] = *(uint8_t *)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE + j);
-				}
-
-				extmem->write_data(EXTPART_BACKUP, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
-
-				if(config.bootloader_report){
-					// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
-					// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
-					pc.printf("* Backed up %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
-				}
-
-				ledGrn = !ledGrn;
-			}
-
-			// tu se zapíše do externí flashky, jak velký je backup firmware
-			//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_SIZE, &program_size_actual, EXTMEM_SIZEOF_BACKUP_SIZE);
-
-			bin_backup.size = program_size_actual;
-			// todo: update dalsich polozek
-			extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
-
-			if(config.bootloader_report){
-				pc.printf("* Succesfully backed up %8d bytes\n", program_size_actual);
-			}
-
-		}
-	} // konec autobackup
+	// end of backup process
+	}
 
 	/*
 	 * FLASH PROCESS
@@ -542,7 +433,7 @@ int main() {
 	}
 
 	// erase MCU memory for future application
-	intmem->erase((uint32_t)APPLICATION_ADDRESS, (uint32_t)(APPLICATION_ADDRESS + program_size_new));
+	intmem->erase(INTPART_FIRMWARE, INTPART_FIRMWARE +  program_size_new);
 
 	if(config.bootloader_report){
 		pc.printf("* MCU erased\n");
@@ -575,7 +466,7 @@ int main() {
 
 		//intmem->write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
 
-		intmem->write_data((uint32_t)APPLICATION_ADDRESS, i*SPIFLASH_SUBSECTOR_SIZE, (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE, 0);
+		intmem->write_data((uint32_t)INTPART_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE, 0);
 
 		if(config.bootloader_report){
 			if(mode == BOOTLOADER_MODE_FLASH){
@@ -635,7 +526,7 @@ void bootloader_end(){
      * v normálním případě je tam číslo 0x20020000 (kdoví, jestli se na to můžeme spolehnout)
      */
 
-	uint32_t app_data = *(uint32_t *)(APPLICATION_ADDRESS);
+	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
     	pc.printf("* Main APP: \tMISSING\n");
     	command_mode();
@@ -664,7 +555,7 @@ void bootloader_end(){
     }
 
 	if(config.bootloader_report){
-		pc.printf("* Jump to 0x%08X\n", APPLICATION_ADDRESS);
+		pc.printf("* Jump to 0x%08X\n", INTPART_FIRMWARE);
 		pc.printf("***************************************************************\n");
 	}
 
@@ -707,11 +598,11 @@ void jump(void){
     uint32_t JumpAddress;
 
     // Jump to user application
-    JumpAddress = *(__IO uint32_t*) (APPLICATION_ADDRESS + 4);
+    JumpAddress = *(__IO uint32_t*) (INTPART_FIRMWARE + 4);
     JumpToApplication = (pFunction) JumpAddress;
 
     // Initialize user application's Stack Pointer
-    __set_MSP(*(__IO uint32_t*) APPLICATION_ADDRESS);
+    __set_MSP(*(__IO uint32_t*) INTPART_FIRMWARE);
 
     /*
      * pokud tu vypnu interrupty

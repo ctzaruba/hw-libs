@@ -34,7 +34,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	case COMPONENT_BOOTLOADER:
 		// erase bootloader section
 		BINARY_INFO("binary: erase intmem addr 0x%08X-0x%08X\n", (uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + bin_buffer.size));
-		rc = intmem->erase((uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + bin_buffer.size));
+		rc = intmem->erase(INTMEM_BEGIN, INTMEM_BEGIN + bin_buffer.size);
 		if(rc != INTMEM_OK){
 			BINARY_ERROR("binary: intmem erase error");
 			return ERROR_CODE_INTMEM_ERASE_ERROR;
@@ -87,7 +87,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		BINARY_TRACE("binary: writing page %03d/03d\n", i, cnt);
 		switch(component){
 		case COMPONENT_BOOTLOADER:
-			rc = intmem->write_data((uint32_t) ADDR_MCU_FLASH_START, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+			rc = intmem->write_data(INTMEM_BEGIN, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 			if(rc != INTMEM_OK){
 				BINARY_ERROR("binary: write error");
 				return ERROR_CODE_INTMEM_WRITE_ERROR;
@@ -137,8 +137,90 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 
 	return ERROR_CODE_OK;
 }
-#endif
+
+uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut &led_grn){
+
+#ifdef NOT_YET
+	// load config
+	struct_yoda_config config;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+
+	// load current firmware info
+	struct_binary bin_firmware;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
+
+	if(config.bootloader_report){
+		pc.printf("***************************************************************\n");
+		pc.printf("* BACKUP check before backup\n");
+		pc.printf("***************************************************************\n");
+	}
+
+	// MCU program size is not set -> assume to full MCU flash size
+	if((bin_firmware.size == 0x00000000)||(bin_firmware.size == 0xFFFFFFFF)){
+
+		if(config.bootloader_report){
+			pc.printf("* MCU program size not set (%d).\n", bin_firmware.size);
+			pc.printf("* Skipping backup.\n");
+		}
+	}
+
+	if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)<(uint32_t)(bin_firmware.size)) {
+		if(config.bootloader_report){
+			pc.printf("* MCU program size TOO BIG (%08X)\n", bin_firmware.size);
+		}
+
+		bootloader_end();
+	}
+
+
+
+	if(config.bootloader_report){
+		pc.printf("* Backing up %8d bytes from MCU to ext flash\n", bin_firmware.size);
+	}
+
+	// bude načítat firmware z procesoru po 4 KiB stránkách
+	// a zapisovat je tak do externí paměti.
+	// Je to nejrychlejší, protože subsector má 4KiB.
+	uint8_t fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
+
+	uint32_t cnt = 0;
+	cnt = bin_firmware.size/SPIFLASH_SUBSECTOR_SIZE;
+	if(bin_firmware.size%SPIFLASH_SUBSECTOR_SIZE) cnt++;
+
+	for(i=0; i<cnt; i++){
+
+		for(j=0; j<SPIFLASH_SUBSECTOR_SIZE; j++){
+			fwbuffer[j] = *(uint8_t *)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE + j);
+		}
+
+		extmem->write_data(EXTPART_BACKUP, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+
+		if(config.bootloader_report){
+			// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
+			// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
+			pc.printf("* Backed up %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
+		}
+
+		led_grn = !led_grn;
+	}
+
+	/*
+	 * MAKE FIRMWARE -> BACKUP
+	 */
+	struct_binary bin_backup;
+	memcpy(bin_backup, bin_firmware, sizeof(struct_binary));
+	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
+
+	if(config.bootloader_report){
+		pc.printf("* Succesfully backed up %8d bytes\n", program_size_actual);
+	}
+
+#endif NOT_YET
+
+}
 
 void binary_show(){
 }
 
+
+#endif

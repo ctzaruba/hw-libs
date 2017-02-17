@@ -228,7 +228,7 @@ uint32_t IntMem::calculate_page_index(uint32_t address)
 	INTMEM_TRACE("intmem: calculate_page_index begin\n");
 
 	uint32_t index = 0;
-	index = (address-FLASH_BEGIN_ADDRESS)/(ADDR_FLASH_DEVICE_PAGE_SIZE);
+	index = (address-INTMEM_BEGIN)/(ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 	INTMEM_TRACE("intmem: calculate_page_index end\n");
 
@@ -314,19 +314,19 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 	static FLASH_EraseInitTypeDef EraseInitStruct;
 
 	// Pokud zapisuju nula dat, vyskocim. Pokud zapisuju vic nez teoreticky limit, reknu uzivateli, ze to nie je mozno.
-	if((size == 0) || (size > (USER_FLASH_END_ADDRESS - FLASH_BEGIN_ADDRESS))){
+	if((size == 0) || (size > INTMEM_SIZEOF)){
 		INTMEM_ERROR("intmem: write_data error\n");
 		return INTMEM_OVERLAP;
 	}
 
 	// Pokud data pretecou pres FLASH, vykaslu se na to.
-	if ((address + offset + size) > (USER_FLASH_END_ADDRESS + 4)){
+	if ((address + offset + size) > INTMEM_SIZEOF){
 		INTMEM_ERROR("intmem: write_data error\n");
 		return INTMEM_OVERLAP;
 	}
 
 	// zacatek dat je jinde
-	if(address + offset < ADDR_MCU_FLASH_START){
+	if(address + offset < INTMEM_BEGIN){
 		INTMEM_ERROR("intmem: write_data error\n");
 		return INTMEM_OVERLAP;
 	}
@@ -375,7 +375,7 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 		// vypočítá počet celých stránek použitých k alokaci
 		pocet_stranek = calculate_page_index(address + offset + size) - calculate_page_index(address + offset);
 		// pokud data čouhají o nějaký kus přes celý násobek stránek, musí pracovat s celou další stránkou
-		if(((address + offset + size) - FLASH_BEGIN_ADDRESS) % FLASH_PAGE_SIZE) {
+		if(((address + offset + size) - INTMEM_BEGIN) % FLASH_PAGE_SIZE) {
 			pocet_stranek++;
 		}
 
