@@ -11,6 +11,7 @@
 #include "picojson.h"
 #include "error_codes.h"
 #include "memsize.h"
+#include "struct_binary.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

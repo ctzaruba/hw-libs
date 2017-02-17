@@ -41,14 +41,96 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 	/*****************************************************
 	 *
-	 *     TOPIC FIRMWARE
+	 *     TOPIC VERSION
 	 *
 	 *****************************************************/
-	} else if (subtopic_incomming.compare("firmware") == 0) {
+	} else if (subtopic_incomming.compare("version") == 0) {
+
 		char buffer[100];
+		string component;
+		struct_binary tmp_bin;
 
-		TOPIC_INFO_TRACE("info: homer is requesting firmware\n");
+		TOPIC_INFO_TRACE("info: homer is requesting component version\n");
 
+		// copy from JSON label to string
+		component.assign(json_data_incomming.get("component").get<string>());
+		// copy component to response JSON
+		json_object_outcomming["component"] = picojson::value(component.c_str());
+
+		// load corresponding component info from extmem
+		if(strcmp(component.c_str(), "firmware")==0){
+			TOPIC_INFO_INFO("info: version: component FIRMWARE\n");
+
+			// todo zahodit nasledujici a nacitat z intmem
+			tmp_bin.version_name	= BYZANCE_NAME;
+			tmp_bin.version_major	= BYZANCE_VERSION_MAJOR;
+			tmp_bin.version_minor	= BYZANCE_VERSION_MINOR;
+			tmp_bin.version_patch	= BYZANCE_VERSION_PATCH;
+
+			// build id is real
+			strcpy(tmp_bin.build_id, TOSTRING(__BUILD_ID__));
+
+		} else if(strcmp(component.c_str(), "bootloader")==0){
+			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
+
+			// todo zahodit nasledujici a nacitat z intmem
+			char bootloader_version[4];
+			char buffer[64];
+			IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
+
+			tmp_bin.version_name	= bootloader_version[0];
+			tmp_bin.version_major	= bootloader_version[1];
+			tmp_bin.version_minor	= bootloader_version[2];
+			tmp_bin.version_patch	= bootloader_version[3];
+
+			// fake build id with version
+			sprintf(buffer, "%c%u.%u.%u", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+			strcpy(tmp_bin.build_id, buffer);
+
+		} else if(strcmp(component.c_str(), "backup")==0){
+			TOPIC_INFO_INFO("info: version: component BACKUP\n");
+
+			// todo zahodit nasledujici a nacitat z intmem
+			tmp_bin.version_name	= 'V';
+			tmp_bin.version_major	= 0;
+			tmp_bin.version_minor	= 0;
+			tmp_bin.version_patch	= 0;
+
+			sprintf(tmp_bin.build_id, "UNKNOWN");
+
+		} else {
+			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");
+			return ERROR_CODE_UNKNOWN_LABEL;
+		}
+
+		// fake rest of the values
+		tmp_bin.crc = 0;
+		tmp_bin.size = 0;
+		tmp_bin.timestamp = 0;
+		strcpy(tmp_bin.name, "UNKNOWN");
+
+		sprintf(buffer, "%c%u.%u.%u", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+		json_object_outcomming["version"] = picojson::value(buffer);
+		TOPIC_INFO_INFO("info: version: version = %s\n", buffer);
+
+		json_object_outcomming["size"] = picojson::value((double)tmp_bin.size);
+		TOPIC_INFO_INFO("info: version: size = %d\n", tmp_bin.size);
+
+		json_object_outcomming["crc"] = picojson::value((double)tmp_bin.crc);
+		TOPIC_INFO_INFO("info: version: crc = 0x%08X\n", tmp_bin.crc);
+
+		json_object_outcomming["timestamp"] = picojson::value((double)tmp_bin.timestamp);
+		TOPIC_INFO_INFO("info: version: timestamp = %d\n", tmp_bin.timestamp);
+
+		json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
+		TOPIC_INFO_INFO("info: version: build_id = %s\n", tmp_bin.build_id);
+
+		json_object_outcomming["name"] = picojson::value(tmp_bin.name);
+		TOPIC_INFO_INFO("info: version: name = %s\n", tmp_bin.name);
+
+		/*
+		 * původní
+		 *
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
 		json_object_outcomming["version_core"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: firmware: version_core = %s\n", buffer);
@@ -71,9 +153,11 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		time_t unix_timestamp = mktime(&tmp_time);
 		json_object_outcomming["build_datetime"] = picojson::value((double)unix_timestamp);
 		TOPIC_INFO_INFO("info: firmware: build_datetime = %u\n", unix_timestamp);
+		*/
 
 		return ERROR_CODE_OK;
 
+#ifdef ZAHODIT
 	/*****************************************************
 	 *
 	 *     TOPIC BOOTLOADER
@@ -91,6 +175,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		TOPIC_INFO_INFO("info: bootloader: version = %s\n", buffer);
 
 		return ERROR_CODE_OK;
+#endif
 
 	/*****************************************************
 	 *
