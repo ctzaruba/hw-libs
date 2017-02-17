@@ -302,7 +302,6 @@ int main() {
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 		// reads out settings
-		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_FLASHFLAG, &flashFlag, EXTMEM_SIZEOF_FLASHFLAG);
 
 		if(config.bootloader_report){
 			pc.printf("* Flash flag: \t");
@@ -328,121 +327,30 @@ int main() {
 		}
 	}
 
-#ifdef UZ_NECHCI
 	/*
-	 * MCU FLASH
-	 */
-
-	struct_binary bin_firmware;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
-
-	struct_binary bin_backup;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
-
-	struct_binary bin_buffer;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
-
-	// reads out future program size from external flash
-	if(mode == BOOTLOADER_MODE_FLASH){
-		if(config.bootloader_report){
-			pc.printf("* FLASH binary info:\n");
-		}
-		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BUFFER_SIZE, &program_size_new, EXTMEM_SIZEOF_BUFFER_SIZE);
-		program_size_new=bin_buffer.size;
-	} else if(mode == BOOTLOADER_MODE_RESTORE){
-		if(config.bootloader_report){
-			pc.printf("* RESTORE binary info:\n");
-		}
-		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BACKUP_SIZE, &program_size_new, EXTMEM_SIZEOF_BACKUP_SIZE);
-		program_size_new=bin_backup.size;
-	}
-
-	if(config.bootloader_report){
-		pc.printf("* (hex) %08X (bytes)\n", program_size_new);
-		pc.printf("* (dec) %08d (bytes)\n", program_size_new);
-	}
-
-	// if requested program size is bigger than MCU size
-	// jump to application address defined in APPLICATION_ADDRESS
-	if(config.bootloader_report){
-		pc.printf("* Program size: \t");
-	}
-
-	// programSize is not set
-	if(program_size_new == 0x00000000)
-	{
-		if(config.bootloader_report){
-			pc.printf("ERROR\n");
-		}
-		bootloader_end();
-	}
-
-	// external memory is erased
-	else if(program_size_new == 0xFFFFFFFF)
-	{
-		if(config.bootloader_report){
-			pc.printf("ERROR\n");
-		}
-		bootloader_end();
-	}
-
-	// future program size must be equal od smaller than MCU application sector
-	else if(INTMEM_SIZEOF_FIRMWARE>=(uint32_t)(program_size_new))
-	{
-		if(config.bootloader_report){
-			pc.printf("OK\n");
-		}
-	}
-
-	// everything is OK
-	else
-	{
-		if(config.bootloader_report){
-			pc.printf("BIG\n");
-		}
-		bootloader_end();
-	}
-#endif
-
-	/*
-	 * BACKUP PROCESS
-	 */
-	if((config.autobackup)&&(mode==BOOTLOADER_MODE_FLASH)){
-		backup_firmware(extmem, intmem, pc, ledGrn);
-	}
-
-	/*
-	 * FLASH PROCESS
+	 * FLASH/BACKUP/RESTORE PROCESS
 	 */
 	if(mode==BOOTLOADER_MODE_FLASH){
+
+		// if autobackup is enabled, binary is backed before flash
+		if(config.autobackup){
+			backup_firmware(extmem, intmem, pc, ledGrn);
+		}
+
+		// flash process
 		flash_firmware(MODE_FLASH, extmem, intmem, pc, ledGrn);
-	} else if (mode==BOOTLOADER_MODE_RESTORE){
-		flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledGrn);
-	}
 
-	/*
-	 * FLAGS SETTING
-	 */
-
-	/*
-	// update program size
-	bin_firmware.size = program_size_new;
-	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
-
-	//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_FIRMWARE_SIZE, &program_size_new, EXTMEM_SIZEOF_FIRMWARE_SIZE);
-	if(config.bootloader_report){
-		pc.printf("* New MCU program size is %d bytes\n", program_size_new);
-	}
-	*/
-
-	if(mode==BOOTLOADER_MODE_FLASH){
 		config.flashflag = 0;
 
 		if(config.bootloader_report){
 			pc.printf("* Flash flag:\tERASED\n");
 			pc.printf("* Flashing \tDONE\n");
 		}
-	} else if(mode==BOOTLOADER_MODE_RESTORE){
+
+	} else if (mode==BOOTLOADER_MODE_RESTORE){
+		// restore process
+		flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledGrn);
+
 		if(config.bootloader_report){
 			pc.printf("* Restore \tDONE\n");
 		}
@@ -542,29 +450,6 @@ void jump(void){
 
     // Initialize user application's Stack Pointer
     __set_MSP(*(__IO uint32_t*) INTPART_FIRMWARE);
-
-    /*
-     * pokud tu vypnu interrupty
-     * nenabehne druha aplikace !!!
-     */
-
-    //__disable_irq();
-
-    /*
-	NVIC_DisableIRQ(RCC_IRQn);
-	NVIC_DisableIRQ(TIM1_BRK_TIM9_IRQn);
-	NVIC_DisableIRQ(TIM1_UP_TIM10_IRQn);
-	NVIC_DisableIRQ(TIM1_TRG_COM_TIM11_IRQn);
-	NVIC_DisableIRQ(TIM1_CC_IRQn);
-	NVIC_DisableIRQ(TIM2_IRQn);
-	NVIC_DisableIRQ(TIM3_IRQn);
-	NVIC_DisableIRQ(TIM4_IRQn);
-	NVIC_DisableIRQ(TIM5_IRQn);
-	NVIC_DisableIRQ(TIM6_DAC_IRQn);
-	NVIC_DisableIRQ(TIM7_IRQn);
-	*/
-
-
 
     JumpToApplication();
 }

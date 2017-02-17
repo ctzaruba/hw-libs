@@ -323,8 +323,8 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 		return INTMEM_DATA_BIG;
 	}
 
-	// data will overwlof intmem during write
-	if ((address + offset + size) > INTMEM_SIZEOF){
+	// data will overflow intmem during write
+	if ((address + offset + size) > INTMEM_BEGIN + INTMEM_SIZEOF){
 		INTMEM_ERROR("intmem: write_data error, data overflow flash\n");
 		return INTMEM_DATA_BIG;
 	}
