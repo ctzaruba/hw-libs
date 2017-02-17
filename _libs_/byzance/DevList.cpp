@@ -1547,7 +1547,7 @@ DevList_TypeDef DevList::print(void){
 		return DEVLIST_NOT_INIT;
 	}
 
-#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
 	char					*temp_full_id_ptr;
 	int16_t					temp_short_id;
 	ItfEnum_TypeDef 		temp_it;
@@ -1557,7 +1557,7 @@ DevList_TypeDef DevList::print(void){
 	unsigned char			activity;
 
 
-	DEVLIST_DEBUG("Device list length = %d\n", DevList::get_list_length());
+	DEVLIST_LOG("Device list length = %d\n", DevList::get_list_length());
 
 	for(uint8_t i = 0; i < DevList::get_list_length(); i++){
 		DevList::get_full_id_at_index(&temp_full_id_ptr, i);
@@ -1569,7 +1569,7 @@ DevList_TypeDef DevList::print(void){
 
 		print_state_list(temp_state, string_state);
 
-		DEVLIST_DEBUG("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X), act_cntr=%d\n",
+		DEVLIST_LOG("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X), act_cntr=%d\n",
 				i,
 				temp_short_id,
 				temp_full_id_ptr,
