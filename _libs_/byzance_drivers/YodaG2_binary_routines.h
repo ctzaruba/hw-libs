@@ -11,6 +11,7 @@
 #include "intmem_config.h"
 #include "extmem_config.h"
 #include "struct_binary.h"
+#include "struct_yoda_config.h"
 #include "typedef_component.h"
 #include "byzance_debug.h"
 #include "register_debug.h"
@@ -65,11 +66,16 @@
 	#define BINARY_TRACE(...);		{}
 #endif
 
+typedef enum{
+	MODE_FLASH		= 0x00, // flashuju z bufferu do MCU
+	MODE_RESTORE	= 0x01, // flashuju z backupu do MCU
+} FlashMode_t;
+
 uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *intmem);
-
 uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut &led_grn);
+uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial &pc, DigitalOut &led_grn);
 
-void show_binary();
+void 	show_binary_info(struct_binary *bin, const char* prefix, Serial &serial);
 
 #endif /* YODAG2_BINARY_ROUTINES_H */
 

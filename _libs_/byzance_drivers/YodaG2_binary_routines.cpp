@@ -18,6 +18,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	}
 
 	BINARY_TRACE("binary: show structure\n");
+
 	// todo: show binary structure
 
 	// todo: asi malloc a navratova hodnota z neho
@@ -39,9 +40,6 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 			BINARY_ERROR("binary: intmem erase error");
 			return ERROR_CODE_INTMEM_ERASE_ERROR;
 		}
-		break;
-	case COMPONENT_FIRMWARE:
-		// todo: dodelat firmware
 		break;
 	case COMPONENT_BACKUP:
 		// erase backup section
@@ -93,8 +91,6 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 				return ERROR_CODE_INTMEM_WRITE_ERROR;
 			}
 			break;
-		case COMPONENT_FIRMWARE:
-			break;
 		case COMPONENT_BACKUP:
 			rc = extmem->write_data(EXTPART_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 			if(rc != EXTMEM_OK){
@@ -118,9 +114,6 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	case COMPONENT_BOOTLOADER:
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_buffer, sizeof(struct_binary));
 		break;
-	case COMPONENT_FIRMWARE:
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_buffer, sizeof(struct_binary));
-		break;
 	case COMPONENT_BACKUP:
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_buffer, sizeof(struct_binary));
 		break;
@@ -140,47 +133,47 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 
 uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut &led_grn){
 
-#ifdef NOT_YET
-	// load config
-	struct_yoda_config config;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+	struct_yoda_config	config;
+	struct_binary 		bin_firmware;
+	uint32_t i = 0;
+	//uint32_t j = 0;
 
+	// load config
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
 	// load current firmware info
-	struct_binary bin_firmware;
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
 
 	if(config.bootloader_report){
 		pc.printf("***************************************************************\n");
-		pc.printf("* BACKUP check before backup\n");
+		pc.printf("* BACKUP process\n");
 		pc.printf("***************************************************************\n");
+	}
+
+	if(config.bootloader_report){
+		pc.printf("* Firmware to backup\n");
+		show_binary_info(&bin_firmware, "* ", pc);
 	}
 
 	// MCU program size is not set -> assume to full MCU flash size
 	if((bin_firmware.size == 0x00000000)||(bin_firmware.size == 0xFFFFFFFF)){
-
+		bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
 		if(config.bootloader_report){
-			pc.printf("* MCU program size not set (%d).\n", bin_firmware.size);
-			pc.printf("* Skipping backup.\n");
+			pc.printf("* Unknown firmware size, assumed to %d bytes\n", bin_firmware.size);
 		}
 	}
 
-	if((uint32_t)(USER_FLASH_END_ADDRESS - APPLICATION_ADDRESS)<(uint32_t)(bin_firmware.size)) {
+	// binary is bigger than FIRMWARE section -> assume to full MCU flash size
+	if(bin_firmware.size>INTMEM_SIZEOF_FIRMWARE) {
+		bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
 		if(config.bootloader_report){
-			pc.printf("* MCU program size TOO BIG (%08X)\n", bin_firmware.size);
+			pc.printf("* Invalid firmware size, assumed to %d bytes\n", bin_firmware.size);
 		}
-
-		bootloader_end();
 	}
-
-
 
 	if(config.bootloader_report){
-		pc.printf("* Backing up %8d bytes from MCU to ext flash\n", bin_firmware.size);
+		pc.printf("* Backing up %8d bytes from MCU to extmem\n", bin_firmware.size);
 	}
 
-	// bude načítat firmware z procesoru po 4 KiB stránkách
-	// a zapisovat je tak do externí paměti.
-	// Je to nejrychlejší, protože subsector má 4KiB.
 	uint8_t fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
 
 	uint32_t cnt = 0;
@@ -189,38 +182,195 @@ uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut 
 
 	for(i=0; i<cnt; i++){
 
+		/*
+		// copy page from intmem to fwbuffer
 		for(j=0; j<SPIFLASH_SUBSECTOR_SIZE; j++){
-			fwbuffer[j] = *(uint8_t *)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE + j);
+			fwbuffer[j] = *(uint8_t *)(INTPART_FIRMWARE + i*SPIFLASH_SUBSECTOR_SIZE + j);
 		}
-
-		extmem->write_data(EXTPART_BACKUP, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+		*/
+		// todo: na to mame peknou intmem funkci, zmenit
+		intmem->read_data(INTPART_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+		extmem->write_data(EXTPART_BACKUP, 	(uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 
 		if(config.bootloader_report){
-			// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
-			// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
-			pc.printf("* Backed up %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
+			pc.printf("* Backed up %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
 		}
 
 		led_grn = !led_grn;
 	}
 
 	/*
-	 * MAKE FIRMWARE -> BACKUP
+	 * save firmware info to backup section
 	 */
-	struct_binary bin_backup;
-	memcpy(bin_backup, bin_firmware, sizeof(struct_binary));
-	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
+	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_firmware, sizeof(struct_binary));
 
 	if(config.bootloader_report){
-		pc.printf("* Succesfully backed up %8d bytes\n", program_size_actual);
+		pc.printf("* Succesfully backed up %8d bytes\n", bin_firmware.size);
 	}
 
-#endif NOT_YET
+	return 0;
 
 }
 
-void binary_show(){
+uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial &pc, DigitalOut &led_grn){
+
+	struct_yoda_config	config;
+	struct_binary 		bin_firmware;
+	uint32_t 			i = 0;
+	uint32_t 			cnt = 0;
+	uint32_t 			rc = 0;
+
+	uint32_t j = 0;
+	uint32_t sum = 0;
+
+	// load config
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+
+	if(config.bootloader_report){
+		pc.printf("***************************************************************\n");
+		if(mode == MODE_FLASH){
+			pc.printf("* FLASH process start\n");
+		} else if (mode == MODE_RESTORE){
+			pc.printf("* RESTORE process start\n");
+		}
+		pc.printf("***************************************************************\n");
+	}
+
+	/*
+	 * LOAD FIRMWARE INFO
+	 */
+	if(mode == MODE_FLASH){
+		// load firmware info from BUFFER
+		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_firmware, sizeof(struct_binary));
+	} else if (mode == MODE_RESTORE){
+		// load firmware info from BACKUP
+		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_firmware, sizeof(struct_binary));
+	}
+
+	if(config.bootloader_report){
+		if(rc){
+			pc.printf("* Pending firmware load was UNSUCCESFULL\n");
+			return 1;
+		} else {
+			pc.printf("* Pending firmware\n");
+			show_binary_info(&bin_firmware, "* ", pc);
+		}
+	}
+
+	// MCU program size is not set -> assume to full MCU flash size
+	if((bin_firmware.size == 0x00000000)||(bin_firmware.size == 0xFFFFFFFF)){
+		bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
+		if(config.bootloader_report){
+			pc.printf("* Unknown firmware size, assumed to %d bytes\n", bin_firmware.size);
+		}
+	}
+
+	// binary is bigger than FIRMWARE section -> assume to full MCU flash size
+	if(bin_firmware.size>INTMEM_SIZEOF_FIRMWARE) {
+		bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
+		if(config.bootloader_report){
+			pc.printf("* Invalid firmware size, assumed to %d bytes\n", bin_firmware.size);
+		}
+	}
+
+	/*
+	 * MCU ERASING
+	 */
+	if(config.bootloader_report){
+		pc.printf("* MCU erasing, wait few seconds\n");
+	}
+
+	// erase MCU memory for future application
+	rc = intmem->erase(INTPART_FIRMWARE, INTPART_FIRMWARE + bin_firmware.size);
+
+	if(config.bootloader_report){
+		if(rc){
+			pc.printf("* MCU erase ERROR (%d)\n");
+			return 1;
+		} else {
+			pc.printf("* MCU erased succesfully\n");
+		}
+	}
+
+	/*
+	 * FIRMWARE COPY FROM EXT FLASH TO MCU
+	 */
+
+	if(config.bootloader_report){
+		if(mode==MODE_FLASH){
+			pc.printf("* Copying %8d bytes from external flash to MCU\n", bin_firmware.size);
+		} else if(mode==MODE_RESTORE){
+			pc.printf("* Restoring %8d bytes from external flash to MCU\n", bin_firmware.size);
+		}
+	}
+
+	uint8_t fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
+	cnt = bin_firmware.size/SPIFLASH_SUBSECTOR_SIZE;
+	if(bin_firmware.size%SPIFLASH_SUBSECTOR_SIZE) cnt++;
+
+	for(i=0; i<cnt; i++){
+
+		// read one page from external flash
+		if(mode==MODE_FLASH){
+			rc = extmem->read_data(EXTPART_BUFFER, i*SPIFLASH_SUBSECTOR_SIZE, fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+		} else if(mode==MODE_RESTORE){
+			rc = extmem->read_data(EXTPART_BACKUP, i*SPIFLASH_SUBSECTOR_SIZE, fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+		}
+
+		if(rc){
+			pc.printf("* extmem read error (%d)\n", rc);
+			return 1;
+		}
+
+		// write to intmem
+		rc = intmem->write_data(INTPART_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, fwbuffer, SPIFLASH_SUBSECTOR_SIZE, 0);
+		if(rc){
+			pc.printf("* intmem write error (%d)\n", rc);
+			return 1;
+		}
+
+		// todo smazat odsem
+		for(j=0; j<sizeof(fwbuffer); j++){
+			sum+=fwbuffer[j];
+		}
+		pc.printf("* sum=%d \n", sum);
+		sum = 0;
+		// posem smazat
+
+		if(config.bootloader_report){
+			if(mode == MODE_FLASH){
+				pc.printf("* Copied %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
+			} else  {
+				pc.printf("* Restored %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
+			}
+		}
+		led_grn = !led_grn;
+
+	}
+
+	/*
+	 * save firmware info to FIRMWARE section
+	 */
+	rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
+	if(config.bootloader_report){
+		if(rc){
+			pc.printf("* There was a problem at the end of flashing (%d)\n", rc);
+			return 1;
+		} else {
+			pc.printf("* Succesfully flashed %8d bytes\n", bin_firmware.size);
+		}
+	}
+
+	return 0;
 }
 
+void show_binary_info(struct_binary *bin, const char* prefix, Serial &serial){
+	serial.printf("%sver:\t%c%d.%d.%d\n", prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	serial.printf("%ssize:\t%u\n", prefix, bin->size);
+	serial.printf("%scrc:\t0x%08X\n", prefix, bin->crc);
+	serial.printf("%stime:\t%u\n", prefix, bin->timestamp);
+	serial.printf("%sb_id:\t%s\n", prefix, bin->build_id);
+	serial.printf("%sname:\t%s\n", prefix, bin->name);
+}
 
 #endif

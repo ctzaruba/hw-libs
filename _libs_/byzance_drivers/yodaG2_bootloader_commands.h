@@ -12,6 +12,7 @@
 #include "yodaG2_bootloader_version.h"
 #include "struct_binary.h"
 #include "struct_mqtt.h"
+#include "YodaG2_binary_routines.h"
 
 #include <string>
 using namespace std;
@@ -187,9 +188,6 @@ typedef enum
  ****************************************************************/
 
 boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd);
-
-void 		show_binary_info(struct_binary *bin, const char* prefix, Serial &serial);
-
 void		show_mqtt_connection(struct_mqtt *mqtt, const char* prefix, Serial &serial);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */

@@ -328,6 +328,7 @@ int main() {
 		}
 	}
 
+#ifdef UZ_NECHCI
 	/*
 	 * MCU FLASH
 	 */
@@ -401,92 +402,29 @@ int main() {
 		}
 		bootloader_end();
 	}
+#endif
 
 	/*
 	 * BACKUP PROCESS
 	 */
 	if((config.autobackup)&&(mode==BOOTLOADER_MODE_FLASH)){
-
-		pc.printf("backup process\n");
-
-	// end of backup process
+		backup_firmware(extmem, intmem, pc, ledGrn);
 	}
 
 	/*
 	 * FLASH PROCESS
 	 */
-	if(config.bootloader_report){
-		pc.printf("***************************************************************\n");
-		if(mode == BOOTLOADER_MODE_FLASH){
-			pc.printf("* FLASH process start\n");
-		} else if (mode == BOOTLOADER_MODE_RESTORE){
-			pc.printf("* RESTORE process start\n");
-		}
-		pc.printf("***************************************************************\n");
-	}
-
-	/*
-	 * MCU ERASING
-	 */
-	if(config.bootloader_report){
-		pc.printf("* MCU erasing\n");
-	}
-
-	// erase MCU memory for future application
-	intmem->erase(INTPART_FIRMWARE, INTPART_FIRMWARE +  program_size_new);
-
-	if(config.bootloader_report){
-		pc.printf("* MCU erased\n");
-	}
-
-	/*
-	 * FIRMWARE COPY FROM EXT FLASH TO MCU
-	 */
-
-	if(config.bootloader_report){
-		if(mode==BOOTLOADER_MODE_FLASH){
-			pc.printf("* Copying %8d bytes from external flash to MCU\n", program_size_new);
-		} else if(mode==BOOTLOADER_MODE_RESTORE){
-			pc.printf("* Restoring %8d bytes from external flash to MCU\n", program_size_new);
-		}
-	}
-
-	uint32_t cnt = 0;
-	cnt = program_size_new/SPIFLASH_SUBSECTOR_SIZE;
-	if(program_size_new%SPIFLASH_SUBSECTOR_SIZE) cnt++;
-
-	for(i=0; i<cnt; i++){
-
-		// reads out one page from external flash
-		if(mode==BOOTLOADER_MODE_FLASH){
-			extmem->read_data(EXTPART_BUFFER, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
-		} else {
-			extmem->read_data(EXTPART_BACKUP, i*SPIFLASH_SUBSECTOR_SIZE, ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
-		}
-
-		//intmem->write((uint32_t)(APPLICATION_ADDRESS + i*SPIFLASH_SUBSECTOR_SIZE), (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE);
-
-		intmem->write_data((uint32_t)INTPART_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, (uint8_t*)ext_memory_buffer, SPIFLASH_SUBSECTOR_SIZE, 0);
-
-		if(config.bootloader_report){
-			if(mode == BOOTLOADER_MODE_FLASH){
-				// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
-				// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
-				pc.printf("* Copied %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
-			} else  {
-				// po 0. průchodu je zapsáno SPIFLASH_SUBSECTOR_SIZE,
-				// proto se jeden SPIFLASH_SUBSECTOR_SIZE přičítá do zobrazení
-				pc.printf("* Restored %8d KiB\n", i*SPIFLASH_SUBSECTOR_SIZE + SPIFLASH_SUBSECTOR_SIZE);
-			}
-		}
-		ledGrn = !ledGrn;
-
+	if(mode==BOOTLOADER_MODE_FLASH){
+		flash_firmware(MODE_FLASH, extmem, intmem, pc, ledGrn);
+	} else if (mode==BOOTLOADER_MODE_RESTORE){
+		flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledGrn);
 	}
 
 	/*
 	 * FLAGS SETTING
 	 */
 
+	/*
 	// update program size
 	bin_firmware.size = program_size_new;
 	extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
@@ -495,6 +433,7 @@ int main() {
 	if(config.bootloader_report){
 		pc.printf("* New MCU program size is %d bytes\n", program_size_new);
 	}
+	*/
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 		config.flashflag = 0;

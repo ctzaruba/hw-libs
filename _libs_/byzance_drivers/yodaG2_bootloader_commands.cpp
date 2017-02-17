@@ -1119,15 +1119,6 @@ boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
   
 }
 
-void show_binary_info(struct_binary *bin, const char* prefix, Serial &serial){
-	serial.printf("%sver:\t%c%d.%d.%d\n", prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
-	serial.printf("%ssize:\t%u\n", prefix, bin->size);
-	serial.printf("%scrc:\t0x%08X\n", prefix, bin->crc);
-	serial.printf("%stime:\t%u\n", prefix, bin->timestamp);
-	serial.printf("%sb_id:\t%s\n", prefix, bin->build_id);
-	serial.printf("%sname:\t%s\n", prefix, bin->name);
-}
-
 void show_mqtt_connection(struct_mqtt *mqtt, const char* prefix, Serial &serial){
 	serial.printf("%s=host:\t%s\n", prefix, mqtt->hostname);
 	serial.printf("%s=port:\t%d\n", prefix, mqtt->port);

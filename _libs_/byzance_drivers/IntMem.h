@@ -73,11 +73,13 @@
 #endif
 
 typedef enum : unsigned char {
-	INTMEM_OK				= 0x00, // vše ok
-	INTMEM_LOCKED			= 0x01, // pamet je hardwarove zamkla
-	INTMEM_ERASE_ERROR		= 0x02, // nepodarilo se mazani
-	INTMEM_WRITE_ERROR		= 0x03,
-	INTMEM_OVERLAP			= 0x04,	// zapisuju, kam nemam
+	INTMEM_OK				= 0x00, // ok
+	INTMEM_LOCKED			= 0x01, // memory is locked
+	INTMEM_ERASE_ERROR		= 0x02, // unsuccesfull erase
+	INTMEM_WRITE_ERROR		= 0x03, // unsuccesfull write
+	INTMEM_READ_ERROR		= 0x04, // unsuccesfull read
+	INTMEM_BAD_ADDR			= 0x05,	// bad address to read or write
+	INTMEM_DATA_BIG			= 0x06, // data are to big for write into given address
 	INTMEM_ERROR			= 0xFF
 } IntMem_t;
 

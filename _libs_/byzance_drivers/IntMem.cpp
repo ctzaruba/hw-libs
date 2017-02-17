@@ -309,26 +309,30 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 
 	INTMEM_TRACE("intmem: write_data begin\n");
 
-	// ByzanceLogger::log("IntMem::write_data address=0x%08X, offset=0x%08X, size=%d\n", address, offset, size);
-
 	static FLASH_EraseInitTypeDef EraseInitStruct;
 
-	// Pokud zapisuju nula dat, vyskocim. Pokud zapisuju vic nez teoreticky limit, reknu uzivateli, ze to nie je mozno.
-	if((size == 0) || (size > INTMEM_SIZEOF)){
-		INTMEM_ERROR("intmem: write_data error\n");
-		return INTMEM_OVERLAP;
+	// zero size is invalid
+	if(size == 0){
+		INTMEM_ERROR("intmem: write_data error, size is 0\n");
+		return INTMEM_BAD_ADDR;
 	}
 
-	// Pokud data pretecou pres FLASH, vykaslu se na to.
+	// data are bigger than intmem
+	if (size > INTMEM_SIZEOF){
+		INTMEM_ERROR("intmem: write_data error, data are big\n");
+		return INTMEM_DATA_BIG;
+	}
+
+	// data will overwlof intmem during write
 	if ((address + offset + size) > INTMEM_SIZEOF){
-		INTMEM_ERROR("intmem: write_data error\n");
-		return INTMEM_OVERLAP;
+		INTMEM_ERROR("intmem: write_data error, data overflow flash\n");
+		return INTMEM_DATA_BIG;
 	}
 
 	// zacatek dat je jinde
 	if(address + offset < INTMEM_BEGIN){
-		INTMEM_ERROR("intmem: write_data error\n");
-		return INTMEM_OVERLAP;
+		INTMEM_ERROR("intmem: write_data error, data begin is invalid\n");
+		return INTMEM_BAD_ADDR;
 	}
 
 	// odemče FLASH
