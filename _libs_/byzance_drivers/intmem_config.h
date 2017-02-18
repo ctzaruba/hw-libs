@@ -1,6 +1,8 @@
 #ifndef INTMEM_CONFIG_H
 #define INTMEM_CONFIG_H
 
+#include "mbed.h"
+
 #define INTMEM_BEGIN              	(uint32_t)0x08000000 //   0 MiB
 
 /*

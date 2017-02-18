@@ -3,6 +3,7 @@
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 
+#include "mbed.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
