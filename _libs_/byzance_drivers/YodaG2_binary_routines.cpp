@@ -133,7 +133,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 
 uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut &led_grn){
 
-	struct_yoda_config	config;
+	struct_config_yoda	config;
 	struct_binary 		bin_firmware;
 	uint32_t			i = 0;
 	uint32_t 			cnt = 0;
@@ -142,7 +142,7 @@ uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut 
 	/*
 	 * LOAD CONFIG
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 	if(config.bootloader_report){
 		pc.printf("***************************************************************\n");
@@ -241,7 +241,7 @@ uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut 
 
 uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial &pc, DigitalOut &led_grn){
 
-	struct_yoda_config	config;
+	struct_config_yoda	config;
 	struct_binary 		bin_firmware;
 	uint32_t 			i = 0;
 	uint32_t 			cnt = 0;
@@ -250,7 +250,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial
 	/*
 	 * LOAD CONFIG
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 	if(config.bootloader_report){
 		pc.printf("***************************************************************\n");

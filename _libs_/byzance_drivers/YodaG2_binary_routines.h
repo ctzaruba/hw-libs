@@ -11,7 +11,7 @@
 #include "intmem_config.h"
 #include "extmem_config.h"
 #include "struct_binary.h"
-#include "struct_yoda_config.h"
+#include "struct_config_yoda.h"
 #include "typedef_component.h"
 #include "byzance_debug.h"
 #include "register_debug.h"

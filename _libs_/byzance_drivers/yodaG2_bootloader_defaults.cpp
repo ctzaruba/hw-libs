@@ -11,7 +11,7 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 	struct_mqtt				mqtt;
 	struct_wifi_credentials	cred;
 	struct_wifi_module		wifi;
-	struct_yoda_config		conf;
+	struct_config_yoda		conf;
 
 	/*
 	 * CLEAR BINARIES INFO
@@ -88,11 +88,11 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 	/*
 	 * CLEAR CONFIGURATION structure
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &conf, sizeof(struct_yoda_config));
-	if(struct_is_empty(&conf, sizeof(struct_yoda_config))){
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &conf, sizeof(struct_config_yoda));
+	if(struct_is_empty(&conf, sizeof(struct_config_yoda))){
 		serial.printf("%sCONFIG yoda is unknown\n", prefix);
 		defaults_struct_config_yoda(&conf);
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &conf, sizeof(struct_yoda_config));
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &conf, sizeof(struct_config_yoda));
 		if(rc){
 			serial.printf("%sCONFIG yoda set to default\n", prefix);
 		}

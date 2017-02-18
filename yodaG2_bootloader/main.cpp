@@ -11,7 +11,7 @@
 #include "yodaG2_bootloader_version.h"
 #include "Watchdog.h"
 #include "struct_binary.h"
-#include "struct_yoda_config.h"
+#include "struct_config_yoda.h"
 
 #include "YodaG2_binary_routines.h"
 
@@ -48,7 +48,7 @@ uint32_t numOfProgramPages = 0;
 uint32_t program_size_new = 0;
 uint32_t program_size_actual = 0;
 
-struct_yoda_config config;
+struct_config_yoda config;
 
 // read and write buffer from external flash
 char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
@@ -159,7 +159,7 @@ int main() {
 	/*
 	 * READ CONFIGURATION
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 	/*
 	 * BOOTLOADER START
@@ -396,7 +396,7 @@ void bootloader_end(){
 
     // todo: tady bude funkce, která porovná aktuální uloženou strukturu
     // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené
-    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
     if(config.bootloader_report){
     	pc.printf("* Config saved\n");
     }

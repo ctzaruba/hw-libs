@@ -10,7 +10,7 @@
 #include "yodaG2_bootloader_version.h"
 #include "struct_binary.h"
 #include "struct_mqtt.h"
-#include "struct_yoda_config.h"
+#include "struct_config_yoda.h"
 #include "struct_wifi_credentials.h"
 #include "struct_wifi_module.h"
 #include "struct_defaults.h"

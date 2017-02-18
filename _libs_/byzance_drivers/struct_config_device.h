@@ -1,9 +1,9 @@
-#ifndef STRUCT_DEVICE_CONFIG_H
-#define STRUCT_DEVICE_CONFIG_H
+#ifndef STRUCT_CONFIG_DEVICE_H
+#define STRUCT_CONFIG_DEVICE_H
  
 #include "mbed.h"
 
-struct struct_device_config {  
+struct struct_config_device {  
   uint32_t  flashflag;          
   uint32_t  bootloader_report;
   uint32_t  configured;
@@ -11,4 +11,4 @@ struct struct_device_config {
   char      alias[64];  
 };
 
-#endif /* STRUCT_DEVICE_CONFIG_H */ 
+#endif /* STRUCT_CONFIG_DEVICE_H */ 

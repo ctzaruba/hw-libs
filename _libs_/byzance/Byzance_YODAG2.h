@@ -21,7 +21,7 @@
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
-#include "struct_yoda_config.h"
+#include "struct_config_yoda.h"
 #include "struct_wifi_module.h"
 #include "struct_binary.h"
 

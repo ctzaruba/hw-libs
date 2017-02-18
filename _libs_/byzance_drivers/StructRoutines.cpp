@@ -40,7 +40,7 @@ void defaults_struct_mqtt(struct_mqtt *mqtt){
 	strcpy(mqtt->password, DEFAULTS_MQTT_PASSWORD);
 }
 
-void defaults_struct_config_yoda(struct_yoda_config *conf){
+void defaults_struct_config_yoda(struct_config_yoda *conf){
 	conf->flashflag 			= DEFAULTS_CONF_FLASHFLAG;
 	conf->autobackup			= DEFAULTS_CONF_AUTOBACKUP;
 	conf->mqtt_debug			= DEFAULTS_CONF_MQTT_DEBUG;
@@ -52,7 +52,7 @@ void defaults_struct_config_yoda(struct_yoda_config *conf){
 	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
 }
 
-void defaults_struct_config_device(struct_device_config *conf){
+void defaults_struct_config_device(struct_config_device *conf){
 	conf->flashflag 			= DEFAULTS_CONF_FLASHFLAG;
 	conf->bootloader_report		= DEFAULTS_CONF_BOOTLOADER_REPORT;
 	conf->configured			= DEFAULTS_CONF_CONFIGURED;
