@@ -3,7 +3,10 @@
 #ifndef DEVICEG2_BINARY_ROUTINES_H
 #define DEVICEG2_BINARY_ROUTINES_H
 
-#include "mbed.h"
+#include <stdint.h>
+#include "IntMem.h"
+#include "struct_config_device.h"
+#include "struct_binary.h"
 
 #ifndef BINARY_DEBUGGING_LEVEL
 #define BINARY_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -55,6 +58,8 @@
 	#define BINARY_TRACE(...);		{}
 #endif
 
+uint32_t update_device_bootloader(IntMem *intmem);
+uint32_t swap_device_firmware(IntMem *intmem);
 
 #endif /* YODAG2_BINARY_ROUTINES_H */
 

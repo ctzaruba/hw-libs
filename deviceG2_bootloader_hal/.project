@@ -27,6 +27,11 @@
 	</natures>
 	<linkedResources>
 		<link>
+			<name>Src/DeviceG2_binary_routines.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/_libs_/byzance_drivers/DeviceG2_binary_routines.cpp</locationURI>
+		</link>
+		<link>
 			<name>Src/IntMem.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/_libs_/byzance_drivers/IntMem.cpp</locationURI>
