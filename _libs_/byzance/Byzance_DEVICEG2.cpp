@@ -290,15 +290,6 @@ void Byzance::_process_update(uint8_t binary_type, uint32_t size){
 		return;
 	}
 
-	// Zapisu si informace o tom, co za typ firmware to je.
-	tmp = (int32_t) binary_type;
-	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
-	if(pom != HAL_OK){
-		BYZANCE_DEVICE_ERROR("write_data A error = %d)\n", pom);
-		return;
-	}
-	Thread::yield();
-
 	// Zapisu si informace o velikosti firmware
 	tmp = size;
 	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);

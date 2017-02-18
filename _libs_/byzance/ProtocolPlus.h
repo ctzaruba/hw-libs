@@ -2235,13 +2235,7 @@ void plus_enum_process(EnumerationStructTypeDef * incomming_data){
 
 		char pom;
 		int32_t tmp = 0;
-
-
-		// Do flashky si zapisu nulove hodnoty. Budu tak vedet, ze obsah flashky muze byt nekompletni.
-		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
-		if(pom != HAL_OK){
-			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] FLASH A error = %d.\n", print_itf(), pom);
-		}
+    
 		// Zapisu si informace o velikosti firmware
 		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
 		if(pom != HAL_OK){
