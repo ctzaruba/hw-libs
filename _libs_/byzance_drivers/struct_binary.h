@@ -1,8 +1,7 @@
 #ifndef STRUCT_BINARY_H
 #define STRUCT_BINARY_H
- 
-#include "mbed.h"
 
+#include <stdint.h>
 //sizeof(struct_binary) ==  16+64+64 = 144
 
 struct struct_binary {

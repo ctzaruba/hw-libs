@@ -1,7 +1,7 @@
 #ifndef STRUCT_CONFIG_DEVICE_H
 #define STRUCT_CONFIG_DEVICE_H
- 
-#include "mbed.h"
+
+#include <stdint.h>
 
 struct struct_config_device {  
   uint32_t  flashflag;          
