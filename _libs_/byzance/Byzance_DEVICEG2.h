@@ -139,10 +139,10 @@ protected:
     static void _callback_overflow(uint8_t type);
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_connection_change(int16_t value);
-    static void _callback_binary_transfered(uint8_t value, uint32_t size);
+    static void _callback_binary_transfered(uint8_t value);
 
 
-    static void _process_update(uint8_t binary_type, uint32_t size);
+    static void _process_update(uint8_t binary_type);
 
     static Callback<void(bool)> _connection_change_callback;
 
