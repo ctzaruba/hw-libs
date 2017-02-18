@@ -71,21 +71,10 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 			strcpy(tmp_bin.build_id, TOSTRING(__BUILD_ID__));
 
 		} else if(strcmp(component.c_str(), "bootloader")==0){
+
 			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
 
-			// todo zahodit nasledujici a nacitat z intmem
-			char bootloader_version[4];
-			char buffer[64];
-			IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
-
-			tmp_bin.version_name	= bootloader_version[0];
-			tmp_bin.version_major	= bootloader_version[1];
-			tmp_bin.version_minor	= bootloader_version[2];
-			tmp_bin.version_patch	= bootloader_version[3];
-
-			// fake build id with version
-			sprintf(buffer, "%c%u.%u.%u", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-			strcpy(tmp_bin.build_id, buffer);
+			_intmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 
 		} else if(strcmp(component.c_str(), "backup")==0){
 			TOPIC_INFO_INFO("info: version: component BACKUP\n");

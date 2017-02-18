@@ -73,7 +73,7 @@ Offset a velikost (v bytech) flashFlagu v interní paměti
 #define INTMEM_SIZEOF_FLASHFLAG     (uint32_t)4
    
 // compatibility
-#define BULLSHIT
+//#define BULLSHIT
 #ifdef BULLSHIT   
 /*
 Offset a velikost proměnné (v bytech) normálního firmware
