@@ -3,7 +3,6 @@
 
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 
-#include "mbed.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +10,7 @@
 #include "intmem_config.h"
 
 #if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+	#include "mbed.h"
 	#include "byzance_debug.h"
 	#include "ByzanceLogger.h"
 #endif

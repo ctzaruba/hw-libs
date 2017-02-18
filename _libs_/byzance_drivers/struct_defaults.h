@@ -1,5 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2)
-
 #ifndef DEFAULTS_H
 #define DEFAULTS_H
 
@@ -49,6 +47,4 @@
 #define DEFAULTS_BIN_TIMESTAMP				0
 #define DEFAULTS_BIN_BUILD_ID				"DEFAULT"
 #define DEFAULTS_BIN_NAME					"DEFAULT"
-#endif
-
 #endif

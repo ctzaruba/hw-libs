@@ -13,7 +13,8 @@
 #include "struct_yoda_config.h"
 #include "struct_wifi_credentials.h"
 #include "struct_wifi_module.h"
-#include "defaults.h"
+#include "struct_defaults.h"
+#include "StructRoutines.h"
 
 typedef enum : unsigned char {
 	DEFAULTS_OK				= 0x00, // vše ok
@@ -22,12 +23,6 @@ typedef enum : unsigned char {
 } Defaults_t;
 
 void set_defaults(ExtMem *extmem, char* prefix, Serial &serial);
-
-Defaults_t clear_binary_info(ExtMem *extmem, uint32_t address);
-Defaults_t clear_mqtt_info(ExtMem *extmem, uint32_t address);
-Defaults_t clear_config(ExtMem *extmem, uint32_t address);
-Defaults_t clear_wifi_info(ExtMem *extmem, uint32_t address);
-Defaults_t clear_wifi_credentials(ExtMem *extmem, uint32_t address);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 

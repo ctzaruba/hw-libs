@@ -1,0 +1,78 @@
+#include "StructRoutines.h"
+
+bool struct_is_empty(void *data, uint32_t size){
+
+	uint32_t i = 0;
+	uint32_t x = 0;
+
+	// how many bytes from struct are 0xFF
+	for(i=0; i<size; i++){
+		// increments x everytime byte of structure equals 0xFF (clean FLASH) or 0x00 (clean RAM)
+		if((((uint8_t*)data)[i] == 0xFF) || (((uint8_t*)data)[i] == 0x00)){
+			x++;
+		}
+	}
+
+	if(x==size){
+		return 1;
+	}
+
+	return 0;
+}
+
+
+void defaults_struct_bin(struct_binary *bin){
+	bin->version_name	= DEFAULTS_BIN_VERSION_NAME;
+	bin->version_major	= DEFAULTS_BIN_VERSION_MAJOR;
+	bin->version_minor	= DEFAULTS_BIN_VERSION_MINOR;
+	bin->version_patch	= DEFAULTS_BIN_VERSION_PATCH;
+	bin->size			= DEFAULTS_BIN_SIZE;
+	bin->crc			= DEFAULTS_BIN_CRC;
+	bin->timestamp		= DEFAULTS_BIN_TIMESTAMP;
+	strcpy(bin->build_id, DEFAULTS_BIN_BUILD_ID);
+	strcpy(bin->name, 	  DEFAULTS_BIN_NAME);
+}
+
+void defaults_struct_mqtt(struct_mqtt *mqtt){
+	strcpy(mqtt->hostname, DEFAULTS_MQTT_HOSTNAME);
+	mqtt->port			 = DEFAULTS_MQTT_PORT;
+	strcpy(mqtt->username, DEFAULTS_MQTT_USERNAME);
+	strcpy(mqtt->password, DEFAULTS_MQTT_PASSWORD);
+}
+
+void defaults_struct_config_yoda(struct_yoda_config *conf){
+	conf->flashflag 			= DEFAULTS_CONF_FLASHFLAG;
+	conf->autobackup			= DEFAULTS_CONF_AUTOBACKUP;
+	conf->mqtt_debug			= DEFAULTS_CONF_MQTT_DEBUG;
+	conf->mqtt_debug_level		= DEFAULTS_CONF_MQTT_DEBUG_LEVEL;
+	conf->bootloader_report		= DEFAULTS_CONF_BOOTLOADER_REPORT;
+	conf->netsource				= DEFAULTS_CONF_NETSOURCE;
+	conf->configured			= DEFAULTS_CONF_CONFIGURED;
+	conf->launched				= DEFAULTS_CONF_LAUNCHED;
+	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
+}
+
+void defaults_struct_config_device(struct_device_config *conf){
+	conf->flashflag 			= DEFAULTS_CONF_FLASHFLAG;
+	conf->bootloader_report		= DEFAULTS_CONF_BOOTLOADER_REPORT;
+	conf->configured			= DEFAULTS_CONF_CONFIGURED;
+	conf->launched				= DEFAULTS_CONF_LAUNCHED;
+	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
+}
+
+void defaults_struct_wifi_module(struct_wifi_module *wifi){
+	wifi->firmware_name		= DEFAULTS_WIFI_VERSION_NAME;
+	wifi->firmware_major 	= DEFAULTS_WIFI_VERSION_MAJOR;
+	wifi->firmware_minor 	= DEFAULTS_WIFI_VERSION_MINOR;
+	wifi->firmware_patch 	= DEFAULTS_WIFI_VERSION_PATCH;
+	strcpy(wifi->mac, 		  DEFAULTS_WIFI_MAC);
+	wifi->espid				= DEFAULTS_WIFI_ESPID;
+	wifi->flashid			= DEFAULTS_WIFI_FLASHID;
+	wifi->flashsize			= DEFAULTS_WIFI_FLASHSIZE;
+	wifi->flashspeed		= DEFAULTS_WIFI_FLASHSPEED;
+}
+
+void defaults_struct_wifi_credentials(struct_wifi_credentials *wifi){
+	strcpy(wifi->ssid, DEFAULTS_WIFI_CRED_SSID);
+	strcpy(wifi->pass, DEFAULTS_WIFI_CRED_PASSWORD);
+}

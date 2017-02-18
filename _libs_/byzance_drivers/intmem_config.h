@@ -1,7 +1,9 @@
 #ifndef INTMEM_CONFIG_H
 #define INTMEM_CONFIG_H
 
-#include "mbed.h"
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+	#include "mbed.h"
+#endif
 
 #define INTMEM_BEGIN              	(uint32_t)0x08000000 //   0 MiB
 
@@ -70,6 +72,8 @@ Offset a velikost (v bytech) flashFlagu v interní paměti
 #define INTMEM_OFFSET_FLASHFLAG     (uint32_t)0
 #define INTMEM_SIZEOF_FLASHFLAG     (uint32_t)4
    
+// compatibility
+#define BULLSHIT
 #ifdef BULLSHIT   
 /*
 Offset a velikost proměnné (v bytech) normálního firmware
