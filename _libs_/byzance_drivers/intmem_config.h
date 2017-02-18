@@ -35,6 +35,32 @@ typedef enum
 #error "Target not defined in intmem_config.h"
 #endif
 } Intpart_t;
+
+/***************************************************************
+ ***************************************************************
+ * 						CONFIGURATION
+ ***************************************************************
+ **************************************************************/
+
+#define INTMEM_OFFSET_STRUCT_CONFIGURATION		(uint32_t)0
+
+/***************************************************************
+ ***************************************************************
+ * 						BINARIES
+ ***************************************************************
+ **************************************************************/
+
+#define INTMEM_OFFSET_STRUCT_BOOTLOADER			(uint32_t)1024
+
+// 48 bytes reserved for future use
+
+#define INTMEM_OFFSET_STRUCT_FIRMWARE			(uint32_t)1280
+
+// 48 bytes reserved for future use
+
+#define INTMEM_OFFSET_STRUCT_BACKUP				(uint32_t)1536
+
+// 48 bytes reserved for future use
  
 /*
 Offset a velikost (v bytech) flashFlagu v interní paměti
@@ -42,6 +68,7 @@ Offset a velikost (v bytech) flashFlagu v interní paměti
 #define INTMEM_OFFSET_FLASHFLAG     (uint32_t)0
 #define INTMEM_SIZEOF_FLASHFLAG     (uint32_t)4
    
+#ifdef BULLSHIT   
 /*
 Offset a velikost proměnné (v bytech) normálního firmware
 */ 
@@ -115,5 +142,6 @@ Offset a velikost (v bytech) build ID identifikatoru bootloaderu
 // build ID je max. 64 bitove pole ASCII znaku ukoncene znakem /0
 #define INTMEM_OFFSET_BOOTLOADER_BUILD_ID		(uint32_t)128
 #define INTMEM_SIZEOF_BOOTLOADER_BUILD_ID		(uint32_t)64
+#endif
 
 #endif
