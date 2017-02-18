@@ -15,6 +15,8 @@
 #include "ByzanceSpi.h"
 #include "byzance_debug.h"
 
+#include "DeviceG2_binary_routines.h"
+
 /*
  * vypíše příchozí nebo odchozí json do konzole
  *
