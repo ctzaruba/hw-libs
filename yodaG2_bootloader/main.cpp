@@ -17,13 +17,6 @@
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
-/*
-// adresa, kde bude začínat samotný program
-#ifndef APPLICATION_ADDRESS
-#define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
-#endif
-*/
-
 typedef enum
 {
 	BOOTLOADER_MODE_UNKNOWN		= 0x00,
@@ -44,17 +37,7 @@ void jump(void);
 void bootloader_end();
 void command_mode();
 
-uint32_t numOfProgramPages = 0;
-uint32_t program_size_new = 0;
-uint32_t program_size_actual = 0;
-
 struct_config_yoda config;
-
-// read and write buffer from external flash
-char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
-
-uint32_t i = 0;
-uint32_t j = 0;
 
 /*
  * CONSTRUCTORS
@@ -71,9 +54,6 @@ DigitalIn usrBtn(USER_BUTTON);
 ExtMem *extmem;
 IntMem *intmem;
 
-uint32_t tmp = 0;
-uint32_t tmp32 = 0;
-
 BootloaderMode_TypeDef mode;
 
 string serialCmd;
@@ -83,11 +63,8 @@ volatile char incommingData = 0;
  * serial RX interrupt callback
  */
 void received_char() {
-
 	static char c = 0;
-
 	c = pc.getc();
-
 	if(c=='\n'){
 		incommingData = 1;
 	} else if(c=='\r') {
