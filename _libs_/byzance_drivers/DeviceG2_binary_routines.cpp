@@ -1,24 +1,31 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2) 
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "DeviceG2_binary_routines.h"
 
+// HAL bootloader compatibility
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#ifdef __cplusplus
+ extern "C" {
+#endif
+#endif
+
 uint32_t update_device_bootloader(IntMem *intmem){
+	return 0;
 }
 
 uint32_t swap_device_firmware(IntMem *intmem){
 
-#ifdef ZATIM_NECHCU
-/*
+#ifdef ZATIM_NE
+	/*
 	 * MCU FLASH
 	 */
 
-	// reads out future program size from external flash
-	if(mode == BOOTLOADER_MODE_FLASH){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* New firmware size:\n");
-		#endif
-		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
-	}
+	#ifdef DEBUG_ENABLED
+	pc_printf("* New firmware size:\n");
+	#endif
+
+	struct_binary backup;
+	intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &backup, sizeof(struct_binary));
 
 	#ifdef DEBUG_ENABLED
 	pc_printf("* (hex) %08X (bytes)\n", program_size_new);
@@ -168,6 +175,15 @@ uint32_t swap_device_firmware(IntMem *intmem){
   
 #endif
 
+	return 0;
+
 }
 
+// HAL bootloader compatibility
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#ifdef __cplusplus
+}
 #endif
+#endif
+
+#endif /* defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2) */

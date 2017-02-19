@@ -9,11 +9,12 @@
 
 #include "IntMem.h"
 #include "intmem_config.h"
+#include "DeviceG2_binary_routines.h"
 
 //#include "support_functions.h"
 #include "build_datetime.h"
 
-#include "DeviceG2_binary_routines.h"
+
 
 // va_args for pc_printf
 #include <stdarg.h>
@@ -272,7 +273,8 @@ int main(void){
 	}
 
 	// swap process
-	//swap_device_firmware(intmem);
+	swap_device_firmware(intmem);
+
 
 	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
 	bootloader_end();
@@ -323,7 +325,7 @@ void bootloader_end(){
 }
 
 #ifdef DEBUG_ENABLED
-void pc_printf(const char* format, ...){
+extern void pc_printf(const char* format, ...){
 
 	char buffer[100];
 

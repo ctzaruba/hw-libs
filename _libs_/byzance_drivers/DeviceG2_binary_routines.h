@@ -3,6 +3,13 @@
 #ifndef DEVICEG2_BINARY_ROUTINES_H
 #define DEVICEG2_BINARY_ROUTINES_H
 
+// HAL bootloader compatibility
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#ifdef __cplusplus
+ extern "C" {
+#endif
+#endif
+
 #include <stdint.h>
 #include "IntMem.h"
 #include "struct_config_device.h"
@@ -61,6 +68,13 @@
 uint32_t update_device_bootloader(IntMem *intmem);
 uint32_t swap_device_firmware(IntMem *intmem);
 
-#endif /* YODAG2_BINARY_ROUTINES_H */
+#endif /* DEVICEG2_BINARY_ROUTINES_H */
 
+// HAL bootloader compatibility
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#ifdef __cplusplus
+}
 #endif
+#endif
+
+#endif /* defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2) */
