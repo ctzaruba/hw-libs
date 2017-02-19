@@ -243,13 +243,15 @@ void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 	}
 }
 
-
-
 void Byzance::_callback_connection_change(int16_t short_id){
 	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Connection change: short_id=0x%03X.\n", short_id);
 }
 
-
+/*
+ * callback se zavolá po transferu binárky
+ * zapne se pouze globánlní flag
+ * samotný update bootloaderu se provede v main vláknu, popř. se zapne flashflag pro update binárky
+ */
 void Byzance::_callback_binary_transfered(uint8_t bin_type){
 	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Bin transfered: bin_type=%s (%d), bin_size=%d\n", bin_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (bin_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), bin_type, bin_size);
 	Byzance::_bin_type = bin_type;		// Poznamenam si typo binarky.
