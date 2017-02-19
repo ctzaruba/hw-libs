@@ -7,6 +7,7 @@
  extern "C" {
 #endif
 
+#include "main.h"
 #include "IntMem.h"
 #include "intmem_config.h"
 #include "DeviceG2_binary_routines.h"
@@ -59,7 +60,6 @@ void bootloader_end();
 
 #ifdef DEBUG_ENABLED
 void init_uart1(void);
-void pc_printf(const char* format, ...);
 void receive_char(uint8_t c);
 void set_of_commands();
 #endif
@@ -84,9 +84,6 @@ uint32_t program_size_actual = 0;
 
 uint32_t i = 0;
 uint32_t j = 0;
-
-uint8_t fwbuffer0[ADDR_FLASH_DEVICE_PAGE_SIZE];
-uint8_t fwbuffer1[ADDR_FLASH_DEVICE_PAGE_SIZE];
 
 IntMem *intmem;
 
@@ -142,6 +139,7 @@ int main(void){
 	 * BOOTLOADER START
 	 */
 	#ifdef DEBUG_ENABLED
+	/*
 	pc_printf("***************************************************************\n");
 	pc_printf("*\n");
 	pc_printf("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
@@ -152,6 +150,7 @@ int main(void){
 	pc_printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 	pc_printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 	pc_printf("* \n");
+	*/
 	pc_printf("* Welcome to Byzance DEVICE bootloader v%c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	pc_printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	//static char full_id[32];
@@ -325,7 +324,7 @@ void bootloader_end(){
 }
 
 #ifdef DEBUG_ENABLED
-extern void pc_printf(const char* format, ...){
+void pc_printf(const char* format, ...){
 
 	char buffer[100];
 

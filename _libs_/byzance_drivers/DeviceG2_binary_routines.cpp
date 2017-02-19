@@ -38,8 +38,7 @@ uint32_t update_device_bootloader(IntMem *intmem){
 
 	// binary is bigger than BOOTLOADER section -> assume to full BOOTLOADER flash size
 	if(bin_new.size>INTMEM_SIZEOF_BOOTLOADER) {
-		bin_new.size = INTMEM_SIZEOF_FIRMWARE;
-		BINARY_WARNING("binary: invalid firmware size, assumed to %d bytes\n", bin_firmware.size);
+		BINARY_ERROR("*binary: pending bootloader is too big (%d, max %d)\n", bin_new.size, INTMEM_SIZEOF_BOOTLOADER);
 	}
 
 	BINARY_TRACE("binary: pending binary:\n");
@@ -80,24 +79,35 @@ uint32_t update_device_bootloader(IntMem *intmem){
 #if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t swap_device_firmware(IntMem *intmem){
 
-#ifdef ZATIM_NE
-	/*
-	 * MCU FLASH
-	 */
+#define DEBUG_ENABLED
+
+	uint32_t i = 0;
+	uint32_t rc = 0;
+	uint32_t cnt = 0;
+	struct_binary firmware;
+	struct_binary backup;
 
 	#ifdef DEBUG_ENABLED
 	pc_printf("* New firmware size:\n");
 	#endif
 
-	struct_binary backup;
-	intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &backup, sizeof(struct_binary));
+	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_FIRMWARE, &firmware, sizeof(struct_binary));
+	if(rc != INTMEM_OK){
+		BINARY_ERROR("binary: extmem read error during loading FIRMWARE (err=%d)\n", rc);
+		return 1;
+	}
+
+	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &backup, sizeof(struct_binary));
+	if(rc != INTMEM_OK){
+		BINARY_ERROR("binary: extmem read error during loading BACKUP (err=%d)\n", rc);
+		return 1;
+	}
 
 	#ifdef DEBUG_ENABLED
-	pc_printf("* (hex) %08X (bytes)\n", program_size_new);
-	pc_printf("* (dec) %08d (bytes)\n", program_size_new);
-	pc_printf("* Space for firmware:\n");
-	pc_printf("* (hex)0x%08X (bytes)\n", INTMEM_SIZEOF_FIRMWARE);
-	pc_printf("* (dec)0x%08d (bytes)\n", INTMEM_SIZEOF_FIRMWARE);
+	pc_printf("binary: CURRENT FIRMWARE\n");
+	shor_binary_info(&firmware, "- ");
+	pc_printf("binary: CURRENT BACKUP\n");
+	shor_binary_info(&backup, "- ");
 	#endif
 
 	// if requested program size is bigger than MCU size
@@ -106,59 +116,34 @@ uint32_t swap_device_firmware(IntMem *intmem){
 	pc_printf("* Program size: \t");
 	#endif
 
-	// programSize is not set
-	if(program_size_new == 0x00000000){
-		#ifdef DEBUG_ENABLED
-		pc_printf("ERROR\n");
-		#endif
-		bootloader_end();
-	}
-
-	// internal memory is erased
-	else if(program_size_new == 0xFFFFFFFF)	{
-		#ifdef DEBUG_ENABLED
-		pc_printf("ERROR\n");
-		#endif
-		bootloader_end();
-	}
-
-	// future program size must be equal od smaller than MCU application sector
-	else if((uint32_t)(INTMEM_SIZEOF_FIRMWARE) >= (uint32_t)(program_size_new)){
-		#ifdef DEBUG_ENABLED
-		pc_printf("OK\n");
-		#endif
-	}
-
-	// everything is OK
-	else{
-		#ifdef DEBUG_ENABLED
-		pc_printf("BIG\n");
-		#endif
-		bootloader_end();
-	}
-
-	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
-
+	/*
+	 * CHECK AND REPAIR *FIRMWARE* BIN SIZE
+	 */
 	// MCU program size is not set -> assume to full MCU flash size
-	if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF)){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* MCU program size not set (%d).\n", program_size_actual);
-		pc_printf("* Backing up all.\n");
-		#endif
+	if((firmware.size == 0x00000000)||(firmware.size == 0xFFFFFFFF)){
+		firmware.size = INTMEM_SIZEOF_FIRMWARE;
+		BINARY_WARNING("*binary: unknown firmware size, assumed to %d bytes\n", firmware.size);
 	}
 
-	else if((uint32_t)(INTMEM_SIZEOF_FIRMWARE) < (uint32_t)(program_size_actual)){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* MCU program size TOO BIG (%08d)\n", program_size_actual);
-		#endif
-
-		bootloader_end();
+	// firmware is too big
+	if(firmware.size>INTMEM_SIZEOF_BACKUP) {
+		BINARY_ERROR("*binary: pending firmware is too big (%d, max %d)\n", firmware.size, INTMEM_SIZEOF_FIRMWARE);
+		return 1;
 	}
-	// everything is OK
-	else{
-		#ifdef DEBUG_ENABLED
-		pc_printf("* Actual program size = %d\n", program_size_actual);
-		#endif
+
+	/*
+	 * CHECK AND REPAIR *BACKUP* BIN SIZE
+	 */
+	// MCU program size is not set -> assume to full MCU flash size
+	if((backup.size == 0x00000000)||(backup.size == 0xFFFFFFFF)){
+		backup.size = INTMEM_SIZEOF_FIRMWARE;
+		BINARY_WARNING("*binary: unknown backup size, assumed to %d bytes\n", backup.size);
+	}
+
+	// backup is too big
+	if(backup.size>INTMEM_SIZEOF_BACKUP) {
+		BINARY_ERROR("*binary: pending backup is too big (%d, max %d)\n", backup.size, INTMEM_SIZEOF_FIRMWARE);
+		return 1;
 	}
 
 	#ifdef DEBUG_ENABLED
@@ -169,37 +154,40 @@ uint32_t swap_device_firmware(IntMem *intmem){
 
 	uint32_t bigger = 0;
 
-	if(program_size_actual>program_size_new){
-		bigger = program_size_actual;
+	if(firmware.size>backup.size){
+		bigger = firmware.size;
 	} else {
-		bigger = program_size_new;
+		bigger = backup.size;
 	}
 
 	#ifdef DEBUG_ENABLED
-	pc_printf("* Bigger = %d\n", bigger);
+	pc_printf("* Bigger binnary has %d bytes\n", bigger);
 	#endif
 
-	numOfProgramPages = bigger/ADDR_FLASH_DEVICE_PAGE_SIZE;
-	if(bigger%ADDR_FLASH_DEVICE_PAGE_SIZE) numOfProgramPages++;
+	cnt = bigger/ADDR_FLASH_DEVICE_PAGE_SIZE;
+	if(bigger%ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
 
 	#ifdef DEBUG_ENABLED
-	pc_printf("* pages=%d\n", numOfProgramPages);
+	pc_printf("* Total pages to swap = %d\n", cnt);
 	#endif
 
-	for(i = 0; i < numOfProgramPages; i++){
+	uint8_t fwbuffer0[ADDR_FLASH_DEVICE_PAGE_SIZE];
+	uint8_t fwbuffer1[ADDR_FLASH_DEVICE_PAGE_SIZE];
+
+	for(i = 0; i < cnt; i++){
 
 		// načte z každého firmware 2 KiB
-		IntMem::read_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::read_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->read_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->read_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		// maže po 2KiB
-		IntMem::erase(INTPART_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::erase(INTPART_BACKUP   + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP   + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->erase(INTPART_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->erase(INTPART_BACKUP   + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP   + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		// zapíše prohozeně 2 KiB
 		// potom měnit poslední parametr, nebo smazat erase příkazy
-		IntMem::write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::write_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->write_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 		#ifdef DEBUG_ENABLED
 		pc_printf("* page=%d swapped\n", i);
@@ -213,35 +201,29 @@ uint32_t swap_device_firmware(IntMem *intmem){
 	}
 
 	/*
-	 * FLAGS SWAPPING
+	 * Swap backup<->firmware info
 	 */
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_FIRMWARE,	&backup, 	sizeof(struct_binary));
+	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP,		&firmware,	sizeof(struct_binary));
 
-	uint32_t program_size_tmp = 0;
-
-	program_size_tmp = program_size_new;
-	program_size_new = program_size_actual;
-	program_size_actual = program_size_tmp;
-
-	// ulozi aktualni velikost prohozenych binarek do interni pameti
-	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
-	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
-
-	#ifdef DEBUG_ENABLED
-	pc_printf("* New program size is %d bytes\n", program_size_new);
-	pc_printf("* Actual program size is %d bytes\n", program_size_actual);
-	#endif
-
-	flashFlag = 0;
+	uint32_t flashFlag = 0;
 	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
 	#ifdef DEBUG_ENABLED
 	pc_printf("* Flash flag:\tERASED\n");
 	pc_printf("* Flashing \tDONE\n");
 	#endif
   
-#endif
-
 	return 0;
 
+}
+
+void shor_binary_info(struct_binary *bin, const char* prefix){
+	pc_printf("binary: ver:\t%c%d.%d.%d\n", bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	pc_printf("binary: size:\t%u\n", bin->size);
+	pc_printf("binary: crc:\t0x%08X\n", bin->crc);
+	pc_printf("binary: time:\t%u\n", bin->timestamp);
+	pc_printf("binary: b_id:\t%s\n", bin->build_id);
+	pc_printf("binary: name:\t%s\n", bin->name);
 }
 #endif
 
