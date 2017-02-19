@@ -105,9 +105,9 @@ uint32_t swap_device_firmware(IntMem *intmem){
 
 	#ifdef DEBUG_ENABLED
 	pc_printf("binary: CURRENT FIRMWARE\n");
-	shor_binary_info(&firmware, "- ");
+	show_binary_info(&firmware, "- ");
 	pc_printf("binary: CURRENT BACKUP\n");
-	shor_binary_info(&backup, "- ");
+	show_binary_info(&backup, "- ");
 	#endif
 
 	// if requested program size is bigger than MCU size
@@ -217,7 +217,7 @@ uint32_t swap_device_firmware(IntMem *intmem){
 
 }
 
-void shor_binary_info(struct_binary *bin, const char* prefix){
+void show_binary_info(struct_binary *bin, const char* prefix){
 	pc_printf("binary: ver:\t%c%d.%d.%d\n", bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
 	pc_printf("binary: size:\t%u\n", bin->size);
 	pc_printf("binary: crc:\t0x%08X\n", bin->crc);

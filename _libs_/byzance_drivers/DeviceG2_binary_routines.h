@@ -81,7 +81,7 @@ uint32_t update_device_bootloader(IntMem *intmem);
 #if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t swap_device_firmware(IntMem *intmem);
 
-void shor_binary_info(struct_binary *bin, const char* prefix);
+void show_binary_info(struct_binary *bin, const char* prefix);
 #endif
 
 #endif /* DEVICEG2_BINARY_ROUTINES_H */

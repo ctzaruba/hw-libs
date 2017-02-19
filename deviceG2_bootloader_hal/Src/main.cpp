@@ -12,10 +12,10 @@
 #include "intmem_config.h"
 #include "DeviceG2_binary_routines.h"
 
-//#include "support_functions.h"
+#include "deviceG2_bootloader_commands.h"
+#include "deviceG2_bootloader_defaults.h"
+
 #include "build_datetime.h"
-
-
 
 // va_args for pc_printf
 #include <stdarg.h>
@@ -76,15 +76,6 @@ TIM_HandleTypeDef TimMasterHandle;
 uint32_t PreviousVal = 0;
 char buffer[100];
 
-uint32_t numOfProgramPages = 0;
-uint32_t flashFlag = 0;
-uint32_t flag_autobackup = 0;
-uint32_t program_size_new = 0;
-uint32_t program_size_actual = 0;
-
-uint32_t i = 0;
-uint32_t j = 0;
-
 IntMem *intmem;
 
 typedef enum
@@ -135,6 +126,8 @@ int main(void){
 
 	BSP_PB_Init(BUTTON_USR);
 
+	set_defaults(intmem);
+
 	/*
 	 * BOOTLOADER START
 	 */
@@ -160,24 +153,34 @@ int main(void){
 	#endif
 
 	/*
-	 * BOOTLOADER_VERSION
+	 * CHECK IF BOOTLOADER HAS CHANGED
 	 */
-	/*
-	char bootloader_version[4];
-	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
-	if((bootloader_version[0]!=BOOTLOADER_VERSION_NAME) || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_PATCH)){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* VERSION update:\n");
-		pc_printf("* -prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
-		pc_printf("* -new : %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-		#endif
-		bootloader_version[0]='h';
-		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
-		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
-		bootloader_version[3]=BOOTLOADER_VERSION_PATCH;
-		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
+	// load binary from extmem
+	struct_binary bin_bootloader;
+	intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
+
+	// construct local binary
+	struct_binary bin_current;
+	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
+	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
+	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
+	bin_current.version_patch	= BOOTLOADER_VERSION_PATCH;
+	bin_current.crc = 0;
+	bin_current.size = 0;
+	bin_current.timestamp = 0;
+	char buffer[32];
+	sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	strcpy(bin_current.build_id, buffer);
+	strcpy(bin_current.name, buffer);
+
+	if(memcmp(&bin_bootloader, &bin_current, sizeof(struct_binary))!=0){
+		pc_printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+		pc_printf("* OLD:\n");
+		show_binary_info(&bin_bootloader, "* -");
+		pc_printf("* NEW:\n");
+		show_binary_info(&bin_current, "* -");
+		intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
 	}
-	*/
 
 	/*
 	 * BOOTLOADER START
@@ -222,7 +225,7 @@ int main(void){
 
 		    		incommingData = 0;
 
-		    		set_of_commands();
+		    		process_command(intmem, serialCmd);
 
 		    		serialCmdLen = 0;
 		    	}
@@ -245,6 +248,7 @@ int main(void){
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 
+		uint32_t flashFlag = 0;
 		intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
 
 		#ifdef DEBUG_ENABLED
@@ -375,6 +379,7 @@ void init_uart1(void)
 }
 #endif
 
+#ifdef NECHCI
 #ifdef DEBUG_ENABLED
 void set_of_commands(){
 
@@ -421,6 +426,7 @@ void set_of_commands(){
 		pc_printf("========================\n");
 	}
 }
+#endif
 #endif
 
 void jump(void){
