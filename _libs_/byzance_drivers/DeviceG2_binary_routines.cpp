@@ -14,23 +14,41 @@
 uint32_t update_device_bootloader(IntMem *intmem){
 
 	struct_binary bin_new;
-	struct_binary bin_current;
 
 	uint32_t rc = 0;
 	uint32_t cnt = 0;
 
+	BINARY_INFO("binary: BOOTLOADER update process start\n");
+
 	defaults_struct_bin(&bin_new);
 	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &bin_new, sizeof(struct_binary));
 	if(rc){
-		BINARY_ERROR("[BYZ] binary read unsucessful (error=%d).", rc);
+		BINARY_ERROR("binary: pending binary load was unsuccessful (#%d)\n", rc);
 		return 1;
 	}
 
-	// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
-	if(bin_new.size > INTMEM_SIZEOF_BOOTLOADER){
-		BINARY_ERROR("[BYZ] Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", bin_new.size, INTMEM_SIZEOF_BOOTLOADER);
-		return 1;
+	/*
+	 * CHECK AND REPAIR BIN SIZE
+	 */
+	// MCU program size is not set -> assume to full MCU flash size
+	if((bin_new.size == 0x00000000)||(bin_new.size == 0xFFFFFFFF)){
+		bin_new.size = INTMEM_SIZEOF_BOOTLOADER;
+		BINARY_WARNING("*binary: unknown firmware size, assumed to %d bytes\n", bin_new.size);
 	}
+
+	// binary is bigger than BOOTLOADER section -> assume to full BOOTLOADER flash size
+	if(bin_new.size>INTMEM_SIZEOF_BOOTLOADER) {
+		bin_new.size = INTMEM_SIZEOF_FIRMWARE;
+		BINARY_WARNING("binary: invalid firmware size, assumed to %d bytes\n", bin_firmware.size);
+	}
+
+	BINARY_TRACE("binary: pending binary:\n");
+	BINARY_TRACE("binary: ver:\t%c%d.%d.%d\n", bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	BINARY_TRACE("binary: size:\t%u\n", bin->size);
+	BINARY_TRACE("binary: crc:\t0x%08X\n", bin->crc);
+	BINARY_TRACE("binary: time:\t%u\n", bin->timestamp);
+	BINARY_TRACE("binary: b_id:\t%s\n", bin->build_id);
+	BINARY_TRACE("binary: name:\t%s\n", bin->name);
 
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
 
@@ -42,15 +60,17 @@ uint32_t update_device_bootloader(IntMem *intmem){
 		intmem->read_data(INTPART_BACKUP,	 i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
 		intmem->write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 		Thread::yield();
-		BINARY_DEBUG("[BYZ] Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		BINARY_DEBUG("binary: copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 	}
 
 	// aktualizuje informace o firmware
-	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_FIRMWARE, &bin_new, sizeof(struct_binary));
+	rc = intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_new, sizeof(struct_binary));
 	if(rc){
-		BINARY_ERROR("[BYZ] binary update unsucessful (error=%d).", rc);
+		BINARY_ERROR("binary: update unsucessful (error=%d).", rc);
 		return 1;
 	}
+
+	BINARY_INFO("binary: update process end\n");
 
 	return 0;
 }
