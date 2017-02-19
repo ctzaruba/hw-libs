@@ -292,32 +292,10 @@ void Byzance::_process_update(uint8_t binary_type){
 		return;
 	}
 
-	/*// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
-	// fixme dat pryc:
 
-	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE\n", pom);
-	tmp = 100000;
-	pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
-	if(pom != HAL_OK){
-		BYZANCE_DEVICE_DEBUG("write_data B error = %d)\n", pom);
-		BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - chyba\n\n\n");
-		return;
-	}
-
-	BYZANCE_DEVICE_DEBUG("ZAPISU: INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE - bylo to ok\n\n\n");
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-	// fixme dat pryc: - konec
-	Thread::yield();*/
-
-	// Pokud je to bootloader, pak ho tady hned flashnu.
 	switch(binary_type){
+
+		// create flashflag -> firmware is flashded in bootloader
 		case BIN_TYPE_FW:
 			BYZANCE_DEVICE_DEBUG("[BYZ] Bezny FW, zapisu jen flag.\n");
 
@@ -330,57 +308,11 @@ void Byzance::_process_update(uint8_t binary_type){
 			}
 			break;
 
-
+		// flash bootloader right now
 		case BIN_TYPE_BOOT:
 			BYZANCE_DEVICE_DEBUG("[BYZ] Bootloader flashnu hned\n");
 
-			// nacte si binarku z extmem
-			struct_binary bin_backup;
-			defaults_struct_bin(&bin_backup);
-			pom = Byzance::_intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
-			if(pom){
-				BYZANCE_DEVICE_ERROR("[BYZ] binary read unsucessful (error=%d).", pom);
-				return;
-			}
-
-			// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
-			if(bin_backup.size > INTMEM_SIZEOF_BOOTLOADER){
-				BYZANCE_DEVICE_ERROR("[BYZ] Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", bin_backup.size, INTMEM_SIZEOF_BOOTLOADER);
-				return;
-			}
-
-			char * ext_memory_buffer;
-			ext_memory_buffer = (char *) malloc(ADDR_FLASH_DEVICE_PAGE_SIZE*sizeof(char));
-			if(ext_memory_buffer == NULL){
-				BYZANCE_DEVICE_ERROR("Malloc failed\n");
-
-				BYZANCE_DEVICE_ERROR("********************************************\n");
-				BYZANCE_DEVICE_ERROR("thread BYZANCE\n");
-				BYZANCE_DEVICE_ERROR("stack size = %d\n", Byzance::_thread_byzance->stack_size());
-				BYZANCE_DEVICE_ERROR("free stack = %d\n", Byzance::_thread_byzance->free_stack());
-				BYZANCE_DEVICE_ERROR("used stack = %d\n", Byzance::_thread_byzance->used_stack());
-				BYZANCE_DEVICE_ERROR("max stack = %d\n", Byzance::_thread_byzance->max_stack());
-				BYZANCE_DEVICE_ERROR("********************************************\n");
-				return;
-			}
-
-			// Spocitam si, kolik sektoru prepisu.
-			tmp = bin_backup.size/ADDR_FLASH_DEVICE_PAGE_SIZE;
-			if(bin_backup.size % ADDR_FLASH_DEVICE_PAGE_SIZE) tmp++;
-
-			for(uint32_t i = 0; i < tmp; i++){
-				_intmem->read_data(INTPART_BACKUP	, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-				_intmem->write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-				Thread::yield();
-				BYZANCE_DEVICE_DEBUG("[BYZ] Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-			}
-
-			// aktualizuje informace o firmware
-			pom = Byzance::_intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_FIRMWARE, &bin_backup, sizeof(struct_binary));
-			if(pom){
-				BYZANCE_DEVICE_ERROR("[BYZ] binary update unsucessful (error=%d).", pom);
-				return;
-			}
+			update_device_bootloader(Byzance::_intmem);
 
 			BYZANCE_DEVICE_DEBUG("[BYZ] Bootloader write finished.\n");
 			break;

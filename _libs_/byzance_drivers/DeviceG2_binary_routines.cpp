@@ -9,10 +9,55 @@
 #endif
 #endif
 
+// #if for HAL bootloader compatibility
+#if !defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) && !defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t update_device_bootloader(IntMem *intmem){
+
+	struct_binary bin_new;
+	struct_binary bin_current;
+
+	uint32_t rc = 0;
+	uint32_t cnt = 0;
+
+	defaults_struct_bin(&bin_new);
+	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &bin_new, sizeof(struct_binary));
+	if(rc){
+		BINARY_ERROR("[BYZ] binary read unsucessful (error=%d).", rc);
+		return 1;
+	}
+
+	// Bootloader vetsi nez je jeho vyhrazeny prostor zahodim.
+	if(bin_new.size > INTMEM_SIZEOF_BOOTLOADER){
+		BINARY_ERROR("[BYZ] Binarka bootloaderu je prilis velka, nezapisu ji do FLASH (%d > %d).", bin_new.size, INTMEM_SIZEOF_BOOTLOADER);
+		return 1;
+	}
+
+	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
+
+	// Spocitam si, kolik sektoru prepisu.
+	cnt = bin_new.size/ADDR_FLASH_DEVICE_PAGE_SIZE;
+	if(bin_new.size % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
+
+	for(uint32_t i = 0; i < cnt; i++){
+		intmem->read_data(INTPART_BACKUP,	 i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+		Thread::yield();
+		BINARY_DEBUG("[BYZ] Copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+	}
+
+	// aktualizuje informace o firmware
+	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_FIRMWARE, &bin_new, sizeof(struct_binary));
+	if(rc){
+		BINARY_ERROR("[BYZ] binary update unsucessful (error=%d).", rc);
+		return 1;
+	}
+
 	return 0;
 }
+#endif
 
+// #if for HAL bootloader compatibility
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t swap_device_firmware(IntMem *intmem){
 
 #ifdef ZATIM_NE
@@ -178,6 +223,7 @@ uint32_t swap_device_firmware(IntMem *intmem){
 	return 0;
 
 }
+#endif
 
 // HAL bootloader compatibility
 #if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)

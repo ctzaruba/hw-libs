@@ -15,6 +15,11 @@
 #include "struct_config_device.h"
 #include "struct_binary.h"
 
+#if !defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) && !defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#include "StructRoutines.h"
+#include "byzance_debug.h"
+#endif
+
 #ifndef BINARY_DEBUGGING_LEVEL
 #define BINARY_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 #endif
@@ -65,8 +70,15 @@
 	#define BINARY_TRACE(...);		{}
 #endif
 
+// #if for HAL bootloader compatibility
+#if !defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) && !defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t update_device_bootloader(IntMem *intmem);
+#endif
+
+// #if for HAL bootloader compatibility
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t swap_device_firmware(IntMem *intmem);
+#endif
 
 #endif /* DEVICEG2_BINARY_ROUTINES_H */
 
