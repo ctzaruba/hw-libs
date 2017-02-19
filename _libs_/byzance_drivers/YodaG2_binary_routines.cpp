@@ -182,10 +182,10 @@ uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut 
 
 	// binary is bigger than FIRMWARE section -> assume to full MCU flash size
 	if(bin_firmware.size>INTMEM_SIZEOF_FIRMWARE) {
-		bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
 		if(config.bootloader_report){
-			pc.printf("* Invalid firmware size, assumed to %d bytes\n", bin_firmware.size);
+			pc.printf("* Firmware is too big (%d, max %d)\n", bin_firmware.size, INTMEM_SIZEOF_FIRMWARE);
 		}
+		return 1;
 	}
 
 	if(config.bootloader_report){
@@ -299,11 +299,11 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial
 	}
 
 	// binary is bigger than FIRMWARE section -> assume to full MCU flash size
-	if(bin_firmware.size>INTMEM_SIZEOF_FIRMWARE) {
-		bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
+	if(bin_firmware.size>INTMEM_SIZEOF_FIRMWARE){
 		if(config.bootloader_report){
-			pc.printf("* Invalid firmware size, assumed to %d bytes\n", bin_firmware.size);
+			pc.printf("* Firmware is too big (%d, max %d)\n", bin_firmware.size, INTMEM_SIZEOF_FIRMWARE);
 		}
+		return 1;
 	}
 
 	/*
