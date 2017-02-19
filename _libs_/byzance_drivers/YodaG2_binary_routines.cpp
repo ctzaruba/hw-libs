@@ -17,9 +17,13 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		return ERROR_CODE_EXTMEM_READ_ERROR;
 	}
 
-	BINARY_TRACE("binary: show structure\n");
-
-	// todo: show binary structure
+	BINARY_TRACE("binary: pending binary:\n");
+	BINARY_TRACE("binary: ver:\t%c%d.%d.%d\n", bin_buffer->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	BINARY_TRACE("binary: size:\t%u\n", bin_buffer->size);
+	BINARY_TRACE("binary: crc:\t0x%08X\n", bin_buffer->crc);
+	BINARY_TRACE("binary: time:\t%u\n", bin_buffer->timestamp);
+	BINARY_TRACE("binary: b_id:\t%s\n", bin_buffer->build_id);
+	BINARY_TRACE("binary: name:\t%s\n", bin_buffer->name);
 
 	// todo: asi malloc a navratova hodnota z neho
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
@@ -384,6 +388,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial
 	return 0;
 }
 
+// used in bootloader
 void show_binary_info(struct_binary *bin, const char* prefix, Serial &serial){
 	serial.printf("%sver:\t%c%d.%d.%d\n", prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
 	serial.printf("%ssize:\t%u\n", prefix, bin->size);
