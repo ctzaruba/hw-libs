@@ -371,72 +371,25 @@
 #endif
 
 
-// Obecne stavy enumerace.
-enum ENUM_STATE : uint8_t{
-	ENUM_STATE_FINISHED = 0,
-	ENUM_STATE_PROGRESS,
-	ENUM_STATE_FAILED,
-	ENUM_STATE_STARTUP,
-	ENUM_STATE_NONE,
-	ENUM_STATE_DISABLED
-};
 
 
+// #########################################################################
+// ###
+// ### OBECNE VECI PLUS VRSTVY
+// ###
+// #########################################################################
 // Nevyjssi obecne stavy teto vrstvy.
-enum ENUM_PLUS_STATES : uint8_t{
+enum PLUS_STATE : uint8_t{
 	PLUS_STATE_READY = 0, 		// Volno, nevysila ani neprijima.
 	PLUS_STATE_BUSY_TX,			// Obsazeno vysilanim.
 	PLUS_STATE_BUSY_RX			// Obsazeno prijmem.
 };
 
 
-// Polzky do promenne type v EnumerationStructTypeDef.
-enum ENUM_PCKT_TYPE : uint8_t{
-	ENUM_PCKT_TYPE_EN = 0, 					// Stav pro beznou enuemraci po startu zarizeni.
-	ENUM_PCKT_TYPE_DIS,						// Prubeh ENUM_PCKT_TYPE_EN ma byt zakoncem zakazanim device.
-	ENUM_PCKT_TYPE_BROADCAST_BRUTE,			// Vynutim si opakovani enumerace vsech device najednou - enumerovane, neenumerovane, proste vsechny.
-	ENUM_PCKT_TYPE_BROADCAST_SOFT,			// Vynutim si opakovani enumerace vsech device najednou - pouze ty NEenumerovane.
-	ENUM_PCKT_TYPE_BROADCAST_DEF,			// Enumerace konkretniho zarizeni, pro ktere neznam short id..
-	ENUM_PCKT_TYPE_UNICAST,					// Enumarce zarizeni se znamym short id
-	ENUM_PCKT_TYPE_DEAD						// Pouziva se vubec aktivne?
-};
-
-
-
-// Obecne stavy prenosu binarky.
-enum BIN_STATE : uint8_t{
-	BIN_STATE_NONE = 0,
-	BIN_STATE_START,
-	BIN_STATE_PROGRESS,
-	BIN_STATE_LAST,
-	BIN_STATE_FINISHED
-};
-
-
-
-
-// Struktura pro prenos binarky na YODA
-typedef struct BinYodaStruct{
-	int16_t 							updated_dev_short_id;	// Short ID updatavoaneho device
-	bool								updated_failed;			// jestli update v prubehu selhal, zapisu true
-}BinYodaStructTypeDef;
-
-
-
-// Union hlavicky transferu.
-/*typedef union TransferHeadStruct{
-    struct {
-
-    } item;
-    uint32_t  all;
-}TransferHeadStructTypeDef;*/
-
-
-
 // Hlavni union v ramci teto vrstvy - ten se prenasi po sbernici - kopiruji se do neho vsechny ostatni TransactionStructTypeDef struktury.
 typedef union TransferAllStruct{
     struct {
-    	uint32_t bCRC:             		8;				// CRC soucet - // fixme musi byt prvni, aby byl prvni v all poli
+    	uint32_t bCRC:             		8;				// CRC soucet -  musi byt prvni, aby byl prvni v all poli
 		uint32_t bType:           		4;				// Typ dat v prenosu.
 		uint32_t bLen:			  		20;				// Delka dat
 		uint8_t 						data[BASE_TRANSACTION_MAX_DATA_LEN - PROT_PLUS_PCKT_HEAD_LEN]; 	// Minus hlavicka (promenne vyse).
@@ -445,37 +398,29 @@ typedef union TransferAllStruct{
 }TransferAllStructTypeDef;
 
 
-// Hlavni union pro reseni enumerace.
-typedef union EnumTransactionStruct{
-	struct{
-		uint8_t type:					4;			// Typ enumerace (do budoucna pro re-enumeraci atp).
-		uint8_t step:					4;			// Krok enumeracniho procesu.
-		int16_t 						short_id;
-		uint8_t 						dev_full_id[FULL_ID_LENGTH + 1];	// Znak navi pro terminacni nulu.
-		uint32_t						yoda_hash;
-	} item;
-    uint8_t  							all[40];	// Velikost tak, aby to vyslo na dva packety (4 Byte tento union + data)..
-}EnumTransactionStructTypeDef;
 
 
-typedef struct WorkEnumStruct{
+/*typedef struct WorkEnumStruct{
 	int16_t								short_id;
 	uint8_t 							full_id[25];
-}WorkEnumStructTypeDef;
+}WorkEnumStructTypeDef;*/
 
 
 
-// Datova transakce pro prenaseni beaconu.
-typedef union ServiceTransactionStruct{
-	struct{
-		uint32_t	address;		// Adresa, na ktere s bude nove komunikovat.
-		uint8_t 	index;			// Informace o tom, po kolikate tuto informaci posilam.
-		//uint8_t 	type;			// Odliseni beaconu a pingu
-	} item;
-    uint8_t  		all[8];			// Ma to 8B cele, rika GCC.
-}ServiceTransactionStructTypeDef;
 
-
+// #########################################################################
+// ###
+// ### PRENOS BINARKY
+// ###
+// #########################################################################
+// Obecne stavy prenosu binarky.
+enum BIN_STATE : uint8_t{
+	BIN_STATE_NONE = 0,
+	BIN_STATE_START,
+	BIN_STATE_PROGRESS,
+	BIN_STATE_LAST,
+	BIN_STATE_FINISHED
+};
 
 
 // Datova transakce pro reseni enumerace.
@@ -490,26 +435,12 @@ typedef union BinTransactionStruct{
 }BinTransactionStructTypeDef;
 
 
-// Struktura pouzivane pro rizeni enuemrace
-typedef struct EnumControlStruct{
-    ENUM_STATE						state;
-    WorkEnumStructTypeDef			data;		// Lokalni pamet pro rizeni enumerace.
-    uint8_t							repeat;	// - fixme dev????
-    int32_t							step_time;		// Cas posledniho stepu - fixme dev + yoda??
-    int32_t							repeat_time;	// Cas posledniho opakovani - fixme dev????
-    uint32_t						repeat_time_rand;
-    int32_t							radio_back_time;
-    bool							radio_back_bool;
-}EnumControlStructTypeDef;
-
-
 // Struktura pouzivan apro rizeni prenosu binarky
 typedef struct BinServiceProcess{
-    // u koho to je potreba co kompilovat?
     BIN_STATE						state;
     bool 							state_procenta;
     int32_t							timeout;
-    int16_t							block_cntr = 0;
+    int16_t							block_cntr;
 
 #if defined(TARGET_BYZANCE_YODAG2)
     struct Yoda{
@@ -530,6 +461,80 @@ typedef struct BinServiceProcess{
     }d;
 #endif
 }BinControlTypeDef;
+
+
+
+
+// #########################################################################
+// ###
+// ### ENUMERACE
+// ###
+// #########################################################################
+// Polzky do promenne type v EnumerationStructTypeDef.
+enum ENUM_PCKT_TYPE : uint8_t{
+	ENUM_PCKT_TYPE_EN = 0, 					// Stav pro beznou enuemraci po startu zarizeni.
+	ENUM_PCKT_TYPE_DIS,						// Prubeh ENUM_PCKT_TYPE_EN ma byt zakoncem zakazanim device.
+	ENUM_PCKT_TYPE_BROADCAST_BRUTE,			// Vynutim si opakovani enumerace vsech device najednou - enumerovane, neenumerovane, proste vsechny.
+	ENUM_PCKT_TYPE_BROADCAST_SOFT,			// Vynutim si opakovani enumerace vsech device najednou - pouze ty NEenumerovane.
+	ENUM_PCKT_TYPE_BROADCAST_DEF,			// Enumerace konkretniho zarizeni, pro ktere neznam short id..
+	ENUM_PCKT_TYPE_UNICAST,					// Enumarce zarizeni se znamym short id
+	ENUM_PCKT_TYPE_DEAD						// Pouziva se vubec aktivne?
+};
+
+// Obecne stavy enumerace.
+enum ENUM_STATE : uint8_t{
+	ENUM_STATE_FINISHED = 0,
+	ENUM_STATE_PROGRESS,
+	ENUM_STATE_FAILED,
+	ENUM_STATE_STARTUP,
+	ENUM_STATE_NONE,
+	ENUM_STATE_DISABLED
+};
+
+
+// Hlavni union pro reseni enumerace.
+typedef union EnumTransactionStruct{
+	struct{
+		uint8_t type:					4;			// Typ enumerace (do budoucna pro re-enumeraci atp).
+		uint8_t step:					4;			// Krok enumeracniho procesu.
+		int16_t 						short_id;
+		uint8_t 						dev_full_id[FULL_ID_LENGTH + 1];	// Znak navi pro terminacni nulu.
+		uint32_t						yoda_hash;
+	} item;
+    uint8_t  							all[40];	// Velikost tak, aby to vyslo na dva packety (4 Byte tento union + data)..
+}EnumTransactionStructTypeDef;
+
+
+// Struktura pouzivane pro rizeni enuemrace
+typedef struct EnumControlStruct{
+    ENUM_STATE						state;
+    //WorkEnumStructTypeDef			data;			// Lokalni pamet pro rizeni enumerace.
+    uint8_t 						full_id[25];
+    int16_t							short_id;
+    uint8_t							repeat;			// - fixme dev????
+    int32_t							step_time;		// Cas posledniho stepu - fixme dev + yoda??
+    int32_t							repeat_time;	// Cas posledniho opakovani - fixme dev????
+    uint32_t						repeat_time_rand;
+    int32_t							radio_back_time;
+    bool							radio_back_bool;
+}EnumControlStructTypeDef;
+
+
+// #########################################################################
+// ###
+// ### SERVICE
+// ###
+// #########################################################################
+
+// Datova transakce pro prenaseni beaconu.
+typedef union ServiceTransactionStruct{
+	struct{
+		uint32_t	address;		// Adresa, na ktere s bude nove komunikovat.
+		uint8_t 	index;			// Informace o tom, po kolikate tuto informaci posilam.
+	} item;
+    uint8_t  		all[8];			// Ma to 8B cele, rika GCC.
+}ServiceTransactionStructTypeDef;
+
 
 
 
@@ -570,7 +575,7 @@ protected:
     // NOVE
 
     TransferAllStructTypeDef		plus_transfer;
-    ENUM_PLUS_STATES				plus_state;
+    PLUS_STATE				plus_state;
     Timer							plus_timer;
     uint8_t							plus_repeat_cntr;
 
@@ -614,6 +619,7 @@ public:
 
 		// Init hodnot pro prenos binarky.
 		plus_bin.state = BIN_STATE_NONE;
+		plus_bin.block_cntr = 0;
 
 
 		// Pripojim zde definovane posluchace (plus_core_callback_xxx) na udalosti z BASE vrstvy.
@@ -1721,7 +1727,7 @@ public:
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(var->item.step == ID_EXCHANGE_STEP_4){
-			PROT_PLUS_ENUM_INFO("[PLUS][%s] Volam callback new_device_found: %s\n", print_itf(), (char *) plus_enum.data.full_id);
+			PROT_PLUS_ENUM_INFO("[PLUS][%s] Volam callback new_device_found: %s\n", print_itf(), (char *) plus_enum.full_id);
 
 			// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
 			if(DevList::lock() != DEVLIST_OK){
@@ -1732,12 +1738,12 @@ public:
 			}
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][lock] 2\n", print_itf());
 			DevList::set_state(var->item.short_id, DEV_STATE_ENUMERATED);				// Aktualizovat stav zarizeni.
-			DevList::set_activity_cntr((char *) plus_enum.data.full_id, 0);
+			DevList::set_activity_cntr((char *) plus_enum.full_id, 0);
 			DevList::unlock();
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 5\n", print_itf());
 
 			if(_sender_callback_new_device_found){
-				_sender_callback_new_device_found.call((char *)plus_enum.data.full_id);
+				_sender_callback_new_device_found.call((char *)plus_enum.full_id);
 			}
 			plus_state = PLUS_STATE_READY;
 			PROT_PLUS_TRACE("[PLUS][%s] >>> READY 23 A\n", print_itf());
@@ -1755,7 +1761,7 @@ public:
 			}
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][lock] 3\n", print_itf());
 			DevList::set_state(var->item.short_id, DEV_STATE_DISCONNECTED);
-			DevList::set_activity_cntr((char *) plus_enum.data.full_id, 0);
+			DevList::set_activity_cntr((char *) plus_enum.full_id, 0);
 			DevList::unlock();
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 6\n", print_itf());
 
@@ -1829,11 +1835,11 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 				return;
 			}
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][lock] 4\n", print_itf());
-			DevList::add_device(&(plus_enum.data.short_id), (char *) incomming_data->item.dev_full_id, false);	// Pridam Device do listu, ulozim jeho short id do prac. struktury.
+			DevList::add_device(&(plus_enum.short_id), (char *) incomming_data->item.dev_full_id, false);	// Pridam Device do listu, ulozim jeho short id do prac. struktury.
 			DevList::set_itf((char *) incomming_data->item.dev_full_id, _my_itf);						// Ulozit interface, kde zarizeni komunikuje.
 			DevList::set_state((char *) incomming_data->item.dev_full_id, DEV_STATE_ALIVE);				// Aktualizovat stav zarizeni.
-			memcpy(plus_enum.data.full_id, incomming_data->item.dev_full_id, FULL_ID_LENGTH + 1);	// Ulozim si do prac. struktuy jeste full ID
-			PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA] Device full ID=%s, short ID=0x%02X, %s\n", print_itf(), (char *)plus_enum.data.full_id, (int16_t)plus_enum.data.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
+			memcpy(plus_enum.full_id, incomming_data->item.dev_full_id, FULL_ID_LENGTH + 1);	// Ulozim si do prac. struktuy jeste full ID
+			PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA] Device full ID=%s, short ID=0x%02X, %s\n", print_itf(), (char *)plus_enum.full_id, (int16_t)plus_enum.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
 			// jistim, jestli ma Device saved status.
 			bool temp_saved;
@@ -1851,20 +1857,20 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 			// Device neni saved, nebudu delat celou enumeraci.
 			if(temp_saved == false){
-				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA] Enumerace budu zakazovat, Device full ID=%s.\n", print_itf(), (char *)plus_enum.data.full_id);
+				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA] Enumerace budu zakazovat, Device full ID=%s.\n", print_itf(), (char *)plus_enum.full_id);
 				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_DIS;		// Enumeraci chci zakazat.
 				plus_enum.state = ENUM_STATE_FINISHED;
 				//plus_state = PLUS_STATE_READY;	// Tady ne, transakce konci az po TX_finished callbacku
 			}else {
-				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%0X, %s\n", print_itf(), (char *) plus_enum.data.full_id, (int16_t)plus_enum.data.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
+				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%0X, %s\n", print_itf(), (char *) plus_enum.full_id, (int16_t)plus_enum.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;		// Enumerace povolena.
 				plus_enum.state = ENUM_STATE_PROGRESS;
 			}
 
 			// Pripravim si pckt pro odeslani zpatky
-			memcpy(temp_enum_pckt.item.dev_full_id, plus_enum.data.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
+			memcpy(temp_enum_pckt.item.dev_full_id, plus_enum.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
 			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_2;		// Jde o DRUHY krok enumerace.
-			temp_enum_pckt.item.short_id = plus_enum.data.short_id;	// Zapisu prirazeno short id
+			temp_enum_pckt.item.short_id = plus_enum.short_id;	// Zapisu prirazeno short id
 			temp_enum_pckt.item.yoda_hash = get_chip_hash();	// Poslu hash Yody do device.
 
 			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
@@ -1956,9 +1962,9 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			PROT_PLUS_ENUM_INFO("\n[PLUS][%s][ENUM] ID_EXCHANGE_STEP_3\n", print_itf());
 
 			// Pokud se Full ID lisi, je to chyba.
-			if(strncmp((char *) incomming_data->item.dev_full_id, (char *) plus_enum.data.full_id, FULL_ID_LENGTH) != 0){
+			if(strncmp((char *) incomming_data->item.dev_full_id, (char *) plus_enum.full_id, FULL_ID_LENGTH) != 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] Nesedi overovane full ID, zahazuju data.\n", print_itf());
-				PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] get=%s, expect=%s\n", print_itf(), incomming_data->item.dev_full_id, plus_enum.data.full_id);
+				PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] get=%s, expect=%s\n", print_itf(), incomming_data->item.dev_full_id, plus_enum.full_id);
 				plus_enum.state = ENUM_STATE_FINISHED;
 				plus_state = PLUS_STATE_READY;
 				PROT_PLUS_TRACE("[PLUS][%s] >>> READY 30\n", print_itf());
@@ -1969,9 +1975,9 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 
 			// Pripravim si pckt pro odeslani zpatky
-			memcpy(temp_enum_pckt.item.dev_full_id, plus_enum.data.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
+			memcpy(temp_enum_pckt.item.dev_full_id, plus_enum.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
 			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_4;		// Jde o DRUHY krok enumerace.
-			temp_enum_pckt.item.short_id = plus_enum.data.short_id;	// Zapisu prirazeno short id
+			temp_enum_pckt.item.short_id = plus_enum.short_id;	// Zapisu prirazeno short id
 			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;
 
 			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
@@ -2369,7 +2375,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 		return plus_enum.state;
 	}
 
-	inline ENUM_PLUS_STATES getPlusState() const {
+	inline PLUS_STATE getPlusState() const {
 		return plus_state;
 	}
 };
