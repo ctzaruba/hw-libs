@@ -72,42 +72,28 @@ uint32_t update_device_bootloader(IntMem *intmem){
 #if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t swap_device_firmware(IntMem *intmem){
 
-#define DEBUG_ENABLED
-
 	uint32_t i = 0;
 	uint32_t rc = 0;
 	uint32_t cnt = 0;
 	struct_binary firmware;
 	struct_binary backup;
 
-	#ifdef DEBUG_ENABLED
-	pc_printf("* New firmware size:\n");
-	#endif
-
 	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_FIRMWARE, &firmware, sizeof(struct_binary));
 	if(rc != INTMEM_OK){
-		BINARY_ERROR("binary: extmem read error during loading FIRMWARE (err=%d)\n", rc);
+		pc_printf("binary: extmem read error during loading FIRMWARE (err=%d)\n", rc);
 		return 1;
 	}
 
 	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &backup, sizeof(struct_binary));
 	if(rc != INTMEM_OK){
-		BINARY_ERROR("binary: extmem read error during loading BACKUP (err=%d)\n", rc);
+		pc_printf("binary: extmem read error during loading BACKUP (err=%d)\n", rc);
 		return 1;
 	}
 
-	#ifdef DEBUG_ENABLED
-	pc_printf("binary: CURRENT FIRMWARE\n");
-	show_binary_info(&firmware, "- ");
-	pc_printf("binary: CURRENT BACKUP\n");
-	show_binary_info(&backup, "- ");
-	#endif
-
-	// if requested program size is bigger than MCU size
-	// jump to application address defined in APPLICATION_ADDRESS
-	#ifdef DEBUG_ENABLED
-	pc_printf("* Program size: \t");
-	#endif
+	pc_printf("* binary: CURRENT FIRMWARE\n");
+	show_binary_info(&firmware, "* - ");
+	pc_printf("* binary: CURRENT BACKUP\n");
+	show_binary_info(&backup, "* - ");
 
 	/*
 	 * CHECK AND REPAIR *FIRMWARE* BIN SIZE
@@ -115,12 +101,12 @@ uint32_t swap_device_firmware(IntMem *intmem){
 	// MCU program size is not set -> assume to full MCU flash size
 	if((firmware.size == 0x00000000)||(firmware.size == 0xFFFFFFFF)){
 		firmware.size = INTMEM_SIZEOF_FIRMWARE;
-		BINARY_WARNING("*binary: unknown firmware size, assumed to %d bytes\n", firmware.size);
+		pc_printf("*binary: unknown firmware size, assumed to %d bytes\n", firmware.size);
 	}
 
 	// firmware is too big
 	if(firmware.size>INTMEM_SIZEOF_BACKUP) {
-		BINARY_ERROR("*binary: pending firmware is too big (%d, max %d)\n", firmware.size, INTMEM_SIZEOF_FIRMWARE);
+		pc_printf("*binary: pending firmware is too big (%d, max %d)\n", firmware.size, INTMEM_SIZEOF_FIRMWARE);
 		return 1;
 	}
 
@@ -130,20 +116,18 @@ uint32_t swap_device_firmware(IntMem *intmem){
 	// MCU program size is not set -> assume to full MCU flash size
 	if((backup.size == 0x00000000)||(backup.size == 0xFFFFFFFF)){
 		backup.size = INTMEM_SIZEOF_FIRMWARE;
-		BINARY_WARNING("*binary: unknown backup size, assumed to %d bytes\n", backup.size);
+		pc_printf("*binary: unknown backup size, assumed to %d bytes\n", backup.size);
 	}
 
 	// backup is too big
 	if(backup.size>INTMEM_SIZEOF_BACKUP) {
-		BINARY_ERROR("*binary: pending backup is too big (%d, max %d)\n", backup.size, INTMEM_SIZEOF_FIRMWARE);
+		pc_printf("*binary: pending backup is too big (%d, max %d)\n", backup.size, INTMEM_SIZEOF_FIRMWARE);
 		return 1;
 	}
 
-	#ifdef DEBUG_ENABLED
 	pc_printf("***************************************************************\n");
 	pc_printf("* FLASH PAGE SWAP process start\n");
 	pc_printf("***************************************************************\n");
-	#endif
 
 	uint32_t bigger = 0;
 
@@ -153,16 +137,12 @@ uint32_t swap_device_firmware(IntMem *intmem){
 		bigger = backup.size;
 	}
 
-	#ifdef DEBUG_ENABLED
 	pc_printf("* Bigger binnary has %d bytes\n", bigger);
-	#endif
 
 	cnt = bigger/ADDR_FLASH_DEVICE_PAGE_SIZE;
 	if(bigger%ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
 
-	#ifdef DEBUG_ENABLED
 	pc_printf("* Total pages to swap = %d\n", cnt);
-	#endif
 
 	uint8_t fwbuffer0[ADDR_FLASH_DEVICE_PAGE_SIZE];
 	uint8_t fwbuffer1[ADDR_FLASH_DEVICE_PAGE_SIZE];
@@ -182,9 +162,7 @@ uint32_t swap_device_firmware(IntMem *intmem){
 		intmem->write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
 		intmem->write_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
 
-		#ifdef DEBUG_ENABLED
-		pc_printf("* page=%d swapped\n", i);
-		#endif
+		pc_printf("* page=%3d swapped\n", i);
 
 		if(i % 2){
 			BSP_LED_On(GREEN);

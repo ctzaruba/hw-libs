@@ -89,7 +89,7 @@ int main(void){
 	BSP_PB_Init(BUTTON_USR);
 
 	struct_config_device config;
-	rc = intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
+	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
     if(rc){
       pc_printf("* Yoda config load: \terror #%d\n", rc);
       while(1);
@@ -206,7 +206,7 @@ int main(void){
 	if(mode==BOOTLOADER_MODE_FLASH){
 
 		//config.flashflag = 0;
-		intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
+		//intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
 
 		pc_printf("* Flash flag: \t");
 

@@ -74,18 +74,12 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
 
-			_intmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
+			_intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 
 		} else if(strcmp(component.c_str(), "backup")==0){
 			TOPIC_INFO_INFO("info: version: component BACKUP\n");
 
-			// todo zahodit nasledujici a nacitat z intmem
-			tmp_bin.version_name	= 'V';
-			tmp_bin.version_major	= 0;
-			tmp_bin.version_minor	= 0;
-			tmp_bin.version_patch	= 0;
-
-			sprintf(tmp_bin.build_id, "UNKNOWN");
+			_intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
 
 		} else {
 			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");

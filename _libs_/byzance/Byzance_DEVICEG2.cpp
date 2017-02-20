@@ -100,7 +100,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 
 	// INIT BYZANCE THREADU (Byzance thread pristupuje k objektum Senderu, Sender musi vzkniknout drive)
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 2200);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 2600);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
 	return BYZANCE_OK;
@@ -253,7 +253,7 @@ void Byzance::_callback_connection_change(int16_t short_id){
  * samotný update bootloaderu se provede v main vláknu, popř. se zapne flashflag pro update binárky
  */
 void Byzance::_callback_binary_transfered(uint8_t bin_type){
-	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Bin transfered: bin_type=%s (%d), bin_size=%d\n", bin_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (bin_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), bin_type, bin_size);
+	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Bin transfered: bin_type=%s (%d)\n", bin_type == BIN_TYPE_BOOT ? "BIN_TYPE_BOOT" : (bin_type == BIN_TYPE_FW ? "BIN_TYPE_FW" : "ERROR"), bin_type);
 	Byzance::_bin_type = bin_type;		// Poznamenam si typo binarky.
 
 	Byzance::_bin_transfered = true;	// Nastavim flag, ze mam binarku pripravenou ke zpracovani.
@@ -305,8 +305,10 @@ void Byzance::_process_update(uint8_t binary_type){
 			config.flashflag = 1;
 			pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
 			if(pom != HAL_OK){
-				BYZANCE_DEVICE_ERROR("[BYZ] write_data C error = %d)\n", pom);
+				BYZANCE_DEVICE_ERROR("[BYZ] flashflag ERROR\n", pom);
 				return;
+			} else {
+				BYZANCE_DEVICE_TRACE("[BYZ] flashflag SET\n", pom);
 			}
 			break;
 
