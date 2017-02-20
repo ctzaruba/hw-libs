@@ -11,10 +11,14 @@
 #include "intmem_config.h"
 #include "extmem_config.h"
 #include "struct_binary.h"
-#include "struct_yoda_config.h"
+#include "struct_config_yoda.h"
 #include "typedef_component.h"
-#include "byzance_debug.h"
 #include "register_debug.h"
+
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+#endif
 
 #ifndef BINARY_DEBUGGING_LEVEL
 #define BINARY_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -75,6 +79,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut &led_grn);
 uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial &pc, DigitalOut &led_grn);
 
+// used in bootloader
 void 	show_binary_info(struct_binary *bin, const char* prefix, Serial &serial);
 
 #endif /* YODAG2_BINARY_ROUTINES_H */

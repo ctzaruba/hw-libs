@@ -11,18 +11,11 @@
 #include "yodaG2_bootloader_version.h"
 #include "Watchdog.h"
 #include "struct_binary.h"
-#include "struct_yoda_config.h"
+#include "struct_config_yoda.h"
 
 #include "YodaG2_binary_routines.h"
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
-
-/*
-// adresa, kde bude začínat samotný program
-#ifndef APPLICATION_ADDRESS
-#define APPLICATION_ADDRESS   	((uint32_t) 0x08010000)
-#endif
-*/
 
 typedef enum
 {
@@ -44,18 +37,6 @@ void jump(void);
 void bootloader_end();
 void command_mode();
 
-uint32_t numOfProgramPages = 0;
-uint32_t program_size_new = 0;
-uint32_t program_size_actual = 0;
-
-struct_yoda_config config;
-
-// read and write buffer from external flash
-char ext_memory_buffer[SPIFLASH_SUBSECTOR_SIZE];
-
-uint32_t i = 0;
-uint32_t j = 0;
-
 /*
  * CONSTRUCTORS
  */
@@ -71,23 +52,19 @@ DigitalIn usrBtn(USER_BUTTON);
 ExtMem *extmem;
 IntMem *intmem;
 
-uint32_t tmp = 0;
-uint32_t tmp32 = 0;
-
 BootloaderMode_TypeDef mode;
 
 string serialCmd;
 volatile char incommingData = 0;
 
+struct_config_yoda config;
+
 /*
  * serial RX interrupt callback
  */
 void received_char() {
-
 	static char c = 0;
-
 	c = pc.getc();
-
 	if(c=='\n'){
 		incommingData = 1;
 	} else if(c=='\r') {
@@ -151,15 +128,14 @@ int main() {
 		}
 	}
 
-	/*
-	 * SET DEFAULT VALUES
-	 */
-	set_defaults(extmem, "* ", pc);
-
-	/*
-	 * READ CONFIGURATION
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+    /*
+    * READ CONFIGURATION
+    */
+    rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+    if(rc){
+      pc.printf("* Yoda config load: \terror #%d\n", rc);
+      while(1);
+    }
 
 	/*
 	 * BOOTLOADER START
@@ -175,47 +151,66 @@ int main() {
 		pc.printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 		pc.printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 		pc.printf("* \n");
-		pc.printf("* Welcome to Byzance YODAG2 bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-		pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-		char full_id[32];
-		get_full_id(full_id);
-		pc.printf("* FULL ID is %s\n", full_id);
-		char mac_addr[64];
-		get_mac_address(mac_addr);
-		pc.printf("* MAC address is %s\n", mac_addr);
 	}
 
-	/*
-	 * CHECK IF BOOTLOADER HAS CHANGED
-	 */
-	// load binary from extmem
-	struct_binary bin_bootloader;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
+    /*
+    * SET DEFAULT VALUES
+    * defaults must be before version change check
+    * because for the first time there is 0xFF in whole memory
+    * and in change check it wants to show string and fails because there is no null byte
+    */
+    set_defaults(extmem, "* ", pc);
 
-	// construct local binary
+	/*
+	* CHECK IF BOOTLOADER HAS CHANGED
+	*/
+	// construct current bootloader struct
 	struct_binary bin_current;
+	struct_clean(&bin_current, sizeof(struct_binary));
 	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
 	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
 	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
 	bin_current.version_patch	= BOOTLOADER_VERSION_PATCH;
-	bin_current.crc = 0;
 	bin_current.size = 0;
+	bin_current.crc = 0;
 	bin_current.timestamp = 0;
 	char buffer[32];
 	sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	strcpy(bin_current.build_id, buffer);
 	strcpy(bin_current.name, buffer);
 
-	if(memcmp(&bin_bootloader, &bin_current, sizeof(struct_binary))!=0){
-		pc.printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+	// load binary from extmem
+	struct_binary bin_bootloader;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
+
+	// current bootloader is different than saved one
+	rc = struct_compare(&bin_bootloader, &bin_current, sizeof(struct_binary));
+	if(rc!=0){
+		pc.printf("* Bootloader has changed (diff=%d)(PROBABLY PROGRAMMED VIA ST-LINK)\n", rc);
 		pc.printf("* OLD:\n");
 		show_binary_info(&bin_bootloader, "* -", pc);
 		pc.printf("* NEW:\n");
 		show_binary_info(&bin_current, "* -", pc);
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
+		if(rc){
+			pc.printf("* Version update ERROR #%d\n", rc);
+		} else {
+			pc.printf("* Version update OK\n");
+		}
 	}
 
+	pc.printf("* Welcome to Byzance YODAG2 bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	char full_id[32];
+	get_full_id(full_id);
+	pc.printf("* FULL ID is %s\n", full_id);
+	char mac_addr[64];
+	get_mac_address(mac_addr);
+	pc.printf("* MAC address is %s\n", mac_addr);
 
+    /*
+     *	SHOW IMPORTANT FLAGS
+     */
 	if(config.bootloader_report){
 		/*
 		 * AUTO BACKUP
@@ -340,12 +335,22 @@ int main() {
 		// flash process
 		flash_firmware(MODE_FLASH, extmem, intmem, pc, ledGrn);
 
+		// erase flashflag
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		// clear flashflag
 		config.flashflag = 0;
-
-		if(config.bootloader_report){
-			pc.printf("* Flash flag:\tERASED\n");
-			pc.printf("* Flashing \tDONE\n");
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		if(rc){
+			 pc.printf("* Yoda config save: \terror #%d\n", rc);
+			 while(1);
+		} else {
+			if(config.bootloader_report){
+				pc.printf("* Flash flag:\tERASED\n");
+				pc.printf("* Flashing \tDONE\n");
+			}
 		}
+
+
 
 	} else if (mode==BOOTLOADER_MODE_RESTORE){
 		// restore process
@@ -396,7 +401,7 @@ void bootloader_end(){
 
     // todo: tady bude funkce, která porovná aktuální uloženou strukturu
     // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené
-    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
     if(config.bootloader_report){
     	pc.printf("* Config saved\n");
     }

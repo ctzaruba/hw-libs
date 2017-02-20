@@ -1355,7 +1355,7 @@ void Sender::attach_dev_list(DevList * dev_list){
 void Sender::attach_byzance_callback_connected(void (*function)(int16_t)){
 	_byzance_callback_connection_change.attach(function);
 }
-void Sender::attach_byzance_callback_binary_transfered(void (*function)(uint8_t, uint32_t)){
+void Sender::attach_byzance_callback_binary_transfered(void (*function)(uint8_t)){
 	_byzance_callback_binary_transfered.attach(function);
 }
 #endif
@@ -1730,7 +1730,7 @@ void Sender::sender_callback_connection_change(int16_t param){
 	}
 }
 
-void Sender::sender_callback_binary_transfered(uint8_t value, uint32_t size){
+void Sender::sender_callback_binary_transfered(uint8_t value){
 	SENDER_DEBUG("********************************************\n");
 	SENDER_DEBUG("thread SENDER\n");
 	SENDER_DEBUG("stack size = %d\n", _thread_sender->stack_size());
@@ -1740,7 +1740,7 @@ void Sender::sender_callback_binary_transfered(uint8_t value, uint32_t size){
 	SENDER_DEBUG("********************************************\n");
 
 	if(_byzance_callback_binary_transfered){
-		_byzance_callback_binary_transfered.call(value, size);
+		_byzance_callback_binary_transfered.call(value);
 	}
 }
 #endif

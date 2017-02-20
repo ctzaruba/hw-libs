@@ -291,8 +291,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					 */
 					TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
 					// load structure with flashflag
-					struct_yoda_config config;
-					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+					struct_config_yoda config;
+					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 					if(pom!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error\n");
 						return ERROR_CODE_EXTMEM_READ_ERROR;
@@ -300,7 +300,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					// enable flashflag
 					config.flashflag = 1;
 					// save structure with flashflag
-					pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+					pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 					if(pom!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
 						return ERROR_CODE_EXTMEM_WRITE_ERROR;

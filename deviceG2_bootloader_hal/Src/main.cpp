@@ -1,21 +1,4 @@
-#include "stm32f0xx_hal.h"
-
-#include "deviceG2_leds.h"
-#include "deviceG2_btn.h"
-
-#ifdef __cplusplus
- extern "C" {
-#endif
-
-#include "IntMem.h"
-#include "intmem_config.h"
-
-//#include "support_functions.h"
-#include "build_datetime.h"
-
-// va_args for pc_printf
-#include <stdarg.h>
-
+#include "main.h"
 
 /*
  * DEFINITIONS
@@ -28,15 +11,6 @@
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
-#define __BUILD_ID__ "123456789"
-
- /*
-// adresa, kde bude začínat samotný program
-#ifndef APPLICATION_ADDRESS
-#define APPLICATION_ADDRESS   	((uint32_t) 0x08004000)
-#endif
-*/
-
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)
 
@@ -46,20 +20,6 @@
 
 #define DEBUG_ENABLED
 
-/*
- * FUNCTION PROTOTYPES
- */
-typedef  void (*pFunction)(void);
-void jump(void);
-void Error_Handler(void);
-void bootloader_end();
-
-#ifdef DEBUG_ENABLED
-void init_uart1(void);
-void pc_printf(const char* format, ...);
-void receive_char(uint8_t c);
-void set_of_commands();
-#endif
 
 /*
  * HANDLERS
@@ -73,17 +33,8 @@ TIM_HandleTypeDef TimMasterHandle;
 uint32_t PreviousVal = 0;
 char buffer[100];
 
-uint32_t numOfProgramPages = 0;
-uint32_t flashFlag = 0;
-uint32_t flag_autobackup = 0;
-uint32_t program_size_new = 0;
-uint32_t program_size_actual = 0;
-
-uint32_t i = 0;
-uint32_t j = 0;
-
-uint8_t fwbuffer0[ADDR_FLASH_DEVICE_PAGE_SIZE];
-uint8_t fwbuffer1[ADDR_FLASH_DEVICE_PAGE_SIZE];
+uint32_t rc = 0;
+IntMem *intmem;
 
 typedef enum
 {
@@ -115,13 +66,17 @@ void receive_char(uint8_t c) {
 
 int main(void){
 
+	//std::string david;
+
+	//david.assign("Ahoj\n");
+
 	HAL_Init();
 
 	#ifdef DEBUG_ENABLED
 	init_uart1();
 	#endif
 
-	IntMem::init();
+	intmem -> init();
 
 	BSP_LED_Init(RED);
 	BSP_LED_Init(GREEN);
@@ -133,10 +88,16 @@ int main(void){
 
 	BSP_PB_Init(BUTTON_USR);
 
+	struct_config_device config;
+	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
+    if(rc){
+      pc_printf("* Yoda config load: \terror #%d\n", rc);
+      while(1);
+    }
+
 	/*
 	 * BOOTLOADER START
 	 */
-	#ifdef DEBUG_ENABLED
 	pc_printf("***************************************************************\n");
 	pc_printf("*\n");
 	pc_printf("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
@@ -147,39 +108,72 @@ int main(void){
 	pc_printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 	pc_printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 	pc_printf("* \n");
-	pc_printf("* Welcome to Byzance DEVICE bootloader v%c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	pc_printf("* Welcome to Byzance DEVICE bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	pc_printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-	//static char full_id[32];
-	//get_full_id(full_id);
-	//pc_printf("* FULL ID is %s\n", full_id);
-	pc_printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
-	#endif
+
+    /*
+    * SET DEFAULT VALUES
+    * defaults must be before version change check
+    * because for the first time there is 0xFF in whole memory
+    * and in change check it wants to show string and fails because there is no null byte
+    */
+	set_defaults(intmem, "* ");
 
 	/*
-	 * BOOTLOADER_VERSION
+	 * CHECK IF BOOTLOADER HAS CHANGED
 	 */
-	char bootloader_version[4];
-	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
-	if((bootloader_version[0]!=BOOTLOADER_VERSION_NAME) || (bootloader_version[1]!=BOOTLOADER_VERSION_MAJOR) || (bootloader_version[2]!=BOOTLOADER_VERSION_MINOR) || (bootloader_version[3]!=BOOTLOADER_VERSION_PATCH)){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* VERSION update:\n");
-		pc_printf("* -prev: %c%d.%d.%d\n", bootloader_version[0], bootloader_version[1], bootloader_version[2], bootloader_version[3]);
-		pc_printf("* -new : %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-		#endif
-		bootloader_version[0]='h';
-		bootloader_version[1]=BOOTLOADER_VERSION_MAJOR;
-		bootloader_version[2]=BOOTLOADER_VERSION_MINOR;
-		bootloader_version[3]=BOOTLOADER_VERSION_PATCH;
-		IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
+	// load binary from extmem
+	struct_binary bin_bootloader;
+	intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
+
+	// construct local binary
+	struct_binary bin_current;
+	struct_clean(&bin_current, sizeof(struct_binary));
+	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
+	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
+	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
+	bin_current.version_patch	= BOOTLOADER_VERSION_PATCH;
+	bin_current.crc = 0;
+	bin_current.size = 0;
+	bin_current.timestamp = 0;
+	char buffer[32];
+	sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	strcpy(bin_current.build_id, buffer);
+	strcpy(bin_current.name, buffer);
+
+	rc = struct_compare(&bin_bootloader, &bin_current, sizeof(struct_binary));
+	if(rc!=0){
+		pc_printf("* Bootloader has changed (diff=%d)(PROBABLY PROGRAMMED VIA ST-LINK)\n", rc);
+		pc_printf("* OLD:\n");
+		show_binary_info(&bin_bootloader, "* -");
+		pc_printf("* NEW:\n");
+		show_binary_info(&bin_current, "* -");
+		rc = intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
+		if(rc){
+			pc_printf("* Version update ERROR #%d\n", rc);
+		} else {
+			pc_printf("* Version update OK\n");
+		}
+	}
+
+    /*
+     *	SHOW IMPORTANT FLAGS
+     */
+
+	/*
+	 * PREVIOUS LAUNCH CHECK
+	 */
+	pc_printf("* Prev. launch: \t");
+	if(config.launched){
+		pc_printf("ERROR\n");
+		// todo: swap process
+	} else {
+		pc_printf("OK\n");
 	}
 
 	/*
 	 * BOOTLOADER START
 	 */
-	#ifdef DEBUG_ENABLED
-	pc_printf("* Mode: \t");
-	#endif
-
 	if(USRBTN){
 
 		uint32_t start = HAL_GetTick();
@@ -198,38 +192,13 @@ int main(void){
 		}
 
 		if(mode == BOOTLOADER_MODE_COMMANDS){
-			// zase zapnu ledku
-			BSP_LED_On(RED);
-			#ifdef DEBUG_ENABLED
-			pc_printf("COMMANDS\n");
-			pc_printf("Now you can type serial commands.\n");
-			pc_printf("Type 'help' for help\n");
-
-			// serial received char interrupt attach
-	        uint8_t znak;
-
-			while(1){
-
-				if(HAL_UART_Receive(&huart1, &znak, 1, 10)==HAL_OK)	receive_char(znak);
-
-		    	if(incommingData){
-
-		    		incommingData = 0;
-
-		    		set_of_commands();
-
-		    		serialCmdLen = 0;
-		    	}
-		    }
-
-			#endif
-
+			command_mode();
 		}
 
 	} else {
 		mode = BOOTLOADER_MODE_FLASH;
 		#ifdef DEBUG_ENABLED
-		pc_printf("FLASH\n");
+		pc_printf("* Mode: \t\tFLASH\n");
 		#endif
 	}
 
@@ -239,216 +208,63 @@ int main(void){
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 
-		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
+		//config.flashflag = 0;
+		//intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
 
-		#ifdef DEBUG_ENABLED
 		pc_printf("* Flash flag: \t");
-		#endif
 
 		// flash flag is PRESENT
 		// flashing will follow
-		if(flashFlag == 1)
+		if(config.flashflag == 1)
 		{
-			#ifdef DEBUG_ENABLED
 			pc_printf("PRESENT\n");
-			#endif
+
+			// swap process
+			swap_device_firmware(intmem);
 		}
 
 		// flash flag is MISSING
 		// jump to application address defined in APPLICATION_ADDRESS
 		else
 		{
-			#ifdef DEBUG_ENABLED
 			pc_printf("MISSING\n");
-			#endif
-			bootloader_end();
 		}
-	}
-
-	/*
-	 * MCU FLASH
-	 */
-
-	// reads out future program size from external flash
-	if(mode == BOOTLOADER_MODE_FLASH){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* New firmware size:\n");
-		#endif
-		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
-	}
-
-	#ifdef DEBUG_ENABLED
-	pc_printf("* (hex) %08X (bytes)\n", program_size_new);
-	pc_printf("* (dec) %08d (bytes)\n", program_size_new);
-	pc_printf("* Space for firmware:\n");
-	pc_printf("* (hex)0x%08X (bytes)\n", INTMEM_SIZEOF_FIRMWARE);
-	pc_printf("* (dec)0x%08d (bytes)\n", INTMEM_SIZEOF_FIRMWARE);
-	#endif
-
-	// if requested program size is bigger than MCU size
-	// jump to application address defined in APPLICATION_ADDRESS
-	#ifdef DEBUG_ENABLED
-	pc_printf("* Program size: \t");
-	#endif
-
-	// programSize is not set
-	if(program_size_new == 0x00000000){
-		#ifdef DEBUG_ENABLED
-		pc_printf("ERROR\n");
-		#endif
-		bootloader_end();
-	}
-
-	// internal memory is erased
-	else if(program_size_new == 0xFFFFFFFF)	{
-		#ifdef DEBUG_ENABLED
-		pc_printf("ERROR\n");
-		#endif
-		bootloader_end();
-	}
-
-	// future program size must be equal od smaller than MCU application sector
-	else if((uint32_t)(INTMEM_SIZEOF_FIRMWARE) >= (uint32_t)(program_size_new)){
-		#ifdef DEBUG_ENABLED
-		pc_printf("OK\n");
-		#endif
-	}
-
-	// everything is OK
-	else{
-		#ifdef DEBUG_ENABLED
-		pc_printf("BIG\n");
-		#endif
-		bootloader_end();
-	}
-
-	IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
-
-	// MCU program size is not set -> assume to full MCU flash size
-	if((program_size_actual == 0x00000000)||(program_size_actual == 0xFFFFFFFF)){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* MCU program size not set (%d).\n", program_size_actual);
-		pc_printf("* Backing up all.\n");
-		#endif
-	}
-
-	else if((uint32_t)(INTMEM_SIZEOF_FIRMWARE) < (uint32_t)(program_size_actual)){
-		#ifdef DEBUG_ENABLED
-		pc_printf("* MCU program size TOO BIG (%08d)\n", program_size_actual);
-		#endif
 
 		bootloader_end();
 	}
-	// everything is OK
-	else{
-		#ifdef DEBUG_ENABLED
-		pc_printf("* Actual program size = %d\n", program_size_actual);
-		#endif
-	}
 
-	#ifdef DEBUG_ENABLED
-	pc_printf("***************************************************************\n");
-	pc_printf("* FLASH PAGE SWAP process start\n");
-	pc_printf("***************************************************************\n");
-	#endif
-
-	uint32_t bigger = 0;
-
-	if(program_size_actual>program_size_new){
-		bigger = program_size_actual;
-	} else {
-		bigger = program_size_new;
-	}
-
-	#ifdef DEBUG_ENABLED
-	pc_printf("* Bigger = %d\n", bigger);
-	#endif
-
-	numOfProgramPages = bigger/ADDR_FLASH_DEVICE_PAGE_SIZE;
-	if(bigger%ADDR_FLASH_DEVICE_PAGE_SIZE) numOfProgramPages++;
-
-	#ifdef DEBUG_ENABLED
-	pc_printf("* pages=%d\n", numOfProgramPages);
-	#endif
-
-	for(i = 0; i < numOfProgramPages; i++){
-
-		// načte z každého firmware 2 KiB
-		IntMem::read_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::read_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
-
-	/*	pc_printf("Read 1: \n");
-		for(uint8_t i = 0; i < 8; i++){
-			pc_printf("0x%02X,", fwbuffer0[i]);
-		}
-		pc_printf("\nRead 2: \n");
-		uint16_t pom = 1;
-		for(uint8_t i = 0; i < 8; i++){
-			pc_printf("0x%02X,", fwbuffer1[i]);
-			if(fwbuffer1[i] != 0xff){
-				pom = 0;
-			}
-		}*/
-		/*if(pom != 0){
-			pc_printf("Sama FFFFFF.\n");
-			while(true){
-				__NOP();
-			}
-		}*/
-
-
-		// maže po 2KiB
-		IntMem::erase(INTPART_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::erase(INTPART_BACKUP   + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP   + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-
-		// zapíše prohozeně 2 KiB
-		// potom měnit poslední parametr, nebo smazat erase příkazy
-		IntMem::write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		IntMem::write_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
-
-		#ifdef DEBUG_ENABLED
-		pc_printf("* page=%d swapped\n", i);
-		#endif
-
-		if(i % 2){
-			BSP_LED_On(GREEN);
-		} else {
-			BSP_LED_Off(GREEN);
-		}
-	}
-
-	/*
-	 * FLAGS SWAPPING
-	 */
-
-	uint32_t program_size_tmp = 0;
-
-	program_size_tmp = program_size_new;
-	program_size_new = program_size_actual;
-	program_size_actual = program_size_tmp;
-
-	// ulozi aktualni velikost prohozenych binarek do interni pameti
-	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &program_size_new, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
-	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_ACTUAL_FIRMWARE_SIZE, &program_size_actual, INTMEM_SIZEOF_ACTUAL_FIRMWARE_SIZE);
-
-	#ifdef DEBUG_ENABLED
-	pc_printf("* New program size is %d bytes\n", program_size_new);
-	pc_printf("* Actual program size is %d bytes\n", program_size_actual);
-	#endif
-
-	flashFlag = 0;
-	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
-	#ifdef DEBUG_ENABLED
-	pc_printf("* Flash flag:\tERASED\n");
-	pc_printf("* Flashing \tDONE\n");
-	#endif
 
 	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
 	bootloader_end();
 
-	while (1){
-		HAL_Delay(100);
-	}
+	// sem by se to nikdy nemělo dostat :)
+	while (1);
+}
+
+void command_mode(){
+	// zase zapnu ledku
+	BSP_LED_On(RED);
+
+	pc_printf("COMMANDS\n");
+	pc_printf("Now you can type serial commands.\n");
+	pc_printf("Type 'help' for help\n");
+
+	// serial received char interrupt attach
+    uint8_t znak;
+
+	while(1){
+
+		if(HAL_UART_Receive(&huart1, &znak, 1, 10)==HAL_OK)	receive_char(znak);
+
+    	if(incommingData){
+
+    		incommingData = 0;
+
+    		process_command(intmem, serialCmd);
+
+    		serialCmdLen = 0;
+    	}
+    }
 }
 
 void bootloader_end(){
@@ -491,7 +307,6 @@ void bootloader_end(){
 	jump();
 }
 
-#ifdef DEBUG_ENABLED
 void pc_printf(const char* format, ...){
 
 	char buffer[100];
@@ -502,9 +317,7 @@ void pc_printf(const char* format, ...){
 	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
 	va_end (arg);
 }
-#endif
 
-#ifdef DEBUG_ENABLED
 void init_uart1(void)
 {
 
@@ -525,7 +338,7 @@ void init_uart1(void)
 	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
 	huart1.Instance = USART1;		// RS485 = USART2, debug = USART1
-	huart1.Init.BaudRate = 921600;
+	huart1.Init.BaudRate = 115200;
 	huart1.Init.WordLength = UART_WORDLENGTH_8B;
 	huart1.Init.StopBits = UART_STOPBITS_1;
 	huart1.Init.Parity = UART_PARITY_NONE;
@@ -535,61 +348,9 @@ void init_uart1(void)
 	huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
 	huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
 
-	if (HAL_UART_Init(&huart1) != HAL_OK)
-	{
-		Error_Handler();
-	}
+	HAL_UART_Init(&huart1);
 
 }
-#endif
-
-#ifdef DEBUG_ENABLED
-void set_of_commands(){
-
-	// help
-	if (strncmp(serialCmd, "help", 4) == 0){
-		pc_printf("*** available commands ***\n");
-		pc_printf("help\n");
-		pc_printf("get_fullid\n");
-		pc_printf("intmem_format\n");
-		pc_printf("get_list\n");
-		pc_printf("restart\n");
-		pc_printf("========================\n");
-
-	// prints device full id
-	} else if(strncmp(serialCmd, "get_fullid", 10) == 0){
-		pc_printf("fullid=not implemented yet\n");
-		pc_printf("========================\n");
-
-	// formats internal memory except of bootloader
-	} else if (strncmp(serialCmd, "intmem_format", 13) == 0){
-		pc_printf("formatting... It can take few seconds; wait until done:\n");
-		pc_printf("Not implemented yet\n");
-		pc_printf("done!\n");
-		pc_printf("========================\n");
-
-	// list of all settings
-	} else if (strncmp(serialCmd, "get_list", 4) == 0){
-		pc_printf("List of settings:\n");
-		pc_printf("Not implemented yet\n");
-		pc_printf("========================\n");
-
-	// restart
-	} else if(strncmp(serialCmd, "restart", 5) == 0){
-		pc_printf("restarting...\n");
-		pc_printf("========================\n");
-		HAL_Delay(100);
-		HAL_NVIC_SystemReset();
-
-	// unsupported command
-	} else {
-		strncpy(tmpBuffer, serialCmd, serialCmdLen);
-		tmpBuffer[serialCmdLen]=0x00; // terminační nula
-		pc_printf("Unsupported command (%s; len=%d)\n", tmpBuffer, serialCmdLen);
-		pc_printf("========================\n");
-	}
-}
-#endif
 
 void jump(void){
     pFunction JumpToApplication;
@@ -607,19 +368,6 @@ void jump(void){
 
     JumpToApplication();
 }
-
-/**
-  * @brief  This function is executed in case of error occurrence.
-  * @param  None
-  * @retval None
-  */
-void Error_Handler(void)
-{
-	while(1)
-	{
-	}
-}
-
 
 // Used for mbed timeout (channel 1) and HAL tick (channel 2)
 extern "C" void TIM1_CC_IRQHandler(void)
@@ -647,11 +395,7 @@ extern "C" void TIM1_CC_IRQHandler(void)
 // Reconfigure the HAL tick using a standard timer instead of systick.
 HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority) {
 
-
-    // Enable timer clock
 	__TIM1_CLK_ENABLE();
-
-    // Reset timer
 	__TIM1_FORCE_RESET();
 	__TIM1_RELEASE_RESET();
 
@@ -683,22 +427,12 @@ HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority) {
     return HAL_OK;
 }
 
-void HAL_SuspendTick(void)
-{
+void HAL_SuspendTick(void){
     TimMasterHandle.Instance = TIM1;
-
-    // Disable HAL tick
     __HAL_TIM_DISABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
 
-void HAL_ResumeTick(void)
-{
+void HAL_ResumeTick(void){
     TimMasterHandle.Instance = TIM1;
-
-	// Enable HAL tick
 	__HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
-
-#ifdef __cplusplus
-}
-#endif
