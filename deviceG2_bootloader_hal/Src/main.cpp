@@ -111,6 +111,14 @@ int main(void){
 	pc_printf("* Welcome to Byzance DEVICE bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	pc_printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 
+    /*
+    * SET DEFAULT VALUES
+    * defaults must be before version change check
+    * because for the first time there is 0xFF in whole memory
+    * and in change check it wants to show string and fails because there is no null byte
+    */
+	set_defaults(intmem, "* ");
+
 	/*
 	 * CHECK IF BOOTLOADER HAS CHANGED
 	 */
@@ -147,11 +155,6 @@ int main(void){
 			pc_printf("* Version update OK\n");
 		}
 	}
-
-    /*
-    * SET DEFAULT VALUES
-    */
-	set_defaults(intmem, "* ");
 
     /*
      *	SHOW IMPORTANT FLAGS

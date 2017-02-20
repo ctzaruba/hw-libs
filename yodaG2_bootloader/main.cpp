@@ -153,6 +153,14 @@ int main() {
 		pc.printf("* \n");
 	}
 
+    /*
+    * SET DEFAULT VALUES
+    * defaults must be before version change check
+    * because for the first time there is 0xFF in whole memory
+    * and in change check it wants to show string and fails because there is no null byte
+    */
+    set_defaults(extmem, "* ", pc);
+
 	/*
 	* CHECK IF BOOTLOADER HAS CHANGED
 	*/
@@ -199,11 +207,6 @@ int main() {
 	char mac_addr[64];
 	get_mac_address(mac_addr);
 	pc.printf("* MAC address is %s\n", mac_addr);
-    
-    /*
-    * SET DEFAULT VALUES
-    */
-    set_defaults(extmem, "* ", pc);
 
     /*
      *	SHOW IMPORTANT FLAGS
