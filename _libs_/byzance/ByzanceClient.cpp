@@ -137,10 +137,6 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 			message_struct msg;
 			buffer->pick_up_message(&msg);
 
-			// add prefix "yoda_XXXX/"
-			msg.topic="/" + msg.topic;
-			msg.topic=ByzanceClient::_client_id + msg.topic;
-
 			do {
 				CLIENT_TRACE("client: sender: pokus o odeslani zpravy\n");
 
@@ -570,8 +566,10 @@ char ByzanceClient::send_yoda_message(message_struct* ms, uint32_t timeout){
 
 	if(_buffer_yoda_outcomming->lock(timeout) == MQTT_BUFFER_OK){
 		char rc;
+		// add prefix "yoda_XXXX/"
+		ms->topic="/" + ms->topic;
+		ms->topic=ByzanceClient::_client_id + ms->topic;
 		rc = _buffer_yoda_outcomming->add_message(ms);
-
 		_buffer_yoda_outcomming->unlock();
 
 		return rc;
@@ -592,10 +590,14 @@ char ByzanceClient::send_yoda_message(message_struct* ms, uint32_t timeout){
  */
 char ByzanceClient::send_device_message(message_struct* ms, uint32_t timeout){
 
-	char rc;
 	if(_buffer_device_outcomming->lock(timeout) == MQTT_BUFFER_OK){
+		char rc;
+		// add prefix "yoda_XXXX/device_out/"
+		ms->topic="/device_out/" + ms->topic;
+		ms->topic=ByzanceClient::_client_id + ms->topic;
 		rc = _buffer_device_outcomming->add_message(ms);
 		_buffer_device_outcomming->unlock();
+
 		return rc;
 	} else {
 		CLIENT_ERROR("client: nepodarilo se pridat device msg do odesilaciho listu, timeout = %d\n", timeout);
