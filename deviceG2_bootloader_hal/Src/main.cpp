@@ -1,22 +1,4 @@
-#include "stm32f0xx_hal.h"
-
-#include "deviceG2_leds.h"
-#include "deviceG2_btn.h"
-
-//#include <string>
 #include "main.h"
-#include "IntMem.h"
-#include "intmem_config.h"
-#include "DeviceG2_binary_routines.h"
-
-#include "deviceG2_bootloader_commands.h"
-#include "deviceG2_bootloader_defaults.h"
-
-#include "build_datetime.h"
-
-// va_args for pc_printf
-#include <stdarg.h>
-
 
 /*
  * DEFINITIONS
@@ -29,15 +11,6 @@
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
-#define __BUILD_ID__ "123456789"
-
- /*
-// adresa, kde bude začínat samotný program
-#ifndef APPLICATION_ADDRESS
-#define APPLICATION_ADDRESS   	((uint32_t) 0x08004000)
-#endif
-*/
-
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)
 
@@ -47,19 +20,6 @@
 
 #define DEBUG_ENABLED
 
-/*
- * FUNCTION PROTOTYPES
- */
-typedef  void (*pFunction)(void);
-void jump(void);
-void Error_Handler(void);
-void bootloader_end();
-
-#ifdef DEBUG_ENABLED
-void init_uart1(void);
-void receive_char(uint8_t c);
-void set_of_commands();
-#endif
 
 /*
  * HANDLERS
@@ -326,7 +286,6 @@ void bootloader_end(){
 	jump();
 }
 
-#ifdef DEBUG_ENABLED
 void pc_printf(const char* format, ...){
 
 	char buffer[100];
@@ -337,9 +296,7 @@ void pc_printf(const char* format, ...){
 	HAL_UART_Transmit(&huart1, (uint8_t*)buffer, strlen(buffer), 200);
 	va_end (arg);
 }
-#endif
 
-#ifdef DEBUG_ENABLED
 void init_uart1(void)
 {
 
@@ -370,63 +327,9 @@ void init_uart1(void)
 	huart1.Init.OneBitSampling = UART_ONE_BIT_SAMPLE_DISABLE;
 	huart1.AdvancedInit.AdvFeatureInit = UART_ADVFEATURE_NO_INIT;
 
-	if (HAL_UART_Init(&huart1) != HAL_OK)
-	{
-		Error_Handler();
-	}
+	HAL_UART_Init(&huart1);
 
 }
-#endif
-
-#ifdef NECHCI
-#ifdef DEBUG_ENABLED
-void set_of_commands(){
-
-	// help
-	if (strncmp(serialCmd, "help", 4) == 0){
-		pc_printf("*** available commands ***\n");
-		pc_printf("help\n");
-		pc_printf("get_fullid\n");
-		pc_printf("intmem_format\n");
-		pc_printf("get_list\n");
-		pc_printf("restart\n");
-		pc_printf("========================\n");
-
-	// prints device full id
-	} else if(strncmp(serialCmd, "get_fullid", 10) == 0){
-		pc_printf("fullid=not implemented yet\n");
-		pc_printf("========================\n");
-
-	// formats internal memory except of bootloader
-	} else if (strncmp(serialCmd, "intmem_format", 13) == 0){
-		pc_printf("formatting... It can take few seconds; wait until done:\n");
-		pc_printf("Not implemented yet\n");
-		pc_printf("done!\n");
-		pc_printf("========================\n");
-
-	// list of all settings
-	} else if (strncmp(serialCmd, "get_list", 4) == 0){
-		pc_printf("List of settings:\n");
-		pc_printf("Not implemented yet\n");
-		pc_printf("========================\n");
-
-	// restart
-	} else if(strncmp(serialCmd, "restart", 5) == 0){
-		pc_printf("restarting...\n");
-		pc_printf("========================\n");
-		HAL_Delay(100);
-		HAL_NVIC_SystemReset();
-
-	// unsupported command
-	} else {
-		strncpy(tmpBuffer, serialCmd, serialCmdLen);
-		tmpBuffer[serialCmdLen]=0x00; // terminační nula
-		pc_printf("Unsupported command (%s; len=%d)\n", tmpBuffer, serialCmdLen);
-		pc_printf("========================\n");
-	}
-}
-#endif
-#endif
 
 void jump(void){
     pFunction JumpToApplication;
@@ -444,19 +347,6 @@ void jump(void){
 
     JumpToApplication();
 }
-
-/**
-  * @brief  This function is executed in case of error occurrence.
-  * @param  None
-  * @retval None
-  */
-void Error_Handler(void)
-{
-	while(1)
-	{
-	}
-}
-
 
 // Used for mbed timeout (channel 1) and HAL tick (channel 2)
 extern "C" void TIM1_CC_IRQHandler(void)
@@ -484,11 +374,7 @@ extern "C" void TIM1_CC_IRQHandler(void)
 // Reconfigure the HAL tick using a standard timer instead of systick.
 HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority) {
 
-
-    // Enable timer clock
 	__TIM1_CLK_ENABLE();
-
-    // Reset timer
 	__TIM1_FORCE_RESET();
 	__TIM1_RELEASE_RESET();
 
@@ -520,18 +406,12 @@ HAL_StatusTypeDef HAL_InitTick(uint32_t TickPriority) {
     return HAL_OK;
 }
 
-void HAL_SuspendTick(void)
-{
+void HAL_SuspendTick(void){
     TimMasterHandle.Instance = TIM1;
-
-    // Disable HAL tick
     __HAL_TIM_DISABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
 
-void HAL_ResumeTick(void)
-{
+void HAL_ResumeTick(void){
     TimMasterHandle.Instance = TIM1;
-
-	// Enable HAL tick
 	__HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
