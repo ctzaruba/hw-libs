@@ -37,8 +37,6 @@ void jump(void);
 void bootloader_end();
 void command_mode();
 
-struct_config_yoda config;
-
 /*
  * CONSTRUCTORS
  */
@@ -58,6 +56,8 @@ BootloaderMode_TypeDef mode;
 
 string serialCmd;
 volatile char incommingData = 0;
+
+struct_config_yoda config;
 
 /*
  * serial RX interrupt callback
@@ -128,15 +128,14 @@ int main() {
 		}
 	}
 
-	/*
-	 * SET DEFAULT VALUES
-	 */
-	set_defaults(extmem, "* ", pc);
-
-	/*
-	 * READ CONFIGURATION
-	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+    /*
+    * READ CONFIGURATION
+    */
+    rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+    if(rc){
+      pc.printf("* Yoda config load: \terror #%d\n", rc);
+      while(1);
+    }
 
 	/*
 	 * BOOTLOADER START
@@ -152,37 +151,30 @@ int main() {
 		pc.printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 		pc.printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 		pc.printf("* \n");
-		pc.printf("* Welcome to Byzance YODAG2 bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-		pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-		char full_id[32];
-		get_full_id(full_id);
-		pc.printf("* FULL ID is %s\n", full_id);
-		char mac_addr[64];
-		get_mac_address(mac_addr);
-		pc.printf("* MAC address is %s\n", mac_addr);
 	}
 
 	/*
-	 * CHECK IF BOOTLOADER HAS CHANGED
-	 */
-	// load binary from extmem
-	struct_binary bin_bootloader;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
-
-	// construct local binary
+	* CHECK IF BOOTLOADER HAS CHANGED
+	*/
+	// construct current bootloader struct
 	struct_binary bin_current;
 	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
 	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
 	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
 	bin_current.version_patch	= BOOTLOADER_VERSION_PATCH;
-	bin_current.crc = 0;
 	bin_current.size = 0;
+	bin_current.crc = 0;
 	bin_current.timestamp = 0;
 	char buffer[32];
 	sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	strcpy(bin_current.build_id, buffer);
 	strcpy(bin_current.name, buffer);
 
+	// load binary from extmem
+	struct_binary bin_bootloader;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
+
+	// current bootloader is different than saved one
 	if(memcmp(&bin_bootloader, &bin_current, sizeof(struct_binary))!=0){
 		pc.printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
 		pc.printf("* OLD:\n");
@@ -192,7 +184,23 @@ int main() {
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
 	}
 
+	pc.printf("* Welcome to Byzance YODAG2 bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	char full_id[32];
+	get_full_id(full_id);
+	pc.printf("* FULL ID is %s\n", full_id);
+	char mac_addr[64];
+	get_mac_address(mac_addr);
+	pc.printf("* MAC address is %s\n", mac_addr);
+    
+    /*
+    * SET DEFAULT VALUES
+    */
+    set_defaults(extmem, "* ", pc);
 
+    /*
+     *	SHOW IMPORTANT FLAGS
+     */
 	if(config.bootloader_report){
 		/*
 		 * AUTO BACKUP
@@ -318,6 +326,11 @@ int main() {
 		flash_firmware(MODE_FLASH, extmem, intmem, pc, ledGrn);
 
 		config.flashflag = 0;
+		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		if(rc){
+		  pc.printf("* Yoda config save: \terror #%d\n", rc);
+		  while(1);
+		}
 
 		if(config.bootloader_report){
 			pc.printf("* Flash flag:\tERASED\n");

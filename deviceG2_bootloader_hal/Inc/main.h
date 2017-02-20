@@ -13,6 +13,8 @@
 // va_args for pc_printf
 #include <stdarg.h>
 
+//#include <string>
+
 /*
  * FUNCTION PROTOTYPES
  */
@@ -24,6 +26,7 @@ void pc_printf(const char* format, ...);
 
 void init_uart1(void);
 void receive_char(uint8_t c);
-void set_of_commands();
+void command_mode();
+//void set_of_commands();
 
 #endif /* MAIN_H */

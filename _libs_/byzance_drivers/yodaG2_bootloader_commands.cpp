@@ -2,7 +2,7 @@
 
 #include "yodaG2_bootloader_commands.h"
              
-boot_cmd_t process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd){
+boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd){
 
 	uint32_t tmp32;
 	uint32_t i = 0;

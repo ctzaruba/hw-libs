@@ -13,8 +13,12 @@
 #include "struct_binary.h"
 #include "struct_config_yoda.h"
 #include "typedef_component.h"
-#include "byzance_debug.h"
 #include "register_debug.h"
+
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+#endif
 
 #ifndef BINARY_DEBUGGING_LEVEL
 #define BINARY_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

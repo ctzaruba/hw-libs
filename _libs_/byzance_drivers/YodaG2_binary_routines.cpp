@@ -18,12 +18,12 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	}
 
 	BINARY_TRACE("binary: pending binary:\n");
-	BINARY_TRACE("binary: ver:\t%c%d.%d.%d\n", bin_buffer->version_name, bin->version_major, bin->version_minor, bin->version_patch);
-	BINARY_TRACE("binary: size:\t%u\n", bin_buffer->size);
-	BINARY_TRACE("binary: crc:\t0x%08X\n", bin_buffer->crc);
-	BINARY_TRACE("binary: time:\t%u\n", bin_buffer->timestamp);
-	BINARY_TRACE("binary: b_id:\t%s\n", bin_buffer->build_id);
-	BINARY_TRACE("binary: name:\t%s\n", bin_buffer->name);
+	BINARY_TRACE("binary: ver:\t%c%d.%d.%d\n", bin_buffer.version_name, bin_buffer.version_major, bin_buffer.version_minor, bin_buffer.version_patch);
+	BINARY_TRACE("binary: size:\t%u\n", bin_buffer.size);
+	BINARY_TRACE("binary: crc:\t0x%08X\n", bin_buffer.crc);
+	BINARY_TRACE("binary: time:\t%u\n", bin_buffer.timestamp);
+	BINARY_TRACE("binary: b_id:\t%s\n", bin_buffer.build_id);
+	BINARY_TRACE("binary: name:\t%s\n", bin_buffer.name);
 
 	// todo: asi malloc a navratova hodnota z neho
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
@@ -38,7 +38,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	switch(component){
 	case COMPONENT_BOOTLOADER:
 		// erase bootloader section
-		BINARY_INFO("binary: erase intmem addr 0x%08X-0x%08X\n", (uint32_t)ADDR_MCU_FLASH_START, (uint32_t)(ADDR_MCU_FLASH_START + bin_buffer.size));
+		BINARY_INFO("binary: erase intmem addr 0x%08X-0x%08X\n", INTMEM_BEGIN, INTMEM_BEGIN + bin_buffer.size);
 		rc = intmem->erase(INTMEM_BEGIN, INTMEM_BEGIN + bin_buffer.size);
 		if(rc != INTMEM_OK){
 			BINARY_ERROR("binary: intmem erase error");

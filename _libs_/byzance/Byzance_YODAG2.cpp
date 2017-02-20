@@ -129,7 +129,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		if(rc == DEVLIST_OK){
 			BYZANCE_TRACE("byzance: devlist init OK\n");
 		} else {
-			BYZANCE_TRACE("byzance: devlist init ERROR 0x%02X\n", rc);
+			BYZANCE_ERROR("byzance: devlist init ERROR 0x%02X\n", rc);
 		}
 
 		DevList::unlock();

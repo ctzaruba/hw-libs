@@ -23,6 +23,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_bin(&bin);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin, sizeof(struct_binary));
 		if(rc){
+			serial.printf("%sBINARY bootloader set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sBINARY bootloader set to default\n", prefix);
 		}
 	}
@@ -34,6 +36,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_bin(&bin);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin, sizeof(struct_binary));
 		if(rc){
+			serial.printf("%sBINARY firmware set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sBINARY firmware set to default\n", prefix);
 		}
 	}
@@ -45,6 +49,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_bin(&bin);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin, sizeof(struct_binary));
 		if(rc){
+			serial.printf("%sBINARY backup set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sBINARY backup set to default\n", prefix);
 		}
 	}
@@ -56,6 +62,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_bin(&bin);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin, sizeof(struct_binary));
 		if(rc){
+			serial.printf("%sBINARY buffer set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sBINARY buffer set to default\n", prefix);
 		}
 	}
@@ -70,6 +78,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_mqtt(&mqtt);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &mqtt, sizeof(struct_mqtt));
 		if(rc){
+			serial.printf("%sMQTT normal connection set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sMQTT normal connection set to default\n", prefix);
 		}
 	}
@@ -81,6 +91,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_mqtt(&mqtt);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &mqtt, sizeof(struct_mqtt));
 		if(rc){
+			serial.printf("%sMQTT backup connection set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sMQTT backup connection set to default\n", prefix);
 		}
 	}
@@ -94,6 +106,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_config_yoda(&conf);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &conf, sizeof(struct_config_yoda));
 		if(rc){
+			serial.printf("%sCONFIG yoda set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sCONFIG yoda set to default\n", prefix);
 		}
 	}
@@ -107,6 +121,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_wifi_credentials(&cred);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &cred, sizeof(struct_wifi_credentials));
 		if(rc){
+			serial.printf("%sWIFI credentials set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sWIFI credentials set to default\n", prefix);
 		}
 	}
@@ -120,6 +136,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		defaults_struct_wifi_module(&wifi);
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &wifi, sizeof(struct_wifi_module));
 		if(rc){
+			serial.printf("%sWIFI module set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sWIFI module set to default\n", prefix);
 		}
 	}
@@ -133,6 +151,8 @@ void set_defaults(ExtMem *extmem, char* prefix, Serial &serial){
 		tmp32 = DEFAULTS_DEVLIST_COUNTER;
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 		if(rc){
+			serial.printf("%sDEVLIST set to default ERROR (%d)\n", prefix, rc);
+		} else {
 			serial.printf("%sDEVLIST set to default\n", prefix);
 		}
 	}

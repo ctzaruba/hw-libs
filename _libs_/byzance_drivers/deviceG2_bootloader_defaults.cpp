@@ -45,6 +45,19 @@ void set_defaults(IntMem *intmem, char* prefix){
 		}
 	}
 
+	/*
+	 * CLEAR CONFIGURATION structure
+	 */
+	intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &conf, sizeof(struct_config_device));
+	if(struct_is_empty(&conf, sizeof(struct_config_device))){
+		pc_printf("%sCONFIG device is unknown\n", prefix);
+		defaults_struct_config_device(&conf);
+		rc = intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &conf, sizeof(struct_config_device));
+		if(rc){
+			pc_printf("%sCONFIG device set to default\n", prefix);
+		}
+	}
+
 }
 
 #endif /* defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) ||  defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER) */

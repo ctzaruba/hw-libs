@@ -33,6 +33,7 @@ TIM_HandleTypeDef TimMasterHandle;
 uint32_t PreviousVal = 0;
 char buffer[100];
 
+uint32_t rc = 0;
 IntMem *intmem;
 
 typedef enum
@@ -67,6 +68,8 @@ int main(void){
 
 	//std::string david;
 
+	//david.assign("Ahoj\n");
+
 	HAL_Init();
 
 	#ifdef DEBUG_ENABLED
@@ -85,13 +88,16 @@ int main(void){
 
 	BSP_PB_Init(BUTTON_USR);
 
-	set_defaults(intmem, "* ");
+	struct_config_device config;
+	rc = intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
+    if(rc){
+      pc_printf("* Yoda config load: \terror #%d\n", rc);
+      while(1);
+    }
 
 	/*
 	 * BOOTLOADER START
 	 */
-	#ifdef DEBUG_ENABLED
-	/*
 	pc_printf("***************************************************************\n");
 	pc_printf("*\n");
 	pc_printf("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
@@ -102,14 +108,8 @@ int main(void){
 	pc_printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 	pc_printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
 	pc_printf("* \n");
-	*/
-	pc_printf("* Welcome to Byzance DEVICE bootloader v%c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	pc_printf("* Welcome to Byzance DEVICE bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	pc_printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-	//static char full_id[32];
-	//get_full_id(full_id);
-	//pc_printf("* FULL ID is %s\n", full_id);
-	pc_printf("* Build ID is %s\n", TOSTRING(__BUILD_ID__));
-	#endif
 
 	/*
 	 * CHECK IF BOOTLOADER HAS CHANGED
@@ -141,13 +141,29 @@ int main(void){
 		intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
 	}
 
+    /*
+    * SET DEFAULT VALUES
+    */
+	set_defaults(intmem, "* ");
+
+    /*
+     *	SHOW IMPORTANT FLAGS
+     */
+
+	/*
+	 * PREVIOUS LAUNCH CHECK
+	 */
+	pc_printf("* Prev. launch: \t");
+	if(config.launched){
+		pc_printf("ERROR\n");
+		// todo: swap process
+	} else {
+		pc_printf("OK\n");
+	}
+
 	/*
 	 * BOOTLOADER START
 	 */
-	#ifdef DEBUG_ENABLED
-	pc_printf("* Mode: \t");
-	#endif
-
 	if(USRBTN){
 
 		uint32_t start = HAL_GetTick();
@@ -166,38 +182,13 @@ int main(void){
 		}
 
 		if(mode == BOOTLOADER_MODE_COMMANDS){
-			// zase zapnu ledku
-			BSP_LED_On(RED);
-			#ifdef DEBUG_ENABLED
-			pc_printf("COMMANDS\n");
-			pc_printf("Now you can type serial commands.\n");
-			pc_printf("Type 'help' for help\n");
-
-			// serial received char interrupt attach
-	        uint8_t znak;
-
-			while(1){
-
-				if(HAL_UART_Receive(&huart1, &znak, 1, 10)==HAL_OK)	receive_char(znak);
-
-		    	if(incommingData){
-
-		    		incommingData = 0;
-
-		    		process_command(intmem, serialCmd);
-
-		    		serialCmdLen = 0;
-		    	}
-		    }
-
-			#endif
-
+			command_mode();
 		}
 
 	} else {
 		mode = BOOTLOADER_MODE_FLASH;
 		#ifdef DEBUG_ENABLED
-		pc_printf("FLASH\n");
+		pc_printf("* Mode: \t\tFLASH\n");
 		#endif
 	}
 
@@ -207,43 +198,63 @@ int main(void){
 
 	if(mode==BOOTLOADER_MODE_FLASH){
 
-		uint32_t flashFlag = 0;
-		intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
+		//config.flashflag = 0;
+		intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
 
-		#ifdef DEBUG_ENABLED
 		pc_printf("* Flash flag: \t");
-		#endif
 
 		// flash flag is PRESENT
 		// flashing will follow
-		if(flashFlag == 1)
+		if(config.flashflag == 1)
 		{
-			#ifdef DEBUG_ENABLED
 			pc_printf("PRESENT\n");
-			#endif
+
+			// swap process
+			swap_device_firmware(intmem);
 		}
 
 		// flash flag is MISSING
 		// jump to application address defined in APPLICATION_ADDRESS
 		else
 		{
-			#ifdef DEBUG_ENABLED
 			pc_printf("MISSING\n");
-			#endif
-			bootloader_end();
 		}
-	}
 
-	// swap process
-	swap_device_firmware(intmem);
+		bootloader_end();
+	}
 
 
 	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
 	bootloader_end();
 
-	while (1){
-		HAL_Delay(100);
-	}
+	// sem by se to nikdy nemělo dostat :)
+	while (1);
+}
+
+void command_mode(){
+	// zase zapnu ledku
+	BSP_LED_On(RED);
+
+	pc_printf("COMMANDS\n");
+	pc_printf("Now you can type serial commands.\n");
+	pc_printf("Type 'help' for help\n");
+
+	// serial received char interrupt attach
+    uint8_t znak;
+
+	while(1){
+
+		if(HAL_UART_Receive(&huart1, &znak, 1, 10)==HAL_OK)	receive_char(znak);
+
+    	if(incommingData){
+
+    		incommingData = 0;
+
+    		process_command(intmem, serialCmd);
+
+    		serialCmdLen = 0;
+    	}
+    }
 }
 
 void bootloader_end(){

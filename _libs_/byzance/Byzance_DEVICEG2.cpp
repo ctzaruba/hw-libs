@@ -300,8 +300,10 @@ void Byzance::_process_update(uint8_t binary_type){
 			BYZANCE_DEVICE_DEBUG("[BYZ] Bezny FW, zapisu jen flag.\n");
 
 			// zapise se flash_flag, ze ma bootloader prohodit binarky
-			tmp = 1;
-			pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &tmp, INTMEM_SIZEOF_FLASHFLAG);
+			struct_config_device config;
+			pom = Byzance::_intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
+			config.flashflag = 1;
+			pom = Byzance::_intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
 			if(pom != HAL_OK){
 				BYZANCE_DEVICE_ERROR("[BYZ] write_data C error = %d)\n", pom);
 				return;

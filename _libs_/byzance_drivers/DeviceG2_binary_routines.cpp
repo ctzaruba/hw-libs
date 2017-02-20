@@ -196,15 +196,17 @@ uint32_t swap_device_firmware(IntMem *intmem){
 	/*
 	 * Swap backup<->firmware info
 	 */
-	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_FIRMWARE,	&backup, 	sizeof(struct_binary));
-	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP,		&firmware,	sizeof(struct_binary));
+	intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_FIRMWARE,	&backup, 	sizeof(struct_binary));
+	intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP,		&firmware,	sizeof(struct_binary));
 
-	uint32_t flashFlag = 0;
-	IntMem::write_data(INTPART_CONFIG, INTMEM_OFFSET_FLASHFLAG, &flashFlag, INTMEM_SIZEOF_FLASHFLAG);
-	#ifdef DEBUG_ENABLED
-	pc_printf("* Flash flag:\tERASED\n");
-	pc_printf("* Flashing \tDONE\n");
-	#endif
+	struct_config_device config;
+	rc = intmem->read_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
+	config.flashflag = 0;
+	rc = intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_device));
+	if(rc){
+		pc_printf("* Flash flag:\tERASED\n");
+		pc_printf("* Flashing \tDONE\n");
+	}
   
 	return 0;
 
