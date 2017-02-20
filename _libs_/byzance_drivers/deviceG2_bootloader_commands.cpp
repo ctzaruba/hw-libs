@@ -1,13 +1,6 @@
 #if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 
 #include "deviceG2_bootloader_commands.h"
-
-// HAL bootloader compatibility
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-#ifdef __cplusplus
- extern "C" {
-#endif
-#endif
              
 boot_cmd_t process_command(IntMem *intmem, char* cmd){
 
@@ -1127,13 +1120,5 @@ boot_cmd_t process_command(IntMem *intmem, char* cmd){
 	return BOOTLOADER_COMMAND_OK;
   
 }
-
-// HAL bootloader compatibility
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-#ifdef __cplusplus
-}
-#endif
-#endif
-
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */

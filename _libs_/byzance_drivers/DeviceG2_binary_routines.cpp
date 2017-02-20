@@ -2,13 +2,6 @@
 
 #include "DeviceG2_binary_routines.h"
 
-// HAL bootloader compatibility
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-#ifdef __cplusplus
- extern "C" {
-#endif
-#endif
-
 // #if for HAL bootloader compatibility
 #if !defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) && !defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t update_device_bootloader(IntMem *intmem){
@@ -225,13 +218,6 @@ void show_binary_info(struct_binary *bin, const char* prefix){
 	pc_printf("binary: b_id:\t%s\n", bin->build_id);
 	pc_printf("binary: name:\t%s\n", bin->name);
 }
-#endif
-
-// HAL bootloader compatibility
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-#ifdef __cplusplus
-}
-#endif
 #endif
 
 #endif /* defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2) */

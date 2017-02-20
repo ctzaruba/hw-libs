@@ -7,9 +7,6 @@
 #if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 #include "main.h"
 #include "deviceG2_leds.h"
-#ifdef __cplusplus
- extern "C" {
-#endif
 #endif
 
 #include <stdint.h>
@@ -85,12 +82,5 @@ void show_binary_info(struct_binary *bin, const char* prefix);
 #endif
 
 #endif /* DEVICEG2_BINARY_ROUTINES_H */
-
-// HAL bootloader compatibility
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-#ifdef __cplusplus
-}
-#endif
-#endif
 
 #endif /* defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2) */

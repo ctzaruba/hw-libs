@@ -1,7 +1,9 @@
 #ifndef STRUCT_ROUTINES_H
 #define STRUCT_ROUTINES_H
 
-#include "mbed.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "struct_defaults.h"
 #include "struct_binary.h"

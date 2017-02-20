@@ -1,7 +1,7 @@
 #ifndef STRUCT_MQTT_H
 #define STRUCT_MQTT_H
  
-#include "mbed.h"
+#include <stdint.h>
 
 struct struct_mqtt {
   

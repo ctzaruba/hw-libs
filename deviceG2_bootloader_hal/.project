@@ -37,6 +37,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/_libs_/byzance_drivers/IntMem.cpp</locationURI>
 		</link>
 		<link>
+			<name>Src/StructRoutines.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/_libs_/byzance_drivers/StructRoutines.cpp</locationURI>
+		</link>
+		<link>
 			<name>Src/deviceG2_bootloader_commands.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/_libs_/byzance_drivers/deviceG2_bootloader_commands.cpp</locationURI>

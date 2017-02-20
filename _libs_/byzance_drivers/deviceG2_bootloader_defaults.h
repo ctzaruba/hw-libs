@@ -6,12 +6,10 @@
 // HAL bootloader compatibility
 #include "main.h"
 #include "deviceG2_leds.h"
-#ifdef __cplusplus
- extern "C" {
-#endif
 
 #include "IntMem.h"
 #include "intmem_config.h"
+#include "StructRoutines.h"
 
 typedef enum : unsigned char {
 	DEFAULTS_OK				= 0x00, // vše ok
@@ -19,12 +17,7 @@ typedef enum : unsigned char {
 	DEFAULTS_ERROR			= 0xFF
 } Defaults_t;
 
-void set_defaults(IntMem *intmem);
-
-// HAL bootloader compatibility
-#ifdef __cplusplus
-}
-#endif
+void set_defaults(IntMem *intmem, char* prefix);
 
 #endif /* defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) ||  defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER) */
 

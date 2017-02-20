@@ -3,10 +3,7 @@
 #include "deviceG2_leds.h"
 #include "deviceG2_btn.h"
 
-#ifdef __cplusplus
- extern "C" {
-#endif
-
+//#include <string>
 #include "main.h"
 #include "IntMem.h"
 #include "intmem_config.h"
@@ -108,6 +105,8 @@ void receive_char(uint8_t c) {
 
 int main(void){
 
+	//std::string david;
+
 	HAL_Init();
 
 	#ifdef DEBUG_ENABLED
@@ -126,7 +125,7 @@ int main(void){
 
 	BSP_PB_Init(BUTTON_USR);
 
-	set_defaults(intmem);
+	set_defaults(intmem, "* ");
 
 	/*
 	 * BOOTLOADER START
@@ -536,7 +535,3 @@ void HAL_ResumeTick(void)
 	// Enable HAL tick
 	__HAL_TIM_ENABLE_IT(&TimMasterHandle, TIM_IT_CC2);
 }
-
-#ifdef __cplusplus
-}
-#endif

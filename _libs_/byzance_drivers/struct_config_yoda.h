@@ -1,7 +1,7 @@
 #ifndef STRUCT_CONFIG_YODA_H
 #define STRUCT_CONFIG_YODA_H
  
-#include "mbed.h"
+#include <stdint.h>
 
 struct struct_config_yoda {  
   uint32_t  flashflag;

@@ -6,9 +6,6 @@
 // HAL bootloader compatibility
 #include "main.h"
 #include "deviceG2_leds.h"
-#ifdef __cplusplus
- extern "C" {
-#endif
 
 #include "IntMem.h"
 #include "intmem_config.h"
@@ -106,11 +103,6 @@ typedef enum
  ****************************************************************/
 
 boot_cmd_t process_command(IntMem *intmem, char* cmd);
-
-// HAL bootloader compatibility
-#ifdef __cplusplus
-}
-#endif
 
 #endif  /* DEVICEG2_BOOTLOADER_COMMANDS_H */
 #endif /* defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER) */
