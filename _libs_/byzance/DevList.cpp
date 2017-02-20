@@ -1432,18 +1432,16 @@ char DevList::save_to_extmem(device_item_struct *dev){
 // return !=0 neni ok
 
 char DevList::remove_from_extmem(const char *full_id){
-
 	if(!DevList::_initialized){
 		DEVLIST_ERROR("devlist: remove_from_extmem: devlist is not initialised\n");
 		return DEVLIST_NOT_INIT;
 	}
 
-	device_item_struct tmp_dev;
-	int16_t	short_id;
-
 	DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 
 #if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+	int16_t	short_id;
+
 	DEVLIST_DEBUG("devlist: budu mazat z extmem zarizeni s Full ID %s\n", full_id);
 	DEVLIST_DEBUG("devlist: ve flashce jsou pred smazanim nasledujici %d zarizeni\n", DevList::_extmem_device_counter);
 	for(uint32_t k = 0; k<DevList::_extmem_device_counter; k++){
@@ -1453,7 +1451,9 @@ char DevList::remove_from_extmem(const char *full_id){
 	}
 #endif
 
+
 	// nacte ulozene zarizeni z extmem
+	device_item_struct tmp_dev;
 	for(uint32_t i = 0; i<DevList::_extmem_device_counter; i++){
 		DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + i*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
 
