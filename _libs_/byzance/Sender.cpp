@@ -502,30 +502,26 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		if (_radio_man.state == RADIO_MAN_FINISHED){
+			// Odesilam brodcast pingy z Yody.
+			if(timeout_expired(temp, _ping_man.last_tx_time, PING_MAN_TX_PERIOD)){
 
+				if(!(_plus_rs485->is_ready() && _plus_nrf->is_ready())){
+					_ping_man.last_tx_time  = temp;	//PING_MAN_TX_PERIOD - 300;	// Po 300ms to zkusim znovu.
+					SENDER_DEV_MAN_TRACE("[SEN][PING] PING - Sbernice nejsou ready, preskakuju PING manager.\n");
+					SENDER_DEV_MAN_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
+					_plus_rs485->print_ready();
+					SENDER_DEV_MAN_INFO("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
+					_plus_nrf->print_ready();
 
-
-				// Odesilam brodcast pingy z Yody.
-				if(timeout_expired(temp, _ping_man.last_tx_time, PING_MAN_TX_PERIOD)){
-
-					if(!(_plus_rs485->is_ready() && _plus_nrf->is_ready())){
-						_ping_man.last_tx_time  = temp;	//PING_MAN_TX_PERIOD - 300;	// Po 300ms to zkusim znovu.
-						SENDER_DEV_MAN_TRACE("[SEN][PING] PING - Sbernice nejsou ready, preskakuju PING manager.\n");
-						SENDER_DEV_MAN_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
-						_plus_rs485->print_ready();
-						SENDER_DEV_MAN_INFO("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
-						_plus_nrf->print_ready();
-
-					}
-
-					// Pokud se ping podaril oodeslat, aktualizuju cas.
-					if(send_ping() == 0){
-						_ping_man.last_tx_time = temp;	// Podarilo se, aktualizace casu.
-					}else{
-						_ping_man.last_tx_time += 500;	// Za 500ms to zkusim znova.
-					}
 				}
 
+				// Pokud se ping podaril oodeslat, aktualizuju cas.
+				if(send_ping() == 0){
+					_ping_man.last_tx_time = temp;	// Podarilo se, aktualizace casu.
+				}else{
+					_ping_man.last_tx_time += 500;	// Za 500ms to zkusim znova.
+				}
+			}
 		}
 #endif
 
@@ -1387,11 +1383,6 @@ void Sender::attach_int_mem(IntMem * int_mem){
 	#endif
 }
 
-
-/*
-MqttBuffer * Sender::recieved_buffer(void){
-	return _received_buffer;
-}*/
 
 
 /**

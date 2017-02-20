@@ -610,18 +610,15 @@ public:
 		// Init hodnot pro enumeraci (zbytek enumerace v enum_state machine).
 		plus_enum.state = ENUM_STATE_STARTUP;
 
-
 		// Init hodnot pro prenos binarky.
 		plus_bin.state = BIN_STATE_NONE;
 		plus_bin.block_cntr = 0;
-
 
 		// Pripojim zde definovane posluchace (plus_core_callback_xxx) na udalosti z BASE vrstvy.
 		_bus->attach_base_callback_tx_finished(this, &ProtocolPlus::plus_core_callback_tx_finished);
 		_bus->attach_base_callback_rx_finished(this, &ProtocolPlus::plus_core_callback_rx_finished);
 		_bus->attach_base_callback_overflow(this, &ProtocolPlus::plus_core_callback_overflow);
 		_bus->attach_base_callback_tx_failed(this, &ProtocolPlus::plus_core_callback_tx_failed);
-
 	};
 
 
