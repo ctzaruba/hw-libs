@@ -20,6 +20,28 @@ bool struct_is_empty(void *data, uint32_t size){
 	return 0;
 }
 
+// return how many bytes are different
+uint32_t struct_compare(void *str1, void *str2, uint32_t size){
+
+	uint32_t i = 0;
+	uint32_t x = 0;
+
+	for(i=0; i<size; i++){
+		// increments x everytime struct has different byte
+		if(((uint8_t*)str1)[i] != ((uint8_t*)str2)[i]){
+			x++;
+		}
+	}
+
+	return x;
+}
+
+void struct_clean(void *data, uint32_t size){
+	for(uint32_t i=0; i<size; i++){
+		((uint8_t*)data)[i] = 0x00;
+	}
+}
+
 
 void defaults_struct_bin(struct_binary *bin){
 	bin->version_name	= DEFAULTS_BIN_VERSION_NAME;

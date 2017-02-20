@@ -120,6 +120,7 @@ int main(void){
 
 	// construct local binary
 	struct_binary bin_current;
+	struct_clean(&bin_current, sizeof(struct_binary));
 	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
 	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
 	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
@@ -132,13 +133,19 @@ int main(void){
 	strcpy(bin_current.build_id, buffer);
 	strcpy(bin_current.name, buffer);
 
-	if(memcmp(&bin_bootloader, &bin_current, sizeof(struct_binary))!=0){
-		pc_printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+	rc = struct_compare(&bin_bootloader, &bin_current, sizeof(struct_binary));
+	if(rc!=0){
+		pc_printf("* Bootloader has changed (diff=%d)(PROBABLY PROGRAMMED VIA ST-LINK)\n", rc);
 		pc_printf("* OLD:\n");
 		show_binary_info(&bin_bootloader, "* -");
 		pc_printf("* NEW:\n");
 		show_binary_info(&bin_current, "* -");
-		intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
+		rc = intmem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
+		if(rc){
+			pc_printf("* Version update ERROR #%d\n", rc);
+		} else {
+			pc_printf("* Version update OK\n");
+		}
 	}
 
     /*

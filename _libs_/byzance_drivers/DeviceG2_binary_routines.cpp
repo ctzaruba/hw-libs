@@ -35,12 +35,12 @@ uint32_t update_device_bootloader(IntMem *intmem){
 	}
 
 	BINARY_TRACE("binary: pending binary:\n");
-	BINARY_TRACE("binary: ver:\t%c%d.%d.%d\n", bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
-	BINARY_TRACE("binary: size:\t%u\n", bin->size);
-	BINARY_TRACE("binary: crc:\t0x%08X\n", bin->crc);
-	BINARY_TRACE("binary: time:\t%u\n", bin->timestamp);
-	BINARY_TRACE("binary: b_id:\t%s\n", bin->build_id);
-	BINARY_TRACE("binary: name:\t%s\n", bin->name);
+	BINARY_TRACE("binary: ver:\t%c%d.%d.%d\n", bin_new.version_name, bin_new.version_major, bin_new.version_minor, bin_new.version_patch);
+	BINARY_TRACE("binary: size:\t%u\n", bin_new.size);
+	BINARY_TRACE("binary: crc:\t0x%08X\n", bin_new.crc);
+	BINARY_TRACE("binary: time:\t%u\n", bin_new.timestamp);
+	BINARY_TRACE("binary: b_id:\t%s\n", bin_new.build_id);
+	BINARY_TRACE("binary: name:\t%s\n", bin_new.name);
 
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
 
@@ -213,12 +213,12 @@ uint32_t swap_device_firmware(IntMem *intmem){
 }
 
 void show_binary_info(struct_binary *bin, const char* prefix){
-	pc_printf("binary: ver:\t%c%d.%d.%d\n", bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
-	pc_printf("binary: size:\t%u\n", bin->size);
-	pc_printf("binary: crc:\t0x%08X\n", bin->crc);
-	pc_printf("binary: time:\t%u\n", bin->timestamp);
-	pc_printf("binary: b_id:\t%s\n", bin->build_id);
-	pc_printf("binary: name:\t%s\n", bin->name);
+	pc_printf("%sver:\t%c%d.%d.%d\n", prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	pc_printf("%ssize:\t%u\n", prefix, bin->size);
+	pc_printf("%scrc:\t0x%08X\n", prefix, bin->crc);
+	pc_printf("%stime:\t%u\n", prefix, bin->timestamp);
+	pc_printf("%sb_id:\t%s\n", prefix, bin->build_id);
+	pc_printf("%sname:\t%s\n", prefix, bin->name);
 }
 #endif
 

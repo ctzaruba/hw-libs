@@ -13,7 +13,9 @@
 #include "struct_wifi_credentials.h"
 #include "struct_wifi_module.h"
 
-bool struct_is_empty(void *data, uint32_t size);
+bool 		struct_is_empty(void *data, uint32_t size);
+uint32_t	struct_compare(void *str1, void *str2, uint32_t size);
+void 		struct_clean(void *data, uint32_t size);
 
 void defaults_struct_bin(struct_binary *bin);
 void defaults_struct_mqtt(struct_mqtt *mqtt);

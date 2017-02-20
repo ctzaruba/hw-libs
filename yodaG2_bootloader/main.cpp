@@ -158,6 +158,7 @@ int main() {
 	*/
 	// construct current bootloader struct
 	struct_binary bin_current;
+	struct_clean(&bin_current, sizeof(struct_binary));
 	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
 	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
 	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
@@ -175,13 +176,19 @@ int main() {
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
 
 	// current bootloader is different than saved one
-	if(memcmp(&bin_bootloader, &bin_current, sizeof(struct_binary))!=0){
-		pc.printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+	rc = struct_compare(&bin_bootloader, &bin_current, sizeof(struct_binary));
+	if(rc!=0){
+		pc.printf("* Bootloader has changed (diff=%d)(PROBABLY PROGRAMMED VIA ST-LINK)\n", rc);
 		pc.printf("* OLD:\n");
 		show_binary_info(&bin_bootloader, "* -", pc);
 		pc.printf("* NEW:\n");
 		show_binary_info(&bin_current, "* -", pc);
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
+		if(rc){
+			pc.printf("* Version update ERROR #%d\n", rc);
+		} else {
+			pc.printf("* Version update OK\n");
+		}
 	}
 
 	pc.printf("* Welcome to Byzance YODAG2 bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
