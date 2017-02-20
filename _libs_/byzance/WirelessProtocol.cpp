@@ -40,8 +40,8 @@
 	 * @param dest_short_id		Data jsou csoucasti multitransakcniho prenosu.
 	 * @param need_ack			Je vyzadaovana potvrzeni pres ACK.
      */
-	int16_t WirelessProtocol::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack){
-    	return _protocol->send_data(data, data_len, dest_short_id, multiple, need_ack);
+	int16_t WirelessProtocol::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id){
+    	return _protocol->send_data(data, data_len, dest_short_id, multiple, need_ack, tx_id);
     }
 
 

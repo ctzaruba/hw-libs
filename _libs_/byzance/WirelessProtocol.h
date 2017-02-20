@@ -93,7 +93,7 @@ public:
 
 
 	WirelessProtocol(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, DeviceStateStructTypeDef * my_id);
-	int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple = false, bool need_ack = true);
+	int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	void attach_ext_mem(ExtMem * extmem);

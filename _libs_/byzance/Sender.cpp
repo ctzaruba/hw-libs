@@ -40,7 +40,12 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 	_dev_man.state = DEV_MAN_POWER_UP;
 	_radio_man.state = RADIO_MAN_POWER_UP;
+	_dev_man.sub_state = DEV_MAN_SUB_DISABLE;
+	_dev_man.sub_state_cntr = 0;
+	_dev_man.state_backup = DEV_MAN_POWER_UP;
 #endif
+
+
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	_my_id.my_short_id = SHORT_ID_DEV_DEF;
@@ -197,7 +202,8 @@ void Sender::run(void){
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
 			_base_nrf->get_pckt()->data_ready();
-			Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
+			SENDER_INFO("SIG\n");
+			//Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
 			continue;
 		}
 #endif
@@ -450,41 +456,43 @@ int16_t Sender::get_my_short_id(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t Sender::send_beacon(uint8_t index){
-		uint8_t ret1;
-		SENDER_BEACON_INFO("--------------------\n");
-		SENDER_BEACON_INFO("[SEN][BEACON] send_beacon\n");
+		int16_t ret1;
+		SENDER_BEACON_TRACE("[SEN][BEACON] send_beacon\n");
 
 		// Do payloadu vlozim adresu, na ktere se chci nove bavit a odeslu to. Odeslu to na SERVICE adresu.
 		ret1 = _plus_nrf->send_yoda_send_service(_radio_man.addr_backup, index, PLUS_TYPE_BEACON);
 
 		// Pokud se bude skutecne odesilat, zmenim svoji vysilaci adresu. Jinak si necham svoji puvodni.
-		if(ret1 == 0){
+		// Zaporna cisla jsou chybove stavy.
+		if(ret1 >= 0){
 			// Nastavim se na SERVICE (na ni beacon poslu). Svoji Rx adresu nemenim, beacon jede bez ACK.
-			// _my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 			_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);	// Zmena vysilaci adresy.
 			SENDER_BEACON_INFO("[SEN][BEACON] Change Tx address: 0x%X\n", _base_nrf->get_pckt()->get_nrf_tx_address());
+			SENDER_BEACON_TRACE("[SEN][BEACON] send_beacon OK (ret1=%d))\n", ret1);
+			return 0;
+		}else{
+			SENDER_BEACON_WARNING("[SEN][BEACON] send_beacon FAILED (ret1=%d))\n", ret1);
+			return 1;
 		}
-
-		SENDER_BEACON_INFO("[SEN][BEACON] send_beacon END (ret1=%d))\n", ret1);
-		return ret1;
 	}
 
 
 	uint8_t Sender::send_ping(uint8_t index){
-		uint8_t ret1, ret2;
+		int16_t ret1, ret2;
 		SENDER_PING_INFO("[SEN][PING] send_ping START\n");
 
 		ret1 = _plus_rs485->send_yoda_send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
 		ret2 = _plus_nrf->send_yoda_send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
 
+		// Zaporna cisla jsou chybove stavy.
 		SENDER_PING_DEBUG("[SEN][PING] send_ping  END (ret1=%d, ret2=%d)\n", ret1, ret2);
-		if(ret1 != 0){
+		if(ret1 < 0){
 			return ret1;
 		}
-		if(ret2 != 0){
+		if(ret2 < 0){
 			return ret2;
 		}
-		return 0;
+		return 0; 	// Vsechno v poradku.
 	}
 #endif
 
@@ -566,6 +574,7 @@ int16_t Sender::get_my_short_id(void){
 				_radio_man.addr_cntr = 0;
 				_radio_man.send_cntr = 0;
 
+
 				// Zakladni adresa je generovana podle MAC. Nemelo by se stat, ze budu mit dve duplicitni adresy.
 				uint64_t mac;
 				get_mac_address(&mac);
@@ -595,6 +604,9 @@ int16_t Sender::get_my_short_id(void){
 								}
 								// Inkremenutuju pocitadlo projitych adres.
 								_radio_man.addr_cntr++;
+
+								// Merim cas zase od znovu
+								_radio_man.seeking_start_time = _sender_timer.read_ms();
 
 								// Prochazet novou adresu zacnu od nulteho pokusu.
 								_radio_man.scan_cntr = 0;
@@ -784,7 +796,7 @@ int16_t Sender::get_my_short_id(void){
 
 
 	void Sender::enum_tx_failed(void){
-		SENDER_TRACE("[SEN][ENUM] Tx Failed - enum\n");
+		SENDER_DEBUG("[SEN][ENUM] Tx Failed - enum\n");
 
 		SENDER_DEBUG("[SEN][ENUM] _dev_man.state=%d, sub_state=%d\n", _dev_man.state, _dev_man.sub_state);
 		if(_dev_man.sub_state != DEV_MAN_SUB_DISABLE){
@@ -835,11 +847,11 @@ void Sender::device_manager(void){
 			SENDER_DEV_MAN_TRACE("[SEN][DEV_MAN] DEV_MAN_SUB_ENUM.\n")
 
 			// FIXME dost mozna neni potreba a zmena adresy na wrlskitu je bleskova
-			Thread::wait(2);
+			 Thread::wait(2);
 
 			// Vynutim samotnou enumeraci.
 			if(_plus_nrf->plus_enum_force(_dev_man.enum_broadcast, _dev_man.enum_brute, _dev_man.enum_device_index) != 0){
-				_dev_man.sub_state_cntr ++;
+				_dev_man.sub_state_cntr++;
 
 				// Pcotam si pokusy, pri prekroceni prestanu.
 				if(_dev_man.sub_state_cntr > 50){
@@ -856,22 +868,34 @@ void Sender::device_manager(void){
 			break;
 	}
 
+	// Device manager nejede casteji nez 1x za vterinu
+	if((k % 200) == 0){
+		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] A state=%d (sub_state=%d, cntr=%d, backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
+	}
 
 	// Device manager nejede casteji nez 1x za vterinu
 	if((k % DEV_MAN_PERIOD) == 0){
-		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] dev man state = %d\n", _dev_man.state);
+		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] B state=%d (sub_state=%d, cntr=%d, backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
 
 		switch(_dev_man.state){
 			case DEV_MAN_POWER_UP:
+				SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] _radio_man.state=%d\n", _radio_man.state)
 				// Pokud jeste nema vybranou adresu, ani se nepokousim poustet device manager.
 				if((_radio_man.state == RADIO_MAN_POWER_UP) || (_radio_man.state == RADIO_MAN_SEARCHING) || (_radio_man.state == RADIO_MAN_FOUND)){
+					SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] BREAK\n", _radio_man.state)
 					break;
 				}
+
+				SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] Cteni casu.\n")
+				int32_t temp_time2;
+				temp_time2= _sender_timer.read_ms();
 				// I kdyby podminka vyse prosla, stejne nezacnu drive nez po urcitem case (device potrebuje cas, aby sam mohl zacit s enuemraci po startu).
-				if(timeout_expired(_sender_timer.read_ms(), _dev_man.power_up_time, DEV_MAN_POWER_UP_TIME)){
+				if(timeout_expired(temp_time2, _dev_man.power_up_time, DEV_MAN_POWER_UP_TIME)){
 					SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] POWER_UP -> ACTIVE.\n")
 					_dev_man.state = DEV_MAN_ACTIVE;
 				}
+
+				SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] konec case.\n")
 				break;
 
 			case DEV_MAN_ACTIVE:
@@ -1064,6 +1088,13 @@ void Sender::device_manager(void){
 }
 
 
+
+/**
+ * Funkce bere msg zpravy (MQTT zpravy, ktere Homer poslal na Device).
+ * Msg zpravy (Homer <-> Device) se v Senderu nedeli na vice kousku. Nedeli je ani Plus vrstva.
+ * Proto je maximalni velikost celeho posilaneho objemu dat dana hodnotou PROT_PLUS_PCKT_DATA_LEN.
+ *
+ */
 MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 	static uint32_t				buffer_filled = 0;
 	static message_struct 		msg;
@@ -1086,13 +1117,30 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				return MQTT_BUFFER_OK;
 			}
 
-			// Vykopiruju celou zpravu.
+			// Vykopiruju celou zpravu - z bufferu vezmu prvni zpravu.
 			if(_to_send_buffer->get_only_message(&msg) != MQTT_BUFFER_OK){
 				_to_send_buffer->unlock();
 				SENDER_DEBUG("[SEN] buffer_processing: get_only_message-MQTT_BUFFER_ERROR\n");
 				return MQTT_BUFFER_ERROR;
 			}
-			//SENDER("[Sender:run] msg.topic.len=%d, msg.payload.len=%d\n", msg.topic.size(), msg.payload.size());
+
+
+			// Kontroluju maximalni velikost msg, kterou akceptuji. Kontrola probehne na Device i Yodovi.
+			// Homer mohl vygenerovat dlouhou zpravu a stejne tak i Device mohl odpoved prilis dlouze.
+			if((msg.payload.length() + msg.topic.length()) > PROT_PLUS_PCKT_DATA_LEN){
+				if(_byzance_callback_tx_failed){
+					_byzance_callback_tx_failed.call(TX_ERR_MSG_TOO_LONG, &msg);		// Zavolam soukromou formu callbacku s pointerem na msg.
+				}
+				if(_to_send_buffer->pick_up_message(&msg)!= MQTT_BUFFER_OK){	// Vymazat zpravu z bufferu
+					_to_send_buffer->unlock();
+					SENDER_DEBUG("[SEN] buffer_processing: msg.topic.size()-MQTT_BUFFER_ERROR\n");
+					return MQTT_BUFFER_ERROR;
+				}
+				SENDER_DEBUG("[SEN] buffer_processing: TX_ERR_MSG_TOO_LONG - msg zahozena\n");
+				_to_send_buffer->unlock();
+				return MQTT_BUFFER_ERROR;
+			}
+
 
 			// Zkontroluju topic name, nulovy je spatne.
 			if( msg.topic.size() == 0){
@@ -1108,6 +1156,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				_to_send_buffer->unlock();
 				return MQTT_BUFFER_OK;		// Kaslat na to.
 			}
+
 
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -1125,7 +1174,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 					_to_send_buffer->unlock();
 					return MQTT_BUFFER_OK;	// Kaslat na to.
 				}else{
-					SENDER_INFO("[SEN] send_msg: instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
+					//SENDER_INFO("[SEN] send_msg: instrukci s ID \"%s\" zkusim poslat\n", msg_id.c_str());
 				}
 			}else{
 				SENDER_DEBUG("[SEN] send_msg: ID NE-pridano - nebyl to JSON: %s\n", msg.payload.c_str());
@@ -1217,7 +1266,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 			msg.topic.assign(msg.topic.substr(FULL_ID_LENGTH + 1, msg.topic.length() - FULL_ID_LENGTH + 1));
 			//SENDER("TOPIC novy: \"%s\"\n", msg.topic.c_str());
 #endif
-			// Prevedu data z msg na pole bytu a jeho delku
+			// Prevedu data z msg na pole bytu a jeho delku.
 			convert_mqtt_to_protocol(result_data, &result_data_len, msg.topic.c_str(), (uint16_t)msg.topic.size(), msg.payload.c_str(), (uint16_t)msg.payload.size());
 
 
@@ -1227,9 +1276,8 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 					// Necham to odeslat pres RS485.
 					if(_plus_rs485->is_ready()){
 						SENDER_INFO("[SEN] RS485 ready -> send\n");
-						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
-						// tzn. interface nevysila a ani neprijima data
-						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) == 0){
+						// Pro nezaporne hodnoty se vyslani podarilo a lze msg vyhodit z bufferu
+						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) >= 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 							break;
 						}
@@ -1244,9 +1292,8 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 					// Necham to odeslat pres NRF.
 					if(_plus_nrf->is_ready()){
 						SENDER_INFO("[SEN] NRF ready -> send\n");
-						// Kdyz je volno, odeslu to pres rs485 (fixme mozna dulicitni kontrola),
-						// tzn. interface nevysila a ani neprijima data
-						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) == 0){
+						// Pro nezaporne hodnoty se vyslani podarilo a lze msg vyhodit z bufferu
+						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) >= 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 							break;
 						}
@@ -1385,11 +1432,16 @@ MqttBuffer_Err_TypeDef Sender::get_received_message_pick_up(message_struct * msg
 
 
 
-
+/**
+ * V teto funkci je otazka, jak se postavit k velikostem bufferu.
+ * Msg zpravy (Homer <-> Device) se v Senderu nedeli na vice kousku. Nedeli je ani Plus vrstva.
+ * Proto je maximalni velikost celeho posilaneho objemu dat dana hodnotou PROT_PLUS_PCKT_DATA_LEN.
+ * Tato fce konvertuje ze Senderu do MQTT, coz je s buffery relativne v pohode. Horsi je to na druhou stranu.
+ */
 void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 	static char  			topic_name[MQTT_MAX_TOPIC_SIZE];
 	static uint16_t			topic_name_len;
-	static char  			payload[PROT_BASE_RX_MAX_LENGTH];
+	static char  			payload[PROT_PLUS_PCKT_DATA_LEN];
 	static uint16_t			payload_len;
 
 	convert_protocol_to_mqtt(topic_name, &topic_name_len, payload, &payload_len, data, NULL);
@@ -1553,7 +1605,9 @@ uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
 #endif
 
 
-// Fce je volana z PLUS vrtvy - plus vrtsva prenesla pole dat, reprezentujici msg.
+/**
+ * Fce je volana z PLUS vrtvy - plus vrtsva prenesla pole dat, reprezentujici msg.
+ */
 void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
 	static message_struct 	msg;
 	static string			msg_id;
@@ -1630,9 +1684,10 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 
 		// Neprokrocil jsem uz hranici, kdy je device dead?
 		DevList::get_timeout_cnt(&cnt, dest_short_id);
-		if (cnt > SENDER_TIMEOUT_LIMIT){
+
+		if (cnt > SENDER_DEAD_LIMIT){
 			DevList::set_state(dest_short_id, DEV_STATE_DEAD);
-		}else{
+		} else if (cnt > SENDER_TIMEOUT_LIMIT){
 			DevList::set_state(dest_short_id, DEV_STATE_TIMEOUT);
 		}
 		DevList::unlock();

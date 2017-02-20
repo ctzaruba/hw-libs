@@ -20,11 +20,12 @@
 #include "MsgIdBuffer.h"
 
 #define		MQTT_BUFF_ADD_REPEAT			(32)	// Kolikrat se pokusim vlozit predana data do odesilaciho bufferu.
-#define		SENDER_TIMEOUT_LIMIT			(8)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
+#define		SENDER_TIMEOUT_LIMIT			(24)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
+#define		SENDER_DEAD_LIMIT				(40)		// Hranice, nad kterou device prohlasim za mrtvy (metrika neni 1 fail  -. prictu 1,  dle zavaznosti)
 
 
 #define		DEV_MAN_POWER_UP_TIME			(8000)	// Cas v ms od startu MCU, po kterem zacne Device Manager konat svoji praci.
-#define		DEV_MAN_PERIOD					(1500)	// Cas v ms, jak casto se vola device manager
+#define		DEV_MAN_PERIOD					(2400)	// Cas v ms, jak casto se vola device manager
 
 #define 	RADIO_MAN_ATTEMPT				(10)
 #define 	RADIO_MAN_ADDRESSES				(64)

@@ -190,12 +190,15 @@ DevList_TypeDef DevList::add_device(int16_t * short_id, const char *full_id, con
 
 
 	// Nasypu do docasne promenne vychozi hodnoty.
-	tmp_dev.itf			= ITF_UNKNOWN;
-	tmp_dev.state		= DEV_STATE_UNKNOWN;
-	tmp_dev.timeout_cnt	= 0;
-	tmp_dev.time		= 0;
-	tmp_dev.alias[0]	= 0;
-	tmp_dev.short_id	= SHORT_ID_DEV_DEF;
+	tmp_dev.itf				= ITF_UNKNOWN;
+	tmp_dev.state			= DEV_STATE_UNKNOWN;
+	tmp_dev.timeout_cnt		= 0;
+	tmp_dev.activity_cntr	= 0;
+	tmp_dev.time			= 0;
+	tmp_dev.alias[0]		= 0;
+	tmp_dev.full_id[0]		= 0;
+	tmp_dev.saved			= 0;
+	tmp_dev.short_id		= SHORT_ID_DEV_DEF;
 
 
 	// Projedu si list a hledam tam prvek podle Full ID.
@@ -984,6 +987,7 @@ DevList_TypeDef DevList::set_activity_cntr(const char *full_id, const unsigned c
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
 			DevList::_list->at(i).activity_cntr = cntr;
+			DEVLIST_DEBUG("Set Act_cntr=%d\n", cntr);
 			return DEVLIST_OK;
 		}
 	}
@@ -1011,6 +1015,7 @@ DevList_TypeDef DevList::set_activity_cntr_at_index(const uint16_t index, const 
 	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 
 	_list->at(index).activity_cntr = cntr;
+	DEVLIST_DEBUG("Set Act_cntr=%d\n", cntr);
 	return DEVLIST_OK;
 }
 
@@ -1034,6 +1039,7 @@ DevList_TypeDef DevList::get_activity_cntr(unsigned char * cntr, const char *ful
 		// porovná i-tý prvek vektoru s full_id v parametru
 		if(strncmp(DevList::_list->at(i).full_id, full_id, FULL_ID_LENGTH) == 0){
 			*cntr = DevList::_list->at(i).activity_cntr;
+			DEVLIST_DEBUG("Get Act_cntr=%d\n", *cntr);
 			return DEVLIST_OK;
 		}
 	}
@@ -1063,6 +1069,7 @@ DevList_TypeDef DevList::get_activity_cntr_at_index(unsigned char * cntr, const 
 	}
 
 	*cntr = _list->at(index).activity_cntr;
+	DEVLIST_DEBUG("Get Act_cntr=%d\n", *cntr);
 	return DEVLIST_OK;
 }
 
@@ -1540,7 +1547,7 @@ DevList_TypeDef DevList::print(void){
 		return DEVLIST_NOT_INIT;
 	}
 
-#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+#if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
 	char					*temp_full_id_ptr;
 	int16_t					temp_short_id;
 	ItfEnum_TypeDef 		temp_it;
@@ -1550,7 +1557,7 @@ DevList_TypeDef DevList::print(void){
 	unsigned char			activity;
 
 
-	DEVLIST_DEBUG("Device list length = %d\n", DevList::get_list_length());
+	DEVLIST_LOG("Device list length = %d\n", DevList::get_list_length());
 
 	for(uint8_t i = 0; i < DevList::get_list_length(); i++){
 		DevList::get_full_id_at_index(&temp_full_id_ptr, i);
@@ -1562,7 +1569,7 @@ DevList_TypeDef DevList::print(void){
 
 		print_state_list(temp_state, string_state);
 
-		DEVLIST_DEBUG("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X), act_cntr=%d\n",
+		DEVLIST_LOG("[%2d] 0x%03X   %s %-9s  saved=%d %-12s (0x%02X), act_cntr=%d\n",
 				i,
 				temp_short_id,
 				temp_full_id_ptr,

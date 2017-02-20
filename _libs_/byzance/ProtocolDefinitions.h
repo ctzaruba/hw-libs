@@ -15,9 +15,12 @@
 
 
 
-#define		PROT_BASE_RX_MAX_LENGTH			(550)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
-//#define		PCKT_ACK_EVERY				(1)		// Po kolika datovych packetech se posle ACK
-#define		PCKT_BUFF_DEPTH					(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
+//#define		PROT_BASE_RX_MAX_LENGTH			(BASE_PCKT_MAX_DATA_LEN + 21)	// Velikost bufferu na cista (!) prichozi data. Sude cislo!
+// todo dost mozna uz to nemusi byt sude cislo
+// je to max. delka, co zvladne poslat base vrstva  + nejaka rezerva
+
+
+//#define		PCKT_BUFF_DEPTH					(PCKT_ACK_EVERY)		// Pocet bufferu pro Rx data packetu
 
 //#define		BIN_BLOCK_CONST				(3*3)
 //#define		BIN_BLOCK_SIZE				((uint32_t)(BIN_BLOCK_CONST * PCKT_ACK_EVERY * PCKT_SIZE_DATA))	// Velikost bloku binarky, ktera se najednou nacte
@@ -25,13 +28,13 @@
 
 															// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
-#define		TIMEOUT_RX_CLEAR_BUFF		(60)	// [ms] - cas k vymazani rx bufferu
-#define		TIMEOUT_TX_REPEAT_DELAY		(80)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu), musi byt delsi nez na mazani bufferu
-#define		TIMEOUT_TX_REPEAT_PERIOD	(50)	// [ms] - cas mezi znovu vyslanim opakovanych dat
-#define 	TIMEOUT_ATTEMPT_CNT			(10)	// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
+#define		TIMEOUT_RX_CLEAR_BUFF		(70)	// [ms] - cas k vymazani rx bufferu
+#define		TIMEOUT_TX_REPEAT_DELAY		(90)	// [ms] - cas, po kterem jsou poprve zopakovana data (= cas na prijmuti ACK packetu), musi byt delsi nez na mazani bufferu
+#define		TIMEOUT_TX_REPEAT_PERIOD	(40)	// [ms] - cas mezi znovu vyslanim opakovanych dat
+#define 	TIMEOUT_ATTEMPT_CNT			(5)		// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
 //#if defined(TARGET_BYZANCE_YODAG2)
-	#define	TIMEOUT_BUS_IDLE			(15)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
+	#define	TIMEOUT_BUS_IDLE			(20)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
 	#define	TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 5)
 /*#else
 	#define	TIMEOUT_BUS_IDLE			(15)	// Pro device kratsi, aby stihli odpovidat
@@ -62,9 +65,9 @@
 
 #endif
 
-#if TIMEOUT_ATTEMPT_CNT < 8
+/*#if TIMEOUT_ATTEMPT_CNT < 8
 	#error Value TIMEOUT_ATTEMPT_CNT low. Function clear_rx_pckt_buff may be called to often.
-#endif
+#endif*/
 
 
 enum TxFailedCodes {
@@ -72,6 +75,7 @@ enum TxFailedCodes {
 	TX_ERR_MSG_NOT_SAVED, 		// Zarizeni adresovane ve zprave nema status "saved" == true, zprava se zahodi
 	TX_ERR_MSG_UNKNOWN_ITF, 	// Adresovane zarizeni nema znamy interface (RS485/NRF), zprava se zahodi
 	TX_ERR_MSG_INVALID,			// Takova zprava je chybna svym obsahem, tj. napr. topic name ma delku 0
+	TX_ERR_MSG_TOO_LONG,		// Takova zprava je prilis dlouha na to, aby ji Sender a jeho vrstvy zpracovali
 	TX_ERR_MSG_NOT_ENUMERATED,	// Zprava nemohla byt odeslana, protoze device neni enumerovan.
 	TX_ERR_MSG_DEV_NOT_IN_LIST, // Adresovane zarizeni vubec neni v device listu, zprava se zahodi.
 	TX_ERR_BASE_LVL				// Chyba pri odesilani na nizsi vrstve (zarizeni se odpojilo, dusledek kolize na sbernici, atp)

@@ -911,7 +911,7 @@ void YodaG2HttpServer::thread_http() {
 
 			// vyrobim odpoved
 			html_out += "<html><head><title>Byzance Yoda G2</title></head><body>";
-			html_out += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
+			html_out += "<script>setTimeout(function(){window.location.reload(1);}, 1200);</script>";
 			html_out += menu;
 			html_out += "<h1>Devices</h1>";
 
@@ -929,6 +929,9 @@ void YodaG2HttpServer::thread_http() {
 				unsigned char timeout_cnt = 0;
 				long int time = 0;
 				char alias[32];			// todo: dodat #define velikosti
+
+
+
 
 				size = DevList::get_list_length();
 				if (size) {
@@ -1073,6 +1076,61 @@ void YodaG2HttpServer::thread_http() {
 				}
 
 				DevList::unlock();
+
+
+				sprintf(_buffer, "<h2>Sender status</h2>");
+				html_out += _buffer;
+
+				sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">");
+				html_out += _buffer;
+
+				html_out += "<h3>Bus states</h3>";
+				// Dratova sbernice
+				sprintf(_buffer, "<div>");
+				html_out += _buffer;
+				sprintf(_buffer, "RS485  is_ready()=%s    ",  ByzanceCore::_sender->_plus_rs485->is_ready() ? "<span style=\"color:#00D000;\">true  </span>" : "<span style=\"color:#FF0000;\">false</span> ");
+				html_out += _buffer;
+				sprintf(_buffer, "plus_state=%d,  ", (int) ByzanceCore::_sender->_plus_rs485->getPlusState());
+				html_out += _buffer;
+				sprintf(_buffer, "bin_state=%d,  ", (int) ByzanceCore::_sender->_plus_rs485->getBinState());
+				html_out += _buffer;
+				sprintf(_buffer, "enum_state=%d,  ", (int) ByzanceCore::_sender->_plus_rs485->getEnumState());
+				html_out += _buffer;
+				sprintf(_buffer, "base is_ready=%s\n", ByzanceCore::_sender->_base_nrf->get_base()->is_ready() ? "<span style=\"color:#00D000;\">true  </span>" : "<span style=\"color:#FF0000;\">false</span> ");
+				html_out += _buffer;
+				sprintf(_buffer, "</div>");
+				html_out += _buffer;
+
+				// Bezdratova sbernice
+				sprintf(_buffer, "<div>");
+				html_out += _buffer;
+				sprintf(_buffer, "NRF905 is_ready()=%s    ",  ByzanceCore::_sender->_plus_nrf->is_ready() ? "<span style=\"color:#00D000;\">true  </span>" : "<span style=\"color:#FF0000;\">false</span> ");
+				html_out += _buffer;
+				sprintf(_buffer, "plus_state=%d,  ", (int) ByzanceCore::_sender->_plus_nrf->getPlusState());
+				html_out += _buffer;
+				sprintf(_buffer, "bin_state=%d,  ", (int) ByzanceCore::_sender->_plus_nrf->getBinState());
+				html_out += _buffer;
+				sprintf(_buffer, "enum_state=%d,  ",(int) ByzanceCore::_sender->_plus_nrf->getEnumState());
+				html_out += _buffer;
+				sprintf(_buffer, "base is_ready=%s\n", ByzanceCore::_sender->_base_nrf->get_base()->is_ready() ?"<span style=\"color:#00D000;\">true  </span>" : "<span style=\"color:#FF0000;\">false</span> ");
+				html_out += _buffer;
+				sprintf(_buffer, "</div>");
+				html_out += _buffer;
+
+
+				html_out += "<h3>Other</h3>";
+				// Vypis NRF905 adres
+				sprintf(_buffer, "<div>Yoda NRF address:    Rx=0x%08X,    Tx=0x%08X</div></br>", (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address(), (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
+				html_out += _buffer;
+
+				// Vypis device manager
+				sprintf(_buffer, "<div>Device manager: state=%d,   sub_state=%d,   sub_state_cntr=%d,   state_backup=%d</div>", (int) ByzanceCore::_sender->_dev_man.state, (int) ByzanceCore::_sender->_dev_man.sub_state, (int) ByzanceCore::_sender->_dev_man.sub_state_cntr, (int) ByzanceCore::_sender->_dev_man.state_backup);
+				html_out += _buffer;
+
+
+
+				printf(_buffer, "</div>");
+				html_out += _buffer;
 
 			} else {
 				html_out += "devlist lock error";
