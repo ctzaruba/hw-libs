@@ -325,17 +325,22 @@ int main() {
 		// flash process
 		flash_firmware(MODE_FLASH, extmem, intmem, pc, ledGrn);
 
+		// erase flashflag
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		// clear flashflag
 		config.flashflag = 0;
-		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		if(rc){
-		  pc.printf("* Yoda config save: \terror #%d\n", rc);
-		  while(1);
+			 pc.printf("* Yoda config save: \terror #%d\n", rc);
+			 while(1);
+		} else {
+			if(config.bootloader_report){
+				pc.printf("* Flash flag:\tERASED\n");
+				pc.printf("* Flashing \tDONE\n");
+			}
 		}
 
-		if(config.bootloader_report){
-			pc.printf("* Flash flag:\tERASED\n");
-			pc.printf("* Flashing \tDONE\n");
-		}
+
 
 	} else if (mode==BOOTLOADER_MODE_RESTORE){
 		// restore process
