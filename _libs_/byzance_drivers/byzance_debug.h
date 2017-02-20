@@ -139,7 +139,11 @@
 #define JSON_DEBUGGING  					ON
 #define JSON_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
-
+/*
+ * Rutiny pro update binarek
+ */
+#define BINARY_DEBUGGING					ON
+#define BINARY_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 /*
  * Obecne veci senderu.
