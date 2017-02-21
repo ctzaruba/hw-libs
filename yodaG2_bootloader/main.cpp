@@ -229,7 +229,7 @@ int main() {
 		if(config.launched){
 			pc.printf("ERROR\n");
 			if(config.autobackup){
-				// todo: pokud je zapnuty autobackup -> mode restore
+				mode=BOOTLOADER_MODE_RESTORE;
 			} else {
 				command_mode();
 			}
