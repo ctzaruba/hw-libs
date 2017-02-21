@@ -51,6 +51,10 @@ Callback<void(bool)> 	Byzance::_connection_change_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
 
+	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
+
+	ByzanceCore::_ticker.attach(&ByzanceCore::ticker_call, 1.0);
+
 	int rc = 0;
 
 	// TODO potom vyhodit,

@@ -357,6 +357,26 @@ void YodaG2HttpServer::thread_http() {
 
 			html_out += "<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
 
+			/*
+			 * CPU load
+			 */
+
+			html_out +="<h2>CPU load</h2>";
+			if(ByzanceCore::cpu_load<50){
+				// zelená
+				html_out+= "<div style=\"color:#006400; font-size:50px\">";
+			} else if (ByzanceCore::cpu_load > 90) {
+				// červená
+				html_out+="<div style=\"color:#FF0000; font-size:50px\">";
+			} else {
+				// oranžová
+				html_out+= "<div style=\"color:#FFA500; font-size:50px\">";
+			}
+
+			sprintf(_buffer, "%d %%", ByzanceCore::cpu_load);
+			html_out += _buffer;
+			html_out += "</div>";
+
 #if HTML_SHOW_THREAD_BYZANCE
 			/****************************
 			 * BYZANCE THREAD
