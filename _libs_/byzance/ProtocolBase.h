@@ -368,6 +368,10 @@ class ProtocolBase {
 
 		/**
 		 * Posle data na prvek site adresovany svym short id.
+		 * Jakmile funkce data prevezme, bude je odesilat a dokud to neposle cele/nebude fail, neprijme nic dalsiho.
+		 * Vstupni parametry mohou prestat platit po ukonceni funkce, funkce si data nakopiruje k sobe.
+		 *
+		 * @return Zaporne hodnoty, kdyz data byla odmitnuta. Kladne hodnoty vcetne nuly jsou v poradku (je to TID transakce).
 		 */
 		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id){
 			PROT_BASE_TRACE("[BASE][%s] send_data\n", print_itf());
