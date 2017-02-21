@@ -607,6 +607,47 @@ char ByzanceClient::send_device_message(message_struct* ms, uint32_t timeout){
 	return MQTT_BUFFER_ERROR;
 }
 
+#ifdef NOT_IMPLEMENTED_YET
+/*
+ * Vrací 0, pokud se podařilo přidat zprávu k odeslání
+ * jinak vrací nějaké číslo chyby
+ *
+ * prefix yoda_XXXX/device_out/ se přidá automaticky
+ */
+char ByzanceClient::send_message(DevType_t dev, message_struct* ms, uint32_t timeout){
+
+	MqttBuffer *buff;
+	string topic;
+
+	if(dev==DEVTYPE_YODA){
+		buff = _buffer_yoda_outcomming;
+		topic += "/";
+	} else if(dev==DEVTYPE_DEVICE){
+		buff = _buffer_device_outcomming;
+		topic +="/device_out/";
+	} else {
+		return -1;
+	}
+
+	topic += ByzanceClient::_client_id;
+
+	if(buff->lock(timeout) == MQTT_BUFFER_OK){
+		char rc;
+		ms->topic.assign(topic);
+		rc = buff->add_message(ms);
+		buff->unlock();
+
+		return rc;
+
+	} else {
+		CLIENT_ERROR("client: nepodarilo se pridat device msg do odesilaciho listu, timeout = %d\n", timeout);
+		return MQTT_BUFFER_BUSY;
+	}
+
+	return MQTT_BUFFER_ERROR;
+}
+#endif
+
 /*
  * Vrací 0, pokud je nějaká zpráva k přečtení
  * jinak vrací nějaké číslo chyby

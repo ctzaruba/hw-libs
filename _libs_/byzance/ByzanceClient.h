@@ -87,8 +87,8 @@ typedef enum
  */
 typedef enum
 {
-	DEVICE_YODA		= 0x00,
-	DEVICE_DEVICE	= 0x01
+	DEVTYPE_YODA		= 0x00,
+	DEVTYPE_DEVICE		= 0x01
 } DevType_t;
 
 class ByzanceClient {
@@ -118,11 +118,15 @@ class ByzanceClient {
 		static char send_yoda_message(message_struct* ms, uint32_t timeout = 10);
 		static char send_device_message(message_struct* ms, uint32_t timeout = 10);
 
+		static char send_message(DevType_t dev, message_struct* ms, uint32_t timeout = 10);
+
 		/*
 		 * Receive message from Homer
 		 */
 	    static char get_yoda_message(message_struct* ms);
 	    static char get_device_message(message_struct* ms);
+
+	    static char get_message(DevType_t dev, message_struct* ms, uint32_t timeout = 10);
 
 	    /*
 	     * Buffer overflow callback
