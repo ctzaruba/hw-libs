@@ -13,13 +13,13 @@ std::vector<ByzanceMessageInputRegistration>                                    
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #define MAX_HOOK MAX_HOOK_YODAG2
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 #define MAX_HOOK MAX_HOOK_DEVICE
 #endif
 
 Ticker		ByzanceCore::_ticker;
 uint32_t	hook_cnt;
-uint8_t 	ByzanceCore::cpu_load;
+uint8_t 	ByzanceCore::cpu_load = 0;
 
 void ByzanceCore::ticker_call(void){
 
