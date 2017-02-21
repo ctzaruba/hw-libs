@@ -236,31 +236,6 @@ void Sender::run(void){
 
 		}
 		k++;
-#define ZKOMPILUJ_ME
-#ifdef ZKOMPILUJ_ME
-		//extern osThreadId main_thread_id;
-		static uint32_t devka = 0;
-		if ((devka % 1000) == 0){
-		/*	SENDER_INFO("_my_id.radio_address = %p\n", (void *)_my_id.radio_address);
-			_base_nrf->get_pckt()->_nrf905->config_SetRxAddress(_my_id.radio_address);
-			_base_nrf->get_pckt()->_nrf905->config_SetRxAfw(0b100);
-			_base_nrf->get_pckt()->_nrf905->config_SetTxAfw(0b100);
-
-			_base_nrf->get_pckt()->_nrf905->reset();*/
-
-			/*SENDER_INFO("********************************************\n");
-			SENDER_INFO("stack size = %d\n", _sender_thread->stack_size());
-			SENDER_INFO("free stack = %d\n", _sender_thread->free_stack());
-			SENDER_INFO("used stack = %d\n", _sender_thread->used_stack());
-			SENDER_INFO("max stack = %d\n", _sender_thread->max_stack());
-			SENDER_INFO("********************************************\n");*/
-			//SENDER_INFO("SENDER main: %p, sender: %p, %p\n", mainThreadID, Thread::gettid(),  osThreadGetId());
-
-			//osSignalSet(main_thread_id, SGN_MAIN_SENDER);
-			devka = 0;
-		}
-		devka++;
-#endif
 	}
 }
 
@@ -460,7 +435,7 @@ int16_t Sender::get_my_short_id(void){
 		SENDER_BEACON_TRACE("[SEN][BEACON] send_beacon\n");
 
 		// Do payloadu vlozim adresu, na ktere se chci nove bavit a odeslu to. Odeslu to na SERVICE adresu.
-		ret1 = _plus_nrf->send_yoda_send_service(_radio_man.addr_backup, index, PLUS_TYPE_BEACON);
+		ret1 = _plus_nrf->send_service(_radio_man.addr_backup, index, PLUS_TYPE_BEACON);
 
 		// Pokud se bude skutecne odesilat, zmenim svoji vysilaci adresu. Jinak si necham svoji puvodni.
 		// Zaporna cisla jsou chybove stavy.
@@ -481,8 +456,8 @@ int16_t Sender::get_my_short_id(void){
 		int16_t ret1, ret2;
 		SENDER_PING_INFO("[SEN][PING] send_ping START\n");
 
-		ret1 = _plus_rs485->send_yoda_send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
-		ret2 = _plus_nrf->send_yoda_send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
+		ret1 = _plus_rs485->send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
+		ret2 = _plus_nrf->send_service(_base_nrf->get_pckt()->get_nrf_tx_address(), index, PLUS_TYPE_PING);
 
 		// Zaporna cisla jsou chybove stavy.
 		SENDER_PING_DEBUG("[SEN][PING] send_ping  END (ret1=%d, ret2=%d)\n", ret1, ret2);
@@ -1273,7 +1248,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 					if(_plus_rs485->is_ready()){
 						SENDER_INFO("[SEN] RS485 ready -> send\n");
 						// Pro nezaporne hodnoty se vyslani podarilo a lze msg vyhodit z bufferu
-						if(_plus_rs485->send_data(result_data, result_data_len, device_short_id) >= 0){
+						if(_plus_rs485->send_user(result_data, result_data_len, device_short_id) >= 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 							break;
 						}
@@ -1289,7 +1264,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 					if(_plus_nrf->is_ready()){
 						SENDER_INFO("[SEN] NRF ready -> send\n");
 						// Pro nezaporne hodnoty se vyslani podarilo a lze msg vyhodit z bufferu
-						if(_plus_nrf->send_data(result_data, result_data_len, device_short_id) >= 0){
+						if(_plus_nrf->send_user(result_data, result_data_len, device_short_id) >= 0){
 							_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
 							break;
 						}
