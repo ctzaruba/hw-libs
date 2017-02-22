@@ -840,9 +840,9 @@ void Sender::device_manager(void){
 	}
 
 	// Device manager nejede casteji nez 1x za vterinu
-	if((k % 200) == 0){
+	/*if((k % 200) == 0){
 		SENDER_DEV_MAN_INFO("[SEN][DEV_MAN] A state=%d (sub_state=%d, cntr=%d, backup=%d)\n", _dev_man.state, _dev_man.sub_state, _dev_man.sub_state_cntr, _dev_man.state_backup);
-	}
+	}*/
 
 	// Device manager nejede casteji nez 1x za vterinu
 	if((k % DEV_MAN_PERIOD) == 0){
@@ -1611,6 +1611,9 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
 	static message_struct 	msg;
+
+	SENDER_ERROR("[SEN] FIXME potreba poresit, vynacham callback do senderu\n");
+	return;
 
 	SENDER_TRACE("[SEN] Tx Finished - user\n");
 	SENDER_DEBUG("[SEN] callback TX: 0x%02X, len=%dB\n", src_short_id, data_len);

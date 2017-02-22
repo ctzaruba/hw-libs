@@ -36,8 +36,8 @@
 #define PLUS_SEND_FAILED_USER				((uint32_t)4)		// Kolikrat se zopakuje pokus o odeslani user dat Base vrstvou
 
 
-#define PROT_PLUS_PCKT_HEAD_LEN				((uint8_t)4)		// Plus vrstva ma sva provozni data, pridava taky nejaky overhead.
-#define PROT_PLUS_PCKT_DATA_LEN				(BASE_TRANSACTION_MAX_DATA_LEN - PROT_PLUS_PCKT_HEAD_LEN)	// Max. delka dat, co je schopna odejit pres Plus vrstvu.
+//#define PROT_PLUS_PCKT_HEAD_LEN				((uint8_t)4)		// Plus vrstva ma sva provozni data, pridava taky nejaky overhead.
+#define PROT_PLUS_PCKT_DATA_LEN				(BASE_TRANSACTION_MAX_DATA_LEN - sizeof(PlusHeadStructTypeDef))	// Max. delka dat, co je schopna odejit pres Plus vrstvu.
 
 #define PROT_PLUS_BIN_BLOCK_LEN 			((uint32_t) 450)	// Datova velikost balicku binarky odesilane v ramci jedne transakce. Nesmi prekrocit PROT_PLUS_PCKT_DATA_LEN (
 #define PROT_PLUS_BIN_SUB_HEAD_LEN 			((uint32_t) 10)		// Subhlavicka binarky ma 8B, ale dalsi 2 jsou, aby cislo 450 bylo delitelne 4 beze zbytku.
@@ -365,11 +365,6 @@
 
 
 
-// #########################################################################
-// ###
-// ### OBECNE VECI PLUS VRSTVY
-// ###
-// #########################################################################
 // Nevyjssi obecne stavy teto vrstvy.
 enum PLUS_STATE : uint8_t{
 	PLUS_STATE_READY = 0, 		// Volno, nevysila ani neprijima.
@@ -387,51 +382,35 @@ enum PLUS_DATA_TYPE : uint8_t{
 };
 
 
-typedef union AllTransactionStruct{
-    struct {
+
+
+
+typedef union PlusHeadStruct{
+    struct plus_head{
     	uint32_t bCRC:             		8;				// CRC soucet -  musi byt prvni, aby byl prvni v all poli
 		uint32_t bType:           		4;				// Typ dat v prenosu.
 		uint32_t bLen:			  		20;				// Delka dat
-		uint8_t 						data[BASE_TRANSACTION_MAX_DATA_LEN - PROT_PLUS_PCKT_HEAD_LEN]; 	// Minus hlavicka (promenne vyse).
+	} item;
+    uint8_t  							all[sizeof(plus_head)];
+} PlusHeadStructTypeDef;
+
+
+
+
+
+// #########################################################################
+// ###
+// ### PRENOS USER
+// ###
+// #########################################################################
+// Hlavni union pro user data
+typedef union UserTransactionStruct{
+	struct{
+		PlusHeadStructTypeDef			head;	// Musi byt prvni kvuli CRC na 1. bytu
+		uint8_t 						data[BASE_TRANSACTION_MAX_DATA_LEN - sizeof(PlusHeadStructTypeDef)];
 	} item;
     uint8_t  							all[BASE_TRANSACTION_MAX_DATA_LEN];
-} AllTransactionStructTypeDef;
-
-
-// Hlavni union v ramci teto vrstvy - ten se prenasi po sbernici - kopiruji se do neho vsechny ostatni TransactionStructTypeDef struktury.
-typedef struct AllTransactionConfigStruct{
-	int16_t								short_id;
-	AllTransactionStructTypeDef*		p_transaction;	// Nunto inicializovat v constructoru
-	bool								multiple;
-	bool								need_ack;
-	PLUS_DATA_TYPE						data_type;
-	bool								busy;			// Nunto inicializovat v constructoru
-	int16_t								tx_id;
-} AllTransactionConfigStructTypeDef;
-
-
-
-
-
-typedef struct AllControlStruct{
-    PLUS_STATE							state;				// Stav plus vrstvy.
-    AllTransactionStructTypeDef			transaction;		// Datova struktura posilana po sbernicich. Mapuji se do ni dalsi komponenty (bin/enum/service).
-    Timer								timer;				// Spolecny timer pro Plus vrstvu.
-    uint8_t								repeat_cntr;		// kolikrat se ma Plus vrstva pokusit odeslat user data (MQTT msg).
-
-    bool								send_flag;
-    int16_t								send_short_id;
-    AllTransactionStructTypeDef*		send_tranfer;
-    uint16_t							send_cntr;
-    bool								send_multiple;
-	bool								send_need_ack;
-	int16_t								send_tx_id;
-
-	AllTransactionConfigStructTypeDef	config_queue[5];
-	AllTransactionConfigStructTypeDef	* config_pointer;
-	bool								config_send_flag;
-	//int16_t								config_tx_id;
-}AllControlStructTypeDef;
+} UserTransactionStructTypeDef;
 
 
 
@@ -453,12 +432,14 @@ enum BIN_STATE : uint8_t{
 // Datova transakce pro reseni enumerace.
 typedef union BinTransactionStruct{
 	struct{
-		uint32_t type:					8;		//
-		uint32_t cntr:					24;		//
-		uint32_t 						len;	//
+		PlusHeadStructTypeDef			head;	// Musi byt prvni kvuli CRC na 1. bytu
+
+		uint32_t type:					8;
+		uint32_t cntr:					24;
+		uint32_t 						len;
 		uint8_t 						data[PROT_PLUS_BIN_BLOCK_LEN];
 	} item;
-    uint8_t  							all[PROT_PLUS_BIN_BLOCK_LEN + PROT_PLUS_BIN_SUB_HEAD_LEN];	// Velikost data + bin hlavicka, celkem 460
+    uint8_t  							all[PROT_PLUS_BIN_BLOCK_LEN + PROT_PLUS_BIN_SUB_HEAD_LEN + sizeof(PlusHeadStructTypeDef)];	// Velikost data + bin hlavicka + plus hlavicka, celkem 460
 } BinTransactionStructTypeDef;
 
 
@@ -522,13 +503,15 @@ enum ENUM_STATE : uint8_t{
 // Hlavni union pro reseni enumerace.
 typedef union EnumTransactionStruct{
 	struct{
+		PlusHeadStructTypeDef			head;		// Musi byt prvni kvuli CRC na 1. bytu
+
 		uint8_t type:					4;			// Typ enumerace (do budoucna pro re-enumeraci atp).
 		uint8_t step:					4;			// Krok enumeracniho procesu.
 		int16_t 						short_id;
-		uint8_t 						dev_full_id[FULL_ID_LENGTH + 1];	// Znak navi pro terminacni nulu.
+		uint8_t 						full_id[FULL_ID_LENGTH + 1];	// Znak navi pro terminacni nulu.
 		uint32_t						yoda_hash;
 	} item;
-    uint8_t  							all[40];	// Velikost tak, aby to vyslo na dva packety (4 Byte tento union + data)..
+    uint8_t  							all[40 + sizeof(PlusHeadStructTypeDef)];	// Velikost tak, aby to vyslo na dva packety (4 Byte tento union + data)..
 } EnumTransactionStructTypeDef;
 
 
@@ -556,12 +539,71 @@ typedef struct EnumControlStruct{
 // Datova transakce pro prenaseni beaconu.
 typedef union ServiceTransactionStruct{
 	struct{
-		uint32_t	address;		// Adresa, na ktere s bude nove komunikovat.
-		uint8_t 	index;			// Informace o tom, po kolikate tuto informaci posilam.
+		PlusHeadStructTypeDef		head;
+
+		uint32_t					address;		// Adresa, na ktere s bude nove komunikovat.
+		uint8_t 					index;			// Informace o tom, po kolikate tuto informaci posilam.
 	} item;
-    uint8_t  		all[8];			// Ma to 8B cele, rika GCC.
+    uint8_t  						all[8 + sizeof(PlusHeadStructTypeDef)];			// Ma to 8B cele, rika GCC.
 } ServiceTransactionStructTypeDef;
 
+
+
+
+// #########################################################################
+// ###
+// ### OBECNE VECI PLUS VRSTVY
+// ###
+// #########################################################################
+typedef union CommonTransactionStruct{
+    struct {
+    	uint32_t bCRC:             		8;				// CRC soucet -  musi byt prvni, aby byl prvni v all poli
+		uint32_t bType:           		4;				// Typ dat v prenosu.
+		uint32_t bLen:			  		20;				// Delka dat
+		uint8_t 						data[BASE_TRANSACTION_MAX_DATA_LEN - sizeof(PlusHeadStructTypeDef)]; 	// Minus hlavicka (promenne vyse).
+	} item;
+    uint8_t  							all[BASE_TRANSACTION_MAX_DATA_LEN];
+} CommonTransactionStructTypeDef;
+
+
+
+
+// Hlavni union v ramci teto vrstvy - ten se prenasi po sbernici - kopiruji se do neho vsechny ostatni TransactionStructTypeDef struktury.
+typedef struct AllTransactionConfigStruct{
+	int16_t								short_id;
+	//CommonTransactionStructTypeDef*		p_transaction;	// Nunto inicializovat v constructoru
+	uint8_t * 							data;
+	//PlusHeadStructTypeDef				head;
+	uint16_t							data_len;
+	bool								multiple;
+	bool								need_ack;
+	PLUS_DATA_TYPE						type;
+	bool								busy;			// Nunto inicializovat v constructoru
+	int16_t								tid;
+} AllTransactionConfigStructTypeDef;
+
+
+
+
+
+typedef struct AllControlStruct{
+    PLUS_STATE							state;						// Stav plus vrstvy.
+    Timer								timer;						// Spolecny timer pro Plus vrstvu.
+    uint8_t								user_tx_failed_cntr;		// Kolikrat se ma Plus vrstva pokusit odeslat user data (MQTT msg) pri selhani
+    uint16_t							base_to_plus_cntr;			// Pocet pokusu o predani dat z Plus vrtvy do Base, po vycerpani nastane failed (inkrementace repeat_cntr)
+
+    bool								base_to_plus_flag;			// Flag indikujici, ze se maji data predat z plus do base vrstvy
+    CommonTransactionStructTypeDef		transaction_common;
+    UserTransactionStructTypeDef		transaction_user;			// Fyzicka datova struktura posilana po sbernicich - urcena pro user data
+    EnumTransactionStructTypeDef		transaction_enum;
+    BinTransactionStructTypeDef			transaction_bin;
+    ServiceTransactionStructTypeDef		transaction_beacon;
+    ServiceTransactionStructTypeDef		transaction_ping;
+
+
+	AllTransactionConfigStructTypeDef	config_queue[5];
+	AllTransactionConfigStructTypeDef	* config_pointer;
+}AllControlStructTypeDef;
 
 
 
@@ -622,21 +664,23 @@ public:
 
 		plus_all.timer.start();
 		plus_all.state = PLUS_STATE_READY;
-		plus_all.send_flag = false;
+
+		plus_all.config_pointer = NULL;
+		plus_all.base_to_plus_flag = false;
+
 		plus_all.config_queue[0].busy = false;
 		plus_all.config_queue[1].busy = false;
 		plus_all.config_queue[2].busy = false;
 		plus_all.config_queue[3].busy = false;
 		plus_all.config_queue[4].busy = false;
 
-		plus_all.config_queue[0].p_transaction = NULL;
-		plus_all.config_queue[1].p_transaction = NULL;
-		plus_all.config_queue[2].p_transaction = NULL;
-		plus_all.config_queue[3].p_transaction = NULL;
-		plus_all.config_queue[4].p_transaction = NULL;
+		plus_all.config_queue[0].data = NULL;
+		plus_all.config_queue[1].data = NULL;
+		plus_all.config_queue[2].data = NULL;
+		plus_all.config_queue[3].data = NULL;
+		plus_all.config_queue[4].data = NULL;
 
-		plus_all.config_pointer = NULL;
-		plus_all.config_send_flag = false;
+
 
 
 		// Init hodnot pro enumeraci (zbytek enumerace v enum_state machine).
@@ -662,27 +706,34 @@ public:
 	int16_t send_user(uint8_t * data, uint32_t data_len, int16_t usShortID){
 		PROT_PLUS_TRACE("[PLUS][%s] send_data\n", print_itf());
 
+		// fixme  - tot by se melo presunout do zpracovani v plus_scheduler_run
 		if(plus_all.state != PLUS_STATE_READY){
 			return -100;
 		}
 		plus_all.state = PLUS_STATE_BUSY_TX;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> BUSY TX 2\n", print_itf());
 
+		// Beru pouze validni delku dat.
 		if(data_len > PROT_PLUS_PCKT_DATA_LEN){
 			PROT_PLUS_ERROR("[PLUS][%s] send_data: max data length exceed (%d, max=%d)\n", print_itf(), data_len, PROT_PLUS_PCKT_DATA_LEN);
 			return -101;
 		}
 
-		// Hodim enum. data do struktury plusove vrstvy
-		plus_all.transaction.item.bType = PLUS_TYPE_USER;						// Jsou to user data (messages homer <-> Device).
-		memcpy(plus_all.transaction.item.data, data, data_len); 				// Nakopiruju data.
-		plus_all.transaction.item.bLen = data_len + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
-		plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction.all[1], plus_all.transaction.item.bLen);	// Dopocitam CRC a ulozi
+		//Pokud data struktura obsazena, zadna data neprevezmu.
+		if(plus_queue_busy(PLUS_TYPE_USER)){
+			return -102;
+		}
 
-		plus_all.repeat_cntr = 0;
+		// Nakopiruju si CISTA odesilana data k sobe.
+		memcpy(plus_all.transaction_user.item.data, data, data_len);
 
-		// Odeslu to ven z Device
-		return plus_scheduler_add(&plus_all.transaction, usShortID, true, true);
+		// Vyplnim HLAVICKU PLUS vrstvy.
+		plus_all.transaction_user.item.head.item.bType = PLUS_TYPE_USER;
+		plus_all.transaction_user.item.head.item.bLen = data_len + sizeof(PlusHeadStructTypeDef);
+		plus_all.transaction_user.item.head.item.bCRC = 0;	// todo doplnit crc
+
+		// Predam pointer na CISTA + PLUS HLAVICKU ke zpracovani.
+		return plus_scheduler_add(plus_all.transaction_user.all, data_len, PLUS_TYPE_USER, usShortID, true, true);
 	}
 
 
@@ -905,41 +956,42 @@ public:
 
 		// Mam co odesilat? Az uz predane z vyssi vrstvy nebo pozadavek z PLUSka (binarka, enumerace).
 		//if(plus_all.send_flag){
-		if(plus_all.config_send_flag){
+		if(plus_all.base_to_plus_flag){
 			// Zkusim to poslat a uvidim, jestli mela BASE vrstva volno.
 			//pom = _bus->template send_data(plus_all.send_tranfer->all, plus_all.send_tranfer->item.bLen, plus_all.send_short_id, plus_all.send_multiple, plus_all.send_need_ack, plus_all.send_tx_id);
 			pom = _bus->template send_data(
-					plus_all.config_pointer->p_transaction->all,
-					plus_all.config_pointer->p_transaction->item.bLen,
+					plus_all.config_pointer->data,
+					plus_all.config_pointer->data_len,
 					plus_all.config_pointer->short_id,
 					plus_all.config_pointer->multiple,
 					plus_all.config_pointer->need_ack,
-					plus_all.config_pointer->tx_id);
+					plus_all.config_pointer->tid);
 
 
 
 			// Povedlo se odeslani? Ano, kladna TID cisla jsou v poradku.
 			if(pom > 0){
 				PROT_PLUS_DEBUG("[PLUS][%s] Odeslano do base.. TID=%d\n", print_itf(), (int16_t) pom);
-				plus_all.config_send_flag = false;		//plus_all.send_flag = false;
+				plus_all.base_to_plus_flag = false;		//plus_all.send_flag = false;
 				plus_all.config_pointer->busy = false;	// Oznacim dany pozadavek za vyrizeny.
 			}else{
-				PROT_PLUS_ERROR("[PLUS][%s] Obsazeno.. ERR=%d, type=%d\n", print_itf(), (int16_t) pom, plus_all.send_tranfer->item.bType);
+				PROT_PLUS_ERROR("[PLUS][%s] Obsazeno.. ERR=%d, type=%d\n", print_itf(), (int16_t) pom, (int) plus_all.config_pointer->type);
 
 				// Podle typu dat se postavim k opakovanemu cekani.
-				switch(plus_all.send_tranfer->item.bType){
+				switch(plus_all.config_pointer->type){
 					case PLUS_TYPE_USER:
 						// Inkrementuju pocitadlo cekacich pokus (mazano je ve fci, ktera nastavuje flag plus_send).
-						plus_all.send_cntr++;
+						plus_all.base_to_plus_cntr++;
 
 						// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
 						// Zaroven zavolam callback vyse, ptz se to nepovedlo.
-						if(plus_all.send_cntr > PLUS_BASE_ATTEMPT_USER){
-							PROT_PLUS_ERROR("[PLUS][%s] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_all.send_cntr);
+						if(plus_all.base_to_plus_cntr > PLUS_BASE_ATTEMPT_USER){
+							PROT_PLUS_ERROR("[PLUS][%s] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_all.base_to_plus_cntr);
 							if(_sender_callback_tx_failed){
-								_sender_callback_tx_failed.call(plus_all.send_tranfer->item.data, (uint16_t) plus_all.send_tranfer->item.bLen, plus_all.send_short_id);
+								// fixme prvni parametr a jeho validnost?
+								_sender_callback_tx_failed.call(plus_all.config_pointer->data, (uint16_t) plus_all.config_pointer->data_len, plus_all.config_pointer->short_id);
 							}
-							plus_all.config_send_flag = false;	//plus_all.send_flag = false;
+							plus_all.base_to_plus_flag = false;	//plus_all.send_flag = false;
 						    plus_all.state = PLUS_STATE_READY;
 							PROT_PLUS_TRACE("[PLUS][%s] >>> READY 2\n", print_itf());
 						}
@@ -949,7 +1001,7 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 						// Cokoliv, co se Yodovi nepovede pri enuemraci poslat, nebudu resit.
 						// Necham Device to zopakovat a bude klid.
-						plus_all.config_send_flag = false;	//plus_all.send_flag = false;
+						plus_all.base_to_plus_flag = false;	//plus_all.send_flag = false;
 						plus_all.state = PLUS_STATE_READY;
 						PROT_PLUS_TRACE("[PLUS][%s] >>> READY 4 B\n", print_itf());
 #endif
@@ -957,7 +1009,7 @@ public:
 						PROT_PLUS_ENUM_ERROR("[PLUS][%s] Obsazeno.. enumerace, kaslat na to.\n", print_itf());
 						// Zrusim enumeracni pokusu
 						plus_enum_process_failed_operation();	// Fce enum_state_machine() se o dalsi pokus postara sama.
-						plus_all.config_send_flag = false;	//plus_all.send_flag = false;					// Uz nechci nic posilat.
+						plus_all.base_to_plus_flag = false;	//plus_all.send_flag = false;					// Uz nechci nic posilat.
 						plus_all.state = PLUS_STATE_READY;			// FIXME  ma to tady byt? nove jsem to sem pridal 05012017
 						PROT_PLUS_TRACE("[PLUS][%s] >>> READY 4\n", print_itf());
 #endif
@@ -966,31 +1018,31 @@ public:
 					case PLUS_TYPE_BIN:
 #if defined(TARGET_BYZANCE_YODAG2)
 						// Inkrementuju pocitadlo cekacich pokus (mazano je ve fci, ktera nastavuje flag plus_send).
-						plus_all.send_cntr++;
+						plus_all.base_to_plus_cntr++;
 
 						// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
 						// Zde NEVOLAM callback vyse, ale oblouzi si to prenos binarky sam.
-						if(plus_all.send_cntr > PLUS_BASE_ATTEMPT_BIN){
-							PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_all.send_cntr);
-							plus_all.config_send_flag = false;	//plus_all.send_flag = false;
+						if(plus_all.base_to_plus_cntr > PLUS_BASE_ATTEMPT_BIN){
+							PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(), plus_all.base_to_plus_cntr);
+							plus_all.base_to_plus_flag = false;	//plus_all.send_flag = false;
 							plus_bin.y.wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 						}
 #endif
 						break;
 					case PLUS_TYPE_BEACON:
-						plus_all.config_send_flag = false;	//plus_all.send_flag = false;
+						plus_all.base_to_plus_flag = false;	//plus_all.send_flag = false;
 						plus_beacon_callback_tx_failed();
 
 						PROT_PLUS_TRACE("[PLUS][%s] >>> READY 5\n", print_itf());
 						break;
 					case PLUS_TYPE_PING:
-						plus_all.config_send_flag = false;	//plus_all.send_flag = false;
+						plus_all.base_to_plus_flag = false;	//plus_all.send_flag = false;
 
 						plus_ping_callback_tx_failed();
 						PROT_PLUS_TRACE("[PLUS][%s] >>> READY 6\n", print_itf());
 						break;
 					default:
-						PROT_PLUS_ERROR("[PLUS][%s] ERROR - neplatny data typ A (%d)\n\n", print_itf(), plus_all.send_tranfer->item.bType);
+						PROT_PLUS_ERROR("[PLUS][%s] ERROR - neplatny data typ A (%d)\n\n", print_itf(), plus_all.config_pointer->type);
 				}
 			}
 
@@ -1025,44 +1077,140 @@ public:
 	}*/
 
 
-	 int16_t plus_config_copy(AllTransactionStructTypeDef *	p_transaction, int16_t dest_id, bool multiple = false, bool need_ack = true){
-		PROT_PLUS_TRACE("[PLUS][%s] plus_config_copy\n", print_itf());
-		if(p_transaction == NULL){
-			PROT_PLUS_ERROR("[PLUS][%s] plus_config_copy - NULL p_transaction\n", print_itf());
+
+	int16_t plus_scheduler_run(){
+
+		/*if(plus_all.config_send_flag){
+			PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_run: config_send_flag uz byl nastaveny, return\n", print_itf());
+			return -1;
+		}*/
+
+
+		// Vyberu ze vsech nabufferovanych pozadavku ten s nejvyssi prioritou.
+		plus_all.config_pointer = plus_config_select_transaction();
+
+		//PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_run A = 0x%08X\n", print_itf(), plus_all.config_pointer);
+		//PROT_PLUS_TRACE("[PLUS][%s] p_transaction  run A = 0x%08X\n", print_itf(), plus_all.config_pointer->p_transaction);
+
+
+		// Hodnot NULL znaci, ze neni co posilat. Jinak preskakuji podminku a jdu dal.
+		if (plus_all.config_pointer == NULL){
+			//PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_run: config_pointer == NULL, return\n", print_itf());
 			return -1;
 		}
 
+		// Print stavu celeho bufferu
+		print_config_queue();
+
+
+		// Mam co poslat, vynuluju si pocateni hodnoty nastavim startovni flag.
+		plus_all.base_to_plus_flag = true;	// Nastavim startovni flag pro predani do base vestvy.
+		plus_all.base_to_plus_cntr = 0;				// Reinit promenne pokusu o predani do base. 	// fixme zahodit stare promenne
+
+		// Odkazu se na puvodni promennou
+		//plus_all.send_tranfer = plus_all.config_pointer->p_transaction;					// fixme zahodit stare promenne
+
+		PROT_PLUS_TRACE("[PLUS][%s] p_transaction B = 0x%08X\n", print_itf(), plus_all.config_pointer->data);
+		PROT_PLUS_TRACE("[PLUS][%s] plus_all.transaction_user = 0x%08X (jedina fyz. struktura)\n", print_itf(), &plus_all.transaction_common);
+
+
+
+		// Debug vypis vybranneho datoveho typu
+		print_data_type((PLUS_DATA_TYPE) plus_all.config_pointer->type);
+
+		//plus_all.config_pointer->busy = false;
+
+		/*plus_all.send_flag = true;	// Chci odesilat data.
+		plus_all.send_short_id = dest_id;
+		plus_all.send_tranfer = trans_data;
+		plus_all.send_cntr = 0;
+		plus_all.send_multiple = multiple;
+		plus_all.send_need_ack = need_ack;
+		plus_all.send_tx_id = rand() % 4096;	// Na ID transakce mam 12b.*/
+
+		return plus_all.config_pointer->tid;
+	}
+
+
+
+
+	int16_t plus_scheduler_add(uint8_t * head_plus_data, int16_t data_len, PLUS_DATA_TYPE type, int16_t dest_id, bool multiple = false, bool need_ack = true){
+		// Kontrola vstupnich parametru.
+		if(head_plus_data == NULL){
+			PROT_PLUS_ERROR("[PLUS][%s] plus_scheduler_add - NULL trans_data\n", print_itf());
+			return -1;
+		}
+
+		PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_add entered (type=%d, dest_id=0x%02X, multiple=%d, need_ack=%d)\n", print_itf(), type, dest_id, multiple, need_ack);
+		print_data_type(type);
+
+		// Nakopiruju data do config struktury s jednotlivymi prenosovymi typy.
+		// Neuspech znamena uz naplnenou datovy config pro dany typ dat.
+		int16_t tx_id = plus_queue_copy(head_plus_data, data_len, type, dest_id, multiple, need_ack);
+		if(tx_id < 0){
+			PROT_PLUS_WARNING("[PLUS][%s] plus_scheduler_add - plus_config_copy failed\n", print_itf());
+			return -2;
+		}
+
+		PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_add OK, TID=%d\n", print_itf(), tx_id);
+		return tx_id;
+	}
+
+
+	// data_len - delka dal, co bych chtel poslat (delka MSG s JSON, velikost ping prikazu atd)
+	int16_t plus_queue_copy(uint8_t * head_plus_data, int16_t data_len, PLUS_DATA_TYPE type, int16_t dest_id, bool multiple = false, bool need_ack = true){
+		// Zpracovavam jen pokud dana struktura je volna.
+		if(plus_queue_busy(type)){
+			PROT_PLUS_DEBUG("[PLUS][%s] plus_queue_copy - config_queue IS busy (%d)\n", print_itf(), (int) type);
+			return -2;
+		}
+
+		// Vyplnim si ridici informace pro prenos.
+		plus_all.config_queue[type].busy     = true;
+		plus_all.config_queue[type].data_len = data_len + sizeof(PlusHeadStructTypeDef);	// Delka prenasecnych dat + overhead Plus vrstvy
+		plus_all.config_queue[type].short_id = dest_id;
+		plus_all.config_queue[type].multiple = multiple;
+		plus_all.config_queue[type].need_ack = need_ack;
+		plus_all.config_queue[type].type 	 = type;
+		plus_all.config_queue[type].tid 	 = rand() % 4096;		// Na ID transakce mam 12b.*/
+
+		// Ulozim veci, co se maji opravdu poslat pres sbernici.
+		plus_all.config_queue[type].data    = head_plus_data;
+
+		// Vracim pridelene TID transakce.
+		return plus_all.config_queue[type].tid;
+	}
+
+
+
+	bool plus_queue_busy(PLUS_DATA_TYPE type){
+		PROT_PLUS_TRACE("[PLUS][%s] plus_queue_busy\n", print_itf());
+
+		// Debug vypis vstupni hodnoty.
+		//print_data_type(type);
+
 		// Zpracovavam jen validni typy dat.
-		PLUS_DATA_TYPE type = (PLUS_DATA_TYPE) p_transaction->item.bType;
 		if((type != PLUS_TYPE_USER) && (type != PLUS_TYPE_BIN) && (type != PLUS_TYPE_ENUM) && (type != PLUS_TYPE_PING) && (type != PLUS_TYPE_BEACON)){
 			PROT_PLUS_ERROR("[PLUS][%s] plus_config_copy - invalid input (%d)\n", print_itf(), (int) type);
-			return -2;
+			return false;
 		}
 
 		// Podivam se, jestli je dany typ uz aktualne zaplneny.
 		if(plus_all.config_queue[type].busy){
-			PROT_PLUS_WARNING("[PLUS][%s] plus_config_copy - type busy (%d)\n", print_itf(), (int) type);
-			return -3;
+			PROT_PLUS_DEBUG("[PLUS][%s] plus_queue_busy - type IS busy\n", print_itf());
+			return true;
 		}
 
-		print_data_type(type);
-
-		PROT_PLUS_TRACE("[PLUS][%s] plus_all.config_queue[%d] = 0x%08X\n", print_itf(), type, &plus_all.config_queue[type]);
-
-		plus_all.config_queue[type].busy = true;
-		plus_all.config_queue[type].p_transaction = p_transaction;
-		plus_all.config_queue[type].short_id = dest_id;
-		plus_all.config_queue[type].multiple = multiple;
-		plus_all.config_queue[type].need_ack = need_ack;
-		plus_all.config_queue[type].tx_id = rand() % 4096;		// Na ID transakce mam 12b.*/
-		return plus_all.config_queue[type].tx_id;
-	 }
+		PROT_PLUS_DEBUG("[PLUS][%s] plus_queue_busy - type NOT busy\n", print_itf());
+		return false;
+	}
 
 
 
-	 AllTransactionConfigStructTypeDef * plus_config_select_transaction(void){
+
+	AllTransactionConfigStructTypeDef * plus_config_select_transaction(void){
 		if(plus_all.config_queue[PLUS_TYPE_PING].busy){
-		    return &plus_all.config_queue[PLUS_TYPE_PING];
+			return &plus_all.config_queue[PLUS_TYPE_PING];
 		} else if(plus_all.config_queue[PLUS_TYPE_ENUM].busy){
 			return &plus_all.config_queue[PLUS_TYPE_ENUM];
 		} else if(plus_all.config_queue[PLUS_TYPE_BEACON].busy){
@@ -1075,79 +1223,38 @@ public:
 		return NULL;
 	}
 
-	int16_t plus_scheduler_add(AllTransactionStructTypeDef * trans_data, int16_t dest_id, bool multiple = false, bool need_ack = true){
-		// Kontrola vstupnich parametru.
-		if(trans_data == NULL){
-			PROT_PLUS_ERROR("[PLUS][%s] plus_scheduler_add - NULL trans_data\n", print_itf());
-			return -1;
+
+
+	void print_config_queue(void){
+		PROT_PLUS_INFO("[PLUS][%s] print config queue STATUS: ", print_itf());
+
+		if(plus_all.config_queue[PLUS_TYPE_USER].busy){
+			PROT_PLUS_INFO("USER=%4d, ", plus_all.config_queue[PLUS_TYPE_USER].tid);
+		}else{
+			PROT_PLUS_INFO("USER=    , ");
 		}
 
-		PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_add entered (type=%d, dest_id=0x%02X, multiple=%d, need_ack=%d)\n", print_itf(), trans_data->item.bType, dest_id, multiple, need_ack);
-
-		PROT_PLUS_TRACE("[PLUS][%s] p_transaction C = 0x%08X\n", print_itf(), trans_data);
-
-
-		// Nakopiruju data do config struktury s jednotlivymi prenosovymi typy.
-		// Neuspech znamena uz naplnenou datovy config pro dany typ dat.
-		print_data_type((PLUS_DATA_TYPE) trans_data->item.bType);
-		int16_t tx_id = plus_config_copy(trans_data, dest_id, multiple, need_ack);
-		if(tx_id < 0){
-			PROT_PLUS_WARNING("[PLUS][%s] plus_scheduler_add - plus_config_copy failed\n", print_itf());
-			return -2;
+		if(plus_all.config_queue[PLUS_TYPE_ENUM].busy){
+			PROT_PLUS_INFO("ENUM=%4d, ", plus_all.config_queue[PLUS_TYPE_ENUM].tid);
+		}else{
+			PROT_PLUS_INFO("ENUM=    , ");
 		}
-
-		PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_add OK, TID=%d\n", print_itf(), tx_id);
-		return tx_id;
+		if(plus_all.config_queue[PLUS_TYPE_BIN].busy){
+			PROT_PLUS_INFO("BIN=%4d, ", plus_all.config_queue[PLUS_TYPE_BIN].tid);
+		}else{
+			PROT_PLUS_INFO("BIN=    , ");
+		}
+		if(plus_all.config_queue[PLUS_TYPE_BEACON].busy){
+			PROT_PLUS_INFO("BEACON=%4d, ", plus_all.config_queue[PLUS_TYPE_BEACON].tid);
+		}else{
+			PROT_PLUS_INFO("BEACON=    , ");
+		}
+		if(plus_all.config_queue[PLUS_TYPE_PING].busy){
+			PROT_PLUS_INFO("PING=%4d\n", plus_all.config_queue[PLUS_TYPE_PING].tid);
+		}else{
+			PROT_PLUS_INFO("PING=    \n");
+		}
 	}
-
-
-int16_t plus_scheduler_run(){
-
-	/*if(plus_all.config_send_flag){
-		PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_run: config_send_flag uz byl nastaveny, return\n", print_itf());
-		return -1;
-	}*/
-
-	// Vyberu ze vsech nabufferovanych pozadavku ten s nejvyssi prioritou.
-	plus_all.config_pointer = plus_config_select_transaction();
-
-	//PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_run A = 0x%08X\n", print_itf(), plus_all.config_pointer);
-	//PROT_PLUS_TRACE("[PLUS][%s] p_transaction  run A = 0x%08X\n", print_itf(), plus_all.config_pointer->p_transaction);
-
-
-	// Hodnot NULL znaci, ze neni co posilat. Jinak preskakuji podminku a jdu dal.
-	if (plus_all.config_pointer == NULL){
-		//PROT_PLUS_TRACE("[PLUS][%s] plus_scheduler_run: config_pointer == NULL, return\n", print_itf());
-		return -1;
-	}
-
-	// Mam co poslat, vynuluju si pocateni hodnoty nastavim startovni flag.
-	plus_all.config_send_flag = true;	// Nastavim startovni flag pro predani do base vestvy.
-	plus_all.send_cntr = 0;				// Reinit promenne pokusu o predani do base. 	// fixme zahodit stare promenne
-
-	// Odkazu se na puvodni promennou
-	//plus_all.send_tranfer = plus_all.config_pointer->p_transaction;					// fixme zahodit stare promenne
-
-	PROT_PLUS_TRACE("[PLUS][%s] p_transaction B = 0x%08X\n", print_itf(), plus_all.config_pointer->p_transaction);
-	PROT_PLUS_TRACE("[PLUS][%s] plus_all.transaction = 0x%08X (jedina fyz. struktura)\n", print_itf(), &plus_all.transaction);
-
-
-
-	// Debug vypis vybranneho datoveho typu
-	print_data_type((PLUS_DATA_TYPE) plus_all.config_pointer->p_transaction->item.bType);
-
-	//plus_all.config_pointer->busy = false;
-
-	/*plus_all.send_flag = true;	// Chci odesilat data.
-	plus_all.send_short_id = dest_id;
-	plus_all.send_tranfer = trans_data;
-	plus_all.send_cntr = 0;
-	plus_all.send_multiple = multiple;
-	plus_all.send_need_ack = need_ack;
-	plus_all.send_tx_id = rand() % 4096;	// Na ID transakce mam 12b.*/
-
-	return plus_all.config_pointer->tx_id;
-}
 
 
 
@@ -1156,7 +1263,7 @@ int16_t plus_scheduler_run(){
 		PROT_PLUS_TRACE("[PLUS][%s]  ***plus_core_callback_TX_finished***\n", print_itf());
 		PROT_PLUS_DEBUG("[PLUS][%s] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", print_itf(), tx_data->data_len, tx_data->dest_short_id, tx_data->tid);
 
-		AllTransactionStructTypeDef * loc = (AllTransactionStructTypeDef *)tx_data->data;
+		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)tx_data->data;
 		PROT_PLUS_DEBUG("[PLUS][%s] TransferAll: crc=0x%02X, len=%d, type=%d\n", print_itf(), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
 		// Vytahnu si typ dat a podle toho pokracuju dal.
@@ -1165,7 +1272,7 @@ int16_t plus_scheduler_run(){
 				plus_user_callback_tx_finished(tx_data);
 				break;
 			case PLUS_TYPE_ENUM:
-				plus_enum_callback_tx_finished((EnumTransactionStructTypeDef *)loc->item.data);
+				plus_enum_callback_tx_finished((EnumTransactionStructTypeDef *)loc->all);
 				break;
 			case PLUS_TYPE_BIN:
 				PROT_PLUS_BIN_INFO("\n[PLUS][%s][BIN] Tx finished: len=%dB, TID=%d\n", print_itf(), tx_data->data_len, tx_data->tid);
@@ -1193,7 +1300,7 @@ int16_t plus_scheduler_run(){
 		plus_all.state = PLUS_STATE_BUSY_RX;	// Reknu si, ze prijimam.
 		PROT_PLUS_TRACE("[PLUS][%s] >>> RX 7\n", print_itf());
 
-		AllTransactionStructTypeDef * loc = (AllTransactionStructTypeDef *)rx_data->data;
+		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)rx_data->data;
 		PROT_PLUS_DEBUG("[PLUS][%s] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
 		// Vytahnu si typ dat a podle toho pokracuju dal.
@@ -1202,7 +1309,7 @@ int16_t plus_scheduler_run(){
 				plus_user_callback_rx_finished(rx_data);
 				break;
 			case PLUS_TYPE_ENUM:
-				plus_enum_callback_rx_finished((EnumTransactionStructTypeDef *)loc->item.data);
+				plus_enum_callback_rx_finished((EnumTransactionStructTypeDef *)loc->all);
 				break;
 			case PLUS_TYPE_BIN:
 				PROT_PLUS_BIN_INFO("\n[PLUS][%s][BIN] RX finished: TID=%d\n", print_itf(), rx_data->tid);
@@ -1229,7 +1336,7 @@ int16_t plus_scheduler_run(){
 		PROT_PLUS_TRACE("[PLUS][%s] Tx failed\n", print_itf());
 		PROT_PLUS_DEBUG("[PLUS][%s] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", print_itf(), tx_data->data_len, tx_data->dest_short_id, tx_data->tid);
 
-		AllTransactionStructTypeDef * loc = (AllTransactionStructTypeDef *)tx_data->data;
+		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)tx_data->data;
 		PROT_PLUS_DEBUG("[PLUS][%s] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
 		// Vytahnu si typ dat a podle toho pokracuju dal.
@@ -1280,7 +1387,7 @@ int16_t plus_scheduler_run(){
 	void plus_user_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
 		PROT_PLUS_TRACE("[PLUS][%s] Rx finished\n", print_itf());;
 
-		AllTransactionStructTypeDef * loc = (AllTransactionStructTypeDef *)rx_data->data;
+		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)rx_data->data;
 		if(_sender_callback_rx_finished){
 			_sender_callback_rx_finished.call(loc->item.data, (uint16_t)loc->item.bLen, rx_data->src_short_id);	// Zavolam callback nahoru.
 		}
@@ -1292,7 +1399,7 @@ int16_t plus_scheduler_run(){
 	void plus_user_callback_tx_finished(const PureTxDataStructTypeDef * tx_data){
 		PROT_PLUS_TRACE("[PLUS][%s] Tx finished\n", print_itf());
 		if(_sender_callback_tx_finished){
-			_sender_callback_tx_finished.call(((AllTransactionStructTypeDef *)tx_data->data)->item.data, (uint16_t)((AllTransactionStructTypeDef *)tx_data->data)->item.bLen, tx_data->dest_short_id);	// Zavolam callback nahoru
+			_sender_callback_tx_finished.call(((CommonTransactionStructTypeDef *)tx_data->data)->item.data, (uint16_t)((CommonTransactionStructTypeDef *)tx_data->data)->item.bLen, tx_data->dest_short_id);	// Zavolam callback nahoru
 		}
 		plus_all.state = PLUS_STATE_READY;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> READY 11\n", print_itf());
@@ -1303,16 +1410,16 @@ int16_t plus_scheduler_run(){
 		PROT_PLUS_TRACE("[PLUS][%s] Tx failed - user\n", print_itf());
 		// Pri prenosu USER dat (tj. MQTT zprava) doslo k chybe a cela zprava se nedorucila.
 		// Po nevydarenem odeslani to zkusim jeste znovu a az pak to hlasim nahoru jako chybu.
-		if(plus_all.repeat_cntr < PLUS_SEND_FAILED_USER){
+		if(plus_all.user_tx_failed_cntr < PLUS_SEND_FAILED_USER){
 			Thread::wait(TIMEOUT_BUS_IDLE + (rand() % 20));
-			int16_t tid = plus_scheduler_add(plus_all.send_tranfer, plus_all.send_short_id, plus_all.send_multiple, plus_all.send_need_ack);
-			plus_all.repeat_cntr++;
-			PROT_PLUS_INFO("[PLUS][%s]OPAKUJI CELOU TRANSAKCI ZNOVU (%d/%d), TID=%d %s\n", print_itf(), plus_all.repeat_cntr, PLUS_SEND_FAILED_USER, tid, tid > 0 ? "" : "___ chyba v TID___");
+			int16_t tid = plus_scheduler_add(plus_all.config_pointer->data, plus_all.config_pointer->data_len, plus_all.config_pointer->type, plus_all.config_pointer->short_id, plus_all.config_pointer->multiple, plus_all.config_pointer->need_ack);
+			plus_all.user_tx_failed_cntr++;
+			PROT_PLUS_INFO("[PLUS][%s]OPAKUJI CELOU TRANSAKCI ZNOVU (%d/%d), TID=%d %s\n", print_itf(), plus_all.user_tx_failed_cntr, PLUS_SEND_FAILED_USER, tid, tid > 0 ? "" : "___ chyba v TID___");
 			return;
 		}
 
 		// Bohuzel se mi to ani opakovane nepovedlo dorucit, nahlasim problem nahoru.
-		AllTransactionStructTypeDef * loc = (AllTransactionStructTypeDef *)tx_data->data;
+		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)tx_data->data;
 
 		if(_sender_callback_tx_failed){
 			_sender_callback_tx_failed.call(loc->item.data, loc->item.bLen, tx_data->dest_short_id);
@@ -1333,8 +1440,7 @@ int16_t plus_scheduler_run(){
 	// ###
 	// ###################################################################################################
 	// ###################################################################################################
-	int16_t send_service(uint32_t payload_address, uint8_t index, uint8_t type){
-		ServiceTransactionStructTypeDef data;
+	int16_t send_service(const uint32_t payload_address, const uint8_t index, const PLUS_DATA_TYPE type){
 #if (PROT_PLUS_BEACON_DEBUGGING_LEVEL >  DEBUG_LEVEL_NONE)
 		PROT_PLUS_BEACON_TRACE("[%s][----] Send Service\n", print_itf());
 #elif (PROT_PLUS_PING_DEBUGGING_LEVEL >  DEBUG_LEVEL_NONE)
@@ -1343,25 +1449,53 @@ int16_t plus_scheduler_run(){
 
 
 		// Je plus vrstva obsazena?
-		if(plus_all.state != PLUS_STATE_READY){
+		if(plus_all.state != PLUS_STATE_READY){		// fixme presunout jinam
 			return -50;	// Obsazeno..
 		}
 		plus_all.state = PLUS_STATE_BUSY_TX;
 		PROT_PLUS_TRACE("[PLUS][%s] >>> TX 19\n", print_itf());
 
-		data.item.address = payload_address;
-		data.item.index = index;
 
+		// Zpracuju jen tyto datove typy.
+		if((type != PLUS_TYPE_BEACON) && (type != PLUS_TYPE_PING)){
+			return -51;
+		}
+		//Pokud dana struktura obsazena, zadna data neprevezmu.
+		if(plus_queue_busy(type)){
+			return -52;
+		}
 
-		// Hodim enum. data do struktury plusove vrstvy
+		if(type == PLUS_TYPE_PING){
+			plus_all.transaction_ping.item.address = payload_address;
+			plus_all.transaction_ping.item.index = index;
+
+			// Vyplnim HLAVICKU PLUS vrstvy.
+			plus_all.transaction_ping.item.head.item.bType = PLUS_TYPE_USER;
+			plus_all.transaction_ping.item.head.item.bLen = sizeof(ServiceTransactionStructTypeDef);
+			plus_all.transaction_ping.item.head.item.bCRC = 0;	// todo doplnit crc
+
+			// Predam pointer na CISTA + PLUS HLAVICKU ke zpracovani.
+			return plus_scheduler_add(plus_all.transaction_ping.all, sizeof(ServiceTransactionStructTypeDef), PLUS_TYPE_PING, SHORT_ID_BROADCAST, false, false);
+		}
+		if(type == PLUS_TYPE_BEACON){
+			plus_all.transaction_beacon.item.address = payload_address;
+			plus_all.transaction_beacon.item.index = index;
+
+			// Vyplnim HLAVICKU PLUS vrstvy.
+			plus_all.transaction_beacon.item.head.item.bType = PLUS_TYPE_USER;
+			plus_all.transaction_beacon.item.head.item.bLen = sizeof(ServiceTransactionStructTypeDef);
+			plus_all.transaction_beacon.item.head.item.bCRC = 0;	// todo doplnit crc
+
+			// Predam pointer na CISTA + PLUS HLAVICKU ke zpracovani.
+			return plus_scheduler_add(plus_all.transaction_beacon.all, sizeof(ServiceTransactionStructTypeDef), PLUS_TYPE_BEACON, SHORT_ID_BROADCAST, false, false);
+		}
+		return -53;
+
+/*		// Hodim enum. data do struktury plusove vrstvy
 		plus_all.transaction.item.bType = (type == PLUS_TYPE_BEACON ? PLUS_TYPE_BEACON : PLUS_TYPE_PING);		// Ping, nebo beacon.
-		memcpy(plus_all.transaction.item.data, data.all, sizeof(ServiceTransactionStructTypeDef)); 						// Nakopiruju, co enum. vrstva chce poslat
+		memcpy(plus_all.transaction_user.item.data, data.all, sizeof(ServiceTransactionStructTypeDef)); 						// Nakopiruju, co enum. vrstva chce poslat
 		plus_all.transaction.item.bLen = sizeof(ServiceTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;				/// Delka = cista data + overhead plus vrstvy.
-		plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction.all[1], plus_all.transaction.item.bLen);				// Dopocitam CRC a ulozi
-
-
-		int16_t tid = plus_scheduler_add(&plus_all.transaction, SHORT_ID_BROADCAST, false, false);
-		return tid;
+		plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction_common.all[1], plus_all.transaction_user.item.bLen);				// Dopocitam CRC a ulozi */
 	}
 
 
@@ -1446,7 +1580,7 @@ int16_t plus_scheduler_run(){
 	// ###################################################################################################
 	inline void enum_state_machine(void){
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-		EnumTransactionStructTypeDef		temp_enum_pckt;
+		//EnumTransactionStructTypeDef		temp_enum_pckt;
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		// Mam navratit na vychozi komunikacni HW adresu bezdratu?
@@ -1542,11 +1676,11 @@ int16_t plus_scheduler_run(){
 			//get_full_id((char *) temp_enum_pckt.item.dev_full_id);
 			get_full_id(pole);
 			pole[FULL_ID_LENGTH] = '\0';
-			strncpy((char *) temp_enum_pckt.item.dev_full_id, pole, FULL_ID_LENGTH + 1);
+			/*strncpy((char *) temp_enum_pckt.item.full_id, pole, FULL_ID_LENGTH + 1);
 
-			temp_enum_pckt.item.dev_full_id[FULL_ID_LENGTH] = '\0';
+			temp_enum_pckt.item.full_id[FULL_ID_LENGTH] = '\0';
 			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] Pole Full ID = %s.\n", print_itf(), pole);
-			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] My Full ID = %s.\n", print_itf(), (char *) temp_enum_pckt.item.dev_full_id);
+			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] My Full ID = %s.\n", print_itf(), (char *) plus_all.transaction_enum.item.full_id);
 
 			// Jde o prvni krok enumerace.
 			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_1;
@@ -1555,9 +1689,27 @@ int16_t plus_scheduler_run(){
 
 			// Hodim enum. data do struktury plusove vrstvy
 			plus_all.transaction.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-			memcpy(plus_all.transaction.item.data, temp_enum_pckt.all, sizeof(EnumTransactionStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
+			memcpy(plus_all.transaction_common.item.data, temp_enum_pckt.all, sizeof(EnumTransactionStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
 			plus_all.transaction.item.bLen = sizeof(EnumTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
-			plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction.all[1], plus_all.transaction.item.bLen);		// Dopocitam CRC a ulozi
+			plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction_common.all[1], plus_all.transaction_user.item.bLen);		// Dopocitam CRC a ulozi
+*/
+
+
+
+			strncpy((char *) plus_all.transaction_enum.item.full_id, pole, FULL_ID_LENGTH + 1);
+			plus_all.transaction_enum.item.full_id[FULL_ID_LENGTH] = '\0';
+			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] Pole Full ID = %s.\n", print_itf(), pole);
+			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] My Full ID = %s.\n", print_itf(), (char *) plus_all.transaction_enum.item.full_id);
+
+			// Jde o prvni krok enumerace.
+			plus_all.transaction_enum.item.step = ID_EXCHANGE_STEP_1;
+			plus_all.transaction_enum.item.short_id = SHORT_ID_DEV_ENUM;
+			plus_all.transaction_enum.item.type = ENUM_PCKT_TYPE_EN;
+
+			// Vyplnim HLAVICKU PLUS vrstvy.
+			plus_all.transaction_enum.item.head.item.bType = PLUS_TYPE_ENUM;
+			plus_all.transaction_enum.item.head.item.bLen = sizeof(EnumTransactionStructTypeDef);
+			plus_all.transaction_enum.item.head.item.bCRC = 0x50;	// todo doplnit crc
 
 
 			bool pom = _bus->get_base()->is_ready();
@@ -1584,8 +1736,9 @@ int16_t plus_scheduler_run(){
 				PROT_PLUS_TRACE("[PLUS][%s] >>> TX 21 C\n", print_itf());
 				return;
 			}
+
 			// Odeslu to ven z Device - pokud to selhalo, rovnou se na to vykaslu
-			if(plus_scheduler_add(&plus_all.transaction, SHORT_ID_YODA, true, true) < 0){
+			if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
 				plus_enum.state = ENUM_STATE_FAILED;
 
@@ -1639,7 +1792,7 @@ int16_t plus_scheduler_run(){
 		char 						pole[30];
 		char* 						full_id = NULL;
 		StateEnum_TypeDef 			dev_state;
-		EnumTransactionStructTypeDef	temp_enum_pckt;
+		//EnumTransactionStructTypeDef	temp_enum_pckt;
 		int16_t 					dest_short_id;
 		ItfEnum_TypeDef 			itf;
 		//ENUM_PCKT_TYPE				type;
@@ -1665,10 +1818,10 @@ int16_t plus_scheduler_run(){
 
 		if(broadcast) {
 			if(brute) {
-				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_BRUTE;
+				plus_all.transaction_enum.item.type = ENUM_PCKT_TYPE_BROADCAST_BRUTE;
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] ENUM_PCKT_TYPE_BROADCAST_BRUTE\n", print_itf());
 			} else {
-				temp_enum_pckt.item.type == ENUM_PCKT_TYPE_BROADCAST_SOFT;
+				plus_all.transaction_enum.item.type == ENUM_PCKT_TYPE_BROADCAST_SOFT;
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] ENUM_PCKT_TYPE_BROADCAST_SOFT\n", print_itf());
 			}
 			need_ack = false;
@@ -1717,7 +1870,7 @@ int16_t plus_scheduler_run(){
 			// FIXME posledni OR je nove pridany - tezko rict, jak se to v praxi chova
 			// Kdyz ma device jeste vychozi ID a nebo neznam jeho interface, poslu to na broadcast
 			if ((dest_short_id == SHORT_ID_DEV_DEF) || ((itf != ITF_NRF) && (itf != ITF_RS485)) || (((activity_cntr % 2) == 0) && (state == DEV_STATE_ALIVE))){
-				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_BROADCAST_DEF;
+				plus_all.transaction_enum.item.type = ENUM_PCKT_TYPE_BROADCAST_DEF;
 				dest_short_id = SHORT_ID_BROADCAST;		//SHORT_ID_DEV_DEF;
 				need_ack = false;
 
@@ -1725,12 +1878,12 @@ int16_t plus_scheduler_run(){
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] ENUM_PCKT_TYPE_BROADCAST_DEF\n", print_itf());
 			} else {
 
-				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_UNICAST;
+				plus_all.transaction_enum.item.type = ENUM_PCKT_TYPE_UNICAST;
 				need_ack = true;
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][ENUM] ENUM_PCKT_TYPE_UNICAST\n", print_itf());
 			}
 		}
-		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] device_index=%d, short_id=0x%02X\n", print_itf(), device_index, dest_short_id, temp_enum_pckt.item.type);
+		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] device_index=%d, short_id=0x%02X\n", print_itf(), device_index, dest_short_id, plus_all.transaction_enum.item.type);
 
 
 		// Podle parametru rozhoduju, o jaky typ enuemrace pujde.
@@ -1752,10 +1905,8 @@ int16_t plus_scheduler_run(){
 		sprintf((char*) temp_enum_pckt.item.dev_full_id, "CHCI_ZNOVA_ENUMEROVAT");	// Debug text.
 #endif
 
-
-
 		// Pro unicast a default_broadcast najdu full id + short_id, s kterym pracuji a pribalim ho do zpravy.
-		if((temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST) || (temp_enum_pckt.item.type == ENUM_PCKT_TYPE_BROADCAST_DEF)){
+		if((plus_all.transaction_enum.item.type == ENUM_PCKT_TYPE_UNICAST) || (plus_all.transaction_enum.item.type == ENUM_PCKT_TYPE_BROADCAST_DEF)){
 			if (DevList::get_full_id_at_index(&full_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] full se NEPODARILo zjistit!!!\n\n", print_itf());
 				plus_all.state = PLUS_STATE_READY;
@@ -1764,23 +1915,23 @@ int16_t plus_scheduler_run(){
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 2\n", print_itf());
 				return 2;
 			}else{
-				memcpy(temp_enum_pckt.item.dev_full_id, full_id, FULL_ID_LENGTH + 1);		// Vykopiruju vcetne terminacni nuly.
-				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM] full = %s\n", print_itf(), (char *)temp_enum_pckt.item.dev_full_id);
+				memcpy(plus_all.transaction_enum.item.full_id, full_id, FULL_ID_LENGTH + 1);		// Vykopiruju vcetne terminacni nuly.
+				plus_all.transaction_enum.item.full_id[FULL_ID_LENGTH] = '\0';
+				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM] full = %s\n", print_itf(), (char *)plus_all.transaction_enum.item.full_id);
 			}
 		}/*else{
 			// Kdyz je adresa SHORT_ID_DEV_DEF, nevim kam to poslat. Poslu na broadcast.
 			dest_short_id = SHORT_ID_BROADCAST;
 		}*/
 
-		temp_enum_pckt.item.short_id = 0;	// Dummy data - polozka uzitecna az v samotnem procesu enumerace.
-		temp_enum_pckt.item.step 	 = 0;	// Dummy data - polozka uzitecna az v samotnem procesu enumerace.
+		plus_all.transaction_enum.item.short_id = 0;	// Dummy data - polozka uzitecna az v samotnem procesu enumerace.
+		plus_all.transaction_enum.item.step 	= 0;	// Dummy data - polozka uzitecna az v samotnem procesu enumerace.
 
 
-		// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
-		plus_all.transaction.item.bType = PLUS_TYPE_ENUM;												// Jsou to data enum. vrstvy
-		memcpy(plus_all.transaction.item.data, temp_enum_pckt.all, sizeof(EnumTransactionStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
-		plus_all.transaction.item.bLen = sizeof(EnumTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
-		plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction.all[1], plus_all.transaction.item.bLen);		// Dopocitam CRC a ulozi
+		// Vyplnim HLAVICKU PLUS vrstvy.
+		plus_all.transaction_enum.item.head.item.bType = PLUS_TYPE_ENUM;
+		plus_all.transaction_enum.item.head.item.bLen = sizeof(EnumTransactionStructTypeDef);
+		plus_all.transaction_enum.item.head.item.bCRC = 0x51;	// todo doplnit crc
 
 		// Pro unicast zjistim, na jakem interface zarizeni bezi.
 		/*if(temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST){
@@ -1791,7 +1942,6 @@ int16_t plus_scheduler_run(){
 			}
 		}*/
 
-
 		// Pro unicast zjistim, na jakem interface zarizeni bezi.
 		if (DevList::get_state_at_index(&dev_state, device_index) != DEVLIST_OK){
 			PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] dev_state se NEPODARILo zjistit!!!\n\n", print_itf());
@@ -1801,13 +1951,13 @@ int16_t plus_scheduler_run(){
 		}
 
 		DevList::print_state_list(dev_state, pole);
-		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] short_id=0x%02X, state=%s, %s\n", print_itf(), dest_short_id, pole, temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST ? "UNICAST" : "BROADCAST_xxx");
+		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] short_id=0x%02X, state=%s, %s\n", print_itf(), dest_short_id, pole, plus_all.transaction_enum.item.type == ENUM_PCKT_TYPE_UNICAST ? "UNICAST" : "BROADCAST_xxx");
 
 		DevList::unlock();
 		PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 4\n", print_itf());
 
 		// Necham to odeslat nizsimi vrstvami.
-		if(plus_scheduler_add(&plus_all.transaction, dest_short_id, false, need_ack) < 0){
+		if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, dest_short_id, false, need_ack) < 0){
 			PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
 			return 12;
 		}
@@ -1822,7 +1972,7 @@ int16_t plus_scheduler_run(){
 	 */
 	void plus_enum_callback_rx_finished(EnumTransactionStructTypeDef * incomming_data){
 		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] Enum Rx finished\n", print_itf());
-		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] full_id=%s, shor_id=%d, step=%d, type=%d\n", print_itf(), incomming_data->item.dev_full_id, (uint32_t) incomming_data->item.short_id,  incomming_data->item.step,  incomming_data->item.type);
+		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] full_id=%s, shor_id=%d, step=%d, type=%d\n", print_itf(), incomming_data->item.full_id, (uint32_t) incomming_data->item.short_id,  incomming_data->item.step,  incomming_data->item.type);
 
 
 		switch(incomming_data->item.type){
@@ -1862,7 +2012,7 @@ int16_t plus_scheduler_run(){
 				char pole[30];
 				get_full_id((char *) pole);
 
-				if(strncmp(pole, (char *)incomming_data->item.dev_full_id, FULL_ID_LENGTH) == 0){
+				if(strncmp(pole, (char *)incomming_data->item.full_id, FULL_ID_LENGTH) == 0){
 					PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM] Full ID je moje\n", print_itf());
 					plus_enum.state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
 					plus_all.state = PLUS_STATE_READY;							// FIXME pridano kvuli uvaznuti 05012017
@@ -1873,7 +2023,7 @@ int16_t plus_scheduler_run(){
 					PROT_PLUS_TRACE("[PLUS][%s] >>> Ready 44\n", print_itf());
 					PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM] Neni enuemrace pro me ", print_itf());
 					PROT_PLUS_ENUM_DEBUG("my_full=%s, ", pole);
-					PROT_PLUS_ENUM_DEBUG("get_full=%s\n",(char *)incomming_data->item.dev_full_id);
+					PROT_PLUS_ENUM_DEBUG("get_full=%s\n",(char *)incomming_data->item.full_id);
 				}
 				break;
 #endif
@@ -1986,7 +2136,7 @@ int16_t plus_scheduler_run(){
  * Funkce volana callbackem plus_enum_callback_rx_finished pro zpracovani dorucenych dat enumerace (= vlastni proces enumerace).
  */
 void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
-	EnumTransactionStructTypeDef		temp_enum_pckt;
+	//EnumTransactionStructTypeDef		temp_enum_pckt;
 	switch(incomming_data->item.step){
 #if defined(TARGET_BYZANCE_YODAG2)
 		// Vykonava YODA: device mu poslal 1. zpravu se svym full ID
@@ -2001,16 +2151,16 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 				return;
 			}
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][lock] 4\n", print_itf());
-			DevList::add_device(&(plus_enum.short_id), (char *) incomming_data->item.dev_full_id, false);	// Pridam Device do listu, ulozim jeho short id do prac. struktury.
-			DevList::set_itf((char *) incomming_data->item.dev_full_id, _my_itf);						// Ulozit interface, kde zarizeni komunikuje.
-			DevList::set_state((char *) incomming_data->item.dev_full_id, DEV_STATE_ALIVE);				// Aktualizovat stav zarizeni.
-			memcpy(plus_enum.full_id, incomming_data->item.dev_full_id, FULL_ID_LENGTH + 1);	// Ulozim si do prac. struktuy jeste full ID
+			DevList::add_device(&(plus_enum.short_id), (char *) incomming_data->item.full_id, false);	// Pridam Device do listu, ulozim jeho short id do prac. struktury.
+			DevList::set_itf((char *) incomming_data->item.full_id, _my_itf);						// Ulozit interface, kde zarizeni komunikuje.
+			DevList::set_state((char *) incomming_data->item.full_id, DEV_STATE_ALIVE);				// Aktualizovat stav zarizeni.
+			memcpy(plus_enum.full_id, incomming_data->item.full_id, FULL_ID_LENGTH + 1);	// Ulozim si do prac. struktuy jeste full ID
 			PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA] Device full ID=%s, short ID=0x%02X, %s\n", print_itf(), (char *)plus_enum.full_id, (int16_t)plus_enum.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
 			// jistim, jestli ma Device saved status.
 			bool temp_saved;
-			if(DevList::is_saved(&temp_saved, (char *) incomming_data->item.dev_full_id) != DEVLIST_OK){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", print_itf(), (char *)incomming_data->item.dev_full_id);
+			if(DevList::is_saved(&temp_saved, (char *) incomming_data->item.full_id) != DEVLIST_OK){
+				PROT_PLUS_ENUM_ERROR("[PLUS][%s][YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", print_itf(), (char *)incomming_data->item.full_id);
 				plus_enum.state = ENUM_STATE_FINISHED;
 				plus_all.state = PLUS_STATE_READY;
 				DevList::unlock();
@@ -2024,29 +2174,28 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			// Device neni saved, nebudu delat celou enumeraci.
 			if(temp_saved == false){
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA] Enumerace budu zakazovat, Device full ID=%s.\n", print_itf(), (char *)plus_enum.full_id);
-				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_DIS;		// Enumeraci chci zakazat.
+				plus_all.transaction_enum.item.type = ENUM_PCKT_TYPE_DIS;		// Enumeraci chci zakazat.
 				plus_enum.state = ENUM_STATE_FINISHED;
 				//plus_state = PLUS_STATE_READY;	// Tady ne, transakce konci az po TX_finished callbacku
 			}else {
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][ENUM][YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%0X, %s\n", print_itf(), (char *) plus_enum.full_id, (int16_t)plus_enum.short_id, _my_itf == ITF_RS485 ? "ITF_RS485" : ( _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
-				temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;		// Enumerace povolena.
+				plus_all.transaction_enum.item.type = ENUM_PCKT_TYPE_EN;		// Enumerace povolena.
 				plus_enum.state = ENUM_STATE_PROGRESS;
 			}
 
 			// Pripravim si pckt pro odeslani zpatky
-			memcpy(temp_enum_pckt.item.dev_full_id, plus_enum.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
-			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_2;		// Jde o DRUHY krok enumerace.
-			temp_enum_pckt.item.short_id = plus_enum.short_id;	// Zapisu prirazeno short id
-			temp_enum_pckt.item.yoda_hash = get_chip_hash();	// Poslu hash Yody do device.
+			memcpy(plus_all.transaction_enum.item.full_id, plus_enum.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
+			plus_all.transaction_enum.item.step = ID_EXCHANGE_STEP_2;		// Jde o DRUHY krok enumerace.
+			plus_all.transaction_enum.item.short_id = plus_enum.short_id;	// Zapisu prirazeno short id
+			plus_all.transaction_enum.item.yoda_hash = get_chip_hash();	// Poslu hash Yody do device.
 
-			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
-			plus_all.transaction.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-			memcpy(plus_all.transaction.item.data, temp_enum_pckt.all, sizeof(EnumTransactionStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat.
-			plus_all.transaction.item.bLen = sizeof(EnumTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
-			plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction.all[1], plus_all.transaction.item.bLen);		// Dopocitam CRC a ulozi.
+			// Vyplnim HLAVICKU PLUS vrstvy.
+			plus_all.transaction_enum.item.head.item.bType = PLUS_TYPE_ENUM;
+			plus_all.transaction_enum.item.head.item.bLen = sizeof(EnumTransactionStructTypeDef);
+			plus_all.transaction_enum.item.head.item.bCRC = 0x52;	// todo doplnit crc
 
 			// Odeslu to do Device zpatky.
-			if(plus_scheduler_add(&plus_all.transaction, incomming_data->item.short_id, true, true) < 0){
+			if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, incomming_data->item.short_id, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
 				break;
 			}
@@ -2062,9 +2211,9 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			get_full_id(pole);			// Ziskam svoje full ID.
 
 			// Pokud se Full ID lisi, je to chyba.
-			if(strncmp((char *) incomming_data->item.dev_full_id, pole, FULL_ID_LENGTH + 1) != 0){
+			if(strncmp((char *) incomming_data->item.full_id, pole, FULL_ID_LENGTH + 1) != 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] Nesedi overovane full ID, zahazuju data.\n", print_itf());
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] get=%s, expect=%s\n", print_itf(), incomming_data->item.dev_full_id, pole);
+				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] get=%s, expect=%s\n", print_itf(), incomming_data->item.full_id, pole);
 				plus_enum.state = ENUM_STATE_FAILED;
 				plus_all.state = PLUS_STATE_READY;
 				PROT_PLUS_TRACE("[PLUS][%s] >>> READY 28\n", print_itf());
@@ -2102,19 +2251,18 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 
 			// Pripravim data k odeslani - enumerace povolena.
-			strncpy((char *)temp_enum_pckt.item.dev_full_id, (char *)incomming_data->item.dev_full_id, FULL_ID_LENGTH + 1);
-			temp_enum_pckt.item.short_id = incomming_data->item.short_id;
-			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_3;
-			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;
+			strncpy((char *)plus_all.transaction_enum.item.full_id, (char *)incomming_data->item.full_id, FULL_ID_LENGTH + 1);
+			plus_all.transaction_enum.item.short_id = incomming_data->item.short_id;
+			plus_all.transaction_enum.item.step = ID_EXCHANGE_STEP_3;
+			plus_all.transaction_enum.item.type = ENUM_PCKT_TYPE_EN;
 
-			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
-			plus_all.transaction.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-			memcpy(plus_all.transaction.item.data, temp_enum_pckt.all, sizeof(EnumTransactionStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat.
-			plus_all.transaction.item.bLen = sizeof(EnumTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
-			plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction.all[1], plus_all.transaction.item.bLen);		// Dopocitam CRC a ulozi.
+			// Vyplnim HLAVICKU PLUS vrstvy.
+			plus_all.transaction_enum.item.head.item.bType = PLUS_TYPE_ENUM;
+			plus_all.transaction_enum.item.head.item.bLen = sizeof(EnumTransactionStructTypeDef);
+			plus_all.transaction_enum.item.head.item.bCRC = 0x53;	// todo doplnit crc
 
 			// Odeslu to do Yody zpatky.
-			if(plus_scheduler_add(&plus_all.transaction, SHORT_ID_YODA, true, true) < 0){
+			if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
 				break;
 			}
@@ -2128,9 +2276,9 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			PROT_PLUS_ENUM_INFO("\n[PLUS][%s][ENUM] ID_EXCHANGE_STEP_3\n", print_itf());
 
 			// Pokud se Full ID lisi, je to chyba.
-			if(strncmp((char *) incomming_data->item.dev_full_id, (char *) plus_enum.full_id, FULL_ID_LENGTH) != 0){
+			if(strncmp((char *) incomming_data->item.full_id, (char *) plus_enum.full_id, FULL_ID_LENGTH) != 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] Nesedi overovane full ID, zahazuju data.\n", print_itf());
-				PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] get=%s, expect=%s\n", print_itf(), incomming_data->item.dev_full_id, plus_enum.full_id);
+				PROT_PLUS_ENUM_DEBUG("[PLUS][%s][ENUM][DEV] get=%s, expect=%s\n", print_itf(), incomming_data->item.full_id, plus_enum.full_id);
 				plus_enum.state = ENUM_STATE_FINISHED;
 				plus_all.state = PLUS_STATE_READY;
 				PROT_PLUS_TRACE("[PLUS][%s] >>> READY 30\n", print_itf());
@@ -2141,19 +2289,18 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 
 			// Pripravim si pckt pro odeslani zpatky
-			memcpy(temp_enum_pckt.item.dev_full_id, plus_enum.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
-			temp_enum_pckt.item.step = ID_EXCHANGE_STEP_4;		// Jde o DRUHY krok enumerace.
-			temp_enum_pckt.item.short_id = plus_enum.short_id;	// Zapisu prirazeno short id
-			temp_enum_pckt.item.type = ENUM_PCKT_TYPE_EN;
+			memcpy(plus_all.transaction_enum.item.full_id, plus_enum.full_id, FULL_ID_LENGTH + 1);	// Nakopiruju Full ID
+			plus_all.transaction_enum.item.step = ID_EXCHANGE_STEP_4;		// Jde o DRUHY krok enumerace.
+			plus_all.transaction_enum.item.short_id = plus_enum.short_id;	// Zapisu prirazeno short id
+			plus_all.transaction_enum.item.type = ENUM_PCKT_TYPE_EN;
 
-			// Hodim enum. data do struktury plusove vrstvy (vytvorim transfer data object).
-			plus_all.transaction.item.bType = PLUS_TYPE_ENUM;	// Jsou to data enum. vrstvy
-			memcpy(plus_all.transaction.item.data, temp_enum_pckt.all, sizeof(EnumTransactionStructTypeDef)); 	// Nakopiruju, co enum. vrstva chce poslat
-			plus_all.transaction.item.bLen = sizeof(EnumTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
-			plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction.all[1], plus_all.transaction.item.bLen);		// Dopocitam CRC a ulozi
+			// Vyplnim HLAVICKU PLUS vrstvy.
+			plus_all.transaction_enum.item.head.item.bType = PLUS_TYPE_ENUM;
+			plus_all.transaction_enum.item.head.item.bLen = sizeof(EnumTransactionStructTypeDef);
+			plus_all.transaction_enum.item.head.item.bCRC = 0x54;	// todo doplnit crc
 
 			// Odeslu to do Device zpatky.
-			if(plus_scheduler_add(&plus_all.transaction, incomming_data->item.short_id, true, true) < 0){
+			if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, incomming_data->item.short_id, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
 				break;
 			}
@@ -2168,9 +2315,9 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			get_full_id(pole);			// Ziskam svoje full ID.
 
 			// Pokud se Full ID lisi, je to chyba.
-			if(strncmp((char *) incomming_data->item.dev_full_id, pole, FULL_ID_LENGTH) != 0){
+			if(strncmp((char *) incomming_data->item.full_id, pole, FULL_ID_LENGTH) != 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] STEP_4: Nesedi overovane full ID, zahazuju data.\n", print_itf());
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] STEP_4: get=%s, expect=%s\n", print_itf(), incomming_data->item.dev_full_id, pole);
+				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM][DEV] STEP_4: get=%s, expect=%s\n", print_itf(), incomming_data->item.full_id, pole);
 				plus_enum.state = ENUM_STATE_FAILED;
 				plus_all.state = PLUS_STATE_READY;
 				PROT_PLUS_TRACE("[PLUS][%s] >>> READY 31\n", print_itf());
@@ -2228,7 +2375,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 
 	inline void bin_state_machine(void){
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) && defined(neco)
 		if(plus_bin.state == BIN_STATE_NONE){
 			return;
 		}
@@ -2268,27 +2415,31 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] offset=%d, cntr=%d\n", print_itf(), bin_offset, plus_bin.block_cntr);
 
 			// Nactu blok binarky z externi flashky
-			_ext_mem->read_data(EXTPART_BUFFER, bin_offset, ((BinTransactionStructTypeDef *)plus_all.transaction.item.data)->item.data, plus_bin.y.block_size);
+			_ext_mem->read_data(EXTPART_BUFFER, bin_offset, ((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.data, plus_bin.y.block_size);
 
 			// Naplnim hlavicku bin struktury
-			((BinTransactionStructTypeDef *)plus_all.transaction.item.data)->item.cntr = plus_bin.block_cntr;
-			((BinTransactionStructTypeDef *)plus_all.transaction.item.data)->item.len = plus_bin.y.len;
-			((BinTransactionStructTypeDef *)plus_all.transaction.item.data)->item.type = plus_bin.y.type;
+			((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.cntr = plus_bin.block_cntr;
+			((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.len = plus_bin.y.len;
+			((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.type = plus_bin.y.type;
 
 
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] XXX: cntr=%d, len=%d\n", print_itf(), ((BinTransactionStructTypeDef *)plus_all.transaction.item.data)->item.cntr, ((BinTransactionStructTypeDef *)plus_all.transaction.item.data)->item.len);
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] XXX: cntr=%d, len=%d\n", print_itf(), ((BinTransactionStructTypeDef *)plus_all.transaction_user.item.data)->item.cntr, ((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.len);
 
 
 			// Naplnim transfer strukturu
 			plus_all.transaction.item.bType = PLUS_TYPE_BIN;
-			plus_all.transaction.item.bLen = sizeof(BinTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
-			plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction.all[1], plus_all.transaction.item.bLen);	// Dopocitam CRC a ulozi
+			plus_all.transaction_common.item.bLen = sizeof(BinTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
+			plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction_common.all[1], plus_all.transaction_common.item.bLen);	// Dopocitam CRC a ulozi
 
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] YYY: %d (%d, %d)\n", print_itf(), plus_all.transaction.item.bLen, sizeof(BinTransactionStructTypeDef), PROT_PLUS_PCKT_HEAD_LEN);
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] YYY: %d (%d, %d)\n", print_itf(), plus_all.transaction_user.item.bLen, sizeof(BinTransactionStructTypeDef), PROT_PLUS_PCKT_HEAD_LEN);
+
+
+			plus_all.transaction_bin.item.len = sizeof(BinTransactionStructTypeDef);	// Delka = cista data + overhead plus vrstvy
+
 
 
 			// Odeslu to ven z Yody
-			if(plus_scheduler_add(&plus_all.transaction, plus_bin.y.send_short_id, true, true) < 0){
+			if(plus_scheduler_add(&plus_all.transaction_common, plus_bin.y.send_short_id, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
 				return;
 			}
@@ -2340,7 +2491,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 	}
 
 
-	void plus_bin_callback_rx_finished(AllTransactionStructTypeDef * rx_data){
+	void plus_bin_callback_rx_finished(CommonTransactionStructTypeDef * rx_data){
 #if  defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		uint32_t arrived_data_len = PROT_PLUS_BIN_BLOCK_LEN;	// Zajima me velikost jen dat. casti, ne cele bin transakce vcetne hlavicky. // rx_data->item.bLen;
 
