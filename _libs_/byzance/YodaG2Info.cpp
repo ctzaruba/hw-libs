@@ -50,7 +50,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		json_object_outcomming["alias"] = picojson::value(config.alias);
-		TOPIC_INFO_INFO("info: alias = %s\n", alias);
+		TOPIC_INFO_INFO("info: alias = %s\n", config.alias);
 
 		return ERROR_CODE_OK;
 
@@ -264,7 +264,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug);
-		TOPIC_INFO_INFO("info: mqtt_debug = %u\n", mqtt_debug);
+		TOPIC_INFO_INFO("info: mqtt_debug = %u\n", config.mqtt_debug);
 
 		return ERROR_CODE_OK;
 
@@ -280,7 +280,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		struct_config_yoda config;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug_level);
-		TOPIC_INFO_INFO("info: mqtt_debug_level = %d\n", (int)mqtt_debug_level);
+		TOPIC_INFO_INFO("info: mqtt_debug_level = %d\n", (int)config.mqtt_debug_level);
 
 		return ERROR_CODE_OK;
 
@@ -386,7 +386,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 		json_object_outcomming["ssid"] = picojson::value(tmp_credentials.ssid);
-		TOPIC_INFO_INFO("info: wifi_ssid = %s\n", buffer);
+		TOPIC_INFO_INFO("info: wifi_ssid = %s\n", tmp_credentials.ssid);
 
 		return ERROR_CODE_OK;
 
@@ -402,7 +402,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 		json_object_outcomming["password"] = picojson::value(tmp_credentials.pass);
-		TOPIC_INFO_INFO("settings: wifi_password = %s\n", buffer);
+		TOPIC_INFO_INFO("settings: wifi_password = %s\n", tmp_credentials.pass);
 
 		return ERROR_CODE_OK;
 

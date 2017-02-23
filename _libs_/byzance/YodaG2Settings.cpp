@@ -26,7 +26,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		strcpy(config.alias, json_data_incomming.get("value").get<string>().c_str());
 		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
-		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", alias);
+		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", config.alias);
 
 		// label "value" is copied to response
 		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
@@ -122,7 +122,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		struct_config_yoda config;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		config.mqtt_debug_level = (uint32_t)round(json_data_incomming.get("value").get<double>());
-		TOPIC_SETTINGS_DEBUG("settings: mqtt_debug_level is %d\n", (int)mqtt_debug_level);
+		TOPIC_SETTINGS_DEBUG("settings: mqtt_debug_level is %d\n", (int)config.mqtt_debug_level );
 		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		json_object_outcomming["value"] = picojson::value((double)config.mqtt_debug_level);
