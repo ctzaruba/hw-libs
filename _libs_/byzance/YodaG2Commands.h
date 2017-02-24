@@ -81,6 +81,7 @@ public:
 
 	static void		init(ExtMem* extmem, IntMem* intmem);
 	static uint32_t	process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
+	static uint8_t parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
    
 protected:
 
