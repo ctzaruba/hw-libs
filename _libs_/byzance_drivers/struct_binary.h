@@ -4,8 +4,12 @@
 #include <stdint.h>
 //sizeof(struct_binary) ==  16+64+64 = 144
 
-struct struct_binary {
 
+#define BINARY_BUILD_ID_MAX_LENGTH		((uint8_t) 64)
+#define BINARY_NAME_MAX_LENGTH			((uint8_t) 64)
+
+
+struct struct_binary {
 	uint8_t version_name;
 	uint8_t	version_major;
 	uint8_t version_minor;
@@ -15,9 +19,8 @@ struct struct_binary {
 	uint32_t crc;
 	uint32_t timestamp;
   
-	char build_id[64];
-	char name[64];
-  
+	char build_id[BINARY_BUILD_ID_MAX_LENGTH];
+	char name[BINARY_NAME_MAX_LENGTH];
 };
 
 #endif /* STRUCT_BINARY_H */ 
