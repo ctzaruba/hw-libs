@@ -69,8 +69,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			tmp_bin.size			= 0;
 			tmp_bin.crc				= 0;
 			tmp_bin.timestamp		= 0;
-			strcpy(tmp_bin.build_id, "UNKNOWN\n");
-			strcpy(tmp_bin.name, "UNKNOWN\n");
+			strcpy(tmp_bin.build_id, "UNKNOWN");
+			strcpy(tmp_bin.name, "UNKNOWN");
 			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 			if(pom != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
