@@ -269,7 +269,6 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 
 		struct_config_yoda config;
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-		config.configured = 0;
 		config.launched = 0;
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 

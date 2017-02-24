@@ -270,7 +270,6 @@ boot_cmd_t process_command(IntMem *intmem, char* cmd){
 
 		struct_config_yoda config;
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-		config.configured = 0;
 		config.launched = 0;
 		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
