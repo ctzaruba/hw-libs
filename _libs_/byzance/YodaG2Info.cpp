@@ -82,6 +82,24 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		if(strcmp(component.c_str(), "firmware")==0){
 			TOPIC_INFO_INFO("info: version: component FIRMWARE\n");
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+
+			TOPIC_INFO_INFO("__BUILD_ID__     = %s (%d)\n", TOSTRING(__BUILD_ID__), strlen(TOSTRING(__BUILD_ID__)));
+			TOPIC_INFO_INFO("tmp_bin.build_id = %s (%d)\n", tmp_bin.build_id, strlen(tmp_bin.build_id));
+
+			//todo poreseit, aby se makro vkladalo korekne pri kazdem novem buildu projektu
+			/*if(strncmp(TOSTRING(__BUILD_ID__), tmp_bin.build_id, strlen(TOSTRING(__BUILD_ID__))) != 0){
+				TOPIC_INFO_TRACE("je to odlisne, nakopiruju spravne\n");
+
+				strncpy(tmp_bin.build_id, TOSTRING(__BUILD_ID__), BINARY_BUILD_ID_MAX_LENGTH - 1);
+				if(strncmp(TOSTRING(__BUILD_ID__), tmp_bin.build_id, strlen(TOSTRING(__BUILD_ID__))) != 0){
+					TOPIC_INFO_TRACE("je to odlisne podruhe!!!\n\n");
+				}else{
+					TOPIC_INFO_TRACE("je to shodne dvojka\n");
+				}
+			}else{
+				TOPIC_INFO_TRACE("je to shodne jednicka\n");
+			}*/
+
 		} else if(strcmp(component.c_str(), "bootloader")==0){
 			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
