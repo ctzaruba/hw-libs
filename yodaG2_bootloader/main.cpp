@@ -227,7 +227,7 @@ int main() {
 		 */
 		pc.printf("* Prev. launch: \t");
 		if(config.launched){
-			pc.printf("ERROR\n");
+			pc.printf("ERROR (%d)\n", config.launched);
 			if(config.autobackup){
 				mode=BOOTLOADER_MODE_RESTORE;
 			} else {

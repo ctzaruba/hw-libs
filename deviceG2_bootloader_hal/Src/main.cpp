@@ -165,7 +165,7 @@ int main(void){
 	 */
 	pc_printf("* Prev. launch: \t");
 	if(config.launched){
-		pc_printf("ERROR\n");
+		pc_printf("ERROR (%d)\n", config.launched);
 		// todo: swap process
 	} else {
 		pc_printf("OK\n");
