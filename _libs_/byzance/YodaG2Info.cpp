@@ -1,10 +1,14 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
 #include "YodaG2Info.h"
+#include "byzance_extern_declaration.h"
 
 ExtMem 				*YodaG2Info::_extmem;
 EthernetInterface	*YodaG2Info::_eth;
 ESP8266				*YodaG2Info::_wifi;
+
+
+
 
 void YodaG2Info::init(ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
 	_extmem = extmem;
@@ -83,22 +87,27 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 			TOPIC_INFO_INFO("info: version: component FIRMWARE\n");
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 
+			// Vypis pro experimenty: prozatim ponechano, muze se hodit pri testech.
 			TOPIC_INFO_INFO("__BUILD_ID__     = %s (%d)\n", TOSTRING(__BUILD_ID__), strlen(TOSTRING(__BUILD_ID__)));
 			TOPIC_INFO_INFO("tmp_bin.build_id = %s (%d)\n", tmp_bin.build_id, strlen(tmp_bin.build_id));
+			TOPIC_INFO_INFO("get_build_id     = %s (%d)\n", get_byzance_build_id(), strlen(get_byzance_build_id()));
 
-			//todo poreseit, aby se makro vkladalo korekne pri kazdem novem buildu projektu
-			/*if(strncmp(TOSTRING(__BUILD_ID__), tmp_bin.build_id, strlen(TOSTRING(__BUILD_ID__))) != 0){
-				TOPIC_INFO_TRACE("je to odlisne, nakopiruju spravne\n");
+			// Zkontroluju, jestli jsou Buil ID v externi flashce a beziciho programu shodna. V pripade rozdili vracim ID realne beziciho programu.
+			if(strncmp(get_byzance_build_id(), tmp_bin.build_id, strlen(get_byzance_build_id())) != 0){
+				// Build ID nejsou sodna, nakopiruju si ID beziciho programu
+				TOPIC_INFO_WARNING("Difference in Build IDs: ExtMem=%s (%d), runing=%s (%d)\n", tmp_bin.build_id, strlen(tmp_bin.build_id), get_byzance_build_id(), strlen(get_byzance_build_id()));
+				strncpy(tmp_bin.build_id, get_byzance_build_id(), BINARY_BUILD_ID_MAX_LENGTH - 1);
 
-				strncpy(tmp_bin.build_id, TOSTRING(__BUILD_ID__), BINARY_BUILD_ID_MAX_LENGTH - 1);
-				if(strncmp(TOSTRING(__BUILD_ID__), tmp_bin.build_id, strlen(TOSTRING(__BUILD_ID__))) != 0){
-					TOPIC_INFO_TRACE("je to odlisne podruhe!!!\n\n");
+				// Povedlo se nakopirovani?
+				if(strncmp(get_byzance_build_id(), tmp_bin.build_id, strlen(get_byzance_build_id())) != 0){
+					TOPIC_INFO_ERROR("Difference in Build IDs: unsuccessful copy\n\n");
 				}else{
-					TOPIC_INFO_TRACE("je to shodne dvojka\n");
+					TOPIC_INFO_TRACE("Difference in Build IDs: copy successful\n\n");
 				}
 			}else{
-				TOPIC_INFO_TRACE("je to shodne jednicka\n");
-			}*/
+				// Build ID byla shodna, neni zadny problem.
+				TOPIC_INFO_TRACE("Difference in Build IDs: no difference\n\n");
+			}
 
 		} else if(strcmp(component.c_str(), "bootloader")==0){
 			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
