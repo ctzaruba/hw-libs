@@ -100,13 +100,13 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 				// Povedlo se nakopirovani?
 				if(strncmp(get_byzance_build_id(), tmp_bin.build_id, strlen(get_byzance_build_id())) != 0){
-					TOPIC_INFO_ERROR("Difference in Build IDs: unsuccessful copy\n\n");
+					TOPIC_INFO_ERROR("Difference in Build IDs: unsuccessful copy\n");
 				}else{
-					TOPIC_INFO_TRACE("Difference in Build IDs: copy successful\n\n");
+					TOPIC_INFO_TRACE("Difference in Build IDs: copy successful\n");
 				}
 			}else{
 				// Build ID byla shodna, neni zadny problem.
-				TOPIC_INFO_TRACE("Difference in Build IDs: no difference\n\n");
+				TOPIC_INFO_TRACE("Difference in Build IDs: no difference\n");
 			}
 
 		} else if(strcmp(component.c_str(), "bootloader")==0){
