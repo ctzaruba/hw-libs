@@ -1,9 +1,12 @@
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "DeviceG2Info.h"
+#include "byzance_extern_declaration.h"
+
 
 IntMem *DeviceG2Info::_intmem;
 Sender *DeviceG2Info::_sender;
+
 
 void DeviceG2Info::init(IntMem* intmem, Sender *sender){
 	DeviceG2Info::_intmem = intmem;
@@ -68,7 +71,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 			tmp_bin.version_patch	= BYZANCE_VERSION_PATCH;
 
 			// build id is real
-			strcpy(tmp_bin.build_id, TOSTRING(__BUILD_ID__));
+			strcpy(tmp_bin.build_id, get_byzance_build_id());
 
 		} else if(strcmp(component.c_str(), "bootloader")==0){
 
@@ -122,8 +125,8 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		json_object_outcomming["version_mbed"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: firmware: version_mbed = %s\n", buffer);
 
-		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
-		TOPIC_INFO_INFO("info: firmware: build_id = %s\n", TOSTRING(__BUILD_ID__));
+		json_object_outcomming["build_id"] = picojson::value(get_byzance_build_id());
+		TOPIC_INFO_INFO("info: firmware: build_id = %s\n", get_byzance_build_id());
 
 		struct tm tmp_time;
 		tmp_time.tm_year	= __BUILD_YEAR_LEN4__ - 1900;	// years since 1900
