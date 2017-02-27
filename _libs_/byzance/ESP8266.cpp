@@ -64,23 +64,8 @@ bool		 ESP8266::_http_ip_valid;
 uint32_t	 ESP8266::_http_port;
 bool		 ESP8266::_http_port_valid;
 
-char		*ESP8266::_mac_address;
-bool		 ESP8266::_mac_address_valid;
-
-char		*ESP8266::_firmware;
-bool		 ESP8266::_firmware_valid;
-
-uint32_t	 ESP8266::_espid;
-bool		 ESP8266::_espid_valid;
-
-uint32_t	 ESP8266::_flashid;
-bool		 ESP8266::_flashid_valid;
-
-uint32_t	 ESP8266::_flashsize;
-bool		 ESP8266::_flashsize_valid;
-
-uint32_t	 ESP8266::_flashspeed;
-bool		 ESP8266::_flashspeed_valid;
+struct_wifi_module			ESP8266::_module;
+struct_wifi_module_flags	ESP8266::_module_flags;
 
 uint16_t 	 ESP8266::_msg_counter;
 
@@ -183,8 +168,8 @@ int ESP8266::init(char* full_id, int baud){
 
 
 	// todo: vyrobit nejaky #define na velikosti
-	_mac_address	= new char[32];
-	_firmware		= new char[16];
+	//_mac_address	= new char[32];
+	//_firmware		= new char[16];
 
 	_msg_counter = 0;
 
@@ -243,7 +228,7 @@ int ESP8266::connect(int timeout){
 	 */
 	request_sent = 0;
 	sprintf(cmd_buffer, "ESP/MAC");
-	while(!_mac_address_valid){
+	while(!_module_flags.mac){
 
 		// na začátku a každých 200 ms pošle request
 		if((!request_sent)||(t_request.read_ms()>200)){
@@ -269,7 +254,7 @@ int ESP8266::connect(int timeout){
 	 */
 	request_sent = 0;
 	sprintf(cmd_buffer, "ESP/FIRMWARE");
-	while(!_firmware_valid){
+	while(!_module_flags.firmware){
 
 		// na začátku a každých 200 ms pošle request
 		if((!request_sent)||(t_request.read_ms()>200)){
@@ -295,7 +280,7 @@ int ESP8266::connect(int timeout){
 	 */
 	request_sent = 0;
 	sprintf(cmd_buffer, "ESP/ESPID");
-	while(!_espid_valid){
+	while(!_module_flags.espid){
 
 		// na začátku a každých 200 ms pošle request
 		if((!request_sent)||(t_request.read_ms()>200)){
@@ -321,7 +306,7 @@ int ESP8266::connect(int timeout){
 	 */
 	request_sent = 0;
 	sprintf(cmd_buffer, "ESP/FLASHID");
-	while(!_flashid_valid){
+	while(!_module_flags.flashid){
 
 		// na začátku a každých 200 ms pošle request
 		if((!request_sent)||(t_request.read_ms()>200)){
@@ -347,7 +332,7 @@ int ESP8266::connect(int timeout){
 	 */
 	request_sent = 0;
 	sprintf(cmd_buffer, "ESP/FLASHSIZE");
-	while(!_flashsize_valid){
+	while(!_module_flags.flashsize){
 
 		// na začátku a každých 200 ms pošle request
 		if((!request_sent)||(t_request.read_ms()>200)){
@@ -373,7 +358,7 @@ int ESP8266::connect(int timeout){
 	 */
 	request_sent = 0;
 	sprintf(cmd_buffer, "ESP/FLASHSPEED");
-	while(!_flashspeed_valid){
+	while(!_module_flags.flashspeed){
 
 		// na začátku a každých 200 ms pošle request
 		if((!request_sent)||(t_request.read_ms()>200)){
@@ -595,8 +580,8 @@ int ESP8266::start_http(int port, int timeout){
 }
 
 int ESP8266::get_mac(char* mac){
-	if(_mac_address_valid){
-		strcpy(mac, _mac_address);
+	if(_module_flags.mac){
+		strcpy(mac, _module.mac);
 		return 0;
 	}
 
@@ -604,8 +589,11 @@ int ESP8266::get_mac(char* mac){
 }
 
 int ESP8266::get_firmware(char* firmware){
-	if(_firmware_valid){
-		strcpy(firmware, _firmware);
+	if(_module_flags.firmware){
+		firmware[0] = _module.firmware_name;
+		firmware[1] = _module.firmware_major;
+		firmware[2] = _module.firmware_minor;
+		firmware[3] = _module.firmware_patch;
 		return 0;
 	}
 
@@ -613,8 +601,8 @@ int ESP8266::get_firmware(char* firmware){
 }
 
 int ESP8266::get_espid(uint32_t* espid){
-	if(_espid_valid){
-		*espid = _espid;
+	if(_module_flags.espid){
+		*espid = _module.espid;
 		return 0;
 	}
 
@@ -622,8 +610,8 @@ int ESP8266::get_espid(uint32_t* espid){
 }
 
 int ESP8266::get_flashid(uint32_t* flashid){
-	if(_flashid_valid){
-		*flashid = _flashid;
+	if(_module_flags.flashid){
+		*flashid = _module.flashid;
 		return 0;
 	}
 
@@ -631,16 +619,16 @@ int ESP8266::get_flashid(uint32_t* flashid){
 }
 
 int ESP8266::get_flashsize(uint32_t* flashsize){
-	if(_flashsize_valid){
-		*flashsize = _flashsize;
+	if(_module_flags.flashsize){
+		*flashsize = _module.flashsize;
 	}
 
 	return -1;
 }
 
 int ESP8266::get_flashspeed(uint32_t* flashspeed){
-	if(_flashspeed_valid){
-		*flashspeed = _flashspeed;
+	if(_module_flags.flashspeed){
+		*flashspeed = _module.flashspeed;
 	}
 
 	return -1;
@@ -799,26 +787,24 @@ void ESP8266::thread_logic() {
 
 						WIFI_DEBUG("esp: prijato: firmware = %s\n", ver.c_str());
 
-						for(i=0; i<4; i++){
-							get_subpart(ver, subver, i, '.');
-							// first character is ASCII W
-							// next 3 characters will be in binary
-							_firmware[i]=atoi(subver.c_str());
-						}
-
-						// todo: v nultem znaku bude int 57; potrebujeme z toho udelat 0x57
-						// zatim nasrat
-						_firmware[0]='W';
+						// todo: name se fejkuje na "W"
+						_module.firmware_name='W';
+						get_subpart(ver, subver, 1, '.');
+						_module.firmware_major=atoi(subver.c_str());
+						get_subpart(ver, subver, 2, '.');
+						_module.firmware_minor=atoi(subver.c_str());
+						get_subpart(ver, subver, 3, '.');
+						_module.firmware_patch=atoi(subver.c_str());
 
 						WIFI_DEBUG("esp: prijato: firmware = %c%d.%d.%d\n", _firmware[0], _firmware[1], _firmware[2], _firmware[3]);
 
-						_firmware_valid = 1;
+						_module_flags.firmware = 1;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,8).compare("ESP/MAC:") == 0){
 
 						WIFI_DEBUG("esp: prijato: MAC adresa = %s\n", _wifi_incomming->at(i).data.substr(8).c_str());
-						strcpy(_mac_address, _wifi_incomming->at(i).data.substr(8).c_str());
-						_mac_address_valid = 1;
+						strcpy(_module.mac, _wifi_incomming->at(i).data.substr(8).c_str());
+						_module_flags.mac = 1;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,17).compare("ESP/STATE:RUNNING") == 0){
 
@@ -829,36 +815,36 @@ void ESP8266::thread_logic() {
 
 						WIFI_DEBUG("esp: prijato: ESPID MATCH\n");
 
-						_espid = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
+						_module.espid = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
 						WIFI_DEBUG("esp: prijato: espid = %d\n", _espid);
 
-						_espid_valid = 1;
+						_module_flags.espid = 1;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,12).compare("ESP/FLASHID:") == 0){
 
 						WIFI_DEBUG("esp: prijato: FLASHID MATCH\n");
 
-						_flashid = atoi(_wifi_incomming->at(i).data.substr(12).c_str());
+						_module.flashid = atoi(_wifi_incomming->at(i).data.substr(12).c_str());
 						WIFI_DEBUG("esp: prijato: flashid = %d\n", _flashid);
 
-						_flashid_valid = 1;
+						_module_flags.flashid = 1;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,14).compare("ESP/FLASHSIZE:") == 0){
 
 						WIFI_DEBUG("esp: prijato: FLASHSIZE MATCH\n");
 
-						_flashsize = atoi(_wifi_incomming->at(i).data.substr(14).c_str());
+						_module.flashsize = atoi(_wifi_incomming->at(i).data.substr(14).c_str());
 						WIFI_DEBUG("esp: prijato: flashsize = %d\n", _flashsize);
 
-						_flashsize_valid = 1;
+						_module_flags.flashsize = 1;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,15).compare("ESP/FLASHSPEED:") == 0){
 
 						WIFI_DEBUG("esp: prijato: FLASHSPEED MATCH\n");
 
-						_flashspeed = atoi(_wifi_incomming->at(i).data.substr(15).c_str());
+						_module.flashspeed = atoi(_wifi_incomming->at(i).data.substr(15).c_str());
 						WIFI_DEBUG("esp: prijato: espid = %d\n", _flashspeed);
-						_flashspeed_valid = 1;
+						_module_flags.flashspeed = 1;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,11).compare("ESP/FULLID:") == 0){
 
@@ -1466,6 +1452,7 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, int timeout){
 			for(i=0; i<len; i++){
 				wifi.putc(buffer[i]);
 			}
+
 
 			// vyresetuje globalni odesilaci timer, co meri rozestupy mezi odeslanyma zpravama
 			_timer_msg->reset();
