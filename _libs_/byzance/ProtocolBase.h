@@ -687,10 +687,11 @@ class ProtocolBase {
 
 
 
-			/* //Kontrola, jestli se mi pckt buffery spravne prehazuji.
-			PROT_BASE_DEBUG("pckt_buff_work=0x%08X,    ", _transaction_struct->pckt_buff_working);
+			//Kontrola, jestli se mi pckt buffery spravne prehazuji.
+			/*PROT_BASE_DEBUG("pckt_buff_work=0x%08X,    ", _transaction_struct->pckt_buff_working);
 			PROT_BASE_DEBUG("pckt_buff_0=0x%08X,     ", &_transaction_struct->pckt_buff_array[0]);
-			PROT_BASE_DEBUG("pckt_buff_1=0x%08X\n", &_transaction_struct->pckt_buff_array[1]);*/
+			PROT_BASE_DEBUG("pckt_buff_1=0x%08X,     ", &_transaction_struct->pckt_buff_array[1]);
+			PROT_BASE_DEBUG("proc=0x%08X\n", loc_rx_pckt_buff);*/
 
 
 
@@ -708,6 +709,10 @@ class ProtocolBase {
 					PROT_BASE_WARNING("[BASE][%s][RX] Poruseny pckt, continue\n", print_itf());
 					for (int k = 0; k < 32; k++) {
 						PROT_BASE_INFO("%c,", loc_rx_pckt->all[k]);
+					}
+					PROT_BASE_INFO("\n");
+					for (int k = 0; k < 32; k++) {
+						PROT_BASE_INFO("%02X,", loc_rx_pckt->all[k]);
 					}
 					PROT_BASE_INFO("\n");
 					continue;	// Tento je vadny, pokracuju dalsim.

@@ -35,7 +35,7 @@ void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_
 	BUSDBG("bType=%d/%d\n", sPckt.bType, (uint8_t)ucType);
 	BUSDBG("bcCRC=%d\n", sPckt.bcCRC);
 	BUSDBG("-------------\n");*/
-	PROT_BASE_DEBUG("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, pcktCntr=%03d, len=%d, Hops=%02d, TID=%03d\n", src_id, dest_id, pckt->pckt.bPcktCntr, data_len, hops_cntr, transaction_id);
+	PROT_BASE_INFO("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, pcktCntr=%03d, len=%d, Hops=%02d, TID=%03d\n", src_id, dest_id, pckt->pckt.bPcktCntr, data_len, hops_cntr, transaction_id);
 }
 
 
@@ -64,7 +64,7 @@ void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_i
 	memcpy(&ack_data[7], pole, strlen(pole));	// fixme jen pro debug
 
 	ack_data[7 + strlen(pole)] = 0;	// Dal uz muze byt cokoliv
-	PROT_BASE_DEBUG("ACK-");
+	PROT_BASE_INFO("ACK-");
 
 	create_data_pckt(pckt, dest_id, src_id, ack_data, PCKT_ACK_LENGTH, 0, true, false, hops_cntr, transaction_id);
 }

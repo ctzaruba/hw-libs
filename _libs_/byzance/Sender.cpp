@@ -144,10 +144,10 @@ void Sender::init(void){
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	_thread_sender = new Thread(osPriorityHigh, 3500);
+	_thread_sender = new Thread(osPriorityHigh, 2500);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	_thread_sender = new Thread(osPriorityHigh, 2600);
+	_thread_sender = new Thread(osPriorityHigh, 1500);
 #endif
 
 	SENDER_TRACE("[SEN] Vytvoren thread.\n");
@@ -1581,10 +1581,10 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 	SENDER_TRACE("[SEN] Rx Finished - user\n");
 	SENDER_DEBUG("[SEN] callback RX: 0x%02X, len=%dB\n", src_short_id, data_len);
 
-
 	add_rx_msg_convertor(data, &msg);
 	SENDER_INFO("[SEN] topic \"%s\"\n", msg.topic.c_str());
-	SENDER_DEBUG("[SEN] payload substring \"%s...\"\n\n", msg.payload.substr(0, 90).c_str());
+	SENDER_DEBUG("[SEN] payload length=%d, topic length=%d\n", msg.payload.length(), msg.topic.length());
+	SENDER_DEBUG("[SEN] payload substring \"%s...\"\n\n", msg.payload.substr(0, 120).c_str());
 
 
 	// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
@@ -1612,8 +1612,10 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 void Sender::sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
 	static message_struct 	msg;
 
-	SENDER_ERROR("[SEN] FIXME potreba poresit, vynacham callback do senderu\n");
-	return;
+	//SENDER_ERROR("[SEN] FIXME potreba poresit, vynacham callback do senderu\n");
+	//return;
+	SENDER_ERROR("[SEN] FIXME potreba poresit\n\n");
+
 
 	SENDER_TRACE("[SEN] Tx Finished - user\n");
 	SENDER_DEBUG("[SEN] callback TX: 0x%02X, len=%dB\n", src_short_id, data_len);
@@ -1622,6 +1624,9 @@ void Sender::sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int1
 	if(_byzance_callback_tx_finished){
 		_byzance_callback_tx_finished.call(&msg);
 	}
+
+	SENDER_ERROR("[SEN] FIXME vyreseno\n\n");
+
 }
 
 
