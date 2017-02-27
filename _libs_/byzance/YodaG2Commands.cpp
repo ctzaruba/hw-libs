@@ -709,7 +709,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				msg_out.topic+=subtopic1;
 				TOPIC_COMMANDS_TRACE("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
 
-				ByzanceClient::send_yoda_message(&msg_out);
+				ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 			}
 
 

@@ -81,7 +81,7 @@ void ByzanceCore::digital_output_set_value(const char *name, bool value) {
 	msg.payload = buffer;
 
 	#if defined(TARGET_BYZANCE_YODAG2)
-		ByzanceClient::send_yoda_message(&msg);
+		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		ByzanceCore::_sender->send_msg(&msg);
 	#else
@@ -102,7 +102,7 @@ void ByzanceCore::analog_output_set_value(const char *name, float value) {
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "%f", value);
 	msg.payload = buffer;
 	#if defined(TARGET_BYZANCE_YODAG2)
-		ByzanceClient::send_yoda_message(&msg);
+		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		ByzanceCore::_sender->send_msg(&msg);
 	#else
@@ -121,7 +121,7 @@ void ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* 
 	msg.payload.assign(serializer->getValue(), serializer->getValueLen());
 
 	#if defined(TARGET_BYZANCE_YODAG2)
-		ByzanceClient::send_yoda_message(&msg);
+		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		ByzanceCore::_sender->send_msg(&msg);
 	#else

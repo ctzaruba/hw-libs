@@ -394,7 +394,7 @@ void Byzance::_thread_byzance_function() {
 		if(ByzanceClient::is_connected()){
 			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
 
-			rc = ByzanceClient::get_yoda_message(&msg);
+			rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
 			if(rc == 0){
 				/*
 				 * Tady se zpracovává zpráva určená Yodovi
@@ -410,7 +410,7 @@ void Byzance::_thread_byzance_function() {
 				BYZANCE_TRACE("byzance: po workeru\n");
 			}
 
-			rc = ByzanceClient::get_device_message(&msg);
+			rc = ByzanceClient::get_message(DEVTYPE_DEVICE, &msg);
 			if(rc == 0){
 				BYZANCE_INFO("byzance: available message homer->device\n");
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
@@ -443,7 +443,7 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_INFO("byzance: available message device->homer\n", cntr);
 					// stare zamecky: ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceCore::_sender->get_received_message_pick_up(&msg);
-					ByzanceClient::send_device_message(&msg);
+					ByzanceClient::send_message(DEVTYPE_DEVICE, &msg);
 				}
 			}
 
@@ -603,7 +603,7 @@ void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 			msg_out.topic = outcomming_topic_name;
 			msg_out.payload = response;
 
-			ByzanceClient::send_device_message(&msg_out);
+			ByzanceClient::send_message(DEVTYPE_DEVICE, &msg_out);
 			BYZANCE_TRACE("byzance: response sent\n");
 
 		} else {
@@ -643,7 +643,7 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 		msg.topic += "/report_out/device";
 		msg.payload = str;
 
-		ByzanceClient::send_yoda_message(&msg);
+		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
 
 		DevList::unlock();
 
@@ -686,7 +686,7 @@ void Byzance::_client_connection_change(bool connected){
 		msg.topic+="report_out/state";
 		msg.payload = str;
 
-		ByzanceClient::send_yoda_message(&msg);
+		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
 
 	} else {
 		BYZANCE_WARNING("byzance: client connection change - NOW DISCONNECTED\n");
