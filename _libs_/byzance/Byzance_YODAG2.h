@@ -185,7 +185,7 @@ protected:
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_new_device_found(char * pcFullID);
 
-    static void _client_buffer_overflow(uint32_t code);
+    static void _client_msg_thrown(uint32_t code);
     static void _client_connection_change(bool connected);
 
     static bool _connection_state;

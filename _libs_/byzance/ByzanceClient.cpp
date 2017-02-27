@@ -39,7 +39,7 @@ MqttBuffer *ByzanceClient::_buffer_yoda_outcomming;
 MqttBuffer *ByzanceClient::_buffer_device_incomming;
 MqttBuffer *ByzanceClient::_buffer_device_outcomming;
 
-Callback<void(uint32_t)> ByzanceClient::_buffer_overflow_callback;
+Callback<void(uint32_t)> ByzanceClient::_msg_thrown_callback;
 Callback<void(bool)> ByzanceClient::_connection_change_callback;
 
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
@@ -439,59 +439,23 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
  * Processing zprávy se pak dělá jindy
  */
 void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
+	message_struct msg;
+	std::size_t pos;
+	string topic_tmp;
 
-	if(_buffer_yoda_incomming->lock() == MQTT_BUFFER_OK){
-		// potom co se yoda připojí, tak se ještě subscribuje
-		// dokud neproběhnou obě části, tak zahazuje všechny zprávy
-		if(_client_subscribed && _client_connected){
+	CLIENT_INFO("client: yoda message arrived\n");
 
-			CLIENT_INFO("client: yoda message arrived\n");
+	topic_tmp.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
 
-			std::size_t pos;
-			string topic_pomocny;
+	// topic looks like yoda_XXXXX/command_in/foo
 
-			topic_pomocny.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
+	// find first slash
+	pos=topic_tmp.find("/");
 
-			// topic vypadá jako yoda_XXXXX/command_in/blablabla
-
-			// najde první lomítko
-			pos=topic_pomocny.find("/");
-			if (pos!=std::string::npos){
-
-				// todo: tu by se asi nemusela vytvaret cela zprava, ale jenom pointer na ni
-				message_struct msg;
-
-				// usekne všechno před prvním lomítkem (včetně)
-				msg.topic = topic_pomocny.substr(pos+1);
-				msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
-
-				CLIENT_INFO("client: yoda message topic=%s\n", msg.topic.c_str());
-
-				uint32_t rc;
-				rc = ByzanceClient::_buffer_yoda_incomming->add_message(&msg);
-				if(rc){
-					if(_buffer_overflow_callback){
-						_buffer_overflow_callback.call(rc);
-					}
-				} else {
-					CLIENT_INFO("client: device message added successfully\n");
-				}
-			}
-
-		} else {
-
-			if(_buffer_overflow_callback){
-				_buffer_overflow_callback.call(4321);
-			}
-
-			// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
-			CLIENT_INFO("client: yoda message ignoring\n");
-		}
-
-		_buffer_yoda_incomming->unlock();
-
-	} else {
-		CLIENT_ERROR("client: zahazuju yoda mqtt packet\n");
+	if (pos!=std::string::npos){
+		msg.topic.assign(topic_tmp.substr(pos+1));
+		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
+		save_incomming_msg(DEVTYPE_YODA, &msg);
 	}
 }
 
@@ -500,61 +464,72 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
  * yoda_xxxx/device_in/device_address, které pošle HOMER
  */
 void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
+	message_struct msg;
+	std::size_t pos;
+	string topic_tmp;
 
-	if(_buffer_device_incomming->lock() == MQTT_BUFFER_OK){
+	CLIENT_INFO("client: device message arrived\n");
+
+	topic_tmp.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
+
+	// topic looks like yoda_XXXXX/device_in/XXXXXXX/command_in/blablabla
+
+	// find second slash
+	pos=topic_tmp.find("/");
+	pos=topic_tmp.find("/", pos+1);
+
+	if (pos!=std::string::npos){
+		msg.topic.assign(topic_tmp.substr(pos+1));
+		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
+		save_incomming_msg(DEVTYPE_DEVICE, &msg);
+	}
+}
+
+void ByzanceClient::save_incomming_msg(DevType_t dev, message_struct* ms){
+
+	MqttBuffer *buff;
+
+	if(dev==DEVTYPE_YODA){
+		buff = _buffer_yoda_incomming;
+	} else if(dev==DEVTYPE_DEVICE){
+		buff = _buffer_device_incomming;
+	} else {
+		return;
+	}
+
+	if(buff->lock() == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje
 		// dokud neproběhnou obě části, tak zahazuje všechny zprávy
 		if(_client_subscribed && _client_connected){
 
-			CLIENT_INFO("client: device message arrived\n");
-
-			std::size_t pos;
-			string topic_pomocny;
-
-			topic_pomocny.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
-
-			// topic vypadá jako yoda_XXXXX/device_in/XXXXXXX/command_in/blablabla
-
-			// najde první lomítko
-			pos=topic_pomocny.find("/");
-			// najde druhé lomítko
-			pos=topic_pomocny.find("/", pos+1);
-			if (pos!=std::string::npos){
-
-				// todo: tu by se asi nemusela vytvaret cela zprava, ale jenom pointer na ni
-				message_struct msg;
-
-				// usekne všechno před druhým lomítkem (včetně)
-				msg.topic = topic_pomocny.substr(pos+1);
-				msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
-
-				CLIENT_DEBUG("client: device message topic=%s\n", msg.topic.c_str());
-
-				uint32_t rc;
-				rc = _buffer_device_incomming->add_message(&msg);
-				if(rc){
-					if(_buffer_overflow_callback){
-						_buffer_overflow_callback.call(rc);
-					}
-				} else {
-					CLIENT_DEBUG("client: device message added successfully\n");
+			uint32_t rc;
+			rc = buff->add_message(ms);
+			if(rc){
+				if(_msg_thrown_callback){
+					_msg_thrown_callback.call(1);
 				}
+			} else {
+				CLIENT_DEBUG("client: device message added successfully\n");
 			}
 
 		} else {
 
-			if(_buffer_overflow_callback){
-				_buffer_overflow_callback.call(1234);
-			}
-
 			// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
-			CLIENT_INFO("client: device message ignoring\n");
+			CLIENT_ERROR("client: message thrown away (not subscribed yet)\n");
+
+			if(_msg_thrown_callback){
+				_msg_thrown_callback.call(2);
+			}
 		}
 
-		_buffer_device_incomming->unlock();
+		buff->unlock();
 
 	} else {
-		CLIENT_ERROR("client: zahazuju yoda mqtt packet\n");
+		CLIENT_ERROR("client: message thrown away (lock failed)\n");
+
+		if(_msg_thrown_callback){
+			_msg_thrown_callback.call(3);
+		}
 	}
 }
 
@@ -609,10 +584,10 @@ char ByzanceClient::get_message(DevType_t dev, message_struct* ms, uint32_t time
 
 	if(dev==DEVTYPE_YODA){
 		buff = _buffer_yoda_incomming;
-		CLIENT_INFO("client: requesting YODA message\n");
+		CLIENT_TRACE("client: requesting YODA message\n");
 	} else if(dev==DEVTYPE_DEVICE){
 		buff = _buffer_device_incomming;
-		CLIENT_INFO("client: requesting DEVICE message\n");
+		CLIENT_TRACE("client: requesting DEVICE message\n");
 	} else {
 		return -1;
 	}
@@ -656,8 +631,11 @@ bool ByzanceClient::is_connected(){
 	return 0;
 }
 
-void ByzanceClient::attach_buffer_overflow(void (*function)(uint32_t)) {
-	_buffer_overflow_callback.attach(function);
+/*
+ * Function is called when client throws some message away for some reason
+ */
+void ByzanceClient::attach_msg_thrown(void (*function)(uint32_t)) {
+	_msg_thrown_callback.attach(function);
 }
 
 void ByzanceClient::attach_connection_change(void (*function)(bool)) {

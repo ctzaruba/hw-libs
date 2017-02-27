@@ -125,11 +125,11 @@ class ByzanceClient {
 	    /*
 	     * Buffer overflow callback
 	     */
-	    static void attach_buffer_overflow(void (*function)(uint32_t));
+	    static void attach_msg_thrown(void (*function)(uint32_t));
 	    template<typename T>
 
-	    static void attach_buffer_overflow(T *object, void (T::*member)(uint32_t)) {
-	  	  _buffer_overflow_callback.attach(object, member);
+	    static void attach_msg_thrown(T *object, void (T::*member)(uint32_t)) {
+	  	  _msg_thrown_callback.attach(object, member);
 	    }
 
 	    /*
@@ -211,7 +211,9 @@ class ByzanceClient {
 	    static void mqtt_packet_device(MQTT::MessageData& md);
 	    static void mqtt_packet_yoda(MQTT::MessageData& md);
 
-	    static Callback<void(uint32_t)> _buffer_overflow_callback;
+	    static void save_incomming_msg(DevType_t dev, message_struct* ms);
+
+	    static Callback<void(uint32_t)> _msg_thrown_callback;
 	    static Callback<void(bool)> _connection_change_callback;
 
 	private:

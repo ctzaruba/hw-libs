@@ -347,7 +347,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceClient::connect(&connection);
 
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
-	ByzanceClient::attach_buffer_overflow(&_client_buffer_overflow);
+	ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
 
 	ByzanceClient::attach_connection_change(&_client_connection_change);
 
@@ -655,8 +655,8 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 /*
  * Klient z nějakého důvodu zahodil zprávu
  */
-void Byzance::_client_buffer_overflow(uint32_t code){
-	BYZANCE_ERROR("byzance: client error while receiving message (code=%d)\n", code);
+void Byzance::_client_msg_thrown(uint32_t code){
+	BYZANCE_ERROR("byzance: client thrown away incomming message for some reason (code=%d)\n", code);
 }
 
 void Byzance::_client_connection_change(bool connected){
