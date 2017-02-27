@@ -9,7 +9,7 @@
 #define BYZANCE_PROTOCOLPLUS_H_
 
 #include "DevList.h"
-#include "byzance.h"
+#include "ByzanceCore.h"
 #include "ProtocolDefinitions.h"
 #include "ProtocolBase.h"
 #include "IntMem.h"
