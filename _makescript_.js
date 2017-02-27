@@ -55,6 +55,19 @@ if (command == "all") {
 
     var dir = walk(fPath);
 
+    dir.forEach(function (file) {
+        if ((file.indexOf(".d", file.length - ".d".length) !== -1) || 
+            (file.indexOf(".o", file.length - ".o".length) !== -1) || 
+            (file.indexOf(".bin", file.length - ".bin".length) !== -1) || 
+            (file.indexOf(".elf", file.length - ".elf".length) !== -1) || 
+            (file.indexOf(".map", file.length - ".map".length) !== -1) || 
+            (file.indexOf(".hex", file.length - ".hex".length) !== -1)) {
+
+            fs.unlinkSync(fPath+"/"+file);
+            console.log("Removed file "+project+"/"+file);
+        }
+    });
+
     var main = fs.readFileSync(fPath+"/main.cpp", "utf8");
 
     var includes = [];
