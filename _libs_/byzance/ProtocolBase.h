@@ -32,7 +32,15 @@
 
 //#define PRTCLDBG_FW
 
-#define	PROT_BASE_BUFFER_SIZE 		((uint32_t) BASE_TRANSACTION_MAX_DATA_LEN + 25)	// Velikost datovych buffer na urovni Base vrstvy.
+#define	PROT_BASE_BUFFER_SIZE 					((uint32_t) BASE_TRANSACTION_MAX_DATA_LEN + 25)	// Velikost datovych buffer na urovni Base vrstvy.
+
+
+#define PROT_BASE_SEND_MAX_DATA_LEN				((int16_t) -1)	// Predana data jsou prilis dlouha a Base vrstva je nezvladne prenest - data nebyla prevzata..
+#define PROT_BASE_SEND_MUTEX_LOCK_FAILED		((int16_t) -2)	// Neuspech pri zamykani mutexu - data nebyla prevzata..
+#define PROT_BASE_SEND_NOT_READY				((int16_t) -3)	// Base odmita data prevzit, ptz je zaneprazdnena odesilanim neceho jineho - data nebyla prevzata.
+#define PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS		((int16_t) -4)	// Base by chtela odeslat, ale nepovedlo se ji na sbernici najit volne casove okno - data nebyla prevzata..
+#define PROT_BASE_SEND_FREE_TIME_SLOT_SECOND	((int16_t) -5)	// Druha faze overovani volnosti sbernice selhala - data nebyla prevzata.
+
 
 
 // Nevyjssi obecne stavy teto vrstvy.
@@ -380,14 +388,14 @@ class ProtocolBase {
 				if(data_len > BASE_TRANSACTION_MAX_DATA_LEN){
 					_base_mutex.unlock();
 					PROT_BASE_ERROR("[BASE][%s] send_data: max data length exceed (%d, max=%d)\n", print_itf(), data_len, BASE_TRANSACTION_MAX_DATA_LEN );
-					return -4;
+					return PROT_BASE_SEND_MAX_DATA_LEN;
 				}
 
 				// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
 				if(_transaction_struct->state != BASE_STATE_READY){
 					PROT_BASE_INFO("[BASE][%s] Base not ready (%d)\n", print_itf(), _transaction_struct->state);
 					_base_mutex.unlock();
-					return (int16_t)-1;
+					return PROT_BASE_SEND_NOT_READY;
 				}
 
 				// Pokud jde o druhou a dalsi transakci v prenosu, zkrati mcekaci cas. Jednotransakcni prenos vzdy ceka bezny cas.
@@ -414,7 +422,7 @@ class ProtocolBase {
 						if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
 							PROT_BASE_DEBUG("[BASE][%s] return (B), z=%d\n", print_itf(), z);	// Neposlu nic.
 							_base_mutex.unlock();
-							return (int16_t)-2;
+							return PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS;
 						}
 						PROT_BASE_INFO("[BASE][%s] Sending data (C).\n", print_itf());	// poslat
 					}
@@ -430,7 +438,7 @@ class ProtocolBase {
 					}else {
 						PROT_BASE_DEBUG("[BASE][%s] return (E)\n", print_itf());	// Neposlu nic.
 						_base_mutex.unlock();
-						return (int16_t)-3;
+						return PROT_BASE_SEND_FREE_TIME_SLOT_SECOND;
 					}
 				}
 
@@ -459,7 +467,7 @@ class ProtocolBase {
 				return _transaction_struct->tx_data.tid;							// Vracim id transakce (vzdy kladne cislo).
 			}else{
 				PROT_BASE_ERROR("[BASE][%s] ------- _base_mutex - lock FAILED 1 -------\n", print_itf());
-				return -4;
+				return PROT_BASE_SEND_MUTEX_LOCK_FAILED;
 			}
 
 		}
@@ -755,7 +763,7 @@ class ProtocolBase {
 
 							// Byl to posledni pckt?
 							if(_transaction_struct->tx_data.last_valid_pckt_num == (get_pckt_cnt_all(_transaction_struct->tx_data.data_len) - 1)){
-								PROT_BASE_INFO("[BASE][%s][RX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", print_itf(), _transaction_struct->tid_last);
+								PROT_BASE_INFO("[BASE][%s][RX] Toto byl posledni pckt: callback tx_finished (TID now=%03d, last=%03d).\n", print_itf(), _transaction_struct->tx_data.tid,_transaction_struct->tid_last);
 								PROT_BASE_TRACE("[BASE][%s] Tx finished callback\n", print_itf());
 
 								_transaction_struct->tid_last = _transaction_struct->tx_data.tid;	// Poznamenam si TID posledni uspesne transakce
