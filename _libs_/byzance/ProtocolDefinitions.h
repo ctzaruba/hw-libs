@@ -20,8 +20,8 @@
 #define		TIMEOUT_TX_REPEAT_PERIOD	(40)	// [ms] - cas mezi znovu vyslanim opakovanych dat
 #define 	TIMEOUT_ATTEMPT_CNT			(5)		// Kolikrat se pokusim zopakovat zpravu nez se na to vykaslu (!!! min. 2 !!!)
 
-#define	TIMEOUT_BUS_IDLE			(20)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
-#define	TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 5)
+#define		TIMEOUT_BUS_IDLE			(20)	// [ms] - doba, po kterou musi byt na sbernici klid, aby mohl zacit dalsi prenos.
+#define		TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 5)
 
 
 #define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace

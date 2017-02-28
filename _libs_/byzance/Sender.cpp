@@ -144,7 +144,7 @@ void Sender::init(void){
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	_thread_sender = new Thread(osPriorityHigh, 2500);
+	_thread_sender = new Thread(osPriorityHigh, 3200);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	_thread_sender = new Thread(osPriorityHigh, 1500);
