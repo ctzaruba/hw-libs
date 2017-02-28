@@ -404,7 +404,7 @@ void Byzance::_thread_byzance_function() {
 				// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
 				BYZANCE_TRACE("byzance: pred workerem\n");
 				BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
-				Thread::wait(2);
+				//Thread::wait(2);
 				//ByzanceWorker::process(&msg_in);
 				worker->process(&msg);
 				BYZANCE_TRACE("byzance: po workeru\n");
@@ -453,7 +453,8 @@ void Byzance::_thread_byzance_function() {
 
 		Byzance::_wd->service();	// Feed the dog.
 		LedModule::run();			// Obsluha LED modulu.
-		Thread::wait(10);			// Volba ovlivni rychlost LedModulu.
+
+		Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
 	}
 }
 
