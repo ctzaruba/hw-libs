@@ -305,6 +305,8 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 
 			// Mam plny buffer? Dojde k preteceni bufferu. Zavolam callback do byzance, nejspis buffer overflow.
 			if(buff_size == MQTT_BUFFER_CAPACITY){
+				SENDER_ERROR("[SEN] send_msg: buffer full (%d/%d)\n", buff_size, MQTT_BUFFER_CAPACITY);
+
 				if(_byzance_callback_overflow){
 					_byzance_callback_overflow.call(OVERFLOW_ERR_MSG_LVL);	// Overflow pochazi z vyssi vrstvy protokolu
 				}
@@ -1091,7 +1093,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 			// Vykopiruju celou zpravu - z bufferu vezmu prvni zpravu.
 			if(_to_send_buffer->get_only_message(&msg) != MQTT_BUFFER_OK){
 				_to_send_buffer->unlock();
-				SENDER_DEBUG("[SEN] buffer_processing: get_only_message-MQTT_BUFFER_ERROR\n");
+				SENDER_ERROR("[SEN] buffer_processing: get_only_message-MQTT_BUFFER_ERROR\n");
 				return MQTT_BUFFER_ERROR;
 			}
 
@@ -1104,7 +1106,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				}
 				if(_to_send_buffer->pick_up_message(&msg)!= MQTT_BUFFER_OK){	// Vymazat zpravu z bufferu
 					_to_send_buffer->unlock();
-					SENDER_DEBUG("[SEN] buffer_processing: msg.topic.size()-MQTT_BUFFER_ERROR\n");
+					SENDER_ERROR("[SEN] buffer_processing: msg.topic.size()-MQTT_BUFFER_ERROR\n");
 					return MQTT_BUFFER_ERROR;
 				}
 				SENDER_DEBUG("[SEN] buffer_processing: TX_ERR_MSG_TOO_LONG - msg zahozena\n");
@@ -1137,7 +1139,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 				if(_msg_id_list->state(msg_id) == 0){
 
 					if(_to_send_buffer->pick_up_message(&msg)!= MQTT_BUFFER_OK){	// Vymazat zpravu z bufferu
-						SENDER_DEBUG("[SEN] buffer_processing: get_json_msg_id-MQTT_BUFFER_ERROR\n");
+						SENDER_ERROR("[SEN] buffer_processing: get_json_msg_id-MQTT_BUFFER_ERROR\n");
 						_to_send_buffer->unlock();
 						return MQTT_BUFFER_ERROR;
 					}
@@ -1245,7 +1247,8 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
 				case ITF_RS485:
 					// Necham to odeslat pres RS485.
-					if(_plus_rs485->is_ready()){
+					//if(_plus_rs485->is_ready()){
+					if(!_plus_rs485->plus_queue_busy(PLUS_TYPE_USER)){
 						SENDER_INFO("[SEN] RS485 ready -> send\n");
 						// Pro nezaporne hodnoty se vyslani podarilo a lze msg vyhodit z bufferu
 						if(_plus_rs485->send_user(result_data, result_data_len, device_short_id) >= 0){
@@ -1261,7 +1264,8 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 #if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 				case ITF_NRF:
 					// Necham to odeslat pres NRF.
-					if(_plus_nrf->is_ready()){
+					//if(_plus_nrf->is_ready()){
+					if(!_plus_nrf->plus_queue_busy(PLUS_TYPE_USER)){
 						SENDER_INFO("[SEN] NRF ready -> send\n");
 						// Pro nezaporne hodnoty se vyslani podarilo a lze msg vyhodit z bufferu
 						if(_plus_nrf->send_user(result_data, result_data_len, device_short_id) >= 0){
