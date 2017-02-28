@@ -606,26 +606,21 @@ int MQTT::Client<Network, Timer, a, b>::yield(unsigned long timeout_ms)
 
     //ByzanceLogger::debug("Spoustime countdown\n");
     timer.countdown_ms(timeout_ms);
-    //ByzanceLogger::debug("Countdown probehl\n");
-    while (!timer.expired())
-    {
-    	//PAHO_DEBUG("paho: timer not expired\n");
 
-    	rc = keepalive();
-    	if(rc){
-    		isconnected = false;
-    		PAHO_DEBUG("paho: ODPOJIL SE KLIENT\n");
-    		return -2;
-    	}
+	rc = keepalive();
+	if(rc){
+		isconnected = false;
+		PAHO_DEBUG("paho: ODPOJIL SE KLIENT\n");
+		return -2;
+	}
 
-        if (cycle(timer) < 0)
-        {
-        	//PAHO_DEBUG("paho: vracime failure\n");
-        	return SUCCESS;
-        }
+	if (cycle(timer) < 0)
+	{
+		//PAHO_DEBUG("paho: vracime failure\n");
+		return SUCCESS;
+	}
 
-        Thread::wait(1);
-    }
+	//Thread::wait(1);
 
     return rc;
 }
