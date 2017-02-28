@@ -580,6 +580,7 @@ typedef struct AllTransactionConfigStruct{
 	PLUS_DATA_TYPE						type;
 	bool								busy;			// Nunto inicializovat v constructoru
 	int16_t								tid;
+	int32_t								timeout;
 } AllTransactionConfigStructTypeDef;
 
 
@@ -950,15 +951,10 @@ public:
 		int16_t pom;
 
 
-		//plus_scheduler_run();
-
-
-
 		// Mam co odesilat? Az uz predane z vyssi vrstvy nebo pozadavek z PLUSka (binarka, enumerace).
-		//if(plus_all.send_flag){
+		// Zaporne cislo znaci, ze neni co odesilat a mohu tuto vetev preskocit.
 		if((plus_scheduler_run() >= 0)){// && (plus_all.state ==  PLUS_STATE_READY)){
 			// Zkusim to poslat a uvidim, jestli mela BASE vrstva volno.
-			//pom = _bus->template send_data(plus_all.send_tranfer->all, plus_all.send_tranfer->item.bLen, plus_all.send_short_id, plus_all.send_multiple, plus_all.send_need_ack, plus_all.send_tx_id);
 			pom = _bus->template send_data(
 					plus_all.config_pointer->data,
 					plus_all.config_pointer->data_len,
@@ -966,6 +962,14 @@ public:
 					plus_all.config_pointer->multiple,
 					plus_all.config_pointer->need_ack,
 					plus_all.config_pointer->tid);
+
+
+			// nez se tady vyvovala nejaky tx failed, je treba pockat na to az se base uvolni aspon jednou, pak by slo prvek smazat
+			// respektive v situaci, kdy odesilam balik binarky a pokusim se poslat v mezicase ping, oznami mi base, ze je busy - to je sice pravda
+			// ale nemuzu ping hned vyradit z fronty - musim pockat, az si base dovyresila jednu vec a pak muzu zkouset dalsi.
+			// dalo by se rict, ze je treba dat base nejaky cas pred zahozenim dane zpravy - ale zase ne nekonecne mnoho casu kvuli zamrzum.
+			// je potreba drzet si ten ping v config_queue dokud se mi base aspon parkrat neuvolni - nemuzu ping vyradiz z fronty hnedka,
+			// ve fronte se musi zpravy drzet aspon urcity cas (do miry bezpecne pro uvaznuti zpravy)
 
 
 
@@ -976,9 +980,21 @@ public:
 				PROT_PLUS_TRACE("[PLUS][%s] >>> BUSY TX 100\n", print_itf());
 
 				//plus_all.base_to_plus_flag = false;		//plus_all.send_flag = false;
-				plus_all.config_pointer->busy = false;	// Oznacim dany pozadavek za vyrizeny.
+				plus_all.config_pointer->busy = false;		// Oznacim dany pozadavek za vyrizeny.
 			}else{
 				PROT_PLUS_ERROR("[PLUS][%s] Obsazeno.. ERR=%d, type=%d\n", print_itf(), (int16_t) pom, (int) plus_all.config_pointer->type);
+
+
+				// Pokud je problemem prekroceni max. velikost, vyradim zpravu z fronty rovnou. Jine problemy by mely zmizet po case sami.
+				if(pom == PROT_BASE_SEND_MAX_DATA_LEN){
+					PROT_PLUS_ERROR("[PLUS][%s] send_data: max data length exceed (%d, max=%d)\n", print_itf(), plus_all.config_pointer->data_len, BASE_TRANSACTION_MAX_DATA_LEN );
+				} else {
+					// Pokud timeout jeste nevyprsel, nebudu zpravu predavat do procesu opakovaneho vysilani (nize).
+					if(!(timeout_expired(plus_all.timer.read_ms(), plus_all.config_pointer->timeout, 1000))){
+						return;
+					}
+				}
+
 
 				// Podle typu dat se postavim k opakovanemu cekani.
 				switch(plus_all.config_pointer->type){
@@ -1110,11 +1126,12 @@ public:
 
 		// Vyplnim si ridici informace pro prenos.
 		plus_all.config_queue[type].busy     = true;
-		plus_all.config_queue[type].data_len = data_len;	// + sizeof(PlusHeadStructTypeDef);	// Delka prenasecnych dat + overhead Plus vrstvy
+		plus_all.config_queue[type].data_len = data_len;	// Delka prenasecnych dat + overhead Plus vrstvy
 		plus_all.config_queue[type].short_id = dest_id;
 		plus_all.config_queue[type].multiple = multiple;
 		plus_all.config_queue[type].need_ack = need_ack;
 		plus_all.config_queue[type].type 	 = type;
+		plus_all.config_queue[type].timeout	 = plus_all.timer.read_ms();
 		plus_all.config_queue[type].tid 	 = rand() % 4096;		// Na ID transakce mam 12b.*/
 
 		// Ulozim veci, co se maji opravdu poslat pres sbernici.
@@ -2384,7 +2401,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.len = plus_bin.y.len;
 			((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.type = plus_bin.y.type;*/
 
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] XXX: cntr=%d, len=%d\n", print_itf(), ((BinTransactionStructTypeDef *)plus_all.transaction_user.item.data)->item.cntr, ((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.len);
+			//PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] XXX: cntr=%d, len=%d\n", print_itf(), ((BinTransactionStructTypeDef *)plus_all.transaction_user.item.data)->item.cntr, ((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.len);
 
 
 			// Vyplnim HLAVICKU PLUS vrstvy.
