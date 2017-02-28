@@ -149,11 +149,15 @@ public:
 	static uint32_t get_free_stack_communication(void);
 	static uint32_t get_used_stack_communication(void);
 	static uint32_t get_max_stack_communication(void);
+	static Thread::State get_state_communication(void);
+	static osPriority get_priority_communication(void);
 
 	static uint32_t get_stack_size_logic(void);
 	static uint32_t get_free_stack_logic(void);
 	static uint32_t get_used_stack_logic(void);
 	static uint32_t get_max_stack_logic(void);
+	static Thread::State get_state_logic(void);
+	static osPriority get_priority_logic(void);
    
 protected:
 

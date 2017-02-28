@@ -994,7 +994,7 @@ void ESP8266::thread_communication() {
 
 				// zahazuje kratke zpravy
 				if(rx_msg.size()<=8) {
-					WIFI_ERROR("ESP: communication zahozena kratka prichozi zprava (len=%d)", rx_msg.size());
+					WIFI_ERROR("ESP: communication zahozena kratka prichozi zprava (len=%d)\n", rx_msg.size());
 
 				// uklada dlouhe zpravy
 				} else {
@@ -1564,6 +1564,20 @@ uint32_t ESP8266::get_max_stack_communication(void) {
 /*
  * TODO: dokumentace
  */
+Thread::State ESP8266::get_state_communication(void) {
+	return _thread_communication->get_state();
+}
+
+/*
+ * TODO: dokumentace
+ */
+osPriority ESP8266::get_priority_communication(void) {
+	return _thread_communication->get_priority();
+}
+
+/*
+ * TODO: dokumentace
+ */
 uint32_t ESP8266::get_stack_size_logic(void) {
 	return _thread_logic->stack_size();
 }
@@ -1587,6 +1601,20 @@ uint32_t ESP8266::get_used_stack_logic(void) {
  */
 uint32_t ESP8266::get_max_stack_logic(void) {
 	return _thread_logic->max_stack();
+}
+
+/*
+ * TODO: dokumentace
+ */
+Thread::State ESP8266::get_state_logic(void) {
+	return _thread_logic->get_state();
+}
+
+/*
+ * TODO: dokumentace
+ */
+osPriority ESP8266::get_priority_logic(void) {
+	return _thread_logic->get_priority();
 }
 
 #endif

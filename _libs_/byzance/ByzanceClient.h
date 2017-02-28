@@ -149,6 +149,8 @@ class ByzanceClient {
 	    static uint32_t get_free_stack(void);
 	    static uint32_t get_used_stack(void);
 	    static uint32_t get_max_stack(void);
+	    static Thread::State get_state(void);
+	    static osPriority get_priority(void);
 
 	protected:
 

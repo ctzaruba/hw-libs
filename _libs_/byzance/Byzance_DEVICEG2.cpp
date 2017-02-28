@@ -276,6 +276,14 @@ uint32_t Byzance::get_max_stack(void) {
 	return _thread_byzance->max_stack();
 }
 
+Thread::State Byzance::get_state(void){
+	return _thread_byzance->get_state();
+}
+
+osPriority Byzance::get_priority(void){
+	return _thread_byzance->get_priority();
+}
+
 void Byzance::attach_connection_change(void (*function)(bool)) {
 	Byzance::_connection_change_callback.attach(function);
 }

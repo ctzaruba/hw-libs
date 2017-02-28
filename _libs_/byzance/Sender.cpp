@@ -1582,7 +1582,13 @@ uint32_t Sender::get_max_stack(void) {
 	return _thread_sender->max_stack();
 }
 
+Thread::State Sender::get_state(void){
+	return _thread_sender->get_state();
+}
 
+osPriority Sender::get_priority(void){
+	return _thread_sender->get_priority();
+}
 
 #if defined(TARGET_BYZANCE_YODAG2)
 uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {

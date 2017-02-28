@@ -445,6 +445,17 @@ void YodaG2HttpServer::thread_http() {
 			html_out += _buffer;
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) Byzance::get_max_stack(), (int) tmp32);
 			html_out += _buffer;
+
+			html_out +="<li>state=";
+			get_name_state(Byzance::get_state(), _buffer);
+			html_out+=_buffer;
+			html_out+="</li>";
+
+			html_out+="<li>priority=";
+			get_name_priority(Byzance::get_priority(), _buffer);
+			html_out+=_buffer;
+			html_out+="</li>";
+
 			html_out += "</ul>\n";
 #endif
 
@@ -515,6 +526,17 @@ void YodaG2HttpServer::thread_http() {
 			html_out += _buffer;
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) ByzanceClient::get_max_stack(), (int) tmp32);
 			html_out += _buffer;
+
+			html_out +="<li>state=";
+			get_name_state(ByzanceClient::get_state(), _buffer);
+			html_out+=_buffer;
+			html_out+="</li>";
+
+			html_out+="<li>priority=";
+			get_name_priority(ByzanceClient::get_priority(), _buffer);
+			html_out+=_buffer;
+			html_out+="</li>";
+
 			html_out += "</ul>\n";
 #endif
 
@@ -586,6 +608,17 @@ void YodaG2HttpServer::thread_http() {
 			html_out += _buffer;
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) Sender::get_max_stack(), (int) tmp32);
 			html_out += _buffer;
+
+			html_out +="<li>state=";
+			get_name_state(Sender::get_state(), _buffer);
+			html_out+=_buffer;
+			html_out+="</li>";
+
+			html_out+="<li>priority=";
+			get_name_priority(Sender::get_priority(), _buffer);
+			html_out+=_buffer;
+			html_out+="</li>";
+
 			html_out += "</ul>\n";
 #endif
 
@@ -657,6 +690,17 @@ void YodaG2HttpServer::thread_http() {
 			html_out += _buffer;
 			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) YodaG2HttpServer::get_max_stack(), (int) tmp32);
 			html_out += _buffer;
+
+			html_out +="<li>state=";
+			get_name_state(YodaG2HttpServer::get_state(), _buffer);
+			html_out+=_buffer;
+			html_out+="</li>";
+
+			html_out+="<li>priority=";
+			get_name_priority(YodaG2HttpServer::get_priority(), _buffer);
+			html_out+=_buffer;
+			html_out+="</li>";
+
 			html_out += "</ul>\n";
 #endif
 
@@ -735,6 +779,17 @@ void YodaG2HttpServer::thread_http() {
 				html_out += _buffer;
 				sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) _wifi->get_max_stack_communication(), (int) tmp32);
 				html_out += _buffer;
+
+				html_out +="<li>state=";
+				get_name_state(_wifi->get_state_communication(), _buffer);
+				html_out+=_buffer;
+				html_out+="</li>";
+
+				html_out+="<li>priority=";
+				get_name_priority(_wifi->get_priority_communication(), _buffer);
+				html_out+=_buffer;
+				html_out+="</li>";
+
 				html_out += "</ul>\n";
 
 				/*
@@ -803,6 +858,17 @@ void YodaG2HttpServer::thread_http() {
 				html_out += _buffer;
 				sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) _wifi->get_max_stack_logic(), (int) tmp32);
 				html_out += _buffer;
+
+				html_out +="<li>state=";
+				get_name_state(_wifi->get_state_logic(), _buffer);
+				html_out+=_buffer;
+				html_out+="</li>";
+
+				html_out+="<li>priority=";
+				get_name_priority(_wifi->get_priority_logic(), _buffer);
+				html_out+=_buffer;
+				html_out+="</li>";
+
 				html_out += "</ul>\n";
 
 			} else if (_netsource == NETSOURCE_ETHERNET) {
@@ -1486,6 +1552,14 @@ uint32_t YodaG2HttpServer::get_used_stack(void) {
 
 uint32_t YodaG2HttpServer::get_max_stack(void) {
 	return _thread_http->max_stack();
+}
+
+Thread::State YodaG2HttpServer::get_state(void){
+	return _thread_http->get_state();
+}
+
+osPriority YodaG2HttpServer::get_priority(void){
+	return _thread_http->get_priority();
 }
 
 #endif /* TARGET_BYZANCE_YODAG2 */

@@ -658,4 +658,12 @@ uint32_t ByzanceClient::get_max_stack(void) {
 	return _thread_connection->max_stack();
 }
 
+Thread::State ByzanceClient::get_state(void){
+	return _thread_connection->get_state();
+}
+
+osPriority ByzanceClient::get_priority(void){
+	return _thread_connection->get_priority();
+}
+
 #endif
