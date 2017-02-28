@@ -87,8 +87,8 @@ typedef enum
  */
 typedef enum
 {
-	DEVICE_YODA		= 0x00,
-	DEVICE_DEVICE	= 0x01
+	DEVTYPE_YODA		= 0x00,
+	DEVTYPE_DEVICE		= 0x01
 } DevType_t;
 
 class ByzanceClient {
@@ -115,23 +115,21 @@ class ByzanceClient {
 		/*
 		 * Send message to Homer
 		 */
-		static char send_yoda_message(message_struct* ms, uint32_t timeout = 10);
-		static char send_device_message(message_struct* ms, uint32_t timeout = 10);
+		static char send_message(DevType_t dev, message_struct* ms, uint32_t timeout = 10);
 
 		/*
 		 * Receive message from Homer
 		 */
-	    static char get_yoda_message(message_struct* ms);
-	    static char get_device_message(message_struct* ms);
+	    static char get_message(DevType_t dev, message_struct* ms, uint32_t timeout = 10);
 
 	    /*
 	     * Buffer overflow callback
 	     */
-	    static void attach_buffer_overflow(void (*function)(uint32_t));
+	    static void attach_msg_thrown(void (*function)(uint32_t));
 	    template<typename T>
 
-	    static void attach_buffer_overflow(T *object, void (T::*member)(uint32_t)) {
-	  	  _buffer_overflow_callback.attach(object, member);
+	    static void attach_msg_thrown(T *object, void (T::*member)(uint32_t)) {
+	  	  _msg_thrown_callback.attach(object, member);
 	    }
 
 	    /*
@@ -151,6 +149,8 @@ class ByzanceClient {
 	    static uint32_t get_free_stack(void);
 	    static uint32_t get_used_stack(void);
 	    static uint32_t get_max_stack(void);
+	    static Thread::State get_state(void);
+	    static osPriority get_priority(void);
 
 	protected:
 
@@ -213,7 +213,9 @@ class ByzanceClient {
 	    static void mqtt_packet_device(MQTT::MessageData& md);
 	    static void mqtt_packet_yoda(MQTT::MessageData& md);
 
-	    static Callback<void(uint32_t)> _buffer_overflow_callback;
+	    static void save_incomming_msg(DevType_t dev, message_struct* ms);
+
+	    static Callback<void(uint32_t)> _msg_thrown_callback;
 	    static Callback<void(bool)> _connection_change_callback;
 
 	private:

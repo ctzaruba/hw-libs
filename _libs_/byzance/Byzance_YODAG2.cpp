@@ -51,6 +51,10 @@ Callback<void(bool)> 	Byzance::_connection_change_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
 
+	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
+
+	ByzanceCore::_ticker.attach(&ByzanceCore::ticker_call, 1.0);
+
 	int rc = 0;
 
 	// TODO potom vyhodit,
@@ -129,7 +133,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		if(rc == DEVLIST_OK){
 			BYZANCE_TRACE("byzance: devlist init OK\n");
 		} else {
-			BYZANCE_TRACE("byzance: devlist init ERROR 0x%02X\n", rc);
+			BYZANCE_ERROR("byzance: devlist init ERROR 0x%02X\n", rc);
 		}
 
 		DevList::unlock();
@@ -173,11 +177,11 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * LAUNCH flag reset
 	 */
-	struct_yoda_config config;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+	struct_config_yoda config;
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 	if(config.launched){
 		config.launched = 0;
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		BYZANCE_WARNING("byzance: launch flag reset\n");
 	} else {
 		BYZANCE_WARNING("byzance: launch flag missing\n");
@@ -197,8 +201,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * Zjisti netsource (odkud budeme primarne tahat internet)
 	 */
-	struct_yoda_config config;
-	Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+	struct_config_yoda config;
+	Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 	Byzance::_netsource = (Netsource_t)config.netsource;
 
 	/**************************************
@@ -343,7 +347,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceClient::connect(&connection);
 
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
-	ByzanceClient::attach_buffer_overflow(&_client_buffer_overflow);
+	ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
 
 	ByzanceClient::attach_connection_change(&_client_connection_change);
 
@@ -390,7 +394,7 @@ void Byzance::_thread_byzance_function() {
 		if(ByzanceClient::is_connected()){
 			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
 
-			rc = ByzanceClient::get_yoda_message(&msg);
+			rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
 			if(rc == 0){
 				/*
 				 * Tady se zpracovává zpráva určená Yodovi
@@ -400,13 +404,13 @@ void Byzance::_thread_byzance_function() {
 				// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
 				BYZANCE_TRACE("byzance: pred workerem\n");
 				BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
-				Thread::wait(2);
+				//Thread::wait(2);
 				//ByzanceWorker::process(&msg_in);
 				worker->process(&msg);
 				BYZANCE_TRACE("byzance: po workeru\n");
 			}
 
-			rc = ByzanceClient::get_device_message(&msg);
+			rc = ByzanceClient::get_message(DEVTYPE_DEVICE, &msg);
 			if(rc == 0){
 				BYZANCE_INFO("byzance: available message homer->device\n");
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
@@ -439,7 +443,7 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_INFO("byzance: available message device->homer\n", cntr);
 					// stare zamecky: ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 					ByzanceCore::_sender->get_received_message_pick_up(&msg);
-					ByzanceClient::send_device_message(&msg);
+					ByzanceClient::send_message(DEVTYPE_DEVICE, &msg);
 				}
 			}
 
@@ -449,7 +453,8 @@ void Byzance::_thread_byzance_function() {
 
 		Byzance::_wd->service();	// Feed the dog.
 		LedModule::run();			// Obsluha LED modulu.
-		Thread::wait(10);			// Volba ovlivni rychlost LedModulu.
+
+		Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
 	}
 }
 
@@ -599,7 +604,7 @@ void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 			msg_out.topic = outcomming_topic_name;
 			msg_out.payload = response;
 
-			ByzanceClient::send_device_message(&msg_out);
+			ByzanceClient::send_message(DEVTYPE_DEVICE, &msg_out);
 			BYZANCE_TRACE("byzance: response sent\n");
 
 		} else {
@@ -639,7 +644,7 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 		msg.topic += "/report_out/device";
 		msg.payload = str;
 
-		ByzanceClient::send_yoda_message(&msg);
+		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
 
 		DevList::unlock();
 
@@ -651,8 +656,8 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 /*
  * Klient z nějakého důvodu zahodil zprávu
  */
-void Byzance::_client_buffer_overflow(uint32_t code){
-	BYZANCE_ERROR("byzance: client error while receiving message (code=%d)\n", code);
+void Byzance::_client_msg_thrown(uint32_t code){
+	BYZANCE_ERROR("byzance: client thrown away incomming message for some reason (code=%d)\n", code);
 }
 
 void Byzance::_client_connection_change(bool connected){
@@ -682,7 +687,7 @@ void Byzance::_client_connection_change(bool connected){
 		msg.topic+="report_out/state";
 		msg.payload = str;
 
-		ByzanceClient::send_yoda_message(&msg);
+		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
 
 	} else {
 		BYZANCE_WARNING("byzance: client connection change - NOW DISCONNECTED\n");
@@ -714,6 +719,14 @@ uint32_t Byzance::get_used_stack(void) {
 
 uint32_t Byzance::get_max_stack(void) {
 	return _thread_byzance->max_stack();
+}
+
+Thread::State Byzance::get_state(void){
+	return _thread_byzance->get_state();
+}
+
+osPriority Byzance::get_priority(void){
+	return _thread_byzance->get_priority();
 }
 
 void Byzance::attach_connection_change(void (*function)(bool)) {

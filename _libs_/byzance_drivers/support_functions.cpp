@@ -233,4 +233,69 @@ void convert_protocol_to_mqtt(char * result_topic_name, uint16_t * result_topic_
 	*result_payload_len =  *result_payload_len > MQTT_MAX_PAYLOAD_SIZE ? MQTT_MAX_PAYLOAD_SIZE : *result_payload_len;	// Delku si overim na max. velikost.
 }
 
+void get_name_state(Thread::State state, char* name){
+	switch (state){
+	case Thread::Inactive:
+		sprintf(name, "Inactive");
+		break;
+	case Thread::Ready:
+		sprintf(name, "Ready");
+		break;
+	case Thread::Running:
+		sprintf(name, "Running");
+		break;
+	case Thread::WaitingDelay:
+		sprintf(name, "WaitingDelay");
+		break;
+	case Thread::WaitingInterval:
+		sprintf(name, "WaitingInterval");
+		break;
+	case Thread::WaitingOr:
+		sprintf(name, "WaitingOr");
+		break;
+	case Thread::WaitingAnd:
+		sprintf(name, "WaitingAnd");
+		break;
+	case Thread::WaitingSemaphore:
+		sprintf(name, "WaitingSemaphore");
+		break;
+	case Thread::WaitingMailbox:
+		sprintf(name, "WaitingMailbox");
+		break;
+	case Thread::WaitingMutex:
+		sprintf(name, "WaitingMutex");
+		break;
+	case Thread::Deleted:
+		sprintf(name, "Deleted");
+		break;
+	}
+}
 
+void get_name_priority(osPriority priority, char* name){
+	switch(priority){
+	case osPriorityIdle:
+		sprintf(name, "osPriorityIdle");
+		break;
+	case osPriorityLow:
+		sprintf(name, "osPriorityLow");
+		break;
+	case osPriorityBelowNormal:
+		sprintf(name, "osPriorityBelowNormal");
+		break;
+	case osPriorityNormal:
+		sprintf(name, "osPriorityNormal");
+		break;
+	case osPriorityAboveNormal:
+		sprintf(name, "osPriorityAboveNormal");
+		break;
+	case osPriorityHigh:
+		sprintf(name, "osPriorityHigh");
+		break;
+	case osPriorityRealtime:
+		sprintf(name, "osPriorityRealtime");
+		break;
+	case osPriorityError:
+		sprintf(name, "osPriorityError");
+		break;
+	}
+}

@@ -9,7 +9,7 @@
 #define BYZANCE_PROTOCOLPLUS_H_
 
 #include "DevList.h"
-#include "byzance.h"
+#include "ByzanceCore.h"
 #include "ProtocolDefinitions.h"
 #include "ProtocolBase.h"
 #include "IntMem.h"
@@ -18,8 +18,8 @@
 #include "LedModule.h"
 #include "byzance_debug.h"
 #include "Watchdog.h"
-
-
+#include "struct_binary.h"
+#include "StructRoutines.h"
 
 #define	ID_REPEAT_PERIOD					((int32_t)2400)		// Casova zakladna pro opakovani vymeny Short-Full.
 #define	ID_REPEAT_ATTEMPT					((uint8_t)12)		// Kolikrat se Device pokusi o enuemraci, pak se Device prestane aktivne snazit.
@@ -641,7 +641,7 @@ protected:
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	IntMem 													* _int_mem = NULL;
 	Callback<void(int16_t)> 								_sender_callback_connection_change;
-	Callback<void(uint8_t, uint32_t)> 						_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
+	Callback<void(uint8_t)> 								_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
 	Callback<void(uint32_t, uint8_t)> 						_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
 	Callback<void(uint32_t, uint8_t)> 						_sender_callback_beacon_rx_finished;	// Callback po tom, co se dokoncilo prijem beaconu.
 #endif
@@ -649,7 +649,7 @@ protected:
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	IntMem 													* _int_mem = NULL;
 	Callback<void(int16_t)> 								_sender_callback_connection_change;
-	Callback<void(uint8_t, uint32_t)> 						_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
+	Callback<void(uint8_t)> 								_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
 	Callback<void(uint32_t, uint8_t)> 						_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
 #endif
 
@@ -922,7 +922,7 @@ public:
 
 
 	template<typename Tloc>
-	void attach_sender_callback_binary_transfered(Tloc *object, void (Tloc::*member)(uint8_t, uint32_t)) {
+	void attach_sender_callback_binary_transfered(Tloc *object, void (Tloc::*member)(uint8_t)) {
 		_sender_callback_bin_transfered.attach(object, member);
 	}
 
@@ -2583,9 +2583,34 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 			uint32_t prvni = (uint32_t) bin_struct->item.type;
 			uint32_t druhy = (uint32_t) bin_struct->item.len;
+
 			PROT_PLUS_BIN_DEBUG("parametry _sender_callback_bin_transfered pred volanim: %d, %d\n", prvni, druhy);
+
+			/*
+			 * ULOZI INFORMACE O CERSTVE PRIJATE BINARCE
+			 */
+		    /*
+		     * todo: tady by se vubec binarka nemela vyrabet a mel by se predat primo pointer na strukturu bin_backup
+		     */
+		    // struct represents backup firmware
+		    struct_binary bin_backup;
+		    // set to default
+		    defaults_struct_bin(&bin_backup);
+
+		    // save size to struct
+		    bin_backup.size = druhy;
+		    /*
+		     * TODO: REST OF PARAMETERS!!!
+		     */
+		    pom = 0;
+		    pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
+		    if(pom != INTMEM_OK){
+		    	PROT_PLUS_TRACE("[PLUS][%s] ukladani binarky se posralo\n", print_itf());
+		        return;
+		    }
+
 			if(_sender_callback_bin_transfered){
-				_sender_callback_bin_transfered.call(prvni, druhy);
+				_sender_callback_bin_transfered.call(prvni);
 			}
 			plus_bin.state = BIN_STATE_NONE;
 			plus_all.state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
@@ -2637,16 +2662,14 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 		PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Prijem binarky selhal.\n", print_itf());
 
 		char pom;
-		int32_t tmp = 0;
 
+		// struct represents backup firmware
+		struct_binary bin_backup;
 
-		// Do flashky si zapisu nulove hodnoty. Budu tak vedet, ze obsah flashky muze byt nekompletni.
-		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_TYPE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_TYPE);
-		if(pom != HAL_OK){
-			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] FLASH A error = %d.\n", print_itf(), pom);
-		}
-		// Zapisu si informace o velikosti firmware
-		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_NEW_FIRMWARE_SIZE, &tmp, INTMEM_SIZEOF_NEW_FIRMWARE_SIZE);
+		// set to default
+		defaults_struct_bin(&bin_backup);
+
+		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
 		if(pom != HAL_OK){
 			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] FLASH B error = %d.\n", print_itf(), pom);
 		}

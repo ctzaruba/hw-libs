@@ -69,25 +69,40 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			tmp_bin.size			= 0;
 			tmp_bin.crc				= 0;
 			tmp_bin.timestamp		= 0;
-			strcpy(tmp_bin.build_id, "UNKNOWN\n");
-			strcpy(tmp_bin.name, "UNKNOWN\n");
+			strcpy(tmp_bin.build_id, "UNKNOWN");
+			strcpy(tmp_bin.name, "UNKNOWN");
 			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+			if(pom != 0){
+				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
+				return ERROR_CODE_EXTMEM_WRITE_ERROR;
+			}
 
 			/*
 			 * update temporary struct in RAM with given parameters
 			 */
 			tmp_bin.size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
 			tmp_bin.crc		= (uint32_t)round(json_data_incomming.get("crc").get<double>());
-			strcpy(tmp_bin.build_id, json_data_incomming.get("buildId").get<string>().c_str());
-			// todo: update other values
+			strncpy(tmp_bin.build_id, json_data_incomming.get("buildId").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+
+
+			// Volitelne hodnoty zkusim vycist a ulozit.
+			if(json_data_incomming.contains("version")){
+				parse_version(&json_data_incomming.get("version").get<string>(), &(tmp_bin.version_name), &(tmp_bin.version_major), &(tmp_bin.version_minor), &(tmp_bin.version_patch));
+			}
+			if(json_data_incomming.contains("timestamp")){
+				tmp_bin.timestamp = (uint32_t)round(json_data_incomming.get("timestamp").get<double>());
+			}
+			if(json_data_incomming.contains("name")){
+				strncpy(tmp_bin.name, json_data_incomming.get("name").get<string>().c_str(), BINARY_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+			}
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: *** given_binary ***\n");
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: version:	\t %c%d.%d.%d\n", tmp_bin.version_name, tmp_bin.version_major, tmp_bin.version_minor, tmp_bin.version_patch);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: size:		\t %d bytes", tmp_bin.size);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: size:		\t %d bytes\n", tmp_bin.size);
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: crc:		\t 0x%08X\n", tmp_bin.crc);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: timestamp:\t %d", tmp_bin.timestamp);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: build_id:	\t %s", tmp_bin.build_id);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: name:		\t %s", tmp_bin.name);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: timestamp:\t %d\n", tmp_bin.timestamp);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: build_id:	\t %s\n", tmp_bin.build_id);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: name:		\t %s\n", tmp_bin.name);
 
 			binary_crc_calculated = 0;
 			binary_size_written = 0;	 // Jo srat na init promenycch se nevyplaci..
@@ -108,10 +123,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			}
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: erased = %d bytes\n", subsector_counter*_extmem->get_subsector_size());
-
-
-
 			return ERROR_CODE_OK;
+
 
 		/*****************************************************
 		 *     UPLOAD -> END
@@ -291,8 +304,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					 */
 					TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
 					// load structure with flashflag
-					struct_yoda_config config;
-					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+					struct_config_yoda config;
+					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 					if(pom!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error\n");
 						return ERROR_CODE_EXTMEM_READ_ERROR;
@@ -300,7 +313,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					// enable flashflag
 					config.flashflag = 1;
 					// save structure with flashflag
-					pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+					pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 					if(pom!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
 						return ERROR_CODE_EXTMEM_WRITE_ERROR;
@@ -696,8 +709,22 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				msg_out.topic+=subtopic1;
 				TOPIC_COMMANDS_TRACE("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
 
-				ByzanceClient::send_yoda_message(&msg_out);
+				ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 			}
+
+
+			// Debugovaci vypis pro overeni toho, co je opravdu ve flashce zapsano
+			struct_binary tmp_bin_loc;
+			pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin_loc, sizeof(struct_binary));
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: *** given_binary ***\n");
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: version:	\t %c%d.%d.%d\n", tmp_bin_loc.version_name, tmp_bin_loc.version_major, tmp_bin_loc.version_minor, tmp_bin_loc.version_patch);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: size:		\t %d bytes\n", tmp_bin_loc.size);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: crc:		\t 0x%08X\n", tmp_bin_loc.crc);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: timestamp:\t %d\n", tmp_bin_loc.timestamp);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: build_id:	\t %s\n", tmp_bin_loc.build_id);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: name:		\t %s\n", tmp_bin_loc.name);
+
+
 
 			TOPIC_COMMANDS_INFO("commands: restarting\n");
 
@@ -737,6 +764,35 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 	TOPIC_COMMANDS_ERROR("commands: general error\n");
 	return ERROR_CODE_GENERAL_ERROR;
 
+}
+
+uint8_t YodaG2Commands::parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch){
+	TOPIC_COMMANDS_TRACE("Input value: %s\n", version->c_str());
+
+	// Najdu prvni tecku.
+	int8_t first_dot = version->find(".");
+	TOPIC_COMMANDS_TRACE("first_dot = %d\n", first_dot);
+
+	// Najdu 2 tecku.
+	int8_t second_dot = version->find(".", first_dot + 1);
+	TOPIC_COMMANDS_TRACE("second_dot = %d\n", first_dot);
+
+	// Nenasel jsem tecky, format verze je chybny (tato podminka ochrani pred runtime chybami)
+	if((first_dot == -1) || (second_dot == -1)){
+		TOPIC_COMMANDS_TRACE("Invalid version string.\n");
+		return 1;
+	}
+
+	*version_name = version->c_str()[0];
+	*version_major = atoi(version->substr(1, first_dot - 1).c_str());
+	*version_minor = atoi(version->substr(first_dot + 1, second_dot - first_dot - 1).c_str());
+	*version_patch = atoi(version->substr(second_dot + 1, version->length() - second_dot -1).c_str());
+
+	TOPIC_COMMANDS_DEBUG("version_name:  %c\n", (char) *version_name);
+	TOPIC_COMMANDS_DEBUG("version_major: %d\n", (int) *version_major);
+	TOPIC_COMMANDS_DEBUG("version_minor: %d\n", (int) *version_minor);
+	TOPIC_COMMANDS_DEBUG("version_patch: %d\n", (int) *version_patch);
+	return 0;
 }
 
 #endif

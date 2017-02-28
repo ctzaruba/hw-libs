@@ -1,10 +1,14 @@
 #if defined(TARGET_BYZANCE_YODAG2)
 
 #include "YodaG2Info.h"
+#include "byzance_extern_declaration.h"
 
 ExtMem 				*YodaG2Info::_extmem;
 EthernetInterface	*YodaG2Info::_eth;
 ESP8266				*YodaG2Info::_wifi;
+
+
+
 
 void YodaG2Info::init(ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
 	_extmem = extmem;
@@ -46,11 +50,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting alias\n");
 
-		struct_yoda_config config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+		struct_config_yoda config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		json_object_outcomming["alias"] = picojson::value(config.alias);
-		TOPIC_INFO_INFO("info: alias = %s\n", alias);
+		TOPIC_INFO_INFO("info: alias = %s\n", config.alias);
 
 		return ERROR_CODE_OK;
 
@@ -82,6 +86,29 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		if(strcmp(component.c_str(), "firmware")==0){
 			TOPIC_INFO_INFO("info: version: component FIRMWARE\n");
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+
+			// Vypis pro experimenty: prozatim ponechano, muze se hodit pri testech.
+			TOPIC_INFO_INFO("__BUILD_ID__     = %s (%d)\n", TOSTRING(__BUILD_ID__), strlen(TOSTRING(__BUILD_ID__)));
+			TOPIC_INFO_INFO("tmp_bin.build_id = %s (%d)\n", tmp_bin.build_id, strlen(tmp_bin.build_id));
+			TOPIC_INFO_INFO("get_build_id     = %s (%d)\n", get_byzance_build_id(), strlen(get_byzance_build_id()));
+
+			// Zkontroluju, jestli jsou Buil ID v externi flashce a beziciho programu shodna. V pripade rozdili vracim ID realne beziciho programu.
+			if(strncmp(get_byzance_build_id(), tmp_bin.build_id, strlen(get_byzance_build_id())) != 0){
+				// Build ID nejsou sodna, nakopiruju si ID beziciho programu
+				TOPIC_INFO_WARNING("Difference in Build IDs: ExtMem=%s (%d), runing=%s (%d)\n", tmp_bin.build_id, strlen(tmp_bin.build_id), get_byzance_build_id(), strlen(get_byzance_build_id()));
+				strncpy(tmp_bin.build_id, get_byzance_build_id(), BINARY_BUILD_ID_MAX_LENGTH - 1);
+
+				// Povedlo se nakopirovani?
+				if(strncmp(get_byzance_build_id(), tmp_bin.build_id, strlen(get_byzance_build_id())) != 0){
+					TOPIC_INFO_ERROR("Difference in Build IDs: unsuccessful copy\n");
+				}else{
+					TOPIC_INFO_TRACE("Difference in Build IDs: copy successful\n");
+				}
+			}else{
+				// Build ID byla shodna, neni zadny problem.
+				TOPIC_INFO_TRACE("Difference in Build IDs: no difference\n");
+			}
+
 		} else if(strcmp(component.c_str(), "bootloader")==0){
 			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
@@ -224,8 +251,8 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting autobackup\n");
 
-		struct_yoda_config config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+		struct_config_yoda config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		if(config.autobackup){
 			json_object_outcomming["autobackup"] = picojson::value(true);
@@ -260,11 +287,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug\n");
 
-		struct_yoda_config config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+		struct_config_yoda config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug);
-		TOPIC_INFO_INFO("info: mqtt_debug = %u\n", mqtt_debug);
+		TOPIC_INFO_INFO("info: mqtt_debug = %u\n", config.mqtt_debug);
 
 		return ERROR_CODE_OK;
 
@@ -277,10 +304,10 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug_level\n");
 
-		struct_yoda_config config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_yoda_config));
+		struct_config_yoda config;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug_level);
-		TOPIC_INFO_INFO("info: mqtt_debug_level = %d\n", (int)mqtt_debug_level);
+		TOPIC_INFO_INFO("info: mqtt_debug_level = %d\n", (int)config.mqtt_debug_level);
 
 		return ERROR_CODE_OK;
 
@@ -386,7 +413,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 		json_object_outcomming["ssid"] = picojson::value(tmp_credentials.ssid);
-		TOPIC_INFO_INFO("info: wifi_ssid = %s\n", buffer);
+		TOPIC_INFO_INFO("info: wifi_ssid = %s\n", tmp_credentials.ssid);
 
 		return ERROR_CODE_OK;
 
@@ -402,7 +429,7 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 		json_object_outcomming["password"] = picojson::value(tmp_credentials.pass);
-		TOPIC_INFO_INFO("settings: wifi_password = %s\n", buffer);
+		TOPIC_INFO_INFO("settings: wifi_password = %s\n", tmp_credentials.pass);
 
 		return ERROR_CODE_OK;
 

@@ -361,7 +361,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		//msg_out.payload = str;
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		ByzanceClient::send_yoda_message(&msg_out);
+		ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 		#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		ByzanceCore::_sender->send_msg(&msg_out);
 		#endif

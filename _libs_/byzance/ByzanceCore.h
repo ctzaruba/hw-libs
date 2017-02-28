@@ -61,6 +61,9 @@ class Sender;
 class ByzanceCore {
 public:
 
+	static void ticker_call(void);
+	static void idle_hook(void);
+
 	/*
 	 * Outputs functions
 	 */
@@ -95,9 +98,12 @@ public:
     // TODO: docasne public, pak to ale bude asi protected
     static Sender		* _sender;
 
+    /*
+     * Load of MCU 0-100%
+     */
+    static uint8_t 		cpu_load;
 
-
-
+    static Ticker		_ticker;
 
 protected:
 

@@ -15,6 +15,8 @@
 #include "ByzanceSpi.h"
 #include "byzance_debug.h"
 
+#include "DeviceG2_binary_routines.h"
+
 /*
  * vypíše příchozí nebo odchozí json do konzole
  *
@@ -113,6 +115,8 @@ public:
     static uint32_t get_free_stack(void);
     static uint32_t get_used_stack(void);
     static uint32_t get_max_stack(void);
+    static Thread::State get_state(void);
+    static osPriority get_priority(void);
 
     static void attach_connection_change(void (*function)(bool));
     template<typename T>
@@ -139,10 +143,10 @@ protected:
     static void _callback_overflow(uint8_t type);
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_connection_change(int16_t value);
-    static void _callback_binary_transfered(uint8_t value, uint32_t size);
+    static void _callback_binary_transfered(uint8_t value);
 
 
-    static void _process_update(uint8_t binary_type, uint32_t size);
+    static void _process_update(uint8_t binary_type);
 
     static Callback<void(bool)> _connection_change_callback;
 

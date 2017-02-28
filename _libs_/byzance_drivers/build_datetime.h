@@ -12,10 +12,6 @@
 #ifndef __BUILD_DATE_H
 #define __BUILD_DATE_H
 
-#ifdef __cplusplus
- extern "C" {
-#endif
-
 #define BUILD_MONTH_IS_JAN (__DATE__[0] == 'J' && __DATE__[1] == 'a' && __DATE__[2] == 'n')
 #define BUILD_MONTH_IS_FEB (__DATE__[0] == 'F')
 #define BUILD_MONTH_IS_MAR (__DATE__[0] == 'M' && __DATE__[1] == 'a' && __DATE__[2] == 'r')
@@ -84,10 +80,5 @@
         (__TIME__[ 6] - '0') * 10 + \
         (__TIME__[ 7] - '0') \
     )
-
-
-#ifdef __cplusplus
-}
-#endif
 
 #endif /* __BUILD_DATE_H */

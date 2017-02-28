@@ -10,6 +10,9 @@
 #include "extmem_config.h"
 #include "byzance_config.h"
 #include <deque>
+#include "struct_mqtt.h"
+#include "struct_wifi_module.h"
+#include "struct_wifi_module_flags.h"
 
 #ifndef WIFI_DEBUGGING_LEVEL
 #define WIFI_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -146,11 +149,15 @@ public:
 	static uint32_t get_free_stack_communication(void);
 	static uint32_t get_used_stack_communication(void);
 	static uint32_t get_max_stack_communication(void);
+	static Thread::State get_state_communication(void);
+	static osPriority get_priority_communication(void);
 
 	static uint32_t get_stack_size_logic(void);
 	static uint32_t get_free_stack_logic(void);
 	static uint32_t get_used_stack_logic(void);
 	static uint32_t get_max_stack_logic(void);
+	static Thread::State get_state_logic(void);
+	static osPriority get_priority_logic(void);
    
 protected:
 
@@ -208,43 +215,10 @@ protected:
 	static uint32_t	_http_port;
 	static bool		_http_port_valid;
 
-	/*
-	 * MAC adresa wifi
-	 */
-	static char	*_mac_address;
-	static bool	 _mac_address_valid;
-
-	/*
-	 * Firmware verze wifi
-	 */
-	static char	*_firmware;
-	static bool	 _firmware_valid;
-
-	/*
-	 * ID čipu ESP8266
-	 */
-	static uint32_t	_espid;
-	static bool		_espid_valid;
-
-	/*
-	 * ID flashky použité v čipu ESP8266
-	 */
-	static uint32_t	_flashid;
-	static bool		_flashid_valid;
-
-	/*
-	 * Velikost externí flashky v čipu ESP8266
-	 */
-	static uint32_t	_flashsize;
-	static bool		_flashsize_valid;
-
-	/*
-	 * Rychlost externí flash paměti v Hz
-	 */
-	static uint32_t	_flashspeed;
-	static bool	 	_flashspeed_valid;
-
 	static uint16_t _msg_counter;
+
+	static struct_wifi_module		_module;
+	static struct_wifi_module_flags _module_flags;
 
 	/*
 	 * Thread functions

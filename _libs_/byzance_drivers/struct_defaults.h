@@ -1,0 +1,50 @@
+#ifndef DEFAULTS_H
+#define DEFAULTS_H
+
+// obecna neinicializovana polozka
+#define DEFAULTS_UNKNOWN_VALUE				0xFFFFFFFF
+
+// MQTT defaults
+#define DEFAULTS_MQTT_HOSTNAME				(const char*)"192.168.65.179"
+#define DEFAULTS_MQTT_PORT					(uint32_t)1881
+#define DEFAULTS_MQTT_USERNAME				(const char*)"user"
+#define DEFAULTS_MQTT_PASSWORD				(const char*)"pass"
+
+#define DEFAULTS_DEVLIST_COUNTER			0
+
+// configuration
+#define DEFAULTS_CONF_FLASHFLAG				0
+#define DEFAULTS_CONF_AUTOBACKUP			0
+#define DEFAULTS_CONF_MQTT_DEBUG			0
+#define DEFAULTS_CONF_MQTT_DEBUG_LEVEL		0
+#define DEFAULTS_CONF_BOOTLOADER_REPORT		1
+#define DEFAULTS_CONF_NETSOURCE				1
+#define DEFAULTS_CONF_CONFIGURED			0
+#define DEFAULTS_CONF_LAUNCHED				0
+#define DEFAULTS_CONF_ALIAS					"DEFAULT"
+
+#define DEFAULTS_WIFI_VERSION_NAME			'V'
+#define DEFAULTS_WIFI_VERSION_MAJOR			0
+#define DEFAULTS_WIFI_VERSION_MINOR			0
+#define DEFAULTS_WIFI_VERSION_PATCH			0
+#define DEFAULTS_WIFI_MAC					(const char*)"00:00:00:00:00:00"
+#define DEFAULTS_WIFI_ESPID					0
+#define DEFAULTS_WIFI_FLASHID				0
+#define DEFAULTS_WIFI_FLASHSIZE				0
+#define DEFAULTS_WIFI_FLASHSPEED			0
+
+// default wifi credentials
+#define DEFAULTS_WIFI_CRED_SSID				(const char*)"TARA"
+#define DEFAULTS_WIFI_CRED_PASSWORD			(const char*)"TaraNet147"
+
+// binary defaults
+#define DEFAULTS_BIN_VERSION_NAME			'V'
+#define DEFAULTS_BIN_VERSION_MAJOR			0
+#define DEFAULTS_BIN_VERSION_MINOR			0
+#define DEFAULTS_BIN_VERSION_PATCH			0
+#define DEFAULTS_BIN_SIZE					0
+#define DEFAULTS_BIN_CRC					0
+#define DEFAULTS_BIN_TIMESTAMP				0
+#define DEFAULTS_BIN_BUILD_ID				"DEFAULT"
+#define DEFAULTS_BIN_NAME					"DEFAULT"
+#endif

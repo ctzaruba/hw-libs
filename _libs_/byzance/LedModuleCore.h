@@ -11,7 +11,7 @@
 #include "mbed.h"
 
 #define		LED_MODULE_SIZE			32		// Maximalni delka binarni sekvence
-#define		LED_MODULE_SPEED		6		// Rycglost vykonavani led modulu (nuzsi cislo -> rychlejsi beh, min. 0)
+#define		LED_MODULE_SPEED		60		// Rycglost vykonavani led modulu (nuzsi cislo -> rychlejsi beh, min. 0)
 
 
 

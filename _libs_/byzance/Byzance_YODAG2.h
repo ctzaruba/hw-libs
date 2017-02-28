@@ -21,7 +21,7 @@
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
-#include "struct_yoda_config.h"
+#include "struct_config_yoda.h"
 #include "struct_wifi_module.h"
 #include "struct_binary.h"
 
@@ -158,6 +158,8 @@ class Byzance {
     static uint32_t get_free_stack(void);
     static uint32_t get_used_stack(void);
     static uint32_t get_max_stack(void);
+    static Thread::State get_state(void);
+    static osPriority get_priority(void);
 
     static void attach_connection_change(void (*function)(bool));
     template<typename T>
@@ -185,7 +187,7 @@ protected:
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_new_device_found(char * pcFullID);
 
-    static void _client_buffer_overflow(uint32_t code);
+    static void _client_msg_thrown(uint32_t code);
     static void _client_connection_change(bool connected);
 
     static bool _connection_state;

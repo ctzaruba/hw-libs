@@ -440,7 +440,7 @@ class Sender{
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		void attach_byzance_callback_connected(void (*function)(int16_t));
-		void attach_byzance_callback_binary_transfered(void (*function)(uint8_t, uint32_t));
+		void attach_byzance_callback_binary_transfered(void (*function)(uint8_t));
 #endif
 
 		void attach_int_mem(IntMem * int_mem);
@@ -454,7 +454,7 @@ class Sender{
 		void sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN_TYPE bin_type);
 #else
 		void sender_callback_connection_change(int16_t param);
-		void sender_callback_binary_transfered(uint8_t value, uint32_t size);
+		void sender_callback_binary_transfered(uint8_t value);
 #endif
 
 		uint8_t send_beacon(uint8_t index = 0);
@@ -465,6 +465,8 @@ class Sender{
 		static uint32_t get_free_stack(void);
 		static uint32_t get_used_stack(void);
 		static uint32_t get_max_stack(void);
+		static Thread::State get_thread_state(void);
+		static osPriority get_priority(void);
 
 		static Thread                       		* _thread_sender;
 		osThreadId 							 		_thread_sender_id;
@@ -490,7 +492,7 @@ class Sender{
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		Callback<void(int16_t)> 					_byzance_callback_connection_change;
-		Callback<void(uint8_t, uint32_t)> 			_byzance_callback_binary_transfered;
+		Callback<void(uint8_t)> 					_byzance_callback_binary_transfered;
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 		SerialProtocol								* _base_rs485;
