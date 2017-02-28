@@ -35,6 +35,7 @@
 
 #define PLUS_SEND_FAILED_USER				((uint32_t)4)		// Kolikrat se zopakuje pokus o odeslani user dat Base vrstvou
 
+#define PLUS_SEND_BIN_WAIT					((uint32_t)30)		// Doba, po kterou Plus vrstva ceka nez vysle dalsi balik binarky - ucel: aby i ostatni Device meli po cas prenosu binarky sanci neco poslat.
 
 //#define PROT_PLUS_PCKT_HEAD_LEN				((uint8_t)4)		// Plus vrstva ma sva provozni data, pridava taky nejaky overhead.
 #define PROT_PLUS_PCKT_DATA_LEN				(BASE_TRANSACTION_MAX_DATA_LEN - sizeof(PlusHeadStructTypeDef))	// Max. delka dat, co je schopna odejit pres Plus vrstvu.
@@ -733,6 +734,8 @@ public:
 		plus_all.transaction_user.item.head.item.bLen = data_len + sizeof(PlusHeadStructTypeDef);
 		plus_all.transaction_user.item.head.item.bCRC = 0;	// todo doplnit crc
 
+		plus_all.user_tx_failed_cntr = 0;
+
 		// Predam pointer na CISTA + PLUS HLAVICKU ke zpracovani.
 		return plus_scheduler_add(plus_all.transaction_user.all, data_len + sizeof(PlusHeadStructTypeDef), PLUS_TYPE_USER, usShortID, true, true);
 	}
@@ -1073,9 +1076,15 @@ public:
 		// Vyberu ze vsech nabufferovanych pozadavku ten s nejvyssi prioritou.
 		plus_all.config_pointer = plus_config_select_transaction();
 
+
 		// Hodnot NULL znaci, ze neni co posilat. Jinak preskakuji podminku a jdu dal.
 		if (plus_all.config_pointer == NULL){
 			return -1;
+		}
+
+		// Kdyz je to binarka, zaradim cekani a poskytnu ostatnim na sbernici prostor pro komunikaci.
+		if(plus_all.config_pointer->type == PLUS_TYPE_BIN){
+			Thread::wait(PLUS_SEND_BIN_WAIT);
 		}
 
 		// Print stavu celeho bufferu
@@ -1379,7 +1388,7 @@ public:
 
 
 	void plus_user_callback_tx_failed(const PureTxDataStructTypeDef * tx_data){
-		PROT_PLUS_TRACE("[PLUS][%s] Tx failed - user\n", print_itf());
+		PROT_PLUS_TRACE("[PLUS][%s] Tx failed - user (%d/%d)\n", print_itf(), plus_all.user_tx_failed_cntr, PLUS_SEND_FAILED_USER);
 		// Pri prenosu USER dat (tj. MQTT zprava) doslo k chybe a cela zprava se nedorucila.
 		// Po nevydarenem odeslani to zkusim jeste znovu a az pak to hlasim nahoru jako chybu.
 		if(plus_all.user_tx_failed_cntr < PLUS_SEND_FAILED_USER){
