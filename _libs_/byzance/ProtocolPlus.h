@@ -1152,7 +1152,7 @@ public:
 		// Zpracovavam jen validni typy dat.
 		if((type != PLUS_TYPE_USER) && (type != PLUS_TYPE_BIN) && (type != PLUS_TYPE_ENUM) && (type != PLUS_TYPE_PING) && (type != PLUS_TYPE_BEACON)){
 			PROT_PLUS_ERROR("[PLUS][%s] plus_config_copy - invalid input (%d)\n", print_itf(), (int) type);
-			return false;
+			return true;
 		}
 
 		// Podivam se, jestli je dany typ uz aktualne zaplneny.
