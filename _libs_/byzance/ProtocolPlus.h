@@ -42,7 +42,7 @@
 
 #define PROT_PLUS_BIN_BLOCK_LEN 			((uint32_t) 450)	// Datova velikost balicku binarky odesilane v ramci jedne transakce. Nesmi prekrocit PROT_PLUS_PCKT_DATA_LEN (
 #define PROT_PLUS_BIN_SUB_HEAD_LEN 			((uint32_t) 10)		// Subhlavicka binarky ma 8B, ale dalsi 2 jsou, aby cislo 450 bylo delitelne 4 beze zbytku.
-#define PROT_PLUS_BIN_REPEAT				((uint32_t) 5)		// Kolirkat se Plus vrstva pokusu zopakovat cely proces vyslani transakce.
+#define PROT_PLUS_BIN_REPEAT				((uint32_t) 4)		// Kolirkat se Plus vrstva pokusu zopakovat cely proces vyslani transakce.
 
 
 #define RADIO_NRF_ADDRESS_SERVICE			((uint32_t)0xCC01DD23)					// Vychozi adresa pro vysilani na bezdratu.
@@ -2373,15 +2373,18 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			plus_bin.y.block_size = PROT_PLUS_BIN_BLOCK_LEN;
 		}
 
-		if(plus_bin.state == BIN_STATE_PROGRESS){
+
+
+		if((plus_bin.state == BIN_STATE_PROGRESS) || (plus_bin.state == BIN_STATE_LAST)){
 			// Kontrola vyprseni timeoutu (zaseknuti prenosu) na strane Yoda.
-			if(timeout_expired(plus_all.timer.read_ms(), plus_bin.timeout, 7000)){
+			if(timeout_expired(plus_all.timer.read_ms(), plus_bin.timeout, 5000)){
 				PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] timeout\n", print_itf());
-				//binary_transfer_tx_failed();	// Konec VYSILANI.
+				//binary_transfer_tx_failed();		// Konec VYSILANI.
 				plus_bin_callback_tx_failed();		// Neukoncim to cele ,ale zopakuju dalsi pokus.
 			}
+		}
 
-
+		if(plus_bin.state == BIN_STATE_PROGRESS){
 			// Odeslal jsem balicek binarky a cekam az mi BASE vrstva rekne, ze byl dorucen.
 			if(plus_bin.y.wait_for_base){
 				return;	// Prozatim cekam.
@@ -2395,41 +2398,22 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 			uint32_t bin_offset = plus_bin.y.block_size * plus_bin.block_cntr;
 
-
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] offset=%d, cntr=%d\n", print_itf(), bin_offset, plus_bin.block_cntr);
 
 			// Nactu blok binarky z externi flashky
 			_ext_mem->read_data(EXTPART_BUFFER, bin_offset, plus_all.transaction_bin.item.data, plus_bin.y.block_size);
 
-
 			plus_all.transaction_bin.item.cntr = plus_bin.block_cntr;
 			plus_all.transaction_bin.item.len  = plus_bin.y.len;
 			plus_all.transaction_bin.item.type = plus_bin.y.type;
-			// Naplnim hlavicku bin struktury
-			/*((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.cntr = plus_bin.block_cntr;
-			((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.len = plus_bin.y.len;
-			((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.type = plus_bin.y.type;*/
-
-			//PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] XXX: cntr=%d, len=%d\n", print_itf(), ((BinTransactionStructTypeDef *)plus_all.transaction_user.item.data)->item.cntr, ((BinTransactionStructTypeDef *)plus_all.transaction_common.item.data)->item.len);
-
 
 			// Vyplnim HLAVICKU PLUS vrstvy.
 			plus_all.transaction_bin.item.head.item.bType = PLUS_TYPE_BIN;
 			plus_all.transaction_bin.item.head.item.bLen = sizeof(BinTransactionStructTypeDef);	// Delka = cista data + overhead plus vrstvy
 			plus_all.transaction_bin.item.head.item.bCRC = 0x11;	// todo doplnit crc
 
-
 			// Naplnim transfer strukturu
-		/*	plus_all.transaction.item.bType = PLUS_TYPE_BIN;
-			plus_all.transaction_common.item.bLen = sizeof(BinTransactionStructTypeDef) + PROT_PLUS_PCKT_HEAD_LEN;	// Delka = cista data + overhead plus vrstvy.
-			plus_all.transaction.item.bCRC = calc_crc(&plus_all.transaction_common.all[1], plus_all.transaction_common.item.bLen);	// Dopocitam CRC a uloz*/
-
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] YYY: item.len=%d, head.item.bLen=%d\n", print_itf(), plus_all.transaction_bin.item.len, plus_all.transaction_bin.item.head.item.bLen);
-
-
-			//plus_all.transaction_bin.item.len = sizeof(BinTransactionStructTypeDef);	// Delka = cista data + overhead plus vrstvy
-
-
 
 			// Odeslu to ven z Yody
 			if(plus_scheduler_add(plus_all.transaction_bin.all, plus_all.transaction_bin.item.head.item.bLen, PLUS_TYPE_BIN, plus_bin.y.send_short_id, true, true) < 0){
@@ -2447,7 +2431,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 #if  defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		// Kontrola vyprseni timeoutu (zaseknuti prenosu) na strane Device.
-		if((plus_bin.state == BIN_STATE_PROGRESS) && (timeout_expired(plus_all.timer.read_ms(), plus_bin.timeout, 15000)) ){
+		if((plus_bin.state == BIN_STATE_PROGRESS) && (timeout_expired(plus_all.timer.read_ms(), plus_bin.timeout, 5000)) ){
 			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] timeout\n", print_itf());
 			binary_transfer_rx_failed();		// Konec PRIJMU.
 		}
@@ -2574,17 +2558,13 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP, (plus_bin.d.page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, plus_bin.d.page_rewrite);
 
-			//Thread::wait(250);
-			//PROT_PLUS_BIN_DEBUG("vynecham prepis do flashky\n");
 			char pom = _int_mem->write_data(INTPART_BACKUP, (plus_bin.d.page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *) plus_bin.d.buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
-			//Thread::wait(250);
+			uint32_t bin_type = (uint32_t) bin_struct->item.type;
+			uint32_t bin_len = (uint32_t) bin_struct->item.len;
 
-			uint32_t prvni = (uint32_t) bin_struct->item.type;
-			uint32_t druhy = (uint32_t) bin_struct->item.len;
-
-			PROT_PLUS_BIN_DEBUG("parametry _sender_callback_bin_transfered pred volanim: %d, %d\n", prvni, druhy);
+			PROT_PLUS_BIN_DEBUG("parametry _sender_callback_bin_transfered pred volanim: %d, %d\n", bin_type, bin_len);
 
 			/*
 			 * ULOZI INFORMACE O CERSTVE PRIJATE BINARCE
@@ -2598,19 +2578,19 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 		    defaults_struct_bin(&bin_backup);
 
 		    // save size to struct
-		    bin_backup.size = druhy;
+		    bin_backup.size = bin_len;
 		    /*
 		     * TODO: REST OF PARAMETERS!!!
 		     */
 		    pom = 0;
-		    pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
+		    //pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
 		    if(pom != INTMEM_OK){
 		    	PROT_PLUS_TRACE("[PLUS][%s] ukladani binarky se posralo\n", print_itf());
 		        return;
 		    }
 
 			if(_sender_callback_bin_transfered){
-				_sender_callback_bin_transfered.call(prvni);
+				_sender_callback_bin_transfered.call(bin_type);
 			}
 			plus_bin.state = BIN_STATE_NONE;
 			plus_all.state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
@@ -2630,7 +2610,8 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 #if defined(TARGET_BYZANCE_YODAG2)
 		PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] bin trasaction failed (%d/%d)\n", print_itf(), plus_bin.y.block_err_cntr, PROT_PLUS_BIN_REPEAT);
 		plus_bin.y.wait_for_base = false;
-		plus_bin.y.block_err_cntr++;			// Inkrementuju si pocitadlo chyb.
+		plus_bin.y.block_err_cntr++;					// Inkrementuju si pocitadlo chyb.
+		plus_bin.timeout = plus_all. timer.read_ms();	// Aktualizuju si timeout.
 #endif
 	}
 
