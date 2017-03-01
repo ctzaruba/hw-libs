@@ -1,78 +1,152 @@
-//!
-//! @file an520_I2C.c,v
-//!
-//! Copyright (c) 2009 MEAS Switzerland
-//!
-//!
-//!
-//! @brief This C code is for starter reference only. It is written for the
-//! MEAS Switzerland MS56xx pressure sensor modules and Atmel Atmega644p
-//! microcontroller.
-//!
-//! @version 1.0 $Id: an520_I2C.c,v 1.0
-//!
-//! @todo
+/** MS5637 driver
+ *
+ *
+ * 2017
+ */
 
 #include "mbed.h"
 #include "ms5637.h"
 
-double P;                       // compensated pressure value (mB)
-double T;                       // compensated temperature value (degC)
-double A;                       // altitude (ft)
-double S;                       // sea level barometer (mB)
+
+float temperature;				// measured temperature
+float pressure;					// measured pressure
+
+uint32_t prom[7];  				// PROM calibration coefficients, prom[0] contains CRC-4 code
+char cmd;						// current command
 
 
-uint16_t prom[7];  				// koeficienty z PROM, coefs[0] obsahuje CRC-4 dat z PROM
-char cmd;						// aktualni prikaz
-
-//DEBUG
-uint16_t *ms5637::getCoefs(void){
-	return prom;
-}
-
-
-uint32_t ms5637::getADC(char mode){
-
-	return read_adc(mode);
-
-}
-// DEBUG konec
-
-
-
-//--------------------------------------------------------------------------------------------------------------------------------------//
-// Constructor and destructor
-
+/** Constructor
+ *
+ *
+ */
 ms5637::ms5637(PinName sda, PinName scl)  : _i2c(sda, scl) {
         _i2c.frequency(400000);
 
 }
 
 
-
-//********************************************************
-//! @brief send reset sequence and load coefficients
-//!		   from PROM
-//! @return none
-//********************************************************
+/** Initializes MS5637 sensor and reads PROM data
+ *
+ *  @return none
+ */
 void ms5637::init(void) {
 
 	char cmd = MS5637_CMD_RESET;
 
+	// send RESET command
 	_i2c.write(MS5637_ADDR_W, &cmd, 1);
 	//pc.printf("MS5637 reset, %d\n\r");
 	wait_ms(10);
-	load_prom();
+	// load PROM coefficents
+	loadPROM();
+}
+
+
+/** Reads MS5637 temperature
+ *
+ *  @param ADC TODO+++++++++++++++++++++++++++
+ *  @return measured and calculated temperature in deg. C
+ */
+float ms5637::getTemperature(void){
+
+	temperature = 0;
+
+	// reads ADC
+	uint32_t D2 = readADC(MS5637_CMD_ADC_D2);
+	// calculates dT
+	int64_t dT = D2 - ((int64_t) prom[5] << 8);
+	// calculates temperature
+	temperature = float((2000 + dT * (float)prom[6] / 8388608) / 100);
+
+	// second order compensation
+	float temperature2 = 0;
+	if (temperature < 20) {
+		temperature2 = (3*dT*dT)/8589934592;
+	} else {
+		temperature2 = (5 * dT * dT) / 274877906944;
+	}
+	temperature = temperature - temperature2;
+
+	return temperature;
+
+}
+
+
+/** Reads MS5637 barometric pressure
+ *
+ *  @param ADC TODO+++++++++++++++++++++++++++
+ *  @return measured, calculated and compensated barometric pressure in mbars
+ */
+float ms5637::getPressure(void){
+
+	pressure = 0;
+
+	// reads ADC temp and pressure
+	uint32_t D1 = readADC(MS5637_CMD_ADC_D1);
+	uint32_t D2 = readADC(MS5637_CMD_ADC_D2);
+	// calculates dT
+	int64_t dT = D2 - ((int64_t)prom[5] << 8);
+
+	// calculates temperature in deg. C
+	temperature = (2000 + dT *((float)prom[6]/8388608))/100;
+
+	// calculates parameters
+	int64_t p_off = (int64_t)((int64_t)prom[2]*131072) + (int64_t)((int64_t)(prom[4]*dT)/64);
+	int64_t p_sens = (int64_t)((int64_t)prom[1]*65536) + (int64_t)(((int64_t)prom[3]*dT)/128);
+
+	pressure = ((((((float)D1) * p_sens) / 2097152) - p_off) / 32768) / 100;
+
+	/*
+	// second order compensation
+	float temperature2 = 0;
+	if (temperature < 20) {
+		temperature2 = (3 * dT * dT) / 8589934592;
+	} else {
+		temperature2 = (5 * dT * dT) / 274877906944;
+	}
+	temperature = temperature - temperature2;
+    */
+
+
+	return pressure;
+
+}
+
+
+//DEBUG
+uint32_t ms5637::getCislo(void) {
+
+	uint32_t D1 = 0;
+	char adc_buf[3];
+	adc_buf[0] = 0;
+	adc_buf[1] = 0;
+	adc_buf[2] = 0;
+
+	cmd = 0x4A;
+	_i2c.write(MS5637_ADDR_W, &cmd, 1);
+	wait_ms(1000);
+
+	cmd = 0x00;
+	_i2c.write(MS5637_ADDR_W, &cmd, 1);
+	wait_ms(2);
+	_i2c.read(MS5637_ADDR_R, adc_buf, 3);
+
+	D1 = (adc_buf[0] << 16) + (adc_buf[1] << 8) + (adc_buf[2]);
+
+	return D1;
+
 }
 
 
 
-//********************************************************
-//! @brief Read calibration coefficients and CRC-4
-//!
-//! @return none
-//********************************************************
-void ms5637::load_prom(void) {
+
+
+
+/** Reads calibration coefficients and CRC-4
+ *
+ *  @return none
+ */
+void ms5637::loadPROM(void) {
 
 	cmd = MS5637_CMD_PROM_RD;
 	char read_buf[2];
@@ -82,29 +156,18 @@ void ms5637::load_prom(void) {
 		_i2c.write(MS5637_ADDR_W, &address, 1);
 		_i2c.read(MS5637_ADDR_R, read_buf, 2);
 
-		// DEBUG
-		//pc.printf("reading from address 0x%x .. \n\r", address);
-		//pc.printf("read0 je %d, read1 je %d\n\r", read[0], read[1]);
-
 		prom[i] = 256 * read_buf[0] + read_buf[1];
 
 	}
-
-	/* DEBUG
-	 for (int i = 0; i < 7; i++) {
-	 pc.printf("Koeficient %d je %d\n\r", i, coefs[i]);
-	 }
-	 */
 }
 
 
-
-//********************************************************
-//! @brief performs ADC conversion
-//!
-//! @return 24bit result
-//********************************************************
-uint32_t ms5637::read_adc(char mode) {
+/** Performs ADC conversion
+ *
+ *  @param mode
+ *  @return 24bit result
+ */
+uint32_t ms5637::readADC(char mode) {
 
 	cmd = MS5637_CMD_ADC_CONV;
 	char adc_buf[3];
@@ -140,13 +203,11 @@ uint32_t ms5637::read_adc(char mode) {
 }
 
 
-
-//********************************************************
-//! @brief calculate the CRC code
-//!
-//! @return crc code
-//********************************************************
-/*
+/** Calculates CRC-4
+ *
+ *
+ *  @return CRC-4 code
+ */
 unsigned char ms5637::crc4(unsigned int n_prom[]) {
     unsigned int n_rem;
     unsigned int crc_read;
@@ -172,7 +233,8 @@ unsigned char ms5637::crc4(unsigned int n_prom[]) {
     n_prom[7]=crc_read;
     return (n_rem ^ 0x0);
 }
-*/
+
+
 /*
 The CRC code is calculated and written in factory with the LSB byte in the prom n_prom[7] set to 0x00 (see
 Coefficient table below). It is thus important to clear those bytes from the calculation buffer before proceeding
@@ -243,57 +305,7 @@ void ms5637::calcPT() {
     //P = ((((int64_t)D1 * SENS ) >> 21) - OFF) / (double) (1 << 15) / 100.0;
     P=(D1*SENS/2097152-OFF)/3276800;
 }
-
-//********************************************************
-//! @brief calculate temperature
-//!
-//! @return double temperature degC
-//********************************************************  
-
-double ms5637::calcTemp() {
-    calcPT();
-    return(T);
-} 
-
-
-
-
-//********************************************************
-//! @brief get altitude from known sea level barometer, 
-//! @      no pre-pressure calculation
-//!
-//! @enter float sea level barometer
-//! @return float altitude in feet
-//********************************************************  
-
-float ms5637::getAltitudeFT(float sea_pressure) {
-    A = (1 - (pow((P / (double)sea_pressure), 0.190284))) * 145366.45;
-    return((float)A);
-} 
-
-//********************************************************
-//! @brief get sea level pressure from known altitude(ft), 
-//! @      no pre-pressure calculation
-//!
-//! @enter float known altitude in feet
-//! @return float seal level barometer in mb
-//********************************************************  
-
-float ms5637::getSeaLevelBaroFT(float known_alt) {
-    S = pow(pow((P * INHG), 0.190284) + 0.00001313 * known_alt , 5.2553026) * MB;
-    return((float)S);
-} 
-
-//********************************************************
-//! @brief get sea level pressure from known altitude(m), 
-//! @      no pre-pressure calculation
-//!
-//! @enter float known altitude in meters
-//! @return float seal level barometer in mb
-//********************************************************  
-
-float ms5637::getSeaLevelBaroM(float known_alt) {
-    S = pow(pow((P * INHG), 0.190284) + 0.00001313 * known_alt * FTMETERS , 5.2553026) * MB;
-    return((float)S);
-} 
 */
+
+
+
