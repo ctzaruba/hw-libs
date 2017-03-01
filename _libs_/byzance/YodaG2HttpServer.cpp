@@ -610,7 +610,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out += _buffer;
 
 			html_out +="<li>state=";
-			get_name_state(Sender::get_state(), _buffer);
+			get_name_state(Sender::get_thread_state(), _buffer);
 			html_out+=_buffer;
 			html_out+="</li>";
 
