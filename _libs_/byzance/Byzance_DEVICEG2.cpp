@@ -166,7 +166,7 @@ void Byzance::_thread_byzance_function() {
 
 		Byzance::_wd->service();	// Feed the dog.
 		LedModule::run();			// Obsluha LED modulu.
-		Thread::wait(10);			// Volba ovlivni rychlost LedModulu.
+		Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
 	}
 
 }
