@@ -58,8 +58,8 @@ bool		 ESP8266::_mqtt_hostname_valid; // jestli je skutecne toto hostname nastav
 uint32_t	 ESP8266::_mqtt_port; // port co mam nastavit do ESP
 bool		 ESP8266::_mqtt_port_valid; // jestli je skutecne tento port nastaven
 
-char		*ESP8266::_http_ip;
-bool		 ESP8266::_http_ip_valid;
+char		*ESP8266::_ip;
+bool		 ESP8266::_ip_valid;
 
 uint32_t	 ESP8266::_http_port;
 bool		 ESP8266::_http_port_valid;
@@ -130,9 +130,14 @@ void ESP8266::wifi_received_char() {
  */
 int ESP8266::init(char* full_id, int baud){
 
+	pinGP0 = 1;
+
 	WIFI_INFO("esp: starting with baud = %d\n", baud);
 
 	_fullid = full_id;
+
+	_ip = new char[32];
+	sprintf(_ip, "0.0.0.0");
 
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
@@ -165,11 +170,6 @@ int ESP8266::init(char* full_id, int baud){
 	_mqtt_enabled	= 0;
 	_mqtt_connected	= 0;
 	_http_running	= 0;
-
-
-	// todo: vyrobit nejaky #define na velikosti
-	//_mac_address	= new char[32];
-	//_firmware		= new char[16];
 
 	_msg_counter = 0;
 
@@ -222,6 +222,32 @@ int ESP8266::connect(int timeout){
 	}
 
 	WIFI_DEBUG("esp: connect: ESP is running, timeout = %d\n", t_connect.read_ms());
+
+	/*
+	 * Determine ESP IP address
+	 */
+	request_sent = 0;
+	sprintf(cmd_buffer, "ESP/IP");
+	while(!_ip_valid){
+
+		// na začátku a každých 200 ms pošle request
+		if((!request_sent)||(t_request.read_ms()>200)){
+			WIFI_DEBUG("esp: connect: getting IP ADDRESS, timeout = %d\n", t_connect.read_ms());
+			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+			WIFI_DEBUG("esp: connect: zapsal jsem data\n");
+			t_request.reset();
+			request_sent = 1;
+		}
+
+		if(t_connect.read_ms()>timeout){
+			WIFI_WARNING("esp: connect: vyprsel cas na zjisteni IP adresy\n");
+			return -2;
+		}
+
+		Thread::wait(1);
+	}
+
+	WIFI_DEBUG("esp: connect: IP = %s, timeout = %d\n", _ip, t_connect.read_ms());
 
 	/*
 	 * Determine ESP MAC address
@@ -593,6 +619,10 @@ bool ESP8266::get_module_info(struct_wifi_module *module){
 	return 0;
 }
 
+const char* ESP8266::get_ip_address(){
+	return _ip;
+}
+
 /*
  * TODO: dokumentace
  */
@@ -737,6 +767,12 @@ void ESP8266::thread_logic() {
 						_mqtt_hostname_valid = 0;
 						_mqtt_port_valid = 0;
 						_http_port_valid = 0;
+
+					} else if(_wifi_incomming->at(i).data.substr(0,7).compare("ESP/IP:") == 0){
+
+						WIFI_DEBUG("esp: prijato: IP adresa = %s\n", _wifi_incomming->at(i).data.substr(7).c_str());
+						strcpy(_ip, _wifi_incomming->at(i).data.substr(7).c_str());
+						_ip_valid = 1;
 
 					} else if(_wifi_incomming->at(i).data.substr(0,13).compare("ESP/FIRMWARE:") == 0){
 

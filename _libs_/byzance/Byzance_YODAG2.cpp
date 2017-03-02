@@ -306,6 +306,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_current, sizeof(struct_wifi_module));
 		}
 
+		BYZANCE_LOG("byzance: wifi ip = %s\n", _wifi->get_ip_address());
+
 		// pointery na ethernet se predaji poddruzenym sluzbam
 		// sluzby se v dalsim kroku nastartuji
 		ByzanceClient::init_wifi(Byzance::_wifi);

@@ -105,6 +105,8 @@ public:
 	 */
 	static bool get_module_info(struct_wifi_module *module);
 
+	static const char* get_ip_address();
+
 	/*
 	 * Start/stop komunikačních vláken
 	 */
@@ -201,8 +203,8 @@ protected:
 	/*
 	 * pridelena IP adresa HTTP servereu
 	 */
-	static char *_http_ip;
-	static bool  _http_ip_valid;
+	static char *_ip;
+	static bool  _ip_valid;
 
 	/*
 	 * HTTP port
