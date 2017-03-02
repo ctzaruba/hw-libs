@@ -579,59 +579,18 @@ int ESP8266::start_http(int port, int timeout){
 	return 0;
 }
 
-int ESP8266::get_mac(char* mac){
-	if(_module_flags.mac){
-		strcpy(mac, _module.mac);
-		return 0;
-	}
+bool ESP8266::get_module_info(struct_wifi_module *module){
 
-	return -1;
-}
+	// check if all fields are valid
+	if(!_module_flags.firmware) return 1;
+	if(!_module_flags.mac) return 1;
+	if(!_module_flags.espid) return 1;
+	if(!_module_flags.flashid) return 1;
+	if(!_module_flags.flashsize) return 1;
+	if(!_module_flags.flashspeed) return 1;
 
-int ESP8266::get_firmware(char* firmware){
-	if(_module_flags.firmware){
-		firmware[0] = _module.firmware_name;
-		firmware[1] = _module.firmware_major;
-		firmware[2] = _module.firmware_minor;
-		firmware[3] = _module.firmware_patch;
-		return 0;
-	}
-
-	return -1;
-}
-
-int ESP8266::get_espid(uint32_t* espid){
-	if(_module_flags.espid){
-		*espid = _module.espid;
-		return 0;
-	}
-
-	return -1;
-}
-
-int ESP8266::get_flashid(uint32_t* flashid){
-	if(_module_flags.flashid){
-		*flashid = _module.flashid;
-		return 0;
-	}
-
-	return -1;
-}
-
-int ESP8266::get_flashsize(uint32_t* flashsize){
-	if(_module_flags.flashsize){
-		*flashsize = _module.flashsize;
-	}
-
-	return -1;
-}
-
-int ESP8266::get_flashspeed(uint32_t* flashspeed){
-	if(_module_flags.flashspeed){
-		*flashspeed = _module.flashspeed;
-	}
-
-	return -1;
+	*module = _module;
+	return 0;
 }
 
 /*

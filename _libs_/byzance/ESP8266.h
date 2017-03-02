@@ -103,12 +103,7 @@ public:
 	/*
 	 * Informace o čipu
 	 */
-	static int get_mac(char* mac);
-	static int get_firmware(char* firmware);
-	static int get_espid(uint32_t* espid);
-	static int get_flashid(uint32_t* flashid);
-	static int get_flashsize(uint32_t* flashsize);
-	static int get_flashspeed(uint32_t* flashspeed);
+	static bool get_module_info(struct_wifi_module *module);
 
 	/*
 	 * Start/stop komunikačních vláken

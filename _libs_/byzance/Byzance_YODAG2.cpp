@@ -285,40 +285,26 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 		Byzance::_wd->service();		// Feed the dog.
 
-		char buffer[32];
-		uint32_t tmp32 = 0;
+		struct_wifi_module module_saved;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_saved, sizeof(struct_wifi_module));
 
-		struct_wifi_module tmp_wifi;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_wifi, sizeof(struct_wifi_module));
+		struct_wifi_module module_current;
+		struct_clean(&module_current, sizeof(struct_wifi_module));
+		ESP8266::get_module_info(&module_current);
 
-		_wifi->get_mac(buffer);
-		BYZANCE_DEBUG("byzance: wifi mac address = %s, updated in extmem\n", buffer);
-		strcpy(tmp_wifi.mac, buffer);
+		rc = struct_compare(&module_saved, &module_current, sizeof(struct_wifi_module));
+		if(rc){
+			BYZANCE_WARNING("byzance: wifi module has changed\n");
 
-		_wifi->get_firmware(buffer);
-		BYZANCE_DEBUG("byzance: wifi firmware = %c %02X.%02X.%02X, updated in extmem\n", buffer[0], buffer[1], buffer[2], buffer[3]);
-		tmp_wifi.firmware_name	= buffer[0];
-		tmp_wifi.firmware_major	= buffer[1];
-		tmp_wifi.firmware_minor	= buffer[2];
-		tmp_wifi.firmware_patch	= buffer[3];
+			BYZANCE_DEBUG("byzance: wifi mac address = %s\n", module_current.mac);
+			BYZANCE_DEBUG("byzance: wifi firmware = %c%02X.%02X.%02X\n", module_current.firmware_name, module_current.firmware_major, module_current.firmware_minor, module_current.firmware_patch);
+			BYZANCE_DEBUG("byzance: wifi ESPID = 0x%08X\n", module_current.espid);
+			BYZANCE_DEBUG("byzance: wifi FLASHID = 0x%08X\n", module_current.flashid);
+			BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d B\n", module_current.flashsize);
+			BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d Hz\n", module_current.flashspeed);
 
-		_wifi->get_espid(&tmp32);
-		BYZANCE_DEBUG("byzance: wifi ESPID = 0x%08X, updated in extmem\n", tmp32);
-		tmp_wifi.espid = tmp32;
-
-		_wifi->get_flashid(&tmp32);
-		BYZANCE_DEBUG("byzance: wifi FLASHID = 0x%08X, updated in extmem\n", tmp32);
-		tmp_wifi.flashid = tmp32;
-
-		_wifi->get_flashsize(&tmp32);
-		BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d B, updated in extmem\n", tmp32);
-		tmp_wifi.flashsize = tmp32;
-
-		_wifi->get_flashspeed(&tmp32);
-		BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d Hz, updated in extmem\n", tmp32);
-		tmp_wifi.flashspeed = tmp32;
-
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_wifi, sizeof(struct_wifi_module));
+			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_current, sizeof(struct_wifi_module));
+		}
 
 		// pointery na ethernet se predaji poddruzenym sluzbam
 		// sluzby se v dalsim kroku nastartuji
@@ -404,8 +390,7 @@ void Byzance::_thread_byzance_function() {
 				// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
 				BYZANCE_TRACE("byzance: pred workerem\n");
 				BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
-				//Thread::wait(2);
-				//ByzanceWorker::process(&msg_in);
+
 				worker->process(&msg);
 				BYZANCE_TRACE("byzance: po workeru\n");
 			}

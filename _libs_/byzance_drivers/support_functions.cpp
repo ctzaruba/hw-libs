@@ -233,6 +233,7 @@ void convert_protocol_to_mqtt(char * result_topic_name, uint16_t * result_topic_
 	*result_payload_len =  *result_payload_len > MQTT_MAX_PAYLOAD_SIZE ? MQTT_MAX_PAYLOAD_SIZE : *result_payload_len;	// Delku si overim na max. velikost.
 }
 
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 void get_name_state(Thread::State state, char* name){
 	switch (state){
 	case Thread::Inactive:
@@ -299,3 +300,4 @@ void get_name_priority(osPriority priority, char* name){
 		break;
 	}
 }
+#endif

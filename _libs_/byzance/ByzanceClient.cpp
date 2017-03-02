@@ -167,7 +167,7 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 
 			rc = buffer->size(&buffer_size);
 
-			Thread::wait(1);
+			//Thread::wait(1);
 
 		}
 
@@ -227,15 +227,6 @@ void ByzanceClient::thread_connection() {
 				_client_connected = true;
 
 				/*
-				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
-				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
-				 */
-				rc = ByzanceClient::_client->yield(30);
-				if(rc){
-					CLIENT_INFO("client: >>>>>>>>>  YIELD vratil rc = %d\n", rc);
-				}
-
-				/*
 				 * SEND DATA FROM YODA
 				 */
 				rc = ByzanceClient::send(_buffer_yoda_outcomming, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
@@ -257,6 +248,15 @@ void ByzanceClient::thread_connection() {
 					Thread::wait(500);
 				} else if (rc>0){
 					CLIENT_TRACE("client: sent %d messages from devices\n", rc);
+				}
+
+				/*
+				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
+				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
+				 */
+				rc = ByzanceClient::_client->yield(1000);
+				if(rc){
+					CLIENT_INFO("client: >>>>>>>>>  YIELD vratil rc = %d\n", rc);
 				}
 
 			} else {
@@ -329,9 +329,9 @@ void ByzanceClient::thread_connection() {
 				CLIENT_INFO("client: socket connected to %s:%d\n", ByzanceClient::_connection.hostname, ByzanceClient::_connection.port);
 			}
     	}
-    }
 
-    Thread::wait(1);
+        Thread::wait(1);
+    }
 }
 
 void ByzanceClient::destroy_client(){

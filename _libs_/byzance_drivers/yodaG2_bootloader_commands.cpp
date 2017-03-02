@@ -726,7 +726,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			// obsahuje rovnitko
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD)) == '='){
 
-				strcpy(tmp_credentials.pass, cmd.substr(strlen(BOOTLOADER_COMMAND_WIFI_SSID)+1).c_str());
+				strcpy(tmp_credentials.pass, cmd.substr(strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD)+1).c_str());
 				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 				pc.printf("%s\n", tmp_credentials.pass);
 
