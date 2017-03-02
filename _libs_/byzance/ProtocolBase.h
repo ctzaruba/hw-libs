@@ -1050,7 +1050,7 @@ class ProtocolBase {
 						if(timeout == false){
 							return;		// Vyskakuju z funkce.
 						}else{
-							PROT_BASE_WARNING("[BASE][%s][TX] Zopakuj vysilani pcktu %d/%d.\n", print_itf(), _transaction_struct->tx_data.pckt_repeat_cntr, TIMEOUT_ATTEMPT_CNT);
+							PROT_BASE_WARNING("[BASE][%s][TX] Zopakuj vysilani pcktu %d/%d (last ok #%d).\n", print_itf(), _transaction_struct->tx_data.pckt_repeat_cntr, TIMEOUT_ATTEMPT_CNT, _transaction_struct->tx_data.last_valid_pckt_num);
 
 							// Zvysim pocet opakovani a dole znovu vyslu.
 							_transaction_struct->tx_data.pckt_repeat_cntr++;
