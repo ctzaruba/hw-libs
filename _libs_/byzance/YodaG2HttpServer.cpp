@@ -1018,148 +1018,144 @@ void YodaG2HttpServer::thread_http() {
 
 
 
-
 				size = DevList::get_list_length();
-				if (size) {
-					sprintf(_buffer, "<h2>Device list in Yoda (%d/%d)</h2>", (int) size, (int) DevList::get_list_capacity());
+				sprintf(_buffer, "<h2>Device list in Yoda (%d/%d)</h2>", (int) size, (int) DevList::get_list_capacity());
+				html_out += _buffer;
+
+				sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">[##] Short / Full ID                   Interface             State              (State code)</div>");
+				html_out += _buffer;
+				for (int i = 0; i < size; i++) {
+					// Format radku
+					sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">");
 					html_out += _buffer;
 
-					sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">[##] Short / Full ID                   Interface             State              (State code)</div>");
+					// Index
+					sprintf(_buffer, "[%2d] ", i);
 					html_out += _buffer;
-					for (int i = 0; i < size; i++) {
-						// Format radku
-						sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">");
-						html_out += _buffer;
 
-						// Index
-						sprintf(_buffer, "[%2d] ", i);
-						html_out += _buffer;
-
-						// Short ID
-						if (DevList::get_short_id_at_index(&short_id, i) != DEVLIST_OK) {
-							SERVER_ERROR("server: devlist read error\n");
-						}
-						sprintf(_buffer, "0x%03X   ", short_id);
-						html_out += _buffer;
-
-						// Full ID
-						if (DevList::get_full_id_at_index(&full_id, i) != DEVLIST_OK) {
-							SERVER_ERROR("server: devlist read error\n");
-						}
-						sprintf(_buffer, "%s  ", full_id);
-						html_out += _buffer;
-
-
-						// Interface
-						if (DevList::get_itf_at_index(&itf, i) != DEVLIST_OK) {
-							SERVER_ERROR("server: devlist read error\n");
-						}
-						switch (itf) {
-							case ITF_UNKNOWN:
-								html_out += "<span style=\"color:#FF0000;\">unknown</span>  ";
-								break;
-							case ITF_NRF:
-								html_out += "<span style=\"color:#00D000;\">NRF905 </span>  ";
-								break;
-							case ITF_RS485:
-								html_out += "<span style=\"color:#0000FF;\">RS485  </span>  ";
-								break;
-							default:
-								html_out += "<span style=\"color:#FF0000;\">error  </span>  ";
-						}
-
-
-						// Saved
-						if(DevList::is_saved_at_index(&saved, i) != DEVLIST_OK) {
-							SERVER_ERROR("server: devlist read error\n");
-						}
-						html_out += "saved=";
-						if (saved) {
-							html_out += "<span style=\"color:#00D000;\">true  </span> ";
-						} else {
-							html_out += "<span style=\"color:#FF0000;\">false </span> ";
-						}
-
-
-						// State
-						if(DevList::get_state_at_index(&state, i) != DEVLIST_OK) {
-							SERVER_ERROR("server: devlist read error\n");
-						}
-						html_out += "state=";
-						switch (state) {
-							case DEV_STATE_UNKNOWN:
-								html_out += "<span style=\"color:#FF0000;\">unknown      </span>";
-								break;
-							case DEV_STATE_DISCONNECTED:
-								html_out += "<span style=\"color:#FF0000;\">disconnected </span>";
-								break;
-							case DEV_STATE_ADD:
-								html_out += "<span style=\"color:#0000FF;\">add          </span>";
-								break;
-							case DEV_STATE_ALIVE:
-								html_out += "<span style=\"color:#0000FF;\">alive        </span>";
-								break;
-							case DEV_STATE_ENUMERATED:
-								html_out += "<span style=\"color:#00D000;\">enumerated   </span>";
-								break;
-							case DEV_STATE_REMOVE:
-								html_out += "<span style=\"color:#0000FF;\">remove       </span>";
-								break;
-							case DEV_STATE_TIMEOUT:
-								html_out += "<span style=\"color:#FF0000;\">timeout      </span>";
-								break;
-							case DEV_STATE_DEAD:
-								html_out += "<span style=\"color:#FF0000;\">dead          </span>";
-								break;
-							case DEV_STATE_LOST:
-								html_out += "<span style=\"color:#FF0000;\">lost         </span>";
-								break;
-							default:
-								html_out += "<span style=\"color:#FF0000;\">error        </span>";
-						}
-
-						// State jeste ciselne.
-						sprintf(_buffer, "(0x%02X) ", state);
-						html_out += _buffer;
-
-						// Activity_cntr
-						unsigned char activity_cntr = 0;
-						DevList::get_activity_cntr_at_index(&activity_cntr, i);
-						sprintf(_buffer, " activity_cntr=%2d", activity_cntr);
-						html_out += _buffer;
-
-
-						// Timeout_cnt
-						if(DevList::get_timeout_cnt(&timeout_cnt, full_id) != DEVLIST_OK) {
-							SERVER_ERROR("server: devlist read error\n");
-						}
-						sprintf(_buffer, " timeout_cnt=%2d", timeout_cnt);
-						html_out += _buffer;
-
-						// Alias
-						if (DevList::get_alias(alias, full_id) == DEVLIST_OK) {
-							sprintf(_buffer, " alias=<i>%s</i>", alias);
-							html_out += _buffer;
-						} else {
-							SERVER_ERROR("server: devlist read error\n");
-						}
-
-						// Time
-						if(DevList::get_time_at_index(&time, i) != DEVLIST_OK) {
-							SERVER_ERROR("server: devlist read error\n");
-						}
-						// mbed time is int (not unsigned int) according to mbed specification
-						sprintf(_buffer, "  time=%d", (int) time);
-						html_out += _buffer;
-
-
-						// Format radku - konec
-						sprintf(_buffer, "</div>");
-						html_out += _buffer;
+					// Short ID
+					if (DevList::get_short_id_at_index(&short_id, i) != DEVLIST_OK) {
+						SERVER_ERROR("server: devlist read error\n");
 					}
-				} else {
-					html_out += "<h2>devlist is empty<h2>\n";
+					sprintf(_buffer, "0x%03X   ", short_id);
+					html_out += _buffer;
+
+					// Full ID
+					if (DevList::get_full_id_at_index(&full_id, i) != DEVLIST_OK) {
+						SERVER_ERROR("server: devlist read error\n");
+					}
+					sprintf(_buffer, "%s  ", full_id);
+					html_out += _buffer;
+
+
+					// Interface
+					if (DevList::get_itf_at_index(&itf, i) != DEVLIST_OK) {
+						SERVER_ERROR("server: devlist read error\n");
+					}
+					switch (itf) {
+						case ITF_UNKNOWN:
+							html_out += "<span style=\"color:#FF0000;\">unknown</span>  ";
+							break;
+						case ITF_NRF:
+							html_out += "<span style=\"color:#00D000;\">NRF905 </span>  ";
+							break;
+						case ITF_RS485:
+							html_out += "<span style=\"color:#0000FF;\">RS485  </span>  ";
+							break;
+						default:
+							html_out += "<span style=\"color:#FF0000;\">error  </span>  ";
+					}
+
+
+					// Saved
+					if(DevList::is_saved_at_index(&saved, i) != DEVLIST_OK) {
+						SERVER_ERROR("server: devlist read error\n");
+					}
+					html_out += "saved=";
+					if (saved) {
+						html_out += "<span style=\"color:#00D000;\">true  </span> ";
+					} else {
+						html_out += "<span style=\"color:#FF0000;\">false </span> ";
+					}
+
+
+					// State
+					if(DevList::get_state_at_index(&state, i) != DEVLIST_OK) {
+						SERVER_ERROR("server: devlist read error\n");
+					}
+					html_out += "state=";
+					switch (state) {
+						case DEV_STATE_UNKNOWN:
+							html_out += "<span style=\"color:#FF0000;\">unknown      </span>";
+							break;
+						case DEV_STATE_DISCONNECTED:
+							html_out += "<span style=\"color:#FF0000;\">disconnected </span>";
+							break;
+						case DEV_STATE_ADD:
+							html_out += "<span style=\"color:#0000FF;\">add          </span>";
+							break;
+						case DEV_STATE_ALIVE:
+							html_out += "<span style=\"color:#0000FF;\">alive        </span>";
+							break;
+						case DEV_STATE_ENUMERATED:
+							html_out += "<span style=\"color:#00D000;\">enumerated   </span>";
+							break;
+						case DEV_STATE_REMOVE:
+							html_out += "<span style=\"color:#0000FF;\">remove       </span>";
+							break;
+						case DEV_STATE_TIMEOUT:
+							html_out += "<span style=\"color:#FF0000;\">timeout      </span>";
+							break;
+						case DEV_STATE_DEAD:
+							html_out += "<span style=\"color:#FF0000;\">dead          </span>";
+							break;
+						case DEV_STATE_LOST:
+							html_out += "<span style=\"color:#FF0000;\">lost         </span>";
+							break;
+						default:
+							html_out += "<span style=\"color:#FF0000;\">error        </span>";
+					}
+
+					// State jeste ciselne.
+					sprintf(_buffer, "(0x%02X) ", state);
+					html_out += _buffer;
+
+					// Activity_cntr
+					unsigned char activity_cntr = 0;
+					DevList::get_activity_cntr_at_index(&activity_cntr, i);
+					sprintf(_buffer, " activity_cntr=%2d", activity_cntr);
+					html_out += _buffer;
+
+
+					// Timeout_cnt
+					if(DevList::get_timeout_cnt(&timeout_cnt, full_id) != DEVLIST_OK) {
+						SERVER_ERROR("server: devlist read error\n");
+					}
+					sprintf(_buffer, " timeout_cnt=%2d", timeout_cnt);
+					html_out += _buffer;
+
+					// Alias
+					if (DevList::get_alias(alias, full_id) == DEVLIST_OK) {
+						sprintf(_buffer, " alias=<i>%s</i>", alias);
+						html_out += _buffer;
+					} else {
+						SERVER_ERROR("server: devlist read error\n");
+					}
+
+					// Time
+					if(DevList::get_time_at_index(&time, i) != DEVLIST_OK) {
+						SERVER_ERROR("server: devlist read error\n");
+					}
+					// mbed time is int (not unsigned int) according to mbed specification
+					sprintf(_buffer, "  time=%d", (int) time);
+					html_out += _buffer;
+
+
+					// Format radku - konec
+					sprintf(_buffer, "</div>");
+					html_out += _buffer;
 				}
+
 
 				DevList::unlock();
 
@@ -1209,13 +1205,28 @@ void YodaG2HttpServer::thread_http() {
 				sprintf(_buffer, "<div>Yoda NRF address:    Rx=0x%08X,    Tx=0x%08X</div></br>", (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address(), (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
 				html_out += _buffer;
 
+
 				// Vypis device manager
-				sprintf(_buffer, "<div>Device manager: state=%d,   sub_state=%d,   sub_state_cntr=%d,   state_backup=%d</div>", (int) ByzanceCore::_sender->_dev_man.state, (int) ByzanceCore::_sender->_dev_man.sub_state, (int) ByzanceCore::_sender->_dev_man.sub_state_cntr, (int) ByzanceCore::_sender->_dev_man.state_backup);
+				switch(ByzanceCore::_sender->_dev_man.state){
+					case DEV_MAN_POWER_UP:
+						sprintf(alias, "<span style=\"color:#FFA500;\">POWER_UP</span>");	// oranzova FFA500
+						break;
+					case DEV_MAN_ACTIVE:
+						sprintf(alias, "<span style=\"color:#00D000;\">ACTIVE</span>");	// zelená 006400
+						break;
+					case DEV_MAN_DISABLE:
+						sprintf(alias, "<span style=\"color:#FF0000;\">DISABLE</span>");	// cervena FF0000
+						break;
+					default:
+						sprintf(alias, "<span style=\"color:#FF0000;\">ERROR</span>");	// cervena FF0000
+				}
+
+				sprintf(_buffer, "<div>Device manager: state=%s (%d),   sub_state=%d,   sub_state_cntr=%d,   state_backup=%d</div>", alias, (int) ByzanceCore::_sender->_dev_man.state, (int) ByzanceCore::_sender->_dev_man.sub_state, (int) ByzanceCore::_sender->_dev_man.sub_state_cntr, (int) ByzanceCore::_sender->_dev_man.state_backup);
 				html_out += _buffer;
 
 
 
-				printf(_buffer, "</div>");
+				sprintf(_buffer, "</div>");
 				html_out += _buffer;
 
 			} else {
