@@ -181,6 +181,12 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_WIFIPROGRAM					(const char*)"wifiprogram"
 
+/*
+ * WIFI ACCESS POINT
+ * switch ESP8266 to access point mode
+ */
+#define BOOTLOADER_COMMAND_WIFIAP						(const char*)"wifiap"
+
 /****************************************************************
  *
  * END OF COMMANDS

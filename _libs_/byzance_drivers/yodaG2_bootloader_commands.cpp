@@ -64,6 +64,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		// with parameter only
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WIFIBRIDGE, PERMISSION_WRITE);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WIFIPROGRAM, PERMISSION_WRITE);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WIFIAP, PERMISSION_WRITE);
 
 	/*
 	 * OVERVIEW OF SETTINGS
@@ -1106,6 +1107,29 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		} else {
 			pc.printf("error\n");
 		}
+
+	/*
+	 * WIFIAP
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WIFIAP), BOOTLOADER_COMMAND_WIFIAP) == 0){
+
+		pc.printf("%s", BOOTLOADER_COMMAND_WIFIAP);
+
+		//Serial wifi(WIFI_TX, WIFI_RX);
+		DigitalOut pinRst(WIFI_RST);
+		DigitalOut pinGP0(WIFI_GPIO0);
+
+		// reset == 1 -> enable wifi
+		pinRst = 1;
+
+		// wait to boot
+		wait_ms(3000);
+
+		// GPIO0 pulse -> AP mode
+		pinGP0 = 0;
+		wait_ms(1500);
+		pinGP0 = 1;
+
 
 	/*
 	 * UNSUPPORTED COMMAND
