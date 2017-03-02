@@ -1295,10 +1295,10 @@ public:
 				plus_bin_callback_rx_finished((BinTransactionStructTypeDef *)loc->all);
 				break;
 			case PLUS_TYPE_BEACON:
-				plus_beacon_callback_rx_finished((ServiceTransactionStructTypeDef *)loc->item.data);
+				plus_beacon_callback_rx_finished((ServiceTransactionStructTypeDef *)loc->all);
 				break;
 			case PLUS_TYPE_PING:
-				plus_ping_callback_rx_finished((ServiceTransactionStructTypeDef *)loc->item.data);
+				plus_ping_callback_rx_finished((ServiceTransactionStructTypeDef *)loc->all);
 				break;
 			default:
 				plus_all.state = PLUS_STATE_READY;
@@ -1447,6 +1447,7 @@ public:
 		}
 
 		if(type == PLUS_TYPE_PING){
+			PROT_PLUS_PING_DEBUG("[PLUS][%s] Send PING: 0x%08X, %d\n", print_itf(), payload_address, index);
 			plus_all.transaction_ping.item.address = payload_address;
 			plus_all.transaction_ping.item.index = index;
 
@@ -1459,6 +1460,7 @@ public:
 			return plus_scheduler_add(plus_all.transaction_ping.all, sizeof(ServiceTransactionStructTypeDef), PLUS_TYPE_PING, SHORT_ID_BROADCAST, false, false);
 		}
 		if(type == PLUS_TYPE_BEACON){
+			PROT_PLUS_BEACON_DEBUG("[PLUS][%s] Send PING: 0x%08X, %d\n", print_itf(), payload_address, index);
 			plus_all.transaction_beacon.item.address = payload_address;
 			plus_all.transaction_beacon.item.index = index;
 
@@ -1496,6 +1498,7 @@ public:
 		PROT_PLUS_BEACON_TRACE("[PLUS][BEACON][%s] Rx Finished\n", print_itf());
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		PROT_PLUS_BEACON_TRACE("[PLUS][BEACON][%s] Pred volanim caalbacku\n", print_itf());
+
 		if(_sender_callback_beacon_rx_finished){
 			_sender_callback_beacon_rx_finished.call(var->item.address, var->item.index);
 		}
