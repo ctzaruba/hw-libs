@@ -14,6 +14,10 @@
 #include "struct_wifi_module.h"
 #include "struct_wifi_module_flags.h"
 
+// there is Countdown implementation
+// TODO: do something with it HW-354
+#include "MQTTmbed.h"
+
 #ifndef WIFI_DEBUGGING_LEVEL
 #define WIFI_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 #endif
@@ -87,7 +91,10 @@ public:
 	 */
 	static int	init(char* full_id, int baud = 921600);
 
-	static int	send_command(char* cmd, char* param);
+	static int send_command(Countdown &c, uint32_t retry_ms, bool *flag, const char* command, const char* arg=NULL);
+
+	static int connect_module(int timeout);
+	static int connect_wifi(int timeout);
 
 	static int	connect(struct_wifi_credentials *credentials, int timeout = 10000);
 
@@ -242,6 +249,9 @@ protected:
 
 	// ESP skutecne bezi
 	static bool _esp_running;
+
+	// zapnul jsem pripojeni k wifine
+	static bool _wifi_enabled;
 
 	// ESP je pripojeno k wifine
 	static bool _wifi_connected;
