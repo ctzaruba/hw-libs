@@ -33,14 +33,14 @@
 #define	PLUS_BASE_ATTEMPT_USER				((uint32_t)32)		// Odesilani user dat - kolikrat se Plus vrstva pokusi odeslat transakci pres Base vrstuv nez vyhlasi error (= prevzeti dat Base vrstvou).
 #define	PLUS_BASE_ATTEMPT_BIN				((uint32_t)32)		// Odesilani binarky - kolikrat se Plus vrstva pokusi odeslat transakci pres Base vrstuv nez vyhlasi error (= prevzeti dat Base vrstvou).
 
-#define PLUS_SEND_FAILED_USER				((uint32_t)4)		// Kolikrat se zopakuje pokus o odeslani user dat Base vrstvou
+#define PLUS_SEND_FAILED_USER				((uint32_t)7)		// Kolikrat se zopakuje pokus o odeslani user dat Base vrstvou
 
 #define PLUS_SEND_BIN_WAIT					((uint32_t)30)		// Doba, po kterou Plus vrstva ceka nez vysle dalsi balik binarky - ucel: aby i ostatni Device meli po cas prenosu binarky sanci neco poslat.
 
 //#define PROT_PLUS_PCKT_HEAD_LEN				((uint8_t)4)		// Plus vrstva ma sva provozni data, pridava taky nejaky overhead.
 #define PROT_PLUS_PCKT_DATA_LEN				(BASE_TRANSACTION_MAX_DATA_LEN - sizeof(PlusHeadStructTypeDef))	// Max. delka dat, co je schopna odejit pres Plus vrstvu.
 
-#define PROT_PLUS_BIN_BLOCK_LEN 			((uint32_t) 450)	// Datova velikost balicku binarky odesilane v ramci jedne transakce. Nesmi prekrocit PROT_PLUS_PCKT_DATA_LEN (
+#define PROT_PLUS_BIN_BLOCK_LEN 			((uint32_t) 452)	// Datova velikost balicku binarky odesilane v ramci jedne transakce. Nesmi prekrocit PROT_PLUS_PCKT_DATA_LEN (
 #define PROT_PLUS_BIN_SUB_HEAD_LEN 			((uint32_t) 10)		// Subhlavicka binarky ma 8B, ale dalsi 2 jsou, aby cislo 450 bylo delitelne 4 beze zbytku.
 #define PROT_PLUS_BIN_REPEAT				((uint32_t) 4)		// Kolirkat se Plus vrstva pokusu zopakovat cely proces vyslani transakce.
 
@@ -465,8 +465,8 @@ typedef struct BinServiceProcess{
     struct Device{
 		uint16_t					page_rewrite;
 		uint32_t					offset;
-		uint8_t						buffer[ADDR_FLASH_DEVICE_PAGE_SIZE + BASE_TRANSACTION_MAX_DATA_LEN + 20];	// velikost page ve FLASH + jedna transakce (= nehorsi pripad), neco navic pro jistotu.
-		uint8_t 					buffer_temp[BASE_TRANSACTION_MAX_DATA_LEN + 20];	// Co zbyde po prepsani page do FLASH.
+		//uint8_t						buffer[ADDR_FLASH_DEVICE_PAGE_SIZE + BASE_TRANSACTION_MAX_DATA_LEN + 20];	// velikost page ve FLASH + jedna transakce (= nehorsi pripad), neco navic pro jistotu.
+		//uint8_t 					buffer_temp[BASE_TRANSACTION_MAX_DATA_LEN + 20];	// Co zbyde po prepsani page do FLASH.
     }d;
 #endif
 } BinControlTypeDef;
@@ -953,10 +953,11 @@ public:
 	inline void plus_state_machine(void){
 		int16_t pom;
 
-
 		// Mam co odesilat? Az uz predane z vyssi vrstvy nebo pozadavek z PLUSka (binarka, enumerace).
 		// Zaporne cislo znaci, ze neni co odesilat a mohu tuto vetev preskocit.
 		if((plus_scheduler_run() >= 0)){// && (plus_all.state ==  PLUS_STATE_READY)){
+			PROT_PLUS_DEBUG("[PLUS][%s] ---------------- plus_state_machine ----------------\n", print_itf());
+
 			// Zkusim to poslat a uvidim, jestli mela BASE vrstva volno.
 			pom = _bus->template send_data(
 					plus_all.config_pointer->data,
@@ -994,14 +995,21 @@ public:
 				} else {
 					// Pokud timeout jeste nevyprsel, nebudu zpravu predavat do procesu opakovaneho vysilani (nize).
 					if(!(timeout_expired(plus_all.timer.read_ms(), plus_all.config_pointer->timeout, 1000))){
+						PROT_PLUS_ERROR("[PLUS][%s] TIMEOUT QUEUE time now = %d, old time = %d\n", print_itf(), plus_all.timer.read_ms(), plus_all.config_pointer->timeout);
+
+						Thread::wait(5);
 						return;
 					}
+					PROT_PLUS_ERROR("[PLUS][%s] TIMEOUT QUEUE time now = %d, old time = %d - VYPRSEL, porkacuju\n", print_itf(), plus_all.timer.read_ms(), plus_all.config_pointer->timeout);
 				}
 
+				print_data_type(plus_all.config_pointer->type);
 
 				// Podle typu dat se postavim k opakovanemu cekani.
 				switch(plus_all.config_pointer->type){
 					case PLUS_TYPE_USER:
+
+						PROT_PLUS_ERROR("[PLUS][%s] PLUS_TYPE_USER %d/%d.\n\n", print_itf(), plus_all.base_to_plus_cntr, PLUS_BASE_ATTEMPT_USER);
 						// Inkrementuju pocitadlo cekacich pokus (mazano je ve fci, ktera nastavuje flag plus_send).
 						plus_all.base_to_plus_cntr++;
 
@@ -1102,7 +1110,7 @@ public:
 
 
 
-	int16_t plus_scheduler_add(uint8_t * head_plus_data, int16_t data_len, PLUS_DATA_TYPE type, int16_t dest_id, bool multiple = false, bool need_ack = true){
+	int16_t plus_scheduler_add(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const bool multiple = false, const bool need_ack = true){
 		// Kontrola vstupnich parametru.
 		if(head_plus_data == NULL){
 			PROT_PLUS_ERROR("[PLUS][%s] plus_scheduler_add - NULL trans_data\n", print_itf());
@@ -1126,7 +1134,7 @@ public:
 
 
 	// data_len - delka dal, co bych chtel poslat (delka MSG s JSON, velikost ping prikazu atd)
-	int16_t plus_queue_copy(uint8_t * head_plus_data, int16_t data_len, PLUS_DATA_TYPE type, int16_t dest_id, bool multiple = false, bool need_ack = true){
+	int16_t plus_queue_copy(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const bool multiple = false, const bool need_ack = true){
 		// Zpracovavam jen pokud dana struktura je volna.
 		if(plus_queue_busy(type)){
 			PROT_PLUS_DEBUG("[PLUS][%s] plus_queue_copy - config_queue IS busy (%d)\n", print_itf(), (int) type);
@@ -1144,7 +1152,7 @@ public:
 		plus_all.config_queue[type].tid 	 = rand() % 4096;		// Na ID transakce mam 12b.*/
 
 		// Ulozim veci, co se maji opravdu poslat pres sbernici.
-		plus_all.config_queue[type].data    = head_plus_data;
+		plus_all.config_queue[type].data    = (uint8_t *) head_plus_data;
 
 		// Vracim pridelene TID transakce.
 		return plus_all.config_queue[type].tid;
@@ -1254,7 +1262,7 @@ public:
 				plus_enum_callback_tx_finished((EnumTransactionStructTypeDef *)loc->all);
 				break;
 			case PLUS_TYPE_BIN:
-				PROT_PLUS_BIN_INFO("\n[PLUS][%s][BIN] Tx finished: len=%dB, TID=%d\n", print_itf(), tx_data->data_len, tx_data->tid);
+				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Tx finished: len=%dB, TID=%d\n", print_itf(), tx_data->data_len, tx_data->tid);
 				plus_bin_callback_tx_finished(NULL);
 				break;
 			case PLUS_TYPE_BEACON:
@@ -1388,14 +1396,22 @@ public:
 
 
 	void plus_user_callback_tx_failed(const PureTxDataStructTypeDef * tx_data){
-		PROT_PLUS_TRACE("[PLUS][%s] Tx failed - user (%d/%d)\n", print_itf(), plus_all.user_tx_failed_cntr, PLUS_SEND_FAILED_USER);
+		PROT_PLUS_TRACE("\n[PLUS][%s] Tx failed - user (%d/%d)\n", print_itf(), plus_all.user_tx_failed_cntr, PLUS_SEND_FAILED_USER);
 		// Pri prenosu USER dat (tj. MQTT zprava) doslo k chybe a cela zprava se nedorucila.
 		// Po nevydarenem odeslani to zkusim jeste znovu a az pak to hlasim nahoru jako chybu.
 		if(plus_all.user_tx_failed_cntr < PLUS_SEND_FAILED_USER){
-			Thread::wait(TIMEOUT_BUS_IDLE + (rand() % 20));
-			int16_t tid = plus_scheduler_add(plus_all.config_pointer->data, plus_all.config_pointer->data_len, plus_all.config_pointer->type, plus_all.config_pointer->short_id, plus_all.config_pointer->multiple, plus_all.config_pointer->need_ack);
+			Thread::wait(TIMEOUT_BUS_IDLE + (rand() % 25));
+			//plus_all.config_pointer->busy = false;
+			//int16_t tid = plus_scheduler_add(plus_all.config_pointer->data, plus_all.config_pointer->data_len, plus_all.config_pointer->type, plus_all.config_pointer->short_id, plus_all.config_pointer->multiple, plus_all.config_pointer->need_ack);
+
+			//int16_t tid = plus_scheduler_add(plus_all.config_queue[PLUS_TYPE_USER].data, plus_all.config_queue[PLUS_TYPE_USER].data_len, PLUS_TYPE_USER, plus_all.config_queue[PLUS_TYPE_USER].short_id, plus_all.config_queue[PLUS_TYPE_USER].multiple, plus_all.config_queue[PLUS_TYPE_USER].need_ack);
+
+
+			int16_t tid = plus_scheduler_add(tx_data->data, (int16_t)tx_data->data_len, PLUS_TYPE_USER, tx_data->dest_short_id, false, tx_data->need_ack);
+
+
 			plus_all.user_tx_failed_cntr++;
-			PROT_PLUS_INFO("[PLUS][%s]OPAKUJI CELOU TRANSAKCI ZNOVU (%d/%d), TID=%d %s\n", print_itf(), plus_all.user_tx_failed_cntr, PLUS_SEND_FAILED_USER, tid, tid > 0 ? "" : "___ chyba v TID___");
+			PROT_PLUS_INFO("[PLUS][%s] OPAKUJI CELOU TRANSAKCI ZNOVU (%d/%d), TID=%d %s\n", print_itf(), plus_all.user_tx_failed_cntr, PLUS_SEND_FAILED_USER, tid, tid > 0 ? "" : "___ chyba v TID___");
 			return;
 		}
 
@@ -2485,11 +2501,25 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			plus_bin.d.offset = 0;
 			plus_bin.d.page_rewrite = 0;
 			plus_bin.block_cntr = -1;
-		}
+
+
+			PROT_PLUS_WARNING("[PLUS][%s] Prvni balicek binarky. Chystam se mazat flashku.\n", print_itf());
+			wait_ms(10);
+			//char pom = _int_mem->write_data(INTPART_BACKUP, plus_bin.d.offset, bin_struct->item.data, arrived_data_len, false);
+			char pom = _int_mem->erase(INTPART_BACKUP, INTPART_BACKUP + INTMEM_SIZEOF_BACKUP);
+
+		/*	char pom ;
+			for(uint8_t i = 0; i < INTMEM_SIZEOF_BACKUP/ADDR_FLASH_DEVICE_PAGE_SIZE + 1; i++){
+				pom = _int_mem->erase(INTPART_BACKUP, INTPART_BACKUP + i * ADDR_FLASH_DEVICE_PAGE_SIZE);
+
+				PROT_PLUS_WARNING("[PLUS][%s]Flashka %d/%d.\n", print_itf(), i, INTMEM_SIZEOF_BACKUP/ADDR_FLASH_DEVICE_PAGE_SIZE);
+			}*/
+			PROT_PLUS_WARNING("[PLUS][%s]Flashka smazana.\n", print_itf());
+
 
 		// Prenos prvniho baliku to neni, tzn prenos binarky uz musel zacit drive a pokud
 		// nejsem ve stavu BIN_STATE_PROGRESS, pak baliky s jinym cislem neprijmu.
-		else if(plus_bin.state != BIN_STATE_PROGRESS){
+		}else if(plus_bin.state != BIN_STATE_PROGRESS){
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Not in progress (state=%d, cntr=%d).", print_itf(), plus_bin.state, bin_struct->item.cntr);
 			return;
 		}
@@ -2504,7 +2534,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 		if(bin_struct->item.cntr == plus_bin.block_cntr + 1){
 			plus_bin.block_cntr = bin_struct->item.cntr;
 		}else{
-			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nesedi cislo baliku dat\n.", print_itf());
+			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nesedi cislo baliku dat (%d!=dd)\n.", print_itf(), bin_struct->item.cntr, plus_bin.block_cntr + 1);
 			return;
 		}
 
@@ -2523,20 +2553,33 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 		// ========================== vlozeny kod - konec  ==========================
 
 
+/*for (uint32_t i = 0; i < arrived_data_len; ++i) {
+	PROT_PLUS_BIN_WARNING("%c ", bin_struct->item.data[i]);
+	if((i % 50) == 49){
+		PROT_PLUS_BIN_WARNING("\n");
+		wait_ms(5);
+	}
+}*/
 
+
+		PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP, (plus_bin.d.page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, plus_bin.d.page_rewrite);
+
+		char pom = _int_mem->write_data(INTPART_BACKUP, plus_bin.d.offset, bin_struct->item.data, arrived_data_len, false);
 
 
 
 		// Prevezmu data a nakopiruju si je do bufferu.
-		memcpy((void*)(plus_bin.d.buffer + (plus_bin.d.offset - ADDR_FLASH_DEVICE_PAGE_SIZE * plus_bin.d.page_rewrite)), bin_struct->item.data, arrived_data_len);
+		//memcpy((void*)(plus_bin.d.buffer + (plus_bin.d.offset - ADDR_FLASH_DEVICE_PAGE_SIZE * plus_bin.d.page_rewrite)), bin_struct->item.data, arrived_data_len);
 		plus_bin.d.offset += arrived_data_len;		// Tolik Bytu mam v bufferu.
 		plus_bin.timeout = plus_all.timer.read_ms();		// Aktualizace casu.
 
-		if((plus_bin.d.page_rewrite != (plus_bin.d.offset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
+	/*	if((plus_bin.d.page_rewrite != (plus_bin.d.offset / ADDR_FLASH_DEVICE_PAGE_SIZE))){
 			plus_bin.d.page_rewrite = plus_bin.d.offset / ADDR_FLASH_DEVICE_PAGE_SIZE;
 
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP, (plus_bin.d.page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, plus_bin.d.page_rewrite);
 
+
+			//char pom = _int_mem->write_data();
 			// Zapis jedne stranky trval cca 83ms 10202017
 			char pom = _int_mem->write_data(INTPART_BACKUP, (plus_bin.d.page_rewrite - 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *)plus_bin.d.buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
@@ -2547,11 +2590,11 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 			// Vratim na ZACATEK zpatky do hlavniho bufferu
 			memcpy((uint8_t*)(plus_bin.d.buffer), (uint8_t*)(plus_bin.d.buffer_temp), plus_bin.d.offset - ADDR_FLASH_DEVICE_PAGE_SIZE * plus_bin.d.page_rewrite);
 
-			/*if((((BinTransactionStructTypeDef *)rx_data->item.bin_struct)->item.cntr + 1) == bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len)){
-				bin_dev_page_rewrite--;
-				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] odectu -1, nyni bin_dev_page_rewrite=%d\n", print_itf(),bin_dev_page_rewrite);
-			}*/
-		}
+			//if((((BinTransactionStructTypeDef *)rx_data->item.bin_struct)->item.cntr + 1) == bin_block_cnt(((BinaryStructTypeDef *)rx_data->item.data)->item.len)){
+			///	bin_dev_page_rewrite--;
+			//	PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] odectu -1, nyni bin_dev_page_rewrite=%d\n", print_itf(),bin_dev_page_rewrite);
+			//}
+		}*/
 
 
 		// Pokud je to POSLEDNI blok, USPESNE ukoncim prenos a zavolam na DEVICE callback.
@@ -2559,10 +2602,10 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 		if((bin_struct->item.cntr + 1) == bin_block_cnt(bin_struct->item.len)){
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Prijmul jsme posledni blok binarky.\n", print_itf());
 
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP, (plus_bin.d.page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, plus_bin.d.page_rewrite);
+			//PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X, uiRewrite=%d\n", print_itf(), INTPART_BACKUP, (plus_bin.d.page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE, plus_bin.d.page_rewrite);
 
-			char pom = _int_mem->write_data(INTPART_BACKUP, (plus_bin.d.page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *) plus_bin.d.buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
+			//char pom = _int_mem->write_data(INTPART_BACKUP, (plus_bin.d.page_rewrite - 1 + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE , (uint8_t *) plus_bin.d.buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+			//PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH write=%d (%s)\n", print_itf(), pom, pom == HAL_OK ? "HAL_OK" : "some error");
 
 			uint32_t bin_type = (uint32_t) bin_struct->item.type;
 			uint32_t bin_len = (uint32_t) bin_struct->item.len;
