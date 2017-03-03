@@ -87,7 +87,9 @@ public:
 	 */
 	static int	init(char* full_id, int baud = 921600);
 
-	static int	connect(int timeout = 10000);
+	static int	send_command(char* cmd, char* param);
+
+	static int	connect(struct_wifi_credentials *credentials, int timeout = 10000);
 
 	/*
 	 * Kontrola, jestli je cip spravne zinicializovan a bezi
@@ -216,6 +218,10 @@ protected:
 
 	static struct_wifi_module		_module;
 	static struct_wifi_module_flags _module_flags;
+
+	static struct_wifi_credentials	*_credentials;
+	static bool _ssid_valid;
+	static bool _pass_valid;
 
 	/*
 	 * Thread functions

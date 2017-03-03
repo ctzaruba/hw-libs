@@ -271,12 +271,17 @@ Byzance_Err_TypeDef Byzance::connect() {
 			BYZANCE_DEBUG("byzance: wifi already existing\n");
 		}
 
+		// load wifi credentials
+		struct_wifi_credentials credentials;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &credentials, sizeof(struct_wifi_credentials));
+		BYZANCE_INFO("byzance: wifi credentials: ssid=%s, pass=%s\n", credentials.ssid, credentials.pass);
+
 		/*
 		 * WIFI - CONNECT
 		 */
 		do{
 			BYZANCE_DEBUG("byzance: wifi connecting\n");
-			rc = _wifi->connect();
+			rc = _wifi->connect(&credentials);
 			if(rc){
 				BYZANCE_DEBUG("byzance: wifi connect failed (err=%d)\n", rc);
 		   }
