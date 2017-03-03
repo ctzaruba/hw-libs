@@ -202,8 +202,7 @@ void Sender::run(void){
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
 			_base_nrf->get_pckt()->data_ready();
-			SENDER_INFO("SIG\n");
-			//Thread::wait(2);								// todo bez wait a continue to nechodi - NRF cip se tvari, ze data posle, ale ve vzduchu nic neni
+			//SENDER_INFO("SIG\n");
 			continue;
 		}
 #endif
@@ -676,6 +675,8 @@ int16_t Sender::get_my_short_id(void){
 		// POZOR: cas tiemoutu se modifikuje ve fci void Sender::sender_callback_connection_change(int16_t param)
 		if(!timeout_expired(temp, _plus_nrf->get_enum_repeat_time(), ID_REPEAT_PERIOD)){
 			SENDER_BEACON_DEBUG("[SEN][BEACON] enuemrace, smazat - now=%d, enum_time=%d (beacon=%d)\n", temp, _plus_nrf->get_enum_repeat_time(), (uint32_t) _radio_man.new_beacon);
+			SENDER_BEACON_DEBUG("[SEN][BEACON][lock] new_beacon = false (1)\n");
+
 			_radio_man.new_beacon = false;		// Beacon jsem zpracoval.
 			_ping_man.last_rx_time = temp;		// Refresh ping timeoutu (abych nespadl do resetu enuemrace vlivem timeoutu pingu).
 			return;
@@ -684,10 +685,9 @@ int16_t Sender::get_my_short_id(void){
 		// Mam novy beacon. Po zde definovane dobe se vratim na servisni adresu (neuvaznu na servisni adrese).
 		if(timeout_expired(temp, _radio_man.last_beacon_rx_time, ID_REPEAT_PERIOD * 2)){
 			SENDER_BEACON_INFO("[SEN][BEACON] timeout-> zpet na SERVICE ADDRESS - now=%d, time=%d (beacon=%d)\n", temp, _radio_man.last_beacon_rx_time, (uint32_t) _radio_man.new_beacon);
-			_radio_man.new_beacon = false;				// Beacon jsem zpracoval.
-			// old _base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-			// old _base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
 
+			SENDER_BEACON_DEBUG("[SEN][BEACON][lock] new_beacon = false (2)\n");
+			_radio_man.new_beacon = false;				// Beacon jsem zpracoval.
 			_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
 			_base_nrf->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
 		}
@@ -707,7 +707,8 @@ int16_t Sender::get_my_short_id(void){
 		_base_nrf->get_pckt()->set_nrf_rx_address(address);				// Zmena prijimaci adresy.
 		_base_nrf->get_pckt()->set_nrf_tx_address(address);				// Zmena vysilaci adresy.
 		_radio_man.last_beacon_rx_time = _sender_timer.read_ms();		// Poznamenam si cas prijmu beaconu.
-		_radio_man.new_beacon = true;									// Flag, ze beacon dorazil.
+		_radio_man.new_beacon = true;
+		SENDER_BEACON_DEBUG("[SEN][BEACON][unlock] new_beacon = true\n");// Flag, ze beacon dorazil.
 	}
 #endif
 
@@ -1621,12 +1622,6 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id){
 	static message_struct 	msg;
-
-	//SENDER_ERROR("[SEN] FIXME potreba poresit, vynacham callback do senderu\n");
-	//return;
-	SENDER_ERROR("[SEN] FIXME potreba poresit\n\n");
-
-
 	SENDER_TRACE("[SEN] Tx Finished - user\n");
 	SENDER_DEBUG("[SEN] callback TX: 0x%02X, len=%dB\n", src_short_id, data_len);
 	add_rx_msg_convertor(data, &msg);
@@ -1634,8 +1629,6 @@ void Sender::sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int1
 	if(_byzance_callback_tx_finished){
 		_byzance_callback_tx_finished.call(&msg);
 	}
-
-	SENDER_ERROR("[SEN] FIXME vyreseno\n\n");
 
 }
 
@@ -1707,6 +1700,7 @@ void Sender::sender_callback_connection_change(int16_t param){
 	// proto po konci enumerace beacon ignoruju (mohl jsem prijmout beacon v jejim prubehu).
 	// Navic beacon i ping odesilam po nejdriv po 100od zacatku enuemrace.
 	_radio_man.new_beacon = false;	// Beacon jsem zpracoval.
+	SENDER_BEACON_DEBUG("[SEN][BEACON][lock] new_beacon = false (3)\n");
 	_plus_nrf->set_enum_repeat_time(_plus_nrf->get_enum_repeat_time() - ID_REPEAT_PERIOD - 10);	// Upravim timeou o hodnotu ID_REPEAT_PERIOD, abych se dostal pod hranici v radio_control_manager (device kod)
 #endif
 	if(_byzance_callback_connection_change){
