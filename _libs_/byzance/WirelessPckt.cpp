@@ -52,7 +52,7 @@ void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_l
  * @param uiLength	Delka odesilanych dat (v Bytech)
  */
 uint8_t WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
-	WRLS_PCKT_DEBUG("[WrlsTx] 0x%08X\n", _nrf_tx_address);
+	WRLS_PCKT_INFO("[WrlsTx] 0x%08X\n", _nrf_tx_address);
 	uint8_t temp = (uint8_t) _nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
 
 	if(temp != NRF905_STATUS_OK){
