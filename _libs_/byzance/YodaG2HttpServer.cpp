@@ -1202,7 +1202,7 @@ void YodaG2HttpServer::thread_http() {
 
 				html_out += "<h3>Other</h3>";
 				// Vypis NRF905 adres
-				sprintf(_buffer, "<div>Yoda NRF address:    Rx=0x%08X,    Tx=0x%08X</div></br>", (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address(), (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
+				sprintf(_buffer, "<div>Yoda NRF address:    Rx=0x%08X,    Tx=0x%08X,    Service=0x%08X</div></br>", (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address(), (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address(), RADIO_NRF_ADDRESS_SERVICE);
 				html_out += _buffer;
 
 
