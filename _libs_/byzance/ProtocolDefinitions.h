@@ -76,7 +76,15 @@ enum BIN_TYPE : uint8_t{
 	BIN_TYPE_BOOT = 0,
 	BIN_TYPE_FW,
 	BIN_TYPE_BACK,
-	BIN_TYPE_ERR
+	BIN_PHASE
+};
+
+// Typy prenasenych binarek.
+enum BIN_PHASE : uint8_t{
+	BIN_PHASE_ERASE = 0,
+	BIN_PHASE_CLEANED,
+	BIN_PHASE_UPLOAD,
+	BIN_PHASE_ERR
 };
 
 

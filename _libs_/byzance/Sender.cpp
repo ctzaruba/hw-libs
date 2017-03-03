@@ -147,7 +147,7 @@ void Sender::init(void){
 	_thread_sender = new Thread(osPriorityHigh, 3200);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	_thread_sender = new Thread(osPriorityHigh, 1500);
+	_thread_sender = new Thread(osPriorityHigh, 2540);
 #endif
 
 	SENDER_TRACE("[SEN] Vytvoren thread.\n");
@@ -196,7 +196,7 @@ void Sender::run(void){
 
 
 		// Pockam na dany signal.
-		osEvent evt = Thread::signal_wait(SGN_SENDER_SPI_ISR_RX, 1);
+		osEvent evt = Thread::signal_wait(SGN_SENDER_SPI_ISR_RX, 10);
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
