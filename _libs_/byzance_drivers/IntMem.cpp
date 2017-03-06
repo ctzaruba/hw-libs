@@ -65,21 +65,29 @@ IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 
 	#if defined(TARGET_BYZANCE_WRLSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2)
 
+	INTMEM_DEBUG("intmem: StartAddress=0x%08X, EndAddress=0x%08X\n", StartAddress, EndAddress);
+
+
 	start = StartAddress;
 	num = (EndAddress - StartAddress)/ADDR_FLASH_DEVICE_PAGE_SIZE;
-	if((EndAddress - StartAddress)%ADDR_FLASH_DEVICE_PAGE_SIZE) num++;
+	if((EndAddress - StartAddress)%ADDR_FLASH_DEVICE_PAGE_SIZE) {
+		num++;
+		INTMEM_DEBUG("intmem: num++\n");
+	}
 
-	// ByzanceLogger::log("intmem maze = %d stranek od %08X\n", num, StartAddress);
 
+	INTMEM_DEBUG("intmem: start=0x%08X, pages=%d, page_size=\n", start, num, ADDR_FLASH_DEVICE_PAGE_SIZE);
 	pEraseInit.TypeErase = FLASH_TYPEERASE_PAGES;
 	pEraseInit.PageAddress = start;
 	pEraseInit.NbPages = num;
+
+	INTMEM_DEBUG("intmem: PageAddress=0x%08X, NbPages=%d\n", pEraseInit.PageAddress, pEraseInit.NbPages);
 	#endif
     
 	if (HAL_FLASHEx_Erase(&pEraseInit, &error) != HAL_OK)
 	{
 		// error occurred while page erase
-		INTMEM_ERROR("intmem: erase error\n");
+		INTMEM_ERROR("intmem: erase error=0x%08X\n", error);
 		return INTMEM_ERASE_ERROR;
 	}
 
