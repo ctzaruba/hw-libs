@@ -159,7 +159,7 @@ int main() {
     * because for the first time there is 0xFF in whole memory
     * and in change check it wants to show string and fails because there is no null byte
     */
-    set_defaults(extmem, "* ", pc);
+    set_defaults(extmem, &config, "* ", pc);
 
 	/*
 	* CHECK IF BOOTLOADER HAS CHANGED
@@ -335,10 +335,9 @@ int main() {
 		// flash process
 		flash_firmware(MODE_FLASH, extmem, intmem, pc, ledGrn);
 
-		// erase flashflag
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		// clear flashflag
-		config.flashflag = 0;
+		config.flashflag	= 0;
+	    config.launched		= 1;
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		if(rc){
 			 pc.printf("* Yoda config save: \terror #%d\n", rc);
@@ -347,6 +346,7 @@ int main() {
 			if(config.bootloader_report){
 				pc.printf("* Flash flag:\tERASED\n");
 				pc.printf("* Flashing \tDONE\n");
+				pc.printf("* Flag 'launched' set\n");
 			}
 		}
 
@@ -393,12 +393,6 @@ void bootloader_end(){
     wd.configure(15.0);
     pc.printf("* Watchdog enabled and configured to 15 seconds\n");
 
-    config.launched = 1;
-
-	if(config.bootloader_report){
-		pc.printf("* Flag 'launched' set\n");
-	}
-
     // todo: tady bude funkce, která porovná aktuální uloženou strukturu
     // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené
     extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
@@ -437,7 +431,7 @@ void command_mode(){
 		if(incommingData){
 
 			//set_of_commands();
-			process_command(extmem, pc, ledSys, serialCmd);
+			process_command(extmem, &config, pc, ledSys, serialCmd);
 
 			incommingData = 0;
 			serialCmd.clear();
