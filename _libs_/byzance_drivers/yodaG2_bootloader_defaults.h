@@ -22,7 +22,7 @@ typedef enum : unsigned char {
 	DEFAULTS_ERROR			= 0xFF
 } Defaults_t;
 
-void set_defaults(ExtMem *extmem, char* prefix, Serial &serial);
+void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, Serial &serial, bool forced = 0);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
 

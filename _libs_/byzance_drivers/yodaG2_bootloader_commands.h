@@ -85,6 +85,9 @@ typedef enum
 #define BOOTLOADER_COMMAND_FORMAT_INTMEM				(const char*)"format_intmem"
 #define BOOTLOADER_COMMAND_FORMAT_EXTMEM				(const char*)"format_extmem"
 
+// set defaults
+#define BOOTLOADER_COMMAND_SET_DEFAULTS					(const char*)"set_defaults"
+
 // devlist
 #define BOOTLOADER_COMMAND_DEVLIST_CLEAR				(const char*)"devlist_clear"
 #define BOOTLOADER_COMMAND_DEVLIST_COUNTER				(const char*)"devlist_counter"
@@ -193,7 +196,7 @@ typedef enum
  *
  ****************************************************************/
 
-boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd);
+boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &pc, DigitalOut &ledSys, string &cmd);
 void		show_mqtt_connection(struct_mqtt *mqtt, const char* prefix, Serial &serial);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */

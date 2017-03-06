@@ -2,7 +2,7 @@
 
 #include "yodaG2_bootloader_commands.h"
              
-boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd){
+boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &pc, DigitalOut &ledSys, string &cmd){
 
 	uint32_t tmp32;
 	uint32_t i = 0;
@@ -34,6 +34,8 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FORMAT_INTMEM, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM, PERMISSION_READ);
+
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_SET_DEFAULTS, PERMISSION_READ);
 
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_DEVLIST_CLEAR, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_DEVLIST_COUNTER, PERMISSION_READ);
@@ -73,11 +75,11 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 
 		char buffer[64];
 
-		struct_config_yoda config;
+		//struct_config_yoda config;
 		struct_binary bin_tmp;
 
 		// load config struct
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		// load and show BOOTLOADER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(struct_binary));
@@ -126,7 +128,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 
 		// wifi
 		struct_wifi_credentials tmp_credentials;
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_module));
+		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_SSID, tmp_credentials.ssid);
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_WIFI_PASSWORD, tmp_credentials.pass);
 
@@ -148,7 +150,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 
 		// alias
 		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_ALIAS, &buffer, EXTMEM_SIZEOF_ALIAS);
-		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_ALIAS, config.alias);
+		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_ALIAS, config->alias);
 
 		// mac address
 		char mac_addr[64];
@@ -157,19 +159,19 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 
 		// bootloader report
 		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_BOOTLOADER_REPORT, &tmp32, EXTMEM_SIZEOF_BOOTLOADER_REPORT);
-		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_BOOTLOADER_REPORT, (unsigned int)config.bootloader_report);
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_BOOTLOADER_REPORT, (unsigned int)config->bootloader_report);
 
 		// autobackup
 		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_AUTOBACKUP, &tmp32, EXTMEM_SIZEOF_AUTOBACKUP);
-		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_AUTOBACKUP, (unsigned int)config.autobackup);
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_AUTOBACKUP, (unsigned int)config->autobackup);
 
 		// netsource
 		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_NETSOURCE, &tmp32, EXTMEM_SIZEOF_NETSOURCE);
-		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_NETSOURCE, (unsigned int)config.netsource);
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_NETSOURCE, (unsigned int)config->netsource);
 
 		// configured
 		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_CONFIGURED, &tmp32, EXTMEM_SIZEOF_CONFIGURED);
-		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_CONFIGURED, (unsigned int)config.configured);
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_CONFIGURED, (unsigned int)config->configured);
 
 		// timestamp
 		time_t t = 0;
@@ -268,10 +270,10 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 	 */
 	} else if ((cmd.compare(BOOTLOADER_COMMAND_LAUNCH_RESET)) == 0){
 
-		struct_config_yoda config;
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-		config.launched = 0;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//struct_config_yoda config;
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		config->launched = 0;
+		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 		pc.printf("%s=ok\n", BOOTLOADER_COMMAND_LAUNCH_RESET);
 
@@ -314,9 +316,19 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		}
 
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
-		set_defaults(extmem, buffer, pc);
+		set_defaults(extmem, config, buffer, pc, 1);
 
 		pc.printf("%s=done\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
+
+	/*
+	 * SET DEFAULTS
+	 */
+	} else if(cmd.compare(BOOTLOADER_COMMAND_SET_DEFAULTS) == 0){
+
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_SET_DEFAULTS);
+		set_defaults(extmem, config, buffer, pc, 1);
+
+		pc.printf("%s=done\n", BOOTLOADER_COMMAND_SET_DEFAULTS);
 
 	/*
 	 * DEVLIST CLEAR
@@ -750,11 +762,11 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_ALIAS), BOOTLOADER_COMMAND_ALIAS) == 0){
 
-		struct_config_yoda config;
+		//struct_config_yoda config;
 
 		pc.printf("%s=", BOOTLOADER_COMMAND_ALIAS);
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		// dostatecna delka pro set
 		if(cmd.size()>strlen(BOOTLOADER_COMMAND_ALIAS)+1){
@@ -762,10 +774,10 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			// obsahuje rovnitko
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_ALIAS)) == '='){
 
-				strcpy(config.alias, (char*)cmd.substr(strlen(BOOTLOADER_COMMAND_ALIAS)+1).c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+				strcpy(config->alias, (char*)cmd.substr(strlen(BOOTLOADER_COMMAND_ALIAS)+1).c_str());
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
-				pc.printf("%s\n", config.alias);
+				pc.printf("%s\n", config->alias);
 
 			} else {
 				pc.printf("error\n");
@@ -774,7 +786,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_ALIAS)){
 
-			pc.printf("%s\n", config.alias);
+			pc.printf("%s\n", config->alias);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -818,11 +830,11 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_BOOTLOADER_REPORT), BOOTLOADER_COMMAND_BOOTLOADER_REPORT) == 0){
 
-		struct_config_yoda config;
+		//struct_config_yoda config;
 
 		pc.printf("%s=", BOOTLOADER_COMMAND_BOOTLOADER_REPORT);
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		// dostatecna delka pro set
 		if(cmd.size()>strlen(BOOTLOADER_COMMAND_BOOTLOADER_REPORT)+1){
@@ -831,10 +843,10 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_BOOTLOADER_REPORT)) == '='){
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_BOOTLOADER_REPORT)+1).c_str());
-				config.bootloader_report = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+				config->bootloader_report = tmp32;
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
-				pc.printf("%d\n", config.bootloader_report);
+				pc.printf("%d\n", config->bootloader_report);
 
 			} else {
 				pc.printf("error\n");
@@ -843,7 +855,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BOOTLOADER_REPORT)){
 
-			pc.printf("%d\n", config.bootloader_report);
+			pc.printf("%d\n", config->bootloader_report);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -855,11 +867,11 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_AUTOBACKUP), BOOTLOADER_COMMAND_AUTOBACKUP) == 0){
 
-		struct_config_yoda config;
+		//struct_config_yoda config;
 
 		pc.printf("%s=", BOOTLOADER_COMMAND_AUTOBACKUP);
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		// dostatecna delka pro set
 		if(cmd.size()>strlen(BOOTLOADER_COMMAND_AUTOBACKUP)+1){
@@ -868,10 +880,10 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_AUTOBACKUP)) == '='){
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_AUTOBACKUP)+1).c_str());
-				config.autobackup = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+				config->autobackup = tmp32;
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
-				pc.printf("%d\n", config.autobackup);
+				pc.printf("%d\n", config->autobackup);
 
 			} else {
 				pc.printf("error\n");
@@ -880,7 +892,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_AUTOBACKUP)){
 
-			pc.printf("%d\n", config.autobackup);
+			pc.printf("%d\n", config->autobackup);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -892,11 +904,11 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_NETSOURCE), BOOTLOADER_COMMAND_NETSOURCE) == 0){
 
-		struct_config_yoda config;
+		//struct_config_yoda config;
 
 		pc.printf("%s=", BOOTLOADER_COMMAND_NETSOURCE);
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		// dostatecna delka pro set
 		if(cmd.size()>strlen(BOOTLOADER_COMMAND_NETSOURCE)+1){
@@ -905,10 +917,10 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_NETSOURCE)) == '='){
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_NETSOURCE)+1).c_str());
-				config.netsource = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+				config->netsource = tmp32;
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
-				pc.printf("%d\n", config.netsource);
+				pc.printf("%d\n", config->netsource);
 
 			} else {
 				pc.printf("error\n");
@@ -917,7 +929,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_NETSOURCE)){
 
-			pc.printf("%d\n", config.netsource);
+			pc.printf("%d\n", config->netsource);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {
@@ -929,11 +941,11 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 	 */
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_CONFIGURED), BOOTLOADER_COMMAND_CONFIGURED) == 0){
 
-		struct_config_yoda config;
+		//struct_config_yoda config;
 
 		pc.printf("%s=", BOOTLOADER_COMMAND_CONFIGURED);
 
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		// dostatecna delka pro set
 		if(cmd.size()>strlen(BOOTLOADER_COMMAND_CONFIGURED)+1){
@@ -942,10 +954,10 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_CONFIGURED)) == '='){
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_CONFIGURED)+1).c_str());
-				config.configured = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+				config->configured = tmp32;
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
-				pc.printf("%d\n", config.configured);
+				pc.printf("%d\n", config->configured);
 
 			} else {
 				pc.printf("error\n");
@@ -954,7 +966,7 @@ boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, strin
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_CONFIGURED)){
 
-			pc.printf("%d\n", config.configured);
+			pc.printf("%d\n", config->configured);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {

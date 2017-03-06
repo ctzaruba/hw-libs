@@ -766,6 +766,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 }
 
+/*
+ * TODO: na tohle je uz vyrobena jina funce v support_functions, zahodit
+ */
 uint8_t YodaG2Commands::parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch){
 	TOPIC_COMMANDS_TRACE("Input value: %s\n", version->c_str());
 
