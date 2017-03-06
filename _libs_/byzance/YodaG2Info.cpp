@@ -373,30 +373,27 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		TOPIC_INFO_TRACE("info: homer is requesting wifi\n");
 
 		char buffer[128];
-		uint32_t tmp32 = 0;
+		struct_wifi_module module;
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module, sizeof(struct_wifi_module));
+
+		sprintf(buffer, "%c%d.%d.%d", module.firmware_name, module.firmware_major, module.firmware_minor, module.firmware_patch);
 		json_object_outcomming["firmware"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: wifi: firmware = %s for homer\n", buffer);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["mac"] = picojson::value(buffer);
+		json_object_outcomming["mac"] = picojson::value(module.mac);
 		TOPIC_INFO_INFO("info: wifi: MAC = %s for homer\n", buffer);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["espid"] = picojson::value((double)tmp32);
+		json_object_outcomming["espid"] = picojson::value((double)module.espid);
 		TOPIC_INFO_INFO("info: wifi: espid = %d for homer\n", tmp32);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["flashid"] = picojson::value((double)tmp32);
+		json_object_outcomming["flashid"] = picojson::value((double)module.flashid);
 		TOPIC_INFO_INFO("info: wifi: flashid = %d for homer\n", tmp32);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["flashsize"] = picojson::value((double)tmp32);
+		json_object_outcomming["flashsize"] = picojson::value((double)module.flashsize);
 		TOPIC_INFO_INFO("info: wifi: flashsize = %d for homer\n", tmp32);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["flashspeed"] = picojson::value((double)tmp32);
+		json_object_outcomming["flashspeed"] = picojson::value((double)module.flashspeed);
 		TOPIC_INFO_INFO("info: wifi: flashspeed = %d for homer\n", tmp32);
 
 		return ERROR_CODE_OK;
