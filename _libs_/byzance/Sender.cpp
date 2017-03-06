@@ -144,10 +144,10 @@ void Sender::init(void){
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	_thread_sender = new Thread(osPriorityHigh, 3200);
+	_thread_sender = new Thread(osPriorityNormal, 3200);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	_thread_sender = new Thread(osPriorityHigh, 2540);
+	_thread_sender = new Thread(osPriorityNormal, 2540);
 #endif
 
 	SENDER_TRACE("[SEN] Vytvoren thread.\n");
@@ -505,7 +505,7 @@ int16_t Sender::get_my_short_id(void){
 		// Kdyz dlouho nedosel ping, je Yoda asi mrtvy nebo Device mimo dosah signalu. Vratim se na service adresu.
 		// Kdyz jsem DEV_STATE_DISCONNECTED, ping pro me nic neznamena.
 		if(timeout_expired(temp, _ping_man.last_rx_time, PING_MAN_RX_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
-			SENDER_PING_INFO("[SEN][PING] timeout-> zpet na SERVICE ADDRESS (now=%d, var=%d)\n", temp, _ping_man.last_rx_time);
+			SENDER_PING_INFO("[SEN][PING] PING_MAN_RX_TIMEOUT (now=%d, var=%d)\n", temp, _ping_man.last_rx_time);
 
 			_ping_man.last_rx_time = temp;			// Ulozim si cas, abych sem neskocil hned znovu.
 
@@ -518,8 +518,7 @@ int16_t Sender::get_my_short_id(void){
 			}
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-			// old _base_nrf->get_pckt()->_nrf905->config_SetRxAddress(RADIO_NRF_ADDRESS_SERVICE);
-			// old _base_nrf->get_base()->set_my_radio_address(RADIO_NRF_ADDRESS_SERVICE);
+			SENDER_PING_INFO("[SEN][PING] Zpet na RADIO_NRF_ADDRESS_SERVICE.\n");
 			_base_nrf->get_pckt()->set_nrf_rx_address(RADIO_NRF_ADDRESS_SERVICE);
 			_base_nrf->get_pckt()->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
 			_plus_nrf->restart_enumeration();
@@ -744,7 +743,7 @@ int16_t Sender::get_my_short_id(void){
 	}
 
 	void Sender::ping_tx_finished(void){
-		SENDER_PING_TRACE("[SEN][PING] Tx Finished - ping\n");
+		SENDER_PING_INFO("[SEN][PING] Tx Finished - ping\n\n");
 	}
 
 

@@ -33,7 +33,7 @@
 #define	PLUS_BASE_ATTEMPT_USER				((uint32_t)32)		// Odesilani user dat - kolikrat se Plus vrstva pokusi odeslat transakci pres Base vrstuv nez vyhlasi error (= prevzeti dat Base vrstvou).
 #define	PLUS_BASE_ATTEMPT_BIN				((uint32_t)32)		// Odesilani binarky - kolikrat se Plus vrstva pokusi odeslat transakci pres Base vrstuv nez vyhlasi error (= prevzeti dat Base vrstvou).
 
-#define PLUS_SEND_FAILED_USER				((uint32_t)7)		// Kolikrat se zopakuje pokus o odeslani user dat Base vrstvou
+#define PLUS_SEND_FAILED_USER				((uint32_t)5)		// Kolikrat se zopakuje pokus o odeslani user dat Base vrstvou
 
 #define PLUS_SEND_BIN_WAIT					((uint32_t)30)		// Doba, po kterou Plus vrstva ceka nez vysle dalsi balik binarky - ucel: aby i ostatni Device meli po cas prenosu binarky sanci neco poslat.
 
@@ -426,6 +426,7 @@ enum BIN_STATE : uint8_t{
 	BIN_STATE_START,
 	BIN_STATE_ERASE,
 	BIN_STATE_FLASH_CLEANED,
+	BIN_STATE_FLASH_CLEANED_SEND,
 	BIN_STATE_PROGRESS,
 	BIN_STATE_LAST,
 	BIN_STATE_FINISHED
@@ -1008,7 +1009,8 @@ public:
 					PROT_PLUS_ERROR("[PLUS][%s] TIMEOUT QUEUE time now = %d, old time = %d - VYPRSEL, porkacuju\n", print_itf(), plus_all.timer.read_ms(), plus_all.config_pointer->timeout);
 				}
 
-				print_data_type(plus_all.config_pointer->type);
+				// Debugovaci vypis typu zpracovavanych dat.
+				//print_data_type(plus_all.config_pointer->type);
 
 				// Podle typu dat se postavim k opakovanemu cekani.
 				switch(plus_all.config_pointer->type){
@@ -1304,7 +1306,8 @@ public:
 				plus_enum_callback_rx_finished((EnumTransactionStructTypeDef *)loc->all);
 				break;
 			case PLUS_TYPE_BIN:
-				PROT_PLUS_BIN_INFO("\n[PLUS][%s][BIN] RX finished: TID=%d\n", print_itf(), rx_data->tid);
+				PROT_PLUS_BIN_INFO("\n");
+				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] RX finished: TID=%d\n", print_itf(), rx_data->tid);
 				plus_bin_callback_rx_finished((BinTransactionStructTypeDef *)loc->all);
 				break;
 			case PLUS_TYPE_BEACON:
@@ -1744,7 +1747,7 @@ public:
 
 			// Odeslu to ven z Device - pokud to selhalo, rovnou se na to vykaslu
 			if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, true, true) < 0){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
+				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] Add to transaction scheduler failed.\n", print_itf());
 				plus_enum.state = ENUM_STATE_FAILED;
 
 				// Hodim se do stavu ready, abych nic neblokoval.
@@ -1963,7 +1966,7 @@ public:
 
 		// Necham to odeslat nizsimi vrstvami.
 		if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, dest_short_id, false, need_ack) < 0){
-			PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
+			PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] Add to transaction scheduler failed.\n", print_itf());
 			return 12;
 		}
 
@@ -2202,7 +2205,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 			// Odeslu to do Device zpatky.
 			if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, incomming_data->item.short_id, true, true) < 0){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
+				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] Add to transaction scheduler failed.\n", print_itf());
 				break;
 			}
 
@@ -2271,7 +2274,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 			// Odeslu to do Yody zpatky.
 			if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, true, true) < 0){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
+				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] Add to transaction scheduler failed.\n", print_itf());
 				break;
 			}
 			break;
@@ -2309,7 +2312,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 			// Odeslu to do Device zpatky.
 			if(plus_scheduler_add(plus_all.transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, incomming_data->item.short_id, true, true) < 0){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
+				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] Add to transaction scheduler failed.\n", print_itf());
 				break;
 			}
 			break;
@@ -2410,10 +2413,10 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 
 		if(plus_bin.state == BIN_STATE_ERASE){
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] BIN_STATE_ERASE\n", print_itf());
-			Thread::wait(10);
+			if((timeout_expired(plus_all.timer.read_ms(), plus_bin.y.erase_time, 2000))){
+				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] BIN_STATE_ERASE - update erase_time\n", print_itf());
 
-			if((timeout_expired(plus_all.timer.read_ms(), plus_bin.y.erase_time, 300))){
+
 				plus_bin.y.erase_time = plus_all.timer.read_ms();
 
 				plus_all.transaction_bin.item.cntr  = 0;
@@ -2433,7 +2436,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 				// Odeslu to ven z Yody
 				if(plus_scheduler_add(plus_all.transaction_bin.all, plus_all.transaction_bin.item.head.item.bLen, PLUS_TYPE_BIN, plus_bin.y.send_short_id, true, true) < 0){
-					PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
+					PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] Add to transaction scheduler failed.\n", print_itf());
 					return;
 				}
 			}
@@ -2453,6 +2456,8 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 				binary_transfer_tx_failed();
 				return;
 			}
+
+			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Sending binary block %d/%d\n", print_itf(), plus_bin.block_cntr, bin_block_cnt(plus_bin.y.len));
 
 			uint32_t bin_offset = plus_bin.y.block_size * plus_bin.block_cntr;
 
@@ -2476,13 +2481,13 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 			// Odeslu to ven z Yody
 			if(plus_scheduler_add(plus_all.transaction_bin.all, plus_all.transaction_bin.item.head.item.bLen, PLUS_TYPE_BIN, plus_bin.y.send_short_id, true, true) < 0){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][ENUM] plus_add_sending_front FAILED\n", print_itf());
+				PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Add to transaction scheduler failed.\n", print_itf());
 				return;
 			}
 
 			// Pokud je to posledni blok, ukoncim prenos.
 			if((plus_bin.block_cntr + 1) == bin_block_cnt(plus_bin.y.len)){
-				PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Odesilam psoeldni blok binarky\n", print_itf());
+				PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Sending last binary transaction.\n", print_itf());
 				plus_bin.state = BIN_STATE_LAST;
 			}
 		}
@@ -2493,37 +2498,27 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 		if(plus_bin.state == BIN_STATE_ERASE){
 			PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] bin_state_machine BIN_STATE_ERASE\n", print_itf());
 			plus_bin.timeout = plus_all.timer.read_ms();
+			_wd->service();
 
 			uint32_t erase_start = INTPART_BACKUP + plus_bin.d.page_erased * ADDR_FLASH_DEVICE_PAGE_SIZE;
 			plus_bin.d.page_erased++;
 			uint32_t erase_end = INTPART_BACKUP + plus_bin.d.page_erased * ADDR_FLASH_DEVICE_PAGE_SIZE;
 
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] erase_start/end 0x%08X/0x%08X (pages %d/%d)\n", print_itf(), erase_start, erase_end, plus_bin.d.page_erased, INTMEM_SIZEOF_BACKUP/ADDR_FLASH_DEVICE_PAGE_SIZE);
+			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] FLASH erase_start/end 0x%08X/0x%08X (pages %d/%d)\n", print_itf(), erase_start, erase_end, plus_bin.d.page_erased, INTMEM_SIZEOF_BACKUP/ADDR_FLASH_DEVICE_PAGE_SIZE);
 
-
+			// Projedu cely prostor pro backup binarku a mazu jednotlive stranky.
 			if(plus_bin.d.page_erased < INTMEM_SIZEOF_BACKUP/ADDR_FLASH_DEVICE_PAGE_SIZE){
-				uint8_t ret = _int_mem->erase(erase_start, erase_end);
+				uint8_t ret = 0;	 // TODO pridat se realne mazani _int_mem->erase(erase_start, erase_end);
 
-				_wd->service();
+				// Kdyz doslo k chybe, vypisu chybu.
 				if(ret != 0){
 					PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] _int_mem->erase() error=%d\n", ret);
 					PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] erase_start/end 0x%08X/0x%08X (pages %d/%d)\n", print_itf(), erase_start, erase_end, plus_bin.d.page_erased, INTMEM_SIZEOF_BACKUP/ADDR_FLASH_DEVICE_PAGE_SIZE);
 					Thread::wait(10);
 				}
-
-
-
-			/*	PROT_PLUS_BIN_ERROR("********************************************\n");
-				PROT_PLUS_BIN_ERROR("thread SENDER\n");
-				PROT_PLUS_BIN_ERROR("stack size = %d\n",  Thread::stack_size());
-				PROT_PLUS_BIN_ERROR("free stack = %d\n", Thread::free_stack());
-				PROT_PLUS_BIN_ERROR("used stack = %d\n", Thread::used_stack());
-				PROT_PLUS_BIN_ERROR("max stack = %d\n", Thread::max_stack());
-				PROT_PLUS_BIN_ERROR("********************************************\n");*/
-
-
 			}else{
-				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] BIN_STATE_ERASE -> BIN_STATE_FLASH_CLEANED\n", print_itf());
+				PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] BIN_STATE_ERASE -> BIN_STATE_FLASH_CLEANED\n", print_itf());
+				PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] FLASH erased successfully.\n", print_itf());
 				plus_bin.state = BIN_STATE_FLASH_CLEANED;
 			}
 
@@ -2533,7 +2528,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 		// Kontrola vyprseni timeoutu (zaseknuti prenosu) na strane Device.
 		if((plus_bin.state == BIN_STATE_ERASE) || (plus_bin.state == BIN_STATE_PROGRESS) || (plus_bin.state == BIN_STATE_LAST)){
-				if(timeout_expired(plus_all.timer.read_ms(), plus_bin.timeout, 5000)){
+				if(timeout_expired(plus_all.timer.read_ms(), plus_bin.timeout, 50000)){
 				PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] timeout\n", print_itf());
 				#if defined(TARGET_BYZANCE_YODAG2)
 					plus_bin_callback_tx_failed();		// Konec VYSILANI. Neukoncim to cele, ale zopakuju dalsi pokus.
@@ -2555,8 +2550,7 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 #if defined(TARGET_BYZANCE_YODAG2)
 		// Do Yody prislo potvrzeni na posledni odeslany balik dat binarky.
 		if(plus_bin.state == BIN_STATE_LAST){
-			PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] bin_state == BIN_STATE_LAST\n", print_itf());
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] bin_state_procenta = true;\n", print_itf());
+			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Unblock 100\% progress in binary transfer.\n", print_itf());
 			Thread::wait(25);	// 1302217: wait() 200 ok, 25 ok, 5 ok
 
 			plus_bin.state_procenta = true;
@@ -2565,12 +2559,16 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
 		}else if(plus_bin.state == BIN_STATE_PROGRESS){
-			PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] bin_state == BIN_STATE_LAST\n", print_itf());
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] Send package %d, next %d\n", print_itf(), plus_bin.block_cntr, plus_bin.block_cntr + 1);
+			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Send binary block %d successfully, next %d\n", print_itf(), plus_bin.block_cntr, plus_bin.block_cntr + 1);
 			plus_bin.block_cntr++;							// Prejdi na dalsi balicek.
 			plus_bin.y.block_err_cntr = 0;					// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
 			plus_bin.y.wait_for_base = false;				// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
 			plus_bin.timeout = plus_all. timer.read_ms();	// Aktualizuju si timeout.
+		}
+#endif
+#if  defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+		if(plus_bin.state == BIN_STATE_FLASH_CLEANED_SEND){
+			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] FLASH erased, waiting for binary transaction.\n", print_itf());
 		}
 #endif
 	}
@@ -2583,9 +2581,16 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 	void plus_bin_callback_rx_finished(BinTransactionStructTypeDef * bin_struct){
 #if defined(TARGET_BYZANCE_YODAG2)
 		if((plus_bin.state == BIN_STATE_ERASE) && (bin_struct->item.phase == BIN_PHASE_CLEANED)){
-			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] BIN_STATE_ERASE -> BIN_STATE_PROGRESS\n", print_itf());
+			PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] BIN_STATE_ERASE -> BIN_STATE_PROGRESS\n", print_itf());
+			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Binary transaction started.\n", print_itf());
 			plus_bin.state = BIN_STATE_PROGRESS;
 			plus_bin.timeout = plus_all.timer.read_ms();
+		}
+
+
+		if(bin_struct->item.phase == BIN_STATE_FLASH_CLEANED_SEND){
+			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Device FLASH erased, binary transaction started.\n", print_itf());
+			plus_bin.state = BIN_STATE_PROGRESS;
 		}
 #endif
 
@@ -2598,10 +2603,10 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 		// Podle faze procesu prenosu bianrky delam ruzne veci
 		switch(bin_struct->item.phase){
 			case BIN_PHASE_ERASE:
-				PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] BIN_PHASE_ERASE.\n", print_itf());
+				PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] BIN_PHASE_ERASE\n", print_itf());
 
 				// Kdyz NEzpracovavam vymazavani pameti, zacnu.
-				if(plus_bin.state != BIN_STATE_ERASE){
+				if((plus_bin.state != BIN_STATE_ERASE) && (plus_bin.state != BIN_STATE_FLASH_CLEANED)){
 					PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] -> BIN_STATE_ERASE\n", print_itf());
 					plus_bin.state = BIN_STATE_ERASE;
 					plus_bin.d.page_erased = 0;
@@ -2615,11 +2620,11 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 				// Mazani pameti ukonceno
 				if(plus_bin.state == BIN_STATE_FLASH_CLEANED){
-					PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] BIN_STATE_FLASH_CLEANED\n", print_itf());
+					PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] BIN_STATE_FLASH_CLEANED - budu chtit posilat konec mazani\n", print_itf());
 					plus_all.transaction_bin.item.cntr  = 0;
 					plus_all.transaction_bin.item.len   = 0;
 					plus_all.transaction_bin.item.type  = 0;
-					plus_all.transaction_bin.item.phase = BIN_PHASE_CLEANED;
+					plus_all.transaction_bin.item.phase = BIN_STATE_FLASH_CLEANED_SEND;
 
 					// Vyplnim HLAVICKU PLUS vrstvy.
 					plus_all.transaction_bin.item.head.item.bType = PLUS_TYPE_BIN;
@@ -2628,14 +2633,20 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 					// Odeslu to ven z Yody
 					if(plus_scheduler_add(plus_all.transaction_bin.all, plus_all.transaction_bin.item.head.item.bLen, PLUS_TYPE_BIN, SHORT_ID_YODA, true, true) < 0){
-						PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] plus_add_sending_front FAILED\n", print_itf());
+						PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Add to transaction scheduler failed.\n", print_itf());
 						break;
 					}
+						PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] konec mazani uspesne zarazen k odeslani\n", print_itf());
+					plus_bin.state = BIN_STATE_FLASH_CLEANED_SEND;
+
 					break;
 				}
 				break;
 
 			case BIN_PHASE_UPLOAD:
+				// Aktualizace casu.
+				plus_bin.timeout = plus_all.timer.read_ms();
+
 				// Zacinam prenos binarky, toto je prijem PRVNIHO baliku dat.
 				if(bin_struct->item.cntr == 0){
 					plus_bin.state = BIN_STATE_PROGRESS;
@@ -2644,21 +2655,6 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 					plus_bin.d.offset = 0;
 					plus_bin.block_cntr = -1;
 
-					/*int32_t pom = plus_all.timer.read_ms();
-					PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] Prvni balicek binarky. Chystam se mazat flashku time=%d.\n", print_itf(), pom);
-					 _int_mem->erase(INTPART_BACKUP, INTPART_BACKUP + INTMEM_SIZEOF_BACKUP);
-					 PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] Flashka smazana, time=%d.\n\n", print_itf(), plus_all.timer.read_ms() - pom);
-
-					pom = plus_all.timer.read_ms()
-					PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] write(false) - time=%d.\n", print_itf(), pom);
-					_int_mem->write_data(INTPART_BACKUP, plus_bin.d.offset, bin_struct->item.data, arrived_data_len, false);
-					PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] write(false), konec - time=%d.\n\n", print_itf(), plus_all.timer.read_ms() - pom);
-
-					pom = plus_all.timer.read_ms()
-					PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] write(true) - time=%d.\n", print_itf(), pom);
-					_int_mem->write_data(INTPART_BACKUP, plus_bin.d.offset, bin_struct->item.data, arrived_data_len, true);
-					PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] write(true), konec - time=%d.\n\n", print_itf(), plus_all.timer.read_ms() - pom);
-					*/
 
 				// Prenos prvniho baliku to neni, tzn prenos binarky uz musel zacit drive a pokud
 				// nejsem ve stavu BIN_STATE_PROGRESS, pak baliky s jinym cislem neprijmu.
@@ -2666,47 +2662,31 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 					PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Not in progress (state=%d, cntr=%d).", print_itf(), plus_bin.state, bin_struct->item.cntr);
 					return;
 				}
-				//PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] offset=%d, rewrite=%d, dala_len=%d/%d (pure data now/all), cntr=%d/%d (pckt/loc), type=%d\n", print_itf(), plus_bin.d.offset, plus_bin.d.page_rewrite, arrived_data_len, bin_struct->item.len, bin_struct->item.cntr, plus_bin.block_cntr, bin_struct->item.type);
-
-				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] offset=%d, type=%d\n", print_itf(), plus_bin.d.offset, bin_struct->item.type);
-				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] item.len=%d, head.item.bLen=%d \n", print_itf(), bin_struct->item.len, bin_struct->item.head.item.bLen);
-
+				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Bin offset=%d, type=%d, item.len=%d, head.item.bLen=%d\n", print_itf(), plus_bin.d.offset, bin_struct->item.type, bin_struct->item.len, bin_struct->item.head.item.bLen);
+				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Bin transaction=%d/%d\n", print_itf(), bin_struct->item.cntr, bin_block_cnt(bin_struct->item.len));
 
 
 				// Kontrola cisla baliku dat, poznamenani si noveho.
 				if(bin_struct->item.cntr == plus_bin.block_cntr + 1){
 					plus_bin.block_cntr = bin_struct->item.cntr;
 				}else{
-					PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Nesedi cislo baliku dat (%d!=dd)\n.", print_itf(), bin_struct->item.cntr, plus_bin.block_cntr + 1);
+					PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Invalid transaction number (%d!=dd)\n.", print_itf(), bin_struct->item.cntr, plus_bin.block_cntr + 1);
 					return;
 				}
 
 
-				// ========================== vlozeny kod - start  ==========================
-				_wd->service();							// Feed the dog.
-				plus_bin.timeout = plus_all.timer.read_ms();		// Aktualizace casu.
-				uint32_t parts_cntr = bin_struct->item.cntr;
-				uint32_t block_cnt = bin_block_cnt(bin_struct->item.len);
-
-				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Prijat balicek parts_cntr=%d, celkem block_cnt=%d\n", print_itf(), parts_cntr, block_cnt);
-				// ========================== vlozeny kod - konec  ==========================
-
-
 				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] adress=0x%08X, offset=0x%08X\n", print_itf(), INTPART_BACKUP, plus_bin.d.offset);
-				char pom = _int_mem->write_data(INTPART_BACKUP, plus_bin.d.offset, bin_struct->item.data, arrived_data_len, false);
+				char pom = 0;//	fixme odkomentovat_int_mem->write_data(INTPART_BACKUP, plus_bin.d.offset, bin_struct->item.data, arrived_data_len, false);
 
 
 				// Prevezmu data a nakopiruju si je do bufferu.
-				plus_bin.d.offset += arrived_data_len;		// Tolik Bytu mam v bufferu.
-				plus_bin.timeout = plus_all.timer.read_ms();		// Aktualizace casu.
-
+				plus_bin.d.offset += arrived_data_len;
 
 
 				// Pokud je to POSLEDNI blok, USPESNE ukoncim prenos a zavolam na DEVICE callback.
 				// Callback o uspesnem ukonceni prenosu binarky na Yodovi neni potreba, ptz Homer se pta pravidelne na progress.
 				if((bin_struct->item.cntr + 1) == bin_block_cnt(bin_struct->item.len)){
-					PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Prijmul jsme posledni blok binarky.\n", print_itf());
-
+					PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Last binary transaction received.\n", print_itf());
 					uint32_t bin_type = (uint32_t) bin_struct->item.type;
 					uint32_t bin_len = (uint32_t) bin_struct->item.len;
 
@@ -2729,8 +2709,9 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 					 */
 
 
-					PROT_PLUS_BIN_DEBUG("parametry _sender_callback_bin_transfered pred volanim: %d, %d\n", bin_type, bin_len);
+					PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] _sender_callback_bin_transfered parameters: %d, %d\n",  print_itf(), bin_type, bin_len);
 					if(_sender_callback_bin_transfered){
+						Thread::wait(50);
 						_sender_callback_bin_transfered.call(bin_type);
 					}
 					plus_bin.state = BIN_STATE_NONE;
