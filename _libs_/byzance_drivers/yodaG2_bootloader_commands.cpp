@@ -1133,13 +1133,14 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 		// reset == 1 -> enable wifi
 		pinRst = 1;
+		pinGP0 = 1;
 
 		// wait to boot
-		wait_ms(3000);
+		wait_ms(1000);
 
 		// GPIO0 pulse -> AP mode
 		pinGP0 = 0;
-		wait_ms(1500);
+		wait_ms(1100);
 		pinGP0 = 1;
 
 
