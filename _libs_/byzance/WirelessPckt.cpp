@@ -76,6 +76,18 @@ ProtocolTimeout * WirelessPckt::get_timeout(void){
 }
 
 
+
+bool WirelessPckt::is_ready(void){
+	WRLS_PCKT_ERROR("[WirelessPckt][ERR] is_ready - implementovat\n\n\n");
+	// todo [WirelessPckt][ERR] is_ready - implementova
+
+	return true;
+}
+
+
+
+
+
 /**
  * Vyzvednu si data z bezdratu, vytvorim z nich pckt a ten predam dale.
  *

@@ -2,6 +2,8 @@
 #include "MsgIdBuffer.h"
 #include "ByzanceLogger.h"
 
+
+#ifdef NEKOMPILUJ_SENDER
 Thread *Sender::_thread_sender;
 
 
@@ -196,7 +198,7 @@ void Sender::run(void){
 
 
 		// Pockam na dany signal.
-		osEvent evt = Thread::signal_wait(SGN_SENDER_SPI_ISR_RX, 10);
+		osEvent evt = Thread::signal_wait(SGN_SENDER_SPI_ISR_RX, 1);
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
@@ -208,21 +210,10 @@ void Sender::run(void){
 #endif
 
 
-	   static  uint32_t k = 0, rpt = 0;
-	   static  bool ready1, ready2;
-
-		if((k % 3000) == 0){
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-			ready1 =  _plus_rs485->is_ready();
-#endif
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-			ready2 =  _plus_nrf->is_ready();
-#endif
+	   static  uint32_t k = 0;
+	   if((k % 3000) == 0){
 			k = 0;
-			rpt++;
 			SENDER_INFO("---------------------------------------\n");
-
-
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 			SENDER_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
 			_plus_rs485->print_ready();
@@ -232,7 +223,6 @@ void Sender::run(void){
 			_plus_nrf->print_ready();
 #endif
 			SENDER_INFO("---------------------------------------\n");
-
 		}
 		k++;
 	}
@@ -1732,7 +1722,7 @@ void Sender::data_rx_finished(void){
 
 
 
-
+#endif
 
 
 

@@ -1,11 +1,12 @@
 #if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "Byzance_DEVICEG2.h"
+#include "LedModule.h"
 
 
 char				*ByzanceCore::_fullID;
 
-Sender				*ByzanceCore::_sender;
+//Sender				*ByzanceCore::_sender;
 IntMem				*Byzance::_intmem;
 
 Thread				*Byzance::_thread_byzance;
@@ -67,7 +68,8 @@ void Byzance::init() {
 	/*
 	 * Init workeru
 	 */
-	worker = ByzanceWorker::init(Byzance::_intmem, ByzanceCore::_sender);
+	//fixme odkomentovat kvuli senderu
+	//worker = ByzanceWorker::init(Byzance::_intmem, ByzanceCore::_sender);
 }
 
 
@@ -84,7 +86,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 
 	// INIT KOMUNIKACNIHO PROTOKOLU
-	ByzanceCore::_sender = new Sender(NULL, Byzance::_spi);
+	/*ByzanceCore::_sender = new Sender(NULL, Byzance::_spi);
 	ByzanceCore::_sender->attach_int_mem(Byzance::_intmem);
 
 	ByzanceCore::_sender->attach_byzance_callback_rx_finished(_callback_rx_finished);
@@ -96,7 +98,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceCore::_sender->attach_byzance_callback_binary_transfered(_callback_binary_transfered);
     ByzanceCore::_sender->attach_watchdog(_wd);
 
-	ByzanceCore::_sender->init();
+	ByzanceCore::_sender->init();*/
 
 
 	// INIT BYZANCE THREADU (Byzance thread pristupuje k objektum Senderu, Sender musi vzkniknout drive)
@@ -118,8 +120,12 @@ void Byzance::_thread_byzance_function() {
 
 
 	while(true) {
+		// pryc nasleduji radek s ledkou
+		LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
+
+
 		// Zarizeni odpojeno.
-		if(ByzanceCore::_sender->get_state() == DEV_STATE_UNKNOWN){
+/*if(ByzanceCore::_sender->get_state() == DEV_STATE_UNKNOWN){
 			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 		// Yoda umyslne odmitl toto zarizeni enumerovat.
 		}else if(ByzanceCore::_sender->get_state() == DEV_STATE_DISCONNECTED){
@@ -133,7 +139,10 @@ void Byzance::_thread_byzance_function() {
 			// Vynda se zprava z Viktoroveho protokolu, posle se workeru a on uz odpovi uvnitr
 			// Postupne vyndavani dat prenesenych protokolem z Yody do Device.
 			// Muze se stat, ze nevyctu vsechny msg (MQTT_BUFFER_OK) najednou, ptz buffer bude busy. Pak to vyctu v dalsim behu.
-			cntr = 0;
+
+
+			//fixme odkomentovat
+			/*cntr = 0;
 			do{
 				buffer_filled = 0;
 				//if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
@@ -154,7 +163,8 @@ void Byzance::_thread_byzance_function() {
 				}
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
-		}
+
+		}	*/
 
 
 		// Zkontroluju, jestli nemam zareagovat na prenesenou binarku.

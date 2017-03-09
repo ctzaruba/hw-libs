@@ -1,5 +1,6 @@
 #include "ProtocolBasePcktBuff.h"
 #include "ProtocolDefinitions.h"
+#include "ByzanceLogger.h"
 
 
 
@@ -27,7 +28,8 @@ uint8_t ProtocolBasePcktBuff::add(const BasePcktUnionTypeDef * puPckt){
 		_bBusy = false;
 		return 0;
 	}else{
-		ByzanceLogger::debug("[ProtocolBasePcktBuff] ERROR: Add: nepridano, buffer plny %d/%d\n\n", get_used_cnt(), get_capacity());
+		//fixme pryc tento debug
+		ByzanceLogger::error("ProtocolBasePcktBuff] ERROR: Add: nepridano, buffer plny %d/%d\n\n", get_used_cnt(), get_capacity());
 		_bBusy = false;
 		return 1;
 	}

@@ -10,6 +10,8 @@
 #ifndef WIRELESSPROTOCOL_H_
 #define WIRELESSPROTOCOL_H_
 
+
+#ifdef NEKOMPILUJ_WIRELESS_PROTOCOL
 #include "ProtocolDefinitions.h"
 #include "ProtocolPlus.h"
 #include "WirelessPckt.h"
@@ -88,7 +90,7 @@ protected:
 
 public:
 	//ItfStructTypeDef 					*psItf;
-	ProtocolBase<WirelessPckt> 			*_protocol;
+	ProtocolBase 			*_protocol;
 
 
 
@@ -101,7 +103,7 @@ public:
 
     void state_machine(void);
     bool is_ready(void);
-    ProtocolBase<WirelessPckt> * get_base(void);
+    ProtocolBase* get_base(void);
     WirelessPckt * get_pckt(void);
     void dr_callback(void);
 
@@ -124,6 +126,8 @@ public:
 		_protocol->attach_base_callback_tx_failed(object, member);
 	}
 
+
+
 	void attach_dr_callback(void (*function)(void)) {
 		_spckt->attach_dr_callback(function);
 	}
@@ -133,6 +137,7 @@ public:
 	}
 };
 
+#endif // NEKOMPILUJ_WIRELESS_PROTOCOL
 
 #endif /* WIRELESSPROTOCOL_H_ */
 

@@ -55,6 +55,19 @@ if (command == "all") {
 
     var dir = walk(fPath);
 
+    dir.forEach(function (file) {
+        if ((file.indexOf(".d", file.length - ".d".length) !== -1) || 
+            (file.indexOf(".o", file.length - ".o".length) !== -1) || 
+            (file.indexOf(".bin", file.length - ".bin".length) !== -1) || 
+            (file.indexOf(".elf", file.length - ".elf".length) !== -1) || 
+            (file.indexOf(".map", file.length - ".map".length) !== -1) || 
+            (file.indexOf(".hex", file.length - ".hex".length) !== -1)) {
+
+            fs.unlinkSync(fPath+"/"+file);
+            console.log("Removed file "+project+"/"+file);
+        }
+    });
+
     var main = fs.readFileSync(fPath+"/main.cpp", "utf8");
 
     var includes = [];
@@ -99,27 +112,10 @@ if (command == "all") {
     console.log("MAKE COMMAND: "+makeCommand);
 
     try {
-        //var out = child_process.execSync(makeCommand, {cwd: __dirname});
-
-        var parts = makeCommand.split(" ");
-
-        const ls = child_process.spawn(parts[0], parts.slice(1), {cwd: __dirname, shell: true});
-
-        ls.stdout.on('data', (data) => {
-          process.stdout.write(data.toString("utf8"));
-        });
-
-        ls.stderr.on('data', (data) => {
-          process.stdout.write(data.toString("utf8"));
-        });
-
-        ls.on('close', (code) => {
-            console.log("");
-            console.log(`Compile process exited with code ${code}`);
-        });
-
+        var out = child_process.execSync(makeCommand, {cwd: __dirname});
+        console.log(out.toString("utf8"));
     } catch (e) {
-        //console.log(e.toString("utf8"));
+        //console.log(e.stderr.toString("utf8"));
     }
 
 }

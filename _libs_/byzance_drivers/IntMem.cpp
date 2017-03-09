@@ -69,14 +69,14 @@ IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 
 
 	start = StartAddress;
-	num = (EndAddress - StartAddress)/ADDR_FLASH_DEVICE_PAGE_SIZE;
-	if((EndAddress - StartAddress)%ADDR_FLASH_DEVICE_PAGE_SIZE) {
+	num = (EndAddress - StartAddress)/INTMEM_DEVICE_PAGE_SIZE;
+	if((EndAddress - StartAddress)%INTMEM_DEVICE_PAGE_SIZE) {
 		num++;
 		INTMEM_DEBUG("intmem: num++\n");
 	}
 
 
-	INTMEM_DEBUG("intmem: start=0x%08X, pages=%d, page_size=\n", start, num, ADDR_FLASH_DEVICE_PAGE_SIZE);
+	INTMEM_DEBUG("intmem: start=0x%08X, pages=%d, page_size=\n", start, num, INTMEM_DEVICE_PAGE_SIZE);
 	pEraseInit.TypeErase = FLASH_TYPEERASE_PAGES;
 	pEraseInit.PageAddress = start;
 	pEraseInit.NbPages = num;
@@ -236,7 +236,7 @@ uint32_t IntMem::calculate_page_index(uint32_t address)
 	INTMEM_TRACE("intmem: calculate_page_index begin\n");
 
 	uint32_t index = 0;
-	index = (address-INTMEM_BEGIN)/(ADDR_FLASH_DEVICE_PAGE_SIZE);
+	index = (address-INTMEM_BEGIN)/(INTMEM_DEVICE_PAGE_SIZE);
 
 	INTMEM_TRACE("intmem: calculate_page_index end\n");
 
@@ -252,7 +252,7 @@ inline uint32_t IntMem::calculate_page_begin(uint32_t address){
 
 	INTMEM_TRACE("intmem: calculate_page_begin\n");
 
-	return ((address/(ADDR_FLASH_DEVICE_PAGE_SIZE)*ADDR_FLASH_DEVICE_PAGE_SIZE));
+	return ((address/(INTMEM_DEVICE_PAGE_SIZE)*INTMEM_DEVICE_PAGE_SIZE));
 }
 #endif
 

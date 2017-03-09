@@ -26,8 +26,6 @@ public:
 	// Konstruktor tridy
 	ProtocolBasePckt(void){
 		_usBytesReceived = 0;
-
-		IO_BASE_PCKT(iopckt = new DigitalOut(X05, 0);)
 	};
 
 

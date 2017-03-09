@@ -30,6 +30,12 @@
 #endif
 
 
+// Nove
+#include "ProtocolDriverBase.h"
+
+
+
+
 //#define PRTCLDBG_FW
 
 #define	PROT_BASE_BUFFER_SIZE 					((uint32_t) BASE_TRANSACTION_MAX_DATA_LEN + 25)	// Velikost datovych buffer na urovni Base vrstvy.
@@ -179,12 +185,13 @@ void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_
 void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id);
 
 
-template <class T>
+//template <class T>
 class ProtocolBase {
 	public:
 		// Konstruktor tridy
-		ProtocolBase(ItfEnum_TypeDef my_itf){
+		ProtocolBase(ProtocolDriverBase * driver, ItfEnum_TypeDef my_itf){
 			PROT_BASE_TRACE("[BASE][%s] constructor\n", print_itf());
+			_driver												= driver;
 			_my_itf 											= my_itf;
 			_transaction_struct									= new TransactionStruct();
 			_transaction_struct->pckt_buff_working				= &_transaction_struct->pckt_buff_array[0];
@@ -222,7 +229,8 @@ class ProtocolBase {
 		/**
 		 * Napojeni na HW rozhrani pro prijem/odesilani pcktu.
 		 */
-		void attach_bus(T *bus){
+		// todo zapracovat obsah teto fce
+		/*void attach_bus(T *bus){
 			PROT_BASE_TRACE("[BASE][%s] attach_bus\n", print_itf());
 
 			if(bus == NULL){
@@ -231,13 +239,13 @@ class ProtocolBase {
 			_bus = bus;
 
 			// Init casovych veci
-			_bus->template get_timeout()->save_last_received_time();	// Aktualizace casu.
-			_bus->template get_timeout()->save_my_last_received_data_time();
-			_bus->template get_timeout()->save_my_last_received_ack_time();
-			_bus->template get_timeout()->save_last_clean_time();
-			_transaction_struct->rx_data[0].time = _bus->template get_timeout()->read_ms();
-			_transaction_struct->rx_data[1].time = _bus->template get_timeout()->read_ms();
-		}
+			_driver->get_timeout()->save_last_received_time();	// Aktualizace casu.
+			_driver->get_timeout()->save_my_last_received_data_time();
+			_driver->get_timeout()->save_my_last_received_ack_time();
+			_driver->get_timeout()->save_last_clean_time();
+			_transaction_struct->rx_data[0].time = _driver->get_timeout()->read_ms();
+			_transaction_struct->rx_data[1].time = _driver->get_timeout()->read_ms();
+		}*/
 
 		/**
 		 * Navaze do protokolu Short ID daneho zarizeni a s timto ID odesilani pckty.
@@ -284,7 +292,9 @@ class ProtocolBase {
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		uint32_t get_my_last_received_data_time(void){
 			//PROT_BASE_TRACE("[get_my_radio_address]\n");
-			return _bus->template get_timeout()->get_my_last_received_data_time();
+
+			//fixme opravit return
+			return 0;	//_driver->get_timeout()->get_my_last_received_data_time();
 		}
 #endif
 
@@ -369,7 +379,8 @@ class ProtocolBase {
 		 * Vraci true, kdyz bylo v danem okamziku mozne zacit vysilat. Jinak false.
 		 */
 		bool is_ready(void){
-			return _bus->template get_timeout()->expired_last_received_time(TIMEOUT_BUS_IDLE);
+			return _driver->is_ready();
+			//return true;	//return _driver->get_timeout()->expired_last_received_time(TIMEOUT_BUS_IDLE);
 		}
 
 
@@ -403,23 +414,23 @@ class ProtocolBase {
 				//BUSDBG("[BASE][%s] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
 
 
-				PROT_BASE_DEBUG("[BASE][%s] A: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _bus->template get_timeout()->get_last_received_time(), _bus->template get_timeout()->get_my_last_received_data_time(),  _bus->template get_timeout()->read_ms(), waiting);
+				PROT_BASE_DEBUG("[BASE][%s] A: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _driver->get_timeout()->get_last_received_time(), _driver->get_timeout()->get_my_last_received_data_time(),  _driver->get_timeout()->read_ms(), waiting);
 				// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
-				if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
-					if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
+				if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
+					if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
 						PROT_BASE_INFO("[BASE][%s] Sending data (A).\n", print_itf());	// poslat
 						__NOP();
 					}else {
 						// fixme rady byla jednoducha konstrukc ebez dalsiho cekani - vlivem castych rozbitych packetu na sbernici jsem toto pripsal.
 						uint8_t z = 0;
-						while((_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false) && (z < (waiting + 1))){
+						while((_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false) && (z < (waiting + 1))){
 							Thread::wait(1);
 							z++;
 							PROT_BASE_INFO("*");
 						}
-						PROT_BASE_DEBUG("[BASE][%s] B: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _bus->template get_timeout()->get_last_received_time(), _bus->template get_timeout()->get_my_last_received_data_time(),  _bus->template get_timeout()->read_ms(), waiting);
+						PROT_BASE_DEBUG("[BASE][%s] B: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _driver->get_timeout()->get_last_received_time(), _driver->get_timeout()->get_my_last_received_data_time(),  _driver->get_timeout()->read_ms(), waiting);
 
-						if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
+						if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
 							PROT_BASE_DEBUG("[BASE][%s] return (B), z=%d\n", print_itf(), z);	// Neposlu nic.
 							_base_mutex.unlock();
 							return PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS;
@@ -431,8 +442,8 @@ class ProtocolBase {
 				Thread::wait(rand() % 20);
 
 				// Znovu kouknu, jestli je HW volny.
-				if (_bus->template get_timeout()->expired_last_received_time(waiting) == false){
-					if(_bus->template get_timeout()->expired_my_last_received_data_time(waiting) == false){
+				if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
+					if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
 						PROT_BASE_INFO("[BASE][%s] Sending data (D).\n", print_itf());	// poslat
 						__NOP();
 					}else {
@@ -460,7 +471,7 @@ class ProtocolBase {
 				_transaction_struct->tx_data.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
 				_transaction_struct->tx_data.tid = tx_id;							//FIXME  rand() % 4096;					// Na ID transakce mam 12b.
 				_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
-				_bus->template get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
+				_driver->get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
 				_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani.
 				_base_mutex.unlock();
 				PROT_BASE_INFO("[BASE][%s] >>> BUSY Tx 1\n", print_itf());
@@ -508,10 +519,12 @@ class ProtocolBase {
 		TransactionStructTypeDef 							*_transaction_struct = NULL;
 
 	protected:
-		T 													*_bus = NULL;
+	//T 													*_bus = NULL;
 		// TransactionStructTypeDef 						*_transaction_struct = NULL;  // fixme vratit na protected
+
+		ProtocolDriverBase									* _driver;
 		ItfEnum_TypeDef										_my_itf;						// pouze pro potreby debugu
-		DeviceStateStructTypeDef 							*_my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
+		DeviceStateStructTypeDef 							* _my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
 		uint32_t											_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 		Mutex												_base_mutex;
 
@@ -649,20 +662,20 @@ class ProtocolBase {
 
 
 			// Smazani packetoveho bufferu po delsi dobe necinnosti. Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
-			if (_bus->template get_timeout()->expired_last_clean_time(TIMEOUT_RX_CLEAR_BUFF)){
-				_bus->template get_timeout()->save_last_clean_time();	// Update casu, abych nemazal cyklicky v kazdem beu teto fce.
+			if (_driver->get_timeout()->expired_last_clean_time(TIMEOUT_RX_CLEAR_BUFF)){
+				_driver->get_timeout()->save_last_clean_time();	// Update casu, abych nemazal cyklicky v kazdem beu teto fce.
 
 				_transaction_struct->pckt_buff_working->clear();	// Smaze pouze pcktovy buffer (cele pckty).
-				_bus->template clear_working_pckt();				// Smaze i pracovni pckt a nove prijaty znak bude prvni v pcktu.
+				_driver->clear_working_pckt();				// Smaze i pracovni pckt a nove prijaty znak bude prvni v pcktu.
 			}
 
 
 
 			// reseni uvaznuti
-			//first_pckt_time = _bus->template get_timeout()->read_ms();
+			//first_pckt_time = _driver->get_timeout()->read_ms();
 			//first_pckt_tid = _transaction_struct->rx_data_work->tid ;
 
-			int32_t temp_time = _bus->template get_timeout()->read_ms();
+			int32_t temp_time = _driver->get_timeout()->read_ms();
 			if((timeout_expired(temp_time, first_pckt_time, 80) && (_transaction_struct->state == BASE_STATE_BUSY_RX))){
 
 				if((!(last_pckt_cntr > 0)) && (first_pckt_tid == last_pckt_tid)){
@@ -776,7 +789,7 @@ class ProtocolBase {
 								continue;
 							}
 
-							_bus->template get_timeout()->save_my_last_received_ack_time();	// Ulozim cas posledniho prijmu MEHO ACK pcktu.
+							_driver->get_timeout()->save_my_last_received_ack_time();	// Ulozim cas posledniho prijmu MEHO ACK pcktu.
 							_transaction_struct->tx_data.pckt_repeat_cntr = 0;				// Vynuluju citac opakovani pcktu pri chybe.
 							_transaction_struct->wait_for_ack = false;
 							continue;
@@ -855,12 +868,12 @@ class ProtocolBase {
 						_transaction_struct->rx_data_work->tid = get_pckt_tid(loc_rx_pckt);
 
 
-						first_pckt_time = _bus->template get_timeout()->read_ms();
+						first_pckt_time = _driver->get_timeout()->read_ms();
 						first_pckt_tid = _transaction_struct->rx_data_work->tid ;
 						PROT_BASE_INFO("[BASE][%s] first_pckt_time=%d, first_pckt_tid=%d\n", print_itf(), first_pckt_time, first_pckt_tid);
 					}
 
-					_bus->template get_timeout()->save_my_last_received_data_time();	// Ulozim cas posledniho prijmu MEHO data pcktu.
+					_driver->get_timeout()->save_my_last_received_data_time();	// Ulozim cas posledniho prijmu MEHO data pcktu.
 
 					// Muze to byt sice muj pckt, ale patri do teto transakce? Neni to neco zbloudileho?
 					if(_transaction_struct->rx_data_work->tid != get_pckt_tid(loc_rx_pckt)){
@@ -888,7 +901,7 @@ class ProtocolBase {
 								create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)iPom, 0, _transaction_struct->rx_data_work->tid);
 
 								//send_ack = true;
-								if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+								if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 									PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
 								}
 							}
@@ -907,7 +920,7 @@ class ProtocolBase {
 						create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, _transaction_struct->rx_data_work->tid);
 
 						send_ack = true;
-						/*if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+						/*if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 							PROT_BASE_WARNING("[BASE][%s][RX][ERR] send_pckt() failed B\n", print_itf());
 						}*/
 					}
@@ -935,7 +948,7 @@ class ProtocolBase {
 
 						// Doplnim o ukoncujici informace do bufferu cistych dat (je v nem jedna cela transakce).
 						_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_DATA_PREPARED;	// Nova data pripravena k vyzvednuti.
-						_transaction_struct->rx_data_work->time = _bus->template get_timeout()->read_ms();
+						_transaction_struct->rx_data_work->time = _driver->get_timeout()->read_ms();
 
 						switch_rx_data_buff();								// Prohodim buffery cistych dat, pristi prijem je do druheho bufferu.
 						_transaction_struct->rx_last_data_pckt_num	= -1;	// Reinit na vychozi hodnotu.
@@ -964,7 +977,7 @@ class ProtocolBase {
 
 
 						if(send_ack){
-							if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+							if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 								PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
 							}
 							send_ack = false;
@@ -977,7 +990,7 @@ class ProtocolBase {
 					}
 
 					if(send_ack){
-						if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+						if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 							PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
 						}
 						send_ack = false;
@@ -1031,7 +1044,7 @@ class ProtocolBase {
 
 			if(_transaction_struct->state == BASE_STATE_BUSY_TX){
 				// Zkontroluju timeout
-				timeout = _bus->template get_timeout()->expired_my_last_received_ack_time(TIMEOUT_TX_REPEAT_DELAY);
+				timeout = _driver->get_timeout()->expired_my_last_received_ack_time(TIMEOUT_TX_REPEAT_DELAY);
 
 				// Pokud cekam na ACK, neodesilam dalsi pckty.
 				if((_transaction_struct->wait_for_ack)){
@@ -1044,7 +1057,7 @@ class ProtocolBase {
 					// Muzu zkusit jeste znovu vyslat pckt, na ktery mi nedoslo ACK?
 					if(_transaction_struct->tx_data.pckt_repeat_cntr < TIMEOUT_ATTEMPT_CNT){
 						// S danou konstantou budu opakovat vysilani PCKTu
-						timeout = _bus->template get_timeout()->expired_my_last_received_ack_time(TIMEOUT_TX_REPEAT_DELAY + _transaction_struct->tx_data.pckt_repeat_cntr * TIMEOUT_TX_REPEAT_PERIOD);
+						timeout = _driver->get_timeout()->expired_my_last_received_ack_time(TIMEOUT_TX_REPEAT_DELAY + _transaction_struct->tx_data.pckt_repeat_cntr * TIMEOUT_TX_REPEAT_PERIOD);
 
 						// Jeste nenadesel cas zopakovat vyslani.
 						if(timeout == false){
@@ -1070,7 +1083,7 @@ class ProtocolBase {
 
 				// Vytvorim dalsi pckt a poslu ho.
 				create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, _my_id->my_short_id, &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, _transaction_struct->tx_data.need_ack, 0, _transaction_struct->tx_data.tid);
-				if(_bus->template send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
+				if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 					PROT_BASE_WARNING("[BASE][%s]TX][ERR] send_pckt() failed C\n", print_itf());
 				}
 

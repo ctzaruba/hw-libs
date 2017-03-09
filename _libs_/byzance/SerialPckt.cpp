@@ -12,11 +12,12 @@
 	 * @param uiBaudrate	Baudova rychlost.
 	 * @param dir			Direction pin pro prepinani Rx/Tx u RS485.
 	 */
-   SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir) : Serial(tx, rx){
+   SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir){
         //ByzanceLogger::debug("[SerialPckt] Constructor.\n");
 
-        Serial::baud(uiBaudrate);
-        Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
+	   _serial = new Serial(tx, rx, uiBaudrate);
+	   _serial->attach(this, &SerialPckt::isr, Serial::RxIrq);
+        //Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
         _dir 			= 	new DigitalOut(dir, RS485_RX);  	// Pin Rx/Tx pro rs485
         _timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
         _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
@@ -45,8 +46,8 @@
    	uint8_t SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
 		_dir->write(RS485_TX);
 		for (uint16_t i = 0; i < uiLength; i++){
-			Serial::putc((int)pcData[i]);
-			while(Serial::writeable() == 0){};
+			_serial->putc((int)pcData[i]);
+			while(_serial->writeable() == 0){};
 		}
 		wait_us(150);
 		_dir->write(RS485_RX);
@@ -66,13 +67,23 @@
 		return _timeout;
 	}
 
+
+	bool SerialPckt::is_ready(void){
+		ByzanceLogger::error("[SerialPckt][ERR] is_ready - implementovat\n\n\n");
+		// todo [WirelessPckt][ERR] is_ready - implementova
+
+		return true;
+	}
+
+
+
+
 	/**
 	 * Vyzvednu si data znak po znaku ze seriovky.
 	 */
 	void SerialPckt::isr(void){
-		IO_BYTE(iopin->write(1);)
 		// Vyzvednu znak a tim smazu HW ISR flag. Pokud vraci 1, working_pckt mam cely a predam ho do bufferu hotovych pcktu.
-		if(_pckt_working->add_byte(Serial::getc()) == 1){
+		if(_pckt_working->add_byte(_serial->getc()) == 1){
 
 			// Packet si ulozim.
 			_pckt_buffer->add(_pckt_working->get_pckt());
@@ -86,8 +97,13 @@
 		// Poznamenam si cas posledniho prijmu BYTU.
 		_timeout->save_last_received_time();
 		_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
-		IO_BYTE(iopin->write(0);)
 	}
+
+
+
+
+
+
 
 
 #endif

@@ -42,17 +42,17 @@ uint32_t update_device_bootloader(IntMem *intmem){
 	BINARY_TRACE("binary: b_id:\t%s\n", bin_new.build_id);
 	BINARY_TRACE("binary: name:\t%s\n", bin_new.name);
 
-	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
+	char ext_memory_buffer[INTMEM_DEVICE_PAGE_SIZE];
 
 	// Spocitam si, kolik sektoru prepisu.
-	cnt = bin_new.size/ADDR_FLASH_DEVICE_PAGE_SIZE;
-	if(bin_new.size % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
+	cnt = bin_new.size/INTMEM_DEVICE_PAGE_SIZE;
+	if(bin_new.size % INTMEM_DEVICE_PAGE_SIZE) cnt++;
 
 	for(uint32_t i = 0; i < cnt; i++){
-		intmem->read_data(INTPART_BACKUP,	 i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		intmem->write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, true);
+		intmem->read_data(INTPART_BACKUP,	 i * INTMEM_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, INTMEM_DEVICE_PAGE_SIZE);
+		intmem->write_data(INTPART_FIRMWARE, i * INTMEM_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, INTMEM_DEVICE_PAGE_SIZE, true);
 		Thread::yield();
-		BINARY_DEBUG("binary: copied %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		BINARY_DEBUG("binary: copied %8d KiB\n", (i + 1) * INTMEM_DEVICE_PAGE_SIZE);
 	}
 
 	// aktualizuje informace o firmware
@@ -139,28 +139,28 @@ uint32_t swap_device_firmware(IntMem *intmem){
 
 	pc_printf("* Bigger binnary has %d bytes\n", bigger);
 
-	cnt = bigger/ADDR_FLASH_DEVICE_PAGE_SIZE;
-	if(bigger%ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
+	cnt = bigger/INTMEM_DEVICE_PAGE_SIZE;
+	if(bigger%INTMEM_DEVICE_PAGE_SIZE) cnt++;
 
 	pc_printf("* Total pages to swap = %d\n", cnt);
 
-	uint8_t fwbuffer0[ADDR_FLASH_DEVICE_PAGE_SIZE];
-	uint8_t fwbuffer1[ADDR_FLASH_DEVICE_PAGE_SIZE];
+	uint8_t fwbuffer0[INTMEM_DEVICE_PAGE_SIZE];
+	uint8_t fwbuffer1[INTMEM_DEVICE_PAGE_SIZE];
 
 	for(i = 0; i < cnt; i++){
 
 		// načte z každého firmware 2 KiB
-		intmem->read_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		intmem->read_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->read_data(INTPART_FIRMWARE, i * INTMEM_DEVICE_PAGE_SIZE, fwbuffer0, INTMEM_DEVICE_PAGE_SIZE);
+		intmem->read_data(INTPART_BACKUP  , i * INTMEM_DEVICE_PAGE_SIZE, fwbuffer1, INTMEM_DEVICE_PAGE_SIZE);
 
 		// maže po 2KiB
-		intmem->erase(INTPART_FIRMWARE + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_FIRMWARE + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
-		intmem->erase(INTPART_BACKUP   + i * ADDR_FLASH_DEVICE_PAGE_SIZE, INTPART_BACKUP   + (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->erase(INTPART_FIRMWARE + i * INTMEM_DEVICE_PAGE_SIZE, INTPART_FIRMWARE + (i + 1) * INTMEM_DEVICE_PAGE_SIZE);
+		intmem->erase(INTPART_BACKUP   + i * INTMEM_DEVICE_PAGE_SIZE, INTPART_BACKUP   + (i + 1) * INTMEM_DEVICE_PAGE_SIZE);
 
 		// zapíše prohozeně 2 KiB
 		// potom měnit poslední parametr, nebo smazat erase příkazy
-		intmem->write_data(INTPART_FIRMWARE, i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer1, ADDR_FLASH_DEVICE_PAGE_SIZE);
-		intmem->write_data(INTPART_BACKUP  , i * ADDR_FLASH_DEVICE_PAGE_SIZE, fwbuffer0, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		intmem->write_data(INTPART_FIRMWARE, i * INTMEM_DEVICE_PAGE_SIZE, fwbuffer1, INTMEM_DEVICE_PAGE_SIZE);
+		intmem->write_data(INTPART_BACKUP  , i * INTMEM_DEVICE_PAGE_SIZE, fwbuffer0, INTMEM_DEVICE_PAGE_SIZE);
 
 		pc_printf("* page=%3d swapped\n", i);
 

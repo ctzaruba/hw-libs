@@ -26,17 +26,18 @@
 #include "ProtocolBasePckt.h"
 #include "ProtocolBasePcktBuff.h"
 
+#include "ProtocolDriverBase.h"
 
-class SerialPckt : public Serial{
+
+class SerialPckt: public ProtocolDriverBase {
 protected:
-	ProtocolBasePckt 			*_pckt_working;
-	DigitalOut 					*_dir;
-	ProtocolTimeout 			*_timeout;
-	ProtocolBasePcktBuff 		*_pckt_buffer;
+	ProtocolBasePckt 			* _pckt_working;
+	DigitalOut 					* _dir;
+	ProtocolTimeout 			* _timeout;
+	ProtocolBasePcktBuff 		* _pckt_buffer;
+	Serial						* _serial;
 
 	void 						isr(void);
-
-	IO_BYTE(DigitalOut 			*iopin;)
 
 public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
@@ -44,8 +45,11 @@ public:
 	uint8_t						send_pckt(uint8_t * pcData, uint16_t uiLength);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
-
+	bool						is_ready(void);
 };
 
 #endif /* SERIALPCKT_H */
+
+
+
 

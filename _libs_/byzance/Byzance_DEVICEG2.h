@@ -4,7 +4,7 @@
 #define _BYZANCE_PADAWAN_H
 
 #include "mbed.h"
-#include "Sender.h"
+//#include "Sender.h"
 #include "ByzanceCore.h"
 #include "ByzanceWorker.h"
 #include "ByzanceMacros.h"
@@ -123,9 +123,10 @@ public:
     void attach_connection_change(T *object, void (T::*member)(bool)) {
     	_connection_change_callback.attach(object, member);
     }
+    static IntMem		*_intmem;
 
 protected:
-    static IntMem		*_intmem;
+
     static Thread		*_thread_byzance;
 
 	static void _thread_byzance_function();

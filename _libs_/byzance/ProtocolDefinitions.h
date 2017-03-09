@@ -10,9 +10,6 @@
 #define PROTOCOLDEFINITIONS_H_
 
 
-#include "ByzanceLogger.h"
-#include "Serial.h"
-
 														// MCU na wrlskit 2g STM32F030CC, tzn. page size = 2kB, 32kB RAM, 256kB FLASH
 
 #define		TIMEOUT_RX_CLEAR_BUFF		(70)	// [ms] - cas k vymazani rx bufferu
@@ -38,6 +35,13 @@
 #define 	SHORT_ID_BROADCAST			((int16_t)0x00FC)	//
 
 
+
+#define PLUS_SEND_BIN_WAIT					((uint32_t)30)		// Doba, po kterou Plus vrstva ceka nez vysle dalsi balik binarky - ucel: aby i ostatni Device meli po cas prenosu binarky sanci neco poslat.
+
+
+
+
+
 #if DATA_RX_SIZE_BUFF/2 < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
 	#pragma message ( "Unsafe PCKT_ACK_EVERY count (too high value)." )
 #endif
@@ -47,9 +51,6 @@
 
 #endif
 
-/*#if TIMEOUT_ATTEMPT_CNT < 8
-	#error Value TIMEOUT_ATTEMPT_CNT low. Function clear_rx_pckt_buff may be called to often.
-#endif*/
 
 
 enum TxFailedCodes {
@@ -88,54 +89,6 @@ enum BIN_PHASE : uint8_t{
 };
 
 
-// Nastaveni debugovacich vypisu
-#define 	PRTCLDBG_STATE_MACHINE		0	// Debug behu stavove masiny
-#define 	PRTCLDBG					1	// Debug vypis na nizsi urovni protokolu
-#define		PRTCLDBG_CB					1	// Debug vypis pro callbacky protocolu.
-#define		NEWPCKTDBG					1	// Debug pro veci okolo neveho pcktu
-#define		SENDER_DBG					1
-#define		SENDER_DEV_MAN_DBG			1
-#define		SENDER_RADIO_MAN_DBG		1
-#define		PROT_PLUS_DBG				1
-
-#define		PROT_PLUS_ENUM_ENABLE		1	// Debug pro enuemraci
-#define		PROT_PLUS_BIN_ENABLE		0
-
-
-
-// Nastaveni debugovacich IO pinu
-#define		IO_CLEAR_ENABLE				0
-#define		IO_BYTE_ENABLE				0
-#define		IO_BASE_PCKT_ENABLE			0
-#define		IO_BASE_LVL_ENABLE			0
-
-
-
-#if IO_CLEAR_ENABLE
-    #define		IO_CLEAN(...)   		__VA_ARGS__
-#else
-	#define		IO_CLEAN(...)
-#endif
-
-
-#if IO_BYTE_ENABLE
-    #define		IO_BYTE(...)   			__VA_ARGS__
-#else
-	#define		IO_BYTE(...)
-#endif
-
-#if IO_BASE_PCKT_ENABLE
-    #define		IO_BASE_PCKT(...)   	__VA_ARGS__
-#else
-	#define		IO_BASE_PCKT(...)
-#endif
-
-
-#if IO_BASE_LVL_ENABLE
-    #define		IO_BASE_LVL(...)   	__VA_ARGS__
-#else
-	#define		IO_BASE_LVL(...)
-#endif
 
 
 

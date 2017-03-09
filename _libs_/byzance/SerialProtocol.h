@@ -12,6 +12,8 @@
 #ifndef SERIALPROTOCOL_H
 #define SERIALPROTOCOL_H
 
+#ifdef NEKOMPILUJ_SERIAL_PROTOCOL
+
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
 #include "SerialPckt.h"
@@ -87,7 +89,7 @@ protected:
 
 
 public:
-	ProtocolBase<SerialPckt> 			*_protocol;
+	ProtocolBase			*_protocol;
 
 
 	SerialProtocol(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir, DeviceStateStructTypeDef * my_id);
@@ -100,7 +102,7 @@ public:
 
     void state_machine(void);
     bool is_ready_XXX(void);
-    ProtocolBase<SerialPckt> * get_base(void);
+    ProtocolBase* get_base(void);
 
 
 
@@ -124,6 +126,7 @@ public:
 
 
 };
+#endif // NEKOMPILUJ_SERIAL_PROTOCOL
 
 #endif /* SERIALPROTOCOL_H */
 

@@ -63,7 +63,9 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 				TOPIC_COMMANDS_INFO("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
 
 				// Odeslu odpoved hned, ptz odsud pujdu rovnou do restartu.
-				ByzanceCore::_sender->send_msg(&msg_out);
+				//fixme pridat volani senderu
+				TOPIC_COMMANDS_ERROR("command_out/system/restart: //fixme pridat volani senderu\n");
+				//ByzanceCore::_sender->send_msg(&msg_out);
 			}else{
 				TOPIC_COMMANDS_ERROR("Restart cmd: chyba serializace\n");
 			}

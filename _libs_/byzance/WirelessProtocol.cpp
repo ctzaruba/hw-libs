@@ -1,7 +1,7 @@
 #include "WirelessProtocol.h"
 #include "ByzanceSpi.h"
 
-
+#ifdef NEKOMPILUJ_WIRELESS_PROTOCOL
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 
 
@@ -42,14 +42,16 @@
      */
 	int16_t WirelessProtocol::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id){
     	return _protocol->send_data(data, data_len, dest_short_id, multiple, need_ack, tx_id);
+
     }
 
-
-    ProtocolBase<WirelessPckt> * WirelessProtocol::get_base(void){
+    ProtocolBas * WirelessProtocol::get_base(void){
     	return _protocol;
     }
 
-
+    /*
+     * Pouziva se pro nastaveni/cteni Rx/Tx HW adresy NRF cipu.
+     */
     WirelessPckt * WirelessProtocol::get_pckt(void){
     	return _spckt;
     }
@@ -60,6 +62,8 @@
     		_dr_callback.call();
     	}
     }
+#endif
+
 #endif
 
 

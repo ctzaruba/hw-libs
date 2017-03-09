@@ -18,6 +18,8 @@
 #include "byzance_debug.h"
 #include "nrf905_mbed.h"
 
+#include "ProtocolDriverBase.h"
+
 
 #ifndef WRLS_PCKT_DEBUGGING
 #define WRLS_PCKT_DEBUGGING_LEVEL			DEBUG_LEVEL_NONE
@@ -72,7 +74,7 @@
 
 
 
-class WirelessPckt {
+class WirelessPckt: public ProtocolDriverBase {
 protected:
 	ProtocolBasePckt 			*_pckt_working;
 	ProtocolTimeout 			*_timeout;
@@ -91,6 +93,7 @@ public:
 	uint8_t						send_pckt(uint8_t * pcData, uint16_t uiLength);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
+	bool						is_ready(void);
 
 	uint8_t 					data_ready(void);
 	void 						dr_callback(void);

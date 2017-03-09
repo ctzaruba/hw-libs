@@ -95,7 +95,6 @@ typedef enum : unsigned char {
 #define ADDR_FLASH_SECTOR_7     ((uint32_t)0x08060000) /* Base @ of Sector 7, 128 Kbyte */
 #endif
 
-#define ADDR_FLASH_DEVICE_PAGE_SIZE  ((uint32_t)2048)
   
 enum{
   FLASHIF_PROTECTION_NONE         = 0x0,

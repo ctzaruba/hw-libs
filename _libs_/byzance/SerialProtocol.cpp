@@ -2,6 +2,7 @@
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 
+#ifdef NEKOMPILUJ_SERIAL_PROTOCOL
     /**
      * Konstruktor tridy.
      *
@@ -41,7 +42,7 @@
     ProtocolBase<SerialPckt> * SerialProtocol::get_base(void){
     	return _protocol;
     }
-
+#endif
 
 #endif
 

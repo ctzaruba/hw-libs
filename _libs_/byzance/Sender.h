@@ -8,6 +8,9 @@
 #ifndef BYZANCE_SENDER_H_
 #define BYZANCE_SENDER_H_
 
+
+#ifdef NEKOMPILUJ_SENDER
+
 #include "ProtocolBase.h"
 #include "ProtocolPlus.h"
 #include "SerialProtocol.h"
@@ -536,6 +539,8 @@ protected:
 		void 					add_rx_msg_convertor(uint8_t * data, message_struct * msg);
 		MqttBuffer_Err_TypeDef	add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
 };
+
+#endif
 
 #endif /* BYZANCE_SENDER_H_ */
 
