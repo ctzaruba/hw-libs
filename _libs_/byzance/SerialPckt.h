@@ -32,9 +32,10 @@
 class SerialPckt: public ProtocolDriverBase {
 protected:
 	ProtocolBasePckt 			* _pckt_working;
-	DigitalOut 					* _dir;
 	ProtocolTimeout 			* _timeout;
 	ProtocolBasePcktBuff 		* _pckt_buffer;
+
+	DigitalOut 					* _dir;
 	Serial						* _serial;
 
 	void 						isr(void);

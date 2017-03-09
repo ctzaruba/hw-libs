@@ -16,8 +16,11 @@
         //ByzanceLogger::debug("[SerialPckt] Constructor.\n");
 
 	   _serial = new Serial(tx, rx, uiBaudrate);
-	   _serial->attach(this, &SerialPckt::isr, Serial::RxIrq);
-        //Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
+	   //_serial->attach(this, &SerialPckt::isr, Serial::RxIrq);
+	   _serial->attach(this, &SerialPckt::isr);
+	   // _serial->attach(&isr);
+
+	   //Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
         _dir 			= 	new DigitalOut(dir, RS485_RX);  	// Pin Rx/Tx pro rs485
         _timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
         _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
@@ -82,6 +85,8 @@
 	 * Vyzvednu si data znak po znaku ze seriovky.
 	 */
 	void SerialPckt::isr(void){
+		//ByzanceLogger::error("X\n");
+
 		// Vyzvednu znak a tim smazu HW ISR flag. Pokud vraci 1, working_pckt mam cely a predam ho do bufferu hotovych pcktu.
 		if(_pckt_working->add_byte(_serial->getc()) == 1){
 
@@ -97,6 +102,7 @@
 		// Poznamenam si cas posledniho prijmu BYTU.
 		_timeout->save_last_received_time();
 		_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
+
 	}
 
 

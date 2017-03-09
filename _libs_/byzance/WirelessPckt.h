@@ -76,10 +76,10 @@
 
 class WirelessPckt: public ProtocolDriverBase {
 protected:
-	ProtocolBasePckt 			*_pckt_working;
-	ProtocolTimeout 			*_timeout;
-	ProtocolBasePcktBuff 		*_pckt_buffer;
-	DeviceStateStructTypeDef 	*_my_id;
+	ProtocolBasePckt 			* _pckt_working;
+	ProtocolTimeout 			* _timeout;
+	ProtocolBasePcktBuff 		* _pckt_buffer;
+
 	uint32_t					_nrf_rx_address;
 	uint32_t					_nrf_tx_address;
 	Callback<void(void)> 		_dr_callback;

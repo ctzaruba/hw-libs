@@ -10,6 +10,7 @@
 //#include "byzance_faults.h"
 #include "SerialPckt.h"
 #include "ProtocolDriverBase.h"
+#include "ProtocolBase.h"
 
 
 
@@ -19,9 +20,9 @@ osThreadId 							main_thread_id;
 
 
 
-ProtocolDriverBase		* _driver_rs485;
-ProtocolBase			* _base_rs485;
-
+ProtocolDriverBase			* _driver_rs485;
+ProtocolBase				* _base_rs485;
+DeviceStateStructTypeDef	* _my_id;
 
 uint8_t	pole[500];
 
@@ -172,17 +173,33 @@ int main(int argc, char* argv[]){
 
 
 
-	_driver_rs485 = new SerialPckt(PA_2, PA_3, 115200, PA_1);
-	_base_rs485 = new ProtocolBase(_driver_rs485,  ITF_RS485);
+
+
+	_driver_rs485 = new SerialPckt(PA_2, PA_3, 115200, PA_1);	// Vytvoreni HW instance s odesli/prijmi pckt
+	_base_rs485 = new ProtocolBase(_driver_rs485, ITF_RS485);	// Instance obecne vrstvy protokolu nad danou HW instanci.
+	_my_id = new DeviceStateStructTypeDef();					// Vytvorim my_id strkturu zarizeni
+	_my_id->my_short_id = 0xEE;
+
+if(_base_rs485->get_working_buff() == NULL){
+	   pc.printf("get_working_buff = NULL\n");
+}else{
+	pc.printf("get_working_buff = v pohode\n");
+}
+
+	_driver_rs485->attach_working_pckt_buff(_base_rs485->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
+	_base_rs485->attach_my_short_id(_my_id);					// Prihodim odkaz na my_id strkturu.
+
+
+
 
 
 
     CreateDummyData(pole, 140);
-    _driver_rs485->send_pckt(pole, 140);
+   // _driver_rs485->send_pckt(pole, 140);
 
     Thread::wait(500);
     int16_t tid;
-    _base_rs485->send_data(pole, 140, 0, false, false, tid);
+   // _base_rs485->send_data(pole, 120,0xEE, false, true, tid);
 
 
 
@@ -190,7 +207,7 @@ int main(int argc, char* argv[]){
 
 	while(true){
     	// Cekej na jakoliv signal.
-    	osEvent evt = Thread::signal_wait(0, 2000);
+    	osEvent evt = Thread::signal_wait(0, 5);
 
         if (evt.value.signals & SGN_MAIN_BTN)  {
         	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
@@ -204,10 +221,10 @@ int main(int argc, char* argv[]){
 
 
         // Vytisknout stack
-        print_stack();
+       // print_stack();
 
     	//pc.printf("\n* Hardstyle.\n\n");
-    	pc.printf("\n* Radon Slide Carbon.\n\n");
+    	//pc.printf("\n* Radon Slide Carbon.\n\n");
     	//pc.printf("\n* YT Capra.\n\n");
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)

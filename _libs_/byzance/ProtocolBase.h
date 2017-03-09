@@ -520,7 +520,7 @@ class ProtocolBase {
 
 	protected:
 	//T 													*_bus = NULL;
-		// TransactionStructTypeDef 						*_transaction_struct = NULL;  // fixme vratit na protected
+		//TransactionStructTypeDef 						*_transaction_struct = NULL;  // fixme vratit na protected
 
 		ProtocolDriverBase									* _driver;
 		ItfEnum_TypeDef										_my_itf;						// pouze pro potreby debugu
@@ -528,7 +528,7 @@ class ProtocolBase {
 		uint32_t											_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 		Mutex												_base_mutex;
 
-		volatile bool												 zamek = false;
+		volatile bool										zamek = false;
 
 
 		int32_t			first_pckt_time;
