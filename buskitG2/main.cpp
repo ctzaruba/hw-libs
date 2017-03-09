@@ -19,7 +19,8 @@ osThreadId 							main_thread_id;
 
 
 
-ProtocolDriverBase		* _driver_rs485, * _driver_nrf;
+ProtocolDriverBase		* _driver_rs485;
+ProtocolBase			* _base_rs485;
 
 
 uint8_t	pole[500];
@@ -158,27 +159,33 @@ int main(int argc, char* argv[]){
     Byzance::_wd->caused_reset(reset);
     pc.printf("\nDuvod restartu: %s\n\n", reset);
 
-
-
     /*Serial * neco;
     neco = new Serial(PA_2, PA_3); // tx, rx
 
     neco->printf("pokuspfffddfokus pokuss\n\n");*/
     // _driver_serial = new ProtocolDriverBase
-
-
-
-
-
     pc.printf("\nZa pokusem\n\n", reset);
 
-
 	char pom ;
-
 	pom = Byzance::_intmem->erase(INTPART_BACKUP, INTPART_BACKUP + INTMEM_SIZEOF_BACKUP);
 
 
+
+
 	_driver_rs485 = new SerialPckt(PA_2, PA_3, 115200, PA_1);
+	_base_rs485 = new ProtocolBase(_driver_rs485,  ITF_RS485);
+
+
+
+    CreateDummyData(pole, 140);
+    _driver_rs485->send_pckt(pole, 140);
+
+    Thread::wait(500);
+    int16_t tid;
+    _base_rs485->send_data(pole, 140, 0, false, false, tid);
+
+
+
 
 
 	while(true){
@@ -190,15 +197,14 @@ int main(int argc, char* argv[]){
         	 ButtonExecute();
         }
 
+        // TODO nezapomenout volat state machine
+        _base_rs485->state_machine();	// TODO nezapomenout volat state machine
+        // TODO nezapomenout volat state machine
 
-        CreateDummyData(pole, 120);
-        _driver_rs485->send_pckt(pole, 120);
 
 
         // Vytisknout stack
         print_stack();
-
-
 
     	//pc.printf("\n* Hardstyle.\n\n");
     	pc.printf("\n* Radon Slide Carbon.\n\n");
