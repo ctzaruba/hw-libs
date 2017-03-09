@@ -91,7 +91,7 @@ public:
 	 */
 	static int	init(char* full_id, int baud = 921600);
 
-	static int send_command(Countdown &c, uint32_t retry_ms, bool *flag, const char* command, const char* arg=NULL);
+	static int	send_command(const char* command, const char* arg);
 
 	static int connect_module(int timeout);
 	static int connect_wifi(int timeout);
@@ -102,6 +102,8 @@ public:
 	 * Kontrola, jestli je cip spravne zinicializovan a bezi
 	 */
 	static bool running(void);
+
+	static int make_request(const char *command, const char* arg, char* response, uint32_t timeout);
 
 	/*
 	 *	Puštění MQTT nebo HTTP služby na čipu
@@ -128,6 +130,8 @@ public:
 	static bool wifi_connected();
 	static bool mqtt_connected();
 	static bool http_running();
+
+	static uint32_t read_response(const char* command, char* response, uint32_t timeout = 10);
 
 	// pokud je neco doruceneho k precteni (v libovolnem socketu), vrati true, jinak false
 	static bool readable();
@@ -167,7 +171,7 @@ public:
    
 protected:
 
-	static int write_ll(socket_t socket, char* buffer, uint32_t len, int timeout = 1000);
+	static int write_ll(socket_t socket, char* buffer, uint32_t len);
 	static char command_read(char* buffer, uint32_t len, uint32_t timeout);
 
 	/*
@@ -255,6 +259,9 @@ protected:
 
 	// ESP je pripojeno k wifine
 	static bool _wifi_connected;
+
+	static bool _credentials_changed;
+	static bool _credentials_changed_valid;
 
 	// zapnul jsem MQTT
 	static bool _mqtt_enabled;
