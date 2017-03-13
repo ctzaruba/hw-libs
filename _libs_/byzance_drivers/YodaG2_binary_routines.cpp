@@ -292,9 +292,20 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial
 	 */
 	// MCU program size is not set -> assume to full MCU flash size
 	if((bin_firmware.size == 0x00000000)||(bin_firmware.size == 0xFFFFFFFF)){
-		bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
-		if(config.bootloader_report){
-			pc.printf("* Unknown firmware size, assumed to %d bytes\n", bin_firmware.size);
+
+		// in flash mode assume some size to unknown firmware
+		if(mode==MODE_FLASH){
+			bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
+			if(config.bootloader_report){
+				pc.printf("* Unknown firmware size, assumed to %d bytes\n", bin_firmware.size);
+			}
+
+		// in restore mode don't restore unknown firmware
+		} else if (mode==MODE_RESTORE){
+			if(config.bootloader_report){
+				pc.printf("* Unknown size to restore, ending restore procedure\n");
+				return 2;
+			}
 		}
 	}
 
@@ -303,7 +314,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial
 		if(config.bootloader_report){
 			pc.printf("* Firmware is too big (%d, max %d)\n", bin_firmware.size, INTMEM_SIZEOF_FIRMWARE);
 		}
-		return 1;
+		return 3;
 	}
 
 	/*
@@ -318,7 +329,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial
 	if(config.bootloader_report){
 		if(rc){
 			pc.printf("* MCU erase ERROR (%d)\n");
-			return 1;
+			return 4;
 		} else {
 			pc.printf("* MCU erased succesfully\n");
 		}
@@ -351,14 +362,14 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial
 
 		if(rc){
 			pc.printf("* extmem read error (%d)\n", rc);
-			return 1;
+			return 5;
 		}
 
 		// write to intmem
 		rc = intmem->write_data(INTPART_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, fwbuffer, SPIFLASH_SUBSECTOR_SIZE, 0);
 		if(rc){
 			pc.printf("* intmem write error (%d)\n", rc);
-			return 1;
+			return 6;
 		}
 
 		if(config.bootloader_report){
@@ -379,7 +390,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial
 	if(config.bootloader_report){
 		if(rc){
 			pc.printf("* There was a problem at the end of flashing (%d)\n", rc);
-			return 1;
+			return 7;
 		} else {
 			pc.printf("* Succesfully flashed %8d bytes\n", bin_firmware.size);
 		}

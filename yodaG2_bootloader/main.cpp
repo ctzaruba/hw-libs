@@ -210,46 +210,68 @@ int main() {
 	get_mac_address(mac_addr);
 	pc.printf("* MAC address is %s\n", mac_addr);
 
-    /*
-     *	SHOW IMPORTANT FLAGS
-     */
-	if(config.bootloader_report){
-		/*
-		 * AUTO BACKUP
-		 */
-		pc.printf("* Autobackup: \t");
-		if(config.autobackup)	{
-			pc.printf("ON\n");
-		 }else {
-			pc.printf("OFF\n");
+	/*
+	 * AUTO BACKUP
+	 */
+	if(config.autobackup) {
+		if(config.bootloader_report){
+			pc.printf("* Autobackup: \tON\n");
 		}
+	 }else {
+		 if(config.bootloader_report){
+			 pc.printf("* Autobackup: \tOFF\n");
+		 }
+	}
 
-		/*
-		 * PREVIOUS LAUNCH CHECK
-		 */
-		pc.printf("* Prev. launch: \t");
-		if(config.launched){
-			pc.printf("ERROR (%d)\n", config.launched);
-			if(config.autobackup){
-				mode=BOOTLOADER_MODE_RESTORE;
-			} else {
-				command_mode();
-			}
-		} else {
-			pc.printf("OK\n");
+	/*
+	 * PREVIOUS LAUNCH CHECK
+	 */
+	if(config.launched){
+		if(config.bootloader_report){
+			pc.printf("* Prev. launch: \tERROR (%d)\n", config.launched);
 		}
-
-		/*
-		 * CONFIGURED CHECK
-		 */
-		pc.printf("* Configured: \t");
-		if(config.configured){
-			pc.printf("TRUE\n");
+		// if autobackup is ON and previous launch failed -> MODE RESTORE
+		if(config.autobackup){
+			mode=BOOTLOADER_MODE_RESTORE;
+		// if autobackup is OFF and previous launch failed -> MODE COMMANDS
 		} else {
-			pc.printf("FALSE\n");
-			command_mode();
+			mode=BOOTLOADER_MODE_COMMANDS;
+		}
+	} else {
+		if(config.bootloader_report){
+			pc.printf("* Prev. launch: \tOK\n");
 		}
 	}
+
+	/*
+	 * CONFIGURED CHECK
+	 */
+	if(config.configured){
+		if(config.bootloader_report){
+			pc.printf("* Configured: \tTRUE\n");
+		}
+	} else {
+		if(config.bootloader_report){
+			pc.printf("* Configured: \tFALSE\n");
+		}
+		mode=BOOTLOADER_MODE_COMMANDS;
+	}
+
+	/*
+	 * FLASH FLAG CHECK
+	 */
+	if(config.flashflag){
+		if(config.bootloader_report){
+			pc.printf("* Flash flag: \tPRESENT\n");
+		}
+		mode = BOOTLOADER_MODE_FLASH;
+	} else	{
+		if(config.bootloader_report){
+			pc.printf("* Flash flag: \tMISSING\n");
+		}
+
+	}
+
 
 	/*
 	 * BOOTLOADER START
@@ -269,59 +291,35 @@ int main() {
 				// po puštění tlačítka ju zase zapnu, aby bylo jasné, že jsem v bootloaderu
 				ledRed = 0;
 				mode = BOOTLOADER_MODE_COMMANDS;
+				break;
 
 			} else {
 				// defaultně jsme v módu obnovení
 				mode = BOOTLOADER_MODE_RESTORE;
 			}
 		}
-
-		if(mode == BOOTLOADER_MODE_COMMANDS){
-
-	        command_mode();
-
-		} else if(mode == BOOTLOADER_MODE_RESTORE){
-			if(config.bootloader_report){
-				pc.printf("* Mode: \t\tRESTORE\n");
-			}
-		}
-
-	} else {
-		mode = BOOTLOADER_MODE_FLASH;
-		if(config.bootloader_report){
-			pc.printf("* Mode: \t\tFLASH\n");
-		}
 	}
 
-	/*
-	 * FLAGS READING
-	 */
-
-	if(mode==BOOTLOADER_MODE_FLASH){
-		// reads out settings
-
-		if(config.bootloader_report){
-			pc.printf("* Flash flag: \t");
+	if(config.bootloader_report){
+		switch(mode){
+		case BOOTLOADER_MODE_FLASH:
+			pc.printf("* Mode: \t\tFLASH\n");
+			break;
+		case BOOTLOADER_MODE_RESTORE:
+			pc.printf("* Mode: \t\tRESTORE\n");
+			break;
+		case BOOTLOADER_MODE_COMMANDS:
+			pc.printf("* Mode: \t\tCOMMANDS\n");
+			break;
+		case BOOTLOADER_MODE_JUMP:
+			pc.printf("* Mode: \t\tJUMP\n");
+			break;
+		default:
+			pc.printf("* Mode: \t\tNOT SET\n");
+			//bootloader_end();
+			mode=BOOTLOADER_MODE_JUMP;
 		}
 
-		// flash flag is PRESENT
-		// flashing will follow
-		if(config.flashflag == 1)
-		{
-			if(config.bootloader_report){
-				pc.printf("PRESENT\n");
-			}
-		}
-
-		// flash flag is MISSING
-		// jump to application address defined in APPLICATION_ADDRESS
-		else
-		{
-			if(config.bootloader_report){
-				pc.printf("MISSING\n");
-			}
-			bootloader_end();
-		}
 	}
 
 	/*
@@ -352,15 +350,20 @@ int main() {
 			}
 		}
 
-
-
 	} else if (mode==BOOTLOADER_MODE_RESTORE){
 		// restore process
-		flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledGrn);
+		rc = flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledGrn);
 
 		if(config.bootloader_report){
-			pc.printf("* Restore \tDONE\n");
+			pc.printf("* Restore \t");
+			if(rc){
+				pc.printf("ERROR\n");
+			} else {
+				pc.printf("DONE\n");
+			}
 		}
+	} else if (mode==BOOTLOADER_MODE_COMMANDS){
+		command_mode();
 	}
 
 	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
