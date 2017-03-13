@@ -1,7 +1,10 @@
 #include "mbed.h"
 #include "byzance.h"
+#include "base64.h"
 
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+
+Serial		pc2(X11, X09); // tx, rx
 
 
 
@@ -39,6 +42,24 @@ void user_init(void){
 
 
 
+/*
+ * Zaregistruju si message výstupy.
+ * (to, co mi přijde z Blocka Z desky)
+ * Budou vidět v Blocku.
+ */
+MESSAGE_OUTPUT(message_out_counter, STRING);
+
+/*
+*  Callback, který bude vyvolán po stisku externího tlačítka DOWN.
+* Tento callback si registruju v uživatelském kódu.
+*/
+void button_down_fall_callback(){
+	pc.printf((const char*)"Button DOWN clicked.\n");
+}
+
+
+
+
 
 int main(int argc, char* argv[]){
 	BYZANCE_UNUSED_ARG(argc); BYZANCE_UNUSED_ARG(argv);
@@ -48,9 +69,29 @@ int main(int argc, char* argv[]){
     Byzance::connect();
     print_reset();
 
+string pom;
+pom = "dd";
+
+    pc2.baud(921600);
+    uint32_t i = 0;
+
     // Main loop
 	while(true){
-		Thread::wait(500);
+		unsigned char input_buffer[128];
+		unsigned char encoded_buffer[256];
+		size_t encoded_size = 0;
+		uint32_t input_buffer_len = 0;
+
+		sprintf((char *)input_buffer, "Novinka %d.\n", i++);
+		input_buffer_len = strlen((char *)input_buffer);
+
+		if(mbedtls_base64_encode(encoded_buffer, 256, &encoded_size, input_buffer, input_buffer_len) == 0){
+			pc2.printf((char *)input_buffer);
+		}
+
+
+		//message_out_counter((STRING)encoded_buffer);
+		Thread::wait(1000);
     }
 }
 

@@ -379,7 +379,8 @@ enum PLUS_DATA_TYPE : uint8_t{
 	PLUS_TYPE_ENUM = 1,			// Data procesu enumerace.
 	PLUS_TYPE_BIN = 2,			// Data pro odesilani binarky.
 	PLUS_TYPE_BEACON = 3,		// Data beacon manageru.
-	PLUS_TYPE_PING = 4			// Data ping manageru.
+	PLUS_TYPE_PING = 4	,		// Data ping manageru.
+	PLUS_TYPE_ELECTROMETER
 };
 
 

@@ -28,6 +28,8 @@
 
 #include "MsgIdGenerator.h"
 
+
+#include "base64.h"
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
@@ -436,7 +438,45 @@ void Byzance::_thread_byzance_function() {
 				if(buffer_filled != 0){
 					BYZANCE_INFO("byzance: available message device->homer\n", cntr);
 					// stare zamecky: ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
+
 					ByzanceCore::_sender->get_received_message_pick_up(&msg);
+
+					/*BYZANCE_INFO("Msg topic: %s\n", msg.topic.c_str());
+					for(uint32_t i = 0; i < msg.topic.length(); i++){
+						BYZANCE_INFO("%02X ", msg.topic.c_str()[i]);
+					}
+					BYZANCE_INFO("\n");
+
+					BYZANCE_INFO("Msg payload: %s\n", msg.payload.c_str());
+					for(uint32_t i = 0; i < msg.payload.length(); i++){
+						BYZANCE_INFO("%02X ", msg.payload.c_str()[i]);
+					}
+					BYZANCE_INFO("\n");
+
+					BYZANCE_INFO("Msg payload 2: %s\n", &(msg.payload.c_str()[5]));*/
+
+
+
+					unsigned char decoded_buffer[256];
+					size_t decoded_size = 0;
+					uint32_t output_buffer_len = 0;
+
+
+					if(mbedtls_base64_decode(decoded_buffer, 256, &decoded_size, (const unsigned char *)&(msg.payload.c_str()[5]), msg.payload.length() - 6) == 0){
+						/*BYZANCE_INFO("Msg payload 3: %s\n", decoded_buffer);
+						for(uint32_t i = 0; i < msg.payload.length(); i++){
+							BYZANCE_INFO("%02X ", decoded_buffer[i]);
+						}
+						BYZANCE_INFO("\n");*/
+
+						decoded_buffer[decoded_size] = 0;
+						BYZANCE_INFO("Decoded msg payload: %s\n", decoded_buffer);
+					}
+
+					BYZANCE_INFO("decoded_size=%d\n", decoded_size);
+
+
+
 					ByzanceClient::send_message(DEVTYPE_DEVICE, &msg);
 				}
 			}
