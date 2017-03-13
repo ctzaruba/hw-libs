@@ -181,12 +181,17 @@ int ESP8266::init(char* full_id, int baud){
 
 	_esp_enabled	= 0;
 	_esp_running	= 0;
+
+	_wifi_enabled	= 0;
 	_wifi_connected	= 0;
+
 	_mqtt_enabled	= 0;
 	_mqtt_connected	= 0;
+
+	_http_enabled	= 0;
 	_http_running	= 0;
 
-	_msg_counter = 0;
+	_msg_counter	= 0;
 
 	// bez techto vlaken nepobezi init_ll
 	ESP8266::_thread_communication->start(&ESP8266::thread_communication);
@@ -1006,6 +1011,8 @@ void ESP8266::thread_logic() {
 
 	while(1){
 
+		// tady poběží zpracovávací smyčka příchozích commandů z ESP
+
 		/*
 		// pokud neni wifi cip inicializovany, kazdou sekundu se mu
 		// pokusi poslat dotaz na state
@@ -1230,6 +1237,14 @@ void ESP8266::thread_communication() {
 		//Thread::wait(10);
 	} /* konec while */
 }/* konec threadu */
+
+bool ESP8266::serialize_packet(){
+
+}
+
+bool ESP8266::deserialize_packet(){
+
+}
 
 bool ESP8266::readable(){
 

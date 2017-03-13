@@ -77,9 +77,31 @@ typedef enum
 	SOCKET_ACK		= (char)'A'
 } socket_t;
 
+// s tímhle se pracuje na vyšší úrovni
 struct wifimsg_struct {
 	socket_t socket;
 	string data;
+};
+
+
+/*
+ * STRUKTURA PACKETU
+ * BYTE0 - SOCKET
+ * BYTE1 - FUTURE USE
+ * BYTE2 - CRC MSB
+ * BYTE3 - CRC LSB
+ * BYTE4 - SIZE MSB
+ * BYTE5 - SIZE LSB
+ * BYTE6 - MSGCNT MSB
+ * BYTE7 - MSGCNT LSB
+ */
+
+struct wifimsg_struct_ll{
+	uint16_t crc;
+	uint16_t size;
+	uint16_t msgcnt;
+	uint16_t reqnum;
+	wifimsg_struct user;
 };
 
 class ESP8266{
@@ -132,6 +154,9 @@ public:
 	static bool http_running();
 
 	static uint32_t read_response(const char* command, char* response, uint32_t timeout = 10);
+
+	static bool serialize_packet();
+	static bool deserialize_packet();
 
 	// pokud je neco doruceneho k precteni (v libovolnem socketu), vrati true, jinak false
 	static bool readable();
