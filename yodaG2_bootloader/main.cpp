@@ -17,6 +17,8 @@
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
 
+#define BOOTLOADER_WATCHDOG_TIMEOUT			30.0
+
 typedef enum
 {
 	BOOTLOADER_MODE_UNKNOWN		= 0x00,
@@ -390,8 +392,8 @@ void bootloader_end(){
 	 * Watchdog enable
 	 */
     Watchdog wd;
-    wd.configure(15.0);
-    pc.printf("* Watchdog enabled and configured to 15 seconds\n");
+    wd.configure(BOOTLOADER_WATCHDOG_TIMEOUT);
+    pc.printf("* Watchdog enabled and configured to %d seconds\n", (int)BOOTLOADER_WATCHDOG_TIMEOUT);
 
     // todo: tady bude funkce, která porovná aktuální uloženou strukturu
     // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené
