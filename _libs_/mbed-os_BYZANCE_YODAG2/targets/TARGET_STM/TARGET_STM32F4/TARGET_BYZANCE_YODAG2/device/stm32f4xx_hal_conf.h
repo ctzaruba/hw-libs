@@ -209,8 +209,8 @@
 /* PHY Configuration delay */
 #define PHY_CONFIG_DELAY                ((uint32_t)0x000000FFU)
 
-#define PHY_READ_TO                     ((uint32_t)0x0000FFFFU)
-#define PHY_WRITE_TO                    ((uint32_t)0x0000FFFFU)
+#define PHY_READ_TO                     ((uint32_t)0x000000FFU)
+#define PHY_WRITE_TO                    ((uint32_t)0x000000FFU)
 
 /* Section 3: Common PHY Registers */
 
