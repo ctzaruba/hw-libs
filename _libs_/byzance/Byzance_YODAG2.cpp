@@ -339,7 +339,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	struct_mqtt connection;
 	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &connection, sizeof(struct_mqtt));
 	BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
-	//ByzanceClient::connect(&connection);
+	ByzanceClient::connect(&connection);
 
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
 	ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
