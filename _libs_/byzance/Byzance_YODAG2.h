@@ -190,6 +190,7 @@ protected:
     static void _client_msg_thrown(uint32_t code);
     static void _client_connection_change(bool connected);
 
+    static bool _connection_enabled;
     static bool _connection_state;
 
     static Callback<void(bool)> _connection_change_callback;

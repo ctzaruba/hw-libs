@@ -28,6 +28,8 @@
 
 #include "MsgIdGenerator.h"
 
+#include "ByzanceConnector.h"
+
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
@@ -45,11 +47,14 @@ Netsource_t				 Byzance::_netsource;
 Watchdog				*Byzance::_wd;
 ByzanceSpi				*Byzance::_spi;
 
+bool					Byzance::_connection_enabled;
 bool					Byzance::_connection_state;
 
 Callback<void(bool)> 	Byzance::_connection_change_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
+
+	_connection_enabled = false;
 
 	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
 
