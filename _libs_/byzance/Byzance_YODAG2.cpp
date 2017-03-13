@@ -28,8 +28,6 @@
 
 #include "MsgIdGenerator.h"
 
-#include "ByzanceConnector.h"
-
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
