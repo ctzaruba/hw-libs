@@ -56,10 +56,10 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	_client_subscribed = false;
 
 	_client_connection = CLIENT_CONNECTION_NORMAL;
-	CLIENT_INFO("client: Loading NORMAL connection informations");
+	CLIENT_INFO("client: Loading NORMAL connection informations\n");
 
 	_connection_attempts = 0;
-	CLIENT_DEBUG("client: number of connection attempts = %d", _connection_attempts);
+	CLIENT_DEBUG("client: number of connection attempts = %d\n", _connection_attempts);
   
 	// vlákno zatím vždy využilo max 1416 bytů
 	// dostane přiděleny 2 KiB
