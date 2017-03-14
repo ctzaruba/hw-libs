@@ -85,6 +85,10 @@ typedef enum
 #define BOOTLOADER_COMMAND_FORMAT_INTMEM				(const char*)"format_intmem"
 #define BOOTLOADER_COMMAND_FORMAT_EXTMEM				(const char*)"format_extmem"
 
+// firmware functions
+#define BOOTLOADER_COMMAND_FIRMWARE_BACKUP				(const char*)"firmware_backup"
+#define BOOTLOADER_COMMAND_FIRMWARE_RESTORE				(const char*)"firmware_restore"
+
 // set defaults
 #define BOOTLOADER_COMMAND_SET_DEFAULTS					(const char*)"set_defaults"
 

@@ -15,17 +15,20 @@
 
 #include "YodaG2_binary_routines.h"
 
-#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
+#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	2000
+#define BOOTLOADER_MODE_WIFIAP_DELAY_MS		5000
+#define BOOTLOADER_MODE_FACTORY_DELAY_MS	10000
 
 #define BOOTLOADER_WATCHDOG_TIMEOUT			30.0
 
-typedef enum
-{
-	BOOTLOADER_MODE_UNKNOWN		= 0x00,
-	BOOTLOADER_MODE_FLASH		= 0x01,
-	BOOTLOADER_MODE_RESTORE		= 0x02,
-	BOOTLOADER_MODE_COMMANDS	= 0x03,
-	BOOTLOADER_MODE_JUMP		= 0x04
+typedef enum {
+	BOOTLOADER_MODE_JUMP		= 0x01,
+	BOOTLOADER_MODE_FLASH		= 0x02,
+	BOOTLOADER_MODE_RESTORE		= 0x03,
+	BOOTLOADER_MODE_COMMANDS	= 0x04,
+	BOOTLOADER_MODE_WIFIAP		= 0x05,
+	BOOTLOADER_MODE_FACTORY		= 0x06,
+	BOOTLOADER_MODE_UNKNOWN		= 0xFF
 } BootloaderMode_TypeDef;
 
 #define STRINGIFY(x) #x
@@ -210,6 +213,12 @@ int main() {
 	get_mac_address(mac_addr);
 	pc.printf("* MAC address is %s\n", mac_addr);
 
+
+	/*
+	 * DEFAULT MODE
+	 */
+	mode = BOOTLOADER_MODE_JUMP;
+
 	/*
 	 * AUTO BACKUP
 	 */
@@ -272,36 +281,56 @@ int main() {
 
 	}
 
+    /*
+     * If there is main app, on the begin of INTPART_FIRMWARE part there is value 0x20020000
+     */
+	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
+    if(app_data == 0xFFFFFFFF){
+    	pc.printf("* Main APP: \tMISSING\n");
+    	mode = BOOTLOADER_MODE_COMMANDS;
+    } else {
+    	pc.printf("* Main APP: \tPRESENT\n");
+    }
 
 	/*
-	 * BOOTLOADER START
+	 * Measure how long is the user button pressed
 	 */
+	uint32_t presstime = 0;
+	uint32_t start = HAL_GetTick();
 
-	if(usrBtn){
+	while(usrBtn){
+		presstime = HAL_GetTick()-start;
 
-		uint32_t start = HAL_GetTick();
+		// FACTORY RESET MODE
+		if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
+			ledRed = !ledRed;
+			wait_ms(10);
+			mode = BOOTLOADER_MODE_FACTORY;
+			break;
 
-		// dokud držím tlačítko, program čeká
-		while(usrBtn){
+		// WIFI AP MODE
+		} else if(presstime>BOOTLOADER_MODE_WIFIAP_DELAY_MS){
+			ledRed = 1;
+			wait_ms(10);
+			ledRed = 0;
+			wait_ms(10);
+			mode = BOOTLOADER_MODE_WIFIAP;
 
-			// po BOOTLOADER_MODE_COMMANDS_DELAY_MS
-			// milisekundách se přepneme do módu příkazů
-			if((HAL_GetTick()-start)>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
-				// zhasnu ledku, abych věděl, že už jsem v módu příkazů
-				// po puštění tlačítka ju zase zapnu, aby bylo jasné, že jsem v bootloaderu
-				ledRed = 0;
-				mode = BOOTLOADER_MODE_COMMANDS;
-				break;
+		// COMMANDS MODE
+		} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
+			ledRed = 0;
+			mode = BOOTLOADER_MODE_COMMANDS;
 
-			} else {
-				// defaultně jsme v módu obnovení
-				mode = BOOTLOADER_MODE_RESTORE;
-			}
 		}
 	}
 
+	ledRed = 1;
+
 	if(config.bootloader_report){
 		switch(mode){
+		case BOOTLOADER_MODE_JUMP:
+			pc.printf("* Mode: \t\tJUMP\n");
+			break;
 		case BOOTLOADER_MODE_FLASH:
 			pc.printf("* Mode: \t\tFLASH\n");
 			break;
@@ -311,15 +340,16 @@ int main() {
 		case BOOTLOADER_MODE_COMMANDS:
 			pc.printf("* Mode: \t\tCOMMANDS\n");
 			break;
-		case BOOTLOADER_MODE_JUMP:
-			pc.printf("* Mode: \t\tJUMP\n");
+		case BOOTLOADER_MODE_WIFIAP:
+			pc.printf("* Mode: \t\tWIFI_AP\n");
+			break;
+		case BOOTLOADER_MODE_FACTORY:
+			pc.printf("* Mode: \t\tFACTORY\n");
 			break;
 		default:
 			pc.printf("* Mode: \t\tNOT SET\n");
-			//bootloader_end();
 			mode=BOOTLOADER_MODE_JUMP;
 		}
-
 	}
 
 	/*
@@ -362,11 +392,29 @@ int main() {
 				pc.printf("DONE\n");
 			}
 		}
+
 	} else if (mode==BOOTLOADER_MODE_COMMANDS){
+
 		command_mode();
+
+	} else if (mode==BOOTLOADER_MODE_WIFIAP){
+
+		string cmd;
+		cmd.assign("wifiap");
+		process_command(extmem, &config, pc, ledSys, cmd);
+		command_mode();
+
+	} else if (mode==BOOTLOADER_MODE_FACTORY){
+
+		string cmd;
+		cmd.assign("format_extmem");
+		process_command(extmem, &config, pc, ledSys, cmd);
+		cmd.assign("wifiap");
+		process_command(extmem, &config, pc, ledSys, cmd);
+		command_mode();
+
 	}
 
-	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
 	bootloader_end();
 
 	// sem by se to nikdy nemělo dostat ;)
@@ -376,19 +424,11 @@ int main() {
 
 void bootloader_end(){
 
-    /*
-     * standardně pokud naformátuju paměť a za bootloaderem
-     * není žádná další aplikace, tak má app_data hodnotu 0x00000000
-     *
-     * v normálním případě je tam číslo 0x20020000 (kdoví, jestli se na to můžeme spolehnout)
-     */
-
+	// second MAIN APP check -> user could destroy main app with his commands in command mode
 	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
-    	pc.printf("* Main APP: \tMISSING\n");
+    	pc.printf("* Main APP: \tERROR\n");
     	command_mode();
-    } else {
-    	pc.printf("* Main APP: \tPRESENT\n");
     }
 
 	/*
@@ -397,13 +437,6 @@ void bootloader_end(){
     Watchdog wd;
     wd.configure(BOOTLOADER_WATCHDOG_TIMEOUT);
     pc.printf("* Watchdog enabled and configured to %d seconds\n", (int)BOOTLOADER_WATCHDOG_TIMEOUT);
-
-    // todo: tady bude funkce, která porovná aktuální uloženou strukturu
-    // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené
-    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-    if(config.bootloader_report){
-    	pc.printf("* Config saved\n");
-    }
 
 	if(config.bootloader_report){
 		pc.printf("* Jump to 0x%08X\n", INTPART_FIRMWARE);
@@ -422,8 +455,6 @@ void bootloader_end(){
 void command_mode(){
 	// zase zapnu ledku
 	ledRed = 1;
-
-	pc.printf("* Mode: COMMANDS\n");
 
 	pc.printf("Now you can type serial commands.\n");
 	pc.printf("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
