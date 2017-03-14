@@ -1,6 +1,7 @@
 #include "Sender.h"
 #include "MsgIdBuffer.h"
 #include "ByzanceLogger.h"
+#include "em_functions.h"
 
 Thread *Sender::_thread_sender;
 
@@ -1132,7 +1133,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) && !defined(BYZANCE_ELECTROMETER)
 			// Udelam kontrolu duplicit instrukci (Youtrack HW-166)
 			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
 			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
@@ -1220,6 +1221,13 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 			DevList::unlock();
 			SENDER_TRACE("[SEN][unlock] 16\n");
 #endif
+
+#if defined(TARGET_BYZANCE_YODAG2) && defined(BYZANCE_ELECTROMETER)
+			msg_itf = ITF_NRF;
+			device_short_id = SHORT_ID_BROADCAST;
+			device_full_id = "";
+#endif
+
 #if defined(TARGET_BYZANCE_BUSKITG2)
 			msg_itf = ITF_RS485;
 			device_short_id = SHORT_ID_YODA;
@@ -1233,7 +1241,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 			SENDER_TRACE("[SEN] destination full_id=%s, ITF=%s (%d)\n", device_full_id.c_str(), msg_itf == ITF_RS485 ? "ITF_RS485" : ( msg_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"), msg_itf);
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) && !defined(BYZANCE_ELECTROMETER)
 			// Useknu prefix full_id_device z topic name
 			//SENDER("TOPIC puvodni: \"%s\"\n", msg.topic.c_str());
 			msg.topic.assign(msg.topic.substr(FULL_ID_LENGTH + 1, msg.topic.length() - FULL_ID_LENGTH + 1));
@@ -1599,7 +1607,7 @@ void Sender::sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int1
 
 	// Za kontrolu MessageId v JSONech je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
 	// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) && !defined(BYZANCE_ELECTROMETER)
 	if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
 		SENDER_INFO("[SEN] vymazano MSG ID #%d (%s).\n", _msg_id_list->remove(msg_id), msg_id.c_str());
 	}else{
@@ -1651,7 +1659,7 @@ void Sender::sender_callback_overflow(uint8_t type){
 // Fce je volana z PLUS vrtvy, chyby ovlivnuji err cntr daneho device. Az nabyde cntr dane hodnoty, vola se err callback ze senderu.
 void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_t dest_short_id){
 	SENDER_TRACE("[SEN] Tx Failed - user\n");
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) && !defined(BYZANCE_ELECTROMETER)
 		unsigned char cnt;
 
 		// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.

@@ -30,6 +30,9 @@
 
 
 #include "base64.h"
+
+#include "em_functions.h"
+
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
@@ -436,47 +439,13 @@ void Byzance::_thread_byzance_function() {
 			if(ByzanceCore::_sender->get_received_message_buffer_size(&buffer_filled) == MQTT_BUFFER_OK){
 				// Vyndam zpravu a predam ji.
 				if(buffer_filled != 0){
-					BYZANCE_INFO("byzance: available message device->homer\n", cntr);
+					BYZANCE_TRACE("byzance: available message device->homer\n", cntr);
 					// stare zamecky: ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
 
 					ByzanceCore::_sender->get_received_message_pick_up(&msg);
 
-					/*BYZANCE_INFO("Msg topic: %s\n", msg.topic.c_str());
-					for(uint32_t i = 0; i < msg.topic.length(); i++){
-						BYZANCE_INFO("%02X ", msg.topic.c_str()[i]);
-					}
-					BYZANCE_INFO("\n");
 
-					BYZANCE_INFO("Msg payload: %s\n", msg.payload.c_str());
-					for(uint32_t i = 0; i < msg.payload.length(); i++){
-						BYZANCE_INFO("%02X ", msg.payload.c_str()[i]);
-					}
-					BYZANCE_INFO("\n");
-
-					BYZANCE_INFO("Msg payload 2: %s\n", &(msg.payload.c_str()[5]));*/
-
-
-
-					unsigned char decoded_buffer[256];
-					size_t decoded_size = 0;
-					uint32_t output_buffer_len = 0;
-
-
-					if(mbedtls_base64_decode(decoded_buffer, 256, &decoded_size, (const unsigned char *)&(msg.payload.c_str()[5]), msg.payload.length() - 6) == 0){
-						/*BYZANCE_INFO("Msg payload 3: %s\n", decoded_buffer);
-						for(uint32_t i = 0; i < msg.payload.length(); i++){
-							BYZANCE_INFO("%02X ", decoded_buffer[i]);
-						}
-						BYZANCE_INFO("\n");*/
-
-						decoded_buffer[decoded_size] = 0;
-						BYZANCE_INFO("Decoded msg payload: %s\n", decoded_buffer);
-					}
-
-					BYZANCE_INFO("decoded_size=%d\n", decoded_size);
-
-
-
+					// Zakomentovat, nechci to posilat na broker
 					ByzanceClient::send_message(DEVTYPE_DEVICE, &msg);
 				}
 			}
@@ -494,8 +463,24 @@ void Byzance::_thread_byzance_function() {
 
 
 void Byzance::_callback_rx_finished(const message_struct * msg){
-	BYZANCE_TRACE((const char*)"byzance: callback: Rx MSG finished success: %s.\n", msg->topic.c_str());
+	BYZANCE_INFO((const char*)"byzance: callback: Rx MSG finished success: %s.\n", msg->topic.c_str());
+
+	static message_struct temp_msg;
+
+	temp_msg.topic= msg->topic;
+	temp_msg.payload = msg->payload;
+
+
+	BYZANCE_INFO("Yoda: send to RS485:\n");
+	BYZANCE_INFO("Topic Base64: %s, len=%d\n", temp_msg.topic, temp_msg.topic.length());
+
+	em_prepare_to_rs485(&temp_msg);
+	BYZANCE_INFO("Topic: %s, len=%d\n", temp_msg.topic, temp_msg.topic.length());
+
+	em_rs485_send((uint8_t *) temp_msg.topic.c_str(), temp_msg.topic.length());
 }
+
+
 
 void Byzance::_callback_tx_finished(const message_struct * msg){
 	BYZANCE_TRACE((const char*)"byzance: callback: Tx MSG finished success: %s.\n", msg->topic.c_str());

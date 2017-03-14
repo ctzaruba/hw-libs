@@ -1,10 +1,14 @@
 #include "mbed.h"
 #include "byzance.h"
-#include "base64.h"
+#include "em_functions.h"
 
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-Serial		pc2(X11, X09); // tx, rx
+
+/*unsigned char 		isr_buffer[256];
+int32_t				isr_time;
+uint32_t			isr_cntr;
+Timer				isr_timer;*/
 
 
 
@@ -50,12 +54,29 @@ void user_init(void){
 MESSAGE_OUTPUT(message_out_counter, STRING);
 
 /*
-*  Callback, který bude vyvolán po stisku externího tlačítka DOWN.
-* Tento callback si registruju v uživatelském kódu.
-*/
-void button_down_fall_callback(){
-	pc.printf((const char*)"Button DOWN clicked.\n");
+void em_device_send_to_sender(unsigned char * data, uint32_t data_len){
+	unsigned char encoded_buffer[256];
+	size_t encoded_size = 0;
+	static message_struct temp_msg;
+
+	if(mbedtls_base64_encode(encoded_buffer, 256, &encoded_size, data, (size_t) data_len) == 0){
+		pc.printf((char *)data);
+		message_out_counter((STRING)encoded_buffer);
+
+		temp_msg.topic.assign("Z Yody na Device");
+		temp_msg.payload.assign((char *) data, data_len);
+
+		ByzanceCore::_sender->send_msg(&temp_msg);
+	}else{
+		pc.printf("Yoda: Error: mbedtls_base64_encode failed\n");
+	}
 }
+
+/*void em_isr(void){
+	isr_time = 0;
+	isr_buffer[isr_cntr] = pc.getc();
+	isr_cntr++;
+}*/
 
 
 
@@ -69,29 +90,21 @@ int main(int argc, char* argv[]){
     Byzance::connect();
     print_reset();
 
-string pom;
-pom = "dd";
+    em_init();
 
-    pc2.baud(921600);
-    uint32_t i = 0;
+	string pom;
+	pom = "dd";
+
 
     // Main loop
 	while(true){
-		unsigned char input_buffer[128];
-		unsigned char encoded_buffer[256];
-		size_t encoded_size = 0;
-		uint32_t input_buffer_len = 0;
-
-		sprintf((char *)input_buffer, "Novinka %d.\n", i++);
-		input_buffer_len = strlen((char *)input_buffer);
-
-		if(mbedtls_base64_encode(encoded_buffer, 256, &encoded_size, input_buffer, input_buffer_len) == 0){
-			pc2.printf((char *)input_buffer);
+		// ######################################################
+		// ###### Vezmu data z ze vstupu Yody a poslu do Senderu
+		// ######################################################
+		if(em_main_loop() == 1){
+			em_send_to_sender();
 		}
-
-
-		//message_out_counter((STRING)encoded_buffer);
-		Thread::wait(1000);
+		Thread::wait(1);
     }
 }
 

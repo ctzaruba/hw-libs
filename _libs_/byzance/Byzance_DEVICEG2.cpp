@@ -1,7 +1,7 @@
 #if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "Byzance_DEVICEG2.h"
-
+#include "em_functions.h"
 
 char				*ByzanceCore::_fullID;
 
@@ -184,11 +184,26 @@ void Byzance::print_stack(void){
 */
 
 void Byzance::_callback_rx_finished(const message_struct * msg){
-	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
+	BYZANCE_DEVICE_INFO((const char*)"[BYZ] Callback: Rx MSG finished: %s.\n", msg->topic.c_str());
+	static message_struct temp_msg;
+
+	temp_msg.topic= msg->topic;
+	temp_msg.payload = msg->payload;
+	BYZANCE_DEVICE_INFO("Device: send to RS485:\n");
+	BYZANCE_DEVICE_INFO("Topic Base64: %s, len=%d\n", temp_msg.topic, temp_msg.topic.length());
+
+	em_prepare_to_rs485(&temp_msg);
+	BYZANCE_DEVICE_INFO("Topic: %s, len=%d\n", temp_msg.topic, temp_msg.topic.length());
+
+	em_rs485_send((uint8_t *) temp_msg.topic.c_str(), temp_msg.topic.length());
 }
 
+
+
+
+
 void Byzance::_callback_tx_finished(const message_struct * msg){
-	BYZANCE_DEVICE_DEBUG((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
+	BYZANCE_DEVICE_INFO((const char*)"[BYZ] Callback: Tx MSG finished: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::_callback_overflow(uint8_t type){
