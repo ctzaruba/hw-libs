@@ -320,8 +320,8 @@ void ByzanceClient::thread_connection() {
 			/*
 			 * TRY TO CONNECT SOCKET
 			 */
-			CLIENT_DEBUG("client: socket connecting to %s:%d\n", _connection.hostname, _connection.port);
-			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(_connection.hostname), _connection.port);
+			CLIENT_DEBUG("client: socket connecting to %s:%d, timeout=%d\n", _connection.hostname, _connection.port, 5000);
+			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(_connection.hostname), _connection.port, 5000);
 			if(rc){
 				CLIENT_WARNING("client: socket connect failed (error=%d)\n", rc);
 				destroy_socket();
