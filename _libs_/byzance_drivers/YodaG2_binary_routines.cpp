@@ -76,7 +76,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		/*
 		 * READ PAGE FROM SOURCE BUFFER
 		 */
-		BINARY_TRACE("binary: reading page %03d/03d\n", i, cnt);
+		BINARY_TRACE("binary: reading page %03d/%03d\n", i, cnt);
 		rc = extmem->read_data(EXTPART_BUFFER, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
 		if(rc != EXTMEM_OK){
 			BINARY_ERROR("binary: extmem read error");
@@ -86,7 +86,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		/*
 		 * WRITE PAGE TO ITS DESTINATION
 		 */
-		BINARY_TRACE("binary: writing page %03d/03d\n", i, cnt);
+		BINARY_TRACE("binary: writing page %03d/%03d\n", i, cnt);
 		switch(component){
 		case COMPONENT_BOOTLOADER:
 			rc = intmem->write_data(INTMEM_BEGIN, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
