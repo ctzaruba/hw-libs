@@ -12,7 +12,6 @@
 #include <deque>
 #include "struct_mqtt.h"
 #include "struct_wifi_module.h"
-#include "struct_wifi_module_flags.h"
 
 // there is Countdown implementation
 // TODO: do something with it HW-354
@@ -79,8 +78,9 @@ typedef enum
 
 // s tímhle se pracuje na vyšší úrovni
 struct wifimsg_struct {
-	socket_t socket;
-	string data;
+	socket_t	socket;
+	string		data;
+	uint32_t	req_id;
 };
 
 
@@ -97,11 +97,12 @@ struct wifimsg_struct {
  */
 
 struct wifimsg_struct_ll{
-	uint16_t crc;
-	uint16_t size;
-	uint16_t msgcnt;
-	uint16_t reqnum;
-	wifimsg_struct user;
+	socket_t	socket;
+	uint16_t	crc;
+	uint16_t	size;
+	uint16_t	msgcnt;
+	uint32_t	req_id;
+	string		data;
 };
 
 class ESP8266{
@@ -113,8 +114,6 @@ public:
 	 */
 	static int	init(char* full_id, int baud = 921600);
 
-	static int	send_command(const char* command, const char* arg);
-
 	static int connect_module(int timeout);
 	static int connect_wifi(int timeout);
 
@@ -124,8 +123,6 @@ public:
 	 * Kontrola, jestli je cip spravne zinicializovan a bezi
 	 */
 	static bool running(void);
-
-	static int make_request(const char *command, const char* arg, char* response, uint32_t timeout);
 
 	/*
 	 *	Puštění MQTT nebo HTTP služby na čipu
@@ -153,11 +150,6 @@ public:
 	static bool mqtt_connected();
 	static bool http_running();
 
-	static uint32_t read_response(const char* command, char* response, uint32_t timeout = 10);
-
-	static bool serialize_packet();
-	static bool deserialize_packet();
-
 	// pokud je neco doruceneho k precteni (v libovolnem socketu), vrati true, jinak false
 	static bool readable();
 	// pokud je neco doruceneho k precteni (v konkretnim socketu), vrati true, jinak false
@@ -169,17 +161,14 @@ public:
 	static int pending(socket_t socket);
 
 	/*
-	 * Cteci funkce
+	 * Read/Write
 	 */
-	static int read(socket_t socket, string& data);
 	static int read(socket_t socket, char* buffer, int len);
-
-	/*
-	 * Zapisovaci funkce
-	 */
-	static int write(socket_t socket, string data);
 	static int write(socket_t socket, const char* buffer, int len);
 
+	/*
+	 * Stack functions
+	 */
 	static uint32_t get_stack_size_communication(void);
 	static uint32_t get_free_stack_communication(void);
 	static uint32_t get_used_stack_communication(void);
@@ -196,8 +185,15 @@ public:
    
 protected:
 
-	static int write_ll(socket_t socket, char* buffer, uint32_t len);
-	static char command_read(char* buffer, uint32_t len, uint32_t timeout);
+	static int		send_command(const char* command, const char* arg);
+	static uint32_t	read_response(const char* command, char* response, uint32_t timeout = 10);
+	static int		make_request(const char *command, const char* arg, char* response, uint32_t timeout);
+
+	static bool		serialize_packet(wifimsg_struct *data_user, wifimsg_struct_ll *data_ll);
+	static bool		deserialize_packet(wifimsg_struct_ll *data_ll, wifimsg_struct *data_user);
+
+	static int		write_ll(socket_t socket, char* buffer, uint32_t len);
+	static char		command_read(char* buffer, uint32_t len, uint32_t timeout);
 
 	/*
 	 * Thread pointers
@@ -224,25 +220,24 @@ protected:
 	 * Pomoci FULL_ID Yody se hlasi WIFI do OTA a jako hotspot
 	 */
 	static char *_fullid;
-	static bool  _fullid_valid;
+	//static bool  _fullid_valid;
 
 	/*
 	 * Kam se bude připojovat MQTT socket v ESP
 	 */
 	static char *_mqtt_hostname;
-	static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
+	//static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * MQTT port
 	 */
 	static uint32_t	_mqtt_port;
-	static bool		_mqtt_port_valid; // jestli je to skutecne nastaveno v ESP
+	//static bool		_mqtt_port_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * pridelena IP adresa HTTP servereu
 	 */
 	static char *_ip;
-	static bool  _ip_valid;
 
 	/*
 	 * HTTP port
@@ -253,11 +248,11 @@ protected:
 	static uint16_t _msg_counter;
 
 	static struct_wifi_module		_module;
-	static struct_wifi_module_flags _module_flags;
+	//static struct_wifi_module_flags _module_flags;
 
 	static struct_wifi_credentials	*_credentials;
-	static bool _ssid_valid;
-	static bool _pass_valid;
+	//static bool _ssid_valid;
+	//static bool _pass_valid;
 
 	/*
 	 * Thread functions

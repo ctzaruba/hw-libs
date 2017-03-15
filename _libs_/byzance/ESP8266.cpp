@@ -40,7 +40,7 @@ bool ESP8266::_wifi_enabled;
 bool ESP8266::_wifi_connected;
 
 bool ESP8266::_credentials_changed;
-bool ESP8266::_credentials_changed_valid;
+//bool ESP8266::_credentials_changed_valid;
 
 bool ESP8266::_mqtt_enabled;	// zapnul jsem mqtt zvenku
 bool ESP8266::_mqtt_connected;	// skutecny stav mqtt v esp
@@ -57,16 +57,10 @@ uint32_t	 ESP8266::_mqtt_port; // port co mam nastavit do ESP
 uint32_t	 ESP8266::_http_port;
 
 char		*ESP8266::_ip;
-//bool		 ESP8266::_ip_valid;
-
-
 
 struct_wifi_module			ESP8266::_module;
-struct_wifi_module_flags	ESP8266::_module_flags;
-
 struct_wifi_credentials		*ESP8266::_credentials;
-//bool						ESP8266::_ssid_valid;
-//bool						ESP8266::_pass_valid;
+
 
 uint16_t 	 ESP8266::_msg_counter;
 
@@ -87,6 +81,9 @@ uint16_t 	 ESP8266::_msg_counter;
 // melo by stacit 128
 #define 	ESP_BUFFER_SIZE				256
 
+#define 	REQUEST_TIMEOUT_STANDARD	500
+#define		REQUEST_TIMEOUT_MQTT		5000
+
 // dvojity buffer na ESP_BUFFER_SIZE znaku
 char buffer_rx[2][ESP_BUFFER_SIZE];
 // pocitadlo platnych znaku pro kazdy buffer
@@ -99,8 +96,6 @@ int buffer_rx_selector = 0;
 // fronta acknowledge na odeslané zprávy
 Queue<uint32_t, 16> queue_ack;
 
-//DigitalOut testpin(X01);
-
 /*
  * serial RX interrupt callback
  */
@@ -109,7 +104,6 @@ Queue<uint32_t, 16> queue_ack;
  */
 void ESP8266::wifi_received_char() {
 
-	//testpin = 1;
 	/*
 	 * Funkce je volana z interruptu a ctou se v ni znaky ze seriovky
 	 * Pri kazdem precteni se resetuje timer.
@@ -127,8 +121,6 @@ void ESP8266::wifi_received_char() {
 
 	} else {
 
-		//testpin = 1;
-
 		// - aktualizuju pointer na data
 		buffer_rx_ptr = buffer_rx[buffer_rx_selector];
 		// - prepnu selector na novy buffer
@@ -139,7 +131,6 @@ void ESP8266::wifi_received_char() {
 		ESP8266::_thread_communication->signal_set(0x01);
 	}
 
-	//testpin = 0;
 }
 
 /*
@@ -163,7 +154,6 @@ int ESP8266::init(char* full_id, int baud){
 	ESP8266::_thread_logic			= new Thread(osPriorityLow, 2048);
 
 	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
-	//ESP8266::_wifi_outcomming	= new deque<wifimsg_struct>;
 
 	wifi.baud(baud);
 	wifi.attach(&ESP8266::wifi_received_char, Serial::RxIrq);
@@ -336,7 +326,7 @@ int ESP8266::connect_module(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_ESP_STATE, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_ESP_STATE, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -358,7 +348,7 @@ int ESP8266::connect_module(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_ESP_MAC, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_ESP_MAC, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -382,7 +372,7 @@ int ESP8266::connect_module(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_ESP_MAC, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_ESP_MAC, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -418,7 +408,7 @@ int ESP8266::connect_module(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_ESP_ESPID, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_ESP_ESPID, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -442,7 +432,7 @@ int ESP8266::connect_module(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_ESP_FLASHID, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_ESP_FLASHID, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -466,7 +456,7 @@ int ESP8266::connect_module(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_ESP_FLASHSIZE, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_ESP_FLASHSIZE, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -490,7 +480,7 @@ int ESP8266::connect_module(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_ESP_FLASHSPEED, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_ESP_FLASHSPEED, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -514,7 +504,7 @@ int ESP8266::connect_module(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_ESP_FULLID, _fullid, response, 200);
+		rc = make_request(WIFICOMMAND_ESP_FULLID, _fullid, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -553,7 +543,7 @@ int ESP8266::connect_wifi(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_WIFI_CREDENTIALS_CHANGED, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_WIFI_CREDENTIALS_CHANGED, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -595,7 +585,7 @@ int ESP8266::connect_wifi(int timeout){
 		 */
 		do{
 			timer.reset();
-			rc = make_request(WIFICOMMAND_WIFI_CREDENTIALS_CHANGED, "FALSE", response, 200);
+			rc = make_request(WIFICOMMAND_WIFI_CREDENTIALS_CHANGED, "FALSE", response, REQUEST_TIMEOUT_STANDARD);
 
 			// nedostal jsem zadnou odpoved
 			if(rc<0){
@@ -618,7 +608,7 @@ int ESP8266::connect_wifi(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_WIFI_CONNECTION, "CONNECT", response, 200);
+		rc = make_request(WIFICOMMAND_WIFI_CONNECTION, "CONNECT", response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -646,7 +636,7 @@ int ESP8266::connect_wifi(int timeout){
 	 */
 	do{
 		timer.reset();
-		rc = make_request(WIFICOMMAND_WIFI_IP, NULL, response, 200);
+		rc = make_request(WIFICOMMAND_WIFI_IP, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
 		// nedostal jsem zadnou odpoved
 		if(rc<0){
@@ -706,7 +696,7 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 		 */
 		do{
 			timer.reset();
-			rc = make_request(WIFICOMMAND_MQTT_HOSTNAME, _mqtt_hostname, response, 200);
+			rc = make_request(WIFICOMMAND_MQTT_HOSTNAME, _mqtt_hostname, response, REQUEST_TIMEOUT_STANDARD);
 
 			// nedostal jsem zadnou odpoved
 			if(rc<0){
@@ -731,7 +721,7 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 
 		do{
 			timer.reset();
-			rc = make_request(WIFICOMMAND_MQTT_PORT, port_buff, response, 200);
+			rc = make_request(WIFICOMMAND_MQTT_PORT, port_buff, response, REQUEST_TIMEOUT_STANDARD);
 
 			// nedostal jsem zadnou odpoved
 			if(rc<0){
@@ -753,7 +743,7 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 		 */
 		do{
 			timer.reset();
-			rc = make_request(WIFICOMMAND_MQTT_SERVICE, "CONNECT", response, 200);
+			rc = make_request(WIFICOMMAND_MQTT_SERVICE, "CONNECT", response, REQUEST_TIMEOUT_MQTT);
 
 			// nedostal jsem zadnou odpoved
 			if(rc<0){
@@ -813,7 +803,7 @@ int ESP8266::start_http(int port, int timeout){
 
 		do{
 			timer.reset();
-			rc = make_request(WIFICOMMAND_HTTP_PORT, port_buff, response, 500);
+			rc = make_request(WIFICOMMAND_HTTP_PORT, port_buff, response, REQUEST_TIMEOUT_STANDARD);
 
 			// nedostal jsem zadnou odpoved
 			if(rc<0){
@@ -841,7 +831,7 @@ int ESP8266::start_http(int port, int timeout){
 		 */
 		do{
 			timer.reset();
-			rc = make_request(WIFICOMMAND_HTTP_SERVICE, "START", response, 200);
+			rc = make_request(WIFICOMMAND_HTTP_SERVICE, "START", response, REQUEST_TIMEOUT_STANDARD);
 
 			// nedostal jsem zadnou odpoved
 			if(rc<0){
@@ -871,13 +861,7 @@ int ESP8266::start_http(int port, int timeout){
 
 bool ESP8266::get_module_info(struct_wifi_module *module){
 
-	// check if all fields are valid
-	if(!_module_flags.firmware) return 1;
-	if(!_module_flags.mac) return 1;
-	if(!_module_flags.espid) return 1;
-	if(!_module_flags.flashid) return 1;
-	if(!_module_flags.flashsize) return 1;
-	if(!_module_flags.flashspeed) return 1;
+	if(!_esp_running) return 1;
 
 	*module = _module;
 	return 0;
@@ -930,7 +914,7 @@ uint32_t ESP8266::read_response(const char* command, char* response, uint32_t ti
 	do{
 
 		// try to lock incomming list
-		if(mutex_incomming_esp.trylock()){
+		if(mutex_incomming_esp.lock(10)==osOK){
 
 			if(_wifi_incomming->size()){
 
@@ -1175,6 +1159,7 @@ void ESP8266::thread_communication() {
 							// prislo cokoliv jineho nez ACK - ulozim a poslu na to ACK
 							if(rx_msg.at(0)!=SOCKET_ACK){
 
+								WIFI_TRACE("esp: communication: sending ack to %d\n", counter_received);
 								// pokousim se poslat acknowledge
 								uint32_t rc = 0;
 								char buffer_ack[16];
@@ -1238,11 +1223,11 @@ void ESP8266::thread_communication() {
 	} /* konec while */
 }/* konec threadu */
 
-bool ESP8266::serialize_packet(){
+bool ESP8266::serialize_packet(wifimsg_struct *data_user, wifimsg_struct_ll *data_ll){
 
 }
 
-bool ESP8266::deserialize_packet(){
+bool ESP8266::deserialize_packet(wifimsg_struct_ll *data_ll, wifimsg_struct *data_user){
 
 }
 
@@ -1316,73 +1301,6 @@ int ESP8266::pending(socket_t socket){
 	// vratim pocet zprav, ktere patri danemu socketu
 	return 0;
 
-}
-
-/*
- * TODO: dokumentace
- */
-//  Number of received bytes on success, negative error code on failure
-int ESP8266::read(socket_t socket, string& data){
-
-	if(_esp_running == 0){
-		WIFI_WARNING("ESP: read: cip jeste nebezi, odmitam jakekoliv cteni zvenci\n");
-		Thread::wait(10);
-		return -1;
-	}
-
-	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
-		WIFI_WARNING("ESP: mqtt jeste neni ready, odmitam MQTT cteni\n");
-		Thread::wait(10);
-		return -2;
-	}
-
-	if((socket==SOCKET_HTTP) && (_http_running==0)){
-		WIFI_WARNING("ESP: http jeste neni ready, odmitam HTTP cteni\n");
-		Thread::wait(10);
-		return -3;
-	}
-
-	//testpin = 1;
-
-	if(mutex_incomming_esp.trylock()){
-
-		uint32_t i = 0;
-		//wifimsg_struct message;
-
-		//WIFI_DEBUG("esp: zkousim cist packet\n");
-
-		if(_wifi_incomming->size()){
-
-			for(i=0; i<_wifi_incomming->size(); i++){
-
-				// prectu prvni polozku z wifi bufferu
-
-				if(_wifi_incomming->at(i).socket == socket){
-					data.assign(_wifi_incomming->at(i).data);
-
-					// smazu prvni polozku
-					_wifi_incomming->pop_front();
-
-					WIFI_DEBUG("esp: 1 precetl jsem %d znaku\n", data.size());
-					//testpin = 0;
-
-					mutex_incomming_esp.unlock();
-
-					return data.size();
-				}
-			}
-		}
-
-		mutex_incomming_esp.unlock();
-
-	} else {
-		//WIFI_ERROR("esp: read: zamknuto\n");
-	}
-
-	//testpin = 0;
-
-	// prichozi buffer je prazdny
-	return 0;
 }
 
 //  Number of received bytes on success, negative error code on failure
@@ -1460,36 +1378,6 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 	return 0;
 }
 
-
-/*
- * TODO: dokumentace
- * TODO: návratová hodnota
- */
-// Number of sent bytes on success, negative error code on failure
-int ESP8266::write(socket_t socket, string data){
-
-	if(_esp_running == 0){
-		WIFI_DEBUG("esp: write: cip jeste nebezi, odmitam jakykoliv zapis\n");
-		return -1;
-	}
-
-	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
-		WIFI_DEBUG("esp: write: mqtt jeste neni ready, odmitam MQTT zapis\n");
-		return -2;
-	}
-
-	if((socket==SOCKET_HTTP) && (_http_running==0)){
-		WIFI_DEBUG("esp: write: http jeste neni ready, odmitam HTTP zapis\n");
-		return -3;
-	}
-
-	int rc = 0;
-	rc = write_ll(socket, (char*)data.c_str(), data.size());
-
-	return rc;
-
-}
-
 /*
  * TODO: dokumentace
  * TODO: návratová hodnota
@@ -1524,7 +1412,7 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
  */
 int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 
-	if(mutex_outcomming_esp.lock(10)==osOK){
+	if(mutex_outcomming_esp.lock(200)==osOK){
 
 		// pokud od odeslani posledni zpravy uplynulo mene nez ESP_OUTCOMMING_MSG_DELAY,
 		// tak si cekaci rutina dopocita cekani prave na ESP_OUTCOMMING_MSG_DELAY
@@ -1611,7 +1499,7 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 
 				timer_ack.reset();
 
-				WIFI_DEBUG("esp: write_ll: poslal jsem data s cislem %d, remaining timeout = %d\n", _msg_counter, countdown.left_ms());
+				WIFI_DEBUG("esp: write_ll: poslal jsem data s cislem %d, len = %d, socket = %c, remaining timeout = %d\n", _msg_counter, len, socket, countdown.left_ms());
 
 				// u dat čekám 100ms na odpověď
 				// todo: udělat čekani variabilni podle delky dat
@@ -1670,10 +1558,10 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 
 	} else {
 
-		WIFI_WARNING("ESP: odeslani: NEPROBEHLO (%d znaku), zamkle vlakno\n", len);
+		WIFI_WARNING("ESP: write_ll: NEPROBEHLO (%d znaku), zamkle vlakno\n", len);
 		// todo: co vracet, pokud je zamkle vlakno?
 		// 0 jakoze nic neodeslano, nebo nejake zaporne cislo?
-		return 0;
+		return -1;
 	}
 
 	return -1;
