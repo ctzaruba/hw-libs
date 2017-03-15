@@ -182,7 +182,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
 	// todo: pořešit priority vláken
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 6144);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
 	/*
