@@ -58,6 +58,8 @@ Callback<void(bool)> 	Byzance::_client_connection_change_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
 
+	ByzanceCore::state = STATE_RUNNING;
+
 	_link_connection_enabled	= false;
 	_link_connected				= false;
 	_client_connected			= false;
@@ -440,7 +442,12 @@ void Byzance::_thread_byzance_function() {
 		 * Předávání zpráv mezi Senderem a Clientem
 		 */
 		if(ByzanceClient::is_connected()){
-			LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
+
+			if((ByzanceCore::state == STATE_ERASE) || (ByzanceCore::state == STATE_UPLOAD)){
+				LedModule::set(LED_ID_SYS, LED_CODE_UPLOADING);
+			} else {
+				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
+			}
 
 			rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
 			if(rc == 0){

@@ -301,8 +301,23 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
-		json_object_outcomming["state"] = picojson::value("running");
-		TOPIC_INFO_INFO("info: state = %s\n", "running");
+		switch(ByzanceCore::state){
+		case STATE_ERASE:
+			json_object_outcomming["state"] = picojson::value("erase");
+			TOPIC_INFO_INFO("info: state = %s\n", "erase");
+			break;
+		case STATE_RUNNING:
+			json_object_outcomming["state"] = picojson::value("running");
+			TOPIC_INFO_INFO("info: state = %s\n", "running");
+			break;
+		case STATE_UPLOAD:
+			json_object_outcomming["state"] = picojson::value("upload");
+			TOPIC_INFO_INFO("info: state = %s\n", "upload");
+			break;
+		default:
+			json_object_outcomming["state"] = picojson::value("unknown");
+			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
+		}
 
 		return ERROR_CODE_OK;
 

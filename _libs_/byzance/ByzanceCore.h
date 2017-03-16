@@ -58,6 +58,13 @@ class ByzanceSerializer;
 
 class Sender;
 
+typedef enum {
+  STATE_RUNNING	= 0x00,
+  STATE_ERASE	= 0x01,
+  STATE_UPLOAD	= 0x02,
+  STATE_UNKNOWN	= 0xFF
+} State_t;
+
 class ByzanceCore {
 public:
 
@@ -100,6 +107,8 @@ public:
 
     // how long is device running (in seconds)
     static uint32_t		uptime;
+
+    static State_t		state;
 
 protected:
 

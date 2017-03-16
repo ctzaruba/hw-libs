@@ -23,6 +23,8 @@ uint8_t 	ByzanceCore::cpu_load = 0;
 
 uint32_t	ByzanceCore::uptime = 0;
 
+State_t		ByzanceCore::state;
+
 void ByzanceCore::hook_attach(void){
 	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
 }
