@@ -124,6 +124,8 @@ class Byzance {
 	*/
 	static Byzance_Err_TypeDef connect();
 
+	static const char* get_ip_address();
+
 	static Byzance_Err_TypeDef disconnect();
    
 	/*

@@ -62,9 +62,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	_link_connected				= false;
 	_client_connected			= false;
 
-	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
-
-	ByzanceCore::_ticker.attach(&ByzanceCore::ticker_call, 1.0);
+	ByzanceCore::hook_attach();
+	ByzanceCore::ticker_init();
 
 	int rc = 0;
 
@@ -218,6 +217,27 @@ Byzance_Err_TypeDef Byzance::connect() {
 		BYZANCE_ERROR("byzance: nezname rozhrani pro internet\n");
 
 		return BYZANCE_LINKED_DOWN;
+
+	} else if(_netsource == NETSOURCE_ETHERNET){
+		/*
+		 * ETHERNET - CREATE INSTANCE
+		 */
+		if(_eth == NULL){
+			_eth = new EthernetInterface();
+			BYZANCE_DEBUG("byzance: ethernet created\n");
+		} else {
+			BYZANCE_DEBUG("byzance: ethernet already existing\n");
+		}
+	} else if(_netsource == NETSOURCE_WIFI){
+		/*
+		 * WIFI - CREATE INSTANCE
+		 */
+		if(_wifi == NULL){
+			_wifi->init(ByzanceCore::_fullID, 921600);
+			BYZANCE_DEBUG("byzance: wifi created\n");
+		} else {
+			BYZANCE_DEBUG("byzance: wifi already existing\n");
+		}
 	}
 
 	// inicilizace clienta
@@ -239,7 +259,16 @@ Byzance_Err_TypeDef Byzance::connect() {
     return BYZANCE_OK;
 }
 
-
+const char* Byzance::get_ip_address(){
+	if(_link_connected){
+		if(_netsource==NETSOURCE_ETHERNET){
+			return _eth->get_ip_address();
+		} else if(_netsource==NETSOURCE_WIFI){
+			return _wifi->get_ip_address();
+		}
+	}
+	return "0.0.0.0";
+}
 
 
 /*
@@ -282,16 +311,6 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_INFO("byzance: bude se pouzivat ETHERNET\n");
 
 					/*
-					 * ETHERNET - CREATE INSTANCE
-					 */
-					if(_eth == NULL){
-						_eth = new EthernetInterface();
-						BYZANCE_DEBUG("byzance: ethernet created\n");
-					} else {
-						BYZANCE_DEBUG("byzance: ethernet already existing\n");
-					}
-
-					/*
 					 * ETHERNET - CONNECT
 					 */
 					BYZANCE_DEBUG("byzance: ethernet connecting\n");
@@ -330,16 +349,6 @@ void Byzance::_thread_byzance_function() {
 				 **************************************/
 				} else if(_netsource == NETSOURCE_WIFI){
 					BYZANCE_INFO("byzance: bude se pouzivat WIFI\n");
-
-					/*
-					 * WIFI - CREATE INSTANCE
-					 */
-					if(_wifi == NULL){
-						_wifi->init(ByzanceCore::_fullID, 921600);
-						BYZANCE_DEBUG("byzance: wifi created\n");
-					} else {
-						BYZANCE_DEBUG("byzance: wifi already existing\n");
-					}
 
 					// load wifi credentials
 					struct_wifi_credentials credentials;

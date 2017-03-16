@@ -43,6 +43,20 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	/*****************************************************
 	 *
+	 *     TOPIC CPULOAD
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("cpuload") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting cpuload\n");
+
+		json_object_outcomming["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
+		TOPIC_INFO_INFO("info: cpuload = %u\n", ByzanceCore::cpu_load);
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
 	 *     ALIAS
 	 *
 	 *****************************************************/
@@ -217,6 +231,20 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
 		TOPIC_INFO_INFO("info: datetime = %u\n", (unsigned int)timestamp);
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
+	 *     TOPIC UPTIME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("uptime") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting uptime\n");
+
+		json_object_outcomming["uptime"] = picojson::value((double)ByzanceCore::uptime);
+		TOPIC_INFO_INFO("info: uptime = %u\n", (unsigned int)ByzanceCore::uptime);
 
 		return ERROR_CODE_OK;
 
