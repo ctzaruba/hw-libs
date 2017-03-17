@@ -22,8 +22,8 @@ bool client_fill_topics(char* client_id, char** topics){
 	topics[5] = (char*)malloc(strlen(client_id) + strlen(CLIENT_TOPIC_INFO) + 1);
 	sprintf(topics[5], "%s%s", client_id, CLIENT_TOPIC_INFO);
 
-	topics[6] = (char*)malloc(strlen(client_id) + strlen(CLIENT_TOPIC_DEBUG) + 1);
-	sprintf(topics[6], "%s%s", client_id, CLIENT_TOPIC_DEBUG);
+	topics[6] = (char*)malloc(strlen(client_id) + strlen(CLIENT_TOPIC_CONSOLE) + 1);
+	sprintf(topics[6], "%s%s", client_id, CLIENT_TOPIC_CONSOLE);
 
 	topics[7] = (char*)malloc(strlen(client_id) + strlen(CLIENT_TOPIC_DEVICE) + 1);
 	sprintf(topics[7], "%s%s", client_id, CLIENT_TOPIC_DEVICE);

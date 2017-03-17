@@ -16,7 +16,7 @@
 #define CLIENT_TOPIC_COMMAND	(const char*)"/command_in/#"
 #define CLIENT_TOPIC_SETTINGS	(const char*)"/settings_in/+"
 #define CLIENT_TOPIC_INFO		(const char*)"/info_in/+"
-#define CLIENT_TOPIC_DEBUG		(const char*)"/debug_in/#"
+#define CLIENT_TOPIC_CONSOLE	(const char*)"/console_in/#"
 #define CLIENT_TOPIC_DEVICE		(const char*)"/device_in/#"
 
 bool client_fill_topics(char* client_id, char** topics);
