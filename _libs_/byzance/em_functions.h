@@ -70,6 +70,8 @@
 #define RS485_RX			(0)
 #define RS485_TX			(1)
 
+#define MAX_PAYLOAD_SIZE	(256)
+
 #define BYZANCE_ELECTROMETER
 
 
@@ -79,8 +81,8 @@ uint8_t 	em_rs485_send(uint8_t * data, uint16_t data_len);
 
 void 		em_prepare_to_rs485(message_struct * msg);
 
-void 		em_send_to_sender(unsigned char * data, uint32_t data_len);
-void		 em_send_to_sender(void);
+uint8_t		em_send_to_sender(unsigned char * data, uint32_t data_len);
+void		em_send_to_sender(void);
 void 		em_isr(void);
 uint8_t 	em_main_loop(void);
 

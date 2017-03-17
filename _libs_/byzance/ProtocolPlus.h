@@ -738,7 +738,9 @@ public:
 		plus_all.user_tx_failed_cntr = 0;
 
 		// Predam pointer na CISTA + PLUS HLAVICKU ke zpracovani.
-		return plus_scheduler_add(plus_all.transaction_user.all, data_len + sizeof(PlusHeadStructTypeDef), PLUS_TYPE_USER, usShortID, true, true);
+		//return plus_scheduler_add(plus_all.transaction_user.all, data_len + sizeof(PlusHeadStructTypeDef), PLUS_TYPE_USER, usShortID, true, true);
+		return plus_scheduler_add(plus_all.transaction_user.all, data_len + sizeof(PlusHeadStructTypeDef), PLUS_TYPE_USER, usShortID, true, false);
+
 	}
 
 

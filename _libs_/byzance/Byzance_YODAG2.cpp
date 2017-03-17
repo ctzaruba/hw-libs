@@ -405,6 +405,8 @@ void Byzance::_thread_byzance_function() {
 				BYZANCE_TRACE("byzance: pred workerem\n");
 				BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
 
+
+				// Pro elektromery nechci nic posilat do workeru
 				worker->process(&msg);
 				BYZANCE_TRACE("byzance: po workeru\n");
 			}
@@ -472,12 +474,12 @@ void Byzance::_callback_rx_finished(const message_struct * msg){
 
 
 	BYZANCE_INFO("Yoda: send to RS485:\n");
-	BYZANCE_INFO("Topic Base64: %s, len=%d\n", temp_msg.topic, temp_msg.topic.length());
+	BYZANCE_INFO("Topic Base64: %s, len=%d\n", temp_msg.topic.c_str(), temp_msg.topic.length());
 
 	em_prepare_to_rs485(&temp_msg);
-	BYZANCE_INFO("Topic: %s, len=%d\n", temp_msg.topic, temp_msg.topic.length());
+	BYZANCE_INFO("Topic: %s, len=%d\n", temp_msg.topic.c_str(), temp_msg.topic.length());
 
-	em_rs485_send((uint8_t *) temp_msg.topic.c_str(), temp_msg.topic.length());
+	em_rs485_send((uint8_t *) temp_msg.payload.c_str(), temp_msg.payload.length());
 }
 
 

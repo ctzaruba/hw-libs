@@ -68,7 +68,7 @@ MqttBuffer_Err_TypeDef  MqttBuffer::add_message(message_struct* ms){
 }
 
 /**
- * @brief	Get message
+ * @brief	Get message and delete
  * @param	none
  * @retval	==0 for success
  * 			!=0 for error
@@ -88,7 +88,7 @@ MqttBuffer_Err_TypeDef  MqttBuffer::pick_up_message(message_struct *ms){
 
 
 /**
- * @brief	Get message
+ * @brief	Get message (read only)
  * @param	none
  * @retval	==0 for success
  * 			!=0 for error

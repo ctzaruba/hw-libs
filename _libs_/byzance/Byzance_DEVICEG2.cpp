@@ -139,6 +139,7 @@ void Byzance::_thread_byzance_function() {
 				//if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 				if(ByzanceCore::_sender->get_received_message_buffer_size(&buffer_filled) == MQTT_BUFFER_OK){
 
+
 					// Vyndam zpravu a predam ji.
 					if(buffer_filled != 0){
 						BYZANCE_DEVICE_DEBUG("[thread_byzance] buffer_filled =%d\n", buffer_filled);
@@ -147,7 +148,8 @@ void Byzance::_thread_byzance_function() {
 						ByzanceCore::_sender->get_received_message_pick_up(&msg);
 
 						BYZANCE_DEVICE_DEBUG("[thread_byzance] %s\n", msg.topic.c_str());
-						worker->process(&msg);
+						// Pro elektromery nechci nic posilat do workeru
+						// worker->process(&msg);
 					}
 				}else{
 					BYZANCE_DEVICE_ERROR("SELAHALO vyndavani z bufferu\n");
@@ -190,10 +192,10 @@ void Byzance::_callback_rx_finished(const message_struct * msg){
 	temp_msg.topic= msg->topic;
 	temp_msg.payload = msg->payload;
 	BYZANCE_DEVICE_INFO("Device: send to RS485:\n");
-	BYZANCE_DEVICE_INFO("Topic Base64: %s, len=%d\n", temp_msg.topic, temp_msg.topic.length());
+	BYZANCE_DEVICE_INFO("Topic Base64: %s, len=%d\n", temp_msg.topic.c_str(), temp_msg.topic.length());
 
 	em_prepare_to_rs485(&temp_msg);
-	BYZANCE_DEVICE_INFO("Topic: %s, len=%d\n", temp_msg.topic, temp_msg.topic.length());
+	BYZANCE_DEVICE_INFO("Topic Decoded: %s, len=%d\n", temp_msg.topic.c_str(), temp_msg.topic.length());
 
 	em_rs485_send((uint8_t *) temp_msg.topic.c_str(), temp_msg.topic.length());
 }

@@ -7,7 +7,7 @@
 #include "mbed.h"
 #include "byzance.h"
 #include "base64.h"
-
+#include "em_functions.h"
 
 
 Serial 				pc(SERIAL_TX, SERIAL_RX); // tx, rx
@@ -32,9 +32,9 @@ void print_stack(void){
 
 
 void user_init(void){
-	/*ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
+	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
-	ByzanceLogger::enable_prefix(false);*/
+	ByzanceLogger::enable_prefix(false);
 
     pc.baud(115200);
 
@@ -69,7 +69,7 @@ int main(int argc, char* argv[]){
     print_reset();
 
 
-    em_rs485_init();
+    em_init();
 
     // Main loop
 	while(true){

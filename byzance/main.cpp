@@ -92,6 +92,15 @@ int main(int argc, char* argv[]){
 
     em_init();
 
+
+
+    for (int var = 0; var < 10; ++var) {
+    	em_rs485_send((uint8_t *) "Pokus z Yody.", strlen("Pokus z Yody."));
+    	pc.printf("var=%d\n", var);
+    	Thread::wait(100);
+	}
+
+
 	string pom;
 	pom = "dd";
 

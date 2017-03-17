@@ -1223,7 +1223,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2) && defined(BYZANCE_ELECTROMETER)
-			msg_itf = ITF_NRF;
+			msg_itf = ITF_RS485;//	ITF_NRF;
 			device_short_id = SHORT_ID_BROADCAST;
 			device_full_id = "";
 #endif
@@ -1429,6 +1429,9 @@ void Sender::add_rx_msg_convertor(uint8_t * data, message_struct * msg){
 
 	SENDER_DEBUG("[SEN] add_msg_convertor: topic=%s (%dB), payload=%dB\n", msg->topic.c_str(), msg->topic.size(), msg->payload.size());
 }
+
+
+
 
 
 MqttBuffer_Err_TypeDef Sender::add_rx_msg_helper(message_struct * msg, int16_t device_short_id){
