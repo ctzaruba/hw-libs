@@ -102,6 +102,8 @@ public:
 	uint32_t					get_nrf_tx_address(void);
 	uint32_t 					get_nrf_rx_address(void);
 
+	bool 						writeable();
+
 
 	void attach_dr_callback(void (*function)(void));
 	template<typename T>

@@ -32,7 +32,7 @@ class ProtocolDriverBase{
 
 		virtual bool					is_ready(void);
 
-
+		virtual bool					writeable(void);
 };
 
 

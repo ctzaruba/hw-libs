@@ -47,6 +47,8 @@ public:
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 	bool						is_ready(void);
+
+	bool 						writeable();
 };
 
 #endif /* SERIALPCKT_H */

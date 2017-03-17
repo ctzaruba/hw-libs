@@ -166,6 +166,9 @@ uint32_t WirelessPckt::get_nrf_rx_address(void){
 	return _nrf_rx_address;
 }
 
+bool WirelessPckt::writeable(){
+	return 1;
+}
 
 #endif
 

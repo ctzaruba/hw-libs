@@ -105,6 +105,13 @@
 
 	}
 
+	bool SerialPckt::writeable(){
+
+		return 1;
+
+	}
+
+
 
 
 
