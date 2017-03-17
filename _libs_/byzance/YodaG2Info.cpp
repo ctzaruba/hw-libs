@@ -323,39 +323,6 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	/*****************************************************
 	 *
-	 *     TOPIC MQTT_DEBUG
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("mqtt_debug") == 0) {
-
-		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug\n");
-
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-
-		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug);
-		TOPIC_INFO_INFO("info: mqtt_debug = %u\n", config.mqtt_debug);
-
-		return ERROR_CODE_OK;
-
-	/*****************************************************
-	 *
-	 *     TOPIC MQTT_DEBUG_LEVEL
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("mqtt_debug_level") == 0) {
-
-		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug_level\n");
-
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug_level);
-		TOPIC_INFO_INFO("info: mqtt_debug_level = %d\n", (int)config.mqtt_debug_level);
-
-		return ERROR_CODE_OK;
-
-	/*****************************************************
-	 *
 	 *     TOPIC NORMAL_MQTT_CONNECTION
 	 *
 	 *****************************************************/
