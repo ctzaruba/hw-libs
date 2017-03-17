@@ -27,11 +27,22 @@ class Sender;
  */
 WirelessPckt::WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd) {
 	_nrf905 = new NRF905(byz_spi, csn, ce, pwr, txe, dr, am, cd);
+
+	_nrf905->attach_CD_callback(this, &WirelessPckt::cd_callback);
+	_nrf905->attach_AM_callback(this, &WirelessPckt::am_callback);
 	_nrf905->attach_DR_callback(this, &WirelessPckt::dr_callback);
 
+	/*
+	 * Poznámka: pokud to má být úplně korektní,
+	 * v destruktoru musíš dealokovat všechno,
+	 * co tady alokuješ přes new
+	 */
 	_timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
     _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
     _pckt_buffer 	= 	NULL;								// Pointer na buffer pro ukladani CELYCH PRIJATACH pcktu.
+
+    _writeable_timer = new Timer();
+    _writeable_timer->start();
 
     _timeout->start();										// Pustim timeout timer
 }
@@ -117,9 +128,18 @@ uint8_t WirelessPckt::data_ready(void) {
 	return 0;
 }
 
+void WirelessPckt::cd_callback(void){
+	WRLS_PCKT_DEBUG("CD ISR\n");
+	_writeable_timer->reset();
+}
+
+void WirelessPckt::am_callback(void){
+	WRLS_PCKT_DEBUG("AM ISR\n");
+	_writeable_timer->reset();
+}
 
 void WirelessPckt::dr_callback(void){
-	WRLS_PCKT_DEBUG("ISR\n");
+	WRLS_PCKT_DEBUG("DR ISR\n");
 	if(_dr_callback){
 		_dr_callback.call();
 	}
@@ -167,7 +187,12 @@ uint32_t WirelessPckt::get_nrf_rx_address(void){
 }
 
 bool WirelessPckt::writeable(){
-	return 1;
+
+	if(_writeable_timer->read_ms()>=WRITEABLE_TIMEOUT){
+		return 1;
+	}
+
+	return 0;
 }
 
 #endif

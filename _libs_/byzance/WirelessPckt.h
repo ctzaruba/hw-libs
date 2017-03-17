@@ -72,7 +72,7 @@
 #endif
 
 
-
+#define WRITEABLE_TIMEOUT	5
 
 class WirelessPckt: public ProtocolDriverBase {
 protected:
@@ -80,11 +80,15 @@ protected:
 	ProtocolTimeout 			* _timeout;
 	ProtocolBasePcktBuff 		* _pckt_buffer;
 
+	Timer						*_writeable_timer;
+
 	uint32_t					_nrf_rx_address;
 	uint32_t					_nrf_tx_address;
 	Callback<void(void)> 		_dr_callback;
 
-
+	void 						cd_callback(void);
+	void 						am_callback(void);
+	void 						dr_callback(void);
 
 public:
 	NRF905 						*_nrf905;
@@ -96,7 +100,7 @@ public:
 	bool						is_ready(void);
 
 	uint8_t 					data_ready(void);
-	void 						dr_callback(void);
+
 	void 						set_nrf_tx_address(uint32_t addr);
 	uint8_t						set_nrf_rx_address(uint32_t addr);
 	uint32_t					get_nrf_tx_address(void);
