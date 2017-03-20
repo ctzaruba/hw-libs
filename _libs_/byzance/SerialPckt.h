@@ -28,12 +28,17 @@
 
 #include "ProtocolDriverBase.h"
 
+#define WRITEABLE_TIMEOUT_BUS		2
 
 class SerialPckt: public ProtocolDriverBase {
 protected:
 	ProtocolBasePckt 			* _pckt_working;
 	ProtocolTimeout 			* _timeout;
 	ProtocolBasePcktBuff 		* _pckt_buffer;
+
+	// incremented with every incomming character via ISR
+	uint32_t					_writeable_cnt;
+    Timer						*_writeable_timer;
 
 	DigitalOut 					* _dir;
 	Serial						* _serial;

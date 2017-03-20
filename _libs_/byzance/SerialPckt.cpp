@@ -20,6 +20,11 @@
 	   _serial->attach(this, &SerialPckt::isr);
 	   // _serial->attach(&isr);
 
+	   _writeable_cnt = 0;
+
+		_writeable_timer = new Timer();
+		_writeable_timer->start();
+
 	   //Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
         _dir 			= 	new DigitalOut(dir, RS485_RX);  	// Pin Rx/Tx pro rs485
         _timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
@@ -48,6 +53,9 @@
 	 */
    	uint8_t SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
 		_dir->write(RS485_TX);
+
+		// TODO: tu by mela byt podminka, ze ceka, dokud je writeable==true
+
 		for (uint16_t i = 0; i < uiLength; i++){
 			_serial->putc((int)pcData[i]);
 			while(_serial->writeable() == 0){};
@@ -87,6 +95,8 @@
 	void SerialPckt::isr(void){
 		//ByzanceLogger::error("X\n");
 
+		_writeable_cnt++;
+
 		// Vyzvednu znak a tim smazu HW ISR flag. Pokud vraci 1, working_pckt mam cely a predam ho do bufferu hotovych pcktu.
 		if(_pckt_working->add_byte(_serial->getc()) == 1){
 
@@ -107,7 +117,14 @@
 
 	bool SerialPckt::writeable(){
 
-		return 1;
+		// neptal jsem se uz WRITEABLE_TIMEOUT_BUS milisekund a zaroven _writeable_cnt nebyl za celou dobu nastaven
+		// -> sbernice je free -> tzn. je writeable
+		if((!_writeable_cnt)&&(_writeable_timer->read_ms()>WRITEABLE_TIMEOUT_BUS)){
+			_writeable_timer->reset();
+			return 1;
+		}
+
+		return 0;
 
 	}
 

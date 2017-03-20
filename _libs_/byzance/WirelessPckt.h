@@ -71,8 +71,8 @@
 	#define WRLS_PCKT_TRACE(...);			{}
 #endif
 
-
-#define WRITEABLE_TIMEOUT	5
+// determined using https://wiki.byzance.cz/wiki/lib/exe/fetch.php?media=yoda:nrf_timing.png
+#define WRITEABLE_TIMEOUT_WIRELESS		6
 
 class WirelessPckt: public ProtocolDriverBase {
 protected:
