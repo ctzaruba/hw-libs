@@ -1,6 +1,8 @@
 #ifndef CONSOLE_H
 #define CONSOLE_H
 
+#if defined(TARGET_BYZANCE_YODAG2)
+
 #include "mbed.h"
 
 #include "ByzanceClient.h"
@@ -88,5 +90,7 @@ class Console {
 		Console() {};
 		~Console() {};
 };
+#endif
+
 
 #endif /* CONSOLE_H */
