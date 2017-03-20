@@ -26,7 +26,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	BINARY_TRACE("binary: name:\t%s\n", bin_buffer.name);
 
 	// todo: asi malloc a navratova hodnota z neho
-	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
+	char ext_memory_buffer[INTMEM_DEVICE_PAGE_SIZE];
 
 	// todo: kontrola velikosti dané komponenty
 
@@ -63,8 +63,8 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	/*
 	 * Calculate number of iterations
 	 */
-	cnt = bin_buffer.size/ADDR_FLASH_DEVICE_PAGE_SIZE;
-	if(bin_buffer.size % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
+	cnt = bin_buffer.size/INTMEM_DEVICE_PAGE_SIZE;
+	if(bin_buffer.size % INTMEM_DEVICE_PAGE_SIZE) cnt++;
 
 	BINARY_TRACE("binary: ready to copy %d pages\n", cnt);
 
@@ -77,7 +77,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		 * READ PAGE FROM SOURCE BUFFER
 		 */
 		BINARY_TRACE("binary: reading page %03d/03d\n", i, cnt);
-		rc = extmem->read_data(EXTPART_BUFFER, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		rc = extmem->read_data(EXTPART_BUFFER, i * INTMEM_DEVICE_PAGE_SIZE, ext_memory_buffer, INTMEM_DEVICE_PAGE_SIZE);
 		if(rc != EXTMEM_OK){
 			BINARY_ERROR("binary: extmem read error");
 			return ERROR_CODE_EXTMEM_READ_ERROR;
@@ -89,14 +89,14 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		BINARY_TRACE("binary: writing page %03d/03d\n", i, cnt);
 		switch(component){
 		case COMPONENT_BOOTLOADER:
-			rc = intmem->write_data(INTMEM_BEGIN, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+			rc = intmem->write_data(INTMEM_BEGIN, i * INTMEM_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, INTMEM_DEVICE_PAGE_SIZE, false);
 			if(rc != INTMEM_OK){
 				BINARY_ERROR("binary: write error");
 				return ERROR_CODE_INTMEM_WRITE_ERROR;
 			}
 			break;
 		case COMPONENT_BACKUP:
-			rc = extmem->write_data(EXTPART_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+			rc = extmem->write_data(EXTPART_BACKUP, i * INTMEM_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, INTMEM_DEVICE_PAGE_SIZE, false);
 			if(rc != EXTMEM_OK){
 				BINARY_ERROR("binary: write error");
 				return ERROR_CODE_EXTMEM_WRITE_ERROR;
@@ -106,7 +106,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 			return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
 		}
 
-		BINARY_TRACE("binary: done %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		BINARY_TRACE("binary: done %8d KiB\n", (i + 1) * INTMEM_DEVICE_PAGE_SIZE);
 	}
 
 	BINARY_TRACE("binary: updating component info\n");
