@@ -528,9 +528,6 @@ class ProtocolBase {
 		uint32_t											_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 		Mutex												_base_mutex;
 
-		volatile bool										zamek = false;
-
-
 		int32_t			first_pckt_time;
 		int16_t			first_pckt_tid;
 		int16_t			last_pckt_tid;
@@ -918,11 +915,7 @@ class ProtocolBase {
 					// Poslu ACK pokud je vyzadovano.
 					if(get_pckt_need_ack(loc_rx_pckt)){
 						create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)_transaction_struct->rx_last_data_pckt_num, 0, _transaction_struct->rx_data_work->tid);
-
-						send_ack = true;
-						/*if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
-							PROT_BASE_WARNING("[BASE][%s][RX][ERR] send_pckt() failed B\n", print_itf());
-						}*/
+						send_ack = true;	// Flag pro odeslani packetu.
 					}
 
 					// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
@@ -964,15 +957,7 @@ class ProtocolBase {
 						}
 						PROT_BASE_TRACE("[BASE][%s] Rx finished callback\n", print_itf());
 						if(base_callback_rx_finished){
-
-							if(zamek){
-								PROT_BASE_ERROR("[BASE][%s] Zamek zamceny Zamek zamceny Zamek zamceny Zamek zamceny\n\n\n", print_itf());
-								wait_ms(10);
-							}else{
-								zamek = true;
-								base_callback_rx_finished.call(temp);
-								zamek = false;
-							}
+							base_callback_rx_finished.call(temp);
 						}
 
 
@@ -980,7 +965,7 @@ class ProtocolBase {
 							if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 								PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
 							}
-							send_ack = false;
+							send_ack = false;	// Flag pro odeslani packetu.
 						}
 
 						PROT_BASE_INFO("[BASE][%s] >>> Ready 4\n", print_itf());
@@ -989,6 +974,7 @@ class ProtocolBase {
 						continue;
 					}
 
+					// Vyhodnoce flagu pro odeslani packetu.
 					if(send_ack){
 						if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) != 0){
 							PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
@@ -1030,8 +1016,8 @@ class ProtocolBase {
 		/**********************************************************
 		 *
 		 * ########    ##  ##
-		 *    ##        ####	NEW			NEW			NEW
-		 *    ##         ##		NEW			NEW			NEW
+		 *    ##        ####
+		 *    ##         ##
 		 *    ##        ####
 		 *    ##       ##  ##
 		 *
@@ -1129,8 +1115,8 @@ class ProtocolBase {
 					sprintf(pole, "ITF_UNKNOWN");
 					break;
 				default:
-					sprintf(pole, "ITF - default default default");
-
+					sprintf(pole, "ITF - default ");
+					PROT_BASE_WARNING("[BASE] unknown interface (%d)\n", (uint32_t) _my_itf);
 			}
 			return pole;
 		}

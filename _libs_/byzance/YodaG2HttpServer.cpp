@@ -540,6 +540,7 @@ void YodaG2HttpServer::thread_http() {
 			html_out += "</ul>\n";
 #endif
 
+#undef HTML_SHOW_THREAD_SENDER
 #if HTML_SHOW_THREAD_SENDER
 			/****************************
 			 * SENDER THREAD
@@ -1167,6 +1168,7 @@ void YodaG2HttpServer::thread_http() {
 				html_out += _buffer;
 
 				html_out += "<h3>Bus states</h3>";
+#ifdef sender_show
 				// Dratova sbernice
 				sprintf(_buffer, "<div>");
 				html_out += _buffer;
@@ -1200,6 +1202,7 @@ void YodaG2HttpServer::thread_http() {
 				html_out += _buffer;
 
 
+
 				html_out += "<h3>Other</h3>";
 				// Vypis NRF905 adres
 				sprintf(_buffer, "<div>Yoda NRF address:    Rx=0x%08X,    Tx=0x%08X,    Service=0x%08X</div></br>", (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address(), (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address(), RADIO_NRF_ADDRESS_SERVICE);
@@ -1223,7 +1226,7 @@ void YodaG2HttpServer::thread_http() {
 
 				sprintf(_buffer, "<div>Device manager: state=%s (%d),   sub_state=%d,   sub_state_cntr=%d,   state_backup=%d</div>", alias, (int) ByzanceCore::_sender->_dev_man.state, (int) ByzanceCore::_sender->_dev_man.sub_state, (int) ByzanceCore::_sender->_dev_man.sub_state_cntr, (int) ByzanceCore::_sender->_dev_man.state_backup);
 				html_out += _buffer;
-
+#endif
 
 
 				sprintf(_buffer, "</div>");

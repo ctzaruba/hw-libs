@@ -19,6 +19,8 @@
 #include "Sender.h"
 #include "DevList.h"
 
+#include "ByzanceCore.h"
+
 #include "support_functions.h"
 #include "MqttBuffer.h"
 #include "struct_config_yoda.h"

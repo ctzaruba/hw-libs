@@ -1,5 +1,5 @@
 #include "ByzanceCore.h"
-#include "Sender.h"
+//#include "Sender.h"
 #include "ByzanceClient.h"
 
 // static definitions

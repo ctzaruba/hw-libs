@@ -8,7 +8,9 @@
 */
 
 #include "byzance.h"
-#include "Sender.h"
+#include "SerialPckt.h"
+#include "ProtocolDriverBase.h"
+#include "ProtocolBase.h"
 
 
 InterruptIn 						button(USER_BUTTON);
@@ -17,6 +19,10 @@ char								txt[25];
 
 osThreadId 							main_thread_id;
 
+
+ProtocolDriverBase			* _driver_rs485;
+ProtocolBase				* _base_rs485;
+DeviceStateStructTypeDef	* _my_id;
 
 
 
@@ -42,34 +48,22 @@ void ButtonExecute(){
 	LedModule::set(LED_ID_RED, 1);
 	wait_ms(250);
 
-
 	if(button.read() == 1){
 		pc.printf((const char*)"Button pressed - LONG.\n\r");
 
 		pc.printf((const char*)"Test volneho heapu\n\r");
-		// ALOKACE volen pameti v heapu
 		for (int var = 0; var < 10000; var++) {
 			char * pom = (char *) malloc(16 * sizeof(char));
-
 			if(pom == NULL){
-				pc.printf("alokoval jsem %d Byte\n", 16*var);
-				break;
+				pc.printf("alokoval jsem %d Byte\n", 16*var); 	break;
 			}
 		}
-
 	}else{
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
-		pc.printf("NRF Tx address=0x%08X\n", ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
-		pc.printf("NRF Rx address=0x%08X\n", ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address());
 		pc.printf("-------------\n");
 		DevList::print();
 		pc.printf("-------------\n");
 	}
-
-
-	/*pc.printf("__FUNCTION__ = %s\n", __FUNCTION__);
-	pc.printf("__PRETTY_FUNCTION__ = %s\n", __PRETTY_FUNCTION__);*/
-
     pc.printf((const char*)"Button exit.\n\r");
     LedModule::set(LED_ID_RED, 0);
 }
@@ -90,7 +84,6 @@ int main(int argc, char* argv[]){
 	ByzanceLogger::enable_prefix(false);
 
 	main_thread_id = osThreadGetId();
-
 
     pc.baud(921600);
 
@@ -113,52 +106,40 @@ int main(int argc, char* argv[]){
     Byzance::_wd->caused_reset(txt);
     pc.printf("Reset caused by: %s\n", txt);
 
-
-	pc.printf("Connect passed\n");
-
     button.rise(&ButtonFunCall);
     //button.mode(PullUp);
 
-#if THREAD_DEBUG
-    pc.printf("THREADS:\n");
-	pc.printf("main_thread_id =     %p\n", main_thread_id);
-	//pc.printf("_thread_sender_id =  %p\n", (osThreadId)ByzanceCore::_sender->_thread_sender->gettid());
-	pc.printf("_thread_sender_id =  %p\n", (osThreadId)ByzanceCore::_sender->get_my_id());
-    pc.printf("Main thread acces test: %p, %p, ID=%p\n", main_thread_id, Thread::gettid(),  Sender::_thread_sender->gettid());
-#endif
+
+
+    // ############################################################
+    // ## Testovani low vrstvy protokolu - inicializace
+    // ############################################################
+    _driver_rs485 = new SerialPckt(Y05, Y04, 115200, Y03);	// Vytvoreni HW instance s odesli/prijmi pckt
+	_base_rs485 = new ProtocolBase(_driver_rs485, ITF_RS485);	// Instance obecne vrstvy protokolu nad danou HW instanci.
+	_my_id = new DeviceStateStructTypeDef();					// Vytvorim my_id strkturu zarizeni
+	_my_id->my_short_id = 0xAA;									// Definice meho vlastniho Short ID
+
+
+	_driver_rs485->attach_working_pckt_buff(_base_rs485->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
+	_base_rs485->attach_my_short_id(_my_id);					// Prihodim odkaz na my_id strkturu.
+
+	Thread::wait(500);
+
+
 
 	while(true) {
     	// Cekej na jakoliv signal.
-    	osEvent evt = Thread::signal_wait(0, 500);
+    	osEvent evt = Thread::signal_wait(0, 5);
 
-    	/*get_mac_address(&mac);
-    	ByzanceCore::_sender->_plus_nrf->send_beacon((uint32_t) mac & 0xFFFFFFFF, cntr);
-    	pc.printf("beacon cislo %d\n", cntr++);*/
-
+        // TODO nezapomenout volat state machine
+        _base_rs485->state_machine();	// TODO nezapomenout volat state machine
+        // TODO nezapomenout volat state machine
 
 
         if (evt.value.signals & SGN_MAIN_BTN)  {
         	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
         	 ButtonExecute();
         }
-
-#if THREAD_DEBUG
-        else if (evt.value.signals & SGN_MAIN_SENDER)  {
-        	pc.printf("[SIGNAL] SGN_MAIN_SENDER\n");
-        }
-        //pc.printf("neco..\n");
-        //pc.printf("%s\n", Byzance::_spi->is_locked() == BYZ_SPI_BUSY ? "busy" : "free");
-#endif
-
-
-#if MEMORY_STATISTICS
-		pc.printf("********************************************\n");
-		pc.printf("stack size = %d\n", Byzance::_mqttThread->stack_size());
-		pc.printf("free stack = %d\n", Byzance::_mqttThread->free_stack());
-		pc.printf("used stack = %d\n", Byzance::_mqttThread->used_stack());
-		pc.printf("max stack = %d\n", Byzance::_mqttThread->max_stack());
-		pc.printf("********************************************\n");
-#endif
     }
 }
 

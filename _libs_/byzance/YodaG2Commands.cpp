@@ -337,7 +337,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 					// pass binary to sender
 					// todo: pass the whole binary structure instead of size
-					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_FW);
+					//ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_FW);
 
 					TOPIC_COMMANDS_INFO("commands: update - binary passed to sender\n");
 					return ERROR_CODE_OK;
@@ -374,7 +374,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					/*
 					 * TODO: tady se Viktorovi předá celá struktura, ne jenom size
 					 */
-					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_BOOT);
+					//ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_BOOT);
 					TOPIC_COMMANDS_INFO("commands: update: device bootloader - pased to sender\n");
 					return ERROR_CODE_OK;
 				}
@@ -413,7 +413,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 
 			// Zjisti, jak na tom prenos binarky je.
-			progress = ByzanceCore::_sender->get_update_status(&short_id, &failed);
+			progress = 10;	// ByzanceCore::_sender->get_update_status(&short_id, &failed);
 			json_object_outcomming["progress"] = picojson::value((double) progress);
 
 			if(failed){

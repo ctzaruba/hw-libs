@@ -601,10 +601,9 @@ public:
 
 	// Fce je volana z BASE vrtvy.
 	void plus_core_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
-#ifdef template_pryc
 		PROT_PLUS_TRACE("[PLUS][%s] ***plus_callback_RX_finished***\n", print_itf(_my_itf));
 		PROT_PLUS_DEBUG("[PLUS][%s] PureRxData: :len=%dB, src_id=0x%03X, TID=%03d, picked=%d, time=%d\n", print_itf(_my_itf), rx_data->data_buff_filled, rx_data->src_short_id, rx_data->tid, rx_data->picked_up, rx_data->time);
-
+#ifdef template_pryc
 		_core->plus_all.state = PLUS_STATE_BUSY_RX;	// Reknu si, ze prijimam.
 		PROT_PLUS_TRACE("[PLUS][%s] >>> RX 7\n", print_itf(_my_itf));
 
@@ -635,10 +634,11 @@ public:
 				PROT_PLUS_TRACE("[PLUS][%s] >>> READY 8\n", print_itf(_my_itf));
 				PROT_PLUS_ERROR("[PLUS][%s] ERROR - neplatny data typ C (%d)\n", print_itf(_my_itf), loc->item.bType);
 		}
+#endif
 
 		// Data jsem si vyzvedl
 		rx_data->picked_up = PICKED_UP_STATES_DATA_PICKED;
-#endif
+
 	}
 
 	// Fce je volana z BASE vrtvy.

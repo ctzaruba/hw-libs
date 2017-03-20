@@ -28,6 +28,10 @@
 
 #include "MsgIdGenerator.h"
 
+#include "LedModule.h"
+#include "StructRoutines.h"
+
+
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
@@ -37,7 +41,7 @@ EthernetInterface 		*Byzance::_eth;
 
 char					*ByzanceCore::_fullID;
 //fixme dodelat zase navazani protokolu na dalsi veci
-Sender					*ByzanceCore::_sender;
+//Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
 ESP8266					*Byzance::_wifi;     
 
@@ -156,7 +160,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-    ByzanceCore::_sender = new Sender(Byzance::_extmem, Byzance::_spi);
+   /* ByzanceCore::_sender = new Sender(Byzance::_extmem, Byzance::_spi);
     // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(_callback_rx_finished);
     ByzanceCore::_sender->attach_byzance_callback_tx_finished(_callback_tx_finished);
@@ -165,7 +169,7 @@ Byzance_Err_TypeDef Byzance::init(){
     ByzanceCore::_sender->attach_byzance_callback_new_device_found(_callback_new_device_found);
     ByzanceCore::_sender->attach_watchdog(_wd);
 
-    ByzanceCore::_sender->init();
+    ByzanceCore::_sender->init();*/
 
 	BYZANCE_TRACE("byzance: pousti se thread_byzance\n");
 
@@ -399,9 +403,9 @@ void Byzance::_thread_byzance_function() {
 			if(rc == 0){
 				BYZANCE_INFO("byzance: available message homer->device\n");
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
-				if(ByzanceCore::_sender->send_msg(&msg) != MQTT_BUFFER_OK){
+				/*if(ByzanceCore::_sender->send_msg(&msg) != MQTT_BUFFER_OK){
 					BYZANCE_ERROR("byzance: Ztrata MQTT msg -> buffer preplneny.");
-				}
+				}*/
 			}
 
 		} else {
@@ -419,7 +423,7 @@ void Byzance::_thread_byzance_function() {
 
 		// Postupne odesilani dat z protokol bufferu, budu se pokouset jen nekolikrat.
 		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
-		cntr = 0;
+/*cntr = 0;
 		do{
 			// stare zamecky: if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
 			if(ByzanceCore::_sender->get_received_message_buffer_size(&buffer_filled) == MQTT_BUFFER_OK){
@@ -433,7 +437,7 @@ void Byzance::_thread_byzance_function() {
 			}
 
 			cntr++;
-		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
+		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));*/
 
 
 		Byzance::_wd->service();	// Feed the dog.

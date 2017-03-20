@@ -83,19 +83,13 @@ void ButtonExecute(void){
 		pc.printf((const char*)"Button pressed - LONG.\n\r");
 
 		pc.printf((const char*)"Test volneho heapu\n\r");
-		// ALOKACE volen pameti v heapu
 		for (int var = 0; var < 10000; var++) {
 			char * pom = (char *) malloc(16 * sizeof(char));
 
 			if(pom == NULL){
-				pc.printf("alokoval jsem %d Byte\n", 16*var);
-				break;
+				pc.printf("alokoval jsem %d Byte\n", 16*var);	break;
 			}
 		}
-		/*uint32_t temp = rand() % 4096;
-		pc.printf("anal_out = %d\n", temp);
-		anal_out(temp);*/
-
         // Vytisknout stack
         print_stack();
 	}else{
@@ -160,46 +154,34 @@ int main(int argc, char* argv[]){
     Byzance::_wd->caused_reset(reset);
     pc.printf("\nDuvod restartu: %s\n\n", reset);
 
-    /*Serial * neco;
-    neco = new Serial(PA_2, PA_3); // tx, rx
 
-    neco->printf("pokuspfffddfokus pokuss\n\n");*/
-    // _driver_serial = new ProtocolDriverBase
-    pc.printf("\nZa pokusem\n\n", reset);
-
-	char pom ;
-	pom = Byzance::_intmem->erase(INTPART_BACKUP, INTPART_BACKUP + INTMEM_SIZEOF_BACKUP);
-
-
-
-
-
-
+    // ############################################################
+    // ## Testovani low vrstvy protokolu - inicializace
+    // ############################################################
 	_driver_rs485 = new SerialPckt(PA_2, PA_3, 115200, PA_1);	// Vytvoreni HW instance s odesli/prijmi pckt
 	_base_rs485 = new ProtocolBase(_driver_rs485, ITF_RS485);	// Instance obecne vrstvy protokolu nad danou HW instanci.
 	_my_id = new DeviceStateStructTypeDef();					// Vytvorim my_id strkturu zarizeni
-	_my_id->my_short_id = 0xEE;
-
-if(_base_rs485->get_working_buff() == NULL){
-	   pc.printf("get_working_buff = NULL\n");
-}else{
-	pc.printf("get_working_buff = v pohode\n");
-}
+	_my_id->my_short_id = 0xEE;									// Definice meho vlastniho Short ID
 
 	_driver_rs485->attach_working_pckt_buff(_base_rs485->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	_base_rs485->attach_my_short_id(_my_id);					// Prihodim odkaz na my_id strkturu.
 
+	 pc.printf(":_base_rs485 inited.\n", reset);
+
+	Thread::wait(500);
 
 
 
 
 
-    CreateDummyData(pole, 140);
-   // _driver_rs485->send_pckt(pole, 140);
+    // ############################################################
+    // ## Testovani low vrstvy protokolu - vysilani
+    // ############################################################
+    CreateDummyData(pole, 140);				// Vygenerovani dat.
+   // _driver_rs485->send_pckt(pole, 140);	// Test driveru seriovky.
 
-    Thread::wait(500);
     int16_t tid;
-   // _base_rs485->send_data(pole, 120,0xEE, false, true, tid);
+    _base_rs485->send_data(pole, 120,0xAA, false, true, tid);	// Test low lvl vrstvy protokolu
 
 
 
@@ -219,19 +201,11 @@ if(_base_rs485->get_working_buff() == NULL){
         // TODO nezapomenout volat state machine
 
 
-
-        // Vytisknout stack
-       // print_stack();
-
-    	//pc.printf("\n* Hardstyle.\n\n");
-    	//pc.printf("\n* Radon Slide Carbon.\n\n");
-    	//pc.printf("\n* YT Capra.\n\n");
-
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		pc.printf("Short_id=0x%03X, state=%s (%d)\n", ByzanceCore::_sender->_my_id.my_short_id, ByzanceCore::_sender->print_state(), ByzanceCore::_sender->_my_id.state);
 		pc.printf("NRF Tx address=0x%08X\n", ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
 		pc.printf("NRF Rx address=0x%08X\n", ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address());
-		#endif
+#endif
     };
 }
 
