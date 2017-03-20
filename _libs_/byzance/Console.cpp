@@ -1,5 +1,6 @@
 #include "Console.h"
 
+#if defined(TARGET_BYZANCE_YODAG2)
 bool Console::error(const char* format, ...){
 
 	char buffer[CONSOLE_MESSAGE_SIZE];
@@ -89,3 +90,5 @@ bool Console::send(Logtype_t type, char* data){
 
 	return 0;
 }
+
+#endif
