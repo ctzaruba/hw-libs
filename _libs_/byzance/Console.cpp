@@ -85,7 +85,10 @@ bool Console::send(Logtype_t type, char* data){
 	msg.topic+="console_out";
 	msg.payload = str;
 
+// TODO: DODAT PODPORU SENDERU
+#if defined(TARGET_BYZANCE_YODAG2)
 	ByzanceClient::send_message(DEVTYPE_YODA, &msg);
+#endif
 
 	return 0;
 }

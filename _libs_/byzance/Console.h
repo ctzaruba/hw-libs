@@ -3,9 +3,10 @@
 
 #include "mbed.h"
 
+#include "ByzanceClient.h"
 #include "ByzanceLogger.h"
 #include "picojson.h"
-#include "ByzanceClient.h"
+#include "MqttBuffer.h"
 
 #ifndef CONSOLE_DEBUGGING_LEVEL
 #define CONSOLE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
