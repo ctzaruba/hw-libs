@@ -61,6 +61,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_ALIAS, PERMISSION_RW);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_MAC, PERMISSION_RW);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_BOOTLOADER_REPORT, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WATCHDOG_ENABLED, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WATCHDOG_TIME, PERMISSION_RW);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_AUTOBACKUP, PERMISSION_RW);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_NETSOURCE, PERMISSION_RW);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_CONFIGURED, PERMISSION_RW);
@@ -161,6 +163,12 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 		// bootloader report
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_BOOTLOADER_REPORT, (unsigned int)config->bootloader_report);
+
+		// watchdog enabled
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_WATCHDOG_ENABLED, (unsigned int)config->wd_enabled);
+
+		// watchdog time
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_WATCHDOG_TIME, (unsigned int)config->wd_time);
 
 		// autobackup
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_AUTOBACKUP, (unsigned int)config->autobackup);
@@ -859,6 +867,72 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BOOTLOADER_REPORT)){
 
 			pc.printf("%d\n", config->bootloader_report);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
+		}
+
+	/*
+	 * WATCHDOG ENABLED
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WATCHDOG_ENABLED), BOOTLOADER_COMMAND_WATCHDOG_ENABLED) == 0){
+
+		pc.printf("%s=", BOOTLOADER_COMMAND_WATCHDOG_ENABLED);
+
+		// dostatecna delka pro set
+		if(cmd.size()>strlen(BOOTLOADER_COMMAND_WATCHDOG_ENABLED)+1){
+
+			// obsahuje rovnitko
+			if(cmd.at(strlen(BOOTLOADER_COMMAND_WATCHDOG_ENABLED)) == '='){
+
+				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_WATCHDOG_ENABLED)+1).c_str());
+				config->wd_enabled = tmp32;
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+
+				pc.printf("%d\n", config->wd_enabled);
+
+			} else {
+				pc.printf("error\n");
+			}
+
+		// presna delka pro get
+		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_WATCHDOG_ENABLED)){
+
+			pc.printf("%d\n", config->wd_enabled);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
+		}
+
+	/*
+	 * WATCHDOG TIME
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WATCHDOG_TIME), BOOTLOADER_COMMAND_WATCHDOG_TIME) == 0){
+
+		pc.printf("%s=", BOOTLOADER_COMMAND_WATCHDOG_TIME);
+
+		// dostatecna delka pro set
+		if(cmd.size()>strlen(BOOTLOADER_COMMAND_WATCHDOG_TIME)+1){
+
+			// obsahuje rovnitko
+			if(cmd.at(strlen(BOOTLOADER_COMMAND_WATCHDOG_TIME)) == '='){
+
+				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_WATCHDOG_TIME)+1).c_str());
+				config->wd_time = tmp32;
+				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+
+				pc.printf("%d\n", config->wd_time);
+
+			} else {
+				pc.printf("error\n");
+			}
+
+		// presna delka pro get
+		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_WATCHDOG_TIME)){
+
+			pc.printf("%d\n", config->wd_time);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {

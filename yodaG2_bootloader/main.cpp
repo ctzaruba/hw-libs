@@ -434,9 +434,11 @@ void bootloader_end(){
 	/*
 	 * Watchdog enable
 	 */
-    Watchdog wd;
-    wd.configure(BOOTLOADER_WATCHDOG_TIMEOUT);
-    pc.printf("* Watchdog enabled and configured to %d seconds\n", (int)BOOTLOADER_WATCHDOG_TIMEOUT);
+    if(config.wd_enabled){
+    	Watchdog wd;
+    	wd.configure(BOOTLOADER_WATCHDOG_TIMEOUT);
+    	pc.printf("* Watchdog enabled and configured to %d seconds\n", (int)BOOTLOADER_WATCHDOG_TIMEOUT);
+    }
 
 	if(config.bootloader_report){
 		pc.printf("* Jump to 0x%08X\n", INTPART_FIRMWARE);

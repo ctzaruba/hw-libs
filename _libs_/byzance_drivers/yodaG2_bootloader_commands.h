@@ -147,6 +147,18 @@ typedef enum
 #define BOOTLOADER_COMMAND_BOOTLOADER_REPORT			(const char*)"bootloader_report"
 
 /*
+ * WATCHDOG ENABLED
+ * enable or disable watchdog
+ */
+#define BOOTLOADER_COMMAND_WATCHDOG_ENABLED				(const char*)"watchdog_enabled"
+
+/*
+ * WATCHDOG TIME
+ * enable or disable watchdog
+ */
+#define BOOTLOADER_COMMAND_WATCHDOG_TIME				(const char*)"watchdog_time"
+
+/*
  * AUTOBACKUP
  * enable or disable firmware autobackup feature
  */
