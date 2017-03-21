@@ -191,6 +191,7 @@ class ProtocolBase {
 
 		void attach_my_short_id(DeviceStateStructTypeDef * my_id);
 		void set_my_short_id(int16_t my_short_id);
+		ItfEnum_TypeDef * get_my_itf(void);
 		int16_t get_my_short_id(void);
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
