@@ -13,7 +13,7 @@
 
 
 #define     PCKT_SIZE_ALL                        		((uint8_t)32)       // Fyzicka delka packetu na sbernici (v bytech)
-#define     PCKT_SIZE_DATA                      		((uint8_t)24)       // Pocet datovych bytu v packetu.
+#define     PCKT_SIZE_DATA                      		(24)       // Pocet datovych bytu v packetu.
 #define     PCKT_ACK_LENGTH                        		((uint8_t)8)      	// Celkova delka datove casti ACK packetu.
 #define     BASE_TRANSACTION_MAX_DATA_LEN        		((uint32_t) 511)    // Zalezi na potu bitu pro 'lenght' ve strkture vyse minus jedn, aby slo poslat i 0B
 
@@ -36,9 +36,6 @@ typedef union {
     } pckt;
     uint8_t  all[PCKT_SIZE_ALL];				// Cely pckt (data + hlavicka).
 } BasePcktUnionTypeDef;
-
-#
-
 
 int16_t 	get_pckt_crc(const BasePcktUnionTypeDef * pPckt);
 int16_t 	get_pckt_dest_id(const BasePcktUnionTypeDef * pPckt);

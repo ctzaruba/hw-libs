@@ -55,24 +55,27 @@ void SerialPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc
  *         - negative number: error code
  *
  */
-int SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
+int SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength, bool check_writeable) {
 
-	if(writeable()){
-		_dir->write(RS485_TX);
-
-		for (uint16_t i = 0; i < uiLength; i++){
-			_serial->putc((int)pcData[i]);
-			while(_serial->writeable() == 0){};
+	if(check_writeable){
+		// interface is not writeable
+		if(!writeable()){
+			return -1;
 		}
-		wait_us(150);
-		_dir->write(RS485_RX);
-
-		return uiLength;
-
-	// not writeable
-	} else {
-		return -1;
 	}
+
+	_dir->write(RS485_TX);
+
+	for (uint16_t i = 0; i < uiLength; i++){
+		_serial->putc((int)pcData[i]);
+		// todo: myslím si, že se následující řádek může vyhodit
+		while(_serial->writeable() == 0){};
+	}
+	wait_us(150);
+	_dir->write(RS485_RX);
+
+	return uiLength;
+
 }
 
 
@@ -127,8 +130,19 @@ void SerialPckt::isr(void){
 
 void SerialPckt::ticker_handler(){
 	ser_testpin = 1;
+
+	// shift left by 1 position
+	_writeable_history<<=1;
+
+	if(_writeable_cnt){
+
+		// set last bit
+		_writeable_history|=0b00000001;
+	}
+	/*
 	uint32_t i = 0;
 	for(i=0; i<100; i++);
+	*/
 	ser_testpin = 0;
 }
 
@@ -141,6 +155,11 @@ void SerialPckt::ticker_handler(){
  *
  */
 bool SerialPckt::writeable(){
+
+	// one of last WRITEABLE_TIMEOUT_BUS bits is set -> bus was used
+	if(_writeable_history&WRITEABLE_TIMEOUT_BUS){
+		return 0;
+	}
 
 	return 1;
 

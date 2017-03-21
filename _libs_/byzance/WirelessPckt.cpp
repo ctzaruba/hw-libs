@@ -64,25 +64,25 @@ void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_l
  * @return - positive number: number of successfully written bytes
  *         - negative number: error code
  */
-int WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
+int WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength, bool check_writeable){
 
-	if(writeable()){
-		WRLS_PCKT_INFO("[WrlsTx] 0x%08X\n", _nrf_tx_address);
-		uint8_t temp = (uint8_t) _nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
-
-		if(temp != NRF905_STATUS_OK){
-			WRLS_PCKT_WARNING("[WirelessPckt][ERR] send_pckt: %d\n", temp);
-			return -temp;
-		} else {
-			return uiLength;
+	if(check_writeable){
+		// interface is not writeable
+		if(!writeable()){
+			return -1;
 		}
+	}
 
-	// not writeable
+	WRLS_PCKT_INFO("[WrlsTx] 0x%08X\n", _nrf_tx_address);
+	uint8_t temp = (uint8_t) _nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
+
+	if(temp != NRF905_STATUS_OK){
+		WRLS_PCKT_WARNING("[WirelessPckt][ERR] send_pckt: %d\n", temp);
+		return -temp;
 	} else {
-		return -1;
+		return uiLength;
 	}
 }
-
 
 /**
  * Vymaze ROZPRACOVANY pckt (dalsi prijaty bytu bude zacatek noveho pcktu).

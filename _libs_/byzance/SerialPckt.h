@@ -91,7 +91,7 @@ public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
 
-	int							send_pckt(uint8_t * pcData, uint16_t uiLength);
+	int							send_pckt(uint8_t * pcData, uint16_t uiLength, bool check_writeable = true);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 	bool						is_ready(void);
@@ -109,7 +109,8 @@ protected:
     // cleared by ticker
     uint32_t					_writeable_cnt;
 
-    // history of bus writeable flags over integration window
+    // history of bus writeable flags
+    // last WRITEABLE_TIMEOUT_BUS bits corresponds to bus "writeable" history
     char						_writeable_history;
 
 	DigitalOut 					* _dir;

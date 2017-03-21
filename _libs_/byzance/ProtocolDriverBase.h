@@ -26,7 +26,7 @@ class ProtocolDriverBase{
 
 		// realne spolecne
 		virtual void 					attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
-		virtual int						send_pckt(uint8_t * pcData, uint16_t uiLength);
+		virtual int						send_pckt(uint8_t * pcData, uint16_t uiLength, bool check_writeable = true);
 		virtual void 					clear_working_pckt(void);
 		virtual ProtocolTimeout *		get_timeout(void);
 
