@@ -11,27 +11,12 @@
 #include "mbed.h"
 
 
-#define 	PCKT_SIZE_ALL				(32)	// Fyzicka delka packetu na sbernici (v bytech)
-#define		PCKT_SIZE_DATA				(24)	// Pocet datovych bytu v packetu.
-#define		PCKT_ACK_LENGTH				(8)		// Celkova delka datove casti ACK packetu.
 
+#define     PCKT_SIZE_ALL                        		((uint8_t)32)       // Fyzicka delka packetu na sbernici (v bytech)
+#define     PCKT_SIZE_DATA                      		((uint8_t)24)       // Pocet datovych bytu v packetu.
+#define     PCKT_ACK_LENGTH                        		((uint8_t)8)      	// Celkova delka datove casti ACK packetu.
+#define     BASE_TRANSACTION_MAX_DATA_LEN        		((uint32_t) 511)    // Zalezi na potu bitu pro 'lenght' ve strkture vyse minus jedn, aby slo poslat i 0B
 
-/*
-typedef union {
-	struct {
-		uint32_t bcCRC:		 8;				// CRC soucet.
-
-		uint32_t bDestID: 	 9;				// Short ID prijemce pcktu.
-		uint32_t bSrcID: 	 9;				// Short ID odesilatele pcktu.
-		uint32_t bType:  	 6;				// Typ prenasenych dat.
-		uint32_t bDataLen: 	18;				// Delka prenasenych dat [B].
-		uint32_t bPcktCntr: 14;				// Pocitadlo pcktu.
-
-		uint8_t  pucData[PCKT_SIZE_DATA];	// Data samotna.
-	} pckt_OLD;
-	uint8_t  all[PCKT_SIZE_ALL];				// Cely pckt (data + hlavicka).
-} BasePcktUnionTypeDef_OLD;
-*/
 
 typedef union {
     struct {
@@ -52,8 +37,7 @@ typedef union {
     uint8_t  all[PCKT_SIZE_ALL];				// Cely pckt (data + hlavicka).
 } BasePcktUnionTypeDef;
 
-#define BASE_TRANSACTION_MAX_DATA_LEN		((uint32_t) 511)	// Zalezi na potu bitu pro 'lenght' ve strkture vyse minus jedn, aby slo poslat i 0B
-
+#
 
 
 int16_t 	get_pckt_crc(const BasePcktUnionTypeDef * pPckt);
