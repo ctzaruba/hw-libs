@@ -191,7 +191,7 @@ uint32_t WirelessPckt::get_nrf_rx_address(void){
 
 bool WirelessPckt::writeable(){
 
-	if(_writeable_timer->read_ms()>=WRITEABLE_TIMEOUT){
+	if(_writeable_timer->read_ms()>=WRITEABLE_TIMEOUT_WIRELESS){
 		return 1;
 	}
 
