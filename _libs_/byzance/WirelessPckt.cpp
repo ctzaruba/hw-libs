@@ -61,18 +61,26 @@ void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_l
  *
  * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
  * @param uiLength	Delka odesilanych dat (v Bytech)
+ * @return - positive number: number of successfully written bytes
+ *         - negative number: error code
  */
-uint8_t WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
+int WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength){
 
-	// TODO: tu by mela byt podminka, ze ceka, dokud je writeable==true
+	if(writeable()){
+		WRLS_PCKT_INFO("[WrlsTx] 0x%08X\n", _nrf_tx_address);
+		uint8_t temp = (uint8_t) _nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
 
-	WRLS_PCKT_INFO("[WrlsTx] 0x%08X\n", _nrf_tx_address);
-	uint8_t temp = (uint8_t) _nrf905->tx_packet(pcData, (uint32_t)uiLength, _nrf_tx_address);
+		if(temp != NRF905_STATUS_OK){
+			WRLS_PCKT_WARNING("[WirelessPckt][ERR] send_pckt: %d\n", temp);
+			return -temp;
+		} else {
+			return uiLength;
+		}
 
-	if(temp != NRF905_STATUS_OK){
-		WRLS_PCKT_WARNING("[WirelessPckt][ERR] send_pckt: %d\n", temp);
+	// not writeable
+	} else {
+		return -1;
 	}
-	return temp;
 }
 
 
@@ -189,6 +197,14 @@ uint32_t WirelessPckt::get_nrf_rx_address(void){
 	return _nrf_rx_address;
 }
 
+/**
+ * Is interface writable?
+ *
+ * @param none
+ * @return	- true==writable
+ * 			- false=busy
+ *
+ */
 bool WirelessPckt::writeable(){
 
 	if(_writeable_timer->read_ms()>=WRITEABLE_TIMEOUT_WIRELESS){

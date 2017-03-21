@@ -21,10 +21,10 @@ SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir)
 	_serial->attach(callback(this, &SerialPckt::isr));
 	// _serial->attach(&isr);
 
-	_writeable_cnt = 0;
-
 	_writeable_ticker = new Ticker();
-	_writeable_ticker->attach(callback(this, &SerialPckt::ticker_handler), 0.001);
+	_writeable_ticker->attach(callback(this, &SerialPckt::ticker_handler), float(TICKER_PERIOD_MS/1000.0));
+
+	_writeable_cnt = 0;
 
 	//Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
 	_dir 			= 	new DigitalOut(dir, RS485_RX);  	// Pin Rx/Tx pro rs485
@@ -51,19 +51,28 @@ void SerialPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc
  *
  * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
  * @param uiLength	Delka odesilanych dat (v Bytech)
+ * @return - positive number: number of successfully written bytes
+ *         - negative number: error code
+ *
  */
-uint8_t SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
-	_dir->write(RS485_TX);
+int SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength) {
 
-	// TODO: tu by mela byt podminka, ze ceka, dokud je writeable==true
+	if(writeable()){
+		_dir->write(RS485_TX);
 
-	for (uint16_t i = 0; i < uiLength; i++){
-		_serial->putc((int)pcData[i]);
-		while(_serial->writeable() == 0){};
+		for (uint16_t i = 0; i < uiLength; i++){
+			_serial->putc((int)pcData[i]);
+			while(_serial->writeable() == 0){};
+		}
+		wait_us(150);
+		_dir->write(RS485_RX);
+
+		return uiLength;
+
+	// not writeable
+	} else {
+		return -1;
 	}
-	wait_us(150);
-	_dir->write(RS485_RX);
-	return 0;
 }
 
 
@@ -123,6 +132,14 @@ void SerialPckt::ticker_handler(){
 	ser_testpin = 0;
 }
 
+/**
+ * Is interface writable?
+ *
+ * @param none
+ * @return	- true==writable
+ * 			- false=busy
+ *
+ */
 bool SerialPckt::writeable(){
 
 	return 1;

@@ -78,14 +78,20 @@
 	#define SERIAL_PCKT_TRACE(...);			{}
 #endif
 
-#define WRITEABLE_TIMEOUT_BUS		2
+// maximum is 8 by implementation (sizeof _writeable_history)
+// integration window size for writeable function (in ms)
+#define WRITEABLE_TIMEOUT_BUS		3
+
+// how often is ticker called
+#define TICKER_PERIOD_MS			1
 
 class SerialPckt: public ProtocolDriverBase {
 
 public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
-	uint8_t						send_pckt(uint8_t * pcData, uint16_t uiLength);
+
+	int							send_pckt(uint8_t * pcData, uint16_t uiLength);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 	bool						is_ready(void);
@@ -97,9 +103,14 @@ protected:
 	ProtocolTimeout 			* _timeout;
 	ProtocolBasePcktBuff 		* _pckt_buffer;
 
-	// incremented with every incomming character via ISR
-	uint32_t					_writeable_cnt;
     Ticker						*_writeable_ticker;
+
+    // incremented with every incomming character via ISR
+    // cleared by ticker
+    uint32_t					_writeable_cnt;
+
+    // history of bus writeable flags over integration window
+    char						_writeable_history;
 
 	DigitalOut 					* _dir;
 	Serial						* _serial;
