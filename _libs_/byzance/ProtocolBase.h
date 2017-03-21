@@ -483,21 +483,44 @@ class ProtocolBase {
 
 		}
 
+		/*
+		 * CALLBACKS
+		 */
+		// presunout pak do c++
+		void attach_base_callback_rx_finished(void (*function)(PureRxDataStructTypeDef*)) {
+			base_callback_rx_finished.attach(function);
+		}
 
-
-		// Callbacky
 		template<typename Tloc>
 		void attach_base_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef *)) {
 			base_callback_rx_finished.attach(object, member);
 		}
+
+		// presunout pak do c++
+		void attach_base_callback_tx_finished(void (*function)(const PureTxDataStructTypeDef *)) {
+			base_callback_tx_finished.attach(function);
+		}
+
 		template<typename Tloc>
 		void attach_base_callback_tx_finished(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
 			base_callback_tx_finished.attach(object, member);
 		}
+
+		// presunout pak do c++
+		void attach_base_callback_overflow(void (*function)(void)) {
+			base_callback_overflow.attach(function);
+		}
+
 		template<typename Tloc>
 		void attach_base_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
 			base_callback_overflow.attach(object, member);
 		}
+
+		// presunout pak do c++
+		void attach_base_callback_tx_failed(void (*function)(const PureTxDataStructTypeDef *)) {
+			base_callback_tx_failed.attach(function);
+		}
+
 		template<typename Tloc>
 		void attach_base_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
 			base_callback_tx_failed.attach(object, member);
