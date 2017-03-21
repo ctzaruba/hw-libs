@@ -2,6 +2,8 @@
 
 #include "SerialPckt.h"
 
+DigitalOut ser_testpin(X00);
+
 /**
  * Konstruktor tridy.
  *
@@ -14,17 +16,17 @@
 SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir){
 	//ByzanceLogger::debug("[SerialPckt] Constructor.\n");
 
-   _serial = new Serial(tx, rx, uiBaudrate);
-   //_serial->attach(this, &SerialPckt::isr, Serial::RxIrq);
-   _serial->attach(this, &SerialPckt::isr);
-   // _serial->attach(&isr);
+	_serial = new Serial(tx, rx, uiBaudrate);
+	//_serial->attach(this, &SerialPckt::isr, Serial::RxIrq);
+	_serial->attach(callback(this, &SerialPckt::isr));
+	// _serial->attach(&isr);
 
-   _writeable_cnt = 0;
+	_writeable_cnt = 0;
 
-	_writeable_timer = new Timer();
-	_writeable_timer->start();
+	_writeable_ticker = new Ticker();
+	_writeable_ticker->attach(callback(this, &SerialPckt::ticker_handler), 0.001);
 
-   //Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
+	//Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
 	_dir 			= 	new DigitalOut(dir, RS485_RX);  	// Pin Rx/Tx pro rs485
 	_timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
 	_pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
@@ -114,16 +116,16 @@ void SerialPckt::isr(void){
 
 }
 
+void SerialPckt::ticker_handler(){
+	ser_testpin = 1;
+	uint32_t i = 0;
+	for(i=0; i<100; i++);
+	ser_testpin = 0;
+}
+
 bool SerialPckt::writeable(){
 
-	// neptal jsem se uz WRITEABLE_TIMEOUT_BUS milisekund a zaroven _writeable_cnt nebyl za celou dobu nastaven
-	// -> sbernice je free -> tzn. je writeable
-	if((!_writeable_cnt)&&(_writeable_timer->read_ms()>WRITEABLE_TIMEOUT_BUS)){
-		_writeable_timer->reset();
-		return 1;
-	}
-
-	return 0;
+	return 1;
 
 }
 
