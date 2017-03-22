@@ -89,6 +89,7 @@ class SerialPckt: public ProtocolDriverBase {
 
 public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
+
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
 
 	int							send_pckt(uint8_t * pcData, uint16_t uiLength, WritableTypeEnumTypeDef check_writeable = WRITABLE_TYPE_DEF);

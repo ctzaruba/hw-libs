@@ -131,6 +131,7 @@ typedef struct PureTxDataStruct{
 	uint16_t				data_len;					// Delka cistych  dat k odeslani.
 	int16_t					dest_short_id;				// Short ID prijemce dat.
 	int16_t					last_valid_pckt_num;		// Cislo posledniho prijateho ACK pcktu.
+	// todo: nemělo by to být součást této struktury, ale někde v kódu
 	int16_t					pckt_repeat_cntr;			// Kolikrat jsem opakoval vysilani pcktu.
 	int16_t					tid;						// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
 	bool					need_ack;					// Informace, jestli je ACK vyzadovano, nebo neni.
@@ -270,7 +271,6 @@ class ProtocolBase {
 		ItfEnum_TypeDef										_my_itf;						// pouze pro potreby debugu
 		DeviceStateStructTypeDef 							* _my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
 		uint32_t											_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
-		Mutex												_base_mutex;
 
 		int32_t			first_pckt_time;
 		int16_t			first_pckt_tid;

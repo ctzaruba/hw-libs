@@ -116,66 +116,59 @@ ProtocolBasePcktBuff * ProtocolBase::get_working_buff(void){
 
 void ProtocolBase::clear_pckt_buffers(void){
 	PROT_BASE_TRACE("[BASE][%s] clear_pckt_buffers\n", print_itf());
-	if(_base_mutex.lock(50) == osOK){
-		_transaction_struct->pckt_buff_array[0].clear();	// Smaze pouze pcktovy buffer (cele pckty).
-		_transaction_struct->pckt_buff_array[1].clear();
-		_base_mutex.unlock();
-	}else{
-		PROT_BASE_ERROR("[BASE][%s] ------- _base_mutex - lock FAILED -------\n", print_itf());
-	}
+
+	_transaction_struct->pckt_buff_array[0].clear();	// Smaze pouze pcktovy buffer (cele pckty).
+	_transaction_struct->pckt_buff_array[1].clear();
+
 }
 
 /**
- * Getter na pointer s prijatymi daty (uzivatelska funkce).
+ * Funkce, která vybírá od spodní vrstvy (pokud je víc packetů), který je novější a který ne
  */
 uint8_t ProtocolBase::get_rx_data(PureRxDataStructTypeDef ** buff){
 	PROT_BASE_TRACE("[BASE][%s] get_rx_data\n", print_itf());
 
-	if(_base_mutex.lock(50) == osOK){
-		// Pokud maji oba buffery data pripravena k vyzvednuti, vratim nejdrive ten starsi.
-		if((_transaction_struct->rx_data[0].picked_up == PICKED_UP_STATES_DATA_PREPARED) &&
-			_transaction_struct->rx_data[1].picked_up == PICKED_UP_STATES_DATA_PREPARED){
+	// Pokud maji oba buffery data pripravena k vyzvednuti, vratim nejdrive ten starsi.
+	if((_transaction_struct->rx_data[0].picked_up == PICKED_UP_STATES_DATA_PREPARED) &&
+		_transaction_struct->rx_data[1].picked_up == PICKED_UP_STATES_DATA_PREPARED){
 
-			// Najdu si casy naplneny.
-			uint32_t t1 = _transaction_struct->rx_data[0].time;
-			uint32_t t2 = _transaction_struct->rx_data[1].time;
+		// Najdu si casy naplneny.
+		uint32_t t1 = _transaction_struct->rx_data[0].time;
+		uint32_t t2 = _transaction_struct->rx_data[1].time;
 
-			PROT_BASE_DEBUG("[BASE][%s][RX][*] Oba rx_data[0/1] plne, vyzvednu ten starsi (%6d, %6d).\n", print_itf(), t1, t2);
+		PROT_BASE_DEBUG("[BASE][%s][RX][*] Oba rx_data[0/1] plne, vyzvednu ten starsi (%6d, %6d).\n", print_itf(), t1, t2);
 
-			// Cas t1 je starsi, vracim t1.
-			if (t1 < t2){
-				*buff = &_transaction_struct->rx_data[0];
-				//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[0]);
-				PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data=0 (__A__)\n", print_itf());
-			}else{
-				*buff = &_transaction_struct->rx_data[1];
-				//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[1]);
-				PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data=1 (__B__)\n", print_itf());
-			}
-			_base_mutex.unlock();
+		// Cas t1 je starsi, vracim t1.
+		if (t1 < t2){
+			*buff = &_transaction_struct->rx_data[0];
+			//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[0]);
+			PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data=0 (__A__)\n", print_itf());
+		}else{
+			*buff = &_transaction_struct->rx_data[1];
+			//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[1]);
+			PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data=1 (__B__)\n", print_itf());
+		}
+
+		return 0;
+	}
+
+	// Jeden nebo zadny buffer je pripraveny.
+	for(uint8_t i = 0; i < 2; i++){
+		if(_transaction_struct->rx_data[i].picked_up == PICKED_UP_STATES_DATA_PREPARED){
+			*buff = &_transaction_struct->rx_data[i];
+			//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[i]);
+			PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data = __%d__ (__C__)\n", print_itf(), i);
+
 			return 0;
 		}
-
-		// Jeden nebo zadny buffer je pripraveny.
-		for(uint8_t i = 0; i < 2; i++){
-			if(_transaction_struct->rx_data[i].picked_up == PICKED_UP_STATES_DATA_PREPARED){
-				*buff = &_transaction_struct->rx_data[i];
-				//PROT_BASE_DEBUG("[BASE][%s][RX] param=0x%08X, buff=0x%08X\n", print_itf(), *buff, &_transaction_struct->rx_data[i]);
-				PROT_BASE_DEBUG("[BASE][%s][RX][*] get_rx_data = __%d__ (__C__)\n", print_itf(), i);
-				_base_mutex.unlock();
-				return 0;
-			}
-		}
-
-		// Nebylo co vyzvedavat.
-		*buff = NULL;
-		PROT_BASE_DEBUG("[BASE][%s][RX] get_rx_data=NULL\n", print_itf());
-		_base_mutex.unlock();
-		return 0;
-	}else{
-		PROT_BASE_ERROR("[BASE][%s]------- _base_mutex - lock FAILED -------\n", print_itf());
-		return 1;
 	}
+
+	// Nebylo co vyzvedavat.
+	*buff = NULL;
+	PROT_BASE_DEBUG("[BASE][%s][RX] get_rx_data=NULL\n", print_itf());
+
+	return 0;
+
 }
 
 
@@ -199,96 +192,87 @@ bool ProtocolBase::is_ready(void){
 int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id){
 	PROT_BASE_TRACE("[BASE][%s] send_data\n", print_itf());
 
-	if(_base_mutex.lock(50) == osOK){
-		if(data_len > BASE_TRANSACTION_MAX_DATA_LEN){
-			_base_mutex.unlock();
-			PROT_BASE_ERROR("[BASE][%s] send_data: max data length exceed (%d, max=%d)\n", print_itf(), data_len, BASE_TRANSACTION_MAX_DATA_LEN );
-			return PROT_BASE_SEND_MAX_DATA_LEN;
-		}
-
-		// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
-		if(_transaction_struct->state != BASE_STATE_READY){
-			PROT_BASE_INFO("[BASE][%s] Base not ready (%d)\n", print_itf(), _transaction_struct->state);
-			_base_mutex.unlock();
-			return PROT_BASE_SEND_NOT_READY;
-		}
-
-		// Pokud jde o druhou a dalsi transakci v prenosu, zkrati mcekaci cas. Jednotransakcni prenos vzdy ceka bezny cas.
-		uint32_t waiting = (_transaction_struct->do_shorter_wait && multiple) ? TIMEOUT_BUS_IDLE_SHORT : TIMEOUT_BUS_IDLE;
-		//BUSDBG("[BASE][%s] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
-
-
-		PROT_BASE_DEBUG("[BASE][%s] A: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _driver->get_timeout()->get_last_received_time(), _driver->get_timeout()->get_my_last_received_data_time(),  _driver->get_timeout()->read_ms(), waiting);
-		// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
-		if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
-			if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
-				PROT_BASE_INFO("[BASE][%s] Sending data (A).\n", print_itf());	// poslat
-				__NOP();
-			}else {
-				// fixme rady byla jednoducha konstrukce bez dalsiho cekani - vlivem castych rozbitych packetu na sbernici jsem toto pripsal.
-				uint8_t z = 0;
-				while((_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false) && (z < (waiting + 1))){
-					Thread::wait(1);
-					z++;
-					PROT_BASE_INFO("*");
-				}
-				PROT_BASE_DEBUG("[BASE][%s] B: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _driver->get_timeout()->get_last_received_time(), _driver->get_timeout()->get_my_last_received_data_time(),  _driver->get_timeout()->read_ms(), waiting);
-
-				if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
-					PROT_BASE_DEBUG("[BASE][%s] return (B), z=%d\n", print_itf(), z);	// Neposlu nic.
-					_base_mutex.unlock();
-					return PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS;
-				}
-				PROT_BASE_INFO("[BASE][%s] Sending data (C).\n", print_itf());	// poslat
-			}
-		}
-		// Pockam nahodny cas.
-		Thread::wait((rand() % 7) * 3);
-
-		// Znovu kouknu, jestli je HW volny.
-		if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
-			if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
-
-				if(_driver->writeable(WRITABLE_TYPE_DEF) == false){
-					PROT_BASE_INFO("[BASE][%s] return (F).\n", print_itf());	// poslat
-					return PROT_BASE_SEND_FREE_TIME_SLOT_THIRD;
-				}
-
-				PROT_BASE_INFO("[BASE][%s] Sending data (D).\n", print_itf());	// poslat
-			}else {
-				PROT_BASE_DEBUG("[BASE][%s] return (E)\n", print_itf());	// Neposlu nic.
-				_base_mutex.unlock();
-				return PROT_BASE_SEND_FREE_TIME_SLOT_SECOND;
-			}
-		}
-
-
-		// Posila data slozena z N transakci? Pak budu chtit po (!) prvni transakci cekat krasi cas.
-		if(multiple && (_transaction_struct->do_shorter_wait == false)){
-			_transaction_struct->do_shorter_wait = true;	// Od druhe (!) transakce cekej kratsi cas.
-		} else if(!(_transaction_struct->do_shorter_wait && multiple)){
-			_transaction_struct->do_shorter_wait = false;	// Po prenosu slozeneho z N transakci se ma vysilat N=1 a proto cas bude normalni.
-		}
-
-		// Splneny podminky volnosti sbernici, udelam si kopii dat a zahaim vysilani.
-		memcpy(_transaction_struct->tx_data.data, data, data_len);
-		_transaction_struct->tx_data.data_len = data_len;
-		_transaction_struct->tx_data.dest_short_id = dest_short_id;
-		_transaction_struct->tx_data.need_ack = need_ack;
-		_transaction_struct->tx_data.last_valid_pckt_num = -1;
-
-		_transaction_struct->tx_data.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
-		_transaction_struct->tx_data.tid = tx_id;							// Na ID transakce mam 12b.
-		_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
-		_driver->get_timeout()->save_my_last_received_ack_time();			// Zacnu odted merit cas.
-		_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani - odstartuju vysilani.
-		_base_mutex.unlock();
-		PROT_BASE_INFO("[BASE][%s] >>> BUSY Tx 1\n", print_itf());
-		return _transaction_struct->tx_data.tid;							// Vracim id transakce (vzdy kladne cislo).
-	}else{
-		PROT_BASE_ERROR("[BASE][%s] ------- _base_mutex - lock FAILED 1 -------\n", print_itf());
-		return PROT_BASE_SEND_MUTEX_LOCK_FAILED;
+	if(data_len > BASE_TRANSACTION_MAX_DATA_LEN){
+		PROT_BASE_ERROR("[BASE][%s] send_data: max data length exceed (%d, max=%d)\n", print_itf(), data_len, BASE_TRANSACTION_MAX_DATA_LEN );
+		return PROT_BASE_SEND_MAX_DATA_LEN;
 	}
+
+	// Je base vrstva pripravena vysilat? Ne, prave vysila a nebo prijma.
+	if(_transaction_struct->state != BASE_STATE_READY){
+		PROT_BASE_INFO("[BASE][%s] Base not ready (%d)\n", print_itf(), _transaction_struct->state);
+		return PROT_BASE_SEND_NOT_READY;
+	}
+
+	// Pokud jde o druhou a dalsi transakci v prenosu, zkrati mcekaci cas. Jednotransakcni prenos vzdy ceka bezny cas.
+	uint32_t waiting = (_transaction_struct->do_shorter_wait && multiple) ? TIMEOUT_BUS_IDLE_SHORT : TIMEOUT_BUS_IDLE;
+	//BUSDBG("[BASE][%s] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
+
+
+	PROT_BASE_DEBUG("[BASE][%s] A: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _driver->get_timeout()->get_last_received_time(), _driver->get_timeout()->get_my_last_received_data_time(),  _driver->get_timeout()->read_ms(), waiting);
+	// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
+	if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
+		if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
+			PROT_BASE_INFO("[BASE][%s] Sending data (A).\n", print_itf());	// poslat
+			__NOP();
+		}else {
+			// fixme rady byla jednoducha konstrukce bez dalsiho cekani - vlivem castych rozbitych packetu na sbernici jsem toto pripsal.
+			uint8_t z = 0;
+			while((_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false) && (z < (waiting + 1))){
+				Thread::wait(1);
+				z++;
+				PROT_BASE_INFO("*");
+			}
+			PROT_BASE_DEBUG("[BASE][%s] B: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _driver->get_timeout()->get_last_received_time(), _driver->get_timeout()->get_my_last_received_data_time(),  _driver->get_timeout()->read_ms(), waiting);
+
+			if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
+				PROT_BASE_DEBUG("[BASE][%s] return (B), z=%d\n", print_itf(), z);	// Neposlu nic.
+				return PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS;
+			}
+			PROT_BASE_INFO("[BASE][%s] Sending data (C).\n", print_itf());	// poslat
+		}
+	}
+	// Pockam nahodny cas.
+	Thread::wait((rand() % 7) * 3);
+
+	// Znovu kouknu, jestli je HW volny.
+	if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
+		if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
+
+			if(_driver->writeable(WRITABLE_TYPE_DEF) == false){
+				PROT_BASE_INFO("[BASE][%s] return (F).\n", print_itf());	// poslat
+				return PROT_BASE_SEND_FREE_TIME_SLOT_THIRD;
+			}
+
+			PROT_BASE_INFO("[BASE][%s] Sending data (D).\n", print_itf());	// poslat
+		}else {
+			PROT_BASE_DEBUG("[BASE][%s] return (E)\n", print_itf());	// Neposlu nic.
+			return PROT_BASE_SEND_FREE_TIME_SLOT_SECOND;
+		}
+	}
+
+
+	// Posila data slozena z N transakci? Pak budu chtit po (!) prvni transakci cekat krasi cas.
+	if(multiple && (_transaction_struct->do_shorter_wait == false)){
+		_transaction_struct->do_shorter_wait = true;	// Od druhe (!) transakce cekej kratsi cas.
+	} else if(!(_transaction_struct->do_shorter_wait && multiple)){
+		_transaction_struct->do_shorter_wait = false;	// Po prenosu slozeneho z N transakci se ma vysilat N=1 a proto cas bude normalni.
+	}
+
+	// Splneny podminky volnosti sbernici, udelam si kopii dat a zahaim vysilani.
+	memcpy(_transaction_struct->tx_data.data, data, data_len);
+	_transaction_struct->tx_data.data_len = data_len;
+	_transaction_struct->tx_data.dest_short_id = dest_short_id;
+	_transaction_struct->tx_data.need_ack = need_ack;
+	_transaction_struct->tx_data.last_valid_pckt_num = -1;
+
+	_transaction_struct->tx_data.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
+	_transaction_struct->tx_data.tid = tx_id;							// Na ID transakce mam 12b.
+	_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
+	_driver->get_timeout()->save_my_last_received_ack_time();			// Zacnu odted merit cas.
+
+	_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani - odstartuju vysilani.
+	PROT_BASE_INFO("[BASE][%s] >>> BUSY Tx 1\n", print_itf());
+	return _transaction_struct->tx_data.tid;							// Vracim id transakce (vzdy kladne cislo).
 
 }
 
@@ -314,21 +298,17 @@ void ProtocolBase::set_monitor_radio_cntr(uint32_t cntr){
 void ProtocolBase::set_rx_data_buff(uint8_t i){
 	PROT_BASE_TRACE("[BASE][%s] set_rx_data_buff\n", print_itf());
 
-	if(_base_mutex.lock(50) == osOK){
-		switch(i){
-			case 0:
-				_transaction_struct->rx_data_work 				= &_transaction_struct->rx_data[0];
-				break;
-			case 1:
-				_transaction_struct->rx_data_work 				= &_transaction_struct->rx_data[1];
-				break;
-			default:
-				PROT_BASE_ERROR("[BASE][%s][RX] set_rx_data_buff - invalid = %d.\n\n", print_itf(), i);
-		}
-		_base_mutex.unlock();
-	}else{
-		PROT_BASE_ERROR("[BASE][%s] ------- _base_mutex - lock FAILED 2 -------\n", print_itf());
+	switch(i){
+		case 0:
+			_transaction_struct->rx_data_work 				= &_transaction_struct->rx_data[0];
+			break;
+		case 1:
+			_transaction_struct->rx_data_work 				= &_transaction_struct->rx_data[1];
+			break;
+		default:
+			PROT_BASE_ERROR("[BASE][%s][RX] set_rx_data_buff - invalid = %d.\n\n", print_itf(), i);
 	}
+
 }
 
 
@@ -338,21 +318,13 @@ void ProtocolBase::set_rx_data_buff(uint8_t i){
 uint8_t ProtocolBase::get_rx_data_buff_activ(void){
 	PROT_BASE_TRACE("[BASE][%s] get_rx_data_buff_activ\n", print_itf());
 
-	if(_base_mutex.lock(50) == osOK){
-		if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[0]){
-			_base_mutex.unlock();
-			return 0;
-		}else if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[1]){
-			_base_mutex.unlock();
-			return 1;
-		}else{
-			_base_mutex.unlock();
-			PROT_BASE_ERROR("[BASE][%s][RX] get_rx_data_buff - ERROR.\n\n", print_itf());
-			return 255;
-		}
-	}else{
-		PROT_BASE_ERROR("[BASE][%s] ------- _base_mutex - lock FAILED 3 -------\n", print_itf());
+	if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[0]){
 		return 0;
+	}else if(_transaction_struct->rx_data_work == &_transaction_struct->rx_data[1]){
+		return 1;
+	}else{
+		PROT_BASE_ERROR("[BASE][%s][RX] get_rx_data_buff - ERROR.\n\n", print_itf());
+		return 255;
 	}
 }
 
@@ -364,16 +336,12 @@ uint8_t ProtocolBase::get_rx_data_buff_activ(void){
 void ProtocolBase::switch_rx_data_buff(void){
 	PROT_BASE_TRACE("[BASE][%s] switch_rx_data_buff\n", print_itf());
 
-	if(_base_mutex.lock(50) == osOK){
-		if(get_rx_data_buff_activ() == 0){
-			set_rx_data_buff(1);
-		}else{
-			set_rx_data_buff(0);
-		}
-		_base_mutex.unlock();
+	if(get_rx_data_buff_activ() == 0){
+		set_rx_data_buff(1);
 	}else{
-		PROT_BASE_ERROR("[BASE][%s] ------- _base_mutex - lock FAILED 4 -------\n", print_itf());
+		set_rx_data_buff(0);
 	}
+
 }
 
 /**
@@ -382,13 +350,10 @@ void ProtocolBase::switch_rx_data_buff(void){
 void ProtocolBase::clear_rx_data_buff_work(void){
 	PROT_BASE_TRACE("[BASE][%s][RX][*] clear_rx_data_buff_work (%d->0), active = __%d__\n", print_itf(), _transaction_struct->rx_data_work->data_buff_filled, get_rx_data_buff_activ());
 
-	if(_base_mutex.lock(50) == osOK){
-		_transaction_struct->rx_data_work->data_buff_filled = 0;
-		_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;
-		_transaction_struct->rx_last_data_pckt_num = -1;
-	}else{
-		PROT_BASE_ERROR("[BASE][%s] ------- _base_mutex - lock FAILED 4 -------\n", print_itf());
-	}
+	_transaction_struct->rx_data_work->data_buff_filled = 0;
+	_transaction_struct->rx_data_work->picked_up = PICKED_UP_STATES_EMPTY;
+	_transaction_struct->rx_last_data_pckt_num = -1;
+
 }
 
 
@@ -398,20 +363,16 @@ void ProtocolBase::clear_rx_data_buff_work(void){
 void ProtocolBase::pick_up_pure_data(const BasePcktUnionTypeDef * pPckt, uint16_t real_data_len){
 	PROT_BASE_TRACE("[BASE][%s] pick_up_pure_data\n", print_itf());
 
-	if(_base_mutex.lock(50) == osOK){
-		if(_transaction_struct->rx_data_work == NULL){
-			PROT_BASE_DEBUG("[BASE][%s] work=NULL\n", print_itf());
-		}
-		if(pPckt == NULL){
-			PROT_BASE_DEBUG("[BASE][%s] pckt=NULL\n", print_itf());
-		}
-
-		memcpy((void *)&_transaction_struct->rx_data_work->data[_transaction_struct->rx_data_work->data_buff_filled], (const void*)pPckt->pckt.data, real_data_len); // Prekopiruju cista data.
-		_transaction_struct->rx_data_work->data_buff_filled += real_data_len;	// Inkrementuju si citac v Rx bufferu dat.
-		_base_mutex.unlock();
-	}else{
-		PROT_BASE_ERROR("[BASE][%s] ------- _base_mutex - lock FAILED 4 -------\n", print_itf());
+	if(_transaction_struct->rx_data_work == NULL){
+		PROT_BASE_DEBUG("[BASE][%s] work=NULL\n", print_itf());
 	}
+	if(pPckt == NULL){
+		PROT_BASE_DEBUG("[BASE][%s] pckt=NULL\n", print_itf());
+	}
+
+	memcpy((void *)&_transaction_struct->rx_data_work->data[_transaction_struct->rx_data_work->data_buff_filled], (const void*)pPckt->pckt.data, real_data_len); // Prekopiruju cista data.
+	_transaction_struct->rx_data_work->data_buff_filled += real_data_len;	// Inkrementuju si citac v Rx bufferu dat.
+
 }
 
 
@@ -826,7 +787,7 @@ inline void ProtocolBase::base_state_machine_tx(void){
 					_transaction_struct->tx_data.pckt_repeat_cntr++;
 				}
 			}else{
-				PROT_BASE_ERROR("[BASE][%s] Tx failed callback\n", print_itf());
+				PROT_BASE_ERROR("[BASE][%s] Tx failed callback tid=%d\n", print_itf(), _transaction_struct->tx_data.tid);
 				if(base_callback_tx_failed){
 					base_callback_tx_failed.call(&_transaction_struct->tx_data);
 				}
