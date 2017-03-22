@@ -88,14 +88,22 @@
 
 #define	PROT_BASE_BUFFER_SIZE 					((uint32_t) BASE_TRANSACTION_MAX_DATA_LEN + 25)	// Velikost datovych buffer na urovni Base vrstvy.
 
+/*
+ * Udělat z tohoto enum
+ */
 
-#define PROT_BASE_SEND_MAX_DATA_LEN				((int16_t) -1)	// Predana data jsou prilis dlouha a Base vrstva je nezvladne prenest - data nebyla prevzata..
-#define PROT_BASE_SEND_MUTEX_LOCK_FAILED		((int16_t) -2)	// Neuspech pri zamykani mutexu - data nebyla prevzata..
-#define PROT_BASE_SEND_NOT_READY				((int16_t) -3)	// Base odmita data prevzit, ptz je zaneprazdnena odesilanim neceho jineho - data nebyla prevzata.
-#define PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS		((int16_t) -4)	// Base by chtela odeslat, ale nepovedlo se ji na sbernici najit volne casove okno - data nebyla prevzata..
-#define PROT_BASE_SEND_FREE_TIME_SLOT_SECOND	((int16_t) -5)	// Druha faze overovani volnosti sbernice selhala - data nebyla prevzata.
-#define PROT_BASE_SEND_FREE_TIME_SLOT_THIRD		((int16_t) -6)	// Treti faze overovani volnosti sbernice selhala - data nebyla prevzata.
 
+/*
+ * CONNECTION TYPE
+ */
+typedef enum : int{
+	PROT_BASE_SEND_MAX_DATA_LEN 			= -1,	// Predana data jsou prilis dlouha a Base vrstva je nezvladne prenest - data nebyla prevzata..
+	PROT_BASE_SEND_MUTEX_LOCK_FAILED		= -2,	// Neuspech pri zamykani mutexu - data nebyla prevzata..
+	PROT_BASE_SEND_NOT_READY				= -3,	// Base odmita data prevzit, ptz je zaneprazdnena odesilanim neceho jineho - data nebyla prevzata.
+	PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS 	= -4,	// Base by chtela odeslat, ale nepovedlo se ji na sbernici najit volne casove okno - data nebyla prevzata..
+	PROT_BASE_SEND_FREE_TIME_SLOT_SECOND	= -5,	// Druha faze overovani volnosti sbernice selhala - data nebyla prevzata.
+	PROT_BASE_SEND_FREE_TIME_SLOT_THIRD		= -6	// Treti faze overovani volnosti sbernice selhala - data nebyla prevzata.
+} BaseSendError_t;
 
 
 // Nevyjssi obecne stavy teto vrstvy.
@@ -186,6 +194,7 @@ void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_i
 
 class ProtocolBase {
 	public:
+
 		ProtocolBase(ProtocolDriverBase * driver, ItfEnum_TypeDef my_itf);
 
 
@@ -216,9 +225,13 @@ class ProtocolBase {
 		void clear_pckt_buffers(void);
 		uint8_t get_rx_data(PureRxDataStructTypeDef ** buff);
 		bool is_ready(void);
-		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id);
 
+		bool writeable();
 
+		/*
+		 * @param timeout - kolik ms bude driver čekat na odeslání; default 0 -> pošle hned
+		 */
+		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id, uint8_t timeout=0);
 
 		void attach_base_callback_rx_finished(void (*function)(PureRxDataStructTypeDef*)) {
 			base_callback_rx_finished.attach(function);
@@ -276,7 +289,6 @@ class ProtocolBase {
 		int16_t			first_pckt_tid;
 		int16_t			last_pckt_tid;
 		uint16_t		last_pckt_cntr;
-
 
 		Callback<void(PureRxDataStructTypeDef *)> 			base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
 		Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_finished;

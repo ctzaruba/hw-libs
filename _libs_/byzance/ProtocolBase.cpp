@@ -180,7 +180,14 @@ bool ProtocolBase::is_ready(void){
 	//return true;	//return _driver->get_timeout()->expired_last_received_time(TIMEOUT_BUS_IDLE);
 }
 
+bool ProtocolBase::writeable(){
+	if(_transaction_struct->state != BASE_STATE_READY){
+		PROT_BASE_INFO("[BASE][%s] writeable - not writeable (state = %d)\n", print_itf(), _transaction_struct->state);
+		return 0;
+	}
 
+	return 1;
+}
 
 /**
  * Posle data na prvek site adresovany svym short id.
@@ -189,7 +196,7 @@ bool ProtocolBase::is_ready(void){
  *
  * @return Zaporne hodnoty, kdyz data byla odmitnuta. Kladne hodnoty vcetne nuly jsou v poradku (je to TID transakce).
  */
-int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id){
+int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id, uint8_t timeout){
 	PROT_BASE_TRACE("[BASE][%s] send_data\n", print_itf());
 
 	if(data_len > BASE_TRANSACTION_MAX_DATA_LEN){
@@ -208,15 +215,25 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 	//BUSDBG("[BASE][%s] send_data: multiple=%d, do_shorter=%d, waiting=%d\n", multiple, _transaction_struct->do_shorter_wait, waiting);
 
 
-	PROT_BASE_DEBUG("[BASE][%s] A: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _driver->get_timeout()->get_last_received_time(), _driver->get_timeout()->get_my_last_received_data_time(),  _driver->get_timeout()->read_ms(), waiting);
+	//PROT_BASE_DEBUG("[BASE][%s] A: last_recived=%d, my_last=%d, now=%d, waiting=%d\n", print_itf(), _driver->get_timeout()->get_last_received_time(), _driver->get_timeout()->get_my_last_received_data_time(),  _driver->get_timeout()->read_ms(), waiting);
 	// Ma volno i HW rozhrani? Tj. po urcitou dobu neprisla zadna data
-	if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
+
+	WritableTypeEnumTypeDef param;
+
+	param = (_transaction_struct->do_shorter_wait && multiple) ? WRITABLE_TYPE_NOW : WRITABLE_TYPE_DEF;
+
+	PROT_BASE_DEBUG("[BASE][%s] send_data: waiting %d\n", print_itf(), param);
+
+	if(!_driver->writeable(param)){
+	//if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
 		if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
 			PROT_BASE_INFO("[BASE][%s] Sending data (A).\n", print_itf());	// poslat
-			__NOP();
+			//__NOP();
 		}else {
 			// fixme rady byla jednoducha konstrukce bez dalsiho cekani - vlivem castych rozbitych packetu na sbernici jsem toto pripsal.
+			/*
 			uint8_t z = 0;
+
 			while((_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false) && (z < (waiting + 1))){
 				Thread::wait(1);
 				z++;
@@ -229,13 +246,20 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 				return PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS;
 			}
 			PROT_BASE_INFO("[BASE][%s] Sending data (C).\n", print_itf());	// poslat
+			*/
+
+			// sbernice byla obsazena
+			return -66;
 		}
 	}
 	// Pockam nahodny cas.
-	Thread::wait((rand() % 7) * 3);
+	//rand() % 7) * 3
+	Thread::wait(timeout);
 
 	// Znovu kouknu, jestli je HW volny.
-	if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
+	// možná může být parametr NOW
+	if(!_driver->writeable(param)){
+	//if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
 		if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
 
 			if(_driver->writeable(WRITABLE_TYPE_DEF) == false){
@@ -391,11 +415,15 @@ void inline ProtocolBase::base_state_machine_rx(void){
 
 
 	// Smazani packetoveho bufferu po delsi dobe necinnosti. Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
-	if (_driver->get_timeout()->expired_last_clean_time(TIMEOUT_RX_CLEAR_BUFF)){
-		_driver->get_timeout()->save_last_clean_time();	// Update casu, abych nemazal cyklicky v kazdem beu teto fce.
+
+	{
+	//if (_driver->get_timeout()->expired_last_clean_time(TIMEOUT_RX_CLEAR_BUFF)){
+		//_driver->get_timeout()->save_last_clean_time();	// Update casu, abych nemazal cyklicky v kazdem beu teto fce.
 
 		_transaction_struct->pckt_buff_working->clear();	// Smaze pouze pcktovy buffer (cele pckty).
+		__disable_irq();
 		_driver->clear_working_pckt();				// Smaze i pracovni pckt a nove prijaty znak bude prvni v pcktu.
+		__enable_irq();
 	}
 
 
@@ -690,6 +718,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 				PROT_BASE_TRACE("[BASE][%s] Rx finished callback\n", print_itf());
 				if(base_callback_rx_finished){
 					base_callback_rx_finished.call(temp);
+					//temp->picked_up = PICKED_UP_STATES_DATA_PICKED;
 				}
 
 

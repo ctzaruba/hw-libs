@@ -62,6 +62,13 @@ int SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength, WritableTypeEnumT
 
 	if(check_writeable){
 		uint16_t i = 0;
+
+		/*
+		 * proč se tady čeká na writeable?
+		 * To by měla dělat
+		 * 1) funkce nad send_packet, přičemž tato funkce by si to pro jistotu ověřila ještě jednou a jinak vyskočila
+		 * 2) mělo by se to aspoň nechat ovládat parametrem "timeout" této funkce
+		 */
 		while(writeable(check_writeable) == false){
 			wait_us(10);
 			i++;
@@ -94,11 +101,9 @@ void SerialPckt::clear_working_pckt(void){
 	_pckt_working->clear();
 }
 
-
 ProtocolTimeout * SerialPckt::get_timeout(void){
 	return _timeout;
 }
-
 
 bool SerialPckt::is_ready(void){
 	ByzanceLogger::error("[SerialPckt][ERR] is_ready - implementovat\n\n\n");
@@ -167,6 +172,8 @@ bool SerialPckt::writeable(WritableTypeEnumTypeDef type){
 	switch(type){
 		case WRITABLE_TYPE_DEF:
 			// one of last WRITEABLE_TIMEOUT_BUS bits is set -> bus was used
+			// TODO:bug; pokud chci napr. posledni 3 ms;
+			// tak se to vymaskuje cislem 11 a tudiz se vezmou jenom posledni 2 ms
 			if(_writeable_history & WRITEABLE_TIMEOUT_BUS){
 				return false;
 			}
