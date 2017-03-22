@@ -15,7 +15,7 @@ ByzanceWorker		*worker;
 Watchdog			*Byzance::_wd;
 ByzanceSpi			*Byzance::_spi;
 
-Callback<void(bool)> 	Byzance::_connection_change_callback;
+Callback<void(bool)> 	Byzance::_client_connection_change_callback;
 
 bool				Byzance::_bin_transfered;		// Flag pro zpracovani nove prenesene binarky.
 uint8_t 			Byzance::_bin_type;				// Typ prenesene binarky.
@@ -295,7 +295,7 @@ osPriority Byzance::get_priority(void){
 }
 
 void Byzance::attach_connection_change(void (*function)(bool)) {
-	Byzance::_connection_change_callback.attach(function);
+	Byzance::_client_connection_change_callback.attach(function);
 }
 
 

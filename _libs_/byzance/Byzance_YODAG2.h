@@ -126,6 +126,8 @@ class Byzance {
 	*/
 	static Byzance_Err_TypeDef connect();
 
+	static const char* get_ip_address();
+
 	static Byzance_Err_TypeDef disconnect();
    
 	/*
@@ -163,10 +165,18 @@ class Byzance {
     static Thread::State get_state(void);
     static osPriority get_priority(void);
 
-    static void attach_connection_change(void (*function)(bool));
+    // zmena pripojeni linkove vrstvy
+    static void attach_link_connection_change(void (*function)(bool));
     template<typename T>
-    void attach_connection_change(T *object, void (T::*member)(bool)) {
-    	_connection_change_callback.attach(object, member);
+    void attach_link_connection_change(T *object, void (T::*member)(bool)) {
+    	_link_connection_change_callback.attach(object, member);
+    }
+
+    // zmena pripojeni MQTT clienta
+    static void attach_client_connection_change(void (*function)(bool));
+    template<typename T>
+    void attach_client_connection_change(T *object, void (T::*member)(bool)) {
+    	_client_connection_change_callback.attach(object, member);
     }
 
 protected:
@@ -192,9 +202,15 @@ protected:
     static void _client_msg_thrown(uint32_t code);
     static void _client_connection_change(bool connected);
 
-    static bool _connection_state;
+    static bool _link_connection_enabled;
+    static bool _link_connected;
+    static bool _client_connected;
 
-    static Callback<void(bool)> _connection_change_callback;
+    // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
+    static Callback<void(bool)> _link_connection_change_callback;
+
+    // zmena stavu pripojeni MQTT vrstvy
+    static Callback<void(bool)> _client_connection_change_callback;
 
 
 private:

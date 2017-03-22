@@ -466,7 +466,9 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::readPacket(Timer& tim
     // stejne jako je to u sendPacket
 
     /* 1. read the header byte.  This has the packet type in it */
-    if (ipstack.read(readbuf, 1, timer.left_ms()) != 1)
+
+    // Third parameter is wait time. Its not necessary to wait here if there is no new packet to read.
+    if (ipstack.read(readbuf, 1, 0) != 1)
         goto exit;
 
     len = 1;

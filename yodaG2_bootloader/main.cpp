@@ -15,15 +15,20 @@
 
 #include "YodaG2_binary_routines.h"
 
-#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	3000
+#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	2000
+#define BOOTLOADER_MODE_WIFIAP_DELAY_MS		5000
+#define BOOTLOADER_MODE_FACTORY_DELAY_MS	10000
 
-typedef enum
-{
-	BOOTLOADER_MODE_UNKNOWN		= 0x00,
-	BOOTLOADER_MODE_FLASH		= 0x01,
-	BOOTLOADER_MODE_RESTORE		= 0x02,
-	BOOTLOADER_MODE_COMMANDS	= 0x03,
-	BOOTLOADER_MODE_JUMP		= 0x04
+#define BOOTLOADER_WATCHDOG_TIMEOUT			30.0
+
+typedef enum {
+	BOOTLOADER_MODE_JUMP		= 0x01,
+	BOOTLOADER_MODE_FLASH		= 0x02,
+	BOOTLOADER_MODE_RESTORE		= 0x03,
+	BOOTLOADER_MODE_COMMANDS	= 0x04,
+	BOOTLOADER_MODE_WIFIAP		= 0x05,
+	BOOTLOADER_MODE_FACTORY		= 0x06,
+	BOOTLOADER_MODE_UNKNOWN		= 0xFF
 } BootloaderMode_TypeDef;
 
 #define STRINGIFY(x) #x
@@ -159,7 +164,7 @@ int main() {
     * because for the first time there is 0xFF in whole memory
     * and in change check it wants to show string and fails because there is no null byte
     */
-    set_defaults(extmem, "* ", pc);
+    set_defaults(extmem, &config, "* ", pc);
 
 	/*
 	* CHECK IF BOOTLOADER HAS CHANGED
@@ -208,117 +213,142 @@ int main() {
 	get_mac_address(mac_addr);
 	pc.printf("* MAC address is %s\n", mac_addr);
 
-    /*
-     *	SHOW IMPORTANT FLAGS
-     */
-	if(config.bootloader_report){
-		/*
-		 * AUTO BACKUP
-		 */
-		pc.printf("* Autobackup: \t");
-		if(config.autobackup)	{
-			pc.printf("ON\n");
-		 }else {
-			pc.printf("OFF\n");
-		}
 
-		/*
-		 * PREVIOUS LAUNCH CHECK
-		 */
-		pc.printf("* Prev. launch: \t");
-		if(config.launched){
-			pc.printf("ERROR (%d)\n", config.launched);
-			if(config.autobackup){
-				mode=BOOTLOADER_MODE_RESTORE;
-			} else {
-				command_mode();
-			}
-		} else {
-			pc.printf("OK\n");
-		}
+	/*
+	 * DEFAULT MODE
+	 */
+	mode = BOOTLOADER_MODE_JUMP;
 
-		/*
-		 * CONFIGURED CHECK
-		 */
-		pc.printf("* Configured: \t");
-		if(config.configured){
-			pc.printf("TRUE\n");
-		} else {
-			pc.printf("FALSE\n");
-			command_mode();
+	/*
+	 * AUTO BACKUP
+	 */
+	if(config.autobackup) {
+		if(config.bootloader_report){
+			pc.printf("* Autobackup: \tON\n");
 		}
+	 }else {
+		 if(config.bootloader_report){
+			 pc.printf("* Autobackup: \tOFF\n");
+		 }
 	}
 
 	/*
-	 * BOOTLOADER START
+	 * PREVIOUS LAUNCH CHECK
 	 */
-
-	if(usrBtn){
-
-		uint32_t start = HAL_GetTick();
-
-		// dokud držím tlačítko, program čeká
-		while(usrBtn){
-
-			// po BOOTLOADER_MODE_COMMANDS_DELAY_MS
-			// milisekundách se přepneme do módu příkazů
-			if((HAL_GetTick()-start)>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
-				// zhasnu ledku, abych věděl, že už jsem v módu příkazů
-				// po puštění tlačítka ju zase zapnu, aby bylo jasné, že jsem v bootloaderu
-				ledRed = 0;
-				mode = BOOTLOADER_MODE_COMMANDS;
-
-			} else {
-				// defaultně jsme v módu obnovení
-				mode = BOOTLOADER_MODE_RESTORE;
-			}
+	if(config.launched){
+		if(config.bootloader_report){
+			pc.printf("* Prev. launch: \tERROR (%d)\n", config.launched);
 		}
-
-		if(mode == BOOTLOADER_MODE_COMMANDS){
-
-	        command_mode();
-
-		} else if(mode == BOOTLOADER_MODE_RESTORE){
-			if(config.bootloader_report){
-				pc.printf("* Mode: \t\tRESTORE\n");
-			}
+		// if autobackup is ON and previous launch failed -> MODE RESTORE
+		if(config.autobackup){
+			mode=BOOTLOADER_MODE_RESTORE;
+		// if autobackup is OFF and previous launch failed -> MODE COMMANDS
+		} else {
+			mode=BOOTLOADER_MODE_COMMANDS;
 		}
-
 	} else {
-		mode = BOOTLOADER_MODE_FLASH;
 		if(config.bootloader_report){
-			pc.printf("* Mode: \t\tFLASH\n");
+			pc.printf("* Prev. launch: \tOK\n");
 		}
 	}
 
 	/*
-	 * FLAGS READING
+	 * CONFIGURED CHECK
 	 */
-
-	if(mode==BOOTLOADER_MODE_FLASH){
-		// reads out settings
-
+	if(config.configured){
 		if(config.bootloader_report){
-			pc.printf("* Flash flag: \t");
+			pc.printf("* Configured: \tTRUE\n");
+		}
+	} else {
+		if(config.bootloader_report){
+			pc.printf("* Configured: \tFALSE\n");
+		}
+		mode=BOOTLOADER_MODE_COMMANDS;
+	}
+
+	/*
+	 * FLASH FLAG CHECK
+	 */
+	if(config.flashflag){
+		if(config.bootloader_report){
+			pc.printf("* Flash flag: \tPRESENT\n");
+		}
+		mode = BOOTLOADER_MODE_FLASH;
+	} else	{
+		if(config.bootloader_report){
+			pc.printf("* Flash flag: \tMISSING\n");
 		}
 
-		// flash flag is PRESENT
-		// flashing will follow
-		if(config.flashflag == 1)
-		{
-			if(config.bootloader_report){
-				pc.printf("PRESENT\n");
-			}
-		}
+	}
 
-		// flash flag is MISSING
-		// jump to application address defined in APPLICATION_ADDRESS
-		else
-		{
-			if(config.bootloader_report){
-				pc.printf("MISSING\n");
-			}
-			bootloader_end();
+    /*
+     * If there is main app, on the begin of INTPART_FIRMWARE part there is value 0x20020000
+     */
+	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
+    if(app_data == 0xFFFFFFFF){
+    	pc.printf("* Main APP: \tMISSING\n");
+    	mode = BOOTLOADER_MODE_COMMANDS;
+    } else {
+    	pc.printf("* Main APP: \tPRESENT\n");
+    }
+
+	/*
+	 * Measure how long is the user button pressed
+	 */
+	uint32_t presstime = 0;
+	uint32_t start = HAL_GetTick();
+
+	while(usrBtn){
+		presstime = HAL_GetTick()-start;
+
+		// FACTORY RESET MODE
+		if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
+			ledRed = !ledRed;
+			wait_ms(10);
+			mode = BOOTLOADER_MODE_FACTORY;
+			break;
+
+		// WIFI AP MODE
+		} else if(presstime>BOOTLOADER_MODE_WIFIAP_DELAY_MS){
+			ledRed = 1;
+			wait_ms(10);
+			ledRed = 0;
+			wait_ms(10);
+			mode = BOOTLOADER_MODE_WIFIAP;
+
+		// COMMANDS MODE
+		} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
+			ledRed = 0;
+			mode = BOOTLOADER_MODE_COMMANDS;
+
+		}
+	}
+
+	ledRed = 1;
+
+	if(config.bootloader_report){
+		switch(mode){
+		case BOOTLOADER_MODE_JUMP:
+			pc.printf("* Mode: \t\tJUMP\n");
+			break;
+		case BOOTLOADER_MODE_FLASH:
+			pc.printf("* Mode: \t\tFLASH\n");
+			break;
+		case BOOTLOADER_MODE_RESTORE:
+			pc.printf("* Mode: \t\tRESTORE\n");
+			break;
+		case BOOTLOADER_MODE_COMMANDS:
+			pc.printf("* Mode: \t\tCOMMANDS\n");
+			break;
+		case BOOTLOADER_MODE_WIFIAP:
+			pc.printf("* Mode: \t\tWIFI_AP\n");
+			break;
+		case BOOTLOADER_MODE_FACTORY:
+			pc.printf("* Mode: \t\tFACTORY\n");
+			break;
+		default:
+			pc.printf("* Mode: \t\tNOT SET\n");
+			mode=BOOTLOADER_MODE_JUMP;
 		}
 	}
 
@@ -335,10 +365,9 @@ int main() {
 		// flash process
 		flash_firmware(MODE_FLASH, extmem, intmem, pc, ledGrn);
 
-		// erase flashflag
-		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		// clear flashflag
-		config.flashflag = 0;
+		config.flashflag	= 0;
+	    config.launched		= 1;
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		if(rc){
 			 pc.printf("* Yoda config save: \terror #%d\n", rc);
@@ -347,21 +376,45 @@ int main() {
 			if(config.bootloader_report){
 				pc.printf("* Flash flag:\tERASED\n");
 				pc.printf("* Flashing \tDONE\n");
+				pc.printf("* Flag 'launched' set\n");
 			}
 		}
 
-
-
 	} else if (mode==BOOTLOADER_MODE_RESTORE){
 		// restore process
-		flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledGrn);
+		rc = flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledGrn);
 
 		if(config.bootloader_report){
-			pc.printf("* Restore \tDONE\n");
+			pc.printf("* Restore \t");
+			if(rc){
+				pc.printf("ERROR\n");
+			} else {
+				pc.printf("DONE\n");
+			}
 		}
+
+	} else if (mode==BOOTLOADER_MODE_COMMANDS){
+
+		command_mode();
+
+	} else if (mode==BOOTLOADER_MODE_WIFIAP){
+
+		string cmd;
+		cmd.assign("wifiap");
+		process_command(extmem, &config, pc, ledSys, cmd);
+		command_mode();
+
+	} else if (mode==BOOTLOADER_MODE_FACTORY){
+
+		string cmd;
+		cmd.assign("format_extmem");
+		process_command(extmem, &config, pc, ledSys, cmd);
+		cmd.assign("wifiap");
+		process_command(extmem, &config, pc, ledSys, cmd);
+		command_mode();
+
 	}
 
-	//HAL_NVIC_SystemReset(); // TODO: možná to může zvýšit spolehlivost nabíhání eth
 	bootloader_end();
 
 	// sem by se to nikdy nemělo dostat ;)
@@ -371,39 +424,20 @@ int main() {
 
 void bootloader_end(){
 
-    /*
-     * standardně pokud naformátuju paměť a za bootloaderem
-     * není žádná další aplikace, tak má app_data hodnotu 0x00000000
-     *
-     * v normálním případě je tam číslo 0x20020000 (kdoví, jestli se na to můžeme spolehnout)
-     */
-
+	// second MAIN APP check -> user could destroy main app with his commands in command mode
 	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
-    	pc.printf("* Main APP: \tMISSING\n");
+    	pc.printf("* Main APP: \tERROR\n");
     	command_mode();
-    } else {
-    	pc.printf("* Main APP: \tPRESENT\n");
     }
 
 	/*
 	 * Watchdog enable
 	 */
-    Watchdog wd;
-    wd.configure(15.0);
-    pc.printf("* Watchdog enabled and configured to 15 seconds\n");
-
-    config.launched = 1;
-
-	if(config.bootloader_report){
-		pc.printf("* Flag 'launched' set\n");
-	}
-
-    // todo: tady bude funkce, která porovná aktuální uloženou strukturu
-    // vs. tu co má v paměti a pokud se liší, zapíše tu v paměti místo té uložené
-    extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-    if(config.bootloader_report){
-    	pc.printf("* Config saved\n");
+    if(config.wd_enabled){
+    	Watchdog wd;
+    	wd.configure(BOOTLOADER_WATCHDOG_TIMEOUT);
+    	pc.printf("* Watchdog enabled and configured to %d seconds\n", (int)BOOTLOADER_WATCHDOG_TIMEOUT);
     }
 
 	if(config.bootloader_report){
@@ -424,8 +458,6 @@ void command_mode(){
 	// zase zapnu ledku
 	ledRed = 1;
 
-	pc.printf("* Mode: COMMANDS\n");
-
 	pc.printf("Now you can type serial commands.\n");
 	pc.printf("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
 
@@ -437,7 +469,7 @@ void command_mode(){
 		if(incommingData){
 
 			//set_of_commands();
-			process_command(extmem, pc, ledSys, serialCmd);
+			process_command(extmem, &config, pc, ledSys, serialCmd);
 
 			incommingData = 0;
 			serialCmd.clear();

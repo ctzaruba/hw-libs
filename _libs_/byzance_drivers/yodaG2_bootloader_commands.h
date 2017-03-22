@@ -85,6 +85,13 @@ typedef enum
 #define BOOTLOADER_COMMAND_FORMAT_INTMEM				(const char*)"format_intmem"
 #define BOOTLOADER_COMMAND_FORMAT_EXTMEM				(const char*)"format_extmem"
 
+// firmware functions
+#define BOOTLOADER_COMMAND_FIRMWARE_BACKUP				(const char*)"firmware_backup"
+#define BOOTLOADER_COMMAND_FIRMWARE_RESTORE				(const char*)"firmware_restore"
+
+// set defaults
+#define BOOTLOADER_COMMAND_SET_DEFAULTS					(const char*)"set_defaults"
+
 // devlist
 #define BOOTLOADER_COMMAND_DEVLIST_CLEAR				(const char*)"devlist_clear"
 #define BOOTLOADER_COMMAND_DEVLIST_COUNTER				(const char*)"devlist_counter"
@@ -140,6 +147,18 @@ typedef enum
 #define BOOTLOADER_COMMAND_BOOTLOADER_REPORT			(const char*)"bootloader_report"
 
 /*
+ * WATCHDOG ENABLED
+ * enable or disable watchdog
+ */
+#define BOOTLOADER_COMMAND_WATCHDOG_ENABLED				(const char*)"watchdog_enabled"
+
+/*
+ * WATCHDOG TIME
+ * enable or disable watchdog
+ */
+#define BOOTLOADER_COMMAND_WATCHDOG_TIME				(const char*)"watchdog_time"
+
+/*
  * AUTOBACKUP
  * enable or disable firmware autobackup feature
  */
@@ -181,13 +200,19 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_WIFIPROGRAM					(const char*)"wifiprogram"
 
+/*
+ * WIFI ACCESS POINT
+ * switch ESP8266 to access point mode
+ */
+#define BOOTLOADER_COMMAND_WIFIAP						(const char*)"wifiap"
+
 /****************************************************************
  *
  * END OF COMMANDS
  *
  ****************************************************************/
 
-boot_cmd_t	process_command(ExtMem *extmem, Serial &pc, DigitalOut &ledSys, string &cmd);
+boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &pc, DigitalOut &ledSys, string &cmd);
 void		show_mqtt_connection(struct_mqtt *mqtt, const char* prefix, Serial &serial);
 
 #endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */

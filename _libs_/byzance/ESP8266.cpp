@@ -25,11 +25,6 @@ char 			c = 0;
 Mutex mutex_incomming_esp;
 Mutex mutex_outcomming_esp;
 
-// do teto promenne si skladam kousky dat, co mi chodi ze seriovky
-// TODO: to by melo byt v budoucnu predelane tak, aby se to nepocitalo do stacku
-string	rx_msg;
-
-//deque<wifimsg_struct>	*ESP8266::_wifi_outcomming;
 deque<wifimsg_struct>	*ESP8266::_wifi_incomming;
 
 bool timer_reset = 0;
@@ -41,7 +36,11 @@ Timer *ESP8266::_timeout_request;
 bool ESP8266::_esp_enabled; // zapnul jsem ESP zvenku
 bool ESP8266::_esp_running; // ESP skutecne bezi
 
+bool ESP8266::_wifi_enabled;
 bool ESP8266::_wifi_connected;
+
+bool ESP8266::_credentials_changed;
+//bool ESP8266::_credentials_changed_valid;
 
 bool ESP8266::_mqtt_enabled;	// zapnul jsem mqtt zvenku
 bool ESP8266::_mqtt_connected;	// skutecny stav mqtt v esp
@@ -50,28 +49,40 @@ bool ESP8266::_http_enabled; // zapnul jsem http zvenku
 bool ESP8266::_http_running; // skutecny stav http v esp
 
 char		*ESP8266::_fullid;
-bool		 ESP8266::_fullid_valid;
+//bool		 ESP8266::_fullid_valid;
 
 char		*ESP8266::_mqtt_hostname; // hostname co mam nastavit do ESP
-bool		 ESP8266::_mqtt_hostname_valid; // jestli je skutecne toto hostname nastaveno
-
 uint32_t	 ESP8266::_mqtt_port; // port co mam nastavit do ESP
-bool		 ESP8266::_mqtt_port_valid; // jestli je skutecne tento port nastaven
-
-char		*ESP8266::_http_ip;
-bool		 ESP8266::_http_ip_valid;
 
 uint32_t	 ESP8266::_http_port;
-bool		 ESP8266::_http_port_valid;
+
+char		*ESP8266::_ip;
 
 struct_wifi_module			ESP8266::_module;
-struct_wifi_module_flags	ESP8266::_module_flags;
+struct_wifi_credentials		*ESP8266::_credentials;
+
 
 uint16_t 	 ESP8266::_msg_counter;
 
-#define		ESP_OUTCOMMING_MSG_DELAY	200
-#define 	ESP_BUFFER_SIZE				128
+// jak dlouhe jsou rozestupy mezi odesilanyma zpravama
+// musi to byt VETSI cislo, nez CHARACTER_TIME_DIFF_INCOMMING v ESP
+// teoreticky by melo stacit max 20
+#define		ESP_OUTCOMMING_MSG_DELAY	(int)200
 
+// jak dlouha musi byt dira mezi dvema prichozima zpravama, aby byly vyhodnoceny jako dve a ne jedna
+// musi to byt MENSI cislo, nez CHARACTER_TIME_DIFF_OUTCOMMING v ESP
+#define 	ESP_MESSAGE_TIME_DIFF		5
+
+// do jakeho casu musi prijit potvrzeni na acknowledge
+// staci 50
+#define		ESP_ACKNOWLEDGE_TIMEOUT		200
+
+// velikost jedné části dvojitého bufferu
+// melo by stacit 128
+#define 	ESP_BUFFER_SIZE				256
+
+#define 	REQUEST_TIMEOUT_STANDARD	500
+#define		REQUEST_TIMEOUT_MQTT		5000
 
 // dvojity buffer na ESP_BUFFER_SIZE znaku
 char buffer_rx[2][ESP_BUFFER_SIZE];
@@ -84,8 +95,6 @@ int buffer_rx_selector = 0;
 
 // fronta acknowledge na odeslané zprávy
 Queue<uint32_t, 16> queue_ack;
-
-DigitalOut testpin(X01);
 
 /*
  * serial RX interrupt callback
@@ -112,8 +121,6 @@ void ESP8266::wifi_received_char() {
 
 	} else {
 
-		//testpin = 1;
-
 		// - aktualizuju pointer na data
 		buffer_rx_ptr = buffer_rx[buffer_rx_selector];
 		// - prepnu selector na novy buffer
@@ -123,6 +130,7 @@ void ESP8266::wifi_received_char() {
 
 		ESP8266::_thread_communication->signal_set(0x01);
 	}
+
 }
 
 /*
@@ -130,9 +138,14 @@ void ESP8266::wifi_received_char() {
  */
 int ESP8266::init(char* full_id, int baud){
 
+	pinGP0 = 1;
+
 	WIFI_INFO("esp: starting with baud = %d\n", baud);
 
 	_fullid = full_id;
+
+	_ip = new char[32];
+	sprintf(_ip, "0.0.0.0");
 
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
@@ -141,12 +154,9 @@ int ESP8266::init(char* full_id, int baud){
 	ESP8266::_thread_logic			= new Thread(osPriorityLow, 2048);
 
 	ESP8266::_wifi_incomming	= new deque<wifimsg_struct>;
-	//ESP8266::_wifi_outcomming	= new deque<wifimsg_struct>;
 
 	wifi.baud(baud);
 	wifi.attach(&ESP8266::wifi_received_char, Serial::RxIrq);
-
-	rx_msg.reserve(1024);
 
 	pinGP0 = 1;
 	pinRst = 1;
@@ -161,17 +171,17 @@ int ESP8266::init(char* full_id, int baud){
 
 	_esp_enabled	= 0;
 	_esp_running	= 0;
+
+	_wifi_enabled	= 0;
 	_wifi_connected	= 0;
+
 	_mqtt_enabled	= 0;
 	_mqtt_connected	= 0;
+
+	_http_enabled	= 0;
 	_http_running	= 0;
 
-
-	// todo: vyrobit nejaky #define na velikosti
-	//_mac_address	= new char[32];
-	//_firmware		= new char[16];
-
-	_msg_counter = 0;
+	_msg_counter	= 0;
 
 	// bez techto vlaken nepobezi init_ll
 	ESP8266::_thread_communication->start(&ESP8266::thread_communication);
@@ -185,235 +195,476 @@ bool ESP8266::running(void){
 	return 0;
 }
 
-int ESP8266::connect(int timeout){
+// vraci zaporne cislo - chybovy kod
+int ESP8266::make_request(const char *command, const char* arg, char* response, uint32_t timeout){
 
-	Timer t_connect;
-	Timer t_request;
+	Countdown countdown(timeout);
 
-	t_connect.start();
-	t_request.start();
+	int32_t rc = 0;
 
-	char cmd_buffer[128];
-
-	bool request_sent;
-
-	/*
-	 * Determine if ESP8266 is physically connected and running
-	 */
-	request_sent = 0;
-	sprintf(cmd_buffer, "ESP/STATE");
-	while(!_esp_running){
-
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: connect: starting ESP, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: connect: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
+	WIFI_ERROR("esp: make_request: ready to send command %s\n", command);
+	rc = send_command(command, arg);
+	if(rc<0){
+		WIFI_ERROR("esp: make_request: command %s not send\n", command);
+		return rc;
+	} else {
+		WIFI_ERROR("esp: make_request: ready to read response to command %s\n", command);
+		rc = read_response(command, response, countdown.left_ms());
+		if(rc<0){
+			WIFI_ERROR("esp: make_request: response to command %s wasn't received\n", command);
+		} else {
+			WIFI_ERROR("esp: make_request: received response = %s, len = %d\n", response, rc);
 		}
 
-		if(t_connect.read_ms()>timeout){
-			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
+		return rc;
+	}
+
+}
+
+// vraci kladne cislo - delka commandu s argumentem
+// zaporne cislo - chyba odeslani
+int ESP8266::send_command(const char* command, const char* arg){
+
+	char cmd_buffer[128];
+	//Countdown countdown;
+	uint32_t rc = 0;
+
+	strcpy(cmd_buffer, command);
+
+	// if there is an argument, append it to the command
+	if(arg!=NULL){
+		strcat(cmd_buffer, ":");
+		strcat(cmd_buffer, arg);
+	}
+
+	WIFI_TRACE("esp: command: sending command %s\n", cmd_buffer);
+	rc = write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
+	if(rc!=strlen(cmd_buffer)){
+		WIFI_ERROR("esp: send_command: send error=%d\n", rc);
+		return rc;
+	} else {
+		WIFI_TRACE("esp: send_command: sent OK\n");
+		return rc;
+	}
+
+	return -1;
+
+}
+
+/*
+ * MODULE COMMANDS
+ */
+#define WIFICOMMAND_ESP_STATE		(const char*)"ESP/STATE"
+#define WIFICOMMAND_ESP_MAC			(const char*)"ESP/MAC"
+#define WIFICOMMAND_ESP_FIRMWARE	(const char*)"ESP/FIRMWARE"
+#define WIFICOMMAND_ESP_ESPID		(const char*)"ESP/ESPID"
+#define WIFICOMMAND_ESP_FLASHID		(const char*)"ESP/FLASHID"
+#define WIFICOMMAND_ESP_FLASHSIZE	(const char*)"ESP/FLASHSIZE"
+#define WIFICOMMAND_ESP_FLASHSPEED	(const char*)"ESP/FLASHSPEED"
+#define WIFICOMMAND_ESP_FULLID		(const char*)"ESP/FULLID"
+
+/*
+ * WIFI COMMANDS
+ */
+#define WIFICOMMAND_WIFI_CREDENTIALS_CHANGED	(const char*)"WIFI/CREDENTIALS_CHANGED"
+#define WIFICOMMAND_WIFI_SSID					(const char*)"WIFI/SSID"
+#define WIFICOMMAND_WIFI_PASS					(const char*)"WIFI/PASS"
+#define WIFICOMMAND_WIFI_CONNECTION				(const char*)"WIFI/CONNECTION"
+#define WIFICOMMAND_WIFI_IP						(const char*)"WIFI/IP"
+
+/*
+ * MQTT COMMANDS
+ */
+#define WIFICOMMAND_MQTT_HOSTNAME	(const char*)"MQTT/HOSTNAME"
+#define WIFICOMMAND_MQTT_PORT		(const char*)"MQTT/PORT"
+#define WIFICOMMAND_MQTT_SERVICE	(const char*)"MQTT/SERVICE"
+
+/*
+ * HTTP COMMANDS
+ */
+#define WIFICOMMAND_HTTP_PORT		(const char*)"HTTP/PORT"
+#define WIFICOMMAND_HTTP_SERVICE	(const char*)"HTTP/SERVICE"
+
+int ESP8266::connect(struct_wifi_credentials *credentials, int timeout){
+
+	_credentials = credentials;
+
+	uint32_t rc = 0;
+	Countdown countdown(timeout);
+
+	rc = connect_module(countdown.left_ms());
+	if(rc){
+		WIFI_ERROR("esp: connect: ESP module connect error=%d\n", rc);
+		return rc;
+	} else {
+		WIFI_WARNING("esp: connect: ESP module successfuly connected and initialized\n");
+	}
+
+	rc = connect_wifi(countdown.left_ms());
+	if(rc){
+		WIFI_ERROR("esp: connect: ESP module wifi connect error=%d", rc);
+		return rc;
+	} else {
+		WIFI_WARNING("esp: connect: ESP module successfuly connected to wifi\n");
+	}
+
+	return 0;
+}
+
+int ESP8266::connect_module(int timeout){
+
+	int32_t rc = 0;
+	Countdown countdown(timeout);
+	Timer timer;
+
+	char response[128];
+
+	timer.start();
+
+	/*
+	 * STATE
+	 */
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_ESP_STATE, NULL, response, REQUEST_TIMEOUT_STANDARD);
+
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_module: cmd %s without response\n", WIFICOMMAND_ESP_STATE);
+		}
+
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_ESP_STATE);
 			return -1;
 		}
 
-		Thread::wait(1);
-	}
+	} while(strcmp(response, "RUNNING")!=0);
 
-	WIFI_DEBUG("esp: connect: ESP is running, timeout = %d\n", t_connect.read_ms());
+	WIFI_DEBUG("esp: connect_module: cmd %s OK, request took %d ms\n", WIFICOMMAND_ESP_STATE, timer.read_ms());
 
 	/*
-	 * Determine ESP MAC address
+	 * MAC ADDR
 	 */
-	request_sent = 0;
-	sprintf(cmd_buffer, "ESP/MAC");
-	while(!_module_flags.mac){
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_ESP_MAC, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: connect: getting MAC ADDRESS, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: connect: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_module: cmd %s without response\n", WIFICOMMAND_ESP_MAC);
 		}
 
-		if(t_connect.read_ms()>timeout){
-			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_ESP_MAC);
 			return -2;
 		}
 
-		Thread::wait(1);
-	}
+	} while(rc<0);
 
-	WIFI_DEBUG("esp: connect: MAC = %s, timeout = %d\n", _mac_address, t_connect.read_ms());
+	strcpy(_module.mac, response);
 
-	/*
-	 * Determine firmware version
-	 */
-	request_sent = 0;
-	sprintf(cmd_buffer, "ESP/FIRMWARE");
-	while(!_module_flags.firmware){
-
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: connect: getting FIRMWARE, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: connect: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
-		}
-
-		if(t_connect.read_ms()>timeout){
-			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
-			return -3;
-		}
-
-		Thread::wait(1);
-	}
-
-	WIFI_DEBUG("esp: connect: FIRMWARE = %c%d.%d.%d, timeout = %d\n", _firmware[0], _firmware[1], _firmware[2], _firmware[3], t_connect.read_ms());
+	WIFI_DEBUG("esp: connect_module: cmd %s OK, request took %d ms\n", WIFICOMMAND_ESP_MAC, timer.read_ms());
 
 	/*
-	 * Determine ESP ID
+	 * FIRMWARE
 	 */
-	request_sent = 0;
-	sprintf(cmd_buffer, "ESP/ESPID");
-	while(!_module_flags.espid){
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_ESP_MAC, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: connect: getting ESPID, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			//WIFI_DEBUG("esp: connect: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_module: cmd %s without response\n", WIFICOMMAND_ESP_MAC);
 		}
 
-		if(t_connect.read_ms()>timeout){
-			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
-			return -4;
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_ESP_MAC);
+			return -2;
 		}
 
-		Thread::wait(1);
-	}
+	} while(rc<0);
 
-	WIFI_DEBUG("esp: connect: ESPID = %d, timeout = %d\n", _espid, t_connect.read_ms());
+	string ver;
+	string subver;
+	ver.assign(response);
+
+	// rozparsuj firmware
+	// todo: nahradit W za realny znak
+	_module.firmware_name='W';
+	get_subpart(ver, subver, 1, '.');
+	_module.firmware_major = atoi(subver.c_str());
+	get_subpart(ver, subver, 2, '.');
+	_module.firmware_minor = atoi(subver.c_str());
+	get_subpart(ver, subver, 3, '.');
+	_module.firmware_patch = atoi(subver.c_str());
+
+	WIFI_DEBUG("esp: connect_module: cmd %s OK, request took %d ms\n", WIFICOMMAND_ESP_MAC, timer.read_ms());
 
 	/*
-	 * Determine FLASH ID
+	 * ESP ID
 	 */
-	request_sent = 0;
-	sprintf(cmd_buffer, "ESP/FLASHID");
-	while(!_module_flags.flashid){
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_ESP_ESPID, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: connect: getting FLASHID, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: connect: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_module: cmd %s without response\n", WIFICOMMAND_ESP_ESPID);
 		}
 
-		if(t_connect.read_ms()>timeout){
-			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
-			return -5;
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_ESP_ESPID);
+			return -2;
 		}
 
-		Thread::wait(1);
-	}
+	} while(rc<0);
 
-	WIFI_DEBUG("esp: connect: FLASHID = %d, timeout = %d\n", _flashid, t_connect.read_ms());
+	_module.espid = atoi(response);
+
+	WIFI_DEBUG("esp: connect_module: cmd %s OK, request took %d ms\n", WIFICOMMAND_ESP_ESPID, timer.read_ms());
 
 	/*
-	 * Determine ESP8266 external flash size
+	 * FLASH ID
 	 */
-	request_sent = 0;
-	sprintf(cmd_buffer, "ESP/FLASHSIZE");
-	while(!_module_flags.flashsize){
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_ESP_FLASHID, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: connect: getting FLASHSIZE, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: connect: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_module: cmd %s without response\n", WIFICOMMAND_ESP_FLASHID);
 		}
 
-		if(t_connect.read_ms()>timeout){
-			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
-			return -6;
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_ESP_FLASHID);
+			return -2;
 		}
 
-		Thread::wait(1);
-	}
+	} while(rc<0);
 
-	WIFI_DEBUG("esp: connect: FLASHSIZE = %d, timeout = %d\n", _flashsize, t_connect.read_ms());
+	_module.flashid = atoi(response);
+
+	WIFI_DEBUG("esp: connect_module: cmd %s OK, request took %d ms\n", WIFICOMMAND_ESP_FLASHID, timer.read_ms());
 
 	/*
-	 * Determine ESP8266 external flash speed
+	 * ESP FLASHSIZE
 	 */
-	request_sent = 0;
-	sprintf(cmd_buffer, "ESP/FLASHSPEED");
-	while(!_module_flags.flashspeed){
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_ESP_FLASHSIZE, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: connect: getting FLASHSPEED, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: connect: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_module: cmd %s without response\n", WIFICOMMAND_ESP_FLASHSIZE);
 		}
 
-		if(t_connect.read_ms()>timeout){
-			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
-			return -7;
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_ESP_FLASHSIZE);
+			return -2;
 		}
 
-		Thread::wait(1);
-	}
+	} while(rc<0);
 
-	WIFI_DEBUG("esp: connect: FLASHSPEED = %d, timeout = %d\n", _flashspeed, t_connect.read_ms());
+	_module.flashsize = atoi(response);
+
+	WIFI_DEBUG("esp: connect_module: cmd %s OK, request took %d ms\n", WIFICOMMAND_ESP_FLASHSIZE, timer.read_ms());
 
 	/*
-	 * Determine ESP8266 FULLID (should be the same as MCU full id)
+	 * ESP FLASHSPEED
 	 */
-	request_sent = 0;
-	sprintf(cmd_buffer, "ESP/FULLID:%s", _fullid);
-	while(!_fullid_valid){
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_ESP_FLASHSPEED, NULL, response, REQUEST_TIMEOUT_STANDARD);
 
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: init_ll: getting FULLID, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: connect: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_module: cmd %s without response\n", WIFICOMMAND_ESP_FLASHSPEED);
 		}
 
-		if(t_connect.read_ms()>timeout){
-			WIFI_WARNING("esp: connect: vyprsel cas na inicializaci\n");
-			return -8;
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_ESP_FLASHSPEED);
+			return -2;
 		}
 
-		Thread::wait(1);
-	}
+	} while(rc<0);
 
-	WIFI_DEBUG("esp: connect: FULLID = %s, timeout = %d\n", _fullid, t_connect.read_ms());
+	_module.flashspeed = atoi(response);
 
-	WIFI_INFO("esp: connect: WIFI cip je pripojen a nakonfigurovan\n", t_connect.read_ms());
+	WIFI_DEBUG("esp: connect_module: cmd %s OK, request took %d ms\n", WIFICOMMAND_ESP_FLASHSPEED, timer.read_ms());
+
+	/*
+	 * ESP FULLID
+	 */
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_ESP_FULLID, _fullid, response, REQUEST_TIMEOUT_STANDARD);
+
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_module: cmd %s without response\n", WIFICOMMAND_ESP_FULLID);
+		}
+
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_ESP_FULLID);
+			return -2;
+		}
+
+	} while(!strcmp(response, _fullid)==0);
+
+	WIFI_DEBUG("esp: connect_module: cmd %s OK, request took %d ms\n", WIFICOMMAND_ESP_FULLID, timer.read_ms());
 
 	_esp_enabled = 1;
+	_esp_running = 1;
+
+	return 0;
+
+}
+
+int ESP8266::connect_wifi(int timeout){
+
+	int32_t rc = 0;
+	Countdown countdown(timeout);
+	Timer timer;
+
+	char response[128];
+
+	timer.start();
+
+	/*
+	 * CREDENTIALS CHANGED
+	 */
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_WIFI_CREDENTIALS_CHANGED, NULL, response, REQUEST_TIMEOUT_STANDARD);
+
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_wifi: cmd %s without response\n", WIFICOMMAND_WIFI_CREDENTIALS_CHANGED);
+		}
+
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_wifi: time for cmd %s expired\n", WIFICOMMAND_WIFI_CREDENTIALS_CHANGED);
+			return -2;
+		}
+
+	} while(rc<0);
+
+	if(strcmp(response, "TRUE")==0){
+		_credentials_changed = true;
+	} else {
+		_credentials_changed = false;
+	}
+
+	WIFI_DEBUG("esp: connect_wifi: cmd %s OK, request took %d ms\n", WIFICOMMAND_WIFI_CREDENTIALS_CHANGED, timer.read_ms());
+
+	/*
+	 *
+	 *
+	 *
+	 * TODO: GET/SET WIFI CREDENTIALS
+	 *
+	 *
+	 *
+	 *
+	 */
+
+
+	if(_credentials_changed){
+
+		/*
+		 * CREDENTIALS CHANGED RESET
+		 */
+		do{
+			timer.reset();
+			rc = make_request(WIFICOMMAND_WIFI_CREDENTIALS_CHANGED, "FALSE", response, REQUEST_TIMEOUT_STANDARD);
+
+			// nedostal jsem zadnou odpoved
+			if(rc<0){
+				WIFI_WARNING("esp: connect_wifi: cmd %s without response\n", WIFICOMMAND_WIFI_CREDENTIALS_CHANGED);
+			}
+
+			// vyprsel celkovy cas na pripojeni
+			if(countdown.expired()){
+				WIFI_DEBUG("esp: connect_wifi: time for cmd %s expired\n", WIFICOMMAND_WIFI_CREDENTIALS_CHANGED);
+				return -2;
+			}
+
+		} while(strcmp(response, "FALSE")!=0);
+
+		WIFI_DEBUG("esp: connect_wifi: cmd %s OK, request took %d ms\n", WIFICOMMAND_WIFI_CREDENTIALS_CHANGED, timer.read_ms());
+	}
+
+	/*
+	 * WIFI CONNECT
+	 */
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_WIFI_CONNECTION, "CONNECT", response, REQUEST_TIMEOUT_STANDARD);
+
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_wifi: cmd %s without response\n", WIFICOMMAND_WIFI_CONNECTION);
+		}
+
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_wifi: time for cmd %s expired\n", WIFICOMMAND_WIFI_CONNECTION);
+			return -2;
+		}
+
+	} while(rc<0);
+
+	if(strcmp(response, "CONNECTED")==0){
+		_wifi_connected = true;
+	}
+
+	WIFI_DEBUG("esp: connect_wifi: cmd %s OK, request took %d ms\n", WIFICOMMAND_WIFI_CONNECTION, timer.read_ms());
+
+	Thread::wait(1000);
+
+	/*
+	 * WIFI GET IP
+	 */
+	do{
+		timer.reset();
+		rc = make_request(WIFICOMMAND_WIFI_IP, NULL, response, REQUEST_TIMEOUT_STANDARD);
+
+		// nedostal jsem zadnou odpoved
+		if(rc<0){
+			WIFI_WARNING("esp: connect_wifi: cmd %s without response\n", WIFICOMMAND_WIFI_IP);
+		}
+
+		// vyprsel celkovy cas na pripojeni
+		if(countdown.expired()){
+			WIFI_DEBUG("esp: connect_wifi: time for cmd %s expired\n", WIFICOMMAND_WIFI_IP);
+			return -2;
+		}
+
+	} while(rc<0);
+
+	strcpy(_ip, response);
+
+	WIFI_DEBUG("esp: connect_wifi: cmd %s OK, request took %d ms\n", WIFICOMMAND_WIFI_IP, timer.read_ms());
+
+	_wifi_enabled = 1;
+
+	Thread::wait(1000);
 
 	return 0;
 }
 
 // 0 if ok, negative if error (stejne jako TCP socket)
 int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
+
 	_mqtt_hostname	= hostname;
 	_mqtt_port		= port;
 
@@ -432,165 +683,192 @@ int ESP8266::connect_mqtt(char* hostname, int port, int timeout){
 
 		WIFI_INFO("esp: connect_mqtt: neni pripojeno, pokusim se o pripojeni\n");
 
-		Timer t_connect;
-		Timer t_request;
+		int32_t rc = 0;
+		Countdown countdown(timeout);
+		Timer timer;
 
-		t_connect.start();
-		t_request.start();
+		char response[128];
 
-		char cmd_buffer[128];
+		timer.start();
 
-		bool request_sent;
+		/*
+		 * SET MQTT HOSTNAME
+		 */
+		do{
+			timer.reset();
+			rc = make_request(WIFICOMMAND_MQTT_HOSTNAME, _mqtt_hostname, response, REQUEST_TIMEOUT_STANDARD);
 
-		request_sent = 0;
-		sprintf(cmd_buffer, "MQTT/HOSTNAME:%s", _mqtt_hostname);
-		while(!_mqtt_hostname_valid){
-
-			// na začátku a každých 200 ms pošle request
-			if((!request_sent)||(t_request.read_ms()>200)){
-				WIFI_DEBUG("esp: connect_mqtt: setting mqtt hostname=%s, timeout = %d\n", _mqtt_hostname, t_connect.read_ms());
-				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-				WIFI_DEBUG("esp: connect_mqtt: zapsal jsem data\n");
-				t_request.reset();
-				request_sent = 1;
+			// nedostal jsem zadnou odpoved
+			if(rc<0){
+				WIFI_WARNING("esp: connect_mqtt: cmd %s without response\n", WIFICOMMAND_MQTT_HOSTNAME);
 			}
 
-			if(t_connect.read_ms()>timeout){
-				return -1;
-			}
-
-			Thread::wait(1);
-		}
-
-		WIFI_DEBUG("esp: connect_mqtt: hostname nastaveno na %s, timeout = %d\n", _mqtt_hostname, t_connect.read_ms());
-
-		request_sent = 0;
-		sprintf(cmd_buffer, "MQTT/PORT:%u", (unsigned int)_mqtt_port);
-		while(!_mqtt_port_valid){
-
-			// na začátku a každých 200 ms pošle request
-			if((!request_sent)||(t_request.read_ms()>200)){
-				WIFI_DEBUG("esp: connect_mqtt: setting port = %u, timeout = %d\n", (unsigned int)_mqtt_port, t_connect.read_ms());
-				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-				WIFI_DEBUG("esp: connect_mqtt: zapsal jsem data\n");
-				t_request.reset();
-				request_sent = 1;
-			}
-
-			if(t_connect.read_ms()>timeout){
+			// vyprsel celkovy cas na pripojeni
+			if(countdown.expired()){
+				WIFI_DEBUG("esp: connect_mqtt: time for cmd %s expired\n", WIFICOMMAND_MQTT_HOSTNAME);
 				return -2;
 			}
 
-			Thread::wait(1);
-		}
+		} while(strcmp(response, _mqtt_hostname)!=0);
 
-		WIFI_DEBUG("esp: connect_mqtt: port nastaven na %u, timeout = %d\n", (unsigned int)_mqtt_port, t_connect.read_ms());
+		WIFI_DEBUG("esp: connect_mqtt: cmd %s OK, request took %d ms\n", WIFICOMMAND_MQTT_HOSTNAME, timer.read_ms());
 
-		request_sent = 0;
-		sprintf(cmd_buffer, "MQTT:START");
-		while(!_mqtt_connected){
+		/*
+		 * SET MQTT PORT
+		 */
+		char port_buff[16];
+		sprintf(port_buff, "%u", (unsigned int)_mqtt_port);
 
-			// na začátku a každých 200 ms pošle request
-			if((!request_sent)||(t_request.read_ms()>200)){
-				WIFI_DEBUG("esp: connect_mqtt: connecting to mqtt server, timeout = %d\n", t_connect.read_ms());
-				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-				WIFI_DEBUG("esp: connect_mqtt: zapsal jsem data\n");
-				t_request.reset();
-				request_sent = 1;
+		do{
+			timer.reset();
+			rc = make_request(WIFICOMMAND_MQTT_PORT, port_buff, response, REQUEST_TIMEOUT_STANDARD);
+
+			// nedostal jsem zadnou odpoved
+			if(rc<0){
+				WIFI_WARNING("esp: connect_mqtt: cmd %s without response\n", WIFICOMMAND_MQTT_PORT);
 			}
 
-			if(t_connect.read_ms()>timeout){
-				return -3;
+			// vyprsel celkovy cas na pripojeni
+			if(countdown.expired()){
+				WIFI_DEBUG("esp: connect_mqtt: time for cmd %s expired\n", WIFICOMMAND_MQTT_PORT);
+				return -2;
 			}
 
-			Thread::wait(1);
-		}
+		} while(strcmp(response, port_buff)!=0);
 
-		WIFI_INFO("esp: connect_mqtt: pripojeno na mqtt server, timeout = %d\n", t_connect.read_ms());
+		WIFI_DEBUG("esp: connect_mqtt: cmd %s OK, request took %d ms\n", WIFICOMMAND_MQTT_PORT, timer.read_ms());
+
+		/*
+		 * MQTT START
+		 */
+		do{
+			timer.reset();
+			rc = make_request(WIFICOMMAND_MQTT_SERVICE, "CONNECT", response, REQUEST_TIMEOUT_MQTT);
+
+			// nedostal jsem zadnou odpoved
+			if(rc<0){
+				WIFI_WARNING("esp: connect_mqtt: cmd %s without response\n", WIFICOMMAND_MQTT_SERVICE);
+			}
+
+			// vyprsel celkovy cas na pripojeni
+			if(countdown.expired()){
+				WIFI_DEBUG("esp: connect_module: time for cmd %s expired\n", WIFICOMMAND_MQTT_SERVICE);
+				return -2;
+			}
+
+		} while(strcmp(response, "CONNECTED")!=0);
+
+		_mqtt_connected = 1;
+
+		WIFI_DEBUG("esp: connect_mqtt: cmd %s OK, request took %d ms\n", WIFICOMMAND_MQTT_SERVICE, timer.read_ms());
 
 		_mqtt_enabled = 1;
 
 		return 0;
 	}
 
-	return -4;
+	return -5;
 }
 
 int ESP8266::start_http(int port, int timeout){
 
 	_http_port		= port;
 
-	Timer t_connect;
-	Timer t_request;
-
-	t_connect.start();
-	t_request.start();
-
-	char cmd_buffer[128];
-
-	bool request_sent;
-
-	request_sent = 0;
-	sprintf(cmd_buffer, "HTTP/PORT:%d", port);
-	while(!_http_port_valid){
-
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: start_http: setting HTTP port to %d, timeout = %d\n", port, t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: start_http: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
-		}
-
-		if(t_connect.read_ms()>timeout){
-			return -1;
-		}
-
-		Thread::wait(1);
+	// wifi cip jeste nenabehl
+	if(_esp_running == 0) {
+		WIFI_DEBUG("esp: start_http: ESP cip jeste nebezi, zadost o pripojeni k MQTT zamitnuta\n");
+		return -1;
 	}
 
-	WIFI_DEBUG("esp: start_http: http port is %d, timeout = %d\n", port, t_connect.read_ms());
+	if(_http_running){
 
-	request_sent = 0;
-	sprintf(cmd_buffer, "HTTP:START");
-	while(!_http_running){
+		WIFI_INFO("esp: connect_mqtt: HTTP bezi z DRIVEJSKA\n");
+		return 0;
 
-		// na začátku a každých 200 ms pošle request
-		if((!request_sent)||(t_request.read_ms()>200)){
-			WIFI_DEBUG("esp: init_ll: starting HTTP, timeout = %d\n", t_connect.read_ms());
-			write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-			WIFI_DEBUG("esp: start_http: zapsal jsem data\n");
-			t_request.reset();
-			request_sent = 1;
-		}
+	} else {
 
-		if(t_connect.read_ms()>timeout){
-			return -2;
-		}
+		int32_t rc = 0;
+		Countdown countdown(timeout);
+		Timer timer;
 
-		Thread::wait(1);
+		char response[128];
+
+		timer.start();
+
+		/*
+		 * SET HTTP PORT
+		 */
+		char port_buff[16];
+		sprintf(port_buff, "%u", (unsigned int)_http_port);
+
+		do{
+			timer.reset();
+			rc = make_request(WIFICOMMAND_HTTP_PORT, port_buff, response, REQUEST_TIMEOUT_STANDARD);
+
+			// nedostal jsem zadnou odpoved
+			if(rc<0){
+				WIFI_WARNING("esp: start_http: cmd %s without response\n", WIFICOMMAND_HTTP_PORT);
+			}
+
+			/*
+			if(rc>0){
+				WIFI_DEBUG(">>>>>>>esp: start_http: %s=%s\n", WIFICOMMAND_HTTP_PORT, response);
+			}
+			*/
+
+			// vyprsel celkovy cas na pripojeni
+			if(countdown.expired()){
+				WIFI_DEBUG("esp: start_http: time for cmd %s expired\n", WIFICOMMAND_HTTP_PORT);
+				return -2;
+			}
+
+		} while(strcmp(response, port_buff)!=0);
+
+		WIFI_DEBUG("esp: start_http: cmd %s OK, request took %d ms\n", WIFICOMMAND_HTTP_PORT, timer.read_ms());
+
+		/*
+		 * HTTP START
+		 */
+		do{
+			timer.reset();
+			rc = make_request(WIFICOMMAND_HTTP_SERVICE, "START", response, REQUEST_TIMEOUT_STANDARD);
+
+			// nedostal jsem zadnou odpoved
+			if(rc<0){
+				WIFI_WARNING("esp: connect_wifi: cmd %s without response\n", WIFICOMMAND_HTTP_SERVICE);
+			}
+
+			// vyprsel celkovy cas na pripojeni
+			if(countdown.expired()){
+				WIFI_DEBUG("esp: connect_wifi: time for cmd %s expired\n", WIFICOMMAND_HTTP_SERVICE);
+				return -2;
+			}
+
+		} while(strcmp(response, "RUNNING")!=0);
+
+		_http_running = 1;
+
+		WIFI_DEBUG("esp: start_http: cmd %s OK, request took %d ms\n", WIFICOMMAND_HTTP_SERVICE, timer.read_ms());
+
+		_http_enabled = 1;
+
+		return 0;
+
 	}
 
-	WIFI_INFO("esp: init_ll: HTTP is running, timeout = %d\n", t_connect.read_ms());
-
-	_http_enabled = 1;
-
-	return 0;
+	return -3;
 }
 
 bool ESP8266::get_module_info(struct_wifi_module *module){
 
-	// check if all fields are valid
-	if(!_module_flags.firmware) return 1;
-	if(!_module_flags.mac) return 1;
-	if(!_module_flags.espid) return 1;
-	if(!_module_flags.flashid) return 1;
-	if(!_module_flags.flashsize) return 1;
-	if(!_module_flags.flashspeed) return 1;
+	if(!_esp_running) return 1;
 
 	*module = _module;
 	return 0;
+}
+
+const char* ESP8266::get_ip_address(){
+	return _ip;
 }
 
 /*
@@ -622,6 +900,88 @@ bool ESP8266::http_running() {
 	return _http_running;
 }
 
+// vraci kladne cislo - delka argumentu odpovědi
+// zaporne cislo - chyba
+uint32_t ESP8266::read_response(const char* command, char* response, uint32_t timeout){
+
+	Countdown countdown(timeout);
+
+	uint32_t i = 0;
+	std::size_t found;
+	uint32_t rc = 0;
+
+	// waiting for response
+	do{
+
+		// try to lock incomming list
+		if(mutex_incomming_esp.lock(10)==osOK){
+
+			if(_wifi_incomming->size()){
+
+				WIFI_TRACE("esp: read_response: prichozi buffer ma %d zprav\n", _wifi_incomming->size());
+
+				// prohleda zpravy
+				for(i=0; i<_wifi_incomming->size(); i++){
+
+					// looking only for command sockets
+					if(_wifi_incomming->at(i).socket != SOCKET_COMMAND){
+						switch(_wifi_incomming->at(i).socket){
+						case SOCKET_ACK:
+							WIFI_TRACE("esp: read_response: ignoruju prichozi ack socket\n");
+							break;
+						case SOCKET_HTTP:
+							WIFI_TRACE("esp: read_response: ignoruju prichozi http socket\n");
+							break;
+						case SOCKET_MQTT:
+							WIFI_TRACE("esp: read_response: ignoruju prichozi mqtt socket\n");
+							break;
+						default:
+							WIFI_TRACE("esp: read_response: ignoruju prichozi neznamy socket\n");
+						}
+						continue;
+					}
+
+					// found response
+					found = _wifi_incomming->at(i).data.find(command);
+					if (found!=std::string::npos){
+						WIFI_TRACE("esp: read_response: msg found\n");
+
+						strcpy(response, _wifi_incomming->at(i).data.substr(found+strlen(command)+1).c_str());
+						// todo: spadne to na binarnich datech
+						rc = strlen(response);
+						WIFI_TRACE("esp: read_response: response received in %d ms\n", countdown.left_ms());
+						_wifi_incomming->erase(_wifi_incomming->begin() + i);
+
+						//_wifi_incomming->clear();
+
+						mutex_incomming_esp.unlock();
+						return rc;
+					}
+				}
+
+				WIFI_TRACE("esp: read_response: nejaka zprava prisla, ale chci jinou\n");
+
+			} else {
+				WIFI_TRACE("esp: read_response: zatim neprisla zadna zprava, cekam na nejakou\n");
+			}
+
+			// there is no response
+			mutex_incomming_esp.unlock();
+
+		} else {
+			WIFI_ERROR("esp: response_ll: nepodaril se lock listu\n");
+		}
+
+		Thread::wait(1);
+
+	} while(!countdown.expired());
+
+	WIFI_ERROR("esp: response_ll: odpoved neprisla\n");
+
+	// response wasn't received in given time
+	return -1;
+}
+
 /*
  * TODO: dokumentace
  */
@@ -635,241 +995,26 @@ void ESP8266::thread_logic() {
 
 	while(1){
 
+		// tady poběží zpracovávací smyčka příchozích commandů z ESP
+
+		/*
 		// pokud neni wifi cip inicializovany, kazdou sekundu se mu
 		// pokusi poslat dotaz na state
 		if((_esp_enabled == 1) && (_esp_running == 0)){
 
-			sprintf(cmd_buffer, "ESP/STATE");
-			if(_timeout_request->read_ms()>1000){
-				WIFI_INFO("esp: logic: poslal jsem zadost o nahozeni ESP\n");
-				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-				_timeout_request->reset();
-			}
+			// tady by mela byt cela connect procedura znova
+			WIFI_WARNING("esp: logic: ESP se odpojilo, pokusim se ho znova automaticky nahodit\n");
 
 		} else if((_mqtt_enabled == 1) && (_mqtt_connected == 0)){
 
-			sprintf(cmd_buffer, "MQTT:START");
-			if(_timeout_request->read_ms()>1000){
-				WIFI_INFO("esp: logic: poslal jsem zadost o nahozeni MQTT\n");
-				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-				_timeout_request->reset();
-			}
+			WIFI_WARNING("esp: logic: MQTT se odpojilo, pokusim se ho znova automaticky nahodit\n");
 
 		} else if((_http_enabled == 1) && (_http_running == 0)){
 
-			sprintf(cmd_buffer, "HTTP:START");
-			if(_timeout_request->read_ms()>1000){
-				WIFI_INFO("esp: logic: poslal jsem zadost o nahozeni HTTP\n");
-				write_ll(SOCKET_COMMAND, cmd_buffer, strlen(cmd_buffer));
-				_timeout_request->reset();
-			}
+			WIFI_WARNING("esp: logic: HTTP se odpojilo, pokusim se ho znova automaticky nahodit\n");
 
 		}
-
-		/*
-		 * PROHLEDAVANI PRICHOZICH COMMANDU
-		 */
-		if(mutex_incomming_esp.trylock()){
-
-			if(_wifi_incomming->size()){
-
-				WIFI_TRACE("esp: prichozi buffer ma %d zprav: %s\n", _wifi_incomming->size());;
-
-				for(i=0; i<_wifi_incomming->size(); i++){
-
-					// pokud neni prvek v listu command, skoci na dalsi prvek
-					if(_wifi_incomming->at(i).socket != SOCKET_COMMAND){
-						continue;
-					}
-
-					WIFI_TRACE("esp: vytazeno z bufferu: %s\n", _wifi_incomming->at(i).data.c_str());;
-
-					if(_wifi_incomming->at(i).data.compare("WIFI/STATE:CONNECTED") == 0){
-
-						WIFI_INFO("esp: prijato: WIFI connected\n");
-						_wifi_connected = 1;
-
-					} else if(_wifi_incomming->at(i).data.compare("WIFI/STATE:DISCONNECTED") == 0){
-
-						WIFI_INFO("esp: prijato: WIFI disconnected\n");
-						_wifi_connected = 0;
-						_mqtt_connected = 0;
-						_http_running = 0;
-
-					} else if(_wifi_incomming->at(i).data.compare("MQTT/STATE:CONNECTED") == 0){
-
-						WIFI_INFO("esp: prijato: MQTT connected\n");
-						_mqtt_connected = 1;
-
-					} else if(_wifi_incomming->at(i).data.compare("MQTT/STATE:DISCONNECTED") == 0){
-
-						WIFI_INFO("esp: prijato: MQTT disconnected\n");
-						_mqtt_connected = 0;
-
-					} else if(_wifi_incomming->at(i).data.compare("HTTP/STATE:RUNNING") == 0){
-
-						WIFI_INFO("esp: prijato: HTTP running\n");
-						_http_running = 1;
-
-					} else if(_wifi_incomming->at(i).data.compare("HTTP/STATE:DEAD") == 0){
-
-						WIFI_INFO("esp: prijato: HTTP dead\n");
-						_http_running = 0;
-
-					} else if(_wifi_incomming->at(i).data.compare("FLASH/STATE:RUNNING") == 0){
-
-						WIFI_DEBUG("esp: prijato: flash start\n");
-						_esp_running = 0;
-						_wifi_connected = 0;
-						_mqtt_connected = 0;
-						_http_running = 0;
-						_mqtt_hostname_valid = 0;
-						_mqtt_port_valid = 0;
-						_http_port_valid = 0;
-
-					} else if(_wifi_incomming->at(i).data.compare("FLASH/STATE:END") == 0){
-
-						WIFI_DEBUG("esp: prijato: flash end\n");
-						_esp_running = 0;
-						_wifi_connected = 0;
-						_mqtt_connected = 0;
-						_http_running = 0;
-						_mqtt_hostname_valid = 0;
-						_mqtt_port_valid = 0;
-						_http_port_valid = 0;
-
-					} else if(_wifi_incomming->at(i).data.substr(0,13).compare("ESP/FIRMWARE:") == 0){
-
-						string ver;
-						string subver;
-						ver.assign(_wifi_incomming->at(i).data.substr(13).c_str());
-
-						WIFI_DEBUG("esp: prijato: firmware = %s\n", ver.c_str());
-
-						// todo: name se fejkuje na "W"
-						_module.firmware_name='W';
-						get_subpart(ver, subver, 1, '.');
-						_module.firmware_major=atoi(subver.c_str());
-						get_subpart(ver, subver, 2, '.');
-						_module.firmware_minor=atoi(subver.c_str());
-						get_subpart(ver, subver, 3, '.');
-						_module.firmware_patch=atoi(subver.c_str());
-
-						WIFI_DEBUG("esp: prijato: firmware = %c%d.%d.%d\n", _firmware[0], _firmware[1], _firmware[2], _firmware[3]);
-
-						_module_flags.firmware = 1;
-
-					} else if(_wifi_incomming->at(i).data.substr(0,8).compare("ESP/MAC:") == 0){
-
-						WIFI_DEBUG("esp: prijato: MAC adresa = %s\n", _wifi_incomming->at(i).data.substr(8).c_str());
-						strcpy(_module.mac, _wifi_incomming->at(i).data.substr(8).c_str());
-						_module_flags.mac = 1;
-
-					} else if(_wifi_incomming->at(i).data.substr(0,17).compare("ESP/STATE:RUNNING") == 0){
-
-						WIFI_DEBUG("esp: prijato: wifi is running!!!\n");
-						_esp_running = 1;
-
-					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("ESP/ESPID:") == 0){
-
-						WIFI_DEBUG("esp: prijato: ESPID MATCH\n");
-
-						_module.espid = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
-						WIFI_DEBUG("esp: prijato: espid = %d\n", _espid);
-
-						_module_flags.espid = 1;
-
-					} else if(_wifi_incomming->at(i).data.substr(0,12).compare("ESP/FLASHID:") == 0){
-
-						WIFI_DEBUG("esp: prijato: FLASHID MATCH\n");
-
-						_module.flashid = atoi(_wifi_incomming->at(i).data.substr(12).c_str());
-						WIFI_DEBUG("esp: prijato: flashid = %d\n", _flashid);
-
-						_module_flags.flashid = 1;
-
-					} else if(_wifi_incomming->at(i).data.substr(0,14).compare("ESP/FLASHSIZE:") == 0){
-
-						WIFI_DEBUG("esp: prijato: FLASHSIZE MATCH\n");
-
-						_module.flashsize = atoi(_wifi_incomming->at(i).data.substr(14).c_str());
-						WIFI_DEBUG("esp: prijato: flashsize = %d\n", _flashsize);
-
-						_module_flags.flashsize = 1;
-
-					} else if(_wifi_incomming->at(i).data.substr(0,15).compare("ESP/FLASHSPEED:") == 0){
-
-						WIFI_DEBUG("esp: prijato: FLASHSPEED MATCH\n");
-
-						_module.flashspeed = atoi(_wifi_incomming->at(i).data.substr(15).c_str());
-						WIFI_DEBUG("esp: prijato: espid = %d\n", _flashspeed);
-						_module_flags.flashspeed = 1;
-
-					} else if(_wifi_incomming->at(i).data.substr(0,11).compare("ESP/FULLID:") == 0){
-
-						WIFI_DEBUG("esp: prijato: fullid = %s\n", _wifi_incomming->at(i).data.substr(11).c_str());
-
-						if(strcmp(_fullid, _wifi_incomming->at(i).data.substr(11).c_str()) == 0){
-							WIFI_DEBUG("esp: prijato: FULLID V ESP NASTAVENO\n");
-							_fullid_valid = 1;
-						} else {
-							WIFI_DEBUG("esp: prijato: FULLID V ESP NEVALIDNI\n");
-							_fullid_valid = 0;
-						}
-
-					} else if(_wifi_incomming->at(i).data.substr(0,14).compare("MQTT/HOSTNAME:") == 0){
-
-						WIFI_DEBUG("esp: prijato: hostname = %s\n", _wifi_incomming->at(i).data.substr(14).c_str());
-
-						if(strcmp(_mqtt_hostname, _wifi_incomming->at(i).data.substr(14).c_str()) == 0){
-							WIFI_DEBUG("esp: prijato: MQTT HOSTNAME V ESP NASTAVENO\n");
-							_mqtt_hostname_valid = 1;
-						} else {
-							WIFI_DEBUG("esp: prijato: MQTT HOSTNAME V ESP NEVALIDNI\n");
-							_mqtt_hostname_valid = 0;
-						}
-
-					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("MQTT/PORT:") == 0){
-
-						WIFI_DEBUG("esp: prijato: MQTT PORT MATCH\n");
-
-						uint32_t tmp32 = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
-						WIFI_DEBUG("esp: prijato: port = %d\n", tmp32);
-
-						if(tmp32 == ESP8266::_mqtt_port){
-							WIFI_DEBUG("esp: prijato: MQTT PORT V ESP NASTAVEN\n");
-							_mqtt_port_valid = 1;
-						} else {
-							WIFI_DEBUG("esp: prijato: MQTT PORT V ESP NEVALIDNI\n");
-							_mqtt_port_valid = 0;
-						}
-
-					} else if(_wifi_incomming->at(i).data.substr(0,10).compare("HTTP/PORT:") == 0){
-
-						WIFI_DEBUG("esp: prijato: HTTP PORT MATCH\n");
-
-						uint32_t tmp32 = atoi(_wifi_incomming->at(i).data.substr(10).c_str());
-						WIFI_DEBUG("esp: prijato: http port = %d\n", tmp32);
-
-						if(tmp32 == ESP8266::_http_port){
-							WIFI_DEBUG("esp: prijato: HTTP PORT V ESP NASTAVEN\n");
-							_http_port_valid = 1;
-						} else {
-							WIFI_DEBUG("esp: prijato: HTTP PORT V ESP NEVALIDNI\n");
-							_http_port_valid = 0;
-						}
-
-					} else {
-
-						WIFI_ERROR("!!!!!!!! esp: prijato: unknown command = %s, len = %d!!!!!!!!!\n", _wifi_incomming->at(i).data.c_str(), _wifi_incomming->at(i).data.size());
-
-					}
-
-					_wifi_incomming->erase(_wifi_incomming->begin() + i);
-				}
-			}
-			mutex_incomming_esp.unlock();
-		}
+		*/
 
         Thread::wait(1);
 
@@ -880,6 +1025,13 @@ void ESP8266::thread_logic() {
  * TODO: dokumentace
  */
 void ESP8266::thread_communication() {
+
+	// do teto promenne si skladam kousky dat, co mi chodi ze seriovky
+	// TODO: to by melo byt v budoucnu predelane tak, aby se to nepocitalo do stacku
+	string	rx_msg;
+	rx_msg.reserve(1024);
+
+	uint32_t ack_num = 0;
 
 	while(1){
 
@@ -894,21 +1046,24 @@ void ESP8266::thread_communication() {
 		 *
 		 * Pokud do 10 ms neprijde vic dat za sebou, prohlasim buffer za ukonceny a predam ho dal ke zpracovani.
 		 */
-
-		osEvent evt = Thread::signal_wait(0x01, 1);
+		//WIFI_WARNING(".");
+		osEvent evt = Thread::signal_wait(0, 1);
 
 		// přišel signál, to znamená, že je buffer plný
 		if(evt.value.signals & 0x01){
-			//WIFI_WARNING("SIG, cnt = %d\n", buffer_rx_cnt[!buffer_rx_selector]);
+
 			//testpin = 0;
+			NVIC_DisableIRQ(USART6_IRQn);
+			//WIFI_WARNING("SIG\n");
 
 			// pri prichozim kousku dat si ho nekam ulozim a resetuju bezici timer
 			rx_msg.append(buffer_rx_ptr, buffer_rx_cnt[!buffer_rx_selector]);
+			NVIC_EnableIRQ(USART6_IRQn);
+
 			_timer_rx->reset();
 
 		// signál nepřišel, podivam se aspon tak na buffer
 		} else {
-
 
 			// neco v bufferu je
 			if(buffer_rx_cnt[buffer_rx_selector]){
@@ -916,6 +1071,9 @@ void ESP8266::thread_communication() {
 				// todo: nicemu nepomohlo disable IRQ
 				// ale nicemu to asi neuskodi
 				NVIC_DisableIRQ(USART6_IRQn);
+
+				//WIFI_WARNING("DATA");
+
 				// - aktualizuju pointer na data
 				buffer_rx_ptr = buffer_rx[buffer_rx_selector];
 				// prepnu prijem na druhy buffer
@@ -924,36 +1082,32 @@ void ESP8266::thread_communication() {
 				buffer_rx_cnt[buffer_rx_selector] = 0x00;
 				NVIC_EnableIRQ(USART6_IRQn);
 
-				//WIFI_WARNING("OLD, cnt = %d\n", buffer_rx_cnt[!buffer_rx_selector]);
-
 				// pri prichozim kousku dat si ho nekam ulozim a resetuju bezici timer
 				rx_msg.append(buffer_rx_ptr, buffer_rx_cnt[!buffer_rx_selector]);
 				_timer_rx->reset();
 
-
 			}
-
-
 		}
 
 		/*
 		if(rx_msg.size()){
-			WIFI_WARNING("esp: communication: rx_msg SIZE!!!\n");
+			WIFI_WARNING("esp: communication: rx_msg SIZE = %d!!!\n", rx_msg.size());
+			//Thread::wait(10);
 		}
 		*/
 
-		if(mutex_incomming_esp.trylock()){
+		if(mutex_incomming_esp.lock(10)==osOK){
 
 			//WIFI_WARNING("ESP: communication: mutex se zamknul\n");
 
 			// par ms uz neprisly zadne data a zaroven jich mam par nabufferovanych
-			if((_timer_rx->read_ms()>10) && (rx_msg.size())){
+			if((_timer_rx->read_ms()>ESP_MESSAGE_TIME_DIFF) && (rx_msg.size())){
 
-				WIFI_TRACE("ESP: budu zapisovat do bufferu %d znaku\n", rx_msg.size());
+				WIFI_TRACE("ESP: communication: budu zapisovat do bufferu %d znaku\n", rx_msg.size());
 
 				// zahazuje kratke zpravy
 				if(rx_msg.size()<=8) {
-					WIFI_ERROR("ESP: communication zahozena kratka prichozi zprava (len=%d)\n", rx_msg.size());
+					WIFI_ERROR("ESP: communication: zahozena kratka prichozi zprava (len=%d)\n", rx_msg.size());
 
 				// uklada dlouhe zpravy
 				} else {
@@ -961,7 +1115,7 @@ void ESP8266::thread_communication() {
 					// parsuje zname zpravy
 					if((rx_msg.at(0)=='M') || (rx_msg.at(0)=='H') || (rx_msg.at(0)=='C') || (rx_msg.at(0)=='A')){
 
-						WIFI_TRACE("esp: prichozi data z ESP, delka = %d, socket = %c\n", rx_msg.size(), rx_msg.at(0));
+						WIFI_TRACE("esp: communication: prichozi data z ESP, delka = %d, socket = %c\n", rx_msg.size(), rx_msg.at(0));
 
 						uint32_t i = 0;
 
@@ -1005,8 +1159,9 @@ void ESP8266::thread_communication() {
 							// prislo cokoliv jineho nez ACK - ulozim a poslu na to ACK
 							if(rx_msg.at(0)!=SOCKET_ACK){
 
+								WIFI_TRACE("esp: communication: sending ack to %d\n", counter_received);
 								// pokousim se poslat acknowledge
-								int rc = 0;
+								uint32_t rc = 0;
 								char buffer_ack[16];
 								sprintf(buffer_ack, "%d", counter_received);
 								rc = write_ll(SOCKET_ACK, buffer_ack, strlen(buffer_ack));
@@ -1020,24 +1175,25 @@ void ESP8266::thread_communication() {
 
 							// prisel ACK - vypisu
 							} else {
-								uint32_t tmp32 = 0;
-								tmp32 = atoi(message.data.c_str());
 
-								WIFI_TRACE("esp: prisel mi ack na zpravu %d\n", tmp32);
+								ack_num = atoi(message.data.c_str());
+
+								WIFI_TRACE("esp: communication: prisel mi ack na zpravu %d\n", ack_num);
 
 								// pridam prichozi ACK do fronty acknowledgi, pak si to vyzvednu jinde
-								queue_ack.put(&tmp32);
+								queue_ack.put(&ack_num);
+								// todo: checkovat navratovou hodnotu
 							}
 						}
 					}
 				}
 
-				WIFI_TRACE("esp: budu cleanovat zpravu a resetovat timer\n");
+				WIFI_TRACE("esp: communication: budu cleanovat zpravu a resetovat timer\n");
 
 				_timer_rx->reset();
 				rx_msg.clear();
 
-				WIFI_TRACE("esp: zapsano do bufferu\n");
+				WIFI_TRACE("esp: communication: zapsano do bufferu\n");
 
 			// konec timeru a overovani velikosti
 			} else {
@@ -1047,11 +1203,10 @@ void ESP8266::thread_communication() {
 			mutex_incomming_esp.unlock();
 
 		} else {
-			/*
-			if(rx_msg.size()){
-				WIFI_ERROR("esp: communication: nepodarilo se locknout mutex a ve zprave neco zbylo\n");
-			}
 
+			WIFI_ERROR("esp: communication: nepodarilo se locknout mutex a ve zprave neco zbylo\n");
+
+/*
 			if(_timer_rx->read_ms()>10){
 				WIFI_ERROR("esp: communication: timer expiroval = %d ms\n", _timer_rx->read_ms());
 			}
@@ -1067,6 +1222,14 @@ void ESP8266::thread_communication() {
 		//Thread::wait(10);
 	} /* konec while */
 }/* konec threadu */
+
+bool ESP8266::serialize_packet(wifimsg_struct *data_user, wifimsg_struct_ll *data_ll){
+
+}
+
+bool ESP8266::deserialize_packet(wifimsg_struct_ll *data_ll, wifimsg_struct *data_user){
+
+}
 
 bool ESP8266::readable(){
 
@@ -1140,96 +1303,32 @@ int ESP8266::pending(socket_t socket){
 
 }
 
-/*
- * TODO: dokumentace
- */
-//  Number of received bytes on success, negative error code on failure
-int ESP8266::read(socket_t socket, string& data){
-
-	if(_esp_running == 0){
-		WIFI_DEBUG("ESP: cip jeste nebezi, odmitam jakekoliv cteni\n");
-		return -1;
-	}
-
-	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
-		WIFI_DEBUG("ESP: mqtt jeste neni ready, odmitam MQTT cteni\n");
-		return -2;
-	}
-
-	if((socket==SOCKET_HTTP) && (_http_running==0)){
-		WIFI_DEBUG("ESP: http jeste neni ready, odmitam HTTP cteni\n");
-		return -3;
-	}
-
-	testpin = 1;
-
-	if(mutex_incomming_esp.trylock()){
-
-		uint32_t i = 0;
-		//wifimsg_struct message;
-
-		//WIFI_DEBUG("esp: zkousim cist packet\n");
-
-		if(_wifi_incomming->size()){
-
-			for(i=0; i<_wifi_incomming->size(); i++){
-
-				// prectu prvni polozku z wifi bufferu
-
-				if(_wifi_incomming->at(i).socket == socket){
-					data.assign(_wifi_incomming->at(i).data);
-
-					// smazu prvni polozku
-					_wifi_incomming->pop_front();
-
-					WIFI_DEBUG("esp: 1 precetl jsem %d znaku\n", data.size());
-					testpin = 0;
-
-					mutex_incomming_esp.unlock();
-
-					return data.size();
-				}
-			}
-		}
-
-		mutex_incomming_esp.unlock();
-
-	} else {
-		//WIFI_ERROR("esp: read: zamknuto\n");
-	}
-
-	testpin = 0;
-
-	// prichozi buffer je prazdny
-	return 0;
-}
-
 //  Number of received bytes on success, negative error code on failure
 int ESP8266::read(socket_t socket, char* buffer, int len){
 
 	if(_esp_running == 0){
-		WIFI_DEBUG("ESP: cip jeste nebezi, odmitam jakekoliv cteni\n");
+		WIFI_DEBUG("esp: read: cip jeste nebezi, odmitam jakekoliv cteni\n");
 		return -1;
 	}
 
 	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
-		WIFI_DEBUG("ESP: mqtt jeste neni ready, odmitam MQTT cteni\n");
+		WIFI_DEBUG("ESP: read: mqtt jeste neni ready, odmitam MQTT cteni\n");
 		return -2;
 	}
 
 	if((socket==SOCKET_HTTP) && (_http_running==0)){
-		WIFI_DEBUG("ESP: http jeste neni ready, odmitam HTTP cteni\n");
+		WIFI_DEBUG("ESP: read: http jeste neni ready, odmitam HTTP cteni\n");
 		return -3;
 	}
 
-	if(mutex_incomming_esp.trylock()){
+	if(mutex_incomming_esp.lock(10)==osOK){
 
 		uint32_t i = 0;
 
 		//WIFI_DEBUG("esp: zkousim cist packet\n");
 		//Thread::wait(1);
 
-		testpin = 1;
+		//testpin = 1;
 
 		if(_wifi_incomming->size()){
 
@@ -1255,9 +1354,9 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 						_wifi_incomming->erase(_wifi_incomming->begin() + i);
 					}
 
-					WIFI_DEBUG("esp: 2 precetl jsem %d znaku\n", skutecnadelka);
+					WIFI_DEBUG("esp: read: precetl jsem %d znaku\n", skutecnadelka);
 
-					testpin = 0;
+					//testpin = 0;
 
 					// vratim skutecnou platnou delku dat, co jsem cetl
 					mutex_incomming_esp.unlock();
@@ -1271,42 +1370,12 @@ int ESP8266::read(socket_t socket, char* buffer, int len){
 		mutex_incomming_esp.unlock();
 
 	} else {
-		//WIFI_ERROR("esp: read: zamknuto\n");
+		WIFI_ERROR("esp: read: zamknuto\n");
 	}
 
-	testpin = 0;
+	//testpin = 0;
 
 	return 0;
-}
-
-
-/*
- * TODO: dokumentace
- * TODO: návratová hodnota
- */
-// Number of sent bytes on success, negative error code on failure
-int ESP8266::write(socket_t socket, string data){
-
-	if(_esp_running == 0){
-		WIFI_DEBUG("ESP: cip jeste nebezi, odmitam jakykoliv zapis\n");
-		return -1;
-	}
-
-	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
-		WIFI_DEBUG("ESP: mqtt jeste neni ready, odmitam MQTT zapis\n");
-		return -2;
-	}
-
-	if((socket==SOCKET_HTTP) && (_http_running==0)){
-		WIFI_DEBUG("ESP: http jeste neni ready, odmitam HTTP zapis\n");
-		return -3;
-	}
-
-	int rc = 0;
-	rc = write_ll(socket, (char*)data.c_str(), data.size());
-
-	return rc;
-
 }
 
 /*
@@ -1317,17 +1386,17 @@ int ESP8266::write(socket_t socket, string data){
 int ESP8266::write(socket_t socket, const char* buffer, int len){
 
 	if(_esp_running == 0){
-		WIFI_TRACE("ESP: cip jeste nebezi, odmitam jakykoliv zapis\n");
+		WIFI_TRACE("esp: write: cip jeste nebezi, odmitam jakykoliv zapis\n");
 		return -1;
 	}
 
 	if((socket==SOCKET_MQTT) && (_mqtt_connected==0)){
-		WIFI_TRACE("ESP: mqtt jeste neni ready, odmitam MQTT zapis\n");
+		WIFI_TRACE("esp: write: mqtt jeste neni ready, odmitam MQTT zapis\n");
 		return -2;
 	}
 
 	if((socket==SOCKET_HTTP) && (_http_running==0)){
-		WIFI_TRACE("ESP: http jeste neni ready, odmitam HTTP zapis\n");
+		WIFI_TRACE("esp: write: http jeste neni ready, odmitam HTTP zapis\n");
 		return -3;
 	}
 
@@ -1341,11 +1410,9 @@ int ESP8266::write(socket_t socket, const char* buffer, int len){
  * TODO: dokumentace
  * TODO: návratová hodnota
  */
-int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, int timeout){
+int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len){
 
-	//WIFI_TRACE("ESP: write_ll: snazim se odeslat len = %d\n", len);
-
-	if(mutex_outcomming_esp.trylock()){
+	if(mutex_outcomming_esp.lock(200)==osOK){
 
 		// pokud od odeslani posledni zpravy uplynulo mene nez ESP_OUTCOMMING_MSG_DELAY,
 		// tak si cekaci rutina dopocita cekani prave na ESP_OUTCOMMING_MSG_DELAY
@@ -1356,11 +1423,10 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, int timeout){
 			WIFI_TRACE("ESP: write_ll: necekam\n");
 		}
 
-		Timer _timer_ack;
-
 		uint32_t i = 0;
 
-		int totaltime = 0;
+		// timeout na low level odeslani by se mel generovat podle delky dat
+		Countdown countdown(1000);
 
 		/*
 		 * STRUKTURA PACKETU
@@ -1374,10 +1440,15 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, int timeout){
 		 * BYTE7 - MSGCNT LSB
 		 */
 
+		Timer timer_ack;
 		// pustim timer, ktery meri, jak rychle prisla odpoved
-		_timer_ack.start();
+		timer_ack.start();
 
 		do{
+
+			while(!wifi.writeable()){
+				WIFI_ERROR("esp: write_ll: neni ready na odeslani\n");
+			}
 
 			// posle do wifiny typ socketu
 			wifi.putc(socket);
@@ -1412,7 +1483,6 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, int timeout){
 				wifi.putc(buffer[i]);
 			}
 
-
 			// vyresetuje globalni odesilaci timer, co meri rozestupy mezi odeslanyma zpravama
 			_timer_msg->reset();
 
@@ -1420,73 +1490,78 @@ int ESP8266::write_ll(socket_t socket, char* buffer, uint32_t len, int timeout){
 			if(socket==SOCKET_ACK){
 
 				// funkce odemkne mutex a vrati delku ACK packetu
-				WIFI_TRACE("esp: odesilani: odeslal jsem ACK na zpravu %s a vracim %d\n", buffer, len);
+				WIFI_TRACE("esp: write_ll: odeslal jsem ACK na zpravu %s a vracim %d\n", buffer, len);
 				mutex_outcomming_esp.unlock();
 				return len;
 
 			// poslal jsem nejake data a jeste budu cekat na jejich potvrzeni
 			} else {
 
-				WIFI_DEBUG("esp: odesilani: poslal jsem data s cislem %d, totaltime = %d\n", _msg_counter, totaltime);
-				//WIFI_INFO("esp: odesilani: cekam na potvrzeni\n");
+				timer_ack.reset();
+
+				WIFI_DEBUG("esp: write_ll: poslal jsem data s cislem %d, len = %d, socket = %c, remaining timeout = %d\n", _msg_counter, len, socket, countdown.left_ms());
 
 				// u dat čekám 100ms na odpověď
 				// todo: udělat čekani variabilni podle delky dat
-				osEvent evt = queue_ack.get(100);
+				osEvent evt = queue_ack.get(ESP_ACKNOWLEDGE_TIMEOUT);
 
 				// prišel ACK
 				if (evt.status == osEventMessage) {
-					uint32_t num;
+					WIFI_DEBUG("esp: write_ll: some ack received\n");
+					uint32_t num = 0;
 					// TODO: jde to i bez memcpy
-					memcpy(&num, (uint32_t*)(evt.value.p), 4);
+					memcpy(&num, evt.value.p, 4);
+
+					//num = (uint32_t)&evt.value.v;
 
 					// prislo potvrzeni stejne zpravy
 					if(num == _msg_counter){
 
-						WIFI_DEBUG(">>> esp: odesilani: zprava %d byla potvrzena za %u ms, totaltime = %d\n", _msg_counter, _timer_ack.read_ms(), totaltime);
+						WIFI_DEBUG("esp: write_ll: zprava %d byla potvrzena za %u ms, remainign timeout = %d\n", _msg_counter, timer_ack.read_ms(), countdown.left_ms());
 
 						_msg_counter++;
 
+						WIFI_TRACE("ESP: write_ll: budu odemykat\n");
 						// odesilana zprava byla protistranou potvrzena
 						// odemykam mutex a vracim pocet odeslanych dat
 						mutex_outcomming_esp.unlock();
-						WIFI_TRACE("ESP: odeslani: probehlo, vracim %d, totaltime = %d\n", len, totaltime);
+						WIFI_TRACE("ESP: write_ll: probehlo, vracim %d, remaining countdown = %d\n", len, countdown.left_ms());
 						return len;
 
 					// přišlo potvrzení jiné zprávy
 					// cyklus se otoci posle zpravu znova, pokud ma cas
 					} else {
 
-						WIFI_WARNING(">>> esp: odesilani: zprava %d NEbyla potvrzena za %u ms (misto ni %u), totaltime = %d\n", _msg_counter, _timer_ack.read_ms(), num, totaltime);
+						WIFI_WARNING(">>> esp: write_ll: zprava %d NEbyla potvrzena za %u ms (misto ni %u), remaining countdown = %d\n", _msg_counter, timer_ack.read_ms(), num, countdown.left_ms());
 					}
 
 				// neprisel ACK v dobe kdy mel
 				// cyklus se otoci posle zpravu znova, pokud ma cas
 				} else {
-					WIFI_WARNING("esp: odesilani: zprava %d timeout, totaltime = %d\n", _msg_counter, totaltime);
+					WIFI_WARNING("esp: write_ll: zprava acknowledge %d timeout, remaining countdown = %d\n", _msg_counter, countdown.left_ms());
 				}
 			}
 
 			// vypocitam si, jak dlouho zatim plni funkce pozadavek
-			totaltime+=_timer_ack.read_ms();
+			//totaltime+=_timer_ack.read_ms();
 
 			// vyresetuje lokalni timer, co meri, za jak dlouho od zacatku vysilani prisel ACK
-			_timer_ack.reset();
+			//timer_ack.reset();
 
-		} while(totaltime<=timeout);
+		} while(!countdown.expired());
 
 		mutex_outcomming_esp.unlock();
 
-		WIFI_ERROR("ESP: odeslani: neprobehlo protoze vyprsel cas, totaltime = %d, timeout = %d, vracim 0\n", totaltime, timeout);
+		WIFI_ERROR("ESP: write_ll: countdown expired\n");
 
 		return -1;
 
 	} else {
 
-		WIFI_WARNING("ESP: odeslani: NEPROBEHLO (%d znaku), zamkle vlakno\n", len);
+		WIFI_WARNING("ESP: write_ll: NEPROBEHLO (%d znaku), zamkle vlakno\n", len);
 		// todo: co vracet, pokud je zamkle vlakno?
 		// 0 jakoze nic neodeslano, nebo nejake zaporne cislo?
-		return 0;
+		return -1;
 	}
 
 	return -1;

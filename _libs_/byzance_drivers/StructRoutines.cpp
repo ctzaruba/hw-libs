@@ -65,8 +65,8 @@ void defaults_struct_mqtt(struct_mqtt *mqtt){
 void defaults_struct_config_yoda(struct_config_yoda *conf){
 	conf->flashflag 			= DEFAULTS_CONF_FLASHFLAG;
 	conf->autobackup			= DEFAULTS_CONF_AUTOBACKUP;
-	conf->mqtt_debug			= DEFAULTS_CONF_MQTT_DEBUG;
-	conf->mqtt_debug_level		= DEFAULTS_CONF_MQTT_DEBUG_LEVEL;
+	conf->wd_enabled			= DEFAULTS_CONF_WATCHDOG_ENABLED;
+	conf->wd_time				= DEFAULTS_CONF_WATCHDOG_TIME;
 	conf->bootloader_report		= DEFAULTS_CONF_BOOTLOADER_REPORT;
 	conf->netsource				= DEFAULTS_CONF_NETSOURCE;
 	conf->configured			= DEFAULTS_CONF_CONFIGURED;

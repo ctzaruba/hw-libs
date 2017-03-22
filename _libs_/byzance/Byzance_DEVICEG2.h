@@ -121,7 +121,7 @@ public:
     static void attach_connection_change(void (*function)(bool));
     template<typename T>
     void attach_connection_change(T *object, void (T::*member)(bool)) {
-    	_connection_change_callback.attach(object, member);
+    	_client_connection_change_callback.attach(object, member);
     }
     static IntMem		*_intmem;
 
@@ -149,7 +149,7 @@ protected:
 
     static void _process_update(uint8_t binary_type);
 
-    static Callback<void(bool)> _connection_change_callback;
+    static Callback<void(bool)> _client_connection_change_callback;
 
 private:
     Byzance() {};

@@ -21,6 +21,19 @@ Ticker		ByzanceCore::_ticker;
 uint32_t	hook_cnt;
 uint8_t 	ByzanceCore::cpu_load = 0;
 
+uint32_t	ByzanceCore::uptime = 0;
+
+State_t		ByzanceCore::state;
+
+void ByzanceCore::hook_attach(void){
+	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
+}
+
+void ByzanceCore::ticker_init(void){
+	ByzanceCore::_ticker.attach(&ByzanceCore::ticker_call, 1.0);
+}
+
+// is called every second
 void ByzanceCore::ticker_call(void){
 
 	if(hook_cnt>MAX_HOOK){
@@ -32,6 +45,8 @@ void ByzanceCore::ticker_call(void){
 
 	//BYZANCE_ERROR("hook_cnt = %8u, load=%3d\n", hook_cnt, cpu_load);
 	hook_cnt = 0;
+
+	uptime++;
 }
 
 void ByzanceCore::idle_hook(void){

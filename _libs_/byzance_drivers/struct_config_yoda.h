@@ -6,8 +6,8 @@
 struct struct_config_yoda {  
   uint32_t  flashflag;
   uint32_t  autobackup;
-  uint32_t  mqtt_debug;
-  uint32_t  mqtt_debug_level;
+  uint32_t  wd_enabled;
+  uint32_t  wd_time;
   uint32_t  bootloader_report;
   uint32_t  netsource;
   uint32_t  configured;

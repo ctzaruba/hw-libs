@@ -12,7 +12,11 @@
 #include <deque>
 #include "struct_mqtt.h"
 #include "struct_wifi_module.h"
-#include "struct_wifi_module_flags.h"
+#include "struct_wifi_credentials.h"
+
+// there is Countdown implementation
+// TODO: do something with it HW-354
+#include "MQTTmbed.h"
 
 #ifndef WIFI_DEBUGGING_LEVEL
 #define WIFI_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -73,9 +77,33 @@ typedef enum
 	SOCKET_ACK		= (char)'A'
 } socket_t;
 
+// s tímhle se pracuje na vyšší úrovni
 struct wifimsg_struct {
-	socket_t socket;
-	string data;
+	socket_t	socket;
+	string		data;
+	uint32_t	req_id;
+};
+
+
+/*
+ * STRUKTURA PACKETU
+ * BYTE0 - SOCKET
+ * BYTE1 - FUTURE USE
+ * BYTE2 - CRC MSB
+ * BYTE3 - CRC LSB
+ * BYTE4 - SIZE MSB
+ * BYTE5 - SIZE LSB
+ * BYTE6 - MSGCNT MSB
+ * BYTE7 - MSGCNT LSB
+ */
+
+struct wifimsg_struct_ll{
+	socket_t	socket;
+	uint16_t	crc;
+	uint16_t	size;
+	uint16_t	msgcnt;
+	uint32_t	req_id;
+	string		data;
 };
 
 class ESP8266{
@@ -87,7 +115,10 @@ public:
 	 */
 	static int	init(char* full_id, int baud = 921600);
 
-	static int	connect(int timeout = 10000);
+	static int connect_module(int timeout);
+	static int connect_wifi(int timeout);
+
+	static int	connect(struct_wifi_credentials *credentials, int timeout = 10000);
 
 	/*
 	 * Kontrola, jestli je cip spravne zinicializovan a bezi
@@ -104,6 +135,8 @@ public:
 	 * Informace o čipu
 	 */
 	static bool get_module_info(struct_wifi_module *module);
+
+	static const char* get_ip_address();
 
 	/*
 	 * Start/stop komunikačních vláken
@@ -129,17 +162,14 @@ public:
 	static int pending(socket_t socket);
 
 	/*
-	 * Cteci funkce
+	 * Read/Write
 	 */
-	static int read(socket_t socket, string& data);
 	static int read(socket_t socket, char* buffer, int len);
-
-	/*
-	 * Zapisovaci funkce
-	 */
-	static int write(socket_t socket, string data);
 	static int write(socket_t socket, const char* buffer, int len);
 
+	/*
+	 * Stack functions
+	 */
 	static uint32_t get_stack_size_communication(void);
 	static uint32_t get_free_stack_communication(void);
 	static uint32_t get_used_stack_communication(void);
@@ -156,8 +186,15 @@ public:
    
 protected:
 
-	static int write_ll(socket_t socket, char* buffer, uint32_t len, int timeout = 1000);
-	static char command_read(char* buffer, uint32_t len, uint32_t timeout);
+	static int		send_command(const char* command, const char* arg);
+	static uint32_t	read_response(const char* command, char* response, uint32_t timeout = 10);
+	static int		make_request(const char *command, const char* arg, char* response, uint32_t timeout);
+
+	static bool		serialize_packet(wifimsg_struct *data_user, wifimsg_struct_ll *data_ll);
+	static bool		deserialize_packet(wifimsg_struct_ll *data_ll, wifimsg_struct *data_user);
+
+	static int		write_ll(socket_t socket, char* buffer, uint32_t len);
+	static char		command_read(char* buffer, uint32_t len, uint32_t timeout);
 
 	/*
 	 * Thread pointers
@@ -184,25 +221,24 @@ protected:
 	 * Pomoci FULL_ID Yody se hlasi WIFI do OTA a jako hotspot
 	 */
 	static char *_fullid;
-	static bool  _fullid_valid;
+	//static bool  _fullid_valid;
 
 	/*
 	 * Kam se bude připojovat MQTT socket v ESP
 	 */
 	static char *_mqtt_hostname;
-	static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
+	//static bool  _mqtt_hostname_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * MQTT port
 	 */
 	static uint32_t	_mqtt_port;
-	static bool		_mqtt_port_valid; // jestli je to skutecne nastaveno v ESP
+	//static bool		_mqtt_port_valid; // jestli je to skutecne nastaveno v ESP
 
 	/*
 	 * pridelena IP adresa HTTP servereu
 	 */
-	static char *_http_ip;
-	static bool  _http_ip_valid;
+	static char *_ip;
 
 	/*
 	 * HTTP port
@@ -213,7 +249,11 @@ protected:
 	static uint16_t _msg_counter;
 
 	static struct_wifi_module		_module;
-	static struct_wifi_module_flags _module_flags;
+	//static struct_wifi_module_flags _module_flags;
+
+	static struct_wifi_credentials	*_credentials;
+	//static bool _ssid_valid;
+	//static bool _pass_valid;
 
 	/*
 	 * Thread functions
@@ -235,8 +275,14 @@ protected:
 	// ESP skutecne bezi
 	static bool _esp_running;
 
+	// zapnul jsem pripojeni k wifine
+	static bool _wifi_enabled;
+
 	// ESP je pripojeno k wifine
 	static bool _wifi_connected;
+
+	static bool _credentials_changed;
+	static bool _credentials_changed_valid;
 
 	// zapnul jsem MQTT
 	static bool _mqtt_enabled;

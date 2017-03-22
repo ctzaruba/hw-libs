@@ -30,7 +30,7 @@ void YodaG2HttpServer::init(ExtMem* extmem) {
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 1536);
+	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
 }
 
 void YodaG2HttpServer::init_eth(EthernetInterface* eth) {
@@ -161,20 +161,19 @@ void YodaG2HttpServer::thread_http() {
 					Thread::wait(1);
 
 					rc = _http_socket->recv(_buffer, 1023);
-					//_buffer[rc] = 0x00; // terminacni nula na konec
-					wifidata.assign(_buffer);
 
 					if (rc > 0) {
+						wifidata.assign(_buffer, rc);
 						goto html_parse;
 					} else if (rc == 0) {
 						SERVER_ERROR("http: ETH recieved buffer is empty.\n");
 						goto connection_wait;
 					} else if (rc < 0) {
-						SERVER_ERROR("http: client read failed (error=%d).\n", rc);
+						SERVER_ERROR("http: ETH client read failed (error=%d).\n", rc);
 						goto connection_wait;
 					}
 
-					Thread::wait(10);
+					//Thread::wait(10);
 				}
 
 				/*
@@ -184,12 +183,21 @@ void YodaG2HttpServer::thread_http() {
 
 				Thread::wait(1);
 
-				if (_wifi->read(SOCKET_HTTP, wifidata) > 0) {
-					goto html_parse;
-				} else {
-					goto connection_wait;
-				}
+				if(_wifi->readable(SOCKET_HTTP)){
+					SERVER_ERROR("http: WIFI is readable\n");
+					rc = _wifi->read(SOCKET_HTTP, _buffer, 1023);
 
+					if (rc > 0) {
+						wifidata.assign(_buffer, rc);
+						goto html_parse;
+					} else if (rc == 0) {
+						SERVER_ERROR("http: WIFI recieved buffer is empty.\n");
+						goto connection_wait;
+					} else if (rc < 0) {
+						SERVER_ERROR("http: WIFI client read failed (error=%d).\n", rc);
+						goto connection_wait;
+					}
+				}
 			}
 		}
 
@@ -1547,9 +1555,8 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data) 
 	if (YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET) {
 		_http_socket->send((char*) data.data(), data.size());
 	} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
-		_wifi->write(SOCKET_HTTP, data);
+		_wifi->write(SOCKET_HTTP, data.data(), data.size());
 	}
-
 }
 
 uint32_t YodaG2HttpServer::get_stack_size(void) {

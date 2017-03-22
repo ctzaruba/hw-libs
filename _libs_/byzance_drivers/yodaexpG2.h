@@ -11,7 +11,7 @@
 #define WRLS_PWR    Y19
 #define WRLS_TXEN   Y08 
 #define WRLS_DR     Y10
-#define WRLS_AM     NC
-#define WRLS_CD     NC
+#define WRLS_AM     Y12
+#define WRLS_CD     Y18
 
 #endif  /* YODAEXPG2 */

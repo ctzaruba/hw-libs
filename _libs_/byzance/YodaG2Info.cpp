@@ -43,6 +43,20 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	/*****************************************************
 	 *
+	 *     TOPIC CPULOAD
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("cpuload") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting cpuload\n");
+
+		json_object_outcomming["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
+		TOPIC_INFO_INFO("info: cpuload = %u\n", ByzanceCore::cpu_load);
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
 	 *     ALIAS
 	 *
 	 *****************************************************/
@@ -222,6 +236,20 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 	/*****************************************************
 	 *
+	 *     TOPIC UPTIME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("uptime") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting uptime\n");
+
+		json_object_outcomming["uptime"] = picojson::value((double)ByzanceCore::uptime);
+		TOPIC_INFO_INFO("info: uptime = %u\n", (unsigned int)ByzanceCore::uptime);
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
 	 *     TOPIC DEVICE_COUNTER
 	 *
 	 *****************************************************/
@@ -273,41 +301,23 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
-		json_object_outcomming["state"] = picojson::value("running");
-		TOPIC_INFO_INFO("info: state = %s\n", "running");
-
-		return ERROR_CODE_OK;
-
-	/*****************************************************
-	 *
-	 *     TOPIC MQTT_DEBUG
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("mqtt_debug") == 0) {
-
-		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug\n");
-
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-
-		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug);
-		TOPIC_INFO_INFO("info: mqtt_debug = %u\n", config.mqtt_debug);
-
-		return ERROR_CODE_OK;
-
-	/*****************************************************
-	 *
-	 *     TOPIC MQTT_DEBUG_LEVEL
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("mqtt_debug_level") == 0) {
-
-		TOPIC_INFO_TRACE("info: homer is requesting mqtt_debug_level\n");
-
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-		json_object_outcomming["mqtt_debug"] = picojson::value((double)config.mqtt_debug_level);
-		TOPIC_INFO_INFO("info: mqtt_debug_level = %d\n", (int)config.mqtt_debug_level);
+		switch(ByzanceCore::state){
+		case STATE_ERASE:
+			json_object_outcomming["state"] = picojson::value("erase");
+			TOPIC_INFO_INFO("info: state = %s\n", "erase");
+			break;
+		case STATE_RUNNING:
+			json_object_outcomming["state"] = picojson::value("running");
+			TOPIC_INFO_INFO("info: state = %s\n", "running");
+			break;
+		case STATE_UPLOAD:
+			json_object_outcomming["state"] = picojson::value("upload");
+			TOPIC_INFO_INFO("info: state = %s\n", "upload");
+			break;
+		default:
+			json_object_outcomming["state"] = picojson::value("unknown");
+			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
+		}
 
 		return ERROR_CODE_OK;
 
@@ -373,30 +383,27 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		TOPIC_INFO_TRACE("info: homer is requesting wifi\n");
 
 		char buffer[128];
-		uint32_t tmp32 = 0;
+		struct_wifi_module module;
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module, sizeof(struct_wifi_module));
+
+		sprintf(buffer, "%c%d.%d.%d", module.firmware_name, module.firmware_major, module.firmware_minor, module.firmware_patch);
 		json_object_outcomming["firmware"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: wifi: firmware = %s for homer\n", buffer);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["mac"] = picojson::value(buffer);
+		json_object_outcomming["mac"] = picojson::value(module.mac);
 		TOPIC_INFO_INFO("info: wifi: MAC = %s for homer\n", buffer);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["espid"] = picojson::value((double)tmp32);
+		json_object_outcomming["espid"] = picojson::value((double)module.espid);
 		TOPIC_INFO_INFO("info: wifi: espid = %d for homer\n", tmp32);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["flashid"] = picojson::value((double)tmp32);
+		json_object_outcomming["flashid"] = picojson::value((double)module.flashid);
 		TOPIC_INFO_INFO("info: wifi: flashid = %d for homer\n", tmp32);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["flashsize"] = picojson::value((double)tmp32);
+		json_object_outcomming["flashsize"] = picojson::value((double)module.flashsize);
 		TOPIC_INFO_INFO("info: wifi: flashsize = %d for homer\n", tmp32);
 
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_WIFI_SSID, buffer, EXTMEM_SIZEOF_WIFI_SSID);
-		json_object_outcomming["flashspeed"] = picojson::value((double)tmp32);
+		json_object_outcomming["flashspeed"] = picojson::value((double)module.flashspeed);
 		TOPIC_INFO_INFO("info: wifi: flashspeed = %d for homer\n", tmp32);
 
 		return ERROR_CODE_OK;

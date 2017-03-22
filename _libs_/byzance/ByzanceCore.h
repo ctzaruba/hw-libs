@@ -58,11 +58,21 @@ class ByzanceSerializer;
 
 class Sender;
 
+typedef enum {
+  STATE_RUNNING	= 0x00,
+  STATE_ERASE	= 0x01,
+  STATE_UPLOAD	= 0x02,
+  STATE_UNKNOWN	= 0xFF
+} State_t;
+
 class ByzanceCore {
 public:
 
-	static void ticker_call(void);
-	static void idle_hook(void);
+	/*
+	 * Init idle hook and ticker (used for computing CPU LOAD)
+	 */
+	static void hook_attach(void);
+	static void ticker_init(void);
 
 	/*
 	 * Outputs functions
@@ -85,14 +95,6 @@ public:
     static std::vector<ByzanceAnalogInputRegistration>                                                   *_analogInputs;
     static std::vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
 
-    /*
-     * LED SYS
-     */
-  /*  static PwmOut		*_ledSys;
-    static uint8_t		_led_sys_speed;
-    static float		_led_sys_intensity;
-    static bool			_led_sys_direction;
-*/
     static char			*_fullID;
 
     // TODO: docasne public, pak to ale bude asi protected
@@ -103,9 +105,20 @@ public:
      */
     static uint8_t 		cpu_load;
 
-    static Ticker		_ticker;
+    // how long is device running (in seconds)
+    static uint32_t		uptime;
+
+    static State_t		state;
 
 protected:
+
+    // is called by ticker
+	static void ticker_call(void);
+
+	// is called when MCU is in idle -> computes CPU LOAD
+	static void idle_hook(void);
+
+    static Ticker		_ticker;
 
 private:
     ByzanceCore() {};

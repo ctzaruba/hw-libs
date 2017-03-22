@@ -56,10 +56,10 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	_client_subscribed = false;
 
 	_client_connection = CLIENT_CONNECTION_NORMAL;
-	CLIENT_INFO("client: Loading NORMAL connection informations");
+	CLIENT_INFO("client: Loading NORMAL connection informations\n");
 
 	_connection_attempts = 0;
-	CLIENT_DEBUG("client: number of connection attempts = %d", _connection_attempts);
+	CLIENT_DEBUG("client: number of connection attempts = %d\n", _connection_attempts);
   
 	// vlákno zatím vždy využilo max 1416 bytů
 	// dostane přiděleny 2 KiB
@@ -320,8 +320,8 @@ void ByzanceClient::thread_connection() {
 			/*
 			 * TRY TO CONNECT SOCKET
 			 */
-			CLIENT_DEBUG("client: socket connecting to %s:%d\n", _connection.hostname, _connection.port);
-			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(_connection.hostname), _connection.port);
+			CLIENT_DEBUG("client: socket connecting to %s:%d, timeout=%d\n", _connection.hostname, _connection.port, 5000);
+			rc = ByzanceClient::_mqttsocket->connect(const_cast<char*>(_connection.hostname), _connection.port, 5000);
 			if(rc){
 				CLIENT_WARNING("client: socket connect failed (error=%d)\n", rc);
 				destroy_socket();

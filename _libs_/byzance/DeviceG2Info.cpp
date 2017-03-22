@@ -44,6 +44,20 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 	/*****************************************************
 	 *
+	 *     TOPIC CPULOAD
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("cpuload") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting cpuload\n");
+
+		json_object_outcomming["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
+		TOPIC_INFO_INFO("info: cpuload = %u\n", ByzanceCore::cpu_load);
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
 	 *     TOPIC VERSION
 	 *
 	 *****************************************************/
@@ -210,6 +224,20 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 	/*****************************************************
 	 *
+	 *     TOPIC UPTIME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("uptime") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting uptime\n");
+
+		json_object_outcomming["uptime"] = picojson::value((double)ByzanceCore::uptime);
+		TOPIC_INFO_INFO("info: uptime = %u\n", (unsigned int)ByzanceCore::uptime);
+
+		return ERROR_CODE_OK;
+
+	/*****************************************************
+	 *
 	 *     TOPIC STATE
 	 *
 	 *****************************************************/
@@ -217,10 +245,23 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
-		json_object_outcomming["state"] = picojson::value("running");
-		TOPIC_INFO_INFO("info: state = %s\n", "running");
-
-		return ERROR_CODE_OK;
+		switch(ByzanceCore::state){
+		case STATE_ERASE:
+			json_object_outcomming["state"] = picojson::value("erase");
+			TOPIC_INFO_INFO("info: state = %s\n", "erase");
+			break;
+		case STATE_RUNNING:
+			json_object_outcomming["state"] = picojson::value("running");
+			TOPIC_INFO_INFO("info: state = %s\n", "running");
+			break;
+		case STATE_UPLOAD:
+			json_object_outcomming["state"] = picojson::value("upload");
+			TOPIC_INFO_INFO("info: state = %s\n", "upload");
+			break;
+		default:
+			json_object_outcomming["state"] = picojson::value("unknown");
+			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
+		}
 
 	/*****************************************************
 	 *

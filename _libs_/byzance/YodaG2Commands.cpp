@@ -107,6 +107,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			binary_crc_calculated = 0;
 			binary_size_written = 0;	 // Jo srat na init promenycch se nevyplaci..
 
+			ByzanceCore::state = STATE_ERASE;
+
 			/*
 			 * ERASE EXTMEM
 			 */
@@ -123,6 +125,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			}
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: erased = %d bytes\n", subsector_counter*_extmem->get_subsector_size());
+
+			ByzanceCore::state = STATE_UPLOAD;
+
 			return ERROR_CODE_OK;
 
 
@@ -142,6 +147,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 				return ERROR_CODE_EXTMEM_WRITE_ERROR;
 			}
+
+			ByzanceCore::state = STATE_RUNNING;
 
 			return ERROR_CODE_OK;
 
@@ -766,6 +773,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 }
 
+/*
+ * TODO: na tohle je uz vyrobena jina funce v support_functions, zahodit
+ */
 uint8_t YodaG2Commands::parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch){
 	TOPIC_COMMANDS_TRACE("Input value: %s\n", version->c_str());
 
