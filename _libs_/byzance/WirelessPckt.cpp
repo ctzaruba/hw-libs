@@ -64,11 +64,11 @@ void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_l
  * @return - positive number: number of successfully written bytes
  *         - negative number: error code
  */
-int WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength, bool check_writeable){
+int WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength,  WritableTypeEnumTypeDef check_writeable){
 
 	if(check_writeable){
 		// interface is not writeable
-		if(!writeable()){
+		if(!writeable(check_writeable)){
 			return -1;
 		}
 	}
@@ -205,7 +205,7 @@ uint32_t WirelessPckt::get_nrf_rx_address(void){
  * 			- false=busy
  *
  */
-bool WirelessPckt::writeable(){
+bool WirelessPckt::writeable(WritableTypeEnumTypeDef type){
 
 	if(_writeable_timer->read_ms()>=WRITEABLE_TIMEOUT_WIRELESS){
 		return 1;

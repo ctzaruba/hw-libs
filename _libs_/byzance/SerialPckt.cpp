@@ -2,6 +2,7 @@
 
 #include "SerialPckt.h"
 
+
 DigitalOut ser_testpin(X00);
 
 /**
@@ -21,8 +22,10 @@ SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir)
 	_serial->attach(callback(this, &SerialPckt::isr));
 	// _serial->attach(&isr);
 
+
+	// Yoda - volat ticker @ 1kHz: cpu load 5%, @ 10kHz cpu load 8%
 	_writeable_ticker = new Ticker();
-	_writeable_ticker->attach(callback(this, &SerialPckt::ticker_handler), float(TICKER_PERIOD_MS/1000.0));
+	_writeable_ticker->attach(callback(this, &SerialPckt::ticker_handler), float(TICKER_PERIOD_MS/10000.0));
 
 	_writeable_cnt = 0;
 
@@ -55,12 +58,17 @@ void SerialPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc
  *         - negative number: error code
  *
  */
-int SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength, bool check_writeable) {
+int SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength, WritableTypeEnumTypeDef check_writeable) {
 
 	if(check_writeable){
-		// interface is not writeable
-		if(!writeable()){
-			return -1;
+		uint16_t i = 0;
+		while(writeable(check_writeable) == false){
+			wait_us(10);
+			i++;
+
+			if(i > 50){
+				return -1;
+			}
 		}
 	}
 
@@ -132,13 +140,14 @@ void SerialPckt::ticker_handler(){
 	ser_testpin = 1;
 
 	// shift left by 1 position
-	_writeable_history<<=1;
+	_writeable_history <<= 1;
 
 	if(_writeable_cnt){
-
 		// set last bit
-		_writeable_history|=0b00000001;
+		_writeable_history |= 0b00000001;
 	}
+	_writeable_cnt = 0;
+
 	/*
 	uint32_t i = 0;
 	for(i=0; i<100; i++);
@@ -154,17 +163,24 @@ void SerialPckt::ticker_handler(){
  * 			- false=busy
  *
  */
-bool SerialPckt::writeable(){
-
-	// one of last WRITEABLE_TIMEOUT_BUS bits is set -> bus was used
-	if(_writeable_history&WRITEABLE_TIMEOUT_BUS){
-		return 0;
+bool SerialPckt::writeable(WritableTypeEnumTypeDef type){
+	switch(type){
+		case WRITABLE_TYPE_DEF:
+			// one of last WRITEABLE_TIMEOUT_BUS bits is set -> bus was used
+			if(_writeable_history & WRITEABLE_TIMEOUT_BUS){
+				return false;
+			}
+			return true;
+		case WRITABLE_TYPE_NOW:
+			// check actuall situation
+			if(_writeable_cnt != 0){
+				return false;
+			}
+			return true;
+		default:
+			return true;
 	}
-
-	return 1;
-
 }
-
 
 #endif
 

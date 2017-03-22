@@ -225,7 +225,7 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 				PROT_BASE_INFO("[BASE][%s] Sending data (A).\n", print_itf());	// poslat
 				__NOP();
 			}else {
-				// fixme rady byla jednoducha konstrukc ebez dalsiho cekani - vlivem castych rozbitych packetu na sbernici jsem toto pripsal.
+				// fixme rady byla jednoducha konstrukce bez dalsiho cekani - vlivem castych rozbitych packetu na sbernici jsem toto pripsal.
 				uint8_t z = 0;
 				while((_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false) && (z < (waiting + 1))){
 					Thread::wait(1);
@@ -243,13 +243,18 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 			}
 		}
 		// Pockam nahodny cas.
-		Thread::wait(rand() % 20);
+		Thread::wait((rand() % 7) * 3);
 
 		// Znovu kouknu, jestli je HW volny.
 		if (_driver->get_timeout()->expired_last_received_time(waiting) == false){
 			if(_driver->get_timeout()->expired_my_last_received_data_time(waiting) == false){
+
+				if(_driver->writeable(WRITABLE_TYPE_DEF) == false){
+					PROT_BASE_INFO("[BASE][%s] return (F).\n", print_itf());	// poslat
+					return PROT_BASE_SEND_FREE_TIME_SLOT_THIRD;
+				}
+
 				PROT_BASE_INFO("[BASE][%s] Sending data (D).\n", print_itf());	// poslat
-				__NOP();
 			}else {
 				PROT_BASE_DEBUG("[BASE][%s] return (E)\n", print_itf());	// Neposlu nic.
 				_base_mutex.unlock();
@@ -273,10 +278,10 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 		_transaction_struct->tx_data.last_valid_pckt_num = -1;
 
 		_transaction_struct->tx_data.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
-		_transaction_struct->tx_data.tid = tx_id;							//FIXME  rand() % 4096;					// Na ID transakce mam 12b.
+		_transaction_struct->tx_data.tid = tx_id;							// Na ID transakce mam 12b.
 		_transaction_struct->wait_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
-		_driver->get_timeout()->save_my_last_received_ack_time();		// Zacnu odted merit cas.
-		_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani.
+		_driver->get_timeout()->save_my_last_received_ack_time();			// Zacnu odted merit cas.
+		_transaction_struct->state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani - odstartuju vysilani.
 		_base_mutex.unlock();
 		PROT_BASE_INFO("[BASE][%s] >>> BUSY Tx 1\n", print_itf());
 		return _transaction_struct->tx_data.tid;							// Vracim id transakce (vzdy kladne cislo).
@@ -664,7 +669,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 						create_ack_pckt(&loc_tx_pckt, _transaction_struct->rx_data_work->src_short_id, _my_id->my_short_id, (uint32_t)iPom, 0, _transaction_struct->rx_data_work->tid);
 
 						//send_ack = true;
-						if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) < 0){
+						if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL, WRITABLE_TYPE_NONE) < 0){
 							PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed A\n", print_itf());
 						}
 					}
@@ -728,7 +733,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 
 
 				if(send_ack){
-					if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) < 0){
+					if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL, WRITABLE_TYPE_NONE) < 0){
 						PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed B\n", print_itf());
 					}
 					send_ack = false;	// Flag pro odeslani packetu.
@@ -742,7 +747,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 
 			// Vyhodnoce flagu pro odeslani packetu.
 			if(send_ack){
-				if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) < 0){
+				if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL, WRITABLE_TYPE_NONE) < 0){
 					PROT_BASE_WARNING("[BASE][%s][RX][ERR] vyrovnavaci ACK send_pckt() failed C\n", print_itf());
 				}
 				send_ack = false;
@@ -835,8 +840,9 @@ inline void ProtocolBase::base_state_machine_tx(void){
 
 		// Vytvorim dalsi pckt a poslu ho.
 		create_data_pckt(&loc_tx_pckt, _transaction_struct->tx_data.dest_short_id, _my_id->my_short_id, &_transaction_struct->tx_data.data[(_transaction_struct->tx_data.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_struct->tx_data.data_len, _transaction_struct->tx_data.last_valid_pckt_num + 1, false, _transaction_struct->tx_data.need_ack, 0, _transaction_struct->tx_data.tid);
-		if(_driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL) < 0){
-			PROT_BASE_WARNING("[BASE][%s]TX][ERR] send_pckt() failed C\n", print_itf());
+		int pom = _driver->send_pckt(loc_tx_pckt.all, PCKT_SIZE_ALL, WRITABLE_TYPE_NOW);
+		if(pom < 0){
+			PROT_BASE_WARNING("[BASE][%s][TX][ERR] send_pckt() failed C (%d)\n", print_itf(), pom);
 		}
 
 		if(_transaction_struct->tx_data.need_ack){

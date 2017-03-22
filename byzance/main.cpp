@@ -24,7 +24,7 @@ ProtocolDriverBase			* _driver_rs485;
 ProtocolBase				* _base_rs485;
 DeviceStateStructTypeDef	* _my_id;
 
-
+uint32_t k = 0;
 
 #define MEMORY_STATISTICS 			0
 
@@ -78,6 +78,13 @@ void ButtonFunCall(void){
 
 
 
+void vyzvedavac(PureRxDataStructTypeDef * data){
+	data->picked_up = PICKED_UP_STATES_DATA_PICKED;
+	pc.printf("[%d] TID=%d\n", k, data->tid);
+	k++;
+}
+
+
 int main(int argc, char* argv[]){
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
@@ -119,9 +126,11 @@ int main(int argc, char* argv[]){
 	_my_id = new DeviceStateStructTypeDef();					// Vytvorim my_id strkturu zarizeni
 	_my_id->my_short_id = 0xAA;									// Definice meho vlastniho Short ID
 
-
 	_driver_rs485->attach_working_pckt_buff(_base_rs485->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	_base_rs485->attach_my_short_id(_my_id);					// Prihodim odkaz na my_id strkturu.
+
+	_base_rs485->attach_base_callback_rx_finished(&vyzvedavac);
+
 
 	Thread::wait(500);
 
@@ -129,7 +138,7 @@ int main(int argc, char* argv[]){
 
 	while(true) {
     	// Cekej na jakoliv signal.
-    	osEvent evt = Thread::signal_wait(0, 5);
+    	osEvent evt = Thread::signal_wait(0,1);
 
         // TODO nezapomenout volat state machine
         _base_rs485->state_machine();	// TODO nezapomenout volat state machine
@@ -142,43 +151,5 @@ int main(int argc, char* argv[]){
         }
     }
 }
-
-
-
-
-#ifdef ukazka_io
-/*
- * Zaregistruju si analogové vstupy.
- * (to, co mi přijde z Blocka DO desky)
- * Budou vidět v Blocku.
- */
-ANALOG_INPUT(blink_led, {
-	pc.printf((const char*)"Analog.\n");
-	LedModule::set(LED_ID_GREEN, (uint32_t) value);
-	LedModule::set(LED_ID_RED, (uint32_t) value);
-})
-
-
-/*
- * Zaregist ruju si analogové vstupy.
- * (to, co mi přijde z Blocka DO desky)
- * Budou vidět v Blocku.
- */
-DIGITAL_INPUT(blink_led2, {
-	pc.printf((const char*)"Digital.\n");
-	LedModule::set(LED_ID_GREEN, (uint32_t) value);
-	LedModule::set(LED_ID_RED, (uint32_t) value);
-})
-
-/*
- * Zaregistruju si analogové vstupy.
- * (to, co mi přijde z Blocka DO desky)
- * Budou vidět v Blocku.
- */
-MESSAGE_INPUT(blink_led3, {
-	pc.printf((const char*)"Message.\n");
-
-})
-#endif
 
 

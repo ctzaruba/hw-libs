@@ -91,12 +91,12 @@ public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
 
-	int							send_pckt(uint8_t * pcData, uint16_t uiLength, bool check_writeable = true);
+	int							send_pckt(uint8_t * pcData, uint16_t uiLength, WritableTypeEnumTypeDef check_writeable = WRITABLE_TYPE_DEF);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 	bool						is_ready(void);
 
-	bool 						writeable();
+	bool 						writeable(WritableTypeEnumTypeDef type);
 
 protected:
 	ProtocolBasePckt 			* _pckt_working;

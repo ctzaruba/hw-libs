@@ -80,7 +80,7 @@ public:
 	NRF905 						*_nrf905;
 	WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd);
 	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
-	int							send_pckt(uint8_t * pcData, uint16_t uiLength, bool check_writeable = true);
+	int							send_pckt(uint8_t * pcData, uint16_t uiLength,  WritableTypeEnumTypeDef check_writeable = WRITABLE_TYPE_DEF);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 	bool						is_ready(void);
@@ -92,7 +92,7 @@ public:
 	uint32_t					get_nrf_tx_address(void);
 	uint32_t 					get_nrf_rx_address(void);
 
-	bool 						writeable();
+	bool 						writeable(WritableTypeEnumTypeDef type);
 
 protected:
 	ProtocolBasePckt 			* _pckt_working;

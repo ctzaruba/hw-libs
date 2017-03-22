@@ -94,6 +94,7 @@
 #define PROT_BASE_SEND_NOT_READY				((int16_t) -3)	// Base odmita data prevzit, ptz je zaneprazdnena odesilanim neceho jineho - data nebyla prevzata.
 #define PROT_BASE_SEND_FREE_TIME_SLOT_FIRTS		((int16_t) -4)	// Base by chtela odeslat, ale nepovedlo se ji na sbernici najit volne casove okno - data nebyla prevzata..
 #define PROT_BASE_SEND_FREE_TIME_SLOT_SECOND	((int16_t) -5)	// Druha faze overovani volnosti sbernice selhala - data nebyla prevzata.
+#define PROT_BASE_SEND_FREE_TIME_SLOT_THIRD		((int16_t) -6)	// Treti faze overovani volnosti sbernice selhala - data nebyla prevzata.
 
 
 
