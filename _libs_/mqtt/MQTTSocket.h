@@ -17,7 +17,6 @@
 #if !defined(MQTTETHSOCKET_H)
 #define MQTTETHSOCKET_H
 
-#include "MQTTmbed.h"
 #include "TCPSocket.h"
 #include "EthernetInterface.h"
 #include "Byzance_YODAG2.h"

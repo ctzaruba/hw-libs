@@ -15,7 +15,7 @@
 
 // there is Countdown implementation
 // TODO: do something with it HW-354
-#include "MQTTmbed.h"
+#include "Countdown.h"
 
 #ifndef WIFI_DEBUGGING_LEVEL
 #define WIFI_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

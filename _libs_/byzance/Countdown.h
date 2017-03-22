@@ -55,14 +55,31 @@
 	#define COUNTDOWN_TRACE(...);		{}
 #endif
 
-class ByzanceCountdown {
-                           
+#ifndef COUNTDOWN_H
+#define COUNTDOWN_H
 
-protected:        
+#include "mbed.h"
 
+class Countdown {
 
-private:
-   
+  public:
+      
+      Countdown(void);
+      Countdown(int ms);    
+      
+      bool  expired();
+      
+      void  countdown_ms(unsigned long ms);
+      
+      void  countdown(int seconds);
+      
+      int   left_ms();
+      
+  private:
+      Timer t;
+      long interval_end_ms = 0;
 };
 
-#endif /* BYZANCE_COUNTDOWN_H */
+#endif /* COUNTDOWN_H */
+
+#endif /* COUNTDOWN_H */

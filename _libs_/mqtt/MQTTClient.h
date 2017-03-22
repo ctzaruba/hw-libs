@@ -25,6 +25,7 @@
 //#include "MQTTLogging.h"
 #include "ByzanceMacros.h"
 #include "byzance_debug.h"
+#include "Countdown.h"
 
 #ifndef PAHO_DEBUGGING_LEVEL
 #define PAHO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

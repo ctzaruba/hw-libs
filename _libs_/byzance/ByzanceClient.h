@@ -22,6 +22,7 @@
 #include "struct_mqtt.h"
 
 #include "ByzanceClientRoutines.h"
+#include "Countdown.h"
 
 #ifndef CLIENT_DEBUGGING_LEVEL
 #define CLIENT_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
