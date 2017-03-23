@@ -416,7 +416,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 
 	// Smazani packetoveho bufferu po delsi dobe necinnosti. Vymaze zbytky po kouscich dat, ktere netvori uceleny pckt.
 	if (_driver->get_timeout()->expired_last_clean_time(TIMEOUT_RX_CLEAR_BUFF)){
-		//_driver->get_timeout()->save_last_clean_time();	// Update casu, abych nemazal cyklicky v kazdem beu teto fce.
+		_driver->get_timeout()->save_last_clean_time();	// Update casu, abych nemazal cyklicky v kazdem beu teto fce.
 
 		_transaction_struct->pckt_buff_working->clear();	// Smaze pouze pcktovy buffer (cele pckty).
 		__disable_irq();
