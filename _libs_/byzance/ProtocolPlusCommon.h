@@ -10,6 +10,7 @@
 
 
 #include "devlist_structs.h"
+#include "ProtocolPckt.h"
 
 
 
@@ -55,72 +56,9 @@ typedef union ServiceTransactionStruct{
 } ServiceTransactionStructTypeDef;
 
 
-// #########################################################################
-// ###
-// ### PRENOS USER
-// ###
-// #########################################################################
-// Hlavni union pro user data
-typedef union UserTransactionStruct{
-	struct{
-		PlusHeadStructTypeDef			head;	// Musi byt prvni kvuli CRC na 1. bytu
-		uint8_t 						data[BASE_TRANSACTION_MAX_DATA_LEN - sizeof(PlusHeadStructTypeDef)];
-	} item;
-    uint8_t  							all[BASE_TRANSACTION_MAX_DATA_LEN];
-} UserTransactionStructTypeDef;
 
-
-
-
-
-char * print_itf(const ItfEnum_TypeDef itf){
-	static char pole[20];
-
-	switch(itf){
-		case ITF_NRF:
-			sprintf(pole, "NRF");
-			break;
-		case ITF_RS485:
-			sprintf(pole, "485");
-			break;
-		case ITF_ERROR:
-			sprintf(pole, "ITF_ERROR");
-			break;
-		case ITF_UNKNOWN:
-			sprintf(pole, "ITF_UNKNOWN");
-			break;
-		default:
-			sprintf(pole, "ERR: ITF default");
-
-	}
-	return pole;
-}
-
-char * print_data_type(const PLUS_DATA_TYPE type){
-	static char pole[35];
-
-	switch(type){
-		case PLUS_TYPE_USER:
-			sprintf(pole, "TYPE_USER\n");
-			break;
-		case PLUS_TYPE_ENUM:
-			sprintf(pole,"TYPE_ENUM\n");
-			break;
-		case PLUS_TYPE_BIN:
-			sprintf(pole, "TYPE_BIN\n");
-			break;
-		case PLUS_TYPE_BEACON:
-			sprintf(pole, "TYPE_BEACON\n");
-			break;
-		case PLUS_TYPE_PING:
-			sprintf(pole, "TYPE_PING\n");
-			break;
-		default:
-			sprintf(pole, "ERR: invalid data typ (%d)\n");
-	}
-	return pole;
-}
-
+char * print_itf(const ItfEnum_TypeDef itf);
+char * print_data_type(const PLUS_DATA_TYPE type);
 
 
 #endif /* BYZANCE_PROTOCOLPLUSCOMMON_H_ */

@@ -11,7 +11,7 @@
 #include "SerialPckt.h"
 #include "ProtocolDriverBase.h"
 #include "ProtocolBase.h"
-
+#include "ProtocolPlus.h"
 
 #include "Watchdog.h"
 
@@ -27,8 +27,14 @@ DigitalOut 		*sys_led;	//(LED_ID_SYS);
 ProtocolDriverBase			* _driver_rs485;
 ProtocolBase				* _base_rs485;
 DeviceStateStructTypeDef	* _my_id;
-Watchdog * _wd;
-uint8_t	pole[500];
+
+ProtocolPlus				* _plus_rs485;
+
+Thread						*_thread_protocol;
+
+
+//Watchdog * _wd;
+uint8_t	pole[250];
 
 
 
@@ -100,6 +106,39 @@ void ButtonFunCall(void){
 
 
 
+void protocol_thread_run(void){
+	pc.printf("Spoustim protocol thread..\n");
+	while(true){
+		uint32_t pom = _plus_rs485->lock((uint32_t) osWaitForever);
+		if(pom != 0){
+			pc.printf("Thread lock err=%d\n\n", pom);
+			continue;
+		}
+		_plus_rs485->state_machine();
+		_plus_rs485->unlock();
+
+		Thread::wait(1);
+	}
+}
+
+
+
+
+
+
+void user_rx_finished(const uint8_t * data, const uint16_t delka , const int16_t short_id){
+	pc.printf("USER Rx finished: %d, 0x%02X\n", delka, short_id);
+}
+void user_tx_finished(const uint8_t * data, const uint16_t delka , const int16_t short_id){
+	pc.printf("USER Tx finished: %d, 0x%02X\n", delka, short_id);
+}
+void user_tx_failed(const uint8_t * data, const uint16_t delka , const int16_t short_id){
+	pc.printf("USER Tx failed: %d, 0x%02X\n", delka, short_id);
+}
+
+
+
+
 
 int main(int argc, char* argv[]){
 	BYZANCE_UNUSED_ARG(argv);	BYZANCE_UNUSED_ARG(argc);
@@ -107,15 +146,14 @@ int main(int argc, char* argv[]){
 
 	user_init();
 
-
-	sys_led = new DigitalOut(LED_SYS, 0);
+	/*sys_led = new DigitalOut(LED_SYS, 0);
 	_wd = new Watchdog();
 
 	_wd->configure((float)10);
-	_wd->service();
+	_wd->service();*/
 
-    /*Byzance::init();
-    Byzance::connect();*/
+    Byzance::init();
+    Byzance::connect();
 
     button.rise(&ButtonFunCall);
 
@@ -134,49 +172,74 @@ int main(int argc, char* argv[]){
 
 	_driver_rs485->attach_working_pckt_buff(_base_rs485->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	_base_rs485->attach_my_short_id(_my_id);					// Prihodim odkaz na my_id strkturu.
-
 	 pc.printf(":_base_rs485 inited.\n", reset);
+
+
+
+	// ############################################################
+	// ## Testovani PLUS vrstvy
+	// ############################################################
+	_plus_rs485 = new ProtocolPlus(_base_rs485);
 
 	Thread::wait(500);
 
 
-
+	_thread_protocol = new Thread(osPriorityNormal, 4096);
+	_thread_protocol->start(&protocol_thread_run);
 
 
     // ############################################################
     // ## Testovani low vrstvy protokolu - vysilani
-    // ############################################################
-    CreateDummyData(pole, 128);				// Vygenerovani dat.
-   // _driver_rs485->send_pckt(pole, 140);	// Test driveru seriovky.
+    // ########################## ##################################
+    CreateDummyData(pole, 250);				// Vygenerovani dat.
+    //_driver_rs485->send_pckt(pole, 120);	// Test driveru seriovky.
+    //_base_rs485->send_data(pole, 120, 0xAA, false, true, 0);
+   // _plus_rs485->send_user(pole, 128, 0xAA);
+
+	// ############################################################
+	// ## Testovani PLUS vrstvy
+	// ############################################################
+	 _plus_rs485 = new ProtocolPlus(_base_rs485);
+	 _plus_rs485->attach_public_plus_user_callback_rx_finished(&user_rx_finished);
+	 _plus_rs485->attach_public_plus_user_callback_tx_finished(&user_tx_finished);
+	 _plus_rs485->attach_public_plus_user_callback_tx_failed(&user_tx_failed);
+
 
 
     uint32_t i = 0, k = 0;
 	while(true){
     	// Cekej na jakoliv signal.
-    	osEvent evt = Thread::signal_wait(0, 1);
+    	static osEvent evt = Thread::signal_wait(0, 1);
 
         if (evt.value.signals & SGN_MAIN_BTN)  {
         	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
         	 ButtonExecute();
         }
 
-        if((i % 50) == 0){
-        	//_base_rs485->send_data(pole, 120,0xAA, false, true, tid);	// Test low lvl vrstvy protokolu
-        	if(k < 50){
-        		int16_t ret = _base_rs485->send_data(pole, 128, 0xAA, false, true, k );
-        		 if(ret < 0){	// Test low lvl vrstvy protokolu
-        			 pc.printf("TID ERR=%d, %d\n", k, ret);
-        		 }
-        	 }
-        	 k++;
-        	 sys_led->write(sys_led->read() == 0 ? 1 : 0);
+
+
+        if((i % 200) == 0){
+			if(k < 1){
+				//int16_t ret = _base_rs485->send_data(pole, 128, 0xAA, false, true, k );
+
+				uint32_t pom = _plus_rs485->lock((uint32_t) osWaitForever);
+				if(pom != 0){
+					pc.printf("Send lock err=%d\n\n", pom);
+					continue;
+				}
+
+				int16_t ret = _plus_rs485->send_user(pole, 26*4, 0xAA);
+				_plus_rs485->unlock();
+
+				if(ret < 0){	// Test low lvl vrstvy protokolu
+					pc.printf("TID ERR=%d, %d\n", k, ret);
+				}else{
+					k++;
+				}
+			}
+			//sys_led->write(sys_led->read() == 0 ? 1 : 0);
         }
         i++;
-
-       _wd->service();
-
-		// TODO nezapomenout volat state machine
-        _base_rs485->state_machine();
     };
 }
 

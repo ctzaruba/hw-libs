@@ -8,7 +8,7 @@
 #ifndef BYZANCE_SENDER_H_
 #define BYZANCE_SENDER_H_
 
-
+//#define NEKOMPILUJ_SENDER
 #ifdef NEKOMPILUJ_SENDER
 
 #include "ProtocolBase.h"
@@ -381,7 +381,7 @@ struct {
 
 class SerialProtocol;
 class WirelessProtocol;
-template <class W> class ProtocolPlus;
+class ProtocolPlus;
 class MqttBuffer;
 class MessageIdBuffer;
 class IntMem;
@@ -480,8 +480,8 @@ class Sender{
 		SerialProtocol								* _base_rs485;
 		WirelessProtocol							* _base_nrf;
 
-		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
-		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
+		ProtocolPlus 								* _plus_rs485;
+		ProtocolPlus 								* _plus_nrf;
 
 		DigitalIn									* _bus_de;
 		DevList										* _p_dev_list;
@@ -499,12 +499,12 @@ class Sender{
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 		SerialProtocol								* _base_rs485;
-		ProtocolPlus<SerialProtocol> 				* _plus_rs485;
+		ProtocolPlus				 				* _plus_rs485;
 		DigitalIn									*_bus_de;
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		WirelessProtocol							* _base_nrf;
-		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
+		ProtocolPlus				 				* _plus_nrf;
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
