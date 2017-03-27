@@ -96,7 +96,7 @@ protected:
 	ProtocolPlusCore										* _core = NULL;
 	ProtocolPlusUser										* _user = NULL;
 
-	ItfEnum_TypeDef											* _my_itf;
+	ItfEnum_TypeDef											* _my_itf = NULL;
     Watchdog                                				* _wd = NULL;
     Mutex													* _mutex = NULL;
 

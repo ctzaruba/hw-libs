@@ -216,10 +216,8 @@ int main(int argc, char* argv[]){
         	 ButtonExecute();
         }
 
-
-
-        if((i % 200) == 0){
-			if(k < 1){
+        if((i % 25) == 0){
+			if(k < 3){
 				//int16_t ret = _base_rs485->send_data(pole, 128, 0xAA, false, true, k );
 
 				uint32_t pom = _plus_rs485->lock((uint32_t) osWaitForever);
@@ -232,7 +230,7 @@ int main(int argc, char* argv[]){
 				_plus_rs485->unlock();
 
 				if(ret < 0){	// Test low lvl vrstvy protokolu
-					pc.printf("TID ERR=%d, %d\n", k, ret);
+					//pc.printf("TID ERR=%d, %d\n", k, ret);
 				}else{
 					k++;
 				}

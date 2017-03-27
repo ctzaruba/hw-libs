@@ -92,7 +92,7 @@
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
 				_user->plus_user_callback_tx_finished(tx_data);
-				_core->_plus_core.state = PLUS_STATE_READY;
+				//_core->_plus_core.state = PLUS_STATE_READY;
 				PROT_PLUS_USER_TRACE("[PLUS][%s][+] >>> READY 10\n", print_itf(*_my_itf));
 				break;
 			case PLUS_TYPE_ENUM:
@@ -121,7 +121,7 @@
 		PROT_PLUS_TRACE("[PLUS][%s][+] plus_callback_RX_finished:\n", print_itf(*_my_itf));
 		PROT_PLUS_DEBUG("[PLUS][%s][+] PureRxData: :len=%dB, src_id=0x%03X, TID=%03d, picked=%d, time=%d\n", print_itf(*_my_itf), rx_data->data_buff_filled, rx_data->src_short_id, rx_data->tid, rx_data->picked_up, rx_data->time);
 
-		_core->_plus_core.state = PLUS_STATE_BUSY_RX;	// Reknu si, ze prijimam.
+		//_core->_plus_core.state = PLUS_STATE_BUSY_RX;	// Reknu si, ze prijimam.
 		PROT_PLUS_TRACE("[PLUS][%s][+] >>> RX 7\n", print_itf(*_my_itf));
 
 		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)rx_data->data;
@@ -131,7 +131,7 @@
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
 				_user->plus_user_callback_rx_finished(rx_data);
-				_core->_plus_core.state = PLUS_STATE_READY;
+				//_core->_plus_core.state = PLUS_STATE_READY;
 				PROT_PLUS_USER_TRACE("[PLUS][%s][+] >>> READY 11\n", print_itf(*_my_itf));
 				break;
 			case PLUS_TYPE_ENUM:
@@ -149,7 +149,7 @@
 				//plus_ping_callback_rx_finished((ServiceTransactionStructTypeDef *)loc->all);
 				break;
 			default:
-				_core->_plus_core.state = PLUS_STATE_READY;
+				//_core->_plus_core.state = PLUS_STATE_READY;
 				PROT_PLUS_TRACE("[PLUS][%s][+] >>> READY 8\n", print_itf(*_my_itf));
 				PROT_PLUS_ERROR("[PLUS][%s][+] ERROR - neplatny data typ C (%d)\n", print_itf(*_my_itf), loc->item.bType);
 		}
@@ -187,7 +187,7 @@
 				break;
 			default:
 				PROT_PLUS_ERROR("[PLUS][%s][+] ERROR - neplatny data typ D (%d)\n", print_itf(*_my_itf), loc->item.bType);
-				_core->_plus_core.state = PLUS_STATE_READY;
+				//_core->_plus_core.state = PLUS_STATE_READY;
 				PROT_PLUS_TRACE("[PLUS][%s][+] >>> READY 9\n", print_itf(*_my_itf));
 		}
 	}
@@ -196,7 +196,7 @@
 	// Fce je volana z PLUS CORE vrtvy.
 	void ProtocolPlus::plus_callback_overflow(void){
 		// Toto by se nemelo nikdy stat, ptz kazdy RxFinished callback data hnedka vyzvedne, zpracuje a vymaze flag.
-		PROT_PLUS_TRACE("[PLUS][%s][+] plus_callback_overflow: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n");
+		PROT_PLUS_TRACE("[PLUS][%s][+] plus_callback_overflow: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n", print_itf(*_my_itf));
 		/*if(_sender_callback_overflow){
 			_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu (BASE/PLUS).
 		}*/

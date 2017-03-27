@@ -145,11 +145,11 @@ public:
 
 
 protected:
-	ProtocolBase 											* _base;
-	ProtocolPlusCore 										* _core;
-	ItfEnum_TypeDef											* _my_itf;
+	ProtocolBase 											* _base = NULL;;
+	ProtocolPlusCore 										* _core = NULL;;
+	ItfEnum_TypeDef											* _my_itf = NULL;;
 
-	uint8_t													_tx_failed_cntr;
+//	uint8_t													_tx_failed_cntr;
 
 
     Callback<void(const uint8_t *, const  uint16_t, const int16_t)> 			_plus_user_callback_rx_finished;

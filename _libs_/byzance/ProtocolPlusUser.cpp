@@ -47,10 +47,10 @@ int16_t ProtocolPlusUser::send_user(uint8_t * data, uint32_t data_len, int16_t d
 	_core->_plus_core.transaction_user.item.head.item.bCRC = 0;	// todo doplnit crc
 
 	// Pro nove odesilani si smazu pocitadlo chyb.
-	_tx_failed_cntr = 0;
+	//_tx_failed_cntr = 0;
 
 	// Predam pointer na CISTA + PLUS HLAVICKU ke zpracovani.
-	return _core->plus_scheduler_add(_core->_plus_core.transaction_user.all, data_len + sizeof(PlusHeadStructTypeDef), PLUS_TYPE_USER, dest_short_id, true, true);
+	return _core->plus_scheduler_add(_core->_plus_core.transaction_user.all, data_len + sizeof(PlusHeadStructTypeDef), PLUS_TYPE_USER, dest_short_id, 3, true, true);
 }
 
 

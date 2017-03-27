@@ -16,7 +16,7 @@
     	print_itf(*_my_itf);
 
 		_plus_core.timer.start();
-		_plus_core.state = PLUS_STATE_READY;
+		//_plus_core.state = PLUS_STATE_READY;
 
 		_plus_core.config_pointer = NULL;
 		//plus_all.base_to_plus_flag = false;
@@ -59,11 +59,44 @@
 		// Mam co odesilat? Az uz predane z vyssi vrstvy nebo pozadavek z PLUSka (binarka, enumerace).
 		// Zaporne cislo znaci, ze neni co odesilat a mohu tuto vetev preskocit.
 
-		// s kazdym behem masiny si vyberu ze vsech aktualnich transakci tu nejprioritnejsi
-		if((plus_scheduler_run() >= 0)){// && (plus_all.state ==  PLUS_STATE_READY)){
+		// S kazdym behem masiny si vyberu ze vsech aktualnich transakci tu nejprioritnejsi
+		if(plus_scheduler_run() >= 0){
 			PROT_PLUS_CORE_DEBUG("\n[PLUS][%s][C] ---------------- plus_core_state_machine ----------------\n", print_itf(*_my_itf));
 
-			// Zkusim to poslat a uvidim, jestli mela BASE vrstva volno.
+			// S NULL pointerem pracovat nebudu.
+			if(_plus_core.config_pointer == NULL){
+				return;
+			}
+
+
+			// Nejdrive zkontroluju hranicni hodnoty poctu selhani.
+			if((_plus_core.config_pointer->send_cntr + 1) >= _plus_core.config_pointer->send_treshold){
+				// Oznacim dany pozadavek za vyrizeny a koncim s odesilanim.
+				_plus_core.config_pointer->busy = false;
+
+				PROT_PLUS_CORE_DEBUG("\n[PLUS][%s][C] send_cntr=%d, send_treshold%d\n", print_itf(*_my_itf), _plus_core.config_pointer->send_cntr ,_plus_core.config_pointer->send_treshold);
+
+				// todo dodelat
+				// Spolecne volani callbacku o selhani prenosu z Plus Core vrstvy
+				if(_plus_core_callback_rejected_by_base){
+					_plus_core_callback_rejected_by_base.call(_plus_core.config_pointer);
+				}
+				/*if(_plus_core_callback_tx_failed){
+					_plus_core_callback_tx_failed.call(tx_data);
+				}*/
+				return;
+			}
+
+
+			// Kdyz neni Base priprava vysilat, ani to nebudu zkouset.
+			if(_base->writeable() == false){
+				return;
+			}
+
+			PROT_PLUS_CORE_ERROR("[PLUS][%s][C]plus_core_state_machine: %d\n", print_itf(*_my_itf), _plus_core.config_pointer->send_treshold);
+
+
+			// Base ma volno zkusim to poslat a uvidim, co se stane.
 			pom = _base->send_data(
 					_plus_core.config_pointer->data,
 					_plus_core.config_pointer->data_len,
@@ -73,52 +106,36 @@
 					_plus_core.config_pointer->tid);
 
 
-
 			// Povedlo se odeslani do BASE vrstvy? Ano, kladna TID cisla jsou v poradku.
 			if(pom >= 0){
-				PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] Odeslano do base.. TID=%d\n", print_itf(*_my_itf), (int16_t) pom);
-				_plus_core.state = PLUS_STATE_BUSY_TX;
-				PROT_PLUS_CORE_TRACE("[PLUS][%s][C] >>> BUSY TX 100\n", print_itf(*_my_itf));
+				PROT_PLUS_CORE_INFO("[PLUS][%s][C] Send to Base.. TID=%d\n", print_itf(*_my_itf), (int16_t) pom);
 
-				//_plus_core.config_pointer->busy = false;		// Oznacim dany pozadavek za vyrizeny.
+				PROT_PLUS_CORE_ERROR("[PLUS][%s][C]plus_core_state_machine: %d\n", print_itf(*_my_itf), _plus_core.config_pointer->send_treshold);
+
+				return;
+			}
+
 
 			// Odeslani se nepovedlo, BASE vrstva odmitla data prevzit. Poresim, proc byla data odmitnuta.
 			// Pokud je duvodem prekroceni max. velikost, vyradim zpravu z CORE PLUS fronty rovnou.
-			}else if(pom == PROT_BASE_SEND_MAX_DATA_LEN){
+			if(pom == PROT_BASE_SEND_MAX_DATA_LEN){
 				PROT_PLUS_CORE_ERROR("[PLUS][%s][C] send_data: max data length exceed (%d, max=%d)\n", print_itf(*_my_itf), _plus_core.config_pointer->data_len, BASE_TRANSACTION_MAX_DATA_LEN );
 				_plus_core.config_pointer->busy = false;		// Oznacim dany pozadavek za vyrizeny.
+
+			// Data byla odmitnuta z duvodu zaneprazdnenosti BASE vrstvy.
 			}else {
-				PROT_PLUS_CORE_ERROR("[PLUS][%s][C] Obsazeno.. ERR=%d, type=%d\n", print_itf(*_my_itf), (int16_t) pom, (int) _plus_core.config_pointer->type);
+				PROT_PLUS_CORE_WARNING("[PLUS][%s][C] Obsazeno.. ERR=%d, type=%d\n", print_itf(*_my_itf), (int16_t) pom, (int) _plus_core.config_pointer->type);
 
-				// Data byla odmitnuta z duvodu zaneprazdnenosti BASE vrstvy.
-				// Pokud timeout jeste nevyprsel, nebudu zpravu predavat do procesu opakovaneho vysilani (nize).
+				// Pokud timeout uz vyprsel, budu zpravu predavat do procesu opakovaneho vysilani (nize).
 				// Tzn. budu po dobu timeoutu zkouset CORE PLUS data nacpat do BASE vrstvy.
-				if(!(timeout_expired(_plus_core.timer.read_ms(), _plus_core.config_pointer->timeout, 250))){
+				if((timeout_expired(_plus_core.timer.read_ms(), _plus_core.config_pointer->timeout, 2500))){
+					PROT_PLUS_CORE_WARNING("[PLUS][%s][C] Data type: %s\n", print_itf(*_my_itf), print_data_type(_plus_core.config_pointer->type));
 					PROT_PLUS_CORE_TRACE("[PLUS][%s][C] TIMEOUT QUEUE time now = %d, old time = %d\n\n", print_itf(*_my_itf), _plus_core.timer.read_ms(), _plus_core.config_pointer->timeout);
-					return;		// Vyskocim z funkce a priste budu zkouset data predat znovu.
+					_plus_core.config_pointer->send_cntr++;								// Inkrementuju pocitadlo selhani.
+					_plus_core.config_pointer->timeout = _plus_core.timer.read_ms();	// Dam posilani novy timeout.
 				}
-
-				// todo toto by uz nemuselo by tpotreba, kdyz je tady nove callback do plus vrstvy?
-				// Timeout vyprsel a BASE vrstva data dosud neprevzala. Nize budu resit, co s touto situaci.
-				PROT_PLUS_CORE_ERROR("[PLUS][%s][C] TIMEOUT QUEUE time now = %d, old time = %d. tid=%d: *************** \n\n", print_itf(*_my_itf), _plus_core.timer.read_ms(), _plus_core.config_pointer->timeout, _plus_core.config_pointer->tid);
-				_plus_core.config_pointer->timeout = _plus_core.timer.read_ms();
 			}
-
-
-
-			// debug 23032017 1335
-			//return ;
-
-			// Debugovaci vypis typu zpracovavanych dat.
-			PROT_PLUS_CORE_ERROR("[PLUS][%s][C] Data type: %s\n", print_itf(*_my_itf), print_data_type(_plus_core.config_pointer->type));
-			//Thread::wait(50);
-
-			// Nepodarilo se mi data predat do Base vrstvy. Hodim callback a necham to poresit vrchni vrstvu.
-			if(_plus_core_callback_rejected_by_base){
-				_plus_core_callback_rejected_by_base.call(_plus_core.config_pointer);
-			}
-			return ;
-
+			return;
 
 
 #ifdef rrrrr
@@ -199,16 +216,18 @@
 			}
 #endif
 		}
-
-
-
 	}
 
 
     // Fce je volana z BASE vrtvy.
 	void ProtocolPlusCore::plus_core_callback_tx_finished(const PureTxDataStructTypeDef * tx_data){
-		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] plus_core_callback_tx_finished:\n", print_itf(*_my_itf));
-		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->dest_short_id, tx_data->tid);
+		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] plus_core_callback_tx_finished:\n", print_itf(*_my_itf));
+		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->dest_short_id, tx_data->tid);
+
+		// Oznacim dany pozadavek za vyrizeny.
+		if(_plus_core.config_pointer != NULL){
+			_plus_core.config_pointer->busy = false;
+		}
 
 		if(_plus_core_callback_tx_finished){
 			_plus_core_callback_tx_finished.call(tx_data);
@@ -217,9 +236,9 @@
 
 	// Fce je volana z BASE vrtvy.
 	void ProtocolPlusCore::plus_core_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
-		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] plus_core_callback_rx_finished:\n", print_itf(*_my_itf));
+		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] plus_core_callback_rx_finished:\n", print_itf(*_my_itf));
 		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)rx_data->data;
-		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
+		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
 		if(_plus_core_callback_rx_finished){
 			_plus_core_callback_rx_finished.call(rx_data);
@@ -228,19 +247,33 @@
 
 	// Fce je volana z BASE vrtvy.
 	void ProtocolPlusCore::plus_core_callback_tx_failed(const PureTxDataStructTypeDef * tx_data){
-		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] plus_core_callback_tx_failed:\n", print_itf(*_my_itf));
-		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->dest_short_id, tx_data->tid);
+		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] plus_core_callback_tx_failed:\n", print_itf(*_my_itf));
+		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->dest_short_id, tx_data->tid);
 		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)tx_data->data;
-		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
+		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
-		if(_plus_core_callback_tx_failed){
-			_plus_core_callback_tx_failed.call(tx_data);
+
+		// Zjistim si adresu modulu, s ktery pracuji a kde doslo k selhani odesilani.
+		AllTransactionConfigStructTypeDef * temp = plus_config_select_transaction_tid(tx_data->tid);
+		if(temp == NULL){
+			PROT_PLUS_CORE_ERROR("[PLUS][%s][C] Tx Failed: TID=%d, DestId=0x%02X, DataLen=%d, TID not found in queue\n", print_itf(*_my_itf), tx_data->tid, tx_data->dest_short_id, tx_data->data_len);
+			return;	// Prakticky by se vubec nemelo stat, ze TID nebudu umet priradit k polozce v queue. Kontrola pro jistotu.
 		}
+
+		print_config_queue();
+
+		// Zjisteni se povedlo, inkrementuji pocitadlo chyb.
+		temp->send_cntr++;
+
+		PROT_PLUS_CORE_ERROR("[PLUS][%s][C] temp->send_cntr = %d\n", print_itf(*_my_itf), (int)temp->send_cntr);
+		// Dam posilani novy timeout.
+		temp->timeout = _plus_core.timer.read_ms();
 	}
+
 
 	// Fce je volana z BASE vrtvy.
 	void ProtocolPlusCore::plus_core_callback_overflow(void){
-		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] plus_core_callback_overflow:\n", print_itf(*_my_itf));
+		PROT_PLUS_CORE_ERROR("[PLUS][%s][C] plus_core_callback_overflow:\n", print_itf(*_my_itf));
 
 		if(_plus_core_callback_overflow){
 			_plus_core_callback_overflow.call();
@@ -248,17 +281,13 @@
 	}
 
 
-
-
-
-
     int16_t ProtocolPlusCore::plus_scheduler_run(){
 		// Vyberu ze vsech nabufferovanych pozadavku ten s nejvyssi prioritou.
-		_plus_core.config_pointer = plus_config_select_transaction();
+		_plus_core.config_pointer = plus_config_select_transaction_priority();
 
 
-		// Hodnot NULL znaci, ze neni co posilat. Jinak preskakuji podminku a jdu dal.
-		if (_plus_core.config_pointer == NULL){
+		// S NULL pointerem pracovat nebudu.
+		if(_plus_core.config_pointer == NULL){
 			return -1;
 		}
 
@@ -272,6 +301,10 @@
 		// Print stavu celeho bufferu
 		print_config_queue();
 
+
+		PROT_PLUS_CORE_ERROR("[PLUS][%s][C]plus_scheduler_run: %d\n", print_itf(*_my_itf), _plus_core.config_pointer->send_treshold);
+
+
 		// Debug vypis vybranneho datoveho typu
 		// print_data_type((PLUS_DATA_TYPE) plus_all.config_pointer->type);
 
@@ -284,18 +317,21 @@
 
 
 
-	int16_t ProtocolPlusCore::plus_scheduler_add(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const bool multiple, const bool need_ack){
+	int16_t ProtocolPlusCore::plus_scheduler_add(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const int8_t send_treshold, const bool multiple, const bool need_ack){
 		// Kontrola vstupnich parametru.
 		if(head_plus_data == NULL){
 			PROT_PLUS_CORE_ERROR("[PLUS][%s][C] plus_scheduler_add - NULL trans_data\n", print_itf(*_my_itf));
 			return -1;
 		}
 
+
+		PROT_PLUS_CORE_ERROR("[PLUS][%s][C] plus_scheduler_add: %d\n", print_itf(*_my_itf), send_treshold);
+
 		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] plus_scheduler_add entered (type=%d, data_len=%d, dest_id=0x%02X, multiple=%d, need_ack=%d)\n", print_itf(*_my_itf), type, data_len, dest_id, multiple, need_ack);
 
 		// Nakopiruju data do config struktury s jednotlivymi prenosovymi typy.
 		// Neuspech znamena uz naplnenou datovy config pro dany typ dat.
-		int16_t tx_id = plus_queue_copy(head_plus_data, data_len, type, dest_id, multiple, need_ack);
+		int16_t tx_id = plus_queue_copy(head_plus_data, data_len, type, dest_id, send_treshold, multiple, need_ack);
 		if(tx_id < 0){
 			PROT_PLUS_CORE_WARNING("[PLUS][%s][C] plus_scheduler_add - plus_config_copy failed\n", print_itf(*_my_itf));
 			return -2;
@@ -308,7 +344,7 @@
 
 
 	// data_len - delka dal, co bych chtel poslat (delka MSG s JSON, velikost ping prikazu atd)
-	int16_t ProtocolPlusCore::plus_queue_copy(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const bool multiple, const bool need_ack){
+	int16_t ProtocolPlusCore::plus_queue_copy(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const int8_t send_treshold, const bool multiple, const bool need_ack){
 		// Zpracovavam jen pokud dana struktura je volna.
 		if(plus_queue_busy(type)){
 			PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] plus_queue_copy - config_queue IS busy (%d)\n", print_itf(*_my_itf), (int) type);
@@ -316,14 +352,16 @@
 		}
 
 		// Vyplnim si ridici informace pro prenos.
-		_plus_core.config_queue[type].busy     = true;
-		_plus_core.config_queue[type].data_len = data_len;	// Delka prenasecnych dat + overhead Plus vrstvy
-		_plus_core.config_queue[type].short_id = dest_id;
-		_plus_core.config_queue[type].multiple = multiple;
-		_plus_core.config_queue[type].need_ack = need_ack;
-		_plus_core.config_queue[type].type 	   = type;
-		_plus_core.config_queue[type].timeout  = _plus_core.timer.read_ms();
-		_plus_core.config_queue[type].tid 	   = rand() % 4096;		// Na ID transakce mam 12b.*/
+		_plus_core.config_queue[type].busy     		= true;
+		_plus_core.config_queue[type].data_len 		= data_len;					// Delka prenasecnych dat + overhead Plus vrstvy
+		_plus_core.config_queue[type].short_id 		= dest_id;
+		_plus_core.config_queue[type].multiple 		= multiple;
+		_plus_core.config_queue[type].need_ack 		= need_ack;
+		_plus_core.config_queue[type].type 	   		= type;
+		_plus_core.config_queue[type].timeout  		= _plus_core.timer.read_ms();
+		_plus_core.config_queue[type].tid 	   		= rand() % 4096;				// Na ID transakce mam 12b.
+		_plus_core.config_queue[type].send_cntr 	= 0;					// Pocitadlo selhani zacina na nule
+		_plus_core.config_queue[type].send_treshold = send_treshold;
 
 		// Ulozim veci, co se maji opravdu poslat pres sbernici.
 		_plus_core.config_queue[type].data    = (uint8_t *) head_plus_data;
@@ -348,11 +386,11 @@
 
 		// Podivam se, jestli je dany typ uz aktualne zaplneny.
 		if(_plus_core.config_queue[type].busy){
-			PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] plus_queue_busy - type IS busy\n", print_itf(*_my_itf));
+			PROT_PLUS_CORE_TRACE("[PLUS][%s][C] plus_queue_busy - type IS busy\n", print_itf(*_my_itf));
 			return true;
 		}
 
-		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] plus_queue_busy - type NOT busy\n", print_itf(*_my_itf));
+		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] plus_queue_busy - type (%d) NOT busy\n", print_itf(*_my_itf), (int) type);
 		return false;
 	}
 
@@ -362,7 +400,7 @@
 	/**
 	 * Vybere typ zpravy s nejvyssi prioritou. Nejvyssi prioritu ma prvni uvedeny typ prenosu.
 	 */
-	AllTransactionConfigStructTypeDef * ProtocolPlusCore::plus_config_select_transaction(void){
+	AllTransactionConfigStructTypeDef * ProtocolPlusCore::plus_config_select_transaction_priority(void){
 		if(_plus_core.config_queue[PLUS_TYPE_PING].busy){
 			return &_plus_core.config_queue[PLUS_TYPE_PING];
 		} else if(_plus_core.config_queue[PLUS_TYPE_ENUM].busy){
@@ -376,6 +414,26 @@
 		}
 		return NULL;
 	}
+
+	/**
+	 * Vraci poinet na daty podle predaneho TID.
+	 */
+	AllTransactionConfigStructTypeDef * ProtocolPlusCore::plus_config_select_transaction_tid(int16_t tid){
+		if(_plus_core.config_queue[PLUS_TYPE_PING].tid == tid){
+			return &_plus_core.config_queue[PLUS_TYPE_PING];
+		} else if(_plus_core.config_queue[PLUS_TYPE_ENUM].tid == tid){
+			return &_plus_core.config_queue[PLUS_TYPE_ENUM];
+		} else if(_plus_core.config_queue[PLUS_TYPE_BEACON].tid == tid){
+			return &_plus_core.config_queue[PLUS_TYPE_BEACON];
+		} else if(_plus_core.config_queue[PLUS_TYPE_USER].tid == tid){
+			return &_plus_core.config_queue[PLUS_TYPE_USER];
+		} else if(_plus_core.config_queue[PLUS_TYPE_BIN].tid == tid){
+			return &_plus_core.config_queue[PLUS_TYPE_BIN];
+		}
+		return NULL;
+	}
+
+
 
 
 

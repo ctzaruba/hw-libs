@@ -79,6 +79,8 @@
 #define	PLUS_BASE_ATTEMPT_USER				((uint32_t)32)		// Odesilani user dat - kolikrat se Plus vrstva pokusi odeslat transakci pres Base vrstuv nez vyhlasi error (= prevzeti dat Base vrstvou).
 #define	PLUS_BASE_ATTEMPT_BIN				((uint32_t)32)		// Odesilani binarky - kolikrat se Plus vrstva pokusi odeslat transakci pres Base vrstuv nez vyhlasi error (= prevzeti dat Base vrstvou).
 
+
+
 #define PROT_PLUS_PCKT_DATA_LEN				(BASE_TRANSACTION_MAX_DATA_LEN - sizeof(PlusHeadStructTypeDef))	// Max. delka dat, co je schopna odejit pres Plus vrstvu.
 
 
@@ -114,7 +116,11 @@ typedef struct AllTransactionConfigStruct{
 	PLUS_DATA_TYPE						type;
 	bool								busy;			// Nunto inicializovat v constructoru
 	int16_t								tid;
-	int32_t								timeout;
+	int32_t								timeout;		// Meri, jak dlouho jsou data ve fronte k odeslani.
+
+	bool								was_send;
+	int8_t								send_cntr;		// Citac pokusu o predani/odeslan idat Base vrstvou.
+	int8_t								send_treshold;	// Hranicni pocet pokusu o predani/odeslani dat do Base vrstvy.
 } AllTransactionConfigStructTypeDef;
 
 
@@ -126,7 +132,7 @@ typedef struct AllTransactionConfigStruct{
 
 
 typedef struct AllControlStruct{
-    PLUS_STATE							state;						// Stav plus vrstvy.
+    //PLUS_STATE							state;						// Stav plus vrstvy.
     Timer								timer;						// Spolecny timer pro Plus vrstvu.
    // uint8_t								user_tx_failed_cntr;		// Kolikrat se ma Plus vrstva pokusit odeslat user data (MQTT msg) pri selhani
 
@@ -141,7 +147,7 @@ typedef struct AllControlStruct{
 
 
 	AllTransactionConfigStructTypeDef	config_queue[5];
-	AllTransactionConfigStructTypeDef	* config_pointer;
+	AllTransactionConfigStructTypeDef	* config_pointer = NULL;
 }AllControlStructTypeDef;
 
 
@@ -160,7 +166,7 @@ public:
 
 
     bool plus_queue_busy(PLUS_DATA_TYPE type);
-	int16_t plus_scheduler_add(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const bool multiple = false, const bool need_ack = true);
+	int16_t plus_scheduler_add(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const int8_t send_treshold, const bool multiple = false, const bool need_ack = true);
 
 
 	void attach_plus_core_callback_rx_finished(void (*function)(PureRxDataStructTypeDef*)) {
@@ -221,7 +227,7 @@ public:
 protected:
     Watchdog                                					* _wd = NULL;
     ProtocolBase 												* _base = NULL;
-    ItfEnum_TypeDef												* _my_itf;
+    ItfEnum_TypeDef												* _my_itf = NULL;;
 
     // Callbacky, pres ktere Plus Core vrstva posila udalosti do nadrazene Plus tridy
     // Pro Rx callback to nesmi byt const, ptz tam se nastavuje flag, ze data byla vyzvednuta.
@@ -247,11 +253,12 @@ protected:
     int16_t plus_scheduler_run();
 
 
-	int16_t plus_queue_copy(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const bool multiple = false, const bool need_ack = true);
+	int16_t plus_queue_copy(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const int8_t send_treshold, const bool multiple = false, const bool need_ack = true);
 
 
 
-	AllTransactionConfigStructTypeDef * plus_config_select_transaction(void);
+	AllTransactionConfigStructTypeDef * plus_config_select_transaction_priority(void);
+	AllTransactionConfigStructTypeDef * plus_config_select_transaction_tid(int16_t tid);
 
 	void print_config_queue(void);
 };
