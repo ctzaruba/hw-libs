@@ -8,7 +8,7 @@
 #ifndef BYZANCE_PROTOCOLPLUSCORE_H_
 #define BYZANCE_PROTOCOLPLUSCORE_H_
 
-
+#include "Countdown.h"
 #include "ByzanceCore.h"
 #include "byzance_debug.h"
 #include "ProtocolDefinitions.h"
@@ -83,12 +83,14 @@
 
 #define PROT_PLUS_PCKT_DATA_LEN				(BASE_TRANSACTION_MAX_DATA_LEN - sizeof(PlusHeadStructTypeDef))	// Max. delka dat, co je schopna odejit pres Plus vrstvu.
 
+#define PROT_PLUS_CORE_HOLD_IN_QUEUE		((uint32_t)3000)		// Jak dlouha se ma transakce drzet ve frointe nez dojde k chybe.
+
 
 
 
 // #########################################################################
 // ###
-// ### OBECNE VECI PLUS VRSTVY
+// ### OBECNE VECI PLUS CORE VRSTVY
 // ###
 // #########################################################################
 typedef union CommonTransactionStruct{
@@ -102,23 +104,29 @@ typedef union CommonTransactionStruct{
 } CommonTransactionStructTypeDef;
 
 
+enum TRANSACTION_STATE : uint8_t{
+	TRANSACTION_STATE_ADD = 0,
+	TRANSACTION_STATE_WAITING,
+	TRANSACTION_STATE_REPEAT
+};
 
 
 // Hlavni union v ramci teto vrstvy - ten se prenasi po sbernici - kopiruji se do neho vsechny ostatni TransactionStructTypeDef struktury.
 typedef struct AllTransactionConfigStruct{
-	int16_t								short_id;
-	//CommonTransactionStructTypeDef*		p_transaction;	// Nunto inicializovat v constructoru
 	uint8_t * 							data;
-	//PlusHeadStructTypeDef				head;
 	uint16_t							data_len;
+	int16_t								short_id;
 	bool								multiple;
 	bool								need_ack;
 	PLUS_DATA_TYPE						type;
 	bool								busy;			// Nunto inicializovat v constructoru
-	int16_t								tid;
-	int32_t								timeout;		// Meri, jak dlouho jsou data ve fronte k odeslani.
+	int16_t								tid;			// TID transakce
 
-	bool								was_send;
+	Countdown							timeout;		// Meri, jak dlouho jsou data ve fronte k odeslani.
+	Countdown							start;			// Pocita cas pred predanim dat do Base vrstvy (prioritizace).
+
+	TRANSACTION_STATE					state;			// Faze, v ktere se transakce nachazi.
+
 	int8_t								send_cntr;		// Citac pokusu o predani/odeslan idat Base vrstvou.
 	int8_t								send_treshold;	// Hranicni pocet pokusu o predani/odeslani dat do Base vrstvy.
 } AllTransactionConfigStructTypeDef;
@@ -146,7 +154,7 @@ typedef struct AllControlStruct{
    // ServiceTransactionStructTypeDef		transaction_ping;
 
 
-	AllTransactionConfigStructTypeDef	config_queue[5];
+	AllTransactionConfigStructTypeDef	config_queue[PLUS_DATA_TYPE_CNT];
 	AllTransactionConfigStructTypeDef	* config_pointer = NULL;
 }AllControlStructTypeDef;
 
@@ -158,15 +166,15 @@ typedef struct AllControlStruct{
 
 class ProtocolPlusCore{
 public:
-    AllControlStructTypeDef									_plus_core;
+    AllControlStructTypeDef										_plus_core;
 
     ProtocolPlusCore(ProtocolBase * base);
 
     void state_machine(void);
 
 
-    bool plus_queue_busy(PLUS_DATA_TYPE type);
-	int16_t plus_scheduler_add(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const int8_t send_treshold, const bool multiple = false, const bool need_ack = true);
+    bool plus_core_queue_busy(PLUS_DATA_TYPE type);
+	int16_t plus_core_scheduler_add(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const int8_t send_treshold, const bool multiple = false, const bool need_ack = true);
 
 
 	void attach_plus_core_callback_rx_finished(void (*function)(PureRxDataStructTypeDef*)) {
@@ -206,17 +214,6 @@ public:
 	}
 
 
-	void attach_plus_core_callback_rejected_by_base(void (*function)(const AllTransactionConfigStructTypeDef *)) {
-		_plus_core_callback_rejected_by_base.attach(function);
-	}
-
-	template<typename Tloc>
-	void attach_plus_core_callback_rejected_by_base(Tloc *object, void (Tloc::*member)(const AllTransactionConfigStructTypeDef *)) {
-		_plus_core_callback_rejected_by_base.attach(object, member);
-	}
-
-
-
 
 
 
@@ -229,6 +226,7 @@ protected:
     ProtocolBase 												* _base = NULL;
     ItfEnum_TypeDef												* _my_itf = NULL;;
 
+
     // Callbacky, pres ktere Plus Core vrstva posila udalosti do nadrazene Plus tridy
     // Pro Rx callback to nesmi byt const, ptz tam se nastavuje flag, ze data byla vyzvednuta.
     // Ostatni callbacky nemaji do dat co hrabat.
@@ -236,7 +234,6 @@ protected:
 	Callback<void(const PureTxDataStructTypeDef *)> 			_plus_core_callback_tx_finished;		// Odesilani ukonceno uspesne.
     Callback<void(void)> 										_plus_core_callback_overflow;			// Pretekl prijimaci buffer na transakce.
     Callback<void(const PureTxDataStructTypeDef *)> 			_plus_core_callback_tx_failed;			// Odesilani zacalo, ale bylo ukoncenou chybou.
-    Callback<void(const AllTransactionConfigStructTypeDef *)> 	_plus_core_callback_rejected_by_base;	// Odesilani ani nezacalo, Base vrstva byla porad obsazena.
 
 
     // Funkce napojene na callbacky, ktere vyvolava nizsi Base vrstva (spojeni Plus Core vrstvy s Base).
@@ -250,15 +247,16 @@ protected:
 
 	void plus_core_state_machine(void);
 
-    int16_t plus_scheduler_run();
+#ifdef run_old
+	AllTransactionConfigStructTypeDef * plus_core_scheduler_run();
+#endif
+
+	int16_t plus_core_queue_copy(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const int8_t send_treshold, const bool multiple = false, const bool need_ack = true);
 
 
-	int16_t plus_queue_copy(const uint8_t * head_plus_data, const int16_t data_len, const PLUS_DATA_TYPE type, const int16_t dest_id, const int8_t send_treshold, const bool multiple = false, const bool need_ack = true);
 
-
-
-	AllTransactionConfigStructTypeDef * plus_config_select_transaction_priority(void);
-	AllTransactionConfigStructTypeDef * plus_config_select_transaction_tid(int16_t tid);
+	AllTransactionConfigStructTypeDef * plus_core_select_transaction(void);
+	AllTransactionConfigStructTypeDef * plus_core_transaction_tid(int16_t tid);
 
 	void print_config_queue(void);
 };

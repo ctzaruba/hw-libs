@@ -96,7 +96,7 @@ protected:
 	ProtocolPlusCore										* _core = NULL;
 	ProtocolPlusUser										* _user = NULL;
 
-	ItfEnum_TypeDef											* _my_itf = NULL;
+	ItfEnum_TypeDef											* _my_itf  = NULL;
     Watchdog                                				* _wd = NULL;
     Mutex													* _mutex = NULL;
 
@@ -151,7 +151,6 @@ protected:
 	void plus_callback_tx_finished(const PureTxDataStructTypeDef * tx_data);
 	void plus_callback_tx_failed(const PureTxDataStructTypeDef * tx_data);
 	void plus_callback_overflow(void);
-	void plus_callback_rejected_by_base(const AllTransactionConfigStructTypeDef * tx_transaction);
 
 	// Callbaky pro user modul.
 	void plus_user_callback_rx_finished(const uint8_t * data, const uint16_t data_len, const int16_t short_id);

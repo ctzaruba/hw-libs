@@ -21,15 +21,18 @@ enum PLUS_STATE : uint8_t{
 	PLUS_STATE_BUSY_RX			// Obsazeno prijmem.
 };
 
-// Typy prenasecnyhc transakci
+// Typy prenasecnyhc transakci a zaroven hodnota urcije PRIORITU prenosu (nizsi cislo = vysi priorita).
+// POZOR: nutne cislovat od nuly, slouzi k indexaci v poli
+// POZOR: tato hodnota je soucasti prenasene transakce, kde je misto POUZE pro 4bity.
+// POZOR: nize je define s poctem datovych typu, nutno drzet aktualni.
 enum PLUS_DATA_TYPE : uint8_t{
-	PLUS_TYPE_USER = 0, 		// Bezna data - komunikace Homer - Yoda -Device a zpet.
-	PLUS_TYPE_ENUM = 1,			// Data procesu enumerace.
-	PLUS_TYPE_BIN = 2,			// Data pro odesilani binarky.
-	PLUS_TYPE_BEACON = 3,		// Data beacon manageru.
-	PLUS_TYPE_PING = 4			// Data ping manageru.
+	PLUS_TYPE_USER 		= 2, 		// Bezna data - komunikace Homer - Yoda -Device a zpet.
+	PLUS_TYPE_ENUM 		= 1,		// Data procesu enumerace.
+	PLUS_TYPE_BIN 		= 4,		// Data pro odesilani binarky.
+	PLUS_TYPE_BEACON 	= 3,		// Data beacon manageru.
+	PLUS_TYPE_PING 		= 0			// Data ping manageru.
 };
-
+#define PLUS_DATA_TYPE_CNT			((uint8_t)5)	// Pocet datovych typu transakci.
 
 
 typedef union PlusHeadStruct{

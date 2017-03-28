@@ -82,7 +82,7 @@
 
 	// Fce je volana z PLUS CORE vrtvy.
 	void ProtocolPlus::plus_callback_tx_finished(const PureTxDataStructTypeDef * tx_data){
-		PROT_PLUS_TRACE("[PLUS][%s][+] plus_callback_TX_finished:\n", print_itf(*_my_itf));
+		PROT_PLUS_TRACE("[PLUS][%s][+] Tx finished callback:\n", print_itf(*_my_itf));
 		PROT_PLUS_DEBUG("[PLUS][%s][+] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->dest_short_id, tx_data->tid);
 
 		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)tx_data->data;
@@ -92,8 +92,6 @@
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
 				_user->plus_user_callback_tx_finished(tx_data);
-				//_core->_plus_core.state = PLUS_STATE_READY;
-				PROT_PLUS_USER_TRACE("[PLUS][%s][+] >>> READY 10\n", print_itf(*_my_itf));
 				break;
 			case PLUS_TYPE_ENUM:
 				//plus_enum_callback_tx_finished((EnumTransactionStructTypeDef *)loc->all);
@@ -118,21 +116,19 @@
 
 	// Fce je volana z PLUS CORE vrtvy.
 	void ProtocolPlus::plus_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
-		PROT_PLUS_TRACE("[PLUS][%s][+] plus_callback_RX_finished:\n", print_itf(*_my_itf));
+		PROT_PLUS_TRACE("[PLUS][%s][+] Rx finished callback:\n", print_itf(*_my_itf));
 		PROT_PLUS_DEBUG("[PLUS][%s][+] PureRxData: :len=%dB, src_id=0x%03X, TID=%03d, picked=%d, time=%d\n", print_itf(*_my_itf), rx_data->data_buff_filled, rx_data->src_short_id, rx_data->tid, rx_data->picked_up, rx_data->time);
 
 		//_core->_plus_core.state = PLUS_STATE_BUSY_RX;	// Reknu si, ze prijimam.
 		PROT_PLUS_TRACE("[PLUS][%s][+] >>> RX 7\n", print_itf(*_my_itf));
 
 		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)rx_data->data;
-		PROT_PLUS_DEBUG("[PLUS][%s][+] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
+		PROT_PLUS_DEBUG("[PLUS][%s][+] TransferAll: crc=0x%02X, len=%d, type=%d\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
 		// Vytahnu si typ dat a podle toho pokracuju dal.
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
 				_user->plus_user_callback_rx_finished(rx_data);
-				//_core->_plus_core.state = PLUS_STATE_READY;
-				PROT_PLUS_USER_TRACE("[PLUS][%s][+] >>> READY 11\n", print_itf(*_my_itf));
 				break;
 			case PLUS_TYPE_ENUM:
 				//plus_enum_callback_rx_finished((EnumTransactionStructTypeDef *)loc->all);
@@ -161,16 +157,16 @@
 
 	// Fce je volana z PLUS CORE vrtvy.
 	void ProtocolPlus::plus_callback_tx_failed(const PureTxDataStructTypeDef * tx_data){
-		PROT_PLUS_TRACE("[PLUS][%s][+] plus_callback_tx_failed\n", print_itf(*_my_itf));
+		PROT_PLUS_TRACE("[PLUS][%s][+] Tx failed callback\n", print_itf(*_my_itf));
 		PROT_PLUS_DEBUG("[PLUS][%s][+] PureTxData: :len=%dB, dest_id=0x%03X, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->dest_short_id, tx_data->tid);
 
 		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)tx_data->data;
-		PROT_PLUS_DEBUG("[PLUS][%s][+] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
+		PROT_PLUS_DEBUG("[PLUS][%s][+] TransferAll: crc=0x%02X, len=%d, type=%d\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
 		// Vytahnu si typ dat a podle toho pokracuju dal.
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
-				//_user->plus_user_callback_tx_failed(tx_data);
+				_user->plus_user_callback_tx_failed(tx_data);
 				break;
 			case PLUS_TYPE_BIN:
 				//PROT_PLUS_BIN_INFO("\n[PLUS][%s][+][BIN] Tx Failed: len=%dB, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->tid);
@@ -196,96 +192,13 @@
 	// Fce je volana z PLUS CORE vrtvy.
 	void ProtocolPlus::plus_callback_overflow(void){
 		// Toto by se nemelo nikdy stat, ptz kazdy RxFinished callback data hnedka vyzvedne, zpracuje a vymaze flag.
-		PROT_PLUS_TRACE("[PLUS][%s][+] plus_callback_overflow: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n", print_itf(*_my_itf));
+		PROT_PLUS_TRACE("[PLUS][%s][+] Tx overflow callback: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n", print_itf(*_my_itf));
 		/*if(_sender_callback_overflow){
 			_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu (BASE/PLUS).
 		}*/
 	}
 
 
-
-
-	void ProtocolPlus::plus_callback_rejected_by_base(const AllTransactionConfigStructTypeDef * tx_transaction){
-		PROT_PLUS_CORE_ERROR("[PLUS][%s][+][C] Doimplementovat plus_core_callback_rejected_by_base.\n\n", print_itf(*_my_itf));
-
-#ifdef erertrtret
-		// Podle typu dat se postavim k opakovanemu cekani.
-		switch(tx_transaction->type){
-			case PLUS_TYPE_USER:
-
-				PROT_PLUS_CORE_ERROR("[PLUS][%s][+][C] PLUS_TYPE_USER %d/%d.\n\n", print_itf(*_my_itf), _plus_core.base_to_plus_cntr, PLUS_BASE_ATTEMPT_USER);
-				// Inkrementuju pocitadlo cekacich pokus (mazano je ve fci, ktera nastavuje flag plus_send).
-				_plus_core.base_to_plus_cntr++;
-				break;	//todo break vymazat kdyz smazu #ifdef rrrrr
-
-//#ifdef fdgfgf
-				// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
-				// Zaroven zavolam callback vyse, ptz se to nepovedlo.
-				if(_plus_core.base_to_plus_cntr > PLUS_BASE_ATTEMPT_USER){
-					PROT_PLUS_CORE_ERROR("[PLUS][%s][+][C] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(*_my_itf), _plus_core.base_to_plus_cntr);
-					/*if(plus_callback_tx_failed){
-						// fixme prvni parametr a jeho validnost?
-						plus_callback_tx_failed.call(_plus_core.config_pointer->data, (uint16_t) _plus_core.config_pointer->data_len, _plus_core.config_pointer->short_id);
-					}*/
-					_plus_core.config_pointer->busy = false;
-				    _plus_core.state = PLUS_STATE_READY;
-					PROT_PLUS_CORE_TRACE("[PLUS][%s][+][C] >>> READY 2\n", print_itf(*_my_itf));
-				}
-//#endif
-				break;
-
-
-
-			case PLUS_TYPE_ENUM:
-#if defined(TARGET_BYZANCE_YODAG2)
-				// Cokoliv, co se Yodovi nepovede pri enuemraci poslat, nebudu resit. Necham Device to zopakovat a bude klid.
-				_plus_core.config_pointer->busy = false;
-				_plus_core.state = PLUS_STATE_READY;
-				PROT_PLUS_CORE_TRACE("[PLUS][%s][+][C] >>> READY 4 B\n", print_itf(*_my_itf));
-#endif
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-				PROT_PLUS_CORE_ENUM_ERROR("[PLUS][%s][+][C] Obsazeno.. enumerace, kaslat na to.\n", print_itf(*_my_itf));
-				// Zrusim enumeracni pokusu
-				plus_enum_process_failed_operation();		// Fce enum_state_machine() se o dalsi pokus postara sama.
-				_plus_core.config_pointer->busy = false;		// Uz nechci nic posilat.
-				_plus_core.state = PLUS_STATE_READY;			// FIXME  ma to tady byt? nove jsem to sem pridal 05012017
-				PROT_PLUS_CORE_TRACE("[PLUS][%s][+][C] >>> READY 4\n", print_itf(*_my_itf));
-#endif
-				break;
-
-			case PLUS_TYPE_BIN:
-#if defined(TARGET_BYZANCE_YODAG2)
-				// Inkrementuju pocitadlo cekacich pokus (mazano je ve fci, ktera nastavuje flag plus_send).
-				_plus_core.base_to_plus_cntr++;
-
-				// Pokud vyprsel pocet pokuso cekani, resim to. Jinak vyskakuji ze stavove masiny a budu to zkouset znovu v pristim behu.
-				// Zde NEVOLAM callback vyse, ale oblouzi si to prenos binarky sam.
-				if(_plus_core.base_to_plus_cntr > PLUS_BASE_ATTEMPT_BIN){
-					PROT_PLUS_CORE_BIN_ERROR("[PLUS][%s][+][BIN] Nepovedlo se odeslat data (base stale obsazeno, %d).\n\n", print_itf(*_my_itf), _plus_core.base_to_plus_cntr);
-					_plus_core.config_pointer->busy = false;
-					plus_bin.y.wait_for_base = false;	// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
-				}
-#endif
-				break;
-			case PLUS_TYPE_BEACON:
-				_plus_core.config_pointer->busy = false;
-				plus_beacon_callback_tx_failed();
-
-				PROT_PLUS_CORE_TRACE("[PLUS][%s][+][C] >>> READY 5\n", print_itf(*_my_itf));
-				break;
-			case PLUS_TYPE_PING:
-				_plus_core.config_pointer->busy = false;
-
-				plus_ping_callback_tx_failed();
-				PROT_PLUS_CORE_TRACE("[PLUS][%s][+][C] >>> READY 6\n", print_itf(*_my_itf));
-				break;
-
-			default:
-				PROT_PLUS_CORE_ERROR("[PLUS][%s][+][C] ERROR - neplatny data typ A (%d)\n\n", print_itf(*_my_itf), _plus_core.config_pointer->type);
-		}
-#endif
-
-	}
 
 
 

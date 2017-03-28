@@ -34,7 +34,7 @@ int16_t ProtocolPlusUser::send_user(uint8_t * data, uint32_t data_len, int16_t d
 	}
 
 	//Pokud data struktura obsazena, zadna data neprevezmu.
-	if(_core->plus_queue_busy(PLUS_TYPE_USER)){
+	if(_core->plus_core_queue_busy(PLUS_TYPE_USER)){
 		return -102;
 	}
 
@@ -50,7 +50,7 @@ int16_t ProtocolPlusUser::send_user(uint8_t * data, uint32_t data_len, int16_t d
 	//_tx_failed_cntr = 0;
 
 	// Predam pointer na CISTA + PLUS HLAVICKU ke zpracovani.
-	return _core->plus_scheduler_add(_core->_plus_core.transaction_user.all, data_len + sizeof(PlusHeadStructTypeDef), PLUS_TYPE_USER, dest_short_id, 3, true, true);
+	return _core->plus_core_scheduler_add(_core->_plus_core.transaction_user.all, data_len + sizeof(PlusHeadStructTypeDef), PLUS_TYPE_USER, dest_short_id, 3, true, true);
 }
 
 
@@ -98,18 +98,18 @@ void ProtocolPlusUser::plus_user_callback_tx_finished(const PureTxDataStructType
 
 
 void ProtocolPlusUser::plus_user_callback_tx_failed(const PureTxDataStructTypeDef * tx_data){
-	PROT_PLUS_USER_TRACE("[PLUS][%s][U] Tx failed - user (%d/%d)\n", print_itf(*_my_itf), _core->_plus_core.user_tx_failed_cntr, PLUS_SEND_FAILED_USER);
+	PROT_PLUS_USER_ERROR("[PLUS][%s][U] Tx failed - user\n", print_itf(*_my_itf));
 
 	UserTransactionStructTypeDef * user = (UserTransactionStructTypeDef *) tx_data->data;
 
-	PROT_PLUS_USER_TRACE("[PLUS][%s][U] item.head.item.bLen=%d\n", print_itf(*_my_itf), user->item.head.item.bLen);
-	PROT_PLUS_USER_TRACE("[PLUS][%s][U] item.head.item.bCRC=%d\n", print_itf(*_my_itf), user->item.head.item.bCRC);
-	PROT_PLUS_USER_TRACE("[PLUS][%s][U] item.head.item.bType=%d\n", print_itf(*_my_itf), user->item.head.item.bType);
+	PROT_PLUS_USER_DEBUG("[PLUS][%s][U] item.head.item.bLen=%d\n", print_itf(*_my_itf), user->item.head.item.bLen);
+	PROT_PLUS_USER_DEBUG("[PLUS][%s][U] item.head.item.bCRC=%d\n", print_itf(*_my_itf), user->item.head.item.bCRC);
+	PROT_PLUS_USER_DEBUG("[PLUS][%s][U] item.head.item.bType=%d\n", print_itf(*_my_itf), user->item.head.item.bType);
 
-	PROT_PLUS_USER_TRACE("[PLUS][%s][U] item.data_len=%d\n", print_itf(*_my_itf), user->item.head.item.bLen - sizeof(PlusHeadStructTypeDef));
-	PROT_PLUS_USER_TRACE("[PLUS][%s][U] item.data=%s\n", print_itf(*_my_itf), user->item.data);
+	PROT_PLUS_USER_DEBUG("[PLUS][%s][U] item.data_len=%d\n", print_itf(*_my_itf), user->item.head.item.bLen - sizeof(PlusHeadStructTypeDef));
+	PROT_PLUS_USER_DEBUG("[PLUS][%s][U] item.data=%s\n", print_itf(*_my_itf), user->item.data);
 
-	PROT_PLUS_USER_DEBUG("[PLUS][%s][U] HEAD: bLen=%d, bCRC=%d, bType=%d, DATA: len=%d\n", print_itf(*_my_itf),user->item.head.item.bLen, user->item.head.item.bCRC, user->item.head.item.bType, user->item.head.item.bLen - sizeof(PlusHeadStructTypeDef));
+	PROT_PLUS_USER_ERROR("[PLUS][%s][U] HEAD: bLen=%d, bCRC=%d, bType=%d, DATA: len=%d\n", print_itf(*_my_itf),user->item.head.item.bLen, user->item.head.item.bCRC, user->item.head.item.bType, user->item.head.item.bLen - sizeof(PlusHeadStructTypeDef));
 
 
 //#define rerererere
@@ -124,7 +124,7 @@ void ProtocolPlusUser::plus_user_callback_tx_failed(const PureTxDataStructTypeDe
 		//int16_t tid = plus_scheduler_add(_core->plus_all.config_queue[PLUS_TYPE_USER].data, _core->plus_all.config_queue[PLUS_TYPE_USER].data_len, PLUS_TYPE_USER, _core->plus_all.config_queue[PLUS_TYPE_USER].short_id, _core->plus_all.config_queue[PLUS_TYPE_USER].multiple, _core->plus_all.config_queue[PLUS_TYPE_USER].need_ack);
 
 
-		int16_t tid = _core->plus_scheduler_add(tx_data->data, (int16_t) tx_data->data_len, PLUS_TYPE_USER, tx_data->dest_short_id, false, tx_data->need_ack);
+		int16_t tid = _core->plus_core_scheduler_add(tx_data->data, (int16_t) tx_data->data_len, PLUS_TYPE_USER, tx_data->dest_short_id, false, tx_data->need_ack);
 
 
 		_core->_plus_core.user_tx_failed_cntr++;
@@ -143,6 +143,7 @@ void ProtocolPlusUser::plus_user_callback_tx_failed(const PureTxDataStructTypeDe
 	_core->_plus_core.state = PLUS_STATE_READY;	// Uvolnim PLUS vrstvu k dalsimu prenosu.
 	PROT_PLUS_USER_TRACE("[PLUS][%s][U] >>> READY 12\n", print_itf(*_my_itf));
 #endif
+
 }
 
 
