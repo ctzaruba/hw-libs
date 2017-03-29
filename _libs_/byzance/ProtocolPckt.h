@@ -28,7 +28,7 @@ typedef union {
             uint32_t bUnused:           2;
 
             uint32_t bDataLen:          9;				// Delka prenasenych dat [B].
-            uint32_t bPcktCntr:         5;				// Pocitadlo pcktu.
+            uint32_t bPcktIndex:         5;				// Index, kolikátý je packet vzhledem k transakci
             uint32_t bHopsCntr:         6;              // Pocitadlo skoku.
             uint32_t bTransactionId:    12;				// ID transakce
 
@@ -43,7 +43,7 @@ int16_t 	get_pckt_src_id(const BasePcktUnionTypeDef * pPckt);
 bool 		is_pckt_ack(const BasePcktUnionTypeDef * pPckt);
 bool 		get_pckt_need_ack(const BasePcktUnionTypeDef * pPckt);
 uint16_t 	get_pckt_length(const BasePcktUnionTypeDef * pPckt);
-int16_t 	get_pckt_cntr(const BasePcktUnionTypeDef * pPckt);
+int16_t 	get_pckt_index(const BasePcktUnionTypeDef * pPckt);
 int16_t 	get_pckt_hops(const BasePcktUnionTypeDef * pPckt);
 int16_t 	get_pckt_tid(const BasePcktUnionTypeDef * pPckt);
 

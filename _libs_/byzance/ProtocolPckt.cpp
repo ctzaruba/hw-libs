@@ -32,8 +32,8 @@ uint16_t get_pckt_length(const BasePcktUnionTypeDef * pPckt){
 	return (uint16_t) pPckt->pckt.bDataLen;
 }
 
-int16_t get_pckt_cntr(const BasePcktUnionTypeDef * pPckt){
-	return (int16_t) pPckt->pckt.bPcktCntr;
+int16_t get_pckt_index(const BasePcktUnionTypeDef * pPckt){
+	return (int16_t) pPckt->pckt.bPcktIndex;
 }
 
 int16_t get_pckt_hops(const BasePcktUnionTypeDef * pPckt){
@@ -113,22 +113,6 @@ uint8_t calc_crc(const BasePcktUnionTypeDef * pPckt) {
 * @return 0/1
 */
 uint8_t is_crc_valid(const BasePcktUnionTypeDef * pPckt) {
-	/*BasePcktUnionTypeDef  pPcktLoc;
-	BUSDBG("Inside\n");
-	for(uint8_t i = 0; i < 32; i++){
-		BUSDBG("0x%02X, ", pPckt->all[i]);
-	}
-	BUSDBG("\n");
-
-	memcpy(&pPcktLoc, (const void*)pPckt, 32);
-	BUSDBG("bDestID=%d\n", pPcktLoc.pckt.bDestID);
-	BUSDBG("bSrcID=%d\n", pPcktLoc.pckt.bSrcID);
-	BUSDBG("bDataLen=%d\n", pPcktLoc.pckt.bDataLen);
-	BUSDBG("bPcktCntr=%d\n", pPckt->pckt.bPcktCntr);
-	BUSDBG("bType=%d\n", pPckt->pckt.bType);
-	BUSDBG("bcCRC=%d\n", pPckt->pckt.bcCRC);*/
-
-
 	// Pozor na to, ze CRC je drzeno v nultem bytu a proto se CRC pocita od prvniho bytu.
 	return calc_crc(pPckt) == (uint8_t)(pPckt->pckt.bCRC) ? 1 : 0;
 }
