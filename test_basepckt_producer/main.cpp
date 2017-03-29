@@ -2,7 +2,7 @@
 
 // hack kvuli kompilacnimu skriptu
 #if 0
-#include "hack.h"
+#include "Byzance.h"
 #endif
 
 #include "SerialPckt.h"

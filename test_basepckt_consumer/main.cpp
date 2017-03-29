@@ -2,7 +2,7 @@
 
 // hack kvuli kompilacnimu skriptu
 #if 0
-#include "hack.h"
+#include "Byzance.h"
 #endif
 
 #include "SerialPckt.h"
@@ -14,11 +14,6 @@ Serial	pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 // je to pointer
 ProtocolDriverBase		*_driver_rs485;
-
-// je to instance
-ProtocolBasePcktBuff	_borys_base_incomming_buff;
-
-//DigitalOut testpin(X02);
 
 bool data_ready = 0;
 
@@ -88,7 +83,7 @@ int main(int argc, char* argv[]){
 		}
 
 		while(!cb.empty()){
-			//testpin = 1;
+
 			rc = cb.pop(lokal);
 
 			// neco jsem vycetl
@@ -114,7 +109,7 @@ int main(int argc, char* argv[]){
 
 
 			}
-			//testpin = 0;
+
 		} // while
 
 		k++;
