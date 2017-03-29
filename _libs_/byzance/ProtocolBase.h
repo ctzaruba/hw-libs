@@ -18,8 +18,10 @@
 #include "support_functions.h"
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"
-#include "ProtocolBasePcktBuff.h"
-#include "rtos.h"
+//#include "ProtocolBasePcktBuff.h"
+//#include "rtos.h"
+
+// kvůli ITF struktuře - chce to strukturu vyhodit do samostatného .h a pak sem includnout
 #include "DevList.h"
 #include "byzance_debug.h"
 
@@ -30,7 +32,7 @@
 #endif
 
 #include "ProtocolDriverBase.h"
-
+#include "Countdown.h"
 
 
 #ifndef PROT_BASE_DEBUGGING
@@ -110,7 +112,8 @@ typedef enum : int{
 enum ENUM_BASE_STATES : uint8_t{
 	BASE_STATE_READY = 0, 		// Volno, nevysila ani neprijima.
 	BASE_STATE_BUSY_TX,			// Obsazeno vysilanim.
-	BASE_STATE_BUSY_RX			// Obsazeno prijmem.
+	BASE_STATE_BUSY_RX,			// Obsazeno prijmem.
+	BASE_STATE_BUSY_ACK			// Currently waiting for ACK
 };
 
 // Stavy bufferu s prijatymi daty.
@@ -125,51 +128,52 @@ enum ENUM_PICKED_UP_STATES : uint8_t{
 // Struktura pro cista prijata data.
 typedef struct PureRxDataStruct{
 	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Dvojita pamet pro cista data prijmuta behem jedne transakce.
-	uint32_t				data_buff_filled;			// Aktualni obsazenost pracovniho bufferu.
+	uint32_t				len;						// Aktualni obsazenost pracovniho bufferu.
 	int16_t					src_short_id;				// Short ID odesilatele dat.
 	ENUM_PICKED_UP_STATES	picked_up;					// Byla uz data vyzvednuta vyssi vrstvou?
 	uint32_t				time;						// Cas, kdy byla struktura pripravena k vyzvednuti.
 	int16_t					tid;						// transaction ID - ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
-}PureRxDataStructTypeDef;
+}Transaction_RX_t;
 
 
 // Struktura pro odesilana data (= data posilana na sbernici + ridici promenne).
 typedef struct PureTxDataStruct{
 	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Cista data k odeslani behem jedne transakce.
-	uint16_t				data_len;					// Delka cistych  dat k odeslani.
+	uint16_t				len;						// Delka cistych  dat k odeslani.
 	int16_t					dest_short_id;				// Short ID prijemce dat.
 	int16_t					last_valid_pckt_num;		// Cislo posledniho prijateho ACK pcktu.
 	// todo: nemělo by to být součást této struktury, ale někde v kódu
 	int16_t					pckt_repeat_cntr;			// Kolikrat jsem opakoval vysilani pcktu.
 	int16_t					tid;						// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
 	bool					need_ack;					// Informace, jestli je ACK vyzadovano, nebo neni.
-}PureTxDataStructTypeDef;
+}Transaction_TX_t;
 
 
-
-
-// Hlavni struktura pro prijem/vysilani v ramci teto vrstvy.
+/*
+ * Manažer, co dělá dohled nad rx a tx transakcema a celou base vrstvou
+ */
 typedef struct TransactionStruct{
-	ProtocolBasePcktBuff 	pckt_buff_array[2];				// Prijimaci buffery na pckty.
-	ProtocolBasePcktBuff 	*pckt_buff_working = NULL;		// Pointer na pracovni prijimaci buffer pcktu.
 
-	PureTxDataStructTypeDef tx_data;
+	// aktuální odesílaná transakce
+	Transaction_TX_t	transaction_tx;
+
+	// aktuální přijímaná transakce
+	Transaction_RX_t	transaction_rx;
 
 	int16_t					rx_last_data_pckt_num;			// Cislo poslednihi prijateho pcktu.
-	int16_t					tid_last;						// ID naposledy uspesne dokoncene transakce (osetreni situace, kdy se ztrati ACk na posledni data pckt).
+	int16_t					tid_previous;						// ID naposledy uspesne dokoncene transakce (osetreni situace, kdy se ztrati ACk na posledni data pckt).
 
-
-	PureRxDataStructTypeDef	rx_data[2];						// Struktury s cistymi prijatymi daty.
-	PureRxDataStructTypeDef	*rx_data_work;					// Pointer n aktualni pracovni strukturu.
-
-
-	bool					wait_for_ack;				// Rika, jestli tato instance ted ceka na ACK pckt.
+	bool					waiting_for_ack;				// Rika, jestli tato instance ted ceka na ACK pckt.
 	ENUM_BASE_STATES		state;						// Rika, jestli odesilam, prijimam a nebo mam volno.
 	bool					do_shorter_wait;			// Iff prenasim za sebou nekolik transakci, je dobre mezi nimi delat kratsi pauzy. Flag rika 'delej kratsi pauzy'.
-}TransactionStructTypeDef;
+}Transaction_MGR_t;
 
 
-
+/*
+ *	Tahle struktura tu asi nemá moc co dělat.
+ * 	Je to věc senderu nebo vyšších vrstev
+ *  Mě zajímá jenom moje short_id, jestli mám nebo nemám chytat packety
+ */
 typedef struct {
 	   int16_t				my_short_id;	// Short ID daneho zarizeni.
 
@@ -197,33 +201,16 @@ class ProtocolBase {
 
 		ProtocolBase(ProtocolDriverBase * driver, ItfEnum_TypeDef my_itf);
 
-
 		void state_machine(void);
 
-		void attach_my_short_id(DeviceStateStructTypeDef * my_id);
 		void set_my_short_id(int16_t my_short_id);
 		ItfEnum_TypeDef * get_my_itf(void);
 		int16_t get_my_short_id(void);
 
-#if defined(TARGET_BYZANCE_WRLSKITG2)  || defined(TARGET_BYZANCE_BUSKITG2)
-		void set_my_state(StateEnum_TypeDef my_state);
-		StateEnum_TypeDef get_my_state(void);
-		void set_yoda_hash(uint64_t hash);
-		uint64_t get_yoda_hash(void);
-#endif
-#if defined(TARGET_BYZANCE_WRLSKITG2)
-		/*uint32_t get_my_last_received_data_time(void){
-			//PROT_BASE_TRACE("[get_my_radio_address]\n");
 
-			//fixme opravit return
-			return 0;	//_driver->get_timeout()->get_my_last_received_data_time();
-		}*/
-#endif
-
-
-		ProtocolBasePcktBuff * get_working_buff(void);
+		//ProtocolBasePcktBuff * get_working_buff(void);
 		void clear_pckt_buffers(void);
-		uint8_t get_rx_data(PureRxDataStructTypeDef ** buff);
+		uint8_t get_rx_data(Transaction_RX_t ** buff);
 		bool is_ready(void);
 
 		bool writeable();
@@ -233,40 +220,40 @@ class ProtocolBase {
 		 */
 		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id, uint8_t timeout=0);
 
-		void attach_base_callback_rx_finished(void (*function)(PureRxDataStructTypeDef*)) {
-			base_callback_rx_finished.attach(function);
+		void attach_base_callback_rx_finished(void (*function)(Transaction_RX_t*)) {
+			_base_callback_rx_finished.attach(function);
 		}
 
 		template<typename Tloc>
-		void attach_base_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef *)) {
-			base_callback_rx_finished.attach(object, member);
+		void attach_base_callback_rx_finished(Tloc *object, void (Tloc::*member)(Transaction_RX_t *)) {
+			_base_callback_rx_finished.attach(object, member);
 		}
 
-		void attach_base_callback_tx_finished(void (*function)(const PureTxDataStructTypeDef *)) {
-			base_callback_tx_finished.attach(function);
+		void attach_base_callback_tx_finished(void (*function)(const Transaction_TX_t *)) {
+			_base_callback_tx_finished.attach(function);
 		}
 
 		template<typename Tloc>
-		void attach_base_callback_tx_finished(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
-			base_callback_tx_finished.attach(object, member);
+		void attach_base_callback_tx_finished(Tloc *object, void (Tloc::*member)(const Transaction_TX_t *)) {
+			_base_callback_tx_finished.attach(object, member);
 		}
 
 		void attach_base_callback_overflow(void (*function)(void)) {
-			base_callback_overflow.attach(function);
+			_base_callback_overflow.attach(function);
 		}
 
 		template<typename Tloc>
 		void attach_base_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
-			base_callback_overflow.attach(object, member);
+			_base_callback_overflow.attach(object, member);
 		}
 
-		void attach_base_callback_tx_failed(void (*function)(const PureTxDataStructTypeDef *)) {
-			base_callback_tx_failed.attach(function);
+		void attach_base_callback_tx_failed(void (*function)(const Transaction_TX_t *)) {
+			_base_callback_tx_failed.attach(function);
 		}
 
 		template<typename Tloc>
-		void attach_base_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
-			base_callback_tx_failed.attach(object, member);
+		void attach_base_callback_tx_failed(Tloc *object, void (Tloc::*member)(const Transaction_TX_t *)) {
+			_base_callback_tx_failed.attach(object, member);
 		}
 
 
@@ -275,30 +262,56 @@ class ProtocolBase {
 		void set_monitor_radio_cntr(uint32_t cntr);
 #endif
 
-		TransactionStructTypeDef 							*_transaction_struct = NULL;
-
-
-
 	protected:
+
+		Transaction_MGR_t 	_transaction_manager;
+
+		uint16_t _my_id;
+
 		ProtocolDriverBase									* _driver;
 		ItfEnum_TypeDef										_my_itf;						// pouze pro potreby debugu
-		DeviceStateStructTypeDef 							* _my_id = NULL;			// Pointer na moje vlastni short ID (prijimam pckty s timto ID)
+
 		uint32_t											_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 
 		int32_t			first_pckt_time;
 		int16_t			first_pckt_tid;
+
+
 		int16_t			last_pckt_tid;
 		uint16_t		last_pckt_cntr;
 
-		Callback<void(PureRxDataStructTypeDef *)> 			base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
-		Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_finished;
-	    Callback<void(void)> 								base_callback_overflow;
-	    Callback<void(const PureTxDataStructTypeDef *)> 	base_callback_tx_failed;	// Rozhodne nechci, aby se do toho pres callback hrabalo.
+		Callback<void(Transaction_RX_t *)> 			_base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
+		Callback<void(const Transaction_TX_t *)> 	_base_callback_tx_finished;
+	    Callback<void(void)> 						_base_callback_overflow;
+	    Callback<void(const Transaction_TX_t *)> 	_base_callback_tx_failed;	// Rozhodne nechci, aby se do toho pres callback hrabalo.
 
+	    // sem skoci low level driver, pokud prijme nove data
+		void driver_data_ready(void);
+
+		// resetne se vždy po příjmu ack
+		//Timer _last_ack_time;
+
+		// / do kolika ms se musí dokončit transakce
+		//Countdown _countdown_transaction;
+
+		// do kolika ms se musí dokončit ACK daného packetu
+		Countdown _countdown_ack;
+
+		// do kolika ms se musí dokončit příchozí transakce
+		Countdown _countdown_rx;
+
+		// do kolika ms se musí dokončit odchozí transakce
+		Countdown _countdown_tx;
+
+		// kolik uplynulo od poslání posledního packetu
+		Timer	_timer_packet;
+
+		CircularBuffer<BasePcktUnionTypeDef, 8> cb;
 
 		void set_rx_data_buff(uint8_t i);
 
-		uint8_t get_rx_data_buff_activ(void);void switch_rx_data_buff(void);
+		uint8_t get_rx_data_buff_activ(void);
+		void switch_rx_data_buff(void);
 
 		void clear_rx_data_buff_work(void);
 
