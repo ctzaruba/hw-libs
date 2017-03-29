@@ -24,7 +24,9 @@
 #include "ProtocolTimeout.h"
 #include "ProtocolBase.h"
 #include "ProtocolBasePckt.h"
-#include "ProtocolBasePcktBuff.h"
+//#include "ProtocolBasePcktBuff.h"
+
+#include "Countdown.h"
 
 #include "ProtocolDriverBase.h"
 
@@ -85,48 +87,57 @@
 // how often is ticker called
 #define TICKER_PERIOD_MS			1
 
+class ProtocolBase;
+
 class SerialPckt: public ProtocolDriverBase {
 
 public:
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
+	bool is_ready(void);
 
-	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
+	int							send_pckt(uint8_t *data, uint16_t len, uint32_t timeout = 10);
 
-	int							send_pckt(uint8_t * pcData, uint16_t uiLength, WritableTypeEnumTypeDef check_writeable = WRITABLE_TYPE_DEF);
-	void 						clear_working_pckt(void);
-	ProtocolTimeout *			get_timeout(void);
-	bool						is_ready(void);
+	bool 						writeable(uint32_t timeout_us = 100);
 
-	bool 						writeable(WritableTypeEnumTypeDef type);
+	int rcvd_packet(uint8_t *data, uint16_t len);
+
+	void data_ready();
 
 protected:
-	ProtocolBasePckt 			* _pckt_working;
-	ProtocolTimeout 			* _timeout;
-	ProtocolBasePcktBuff 		* _pckt_buffer;
+	//ProtocolBasePckt 			* _pckt_working;
 
-    Ticker						*_writeable_ticker;
+	//ProtocolBasePcktBuff 		* _pckt_buffer;
 
-    // incremented with every incomming character via ISR
-    // cleared by ticker
-    uint32_t					_writeable_cnt;
-
-    // history of bus writeable flags
-    // last WRITEABLE_TIMEOUT_BUS bits corresponds to bus "writeable" history
-    char						_writeable_history;
+	// is cleared
+	// - before new packet is sent
+	// - when first byte of new packet has arrived
+    Timer						_rx_timer;
+    //Timer						_tx_timer;
 
 	DigitalOut 					* _dir;
 	Serial						* _serial;
+
+	// double buffer
+	ProtocolBasePckt			_buff_borys[2];
+	// buffer selector
+	bool						_buff_working;
 
 	/*
 	 * called internally by serial rx interrupt
 	 */
 	void 						isr(void);
 
-	/*
-	 * called periodically by internal ticker
-	 * used for writeable() detection
-	 */
-	void						ticker_handler();
+	// Called when new data are received
+	Callback<void(void)> 		_data_ready;
+
+	// Called when corrupted data detected on bus
+	Callback<void(int)> 		_data_error;
+
+	void attach_data_ready(void (*function)(void));
+	void attach_data_ready(ProtocolBase *object, void (ProtocolBase::*member)(void));
+
+	void attach_data_error(void (*function)(int));
+	void attach_data_error(ProtocolBase *object, void (ProtocolBase::*member)(int));
 
 };
 

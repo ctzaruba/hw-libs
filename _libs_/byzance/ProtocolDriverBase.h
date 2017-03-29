@@ -5,20 +5,10 @@
  *      Author: Viktor
  */
 
-#ifndef BYZANCE_PROTOCOLDRIVERBASE_H_
-#define BYZANCE_PROTOCOLDRIVERBASE_H_
+#ifndef BYZANCE_PROTOCOLDRIVERBASE_H
+#define BYZANCE_PROTOCOLDRIVERBASE_H
 
-#include "ByzanceCore.h"
-#include "byzance_debug.h"
-
-// Typy prenasecnyhc transakci
-typedef enum WritableTypeEnum: uint8_t{
-	WRITABLE_TYPE_NONE = 0, 		// Nepouziva se kontrola obsazenosti sbernice.
-	WRITABLE_TYPE_NOW = 1,			// Driver se koukne na aktualni stva, neresi historii.
-	WRITABLE_TYPE_DEF = 2,			// Driver poresi i definovanou historii obsazenosti sbernice.
-}WritableTypeEnumTypeDef;
-
-
+class ProtocolBase;
 
 class ProtocolDriverBase{
 
@@ -30,17 +20,39 @@ class ProtocolDriverBase{
 
 		}
 
-		// realne spolecne
-		virtual void 					attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
-		virtual int						send_pckt(uint8_t * pcData, uint16_t uiLength, WritableTypeEnumTypeDef check_writeable = WRITABLE_TYPE_DEF);
-		virtual void 					clear_working_pckt(void);
-		virtual ProtocolTimeout *		get_timeout(void);
+		~ProtocolDriverBase(void){
 
+		}
+
+		/*
+		 * SEND/RECEIVE
+		 */
+		// todo: prejmenovat, protoze se to menuje send_packet, ale posilatm tam vseobecne data
+		virtual int						send_pckt(uint8_t *data, uint16_t len, uint32_t timeout);
+
+		// todo: parametrama bude pointer na data a delku, kterou bych chtel idealne precist
+		// navratova hodnota je skutecna delka prectenych dat, nebo zaporny chybovy kod
+		virtual int						rcvd_packet(uint8_t *data, uint16_t len);
+
+		// low level driver check
 		virtual bool					is_ready(void);
 
-		virtual bool					writeable(WritableTypeEnumTypeDef type);
+		// checknu, jestli je driver schopny zapisovat
+		virtual bool					writeable(uint32_t timeout_us);
+
+		/*
+		 * Attach data ready callback
+		 */
+		virtual void 					attach_data_ready(void (*function)(void));
+		virtual void 					attach_data_ready(ProtocolBase *object, void (ProtocolBase::*member)(void));
+
+		/*
+		 * Attach data error callback
+		 */
+		virtual void 					attach_data_error(void (*function)(int));
+		virtual void 					attach_data_error(ProtocolBase *object, void (ProtocolBase::*member)(int));
 };
 
 
 
-#endif /* BYZANCE_PROTOCOLDRIVERBASE_H_ */
+#endif /* BYZANCE_PROTOCOLDRIVERBASE_H */

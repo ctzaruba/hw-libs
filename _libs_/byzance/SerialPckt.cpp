@@ -2,8 +2,9 @@
 
 #include "SerialPckt.h"
 
+//DigitalOut ser_testpin(X00);
 
-DigitalOut ser_testpin(X00);
+DigitalOut measure_pin(X02);
 
 /**
  * Konstruktor tridy.
@@ -15,98 +16,74 @@ DigitalOut ser_testpin(X00);
  * @param dir			Direction pin pro prepinani Rx/Tx u RS485.
  */
 SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir){
-	//ByzanceLogger::debug("[SerialPckt] Constructor.\n");
+	SERIAL_PCKT_TRACE("[SerialPckt] Constructor begin.\n");
 
-	_serial = new Serial(tx, rx, uiBaudrate);
-	//_serial->attach(this, &SerialPckt::isr, Serial::RxIrq);
-	_serial->attach(callback(this, &SerialPckt::isr));
-	// _serial->attach(&isr);
+	// must be divided into 3 steps
+	// when baud is initialised directly in Serial constructor
+	// following attach stucks MCU if serial is under heavy load of Rx data
+	_serial = new Serial(tx, rx);
+	_serial->attach(callback(this, &SerialPckt::isr), Serial::RxIrq);
+	_serial->baud(uiBaudrate);
 
+	_rx_timer.start();
 
-	// Yoda - volat ticker @ 1kHz: cpu load 5%, @ 10kHz cpu load 8%
-	_writeable_ticker = new Ticker();
-	_writeable_ticker->attach(callback(this, &SerialPckt::ticker_handler), float(TICKER_PERIOD_MS/10000.0));
-
-	_writeable_cnt = 0;
-
-	//Serial::attach(this, &SerialPckt::isr, Serial::RxIrq);
 	_dir 			= 	new DigitalOut(dir, RS485_RX);  	// Pin Rx/Tx pro rs485
-	_timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
-	_pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
-	_pckt_buffer 	= 	NULL;								// Pointer na buffer pro ukladani CELYCH PRIJATACH pcktu.
 
-	_timeout->start();										// Pustim timeout timer.
+	_buff_working = 0;
+
+	SERIAL_PCKT_TRACE("[SerialPckt] Constructor end\n");
 }
-
-
-void SerialPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc){
-	if(pckt_buffer_loc == NULL){
-		ByzanceLogger::debug("[SerialPckt] ERROR: pckt_buffer was NULL\n\n");
-	}
-	_pckt_buffer = pckt_buffer_loc;
-}
-
-
 
 /**
  * Funkce pro odesilani dat (packetu) pres dane rozhrani.
  * Tx ISR je problematicke.. featura seriovky writeable se nehodi, protoze hlasi volnou seriovku o jeden byte drive.
  *
- * @param pcData	Pointer na data (Byty), ktera maji byt odeslana.
- * @param uiLength	Delka odesilanych dat (v Bytech)
+ * @param data	Pointer na data (Byty), ktera maji byt odeslana.
+ * @param len	Delka odesilanych dat (v Bytech)
  * @return - positive number: number of successfully written bytes
  *         - negative number: error code
  *
  */
-int SerialPckt::send_pckt(uint8_t * pcData, uint16_t uiLength, WritableTypeEnumTypeDef check_writeable) {
+int SerialPckt::send_pckt(uint8_t *data, uint16_t len, uint32_t timeout) {
 
-	if(check_writeable){
-		uint16_t i = 0;
+	SERIAL_PCKT_TRACE("[SerialPckt] send_pckt\n");
 
-		/*
-		 * proč se tady čeká na writeable?
-		 * To by měla dělat
-		 * 1) funkce nad send_packet, přičemž tato funkce by si to pro jistotu ověřila ještě jednou a jinak vyskočila
-		 * 2) mělo by se to aspoň nechat ovládat parametrem "timeout" této funkce
-		 */
-		while(writeable(check_writeable) == false){
-			wait_us(10);
-			i++;
+	if(timeout){
+		SERIAL_PCKT_TRACE("[SerialPckt] send_pckt writeable timeout = %d\n", timeout);
 
-			if(i > 50){
+		Countdown c;
+		c.countdown_ms(timeout);
+
+		while(writeable(100) == false){
+			Thread::wait(1);
+			if(c.expired()){
+				SERIAL_PCKT_ERROR("[SerialPckt] send_pckt writeable timeout expired\n");
 				return -1;
 			}
 		}
+
+		SERIAL_PCKT_ERROR("[SerialPckt] send_pckt writeable timeout OK\n");
 	}
 
 	_dir->write(RS485_TX);
 
-	for (uint16_t i = 0; i < uiLength; i++){
-		_serial->putc((int)pcData[i]);
+	for (uint16_t i = 0; i < len; i++){
+		_serial->putc(data[i]);
 		// todo: myslím si, že se následující řádek může vyhodit
 		while(_serial->writeable() == 0){};
+		//_tx_timer.reset();
 	}
-	wait_us(150);
+	wait_us(500);
 	_dir->write(RS485_RX);
 
-	return uiLength;
+	SERIAL_PCKT_TRACE("[SerialPckt] send_pckt sent, returning %d\n", len);
 
-}
+	return len;
 
-
-/**
- * Vymaze ROZPRACOVANY pckt (dalsi prijaty bytu bude zacatek noveho pcktu).
- */
-void SerialPckt::clear_working_pckt(void){
-	_pckt_working->clear();
-}
-
-ProtocolTimeout * SerialPckt::get_timeout(void){
-	return _timeout;
 }
 
 bool SerialPckt::is_ready(void){
-	ByzanceLogger::error("[SerialPckt][ERR] is_ready - implementovat\n\n\n");
+	SERIAL_PCKT_ERROR("[SerialPckt][ERR] is_ready - implementovat\n\n\n");
 	// todo [WirelessPckt][ERR] is_ready - implementova
 
 	return true;
@@ -118,75 +95,110 @@ bool SerialPckt::is_ready(void){
 /**
  * Vyzvednu si data znak po znaku ze seriovky.
  */
+
+/*
+ * Při baud 115200 trvá obsluha ISR 37us s timerem
+ */
 void SerialPckt::isr(void){
-	//ByzanceLogger::error("X\n");
 
-	_writeable_cnt++;
+	measure_pin = 1;
 
-	// Vyzvednu znak a tim smazu HW ISR flag. Pokud vraci 1, working_pckt mam cely a predam ho do bufferu hotovych pcktu.
-	if(_pckt_working->add_byte(_serial->getc()) == 1){
+	int time = _rx_timer.read_us();
 
-		// Packet si ulozim.
-		_pckt_buffer->add(_pckt_working->get_pckt());
+	// there is a gap between chars bigger than 1 char -> new packet
 
-		// Oznacim working pckt za prazdny a muzu sbirat dalsi data.
-		_pckt_working->clear();
+	// abs(6000) is filter because there was some timer glitch
+	// which sometimes returned numbers around +-65580
+	if((time>100)&&(abs(time)<60000)){
+
+		// buffer of previous packet is not empty -> there was an error on bus
+		if(_buff_borys[_buff_working].size()){
+			_buff_borys[_buff_working].clear();
+
+			// callback for higher layer
+			if(_data_error){
+				_data_error.call(time);
+			}
+		}
 	}
-	// Device to ale casove nedava (@ 230400 Baud/s), read_ms zabere 11us
+
+	static char c;
+	// sežere to 32us
+	c = _serial->getc();
+
+	//c='A';
 
 
-	// Poznamenam si cas posledniho prijmu BYTU.
-	_timeout->save_last_received_time();
-	_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
 
-}
+	// zápis sežere 4-5us
+	// double buffer
+	if(_buff_borys[_buff_working].add_byte(c)){
+		_buff_working = !_buff_working;
+		_buff_borys[_buff_working].clear();
 
-void SerialPckt::ticker_handler(){
-	ser_testpin = 1;
-
-	// shift left by 1 position
-	_writeable_history <<= 1;
-
-	if(_writeable_cnt){
-		// set last bit
-		_writeable_history |= 0b00000001;
+		// callback for higher layer
+		if(_data_ready){
+			_data_ready.call();
+		}
 	}
-	_writeable_cnt = 0;
 
-	/*
-	uint32_t i = 0;
-	for(i=0; i<100; i++);
-	*/
-	ser_testpin = 0;
+	_rx_timer.reset();
+
+	measure_pin = 0;
+
 }
 
 /**
  * Is interface writable?
  *
- * @param none
+ * @param	how much time has passed since last received byte (in us)
  * @return	- true==writable
  * 			- false=busy
  *
  */
-bool SerialPckt::writeable(WritableTypeEnumTypeDef type){
-	switch(type){
-		case WRITABLE_TYPE_DEF:
-			// one of last WRITEABLE_TIMEOUT_BUS bits is set -> bus was used
-			// TODO:bug; pokud chci napr. posledni 3 ms;
-			// tak se to vymaskuje cislem 11 a tudiz se vezmou jenom posledni 2 ms
-			if(_writeable_history & WRITEABLE_TIMEOUT_BUS){
-				return false;
-			}
-			return true;
-		case WRITABLE_TYPE_NOW:
-			// check actuall situation
-			if(_writeable_cnt != 0){
-				return false;
-			}
-			return true;
-		default:
-			return true;
+bool SerialPckt::writeable(uint32_t timeout_us){
+
+	SERIAL_PCKT_TRACE("[SerialPckt] writeable begin\n");
+
+	// period of 1 byte including start and stop bit @115200 is 86.81 us
+	if(timeout_us<_rx_timer.read_us()){
+		SERIAL_PCKT_TRACE("[SerialPckt] writeable returning false\n");
+		return false;
 	}
+
+	SERIAL_PCKT_TRACE("[SerialPckt] writeable returning true\n");
+	return true;
+
+}
+
+int SerialPckt::rcvd_packet(uint8_t *data, uint16_t len){
+
+	memcpy(data, _buff_borys[!_buff_working].get_pckt(), len);
+	_buff_borys[!_buff_working].clear();
+
+	return len;
+}
+
+/*
+ * Data ready callback
+ */
+void SerialPckt::attach_data_ready(void (*function)(void)) {
+	_data_ready.attach(function);
+}
+
+void SerialPckt::attach_data_ready(ProtocolBase *object, void (ProtocolBase::*member)(void)){
+	_data_ready.attach(object, member);
+}
+
+/*
+ * Data error callback
+ */
+void SerialPckt::attach_data_error(void (*function)(int)) {
+	_data_error.attach(function);
+}
+
+void SerialPckt::attach_data_error(ProtocolBase *object, void (ProtocolBase::*member)(int)){
+	_data_error.attach(object, member);
 }
 
 #endif

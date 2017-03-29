@@ -39,7 +39,7 @@ WirelessPckt::WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinNam
 	 */
 	_timeout 		= 	new ProtocolTimeout;				// Struktura pro timeouty
     _pckt_working	= 	new ProtocolBasePckt;				// Struktura pro WORKING pckt.
-    _pckt_buffer 	= 	NULL;								// Pointer na buffer pro ukladani CELYCH PRIJATACH pcktu.
+    //_pckt_buffer 	= 	NULL;								// Pointer na buffer pro ukladani CELYCH PRIJATACH pcktu.
 
     _writeable_timer = new Timer();
     _writeable_timer->start();
@@ -47,14 +47,14 @@ WirelessPckt::WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinNam
     _timeout->start();										// Pustim timeout timer
 }
 
-
+/*
 void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc){
 	if(pckt_buffer_loc == NULL){
 		WRLS_PCKT_ERROR("[WirelessPckt] ERROR: pckt_buffer was NULL\n\n");
 	}
 	_pckt_buffer = pckt_buffer_loc;
 }
-
+*/
 
 /**
  * Funkce pro odesilani dat (packetu) pres dane rozhrani.
@@ -64,11 +64,11 @@ void WirelessPckt::attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_l
  * @return - positive number: number of successfully written bytes
  *         - negative number: error code
  */
-int WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength,  WritableTypeEnumTypeDef check_writeable){
+int WirelessPckt::send_pckt(uint8_t * pcData, uint16_t uiLength, uint32_t timeout){
 
-	if(check_writeable){
+	if(timeout){
 		// interface is not writeable
-		if(!writeable(check_writeable)){
+		if(!writeable(timeout)){
 			return -1;
 		}
 	}
@@ -115,7 +115,7 @@ bool WirelessPckt::is_ready(void){
  *
  * @param p		Struktura s prijatym pcketem.
  */
-uint8_t WirelessPckt::data_ready(void) {
+void WirelessPckt::data_ready(void) {
 	NRF905_packet p;
 
 	// Vyzvednu data fyzicky z NRF cipu.
@@ -123,7 +123,7 @@ uint8_t WirelessPckt::data_ready(void) {
 
 	if(temp != NRF905_STATUS_OK){
 		WRLS_PCKT_ERROR("[WirelessPckt][ERR] data_ready: %d\n", temp);
-		return 1;
+		return;
 	}
 
   
@@ -131,12 +131,12 @@ uint8_t WirelessPckt::data_ready(void) {
 	memcpy((uint8_t *) _pckt_working->get_pckt()->all, (const uint8_t *) p.data, PCKT_SIZE_ALL);
 
 	// Packet si ulozim.
-	_pckt_buffer->add(_pckt_working->get_pckt());
+	//_pckt_buffer->add(_pckt_working->get_pckt());
 
 	// Poznamenam si cas posledniho prijmu PCKTU.
 	_timeout->save_last_received_time();
 	_timeout->save_last_clean_time(_timeout->get_last_received_time());	// Kopii sem pres parametr (volani read_ms primo trva).
-	return 0;
+	return;
 }
 
 void WirelessPckt::cd_callback(void){
@@ -151,16 +151,16 @@ void WirelessPckt::am_callback(void){
 
 void WirelessPckt::dr_callback(void){
 	WRLS_PCKT_DEBUG("DR ISR\n");
-	if(_dr_callback){
-		_dr_callback.call();
+	if(_data_ready){
+		_data_ready.call();
 	}
 }
 
 /**
  * callback nahoru do senderu pro nastaveni flagu rtos
  */
-void WirelessPckt::attach_dr_callback(void (*function)(void)) {
-	_dr_callback.attach(function);
+void WirelessPckt::attach_data_ready(void (*function)(void)) {
+	_data_ready.attach(function);
 }
 
 /**
@@ -205,9 +205,9 @@ uint32_t WirelessPckt::get_nrf_rx_address(void){
  * 			- false=busy
  *
  */
-bool WirelessPckt::writeable(WritableTypeEnumTypeDef type){
+bool WirelessPckt::writeable(uint32_t timeout_us){
 
-	if(_writeable_timer->read_ms()>=WRITEABLE_TIMEOUT_WIRELESS){
+	if(_writeable_timer->read_us()>=timeout_us){
 		return 1;
 	}
 

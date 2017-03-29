@@ -79,41 +79,40 @@ class WirelessPckt: public ProtocolDriverBase {
 public:
 	NRF905 						*_nrf905;
 	WirelessPckt(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd);
-	void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
-	int							send_pckt(uint8_t * pcData, uint16_t uiLength,  WritableTypeEnumTypeDef check_writeable = WRITABLE_TYPE_DEF);
+	//void 						attach_working_pckt_buff(ProtocolBasePcktBuff * pckt_buffer_loc);
+	int							send_pckt(uint8_t *data, uint16_t len, uint32_t timeout = 10);
 	void 						clear_working_pckt(void);
 	ProtocolTimeout *			get_timeout(void);
 	bool						is_ready(void);
 
-	uint8_t 					data_ready(void);
+	void	 					data_ready(void);
 
 	void 						set_nrf_tx_address(uint32_t addr);
 	uint8_t						set_nrf_rx_address(uint32_t addr);
 	uint32_t					get_nrf_tx_address(void);
 	uint32_t 					get_nrf_rx_address(void);
 
-	bool 						writeable(WritableTypeEnumTypeDef type);
+	bool 						writeable(uint32_t timeout_us);
 
 protected:
 	ProtocolBasePckt 			* _pckt_working;
 	ProtocolTimeout 			* _timeout;
-	ProtocolBasePcktBuff 		* _pckt_buffer;
+	//ProtocolBasePcktBuff 		* _pckt_buffer;
 
 	Timer						*_writeable_timer;
 
 	uint32_t					_nrf_rx_address;
 	uint32_t					_nrf_tx_address;
-	Callback<void(void)> 		_dr_callback;
 
 	void 						cd_callback(void);
 	void 						am_callback(void);
 	void 						dr_callback(void);
 
-	void attach_dr_callback(void (*function)(void));
-	template<typename T>
-	void attach_dr_callback(T *object, void (T::*member)(void)) {
-		_dr_callback.attach(object, member);
-	}
+	// Called when new data are received
+	Callback<void(void)> 		_data_ready;
+
+	void attach_data_ready(void (*function)(void));
+
 };
 
 #endif
