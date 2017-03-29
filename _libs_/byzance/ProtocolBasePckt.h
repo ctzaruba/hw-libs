@@ -50,6 +50,10 @@ public:
 		_usBytesReceived = 0;
 	}
 
+	uint32_t size(void){
+		return _usBytesReceived;
+	}
+
 	/**
 	 * Vraci pointer na samotny datovy pckt.
 	 */
