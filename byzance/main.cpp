@@ -150,7 +150,7 @@ int main(int argc, char* argv[]){
     _driver_rs485 = new SerialPckt(Y05, Y04, 115200, Y03);		// Vytvoreni HW instance s odesli/prijmi pckt
 	_base_rs485 = new ProtocolBase(_driver_rs485, ITF_RS485);	// Instance obecne vrstvy protokolu nad danou HW instanci.
 	_my_id = new DeviceStateStructTypeDef();					// Vytvorim my_id strkturu zarizeni
-	_my_id->my_short_id = 0xAA;									// Definice meho vlastniho Short ID
+	_my_id->my_short_id = SHORT_ID_YODA;									// Definice meho vlastniho Short ID
 
 	_driver_rs485->attach_working_pckt_buff(_base_rs485->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	_base_rs485->attach_my_short_id(_my_id);					// Prihodim odkaz na my_id strkturu.

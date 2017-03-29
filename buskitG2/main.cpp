@@ -35,8 +35,8 @@ Thread						*_thread_protocol;
 
 //Watchdog * _wd;
 uint8_t	pole[250];
-
-
+uint32_t user_cntr = 0;
+uint32_t user_amount = 5;
 
 
 /* Vygeneruje testovaci data
@@ -69,7 +69,10 @@ void ButtonExecute(void){
 		}
 	}else{
 		pc.printf("-------------\n");
-		pc.printf((const char*)"Button pressed - SHORT - drobna zmena.\n\r");
+		pc.printf((const char*)"Button pressed - SHORT.\n\r");
+
+		user_cntr = 0;
+		user_amount = 5;
 	}
 
 	pc.printf((const char*)"Button exit.\n\r");
@@ -139,7 +142,7 @@ void user_tx_failed(const uint8_t * data, const uint16_t delka , const int16_t s
 
 
 
-
+#include "ProtocolPlusEnum.h"
 int main(int argc, char* argv[]){
 	BYZANCE_UNUSED_ARG(argv);	BYZANCE_UNUSED_ARG(argc);
 	main_thread_id = osThreadGetId();
@@ -168,7 +171,7 @@ int main(int argc, char* argv[]){
 	_driver_rs485 = new SerialPckt(PA_2, PA_3, 115200, PA_1);	// Vytvoreni HW instance s odesli/prijmi pckt
 	_base_rs485 = new ProtocolBase(_driver_rs485, ITF_RS485);	// Instance obecne vrstvy protokolu nad danou HW instanci.
 	_my_id = new DeviceStateStructTypeDef();					// Vytvorim my_id strkturu zarizeni
-	_my_id->my_short_id = 0xEE;									// Definice meho vlastniho Short ID
+	_my_id->my_short_id = SHORT_ID_DEV_DEF;									// Definice meho vlastniho Short ID
 
 	_driver_rs485->attach_working_pckt_buff(_base_rs485->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
 	_base_rs485->attach_my_short_id(_my_id);					// Prihodim odkaz na my_id strkturu.
@@ -206,10 +209,12 @@ int main(int argc, char* argv[]){
 
 
 
-    uint32_t i = 0, k = 0;
+    uint32_t i = 0;
+    user_amount = 0;
+    user_cntr = 0;
 	while(true){
     	// Cekej na jakoliv signal.
-    	static osEvent evt = Thread::signal_wait(0, 1);
+    	osEvent evt = Thread::signal_wait(0, 1);
 
         if (evt.value.signals & SGN_MAIN_BTN)  {
         	 pc.printf("[SIGNAL] SGN_MAIN_BTN\n");
@@ -217,7 +222,7 @@ int main(int argc, char* argv[]){
         }
 
         if((i % 25) == 0){
-			if(k < 3){
+			if(user_cntr < user_amount){
 				//int16_t ret = _base_rs485->send_data(pole, 128, 0xAA, false, true, k );
 
 				uint32_t pom = _plus_rs485->lock((uint32_t) osWaitForever);
@@ -226,13 +231,13 @@ int main(int argc, char* argv[]){
 					continue;
 				}
 
-				int16_t ret = _plus_rs485->send_user(pole, 26*4, 0xAA);
+				int16_t ret = _plus_rs485->send_user(pole, 26*4, SHORT_ID_YODA);
 				_plus_rs485->unlock();
 
 				if(ret < 0){	// Test low lvl vrstvy protokolu
 					//pc.printf("TID ERR=%d, %d\n", k, ret);
 				}else{
-					k++;
+					user_cntr++;
 				}
 			}
 			//sys_led->write(sys_led->read() == 0 ? 1 : 0);
