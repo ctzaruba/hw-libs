@@ -19,6 +19,7 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 	_my_itf = _base->get_my_itf();
 
 	_plus_enum.state = ENUM_STATE_STARTUP;
+	_plus_enum.failed_timeout.countdown_ms(ID_REPEAT_PERIOD + rand() % ID_REPEAT_PERIOD);	// Countdown zneuzity na zpozdene odstartovani enuemrace
 };
 
 
@@ -45,8 +46,15 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			return;	// Ano, koncim zde.
 		}
 
+
 		// Po startu zarizeni pockam nejaky cas a pak zacnu zkouset enumeraci.
 		if(_plus_enum.state == ENUM_STATE_STARTUP){
+			// Na zacatku startu enuemraci zneuzuji countdown na timeout a odpocitam si zacatek enumerace
+			if(!_plus_enum.failed_timeout.expired()){
+				return;
+			}
+
+
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 			// Na service adresy drzim pusu, tj. dokud jsem nechytil beacon s adresou, nic nedelam.
 			if(_base->_driver->get_nrf_tx_address() == RADIO_NRF_ADDRESS_SERVICE){
@@ -56,12 +64,10 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 #endif
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][E][DEV] ENUM_STATE_STARTUP\n", print_itf(*_my_itf));
 
-			_plus_enum.repeat = 0;							// Init. promennych.
-			//_plus_enum.repeat_time = _timer->read_ms();	//fixme f  ddd
 
+			// Init. promennych.
+			_plus_enum.repeat = 0;
 			LedModule::set(LED_ID_RED, 1);
-			Thread::wait(rand() % (ID_REPEAT_PERIOD/2));
-			LedModule::set(LED_ID_RED, 0);
 			_plus_enum.state = ENUM_STATE_NONE;
 		}
 
@@ -69,6 +75,9 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		if(_plus_enum.state == ENUM_STATE_FAILED){
 			// Zmenim si adresu na vychozi.
 			_base->set_my_short_id(SHORT_ID_DEV_DEF);
+
+			// Zhasnu lEDku
+			LedModule::set(LED_ID_RED, 0);
 
 
 			// Vyprsel timeout? Zkusim to znovu.
@@ -99,10 +108,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		if(_plus_enum.state == ENUM_STATE_NONE){
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][E][DEV] ENUM_STATE_NONE\n", print_itf(*_my_itf));
 			_plus_enum.state = ENUM_STATE_PROGRESS;		// Zacnu
-
-
-			//_plus_enum.repeat_time = _timer->read_ms();	// Od toho se taky odviji, jestli si adresu poslanou beaconem necham ci nikoliv.
-			//_plus_enum.repeat_time_rand = rand() % (ID_REPEAT_PERIOD/2);	// Nageneruju si nahodne cekani pro priste.
 
 			_plus_enum.failed_timeout.countdown_ms(ID_REPEAT_PERIOD - ID_REPEAT_PERIOD / 4);	// jak dlouho mam na to, aby algoritmus pokus o enumeraci dokoncil.
 			_plus_enum.repeat_time.countdown_ms(rand() % (ID_REPEAT_PERIOD/2) + (_plus_enum.repeat + 1) * ID_REPEAT_PERIOD);	// Nageneruju si nahodne cekani pro priste.
@@ -577,6 +582,7 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 			if(DevList::is_saved(&temp_saved, (char *) incomming_data->item.full_id) != DEVLIST_OK){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", print_itf(*_my_itf), (char *)incomming_data->item.full_id);
 				_plus_enum.state = ENUM_STATE_FINISHED;
+
 				//_core->plus_all.state = PLUS_STATE_READY;
 				DevList::unlock();
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 7 A\n", print_itf(*_my_itf));
@@ -591,6 +597,7 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][E][YODA] Enumerace budu zakazovat, Device full ID=%s.\n", print_itf(*_my_itf), (char *)_plus_enum.full_id);
 				_transaction_enum.item.type = ENUM_PCKT_TYPE_DIS;		// Enumeraci chci zakazat.
 				_plus_enum.state = ENUM_STATE_FINISHED;
+
 				//plus_state = PLUS_STATE_READY;	// Tady ne, transakce konci az po TX_finished callbacku
 			}else {
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][E][YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%0X, %s\n", print_itf(*_my_itf), (char *) _plus_enum.full_id, (int16_t)_plus_enum.short_id, *_my_itf == ITF_RS485 ? "ITF_RS485" : (* _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
@@ -762,6 +769,11 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 				_sender_callback_connection_change.call(_base->get_my_short_id());
 			}
 			_plus_enum.state = ENUM_STATE_FINISHED;
+
+			// Zhasnu lEDku
+			LedModule::set(LED_ID_RED, 0);
+
+
 			//_core->plus_all.state = PLUS_STATE_READY;
 			//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 33\n", print_itf(*_my_itf));
 			break;
