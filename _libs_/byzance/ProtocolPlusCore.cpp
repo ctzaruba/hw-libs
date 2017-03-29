@@ -141,7 +141,7 @@
 			}
 
 			// Data byla odmitnuta z duvodu zaneprazdnenosti BASE vrstvy.
-			PROT_PLUS_CORE_WARNING("[PLUS][%s][C] Obsazeno.. ERR=%d, type=%d\n", print_itf(*_my_itf), (int16_t) pom, (int) _plus_core.config_pointer->type);
+			PROT_PLUS_CORE_WARNING("[PLUS][%s][C] Base obsazeno.. ERR=%d, type=%d\n", print_itf(*_my_itf), (int16_t) pom, (int) _plus_core.config_pointer->type);
 		}
 	}
 
@@ -163,7 +163,7 @@
 
 	// Fce je volana z BASE vrtvy.
 	void ProtocolPlusCore::plus_core_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
-		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C]Rx finished callback:\n", print_itf(*_my_itf));
+		PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] Rx finished callback:\n", print_itf(*_my_itf));
 		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)rx_data->data;
 		PROT_PLUS_CORE_TRACE("[PLUS][%s][C] TransferAll: crc=0x%02X, len=%d, type=%dB\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
@@ -205,41 +205,6 @@
 			_plus_core_callback_overflow.call();
 		}
 	}
-
-#ifdef run_old
-	AllTransactionConfigStructTypeDef * ProtocolPlusCore::plus_core_scheduler_run(){
-		// Vyberu ze vsech nabufferovanych pozadavku ten s nejvyssi prioritou.
-		_plus_core.config_pointer = plus_core_select_transaction();
-
-
-		// S NULL pointerem pracovat nebudu.
-		/*if(_plus_core.config_pointer == NULL){
-			return -1;
-		}*/
-
-		// Kdyz je to binarka, zaradim cekani a poskytnu ostatnim na sbernici prostor pro komunikaci.
-		/*if(_plus_core.config_pointer->type == PLUS_TYPE_BIN){
-			//Thread::wait(PLUS_SEND_BIN_WAIT);
-			PROT_PLUS_CORE_ERROR("[PLUS][%s][C] todo PLUS_TYPE_BIN - doimplementovat wait\n", print_itf(*_my_itf));
-			// todo mozno lepe by bylo merit si cas a tocit stavovou masinu a zde kontrolovat ten cas
-		}*/
-
-		// Print stavu celeho bufferu
-		print_config_queue();
-
-
-		PROT_PLUS_CORE_ERROR("[PLUS][%s][C]plus_scheduler_run: %d\n", print_itf(*_my_itf), _plus_core.config_pointer->send_treshold);
-
-
-		// Debug vypis vybranneho datoveho typu
-		// print_data_type((PLUS_DATA_TYPE) plus_all.config_pointer->type);
-
-		// Mam co poslat, vynuluju si pocateni hodnoty nastavim startovni flag.
-		//_plus_core.base_to_plus_cntr = 0;
-
-		return _plus_core.config_pointer->tid;
-	}
-#endif
 
 
 
@@ -284,8 +249,8 @@
 		_plus_core.config_queue[type].multiple 		= multiple;
 		_plus_core.config_queue[type].need_ack 		= need_ack;
 		_plus_core.config_queue[type].type 	   		= type;
-		_plus_core.config_queue[type].tid 	   		= rand() % 4096;				// Na ID transakce mam 12b.
-		_plus_core.config_queue[type].send_cntr 	= 0;					// Pocitadlo selhani zacina na nule
+		_plus_core.config_queue[type].tid 	   		= rand() % 4096;			// Na ID transakce mam 12b.
+		_plus_core.config_queue[type].send_cntr 	= 0;						// Pocitadlo selhani zacina na nule
 		_plus_core.config_queue[type].send_treshold = send_treshold;
 		_plus_core.config_queue[type].state		= TRANSACTION_STATE_ADD;
 
@@ -327,19 +292,6 @@
 	 * Vybere typ zpravy s nejvyssi prioritou. Nejvyssi prioritu ma prvni uvedeny typ prenosu.
 	 */
 	AllTransactionConfigStructTypeDef * ProtocolPlusCore::plus_core_select_transaction(void){
-		/*if(_plus_core.config_queue[PLUS_TYPE_PING].busy){
-			return &_plus_core.config_queue[PLUS_TYPE_PING];
-		} else if(_plus_core.config_queue[PLUS_TYPE_ENUM].busy){
-			return &_plus_core.config_queue[PLUS_TYPE_ENUM];
-		} else if(_plus_core.config_queue[PLUS_TYPE_BEACON].busy){
-			return &_plus_core.config_queue[PLUS_TYPE_BEACON];
-		} else if(_plus_core.config_queue[PLUS_TYPE_USER].busy){
-			return &_plus_core.config_queue[PLUS_TYPE_USER];
-		} else if(_plus_core.config_queue[PLUS_TYPE_BIN].busy){
-			return &_plus_core.config_queue[PLUS_TYPE_BIN];
-		}*/
-
-
 		uint8_t 	max_index = 0;
 		int32_t 	max_value = -0xFF, max_temp;
 
