@@ -17,6 +17,7 @@
 #include "ProtocolBase.h"
 #include "ProtocolPlusCore.h"
 #include "ProtocolPlusUser.h"
+#include "ProtocolPlusEnum.h"
 //#include "ProtocolPlusCommon.h"
 /*#include "ProtocolPlusEnum.h"
 #include "ProtocolPlusBin.h"
@@ -95,6 +96,7 @@ protected:
 	ProtocolBase											* _base = NULL;
 	ProtocolPlusCore										* _core = NULL;
 	ProtocolPlusUser										* _user = NULL;
+	ProtocolPlusEnum										* _enum = NULL;
 
 	ItfEnum_TypeDef											* _my_itf  = NULL;
     Watchdog                                				* _wd = NULL;

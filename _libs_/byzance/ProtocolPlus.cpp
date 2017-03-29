@@ -20,6 +20,8 @@
 
 		_core = new ProtocolPlusCore(_base);		// Vytvorim core objekt, core primo obsluhuje base vrstvu.
 		_user = new ProtocolPlusUser(_base, _core); // Vytvorim user vrstvu pro odesilani msgs
+		_enum = new ProtocolPlusEnum(_base, _core); // Vytvorim enum vrstvu pro realizaci enuemrace
+
 
 		// Z Plus Core vrstvy skacu do mistnich funkci, kde data rozdelim mezi moduly (user/bin/enum/..).
 		_core->attach_plus_core_callback_rx_finished(this, &ProtocolPlus::plus_callback_rx_finished);
@@ -54,7 +56,9 @@
 
 
 	void ProtocolPlus::state_machine(void){
+		_enum->state_machine();
 		_core->state_machine();			// Volani Plus Core vrstvy pluska (vcetne Base vrstvy)
+
 
 		/*_bus->get_base()->state_machine();	// Beh nejnizsi vrstvy protokolu.
 		enum_state_machine();				// Beh veci okolo enumerace.
@@ -94,7 +98,7 @@
 				_user->plus_user_callback_tx_finished(tx_data);
 				break;
 			case PLUS_TYPE_ENUM:
-				//plus_enum_callback_tx_finished((EnumTransactionStructTypeDef *)loc->all);
+				_enum->plus_enum_callback_tx_finished(tx_data);
 				break;
 			case PLUS_TYPE_BIN:
 				//PROT_PLUS_BIN_INFO("[PLUS][%s][+][BIN] Tx finished: len=%dB, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->tid);
@@ -119,9 +123,6 @@
 		PROT_PLUS_TRACE("[PLUS][%s][+] Rx finished callback:\n", print_itf(*_my_itf));
 		PROT_PLUS_DEBUG("[PLUS][%s][+] PureRxData: :len=%dB, src_id=0x%03X, TID=%03d, picked=%d, time=%d\n", print_itf(*_my_itf), rx_data->data_buff_filled, rx_data->src_short_id, rx_data->tid, rx_data->picked_up, rx_data->time);
 
-		//_core->_plus_core.state = PLUS_STATE_BUSY_RX;	// Reknu si, ze prijimam.
-		PROT_PLUS_TRACE("[PLUS][%s][+] >>> RX 7\n", print_itf(*_my_itf));
-
 		CommonTransactionStructTypeDef * loc = (CommonTransactionStructTypeDef *)rx_data->data;
 		PROT_PLUS_DEBUG("[PLUS][%s][+] TransferAll: crc=0x%02X, len=%d, type=%d\n", print_itf(*_my_itf), loc->item.bCRC, loc->item.bLen, loc->item.bType);
 
@@ -131,7 +132,7 @@
 				_user->plus_user_callback_rx_finished(rx_data);
 				break;
 			case PLUS_TYPE_ENUM:
-				//plus_enum_callback_rx_finished((EnumTransactionStructTypeDef *)loc->all);
+				_enum->plus_enum_callback_rx_finished(rx_data);
 				break;
 			case PLUS_TYPE_BIN:
 				//PROT_PLUS_BIN_INFO("\n");
@@ -145,8 +146,6 @@
 				//plus_ping_callback_rx_finished((ServiceTransactionStructTypeDef *)loc->all);
 				break;
 			default:
-				//_core->_plus_core.state = PLUS_STATE_READY;
-				PROT_PLUS_TRACE("[PLUS][%s][+] >>> READY 8\n", print_itf(*_my_itf));
 				PROT_PLUS_ERROR("[PLUS][%s][+] ERROR - neplatny data typ C (%d)\n", print_itf(*_my_itf), loc->item.bType);
 		}
 
@@ -168,13 +167,14 @@
 			case PLUS_TYPE_USER:
 				_user->plus_user_callback_tx_failed(tx_data);
 				break;
+			case PLUS_TYPE_ENUM:
+				_enum->plus_enum_callback_tx_failed();
+				break;
 			case PLUS_TYPE_BIN:
 				//PROT_PLUS_BIN_INFO("\n[PLUS][%s][+][BIN] Tx Failed: len=%dB, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->tid);
 				//plus_bin_callback_tx_failed();
 				break;
-			case PLUS_TYPE_ENUM:
-				//plus_enum_callback_tx_failed();
-				break;
+
 			case PLUS_TYPE_BEACON:
 				//plus_beacon_callback_tx_failed();
 				break;
@@ -183,8 +183,6 @@
 				break;
 			default:
 				PROT_PLUS_ERROR("[PLUS][%s][+] ERROR - neplatny data typ D (%d)\n", print_itf(*_my_itf), loc->item.bType);
-				//_core->_plus_core.state = PLUS_STATE_READY;
-				PROT_PLUS_TRACE("[PLUS][%s][+] >>> READY 9\n", print_itf(*_my_itf));
 		}
 	}
 
