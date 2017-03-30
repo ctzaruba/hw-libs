@@ -82,11 +82,11 @@ protected:
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	Callback<void(void)> 							_sender_callback_beacon_tx_finished;	// Callback po tom, co se dokoncilo poslani beaconu.
-	Callback<void(void)> 							_sender_callback_beacon_tx_failed;
+	Callback<void(void)> 									_sender_callback_beacon_tx_finished;	// Callback po tom, co se dokoncilo poslani beaconu.
+	Callback<void(void)> 									_sender_callback_beacon_tx_failed;
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	Callback<void(uint32_t, uint8_t)> 				_sender_callback_beacon_rx_finished;	// Callback po tom, co se dokoncilo prijem beaconu.
+	Callback<void(uint32_t, uint8_t)> 						_sender_callback_beacon_rx_finished;	// Callback po tom, co se dokoncilo prijem beaconu.
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 
@@ -122,9 +122,9 @@ public:
 #endif
 
 
-	void plus_beacon_callback_tx_finished(void);
-	void plus_beacon_callback_rx_finished(ServiceTransactionStructTypeDef * var);
-	void plus_beacon_callback_tx_failed(void);
+	void plus_beacon_handler_rx_finished(PureRxDataStructTypeDef * rx_data);
+	void plus_beacon_handler_tx_finished(const PureTxDataStructTypeDef * tx_data);
+	void plus_beacon_handler_tx_failed(void);
 };
 
 

@@ -61,7 +61,10 @@ void ButtonExecute(){
 				pc.printf("alokoval jsem %d Byte\n", 16*var); 	break;
 			}
 		}*/
-		pc.printf((const char*)"Ping return=%d\n", _plus_rs485->send_ping(0x12345678, 3));
+		//pc.printf((const char*)"Ping return=%d\n", _plus_rs485->send_ping(0x12345678, 3));
+
+		pc.printf((const char*)"Beacon return=%d\n", _plus_rs485->send_beacon(0x11447700, 12));
+
 
 	}else{
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");

@@ -45,8 +45,26 @@ int16_t ProtocolPlusBeacon::send_beacon(const uint32_t payload_address, const ui
 
 
 
-void ProtocolPlusBeacon::plus_beacon_callback_tx_finished(void){
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Tx Finished %s\n", print_itf(*_my_itf));
+void ProtocolPlusBeacon::plus_beacon_handler_rx_finished(PureRxDataStructTypeDef * rx_data){
+	PROT_PLUS_BEACON_TRACE("[PLUS][%s][B] Rx finished\n", print_itf(*_my_itf));
+
+#if defined(TARGET_BYZANCE_WRLSKITG2)
+	ServiceTransactionStructTypeDef * beacon_data = (ServiceTransactionStructTypeDef *) rx_data->data;
+
+	PROT_PLUS_BEACON_INFO("[PLUS][%s][B] address=0x%08X\n", print_itf(*_my_itf), beacon_data->item.address);
+	if(_sender_callback_beacon_rx_finished){
+		_sender_callback_beacon_rx_finished.call(beacon_data->item.address, beacon_data->item.index);
+	}
+#endif
+}
+
+
+void ProtocolPlusBeacon::plus_beacon_handler_tx_finished(const PureTxDataStructTypeDef * tx_data){
+	PROT_PLUS_BEACON_TRACE("[PLUS][%s][B] Tx finished\n", print_itf(*_my_itf));
+	ServiceTransactionStructTypeDef * beacon_data = (ServiceTransactionStructTypeDef *) tx_data->data;
+
+	PROT_PLUS_BEACON_INFO("[PLUS][%s][B] address=0x%08X\n", print_itf(*_my_itf), beacon_data->item.address);
+
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(_sender_callback_beacon_tx_finished){
 			_sender_callback_beacon_tx_finished.call();
@@ -56,23 +74,7 @@ void ProtocolPlusBeacon::plus_beacon_callback_tx_finished(void){
 
 
 
-
-
-void ProtocolPlusBeacon::plus_beacon_callback_rx_finished(ServiceTransactionStructTypeDef * var){
-	BYZANCE_UNUSED_ARG(var);
-	PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Rx Finished\n", print_itf(*_my_itf));
-#if defined(TARGET_BYZANCE_WRLSKITG2)
-	PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Pred volanim caalbacku\n", print_itf(*_my_itf));
-
-	if(_sender_callback_beacon_rx_finished){
-		_sender_callback_beacon_rx_finished.call(var->item.address, var->item.index);
-	}
-#endif
-}
-
-
-
-void ProtocolPlusBeacon::plus_beacon_callback_tx_failed(void){
+void ProtocolPlusBeacon::plus_beacon_handler_tx_failed(void){
 	PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Tx failed\n", print_itf(*_my_itf));
 #if defined(TARGET_BYZANCE_YODAG2)
 	if(_sender_callback_beacon_tx_failed){
