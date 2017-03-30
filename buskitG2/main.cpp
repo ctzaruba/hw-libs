@@ -138,8 +138,9 @@ void user_tx_finished(const uint8_t * data, const uint16_t delka , const int16_t
 void user_tx_failed(const uint8_t * data, const uint16_t delka , const int16_t short_id){
 	pc.printf("USER Tx failed: %d, 0x%02X\n", delka, short_id);
 }
-
-
+void enum_connection_change(const int16_t short_id){
+	pc.printf("ENUM Connection changed: 0x%02X\n", short_id);
+}
 
 
 #include "ProtocolPlusEnum.h"
@@ -207,6 +208,7 @@ int main(int argc, char* argv[]){
 	 _plus_rs485->attach_public_plus_user_callback_tx_finished(&user_tx_finished);
 	 _plus_rs485->attach_public_plus_user_callback_tx_failed(&user_tx_failed);
 
+	 _plus_rs485->attach_public_plus_enum_callback_connection_change(&enum_connection_change);
 
 
     uint32_t i = 0;

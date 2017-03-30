@@ -108,6 +108,10 @@ void user_tx_failed(const uint8_t * data, const uint16_t delka , const int16_t s
 	pc.printf("USER Tx failed: %d, 0x%02X\n", delka, short_id);
 }
 
+void enum_new_device_found(const char * full_id){
+	pc.printf("ENUM New device found: %s\n", full_id);
+}
+
 
 
 
@@ -166,6 +170,8 @@ int main(int argc, char* argv[]){
 	 _plus_rs485->attach_public_plus_user_callback_rx_finished(&user_rx_finished);
 	 _plus_rs485->attach_public_plus_user_callback_tx_finished(&user_tx_finished);
 	 _plus_rs485->attach_public_plus_user_callback_tx_failed(&user_tx_failed);
+
+	 _plus_rs485->attach_public_plus_enum_callback_new_device_found(&enum_new_device_found);
 
 
 	Thread::wait(500);
