@@ -296,8 +296,9 @@
 		int32_t 	max_value = -0xFF, max_temp;
 
 		// Projedu celou frontu a u kazde vypocitam hodnotu priority. Vyberu tu nejprioritnejsi hodnotu.
+		// Duvod pricteni 1 k typu presnou: nejprioritnejsi typ ma hodnotu 0 a 0 znamena, ze nic ve fronte neni. Proto je potreba se 0 zbavit.
 		for (int i = 0; i < PLUS_DATA_TYPE_CNT; i++) {
-			max_temp = ((_plus_core.config_queue[i].type << 2) + (_plus_core.config_queue[i].state ? 1000 : 0)) * ((int32_t) _plus_core.config_queue[i].busy);
+			max_temp = (((_plus_core.config_queue[i].type + 1) << 2) + (_plus_core.config_queue[i].state ? 1000 : 0)) * ((int32_t) _plus_core.config_queue[i].busy);
 			if(max_temp > max_value){
 				max_value = max_temp;
 				max_index = i;
