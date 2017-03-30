@@ -46,10 +46,10 @@ SerialPckt::SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir)
  */
 int SerialPckt::send_pckt(uint8_t *data, uint16_t len, uint32_t timeout) {
 
-	SERIAL_PCKT_TRACE("[SerialPckt] send_pckt\n");
+	SERIAL_PCKT_INFO("[SerialPckt] send_pckt: begin\n");
 
 	if(timeout){
-		SERIAL_PCKT_TRACE("[SerialPckt] send_pckt writeable timeout = %d\n", timeout);
+		SERIAL_PCKT_INFO("[SerialPckt] send_pckt: writeable timeout = %d\n", timeout);
 
 		Countdown c;
 		c.countdown_ms(timeout);
@@ -57,12 +57,12 @@ int SerialPckt::send_pckt(uint8_t *data, uint16_t len, uint32_t timeout) {
 		while(writeable(100) == false){
 			Thread::wait(1);
 			if(c.expired()){
-				SERIAL_PCKT_ERROR("[SerialPckt] send_pckt writeable timeout expired\n");
+				SERIAL_PCKT_ERROR("[SerialPckt] send_pckt: writeable timeout expired\n");
 				return -1;
 			}
 		}
 
-		SERIAL_PCKT_ERROR("[SerialPckt] send_pckt writeable timeout OK\n");
+		SERIAL_PCKT_ERROR("[SerialPckt] send_pckt: writeable timeout OK\n");
 	}
 
 	_dir->write(RS485_TX);
@@ -158,11 +158,11 @@ void SerialPckt::isr(void){
  */
 bool SerialPckt::writeable(uint32_t timeout_us){
 
-	SERIAL_PCKT_TRACE("[SerialPckt] writeable begin\n");
+	SERIAL_PCKT_TRACE("[SerialPckt] writeable begin (timeout=%d)\n", timeout_us);
 
 	// period of 1 byte including start and stop bit @115200 is 86.81 us
-	if(timeout_us<_rx_timer.read_us()){
-		SERIAL_PCKT_TRACE("[SerialPckt] writeable returning false\n");
+	if(timeout_us>(uint32_t)_rx_timer.read_us()){
+		SERIAL_PCKT_WARNING("[SerialPckt] writeable returning false (requested timeout=%d, real=%d)\n", timeout_us, _rx_timer.read_us());
 		return false;
 	}
 

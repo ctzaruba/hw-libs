@@ -92,21 +92,20 @@ class ProtocolBase;
 class SerialPckt: public ProtocolDriverBase {
 
 public:
+
 	SerialPckt(PinName tx, PinName rx, uint32_t uiBaudrate, PinName dir);
-	bool is_ready(void);
 
-	int							send_pckt(uint8_t *data, uint16_t len, uint32_t timeout = 10);
+	bool	is_ready(void);
 
-	bool 						writeable(uint32_t timeout_us = 100);
+	int		send_pckt(uint8_t *data, uint16_t len, uint32_t timeout = 10);
 
-	int rcvd_packet(uint8_t *data, uint16_t len);
+	bool	writeable(uint32_t timeout_us = 100);
 
-	void data_ready();
+	int		rcvd_packet(uint8_t *data, uint16_t len);
+
+	void	data_ready();
 
 protected:
-	//ProtocolBasePckt 			* _pckt_working;
-
-	//ProtocolBasePcktBuff 		* _pckt_buffer;
 
 	// is cleared
 	// - before new packet is sent
