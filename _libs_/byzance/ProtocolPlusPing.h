@@ -69,9 +69,9 @@
 class ProtocolPlusPing{
 
 protected:
-	ProtocolBase 											* _base = NULL;;
-	ProtocolPlusCore 										* _core = NULL;;
-	ItfEnum_TypeDef											* _my_itf = NULL;;
+	ProtocolBase 											* _base = NULL;
+	ProtocolPlusCore 										* _core = NULL;
+	ItfEnum_TypeDef											* _my_itf = NULL;
 
 	ServiceTransactionStructTypeDef							_transaction_ping;
 
