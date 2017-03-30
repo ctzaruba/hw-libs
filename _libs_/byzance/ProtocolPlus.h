@@ -18,6 +18,7 @@
 #include "ProtocolPlusCore.h"
 #include "ProtocolPlusUser.h"
 #include "ProtocolPlusEnum.h"
+#include "ProtocolPlusPing.h"
 //#include "ProtocolPlusCommon.h"
 /*#include "ProtocolPlusEnum.h"
 #include "ProtocolPlusBin.h"
@@ -97,6 +98,7 @@ protected:
 	ProtocolPlusCore										* _core = NULL;
 	ProtocolPlusUser										* _user = NULL;
 	ProtocolPlusEnum										* _enum = NULL;
+	ProtocolPlusPing										* _ping = NULL;
 
 	ItfEnum_TypeDef											* _my_itf  = NULL;
     Watchdog                                				* _wd = NULL;
@@ -174,7 +176,8 @@ public:
 
 	void state_machine(void);
 
-	int16_t send_user(uint8_t * data, uint32_t data_len, int16_t dest_short_id);
+	int16_t send_user(const uint8_t * data, const uint32_t data_len, const int16_t dest_short_id);
+	int16_t send_ping(const uint32_t payload_address, const uint8_t index);
 
 	uint32_t lock(uint32_t t);
 	uint32_t unlock(void);

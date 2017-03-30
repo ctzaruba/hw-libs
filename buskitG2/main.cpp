@@ -72,7 +72,7 @@ void ButtonExecute(void){
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
 
 		user_cntr = 0;
-		user_amount = 5;
+		user_amount = 1;
 	}
 
 	pc.printf((const char*)"Button exit.\n\r");

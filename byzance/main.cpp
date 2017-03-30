@@ -54,13 +54,15 @@ void ButtonExecute(){
 	if(button.read() == 1){
 		pc.printf((const char*)"Button pressed - LONG.\n\r");
 
-		pc.printf((const char*)"Test volneho heapu\n\r");
+		/*pc.printf((const char*)"Test volneho heapu\n\r");
 		for (int var = 0; var < 10000; var++) {
 			char * pom = (char *) malloc(16 * sizeof(char));
 			if(pom == NULL){
 				pc.printf("alokoval jsem %d Byte\n", 16*var); 	break;
 			}
-		}
+		}*/
+		pc.printf((const char*)"Ping return=%d\n", _plus_rs485->send_ping(0x12345678, 3));
+
 	}else{
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
 		pc.printf("-------------\n");

@@ -19,8 +19,9 @@
 		_mutex = new Mutex();
 
 		_core = new ProtocolPlusCore(_base);		// Vytvorim core objekt, core primo obsluhuje base vrstvu.
-		_user = new ProtocolPlusUser(_base, _core); // Vytvorim user vrstvu pro odesilani msgs
-		_enum = new ProtocolPlusEnum(_base, _core); // Vytvorim enum vrstvu pro realizaci enuemrace
+		_user = new ProtocolPlusUser(_base, _core); // Vytvorim user vrstvu pro odesilani msgs.
+		_enum = new ProtocolPlusEnum(_base, _core); // Vytvorim enum vrstvu pro realizaci enuemrace.
+		_ping = new ProtocolPlusPing(_base, _core); // Vytvorim ping vrstvu.
 
 
 		// Z Plus Core vrstvy skacu do mistnich funkci, kde data rozdelim mezi moduly (user/bin/enum/..).
@@ -71,20 +72,20 @@
 	void ProtocolPlus::state_machine(void){
 		_enum->state_machine();
 		_core->state_machine();			// Volani Plus Core vrstvy pluska (vcetne Base vrstvy)
-
-
-		/*_bus->get_base()->state_machine();	// Beh nejnizsi vrstvy protokolu.
-		enum_state_machine();				// Beh veci okolo enumerace.
-		bin_state_machine();				// Beh veci k prenosu binarky.
-		plus_state_machine();				// Beh obecne casti plusove vrstvy*/
 	}
 
 
 
 
-	int16_t ProtocolPlus::send_user(uint8_t * data, uint32_t data_len, int16_t dest_short_id){
+	int16_t ProtocolPlus::send_user(const uint8_t * data, const uint32_t data_len, const int16_t dest_short_id){
 		return _user->send_user(data, data_len, dest_short_id);
 	}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	int16_t ProtocolPlus::send_ping(const uint32_t payload_address, const uint8_t index){
+		return _ping->send_ping(payload_address, index);
+	}
+#endif
 
 	uint32_t ProtocolPlus::lock(uint32_t t){
 		return (uint32_t) _mutex->lock(t);
@@ -121,7 +122,7 @@
 				//plus_beacon_callback_tx_finished();
 				break;
 			case PLUS_TYPE_PING:
-				//plus_ping_callback_tx_finished();
+				_ping->plus_ping_handler_tx_finished(tx_data);
 				break;
 			default:
 				PROT_PLUS_ERROR("[PLUS][%s][+] ERROR - neplatny data typ B (%d)\n\n", print_itf(*_my_itf), loc->item.bType);
@@ -156,6 +157,7 @@
 				//plus_beacon_callback_rx_finished((ServiceTransactionStructTypeDef *)loc->all);
 				break;
 			case PLUS_TYPE_PING:
+				_ping->plus_ping_handler_rx_finished(rx_data);
 				//plus_ping_callback_rx_finished((ServiceTransactionStructTypeDef *)loc->all);
 				break;
 			default:
@@ -192,7 +194,7 @@
 				//plus_beacon_callback_tx_failed();
 				break;
 			case PLUS_TYPE_PING:
-				//plus_ping_callback_tx_failed();
+				_ping->plus_ping_handler_tx_failed();
 				break;
 			default:
 				PROT_PLUS_ERROR("[PLUS][%s][+] ERROR - neplatny data typ D (%d)\n", print_itf(*_my_itf), loc->item.bType);
