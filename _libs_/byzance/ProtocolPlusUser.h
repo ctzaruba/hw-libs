@@ -97,7 +97,7 @@ class ProtocolPlusCore;
 class ProtocolPlusUser {
 public:
 	ProtocolPlusUser(ProtocolBase * base, ProtocolPlusCore * core);
-	int16_t send_user(uint8_t * data, uint32_t data_len, int16_t usShortID);
+	int16_t send_user(const uint8_t * data, const uint32_t data_len, const int16_t usShortID);
 
 	void plus_user_handler_rx_finished(PureRxDataStructTypeDef * rx_data);
 	void plus_user_handler_tx_finished(const PureTxDataStructTypeDef * tx_data);
@@ -121,11 +121,9 @@ public:
 
 
 protected:
-	ProtocolBase 											* _base = NULL;;
-	ProtocolPlusCore 										* _core = NULL;;
-	ItfEnum_TypeDef											* _my_itf = NULL;;
-
-//	uint8_t													_tx_failed_cntr;
+	ProtocolBase 																* _base = NULL;;
+	ProtocolPlusCore 															* _core = NULL;;
+	ItfEnum_TypeDef																* _my_itf = NULL;;
 
 
     Callback<void(const uint8_t *, const  uint16_t, const int16_t)> 			_plus_user_callback_rx_finished;
