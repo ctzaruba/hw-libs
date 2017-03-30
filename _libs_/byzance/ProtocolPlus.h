@@ -135,15 +135,20 @@ protected:
 
 
 
-/*	void plus_user_callback_rx_finished(PureRxDataStructTypeDef * rx_data);
-	void plus_user_callback_tx_finished(const PureTxDataStructTypeDef * tx_data);
-	void plus_user_callback_tx_failed(const PureTxDataStructTypeDef * tx_data);*/
-
 
     Callback<void(const uint8_t *, const  uint16_t, const int16_t)> 			_public_plus_user_callback_rx_finished;
-    Callback<void(const uint8_t *, const  uint16_t, const int16_t)>			_public_plus_user_callback_tx_finished;
-    //Callback<void(uint8_t)> 								_public_plus_user_callback_overflow;
+    Callback<void(const uint8_t *, const  uint16_t, const int16_t)>				_public_plus_user_callback_tx_finished;
     Callback<void(const uint8_t *, const  uint16_t, const int16_t)> 			_public_plus_user_callback_tx_failed;
+
+#if defined(TARGET_BYZANCE_YODAG2)
+    Callback<void(const char *)> 												_public_plus_enum_callback_new_device_found;
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+    Callback<void(const int16_t)> 												_public_plus_enum_callback_connection_change;
+#endif
+
+
+
 
 
 
@@ -154,11 +159,14 @@ protected:
 	void plus_callback_tx_failed(const PureTxDataStructTypeDef * tx_data);
 	void plus_callback_overflow(void);
 
-	// Callbaky pro user modul.
+	// Callbaky pro Plus User modul - udalosti, ktere pochazi z Plus User a maji jit ven z Plus do Senderu.
 	void plus_user_callback_rx_finished(const uint8_t * data, const uint16_t data_len, const int16_t short_id);
 	void plus_user_callback_tx_finished(const uint8_t * data, const uint16_t data_len, const int16_t short_id);
 	void plus_user_callback_tx_failed(const uint8_t * data, const uint16_t data_len, const int16_t short_id);
 
+	// Callbaky pro Plus Enum modul - udalosti, ktere pochazi z Plus Enum a maji jit ven z Plus do Senderu.
+	void plus_enum_callback_new_device_found(const char * full_id);
+	void plus_enum_callback_connection_change(const int16_t short_id);
 
 
 public:
@@ -188,7 +196,7 @@ public:
 		_public_plus_user_callback_tx_finished.attach(function);
 	}
 	template<typename Tloc>
-	void attach_plus_user_callback_tx_finished(Tloc *object, void (Tloc::*member)(const uint8_t *, const  uint16_t, const int16_t)) {
+	void attach_public_plus_user_callback_tx_finished(Tloc *object, void (Tloc::*member)(const uint8_t *, const  uint16_t, const int16_t)) {
 		_public_plus_user_callback_tx_finished(object, member);
 	}
 
@@ -197,39 +205,34 @@ public:
 		_public_plus_user_callback_tx_failed.attach(function);
 	}
 	template<typename Tloc>
-	void attach_plus_user_callback_tx_failed(Tloc *object, void (Tloc::*member)(const uint8_t *, const  uint16_t, const int16_t)) {
+	void attach_public_plus_user_callback_tx_failed(Tloc *object, void (Tloc::*member)(const uint8_t *, const  uint16_t, const int16_t)) {
 		_public_plus_user_callback_tx_failed(object, member);
 	}
 
-
-/*	void sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id);
-	void sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id);
-	void sender_callback_overflow(uint8_t type);
-	void sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_t dest_short_id);
-
-	// Callbacky, ktera vyvolava Plus vrstva, aby informovala Sender.
-	template<typename Tloc>
-	void attach_sender_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef *)) {
-		_user->
-		base_callback_rx_finished.attach(object, member);
+#if defined(TARGET_BYZANCE_YODAG2)
+	void attach_public_plus_enum_callback_new_device_found(void (*function)(const char *)) {
+		_public_plus_enum_callback_new_device_found.attach(function);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_tx_finished(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
-		base_callback_tx_finished.attach(object, member);
+	void attach_public_plus_enum_callback_new_device_found(Tloc *object, void (Tloc::*member)(const char *)) {
+		_public_plus_enum_callback_new_device_found.attach(object, member);
+	}
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	void attach_public_plus_enum_callback_connection_change(void (*function)(const int16_t)) {
+		_public_plus_enum_callback_connection_change.attach(function);
 	}
 	template<typename Tloc>
-	void attach_sender_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
-		base_callback_overflow.attach(object, member);
+	void attach_public_plus_enum_callback_connection_change(Tloc *object, void (Tloc::*member)(const int16_t)) {
+		_public_plus_enum_callback_connection_change.attach(object, member);
 	}
-	template<typename Tloc>
-	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
-		base_callback_tx_failed.attach(object, member);
-	}
-*/
-
-
+#endif
 };
 
 
 
 #endif /* BYZANCE_PROTOCOLPLUS_H_ */
+
+
+
+

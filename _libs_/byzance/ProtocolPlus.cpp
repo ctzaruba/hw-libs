@@ -29,15 +29,19 @@
 		_core->attach_plus_core_callback_tx_failed(this, &ProtocolPlus::plus_callback_tx_failed);
 		_core->attach_plus_core_callback_overflow(this, &ProtocolPlus::plus_callback_overflow);
 
-		// Plus User modul (MSG/MQTT zpravy) si chteji povidat ven, na udalosti tohoto mudulu reaguji taky.
+		// Plus User modul (MSG/MQTT zpravy) si chce povidat ven, na udalosti tohoto mudulu reaguji taky.
 		_user->attach_plus_user_callback_rx_finished(this, &ProtocolPlus::plus_user_callback_rx_finished);
 		_user->attach_plus_user_callback_tx_finished(this, &ProtocolPlus::plus_user_callback_tx_finished);
 		_user->attach_plus_user_callback_tx_failed(this, &ProtocolPlus::plus_user_callback_tx_failed);
 
 
-		/*_user->attach_plus_user_callback_tx_finished(this, &ProtocolPlus::plus_user_callback_tx_failed);
-		_user->attach_plus_user_callback_tx_failed(this, &ProtocolPlus::plus_user_callback_tx_failed);
-		_user->attach_plus_user_callback_overflow(this, &ProtocolPlus::plus_user_callback_overflow);*/
+		// Plus Enum modul si chce povidat ven, na udalosti tohoto mudulu reaguji taky.
+#if defined(TARGET_BYZANCE_YODAG2)
+		_enum->attach_plus_enum_callback_new_device_found(this, &ProtocolPlus::plus_enum_callback_new_device_found);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+		_enum->attach_plus_enum_callback_connection_change(this, &ProtocolPlus::plus_enum_callback_connection_change);
+#endif
 	};
 
 
@@ -53,7 +57,16 @@
 		_public_plus_user_callback_tx_failed.call(data, data_len,short_id);
 	}
 
-
+#if defined(TARGET_BYZANCE_YODAG2)
+	void ProtocolPlus::plus_enum_callback_new_device_found(const char * full_id){
+		_public_plus_enum_callback_new_device_found.call(full_id);
+	}
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	void ProtocolPlus::plus_enum_callback_connection_change(const int16_t short_id){
+		_public_plus_enum_callback_connection_change.call(short_id);
+	}
+#endif
 
 	void ProtocolPlus::state_machine(void){
 		_enum->state_machine();
@@ -95,10 +108,10 @@
 		// Vytahnu si typ dat a podle toho pokracuju dal.
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
-				_user->plus_user_callback_tx_finished(tx_data);
+				_user->plus_user_handler_tx_finished(tx_data);
 				break;
 			case PLUS_TYPE_ENUM:
-				_enum->plus_enum_callback_tx_finished(tx_data);
+				_enum->plus_enum_handler_tx_finished(tx_data);
 				break;
 			case PLUS_TYPE_BIN:
 				//PROT_PLUS_BIN_INFO("[PLUS][%s][+][BIN] Tx finished: len=%dB, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->tid);
@@ -129,10 +142,10 @@
 		// Vytahnu si typ dat a podle toho pokracuju dal.
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
-				_user->plus_user_callback_rx_finished(rx_data);
+				_user->plus_user_handler_rx_finished(rx_data);
 				break;
 			case PLUS_TYPE_ENUM:
-				_enum->plus_enum_callback_rx_finished(rx_data);
+				_enum->plus_enum_handler_rx_finished(rx_data);
 				break;
 			case PLUS_TYPE_BIN:
 				//PROT_PLUS_BIN_INFO("\n");
@@ -165,10 +178,10 @@
 		// Vytahnu si typ dat a podle toho pokracuju dal.
 		switch(loc->item.bType){
 			case PLUS_TYPE_USER:
-				_user->plus_user_callback_tx_failed(tx_data);
+				_user->plus_user_handler_tx_failed(tx_data);
 				break;
 			case PLUS_TYPE_ENUM:
-				_enum->plus_enum_callback_tx_failed();
+				_enum->plus_enum_handler_tx_failed();
 				break;
 			case PLUS_TYPE_BIN:
 				//PROT_PLUS_BIN_INFO("\n[PLUS][%s][+][BIN] Tx Failed: len=%dB, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->tid);
