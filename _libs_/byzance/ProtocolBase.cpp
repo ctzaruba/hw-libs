@@ -12,7 +12,7 @@ ProtocolBase::ProtocolBase(ProtocolDriverBase * driver, ItfEnum_TypeDef my_itf){
 	_transaction_manager.waiting_for_ack					= false;
 	_transaction_manager.state 							= BASE_STATE_READY;
 
-	_transaction_manager.transaction_tx.last_valid_pckt_num	= -1;
+	_transaction_tx.last_valid_pckt_num	= -1;
 	_transaction_manager.rx_last_data_pckt_num			= -1;
 
 	_transaction_manager.do_shorter_wait = false;
@@ -29,12 +29,6 @@ ProtocolBase::ProtocolBase(ProtocolDriverBase * driver, ItfEnum_TypeDef my_itf){
 
 	// sem bude kód skákat při přijetí nového packetu
 	_driver->attach_data_ready(this, &ProtocolBase::driver_data_ready);
-
-	//_last_ack_time.start();
-
-	_timer_packet.start();
-
-
 
 };
 
@@ -59,12 +53,45 @@ void ProtocolBase::driver_data_ready(void){
  * Hlavni stavova masina low lvl vrstvy protokolu.
  */
 void ProtocolBase::state_machine(void){
-	base_state_machine_rx();
-	base_state_machine_tx();
 
-	// zde by měla být funkce, která kontroluje, jestli
-	// _transaction_countdown expiroval/
-	// -> vypršel čas na odeslání transakce
+	// vypršel čas na TX transakci, bude ukončena
+	if(_transaction_manager.state==BASE_STATE_BUSY_TX){
+
+		// vypršel čas na čtení
+		if(_countdown_tx.expired()){
+			PROT_BASE_ERROR("[BASE][%s] state_machine: transaction time expired tid=%d\n", print_itf(), _transaction_tx.tid);
+			if(_base_callback_tx_failed){
+				_base_callback_tx_failed.call(&_transaction_tx);
+			}
+
+			//PROT_BASE_INFO("[BASE][%s] >>> Ready 5\n", print_itf());
+			_transaction_manager.state = BASE_STATE_READY;							// Prechazim do klidoveho stavu.
+			//_transaction_manager.transaction_rx.picked_up = PICKED_UP_STATES_EMPTY;	// Prenos selhal, data v buffer zneplatnim.
+		}
+
+		// Pokud cekam na ACK, neodesilam dalsi pckty.
+		if((_transaction_manager.waiting_for_ack)){
+			// čekal jsem na přijetí ACK a nikdy jsem se nedočkal
+			if(_countdown_ack.expired()){
+
+				PROT_BASE_WARNING("[BASE][%s]state_machine: ACK timeout (%d ms). \n", print_itf(), TIMEOUT_ACK);
+				_transaction_manager.waiting_for_ack = false;
+
+				// Zvysim pocet opakovani a dole znovu vyslu.
+				_transaction_tx.pckt_repeat_cntr++;
+
+			}
+
+		// jsem ve stavu vysílání, ale nečekám na ACK
+		} else {
+			base_state_machine_tx();
+		}
+	}
+
+	// čekne příchozí zprávy, jestli náhodou něco nemám k čtení
+	// todo: rozdělit na čeknutí příchozí zprávy (jestli mi patří), crc
+	// a samotné čtení zprávy
+	base_state_machine_rx();
 
 }
 
@@ -226,18 +253,15 @@ bool ProtocolBase::writeable(){
  *
  * @return Zaporne hodnoty, kdyz data byla odmitnuta. Kladne hodnoty vcetne nuly jsou v poradku (je to TID transakce).
  */
-int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id, uint8_t timeout){
+int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool need_ack, int16_t tx_id, uint32_t timeout){
 
-	// začne počítat čas, který mi zbývá na vyřízení transakce
-	_countdown_tx.countdown_ms(timeout);
-
-	PROT_BASE_TRACE("[BASE][%s] send_data begin, remaining timeout = %d\n", print_itf(), _countdown_transaction.left_ms());
+	PROT_BASE_TRACE("[BASE][%s] send_data: begin, remaining timeout = %d\n", print_itf(), _countdown_transaction.left_ms());
 
 	/*
 	 * LARGE DATA
 	 */
 	if(data_len > BASE_TRANSACTION_MAX_DATA_LEN){
-		PROT_BASE_ERROR("[BASE][%s] send_data: max data length exceed (%d, max=%d)\n", print_itf(), data_len, BASE_TRANSACTION_MAX_DATA_LEN );
+		PROT_BASE_ERROR("[BASE][%s] send_data: max data length exceed (len=%d, max=%d)\n", print_itf(), data_len, BASE_TRANSACTION_MAX_DATA_LEN );
 		return PROT_BASE_SEND_MAX_DATA_LEN;
 	}
 
@@ -245,7 +269,7 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 	 * BASE NOT READY
 	 */
 	if(_transaction_manager.state != BASE_STATE_READY){
-		PROT_BASE_INFO("[BASE][%s] Base not ready (%d)\n", print_itf(), _transaction_manager.state);
+		PROT_BASE_INFO("[BASE][%s] send_data: base not ready (state=%d)\n", print_itf(), _transaction_manager.state);
 		return PROT_BASE_SEND_NOT_READY;
 	}
 
@@ -258,10 +282,10 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 	/*
 	 * WRITEABLE CHECK
 	 */
-	if(!_driver->writeable(tim)){
-		PROT_BASE_INFO("[BASE][%s] Sending data (D).\n", print_itf());	// poslat
+	if(_driver->writeable(tim)){
+		PROT_BASE_INFO("[BASE][%s] send_data: writeable\n", print_itf());	// poslat
 	}else {
-		PROT_BASE_DEBUG("[BASE][%s] return (E)\n", print_itf());	// Neposlu nic.
+		PROT_BASE_ERROR("[BASE][%s] send_data: not writeable\n", print_itf());	// Neposlu nic.
 		return PROT_BASE_SEND_FREE_TIME_SLOT_SECOND;
 	}
 
@@ -275,25 +299,27 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 	*/
 
 	// Splneny podminky volnosti sbernici, udelam si kopii dat a zahaim vysilani.
-	memcpy(_transaction_manager.transaction_tx.data, data, data_len);
-	_transaction_manager.transaction_tx.len = data_len;
-	_transaction_manager.transaction_tx.dest_short_id = dest_short_id;
-	_transaction_manager.transaction_tx.need_ack = need_ack;
+	memcpy(_transaction_tx.data, data, data_len);
+	_transaction_tx.len = data_len;
+	_transaction_tx.dest_short_id = dest_short_id;
+	_transaction_tx.need_ack = need_ack;
 
 	//MGR
-	_transaction_manager.transaction_tx.last_valid_pckt_num = -1;
-	_transaction_manager.transaction_tx.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
-	_transaction_manager.transaction_tx.tid = tx_id;							// Na ID transakce mam 12b.
+	_transaction_tx.last_valid_pckt_num = -1;
+	_transaction_tx.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
+	_transaction_tx.tid = tx_id;							// Na ID transakce mam 12b.
 	_transaction_manager.waiting_for_ack = false;							// Nez vyslu prvni pckt, necekam na ACK.
 
 	_transaction_manager.state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani - odstartuju vysilani.
-	PROT_BASE_INFO("[BASE][%s] >>> BUSY Tx 1\n", print_itf());
-	return _transaction_manager.transaction_tx.tid;							// Vracim id transakce (vzdy kladne cislo).
+	PROT_BASE_INFO("[BASE][%s] send_data: data accepted, switching state to BUSY_TX, timeout = %d\n", print_itf(), timeout);
+
+	// začne počítat čas, který mi zbývá na vyřízení transakce
+	_countdown_tx.countdown_ms(timeout);
+
+	PROT_BASE_INFO("[BASE][%s] send_data: function returns %d\n", print_itf(), tx_id);
+	return tx_id;
 
 }
-
-
-
 
 #if defined(TARGET_BYZANCE_YODAG2)
 uint32_t ProtocolBase::get_monitor_radio_cntr(void){
@@ -411,92 +437,6 @@ void ProtocolBase::pick_up_pure_data(const BasePcktUnionTypeDef * pPckt, uint16_
  **********************************************************/
 void inline ProtocolBase::base_state_machine_rx(void){
 
-
-
-	/*
-	 * maže se samo v low level
-	 */
-
-	/*
-	int time_char;
-	int time_pckt;
-
-	time_char = _driver->get_timeout()->get_last_received_time();
-	time_pckt = _driver->get_timeout()->get_my_last_received_data_time();
-
-	if(((time_char - time_pckt)>100) && (time_pckt!=0)){
-
-		PROT_BASE_WARNING("[BASE][%s] time_char = %d, time_pckt = %d, diff=%d\n", print_itf(), time_char, time_pckt, time_char - time_pckt);
-
-		if(_transaction_struct->pckt_buff_working->get_used_cnt()){
-
-			PROT_BASE_WARNING("[BASE][%s] mazu si buffer pod prdeli\n", print_itf());
-			//_driver->get_timeout()->save_last_clean_time();	// Update casu, abych nemazal cyklicky v kazdem beu teto fce.
-
-			_transaction_struct->pckt_buff_working->clear();	// Smaze pouze pcktovy buffer (cele pckty).
-			//__disable_irq();
-			//_driver->clear_working_pckt();				// Smaze i pracovni pckt a nove prijaty znak bude prvni v pcktu.
-			//__enable_irq();
-		} else {
-			PROT_BASE_WARNING("[BASE][%s] neni co mazat, nasrat\n", print_itf());
-		}
-	}
-	*/
-
-	// reseni uvaznuti
-	//first_pckt_time = _driver->get_timeout()->read_ms();
-	//first_pckt_tid = _transaction_struct->rx_data_work->tid ;
-
-	/*
-	// toto by melo být jinde
-	int32_t temp_time = _driver->get_timeout()->read_ms();
-	if((timeout_expired(temp_time, first_pckt_time, 80) && (_transaction_struct->state == BASE_STATE_BUSY_RX))){
-
-		if((!(last_pckt_cntr > 0)) && (first_pckt_tid == last_pckt_tid)){
-
-			_transaction_struct->state = BASE_STATE_READY;	// Nastavim si status.
-			PROT_BASE_INFO("[BASE][%s] >>> UMELE UKONCENI NIN_READY STAVU (TID=%d, time=%d/%d)\n", print_itf(), first_pckt_tid, temp_time, first_pckt_time);
-			PROT_BASE_INFO("[BASE][%s] >>> Ready 30\n", print_itf());
-		}
-	}
-	*/
-
-/*
-	// Pockam si, az HW rozhrani dokonci zapis jednoho pcktu.
-	while(_transaction_struct->pckt_buff_working->is_busy() == true){
-		if(i > 50){
-			PROT_BASE_ERROR("[BASE][%s] Uvaznuti 1.\n\n\n", print_itf());
-		}
-		Thread::wait(1);
-		i++;
-	}
-	*/
-
-	/*
-	 * Už není třeba
-	 */
-	/*
-	// Vezmu nepouzivany (pripraveny) buffer - ISR maka s buff 0, tak ja zde pracuju s 1 (a naopak)
-	if(_transaction_struct->pckt_buff_working == &_transaction_struct->pckt_buff_array[0]) {
-		loc_rx_pckt_buff = &_transaction_struct->pckt_buff_array[1];
-	}else{
-		loc_rx_pckt_buff = &_transaction_struct->pckt_buff_array[0];
-	}
-	/*
-
-
-	//Kontrola, jestli se mi pckt buffery spravne prehazuji.
-	/*PROT_BASE_DEBUG("pckt_buff_work=0x%08X,    ", _transaction_struct->pckt_buff_working);
-	PROT_BASE_DEBUG("pckt_buff_0=0x%08X,     ", &_transaction_struct->pckt_buff_array[0]);
-	PROT_BASE_DEBUG("pckt_buff_1=0x%08X,     ", &_transaction_struct->pckt_buff_array[1]);
-	PROT_BASE_DEBUG("proc=0x%08X\n", loc_rx_pckt_buff);*/
-
-
-
-	// ###########################################################################
-	// ### Projedu si vsechny Rx packety (je jich <= N).
-	// ###########################################################################
-
 	BasePcktUnionTypeDef	tx_pckt;
 	BasePcktUnionTypeDef	rx_pckt;
 
@@ -507,10 +447,6 @@ void inline ProtocolBase::base_state_machine_rx(void){
 	// které se uložily do kruhového bufferu v interruptu
 	while(!cb.empty()){
 
-
-		// Vezmu si pointer na zpracovavany pckt.
-		//loc_rx_pckt = loc_rx_pckt_buff->get(i);
-
 		// vyndám přijatý packet z bufferu
 		cb.pop(rx_pckt);
 		PROT_BASE_INFO("[BASE][%s][RX] New rcvd packet\n", print_itf());
@@ -519,16 +455,6 @@ void inline ProtocolBase::base_state_machine_rx(void){
 		// Zkontroluji platnost CRC
 		if(is_crc_valid(&rx_pckt) == 0){
 			PROT_BASE_WARNING("[BASE][%s][RX] Corrupted incomming packet\n", print_itf());
-			/*
-			for (int k = 0; k < 32; k++) {
-				PROT_BASE_INFO("%c,", loc_rx_pckt->all[k]);
-			}
-			PROT_BASE_INFO("\n");
-			for (int k = 0; k < 32; k++) {
-				PROT_BASE_INFO("%02X,", loc_rx_pckt->all[k]);
-			}
-			PROT_BASE_INFO("\n");
-			*/
 			continue;	// Tento je vadny, pokracuju dalsim.
 		}
 
@@ -551,18 +477,15 @@ void inline ProtocolBase::base_state_machine_rx(void){
 			PROT_BASE_INFO("[BASE][%s][RX] tento data pckt neni muj, myID=0x%03X, DestID=0x%03X\n", print_itf(), _my_id, get_pckt_dest_id(&rx_pckt));
 			continue;
 		} else {
-			PROT_BASE_INFO("[BASE][%s][RX] packet je muj, myID=0x%03X, DestID=0x%03X\n", print_itf(), _my_id, get_pckt_dest_id(&rx_pckt));
+			PROT_BASE_INFO("[BASE][%s][RX] packet is for me\n", print_itf());
 		}
 
 		//////////////////////////////////////////////////////////////////////////////////////////////
 		// Jsem v rezimu Tx? (tzn. tato instance vysila data a prijima ACK) Zpracovavam prichozi ACK.
 		//////////////////////////////////////////////////////////////////////////////////////////////
 		if(_transaction_manager.state == BASE_STATE_BUSY_TX){
-			PROT_BASE_DEBUG("[BASE][%s][RX] BASE_STATE_BUSY_TX (my tx TID=%03d, get TID=%03d, last=%03d)\n", print_itf(), _transaction_manager.transaction_tx.tid, get_pckt_tid(loc_rx_pckt), _transaction_manager.tid_previous);
+			PROT_BASE_DEBUG("[BASE][%s][RX] BASE_STATE_BUSY_TX (my tx TID=%03d, get TID=%03d, last=%03d)\n", print_itf(), _transaction_tx.tid, get_pckt_tid(loc_rx_pckt), _transaction_manager.tid_previous);
 
-			/*
-			 * TODO: následující funkce je asi k ničemu a přímo se můžu ptát na daný bit unionu
-			 */
 			int16_t pom = get_ackt_pckt_num(&rx_pckt);
 
 			// Je to ACK pckt? Ano..
@@ -570,24 +493,24 @@ void inline ProtocolBase::base_state_machine_rx(void){
 				PROT_BASE_INFO("[BASE][%s][RX] >>>> Je to ACK #%d <<<<\n", print_itf(), pom);
 
 				// Muze to byt sice muj pckt, ale patri do teto transakce? Neni to neco zbloudileho?
-				if((_transaction_manager.transaction_tx.tid != get_pckt_tid(&rx_pckt)) && (_transaction_manager.tid_previous != get_pckt_tid(&rx_pckt))){
-					PROT_BASE_INFO("[BASE][%s][RX] ACK - Packet TID nesedi, zahazuji (get=%03d, expected=%03d, last=%03d)\n", print_itf(), get_pckt_tid(&rx_pckt), _transaction_manager.transaction_rx.tid, _transaction_manager.tid_previous);
+				if((_transaction_tx.tid != get_pckt_tid(&rx_pckt)) && (_transaction_manager.tid_previous != get_pckt_tid(&rx_pckt))){
+					PROT_BASE_INFO("[BASE][%s][RX] ACK - Packet TID nesedi, zahazuji (get=%03d, expected=%03d, last=%03d)\n", print_itf(), get_pckt_tid(&rx_pckt), _transaction_rx.tid, _transaction_manager.tid_previous);
 					continue;
 				}
 
 				if(_transaction_manager.waiting_for_ack == true){
 					PROT_BASE_DEBUG("[BASE][%s][RX]Zpracuju ACK.\n", print_itf())
-					_transaction_manager.transaction_tx.last_valid_pckt_num = pom;
+					_transaction_tx.last_valid_pckt_num = pom;
 
 
 					// Byl to posledni pckt?
-					if(_transaction_manager.transaction_tx.last_valid_pckt_num == (get_pckt_cnt_all(_transaction_manager.transaction_tx.len) - 1)){
-						PROT_BASE_INFO("[BASE][%s][RX] Toto byl posledni pckt: callback tx_finished (TID now=%03d, last=%03d).\n", print_itf(), _transaction_manager.transaction_tx.tid,_transaction_manager.tid_previous);
+					if(_transaction_tx.last_valid_pckt_num == (get_pckt_cnt_all(_transaction_tx.len) - 1)){
+						PROT_BASE_INFO("[BASE][%s][RX] Toto byl posledni pckt: callback tx_finished (TID now=%03d, last=%03d).\n", print_itf(), _transaction_tx.tid,_transaction_manager.tid_previous);
 						PROT_BASE_TRACE("[BASE][%s] Tx finished callback\n", print_itf());
 
-						_transaction_manager.tid_previous = _transaction_manager.transaction_tx.tid;	// Poznamenam si TID posledni uspesne transakce
+						_transaction_manager.tid_previous = _transaction_tx.tid;	// Poznamenam si TID posledni uspesne transakce
 						if(_base_callback_tx_finished){
-							_base_callback_tx_finished.call(&_transaction_manager.transaction_tx);
+							_base_callback_tx_finished.call(&_transaction_tx);
 						}
 
 						PROT_BASE_INFO("[BASE][%s] >>> Ready 2\n", print_itf());
@@ -600,7 +523,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 
 					//_driver->get_timeout()->save_my_last_received_ack_time();	// Ulozim cas posledniho prijmu MEHO ACK pcktu.
 
-					_transaction_manager.transaction_tx.pckt_repeat_cntr = 0;				// Vynuluju citac opakovani pcktu pri chybe.
+					_transaction_tx.pckt_repeat_cntr = 0;				// Vynuluju citac opakovani pcktu pri chybe.
 					_transaction_manager.waiting_for_ack = false;
 					continue;
 				}else{
@@ -625,7 +548,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 				BUSDBG("[RX] Neplatne SRC ID, get=0x%03X, ocekavano=0x%03X.\n", get_pckt_src_id(loc_rx_pckt), _transaction_struct->rx_data_work->src_short_id);
 				continue;
 			}*/
-			if((get_pckt_index(&rx_pckt) != 0) && (_transaction_manager.transaction_rx.src_short_id != get_pckt_src_id(&rx_pckt))){
+			if((get_pckt_index(&rx_pckt) != 0) && (_transaction_rx.src_short_id != get_pckt_src_id(&rx_pckt))){
 				PROT_BASE_DEBUG("[BASE][%s][RX] Neplatne SRC ID, get=0x%03X, ocekavano=0x%03X.\n", print_itf(), get_pckt_src_id(loc_rx_pckt), _transaction_manager.rx_data_work->src_short_id);
 				continue;
 			}
@@ -651,13 +574,12 @@ void inline ProtocolBase::base_state_machine_rx(void){
 			// zapricini, ze nove prenos dokaze prerusit stavajici prenos.
 			// Kontrolu jsem zrusil, ptz nekdy to zustavala viset ve stavu, ze se nic neposilalo a stejne jsem nebyl ready
 			if((iPom == 0)){
-				PROT_BASE_INFO("[BASE][%s][RX] Toto byl PRVNI pckt (pickedup=%d, time=%d, TID=%03d, last TID=%03d).\n", print_itf(), _transaction_manager.transaction_rx.picked_up, _transaction_manager.transaction_rx.time, get_pckt_tid(&rx_pckt), _transaction_manager.tid_previous);
+				PROT_BASE_INFO("[BASE][%s][RX] Toto byl PRVNI pckt (pickedup=%d, TID=%03d, last TID=%03d).\n", print_itf(), _transaction_rx.picked_up, get_pckt_tid(&rx_pckt), _transaction_manager.tid_previous);
 				_transaction_manager.state = BASE_STATE_BUSY_RX;	// Nastavim si status.
-				PROT_BASE_INFO("[BASE][%s] >>> BUSY Rx 3\n", print_itf());
 
 				// Zde makam uz s prohozenym bufferem (data jedne transakce) a ten by mel byt prazdny (jiz vyzvednuty), kontrola.
 				// Prehozeni bufferu se deje po dokonceni prijmu posledni transakce.
-				if (_transaction_manager.transaction_rx.picked_up == PICKED_UP_STATES_DATA_PREPARED){
+				if (_transaction_rx.picked_up == PICKED_UP_STATES_DATA_PREPARED){
 					PROT_BASE_ERROR("[BASE][%s][RX] Working buffer overflow.\n", print_itf());
 					PROT_BASE_ERROR("[BASE][%s] Toto je kriticka chyba, ktera nesmi nastat.\n\n", print_itf());
 					if(_base_callback_overflow){
@@ -670,13 +592,13 @@ void inline ProtocolBase::base_state_machine_rx(void){
 				//clear_rx_data_buff_work();
 
 				// Novy stav prijimaciho bufferu - buffer jsem zacal pouzivat, nesahat na neho z vnejsku.
-				_transaction_manager.transaction_rx.picked_up = PICKED_UP_STATES_BUSY;
+				_transaction_rx.picked_up = PICKED_UP_STATES_BUSY;
 
 				// Ulozim si s kym jsem zacal komunikovat.
-				_transaction_manager.transaction_rx.src_short_id = get_pckt_src_id(&rx_pckt);
+				_transaction_rx.src_short_id = get_pckt_src_id(&rx_pckt);
 
 				// Ulozim si i ID transakce (TID).
-				_transaction_manager.transaction_rx.tid = get_pckt_tid(&rx_pckt);
+				_transaction_rx.tid = get_pckt_tid(&rx_pckt);
 
 				// TODO: přišel mi začátek nové transakce
 				// měl bych v ní chvilku setrvat a čekat na pokračování
@@ -684,16 +606,19 @@ void inline ProtocolBase::base_state_machine_rx(void){
 				// aby se nestalo, že na dokončení nějaké transakce budu čekat do aleluja a vysílač už v ní nechce pokračovat
 				//first_pckt_time = _driver->get_timeout()->read_ms();
 				//first_pckt_tid = _transaction_manager.rx_data_work->tid ;
-				PROT_BASE_INFO("[BASE][%s] first_pckt_time=%d, first_pckt_tid=%d\n", print_itf(), first_pckt_time, first_pckt_tid);
+
+				_countdown_rx.countdown_ms(TIMEOUT_TRANSACTION_RX);
+
+				PROT_BASE_INFO("[BASE][%s][RX] setting countdown=%d\n", print_itf(), TIMEOUT_TRANSACTION_RX);
 
 				// transakce se musí dokončit do tohoto timeoutu, jinak se prohlásí za neplatnou
-				_countdown_rx.countdown_ms(2000);
+
 			}
 
 			//_driver->get_timeout()->save_my_last_received_data_time();	// Ulozim cas posledniho prijmu MEHO data pcktu.
 
 			// Muze to byt sice muj pckt, ale patri do teto transakce? Neni to neco zbloudileho?
-			if(_transaction_manager.transaction_rx.tid != get_pckt_tid(&rx_pckt)){
+			if(_transaction_rx.tid != get_pckt_tid(&rx_pckt)){
 				PROT_BASE_DEBUG("[BASE][%s][RX] Packet transaction ID nesedi, zahodim (get=%d, expected=%d)\n", print_itf(), get_pckt_tid(loc_rx_pckt), _transaction_manager.rx_data_work->tid);
 				continue;
 			}
@@ -713,7 +638,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 					// Poslu ACK pokud je vyzadovano.
 					if(get_pckt_need_ack(&rx_pckt)){
 						PROT_BASE_DEBUG("[RX] Posilam vyrovnavaci ACK #%d.\n", iPom);
-						create_ack_pckt(&tx_pckt, _transaction_manager.transaction_rx.src_short_id, _my_id, (uint32_t)iPom, 0, _transaction_manager.transaction_rx.tid);
+						create_ack_pckt(&tx_pckt, _transaction_rx.src_short_id, _my_id, (uint32_t)iPom, 0, _transaction_rx.tid);
 
 						//send_ack = true;
 						if(_driver->send_pckt(tx_pckt.all, sizeof(tx_pckt), 100) < 0){
@@ -732,7 +657,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 
 			// Poslu ACK pokud je vyzadovano.
 			if(get_pckt_need_ack(&rx_pckt)){
-				create_ack_pckt(&tx_pckt, _transaction_manager.transaction_rx.src_short_id, _my_id, (uint32_t)_transaction_manager.rx_last_data_pckt_num, 0, _transaction_manager.transaction_rx.tid);
+				create_ack_pckt(&tx_pckt, _transaction_rx.src_short_id, _my_id, (uint32_t)_transaction_manager.rx_last_data_pckt_num, 0, _transaction_rx.tid);
 				send_ack = true;	// Flag pro odeslani packetu.
 			}
 
@@ -760,7 +685,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 				PROT_BASE_DEBUG("[BASE][%s][RX] Koncim transakci - rx_finished_callback.\n", print_itf());
 
 				// Doplnim o ukoncujici informace do bufferu cistych dat (je v nem jedna cela transakce).
-				_transaction_manager.transaction_rx.picked_up = PICKED_UP_STATES_DATA_PREPARED;	// Nova data pripravena k vyzvednuti.
+				_transaction_rx.picked_up = PICKED_UP_STATES_DATA_PREPARED;	// Nova data pripravena k vyzvednuti.
 
 				//_transaction_manager.transaction_rx.time = _driver->get_timeout()->read_ms();
 
@@ -780,7 +705,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 				*/
 				PROT_BASE_TRACE("[BASE][%s] Rx finished callback\n", print_itf());
 				if(_base_callback_rx_finished){
-					_base_callback_rx_finished.call(&_transaction_manager.transaction_rx);
+					_base_callback_rx_finished.call(&_transaction_rx);
 					//temp->picked_up = PICKED_UP_STATES_DATA_PICKED;
 				}
 
@@ -811,37 +736,7 @@ void inline ProtocolBase::base_state_machine_rx(void){
 		i++;
 	}	// end for loop
 
-
-
-	// Smazu obsah aktualne zpracovaneho packet bufferu.
-	//loc_rx_pckt_buff->clear();
-
-	/*
-	// Pockam si, az HW rozhrani dokonci zapis jednoho pcktu.
-	i = 0;
-	while(_transaction_struct->pckt_buff_working->is_busy() == true){
-		if(i > 50){
-			PROT_BASE_ERROR("[BASE][%s] Uvaznuti 2.\n\n\n", print_itf());
-		}
-		i++;
-		Thread::wait(1);
-	}
-	*/
-
-	/*
-	 * už není třeba
-	// Prehodim buffery - ISR maka s buff 0, tak ja zde pracuju s 1 (a naopak)
-	if(_transaction_struct->pckt_buff_working == &_transaction_struct->pckt_buff_array[0]) {
-		_transaction_struct->pckt_buff_working = &_transaction_struct->pckt_buff_array[1];
-	}else{
-		_transaction_struct->pckt_buff_working = &_transaction_struct->pckt_buff_array[0];
-	}
-	*/
 }
-
-
-
-
 
 
 /**********************************************************
@@ -856,81 +751,42 @@ void inline ProtocolBase::base_state_machine_rx(void){
  **********************************************************/
 inline void ProtocolBase::base_state_machine_tx(void){
 
-
 	if(_transaction_manager.state == BASE_STATE_BUSY_TX){
-
-		// Pokud cekam na ACK, neodesilam dalsi pckty.
-		if((_transaction_manager.waiting_for_ack)){
-
-
-
-			/*
-			// Zkontroluju timeout
-			bool timeout;
-			timeout = _driver->get_timeout()->expired_my_last_received_ack_time(TIMEOUT_TX_REPEAT_DELAY);
-
-			// Timeout nevyprsel, tak vyskocim. Jinak budu posilat pckt znovu.
-			if((timeout == false)){
-				return;		// Vyskakuju z funkce.
-			}
-			*/
-
-			// čekal jsem na přijetí ACK a nikdy jsem se nedočkal
-			if(_countdown_ack.expired()){
-				PROT_BASE_ERROR("[BASE][%s] Tx failed callback tid=%d\n", print_itf(), _transaction_manager.transaction_tx.tid);
-				if(_base_callback_tx_failed){
-					_base_callback_tx_failed.call(&_transaction_manager.transaction_tx);
-				}
-
-				PROT_BASE_INFO("[BASE][%s] >>> Ready 5\n", print_itf());
-				_transaction_manager.state = BASE_STATE_READY;							// Prechazim do klidoveho stavu.
-				_transaction_manager.transaction_rx.picked_up = PICKED_UP_STATES_EMPTY;	// Prenos selhal, data v buffer zneplatnim.
-				return;
-
-			// čekám na přijetí ACK
-			} else {
-
-				// uběhl nějaký čas od posledního pokusu? Pokud ne, nebudu to znovu zkoušet
-				if(_timer_packet.read_ms()>TIMEOUT_TX_REPEAT_PERIOD){
-					PROT_BASE_WARNING("[BASE][%s][TX] Zopakuj vysilani pcktu %d/%d (last ok #%d).\n", print_itf(), _transaction_manager.transaction_tx.pckt_repeat_cntr, TIMEOUT_ATTEMPT_CNT, _transaction_manager.transaction_tx.last_valid_pckt_num);
-
-					// Zvysim pocet opakovani a dole znovu vyslu.
-					_transaction_manager.transaction_tx.pckt_repeat_cntr++;
-				} else {
-					return;
-				}
-
-			}
-		}
 
 		BasePcktUnionTypeDef	tx_pckt;
 
+		PROT_BASE_INFO("[BASE][%s] tx: going to send packet\n", print_itf());
+
 		// Vytvorim dalsi pckt a poslu ho.
-		create_data_pckt(&tx_pckt, _transaction_manager.transaction_tx.dest_short_id, _my_id, &_transaction_manager.transaction_tx.data[(_transaction_manager.transaction_tx.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_manager.transaction_tx.len, _transaction_manager.transaction_tx.last_valid_pckt_num + 1, false, _transaction_manager.transaction_tx.need_ack, 0, _transaction_manager.transaction_tx.tid);
+		create_data_pckt(&tx_pckt, _transaction_tx.dest_short_id, _my_id, &_transaction_tx.data[(_transaction_tx.last_valid_pckt_num + 1) * PCKT_SIZE_DATA], _transaction_tx.len, _transaction_tx.last_valid_pckt_num + 1, false, _transaction_tx.need_ack, 0, _transaction_tx.tid);
 		int pom = _driver->send_pckt(tx_pckt.all, PCKT_SIZE_ALL, 100);
 		if(pom < 0){
-			PROT_BASE_WARNING("[BASE][%s][TX][ERR] send_pckt() failed C (%d)\n", print_itf(), pom);
+			PROT_BASE_WARNING("[BASE][%s] tx: sending failed (err=%d)\n", print_itf(), pom);
 		}
 
-		PROT_BASE_INFO("data packet sent\n");
+		PROT_BASE_INFO("[BASE][%s] tx: data packet sent\n", print_itf());
 
-		if(_transaction_manager.transaction_tx.need_ack){
+		if(_transaction_tx.need_ack){
+
 			_transaction_manager.waiting_for_ack = true;
-			PROT_BASE_INFO("wait_for_ack==true\n");
+			PROT_BASE_INFO("[BASE][%s] tx: will wait for ACK for %d ms\n", print_itf(), TIMEOUT_ACK);
+
+			_countdown_ack.countdown_ms(TIMEOUT_ACK);
+
 		}else {
 			_transaction_manager.waiting_for_ack = false;
-			_transaction_manager.transaction_tx.last_valid_pckt_num++;
+			_transaction_tx.last_valid_pckt_num++;
 
-			PROT_BASE_INFO("wait_for_ack==false\n");
+			PROT_BASE_INFO("[BASE][%s] tx: not waiting for ACK\n", print_itf());
 
 			// Byl to posledni pckt?
-			if(_transaction_manager.transaction_tx.last_valid_pckt_num >= (get_pckt_cnt_all(_transaction_manager.transaction_tx.len) - 1)){
+			if(_transaction_tx.last_valid_pckt_num >= (get_pckt_cnt_all(_transaction_tx.len) - 1)){
 				PROT_BASE_INFO("[BASE][%s][TX] Toto byl posledni pckt: callback tx_finished (last TID = %03d).\n", print_itf(), _transaction_manager.tid_previous);
 				PROT_BASE_TRACE("[BASE][%s] Tx finished callback\n", print_itf());
 
-				_transaction_manager.tid_previous = _transaction_manager.transaction_tx.tid;	// Poznamenam si TID posledni uspesne transakce
+				_transaction_manager.tid_previous = _transaction_tx.tid;	// Poznamenam si TID posledni uspesne transakce
 				if(_base_callback_tx_finished){
-					_base_callback_tx_finished.call(&_transaction_manager.transaction_tx);
+					_base_callback_tx_finished.call(&_transaction_tx);
 				}
 
 				PROT_BASE_INFO("[BASE][%s] >>> Ready 6\n", print_itf());
@@ -975,7 +831,8 @@ char * ProtocolBase::print_itf(void){
  * @param pucData - pointer na cista data k odeslani
  * @param uiDataLength - kolik z cistych dat se nakopiruje do packetu (pozor, ma vliv na delku packetu a nejde o celkovou delku dat)
  */
-void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id){
+void ProtocolBase::create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id){
+
 	// Naplnim strukturu pcktu.
 	pckt->pckt.bDestID = dest_id;
 	pckt->pckt.bSrcID = src_id;
@@ -997,7 +854,8 @@ void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_
 	PROT_BASE_TRACE("bType=%d/%d\n", sPckt.bType, (uint8_t)ucType);
 	PROT_BASE_TRACE("bcCRC=%d\n", sPckt.bcCRC);
 	PROT_BASE_TRACE("-------------\n");*/
-	PROT_BASE_INFO("CREATE PCKT: SrcID=0x%04X, DestID=0x%04X, pcktCntr=%03d, len=%d, Hops=%02d, TID=%03d\n", src_id, dest_id, pckt->pckt.bPcktIndex, data_len, hops_cntr, transaction_id);
+	PROT_BASE_INFO("[BASE][%s] create_pckt: SrcID=0x%04X, DestID=0x%04X, pcktCntr=%03d, len=%d, Hops=%02d, TID=%03d\n", print_itf(), src_id, dest_id, pckt->pckt.bPcktIndex, data_len, hops_cntr, transaction_id);
+
 }
 
 
@@ -1008,7 +866,7 @@ void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_
  * @param uiID - short ID odesilatele ACK
  * @param ack_pckt_num - cislo packetu, na ktery posilam ACK (tj. potvrzuju pckt c. 5, poslu zde 5)
  */
-void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id){
+void ProtocolBase::create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id){
 	static uint8_t ack_data[PCKT_SIZE_DATA];
 	char pole[24];
 
@@ -1030,8 +888,3 @@ void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_i
 
 	create_data_pckt(pckt, dest_id, src_id, ack_data, PCKT_ACK_LENGTH, 0, true, false, hops_cntr, transaction_id);
 }
-
-
-
-
-

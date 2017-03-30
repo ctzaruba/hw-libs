@@ -131,7 +131,7 @@ typedef struct PureRxDataStruct{
 	uint32_t				len;						// Aktualni obsazenost pracovniho bufferu.
 	int16_t					src_short_id;				// Short ID odesilatele dat.
 	ENUM_PICKED_UP_STATES	picked_up;					// Byla uz data vyzvednuta vyssi vrstvou?
-	uint32_t				time;						// Cas, kdy byla struktura pripravena k vyzvednuti.
+	//uint32_t				time;						// Cas, kdy byla struktura pripravena k vyzvednuti.
 	int16_t					tid;						// transaction ID - ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
 }Transaction_RX_t;
 
@@ -153,12 +153,6 @@ typedef struct PureTxDataStruct{
  * Manažer, co dělá dohled nad rx a tx transakcema a celou base vrstvou
  */
 typedef struct TransactionStruct{
-
-	// aktuální odesílaná transakce
-	Transaction_TX_t	transaction_tx;
-
-	// aktuální přijímaná transakce
-	Transaction_RX_t	transaction_rx;
 
 	int16_t					rx_last_data_pckt_num;			// Cislo poslednihi prijateho pcktu.
 	int16_t					tid_previous;						// ID naposledy uspesne dokoncene transakce (osetreni situace, kdy se ztrati ACk na posledni data pckt).
@@ -186,16 +180,6 @@ typedef struct {
 #endif
 } DeviceStateStructTypeDef;
 
-
-
-
-
-
-
-void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id);
-void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id);
-
-
 class ProtocolBase {
 	public:
 
@@ -203,22 +187,18 @@ class ProtocolBase {
 
 		void state_machine(void);
 
-		void set_my_short_id(int16_t my_short_id);
-		ItfEnum_TypeDef * get_my_itf(void);
-		int16_t get_my_short_id(void);
-
-
-		//ProtocolBasePcktBuff * get_working_buff(void);
-		void clear_pckt_buffers(void);
-		uint8_t get_rx_data(Transaction_RX_t ** buff);
-		bool is_ready(void);
+		void 			set_my_short_id(int16_t my_short_id);
+		ItfEnum_TypeDef *get_my_itf(void);
+		int16_t 		get_my_short_id(void);
+		uint8_t 		get_rx_data(Transaction_RX_t ** buff);
+		bool			is_ready(void);
 
 		bool writeable();
 
 		/*
-		 * @param timeout - kolik ms bude driver čekat na odeslání; default 0 -> pošle hned
+		 * @param timeout - kolik ma base na vyrizeni transakce
 		 */
-		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id, uint8_t timeout=0);
+		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool need_ack, int16_t tx_id, uint32_t timeout=TIMEOUT_TRANSACTION_TX);
 
 		void attach_base_callback_rx_finished(void (*function)(Transaction_RX_t*)) {
 			_base_callback_rx_finished.attach(function);
@@ -264,25 +244,30 @@ class ProtocolBase {
 
 	protected:
 
+		// správce transakcí
 		Transaction_MGR_t 	_transaction_manager;
+
+		// aktuální odesílaná transakce
+		Transaction_TX_t	_transaction_tx;
+
+		// aktuální přijímaná transakce
+		Transaction_RX_t	_transaction_rx;
 
 		uint16_t _my_id;
 
-		ProtocolDriverBase									* _driver;
-		ItfEnum_TypeDef										_my_itf;						// pouze pro potreby debugu
+		ProtocolDriverBase	* _driver;
+		ItfEnum_TypeDef		_my_itf;						// pouze pro potreby debugu
 
-		uint32_t											_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
-
-		int32_t			first_pckt_time;
-		int16_t			first_pckt_tid;
-
+		uint32_t			_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 
 		int16_t			last_pckt_tid;
 		uint16_t		last_pckt_cntr;
 
 		Callback<void(Transaction_RX_t *)> 			_base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
-		Callback<void(const Transaction_TX_t *)> 	_base_callback_tx_finished;
-	    Callback<void(void)> 						_base_callback_overflow;
+
+		Callback<void(void)> 						_base_callback_overflow;
+
+	    Callback<void(const Transaction_TX_t *)> 	_base_callback_tx_finished;
 	    Callback<void(const Transaction_TX_t *)> 	_base_callback_tx_failed;	// Rozhodne nechci, aby se do toho pres callback hrabalo.
 
 	    // sem skoci low level driver, pokud prijme nove data
@@ -304,24 +289,18 @@ class ProtocolBase {
 		Countdown _countdown_tx;
 
 		// kolik uplynulo od poslání posledního packetu
-		Timer	_timer_packet;
+		//Timer	_timer_packet;
 
 		CircularBuffer<BasePcktUnionTypeDef, 8> cb;
-
-		void set_rx_data_buff(uint8_t i);
-
-		uint8_t get_rx_data_buff_activ(void);
-		void switch_rx_data_buff(void);
-
-		void clear_rx_data_buff_work(void);
-
-		void pick_up_pure_data(const BasePcktUnionTypeDef * pPckt, uint16_t real_data_len);
 
 		void inline base_state_machine_rx(void);
 
 		void inline base_state_machine_tx(void);
 
 		char * print_itf(void);
+
+		void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id);
+		void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id);
 };
 
 
