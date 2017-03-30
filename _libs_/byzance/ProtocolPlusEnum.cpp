@@ -167,7 +167,7 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			}*/
 
 			// Odeslu to ven z Device - pokud to selhalo, rovnou se na to vykaslu
-			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, true, true) < 0){
+			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, 1, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] Add to transaction scheduler failed.\n", print_itf(*_my_itf));
 				_plus_enum.state = ENUM_STATE_FAILED;
 			}
@@ -367,7 +367,7 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 4\n", print_itf(*_my_itf));
 
 		// Necham to odeslat nizsimi vrstvami.
-		if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, dest_short_id, false, need_ack) < 0){
+		if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, dest_short_id, 1, false, need_ack) < 0){
 			PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] Add to transaction scheduler failed.\n", print_itf(*_my_itf));
 			return 12;
 		}
@@ -615,7 +615,7 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 			_transaction_enum.item.head.item.bCRC = 0x52;	// todo doplnit crc
 
 			// Odeslu to do Device zpatky.
-			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, incomming_data->item.short_id, true, true) < 0){
+			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, incomming_data->item.short_id, 1, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] Add to transaction scheduler failed.\n", print_itf(*_my_itf));
 				break;
 			}
@@ -684,7 +684,7 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 			_transaction_enum.item.head.item.bCRC = 0x53;	// todo doplnit crc
 
 			// Odeslu to do Yody zpatky.
-			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, true, true) < 0){
+			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, 1, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] Add to transaction scheduler failed.\n", print_itf(*_my_itf));
 				break;
 			}
@@ -722,7 +722,7 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 			_transaction_enum.item.head.item.bCRC = 0x54;	// todo doplnit crc
 
 			// Odeslu to do Device zpatky.
-			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, incomming_data->item.short_id, true, true) < 0){
+			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, incomming_data->item.short_id, 1, true, true) < 0){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] Add to transaction scheduler failed.\n", print_itf(*_my_itf));
 				break;
 			}

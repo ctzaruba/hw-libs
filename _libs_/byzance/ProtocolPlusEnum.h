@@ -149,7 +149,6 @@ protected:
 	ProtocolPlusCore 										* _core = NULL;;
 	ItfEnum_TypeDef											* _my_itf = NULL;;
 
-	//Timer													* _timer = NULL;
 	EnumControlStructTypeDef								_plus_enum;
 	EnumTransactionStructTypeDef							_transaction_enum;
 
@@ -160,7 +159,7 @@ protected:
 
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	Callback<void(const int16_t)> 							_plus_enum_callback_connection_change;
+	Callback<void(int16_t)> 								_plus_enum_callback_connection_change;
 #endif
 
 
@@ -186,7 +185,7 @@ public:
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	template<typename Tloc>
-	void attach_plus_enum_callback_connection_change(Tloc *object, void (Tloc::*member)(const int16_t)) {
+	void attach_plus_enum_callback_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
 		_plus_enum_callback_connection_change.attach(object, member);
 	}
 #endif
