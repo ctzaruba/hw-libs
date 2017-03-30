@@ -293,9 +293,13 @@ class ProtocolBase {
 
 		CircularBuffer<BasePcktUnionTypeDef, 8> cb;
 
-		void inline base_state_machine_rx(void);
+		int analyze_packet(BasePcktUnionTypeDef *p);
 
-		void inline base_state_machine_tx(void);
+		void show_packet(BasePcktUnionTypeDef *p);
+
+		void base_state_machine_rx(BasePcktUnionTypeDef *rx_pckt);
+
+		void base_state_machine_tx(void);
 
 		char * print_itf(void);
 
