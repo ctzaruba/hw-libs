@@ -375,13 +375,11 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		return 0;
 	}
 
+
 	/**
 	 *
 	 */
-//	void ProtocolPlusEnum::plus_enum_callback_rx_finished(EnumTransactionStructTypeDef * incomming_data){
-
-
-	void ProtocolPlusEnum::plus_enum_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
+	void ProtocolPlusEnum::plus_enum_handler_rx_finished(PureRxDataStructTypeDef * rx_data){
 		PROT_PLUS_ENUM_INFO("[PLUS][%s][U] Rx finished\n", print_itf(*_my_itf));;
 
 		EnumTransactionStructTypeDef * enum_data = (EnumTransactionStructTypeDef *) rx_data->data;
@@ -453,8 +451,7 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 	/**
 	 *
 	 */
-	//void ProtocolPlusEnum::plus_enum_callback_tx_finished(EnumTransactionStructTypeDef * var){
-	void ProtocolPlusEnum::plus_enum_callback_tx_finished(const PureTxDataStructTypeDef * tx_data){
+	void ProtocolPlusEnum::plus_enum_handler_tx_finished(const PureTxDataStructTypeDef * tx_data){
 		PROT_PLUS_ENUM_INFO("[PLUS][%s][E] Tx finished\n", print_itf(*_my_itf));;
 
 		EnumTransactionStructTypeDef * enum_data = (EnumTransactionStructTypeDef *) tx_data->data;
@@ -479,8 +476,8 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			DevList::unlock();
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 5\n", print_itf(*_my_itf));
 
-			if(_sender_callback_new_device_found){
-				_sender_callback_new_device_found.call((char *)_plus_enum.full_id);
+			if(_plus_enum_callback_new_device_found){
+				_plus_enum_callback_new_device_found.call((char *)_plus_enum.full_id);
 			}
 			//_core->plus_all.state = PLUS_STATE_READY;
 			//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 23 A\n", print_itf(*_my_itf));
@@ -523,12 +520,12 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 
 
 
-	void ProtocolPlusEnum::plus_enum_callback_tx_failed(void){
+	void ProtocolPlusEnum::plus_enum_handler_tx_failed(void){
 		PROT_PLUS_ENUM_ERROR("[PLUS][%s] Enum Tx Failed\n", print_itf(*_my_itf));
 #if defined(TARGET_BYZANCE_YODAG2)
 		PROT_PLUS_ENUM_TRACE("[PLUS][%s] Pred callbackem\n", print_itf(*_my_itf));
-		if(_sender_callback_enum_tx_failed){
-			_sender_callback_enum_tx_failed.call();
+		if(_plus_enum_callback_enum_tx_failed){
+			_plus_enum_callback_enum_tx_failed.call();
 		}
 
 		// U Yody znamena nepovedena enumerace, ze ukoncim aktivitu vrstvy a cekam na dalsi udalosti.
@@ -765,17 +762,13 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 			PROT_PLUS_ENUM_INFO("[PLUS][%s][E]xxxxxxxxxxxxxxxxxxxxxxxxx\n", print_itf(*_my_itf));
 
 			_base->set_my_state(DEV_STATE_ENUMERATED);
-			if(_sender_callback_connection_change){
-				_sender_callback_connection_change.call(_base->get_my_short_id());
+			if(_plus_enum_callback_connection_change){
+				_plus_enum_callback_connection_change.call(_base->get_my_short_id());
 			}
 			_plus_enum.state = ENUM_STATE_FINISHED;
 
 			// Zhasnu lEDku
 			LedModule::set(LED_ID_RED, 0);
-
-
-			//_core->plus_all.state = PLUS_STATE_READY;
-			//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 33\n", print_itf(*_my_itf));
 			break;
 #endif
 		default:

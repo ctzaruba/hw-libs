@@ -155,12 +155,12 @@ protected:
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	Callback<void(char*)> 							_sender_callback_new_device_found;
-	Callback<void(void)> 							_sender_callback_enum_tx_failed;
+	Callback<void(const  char*)> 							_plus_enum_callback_new_device_found;
+	Callback<void(void)> 									_plus_enum_callback_enum_tx_failed;
 
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	Callback<void(int16_t)> 						_sender_callback_connection_change;
+	Callback<void(const int16_t)> 							_plus_enum_callback_connection_change;
 #endif
 
 
@@ -174,20 +174,20 @@ public:
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	template<typename Tloc>
-	void attach_sender_callback_new_device_found(Tloc *object, void (Tloc::*member)(char *)) {
-		_sender_callback_new_device_found.attach(object, member);
+	void attach_plus_enum_callback_new_device_found(Tloc *object, void (Tloc::*member)(const char *)) {
+		_plus_enum_callback_new_device_found.attach(object, member);
 	}
 
 	template<typename Tloc>
-	void attach_sender_callback_enum_tx_failed(Tloc *object, void (Tloc::*member)(void)) {
-		_sender_callback_enum_tx_failed.attach(object, member);
+	void attach_plus_enum_callback_enum_tx_failed(Tloc *object, void (Tloc::*member)(void)) {
+		_plus_enum_callback_enum_tx_failed.attach(object, member);
 	}
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	template<typename Tloc>
-	void attach_sender_callback_connection_change(Tloc *object, void (Tloc::*member)(int16_t)) {
-		_sender_callback_connection_change.attach(object, member);
+	void attach_plus_enum_callback_connection_change(Tloc *object, void (Tloc::*member)(const int16_t)) {
+		_plus_enum_callback_connection_change.attach(object, member);
 	}
 #endif
 
@@ -213,25 +213,14 @@ public:
 	uint8_t plus_enum_force(bool broadcast, bool brute, int16_t device_index);
 
 
-
-	/**
-	 *
-	 */
-	void plus_enum_callback_rx_finished(PureRxDataStructTypeDef * rx_data);
-
-	/**
-	 *
-	 */
-	void plus_enum_callback_tx_finished(const PureTxDataStructTypeDef * tx_data);
-
-
-
-	void plus_enum_callback_tx_failed(void);
+	void plus_enum_handler_rx_finished(PureRxDataStructTypeDef * rx_data);
+	void plus_enum_handler_tx_finished(const PureTxDataStructTypeDef * tx_data);
+	void plus_enum_handler_tx_failed(void);
 
 
 
 /**
- * Funkce volana callbackem plus_enum_callback_rx_finished pro zpracovani dorucenych dat enumerace (= vlastni proces enumerace).
+ * Funkce volana callbackem plus_enum_handler_rx_finished pro zpracovani dorucenych dat enumerace (= vlastni proces enumerace).
  */
 void plus_enum_process(EnumTransactionStructTypeDef * incomming_data);
 
