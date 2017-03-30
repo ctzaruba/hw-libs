@@ -99,31 +99,9 @@ public:
 	ProtocolPlusUser(ProtocolBase * base, ProtocolPlusCore * core);
 	int16_t send_user(uint8_t * data, uint32_t data_len, int16_t usShortID);
 
-	void plus_user_callback_rx_finished(PureRxDataStructTypeDef * rx_data);
-	void plus_user_callback_tx_finished(const PureTxDataStructTypeDef * tx_data);
-	void plus_user_callback_tx_failed(const PureTxDataStructTypeDef * tx_data);
-
-
-
-
-	// Callbacky, ktera vyvolava Plus vrstva, aby informovala Sender.
-	/*template<typename Tloc>
-	void attach_plus_user_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef *)) {
-		_plus_user_callback_rx_finished.attach(object, member);
-	}
-	template<typename Tloc>
-	void attach_plus_user_callback_tx_finished(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
-		_plus_user_callback_tx_finished.attach(object, member);
-	}
-	template<typename Tloc>
-	void attach_plus_user_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
-		_plus_user_callback_overflow.attach(object, member);
-	}
-	template<typename Tloc>
-	void attach_plus_user_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
-		_plus_user_callback_tx_failed.attach(object, member);
-	}*/
-
+	void plus_user_handler_rx_finished(PureRxDataStructTypeDef * rx_data);
+	void plus_user_handler_tx_finished(const PureTxDataStructTypeDef * tx_data);
+	void plus_user_handler_tx_failed(const PureTxDataStructTypeDef * tx_data);
 
 
 	template<typename Tloc>
@@ -138,8 +116,6 @@ public:
 	void attach_plus_user_callback_tx_failed(Tloc *object, void (Tloc::*member)(const uint8_t *, const  uint16_t, const int16_t)) {
 		_plus_user_callback_tx_failed.attach(object, member);
 	}
-
-
 
 
 

@@ -52,7 +52,7 @@ int16_t ProtocolPlusUser::send_user(uint8_t * data, uint32_t data_len, int16_t d
 
 
 
-void ProtocolPlusUser::plus_user_callback_rx_finished(PureRxDataStructTypeDef * rx_data){
+void ProtocolPlusUser::plus_user_handler_rx_finished(PureRxDataStructTypeDef * rx_data){
 	PROT_PLUS_USER_INFO("[PLUS][%s][U] Rx finished\n", print_itf(*_my_itf));;
 
 	UserTransactionStructTypeDef * user = (UserTransactionStructTypeDef *) rx_data->data;
@@ -73,7 +73,7 @@ void ProtocolPlusUser::plus_user_callback_rx_finished(PureRxDataStructTypeDef * 
 
 
 
-void ProtocolPlusUser::plus_user_callback_tx_finished(const PureTxDataStructTypeDef * tx_data){
+void ProtocolPlusUser::plus_user_handler_tx_finished(const PureTxDataStructTypeDef * tx_data){
 	PROT_PLUS_USER_INFO("[PLUS][%s][U] Tx finished\n", print_itf(*_my_itf));;
 
 	UserTransactionStructTypeDef * user = (UserTransactionStructTypeDef *) tx_data->data;
@@ -94,7 +94,7 @@ void ProtocolPlusUser::plus_user_callback_tx_finished(const PureTxDataStructType
 
 
 
-void ProtocolPlusUser::plus_user_callback_tx_failed(const PureTxDataStructTypeDef * tx_data){
+void ProtocolPlusUser::plus_user_handler_tx_failed(const PureTxDataStructTypeDef * tx_data){
 	PROT_PLUS_USER_ERROR("[PLUS][%s][U] Tx failed - user\n", print_itf(*_my_itf));
 
 	UserTransactionStructTypeDef * user = (UserTransactionStructTypeDef *) tx_data->data;
