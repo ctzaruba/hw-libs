@@ -86,8 +86,6 @@
 #endif
 
 
-
-
 #define	PROT_BASE_BUFFER_SIZE 					((uint32_t) BASE_TRANSACTION_MAX_DATA_LEN + 25)	// Velikost datovych buffer na urovni Base vrstvy.
 
 /*
@@ -131,7 +129,6 @@ typedef struct PureRxDataStruct{
 	uint32_t				len;						// Aktualni obsazenost pracovniho bufferu.
 	int16_t					src_short_id;				// Short ID odesilatele dat.
 	ENUM_PICKED_UP_STATES	picked_up;					// Byla uz data vyzvednuta vyssi vrstvou?
-	//uint32_t				time;						// Cas, kdy byla struktura pripravena k vyzvednuti.
 	int16_t					tid;						// transaction ID - ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
 }Transaction_RX_t;
 
@@ -141,9 +138,6 @@ typedef struct PureTxDataStruct{
 	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Cista data k odeslani behem jedne transakce.
 	uint16_t				len;						// Delka cistych  dat k odeslani.
 	int16_t					dest_short_id;				// Short ID prijemce dat.
-	int16_t					last_valid_pckt_num;		// Cislo posledniho prijateho ACK pcktu.
-	// todo: nemělo by to být součást této struktury, ale někde v kódu
-	int16_t					pckt_repeat_cntr;			// Kolikrat jsem opakoval vysilani pcktu.
 	int16_t					tid;						// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
 	bool					need_ack;					// Informace, jestli je ACK vyzadovano, nebo neni.
 }Transaction_TX_t;
@@ -154,8 +148,7 @@ typedef struct PureTxDataStruct{
  */
 typedef struct TransactionStruct{
 
-	int16_t					rx_last_data_pckt_num;			// Cislo poslednihi prijateho pcktu.
-	int16_t					tid_previous;						// ID naposledy uspesne dokoncene transakce (osetreni situace, kdy se ztrati ACk na posledni data pckt).
+	int16_t					tid_previous;					// ID naposledy uspesne dokoncene transakce (osetreni situace, kdy se ztrati ACk na posledni data pckt).
 
 	bool					waiting_for_ack;				// Rika, jestli tato instance ted ceka na ACK pckt.
 	ENUM_BASE_STATES		state;						// Rika, jestli odesilam, prijimam a nebo mam volno.
@@ -263,6 +256,14 @@ class ProtocolBase {
 		int16_t			last_pckt_tid;
 		uint16_t		last_pckt_cntr;
 
+		// rx packet ID's
+		int16_t	_rx_pid_current;		// Cislo posledniho prijateho pcktu.
+		int16_t _rx_pid_expected;		// Cislo ocekavaneho packetu
+
+		// tx packet ID's
+		int16_t _tx_pid_current;		// Cislo packetu, ktery se snazim odeslat
+		int16_t _tx_pid_acked;			// Cislo packetu, ktery byl naposledy potvrzeny, ze byl odeslany
+
 		Callback<void(Transaction_RX_t *)> 			_base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
 
 		Callback<void(void)> 						_base_callback_overflow;
@@ -295,16 +296,22 @@ class ProtocolBase {
 
 		int analyze_packet(BasePcktUnionTypeDef *p);
 
+		// pořeší příchozí ACK
+		void handle_ack(BasePcktUnionTypeDef *p);
+
+		// pošle odchozí ACK
+		void send_ack(BasePcktUnionTypeDef *p);
+
 		void show_packet(BasePcktUnionTypeDef *p);
 
-		void base_state_machine_rx(BasePcktUnionTypeDef *rx_pckt);
+		int handle_rx_data(BasePcktUnionTypeDef *rx_pckt);
 
 		void base_state_machine_tx(void);
 
 		char * print_itf(void);
 
-		void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id);
-		void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id);
+		void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id);
+		void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id);
 };
 
 
