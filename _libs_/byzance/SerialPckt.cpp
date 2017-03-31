@@ -49,7 +49,7 @@ int SerialPckt::send_pckt(uint8_t *data, uint16_t len, uint32_t timeout) {
 	SERIAL_PCKT_INFO("[SerialPckt] send_pckt: begin\n");
 
 	if(timeout){
-		SERIAL_PCKT_INFO("[SerialPckt] send_pckt: writeable timeout = %d\n", timeout);
+		SERIAL_PCKT_DEBUG("[SerialPckt] send_pckt: writeable timeout = %d\n", timeout);
 
 		Countdown c;
 		c.countdown_ms(timeout);
@@ -57,15 +57,17 @@ int SerialPckt::send_pckt(uint8_t *data, uint16_t len, uint32_t timeout) {
 		while(writeable(100) == false){
 			Thread::wait(1);
 			if(c.expired()){
-				SERIAL_PCKT_ERROR("[SerialPckt] send_pckt: writeable timeout expired\n");
+				SERIAL_PCKT_WARNING("[SerialPckt] send_pckt: writeable timeout expired\n");
 				return -1;
 			}
 		}
 
-		SERIAL_PCKT_ERROR("[SerialPckt] send_pckt: writeable timeout OK\n");
+		SERIAL_PCKT_DEBUG("[SerialPckt] send_pckt: writeable timeout OK\n");
 	}
 
 	_dir->write(RS485_TX);
+
+	SERIAL_PCKT_INFO("[SerialPckt] send_pckt: sending data\n");
 
 	for (uint16_t i = 0; i < len; i++){
 		_serial->putc(data[i]);
@@ -76,7 +78,7 @@ int SerialPckt::send_pckt(uint8_t *data, uint16_t len, uint32_t timeout) {
 	wait_us(500);
 	_dir->write(RS485_RX);
 
-	SERIAL_PCKT_TRACE("[SerialPckt] send_pckt sent, returning %d\n", len);
+	SERIAL_PCKT_TRACE("[SerialPckt] send_pckt: data sent, returning %d\n", len);
 
 	return len;
 
