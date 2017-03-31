@@ -29,7 +29,7 @@ bool get_pckt_need_ack(const BasePcktUnionTypeDef * pPckt){
 }
 
 uint16_t get_pckt_length(const BasePcktUnionTypeDef * pPckt){
-	return (uint16_t) pPckt->pckt.bDataLen;
+	return (uint16_t) pPckt->pckt.bTransLen;
 }
 
 int16_t get_pckt_index(const BasePcktUnionTypeDef * pPckt){
@@ -126,7 +126,7 @@ int16_t get_ackt_pckt_num(const BasePcktUnionTypeDef * pckt){
 	}
 
 	// Zkontroluju delku, ptz ACk pckt ji ma konstantne definovanou.
-	if(pckt->pckt.bDataLen != PCKT_ACK_LENGTH){
+	if(pckt->pckt.bTransLen != PCKT_ACK_LENGTH){
 		return - 2;
 	}
 

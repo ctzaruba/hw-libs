@@ -99,6 +99,8 @@ void ProtocolBase::state_machine(void){
 		BasePcktUnionTypeDef rx_pckt;
 		int rc = 0;
 
+		PROT_BASE_WARNING("[BASE][%s]state_machine: >>> New incomming data\n", print_itf());
+
 		// vyndám packet z bufferu
 		cb.pop(rx_pckt);
 
@@ -107,9 +109,9 @@ void ProtocolBase::state_machine(void){
 		show_packet(&rx_pckt);
 
 		if((rc==1)||(rc==2)){
-			PROT_BASE_DEBUG("pokus: prisly data\n");
+
 		} else {
-			PROT_BASE_DEBUG("pokus: prisla nejaka sracka\n");
+
 		}
 
 		// čekne příchozí zprávy, jestli náhodou něco nemám k čtení
@@ -121,15 +123,32 @@ void ProtocolBase::state_machine(void){
 
 }
 
+/*
+uint32_t bCRC:              8;				// CRC soucet - prvni pozice -> spoleha na to vypocet crc nize.
+uint32_t bDestID:           9;				// Short ID prijemce pcktu.
+uint32_t bSrcID:            9;				// Short ID odesilatele pcktu.
+uint32_t bIsAck:            1;				// Predstavuje tento pckt ACK?
+uint32_t bNeedAck:          1;				// Bude se transakce potvrzovat pres ACK?
+uint32_t bUnused:           2;
+
+uint32_t bTransLen:          9;				// Delka transakce [B].
+uint32_t bPcktIndex:         5;				// Index, kolikátý je packet vzhledem k transakci
+uint32_t bHopsCntr:         6;              // Pocitadlo skoku.
+uint32_t bTransactionId:    12;				// ID transakce
+*/
+
 void ProtocolBase::show_packet(BasePcktUnionTypeDef *p){
-	PROT_BASE_TRACE("[BASE][%s] show_packet: (begin)\n", print_itf());
-	PROT_BASE_TRACE("[BASE][%s] show_packet: - SrcID=0x%03X\n",	print_itf(), p->pckt.bSrcID);
+	PROT_BASE_TRACE("[BASE][%s] show_packet: (begin)\n", 			print_itf());
+	PROT_BASE_TRACE("[BASE][%s] show_packet: - CRC=0x%02X\n",		print_itf(), p->pckt.bCRC);
 	PROT_BASE_TRACE("[BASE][%s] show_packet: - DestID=0x%03X\n",	print_itf(), p->pckt.bDestID);
-	PROT_BASE_TRACE("[BASE][%s] show_packet: - PcktCntr=%03d\n",	print_itf(), get_pckt_index(p));
-	PROT_BASE_TRACE("[BASE][%s] show_packet: - PcktLen=%d\n",	print_itf(), get_pckt_length(p));
-	PROT_BASE_TRACE("[BASE][%s] show_packet: - TID=%d\n",		print_itf(), get_pckt_tid(p));
-	PROT_BASE_TRACE("[BASE][%s] show_packet: - need ACK=%d\n",	print_itf(), get_pckt_need_ack(p));
-	PROT_BASE_TRACE("[BASE][%s] show_packet: (end)\n", print_itf());
+	PROT_BASE_TRACE("[BASE][%s] show_packet: - SrcID=0x%03X\n",		print_itf(), p->pckt.bSrcID);
+	PROT_BASE_TRACE("[BASE][%s] show_packet: - IsAck=%d\n",			print_itf(), p->pckt.bIsAck);
+	PROT_BASE_TRACE("[BASE][%s] show_packet: - NeedACK=%d\n",		print_itf(), p->pckt.bNeedAck);
+	PROT_BASE_TRACE("[BASE][%s] show_packet: - TransLen=%d\n",		print_itf(), p->pckt.bTransLen);
+	PROT_BASE_TRACE("[BASE][%s] show_packet: - PcktIndex=%03d\n",	print_itf(), p->pckt.bPcktIndex);
+	PROT_BASE_TRACE("[BASE][%s] show_packet: - HopsCntr=%03d\n",	print_itf(), p->pckt.bHopsCntr);
+	PROT_BASE_TRACE("[BASE][%s] show_packet: - TID=%d\n",			print_itf(), p->pckt.bTransactionId);
+	PROT_BASE_TRACE("[BASE][%s] show_packet: (end)\n",				print_itf());
 }
 
 void ProtocolBase::set_my_short_id(int16_t id){
@@ -320,7 +339,7 @@ void inline ProtocolBase::base_state_machine_rx(BasePcktUnionTypeDef *rx_pckt){
 
 		// Je to ACK pckt? Ano..
 		if(pom >= 0){
-			PROT_BASE_INFO("[BASE][%s][RX] >>>> Je to ACK #%d <<<<\n", print_itf(), pom);
+			PROT_BASE_INFO("[BASE][%s][RX] >>>> Je to ACK tid=%d, pid=%d\n", print_itf(), rx_pckt->pckt.bTransactionId, rx_pckt->pckt.bPcktIndex);
 
 			// Muze to byt sice muj pckt, ale patri do teto transakce? Neni to neco zbloudileho?
 			if((_transaction_tx.tid != get_pckt_tid(rx_pckt)) && (_transaction_manager.tid_previous != get_pckt_tid(rx_pckt))){
@@ -470,7 +489,7 @@ void inline ProtocolBase::base_state_machine_rx(BasePcktUnionTypeDef *rx_pckt){
 			}
 			return;
 		}
-		PROT_BASE_INFO("[BASE][%s][RX] >>>> Received DATA pck num %d <<<<\n", print_itf(), iPom);
+		PROT_BASE_INFO("[BASE][%s][RX] >>>> Received DATA pck tid=%d, pid=%d\n", print_itf(), rx_pckt->pckt.bTransactionId, rx_pckt->pckt.bPcktIndex);
 
 		// Vsechno v pohode, ulozim si cislo pcktu.
 		_transaction_manager.rx_last_data_pckt_num = iPom;
@@ -639,13 +658,15 @@ char * ProtocolBase::print_itf(void){
  */
 void ProtocolBase::create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id){
 
+	PROT_BASE_INFO("[BASE][%s] create_pckt: start\n", print_itf());
+
 	// Naplnim strukturu pcktu.
 	pckt->pckt.bDestID = dest_id;
 	pckt->pckt.bSrcID = src_id;
 	pckt->pckt.bIsAck = is_ack ? 1 : 0;
 	pckt->pckt.bNeedAck = need_ack ? 1 : 0;
 
-	pckt->pckt.bDataLen = data_len;
+	pckt->pckt.bTransLen = data_len;
 	pckt->pckt.bPcktIndex = pckt_cntr;
 	pckt->pckt.bHopsCntr = hops_cntr;
 	pckt->pckt.bTransactionId = transaction_id;
@@ -653,15 +674,9 @@ void ProtocolBase::create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id
 	memcpy(pckt->pckt.data, data, PCKT_SIZE_DATA);	// Prekopiruju vlastni data.
 	pckt->pckt.bCRC = calc_crc(pckt);				// Dopocitam CRC.
 
-	/*PROT_BASE_TRACE("bDstID=%d/%d\n", (uint16_t)sPckt.bDestID, uiDestID);
-	PROT_BASE_TRACE("bSrcID=%d/%d\n", sPckt.bSrcID, uiSrcID);
-	PROT_BASE_TRACE("bDataLen=%d/%d\n", sPckt.bDataLen, uiDataLen);
-	PROT_BASE_TRACE("bPcktCntr=%d/%d\n", sPckt.bPcktCntr, uiPcktCntr);
-	PROT_BASE_TRACE("bType=%d/%d\n", sPckt.bType, (uint8_t)ucType);
-	PROT_BASE_TRACE("bcCRC=%d\n", sPckt.bcCRC);
-	PROT_BASE_TRACE("-------------\n");*/
-	PROT_BASE_INFO("[BASE][%s] create_pckt: SrcID=0x%04X, DestID=0x%04X, pcktCntr=%03d, len=%d, Hops=%02d, TID=%03d\n", print_itf(), src_id, dest_id, pckt->pckt.bPcktIndex, data_len, hops_cntr, transaction_id);
+	show_packet(pckt);
 
+	PROT_BASE_INFO("[BASE][%s] create_pckt: end\n", print_itf());
 }
 
 

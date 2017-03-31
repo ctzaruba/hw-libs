@@ -27,7 +27,7 @@ typedef union {
             uint32_t bNeedAck:          1;				// Bude se transakce potvrzovat pres ACK?
             uint32_t bUnused:           2;
 
-            uint32_t bDataLen:          9;				// Delka prenasenych dat [B].
+            uint32_t bTransLen:          9;				// Delka transakce [B].
             uint32_t bPcktIndex:         5;				// Index, kolikátý je packet vzhledem k transakci
             uint32_t bHopsCntr:         6;              // Pocitadlo skoku.
             uint32_t bTransactionId:    12;				// ID transakce
