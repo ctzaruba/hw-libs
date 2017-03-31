@@ -23,6 +23,7 @@
 		_enum = new ProtocolPlusEnum(_base, _core); 	// Vytvorim enum vrstvu pro realizaci enuemrace.
 		_ping = new ProtocolPlusPing(_base, _core); 	// Vytvorim ping vrstvu.
 		_beacon = new ProtocolPlusBeacon(_base, _core); // Vytvorim beacon vrstvu.
+		_bin = new ProtocolPlusBin(_base, _core); 		// Vytvorim vrstvu prenosu binarky.
 
 
 		// Z Plus Core vrstvy skacu do mistnich funkci, kde data rozdelim mezi moduly (user/bin/enum/..).
@@ -71,10 +72,10 @@
 #endif
 
 	void ProtocolPlus::state_machine(void){
+		_bin->state_machine();
 		_enum->state_machine();
 		_core->state_machine();			// Volani Plus Core vrstvy pluska (vcetne Base vrstvy)
 	}
-
 
 
 
@@ -88,6 +89,9 @@
 	}
 	int16_t ProtocolPlus::send_beacon(const uint32_t payload_address, const uint8_t index){
 		return _beacon->send_beacon(payload_address, index);
+	}
+	int16_t ProtocolPlus::send_bin(const uint32_t binary_len, const int16_t short_id,const BIN_TYPE binary_type){
+		return _bin->send_bin(binary_len, short_id, binary_type);
 	}
 #endif
 
@@ -119,8 +123,7 @@
 				_enum->plus_enum_handler_tx_finished(tx_data);
 				break;
 			case PLUS_TYPE_BIN:
-				//PROT_PLUS_BIN_INFO("[PLUS][%s][+][BIN] Tx finished: len=%dB, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->tid);
-				//plus_bin_callback_tx_finished(NULL);
+				_bin->plus_bin_handler_tx_finished(tx_data);
 				break;
 			case PLUS_TYPE_BEACON:
 				_beacon->plus_beacon_handler_tx_finished(tx_data);
@@ -153,9 +156,7 @@
 				_enum->plus_enum_handler_rx_finished(rx_data);
 				break;
 			case PLUS_TYPE_BIN:
-				//PROT_PLUS_BIN_INFO("\n");
-				//PROT_PLUS_BIN_DEBUG("[PLUS][%s][+][BIN] RX finished: TID=%d\n", print_itf(*_my_itf), rx_data->tid);
-				//plus_bin_callback_rx_finished((BinTransactionStructTypeDef *)loc->all);
+				_bin->plus_bin_handler_rx_finished(rx_data);
 				break;
 			case PLUS_TYPE_BEACON:
 				_beacon->plus_beacon_handler_rx_finished(rx_data);
@@ -189,10 +190,8 @@
 				_enum->plus_enum_handler_tx_failed();
 				break;
 			case PLUS_TYPE_BIN:
-				//PROT_PLUS_BIN_INFO("\n[PLUS][%s][+][BIN] Tx Failed: len=%dB, TID=%d\n", print_itf(*_my_itf), tx_data->data_len, tx_data->tid);
-				//plus_bin_callback_tx_failed();
+				_bin->plus_bin_handler_tx_failed();
 				break;
-
 			case PLUS_TYPE_BEACON:
 				_beacon->plus_beacon_handler_tx_failed();
 				break;

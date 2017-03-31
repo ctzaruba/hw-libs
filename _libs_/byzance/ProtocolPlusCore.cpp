@@ -311,7 +311,7 @@
 		if((max_value == -0xFF) || (max_value == 0)){
 			return NULL;
 		}else{
-			PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] Selected: max_value=%d, max_index=%d\n", print_itf(*_my_itf), max_value, max_index);
+			PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] Priority select: max_value=%d, max_index=%d\n", print_itf(*_my_itf), max_value, max_index);
 			return &_plus_core.config_queue[max_index];
 		}
 	}

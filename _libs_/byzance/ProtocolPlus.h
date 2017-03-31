@@ -20,6 +20,7 @@
 #include "ProtocolPlusEnum.h"
 #include "ProtocolPlusPing.h"
 #include "ProtocolPlusBeacon.h"
+#include "ProtocolPlusBin.h"
 
 #include "IntMem.h"
 #include "intmem_config.h"
@@ -96,6 +97,7 @@ protected:
 	ProtocolPlusEnum										* _enum = NULL;
 	ProtocolPlusPing										* _ping = NULL;
 	ProtocolPlusBeacon										* _beacon = NULL;
+	ProtocolPlusBin											* _bin = NULL;
 
 	ItfEnum_TypeDef											* _my_itf  = NULL;
     Watchdog                                				* _wd = NULL;
@@ -176,7 +178,7 @@ public:
 	int16_t send_user(const uint8_t * data, const uint32_t data_len, const int16_t dest_short_id);
 	int16_t send_ping(const uint32_t payload_address, const uint8_t index);
 	int16_t send_beacon(const uint32_t payload_address, const uint8_t index);
-
+	int16_t send_bin(const uint32_t binary_len, const int16_t short_id,const BIN_TYPE binary_type);
 	uint32_t lock(uint32_t t);
 	uint32_t unlock(void);
 
