@@ -54,10 +54,7 @@ int main(int argc, char* argv[]){
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
-
 	pc.baud(115200);
-
-	wait_ms(2000);
 
 	pc.printf("Welcome to DEVICE (%s).\n\n", __TIME__);
 	pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);

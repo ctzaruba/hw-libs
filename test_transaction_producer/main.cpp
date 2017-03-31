@@ -43,7 +43,7 @@ void producer(void){
 
 
         		while(!_base_rs485->writeable()){
-        			 pc.printf("main: base not writeable\n");
+        			 //pc.printf("main: base not writeable\n");
         			 Thread::wait(1);
         			 _base_rs485->state_machine();
         		}
