@@ -33,7 +33,7 @@ uint16_t get_pckt_length(const BasePcktUnionTypeDef * pPckt){
 }
 
 int16_t get_pckt_index(const BasePcktUnionTypeDef * pPckt){
-	return (int16_t) pPckt->pckt.bPcktIndex;
+	return (int16_t) pPckt->pckt.pid;
 }
 
 int16_t get_pckt_hops(const BasePcktUnionTypeDef * pPckt){
@@ -41,7 +41,7 @@ int16_t get_pckt_hops(const BasePcktUnionTypeDef * pPckt){
 }
 
 int16_t get_pckt_tid(const BasePcktUnionTypeDef * pPckt){
-	return (int16_t) pPckt->pckt.bTransactionId;
+	return (int16_t) pPckt->pckt.tid;
 }
 
 
@@ -99,7 +99,6 @@ uint8_t calc_crc(const uint8_t* data, const uint16_t data_len){
 
 
 uint8_t calc_crc(const BasePcktUnionTypeDef * pPckt) {
-	//return calc_crc(&((const uint8_t*)pPckt)[1], sizeof(BasePcktUnionTypeDef) - 1);
 	return calc_crc(&(pPckt->all[1]), sizeof(BasePcktUnionTypeDef) - 1);
 
 }
@@ -113,35 +112,51 @@ uint8_t calc_crc(const BasePcktUnionTypeDef * pPckt) {
 * @return 0/1
 */
 uint8_t is_crc_valid(const BasePcktUnionTypeDef * pPckt) {
-	// Pozor na to, ze CRC je drzeno v nultem bytu a proto se CRC pocita od prvniho bytu.
-	return calc_crc(pPckt) == (uint8_t)(pPckt->pckt.bCRC) ? 1 : 0;
+
+	uint8_t crc_calc;
+
+	if(pPckt->pckt.bCRC != calc_crc(pPckt)){
+		PROT_PCKT_WARNING("PCKT: is_crc_valid: rcvd=0x%02X != calc=0x%02X\n", pPckt->pckt.bCRC, calc_crc(pPckt));
+		return 0;
+	}
+
+	return  1;
 }
 
-
-
-int16_t get_ackt_pckt_num(const BasePcktUnionTypeDef * pckt){
+/*
+ * @return true iff ACK==OK
+ */
+bool validate_ack(const BasePcktUnionTypeDef * pckt){
 	// Pokud to neni ACk pckt, vracim chybu.
 	if(pckt->pckt.bIsAck != 1){
-		return -1;
+		return 0;
 	}
+
+	PROT_PCKT_TRACE("PCKT: validate_ack: is ACK flag\n");
 
 	// Zkontroluju delku, ptz ACk pckt ji ma konstantne definovanou.
 	if(pckt->pckt.bTransLen != PCKT_ACK_LENGTH){
-		return - 2;
+		PROT_PCKT_TRACE("PCKT: validate_ack: len!=%d\n", PCKT_ACK_LENGTH);
+		return 0;
 	}
 
-	// Zkontroluju datovy obsah ACK pcktu.
-	if((pckt->pckt.data[0] != '*') || (pckt->pckt.data[1] != 'A') || (pckt->pckt.data[2] != 'C')
-			|| (pckt->pckt.data[3] != 'K') || (pckt->pckt.data[4] != '*')){
-		//BUSDBG((const char*)"ACk neplatne, SHORT ID get=%d, exp=%d\n", ((pucPcktData[5 + 7] << 8) + pucPcktData[6 + 7]), usExpectedShortId);
-		return -3;	// ACK to neni, jsou to data
+	PROT_PCKT_TRACE("PCKT: validate_ack: len=%d\n", PCKT_ACK_LENGTH);
+
+	// data zacinaji prefixem *ACK*
+	if(strncmp((char*)pckt->pckt.data, "*ACK*", 5)!=0){
+		PROT_PCKT_WARNING("PCKT: validate_ack: prefix not matched\n");
+		return 0;
 	}
 
-	// ACK je validni, vratim jeho cislo.
-	return (int16_t)((pckt->pckt.data[5] << 8) + pckt->pckt.data[6]);
+	PROT_PCKT_TRACE("PCKT: validate_ack: prefix OK, ACK validated successfully\n");
+
+	// ACK je validni
+	return 1;
 }
 
-
+uint16_t get_ack_num(const BasePcktUnionTypeDef * pckt){
+	return (uint16_t)((pckt->pckt.data[5] << 8) + pckt->pckt.data[6]);
+}
 
 
 
