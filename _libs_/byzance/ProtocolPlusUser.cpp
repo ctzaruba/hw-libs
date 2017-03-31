@@ -24,12 +24,12 @@ ProtocolPlusUser::ProtocolPlusUser(ProtocolBase * base, ProtocolPlusCore * core)
  * Tato funkce by mela byt viditelna z vnejsku.
  */
 int16_t ProtocolPlusUser::send_user(const uint8_t * data, const uint32_t data_len, const int16_t dest_short_id){
-	PROT_PLUS_USER_TRACE("[PLUS][%s][U] send_user\n", print_itf(*_my_itf));
+	PROT_PLUS_USER_TRACE("[PLUS][%s][U] Send user\n", print_itf(*_my_itf));
 
 
 	// Beru pouze validni delku dat - fixme prozatim podporuji jednotransakcni prenosy na user vrstve
 	if(data_len > BASE_TRANSACTION_MAX_DATA_LEN){
-		PROT_PLUS_USER_ERROR("[PLUS][%s][U] send_data: max data length exceed (%d, max=%d)\n", print_itf(*_my_itf), data_len, BASE_TRANSACTION_MAX_DATA_LEN);
+		PROT_PLUS_USER_ERROR("[PLUS][%s][U] semd_user: max data length exceed (%d, max=%d)\n", print_itf(*_my_itf), data_len, BASE_TRANSACTION_MAX_DATA_LEN);
 		return -101;
 	}
 

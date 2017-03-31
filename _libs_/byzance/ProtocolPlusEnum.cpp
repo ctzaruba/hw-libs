@@ -13,14 +13,14 @@
 
 
 
-ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core){
-	_base = base;
-	_core = core;
-	_my_itf = _base->get_my_itf();
+	ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core){
+		_base = base;
+		_core = core;
+		_my_itf = _base->get_my_itf();
 
-	_plus_enum.state = ENUM_STATE_STARTUP;
-	_plus_enum.failed_timeout.countdown_ms(ID_REPEAT_PERIOD + rand() % ID_REPEAT_PERIOD);	// Countdown zneuzity na zpozdene odstartovani enuemrace
-};
+		_plus_enum.state = ENUM_STATE_STARTUP;
+		_plus_enum.failed_timeout.countdown_ms(ID_REPEAT_PERIOD + rand() % ID_REPEAT_PERIOD);	// Countdown zneuzity na zpozdene odstartovani enuemrace
+	};
 
 
 
@@ -32,7 +32,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 		// Mam navratit na vychozi komunikacni HW adresu bezdratu?
-		//if((_plus_enum.radio_back_bool) && (timeout_expired(_timer->read_ms(), _plus_enum.radio_back_time, 300))){
 		 if(_plus_enum.radio_back_bool && _plus_enum.radio_back_time.expired()){
 			 _plus_enum.radio_back_bool = false;
 			_base->_driver->set_nrf_tx_address(RADIO_NRF_ADDRESS_SERVICE);
@@ -115,9 +114,9 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E][DEV] Enumerace zacala %d/%d, next attempt in=%dms\n", print_itf(*_my_itf), _plus_enum.repeat + 1, ID_REPEAT_ATTEMPT, _plus_enum.repeat_time.left_ms());
 
 			// Ziskam sve FULL ID a ulozim ho do struktury.
-			char pole[28];
-			get_full_id(pole);
-			pole[FULL_ID_LENGTH] = '\0';
+			char full_id_array[28];
+			get_full_id(full_id_array);
+			full_id_array[FULL_ID_LENGTH] = '\0';
 
 			/*strncpy((char *) temp_enum_pckt.item.full_id, pole, FULL_ID_LENGTH + 1);
 			temp_enum_pckt.item.full_id[FULL_ID_LENGTH] = '\0';
@@ -125,9 +124,9 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E][DEV] My Full ID = %s.\n", print_itf(*_my_itf), (char *) _transaction_enum.item.full_id); */
 
 
-			strncpy((char *) _transaction_enum.item.full_id, pole, FULL_ID_LENGTH + 1);
+			strncpy((char *) _transaction_enum.item.full_id, full_id_array, FULL_ID_LENGTH + 1);
 			_transaction_enum.item.full_id[FULL_ID_LENGTH] = '\0';
-			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E][DEV] Pole Full ID = %s.\n", print_itf(*_my_itf), pole);
+			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E][DEV] Pole Full ID = %s.\n", print_itf(*_my_itf), full_id_array);
 			PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E][DEV] My Full ID = %s.\n", print_itf(*_my_itf), (char *) _transaction_enum.item.full_id);
 
 			// Jde o prvni krok enumerace.
@@ -140,31 +139,8 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			_transaction_enum.item.head.item.bLen = sizeof(EnumTransactionStructTypeDef);
 			_transaction_enum.item.head.item.bCRC = 0x50;	// todo doplnit crc
 
-
-			/*bool pom = _bus->get_base()->is_ready();
-			if(!pom){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] Base NOT ready A (%d).\n", print_itf(*_my_itf), pom);
-				//plus_all.state = PLUS_STATE_READY;	// Hodim se do ready, abych mohl do tohoto case vstoupit znovu.
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> TX 21 B\n", print_itf(*_my_itf));
-				return;
-			}
-
-			// Smazu doted vsechny prijate pckty.
-			_bus->get_base()->clear_pckt_buffers();*/
-
 			// Zmenim si moje short ID.
 			_base->set_my_short_id(SHORT_ID_DEV_ENUM);
-
-
-			// Druha kontrola.
-			/*pom = _bus->get_base()->is_ready();
-			if(!pom){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] Base NOT ready B (%d).\n", print_itf(*_my_itf), pom);
-				//plus_all.state = PLUS_STATE_READY;		// Hodim se do ready, abych mohl do tohoto case vstoupit znovu.
-				_plus_enum.state = ENUM_STATE_FAILED;		// todo pridal jsem 160217- ckema od toho mensi kolize n asbernici diky preladeni se na default short id pri neuspesnem pokusu
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> TX 21 C\n", print_itf(*_my_itf));
-				return;
-			}*/
 
 			// Odeslu to ven z Device - pokud to selhalo, rovnou se na to vykaslu
 			if(_core->plus_core_scheduler_add(_transaction_enum.all, sizeof(EnumTransactionStructTypeDef), PLUS_TYPE_ENUM, SHORT_ID_YODA, 1, true, true) < 0){
@@ -191,9 +167,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		PROT_PLUS_ENUM_TRACE("[PLUS][%s] Enum process failed\n", print_itf(*_my_itf));
 
 		_plus_enum.state = ENUM_STATE_FAILED;
-
-		// Smazu doted vsechny prijate pckty.
-		//_bus->get_base()->clear_pckt_buffers();
 
 		// Zmenim si adresu na klidovou (neenumeracni).
 		_base->set_my_short_id(SHORT_ID_DEV_DEF);
@@ -240,8 +213,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		} else {
 			if (DevList::get_short_id_at_index(&dest_short_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][E] short id se NEPODARILo zjistit!\n\n", print_itf(*_my_itf));
-				//plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 46 A\n", print_itf(*_my_itf));
 				DevList::unlock();
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 1 A\n", print_itf(*_my_itf));
 				return 5;
@@ -250,8 +221,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 
 			if (DevList::get_itf_at_index(&itf, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][E] interface se NEPODARILo zjistit!\n\n", print_itf(*_my_itf));
-				//plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 46 B\n", print_itf(*_my_itf));
 				DevList::unlock();
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 1 B\n", print_itf(*_my_itf));
 				return 7;
@@ -319,8 +288,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		if((_transaction_enum.item.type == ENUM_PCKT_TYPE_UNICAST) || (_transaction_enum.item.type == ENUM_PCKT_TYPE_BROADCAST_DEF)){
 			if (DevList::get_full_id_at_index(&full_id, device_index) != DEVLIST_OK){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] full se NEPODARILo zjistit!!!\n\n", print_itf(*_my_itf));
-				//plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 47\n", print_itf(*_my_itf));
 				DevList::unlock();
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 2\n", print_itf(*_my_itf));
 				return 2;
@@ -342,15 +309,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		_transaction_enum.item.head.item.bType = PLUS_TYPE_ENUM;
 		_transaction_enum.item.head.item.bLen = sizeof(EnumTransactionStructTypeDef);
 		_transaction_enum.item.head.item.bCRC = 0x51;	// todo doplnit crc
-
-		// Pro unicast zjistim, na jakem interface zarizeni bezi.
-		/*if(temp_enum_pckt.item.type == ENUM_PCKT_TYPE_UNICAST){
-			// Pro bezdraty posilam vzdy na vychozi adresu (slozena enuemrace)
-			if (DevList::get_state(&dev_state, dest_short_id) != DEVLIST_OK){
-				PROT_PLUS_ENUM("[PLUS][ENUM] dev_state se NEPODARILo zjistit!!!\n\n");
-				return 4;
-			}
-		}*/
 
 		// Pro unicast zjistim, na jakem interface zarizeni bezi.
 		if (DevList::get_state_at_index(&dev_state, device_index) != DEVLIST_OK){
@@ -380,11 +338,9 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 	 *
 	 */
 	void ProtocolPlusEnum::plus_enum_handler_rx_finished(PureRxDataStructTypeDef * rx_data){
-		PROT_PLUS_ENUM_INFO("[PLUS][%s][U] Rx finished\n", print_itf(*_my_itf));;
+		PROT_PLUS_ENUM_INFO("[PLUS][%s][E] Enum Rx finished\n", print_itf(*_my_itf));
 
 		EnumTransactionStructTypeDef * enum_data = (EnumTransactionStructTypeDef *) rx_data->data;
-
-		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E] Enum Rx finished\n", print_itf(*_my_itf));
 		PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E] full_id=%s, shor_id=%d, step=%d, type=%d\n", print_itf(*_my_itf), enum_data->item.full_id, (uint32_t) enum_data->item.short_id,  enum_data->item.step,  enum_data->item.type);
 
 
@@ -397,8 +353,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			case ENUM_PCKT_TYPE_BROADCAST_BRUTE:
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][E] ****** ENUM_PCKT_TYPE_REPEAT_BROADCAST_BRUTE ******\n\n", print_itf(*_my_itf));
 				_plus_enum.state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
-				//_core->plus_all.state = PLUS_STATE_READY;							// FIXME pridano kvuli uvaznuti 05012017
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 40\n", print_itf(*_my_itf));
 				_base->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 				break;
 
@@ -409,13 +363,9 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 				if((_base->get_my_state() != DEV_STATE_ENUMERATED) && (_base->get_my_state() != DEV_STATE_DISCONNECTED)){
 					PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E] restart enumerace\n", print_itf(*_my_itf));
 					_plus_enum.state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
-					//_core->plus_all.state = PLUS_STATE_READY;							// FIXME pridano kvuli uvaznuti 05012017
-					//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 41\n", print_itf(*_my_itf));
 					_base->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 				}else{
 					PROT_PLUS_ENUM_TRACE("[PLUS][%s][E] Neni enuemrace pro me.\n", print_itf(*_my_itf));
-					//_core->plus_all.state = PLUS_STATE_READY;							// FIXME pridano 26012017
-					//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 42\n", print_itf(*_my_itf));
 				}
 				break;
 
@@ -428,12 +378,8 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 				if(strncmp(pole, (char *)enum_data->item.full_id, FULL_ID_LENGTH) == 0){
 					PROT_PLUS_ENUM_INFO("[PLUS][%s][E] Full ID je moje\n", print_itf(*_my_itf));
 					_plus_enum.state = ENUM_STATE_STARTUP;						// Odstartuju novou enumeraci.
-					//_core->plus_all.state = PLUS_STATE_READY;							// FIXME pridano kvuli uvaznuti 05012017
-					//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 43\n", print_itf(*_my_itf));
 					_base->set_my_short_id(SHORT_ID_DEV_DEF);	// Nastavim vychozi adresu radeji rovnou zde.
 				}else{
-					//_core->plus_all.state = PLUS_STATE_READY;							// FIXME pridano 26012017
-					//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 44\n", print_itf(*_my_itf));
 					PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E] Neni enuemrace pro me ", print_itf(*_my_itf));
 					PROT_PLUS_ENUM_DEBUG("my_full=%s, ", pole);
 					PROT_PLUS_ENUM_DEBUG("get_full=%s\n",(char *)enum_data->item.full_id);
@@ -441,8 +387,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 				break;
 #endif
 			default:
-				//_core->plus_all.state = PLUS_STATE_READY;							// FIXME pridano 26012017
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> Ready 45\n", print_itf(*_my_itf));
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] ERROR - unknown type: %d\n\n\n", print_itf(*_my_itf), enum_data->item.type);
 		}
 	}
@@ -455,9 +399,8 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 		PROT_PLUS_ENUM_INFO("[PLUS][%s][E] Tx finished\n", print_itf(*_my_itf));;
 
 		EnumTransactionStructTypeDef * enum_data = (EnumTransactionStructTypeDef *) tx_data->data;
+		PROT_PLUS_ENUM_DEBUG("[PLUS][%s] var->item.step=%d, var->item.type=%d\n", print_itf(*_my_itf), enum_data->item.step, enum_data->item.type);
 
-		PROT_PLUS_ENUM_TRACE("[PLUS][%s] Enum Tx finished\n", print_itf(*_my_itf));
-		PROT_PLUS_ENUM_TRACE("[PLUS][%s] var->item.step=%d, var->item.type=%d\n", print_itf(*_my_itf), enum_data->item.step, enum_data->item.type);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(enum_data->item.step == ID_EXCHANGE_STEP_4){
@@ -466,8 +409,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
 			if(DevList::lock() != DEVLIST_OK){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] DevList::lock() failed\n", print_itf(*_my_itf));
-				//_core->plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 23 B\n", print_itf(*_my_itf));
 				return;
 			}
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][lock] 2\n", print_itf(*_my_itf));
@@ -479,8 +420,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			if(_plus_enum_callback_new_device_found){
 				_plus_enum_callback_new_device_found.call((char *)_plus_enum.full_id);
 			}
-			//_core->plus_all.state = PLUS_STATE_READY;
-			//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 23 A\n", print_itf(*_my_itf));
 
 		// Zakazana enuemrace
 		} else if((enum_data->item.step == ID_EXCHANGE_STEP_2) && (_plus_enum.state == ENUM_STATE_FINISHED)){
@@ -489,8 +428,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 			// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
 			if(DevList::lock() != DEVLIST_OK){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] DevList::lock() failed\n", print_itf(*_my_itf));
-				//_core->plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 24 B\n", print_itf(*_my_itf));
 				return;
 			}
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][lock] 3\n", print_itf(*_my_itf));
@@ -523,25 +460,15 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
 	void ProtocolPlusEnum::plus_enum_handler_tx_failed(void){
 		PROT_PLUS_ENUM_ERROR("[PLUS][%s] Enum Tx Failed\n", print_itf(*_my_itf));
 #if defined(TARGET_BYZANCE_YODAG2)
-		PROT_PLUS_ENUM_TRACE("[PLUS][%s] Pred callbackem\n", print_itf(*_my_itf));
 		if(_plus_enum_callback_enum_tx_failed){
 			_plus_enum_callback_enum_tx_failed.call();
 		}
-
-		// U Yody znamena nepovedena enumerace, ze ukoncim aktivitu vrstvy a cekam na dalsi udalosti.
-		//_core->plus_all.state = PLUS_STATE_READY;
-		//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 20 C\n", print_itf(*_my_itf));
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		// Enumerace se nepovedla a korektne ukoncim jeden pokus.
 		// Zavolam fci pro zrusim enumeracni pokusu a pripraveni se na novy.
 		// Fce enum_state_machine() se o dalsi pokus postara sama.
-
-		// Hodim se do stavu ready, abych nic neblokoval.
-		//_core->plus_all.state = PLUS_STATE_READY;
-		//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 20 B\n", print_itf(*_my_itf));
-
 		plus_enum_process_failed_operation();
 #endif
 	}
@@ -553,7 +480,6 @@ ProtocolPlusEnum::ProtocolPlusEnum(ProtocolBase * base, ProtocolPlusCore * core)
  * Funkce volana callbackem plus_enum_callback_rx_finished pro zpracovani dorucenych dat enumerace (= vlastni proces enumerace).
  */
 void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
-	//EnumTransactionStructTypeDef		temp_enum_pckt;
 	switch(incomming_data->item.step){
 #if defined(TARGET_BYZANCE_YODAG2)
 		// Vykonava YODA: device mu poslal 1. zpravu se svym full ID
@@ -563,8 +489,6 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 			// Budu pracovat s Devlistem. Pokud se mi ho nepodari zamknout, hlasim chybu.
 			if(DevList::lock() != DEVLIST_OK){
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E] DevList::lock() failed\n", print_itf(*_my_itf));
-				//_core->plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 27 B\n", print_itf(*_my_itf));
 				return;
 			}
 			PROT_PLUS_ENUM_TRACE("[PLUS][%s][lock] 4\n", print_itf(*_my_itf));
@@ -574,16 +498,14 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 			memcpy(_plus_enum.full_id, incomming_data->item.full_id, FULL_ID_LENGTH + 1);	// Ulozim si do prac. struktuy jeste full ID
 			PROT_PLUS_ENUM_INFO("[PLUS][%s][E][YODA] Device full ID=%s, short ID=0x%02X, %s\n", print_itf(*_my_itf), (char *)_plus_enum.full_id, (int16_t)_plus_enum.short_id, *_my_itf == ITF_RS485 ? "ITF_RS485" : (* _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 
-			// jistim, jestli ma Device saved status.
+			// Zjistim, jestli ma Device saved status.
 			bool temp_saved;
 			if(DevList::is_saved(&temp_saved, (char *) incomming_data->item.full_id) != DEVLIST_OK){
-				PROT_PLUS_ENUM_ERROR("[PLUS][%s][YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", print_itf(*_my_itf), (char *)incomming_data->item.full_id);
+				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E][YODA] Chyba pri vycitani save statusu, Device full ID=%s.\n", print_itf(*_my_itf), (char *)incomming_data->item.full_id);
 				_plus_enum.state = ENUM_STATE_FINISHED;
 
-				//_core->plus_all.state = PLUS_STATE_READY;
 				DevList::unlock();
 				PROT_PLUS_ENUM_TRACE("[PLUS][%s][unlock] 7 A\n", print_itf(*_my_itf));
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 27 A\n", print_itf(*_my_itf));
 				return;
 			}
 			DevList::unlock();
@@ -594,8 +516,6 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][E][YODA] Enumerace budu zakazovat, Device full ID=%s.\n", print_itf(*_my_itf), (char *)_plus_enum.full_id);
 				_transaction_enum.item.type = ENUM_PCKT_TYPE_DIS;		// Enumeraci chci zakazat.
 				_plus_enum.state = ENUM_STATE_FINISHED;
-
-				//plus_state = PLUS_STATE_READY;	// Tady ne, transakce konci az po TX_finished callbacku
 			}else {
 				PROT_PLUS_ENUM_INFO("[PLUS][%s][E][YODA]  Enumerace povolena. Device full ID=%s, short ID=0x%0X, %s\n", print_itf(*_my_itf), (char *) _plus_enum.full_id, (int16_t)_plus_enum.short_id, *_my_itf == ITF_RS485 ? "ITF_RS485" : (* _my_itf == ITF_NRF ? "ITF_NRF" : "ITF_ERR"));
 				_transaction_enum.item.type = ENUM_PCKT_TYPE_EN;		// Enumerace povolena.
@@ -627,7 +547,7 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		// Vykonava Device: Yoda mu poslal full + short ID.
 		case ID_EXCHANGE_STEP_2:
-			PROT_PLUS_ENUM_INFO("\n[PLUS][ENUM] ID_EXCHANGE_STEP_2\n", print_itf(*_my_itf));
+			PROT_PLUS_ENUM_INFO("\n[PLUS][E] ID_EXCHANGE_STEP_2\n", print_itf(*_my_itf));
 			char pole[30];
 
 			get_full_id(pole);			// Ziskam svoje full ID.
@@ -637,8 +557,6 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E][DEV] Nesedi overovane full ID, zahazuju data.\n", print_itf(*_my_itf));
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E][DEV] get=%s, expect=%s\n", print_itf(*_my_itf), incomming_data->item.full_id, pole);
 				_plus_enum.state = ENUM_STATE_FAILED;
-				//_core->plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 28\n", print_itf(*_my_itf));
 				return;
 			}
 
@@ -657,8 +575,6 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 #endif
 
 				_plus_enum.state = ENUM_STATE_DISABLED;	// Jsem zakazany Device (ale short ID si necham pridelene)
-				//_core->plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 29\n", print_itf(*_my_itf));
 				return;
 			}
 
@@ -702,8 +618,6 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E][DEV] Nesedi overovane full ID, zahazuju data.\n", print_itf(*_my_itf));
 				PROT_PLUS_ENUM_DEBUG("[PLUS][%s][E][DEV] get=%s, expect=%s\n", print_itf(*_my_itf), incomming_data->item.full_id, _plus_enum.full_id);
 				_plus_enum.state = ENUM_STATE_FINISHED;
-				//_core->plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 30\n", print_itf(*_my_itf));
 				return;
 			}
 
@@ -741,8 +655,6 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E][DEV] STEP_4: Nesedi overovane full ID, zahazuju data.\n", print_itf(*_my_itf));
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E][DEV] STEP_4: get=%s, expect=%s\n", print_itf(*_my_itf), incomming_data->item.full_id, pole);
 				_plus_enum.state = ENUM_STATE_FAILED;
-				//_core->plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 31\n", print_itf(*_my_itf));
 				return;
 			}
 
@@ -750,8 +662,6 @@ void ProtocolPlusEnum::plus_enum_process(EnumTransactionStructTypeDef * incommin
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E][DEV] STEP_4: Nesedi overovane short ID.\n", print_itf(*_my_itf));
 				PROT_PLUS_ENUM_ERROR("[PLUS][%s][E][DEV] STEP_4: get=0x%03X, expect=0x%03X\n", print_itf(*_my_itf), incomming_data->item.short_id, _base->get_my_short_id());
 				_plus_enum.state = ENUM_STATE_FAILED;
-				//_core->plus_all.state = PLUS_STATE_READY;
-				//PROT_PLUS_ENUM_TRACE("[PLUS][%s] >>> READY 32\n", print_itf(*_my_itf));
 				return;
 			}
 
