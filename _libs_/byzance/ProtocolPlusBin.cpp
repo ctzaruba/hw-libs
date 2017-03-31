@@ -137,10 +137,10 @@
 			}
 			_plus_bin.y.wait_for_base = true;
 
-			if(_plus_bin.y.block_err_cntr > PROT_PLUS_BIN_REPEAT){
+			/*if(_plus_bin.y.block_err_cntr > PROT_PLUS_BIN_REPEAT){
 				binary_transfer_tx_failed();
 				return;
-			}
+			}*/
 
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Sending binary block %d/%d\n", print_itf(*_my_itf), _plus_bin.block_cntr, bin_block_cnt(_plus_bin.y.len) - 1);
 			uint32_t bin_offset = _plus_bin.y.block_size * _plus_bin.block_cntr;
@@ -213,15 +213,21 @@
 
 		// Kontrola vyprseni timeoutu (zaseknuti prenosu) na strane Device i Yody.
 		if((_plus_bin.state == BIN_STATE_ERASE) || (_plus_bin.state == BIN_STATE_PROGRESS) || (_plus_bin.state == BIN_STATE_LAST) || (_plus_bin.state == BIN_STATE_FLASH_CLEANED) || (_plus_bin.state == BIN_STATE_FLASH_CLEANED_SEND)){
-				if(_plus_bin.timeout_main.expired()){
+			if(_plus_bin.timeout_main.expired()){
 				PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] timeout\n", print_itf(*_my_itf));
-				#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2)
 					plus_bin_handler_tx_failed();		// Konec VYSILANI. Neukoncim to cele, ale zopakuju dalsi pokus.
-				#endif
-				#if  defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#endif
+#if  defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 					binary_transfer_rx_failed();		// Konec PRIJMU.
-				#endif
+#endif
 			}
+#if defined(TARGET_BYZANCE_YODAG2)
+			if(_plus_bin.y.block_err_cntr > PROT_PLUS_BIN_REPEAT){
+				binary_transfer_tx_failed();
+				return;
+			}
+#endif
 		}
 
 	}
@@ -449,8 +455,6 @@
 
 		_plus_bin.block_cntr = 0;				// Pcoitadlo balicku vynuluju (mozna to delalo problem pri initu dalsiho prenosu).
 		_plus_bin.state = BIN_STATE_NONE;		// Prenos binarky se cel yukoncuje.
-		//_core->plus_all.state = PLUS_STATE_READY;	// Plus vrstva uz bude taky volna.
-		//PROT_PLUS_BIN_TRACE("[PLUS][%s] >>> READY 36\n", print_itf(*_my_itf));
 	}
 #endif
 
