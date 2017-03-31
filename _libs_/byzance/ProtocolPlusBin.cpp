@@ -49,11 +49,9 @@
 
 
 		_plus_bin.state = BIN_STATE_START;
-
 		_plus_bin.y.len = binary_len;
 		_plus_bin.y.send_short_id = short_id;
 		_plus_bin.y.type = binary_type;
-		_plus_bin.timeout = _timer->read_ms();
 		return 0;
 	}
 
@@ -91,8 +89,8 @@
 		// Uvodni/startovaci faze prenosu binarky na Device.
 		if(_plus_bin.state == BIN_STATE_START){
 			_plus_bin.state = BIN_STATE_ERASE;
-			_plus_bin.timeout = _timer->read_ms();
-			_plus_bin.y.erase_time = _plus_bin.timeout;
+			_plus_bin.timeout_main.countdown_ms(PROT_PLUS_BIN_TIMEOUT_MAIN);
+			_plus_bin.y.timeout_erase.countdown_ms(PROT_PLUS_BIN_TIMEOUT_ERASE);
 			_plus_bin.y.wait_for_base = false;
 			_plus_bin.block_cntr = 0;			// Odesilam od prvniho bloku.
 			_plus_bin.y.block_err_cntr = 0;		// Zacinam presnos snula chybami.
@@ -101,10 +99,11 @@
 
 		// Faza mazani FLASh pameti na Device, Yoda se pravidelne dotazuje v jakem stavu mazani je.
 		if(_plus_bin.state == BIN_STATE_ERASE){
-			if((timeout_expired(_timer->read_ms(), _plus_bin.y.erase_time, 500))){
+			if(_plus_bin.y.timeout_erase.expired()){
 				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Send erase command to device.\n", print_itf(*_my_itf));
-				_plus_bin.y.erase_time =_timer->read_ms();
+				_plus_bin.y.timeout_erase.countdown_ms(PROT_PLUS_BIN_TIMEOUT_ERASE);	// Obnovim citani.
 
+				// Naplnim transfer strukturu
 				_transaction_bin.item.cntr  = 0;
 				_transaction_bin.item.len   = _plus_bin.y.len;
 				_transaction_bin.item.type  = _plus_bin.y.type;
@@ -115,12 +114,11 @@
 				_transaction_bin.item.head.item.bLen = sizeof(BinTransactionStructTypeDef) - PROT_PLUS_BIN_BLOCK_LEN ;	// Poslu vsechno, jen datovou cas vynecham (je prazdna)
 				_transaction_bin.item.head.item.bCRC = 0x11;	// todo doplnit crc
 
-				// Naplnim transfer strukturu
 				PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] item.len=%d, head.item.bLen=%d\n", print_itf(*_my_itf), _transaction_bin.item.len, _transaction_bin.item.head.item.bLen);
 
 				// Odeslu to ven z Yody
 				if(_core->plus_core_scheduler_add(_transaction_bin.all, _transaction_bin.item.head.item.bLen, PLUS_TYPE_BIN, _plus_bin.y.send_short_id, PROT_PLUS_BIN_REPEAT, true, true) < 0){
-					PROT_PLUS_BIN_WARNING("[PLUS][%s][ENUM] Add to transaction scheduler failed.\n", print_itf(*_my_itf));
+					PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] Add to transaction scheduler failed.\n", print_itf(*_my_itf));
 					return;
 				}
 			}
@@ -147,6 +145,7 @@
 			// Nactu blok binarky z externi flashky
 			_ext_mem->read_data(EXTPART_BUFFER, bin_offset, _transaction_bin.item.data, _plus_bin.y.block_size);
 
+			// Naplnim transfer strukturu
 			_transaction_bin.item.cntr  = _plus_bin.block_cntr;
 			_transaction_bin.item.len   = _plus_bin.y.len;
 			_transaction_bin.item.type  = _plus_bin.y.type;
@@ -157,7 +156,6 @@
 			_transaction_bin.item.head.item.bLen = sizeof(BinTransactionStructTypeDef);	// Delka = cista data + overhead plus vrstvy
 			_transaction_bin.item.head.item.bCRC = 0x11;	// todo doplnit crc
 
-			// Naplnim transfer strukturu
 			PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] YYY: item.len=%d, head.item.bLen=%d\n", print_itf(*_my_itf), _transaction_bin.item.len, _transaction_bin.item.head.item.bLen);
 
 			// Odeslu to ven z Yody
@@ -176,10 +174,12 @@
 
 
 #if  defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-		// Proces mazani FLASH pmaeti na Device
+		// Proces mazani FLASH pameti na Device
 		if(_plus_bin.state == BIN_STATE_ERASE){
+
+			//
 			PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] bin_state_machine BIN_STATE_ERASE\n", print_itf(*_my_itf));
-			_plus_bin.timeout =_timer->read_ms();
+			_plus_bin.timeout_main.countdown_ms(PROT_PLUS_BIN_TIMEOUT_MAIN);
 			_wd->service();
 
 			uint32_t erase_start = INTPART_BACKUP + _plus_bin.d.page_erased * INTMEM_DEVICE_PAGE_SIZE;
@@ -209,7 +209,7 @@
 
 		// Kontrola vyprseni timeoutu (zaseknuti prenosu) na strane Device i Yody.
 		if((_plus_bin.state == BIN_STATE_ERASE) || (_plus_bin.state == BIN_STATE_PROGRESS) || (_plus_bin.state == BIN_STATE_LAST) || (_plus_bin.state == BIN_STATE_FLASH_CLEANED) || (_plus_bin.state == BIN_STATE_FLASH_CLEANED_SEND)){
-				if(timeout_expired(_timer->read_ms(), _plus_bin.timeout, 5000)){
+				if(_plus_bin.timeout_main.expired()){
 				PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] timeout\n", print_itf(*_my_itf));
 				#if defined(TARGET_BYZANCE_YODAG2)
 					plus_bin_callback_tx_failed();		// Konec VYSILANI. Neukoncim to cele, ale zopakuju dalsi pokus.
@@ -240,10 +240,10 @@
 		// Dokoncil se jiny nez posledni balicek prenosu binarky, pokracuju s dalsim balickem.
 		}else if(_plus_bin.state == BIN_STATE_PROGRESS){
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Send binary block %d successfully, next %d.\n", print_itf(*_my_itf), _plus_bin.block_cntr, _plus_bin.block_cntr + 1);
-			_plus_bin.block_cntr++;							// Prejdi na dalsi balicek.
-			_plus_bin.y.block_err_cntr = 0;					// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
-			_plus_bin.y.wait_for_base = false;				// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
-			_plus_bin.timeout = _timer->read_ms();			// Aktualizuju si timeout.
+			_plus_bin.block_cntr++;					// Prejdi na dalsi balicek.
+			_plus_bin.y.block_err_cntr = 0;			// Smazu si pocitadlo chyb - pocitam individualne pro kazdy balicek zvlast.
+			_plus_bin.y.wait_for_base = false;		// Base vrstva dokoncila prenos balicku, PLUSko muze zacit s dalsim balickem.
+			_plus_bin.timeout_main.countdown_ms(PROT_PLUS_BIN_TIMEOUT_MAIN);	// Aktualizace timeoutu.
 		}
 #endif
 #if  defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
@@ -269,7 +269,7 @@
 
 		if(bin_struct->item.phase == BIN_STATE_FLASH_CLEANED_SEND){
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Device FLASH erased, binary transaction started.\n", print_itf(*_my_itf));
-			_plus_bin.timeout =_timer->read_ms();
+			_plus_bin.timeout_main.countdown_ms(PROT_PLUS_BIN_TIMEOUT_MAIN);
 			//_core->plus_all.state = BIN_STATE_PROGRESS;	// fixme 31032017
 			_plus_bin.state = BIN_STATE_PROGRESS;
 		}
@@ -324,7 +324,7 @@
 
 			case BIN_PHASE_UPLOAD:
 				// Aktualizace casu.
-				_plus_bin.timeout = _timer->read_ms();
+				_plus_bin.timeout_main.countdown_ms(PROT_PLUS_BIN_TIMEOUT_MAIN);
 
 				// Zacinam prenos binarky, toto je prijem PRVNIHO baliku dat.
 				if(bin_struct->item.cntr == 0){
@@ -414,7 +414,7 @@
 		PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] bin trasaction failed (%d/%d)\n", print_itf(*_my_itf), _plus_bin.y.block_err_cntr, PROT_PLUS_BIN_REPEAT);
 		_plus_bin.y.wait_for_base = false;
 		_plus_bin.y.block_err_cntr++;					// Inkrementuju si pocitadlo chyb.
-		_plus_bin.timeout = _timer->read_ms();			// Aktualizuju si timeout.
+		_plus_bin.timeout_main.countdown_ms(PROT_PLUS_BIN_TIMEOUT_MAIN);		// Aktualizuju si timeout.
 #endif
 	}
 

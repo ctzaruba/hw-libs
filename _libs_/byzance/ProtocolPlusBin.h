@@ -26,6 +26,8 @@
 #define PROT_PLUS_BIN_SUB_HEAD_LEN 			((uint32_t) 10)		// Subhlavicka binarky ma 8B, ale dalsi 2 jsou, aby cislo 452 bylo delitelne 4 beze zbytku.
 #define PROT_PLUS_BIN_REPEAT				((uint32_t) 3)		// Kolirkat se Plus vrstva pokusu zopakovat cely proces vyslani transakce.
 
+#define PROT_PLUS_BIN_TIMEOUT_MAIN			((uint32_t) 5000)	// Hlidani zaseknuti celeho prenosu binarky.
+#define PROT_PLUS_BIN_TIMEOUT_ERASE			((uint32_t) 500)	// Jak casto se Yoda dorazu Device, jestli uz si Device zformatoval FLASH
 
 
 
@@ -121,7 +123,7 @@ typedef union BinTransactionStruct{
 typedef struct BinServiceProcess{
     BIN_STATE						state;
     bool 							state_procenta;
-    int32_t							timeout;
+    Countdown						timeout_main;
     int16_t							block_cntr;
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -132,7 +134,7 @@ typedef struct BinServiceProcess{
         int16_t						block_size;
         bool						wait_for_base;
         uint16_t					block_err_cntr;		// Pocitadlo TxFailed volani od Base vrstvy (pocet failu pri prenosu balicku).
-        int32_t						erase_time;
+        Countdown					timeout_erase;
     }y;
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
@@ -242,14 +244,7 @@ public:
 	 * Base vrstva dokoncila prenos balicku, sice s chybou, ale bin_block_cntr neinkrementuju a
 	 * proto se posle zase stejny balicek.
 	 */
-	void plus_bin_callback_tx_failed(void){
-#if defined(TARGET_BYZANCE_YODAG2)
-		PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] bin trasaction failed (%d/%d)\n", print_itf(*_my_itf), _plus_bin.y.block_err_cntr, PROT_PLUS_BIN_REPEAT);
-		_plus_bin.y.wait_for_base = false;
-		_plus_bin.y.block_err_cntr++;					// Inkrementuju si pocitadlo chyb.
-		_plus_bin.timeout = _timer->read_ms();			// Aktualizuju si timeout.
-#endif
-	}
+	void plus_bin_callback_tx_failed(void);
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -257,17 +252,7 @@ public:
 	 * Funkce volana odesilatelem binarky (= Yoda) pri selhani prenosu.
 	 * Tzn. az po vycerpani vsech pokusu o poslani daneho balicku.
 	 */
-	void binary_transfer_tx_failed(void){
-		PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Binary transfer failed.\n", print_itf(*_my_itf));
-		if(_sender_callback_bin_failed){
-			_sender_callback_bin_failed.call(_plus_bin.y.len, _plus_bin.y.send_short_id, _plus_bin.y.type);
-		}
-
-		_plus_bin.block_cntr = 0;				// Pcoitadlo balicku vynuluju (mozna to delalo problem pri initu dalsiho prenosu).
-		_plus_bin.state = BIN_STATE_NONE;		// Prenos binarky se cel yukoncuje.
-		_core->plus_all.state = PLUS_STATE_READY;	// Plus vrstva uz bude taky volna.
-		PROT_PLUS_BIN_TRACE("[PLUS][%s] >>> READY 36\n", print_itf(*_my_itf));
-	}
+	void binary_transfer_tx_failed(void);
 #endif
 
 
@@ -275,47 +260,17 @@ public:
 	 * Funkce volana prijemce binarky (= Device) pri selhani prenosu.
 	 */
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	void binary_transfer_rx_failed(void){
-		PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Prijem binarky selhal.\n", print_itf(*_my_itf));
-
-		char pom;
-
-		// struct represents backup firmware
-		struct_binary bin_backup;
-
-		// set to default
-		defaults_struct_bin(&bin_backup);
-
-		pom = _int_mem->write_data(INTPART_CONFIG, INTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
-		if(pom != HAL_OK){
-			PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] FLASH B error = %d.\n", print_itf(*_my_itf), pom);
-		}
-
-		_plus_bin.block_cntr = 0;
-		_plus_bin.state = BIN_STATE_NONE;
-		_core->plus_all.state = PLUS_STATE_READY;
-		PROT_PLUS_BIN_TRACE("[PLUS][%s] >>> READY 37\n", print_itf(*_my_itf));
-	}
+	void binary_transfer_rx_failed(void);
 #endif
-
 
 
 
 	/**
 	 * Ze zadane delky binarky [B] spocita, na kolik transakci se musi rozdelit.
 	 */
-	uint16_t bin_block_cnt(uint32_t bin_len){
-		uint16_t pom = bin_len/PROT_PLUS_BIN_BLOCK_LEN;
-		if(bin_len !=  pom * PROT_PLUS_BIN_BLOCK_LEN){
-			pom++;
-		}
-		return pom;
-	}
+	uint16_t bin_block_cnt(uint32_t bin_len);
 
-
-	inline BIN_STATE getBinState() const {
-		return _plus_bin.state;
-	}
+	inline BIN_STATE getBinState() const ;
 };
 
 
