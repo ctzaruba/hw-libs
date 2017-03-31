@@ -15,6 +15,10 @@
 
 
 	ProtocolPlusBin::ProtocolPlusBin(ProtocolBase * base, ProtocolPlusCore * core){
+		_base = base;
+		_core = core;
+		_my_itf = _base->get_my_itf();
+
 		_plus_bin.state = BIN_STATE_NONE;
 		_plus_bin.block_cntr = 0;
 	}
@@ -80,7 +84,7 @@
 
 
 
-	inline void ProtocolPlusBin::state_machine(void){
+	void ProtocolPlusBin::state_machine(void){
 #if defined(TARGET_BYZANCE_YODAG2)
 		if(_plus_bin.state == BIN_STATE_NONE){
 			return;
@@ -212,7 +216,7 @@
 				if(_plus_bin.timeout_main.expired()){
 				PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] timeout\n", print_itf(*_my_itf));
 				#if defined(TARGET_BYZANCE_YODAG2)
-					plus_bin_callback_tx_failed();		// Konec VYSILANI. Neukoncim to cele, ale zopakuju dalsi pokus.
+					plus_bin_handler_tx_failed();		// Konec VYSILANI. Neukoncim to cele, ale zopakuju dalsi pokus.
 				#endif
 				#if  defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 					binary_transfer_rx_failed();		// Konec PRIJMU.
@@ -226,8 +230,14 @@
 	/**
 	 * Dokonceni vysilani jedne transakce z prenosu binarky (tj. prenos jednoho balicku binarky se dokoncil).
 	 */
-	void ProtocolPlusBin::plus_bin_callback_tx_finished(BinTransactionStructTypeDef * outcomming_data){
-		PROT_PLUS_BIN_TRACE("[PLUS][%s] plus_bin_callback_tx_finished entered\n", print_itf(*_my_itf));
+	void ProtocolPlusBin::plus_bin_handler_tx_finished(const PureTxDataStructTypeDef * tx_data){
+		PROT_PLUS_BIN_TRACE("[PLUS][%s][B] Tx finished\n", print_itf(*_my_itf));
+		ServiceTransactionStructTypeDef * beacon_data = (ServiceTransactionStructTypeDef *) tx_data->data;
+
+		PROT_PLUS_BIN_INFO("[PLUS][%s][B] address=0x%08X\n", print_itf(*_my_itf), beacon_data->item.address);
+
+
+
 #if defined(TARGET_BYZANCE_YODAG2)
 		// Do Yody prislo potvrzeni na posledni odeslany balik dat binarky.
 		if(_plus_bin.state == BIN_STATE_LAST){
@@ -258,7 +268,14 @@
 	/**
 	 * Dokonceni prijmu jedne transakce z prenosu binarky (tj. prenos jednoho balicku binarky se dokoncil).
 	 */
-	void ProtocolPlusBin::plus_bin_callback_rx_finished(BinTransactionStructTypeDef * bin_struct){
+	void ProtocolPlusBin::plus_bin_handler_rx_finished(PureRxDataStructTypeDef * rx_data){
+
+		PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Rx finished\n", print_itf(*_my_itf));;
+
+		BinTransactionStructTypeDef * bin_data = (BinTransactionStructTypeDef *) rx_data->data;
+
+
+
 #if defined(TARGET_BYZANCE_YODAG2)
 		/*if((plus_bin.state == BIN_STATE_ERASE) && (bin_struct->item.phase == BIN_PHASE_CLEANED)){
 			PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] BIN_STATE_ERASE -> BIN_STATE_PROGRESS\n", print_itf(*_my_itf));
@@ -267,7 +284,7 @@
 			_plus_bin.timeout =_timer->read_ms();
 		}*/
 
-		if(bin_struct->item.phase == BIN_STATE_FLASH_CLEANED_SEND){
+		if(bin_data->item.phase == BIN_STATE_FLASH_CLEANED_SEND){
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Device FLASH erased, binary transaction started.\n", print_itf(*_my_itf));
 			_plus_bin.timeout_main.countdown_ms(PROT_PLUS_BIN_TIMEOUT_MAIN);
 			//_core->plus_all.state = BIN_STATE_PROGRESS;	// fixme 31032017
@@ -280,7 +297,7 @@
 		uint32_t arrived_data_len = PROT_PLUS_BIN_BLOCK_LEN;	// Zajima me velikost jen dat. casti, ne cele bin transakce vcetne hlavicky. // rx_data->item.bLen;
 
 		// Podle faze procesu prenosu bianrky delam ruzne veci
-		switch(bin_struct->item.phase){
+		switch(bin_data->item.phase){
 			case BIN_PHASE_ERASE:
 				PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] BIN_PHASE_ERASE\n", print_itf(*_my_itf));
 
@@ -327,7 +344,7 @@
 				_plus_bin.timeout_main.countdown_ms(PROT_PLUS_BIN_TIMEOUT_MAIN);
 
 				// Zacinam prenos binarky, toto je prijem PRVNIHO baliku dat.
-				if(bin_struct->item.cntr == 0){
+				if(bin_data->item.cntr == 0){
 					_plus_bin.state = BIN_STATE_PROGRESS;
 					//_core->plus_all.state = PLUS_STATE_BUSY_RX;
 					//PROT_PLUS_BIN_TRACE("[PLUS][%s] >>> RX 34\n", print_itf(*_my_itf));
@@ -338,18 +355,18 @@
 				// Prenos prvniho baliku to neni, tzn prenos binarky uz musel zacit drive a pokud
 				// nejsem ve stavu BIN_STATE_PROGRESS, pak baliky s jinym cislem neprijmu.
 				}else if(_plus_bin.state != BIN_STATE_PROGRESS){
-					PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Not in progress (state=%d, cntr=%d).", print_itf(*_my_itf), _plus_bin.state, bin_struct->item.cntr);
+					PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Not in progress (state=%d, cntr=%d).", print_itf(*_my_itf), _plus_bin.state, bin_data->item.cntr);
 					return;
 				}
-				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Bin offset=%d, type=%d, item.len=%d, head.item.bLen=%d\n", print_itf(*_my_itf), _plus_bin.d.offset, bin_struct->item.type, bin_struct->item.len, bin_struct->item.head.item.bLen);
-				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Bin transaction part=%d/%d\n", print_itf(*_my_itf), bin_struct->item.cntr, bin_block_cnt(bin_struct->item.len) - 1);
+				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Bin offset=%d, type=%d, item.len=%d, head.item.bLen=%d\n", print_itf(*_my_itf), _plus_bin.d.offset, bin_data->item.type, bin_data->item.len, bin_data->item.head.item.bLen);
+				PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Bin transaction part=%d/%d\n", print_itf(*_my_itf), bin_data->item.cntr, bin_block_cnt(bin_data->item.len) - 1);
 
 
 				// Kontrola cisla baliku dat, poznamenani si noveho.
-				if(bin_struct->item.cntr == _plus_bin.block_cntr + 1){
-					_plus_bin.block_cntr = bin_struct->item.cntr;
+				if(bin_data->item.cntr == _plus_bin.block_cntr + 1){
+					_plus_bin.block_cntr = bin_data->item.cntr;
 				}else{
-					PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Invalid transaction number (%d!=dd)\n.", print_itf(*_my_itf), bin_struct->item.cntr, _plus_bin.block_cntr + 1);
+					PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Invalid transaction number (%d!=dd)\n.", print_itf(*_my_itf), bin_data->item.cntr, _plus_bin.block_cntr + 1);
 					return;
 				}
 
@@ -364,10 +381,10 @@
 
 				// Pokud je to POSLEDNI blok, USPESNE ukoncim prenos a zavolam na DEVICE callback.
 				// Callback o uspesnem ukonceni prenosu binarky na Yodovi neni potreba, ptz Homer se pta pravidelne na progress.
-				if((bin_struct->item.cntr + 1) == bin_block_cnt(bin_struct->item.len)){
+				if((bin_data->item.cntr + 1) == bin_block_cnt(bin_data->item.len)){
 					PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Last binary transaction received.\n", print_itf(*_my_itf));
-					uint32_t bin_type = (uint32_t) bin_struct->item.type;
-					uint32_t bin_len = (uint32_t) bin_struct->item.len;
+					uint32_t bin_type = (uint32_t) bin_data->item.type;
+					uint32_t bin_len = (uint32_t) bin_data->item.len;
 
 
 					/*
@@ -409,7 +426,7 @@
 	 * Base vrstva dokoncila prenos balicku, sice s chybou, ale bin_block_cntr neinkrementuju a
 	 * proto se posle zase stejny balicek.
 	 */
-	void ProtocolPlusBin::plus_bin_callback_tx_failed(void){
+	void ProtocolPlusBin::plus_bin_handler_tx_failed(void){
 #if defined(TARGET_BYZANCE_YODAG2)
 		PROT_PLUS_BIN_WARNING("[PLUS][%s][BIN] bin trasaction failed (%d/%d)\n", print_itf(*_my_itf), _plus_bin.y.block_err_cntr, PROT_PLUS_BIN_REPEAT);
 		_plus_bin.y.wait_for_base = false;

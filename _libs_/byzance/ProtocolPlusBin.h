@@ -91,7 +91,7 @@
 // ### PRENOS BINARKY
 // ###
 // #########################################################################
-// Obecne stavy prenosu binarky.
+// Stavy !stavove masiny! prenosu binarek.
 enum BIN_STATE : uint8_t{
 	BIN_STATE_NONE = 0,
 	BIN_STATE_START,
@@ -102,6 +102,15 @@ enum BIN_STATE : uint8_t{
 	BIN_STATE_LAST,
 	BIN_STATE_FINISHED
 };
+
+// Faze, ve ktere je prenaseni binarek. Yoda/Device !si vymenuji! tyto hodnoty, aby se navzajem informovaly o prubehu.
+enum BIN_PHASE : uint8_t{
+	BIN_PHASE_ERASE = 0,		// Yoda chce, aby si Device zformatoval interni FLASH pamet.
+	BIN_PHASE_CLEANED,			// Device rika, ze interni FLASH pamet je zfromatovana a Device je pripraveny prijimat data.
+	BIN_PHASE_UPLOAD,			// Yoda posila data binarky na Device.
+	BIN_PHASE_ERR				// Chybovy stav.
+};
+
 
 
 // Datova transakce pro reseni enumerace.
@@ -219,7 +228,7 @@ public:
 
 
 
-	inline void state_machine(void);
+	void state_machine(void);
 
 
 
@@ -227,13 +236,13 @@ public:
 	/**
 	 * Dokonceni vysilani jedne transakce z prenosu binarky (tj. prenos jednoho balicku binarky se dokoncil).
 	 */
-	void plus_bin_callback_tx_finished(BinTransactionStructTypeDef * outcomming_data);
+	void plus_bin_handler_tx_finished(const PureTxDataStructTypeDef * tx_data);
 
 
 	/**
 	 * Dokonceni prijmu jedne transakce z prenosu binarky (tj. prenos jednoho balicku binarky se dokoncil).
 	 */
-	void plus_bin_callback_rx_finished(BinTransactionStructTypeDef * bin_struct);
+	void plus_bin_handler_rx_finished(PureRxDataStructTypeDef * rx_data);
 
 
 
@@ -244,7 +253,7 @@ public:
 	 * Base vrstva dokoncila prenos balicku, sice s chybou, ale bin_block_cntr neinkrementuju a
 	 * proto se posle zase stejny balicek.
 	 */
-	void plus_bin_callback_tx_failed(void);
+	void plus_bin_handler_tx_failed(void);
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
