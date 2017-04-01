@@ -125,25 +125,32 @@ enum ENUM_PICKED_UP_STATES : uint8_t{
 
 // Struktura pro cista prijata data.
 typedef struct PureRxDataStruct{
-	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Dvojita pamet pro cista data prijmuta behem jedne transakce.
-	uint32_t				len;						// Aktualni obsazenost pracovniho bufferu.
-	uint16_t				packets;					// Z kolika packetů se má skládat transakce
-	int16_t					src_short_id;				// Short ID odesilatele dat.
-	ENUM_PICKED_UP_STATES	picked_up;					// Byla uz data vyzvednuta vyssi vrstvou?
-	int16_t					tid;						// transaction ID - ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
+	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// pamet pro cista data prijmuta behem jedne transakce.
+	uint32_t				len;							// Aktualni obsazenost pracovniho bufferu.
+	uint16_t				packets;						// Z kolika packetů se má skládat transakce
+	int16_t					src_short_id;					// Short ID odesilatele dat.
+	ENUM_PICKED_UP_STATES	picked_up;						// Byla uz data vyzvednuta vyssi vrstvou?
+	int16_t					tid;							// transaction ID - ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
+	int16_t					pid_current;					// Cislo posledniho prijateho pcktu.
+	int16_t 				pid_expected;					// Cislo ocekavaneho packetu
+	Countdown				countdown_trans;				// do kolika ms se musí dokončit příchozí transakce
 }Transaction_RX_t;
 
 
 // Struktura pro odesilana data (= data posilana na sbernici + ridici promenne).
 typedef struct PureTxDataStruct{
 	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Cista data k odeslani behem jedne transakce.
-	uint16_t				len;						// Delka cistych  dat k odeslani.
-	uint16_t				packets;					// Z kolika packetů se má skládat transakce
-	int16_t					dest_short_id;				// Short ID prijemce dat.
-	int16_t					tid;						// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
+	uint16_t				len;							// Delka cistych  dat k odeslani.
+	uint16_t				packets;						// Z kolika packetů se má skládat transakce
+	int16_t					dest_short_id;					// Short ID prijemce dat.
+	int16_t					tid;							// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
 	int16_t					tid_previous;					// ID naposledy uspesne dokoncene transakce (osetreni situace, kdy se ztrati ACk na posledni data pckt).
-	bool					need_ack;					// Informace, jestli je ACK vyzadovano, nebo neni.
+	bool					need_ack;						// Informace, jestli je ACK vyzadovano, nebo neni.
 	bool					waiting_for_ack;				// Rika, jestli tato instance ted ceka na ACK pckt.
+	int16_t 				pid_current;					// Cislo packetu, ktery se snazim odeslat
+	int16_t 				pid_acked;						// Cislo packetu, ktery byl naposledy potvrzeny, ze byl odeslany
+	Countdown 				countdown_ack; 					// do kolika ms se musí dokončit ACK daného packetu
+	Countdown 				countdown_trans; 				// do kolika ms se musí dokončit odchozí transakce
 }Transaction_TX_t;
 
 /*
@@ -183,6 +190,13 @@ class ProtocolBase {
 		 */
 		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool need_ack, int16_t tx_id, uint32_t timeout=TIMEOUT_TRANSACTION_TX);
 
+		/*
+		 * CALLBACKS
+		 */
+
+		/*
+		 * RX
+		 */
 		void attach_base_callback_rx_finished(void (*function)(Transaction_RX_t*)) {
 			_base_callback_rx_finished.attach(function);
 		}
@@ -192,6 +206,9 @@ class ProtocolBase {
 			_base_callback_rx_finished.attach(object, member);
 		}
 
+		/*
+		 * TX OK
+		 */
 		void attach_base_callback_tx_finished(void (*function)(const Transaction_TX_t *)) {
 			_base_callback_tx_finished.attach(function);
 		}
@@ -201,15 +218,9 @@ class ProtocolBase {
 			_base_callback_tx_finished.attach(object, member);
 		}
 
-		void attach_base_callback_overflow(void (*function)(void)) {
-			_base_callback_overflow.attach(function);
-		}
-
-		template<typename Tloc>
-		void attach_base_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
-			_base_callback_overflow.attach(object, member);
-		}
-
+		/*
+		 * TX FAILED
+		 */
 		void attach_base_callback_tx_failed(void (*function)(const Transaction_TX_t *)) {
 			_base_callback_tx_failed.attach(function);
 		}
@@ -219,6 +230,17 @@ class ProtocolBase {
 			_base_callback_tx_failed.attach(object, member);
 		}
 
+		/*
+		 * OVERFLOW
+		 */
+		void attach_base_callback_overflow(void (*function)(void)) {
+			_base_callback_overflow.attach(function);
+		}
+
+		template<typename Tloc>
+		void attach_base_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
+			_base_callback_overflow.attach(object, member);
+		}
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		uint32_t get_monitor_radio_cntr(void);
@@ -227,10 +249,10 @@ class ProtocolBase {
 
 	protected:
 
-		// aktuální odesílaná transakce
+		// manažer odesílání
 		Transaction_TX_t	_transaction_tx;
 
-		// aktuální přijímaná transakce
+		// manažer přijímání
 		Transaction_RX_t	_transaction_rx;
 
 		ENUM_BASE_STATES	_state;						// Rika, jestli odesilam, prijimam a nebo mam volno.
@@ -242,17 +264,6 @@ class ProtocolBase {
 
 		uint32_t			_monitor_radio_cntr;	// Zaznamenavai aktivity  pro monitoring obsazenosti adresy bezdratu.
 
-		int16_t			last_pckt_tid;
-		uint16_t		last_pckt_cntr;
-
-		// rx packet ID's
-		int16_t	_rx_pid_current;		// Cislo posledniho prijateho pcktu.
-		int16_t _rx_pid_expected;		// Cislo ocekavaneho packetu
-
-		// tx packet ID's
-		int16_t _tx_pid_current;		// Cislo packetu, ktery se snazim odeslat
-		int16_t _tx_pid_acked;			// Cislo packetu, ktery byl naposledy potvrzeny, ze byl odeslany
-
 		Callback<void(Transaction_RX_t *)> 			_base_callback_rx_finished;	// Tady je potreba hrabat na flag vyzvednuti dat.
 
 		Callback<void(void)> 						_base_callback_overflow;
@@ -263,14 +274,7 @@ class ProtocolBase {
 	    // sem skoci low level driver, pokud prijme nove data
 		void driver_data_ready(void);
 
-		// do kolika ms se musí dokončit ACK daného packetu
-		Countdown _countdown_ack;
 
-		// do kolika ms se musí dokončit příchozí transakce
-		Countdown _countdown_rx;
-
-		// do kolika ms se musí dokončit odchozí transakce
-		Countdown _countdown_tx;
 
 		CircularBuffer<BasePcktUnionTypeDef, 8> _cb;
 
@@ -290,8 +294,8 @@ class ProtocolBase {
 
 		char * print_itf(void);
 
-		void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t hops_cntr, int16_t transaction_id);
-		void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t ack_pckt_num, int16_t hops_cntr, int16_t transaction_id);
+		void create_data_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, const uint8_t* data, uint16_t data_len, uint16_t pckt_cntr, bool is_ack, bool need_ack, int16_t transaction_id);
+		void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t ack_pckt_num, int16_t transaction_id);
 };
 
 
