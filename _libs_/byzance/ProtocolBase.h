@@ -127,7 +127,7 @@ enum ENUM_PICKED_UP_STATES : uint8_t{
 typedef struct PureRxDataStruct{
 	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// pamet pro cista data prijmuta behem jedne transakce.
 	uint32_t				len;							// Aktualni obsazenost pracovniho bufferu.
-	uint16_t				packets;						// Z kolika packetů se má skládat transakce
+	uint16_t				pckt_cnt;						// Z kolika packetů se má skládat transakce
 	int16_t					src_short_id;					// Short ID odesilatele dat.
 	ENUM_PICKED_UP_STATES	picked_up;						// Byla uz data vyzvednuta vyssi vrstvou?
 	int16_t					tid;							// transaction ID - ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
@@ -141,7 +141,7 @@ typedef struct PureRxDataStruct{
 typedef struct PureTxDataStruct{
 	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Cista data k odeslani behem jedne transakce.
 	uint16_t				len;							// Delka cistych  dat k odeslani.
-	uint16_t				packets;						// Z kolika packetů se má skládat transakce
+	uint16_t				pckt_cnt;						// Z kolika packetů se má skládat transakce
 	int16_t					dest_short_id;					// Short ID prijemce dat.
 	int16_t					tid;							// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
 	int16_t					tid_previous;					// ID naposledy uspesne dokoncene transakce (osetreni situace, kdy se ztrati ACk na posledni data pckt).
