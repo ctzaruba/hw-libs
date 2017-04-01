@@ -53,7 +53,7 @@ int16_t get_pckt_tid(const BasePcktUnionTypeDef * pPckt){
  * Podle delky dat obsazene v pcktech, se spocita, na kolik pcktu jsou data rozdelena.
  * Vstupem je delka dat.
  */
-uint16_t get_pckt_cnt_all(uint16_t ulLength) {
+uint16_t get_pckt_cnt(uint16_t ulLength) {
 	uint16_t uiPcktCntAll = ulLength / ((uint16_t)PCKT_SIZE_DATA);
 
 	if ((uiPcktCntAll * ((int16_t)PCKT_SIZE_DATA)) != ulLength) {
@@ -70,12 +70,9 @@ uint16_t get_pckt_cnt_all(uint16_t ulLength) {
  * Podle delky dat obsazene v pcktech, se spocita, na kolik pcktu jsou data rozdelena.
  * Vstupem je struktura pcktu a z ni se taha polozka s delkou.
  */
-uint16_t get_pckt_cnt_all(const BasePcktUnionTypeDef * pPckt){
-	return get_pckt_cnt_all(get_pckt_length(pPckt));
+uint16_t get_pckt_cnt(const BasePcktUnionTypeDef * pPckt){
+	return get_pckt_cnt(get_pckt_length(pPckt));
 }
-
-
-
 
 
 /*
@@ -126,7 +123,7 @@ uint8_t is_crc_valid(const BasePcktUnionTypeDef * pPckt) {
 /*
  * @return true iff ACK==OK
  */
-bool validate_ack(const BasePcktUnionTypeDef * pckt){
+bool is_ack_valid(const BasePcktUnionTypeDef * pckt){
 	// Pokud to neni ACk pckt, vracim chybu.
 	if(pckt->pckt.bIsAck != 1){
 		return 0;
@@ -153,12 +150,4 @@ bool validate_ack(const BasePcktUnionTypeDef * pckt){
 	// ACK je validni
 	return 1;
 }
-
-uint16_t get_ack_num(const BasePcktUnionTypeDef * pckt){
-	return (uint16_t)((pckt->pckt.data[5] << 8) + pckt->pckt.data[6]);
-}
-
-
-
-
 
