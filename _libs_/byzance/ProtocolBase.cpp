@@ -12,6 +12,7 @@ ProtocolBase::ProtocolBase(ProtocolDriverBase * driver, ItfEnum_TypeDef my_itf){
 
 	PROT_BASE_TRACE("[BASE][%s] interface set to %d\n", print_itf());
 
+	_transaction_rx.picked_up == PICKED_UP_STATES_EMPTY;
 	_transaction_tx.waiting_for_ack	= false;
 	_state = BASE_STATE_READY;
 
@@ -35,23 +36,21 @@ ProtocolBase::ProtocolBase(ProtocolDriverBase * driver, ItfEnum_TypeDef my_itf){
 
 };
 
-DigitalOut mrdka(X01);
-
 /*
- * RX CALLBACK from _driver
+ * RX CALLBACK from _driver pickup
  */
 void ProtocolBase::driver_data_ready(void){
 
-	mrdka = 1;
-
 	BasePcktUnionTypeDef packet;
 	_driver->rcvd_packet(packet.all, sizeof(packet));
+
+	// buffer is full -> loosing data + overflow callback
 	if(_cb.full()){
-		PROT_BASE_ERROR("[BASE][%s] driver_data_ready: CB is full, loosing data\n", print_itf());
+		if(_base_callback_overflow){
+			_base_callback_overflow.call();
+		}
 	}
 	_cb.push(packet);
-
-	mrdka = 0;
 
 }
 
@@ -97,6 +96,15 @@ void ProtocolBase::state_machine(void){
 	/*
 	 * ZRACOVAVANI RX PACKETU
 	 */
+
+	// byla přijata a serializována celá nová RX transakce, ale nebyla vyzvednuta vyšší vrstvou
+	// nebudu zpracovávat další příchozí data z bufferu
+	if ((_state == BASE_STATE_BUSY_RX) && (_transaction_rx.picked_up == PICKED_UP_STATES_DATA_PREPARED)){
+		PROT_BASE_ERROR("[BASE][%s]state_machine: previous transaction not collected by higher layer\n", print_itf());
+		return;
+	}
+
+	// čeknu příchozí buffer, jestli v něm něco je a případně na to mrknu
 	if(!_cb.empty()){
 
 		BasePcktUnionTypeDef rx_pckt;
@@ -304,6 +312,10 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 
 }
 
+int16_t receive_data(uint8_t *data, uint16_t data_len){
+
+}
+
 #if defined(TARGET_BYZANCE_YODAG2)
 uint32_t ProtocolBase::get_monitor_radio_cntr(void){
 	return _monitor_radio_cntr;
@@ -432,16 +444,6 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 
 			_state = BASE_STATE_BUSY_RX;	// Nastavim si status.
 
-			// toto by mělo být pokud se data nepodařilo zapsat do kruhového bufferu
-			// tady by se měly zpracovávat, když už je ověřeno, že se nečeká na zpracování dat vyšší vrstvou
-			if (_transaction_rx.picked_up == PICKED_UP_STATES_DATA_PREPARED){
-				PROT_BASE_ERROR("[BASE][%s][RX] Working buffer overflow.\n", print_itf());
-				PROT_BASE_ERROR("[BASE][%s] Toto je kriticka chyba, ktera nesmi nastat.\n\n", print_itf());
-				if(_base_callback_overflow){
-					_base_callback_overflow.call();
-				}
-			}
-
 			_transaction_rx.pid_expected = 0;
 
 			// Novy stav prijimaciho bufferu - buffer jsem zacal pouzivat, nesahat na neho z vnejsku.
@@ -489,9 +491,6 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 		// Vsechno v pohode, ulozim si cislo prijateho a ocekavaneho pcktu.
 		_transaction_rx.pid_current = rx_pckt->pckt.pid;
 
-		// TODO: asi bych měl řešit, jak je RX transakce velká a případně expected nastavit na -1
-		_transaction_rx.pid_expected = rx_pckt->pckt.pid + 1;
-
 		// Je aktualne prijaty packet ten POSLEDNI z celych dat? Ano, je posledni.. (-1 ptz pckty cisluju od 0 a v pcktu je jejich pocet)
 		bool last_pckt = _transaction_rx.pid_current == (get_pckt_cnt(rx_pckt) - 1);
 		int16_t data_part_len;
@@ -528,6 +527,10 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 			_state = BASE_STATE_READY;
 
 			return -5;
+
+		} else {
+
+			_transaction_rx.pid_expected = rx_pckt->pckt.pid + 1;
 		}
 
 		return 1;
