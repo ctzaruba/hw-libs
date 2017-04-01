@@ -127,6 +127,7 @@ enum ENUM_PICKED_UP_STATES : uint8_t{
 typedef struct PureRxDataStruct{
 	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Dvojita pamet pro cista data prijmuta behem jedne transakce.
 	uint32_t				len;						// Aktualni obsazenost pracovniho bufferu.
+	uint16_t				packets;					// Z kolika packetů se má skládat transakce
 	int16_t					src_short_id;				// Short ID odesilatele dat.
 	ENUM_PICKED_UP_STATES	picked_up;					// Byla uz data vyzvednuta vyssi vrstvou?
 	int16_t					tid;						// transaction ID - ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
@@ -137,24 +138,13 @@ typedef struct PureRxDataStruct{
 typedef struct PureTxDataStruct{
 	uint8_t					data[PROT_BASE_BUFFER_SIZE];	// Cista data k odeslani behem jedne transakce.
 	uint16_t				len;						// Delka cistych  dat k odeslani.
+	uint16_t				packets;					// Z kolika packetů se má skládat transakce
 	int16_t					dest_short_id;				// Short ID prijemce dat.
 	int16_t					tid;						// ID cele transakce (na sbernici pak poznam, ze pckty se stejnym id transakce patri k sobe).
-	bool					need_ack;					// Informace, jestli je ACK vyzadovano, nebo neni.
-}Transaction_TX_t;
-
-
-/*
- * Manažer, co dělá dohled nad rx a tx transakcema a celou base vrstvou
- */
-typedef struct TransactionStruct{
-
 	int16_t					tid_previous;					// ID naposledy uspesne dokoncene transakce (osetreni situace, kdy se ztrati ACk na posledni data pckt).
-
+	bool					need_ack;					// Informace, jestli je ACK vyzadovano, nebo neni.
 	bool					waiting_for_ack;				// Rika, jestli tato instance ted ceka na ACK pckt.
-	ENUM_BASE_STATES		state;						// Rika, jestli odesilam, prijimam a nebo mam volno.
-	bool					do_shorter_wait;			// Iff prenasim za sebou nekolik transakci, je dobre mezi nimi delat kratsi pauzy. Flag rika 'delej kratsi pauzy'.
-}Transaction_MGR_t;
-
+}Transaction_TX_t;
 
 /*
  *	Tahle struktura tu asi nemá moc co dělat.
@@ -237,14 +227,13 @@ class ProtocolBase {
 
 	protected:
 
-		// správce transakcí
-		Transaction_MGR_t 	_transaction_manager;
-
 		// aktuální odesílaná transakce
 		Transaction_TX_t	_transaction_tx;
 
 		// aktuální přijímaná transakce
 		Transaction_RX_t	_transaction_rx;
+
+		ENUM_BASE_STATES	_state;						// Rika, jestli odesilam, prijimam a nebo mam volno.
 
 		uint16_t _my_id;
 
@@ -274,12 +263,6 @@ class ProtocolBase {
 	    // sem skoci low level driver, pokud prijme nove data
 		void driver_data_ready(void);
 
-		// resetne se vždy po příjmu ack
-		//Timer _last_ack_time;
-
-		// / do kolika ms se musí dokončit transakce
-		//Countdown _countdown_transaction;
-
 		// do kolika ms se musí dokončit ACK daného packetu
 		Countdown _countdown_ack;
 
@@ -289,10 +272,7 @@ class ProtocolBase {
 		// do kolika ms se musí dokončit odchozí transakce
 		Countdown _countdown_tx;
 
-		// kolik uplynulo od poslání posledního packetu
-		//Timer	_timer_packet;
-
-		CircularBuffer<BasePcktUnionTypeDef, 8> cb;
+		CircularBuffer<BasePcktUnionTypeDef, 8> _cb;
 
 		int analyze_packet(BasePcktUnionTypeDef *p);
 
@@ -306,7 +286,7 @@ class ProtocolBase {
 
 		int handle_rx_data(BasePcktUnionTypeDef *rx_pckt);
 
-		void base_state_machine_tx(void);
+		void handle_tx_data(void);
 
 		char * print_itf(void);
 
