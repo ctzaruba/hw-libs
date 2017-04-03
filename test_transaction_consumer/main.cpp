@@ -14,27 +14,60 @@ ProtocolBase				* _base_rs485;
 
 uint32_t k = 0;
 
-/* Vygeneruje testovaci data
-* @param pucData
-* @param ucLength - pocet dat v bytech
-*/
-void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
-	for (uint16_t j = 0; j < uiLen; j++) {
-		pucData[j] = (uint8_t) ('A') + j % 26;
+#define LISTENING_ID	0xAA
+
+uint32_t crc_passed = 0;
+uint32_t crc_failed = 0;
+
+/*
+ * vrátí 1, pokud CRC transakce sedí
+ */
+bool verify_crc(uint8_t *data, uint16_t len){
+
+	// první 4 byty budou CRC
+	uint32_t crc_calculated = 0;
+
+	for(uint16_t i = 4; i<len; i++){
+		crc_calculated+=data[i];
 	}
+
+	// zkopíruje si první 4 znaky, což by mělo být CRC
+	uint32_t crc_received;
+	memcpy(&crc_received, data, 4);
+
+	pc.printf("crc rec:0x%08X, calc:0x%08X\n", crc_received, crc_calculated);
+
+	if(crc_calculated==crc_received){
+		return 1;
+	}
+
+	return 0;
 }
 
-void vyzvedavac(Transaction_RX_t * data){
-	data->picked_up = PICKED_UP_STATES_DATA_PICKED;
-	pc.printf("[%d] TID=%d\n", k, data->tid);
+void vyzvedavac(Transaction_RX_t * transaction){
+	transaction->picked_up = PICKED_UP_STATES_DATA_PICKED;
+	pc.printf("main: rx TID=%d, len=%d\n", transaction->tid, transaction->len);
+	//pc.printf("data: %s\n", transaction->data+4);
 	k++;
+	if(verify_crc(transaction->data, transaction->len)){
+		pc.printf("main: CRC OK\n");
+		crc_passed++;
+	} else {
+		pc.printf("main: CRC ERROR\n");
+		crc_failed++;
+	}
+	pc.printf("main: CRC passed = %d, CRC failed = %d\n", crc_passed, crc_failed);
 }
 
 void consumer(void){
 
 	_driver_rs485 = new SerialPckt(PA_2, PA_3, 115200, PA_1);
 	_base_rs485 = new ProtocolBase(_driver_rs485, ITF_RS485);
-	_base_rs485->set_my_short_id(0xAA);
+	_base_rs485->set_my_short_id(LISTENING_ID);
+
+	pc.printf("**************************************\n");
+	pc.printf("***** LISTENING ADDRESS = 0x%02X *******\n", LISTENING_ID);
+	pc.printf("**************************************\n");
 
 	_base_rs485->attach_base_callback_rx_finished(&vyzvedavac);
 
