@@ -19,11 +19,11 @@
 #define		TIMEOUT_BUS_IDLE_SHORT		(TIMEOUT_BUS_IDLE - 5)
 
 
-#define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace
-#define		EXCHANGE_ID_FORCE_TEXT		("_FORCE_ID_EXCHANGE_")
-#define		EXCHANGE_ID_FORCE_TEXT_LEN	(19)
+//#define 	EXCHANGE_ID_FORCE_CNT		(3)		// Kolikrat za sebou se vysle zprava pro restar enumerace
+//#define		EXCHANGE_ID_FORCE_TEXT		("_FORCE_ID_EXCHANGE_")
+//#define		EXCHANGE_ID_FORCE_TEXT_LEN	(19)
 
-#define		REPEAT_TRANSFER				(3)		// Kolikrat se ma opakovat cely prenos od znova kdyz dojde k chybe (tj. treba cely JSON, cela binarka, ne packet)
+//#define		REPEAT_TRANSFER				(3)		// Kolikrat se ma opakovat cely prenos od znova kdyz dojde k chybe (tj. treba cely JSON, cela binarka, ne packet)
 
 
 #define 	SHORT_ID_YODA				((int16_t)0x00F0)
@@ -34,20 +34,6 @@
 
 
 
-#define PLUS_SEND_BIN_WAIT					((uint32_t)30)		// Doba, po kterou Plus vrstva ceka nez vysle dalsi balik binarky - ucel: aby i ostatni Device meli po cas prenosu binarky sanci neco poslat.
-
-
-
-
-
-#if DATA_RX_SIZE_BUFF/2 < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
-	#pragma message ( "Unsafe PCKT_ACK_EVERY count (too high value)." )
-#endif
-
-#if DATA_RX_SIZE_BUFF < (PCKT_SIZE_DATA * PCKT_ACK_EVERY)
-	#error Value PCKT_ACK_EVERY too high (higher than DATA_RX_SIZE_BUFF)
-
-#endif
 
 
 
@@ -77,15 +63,6 @@ enum BIN_TYPE : uint8_t{
 	BIN_TYPE_BACK,
 	BIN_PHASE
 };
-
-// Typy prenasenych binarek.
-enum BIN_PHASE : uint8_t{
-	BIN_PHASE_ERASE = 0,
-	BIN_PHASE_CLEANED,
-	BIN_PHASE_UPLOAD,
-	BIN_PHASE_ERR
-};
-
 
 
 

@@ -9,12 +9,10 @@
 #define BYZANCE_PROTOCOLPLUSBEACON_H_
 
 
-#include "ByzanceCore.h"
-#include "byzance_debug.h"
-#include "ProtocolPlusCore.h"
 #include "ProtocolPlusCommon.h"
-#include "support_functions.h"
-#include "ProtocolDefinitions.h"
+#include "Countdown.h"
+#include "byzance_debug.h"
+
 
 
 
@@ -73,22 +71,22 @@
 
 
 
-template <class W> class ProtocolPlusBeacon{
+class ProtocolPlusBeacon{
 
 protected:
-	ItfEnum_TypeDef									* _my_itf = NULL;
-	Timer											* _timer = NULL;
-	Watchdog                           			 	* _wd = NULL;
-    ServiceTransactionStructTypeDef					_transaction_beacon;
-    ProtocolPlusCore<W>								* _core;
+	ProtocolBase 											* _base = NULL;
+	ProtocolPlusCore 										* _core = NULL;
+	ItfEnum_TypeDef											* _my_itf = NULL;
+
+    ServiceTransactionStructTypeDef							_transaction_beacon;
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	Callback<void(void)> 							_sender_callback_beacon_tx_finished;	// Callback po tom, co se dokoncilo poslani beaconu.
-	Callback<void(void)> 							_sender_callback_beacon_tx_failed;
+	Callback<void(void)> 									_sender_callback_beacon_tx_finished;	// Callback po tom, co se dokoncilo poslani beaconu.
+	Callback<void(void)> 									_sender_callback_beacon_tx_failed;
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	Callback<void(uint32_t, uint8_t)> 				_sender_callback_beacon_rx_finished;	// Callback po tom, co se dokoncilo prijem beaconu.
+	Callback<void(uint32_t, uint8_t)> 						_sender_callback_beacon_rx_finished;	// Callback po tom, co se dokoncilo prijem beaconu.
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
 
@@ -98,56 +96,13 @@ protected:
 
 
 public:
-	ProtocolPlusBeacon(void){	//W *bus, ItfEnum_TypeDef my_itf, Timer * timer, Watchdog * wd){
-		/*if(my_itf == NULL){
-			PROT_PLUS_BEACON_ERROR("[PLUS][%s][BEACON] Constructor: Itf NULL.\n", print_itf(*_my_itf));
-		}
-		_my_itf = my_itf;
-
-		if(timer == NULL){
-			PROT_PLUS_BEACON_ERROR("[PLUS][%s][BEACON] Constructor: Timer NULL.\n", print_itf(*_my_itf));
-		}
-		_timer = timer;
-
-		if(wd == NULL){
-			PROT_PLUS_BEACON_ERROR("[PLUS][%s][BEACON] Constructor: Wd NULL.\n", print_itf(*_my_itf));
-		}
-		_wd = wd;*/
-	}
-
-
-	void plus_beacon_attach_itf(ItfEnum_TypeDef * my_itf){
-		if(my_itf == NULL){
-			PROT_PLUS_BEACON_ERROR("[PLUS][%s][BEACON] Constructor: Itf NULL.\n", print_itf(*_my_itf));
-		}
-		_my_itf = my_itf;
-	}
-
-	void plus_beacon_attach_timer(Timer * timer){
-		if(timer == NULL){
-			PROT_PLUS_BEACON_ERROR("[PLUS][%s][BEACON] Constructor: Timer NULL.\n", print_itf(*_my_itf));
-		}
-		_timer = timer;
-	}
-
-	void plus_beacon_attach_wd(Watchdog * wd){
-		if(wd == NULL){
-			PROT_PLUS_BEACON_ERROR("[PLUS][%s][BEACON] Constructor: Wd NULL.\n", print_itf(*_my_itf));
-		}
-		_wd = wd;
-	}
-
-	void plus_beacon_attach_core(ProtocolPlusCore<W> * core){
-		if(core == NULL){
-			PROT_PLUS_BEACON_ERROR("[PLUS][%s][BEACON] Constructor: Core NULL.\n", print_itf(*_my_itf));
-		}
-		_core = core;
-	}
-
-
+	ProtocolPlusBeacon(ProtocolBase * base, ProtocolPlusCore * core);
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
+	int16_t send_beacon(const uint32_t payload_address, const uint8_t index);
+
+
 	template<typename Tloc>
 	void attach_sender_callback_beacon_tx_finished(Tloc *object, void (Tloc::*member)(void)) {
 		_sender_callback_beacon_tx_finished.attach(object, member);
@@ -167,82 +122,9 @@ public:
 #endif
 
 
-
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	int16_t send_beacon(const uint32_t payload_address, const uint8_t index){
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Send beacon\n", print_itf(*_my_itf));
-
-
-		// Je plus vrstva obsazena?
-		/*if(plus_all.state != PLUS_STATE_READY){		// fixme presunout jinam
-			return -50;	// Obsazeno..
-		}
-		plus_all.state = PLUS_STATE_BUSY_TX;
-		PROT_PLUS_TRACE("[PLUS][%s] >>> TX 19\n", print_itf(*_my_itf));*/
-
-		//Pokud dana struktura obsazena, zadna data neprevezmu.
-		if(_core->plus_queue_busy(PLUS_TYPE_BEACON)){
-			return -52;
-		}
-
-
-		PROT_PLUS_BEACON_DEBUG("[PLUS][%s][BEACON] Send Beacon: 0x%08X, %d\n", print_itf(*_my_itf), payload_address, index);
-		_transaction_beacon.item.address = payload_address;
-		_transaction_beacon.item.index = index;
-
-		// Vyplnim HLAVICKU PLUS vrstvy.
-		_transaction_beacon.item.head.item.bType = PLUS_TYPE_BEACON;
-		_transaction_beacon.item.head.item.bLen = sizeof(ServiceTransactionStructTypeDef);
-		_transaction_beacon.item.head.item.bCRC = 0;	// todo doplnit crc
-
-		// Predam pointer na CISTA + PLUS HLAVICKU ke zpracovani.
-		return _core->plus_scheduler_add(_transaction_beacon.all, sizeof(ServiceTransactionStructTypeDef), PLUS_TYPE_BEACON, SHORT_ID_BROADCAST, false, false);
-	}
-#endif
-
-
-
-	void plus_beacon_callback_tx_finished(void){
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Tx Finished %s\n", print_itf(*_my_itf));
-#if defined(TARGET_BYZANCE_YODAG2)
-		if(_sender_callback_beacon_tx_finished){
-			_sender_callback_beacon_tx_finished.call();
-		}
-#endif
-		_core->plus_all.state = PLUS_STATE_READY;
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s] >>> READY 13\n", print_itf(*_my_itf));
-	}
-
-
-
-	void plus_beacon_callback_rx_finished(ServiceTransactionStructTypeDef * var){
-		BYZANCE_UNUSED_ARG(var);
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Rx Finished\n", print_itf(*_my_itf));
-#if defined(TARGET_BYZANCE_WRLSKITG2)
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Pred volanim caalbacku\n", print_itf(*_my_itf));
-
-		if(_sender_callback_beacon_rx_finished){
-			_sender_callback_beacon_rx_finished.call(var->item.address, var->item.index);
-		}
-#endif
-		_core->plus_all.state = PLUS_STATE_READY;
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s] >>> READY 14\n", print_itf(*_my_itf));
-	}
-
-
-
-
-	void plus_beacon_callback_tx_failed(void){
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s][BEACON] Tx failed\n", print_itf(*_my_itf));
-#if defined(TARGET_BYZANCE_YODAG2)
-		if(_sender_callback_beacon_tx_failed){
-			_sender_callback_beacon_tx_failed.call();
-		}
-#endif
-		_core->plus_all.state = PLUS_STATE_READY;
-		PROT_PLUS_BEACON_TRACE("[PLUS][%s] >>> READY 15\n", print_itf(*_my_itf));
-	}
+	void plus_beacon_handler_rx_finished(Transaction_RX_t * rx_data);
+	void plus_beacon_handler_tx_finished(const Transaction_TX_t * tx_data);
+	void plus_beacon_handler_tx_failed(void);
 };
 
 
