@@ -151,6 +151,7 @@ typedef struct PureTxDataStruct{
 	int16_t 				pid_acked;						// Cislo packetu, ktery byl naposledy potvrzeny, ze byl odeslany
 	Countdown 				countdown_ack; 					// do kolika ms se musí dokončit ACK daného packetu
 	Countdown 				countdown_trans; 				// do kolika ms se musí dokončit odchozí transakce
+	uint32_t				timeout;						// kolik mi bylo v odesílací funkci nastaveno, že mám na vyřízení odeslání transakce
 }Transaction_TX_t;
 
 /*
