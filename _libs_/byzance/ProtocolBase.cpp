@@ -326,27 +326,6 @@ void ProtocolBase::set_monitor_radio_cntr(uint32_t cntr){
 }
 #endif
 
-/**
- * Prepise datovou cast packetu do Rx bufferu. Ktery buffer to je je dano hodnotou ve 'work' pointerech.
- */
-/*
- * TODO: úplně se vyhodí
-void ProtocolBase::pick_up_pure_data(const BasePcktUnionTypeDef * pPckt, uint16_t real_data_len){
-	PROT_BASE_TRACE("[BASE][%s] pick_up_pure_data\n", print_itf());
-
-	if(_transaction_struct->rx_data_work == NULL){
-		PROT_BASE_DEBUG("[BASE][%s] work=NULL\n", print_itf());
-	}
-	if(pPckt == NULL){
-		PROT_BASE_DEBUG("[BASE][%s] pckt=NULL\n", print_itf());
-	}
-
-	memcpy((void *)&_transaction_struct->rx_data_work->data[_transaction_struct->rx_data_work->data_buff_filled], (const void*)pPckt->pckt.data, real_data_len); // Prekopiruju cista data.
-	_transaction_struct->rx_data_work->data_buff_filled += real_data_len;	// Inkrementuju si citac v Rx bufferu dat.
-
-}
-*/
-
 /*
  * Mrkne se, jestli nemá příchozí packety v bufferu
  * @param pckt - pokud vrátí normální typ, param se naplní přijatým packetem
@@ -458,6 +437,8 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 			// z kolika packetů se transakce skládá
 			_transaction_rx.pckt_cnt = get_pckt_cnt(rx_pckt);
 
+			_transaction_rx.len = 0;
+
 		}
 
 		// Muze to byt sice muj pckt, ale patri do teto transakce? Neni to neco zbloudileho?
@@ -505,6 +486,12 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 
 		// TODO: vyndám payload přijatých dat
 		//pick_up_pure_data(&rx_pckt, data_part_len);
+
+		/*
+		 * Vyndá payload z packetu a přidá k transakci
+		 */
+		memcpy((void *)&_transaction_rx.data[_transaction_rx.len], (const void*)rx_pckt->pckt.data, data_part_len); // Prekopiruju cista data.
+		_transaction_rx.len += data_part_len;	// Inkrementuju si citac v Rx bufferu dat.
 
 		// Pro posledni pckt ukoncim celou transakci.
 		if(last_pckt){
