@@ -215,4 +215,16 @@
 #define ERROR_CODE_INTMEM_ERASE_ERROR				(uint32_t) 70002
 #endif
 
+
+/*
+ * Speciální návratová hodnota
+ * pokud toto vrátí jedna z parsovacích topic funkcí,
+ * znamená to, že následující požadavek nebude řešit třída Worker v rámci Byzance vlákna,
+ * ale vyřeší ho Worker vlákno.
+ * Do budoucna předělat nějak slušnějc.
+ */
+#ifndef ERROR_CODE_WORKER_THREAD
+#define ERROR_CODE_WORKER_THREAD				(uint32_t) 123456
+#endif
+
 #endif /* _BYZANCE_ERROR_CODES_H */

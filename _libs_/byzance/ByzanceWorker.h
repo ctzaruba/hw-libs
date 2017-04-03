@@ -7,6 +7,7 @@
 #include "MqttBuffer.h"
 #include "ByzanceJson.h"
 #include "ByzanceCore.h"
+#include "WorkerThread.h"
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #include "ExtMem.h"

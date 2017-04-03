@@ -31,6 +31,8 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInte
 		YodaG2Commands::init(extmem, intmem);
 		YodaG2Settings::init(extmem);
 		YodaG2Info::init(extmem, eth, wifi);
+
+		WorkerThread::init();
 	}
 	return single;
 }
