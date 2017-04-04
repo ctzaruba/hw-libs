@@ -44,14 +44,21 @@
 
 		// Od prenosu binarek mam take callbacky
 		_bin->attach_plus_bin_callback_tx_end(this, &ProtocolPlus::plus_bin_callback_tx_end);
+
+		// Ping callbacky
+		_ping->attach_sender_callback_ping_tx_finished(this, &ProtocolPlus::plus_ping_callback_tx_finished);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		_enum->attach_plus_enum_callback_connection_change(this, &ProtocolPlus::plus_enum_callback_connection_change);
 
 		_bin->attach_plus_bin_callback_rx_end(this, &ProtocolPlus::plus_bin_callback_rx_end);
 		_bin->attach_plus_bin_callback_rx_start(this, &ProtocolPlus::plus_bin_callback_rx_start);
+
+		_ping->attach_sender_callback_ping_rx_finished(this, &ProtocolPlus::plus_ping_callback_rx_finished);
 #endif
 	};
+
+
 
 
 	void ProtocolPlus::plus_user_callback_rx_finished(const uint8_t * data, const uint16_t data_len, const int16_t short_id){
@@ -73,6 +80,7 @@
 	}
 
 
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	void ProtocolPlus::plus_enum_callback_new_device_found(const char * full_id){
 		if(_public_plus_enum_callback_new_device_found){
@@ -85,27 +93,45 @@
 		if(_public_plus_enum_callback_connection_change){
 			_public_plus_enum_callback_connection_change.call(short_id);
 		}
-
 	}
 #endif
 
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	void ProtocolPlus::plus_ping_callback_tx_finished(void){
+		if(_public_plus_ping_callback_tx_finished){
+			_public_plus_ping_callback_tx_finished.call();
+		}
+	}
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	void ProtocolPlus::plus_ping_callback_rx_finished(const uint32_t address, const uint8_t index){
+		if(_public_plus_ping_callback_rx_finished){
+			_public_plus_ping_callback_rx_finished.call(address, index);
+		}
+	}
+#endif
+
+
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	void ProtocolPlus::plus_bin_callback_tx_end(const bool success, const BIN_TYPE bin_type){
-		if(_public_plus_bin_callback_bin_tx_end){
-			_public_plus_bin_callback_bin_tx_end.call(success, bin_type);
+		if(_public_plus_bin_callback_tx_end){
+			_public_plus_bin_callback_tx_end.call(success, bin_type);
 		}
 	}
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	void ProtocolPlus::plus_bin_callback_rx_end(const bool success, const BIN_TYPE bin_type){
-		if(_public_plus_bin_callback_bin_rx_end){
-			_public_plus_bin_callback_bin_rx_end.call(success, bin_type);
+		if(_public_plus_bin_callback_rx_end){
+			_public_plus_bin_callback_rx_end.call(success, bin_type);
 		}
 	}
 
 	void ProtocolPlus::plus_bin_callback_rx_start(void){
-		if(_public_plus_bin_callback_bin_rx_start){
-			_public_plus_bin_callback_bin_rx_start.call();
+		if(_public_plus_bin_callback_rx_start){
+			_public_plus_bin_callback_rx_start.call();
 		}
 	}
 #endif
@@ -135,6 +161,43 @@
 	}
 	int16_t ProtocolPlus::send_bin(const uint32_t binary_len, const int16_t short_id,const BIN_TYPE binary_type){
 		return _bin->send_bin(binary_len, short_id, binary_type);
+	}
+
+	uint8_t ProtocolPlus::force_enum(bool broadcast, bool brute, int16_t device_index){
+		return _enum->plus_enum_force(broadcast, brute, device_index);
+	}
+
+	void ProtocolPlus::restart_enumeration(void){
+		_enum->restart_enumeration();
+	}
+
+	uint32_t ProtocolPlus::get_update_status(void){
+		return _bin->get_update_status();
+	}
+	StateEnum_TypeDef ProtocolPlus::get_my_state(void){
+		return _core->get_my_state();
+	}
+	void ProtocolPlus::set_my_state(StateEnum_TypeDef state){
+		_core->set_my_state(state);
+	}
+	int16_t ProtocolPlus::get_my_short_id(void){
+		return _base->get_my_short_id();
+	}
+
+	void ProtocolPlus::attach_ext_mem(ExtMem * ext_mem){
+		if(ext_mem != NULL){
+			PROT_PLUS_BIN_ERROR("[PLUS][%s][+] attach_ext_mem\n", print_itf(*_my_itf));
+			_ext_mem = ext_mem;
+		}
+	}
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	void ProtocolPlus::attach_int_mem(IntMem * int_mem){
+		if(int_mem != NULL){
+			PROT_PLUS_BIN_ERROR("[PLUS][%s][+] attach_int_mem\n", print_itf(*_my_itf));
+			_int_mem = int_mem;
+		}
 	}
 #endif
 
@@ -250,7 +313,7 @@
 	// Fce je volana z PLUS CORE vrtvy.
 	void ProtocolPlus::plus_callback_overflow(void){
 		// Toto by se nemelo nikdy stat, ptz kazdy RxFinished callback data hnedka vyzvedne, zpracuje a vymaze flag.
-		PROT_PLUS_TRACE("[PLUS][%s][+] Tx overflow callback: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n", print_itf(*_my_itf));
+		PROT_PLUS_ERROR("[PLUS][%s][+] Tx overflow callback: v BASE pretekl RX buffer - nestihla se vyzvednou data prenesena protokolem.\n\n", print_itf(*_my_itf));
 		/*if(_sender_callback_overflow){
 			_sender_callback_overflow.call(OVERFLOW_ERR_PLUS_LVL);	// Overflow pochazi z nizsi vrstvy protokolu (BASE/PLUS).
 		}*/

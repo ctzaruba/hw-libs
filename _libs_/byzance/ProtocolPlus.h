@@ -86,7 +86,7 @@
 
 
 
-
+class ExtMem;
 
 
 class ProtocolPlus {
@@ -104,35 +104,22 @@ protected:
     Mutex													* _mutex = NULL;
 
 
-    /*Callback<void(const uint8_t *, const  uint16_t, const int16_t)> 			_sender_callback_rx_finished;	// Callback pro MSG zpravy ze Senderu.
-    Callback<void(const uint8_t *, const  uint16_t, const int16_t)>			_sender_callback_tx_finished;	// Callback pro MSG zpravy ze Senderu.
-    Callback<void(uint8_t)> 								_sender_callback_overflow;		// Callback na preteceni bufferu v nizsich vrve.
-    Callback<void(const uint8_t *, const  uint16_t, const int16_t)> 			_sender_callback_tx_failed;		// Callback pro MSG zpravy ze Senderu.*/
-
 #if defined(TARGET_BYZANCE_YODAG2)
     ExtMem 													* _ext_mem = NULL;
-	//Callback<void(char*)> 								_sender_callback_new_device_found;
-	//Callback<void(uint32_t, int16_t, BIN_TYPE)> 			_sender_callback_bin_failed;			// Prenos binarky selhal.
-	//Callback<void(void)> 									_sender_callback_beacon_tx_finished;	// Callback po tom, co se dokoncilo poslani beaconu.
-	//Callback<void(void)> 									_sender_callback_beacon_tx_failed;
-	//Callback<void(void)> 									_sender_callback_enum_tx_failed;
-	//Callback<void(void)> 									_sender_callback_ping_tx_finished;	// Callback po tom, co se dokoncilo poslani pingu.
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2)
 	IntMem 													* _int_mem = NULL;
-	//Callback<void(int16_t)> 								_sender_callback_connection_change;
-	//Callback<void(uint8_t)> 								_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
-	//Callback<void(uint32_t, uint8_t)> 					_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
 	Callback<void(uint32_t, uint8_t)> 						_sender_callback_beacon_rx_finished;	// Callback po tom, co se dokoncilo prijem beaconu.
 #endif
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	IntMem 													* _int_mem = NULL;
-	//Callback<void(int16_t)> 								_sender_callback_connection_change;
-	//Callback<void(uint8_t)> 								_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
 	Callback<void(uint32_t, uint8_t)> 						_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
 #endif
+
+
+
 
     Callback<void(const uint8_t *, const  uint16_t, const int16_t)> 			_public_plus_user_callback_rx_finished;
     Callback<void(const uint8_t *, const  uint16_t, const int16_t)>				_public_plus_user_callback_tx_finished;
@@ -140,19 +127,18 @@ protected:
 
 #if defined(TARGET_BYZANCE_YODAG2)
     Callback<void(const char *)> 												_public_plus_enum_callback_new_device_found;
+    Callback<void(void)> 														_public_plus_ping_callback_tx_finished;			// Callback po tom, co se dokoncilo prijem pingu.
+
+    Callback<void(const bool, const BIN_TYPE)> 									_public_plus_bin_callback_tx_end;			// Prenos binarky byl dokoncen.
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
     Callback<void(const int16_t)> 												_public_plus_enum_callback_connection_change;
+    Callback<void(const uint32_t, const uint8_t)> 								_public_plus_ping_callback_rx_finished;			// Callback po tom, co se dokoncilo prijem pingu.
+
+	Callback<void(const bool, const BIN_TYPE)> 									_public_plus_bin_callback_rx_end;			// Prenos binarky byl dokoncen.
+	Callback<void(void)> 														_public_plus_bin_callback_rx_start;		// Prenos binarky prave zacal.
 #endif
 
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	 Callback<void(const bool, const BIN_TYPE)> 								_public_plus_bin_callback_bin_tx_end;			// Prenos binarky byl dokoncen.
-#endif
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-	Callback<void(const bool, const BIN_TYPE)> 									_public_plus_bin_callback_bin_rx_end;			// Prenos binarky byl dokoncen.
-	Callback<void(void)> 														_public_plus_bin_callback_bin_rx_start;		// Prenos binarky prave zacal.
-#endif
 
 
 
@@ -172,6 +158,11 @@ protected:
 	void plus_enum_callback_new_device_found(const char * full_id);
 	void plus_enum_callback_connection_change(const int16_t short_id);
 
+
+	void plus_ping_callback_tx_finished(void);
+	void plus_ping_callback_rx_finished(const uint32_t address, const uint8_t index);
+
+
 	// Callbacky pro prenos binarky
 	void plus_bin_callback_tx_end(const bool success, const BIN_TYPE bin_type);
 	void plus_bin_callback_rx_end(const bool success, const BIN_TYPE bin_type);
@@ -187,6 +178,14 @@ public:
 	int16_t send_ping(const uint32_t payload_address, const uint8_t index);
 	int16_t send_beacon(const uint32_t payload_address, const uint8_t index);
 	int16_t send_bin(const uint32_t binary_len, const int16_t short_id,const BIN_TYPE binary_type);
+	uint8_t force_enum(bool broadcast, bool brute, int16_t device_index);
+	void 	restart_enumeration(void);
+	uint32_t get_update_status(void);
+	StateEnum_TypeDef get_my_state(void);
+	void 	set_my_state(StateEnum_TypeDef state);
+	int16_t get_my_short_id(void);
+	void 	attach_ext_mem(ExtMem * ext_mem);
+	void 	attach_int_mem(IntMem * int_mem);
 	uint32_t lock(uint32_t t);
 	uint32_t unlock(void);
 
@@ -208,7 +207,7 @@ public:
 	}
 	template<typename Tloc>
 	void attach_public_plus_user_callback_tx_finished(Tloc *object, void (Tloc::*member)(const uint8_t *, const  uint16_t, const int16_t)) {
-		_public_plus_user_callback_tx_finished(object, member);
+		_public_plus_user_callback_tx_finished.attach(object, member);
 	}
 
 
@@ -217,7 +216,7 @@ public:
 	}
 	template<typename Tloc>
 	void attach_public_plus_user_callback_tx_failed(Tloc *object, void (Tloc::*member)(const uint8_t *, const  uint16_t, const int16_t)) {
-		_public_plus_user_callback_tx_failed(object, member);
+		_public_plus_user_callback_tx_failed.attach(object, member);
 	}
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -244,19 +243,35 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 	template<typename Tloc>
 	void attach_public_plus_bin_callback_tx_end(Tloc *object, void (Tloc::*member)(const bool, const BIN_TYPE)) {
-		_public_plus_bin_callback_bin_tx_end.attach(object, member);
+		_public_plus_bin_callback_tx_end.attach(object, member);
 	}
 #endif
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	template<typename Tloc>
 	void attach_public_plus_bin_callback_rx_end(Tloc *object, void (Tloc::*member)(const bool, const BIN_TYPE)) {
-		_public_plus_bin_callback_bin_rx_end.attach(object, member);
+		_public_plus_bin_callback_rx_end.attach(object, member);
 	}
 
 	template<typename Tloc>
 	void attach_public_plus_bin_callback_rx_start(Tloc *object, void (Tloc::*member)(void)) {
-		_public_plus_bin_callback_bin_rx_start.attach(object, member);
+		_public_plus_bin_callback_rx_start.attach(object, member);
+	}
+#endif
+
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	template<typename Tloc>
+	void attach_public_plus_ping_callback_tx_finished(Tloc *object, void (Tloc::*member)(void)) {
+		_public_plus_ping_callback_tx_finished.attach(object, member);
+	}
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	template<typename Tloc>
+	void attach_public_plus_ping_callback_rx_finished(Tloc *object, void (Tloc::*member)(const uint32_t, const uint8_t)) {
+		_public_plus_ping_callback_rx_finished.attach(object, member);
 	}
 #endif
 };
