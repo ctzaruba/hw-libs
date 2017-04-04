@@ -224,7 +224,7 @@ protected:
     ProtocolBase 												* _base = NULL;
     ItfEnum_TypeDef												* _my_itf = NULL;
 
-    StateEnum_TypeDef _my_state;
+    StateEnum_TypeDef 			_my_state;
 
 
     // Callbacky, pres ktere Plus Core vrstva posila udalosti do nadrazene Plus tridy

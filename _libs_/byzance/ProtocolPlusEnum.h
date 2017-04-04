@@ -154,7 +154,7 @@ protected:
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	Callback<void(const  char*)> 							_plus_enum_callback_new_device_found;
-	Callback<void(void)> 									_plus_enum_callback_enum_tx_failed;
+	Callback<void(void)> 									_plus_enum_callback_enum_tx_failed;		// todo nejspis nezajimavy callback
 
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)

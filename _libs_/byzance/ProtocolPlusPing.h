@@ -80,10 +80,10 @@ protected:
 	Callback<void(void)> 									_sender_callback_ping_tx_finished;		// Callback po tom, co se dokoncilo poslani pingu.
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-	Callback<void(uint32_t, uint8_t)> 						_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
+	Callback<void(const uint32_t, const uint8_t)> 			_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
-	Callback<void(uint32_t, uint8_t)> 						_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
+	Callback<void(const uint32_t, const uint8_t)> 			_sender_callback_ping_rx_finished;		// Callback po tom, co se dokoncilo prijem pingu.
 #endif
 
 
@@ -104,7 +104,7 @@ public:
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	template<typename Tloc>
-	void attach_sender_callback_ping_rx_finished(Tloc *object, void (Tloc::*member)(uint32_t, uint8_t)) {
+	void attach_sender_callback_ping_rx_finished(Tloc *object, void (Tloc::*member)(const uint32_t, const uint8_t)) {
 		_sender_callback_ping_rx_finished.attach(object, member);
 	}
 #endif
