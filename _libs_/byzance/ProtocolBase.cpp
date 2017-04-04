@@ -218,7 +218,7 @@ void ProtocolBase::set_my_short_id(int16_t id){
 
 int16_t ProtocolBase::get_my_short_id(void){
 	PROT_BASE_TRACE("[BASE][%s] get_my_short_id\n", print_itf());
-	//return _my_id->my_short_id;
+	return _my_id;
 }
 
 ItfEnum_TypeDef * ProtocolBase::get_my_itf(void){
@@ -249,7 +249,7 @@ bool ProtocolBase::writeable(){
  *
  * @return Zaporne hodnoty, kdyz data byla odmitnuta. Kladne hodnoty vcetne nuly jsou v poradku (je to TID transakce).
  */
-int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool need_ack, int16_t tx_id, uint32_t timeout){
+int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool need_ack, int16_t tid, uint32_t timeout){
 
 	PROT_BASE_TRACE("[BASE][%s] send_data: begin\n", print_itf());
 
@@ -302,14 +302,14 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 	_transaction_tx.pid_acked	= -1;
 
 	//_transaction_tx.pckt_repeat_cntr = 0;					// Vynuluju citac opakovani pcktu pri chybe.
-	_transaction_tx.tid = tx_id;							// Na ID transakce mam 12b.
+	_transaction_tx.tid = tid;							// Na ID transakce mam 12b.
 	_transaction_tx.waiting_for_ack = false;			// Nez vyslu prvni pckt, necekam na ACK.
 
 	_state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani - odstartuju vysilani.
 	PROT_BASE_INFO("[BASE][%s] send_data: tran 0x%02X->%04X, NEW TX TRANSACTION created, timeout = %d\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.countdown_trans.left_ms());
 
-	PROT_BASE_TRACE("[BASE][%s] send_data: function returns %d\n", print_itf(), tx_id);
-	return tx_id;
+	PROT_BASE_TRACE("[BASE][%s] send_data: function returns %d\n", print_itf(), tid);
+	return tid;
 
 }
 

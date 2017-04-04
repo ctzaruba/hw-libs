@@ -122,7 +122,6 @@
 					_plus_core.config_pointer->data,
 					_plus_core.config_pointer->data_len,
 					_plus_core.config_pointer->short_id,
-					_plus_core.config_pointer->multiple,
 					_plus_core.config_pointer->need_ack,
 					_plus_core.config_pointer->tid);
 
@@ -258,7 +257,7 @@
 		_plus_core.config_queue[type].tid 	   		= rand() % 4096;			// Na ID transakce mam 12b.
 		_plus_core.config_queue[type].send_cntr 	= 0;						// Pocitadlo selhani zacina na nule
 		_plus_core.config_queue[type].send_treshold = send_treshold;
-		_plus_core.config_queue[type].state		= TRANSACTION_STATE_ADD;
+		_plus_core.config_queue[type].state			= TRANSACTION_STATE_ADD;
 
 		// Ulozim veci, co se maji opravdu poslat pres sbernici.
 		_plus_core.config_queue[type].data    = (uint8_t *) head_plus_data;
@@ -317,7 +316,7 @@
 		if((max_value == -0xFF) || (max_value == 0)){
 			return NULL;
 		}else{
-			PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] Priority select: max_value=%d, max_index=%d\n", print_itf(*_my_itf), max_value, max_index);
+			PROT_PLUS_CORE_DEBUG("[PLUS][%s][C] Priority select: max=%d, index=%d\n", print_itf(*_my_itf), max_value, max_index);
 			return &_plus_core.config_queue[max_index];
 		}
 	}

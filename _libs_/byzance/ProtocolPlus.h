@@ -146,7 +146,13 @@ protected:
 #endif
 
 
-
+#if defined(TARGET_BYZANCE_YODAG2)
+	 Callback<void(const bool, const BIN_TYPE)> 								_public_plus_bin_callback_bin_tx_end;			// Prenos binarky byl dokoncen.
+#endif
+#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+	Callback<void(const bool, const BIN_TYPE)> 									_public_plus_bin_callback_bin_rx_end;			// Prenos binarky byl dokoncen.
+	Callback<void(void)> 														_public_plus_bin_callback_bin_rx_start;		// Prenos binarky prave zacal.
+#endif
 
 
 
@@ -165,6 +171,11 @@ protected:
 	// Callbaky pro Plus Enum modul - udalosti, ktere pochazi z Plus Enum a maji jit ven z Plus do Senderu.
 	void plus_enum_callback_new_device_found(const char * full_id);
 	void plus_enum_callback_connection_change(const int16_t short_id);
+
+	// Callbacky pro prenos binarky
+	void plus_bin_callback_tx_end(const bool success, const BIN_TYPE bin_type);
+	void plus_bin_callback_rx_end(const bool success, const BIN_TYPE bin_type);
+	void plus_bin_callback_rx_start(void);
 
 
 public:
@@ -227,8 +238,28 @@ public:
 		_public_plus_enum_callback_connection_change.attach(object, member);
 	}
 #endif
-};
 
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	template<typename Tloc>
+	void attach_public_plus_bin_callback_tx_end(Tloc *object, void (Tloc::*member)(const bool, const BIN_TYPE)) {
+		_public_plus_bin_callback_bin_tx_end.attach(object, member);
+	}
+#endif
+
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	template<typename Tloc>
+	void attach_public_plus_bin_callback_rx_end(Tloc *object, void (Tloc::*member)(const bool, const BIN_TYPE)) {
+		_public_plus_bin_callback_bin_rx_end.attach(object, member);
+	}
+
+	template<typename Tloc>
+	void attach_public_plus_bin_callback_rx_start(Tloc *object, void (Tloc::*member)(void)) {
+		_public_plus_bin_callback_bin_rx_start.attach(object, member);
+	}
+#endif
+};
 
 
 #endif /* BYZANCE_PROTOCOLPLUS_H_ */

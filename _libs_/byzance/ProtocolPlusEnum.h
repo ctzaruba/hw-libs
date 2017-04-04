@@ -160,7 +160,7 @@ protected:
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	Callback<void(int16_t)> 								_plus_enum_callback_connection_change;
 
-	uint32_t _yoda_hash;
+	uint32_t _yoda_hash = 0;
 #endif
 
 

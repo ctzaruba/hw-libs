@@ -190,7 +190,7 @@ class ProtocolBase {
 		/*
 		 * @param timeout - kolik ma base na vyrizeni transakce
 		 */
-		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool need_ack, int16_t tx_id, uint32_t timeout=TIMEOUT_TRANSACTION_TX);
+		int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool need_ack, int16_t tid, uint32_t timeout = TIMEOUT_TRANSACTION_TX);
 
 		int16_t receive_data(uint8_t *data, uint16_t data_len);
 

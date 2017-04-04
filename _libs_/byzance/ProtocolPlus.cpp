@@ -38,38 +38,81 @@
 		_user->attach_plus_user_callback_tx_failed(this, &ProtocolPlus::plus_user_callback_tx_failed);
 
 
-		// Plus Enum modul si chce povidat ven, na udalosti tohoto mudulu reaguji taky.
 #if defined(TARGET_BYZANCE_YODAG2)
+		// Plus Enum modul si chce povidat ven, na udalosti tohoto mudulu reaguji taky.
 		_enum->attach_plus_enum_callback_new_device_found(this, &ProtocolPlus::plus_enum_callback_new_device_found);
+
+		// Od prenosu binarek mam take callbacky
+		_bin->attach_plus_bin_callback_tx_end(this, &ProtocolPlus::plus_bin_callback_tx_end);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		_enum->attach_plus_enum_callback_connection_change(this, &ProtocolPlus::plus_enum_callback_connection_change);
+
+		_bin->attach_plus_bin_callback_rx_end(this, &ProtocolPlus::plus_bin_callback_rx_end);
+		_bin->attach_plus_bin_callback_rx_start(this, &ProtocolPlus::plus_bin_callback_rx_start);
 #endif
 	};
 
 
 	void ProtocolPlus::plus_user_callback_rx_finished(const uint8_t * data, const uint16_t data_len, const int16_t short_id){
-		_public_plus_user_callback_rx_finished.call(data, data_len,short_id);
+		if(_public_plus_user_callback_rx_finished){
+			_public_plus_user_callback_rx_finished.call(data, data_len,short_id);
+		}
 	}
 
 	void ProtocolPlus::plus_user_callback_tx_finished(const uint8_t * data, const uint16_t data_len, const int16_t short_id){
-		_public_plus_user_callback_tx_finished.call(data, data_len,short_id);
+		if(_public_plus_user_callback_tx_finished){
+			_public_plus_user_callback_tx_finished.call(data, data_len,short_id);
+		}
 	}
 
 	void ProtocolPlus::plus_user_callback_tx_failed(const uint8_t * data, const uint16_t data_len, const int16_t short_id){
-		_public_plus_user_callback_tx_failed.call(data, data_len,short_id);
+		if(_public_plus_user_callback_tx_failed){
+			_public_plus_user_callback_tx_failed.call(data, data_len,short_id);
+		}
 	}
+
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	void ProtocolPlus::plus_enum_callback_new_device_found(const char * full_id){
-		_public_plus_enum_callback_new_device_found.call(full_id);
+		if(_public_plus_enum_callback_new_device_found){
+			_public_plus_enum_callback_new_device_found.call(full_id);
+		}
 	}
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 	void ProtocolPlus::plus_enum_callback_connection_change(const int16_t short_id){
-		_public_plus_enum_callback_connection_change.call(short_id);
+		if(_public_plus_enum_callback_connection_change){
+			_public_plus_enum_callback_connection_change.call(short_id);
+		}
+
 	}
 #endif
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	void ProtocolPlus::plus_bin_callback_tx_end(const bool success, const BIN_TYPE bin_type){
+		if(_public_plus_bin_callback_bin_tx_end){
+			_public_plus_bin_callback_bin_tx_end.call(success, bin_type);
+		}
+	}
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	void ProtocolPlus::plus_bin_callback_rx_end(const bool success, const BIN_TYPE bin_type){
+		if(_public_plus_bin_callback_bin_rx_end){
+			_public_plus_bin_callback_bin_rx_end.call(success, bin_type);
+		}
+	}
+
+	void ProtocolPlus::plus_bin_callback_rx_start(void){
+		if(_public_plus_bin_callback_bin_rx_start){
+			_public_plus_bin_callback_bin_rx_start.call();
+		}
+	}
+#endif
+
+
+
+
 
 	void ProtocolPlus::state_machine(void){
 		_bin->state_machine();

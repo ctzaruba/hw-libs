@@ -19,8 +19,8 @@
 		_core = core;
 		_my_itf = _base->get_my_itf();
 
-		_plus_bin.state = BIN_STATE_NONE;
 		_plus_bin.block_cntr = 0;
+		_plus_bin.state = BIN_STATE_NONE;
 	}
 
 
@@ -53,9 +53,9 @@
 
 
 		_plus_bin.state = BIN_STATE_START;
+		_plus_bin.type = binary_type;
 		_plus_bin.y.len = binary_len;
 		_plus_bin.y.send_short_id = short_id;
-		_plus_bin.y.type = binary_type;
 		return 0;
 	}
 
@@ -109,8 +109,9 @@
 
 				// Naplnim transfer strukturu
 				_transaction_bin.item.cntr  = 0;
+
+				_transaction_bin.item.type  = _plus_bin.type;
 				_transaction_bin.item.len   = _plus_bin.y.len;
-				_transaction_bin.item.type  = _plus_bin.y.type;
 				_transaction_bin.item.phase = BIN_PHASE_ERASE;
 
 				// Vyplnim HLAVICKU PLUS vrstvy.
@@ -151,8 +152,8 @@
 
 			// Naplnim transfer strukturu
 			_transaction_bin.item.cntr  = _plus_bin.block_cntr;
+			_transaction_bin.item.type  = _plus_bin.type;
 			_transaction_bin.item.len   = _plus_bin.y.len;
-			_transaction_bin.item.type  = _plus_bin.y.type;
 			_transaction_bin.item.phase = BIN_PHASE_UPLOAD;
 
 			// Vyplnim HLAVICKU PLUS vrstvy.
@@ -250,6 +251,12 @@
 			PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Unblock 100\% progress in binary transfer.\n", print_itf(*_my_itf));
 			Thread::wait(25);	// 1302217: wait() 200 ok, 25 ok, 5 ok
 
+
+			// Zavolam callback o konci prenosu binarky z Yody.
+			if(_plus_bin_callback_bin_tx_end){
+				_plus_bin_callback_bin_tx_end.call(true, _plus_bin.type);
+			}
+
 			_plus_bin.state_procenta = true;
 			_plus_bin.state = BIN_STATE_NONE;
 
@@ -310,7 +317,15 @@
 				// Kdyz NEzpracovavam vymazavani pameti, zacnu.
 				if((_plus_bin.state != BIN_STATE_ERASE) && (_plus_bin.state != BIN_STATE_FLASH_CLEANED)){
 					PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] -> BIN_STATE_ERASE\n", print_itf(*_my_itf));
+
+					// Zavolam callback o zacatku prenosu binarky na Device.
+					if(_plus_bin_callback_bin_rx_start){
+						_plus_bin_callback_bin_rx_start.call();
+					}
+
+					// Nastavim si pocatecni hodnoty.
 					_plus_bin.state = BIN_STATE_ERASE;
+					_plus_bin.type = (BIN_TYPE) bin_data->item.type;
 					_plus_bin.d.page_erased = 0;
 					break;
 				}
@@ -389,7 +404,7 @@
 				// Callback o uspesnem ukonceni prenosu binarky na Yodovi neni potreba, ptz Homer se pta pravidelne na progress.
 				if((bin_data->item.cntr + 1) == bin_block_cnt(bin_data->item.len)){
 					PROT_PLUS_BIN_INFO("[PLUS][%s][BIN] Last binary transaction received.\n", print_itf(*_my_itf));
-					uint32_t bin_type = (uint32_t) bin_data->item.type;
+					BIN_TYPE bin_type = (BIN_TYPE) bin_data->item.type;
 					uint32_t bin_len = (uint32_t) bin_data->item.len;
 
 
@@ -411,10 +426,10 @@
 					 */
 
 
-					PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] _sender_callback_bin_transfered parameters: %d, %d\n",  print_itf(*_my_itf), bin_type, bin_len);
-					if(_sender_callback_bin_transfered){
+					PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] Binary transfer finished: %d, %dB\n",  print_itf(*_my_itf), bin_type, bin_len);
+					if(_plus_bin_callback_bin_rx_end){
 						Thread::wait(50);
-						_sender_callback_bin_transfered.call(bin_type);
+						_plus_bin_callback_bin_rx_end.call(true, bin_type);
 					}
 					_plus_bin.state = BIN_STATE_NONE;
 					//_core->plus_all.state = PLUS_STATE_READY;	// Na device obsazenost konci poslednim prihmutym balikem dat.
@@ -442,15 +457,21 @@
 	}
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+
+
 	/**
 	 * Funkce volana odesilatelem binarky (= Yoda) pri selhani prenosu.
 	 * Tzn. az po vycerpani vsech pokusu o poslani daneho balicku.
 	 */
+#if defined(TARGET_BYZANCE_YODAG2)
 	void ProtocolPlusBin::binary_transfer_tx_failed(void){
 		PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] Binary transfer failed.\n", print_itf(*_my_itf));
-		if(_sender_callback_bin_failed){
-			_sender_callback_bin_failed.call(_plus_bin.y.len, _plus_bin.y.send_short_id, _plus_bin.y.type);
+		/*if(_sender_callback_bin_tx_failed){
+			_sender_callback_bin_tx_failed.call(_plus_bin.y.len, _plus_bin.y.send_short_id, _plus_bin.y.type);
+		}*/
+
+		if(_plus_bin_callback_bin_tx_end){
+			_plus_bin_callback_bin_tx_end.call(false, _plus_bin.type);
 		}
 
 		_plus_bin.block_cntr = 0;				// Pcoitadlo balicku vynuluju (mozna to delalo problem pri initu dalsiho prenosu).
@@ -481,6 +502,11 @@
 
 		_plus_bin.block_cntr = 0;
 		_plus_bin.state = BIN_STATE_NONE;
+
+		if(_plus_bin_callback_bin_rx_end){
+			_plus_bin_callback_bin_rx_end.call(false, _plus_bin.type);
+		}
+
 		//_core->plus_all.state = PLUS_STATE_READY;
 		//PROT_PLUS_BIN_TRACE("[PLUS][%s] >>> READY 37\n", print_itf(*_my_itf));
 	}
@@ -501,7 +527,7 @@
 	}
 
 
-	inline BIN_STATE ProtocolPlusBin::getBinState() const {
+	inline BIN_STATE ProtocolPlusBin::get_bin_state() const {
 		return _plus_bin.state;
 	}
 

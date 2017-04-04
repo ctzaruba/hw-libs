@@ -134,12 +134,12 @@ typedef struct BinServiceProcess{
     bool 							state_procenta;
     Countdown						timeout_main;
     int16_t							block_cntr;
+    BIN_TYPE						type;
 
 #if defined(TARGET_BYZANCE_YODAG2)
     struct Yoda{
         int16_t						send_short_id;
         uint32_t					len;
-        BIN_TYPE					type;
         int16_t						block_size;
         bool						wait_for_base;
         uint16_t					block_err_cntr;		// Pocitadlo TxFailed volani od Base vrstvy (pocet failu pri prenosu balicku).
@@ -175,11 +175,24 @@ protected:
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	 ExtMem 												* _ext_mem = NULL;
-	 Callback<void(uint32_t, int16_t, BIN_TYPE)> 			_sender_callback_bin_failed;			// Prenos binarky selhal.
+	 Callback<void(const bool, const BIN_TYPE)> 			_plus_bin_callback_bin_tx_end;			// Prenos binarky byl dokoncen.
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 	IntMem 													* _int_mem = NULL;
-	Callback<void(uint8_t)> 								_sender_callback_bin_transfered;		// Prenos binarky byl uspesny dokoncen.
+	Callback<void(const bool, const BIN_TYPE)> 				_plus_bin_callback_bin_rx_end;			// Prenos binarky byl dokoncen.
+	Callback<void(void)> 									_plus_bin_callback_bin_rx_start;			// Prenos binarky prave zacal.
+#endif
+
+
+
+	uint16_t bin_block_cnt(uint32_t bin_len);
+
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	void binary_transfer_tx_failed(void);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+	void binary_transfer_rx_failed(void);
 #endif
 
 
@@ -190,22 +203,28 @@ protected:
 public:
 	ProtocolPlusBin(ProtocolBase * base, ProtocolPlusCore * core);
 
+	void state_machine(void);
+	void plus_bin_attach_wd(Watchdog * wd);
+	inline BIN_STATE get_bin_state() const;
+
+	void plus_bin_handler_tx_finished(const Transaction_TX_t * tx_data);
+	void plus_bin_handler_rx_finished(Transaction_RX_t * rx_data);
+	void plus_bin_handler_tx_failed(void);
+
+
+
 #if defined(TARGET_BYZANCE_YODAG2)
 	uint8_t send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type);
 	uint32_t get_update_status(void);
-#endif
 
-
-
-#if defined(TARGET_BYZANCE_YODAG2)
 	void plus_bin_attach_ext_mem(ExtMem * ext_mem){
 		PROT_PLUS_BIN_ERROR("[PLUS][%s][BIN] attach_ext_mem\n", print_itf(*_my_itf));
 		_ext_mem = ext_mem;
 	}
 
 	template<typename Tloc>
-	void attach_sender_callback_bin_failed(Tloc *object, void (Tloc::*member)(uint32_t, int16_t, BIN_TYPE)) {
-		_sender_callback_bin_failed.attach(object, member);
+	void attach_plus_bin_callback_tx_end(Tloc *object, void (Tloc::*member)(const bool, const BIN_TYPE)) {
+		_plus_bin_callback_bin_tx_end.attach(object, member);
 	}
 #endif
 
@@ -216,70 +235,16 @@ public:
 	}
 
 	template<typename Tloc>
-	void attach_sender_callback_binary_transfered(Tloc *object, void (Tloc::*member)(uint8_t)) {
-		_sender_callback_bin_transfered.attach(object, member);
+	void attach_plus_bin_callback_rx_end(Tloc *object, void (Tloc::*member)(const bool, const BIN_TYPE)) {
+		_plus_bin_callback_bin_rx_end.attach(object, member);
+	}
+
+
+	template<typename Tloc>
+	void attach_plus_bin_callback_rx_start(Tloc *object, void (Tloc::*member)(void)) {
+		_plus_bin_callback_bin_rx_start.attach(object, member);
 	}
 #endif
-
-	void plus_bin_attach_wd(Watchdog * wd);
-
-
-
-
-
-
-	void state_machine(void);
-
-
-
-
-	/**
-	 * Dokonceni vysilani jedne transakce z prenosu binarky (tj. prenos jednoho balicku binarky se dokoncil).
-	 */
-	void plus_bin_handler_tx_finished(const Transaction_TX_t * tx_data);
-
-
-	/**
-	 * Dokonceni prijmu jedne transakce z prenosu binarky (tj. prenos jednoho balicku binarky se dokoncil).
-	 */
-	void plus_bin_handler_rx_finished(Transaction_RX_t * rx_data);
-
-
-
-
-
-	/**
-	 * Prenos balicku (transakce) binarky se nevydaril, ale bin_state_machine() PLUSka si to osefuje sam.
-	 * Base vrstva dokoncila prenos balicku, sice s chybou, ale bin_block_cntr neinkrementuju a
-	 * proto se posle zase stejny balicek.
-	 */
-	void plus_bin_handler_tx_failed(void);
-
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	/**
-	 * Funkce volana odesilatelem binarky (= Yoda) pri selhani prenosu.
-	 * Tzn. az po vycerpani vsech pokusu o poslani daneho balicku.
-	 */
-	void binary_transfer_tx_failed(void);
-#endif
-
-
-	/**
-	 * Funkce volana prijemce binarky (= Device) pri selhani prenosu.
-	 */
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
-	void binary_transfer_rx_failed(void);
-#endif
-
-
-
-	/**
-	 * Ze zadane delky binarky [B] spocita, na kolik transakci se musi rozdelit.
-	 */
-	uint16_t bin_block_cnt(uint32_t bin_len);
-
-	inline BIN_STATE getBinState() const ;
 };
 
 
