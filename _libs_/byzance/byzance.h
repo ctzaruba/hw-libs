@@ -5,10 +5,6 @@
 #define STRINGIFY_BUILD_ID(x) #x
 #define TOSTRING_BUILD_ID(x) STRINGIFY_BUILD_ID(x)
 
-const char * get_byzance_build_id(void){
-	return TOSTRING_BUILD_ID(__BUILD_ID__);
-}
-
 
 
 #include "mbed.h"
@@ -37,5 +33,9 @@ const char * get_byzance_build_id(void){
 #include "build_datetime.h"
 
 #include "LedModule.h"
+
+void loop();
+
+
 
 #endif
