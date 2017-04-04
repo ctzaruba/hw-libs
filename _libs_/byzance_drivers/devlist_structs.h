@@ -7,7 +7,8 @@
 #ifndef BYZANCE_DEVLIST_STRUCTS_H_
 #define BYZANCE_DEVLIST_STRUCTS_H_
 
-#include <cstdint>
+#include "mbed.h"
+
 
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID

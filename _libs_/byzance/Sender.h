@@ -8,14 +8,15 @@
 #ifndef BYZANCE_SENDER_H_
 #define BYZANCE_SENDER_H_
 
-//#define NEKOMPILUJ_SENDER
+#define NEKOMPILUJ_SENDER
 #ifdef NEKOMPILUJ_SENDER
 
+#include "SerialPckt.h"
+#include "ProtocolDriverBase.h"
 #include "ProtocolBase.h"
 #include "ProtocolPlus.h"
-#include "SerialProtocol.h"
-#include "WirelessProtocol.h"
-#include "ProtocolPlus.h"
+
+
 #include "MqttBuffer.h"
 #include "ExtMem.h"
 #include "DevList.h"
@@ -409,17 +410,17 @@ class Sender{
 
 		void 					beacon_tx_finished(void);
 		void					beacon_tx_failed(void);
-		void 					enum_tx_failed(void);
+		//void 					enum_tx_failed(void);	// todo nemazat z kodu, ale neprijde mi to dulezte
 		void 					ping_tx_finished(void);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		StateEnum_TypeDef 		get_state(void);
 		char * 					print_state(void);
 		int16_t 				get_my_short_id(void);
-		void 					ping_rx_finished(uint32_t address, uint8_t index);
+		void 					ping_rx_finished(const uint32_t address, const uint8_t index);
 #endif
 #if defined(TARGET_BYZANCE_WRLSKITG2)
-		void 					beacon_rx_finished(uint32_t address, uint8_t index);
+		void 					beacon_rx_finished(const uint32_t address, const uint8_t index);
 #endif
 
 
@@ -438,26 +439,27 @@ class Sender{
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
-		void attach_byzance_callback_new_device_found(void (*function)(char *));
+		void attach_byzance_callback_new_device_found(void (*function)(const char *));
 		void attach_dev_list(DevList * dev_list);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		void attach_byzance_callback_connected(void (*function)(int16_t));
-		void attach_byzance_callback_binary_transfered(void (*function)(uint8_t));
+		void attach_byzance_callback_binary_transfered(void (*function)(const bool success, const BIN_TYPE bin_type));
 #endif
 
 		void attach_int_mem(IntMem * int_mem);
 
-		void sender_callback_rx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id);
-		void sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id);
-		void sender_callback_overflow(uint8_t type);
-		void sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_t dest_short_id);
+		void sender_callback_rx_finished(const uint8_t * data, const uint16_t data_len, const int16_t src_short_id);
+		void sender_callback_tx_finished(const uint8_t * data, const uint16_t data_len, const int16_t src_short_id);
+		void sender_callback_overflow(const uint8_t type);
+		void sender_callback_tx_failed(const uint8_t * data, const uint16_t data_len, const int16_t dest_short_id);
 #if defined(TARGET_BYZANCE_YODAG2)
-		void sender_callback_new_device_found(char* param);
-		void sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN_TYPE bin_type);
-#else
-		void sender_callback_connection_change(int16_t param);
-		void sender_callback_binary_transfered(uint8_t value);
+		void sender_callback_new_device_found(const char* param);
+		void sender_bin_callback_tx_end(const bool success, const BIN_TYPE type);
+#endif
+#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+		void sender_callback_connection_change(const int16_t param);
+		void sender_bin_callback_rx_end(const bool success, const BIN_TYPE type);
 #endif
 
 		uint8_t send_beacon(uint8_t index = 0);
@@ -477,43 +479,38 @@ class Sender{
 
 // FIXME protected:
 #if defined(TARGET_BYZANCE_YODAG2)
-		SerialProtocol								* _base_rs485;
-		WirelessProtocol							* _base_nrf;
-
-		ProtocolPlus 								* _plus_rs485;
-		ProtocolPlus 								* _plus_nrf;
+		ProtocolDriverBase							* _driver_rs485;
+		ProtocolBase								* _base_rs485;
+		ProtocolPlus								* _plus_rs485;
 
 		DigitalIn									* _bus_de;
 		DevList										* _p_dev_list;
 		MsgIdBuffer									* _msg_id_list;
-		Callback<void(char*)> 						_byzance_callback_new_device_found;
+		Callback<void(const char*)> 				_byzance_callback_new_device_found;
 		DevManStructTypeDef							_dev_man;
-		int32_t 								_beacon_send_time;
+		int32_t 									_beacon_send_time;
 
 
 #endif
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		Callback<void(int16_t)> 					_byzance_callback_connection_change;
-		Callback<void(uint8_t)> 					_byzance_callback_binary_transfered;
+		Callback<void(const bool, const BIN_TYPE)> 	_byzance_callback_rx_end;
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
-		SerialProtocol								* _base_rs485;
-		ProtocolPlus				 				* _plus_rs485;
-		DigitalIn									*_bus_de;
-#endif
-#if defined(TARGET_BYZANCE_WRLSKITG2)
-		WirelessProtocol							* _base_nrf;
-		ProtocolPlus				 				* _plus_nrf;
+		ProtocolDriverBase							* _driver_rs485;
+		ProtocolBase								* _base_rs485;
+		ProtocolPlus								* _plus_rs485;
 #endif
 
+
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
-		RadioControlStructTypeDef					_radio_man;
+		//RadioControlStructTypeDef					_radio_man;
 #endif
 		PingManagerStructTypeDef					_ping_man;
 
 
-		DeviceStateStructTypeDef					_my_id;
+		//DeviceStateStructTypeDef					_my_id;
 
 // FIXME protected:
 protected:
@@ -536,8 +533,8 @@ protected:
 		void 			radio_manager(void);
 		void 			ping_manager(void);
 		MqttBuffer_Err_TypeDef  buffer_processing(void);
-		void 					add_rx_msg_convertor(uint8_t * data, message_struct * msg);
-		MqttBuffer_Err_TypeDef	add_rx_msg_helper(message_struct * msg, int16_t device_short_id);
+		void 					add_rx_msg_convertor(const uint8_t * data, message_struct * msg);
+		MqttBuffer_Err_TypeDef	add_rx_msg_helper(message_struct * msg, const int16_t device_short_id);
 };
 
 #endif

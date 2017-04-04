@@ -12,6 +12,7 @@
 #include "ProtocolDriverBase.h"
 #include "ProtocolBase.h"
 #include "ProtocolPlus.h"
+#include "Sender.h"
 
 
 InterruptIn 						button(USER_BUTTON);
@@ -20,15 +21,14 @@ char								txt[25];
 
 osThreadId 							main_thread_id;
 
-
+/*
 ProtocolDriverBase			* _driver_rs485;
 ProtocolBase				* _base_rs485;
 DeviceStateStructTypeDef	* _my_id;
 
 ProtocolPlus				* _plus_rs485;
-
-Thread						*_thread_protocol;
-
+Thread						*_thread_protocol;*/
+Sender						* _sender;
 uint32_t k = 0;
 
 
@@ -64,7 +64,7 @@ void ButtonExecute(){
 
 		//pc.printf((const char*)"Ping return=%d\n", _plus_rs485->send_ping(0x12345678, 3));
 		//pc.printf((const char*)"Beacon return=%d\n", _plus_rs485->send_beacon(0x11447700, 12));
-		pc.printf((const char*)"Send bin return=%d\n", _plus_rs485->send_bin(5000, 0, BIN_TYPE_FW));
+		//pc.printf((const char*)"Send bin return=%d\n", _plus_rs485->send_bin(15000, 0, BIN_TYPE_FW));
 
 
 	}else{
@@ -84,24 +84,11 @@ void ButtonFunCall(void){
 }
 
 
-
-void protocol_thread_run(void){
-	pc.printf("Spoustim protocol thread..\n");
-	while(true){
-		_plus_rs485->state_machine();
-		Thread::wait(1);
-	}
-}
-
-
-
-void vyzvedavac(PureRxDataStructTypeDef * data){
+void vyzvedavac(Transaction_RX_t * data){
 	data->picked_up = PICKED_UP_STATES_DATA_PICKED;
 	pc.printf("[%d] TID=%d\n", k, data->tid);
 	k++;
 }
-
-
 
 
 void user_rx_finished(const uint8_t * data, const uint16_t delka , const int16_t short_id){
@@ -113,10 +100,42 @@ void user_tx_finished(const uint8_t * data, const uint16_t delka , const int16_t
 void user_tx_failed(const uint8_t * data, const uint16_t delka , const int16_t short_id){
 	pc.printf("USER Tx failed: %d, 0x%02X\n", delka, short_id);
 }
-
 void enum_new_device_found(const char * full_id){
 	pc.printf("ENUM New device found: %s\n", full_id);
 }
+
+
+
+
+/*void protocol_thread_run(void){
+    // ############################################################
+    // ## Testovani low vrstvy protokolu - inicializace
+    // ############################################################
+    _driver_rs485 = new SerialPckt(Y05, Y04, 115200, Y03);		// Vytvoreni HW instance s odesli/prijmi pckt
+	_base_rs485 = new ProtocolBase(_driver_rs485, ITF_RS485);	// Instance obecne vrstvy protokolu nad danou HW instanci.
+	_base_rs485->set_my_short_id(SHORT_ID_YODA);
+	pc.printf(":_base_rs485 inited.\n");
+
+	_base_rs485->attach_base_callback_rx_finished(&vyzvedavac);
+
+
+	// ############################################################
+	// ## Testovani PLUS vrstvy
+	// ############################################################
+	 _plus_rs485 = new ProtocolPlus(_base_rs485);
+	 _plus_rs485->attach_public_plus_user_callback_rx_finished(&user_rx_finished);
+	 _plus_rs485->attach_public_plus_user_callback_tx_finished(&user_tx_finished);
+	 _plus_rs485->attach_public_plus_user_callback_tx_failed(&user_tx_failed);
+	 _plus_rs485->attach_public_plus_enum_callback_new_device_found(&enum_new_device_found);
+
+
+	pc.printf("Spoustim protocol thread..\n");
+	while(true){
+		_plus_rs485->state_machine();
+		Thread::wait(1);
+	}
+}*/
+
 
 
 
@@ -140,52 +159,16 @@ int main(int argc, char* argv[]){
     pc.printf("get_chip_hash = 0x%08X\n", get_chip_hash());
 
     Byzance::init();
-    pc.printf("Waiting for connection...\n");
-
-    // pokud se byzance knihovně nepodaří připojit k serveru (vrátí nenulové číslo),
-    // tak se resetne procesor a zkusí to znovu
     Byzance::connect();
-
-    Byzance::_wd->caused_reset(txt);
-    pc.printf("Reset caused by: %s\n", txt);
-
     button.rise(&ButtonFunCall);
-    //button.mode(PullUp);
 
-
-
-    // ############################################################
-    // ## Testovani low vrstvy protokolu - inicializace
-    // ############################################################
-    _driver_rs485 = new SerialPckt(Y05, Y04, 115200, Y03);		// Vytvoreni HW instance s odesli/prijmi pckt
-	_base_rs485 = new ProtocolBase(_driver_rs485, ITF_RS485);	// Instance obecne vrstvy protokolu nad danou HW instanci.
-	_my_id = new DeviceStateStructTypeDef();					// Vytvorim my_id strkturu zarizeni
-	_my_id->my_short_id = SHORT_ID_YODA;									// Definice meho vlastniho Short ID
-
-	_driver_rs485->attach_working_pckt_buff(_base_rs485->get_working_buff());	// DO HW casti dam odkaz na buffer pro ukladani pcktu.
-	_base_rs485->attach_my_short_id(_my_id);					// Prihodim odkaz na my_id strkturu.
-
-	_base_rs485->attach_base_callback_rx_finished(&vyzvedavac);
-
-
-
-	// ############################################################
-	// ## Testovani PLUS vrstvy
-	// ############################################################
-	 _plus_rs485 = new ProtocolPlus(_base_rs485);
-	 _plus_rs485->attach_public_plus_user_callback_rx_finished(&user_rx_finished);
-	 _plus_rs485->attach_public_plus_user_callback_tx_finished(&user_tx_finished);
-	 _plus_rs485->attach_public_plus_user_callback_tx_failed(&user_tx_failed);
-
-	 _plus_rs485->attach_public_plus_enum_callback_new_device_found(&enum_new_device_found);
-
+    _sender = new Sender(NULL, NULL);
+    _sender->init();
 
 	Thread::wait(500);
 
-	_thread_protocol = new Thread(osPriorityNormal, 8192);
-	_thread_protocol->start(&protocol_thread_run);
-
-
+	//_thread_protocol = new Thread(osPriorityNormal, 8192);
+	//_thread_protocol->start(&protocol_thread_run);
 
 	while(true) {
     	// Cekej na jakoliv signal.
@@ -197,5 +180,9 @@ int main(int argc, char* argv[]){
         }
     }
 }
+
+
+
+
 
 
