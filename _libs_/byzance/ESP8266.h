@@ -12,6 +12,7 @@
 #include <deque>
 #include "struct_mqtt.h"
 #include "struct_wifi_module.h"
+#include "struct_wifi_credentials.h"
 
 // there is Countdown implementation
 // TODO: do something with it HW-354
