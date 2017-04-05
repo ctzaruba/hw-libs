@@ -90,17 +90,17 @@ int main(int argc, char* argv[]){
 			if(rc) {
 
 				//kontrola, kolik jsem ztratil packetu
-				if(lokal.pckt.bTransactionId!=expected_packet){
+				if(lokal.pckt.tid!=expected_packet){
 
 					// uplne prvni packet se nepocita jako spatny, potrebuju zjistit jenom jeho cislo
 					if(counter_total!=0){
-						pc.printf("rcvd=%d, exp=%d, diff=%d\n", lokal.pckt.bTransactionId, expected_packet, lokal.pckt.bTransactionId-expected_packet);
+						pc.printf("rcvd=%d, exp=%d, diff=%d\n", lokal.pckt.tid, expected_packet, lokal.pckt.tid-expected_packet);
 						counter_error++;
 					}
 				}
 
 				// vypocitam novy packet
-				expected_packet = lokal.pckt.bTransactionId+1;
+				expected_packet = lokal.pckt.tid+1;
 				if(expected_packet==4096) expected_packet = 0;
 
 				// aktualizuju statistiky

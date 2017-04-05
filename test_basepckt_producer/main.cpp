@@ -38,7 +38,7 @@ int main(int argc, char* argv[]){
 		}
 		k++;
 
-		packet.pckt.bTransactionId = i;
+		packet.pckt.tid = i;
 		sprintf((char*)packet.pckt.data, "TEST %d\n", (int)i);
 		_driver_rs485->send_pckt(packet.all, sizeof(packet), 0);
 
