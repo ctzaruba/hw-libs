@@ -6,8 +6,8 @@
 #include "mbed.h"
 
 #include "error_codes.h"
-#include "Intmem.h"
-#include "Extmem.h"
+#include "IntMem.h"
+#include "ExtMem.h"
 #include "intmem_config.h"
 #include "extmem_config.h"
 #include "struct_binary.h"
