@@ -159,7 +159,7 @@ void ProtocolBase::handle_ack(BasePcktUnionTypeDef *p){
 		return;
 	}
 
-	PROT_BASE_INFO("[BASE][%s] rx: ACK  0x%02X<-%04X::%04X CONFIRMED (in %d ms)\n", print_itf(), p->pckt.bSrcID, p->pckt.tid, p->pckt.pid, TIMEOUT_ACK - _transaction_tx.countdown_ack.left_ms());
+	PROT_BASE_INFO("[BASE][%s] rx: ACK  0x%02X<-%04d::%04d CONFIRMED (in %d ms)\n", print_itf(), p->pckt.bSrcID, p->pckt.tid, p->pckt.pid, TIMEOUT_ACK - _transaction_tx.countdown_ack.left_ms());
 
 	_transaction_tx.pid_acked = p->pckt.pid;
 
@@ -185,13 +185,13 @@ void ProtocolBase::send_ack(BasePcktUnionTypeDef *p){
 		create_ack_pckt(&ack_pckt, _transaction_rx.src_short_id, _transaction_rx.pid_current, _transaction_rx.tid);
 
 		if(_driver->send_pckt(ack_pckt.all, sizeof(ack_pckt), 100) < 0){
-			PROT_BASE_INFO("[BASE][%s] ack:  ACK 0x%02X->%04X::%04X sent FAIL\n", print_itf(), ack_pckt.pckt.bDestID, ack_pckt.pckt.tid, ack_pckt.pckt.pid);
+			PROT_BASE_INFO("[BASE][%s] ack:  ACK 0x%02X->%04d::%04d sent FAIL\n", print_itf(), ack_pckt.pckt.bDestID, ack_pckt.pckt.tid, ack_pckt.pckt.pid);
 		} else {
-			PROT_BASE_INFO("[BASE][%s] ack:  ACK 0x%02X->%04X::%04X sent OK\n", print_itf(), ack_pckt.pckt.bDestID, ack_pckt.pckt.tid, ack_pckt.pckt.pid);
+			PROT_BASE_INFO("[BASE][%s] ack:  ACK 0x%02X->%04d::%04d sent OK\n", print_itf(), ack_pckt.pckt.bDestID, ack_pckt.pckt.tid, ack_pckt.pckt.pid);
 		}
 
 	} else {
-		PROT_BASE_INFO("[BASE][%s] ack:  ACK 0x%02X->%04X::%04X not required\n", print_itf(), p->pckt.bSrcID, p->pckt.tid, p->pckt.pid);
+		PROT_BASE_INFO("[BASE][%s] ack:  ACK 0x%02X->%04d::%04d not required\n", print_itf(), p->pckt.bSrcID, p->pckt.tid, p->pckt.pid);
 	}
 
 }
@@ -306,7 +306,7 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 	_transaction_tx.waiting_for_ack = false;			// Nez vyslu prvni pckt, necekam na ACK.
 
 	_state = BASE_STATE_BUSY_TX;					// Jsem ve stavu vysilani - odstartuju vysilani.
-	PROT_BASE_INFO("[BASE][%s] send_data: tran 0x%02X->%04X, NEW TX TRANSACTION created, timeout = %d\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.countdown_trans.left_ms());
+	PROT_BASE_INFO("[BASE][%s] send_data: tran 0x%02X->%04d, NEW TX TRANSACTION created, timeout = %d\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.countdown_trans.left_ms());
 
 	PROT_BASE_TRACE("[BASE][%s] send_data: function returns %d\n", print_itf(), tid);
 	return tid;
@@ -408,7 +408,7 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 
 		// Jsem uprostřed komunikace a odesilatel je stejný, jakého očekávám
 		if((get_pckt_index(rx_pckt) != 0) && (_transaction_rx.src_short_id != get_pckt_src_id(rx_pckt))){
-			PROT_BASE_DEBUG("[BASE][%s][RX] Neplatne SRC ID, get=0x%03X, ocekavano=0x%03X.\n", print_itf(), get_pckt_src_id(rx_pckt), _transaction_rx.src_short_id);
+			PROT_BASE_DEBUG("[BASE][%s][RX] Neplatne SRC ID, got=0x%03X, expected=0x%03X.\n", print_itf(), get_pckt_src_id(rx_pckt), _transaction_rx.src_short_id);
 			return -1;
 		}
 
@@ -420,7 +420,7 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 			// transakce se musí dokončit do tohoto timeoutu, jinak se prohlásí za neplatnou
 			_transaction_rx.countdown_trans.countdown_ms(TIMEOUT_TRANSACTION_RX);
 
-			PROT_BASE_INFO("[BASE][%s] rx: tran 0x%02X<-%04X, NEW RX TRANSACTION created, timeout = %d\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, _transaction_rx.countdown_trans.left_ms());
+			PROT_BASE_INFO("[BASE][%s] rx: tran 0x%02X<-%04d, NEW RX TRANSACTION created, timeout = %d\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, _transaction_rx.countdown_trans.left_ms());
 
 			_state = BASE_STATE_BUSY_RX;	// Nastavim si status.
 
@@ -451,7 +451,7 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 		// Overim, jestli prijmam ocekavany pckt (tzn. mam prijmuto 0 az 5 a ted cekam 6, nemuzu prijmout 7, 8, atp.)
 		if(rx_pckt->pckt.pid != _transaction_rx.pid_expected){
 
-			PROT_BASE_INFO("[BASE][%s] rx: data 0x%02X<-%d::%d is UNEXPECTED\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, rx_pckt->pckt.pid);
+			PROT_BASE_INFO("[BASE][%s] rx: data 0x%02X<-%04d::%04d is UNEXPECTED\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, rx_pckt->pckt.pid);
 
 			// Pckty s nizsim cislem (starsi) potvrdim, aby mi odesilatel poslal dalsi.
 			if(_transaction_rx.pid_expected > rx_pckt->pckt.pid){
@@ -468,7 +468,7 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 			}
 		}
 
-		PROT_BASE_INFO("[BASE][%s] rx: data 0x%02X<-%04X::%04X/%04X ACCEPTED\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, rx_pckt->pckt.pid, _transaction_rx.pckt_cnt);
+		PROT_BASE_INFO("[BASE][%s] rx: data 0x%02X<-%04d::%04d/%04d ACCEPTED\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, rx_pckt->pckt.pid, _transaction_rx.pckt_cnt);
 
 		// Vsechno v pohode, ulozim si cislo prijateho a ocekavaneho pcktu.
 		_transaction_rx.pid_current = rx_pckt->pckt.pid;
@@ -497,7 +497,7 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 		// Pro posledni pckt ukoncim celou transakci.
 		if(last_pckt){
 
-			PROT_BASE_INFO("[BASE][%s] rx: trans 0x%02X<-%04X RX FINISHED in %d ms\n", print_itf(), _transaction_rx.src_short_id, _transaction_rx.tid, TIMEOUT_TRANSACTION_RX - _transaction_rx.countdown_trans.left_ms());
+			PROT_BASE_INFO("[BASE][%s] rx: trans 0x%02X<-%04d RX FINISHED in %d ms\n", print_itf(), _transaction_rx.src_short_id, _transaction_rx.tid, TIMEOUT_TRANSACTION_RX - _transaction_rx.countdown_trans.left_ms());
 
 			// Doplnim o ukoncujici informace do bufferu cistych dat (je v nem jedna cela transakce).
 			_transaction_rx.picked_up = PICKED_UP_STATES_DATA_PREPARED;	// Nova data pripravena k vyzvednuti.
@@ -542,44 +542,24 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
  **********************************************************/
 void ProtocolBase::handle_tx_data(void){
 
+
 	// současný packet byl potvrzený -> můžu poslat nový
-	// zajímá mě to u packetů, které nejsou první
-	if((_transaction_tx.pid_current==_transaction_tx.pid_acked)){
+	// nebo neočekávám ACK -> zrovna můžu poslat další packet
+	// nebo je to první packet transacke -> nečekuju doručení předchozího
+	 if((_transaction_tx.pid_current==_transaction_tx.pid_acked) || (_transaction_tx.need_ack==0) || (_transaction_tx.pid_current==0)){
 
-		PROT_BASE_DEBUG("[BASE][%s] tx: last packet ACK was OK\n", print_itf());
-
-		// Byl to posledni pckt?
-		if(_transaction_tx.pid_current >= (get_pckt_cnt(_transaction_tx.len) - 1)){
-
-			PROT_BASE_TRACE("[BASE][%s] tx: calling tx finished callback\n", print_itf());
-
-			_transaction_tx.tid_previous = _transaction_tx.tid;	// Poznamenam si TID posledni uspesne transakce
-
-			if(_base_callback_tx_finished){
-				_base_callback_tx_finished.call(&_transaction_tx);
-			}
-
-			PROT_BASE_INFO("[BASE][%s] tx: tran 0x%02X->%04X FINISHED in %d ms\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.timeout - _transaction_tx.countdown_trans.left_ms());
-
-			// ukončení vysílacího stavu
-			_state = BASE_STATE_READY;
-			return;
-
-		// nebyl to poslední packet
+		if(_transaction_tx.need_ack){
+			PROT_BASE_DEBUG("[BASE][%s] tx: last packet ACK was OK\n", print_itf());
 		} else {
-
-			_transaction_tx.pid_current++;
+			PROT_BASE_TRACE("[BASE][%s] tx: ack check skipped\n", print_itf());
 		}
-
-	} else if(_transaction_tx.pid_current==0){
-	// posílám první packet, nemusím dělat kontrolu předchozího
 
 	// budu posílat stejný packet
 	} else {
 		PROT_BASE_INFO("[BASE][%s] tx: last packet ack ERROR, curr=%d, acked=%d\n", print_itf(), _transaction_tx.pid_current, _transaction_tx.pid_acked);
 	}
 
-	PROT_BASE_DEBUG("[BASE][%s] tx: data 0x%02X->%d::%d/%d SENDING, remaining timeout = %d\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current, _transaction_tx.pckt_cnt, _transaction_tx.countdown_trans.left_ms());
+	PROT_BASE_DEBUG("[BASE][%s] tx: data 0x%02X->%04d::%04d/%04d SENDING, remaining timeout = %d\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current, _transaction_tx.pckt_cnt -1, _transaction_tx.countdown_trans.left_ms());
 
 	BasePcktUnionTypeDef	tx_pckt;
 
@@ -590,16 +570,41 @@ void ProtocolBase::handle_tx_data(void){
 		PROT_BASE_WARNING("[BASE][%s] tx: sending failed (err=%d)\n", print_itf(), pom);
 	}
 
-	PROT_BASE_INFO("[BASE][%s] tx: data 0x%02X->%04X::%04X/%04X SENT\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current, _transaction_tx.pckt_cnt);
+	PROT_BASE_INFO("[BASE][%s] tx: data 0x%02X->%04d::%04d/%04d SENT\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current, _transaction_tx.pckt_cnt -1);
 
 	// Budu, nebo nebudu cekat na ACK?
 	if(_transaction_tx.need_ack){
 		_transaction_tx.waiting_for_ack = true;
 		_transaction_tx.countdown_ack.countdown_ms(TIMEOUT_ACK);
-		PROT_BASE_DEBUG("[BASE][%s] tx: data 0x%02X->%04X::%04X waiting for ACK for %d ms\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current, _transaction_tx.countdown_ack.left_ms());
+		PROT_BASE_DEBUG("[BASE][%s] tx: data 0x%02X->%04d::%04d waiting for ACK for %d ms\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current, _transaction_tx.countdown_ack.left_ms());
 	} else {
 		_transaction_tx.waiting_for_ack = false;
-		PROT_BASE_DEBUG("[BASE][%s] tx: data 0x%02X->%04X::%04X waiting for ACK skipped\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current);
+		PROT_BASE_DEBUG("[BASE][%s] tx: data 0x%02X->%04d::%04d waiting for ACK skipped\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current);
+	}
+
+	// Byl to posledni pckt?
+	if(_transaction_tx.pid_current >= (get_pckt_cnt(_transaction_tx.len) - 1)){
+
+		PROT_BASE_DEBUG("[BASE][%s] tx: calling tx finished callback\n", print_itf());
+
+		_transaction_tx.tid_previous = _transaction_tx.tid;	// Poznamenam si TID posledni uspesne transakce
+
+		if(_base_callback_tx_finished){
+			_base_callback_tx_finished.call(&_transaction_tx);
+		}
+
+		PROT_BASE_INFO("[BASE][%s] tx: tran 0x%02X->%04d FINISHED in %d ms\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.timeout - _transaction_tx.countdown_trans.left_ms());
+
+		// ukončení vysílacího stavu
+		_state = BASE_STATE_READY;
+		return;
+
+	// nebyl to poslední packet
+	} else {
+
+		//PROT_BASE_DEBUG("[BASE][%s] tx: pid_current = %d\n", print_itf(), _transaction_tx.pid_current);
+		_transaction_tx.pid_current++;
+		//PROT_BASE_DEBUG("[BASE][%s] tx: pid_current = %d\n", print_itf(), _transaction_tx.pid_current);
 	}
 
 }
