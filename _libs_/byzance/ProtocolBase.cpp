@@ -12,7 +12,7 @@ ProtocolBase::ProtocolBase(ProtocolDriverBase * driver, ItfEnum_TypeDef my_itf){
 
 	PROT_BASE_TRACE("[BASE][%s] interface set to %d\n", print_itf());
 
-	_transaction_rx.picked_up == PICKED_UP_STATES_EMPTY;
+	_transaction_rx.picked_up = PICKED_UP_STATES_EMPTY;
 	_transaction_tx.waiting_for_ack	= false;
 	_state = BASE_STATE_READY;
 
@@ -97,11 +97,20 @@ void ProtocolBase::state_machine(void){
 	 * ZRACOVAVANI RX PACKETU
 	 */
 
-	// byla přijata a serializována celá nová RX transakce, ale nebyla vyzvednuta vyšší vrstvou
-	// nebudu zpracovávat další příchozí data z bufferu
-	if ((_state == BASE_STATE_BUSY_RX) && (_transaction_rx.picked_up == PICKED_UP_STATES_DATA_PREPARED)){
-		PROT_BASE_ERROR("[BASE][%s]state_machine: previous transaction not collected by higher layer\n", print_itf());
-		return;
+	if(_state==BASE_STATE_BUSY_RX){
+
+		// vypršel čas na přijetí rozdělané transakce
+		if(_transaction_rx.countdown_trans.expired()){
+			PROT_BASE_ERROR("[BASE][%s] state_machine: transaction tid = %d RX time expired\n", print_itf(), _transaction_rx.tid);
+			_state = BASE_STATE_READY;
+		}
+
+		// byla přijata a serializována celá nová RX transakce, ale nebyla vyzvednuta vyšší vrstvou
+		// nebudu zpracovávat další příchozí data z bufferu
+		if (_transaction_rx.picked_up == PICKED_UP_STATES_DATA_PREPARED){
+			PROT_BASE_ERROR("[BASE][%s]state_machine: previous transaction not collected by higher layer\n", print_itf());
+			return;
+		}
 	}
 
 	// čeknu příchozí buffer, jestli v něm něco je a případně na to mrknu
@@ -131,14 +140,16 @@ void ProtocolBase::state_machine(void){
 		} else if(rc==2){
 
 			// čekne příchozí zprávy, jestli náhodou něco nemám k čtení
+			// 1 - bude se odesílat Ack
+			// <0 CHYBA
 			rc = handle_rx_data(&rx_pckt);
-			if(rc){
+			if(rc==1){
 				send_ack(&rx_pckt);
 			} else {
 				PROT_BASE_WARNING("[BASE][%s] state_machine: ACK will be not sent\n", print_itf());
 			}
 		} else {
-			PROT_BASE_DEBUG("[BASE][%s] state_machine: packet discarded\n", print_itf());
+			PROT_BASE_DEBUG("[BASE][%s] state_machine: unknown packet discarded\n", print_itf());
 		}
 
 	}
@@ -265,7 +276,7 @@ int16_t ProtocolBase::send_data(uint8_t * data, uint16_t data_len, int16_t dest_
 	 * BASE NOT READY
 	 */
 	if(_state != BASE_STATE_READY){
-		PROT_BASE_INFO("[BASE][%s] send_data: base not ready (state=%d)\n", print_itf(), _state);
+		PROT_BASE_TRACE("[BASE][%s] send_data: base not ready (state=%d)\n", print_itf(), _state);
 		return PROT_BASE_SEND_NOT_READY;
 	}
 
@@ -399,22 +410,18 @@ int ProtocolBase::analyze_packet(BasePcktUnionTypeDef *pckt){
  */
 int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 
-	//////////////////////////////////////////////////////////////////////////////////////////////
-	// Jsem v rezimu prijmu nebo mam dokonce volno?
-	//////////////////////////////////////////////////////////////////////////////////////////////
-	if((_state == BASE_STATE_BUSY_RX) || (_state == BASE_STATE_READY)){
+	PROT_BASE_TRACE("[BASE][%s] handle_rx_data: start\n", print_itf());
 
-		PROT_BASE_TRACE("[BASE][%s] handle_rx_data: start\n", print_itf());
+	// Vysílám něco? Nečekám žádné příchozí data.
+	if(_state == BASE_STATE_BUSY_TX){
+		PROT_BASE_DEBUG("[BASE][%s] rx: pckt 0x%02X<-%04d::%04d DISCARDED\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, rx_pckt->pckt.pid);
+		return -1;
+	}
 
-		// Jsem uprostřed komunikace a odesilatel je stejný, jakého očekávám
-		if((get_pckt_index(rx_pckt) != 0) && (_transaction_rx.src_short_id != get_pckt_src_id(rx_pckt))){
-			PROT_BASE_DEBUG("[BASE][%s][RX] Neplatne SRC ID, got=0x%03X, expected=0x%03X.\n", print_itf(), get_pckt_src_id(rx_pckt), _transaction_rx.src_short_id);
-			return -1;
-		}
+	// Nic zrovna nedělám a přišel nový datový packet?
+	if(_state == BASE_STATE_READY){
 
-		/*
-		 * Začátek nové transakce?!
-		 */
+		// Může to být začátek nové transakce.
 		if((rx_pckt->pckt.pid == 0)){
 
 			// transakce se musí dokončit do tohoto timeoutu, jinak se prohlásí za neplatnou
@@ -440,11 +447,25 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 
 			_transaction_rx.len = 0;
 
+		// nic nepřijímám, ale to co přišlo není začátek nové transakce
+		} else {
+			PROT_BASE_DEBUG("[BASE][%s] rx: pckt 0x%02X<-%04d::%04d DISCARDED, expecting begin of transaction\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, rx_pckt->pckt.pid);
+			return -2;
+		}
+	}
+
+	// jsem v procesu příjmu. Příchozí packety budu zpracovávat.
+	if(_state == BASE_STATE_BUSY_RX){
+
+		// Jsem uprostřed komunikace a odesilatel je stejný, jakého očekávám
+		if((get_pckt_index(rx_pckt) != 0) && (_transaction_rx.src_short_id != get_pckt_src_id(rx_pckt))){
+			PROT_BASE_DEBUG("[BASE][%s][RX] Neplatne SRC ID, got=0x%03X, expected=0x%03X.\n", print_itf(), get_pckt_src_id(rx_pckt), _transaction_rx.src_short_id);
+			return -1;
 		}
 
 		// Muze to byt sice muj pckt, ale patri do teto transakce? Neni to neco zbloudileho?
 		if(_transaction_rx.tid != get_pckt_tid(rx_pckt)){
-			PROT_BASE_DEBUG("[BASE][%s][RX] Packet transaction ID nesedi, zahodim (get=%d, expected=%d)\n", print_itf(), get_pckt_tid(rx_pckt), _transaction_rx.tid);
+			PROT_BASE_DEBUG("[BASE][%s][RX] Packet transaction ID nesedi, zahodim (expected=%d, got=%d)\n", print_itf(), _transaction_rx.tid, get_pckt_tid(rx_pckt));
 			return -3;
 		}
 
@@ -468,7 +489,7 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
 			}
 		}
 
-		PROT_BASE_INFO("[BASE][%s] rx: data 0x%02X<-%04d::%04d/%04d ACCEPTED\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, rx_pckt->pckt.pid, _transaction_rx.pckt_cnt);
+		PROT_BASE_INFO("[BASE][%s] rx: data 0x%02X<-%04d::%04d/%04d ACCEPTED\n", print_itf(), rx_pckt->pckt.bSrcID, rx_pckt->pckt.tid, rx_pckt->pckt.pid, _transaction_rx.pckt_cnt -1);
 
 		// Vsechno v pohode, ulozim si cislo prijateho a ocekavaneho pcktu.
 		_transaction_rx.pid_current = rx_pckt->pckt.pid;
@@ -542,21 +563,23 @@ int ProtocolBase::handle_rx_data(BasePcktUnionTypeDef *rx_pckt){
  **********************************************************/
 void ProtocolBase::handle_tx_data(void){
 
+	if(_transaction_tx.need_ack){
 
-	// současný packet byl potvrzený -> můžu poslat nový
-	// nebo neočekávám ACK -> zrovna můžu poslat další packet
-	// nebo je to první packet transacke -> nečekuju doručení předchozího
-	 if((_transaction_tx.pid_current==_transaction_tx.pid_acked) || (_transaction_tx.need_ack==0) || (_transaction_tx.pid_current==0)){
+		// současný packet byl potvrzený -> můžu poslat nový
+		if(_transaction_tx.pid_current==_transaction_tx.pid_acked){
 
-		if(_transaction_tx.need_ack){
-			PROT_BASE_DEBUG("[BASE][%s] tx: last packet ACK was OK\n", print_itf());
+				PROT_BASE_DEBUG("[BASE][%s] tx: last packet ACK was OK\n", print_itf());
+				_transaction_tx.pid_current++;
+
+		// budu posílat stejný packet
 		} else {
-			PROT_BASE_TRACE("[BASE][%s] tx: ack check skipped\n", print_itf());
+			// tu bych se mohl zeptat, jestli je to první
+			PROT_BASE_INFO("[BASE][%s] tx: last packet ack ERROR, curr=%d, acked=%d\n", print_itf(), _transaction_tx.pid_current, _transaction_tx.pid_acked);
 		}
 
-	// budu posílat stejný packet
+	// neočekávám ACK -> zrovna můžu poslat další packet
 	} else {
-		PROT_BASE_INFO("[BASE][%s] tx: last packet ack ERROR, curr=%d, acked=%d\n", print_itf(), _transaction_tx.pid_current, _transaction_tx.pid_acked);
+		PROT_BASE_TRACE("[BASE][%s] tx: ack check skipped\n", print_itf());
 	}
 
 	PROT_BASE_DEBUG("[BASE][%s] tx: data 0x%02X->%04d::%04d/%04d SENDING, remaining timeout = %d\n", print_itf(), _transaction_tx.dest_short_id, _transaction_tx.tid, _transaction_tx.pid_current, _transaction_tx.pckt_cnt -1, _transaction_tx.countdown_trans.left_ms());
@@ -599,12 +622,7 @@ void ProtocolBase::handle_tx_data(void){
 		_state = BASE_STATE_READY;
 		return;
 
-	// nebyl to poslední packet
-	} else {
 
-		//PROT_BASE_DEBUG("[BASE][%s] tx: pid_current = %d\n", print_itf(), _transaction_tx.pid_current);
-		_transaction_tx.pid_current++;
-		//PROT_BASE_DEBUG("[BASE][%s] tx: pid_current = %d\n", print_itf(), _transaction_tx.pid_current);
 	}
 
 }

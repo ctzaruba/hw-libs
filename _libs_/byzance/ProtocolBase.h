@@ -111,8 +111,7 @@ typedef enum : int{
 enum ENUM_BASE_STATES : uint8_t{
 	BASE_STATE_READY = 0, 		// Volno, nevysila ani neprijima.
 	BASE_STATE_BUSY_TX,			// Obsazeno vysilanim.
-	BASE_STATE_BUSY_RX,			// Obsazeno prijmem.
-	BASE_STATE_BUSY_ACK			// Currently waiting for ACK
+	BASE_STATE_BUSY_RX			// Obsazeno prijmem.
 };
 
 // Stavy bufferu s prijatymi daty.
