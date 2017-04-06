@@ -2,8 +2,8 @@
 
 #include "mbed.h"
 
-#include "Byzance_YodaG2.h"
-#include "Byzance_DeviceG2.h"
+#include "Byzance_YODAG2.h"
+#include "Byzance_DEVICEG2.h"
 
 /*
  * This is for user implementation

@@ -277,6 +277,7 @@ const char* Byzance::get_mac_address(){
 		if(_netsource==NETSOURCE_ETHERNET){
 			return _eth->get_mac_address();
 		} else if(_netsource==NETSOURCE_WIFI){
+			// todo: implement
 			//return _wifi->get_mac_address();
 		}
 	}
