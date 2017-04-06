@@ -395,16 +395,16 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		TOPIC_INFO_INFO("info: wifi: MAC = %s for homer\n", buffer);
 
 		json_object_outcomming["espid"] = picojson::value((double)module.espid);
-		TOPIC_INFO_INFO("info: wifi: espid = %d for homer\n", tmp32);
+		TOPIC_INFO_INFO("info: wifi: espid = %d for homer\n", module.espid);
 
 		json_object_outcomming["flashid"] = picojson::value((double)module.flashid);
-		TOPIC_INFO_INFO("info: wifi: flashid = %d for homer\n", tmp32);
+		TOPIC_INFO_INFO("info: wifi: flashid = %d for homer\n", module.flashid);
 
 		json_object_outcomming["flashsize"] = picojson::value((double)module.flashsize);
-		TOPIC_INFO_INFO("info: wifi: flashsize = %d for homer\n", tmp32);
+		TOPIC_INFO_INFO("info: wifi: flashsize = %d for homer\n", module.flashsize);
 
 		json_object_outcomming["flashspeed"] = picojson::value((double)module.flashspeed);
-		TOPIC_INFO_INFO("info: wifi: flashspeed = %d for homer\n", tmp32);
+		TOPIC_INFO_INFO("info: wifi: flashspeed = %d for homer\n", module.flashspeed);
 
 		return ERROR_CODE_OK;
 
