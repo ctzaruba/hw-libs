@@ -272,6 +272,17 @@ const char* Byzance::get_ip_address(){
 	return "0.0.0.0";
 }
 
+const char* Byzance::get_mac_address(){
+	if(_link_connected){
+		if(_netsource==NETSOURCE_ETHERNET){
+			return _eth->get_mac_address();
+		} else if(_netsource==NETSOURCE_WIFI){
+			//return _wifi->get_mac_address();
+		}
+	}
+	return "00:00:00:00:00:00";
+}
+
 
 /*
  * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
