@@ -140,6 +140,13 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 			do {
 				CLIENT_TRACE("client: sender: pokus o odeslani zpravy\n");
 
+				// caused MCU freeze if client was disconnected
+				// necessarry before every publish, PAHO sucks
+				if(!_client->isConnected()) {
+					CLIENT_ERROR("client: sender: Client is disconnected\n");
+					return succesfull;
+				}
+
 				send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
 
 				if(send_state){
@@ -181,7 +188,7 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 // protected:
 void ByzanceClient::thread_connection() {
 
-	int rc;
+	int rc = 0;
 
 	CLIENT_TRACE("client: pustilo se vlakno\n");
 
@@ -542,6 +549,12 @@ void ByzanceClient::save_incomming_msg(DevType_t dev, message_struct* ms){
 char ByzanceClient::send_message(DevType_t dev, message_struct* ms, uint32_t timeout){
 
 	MqttBuffer *buff;
+
+	if(!(_client_connected)||!(_client_subscribed)){
+		CLIENT_TRACE("client: connected = %d, subscribed = %d\n", _client_connected, _client_subscribed);
+		return -1;
+	}
+
 	string topic;
 
 	topic.assign(ByzanceClient::_client_id);
@@ -553,13 +566,13 @@ char ByzanceClient::send_message(DevType_t dev, message_struct* ms, uint32_t tim
 		buff = _buffer_device_outcomming;
 		topic +="/device_out/";
 	} else {
-		return -1;
+		return -2;
 	}
 
 	topic+=ms->topic;
 
 	if(buff->lock(timeout) == MQTT_BUFFER_OK){
-		char rc;
+		char rc = 0;
 		ms->topic.assign(topic);
 		rc = buff->add_message(ms);
 		buff->unlock();
