@@ -88,6 +88,9 @@ protected:
 	static ExtMem	*_extmem;
 	static IntMem 	*_intmem;
 
+	static uint32_t		_bin_crc_calculated;
+	static uint32_t		_bin_crc_received;
+
 private:
     
     YodaG2Commands() {};

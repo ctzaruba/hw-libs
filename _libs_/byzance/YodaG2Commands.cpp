@@ -5,6 +5,9 @@
 ExtMem *YodaG2Commands::_extmem;
 IntMem *YodaG2Commands::_intmem;
 
+uint32_t YodaG2Commands::_bin_crc_calculated = 0;
+uint32_t YodaG2Commands::_bin_crc_received 	= 0;
+
 
 void YodaG2Commands::init(ExtMem *ext_mem, IntMem *int_mem){
 	_extmem = ext_mem;
@@ -80,8 +83,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			/*
 			 * update temporary struct in RAM with given parameters
 			 */
-			tmp_bin.size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
-			tmp_bin.crc		= (uint32_t)round(json_data_incomming.get("crc").get<double>());
+			tmp_bin.size		= (uint32_t)round(json_data_incomming.get("size").get<double>());
+			tmp_bin.crc			= (uint32_t)round(json_data_incomming.get("crc").get<double>());
+			_bin_crc_received	= tmp_bin.crc;
 			strncpy(tmp_bin.build_id, json_data_incomming.get("buildId").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 
 
@@ -184,6 +188,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				// prepocita CRC konkretniho packetu
 				for(uint32_t i=0; i<decoded_size; i++){
 					part_crc_calculated+=decoded_buffer[i];
+					_bin_crc_calculated+=decoded_buffer[i];
 				}
 
 				part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
@@ -295,6 +300,39 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			// Prihodim 'update_state' do odpovedi
 			if(yoda_update){
 				json_object_outcomming["update_state"] = picojson::value((char*) "immediately");
+
+				/*
+				 * KONTROLA CRC
+				 *
+				 * Existují 2 způsoby, jak dostat do Yody binárku pro update
+				 *
+				 * - buď v tomto běhu programu byla binárka doručena, tudíž její CRC mám ve statické proměnné
+				 *
+				 * - nebo byla doručena do bufferu třeba před týdnem a mezi tím se Yoda několikrát restartoval
+				 *   tudíž crc v RAM nemám (ukládá se tam při komunikaci s Homerem)
+				 *   V takovém případě přečtu očekávanou hodnotu z flashky a provedu kontrolu celé flashky.
+				 *
+				 */
+
+				// pokud je přijatá hodnota nenulová,
+				// znamená to, že se v tomto běhu programu posílala nějaká binárka
+				// nemusím procházet celou flashku (trvá to), ale jenom porovnám hodnoty od Homera
+				if(_bin_crc_received){
+
+					if(_bin_crc_received==_bin_crc_calculated){
+						TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+					} else {
+						TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+						return ERROR_CODE_COMMAND_CRC_ERROR;
+					}
+
+				} else {
+					// TODO: dodělat, ale Homer to zatím jinak stejně neumí
+					//struct_binary bin_buffer;
+					//pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
+				}
+
+
 			} else {
 				json_object_outcomming["update_state"] = picojson::value((char*) "longTerm");
 			}
