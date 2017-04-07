@@ -140,8 +140,6 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			TOPIC_COMMANDS_INFO("commands: upload/end\n");
 
-			TOPIC_COMMANDS_DEBUG("commands: binary CRC expected = %u, calculated = %u\n", tmp_bin.crc, binary_crc_calculated);
-
 			/*
 			* CRC check before upload end
 			*/
@@ -183,7 +181,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			part_index_received	= (uint32_t)round(json_data_incomming.get("part").get<double>());
 			part_size			= (uint32_t)round(json_data_incomming.get("size").get<double>());
 
-			TOPIC_COMMANDS_TRACE("commands: upload/data: part_index = %d, part_size = %d\n", part_index, part_size);
+			TOPIC_COMMANDS_TRACE("commands: upload/data: part_index = %d, part_size = %d\n", part_index_received, part_size);
 
 			unsigned char decoded_buffer[1024];
 			size_t decoded_size;
@@ -228,7 +226,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				_bin_crc_calculated+=decoded_buffer[i];
 			}
 
-			TOPIC_COMMANDS_INFO("commands: upload/data: receiving part %d of binary, decoded part size %d\n", part_index, decoded_size);
+			TOPIC_COMMANDS_INFO("commands: upload/data: receiving part %d of binary, decoded part size %d\n", part_index_received, decoded_size);
 
 			// zápis samotné binárky yoda firmware
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
@@ -241,7 +239,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			_bin_size_written += decoded_size;
 			_part_index_expected++;
 
-			TOPIC_COMMANDS_DEBUG("commands: upload/data: succesfully written %d bytes so far\n", binary_size_written);
+			TOPIC_COMMANDS_DEBUG("commands: upload/data: succesfully written %d bytes so far\n", _bin_size_written);
 			return ERROR_CODE_OK;
 		}
 

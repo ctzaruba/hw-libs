@@ -4,6 +4,10 @@ Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 void init(){
 
+	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
+	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
+	ByzanceLogger::enable_prefix(false);
+
 	pc.baud(115200);
 
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
