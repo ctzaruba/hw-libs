@@ -14,6 +14,8 @@ Sender 					*ByzanceWorker::_sender;
 bool 					ByzanceWorker::instanceFlag = false;
 ByzanceWorker 			* ByzanceWorker::single = NULL;
 
+Callback<void(bool)> ByzanceWorker::_need_attention;
+
 #if defined(TARGET_BYZANCE_YODAG2)
 ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInterface* eth, ESP8266* wifi){
 	if(!instanceFlag){
@@ -26,6 +28,8 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInte
 		ByzanceWorker::_wifi 	= wifi;
 
 		YodaG2Commands::init(extmem, intmem);
+		YodaG2Commands::attach_need_attention(&_callback_need_attention);
+
 		YodaG2Settings::init(extmem);
 		YodaG2Info::init(extmem, eth, wifi);
 
@@ -278,6 +282,12 @@ char ByzanceWorker::process(message_struct* msg_in){
 	return 1;
 }
 
+void ByzanceWorker::yield(void){
+	#if defined(TARGET_BYZANCE_YODAG2)
+		YodaG2Commands::yield();
+	#endif
+}
+
 uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object& json, string &topic){
 
 	static message_struct msg_out;
@@ -319,5 +329,19 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object& json, strin
 
 	} else {
 		WORKER_ERROR("worker: response serialize error\n");
+	}
+
+	return 0;
+}
+
+void ByzanceWorker::attach_need_attention(void (*function)(bool)) {
+	TOPIC_COMMANDS_TRACE("worker: attaching need attention interrupt\n");
+	_need_attention.attach(function);
+}
+
+void ByzanceWorker::_callback_need_attention(bool attention){
+	if(_need_attention){
+		TOPIC_COMMANDS_TRACE("worker: calling need attention callback\n");
+		_need_attention.call(attention);
 	}
 }

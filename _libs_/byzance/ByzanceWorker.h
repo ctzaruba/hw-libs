@@ -98,13 +98,33 @@ class ByzanceWorker{
 
 		char process(message_struct* msg_in);
 
+		/*
+		 * If worker needs attention
+		 * yield must be called periodically
+		 */
+		void yield();
+
 		uint32_t send_response(uint32_t rc, picojson::object& json, string &topic);
+
+		/*
+		 * if worker needs attention
+		 * will call this callback
+		 */
+		static void attach_need_attention(void (*function)(bool));
+		template<typename T>
+		static void attach_need_attention(T *object, void (T::*member)(bool)) {
+			_need_attention.attach(object, member);
+		}
 
 		~ByzanceWorker(){
 	        instanceFlag = false;
 	    }
 
 	protected:
+
+		static Callback<void(bool)> _need_attention;
+
+		static void _callback_need_attention(bool attention);
 
 		static IntMem *_intmem;
 

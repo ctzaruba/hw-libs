@@ -420,6 +420,7 @@ void Byzance::_thread_byzance_function() {
 				 */
 				if(_link_connected){
 					worker = ByzanceWorker::init(Byzance::_extmem, Byzance::_intmem, Byzance::_eth, Byzance::_wifi);
+					ByzanceWorker::attach_need_attention(&_callback_worker_needs_attention);
 
 					wait_ms(100);
 
@@ -772,6 +773,10 @@ void Byzance::_client_connection_change(bool connected){
 	// change internal variable
 	_client_connected = connected;
 
+}
+
+void Byzance::_callback_worker_needs_attention(bool attention){
+	BYZANCE_TRACE("byzance: worker attention=%d\n", attention);
 }
 
 uint32_t Byzance::get_stack_size(void) {

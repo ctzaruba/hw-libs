@@ -82,6 +82,14 @@ public:
 	static void		init(ExtMem* extmem, IntMem* intmem);
 	static uint32_t	process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
 	static uint8_t parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
+
+	static void yield();
+
+	static void attach_need_attention(void (*function)(bool));
+	template<typename T>
+	static void attach_need_attention(T *object, void (T::*member)(bool)) {
+		_need_attention.attach(object, member);
+	}
    
 protected:
 
@@ -92,6 +100,9 @@ protected:
 	static uint32_t		_bin_crc_received;
 	static uint32_t		_part_index_expected;
 	static uint32_t		_bin_size_written;
+
+	static Callback<void(bool)> _need_attention;
+
 private:
     
     YodaG2Commands() {};

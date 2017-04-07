@@ -10,6 +10,8 @@ uint32_t YodaG2Commands::_bin_crc_received 			= 0;
 uint32_t YodaG2Commands::_part_index_expected		= 0;
 uint32_t YodaG2Commands::_bin_size_written			= 0;
 
+Callback<void(bool)> YodaG2Commands::_need_attention;
+
 void YodaG2Commands::init(ExtMem *ext_mem, IntMem *int_mem){
 	_extmem = ext_mem;
 	_intmem = int_mem;
@@ -105,6 +107,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			ByzanceCore::state = STATE_ERASE;
 
+			_need_attention.call(true);
+
 			/*
 			 * ERASE EXTMEM
 			 */
@@ -119,6 +123,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				// mazani trva dost dlouho a mezi tim musi bezet i jine procesy a volat se watchdog
 				Byzance::_wd->service();
 			}
+
+			_need_attention.call(false);
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: erased = %d bytes\n", subsector_counter*_extmem->get_subsector_size());
 
@@ -860,6 +866,15 @@ uint8_t YodaG2Commands::parse_version(string * version, uint8_t * version_name, 
 	TOPIC_COMMANDS_DEBUG("version_minor: %d\n", (int) *version_minor);
 	TOPIC_COMMANDS_DEBUG("version_patch: %d\n", (int) *version_patch);
 	return 0;
+}
+
+void YodaG2Commands::attach_need_attention(void (*function)(bool)) {
+	TOPIC_COMMANDS_TRACE("commands: attaching need attention interrupt\n");
+	_need_attention.attach(function);
+}
+
+void YodaG2Commands::yield(){
+
 }
 
 #endif
