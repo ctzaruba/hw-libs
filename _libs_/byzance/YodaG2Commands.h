@@ -90,7 +90,8 @@ protected:
 
 	static uint32_t		_bin_crc_calculated;
 	static uint32_t		_bin_crc_received;
-
+	static uint32_t		_part_index_expected;
+	static uint32_t		_bin_size_written;
 private:
     
     YodaG2Commands() {};

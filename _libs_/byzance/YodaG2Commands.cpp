@@ -5,9 +5,10 @@
 ExtMem *YodaG2Commands::_extmem;
 IntMem *YodaG2Commands::_intmem;
 
-uint32_t YodaG2Commands::_bin_crc_calculated = 0;
-uint32_t YodaG2Commands::_bin_crc_received 	= 0;
-
+uint32_t YodaG2Commands::_bin_crc_calculated		= 0;
+uint32_t YodaG2Commands::_bin_crc_received 			= 0;
+uint32_t YodaG2Commands::_part_index_expected		= 0;
+uint32_t YodaG2Commands::_bin_size_written			= 0;
 
 void YodaG2Commands::init(ExtMem *ext_mem, IntMem *int_mem){
 	_extmem = ext_mem;
@@ -18,22 +19,12 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 	TOPIC_COMMANDS_TRACE("commands: callback\n");
 
-	/*
-	 * Následujících 5 skupin proměnných by mohly být spojené do jedné skupiny
-	 *
-	 * Tento přístup ale přináší možnost toho, že packety s firmwarem
-	 * můžou chodit různě namíchané pro různé zařízení a aplikace proti tomu bude odolná
-	 * a packety správně interpretuje
-	 */
-
-	static uint32_t binary_crc_calculated;
-	static uint32_t binary_size_written;
-
 	static struct_binary tmp_bin;
+	struct_clean(&tmp_bin, sizeof(tmp_bin));
 
 	string subtopic0;
 	string subtopic1;
-	char pom;
+	char rc = 0;
 
 	// rozparsuje nultý a první level subtopicu
 	get_subpart(subtopic_incomming.c_str(), subtopic0, 0, '/');
@@ -74,8 +65,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			tmp_bin.timestamp		= 0;
 			strcpy(tmp_bin.build_id, "UNKNOWN");
 			strcpy(tmp_bin.name, "UNKNOWN");
-			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
-			if(pom != 0){
+			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+			if(rc != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 				return ERROR_CODE_EXTMEM_WRITE_ERROR;
 			}
@@ -108,8 +99,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: build_id:	\t %s\n", tmp_bin.build_id);
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: name:		\t %s\n", tmp_bin.name);
 
-			binary_crc_calculated = 0;
-			binary_size_written = 0;	 // Jo srat na init promenycch se nevyplaci..
+			_part_index_expected	= 0;
+			_bin_crc_calculated 	= 0;
+			_bin_size_written	 	= 0;
 
 			ByzanceCore::state = STATE_ERASE;
 
@@ -144,10 +136,18 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			TOPIC_COMMANDS_DEBUG("commands: binary CRC expected = %u, calculated = %u\n", tmp_bin.crc, binary_crc_calculated);
 
-			// todo: tady se overi jedno s druhym CRC
+			/*
+			* CRC check before upload end
+			*/
+			if(_bin_crc_received==_bin_crc_calculated){
+				TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+			} else {
+				TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+				return ERROR_CODE_COMMAND_CRC_ERROR;
+			}
 
-			pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
-			if(pom != 0){
+			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+			if(rc != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 				return ERROR_CODE_EXTMEM_WRITE_ERROR;
 			}
@@ -169,49 +169,71 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				return ERROR_CODE_MISSING_LABEL;
 			}
 
-			uint32_t part_index = 0;
+			uint32_t part_index_received = 0;
 			uint32_t part_size = 0;
 			uint32_t part_crc_received = 0;
 			uint32_t part_crc_calculated = 0;
 
-			part_index	= (uint32_t)round(json_data_incomming.get("part").get<double>());
-			part_size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
+			part_index_received	= (uint32_t)round(json_data_incomming.get("part").get<double>());
+			part_size			= (uint32_t)round(json_data_incomming.get("size").get<double>());
 
 			TOPIC_COMMANDS_TRACE("commands: upload/data: part_index = %d, part_size = %d\n", part_index, part_size);
 
 			unsigned char decoded_buffer[1024];
 			size_t decoded_size;
 
-			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), part_size) == 0){
-				TOPIC_COMMANDS_DEBUG("commands: upload/data: base64 decode ok, decoded_size = %d ***\n", decoded_size);
-
-				// prepocita CRC konkretniho packetu
-				for(uint32_t i=0; i<decoded_size; i++){
-					part_crc_calculated+=decoded_buffer[i];
-					_bin_crc_calculated+=decoded_buffer[i];
-				}
-
-				part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
-				TOPIC_COMMANDS_DEBUG("commands: upload/data: part CRC received = 0x%08X, calculated = 0x%08X\n", part_crc_received, part_crc_calculated);
-
-				if(part_crc_received==part_crc_calculated){
-					TOPIC_COMMANDS_DEBUG("commands: upload/data: part CRC OK\n");
-				} else {
-					TOPIC_COMMANDS_ERROR("commands: upload/data: part CRC error\n");
-					return ERROR_CODE_COMMAND_CRC_ERROR;
-				}
-			} else {
+			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), part_size) != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/data: base64 decode error\n");
 				return ERROR_CODE_GENERAL_ERROR;
 			}
-			TOPIC_COMMANDS_INFO("commands: upload/data: receiving part %d of binary, decoded part size %d\n", part_index, decoded_size);
 
+			TOPIC_COMMANDS_DEBUG("commands: upload/data: base64 decode ok, decoded_size = %d ***\n", decoded_size);
+
+			// at first CRC check must be done
+			// othrewise part might be invalid and operations with part may be invalid too
+			for(uint32_t i=0; i<decoded_size; i++){
+				part_crc_calculated+=decoded_buffer[i];
+			}
+
+			part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
+			TOPIC_COMMANDS_DEBUG("commands: upload/data: part CRC received = 0x%08X, calculated = 0x%08X\n", part_crc_received, part_crc_calculated);
+
+			if(part_crc_received==part_crc_calculated){
+				TOPIC_COMMANDS_DEBUG("commands: upload/data: part CRC OK\n");
+			} else {
+				TOPIC_COMMANDS_ERROR("commands: upload/data: part CRC error\n");
+				return ERROR_CODE_COMMAND_CRC_ERROR;
+			}
+
+			// check if part is expected
+			if(part_index_received!=_part_index_expected){
+				// vyhodí chybu o tom, že čeká něco jiného
+				TOPIC_COMMANDS_ERROR("commands: upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
+				json_object_outcomming["part_required"] = picojson::value((double)_part_index_expected);
+				return ERROR_CODE_COMMAND_UNEXPECTED_PART;
+			}
+
+			// part is accepted now
+
+			// whole binary CRC update
+			// note: XOR is not associative (XOR cannot be undone)
+			// so this must be done after part index is verified
+			for(uint32_t i=0; i<decoded_size; i++){
+				_bin_crc_calculated+=decoded_buffer[i];
+			}
+
+			TOPIC_COMMANDS_INFO("commands: upload/data: receiving part %d of binary, decoded part size %d\n", part_index, decoded_size);
 
 			// zápis samotné binárky yoda firmware
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-			_extmem->write_data(EXTPART_BUFFER, binary_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
-			binary_size_written += decoded_size;
-			binary_crc_calculated += part_crc_calculated;
+			rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
+			if(rc){
+				TOPIC_COMMANDS_ERROR("commands: extmem write error=%d", rc);
+				return ERROR_CODE_EXTMEM_WRITE_ERROR;
+			}
+
+			_bin_size_written += decoded_size;
+			_part_index_expected++;
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/data: succesfully written %d bytes so far\n", binary_size_written);
 			return ERROR_CODE_OK;
@@ -350,16 +372,16 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
 					// load structure with flashflag
 					struct_config_yoda config;
-					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-					if(pom!=EXTMEM_OK){
+					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+					if(rc!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error\n");
 						return ERROR_CODE_EXTMEM_READ_ERROR;
 					}
 					// enable flashflag
 					config.flashflag = 1;
 					// save structure with flashflag
-					pom = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-					if(pom!=EXTMEM_OK){
+					rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+					if(rc!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
 						return ERROR_CODE_EXTMEM_WRITE_ERROR;
 					}
@@ -372,8 +394,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					TOPIC_COMMANDS_INFO("commands: update - Device FW\n");
 					// load binary info and pass to sender
 					struct_binary bin_buffer;
-					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
-					if(pom!=EXTMEM_OK){
+					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
+					if(rc!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
 						return ERROR_CODE_EXTMEM_READ_ERROR;
 					}
@@ -397,8 +419,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
 					rc = update_yoda_component(COMPONENT_BOOTLOADER, _extmem, _intmem);
 					if(rc){
-						TOPIC_COMMANDS_INFO("commands: update: error while update yoda bootloader\n");
-						return rc;
+						TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
+						return ERROR_CODE_EXTMEM_WRITE_ERROR;
 					}
 					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
 					return ERROR_CODE_OK;
@@ -410,9 +432,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 					// load buffer info
 					struct_binary bin_buffer;
-					pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
-					if(pom != EXTMEM_OK){
-						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
+					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
+					if(rc != EXTMEM_OK){
+						TOPIC_COMMANDS_ERROR("commands: update - extmem read error=%d", rc);
 						return ERROR_CODE_EXTMEM_READ_ERROR;
 					}
 
@@ -757,10 +779,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 				ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 			}
 
-
 			// Debugovaci vypis pro overeni toho, co je opravdu ve flashce zapsano
 			struct_binary tmp_bin_loc;
-			pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin_loc, sizeof(struct_binary));
+			rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin_loc, sizeof(struct_binary));
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: *** given_binary ***\n");
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: version:	\t %c%d.%d.%d\n", tmp_bin_loc.version_name, tmp_bin_loc.version_major, tmp_bin_loc.version_minor, tmp_bin_loc.version_patch);
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: size:		\t %d bytes\n", tmp_bin_loc.size);
@@ -768,8 +789,6 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: timestamp:\t %d\n", tmp_bin_loc.timestamp);
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: build_id:	\t %s\n", tmp_bin_loc.build_id);
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: name:		\t %s\n", tmp_bin_loc.name);
-
-
 
 			TOPIC_COMMANDS_INFO("commands: restarting\n");
 
