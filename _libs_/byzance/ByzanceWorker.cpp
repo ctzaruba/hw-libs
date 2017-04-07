@@ -1,30 +1,27 @@
 #include "ByzanceWorker.h"
 
-#if defined(TARGET_BYZANCE_YODAG2)
 
-ExtMem 					*ByzanceWorker::_ext_mem;
-IntMem 					*ByzanceWorker::_int_mem;
+IntMem 					*ByzanceWorker::_intmem;
+
+#if defined(TARGET_BYZANCE_YODAG2)
+ExtMem 					*ByzanceWorker::_extmem;
 EthernetInterface		*ByzanceWorker::_eth;
 ESP8266					*ByzanceWorker::_wifi;
-
-
-message_struct 			ByzanceWorker::msg_out;
-
-string 					ByzanceWorker::subtopic;
-string 					ByzanceWorker::outcomming_topic_name;
-picojson::value 		ByzanceWorker::json_data_incomming;
-picojson::object 		ByzanceWorker::json_object_outcomming;
+#elif defined (TARGET_BYZANCE_BUSKITG2) || defined (TARGET_BYZANCE_WRLSKITG2)
+Sender 					*ByzanceWorker::_sender;
+#endif
 
 bool 					ByzanceWorker::instanceFlag = false;
 ByzanceWorker 			* ByzanceWorker::single = NULL;
 
+#if defined(TARGET_BYZANCE_YODAG2)
 ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInterface* eth, ESP8266* wifi){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
 
-		ByzanceWorker::_ext_mem = extmem;
-		ByzanceWorker::_int_mem = intmem;
+		ByzanceWorker::_extmem = extmem;
+		ByzanceWorker::_intmem = intmem;
 		ByzanceWorker::_eth		= eth;
 		ByzanceWorker::_wifi 	= wifi;
 
@@ -38,19 +35,6 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInte
 }
 
 #elif defined (TARGET_BYZANCE_BUSKITG2) || defined (TARGET_BYZANCE_WRLSKITG2)
-
-IntMem 					*ByzanceWorker::_intmem;
-Sender 					*ByzanceWorker::_sender;
-message_struct 			ByzanceWorker::msg_out;
-
-string 					ByzanceWorker::subtopic;
-string 					ByzanceWorker::outcomming_topic_name;
-string 					ByzanceWorker::str;
-picojson::value 		ByzanceWorker::json_data_incomming;
-picojson::object 		ByzanceWorker::json_object_outcomming;
-
-bool 					ByzanceWorker::instanceFlag = false;
-ByzanceWorker 			* ByzanceWorker::single = NULL;
 
 ByzanceWorker * ByzanceWorker::init(IntMem* intmem, Sender *sender){
 	if(!instanceFlag){
@@ -83,7 +67,6 @@ ByzanceWorker * ByzanceWorker::init(IntMem* intmem, Sender *sender){
 char ByzanceWorker::process(message_struct* msg_in){
 
 	std::size_t pos;
-	uint32_t rc;
 
 	/************************************************************
 	 *
@@ -97,9 +80,6 @@ char ByzanceWorker::process(message_struct* msg_in){
 	constexpr uint32_t din_len = strlen("digital_in/");
 	pos=msg_in->topic.find("digital_in/");
 	if (pos!=std::string::npos){
-
-		/*string digital_pin_name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
-		WORKER_DEBUG("name=%s\n", digital_pin_name.c_str());*/
 
 		string digital_pin_name = msg_in->topic.substr(din_len, msg_in->topic.find("/", din_len) - din_len);
 		WORKER_DEBUG("name =%s\n", digital_pin_name.c_str());
@@ -127,21 +107,6 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 	WORKER_DEBUG("pos=%d (%d)\n", pos, std::string::npos);
 	if (pos!=std::string::npos){
-
-		/*WORKER_DEBUG("topic.length=%d\n", (uint32_t)pos, (uint32_t)msg_in->topic.length());
-		WORKER_DEBUG("rfind=%d\n", msg_in->topic.rfind("/"));
-		WORKER_DEBUG("find=%d\n", msg_in->topic.find("/"));
-		WORKER_DEBUG("strlen(\"analog_in/\")=%d\n", strlen("analog_in/"));*/
-
-		/*string name = msg_in->topic.substr(ain_len, msg_in->topic.length() - ain_len);
-		WORKER_DEBUG("name 1=%s\n", name.c_str());
-
-		name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
-		WORKER_DEBUG("name 2=%s\n", name.c_str());
-
-
-		name = msg_in->topic.substr(len, msg_in->topic.rfind("/") - ain_len);
-		WORKER_DEBUG("name 3=%s\n", name.c_str());*/
 
 		string name = msg_in->topic.substr(ain_len, msg_in->topic.find("/", ain_len) - ain_len);
 		WORKER_DEBUG("name =%s\n", name.c_str());
@@ -186,8 +151,11 @@ char ByzanceWorker::process(message_struct* msg_in){
 	 *
 	 ************************************************************/
 
-	//string subtopic;
-	//string outcomming_topic_name;
+	uint32_t rc;
+	static string outcomming_topic_name;
+	static string subtopic;
+	static picojson::value 	json_data_incomming;
+	static picojson::object json_object_outcomming;
 
 	// příchozí data jsou zatím neurčitého typu
 	// proto zvaliduju, jestli je to JSON objekt
@@ -214,11 +182,8 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 	rc = ByzanceJson::validate(msg_in, json_data_incomming);
 	if(rc){
-		WORKER_ERROR("worker: json invalid (error=0x%08X)\n", rc);
-		json_object_outcomming["status"] = picojson::value("error");
-		json_object_outcomming["error"] = picojson::value("invalid json");
-		json_object_outcomming["error_code"] = picojson::value((double)rc);
-		goto send_response;
+		send_response(rc, json_object_outcomming, outcomming_topic_name);
+		return 1;
 	};
 
 	WORKER_INFO("worker: json ok\n");
@@ -247,17 +212,13 @@ char ByzanceWorker::process(message_struct* msg_in){
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif
 
-		if(!rc){
-			WORKER_INFO("worker: command processing done\n");
-			json_object_outcomming["status"] = picojson::value("ok");
-		} else{
-			WORKER_ERROR("worker: command error=0x%08X\n", rc);
-			json_object_outcomming["status"] = picojson::value("error");
-			json_object_outcomming["error"] = picojson::value("something is wrong in command");
-			json_object_outcomming["error_code"] = picojson::value((double)rc);
+		if (rc==ERROR_CODE_WORKER_THREAD){
+			WORKER_ERROR("worker: long term operation, respond later\n");
+			return 1;
+		} else {
+			send_response(rc, json_object_outcomming, outcomming_topic_name);
+			return 0;
 		}
-
-		goto send_response;
 
 	}
 
@@ -278,17 +239,13 @@ char ByzanceWorker::process(message_struct* msg_in){
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif
 
-		if(!rc){
-			WORKER_INFO("worker: settings processing done\n");
-			json_object_outcomming["status"] = picojson::value("ok");
+		if (rc==ERROR_CODE_WORKER_THREAD){
+			WORKER_ERROR("worker: long term operation, respond later\n");
+			return 1;
 		} else {
-			WORKER_ERROR("worker: settings error=0x%08X\n", rc);
-			json_object_outcomming["status"] = picojson::value("error");
-			json_object_outcomming["error"] = picojson::value("something is wrong in settings");
-			json_object_outcomming["error_code"] = picojson::value((double)rc);
+			send_response(rc, json_object_outcomming, outcomming_topic_name);
+			return 0;
 		}
-
-		goto send_response;
 
 	}
 
@@ -309,58 +266,51 @@ char ByzanceWorker::process(message_struct* msg_in){
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif
 
-		if(!rc){
-			WORKER_INFO("worker: info processing done\n");
-			json_object_outcomming["status"] = picojson::value("ok");
+		if (rc==ERROR_CODE_WORKER_THREAD){
+			WORKER_ERROR("worker: long term operation, respond later\n");
+			return 1;
 		} else {
-			WORKER_ERROR("worker: info error=0x%08X\n", rc);
-			json_object_outcomming["status"] = picojson::value("error");
-			json_object_outcomming["error"] = picojson::value("something is wrong in info");
-			json_object_outcomming["error_code"] = picojson::value((double)rc);
+			send_response(rc, json_object_outcomming, outcomming_topic_name);
+			return 0;
 		}
 
-		goto send_response;
 	}
 
-	send_response:
+	return 1;
+}
+
+uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object& json, string &topic){
+
+	static message_struct msg_out;
+
+	/*
+	 * CREATE RESPONSE JSON
+	 */
+	if(!rc){
+		json["status"] = picojson::value("ok");
+	} else{
+		WORKER_ERROR("worker: command error=0x%d\n", rc);
+		json["status"] = picojson::value("error");
+		json["error"] = picojson::value("request went wrong");
+		json["error_code"] = picojson::value((double)rc);
+	}
 
 	#if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
 		ByzanceJson::show(json_object_outcomming);
 	#endif
 
-	//json_object_outcomming.
-	//Byzance::print_stack();
-	//json_object_outcomming.clear();
-	//WORKER_DEBUG("STR 1: capacity=%d, size=%d\n", str.capacity(), str.size());
-	//WORKER_DEBUG("JSON: capacity=%d, size=%d\n", picojson::value(json_object_outcomming).serialize().capacity(), picojson::value(json_object_outcomming).serialize().size());
+	/*
+	 * SERIALIZE RESPONSE
+	 */
+	msg_out.payload.assign(picojson::value(json).serialize(false));
 
-	// tu je problem:
-	//str.clear();
-	//WORKER_DEBUG("After clear..\n");
-	//str.reserve(250);
-	//WORKER_DEBUG("After reserve..\n");
-	//WORKER_DEBUG("After size.. %d\n", json_object_outcomming.size());
-
-
-	//picojson::value(json_object_outcomming).serialize(false);
-	//WORKER_DEBUG("After serialize..\n");
-
-
-	msg_out.payload.assign(picojson::value(json_object_outcomming).serialize(false));
-	//WORKER_DEBUG("STR 2: capacity=%d, size=%d\n", str.capacity(), str.size());
-
-
-	//WORKER_DEBUG("worker: response len = %d ", str.length());
-	//WORKER_DEBUG("(%s)\n", str.c_str());
-
-	/*****************************************************
-	 *
-	 *     ODESLÁNÍ ODPOVĚDI
-	 *
-	 *****************************************************/
+	/*
+	 * SEND RESPONSE
+	 */
 	if(!msg_out.payload.empty()){
-		msg_out.topic = outcomming_topic_name;
-		//msg_out.payload = str;
+		msg_out.topic = topic;
+
+		WORKER_ERROR("worker: topic_out=%s\n", msg_out.topic.c_str());
 
 		#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
@@ -371,6 +321,4 @@ char ByzanceWorker::process(message_struct* msg_in){
 	} else {
 		WORKER_ERROR("worker: response serialize error\n");
 	}
-
-	return 1;
 }

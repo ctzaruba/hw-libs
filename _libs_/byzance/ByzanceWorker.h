@@ -92,7 +92,6 @@ class ByzanceWorker{
 		#if defined(TARGET_BYZANCE_YODAG2)
 			static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem, EthernetInterface* eth, ESP8266* wifi);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-			//static void init(IntMem* intmem, Sender *sender);
 			static ByzanceWorker* init(IntMem* intmem, Sender *sender);
 		#else
 			#error "Unknown target in ByzanceWorker.cpp"
@@ -100,33 +99,23 @@ class ByzanceWorker{
 
 		char process(message_struct* msg_in);
 
+		uint32_t send_response(uint32_t rc, picojson::object& json, string &topic);
+
 		~ByzanceWorker(){
 	        instanceFlag = false;
 	    }
 
 	protected:
 
+		static IntMem *_intmem;
+
 		#if defined(TARGET_BYZANCE_YODAG2)
-			static ExtMem				*_ext_mem;
-			static IntMem				*_int_mem;
+			static ExtMem				*_extmem;
 			static EthernetInterface	*_eth;
 			static ESP8266				*_wifi;
 
-			static message_struct 	msg_out;
-			static string 			subtopic;
-			static string 			outcomming_topic_name;
-
-			static picojson::value 	json_data_incomming;
-			static picojson::object json_object_outcomming;
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
-			static IntMem 			*_intmem;
 			static Sender 			*_sender;
-			static message_struct 	msg_out;
-			static string 			subtopic;
-			static string 			outcomming_topic_name;
-			static string 			str;
-			static picojson::value 	json_data_incomming;
-			static picojson::object json_object_outcomming;
 		#else
 			#error "Unknown target in ByzanceWorker.cpp"
 		#endif
