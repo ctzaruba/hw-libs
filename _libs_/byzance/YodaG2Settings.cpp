@@ -4,11 +4,17 @@
 
 ExtMem *YodaG2Settings::_extmem;
 
-void YodaG2Settings::init(ExtMem *extmem){
+picojson::object *YodaG2Settings::_json_outcomming;
+
+Callback<void(int)>	YodaG2Settings::_req_done;
+
+void YodaG2Settings::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_extmem = extmem;
+
+	_json_outcomming = json_outcomming;
 }
 
-uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	TOPIC_SETTINGS_TRACE("settings: callback\n");
 
@@ -29,7 +35,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", config.alias);
 
 		// label "value" is copied to response
-		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
+		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
 		return ERROR_CODE_OK;
 
@@ -48,7 +54,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		TOPIC_SETTINGS_DEBUG("settings: time is %u\n",(unsigned int)timestamp);
 
 		// label "value" is copied to response
-		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
+		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
 		return ERROR_CODE_OK;
 
@@ -69,14 +75,14 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 			config.autobackup = 1;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'true'\n");
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-			json_object_outcomming["value"] = picojson::value(true);
+			(*_json_outcomming)["value"] = picojson::value(true);
 
 		// autobackup on
 		} else {
 			config.autobackup = 0;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'false'\n");
 			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-			json_object_outcomming["value"] = picojson::value(false);
+			(*_json_outcomming)["value"] = picojson::value(false);
 		}
 
 		return ERROR_CODE_OK;
@@ -109,7 +115,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 			TOPIC_SETTINGS_INFO("settings: normal_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
-			json_object_outcomming["value"] = picojson::value(buffer);
+			(*_json_outcomming)["value"] = picojson::value(buffer);
 
 			return ERROR_CODE_OK;
 
@@ -147,7 +153,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 			TOPIC_SETTINGS_INFO("settings: backup_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
-			json_object_outcomming["value"] = picojson::value(buffer);
+			(*_json_outcomming)["value"] = picojson::value(buffer);
 
 			return ERROR_CODE_OK;
 
@@ -170,7 +176,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		strcpy(tmp_credentials.ssid, json_data_incomming.get("value").get<string>().c_str());
 		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 
-		json_object_outcomming["value"] = picojson::value(tmp_credentials.ssid);
+		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.ssid);
 
 		return ERROR_CODE_OK;
 
@@ -186,7 +192,7 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 		strcpy(tmp_credentials.pass, json_data_incomming.get("value").get<string>().c_str());
 		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 
-		json_object_outcomming["value"] = picojson::value(tmp_credentials.pass);
+		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.pass);
 
 		return ERROR_CODE_OK;
 
@@ -206,6 +212,11 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, picojson:
 
 	return ERROR_CODE_GENERAL_ERROR;
 
+}
+
+void YodaG2Settings::attach_done(void (*function)(int)) {
+	TOPIC_SETTINGS_TRACE("commands: attaching done callback\n");
+	_req_done.attach(function);
 }
 
 #endif

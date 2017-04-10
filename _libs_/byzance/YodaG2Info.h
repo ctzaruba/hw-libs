@@ -71,14 +71,25 @@ class YodaG2Info {
 
 public:
 
-	static void		init(ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi);
-	static uint32_t	process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
+	static void		init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi);
+	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
+
+	// done callback
+	static void 	attach_done(void (*function)(int));
+	template<typename T>
+	static void 	attach_done(T *object, void (T::*member)(int)) {
+		_req_done.attach(object, member);
+	}
    
 protected:
 
 	static ExtMem				*_extmem;
 	static EthernetInterface	*_eth;
 	static ESP8266				*_wifi;
+
+	static picojson::object		*_json_outcomming;
+
+	static Callback<void(int)>	_req_done;
 
 private:
     

@@ -207,6 +207,8 @@ protected:
     static bool _link_connected;
     static bool _client_connected;
 
+    static bool _worker_attention;
+
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
     static Callback<void(bool)> _link_connection_change_callback;
 

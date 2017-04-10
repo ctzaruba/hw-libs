@@ -50,6 +50,8 @@ bool					Byzance::_link_connection_enabled;
 bool					Byzance::_link_connected;
 bool					Byzance::_client_connected;
 
+bool					Byzance::_worker_attention;
+
 // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
 Callback<void(bool)> 	Byzance::_link_connection_change_callback;
 
@@ -63,6 +65,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	_link_connection_enabled	= false;
 	_link_connected				= false;
 	_client_connected			= false;
+
+	_worker_attention			= false;
 
 	ByzanceCore::hook_attach();
 	ByzanceCore::ticker_init();
@@ -486,6 +490,11 @@ void Byzance::_thread_byzance_function() {
 				}
 			}
 
+			// long-term worker process
+			if(_worker_attention){
+				worker->yield();
+			}
+
 		} else {
 			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 		}
@@ -777,6 +786,7 @@ void Byzance::_client_connection_change(bool connected){
 
 void Byzance::_callback_worker_needs_attention(bool attention){
 	BYZANCE_TRACE("byzance: worker attention=%d\n", attention);
+	_worker_attention = attention;
 }
 
 uint32_t Byzance::get_stack_size(void) {

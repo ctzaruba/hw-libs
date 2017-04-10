@@ -75,20 +75,33 @@
 	#define TOPIC_COMMANDS_TRACE(...);		{}
 #endif
 
+typedef enum : unsigned char {
+	COMMANDS_TASK_NONE		= 0x00, // vše ok
+	COMMANDS_TASK_ERASE		= 0x011 // nepodarilo se mazani
+} CommandsTask_t;
+
 class YodaG2Commands {
 
 public:
 
-	static void		init(ExtMem* extmem, IntMem* intmem);
-	static uint32_t	process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
+	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
+	static uint32_t	process(picojson::value& json_data_incomming, string& subtopic_incomming);
 	static uint8_t parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
 
 	static void yield();
 
+	// need attention callback
 	static void attach_need_attention(void (*function)(bool));
 	template<typename T>
 	static void attach_need_attention(T *object, void (T::*member)(bool)) {
 		_need_attention.attach(object, member);
+	}
+
+	// done callback
+	static void attach_done(void (*function)(int));
+	template<typename T>
+	static void attach_done(T *object, void (T::*member)(int)) {
+		_req_done.attach(object, member);
 	}
    
 protected:
@@ -96,12 +109,21 @@ protected:
 	static ExtMem	*_extmem;
 	static IntMem 	*_intmem;
 
+	static picojson::object	*_json_outcomming;
+
 	static uint32_t		_bin_crc_calculated;
 	static uint32_t		_bin_crc_received;
 	static uint32_t		_part_index_expected;
 	static uint32_t		_bin_size_written;
 
+	static uint32_t			_erase_index;
+	static uint32_t			_erase_counter;
+
+	static CommandsTask_t	_task;
+
 	static Callback<void(bool)> _need_attention;
+
+	static Callback<void(int)> _req_done;
 
 private:
     

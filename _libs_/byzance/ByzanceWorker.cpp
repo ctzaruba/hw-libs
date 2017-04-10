@@ -3,6 +3,10 @@
 
 IntMem 					*ByzanceWorker::_intmem;
 
+// outcomming data
+string 					ByzanceWorker::_outcomming_topic;
+picojson::object		ByzanceWorker::_outcomming_json;
+
 #if defined(TARGET_BYZANCE_YODAG2)
 ExtMem 					*ByzanceWorker::_extmem;
 EthernetInterface		*ByzanceWorker::_eth;
@@ -27,11 +31,17 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInte
 		ByzanceWorker::_eth		= eth;
 		ByzanceWorker::_wifi 	= wifi;
 
-		YodaG2Commands::init(extmem, intmem);
-		YodaG2Commands::attach_need_attention(&_callback_need_attention);
+		string viktor;
 
-		YodaG2Settings::init(extmem);
-		YodaG2Info::init(extmem, eth, wifi);
+		YodaG2Commands::init(&_outcomming_json, extmem, intmem);
+		YodaG2Commands::attach_need_attention(&_callback_need_attention);
+		YodaG2Commands::attach_done(&_request_done);
+
+		YodaG2Settings::init(&_outcomming_json, extmem);
+		YodaG2Settings::attach_done(&_request_done);
+
+		YodaG2Info::init(&_outcomming_json, extmem, eth, wifi);
+		YodaG2Info::attach_done(&_request_done);
 
 	}
 	return single;
@@ -155,10 +165,9 @@ char ByzanceWorker::process(message_struct* msg_in){
 	 ************************************************************/
 
 	uint32_t rc;
-	static string outcomming_topic_name;
+
 	static string subtopic;
 	static picojson::value 	json_data_incomming;
-	static picojson::object json_object_outcomming;
 
 	// příchozí data jsou zatím neurčitého typu
 	// proto zvaliduju, jestli je to JSON objekt
@@ -170,29 +179,31 @@ char ByzanceWorker::process(message_struct* msg_in){
 	// do odchozího topicu se zkopíruje příchozí
 	// *_in/* se nahradí za *_out/*
 
-	json_object_outcomming.clear();
+	_outcomming_json.clear();
 	//picojson::value().clear();
 
-	outcomming_topic_name = msg_in->topic;
+	_outcomming_topic = msg_in->topic;
 
-	pos = outcomming_topic_name.find("_in/");
+	pos = _outcomming_topic.find("_in/");
 	if (pos != string::npos ) {
-		outcomming_topic_name.replace(pos, 4, "_out/" );   // 4 = length("_in/)
+		_outcomming_topic.replace(pos, 4, "_out/" );   // 4 = length("_in/)
 	}
 
 	// do odpovědi se vloží, že je to odpověď
-	json_object_outcomming["type"] = picojson::value("response");
+	_outcomming_json["type"] = picojson::value("response");
 
+	// checkne i msgid
 	rc = ByzanceJson::validate(msg_in, json_data_incomming);
 	if(rc){
-		send_response(rc, json_object_outcomming, outcomming_topic_name);
+		// nahlásí zrovna chybu
+		send_response(rc, _outcomming_json, _outcomming_topic);
 		return 1;
 	};
 
 	WORKER_INFO("worker: json ok\n");
 
     // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-    json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+    _outcomming_json["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
 
 #if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
 	ByzanceJson::show(json_data_incomming);
@@ -208,20 +219,12 @@ char ByzanceWorker::process(message_struct* msg_in){
 		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		rc = YodaG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
+		rc = YodaG2Commands::process(json_data_incomming, subtopic);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif
-
-		if (rc==ERROR_CODE_WORKER_THREAD){
-			WORKER_ERROR("worker: long term operation, respond later\n");
-			return 1;
-		} else {
-			send_response(rc, json_object_outcomming, outcomming_topic_name);
-			return 0;
-		}
 
 	}
 
@@ -235,20 +238,12 @@ char ByzanceWorker::process(message_struct* msg_in){
 		subtopic = msg_in->topic.substr(pos + strlen("settings_in/"));
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		rc = YodaG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
+		rc = YodaG2Settings::process(json_data_incomming, subtopic);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif
-
-		if (rc==ERROR_CODE_WORKER_THREAD){
-			WORKER_ERROR("worker: long term operation, respond later\n");
-			return 1;
-		} else {
-			send_response(rc, json_object_outcomming, outcomming_topic_name);
-			return 0;
-		}
 
 	}
 
@@ -262,20 +257,13 @@ char ByzanceWorker::process(message_struct* msg_in){
 		subtopic = msg_in->topic.substr(pos + strlen("info_in/"));
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		rc = YodaG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
+		YodaG2Info::process(json_data_incomming, subtopic);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif
 
-		if (rc==ERROR_CODE_WORKER_THREAD){
-			WORKER_ERROR("worker: long term operation, respond later\n");
-			return 1;
-		} else {
-			send_response(rc, json_object_outcomming, outcomming_topic_name);
-			return 0;
-		}
 
 	}
 
@@ -288,7 +276,7 @@ void ByzanceWorker::yield(void){
 	#endif
 }
 
-uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object& json, string &topic){
+uint32_t ByzanceWorker::send_response(int rc, picojson::object& json, string &topic){
 
 	static message_struct msg_out;
 
@@ -332,6 +320,10 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object& json, strin
 	}
 
 	return 0;
+}
+
+void ByzanceWorker::_request_done(int rc){
+	ByzanceWorker::send_response(rc, _outcomming_json, _outcomming_topic);
 }
 
 void ByzanceWorker::attach_need_attention(void (*function)(bool)) {

@@ -7,16 +7,20 @@ ExtMem 				*YodaG2Info::_extmem;
 EthernetInterface	*YodaG2Info::_eth;
 ESP8266				*YodaG2Info::_wifi;
 
+picojson::object	*YodaG2Info::_json_outcomming;
 
+Callback<void(int)>	YodaG2Info::_req_done;
 
-
-void YodaG2Info::init(ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
+void YodaG2Info::init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
 	_extmem = extmem;
 	_eth	= eth;
 	_wifi	= wifi;
+
+	_json_outcomming = json_outcomming;
+
 }
 
-uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	UNUSED(json_data_incomming);
 
@@ -32,14 +36,15 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		TOPIC_INFO_TRACE("info: homer is requesting target\n");
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-			json_object_outcomming["target"] = picojson::value("BYZANCE_YODAG2");
+			(*_json_outcomming)["target"] = picojson::value("BYZANCE_YODAG2");
 			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_YODAG2");
 
 		#else
 			#error "Unknown target in YodaG2Info.cpp";
 		#endif
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -50,10 +55,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting cpuload\n");
 
-		json_object_outcomming["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
+		(*_json_outcomming)["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
 		TOPIC_INFO_INFO("info: cpuload = %u\n", ByzanceCore::cpu_load);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -67,10 +73,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		struct_config_yoda config;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
-		json_object_outcomming["alias"] = picojson::value(config.alias);
+		(*_json_outcomming)["alias"] = picojson::value(config.alias);
 		TOPIC_INFO_INFO("info: alias = %s\n", config.alias);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -88,13 +95,15 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		// compulsory label "component"
 		if(!json_data_incomming.contains("component")){
 			TOPIC_INFO_ERROR("info: version: missing label 'component'\n");
-			return ERROR_CODE_MISSING_LABEL;
+
+			_req_done(ERROR_CODE_MISSING_LABEL);
+			return;
 		}
 
 		// copy from JSON label to string
 		component.assign(json_data_incomming.get("component").get<string>());
 		// copy component to response JSON
-		json_object_outcomming["component"] = picojson::value(component.c_str());
+		(*_json_outcomming)["component"] = picojson::value(component.c_str());
 
 		// load corresponding component info from extmem
 		if(strcmp(component.c_str(), "firmware")==0){
@@ -134,29 +143,32 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 		} else {
 			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");
-			return ERROR_CODE_UNKNOWN_LABEL;
+
+			_req_done(ERROR_CODE_UNKNOWN_LABEL);
+			return;
 		}
 
 		sprintf(buffer, "%c%u.%u.%u", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-		json_object_outcomming["version"] = picojson::value(buffer);
+		(*_json_outcomming)["version"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: version: version = %s\n", buffer);
 
-		json_object_outcomming["size"] = picojson::value((double)tmp_bin.size);
+		(*_json_outcomming)["size"] = picojson::value((double)tmp_bin.size);
 		TOPIC_INFO_INFO("info: version: size = %d\n", tmp_bin.size);
 
-		json_object_outcomming["crc"] = picojson::value((double)tmp_bin.crc);
+		(*_json_outcomming)["crc"] = picojson::value((double)tmp_bin.crc);
 		TOPIC_INFO_INFO("info: version: crc = 0x%08X\n", tmp_bin.crc);
 
-		json_object_outcomming["timestamp"] = picojson::value((double)tmp_bin.timestamp);
+		(*_json_outcomming)["timestamp"] = picojson::value((double)tmp_bin.timestamp);
 		TOPIC_INFO_INFO("info: version: timestamp = %d\n", tmp_bin.timestamp);
 
-		json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
+		(*_json_outcomming)["build_id"] = picojson::value(tmp_bin.build_id);
 		TOPIC_INFO_INFO("info: version: build_id = %s\n", tmp_bin.build_id);
 
-		json_object_outcomming["name"] = picojson::value(tmp_bin.name);
+		(*_json_outcomming)["name"] = picojson::value(tmp_bin.name);
 		TOPIC_INFO_INFO("info: version: name = %s\n", tmp_bin.name);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 
 	/*****************************************************
@@ -171,10 +183,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		// determine mac address
 		char mac_addr[32];
 		get_mac_address(mac_addr);
-		json_object_outcomming["mac"] = picojson::value(mac_addr);
+		(*_json_outcomming)["mac"] = picojson::value(mac_addr);
 		TOPIC_INFO_INFO("info: mac: %s\n", mac_addr);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -189,10 +202,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		const char *ip;
 		ip = _eth->get_ip_address();
 
-		json_object_outcomming["ip"] = picojson::value(ip);
+		(*_json_outcomming)["ip"] = picojson::value(ip);
 		TOPIC_INFO_INFO("info: ip: %s\n", ip);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -204,18 +218,19 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		TOPIC_INFO_TRACE("info: homer is requesting memsize\n");
 
 		// maximální velikost bootloaderu v bytech
-		json_object_outcomming["bootloader"] = picojson::value((double)MEMSIZE_BOOTLOADER);
+		(*_json_outcomming)["bootloader"] = picojson::value((double)MEMSIZE_BOOTLOADER);
 		TOPIC_INFO_INFO("info: memsize: bootloader = %d\n", MEMSIZE_BOOTLOADER);
 
 		// maximální velikost firmware v bytech
-		json_object_outcomming["firmware"] = picojson::value((double)MEMSIZE_FIRMWARE);
+		(*_json_outcomming)["firmware"] = picojson::value((double)MEMSIZE_FIRMWARE);
 		TOPIC_INFO_INFO("info: memsize: firmware = %d\n", MEMSIZE_FIRMWARE);
 
 		// maximální velikost bufferu pro binárky v bytech
-		json_object_outcomming["buffer"] = picojson::value((double)MEMSIZE_BUFFER);
+		(*_json_outcomming)["buffer"] = picojson::value((double)MEMSIZE_BUFFER);
 		TOPIC_INFO_INFO("info: memsize: buffer = %d\n", MEMSIZE_BUFFER);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -229,10 +244,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		time_t timestamp = 0;
 		time(&timestamp);
 
-		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
+		(*_json_outcomming)["datetime"] = picojson::value((double)timestamp);
 		TOPIC_INFO_INFO("info: datetime = %u\n", (unsigned int)timestamp);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -243,10 +259,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		TOPIC_INFO_TRACE("info: homer is requesting uptime\n");
 
-		json_object_outcomming["uptime"] = picojson::value((double)ByzanceCore::uptime);
+		(*_json_outcomming)["uptime"] = picojson::value((double)ByzanceCore::uptime);
 		TOPIC_INFO_INFO("info: uptime = %u\n", (unsigned int)ByzanceCore::uptime);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -260,15 +277,18 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		TOPIC_INFO_TRACE("info: device_counter: devlist lock\n");
 		if(DevList::lock() != DEVLIST_OK){
 			TOPIC_INFO_ERROR("info: device_counter - nepodarilo se locknout devlist, vracim error\n");
-			return ERROR_CODE_GENERAL_ERROR;
+
+			_req_done(ERROR_CODE_GENERAL_ERROR);
+			return;
 		}
 
-		json_object_outcomming["device_counter"] = picojson::value((double)(DevList::get_list_length()));
+		(*_json_outcomming)["device_counter"] = picojson::value((double)(DevList::get_list_length()));
 		TOPIC_INFO_INFO("info: device_counter = %u\n", (unsigned int)DevList::get_list_length());
 		TOPIC_INFO_TRACE("info: device_counter: devlist unlock\n");
 		DevList::unlock();
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -283,14 +303,15 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		if(config.autobackup){
-			json_object_outcomming["autobackup"] = picojson::value(true);
+			(*_json_outcomming)["autobackup"] = picojson::value(true);
 			TOPIC_INFO_INFO("info: autobackup = true\n");
 		} else {
-			json_object_outcomming["autobackup"] = picojson::value(false);
+			(*_json_outcomming)["autobackup"] = picojson::value(false);
 			TOPIC_INFO_DEBUG("info: autobackup = false\n");
 		}
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -303,23 +324,24 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		switch(ByzanceCore::state){
 		case STATE_ERASE:
-			json_object_outcomming["state"] = picojson::value("erase");
+			(*_json_outcomming)["state"] = picojson::value("erase");
 			TOPIC_INFO_INFO("info: state = %s\n", "erase");
 			break;
 		case STATE_RUNNING:
-			json_object_outcomming["state"] = picojson::value("running");
+			(*_json_outcomming)["state"] = picojson::value("running");
 			TOPIC_INFO_INFO("info: state = %s\n", "running");
 			break;
 		case STATE_UPLOAD:
-			json_object_outcomming["state"] = picojson::value("upload");
+			(*_json_outcomming)["state"] = picojson::value("upload");
 			TOPIC_INFO_INFO("info: state = %s\n", "upload");
 			break;
 		default:
-			json_object_outcomming["state"] = picojson::value("unknown");
+			(*_json_outcomming)["state"] = picojson::value("unknown");
 			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
 		}
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -342,10 +364,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		buffer+=":";
 		buffer+=port_char;
 
-		json_object_outcomming["connection"] = picojson::value(buffer);
+		(*_json_outcomming)["connection"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: normal_mqtt_connection %s\n", buffer.c_str());
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -362,16 +385,17 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		string buffer;
 		char port_char[10];
-		sprintf(port_char, "%d", tmp_mqtt.port);
+		sprintf(port_char, "%u", (unsigned int)tmp_mqtt.port);
 
 		buffer+=tmp_mqtt.hostname;
 		buffer+=":";
 		buffer+=port_char;
 
-		json_object_outcomming["connection"] = picojson::value(buffer);
+		(*_json_outcomming)["connection"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: backup_mqtt_connection = %s\n", buffer.c_str());
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -388,25 +412,26 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module, sizeof(struct_wifi_module));
 
 		sprintf(buffer, "%c%d.%d.%d", module.firmware_name, module.firmware_major, module.firmware_minor, module.firmware_patch);
-		json_object_outcomming["firmware"] = picojson::value(buffer);
+		(*_json_outcomming)["firmware"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: wifi: firmware = %s for homer\n", buffer);
 
-		json_object_outcomming["mac"] = picojson::value(module.mac);
+		(*_json_outcomming)["mac"] = picojson::value(module.mac);
 		TOPIC_INFO_INFO("info: wifi: MAC = %s for homer\n", buffer);
 
-		json_object_outcomming["espid"] = picojson::value((double)module.espid);
+		(*_json_outcomming)["espid"] = picojson::value((double)module.espid);
 		TOPIC_INFO_INFO("info: wifi: espid = %d for homer\n", module.espid);
 
-		json_object_outcomming["flashid"] = picojson::value((double)module.flashid);
+		(*_json_outcomming)["flashid"] = picojson::value((double)module.flashid);
 		TOPIC_INFO_INFO("info: wifi: flashid = %d for homer\n", module.flashid);
 
-		json_object_outcomming["flashsize"] = picojson::value((double)module.flashsize);
+		(*_json_outcomming)["flashsize"] = picojson::value((double)module.flashsize);
 		TOPIC_INFO_INFO("info: wifi: flashsize = %d for homer\n", module.flashsize);
 
-		json_object_outcomming["flashspeed"] = picojson::value((double)module.flashspeed);
+		(*_json_outcomming)["flashspeed"] = picojson::value((double)module.flashspeed);
 		TOPIC_INFO_INFO("info: wifi: flashspeed = %d for homer\n", module.flashspeed);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -419,10 +444,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-		json_object_outcomming["ssid"] = picojson::value(tmp_credentials.ssid);
+		(*_json_outcomming)["ssid"] = picojson::value(tmp_credentials.ssid);
 		TOPIC_INFO_INFO("info: wifi_ssid = %s\n", tmp_credentials.ssid);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -435,10 +461,11 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-		json_object_outcomming["password"] = picojson::value(tmp_credentials.pass);
+		(*_json_outcomming)["password"] = picojson::value(tmp_credentials.pass);
 		TOPIC_INFO_INFO("settings: wifi_password = %s\n", tmp_credentials.pass);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -448,12 +475,23 @@ uint32_t YodaG2Info::process(picojson::value& json_data_incomming, picojson::obj
 	} else {
 
 		TOPIC_INFO_ERROR("info: unknown subtopic\n");
-		return ERROR_CODE_UNKNOWN_TOPIC;
+
+		_req_done(ERROR_CODE_UNKNOWN_TOPIC);
+		return;
 	}
 
 	TOPIC_INFO_ERROR("info: general error\n");
-	return ERROR_CODE_GENERAL_ERROR;
+
+	_req_done(ERROR_CODE_GENERAL_ERROR);
+	return;
 
 }
+
+void YodaG2Info::attach_done(void (*function)(int)) {
+	TOPIC_INFO_TRACE("info: attaching done callback\n");
+	_req_done.attach(function);
+}
+
+
 
 #endif

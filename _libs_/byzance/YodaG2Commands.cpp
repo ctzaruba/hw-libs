@@ -10,14 +10,31 @@ uint32_t YodaG2Commands::_bin_crc_received 			= 0;
 uint32_t YodaG2Commands::_part_index_expected		= 0;
 uint32_t YodaG2Commands::_bin_size_written			= 0;
 
+uint32_t YodaG2Commands::_erase_index;
+uint32_t YodaG2Commands::_erase_counter;
+
+picojson::object *YodaG2Commands::_json_outcomming;
+
+Callback<void(int)>	YodaG2Commands::_req_done;
+
+CommandsTask_t YodaG2Commands::_task;
+
 Callback<void(bool)> YodaG2Commands::_need_attention;
 
-void YodaG2Commands::init(ExtMem *ext_mem, IntMem *int_mem){
+void YodaG2Commands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
+
 	_extmem = ext_mem;
 	_intmem = int_mem;
+
+	_json_outcomming = json_outcomming;
+
+	_erase_index	= 0;
+	_erase_counter	= 0;
+
+	_task			= COMMANDS_TASK_NONE;
 }
 
-uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	TOPIC_COMMANDS_TRACE("commands: callback\n");
 
@@ -47,11 +64,11 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			// compulsory labels "size", "crc" and "buildId"
 			if(!json_data_incomming.contains("size") || !json_data_incomming.contains("crc") || !json_data_incomming.contains("buildId")){
 				TOPIC_COMMANDS_ERROR("commands: start: missing label 'size' or 'crc' or 'buildId'\n");
+
+				//_req_done.call();
+
 				return ERROR_CODE_MISSING_LABEL;
 			}
-
-			uint32_t subsector_begin = 0;
-			uint32_t subsector_counter = 0;
 
 			TOPIC_COMMANDS_INFO("commands: upload/start\n");
 
@@ -110,27 +127,23 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			_need_attention.call(true);
 
 			/*
+			 * BACKUP FIRMWARE
+			 */
+
+			/*
 			 * ERASE EXTMEM
 			 */
-			subsector_begin		= _extmem->calculate_subsector_index(EXTPART_BUFFER);
-			subsector_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + tmp_bin.size) - _extmem->calculate_subsector_index(EXTPART_BUFFER) + 1;
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: erasing %d subsectors from subsector no. 0x%08X\n", subsector_counter, subsector_begin);
+			_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
+			// TODO: ne nutně +1
+			_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + tmp_bin.size) - _extmem->calculate_subsector_index(EXTPART_BUFFER) + 1;
 
-			uint32_t i = 0;
-			for(i=subsector_begin; i<subsector_counter; i++){
-				TOPIC_COMMANDS_DEBUG("commands: upload/start: erasing subsector %d from %d\n", i, subsector_counter);
-				_extmem->erase_subsectors(i, 1);
-				// mazani trva dost dlouho a mezi tim musi bezet i jine procesy a volat se watchdog
-				Byzance::_wd->service();
-			}
+			// init erase as long-term process in background
+			_task = COMMANDS_TASK_ERASE;
 
-			_need_attention.call(false);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: new background process - erase extmem\n");
 
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: erased = %d bytes\n", subsector_counter*_extmem->get_subsector_size());
-
-			ByzanceCore::state = STATE_UPLOAD;
-
-			return ERROR_CODE_OK;
+			// response will be sent later
+			return ERROR_CODE_WORKER_THREAD;
 
 
 		/*****************************************************
@@ -213,7 +226,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			if(part_index_received!=_part_index_expected){
 				// vyhodí chybu o tom, že čeká něco jiného
 				TOPIC_COMMANDS_ERROR("commands: upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
-				json_object_outcomming["part_required"] = picojson::value((double)_part_index_expected);
+				(*_json_outcomming)["part_required"] = picojson::value((double)_part_index_expected);
 				return ERROR_CODE_COMMAND_UNEXPECTED_PART;
 			}
 
@@ -325,7 +338,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// Prihodim 'update_state' do odpovedi
 			if(yoda_update){
-				json_object_outcomming["update_state"] = picojson::value((char*) "immediately");
+				(*_json_outcomming)["update_state"] = picojson::value((char*) "immediately");
 
 				/*
 				 * KONTROLA CRC
@@ -360,7 +373,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 
 			} else {
-				json_object_outcomming["update_state"] = picojson::value((char*) "longTerm");
+				(*_json_outcomming)["update_state"] = picojson::value((char*) "longTerm");
 			}
 
 			uint32_t rc = 0;
@@ -485,7 +498,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 
 			// Zjisti, jak na tom prenos binarky je.
 			progress = ByzanceCore::_sender->get_update_status(&short_id, &failed);
-			json_object_outcomming["progress"] = picojson::value((double) progress);
+			(*_json_outcomming)["progress"] = picojson::value((double) progress);
 
 			if(failed){
 				return ERROR_CODE_TX_BASE_LVL;
@@ -653,8 +666,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 				} else {
 
-					json_object_outcomming["full_id"] = picojson::value((char*)json_data_incomming.get("deviceId").get<string>().c_str());
-					json_object_outcomming["short_id"] = picojson::value((double)short_id);
+					(*_json_outcomming)["full_id"] = picojson::value((char*)json_data_incomming.get("deviceId").get<string>().c_str());
+					(*_json_outcomming)["short_id"] = picojson::value((double)short_id);
 
 					TOPIC_COMMANDS_TRACE("commands: device/get: print listu\n");
 					DevList::print();
@@ -669,20 +682,20 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 					}
 
 					TOPIC_COMMANDS_ERROR("saved = %d\n", (int)saved);
-					json_object_outcomming["saved"] = picojson::value(saved);
+					(*_json_outcomming)["saved"] = picojson::value(saved);
 
 
 					ItfEnum_TypeDef itf;
 					if(DevList::get_itf(&itf, short_id) != DEVLIST_OK){
 						TOPIC_COMMANDS_ERROR("commands: device/get: get_itf se pokazilo!!!!\n");
 					}
-					json_object_outcomming["interface"] = picojson::value((double) itf);
+					(*_json_outcomming)["interface"] = picojson::value((double) itf);
 
 					StateEnum_TypeDef state;
 					if(DevList::get_state(&state, short_id) != DEVLIST_OK){
 						TOPIC_COMMANDS_ERROR("commands: device/get: get_state se pokazilo!!!!\n");
 					}
-					json_object_outcomming["state"] = picojson::value((double) state);
+					(*_json_outcomming)["state"] = picojson::value((double) state);
 
 					// timeout cnt Tom nepotrebuje
 					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
@@ -714,20 +727,20 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 						return ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
 					}
 
-					json_object_outcomming["full_id"] = picojson::value(full_id);
-					json_object_outcomming["short_id"] = picojson::value((double)short_id);
+					(*_json_outcomming)["full_id"] = picojson::value(full_id);
+					(*_json_outcomming)["short_id"] = picojson::value((double)short_id);
 
 					bool saved;
 					DevList::is_saved(&saved, short_id);
-					json_object_outcomming["saved"] = picojson::value(saved);
+					(*_json_outcomming)["saved"] = picojson::value(saved);
 
 					ItfEnum_TypeDef itf;
 					DevList::get_itf(&itf, short_id);
-					json_object_outcomming["interface"] = picojson::value((double) itf);
+					(*_json_outcomming)["interface"] = picojson::value((double) itf);
 
 					StateEnum_TypeDef state;
 					DevList::get_state(&state, short_id);
-					json_object_outcomming["state"] = picojson::value((double) state);
+					(*_json_outcomming)["state"] = picojson::value((double) state);
 
 					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
 					DevList::unlock();
@@ -769,8 +782,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			message_struct msg_out;
 
 			// serializace odpovědi
-			json_object_outcomming["status"] = picojson::value("ok");
-			string str = picojson::value(json_object_outcomming).serialize();
+			(*_json_outcomming)["status"] = picojson::value("ok");
+			string str = picojson::value(*_json_outcomming).serialize();
 			TOPIC_COMMANDS_TRACE("commands: restart response len = %d\n", str.length());
 
 			if(!str.empty()){
@@ -871,7 +884,27 @@ void YodaG2Commands::attach_need_attention(void (*function)(bool)) {
 	_need_attention.attach(function);
 }
 
+void YodaG2Commands::attach_done(void (*function)(int)) {
+	TOPIC_COMMANDS_TRACE("commands: attaching need attention interrupt\n");
+	_req_done.attach(function);
+}
+
 void YodaG2Commands::yield(){
+
+	if(_task==COMMANDS_TASK_ERASE){
+
+		if(_erase_index<_erase_counter){
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: erasing subsector no. 0x%08X\n", _erase_index);
+			_extmem->erase_subsectors(_erase_index, 1);
+			_erase_index++;
+		} else {
+			//_req_done()
+			_need_attention.call(false);
+			TOPIC_COMMANDS_DEBUG("commands: upload/start: erased = %d bytes\n", subsector_counter*_extmem->get_subsector_size());
+			ByzanceCore::state = STATE_UPLOAD;
+		}
+
+	}
 
 }
 
