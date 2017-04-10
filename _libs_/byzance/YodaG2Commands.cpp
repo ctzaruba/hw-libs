@@ -196,7 +196,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			// at first CRC check must be done
 			// othrewise part might be invalid and operations with part may be invalid too
 			for(uint32_t i=0; i<decoded_size; i++){
-				part_crc_calculated+=decoded_buffer[i];
+				part_crc_calculated^=decoded_buffer[i];
 			}
 
 			part_crc_received = (uint32_t)round(json_data_incomming.get("crc").get<double>());
@@ -223,7 +223,7 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, picojson:
 			// note: XOR is not associative (XOR cannot be undone)
 			// so this must be done after part index is verified
 			for(uint32_t i=0; i<decoded_size; i++){
-				_bin_crc_calculated+=decoded_buffer[i];
+				_bin_crc_calculated^=decoded_buffer[i];
 			}
 
 			TOPIC_COMMANDS_INFO("commands: upload/data: receiving part %d of binary, decoded part size %d\n", part_index_received, decoded_size);
