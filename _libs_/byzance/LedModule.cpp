@@ -35,11 +35,14 @@ LedModuleCore	*LedModule::_led_core_red;
 LedModuleCore	*LedModule::_led_core_green;
 LedModuleCore	*LedModule::_led_core_sys;
 
+Ticker			*LedModule::_led_ticker;
+
 bool			LedModule::_instance_exist;
 
 
 
-void LedModule::init(void){
+void LedModule::init(uint32_t ms){
+
 	if (_instance_exist == true){
 		return;
 	}
@@ -51,8 +54,16 @@ void LedModule::init(void){
 	_led_core_green = new LedModuleCore(_led_green, 0);
 	_led_core_sys = new LedModuleCore(_led_sys, 0);
 
-	*_led_red = 1; *_led_green = 1; *_led_sys = 1;	 wait_ms(200);
-	*_led_red = 0; *_led_green = 0; *_led_sys = 0;
+	*_led_red = 1;
+	*_led_green = 1;
+	*_led_sys = 1;
+	Thread::wait(200);
+	*_led_red = 0;
+	*_led_green = 0;
+	*_led_sys = 0;
+
+	_led_ticker = new Ticker();
+	_led_ticker->attach(&run, (float)((float)ms/1000.0));
 }
 
 

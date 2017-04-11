@@ -31,7 +31,7 @@ class LedModuleCore;
 
 class LedModule{
 public:
-	static void init(void);
+	static void				init(uint32_t ms);
 	static void 			set(led_id_enum led, uint32_t state, bool delay = false);
 	static uint32_t 		get(led_id_enum led);
 
@@ -39,10 +39,10 @@ public:
 	static void 			set_speed(led_id_enum led, uint16_t speed);
 	static uint16_t 		get_speed(led_id_enum led);
 
+protected:
 
 	static void 			run(void);
 
-protected:
 	static DigitalOut		*_led_red;
 	static DigitalOut		*_led_green;
 	static DigitalOut 		*_led_sys;
@@ -51,6 +51,8 @@ protected:
 	static LedModuleCore	*_led_core_sys;
 
 	static bool				_instance_exist;
+
+	static Ticker			*_led_ticker;
 
 private:
 	LedModule(){};

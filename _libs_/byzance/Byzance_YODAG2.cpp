@@ -90,9 +90,9 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
-    LedModule::init();
+	// Led Module init
+    LedModule::init(50);
     LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
-
 
 	// New watchdog instance
 	Byzance::_wd = new Watchdog();
@@ -462,6 +462,7 @@ void Byzance::_thread_byzance_function() {
 
 			if((ByzanceCore::state == STATE_ERASE) || (ByzanceCore::state == STATE_UPLOAD)){
 				LedModule::set(LED_ID_SYS, LED_CODE_UPLOADING);
+				BYZANCE_INFO("byzance: LED UPLOADING\n");
 			} else {
 				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
 			}
@@ -526,9 +527,7 @@ void Byzance::_thread_byzance_function() {
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 
-
 		Byzance::_wd->service();	// Feed the dog.
-		LedModule::run();			// Obsluha LED modulu.
 
 		Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
 	}
