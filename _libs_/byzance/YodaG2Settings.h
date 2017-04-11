@@ -70,7 +70,7 @@ class YodaG2Settings {
 public:
 
 	static void		init(picojson::object* json_outcomming, ExtMem *extmem);
-	static uint32_t	process(picojson::value& json_data_incomming, string& subtopic_incomming);
+	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
 
 	// done callback
 	static void attach_done(void (*function)(int));

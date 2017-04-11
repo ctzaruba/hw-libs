@@ -219,7 +219,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		rc = YodaG2Commands::process(json_data_incomming, subtopic);
+		YodaG2Commands::process(json_data_incomming, subtopic);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
@@ -238,7 +238,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		subtopic = msg_in->topic.substr(pos + strlen("settings_in/"));
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		rc = YodaG2Settings::process(json_data_incomming, subtopic);
+		YodaG2Settings::process(json_data_incomming, subtopic);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else

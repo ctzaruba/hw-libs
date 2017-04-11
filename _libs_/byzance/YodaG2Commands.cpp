@@ -34,7 +34,7 @@ void YodaG2Commands::init(picojson::object* json_outcomming, ExtMem *ext_mem, In
 	_task			= COMMANDS_TASK_NONE;
 }
 
-uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void YodaG2Commands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	TOPIC_COMMANDS_TRACE("commands: callback\n");
 
@@ -65,9 +65,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			if(!json_data_incomming.contains("size") || !json_data_incomming.contains("crc") || !json_data_incomming.contains("buildId")){
 				TOPIC_COMMANDS_ERROR("commands: start: missing label 'size' or 'crc' or 'buildId'\n");
 
-				//_req_done.call();
-
-				return ERROR_CODE_MISSING_LABEL;
+				_req_done(ERROR_CODE_MISSING_LABEL);
+				return;
 			}
 
 			TOPIC_COMMANDS_INFO("commands: upload/start\n");
@@ -87,7 +86,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 			if(rc != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
-				return ERROR_CODE_EXTMEM_WRITE_ERROR;
+
+				_req_done(ERROR_CODE_EXTMEM_WRITE_ERROR);
+				return;
 			}
 
 			/*
@@ -143,7 +144,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			TOPIC_COMMANDS_DEBUG("commands: upload/start: new background process - erase extmem\n");
 
 			// response will be sent later
-			return ERROR_CODE_WORKER_THREAD;
+			// no req_done is called!!!
+			return;
 
 
 		/*****************************************************
@@ -160,18 +162,23 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 			} else {
 				TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
-				return ERROR_CODE_COMMAND_CRC_ERROR;
+
+				_req_done(ERROR_CODE_COMMAND_CRC_ERROR);
+				return;
 			}
 
 			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 			if(rc != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
-				return ERROR_CODE_EXTMEM_WRITE_ERROR;
+
+				_req_done(ERROR_CODE_EXTMEM_WRITE_ERROR);
+				return;
 			}
 
 			ByzanceCore::state = STATE_RUNNING;
 
-			return ERROR_CODE_OK;
+			_req_done(ERROR_CODE_OK);
+			return;
 
 		/*****************************************************
 		 *     UPLOAD -> DATA
@@ -183,7 +190,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			// compulsory labels "part", "size", "data", "crc"
 			if(!json_data_incomming.contains("part") || !json_data_incomming.contains("size") || !json_data_incomming.contains("data") || !json_data_incomming.contains("crc")){
 				TOPIC_COMMANDS_ERROR("commands: missing label part or size or data or crc\n");
-				return ERROR_CODE_MISSING_LABEL;
+
+				_req_done(ERROR_CODE_MISSING_LABEL);
+				return;
 			}
 
 			uint32_t part_index_received = 0;
@@ -201,7 +210,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 
 			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), part_size) != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/data: base64 decode error\n");
-				return ERROR_CODE_GENERAL_ERROR;
+
+				_req_done(ERROR_CODE_GENERAL_ERROR);
+				return;
 			}
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/data: base64 decode ok, decoded_size = %d ***\n", decoded_size);
@@ -219,7 +230,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				TOPIC_COMMANDS_DEBUG("commands: upload/data: part CRC OK\n");
 			} else {
 				TOPIC_COMMANDS_ERROR("commands: upload/data: part CRC error\n");
-				return ERROR_CODE_COMMAND_CRC_ERROR;
+
+				_req_done(ERROR_CODE_COMMAND_CRC_ERROR);
+				return;
 			}
 
 			// check if part is expected
@@ -227,7 +240,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				// vyhodí chybu o tom, že čeká něco jiného
 				TOPIC_COMMANDS_ERROR("commands: upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
 				(*_json_outcomming)["part_required"] = picojson::value((double)_part_index_expected);
-				return ERROR_CODE_COMMAND_UNEXPECTED_PART;
+
+				_req_done(ERROR_CODE_COMMAND_UNEXPECTED_PART);
+				return;
 			}
 
 			// part is accepted now
@@ -246,14 +261,18 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
 			if(rc){
 				TOPIC_COMMANDS_ERROR("commands: extmem write error=%d", rc);
-				return ERROR_CODE_EXTMEM_WRITE_ERROR;
+
+				_req_done(ERROR_CODE_EXTMEM_WRITE_ERROR);
+				return;
 			}
 
 			_bin_size_written += decoded_size;
 			_part_index_expected++;
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/data: succesfully written %d bytes so far\n", _bin_size_written);
-			return ERROR_CODE_OK;
+
+			_req_done(ERROR_CODE_OK);
+			return;
 		}
 
 	/*****************************************************
@@ -277,7 +296,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			// povinný label "component" a "deviceId"
 			if((!json_data_incomming.contains("component") || (!json_data_incomming.contains("deviceId")))){
 				TOPIC_COMMANDS_ERROR("commands: missing label 'component' or 'deviceId'\n");
-				return ERROR_CODE_MISSING_LABEL;
+
+				_req_done(ERROR_CODE_MISSING_LABEL);
+				return;
 			}
 
 			updating_full_id = (char*)json_data_incomming.get("deviceId").get<string>().c_str();
@@ -297,7 +318,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				TOPIC_COMMANDS_INFO("commands: update of component = backup, full_id = %s\n", updating_full_id);
 			} else {
 				TOPIC_COMMANDS_ERROR("commands: update of UNKNOWN COMPONENT");
-				return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
+
+				_req_done(ERROR_CODE_COMMAND_UNKNOWN_COMPONENT);
+				return;
 			}
 
 			// todo: check size
@@ -305,7 +328,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			// zamknu si devlist, protože v dalším kroku s ním budu pracovat
 			if(DevList::lock() != DEVLIST_OK){
 				TOPIC_COMMANDS_ERROR("commands: devlist se nepodarilo zamknout, vracim error\n");
-				return ERROR_CODE_GENERAL_ERROR;
+
+				_req_done(ERROR_CODE_GENERAL_ERROR);
+				return;
 			}
 
 			// Kontrola predpokladu updatovaneho device (if to neni yoda, than kontrola)
@@ -316,7 +341,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				if(DevList::get_short_id(&short_id, updating_full_id) != DEVLIST_OK){
 					TOPIC_COMMANDS_INFO("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
 					DevList::unlock();
-					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
+
+					_req_done(ERROR_CODE_COMMAND_UNKNOWN_FULLID);
+					return;
 				}
 				TOPIC_COMMANDS_INFO("commands: Yoda updatuje device - short id = 0x%04X - %s\n", short_id, updating_full_id);
 
@@ -325,12 +352,16 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				if(DevList::get_state(&state, short_id) != DEVLIST_OK){
 					TOPIC_COMMANDS_INFO("commands: chyba pri zjisteni device state - %d\n", state);
 					DevList::unlock();
-					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
+
+					_req_done(ERROR_CODE_COMMAND_INVALID_DEVICE_STATE);
+					return;
 				}
 				if(!((state == DEV_STATE_ENUMERATED) || (state == DEV_STATE_TIMEOUT))){
 					TOPIC_COMMANDS_INFO("commands: neplatny device state - %d\n", state);
 					DevList::unlock();
-					return ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
+
+					_req_done(ERROR_CODE_COMMAND_INVALID_DEVICE_STATE);
+					return;
 				}
 			}
 
@@ -362,7 +393,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 						TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 					} else {
 						TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
-						return ERROR_CODE_COMMAND_CRC_ERROR;
+
+						_req_done(ERROR_CODE_COMMAND_CRC_ERROR);
+						return;
 					}
 
 				} else {
@@ -392,7 +425,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 					if(rc!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error\n");
-						return ERROR_CODE_EXTMEM_READ_ERROR;
+
+						_req_done(ERROR_CODE_EXTMEM_READ_ERROR);
+						return;
 					}
 					// enable flashflag
 					config.flashflag = 1;
@@ -400,11 +435,15 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 					if(rc!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
-						return ERROR_CODE_EXTMEM_WRITE_ERROR;
+
+						_req_done(ERROR_CODE_EXTMEM_WRITE_ERROR);
+						return;
 					}
 
 					TOPIC_COMMANDS_INFO("commands: update - flashflag enabled\n");
-					return ERROR_CODE_OK;
+
+					_req_done(ERROR_CODE_OK);
+					return;
 
 				} else {
 
@@ -414,7 +453,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 					if(rc!=EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
-						return ERROR_CODE_EXTMEM_READ_ERROR;
+
+						_req_done(ERROR_CODE_EXTMEM_READ_ERROR);
+						return;
 					}
 
 					// todo: show binary structure informations
@@ -424,7 +465,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_FW);
 
 					TOPIC_COMMANDS_INFO("commands: update - binary passed to sender\n");
-					return ERROR_CODE_OK;
+
+					_req_done(ERROR_CODE_OK);
+					return;
 				}
 
 				break;
@@ -437,10 +480,14 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					rc = update_yoda_component(COMPONENT_BOOTLOADER, _extmem, _intmem);
 					if(rc){
 						TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
-						return ERROR_CODE_EXTMEM_WRITE_ERROR;
+
+						_req_done(ERROR_CODE_EXTMEM_WRITE_ERROR);
+						return;
 					}
 					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
-					return ERROR_CODE_OK;
+
+					_req_done(ERROR_CODE_OK);
+					return;
 
 				// update device bootloader
 				} else {
@@ -452,7 +499,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 					if(rc != EXTMEM_OK){
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error=%d", rc);
-						return ERROR_CODE_EXTMEM_READ_ERROR;
+
+						_req_done(ERROR_CODE_EXTMEM_READ_ERROR);
+						return;
 					}
 
 					/*
@@ -460,7 +509,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					 */
 					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_BOOT);
 					TOPIC_COMMANDS_INFO("commands: update: device bootloader - pased to sender\n");
-					return ERROR_CODE_OK;
+
+					_req_done(ERROR_CODE_OK);
+					return;
 				}
 				break;
 
@@ -472,16 +523,21 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					rc = update_yoda_component(COMPONENT_BACKUP, _extmem, _intmem);
 					if(rc){
 						TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");
-						return rc;
+
+						_req_done(ERROR_CODE_EXTMEM_WRITE_ERROR);
+						return;
 					}
 					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP updated succesfully\n");
 
-					return ERROR_CODE_OK;
+					_req_done(ERROR_CODE_OK);
+					return;
 
 				} else {
 					// device nema moznost nahrat zalozni binarku, vratim chybu
 					TOPIC_COMMANDS_ERROR("commands: device backup update not supported\n");
-					return ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
+
+					_req_done(ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED);
+					return;
 				}
 				break;
 
@@ -501,13 +557,19 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			(*_json_outcomming)["progress"] = picojson::value((double) progress);
 
 			if(failed){
-				return ERROR_CODE_TX_BASE_LVL;
+
+				_req_done(ERROR_CODE_TX_BASE_LVL);
+				return;
 			}else{
-				return ERROR_CODE_OK;
+
+				_req_done(ERROR_CODE_OK);
+				return;
 			}
 		} else {
 			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
-			return ERROR_CODE_UNKNOWN_TOPIC;
+
+			_req_done(ERROR_CODE_UNKNOWN_TOPIC);
+			return;
 		}
 
 
@@ -521,7 +583,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 		// ve všech třech následujících funkcích je povinný label "deviceId".
 		if(!(json_data_incomming.contains("deviceId") || json_data_incomming.contains("device_count"))){
 			TOPIC_COMMANDS_ERROR("commands: missing label deviceId or device_count\n");
-			return ERROR_CODE_MISSING_LABEL;
+
+			_req_done(ERROR_CODE_MISSING_LABEL);
+			return;
 		}
 
 		/*****************************************************
@@ -533,7 +597,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			TOPIC_COMMANDS_TRACE("commands: device/add: devlist lock\n");
 			if(DevList::lock() != DEVLIST_OK){
 				TOPIC_COMMANDS_ERROR("commands: device/add devlist se nepodarilo zamknout, vracim error\n");
-				return ERROR_CODE_GENERAL_ERROR;
+
+				_req_done(ERROR_CODE_GENERAL_ERROR);
+				return;
 			}
 
 			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
@@ -543,7 +609,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				TOPIC_COMMANDS_ERROR("commands: device/add: add failed\n");
 				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_COMMAND_ADD_FAILED;
+
+				_req_done(ERROR_CODE_COMMAND_ADD_FAILED);
+				return;
 			}
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
 			if((DevList::set_state(full_id, DEV_STATE_ADD) != DEVLIST_OK)){
@@ -551,7 +619,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				DevList::print();
 				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+
+				_req_done(ERROR_CODE_COMMAND_REMOVE_FAILED);
+				return;
 			}
 
 			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
@@ -559,13 +629,16 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				DevList::print();
 				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+
+				_req_done(ERROR_CODE_COMMAND_REMOVE_FAILED);
+				return;
 			}
 
 			TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 			DevList::unlock();
 
-			return ERROR_CODE_OK;
+			_req_done(ERROR_CODE_OK);
+			return;
 
 
 		/*****************************************************
@@ -577,7 +650,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			TOPIC_COMMANDS_TRACE("commands: device/remove: devlist lock\n");
 			if(DevList::lock() != DEVLIST_OK){
 				TOPIC_COMMANDS_ERROR("commands: device/remove: devlist se nepodarilo zamknout, vracim error\n");
-				return ERROR_CODE_GENERAL_ERROR;
+
+				_req_done(ERROR_CODE_GENERAL_ERROR);
+				return;
 			}
 
 			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
@@ -587,7 +662,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				DevList::print();
 				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+
+				_req_done(ERROR_CODE_COMMAND_REMOVE_FAILED);
+				return;
 			}
 
 			StateEnum_TypeDef state;
@@ -596,7 +673,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				DevList::print();
 				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+
+				_req_done(ERROR_CODE_COMMAND_REMOVE_FAILED);
+				return;
 			}
 
 			// Mrtva zarizeni se ani nebudu pokouset deenumerovat, rovnou je smazu z pameti.
@@ -608,12 +687,16 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					DevList::print();
 					TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 					DevList::unlock();
-					return ERROR_CODE_COMMAND_REMOVE_FAILED;
+
+					_req_done(ERROR_CODE_COMMAND_REMOVE_FAILED);
+					return;
 				}
 
 				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_OK;
+
+				_req_done(ERROR_CODE_OK);
+				return;
 			}
 
 
@@ -623,19 +706,25 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				DevList::print();
 				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+
+				_req_done(ERROR_CODE_COMMAND_REMOVE_FAILED);
+				return;
 			}
 			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
 				TOPIC_COMMANDS_ERROR("commands: device/remove: set activity cntr failed (DevList err)\n");
 				DevList::print();
 				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_COMMAND_REMOVE_FAILED;
+
+				_req_done(ERROR_CODE_COMMAND_REMOVE_FAILED);
+				return;
 			}
 
 			TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 			DevList::unlock();
-			return ERROR_CODE_OK;
+
+			_req_done(ERROR_CODE_OK);
+			return;
 
 		/*****************************************************
 		 *     DEVICE -> GET
@@ -647,7 +736,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 			TOPIC_COMMANDS_TRACE("commands: device/get: devlist lock\n");
 			if(DevList::lock() != DEVLIST_OK){
 				TOPIC_COMMANDS_ERROR("commands: device/get: devlist lock unsuccessful, return error\n");
-				return ERROR_CODE_GENERAL_ERROR;
+
+				_req_done(ERROR_CODE_GENERAL_ERROR);
+				return;
 			}
 
 			// argument má 24 bytů == očekávám pravděpodobně full id
@@ -663,7 +754,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					TOPIC_COMMANDS_ERROR("commands: device/get: unknown full id (DevList err)\n");
 					TOPIC_COMMANDS_TRACE("commands: device/get: devlist lock\n");
 					DevList::unlock();
-					return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
+
+					_req_done(ERROR_CODE_COMMAND_UNKNOWN_FULLID);
+					return;
 				} else {
 
 					(*_json_outcomming)["full_id"] = picojson::value((char*)json_data_incomming.get("deviceId").get<string>().c_str());
@@ -700,7 +793,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					// timeout cnt Tom nepotrebuje
 					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
 					DevList::unlock();
-					return ERROR_CODE_OK;
+
+					_req_done(ERROR_CODE_OK);
+					return;
 				}
 
 			// Argument je typu index v textove podobe
@@ -716,7 +811,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 					TOPIC_COMMANDS_ERROR("commands: device/get: unknown index %s (DevList err)\n",  atoi((char*)json_data_incomming.get("device_count").get<string>().c_str()));
 					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
 					DevList::unlock();
-					return ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
+
+					_req_done(ERROR_CODE_COMMAND_UNKNOWN_SHORTID);
+					return;
 
 				// device OK
 				} else {
@@ -724,7 +821,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 						TOPIC_COMMANDS_ERROR("commands: device/get: get short id err\n");
 						TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
 						DevList::unlock();
-						return ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
+
+						_req_done(ERROR_CODE_COMMAND_UNKNOWN_SHORTID);
+						return;
 					}
 
 					(*_json_outcomming)["full_id"] = picojson::value(full_id);
@@ -744,7 +843,9 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 
 					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
 					DevList::unlock();
-					return ERROR_CODE_OK;
+
+					_req_done(ERROR_CODE_OK);
+					return;
 				}
 
 			// Jiny argument -> chyba.
@@ -752,12 +853,15 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 				TOPIC_COMMANDS_ERROR("commands: device/get: only JSON labels deviceId or device_count supported\n");
 				TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
 				DevList::unlock();
-				return ERROR_CODE_COMMAND_UNKNOWN_FULLID;
+
+				_req_done(ERROR_CODE_COMMAND_UNKNOWN_FULLID);
+				return;
 			}
 		} else {
 			TOPIC_COMMANDS_ERROR("commands: device/get: unknown subtopic\n");
 
-			return ERROR_CODE_UNKNOWN_TOPIC;
+			_req_done(ERROR_CODE_UNKNOWN_TOPIC);
+			return;
 		}
 
 	/*****************************************************
@@ -814,7 +918,8 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 
 			HAL_NVIC_SystemReset();
 
-			return ERROR_CODE_OK;
+			_req_done(ERROR_CODE_OK);
+			return;
 
 		/*****************************************************
 		 *     SYSTEM -> PING
@@ -823,12 +928,15 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 
 			TOPIC_COMMANDS_INFO("commands: system/ping\n");
 
-			return ERROR_CODE_OK;
+			_req_done(ERROR_CODE_OK);
+			return;
 
 		} else {
 
 			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
-			return ERROR_CODE_UNKNOWN_TOPIC;
+
+			_req_done(ERROR_CODE_UNKNOWN_TOPIC);
+			return;
 		}
 
 	/*****************************************************
@@ -839,11 +947,15 @@ uint32_t YodaG2Commands::process(picojson::value& json_data_incomming, string& s
 	} else {
 
 		TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
-		return ERROR_CODE_UNKNOWN_TOPIC;
+
+		_req_done(ERROR_CODE_UNKNOWN_TOPIC);
+		return;
 	}
 
 	TOPIC_COMMANDS_ERROR("commands: general error\n");
-	return ERROR_CODE_GENERAL_ERROR;
+
+	_req_done(ERROR_CODE_GENERAL_ERROR);
+	return;
 
 }
 

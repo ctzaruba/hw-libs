@@ -14,7 +14,7 @@ void YodaG2Settings::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
 }
 
-uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void YodaG2Settings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	TOPIC_SETTINGS_TRACE("settings: callback\n");
 
@@ -37,7 +37,8 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& s
 		// label "value" is copied to response
 		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -56,7 +57,8 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& s
 		// label "value" is copied to response
 		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -85,7 +87,8 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& s
 			(*_json_outcomming)["value"] = picojson::value(false);
 		}
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -117,11 +120,13 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& s
 
 			(*_json_outcomming)["value"] = picojson::value(buffer);
 
-			return ERROR_CODE_OK;
+			_req_done(ERROR_CODE_OK);
+			return;
 
 		} else {
 
-			return ERROR_CODE_GENERAL_ERROR;
+			_req_done(ERROR_CODE_GENERAL_ERROR);
+			return;
 		}
 
 
@@ -155,11 +160,13 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& s
 
 			(*_json_outcomming)["value"] = picojson::value(buffer);
 
-			return ERROR_CODE_OK;
+			_req_done(ERROR_CODE_OK);
+			return;
 
 		} else {
 
-			return ERROR_CODE_GENERAL_ERROR;
+			_req_done(ERROR_CODE_GENERAL_ERROR);
+			return;
 		}
 
 	/*****************************************************
@@ -178,7 +185,8 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& s
 
 		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.ssid);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -194,7 +202,8 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& s
 
 		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.pass);
 
-		return ERROR_CODE_OK;
+		_req_done(ERROR_CODE_OK);
+		return;
 
 	/*****************************************************
 	 *
@@ -205,12 +214,14 @@ uint32_t YodaG2Settings::process(picojson::value& json_data_incomming, string& s
 
 		TOPIC_SETTINGS_ERROR("settings: unknown subtopic\n");
 
-		return ERROR_CODE_UNKNOWN_TOPIC;
+		_req_done(ERROR_CODE_UNKNOWN_TOPIC);
+		return;
 	}
 
 	TOPIC_SETTINGS_ERROR("settings: general error\n");
 
-	return ERROR_CODE_GENERAL_ERROR;
+	_req_done(ERROR_CODE_GENERAL_ERROR);
+	return;
 
 }
 

@@ -85,7 +85,7 @@ class YodaG2Commands {
 public:
 
 	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
-	static uint32_t	process(picojson::value& json_data_incomming, string& subtopic_incomming);
+	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
 	static uint8_t parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
 
 	static void yield();
