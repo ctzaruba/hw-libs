@@ -138,6 +138,14 @@ public:
      */
 	static void yield();
 
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bin
+     */
+	static void show_bin(struct_binary* bin, const char* prefix);
+
 	// need attention callback
 	/** TODO add brief
      *
@@ -202,6 +210,8 @@ protected:
 
 	static string	*_slow_topic;
 	static string	*_slow_msgid;
+	
+	static struct_binary _working_bin;
 
 private:
     

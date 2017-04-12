@@ -111,6 +111,9 @@
 #define ERROR_CODE_COMMAND_INVALID_DEVICE_STATE			(uint32_t) 30008
 #endif
 
+#ifndef ERROR_CODE_COMMAND_BIN_DUPLICITY
+#define ERROR_CODE_COMMAND_BIN_DUPLICITY				(uint32_t) 30009
+#endif
 
 /*********************************************
  *        ERROR CODES TOPIC SETTINGS

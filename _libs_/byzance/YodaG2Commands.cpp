@@ -24,6 +24,8 @@ CommandsTask_t YodaG2Commands::_task;
 
 Callback<void(bool)> YodaG2Commands::_need_attention;
 
+struct_binary YodaG2Commands::_working_bin;
+
 void YodaG2Commands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
 
 	_extmem = ext_mem;
@@ -45,9 +47,6 @@ void YodaG2Commands::init_slow(string* topic, string* msgid){
 void YodaG2Commands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	TOPIC_COMMANDS_TRACE("commands: callback\n");
-
-	static struct_binary tmp_bin;
-	struct_clean(&tmp_bin, sizeof(tmp_bin));
 
 	string subtopic0;
 	string subtopic1;
@@ -93,82 +92,114 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 
 			TOPIC_COMMANDS_INFO("commands: upload/start\n");
 
-			/*
-			 * erase current buffer struct in extmem
-			 */
-			tmp_bin.version_name	= 'V';
-			tmp_bin.version_major	= 0;
-			tmp_bin.version_minor	= 0;
-			tmp_bin.version_patch	= 0;
-			tmp_bin.size			= 0;
-			tmp_bin.crc				= 0;
-			tmp_bin.timestamp		= 0;
-			strcpy(tmp_bin.build_id, "UNKNOWN");
-			strcpy(tmp_bin.name, "UNKNOWN");
-			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
-			if(rc != 0){
-				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
+			defaults_struct_bin(&_working_bin);
 
-				result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
+			/*
+			 * update temporary struct in RAM with given parameters
+			 */
+			_working_bin.size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
+			_working_bin.crc	= (uint32_t)round(json_data_incomming.get("crc").get<double>());
+			_bin_crc_received	= _working_bin.crc;
+			strncpy(_working_bin.build_id, json_data_incomming.get("buildId").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+
+
+			// Volitelne hodnoty zkusim vycist a ulozit.
+			if(json_data_incomming.contains("version")){
+				parse_version(&json_data_incomming.get("version").get<string>(), &(_working_bin.version_name), &(_working_bin.version_major), &(_working_bin.version_minor), &(_working_bin.version_patch));
+			}
+			if(json_data_incomming.contains("timestamp")){
+				_working_bin.timestamp = (uint32_t)round(json_data_incomming.get("timestamp").get<double>());
+			}
+			if(json_data_incomming.contains("name")){
+				strncpy(_working_bin.name, json_data_incomming.get("name").get<string>().c_str(), BINARY_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+			}
+
+			show_bin(&_working_bin, "upload/start: received_bin: ");
+
+			/*
+			 * BINARY UPDATE REQUEST IS VALID FROM NOW
+			 */
+
+			/*
+			 *  load saved struct to compare
+			 */
+			struct_binary tmp_bin;
+			struct_clean(&tmp_bin, sizeof(tmp_bin));
+
+			// load struct saved in BUFFER
+			rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+			if(rc){
+				TOPIC_COMMANDS_ERROR("commands: upload/start: extmem read error.\n");
+
+				result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
+				_req_done(&result);
+				return;
+			}
+
+			// compare with requested struct
+			// return how many bytes are different
+			rc = struct_compare(&tmp_bin, &_working_bin, sizeof(struct_binary));
+			if(rc){
+				// current buffer is different than requested
+				TOPIC_COMMANDS_INFO("commands: upload/start: requested buffer and saved binaries are different (diff=%d)\n", rc);
+
+				// saved bin
+				show_bin(&tmp_bin, "upload/start: saved_bin: ");
+
+				// dont need tmp_bin anymore, can use it as dummy buffer
+
+				// erase struct item in extmem
+				// will be updated only if binary was sucesfully transferred
+				defaults_struct_bin(&tmp_bin);
+				rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+				if(rc != 0){
+					TOPIC_COMMANDS_ERROR("commands: upload/start: extmem write error.\n");
+
+					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
+					_req_done(&result);
+					return;
+				}
+
+			} else {
+
+				TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
+
+				// requested and current binary are the same, return ERROR DUPLICITY
+				result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
 				_req_done(&result);
 				return;
 			}
 
 			/*
-			 * update temporary struct in RAM with given parameters
+			 * PREPARE ERASE EXTMEM PROCESS
 			 */
-			tmp_bin.size		= (uint32_t)round(json_data_incomming.get("size").get<double>());
-			tmp_bin.crc			= (uint32_t)round(json_data_incomming.get("crc").get<double>());
-			_bin_crc_received	= tmp_bin.crc;
-			strncpy(tmp_bin.build_id, json_data_incomming.get("buildId").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
-
-
-			// Volitelne hodnoty zkusim vycist a ulozit.
-			if(json_data_incomming.contains("version")){
-				parse_version(&json_data_incomming.get("version").get<string>(), &(tmp_bin.version_name), &(tmp_bin.version_major), &(tmp_bin.version_minor), &(tmp_bin.version_patch));
-			}
-			if(json_data_incomming.contains("timestamp")){
-				tmp_bin.timestamp = (uint32_t)round(json_data_incomming.get("timestamp").get<double>());
-			}
-			if(json_data_incomming.contains("name")){
-				strncpy(tmp_bin.name, json_data_incomming.get("name").get<string>().c_str(), BINARY_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
-			}
-
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: *** given_binary ***\n");
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: version:	\t %c%d.%d.%d\n", tmp_bin.version_name, tmp_bin.version_major, tmp_bin.version_minor, tmp_bin.version_patch);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: size:		\t %d bytes\n", tmp_bin.size);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: crc:		\t 0x%08X\n", tmp_bin.crc);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: timestamp:\t %d\n", tmp_bin.timestamp);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: build_id:	\t %s\n", tmp_bin.build_id);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: name:		\t %s\n", tmp_bin.name);
-
 			_part_index_expected	= 0;
 			_bin_crc_calculated 	= 0;
 			_bin_size_written	 	= 0;
 
-			ByzanceCore::state = STATE_ERASE;
-
-			_need_attention.call(true);
-
-			/*
-			 * BACKUP FIRMWARE
-			 */
-
-			/*
-			 * ERASE EXTMEM
-			 */
 			_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
-			// TODO: ne nutně +1
-			_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + tmp_bin.size) - _extmem->calculate_subsector_index(EXTPART_BUFFER) + 1;
 
-			// init erase as long-term process in background
-			_task = COMMANDS_TASK_ERASE;
+			_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + _working_bin.size);
+			_erase_counter -= _extmem->calculate_subsector_index(EXTPART_BUFFER);
 
-			TOPIC_COMMANDS_INFO("commands: upload/start: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
+			// TODO: ne nutně ++
+			_erase_counter++;
 
 			// store msgid and topic for later use in response
 			_slow_msgid->assign(json_data_incomming.get("messageId").get<string>());
 			_slow_topic->assign(subtopic_incomming);
+
+			/*
+			 * set flags
+			 */
+			ByzanceCore::state = STATE_ERASE;
+
+			// init erase as long-term process in background
+			_task = COMMANDS_TASK_ERASE;
+
+			_need_attention.call(true);
+
+			TOPIC_COMMANDS_INFO("commands: upload/start: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
 			/*
 			 * response will be sent later
@@ -197,7 +228,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				return;
 			}
 
-			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+			show_bin(&_working_bin, "upload/end: saving_bin: ");
+
+			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_working_bin, sizeof(struct_binary));
 			if(rc != 0){
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 
@@ -976,17 +1009,6 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 			}
 
-			// Debugovaci vypis pro overeni toho, co je opravdu ve flashce zapsano
-			struct_binary tmp_bin_loc;
-			rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin_loc, sizeof(struct_binary));
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: *** given_binary ***\n");
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: version:	\t %c%d.%d.%d\n", tmp_bin_loc.version_name, tmp_bin_loc.version_major, tmp_bin_loc.version_minor, tmp_bin_loc.version_patch);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: size:		\t %d bytes\n", tmp_bin_loc.size);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: crc:		\t 0x%08X\n", tmp_bin_loc.crc);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: timestamp:\t %d\n", tmp_bin_loc.timestamp);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: build_id:	\t %s\n", tmp_bin_loc.build_id);
-			TOPIC_COMMANDS_DEBUG("commands: upload/start: name:		\t %s\n", tmp_bin_loc.name);
-
 			TOPIC_COMMANDS_INFO("commands: restarting\n");
 
 			// wait to send response to homer
@@ -1119,6 +1141,18 @@ void YodaG2Commands::yield(){
 
 	}
 
+}
+
+void YodaG2Commands::show_bin(struct_binary* bin, const char* prefix){
+	TOPIC_COMMANDS_DEBUG("commands: %s *** bin overview begin ***\n",	prefix);
+	TOPIC_COMMANDS_DEBUG("commands: %s version:	\t %c%d.%d.%d\n",		prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	TOPIC_COMMANDS_DEBUG("commands: %s size:		\t %d bytes\n", 	prefix, bin->size);
+	TOPIC_COMMANDS_DEBUG("commands: %s crc:		\t 0x%08X\n", 			prefix, bin->crc);
+	TOPIC_COMMANDS_DEBUG("commands: %s timestamp:\t %d\n",				prefix, bin->timestamp);
+	TOPIC_COMMANDS_DEBUG("commands: %s build_id:	\t %s\n",			prefix, bin->build_id);
+	TOPIC_COMMANDS_DEBUG("commands: %s name:		\t %s\n",			prefix, bin->name);
+	TOPIC_COMMANDS_DEBUG("commands: %s valid:		\t %d\n",			prefix, bin->valid);
+	TOPIC_COMMANDS_DEBUG("commands: %s *** bin overview end ***\n");
 }
 
 #endif
