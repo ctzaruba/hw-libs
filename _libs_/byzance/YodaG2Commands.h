@@ -94,7 +94,6 @@ public:
      * @param _intmem TODO doplnit
      * @param json_outcomming TODO doplnit
      *
-     * @return TODO doplnit
      */
 	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
 
@@ -106,9 +105,6 @@ public:
      * @param json_object_outcomming TODO doplnit
      * @param subtopic_incomming TODO doplnit
      *
-     * @return 0 - je to OK
-     * @return 1 - neni to ok
-     * @return -1 - patrick sbira bavlnu
      */
 	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
 
@@ -130,9 +126,6 @@ public:
      *
      * TODO add long description
      *
-     * @param yield TODO doplnit
-     *
-     * @return TODO doplnit
      */
 	static void yield();
 
@@ -143,7 +136,6 @@ public:
      *
      * @param bool
      *
-     * @return TODO doplnit
      */
 	static void attach_need_attention(void (*function)(bool));
 	template<typename T>
@@ -154,7 +146,6 @@ public:
      *
      * @param bool
      *
-     * @return TODO doplnit
      */
 	static void attach_need_attention(T *object, void (T::*member)(bool)) {
 		_need_attention.attach(object, member);
@@ -167,7 +158,6 @@ public:
      *
      * @param int
      *
-     * @return TODO doplnit
      */
 	static void attach_done(void (*function)(int));
 	template<typename T>
@@ -178,7 +168,6 @@ public:
      *
      * @param int
      *
-     * @return TODO doplnit
      */
 	static void attach_done(T *object, void (T::*member)(int)) {
 		_req_done.attach(object, member);
