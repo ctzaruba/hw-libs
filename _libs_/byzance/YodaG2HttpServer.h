@@ -85,19 +85,100 @@ class YodaG2HttpServer {
 
 public:
 
+    /** init
+     *
+     * TODO add long description
+     *
+     * @param extmem TODO doplnit
+     */
 	static void init(ExtMem* extmem);
+
+	 /** init_eth
+      *
+      * TODO add long description
+      *
+      * @param eth TODO doplnit
+      */
 	static void init_eth(EthernetInterface* eth);
+
+	 /** init_wifi
+      *
+      * TODO add long description
+      *
+      * @param wifi TODO doplnit
+      */
 	static void init_wifi(ESP8266* wifi);
+
+	 /** set_netsource
+      *
+      * TODO add long description
+      *
+      * @param source TODO doplnit
+      */
 	static void set_netsource(Netsource_t source);
 
+
+    /** run
+     *
+     * TODO add long description
+     *
+     */
 	static void run();
+
+	 /** stop
+      *
+      * TODO add long description
+      *
+      */
 	static void stop();
 
+
+    /** get_stack_size
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static uint32_t get_stack_size(void);
+
+	/** get_free_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static uint32_t get_free_stack(void);
+
+	/** get_used_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static uint32_t get_used_stack(void);
+
+	/** get_max_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static uint32_t get_max_stack(void);
+
+	/** get_state
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static Thread::State get_state(void);
+
+	/** get_priority
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static osPriority get_priority(void);
    
 protected:
