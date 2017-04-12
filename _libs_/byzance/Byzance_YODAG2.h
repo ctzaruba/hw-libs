@@ -114,26 +114,75 @@ class Byzance {
 
 	public:
 
-	/*
-	 * Tady se inicializuje Byzance knihovna
-	 */
+	/** Initializing Byzance library
+     *
+     * Popisek inicializace Byzance knihovny. Much wow
+     *
+     * @return TODO doplnit
+     */
 	static Byzance_Err_TypeDef init();
 
-	/*
-	* Tady se začne připojovat k Homerovi
-	*/
+	/** Connecting to Homer
+	 *
+	 * TODO add long description
+	 *
+	 * @return TODO doplnit
+	 */
 	static Byzance_Err_TypeDef connect();
 
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static const char* get_ip_address();
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static const char* get_mac_address();
 
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
 	static Byzance_Err_TypeDef disconnect();
    
 	/*
 	 * Outputs functions
 	 */
-    static void digital_output_set_value(const char *name, bool value);   
+
+	 /** digital_output_set_value
+	  *
+	  * TODO add long description
+	  *
+	  * @param name TODO doplnit
+	  * @param value TODO doplnit
+	  */
+    static void digital_output_set_value(const char *name, bool value);
+
+    /** analog_output_set_value
+     *
+     * TODO add long description
+     *
+     * @param name TODO doplnit
+     * @param value TODO doplnit
+     */
     static void analog_output_set_value(const char *name, float value);
+
+    /** message_output_set_value
+     *
+     * TODO add long description
+     *
+     * @param name TODO doplnit
+     * @param serializer TODO doplnit
+     */
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
 
     //static void device_incomming_message(char* fullID, uint8_t* msg);
@@ -157,11 +206,53 @@ class Byzance {
     static Watchdog				*_wd;
     static ByzanceSpi			*_spi;
 
+
+    /** get_stack_size
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
     static uint32_t get_stack_size(void);
+
+    /** get_free_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
     static uint32_t get_free_stack(void);
+
+    /** get_used_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
     static uint32_t get_used_stack(void);
+
+    /** get_max_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
     static uint32_t get_max_stack(void);
+
+    /** get_state
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
     static Thread::State get_state(void);
+
+    /** get_priority
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
     static osPriority get_priority(void);
 
     // zmena pripojeni linkove vrstvy
