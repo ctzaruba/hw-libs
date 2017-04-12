@@ -63,16 +63,55 @@
 class Countdown {
 
   public:
-      
+
+      /** TODO add brief
+       *
+       * TODO add long description
+       *
+       * @return Countdown
+       */
       Countdown(void);
+
+      /** TODO add brief
+       *
+       * TODO add long description
+       *
+       * @param ms TODO doplnit
+       *
+       * @return bool TODO doplnit
+       */
       Countdown(int ms);    
       
+      /** Expireed
+       *
+       * TODO add long description
+       *
+       * @return bool TODO doplnit
+       */
       bool  expired();
-      
+
+      /** Expireed
+       *
+       * TODO add long description
+       *
+       * @param ms TODO doplnit
+       */
       void  countdown_ms(unsigned long ms);
-      
+
+      /** Expireed
+       *
+       * TODO add long description
+       *
+       * @param seconds TODO doplnit
+       */
       void  countdown(int seconds);
-      
+
+      /** left_ms
+       *
+       * TODO add long description
+       *
+       * @return bool TODO doplnit
+       */
       int   left_ms();
       
   private:
