@@ -9,11 +9,6 @@ ESP8266				*YodaG2Info::_wifi;
 
 picojson::object	*YodaG2Info::_json_outcomming;
 
-/*
-string				*YodaG2Info::_slow_topic;
-string				*YodaG2Info::_slow_msgid;
-*/
-
 Callback<void(worker_result*)>	YodaG2Info::_req_done;
 
 void YodaG2Info::init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
@@ -24,13 +19,6 @@ void YodaG2Info::init(picojson::object* json_outcomming, ExtMem *extmem, Etherne
 	_json_outcomming = json_outcomming;
 
 }
-
-/*
-void YodaG2Info::init_slow(string* topic, string* msgid){
-	_slow_topic = topic;
-	_slow_msgid = msgid;
-}
-*/
 
 void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 

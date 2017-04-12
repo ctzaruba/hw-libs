@@ -85,27 +85,100 @@ class YodaG2Commands {
 
 public:
 
+    /** Init
+     *
+     * TODO add long description
+     *
+     * @param json_outcomming TODO doplnit
+     * @param extmem TODO doplnit
+     * @param intmem TODO doplnit
+     *
+     */
 	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
-	static void		init_slow(string* topic, string* msgid);
-	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
-	static uint8_t	parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
 
+    /** Init
+     *
+     * TODO add long description
+     *
+     * @param topic TODO doplnit
+     * @param msgid TODO doplnit
+     *
+     */
+	static void init_slow(string* topic, string* msgid);
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param json_data_incomming TODO doplnit
+     * @param json_object_outcomming TODO doplnit
+     * @param subtopic_incomming TODO doplnit
+     *
+     */
+	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param version TODO doplnit
+     * @param version_name TODO doplnit
+     * @param version_major TODO doplnit
+     * @param version_minor TODO doplnit
+     * @param version_patch TODO doplnit
+     *
+     * @return TODO doplnit
+     */
+	static uint8_t parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     */
 	static void yield();
 
 	// need attention callback
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
 	static void attach_need_attention(void (*function)(bool));
 	template<typename T>
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
 	static void attach_need_attention(T *object, void (T::*member)(bool)) {
 		_need_attention.attach(object, member);
 	}
 
-	// done callback
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param worker_result
+     *
+     */
 	static void attach_done(void (*function)(worker_result*));
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param worker_result
+     *
+     */
 	template<typename T>
-	static void attach_done(T *object, void (T::*member)(worker_result*)) {
-		_req_done.attach(object, member);
-	}
-   
+	static void attach_done(T *object, void (T::*member)(worker_result*));
+
 protected:
 
 	static ExtMem	*_extmem;
