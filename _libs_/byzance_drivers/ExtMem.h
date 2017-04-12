@@ -109,31 +109,138 @@ class ExtMem{
 	public:
 
 		// constructor
+		/** Initialization of external memor
+         *
+         * @param  settings
+         * @return 0 - ok
+         * @return	1 - error
+         */
 		static ExtMem_t init(struct external_spiflash *settings, ByzanceSpi * byz_spi);
 
 		// write and read functions
+		/** This writes data to external memory
+         *
+         * @param  address
+         * @param  offset
+         * @param  *data
+         * @param  size
+         * @return ==0 - ok
+         * @return !=0 - error
+         */
 		static ExtMem_t write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase = true);
+
+		/** This reads data from external memory
+         *
+         * @param  address
+         * @param  offset
+         * @param  *data
+         * @param  size
+         * @return 0 - ok
+         * @return 1 - error
+         */
 		static ExtMem_t read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
 
+
 		// erase functions
+		/** This erases the whole memory
+         *
+         * @param  none
+         * @return 0 - ok
+         * @return 1 - error
+         */
 		static ExtMem_t erase(void);
+
+		/** This erases subsectors from given address to given address
+         *
+         * @param  start_address
+         * @param  end_address
+         * @return 0 - ok
+         * @return 1 - error
+         */
 		static ExtMem_t erase_subsectors(uint32_t start_index, uint32_t counter);
+
+		/** This erases sectors from given address to given address
+         *
+         * @param  start_address
+         * @param  end_address
+         * @return 0 - ok
+         * @return 1 - error
+         */
 		static ExtMem_t erase_sectors(uint32_t start_index, uint32_t counter);
 
 		// todo: následující funkce pak budou protected
+		/** This function calculates index of the flash subsector belonging to given address
+         *
+         * @param  address
+         * @return index or NULL if not initialized
+         */
 		static uint32_t calculate_subsector_index(uint32_t address);
+
+		/**
+         * @brief  This function calculates index of the flash sector belonging to given address
+         * @param  address
+         * @return index or NULL if not initialized
+         */
 		static uint32_t calculate_sector_index(uint32_t address);
+
+		/** This function calculates index of the flash page belonging to given address
+         *
+         * @param  address
+         * @return index or NULL if not initialized
+         */
 		static uint32_t calculate_page_index(uint32_t address);
 
 		//
+		/** This function calculates begin of the flash subsector belonging to given address
+         *
+         * @param  address
+         * @return subsector begin or NULL if not initialized
+         */
 		static inline uint32_t calculate_subsector_begin(uint32_t address);
+
+		/** This function calculates begin of the flash sector belonging to given address
+          *
+          * @param  address
+          * @return sector begin or NULL if not initialized
+          */
 		static inline uint32_t calculate_sector_begin(uint32_t address);
+
+		/** This function calculates begin of the flash page belonging to given address
+         *
+         * @param  address
+         * @return page begin or NULL if not initialized
+         */
 		static inline uint32_t calculate_page_begin(uint32_t address);
 
+
+        /** This function determines subsector size of flash memory
+         *
+         * @param  none
+         * @return subsector size in bytes or NULL if not initialized
+         */
 		static uint32_t get_subsector_size(void);
+
+		/** This function determines sector size of flash memory
+         *
+         * @param  none
+         * @return sector size in bytes or NULL if not initialized
+         */
 		static uint32_t get_sector_size(void);
+
+		/** This function determines page size of flash memory
+         *
+         * @param  none
+         * @return page size in bytes or NULL if not initialized
+         */
 		static uint32_t get_page_size(void);
 
+
+		/** This checks external memory
+          *
+          * @param  none
+          * @return 0 - ok
+          * @return	1 - error
+          */
 		static bool check_ok(void);
 
 	protected:
