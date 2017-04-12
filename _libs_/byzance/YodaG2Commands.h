@@ -84,22 +84,102 @@ class YodaG2Commands {
 
 public:
 
+    /** Init
+     *
+     * TODO add long description
+     *
+     * @param extmem TODO doplnit
+     * @param intmem TODO doplnit
+     * @param _extmem TODO doplnit
+     * @param _intmem TODO doplnit
+     * @param json_outcomming TODO doplnit
+     *
+     * @return TODO doplnit
+     */
 	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param json_data_incomming TODO doplnit
+     * @param json_object_outcomming TODO doplnit
+     * @param subtopic_incomming TODO doplnit
+     *
+     * @return 0 - je to OK
+     * @return 1 - neni to ok
+     * @return -1 - patrick sbira bavlnu
+     */
 	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param version TODO doplnit
+     * @param version_name TODO doplnit
+     * @param version_major TODO doplnit
+     * @param version_minor TODO doplnit
+     * @param version_patch TODO doplnit
+     *
+     * @return TODO doplnit
+     */
 	static uint8_t parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
 
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param yield TODO doplnit
+     *
+     * @return TODO doplnit
+     */
 	static void yield();
 
 	// need attention callback
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     * @return TODO doplnit
+     */
 	static void attach_need_attention(void (*function)(bool));
 	template<typename T>
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     * @return TODO doplnit
+     */
 	static void attach_need_attention(T *object, void (T::*member)(bool)) {
 		_need_attention.attach(object, member);
 	}
 
 	// done callback
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param int
+     *
+     * @return TODO doplnit
+     */
 	static void attach_done(void (*function)(int));
 	template<typename T>
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param int
+     *
+     * @return TODO doplnit
+     */
 	static void attach_done(T *object, void (T::*member)(int)) {
 		_req_done.attach(object, member);
 	}
