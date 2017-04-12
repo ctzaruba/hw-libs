@@ -118,7 +118,6 @@ public:
    * @param 	dr		dr pin
    * @param 	am		am pin
    * @param 	cd		cd pin
-   * @return	Return code NRF905_status_t
    */
   NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am = NC, PinName cd = NC);
 

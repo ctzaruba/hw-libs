@@ -93,14 +93,62 @@ class MqttBuffer{
 
 		// zamknutí nebo odemknutí mqttbufferu,
 		// aby bylo možné s ním pracovat bezpečně ve vláknu
+
+
+		/** Lock buffer
+         *
+         * @param	none
+         * @return	==0 for success
+         * @return	!=0 for error
+         */
 		MqttBuffer_Err_TypeDef	lock(uint32_t ms = 10);
+
+		/** Lock buffer
+         *
+         * @param	none
+         * @return ==0 for success
+         * @return !=0 for error
+         */
 		MqttBuffer_Err_TypeDef	unlock();
 
+
+        /** Get message
+         *
+         * @param	none
+         * @return ==0 for success
+         * @return !=0 for error
+         */
 		MqttBuffer_Err_TypeDef	add_message(message_struct* ms);
+
+		/** Get message
+         *
+         * @param	none
+         * @return ==0 for success
+         * @return !=0 for error
+         */
 		MqttBuffer_Err_TypeDef	pick_up_message(message_struct *ms);
+
+		/** Get message
+         *
+         * @param	none
+         * @return ==0 for success
+         * @return !=0 for error
+         */
 		MqttBuffer_Err_TypeDef  get_only_message(message_struct *ms);
 
+
+        /**	Delete all messages in the list
+         *
+         * @param	none
+         * @return	none
+         */
 		MqttBuffer_Err_TypeDef	clear();
+
+		/** Get size of the list
+         *
+         * @param	none
+         * @return	Number of allocated messages
+         */
 		MqttBuffer_Err_TypeDef	size(uint32_t *size);
 
 	protected:
