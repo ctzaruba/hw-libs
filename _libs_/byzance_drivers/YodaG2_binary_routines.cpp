@@ -2,6 +2,9 @@
 
 #include "YodaG2_binary_routines.h"
 
+// coby bin from buffer to
+// - bootloader
+// - backup (from main firmware, when static backup is performed)
 uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *intmem){
 
 	uint32_t rc;
@@ -24,7 +27,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	BINARY_TRACE("binary: time:\t%u\n", bin_buffer.timestamp);
 	BINARY_TRACE("binary: b_id:\t%s\n", bin_buffer.build_id);
 	BINARY_TRACE("binary: name:\t%s\n", bin_buffer.name);
-  BINARY_TRACE("binary: valid:\t%u\n", bin_buffer.valid);
+	BINARY_TRACE("binary: valid:\t%u\n", bin_buffer.valid);
 
 	// todo: asi malloc a navratova hodnota z neho
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
@@ -201,12 +204,6 @@ uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut 
 
 	for(i=0; i<cnt; i++){
 
-		/*
-		// copy page from intmem to fwbuffer
-		for(j=0; j<SPIFLASH_SUBSECTOR_SIZE; j++){
-			fwbuffer[j] = *(uint8_t *)(INTPART_FIRMWARE + i*SPIFLASH_SUBSECTOR_SIZE + j);
-		}
-		*/
 		// todo: na to mame peknou intmem funkci, zmenit
 		intmem->read_data(INTPART_FIRMWARE, (uint32_t)(i*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 		if(rc){
@@ -408,7 +405,7 @@ void show_binary_info(struct_binary *bin, const char* prefix, Serial &serial){
 	serial.printf("%stime:\t%u\n", prefix, bin->timestamp);
 	serial.printf("%sb_id:\t%s\n", prefix, bin->build_id);
 	serial.printf("%sname:\t%s\n", prefix, bin->name);
-  serial.printf("%svalid:\t%d\n", prefix, bin->valid);
+	serial.printf("%svalid:\t%d\n", prefix, bin->valid);
 }
 
 #endif
