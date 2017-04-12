@@ -121,9 +121,11 @@ class ByzanceWorker{
 
 	protected:
 
-		static uint32_t send_response(int rc, picojson::object& json, string &topic);
+		static uint32_t	send_response(uint32_t rc, picojson::object* json, string* topic);
 
-		static void _request_done(int rc);
+		static bool		_create_outcomming_topic(string& in, string& out);
+
+		static void		_request_done(worker_result* result);
 
 		static Callback<void(bool)> _need_attention;
 
@@ -134,6 +136,9 @@ class ByzanceWorker{
 		// outcomming data
 		static string 			_outcomming_topic;
 		static picojson::object _outcomming_json;
+
+		static string 			_slow_topic;
+		static string 			_slow_msgid;
 
 		#if defined(TARGET_BYZANCE_YODAG2)
 			static ExtMem				*_extmem;

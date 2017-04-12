@@ -14,6 +14,7 @@
 #include <stdlib.h> /* strtol */
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
+#include "struct_worker_result.h"
 
 #ifndef TOPIC_SETTINGS_DEBUGGING_LEVEL
 #define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -70,12 +71,13 @@ class YodaG2Settings {
 public:
 
 	static void		init(picojson::object* json_outcomming, ExtMem *extmem);
+
 	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
 
 	// done callback
-	static void attach_done(void (*function)(int));
+	static void attach_done(void (*function)(worker_result*));
 	template<typename T>
-	static void attach_done(T *object, void (T::*member)(int)) {
+	static void attach_done(T *object, void (T::*member)(worker_result*)) {
 		_req_done.attach(object, member);
 	}
    
@@ -85,7 +87,8 @@ protected:
 
 	static picojson::object	*_json_outcomming;
 
-	static Callback<void(int)> _req_done;
+
+	static Callback<void(worker_result*)> _req_done;
 
 private:
     

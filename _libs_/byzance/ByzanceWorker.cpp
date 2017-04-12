@@ -1,11 +1,13 @@
 #include "ByzanceWorker.h"
 
-
 IntMem 					*ByzanceWorker::_intmem;
 
 // outcomming data
 string 					ByzanceWorker::_outcomming_topic;
 picojson::object		ByzanceWorker::_outcomming_json;
+
+string 					ByzanceWorker::_slow_topic;
+string 					ByzanceWorker::_slow_msgid;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 ExtMem 					*ByzanceWorker::_extmem;
@@ -31,9 +33,8 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInte
 		ByzanceWorker::_eth		= eth;
 		ByzanceWorker::_wifi 	= wifi;
 
-		string viktor;
-
 		YodaG2Commands::init(&_outcomming_json, extmem, intmem);
+		YodaG2Commands::init_slow(&_slow_topic, &_slow_msgid);
 		YodaG2Commands::attach_need_attention(&_callback_need_attention);
 		YodaG2Commands::attach_done(&_request_done);
 
@@ -169,41 +170,33 @@ char ByzanceWorker::process(message_struct* msg_in){
 	static string subtopic;
 	static picojson::value 	json_data_incomming;
 
-	// příchozí data jsou zatím neurčitého typu
-	// proto zvaliduju, jestli je to JSON objekt
-	//
-
-	// odchozí data budou typu JSON objekt
-	//picojson::object json_object_outcomming;
-
 	// do odchozího topicu se zkopíruje příchozí
 	// *_in/* se nahradí za *_out/*
 
 	_outcomming_json.clear();
-	//picojson::value().clear();
 
-	_outcomming_topic = msg_in->topic;
-
-	pos = _outcomming_topic.find("_in/");
-	if (pos != string::npos ) {
-		_outcomming_topic.replace(pos, 4, "_out/" );   // 4 = length("_in/)
-	}
-
-	// do odpovědi se vloží, že je to odpověď
-	_outcomming_json["type"] = picojson::value("response");
-
-	// checkne i msgid
+	/*
+	 * VALIDATION OF JSON AND MSGID
+	 * IF INVALID, SEND ERROR TO HOMER
+	 */
 	rc = ByzanceJson::validate(msg_in, json_data_incomming);
 	if(rc){
+
+		// nahradím _in/ za _out/
+		_create_outcomming_topic(msg_in->topic, _outcomming_topic);
+
+		// do odpovědi se vloží, že je to odpověď
+		_outcomming_json["type"] = picojson::value("response");
+
+	    // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+	    _outcomming_json["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+
 		// nahlásí zrovna chybu
-		send_response(rc, _outcomming_json, _outcomming_topic);
+		send_response(rc, &_outcomming_json, &_outcomming_topic);
 		return 1;
 	};
 
 	WORKER_INFO("worker: json ok\n");
-
-    // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-    _outcomming_json["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
 
 #if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
 	ByzanceJson::show(json_data_incomming);
@@ -276,7 +269,7 @@ void ByzanceWorker::yield(void){
 	#endif
 }
 
-uint32_t ByzanceWorker::send_response(int rc, picojson::object& json, string &topic){
+uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, string* topic){
 
 	static message_struct msg_out;
 
@@ -284,12 +277,14 @@ uint32_t ByzanceWorker::send_response(int rc, picojson::object& json, string &to
 	 * CREATE RESPONSE JSON
 	 */
 	if(!rc){
-		json["status"] = picojson::value("ok");
+		(*json)["status"] = picojson::value("ok");
 	} else{
 		WORKER_ERROR("worker: command error=0x%d\n", rc);
-		json["status"] = picojson::value("error");
-		json["error"] = picojson::value("request went wrong");
-		json["error_code"] = picojson::value((double)rc);
+		(*json)["status"] = picojson::value("error");
+
+		// todo: vložit název chybového kódu
+		(*json)["error"] = picojson::value("request went wrong");
+		(*json)["error_code"] = picojson::value((double)rc);
 	}
 
 	#if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
@@ -299,13 +294,13 @@ uint32_t ByzanceWorker::send_response(int rc, picojson::object& json, string &to
 	/*
 	 * SERIALIZE RESPONSE
 	 */
-	msg_out.payload.assign(picojson::value(json).serialize(false));
+	msg_out.payload.assign(picojson::value(*json).serialize(false));
 
 	/*
 	 * SEND RESPONSE
 	 */
 	if(!msg_out.payload.empty()){
-		msg_out.topic = topic;
+		msg_out.topic = *topic;
 
 		WORKER_ERROR("worker: topic_out=%s\n", msg_out.topic.c_str());
 
@@ -322,8 +317,32 @@ uint32_t ByzanceWorker::send_response(int rc, picojson::object& json, string &to
 	return 0;
 }
 
-void ByzanceWorker::_request_done(int rc){
-	ByzanceWorker::send_response(rc, _outcomming_json, _outcomming_topic);
+/*
+ * @return true		- proběhlo to OK
+ * @return false	- neproběhlo to OK
+ */
+bool ByzanceWorker::_create_outcomming_topic(string& in, string& out){
+
+	std::size_t pos;
+
+	out.assign(in);
+
+	pos = out.find("_in/");
+	if (pos != string::npos ) {
+		out.replace(pos, 4, "_out/" );   // 4 = length("_in/)
+		return true;
+	}
+
+	return false;
+
+}
+
+void ByzanceWorker::_request_done(worker_result* result){
+
+	// tady by se měl zkopírovat příchozí do odchozího msgid
+	// a in topic do out topicu
+
+	ByzanceWorker::send_response(result->rc, result->json_out, result->topic);
 }
 
 void ByzanceWorker::attach_need_attention(void (*function)(bool)) {

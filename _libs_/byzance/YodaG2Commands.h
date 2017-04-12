@@ -24,6 +24,7 @@
 #include "struct_binary.h"
 #include "YodaG2_binary_routines.h"
 #include "typedef_component.h"
+#include "struct_worker_result.h"
 
 #ifndef TOPIC_COMMANDS_DEBUGGING_LEVEL
 #define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -85,8 +86,9 @@ class YodaG2Commands {
 public:
 
 	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
+	static void		init_slow(string* topic, string* msgid);
 	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
-	static uint8_t parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
+	static uint8_t	parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
 
 	static void yield();
 
@@ -98,9 +100,9 @@ public:
 	}
 
 	// done callback
-	static void attach_done(void (*function)(int));
+	static void attach_done(void (*function)(worker_result*));
 	template<typename T>
-	static void attach_done(T *object, void (T::*member)(int)) {
+	static void attach_done(T *object, void (T::*member)(worker_result*)) {
 		_req_done.attach(object, member);
 	}
    
@@ -116,14 +118,17 @@ protected:
 	static uint32_t		_part_index_expected;
 	static uint32_t		_bin_size_written;
 
-	static uint32_t			_erase_index;
-	static uint32_t			_erase_counter;
+	static uint32_t		_erase_index;
+	static uint32_t		_erase_counter;
 
 	static CommandsTask_t	_task;
 
 	static Callback<void(bool)> _need_attention;
 
-	static Callback<void(int)> _req_done;
+	static Callback<void(worker_result*)> _req_done;
+
+	static string	*_slow_topic;
+	static string	*_slow_msgid;
 
 private:
     

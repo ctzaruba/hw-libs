@@ -6,7 +6,7 @@ ExtMem *YodaG2Settings::_extmem;
 
 picojson::object *YodaG2Settings::_json_outcomming;
 
-Callback<void(int)>	YodaG2Settings::_req_done;
+Callback<void(worker_result*)>	YodaG2Settings::_req_done;
 
 void YodaG2Settings::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_extmem = extmem;
@@ -15,6 +15,19 @@ void YodaG2Settings::init(picojson::object* json_outcomming, ExtMem *extmem){
 }
 
 void YodaG2Settings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+
+	/*
+	 * result struct
+	 */
+	worker_result result;
+	string topic_out;
+	topic_out.assign("settings_out/");
+	topic_out.append(subtopic_incomming);
+	result.topic = &topic_out;
+	result.json_out = _json_outcomming;
+
+	 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+	(*_json_outcomming)["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
 
 	TOPIC_SETTINGS_TRACE("settings: callback\n");
 
@@ -37,7 +50,8 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 		// label "value" is copied to response
 		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -57,7 +71,8 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 		// label "value" is copied to response
 		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -87,7 +102,8 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 			(*_json_outcomming)["value"] = picojson::value(false);
 		}
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -120,12 +136,14 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 
 			(*_json_outcomming)["value"] = picojson::value(buffer);
 
-			_req_done(ERROR_CODE_OK);
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
 			return;
 
 		} else {
 
-			_req_done(ERROR_CODE_GENERAL_ERROR);
+			result.rc = ERROR_CODE_GENERAL_ERROR;
+			_req_done(&result);
 			return;
 		}
 
@@ -160,12 +178,14 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 
 			(*_json_outcomming)["value"] = picojson::value(buffer);
 
-			_req_done(ERROR_CODE_OK);
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
 			return;
 
 		} else {
 
-			_req_done(ERROR_CODE_GENERAL_ERROR);
+			result.rc = ERROR_CODE_GENERAL_ERROR;
+			_req_done(&result);
 			return;
 		}
 
@@ -185,7 +205,8 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 
 		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.ssid);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -202,7 +223,8 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 
 		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.pass);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -214,18 +236,20 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 
 		TOPIC_SETTINGS_ERROR("settings: unknown subtopic\n");
 
-		_req_done(ERROR_CODE_UNKNOWN_TOPIC);
+		result.rc = ERROR_CODE_UNKNOWN_TOPIC;
+		_req_done(&result);
 		return;
 	}
 
 	TOPIC_SETTINGS_ERROR("settings: general error\n");
 
-	_req_done(ERROR_CODE_GENERAL_ERROR);
+	result.rc = ERROR_CODE_GENERAL_ERROR;
+	_req_done(&result);
 	return;
 
 }
 
-void YodaG2Settings::attach_done(void (*function)(int)) {
+void YodaG2Settings::attach_done(void (*function)(worker_result*)) {
 	TOPIC_SETTINGS_TRACE("commands: attaching done callback\n");
 	_req_done.attach(function);
 }

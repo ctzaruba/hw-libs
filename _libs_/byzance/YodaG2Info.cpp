@@ -9,7 +9,12 @@ ESP8266				*YodaG2Info::_wifi;
 
 picojson::object	*YodaG2Info::_json_outcomming;
 
-Callback<void(int)>	YodaG2Info::_req_done;
+/*
+string				*YodaG2Info::_slow_topic;
+string				*YodaG2Info::_slow_msgid;
+*/
+
+Callback<void(worker_result*)>	YodaG2Info::_req_done;
 
 void YodaG2Info::init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
 	_extmem = extmem;
@@ -20,9 +25,29 @@ void YodaG2Info::init(picojson::object* json_outcomming, ExtMem *extmem, Etherne
 
 }
 
+/*
+void YodaG2Info::init_slow(string* topic, string* msgid){
+	_slow_topic = topic;
+	_slow_msgid = msgid;
+}
+*/
+
 void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	UNUSED(json_data_incomming);
+
+	/*
+	 * result struct
+	 */
+	worker_result result;
+	string topic_out;
+	topic_out.assign("info_out/");
+	topic_out.append(subtopic_incomming);
+	result.topic = &topic_out;
+	result.json_out = _json_outcomming;
+
+	 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+	(*_json_outcomming)["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
 
 	TOPIC_INFO_TRACE("info: callback\n");
 
@@ -43,7 +68,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 			#error "Unknown target in YodaG2Info.cpp";
 		#endif
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -58,7 +84,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
 		TOPIC_INFO_INFO("info: cpuload = %u\n", ByzanceCore::cpu_load);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -76,7 +103,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["alias"] = picojson::value(config.alias);
 		TOPIC_INFO_INFO("info: alias = %s\n", config.alias);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -96,7 +124,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		if(!json_data_incomming.contains("component")){
 			TOPIC_INFO_ERROR("info: version: missing label 'component'\n");
 
-			_req_done(ERROR_CODE_MISSING_LABEL);
+			result.rc = ERROR_CODE_MISSING_LABEL;
+			_req_done(&result);
 			return;
 		}
 
@@ -144,7 +173,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		} else {
 			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");
 
-			_req_done(ERROR_CODE_UNKNOWN_LABEL);
+			result.rc = ERROR_CODE_UNKNOWN_LABEL;
+			_req_done(&result);
 			return;
 		}
 
@@ -167,7 +197,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["name"] = picojson::value(tmp_bin.name);
 		TOPIC_INFO_INFO("info: version: name = %s\n", tmp_bin.name);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 
@@ -186,7 +217,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["mac"] = picojson::value(mac_addr);
 		TOPIC_INFO_INFO("info: mac: %s\n", mac_addr);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -205,7 +237,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["ip"] = picojson::value(ip);
 		TOPIC_INFO_INFO("info: ip: %s\n", ip);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -229,7 +262,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["buffer"] = picojson::value((double)MEMSIZE_BUFFER);
 		TOPIC_INFO_INFO("info: memsize: buffer = %d\n", MEMSIZE_BUFFER);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -247,7 +281,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["datetime"] = picojson::value((double)timestamp);
 		TOPIC_INFO_INFO("info: datetime = %u\n", (unsigned int)timestamp);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -262,7 +297,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["uptime"] = picojson::value((double)ByzanceCore::uptime);
 		TOPIC_INFO_INFO("info: uptime = %u\n", (unsigned int)ByzanceCore::uptime);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -278,7 +314,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		if(DevList::lock() != DEVLIST_OK){
 			TOPIC_INFO_ERROR("info: device_counter - nepodarilo se locknout devlist, vracim error\n");
 
-			_req_done(ERROR_CODE_GENERAL_ERROR);
+			result.rc = ERROR_CODE_GENERAL_ERROR;
+			_req_done(&result);
 			return;
 		}
 
@@ -287,7 +324,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		TOPIC_INFO_TRACE("info: device_counter: devlist unlock\n");
 		DevList::unlock();
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -310,7 +348,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 			TOPIC_INFO_DEBUG("info: autobackup = false\n");
 		}
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -340,7 +379,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
 		}
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -367,7 +407,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["connection"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: normal_mqtt_connection %s\n", buffer.c_str());
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -394,7 +435,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["connection"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: backup_mqtt_connection = %s\n", buffer.c_str());
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -430,7 +472,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["flashspeed"] = picojson::value((double)module.flashspeed);
 		TOPIC_INFO_INFO("info: wifi: flashspeed = %d for homer\n", module.flashspeed);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -447,7 +490,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["ssid"] = picojson::value(tmp_credentials.ssid);
 		TOPIC_INFO_INFO("info: wifi_ssid = %s\n", tmp_credentials.ssid);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -464,7 +508,8 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 		(*_json_outcomming)["password"] = picojson::value(tmp_credentials.pass);
 		TOPIC_INFO_INFO("settings: wifi_password = %s\n", tmp_credentials.pass);
 
-		_req_done(ERROR_CODE_OK);
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
 		return;
 
 	/*****************************************************
@@ -476,18 +521,20 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 
 		TOPIC_INFO_ERROR("info: unknown subtopic\n");
 
-		_req_done(ERROR_CODE_UNKNOWN_TOPIC);
+		result.rc = ERROR_CODE_UNKNOWN_TOPIC;
+		_req_done(&result);
 		return;
 	}
 
 	TOPIC_INFO_ERROR("info: general error\n");
 
-	_req_done(ERROR_CODE_GENERAL_ERROR);
+	result.rc = ERROR_CODE_GENERAL_ERROR;
+	_req_done(&result);
 	return;
 
 }
 
-void YodaG2Info::attach_done(void (*function)(int)) {
+void YodaG2Info::attach_done(void (*function)(worker_result*)) {
 	TOPIC_INFO_TRACE("info: attaching done callback\n");
 	_req_done.attach(function);
 }
