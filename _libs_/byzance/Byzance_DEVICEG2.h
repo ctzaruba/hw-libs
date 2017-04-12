@@ -90,17 +90,73 @@ class Watchdog;
 class Byzance {
 
 public:
-	static void init();
-	static Byzance_Err_TypeDef connect();   
+
+    /** Init
+     *
+     * TODO add long description
+     */
+    static void init();
+
+    /** Byzance_Err_TypeDef connect
+     *
+     * TODO add long description
+     */
+	static Byzance_Err_TypeDef connect();
+
+	/** Byzance_Err_TypeDef disconnect
+     *
+     * TODO add long description
+     */
 	static Byzance_Err_TypeDef disconnect();
 
+
+    /** digital_output_set_value
+     *
+     * TODO add long description
+     *
+     * @param name TODO doplnit
+     * @param value TODO doplnit
+     */
     static void digital_output_set_value(const char *name, bool value);
+
+    /** analog_output_set_value
+     *
+     * TODO add long description
+     *
+     * @param name TODO doplnit
+     * @param value TODO doplnit
+     */
     static void analog_output_set_value(const char *name, float value);
+
+    /** message_output_set_value
+     *
+     * TODO add long description
+     *
+     * @param name TODO doplnit
+     * @param serializer TODO doplnit
+     */
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
 
     //static void device_incomming_message(char* pcTopicName,  uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
+
+    /** device_incomming_message
+     *
+     * TODO add long description
+     *
+     * @param topic_name TODO doplnit
+     * @param payload TODO doplnit
+     */
     static void device_incomming_message(string topic_name, string payload);
 
+    /** device_outcomming_message
+     *
+     * TODO add long description
+     *
+     * @param pcTopicName TODO doplnit
+     * @param usTopicLen TODO doplnit
+     * @param pcPayload TODO doplnit
+     * @param usPayloadLen TODO doplnit
+     */
     static void device_outcomming_message(char *pcTopicName, uint16_t usTopicLen, char* pcPayload, uint16_t usPayloadLen);
 
     static Watchdog		*_wd;
@@ -110,15 +166,53 @@ public:
     static uint8_t 		_bin_type;
     static uint32_t 	_bin_size;
 
-
+    /**
+     * @param get_stack_size TODO doplnit
+     */
     static uint32_t get_stack_size(void);
+
+    /**
+     * @param get_free_stack TODO doplnit
+     */
     static uint32_t get_free_stack(void);
+
+    /**
+     * @param get_used_stack TODO doplnit
+     */
     static uint32_t get_used_stack(void);
+
+    /**
+     * @param get_max_stack TODO doplnit
+     */
     static uint32_t get_max_stack(void);
+
+    /**
+     * @param none
+     */
     static Thread::State get_state(void);
+
+    /**
+     * @param get_priority TODO doplnit
+     */
     static osPriority get_priority(void);
 
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
     static void attach_connection_change(void (*function)(bool));
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
     template<typename T>
     void attach_connection_change(T *object, void (T::*member)(bool)) {
     	_client_connection_change_callback.attach(object, member);
