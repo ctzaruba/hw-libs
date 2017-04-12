@@ -111,7 +111,8 @@ class ExtMem{
 		// constructor
 		/** Initialization of external memor
          *
-         * @param  settings
+         * @param settings
+         * @param byz_spi
          * @return 0 - ok
          * @return	1 - error
          */
@@ -120,10 +121,11 @@ class ExtMem{
 		// write and read functions
 		/** This writes data to external memory
          *
-         * @param  address
-         * @param  offset
-         * @param  *data
-         * @param  size
+         * @param address
+         * @param offset
+         * @param data
+         * @param size
+         * @param erase
          * @return ==0 - ok
          * @return !=0 - error
          */
@@ -133,7 +135,7 @@ class ExtMem{
          *
          * @param  address
          * @param  offset
-         * @param  *data
+         * @param  data
          * @param  size
          * @return 0 - ok
          * @return 1 - error
@@ -152,8 +154,8 @@ class ExtMem{
 
 		/** This erases subsectors from given address to given address
          *
-         * @param  start_address
-         * @param  end_address
+         * @param  start_index
+         * @param  counter
          * @return 0 - ok
          * @return 1 - error
          */
@@ -161,8 +163,8 @@ class ExtMem{
 
 		/** This erases sectors from given address to given address
          *
-         * @param  start_address
-         * @param  end_address
+         * @param  start_index
+         * @param  counter
          * @return 0 - ok
          * @return 1 - error
          */
@@ -176,8 +178,8 @@ class ExtMem{
          */
 		static uint32_t calculate_subsector_index(uint32_t address);
 
-		/**
-         * @brief  This function calculates index of the flash sector belonging to given address
+		/** This function calculates index of the flash sector belonging to given address
+         *
          * @param  address
          * @return index or NULL if not initialized
          */
