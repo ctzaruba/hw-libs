@@ -71,12 +71,42 @@ class YodaG2Info {
 
 public:
 
+    /** Init
+     *
+     * TODO add long description
+     *
+     * @param json_outcomming TODO doplnit
+     * @param extmem TODO doplnit
+     * @param eth TODO doplnit
+     * @param wifi TODO doplnit
+     */
 	static void		init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi);
+
+	 /** Process
+      *
+      * TODO add long description
+      *
+      * @param json_data_incomming TODO doplnit
+      * @param subtopic_incomming TODO doplnit
+      */
 	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
 
 	// done callback
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param int TODO doplnit
+     */
 	static void 	attach_done(void (*function)(int));
 	template<typename T>
+
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param int TODO doplnit
+     */
 	static void 	attach_done(T *object, void (T::*member)(int)) {
 		_req_done.attach(object, member);
 	}
