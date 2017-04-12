@@ -105,88 +105,518 @@ class NRF905 {
 public:
 
   // konstruktor
+
+  /** NRF905 constructor
+   *
+   * TODO add long description
+   *
+   * @param 	byz_spi	pointer to instance of spi
+   * @param 	csn		chip select
+   * @param 	ce		ce pin
+   * @param 	pwr		pwr pin
+   * @param 	txe		txe pin
+   * @param 	dr		dr pin
+   * @param 	am		am pin
+   * @param 	cd		cd pin
+   * @return	Return code NRF905_status_t
+   */
   NRF905(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am = NC, PinName cd = NC);
 
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   */
   NRF905_status_t read_status(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
     
   // všeobecná konfigurace čipu
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param conf TODO doplnit
+   * @param ms TODO doplnit
+   */
   NRF905_status_t read_config(uint8_t *conf, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param conf TODO doplnit
+   * @param ms TODO doplnit
+   */
   NRF905_status_t write_config(uint8_t *conf, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param ms TODO doplnit
+   */
   NRF905_status_t write_default_config(int ms = NRF_DEFAULT_TIMEOUT);
 
   // zapne/vypne/resetuje čip
   // todo: zatím není doimplementované
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param ms TODO doplnit
+   */
   NRF905_status_t start(int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param ms TODO doplnit
+   */
   NRF905_status_t stop(int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param ms TODO doplnit
+   */
   NRF905_status_t reset(int ms = NRF_DEFAULT_TIMEOUT);
 
   // přepnutí do režimu TX nebo RX
+  /** TODO add brief
+   *
+   * TODO add long description
+   */
   void set_tx();
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   */
   void set_rx();
 
   // odeslání/přečtení packetu
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param buff TODO doplnit
+   * @param len TODO doplnit
+   * @param addr TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t tx_packet(uint8_t *buff, uint32_t len, uint32_t addr = 0xE7E7E7E7, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param buff TODO doplnit
+   * @param len TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t rx_packet(uint8_t *buff, uint32_t *len, int ms = NRF_DEFAULT_TIMEOUT);
     
+
   // vytažení některých parametrů
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetChNo(uint16_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetChNo(uint16_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetAutoRetran(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetAutoRetran(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetRxRedPwr(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetRxRedPwr(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetPaPwr(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetPaPwr(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetHfreqPll(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetHfreqPll(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetTxAfw(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetTxAfw(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetRxAfw(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetRxAfw(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetRxPw(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetRxPw(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetTxPw(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetTxPw(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetRxAddress(uint32_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetRxAddress(uint32_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetCrcMode(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetCrcMode(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetCrcEn(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetCrcEn(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetXof(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetXof(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetUpClkEn(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetUpClkEn(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+////////////////////////////////////////////////////////////
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_GetUpClkFreq(uint8_t *val, int ms = NRF_DEFAULT_TIMEOUT);
+
+  /** TODO add brief
+   *
+   * TODO add long description
+   *
+   * @param val TODO doplnit
+   * @param ms TODO doplnit
+   *
+   * @return NRF905_status_t
+   */
   NRF905_status_t config_SetUpClkFreq(uint8_t val, int ms = NRF_DEFAULT_TIMEOUT);
 
+
+  /** attach_CD_callback
+   *
+   * TODO add long description
+   *
+   */
   void attach_CD_callback(void (*function)(void));
+
+  /** attach_CD_callback
+   *
+   * TODO add long description
+   *
+   */
   template<typename T>
   void attach_CD_callback(T *object, void (T::*member)(void)) {
 	  _cd_callback.attach(object, member);
   }
 
+  /** attach_AM_callback
+   *
+   * TODO add long description
+   *
+   */
   void attach_AM_callback(void (*function)(void));
+
+  /** attach_AM_callback
+   *
+   * TODO add long description
+   *
+   */
   template<typename T>
   void attach_AM_callback(T *object, void (T::*member)(void)) {
 	  _am_callback.attach(object, member);
   }
 
+    /** attach_DR_callback
+       *
+       * TODO add long description
+       *
+       */
   void attach_DR_callback(void (*function)(void));
+
+  /** attach_DR_callback
+   *
+   * TODO add long description
+   *
+   */
   template<typename T>
   void attach_DR_callback(T *object, void (T::*member)(void)) {
 	  _dr_callback.attach(object, member);
