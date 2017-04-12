@@ -24,6 +24,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	BINARY_TRACE("binary: time:\t%u\n", bin_buffer.timestamp);
 	BINARY_TRACE("binary: b_id:\t%s\n", bin_buffer.build_id);
 	BINARY_TRACE("binary: name:\t%s\n", bin_buffer.name);
+  BINARY_TRACE("binary: valid:\t%u\n", bin_buffer.valid);
 
 	// todo: asi malloc a navratova hodnota z neho
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
@@ -407,6 +408,7 @@ void show_binary_info(struct_binary *bin, const char* prefix, Serial &serial){
 	serial.printf("%stime:\t%u\n", prefix, bin->timestamp);
 	serial.printf("%sb_id:\t%s\n", prefix, bin->build_id);
 	serial.printf("%sname:\t%s\n", prefix, bin->name);
+  serial.printf("%svalid:\t%d\n", prefix, bin->valid);
 }
 
 #endif

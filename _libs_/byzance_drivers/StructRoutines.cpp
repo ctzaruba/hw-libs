@@ -53,6 +53,7 @@ void defaults_struct_bin(struct_binary *bin){
 	bin->timestamp		= DEFAULTS_BIN_TIMESTAMP;
 	strcpy(bin->build_id, DEFAULTS_BIN_BUILD_ID);
 	strcpy(bin->name, 	  DEFAULTS_BIN_NAME);
+	bin->valid			= DEFAULTS_BIN_VALID;
 }
 
 void defaults_struct_mqtt(struct_mqtt *mqtt){

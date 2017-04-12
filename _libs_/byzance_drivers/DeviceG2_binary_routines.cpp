@@ -41,6 +41,7 @@ uint32_t update_device_bootloader(IntMem *intmem){
 	BINARY_TRACE("binary: time:\t%u\n", bin_new.timestamp);
 	BINARY_TRACE("binary: b_id:\t%s\n", bin_new.build_id);
 	BINARY_TRACE("binary: name:\t%s\n", bin_new.name);
+  BINARY_TRACE("binary: valid:\t%s\n", bin_new.valid);
 
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
 
@@ -197,6 +198,7 @@ void show_binary_info(struct_binary *bin, const char* prefix){
 	pc_printf("%stime:\t%u\n", prefix, bin->timestamp);
 	pc_printf("%sb_id:\t%s\n", prefix, bin->build_id);
 	pc_printf("%sname:\t%s\n", prefix, bin->name);
+  pc_printf("%svalid:\t%d\n", prefix, bin->valid);
 }
 #endif
 

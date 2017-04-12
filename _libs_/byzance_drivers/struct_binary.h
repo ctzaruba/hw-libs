@@ -21,6 +21,8 @@ struct struct_binary {
   
 	char build_id[BINARY_BUILD_ID_MAX_LENGTH];
 	char name[BINARY_NAME_MAX_LENGTH];
+  
+  char valid;
 };
 
 #endif /* STRUCT_BINARY_H */ 
