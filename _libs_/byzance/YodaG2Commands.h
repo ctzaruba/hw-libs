@@ -147,7 +147,6 @@ public:
      *
      */
 	static void attach_need_attention(void (*function)(bool));
-	template<typename T>
 
 	/** TODO add brief
      *
@@ -156,6 +155,7 @@ public:
      * @param bool
      *
      */
+    template<typename T>
 	static void attach_need_attention(T *object, void (T::*member)(bool)) {
 		_need_attention.attach(object, member);
 	}

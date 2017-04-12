@@ -286,7 +286,6 @@ class Byzance {
      *
      */
     static void attach_client_connection_change(void (*function)(bool));
-    template<typename T>
 
     /** TODO add brief
      *
@@ -295,6 +294,7 @@ class Byzance {
      * @param bool
      *
      */
+    template<typename T>
     void attach_client_connection_change(T *object, void (T::*member)(bool)) {
     	_client_connection_change_callback.attach(object, member);
     }
