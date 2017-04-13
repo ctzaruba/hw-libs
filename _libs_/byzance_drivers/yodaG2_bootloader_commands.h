@@ -72,6 +72,9 @@ typedef enum
 // hash
 #define BOOTLOADER_COMMAND_HASH							(const char*)"hash"
 
+// trusted
+#define BOOTLOADER_COMMAND_TRUSTED						(const char*)"trusted"
+
 // if previous launch was unsuccesfull and autobackup if off
 // this command allows manually reset launch flag after new working binary is manually uploaded
 #define BOOTLOADER_COMMAND_LAUNCH_RESET					(const char*)"launch_reset"

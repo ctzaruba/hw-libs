@@ -73,6 +73,7 @@ void defaults_struct_config_yoda(struct_config_yoda *conf){
 	conf->configured			= DEFAULTS_CONF_CONFIGURED;
 	conf->launched				= DEFAULTS_CONF_LAUNCHED;
 	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
+	conf->trusted				= DEFAULTS_CONF_TRUSTED;
 }
 
 void defaults_struct_config_device(struct_config_device *conf){
@@ -81,6 +82,7 @@ void defaults_struct_config_device(struct_config_device *conf){
 	conf->configured			= DEFAULTS_CONF_CONFIGURED;
 	conf->launched				= DEFAULTS_CONF_LAUNCHED;
 	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
+	conf->trusted				= DEFAULTS_CONF_TRUSTED;
 }
 
 void defaults_struct_wifi_module(struct_wifi_module *wifi){

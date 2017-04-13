@@ -13,6 +13,7 @@ struct struct_config_yoda {
   uint32_t  configured;
   uint32_t  launched;
   char      alias[64];  
+  char      trusted;
 };
 
 #endif /* STRUCT_CONFIG_YODA_H */ 

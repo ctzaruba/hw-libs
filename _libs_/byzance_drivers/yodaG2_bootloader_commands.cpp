@@ -27,6 +27,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_FULLID, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_LAUNCH_RESET, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_HASH, PERMISSION_READ);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_TRUSTED, PERMISSION_READ);
 
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER, PERMISSION_READ);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_MEMSIZE_FIRMWARE, PERMISSION_READ);
@@ -80,11 +81,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 		char buffer[64];
 
-		//struct_config_yoda config;
 		struct_binary bin_tmp;
-
-		// load config struct
-		//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		// load and show BOOTLOADER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(struct_binary));
@@ -118,6 +115,9 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		uint32_t hash = 0;
 		hash = get_chip_hash();
 		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
+
+		// trusted
+		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_TRUSTED, config->trusted);
 
 		// memsize
 		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER, MEMSIZE_BOOTLOADER);
@@ -270,6 +270,13 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		uint32_t hash = 0;
 		hash = get_chip_hash();
 		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
+
+	/*
+	 * TRUSTED
+	 */
+	} else if ((cmd.compare(BOOTLOADER_COMMAND_TRUSTED)) == 0){
+
+		pc.printf("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, config->trusted);
 
 	/*
 	 * LAUNCH RESET
