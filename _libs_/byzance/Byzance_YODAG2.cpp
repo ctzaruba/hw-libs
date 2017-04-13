@@ -204,6 +204,8 @@ Byzance_Err_TypeDef Byzance::init(){
 			// MCU will be reset by Watchdog after a while
 			while(1);
 		}
+	} else {
+		BYZANCE_INFO("Build ID check OK\n");
 	}
 
 	/*
@@ -559,7 +561,7 @@ void Byzance::_thread_byzance_function() {
 
 			if((ByzanceCore::state == STATE_ERASE) || (ByzanceCore::state == STATE_UPLOAD)){
 				LedModule::set(LED_ID_SYS, LED_CODE_UPLOADING);
-				BYZANCE_INFO("byzance: LED UPLOADING\n");
+				BYZANCE_TRACE("byzance: LED UPLOADING\n");
 			} else {
 				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
 			}
