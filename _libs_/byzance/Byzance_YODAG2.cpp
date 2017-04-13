@@ -30,6 +30,8 @@
 
 #include "enum_trusted.h"
 
+#include "byzance_extern_declaration.h"
+
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
@@ -63,6 +65,8 @@ Callback<void(bool)> 	Byzance::_client_connection_change_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
 
+	int rc = 0;
+
 	ByzanceCore::state = STATE_RUNNING;
 
 	_link_connection_enabled	= false;
@@ -73,8 +77,6 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	ByzanceCore::hook_attach();
 	ByzanceCore::ticker_init();
-
-	int rc = 0;
 
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
@@ -137,6 +139,74 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	/*
+	 * LOAD CONFIG
+	 */
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+
+	/*
+	 * CHECK IF BUILD_ID IS CORRECT OR HAS UNEXPECTLY CHANGED
+	 */
+	struct_binary tmp_bin;
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+	if(rc){
+		BYZANCE_ERROR("Extmem read error, catastrophic failure (code=%d)\n", rc);
+		// todo: catastrophic failure
+		// do while(true)
+		// MCU will be reset by Watchdog after a while
+		while(1);
+	}
+
+	// check if BUILD_ID of running program is the same as in flash
+	if((strcmp(get_byzance_build_id(), tmp_bin.build_id)) != 0){
+
+		// Build ID nejsou sodna, nakopiruju si ID beziciho programu
+		BYZANCE_WARNING("Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK\n");
+		BYZANCE_DEBUG("previous id = %s\n", tmp_bin.build_id);
+
+		tmp_bin.version_name	= '?';
+		tmp_bin.version_major	= 0;
+		tmp_bin.version_minor	= 0;
+		tmp_bin.version_patch	= 0;
+		tmp_bin.size = INTMEM_SIZEOF_FIRMWARE;
+		tmp_bin.crc = 0;
+		tmp_bin.timestamp = 0;
+		strncpy(tmp_bin.build_id, get_byzance_build_id(), BINARY_BUILD_ID_MAX_LENGTH - 1);
+		strcpy(tmp_bin.name, "ST-LINK FIRMWARE");
+		tmp_bin.valid = 1;
+
+		BYZANCE_DEBUG("New firmware info:\n");
+		BYZANCE_DEBUG("- ver:\t%c%d.%d.%d\n",	tmp_bin.version_name, tmp_bin.version_major, tmp_bin.version_minor, tmp_bin.version_patch);
+		BYZANCE_DEBUG("- size:\t%u\n", 		tmp_bin.size);
+		BYZANCE_DEBUG("- crc:\t0x%08X\n",		tmp_bin.crc);
+		BYZANCE_DEBUG("- time:\t%u\n",		tmp_bin.timestamp);
+		BYZANCE_DEBUG("- b_id:\t%s\n",		tmp_bin.build_id);
+		BYZANCE_DEBUG("- name:\t%s\n",		tmp_bin.name);
+		BYZANCE_DEBUG("- valid:\t%u\n",		tmp_bin.valid);
+
+		// save changes
+		rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+		if(rc){
+			BYZANCE_ERROR("Extmem write error, catastrophic failure (code=%d)\n", rc);
+			// todo: catastrophic failure
+			// do while(true)
+			// MCU will be reset by Watchdog after a while
+			while(1);
+		}
+
+		// REMOVE 'TRUSTED' STATUS
+		BYZANCE_DEBUG("Removing 'trusted' status\n");
+		_config.trusted = TRUSTED_NONE;
+		rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		if(rc){
+			BYZANCE_ERROR("Extmem write error, catastrophic failure (code=%d)\n", rc);
+			// todo: catastrophic failure
+			// do while(true)
+			// MCU will be reset by Watchdog after a while
+			while(1);
+		}
+	}
+
+	/*
 	 * Init interni flash pameti
 	 */
 	Byzance::_intmem->init();
@@ -192,11 +262,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	// todo: pořešit priority vláken
 	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
-
-	/*
-	 * LOAD CONFIG
-	 */
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 
 	/*
 	 * LAUNCH flag reset
