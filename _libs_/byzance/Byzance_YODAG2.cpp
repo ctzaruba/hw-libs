@@ -41,9 +41,10 @@ Sender					*ByzanceCore::_sender;
 ByzanceWorker			*worker;
 ESP8266					*Byzance::_wifi;     
 
-Netsource_t				 Byzance::_netsource;
 Watchdog				*Byzance::_wd;
 ByzanceSpi				*Byzance::_spi;
+
+struct_config_yoda		Byzance::_config;
 
 // pokud zapnu link connection, tak se automaticky bude linková a clientová vrstva pokouset pripojit k internetu
 bool					Byzance::_link_connection_enabled;
@@ -193,11 +194,10 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * LAUNCH flag reset
 	 */
-	struct_config_yoda config;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-	if(config.launched){
-		config.launched = 0;
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+	if(_config.launched){
+		_config.launched = 0;
+		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		BYZANCE_WARNING("byzance: launch flag reset\n");
 	} else {
 		BYZANCE_WARNING("byzance: launch flag missing\n");
@@ -214,17 +214,15 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * Zjisti netsource (odkud budeme primarne tahat internet)
 	 */
-	struct_config_yoda config;
-	Byzance::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-	Byzance::_netsource = (Netsource_t)config.netsource;
+	//Byzance::_netsource = (Netsource_t)config.netsource;
 
-	if(_netsource == NETSOURCE_UNKNOWN){
+	if(_config.netsource == NETSOURCE_UNKNOWN){
 
 		BYZANCE_ERROR("byzance: nezname rozhrani pro internet\n");
 
 		return BYZANCE_LINKED_DOWN;
 
-	} else if(_netsource == NETSOURCE_ETHERNET){
+	} else if(_config.netsource == NETSOURCE_ETHERNET){
 		/*
 		 * ETHERNET - CREATE INSTANCE
 		 */
@@ -234,7 +232,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 		} else {
 			BYZANCE_DEBUG("byzance: ethernet already existing\n");
 		}
-	} else if(_netsource == NETSOURCE_WIFI){
+	} else if(_config.netsource == NETSOURCE_WIFI){
 		/*
 		 * WIFI - CREATE INSTANCE
 		 */
@@ -248,7 +246,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	// inicilizace clienta
 	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
-	ByzanceClient::set_netsource(Byzance::_netsource);
+	ByzanceClient::set_netsource((Netsource_t)_config.netsource);
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
 	ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
 	// pokud se klient odpoji nebo pripoji, vyvola se tento callback
@@ -256,7 +254,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	// inicializace HTTP serveru
 	YodaG2HttpServer::init(Byzance::_extmem);
-	YodaG2HttpServer::set_netsource(Byzance::_netsource);
+	YodaG2HttpServer::set_netsource((Netsource_t)_config.netsource);
 
 	// zapne pripojovaci flag
 	// samotne pripojeni probehne v Byzance threadu
@@ -267,9 +265,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 const char* Byzance::get_ip_address(){
 	if(_link_connected){
-		if(_netsource==NETSOURCE_ETHERNET){
+		if(_config.netsource==NETSOURCE_ETHERNET){
 			return _eth->get_ip_address();
-		} else if(_netsource==NETSOURCE_WIFI){
+		} else if(_config.netsource==NETSOURCE_WIFI){
 			return _wifi->get_ip_address();
 		}
 	}
@@ -278,9 +276,9 @@ const char* Byzance::get_ip_address(){
 
 const char* Byzance::get_mac_address(){
 	if(_link_connected){
-		if(_netsource==NETSOURCE_ETHERNET){
+		if(_config.netsource==NETSOURCE_ETHERNET){
 			return _eth->get_mac_address();
-		} else if(_netsource==NETSOURCE_WIFI){
+		} else if(_config.netsource==NETSOURCE_WIFI){
 			// todo: implement
 			//return _wifi->get_mac_address();
 		}
@@ -325,7 +323,7 @@ void Byzance::_thread_byzance_function() {
 				 * INICIALIZUJU ETHERNET
 				 *
 				 **************************************/
-				if(_netsource == NETSOURCE_ETHERNET){
+				if(_config.netsource == NETSOURCE_ETHERNET){
 					BYZANCE_INFO("byzance: bude se pouzivat ETHERNET\n");
 
 					/*
@@ -365,7 +363,7 @@ void Byzance::_thread_byzance_function() {
 				 * INICIALIZUJU WIFI
 				 *
 				 **************************************/
-				} else if(_netsource == NETSOURCE_WIFI){
+				} else if(_config.netsource == NETSOURCE_WIFI){
 					BYZANCE_INFO("byzance: bude se pouzivat WIFI\n");
 
 					// load wifi credentials

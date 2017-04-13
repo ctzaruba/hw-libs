@@ -200,12 +200,10 @@ class Byzance {
     static EthernetInterface	*_eth;
     static ESP8266				*_wifi;
 
-    // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
-    static Netsource_t			 _netsource;
-
     static Watchdog				*_wd;
     static ByzanceSpi			*_spi;
 
+	static struct_config_yoda	_config;
 
     /** get_stack_size
      *
