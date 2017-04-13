@@ -69,14 +69,5 @@ typedef enum
 #define INTMEM_OFFSET_STRUCT_BACKUP				(uint32_t)1536
 
 // 48 bytes reserved for future use
- 
-/*
-Offset a velikost (v bytech) flashFlagu v interní paměti
-*/ 
-/*
-#define INTMEM_OFFSET_FLASHFLAG     (uint32_t)0
-#define INTMEM_SIZEOF_FLASHFLAG     (uint32_t)4
-*/
-   
 
 #endif
