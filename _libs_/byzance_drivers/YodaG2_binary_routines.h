@@ -12,7 +12,7 @@
 #include "extmem_config.h"
 #include "struct_binary.h"
 #include "struct_config_yoda.h"
-#include "typedef_component.h"
+#include "enum_component.h"
 #include "register_debug.h"
 
 #if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)

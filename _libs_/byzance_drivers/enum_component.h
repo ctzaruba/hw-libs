@@ -1,5 +1,5 @@
-#ifndef TYPEDEF_COMPONENT_H
-#define TYPEDEF_COMPONENT_H
+#ifndef ENUM_COMPONENT_H
+#define ENUM_COMPONENT_H
 
 typedef enum
 {
@@ -9,4 +9,4 @@ typedef enum
   COMPONENT_BUFFER        = 3
 } Component_t;
 
-#endif /* TYPEDEF_COMPONENT_H */
+#endif /* ENUM_COMPONENT_H */
