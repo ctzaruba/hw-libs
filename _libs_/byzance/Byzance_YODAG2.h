@@ -264,7 +264,6 @@ class Byzance {
      *
      */
     static void attach_link_connection_change(void (*function)(bool));
-    template<typename T>
 
     /** TODO add brief
      *
@@ -273,6 +272,7 @@ class Byzance {
      * @param bool
      *
      */
+    template<typename T>
     void attach_link_connection_change(T *object, void (T::*member)(bool)) {
     	_link_connection_change_callback.attach(object, member);
     }
