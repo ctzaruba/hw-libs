@@ -28,6 +28,8 @@
 
 #include "MsgIdGenerator.h"
 
+#include "enum_trusted.h"
+
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
@@ -192,9 +194,13 @@ Byzance_Err_TypeDef Byzance::init(){
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
 	/*
-	 * LAUNCH flag reset
+	 * LOAD CONFIG
 	 */
 	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+
+	/*
+	 * LAUNCH flag reset
+	 */
 	if(_config.launched){
 		_config.launched = 0;
 		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
@@ -286,6 +292,13 @@ const char* Byzance::get_mac_address(){
 	return "00:00:00:00:00:00";
 }
 
+bool Byzance::get_trusted(){
+	if(_config.trusted == TRUSTED_VERIFIED){
+		return true;
+	}
+
+	return false;
+}
 
 /*
  * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
@@ -444,6 +457,13 @@ void Byzance::_thread_byzance_function() {
 					if(_link_connection_change_callback){
 						_link_connection_change_callback.call(true);
 					}
+
+					// update binary trusted status
+					if(_config.trusted==TRUSTED_NONE){
+						_config.trusted = TRUSTED_CONNECTED;
+						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+						BYZANCE_WARNING("byzance: binary trusted status updated to 'CONNECTED'\n");
+					}
 				}
 			}
 		}
@@ -451,6 +471,20 @@ void Byzance::_thread_byzance_function() {
 		if(!_link_connected){
 			BYZANCE_TRACE("byzance: link is not connected yet\n");
 			continue;
+		}
+
+		/*
+		 * sem se program dostane pouze pokud je linková vrstva spojená
+		 */
+
+		// make binary verified and begin backup procedure if there is no backup
+		if(_config.trusted!=TRUSTED_VERIFIED){
+
+			if(ByzanceCore::uptime>10){
+				_config.trusted = TRUSTED_VERIFIED;
+				_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
+			}
 		}
 
 		/*

@@ -146,6 +146,14 @@ class Byzance {
      */
 	static const char* get_mac_address();
 
+	/** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+	static bool get_trusted();
+
     /** TODO add brief
      *
      * TODO add long description
