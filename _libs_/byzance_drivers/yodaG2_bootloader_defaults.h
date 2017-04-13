@@ -15,6 +15,7 @@
 #include "struct_wifi_module.h"
 #include "struct_defaults.h"
 #include "StructRoutines.h"
+#include "enum_trusted.h"
 
 typedef enum : unsigned char {
 	DEFAULTS_OK				= 0x00, // vše ok

@@ -146,6 +146,7 @@ int main() {
 	 * BOOTLOADER START
 	 */
 	if(config.bootloader_report){
+		pc.printf("*\n");
 		pc.printf("***************************************************************\n");
 		pc.printf("*\n");
 		pc.printf("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
@@ -292,6 +293,25 @@ int main() {
     	pc.printf("* Main APP: \tPRESENT\n");
     }
 
+    /*
+     * Firmware is trusted?
+     */
+	if(config.bootloader_report){
+		switch(config.trusted){
+		case TRUSTED_NONE:
+			pc.printf("* Trusted: \t\tNONE\n");
+			break;
+		case TRUSTED_CONNECTED:
+			pc.printf("* Trusted: \t\tCONNECTED\n");
+			break;
+		case TRUSTED_VERIFIED:
+			pc.printf("* Trusted: \t\tVERIFIED\n");
+			break;
+		default:
+			pc.printf("* Trusted: \t\tERROR\n");
+		}
+	}
+
 	/*
 	 * Measure how long is the user button pressed
 	 */
@@ -368,6 +388,7 @@ int main() {
 		// clear flashflag
 		config.flashflag	= 0;
 	    config.launched		= 1;
+	    config.trusted		= 0;
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		if(rc){
 			 pc.printf("* Yoda config save: \terror #%d\n", rc);
