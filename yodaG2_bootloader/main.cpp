@@ -168,36 +168,42 @@ int main() {
     set_defaults(extmem, &config, "* ", pc);
 
 	/*
-	* CHECK IF BOOTLOADER HAS CHANGED
-	*/
-	// construct current bootloader struct
-	struct_binary bin_current;
-	struct_clean(&bin_current, sizeof(struct_binary));
-	bin_current.version_name	= BOOTLOADER_VERSION_NAME;
-	bin_current.version_major	= BOOTLOADER_VERSION_MAJOR;
-	bin_current.version_minor	= BOOTLOADER_VERSION_MINOR;
-	bin_current.version_patch	= BOOTLOADER_VERSION_PATCH;
-	bin_current.size = 0;
-	bin_current.crc = 0;
-	bin_current.timestamp = 0;
-	char buffer[32];
-	sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-	strcpy(bin_current.build_id, buffer);
-	strcpy(bin_current.name, buffer);
+	 * CHECK IF BOOTLOADER HAS CHANGED
+	 */
+	bool bootloader_changed = 0;
 
 	// load binary from extmem
-	struct_binary bin_bootloader;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_bootloader, sizeof(struct_binary));
+	struct_binary tmp_bin;
+	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 
-	// current bootloader is different than saved one
-	rc = struct_compare(&bin_bootloader, &bin_current, sizeof(struct_binary));
-	if(rc!=0){
-		pc.printf("* Bootloader has changed (diff=%d)(PROBABLY PROGRAMMED VIA ST-LINK)\n", rc);
+	// version has changed
+	if(BOOTLOADER_VERSION_NAME	!= tmp_bin.version_name)	bootloader_changed++;
+	if(BOOTLOADER_VERSION_MAJOR	!= tmp_bin.version_major)	bootloader_changed++;
+	if(BOOTLOADER_VERSION_MINOR	!= tmp_bin.version_minor)	bootloader_changed++;
+	if(BOOTLOADER_VERSION_PATCH	!= tmp_bin.version_patch)	bootloader_changed++;
+
+	if(bootloader_changed){
+		pc.printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
 		pc.printf("* OLD:\n");
-		show_binary_info(&bin_bootloader, "* -", pc);
+		show_binary_info(&tmp_bin, "* -", pc);
+
+		tmp_bin.version_name	= BOOTLOADER_VERSION_NAME;
+		tmp_bin.version_major	= BOOTLOADER_VERSION_MAJOR;
+		tmp_bin.version_minor	= BOOTLOADER_VERSION_MINOR;
+		tmp_bin.version_patch	= BOOTLOADER_VERSION_PATCH;
+		tmp_bin.size 			= INTMEM_SIZEOF_BOOTLOADER;
+		tmp_bin.crc 			= 0;
+		tmp_bin.timestamp 		= 0;
+		char buffer[32];
+		sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+		strcpy(tmp_bin.build_id, buffer);
+		strcpy(tmp_bin.name, "ST-LINK BOOTLOADER");
+		tmp_bin.valid = 1;
+
 		pc.printf("* NEW:\n");
-		show_binary_info(&bin_current, "* -", pc);
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_current, sizeof(struct_binary));
+		show_binary_info(&tmp_bin, "* -", pc);
+
+		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 		if(rc){
 			pc.printf("* Version update ERROR #%d\n", rc);
 		} else {
