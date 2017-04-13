@@ -199,18 +199,21 @@ protected:
 	static uint32_t		_part_index_expected;
 	static uint32_t		_bin_size_written;
 
-	static uint32_t		_erase_index;
-	static uint32_t		_erase_counter;
-
 	static CommandsTask_t	_task;
 
-	static Callback<void(bool)> _need_attention;
+	// callbacks
+	static Callback<void(bool)>				_need_attention;
+	static Callback<void(worker_result*)>	_req_done;
 
-	static Callback<void(worker_result*)> _req_done;
-
+	// topics used for long-term tasks
 	static string	*_slow_topic;
 	static string	*_slow_msgid;
 	
+	// variables used for long-term erase
+	static uint32_t		_erase_index;
+	static uint32_t		_erase_counter;
+
+	// must be static
 	static struct_binary _working_bin;
 
 private:
