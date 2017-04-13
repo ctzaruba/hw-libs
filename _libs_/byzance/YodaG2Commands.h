@@ -23,7 +23,7 @@
 
 #include "struct_binary.h"
 #include "YodaG2_binary_routines.h"
-#include "typedef_component.h"
+#include "enum_component.h"
 #include "struct_worker_result.h"
 
 #ifndef TOPIC_COMMANDS_DEBUGGING_LEVEL
