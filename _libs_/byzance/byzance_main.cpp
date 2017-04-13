@@ -6,6 +6,14 @@
 #include "Byzance_DEVICEG2.h"
 
 /*
+ * Special function which is called before everything
+ * Used e.g for logger, because it needs to be enabled before Byzance::init() and connect
+ */
+__weak void pre_init(){
+
+}
+
+/*
  * This is for user implementation
  */
 __weak void init(){
@@ -25,6 +33,8 @@ __weak void loop(){
 int main(int argc, char* argv[]){
 	BYZANCE_UNUSED_ARG(argc);
 	BYZANCE_UNUSED_ARG(argv);
+
+	pre_init();
 
     Byzance::init();
     Byzance::connect();
