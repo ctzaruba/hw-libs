@@ -10,6 +10,14 @@ void ByzanceLogger::init_serial(PinName serial_tx, PinName serial_rx){
 	ByzanceLogger::_serial = new Serial(serial_tx, serial_rx);
 }
 
+void ByzanceLogger::set_baud(int baud){
+	_serial->baud(baud);
+}
+
+void ByzanceLogger::get_serial(Serial* serial){
+	serial = _serial;
+}
+
 void ByzanceLogger::set_level(LoggerLevel_TypeDef level){
 	_log_level = level;
 }

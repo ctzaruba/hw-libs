@@ -21,6 +21,8 @@ class ByzanceLogger {
 public:
 
 	static void init_serial(PinName serial_tx, PinName serial_rx);
+	static void set_baud(int baud);
+	static void get_serial(Serial* serial);
 
 	static void set_level(LoggerLevel_TypeDef level);
 	static void enable_prefix(bool prefix = true);
