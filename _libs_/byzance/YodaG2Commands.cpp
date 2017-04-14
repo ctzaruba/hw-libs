@@ -114,7 +114,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				strncpy(_working_bin.name, json_data_incomming.get("name").get<string>().c_str(), BINARY_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 			}
 
-			show_bin(&_working_bin, "upload/start: received_bin: ");
+			show_binary(&_working_bin);
 
 			/*
 			 * BINARY UPDATE REQUEST IS VALID FROM NOW
@@ -144,7 +144,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				TOPIC_COMMANDS_INFO("commands: upload/start: requested buffer and saved binaries are different (diff=%d)\n", rc);
 
 				// saved bin
-				show_bin(&tmp_bin, "upload/start: saved_bin: ");
+				show_binary(&tmp_bin);
 
 				// dont need tmp_bin anymore, can use it as dummy buffer
 
@@ -228,7 +228,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				return;
 			}
 
-			show_bin(&_working_bin, "upload/end: saving_bin: ");
+			show_binary(&_working_bin);
 
 			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_working_bin, sizeof(struct_binary));
 			if(rc != 0){
@@ -1141,18 +1141,6 @@ void YodaG2Commands::yield(){
 
 	}
 
-}
-
-void YodaG2Commands::show_bin(struct_binary* bin, const char* prefix){
-	TOPIC_COMMANDS_DEBUG("commands: %s *** bin overview begin ***\n",	prefix);
-	TOPIC_COMMANDS_DEBUG("commands: %s version:	\t %c%d.%d.%d\n",		prefix, bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
-	TOPIC_COMMANDS_DEBUG("commands: %s size:		\t %d bytes\n", 	prefix, bin->size);
-	TOPIC_COMMANDS_DEBUG("commands: %s crc:		\t 0x%08X\n", 			prefix, bin->crc);
-	TOPIC_COMMANDS_DEBUG("commands: %s timestamp:\t %d\n",				prefix, bin->timestamp);
-	TOPIC_COMMANDS_DEBUG("commands: %s build_id:	\t %s\n",			prefix, bin->build_id);
-	TOPIC_COMMANDS_DEBUG("commands: %s name:		\t %s\n",			prefix, bin->name);
-	TOPIC_COMMANDS_DEBUG("commands: %s valid:		\t %d\n",			prefix, bin->valid);
-	TOPIC_COMMANDS_DEBUG("commands: %s *** bin overview end ***\n");
 }
 
 #endif

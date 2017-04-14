@@ -26,6 +26,8 @@
 #include "enum_component.h"
 #include "struct_worker_result.h"
 
+#include "show_binary.h"
+
 #ifndef TOPIC_COMMANDS_DEBUGGING_LEVEL
 #define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 #endif
@@ -137,14 +139,6 @@ public:
      *
      */
 	static void yield();
-
-    /** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @param bin
-     */
-	static void show_bin(struct_binary* bin, const char* prefix);
 
 	// need attention callback
 	/** TODO add brief
