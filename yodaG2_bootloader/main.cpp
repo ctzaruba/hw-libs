@@ -14,6 +14,10 @@
 #include "struct_config_yoda.h"
 
 #include "YodaG2_binary_routines.h"
+#include "ByzanceLogger.h"
+
+#define BOOTLOADER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+#define BOOTLOADER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	2000
 #define BOOTLOADER_MODE_WIFIAP_DELAY_MS		5000
@@ -45,7 +49,7 @@ void command_mode();
 /*
  * CONSTRUCTORS
  */
-Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
+Serial *pc;
 
 DigitalOut ledSys(LED_SYS);
 DigitalOut ledRed(LED_RED);
@@ -69,7 +73,7 @@ struct_config_yoda config;
  */
 void received_char() {
 	static char c = 0;
-	c = pc.getc();
+	c = pc->getc();
 	if(c=='\n'){
 		incommingData = 1;
 	} else if(c=='\r') {
@@ -86,7 +90,13 @@ int main() {
 	ledSys = 0;
 	ledGrn = 0;
 
-	pc.baud(115200);
+	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
+	//ByzanceLogger::set_baud(115200);
+	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
+	ByzanceLogger::enable_prefix(false);
+
+	pc = new Serial(SERIAL_TX, SERIAL_RX);
+	pc->baud(115200);
 
 	char rc = 0;
 
@@ -126,7 +136,7 @@ int main() {
 
 	rc = extmem->init(&spi_settings, _spi);
 	if(rc) {
-		pc.printf("**** Extmem init FAIL *****\n");
+		pc->printf("**** Extmem init FAIL *****\n");
 		while(1){
 			ledRed=!ledRed;
 			wait_ms(500);
@@ -138,7 +148,7 @@ int main() {
     */
     rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
     if(rc){
-      pc.printf("* Yoda config load: \terror #%d\n", rc);
+      pc->printf("* Yoda config load: \terror #%d\n", rc);
       while(1);
     }
 
@@ -146,17 +156,17 @@ int main() {
 	 * BOOTLOADER START
 	 */
 	if(config.bootloader_report){
-		pc.printf("*\n");
-		pc.printf("***************************************************************\n");
-		pc.printf("*\n");
-		pc.printf("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
-		pc.printf("* ##     ##  ##  ##       ##    ## ##   ###   ## ##    ## ##      \n");
-		pc.printf("* ##     ##   ####       ##    ##   ##  ####  ## ##       ##      \n");
-		pc.printf("* ########     ##       ##    ##     ## ## ## ## ##       ######  \n");
-		pc.printf("* ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
-		pc.printf("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
-		pc.printf("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
-		pc.printf("* \n");
+		BOOTLOADER_INFO("*\n");
+		BOOTLOADER_INFO("***************************************************************\n");
+		BOOTLOADER_INFO("*\n");
+		BOOTLOADER_INFO("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
+		BOOTLOADER_INFO("* ##     ##  ##  ##       ##    ## ##   ###   ## ##    ## ##      \n");
+		BOOTLOADER_INFO("* ##     ##   ####       ##    ##   ##  ####  ## ##       ##      \n");
+		BOOTLOADER_INFO("* ########     ##       ##    ##     ## ## ## ## ##       ######  \n");
+		BOOTLOADER_INFO("* ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
+		BOOTLOADER_INFO("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
+		BOOTLOADER_INFO("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
+		BOOTLOADER_INFO("* \n");
 	}
 
     /*
@@ -165,7 +175,7 @@ int main() {
     * because for the first time there is 0xFF in whole memory
     * and in change check it wants to show string and fails because there is no null byte
     */
-    set_defaults(extmem, &config, "* ", pc);
+    set_defaults(extmem, &config, "* ");
 
 	/*
 	 * CHECK IF BOOTLOADER HAS CHANGED
@@ -183,9 +193,9 @@ int main() {
 	if(BOOTLOADER_VERSION_PATCH	!= tmp_bin.version_patch)	bootloader_changed++;
 
 	if(bootloader_changed){
-		pc.printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
-		pc.printf("* OLD:\n");
-		show_binary_info(&tmp_bin, "* -", pc);
+		pc->printf("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+		pc->printf("* OLD:\n");
+		show_binary(&tmp_bin);
 
 		tmp_bin.version_name	= BOOTLOADER_VERSION_NAME;
 		tmp_bin.version_major	= BOOTLOADER_VERSION_MAJOR;
@@ -200,25 +210,25 @@ int main() {
 		strcpy(tmp_bin.name, "ST-LINK BOOTLOADER");
 		tmp_bin.valid = 1;
 
-		pc.printf("* NEW:\n");
-		show_binary_info(&tmp_bin, "* -", pc);
+		pc->printf("* NEW:\n");
+		show_binary(&tmp_bin);
 
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 		if(rc){
-			pc.printf("* Version update ERROR #%d\n", rc);
+			pc->printf("* Version update ERROR #%d\n", rc);
 		} else {
-			pc.printf("* Version update OK\n");
+			pc->printf("* Version update OK\n");
 		}
 	}
 
-	pc.printf("* Welcome to Byzance YODAG2 bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-	pc.printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	pc->printf("* Welcome to Byzance YODAG2 bootloader %c%d.%d.%d\n", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	pc->printf("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	char full_id[32];
 	get_full_id(full_id);
-	pc.printf("* FULL ID is %s\n", full_id);
+	pc->printf("* FULL ID is %s\n", full_id);
 	char mac_addr[64];
 	get_mac_address(mac_addr);
-	pc.printf("* MAC address is %s\n", mac_addr);
+	pc->printf("* MAC address is %s\n", mac_addr);
 
 
 	/*
@@ -231,11 +241,11 @@ int main() {
 	 */
 	if(config.autobackup) {
 		if(config.bootloader_report){
-			pc.printf("* Autobackup: \tON\n");
+			pc->printf("* Autobackup: \tON\n");
 		}
 	 }else {
 		 if(config.bootloader_report){
-			 pc.printf("* Autobackup: \tOFF\n");
+			 pc->printf("* Autobackup: \tOFF\n");
 		 }
 	}
 
@@ -244,7 +254,7 @@ int main() {
 	 */
 	if(config.launched){
 		if(config.bootloader_report){
-			pc.printf("* Prev. launch: \tERROR (%d)\n", config.launched);
+			pc->printf("* Prev. launch: \tERROR (%d)\n", config.launched);
 		}
 		// if autobackup is ON and previous launch failed -> MODE RESTORE
 		if(config.autobackup){
@@ -255,7 +265,7 @@ int main() {
 		}
 	} else {
 		if(config.bootloader_report){
-			pc.printf("* Prev. launch: \tOK\n");
+			pc->printf("* Prev. launch: \tOK\n");
 		}
 	}
 
@@ -264,11 +274,11 @@ int main() {
 	 */
 	if(config.configured){
 		if(config.bootloader_report){
-			pc.printf("* Configured: \tTRUE\n");
+			pc->printf("* Configured: \tTRUE\n");
 		}
 	} else {
 		if(config.bootloader_report){
-			pc.printf("* Configured: \tFALSE\n");
+			pc->printf("* Configured: \tFALSE\n");
 		}
 		mode=BOOTLOADER_MODE_COMMANDS;
 	}
@@ -278,12 +288,12 @@ int main() {
 	 */
 	if(config.flashflag){
 		if(config.bootloader_report){
-			pc.printf("* Flash flag: \tPRESENT\n");
+			pc->printf("* Flash flag: \tPRESENT\n");
 		}
 		mode = BOOTLOADER_MODE_FLASH;
 	} else	{
 		if(config.bootloader_report){
-			pc.printf("* Flash flag: \tMISSING\n");
+			pc->printf("* Flash flag: \tMISSING\n");
 		}
 
 	}
@@ -293,10 +303,10 @@ int main() {
      */
 	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
-    	pc.printf("* Main APP: \tMISSING\n");
+    	pc->printf("* Main APP: \tMISSING\n");
     	mode = BOOTLOADER_MODE_COMMANDS;
     } else {
-    	pc.printf("* Main APP: \tPRESENT\n");
+    	pc->printf("* Main APP: \tPRESENT\n");
     }
 
     /*
@@ -305,16 +315,16 @@ int main() {
 	if(config.bootloader_report){
 		switch(config.trusted){
 		case TRUSTED_NONE:
-			pc.printf("* Trusted: \t\tNONE\n");
+			pc->printf("* Trusted: \t\tNONE\n");
 			break;
 		case TRUSTED_CONNECTED:
-			pc.printf("* Trusted: \t\tCONNECTED\n");
+			pc->printf("* Trusted: \t\tCONNECTED\n");
 			break;
 		case TRUSTED_VERIFIED:
-			pc.printf("* Trusted: \t\tVERIFIED\n");
+			pc->printf("* Trusted: \t\tVERIFIED\n");
 			break;
 		default:
-			pc.printf("* Trusted: \t\tERROR\n");
+			pc->printf("* Trusted: \t\tERROR\n");
 		}
 	}
 
@@ -355,25 +365,25 @@ int main() {
 	if(config.bootloader_report){
 		switch(mode){
 		case BOOTLOADER_MODE_JUMP:
-			pc.printf("* Mode: \t\tJUMP\n");
+			pc->printf("* Mode: \t\tJUMP\n");
 			break;
 		case BOOTLOADER_MODE_FLASH:
-			pc.printf("* Mode: \t\tFLASH\n");
+			pc->printf("* Mode: \t\tFLASH\n");
 			break;
 		case BOOTLOADER_MODE_RESTORE:
-			pc.printf("* Mode: \t\tRESTORE\n");
+			pc->printf("* Mode: \t\tRESTORE\n");
 			break;
 		case BOOTLOADER_MODE_COMMANDS:
-			pc.printf("* Mode: \t\tCOMMANDS\n");
+			pc->printf("* Mode: \t\tCOMMANDS\n");
 			break;
 		case BOOTLOADER_MODE_WIFIAP:
-			pc.printf("* Mode: \t\tWIFI_AP\n");
+			pc->printf("* Mode: \t\tWIFI_AP\n");
 			break;
 		case BOOTLOADER_MODE_FACTORY:
-			pc.printf("* Mode: \t\tFACTORY\n");
+			pc->printf("* Mode: \t\tFACTORY\n");
 			break;
 		default:
-			pc.printf("* Mode: \t\tNOT SET\n");
+			pc->printf("* Mode: \t\tNOT SET\n");
 			mode=BOOTLOADER_MODE_JUMP;
 		}
 	}
@@ -383,13 +393,8 @@ int main() {
 	 */
 	if(mode==BOOTLOADER_MODE_FLASH){
 
-		// if autobackup is enabled, binary is backed before flash
-		if(config.autobackup){
-			backup_firmware(extmem, intmem, pc, ledGrn);
-		}
-
 		// flash process
-		flash_firmware(MODE_FLASH, extmem, intmem, pc, ledGrn);
+		flash_firmware(MODE_FLASH, extmem, intmem, ledGrn);
 
 		// clear flashflag
 		config.flashflag	= 0;
@@ -397,26 +402,26 @@ int main() {
 	    config.trusted		= 0;
 		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		if(rc){
-			 pc.printf("* Yoda config save: \terror #%d\n", rc);
+			 pc->printf("* Yoda config save: \terror #%d\n", rc);
 			 while(1);
 		} else {
 			if(config.bootloader_report){
-				pc.printf("* Flash flag:\tERASED\n");
-				pc.printf("* Flashing \tDONE\n");
-				pc.printf("* Flag 'launched' set\n");
+				pc->printf("* Flash flag:\tERASED\n");
+				pc->printf("* Flashing \tDONE\n");
+				pc->printf("* Flag 'launched' set\n");
 			}
 		}
 
 	} else if (mode==BOOTLOADER_MODE_RESTORE){
 		// restore process
-		rc = flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledGrn);
+		rc = flash_firmware(MODE_RESTORE, extmem, intmem, ledGrn);
 
 		if(config.bootloader_report){
-			pc.printf("* Restore \t");
+			pc->printf("* Restore \t");
 			if(rc){
-				pc.printf("ERROR\n");
+				pc->printf("ERROR\n");
 			} else {
-				pc.printf("DONE\n");
+				pc->printf("DONE\n");
 			}
 		}
 
@@ -428,16 +433,16 @@ int main() {
 
 		string cmd;
 		cmd.assign("wifiap");
-		process_command(extmem, &config, pc, ledSys, cmd);
+		process_command(extmem, &config, *pc, ledSys, cmd);
 		command_mode();
 
 	} else if (mode==BOOTLOADER_MODE_FACTORY){
 
 		string cmd;
 		cmd.assign("format_extmem");
-		process_command(extmem, &config, pc, ledSys, cmd);
+		process_command(extmem, &config, *pc, ledSys, cmd);
 		cmd.assign("wifiap");
-		process_command(extmem, &config, pc, ledSys, cmd);
+		process_command(extmem, &config, *pc, ledSys, cmd);
 		command_mode();
 
 	}
@@ -454,7 +459,7 @@ void bootloader_end(){
 	// second MAIN APP check -> user could destroy main app with his commands in command mode
 	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
-    	pc.printf("* Main APP: \tERROR\n");
+    	pc->printf("* Main APP: \tERROR\n");
     	command_mode();
     }
 
@@ -464,12 +469,12 @@ void bootloader_end(){
     if(config.wd_enabled){
     	Watchdog wd;
     	wd.configure(BOOTLOADER_WATCHDOG_TIMEOUT);
-    	pc.printf("* Watchdog enabled and configured to %d seconds\n", (int)BOOTLOADER_WATCHDOG_TIMEOUT);
+    	pc->printf("* Watchdog enabled and configured to %d seconds\n", (int)BOOTLOADER_WATCHDOG_TIMEOUT);
     }
 
 	if(config.bootloader_report){
-		pc.printf("* Jump to 0x%08X\n", INTPART_FIRMWARE);
-		pc.printf("***************************************************************\n");
+		pc->printf("* Jump to 0x%08X\n", INTPART_FIRMWARE);
+		pc->printf("***************************************************************\n");
 	}
 
 	ledRed = 0;
@@ -485,18 +490,18 @@ void command_mode(){
 	// zase zapnu ledku
 	ledRed = 1;
 
-	pc.printf("Now you can type serial commands.\n");
-	pc.printf("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
+	pc->printf("Now you can type serial commands.\n");
+	pc->printf("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
 
 	// serial received char interrupt attach
-    pc.attach(&received_char);
+    pc->attach(&received_char, Serial::RxIrq);
 
 	while(1){
 
 		if(incommingData){
 
 			//set_of_commands();
-			process_command(extmem, &config, pc, ledSys, serialCmd);
+			process_command(extmem, &config, *pc, ledSys, serialCmd);
 
 			incommingData = 0;
 			serialCmd.clear();
