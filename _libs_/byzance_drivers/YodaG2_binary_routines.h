@@ -13,7 +13,7 @@
 #include "struct_binary.h"
 #include "struct_config_yoda.h"
 #include "enum_component.h"
-#include "register_debug.h"
+#include "show_binary.h"
 
 #if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 #include "byzance_debug.h"
@@ -76,12 +76,7 @@ typedef enum{
 } FlashMode_t;
 
 uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *intmem);
-uint32_t backup_firmware(ExtMem *extmem, IntMem *intmem, Serial &pc, DigitalOut &led_grn);
-uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Serial &pc, DigitalOut &led_grn);
-
-// used in bootloader
-void 	show_binary_info(struct_binary *bin, const char* prefix, Serial &serial);
-
+uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, DigitalOut &led_grn);
 #endif /* YODAG2_BINARY_ROUTINES_H */
 
 #endif
