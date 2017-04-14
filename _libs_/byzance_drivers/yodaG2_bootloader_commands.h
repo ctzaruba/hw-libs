@@ -13,6 +13,7 @@
 #include "struct_binary.h"
 #include "struct_mqtt.h"
 #include "YodaG2_binary_routines.h"
+#include "YodaG2_backup_firmware.h"
 
 #include <string>
 using namespace std;

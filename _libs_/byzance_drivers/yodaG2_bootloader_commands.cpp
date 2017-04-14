@@ -86,22 +86,22 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		// load and show BOOTLOADER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(struct_binary));
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BOOTLOADER);
-		show_binary_info(&bin_tmp, buffer, pc);
+		show_binary(&bin_tmp);
 
 		// load and show FIRMWARE info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(struct_binary));
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_FIRMWARE);
-		show_binary_info(&bin_tmp, buffer, pc);
+		show_binary(&bin_tmp);
 
 		// load and show BACKUP info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(struct_binary));
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BACKUP);
-		show_binary_info(&bin_tmp, buffer, pc);
+		show_binary(&bin_tmp);
 
 		// load and show BUFFER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(struct_binary));
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BUFFER);
-		show_binary_info(&bin_tmp, buffer, pc);
+		show_binary(&bin_tmp);
 
 		// target
 		pc.printf("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
@@ -204,7 +204,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		// load and show BOOTLOADER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(struct_binary));
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BOOTLOADER);
-		show_binary_info(&bin_tmp, buffer, pc);
+		show_binary(&bin_tmp);
 
 	/*
 	 * FIRMWARE INFO
@@ -217,7 +217,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		// load and show FIRMWARE info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(struct_binary));
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_FIRMWARE);
-		show_binary_info(&bin_tmp, buffer, pc);
+		show_binary(&bin_tmp);
 
 	/*
 	 * BACKUP INFO
@@ -230,7 +230,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		// load and show BACKUP info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(struct_binary));
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BACKUP);
-		show_binary_info(&bin_tmp, buffer, pc);
+		show_binary(&bin_tmp);
 
 	/*
 	 * BUFFER INFO
@@ -243,7 +243,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		// load and show BUFFER info
 		extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(struct_binary));
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_INFO_BUFFER);
-		show_binary_info(&bin_tmp, buffer, pc);
+		show_binary(&bin_tmp);
 
 	/*
 	 * TARGET
@@ -327,7 +327,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		}
 
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
-		set_defaults(extmem, config, buffer, pc, 1);
+		set_defaults(extmem, config, buffer, 1);
 
 		pc.printf("%s=done\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
 
@@ -338,18 +338,42 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FIRMWARE_BACKUP);
 
-		uint32_t rc = 0;
+		int rc = 0;
 
-		IntMem *intmem;
+		IntMem *intmem = NULL;
 		intmem->init();
 
-		rc = backup_firmware(extmem, intmem, pc, ledSys);
 
-		pc.printf("* Backup \t");
-		if(rc){
-			pc.printf("ERROR\n");
+		rc = backup_firmware_prepare(extmem);
+		if(rc==0){
+			pc.printf("* Already backed up");
+			return BOOTLOADER_COMMAND_OK;
+		} else if (rc<0){
+			pc.printf("* Backup fail %d", rc);
+			return BOOTLOADER_COMMAND_ERROR;
 		} else {
-			pc.printf("DONE\n");
+
+			int iter = 0;
+			int total = rc;
+
+			for(iter=0; iter<total; iter++){
+
+				rc = backup_firmware_process(extmem, intmem, iter);
+				if(rc){
+					pc.printf("* backup iteration %d fail = %d", iter, rc);
+					return BOOTLOADER_COMMAND_ERROR;
+				}
+
+				ledSys = ! ledSys;
+
+			}
+
+			rc = backup_firmware_finish(extmem);
+			if(rc){
+				pc.printf("* backup finish fail = %d", rc);
+				return BOOTLOADER_COMMAND_ERROR;
+			}
+
 		}
 
 		pc.printf("%s=done\n", BOOTLOADER_COMMAND_FIRMWARE_BACKUP);
@@ -365,7 +389,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		IntMem *intmem;
 		intmem->init();
 
-		rc = flash_firmware(MODE_RESTORE, extmem, intmem, pc, ledSys);
+		rc = flash_firmware(MODE_RESTORE, extmem, intmem, ledSys);
 
 		pc.printf("* Restore \t");
 		if(rc){
@@ -382,7 +406,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 	} else if(cmd.compare(BOOTLOADER_COMMAND_SET_DEFAULTS) == 0){
 
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_SET_DEFAULTS);
-		set_defaults(extmem, config, buffer, pc, 1);
+		set_defaults(extmem, config, buffer, 1);
 
 		pc.printf("%s=done\n", BOOTLOADER_COMMAND_SET_DEFAULTS);
 
