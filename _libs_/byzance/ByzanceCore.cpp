@@ -145,3 +145,14 @@ void ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* 
 
 	BYZANCE_UNUSED_ARG(serializer);
 }
+
+void ByzanceCore::catastropic_failure(){
+
+	// do while(true)
+	// MCU will be reset by Watchdog after a while
+	while(1){
+		// LOG > ERROR
+		CORE_LOG("core: catastrophic failure\n");
+		Thread::wait(1000);
+	}
+}

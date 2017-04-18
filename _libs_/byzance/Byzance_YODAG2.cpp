@@ -156,10 +156,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 	if(rc){
 		BYZANCE_ERROR("byzance: init: Extmem read error, catastrophic failure (code=%d)\n", rc);
-		// todo: catastrophic failure
-		// do while(true)
-		// MCU will be reset by Watchdog after a while
-		while(1);
+		ByzanceCore::catastropic_failure();
 	}
 
 	// check if BUILD_ID of running program is the same as in flash
@@ -187,10 +184,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 		if(rc){
 			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
-			// todo: catastrophic failure
-			// do while(true)
-			// MCU will be reset by Watchdog after a while
-			while(1);
+			ByzanceCore::catastropic_failure();
 		}
 
 		// REMOVE 'TRUSTED' STATUS
@@ -199,10 +193,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		if(rc){
 			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
-			// todo: catastrophic failure
-			// do while(true)
-			// MCU will be reset by Watchdog after a while
-			while(1);
+			ByzanceCore::catastropic_failure();
 		}
 	} else {
 		BYZANCE_INFO("byzance: init: build ID check OK (%s)\n", get_byzance_build_id());
@@ -215,16 +206,13 @@ Byzance_Err_TypeDef Byzance::init(){
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
 	if(rc){
 		BYZANCE_ERROR("byzance: init: extmem read error, catastrophic failure (code=%d)\n", rc);
-		// todo: catastrophic failure
-		// do while(true)
-		// MCU will be reset by Watchdog after a while
-		while(1);
+		ByzanceCore::catastropic_failure();
 	}
 
 	// backup file is invalid
 	// doesn't matter if autobackup is on or off,
 	// it's still better to have backup than nothing
-	// cannot be done in bootloader, because firmware file must be unpacked and ran
+	// cannot be done in bootloader, because firmware file must be unpacked and run
 	// to check if BUILD_ID wasn't unexpectly changed
 	if(!tmp_bin.valid){
 
@@ -430,7 +418,6 @@ void Byzance::_thread_byzance_function() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 	int rc;
-	int rc2;
 
 	while(true) {
 
