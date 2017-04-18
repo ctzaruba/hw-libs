@@ -24,6 +24,7 @@
 #include "struct_config_yoda.h"
 #include "struct_wifi_module.h"
 #include "struct_binary.h"
+#include "YodaG2_backup_firmware.h"
 
 #ifndef BYZANCE_DEBUGGING_LEVEL
 #define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -309,10 +310,14 @@ protected:
 
 
     /*
-     *	RTOS threads
+     *	RTOS thread
      */
-
     static void _thread_byzance_function();
+
+    /*
+     * processes handle function
+     */
+    static void _byzance_processes();
 
     /*
      * Callbacky z protokolu
@@ -333,6 +338,10 @@ protected:
     static bool _link_connection_enabled;
     static bool _link_connected;
     static bool _client_connected;
+
+    // used for backup procedure
+    static uint32_t _backup_index;  	// current part
+    static uint32_t _backup_counter;	// number of all parts
 
     static bool _worker_attention;
 

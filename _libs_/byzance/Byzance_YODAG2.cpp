@@ -55,6 +55,10 @@ bool					Byzance::_link_connection_enabled;
 bool					Byzance::_link_connected;
 bool					Byzance::_client_connected;
 
+// used for backup procedure
+uint32_t 				Byzance::_backup_index;  	// current part
+uint32_t 				Byzance::_backup_counter;	// number of all parts
+
 bool					Byzance::_worker_attention;
 
 // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
@@ -68,6 +72,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	int rc = 0;
 
 	struct_binary tmp_bin;
+	struct_clean(&tmp_bin, sizeof(struct_binary));
 
 	ByzanceCore::state = STATE_RUNNING;
 
@@ -131,13 +136,13 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	rc = Byzance::_extmem->init(&spi_settings, Byzance::_spi);
 	if(rc==0){
-		BYZANCE_TRACE("byzance: extmem init OK\n");
+		BYZANCE_TRACE("byzance: init: extmem init OK\n");
 	} else {
-		BYZANCE_ERROR("byzance: extmem init ERROR\n");
+		BYZANCE_ERROR("byzance: init: extmem init ERROR\n");
 	}
 
 	if(Byzance::_extmem==NULL){
-		BYZANCE_TRACE("byzance: JE TO NULL\n");
+		BYZANCE_TRACE("byzance: init: JE TO NULL\n");
 	}
 
 	/*
@@ -150,7 +155,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 	if(rc){
-		BYZANCE_ERROR("byzance: Extmem read error, catastrophic failure (code=%d)\n", rc);
+		BYZANCE_ERROR("byzance: init: Extmem read error, catastrophic failure (code=%d)\n", rc);
 		// todo: catastrophic failure
 		// do while(true)
 		// MCU will be reset by Watchdog after a while
@@ -161,8 +166,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	if((strcmp(get_byzance_build_id(), tmp_bin.build_id)) != 0){
 
 		// Build ID nejsou sodna, nakopiruju si ID beziciho programu
-		BYZANCE_WARNING("byzance: Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK\n");
-		BYZANCE_DEBUG("byzance: previous id = %s\n", tmp_bin.build_id);
+		BYZANCE_WARNING("byzance: init: Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK\n");
+		BYZANCE_DEBUG("byzance: init: previous id = %s\n", tmp_bin.build_id);
 
 		tmp_bin.version_name	= '?';
 		tmp_bin.version_major	= 0;
@@ -175,13 +180,13 @@ Byzance_Err_TypeDef Byzance::init(){
 		strcpy(tmp_bin.name, "ST-LINK FIRMWARE");
 		tmp_bin.valid = 1;
 
-		BYZANCE_DEBUG("New firmware info:\n");
+		BYZANCE_DEBUG("byzance: init: new firmware info:\n");
 		show_binary(&tmp_bin);
 
 		// save changes
 		rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 		if(rc){
-			BYZANCE_ERROR("byzance: Extmem write error, catastrophic failure (code=%d)\n", rc);
+			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
 			// todo: catastrophic failure
 			// do while(true)
 			// MCU will be reset by Watchdog after a while
@@ -193,75 +198,61 @@ Byzance_Err_TypeDef Byzance::init(){
 		_config.trusted = TRUSTED_NONE;
 		rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		if(rc){
-			BYZANCE_ERROR("byzance: Extmem write error, catastrophic failure (code=%d)\n", rc);
+			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
 			// todo: catastrophic failure
 			// do while(true)
 			// MCU will be reset by Watchdog after a while
 			while(1);
 		}
 	} else {
-		BYZANCE_INFO("byzance: Build ID check OK\n");
+		BYZANCE_INFO("byzance: init: build ID check OK (%s)\n", get_byzance_build_id());
 	}
 
 	/*
 	 * CREATE BACKUP IF MISSING
 	 */
+	struct_clean(&tmp_bin, sizeof(struct_binary));
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
 	if(rc){
-		BYZANCE_ERROR("byzance: Extmem read error, catastrophic failure (code=%d)\n", rc);
+		BYZANCE_ERROR("byzance: init: extmem read error, catastrophic failure (code=%d)\n", rc);
 		// todo: catastrophic failure
 		// do while(true)
 		// MCU will be reset by Watchdog after a while
 		while(1);
 	}
 
-	// backup file is invalid or current firmware is not backed up
+	// backup file is invalid
 	// doesn't matter if autobackup is on or off,
 	// it's still better to have backup than nothing
 	// cannot be done in bootloader, because firmware file must be unpacked and ran
 	// to check if BUILD_ID wasn't unexpectly changed
-	if((!tmp_bin.valid) || (tmp_bin.build_id!=get_byzance_build_id())){
-		BYZANCE_WARNING("byzance: Backup is missing, starting procedure\n", rc);
+	if(!tmp_bin.valid){
 
-		/*
-		 * do it in some background process
-		 */
+		BYZANCE_WARNING("byzance: init: backup is invalid, starting procedure\n", rc);
 
-		/*
-		rc = backup_firmware_prepare(extmem);
+		ByzanceCore::state = STATE_BACKUP_PREPARE;
+		rc = backup_firmware_prepare(_extmem);
 		if(rc==0){
-			pc.printf("* Already backed up");
-			return BOOTLOADER_COMMAND_OK;
+			BYZANCE_WARNING("byzance: init: already backed up\n");
+			ByzanceCore::state = STATE_RUNNING;
+
 		} else if (rc<0){
-			pc.printf("* Backup fail %d", rc);
-			return BOOTLOADER_COMMAND_ERROR;
+			BYZANCE_ERROR("byzance: init: backup fail %d\n", rc);
+			ByzanceCore::state = STATE_RUNNING;
+
 		} else {
 
-			int iter = 0;
-			int total = rc;
+			_backup_index 	= 0;
+			_backup_counter = rc;
 
-			for(iter=0; iter<total; iter++){
+			ByzanceCore::state = STATE_BACKUP_PERFORM;
 
-				rc = backup_firmware_process(extmem, intmem, iter);
-				if(rc){
-					pc.printf("* backup iteration %d fail = %d", iter, rc);
-					return BOOTLOADER_COMMAND_ERROR;
-				}
-
-				// led module blink
-			}
-
-			rc = backup_firmware_finish(extmem);
-			if(rc){
-				pc.printf("* backup finish fail = %d", rc);
-				return BOOTLOADER_COMMAND_ERROR;
-			}
+			// backup is performed later in byzance thread
 
 		}
-		*/
 
 	} else {
-		BYZANCE_INFO("byzance: Backup check OK\n", rc);
+		BYZANCE_INFO("byzance: init: backup is valid\n");
 	}
 
 
@@ -444,6 +435,11 @@ void Byzance::_thread_byzance_function() {
 	while(true) {
 
 		/*
+		 * Handle some processes
+		 */
+		_byzance_processes();
+
+		/*
 		 * Connect procedura
 		 */
 		if(_link_connection_enabled){
@@ -616,7 +612,7 @@ void Byzance::_thread_byzance_function() {
 		 */
 		if(ByzanceClient::is_connected()){
 
-			if((ByzanceCore::state == STATE_ERASE) || (ByzanceCore::state == STATE_UPLOAD)){
+			if(ByzanceCore::state != STATE_RUNNING){
 				LedModule::set(LED_ID_SYS, LED_CODE_UPLOADING);
 				BYZANCE_TRACE("byzance: LED UPLOADING\n");
 			} else {
@@ -686,6 +682,55 @@ void Byzance::_thread_byzance_function() {
 		Byzance::_wd->service();	// Feed the dog.
 
 		Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
+	}
+}
+
+void Byzance::_byzance_processes(){
+
+	int rc = 0;
+
+	/*
+	 * PERFORM BACKUP PROCEDURE
+	 */
+	if(ByzanceCore::state == STATE_BACKUP_PERFORM){
+
+		// backup required part
+		if(_backup_index<_backup_counter){
+
+			rc = backup_firmware_process(_extmem, _intmem, _backup_index);
+			if(rc){
+
+				// stop backup procedure and inform user
+				ByzanceCore::state = STATE_RUNNING;
+				BYZANCE_ERROR("processes: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
+
+			} else {
+				BYZANCE_DEBUG("processes: backup step %d/%d successful\n", _backup_index, _backup_counter);
+				_backup_index++;
+			}
+		}
+
+		// backup is finished, switch to finish procedure
+		if(_backup_index==_backup_counter){
+			ByzanceCore::state = STATE_BACKUP_FINISH;
+			BYZANCE_DEBUG("processes: backup done, switching to backup finish\n");
+		}
+	}
+
+	/*
+	 * FINISH BACKUP PROCEDURE
+	 */
+	if(ByzanceCore::state == STATE_BACKUP_FINISH){
+
+		rc = backup_firmware_finish(_extmem);
+		if(rc){
+			BYZANCE_ERROR("processes: backup finish fail = %d\n", rc);
+		} else {
+			BYZANCE_DEBUG("processes: backup finish OK\n");
+		}
+
+		// switch to normal mode
+		ByzanceCore::state = STATE_RUNNING;
 	}
 }
 
