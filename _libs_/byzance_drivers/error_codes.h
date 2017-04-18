@@ -115,6 +115,11 @@
 #define ERROR_CODE_COMMAND_BIN_DUPLICITY				(uint32_t) 30009
 #endif
 
+#ifndef ERROR_CODE_COMMAND_ERASE_IN_PROGRESS
+#define ERROR_CODE_COMMAND_ERASE_IN_PROGRESS			(uint32_t) 30010
+#endif
+
+
 /*********************************************
  *        ERROR CODES TOPIC SETTINGS
  *        (group id 4)
