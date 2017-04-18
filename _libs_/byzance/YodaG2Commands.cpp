@@ -90,6 +90,12 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				return;
 			}
 
+			// erase is in progress and another erase request received
+			if(ByzanceCore::state==STATE_BUFFER_ERASE){
+				result.rc = ERROR_CODE_COMMAND_ERASE_IN_PROGRESS;
+				_req_done(&result);
+			}
+
 			TOPIC_COMMANDS_INFO("commands: upload/start\n");
 
 			defaults_struct_bin(&_working_bin);
@@ -313,6 +319,14 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				_req_done(&result);
 				return;
 			}
+
+			/*
+			 * FROM NOW PART IS CONSIDERED AS VALID
+			 */
+
+			// set STATE_BUFFER_UPLOAD in every part
+			// will be removed in upload/end
+			ByzanceCore::state = STATE_BUFFER_UPLOAD;
 
 			// part is accepted now
 
@@ -1143,7 +1157,7 @@ void YodaG2Commands::yield(){
 
 			// todo: pak to bude debug
 			TOPIC_COMMANDS_INFO("commands: procedure: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
-			ByzanceCore::state = STATE_BUFFER_UPLOAD;
+
 		}
 
 	}
