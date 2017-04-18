@@ -35,6 +35,12 @@
  *********************************************************************************************/
 
 /*
+ * Core class common for all targets
+ */
+#define CORE_DEBUGGING						ON
+#define CORE_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+
+/*
  * Hlavní Byzance vlákno
  */
 #define BYZANCE_DEBUGGING					ON
@@ -143,7 +149,7 @@
  * Rutiny pro update binarek
  */
 #define BINARY_DEBUGGING					ON
-#define BINARY_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+#define BINARY_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * Obecne veci senderu.
@@ -236,7 +242,13 @@
 #define BYZANCE_DEVICE_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
 
 
+/*
+ * USED IN BOOTLOADER ONLY
+ */
+#define DEFAULTS_DEBUGGING					ON
+#define DEFAULTS_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
-
+#define BACKUP_DEBUGGING					ON
+#define BACKUP_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 #endif /* _BYZANCE_DEBUG_H */
