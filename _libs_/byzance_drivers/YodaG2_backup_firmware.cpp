@@ -89,7 +89,7 @@ int backup_firmware_prepare(ExtMem *extmem){
 	cnt = bin_firmware.size/SPIFLASH_SUBSECTOR_SIZE;
 	if(bin_firmware.size%SPIFLASH_SUBSECTOR_SIZE) cnt++;
 
-	BACKUP_ERROR("backup_firmware_prepare: required iterations = %d\n", cnt);
+	BACKUP_INFO("backup_firmware_prepare: required iterations = %d\n", cnt);
 
 	return cnt;
 
@@ -102,13 +102,13 @@ int backup_firmware_process(ExtMem *extmem, IntMem *intmem, int cnt){
 
 	rc = intmem->read_data(INTPART_FIRMWARE, (uint32_t)(cnt*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 	if(rc){
-		BACKUP_TRACE("* intmem read error (%d)\n", rc);
+		BACKUP_ERROR("* intmem read error (%d)\n", rc);
 		return -1;
 	}
 
 	rc = extmem->write_data(EXTPART_BACKUP, 	(uint32_t)(cnt*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 	if(rc){
-		BACKUP_TRACE("* extmem write error (%d)\n", rc);
+		BACKUP_ERROR("* extmem write error (%d)\n", rc);
 		return -2;
 	}
 
@@ -143,6 +143,8 @@ int backup_firmware_finish(ExtMem *extmem){
 		BACKUP_ERROR("backup_firmware_fihish: backup save unsuccessful\n");
 		return -2;
 	}
+
+	BACKUP_TRACE("backup_firmware_process: backup save OK\n");
 
 	return 0;
 }
