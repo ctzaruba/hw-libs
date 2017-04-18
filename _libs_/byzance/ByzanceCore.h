@@ -59,10 +59,12 @@ class ByzanceSerializer;
 class Sender;
 
 typedef enum {
-  STATE_RUNNING	= 0x00,
-  STATE_ERASE	= 0x01,
-  STATE_UPLOAD	= 0x02,
-  STATE_UNKNOWN	= 0xFF
+  STATE_RUNNING,			//	normal state
+  STATE_BACKUP_PREPARE,		//	init things before backup
+  STATE_BACKUP_PERFORM,		//	backup in process, there is no cleaning before backup process, because backup is performed with 4kB blocks
+  STATE_BACKUP_FINISH,		//	finish things after backup
+  STATE_BUFFER_ERASE,		//	erase buffer before upload
+  STATE_BUFFER_UPLOAD		//	uploading buffer
 } State_t;
 
 class ByzanceCore {

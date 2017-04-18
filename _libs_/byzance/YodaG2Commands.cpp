@@ -192,7 +192,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 			/*
 			 * set flags
 			 */
-			ByzanceCore::state = STATE_ERASE;
+			ByzanceCore::state = STATE_BUFFER_ERASE;
 
 			// init erase as long-term process in background
 			_task = COMMANDS_TASK_ERASE;
@@ -1136,7 +1136,7 @@ void YodaG2Commands::yield(){
 
 			// todo: pak to bude debug
 			TOPIC_COMMANDS_INFO("commands: procedure: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
-			ByzanceCore::state = STATE_UPLOAD;
+			ByzanceCore::state = STATE_BUFFER_UPLOAD;
 		}
 
 	}
