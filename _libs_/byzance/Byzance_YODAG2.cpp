@@ -591,6 +591,44 @@ void Byzance::_thread_byzance_function() {
 				_config.trusted = TRUSTED_VERIFIED;
 				_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
+
+				/*
+				 * BACKUP PROCEDURE
+				 */
+				struct_binary tmp_bin;
+				struct_clean(&tmp_bin, sizeof(struct_binary));
+
+				// backup is not valid
+				// or current file is not backed up
+				// -> do backup
+				if((!tmp_bin.valid)||(strcmp(tmp_bin.build_id, get_byzance_build_id())!=0)){
+
+					BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
+
+					ByzanceCore::state = STATE_BACKUP_PREPARE;
+					rc = backup_firmware_prepare(_extmem);
+					if(rc==0){
+						BYZANCE_WARNING("byzance: already backed up\n");
+						ByzanceCore::state = STATE_RUNNING;
+
+					} else if (rc<0){
+						BYZANCE_ERROR("byzance: backup fail %d\n", rc);
+						ByzanceCore::state = STATE_RUNNING;
+
+					} else {
+
+						_backup_index 	= 0;
+						_backup_counter = rc;
+
+						ByzanceCore::state = STATE_BACKUP_PERFORM;
+
+						// backup is performed later in byzance thread
+
+					}
+
+				} else {
+					BYZANCE_INFO("byzance: backup is valid\n");
+				}
 			}
 		}
 
