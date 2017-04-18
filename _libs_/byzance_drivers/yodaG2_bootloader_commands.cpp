@@ -360,7 +360,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 				rc = backup_firmware_process(extmem, intmem, iter);
 				if(rc){
-					pc.printf("* backup iteration %d fail = %d", iter, rc);
+					pc.printf("* backup iteration %d fail = %d\n", iter, rc);
 					return BOOTLOADER_COMMAND_ERROR;
 				}
 
@@ -370,7 +370,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 			rc = backup_firmware_finish(extmem);
 			if(rc){
-				pc.printf("* backup finish fail = %d", rc);
+				pc.printf("* backup finish fail = %d\n", rc);
 				return BOOTLOADER_COMMAND_ERROR;
 			}
 
