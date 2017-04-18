@@ -55,6 +55,8 @@ if (command == "all") {
 
     var dir = walk(fPath);
 
+    fs.writeFileSync(fPath+"/main.cpp", fs.readFileSync(fPath+"/main.cpp", "utf8"), {encoding: "utf8"});
+
     var main = fs.readFileSync(fPath+"/main.cpp", "utf8");
 
     var includes = [];
