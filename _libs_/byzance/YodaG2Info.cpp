@@ -136,6 +136,7 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 		} else {
 			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");
+
 			result.rc = ERROR_CODE_UNKNOWN_LABEL;
 			_req_done(&result);
 			return;

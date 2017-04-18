@@ -571,7 +571,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 					}
 					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
 
-					_req_done(ERROR_CODE_OK);
+					result.rc = ERROR_CODE_OK;
+					_req_done(&result);
 					return;
 
 				// update device bootloader
@@ -596,7 +597,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_BOOT);
 					TOPIC_COMMANDS_INFO("commands: update: device bootloader - pased to sender\n");
 
-					_req_done(ERROR_CODE_OK);
+					result.rc = ERROR_CODE_OK;
+					_req_done(&result);
 					return;
 				}
 				break;
@@ -616,7 +618,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 					}
 					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP updated succesfully\n");
 
-					_req_done(ERROR_CODE_OK);
+					result.rc = ERROR_CODE_OK;
+					_req_done(&result);
 					return;
 
 				} else {
@@ -650,7 +653,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				return;
 			}else{
 
-				_req_done(ERROR_CODE_OK);
+				result.rc = ERROR_CODE_OK;
+				_req_done(&result);
 				return;
 			}
 		} else {
@@ -794,7 +798,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
 
-				_req_done(ERROR_CODE_OK);
+				result.rc = ERROR_CODE_OK;
+				_req_done(&result);
 				return;
 			}
 
@@ -824,7 +829,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 			TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 			DevList::unlock();
 
-			_req_done(ERROR_CODE_OK);
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
 			return;
 
 		/*****************************************************
@@ -1027,7 +1033,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 
 			TOPIC_COMMANDS_INFO("commands: system/ping\n");
 
-			_req_done(ERROR_CODE_OK);
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
 			return;
 
 		} else {
