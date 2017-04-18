@@ -302,7 +302,7 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 	if(!msg_out.payload.empty()){
 		msg_out.topic = *topic;
 
-		WORKER_ERROR("worker: topic_out=%s\n", msg_out.topic.c_str());
+		WORKER_INFO("worker: topic_out=%s\n", msg_out.topic.c_str());
 
 		#if defined(TARGET_BYZANCE_YODAG2)
 		ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
