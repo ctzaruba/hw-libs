@@ -106,7 +106,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	// Led Module init
-    LedModule::init(50);
+    LedModule::init();
+    LedModule::start(50);
     LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 
 	// New watchdog instance
@@ -415,6 +416,14 @@ Byzance_Err_TypeDef Byzance::disconnect() {
     return BYZANCE_OK;
 }
 
+void Byzance::led_module(bool state){
+	if(state){
+		LedModule::start(50);
+	} else {
+		LedModule::stop();
+	}
+}
+
 void Byzance::_thread_byzance_function() {
 
 	static uint32_t			buffer_filled;
@@ -422,7 +431,7 @@ void Byzance::_thread_byzance_function() {
 	static uint8_t			cntr;
 	int rc;
 
-	State_t		previous_state;
+	State_t		previous_state = STATE_RUNNING;
 
 	while(true) {
 
@@ -440,6 +449,19 @@ void Byzance::_thread_byzance_function() {
 				_state_changed_callback(ByzanceCore::state);
 			}
 			previous_state=ByzanceCore::state;
+		}
+
+		/*
+		 * LED module
+		 */
+		if(ByzanceCore::state != STATE_RUNNING){
+			LedModule::set(LED_ID_SYS, LED_CODE_UPLOADING);
+		} else {
+			if(ByzanceClient::is_connected()){
+				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
+			} else {
+				LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
+			}
 		}
 
 		/*
@@ -653,13 +675,6 @@ void Byzance::_thread_byzance_function() {
 		 */
 		if(ByzanceClient::is_connected()){
 
-			if(ByzanceCore::state != STATE_RUNNING){
-				LedModule::set(LED_ID_SYS, LED_CODE_UPLOADING);
-				BYZANCE_TRACE("byzance: LED UPLOADING\n");
-			} else {
-				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
-			}
-
 			rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
 			if(rc == 0){
 				/*
@@ -689,8 +704,6 @@ void Byzance::_thread_byzance_function() {
 				worker->yield();
 			}
 
-		} else {
-			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 		}
 
 		/*

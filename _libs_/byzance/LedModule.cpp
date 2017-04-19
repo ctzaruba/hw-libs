@@ -39,9 +39,7 @@ Ticker			*LedModule::_led_ticker;
 
 bool			LedModule::_instance_exist;
 
-
-
-void LedModule::init(uint32_t ms){
+void LedModule::init(){
 
 	if (_instance_exist == true){
 		return;
@@ -63,9 +61,16 @@ void LedModule::init(uint32_t ms){
 	*_led_sys = 0;
 
 	_led_ticker = new Ticker();
+
+}
+
+void LedModule::start(uint32_t ms){
 	_led_ticker->attach(&run, (float)((float)ms/1000.0));
 }
 
+void LedModule::stop(){
+	_led_ticker->detach();
+}
 
 void LedModule::set(led_id_enum led, uint32_t state, bool delay){
 	switch(led){
@@ -101,6 +106,7 @@ uint32_t LedModule::get(led_id_enum led){
 /**
  * Nastaveuje rychlost blikani. Cim nizsi cislo, tim rychleji (min. 0).
  */
+/*
 void LedModule::set_speed(uint16_t speed){
 	_led_core_red->set_speed(speed);
 	_led_core_green->set_speed(speed);
@@ -135,7 +141,7 @@ uint16_t LedModule::get_speed(led_id_enum led){
 	}
 	return 0;
 }
-
+*/
 
 void LedModule::run(void) {
 	_led_core_red->run();

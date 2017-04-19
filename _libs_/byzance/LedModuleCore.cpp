@@ -76,7 +76,7 @@ uint32_t LedModuleCore::get(void){
 	return _state;
 }
 
-
+/*
 void LedModuleCore::set_speed(uint16_t speed){
 	_speed_cntr = 0;
 	_speed = speed;
@@ -85,6 +85,6 @@ void LedModuleCore::set_speed(uint16_t speed){
 uint16_t LedModuleCore::get_speed(void){
 	return _speed;
 }
-
+*/
 
 

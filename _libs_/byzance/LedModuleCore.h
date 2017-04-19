@@ -23,8 +23,10 @@ public:
 	void 			set(uint32_t state, bool delay);
 	uint32_t 		get(void);
 
+	/*
 	void 			set_speed(uint16_t speed);
 	uint16_t 		get_speed(void);
+	*/
 
 	void 			run();
 

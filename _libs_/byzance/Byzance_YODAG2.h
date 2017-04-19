@@ -163,6 +163,12 @@ class Byzance {
      */
 	static Byzance_Err_TypeDef disconnect();
    
+	/** TODO add brief
+	 *
+	 * @param	state
+	 */
+	static void led_module(bool state);
+
 	/*
 	 * Outputs functions
 	 */
