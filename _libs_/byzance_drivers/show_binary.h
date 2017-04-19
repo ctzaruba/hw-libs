@@ -2,18 +2,7 @@
 #define SHOW_BINARY_H
    
 #include "mbed.h"
-#include "extmem.h"
-#include "extmem_config.h"
-#include "support_functions.h"
-#include "yodaG2_bootloader_version.h"
 #include "struct_binary.h"
-#include "struct_mqtt.h"
-#include "struct_config_yoda.h"
-#include "struct_wifi_credentials.h"
-#include "struct_wifi_module.h"
-#include "struct_defaults.h"
-#include "StructRoutines.h"
-#include "enum_trusted.h"
 
 #ifndef BINARY_DEBUGGING_LEVEL
 #define BINARY_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

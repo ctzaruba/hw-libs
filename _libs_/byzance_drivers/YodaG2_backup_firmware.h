@@ -12,6 +12,7 @@
 #include "extmem_config.h"
 #include "struct_binary.h"
 #include "show_binary.h"
+#include "StructRoutines.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"

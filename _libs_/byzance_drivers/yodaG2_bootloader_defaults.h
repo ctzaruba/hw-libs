@@ -4,7 +4,7 @@
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 
 #include "mbed.h"
-#include "extmem.h"
+#include "ExtMem.h"
 #include "extmem_config.h"
 #include "support_functions.h"
 #include "yodaG2_bootloader_version.h"

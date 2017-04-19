@@ -3,7 +3,7 @@
 
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 #include "mbed.h"
-#include "extmem.h"
+#include "ExtMem.h"
 #include "extmem_config.h"
 #include "devlist_structs.h"
 #include "support_functions.h"

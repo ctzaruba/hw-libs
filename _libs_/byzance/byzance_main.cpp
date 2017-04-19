@@ -31,8 +31,8 @@ __weak void loop(){
  * Real main
  */
 int main(int argc, char* argv[]){
-	BYZANCE_UNUSED_ARG(argc);
-	BYZANCE_UNUSED_ARG(argv);
+
+	EventQueue queue;
 
 	pre_init();
 
