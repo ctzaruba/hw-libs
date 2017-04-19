@@ -1,13 +1,9 @@
-/*
- * na začátku vždy musí být tento řádek
- */
 #include "byzance.h"
 
 /*
  * Test_ultrazvuk
  * napajeni MUSI byt +5V0, na +3V3 to nefunguje
  */
-//osThreadId 							main_thread_id;
 
 // seriovka
 Serial pc(SERIAL_TX, SERIAL_RX);
@@ -21,53 +17,28 @@ DigitalIn echo(X04);
 // timer
 Timer timer;
 
-// cas pulzu v us
-int us;
 // vzdalenost v cm
 int distance_cm;
 
-
 int getDistance(void);
 
+void init(){
 
-/*
- * Hlavní programová smyčka
- */
-int main(int argc, char* argv[]){
+	pc.baud(115200);
+	pc.printf("Ultrazvuk demo\n");
+}
 
-	/*
-	 * nastavím si baud rychlost sériové linky
-	 */
-    pc.baud(115200);
-    pc.printf("Ultrazvuk demo\n");
+void loop() {
 
+	distance_cm = getDistance();
 
-    /*
-     * Připojení na Byzance servery.
-     */
-    Byzance::init();
-    Byzance::connect();
+	if(distance_cm > 400 || distance_cm < 1){
+		pc.printf("Out of range\n");
+	} else {
+		pc.printf("Distance = %d cm\n", distance_cm);
+	}
 
-
-
-
-
-
-    while(true) {
-
-    	distance_cm = getDistance();
-
-    	 if(distance_cm > 400 || distance_cm < 1){
-    		 pc.printf("Out of range\n");
-    	 }
-    	 else{
-    		 pc.printf("Distance = %d cm\n", distance_cm);
-    	 }
-
-    	 Thread::wait(100);		// dalsi mereni zase za 100ms
-
-    }
-
+	Thread::wait(100);
 }
 
 
@@ -88,11 +59,6 @@ int getDistance(void){
     timer.start();			// spustime timer
     while(echo);			// pocitame doby trvani pulzu
     timer.stop();			// stopneme timer
-    us = timer.read_us();	// zjistime cas pulzu
 
-    return us/58;  			// prepocet na vzdalenost v cm
-
-  }
-
-
-
+    return timer.read_us()/58;  			// prepocet na vzdalenost v cm
+}
