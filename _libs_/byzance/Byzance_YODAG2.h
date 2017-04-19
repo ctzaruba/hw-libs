@@ -270,7 +270,7 @@ class Byzance {
      * @param bool
      *
      */
-    static void attach_link_connection_change(void (*function)(bool));
+    static void attach_link_connection_changed(void (*function)(bool));
 
     /** TODO add brief
      *
@@ -280,8 +280,8 @@ class Byzance {
      *
      */
     template<typename T>
-    void attach_link_connection_change(T *object, void (T::*member)(bool)) {
-    	_link_connection_change_callback.attach(object, member);
+    void attach_link_connection_changed(T *object, void (T::*member)(bool)) {
+    	_link_connection_changed_callback.attach(object, member);
     }
 
     // zmena pripojeni MQTT clienta
@@ -292,7 +292,7 @@ class Byzance {
      * @param bool
      *
      */
-    static void attach_client_connection_change(void (*function)(bool));
+    static void attach_client_connection_changed(void (*function)(bool));
 
     /** TODO add brief
      *
@@ -302,9 +302,32 @@ class Byzance {
      *
      */
     template<typename T>
-    void attach_client_connection_change(T *object, void (T::*member)(bool)) {
-    	_client_connection_change_callback.attach(object, member);
+    void attach_client_connection_changed(T *object, void (T::*member)(bool)) {
+    	_client_connection_changed_callback.attach(object, member);
     }
+
+    // zmena pripojeni MQTT clienta
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    static void attach_state_changed(void (*function)(State_t));
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    template<typename T>
+    void attach_state_changed(T *object, void (T::*member)(State_t)) {
+    	_state_changed_callback.attach(object, member);
+    }
+
 
 protected:
 
@@ -346,10 +369,13 @@ protected:
     static bool _worker_attention;
 
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
-    static Callback<void(bool)> _link_connection_change_callback;
+    static Callback<void(bool)> _link_connection_changed_callback;
 
     // zmena stavu pripojeni MQTT vrstvy
-    static Callback<void(bool)> _client_connection_change_callback;
+    static Callback<void(bool)> _client_connection_changed_callback;
+
+    // internal Byzance state has changed
+    static Callback<void(State_t)> _state_changed_callback;
 
 
 private:

@@ -62,10 +62,13 @@ uint32_t 				Byzance::_backup_counter;	// number of all parts
 bool					Byzance::_worker_attention;
 
 // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
-Callback<void(bool)> 	Byzance::_link_connection_change_callback;
+Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
 
 // zmena stavu pripojeni MQTT vrstvy
-Callback<void(bool)> 	Byzance::_client_connection_change_callback;
+Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
+
+//
+Callback<void(State_t)> 	Byzance::_state_changed_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
 
@@ -419,12 +422,25 @@ void Byzance::_thread_byzance_function() {
 	static uint8_t			cntr;
 	int rc;
 
+	State_t		previous_state;
+
 	while(true) {
 
 		/*
-		 * Handle some processes
+		 * Handle some processes like
+		 * - automatic backup create
 		 */
 		_byzance_processes();
+
+		/*
+		 * State changed callback
+		 */
+		if(previous_state!=ByzanceCore::state){
+			if(_state_changed_callback){
+				_state_changed_callback(ByzanceCore::state);
+			}
+			previous_state=ByzanceCore::state;
+		}
 
 		/*
 		 * Connect procedura
@@ -561,8 +577,8 @@ void Byzance::_thread_byzance_function() {
 					/*
 					 * CALLBACK FOR USER
 					 */
-					if(_link_connection_change_callback){
-						_link_connection_change_callback.call(true);
+					if(_link_connection_changed_callback){
+						_link_connection_changed_callback.call(true);
 					}
 
 					// update binary trusted status
@@ -1000,8 +1016,8 @@ void Byzance::_client_connection_change(bool connected){
 	/*
 	 * CALLBACK FOR USER
 	 */
-	if(_client_connection_change_callback){
-		_client_connection_change_callback.call(connected);
+	if(_client_connection_changed_callback){
+		_client_connection_changed_callback.call(connected);
 	}
 
 	// change internal variable
@@ -1038,12 +1054,16 @@ osPriority Byzance::get_priority(void){
 	return _thread_byzance->get_priority();
 }
 
-void Byzance::attach_link_connection_change(void (*function)(bool)) {
-	Byzance::_link_connection_change_callback.attach(function);
+void Byzance::attach_link_connection_changed(void (*function)(bool)) {
+	Byzance::_link_connection_changed_callback.attach(function);
 }
 
-void Byzance::attach_client_connection_change(void (*function)(bool)) {
-	Byzance::_client_connection_change_callback.attach(function);
+void Byzance::attach_client_connection_changed(void (*function)(bool)) {
+	Byzance::_client_connection_changed_callback.attach(function);
+}
+
+void Byzance::attach_state_changed(void (*function)(State_t)) {
+	Byzance::_state_changed_callback.attach(function);
 }
 
 #endif
