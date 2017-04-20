@@ -17,14 +17,41 @@ DigitalIn echo(X04);
 // timer
 Timer timer;
 
+DigitalOut ledRed(X00);
+DigitalOut ledGrn(X01);
+
 // vzdalenost v cm
 int distance_cm;
 
+bool measuring = 0;
+
 int getDistance(void);
 
-void init(){
+/*
+ * Yoda -> Blocko
+ */
+ANALOG_OUTPUT(ultrasonic_data_cm);
 
+/*
+ * Blocko -> Yoda
+ */
+DIGITAL_INPUT(led_red, {
+    ledRed = value;
+    pc.printf("led_green: %d \n", value);
+})
+
+/*
+ * Blocko -> Yoda
+ */
+DIGITAL_INPUT(led_grn, {
+    ledGrn = value;
+    pc.printf("led_red: %d \n", value);
+})
+
+
+void init(){
 	pc.baud(115200);
+	timer.start();
 	pc.printf("Ultrazvuk demo\n");
 }
 
@@ -36,9 +63,10 @@ void loop() {
 		pc.printf("Out of range\n");
 	} else {
 		pc.printf("Distance = %d cm\n", distance_cm);
+		ultrasonic_data_cm(distance_cm);
 	}
 
-	Thread::wait(100);
+	Thread::wait(1000);
 }
 
 
@@ -50,15 +78,27 @@ void loop() {
  */
 int getDistance(void){
 
-    timer.reset();			// casovac resetujeme
-    trig = 1;   			// TRIG nastavim na 1
-    wait_us(10); 			// pockam 10us (viz datasheet)
-    trig = 0;   			// TRIG na 0
+	// 10 microsecond pulse
+	trig = 1;
+	wait_us(10);
+	trig = 0;
 
-    while(!echo); 			// cekame na ECHO pulz
-    timer.start();			// spustime timer
-    while(echo);			// pocitame doby trvani pulzu
-    timer.stop();			// stopneme timer
+	// reset timer
+	timer.reset();
+
+    while(!echo){
+    	// waiting too long for rising edge
+    	if(timer.read_ms()>100) return 0;
+    }
+
+	// reset timer
+	timer.reset();
+
+    while(echo){
+    	// waiting too long for falling edge
+    	if(timer.read_ms()>100) return 0;
+    }
+    //timer.stop();
 
     return timer.read_us()/58;  			// prepocet na vzdalenost v cm
 }
