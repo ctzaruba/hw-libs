@@ -24,6 +24,18 @@ void setupLights(int state) {
         	colorbuf[0] = 0x000000;
         	colorbuf[1] = 0x000000;
         	colorbuf[2] = 0x0000FF;
+        } else if (state == 3) {
+			colorbuf[0] = 0xFF0000;
+			colorbuf[1] = 0x00FF00;
+			colorbuf[2] = 0x0000FF;
+		} else if (state == 4) {
+			colorbuf[0] = 0x000000;
+			colorbuf[1] = 0x000000;
+			colorbuf[2] = 0x000000;
+		} else if (state == 5) {
+        	colorbuf[0] = 0xFFFFFF;
+        	colorbuf[1] = 0xFFFFFF;
+        	colorbuf[2] = 0xFFFFFF;
         } 
         spi_wss.write(colorbuf);
         currentState = state;
