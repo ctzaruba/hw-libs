@@ -21,19 +21,18 @@
 
 #include "mbed.h"
 
-//#define WS1 0x38 //orig
-//#define WS1 0x3E works
-//#define WS1 0xC1
-//#define WS0 0x30 //orig
-//#define WS0 0x20 works
-//#define WS0 0xDF
+// modulation for 1/0
+#define WS1	0b11110000
+#define WS0 0b11000000
 
-#define WS1	0xF0
-#define WS0 0xC0
-
+// spi freq
 #define SPICLK 8000000 // orig was 5000000
+
+// sizeof spi byte in bits
 #define SPIBPF 8
 
+// how many bytes of memory does one color needs
+#define COLORBUFF SPIBPF*3
 
 //!Library for the WS2812 RGB LED with integrated controller
 /*!
@@ -63,24 +62,24 @@ public:
 
     void useII(int d);
     void setII(unsigned char II);
-    
 
 
 private:
 
-    int __size;
-    unsigned char __II;
-    int __use_II;
-    SPI __spi;
-    void __fill_buffer (int color, char* buffer);
+    int				_size;
+    uint8_t			_II;
+    int				_use_II;
+    SPI				_spi;
+    char			*_data_buffer;
+	volatile bool	_busy;
 
-    char *_data_buffer;
+	event_callback_t _spi_done_callback;
 
-    volatile int _state;
+    void _fill_buffer (int color, char* buffer);
 
-    event_callback_t _spi_done_callback;
+    void _flush_buffer(char* buffer);
 
-	void done(int event);
+	void _done(int event);
 
 };
 
