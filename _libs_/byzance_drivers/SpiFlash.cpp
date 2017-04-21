@@ -47,6 +47,8 @@ void SpiFlash::read(int address, char *buffer, int length) {
 	flash_spi->write(address >> 16);
 	flash_spi->write(address >> 8);
 	flash_spi->write(address);
+
+	// todo: stálo by za to přepsat pomocí asynchronního API MBED
 	for (int i = 0; i < length; i++) {
 		buffer[i] = flash_spi->write(0x00);
 	}
@@ -63,6 +65,7 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	flash_spi->write(address >> 8);
 	flash_spi->write(address);
 
+	// todo: stálo by za to přepsat pomocí asynchronního API MBED
 	for (int i = 0; i < length; i++) {
 		flash_spi->write(buffer[i]);
 	}
@@ -70,7 +73,9 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	if (block) {
-		while (is_busy());
+		while (is_busy()){
+			Thread::yield();
+		}
 	}
 	set_write_enable(false);
 
@@ -89,7 +94,9 @@ void SpiFlash::erase_subsector(int address, bool block) {
 	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	if (block) {
-		while (is_busy());
+		while (is_busy()){
+			Thread::yield();
+		}
 	}
 	set_write_enable(false);
 
@@ -108,7 +115,9 @@ void SpiFlash::erase_sector(int address, bool block) {
 	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	if (block){
-		while (is_busy());
+		while (is_busy()){
+			Thread::yield();
+		}
 	}
 	set_write_enable(false);
 
@@ -123,7 +132,9 @@ void SpiFlash::erase_chip(bool block) {
 	RTOS_SPI(flash_spi->_mutex.unlock());
 
 	if (block) {
-		while (is_busy());
+		while (is_busy()){
+			Thread::yield();
+		}
 	}
 	set_write_enable(false);
 
