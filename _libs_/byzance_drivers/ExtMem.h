@@ -142,6 +142,23 @@ class ExtMem{
          */
 		static ExtMem_t read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
 
+		/** This reads data from external memory
+         *
+         * @param  offset
+         * @param  data
+         * @param  size
+         * @return
+         */
+		static ExtMem_t secure_write(uint32_t offset, void * data, uint32_t size);
+
+		/** This reads data from external memory
+         *
+         * @param  offset
+         * @param  data
+         * @param  size
+         * @return
+         */
+		static ExtMem_t secure_read(uint32_t offset, void * data, uint32_t size);
 
 		// erase functions
 		/** This erases the whole memory
@@ -254,6 +271,8 @@ class ExtMem{
 
 		static Extmem_TypeDef _memtype;
 		static char *_subsector_buffer;
+
+		static uint8_t _secure_counter;
   
 	private:
 

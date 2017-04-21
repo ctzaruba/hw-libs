@@ -49,6 +49,14 @@ ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 	return EXTMEM_OK;
 }
 
+ExtMem_t ExtMem::secure_write(uint32_t offset, void * data, uint32_t size){
+
+}
+
+ExtMem_t ExtMem::secure_read(uint32_t offset, void * data, uint32_t size){
+
+}
+
 /**
   * @brief  This writes data to external memory
   * @param  address
