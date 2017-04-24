@@ -1,0 +1,14 @@
+#ifndef ENUM_NETSOURCE_H
+#define ENUM_NETSOURCE_H
+
+/*
+ * INTERNET SOURCE TYPEDEF
+ */
+typedef enum
+{
+	NETSOURCE_UNKNOWN	= (uint32_t)0x00,
+	NETSOURCE_ETHERNET	= (uint32_t)0x01,
+	NETSOURCE_WIFI		= (uint32_t)0x02
+} Netsource_t;
+
+#endif /* ENUM_NETSOURCE_H */
