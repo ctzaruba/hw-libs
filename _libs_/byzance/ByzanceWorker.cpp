@@ -353,23 +353,47 @@ void ByzanceWorker::attach_state_changed(void (*function)(WorkerState_t)) {
 void ByzanceWorker::_callback_info_state_changed(InfoState_t state){
 	if(_worker_state_changed){
 		TOPIC_COMMANDS_TRACE("worker: calling state changed callback\n");
-		// tu se state přetypuje
-		_worker_state_changed.call(WORKER_STATE_NONE);
+
+		// tu se state přetypuje z INFO na WORKER state
+		switch(state){
+		case INFO_STATE_NONE:
+			_worker_state_changed.call(WORKER_STATE_NONE);
+			break;
+		}
+
 	}
 }
 
 void ByzanceWorker::_callback_settings_state_changed(SettingsState_t state){
 	if(_worker_state_changed){
 		TOPIC_COMMANDS_TRACE("worker: calling state changed callback\n");
-		// tu se state přetypuje
-		_worker_state_changed.call(WORKER_STATE_NONE);
+
+		// tu se state přetypuje z SETTINGS na WORKER state
+		switch(state){
+		case SETTINGS_STATE_NONE:
+			_worker_state_changed.call(WORKER_STATE_NONE);
+			break;
+		}
+
 	}
 }
 
 void ByzanceWorker::_callback_commands_state_changed(CommandsState_t state){
 	if(_worker_state_changed){
 		TOPIC_COMMANDS_TRACE("worker: calling state changed callback\n");
-		// tu se state přetypuje
+
+		// tu se state přetypuje z COMMANDS na WORKER state
 		_worker_state_changed.call(WORKER_STATE_NONE);
+		switch(state){
+		case COMMANDS_STATE_NONE:
+			_worker_state_changed.call(WORKER_STATE_NONE);
+			break;
+		case COMMANDS_STATE_ERASE:
+			_worker_state_changed.call(WORKER_STATE_COMMANDS_ERASE);
+			break;
+		case COMMANDS_STATE_UPLOAD:
+			_worker_state_changed.call(WORKER_STATE_COMMANDS_UPLOAD);
+			break;
+		}
 	}
 }

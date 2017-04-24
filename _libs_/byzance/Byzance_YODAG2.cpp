@@ -59,18 +59,13 @@ bool					Byzance::_client_connected;
 uint32_t 				Byzance::_backup_index;  	// current part
 uint32_t 				Byzance::_backup_counter;	// number of all parts
 
-//State_t					Byzance::_worker_state;
-
 // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
 Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
 
 // zmena stavu pripojeni MQTT vrstvy
 Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 
-// zmena stavu workeru
-//Callback<void(bool)> 	Byzance::_byzance_state_changed_callback;
-
-//
+// zmena stavu byzance knihovny
 Callback<void(State_t)> 	Byzance::_byzance_state_changed_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
@@ -1040,22 +1035,18 @@ void Byzance::_client_connection_change(bool connected){
 
 }
 
-/*
-WORKER_STATE_NONE				= 0x00,
-WORKER_COMMANDS_STATE_ERASE		= 0x01,
-WORKER_COMMANDS_STATE_UPLOAD	= 0x02
-*/
-
 void Byzance::_callback_worker_state_changed(WorkerState_t state){
 	BYZANCE_TRACE("byzance: worker state=%d\n", state);
+
+	// tu se přetypuje worker state na globání byzance state
 	switch(state){
 	case(WORKER_STATE_NONE):
 		ByzanceCore::state = STATE_RUNNING;
 		break;
-	case(WORKER_COMMANDS_STATE_ERASE):
+	case(WORKER_STATE_COMMANDS_ERASE):
 		ByzanceCore::state = STATE_BUFFER_ERASE;
 		break;
-	case(WORKER_COMMANDS_STATE_UPLOAD):
+	case(WORKER_STATE_COMMANDS_UPLOAD):
 		ByzanceCore::state = STATE_BUFFER_UPLOAD;
 		break;
 	}

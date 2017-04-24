@@ -365,8 +365,6 @@ protected:
     static uint32_t _backup_index;  	// current part
     static uint32_t _backup_counter;	// number of all parts
 
-    //static State_t _worker_state;
-
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
     static Callback<void(bool)> _link_connection_changed_callback;
 
