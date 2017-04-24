@@ -74,7 +74,7 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 
 	if (block) {
 		while (is_busy()){
-			Thread::yield();
+			//Thread::yield();
 		}
 	}
 	set_write_enable(false);
@@ -95,7 +95,7 @@ void SpiFlash::erase_subsector(int address, bool block) {
 
 	if (block) {
 		while (is_busy()){
-			Thread::yield();
+			//Thread::yield();
 		}
 	}
 	set_write_enable(false);
@@ -116,7 +116,7 @@ void SpiFlash::erase_sector(int address, bool block) {
 
 	if (block){
 		while (is_busy()){
-			Thread::yield();
+			//Thread::yield();
 		}
 	}
 	set_write_enable(false);
@@ -133,7 +133,7 @@ void SpiFlash::erase_chip(bool block) {
 
 	if (block) {
 		while (is_busy()){
-			Thread::yield();
+			//Thread::yield();
 		}
 	}
 	set_write_enable(false);
