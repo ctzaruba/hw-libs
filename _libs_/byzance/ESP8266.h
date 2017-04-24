@@ -4,8 +4,6 @@
 #define ESP8266_H
 
 #include "mbed.h"
-
-#include "Byzance_YODAG2.h"
 #include "byzance_debug.h"
 #include "extmem_config.h"
 #include "byzance_config.h"
@@ -13,6 +11,7 @@
 #include "struct_mqtt.h"
 #include "struct_wifi_module.h"
 #include "struct_wifi_credentials.h"
+#include "support_functions.h"
 
 // there is Countdown implementation
 // TODO: do something with it HW-354

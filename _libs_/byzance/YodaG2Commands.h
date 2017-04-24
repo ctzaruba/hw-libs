@@ -27,6 +27,7 @@
 #include "struct_worker_result.h"
 
 #include "show_binary.h"
+#include "enum_commandstate.h"
 
 #ifndef TOPIC_COMMANDS_DEBUGGING_LEVEL
 #define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -78,10 +79,8 @@
 	#define TOPIC_COMMANDS_TRACE(...);		{}
 #endif
 
-typedef enum : unsigned char {
-	COMMANDS_TASK_NONE		= 0x00, // vše ok
-	COMMANDS_TASK_ERASE		= 0x011 // nepodarilo se mazani
-} CommandsTask_t;
+
+#define BIN_UPLOAD_TIMEOUT	60000 // miliseconds
 
 class YodaG2Commands {
 
@@ -140,7 +139,6 @@ public:
      */
 	static void yield();
 
-	// need attention callback
 	/** TODO add brief
      *
      * TODO add long description
@@ -148,7 +146,7 @@ public:
      * @param bool
      *
      */
-	static void attach_need_attention(void (*function)(bool));
+	static void attach_state_changed(void (*function)(CommandsState_t));
 
 	/** TODO add brief
      *
@@ -158,8 +156,8 @@ public:
      *
      */
     template<typename T>
-	static void attach_need_attention(T *object, void (T::*member)(bool)) {
-		_need_attention.attach(object, member);
+	static void attach_state_changed(T *object, void (T::*member)(bool)) {
+		_state_changed.attach(object, member);
 	}
 
 	/** TODO add brief
@@ -193,11 +191,12 @@ protected:
 	static uint32_t		_part_index_expected;
 	static uint32_t		_bin_size_written;
 
-	static CommandsTask_t	_task;
+	static CommandsState_t	_state;
 
 	// callbacks
-	static Callback<void(bool)>				_need_attention;
 	static Callback<void(worker_result*)>	_req_done;
+
+	static Callback<void(CommandsState_t)>	_state_changed;
 
 	// topics used for long-term tasks
 	static string	*_slow_topic;
@@ -209,6 +208,11 @@ protected:
 
 	// must be static
 	static struct_binary _working_bin;
+
+	// is started when upload starts
+	// and reseted when binary part comes
+	// if timeout is too long, update process is stopped
+	static Timer		_timer_upload;
 
 private:
     

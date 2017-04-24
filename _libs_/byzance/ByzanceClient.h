@@ -24,6 +24,7 @@
 
 #include "ByzanceClientRoutines.h"
 #include "Countdown.h"
+#include "enum_netsource.h"
 
 #ifndef CLIENT_DEBUGGING_LEVEL
 #define CLIENT_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

@@ -20,11 +20,13 @@ picojson::object *YodaG2Commands::_json_outcomming;
 
 Callback<void(worker_result*)>	YodaG2Commands::_req_done;
 
-CommandsTask_t YodaG2Commands::_task;
+CommandsState_t YodaG2Commands::_state;
 
-Callback<void(bool)> YodaG2Commands::_need_attention;
+Callback<void(CommandsState_t)> YodaG2Commands::_state_changed;
 
 struct_binary YodaG2Commands::_working_bin;
+
+Timer YodaG2Commands::_timer_upload;
 
 void YodaG2Commands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
 
@@ -36,7 +38,7 @@ void YodaG2Commands::init(picojson::object* json_outcomming, ExtMem *ext_mem, In
 	_erase_index	= 0;
 	_erase_counter	= 0;
 
-	_task			= COMMANDS_TASK_NONE;
+	_state			= COMMANDS_STATE_NONE;
 }
 
 void YodaG2Commands::init_slow(string* topic, string* msgid){
@@ -201,9 +203,9 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 			ByzanceCore::state = STATE_BUFFER_ERASE;
 
 			// init erase as long-term process in background
-			_task = COMMANDS_TASK_ERASE;
+			_state = COMMANDS_STATE_ERASE;
 
-			_need_attention.call(true);
+			_state_changed.call(_state);
 
 			TOPIC_COMMANDS_INFO("commands: upload/start: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
@@ -246,6 +248,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 			}
 
 			ByzanceCore::state = STATE_RUNNING;
+
+			_timer_upload.stop();
 
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
@@ -323,6 +327,8 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 			/*
 			 * FROM NOW PART IS CONSIDERED AS VALID
 			 */
+
+			_timer_upload.reset();
 
 			// set STATE_BUFFER_UPLOAD in every part
 			// will be removed in upload/end
@@ -1114,19 +1120,19 @@ uint8_t YodaG2Commands::parse_version(string * version, uint8_t * version_name, 
 	return 0;
 }
 
-void YodaG2Commands::attach_need_attention(void (*function)(bool)) {
-	TOPIC_COMMANDS_TRACE("commands: attaching need attention interrupt\n");
-	_need_attention.attach(function);
+void YodaG2Commands::attach_state_changed(void (*function)(CommandsState_t)) {
+	TOPIC_COMMANDS_TRACE("commands: attaching state changed interrupt\n");
+	_state_changed.attach(function);
 }
 
 void YodaG2Commands::attach_done(void (*function)(worker_result*)) {
-	TOPIC_COMMANDS_TRACE("commands: attaching need attention interrupt\n");
+	TOPIC_COMMANDS_TRACE("commands: attaching done interrupt\n");
 	_req_done.attach(function);
 }
 
 void YodaG2Commands::yield(){
 
-	if(_task==COMMANDS_TASK_ERASE){
+	if(_state==COMMANDS_STATE_ERASE){
 
 		if(_erase_index<_erase_counter){
 			// todo: pak to bude debug
@@ -1153,13 +1159,28 @@ void YodaG2Commands::yield(){
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 
-			_need_attention.call(false);
+			_timer_upload.start();
+
+			_state = COMMANDS_STATE_UPLOAD;
 
 			// todo: pak to bude debug
 			TOPIC_COMMANDS_INFO("commands: procedure: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
 
 		}
 
+	}
+
+	// need attention + task erase se zapne ve chvíli, kdy dám upload start
+	// po ukončení task erase se se yoda přepne na task upload a zapne se timer
+
+	// timer se resetuje při kazdém přijatém partu binárky v task upload
+	// pokud timer přeteče určitou hodnotu, vypne se task upload ukončí
+	// pokud je přijata celá binárka, tak se taky taky upload ukončí
+
+	if((_timer_upload.read_ms()>BIN_UPLOAD_TIMEOUT) && (_state != COMMANDS_STATE_NONE)){
+		//_need_attention.call(false);
+		_state_changed(_state);
+		_state = COMMANDS_STATE_NONE;
 	}
 
 }

@@ -20,7 +20,7 @@ Sender 					*ByzanceWorker::_sender;
 bool 					ByzanceWorker::instanceFlag = false;
 ByzanceWorker 			* ByzanceWorker::single = NULL;
 
-Callback<void(bool)> ByzanceWorker::_need_attention;
+Callback<void(WorkerState_t)> ByzanceWorker::_worker_state_changed;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInterface* eth, ESP8266* wifi){
@@ -35,7 +35,7 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInte
 
 		YodaG2Commands::init(&_outcomming_json, extmem, intmem);
 		YodaG2Commands::init_slow(&_slow_topic, &_slow_msgid);
-		YodaG2Commands::attach_need_attention(&_callback_need_attention);
+		YodaG2Commands::attach_state_changed(&_callback_commands_state_changed);
 		YodaG2Commands::attach_done(&_request_done);
 
 		YodaG2Settings::init(&_outcomming_json, extmem);
@@ -345,14 +345,31 @@ void ByzanceWorker::_request_done(worker_result* result){
 	ByzanceWorker::send_response(result->rc, result->json_out, result->topic);
 }
 
-void ByzanceWorker::attach_need_attention(void (*function)(bool)) {
-	TOPIC_COMMANDS_TRACE("worker: attaching need attention interrupt\n");
-	_need_attention.attach(function);
+void ByzanceWorker::attach_state_changed(void (*function)(WorkerState_t)) {
+	TOPIC_COMMANDS_TRACE("worker: attaching worker state changed interrupt\n");
+	_worker_state_changed.attach(function);
 }
 
-void ByzanceWorker::_callback_need_attention(bool attention){
-	if(_need_attention){
-		TOPIC_COMMANDS_TRACE("worker: calling need attention callback\n");
-		_need_attention.call(attention);
+void ByzanceWorker::_callback_info_state_changed(InfoState_t state){
+	if(_worker_state_changed){
+		TOPIC_COMMANDS_TRACE("worker: calling state changed callback\n");
+		// tu se state přetypuje
+		_worker_state_changed.call(WORKER_STATE_NONE);
+	}
+}
+
+void ByzanceWorker::_callback_settings_state_changed(SettingsState_t state){
+	if(_worker_state_changed){
+		TOPIC_COMMANDS_TRACE("worker: calling state changed callback\n");
+		// tu se state přetypuje
+		_worker_state_changed.call(WORKER_STATE_NONE);
+	}
+}
+
+void ByzanceWorker::_callback_commands_state_changed(CommandsState_t state){
+	if(_worker_state_changed){
+		TOPIC_COMMANDS_TRACE("worker: calling state changed callback\n");
+		// tu se state přetypuje
+		_worker_state_changed.call(WORKER_STATE_NONE);
 	}
 }

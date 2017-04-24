@@ -25,6 +25,9 @@
 #include "struct_wifi_module.h"
 #include "struct_binary.h"
 #include "YodaG2_backup_firmware.h"
+#include "ByzanceWorker.h"
+#include "enum_netsource.h"
+#include "enum_workerstate.h"
 
 #ifndef BYZANCE_DEBUGGING_LEVEL
 #define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -75,16 +78,6 @@
 	#define BYZANCE_DEBUG(...);		{}
 	#define BYZANCE_TRACE(...);		{}
 #endif
-
-/*
- * INTERNET SOURCE TYPEDEF
- */
-typedef enum
-{
-	NETSOURCE_UNKNOWN	= (uint32_t)0x00,
-	NETSOURCE_ETHERNET	= (uint32_t)0x01,
-	NETSOURCE_WIFI		= (uint32_t)0x02
-} Netsource_t;
               
 #include "Watchdog.h"
 
@@ -308,7 +301,7 @@ class Byzance {
      *
      */
     template<typename T>
-    void attach_client_connection_changed(T *object, void (T::*member)(bool)) {
+    static void attach_client_connection_changed(T *object, void (T::*member)(bool)) {
     	_client_connection_changed_callback.attach(object, member);
     }
 
@@ -320,7 +313,7 @@ class Byzance {
      * @param bool
      *
      */
-    static void attach_state_changed(void (*function)(State_t));
+    static void attach_byzance_state_changed(void (*function)(State_t));
 
     /** TODO add brief
      *
@@ -330,8 +323,8 @@ class Byzance {
      *
      */
     template<typename T>
-    void attach_state_changed(T *object, void (T::*member)(State_t)) {
-    	_state_changed_callback.attach(object, member);
+    static void attach_byzance_state_changed(T *object, void (T::*member)(State_t)) {
+    	_byzance_state_changed_callback.attach(object, member);
     }
 
 
@@ -359,7 +352,7 @@ protected:
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_new_device_found(char * pcFullID);
 
-	static void _callback_worker_needs_attention(bool attention);
+	static void _callback_worker_state_changed(WorkerState_t state);
 
     static void _client_msg_thrown(uint32_t code);
     static void _client_connection_change(bool connected);
@@ -372,7 +365,7 @@ protected:
     static uint32_t _backup_index;  	// current part
     static uint32_t _backup_counter;	// number of all parts
 
-    static bool _worker_attention;
+    //static State_t _worker_state;
 
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
     static Callback<void(bool)> _link_connection_changed_callback;
@@ -381,7 +374,7 @@ protected:
     static Callback<void(bool)> _client_connection_changed_callback;
 
     // internal Byzance state has changed
-    static Callback<void(State_t)> _state_changed_callback;
+    static Callback<void(State_t)> _byzance_state_changed_callback;
 
 
 private:

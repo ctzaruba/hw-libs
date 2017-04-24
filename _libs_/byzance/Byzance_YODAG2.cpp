@@ -59,7 +59,7 @@ bool					Byzance::_client_connected;
 uint32_t 				Byzance::_backup_index;  	// current part
 uint32_t 				Byzance::_backup_counter;	// number of all parts
 
-bool					Byzance::_worker_attention;
+//State_t					Byzance::_worker_state;
 
 // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
 Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
@@ -67,8 +67,11 @@ Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
 // zmena stavu pripojeni MQTT vrstvy
 Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 
+// zmena stavu workeru
+//Callback<void(bool)> 	Byzance::_byzance_state_changed_callback;
+
 //
-Callback<void(State_t)> 	Byzance::_state_changed_callback;
+Callback<void(State_t)> 	Byzance::_byzance_state_changed_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
 
@@ -82,8 +85,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	_link_connection_enabled	= false;
 	_link_connected				= false;
 	_client_connected			= false;
-
-	_worker_attention			= false;
 
 	ByzanceCore::hook_attach();
 	ByzanceCore::ticker_init();
@@ -445,8 +446,8 @@ void Byzance::_thread_byzance_function() {
 		 * State changed callback
 		 */
 		if(previous_state!=ByzanceCore::state){
-			if(_state_changed_callback){
-				_state_changed_callback(ByzanceCore::state);
+			if(_byzance_state_changed_callback){
+				_byzance_state_changed_callback(ByzanceCore::state);
 			}
 			previous_state=ByzanceCore::state;
 		}
@@ -580,8 +581,9 @@ void Byzance::_thread_byzance_function() {
 				 */
 				if(_link_connected){
 					worker = ByzanceWorker::init(Byzance::_extmem, Byzance::_intmem, Byzance::_eth, Byzance::_wifi);
-					ByzanceWorker::attach_need_attention(&_callback_worker_needs_attention);
+					ByzanceWorker::attach_state_changed(&_callback_worker_state_changed);
 
+					// TODO: asi úplně zbytečné
 					wait_ms(100);
 
 					Byzance::_wd->service();		// Feed the dog.
@@ -700,7 +702,7 @@ void Byzance::_thread_byzance_function() {
 			}
 
 			// long-term worker process
-			if(_worker_attention){
+			if(ByzanceCore::state!=STATE_RUNNING){
 				worker->yield();
 			}
 
@@ -1038,9 +1040,26 @@ void Byzance::_client_connection_change(bool connected){
 
 }
 
-void Byzance::_callback_worker_needs_attention(bool attention){
-	BYZANCE_TRACE("byzance: worker attention=%d\n", attention);
-	_worker_attention = attention;
+/*
+WORKER_STATE_NONE				= 0x00,
+WORKER_COMMANDS_STATE_ERASE		= 0x01,
+WORKER_COMMANDS_STATE_UPLOAD	= 0x02
+*/
+
+void Byzance::_callback_worker_state_changed(WorkerState_t state){
+	BYZANCE_TRACE("byzance: worker state=%d\n", state);
+	switch(state){
+	case(WORKER_STATE_NONE):
+		ByzanceCore::state = STATE_RUNNING;
+		break;
+	case(WORKER_COMMANDS_STATE_ERASE):
+		ByzanceCore::state = STATE_BUFFER_ERASE;
+		break;
+	case(WORKER_COMMANDS_STATE_UPLOAD):
+		ByzanceCore::state = STATE_BUFFER_UPLOAD;
+		break;
+	}
+
 }
 
 uint32_t Byzance::get_stack_size(void) {
@@ -1075,8 +1094,8 @@ void Byzance::attach_client_connection_changed(void (*function)(bool)) {
 	Byzance::_client_connection_changed_callback.attach(function);
 }
 
-void Byzance::attach_state_changed(void (*function)(State_t)) {
-	Byzance::_state_changed_callback.attach(function);
+void Byzance::attach_byzance_state_changed(void (*function)(State_t)) {
+	Byzance::_byzance_state_changed_callback.attach(function);
 }
 
 #endif

@@ -19,9 +19,9 @@
 
 #include "TCPSocket.h"
 #include "EthernetInterface.h"
-#include "Byzance_YODAG2.h"
 #include "ESP8266.h"
 #include "byzance_debug.h"
+#include "enum_netsource.h"
 
 #ifndef MQTTSOCKET_DEBUGGING_LEVEL
 #define MQTTSOCKET_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

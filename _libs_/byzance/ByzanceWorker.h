@@ -12,9 +12,10 @@
 #include "ExtMem.h"
 #include "extmem_config.h"
 #include "ByzanceClient.h"
-#include "YodaG2Commands.h"
-#include "YodaG2Settings.h"
 #include "YodaG2Info.h"
+#include "YodaG2Settings.h"
+#include "YodaG2Commands.h"
+#include "ESP8266.h"
 #elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 #include "IntMem.h"
 #include "Sender.h"
@@ -31,6 +32,11 @@
 #include "picojson.h"
 
 #include "error_codes.h"
+#include "enum_workerstate.h"
+
+#include "enum_infostate.h"
+#include "enum_settingstate.h"
+#include "enum_commandstate.h"
 
 #ifndef WORKER_DEBUGGING_LEVEL
 #define WORKER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -104,15 +110,11 @@ class ByzanceWorker{
 		 */
 		void yield();
 
+		static void attach_state_changed(void (*function)(WorkerState_t));
 
-		/*
-		 * if worker needs attention
-		 * will call this callback
-		 */
-		static void attach_need_attention(void (*function)(bool));
 		template<typename T>
-		static void attach_need_attention(T *object, void (T::*member)(bool)) {
-			_need_attention.attach(object, member);
+		static void attach_state_changed(T *object, void (T::*member)(WorkerState_t)) {
+			_worker_state_changed.attach(object, member);
 		}
 
 		~ByzanceWorker(){
@@ -127,9 +129,15 @@ class ByzanceWorker{
 
 		static void		_request_done(worker_result* result);
 
-		static Callback<void(bool)> _need_attention;
+		//static Callback<void(bool)> _need_attention;
 
-		static void _callback_need_attention(bool attention);
+		//static void _callback_need_attention(bool attention);
+
+		static Callback<void(WorkerState_t)> _worker_state_changed;
+
+		static void _callback_info_state_changed(InfoState_t state);
+		static void _callback_settings_state_changed(SettingsState_t state);
+		static void _callback_commands_state_changed(CommandsState_t state);
 
 		static IntMem *_intmem;
 

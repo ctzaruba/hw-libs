@@ -4,10 +4,11 @@
 #define YODAG2_INFO_H
 
 #include "mbed.h"
+#include "ByzanceCore.h"
 
-#include "Byzance_YODAG2.h"
+#include "ExtMem.h"
+#include "ESP8266.h"
 #include "ByzanceLogger.h"
-#include "MQTTClient.h"
 #include "extmem_config.h"
 #include "picojson.h"
 #include "error_codes.h"
@@ -17,6 +18,8 @@
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
 #include "struct_worker_result.h"
+#include "struct_config_yoda.h"
+#include "DevList.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
