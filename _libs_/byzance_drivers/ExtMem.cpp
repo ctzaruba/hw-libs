@@ -147,7 +147,6 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
         // todo: nešlo by toto nějak optimalizovat?!
         // např. místo extflash přímo číst touto třídou bez cyklu?!
 				for(j=0; j<(_spi_settings->subsector_size/_spi_settings->page_size); j++){
-					//mem.printf("zapis::::cteni stranky %02d od adresy 0x%08X\n", j, calculate_subsector_begin(zacatek_zapisu) + j*256);
 					_extflash->read(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
 				}
 
@@ -157,22 +156,9 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 
 				memcpy((_subsector_buffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
 
-				// char pole[SPIFLASH_PAGE_SIZE];
-
 				for(j=0; j<(_spi_settings->subsector_size/_spi_settings->page_size); j++){
-					//mem.printf("zapis::::zapis stranky %02d od adresy 0x%08X\n", j, calculate_subsector_begin(zacatek_zapisu) + j*256);
+
 					_extflash->write(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
-
-					// Testovaci zpetne cteni, vytiskne rozdily:
-					/*_extflash->read(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, pole, _spi_settings->page_size);
-
-					bool fail = false;
-					for (int k = 0; k < SPIFLASH_PAGE_SIZE; k++) {
-						if((_subsector_buffer + j*_spi_settings->page_size)[k] != pole[k]){
-							ByzanceLogger::debug("DIFF: k=%d, 0x%02X-0x%02X\n", k, (_subsector_buffer + j*_spi_settings->page_size)[k], pole[k]);
-						}
-						fail = true;
-					}*/
 				}
 
 			// subsektor nechci přemazávat (počítám se tím, že se to udělalo mimo tuto knihovnu)
@@ -249,8 +235,6 @@ ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32
 		blocks = calculate_page_index(address + offset + size) - calculate_page_index(address+offset);
 		// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
 		if((address+offset+size)%_spi_settings->page_size) blocks++;
-
-		//pc2.printf("--extmem read %d blocks\n", blocks);
 
 		for(i = 0; i<blocks; i++){
 
@@ -343,7 +327,6 @@ ExtMem_t ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: erase_sectors: reinit extmem\n");
-		wait_ms(10);
 		return EXTMEM_NOT_INITIALISED;
 	}
 
@@ -366,7 +349,6 @@ uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: init: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -388,7 +370,6 @@ uint32_t ExtMem::calculate_sector_index(uint32_t address){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: calculate_sector_index: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -410,7 +391,6 @@ uint32_t ExtMem::calculate_page_index(uint32_t address){
 	// not initialized
 	if(!_initialized){
 		EXTMEM_ERROR("extmem: calculate_page_index: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -432,7 +412,6 @@ inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: calculate_subsector_begin: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -449,7 +428,6 @@ inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: calculate_sector_begin: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -466,7 +444,6 @@ inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
 	// not initialized
 	if(!_initialized){
 		EXTMEM_ERROR("extmem: calculate_page_begin: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -483,7 +460,6 @@ uint32_t ExtMem::get_subsector_size(void){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: calculate_subsector_size: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -500,7 +476,6 @@ uint32_t ExtMem::get_sector_size(void){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: get_sector_size: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -517,7 +492,6 @@ uint32_t ExtMem::get_page_size(void){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: get_page_size: extmem is not initialised\n");
-		wait_ms(10);
 		return 0;
 	}
 
@@ -535,7 +509,6 @@ bool ExtMem::check_ok(void){
 	// not initialized
 	if(!_initialized) {
 		EXTMEM_ERROR("extmem: check_ok: extmem is not initialised\n");
-		wait_ms(10);
 		return 1;
 	}
 
