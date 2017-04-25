@@ -51,86 +51,93 @@ COMPATIBLE COMMANDS
 * have write restrictions enabled, this is factory default.
 */
 class SpiFlash {
-public:
- 
-/** Constructor
-*
-* @param mosi - Mosi pin to be used
-* @param miso - Miso pin to be used
-* @param sclk - Sclk pin to be used
-* @param cs - CS pin to be used
-*/
-SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency);
- 
-/** Checks if communication with the device functions
-*
-* @return none
-*/
-void get_jedec_id(char *manID, char *memType, char *memCap);
- 
-/** Read a number of memory locations
-*
-* Take into account reading will stay within the page (256B) the address is in
-*
-* @param address - start address to read from
-* @param buffer - char array to read the data into
-* @param length - number of samples to read
-*/
-void read(int address, char *buffer, int length);
- 
-/** Write a number of memory locations
-*
-* Take into account writing will stay within the page (256B) the address is in
-*
-* @param address - start address to write to
-* @param buffer - char array to read the data from
-* @param length - number of samples to write
-* @param block - true (default) to block until writing is finished 
-*/
-void write(int address, char *buffer, int length, bool block = true);
- 
-/** Erase a subsector (4KB)
-*
-* @param address - address in the sector that needs to be erased 
-* @param block - true (default) to block until erasing is finished 
-*/
-void erase_subsector(int address, bool block = true);
- 
-/** Erase a sector (64KB)
-*
-* @param address - address in the block that needs to be erased 
-* @param block - true (default) to block until erasing is finished 
-*/
-void erase_sector(int address, bool block = true);
- 
-/** Erase the entire chip
-* 
-* @param block - true (default) to block until erasing is finished 
-*/
-void erase_chip(bool block = true);
- 
-/** Check if writing/erasing is being performed
-*
-* @return - true if busy, false if idle
-*/
-bool is_busy( void );
 
-/** Enable/disable write
-*
-* @return - none
-*/
-void set_write_enable(bool enable);
- 
-private:
+	public:
 
-/** Determine status
-*
-* @return - none
-*/
-char get_status( void );
+		/** Constructor
+		*
+		* @param mosi - Mosi pin to be used
+		* @param miso - Miso pin to be used
+		* @param sclk - Sclk pin to be used
+		* @param cs - CS pin to be used
+		*/
+		SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency);
 
-ByzanceSpi * flash_spi;
-DigitalOut flash_cs;
+		/** Checks if communication with the device functions
+		*
+		* @return none
+		*/
+		void get_jedec_id(char *manID, char *memType, char *memCap);
+
+		/** Read a number of memory locations
+		*
+		* Take into account reading will stay within the page (256B) the address is in
+		*
+		* @param address - start address to read from
+		* @param buffer - char array to read the data into
+		* @param length - number of samples to read
+		*/
+		void read(int address, char *buffer, int length);
+
+		/** Write a number of memory locations
+		*
+		* Take into account writing will stay within the page (256B) the address is in
+		*
+		* @param address - start address to write to
+		* @param buffer - char array to read the data from
+		* @param length - number of samples to write
+		* @param block - true (default) to block until writing is finished
+		*/
+		void write(int address, char *buffer, int length, bool block = true);
+
+		/** Erase a subsector (4KB)
+		*
+		* @param address - address in the sector that needs to be erased
+		* @param block - true (default) to block until erasing is finished
+		*/
+		void erase_subsector(int address, bool block = true);
+
+		/** Erase a sector (64KB)
+		*
+		* @param address - address in the block that needs to be erased
+		* @param block - true (default) to block until erasing is finished
+		*/
+		void erase_sector(int address, bool block = true);
+
+		/** Erase the entire chip
+		*
+		* @param block - true (default) to block until erasing is finished
+		*/
+		void erase_chip(bool block = true);
+
+		/** Check if writing/erasing is being performed
+		*
+		* @return - true if busy, false if idle
+		*/
+		bool chip_is_busy( void );
+
+		/** Enable/disable write
+		*
+		* @return - none
+		*/
+		void set_write_enable(bool enable);
+
+	private:
+
+		/** Determine status
+		*
+		* @return - none
+		*/
+		char _get_status(void);
+
+		void _done(int event);
+
+		volatile bool	_transaction_busy;
+
+		ByzanceSpi* _flash_spi;
+		DigitalOut	_flash_cs;
+
+		event_callback_t _spi_done_callback;
   
 };
 
