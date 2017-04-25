@@ -148,7 +148,11 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * LOAD CONFIG
 	 */
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+	if(rc){
+		BYZANCE_ERROR("byzance: init: Extmem read error, catastrophic failure (code=%d)\n", rc);
+		ByzanceCore::catastropic_failure();
+	}
 
 	/*
 	 * CHECK IF FIRMWARE BUILD_ID IS CORRECT OR HAS UNEXPECTLY CHANGED
@@ -585,7 +589,12 @@ void Byzance::_thread_byzance_function() {
 
 					BYZANCE_TRACE("byzance: loading mqtt connection informations\n");
 					struct_mqtt connection;
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &connection, sizeof(struct_mqtt));
+					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &connection, sizeof(struct_mqtt));
+					if(rc){
+						BYZANCE_ERROR("byzance: init: extmem read error, catastrophic failure (code=%d)\n", rc);
+						ByzanceCore::catastropic_failure();
+					}
+
 					BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
 					ByzanceClient::connect(&connection);
 
