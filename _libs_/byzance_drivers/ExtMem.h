@@ -283,6 +283,6 @@ class ExtMem{
 		~ExtMem(){};
 };
 
-#endif
+#endif /* EXTMEM_H */
 
-#endif
+#endif /* TARGETS DEFINED */

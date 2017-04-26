@@ -64,6 +64,6 @@ struct device_item_struct {
    char					alias[32];						// Alias zarizeni
 };
 
-#endif
+#endif /* TARGET_BYZANCE_YODAG2 */
 
 #endif /* BYZANCE_DEVLIST_STRUCTS_H_ */

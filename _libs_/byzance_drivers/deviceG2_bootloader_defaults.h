@@ -1,7 +1,8 @@
 #ifndef DEVICEG2_BOOTLOADER_DEFAULTS_H
 #define DEVICEG2_BOOTLOADER_DEFAULTS_H
 
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) ||  defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) ||  \
+    defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 
 // HAL bootloader compatibility
 #include "main.h"
@@ -19,6 +20,6 @@ typedef enum : unsigned char {
 
 void set_defaults(IntMem *intmem, char* prefix);
 
-#endif /* defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) ||  defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER) */
+#endif /* TARGETS DEFINED */
 
 #endif  /*  DEVICEG2_BOOTLOADER_DEFAUTLS_H */

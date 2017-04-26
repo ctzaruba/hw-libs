@@ -116,4 +116,4 @@ typedef enum
 #define EXTMEM_OFFSET_DEVLIST_PLACE		(uint32_t)4096
 #define EXTMEM_SIZEOF_DEVLIST_PLACE		(uint32_t)4096
 
-#endif
+#endif /* EXTMEM_CONFIG_H */

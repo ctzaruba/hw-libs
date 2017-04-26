@@ -525,4 +525,4 @@ bool ExtMem::check_ok(void){
 	return 0;
 }
 
-#endif
+#endif /* TARGETS DEFINED */

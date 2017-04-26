@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) ||  defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) ||  \
+    defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 
 #include "deviceG2_bootloader_defaults.h"
 
@@ -60,4 +61,4 @@ void set_defaults(IntMem *intmem, char* prefix){
 
 }
 
-#endif /* defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) ||  defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER) */
+#endif /* TARGETS DEFINED */
