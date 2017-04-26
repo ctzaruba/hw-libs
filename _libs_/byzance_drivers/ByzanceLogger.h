@@ -49,4 +49,4 @@ private:
     ~ByzanceLogger() {};
 };
 
-#endif
+#endif /* _BYZANCE_LOGGER_H */

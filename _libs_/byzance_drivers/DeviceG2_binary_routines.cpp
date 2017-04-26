@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "DeviceG2_binary_routines.h"
 
@@ -200,6 +201,6 @@ void show_binary_info(struct_binary *bin, const char* prefix){
 	pc_printf("%sname:\t%s\n", prefix, bin->name);
   pc_printf("%svalid:\t%d\n", prefix, bin->valid);
 }
-#endif
+#endif /* #if for HAL bootloader compatibility */
 
-#endif /* defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2) */
+#endif /* TARGETS DEFINED */

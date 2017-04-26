@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #ifndef DEVICEG2_BINARY_ROUTINES_H
 #define DEVICEG2_BINARY_ROUTINES_H
@@ -83,4 +84,4 @@ void show_binary_info(struct_binary *bin, const char* prefix);
 
 #endif /* DEVICEG2_BINARY_ROUTINES_H */
 
-#endif /* defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2) */
+#endif /* TARGETS DEFINED */

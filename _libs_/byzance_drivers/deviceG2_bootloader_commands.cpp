@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || \
+    defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 
 #include "deviceG2_bootloader_commands.h"
              
@@ -1012,4 +1013,4 @@ boot_cmd_t process_command(IntMem *intmem, char* cmd){
   
 }
 
-#endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
+#endif /* TARGETS DEFINED */
