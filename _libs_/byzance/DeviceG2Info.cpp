@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "DeviceG2Info.h"
 #include "byzance_extern_declaration.h"
@@ -281,4 +282,4 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 }
 
-#endif
+#endif /* TARGETS DEFINED */
