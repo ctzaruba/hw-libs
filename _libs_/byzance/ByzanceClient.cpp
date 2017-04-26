@@ -679,4 +679,4 @@ osPriority ByzanceClient::get_priority(void){
 	return _thread_connection->get_priority();
 }
 
-#endif
+#endif /* TARGET_BYZANCE_YODAG2 */

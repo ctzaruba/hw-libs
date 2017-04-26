@@ -15,4 +15,4 @@ protected:
     Callback<void(float)> _function;
 };
 
-#endif
+#endif /* BYZANCEANALOGINPUTREGISTRATION_H */

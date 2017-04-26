@@ -227,6 +227,6 @@ class ByzanceClient {
 		~ByzanceClient() {};
 };
 
-#endif
+#endif /* TARGET_BYZANCE_YODAG2 */
 
 #endif /* BYZANCE_CLIENT_H_ */

@@ -41,4 +41,4 @@ bool client_clear_buffer(MqttBuffer *buffer){
 	return 1;
 }
 
-#endif
+#endif /* TARGET_BYZANCE_YODAG2 */
