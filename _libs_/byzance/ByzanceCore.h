@@ -181,4 +181,4 @@ private:
     ~ByzanceCore() {};
 };
 
-#endif
+#endif /* _BYZANCE_CORE_H */

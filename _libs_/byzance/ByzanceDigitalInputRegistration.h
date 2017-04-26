@@ -16,4 +16,4 @@ protected:
 };
 
 
-#endif
+#endif /* BYZANCEDIGITALINPUTREGISTRATION_H */

@@ -13,7 +13,8 @@ std::vector<ByzanceMessageInputRegistration>                                    
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #define MAX_HOOK MAX_HOOK_YODAG2
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#elif defined(TARGET_BYZANCE_WRLSKITG2) || \
+      defined(TARGET_BYZANCE_BUSKITG2)
 #define MAX_HOOK MAX_HOOK_DEVICE
 #endif
 
