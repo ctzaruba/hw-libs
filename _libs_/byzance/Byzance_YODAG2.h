@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E)
 
 #ifndef _BYZANCE_YODAG2_H
 #define _BYZANCE_YODAG2_H
