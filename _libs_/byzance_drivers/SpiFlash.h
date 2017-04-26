@@ -141,6 +141,6 @@ class SpiFlash {
   
 };
 
-#endif
+#endif /* TARGETS DEFINED */
   
-#endif
+#endif /* SPIFLASH_H */

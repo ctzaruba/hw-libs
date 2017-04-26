@@ -49,4 +49,4 @@
 #define DEFAULTS_BIN_BUILD_ID				"DEFAULT"
 #define DEFAULTS_BIN_NAME					"DEFAULT"
 #define DEFAULTS_BIN_VALID					0
-#endif
+#endif /* DEFAULTS_H */

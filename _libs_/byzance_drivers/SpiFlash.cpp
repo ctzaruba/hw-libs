@@ -217,4 +217,4 @@ void SpiFlash::_done(int event){
 	_transaction_busy = 0;
 }
 
-#endif
+#endif /* TARGETS DEFINED */
