@@ -303,4 +303,4 @@ private:
 
 #endif /* ESP8266_H */
 
-#endif /* defined(TARGET_BYZANCE_YODAG2) */
+#endif /* TARGETS DEFINED */

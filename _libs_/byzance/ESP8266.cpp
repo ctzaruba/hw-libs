@@ -1651,4 +1651,4 @@ osPriority ESP8266::get_priority_logic(void) {
 	return _thread_logic->get_priority();
 }
 
-#endif
+#endif /* TARGETS DEFINED */

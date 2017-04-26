@@ -1167,4 +1167,4 @@ inline std::ostream& operator<<(std::ostream& os, const picojson::value& x) {
 #pragma warning(pop)
 #endif
 
-#endif
+#endif /* NRF905_mbed_h */
