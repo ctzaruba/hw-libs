@@ -1,7 +1,8 @@
 #include "support_functions.h"
 #include "devlist_structs.h"
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E)
 void get_mac_address(char* addr) {
     char mac[6];
     int startAddress = (0x1FFF7800) + (BYZANCE_OTP_MAC_ADDRESS_SECTOR*32);
