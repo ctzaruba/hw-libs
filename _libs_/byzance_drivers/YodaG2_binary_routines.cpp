@@ -295,4 +295,4 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 	return 0;
 }
 
-#endif
+#endif /* TARGETS DEFINED */

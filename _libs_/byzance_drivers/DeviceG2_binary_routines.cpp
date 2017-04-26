@@ -71,7 +71,8 @@ uint32_t update_device_bootloader(IntMem *intmem){
 #endif
 
 // #if for HAL bootloader compatibility
-#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) || \
+    defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 uint32_t swap_device_firmware(IntMem *intmem){
 
 	uint32_t i = 0;

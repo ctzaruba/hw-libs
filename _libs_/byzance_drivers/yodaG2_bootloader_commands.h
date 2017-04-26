@@ -219,6 +219,6 @@ typedef enum
 boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &pc, DigitalOut &ledSys, string &cmd);
 void		show_mqtt_connection(struct_mqtt *mqtt, const char* prefix, Serial &serial);
 
-#endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
+#endif /* TARGETS DEFINED */
 
 #endif  /* YODAG2_BOOTLOADER_COMMANDS_H */

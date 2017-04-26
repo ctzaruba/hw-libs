@@ -300,4 +300,4 @@ void get_name_priority(osPriority priority, char* name){
 		break;
 	}
 }
-#endif
+#endif /* TARGETS DEFINED */

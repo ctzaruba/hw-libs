@@ -397,4 +397,4 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 	}
 }
 
-#endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
+#endif /* TARGETS DEFINED */

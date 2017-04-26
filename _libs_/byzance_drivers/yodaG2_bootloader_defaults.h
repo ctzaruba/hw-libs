@@ -78,6 +78,6 @@ typedef enum : unsigned char {
 
 void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool forced = 0);
 
-#endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
+#endif /* TARGETS DEFINED */
 
 #endif  /*  YODAG2_BOOTLOADER_DEFAUTLS_H */

@@ -1259,4 +1259,4 @@ void show_mqtt_connection(struct_mqtt *mqtt, const char* prefix, Serial &serial)
 	serial.printf("%s=pass:\t%s\n", prefix, mqtt->password);
 }
 
-#endif /* defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) */
+#endif /* TARGETS DEFINED */
