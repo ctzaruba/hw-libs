@@ -1,7 +1,8 @@
 #include "mbed.h"
 #include "ExtMem.h"
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E)
 
 SpiFlash			*ExtMem::_extflash;
 external_spiflash	*ExtMem::_spi_settings;

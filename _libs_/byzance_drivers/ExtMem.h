@@ -9,7 +9,8 @@
 	#include "ByzanceLogger.h"
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E)
 
 #ifndef EXTMEM_DEBUGGING
 #define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE

@@ -1,4 +1,5 @@
-#if defined (TARGET_BYZANCE_YODAG2)
+#if defined (TARGET_BYZANCE_YODAG2) || \
+	defined (TARGET_BYZANCE_YODAG3E)
 
 #if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	#include "rtos.h"
