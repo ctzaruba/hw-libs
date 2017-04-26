@@ -5,7 +5,7 @@
     defined (TARGET_BYZANCE_YODAG3E)
 void get_mac_address(char* addr) {
     char mac[6];
-    int startAddress = (0x1FFF7800) + (BYZANCE_OTP_MAC_ADDRESS_SECTOR*32);
+    int startAddress = 0x1FFF7800;
     int macOffset =  0;
     while(macOffset < (32-6)) {
         if ((*(volatile char *)(startAddress + macOffset)) != 0x00) {
@@ -25,7 +25,7 @@ void get_mac_address(char* addr) {
 
 void get_mac_address(uint64_t * mac_int){
     char mac[6];
-    int startAddress = (0x1FFF7800) + (BYZANCE_OTP_MAC_ADDRESS_SECTOR*32);
+    int startAddress = 0x1FFF7800;
     int macOffset =  0;
     while(macOffset < (32-6)) {
         if ((*(volatile char *)(startAddress + macOffset)) != 0x00) {
