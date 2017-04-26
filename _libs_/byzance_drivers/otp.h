@@ -121,4 +121,4 @@ public:
 
 };
 
-#endif
+#endif /* OTP_H */

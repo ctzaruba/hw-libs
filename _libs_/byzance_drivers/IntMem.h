@@ -1,7 +1,9 @@
 #ifndef INTMEM_H
 #define INTMEM_H
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -202,6 +204,6 @@ private:
 	~IntMem() {};
 };
 
-#endif
+#endif /* TARGETS DEFINED */
 
-#endif
+#endif /* INTMEM_H */

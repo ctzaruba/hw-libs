@@ -70,4 +70,4 @@ typedef enum
 
 // 48 bytes reserved for future use
 
-#endif
+#endif /* INTMEM_CONFIG_H */

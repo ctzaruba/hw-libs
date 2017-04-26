@@ -1,6 +1,8 @@
 #include "IntMem.h"
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)|| defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)|| \
+    defined(TARGET_BYZANCE_WRLSKITG2)
 
 /**
   * @brief  Unlocks Flash for write access
@@ -510,4 +512,4 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 
 #else
 #error "Nedefinovany target"
-#endif
+#endif /* TARGETS DEFINED */
