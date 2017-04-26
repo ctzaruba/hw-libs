@@ -5,7 +5,8 @@
  *      Author: Viktor, Martin
  */
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E)
 
 #include "DevList.h"
 

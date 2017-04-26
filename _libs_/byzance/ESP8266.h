@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E)
 
 #ifndef ESP8266_H
 #define ESP8266_H

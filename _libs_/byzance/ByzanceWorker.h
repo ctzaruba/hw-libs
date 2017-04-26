@@ -8,7 +8,8 @@
 #include "ByzanceJson.h"
 #include "ByzanceCore.h"
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E)
 #include "ExtMem.h"
 #include "extmem_config.h"
 #include "ByzanceClient.h"

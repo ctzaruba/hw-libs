@@ -3,6 +3,7 @@
 
 // neni definovano pro BUSKITG2
 #if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E) || \
     defined(TARGET_BYZANCE_WRLSKITG2)
 
 #include "mbed.h"

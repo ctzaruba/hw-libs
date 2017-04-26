@@ -1,6 +1,7 @@
 #include "Console.h"
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined (TARGET_BYZANCE_YODAG3E)
 bool Console::error(const char* format, ...){
 
 	char buffer[CONSOLE_MESSAGE_SIZE];
