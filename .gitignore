@@ -14,8 +14,8 @@ local.properties
 .project
 
 # IntelliJ IDEA
-.idea
-.iml
+*.idea
+*.iml
 
 # External tool builders
 .externalToolBuilders/
