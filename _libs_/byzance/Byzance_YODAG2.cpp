@@ -1100,4 +1100,4 @@ void Byzance::attach_byzance_state_changed(void (*function)(State_t)) {
 	Byzance::_byzance_state_changed_callback.attach(function);
 }
 
-#endif
+#endif /* TARGET_BYZANCE_YODAG2 */

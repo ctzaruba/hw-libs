@@ -383,6 +383,6 @@ private:
     ~Byzance() {};
 };
 
-#endif
+#endif /* _BYZANCE_YODAG2_H */
 
-#endif
+#endif /* TARGET_BYZANCE_YODAG2 */

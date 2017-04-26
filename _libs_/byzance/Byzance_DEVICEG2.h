@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #ifndef _BYZANCE_PADAWAN_H
 #define _BYZANCE_PADAWAN_H
@@ -249,6 +250,6 @@ private:
     ~Byzance() {};
 };
 
-#endif
+#endif /* _BYZANCE_PADAWAN_H */
 
-#endif
+#endif /* TARGETS DEFINE*/

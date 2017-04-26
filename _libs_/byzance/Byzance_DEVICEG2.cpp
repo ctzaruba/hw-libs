@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "Byzance_DEVICEG2.h"
 
@@ -336,6 +337,6 @@ void Byzance::_process_update(uint8_t binary_type){
 	BYZANCE_DEVICE_TRACE((const char*)"[BYZ] Uplne hotovo\n\n");
 }
 
-#endif
+#endif /* TARGETS DEFINE */
 
 
