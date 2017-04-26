@@ -875,7 +875,6 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 				TOPIC_COMMANDS_INFO("commands: device/get: full id = %s\n", (char*)json_data_incomming.get("deviceId").get<string>().c_str());
 
 				int16_t short_id = 0;
-				char buffer[128];
 
 				// chyba pri zjistovani
 				if(DevList::get_short_id(&short_id, (char*)json_data_incomming.get("deviceId").get<string>().c_str()) != DEVLIST_OK){

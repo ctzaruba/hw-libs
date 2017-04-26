@@ -52,8 +52,6 @@ void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 
 void SpiFlash::read(int address, char *buffer, int length) {
 
-	start:
-
 	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
 
 	_flash_cs = 0;
@@ -215,6 +213,7 @@ char SpiFlash::_get_status(void) {
 }
 
 void SpiFlash::_done(int event){
+	UNUSED(event);
 	_transaction_busy = 0;
 }
 

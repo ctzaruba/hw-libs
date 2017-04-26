@@ -5,7 +5,7 @@
  *      Author: Viktor
  */
 
-#include "MsgIdBuffer.h";
+#include "MsgIdBuffer.h"
 
 
 MsgIdBuffer::MsgIdBuffer(){

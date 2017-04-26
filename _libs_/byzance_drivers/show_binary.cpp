@@ -1,6 +1,7 @@
 #include "show_binary.h"
 
 void show_binary(struct_binary* bin){
+	UNUSED(bin);
 	BINARY_DEBUG("binary: *** bin overview begin ***\n");
 	BINARY_DEBUG("binary: - version:	\t %c%d.%d.%d\n",	bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
 	BINARY_DEBUG("binary: - size:		\t %d bytes\n", 	bin->size);

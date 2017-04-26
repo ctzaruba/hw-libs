@@ -15,6 +15,7 @@ void ByzanceLogger::set_baud(int baud){
 }
 
 void ByzanceLogger::get_serial(Serial* serial){
+	UNUSED(serial);
 	serial = _serial;
 }
 

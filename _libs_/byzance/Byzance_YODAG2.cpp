@@ -429,7 +429,7 @@ void Byzance::_thread_byzance_function() {
 	static uint32_t			buffer_filled;
 	static message_struct	msg;
 	static uint8_t			cntr;
-	int rc;
+	int rc = 0;
 
 	State_t		previous_state = STATE_RUNNING;
 
@@ -796,10 +796,12 @@ void Byzance::_byzance_processes(){
 
 
 void Byzance::_callback_rx_finished(const message_struct * msg){
+	UNUSED(msg);
 	BYZANCE_TRACE((const char*)"byzance: callback: Rx MSG finished success: %s.\n", msg->topic.c_str());
 }
 
 void Byzance::_callback_tx_finished(const message_struct * msg){
+	UNUSED(msg);
 	BYZANCE_TRACE((const char*)"byzance: callback: Tx MSG finished success: %s.\n", msg->topic.c_str());
 }
 
