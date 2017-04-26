@@ -7,6 +7,7 @@
  */
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || \
+    defined (TARGET_BYZANCE_YODAG3E) || \
     defined(TARGET_BYZANCE_YODAG2)
 
 
