@@ -26,4 +26,4 @@ protected:
     void writeType(const char position, const char type);
 };
 
-#endif
+#endif /* BYZANCESERIALIZER_H */

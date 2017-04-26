@@ -15,4 +15,4 @@ protected:
     Callback<void(ByzanceParser*)> _function;
 };
 
-#endif
+#endif /* BYZANCEMESSAGEINPUTREGISTRATION_H */

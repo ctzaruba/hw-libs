@@ -76,4 +76,4 @@ protected:
     void reverseCopy(void *dst, const void *src, size_t n);
 };
 
-#endif
+#endif /* BYZANCEPARSER_H */

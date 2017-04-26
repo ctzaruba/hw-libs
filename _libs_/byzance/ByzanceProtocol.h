@@ -12,4 +12,4 @@
 
 #define BYZNACE_PROTOCOL_PACKET_MAX_LEN 256
 
-#endif
+#endif /* BYZANCEPROTOCOL_H */

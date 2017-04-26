@@ -24,4 +24,4 @@ typedef const char*       ByzanceStringConst;
 #define ByzanceFloatFree(ARG) {}
 #define ByzanceStringFree(ARG) free(ARG)
 
-#endif
+#endif /* BYZANCETYPES_H */
