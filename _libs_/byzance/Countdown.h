@@ -121,4 +121,4 @@ class Countdown {
 
 #endif /* COUNTDOWN_H */
 
-#endif /* COUNTDOWN_H */
+#endif /* BYZANCE_COUNTDOWN_H */

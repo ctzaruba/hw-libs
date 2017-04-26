@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #ifndef DEVICEG2_COMMANDS_H
 #define DEVICEG2_COMMANDS_H
@@ -83,4 +84,4 @@ private:
 
 #endif /* DEVICEG2_COMMANDS_H */
 
-#endif
+#endif /* TARGETS DEFINED */

@@ -94,4 +94,4 @@ bool Console::send(Logtype_t type, char* data){
 	return 0;
 }
 
-#endif
+#endif /* TARGET_BYZANCE_YODAG2 */

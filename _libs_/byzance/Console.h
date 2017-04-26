@@ -90,7 +90,7 @@ class Console {
 		Console() {};
 		~Console() {};
 };
-#endif
+#endif /* TARGET DEFINE */
 
 
 #endif /* CONSOLE_H */

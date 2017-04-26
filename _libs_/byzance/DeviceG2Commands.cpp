@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "DeviceG2Commands.h"
 
@@ -109,4 +110,4 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 
 }
 
-#endif
+#endif /* TARGETS DEFINED */

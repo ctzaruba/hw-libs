@@ -16,7 +16,8 @@
 #include "YodaG2Settings.h"
 #include "YodaG2Commands.h"
 #include "ESP8266.h"
-#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#elif defined(TARGET_BYZANCE_BUSKITG2) || \
+      defined(TARGET_BYZANCE_WRLSKITG2)
 #include "IntMem.h"
 #include "Sender.h"
 #include "DeviceG2Commands.h"
