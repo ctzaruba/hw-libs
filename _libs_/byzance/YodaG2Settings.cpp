@@ -254,4 +254,4 @@ void YodaG2Settings::attach_done(void (*function)(worker_result*)) {
 	_req_done.attach(function);
 }
 
-#endif
+#endif /* TARGETS DEFINED */

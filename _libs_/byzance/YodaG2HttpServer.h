@@ -220,4 +220,4 @@ private:
 
 #endif  /* YODAG2_HTTP_SERVER_H */
 
-#endif  /* TARGET_BYZANCE_YODAG2 */
+#endif  /* TARGETS DEFINED */

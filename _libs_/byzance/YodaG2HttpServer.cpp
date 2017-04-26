@@ -1580,4 +1580,4 @@ osPriority YodaG2HttpServer::get_priority(void){
 	return _thread_http->get_priority();
 }
 
-#endif /* TARGET_BYZANCE_YODAG2 */
+#endif /* TARGETS DEFINED */

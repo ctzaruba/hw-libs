@@ -133,6 +133,6 @@ private:
     ~YodaG2Info() {};
 };
 
-#endif
+#endif /* YODAG2_INFO_H */
 
-#endif
+#endif /* TARGETS DEFINED */

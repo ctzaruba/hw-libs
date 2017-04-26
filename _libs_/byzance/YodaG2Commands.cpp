@@ -1184,4 +1184,4 @@ void YodaG2Commands::yield(){
 
 }
 
-#endif
+#endif /* TARGETS DEFINED */

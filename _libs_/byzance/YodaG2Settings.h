@@ -126,4 +126,4 @@ private:
 
 #endif /* YODAG2_SETTINGS_H */
 
-#endif
+#endif /* TARGETS DEFINED */

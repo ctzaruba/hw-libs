@@ -509,4 +509,4 @@ void YodaG2Info::attach_done(void (*function)(worker_result*)) {
 
 
 
-#endif
+#endif /* TARGETS DEFINED */

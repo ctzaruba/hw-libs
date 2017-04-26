@@ -222,4 +222,4 @@ private:
 
 #endif /* YODAG2_COMMANDS_H */
 
-#endif
+#endif /* TARGETS DEFINED */
