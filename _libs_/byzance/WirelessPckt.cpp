@@ -5,7 +5,8 @@
  *      Author: Viktor
  */
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined(TARGET_BYZANCE_WRLSKITG2)
 #include "WirelessPckt.h"
 #include "ByzanceCore.h"
 
@@ -155,7 +156,7 @@ uint32_t WirelessPckt::get_nrf_rx_address(void){
 }
 
 
-#endif
+#endif /* TARGETS DEFINED */
 
 
 

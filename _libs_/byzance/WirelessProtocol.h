@@ -5,7 +5,8 @@
  *      Author: Viktor
  */
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_YODAG2)
 
 #ifndef WIRELESSPROTOCOL_H_
 #define WIRELESSPROTOCOL_H_
@@ -136,4 +137,4 @@ public:
 
 #endif /* WIRELESSPROTOCOL_H_ */
 
-#endif
+#endif /* TARGETS DEFINED */

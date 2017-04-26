@@ -5,7 +5,8 @@
  * Created on 28. června 2016, 15:42
  */
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_YODAG2)
 
 #ifndef WIRELESSS_PCKT_H
 #define WIRELESSS_PCKT_H
@@ -107,6 +108,6 @@ public:
 	}
 };
 
-#endif
+#endif /* WIRELESSS_PCKT_H */
 
-#endif
+#endif /* TARGETS DEFINED */

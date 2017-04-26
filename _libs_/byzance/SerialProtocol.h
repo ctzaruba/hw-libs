@@ -6,7 +6,8 @@
  * Created on 24. června 2016, 11:40
  */
 
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+    defined(TARGET_BYZANCE_YODAG2)
 
 
 #ifndef SERIALPROTOCOL_H
@@ -127,4 +128,4 @@ public:
 
 #endif /* SERIALPROTOCOL_H */
 
-#endif
+#endif /* TARGETS DEFINED */

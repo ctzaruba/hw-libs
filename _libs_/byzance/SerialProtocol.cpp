@@ -1,6 +1,7 @@
 #include "SerialProtocol.h"
 
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+    defined(TARGET_BYZANCE_YODAG2)
 
     /**
      * Konstruktor tridy.
@@ -43,7 +44,7 @@
     }
 
 
-#endif
+#endif /* TARGETS DEFINED */
 
 
 

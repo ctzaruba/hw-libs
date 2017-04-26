@@ -2,7 +2,8 @@
 #include "ByzanceSpi.h"
 
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+    defined(TARGET_BYZANCE_YODAG2)
 
 
 	/**
@@ -60,6 +61,6 @@
     		_dr_callback.call();
     	}
     }
-#endif
+#endif /* TARGETS DEFINED */
 
 

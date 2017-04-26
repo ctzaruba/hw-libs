@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined(TARGET_BYZANCE_BUSKITG2)
 
 #include "SerialPckt.h"
 
@@ -90,7 +91,7 @@
 	}
 
 
-#endif
+#endif /* TARGETS DEFINED */
 
 
 
