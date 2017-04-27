@@ -276,6 +276,9 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 	/*
 	 * CREATE RESPONSE JSON
 	 */
+
+	(*json)["type"] = picojson::value("response");
+
 	if(!rc){
 		(*json)["status"] = picojson::value("ok");
 	} else{
