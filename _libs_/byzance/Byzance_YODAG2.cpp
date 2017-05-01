@@ -299,13 +299,6 @@ Byzance_Err_TypeDef Byzance::init(){
 
     ByzanceCore::_sender->init();
 
-	BYZANCE_TRACE("byzance: pousti se thread_byzance\n");
-
-	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
-	// todo: pořešit priority vláken
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
-	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
-
 	/*
 	 * LAUNCH flag reset
 	 */
@@ -316,6 +309,16 @@ Byzance_Err_TypeDef Byzance::init(){
 	} else {
 		BYZANCE_WARNING("byzance: launch flag missing\n");
 	}
+
+	//_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+
+	// byzance thread se musi pustit az jsou vsechny operace s extmem dokoncene, neznamo proc
+	BYZANCE_TRACE("byzance: pousti se thread_byzance\n");
+
+	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
+	// todo: pořešit priority vláken
+	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
+	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
     return BYZANCE_OK;
 }
@@ -638,41 +641,49 @@ void Byzance::_thread_byzance_function() {
 				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
 
 				/*
-				 * BACKUP PROCEDURE
+				 * Pokud se zálohovací proces pustil už v init funkci, tzn. žádná záloha nebyla vytvořena,
+				 * nyní probíhá a není třeba jej znovu pouštět.
 				 */
-				struct_binary tmp_bin;
-				struct_clean(&tmp_bin, sizeof(struct_binary));
+				if(ByzanceCore::state != STATE_BACKUP_PERFORM) {
 
-				// backup is not valid
-				// or current file is not backed up
-				// -> do backup
-				if((!tmp_bin.valid)||(strcmp(tmp_bin.build_id, get_byzance_build_id())!=0)){
+					/*
+					 * BACKUP PROCEDURE
+					 */
+					struct_binary tmp_bin;
+					struct_clean(&tmp_bin, sizeof(struct_binary));
 
-					BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
+					// backup is not valid
+					// or current file is not backed up
+					// -> do backup
+					if((!tmp_bin.valid)||(strcmp(tmp_bin.build_id, get_byzance_build_id())!=0)){
 
-					ByzanceCore::state = STATE_BACKUP_PREPARE;
-					rc = backup_firmware_prepare(_extmem);
-					if(rc==0){
-						BYZANCE_WARNING("byzance: already backed up\n");
-						ByzanceCore::state = STATE_RUNNING;
+						BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
 
-					} else if (rc<0){
-						BYZANCE_ERROR("byzance: backup fail %d\n", rc);
-						ByzanceCore::state = STATE_RUNNING;
+						ByzanceCore::state = STATE_BACKUP_PREPARE;
+						rc = backup_firmware_prepare(_extmem);
+						if(rc==0){
+							BYZANCE_WARNING("byzance: already backed up\n");
+							ByzanceCore::state = STATE_RUNNING;
+
+						} else if (rc<0){
+							BYZANCE_ERROR("byzance: backup fail %d\n", rc);
+							ByzanceCore::state = STATE_RUNNING;
+
+						} else {
+
+							_backup_index 	= 0;
+							_backup_counter = rc;
+
+							ByzanceCore::state = STATE_BACKUP_PERFORM;
+
+						}
 
 					} else {
-
-						_backup_index 	= 0;
-						_backup_counter = rc;
-
-						ByzanceCore::state = STATE_BACKUP_PERFORM;
-
-						// backup is performed later in byzance thread
-
+						BYZANCE_INFO("byzance: backup is valid\n");
 					}
 
 				} else {
-					BYZANCE_INFO("byzance: backup is valid\n");
+					BYZANCE_WARNING("byzance: backup already in progress from init\n");
 				}
 			}
 		}
