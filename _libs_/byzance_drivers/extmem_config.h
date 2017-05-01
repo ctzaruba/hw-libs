@@ -4,25 +4,41 @@
 /*
  * Memory sectors size
  */
-#define EXTMEM_BEGIN              	(uint32_t)0x00000000 // 0 MiB
-#define EXTMEM_SIZEOF             	(uint32_t)0x00800000 // 8 MiB
+#define EXTMEM_BEGIN              		(uint32_t)0x00000000 // 0 MiB
+#define EXTMEM_SIZEOF             		(uint32_t)0x00800000 // 8 MiB
 
-#define EXTMEM_SIZEOF_BUFFER		(uint32_t)0x00200000 // 2 MiB
-#define EXTMEM_SIZEOF_BACKUP		(uint32_t)0x00200000 // 2 MiB
-#define EXTMEM_SIZEOF_USER			(uint32_t)0x00200000 // 2 MiB
-#define EXTMEM_SIZEOF_CONFIG		(uint32_t)0x001FC000 // 2 MiB - EXTMEM_SIZEOF_SECURE
-#define EXTMEM_SIZEOF_SECURE		(uint32_t)0x00004000 // 4096*4 bytes
+#define EXTMEM_SIZEOF_BUFFER			(uint32_t)0x00200000 // 2 MiB
+#define EXTMEM_SIZEOF_BACKUP			(uint32_t)0x00200000 // 2 MiB
+#define EXTMEM_SIZEOF_USER				(uint32_t)0x00200000 // 2 MiB
+#define EXTMEM_SIZEOF_CONFIG			(uint32_t)0x001FD000 // 2 MiB -
+#define EXTMEM_SIZEOF_SECURE_INDEX		(uint32_t)0x00001000 // 4096 bytes
+#define EXTMEM_SIZEOF_SECURE_JOURNAL	(uint32_t)0x00002000 // 8192 bytes
 
 /*
  * Memory sectors adresses
  */
-typedef enum
-{
-	EXTPART_BUFFER	= (uint32_t)EXTMEM_BEGIN,																		// 0 MiB -> 2 MiB; buffer sector, used for storing binary from Homer
-	EXTPART_BACKUP	= (uint32_t)EXTMEM_BEGIN + EXTMEM_SIZEOF_BUFFER,												// 2 MiB -> 4 MiB; backup binary
-	EXTPART_USER	= (uint32_t)EXTMEM_BEGIN + EXTMEM_SIZEOF_BUFFER + EXTMEM_SIZEOF_BACKUP,							// 4 MiB -> 6 MiB; user
-	EXTPART_CONFIG	= (uint32_t)EXTMEM_BEGIN + EXTMEM_SIZEOF_BUFFER + EXTMEM_SIZEOF_BACKUP + EXTMEM_SIZEOF_USER,	// 6 MiB -> XX MiB; configuration
-	EXTPART_SECURE	= (uint32_t)EXTMEM_BEGIN + EXTMEM_SIZEOF_BUFFER + EXTMEM_SIZEOF_BACKUP + EXTMEM_SIZEOF_USER + EXTMEM_SIZEOF_CONFIG,	// XX MiB -> 8 MiB; secure
+typedef enum {
+	EXTPART_BUFFER			= (uint32_t)EXTMEM_BEGIN,																		// 0 MiB -> 2 MiB; buffer sector, used for storing binary from Homer
+	EXTPART_BACKUP			= (uint32_t)EXTMEM_BEGIN +\
+										EXTMEM_SIZEOF_BUFFER, // 2 MiB -> 4 MiB; backup binary
+	EXTPART_USER			= (uint32_t)EXTMEM_BEGIN + \
+										EXTMEM_SIZEOF_BUFFER + \
+										EXTMEM_SIZEOF_BACKUP, // 4 MiB -> 6 MiB; user
+	EXTPART_CONFIG			= (uint32_t)EXTMEM_BEGIN + \
+										EXTMEM_SIZEOF_BUFFER + \
+										EXTMEM_SIZEOF_BACKUP + \
+										EXTMEM_SIZEOF_USER,	// 6 MiB -> XX MiB; configuration
+	EXTPART_SECURE_INDEX	= (uint32_t)EXTMEM_BEGIN + \
+										EXTMEM_SIZEOF_BUFFER + \
+										EXTMEM_SIZEOF_BACKUP + \
+										EXTMEM_SIZEOF_USER + \
+										EXTMEM_SIZEOF_CONFIG,	// XX MiB -> 8 MiB; secure
+	EXTPART_SECURE_JOURNAL	= (uint32_t)EXTMEM_BEGIN + \
+										EXTMEM_SIZEOF_BUFFER + \
+										EXTMEM_SIZEOF_BACKUP + \
+										EXTMEM_SIZEOF_USER + \
+										EXTMEM_SIZEOF_CONFIG + \
+										EXTMEM_SIZEOF_SECURE_INDEX,
 } Extpart_t;
                                                       
 /*

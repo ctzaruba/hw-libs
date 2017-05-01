@@ -1,4 +1,3 @@
-#include "mbed.h"
 #include "ExtMem.h"
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
@@ -12,6 +11,8 @@ Extmem_TypeDef		ExtMem::_memtype;
 char				*ExtMem::_subsector_buffer;
 
 bool				ExtMem::_initialized;
+
+uint16_t 			ExtMem::_secure_counter;
  
 /**
   * @brief  Initialization of external memory
@@ -38,24 +39,127 @@ ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 
 	_extflash = new SpiFlash(byz_spi, settings->spi_csn, settings->speed);
 
-	ExtMem::_subsector_buffer = (char*)malloc(4096);	// TODO Co pracovat jen s page a vyuzivat jen je  - tj. ze sektoru pouzit akorat prvni page -> naroky na ram klesnou na velikost page
+	_subsector_buffer = (char*)malloc(_spi_settings->subsector_size);
 
 	// malloc failed
-	if(ExtMem::_subsector_buffer == NULL) {
+	if(_subsector_buffer == NULL) {
 		return EXTMEM_MALLOC_ERROR;
 	}
 
+	// from now extmem is initialised
+	// its necessary to enable related flag (right here) before read or write (which follows)
 	_initialized = 1;
+
+	/*
+	 * There is something in journal sector
+	 * Move it to the proper place.
+	 */
+	int rc = 0;
+	rc = _handle_journal();
+	if(rc){
+		EXTMEM_ERROR("extmem: init: unhandled journal found and fixed\n");
+	} else {
+		EXTMEM_TRACE("extmem: init: journal empty\n");
+	}
 
 	return EXTMEM_OK;
 }
 
-ExtMem_t ExtMem::secure_write(uint32_t offset, void * data, uint32_t size){
+ExtMem_t ExtMem::secure_write(uint32_t address, uint32_t offset, void * data, uint32_t size){
 
-}
+	// velikost dat je větší než journal
+	if(size>_spi_settings->subsector_size){
+		EXTMEM_ERROR("extmem: secure_read: requested read size is bigger than allowed journal size\n");
+		return EXTMEM_OVERLAP;
+	}
 
-ExtMem_t ExtMem::secure_read(uint32_t offset, void * data, uint32_t size){
+	uint32_t blocks = 0;
+	uint32_t i = 0;
+	uint32_t j = 0;
+	uint32_t zacatek_cteni	= 0;
+	uint32_t konec_cteni	= 0;
+	uint32_t delka_cteni	= 0;
+	uint32_t nahrazeni_zacatek	= 0;
+	uint32_t precteno = 0;
 
+	// vypočítá počet celých stránek použitých k čtení
+	blocks = calculate_subsector_index(address + offset + size) - calculate_subsector_index(address+offset);
+
+	// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
+	if((address+offset+size)%_spi_settings->subsector_size){
+		blocks++;
+	}
+
+	EXTMEM_TRACE("extmem: secure_write: budu pracovat s %d bloky dat\n", blocks);
+
+	zacatek_cteni = address+offset;
+
+	// vyrobím si strukturu pro secure index
+	struct_journal journal;
+	journal.dest_addr	= calculate_subsector_begin(zacatek_cteni);
+	journal.blocks		= blocks;
+
+	for(i = 0; i<blocks; i++){
+
+		// přečte požadovaný sektor
+		// čtení končí jinde, než na konci aktuálního SUBSEKTORU (čtu asi víc subsektorů)
+		if((address + offset + size)<=calculate_subsector_begin(zacatek_cteni)+_spi_settings->subsector_size){
+			konec_cteni = address + offset + size;
+
+		// čtu málo dat a všechny se vlezou do současného subsektoru
+		} else {
+			konec_cteni = calculate_subsector_begin(zacatek_cteni)+_spi_settings->subsector_size;
+		}
+
+		delka_cteni = konec_cteni - zacatek_cteni;
+
+		EXTMEM_TRACE("extmem: secure_write: ctu data 0x%08X, delka %d bytu \n", calculate_subsector_begin(zacatek_cteni), _spi_settings->subsector_size);
+
+		// nactu subsektor dat
+		//for(j=0; j<(_spi_settings->subsector_size/_spi_settings->page_size); j++){
+			//_extflash->read(calculate_subsector_begin(zacatek_cteni) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
+		//}
+		read_data(calculate_subsector_begin(zacatek_cteni), 0, _subsector_buffer, _spi_settings->subsector_size);
+
+		nahrazeni_zacatek = zacatek_cteni - calculate_subsector_begin(zacatek_cteni);
+
+		EXTMEM_TRACE("extmem: secure_write: beru pozadovane data od %d a strkam je do bloku od %d, celkem %d bytu\n", precteno, nahrazeni_zacatek, delka_cteni);
+
+		memcpy((_subsector_buffer+nahrazeni_zacatek), (char*)((char*)data + precteno), delka_cteni);
+
+		EXTMEM_TRACE("extmem: secure_write: budu zapisovat do 0x%08X, offset=0x%08X, size=%d\n", EXTPART_SECURE_JOURNAL, i*_spi_settings->subsector_size, _spi_settings->subsector_size);
+
+		// ulozim subsektor dat do journalu
+		write_data(EXTPART_SECURE_JOURNAL, i*_spi_settings->subsector_size, _subsector_buffer, _spi_settings->subsector_size);
+
+		precteno 		+= delka_cteni;
+		zacatek_cteni	+= delka_cteni;
+	}
+
+	EXTMEM_TRACE("extmem: secure_write: kopirovani do journalu OK\n");
+
+	// odted jsou data v journalu platne
+
+	// ulozim si tuto informaci do journal indexu
+	write_data(EXTPART_SECURE_INDEX, 0, &journal, sizeof(journal));
+
+	EXTMEM_TRACE("extmem: secure_write: v journalu vemu %d bloku dat a presunu je do 0x%08X\n", journal.blocks, journal.dest_addr);
+
+	// zkopcim data z journalu tam kam patri
+	for(i = 0; i<blocks; i++){
+		read_data(EXTPART_SECURE_JOURNAL,	i*_spi_settings->subsector_size, _subsector_buffer, _spi_settings->subsector_size);
+		write_data(journal.dest_addr, 		i*_spi_settings->subsector_size, _subsector_buffer, _spi_settings->subsector_size);
+
+		EXTMEM_TRACE("extmem: secure_write: vzal jsem data z 0x%08X a strcil jsem je do 0x%08X\n", EXTPART_SECURE_JOURNAL + i*_spi_settings->subsector_size, journal.dest_addr + i*_spi_settings->subsector_size);
+
+	}
+
+	// vymazu journal index
+	journal.blocks		= 0xFFFFFFFF;
+	journal.dest_addr	= 0xFFFFFFFF;
+	write_data(EXTPART_SECURE_INDEX, 0, &journal, sizeof(journal));
+
+	return EXTMEM_OK;
 }
 
 /**
@@ -90,9 +194,9 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 	uint32_t i = 0;
 	uint32_t j = 0;
 
-	uint32_t zacatek_zapisu;
-	uint32_t konec_zapisu;
-	uint32_t delka_zapisu;
+	uint32_t zacatek_zapisu = 0;
+	uint32_t konec_zapisu 	= 0;
+	uint32_t delka_zapisu	= 0;
 
 	zacatek_zapisu = address+offset;
 
@@ -137,6 +241,7 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 					konec_zapisu = calculate_page_begin(zacatek_zapisu)+_spi_settings->page_size;
 				}
 			}
+
 			delka_zapisu = konec_zapisu - zacatek_zapisu;
 
 			// pokud chci subsektor přemazávat za běhu
@@ -145,8 +250,9 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 			// subsektor ve externí paměti se přemaže
 			// subsektor se zapíše do externí paměti
 			if(erase==1){
-        // todo: nešlo by toto nějak optimalizovat?!
-        // např. místo extflash přímo číst touto třídou bez cyklu?!
+
+				//todo: nešlo by toto nějak optimalizovat?!
+				// např. místo extflash přímo číst touto třídou bez cyklu?!
 				for(j=0; j<(_spi_settings->subsector_size/_spi_settings->page_size); j++){
 					_extflash->read(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
 				}
@@ -168,8 +274,8 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 				_extflash->write(zacatek_zapisu, ((char*)data + zapsano), delka_zapisu);
 			}
 
-			zapsano += delka_zapisu;
-			zacatek_zapisu += delka_zapisu;
+			zapsano 		+= delka_zapisu;
+			zacatek_zapisu	+= delka_zapisu;
 		}
 
 	}
@@ -524,6 +630,12 @@ bool ExtMem::check_ok(void){
 	if(_spi_settings->memCap != memCap) return 1;
 
 	return 0;
+}
+
+int ExtMem::_handle_journal(void){
+
+	return 0;
+
 }
 
 #endif /* TARGETS DEFINED */

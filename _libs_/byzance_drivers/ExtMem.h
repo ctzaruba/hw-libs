@@ -3,6 +3,7 @@
  
 #include "mbed.h"
 #include "SpiFlash.h"
+#include "extmem_config.h"
 
 #if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	#include "byzance_debug.h"
@@ -73,6 +74,11 @@ typedef enum : unsigned char {
 	EXTMEM_ERROR			= 0xFF
 } ExtMem_t;
 
+struct struct_journal {
+	uint32_t blocks;
+	uint32_t dest_addr;
+};
+
 struct external_spiflash {
 	uint32_t speed;
 	uint32_t manID;
@@ -119,6 +125,17 @@ class ExtMem{
          */
 		static ExtMem_t init(struct external_spiflash *settings, ByzanceSpi * byz_spi);
 
+		/** This reads data from external memory
+         *
+         * @param  address
+         * @param  offset
+         * @param  data
+         * @param  size
+         * @return 0 - ok
+         * @return 1 - error
+         */
+		static ExtMem_t read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
+
 		// write and read functions
 		/** This writes data to external memory
          *
@@ -134,32 +151,12 @@ class ExtMem{
 
 		/** This reads data from external memory
          *
-         * @param  address
-         * @param  offset
-         * @param  data
-         * @param  size
-         * @return 0 - ok
-         * @return 1 - error
-         */
-		static ExtMem_t read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
-
-		/** This reads data from external memory
-         *
          * @param  offset
          * @param  data
          * @param  size
          * @return
          */
-		static ExtMem_t secure_write(uint32_t offset, void * data, uint32_t size);
-
-		/** This reads data from external memory
-         *
-         * @param  offset
-         * @param  data
-         * @param  size
-         * @return
-         */
-		static ExtMem_t secure_read(uint32_t offset, void * data, uint32_t size);
+		static ExtMem_t secure_write(uint32_t address, uint32_t offset, void * data, uint32_t size);
 
 		// erase functions
 		/** This erases the whole memory
@@ -273,11 +270,15 @@ class ExtMem{
 		static Extmem_TypeDef _memtype;
 		static char *_subsector_buffer;
 
-		static uint8_t _secure_counter;
+		// must be higher than sizeof(subsector)
+		// so uint8_t is insufficient
+		static uint16_t _secure_counter;
   
 	private:
 
 		static bool _initialized;
+
+		static int _handle_journal(void);
   
 		// constructor and destructor is private, because this is static class
 		ExtMem(){};
