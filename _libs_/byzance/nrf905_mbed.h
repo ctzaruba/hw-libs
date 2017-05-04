@@ -63,7 +63,7 @@
 
 // sending data takes 5ms
 #ifndef NRF_DEFAULT_TIMEOUT
-#define NRF_DEFAULT_TIMEOUT	20
+#define NRF_DEFAULT_TIMEOUT	500
 #endif
 
 typedef enum
