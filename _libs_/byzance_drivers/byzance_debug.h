@@ -122,6 +122,12 @@
 /*
  * Modul externí flashky
  */
+#define SPIFLASH_DEBUGGING  				OFF
+#define SPIFLASH_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+
+/*
+ * Modul externí flashky
+ */
 #define EXTMEM_DEBUGGING  					ON
 #define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
