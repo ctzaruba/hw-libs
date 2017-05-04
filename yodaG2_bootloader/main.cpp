@@ -156,7 +156,7 @@ int main() {
 	 * BOOTLOADER START
 	 */
 	if(config.bootloader_report){
-		BOOTLOADER_INFO("*\n");
+		BOOTLOADER_INFO("\n");
 		BOOTLOADER_INFO("***************************************************************\n");
 		BOOTLOADER_INFO("*\n");
 		BOOTLOADER_INFO("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
