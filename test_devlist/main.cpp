@@ -35,42 +35,9 @@ void ListPrint(void){
 
 void init(){
 
-	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
-	ByzanceLogger::set_level(LOGGER_LEVEL_INFO);
+	pc.baud(115200);
 
-    pc.baud(115200);
-
-    ByzanceSpi * _spi = new ByzanceSpi(Y17,  Y14, Y16);
-
-	external_spiflash spi_settings;
-
-	spi_settings.speed	 		= 21000000;
-	spi_settings.manID	 		= 0x20;
-	spi_settings.memType		= 0xBA;
-	spi_settings.memCap 		= 0x17;
-	spi_settings.size 			= SPIFLASH_SIZE;
-	spi_settings.sectors 		= SPIFLASH_SECTORS;
-	spi_settings.sector_size 	= SPIFLASH_SECTOR_SIZE;
-	spi_settings.subsectors 	= SPIFLASH_SUBSECTORS;
-	spi_settings.subsector_size = SPIFLASH_SUBSECTOR_SIZE;
-	spi_settings.pages 			= SPIFLASH_PAGES;
-	spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
-	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
-	spi_settings.spi_mosi		= PC_3;
-	spi_settings.spi_miso		= PC_2;
-	spi_settings.spi_sck		= PB_10;
-	spi_settings.spi_csn		= PD_7;
-
-	_extmem->init(&spi_settings, _spi);
-
-	pc.printf("DevList test\n");
-
-	DevList::init(_extmem);
-
-	wait_ms(200);
 	DevList::clear_list();
-	wait_ms(200);
-
 
 	char temp_full_id[25];
 	char *temp_full_id_ptr;	//[25];
@@ -132,7 +99,7 @@ void init(){
 
 	pc.printf("Nyni se cely devlist smaze rucne od zacatku. \n");
 	pc.printf("Trva to, protoze se zarizeni musi preindexovavat\n");
-	wait_ms(200);
+
 	uint32_t cnt = 0;
 	DevList_TypeDef err;
 
