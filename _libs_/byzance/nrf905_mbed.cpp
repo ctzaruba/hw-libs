@@ -1428,7 +1428,7 @@ NRF905_status_t NRF905::config_SetUpClkFreq(uint8_t val, int ms) {
  */
 void NRF905::attach_CD_callback(void (*function)(void)) {
 	WIRELESS_TRACE("wireless: attaching CD interrupt\n");
-	_cd_callback.attach(function);
+	_cd_callback = callback(function);
 }
 
 /**
@@ -1439,7 +1439,7 @@ void NRF905::attach_CD_callback(void (*function)(void)) {
  */
 void NRF905::attach_AM_callback(void (*function)(void)) {
 	WIRELESS_TRACE("wireless: attaching AM interrupt\n");
-	_am_callback.attach(function);
+	_am_callback = callback(function);
 }
 
 /**
@@ -1450,7 +1450,7 @@ void NRF905::attach_AM_callback(void (*function)(void)) {
  */
 void NRF905::attach_DR_callback(void (*function)(void)) {
 	WIRELESS_TRACE("wireless: attaching DR interrupt\n");
-	_dr_callback.attach(function);
+	_dr_callback = callback(function);
 }
 
 /**

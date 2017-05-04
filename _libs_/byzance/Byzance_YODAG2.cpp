@@ -1109,15 +1109,15 @@ osPriority Byzance::get_priority(void){
 }
 
 void Byzance::attach_link_connection_changed(void (*function)(bool)) {
-	Byzance::_link_connection_changed_callback.attach(function);
+	Byzance::_link_connection_changed_callback = callback(function);
 }
 
 void Byzance::attach_client_connection_changed(void (*function)(bool)) {
-	Byzance::_client_connection_changed_callback.attach(function);
+	Byzance::_client_connection_changed_callback = callback(function);
 }
 
 void Byzance::attach_byzance_state_changed(void (*function)(State_t)) {
-	Byzance::_byzance_state_changed_callback.attach(function);
+	Byzance::_byzance_state_changed_callback = callback(function);
 }
 
 #endif /* TARGET_BYZANCE_YODAG2 */

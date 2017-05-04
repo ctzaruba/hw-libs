@@ -252,7 +252,7 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 
 void YodaG2Settings::attach_done(void (*function)(worker_result*)) {
 	TOPIC_SETTINGS_TRACE("commands: attaching done callback\n");
-	_req_done.attach(function);
+	_req_done = callback(function);
 }
 
 #endif /* TARGETS DEFINED */

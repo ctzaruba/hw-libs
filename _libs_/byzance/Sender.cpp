@@ -1302,22 +1302,22 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 
 void Sender::attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg)){
-	_byzance_callback_rx_finished.attach(function);
+	_byzance_callback_rx_finished = callback(function);
 }
 void Sender::attach_byzance_callback_tx_finished(void (*function)(const message_struct * msg)){
-	_byzance_callback_tx_finished.attach(function);
+	_byzance_callback_tx_finished = callback(function);
 }
 void Sender::attach_byzance_callback_overflow(void (*function)(uint8_t)){
-	_byzance_callback_overflow.attach(function);
+	_byzance_callback_overflow = callback(function);
 }
 void Sender::attach_byzance_callback_tx_failed(void (*function)(uint8_t, message_struct *)){
-	_byzance_callback_tx_failed.attach(function);
+	_byzance_callback_tx_failed = callback(function);
 }
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
 void Sender::attach_byzance_callback_new_device_found(void (*function)(char *)){
-	_byzance_callback_new_device_found.attach(function);
+	_byzance_callback_new_device_found = callback(function);
 }
 
 
@@ -1328,10 +1328,10 @@ void Sender::attach_dev_list(DevList * dev_list){
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 void Sender::attach_byzance_callback_connected(void (*function)(int16_t)){
-	_byzance_callback_connection_change.attach(function);
+	_byzance_callback_connection_change = callback(function);
 }
 void Sender::attach_byzance_callback_binary_transfered(void (*function)(uint8_t)){
-	_byzance_callback_binary_transfered.attach(function);
+	_byzance_callback_binary_transfered = callback(function);
 }
 #endif
 

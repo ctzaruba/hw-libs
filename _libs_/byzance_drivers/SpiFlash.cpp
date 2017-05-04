@@ -30,7 +30,7 @@ SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) :
 	_flash_spi->frequency(frequency);
 
 	_transaction_busy = 0;
-	_spi_done_callback.attach(this, &SpiFlash::_done);
+	_spi_done_callback = callback(this, &SpiFlash::_done);
 }
 
 void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {

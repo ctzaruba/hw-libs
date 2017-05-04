@@ -862,19 +862,19 @@ public:
 	// Attach funkce na callbacky nahoru do byzance tridy uz na vytridene udalosti, tj. udalosti zajimave z pohledu byzance tridy.
 	template<typename Tloc>
 	void attach_sender_callback_rx_finished(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t src_short_id)){
-		_sender_callback_rx_finished.attach(object, member);
+		_sender_callback_rx_finished = callback(object, member);
 	}
 	template<typename Tloc>
 	void attach_sender_callback_tx_finished(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t src_short_id)){
-		_sender_callback_tx_finished.attach(object, member);
+		_sender_callback_tx_finished = callback(object, member);
 	}
 	template<typename Tloc>
 	void attach_sender_callback_overflow(Tloc *object, void (Tloc::*member)(uint8_t)) {
-		_sender_callback_overflow.attach(object, member);
+		_sender_callback_overflow = callback(object, member);
 	}
 	template<typename Tloc>
 	void attach_sender_callback_tx_failed(Tloc *object, void (Tloc::*member)(uint8_t * data, uint16_t data_len, int16_t dest_short_id)) {
-		_sender_callback_tx_failed.attach(object, member);
+		_sender_callback_tx_failed = callback(object, member);
 	}
 
 
@@ -882,34 +882,34 @@ public:
 #if defined(TARGET_BYZANCE_YODAG2)
 	template<typename Tloc>
 	void attach_sender_callback_new_device_found(Tloc *object, void (Tloc::*member)(char *)) {
-		_sender_callback_new_device_found.attach(object, member);
+		_sender_callback_new_device_found = callback(object, member);
 	}
 
 	template<typename Tloc>
 	void attach_sender_callback_bin_failed(Tloc *object, void (Tloc::*member)(uint32_t, int16_t, BIN_TYPE)) {
-		_sender_callback_bin_failed.attach(object, member);
+		_sender_callback_bin_failed = callback(object, member);
 	}
 
 	template<typename Tloc>
 	void attach_sender_callback_beacon_tx_finished(Tloc *object, void (Tloc::*member)(void)) {
-		_sender_callback_beacon_tx_finished.attach(object, member);
+		_sender_callback_beacon_tx_finished = callback(object, member);
 	}
 
 	template<typename Tloc>
 	void attach_sender_callback_beacon_tx_failed(Tloc *object, void (Tloc::*member)(void)) {
-		_sender_callback_beacon_tx_failed.attach(object, member);
+		_sender_callback_beacon_tx_failed = callback(object, member);
 	}
 
 	template<typename Tloc>
 	void attach_sender_callback_enum_tx_failed(Tloc *object, void (Tloc::*member)(void)) {
-		_sender_callback_enum_tx_failed.attach(object, member);
+		_sender_callback_enum_tx_failed = callback(object, member);
 	}
 
 
 
 	template<typename Tloc>
 	void attach_sender_callback_ping_tx_finished(Tloc *object, void (Tloc::*member)(void)) {
-		_sender_callback_ping_tx_finished.attach(object, member);
+		_sender_callback_ping_tx_finished = callback(object, member);
 	}
 
 #endif

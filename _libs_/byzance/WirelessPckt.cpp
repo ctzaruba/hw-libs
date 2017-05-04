@@ -119,7 +119,7 @@ void WirelessPckt::dr_callback(void){
  * callback nahoru do senderu pro nastaveni flagu rtos
  */
 void WirelessPckt::attach_dr_callback(void (*function)(void)) {
-	_dr_callback.attach(function);
+	_dr_callback = callback(function);
 }
 
 /**

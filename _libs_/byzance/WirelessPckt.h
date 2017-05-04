@@ -105,7 +105,7 @@ public:
 	void attach_dr_callback(void (*function)(void));
 	template<typename T>
 	void attach_dr_callback(T *object, void (T::*member)(void)) {
-		_dr_callback.attach(object, member);
+		_dr_callback = callback(object, member);
 	}
 };
 

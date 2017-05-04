@@ -350,7 +350,7 @@ void ByzanceWorker::_request_done(worker_result* result){
 
 void ByzanceWorker::attach_state_changed(void (*function)(WorkerState_t)) {
 	TOPIC_COMMANDS_TRACE("worker: attaching worker state changed interrupt\n");
-	_worker_state_changed.attach(function);
+	_worker_state_changed = function;
 }
 
 void ByzanceWorker::_callback_info_state_changed(InfoState_t state){

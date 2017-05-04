@@ -32,6 +32,9 @@ __weak void loop(){
  */
 int main(int argc, char* argv[]){
 
+	UNUSED(argc);
+	UNUSED(argv);
+
 	EventQueue queue;
 
 	pre_init();

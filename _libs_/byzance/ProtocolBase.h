@@ -478,19 +478,19 @@ class ProtocolBase {
 		// Callbacky
 		template<typename Tloc>
 		void attach_base_callback_rx_finished(Tloc *object, void (Tloc::*member)(PureRxDataStructTypeDef *)) {
-			base_callback_rx_finished.attach(object, member);
+			base_callback_rx_finished = callback(object, member);
 		}
 		template<typename Tloc>
 		void attach_base_callback_tx_finished(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
-			base_callback_tx_finished.attach(object, member);
+			base_callback_tx_finished = callback(object, member);
 		}
 		template<typename Tloc>
 		void attach_base_callback_overflow(Tloc *object, void (Tloc::*member)(void)) {
-			base_callback_overflow.attach(object, member);
+			base_callback_overflow = callback(object, member);
 		}
 		template<typename Tloc>
 		void attach_base_callback_tx_failed(Tloc *object, void (Tloc::*member)(const PureTxDataStructTypeDef *)) {
-			base_callback_tx_failed.attach(object, member);
+			base_callback_tx_failed = callback(object, member);
 		}
 
 

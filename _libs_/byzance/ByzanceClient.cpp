@@ -649,11 +649,11 @@ bool ByzanceClient::is_connected(){
  * Function is called when client throws some message away for some reason
  */
 void ByzanceClient::attach_msg_thrown(void (*function)(uint32_t)) {
-	_msg_thrown_callback.attach(function);
+	_msg_thrown_callback = function;
 }
 
 void ByzanceClient::attach_connection_change(void (*function)(bool)) {
-	_connection_change_callback.attach(function);
+	_connection_change_callback = function;
 }
 
 uint32_t ByzanceClient::get_stack_size(void) {

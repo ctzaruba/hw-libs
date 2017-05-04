@@ -505,7 +505,7 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 
 void YodaG2Info::attach_done(void (*function)(worker_result*)) {
 	TOPIC_INFO_TRACE("info: attaching done callback\n");
-	_req_done.attach(function);
+	_req_done = callback(function);
 }
 
 

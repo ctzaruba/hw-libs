@@ -988,9 +988,9 @@ uint32_t ESP8266::read_response(const char* command, char* response, uint32_t ti
  */
 void ESP8266::thread_logic() {
 
-	uint32_t i;
+	//uint32_t i;
 
-	char cmd_buffer[128];
+	//char cmd_buffer[128];
 
 	_timeout_request->start();
 
@@ -1226,10 +1226,18 @@ void ESP8266::thread_communication() {
 
 bool ESP8266::serialize_packet(wifimsg_struct *data_user, wifimsg_struct_ll *data_ll){
 
+	UNUSED(data_user);
+	UNUSED(data_ll);
+
+	return 0;
 }
 
 bool ESP8266::deserialize_packet(wifimsg_struct_ll *data_ll, wifimsg_struct *data_user){
 
+	UNUSED(data_ll);
+	UNUSED(data_user);
+
+	return 0;
 }
 
 bool ESP8266::readable(){

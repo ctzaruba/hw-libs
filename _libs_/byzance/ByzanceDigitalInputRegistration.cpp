@@ -4,7 +4,7 @@
 
 ByzanceDigitalInputRegistration::ByzanceDigitalInputRegistration(const char* name, void (*fptr)(bool)) {
     _name = name;
-    _function.attach(fptr);
+    _function = callback(fptr);
     ByzanceCore::add_digital_input_registration(this);
 }
 

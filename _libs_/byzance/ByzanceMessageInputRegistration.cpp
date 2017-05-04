@@ -5,7 +5,7 @@
 
 ByzanceMessageInputRegistration::ByzanceMessageInputRegistration(const char* name, void (*fptr)(ByzanceParser*)) {
     _name = name;
-    _function.attach(fptr);
+    _function = callback(fptr);
     ByzanceCore::add_message_input_registration(this);
 }
 

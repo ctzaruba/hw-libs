@@ -1121,12 +1121,12 @@ uint8_t YodaG2Commands::parse_version(string * version, uint8_t * version_name, 
 
 void YodaG2Commands::attach_state_changed(void (*function)(CommandsState_t)) {
 	TOPIC_COMMANDS_TRACE("commands: attaching state changed interrupt\n");
-	_state_changed.attach(function);
+	_state_changed = callback(function);
 }
 
 void YodaG2Commands::attach_done(void (*function)(worker_result*)) {
 	TOPIC_COMMANDS_TRACE("commands: attaching done interrupt\n");
-	_req_done.attach(function);
+	_req_done = callback(function);
 }
 
 void YodaG2Commands::yield(){
