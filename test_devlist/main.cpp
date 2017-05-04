@@ -1,10 +1,4 @@
-#include "mbed.h"
-
 #include "byzance.h"
-
-#include "DevList.h"
-#include "ExtMem.h"
-#include "extmem_config.h"
 
 DigitalOut	ledRed(LED_RED);
 DigitalOut	ledGrn(LED_GREEN);
@@ -14,7 +8,6 @@ InterruptIn button(USER_BUTTON);
 Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 ExtMem *_extmem;
-
 
 void ListPrint(void){
 	char				*temp_ptr;
@@ -40,16 +33,12 @@ void ListPrint(void){
 
 }
 
-int main(int argc, char* argv[])
-{
+void init(){
 
 	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
 	ByzanceLogger::set_level(LOGGER_LEVEL_INFO);
 
-    pc.baud(921600);
-
-    BYZANCE_UNUSED_ARG(argc);
-    BYZANCE_UNUSED_ARG(argv);
+    pc.baud(115200);
 
     ByzanceSpi * _spi = new ByzanceSpi(Y17,  Y14, Y16);
 
@@ -256,9 +245,9 @@ int main(int argc, char* argv[])
 	// mozna i naopak
 
 	pc.printf("Test done.\n");
+}
 
-	while(true) {
-		ledSys = !ledSys;
-		wait_ms(200);
-	}
+void loop() {
+	ledSys = !ledSys;
+	wait_ms(200);
 }
