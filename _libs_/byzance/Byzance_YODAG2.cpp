@@ -140,6 +140,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		BYZANCE_TRACE("byzance: init: extmem init OK\n");
 	} else {
 		BYZANCE_ERROR("byzance: init: extmem init ERROR\n");
+		ByzanceCore::catastropic_failure();
 	}
 
 	if(Byzance::_extmem==NULL){
@@ -186,7 +187,8 @@ Byzance_Err_TypeDef Byzance::init(){
 		show_binary(&tmp_bin);
 
 		// save changes
-		rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+		//rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 		if(rc){
 			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
 			ByzanceCore::catastropic_failure();
@@ -195,7 +197,8 @@ Byzance_Err_TypeDef Byzance::init(){
 		// REMOVE 'TRUSTED' STATUS
 		BYZANCE_DEBUG("Removing 'trusted' status\n");
 		_config.trusted = TRUSTED_NONE;
-		rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		//rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		if(rc){
 			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
 			ByzanceCore::catastropic_failure();
@@ -304,13 +307,13 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
 	if(_config.launched){
 		_config.launched = 0;
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		BYZANCE_WARNING("byzance: launch flag reset\n");
 	} else {
 		BYZANCE_WARNING("byzance: launch flag missing\n");
 	}
 
-	//_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 
 	// byzance thread se musi pustit az jsou vsechny operace s extmem dokoncene, neznamo proc
 	BYZANCE_TRACE("byzance: pousti se thread_byzance\n");
@@ -564,7 +567,8 @@ void Byzance::_thread_byzance_function() {
 							BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d B\n", module_current.flashsize);
 							BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d Hz\n", module_current.flashspeed);
 
-							_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_current, sizeof(struct_wifi_module));
+							//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_current, sizeof(struct_wifi_module));
+							_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_current, sizeof(struct_wifi_module));
 						}
 
 						BYZANCE_LOG("byzance: wifi ip = %s\n", _wifi->get_ip_address());
@@ -615,8 +619,10 @@ void Byzance::_thread_byzance_function() {
 
 					// update binary trusted status
 					if(_config.trusted==TRUSTED_NONE){
+						BYZANCE_ERROR("byzance: writing TRUSTED\n");
 						_config.trusted = TRUSTED_CONNECTED;
-						_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+						//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+						_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 						BYZANCE_WARNING("byzance: binary trusted status updated to 'CONNECTED'\n");
 					}
 				}
@@ -637,7 +643,9 @@ void Byzance::_thread_byzance_function() {
 
 			if(ByzanceCore::uptime>10){
 				_config.trusted = TRUSTED_VERIFIED;
-				_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+				BYZANCE_ERROR("byzance: writing VERIFIED\n");
+				//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+				_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
 
 				/*
