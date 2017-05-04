@@ -205,8 +205,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 
 			// init erase as long-term process in background
 			_state = COMMANDS_STATE_ERASE;
-
-			_state_changed.call(_state);
+			_state_changed(_state);
 
 			TOPIC_COMMANDS_INFO("commands: upload/start: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
@@ -1162,6 +1161,7 @@ void YodaG2Commands::yield(){
 			_timer_upload.start();
 
 			_state = COMMANDS_STATE_UPLOAD;
+			_state_changed(_state);
 
 			// todo: pak to bude debug
 			TOPIC_COMMANDS_INFO("commands: procedure: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
@@ -1179,8 +1179,10 @@ void YodaG2Commands::yield(){
 
 	if((_timer_upload.read_ms()>BIN_UPLOAD_TIMEOUT) && (_state != COMMANDS_STATE_NONE)){
 		//_need_attention.call(false);
-		_state_changed(_state);
+
 		_state = COMMANDS_STATE_NONE;
+		_state_changed(_state);
+
 	}
 
 }
