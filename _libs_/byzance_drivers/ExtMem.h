@@ -5,9 +5,32 @@
 #include "SpiFlash.h"
 #include "extmem_config.h"
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	#include "byzance_debug.h"
-	#include "ByzanceLogger.h"
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+
+#define EXTMEM_MUTEX_DEFINITION_H
+
+#define EXTMEM_MUTEX_DEFINITION_C
+
+#define	EXTMEM_MUTEX_LOCK
+
+#define	EXTMEM_MUTEX_UNLOCK
+
+#else
+
+#define EXTMEM_MUTEX_DEFINITION_H	static Mutex _lock
+
+#define EXTMEM_MUTEX_DEFINITION_C	Mutex	ExtMem::_lock
+
+#define	EXTMEM_MUTEX_LOCK \
+	if(_lock.lock(EXTMEM_MUTEX_TIMEOUT)!=osOK){\
+		return EXTMEM_TIMEOUT;\
+	}\
+
+#define	EXTMEM_MUTEX_UNLOCK _lock.unlock()
+
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
@@ -71,6 +94,7 @@ typedef enum : unsigned char {
 	EXTMEM_MALLOC_ERROR		= 0x05, // malloc chcipnul
 	EXTMEM_NOT_INITIALISED	= 0x06,
 	EXTMEM_REINIT			= 0x07,
+	EXTMEM_TIMEOUT			= 0x08,
 	EXTMEM_ERROR			= 0xFF
 } ExtMem_t;
 
@@ -111,6 +135,8 @@ typedef enum
 	EXTMEM_I2CEEPROM	= 0x01,
 	EXTMEM_NOTDEF		= 0xFF
 } Extmem_TypeDef;
+
+#define EXTMEM_MUTEX_TIMEOUT	1000
 
 class ExtMem{
 	public:
@@ -278,7 +304,22 @@ class ExtMem{
 
 		static bool _initialized;
 
-		static int _handle_journal(void);
+		EXTMEM_MUTEX_DEFINITION_H;
+
+		/** This function handles pending operation in journal
+         *
+         * @param  journal	- journal struct loaded from extmem journal index
+         * @return positive - journal handled successfully
+         * @return zero		- nothing happened, no operation pending
+         * @return negative	- error code
+         */
+		static int _handle_journal(struct_journal* journal);
+
+		/** This function erases journal index struct
+         *
+         * @param  journal	- journal struct loaded from extmem journal index
+         */
+		static int _empty_journal(struct_journal* journal);
   
 		// constructor and destructor is private, because this is static class
 		ExtMem(){};
