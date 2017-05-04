@@ -10,6 +10,8 @@
 	#define RTOS_WAIT
 #endif
 
+#define SPIFLASH_TIMEOUT 100
+
 #include "SpiFlash.h"
 
 SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) :
@@ -53,13 +55,19 @@ void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 
 void SpiFlash::read(int address, char *buffer, int length) {
 
+	SPIFLASH_TRACE("spiflash: start\n");
+
 	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+
+	SPIFLASH_TRACE("spiflash: locked\n");
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_READ);
 	_flash_spi->write(address >> 16);
 	_flash_spi->write(address >> 8);
 	_flash_spi->write(address);
+
+	SPIFLASH_TRACE("spiflash: cmd sent\n");
 
 	// todo: stálo by za to přepsat pomocí asynchronního API MBED
 	// připravena je na to funkce SpiFlash::_done a callback _spi_done_callback
@@ -71,6 +79,8 @@ void SpiFlash::read(int address, char *buffer, int length) {
 	_flash_cs = 1;
 
 	RTOS_SPI(_flash_spi->_mutex.unlock());
+
+	SPIFLASH_TRACE("spiflash: done\n");
 }
 
 void SpiFlash::write(int address, char *buffer, int length, bool block) {

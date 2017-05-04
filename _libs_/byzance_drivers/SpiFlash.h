@@ -7,6 +7,58 @@
 #include "mbed.h"
 #include "ByzanceSpi.h"
 
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+
+#ifndef SPIFLASH_DEBUGGING
+#define SPIFLASH_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
+#endif
+
+#if SPIFLASH_DEBUGGING
+	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define SPIFLASH_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define SPIFLASH_LOG(...);			{}
+	#endif
+
+	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define SPIFLASH_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define SPIFLASH_ERROR(...);			{}
+	#endif
+
+	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define SPIFLASH_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define SPIFLASH_WARNING(...);		{}
+	#endif
+
+	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define SPIFLASH_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define SPIFLASH_INFO(...);			{}
+	#endif
+
+	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define SPIFLASH_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define SPIFLASH_DEBUG(...);			{}
+	#endif
+
+	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define SPIFLASH_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define SPIFLASH_TRACE(...);			{}
+	#endif
+
+#else
+	#define SPIFLASH_LOG(...);				{}
+	#define SPIFLASH_ERROR(...);				{}
+	#define SPIFLASH_WARNING(...);			{}
+	#define SPIFLASH_INFO(...);				{}
+	#define SPIFLASH_DEBUG(...);				{}
+	#define SPIFLASH_TRACE(...);				{}
+#endif
 
 /*
 FLASH SIZE
