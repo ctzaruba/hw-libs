@@ -1,8 +1,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined (TARGET_BYZANCE_YODAG3E)
 
-#ifndef YODAG2_BINARY_ROUTINES_H
-#define YODAG2_BINARY_ROUTINES_H
+#ifndef YODA_BINARY_ROUTINES_H
+#define YODA_BINARY_ROUTINES_H
 
 #include "mbed.h"
 
@@ -76,6 +76,7 @@ typedef enum{
 
 uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *intmem);
 uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, DigitalOut &led_grn);
-#endif /* YODAG2_BINARY_ROUTINES_H */
+
+#endif /* YODA_BINARY_ROUTINES_H */
 
 #endif /* TARGETS DEFINED */

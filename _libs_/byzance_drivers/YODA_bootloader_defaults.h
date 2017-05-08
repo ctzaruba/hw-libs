@@ -1,5 +1,5 @@
-#ifndef YODAG2_BOOTLOADER_DEFAULTS_H
-#define YODAG2_BOOTLOADER_DEFAULTS_H
+#ifndef YODA_BOOTLOADER_DEFAULTS_H
+#define YODA_BOOTLOADER_DEFAULTS_H
 
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 
@@ -7,7 +7,7 @@
 #include "ExtMem.h"
 #include "extmem_config.h"
 #include "support_functions.h"
-#include "yodaG2_bootloader_version.h"
+#include "YODA_bootloader_version.h"
 #include "struct_binary.h"
 #include "struct_mqtt.h"
 #include "struct_config_yoda.h"
@@ -80,4 +80,4 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 
 #endif /* TARGETS DEFINED */
 
-#endif  /*  YODAG2_BOOTLOADER_DEFAUTLS_H */
+#endif  /*  YODA_BOOTLOADER_DEFAUTLS_H */

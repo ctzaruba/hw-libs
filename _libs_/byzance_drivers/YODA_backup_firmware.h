@@ -1,7 +1,7 @@
 //#if defined(TARGET_BYZANCE_YODAG2)
 
-#ifndef YODAG2_BACKUP_FIRMWARE_H
-#define YODAG2_BACKUP_FIRMWARE_H
+#ifndef YODA_BACKUP_FIRMWARE_H
+#define YODA_BACKUP_FIRMWARE_H
 
 #include "mbed.h"
 
@@ -95,6 +95,6 @@ int backup_firmware_process(ExtMem *extmem, IntMem *intmem, int cnt);
  */
 int backup_firmware_finish(ExtMem *extmem);
 
-#endif /* YODAG2_BACKUP_FIRMWARE_H */
+#endif /* YODA_BACKUP_FIRMWARE_H */
 
 //#endif /* defined(TARGET_BYZANCE_YODAG2) */

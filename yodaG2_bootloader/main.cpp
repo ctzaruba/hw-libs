@@ -6,14 +6,14 @@
 #include "intmem_config.h"
 #include "build_datetime.h"
 #include "support_functions.h"
-#include "yodaG2_bootloader_commands.h"
-#include "yodaG2_bootloader_defaults.h"
-#include "yodaG2_bootloader_version.h"
+#include "YODA_bootloader_commands.h"
+#include "YODA_bootloader_defaults.h"
+#include "YODA_bootloader_version.h"
 #include "Watchdog.h"
 #include "struct_binary.h"
 #include "struct_config_yoda.h"
 
-#include "YodaG2_binary_routines.h"
+#include "YODA_binary_routines.h"
 #include "ByzanceLogger.h"
 
 #define BOOTLOADER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);

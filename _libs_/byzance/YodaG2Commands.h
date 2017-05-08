@@ -23,7 +23,7 @@
 #include <math.h> // round()
 
 #include "struct_binary.h"
-#include "YodaG2_binary_routines.h"
+#include "YODA_binary_routines.h"
 #include "enum_component.h"
 #include "struct_worker_result.h"
 

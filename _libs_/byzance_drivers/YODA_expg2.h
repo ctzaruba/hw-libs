@@ -1,5 +1,5 @@
-#ifndef YODAEXPG2_H
-#define YODAEXPG2_H
+#ifndef YODA_EXPG2_H
+#define YODA_EXPG2_H
 
 /* NRF 905 */
 #define WRLS_MOSI   Y17
@@ -14,4 +14,4 @@
 #define WRLS_AM     Y12
 #define WRLS_CD     Y18
 
-#endif  /* YODAEXPG2 */
+#endif  /* YODA_EXPG2 */

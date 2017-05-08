@@ -1,6 +1,6 @@
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 
-#include "yodaG2_bootloader_defaults.h"
+#include "YODA_bootloader_defaults.h"
 
 /*
  * flag 'forced' na konci:

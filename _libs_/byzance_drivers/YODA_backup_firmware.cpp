@@ -1,7 +1,7 @@
 //#if defined(TARGET_BYZANCE_YODAG2)
 
-#include "YodaG2_backup_firmware.h"
-
+#include "YODA_backup_firmware.h"
+                                                               
 int backup_firmware_prepare(ExtMem *extmem){
 
 	struct_binary	bin_firmware;

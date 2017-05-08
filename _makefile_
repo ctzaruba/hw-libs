@@ -1361,14 +1361,14 @@ ifeq ($(ADD_BYZANCE_DRIVERS), 1)
   SYS_OBJECTS += ./_libs_/byzance_drivers/support_functions.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/Watchdog.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/ByzanceSpi.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance_drivers/yodaG2_bootloader_commands.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance_drivers/yodaG2_bootloader_defaults.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance_drivers/YodaG2_binary_routines.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance_drivers/YODA_bootloader_commands.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance_drivers/YODA_bootloader_defaults.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance_drivers/YODA_binary_routines.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/DeviceG2_binary_routines.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/StructRoutines.$(BUILD_TARGET).o 
   SYS_OBJECTS += ./_libs_/byzance_drivers/ByzanceLogger.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/show_binary.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance_drivers/YodaG2_backup_firmware.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance_drivers/YODA_backup_firmware.$(BUILD_TARGET).o
   
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/byzance_drivers

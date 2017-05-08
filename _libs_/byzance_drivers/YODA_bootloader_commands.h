@@ -1,5 +1,5 @@
-#ifndef YODAG2_BOOTLOADER_COMMANDS_H
-#define YODAG2_BOOTLOADER_COMMANDS_H
+#ifndef YODA_BOOTLOADER_COMMANDS_H
+#define YODA_BOOTLOADER_COMMANDS_H
 
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 #include "mbed.h"
@@ -7,13 +7,13 @@
 #include "extmem_config.h"
 #include "devlist_structs.h"
 #include "support_functions.h"
-#include "yodaG2_bootloader_defaults.h"
+#include "YODA_bootloader_defaults.h"
 #include "memsize.h"
-#include "yodaG2_bootloader_version.h"
+#include "YODA_bootloader_version.h"
 #include "struct_binary.h"
 #include "struct_mqtt.h"
-#include "YodaG2_binary_routines.h"
-#include "YodaG2_backup_firmware.h"
+#include "YODA_binary_routines.h"
+#include "YODA_backup_firmware.h"
 
 #include <string>
 using namespace std;
@@ -221,4 +221,4 @@ void		show_mqtt_connection(struct_mqtt *mqtt, const char* prefix, Serial &serial
 
 #endif /* TARGETS DEFINED */
 
-#endif  /* YODAG2_BOOTLOADER_COMMANDS_H */
+#endif  /* YODA_BOOTLOADER_COMMANDS_H */
