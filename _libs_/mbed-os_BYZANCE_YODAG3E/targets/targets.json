@@ -51,7 +51,7 @@
         "exclude_paths": ["features/frameworks"],
         "device_has": ["ANALOGIN", "ANALOGOUT", "ERROR_RED", "I2C", "I2CSLAVE", "INTERRUPTIN", "PORTIN", "PORTINOUT", "PORTOUT", "PWMOUT", "RTC", "SERIAL", "SERIAL_ASYNCH", "SERIAL_FC", "SLEEP", "SPI", "SPISLAVE", "SPI_ASYNCH", "STDIO_MESSAGES"]
     },
-    "BYZANCE_YODAG2E_BOOTLOADER": {
+    "BYZANCE_YODAG3E_BOOTLOADER": {
         "inherits": ["Target"],
         "core": "Cortex-M4F",
         "progen": {"target": "Byzance-YodaG3E-bootloader"},
