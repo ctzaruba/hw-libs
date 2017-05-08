@@ -1175,6 +1175,7 @@ ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_MQTT = 1
   ADD_BYZANCE = 1
   ADD_BYZANCE_DRIVERS = 1
+  ADD_LIBRARIES = 1
 endif
 
 ifeq ($(INCLUDE_USBSERIAL), 1)
@@ -1373,6 +1374,16 @@ ifeq ($(ADD_BYZANCE_DRIVERS), 1)
   INCLUDE_PATHS += -I./_libs_/byzance_drivers
 endif
 # BYZANCE_DRIVERS end
+
+# LIBRARIES begin
+ifeq ($(ADD_LIBRARIES), 1)
+  # SYS_OBJECTS
+  SYS_OBJECTS += ./_libs_/libraries/WS2812.$(BUILD_TARGET).o 
+  
+  # INCLUDE_PATHS 
+  INCLUDE_PATHS += -I./_libs_/libraries
+endif
+# LIBRARIES end
 
 OBJECTS += $(addprefix ./$(BUILD_ID)/,$(addsuffix .include.o,$(BUILD_INCLUDES)))
 INCLUDE_PATHS += -I./$(BUILD_ID)
