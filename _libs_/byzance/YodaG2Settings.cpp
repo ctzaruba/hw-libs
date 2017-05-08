@@ -230,6 +230,18 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 
 	/*****************************************************
 	 *
+	 *     TOPIC CONSOLE
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("console") == 0) {
+
+
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     ***** TOPIC ERROR *****
 	 *
 	 *****************************************************/
@@ -247,6 +259,8 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 	result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&result);
 	return;
+
+
 
 }
 

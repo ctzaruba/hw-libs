@@ -483,6 +483,19 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 
 	/*****************************************************
 	 *
+	 *     TOPIC CONSOLE
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("console") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting console\n");
+
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     ***** TOPIC ERROR *****
 	 *
 	 *****************************************************/
