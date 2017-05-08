@@ -219,7 +219,8 @@ NRF905_status_t NRF905::write_default_config(int ms) {
 		return NRF905_STATUS_BUSY;
 	}
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	const uint8_t default_config[10] = {
 		0x6C,					// channel
 		0x0C,					// paPwr +10 dBm

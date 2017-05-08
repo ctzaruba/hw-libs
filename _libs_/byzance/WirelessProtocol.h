@@ -6,7 +6,7 @@
  */
 
 #if defined(TARGET_BYZANCE_WRLSKITG2) || \
-    defined (TARGET_BYZANCE_YODAG3E) || \
+    defined(TARGET_BYZANCE_YODAG3E) || \
     defined(TARGET_BYZANCE_YODAG2)
 
 #ifndef WIRELESSPROTOCOL_H_
@@ -83,7 +83,9 @@ protected:
 	ProtocolTimeout 					*_tout;
 	WirelessPckt 						*_spckt;
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E) || \
+	defined(TARGET_BYZANCE_WRLSKITG2)
 	Callback<void(void)> 				_dr_callback;
 #endif
 
@@ -97,7 +99,8 @@ public:
 	WirelessProtocol(ByzanceSpi * byz_spi, PinName csn, PinName ce, PinName pwr, PinName txe, PinName dr, PinName am, PinName cd, DeviceStateStructTypeDef * my_id);
 	int16_t send_data(uint8_t * data, uint16_t data_len, int16_t dest_short_id, bool multiple, bool need_ack, int16_t tx_id);
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	void attach_ext_mem(ExtMem * extmem);
 #endif
 

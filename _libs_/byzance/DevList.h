@@ -14,7 +14,8 @@
 #include "byzance_debug.h"
 #include "devlist_structs.h"
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 #include "ExtMem.h"
 #include "extmem_config.h"
 #include "../byzance/ProtocolDefinitions.h"
@@ -71,7 +72,8 @@
 	#define DEVLIST_TRACE(...);				{}
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 
 class DevList{
 

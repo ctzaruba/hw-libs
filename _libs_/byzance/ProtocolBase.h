@@ -494,7 +494,8 @@ class ProtocolBase {
 		}
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		uint32_t get_monitor_radio_cntr(void){
 			return _monitor_radio_cntr;
 		}

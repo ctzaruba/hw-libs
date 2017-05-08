@@ -96,9 +96,11 @@ class ByzanceWorker{
 
 	public:
 
-		#if defined(TARGET_BYZANCE_YODAG2)
+		#if defined(TARGET_BYZANCE_YODAG2) || \
+			defined(TARGET_BYZANCE_YODAG3E)
 			static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem, EthernetInterface* eth, ESP8266* wifi);
-		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
+				defined(TARGET_BYZANCE_WRLSKITG2)
 			static ByzanceWorker* init(IntMem* intmem, Sender *sender);
 		#else
 			#error "Unknown target in ByzanceWorker.cpp"
@@ -150,12 +152,14 @@ class ByzanceWorker{
 		static string 			_slow_topic;
 		static string 			_slow_msgid;
 
-		#if defined(TARGET_BYZANCE_YODAG2)
+		#if defined(TARGET_BYZANCE_YODAG2) || \
+			defined(TARGET_BYZANCE_YODAG3E)
 			static ExtMem				*_extmem;
 			static EthernetInterface	*_eth;
 			static ESP8266				*_wifi;
 
-		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
+				defined(TARGET_BYZANCE_WRLSKITG2)
 			static Sender 			*_sender;
 		#else
 			#error "Unknown target in ByzanceWorker.cpp"

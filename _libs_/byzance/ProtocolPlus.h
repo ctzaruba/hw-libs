@@ -451,7 +451,8 @@ typedef struct BinServiceProcess{
     int32_t							timeout;
     int16_t							block_cntr;
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
     struct Yoda{
         int16_t						send_short_id;
         uint32_t					len;
@@ -461,7 +462,8 @@ typedef struct BinServiceProcess{
         uint16_t					block_err_cntr;		// Pocitadlo TxFailed volani od Base vrstvy (pocet failu pri prenosu balicku).
     }y;
 #endif
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
     struct Device{
 		uint16_t					page_rewrite;
 		uint32_t					offset;
@@ -627,7 +629,8 @@ protected:
     Callback<void(uint8_t)> 								_sender_callback_overflow;		// Callback na preteceni bufferu v nizsich vrve.
     Callback<void(uint8_t *, uint16_t, int16_t)> 			_sender_callback_tx_failed;		// Callback pro MSG zpravy ze Senderu.
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
     ExtMem 													* _ext_mem = NULL;
 
 	Callback<void(char*)> 									_sender_callback_new_device_found;
@@ -744,7 +747,8 @@ public:
 	/**
 	 * Odesle binarku o dane delce a danem typu na urcene Short ID.
 	 */
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	uint8_t send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type){
 		PROT_PLUS_BIN_TRACE("[PLUS][%s][BIN] send_bin\n", print_itf());
 
@@ -790,7 +794,8 @@ public:
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	uint32_t get_update_status(void){
 		uint32_t block_cnt = bin_block_cnt(plus_bin.y.len);
 		PROT_PLUS_BIN_DEBUG("[PLUS][%s][BIN] get_update_status: bin_block_cnt=%d\n", print_itf(), block_cnt);
@@ -844,14 +849,16 @@ public:
         PROT_PLUS_ERROR("[PLUS][%s] attach_watchdog failed\n", print_itf());
     }
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
 	void attach_int_mem(IntMem * int_mem){
 		PROT_PLUS_TRACE("[PLUS][%s] attach_int_mem\n", print_itf());
 		_int_mem = int_mem;
 	}
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	void attach_ext_mem(ExtMem * ext_mem){
 		PROT_PLUS_TRACE("[PLUS][%s] attach_ext_mem\n", print_itf());
 		_ext_mem = ext_mem;
@@ -879,7 +886,8 @@ public:
 
 
 	// Attach funkce na callbacky od enumeracniho procesu a prenosu binarky.
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	template<typename Tloc>
 	void attach_sender_callback_new_device_found(Tloc *object, void (Tloc::*member)(char *)) {
 		_sender_callback_new_device_found = callback(object, member);

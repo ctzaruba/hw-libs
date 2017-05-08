@@ -80,7 +80,8 @@ enum RADIO_MAN_STATES : uint8_t{
 
 
 struct {
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	int32_t 					seeking_start_time;		// Cas od prvni aktivity radio control manageru.
 	uint8_t 					scan_cntr = 0;			// Pocitadlo pruchodu na jedne konkreteni adrese.
 	uint8_t 					addr_cntr = 0;			// Pocitadlo projitych adres.
@@ -99,10 +100,12 @@ struct {
 
 
 struct {
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	int32_t						last_tx_time;			// Cas odeslani pingu.
 #endif
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
 	int32_t						last_rx_time;			// Cas prijmu pingu.
 #endif
 }typedef PingManagerStructTypeDef;
@@ -399,7 +402,8 @@ class Sender{
 		MqttBuffer_Err_TypeDef 	send_msg(message_struct * msg);
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		uint8_t 				send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type);
 		void 					exchange_id_force_start(void);
 		uint32_t 				get_update_status(int16_t * short_id, bool * failed);
@@ -409,7 +413,8 @@ class Sender{
 		void 					enum_tx_failed(void);
 		void 					ping_tx_finished(void);
 #endif
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+	defined(TARGET_BYZANCE_WRLSKITG2)
 		StateEnum_TypeDef 		get_state(void);
 		char * 					print_state(void);
 		int16_t 				get_my_short_id(void);
@@ -434,11 +439,13 @@ class Sender{
 		void data_rx_finished(void);
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		void attach_byzance_callback_new_device_found(void (*function)(char *));
 		void attach_dev_list(DevList * dev_list);
 #endif
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+	defined(TARGET_BYZANCE_WRLSKITG2)
 		void attach_byzance_callback_connected(void (*function)(int16_t));
 		void attach_byzance_callback_binary_transfered(void (*function)(uint8_t));
 #endif
@@ -449,7 +456,8 @@ class Sender{
 		void sender_callback_tx_finished(uint8_t * data, uint16_t data_len, int16_t src_short_id);
 		void sender_callback_overflow(uint8_t type);
 		void sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_t dest_short_id);
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		void sender_callback_new_device_found(char* param);
 		void sender_callback_bin_failed(uint32_t len, int16_t dest_short_id, BIN_TYPE bin_type);
 #else
@@ -473,7 +481,8 @@ class Sender{
 		Timer										_sender_timer;
 
 // FIXME protected:
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		SerialProtocol								* _base_rs485;
 		WirelessProtocol							* _base_nrf;
 
@@ -490,7 +499,8 @@ class Sender{
 
 #endif
 
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+	defined(TARGET_BYZANCE_WRLSKITG2)
 		Callback<void(int16_t)> 					_byzance_callback_connection_change;
 		Callback<void(uint8_t)> 					_byzance_callback_binary_transfered;
 #endif
@@ -504,7 +514,9 @@ class Sender{
 		ProtocolPlus<WirelessProtocol> 				* _plus_nrf;
 #endif
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		RadioControlStructTypeDef					_radio_man;
 #endif
 		PingManagerStructTypeDef					_ping_man;

@@ -11,7 +11,8 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 	_sender_timer.start();					// Pustim si Timer pro tuto vrstvu.
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	_my_id.my_short_id = SHORT_ID_YODA;
 	// old _my_id.radio_address = RADIO_NRF_ADDRESS_SERVICE;
 	_bin_last_interface = ITF_UNKNOWN;
@@ -80,21 +81,26 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
 	_plus_rs485->attach_sender_callback_rx_finished(this, &Sender::sender_callback_rx_finished);
 	_plus_rs485->attach_sender_callback_tx_finished(this, &Sender::sender_callback_tx_finished);
 	_plus_rs485->attach_sender_callback_overflow(this, &Sender::sender_callback_overflow);
 	_plus_rs485->attach_sender_callback_tx_failed(this, &Sender::sender_callback_tx_failed);
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E) || \
+	defined(TARGET_BYZANCE_WRLSKITG2)
 	_plus_nrf->attach_sender_callback_rx_finished(this, &Sender::sender_callback_rx_finished);
 	_plus_nrf->attach_sender_callback_tx_finished(this, &Sender::sender_callback_tx_finished);
 	_plus_nrf->attach_sender_callback_overflow(this, &Sender::sender_callback_overflow);
 	_plus_nrf->attach_sender_callback_tx_failed(this, &Sender::sender_callback_tx_failed);
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	_plus_rs485->attach_sender_callback_new_device_found(this, &Sender::sender_callback_new_device_found);
 	_plus_rs485->attach_sender_callback_bin_failed(this, &Sender::sender_callback_bin_failed);
 	_plus_rs485->attach_sender_callback_enum_tx_failed(this, &Sender::enum_tx_failed);
@@ -125,7 +131,8 @@ Sender::Sender(ExtMem * ext_mem, ByzanceSpi * byz_spi){
 void Sender::init(void){
 	SENDER_INFO("[SEN] Init.\n");
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	_ping_man.last_tx_time = _sender_timer.read_ms();
 	SENDER_INFO("[SEN] _ping_man.last_tx_time=%d\n", _ping_man.last_tx_time);
 #endif
@@ -143,10 +150,12 @@ void Sender::init(void){
 	SENDER_INFO("[SEN] _ping_man.last_rx_time=%d, _radio_man.last_beacon_rx_time=%d\n", _ping_man.last_rx_time, _radio_man.last_beacon_rx_time);
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	_thread_sender = new Thread(osPriorityHigh, 3200);
 #endif
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
 	_thread_sender = new Thread(osPriorityHigh, 1500);
 #endif
 
@@ -185,7 +194,8 @@ void Sender::run(void){
 		buffer_processing();
 
 		// Vykonavani cinnosti samotneho protokolu.
-		#if defined(TARGET_BYZANCE_YODAG2)
+		#if defined(TARGET_BYZANCE_YODAG2) || \
+			defined(TARGET_BYZANCE_YODAG3E)
 			_plus_rs485->state_machine();
 			_plus_nrf->state_machine();
 		#elif defined(TARGET_BYZANCE_BUSKITG2)
@@ -198,7 +208,9 @@ void Sender::run(void){
 		// Pockam na dany signal.
 		osEvent evt = Thread::signal_wait(SGN_SENDER_SPI_ISR_RX, 1);
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		// Obsluha vyzvedavani dat pres SPI z bezdratu.
 		if (evt.value.signals & SGN_SENDER_SPI_ISR_RX)  {
 			_base_nrf->get_pckt()->data_ready();
@@ -213,10 +225,14 @@ void Sender::run(void){
 	   static  bool ready1, ready2;
 
 		if((k % 3000) == 0){
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+	defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 			ready1 =  _plus_rs485->is_ready();
 #endif
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 			ready2 =  _plus_nrf->is_ready();
 #endif
 			k = 0;
@@ -224,11 +240,15 @@ void Sender::run(void){
 			SENDER_INFO("---------------------------------------\n");
 
 
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+	defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 			SENDER_INFO("RS485 is_ready()=%s    | ",  _plus_rs485->is_ready() ? "TRUE" : "FALSE");
 			_plus_rs485->print_ready();
 #endif
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 			SENDER_INFO("NRF905 is_ready()=%s    | ",  _plus_nrf->is_ready() ? "TRUE" : "FALSE");
 			_plus_nrf->print_ready();
 #endif
@@ -239,7 +259,8 @@ void Sender::run(void){
 	}
 }
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 void Sender::force_enum_with_beacon(bool broadcast, bool brute, int16_t device_index){
 	// Odstartovani slozene enuemracena bezdratu.
 	_dev_man.sub_state = DEV_MAN_SUB_BEACON_SEND;
@@ -255,10 +276,14 @@ void Sender::force_enum_with_beacon(bool broadcast, bool brute, int16_t device_i
 // chjci to vubec na device?
 void Sender::force_enum(bool broadcast, bool brute, int16_t device_index){
 	SENDER_TRACE("[SEN] force_enum\n");
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+	defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	_plus_rs485->plus_enum_force(broadcast, brute, device_index);
 #endif
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	force_enum_with_beacon(broadcast, brute, device_index);
 #endif
 }
@@ -332,7 +357,8 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci.
 	// Za tuto kontrolu je zodpovedny Yoda a do Device stejnou instrukci dvakrt nepusti.
 	if(get_json_msg_id(msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
@@ -347,7 +373,8 @@ MqttBuffer_Err_TypeDef Sender::send_msg(message_struct * msg){
 }
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 uint8_t Sender::send_bin(uint32_t binary_len, int16_t short_id, BIN_TYPE binary_type){
 	SENDER_TRACE("[SEN] send bin\n");
 
@@ -431,7 +458,8 @@ int16_t Sender::get_my_short_id(void){
 #endif
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	uint8_t Sender::send_beacon(uint8_t index){
 		int16_t ret1;
 		SENDER_BEACON_TRACE("[SEN][BEACON] send_beacon\n");
@@ -477,7 +505,8 @@ int16_t Sender::get_my_short_id(void){
 	void Sender::ping_manager(void){
 		int32_t temp = _sender_timer.read_ms();
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		if (_radio_man.state == RADIO_MAN_FINISHED){
 			// Odesilam brodcast pingy z Yody.
 			if(timeout_expired(temp, _ping_man.last_tx_time, PING_MAN_TX_PERIOD)){
@@ -502,7 +531,8 @@ int16_t Sender::get_my_short_id(void){
 		}
 #endif
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
 		// Kdyz dlouho nedosel ping, je Yoda asi mrtvy nebo Device mimo dosah signalu. Vratim se na service adresu.
 		// Kdyz jsem DEV_STATE_DISCONNECTED, ping pro me nic neznamena.
 		if(timeout_expired(temp, _ping_man.last_rx_time, PING_MAN_RX_TIMEOUT) && (_my_id.state != DEV_STATE_DISCONNECTED)){
@@ -535,7 +565,8 @@ int16_t Sender::get_my_short_id(void){
 
 
 	void Sender::radio_manager(void){
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 		int32_t temp;
 
 		switch(_radio_man.state){
@@ -712,7 +743,8 @@ int16_t Sender::get_my_short_id(void){
 #endif
 
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
 	void Sender::ping_rx_finished(uint32_t address, uint8_t index){
 		SENDER_PING_TRACE("[SEN][PING] Rx Finished\n");
 		_ping_man.last_rx_time = _sender_timer.read_ms();
@@ -723,7 +755,8 @@ int16_t Sender::get_my_short_id(void){
 
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	void Sender::beacon_tx_finished(void){
 		SENDER_BEACON_TRACE("[SEN][BEACON] Tx Finished\n");
 
@@ -781,7 +814,8 @@ int16_t Sender::get_my_short_id(void){
 
 
 void Sender::device_manager(void){
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	static uint32_t k = 0;
 	static int16_t nrf_short_id;
 
@@ -1132,7 +1166,8 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 
 			// Podle targetu se rozhodnu, pres jaky interface to mohu posilat a zjistim short id.
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 			// Udelam kontrolu duplicit instrukci (Youtrack HW-166)
 			// Vyzvednu message ID a ulozim si ho na hlidani duplucit v zasobniku instrukci
 			if(get_json_msg_id(&msg, &msg_id) == 0){ // Povedl ose ziskat msg ID
@@ -1244,7 +1279,9 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 
 			switch(msg_itf){
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
 				case ITF_RS485:
 					// Necham to odeslat pres RS485.
 					//if(_plus_rs485->is_ready()){
@@ -1261,7 +1298,9 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 #endif
 
 
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E) || \
+	defined(TARGET_BYZANCE_WRLSKITG2)
 				case ITF_NRF:
 					// Necham to odeslat pres NRF.
 					//if(_plus_nrf->is_ready()){
@@ -1315,7 +1354,8 @@ void Sender::attach_byzance_callback_tx_failed(void (*function)(uint8_t, message
 }
 
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 void Sender::attach_byzance_callback_new_device_found(void (*function)(char *)){
 	_byzance_callback_new_device_found = callback(function);
 }
@@ -1326,7 +1366,8 @@ void Sender::attach_dev_list(DevList * dev_list){
 }
 #endif
 
-#if defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+#if defined(TARGET_BYZANCE_BUSKITG2) || \
+	defined(TARGET_BYZANCE_WRLSKITG2)
 void Sender::attach_byzance_callback_connected(void (*function)(int16_t)){
 	_byzance_callback_connection_change = callback(function);
 }
@@ -1560,7 +1601,8 @@ osPriority Sender::get_priority(void){
 	return _thread_sender->get_priority();
 }
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
 	if(_bin_last_interface == ITF_RS485){
 		SENDER_DEBUG("[SEN] get_update_status: jsem uvnitr RS485\n\n");
@@ -1679,7 +1721,8 @@ void Sender::sender_callback_tx_failed(uint8_t * data, uint16_t data_len, int16_
 #endif
 }
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 // Fce je volana z PLUS vrtvy.
 void Sender::sender_callback_new_device_found(char* param){
 	SENDER_TRACE("[SEN]    >>> NEW DEVICE FOUND (%s).\n", param);

@@ -97,9 +97,11 @@ void ByzanceCore::digital_output_set_value(const char *name, bool value) {
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, (value ? "1" : "0"));
 	msg.payload = buffer;
 
-	#if defined(TARGET_BYZANCE_YODAG2)
+	#if defined(TARGET_BYZANCE_YODAG2) || \
+		defined(TARGET_BYZANCE_YODAG3E)
 		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
-	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+	#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
+			defined(TARGET_BYZANCE_WRLSKITG2)
 		ByzanceCore::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"
@@ -118,9 +120,11 @@ void ByzanceCore::analog_output_set_value(const char *name, float value) {
 	msg.topic = buffer;
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "%f", value);
 	msg.payload = buffer;
-	#if defined(TARGET_BYZANCE_YODAG2)
+	#if defined(TARGET_BYZANCE_YODAG2) || \
+		defined(TARGET_BYZANCE_YODAG3E)
 		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
-	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+	#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
+			defined(TARGET_BYZANCE_WRLSKITG2)
 		ByzanceCore::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"
@@ -137,9 +141,11 @@ void ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* 
 	msg.topic = buffer;
 	msg.payload.assign(serializer->getValue(), serializer->getValueLen());
 
-	#if defined(TARGET_BYZANCE_YODAG2)
+	#if defined(TARGET_BYZANCE_YODAG2) || \
+		defined(TARGET_BYZANCE_YODAG3E)
 		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
-	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+	#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
+			defined(TARGET_BYZANCE_WRLSKITG2)
 		ByzanceCore::_sender->send_msg(&msg);
 	#else
 		#error "Unknown target in ByzanceCore.cpp"

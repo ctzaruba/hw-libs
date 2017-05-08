@@ -9,11 +9,13 @@ picojson::object		ByzanceWorker::_outcomming_json;
 string 					ByzanceWorker::_slow_topic;
 string 					ByzanceWorker::_slow_msgid;
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 ExtMem 					*ByzanceWorker::_extmem;
 EthernetInterface		*ByzanceWorker::_eth;
 ESP8266					*ByzanceWorker::_wifi;
-#elif defined (TARGET_BYZANCE_BUSKITG2) || defined (TARGET_BYZANCE_WRLSKITG2)
+#elif	defined (TARGET_BYZANCE_BUSKITG2) || \
+		defined (TARGET_BYZANCE_WRLSKITG2)
 Sender 					*ByzanceWorker::_sender;
 #endif
 
@@ -22,7 +24,8 @@ ByzanceWorker 			* ByzanceWorker::single = NULL;
 
 Callback<void(WorkerState_t)> ByzanceWorker::_worker_state_changed;
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInterface* eth, ESP8266* wifi){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
@@ -48,7 +51,8 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInte
 	return single;
 }
 
-#elif defined (TARGET_BYZANCE_BUSKITG2) || defined (TARGET_BYZANCE_WRLSKITG2)
+#elif	defined (TARGET_BYZANCE_BUSKITG2) || \
+		defined (TARGET_BYZANCE_WRLSKITG2)
 
 ByzanceWorker * ByzanceWorker::init(IntMem* intmem, Sender *sender){
 	if(!instanceFlag){
@@ -211,9 +215,11 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
 
-		#if defined(TARGET_BYZANCE_YODAG2)
+		#if defined(TARGET_BYZANCE_YODAG2) || \
+			defined(TARGET_BYZANCE_YODAG3E)
 		YODACommands::process(json_data_incomming, subtopic);
-		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
+				defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
@@ -230,9 +236,11 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("settings_in/"));
 
-		#if defined(TARGET_BYZANCE_YODAG2)
+		#if defined(TARGET_BYZANCE_YODAG2) || \
+			defined(TARGET_BYZANCE_YODAG3E)
 		YodaG2Settings::process(json_data_incomming, subtopic);
-		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
+				defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
@@ -249,9 +257,11 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("info_in/"));
 
-		#if defined(TARGET_BYZANCE_YODAG2)
+		#if defined(TARGET_BYZANCE_YODAG2) || \
+			defined(TARGET_BYZANCE_YODAG3E)
 		YODAInfo::process(json_data_incomming, subtopic);
-		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
+		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
+				defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
@@ -264,7 +274,8 @@ char ByzanceWorker::process(message_struct* msg_in){
 }
 
 void ByzanceWorker::yield(void){
-	#if defined(TARGET_BYZANCE_YODAG2)
+	#if defined(TARGET_BYZANCE_YODAG2) || \
+		defined(TARGET_BYZANCE_YODAG3E)
 		YODACommands::yield();
 	#endif
 }
@@ -307,9 +318,11 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 
 		WORKER_INFO("worker: topic_out=%s\n", msg_out.topic.c_str());
 
-		#if defined(TARGET_BYZANCE_YODAG2)
+		#if defined(TARGET_BYZANCE_YODAG2) || \
+			defined(TARGET_BYZANCE_YODAG3E)
 		ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
-		#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+		#elif	defined(TARGET_BYZANCE_WRLSKITG2) || \
+				defined(TARGET_BYZANCE_BUSKITG2)
 		ByzanceCore::_sender->send_msg(&msg_out);
 		#endif
 

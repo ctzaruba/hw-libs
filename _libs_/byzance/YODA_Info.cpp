@@ -52,6 +52,10 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			(*_json_outcomming)["target"] = picojson::value("BYZANCE_YODAG2");
 			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_YODAG2");
 
+		#elif defined(TARGET_BYZANCE_YODAG3E)
+			(*_json_outcomming)["target"] = picojson::value("BYZANCE_YODAG3E");
+			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_YODAG3E");
+
 		#else
 			#error "Unknown target in YodaG2Info.cpp";
 		#endif
