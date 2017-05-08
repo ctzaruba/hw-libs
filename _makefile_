@@ -1144,31 +1144,6 @@ ifeq ($(INCLUDE_RTOS), 1)
   ADD_RTOS = 1
 endif
 
-ifeq ($(INCLUDE_ETHERNETINTERFACE), 1)
-  ADD_ETH = 1
-  ADD_RTOS = 1
-endif
-ifeq ($(INCLUDE_ENDPOINT), 1)
-  ADD_ETH = 1
-  ADD_RTOS = 1
-endif
-ifeq ($(INCLUDE_SOCKET), 1)
-  ADD_ETH = 1
-  ADD_RTOS = 1
-endif
-ifeq ($(INCLUDE_TCPSOCKETCONNECTION), 1)
-  ADD_ETH = 1
-  ADD_RTOS = 1
-endif
-ifeq ($(INCLUDE_TCPSOCKETSERVER), 1)
-  ADD_ETH = 1
-  ADD_RTOS = 1
-endif
-ifeq ($(INCLUDE_UDPSOCKET), 1)
-  ADD_ETH = 1
-  ADD_RTOS = 1
-endif
-
 ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_ETH = 1
   ADD_RTOS = 1
@@ -1176,18 +1151,6 @@ ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_BYZANCE = 1
   ADD_BYZANCE_DRIVERS = 1
   ADD_LIBRARIES = 1
-endif
-
-ifeq ($(INCLUDE_USBSERIAL), 1)
-  ADD_USB = 1
-endif
-
-ifeq ($(INCLUDE_EXTMEM), 1)
-  ADD_BYZANCE_DRIVERS = 1
-endif
-
-ifeq ($(INCLUDE_INTMEM), 1)
-  ADD_BYZANCE_DRIVERS = 1
 endif
 
 # remove ADD_ETH if eth is not supported by target
