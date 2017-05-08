@@ -2,7 +2,7 @@
 
 #include "mbed.h"
 
-#include "Byzance_YODAG2.h"
+#include "YODA_general.h"
 #include "Byzance_DEVICEG2.h"
 
 /*

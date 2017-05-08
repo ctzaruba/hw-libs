@@ -1316,7 +1316,7 @@ ifeq ($(ADD_BYZANCE), 1)
   SYS_OBJECTS += ./_libs_/byzance/ByzanceDigitalInputRegistration.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceAnalogInputRegistration.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceMessageInputRegistration.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance/Byzance_YODAG2.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/YODA_general.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/Byzance_DEVICEG2.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/YODA_Commands.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/YODA_Settings.$(BUILD_TARGET).o

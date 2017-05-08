@@ -1,8 +1,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
-#ifndef _BYZANCE_YODAG2_H
-#define _BYZANCE_YODAG2_H
+#ifndef YODA_GENERAL_H
+#define YODA_GENERAL_H
 
 #include "mbed.h"
 
@@ -384,6 +384,6 @@ private:
     ~Byzance() {};
 };
 
-#endif /* _BYZANCE_YODAG2_H */
+#endif /* YODA_GENERAL_H */
 
-#endif /* TARGET_BYZANCE_YODAG2 */
+#endif /* TARGETS DEFINED */

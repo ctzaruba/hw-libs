@@ -19,7 +19,7 @@
  * TARGET_BYZANCE_YODAG2
  */
 
-#include "Byzance_YODAG2.h"
+#include "YODA_general.h"
 
 /*
  * Supported targets:
