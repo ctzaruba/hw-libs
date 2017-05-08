@@ -1,7 +1,7 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
-#include "YodaG2Info.h"
+#include "YODA_Info.h"
 
 ExtMem 				*YodaG2Info::_extmem;
 EthernetInterface	*YodaG2Info::_eth;

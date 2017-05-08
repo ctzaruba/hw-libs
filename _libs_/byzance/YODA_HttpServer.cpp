@@ -1,7 +1,7 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
-#include "YodaG2HttpServer.h"
+#include "YODA_HttpServer.h"
 
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit

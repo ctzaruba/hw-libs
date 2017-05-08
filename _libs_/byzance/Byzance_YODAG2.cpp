@@ -15,10 +15,10 @@
 /*
  * MQTT callback functions
  */
-#include "YodaG2Commands.h"
-#include "YodaG2Settings.h"
-#include "YodaG2Info.h"
-#include "YodaG2HttpServer.h"
+#include "YODA_Commands.h"
+#include "YODA_Settings.h"
+#include "YODA_Info.h"
+#include "YODA_HttpServer.h"
 #include "MqttBuffer.h"
 #include "ByzanceClient.h"
 #include "ByzanceWorker.h"

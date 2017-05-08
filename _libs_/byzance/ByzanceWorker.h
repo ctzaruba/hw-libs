@@ -13,9 +13,9 @@
 #include "ExtMem.h"
 #include "extmem_config.h"
 #include "ByzanceClient.h"
-#include "YodaG2Info.h"
-#include "YodaG2Settings.h"
-#include "YodaG2Commands.h"
+#include "YODA_Info.h"
+#include "YODA_Settings.h"
+#include "YODA_Commands.h"
 #include "ESP8266.h"
 #elif defined(TARGET_BYZANCE_BUSKITG2) || \
       defined(TARGET_BYZANCE_WRLSKITG2)

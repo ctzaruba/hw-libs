@@ -1,8 +1,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
-#ifndef YODAG2_HTTP_SERVER_H
-#define YODAG2_HTTP_SERVER_H
+#ifndef YODA_HTTP_SERVER_H
+#define YODA_HTTP_SERVER_H
 
 #include "mbed.h"
 
@@ -219,6 +219,6 @@ private:
     ~YodaG2HttpServer() {};
 };
 
-#endif  /* YODAG2_HTTP_SERVER_H */
+#endif  /* YODA_HTTP_SERVER_H */
 
 #endif  /* TARGETS DEFINED */

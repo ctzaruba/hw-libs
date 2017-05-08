@@ -1,8 +1,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
-#ifndef YODAG2_COMMANDS_H
-#define YODAG2_COMMANDS_H
+#ifndef YODA_COMMANDS_H
+#define YODA_COMMANDS_H
 
 #include "mbed.h"
 
@@ -221,6 +221,6 @@ private:
     ~YodaG2Commands() {};
 };
 
-#endif /* YODAG2_COMMANDS_H */
+#endif /* YODA_COMMANDS_H */
 
 #endif /* TARGETS DEFINED */

@@ -1,7 +1,7 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
-#include "YodaG2Settings.h"
+#include "YODA_Settings.h"
 
 ExtMem *YodaG2Settings::_extmem;
 
