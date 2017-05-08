@@ -82,7 +82,7 @@ typedef enum
 	HTTP_404_NOT_FOUND	= (int16_t)404,
 } HttpErrorCodes_TypeDef;
 
-class YodaG2HttpServer {
+class YODAHttpServer {
 
 public:
 
@@ -215,8 +215,8 @@ protected:
 
 private:
     
-    YodaG2HttpServer() {};
-    ~YodaG2HttpServer() {};
+    YODAHttpServer() {};
+    ~YODAHttpServer() {};
 };
 
 #endif  /* YODA_HTTP_SERVER_H */

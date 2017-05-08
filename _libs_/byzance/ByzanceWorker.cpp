@@ -33,16 +33,16 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInte
 		ByzanceWorker::_eth		= eth;
 		ByzanceWorker::_wifi 	= wifi;
 
-		YodaG2Commands::init(&_outcomming_json, extmem, intmem);
-		YodaG2Commands::init_slow(&_slow_topic, &_slow_msgid);
-		YodaG2Commands::attach_state_changed(&_callback_commands_state_changed);
-		YodaG2Commands::attach_done(&_request_done);
+		YODACommands::init(&_outcomming_json, extmem, intmem);
+		YODACommands::init_slow(&_slow_topic, &_slow_msgid);
+		YODACommands::attach_state_changed(&_callback_commands_state_changed);
+		YODACommands::attach_done(&_request_done);
 
 		YodaG2Settings::init(&_outcomming_json, extmem);
 		YodaG2Settings::attach_done(&_request_done);
 
-		YodaG2Info::init(&_outcomming_json, extmem, eth, wifi);
-		YodaG2Info::attach_done(&_request_done);
+		YODAInfo::init(&_outcomming_json, extmem, eth, wifi);
+		YODAInfo::attach_done(&_request_done);
 
 	}
 	return single;
@@ -212,7 +212,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		YodaG2Commands::process(json_data_incomming, subtopic);
+		YODACommands::process(json_data_incomming, subtopic);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
@@ -250,7 +250,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		subtopic = msg_in->topic.substr(pos + strlen("info_in/"));
 
 		#if defined(TARGET_BYZANCE_YODAG2)
-		YodaG2Info::process(json_data_incomming, subtopic);
+		YODAInfo::process(json_data_incomming, subtopic);
 		#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
 		#else
@@ -265,7 +265,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 void ByzanceWorker::yield(void){
 	#if defined(TARGET_BYZANCE_YODAG2)
-		YodaG2Commands::yield();
+		YODACommands::yield();
 	#endif
 }
 

@@ -72,7 +72,7 @@
 	#define TOPIC_INFO_TRACE(...);		{}
 #endif
 
-class YodaG2Info {
+class YODAInfo {
 
 public:
 
@@ -130,8 +130,8 @@ protected:
 
 private:
     
-    YodaG2Info() {};
-    ~YodaG2Info() {};
+    YODAInfo() {};
+    ~YODAInfo() {};
 };
 
 #endif /* YODA_INFO_H */

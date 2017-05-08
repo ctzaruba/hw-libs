@@ -3,33 +3,33 @@
 
 #include "YODA_Commands.h"
 
-ExtMem *YodaG2Commands::_extmem;
-IntMem *YodaG2Commands::_intmem;
+ExtMem *YODACommands::_extmem;
+IntMem *YODACommands::_intmem;
 
-uint32_t YodaG2Commands::_bin_crc_calculated		= 0;
-uint32_t YodaG2Commands::_bin_crc_received 			= 0;
-uint32_t YodaG2Commands::_part_index_expected		= 0;
-uint32_t YodaG2Commands::_bin_size_written			= 0;
+uint32_t YODACommands::_bin_crc_calculated		= 0;
+uint32_t YODACommands::_bin_crc_received 			= 0;
+uint32_t YODACommands::_part_index_expected		= 0;
+uint32_t YODACommands::_bin_size_written			= 0;
 
-uint32_t YodaG2Commands::_erase_index;
-uint32_t YodaG2Commands::_erase_counter;
+uint32_t YODACommands::_erase_index;
+uint32_t YODACommands::_erase_counter;
 
-string	*YodaG2Commands::_slow_topic;
-string	*YodaG2Commands::_slow_msgid;
+string	*YODACommands::_slow_topic;
+string	*YODACommands::_slow_msgid;
 
-picojson::object *YodaG2Commands::_json_outcomming;
+picojson::object *YODACommands::_json_outcomming;
 
-Callback<void(worker_result*)>	YodaG2Commands::_req_done;
+Callback<void(worker_result*)>	YODACommands::_req_done;
 
-CommandsState_t YodaG2Commands::_state;
+CommandsState_t YODACommands::_state;
 
-Callback<void(CommandsState_t)> YodaG2Commands::_state_changed;
+Callback<void(CommandsState_t)> YODACommands::_state_changed;
 
-struct_binary YodaG2Commands::_working_bin;
+struct_binary YODACommands::_working_bin;
 
-Timer YodaG2Commands::_timer_upload;
+Timer YODACommands::_timer_upload;
 
-void YodaG2Commands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
+void YODACommands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
 
 	_extmem = ext_mem;
 	_intmem = int_mem;
@@ -42,12 +42,12 @@ void YodaG2Commands::init(picojson::object* json_outcomming, ExtMem *ext_mem, In
 	_state			= COMMANDS_STATE_NONE;
 }
 
-void YodaG2Commands::init_slow(string* topic, string* msgid){
+void YODACommands::init_slow(string* topic, string* msgid){
 	_slow_topic = topic;
 	_slow_msgid = msgid;
 }
 
-void YodaG2Commands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void YODACommands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	TOPIC_COMMANDS_TRACE("commands: callback\n");
 
@@ -1090,7 +1090,7 @@ void YodaG2Commands::process(picojson::value& json_data_incomming, string& subto
 /*
  * TODO: na tohle je uz vyrobena jina funce v support_functions, zahodit
  */
-uint8_t YodaG2Commands::parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch){
+uint8_t YODACommands::parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch){
 	TOPIC_COMMANDS_TRACE("Input value: %s\n", version->c_str());
 
 	// Najdu prvni tecku.
@@ -1119,17 +1119,17 @@ uint8_t YodaG2Commands::parse_version(string * version, uint8_t * version_name, 
 	return 0;
 }
 
-void YodaG2Commands::attach_state_changed(void (*function)(CommandsState_t)) {
+void YODACommands::attach_state_changed(void (*function)(CommandsState_t)) {
 	TOPIC_COMMANDS_TRACE("commands: attaching state changed interrupt\n");
 	_state_changed = callback(function);
 }
 
-void YodaG2Commands::attach_done(void (*function)(worker_result*)) {
+void YODACommands::attach_done(void (*function)(worker_result*)) {
 	TOPIC_COMMANDS_TRACE("commands: attaching done interrupt\n");
 	_req_done = callback(function);
 }
 
-void YodaG2Commands::yield(){
+void YODACommands::yield(){
 
 	if(_state==COMMANDS_STATE_ERASE){
 

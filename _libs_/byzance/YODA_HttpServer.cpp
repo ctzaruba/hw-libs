@@ -6,24 +6,24 @@
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
-EthernetInterface		*YodaG2HttpServer::_eth;
-ESP8266 				*YodaG2HttpServer::_wifi;
-Netsource_t 			YodaG2HttpServer::_netsource;
+EthernetInterface		*YODAHttpServer::_eth;
+ESP8266 				*YODAHttpServer::_wifi;
+Netsource_t 			YODAHttpServer::_netsource;
 
-TCPSocket 				*YodaG2HttpServer::_http_socket;
-TCPServer 				*YodaG2HttpServer::_http_server;
-ExtMem 					*YodaG2HttpServer::_extmem;
+TCPSocket 				*YODAHttpServer::_http_socket;
+TCPServer 				*YODAHttpServer::_http_server;
+ExtMem 					*YODAHttpServer::_extmem;
 
-char 					*YodaG2HttpServer::_buffer;
+char 					*YODAHttpServer::_buffer;
 
 /*
  * Threads
  */
-Thread *YodaG2HttpServer::_thread_http;
+Thread *YODAHttpServer::_thread_http;
 
-void YodaG2HttpServer::init(ExtMem* extmem) {
+void YODAHttpServer::init(ExtMem* extmem) {
 
-	YodaG2HttpServer::_extmem = extmem;
+	YODAHttpServer::_extmem = extmem;
 	// todo: udelat pres malloc a vracet navratovou hodnotu init funkci, jestli se malloc podaril
 	// todo: define velikosti bufferu
 	_buffer = new char[1024];
@@ -31,21 +31,21 @@ void YodaG2HttpServer::init(ExtMem* extmem) {
 	// vlákno zatím vždy využilo max XXXX bytů
 	// dostane přiděleny XX KiB
 	// todo: pořešit priority vláken
-	YodaG2HttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
+	YODAHttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
 }
 
-void YodaG2HttpServer::init_eth(EthernetInterface* eth) {
-	YodaG2HttpServer::_eth = eth;
+void YODAHttpServer::init_eth(EthernetInterface* eth) {
+	YODAHttpServer::_eth = eth;
 }
 
-void YodaG2HttpServer::init_wifi(ESP8266* wifi) {
-	YodaG2HttpServer::_wifi = wifi;
+void YODAHttpServer::init_wifi(ESP8266* wifi) {
+	YODAHttpServer::_wifi = wifi;
 }
 
-void YodaG2HttpServer::set_netsource(Netsource_t source) {
-	YodaG2HttpServer::_netsource = source;
+void YODAHttpServer::set_netsource(Netsource_t source) {
+	YODAHttpServer::_netsource = source;
 
-	switch (YodaG2HttpServer::_netsource) {
+	switch (YODAHttpServer::_netsource) {
 	case NETSOURCE_ETHERNET:
 		SERVER_INFO("http: bude se pouzivat ETHERNET\n")
 		;
@@ -60,19 +60,19 @@ void YodaG2HttpServer::set_netsource(Netsource_t source) {
 	}
 }
 
-void YodaG2HttpServer::run() {
-	YodaG2HttpServer::_thread_http->start(&YodaG2HttpServer::thread_http);
+void YODAHttpServer::run() {
+	YODAHttpServer::_thread_http->start(&YODAHttpServer::thread_http);
 }
 
-void YodaG2HttpServer::stop() {
-	YodaG2HttpServer::_thread_http->terminate();
+void YODAHttpServer::stop() {
+	YODAHttpServer::_thread_http->terminate();
 }
 
-void YodaG2HttpServer::thread_http() {
+void YODAHttpServer::thread_http() {
 
 	SERVER_INFO("http: pustil se HTTP thread\n");
 
-	if (YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET) {
+	if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
 		if (_http_socket == NULL) {
 			_http_socket = new TCPSocket(_eth);
 		}
@@ -103,7 +103,7 @@ void YodaG2HttpServer::thread_http() {
 		// volitelne k set_blocking, default 0
 		//_http_server->set_timeout(1000);
 
-	} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
+	} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 		uint32_t rc = 0;
 
 		do {
@@ -136,9 +136,9 @@ void YodaG2HttpServer::thread_http() {
 
 	while (true) {
 
-		if (YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET) {
+		if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
 			SERVER_DEBUG("http: ceka se na prichozi pozadavek z ETHERNET\n");
-		} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
+		} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 			SERVER_DEBUG("http: ceka se na prichozi pozadavek z WIFI\n");
 		}
 
@@ -149,7 +149,7 @@ void YodaG2HttpServer::thread_http() {
 		 */
 		while (1) {
 
-			if (YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET) {
+			if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
 
 				/*
 				 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
@@ -180,7 +180,7 @@ void YodaG2HttpServer::thread_http() {
 				/*
 				 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
 				 */
-			} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
+			} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 
 				Thread::wait(1);
 
@@ -209,9 +209,9 @@ void YodaG2HttpServer::thread_http() {
 		 */
 
 		SERVER_DEBUG("http: received REQUEST = %d bytes from ", wifidata.length());
-		if (YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET) {
+		if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
 			SERVER_DEBUG("ETH\n");
-		} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
+		} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 			SERVER_DEBUG("WIFI\n");
 		}
 
@@ -224,9 +224,9 @@ void YodaG2HttpServer::thread_http() {
 
 			// vyrobim odpoved
 			html_out += "<html><head><title>Byzance Yoda G2</title></head><body>";
-			if (YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET) {
+			if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
 				html_out += "<h2>TOTO JE YODA ETERNET</h2>";
-			} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
+			} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 				html_out += "<h2>TOTO JE YODA WIFI</h2>";
 			}
 			html_out += menu;
@@ -642,14 +642,14 @@ void YodaG2HttpServer::thread_http() {
 			/*
 			 * server stack size
 			 */
-			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) YodaG2HttpServer::get_stack_size());
+			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) YODAHttpServer::get_stack_size());
 			html_out += _buffer;
 
 			/*
 			 * server free stack
 			 */
 			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
-			tmp32 = (YodaG2HttpServer::get_free_stack() * 100) / YodaG2HttpServer::get_stack_size();
+			tmp32 = (YODAHttpServer::get_free_stack() * 100) / YODAHttpServer::get_stack_size();
 			if (tmp32 < 30) {
 				// červená
 				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
@@ -661,13 +661,13 @@ void YodaG2HttpServer::thread_http() {
 				sprintf(_buffer, "<li><div style=\"color:#006400\">");
 			}
 			html_out += _buffer;
-			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) YodaG2HttpServer::get_free_stack(), (int) tmp32);
+			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) YODAHttpServer::get_free_stack(), (int) tmp32);
 			html_out += _buffer;
 
 			/*
 			 * server used stack
 			 */
-			tmp32 = (YodaG2HttpServer::get_used_stack() * 100) / YodaG2HttpServer::get_stack_size();
+			tmp32 = (YODAHttpServer::get_used_stack() * 100) / YODAHttpServer::get_stack_size();
 			if (tmp32 < 70) {
 				// zelená
 				sprintf(_buffer, "<li><div style=\"color:#006400\">");
@@ -679,13 +679,13 @@ void YodaG2HttpServer::thread_http() {
 				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
 			}
 			html_out += _buffer;
-			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) YodaG2HttpServer::get_used_stack(), (int) tmp32);
+			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) YODAHttpServer::get_used_stack(), (int) tmp32);
 			html_out += _buffer;
 
 			/*
 			 * server max stack
 			 */
-			tmp32 = (YodaG2HttpServer::get_max_stack() * 100) / YodaG2HttpServer::get_stack_size();
+			tmp32 = (YODAHttpServer::get_max_stack() * 100) / YODAHttpServer::get_stack_size();
 			if (tmp32 < 70) {
 				// zelená
 				sprintf(_buffer, "<li><div style=\"color:#006400\">");
@@ -697,16 +697,16 @@ void YodaG2HttpServer::thread_http() {
 				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
 			}
 			html_out += _buffer;
-			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) YodaG2HttpServer::get_max_stack(), (int) tmp32);
+			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) YODAHttpServer::get_max_stack(), (int) tmp32);
 			html_out += _buffer;
 
 			html_out +="<li>state=";
-			get_name_state(YodaG2HttpServer::get_state(), _buffer);
+			get_name_state(YODAHttpServer::get_state(), _buffer);
 			html_out+=_buffer;
 			html_out+="</li>";
 
 			html_out+="<li>priority=";
-			get_name_priority(YodaG2HttpServer::get_priority(), _buffer);
+			get_name_priority(YODAHttpServer::get_priority(), _buffer);
 			html_out+=_buffer;
 			html_out+="</li>";
 
@@ -1523,7 +1523,7 @@ void YodaG2HttpServer::thread_http() {
 		}
 
 		//SERVER_DEBUG("http: close connection\n");
-		if (YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET) {
+		if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
 			_http_socket->close();
 		}
 
@@ -1533,7 +1533,7 @@ void YodaG2HttpServer::thread_http() {
 	}
 }
 
-void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data) {
+void YODAHttpServer::send_response(HttpErrorCodes_TypeDef code, string& data) {
 
 	if (code == HTTP_200_OK) {
 		sprintf(_buffer, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", data.length());
@@ -1550,34 +1550,34 @@ void YodaG2HttpServer::send_response(HttpErrorCodes_TypeDef code, string& data) 
 	data = _buffer + data;
 
 	// posle se odpoved
-	if (YodaG2HttpServer::_netsource == NETSOURCE_ETHERNET) {
+	if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
 		_http_socket->send((char*) data.data(), data.size());
-	} else if (YodaG2HttpServer::_netsource == NETSOURCE_WIFI) {
+	} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 		_wifi->write(SOCKET_HTTP, data.data(), data.size());
 	}
 }
 
-uint32_t YodaG2HttpServer::get_stack_size(void) {
+uint32_t YODAHttpServer::get_stack_size(void) {
 	return _thread_http->stack_size();
 }
 
-uint32_t YodaG2HttpServer::get_free_stack(void) {
+uint32_t YODAHttpServer::get_free_stack(void) {
 	return _thread_http->free_stack();
 }
 
-uint32_t YodaG2HttpServer::get_used_stack(void) {
+uint32_t YODAHttpServer::get_used_stack(void) {
 	return _thread_http->used_stack();
 }
 
-uint32_t YodaG2HttpServer::get_max_stack(void) {
+uint32_t YODAHttpServer::get_max_stack(void) {
 	return _thread_http->max_stack();
 }
 
-Thread::State YodaG2HttpServer::get_state(void){
+Thread::State YODAHttpServer::get_state(void){
 	return _thread_http->get_state();
 }
 
-osPriority YodaG2HttpServer::get_priority(void){
+osPriority YODAHttpServer::get_priority(void){
 	return _thread_http->get_priority();
 }
 

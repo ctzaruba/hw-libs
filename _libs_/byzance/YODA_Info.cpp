@@ -3,15 +3,15 @@
 
 #include "YODA_Info.h"
 
-ExtMem 				*YodaG2Info::_extmem;
-EthernetInterface	*YodaG2Info::_eth;
-ESP8266				*YodaG2Info::_wifi;
+ExtMem 				*YODAInfo::_extmem;
+EthernetInterface	*YODAInfo::_eth;
+ESP8266				*YODAInfo::_wifi;
 
-picojson::object	*YodaG2Info::_json_outcomming;
+picojson::object	*YODAInfo::_json_outcomming;
 
-Callback<void(worker_result*)>	YodaG2Info::_req_done;
+Callback<void(worker_result*)>	YODAInfo::_req_done;
 
-void YodaG2Info::init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
+void YODAInfo::init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
 	_extmem = extmem;
 	_eth	= eth;
 	_wifi	= wifi;
@@ -20,7 +20,7 @@ void YodaG2Info::init(picojson::object* json_outcomming, ExtMem *extmem, Etherne
 
 }
 
-void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	UNUSED(json_data_incomming);
 
@@ -516,7 +516,7 @@ void YodaG2Info::process(picojson::value& json_data_incomming, string& subtopic_
 
 }
 
-void YodaG2Info::attach_done(void (*function)(worker_result*)) {
+void YODAInfo::attach_done(void (*function)(worker_result*)) {
 	TOPIC_INFO_TRACE("info: attaching done callback\n");
 	_req_done = callback(function);
 }

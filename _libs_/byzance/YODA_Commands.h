@@ -83,7 +83,7 @@
 
 #define BIN_UPLOAD_TIMEOUT	60000 // miliseconds
 
-class YodaG2Commands {
+class YODACommands {
 
 public:
 
@@ -217,8 +217,8 @@ protected:
 
 private:
     
-    YodaG2Commands() {};
-    ~YodaG2Commands() {};
+    YODACommands() {};
+    ~YODACommands() {};
 };
 
 #endif /* YODA_COMMANDS_H */

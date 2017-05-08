@@ -375,8 +375,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceClient::attach_connection_change(&_client_connection_change);
 
 	// inicializace HTTP serveru
-	YodaG2HttpServer::init(Byzance::_extmem);
-	YodaG2HttpServer::set_netsource((Netsource_t)_config.netsource);
+	YODAHttpServer::init(Byzance::_extmem);
+	YODAHttpServer::set_netsource((Netsource_t)_config.netsource);
 
 	// zapne pripojovaci flag
 	// samotne pripojeni probehne v Byzance threadu
@@ -421,7 +421,7 @@ bool Byzance::get_trusted(){
  */
 Byzance_Err_TypeDef Byzance::disconnect() {
 	ByzanceClient::disconnect();
-	YodaG2HttpServer::stop();
+	YODAHttpServer::stop();
     return BYZANCE_OK;
 }
 
@@ -510,7 +510,7 @@ void Byzance::_thread_byzance_function() {
 						// pointery na ethernet se predaji poddruzenym sluzbam
 						// sluzby se v dalsim kroku nastartuji
 						ByzanceClient::init_eth(Byzance::_eth);
-						YodaG2HttpServer::init_eth(Byzance::_eth);
+						YODAHttpServer::init_eth(Byzance::_eth);
 
 					} else {
 						BYZANCE_WARNING("byzance: ethernet connect failed (err=%d)\n", rc);
@@ -578,7 +578,7 @@ void Byzance::_thread_byzance_function() {
 						// pointery na ethernet se predaji poddruzenym sluzbam
 						// sluzby se v dalsim kroku nastartuji
 						ByzanceClient::init_wifi(Byzance::_wifi);
-						YodaG2HttpServer::init_wifi(Byzance::_wifi);
+						YODAHttpServer::init_wifi(Byzance::_wifi);
 
 					} else {
 						BYZANCE_WARNING("byzance: wifi connect failed (err=%d)\n", rc);
@@ -608,7 +608,7 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
 					ByzanceClient::connect(&connection);
 
-					YodaG2HttpServer::run();
+					YODAHttpServer::run();
 
 					Byzance::_wd->service();		// Feed the dog.
 
