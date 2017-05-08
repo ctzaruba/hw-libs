@@ -291,6 +291,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
+	/*
     ByzanceCore::_sender = new Sender(Byzance::_extmem, Byzance::_spi);
     // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(_callback_rx_finished);
@@ -301,6 +302,7 @@ Byzance_Err_TypeDef Byzance::init(){
     ByzanceCore::_sender->attach_watchdog(_wd);
 
     ByzanceCore::_sender->init();
+    */
 
 	/*
 	 * LAUNCH flag reset
@@ -699,6 +701,7 @@ void Byzance::_thread_byzance_function() {
 		/*
 		 * Předávání zpráv mezi Senderem a Clientem
 		 */
+#ifdef NECHCI
 		if(ByzanceClient::is_connected()){
 
 			rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
@@ -732,6 +735,7 @@ void Byzance::_thread_byzance_function() {
 
 		}
 
+
 		/*
 		 * Tady asi běží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
 		 *
@@ -758,6 +762,7 @@ void Byzance::_thread_byzance_function() {
 
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
+#endif
 
 		Byzance::_wd->service();	// Feed the dog.
 
