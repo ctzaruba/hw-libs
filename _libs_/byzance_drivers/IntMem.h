@@ -18,7 +18,8 @@
 	#include "ByzanceLogger.h"
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 #include "stm32f4xx_hal.h"
 #elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 #include "stm32f0xx_hal.h"

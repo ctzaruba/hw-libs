@@ -10,7 +10,8 @@
 /*
  * Used for determining FULL ID
  */
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 	#define STM32_UUID ((uint32_t *)0x1FFF7A10)		// STM32F4 - RM0090.pdf
 #elif defined(TARGET_BYZANCE_BUSKITG2)
 	#define STM32_UUID ((uint32_t *)0x1FFFF7AC)		// STM32F0 - RM0091.pdf
@@ -20,7 +21,8 @@
 	#error "Unknown target."
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 void get_mac_address(char *addr);
 void get_mac_address(uint64_t * mac_int);
 #endif
@@ -38,7 +40,8 @@ bool timeout_expired(int32_t time_now, int32_t time_old, uint32_t time_out);
 void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len, const char * input_subtopic_name, uint16_t input_subtopic_len, const char * input_payload, uint16_t input_payload_len);
 void convert_protocol_to_mqtt(char * result_topic_name, uint16_t *result_topic_len, char * result_payload, uint16_t * result_payload_len, uint8_t * input_data, char * input_pre_topic_name);
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && \
+	!defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 void get_name_state(Thread::State state, char* name);
 void get_name_priority(osPriority priority, char* name);
 #endif

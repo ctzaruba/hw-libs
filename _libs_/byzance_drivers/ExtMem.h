@@ -8,7 +8,8 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 
 #define EXTMEM_MUTEX_DEFINITION_H
 

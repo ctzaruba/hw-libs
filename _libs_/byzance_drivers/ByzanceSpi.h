@@ -11,7 +11,8 @@
 #include "mbed.h"
 
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && \
+	!defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 	#include <rtos.h>
 	#include <Mutex.h>
 	#define		RTOS_SPI(...);  	__VA_ARGS__;
@@ -32,7 +33,8 @@ typedef enum : unsigned char {
 class ByzanceSpi: public SPI{
 	public:
 		ByzanceSpi(PinName mosi, PinName miso, PinName sck);
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && \
+	!defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 		Mutex					_mutex;
 #endif
 };

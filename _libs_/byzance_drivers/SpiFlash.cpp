@@ -1,7 +1,8 @@
 #if defined (TARGET_BYZANCE_YODAG2) || \
 	defined (TARGET_BYZANCE_YODAG3E)
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && \
+	!defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 	#include "rtos.h"
 
 	// this is because in bootloader there is no RTOS and we dont care if waiting takes 100% CPU power

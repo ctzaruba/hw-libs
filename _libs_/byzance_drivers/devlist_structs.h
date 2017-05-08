@@ -33,7 +33,8 @@ typedef enum : unsigned char {
 } StateEnum_TypeDef;   
 
 // ifdef musi byt az tu, protoze device potrebuji definice itf a state
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 
 typedef enum : unsigned char {
 	DEVLIST_OK				= 0x00, // vše ok

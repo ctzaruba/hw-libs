@@ -1,4 +1,5 @@
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 
 #include "YODA_bootloader_defaults.h"
 
