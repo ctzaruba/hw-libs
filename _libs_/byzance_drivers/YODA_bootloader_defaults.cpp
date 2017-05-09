@@ -53,7 +53,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			defaults_struct_bin(&bin);
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin, sizeof(struct_binary));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin, sizeof(struct_binary));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin, sizeof(struct_binary));
 		if(rc){
 			DEFAULTS_LOG("%sBINARY bootloader %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -93,7 +94,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			defaults_struct_bin(&bin);
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin, sizeof(struct_binary));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin, sizeof(struct_binary));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin, sizeof(struct_binary));
 		if(rc){
 			DEFAULTS_LOG("%sBINARY firmware %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -133,7 +135,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			defaults_struct_bin(&bin);
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin, sizeof(struct_binary));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin, sizeof(struct_binary));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin, sizeof(struct_binary));
 		if(rc){
 			DEFAULTS_LOG("%sBINARY backup %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -173,7 +176,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			defaults_struct_bin(&bin);
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin, sizeof(struct_binary));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin, sizeof(struct_binary));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin, sizeof(struct_binary));
 		if(rc){
 			DEFAULTS_LOG("%sBINARY buffer %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -210,7 +214,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			defaults_struct_mqtt(&mqtt);
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &mqtt, sizeof(struct_mqtt));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &mqtt, sizeof(struct_mqtt));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &mqtt, sizeof(struct_mqtt));
 		if(rc){
 			DEFAULTS_LOG("%sMQTT normal connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -247,7 +252,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			defaults_struct_mqtt(&mqtt);
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &mqtt, sizeof(struct_mqtt));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &mqtt, sizeof(struct_mqtt));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &mqtt, sizeof(struct_mqtt));
 		if(rc){
 			DEFAULTS_LOG("%sMQTT backup connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -275,6 +281,11 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 				config->trusted = DEFAULTS_CONF_TRUSTED;
 				correct = 1;
 			}
+
+			if(config->backuptime==0xFFFFFFFF){
+				config->backuptime = DEFAULTS_CONF_BACKUPTIME;
+				correct = 1;
+			}
 		}
 	}
 
@@ -284,7 +295,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 			defaults_struct_config_yoda(config);
 		}
 
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 		if(rc){
 			DEFAULTS_LOG("%sCONFIG yoda %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -321,7 +333,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			defaults_struct_wifi_credentials(&cred);
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &cred, sizeof(struct_wifi_credentials));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &cred, sizeof(struct_wifi_credentials));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &cred, sizeof(struct_wifi_credentials));
 		if(rc){
 			DEFAULTS_LOG("%sWIFI credentials %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -358,7 +371,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			defaults_struct_wifi_module(&wifi);
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &wifi, sizeof(struct_wifi_module));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &wifi, sizeof(struct_wifi_module));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &wifi, sizeof(struct_wifi_module));
 		if(rc){
 			DEFAULTS_LOG("%sWIFI module %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
@@ -389,7 +403,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 		if(erase||forced){
 			tmp32 = DEFAULTS_DEVLIST_COUNTER;
 		}
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 		if(rc){
 			DEFAULTS_LOG("%sDEVLIST %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {

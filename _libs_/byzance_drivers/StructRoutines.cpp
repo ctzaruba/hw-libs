@@ -74,6 +74,7 @@ void defaults_struct_config_yoda(struct_config_yoda *conf){
 	conf->launched				= DEFAULTS_CONF_LAUNCHED;
 	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
 	conf->trusted				= DEFAULTS_CONF_TRUSTED;
+	conf->backuptime			= DEFAULTS_CONF_BACKUPTIME;
 }
 
 void defaults_struct_config_device(struct_config_device *conf){

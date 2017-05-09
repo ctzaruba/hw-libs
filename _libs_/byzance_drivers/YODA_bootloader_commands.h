@@ -187,6 +187,12 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_TIMESTAMP					(const char*)"timestamp"
 
+/*
+ * BACKUPTIME
+ * after how many second automatic backup is processed
+ */
+#define BOOTLOADER_COMMAND_BACKUPTIME					(const char*)"backuptime"
+
 /**********************************************
  *
  * Write commands only (parameter only)

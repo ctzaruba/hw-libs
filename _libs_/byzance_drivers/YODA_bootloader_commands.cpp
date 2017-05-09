@@ -69,6 +69,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_NETSOURCE, PERMISSION_RW);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_CONFIGURED, PERMISSION_RW);
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_TIMESTAMP, PERMISSION_RW);
+		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_BACKUPTIME, PERMISSION_RW);
 
 		// with parameter only
 		pc.printf("%s (%s)\n", BOOTLOADER_COMMAND_WIFIBRIDGE, PERMISSION_WRITE);
@@ -185,6 +186,9 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 		time(&t);
 		pc.printf("%s=%u\n", BOOTLOADER_COMMAND_TIMESTAMP, (unsigned int)t);
 
+		// backuptime
+		pc.printf("%s=%d\n", BOOTLOADER_COMMAND_BACKUPTIME, (unsigned int)config->backuptime);
+
 	/*
 	 * RESTART
 	 */
@@ -285,7 +289,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 	} else if ((cmd.compare(BOOTLOADER_COMMAND_LAUNCH_RESET)) == 0){
 
 		config->launched = 0;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+		//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+		extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 		pc.printf("%s=ok\n", BOOTLOADER_COMMAND_LAUNCH_RESET);
 
@@ -416,7 +421,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 	 */
 	} else if (cmd.compare(BOOTLOADER_COMMAND_DEVLIST_CLEAR) == 0){
 		uint32_t cnt = 0;
-		extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 		pc.printf("%s\n", BOOTLOADER_COMMAND_DEVLIST_CLEAR);
 
 	/*
@@ -464,7 +470,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_HOSTNAME)+1);
 
 				strcpy(tmp_mqtt.hostname, (char*)arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 				pc.printf("%s\n", tmp_mqtt.hostname);
 
@@ -502,7 +509,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 				tmp32 = atoi(arg.c_str());
 
 				tmp_mqtt.port=tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 				pc.printf("%d\n", tmp_mqtt.port);
 
 			} else {
@@ -538,7 +546,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_USERNAME)+1);
 
 				strcpy(tmp_mqtt.username, (char*)arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 				pc.printf("%s\n", tmp_mqtt.username);
 
@@ -575,7 +584,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_NORMAL_MQTT_PASSWORD)+1);
 
 				strcpy(tmp_mqtt.password, (char*)arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 				pc.printf("%s\n", tmp_mqtt.password);
 
 			} else {
@@ -611,7 +621,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_HOSTNAME)+1);
 
 				strcpy(tmp_mqtt.hostname, (char*)arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 				pc.printf("%s\n", tmp_mqtt.hostname);
 
@@ -649,7 +660,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 				tmp32 = atoi(arg.c_str());
 
 				tmp_mqtt.port=tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 				pc.printf("%d\n", tmp32);
 
@@ -686,7 +698,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_USERNAME)+1);
 
 				strcpy(tmp_mqtt.username, (char*)arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 				pc.printf("%s\n", tmp_mqtt.username);
 
 			} else {
@@ -722,7 +735,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_BACKUP_MQTT_PASSWORD)+1);
 
 				strcpy(tmp_mqtt.password, (char*)arg.c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 				pc.printf("%s\n", tmp_mqtt.password);
 
@@ -757,7 +771,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_WIFI_SSID)) == '='){
 
 				strcpy(tmp_credentials.ssid, cmd.substr(strlen(BOOTLOADER_COMMAND_WIFI_SSID)+1).c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 				pc.printf("%s\n", tmp_credentials.ssid);
 
 			} else {
@@ -791,7 +806,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD)) == '='){
 
 				strcpy(tmp_credentials.pass, cmd.substr(strlen(BOOTLOADER_COMMAND_WIFI_PASSWORD)+1).c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 				pc.printf("%s\n", tmp_credentials.pass);
 
 			} else {
@@ -822,7 +838,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_ALIAS)) == '='){
 
 				strcpy(config->alias, (char*)cmd.substr(strlen(BOOTLOADER_COMMAND_ALIAS)+1).c_str());
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 				pc.printf("%s\n", config->alias);
 
@@ -887,7 +904,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_BOOTLOADER_REPORT)+1).c_str());
 				config->bootloader_report = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 				pc.printf("%d\n", config->bootloader_report);
 
@@ -920,7 +938,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_WATCHDOG_ENABLED)+1).c_str());
 				config->wd_enabled = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 				pc.printf("%d\n", config->wd_enabled);
 
@@ -953,7 +972,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_WATCHDOG_TIME)+1).c_str());
 				config->wd_time = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 				pc.printf("%d\n", config->wd_time);
 
@@ -986,7 +1006,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_AUTOBACKUP)+1).c_str());
 				config->autobackup = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 				pc.printf("%d\n", config->autobackup);
 
@@ -1019,7 +1040,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_NETSOURCE)+1).c_str());
 				config->netsource = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 				pc.printf("%d\n", config->netsource);
 
@@ -1052,7 +1074,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_CONFIGURED)+1).c_str());
 				config->configured = tmp32;
-				extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
 
 				pc.printf("%d\n", config->configured);
 
@@ -1097,6 +1120,43 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &p
 
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_TIMESTAMP)){
+
+			// precist timestamp
+			time_t timestamp = 0;
+			time(&timestamp);
+			pc.printf("%u\n", (unsigned int)timestamp);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			pc.printf("error\n");
+		}
+
+	/*
+	 * BACKUPTIME
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_BACKUPTIME), BOOTLOADER_COMMAND_BACKUPTIME) == 0){
+
+		pc.printf("%s=", BOOTLOADER_COMMAND_BACKUPTIME);
+
+		// dostatecna delka pro set
+		if(cmd.size()>strlen(BOOTLOADER_COMMAND_BACKUPTIME)+1){
+
+			// obsahuje rovnitko
+			if(cmd.at(strlen(BOOTLOADER_COMMAND_BACKUPTIME)) == '='){
+
+				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_BACKUPTIME)+1).c_str());
+				config->backuptime = tmp32;
+				//extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+
+				pc.printf("%d\n", config->backuptime);
+
+			} else {
+				pc.printf("error\n");
+			}
+
+		// presna delka pro get
+		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUPTIME)){
 
 			// precist timestamp
 			time_t timestamp = 0;

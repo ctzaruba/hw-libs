@@ -213,7 +213,8 @@ int main() {
 		pc->printf("* NEW:\n");
 		show_binary(&tmp_bin);
 
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 		if(rc){
 			pc->printf("* Version update ERROR #%d\n", rc);
 		} else {
@@ -400,7 +401,8 @@ int main() {
 		config.flashflag	= 0;
 	    config.launched		= 1;
 	    config.trusted		= 0;
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+	    rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		if(rc){
 			 pc->printf("* Yoda config save: \terror #%d\n", rc);
 			 while(1);
