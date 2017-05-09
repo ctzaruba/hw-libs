@@ -169,7 +169,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	if((strcmp(get_byzance_build_id(), tmp_bin.build_id)) != 0){
 
 		// Build ID nejsou sodna, nakopiruju si ID beziciho programu
-		BYZANCE_WARNING("byzance: init: Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK\n");
+		BYZANCE_WARNING("byzance: init: Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
 		BYZANCE_DEBUG("byzance: init: previous id = %s\n", tmp_bin.build_id);
 
 		tmp_bin.version_name	= '?';
@@ -643,9 +643,9 @@ void Byzance::_thread_byzance_function() {
 		// make binary verified and begin backup procedure if there is no backup
 		if(_config.trusted!=TRUSTED_VERIFIED){
 
-			if(ByzanceCore::uptime>10){
+			if(ByzanceCore::uptime>_config.backuptime){
 				_config.trusted = TRUSTED_VERIFIED;
-				BYZANCE_ERROR("byzance: writing VERIFIED\n");
+				BYZANCE_ERROR("byzance: writing VERIFIED because uptime > %d\n", _config.backuptime);
 				//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 				_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
@@ -799,7 +799,7 @@ void Byzance::_byzance_processes(){
 		// backup is finished, switch to finish procedure
 		if(_backup_index==_backup_counter){
 			ByzanceCore::state = STATE_BACKUP_FINISH;
-			BYZANCE_DEBUG("processes: backup done, switching to backup finish\n");
+			BYZANCE_WARNING("processes: backup done, switching to backup finish\n");
 		}
 	}
 
@@ -812,7 +812,7 @@ void Byzance::_byzance_processes(){
 		if(rc){
 			BYZANCE_ERROR("processes: backup finish fail = %d\n", rc);
 		} else {
-			BYZANCE_DEBUG("processes: backup finish OK\n");
+			BYZANCE_WARNING("processes: backup finish OK\n");
 		}
 
 		// switch to normal mode
