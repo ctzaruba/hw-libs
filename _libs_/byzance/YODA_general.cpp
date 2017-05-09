@@ -291,7 +291,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
-	/*
+#ifdef BEZ_SENDERU
     ByzanceCore::_sender = new Sender(Byzance::_extmem, Byzance::_spi);
     // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
     ByzanceCore::_sender->attach_byzance_callback_rx_finished(_callback_rx_finished);
@@ -302,7 +302,7 @@ Byzance_Err_TypeDef Byzance::init(){
     ByzanceCore::_sender->attach_watchdog(_wd);
 
     ByzanceCore::_sender->init();
-    */
+#endif
 
 	/*
 	 * LAUNCH flag reset
@@ -701,7 +701,7 @@ void Byzance::_thread_byzance_function() {
 		/*
 		 * Předávání zpráv mezi Senderem a Clientem
 		 */
-#ifdef NECHCI
+
 		if(ByzanceClient::is_connected()){
 
 			rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
@@ -719,6 +719,7 @@ void Byzance::_thread_byzance_function() {
 				BYZANCE_TRACE("byzance: po workeru\n");
 			}
 
+#ifdef BEZ_SENDERU
 			rc = ByzanceClient::get_message(DEVTYPE_DEVICE, &msg);
 			if(rc == 0){
 				BYZANCE_INFO("byzance: available message homer->device\n");
@@ -727,15 +728,15 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_ERROR("byzance: Ztrata MQTT msg -> buffer preplneny.");
 				}
 			}
+#endif
 
 			// long-term worker process
 			if(ByzanceCore::state!=STATE_RUNNING){
 				worker->yield();
 			}
-
 		}
 
-
+#ifdef BEZ_SENDERU
 		/*
 		 * Tady asi běží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
 		 *
