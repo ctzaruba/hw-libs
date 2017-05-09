@@ -7,6 +7,9 @@
 
 #include "byzance_config.h"
 
+#define STRINGIFY_TARGET(x) #x
+#define TOSTRING_TARGET(x) STRINGIFY_TARGET(x)
+
 /*
  * Used for determining FULL ID
  */
