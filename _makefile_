@@ -231,6 +231,8 @@ ifeq ($(ADD_PRINTF_SCANF_FLOAT), 1)
   LD_FLAGS += -u _printf_float -u _scanf_float
 endif
 
+CC_SYMBOLS += -D__BUILD_TARGET__=$(BUILD_TARGET)
+
 .PHONY: all clean lst size
 
 all: $(PROJECT).bin $(PROJECT).hex size done
