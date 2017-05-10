@@ -153,15 +153,13 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 	 */
 	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
-	if(config.bootloader_report){
-		BINARY_TRACE("***************************************************************\n");
-		if(mode == MODE_FLASH){
-			BINARY_TRACE("* FLASH process start\n");
-		} else if (mode == MODE_RESTORE){
-			BINARY_TRACE("* RESTORE process start\n");
-		}
-		BINARY_TRACE("***************************************************************\n");
+	BINARY_TRACE("***************************************************************\n");
+	if(mode == MODE_FLASH){
+		BINARY_TRACE("* FLASH process start\n");
+	} else if (mode == MODE_RESTORE){
+		BINARY_TRACE("* RESTORE process start\n");
 	}
+	BINARY_TRACE("***************************************************************\n");
 
 	/*
 	 * LOAD AND SHOW FIRMWARE INFO
@@ -174,14 +172,12 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_firmware, sizeof(struct_binary));
 	}
 
-	if(config.bootloader_report){
-		if(rc){
-			BINARY_TRACE("* Pending firmware load was UNSUCCESFULL\n");
-			return 1;
-		} else {
-			BINARY_TRACE("* Pending firmware\n");
-			show_binary(&bin_firmware);
-		}
+	if(rc){
+		BINARY_TRACE("* Pending firmware load was UNSUCCESFULL\n");
+		return 1;
+	} else {
+		BINARY_TRACE("* Pending firmware\n");
+		show_binary(&bin_firmware);
 	}
 
 	/*
@@ -193,55 +189,43 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 		// in flash mode assume some size to unknown firmware
 		if(mode==MODE_FLASH){
 			bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
-			if(config.bootloader_report){
-				BINARY_TRACE("* Unknown firmware size, assumed to %d bytes\n", bin_firmware.size);
-			}
+			BINARY_TRACE("* Unknown firmware size, assumed to %d bytes\n", bin_firmware.size);
 
 		// in restore mode don't restore unknown firmware
 		} else if (mode==MODE_RESTORE){
-			if(config.bootloader_report){
-				BINARY_TRACE("* Unknown size to restore, ending restore procedure\n");
-				return 2;
-			}
+			BINARY_TRACE("* Unknown size to restore, ending restore procedure\n");
+			return 2;
 		}
 	}
 
 	// binary is bigger than FIRMWARE section -> assume to full MCU flash size
 	if(bin_firmware.size>INTMEM_SIZEOF_FIRMWARE){
-		if(config.bootloader_report){
-			BINARY_TRACE("* Firmware is too big (%d, max %d)\n", bin_firmware.size, INTMEM_SIZEOF_FIRMWARE);
-		}
+		BINARY_TRACE("* Firmware is too big (%d, max %d)\n", bin_firmware.size, INTMEM_SIZEOF_FIRMWARE);
 		return 3;
 	}
 
 	/*
 	 * ERASE MCU
 	 */
-	if(config.bootloader_report){
-		BINARY_TRACE("* MCU erasing, wait few seconds\n");
-	}
+	BINARY_TRACE("* MCU erasing %d bytes, wait few seconds\n", bin_firmware.size);
 
 	rc = intmem->erase(INTPART_FIRMWARE, INTPART_FIRMWARE + bin_firmware.size);
 
-	if(config.bootloader_report){
-		if(rc){
-			BINARY_TRACE("* MCU erase ERROR (%d)\n");
-			return 4;
-		} else {
-			BINARY_TRACE("* MCU erased succesfully\n");
-		}
+	if(rc){
+		BINARY_TRACE("* MCU erase ERROR (%d)\n");
+		return 4;
+	} else {
+		BINARY_TRACE("* MCU erased succesfully\n");
 	}
 
 	/*
 	 * COPY FIRMWARE FROM EXT FLASH TO MCU
 	 */
 
-	if(config.bootloader_report){
-		if(mode==MODE_FLASH){
-			BINARY_TRACE("* Copying %8d bytes from external flash to MCU\n", bin_firmware.size);
-		} else if(mode==MODE_RESTORE){
-			BINARY_TRACE("* Restoring %8d bytes from external flash to MCU\n", bin_firmware.size);
-		}
+	if(mode==MODE_FLASH){
+		BINARY_TRACE("* Copying %8d bytes from external flash to MCU\n", bin_firmware.size);
+	} else if(mode==MODE_RESTORE){
+		BINARY_TRACE("* Restoring %8d bytes from external flash to MCU\n", bin_firmware.size);
 	}
 
 	uint8_t fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
@@ -269,13 +253,13 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 			return 6;
 		}
 
-		if(config.bootloader_report){
-			if(mode == MODE_FLASH){
-				BINARY_TRACE("* Copied %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
-			} else  {
-				BINARY_TRACE("* Restored %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
-			}
+
+		if(mode == MODE_FLASH){
+			BINARY_TRACE("* Copied %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
+		} else  {
+			BINARY_TRACE("* Restored %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
 		}
+
 		led_grn = !led_grn;
 
 	}
@@ -284,13 +268,12 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 	 * UPDATE SECTION WITH FIRMWARE INFORMATIONS
 	 */
 	rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
-	if(config.bootloader_report){
-		if(rc){
-			BINARY_TRACE("* There was a problem at the end of flashing (%d)\n", rc);
-			return 7;
-		} else {
-			BINARY_TRACE("* Succesfully flashed %8d bytes\n", bin_firmware.size);
-		}
+
+	if(rc){
+		BINARY_TRACE("* There was a problem at the end of flashing (%d)\n", rc);
+		return 7;
+	} else {
+		BINARY_TRACE("* Succesfully flashed %8d bytes\n", bin_firmware.size);
 	}
 
 	return 0;
