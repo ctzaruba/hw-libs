@@ -14,7 +14,16 @@ if (!target) {
     process.exit();
 }
 
-var command = process.argv[4];
+var command = "";
+var gccBin = "";
+
+if (process.argv.length == 5) {
+    command = process.argv[4];
+} else if (process.argv.length == 6) {
+    command = process.argv[5];
+    gccBin = process.argv[4];
+}
+
 if (!command) {
     command = "all";
 }
@@ -96,7 +105,7 @@ if (command == "all") {
     includesNamesFinal = includesNamesFinal.join(" ");
     includes = includes.join(" ");
 
-    var makeCommand = "make -f _makefile_ BUILD_ID="+project+" BUILD_TARGET="+target+" USING_FOLDER_MAIN=1 CUSTOM_BUILD_ID=RND_BUILD_ID_"+Math.round(Math.random()*1000)+" BUILD_INCLUDES=\""+includes+"\" "+includesNamesFinal;
+    var makeCommand = "make -f _makefile_ BUILD_ID="+project+" BUILD_TARGET="+target+" GCC_BIN=\""+gccBin+"\" USING_FOLDER_MAIN=1 CUSTOM_BUILD_ID=RND_BUILD_ID_"+Math.round(Math.random()*1000)+" BUILD_INCLUDES=\""+includes+"\" "+includesNamesFinal;
 
     console.log("MAKE COMMAND: "+makeCommand);
 
