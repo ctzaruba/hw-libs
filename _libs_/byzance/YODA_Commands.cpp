@@ -86,8 +86,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// compulsory labels "size", "crc" and "buildId"
 			if(!json_data_incomming.contains("size") || !json_data_incomming.contains("crc") || !json_data_incomming.contains("buildId")){
-				TOPIC_COMMANDS_ERROR("commands: start: missing label 'size' or 'crc' or 'buildId'\n");
 
+				TOPIC_COMMANDS_ERROR("commands: start: missing label 'size' or 'crc' or 'buildId'\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
 				_req_done(&result);
 				return;
@@ -95,8 +95,11 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// erase is in progress and another erase request received
 			if(ByzanceCore::state==STATE_BUFFER_ERASE){
+
+				TOPIC_COMMANDS_ERROR("commands: upload/start rejected, erase in progress\n");
 				result.rc = ERROR_CODE_COMMAND_ERASE_IN_PROGRESS;
 				_req_done(&result);
+				return;
 			}
 
 			TOPIC_COMMANDS_INFO("commands: upload/start\n");
@@ -138,8 +141,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			// load struct saved in BUFFER
 			rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 			if(rc){
-				TOPIC_COMMANDS_ERROR("commands: upload/start: extmem read error.\n");
 
+				TOPIC_COMMANDS_ERROR("commands: upload/start: extmem read error.\n");
 				result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
 				_req_done(&result);
 				return;
@@ -162,8 +165,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				defaults_struct_bin(&tmp_bin);
 				rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 				if(rc != 0){
-					TOPIC_COMMANDS_ERROR("commands: upload/start: extmem write error.\n");
 
+					TOPIC_COMMANDS_ERROR("commands: upload/start: extmem write error.\n");
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
@@ -171,9 +174,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			} else {
 
-				TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
-
 				// requested and current binary are the same, return ERROR DUPLICITY
+				TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
 				result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
 				_req_done(&result);
 				return;
@@ -229,8 +231,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			if(_bin_crc_received==_bin_crc_calculated){
 				TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 			} else {
-				TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 
+				TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 				_req_done(&result);
 				return;
@@ -240,8 +242,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_working_bin, sizeof(struct_binary));
 			if(rc != 0){
-				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 
+				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 				result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 				_req_done(&result);
 				return;
@@ -251,6 +253,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			_timer_upload.stop();
 
+			TOPIC_COMMANDS_INFO("commands: upload/end: sucessfuly ended\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			return;
@@ -264,8 +267,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// compulsory labels "part", "size", "data", "crc"
 			if(!json_data_incomming.contains("part") || !json_data_incomming.contains("size") || !json_data_incomming.contains("data") || !json_data_incomming.contains("crc")){
-				TOPIC_COMMANDS_ERROR("commands: missing label part or size or data or crc\n");
 
+				TOPIC_COMMANDS_ERROR("commands: missing label part or size or data or crc\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
 				_req_done(&result);
 				return;
@@ -285,8 +288,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			size_t decoded_size;
 
 			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), part_size) != 0){
-				TOPIC_COMMANDS_ERROR("commands: upload/data: base64 decode error\n");
 
+				TOPIC_COMMANDS_ERROR("commands: upload/data: base64 decode error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
 				_req_done(&result);
 				return;
@@ -306,8 +309,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			if(part_crc_received==part_crc_calculated){
 				TOPIC_COMMANDS_DEBUG("commands: upload/data: part CRC OK\n");
 			} else {
-				TOPIC_COMMANDS_ERROR("commands: upload/data: part CRC error\n");
 
+				TOPIC_COMMANDS_ERROR("commands: upload/data: part CRC error\n");
 				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 				_req_done(&result);
 				return;
@@ -316,9 +319,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			// check if part is expected
 			if(part_index_received!=_part_index_expected){
 				// vyhodí chybu o tom, že čeká něco jiného
-				TOPIC_COMMANDS_ERROR("commands: upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
 				(*_json_outcomming)["part_required"] = picojson::value((double)_part_index_expected);
 
+				TOPIC_COMMANDS_ERROR("commands: upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
 				result.rc = ERROR_CODE_COMMAND_UNEXPECTED_PART;
 				_req_done(&result);
 				return;
@@ -349,8 +352,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 			rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
 			if(rc){
-				TOPIC_COMMANDS_ERROR("commands: extmem write error=%d", rc);
 
+				TOPIC_COMMANDS_ERROR("commands: extmem write error=%d", rc);
 				result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 				_req_done(&result);
 				return;
@@ -360,10 +363,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			_part_index_expected++;
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/data: succesfully written %d bytes so far\n", _bin_size_written);
-
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
-
 			return;
 		}
 
@@ -387,8 +388,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// povinný label "component" a "deviceId"
 			if((!json_data_incomming.contains("component") || (!json_data_incomming.contains("deviceId")))){
-				TOPIC_COMMANDS_ERROR("commands: missing label 'component' or 'deviceId'\n");
 
+				TOPIC_COMMANDS_ERROR("commands: missing label 'component' or 'deviceId'\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
 				_req_done(&result);
 				return;
@@ -410,8 +411,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				component = COMPONENT_BACKUP;
 				TOPIC_COMMANDS_INFO("commands: update of component = backup, full_id = %s\n", updating_full_id);
 			} else {
-				TOPIC_COMMANDS_ERROR("commands: update of UNKNOWN COMPONENT");
 
+				TOPIC_COMMANDS_ERROR("commands: update of UNKNOWN COMPONENT");
 				result.rc = ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
 				_req_done(&result);
 				return;
@@ -421,8 +422,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// zamknu si devlist, protože v dalším kroku s ním budu pracovat
 			if(DevList::lock() != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: devlist se nepodarilo zamknout, vracim error\n");
 
+				TOPIC_COMMANDS_ERROR("commands: devlist se nepodarilo zamknout, vracim error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
 				_req_done(&result);
 				return;
@@ -434,9 +435,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				// Zjistim si o jake jde zarizeni
 				if(DevList::get_short_id(&short_id, updating_full_id) != DEVLIST_OK){
-					TOPIC_COMMANDS_INFO("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
+
 					DevList::unlock();
 
+					TOPIC_COMMANDS_ERROR("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
 					result.rc = ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 					_req_done(&result);
 					return;
@@ -446,17 +448,19 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				// Podivat se na status - enumerated?
 				if(DevList::get_state(&state, short_id) != DEVLIST_OK){
-					TOPIC_COMMANDS_INFO("commands: chyba pri zjisteni device state - %d\n", state);
+
 					DevList::unlock();
 
+					TOPIC_COMMANDS_INFO("commands: chyba pri zjisteni device state - %d\n", state);
 					result.rc = ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
 					_req_done(&result);
 					return;
 				}
 				if(!((state == DEV_STATE_ENUMERATED) || (state == DEV_STATE_TIMEOUT))){
-					TOPIC_COMMANDS_INFO("commands: neplatny device state - %d\n", state);
+
 					DevList::unlock();
 
+					TOPIC_COMMANDS_INFO("commands: neplatny device state - %d\n", state);
 					result.rc = ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
 					_req_done(&result);
 					return;
@@ -490,8 +494,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					if(_bin_crc_received==_bin_crc_calculated){
 						TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 					} else {
-						TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 
+						TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 						result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 						_req_done(&result);
 						return;
@@ -523,8 +527,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					struct_config_yoda config;
 					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 					if(rc!=EXTMEM_OK){
-						TOPIC_COMMANDS_ERROR("commands: update - extmem read error\n");
 
+						TOPIC_COMMANDS_ERROR("commands: update - extmem read error\n");
 						result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
 						_req_done(&result);
 						return;
@@ -534,15 +538,14 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					// save structure with flashflag
 					rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 					if(rc!=EXTMEM_OK){
-						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
 
+						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
 						result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 						_req_done(&result);
 						return;
 					}
 
 					TOPIC_COMMANDS_INFO("commands: update - flashflag enabled\n");
-
 					result.rc = ERROR_CODE_OK;
 					_req_done(&result);
 					return;
@@ -554,8 +557,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					struct_binary bin_buffer;
 					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 					if(rc!=EXTMEM_OK){
-						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
 
+						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
 						result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
 						_req_done(&result);
 						return;
@@ -568,7 +571,6 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_FW);
 
 					TOPIC_COMMANDS_INFO("commands: update - binary passed to sender\n");
-
 					result.rc = ERROR_CODE_OK;
 					_req_done(&result);
 					return;
@@ -583,14 +585,14 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
 					rc = update_yoda_component(COMPONENT_BOOTLOADER, _extmem, _intmem);
 					if(rc){
-						TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
 
+						TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
 						result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 						_req_done(&result);
 						return;
 					}
-					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
 
+					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
 					result.rc = ERROR_CODE_OK;
 					_req_done(&result);
 					return;
@@ -604,8 +606,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					struct_binary bin_buffer;
 					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 					if(rc != EXTMEM_OK){
-						TOPIC_COMMANDS_ERROR("commands: update - extmem read error=%d", rc);
 
+						TOPIC_COMMANDS_ERROR("commands: update - extmem read error=%d", rc);
 						result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
 						_req_done(&result);
 						return;
@@ -615,8 +617,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					 * TODO: tady se Viktorovi předá celá struktura, ne jenom size
 					 */
 					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_BOOT);
-					TOPIC_COMMANDS_INFO("commands: update: device bootloader - pased to sender\n");
 
+					TOPIC_COMMANDS_INFO("commands: update: device bootloader - pased to sender\n");
 					result.rc = ERROR_CODE_OK;
 					_req_done(&result);
 					return;
@@ -630,22 +632,22 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP update start\n");
 					rc = update_yoda_component(COMPONENT_BACKUP, _extmem, _intmem);
 					if(rc){
-						TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");
 
+						TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");
 						result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 						_req_done(&result);
 						return;
 					}
-					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP updated succesfully\n");
 
+					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP updated succesfully\n");
 					result.rc = ERROR_CODE_OK;
 					_req_done(&result);
 					return;
 
 				} else {
+
 					// device nema moznost nahrat zalozni binarku, vratim chybu
 					TOPIC_COMMANDS_ERROR("commands: device backup update not supported\n");
-
 					result.rc = ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
 					_req_done(&result);
 					return;
@@ -668,18 +670,22 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			(*_json_outcomming)["progress"] = picojson::value((double) progress);
 
 			if(failed){
+
+				// todo: add some console debug
 				result.rc = ERROR_CODE_TX_BASE_LVL;
 				_req_done(&result);
 				return;
+
 			}else{
 
+				// todo: add some console debug
 				result.rc = ERROR_CODE_OK;
 				_req_done(&result);
 				return;
 			}
 		} else {
-			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
 
+			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
 			result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 			_req_done(&result);
 			return;
@@ -695,8 +701,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 		// ve všech třech následujících funkcích je povinný label "deviceId".
 		if(!(json_data_incomming.contains("deviceId") || json_data_incomming.contains("device_count"))){
-			TOPIC_COMMANDS_ERROR("commands: missing label deviceId or device_count\n");
 
+			TOPIC_COMMANDS_ERROR("commands: missing label deviceId or device_count\n");
 			result.rc = ERROR_CODE_MISSING_LABEL;
 			_req_done(&result);
 			return;
@@ -710,8 +716,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_TRACE("commands: device/add: devlist lock\n");
 			if(DevList::lock() != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: device/add devlist se nepodarilo zamknout, vracim error\n");
 
+				TOPIC_COMMANDS_ERROR("commands: device/add devlist se nepodarilo zamknout, vracim error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
 				_req_done(&result);
 				return;
@@ -721,40 +727,40 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// Pridam device a rovnou zkontroluju vysledek operace.
 			if(DevList::add_device(NULL, full_id, 1) != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: device/add: add failed\n");
-				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
+
 				DevList::unlock();
 
+				TOPIC_COMMANDS_ERROR("commands: device/add: add failed\n");
 				result.rc = ERROR_CODE_COMMAND_ADD_FAILED;
 				_req_done(&result);
 				return;
 			}
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
 			if((DevList::set_state(full_id, DEV_STATE_ADD) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: device/add: set state failed (DevList err)\n");
+
 				DevList::print();
-				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 				DevList::unlock();
 
+				TOPIC_COMMANDS_ERROR("commands: device/add: set state failed (DevList err)\n");
 				result.rc = ERROR_CODE_COMMAND_REMOVE_FAILED;
 				_req_done(&result);
 				return;
 			}
 
 			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: device/add: set activity cntr failed (DevList err)\n");
+
 				DevList::print();
-				TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 				DevList::unlock();
 
+				TOPIC_COMMANDS_ERROR("commands: device/add: set activity cntr failed (DevList err)\n");
 				result.rc = ERROR_CODE_COMMAND_REMOVE_FAILED;
 				_req_done(&result);
 				return;
 			}
 
-			TOPIC_COMMANDS_TRACE("commands: device/add: devlist unlock\n");
 			DevList::unlock();
 
+			TOPIC_COMMANDS_TRACE("commands: device/add: successfully done\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			return;
@@ -768,8 +774,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_TRACE("commands: device/remove: devlist lock\n");
 			if(DevList::lock() != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: device/remove: devlist se nepodarilo zamknout, vracim error\n");
 
+				TOPIC_COMMANDS_ERROR("commands: device/remove: devlist se nepodarilo zamknout, vracim error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
 				_req_done(&result);
 				return;
@@ -778,11 +784,11 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			char * full_id = (char*) json_data_incomming.get("deviceId").get<string>().c_str();
 			TOPIC_COMMANDS_INFO("commands: remove: fullid=%s\n", full_id);
 			if(DevList::remove_device(full_id, false, true) != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: device/remove: failed (DevList err)\n");
+
 				DevList::print();
-				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
 
+				TOPIC_COMMANDS_ERROR("commands: device/remove: failed (DevList err)\n");
 				result.rc = ERROR_CODE_COMMAND_REMOVE_FAILED;
 				_req_done(&result);
 				return;
@@ -790,11 +796,11 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			StateEnum_TypeDef state;
 			if((DevList::get_state(&state, full_id) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: device/remove: get state failed (DevList err)\n");
+
 				DevList::print();
-				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
 
+				TOPIC_COMMANDS_ERROR("commands: device/remove: get state failed (DevList err)\n");
 				result.rc = ERROR_CODE_COMMAND_REMOVE_FAILED;
 				_req_done(&result);
 				return;
@@ -805,19 +811,19 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			if((state != DEV_STATE_ENUMERATED) && (state != DEV_STATE_DISCONNECTED)){
 				TOPIC_COMMANDS_INFO("commands: device/remove: dead device - state = %d\n", state);
 				if(DevList::set_state(full_id, DEV_STATE_DISCONNECTED) != DEVLIST_OK){
-					TOPIC_COMMANDS_ERROR("commands: device/remove: set_state DEV_STATE_DISCONNECTED failed\n");
+
 					DevList::print();
-					TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 					DevList::unlock();
 
+					TOPIC_COMMANDS_ERROR("commands: device/remove: set_state DEV_STATE_DISCONNECTED failed\n");
 					result.rc = ERROR_CODE_COMMAND_REMOVE_FAILED;
 					_req_done(&result);
 					return;
 				}
 
-				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
 
+				TOPIC_COMMANDS_TRACE("commands: device/remove: successfully removed\n");
 				result.rc = ERROR_CODE_OK;
 				_req_done(&result);
 				return;
@@ -826,29 +832,29 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// Poresim jeste state zarizeni - muze byt enumerovano (atd), Homer ho smazanim natvrdo zakaze
 			if((DevList::set_state(full_id, DEV_STATE_REMOVE) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: device/remove: set state failed (DevList err)\n");
+
 				DevList::print();
-				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
 
+				TOPIC_COMMANDS_ERROR("commands: device/remove: set state failed (DevList err)\n");
 				result.rc = ERROR_CODE_COMMAND_REMOVE_FAILED;
 				_req_done(&result);
 				return;
 			}
 			if((DevList::set_activity_cntr(full_id, 0) != DEVLIST_OK)){
-				TOPIC_COMMANDS_ERROR("commands: device/remove: set activity cntr failed (DevList err)\n");
+
 				DevList::print();
-				TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 				DevList::unlock();
 
+				TOPIC_COMMANDS_ERROR("commands: device/remove: set activity cntr failed (DevList err)\n");
 				result.rc = ERROR_CODE_COMMAND_REMOVE_FAILED;
 				_req_done(&result);
 				return;
 			}
 
-			TOPIC_COMMANDS_TRACE("commands: device/remove: devlist unlock\n");
 			DevList::unlock();
 
+			TOPIC_COMMANDS_TRACE("commands: device/remove: successfully removed\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			return;
@@ -862,8 +868,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_TRACE("commands: device/get: devlist lock\n");
 			if(DevList::lock() != DEVLIST_OK){
-				TOPIC_COMMANDS_ERROR("commands: device/get: devlist lock unsuccessful, return error\n");
 
+				TOPIC_COMMANDS_ERROR("commands: device/get: devlist lock unsuccessful, return error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
 				_req_done(&result);
 				return;
@@ -878,13 +884,14 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				// chyba pri zjistovani
 				if(DevList::get_short_id(&short_id, (char*)json_data_incomming.get("deviceId").get<string>().c_str()) != DEVLIST_OK){
-					TOPIC_COMMANDS_ERROR("commands: device/get: unknown full id (DevList err)\n");
-					TOPIC_COMMANDS_TRACE("commands: device/get: devlist lock\n");
+
 					DevList::unlock();
 
+					TOPIC_COMMANDS_ERROR("commands: device/get: unknown full id (DevList err)\n");
 					result.rc = ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 					_req_done(&result);
 					return;
+
 				} else {
 
 					(*_json_outcomming)["full_id"] = picojson::value((char*)json_data_incomming.get("deviceId").get<string>().c_str());
@@ -918,10 +925,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					}
 					(*_json_outcomming)["state"] = picojson::value((double) state);
 
-					// timeout cnt Tom nepotrebuje
-					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
 					DevList::unlock();
 
+					TOPIC_COMMANDS_TRACE("commands: device/get: devlist got successfully\n");
 					result.rc = ERROR_CODE_OK;
 					_req_done(&result);
 					return;
@@ -937,10 +943,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				// Vyctu si full id device podle predaneho indexu.
 				if(DevList::get_full_id_at_index(&full_id, atoi((char*)json_data_incomming.get("device_count").get<string>().c_str())) != DEVLIST_OK){
-					TOPIC_COMMANDS_ERROR("commands: device/get: unknown index %s (DevList err)\n",  atoi((char*)json_data_incomming.get("device_count").get<string>().c_str()));
-					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
+
 					DevList::unlock();
 
+					TOPIC_COMMANDS_ERROR("commands: device/get: unknown index %s (DevList err)\n",  atoi((char*)json_data_incomming.get("device_count").get<string>().c_str()));
 					result.rc = ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
 					_req_done(&result);
 					return;
@@ -948,10 +954,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				// device OK
 				} else {
 					if(DevList::get_short_id(&short_id, full_id) != DEVLIST_OK){
-						TOPIC_COMMANDS_ERROR("commands: device/get: get short id err\n");
-						TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
+
 						DevList::unlock();
 
+						TOPIC_COMMANDS_ERROR("commands: device/get: get short id err\n");
 						result.rc = ERROR_CODE_COMMAND_UNKNOWN_SHORTID;
 						_req_done(&result);
 						return;
@@ -972,9 +978,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					DevList::get_state(&state, short_id);
 					(*_json_outcomming)["state"] = picojson::value((double) state);
 
-					TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
 					DevList::unlock();
 
+					TOPIC_COMMANDS_TRACE("commands: device/get: device got successfully\n");
 					result.rc = ERROR_CODE_OK;
 					_req_done(&result);
 					return;
@@ -982,17 +988,17 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// Jiny argument -> chyba.
 			} else {
-				TOPIC_COMMANDS_ERROR("commands: device/get: only JSON labels deviceId or device_count supported\n");
-				TOPIC_COMMANDS_TRACE("commands: device/get: devlist unlock\n");
+
 				DevList::unlock();
 
+				TOPIC_COMMANDS_ERROR("commands: device/get: only JSON labels deviceId or device_count supported\n");
 				result.rc = ERROR_CODE_COMMAND_UNKNOWN_FULLID;
 				_req_done(&result);
 				return;
 			}
 		} else {
-			TOPIC_COMMANDS_ERROR("commands: device/get: unknown subtopic\n");
 
+			TOPIC_COMMANDS_ERROR("commands: device/get: unknown subtopic\n");
 			result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 			_req_done(&result);
 			return;
@@ -1034,13 +1040,14 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 			}
 
-			TOPIC_COMMANDS_INFO("commands: restarting\n");
+			TOPIC_COMMANDS_INFO("commands: restart request\n");
 
 			// wait to send response to homer
 			Thread::wait(500);
 
 			HAL_NVIC_SystemReset();
 
+			TOPIC_COMMANDS_ERROR("commands: restarting\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			return;
@@ -1051,7 +1058,6 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 		} else if (subtopic1.compare("ping") == 0) {
 
 			TOPIC_COMMANDS_INFO("commands: system/ping\n");
-
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			return;
@@ -1059,7 +1065,6 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 		} else {
 
 			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
-
 			result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 			_req_done(&result);
 			return;
@@ -1073,14 +1078,12 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 	} else {
 
 		TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
-
 		result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 		_req_done(&result);
 		return;
 	}
 
 	TOPIC_COMMANDS_ERROR("commands: general error\n");
-
 	result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&result);
 	return;
@@ -1155,6 +1158,7 @@ void YODACommands::yield(){
 			 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
 			(*_json_outcomming)["messageId"] = picojson::value(_slow_msgid->c_str());
 
+			TOPIC_COMMANDS_WARNING("commands: procedure: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 
@@ -1162,9 +1166,6 @@ void YODACommands::yield(){
 
 			_state = COMMANDS_STATE_UPLOAD;
 			_state_changed(_state);
-
-			// todo: pak to bude debug
-			TOPIC_COMMANDS_INFO("commands: procedure: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
 
 		}
 
