@@ -60,7 +60,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 	 */
 	worker_result result;
 	string topic_out;
-	topic_out.assign("commands_out/");
+	topic_out.assign("command_out/");
 	topic_out.append(subtopic_incomming);
 	result.topic = &topic_out;
 	result.json_out	= _json_outcomming;
@@ -1018,6 +1018,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_INFO("commands: system/restart\n");
 
+#ifdef RESET
 			/*****************************************************
 			 *     ODESLÁNÍ ODPOVĚDI
 			 *     jediná výjimka, kde se odpověď pošle
@@ -1025,8 +1026,12 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			 *****************************************************/
 			message_struct msg_out;
 
+			/*
+			 * možná předělat serializaci
+			 */
+
 			// serializace odpovědi
-			(*_json_outcomming)["status"] = picojson::value("ok");
+			//(*_json_outcomming)["status"] = picojson::value("ok");
 			string str = picojson::value(*_json_outcomming).serialize();
 			TOPIC_COMMANDS_TRACE("commands: restart response len = %d\n", str.length());
 
@@ -1039,17 +1044,18 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 			}
-
-			TOPIC_COMMANDS_INFO("commands: restart request\n");
-
-			// wait to send response to homer
-			Thread::wait(500);
-
-			HAL_NVIC_SystemReset();
+#endif
 
 			TOPIC_COMMANDS_ERROR("commands: restarting\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
+			// NO RETURN
+
+			// wait to send response to homer
+			Thread::wait(1000);
+
+			HAL_NVIC_SystemReset();
+
 			return;
 
 		/*****************************************************
@@ -1150,9 +1156,11 @@ void YODACommands::yield(){
 			 */
 			worker_result result;
 			string topic_out;
-			topic_out.assign("commands_out/");
+			topic_out.assign("command_out/");
 			topic_out.append(*_slow_topic);
 			result.topic = &topic_out;
+
+			_json_outcomming->clear();
 			result.json_out	= _json_outcomming;
 
 			 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
