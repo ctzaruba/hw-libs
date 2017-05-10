@@ -143,6 +143,8 @@ int main() {
 		}
 	}
 
+	intmem->init();
+
     /*
     * READ CONFIGURATION
     */
