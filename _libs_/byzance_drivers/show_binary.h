@@ -4,6 +4,9 @@
 #include "mbed.h"
 #include "struct_binary.h"
 
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
+
 #ifndef BINARY_DEBUGGING_LEVEL
 #define BINARY_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 #endif
