@@ -17,6 +17,7 @@
 /*
  * Supported targets:
  * TARGET_BYZANCE_YODAG2
+ * TARGET_BYZANCE_YODAG3E
  */
 
 #include "YODA_general.h"
