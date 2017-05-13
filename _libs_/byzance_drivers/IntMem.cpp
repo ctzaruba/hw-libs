@@ -10,18 +10,19 @@
   * @param  None
   * @retval None
   */
-IntMem_t IntMem::init(void)
-{ 
+IntMem_t IntMem::init(void) {
 	INTMEM_TRACE("intmem: init begin\n");
 
 	HAL_FLASH_Unlock();
 
 	// Clear pending flags (if any)
-	#if defined(TARGET_BYZANCE_YODAG2)
+	#if defined(TARGET_BYZANCE_YODAG2) || \
+		defined(TARGET_BYZANCE_YODAG3E)
 		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR | FLASH_FLAG_PGSERR);
 	#endif
 
-	#if defined(TARGET_BYZANCE_WRLSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2)
+	#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+		defined(TARGET_BYZANCE_BUSKITG2)
 		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_PGERR | FLASH_FLAG_WRPERR);
 	#endif
 
@@ -38,8 +39,7 @@ IntMem_t IntMem::init(void)
   * @retval 0: user flash area successfully erased
   *         1: error occurred
   */
-IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
-{
+IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress) {
 
 	INTMEM_TRACE("intmem: erase begin\n");
 
@@ -54,7 +54,8 @@ IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	// Unlock the Flash to enable the flash control register access
 	IntMem::init();
 
-	#if defined(TARGET_BYZANCE_YODAG2)
+	#if defined(TARGET_BYZANCE_YODAG2) || \
+		defined(TARGET_BYZANCE_YODAG3E)
 
 	// Get the sector where starts the user flash area
 	start = IntMem::get_sector(StartAddress);
@@ -66,7 +67,8 @@ IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress)
 	pEraseInit.VoltageRange = VOLTAGE_RANGE_3;
 	#endif
 
-	#if defined(TARGET_BYZANCE_WRLSKITG2)|| defined(TARGET_BYZANCE_BUSKITG2)
+	#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+		defined(TARGET_BYZANCE_BUSKITG2)
 
 	start = StartAddress;
 	num = (EndAddress - StartAddress)/ADDR_FLASH_DEVICE_PAGE_SIZE;
@@ -159,16 +161,15 @@ uint16_t IntMem::get_write_protection_status(void)
 }
 */
   
-#if defined(TARGET_BYZANCE_YODAG2)
 /**
   * @brief  Gets the sector of a given address.
   *         Sector only works on Cortex M4, M0 has pages.
   * @param  Address: Flash address
   * @retval The sector of a given address
   */
-
-uint32_t IntMem::get_sector(uint32_t Address)
-{
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
+uint32_t IntMem::get_sector(uint32_t Address){
 
 	INTMEM_TRACE("intmem: get_sector begin\n");
 
@@ -220,14 +221,14 @@ uint32_t IntMem::get_sector(uint32_t Address)
 }
 #endif
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 /**
   * @brief  Gets the page index belonging to a given address
   * @param  address: Flash address
   * @retval The page index of a given address
   */
-uint32_t IntMem::calculate_page_index(uint32_t address)
-{
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
+uint32_t IntMem::calculate_page_index(uint32_t address){
 	INTMEM_TRACE("intmem: calculate_page_index begin\n");
 
 	uint32_t index = 0;
@@ -346,7 +347,8 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 	uint32_t zacatek_zapisu;
 	zacatek_zapisu = address+offset;
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) ||  defined(TARGET_BYZANCE_BUSKITG2)
+#if defined(TARGET_BYZANCE_WRLSKITG2) || \
+	defined(TARGET_BYZANCE_BUSKITG2)
 
 	// todo: alokovat pres malloc a zahodit pomoci free
 	// todo: kontrolovat navratovou hodnotu malloc

@@ -2,7 +2,7 @@
 #define INTMEM_H
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E) || \
+    defined(TARGET_BYZANCE_YODAG3E) || \
     defined(TARGET_BYZANCE_WRLSKITG2) || \
     defined(TARGET_BYZANCE_BUSKITG2)
 
@@ -12,7 +12,11 @@
 
 #include "intmem_config.h"
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
+// todo: skutečně nutné?
+#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && \
+	!defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER) && \
+	!defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER) && \
+	!defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
 	#include "mbed.h"
 	#include "byzance_debug.h"
 	#include "ByzanceLogger.h"
@@ -21,7 +25,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
 #include "stm32f4xx_hal.h"
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+#elif	defined(TARGET_BYZANCE_WRLSKITG2) || \
+		defined(TARGET_BYZANCE_BUSKITG2)
 #include "stm32f0xx_hal.h"
 #else
 #error "Target not defined in IntMem.h"
@@ -88,7 +93,8 @@ typedef enum : unsigned char {
 	INTMEM_ERROR			= 0xFF
 } IntMem_t;
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 #define ADDR_FLASH_SECTOR_0     ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */
 #define ADDR_FLASH_SECTOR_1     ((uint32_t)0x08004000) /* Base @ of Sector 1, 16 Kbyte */
 #define ADDR_FLASH_SECTOR_2     ((uint32_t)0x08008000) /* Base @ of Sector 2, 16 Kbyte */
@@ -109,7 +115,8 @@ enum{
 };
 
 // Define bitmap representing user flash area that could be write protected (check restricted to pages 8-39)
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 #define FLASH_SECTOR_TO_BE_PROTECTED (OB_WRP_SECTOR_0 | OB_WRP_SECTOR_1 | OB_WRP_SECTOR_2 | OB_WRP_SECTOR_3 |\
                                       OB_WRP_SECTOR_4 | OB_WRP_SECTOR_5 | OB_WRP_SECTOR_6 | OB_WRP_SECTOR_7 )
 #endif
@@ -187,12 +194,14 @@ public:
 	static IntMem_t write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase = true);
 
 protected:
-  #if defined(TARGET_BYZANCE_YODAG2)
+  #if	defined(TARGET_BYZANCE_YODAG2) || \
+		defined(TARGET_BYZANCE_YODAG3E)
 	// todo: navratova hodnota
 	static uint32_t get_sector(uint32_t Address);
   #endif
 
-  #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
+  #if	defined(TARGET_BYZANCE_WRLSKITG2) || \
+		defined(TARGET_BYZANCE_BUSKITG2)
 	// todo: navratova hodnota
 	static uint32_t calculate_page_index(uint32_t address);
 	static inline uint32_t calculate_page_begin(uint32_t address);
