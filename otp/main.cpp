@@ -1,5 +1,7 @@
 #include "mbed.h"
+//#ifdef 0
 #include "byzance.h"
+//#endif
 
 #include "otp.h"
 
@@ -19,16 +21,17 @@ void writeMacAddress() {
     pc.printf("Mac writed: %02x:%02x:%02x:%02x:%02x:%02x\n\r", OTP::read(0, offset+0), OTP::read(0, offset+1), OTP::read(0, offset+2), OTP::read(0, offset+3), OTP::read(0, offset+4), OTP::read(0, offset+5));
 }
 
-int main(int argc, char* argv[])
-{
+void init(){
     pc.baud(115200);
-
     //writeMacAddress(); // TODO: think about it!!!
+}
 
-    while(true) {
 
-        pc.printf("Mac: %02x:%02x:%02x:%02x:%02x:%02x\n\r", OTP::read(0, offset+0), OTP::read(0, offset+1), OTP::read(0, offset+2), OTP::read(0, offset+3), OTP::read(0, offset+4), OTP::read(0, offset+5));
 
-        wait_ms(1000);
-    }
+void loop(){
+
+	pc.printf("Mac: %02x:%02x:%02x:%02x:%02x:%02x\n\r", OTP::read(0, offset+0), OTP::read(0, offset+1), OTP::read(0, offset+2), OTP::read(0, offset+3), OTP::read(0, offset+4), OTP::read(0, offset+5));
+
+	wait_ms(1000);
+
 }
