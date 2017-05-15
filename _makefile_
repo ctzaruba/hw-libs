@@ -6,6 +6,11 @@
 # rm all temps  :: find . -name ".temp" -depth -exec rm -rf {} \;
 # rm all builded  :: find . -name "*.BYZANCE_YODAG2.*" -depth -exec rm -rf {} \;
 
+# fix error on Windows
+# make: Interrupt/Exception caught (code = 0xc00000fd, addr = 0x4227d3)
+ifeq ($(OS),Windows_NT)
+  SHELL=C:/Windows/System32/cmd.exe
+endif
 
 ifndef BUILD_ID
   $(error BUILD_ID is not set)
