@@ -64,3 +64,6 @@ local.properties
 *.a
 *.map
 *.elf
+
+# args for linker 
+.args.txt
