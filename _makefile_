@@ -8,9 +8,9 @@
 
 # fix error on Windows
 # make: Interrupt/Exception caught (code = 0xc00000fd, addr = 0x4227d3)
-ifeq ($(OS),Windows_NT)
-  SHELL=C:/Windows/System32/cmd.exe
-endif
+# ifeq ($(OS),Windows_NT)
+#  SHELL=C:/Windows/System32/cmd.exe
+# endif
 
 ifndef BUILD_ID
   $(error BUILD_ID is not set)
