@@ -118,6 +118,44 @@ ifeq ($(ADD_MQTT), 1)
   
 endif
 # MQTT end 
+
+## USB begin
+ifeq ($(ADD_USB), 1)
+
+#d:\Dropbox\Prace\Firmware\hw-libs\_libs_\usb\USBDevice\USBDevice.cpp
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBDevice.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_EFM32.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_KL25Z.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_LPC11U.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_LPC17.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_LPC40.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_M453.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_Maxim.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_NUC472.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_RZ_A1H.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_STM32F4.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBDevice/TARGET_STM/USBHAL_STM32.$(BUILD_TARGET).o
+
+
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBDevice.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_KL25Z.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_LPC11U.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_LPC17.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_LPC40.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_Maxim.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_RZ_A1H.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_STM32F4.$(BUILD_TARGET).o
+#  SYS_OBJECTS += ./_libs_/usb/USBDevice/USBHAL_STM32L1.$(BUILD_TARGET).o
+  
+  SYS_OBJECTS += ./_libs_/usb/USBSerial/USBCDC.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBSerial/USBSerial.$(BUILD_TARGET).o
+
+  INCLUDE_PATHS += -I./_libs_/usb
+  INCLUDE_PATHS += -I./_libs_/usb/USBDevice
+  INCLUDE_PATHS += -I./_libs_/usb/USBDevice/TARGET_STM/
+  INCLUDE_PATHS += -I./_libs_/usb/USBSerial
+endif
+# USB end 
    
 # BYZANCE begin
 ifeq ($(ADD_BYZANCE), 1)

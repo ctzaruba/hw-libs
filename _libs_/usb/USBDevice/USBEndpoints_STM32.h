@@ -1,4 +1,4 @@
-/* Copyright (c) 2010-2015 mbed.org, MIT License
+/* Copyright (c) 2010-2011 mbed.org, MIT License
 *
 * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
 * and associated documentation files (the "Software"), to deal in the Software without
@@ -33,15 +33,15 @@
 #define EP3IN       (7)  /* Int/Bulk/Iso  64/64/1023  Yes           */
 
 /* Maximum Packet sizes */
-
+#define MAX_PACKET_SIZE_SETUP (48)
 #define MAX_PACKET_SIZE_EP0 (64)
 #define MAX_PACKET_SIZE_EP1 (64) /* Int/Bulk */
 #define MAX_PACKET_SIZE_EP2 (64) /* Int/Bulk */
-#define MAX_PACKET_SIZE_EP3 (64) /* Int/Bulk */
+#define MAX_PACKET_SIZE_EP3 (200) /* Int/Bulk/iso (44100 stereo 16 bits) */
 
-#define MAX_PACKET_SIZE_EP1_ISO (192) /* Isochronous */
-#define MAX_PACKET_SIZE_EP2_ISO (192) /* Isochronous */
-#define MAX_PACKET_SIZE_EP3_ISO (192) /* Isochronous */
+#define MAX_PACKET_SIZE_EP1_ISO (1023) /* Isochronous */
+#define MAX_PACKET_SIZE_EP2_ISO (1023) /* Isochronous */
+#define MAX_PACKET_SIZE_EP3_ISO (1023) /* Isochronous */
 
 /* Generic endpoints - intended to be portable accross devices */
 /* and be suitable for simple USB devices. */
