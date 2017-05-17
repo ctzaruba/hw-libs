@@ -181,5 +181,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG2_BOOTLOADER)
 
   ETH_SUPPORT = 0
   
+  ADD_USB = 1
+  
   CC_FLAGS += -Os
 endif
