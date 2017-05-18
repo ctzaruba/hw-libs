@@ -215,6 +215,17 @@ ifeq ($(ADD_BYZANCE_DRIVERS), 1)
 endif
 # BYZANCE_DRIVERS end
 
+# BYZANCE_DRIVERS begin
+ifeq ($(ADD_LOWPAN), 1)
+  # SYS_OBJECTS
+  SYS_OBJECTS += ./_libs_/byzance/at24mac.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/LowpanBR.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/NanostackRfPhyAtmel.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/rf_wrapper.$(BUILD_TARGET).o
+
+endif
+# BYZANCE_DRIVERS end
+
 # LIBRARIES begin
 ifeq ($(ADD_LIBRARIES), 1)
   # SYS_OBJECTS
@@ -302,7 +313,8 @@ $(PROJECT).o: $(PROJECT).cpp
  
 ifeq ($(OS), Windows_NT)
 $(PROJECT).elf: $(OBJECTS) $(SYS_OBJECTS)
-	@echo $(LD_FLAGS) -T$(LINKER_SCRIPT) $(LIBRARY_PATHS) -o $@ $^ $(LIBRARIES) $(LD_SYS_LIBS) $(LIBRARIES) $(LD_SYS_LIBS) > .args.txt
+	@echo $(LD_FLAGS) -T$(LINKER_SCRIPT) $(LIBRARY_PATHS) -o $@ $^ > .args.txt
+	@echo $(LIBRARIES) $(LD_SYS_LIBS) $(LIBRARIES) $(LD_SYS_LIBS) >> .args.txt
 	$(LD) @./.args.txt
 else
 $(PROJECT).elf: $(OBJECTS) $(SYS_OBJECTS)
