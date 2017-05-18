@@ -16,6 +16,11 @@
 #include "YODA_binary_routines.h"
 #include "ByzanceLogger.h"
 
+/*
+#include "USBSerial.h"
+USBSerial serial(0x1f00, 0x2012, 0x0001, false);
+*/
+
 #define BOOTLOADER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
 #define BOOTLOADER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
 
