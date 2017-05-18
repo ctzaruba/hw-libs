@@ -18,7 +18,7 @@
 #include "eventOS_event_timer.h"
 #include <string>
 #include "MqttBuffer.h"
-#include "byzance.h"
+//#include "byzance.h"
 
 /** Default configuration of Border Router */
 
