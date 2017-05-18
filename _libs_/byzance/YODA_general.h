@@ -338,6 +338,16 @@ protected:
     static void _thread_byzance_function();
 
     /*
+     * Start firmware backup routine and report to Homer
+     */
+    static void _start_backup();
+
+    /*
+     * Finish firmware backup routine and report to Homer
+     */
+    static void _finish_backup();
+
+    /*
      * processes handle function
      */
     static void _byzance_processes();

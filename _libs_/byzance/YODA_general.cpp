@@ -243,6 +243,9 @@ Byzance_Err_TypeDef Byzance::init(){
 
 			ByzanceCore::state = STATE_BACKUP_PERFORM;
 
+			// report to Homer
+			_start_backup();
+
 			// backup is performed later in byzance thread
 
 		}
@@ -656,40 +659,49 @@ void Byzance::_thread_byzance_function() {
 				 */
 				if(ByzanceCore::state != STATE_BACKUP_PERFORM) {
 
-					/*
-					 * BACKUP PROCEDURE
-					 */
-					struct_binary tmp_bin;
-					struct_clean(&tmp_bin, sizeof(struct_binary));
+					if(_config.autobackup){
+						/*
+						 * BACKUP PROCEDURE
+						 */
+						struct_binary tmp_bin;
+						struct_clean(&tmp_bin, sizeof(struct_binary));
 
-					// backup is not valid
-					// or current file is not backed up
-					// -> do backup
-					if((!tmp_bin.valid)||(strcmp(tmp_bin.build_id, get_byzance_build_id())!=0)){
+						// backup is not valid
+						// or current file is not backed up
+						// -> do backup
+						if((!tmp_bin.valid)||(strcmp(tmp_bin.build_id, get_byzance_build_id())!=0)){
 
-						BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
+							BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
 
-						ByzanceCore::state = STATE_BACKUP_PREPARE;
-						rc = backup_firmware_prepare(_extmem);
-						if(rc==0){
-							BYZANCE_WARNING("byzance: already backed up\n");
-							ByzanceCore::state = STATE_RUNNING;
+							ByzanceCore::state = STATE_BACKUP_PREPARE;
+							rc = backup_firmware_prepare(_extmem);
+							if(rc==0){
+								BYZANCE_WARNING("byzance: already backed up\n");
+								ByzanceCore::state = STATE_RUNNING;
 
-						} else if (rc<0){
-							BYZANCE_ERROR("byzance: backup fail %d\n", rc);
-							ByzanceCore::state = STATE_RUNNING;
+							} else if (rc<0){
+								BYZANCE_ERROR("byzance: backup fail %d\n", rc);
+								ByzanceCore::state = STATE_RUNNING;
+
+							} else {
+
+								_backup_index 	= 0;
+								_backup_counter = rc;
+
+								ByzanceCore::state = STATE_BACKUP_PERFORM;
+
+								// report to Homer
+								_start_backup();
+
+							}
 
 						} else {
-
-							_backup_index 	= 0;
-							_backup_counter = rc;
-
-							ByzanceCore::state = STATE_BACKUP_PERFORM;
-
+							BYZANCE_INFO("byzance: backup is valid\n");
 						}
 
+					// autobackup is off -> no backup is performed
 					} else {
-						BYZANCE_INFO("byzance: backup is valid\n");
+						BYZANCE_WARNING("byzance: autobackup is off -> no backup is performed\n");
 					}
 
 				} else {
@@ -771,6 +783,91 @@ void Byzance::_thread_byzance_function() {
 	}
 }
 
+void Byzance::_start_backup(){
+
+	/*
+	 * Documentation
+	 * https://wiki.byzance.cz/wiki/doku.php?id=yoda:topic_report#autobackup
+	 */
+
+	// odchozí data budou typu JSON objekt
+	picojson::object json_object_outcomming;
+
+ 	json_object_outcomming["type"]	= picojson::value("report");
+	json_object_outcomming["phase"] = picojson::value("start");
+	if(_config.autobackup){
+		json_object_outcomming["autobackup"] = picojson::value(true);
+	} else {
+		json_object_outcomming["autobackup"] = picojson::value(false);
+	}
+
+	struct_binary tmp_bin;
+	struct_clean(&tmp_bin, sizeof(struct_binary));
+
+	uint32_t rc = 0;
+
+	// load current build ID. Using get_byzance_build_id causes problems for some reason
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+	if(rc){
+		BYZANCE_ERROR("byzance: _start_backup: Extmem read error, catastrophic failure (code=%d)\n", rc);
+		ByzanceCore::catastropic_failure();
+	}
+
+	json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
+
+	string response = picojson::value(json_object_outcomming).serialize();
+
+	message_struct msg_out;
+	msg_out.topic.assign("report_out/backup");
+	msg_out.payload.assign(response);
+
+	ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
+	BYZANCE_TRACE("byzance: backup start reported to Homer\n");
+}
+
+void Byzance::_finish_backup(){
+
+	/*
+	 * Documentation
+	 * https://wiki.byzance.cz/wiki/doku.php?id=yoda:topic_report#autobackup
+	 */
+
+	// odchozí data budou typu JSON objekt
+	picojson::object json_object_outcomming;
+
+	json_object_outcomming["type"]	= picojson::value("report");
+	json_object_outcomming["phase"] = picojson::value("done");
+	if(_config.autobackup){
+		json_object_outcomming["autobackup"] = picojson::value(true);
+	} else {
+		json_object_outcomming["autobackup"] = picojson::value(false);
+	}
+
+	struct_binary tmp_bin;
+	struct_clean(&tmp_bin, sizeof(struct_binary));
+
+	uint32_t rc = 0;
+
+	// load current build ID. Using get_byzance_build_id causes problems for some reason
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+	if(rc){
+		BYZANCE_ERROR("byzance: _finish_backup: Extmem read error, catastrophic failure (code=%d)\n", rc);
+		ByzanceCore::catastropic_failure();
+	}
+
+	json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
+
+	string response = picojson::value(json_object_outcomming).serialize();
+
+	message_struct msg_out;
+	msg_out.topic.assign("report_out/backup");
+	msg_out.payload.assign(response);
+
+	ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
+	BYZANCE_TRACE("byzance: backup end reported to Homer\n");
+
+}
+
 void Byzance::_byzance_processes(){
 
 	int rc = 0;
@@ -817,6 +914,8 @@ void Byzance::_byzance_processes(){
 
 		// switch to normal mode
 		ByzanceCore::state = STATE_RUNNING;
+
+		_finish_backup();
 	}
 }
 
