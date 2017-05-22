@@ -16,6 +16,59 @@
 #include "YODA_binary_routines.h"
 #include "YODA_backup_firmware.h"
 
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+
+#ifndef BOOTLOADER_COMMANDS_DEBUGGING_LEVEL
+#define BOOTLOADER_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if BOOTLOADER_COMMANDS_DEBUGGING
+	#if BOOTLOADER_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define BOOTLOADER_COMMANDS_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define BOOTLOADER_COMMANDS_LOG(...);		{}
+	#endif
+
+	#if BOOTLOADER_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define BOOTLOADER_COMMANDS_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define BOOTLOADER_COMMANDS_ERROR(...);		{}
+	#endif
+
+	#if BOOTLOADER_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define BOOTLOADER_COMMANDS_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define BOOTLOADER_COMMANDS_WARNING(...);	{}
+	#endif
+
+	#if BOOTLOADER_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define BOOTLOADER_COMMANDS_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define BOOTLOADER_COMMANDS_INFO(...);	{}
+	#endif
+
+	#if BOOTLOADER_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define BOOTLOADER_COMMANDS_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define BOOTLOADER_COMMANDS_DEBUG(...);		{}
+	#endif
+
+	#if BOOTLOADER_COMMANDS_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define BOOTLOADER_COMMANDS_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define BOOTLOADER_COMMANDS_TRACE(...);		{}
+	#endif
+
+#else
+	#define BOOTLOADER_COMMANDS_LOG(...);		{}
+	#define BOOTLOADER_COMMANDS_ERROR(...);		{}
+	#define BOOTLOADER_COMMANDS_WARNING(...);	{}
+	#define BOOTLOADER_COMMANDS_INFO(...);		{}
+	#define BOOTLOADER_COMMANDS_DEBUG(...);		{}
+	#define BOOTLOADER_COMMANDS_TRACE(...);		{}
+#endif
+
 #include <string>
 using namespace std;
 
@@ -223,8 +276,8 @@ typedef enum
  *
  ****************************************************************/
 
-boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, Serial &pc, DigitalOut &ledSys, string &cmd);
-void		show_mqtt_connection(struct_mqtt *mqtt, const char* prefix, Serial &serial);
+boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOut &ledSys, string &cmd);
+void		show_mqtt_connection(struct_mqtt *mqtt, const char* prefix);
 
 #endif /* TARGETS DEFINED */
 
