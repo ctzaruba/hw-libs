@@ -1,25 +1,33 @@
 #include "ByzanceLogger.h"
 
-Serial *ByzanceLogger::_serial;
-uint8_t ByzanceLogger::_log_level = LOGGER_LEVEL_NONE;
+Serial		*ByzanceLogger::_serial;
+USBSerial	*ByzanceLogger::_usb;
+
+bool		ByzanceLogger::_initialised;
+
+LoggerSource_t ByzanceLogger::_log_source;
+
+LoggerLevel_t ByzanceLogger::_log_level = LOGGER_LEVEL_NONE;
 
 // prefix default: enable
 bool ByzanceLogger::_log_prefix = true;
 
-void ByzanceLogger::init_serial(PinName serial_tx, PinName serial_rx){
-	ByzanceLogger::_serial = new Serial(serial_tx, serial_rx);
+char ByzanceLogger::_log_buffer[LOGGER_BUFFER_SIZE];
+
+void ByzanceLogger::init(Serial *serial){
+	ByzanceLogger::_serial = serial;
+	_log_source = LOGGER_SOURCE_SERIAL;
+	_initialised = true;
 }
 
-void ByzanceLogger::set_baud(int baud){
-	_serial->baud(baud);
+
+void ByzanceLogger::init(USBSerial *serial){
+	ByzanceLogger::_usb = serial;
+	_log_source = LOGGER_SOURCE_USB;
+	_initialised = true;
 }
 
-void ByzanceLogger::get_serial(Serial* serial){
-	UNUSED(serial);
-	serial = _serial;
-}
-
-void ByzanceLogger::set_level(LoggerLevel_TypeDef level){
+void ByzanceLogger::set_level(LoggerLevel_t level){
 	_log_level = level;
 }
 
@@ -27,101 +35,177 @@ void ByzanceLogger::enable_prefix(bool prefix){
 	_log_prefix = prefix;
 }
 
-void ByzanceLogger::log(const char* format, ...){
+int ByzanceLogger::log(const char* format, ...){
 
-	if (ByzanceLogger::_serial != NULL) {
+	int rc = 0;
+
+	if (ByzanceLogger::_initialised) {
 		if(_log_level>=LOGGER_LEVEL_LOG){
 
 			if(_log_prefix){
-				ByzanceLogger::_serial->printf("[LOG]");
+				write_to_itf("[LOG]");
 			}
 
 			va_list arg;
 			va_start (arg, format);
-			ByzanceLogger::_serial->vprintf(format, arg);
+			rc = vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);
 			va_end (arg);
+
+			if(rc>0){
+				write_to_itf(_log_buffer);
+			}
+
+			return rc;
 		}
 	}
+
+	return -1;
 }
 
-void ByzanceLogger::error(const char* format, ...){
+int ByzanceLogger::error(const char* format, ...){
 
-	if (ByzanceLogger::_serial != NULL) {
+	int rc = 0;
+
+	if (ByzanceLogger::_initialised) {
 		if(_log_level>=LOGGER_LEVEL_ERROR){
 
 			if(_log_prefix){
-				ByzanceLogger::_serial->printf("[ERR]");
+				write_to_itf("[ERR]");
 			}
 
 			va_list arg;
 			va_start (arg, format);
-			ByzanceLogger::_serial->vprintf(format, arg);
+			rc = vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);
 			va_end (arg);
+
+			if(rc>0){
+				write_to_itf(_log_buffer);
+			}
+
+			return rc;
 		}
 	}
+
+	return -1;
 }
 
-void ByzanceLogger::warning(const char* format, ...){
-	if (ByzanceLogger::_serial != NULL) {
+int ByzanceLogger::warning(const char* format, ...){
+
+	int rc = 0;
+
+	if (ByzanceLogger::_initialised) {
 		if(_log_level>=LOGGER_LEVEL_WARNING){
 
 			if(_log_prefix){
-				ByzanceLogger::_serial->printf("[WRN]");
+				write_to_itf("[WRN]");
 			}
 
 			va_list arg;
 			va_start (arg, format);
-			ByzanceLogger::_serial->vprintf(format, arg);
+			rc = vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);
 			va_end (arg);
+
+			if(rc>0){
+				write_to_itf(_log_buffer);
+			}
+
+			return rc;
 		}
 	}
+
+	return -1;
 }
 
-void ByzanceLogger::info(const char* format, ...){
-	if (ByzanceLogger::_serial != NULL) {
+int ByzanceLogger::info(const char* format, ...){
+
+	int rc = 0;
+
+	if (ByzanceLogger::_initialised) {
 		if(_log_level>=LOGGER_LEVEL_INFO){
 
 			if(_log_prefix){
-				ByzanceLogger::_serial->printf("[INF]");
+				write_to_itf("[INF]");
 			}
 
 			va_list arg;
 			va_start (arg, format);
-			ByzanceLogger::_serial->vprintf(format, arg);
+			rc = vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);
 			va_end (arg);
+
+			if(rc>0){
+				write_to_itf(_log_buffer);
+			}
+
+			return rc;
 		}
 	}
+
+	return -1;
 }
 
-void ByzanceLogger::debug(const char* format, ...){
-	if (ByzanceLogger::_serial != NULL) {
+int ByzanceLogger::debug(const char* format, ...){
+
+	int rc = 0;
+
+	if (ByzanceLogger::_initialised) {
 		if(_log_level>=LOGGER_LEVEL_DEBUG){
 
 			if(_log_prefix){
-				ByzanceLogger::_serial->printf("[DBG]");
+				write_to_itf("[DBG]");
 			}
 
 			va_list arg;
 			va_start (arg, format);
-			ByzanceLogger::_serial->vprintf(format, arg);
+			rc = vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);
 			va_end (arg);
+
+			if(rc>0){
+				write_to_itf(_log_buffer);
+			}
+
+			return rc;
 		}
 	}
+
+	return -1;
 }
 
-void ByzanceLogger::trace(const char* format, ...){
-	if (ByzanceLogger::_serial != NULL) {
+int ByzanceLogger::trace(const char* format, ...){
+
+	int rc = 0;
+
+	if (ByzanceLogger::_initialised) {
 		if(_log_level>=LOGGER_LEVEL_TRACE){
 
 			if(_log_prefix){
-				ByzanceLogger::_serial->printf("[TRC]");
+				write_to_itf("[TRC]");
 			}
 
 			va_list arg;
 			va_start (arg, format);
-			ByzanceLogger::_serial->vprintf(format, arg);
+			rc = vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);
 			va_end (arg);
+
+			if(rc>0){
+				write_to_itf(_log_buffer);
+			}
+
+			return rc;
 		}
+	}
+
+	return -1;
+}
+
+void ByzanceLogger::write_to_itf(const char* data){
+
+	switch(_log_source){
+		case LOGGER_SOURCE_SERIAL:
+			ByzanceLogger::_serial->printf(data);
+			break;
+		case LOGGER_SOURCE_USB:
+			ByzanceLogger::_usb->printf(data);
+			break;
 	}
 }
 

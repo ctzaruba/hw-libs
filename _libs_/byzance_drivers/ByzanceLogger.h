@@ -2,11 +2,10 @@
 #define _BYZANCE_LOGGER_H
 
 #include "mbed.h"
-
 #include <string>
+#include "USBSerial.h"
 
-typedef enum
-{
+typedef enum {
 	LOGGER_LEVEL_LOG		= (int8_t)-1,
 	LOGGER_LEVEL_NONE		= (int8_t)0,
 	LOGGER_LEVEL_ERROR		= (int8_t)1,
@@ -14,34 +13,52 @@ typedef enum
 	LOGGER_LEVEL_INFO		= (int8_t)3,
 	LOGGER_LEVEL_DEBUG		= (int8_t)4,
 	LOGGER_LEVEL_TRACE		= (int8_t)5
-} LoggerLevel_TypeDef;
+} LoggerLevel_t;
+
+typedef enum{
+	LOGGER_SOURCE_SERIAL	= 0,
+	LOGGER_SOURCE_USB		= 1,
+} LoggerSource_t;
+
+#define LOGGER_BUFFER_SIZE	128
 
 class ByzanceLogger {
 
 public:
 
-	static void init_serial(PinName serial_tx, PinName serial_rx);
-	static void set_baud(int baud);
-	static void get_serial(Serial* serial);
+	static void init(Serial *serial);
+	static void init(USBSerial *serial);
 
-	static void set_level(LoggerLevel_TypeDef level);
+	static void set_baud(int baud);
+
+	static void set_level(LoggerLevel_t level);
 	static void enable_prefix(bool prefix = true);
 
 	/*
 	 *
 	 */
-	static void log(const char* format, ...);
-	static void error(const char* format, ...);
-	static void warning(const char* format, ...);
-	static void info(const char* format, ...);
-	static void debug(const char* format, ...);
-	static void trace(const char* format, ...);
+	static int	log(const char* format, ...);
+	static int	error(const char* format, ...);
+	static int	warning(const char* format, ...);
+	static int	info(const char* format, ...);
+	static int	debug(const char* format, ...);
+	static int	trace(const char* format, ...);
 
 protected:
 
-	static Serial *_serial;
-	static uint8_t _log_level;
+	static Serial		*_serial;
+	static USBSerial	*_usb;
+
+	static bool			_initialised;
+
+	static LoggerSource_t _log_source;
+
+	static LoggerLevel_t _log_level;
 	static bool _log_prefix;
+
+	static char _log_buffer[LOGGER_BUFFER_SIZE];
+
+	static void write_to_itf(const char* data);
 
 private:
 
