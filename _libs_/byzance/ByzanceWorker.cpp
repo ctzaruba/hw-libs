@@ -302,7 +302,7 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 	}
 
 	#if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
-		ByzanceJson::show(json_object_outcomming);
+		ByzanceJson::show(*json);
 	#endif
 
 	/*
