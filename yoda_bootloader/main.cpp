@@ -599,10 +599,13 @@ void command_mode(){
 
 	while(1){
 
+		#if BOOTLOADER_VIA_USB
+		// when virtual serial port settings is changed, run bootloader again
 		if(welcome){
 			welcome = 0;
 			bootloader_app();
 		}
+		#endif
 
 		if(incommingData){
 
