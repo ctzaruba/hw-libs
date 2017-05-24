@@ -3,33 +3,28 @@
 
 #include "YODA_Commands.h"
 
-ExtMem *YODACommands::_extmem;
-IntMem *YODACommands::_intmem;
+ExtMem*		YODACommands::_extmem;
+IntMem*		YODACommands::_intmem;
 
-uint32_t YODACommands::_bin_crc_calculated		= 0;
-uint32_t YODACommands::_bin_crc_received 			= 0;
-uint32_t YODACommands::_part_index_expected		= 0;
-uint32_t YODACommands::_bin_size_written			= 0;
+uint32_t 	YODACommands::_bin_crc_calculated		= 0;
+uint32_t 	YODACommands::_bin_crc_received 		= 0;
+uint32_t 	YODACommands::_part_index_expected		= 0;
+uint32_t 	YODACommands::_bin_size_written		= 0;
 
-uint32_t YODACommands::_erase_index;
-uint32_t YODACommands::_erase_counter;
+uint32_t	YODACommands::_erase_index;
+uint32_t	YODACommands::_erase_counter;
 
-string	*YODACommands::_slow_topic;
-string	*YODACommands::_slow_msgid;
-
-picojson::object *YODACommands::_json_outcomming;
-
-struct_config_yoda *YODACommands::_config;
+string*		YODACommands::_slow_topic;
+string*		YODACommands::_slow_msgid;
 
 Callback<void(worker_result*)>	YODACommands::_req_done;
-
-CommandsState_t YODACommands::_state;
-
 Callback<void(CommandsState_t)> YODACommands::_state_changed;
 
-struct_binary YODACommands::_working_bin;
-
-Timer YODACommands::_timer_upload;
+picojson::object*	YODACommands::_json_outcomming;
+struct_config_yoda*	YODACommands::_config;
+CommandsState_t 	YODACommands::_state;
+struct_binary		YODACommands::_working_bin;
+Timer 				YODACommands::_timer_upload;
 
 void YODACommands::init(picojson::object* json_outcomming, struct_config_yoda* config, ExtMem *ext_mem, IntMem *int_mem){
 

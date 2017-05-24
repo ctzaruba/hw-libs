@@ -33,21 +33,21 @@
 
 #include "byzance_extern_declaration.h"
 
-Thread					*Byzance::_thread_byzance;
+Thread*					Byzance::_thread_byzance;
 
-char					*Byzance::_macaddr;
-ExtMem					*Byzance::_extmem;
-IntMem					*Byzance::_intmem;
-EthernetInterface 		*Byzance::_eth;
+char*					Byzance::_macaddr;
+ExtMem*					Byzance::_extmem;
+IntMem*					Byzance::_intmem;
+EthernetInterface*		Byzance::_eth;
 
-char					*ByzanceCore::_fullID;
+char*					ByzanceCore::_fullID;
 //fixme dodelat zase navazani protokolu na dalsi veci
-Sender					*ByzanceCore::_sender;
-ByzanceWorker			*worker;
-ESP8266					*Byzance::_wifi;     
+Sender*					ByzanceCore::_sender;
+ByzanceWorker*			worker;
+ESP8266*				Byzance::_wifi;
 
-Watchdog				*Byzance::_wd;
-ByzanceSpi				*Byzance::_spi;
+Watchdog*				Byzance::_wd;
+ByzanceSpi*				Byzance::_spi;
 
 struct_config_yoda		Byzance::_config;
 
@@ -67,7 +67,7 @@ Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
 Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 
 // zmena stavu byzance knihovny
-Callback<void(State_t)> 	Byzance::_byzance_state_changed_callback;
+Callback<void(State_t)> Byzance::_byzance_state_changed_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
 

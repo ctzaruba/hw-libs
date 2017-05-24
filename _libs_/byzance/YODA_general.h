@@ -377,13 +377,13 @@ protected:
     static uint32_t _backup_counter;	// number of all parts
 
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
-    static Callback<void(bool)> _link_connection_changed_callback;
+    static Callback<void(bool)>		_link_connection_changed_callback;
 
     // zmena stavu pripojeni MQTT vrstvy
-    static Callback<void(bool)> _client_connection_changed_callback;
+    static Callback<void(bool)>		_client_connection_changed_callback;
 
     // internal Byzance state has changed
-    static Callback<void(State_t)> _byzance_state_changed_callback;
+    static Callback<void(State_t)>	_byzance_state_changed_callback;
 
 
 private:

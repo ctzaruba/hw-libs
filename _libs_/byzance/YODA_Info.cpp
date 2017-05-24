@@ -3,11 +3,11 @@
 
 #include "YODA_Info.h"
 
-ExtMem 				*YODAInfo::_extmem;
-EthernetInterface	*YODAInfo::_eth;
-ESP8266				*YODAInfo::_wifi;
+ExtMem*				YODAInfo::_extmem;
+EthernetInterface*	YODAInfo::_eth;
+ESP8266*			YODAInfo::_wifi;
 
-picojson::object	*YODAInfo::_json_outcomming;
+picojson::object*	YODAInfo::_json_outcomming;
 
 struct_config_yoda*	YODAInfo::_config;
 

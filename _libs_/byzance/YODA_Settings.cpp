@@ -3,10 +3,8 @@
 
 #include "YODA_Settings.h"
 
-ExtMem *YODASettings::_extmem;
-
-picojson::object *YODASettings::_json_outcomming;
-
+ExtMem*				YODASettings::_extmem;
+picojson::object*	YODASettings::_json_outcomming;
 struct_config_yoda*	YODASettings::_config;
 
 Callback<void(worker_result*)>	YODASettings::_req_done;

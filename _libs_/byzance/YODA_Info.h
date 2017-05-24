@@ -115,11 +115,11 @@ public:
    
 protected:
 
-	static ExtMem				*_extmem;
-	static EthernetInterface	*_eth;
-	static ESP8266				*_wifi;
+	static ExtMem*				_extmem;
+	static EthernetInterface*	_eth;
+	static ESP8266*				_wifi;
 
-	static picojson::object		*_json_outcomming;
+	static picojson::object*	_json_outcomming;
 
 	static struct_config_yoda*	_config;
 

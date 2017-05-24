@@ -182,10 +182,10 @@ public:
 
 protected:
 
-	static ExtMem	*_extmem;
-	static IntMem 	*_intmem;
+	static ExtMem*	_extmem;
+	static IntMem*	_intmem;
 
-	static picojson::object	*_json_outcomming;
+	static picojson::object*	_json_outcomming;
 
 	static struct_config_yoda*	_config;
 
@@ -202,8 +202,8 @@ protected:
 	static Callback<void(CommandsState_t)>	_state_changed;
 
 	// topics used for long-term tasks
-	static string	*_slow_topic;
-	static string	*_slow_msgid;
+	static string*	_slow_topic;
+	static string*	_slow_msgid;
 	
 	// variables used for long-term erase
 	static uint32_t		_erase_index;

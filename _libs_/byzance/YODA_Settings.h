@@ -112,12 +112,9 @@ public:
 
 protected:
 
-	static ExtMem	*_extmem;
-
-	static picojson::object	*_json_outcomming;
-
+	static ExtMem*				_extmem;
+	static picojson::object*	_json_outcomming;
 	static struct_config_yoda*	_config;
-
 	static Callback<void(worker_result*)> _req_done;
 
 private:
