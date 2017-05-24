@@ -14,6 +14,7 @@ string 					ByzanceWorker::_slow_msgid;
 ExtMem 					*ByzanceWorker::_extmem;
 EthernetInterface		*ByzanceWorker::_eth;
 ESP8266					*ByzanceWorker::_wifi;
+struct_config_yoda*		ByzanceWorker::_config;
 #elif	defined (TARGET_BYZANCE_BUSKITG2) || \
 		defined (TARGET_BYZANCE_WRLSKITG2)
 Sender 					*ByzanceWorker::_sender;
@@ -26,25 +27,27 @@ Callback<void(WorkerState_t)> ByzanceWorker::_worker_state_changed;
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
-ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, EthernetInterface* eth, ESP8266* wifi){
+ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_config_yoda* config, EthernetInterface* eth, ESP8266* wifi){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
 
-		ByzanceWorker::_extmem = extmem;
-		ByzanceWorker::_intmem = intmem;
-		ByzanceWorker::_eth		= eth;
-		ByzanceWorker::_wifi 	= wifi;
+		_extmem = extmem;
+		_intmem = intmem;
+		_eth	= eth;
+		_wifi 	= wifi;
 
-		YODACommands::init(&_outcomming_json, extmem, intmem);
+		_config = config;
+
+		YODACommands::init(&_outcomming_json, _config, extmem, intmem);
 		YODACommands::init_slow(&_slow_topic, &_slow_msgid);
 		YODACommands::attach_state_changed(&_callback_commands_state_changed);
 		YODACommands::attach_done(&_request_done);
 
-		YodaG2Settings::init(&_outcomming_json, extmem);
-		YodaG2Settings::attach_done(&_request_done);
+		YODASettings::init(&_outcomming_json, _config, extmem);
+		YODASettings::attach_done(&_request_done);
 
-		YODAInfo::init(&_outcomming_json, extmem, eth, wifi);
+		YODAInfo::init(&_outcomming_json, _config, extmem, eth, wifi);
 		YODAInfo::attach_done(&_request_done);
 
 	}
@@ -238,7 +241,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
-		YodaG2Settings::process(json_data_incomming, subtopic);
+		YODASettings::process(json_data_incomming, subtopic);
 		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
 				defined(TARGET_BYZANCE_WRLSKITG2)
 		rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);

@@ -67,7 +67,7 @@
 	#define TOPIC_SETTINGS_TRACE(...);		{}
 #endif
 
-class YodaG2Settings {
+class YODASettings {
 
 public:
 
@@ -79,7 +79,7 @@ public:
      * @param json_outcomming TODO doplnit
      *
      */
-	static void		init(picojson::object* json_outcomming, ExtMem *extmem);
+	static void		init(picojson::object* json_outcomming, struct_config_yoda *_config, ExtMem *extmem);
 
 	/** TODO add brief
      *
@@ -116,13 +116,14 @@ protected:
 
 	static picojson::object	*_json_outcomming;
 
+	static struct_config_yoda*	_config;
 
 	static Callback<void(worker_result*)> _req_done;
 
 private:
     
-    YodaG2Settings() {};
-    ~YodaG2Settings() {};
+    YODASettings() {};
+    ~YODASettings() {};
 };
 
 #endif /* YODA_SETTINGS_H */

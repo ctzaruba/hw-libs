@@ -9,14 +9,17 @@ ESP8266				*YODAInfo::_wifi;
 
 picojson::object	*YODAInfo::_json_outcomming;
 
+struct_config_yoda*	YODAInfo::_config;
+
 Callback<void(worker_result*)>	YODAInfo::_req_done;
 
-void YODAInfo::init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
+void YODAInfo::init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
+
+	_json_outcomming = json_outcomming;
+	_config = config;
 	_extmem = extmem;
 	_eth	= eth;
 	_wifi	= wifi;
-
-	_json_outcomming = json_outcomming;
 
 }
 

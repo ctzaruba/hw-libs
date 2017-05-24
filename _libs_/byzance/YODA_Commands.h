@@ -96,7 +96,7 @@ public:
      * @param intmem TODO doplnit
      *
      */
-	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
+	static void		init(picojson::object* json_outcomming, struct_config_yoda* config, ExtMem* extmem, IntMem* intmem);
 
     /** Init
      *
@@ -186,6 +186,8 @@ protected:
 	static IntMem 	*_intmem;
 
 	static picojson::object	*_json_outcomming;
+
+	static struct_config_yoda*	_config;
 
 	static uint32_t		_bin_crc_calculated;
 	static uint32_t		_bin_crc_received;

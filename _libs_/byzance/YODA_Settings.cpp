@@ -3,19 +3,21 @@
 
 #include "YODA_Settings.h"
 
-ExtMem *YodaG2Settings::_extmem;
+ExtMem *YODASettings::_extmem;
 
-picojson::object *YodaG2Settings::_json_outcomming;
+picojson::object *YODASettings::_json_outcomming;
 
-Callback<void(worker_result*)>	YodaG2Settings::_req_done;
+struct_config_yoda*	YODASettings::_config;
 
-void YodaG2Settings::init(picojson::object* json_outcomming, ExtMem *extmem){
-	_extmem = extmem;
+Callback<void(worker_result*)>	YODASettings::_req_done;
 
+void YODASettings::init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
+	_config = config;
+	_extmem = extmem;
 }
 
-void YodaG2Settings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void YODASettings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	/*
 	 * result struct
@@ -264,7 +266,7 @@ void YodaG2Settings::process(picojson::value& json_data_incomming, string& subto
 
 }
 
-void YodaG2Settings::attach_done(void (*function)(worker_result*)) {
+void YODASettings::attach_done(void (*function)(worker_result*)) {
 	TOPIC_SETTINGS_TRACE("commands: attaching done callback\n");
 	_req_done = callback(function);
 }

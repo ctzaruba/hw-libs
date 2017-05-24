@@ -119,6 +119,9 @@
 #define ERROR_CODE_COMMAND_ERASE_IN_PROGRESS			(uint32_t) 30010
 #endif
 
+#ifndef ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED
+#define ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED			(uint32_t) 30011
+#endif
 
 /*********************************************
  *        ERROR CODES TOPIC SETTINGS

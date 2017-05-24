@@ -85,7 +85,7 @@ public:
      * @param eth TODO doplnit
      * @param wifi TODO doplnit
      */
-	static void		init(picojson::object* json_outcomming, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi);
+	static void		init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi);
 
 	/** Process
      *
@@ -121,10 +121,7 @@ protected:
 
 	static picojson::object		*_json_outcomming;
 
-	/*
-	static string	*_slow_topic;
-	static string	*_slow_msgid;
-	*/
+	static struct_config_yoda*	_config;
 
 	static Callback<void(worker_result*)>	_req_done;
 

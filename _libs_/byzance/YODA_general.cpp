@@ -592,7 +592,7 @@ void Byzance::_thread_byzance_function() {
 				 * pripojilo se to, inicializujeme zbytek
 				 */
 				if(_link_connected){
-					worker = ByzanceWorker::init(Byzance::_extmem, Byzance::_intmem, Byzance::_eth, Byzance::_wifi);
+					worker = ByzanceWorker::init(_extmem, _intmem, &_config, _eth, _wifi);
 					ByzanceWorker::attach_state_changed(&_callback_worker_state_changed);
 
 					// TODO: asi úplně zbytečné

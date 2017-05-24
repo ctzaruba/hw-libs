@@ -19,6 +19,8 @@ string	*YODACommands::_slow_msgid;
 
 picojson::object *YODACommands::_json_outcomming;
 
+struct_config_yoda *YODACommands::_config;
+
 Callback<void(worker_result*)>	YODACommands::_req_done;
 
 CommandsState_t YODACommands::_state;
@@ -29,12 +31,14 @@ struct_binary YODACommands::_working_bin;
 
 Timer YODACommands::_timer_upload;
 
-void YODACommands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
+void YODACommands::init(picojson::object* json_outcomming, struct_config_yoda* config, ExtMem *ext_mem, IntMem *int_mem){
+
+	_json_outcomming = json_outcomming;
+
+	_config = config;
 
 	_extmem = ext_mem;
 	_intmem = int_mem;
-
-	_json_outcomming = json_outcomming;
 
 	_erase_index	= 0;
 	_erase_counter	= 0;
@@ -133,7 +137,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			 */
 
 			/*
-			 *  load saved struct to compare
+			 *  load BUFFER struct to compare
 			 */
 			struct_binary tmp_bin;
 			struct_clean(&tmp_bin, sizeof(tmp_bin));
@@ -180,6 +184,13 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				_req_done(&result);
 				return;
 			}
+
+			// TODO
+			// TODO
+			// TODO
+			// check destination to prevent duplicate write
+			// if there is an firmware update request, check current firmware if it's the same
+			// analogically for backup and bootloader
 
 			/*
 			 * PREPARE ERASE EXTMEM PROCESS
@@ -397,7 +408,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			updating_full_id = (char*)json_data_incomming.get("deviceId").get<string>().c_str();
 
-			TOPIC_COMMANDS_TRACE("component full_id = %s\n", (char*)json_data_incomming.get("component").get<string>().c_str());
+			//TOPIC_COMMANDS_TRACE("component full_id = %s\n", (char*)json_data_incomming.get("component").get<string>().c_str());
 			//TOPIC_COMMANDS_INFO("updating_full_id  = %s\n", updating_full_id);
 			//TOPIC_COMMANDS_INFO("Yoda full_id      = %s\n", ByzanceCore::_fullID);
 
@@ -524,8 +535,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					 */
 					TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
 					// load structure with flashflag
-					struct_config_yoda config;
-					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+
+					/*
+					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 					if(rc!=EXTMEM_OK){
 
 						TOPIC_COMMANDS_ERROR("commands: update - extmem read error\n");
@@ -533,10 +545,12 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 						_req_done(&result);
 						return;
 					}
+					*/
+
 					// enable flashflag
-					config.flashflag = 1;
+					_config->flashflag = 1;
 					// save structure with flashflag
-					rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+					rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 					if(rc!=EXTMEM_OK){
 
 						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
@@ -582,6 +596,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				// update yoda bootloader
 				if(yoda_update){
+
 					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
 					rc = update_yoda_component(COMPONENT_BOOTLOADER, _extmem, _intmem);
 					if(rc){
@@ -629,6 +644,15 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				// update yoda backup
 				if(yoda_update){
+
+					if(_config->autobackup){
+						// if autobackup is enabled, static backup update is declined
+						TOPIC_COMMANDS_ERROR("commands: update: backup update declined because autobackup feature is enabled\n", rc);
+						result.rc = ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED;
+						_req_done(&result);
+						return;
+					}
+
 					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP update start\n");
 					rc = update_yoda_component(COMPONENT_BACKUP, _extmem, _intmem);
 					if(rc){
@@ -644,6 +668,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					_req_done(&result);
 					return;
 
+				// update device backup
 				} else {
 
 					// device nema moznost nahrat zalozni binarku, vratim chybu
