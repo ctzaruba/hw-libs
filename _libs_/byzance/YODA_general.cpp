@@ -891,12 +891,20 @@ void Byzance::_byzance_processes(){
 				BYZANCE_DEBUG("processes: backup step %d/%d successful\n", _backup_index, _backup_counter);
 				_backup_index++;
 			}
+
 		}
 
 		// backup is finished, switch to finish procedure
 		if(_backup_index==_backup_counter){
 			ByzanceCore::state = STATE_BACKUP_FINISH;
 			BYZANCE_WARNING("processes: backup done, switching to backup finish\n");
+		}
+
+		// when autobackup is disabled during backup process,
+		// backup process is stopped
+		if(!_config.autobackup){
+			ByzanceCore::state = STATE_RUNNING;
+			BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
 		}
 	}
 
