@@ -16,10 +16,13 @@
 #include "YODA_binary_routines.h"
 #include "ByzanceLogger.h"
 
-/*
+#define BOOTLOADER_VIA_USB 1
+
+#if BOOTLOADER_VIA_USB
 #include "USBSerial.h"
-USBSerial serial(0x1f00, 0x2012, 0x0001, false);
-*/
+USBSerial usb(0x1f01, 0x2013, 0x0002, false);
+//USBSerial usb;
+#endif
 
 #define BOOTLOADER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
 #define BOOTLOADER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
@@ -29,6 +32,8 @@ USBSerial serial(0x1f00, 0x2012, 0x0001, false);
 #define BOOTLOADER_MODE_FACTORY_DELAY_MS	10000
 
 #define BOOTLOADER_WATCHDOG_TIMEOUT			30.0
+
+#define USB_CONFIGURE_TIMEOUT	500 //ms
 
 typedef enum {
 	BOOTLOADER_MODE_JUMP		= 0x01,
@@ -48,13 +53,16 @@ typedef enum {
  */
 typedef  void (*pFunction)(void);
 void jump(void);
+void bootloader_app();
 void bootloader_end();
 void command_mode();
 
 /*
  * CONSTRUCTORS
  */
+#if !BOOTLOADER_VIA_USB
 Serial *pc;
+#endif
 
 DigitalOut ledSys(LED_SYS);
 DigitalOut ledRed(LED_RED);
@@ -76,6 +84,7 @@ struct_config_yoda config;
 /*
  * serial RX interrupt callback
  */
+#if !BOOTLOADER_VIA_USB
 void received_char() {
 	static char c = 0;
 	c = pc->getc();
@@ -87,7 +96,43 @@ void received_char() {
 		serialCmd += c;
 	}
 }
+#endif
 
+#if BOOTLOADER_VIA_USB
+void received_msg(){
+
+	static char c = 0;
+
+	while(usb.available()){
+		c = usb.getc();
+		if(c=='\n'){
+			incommingData = 1;
+		} else if(c=='\r') {
+			// ignoruje \r
+		} else {
+			serialCmd += c;
+		}
+	}
+
+}
+
+bool welcome = false;
+
+void settings(int baud, int bits, int parity, int stop){
+
+	// wait to reconfigure with new settings or timeout
+	Timer t;
+	t.start();
+
+	while(!usb.configured()){
+		wait_ms(100);
+		if(t.read_ms()>USB_CONFIGURE_TIMEOUT) break;
+	}
+
+	welcome = true;
+
+}
+#endif
 
 int main() {
 
@@ -95,13 +140,32 @@ int main() {
 	ledSys = 0;
 	ledGrn = 0;
 
-	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
-	//ByzanceLogger::set_baud(115200);
-	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
-	ByzanceLogger::enable_prefix(false);
+#if BOOTLOADER_VIA_USB
 
+	Timer t;
+	t.start();
+
+	// wait for USB to configure
+	while(!usb.configured()){
+		wait_ms(100);
+		if(t.read_ms()>USB_CONFIGURE_TIMEOUT) break;
+	}
+
+	usb.attach(&settings);
+
+
+#endif
+
+#if !BOOTLOADER_VIA_USB
 	pc = new Serial(SERIAL_TX, SERIAL_RX);
 	pc->baud(115200);
+	ByzanceLogger::init(pc);
+#else
+	ByzanceLogger::init(&usb);
+#endif
+
+	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::enable_prefix(false);
 
 	char rc = 0;
 
@@ -158,6 +222,14 @@ int main() {
     	BOOTLOADER_INFO("* Yoda config load: \terror #%d\n", rc);
     	while(1);
     }
+
+    bootloader_app();
+
+}
+
+void bootloader_app(){
+
+	int rc = 0;
 
 	/*
 	 * BOOTLOADER START
@@ -236,12 +308,6 @@ int main() {
 	get_mac_address(mac_addr);
 	BOOTLOADER_INFO("* MAC address is %s\n", mac_addr);
 
-
-	/*
-	 * DEFAULT MODE
-	 */
-	mode = BOOTLOADER_MODE_JUMP;
-
 	/*
 	 * AUTO BACKUP
 	 */
@@ -258,10 +324,14 @@ int main() {
 		BOOTLOADER_INFO("* Prev. launch: \tERROR (%d)\n", config.launched);
 		// if autobackup is ON and previous launch failed -> MODE RESTORE
 		if(config.autobackup){
-			mode=BOOTLOADER_MODE_RESTORE;
+			if(!mode){
+				mode=BOOTLOADER_MODE_RESTORE;
+			}
 		// if autobackup is OFF and previous launch failed -> MODE COMMANDS
 		} else {
-			mode=BOOTLOADER_MODE_COMMANDS;
+			if(!mode){
+				mode=BOOTLOADER_MODE_COMMANDS;
+			}
 		}
 	} else {
 		BOOTLOADER_INFO("* Prev. launch: \tOK\n");
@@ -274,7 +344,9 @@ int main() {
 		BOOTLOADER_INFO("* Configured: \tTRUE\n");
 	} else {
 		BOOTLOADER_INFO("* Configured: \tFALSE\n");
-		mode=BOOTLOADER_MODE_COMMANDS;
+		if(!mode){
+			mode=BOOTLOADER_MODE_COMMANDS;
+		}
 	}
 
 	/*
@@ -282,7 +354,9 @@ int main() {
 	 */
 	if(config.flashflag){
 		BOOTLOADER_INFO("* Flash flag: \tPRESENT\n");
-		mode = BOOTLOADER_MODE_FLASH;
+		if(!mode){
+			mode = BOOTLOADER_MODE_FLASH;
+		}
 	} else	{
 		BOOTLOADER_INFO("* Flash flag: \tMISSING\n");
 	}
@@ -293,7 +367,9 @@ int main() {
 	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
     	BOOTLOADER_INFO("* Main APP: \tMISSING\n");
-    	mode = BOOTLOADER_MODE_COMMANDS;
+    	if(!mode){
+    		mode = BOOTLOADER_MODE_COMMANDS;
+    	}
     } else {
     	BOOTLOADER_INFO("* Main APP: \tPRESENT\n");
     }
@@ -328,7 +404,9 @@ int main() {
 		if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
 			ledRed = !ledRed;
 			wait_ms(10);
-			mode = BOOTLOADER_MODE_FACTORY;
+			if(!mode){
+				mode = BOOTLOADER_MODE_FACTORY;
+			}
 			break;
 
 		// WIFI AP MODE
@@ -337,12 +415,16 @@ int main() {
 			wait_ms(10);
 			ledRed = 0;
 			wait_ms(10);
-			mode = BOOTLOADER_MODE_WIFIAP;
+			if(!mode){
+				mode = BOOTLOADER_MODE_WIFIAP;
+			}
 
 		// COMMANDS MODE
 		} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
 			ledRed = 0;
-			mode = BOOTLOADER_MODE_COMMANDS;
+			if(!mode){
+				mode = BOOTLOADER_MODE_COMMANDS;
+			}
 
 		}
 	}
@@ -370,7 +452,16 @@ int main() {
 		break;
 	default:
 		BOOTLOADER_INFO("* Mode: \t\tNOT SET\n");
-		mode=BOOTLOADER_MODE_JUMP;
+		if(!mode){
+			mode=BOOTLOADER_MODE_JUMP;
+		}
+	}
+
+	/*
+	 * DEFAULT MODE
+	 */
+	if(!mode){
+		mode = BOOTLOADER_MODE_JUMP;
 	}
 
 	/*
@@ -415,16 +506,16 @@ int main() {
 
 		string cmd;
 		cmd.assign("wifiap");
-		process_command(extmem, &config, *pc, ledSys, cmd);
+		process_command(extmem, &config, ledSys, cmd);
 		command_mode();
 
 	} else if (mode==BOOTLOADER_MODE_FACTORY){
 
 		string cmd;
 		cmd.assign("format_extmem");
-		process_command(extmem, &config, *pc, ledSys, cmd);
+		process_command(extmem, &config, ledSys, cmd);
 		cmd.assign("wifiap");
-		process_command(extmem, &config, *pc, ledSys, cmd);
+		process_command(extmem, &config, ledSys, cmd);
 		command_mode();
 
 	}
@@ -433,7 +524,6 @@ int main() {
 
 	// sem by se to nikdy nemělo dostat ;)
 	while(1);
-
 }
 
 void bootloader_end(){
@@ -461,7 +551,34 @@ void bootloader_end(){
 	ledSys = 0;
 	ledGrn = 0;
 
-	wait_ms(10);
+#if BOOTLOADER_VIA_USB
+
+	usb.unconfigureDevice();
+
+	usb.disconnect();
+
+	// wait to uncofingure
+	while(usb.configured()){
+		wait_ms(10);
+		//ledRed = !ledRed;
+	}
+
+	wait_ms(100);
+
+	delete usb;
+
+	// USB pins are set to low because computer couldnt't detect reconnection
+	DigitalOut dout3(PA_10);
+	DigitalOut dout4(PA_11);
+	DigitalOut dout5(PA_12);
+
+	dout3 = 0;
+	dout4 = 0;
+	dout5 = 0;
+
+	wait_ms(100);
+
+#endif
 
 	jump();
 }
@@ -474,18 +591,29 @@ void command_mode(){
 	BOOTLOADER_INFO("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
 
 	// serial received char interrupt attach
+#if !BOOTLOADER_VIA_USB
     pc->attach(&received_char, Serial::RxIrq);
+#else BOOTLOADER_VIA_USB
+    usb.attach(&received_msg);
+#endif
 
 	while(1){
 
+		if(welcome){
+			welcome = 0;
+			bootloader_app();
+		}
+
 		if(incommingData){
 
-			//set_of_commands();
-			process_command(extmem, &config, *pc, ledSys, serialCmd);
+			process_command(extmem, &config, ledSys, serialCmd);
 
 			incommingData = 0;
 			serialCmd.clear();
 		}
+
+		//ledRed = !ledRed;
+		wait_ms(100);
 	}
 }
 
