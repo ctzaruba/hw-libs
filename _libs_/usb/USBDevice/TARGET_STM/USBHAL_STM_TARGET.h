@@ -25,6 +25,7 @@
     defined(TARGET_STM32F407VG) || \
     defined(TARGET_STM32F411RE) || \
     defined(TARGET_STM32F412ZG) || \
+    defined(TARGET_STM32F417VE) || \
     defined(TARGET_STM32F429ZI) || \
     defined(TARGET_STM32F446ZE) || \
     defined(TARGET_STM32F746ZG) || \
