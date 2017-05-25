@@ -187,21 +187,21 @@ protected:
 	/*
 	 * Pointers
 	 */
-	 static EthernetInterface	*_eth;
-	 static ESP8266				*_wifi;
-	 static Netsource_t			 _netsource;
+	 static EthernetInterface*	_eth;
+	 static ESP8266*			_wifi;
+	 static Netsource_t			_netsource;
 
-	 static TCPSocket			*_http_socket;
-	 static TCPServer			*_http_server;
+	 static TCPSocket*			_http_socket;
+	 static TCPServer*			_http_server;
 
-	 static ExtMem				*_extmem;
+	 static ExtMem*				_extmem;
 
-	 static char				*_buffer;
+	 static char*				_buffer;
 
 	/*
 	 * Thread pointers
 	 */
-	static Thread *_thread_http;
+	static Thread*				_thread_http;
 
 	 /*
 	  * Thread functions

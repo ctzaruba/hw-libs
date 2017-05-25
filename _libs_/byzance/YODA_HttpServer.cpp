@@ -6,20 +6,20 @@
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
-EthernetInterface		*YODAHttpServer::_eth;
-ESP8266 				*YODAHttpServer::_wifi;
+EthernetInterface*		YODAHttpServer::_eth;
+ESP8266*				YODAHttpServer::_wifi;
 Netsource_t 			YODAHttpServer::_netsource;
 
-TCPSocket 				*YODAHttpServer::_http_socket;
-TCPServer 				*YODAHttpServer::_http_server;
-ExtMem 					*YODAHttpServer::_extmem;
+TCPSocket*				YODAHttpServer::_http_socket;
+TCPServer*				YODAHttpServer::_http_server;
+ExtMem*					YODAHttpServer::_extmem;
 
-char 					*YODAHttpServer::_buffer;
+char*					YODAHttpServer::_buffer;
 
 /*
  * Threads
  */
-Thread *YODAHttpServer::_thread_http;
+Thread*					YODAHttpServer::_thread_http;
 
 void YODAHttpServer::init(ExtMem* extmem) {
 
