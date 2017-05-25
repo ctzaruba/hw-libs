@@ -94,14 +94,40 @@ void LowpanBR::_init(arm_event_s *event){
 		_br_tasklet_id = event->receiver;
 		printf("trace: init event\n");
 		LowpanBR::_lowpan_init();
-		eventOS_event_timer_request(9,ARM_LIB_SYSTEM_TIMER_EVENT,_br_tasklet_id,20000);
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:
 		printf("trace: timer event\n");
 		if (event->event_id == 9) {
-			arm_print_routing_table();
-			arm_print_neigh_cache();
-			eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
+			char *fullid;
+			StateEnum_TypeDef state;
+			uint8_t timeout;
+			if(DevList::lock() != DEVLIST_OK){
+				printf("warn: devlist not locked, try it again in 100ms\n");
+				eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 100);
+				return;
+			}
+			//increment timeout for all enumerated and timeouted devices
+			for(uint32_t i=0;i<DevList::get_list_length();i++){
+				DevList::get_state_at_index(&state,i);
+				if(state==DEV_STATE_ENUMERATED || state==DEV_STATE_TIMEOUT){
+					DevList::get_full_id_at_index(&fullid,i);
+					DevList::get_timeout_cnt(&timeout,fullid);
+					//if timeout is too large, set as timeouted or dead
+					if(timeout==3){
+						printf("info: device id:%s in state timeout\n",fullid);
+						DevList::set_state_at_index(i,DEV_STATE_TIMEOUT);
+					}
+					if(timeout==6){
+						printf("info: device id:%s in state dead\n",fullid);
+						DevList::set_state_at_index(i,DEV_STATE_DEAD);
+					}
+					DevList::increase_timeout_cnt(fullid,1);
+				}
+			}
+			DevList::unlock();
+
+
+			eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 10000);
 		}
 		break;
 	}
@@ -177,7 +203,7 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){
 		socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
 		_state = BR_READY;
 		printf("info: bootstrap ready\n");
-		//eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
+		eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
 		break;
 	default:
 		_state = BR_BOOTSTRAP_FAILED;
@@ -193,25 +219,26 @@ void LowpanBR::_service_io_cb(void *ev){
 		printf("info: transmit service done\n");
 		break;
 	case SOCKET_DATA:
-		printf("info: service packet recieved\n");
 		uint8_t buf[100];
 		ns_address add;
 		socket_read(sc->socket_id,&add,buf,sizeof(buf));
+		/*
 		printf("%s\n",buf+1);
 		printf("from ");
 		for(uint8_t i=0;i<16;i++)
 			printf("%02x",add.address[i]);
-		printf("\n");
+		printf("\n");*/
 		if(buf[0]==0x01){	//keep alive
 			char *fullid =(char*)buf+1;
 
 			if(DevList::lock() != DEVLIST_OK){
-					break;
+				printf("warn: devlist not locked in service io callback\n");
+				break;
 			}
 			bool exists=false;
 			DevList::exist(&exists,fullid);
 			if(exists){
-				printf("device exists\n");
+				//if state is not enumerated, set it
 				StateEnum_TypeDef state;
 				DevList::get_state(&state,fullid);
 				if(state != DEV_STATE_ENUMERATED){
@@ -219,9 +246,12 @@ void LowpanBR::_service_io_cb(void *ev){
 					DevList::set_state(fullid,DEV_STATE_ENUMERATED);
 					printf("info: set state enumerated for device %s\n",fullid);
 				}
+				//set timeout to zero
+				printf("info: timeout set to zero for device %s\n",fullid);
+				DevList::set_timeout_cnt(fullid,0);
 			}
 			else{
-				printf("device does not exist\n");
+				printf("warn: service packet received from device %s that is not in list\n",fullid);
 			}
 			DevList::unlock();
 		}
@@ -274,34 +304,47 @@ void LowpanBR::_data_to_msg(uint8_t *data,message_struct *msg){
 }
 
 void LowpanBR::send_msg(message_struct *msg){
-	printf("here should be message sent\n");
+	//printf("here should be message sent\n");
 	if(DevList::lock() != DEVLIST_OK){
 		//callback tx failed
 		printf("error: devlist se nepodarilo zamknout\n");
 		return;
 	}
 	string device_full_id = msg->topic.substr(0, FULL_ID_LENGTH);
+
+	//ziskam IP; pokud neni zarizeni v seznamu, zprava se neodesle
 	ns_address rem_addr;
-	StateEnum_TypeDef state;
-	DevList::get_state(&state,device_full_id.data());
-	printf("dev is in state %d\n",state);
 	if(DevList::get_ip_addr(rem_addr.address, device_full_id.c_str()) != DEVLIST_OK){
+		DevList::unlock();
+		printf("error: device is not in list\n");
 		if(_byzance_callback_tx_failed){
 			_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, msg);
-			return;
 		}
+		return;
 	}
+	//pokud zarizeni neni enumerovano, zprava se neodešle
+	StateEnum_TypeDef state;
+	DevList::get_state(&state,device_full_id.data());
+	if(state != DEV_STATE_ENUMERATED){
+		DevList::unlock();
+		printf("error: device is in list but not enumerated yet\n");
+		if(_byzance_callback_tx_failed){
+			_byzance_callback_tx_failed.call(TX_ERR_MSG_NOT_ENUMERATED, msg);
+		}
+		return;
+	}
+	DevList::unlock();
+	//vse OK, odeslat paket
 	rem_addr.identifier = UDP_DATA_PORT;
 	rem_addr.type = ADDRESS_IPV6;
 	uint16_t len=0;
 	_msg_to_data(msg,_send_buffer,&len);
-	printf("to ");
+	printf("info: sending data msg to ");
 	for(uint8_t i=0;i<16;i++)
 		printf("%02x",rem_addr.address[i]);
 	printf("\n");
 	socket_sendto(_data_socket,&rem_addr,_send_buffer,len);
-	printf("total len: %d msg: %s payload: %s\n",len,msg->topic.data(),msg->payload.data());
-	DevList::unlock();
+	//printf("total len: %d msg: %s payload: %s\n",len,msg->topic.data(),msg->payload.data());
 }
 
 void LowpanBR::attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg)){
