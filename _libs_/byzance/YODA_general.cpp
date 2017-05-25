@@ -69,6 +69,8 @@ Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 // zmena stavu byzance knihovny
 Callback<void(State_t)> Byzance::_byzance_state_changed_callback;
 
+Callback<void(void)>	Byzance::_restart_pending_callback;
+
 Byzance_Err_TypeDef Byzance::init(){
 
 	int rc = 0;
@@ -426,6 +428,10 @@ Byzance_Err_TypeDef Byzance::disconnect() {
 	ByzanceClient::disconnect();
 	YODAHttpServer::stop();
     return BYZANCE_OK;
+}
+
+void Byzance::postpone_restart() {
+	// todo: implement
 }
 
 void Byzance::led_module(bool state){
@@ -1231,6 +1237,10 @@ void Byzance::attach_client_connection_changed(void (*function)(bool)) {
 
 void Byzance::attach_byzance_state_changed(void (*function)(State_t)) {
 	Byzance::_byzance_state_changed_callback = callback(function);
+}
+
+void Byzance::attach_restart_pending(void (*function)(void)) {
+	Byzance::_restart_pending_callback = callback(function);
 }
 
 #endif /* TARGET_BYZANCE_YODAG2 */

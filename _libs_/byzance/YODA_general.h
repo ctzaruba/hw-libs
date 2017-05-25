@@ -156,6 +156,14 @@ class Byzance {
      * @return TODO doplnit
      */
 	static Byzance_Err_TypeDef disconnect();
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+	static void postpone_restart();
    
 	/** TODO add brief
 	 *
@@ -328,6 +336,28 @@ class Byzance {
     	_byzance_state_changed_callback.attach(object, member);
     }
 
+    // software request for restart
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    static void attach_restart_pending(void (*function)(void));
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    template<typename T>
+    static void attach_restart_pending(T *object, void (T::*member)(void)) {
+    	_restart_pending_callback.attach(object, member);
+    }
+
 
 protected:
 
@@ -384,6 +414,9 @@ protected:
 
     // internal Byzance state has changed
     static Callback<void(State_t)>	_byzance_state_changed_callback;
+
+    // internal restart pending callback
+    static Callback<void(void)>		_restart_pending_callback;
 
 
 private:

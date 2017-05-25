@@ -27,6 +27,8 @@ uint32_t	ByzanceCore::uptime = 0;
 
 State_t		ByzanceCore::state;
 
+bool		ByzanceCore::restart_pending = 0;
+
 void ByzanceCore::hook_attach(void){
 	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
 }

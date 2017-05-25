@@ -166,6 +166,8 @@ public:
 
     static State_t		state;
 
+    static bool			restart_pending;
+
 protected:
 
     // is called by ticker
