@@ -249,12 +249,21 @@ void LowpanBR::_service_io_cb(void *ev){
 				//set timeout to zero
 				printf("info: timeout set to zero for device %s\n",fullid);
 				DevList::set_timeout_cnt(fullid,0);
+				DevList::unlock();
+				//odpovime
+				buf[0]=0x02; //keepalive ack
+				socket_sendto(sc->socket_id,&add,buf,1);
 			}
 			else{
+				DevList::unlock();
+				//odpovime
+				buf[0]=0x03; //not in devlist
+				socket_sendto(sc->socket_id,&add,buf,1);
 				printf("warn: service packet received from device %s that is not in list\n",fullid);
 			}
-			DevList::unlock();
+
 		}
+
 		break;
 	default:
 		printf("info: other service io event %d\n",sc->event_type);
