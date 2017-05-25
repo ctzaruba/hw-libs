@@ -21,14 +21,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		return ERROR_CODE_EXTMEM_READ_ERROR;
 	}
 
-	BINARY_TRACE("binary: pending binary:\n");
-	BINARY_TRACE("binary: ver:\t%c%d.%d.%d\n", bin_buffer.version_name, bin_buffer.version_major, bin_buffer.version_minor, bin_buffer.version_patch);
-	BINARY_TRACE("binary: size:\t%u\n", bin_buffer.size);
-	BINARY_TRACE("binary: crc:\t0x%08X\n", bin_buffer.crc);
-	BINARY_TRACE("binary: time:\t%u\n", bin_buffer.timestamp);
-	BINARY_TRACE("binary: b_id:\t%s\n", bin_buffer.build_id);
-	BINARY_TRACE("binary: name:\t%s\n", bin_buffer.name);
-	BINARY_TRACE("binary: valid:\t%u\n", bin_buffer.valid);
+	show_binary(&bin_buffer);
 
 	// todo: asi malloc a navratova hodnota z neho
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
@@ -116,15 +109,18 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 
 	BINARY_TRACE("binary: updating component info\n");
 
+	// mark binary as valid
+	bin_buffer.valid = true;
+
 	/*
 	 * Update component informations
 	 */
 	switch(component){
 	case COMPONENT_BOOTLOADER:
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_buffer, sizeof(struct_binary));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_buffer, sizeof(struct_binary));
 		break;
 	case COMPONENT_BACKUP:
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_buffer, sizeof(struct_binary));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_buffer, sizeof(struct_binary));
 		break;
 	default:
 		return ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
@@ -267,7 +263,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 	/*
 	 * UPDATE SECTION WITH FIRMWARE INFORMATIONS
 	 */
-	rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
+	rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
 
 	if(rc){
 		BINARY_TRACE("* There was a problem at the end of flashing (%d)\n", rc);
