@@ -231,12 +231,51 @@ void YODAHttpServer::thread_http() {
 
 			// vyrobim odpoved
 			html_out += "<html><head><title>Byzance Yoda G2</title></head><body>";
-			if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
-				html_out += "<h2>TOTO JE YODA ETERNET</h2>";
-			} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
-				html_out += "<h2>TOTO JE YODA WIFI</h2>";
-			}
+
+			html_out += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
+
 			html_out += menu;
+
+			html_out += "<h1>Root</h1>";
+
+			html_out += "<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
+
+			html_out += "<h2>Connection</h2>";
+
+			if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
+				html_out += "ETHERNET";
+			} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
+				html_out += "WIFI";
+			}
+
+			html_out += "<h2>State</h2>";
+			switch(ByzanceCore::state){
+				case STATE_RUNNING:
+					html_out += "<div style=\"color:green; font-size:20px\">running</div>";
+					break;
+				case STATE_BACKUP_PREPARE:
+					html_out += "<div style=\"color:blue; font-size:20px\">backup prepare</div>";
+					break;
+				case STATE_BACKUP_PERFORM:
+					html_out += "<div style=\"color:blue; font-size:20px\">backup perform</div>";
+					break;
+				case STATE_BACKUP_FINISH:
+					html_out += "<div style=\"color:blue; font-size:20px\">backup finish</div>";
+					break;
+				case STATE_BUFFER_ERASE:
+					html_out += "<div style=\"color:orange; font-size:20px\">buffer erase</div>";
+					break;
+				case STATE_BUFFER_UPLOAD:
+					html_out += "<div style=\"color:orange; font-size:20px\">buffer upload</div>";
+					break;
+			}
+
+			html_out += "<h2>Timestamp</h2>";
+
+			html_out += "<h2>Restart</h2>";
+			html_out += "pending: <div style=\"color:red\">true</div><div style=\"color:green\">false</div>";
+			html_out += "counter: <div style=\"color:red\">10</div>";
+
 			html_out += "</body></html>";
 
 			send_response(HTTP_200_OK, html_out);
