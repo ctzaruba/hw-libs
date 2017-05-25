@@ -47,16 +47,13 @@ void YODAHttpServer::set_netsource(Netsource_t source) {
 
 	switch (YODAHttpServer::_netsource) {
 	case NETSOURCE_ETHERNET:
-		SERVER_INFO("http: bude se pouzivat ETHERNET\n")
-		;
+		SERVER_INFO("http: bude se pouzivat ETHERNET\n");
 		break;
 	case NETSOURCE_WIFI:
-		SERVER_INFO("http: bude se pouzivat WIFI\n")
-		;
+		SERVER_INFO("http: bude se pouzivat WIFI\n");
 		break;
 	default:
-		SERVER_INFO("http: nezname rozhrani pro Internet\n")
-		;
+		SERVER_INFO("http: nezname rozhrani pro Internet\n");
 	}
 }
 
@@ -82,7 +79,7 @@ void YODAHttpServer::thread_http() {
 		}
 
 		_http_socket->set_blocking(true);
-		_http_socket->set_timeout(10);
+		_http_socket->set_timeout(2000);
 
 		if (_http_server->bind((uint16_t) 80)) {
 			SERVER_ERROR("http: bind at port 80 failed\n");
@@ -98,10 +95,15 @@ void YODAHttpServer::thread_http() {
 			SERVER_INFO("http: tcp server is listening...\n");
 		}
 
-		_http_server->set_blocking(false);
+		// timeout musi byt dostatecne dlouhy, aby se request stihl vycist
+		// pokud je MCU vyuzity, trva to klidne sekundu (a je to blokujici), coz zbytecne zere procesor a zdrzuje uzivatele
+		// pokud timeout vyprsi, funkce accept vraci casto chybu -3001
 
-		// volitelne k set_blocking, default 0
-		//_http_server->set_timeout(1000);
+		// todo: bylo by dobre to predelat na neblokujici a attachnout callback pri zmene stavu k http_server socketu
+		// ktery by nastavil vlaknu signal a vlakno by si zpravu vycetlo
+		// misto kretenskeho vycitani v cyklu furt dokola
+		_http_server->set_blocking(true);
+		_http_server->set_timeout(2000);
 
 	} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 		uint32_t rc = 0;
@@ -154,6 +156,9 @@ void YODAHttpServer::thread_http() {
 				/*
 				 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
 				 */
+				Timer tim;
+				tim.start();
+
 				rc = _http_server->accept(_http_socket);
 				if (!rc) {
 					//SERVER_ERROR("http: ETH ma neco noveho\n");
@@ -162,6 +167,8 @@ void YODAHttpServer::thread_http() {
 					Thread::wait(1);
 
 					rc = _http_socket->recv(_buffer, 1023);
+
+					SERVER_ERROR("http: request rcvd in %d ms\n", tim.read_ms());
 
 					if (rc > 0) {
 						wifidata.assign(_buffer, rc);
@@ -1551,7 +1558,36 @@ void YODAHttpServer::send_response(HttpErrorCodes_TypeDef code, string& data) {
 
 	// posle se odpoved
 	if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
-		_http_socket->send((char*) data.data(), data.size());
+		int rc = 0;
+		unsigned int remaining;
+		unsigned int sent = 0;
+
+		remaining = data.size();
+
+		Timer t;
+		t.start();
+
+		// for some reason library sent only 1072 bytes if buffer was bigger
+		while(remaining>0){
+
+			rc = _http_socket->send((const char*) data.substr(sent).data(), remaining);
+			// sent successfully
+			if(rc>0){
+				sent += rc;
+				remaining -= rc;
+				SERVER_DEBUG("server: rc=%d, total sent %d bytes, remaining %d bytes\n", rc, sent, remaining);
+			} else {
+				SERVER_ERROR("server: response send failed, err=%d\n", rc);
+			}
+
+			if(t.read_ms()>1000){
+				SERVER_ERROR("server: response send timeout\n");
+				break;
+			}
+		}
+
+		SERVER_DEBUG("server: response send in %d ms\n", t.read_ms());
+
 	} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 		_wifi->write(SOCKET_HTTP, data.data(), data.size());
 	}
