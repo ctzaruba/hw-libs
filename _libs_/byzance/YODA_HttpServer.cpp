@@ -1175,7 +1175,11 @@ void YODAHttpServer::thread_http() {
 
 				DevList::unlock();
 
-
+				/*
+				 * Sender temporarily removed from HTTP view
+				 * If it will be necessary again, its better to implement it in separate item in menu
+				 */
+				/*
 				sprintf(_buffer, "<h2>Sender status</h2>");
 				html_out += _buffer;
 
@@ -1240,10 +1244,10 @@ void YODAHttpServer::thread_http() {
 				sprintf(_buffer, "<div>Device manager: state=%s (%d),   sub_state=%d,   sub_state_cntr=%d,   state_backup=%d</div>", alias, (int) ByzanceCore::_sender->_dev_man.state, (int) ByzanceCore::_sender->_dev_man.sub_state, (int) ByzanceCore::_sender->_dev_man.sub_state_cntr, (int) ByzanceCore::_sender->_dev_man.state_backup);
 				html_out += _buffer;
 
-
-
 				sprintf(_buffer, "</div>");
 				html_out += _buffer;
+
+				*/
 
 			} else {
 				html_out += "devlist lock error";
