@@ -94,6 +94,10 @@ class DevList{
 		static DevList_TypeDef 		exist(bool * found, const char *full_id);
 		static DevList_TypeDef 		exist(bool * found, const int16_t short_id);
 
+		//zjisteni/nastaveni IP adresy
+		static DevList_TypeDef 		get_ip_addr(uint8_t * ip, const char *full_id);
+		static DevList_TypeDef 		set_ip_addr(uint8_t * ip, const char *full_id);
+
 		// zjištění full nebo short id
 		static DevList_TypeDef 		get_short_id(int16_t * short_id, const char *full_id);
 		static DevList_TypeDef 		get_short_id_at_index(int16_t * short_id, const uint16_t index);

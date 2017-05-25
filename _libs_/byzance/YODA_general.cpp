@@ -33,6 +33,9 @@
 
 #include "byzance_extern_declaration.h"
 
+#include "LowpanBR.h"
+#include "ProtocolDefinitions.h"
+
 Thread					*Byzance::_thread_byzance;
 
 char					*Byzance::_macaddr;
@@ -294,6 +297,13 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * KOMUNIKCNI PROTOCOL
 	 */
+	    // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
+	LowpanBR::attach_byzance_callback_rx_finished(_callback_rx_finished);
+	LowpanBR::attach_byzance_callback_tx_finished(_callback_tx_finished);
+	//LowpanBR::attach_byzance_callback_overflow(_callback_overflow);
+	LowpanBR::attach_byzance_callback_tx_failed(_callback_tx_failed);
+	//LowpanBR::attach_byzance_callback_new_device_found(_callback_new_device_found);
+	//LowpanBR::attach_watchdog(_wd);
 #ifdef BEZ_SENDERU
     ByzanceCore::_sender = new Sender(Byzance::_extmem, Byzance::_spi);
     // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
@@ -318,6 +328,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	} else {
 		BYZANCE_WARNING("byzance: launch flag missing\n");
 	}
+	//Lowpan BR funkcionalita
+	LowpanBR::init();
 
 
 	// byzance thread se musi pustit az jsou vsechny operace s extmem dokoncene, neznamo proc
@@ -378,8 +390,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceClient::attach_connection_change(&_client_connection_change);
 
 	// inicializace HTTP serveru
-	YODAHttpServer::init(Byzance::_extmem);
-	YODAHttpServer::set_netsource((Netsource_t)_config.netsource);
+	//YODAHttpServer::init(Byzance::_extmem);
+	//YODAHttpServer::set_netsource((Netsource_t)_config.netsource);
 
 	// zapne pripojovaci flag
 	// samotne pripojeni probehne v Byzance threadu
@@ -513,7 +525,7 @@ void Byzance::_thread_byzance_function() {
 						// pointery na ethernet se predaji poddruzenym sluzbam
 						// sluzby se v dalsim kroku nastartuji
 						ByzanceClient::init_eth(Byzance::_eth);
-						YODAHttpServer::init_eth(Byzance::_eth);
+						//YODAHttpServer::init_eth(Byzance::_eth);
 
 					} else {
 						BYZANCE_WARNING("byzance: ethernet connect failed (err=%d)\n", rc);
@@ -581,7 +593,7 @@ void Byzance::_thread_byzance_function() {
 						// pointery na ethernet se predaji poddruzenym sluzbam
 						// sluzby se v dalsim kroku nastartuji
 						ByzanceClient::init_wifi(Byzance::_wifi);
-						YODAHttpServer::init_wifi(Byzance::_wifi);
+						//YODAHttpServer::init_wifi(Byzance::_wifi);
 
 					} else {
 						BYZANCE_WARNING("byzance: wifi connect failed (err=%d)\n", rc);
@@ -611,7 +623,7 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
 					ByzanceClient::connect(&connection);
 
-					YODAHttpServer::run();
+					//YODAHttpServer::run();
 
 					Byzance::_wd->service();		// Feed the dog.
 
@@ -729,6 +741,11 @@ void Byzance::_thread_byzance_function() {
 
 				worker->process(&msg);
 				BYZANCE_TRACE("byzance: po workeru\n");
+			}
+
+			rc = ByzanceClient::get_message(DEVTYPE_DEVICE, &msg);
+			if(rc==0){
+				LowpanBR::send_msg(&msg);
 			}
 
 #ifdef BEZ_SENDERU
@@ -944,7 +961,7 @@ void Byzance::_callback_overflow(uint8_t type){
 	}
 }
 
-void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
+void Byzance::_callback_tx_failed(TxFailedCodes type, message_struct * msg){
 
 	BYZANCE_ERROR((const char*)"byzance: callback: Tx MSG failed: type %d.\n", type);
 

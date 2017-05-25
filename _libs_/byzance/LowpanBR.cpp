@@ -24,18 +24,56 @@ dodag_config_t dodag_config = {
 	    60    	/**< Defines the unit used to express route lifetimes, in seconds. */
 };
 
+const uint8_t pana_key[16]={0xcf, 0xce, 0xcd, 0xcc, 0xcb, 0xca, 0xc9, 0xc8, 0xc7, 0xc6, 0xc5, 0xc4, 0xc3, 0xc2, 0xc1, 0xc0};
+const net_link_layer_psk_security_info_s psk_key_info ={
+		0x01,
+		{0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf}
+};
+
+const uint8_t gp16_address_suffix[6] = {0x00, 0x00, 0x00, 0xff, 0xfe, 0x00};
+
+const channel_list_s chan_list = {
+		CHANNEL_PAGE_2,
+		1<<1
+};
+
+#define APP_DEFINED_HEAP_SIZE 12000
+static uint8_t app_stack_heap[APP_DEFINED_HEAP_SIZE];
+
 uint8_t dodag_id[16];
 int8_t LowpanBR::_lowpanif;
 BR_state LowpanBR::_state=BR_NOT_INITIASED;
 int8_t LowpanBR::_br_tasklet_id=-1;
-Callback<void(const message_struct *)> LowpanBR::_rx_callback;
+//Callback<void(const message_struct *)> LowpanBR::_rx_callback;
+Callback<void(const message_struct *)> 		LowpanBR::_byzance_callback_rx_finished;
+Callback<void(const message_struct *)> 		LowpanBR::_byzance_callback_tx_finished;
+Callback<void(uint8_t)> 					LowpanBR::_byzance_callback_overflow;
+Callback<void(TxFailedCodes, message_struct *)> 	LowpanBR::_byzance_callback_tx_failed;
+rtos::Thread *LowpanBR::_thread;
+uint8_t *LowpanBR::_dyn_mem;
+uint8_t LowpanBR::_send_buffer[SEND_BUF_SIZE];
+int8_t LowpanBR::_data_socket;
 
 void LowpanBR::init(){
+
+	_thread = new rtos::Thread(osPriorityLow, 2000);
+	_thread->start(&LowpanBR::_thread_handler);
+}
+
+void LowpanBR::_thread_handler(){
+	//uint8_t arr[APP_DEFINED_HEAP_SIZE];
+	//_dyn_mem=arr;
+	ns_hal_init(NULL, APP_DEFINED_HEAP_SIZE, NULL, 0);
 	net_init_core();
 	_lowpanif = LowpanBR::_rf_interface_init();
 	printf("registering\n");
 	_state = BR_WAITING_FOR_INIT;
 	eventOS_event_handler_create(LowpanBR::_init,ARM_LIB_TASKLET_INIT_EVENT);
+	while(1){
+		printf("os ev run\n");
+		eventOS_scheduler_run();
+		printf("this should never been called\n");
+	}
 }
 
 void LowpanBR::_init(arm_event_s *event){
@@ -56,13 +94,14 @@ void LowpanBR::_init(arm_event_s *event){
 		_br_tasklet_id = event->receiver;
 		printf("trace: init event\n");
 		LowpanBR::_lowpan_init();
+		eventOS_event_timer_request(9,ARM_LIB_SYSTEM_TIMER_EVENT,_br_tasklet_id,20000);
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:
 		printf("trace: timer event\n");
 		if (event->event_id == 9) {
-				arm_print_routing_table();
-				arm_print_neigh_cache();
-				eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
+			arm_print_routing_table();
+			arm_print_neigh_cache();
+			eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
 		}
 		break;
 	}
@@ -73,6 +112,7 @@ int8_t LowpanBR::_rf_interface_init(void)
     char phy_name[] = "mesh0";
     int8_t rfid = -1;
     int8_t rf_phy_device_register_id = rf_device_register();
+    printf("dev phy reg ret %d\n",rf_phy_device_register_id);
 
     if (rf_phy_device_register_id >= 0) {
         mac_description_storage_size_t storage_sizes;
@@ -91,7 +131,7 @@ int8_t LowpanBR::_rf_interface_init(void)
     return rfid;
 }
 
-void LowpanBR::_lowpan_init(){
+inline void LowpanBR::_lowpan_init(){
 	int8_t ret;
 	ret = arm_nwk_interface_configure_6lowpan_bootstrap_set(_lowpanif,NET_6LOWPAN_BORDER_ROUTER,NET_6LOWPAN_ND_WITH_MLE);
 	printf("info: lowpan1 init ret: %d\n",ret);
@@ -133,7 +173,7 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){
 	case ARM_NWK_BOOTSTRAP_READY:
 		ret = arm_nwk_6lowpan_rpl_dodag_start(_lowpanif);
 		printf("info: dodag start ret: %d\n",ret);
-		socket_open(SOCKET_UDP,UDP_DATA_PORT,LowpanBR::_data_io_cb);
+		_data_socket = socket_open(SOCKET_UDP,UDP_DATA_PORT,LowpanBR::_data_io_cb);
 		socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
 		_state = BR_READY;
 		printf("info: bootstrap ready\n");
@@ -154,8 +194,36 @@ void LowpanBR::_service_io_cb(void *ev){
 		break;
 	case SOCKET_DATA:
 		printf("info: service packet recieved\n");
-		if(_rx_callback){
-			printf("info: calling RX callback\n");
+		uint8_t buf[100];
+		ns_address add;
+		socket_read(sc->socket_id,&add,buf,sizeof(buf));
+		printf("%s\n",buf+1);
+		printf("from ");
+		for(uint8_t i=0;i<16;i++)
+			printf("%02x",add.address[i]);
+		printf("\n");
+		if(buf[0]==0x01){	//keep alive
+			char *fullid =(char*)buf+1;
+
+			if(DevList::lock() != DEVLIST_OK){
+					break;
+			}
+			bool exists=false;
+			DevList::exist(&exists,fullid);
+			if(exists){
+				printf("device exists\n");
+				StateEnum_TypeDef state;
+				DevList::get_state(&state,fullid);
+				if(state != DEV_STATE_ENUMERATED){
+					DevList::set_ip_addr(add.address,fullid);
+					DevList::set_state(fullid,DEV_STATE_ENUMERATED);
+					printf("info: set state enumerated for device %s\n",fullid);
+				}
+			}
+			else{
+				printf("device does not exist\n");
+			}
+			DevList::unlock();
 		}
 		break;
 	default:
@@ -167,22 +235,110 @@ void LowpanBR::_data_io_cb(void *ev){
 	socket_callback_t *sc = (socket_callback_t*)ev;
 	switch(sc->event_type){
 	case SOCKET_TX_DONE:
-		printf("info: trasmit data done\n");
+		printf("info: transmit data done\n");
+		if(_byzance_callback_tx_finished){
+			message_struct msg;
+			_byzance_callback_tx_finished.call(&msg);
+		}
 		break;
 	case SOCKET_DATA:
-		printf("info: data packet recieved\n");
-		if(_rx_callback){
+		printf("info: data packet received\n");
+		if(_byzance_callback_rx_finished){
 			message_struct msg;
+			uint8_t buf[SEND_BUF_SIZE];
+			ns_address addr;
+			socket_read(sc->socket_id,&addr,buf,SEND_BUF_SIZE);
+			_data_to_msg(buf,&msg);
 			printf("info: calling RX callback\n");
-			_rx_callback.call(&msg);
+			_byzance_callback_rx_finished.call(&msg);
 		}
 		break;
 	default:
 		printf("info: other data io event %d\n",sc->event_type);
 	}
 }
+void LowpanBR::_msg_to_data(message_struct *msg, uint8_t *data, uint16_t *len){
+	convert_mqtt_to_protocol(data,len,msg->topic.data(),msg->topic.length(),msg->payload.data(),msg->payload.length());
 
-void LowpanBR::set_rx_callback(void (*function)(const message_struct * msg)){
-	_rx_callback = callback(function);
-};
+}
+
+void LowpanBR::_data_to_msg(uint8_t *data,message_struct *msg){
+	static char  			topic_name[MQTT_MAX_TOPIC_SIZE];
+	static uint16_t			topic_name_len;
+	static char  			payload[MQTT_MAX_PAYLOAD_SIZE];
+	static uint16_t			payload_len;
+	convert_protocol_to_mqtt(topic_name, &topic_name_len, payload, &payload_len, data, NULL);
+
+	msg->topic.assign(topic_name, topic_name_len);
+	msg->payload.assign(payload, payload_len);
+}
+
+void LowpanBR::send_msg(message_struct *msg){
+	printf("here should be message sent\n");
+	if(DevList::lock() != DEVLIST_OK){
+		//callback tx failed
+		printf("error: devlist se nepodarilo zamknout\n");
+		return;
+	}
+	string device_full_id = msg->topic.substr(0, FULL_ID_LENGTH);
+	ns_address rem_addr;
+	StateEnum_TypeDef state;
+	DevList::get_state(&state,device_full_id.data());
+	printf("dev is in state %d\n",state);
+	if(DevList::get_ip_addr(rem_addr.address, device_full_id.c_str()) != DEVLIST_OK){
+		if(_byzance_callback_tx_failed){
+			_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, msg);
+			return;
+		}
+	}
+	rem_addr.identifier = UDP_DATA_PORT;
+	rem_addr.type = ADDRESS_IPV6;
+	uint16_t len=0;
+	_msg_to_data(msg,_send_buffer,&len);
+	printf("to ");
+	for(uint8_t i=0;i<16;i++)
+		printf("%02x",rem_addr.address[i]);
+	printf("\n");
+	socket_sendto(_data_socket,&rem_addr,_send_buffer,len);
+	printf("total len: %d msg: %s payload: %s\n",len,msg->topic.data(),msg->payload.data());
+	DevList::unlock();
+}
+
+void LowpanBR::attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg)){
+	_byzance_callback_rx_finished = callback(function);
+}
+void LowpanBR::attach_byzance_callback_tx_finished(void (*function)(const message_struct * msg)){
+	_byzance_callback_tx_finished = callback(function);
+}
+void LowpanBR::attach_byzance_callback_overflow(void (*function)(uint8_t)){
+	_byzance_callback_overflow = callback(function);
+}
+void LowpanBR::attach_byzance_callback_tx_failed(void (*function)(TxFailedCodes, message_struct *)){
+	_byzance_callback_tx_failed = callback(function);
+}
+
+
+uint32_t LowpanBR::get_stack_size(void) {
+    return _thread->stack_size();
+}
+
+uint32_t LowpanBR::get_free_stack(void) {
+    return _thread->free_stack();
+}
+
+uint32_t LowpanBR::get_used_stack(void) {
+    return _thread->used_stack();
+}
+
+uint32_t LowpanBR::get_max_stack(void) {
+    return _thread->max_stack();
+}
+
+rtos::Thread::State LowpanBR::get_state(void){
+    return _thread->get_state();
+}
+
+osPriority LowpanBR::get_priority(void){
+    return _thread->get_priority();
+}
 

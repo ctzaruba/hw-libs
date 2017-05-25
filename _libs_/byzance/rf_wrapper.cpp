@@ -3,6 +3,7 @@
  */
 
 #include "rf_wrapper.h"
+#include "mbed_interface.h"
 
 // Must be defined for next preprocessor tests to work
 #define ATMEL       0
@@ -46,6 +47,9 @@ NanostackRfPhyAtmel rf_phy(ATMEL_SPI_MOSI, ATMEL_SPI_MISO, ATMEL_SPI_SCLK, ATMEL
 
 extern "C" int8_t rf_device_register()
 {
+	uint8_t my_mac[8];
+	mbed_mac_address((char *)my_mac);
+	rf_phy.set_mac_address(my_mac);
     return rf_phy.rf_register();
 }
 

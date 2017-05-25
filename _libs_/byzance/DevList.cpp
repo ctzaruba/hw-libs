@@ -356,6 +356,53 @@ DevList_TypeDef DevList::get_short_id(int16_t * short_id, const char *full_id){
 	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
 }
 
+DevList_TypeDef DevList::get_ip_addr(uint8_t * ip, const char *full_id){
+	DevList_TypeDef validation;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_short_id: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i = 0; i < _list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strcmp(_list->at(i).full_id, full_id) == 0){
+			memcpy(ip,_list->at(i).ip_addr,16);
+			return DEVLIST_OK;
+		}
+	}
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
+
+DevList_TypeDef DevList::set_ip_addr(uint8_t * ip, const char *full_id){
+	DevList_TypeDef validation;
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_short_id: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
+	if((validation = full_id_check(full_id)) != DEVLIST_OK){
+		return validation;
+	}
+
+	// prohleda, jestli uz prvek v listu existuje
+	for(uint32_t i = 0; i < _list->size(); i++){
+		// porovná i-tý prvek vektoru s full_id v parametru
+		if(strcmp(_list->at(i).full_id, full_id) == 0){
+			memcpy(_list->at(i).ip_addr,ip,16);
+			return DEVLIST_OK;
+		}
+	}
+
+	return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+}
 
 DevList_TypeDef DevList::get_short_id_at_index(int16_t * short_id, const uint16_t index){
 

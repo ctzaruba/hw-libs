@@ -360,7 +360,7 @@ protected:
     static void _callback_rx_long_data(int32_t data_len);
     static void _callback_rx_long_part(void);
     static void _callback_overflow(uint8_t type);
-    static void _callback_tx_failed(uint8_t type, message_struct * msg);
+    static void _callback_tx_failed(TxFailedCodes type, message_struct * msg);
     static void _callback_new_device_found(char * pcFullID);
 
 	static void _callback_worker_state_changed(WorkerState_t state);

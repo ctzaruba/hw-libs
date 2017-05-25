@@ -94,14 +94,15 @@ int main() {
 	ledRed = 1;
 	ledSys = 0;
 	ledGrn = 0;
+	pc = new Serial(SERIAL_TX, SERIAL_RX);
+	pc->baud(115200);
 
-	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
+	ByzanceLogger::init(pc);
 	//ByzanceLogger::set_baud(115200);
 	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
 
-	pc = new Serial(SERIAL_TX, SERIAL_RX);
-	pc->baud(115200);
+
 
 	char rc = 0;
 

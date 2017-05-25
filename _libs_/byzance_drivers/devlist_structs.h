@@ -63,6 +63,7 @@ struct device_item_struct {
    unsigned char		activity_cntr;                  // Pomocna promenna pro pro beh device manageru
    int32_t				time;							// Pomocna promenna pro pro casovani device manageru
    char					alias[32];						// Alias zarizeni
+   uint8_t				ip_addr[16];
 };
 
 #endif /* TARGETS DEFINED */
