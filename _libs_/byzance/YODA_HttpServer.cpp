@@ -58,14 +58,14 @@ void YODAHttpServer::set_netsource(Netsource_t source) {
 }
 
 void YODAHttpServer::run() {
-	YODAHttpServer::_thread_http->start(&YODAHttpServer::thread_http);
+	YODAHttpServer::_thread_http->start(&YODAHttpServer::_thread_http_function);
 }
 
 void YODAHttpServer::stop() {
 	YODAHttpServer::_thread_http->terminate();
 }
 
-void YODAHttpServer::thread_http() {
+void YODAHttpServer::_thread_http_function() {
 
 	SERVER_INFO("http: pustil se HTTP thread\n");
 
@@ -80,6 +80,8 @@ void YODAHttpServer::thread_http() {
 
 		_http_socket->set_blocking(true);
 		_http_socket->set_timeout(2000);
+
+		_http_socket->sigio(&_state_changed_sock);
 
 		if (_http_server->bind((uint16_t) 80)) {
 			SERVER_ERROR("http: bind at port 80 failed\n");
@@ -104,6 +106,8 @@ void YODAHttpServer::thread_http() {
 		// misto kretenskeho vycitani v cyklu furt dokola
 		_http_server->set_blocking(true);
 		_http_server->set_timeout(2000);
+
+		_http_server->sigio(&_state_changed);
 
 	} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 		uint32_t rc = 0;
@@ -290,7 +294,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * VERSION
@@ -407,7 +411,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * THREADS
@@ -946,7 +950,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * FAVICON
@@ -955,7 +959,7 @@ void YODAHttpServer::thread_http() {
 
 			SERVER_INFO("http: requesting favicon\n");
 
-			send_response(HTTP_404_NOT_FOUND, html_out);
+			_send_response(HTTP_404_NOT_FOUND, html_out);
 
 			/************************************************
 			 * INFO
@@ -1053,7 +1057,7 @@ void YODAHttpServer::thread_http() {
 			html_out += "</ul>\n";
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * DEVICES
@@ -1307,7 +1311,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * INPUTS
@@ -1367,7 +1371,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * SETTINGS
@@ -1503,7 +1507,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * SETTINGS - normal broker
@@ -1519,7 +1523,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * SETTINGS - backup broker
@@ -1535,7 +1539,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * SETTINGS - wifi form handling
@@ -1551,7 +1555,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 			/************************************************
 			 * SETTINGS - other handling
@@ -1567,7 +1571,7 @@ void YODAHttpServer::thread_http() {
 
 			html_out += "</body></html>";
 
-			send_response(HTTP_200_OK, html_out);
+			_send_response(HTTP_200_OK, html_out);
 
 		} else {
 
@@ -1580,7 +1584,7 @@ void YODAHttpServer::thread_http() {
 			html_out += "Neco je spatne";
 			html_out += "</body></html>";
 
-			send_response(HTTP_404_NOT_FOUND, html_out);
+			_send_response(HTTP_404_NOT_FOUND, html_out);
 
 		}
 
@@ -1595,7 +1599,7 @@ void YODAHttpServer::thread_http() {
 	}
 }
 
-void YODAHttpServer::send_response(HttpErrorCodes_TypeDef code, string& data) {
+void YODAHttpServer::_send_response(HttpErrorCodes_TypeDef code, string& data) {
 
 	if (code == HTTP_200_OK) {
 		sprintf(_buffer, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", data.length());
@@ -1670,6 +1674,14 @@ Thread::State YODAHttpServer::get_state(void){
 
 osPriority YODAHttpServer::get_priority(void){
 	return _thread_http->get_priority();
+}
+
+void YODAHttpServer::_state_changed(void){
+	SERVER_INFO("server: new server event\n");
+}
+
+void YODAHttpServer::_state_changed_sock(void){
+	SERVER_INFO("server: new socket event\n");
 }
 
 #endif /* TARGETS DEFINED */
