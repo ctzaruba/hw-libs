@@ -752,6 +752,7 @@ void Byzance::_thread_byzance_function() {
 			rc = ByzanceClient::get_message(DEVTYPE_DEVICE, &msg);
 			if(rc == 0){
 				BYZANCE_INFO("byzance: available message homer->device\n");
+				//zprava se zahodi?
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
 				if(ByzanceCore::_sender->send_msg(&msg) != MQTT_BUFFER_OK){
 					BYZANCE_ERROR("byzance: Ztrata MQTT msg -> buffer preplneny.");
