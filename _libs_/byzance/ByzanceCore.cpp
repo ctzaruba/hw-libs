@@ -7,6 +7,7 @@ std::vector<ByzanceDigitalInputRegistration>                                    
 std::vector<ByzanceAnalogInputRegistration>                                                      *ByzanceCore::_analogInputs;
 std::vector<ByzanceMessageInputRegistration>                                                     *ByzanceCore::_messageInputs;
 
+Callback<void(void)>	ByzanceCore::_restart_pending_callback;
 
 #define MAX_HOOK_YODAG2	11153959
 #define MAX_HOOK_DEVICE 1758912
@@ -28,6 +29,8 @@ uint32_t	ByzanceCore::uptime = 0;
 State_t		ByzanceCore::state;
 
 bool		ByzanceCore::restart_pending = 0;
+
+time_t 		ByzanceCore::restart_sec = 0;
 
 void ByzanceCore::hook_attach(void){
 	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
@@ -51,6 +54,32 @@ void ByzanceCore::ticker_call(void){
 	hook_cnt = 0;
 
 	uptime++;
+
+	if(restart_pending){
+
+		restart_sec--;
+
+		if(restart_sec){
+			CORE_WARNING("core: restart will follow in %d sec\n", restart_sec);
+		} else {
+
+			// notify user that restart will follow
+			if(_restart_pending_callback){
+				_restart_pending_callback.call();
+			}
+
+			// in callback user could increment restart time
+			// check again if happened so or restart should follow
+			if(!restart_sec){
+				CORE_WARNING("core: restarting right now\n");
+				// wait to write previous warning
+				Thread::wait(10);
+				HAL_NVIC_SystemReset();
+			} else {
+				CORE_WARNING("core: restart time has been incremented to %d sec\n", restart_sec);
+			}
+		}
+	}
 }
 
 void ByzanceCore::idle_hook(void){
@@ -165,4 +194,24 @@ void ByzanceCore::catastropic_failure(){
 		CORE_LOG("core: catastrophic failure\n");
 		Thread::wait(1000);
 	}
+}
+
+time_t ByzanceCore::restart(time_t sec){
+
+	if(!restart_pending){
+		CORE_WARNING("core: restart will follow in %d sec\n", sec);
+		restart_pending = true;
+	}
+
+	// if requested timeout is bigger than current timeout, its updated to the bigger one
+	if(sec>restart_sec){
+		CORE_WARNING("core: restart timeout was updated from %d to %d sec\n", restart_sec, sec);
+		restart_sec = sec;
+	} else {
+		CORE_WARNING("core: restart timeout is already set to %d sec\n", restart_sec);
+	}
+}
+
+void ByzanceCore::attach_restart_pending(void (*function)(void)) {
+	ByzanceCore::_restart_pending_callback = callback(function);
 }

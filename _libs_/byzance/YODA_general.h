@@ -163,7 +163,15 @@ class Byzance {
      *
      * @return TODO doplnit
      */
-	static void postpone_restart();
+	static void postpone_restart(time_t sec);
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+	static time_t restart_pending();
    
 	/** TODO add brief
 	 *

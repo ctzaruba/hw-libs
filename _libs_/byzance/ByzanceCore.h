@@ -136,6 +136,8 @@ public:
      * When shit happens
      */
     static void catastropic_failure();
+
+    static time_t restart(time_t sec = 0);
   
     /*
      * Byzance registrations
@@ -168,6 +170,30 @@ public:
 
     static bool			restart_pending;
 
+    static time_t		restart_sec;
+
+    // software request for restart
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    static void attach_restart_pending(void (*function)(void));
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    template<typename T>
+    static void attach_restart_pending(T *object, void (T::*member)(void)) {
+    	_restart_pending_callback.attach(object, member);
+    }
+
 protected:
 
     // is called by ticker
@@ -177,6 +203,9 @@ protected:
 	static void idle_hook(void);
 
     static Ticker		_ticker;
+
+    // internal restart pending callback
+    static Callback<void(void)>		_restart_pending_callback;
 
 private:
     ByzanceCore() {};

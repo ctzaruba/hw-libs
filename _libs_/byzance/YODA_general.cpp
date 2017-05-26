@@ -430,8 +430,14 @@ Byzance_Err_TypeDef Byzance::disconnect() {
     return BYZANCE_OK;
 }
 
-void Byzance::postpone_restart() {
-	// todo: implement
+void Byzance::postpone_restart(time_t sec) {
+	BYZANCE_DEBUG("byzance: request to postpone restart for %d sec\n", sec);
+	ByzanceCore::restart(sec);
+}
+
+time_t Byzance::restart_pending() {
+	BYZANCE_DEBUG("byzance: restart_pending returns %d sec\n", ByzanceCore::restart_pending);
+	return ByzanceCore::restart_pending;
 }
 
 void Byzance::led_module(bool state){

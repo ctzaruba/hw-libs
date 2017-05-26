@@ -1071,10 +1071,15 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			_req_done(&result);
 			// NO RETURN
 
+			/*
 			// wait to send response to homer
 			Thread::wait(1000);
 
 			HAL_NVIC_SystemReset();
+			*/
+
+			// restart in 1 second
+			ByzanceCore::restart(1);
 
 			return;
 
