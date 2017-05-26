@@ -273,8 +273,20 @@ void YODAHttpServer::thread_http() {
 			html_out += "<h2>Timestamp</h2>";
 
 			html_out += "<h2>Restart</h2>";
-			html_out += "pending: <div style=\"color:red\">true</div><div style=\"color:green\">false</div>";
-			html_out += "counter: <div style=\"color:red\">10</div>";
+			html_out += "pending:";
+			html_out+="<ul>\n";
+			if(ByzanceCore::restart_pending){
+				html_out += "<li><div style=\"color:green\">true</div></li>";
+			} else {
+				html_out += "<li><div style=\"color:red\">false</div></li>";
+			}
+			html_out+="</ul>\n";
+
+			html_out += "counter:<ul><li>\n";
+			sprintf(_buffer, "%d\n", (int)ByzanceCore::restart_sec);
+			html_out += _buffer;
+			html_out += "</li></ul>";
+
 
 			html_out += "</body></html>";
 
