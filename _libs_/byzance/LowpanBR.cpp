@@ -37,7 +37,7 @@ const channel_list_s chan_list = {
 		1<<1
 };
 
-#define APP_DEFINED_HEAP_SIZE 12000
+#define APP_DEFINED_HEAP_SIZE 13000
 static uint8_t app_stack_heap[APP_DEFINED_HEAP_SIZE];
 
 uint8_t dodag_id[16];
@@ -53,10 +53,14 @@ rtos::Thread *LowpanBR::_thread;
 uint8_t *LowpanBR::_dyn_mem;
 uint8_t LowpanBR::_send_buffer[SEND_BUF_SIZE];
 int8_t LowpanBR::_data_socket;
+bool LowpanBR::_nwk_busy=false;
+uint16_t LowpanBR::_len;
+ns_address LowpanBR::_rem_addr;
+uint8_t LowpanBR::_tries=0;
 
 void LowpanBR::init(){
 
-	_thread = new rtos::Thread(osPriorityLow, 2000);
+	_thread = new rtos::Thread(osPriorityLow, 4000);
 	_thread->start(&LowpanBR::_thread_handler);
 }
 
@@ -88,7 +92,17 @@ void LowpanBR::_init(arm_event_s *event){
 
 	case APPLICATION_EVENT:
 		printf("trace: app event\n");
+		switch(event->event_data){
+		case 0x100:{
+
+		}
+			break;
+		default:
+			printf("info:default app event\n");
+			break;
+		}
 		break;
+
 
 	case ARM_LIB_TASKLET_INIT_EVENT:
 		_br_tasklet_id = event->receiver;
@@ -97,6 +111,25 @@ void LowpanBR::_init(arm_event_s *event){
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:
 		printf("trace: timer event\n");
+		if (event->event_id == 10) {
+			eventOS_event_timer_cancel(10, ARM_LIB_SYSTEM_TIMER_EVENT);
+			printf("UDP datagram ack not recieved in 10 ms, trying again\n");
+			if(_tries<3){
+
+				socket_sendto(_data_socket,&_rem_addr,_send_buffer,_len);
+				_tries++;
+				printf("trying again %d/3",_tries);
+				eventOS_event_timer_request(10, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 10);
+			}
+			else{
+				printf("proste neodeslano, vzdavam\n");
+				_tries=0;
+				_nwk_busy=false;
+				//callback tx failed
+			}
+
+		}
+
 		if (event->event_id == 9) {
 			char *fullid;
 			StateEnum_TypeDef state;
@@ -200,6 +233,9 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){
 		ret = arm_nwk_6lowpan_rpl_dodag_start(_lowpanif);
 		printf("info: dodag start ret: %d\n",ret);
 		_data_socket = socket_open(SOCKET_UDP,UDP_DATA_PORT,LowpanBR::_data_io_cb);
+
+
+		//_tcp_data_socket = socket_open(SOCKET_TCP,TCP_DATA_PORT,LowpanBR::_tcp_data_io_cb);
 		socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
 		_state = BR_READY;
 		printf("info: bootstrap ready\n");
@@ -211,6 +247,7 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){
 	}
 
 }
+
 
 void LowpanBR::_service_io_cb(void *ev){
 	socket_callback_t *sc = (socket_callback_t*)ev;
@@ -263,12 +300,19 @@ void LowpanBR::_service_io_cb(void *ev){
 			}
 
 		}
+		if(buf[0]==0x04){
+			eventOS_event_timer_cancel(10, _br_tasklet_id);
+			_tries=0;
+			_nwk_busy=false;
+		}
 
 		break;
 	default:
 		printf("info: other service io event %d\n",sc->event_type);
 	}
 }
+
+
 
 void LowpanBR::_data_io_cb(void *ev){
 	socket_callback_t *sc = (socket_callback_t*)ev;
@@ -313,7 +357,11 @@ void LowpanBR::_data_to_msg(uint8_t *data,message_struct *msg){
 }
 
 void LowpanBR::send_msg(message_struct *msg){
-	//printf("here should be message sent\n");
+	if(_nwk_busy){
+		printf("warn: network busy\n");
+		return;
+	}
+	printf("here should be message sent\n");
 	if(DevList::lock() != DEVLIST_OK){
 		//callback tx failed
 		printf("error: devlist se nepodarilo zamknout\n");
@@ -322,8 +370,8 @@ void LowpanBR::send_msg(message_struct *msg){
 	string device_full_id = msg->topic.substr(0, FULL_ID_LENGTH);
 
 	//ziskam IP; pokud neni zarizeni v seznamu, zprava se neodesle
-	ns_address rem_addr;
-	if(DevList::get_ip_addr(rem_addr.address, device_full_id.c_str()) != DEVLIST_OK){
+
+	if(DevList::get_ip_addr(_rem_addr.address, device_full_id.c_str()) != DEVLIST_OK){
 		DevList::unlock();
 		printf("error: device is not in list\n");
 		if(_byzance_callback_tx_failed){
@@ -343,16 +391,17 @@ void LowpanBR::send_msg(message_struct *msg){
 		return;
 	}
 	DevList::unlock();
+	_nwk_busy=true;_tries=0;
 	//vse OK, odeslat paket
-	rem_addr.identifier = UDP_DATA_PORT;
-	rem_addr.type = ADDRESS_IPV6;
-	uint16_t len=0;
-	_msg_to_data(msg,_send_buffer,&len);
+	_rem_addr.identifier = UDP_DATA_PORT;
+	_rem_addr.type = ADDRESS_IPV6;
+	_msg_to_data(msg,_send_buffer,&_len);
 	printf("info: sending data msg to ");
 	for(uint8_t i=0;i<16;i++)
-		printf("%02x",rem_addr.address[i]);
+		printf("%02x",_rem_addr.address[i]);
 	printf("\n");
-	socket_sendto(_data_socket,&rem_addr,_send_buffer,len);
+	socket_sendto(_data_socket,&_rem_addr,_send_buffer,_len);
+	eventOS_event_timer_request(10, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 30);
 	//printf("total len: %d msg: %s payload: %s\n",len,msg->topic.data(),msg->payload.data());
 }
 

@@ -30,6 +30,8 @@
 #define SEND_BUF_SIZE (MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_TOPIC_SIZE)
 #define UDP_DATA_PORT 61112
 #define UDP_SERVICE_PORT 61111
+#define TCP_DATA_PORT 61113
+
 /** end of default configuration of Border Router */
 
 
@@ -63,6 +65,7 @@ public:
 protected:
 	static uint8_t *_dyn_mem;
 	static int8_t _data_socket;
+	static bool _nwk_busy;
 	static rtos::Thread *_thread;
 	static Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
 	static Callback<void(const message_struct *)> 		_byzance_callback_tx_finished;
@@ -72,12 +75,15 @@ protected:
 	static void _msg_to_data(message_struct * msg,uint8_t *data, uint16_t *len );
 
 	static void _data_io_cb(void *ev);
+	static void _tcp_data_io_cb(void *ev);
 	static void _service_io_cb(void *ev);
 	static BR_state _state;
 	static int8_t _lowpanif;
 	static int8_t _br_tasklet_id;
 	static uint8_t _send_buffer[SEND_BUF_SIZE];
-
+	static ns_address _rem_addr;
+	static uint16_t _len;
+	static uint8_t _tries;
 	static void _init(arm_event_s *event);
 	static void _parse_nwk_event(arm_event_s *event);
 	static int8_t _rf_interface_init();
