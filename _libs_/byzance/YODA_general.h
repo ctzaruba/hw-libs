@@ -212,24 +212,6 @@ class Byzance {
 
     //static void device_incomming_message(char* fullID, uint8_t* msg);
 
-    /*
-     * Objects pointers
-     * TODO: zatim jsou public, aby se do nich dalo hrabat odkudkoliv
-     * TODO: vyrobit třídu Context, která bude instance spravovat a vracet vždy pointer na inicializovanou věc, co potřebuju
-     */
-
-    static Thread				*_thread_byzance;
-    static char					*_macaddr;
-    static ExtMem				*_extmem;
-    static IntMem				*_intmem;
-    static EthernetInterface	*_eth;
-    static ESP8266				*_wifi;
-
-    static Watchdog				*_wd;
-    static ByzanceSpi			*_spi;
-
-	static struct_config_yoda	_config;
-
     /** get_stack_size
      *
      * TODO add long description
@@ -369,6 +351,17 @@ class Byzance {
 
 protected:
 
+    static Thread				*_thread_byzance;
+    static char					*_macaddr;
+    static ExtMem				*_extmem;
+    static IntMem				*_intmem;
+    static EthernetInterface	*_eth;
+    static ESP8266				*_wifi;
+
+    static Watchdog				*_wd;
+    static ByzanceSpi			*_spi;
+
+	static struct_config_yoda	_config;
 
     /*
      *	RTOS thread
