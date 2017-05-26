@@ -1254,12 +1254,17 @@ void Byzance::attach_restart_follows(void (*function)(void)) {
 // internal function for this class which calls user callback for higher layer
 void Byzance::_restart_follows(void) {
 
-	// here can be some internal Byzance shitload
+	// if there is some Byzance procedure in progress, postpone restart
+	if(ByzanceCore::state!=STATE_RUNNING){
+		BYZANCE_INFO("byzance: _restart_follows: some byzance procedure in progress, postpone restart\n");
+		ByzanceCore::restart(1);
 
-
-	BYZANCE_INFO("byzance: _restart_follows: calling user callback\n");
-	if(_restart_follows_callback){
-		_restart_follows_callback.call();
+	// byzance is ready to restart, notify user
+	} else {
+		BYZANCE_INFO("byzance: _restart_follows: calling user callback\n");
+		if(_restart_follows_callback){
+			_restart_follows_callback.call();
+		}
 	}
 }
 
