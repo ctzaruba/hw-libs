@@ -163,7 +163,7 @@ class Byzance {
      *
      * @return TODO doplnit
      */
-	static void postpone_restart(time_t sec);
+	static void restart_postpone(time_t sec);
 
     /** TODO add brief
      *
@@ -352,7 +352,7 @@ class Byzance {
      * @param bool
      *
      */
-    static void attach_restart_pending(void (*function)(void));
+    static void attach_restart_follows(void (*function)(void));
 
     /** TODO add brief
      *
@@ -363,7 +363,7 @@ class Byzance {
      */
     template<typename T>
     static void attach_restart_pending(T *object, void (T::*member)(void)) {
-    	_restart_pending_callback.attach(object, member);
+    	_restart_follows_callback.attach(object, member);
     }
 
 
@@ -389,6 +389,12 @@ protected:
      * processes handle function
      */
     static void _byzance_processes();
+
+    /*
+
+     */
+    static void _restart_follows();
+
 
     /*
      * Callbacky z protokolu
@@ -424,7 +430,7 @@ protected:
     static Callback<void(State_t)>	_byzance_state_changed_callback;
 
     // internal restart pending callback
-    static Callback<void(void)>		_restart_pending_callback;
+    static Callback<void(void)>		_restart_follows_callback;
 
 
 private:

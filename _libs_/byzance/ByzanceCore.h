@@ -180,7 +180,7 @@ public:
      * @param bool
      *
      */
-    static void attach_restart_pending(void (*function)(void));
+    static void attach_restart_follows(void (*function)(void));
 
     /** TODO add brief
      *
@@ -190,8 +190,8 @@ public:
      *
      */
     template<typename T>
-    static void attach_restart_pending(T *object, void (T::*member)(void)) {
-    	_restart_pending_callback.attach(object, member);
+    static void attach_restart_follows(T *object, void (T::*member)(void)) {
+    	_restart_follows_callback.attach(object, member);
     }
 
 protected:
@@ -205,7 +205,7 @@ protected:
     static Ticker		_ticker;
 
     // internal restart pending callback
-    static Callback<void(void)>		_restart_pending_callback;
+    static Callback<void(void)>		_restart_follows_callback;
 
 private:
     ByzanceCore() {};

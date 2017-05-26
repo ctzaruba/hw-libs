@@ -69,7 +69,7 @@ Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 // zmena stavu byzance knihovny
 Callback<void(State_t)> Byzance::_byzance_state_changed_callback;
 
-Callback<void(void)>	Byzance::_restart_pending_callback;
+Callback<void(void)>	Byzance::_restart_follows_callback;
 
 Byzance_Err_TypeDef Byzance::init(){
 
@@ -86,6 +86,8 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	ByzanceCore::hook_attach();
 	ByzanceCore::ticker_init();
+
+	ByzanceCore::attach_restart_follows(&_restart_follows);
 
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
@@ -430,7 +432,7 @@ Byzance_Err_TypeDef Byzance::disconnect() {
     return BYZANCE_OK;
 }
 
-void Byzance::postpone_restart(time_t sec) {
+void Byzance::restart_postpone(time_t sec) {
 	BYZANCE_DEBUG("byzance: request to postpone restart for %d sec\n", sec);
 	ByzanceCore::restart(sec);
 }
@@ -1245,8 +1247,20 @@ void Byzance::attach_byzance_state_changed(void (*function)(State_t)) {
 	Byzance::_byzance_state_changed_callback = callback(function);
 }
 
-void Byzance::attach_restart_pending(void (*function)(void)) {
-	Byzance::_restart_pending_callback = callback(function);
+void Byzance::attach_restart_follows(void (*function)(void)) {
+	_restart_follows_callback = callback(function);
+}
+
+// internal function for this class which calls user callback for higher layer
+void Byzance::_restart_follows(void) {
+
+	// here can be some internal Byzance shitload
+
+
+	BYZANCE_INFO("byzance: _restart_follows: calling user callback\n");
+	if(_restart_follows_callback){
+		_restart_follows_callback.call();
+	}
 }
 
 #endif /* TARGET_BYZANCE_YODAG2 */

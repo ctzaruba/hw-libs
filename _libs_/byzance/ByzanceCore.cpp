@@ -7,7 +7,7 @@ std::vector<ByzanceDigitalInputRegistration>                                    
 std::vector<ByzanceAnalogInputRegistration>                                                      *ByzanceCore::_analogInputs;
 std::vector<ByzanceMessageInputRegistration>                                                     *ByzanceCore::_messageInputs;
 
-Callback<void(void)>	ByzanceCore::_restart_pending_callback;
+Callback<void(void)>	ByzanceCore::_restart_follows_callback;
 
 #define MAX_HOOK_YODAG2	11153959
 #define MAX_HOOK_DEVICE 1758912
@@ -64,8 +64,8 @@ void ByzanceCore::ticker_call(void){
 		} else {
 
 			// notify user that restart will follow
-			if(_restart_pending_callback){
-				_restart_pending_callback.call();
+			if(_restart_follows_callback){
+				_restart_follows_callback.call();
 			}
 
 			// in callback user could increment restart time
@@ -210,8 +210,10 @@ time_t ByzanceCore::restart(time_t sec){
 	} else {
 		CORE_WARNING("core: restart timeout is already set to %d sec\n", restart_sec);
 	}
+
+	return restart_sec;
 }
 
-void ByzanceCore::attach_restart_pending(void (*function)(void)) {
-	ByzanceCore::_restart_pending_callback = callback(function);
+void ByzanceCore::attach_restart_follows(void (*function)(void)) {
+	ByzanceCore::_restart_follows_callback = callback(function);
 }
