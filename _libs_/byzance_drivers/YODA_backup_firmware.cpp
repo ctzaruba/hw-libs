@@ -1,4 +1,5 @@
-//#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || \
+	defined(TARGET_BYZANCE_YODAG3E)
 
 #include "YODA_backup_firmware.h"
                                                                
@@ -149,4 +150,4 @@ int backup_firmware_finish(ExtMem *extmem){
 	return 0;
 }
 
-//#endif
+#endif /* TARGETS DEFINED */
