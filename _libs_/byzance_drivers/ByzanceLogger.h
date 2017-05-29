@@ -3,7 +3,12 @@
 
 #include "mbed.h"
 #include <string>
+#if defined(TARGET_BYZANCE_YODAG2) 				|| \
+	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
+	defined(TARGET_BYZANCE_YODAG3E) 			|| \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 #include "USBSerial.h"
+#endif
 
 typedef enum {
 	LOGGER_LEVEL_LOG		= (int8_t)-1,
@@ -27,7 +32,13 @@ class ByzanceLogger {
 public:
 
 	static void init(Serial *serial);
+
+#if defined(TARGET_BYZANCE_YODAG2) 				|| \
+	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
+	defined(TARGET_BYZANCE_YODAG3E) 			|| \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 	static void init(USBSerial *serial);
+#endif
 
 	static void set_baud(int baud);
 
@@ -47,7 +58,13 @@ public:
 protected:
 
 	static Serial		*_serial;
+
+#if defined(TARGET_BYZANCE_YODAG2) 				|| \
+	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
+	defined(TARGET_BYZANCE_YODAG3E) 			|| \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 	static USBSerial	*_usb;
+#endif
 
 	static bool			_initialised;
 

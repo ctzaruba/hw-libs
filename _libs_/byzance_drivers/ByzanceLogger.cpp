@@ -1,7 +1,13 @@
 #include "ByzanceLogger.h"
 
 Serial		*ByzanceLogger::_serial;
+
+#if defined(TARGET_BYZANCE_YODAG2) 				|| \
+	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
+	defined(TARGET_BYZANCE_YODAG3E) 			|| \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 USBSerial	*ByzanceLogger::_usb;
+#endif
 
 bool		ByzanceLogger::_initialised;
 
@@ -20,12 +26,16 @@ void ByzanceLogger::init(Serial *serial){
 	_initialised = true;
 }
 
-
+#if defined(TARGET_BYZANCE_YODAG2) 				|| \
+	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
+	defined(TARGET_BYZANCE_YODAG3E) 			|| \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 void ByzanceLogger::init(USBSerial *serial){
 	ByzanceLogger::_usb = serial;
 	_log_source = LOGGER_SOURCE_USB;
 	_initialised = true;
 }
+#endif
 
 void ByzanceLogger::set_level(LoggerLevel_t level){
 	_log_level = level;
@@ -203,9 +213,14 @@ void ByzanceLogger::write_to_itf(const char* data){
 		case LOGGER_SOURCE_SERIAL:
 			ByzanceLogger::_serial->printf(data);
 			break;
+#if defined(TARGET_BYZANCE_YODAG2) 				|| \
+	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
+	defined(TARGET_BYZANCE_YODAG3E) 			|| \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 		case LOGGER_SOURCE_USB:
 			ByzanceLogger::_usb->printf(data);
 			break;
+#endif
 	}
 }
 
