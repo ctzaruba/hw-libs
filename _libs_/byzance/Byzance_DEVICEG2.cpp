@@ -38,6 +38,7 @@ void Byzance::init() {
 	Byzance::_wd->configure(10.0);
 
 	LedModule::init();
+	LedModule::start(50);
 	LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 
 	Byzance::_bin_transfered = false;
@@ -112,6 +113,14 @@ Byzance_Err_TypeDef Byzance::disconnect(){
 	return BYZANCE_OK;
 }
 
+void Byzance::led_module(bool state){
+	if(state){
+		LedModule::start(50);
+	} else {
+		LedModule::stop();
+	}
+}
+
 void Byzance::_thread_byzance_function() {
 	static uint32_t			buffer_filled;
 	static message_struct	msg;
@@ -166,7 +175,7 @@ void Byzance::_thread_byzance_function() {
 		}
 
 		Byzance::_wd->service();	// Feed the dog.
-		LedModule::run();			// Obsluha LED modulu.
+
 		Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
 	}
 
