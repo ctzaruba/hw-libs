@@ -233,9 +233,6 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){
 		ret = arm_nwk_6lowpan_rpl_dodag_start(_lowpanif);
 		printf("info: dodag start ret: %d\n",ret);
 		_data_socket = socket_open(SOCKET_UDP,UDP_DATA_PORT,LowpanBR::_data_io_cb);
-
-
-		//_tcp_data_socket = socket_open(SOCKET_TCP,TCP_DATA_PORT,LowpanBR::_tcp_data_io_cb);
 		socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
 		_state = BR_READY;
 		printf("info: bootstrap ready\n");
@@ -400,10 +397,18 @@ void LowpanBR::send_msg(message_struct *msg){
 	for(uint8_t i=0;i<16;i++)
 		printf("%02x",_rem_addr.address[i]);
 	printf("\n");
-	socket_sendto(_data_socket,&_rem_addr,_send_buffer,_len);
-	eventOS_event_timer_request(10, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 30);
+	int8_t ret = socket_sendto(_data_socket,&_rem_addr,_send_buffer,_len);
+	if(ret<0){
+		//nastala nejaka chyba pri odesilani
+		//-4 obvykle znamena, ze adresa jeste není overena
+		_nwk_busy=false;
+		printf("sending returned %d\n",ret);
+	}
+
+
 	//printf("total len: %d msg: %s payload: %s\n",len,msg->topic.data(),msg->payload.data());
 }
+
 
 void LowpanBR::attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg)){
 	_byzance_callback_rx_finished = callback(function);
