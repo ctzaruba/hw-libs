@@ -6,11 +6,11 @@
 IntMem *DeviceG2Settings::_intmem;
 Sender *DeviceG2Settings::_sender;
 
-picojson::object*	DeviceG2Commands::_json_outcomming;
+picojson::object*	DeviceG2Settings::_json_outcomming;
 
-struct_config_device*	DeviceG2Commands::_config;
+struct_config_device*	DeviceG2Settings::_config;
 
-Callback<void(worker_result*)>	DeviceG2Commands::_req_done;
+Callback<void(worker_result*)>	DeviceG2Settings::_req_done;
 
 void DeviceG2Settings::init(picojson::object* json_outcomming, struct_config_device* config, IntMem* intmem, Sender *sender){
 	_json_outcomming = json_outcomming;

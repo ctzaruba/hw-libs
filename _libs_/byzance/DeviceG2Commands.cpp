@@ -14,9 +14,9 @@ Callback<void(worker_result*)>	DeviceG2Commands::_req_done;
 
 void DeviceG2Commands::init(picojson::object* json_outcomming, struct_config_device* config, IntMem* intmem, Sender *sender){
 	
-  _json_outcomming = json_outcomming;
+	_json_outcomming = json_outcomming;
 	_config = config;  
-  _intmem = intmem;
+	_intmem = intmem;
 	_sender = sender;
 }
 
