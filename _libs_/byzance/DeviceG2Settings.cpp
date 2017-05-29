@@ -6,12 +6,20 @@
 IntMem *DeviceG2Settings::_intmem;
 Sender *DeviceG2Settings::_sender;
 
-void DeviceG2Settings::init(IntMem* intmem, Sender *sender){
-	DeviceG2Settings::_intmem = intmem;
-	DeviceG2Settings::_sender = sender;
+picojson::object*	DeviceG2Commands::_json_outcomming;
+
+struct_config_device*	DeviceG2Commands::_config;
+
+Callback<void(worker_result*)>	DeviceG2Commands::_req_done;
+
+void DeviceG2Settings::init(picojson::object* json_outcomming, struct_config_device* config, IntMem* intmem, Sender *sender){
+	_json_outcomming = json_outcomming;
+	_config = config;
+	_intmem = intmem;
+	_sender = sender;
 }
 
-uint32_t DeviceG2Settings::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t DeviceG2Settings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	TOPIC_SETTINGS_TRACE("settings: callback\n");
 
@@ -30,7 +38,7 @@ uint32_t DeviceG2Settings::process(picojson::value& json_data_incomming, picojso
 		TOPIC_SETTINGS_DEBUG("settings: new time is %u\n",(unsigned int)timestamp);
 
 		// label "value" is copied to response
-		json_object_outcomming["value"] = picojson::value(json_data_incomming.get("value").get<double>());
+		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
 		return ERROR_CODE_OK;
 

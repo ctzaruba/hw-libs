@@ -8,13 +8,21 @@
 IntMem *DeviceG2Info::_intmem;
 Sender *DeviceG2Info::_sender;
 
+picojson::object*	DeviceG2Info::_json_outcomming;
 
-void DeviceG2Info::init(IntMem* intmem, Sender *sender){
-	DeviceG2Info::_intmem = intmem;
-	DeviceG2Info::_sender = sender;
+struct_config_device*	DeviceG2Info::_config;
+
+Callback<void(worker_result*)>	DeviceG2Info::_req_done;
+
+void DeviceG2Info::init(picojson::object* json_outcomming, struct_config_device *config, IntMem* intmem, Sender *sender){
+
+	_json_outcomming	= json_outcomming;
+	_config 			= config;
+	_intmem				= intmem;
+	_sender				= sender;
 }
 
-uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	UNUSED(json_data_incomming);
 
@@ -30,11 +38,11 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		TOPIC_INFO_TRACE("info: homer is requesting target\n");
 
 		#if defined(TARGET_BYZANCE_WRLSKITG2)
-			json_object_outcomming["target"] = picojson::value("BYZANCE_WRLSKITG2");
+			(*_json_outcomming)["target"] = picojson::value("BYZANCE_WRLSKITG2");
 			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_WRLSKITG2");
 
 		#elif defined(TARGET_BYZANCE_BUSKITG2)
-			json_object_outcomming["target"] = picojson::value("BYZANCE_BUSKITG2");
+			(*_json_outcomming)["target"] = picojson::value("BYZANCE_BUSKITG2");
 			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_BUSKITG2");
 
 		#else
@@ -52,7 +60,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 		TOPIC_INFO_TRACE("info: homer is requesting cpuload\n");
 
-		json_object_outcomming["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
+		(*_json_outcomming)["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
 		TOPIC_INFO_INFO("info: cpuload = %u\n", ByzanceCore::cpu_load);
 
 		return ERROR_CODE_OK;
@@ -73,7 +81,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		// copy from JSON label to string
 		component.assign(json_data_incomming.get("component").get<string>());
 		// copy component to response JSON
-		json_object_outcomming["component"] = picojson::value(component.c_str());
+		(*_json_outcomming)["component"] = picojson::value(component.c_str());
 
 		// load corresponding component info from extmem
 		if(strcmp(component.c_str(), "firmware")==0){
@@ -111,36 +119,36 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		strcpy(tmp_bin.name, "UNKNOWN");
 
 		sprintf(buffer, "%c%u.%u.%u", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-		json_object_outcomming["version"] = picojson::value(buffer);
+		(*_json_outcomming)["version"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: version: version = %s\n", buffer);
 
-		json_object_outcomming["size"] = picojson::value((double)tmp_bin.size);
+		(*_json_outcomming)["size"] = picojson::value((double)tmp_bin.size);
 		TOPIC_INFO_INFO("info: version: size = %d\n", tmp_bin.size);
 
-		json_object_outcomming["crc"] = picojson::value((double)tmp_bin.crc);
+		(*_json_outcomming)["crc"] = picojson::value((double)tmp_bin.crc);
 		TOPIC_INFO_INFO("info: version: crc = 0x%08X\n", tmp_bin.crc);
 
-		json_object_outcomming["timestamp"] = picojson::value((double)tmp_bin.timestamp);
+		(*_json_outcomming)["timestamp"] = picojson::value((double)tmp_bin.timestamp);
 		TOPIC_INFO_INFO("info: version: timestamp = %d\n", tmp_bin.timestamp);
 
-		json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
+		(*_json_outcomming)["build_id"] = picojson::value(tmp_bin.build_id);
 		TOPIC_INFO_INFO("info: version: build_id = %s\n", tmp_bin.build_id);
 
-		json_object_outcomming["name"] = picojson::value(tmp_bin.name);
+		(*_json_outcomming)["name"] = picojson::value(tmp_bin.name);
 		TOPIC_INFO_INFO("info: version: name = %s\n", tmp_bin.name);
 
 		/*
 		 * původní
 		 *
 		sprintf(buffer, "%s: %u.%u.%u", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
-		json_object_outcomming["version_core"] = picojson::value(buffer);
+		(*_json_outcomming)["version_core"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: firmware: version_core = %s\n", buffer);
 
 		sprintf(buffer,"%d.%d.%d", (unsigned int)MBED_MAJOR_VERSION, (unsigned int)MBED_MINOR_VERSION, (unsigned int)MBED_PATCH_VERSION);
-		json_object_outcomming["version_mbed"] = picojson::value(buffer);
+		(*_json_outcomming)["version_mbed"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: firmware: version_mbed = %s\n", buffer);
 
-		json_object_outcomming["build_id"] = picojson::value(get_byzance_build_id());
+		(*_json_outcomming)["build_id"] = picojson::value(get_byzance_build_id());
 		TOPIC_INFO_INFO("info: firmware: build_id = %s\n", get_byzance_build_id());
 
 		struct tm tmp_time;
@@ -152,7 +160,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		tmp_time.tm_sec		= __BUILD_SECOND__;
 
 		time_t unix_timestamp = mktime(&tmp_time);
-		json_object_outcomming["build_datetime"] = picojson::value((double)unix_timestamp);
+		(*_json_outcomming)["build_datetime"] = picojson::value((double)unix_timestamp);
 		TOPIC_INFO_INFO("info: firmware: build_datetime = %u\n", unix_timestamp);
 		*/
 
@@ -172,7 +180,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		char bootloader_version[4];
 		IntMem::read_data(INTPART_CONFIG, INTMEM_OFFSET_BOOTLOADER_VERSION, bootloader_version, INTMEM_SIZEOF_BOOTLOADER_VERSION);
 		sprintf(buffer, "%u.%u.%u", (unsigned int)bootloader_version[1], (unsigned int)bootloader_version[2], (unsigned int)bootloader_version[3]);
-		json_object_outcomming["version"] = picojson::value(buffer);
+		(*_json_outcomming)["version"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: bootloader: version = %s\n", buffer);
 
 		return ERROR_CODE_OK;
@@ -197,11 +205,11 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		TOPIC_INFO_TRACE("info: memsize\n");
 
 		// maximální velikost bootloaderu v bytech
-		json_object_outcomming["bootloader"] = picojson::value((double)MEMSIZE_BOOTLOADER);
+		(*_json_outcomming)["bootloader"] = picojson::value((double)MEMSIZE_BOOTLOADER);
 		TOPIC_INFO_INFO("info: memsize: bootloader = %d\n", MEMSIZE_BOOTLOADER);
 
 		// maximální velikost firmware v bytech
-		json_object_outcomming["firmware"] = picojson::value((double)MEMSIZE_FIRMWARE);
+		(*_json_outcomming)["firmware"] = picojson::value((double)MEMSIZE_FIRMWARE);
 		TOPIC_INFO_INFO("info: memsize: firmware = %d\n", MEMSIZE_FIRMWARE);
 
 		return ERROR_CODE_OK;
@@ -218,7 +226,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		time_t timestamp = 0;
 		time(&timestamp);
 
-		json_object_outcomming["datetime"] = picojson::value((double)timestamp);
+		(*_json_outcomming)["datetime"] = picojson::value((double)timestamp);
 		TOPIC_INFO_INFO("info: timestamp = %u\n", (unsigned int)timestamp);
 
 		return ERROR_CODE_OK;
@@ -232,7 +240,7 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 
 		TOPIC_INFO_TRACE("info: homer is requesting uptime\n");
 
-		json_object_outcomming["uptime"] = picojson::value((double)ByzanceCore::uptime);
+		(*_json_outcomming)["uptime"] = picojson::value((double)ByzanceCore::uptime);
 		TOPIC_INFO_INFO("info: uptime = %u\n", (unsigned int)ByzanceCore::uptime);
 
 		return ERROR_CODE_OK;
@@ -247,20 +255,20 @@ uint32_t DeviceG2Info::process(picojson::value& json_data_incomming, picojson::o
 		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
 		switch(ByzanceCore::state){
-		case STATE_ERASE:
-			json_object_outcomming["state"] = picojson::value("erase");
-			TOPIC_INFO_INFO("info: state = %s\n", "erase");
-			break;
 		case STATE_RUNNING:
-			json_object_outcomming["state"] = picojson::value("running");
+			(*_json_outcomming)["state"] = picojson::value("running");
 			TOPIC_INFO_INFO("info: state = %s\n", "running");
 			break;
-		case STATE_UPLOAD:
-			json_object_outcomming["state"] = picojson::value("upload");
+		case STATE_BUFFER_ERASE:
+			(*_json_outcomming)["state"] = picojson::value("erase");
+			TOPIC_INFO_INFO("info: state = %s\n", "erase");
+			break;
+		case STATE_BUFFER_UPLOAD:
+			(*_json_outcomming)["state"] = picojson::value("upload");
 			TOPIC_INFO_INFO("info: state = %s\n", "upload");
 			break;
 		default:
-			json_object_outcomming["state"] = picojson::value("unknown");
+			(*_json_outcomming)["state"] = picojson::value("unknown");
 			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
 		}
 

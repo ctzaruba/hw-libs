@@ -17,6 +17,7 @@ ESP8266					*ByzanceWorker::_wifi;
 struct_config_yoda*		ByzanceWorker::_config;
 #elif	defined (TARGET_BYZANCE_BUSKITG2) || \
 		defined (TARGET_BYZANCE_WRLSKITG2)
+struct_config_device*	ByzanceWorker::_config;
 Sender 					*ByzanceWorker::_sender;
 #endif
 
@@ -65,9 +66,9 @@ ByzanceWorker * ByzanceWorker::init(IntMem* intmem, Sender *sender){
 		ByzanceWorker::_intmem = intmem;
 		ByzanceWorker::_sender = sender;
 
-		DeviceG2Commands::init(intmem, sender);
-		DeviceG2Settings::init(intmem, sender);
-		DeviceG2Info::init(intmem, sender);
+		DeviceG2Commands::init(&_outcomming_json, _config, intmem, sender);
+		DeviceG2Settings::init(&_outcomming_json, _config, intmem, sender);
+		DeviceG2Info::init(&_outcomming_json, _config, intmem, sender);
 	}
 	return single;
 }
@@ -223,7 +224,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		YODACommands::process(json_data_incomming, subtopic);
 		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
 				defined(TARGET_BYZANCE_WRLSKITG2)
-		rc = DeviceG2Commands::process(json_data_incomming, json_object_outcomming, subtopic);
+		DeviceG2Commands::process(json_data_incomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif
@@ -244,7 +245,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		YODASettings::process(json_data_incomming, subtopic);
 		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
 				defined(TARGET_BYZANCE_WRLSKITG2)
-		rc = DeviceG2Settings::process(json_data_incomming, json_object_outcomming, subtopic);
+		DeviceG2Settings::process(json_data_incomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif
@@ -265,7 +266,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		YODAInfo::process(json_data_incomming, subtopic);
 		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
 				defined(TARGET_BYZANCE_WRLSKITG2)
-		rc = DeviceG2Info::process(json_data_incomming, json_object_outcomming, subtopic);
+		DeviceG2Info::process(json_data_incomming, subtopic);
 		#else
 		#error "Unknown target in ByzanceWorker.cpp"
 		#endif

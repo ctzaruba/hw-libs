@@ -6,12 +6,21 @@
 IntMem *DeviceG2Commands::_intmem;
 Sender *DeviceG2Commands::_sender;
 
-void DeviceG2Commands::init(IntMem* intmem, Sender *sender){
-	DeviceG2Commands::_intmem = intmem;
-	DeviceG2Commands::_sender = sender;
+picojson::object*	DeviceG2Commands::_json_outcomming;
+
+struct_config_device*	DeviceG2Commands::_config;
+
+Callback<void(worker_result*)>	DeviceG2Commands::_req_done;
+
+void DeviceG2Commands::init(picojson::object* json_outcomming, struct_config_device* config, IntMem* intmem, Sender *sender){
+	
+  _json_outcomming = json_outcomming;
+	_config = config;  
+  _intmem = intmem;
+	_sender = sender;
 }
 
-uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming){
+uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 	BYZANCE_UNUSED_ARG(json_data_incomming);
 
 	TOPIC_COMMANDS_TRACE("commands: callback\n");
@@ -45,10 +54,10 @@ uint32_t DeviceG2Commands::process(picojson::value& json_data_incomming, picojso
 
 
 			// Dopnim status
-			json_object_outcomming["status"] = picojson::value("ok");
+			(*_json_outcomming)["status"] = picojson::value("ok");
 
 			// serializace odpovědi
-			string str = picojson::value(json_object_outcomming).serialize();
+			string str = picojson::value(*_json_outcomming).serialize();
 			TOPIC_COMMANDS_INFO("commands: restart response len = %d\n", str.length());
 
 			/*****************************************************

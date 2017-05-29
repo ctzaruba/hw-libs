@@ -7,6 +7,7 @@
 #include "MqttBuffer.h"
 #include "ByzanceJson.h"
 #include "ByzanceCore.h"
+#include "struct_worker_result.h"
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined (TARGET_BYZANCE_YODAG3E)
@@ -133,10 +134,6 @@ class ByzanceWorker{
 
 		static void		_request_done(worker_result* result);
 
-		//static Callback<void(bool)> _need_attention;
-
-		//static void _callback_need_attention(bool attention);
-
 		static Callback<void(WorkerState_t)> _worker_state_changed;
 
 		static void _callback_info_state_changed(InfoState_t state);
@@ -163,6 +160,8 @@ class ByzanceWorker{
 		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
 				defined(TARGET_BYZANCE_WRLSKITG2)
 			static Sender 			*_sender;
+
+			static struct_config_device*	_config;
 		#else
 			#error "Unknown target in ByzanceWorker.cpp"
 		#endif

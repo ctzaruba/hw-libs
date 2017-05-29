@@ -66,13 +66,19 @@ class DeviceG2Settings {
 
 public:
 
-	static void		init(IntMem* intmem, Sender *sender);
-	static uint32_t	process(picojson::value& json_data_incomming, picojson::object& json_object_outcomming, string& subtopic_incomming);
+	static void		init(picojson::object* json_outcomming, struct_config_device* config, IntMem* intmem, Sender *sender);
+	static uint32_t	process(picojson::value& json_data_incomming, string& subtopic_incomming);
    
 protected:
 
 	static IntMem *_intmem;
 	static Sender *_sender;
+
+	static picojson::object*	_json_outcomming;
+
+	static struct_config_device*	_config;
+
+	static Callback<void(worker_result*)>	_req_done;
 
 private:
     
