@@ -1171,6 +1171,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 	/*
 	 * WIFIBRIDGE
 	 */
+#if defined(TARGET_BYZANCE_YODAG2)
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WIFIBRIDGE), BOOTLOADER_COMMAND_WIFIBRIDGE) == 0){
 
 		BOOTLOADER_COMMANDS_INFO("%s=", BOOTLOADER_COMMAND_WIFIBRIDGE);
@@ -1220,10 +1221,12 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 		} else {
 			BOOTLOADER_COMMANDS_INFO("error\n");
 		}
+#endif
 
 	/*
 	 * WIFIPROGRAM
 	 */
+#if defined(TARGET_BYZANCE_YODAG2)
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WIFIPROGRAM), BOOTLOADER_COMMAND_WIFIPROGRAM) == 0){
 
 		BOOTLOADER_COMMANDS_INFO("%s=", BOOTLOADER_COMMAND_WIFIPROGRAM);
@@ -1280,10 +1283,12 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 		} else {
 			BOOTLOADER_COMMANDS_INFO("error\n");
 		}
+#endif
 
 	/*
 	 * WIFIAP
 	 */
+#if defined(TARGET_BYZANCE_YODAG2)
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WIFIAP), BOOTLOADER_COMMAND_WIFIAP) == 0){
 
 		BOOTLOADER_COMMANDS_INFO("%s", BOOTLOADER_COMMAND_WIFIAP);
@@ -1303,6 +1308,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 		pinGP0 = 0;
 		wait_ms(1100);
 		pinGP0 = 1;
+#endif
 
 
 	/*
