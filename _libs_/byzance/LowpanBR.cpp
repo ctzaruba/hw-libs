@@ -110,24 +110,24 @@ void LowpanBR::_init(arm_event_s *event){
 		LowpanBR::_lowpan_init();
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:
-		printf("trace: timer event\n");
-		if (event->event_id == 10) {
-			eventOS_event_timer_cancel(10, ARM_LIB_SYSTEM_TIMER_EVENT);
+		printf("trace: timer event id %d\n",event->event_id);
+		if (event->event_id >= 10 && event->event_id < 15) {
+			extended_msg *m;
+			LowpanBuffer::get_by_timer(event->event_id,&m);
+			eventOS_event_timer_cancel(event->event_id, ARM_LIB_SYSTEM_TIMER_EVENT);
 			printf("UDP datagram ack not recieved in 10 ms, trying again\n");
-			if(_tries<3){
+			if(m->tries<3){
 
-				socket_sendto(_data_socket,&_rem_addr,_send_buffer,_len);
-				_tries++;
+				socket_sendto(_data_socket,&m->addr,m->msg,m->len);
+				m->tries++;
 				printf("trying again %d/3",_tries);
-				eventOS_event_timer_request(10, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 10);
+				eventOS_event_timer_request(event->event_id, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 100);
 			}
 			else{
 				printf("proste neodeslano, vzdavam\n");
-				_tries=0;
-				_nwk_busy=false;
+				m->inuse=false;
 				//callback tx failed
 			}
-
 		}
 
 		if (event->event_id == 9) {
@@ -236,6 +236,7 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){
 		socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
 		_state = BR_READY;
 		printf("info: bootstrap ready\n");
+		LowpanBuffer::init();
 		eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
 		break;
 	default:
@@ -298,7 +299,19 @@ void LowpanBR::_service_io_cb(void *ev){
 
 		}
 		if(buf[0]==0x04){
-			eventOS_event_timer_cancel(10, _br_tasklet_id);
+			printf("ack recieved %d\n",buf[1]);
+
+			extended_msg *msg;
+			int8_t ret=LowpanBuffer::get_by_id(buf[1],&msg);
+			if(ret==0){
+				printf("canceling timer %d by id %d\n",msg->timer,msg->msg_id);
+				eventOS_event_timer_cancel(msg->timer, _br_tasklet_id);
+				msg->inuse=false;
+			}
+			else{
+				printf("id not found\n");
+			}
+
 			_tries=0;
 			_nwk_busy=false;
 		}
@@ -354,10 +367,10 @@ void LowpanBR::_data_to_msg(uint8_t *data,message_struct *msg){
 }
 
 void LowpanBR::send_msg(message_struct *msg){
-	if(_nwk_busy){
+	/*if(_nwk_busy){
 		printf("warn: network busy\n");
 		return;
-	}
+	}*/
 	printf("here should be message sent\n");
 	if(DevList::lock() != DEVLIST_OK){
 		//callback tx failed
@@ -392,18 +405,26 @@ void LowpanBR::send_msg(message_struct *msg){
 	//vse OK, odeslat paket
 	_rem_addr.identifier = UDP_DATA_PORT;
 	_rem_addr.type = ADDRESS_IPV6;
-	_msg_to_data(msg,_send_buffer,&_len);
+	_msg_to_data(msg,_send_buffer+2,&_len);
 	printf("info: sending data msg to ");
 	for(uint8_t i=0;i<16;i++)
 		printf("%02x",_rem_addr.address[i]);
 	printf("\n");
-	int8_t ret = socket_sendto(_data_socket,&_rem_addr,_send_buffer,_len);
+
+	uint8_t msg_id;
+	int8_t ret = LowpanBuffer::add((uint8_t *)&_send_buffer,&_rem_addr,_len,&msg_id);
+	eventOS_event_timer_request(ret, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 100);
+	printf("adding to buffer returned %d\n",ret);
+	_send_buffer[1]=msg_id;
+	ret = socket_sendto(_data_socket,&_rem_addr,_send_buffer,_len);
+
 	if(ret<0){
 		//nastala nejaka chyba pri odesilani
 		//-4 obvykle znamena, ze adresa jeste není overena
 		_nwk_busy=false;
 		printf("sending returned %d\n",ret);
 	}
+
 
 
 	//printf("total len: %d msg: %s payload: %s\n",len,msg->topic.data(),msg->payload.data());

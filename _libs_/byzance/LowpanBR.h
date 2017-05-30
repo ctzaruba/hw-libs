@@ -24,6 +24,7 @@
 #include "support_functions.h"
 #include "DevList.h"
 #include "ProtocolDefinitions.h"
+#include "LowpanBuffer.h"
 
 #include "Thread.h"
 
@@ -42,6 +43,7 @@ typedef enum BR_state{
 	BR_WAITING_FOR_INIT,
 	BR_BOOTSTRAP_FAILED
 };
+
 
 
 
@@ -89,6 +91,7 @@ protected:
 	static int8_t _rf_interface_init();
 	static inline void _lowpan_init();
 	static void _thread_handler();
+	static void _free_send(uint16_t id);
 	LowpanBR();
 
 };
