@@ -222,6 +222,7 @@ ifeq ($(ADD_LOWPAN), 1)
   SYS_OBJECTS += ./_libs_/byzance/LowpanBR.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/NanostackRfPhyAtmel.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/rf_wrapper.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/LowpanBuffer.$(BUILD_TARGET).o
 
 endif
 # LOWPAN_DRIVERS end
@@ -313,7 +314,8 @@ $(PROJECT).o: $(PROJECT).cpp
  
 ifeq ($(OS), Windows_NT)
 $(PROJECT).elf: $(OBJECTS) $(SYS_OBJECTS)
-	@echo $(LD_FLAGS) -T$(LINKER_SCRIPT) $(LIBRARY_PATHS) -o $@ $^ > .args.txt
+	@echo $(LD_FLAGS) > .args.txt
+	@echo -T$(LINKER_SCRIPT) $(LIBRARY_PATHS) -o $@ $^ >> .args.txt
 	@echo $(LIBRARIES) $(LD_SYS_LIBS) $(LIBRARIES) $(LD_SYS_LIBS) >> .args.txt
 	$(LD) @./.args.txt
 else
