@@ -91,9 +91,11 @@ public:
 		mysock = new TCPSocket(eth);
 	}
 
+#if defined(TARGET_BYZANCE_YODAG2)
 	void init_wifi(ESP8266 *wifi) {
 		_wifi = wifi;
 	}
+#endif
 
 	void set_netsource(Netsource_t source){
 
@@ -131,7 +133,10 @@ public:
 
 			return rc;
 
-		} else if (_netsource == NETSOURCE_WIFI){
+		}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+		else if (_netsource == NETSOURCE_WIFI){
 
     		MQTTSOCKET_INFO("MQTTsocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
     		rc = _wifi->connect_mqtt(hostname, port, timeout);
@@ -144,6 +149,7 @@ public:
 
     		return rc;
     	}
+#endif
 
 		return -1;
 
@@ -167,7 +173,10 @@ public:
 
 			return rc;
 
-    	} else if(_netsource == NETSOURCE_WIFI){
+    	}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+    	else if(_netsource == NETSOURCE_WIFI){
     		//MQTTSOCKET_DEBUG("MQTTsocket: read %d, timeout = %d\n", len, timeout);
 
     		int rc;
@@ -180,6 +189,7 @@ public:
 
     		return rc;
     	}
+#endif
 
     	return -1;
     }
@@ -198,7 +208,10 @@ public:
 			//if(rc<0) connected = 0;
 
 			return rc;
-    	} else if (_netsource == NETSOURCE_WIFI){
+    	}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+    	else if (_netsource == NETSOURCE_WIFI){
     		MQTTSOCKET_TRACE("MQTTsocket: write len=%d, timeout = %d\n", len, timeout);
 
     		int rc;
@@ -210,6 +223,7 @@ public:
 
     		return rc;
     	}
+#endif
 
     	return -1;
     }
@@ -231,12 +245,16 @@ public:
 
 			return rc;
 
-    	} else if(_netsource == NETSOURCE_WIFI){
+    	}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+    	else if(_netsource == NETSOURCE_WIFI){
     		MQTTSOCKET_TRACE("MQTTsocket: disconnect\n");
     		connected = 0;
     		int rc = 0;
     		return rc;
     	}
+#endif
 
     	return -1;
     }
@@ -249,8 +267,10 @@ private:
     // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
     Netsource_t	_netsource = NETSOURCE_UNKNOWN;
 
+#if defined(TARGET_BYZANCE_YODAG2)
     // pointer na wifinu
     ESP8266 *_wifi = NULL;
+#endif
 
 };
 

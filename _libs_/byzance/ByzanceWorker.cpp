@@ -13,7 +13,11 @@ string 					ByzanceWorker::_slow_msgid;
 	defined(TARGET_BYZANCE_YODAG3E)
 ExtMem 					*ByzanceWorker::_extmem;
 EthernetInterface		*ByzanceWorker::_eth;
+
+#if defined(TARGET_BYZANCE_YODAG2)
 ESP8266					*ByzanceWorker::_wifi;
+#endif
+
 struct_config_yoda*		ByzanceWorker::_config;
 #elif	defined (TARGET_BYZANCE_BUSKITG2) || \
 		defined (TARGET_BYZANCE_WRLSKITG2)
@@ -28,15 +32,13 @@ Callback<void(WorkerState_t)> ByzanceWorker::_worker_state_changed;
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
-ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_config_yoda* config, EthernetInterface* eth, ESP8266* wifi){
+ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_config_yoda* config){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
 
 		_extmem = extmem;
 		_intmem = intmem;
-		_eth	= eth;
-		_wifi 	= wifi;
 
 		_config = config;
 
@@ -48,15 +50,28 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_confi
 		YODASettings::init(&_outcomming_json, _config, extmem);
 		YODASettings::attach_done(&_request_done);
 
-		YODAInfo::init(&_outcomming_json, _config, extmem, eth, wifi);
+		YODAInfo::init(&_outcomming_json, _config, extmem);
 		YODAInfo::attach_done(&_request_done);
 
 	}
 	return single;
 }
 
-#elif	defined (TARGET_BYZANCE_BUSKITG2) || \
-		defined (TARGET_BYZANCE_WRLSKITG2)
+void ByzanceWorker::init_eth(EthernetInterface* eth){
+	_eth	= eth;
+	YODAInfo::init_eth(_eth);
+}
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG2)
+void ByzanceWorker::init_wifi(ESP8266* wifi){
+	_wifi 	= wifi;
+	YODAInfo::init_wifi(_wifi);
+}
+#endif
+
+#if	defined (TARGET_BYZANCE_BUSKITG2) || \
+	defined (TARGET_BYZANCE_WRLSKITG2)
 
 ByzanceWorker * ByzanceWorker::init(IntMem* intmem, Sender *sender){
 	if(!instanceFlag){
@@ -73,8 +88,6 @@ ByzanceWorker * ByzanceWorker::init(IntMem* intmem, Sender *sender){
 	return single;
 }
 
-#else
-	#error "Unknown target in ByzanceWorker.cpp"
 #endif
 
 

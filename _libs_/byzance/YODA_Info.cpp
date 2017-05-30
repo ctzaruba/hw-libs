@@ -5,7 +5,10 @@
 
 ExtMem*				YODAInfo::_extmem;
 EthernetInterface*	YODAInfo::_eth;
+
+#if defined(TARGET_BYZANCE_YODAG2)
 ESP8266*			YODAInfo::_wifi;
+#endif
 
 picojson::object*	YODAInfo::_json_outcomming;
 
@@ -13,15 +16,22 @@ struct_config_yoda*	YODAInfo::_config;
 
 Callback<void(worker_result*)>	YODAInfo::_req_done;
 
-void YODAInfo::init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem, EthernetInterface* eth, ESP8266* wifi){
-
+void YODAInfo::init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
 	_config = config;
 	_extmem = extmem;
-	_eth	= eth;
-	_wifi	= wifi;
 
 }
+
+void YODAInfo::init_eth(EthernetInterface* eth){
+	_eth	= eth;
+}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+void YODAInfo::init_wifi(ESP8266* wifi){
+	_wifi	= wifi;
+}
+#endif
 
 void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
@@ -420,6 +430,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *     TOPIC WIFI
 	 *
 	 *****************************************************/
+#if defined(TARGET_BYZANCE_YODAG2)
 	} else if (subtopic_incomming.compare("wifi") == 0) {
 
 		TOPIC_INFO_TRACE("info: homer is requesting wifi\n");
@@ -487,6 +498,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
+#endif
 
 	/*****************************************************
 	 *

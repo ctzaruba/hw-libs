@@ -74,7 +74,14 @@
 #define    HTML_SHOW_THREAD_CLIENT		1
 #define    HTML_SHOW_THREAD_SENDER		0
 #define    HTML_SHOW_THREAD_HTTP		1
+
+#if defined(TARGET_BYZANCE_YODAG2)
 #define    HTML_SHOW_THREAD_WIFI		1
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG3E)
+#define    HTML_SHOW_THREAD_WIFI		0
+#endif
 
 typedef enum
 {

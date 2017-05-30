@@ -361,7 +361,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 		} else {
 			BYZANCE_DEBUG("byzance: ethernet already existing\n");
 		}
-	} else if(_config.netsource == NETSOURCE_WIFI){
+
+	}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	 else if(_config.netsource == NETSOURCE_WIFI){
 		/*
 		 * WIFI - CREATE INSTANCE
 		 */
@@ -372,6 +376,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 			BYZANCE_DEBUG("byzance: wifi already existing\n");
 		}
 	}
+#endif
 
 	// inicilizace clienta
 	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
@@ -396,9 +401,13 @@ const char* Byzance::get_ip_address(){
 	if(_link_connected){
 		if(_config.netsource==NETSOURCE_ETHERNET){
 			return _eth->get_ip_address();
-		} else if(_config.netsource==NETSOURCE_WIFI){
+		}
+
+		#if defined(TARGET_BYZANCE_YODAG2)
+		else if(_config.netsource==NETSOURCE_WIFI){
 			return _wifi->get_ip_address();
 		}
+		#endif
 	}
 	return "0.0.0.0";
 }
@@ -547,7 +556,10 @@ void Byzance::_thread_byzance_function() {
 				 * INICIALIZUJU WIFI
 				 *
 				 **************************************/
-				} else if(_config.netsource == NETSOURCE_WIFI){
+				}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+				else if(_config.netsource == NETSOURCE_WIFI){
 					BYZANCE_INFO("byzance: bude se pouzivat WIFI\n");
 
 					// load wifi credentials
@@ -601,12 +613,18 @@ void Byzance::_thread_byzance_function() {
 						BYZANCE_WARNING("byzance: wifi connect failed (err=%d)\n", rc);
 					}
 				}
+#endif
 
 				/*
 				 * pripojilo se to, inicializujeme zbytek
 				 */
 				if(_link_connected){
-					worker = ByzanceWorker::init(_extmem, _intmem, &_config, _eth, _wifi);
+					worker = ByzanceWorker::init(_extmem, _intmem, &_config);
+					ByzanceWorker::init_eth(_eth);
+
+#if defined(TARGET_BYZANCE_YODAG2)
+					ByzanceWorker::init_wifi(_wifi);
+#endif
 					ByzanceWorker::attach_state_changed(&_callback_worker_state_changed);
 
 					// TODO: asi úplně zbytečné

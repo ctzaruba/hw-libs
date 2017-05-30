@@ -99,12 +99,17 @@ class ByzanceWorker{
 
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
-			static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem, struct_config_yoda* config, EthernetInterface* eth, ESP8266* wifi);
-		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
-				defined(TARGET_BYZANCE_WRLSKITG2)
+			static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem, struct_config_yoda* config);
+			static void init_eth(EthernetInterface* eth);
+		#endif
+
+		#if defined(TARGET_BYZANCE_YODAG2)
+			static void init_wifi(ESP8266* wifi);
+		#endif
+
+		#if	defined(TARGET_BYZANCE_BUSKITG2) || \
+			defined(TARGET_BYZANCE_WRLSKITG2)
 			static ByzanceWorker* init(IntMem* intmem, Sender *sender);
-		#else
-			#error "Unknown target in ByzanceWorker.cpp"
 		#endif
 
 		char process(message_struct* msg_in);
@@ -153,17 +158,19 @@ class ByzanceWorker{
 			defined(TARGET_BYZANCE_YODAG3E)
 			static ExtMem				*_extmem;
 			static EthernetInterface	*_eth;
+		#endif
+
+		#if defined(TARGET_BYZANCE_YODAG2)
 			static ESP8266				*_wifi;
+		#endif
 
 			static struct_config_yoda*	_config;
 
-		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
-				defined(TARGET_BYZANCE_WRLSKITG2)
+		#if	defined(TARGET_BYZANCE_BUSKITG2) || \
+			defined(TARGET_BYZANCE_WRLSKITG2)
 			static Sender 			*_sender;
 
 			static struct_config_device*	_config;
-		#else
-			#error "Unknown target in ByzanceWorker.cpp"
 		#endif
 
 	private:

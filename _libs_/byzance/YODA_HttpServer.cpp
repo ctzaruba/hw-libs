@@ -109,7 +109,10 @@ void YODAHttpServer::_thread_http_function() {
 
 		_http_server->sigio(&_state_changed);
 
-	} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
+	}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 		uint32_t rc = 0;
 
 		do {
@@ -120,6 +123,7 @@ void YODAHttpServer::_thread_http_function() {
 
 		} while (rc);
 	}
+#endif
 
 	SERVER_TRACE("http: server prosel skrz inicializaci\n");
 
@@ -188,10 +192,14 @@ void YODAHttpServer::_thread_http_function() {
 					//Thread::wait(10);
 				}
 
-				/*
-				 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
-				 */
-			} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
+			}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+
+			/*
+			 * Pokusi se zjistit, jestli je na WIFI nejaky pozadavek a pripadne ho vyzvedne
+			 */
+			else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 
 				Thread::wait(1);
 
@@ -211,6 +219,7 @@ void YODAHttpServer::_thread_http_function() {
 					}
 				}
 			}
+#endif
 		}
 
 		html_parse:
@@ -1647,9 +1656,13 @@ void YODAHttpServer::_send_response(HttpErrorCodes_TypeDef code, string& data) {
 
 		SERVER_DEBUG("server: response send in %d ms\n", t.read_ms());
 
-	} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
+	}
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
 		_wifi->write(SOCKET_HTTP, data.data(), data.size());
 	}
+#endif
 }
 
 uint32_t YODAHttpServer::get_stack_size(void) {
