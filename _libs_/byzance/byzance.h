@@ -10,6 +10,7 @@
 
 #include "ByzanceLogger.h"
 #include "Watchdog.h"
+#include "Flash.h"
 
 #include "ByzanceCore.h"
 #include "ByzanceMacros.h"

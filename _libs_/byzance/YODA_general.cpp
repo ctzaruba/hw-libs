@@ -33,6 +33,8 @@
 
 #include "byzance_extern_declaration.h"
 
+#include "Flash.h"
+
 Thread*					Byzance::_thread_byzance;
 
 char*					Byzance::_macaddr;
@@ -150,6 +152,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	if(Byzance::_extmem==NULL){
 		BYZANCE_TRACE("byzance: init: JE TO NULL\n");
 	}
+
+	Flash::init(_extmem);
 
 	/*
 	 * LOAD CONFIG
