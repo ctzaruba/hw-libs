@@ -509,6 +509,17 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting console\n");
 
+		bool en;
+		en = Console::enabled();
+
+		(*_json_outcomming)["console"] = picojson::value(en);
+
+		if(en){
+			TOPIC_INFO_INFO("info: console enabled\n");
+		} else {
+			TOPIC_INFO_INFO("info: console disabled\n");
+		}
+
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;

@@ -1,8 +1,12 @@
 #include "Console.h"
 
+bool Console::_enabled = 0;
+
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 bool Console::error(const char* format, ...){
+
+	if(!_enabled) return 0;
 
 	char buffer[CONSOLE_MESSAGE_SIZE];
 
@@ -14,10 +18,12 @@ bool Console::error(const char* format, ...){
 
 	Console::send(CONSOLE_LOGTYPE_ERROR, buffer);
 
-	return 0;
+	return 1;
 }
 
 bool Console::warn(const char* format, ...){
+
+	if(!_enabled) return 0;
 
 	char buffer[128];
 
@@ -29,10 +35,12 @@ bool Console::warn(const char* format, ...){
 
 	Console::send(CONSOLE_LOGTYPE_WARN, buffer);
 
-	return 0;
+	return 1;
 }
 
 bool Console::info(const char* format, ...){
+
+	if(!_enabled) return 0;
 
 	char buffer[CONSOLE_MESSAGE_SIZE];
 
@@ -44,10 +52,12 @@ bool Console::info(const char* format, ...){
 
 	Console::send(CONSOLE_LOGTYPE_INFO, buffer);
 
-	return 0;
+	return 1;
 }
 
 bool Console::log(const char* format, ...){
+
+	if(!_enabled) return 0;
 
 	char buffer[CONSOLE_MESSAGE_SIZE];
 
@@ -59,10 +69,20 @@ bool Console::log(const char* format, ...){
 
 	Console::send(CONSOLE_LOGTYPE_LOG, buffer);
 
-	return 0;
+	return 1;
+}
+
+void Console::enable(bool en){
+	_enabled = en;
+}
+
+bool Console::enabled(){
+	return _enabled;
 }
 
 bool Console::send(Logtype_t type, char* data){
+
+	if(!_enabled) return 0;
 
 	// create JSON
 	picojson::object json;

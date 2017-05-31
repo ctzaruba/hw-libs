@@ -16,6 +16,7 @@
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
 #include "struct_worker_result.h"
+#include "Console.h"
 
 #ifndef TOPIC_SETTINGS_DEBUGGING_LEVEL
 #define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

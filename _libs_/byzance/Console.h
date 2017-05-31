@@ -2,7 +2,7 @@
 #define CONSOLE_H
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
 #include "mbed.h"
 
@@ -72,6 +72,11 @@ typedef enum {
 
 class Console {
 
+	// list of classes that can access protected functions
+	friend class Byzance;
+	friend class YODAInfo;
+	friend class YODASettings;
+
 	public:
 
 		static bool error(const char* format, ...);
@@ -79,12 +84,18 @@ class Console {
 		static bool info(const char* format, ...);
 		static bool log(const char* format, ...);
 
+		static bool enabled();
+
 	protected:
 
-    	static bool send(Logtype_t type, char* data);
+		static void enable(bool en);
 
 	private:
   
+		static bool send(Logtype_t type, char* data);
+
+		static bool _enabled;
+
 		/*
 		 * Private constructor and destructor
 		 */

@@ -22,6 +22,7 @@
 #include "struct_config_yoda.h"
 #include "DevList.h"
 #include "support_functions.h"
+#include "Console.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

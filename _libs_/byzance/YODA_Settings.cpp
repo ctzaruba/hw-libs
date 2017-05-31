@@ -235,6 +235,19 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("console") == 0) {
 
+		TOPIC_SETTINGS_INFO("settings: console\n");
+
+		bool en;
+		en = json_data_incomming.get("value").get<bool>();
+		Console::enable(en);
+
+		(*_json_outcomming)["value"] = picojson::value(en);
+
+		if(en){
+			TOPIC_SETTINGS_INFO("settings: console enabled\n");
+		} else {
+			TOPIC_SETTINGS_INFO("settings: console disabled\n");
+		}
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
