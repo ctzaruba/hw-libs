@@ -147,6 +147,7 @@ class DevList{
 
 		static DevList_TypeDef 		set_time_at_index(const uint16_t index, int32_t time);
 		static DevList_TypeDef 		get_time_at_index(int32_t * time, const uint16_t index);
+		static Countdown 			get_cntdwn(const uint16_t index);
 
 		// zjištění, jestli je uložený podle full nebo short id
 		static DevList_TypeDef 		is_saved(bool * saved, const char *full_id);

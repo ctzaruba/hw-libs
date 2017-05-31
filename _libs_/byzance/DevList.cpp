@@ -1107,6 +1107,21 @@ DevList_TypeDef DevList::get_time_at_index(int32_t * time, const uint16_t index)
 	return DEVLIST_OK;
 }
 
+Countdown DevList::get_cntdwn(const uint16_t index){
+
+	if(!DevList::_initialized){
+		DEVLIST_ERROR("devlist: get_time_at_index: devlist is not initialised\n");
+		return DEVLIST_NOT_INIT;
+	}
+
+	// list je kratší, než index, který požaduju
+	// pokud je list délky 5, můžu vrátit max index 4
+	if(_list->size() <= index) return DEVLIST_INVALID_DEVICE;	// nebylo nalezeno dane id v listu
+
+
+	return _list->at(index).cntdwn;
+}
+
 
 /**
  * @brief	Check if device is saved in flash memory

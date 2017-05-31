@@ -8,6 +8,7 @@
 #define BYZANCE_DEVLIST_STRUCTS_H_
 
 #include "mbed.h"
+#include "Countdown.h"
 
 
 #define DEV_LIST_CAPACITY			((uint16_t)32)	// Max. pocet pripojitelnych zarizeni
@@ -18,6 +19,7 @@ typedef enum : unsigned char {
 	ITF_UNKNOWN = 0x00,
 	ITF_NRF		= 0x01,
 	ITF_RS485 	= 0x02,
+	ITF_LOWPAN	= 0x03,
 	ITF_ERROR	= 0xFF
 } ItfEnum_TypeDef;     
 
@@ -64,7 +66,9 @@ struct device_item_struct {
    unsigned char		timeout_cnt;					// timeout counter
    unsigned char		activity_cntr;                  // Pomocna promenna pro pro beh device manageru
    int32_t				time;							// Pomocna promenna pro pro casovani device manageru
-   char					alias[32];						// Alias zarizeni
+   Countdown			cntdwn;
+
+   char					alias[32];					// Na to sere pes...
 };
 
 #endif

@@ -48,6 +48,7 @@ void CreateDummyData(uint8_t* pucData, uint16_t uiLen) {
 
 
 void ButtonExecute(){
+	message_struct msg;
 	LedModule::set(LED_ID_RED, 1);
 	wait_ms(250);
 
@@ -66,6 +67,12 @@ void ButtonExecute(){
 		//pc.printf((const char*)"Beacon return=%d\n", _plus_rs485->send_beacon(0x11447700, 12));
 		//pc.printf((const char*)"Send bin return=%d\n", _plus_rs485->send_bin(15000, 0, BIN_TYPE_FW));
 
+		//msg.topic.assign("yoda_003E00523533510B34353732/device_in/001C00084247430D20363439/datetime");
+		msg.topic.assign("001C00084247430D20363439/datetime");
+		msg.payload.assign("Obsah topicu");
+		pc.printf((const char*)"topic=%s\n", msg.topic.c_str());
+		pc.printf((const char*)"payload=%s\n", msg.payload.c_str());
+		_sender->send_msg(&msg);
 
 	}else{
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
@@ -162,6 +169,8 @@ int main(int argc, char* argv[]){
     Byzance::connect();
     button.rise(&ButtonFunCall);
 
+    int16_t neco;
+    DevList::add_device(&neco, "001C00084247430D20363439", true);
     _sender = new Sender(NULL, NULL);
     _sender->init();
 

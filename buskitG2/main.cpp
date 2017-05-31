@@ -68,7 +68,7 @@ void ButtonExecute(void){
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
 
 		user_cntr = 0;
-		user_amount = 5;
+		user_amount = 2;
 	}
 
 	pc.printf((const char*)"Button exit.\n\r");
@@ -180,7 +180,7 @@ int main(int argc, char* argv[]){
 	// ########################## ##################################
 	CreateDummyData(pole, 250);				// Vygenerovani dat.
 
-
+	message_struct msg;
     uint32_t i = 0;
     user_amount = 0;
     user_cntr = 0;
@@ -193,22 +193,15 @@ int main(int argc, char* argv[]){
         	 ButtonExecute();
         }
 
-        if((i % 25) == 0){
+        if((i % 50) == 0){
 			if(user_cntr < user_amount){
-				/*uint32_t pom = _plus_rs485->lock((uint32_t) osWaitForever);
-				if(pom != 0){
-					pc.printf("Send lock err=%d\n\n", pom);
-					continue;
-				}
+				msg.topic.assign("001C00084247430D20363439/zpatky_do_yody");
+				msg.payload.assign("Obsah topicu do yody");
+				pc.printf((const char*)"topic=%s\n", msg.topic.c_str());
+				pc.printf((const char*)"payload=%s\n", msg.payload.c_str());
+				_sender->send_msg(&msg);
 
-				int16_t ret = _plus_rs485->send_user(pole, 26*4, SHORT_ID_YODA);
-				_plus_rs485->unlock();
-
-				if(ret < 0){	// Test low lvl vrstvy protokolu
-					//pc.printf("TID ERR=%d, %d\n", k, ret);
-				}else{
-					user_cntr++;
-				}*/
+				user_cntr++;
 			}
         }
         i++;
