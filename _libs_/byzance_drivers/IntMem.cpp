@@ -179,36 +179,37 @@ uint32_t IntMem::get_sector(uint32_t Address){
 
 	if((Address < ADDR_FLASH_SECTOR_1) && (Address >= ADDR_FLASH_SECTOR_0))
 	{
-	sector = FLASH_SECTOR_0;
+		sector = FLASH_SECTOR_0;
 	}
 	else if((Address < ADDR_FLASH_SECTOR_2) && (Address >= ADDR_FLASH_SECTOR_1))
 	{
-	sector = FLASH_SECTOR_1;
+		sector = FLASH_SECTOR_1;
 	}
 	else if((Address < ADDR_FLASH_SECTOR_3) && (Address >= ADDR_FLASH_SECTOR_2))
 	{
-	sector = FLASH_SECTOR_2;
+		sector = FLASH_SECTOR_2;
 	}
 	else if((Address < ADDR_FLASH_SECTOR_4) && (Address >= ADDR_FLASH_SECTOR_3))
 	{
-	sector = FLASH_SECTOR_3;
+		sector = FLASH_SECTOR_3;
 	}
 	else if((Address < ADDR_FLASH_SECTOR_5) && (Address >= ADDR_FLASH_SECTOR_4))
 	{
-	sector = FLASH_SECTOR_4;
+		sector = FLASH_SECTOR_4;
 	}
 	else if((Address < ADDR_FLASH_SECTOR_6) && (Address >= ADDR_FLASH_SECTOR_5))
 	{
-	sector = FLASH_SECTOR_5;
+		sector = FLASH_SECTOR_5;
 	}
 	else if((Address < ADDR_FLASH_SECTOR_7) && (Address >= ADDR_FLASH_SECTOR_6))
 	{
-	sector = FLASH_SECTOR_6;
+		sector = FLASH_SECTOR_6;
 	}
+
 
 	else/*(Address < FLASH_END_ADDR) && (Address >= ADDR_FLASH_SECTOR_7))*/
 	{
-	sector = FLASH_SECTOR_7;
+		sector = FLASH_SECTOR_7;
 	}
 
 	// pro Cortex M0 tato funkce vůbec není potřeba
