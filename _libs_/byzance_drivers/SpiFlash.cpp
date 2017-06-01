@@ -70,12 +70,27 @@ void SpiFlash::read(int address, char *buffer, int length) {
 
 	SPIFLASH_TRACE("spiflash: cmd sent\n");
 
+//#define NEW_API_READ
+
+#if defined(NEW_API_READ)
+	_transaction_busy = 1;
+	_flash_spi->transfer((char*)NULL, (int)0, (char*)buffer, (int)length, _spi_done_callback, SPI_EVENT_COMPLETE);
+
+	while(_transaction_busy){
+		Thread::wait(1);
+		SPIFLASH_ERROR("spiflash: waiting for read\n");
+	}
+#else
+
 	// todo: stálo by za to přepsat pomocí asynchronního API MBED
 	// připravena je na to funkce SpiFlash::_done a callback _spi_done_callback
 	// ale asi je v mbedu bug a potřebujeme update na MBED OS 5.4
+
 	for (int i = 0; i < length; i++) {
 		buffer[i] = _flash_spi->write(0x00);
 	}
+
+#endif
 
 	_flash_cs = 1;
 
@@ -96,10 +111,25 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	_flash_spi->write(address >> 8);
 	_flash_spi->write(address);
 
+#define NEW_API_WRITE
+
+#if defined(NEW_API_WRITE)
+	// new asynchronous API
+	_transaction_busy = 1;
+	_flash_spi->transfer((char*)buffer, (int)length, (char*)NULL, (int)0, _spi_done_callback);
+
+	while(_transaction_busy){
+		Thread::wait(1);
+	}
+#else
+
 	// todo: stálo by za to přepsat pomocí asynchronního API MBED
 	for (int i = 0; i < length; i++) {
 		_flash_spi->write(buffer[i]);
 	}
+
+#endif
+
 
 	_flash_cs = 1;
 
