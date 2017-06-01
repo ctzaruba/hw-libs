@@ -6,7 +6,7 @@
 
 char				*ByzanceCore::_fullID;
 
-//Sender				*ByzanceCore::_sender;
+Sender				*ByzanceCore::_sender;
 IntMem				*Byzance::_intmem;
 
 Thread				*Byzance::_thread_byzance;
@@ -68,8 +68,7 @@ void Byzance::init() {
 	/*
 	 * Init workeru
 	 */
-	//fixme odkomentovat kvuli senderu
-	//worker = ByzanceWorker::init(Byzance::_intmem, ByzanceCore::_sender);
+	worker = ByzanceWorker::init(Byzance::_intmem, ByzanceCore::_sender);
 }
 
 
@@ -86,7 +85,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 
 	// INIT KOMUNIKACNIHO PROTOKOLU
-	/*ByzanceCore::_sender = new Sender(NULL, Byzance::_spi);
+	ByzanceCore::_sender = new Sender(NULL, Byzance::_spi);
 	ByzanceCore::_sender->attach_int_mem(Byzance::_intmem);
 
 	ByzanceCore::_sender->attach_byzance_callback_rx_finished(_callback_rx_finished);
@@ -94,11 +93,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceCore::_sender->attach_byzance_callback_overflow(_callback_overflow);
 	ByzanceCore::_sender->attach_byzance_callback_tx_failed(_callback_tx_failed);
 
-	ByzanceCore::_sender->attach_byzance_callback_connected(_callback_connection_change);
-	ByzanceCore::_sender->attach_byzance_callback_binary_transfered(_callback_binary_transfered);
+	//ByzanceCore::_sender->attach_byzance_callback_connected(_callback_connection_change);
+	//ByzanceCore::_sender->attach_byzance_callback_binary_transfered(_callback_binary_transfered);
     ByzanceCore::_sender->attach_watchdog(_wd);
 
-	ByzanceCore::_sender->init();*/
+	ByzanceCore::_sender->init();
 
 
 	// INIT BYZANCE THREADU (Byzance thread pristupuje k objektum Senderu, Sender musi vzkniknout drive)
@@ -120,12 +119,8 @@ void Byzance::_thread_byzance_function() {
 
 
 	while(true) {
-		// pryc nasleduji radek s ledkou
-		LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
-
-
 		// Zarizeni odpojeno.
-/*if(ByzanceCore::_sender->get_state() == DEV_STATE_UNKNOWN){
+		if(ByzanceCore::_sender->get_state() == DEV_STATE_UNKNOWN){
 			LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
 		// Yoda umyslne odmitl toto zarizeni enumerovat.
 		}else if(ByzanceCore::_sender->get_state() == DEV_STATE_DISCONNECTED){
@@ -142,7 +137,7 @@ void Byzance::_thread_byzance_function() {
 
 
 			//fixme odkomentovat
-			/*cntr = 0;
+			cntr = 0;
 			do{
 				buffer_filled = 0;
 				//if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
@@ -164,15 +159,16 @@ void Byzance::_thread_byzance_function() {
 				cntr++;
 			}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 
-		}	*/
+		}
 
 
 		// Zkontroluju, jestli nemam zareagovat na prenesenou binarku.
-		if(Byzance::_bin_transfered == true){
+		/*if(Byzance::_bin_transfered == true){
 			BYZANCE_DEVICE_DEBUG("[thread_byzance] Byzance::_bin_transfered == true\n");
 			Byzance::_process_update(_bin_type); 			// Zavolam obsluhu zpracovani binarky.
 			Byzance::_bin_transfered = false;				// Binarka zpracovano.
 		}
+		*/
 
 		Byzance::_wd->service();	// Feed the dog.
 		LedModule::run();			// Obsluha LED modulu.

@@ -23,6 +23,7 @@
 #include "DevList.h"
 #include "byzance_debug.h"
 #include "MsgIdBuffer.h"
+#include "Watchdog.h"
 
 
 
@@ -88,6 +89,8 @@ class MessageIdBuffer;
 class IntMem;
 class ExtMem;
 class ByzanceSpi;
+class SenderLite;
+
 
 class Sender{
 	public:
@@ -100,6 +103,7 @@ class Sender{
 		//void 					force_enum_with_beacon(bool broadcast, bool brute, int16_t device_index);
 		void 					force_enum(bool broadcast, bool brute, int16_t device_index);
 		MqttBuffer_Err_TypeDef 	send_msg(message_struct * msg);
+		StateEnum_TypeDef 		get_state(void);
 
 
 #if defined(TARGET_BYZANCE_YODAG2)
@@ -108,7 +112,7 @@ class Sender{
 		void 					ping_tx_finished(void);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
-		StateEnum_TypeDef 		get_state(void);
+
 		char * 					print_state(void);
 	//	int16_t 				get_my_short_id(void);
 		void 					ping_rx_finished(const uint32_t address, const uint8_t index);
@@ -127,7 +131,7 @@ class Sender{
 
         void attach_watchdog(Watchdog * wd);
 
-        MqttBuffer_Err_TypeDef insert_to_rx_buffer(message_struct * msg);
+        MqttBuffer_Err_TypeDef insert_to_rx_buffer(const message_struct * msg);
 
 
 
@@ -193,7 +197,7 @@ class Sender{
 #if defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_YODAG2)
 		//RadioControlStructTypeDef					_radio_man;
 #endif
-		PingManagerStructTypeDef					_ping_man;
+		//PingManagerStructTypeDef					_ping_man;
 
 
 		//DeviceStateStructTypeDef					_my_id;

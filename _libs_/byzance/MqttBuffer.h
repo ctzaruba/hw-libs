@@ -96,7 +96,7 @@ class MqttBuffer{
 		MqttBuffer_Err_TypeDef	lock(uint32_t ms = 10);
 		MqttBuffer_Err_TypeDef	unlock();
 
-		MqttBuffer_Err_TypeDef	add_message(message_struct* ms);
+		MqttBuffer_Err_TypeDef	add_message(const message_struct* ms);
 		MqttBuffer_Err_TypeDef	pick_up_message(message_struct *ms);
 		MqttBuffer_Err_TypeDef  get_only_message(message_struct *ms);
 

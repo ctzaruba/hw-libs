@@ -16,7 +16,7 @@
 #include "extmem_config.h"
 #include "intmem_config.h"
 #include "ByzanceSpi.h"
-#include "Sender.h"
+//#include "Sender.h"
 #include "DevList.h"
 
 #include "ByzanceCore.h"
@@ -106,7 +106,7 @@ class SerialProtocol;
 class WirelessProtocol;
 
 class EthernetInterface;
-class Sender;
+//class Sender;
 
 class ESP8266;
 class Watchdog;

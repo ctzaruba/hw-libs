@@ -174,12 +174,7 @@
 	uint32_t ProtocolPlus::get_update_status(void){
 		return _bin->get_update_status();
 	}
-	StateEnum_TypeDef ProtocolPlus::get_my_state(void){
-		return _core->get_my_state();
-	}
-	void ProtocolPlus::set_my_state(StateEnum_TypeDef state){
-		_core->set_my_state(state);
-	}
+
 	int16_t ProtocolPlus::get_my_short_id(void){
 		return _base->get_my_short_id();
 	}
@@ -200,6 +195,16 @@
 		}
 	}
 #endif
+
+
+	StateEnum_TypeDef ProtocolPlus::get_my_state(void){
+		return _core->get_my_state();
+	}
+	void ProtocolPlus::set_my_state(StateEnum_TypeDef state){
+		_core->set_my_state(state);
+	}
+
+
 
 	uint32_t ProtocolPlus::lock(uint32_t t){
 		return (uint32_t) _mutex->lock(t);

@@ -3,11 +3,7 @@
 //#include "MsgIdBuffer.h"
 
 
-
-
-
-
-#ifdef NEKOMPILUJ_SENDER
+//#ifdef NEKOMPILUJ_SENDER
 Thread *Sender::_thread_sender;
 
 
@@ -283,6 +279,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 		return MQTT_BUFFER_BUSY;
 	}
 
+
 	// Vyctu si ze zpravy Full ID
 	// Topic je ve tvaru 001200224247430E20363439/nazev_subtopicu, kde full ID je IF koncoveho device
 	device_full_id = msg.topic.substr(0, FULL_ID_LENGTH);
@@ -362,15 +359,20 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	// Useknu prefix full_id_device z topic name
-	// SENDER("TOPIC puvodni: \"%s\"\n", msg.topic.c_str());
+	SENDER_ERROR("TOPIC puvodni: \"%s\"\n", msg.topic.c_str());
 	//msg.topic.assign(msg.topic.substr(FULL_ID_LENGTH + 1, msg.topic.length() - FULL_ID_LENGTH + 1));
-	// SENDER("TOPIC novy: \"%s\"\n", msg.topic.c_str());
+	//SENDER_ERROR("TOPIC novy: \"%s\"\n", msg.topic.c_str());
+
 
 	// Rozhodnu, pres co se to ma poslat.
 	if(msg_itf == ITF_RS485){
+		MqttBuffer_Err_TypeDef pom= _sender_lite->send_msg(&msg);
+
 		// Pokusim se to predat dolu na RS485. Kdyz je t uspesne prevzato, vymazu msg z buferu.
-		if(_sender_lite->send_msg(&msg) == MQTT_BUFFER_OK){
-			_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+		if(pom == MQTT_BUFFER_OK){
+			pom = _to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
+		} else {
+			SENDER_WARNING("[SEN] _sender_lite->send_msg - FAILED: pom = %d\n", pom);
 		}
 	} else if (msg_itf == ITF_LOWPAN){
 		// todo martinovy veci k LOWPANU
@@ -384,7 +386,7 @@ MqttBuffer_Err_TypeDef Sender::buffer_processing(void){
 
 #if defined(TARGET_BYZANCE_BUSKITG2)
 	// Necham to odeslat pres RS485.
-	SENDER_INFO("[SEN] RS485 ready -> send\n");
+	SENDER_ERROR("[SEN] RS485 ready -> send\n");
 	// Pokusim se to predat dolu na RS485. Kdyz je t uspesne prevzato, vymazu msg z buferu.
 	if(_sender_lite->send_msg(&msg) == MQTT_BUFFER_OK){
 		_to_send_buffer->pick_up_message(&msg);	// Vymazat z bufferu
@@ -457,7 +459,7 @@ void Sender::attach_int_mem(IntMem * int_mem){
 }
 
 
-MqttBuffer_Err_TypeDef Sender::insert_to_rx_buffer(message_struct * msg){
+MqttBuffer_Err_TypeDef Sender::insert_to_rx_buffer(const message_struct * msg){
 	uint32_t				buff_size;
 
 	if(_received_buffer->lock() == MQTT_BUFFER_OK){
@@ -583,6 +585,12 @@ uint32_t Sender::get_update_status(int16_t * short_id, bool * failed) {
 #endif
 
 
+
+StateEnum_TypeDef Sender::get_state(void){
+	return 	_sender_lite->get_state();
+}
+
+
 /**
  * Fce je volana z SenderLite vrtvy - SenderLite vrtsva prenesla pole dat, reprezentujici msg.
  */
@@ -604,17 +612,17 @@ void Sender::sender_callback_rx_finished(const message_struct * msg){
 		SENDER_DEBUG("[SEN] MSG ID NEbylo vymazano (neni to JSON).\n");
 	}
 #endif
-	SENDER_ERROR("[SEN] TODO: predat msg do RX bufferu\n");
+	//SENDER_ERROR("[SEN] TODO: predat msg do RX bufferu\n");
 
-
+	insert_to_rx_buffer(msg);
 
 	// Predam prijatou zpravu do prijimaciho bufferu.
 	/*if(add_rx_msg_helper((message_struct *)&msg, src_short_id) == MQTT_BUFFER_OK) {
-		SENDER_TRACE("[SEN] MSG pridana do Rx bufferu.\n");
+		SENDER_TRACE("[SEN] MSG pridana do Rx bufferu.\n");*/
 		if(_byzance_callback_rx_finished){
-			_byzance_callback_rx_finished.call(&msg);	// Zavolam callback do byzance
+			_byzance_callback_rx_finished.call(msg);	// Zavolam callback do byzance
 		}
-	}else{
+	/*}else{
 		SENDER_ERROR("[SEN] MSG predavana do Rx bufferu byla odmitnuta.\n");
 	}*/
 }
@@ -727,9 +735,6 @@ void Sender::sender_bin_callback_rx_end(const bool success, const BIN_TYPE type)
 }
 #endif
 
-
-
-#endif
 
 
 

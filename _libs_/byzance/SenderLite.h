@@ -413,12 +413,12 @@ class SenderLite{
 		void 					ping_tx_finished(void);
 #endif
 #if defined(TARGET_BYZANCE_BUSKITG2)
-		StateEnum_TypeDef 		get_state(void);
-		char * 					print_state(void);
 	//	int16_t 				get_my_short_id(void);
 		void 					ping_rx_finished(const uint32_t address, const uint8_t index);
 #endif
 
+		StateEnum_TypeDef 		get_state(void);
+		char * 					print_state(void);
 
 
 		void attach_sender_callback_rx_finished(void (*function)(const message_struct * msg));

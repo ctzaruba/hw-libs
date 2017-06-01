@@ -146,9 +146,10 @@ MqttBuffer_Err_TypeDef SenderLite::send_msg(message_struct * msg){
 
 
 
-#if defined(TARGET_BYZANCE_BUSKITG2)
+//#if defined(TARGET_BYZANCE_BUSKITG2)
 StateEnum_TypeDef SenderLite::get_state(void){
-	return 	_plus_rs485->get_my_state();
+
+	return _plus_rs485->get_my_state();
 }
 
 
@@ -193,7 +194,7 @@ char * SenderLite::print_state(void){
 int16_t Sender::get_my_short_id(void){
 	return _plus_rs485->get_my_short_id();
 }*/
-#endif
+//#endif
 
 
 	void SenderLite::ping_manager(void){
@@ -269,7 +270,7 @@ void SenderLite::add_rx_msg_convertor(const uint8_t * data, message_struct * msg
 	msg->topic.assign(topic_name, topic_name_len);
 	msg->payload.assign(payload, payload_len);
 
-	SENDER_DEBUG("[SEN] add_msg_convertor: topic=%s (%dB), payload=%dB\n", msg->topic.c_str(), msg->topic.size(), msg->payload.size());
+	SENDER_DEBUG("[SEN_LT] add_msg_convertor: topic=%s (%dB), payload=%dB\n", msg->topic.c_str(), msg->topic.size(), msg->payload.size());
 }
 
 

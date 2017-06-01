@@ -145,7 +145,7 @@
  * Obecne veci senderu.
  */
 #define SENDER_DEBUGGING  					ON
-#define SENDER_DEBUGGING_LEVEL				DEBUG_LEVEL_DEBUG
+#define SENDER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 /*
  * Specificke veci Senderu: device manager.

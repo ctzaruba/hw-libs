@@ -55,7 +55,7 @@ MqttBuffer_Err_TypeDef  MqttBuffer::unlock(){
  * @retval	==0 for success
  * 			!=0 for error
  */
-MqttBuffer_Err_TypeDef  MqttBuffer::add_message(message_struct* ms){
+MqttBuffer_Err_TypeDef  MqttBuffer::add_message(const message_struct* ms){
 	// funkce size se lockne sama
 	if(_msg_list.size() >= MQTT_BUFFER_CAPACITY){
 		return MQTT_BUFFER_FULL;

@@ -364,8 +364,8 @@ char ByzanceWorker::process(message_struct* msg_in){
 		ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 		#elif defined(TARGET_BYZANCE_WRLSKITG2) || defined(TARGET_BYZANCE_BUSKITG2)
 		// pridan navazani na sender
-		WORKER_ERROR("// pridan navazani na sender\n");
-		//ByzanceCore::_sender->send_msg(&msg_out);
+		//WORKER_ERROR("// pridan navazani na sender\n");
+		ByzanceCore::_sender->send_msg(&msg_out);
 		#endif
 
 	} else {

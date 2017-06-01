@@ -28,7 +28,7 @@ DeviceStateStructTypeDef	* _my_id;
 
 ProtocolPlus				* _plus_rs485;
 Thread						*_thread_protocol;*/
-Sender						* _sender;
+//Sender						* _sender;
 uint32_t k = 0;
 
 
@@ -72,7 +72,7 @@ void ButtonExecute(){
 		msg.payload.assign("Obsah topicu");
 		pc.printf((const char*)"topic=%s\n", msg.topic.c_str());
 		pc.printf((const char*)"payload=%s\n", msg.payload.c_str());
-		_sender->send_msg(&msg);
+		//_sender->send_msg(&msg);
 
 	}else{
 		pc.printf((const char*)"Button pressed - SHORT.\n\r");
@@ -171,8 +171,8 @@ int main(int argc, char* argv[]){
 
     int16_t neco;
     DevList::add_device(&neco, "001C00084247430D20363439", true);
-    _sender = new Sender(NULL, NULL);
-    _sender->init();
+   /* _sender = new Sender(NULL, NULL);
+    _sender->init();*/
 
 	Thread::wait(500);
 

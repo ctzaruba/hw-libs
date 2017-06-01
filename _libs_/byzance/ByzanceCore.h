@@ -18,6 +18,8 @@
 
 #include "MqttBuffer.h"
 
+#include "Sender.h"
+
 #include <vector>
 #include <string>
 
@@ -55,8 +57,9 @@ class ByzanceDigitalInputRegistration;
 class ByzanceAnalogInputRegistration;
 class ByzanceMessageInputRegistration;
 class ByzanceSerializer;
-
 class Sender;
+
+
 
 typedef enum {
   STATE_RUNNING	= 0x00,

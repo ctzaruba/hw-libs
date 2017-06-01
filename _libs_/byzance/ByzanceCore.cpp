@@ -118,7 +118,7 @@ void ByzanceCore::analog_output_set_value(const char *name, float value) {
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "%f", value);
 	msg.payload = buffer;
 	#if defined(TARGET_BYZANCE_YODAG2)
-		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
+	ByzanceClient::send_message(DEVTYPE_YODA, &msg);
 	#elif defined(TARGET_BYZANCE_BUSKITG2) || defined(TARGET_BYZANCE_WRLSKITG2)
 
 		// fixme pridat implementaci senderu

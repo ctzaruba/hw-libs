@@ -11,6 +11,7 @@
 
 #include "ProtocolPlusCommon.h"
 #include "Countdown.h"
+#include "Watchdog.h"
 #include "byzance_debug.h"
 
 
