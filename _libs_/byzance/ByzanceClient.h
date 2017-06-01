@@ -141,6 +141,16 @@ class ByzanceClient {
 	    }
 
 	    /*
+	     * New message callback (YODA)
+	     */
+	    static void attach_msg_rcvd(void (*function)(void));
+	    template<typename T>
+
+	    static void attach_msg_rcvd(T *object, void (T::*member)(void)) {
+	  	  _msg_rcvd_callback.attach(object, member);
+	    }
+
+	    /*
 	     * Connection change callback
 	     */
 	    static void attach_connection_change(void (*function)(bool));
@@ -227,7 +237,9 @@ class ByzanceClient {
 
 	    static void save_incomming_msg(DevType_t dev, message_struct* ms);
 
-	    static Callback<void(uint32_t)> _msg_thrown_callback;
+	    static Callback<void(uint32_t)>	_msg_thrown_callback;
+	    static Callback<void(void)>		_msg_rcvd_callback;
+
 	    static Callback<void(bool)> _connection_change_callback;
 
 	private:

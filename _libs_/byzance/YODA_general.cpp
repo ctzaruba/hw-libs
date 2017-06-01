@@ -73,6 +73,8 @@ Callback<void(State_t)> Byzance::_byzance_state_changed_callback;
 
 Callback<void(void)>	Byzance::_restart_follows_callback;
 
+#define THREAD_SIGNAL_NEW_MSG	0x01
+
 Byzance_Err_TypeDef Byzance::init(){
 
 	int rc = 0;
@@ -387,6 +389,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 	ByzanceClient::set_netsource((Netsource_t)_config.netsource);
 	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
 	ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
+	// nova zprava v clientovi
+	ByzanceClient::attach_msg_rcvd(&_client_msg_rcvd);
 	// pokud se klient odpoji nebo pripoji, vyvola se tento callback
 	ByzanceClient::attach_connection_change(&_client_connection_change);
 
@@ -752,19 +756,34 @@ void Byzance::_thread_byzance_function() {
 
 		if(ByzanceClient::is_connected()){
 
-			rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
-			if(rc == 0){
-				/*
-				 * Tady se zpracovává zpráva určená Yodovi
-				 * prefix topic yoda_XXX/ je useknuty
-				 */
+			/*
+			0 -> wait for any signal
+			1 -> wait 1ms
+			*/
+			osEvent evt = Thread::signal_wait(0, 1);
+			if (evt.value.signals & THREAD_SIGNAL_NEW_MSG){
 
-				// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
-				BYZANCE_TRACE("byzance: pred workerem\n");
-				BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
+				BYZANCE_TRACE("byzance: -signal rcvd\n");
 
-				worker->process(&msg);
-				BYZANCE_TRACE("byzance: po workeru\n");
+				rc = 0;
+
+				do{
+					rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
+					if(rc == 0){
+						/*
+						 * Tady se zpracovává zpráva určená Yodovi
+						 * prefix topic yoda_XXX/ je useknuty
+						 */
+
+						// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
+						BYZANCE_TRACE("byzance: pred workerem\n");
+						BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
+
+						worker->process(&msg);
+						BYZANCE_TRACE("byzance: po workeru\n");
+					}
+				} while(rc==0);
+
 			}
 
 #ifdef BEZ_SENDERU
@@ -774,6 +793,8 @@ void Byzance::_thread_byzance_function() {
 				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
 				if(ByzanceCore::_sender->send_msg(&msg) != MQTT_BUFFER_OK){
 					BYZANCE_ERROR("byzance: Ztrata MQTT msg -> buffer preplneny.");
+				} else {
+
 				}
 			}
 #endif
@@ -815,7 +836,8 @@ void Byzance::_thread_byzance_function() {
 
 		Byzance::_wd->service();	// Feed the dog.
 
-		Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
+		// there is waiting for signal -> thread wait is unnecessary
+		//Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
 	}
 }
 
@@ -1165,6 +1187,14 @@ void Byzance::_callback_new_device_found(char * pcFullID){
  */
 void Byzance::_client_msg_thrown(uint32_t code){
 	BYZANCE_ERROR("byzance: client thrown away incomming message for some reason (code=%d)\n", code);
+}
+
+/*
+ * Klient přijal novou zprávu
+ */
+void Byzance::_client_msg_rcvd(void){
+	BYZANCE_TRACE("byzance: callback: client new msg\n");
+	_thread_byzance->signal_set(THREAD_SIGNAL_NEW_MSG);
 }
 
 /*

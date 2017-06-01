@@ -3,49 +3,53 @@
 
 #include "ByzanceClient.h"
 
-struct_mqtt ByzanceClient::_connection;
+struct_mqtt 				ByzanceClient::_connection;
 
 // pole pointeru na topicy, do kterych se budu subscribovat
-char	*ByzanceClient::_topics[10];
+char*						ByzanceClient::_topics[10];
 
-ExtMem	*ByzanceClient::_extmem;
+ExtMem*						ByzanceClient::_extmem;
 
-bool ByzanceClient::_client_connected;
-bool ByzanceClient::_client_subscribed;
+bool 						ByzanceClient::_client_connected;
+bool 						ByzanceClient::_client_subscribed;
 
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
-EthernetInterface   *ByzanceClient::_eth;
+EthernetInterface*			ByzanceClient::_eth;
 
 #if defined(TARGET_BYZANCE_YODAG2)
-ESP8266             *ByzanceClient::_wifi;
+ESP8266*					ByzanceClient::_wifi;
 #endif
 
-Netsource_t			 ByzanceClient::_netsource;
-char 				*ByzanceClient::_client_id;
-MQTTSocket       	*ByzanceClient::_mqttsocket;
+Netsource_t			 		ByzanceClient::_netsource;
+char*						ByzanceClient::_client_id;
+MQTTSocket*					ByzanceClient::_mqttsocket;
 
-Connection_t 		 ByzanceClient::_client_connection;
-uint32_t			 ByzanceClient::_connection_attempts;
+Connection_t 		 		ByzanceClient::_client_connection;
+uint32_t			 		ByzanceClient::_connection_attempts;
 
 MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>	*ByzanceClient::_client;
 
 /*
  * Threads
  */
-Thread *ByzanceClient::_thread_connection;
+Thread*						ByzanceClient::_thread_connection;
 
 /*
  * MQTT buffers
  */
-MqttBuffer *ByzanceClient::_buffer_yoda_incomming;
-MqttBuffer *ByzanceClient::_buffer_yoda_outcomming;
-MqttBuffer *ByzanceClient::_buffer_device_incomming;
-MqttBuffer *ByzanceClient::_buffer_device_outcomming;
+MqttBuffer*					ByzanceClient::_buffer_yoda_incomming;
+MqttBuffer*					ByzanceClient::_buffer_yoda_outcomming;
+MqttBuffer*					ByzanceClient::_buffer_device_incomming;
+MqttBuffer*					ByzanceClient::_buffer_device_outcomming;
 
-Callback<void(uint32_t)> ByzanceClient::_msg_thrown_callback;
-Callback<void(bool)> ByzanceClient::_connection_change_callback;
+/*
+ * Callbacks
+ */
+Callback<void(uint32_t)>	ByzanceClient::_msg_thrown_callback;
+Callback<void(void)>		ByzanceClient::_msg_rcvd_callback;
+Callback<void(bool)>		ByzanceClient::_connection_change_callback;
 
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
@@ -475,6 +479,10 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
 		save_incomming_msg(DEVTYPE_YODA, &msg);
 	}
+
+	if(_msg_rcvd_callback){
+		_msg_rcvd_callback.call();
+	}
 }
 
 /*
@@ -627,6 +635,8 @@ char ByzanceClient::get_message(DevType_t dev, message_struct* ms, uint32_t time
 			if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 				CLIENT_INFO("client: available message\n");
 				buff->pick_up_message(ms);
+
+
 				buff->unlock();
 				return MQTT_BUFFER_OK;
 			} else {
@@ -660,6 +670,10 @@ bool ByzanceClient::is_connected(){
  */
 void ByzanceClient::attach_msg_thrown(void (*function)(uint32_t)) {
 	_msg_thrown_callback = function;
+}
+
+void ByzanceClient::attach_msg_rcvd(void (*function)(void)) {
+	  _msg_rcvd_callback = function;
 }
 
 void ByzanceClient::attach_connection_change(void (*function)(bool)) {
