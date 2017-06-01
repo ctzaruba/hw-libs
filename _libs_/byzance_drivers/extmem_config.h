@@ -41,15 +41,6 @@ typedef enum {
 										EXTMEM_SIZEOF_SECURE_INDEX,
 } Extpart_t;
                                                       
-/*
- * SIZE macros
- */
-#define SIZEOF_INTEGER			4
-#define SIZEOF_WIFI_SSID		32
-#define SIZEOF_WIFI_PASSWORD	64
-#define SIZEOF_MAC				32
-#define SIZEOF_ALIAS			64
-
 /***************************************************************
  ***************************************************************
  * 						CONFIGURATION
