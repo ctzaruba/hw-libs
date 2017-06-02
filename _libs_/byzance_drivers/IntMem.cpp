@@ -169,54 +169,30 @@ uint16_t IntMem::get_write_protection_status(void)
   */
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
-uint32_t IntMem::get_sector(uint32_t Address){
+uint32_t IntMem::get_sector(uint32_t address){
 
-	INTMEM_TRACE("intmem: get_sector begin\n");
+	INTMEM_TRACE("intmem: get_sector: begin\n");
+
+	uint32_t map[FLASH_SECTORS];
+
+	get_map(map);
 
 	uint32_t sector = 0;
 
-	// YODAG2 má 8 různě velkých stránek
-
-	if((Address < ADDR_FLASH_SECTOR_1) && (Address >= ADDR_FLASH_SECTOR_0))
-	{
-		sector = FLASH_SECTOR_0;
-	}
-	else if((Address < ADDR_FLASH_SECTOR_2) && (Address >= ADDR_FLASH_SECTOR_1))
-	{
-		sector = FLASH_SECTOR_1;
-	}
-	else if((Address < ADDR_FLASH_SECTOR_3) && (Address >= ADDR_FLASH_SECTOR_2))
-	{
-		sector = FLASH_SECTOR_2;
-	}
-	else if((Address < ADDR_FLASH_SECTOR_4) && (Address >= ADDR_FLASH_SECTOR_3))
-	{
-		sector = FLASH_SECTOR_3;
-	}
-	else if((Address < ADDR_FLASH_SECTOR_5) && (Address >= ADDR_FLASH_SECTOR_4))
-	{
-		sector = FLASH_SECTOR_4;
-	}
-	else if((Address < ADDR_FLASH_SECTOR_6) && (Address >= ADDR_FLASH_SECTOR_5))
-	{
-		sector = FLASH_SECTOR_5;
-	}
-	else if((Address < ADDR_FLASH_SECTOR_7) && (Address >= ADDR_FLASH_SECTOR_6))
-	{
-		sector = FLASH_SECTOR_6;
-	}
-
-
-	else/*(Address < FLASH_END_ADDR) && (Address >= ADDR_FLASH_SECTOR_7))*/
-	{
-		sector = FLASH_SECTOR_7;
+	for(uint32_t i = 0; i<(FLASH_SECTORS-1); i++){
+		if((address>=map[i])&&(address<map[i+1])){
+			sector = i;
+			break;
+		}
 	}
 
 	// pro Cortex M0 tato funkce vůbec není potřeba
 	// protože se používá akorát při mazání a M0 maže po stránkách (nikoliv sektorech)
 	// a parametrem není číslo sektoru, ale přímo adresa stránky
 
-	INTMEM_TRACE("intmem: get_sector end\n");
+	INTMEM_DEBUG("intmem: get sector: index = %d\n", sector);
+
+	INTMEM_TRACE("intmem: get_sector: end\n");
 
 	return sector;
 }
