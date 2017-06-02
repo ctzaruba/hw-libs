@@ -1,12 +1,6 @@
 #ifndef INTMEM_CONFIG_H
 #define INTMEM_CONFIG_H
 
-/*
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_WRLSKITG2_BOOTLOADER)&&!defined(TARGET_BYZANCE_BUSKITG2_BOOTLOADER)
-	#include "mbed.h"
-#endif
-*/
-
 #include <stdint.h>
 
 #define INTMEM_BEGIN              	(uint32_t)0x08000000 //   0 MiB
@@ -15,13 +9,13 @@
  * Memory sectors size
  */
 #if defined(TARGET_BYZANCE_YODAG2)
-	#define INTMEM_SIZEOF             	(uint32_t)0x00200000 //    2 MiB
-	#define INTMEM_SIZEOF_BOOTLOADER	(uint32_t)0x00010000 //   64 KiB
-	#define INTMEM_SIZEOF_FIRMWARE		(uint32_t)0x001F0000 // 1984 KiB
-#elif defined(TARGET_BYZANCE_YODAG3E)
 	#define INTMEM_SIZEOF             	(uint32_t)0x00080000 // 512 KiB
 	#define INTMEM_SIZEOF_BOOTLOADER	(uint32_t)0x00010000 //  64 KiB
 	#define INTMEM_SIZEOF_FIRMWARE		(uint32_t)0x00070000 // 448 KiB
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	#define INTMEM_SIZEOF             	(uint32_t)0x00200000 //    2 MiB
+	#define INTMEM_SIZEOF_BOOTLOADER	(uint32_t)0x00010000 //   64 KiB
+	#define INTMEM_SIZEOF_FIRMWARE		(uint32_t)0x001F0000 // 1984 KiB
 #elif	defined(TARGET_BYZANCE_WRLSKITG2) || \
 		defined(TARGET_BYZANCE_BUSKITG2)
 	#define INTMEM_SIZEOF             	(uint32_t)0x00040000 // 256 KiB
