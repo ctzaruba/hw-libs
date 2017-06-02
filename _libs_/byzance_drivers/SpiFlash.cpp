@@ -119,7 +119,7 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	_flash_spi->transfer((char*)buffer, (int)length, (char*)NULL, (int)0, _spi_done_callback);
 
 	while(_transaction_busy){
-		Thread::wait(1);
+		RTOS_WAIT;
 	}
 #else
 
