@@ -803,6 +803,9 @@ void Byzance::_thread_byzance_function() {
 			if(ByzanceCore::state!=STATE_RUNNING){
 				worker->yield();
 			}
+		} else {
+			// disconnected -> nothing to do
+			Thread::wait(100);
 		}
 
 #ifdef BEZ_SENDERU
@@ -836,8 +839,6 @@ void Byzance::_thread_byzance_function() {
 
 		Byzance::_wd->service();	// Feed the dog.
 
-		// there is waiting for signal -> thread wait is unnecessary
-		//Thread::wait(1);			// Volba ovlivni rychlost LedModulu.
 	}
 }
 
