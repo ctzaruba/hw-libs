@@ -2,7 +2,7 @@
 
 void get_map(uint32_t* map){
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG3E)
 // bank 1
 	map[0]	= ADDR_FLASH_SECTOR_0;
 	map[1]	= ADDR_FLASH_SECTOR_1;
@@ -15,7 +15,8 @@ void get_map(uint32_t* map){
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG3E)
-	map[8]	= ADDR_FLASH_SECTOR_8;
+	map[8]	= ADDR_FLASH_SECTOR_8;                                         
+  
 	map[9]	= ADDR_FLASH_SECTOR_9;
 	map[10] = ADDR_FLASH_SECTOR_10;
 	map[11] = ADDR_FLASH_SECTOR_11;
