@@ -119,7 +119,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	Byzance::_wd = new Watchdog();
 
 	// Init spolecneho SPI.
-	Byzance::_spi = new ByzanceSpi(Y17,  Y14, Y16);
+	Byzance::_spi = new ByzanceSpi(MEM_MOSI, MEM_MISO, MEM_CLK);
 
 
 	/*
@@ -138,10 +138,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	spi_settings.pages 			= SPIFLASH_PAGES;
 	spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
 	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
-	spi_settings.spi_mosi		= PC_3;
-	spi_settings.spi_miso		= PC_2;
-	spi_settings.spi_sck		= PB_10;
-	spi_settings.spi_csn		= PD_7;
+	spi_settings.spi_csn		= MEM_CS;
 
 	rc = Byzance::_extmem->init(&spi_settings, Byzance::_spi);
 	if(rc==0){

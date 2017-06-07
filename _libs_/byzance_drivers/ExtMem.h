@@ -117,9 +117,6 @@ struct external_spiflash {
 	uint32_t pages;
 	uint32_t page_size;
 	uint32_t otp_bytes;
-	PinName	spi_mosi;
-	PinName spi_miso;
-	PinName spi_sck;
 	PinName spi_csn;
 };
 

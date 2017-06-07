@@ -16,7 +16,7 @@
 #include "YODA_binary_routines.h"
 #include "ByzanceLogger.h"
 
-#define BOOTLOADER_VIA_USB 1
+#define BOOTLOADER_VIA_USB 0
 
 #if BOOTLOADER_VIA_USB
 #include "USBSerial.h"
@@ -169,7 +169,7 @@ int main() {
 
 	char rc = 0;
 
-	ByzanceSpi * _spi = new ByzanceSpi(Y17, Y14, Y16);
+	ByzanceSpi * _spi = new ByzanceSpi(MEM_MOSI, MEM_MISO, MEM_CLK);
 
 	/*
 	 * EXTMEM INIT
@@ -198,10 +198,7 @@ int main() {
 	spi_settings.pages 			= SPIFLASH_PAGES;
 	spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
 	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
-	spi_settings.spi_mosi		= PC_3;
-	spi_settings.spi_miso		= PC_2;
-	spi_settings.spi_sck		= PB_10;
-	spi_settings.spi_csn		= PD_7;
+	spi_settings.spi_csn		= MEM_CS;
 
 	rc = extmem->init(&spi_settings, _spi);
 	if(rc) {
