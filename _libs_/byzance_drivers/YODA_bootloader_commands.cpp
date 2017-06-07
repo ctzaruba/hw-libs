@@ -870,8 +870,32 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 			// obsahuje rovnitko
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_MAC)) == '='){
 
+				// ascii + ":"
+				char saved_mac[32];
+				get_mac_address(saved_mac);
+
+				//BOOTLOADER_COMMANDS_INFO("current mac: %s\n", saved_mac);
+
 				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_MAC)+1);
-				BOOTLOADER_COMMANDS_INFO("not_implemented\n");
+
+				//BOOTLOADER_COMMANDS_INFO("arg: %s\n", arg.c_str());
+
+				// raw data
+				// 6 octets + termination null
+				// todo define velikosti
+				char received_mac[7];
+
+				// string substr(pos, len)
+				// expected in format XX:XX:XX:XX:XX:XX
+				received_mac[0] = strtol(arg.substr(0,2).c_str(), NULL, 16);
+				received_mac[1] = strtol(arg.substr(3,2).c_str(), NULL, 16);
+				received_mac[2] = strtol(arg.substr(6,2).c_str(), NULL, 16);
+				received_mac[3] = strtol(arg.substr(9,2).c_str(), NULL, 16);
+				received_mac[4] = strtol(arg.substr(12,2).c_str(), NULL, 16);
+				received_mac[5] = strtol(arg.substr(15,2).c_str(), NULL, 16);
+				received_mac[6] = 0x00;
+
+				BOOTLOADER_COMMANDS_INFO("mac = %02X:%02X:%02X:%02X:%02X:%02X\n", received_mac[0], received_mac[1], received_mac[2], received_mac[3], received_mac[4], received_mac[5]);
 
 			} else {
 				BOOTLOADER_COMMANDS_INFO("error\n");
@@ -880,6 +904,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_MAC)){
 
+			// todo: define velikosti
 			char mac_addr[32];
 			get_mac_address(mac_addr);
 			BOOTLOADER_COMMANDS_INFO("%s\n", mac_addr);
