@@ -125,6 +125,14 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef connect();
 
+	/** TODO add brief
+	 *
+	 * TODO add long description
+	 *
+	 * @return TODO doplnit
+	 */
+	static const char* get_alias();
+
     /** TODO add brief
      *
      * TODO add long description

@@ -197,7 +197,6 @@ Byzance_Err_TypeDef Byzance::init(){
 		show_binary(&tmp_bin);
 
 		// save changes
-		//rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
 		if(rc){
 			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
@@ -207,7 +206,6 @@ Byzance_Err_TypeDef Byzance::init(){
 		// REMOVE 'TRUSTED' STATUS
 		BYZANCE_DEBUG("Removing 'trusted' status\n");
 		_config.trusted = TRUSTED_NONE;
-		//rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		if(rc){
 			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
@@ -322,7 +320,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
 	if(_config.launched){
 		_config.launched = 0;
-		//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		BYZANCE_WARNING("byzance: launch flag reset\n");
 	} else {
@@ -403,6 +400,10 @@ Byzance_Err_TypeDef Byzance::connect() {
 	_link_connection_enabled = 1;
 
     return BYZANCE_OK;
+}
+
+const char* Byzance::get_alias(){
+	return _config.alias;
 }
 
 const char* Byzance::get_ip_address(){
@@ -606,7 +607,6 @@ void Byzance::_thread_byzance_function() {
 							BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d B\n", module_current.flashsize);
 							BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d Hz\n", module_current.flashspeed);
 
-							//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_current, sizeof(struct_wifi_module));
 							_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_current, sizeof(struct_wifi_module));
 						}
 
@@ -666,7 +666,6 @@ void Byzance::_thread_byzance_function() {
 					if(_config.trusted==TRUSTED_NONE){
 						BYZANCE_ERROR("byzance: writing TRUSTED\n");
 						_config.trusted = TRUSTED_CONNECTED;
-						//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 						_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 						BYZANCE_WARNING("byzance: binary trusted status updated to 'CONNECTED'\n");
 					}
@@ -689,7 +688,6 @@ void Byzance::_thread_byzance_function() {
 			if(ByzanceCore::uptime>_config.backuptime){
 				_config.trusted = TRUSTED_VERIFIED;
 				BYZANCE_ERROR("byzance: writing VERIFIED because uptime > %d\n", _config.backuptime);
-				//_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 				_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
 
