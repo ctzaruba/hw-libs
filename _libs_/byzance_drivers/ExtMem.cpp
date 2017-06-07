@@ -31,6 +31,8 @@ ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 		return EXTMEM_REINIT;
 	}
 
+	int rc = 0;
+
 	_memtype = EXTMEM_SPIFLASH;
 
 	_spi_settings = (external_spiflash*) malloc(sizeof(external_spiflash));
@@ -55,13 +57,16 @@ ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 	_initialized = 1;
 
 	struct_journal journal;
-	read_data(EXTPART_SECURE_INDEX, 0, &journal, sizeof(struct_journal));
+	rc = read_data(EXTPART_SECURE_INDEX, 0, &journal, sizeof(struct_journal));
+	if(rc>0){
+		EXTMEM_WARNING("extmem: init: journal read failed\n");
+		return EXTMEM_NOT_INITIALISED;
+	}
 
 	/*
 	 * There is something in journal sector
 	 * Move it to the proper place.
 	 */
-	int rc = 0;
 	rc = _handle_journal(&journal);
 	if(rc>0){
 		EXTMEM_WARNING("extmem: init: transaction in journal found and fixed\n");
@@ -774,19 +779,19 @@ bool ExtMem::check_ok(void){
 	_extflash->get_jedec_id(&manID, &memType, &memCap);
 
 	if(_spi_settings->manID != manID){
-
+		EXTMEM_ERROR("extmem: check_ok: expected manid=0x%02X, received=0x%02X\n", _spi_settings->manID, manID);
 		EXTMEM_MUTEX_UNLOCK;
 		return 1;
 	}
 
 	if(_spi_settings->memType != memType){
-
+		EXTMEM_ERROR("extmem: check_ok: expected manid=0x%02X, received=0x%02X\n", _spi_settings->memType, memType);
 		EXTMEM_MUTEX_UNLOCK;
 		return 1;
 	}
 
 	if(_spi_settings->memCap != memCap){
-
+		EXTMEM_ERROR("extmem: check_ok: expected manid=0x%02X, received=0x%02X\n", _spi_settings->memCap, memCap);
 		EXTMEM_MUTEX_UNLOCK;
 		return 1;
 	}
