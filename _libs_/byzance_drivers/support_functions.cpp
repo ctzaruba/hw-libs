@@ -46,9 +46,33 @@ void get_mac_address(uint64_t * mac_int){
     *mac_int += ((uint64_t)mac[3]) << 16;
     *mac_int += ((uint64_t)mac[4]) <<  8;
     *mac_int += ((uint64_t)mac[5]) <<  0;
+}
 
+void mac_to_bytes(const char* mac, char* bytes){
+	char buff[3];
+
+	strncpy(buff, mac+0, 2);
+	buff[2] = 0;
+	bytes[0] = strtol(buff, NULL, 16);
+	strncpy(buff, mac+3, 2);
+	buff[2] = 0;
+	bytes[1] = strtol(buff, NULL, 16);
+	strncpy(buff, mac+6, 2);
+	buff[2] = 0;
+	bytes[2] = strtol(buff, NULL, 16);
+	strncpy(buff, mac+9, 2);
+	buff[2] = 0;
+	bytes[3] = strtol(buff, NULL, 16);
+	strncpy(buff, mac+12, 2);
+	buff[2] = 0;
+	bytes[4] = strtol(buff, NULL, 16);
+	strncpy(buff, mac+15, 2);
+	buff[2] = 0;
+	bytes[5] = strtol(buff, NULL, 16);
+	bytes[6] = 0x00;
 
 }
+
 #endif
 
 /*

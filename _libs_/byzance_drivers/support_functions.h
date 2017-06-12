@@ -28,6 +28,7 @@
 	defined(TARGET_BYZANCE_YODAG3E)
 void get_mac_address(char *addr);
 void get_mac_address(uint64_t * mac_int);
+void mac_to_bytes(const char* mac, char* bytes);
 #endif
 
 int get_subpart(string base, string& sub, uint8_t level, char c);

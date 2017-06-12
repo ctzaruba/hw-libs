@@ -870,32 +870,42 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 			// obsahuje rovnitko
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_MAC)) == '='){
 
-				// ascii + ":"
-				char saved_mac[32];
-				get_mac_address(saved_mac);
-
-				//BOOTLOADER_COMMANDS_INFO("current mac: %s\n", saved_mac);
-
-				string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_MAC)+1);
-
-				//BOOTLOADER_COMMANDS_INFO("arg: %s\n", arg.c_str());
-
-				// raw data
-				// 6 octets + termination null
-				// todo define velikosti
-				char received_mac[7];
-
-				// string substr(pos, len)
 				// expected in format XX:XX:XX:XX:XX:XX
-				received_mac[0] = strtol(arg.substr(0,2).c_str(), NULL, 16);
-				received_mac[1] = strtol(arg.substr(3,2).c_str(), NULL, 16);
-				received_mac[2] = strtol(arg.substr(6,2).c_str(), NULL, 16);
-				received_mac[3] = strtol(arg.substr(9,2).c_str(), NULL, 16);
-				received_mac[4] = strtol(arg.substr(12,2).c_str(), NULL, 16);
-				received_mac[5] = strtol(arg.substr(15,2).c_str(), NULL, 16);
-				received_mac[6] = 0x00;
+				char saved_mac_ascii[32];
+				char saved_mac_bytes[7];
+				get_mac_address(saved_mac_ascii);
 
-				BOOTLOADER_COMMANDS_INFO("mac = %02X:%02X:%02X:%02X:%02X:%02X\n", received_mac[0], received_mac[1], received_mac[2], received_mac[3], received_mac[4], received_mac[5]);
+				mac_to_bytes(saved_mac_ascii, saved_mac_bytes);
+
+				// some MAC addres is already set
+				if((saved_mac_bytes[0]!=0xFF) || (saved_mac_bytes[1]!=0xFF) || (saved_mac_bytes[2]!=0xFF) || (saved_mac_bytes[3]!=0xFF) || (saved_mac_bytes[4]!=0xFF) || (saved_mac_bytes[5]!=0xFF)){
+					BOOTLOADER_COMMANDS_INFO("mac already set: %02X:%02X:%02X:%02X:%02X:%02X\n", saved_mac_bytes[0], saved_mac_bytes[1], saved_mac_bytes[2], saved_mac_bytes[3], saved_mac_bytes[4], saved_mac_bytes[5]);
+
+				// setting MAC for the first time
+				} else {
+
+					string arg = cmd.substr(strlen(BOOTLOADER_COMMAND_MAC)+1);
+
+					//BOOTLOADER_COMMANDS_INFO("arg: %s\n", arg.c_str());
+
+					// raw data
+					// 6 octets + termination null
+					// todo define velikosti
+					char received_mac_bytes[7];
+
+					// string substr(pos, len)
+					// expected in format XX:XX:XX:XX:XX:XX
+					mac_to_bytes(arg.c_str(), received_mac_bytes);
+
+					OTP::write(0, 0, received_mac_bytes[0]);
+					OTP::write(0, 1, received_mac_bytes[1]);
+					OTP::write(0, 2, received_mac_bytes[2]);
+					OTP::write(0, 3, received_mac_bytes[3]);
+					OTP::write(0, 4, received_mac_bytes[4]);
+					OTP::write(0, 5, received_mac_bytes[5]);
+
+					BOOTLOADER_COMMANDS_INFO("mac = %02X:%02X:%02X:%02X:%02X:%02X\n", received_mac_bytes[0], received_mac_bytes[1], received_mac_bytes[2], received_mac_bytes[3], received_mac_bytes[4], received_mac_bytes[5]);
+				}
 
 			} else {
 				BOOTLOADER_COMMANDS_INFO("error\n");

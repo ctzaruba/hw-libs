@@ -15,6 +15,7 @@
 #include "struct_mqtt.h"
 #include "YODA_binary_routines.h"
 #include "YODA_backup_firmware.h"
+#include "otp.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
