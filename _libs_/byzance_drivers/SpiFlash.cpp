@@ -51,12 +51,16 @@ void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 	*memType = b2;
 	*memCap = b3;
 
+	SPIFLASH_TRACE("spiflash: manid=0x%02X\n", b1);
+	SPIFLASH_TRACE("spiflash: memtype=0x%02X\n", b2);
+	SPIFLASH_TRACE("spiflash: memcap=0x%02X\n", b3);
+
 	RTOS_SPI(_flash_spi->_mutex.unlock());
 }
 
 void SpiFlash::read(int address, char *buffer, int length) {
 
-	SPIFLASH_TRACE("spiflash: start\n");
+	SPIFLASH_TRACE("spiflash: read: start\n");
 
 	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
 
@@ -68,7 +72,7 @@ void SpiFlash::read(int address, char *buffer, int length) {
 	_flash_spi->write(address >> 8);
 	_flash_spi->write(address);
 
-	SPIFLASH_TRACE("spiflash: cmd sent\n");
+	SPIFLASH_TRACE("spiflash: read: cmd sent\n");
 
 //#define NEW_API_READ
 
@@ -78,7 +82,7 @@ void SpiFlash::read(int address, char *buffer, int length) {
 
 	while(_transaction_busy){
 		Thread::wait(1);
-		SPIFLASH_ERROR("spiflash: waiting for read\n");
+		SPIFLASH_ERROR("spiflash: read: waiting for read\n");
 	}
 #else
 
@@ -96,7 +100,7 @@ void SpiFlash::read(int address, char *buffer, int length) {
 
 	RTOS_SPI(_flash_spi->_mutex.unlock());
 
-	SPIFLASH_TRACE("spiflash: done\n");
+	SPIFLASH_TRACE("spiflash: read: done\n");
 }
 
 void SpiFlash::write(int address, char *buffer, int length, bool block) {

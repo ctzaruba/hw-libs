@@ -785,16 +785,18 @@ bool ExtMem::check_ok(void){
 	}
 
 	if(_spi_settings->memType != memType){
-		EXTMEM_ERROR("extmem: check_ok: expected manid=0x%02X, received=0x%02X\n", _spi_settings->memType, memType);
+		EXTMEM_ERROR("extmem: check_ok: expected memType=0x%02X, received=0x%02X\n", _spi_settings->memType, memType);
 		EXTMEM_MUTEX_UNLOCK;
 		return 1;
 	}
 
 	if(_spi_settings->memCap != memCap){
-		EXTMEM_ERROR("extmem: check_ok: expected manid=0x%02X, received=0x%02X\n", _spi_settings->memCap, memCap);
+		EXTMEM_ERROR("extmem: check_ok: expected memCap=0x%02X, received=0x%02X\n", _spi_settings->memCap, memCap);
 		EXTMEM_MUTEX_UNLOCK;
 		return 1;
 	}
+
+	EXTMEM_TRACE("extmem: check_ok: manID=0x%02X, memType=0x%02X, memCap=0x%02X\n", manID, memType, memCap);
 
 	EXTMEM_MUTEX_UNLOCK;
 	return 0;

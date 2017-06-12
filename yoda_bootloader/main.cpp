@@ -160,6 +160,7 @@ int main() {
 	pc = new Serial(SERIAL_TX, SERIAL_RX);
 	pc->baud(115200);
 	ByzanceLogger::init(pc);
+	//wait_ms(100);
 #else
 	ByzanceLogger::init(&usb);
 #endif
@@ -187,8 +188,15 @@ int main() {
 	There is nrf905 not used in bootloader -> SPI speed can be set to maximum - 21 MHz
 	*/
 	spi_settings.speed	 		= 21000000;
-	spi_settings.manID	 		= 0x20;
-	spi_settings.memType		= 0xBA;
+	#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+		spi_settings.manID	 		= 0x20;
+		spi_settings.memType		= 0xBA;
+	#elif defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+		spi_settings.manID	 		= 0x01;
+		spi_settings.memType		= 0x40;
+	#else
+		#error "Unknown target"
+	#endif
 	spi_settings.memCap 		= 0x17;
 	spi_settings.size 			= SPIFLASH_SIZE;
 	spi_settings.sectors 		= SPIFLASH_SECTORS;
@@ -200,14 +208,25 @@ int main() {
 	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
 	spi_settings.spi_csn		= MEM_CS;
 
-	rc = extmem->init(&spi_settings, _spi);
-	if(rc) {
-		BOOTLOADER_INFO("**** Extmem init FAIL *****\n");
-		while(1){
+	do {
+		rc = extmem->init(&spi_settings, _spi);
+		if(rc){
+			BOOTLOADER_INFO("**** Extmem init FAIL *****\n");
 			ledRed=!ledRed;
 			wait_ms(500);
 		}
-	}
+	} while(rc);
+
+	//wait_ms(100);
+
+	do {
+		rc = extmem->check_ok();
+		if(rc){
+			BOOTLOADER_INFO("**** Extmem check FAIL *****\n");
+			ledRed=!ledRed;
+			wait_ms(500);
+		}
+	} while(rc);
 
 	intmem->init();
 
