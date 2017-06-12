@@ -65,7 +65,7 @@ DevList_TypeDef DevList::init(ExtMem *extmem){
 	if(DevList::_extmem_device_counter == 0xFFFFFFFF){
 		DevList::_extmem_device_counter = 0;
 		// update with fixed value
-		DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+		DevList::_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 	}
 
 	DEVLIST_DEBUG("devlist: extmem_device_counter=%d\n", DevList::_extmem_device_counter);
@@ -1360,7 +1360,7 @@ void DevList::clear_list(){
 
 	DevList::_extmem_device_counter = 0;
 	DevList::_list->clear();
-	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	DevList::_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 }
 
 // protected funkce, kterou si devlist volá sám uvnitř
@@ -1404,7 +1404,7 @@ char DevList::save_to_extmem(device_item_struct *dev){
 
 	DEVLIST_DEBUG("Before save\n");
 	// alokuje do extmem novou polozku devlistu
-	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + DevList::_extmem_device_counter*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+	DevList::_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + DevList::_extmem_device_counter*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
 
 	DEVLIST_DEBUG("Aftersave\n");
 
@@ -1414,7 +1414,7 @@ char DevList::save_to_extmem(device_item_struct *dev){
 	DevList::_extmem_device_counter++;
 
 	// ulozi novou velikost devlistu
-	DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	DevList::_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 
 #if DEVLIST_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
 	DEVLIST_DEBUG("devlist:po operaci je v extmem techto %d zarizeni\n", DevList::_extmem_device_counter);
@@ -1463,7 +1463,7 @@ char DevList::remove_from_extmem(const char *full_id){
 
 			// aktualizuje se extmem device counter
 			DevList::_extmem_device_counter--;
-			DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+			DevList::_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &DevList::_extmem_device_counter, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 
 			uint32_t j = i;
 
@@ -1473,7 +1473,7 @@ char DevList::remove_from_extmem(const char *full_id){
 				//ByzanceLogger::info("i=%d, j=%d\n", i, j);
 				// nacte j+1 device
 				DevList::_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + (j+1)*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
-				DevList::_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + (j)*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
+				DevList::_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_PLACE + (j)*sizeof(device_item_struct), &tmp_dev, sizeof(device_item_struct));
 				DEVLIST_DEBUG("devlist: extmem posunuta z %d do %d\n", j + 1, j);
 				j++;
 			}

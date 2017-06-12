@@ -44,7 +44,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 		struct_config_yoda config;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		strcpy(config.alias, json_data_incomming.get("value").get<string>().c_str());
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", config.alias);
 
@@ -92,14 +92,14 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 		if(json_data_incomming.get("value").get<bool>()){
 			config.autobackup = 1;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'true'\n");
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 			(*_json_outcomming)["value"] = picojson::value(true);
 
 		// autobackup on
 		} else {
 			config.autobackup = 0;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'false'\n");
-			_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 			(*_json_outcomming)["value"] = picojson::value(false);
 		}
 
@@ -131,7 +131,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 			// všechno za dvojtečkou je port
 			// Stack Overflow: Any time you think about atoi, use strtol instead
 			tmp_mqtt.port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
-			_extmem->write_data(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+			_extmem->secure_write(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 			TOPIC_SETTINGS_INFO("settings: normal_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
@@ -173,7 +173,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 			// všechno za dvojtečkou je port
 			// Stack Overflow: Any time you think about atoi, use strtol instead
 			tmp_mqtt.port		= strtoul((char*)buffer.substr(pos+1).c_str(), NULL, 10);
-			_extmem->write_data(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+			_extmem->secure_write(EXTPART_CONFIG,EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 			TOPIC_SETTINGS_INFO("settings: backup_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
@@ -202,7 +202,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 		strcpy(tmp_credentials.ssid, json_data_incomming.get("value").get<string>().c_str());
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 
 		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.ssid);
 
@@ -220,7 +220,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 		strcpy(tmp_credentials.pass, json_data_incomming.get("value").get<string>().c_str());
-		_extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 
 		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.pass);
 

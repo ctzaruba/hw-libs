@@ -36,7 +36,7 @@ int backup_firmware_prepare(ExtMem *extmem){
 		BACKUP_WARNING("backup_firmware_prepare: unknown firmware size, assumed to %d bytes\n", bin_firmware.size);
 
 		// save firmware bin with corrected size
-		rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
+		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_firmware, sizeof(struct_binary));
 		if(rc){
 			BACKUP_ERROR("backup_firmware_prepare: firmware write unsuccessful\n");
 			return -1;
@@ -80,7 +80,7 @@ int backup_firmware_prepare(ExtMem *extmem){
 	defaults_struct_bin(&bin_backup);
 
 	// save clared backup info
-	rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
+	rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_backup, sizeof(struct_binary));
 	if(rc){
 		BACKUP_ERROR("backup_firmware_prepare: backup clean unsuccessful\n");
 		return -1;
@@ -139,7 +139,7 @@ int backup_firmware_finish(ExtMem *extmem){
 	/*
 	 * SAVE TO BACKUP SECTION
 	 */
-	rc = extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(struct_binary));
+	rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(struct_binary));
 	if(rc){
 		BACKUP_ERROR("backup_firmware_fihish: backup save unsuccessful\n");
 		return -2;

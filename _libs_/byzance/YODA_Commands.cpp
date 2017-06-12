@@ -162,7 +162,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				// erase struct item in extmem
 				// will be updated only if binary was sucesfully transferred
 				defaults_struct_bin(&tmp_bin);
-				rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+				rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
 				if(rc != 0){
 
 					TOPIC_COMMANDS_ERROR("commands: upload/start: extmem write error.\n");
@@ -246,7 +246,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			show_binary(&_working_bin);
 
-			rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_working_bin, sizeof(struct_binary));
+			rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_working_bin, sizeof(struct_binary));
 			if(rc != 0){
 
 				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
@@ -545,7 +545,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 					// enable flashflag
 					_config->flashflag = 1;
 					// save structure with flashflag
-					rc = _extmem->write_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+					rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 					if(rc!=EXTMEM_OK){
 
 						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
