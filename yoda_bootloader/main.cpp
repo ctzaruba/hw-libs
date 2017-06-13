@@ -31,8 +31,6 @@ USBSerial usb(0x1f01, 0x2013, 0x0002, false);
 #define BOOTLOADER_MODE_WIFIAP_DELAY_MS		5000
 #define BOOTLOADER_MODE_FACTORY_DELAY_MS	10000
 
-#define BOOTLOADER_WATCHDOG_TIMEOUT			30.0
-
 #define USB_CONFIGURE_TIMEOUT	500 //ms
 
 typedef enum {
@@ -555,8 +553,10 @@ void bootloader_end(){
 	 */
     if(config.wd_enabled){
     	Watchdog wd;
-    	wd.configure(BOOTLOADER_WATCHDOG_TIMEOUT);
-    	BOOTLOADER_INFO("* Watchdog enabled and configured to %d seconds\n", (int)BOOTLOADER_WATCHDOG_TIMEOUT);
+    	wd.configure((float)config.wd_time);
+    	BOOTLOADER_INFO("* Watchdog enabled and configured to %d seconds\n", (int)config.wd_time);
+    } else {
+    	BOOTLOADER_INFO("* Watchdog disabled\n");
     }
 
     BOOTLOADER_INFO("* Jump to 0x%08X\n", INTPART_FIRMWARE);

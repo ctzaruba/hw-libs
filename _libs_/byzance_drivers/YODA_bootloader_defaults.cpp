@@ -271,6 +271,69 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 			/*
 			 * NOW CHECK AND EVENTUALLY CORRECT VALUES
 			 */
+			if(config->flashflag==0xFFFFFFFF){
+				config->flashflag = DEFAULTS_CONF_FLASHFLAG;
+				correct = 1;
+			}
+
+			if(config->autobackup==0xFFFFFFFF){
+				config->autobackup = DEFAULTS_CONF_AUTOBACKUP;
+				correct = 1;
+			}
+
+			if(config->wd_enabled==0xFFFFFFFF){
+				config->wd_enabled = DEFAULTS_CONF_WATCHDOG_ENABLED;
+				correct = 1;
+			}
+
+			if(config->wd_time==0xFFFFFFFF){
+				config->wd_time = DEFAULTS_CONF_WATCHDOG_TIME;
+				correct = 1;
+			}
+
+			if(config->bootloader_report==0xFFFFFFFF){
+				config->bootloader_report = DEFAULTS_CONF_BOOTLOADER_REPORT;
+				correct = 1;
+			}
+
+			if(config->netsource==0xFFFFFFFF){
+				config->netsource = DEFAULTS_CONF_NETSOURCE;
+				correct = 1;
+			}
+
+			if(config->configured==0xFFFFFFFF){
+				config->configured = DEFAULTS_CONF_CONFIGURED;
+				correct = 1;
+			}
+
+			if(config->launched==0xFFFFFFFF){
+				config->launched = DEFAULTS_CONF_LAUNCHED;
+				correct = 1;
+			}
+
+			// alias must be composed of printable characters and must contain at least one termination byte
+			uint8_t count_print = 0;
+			uint8_t count_null	= 0;
+
+			for(uint32_t i = 0; i<sizeof(config->alias); i++){
+
+				// is printable ascii character?
+				if(isprint(config->alias[i])){
+					count_print++;
+
+				// is termination byte?
+				} else if(config->alias[i]==0x00){
+					count_null++;
+					break;
+				} else {
+					break;
+				}
+			}
+
+			if(!(count_print>0)||!(count_null>0)){
+				correct = 1;
+			}
+
 			if(config->trusted>_TRUSTED_LAST){
 				config->trusted = DEFAULTS_CONF_TRUSTED;
 				correct = 1;
