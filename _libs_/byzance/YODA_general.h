@@ -104,86 +104,114 @@ class Sender;
 class ESP8266;
 class Watchdog;
 
-
 class Byzance {
+
+	// grant access to protected functions
+	// especially to stack informations
+	friend class YODAHttpServer;
 
 	public:
 
-	/** Initializing Byzance library
+	/** Initialize Byzance library
      *
-     * Popisek inicializace Byzance knihovny. Much wow
+     * Initialize Byzance library and run Byzance thread.
+     * Function is called automatically.
      *
-     * @return TODO doplnit
+     * @return 0 -> ok
+     * @return otherwise -> eror
      */
 	static Byzance_Err_TypeDef init();
 
-	/** Connecting to Homer
+	/** Deinitialize Byzance library
+     *
+     * Not implemented yet
+     *
+     * @return 0 -> ok
+     * @return otherwise -> eror
+     */
+	static Byzance_Err_TypeDef deinit();
+
+	/** Connect to Homer
 	 *
-	 * TODO add long description
+	 * Start ethernet initialisation and run connect procedure to Homer.
+	 * Function is called automatically.
 	 *
-	 * @return TODO doplnit
+	 * @return 0 -> ok
+     * @return otherwise -> eror
 	 */
 	static Byzance_Err_TypeDef connect();
 
-	/** TODO add brief
-	 *
-	 * TODO add long description
-	 *
-	 * @return TODO doplnit
-	 */
-	static const char* get_alias();
-
-    /** TODO add brief
+    /** Disconnect from Byzance servers
      *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-	static const char* get_ip_address();
-
-	/** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-	static const char* get_mac_address();
-
-	/** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-	static bool get_trusted();
-
-    /** TODO add brief
-     *
-     * TODO add long description
+     * Disconnect from Byzance servers.
+     * Not tested yet.
      *
      * @return TODO doplnit
      */
 	static Byzance_Err_TypeDef disconnect();
 
-    /** TODO add brief
+	/** Get alias
+	 *
+	 * Get alias set in Homer.
+	 *
+	 * @return ASCII alias
+	 */
+	static const char* get_alias();
+
+    /** Get IP address
      *
-     * TODO add long description
+     * Get IPv4 or IPv6 address
      *
-     * @return TODO doplnit
+     * @return IP address in ASCII format XXX:XXX:XXX:XXX
+     */
+	static const char* get_ip_address();
+
+	/** Get MAC address
+     *
+     * Get Ethernet/Wifi/LowPan MAC address
+     *
+     * @return MAC address in format XX:XX:XX:XX:XX:XX
+     */
+	static const char* get_mac_address();
+
+	/** Is firmware trusted?
+     *
+     * Is firmware trusted?
+     * It means if it was connected to servers
+     * and has been running for a while without problems?
+     *
+     * @return true - trusted
+     * @return false - not trusted
+     */
+	static bool get_trusted();
+
+    /** Postpone restart if it is pending
+     *
+     * Pending restart can be determined from restart_pending() function
+     * of in appropriate callback.
+     *
+     * If it's pending and more time is required, restart can be postponed.
+     *
+     * @return none
      */
 	static void restart_postpone(time_t sec);
 
-    /** TODO add brief
+    /** Restart is pending?
      *
-     * TODO add long description
+     * Check if software restart is scheduled.
      *
-     * @return TODO doplnit
+     *
+     * @return 0 if its not scheduled
+     * @return otherwise number of seconds remaining to restart
      */
 	static time_t restart_pending();
    
-	/** TODO add brief
+	/** Start or stop LED module
 	 *
-	 * @param	state
+	 * Attach LED module to be driven by Byzance thread, or disable it and use LEDs by yourself
+	 *
+	 * @param	state - true or false
+	 * @return	none
 	 */
 	static void led_module(bool state);
 
@@ -191,98 +219,47 @@ class Byzance {
 	 * Outputs functions
 	 */
 
-	 /** digital_output_set_value
+	 /** Set some value to digital output
 	  *
-	  * TODO add long description
+	  * This digital output is visible in Blocko
 	  *
-	  * @param name TODO doplnit
-	  * @param value TODO doplnit
+	  * @param name registered name
+	  * @param value given value
 	  */
     static void digital_output_set_value(const char *name, bool value);
 
-    /** analog_output_set_value
+    /** Set some value to analog output
      *
-     * TODO add long description
+     * This analog output is visible in Blocko
      *
-     * @param name TODO doplnit
-     * @param value TODO doplnit
+	 * @param name registered name
+	 * @param value given value
      */
     static void analog_output_set_value(const char *name, float value);
 
-    /** message_output_set_value
+    /** Set some value to message output
      *
-     * TODO add long description
+     * This message output is visible in Blocko
      *
-     * @param name TODO doplnit
+     * @param name registered name
      * @param serializer TODO doplnit
      */
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
 
-    //static void device_incomming_message(char* fullID, uint8_t* msg);
-
-    /** get_stack_size
+    /** Change in link layer
      *
-     * TODO add long description
+     * Link layer was connected or disconnected
      *
-     * @return TODO doplnit
-     */
-    static uint32_t get_stack_size(void);
-
-    /** get_free_stack
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static uint32_t get_free_stack(void);
-
-    /** get_used_stack
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static uint32_t get_used_stack(void);
-
-    /** get_max_stack
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static uint32_t get_max_stack(void);
-
-    /** get_state
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static Thread::State get_state(void);
-
-    /** get_priority
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static osPriority get_priority(void);
-
-    // zmena pripojeni linkove vrstvy
-    /** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @param bool
+     * @param Pointer to function to call
      *
      */
     static void attach_link_connection_changed(void (*function)(bool));
 
-    /** TODO add brief
+    /** Change in link layer
      *
-     * TODO add long description
+     * Link layer was connected or disconnected
      *
-     * @param bool
+     * @param Pointer to object and member function to call
      *
      */
     template<typename T>
@@ -290,21 +267,24 @@ class Byzance {
     	_link_connection_changed_callback.attach(object, member);
     }
 
-    // zmena pripojeni MQTT clienta
-    /** TODO add brief
+    /** Change in communication client (MQTT)
      *
-     * TODO add long description
+     * Client could be
+     * - disconnected
+     * - connected and subscribed
      *
-     * @param bool
+     * @param Pointer to function to call
      *
      */
     static void attach_client_connection_changed(void (*function)(bool));
 
-    /** TODO add brief
+    /** Change in communication client (MQTT)
      *
-     * TODO add long description
+     * Client could be
+     * - disconnected
+     * - connected and subscribed
      *
-     * @param bool
+     * @param Pointer to object and member function to call
      *
      */
     template<typename T>
@@ -312,19 +292,18 @@ class Byzance {
     	_client_connection_changed_callback.attach(object, member);
     }
 
-    // zmena pripojeni MQTT clienta
-    /** TODO add brief
+    /** Byzance state changed
      *
-     * TODO add long description
+     * TODO probably will be reworked
      *
      * @param bool
      *
      */
     static void attach_byzance_state_changed(void (*function)(State_t));
 
-    /** TODO add brief
+    /** Byzance state changed
      *
-     * TODO add long description
+     * TODO probably will be reworked
      *
      * @param bool
      *
@@ -334,28 +313,26 @@ class Byzance {
     	_byzance_state_changed_callback.attach(object, member);
     }
 
-    // software request for restart
-    /** TODO add brief
+    /** Restart will follow callback
      *
-     * TODO add long description
+     * If restart is scheduled, this callback will be automatically called.
      *
-     * @param bool
+     * @param pointer to function to be called
      *
      */
     static void attach_restart_follows(void (*function)(void));
 
-    /** TODO add brief
+    /** Restart will follow callback
      *
-     * TODO add long description
+     * If restart is scheduled, this callback will be automatically called.
      *
-     * @param bool
+     * @param pointer to object and member function to be called
      *
      */
     template<typename T>
     static void attach_restart_pending(T *object, void (T::*member)(void)) {
     	_restart_follows_callback.attach(object, member);
     }
-
 
 protected:
 
@@ -435,6 +412,53 @@ protected:
     // internal restart pending callback
     static Callback<void(void)>		_restart_follows_callback;
 
+    /** get_stack_size
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static uint32_t get_stack_size(void);
+
+    /** get_free_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static uint32_t get_free_stack(void);
+
+    /** get_used_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static uint32_t get_used_stack(void);
+
+    /** get_max_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static uint32_t get_max_stack(void);
+
+    /** get_state
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static Thread::State get_state(void);
+
+    /** get_priority
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static osPriority get_priority(void);
 
 private:
     /*
