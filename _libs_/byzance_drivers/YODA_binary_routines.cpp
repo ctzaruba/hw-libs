@@ -138,7 +138,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 
 uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, DigitalOut &led_grn){
 
-	struct_config_yoda	config;
+	//struct_config_yoda	config;
 	struct_binary 		bin_firmware;
 	uint32_t 			i = 0;
 	uint32_t 			cnt = 0;
@@ -147,7 +147,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 	/*
 	 * LOAD CONFIG
 	 */
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+	//extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 
 	BINARY_TRACE("***************************************************************\n");
 	if(mode == MODE_FLASH){
