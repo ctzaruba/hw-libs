@@ -1203,7 +1203,7 @@ void Byzance::_client_connection_change(bool connected){
 		// vyrobí JSON s povinnýma labelama
 		picojson::object json_object_outcomming;
 
-		json_object_outcomming["state"] = picojson::value("ready");
+		json_object_outcomming["device"] = picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
 
 		// serializuje a odešle do brokeru
 		string str = picojson::value(json_object_outcomming).serialize();
