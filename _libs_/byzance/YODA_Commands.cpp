@@ -93,7 +93,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			}
 
 			// erase is in progress and another erase request received
-			if(ByzanceCore::state==STATE_BUFFER_ERASE){
+			if(ByzanceCore::state.buffer==STATE_BUFFER_ERASE){
 
 				TOPIC_COMMANDS_ERROR("commands: upload/start rejected, erase in progress\n");
 				result.rc = ERROR_CODE_COMMAND_ERASE_IN_PROGRESS;
@@ -209,7 +209,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			/*
 			 * set flags
 			 */
-			ByzanceCore::state = STATE_BUFFER_ERASE;
+			ByzanceCore::state.buffer = STATE_BUFFER_ERASE;
 
 			// init erase as long-term process in background
 			_state = COMMANDS_STATE_ERASE;
@@ -254,7 +254,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
-			ByzanceCore::state = STATE_RUNNING;
+			ByzanceCore::state.buffer = STATE_BUFFER_IDLE;
 
 			_timer_upload.stop();
 
@@ -340,7 +340,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// set STATE_BUFFER_UPLOAD in every part
 			// will be removed in upload/end
-			ByzanceCore::state = STATE_BUFFER_UPLOAD;
+			ByzanceCore::state.buffer = STATE_BUFFER_UPLOAD;
 
 			// part is accepted now
 

@@ -262,24 +262,38 @@ void YODAHttpServer::_thread_http_function() {
 			}
 
 			html_out += "<h2>State</h2>";
-			switch(ByzanceCore::state){
-				case STATE_RUNNING:
-					html_out += "<div style=\"color:green; font-size:20px\">running</div>";
-					break;
-				case STATE_BACKUP_PREPARE:
-					html_out += "<div style=\"color:blue; font-size:20px\">backup prepare</div>";
-					break;
-				case STATE_BACKUP_PERFORM:
-					html_out += "<div style=\"color:blue; font-size:20px\">backup perform</div>";
-					break;
-				case STATE_BACKUP_FINISH:
-					html_out += "<div style=\"color:blue; font-size:20px\">backup finish</div>";
+			html_out += "<h3>Buffer</h3>";
+			switch(ByzanceCore::state.buffer){
+				case STATE_BUFFER_IDLE:
+					html_out += "<div style=\"color:green; font-size:20px\">idle</div>";
 					break;
 				case STATE_BUFFER_ERASE:
-					html_out += "<div style=\"color:orange; font-size:20px\">buffer erase</div>";
+					html_out += "<div style=\"color:orange; font-size:20px\">erase</div>";
 					break;
 				case STATE_BUFFER_UPLOAD:
-					html_out += "<div style=\"color:orange; font-size:20px\">buffer upload</div>";
+					html_out += "<div style=\"color:red; font-size:20px\">upload</div>";
+					break;
+				default:
+					html_out += "<div style=\"color:blue; font-size:20px\">unknown</div>";
+					break;
+			}
+
+			html_out += "<h3>Backup</h3>";
+			switch(ByzanceCore::state.backup){
+				case STATE_BACKUP_IDLE:
+					html_out += "<div style=\"color:green; font-size:20px\">idle</div>";
+					break;
+				case STATE_BACKUP_PREPARE:
+					html_out += "<div style=\"color:orange; font-size:20px\">prepare</div>";
+					break;
+				case STATE_BACKUP_PERFORM:
+					html_out += "<div style=\"color:red; font-size:20px\">perform</div>";
+					break;
+				case STATE_BACKUP_FINISH:
+					html_out += "<div style=\"color:orange; font-size:20px\">finish</div>";
+					break;
+				default:
+					html_out += "<div style=\"color:blue; font-size:20px\">unknown</div>";
 					break;
 			}
 

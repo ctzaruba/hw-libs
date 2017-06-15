@@ -343,25 +343,49 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
-		switch(ByzanceCore::state){
-		case STATE_RUNNING:
-			(*_json_outcomming)["state"] = picojson::value("running");
-			TOPIC_INFO_INFO("info: state = %s\n", "running");
+		/*
+		 * BUFFER
+		 */
+		switch(ByzanceCore::state.buffer){
+		case STATE_BUFFER_IDLE:
+			(*_json_outcomming)["buffer"] = picojson::value("idle");
+			TOPIC_INFO_INFO("info: state buffer = %s\n", "idle");
 			break;
 		case STATE_BUFFER_ERASE:
-			(*_json_outcomming)["state"] = picojson::value("erase");
-			TOPIC_INFO_INFO("info: state = %s\n", "erase");
+			(*_json_outcomming)["buffer"] = picojson::value("erase");
+			TOPIC_INFO_INFO("info: state buffer = %s\n", "erase");
 			break;
 		case STATE_BUFFER_UPLOAD:
-			(*_json_outcomming)["state"] = picojson::value("upload");
-			TOPIC_INFO_INFO("info: state = %s\n", "upload");
-			break;
-		case STATE_BACKUP_PERFORM:
-			(*_json_outcomming)["state"] = picojson::value("erase");
-			TOPIC_INFO_INFO("info: state = %s\n", "erase");
+			(*_json_outcomming)["buffer"] = picojson::value("upload");
+			TOPIC_INFO_INFO("info: state buffer = %s\n", "upload");
 			break;
 		default:
-			(*_json_outcomming)["state"] = picojson::value("unknown");
+			(*_json_outcomming)["buffer"] = picojson::value("unknown");
+			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
+		}
+
+		/*
+		 * BACKUP
+		 */
+		switch(ByzanceCore::state.backup){
+		case STATE_BACKUP_IDLE:
+			(*_json_outcomming)["backup"] = picojson::value("idle");
+			TOPIC_INFO_INFO("info: state backup = %s\n", "idle");
+			break;
+		case STATE_BACKUP_PREPARE:
+			(*_json_outcomming)["backup"] = picojson::value("prepare");
+			TOPIC_INFO_INFO("info: state = %s\n", "prepare");
+			break;
+		case STATE_BACKUP_PERFORM:
+			(*_json_outcomming)["backup"] = picojson::value("perform");
+			TOPIC_INFO_INFO("info: state = %s\n", "perform");
+			break;
+		case STATE_BACKUP_FINISH:
+			(*_json_outcomming)["backup"] = picojson::value("finish");
+			TOPIC_INFO_INFO("info: state = %s\n", "finish");
+			break;
+		default:
+			(*_json_outcomming)["backup"] = picojson::value("unknown");
 			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
 		}
 

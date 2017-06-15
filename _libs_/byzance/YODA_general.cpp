@@ -69,7 +69,7 @@ Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
 Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 
 // zmena stavu byzance knihovny
-Callback<void(State_t)> Byzance::_byzance_state_changed_callback;
+Callback<void(state_new)> Byzance::_byzance_state_changed_callback;
 
 Callback<void(void)>	Byzance::_restart_follows_callback;
 
@@ -82,7 +82,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	struct_binary tmp_bin;
 	struct_clean(&tmp_bin, sizeof(struct_binary));
 
-	ByzanceCore::state = STATE_RUNNING;
+	//ByzanceCore::state = STATE_RUNNING;
 
 	_link_connection_enabled	= false;
 	_link_connected				= false;
@@ -231,22 +231,22 @@ Byzance_Err_TypeDef Byzance::init(){
 
 		BYZANCE_WARNING("byzance: init: backup is invalid, starting procedure\n", rc);
 
-		ByzanceCore::state = STATE_BACKUP_PREPARE;
+		ByzanceCore::state.backup = STATE_BACKUP_PREPARE;
 		rc = backup_firmware_prepare(_extmem);
 		if(rc==0){
 			BYZANCE_WARNING("byzance: init: already backed up\n");
-			ByzanceCore::state = STATE_RUNNING;
+			ByzanceCore::state.backup = STATE_BACKUP_FINISH;
 
 		} else if (rc<0){
 			BYZANCE_ERROR("byzance: init: backup fail %d\n", rc);
-			ByzanceCore::state = STATE_RUNNING;
+			ByzanceCore::state.backup = STATE_BACKUP_IDLE;
 
 		} else {
 
 			_backup_index 	= 0;
 			_backup_counter = rc;
 
-			ByzanceCore::state = STATE_BACKUP_PERFORM;
+			ByzanceCore::state.backup = STATE_BACKUP_PERFORM;
 
 			// report to Homer
 			_start_backup();
@@ -472,7 +472,8 @@ void Byzance::_thread_byzance_function() {
 	static uint8_t			cntr;
 	int rc = 0;
 
-	State_t		previous_state = STATE_RUNNING;
+	state_new previous_state;
+	memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
 
 	while(true) {
 
@@ -485,18 +486,18 @@ void Byzance::_thread_byzance_function() {
 		/*
 		 * State changed callback
 		 */
-		if(previous_state!=ByzanceCore::state){
+		if(memcmp(&previous_state, &ByzanceCore::state, sizeof(state_new))){
 			if(_byzance_state_changed_callback){
 				_byzance_state_changed_callback(ByzanceCore::state);
 			}
-			previous_state=ByzanceCore::state;
+			memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
 		}
 
 		/*
 		 * LED module
 		 */
-		if(ByzanceCore::state != STATE_RUNNING){
-			LedModule::set(LED_ID_SYS, LED_CODE_UPLOADING);
+		if((ByzanceCore::state.backup != STATE_BACKUP_IDLE) || (ByzanceCore::state.buffer != STATE_BUFFER_IDLE)){
+			LedModule::set(LED_ID_SYS, LED_CODE_BUSY);
 		} else {
 			if(ByzanceClient::is_connected()){
 				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
@@ -692,7 +693,7 @@ void Byzance::_thread_byzance_function() {
 				 * Pokud se zálohovací proces pustil už v init funkci, tzn. žádná záloha nebyla vytvořena,
 				 * nyní probíhá a není třeba jej znovu pouštět.
 				 */
-				if(ByzanceCore::state != STATE_BACKUP_PERFORM) {
+				if(ByzanceCore::state.backup != STATE_BACKUP_PERFORM) {
 
 					if(_config.autobackup){
 						/*
@@ -708,22 +709,22 @@ void Byzance::_thread_byzance_function() {
 
 							BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
 
-							ByzanceCore::state = STATE_BACKUP_PREPARE;
+							ByzanceCore::state.backup = STATE_BACKUP_PREPARE;
 							rc = backup_firmware_prepare(_extmem);
 							if(rc==0){
 								BYZANCE_WARNING("byzance: already backed up\n");
-								ByzanceCore::state = STATE_RUNNING;
+								ByzanceCore::state.backup = STATE_BACKUP_IDLE;
 
 							} else if (rc<0){
 								BYZANCE_ERROR("byzance: backup fail %d\n", rc);
-								ByzanceCore::state = STATE_RUNNING;
+								ByzanceCore::state.backup = STATE_BACKUP_IDLE;
 
 							} else {
 
 								_backup_index 	= 0;
 								_backup_counter = rc;
 
-								ByzanceCore::state = STATE_BACKUP_PERFORM;
+								ByzanceCore::state.backup = STATE_BACKUP_PERFORM;
 
 								// report to Homer
 								_start_backup();
@@ -795,7 +796,7 @@ void Byzance::_thread_byzance_function() {
 #endif
 
 			// long-term worker process
-			if(ByzanceCore::state!=STATE_RUNNING){
+			if((ByzanceCore::state.backup!=STATE_BACKUP_IDLE)||(ByzanceCore::state.buffer!=STATE_BUFFER_IDLE)){
 				worker->yield();
 			}
 		} else {
@@ -926,7 +927,7 @@ void Byzance::_byzance_processes(){
 	/*
 	 * PERFORM BACKUP PROCEDURE
 	 */
-	if(ByzanceCore::state == STATE_BACKUP_PERFORM){
+	if(ByzanceCore::state.backup == STATE_BACKUP_PERFORM){
 
 		// backup required part
 		if(_backup_index<_backup_counter){
@@ -935,7 +936,7 @@ void Byzance::_byzance_processes(){
 			if(rc){
 
 				// stop backup procedure and inform user
-				ByzanceCore::state = STATE_RUNNING;
+				ByzanceCore::state.backup = STATE_BACKUP_IDLE;
 				BYZANCE_ERROR("processes: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
 
 			} else {
@@ -947,14 +948,14 @@ void Byzance::_byzance_processes(){
 
 		// backup is finished, switch to finish procedure
 		if(_backup_index==_backup_counter){
-			ByzanceCore::state = STATE_BACKUP_FINISH;
+			ByzanceCore::state.backup = STATE_BACKUP_FINISH;
 			BYZANCE_WARNING("processes: backup done, switching to backup finish\n");
 		}
 
 		// when autobackup is disabled during backup process,
 		// backup process is stopped
 		if(!_config.autobackup){
-			ByzanceCore::state = STATE_RUNNING;
+			ByzanceCore::state.backup = STATE_BACKUP_IDLE;
 			BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
 		}
 	}
@@ -962,7 +963,7 @@ void Byzance::_byzance_processes(){
 	/*
 	 * FINISH BACKUP PROCEDURE
 	 */
-	if(ByzanceCore::state == STATE_BACKUP_FINISH){
+	if(ByzanceCore::state.backup == STATE_BACKUP_FINISH){
 
 		rc = backup_firmware_finish(_extmem);
 		if(rc){
@@ -972,7 +973,7 @@ void Byzance::_byzance_processes(){
 		}
 
 		// switch to normal mode
-		ByzanceCore::state = STATE_RUNNING;
+		ByzanceCore::state.backup = STATE_BACKUP_IDLE;
 
 		_finish_backup();
 	}
@@ -1235,13 +1236,13 @@ void Byzance::_callback_worker_state_changed(WorkerState_t state){
 	// tu se přetypuje worker state na globání byzance state
 	switch(state){
 	case(WORKER_STATE_NONE):
-		ByzanceCore::state = STATE_RUNNING;
+		ByzanceCore::state.buffer = STATE_BUFFER_IDLE;
 		break;
 	case(WORKER_STATE_COMMANDS_ERASE):
-		ByzanceCore::state = STATE_BUFFER_ERASE;
+		ByzanceCore::state.buffer = STATE_BUFFER_ERASE;
 		break;
 	case(WORKER_STATE_COMMANDS_UPLOAD):
-		ByzanceCore::state = STATE_BUFFER_UPLOAD;
+		ByzanceCore::state.buffer = STATE_BUFFER_UPLOAD;
 		break;
 	}
 
@@ -1279,7 +1280,7 @@ void Byzance::attach_client_connection_changed(void (*function)(bool)) {
 	Byzance::_client_connection_changed_callback = callback(function);
 }
 
-void Byzance::attach_byzance_state_changed(void (*function)(State_t)) {
+void Byzance::attach_byzance_state_changed(void (*function)(state_new)) {
 	Byzance::_byzance_state_changed_callback = callback(function);
 }
 
@@ -1291,7 +1292,7 @@ void Byzance::attach_restart_follows(void (*function)(void)) {
 void Byzance::_restart_follows(void) {
 
 	// if there is some Byzance procedure in progress, postpone restart
-	if(ByzanceCore::state!=STATE_RUNNING){
+	if((ByzanceCore::state.backup!=STATE_BACKUP_IDLE)||(ByzanceCore::state.buffer!=STATE_BUFFER_IDLE)){
 		BYZANCE_INFO("byzance: _restart_follows: some byzance procedure in progress, postpone restart\n");
 		ByzanceCore::restart(1);
 

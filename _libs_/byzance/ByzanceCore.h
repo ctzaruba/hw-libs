@@ -108,13 +108,22 @@ class ByzanceSerializer;
 class Sender;
 
 typedef enum {
-  STATE_RUNNING,			//	normal state
-  STATE_BACKUP_PREPARE,		//	init things before backup
-  STATE_BACKUP_PERFORM,		//	backup in process, there is no cleaning before backup process, because backup is performed with 4kB blocks
-  STATE_BACKUP_FINISH,		//	finish things after backup
-  STATE_BUFFER_ERASE,		//	erase buffer before upload
-  STATE_BUFFER_UPLOAD		//	uploading buffer
-} State_t;
+	STATE_BACKUP_IDLE,			//	nothing to do
+	STATE_BACKUP_PREPARE,		//	init things before backup
+	STATE_BACKUP_PERFORM,		//	backup in process, there is no cleaning before backup process, because backup is performed with 4kB blocks
+	STATE_BACKUP_FINISH,		//	finish things after backup
+} State_backup;
+
+typedef enum {
+	STATE_BUFFER_IDLE,		//	nothing to do
+	STATE_BUFFER_ERASE,		//	erase buffer before upload
+	STATE_BUFFER_UPLOAD		//	uploading buffer
+} State_buffer;
+
+struct state_new {
+	State_backup backup;
+	State_buffer buffer;
+};
 
 class ByzanceCore {
 public:
@@ -166,7 +175,7 @@ public:
     // how long is device running (in seconds)
     static uint32_t		uptime;
 
-    static State_t		state;
+    static state_new	state;
 
     static bool			restart_pending;
 
