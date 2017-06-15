@@ -27,8 +27,6 @@
 
 #include "ESP8266.h"
 
-#include "MsgIdGenerator.h"
-
 #include "enum_trusted.h"
 
 #include "byzance_extern_declaration.h"
@@ -293,8 +291,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	static char full_id[32];
 	get_full_id(full_id);
 	ByzanceCore::_fullID = full_id;
-
-	MsgIdGenerator::init();
 
 	/*
 	 * KOMUNIKCNI PROTOCOL
@@ -1147,13 +1143,6 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 		picojson::object json_object_outcomming;
 		json_object_outcomming["deviceId"] = picojson::value(pcFullID);
 		json_object_outcomming["state"] = picojson::value("connected");
-
-		// generate msgId label
-		uint32_t msgid = 0;
-		MsgIdGenerator::generate(&msgid);
-		char buffer[10];
-		sprintf(buffer, "%u", (unsigned int)msgid);
-		json_object_outcomming[""] = picojson::value(buffer);
 
 		// serializuje a odešle do brokeru
 		string str = picojson::value(json_object_outcomming).serialize();
