@@ -840,21 +840,6 @@ void Byzance::_thread_byzance_function() {
 
 void Byzance::_start_backup(){
 
-	/*
-	 * Documentation
-	 * https://wiki.byzance.cz/wiki/doku.php?id=yoda:topic_report#autobackup
-	 */
-
-	// odchozí data budou typu JSON objekt
-	picojson::object json_object_outcomming;
-
-	json_object_outcomming["phase"] = picojson::value("start");
-	if(_config.autobackup){
-		json_object_outcomming["autobackup"] = picojson::value(true);
-	} else {
-		json_object_outcomming["autobackup"] = picojson::value(false);
-	}
-
 	struct_binary tmp_bin;
 	struct_clean(&tmp_bin, sizeof(struct_binary));
 
@@ -865,6 +850,20 @@ void Byzance::_start_backup(){
 	if(rc){
 		BYZANCE_ERROR("byzance: _start_backup: Extmem read error, catastrophic failure (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
+	}
+
+	/*
+	 * Documentation
+	 * https://wiki.byzance.cz/wiki/doku.php?id=yoda:topic_report#autobackup
+	 */
+	// odchozí data budou typu JSON objekt
+	picojson::object json_object_outcomming;
+
+	json_object_outcomming["phase"] = picojson::value("start");
+	if(_config.autobackup){
+		json_object_outcomming["autobackup"] = picojson::value(true);
+	} else {
+		json_object_outcomming["autobackup"] = picojson::value(false);
 	}
 
 	json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
@@ -880,6 +879,18 @@ void Byzance::_start_backup(){
 
 void Byzance::_finish_backup(){
 
+	struct_binary tmp_bin;
+	struct_clean(&tmp_bin, sizeof(struct_binary));
+
+	uint32_t rc = 0;
+
+	// load current build ID. Using get_byzance_build_id causes problems for some reason
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+	if(rc){
+		BYZANCE_ERROR("byzance: _finish_backup: Extmem read error, catastrophic failure (code=%d)\n", rc);
+		ByzanceCore::catastropic_failure();
+	}
+
 	/*
 	 * Documentation
 	 * https://wiki.byzance.cz/wiki/doku.php?id=yoda:topic_report#autobackup
@@ -893,18 +904,6 @@ void Byzance::_finish_backup(){
 		json_object_outcomming["autobackup"] = picojson::value(true);
 	} else {
 		json_object_outcomming["autobackup"] = picojson::value(false);
-	}
-
-	struct_binary tmp_bin;
-	struct_clean(&tmp_bin, sizeof(struct_binary));
-
-	uint32_t rc = 0;
-
-	// load current build ID. Using get_byzance_build_id causes problems for some reason
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
-	if(rc){
-		BYZANCE_ERROR("byzance: _finish_backup: Extmem read error, catastrophic failure (code=%d)\n", rc);
-		ByzanceCore::catastropic_failure();
 	}
 
 	json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
