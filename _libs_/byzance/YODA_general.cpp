@@ -847,7 +847,6 @@ void Byzance::_start_backup(){
 	// odchozí data budou typu JSON objekt
 	picojson::object json_object_outcomming;
 
- 	json_object_outcomming["type"]	= picojson::value("report");
 	json_object_outcomming["phase"] = picojson::value("start");
 	if(_config.autobackup){
 		json_object_outcomming["autobackup"] = picojson::value(true);
@@ -873,7 +872,6 @@ void Byzance::_start_backup(){
 
 	message_struct msg_out;
 	msg_out.topic.assign("report_out/backup");
-	msg_out.payload.assign(response);
 
 	ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 	BYZANCE_TRACE("byzance: backup start reported to Homer\n");
@@ -889,7 +887,6 @@ void Byzance::_finish_backup(){
 	// odchozí data budou typu JSON objekt
 	picojson::object json_object_outcomming;
 
-	json_object_outcomming["type"]	= picojson::value("report");
 	json_object_outcomming["phase"] = picojson::value("done");
 	if(_config.autobackup){
 		json_object_outcomming["autobackup"] = picojson::value(true);
@@ -1029,7 +1026,6 @@ void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 		char rc;
 
 		// u tohoto callbacku jsou všechny zprávy typu odpověď a jsou to errory
-		json_object_outcomming["type"] = picojson::value("response");
 		json_object_outcomming["status"] = picojson::value("error");
 
 		rc = ByzanceJson::validate(msg, json_data_incomming);
@@ -1041,7 +1037,7 @@ void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 			BYZANCE_TRACE("byzance: json ok\n");
 
 			// vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-			json_object_outcomming["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+			json_object_outcomming["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 			#if ENABLE_JSON_CONSOLE
 			ByzanceJson::show(json_data_incomming);
@@ -1149,7 +1145,6 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 
 		// vyrobí JSON s povinnýma labelama
 		picojson::object json_object_outcomming;
-		json_object_outcomming["type"] = picojson::value("report");
 		json_object_outcomming["deviceId"] = picojson::value(pcFullID);
 		json_object_outcomming["state"] = picojson::value("connected");
 
@@ -1158,7 +1153,7 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 		MsgIdGenerator::generate(&msgid);
 		char buffer[10];
 		sprintf(buffer, "%u", (unsigned int)msgid);
-		json_object_outcomming["messageId"] = picojson::value(buffer);
+		json_object_outcomming[""] = picojson::value(buffer);
 
 		// serializuje a odešle do brokeru
 		string str = picojson::value(json_object_outcomming).serialize();
@@ -1206,15 +1201,8 @@ void Byzance::_client_connection_change(bool connected){
 
 		// vyrobí JSON s povinnýma labelama
 		picojson::object json_object_outcomming;
-		json_object_outcomming["type"] = picojson::value("report");
-		json_object_outcomming["state"] = picojson::value("ready");
 
-		// generate msgId label
-		uint32_t msgid = 0;
-		MsgIdGenerator::generate(&msgid);
-		char buffer[10];
-		sprintf(buffer, "%u", (unsigned int)msgid);
-		json_object_outcomming["messageId"] = picojson::value(buffer);
+		json_object_outcomming["state"] = picojson::value("ready");
 
 		// serializuje a odešle do brokeru
 		string str = picojson::value(json_object_outcomming).serialize();

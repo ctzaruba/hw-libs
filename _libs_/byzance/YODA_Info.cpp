@@ -48,7 +48,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	result.json_out = _json_outcomming;
 
 	 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-	(*_json_outcomming)["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+	(*_json_outcomming)["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 	TOPIC_INFO_TRACE("info: callback\n");
 

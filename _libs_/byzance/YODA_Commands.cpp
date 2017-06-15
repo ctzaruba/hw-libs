@@ -65,7 +65,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 	result.json_out	= _json_outcomming;
 
 	 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-	(*_json_outcomming)["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+	(*_json_outcomming)["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 	// rozparsuje nultý a první level subtopicu
 	get_subpart(subtopic_incomming.c_str(), subtopic0, 0, '/');
@@ -217,10 +217,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_INFO("commands: upload/start: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
-			/*
-			 * response will be sent later
-			 * no req_done is called!!!
-			 */
+			TOPIC_COMMANDS_ERROR("commands: upload/start: erase start\n");
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
 			return;
 
 
