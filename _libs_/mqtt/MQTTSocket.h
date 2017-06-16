@@ -87,7 +87,7 @@ public:
 		delete mysock;
 	}
 
-	void init_eth(EthernetInterface *eth) {
+	void init_eth(NetworkInterface *eth) {
 		mysock = new TCPSocket(eth);
 	}
 
