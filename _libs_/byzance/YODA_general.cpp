@@ -32,6 +32,7 @@
 #include "byzance_extern_declaration.h"
 
 #include "Flash.h"
+#include "ByzanceReporter.h"
 
 Thread*					Byzance::_thread_byzance;
 
