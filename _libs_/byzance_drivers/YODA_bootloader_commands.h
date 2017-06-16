@@ -247,6 +247,18 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_BACKUPTIME					(const char*)"backuptime"
 
+/*
+ * WEBVIEW
+ * enable or disable HTTP webview
+ */
+#define BOOTLOADER_COMMAND_WEBVIEW						(const char*)"webview"
+
+/*
+ * WEBPORT
+ * config HTTP webview port
+ */
+#define BOOTLOADER_COMMAND_WEBPORT						(const char*)"webport"
+
 /**********************************************
  *
  * Write commands only (parameter only)

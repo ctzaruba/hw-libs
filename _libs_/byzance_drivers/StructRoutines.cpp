@@ -75,6 +75,8 @@ void defaults_struct_config_yoda(struct_config_yoda *conf){
 	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
 	conf->trusted				= DEFAULTS_CONF_TRUSTED;
 	conf->backuptime			= DEFAULTS_CONF_BACKUPTIME;
+	conf->webview				= DEFAULTS_CONF_WEBVIEW;
+	conf->webport				= DEFAULTS_CONF_WEBPORT;
 }
 
 void defaults_struct_config_device(struct_config_device *conf){

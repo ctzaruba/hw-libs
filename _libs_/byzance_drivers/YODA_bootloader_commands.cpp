@@ -70,6 +70,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_CONFIGURED, PERMISSION_RW);
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_TIMESTAMP, PERMISSION_RW);
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_BACKUPTIME, PERMISSION_RW);
+		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_WEBVIEW, PERMISSION_RW);
+		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_WEBPORT, PERMISSION_RW);
 
 		// with parameter only
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_WIFIBRIDGE, PERMISSION_WRITE);
@@ -188,6 +190,12 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 
 		// backuptime
 		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_BACKUPTIME, (unsigned int)config->backuptime);
+
+		// webview
+		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_WEBVIEW,		(unsigned int)config->webview);
+
+		// webport
+		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_WEBPORT, 	(unsigned int)config->webport);
 
 	/*
 	 * RESTART
@@ -1173,10 +1181,73 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_BACKUPTIME)){
 
-			// precist timestamp
-			time_t timestamp = 0;
-			time(&timestamp);
-			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)timestamp);
+			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)config->backuptime);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			BOOTLOADER_COMMANDS_INFO("error\n");
+		}
+
+	/*
+	 * WEBVIEW
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WEBVIEW), BOOTLOADER_COMMAND_WEBVIEW) == 0){
+
+		BOOTLOADER_COMMANDS_INFO("%s=", BOOTLOADER_COMMAND_WEBVIEW);
+
+		// dostatecna delka pro set
+		if(cmd.size()>strlen(BOOTLOADER_COMMAND_WEBVIEW)+1){
+
+			// obsahuje rovnitko
+			if(cmd.at(strlen(BOOTLOADER_COMMAND_WEBVIEW)) == '='){
+
+				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_WEBVIEW)+1).c_str());
+				config->webview = tmp32;
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+
+				BOOTLOADER_COMMANDS_INFO("%d\n", config->webview);
+
+			} else {
+				BOOTLOADER_COMMANDS_INFO("error\n");
+			}
+
+		// presna delka pro get
+		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_WEBVIEW)){
+
+			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)config->webview);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			BOOTLOADER_COMMANDS_INFO("error\n");
+		}
+
+	/*
+	 * WEBPORT
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_WEBPORT), BOOTLOADER_COMMAND_WEBPORT) == 0){
+
+		BOOTLOADER_COMMANDS_INFO("%s=", BOOTLOADER_COMMAND_WEBPORT);
+
+		// dostatecna delka pro set
+		if(cmd.size()>strlen(BOOTLOADER_COMMAND_WEBPORT)+1){
+
+			// obsahuje rovnitko
+			if(cmd.at(strlen(BOOTLOADER_COMMAND_WEBPORT)) == '='){
+
+				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_WEBPORT)+1).c_str());
+				config->webport = tmp32;
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+
+				BOOTLOADER_COMMANDS_INFO("%d\n", config->webport);
+
+			} else {
+				BOOTLOADER_COMMANDS_INFO("error\n");
+			}
+
+		// presna delka pro get
+		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_WEBPORT)){
+
+			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)config->webport);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {

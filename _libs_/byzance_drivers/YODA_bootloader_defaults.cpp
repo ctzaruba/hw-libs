@@ -343,6 +343,16 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 				config->backuptime = DEFAULTS_CONF_BACKUPTIME;
 				correct = 1;
 			}
+
+			if(config->webview==0xFFFFFFFF){
+				config->webview = DEFAULTS_CONF_WEBVIEW;
+				correct = 1;
+			}
+
+			if(config->webport==0xFFFFFFFF){
+				config->webport = DEFAULTS_CONF_WEBPORT;
+				correct = 1;
+			}
 		}
 	}
 

@@ -15,6 +15,8 @@ struct struct_config_yoda {
   char      alias[64];  
   char      trusted;
   uint32_t	backuptime;
+  uint32_t	webview;
+  uint32_t	webport;
 };
 
 #endif /* STRUCT_CONFIG_YODA_H */ 
