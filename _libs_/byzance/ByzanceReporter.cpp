@@ -35,6 +35,6 @@ void ByzanceReporter::report(event_t event){
 	string str = picojson::value(json_object_outcomming).serialize();
 	msg.payload = str;
 
-	ByzanceClient::send_message(DEVTYPE_YODA, &msg);
+	ByzanceClient::send_message(&msg);
 
 }

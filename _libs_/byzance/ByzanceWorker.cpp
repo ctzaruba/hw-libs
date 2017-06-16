@@ -337,7 +337,7 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
-		ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
+		ByzanceClient::send_message(&msg_out);
 		#elif	defined(TARGET_BYZANCE_WRLSKITG2) || \
 				defined(TARGET_BYZANCE_BUSKITG2)
 		ByzanceCore::_sender->send_msg(&msg_out);

@@ -2,7 +2,7 @@
 #define BYZANCE_CLIENT_H_
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
 #include "mbed.h"
 
@@ -123,12 +123,12 @@ class ByzanceClient {
 		/*
 		 * Send message to Homer
 		 */
-		static char send_message(DevType_t dev, message_struct* ms, uint32_t timeout = 10);
+		static char send_message(message_struct* ms, uint32_t timeout = 10);
 
 		/*
 		 * Receive message from Homer
 		 */
-	    static char get_message(DevType_t dev, message_struct* ms, uint32_t timeout = 10);
+	    static char get_message(message_struct* ms, uint32_t timeout = 10);
 
 	    /*
 	     * Buffer overflow callback
@@ -212,8 +212,6 @@ class ByzanceClient {
 
 	    static MqttBuffer *_buffer_yoda_incomming;
 	    static MqttBuffer *_buffer_yoda_outcomming;
-	    static MqttBuffer *_buffer_device_incomming;
-	    static MqttBuffer *_buffer_device_outcomming;
 
 	    static char *_topics[10];
 
@@ -232,10 +230,10 @@ class ByzanceClient {
 		/*
 		 * PAHO callbacks registered in subscribe
 		 */
-	    static void mqtt_packet_device(MQTT::MessageData& md);
-	    static void mqtt_packet_yoda(MQTT::MessageData& md);
 
-	    static void save_incomming_msg(DevType_t dev, message_struct* ms);
+	    static void rcvd_packet_callback(MQTT::MessageData& md);
+
+	    static void save_incomming_msg(message_struct* ms);
 
 	    static Callback<void(uint32_t)>	_msg_thrown_callback;
 	    static Callback<void(void)>		_msg_rcvd_callback;
@@ -248,6 +246,6 @@ class ByzanceClient {
 		~ByzanceClient() {};
 };
 
-#endif /* TARGET_BYZANCE_YODAG2 */
+#endif /* DEFINED TARGETS */
 
 #endif /* BYZANCE_CLIENT_H_ */

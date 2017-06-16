@@ -41,8 +41,6 @@ Thread*						ByzanceClient::_thread_connection;
  */
 MqttBuffer*					ByzanceClient::_buffer_yoda_incomming;
 MqttBuffer*					ByzanceClient::_buffer_yoda_outcomming;
-MqttBuffer*					ByzanceClient::_buffer_device_incomming;
-MqttBuffer*					ByzanceClient::_buffer_device_outcomming;
 
 /*
  * Callbacks
@@ -77,8 +75,6 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	ByzanceClient::_buffer_yoda_incomming = new MqttBuffer;
 	ByzanceClient::_buffer_yoda_outcomming = new MqttBuffer;
-	ByzanceClient::_buffer_device_incomming = new MqttBuffer;
-	ByzanceClient::_buffer_device_outcomming = new MqttBuffer;
 }
 
 void ByzanceClient::init_eth(EthernetInterface* eth){
@@ -261,18 +257,6 @@ void ByzanceClient::thread_connection() {
 				}
 
 				/*
-				 * SEND DATA FROM DEVICES
-				 */
-				rc = ByzanceClient::send(_buffer_device_outcomming, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
-				if(rc<0){
-					CLIENT_ERROR("client: send error = %d\n", rc);
-					destroy_client();
-					Thread::wait(500);
-				} else if (rc>0){
-					CLIENT_TRACE("client: sent %d messages from devices\n", rc);
-				}
-
-				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
@@ -288,10 +272,8 @@ void ByzanceClient::thread_connection() {
 				_client_connected = false;
 				_client_subscribed = false;
 
-				client_clear_buffer(_buffer_yoda_outcomming);
-				client_clear_buffer(_buffer_device_outcomming);
 				client_clear_buffer(_buffer_yoda_incomming);
-				client_clear_buffer(_buffer_device_incomming);
+				client_clear_buffer(_buffer_yoda_outcomming);
 
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
@@ -405,12 +387,7 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		CLIENT_DEBUG("client: subscribe to topic %s\n", _topics[cnt]);
 		do{
 
-			// pokud je v topicu "/device_in/", tak se registruje jiny callback, nez pro vsechny ostatni topicy
-			if(strstr(_topics[cnt], "/device_in/")!=NULL){
-				rc = ByzanceClient::_client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::mqtt_packet_device);
-			} else {
-				rc = ByzanceClient::_client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::mqtt_packet_yoda);
-			}
+			rc = ByzanceClient::_client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::rcvd_packet_callback);
 
 			if(rc){
 				CLIENT_ERROR("client: subscribe to topic %s failed (err=%d), attempt #%d/%d\n", _topics[cnt], rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
@@ -460,7 +437,7 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
  * Funkce přidá příchozí zprávu do mqtt_bufferu mezi příchozí zprávy.
  * Processing zprávy se pak dělá jindy
  */
-void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
+void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 	message_struct msg;
 	std::size_t pos;
 	string topic_tmp;
@@ -477,7 +454,7 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 	if (pos!=std::string::npos){
 		msg.topic.assign(topic_tmp.substr(pos+1));
 		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
-		save_incomming_msg(DEVTYPE_YODA, &msg);
+		save_incomming_msg(&msg);
 	}
 
 	if(_msg_rcvd_callback){
@@ -485,43 +462,11 @@ void ByzanceClient::mqtt_packet_yoda(MQTT::MessageData& md) {
 	}
 }
 
-/*
- * Do tohoto callbacku budou chodit vsechny zpravy z topicu
- * yoda_xxxx/device_in/device_address, které pošle HOMER
- */
-void ByzanceClient::mqtt_packet_device(MQTT::MessageData& md) {
-	message_struct msg;
-	std::size_t pos;
-	string topic_tmp;
-
-	CLIENT_INFO("client: device message arrived\n");
-
-	topic_tmp.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
-
-	// topic looks like yoda_XXXXX/device_in/XXXXXXX/command_in/blablabla
-
-	// find second slash
-	pos=topic_tmp.find("/");
-	pos=topic_tmp.find("/", pos+1);
-
-	if (pos!=std::string::npos){
-		msg.topic.assign(topic_tmp.substr(pos+1));
-		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
-		save_incomming_msg(DEVTYPE_DEVICE, &msg);
-	}
-}
-
-void ByzanceClient::save_incomming_msg(DevType_t dev, message_struct* ms){
+void ByzanceClient::save_incomming_msg(message_struct* ms){
 
 	MqttBuffer *buff;
 
-	if(dev==DEVTYPE_YODA){
-		buff = _buffer_yoda_incomming;
-	} else if(dev==DEVTYPE_DEVICE){
-		buff = _buffer_device_incomming;
-	} else {
-		return;
-	}
+	buff = _buffer_yoda_incomming;
 
 	if(buff->lock() == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje
@@ -565,7 +510,7 @@ void ByzanceClient::save_incomming_msg(DevType_t dev, message_struct* ms){
  *
  * prefix yoda_XXXX/(device_out/) se přidá automaticky
  */
-char ByzanceClient::send_message(DevType_t dev, message_struct* ms, uint32_t timeout){
+char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
 	MqttBuffer *buff;
 
@@ -578,15 +523,8 @@ char ByzanceClient::send_message(DevType_t dev, message_struct* ms, uint32_t tim
 
 	topic.assign(ByzanceClient::_client_id);
 
-	if(dev==DEVTYPE_YODA){
-		buff = _buffer_yoda_outcomming;
-		topic += "/";
-	} else if(dev==DEVTYPE_DEVICE){
-		buff = _buffer_device_outcomming;
-		topic +="/device_out/";
-	} else {
-		return -2;
-	}
+	buff = _buffer_yoda_outcomming;
+	topic += "/";
 
 	topic+=ms->topic;
 
@@ -610,19 +548,12 @@ char ByzanceClient::send_message(DevType_t dev, message_struct* ms, uint32_t tim
  * Vrací 0, pokud je nějaká zpráva k přečtení
  * jinak vrací nějaké číslo chyby
  */
-char ByzanceClient::get_message(DevType_t dev, message_struct* ms, uint32_t timeout){
+char ByzanceClient::get_message(message_struct* ms, uint32_t timeout){
 
 	MqttBuffer *buff;
 
-	if(dev==DEVTYPE_YODA){
-		buff = _buffer_yoda_incomming;
-		CLIENT_TRACE("client: requesting YODA message\n");
-	} else if(dev==DEVTYPE_DEVICE){
-		buff = _buffer_device_incomming;
-		CLIENT_TRACE("client: requesting DEVICE message\n");
-	} else {
-		return -1;
-	}
+	buff = _buffer_yoda_incomming;
+	CLIENT_TRACE("client: requesting YODA message\n");
 
 	if(buff->lock(timeout) == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje

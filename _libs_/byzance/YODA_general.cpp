@@ -761,7 +761,7 @@ void Byzance::_thread_byzance_function() {
 				rc = 0;
 
 				do{
-					rc = ByzanceClient::get_message(DEVTYPE_YODA, &msg);
+					rc = ByzanceClient::get_message(&msg);
 					if(rc == 0){
 						/*
 						 * Tady se zpracovává zpráva určená Yodovi
