@@ -849,28 +849,8 @@ void Byzance::_start_backup(){
 		ByzanceCore::catastropic_failure();
 	}
 
-	/*
-	 * Documentation
-	 * https://wiki.byzance.cz/wiki/doku.php?id=yoda:topic_report#autobackup
-	 */
-	// odchozí data budou typu JSON objekt
-	picojson::object json_object_outcomming;
+	ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
 
-	json_object_outcomming["phase"] = picojson::value("start");
-	if(_config.autobackup){
-		json_object_outcomming["autobackup"] = picojson::value(true);
-	} else {
-		json_object_outcomming["autobackup"] = picojson::value(false);
-	}
-
-	json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
-
-	string response = picojson::value(json_object_outcomming).serialize();
-
-	message_struct msg_out;
-	msg_out.topic.assign("report_out/backup");
-
-	ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 	BYZANCE_TRACE("byzance: backup start reported to Homer\n");
 }
 
@@ -888,30 +868,8 @@ void Byzance::_finish_backup(){
 		ByzanceCore::catastropic_failure();
 	}
 
-	/*
-	 * Documentation
-	 * https://wiki.byzance.cz/wiki/doku.php?id=yoda:topic_report#autobackup
-	 */
+	ByzanceReporter::report(REPORT_EVENT_BACKUP_FINISH);
 
-	// odchozí data budou typu JSON objekt
-	picojson::object json_object_outcomming;
-
-	json_object_outcomming["phase"] = picojson::value("done");
-	if(_config.autobackup){
-		json_object_outcomming["autobackup"] = picojson::value(true);
-	} else {
-		json_object_outcomming["autobackup"] = picojson::value(false);
-	}
-
-	json_object_outcomming["build_id"] = picojson::value(tmp_bin.build_id);
-
-	string response = picojson::value(json_object_outcomming).serialize();
-
-	message_struct msg_out;
-	msg_out.topic.assign("report_out/backup");
-	msg_out.payload.assign(response);
-
-	ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
 	BYZANCE_TRACE("byzance: backup end reported to Homer\n");
 
 }
@@ -975,7 +933,7 @@ void Byzance::_byzance_processes(){
 	}
 }
 
-
+#ifdef BEZ_SENDERU
 void Byzance::_callback_rx_finished(const message_struct * msg){
 	UNUSED(msg);
 	BYZANCE_TRACE((const char*)"byzance: callback: Rx MSG finished success: %s.\n", msg->topic.c_str());
@@ -1162,6 +1120,7 @@ void Byzance::_callback_new_device_found(char * pcFullID){
 		BYZANCE_ERROR("byzance: nepodarilo se locknout devlist, neprobehl callback_new_device_found")
 	}
 }
+#endif
 
 /*
  * Klient z nějakého důvodu zahodil zprávu
@@ -1189,22 +1148,12 @@ void Byzance::_client_connection_change(bool connected){
 		 */
 		BYZANCE_WARNING("byzance: client connection change - NOW CONNECTED\n");
 
-		// vyrobí JSON s povinnýma labelama
-		picojson::object json_object_outcomming;
-
-		json_object_outcomming["device"] = picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
-
-		// serializuje a odešle do brokeru
-		string str = picojson::value(json_object_outcomming).serialize();
-
-		message_struct 	msg;
-		msg.topic+="report_out/state";
-		msg.payload = str;
-
-		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
+		ByzanceReporter::report(REPORT_EVENT_WELCOME);
 
 	} else {
 		BYZANCE_WARNING("byzance: client connection change - NOW DISCONNECTED\n");
+
+		// no need to report disconnect event because there is no possibility to deliver it
 	}
 
 	/*

@@ -5,7 +5,9 @@
 #include "ByzanceClient.h"
 
 typedef enum {
-	REPORT_EVENT_WELCOME
+	REPORT_EVENT_WELCOME,
+	REPORT_EVENT_BACKUP_START,
+	REPORT_EVENT_BACKUP_FINISH
 } event_t;
 
 class ByzanceReporter {

@@ -8,9 +8,24 @@ void ByzanceReporter::report(event_t event){
 	picojson::object	json_object_outcomming;
 	message_struct		msg;
 
+	// in every case change to proper value!!!
+	msg.topic.assign("report_out/");
+
 	switch(event){
 	case REPORT_EVENT_WELCOME:
-		// do some magic
+		json_object_outcomming["device"] = picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
+		msg.topic += "state";
+		break;
+	case REPORT_EVENT_BACKUP_START:
+		json_object_outcomming["phase"] = picojson::value("start");
+		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
+		msg.topic += "backup";
+		break;
+	case REPORT_EVENT_BACKUP_FINISH:
+		json_object_outcomming["phase"] = picojson::value("done");
+		json_object_outcomming["build_id"] = picojson::value(TOSTRING(__BUILD_ID__));
+		msg.topic += "backup";
+		break;
 	default:
 		return;
 	}
