@@ -5,7 +5,7 @@
 #define YODA_HTTP_SERVER_H
 
 #include "mbed.h"
-
+#include "YODA_HTMLParser.h"
 #include "YODA_general.h"
 #include "byzance_debug.h"
 #include "MQTTClient.h"
@@ -83,12 +83,6 @@
 #define    HTML_SHOW_THREAD_WIFI		0
 #endif
 
-typedef enum
-{
-	HTTP_200_OK			= (int16_t)200,
-	HTTP_404_NOT_FOUND	= (int16_t)404,
-} HttpErrorCodes_TypeDef;
-
 class YODAHttpServer {
 
 public:
@@ -100,6 +94,14 @@ public:
      * @param extmem TODO doplnit
      */
 	static void init(ExtMem* extmem);
+
+    /** init
+     *
+     * TODO add long description
+     *
+     * @param extmem TODO doplnit
+     */
+	static void init_config(struct_config_yoda* config);
 
 	 /** init_eth
       *
@@ -210,6 +212,8 @@ protected:
 	 */
 	static Thread*				_thread_http;
 
+	static struct_config_yoda*	_config;
+
 	 /*
 	  * Thread functions
 	  */
@@ -218,7 +222,7 @@ protected:
 	 /*
 	  * Odesle HTTP odpoved vcetne hlavicky. Hlavicka se vyrobi uvnitr funkce v zavislosti na kodu, ktery zvolim.
 	  */
-	 static void _send_response(HttpErrorCodes_TypeDef code, string& data);
+	 static void _send_response(HttpError_t code, string& data);
 
 	 static void _state_changed(void);
 

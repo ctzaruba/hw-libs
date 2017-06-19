@@ -1,0 +1,1514 @@
+#if defined(TARGET_BYZANCE_YODAG2) || \
+    defined(TARGET_BYZANCE_YODAG3E)
+
+#include "YODA_HTMLParser.h"
+
+char*	HTMLParser::_buffer;
+ExtMem*	HTMLParser::_extmem;
+
+void HTMLParser::init(ExtMem* extmem) {
+
+	_extmem = extmem;
+	_buffer = new char[1024];
+}
+
+HttpError_t HTMLParser::parse(string& request, string& response) {
+
+	string menu;
+	menu += "<h1>Menu</h1>";
+	menu += "<a href=\"/\">Root</a><br />";
+	menu += "<a href=\"/version\">Version</a><br />";
+	menu += "<a href=\"/threads\">Threads</a><br />";
+	menu += "<a href=\"/info\">Info</a><br />";
+	menu += "<a href=\"/devices\">Devices</a><br />";
+	menu += "<a href=\"/inputs\">Inputs</a><br />";
+	menu += "<a href=\"/settings\">Settings</a><br />";
+
+	PARSER_DEBUG("http: received REQUEST = %d bytes from ", request.length());
+
+		/************************************************
+		 * ROOT
+		 ************************************************/
+		if (request.compare(0, 11, "GET / HTTP/") == 0) {
+
+			PARSER_INFO("http: requesting root\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+
+			response += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
+
+			response += menu;
+
+			response += "<h1>Root</h1>";
+
+			response += "<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
+
+			response += "<h2>Connection</h2>";
+
+			response += "<h2>State</h2>";
+			response += "<h3>Buffer</h3>";
+			switch(ByzanceCore::state.buffer){
+				case STATE_BUFFER_IDLE:
+					response += "<div style=\"color:green; font-size:20px\">idle</div>";
+					break;
+				case STATE_BUFFER_ERASE:
+					response += "<div style=\"color:orange; font-size:20px\">erase</div>";
+					break;
+				case STATE_BUFFER_UPLOAD:
+					response += "<div style=\"color:red; font-size:20px\">upload</div>";
+					break;
+				default:
+					response += "<div style=\"color:blue; font-size:20px\">unknown</div>";
+					break;
+			}
+
+			response += "<h3>Backup</h3>";
+			switch(ByzanceCore::state.backup){
+				case STATE_BACKUP_IDLE:
+					response += "<div style=\"color:green; font-size:20px\">idle</div>";
+					break;
+				case STATE_BACKUP_PREPARE:
+					response += "<div style=\"color:orange; font-size:20px\">prepare</div>";
+					break;
+				case STATE_BACKUP_PERFORM:
+					response += "<div style=\"color:red; font-size:20px\">perform</div>";
+					break;
+				case STATE_BACKUP_FINISH:
+					response += "<div style=\"color:orange; font-size:20px\">finish</div>";
+					break;
+				default:
+					response += "<div style=\"color:blue; font-size:20px\">unknown</div>";
+					break;
+			}
+
+			response += "<h2>Timestamp</h2>";
+
+			response += "<h2>Restart</h2>";
+			response += "pending:";
+			response+="<ul>\n";
+			if(ByzanceCore::restart_pending){
+				response += "<li><div style=\"color:green\">true</div></li>";
+			} else {
+				response += "<li><div style=\"color:red\">false</div></li>";
+			}
+			response+="</ul>\n";
+
+			response += "counter:<ul><li>\n";
+			sprintf(_buffer, "%d\n", (int)ByzanceCore::restart_sec);
+			response += _buffer;
+			response += "</li></ul>";
+
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+			/************************************************
+			 * VERSION
+			 ************************************************/
+		} else if (request.compare(0, 18, "GET /version HTTP/") == 0) {
+
+			PARSER_INFO("http: requesting version\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<h1>Version</h1>";
+
+			struct_binary tmp_bin;
+
+			// firmware
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+			response+="<h2>Firmware version</h2>\n";
+			response+="<ul>\n";
+			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+			response+=_buffer;
+			sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
+			response+=_buffer;
+			sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
+			response+=_buffer;
+			sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
+			response+=_buffer;
+			sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
+			response+=_buffer;
+			sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
+			response+=_buffer;
+			response+="</ul>\n";
+
+			// backup
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
+			response+="<h2>Backup version</h2>\n";
+			response+="<ul>\n";
+			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+			response+=_buffer;
+			sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
+			response+=_buffer;
+			sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
+			response+=_buffer;
+			sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
+			response+=_buffer;
+			sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
+			response+=_buffer;
+			sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
+			response+=_buffer;
+			response+="</ul>\n";
+
+			// bootloader
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
+			response+="<h2>Bootloader version</h2>";
+			response+="<ul>\n";
+			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+			response+=_buffer;
+			sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
+			response+=_buffer;
+			sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
+			response+=_buffer;
+			sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
+			response+=_buffer;
+			sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
+			response+=_buffer;
+			sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
+			response+=_buffer;
+			response+="</ul>\n";
+
+			// buffer
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+			response+="<h2>Buffer version</h2>";
+			response+="<ul>\n";
+			sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+			response+=_buffer;
+			sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
+			response+=_buffer;
+			sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
+			response+=_buffer;
+			sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
+			response+=_buffer;
+			sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
+			response+=_buffer;
+			sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
+			response+=_buffer;
+			response+="</ul>\n";
+
+#if defined(TARGET_BYZANCE_YODAG2)
+			struct_wifi_module tmp_wifi;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &tmp_wifi, sizeof(struct_wifi_module));
+
+			response+="<h2>WIFI module</h2>";
+			response+="<ul>\n";
+
+			response+="<li>mac: ";
+			response+=tmp_wifi.mac;
+			response+="</li>\n";
+
+			sprintf(_buffer, "<li>firmware: %c%d.%d.%d</li>\n", tmp_wifi.firmware_name, tmp_wifi.firmware_major, tmp_wifi.firmware_minor, tmp_wifi.firmware_patch);
+			response+=_buffer;
+
+			sprintf(_buffer, "<li>espid: 0x%08X</li>\n", (unsigned int)tmp_wifi.espid);
+			response+=_buffer;
+
+			sprintf(_buffer, "<li>flashid: 0x%08X</li>\n", (unsigned int)tmp_wifi.flashid);
+			response+=_buffer;
+
+			sprintf(_buffer, "<li>flashsize: %d (B)</li>\n", (unsigned int)tmp_wifi.flashsize);
+			response+=_buffer;
+
+			sprintf(_buffer, "<li>flashspeed: %d (Hz)</li>\n", (unsigned int)tmp_wifi.flashspeed);
+			response+=_buffer;
+
+			response += "</ul>\n";
+#endif
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+			/************************************************
+			 * THREADS
+			 ************************************************/
+		} else if (request.compare(0, 18, "GET /threads HTTP/") == 0) {
+
+			PARSER_INFO("http: requesting threads\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
+			response += menu;
+			response += "<h1>Threads</h1>";
+
+			response += "<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
+
+			/*
+			 * CPU load
+			 */
+
+			response +="<h2>CPU load</h2>";
+			if(ByzanceCore::cpu_load<50){
+				// zelená
+				response+= "<div style=\"color:#006400; font-size:50px\">";
+			} else if (ByzanceCore::cpu_load > 90) {
+				// červená
+				response+="<div style=\"color:#FF0000; font-size:50px\">";
+			} else {
+				// oranžová
+				response+= "<div style=\"color:#FFA500; font-size:50px\">";
+			}
+
+			sprintf(_buffer, "%d %%", ByzanceCore::cpu_load);
+			response += _buffer;
+			response += "</div>";
+
+#if HTML_SHOW_THREAD_BYZANCE
+			/****************************
+			 * BYZANCE THREAD
+			 ****************************/
+
+			response += "<h2>Byzance thread overview</h2>\n";
+			response += "<ul>\n";
+
+			/*
+			 * byzance stack size
+			 */
+			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) Byzance::get_stack_size());
+			response += _buffer;
+
+			/*
+			 * byzance free stack
+			 */
+			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+			tmp32 = (Byzance::get_free_stack() * 100) / Byzance::get_stack_size();
+			if (tmp32 < 30) {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			} else if (tmp32 < 70) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>", (int) Byzance::get_free_stack(), (int) tmp32);
+			response += _buffer;
+
+			/*
+			 * byzance used stack
+			 */
+			tmp32 = (Byzance::get_used_stack() * 100) / Byzance::get_stack_size();
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) Byzance::get_used_stack(), (int) tmp32);
+			response += _buffer;
+
+			/*
+			 * byzance max stack
+			 */
+			tmp32 = (Byzance::get_max_stack() * 100) / Byzance::get_stack_size();
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) Byzance::get_max_stack(), (int) tmp32);
+			response += _buffer;
+
+			response +="<li>state=";
+			get_name_state(Byzance::get_state(), _buffer);
+			response+=_buffer;
+			response+="</li>";
+
+			response+="<li>priority=";
+			get_name_priority(Byzance::get_priority(), _buffer);
+			response+=_buffer;
+			response+="</li>";
+
+			response += "</ul>\n";
+#endif
+
+#if HTML_SHOW_THREAD_CLIENT
+			/****************************
+			 * CLIENT THREAD
+			 ****************************/
+			response += "<h2>MQTT Client thread overview</h2>\n";
+			response += "<ul>\n";
+
+			/*
+			 * client stack size
+			 */
+			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) ByzanceClient::get_stack_size());
+			response += _buffer;
+
+			/*
+			 * client free stack
+			 */
+			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+			tmp32 = (ByzanceClient::get_free_stack() * 100) / ByzanceClient::get_stack_size();
+			if (tmp32 < 30) {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			} else if (tmp32 < 70) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) ByzanceClient::get_free_stack(), (int) tmp32);
+			response += _buffer;
+
+			/*
+			 * client used stack
+			 */
+			tmp32 = (ByzanceClient::get_used_stack() * 100) / ByzanceClient::get_stack_size();
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) ByzanceClient::get_used_stack(), (int) tmp32);
+			response += _buffer;
+
+			/*
+			 * client max stack
+			 */
+			tmp32 = (ByzanceClient::get_max_stack() * 100) / ByzanceClient::get_stack_size();
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) ByzanceClient::get_max_stack(), (int) tmp32);
+			response += _buffer;
+
+			response +="<li>state=";
+			get_name_state(ByzanceClient::get_state(), _buffer);
+			response+=_buffer;
+			response+="</li>";
+
+			response+="<li>priority=";
+			get_name_priority(ByzanceClient::get_priority(), _buffer);
+			response+=_buffer;
+			response+="</li>";
+
+			response += "</ul>\n";
+#endif
+
+#if HTML_SHOW_THREAD_SENDER
+			/****************************
+			 * SENDER THREAD
+			 ****************************/
+
+			response += "<h2>SENDER thread overview</h2>\n";
+			response += "<ul>\n";
+
+			/*
+			 * sender stack size
+			 */
+			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) Sender::get_stack_size());
+			response += _buffer;
+
+			/*
+			 * sender free stack
+			 */
+			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+			tmp32 = (Sender::get_free_stack() * 100) / Sender::get_stack_size();
+			if (tmp32 < 30) {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			} else if (tmp32 < 70) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) Sender::get_free_stack(), (int) tmp32);
+			response += _buffer;
+
+			/*
+			 * sender used stack
+			 */
+			tmp32 = (Sender::get_used_stack() * 100) / Sender::get_stack_size();
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) Sender::get_used_stack(), (int) tmp32);
+			response += _buffer;
+
+			/*
+			 * sender max stack
+			 */
+			tmp32 = (Sender::get_max_stack() * 100) / Sender::get_stack_size();
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) Sender::get_max_stack(), (int) tmp32);
+			response += _buffer;
+
+			response +="<li>state=";
+			get_name_state(Sender::get_thread_state(), _buffer);
+			response+=_buffer;
+			response+="</li>";
+
+			response+="<li>priority=";
+			get_name_priority(Sender::get_priority(), _buffer);
+			response+=_buffer;
+			response+="</li>";
+
+			response += "</ul>\n";
+#endif
+
+#if HTML_SHOW_THREAD_HTTP
+			/****************************
+			 * HTTP SERVER THREAD
+			 ****************************/
+
+			response += "<h2>HTTP thread overview</h2>\n";
+			response += "<ul>\n";
+
+			/*
+			 * server stack size
+			 */
+			sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) YODAHttpServer::get_stack_size());
+			response += _buffer;
+
+			/*
+			 * server free stack
+			 */
+			// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+			tmp32 = (YODAHttpServer::get_free_stack() * 100) / YODAHttpServer::get_stack_size();
+			if (tmp32 < 30) {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			} else if (tmp32 < 70) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) YODAHttpServer::get_free_stack(), (int) tmp32);
+			response += _buffer;
+
+			/*
+			 * server used stack
+			 */
+			tmp32 = (YODAHttpServer::get_used_stack() * 100) / YODAHttpServer::get_stack_size();
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) YODAHttpServer::get_used_stack(), (int) tmp32);
+			response += _buffer;
+
+			/*
+			 * server max stack
+			 */
+			tmp32 = (YODAHttpServer::get_max_stack() * 100) / YODAHttpServer::get_stack_size();
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) YODAHttpServer::get_max_stack(), (int) tmp32);
+			response += _buffer;
+
+			response +="<li>state=";
+			get_name_state(YODAHttpServer::get_state(), _buffer);
+			response+=_buffer;
+			response+="</li>";
+
+			response+="<li>priority=";
+			get_name_priority(YODAHttpServer::get_priority(), _buffer);
+			response+=_buffer;
+			response+="</li>";
+
+			response += "</ul>\n";
+#endif
+
+#if HTML_SHOW_THREAD_WIFI
+			/****************************
+			 * WIFI THREAD
+			 ****************************/
+
+			response += "<h2>WIFI thread overview</h2>\n";
+
+			if (_netsource == NETSOURCE_WIFI) {
+
+				/*
+				 * WIFI communication part
+				 */
+				response += "<h3>Communication part</h3>\n";
+				response += "<ul>\n";
+
+				/*
+				 * WIFI communication stack size
+				 */
+				sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) _wifi->get_stack_size_communication());
+				response += _buffer;
+
+				/*
+				 * WIFI communication free stack
+				 */
+				// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+				tmp32 = (_wifi->get_free_stack_communication() * 100) / _wifi->get_stack_size_communication();
+				if (tmp32 < 30) {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				} else if (tmp32 < 70) {
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				}
+				response += _buffer;
+				sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) _wifi->get_free_stack_communication(), (int) tmp32);
+				response += _buffer;
+
+				/*
+				 * WIFI communication used stack
+				 */
+				tmp32 = (_wifi->get_used_stack_communication() * 100) / _wifi->get_stack_size_communication();
+				if (tmp32 < 70) {
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				} else if (tmp32 < 90) {
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				}
+				response += _buffer;
+				sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) _wifi->get_used_stack_communication(), (int) tmp32);
+				response += _buffer;
+
+				/*
+				 * WIFI communication max stack
+				 */
+				tmp32 = (_wifi->get_max_stack_communication() * 100) / _wifi->get_stack_size_communication();
+				if (tmp32 < 70) {
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				} else if (tmp32 < 90) {
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				}
+				response += _buffer;
+				sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) _wifi->get_max_stack_communication(), (int) tmp32);
+				response += _buffer;
+
+				response +="<li>state=";
+				get_name_state(_wifi->get_state_communication(), _buffer);
+				response+=_buffer;
+				response+="</li>";
+
+				response+="<li>priority=";
+				get_name_priority(_wifi->get_priority_communication(), _buffer);
+				response+=_buffer;
+				response+="</li>";
+
+				response += "</ul>\n";
+
+				/*
+				 * WIFI logic part
+				 */
+				response += "<h3>Logic part</h3>\n";
+				response += "<ul>\n";
+
+				/*
+				 * WIFI logic stack size
+				 */
+				sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) _wifi->get_stack_size_logic());
+				response += _buffer;
+
+				/*
+				 * WIFI logic free stack
+				 */
+				// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+				tmp32 = (_wifi->get_free_stack_logic() * 100) / _wifi->get_stack_size_logic();
+				if (tmp32 < 30) {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				} else if (tmp32 < 70) {
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				}
+				response += _buffer;
+				sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) _wifi->get_free_stack_logic(), (int) tmp32);
+				response += _buffer;
+
+				/*
+				 * WIFI logic used stack
+				 */
+				tmp32 = (_wifi->get_used_stack_logic() * 100) / _wifi->get_stack_size_logic();
+				if (tmp32 < 70) {
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				} else if (tmp32 < 90) {
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				}
+				response += _buffer;
+				sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) _wifi->get_used_stack_logic(), (int) tmp32);
+				response += _buffer;
+
+				/*
+				 * WIFI logic max stack
+				 */
+				tmp32 = (_wifi->get_max_stack_logic() * 100) / _wifi->get_stack_size_logic();
+				if (tmp32 < 70) {
+					// zelená
+					sprintf(_buffer, "<li><div style=\"color:#006400\">");
+				} else if (tmp32 < 90) {
+					// oranžová
+					sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+				} else {
+					// červená
+					sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+				}
+				response += _buffer;
+				sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) _wifi->get_max_stack_logic(), (int) tmp32);
+				response += _buffer;
+
+				response +="<li>state=";
+				get_name_state(_wifi->get_state_logic(), _buffer);
+				response+=_buffer;
+				response+="</li>";
+
+				response+="<li>priority=";
+				get_name_priority(_wifi->get_priority_logic(), _buffer);
+				response+=_buffer;
+				response+="</li>";
+
+				response += "</ul>\n";
+
+			} else if (_netsource == NETSOURCE_ETHERNET) {
+				response += "available only if wifi is enabled";
+			}
+
+#endif /* HTML_SHOW_THREAD_WIFI */
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+			/************************************************
+			 * FAVICON
+			 ************************************************/
+		} else if (request.compare(0, 22, "GET /favicon.ico HTTP/") == 0) {
+
+			PARSER_INFO("http: requesting favicon\n");
+
+			return HTTP_404_NOT_FOUND;
+
+			/************************************************
+			 * INFO
+			 ************************************************/
+		} else if (request.compare(0, 15, "GET /info HTTP/") == 0) {
+
+			PARSER_INFO("http: requesting info\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<h1>Info</h1>";
+
+			response += "<h2>General</h2>\n";
+			response += "<ul>\n";
+			char mac_addr[64];
+			get_mac_address(mac_addr);
+
+			response+="<li>mac_address=";
+			response+=mac_addr;
+			response+="</li>\n";
+			response+="<li>full_id=";
+			response+=ByzanceCore::_fullID;
+			response+="</li>\n";
+			response+="</ul>\n";
+
+			// load mqtt structure
+			struct_mqtt tmp_mqtt;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+
+			response+="<h2>Normal broker</h2>\n";
+			response+="<ul>\n";
+			response+="<li>normal_mqtt_hostname=";
+			response+=tmp_mqtt.hostname;
+			response+="</li>\n";
+			response+="<li>normal_mqtt_port=";
+			sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>normal_mqtt_username=";
+			response+=tmp_mqtt.username;
+			response+="</li>\n";
+			response+="<li>normal_mqtt_password=";
+			response+=tmp_mqtt.password;
+			response+="</li>\n";
+			response+="</ul>\n";
+
+			// load mqtt structure
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+
+			response+="<h2>Backup broker</h2>\n";
+			response+="<ul>\n";
+			response+="<li>backup_mqtt_hostname=";
+			response+=tmp_mqtt.hostname;
+			response+="</li>\n";
+			response+="<li>backup_mqtt_port=";
+			sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>backup_mqtt_username=";
+			response+=tmp_mqtt.username;
+			response+="</li>\n";
+			response+="<li>backup_mqtt_password=";
+			response+=tmp_mqtt.password;
+			response+="</li>\n";
+			response+="</ul>\n";
+
+#if defined(TARGET_BYZANCE_YODAG2)
+			struct_wifi_credentials tmp_credentials;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
+			response+="<h2>WIFI credentials</h2>\n";
+			response+="<ul>\n";
+			response+="<li>wifi_ssid=";
+			response+=tmp_credentials.ssid;
+			response+="</li>\n";
+			response+="<li>wifi_password=";
+			response+=tmp_credentials.pass;
+			response+="</li>\n";
+			response+="</ul>\n";
+#endif
+
+			struct_config_yoda config;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+			response+="<h2>Configuration</h2>\n";
+			response+="<ul>\n";
+			response+="<li>flashflag=";
+			sprintf(_buffer, "%d", (int)config.flashflag);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>autobackup=";
+			sprintf(_buffer, "%d", (int)config.autobackup);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>wd_enabled=";
+			sprintf(_buffer, "%d", (int)config.wd_enabled);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>wd_time=";
+			sprintf(_buffer, "%d", (int)config.wd_time);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>bootloader_report=";
+			sprintf(_buffer, "%d", (int)config.bootloader_report);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>netsource=";
+			sprintf(_buffer, "%d", (int)config.netsource);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>configured=";
+			sprintf(_buffer, "%d", (int)config.configured);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>launched=";
+			sprintf(_buffer, "%d", (int)config.launched);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>alias=";
+			sprintf(_buffer, "%s", (int)config.alias);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>trusted=";
+			sprintf(_buffer, "%d", (int)config.trusted);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>backuptime=";
+			sprintf(_buffer, "%d", (int)config.backuptime);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>webview=";
+			sprintf(_buffer, "%d", (int)config.webview);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="<li>webport=";
+			sprintf(_buffer, "%d", (int)config.webport);
+			response+=_buffer;
+			response+="</li>\n";
+			response+="</ul>\n";
+
+			response += "</ul>\n";
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+			/************************************************
+			 * DEVICES
+			 ************************************************/
+		} else if (request.compare(0, 18, "GET /devices HTTP/") == 0) {
+
+			PARSER_INFO("http: requesting devices\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += "<script>setTimeout(function(){window.location.reload(1);}, 1200);</script>";
+			response += menu;
+			response += "<h1>Devices</h1>";
+
+			PARSER_TRACE("http: ceka se na lock\n");
+			if (DevList::lock() == DEVLIST_OK) {
+
+				PARSER_TRACE("http: locked\n");
+
+				uint32_t size = 0;
+				int16_t short_id = 0;
+				char* full_id = NULL;
+				ItfEnum_TypeDef itf = ITF_UNKNOWN;
+				bool saved = false;
+				StateEnum_TypeDef state = DEV_STATE_UNKNOWN;
+				unsigned char timeout_cnt = 0;
+				long int time = 0;
+				char alias[32];			// todo: dodat #define velikosti
+
+
+
+				size = DevList::get_list_length();
+				sprintf(_buffer, "<h2>Device list in Yoda (%d/%d)</h2>", (int) size, (int) DevList::get_list_capacity());
+				response += _buffer;
+
+				sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">[##] Short / Full ID                   Interface             State              (State code)</div>");
+				response += _buffer;
+				for (int i = 0; i < size; i++) {
+					// Format radku
+					sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">");
+					response += _buffer;
+
+					// Index
+					sprintf(_buffer, "[%2d] ", i);
+					response += _buffer;
+
+					// Short ID
+					if (DevList::get_short_id_at_index(&short_id, i) != DEVLIST_OK) {
+						PARSER_ERROR("server: devlist read error\n");
+					}
+					sprintf(_buffer, "0x%03X   ", short_id);
+					response += _buffer;
+
+					// Full ID
+					if (DevList::get_full_id_at_index(&full_id, i) != DEVLIST_OK) {
+						PARSER_ERROR("server: devlist read error\n");
+					}
+					sprintf(_buffer, "%s  ", full_id);
+					response += _buffer;
+
+
+					// Interface
+					if (DevList::get_itf_at_index(&itf, i) != DEVLIST_OK) {
+						PARSER_ERROR("server: devlist read error\n");
+					}
+					switch (itf) {
+						case ITF_UNKNOWN:
+							response += "<span style=\"color:#FF0000;\">unknown</span>  ";
+							break;
+						case ITF_NRF:
+							response += "<span style=\"color:#00D000;\">NRF905 </span>  ";
+							break;
+						case ITF_RS485:
+							response += "<span style=\"color:#0000FF;\">RS485  </span>  ";
+							break;
+						default:
+							response += "<span style=\"color:#FF0000;\">error  </span>  ";
+					}
+
+
+					// Saved
+					if(DevList::is_saved_at_index(&saved, i) != DEVLIST_OK) {
+						PARSER_ERROR("server: devlist read error\n");
+					}
+					response += "saved=";
+					if (saved) {
+						response += "<span style=\"color:#00D000;\">true  </span> ";
+					} else {
+						response += "<span style=\"color:#FF0000;\">false </span> ";
+					}
+
+
+					// State
+					if(DevList::get_state_at_index(&state, i) != DEVLIST_OK) {
+						PARSER_ERROR("server: devlist read error\n");
+					}
+					response += "state=";
+					switch (state) {
+						case DEV_STATE_UNKNOWN:
+							response += "<span style=\"color:#FF0000;\">unknown      </span>";
+							break;
+						case DEV_STATE_DISCONNECTED:
+							response += "<span style=\"color:#FF0000;\">disconnected </span>";
+							break;
+						case DEV_STATE_ADD:
+							response += "<span style=\"color:#0000FF;\">add          </span>";
+							break;
+						case DEV_STATE_ALIVE:
+							response += "<span style=\"color:#0000FF;\">alive        </span>";
+							break;
+						case DEV_STATE_ENUMERATED:
+							response += "<span style=\"color:#00D000;\">enumerated   </span>";
+							break;
+						case DEV_STATE_REMOVE:
+							response += "<span style=\"color:#0000FF;\">remove       </span>";
+							break;
+						case DEV_STATE_TIMEOUT:
+							response += "<span style=\"color:#FF0000;\">timeout      </span>";
+							break;
+						case DEV_STATE_DEAD:
+							response += "<span style=\"color:#FF0000;\">dead          </span>";
+							break;
+						case DEV_STATE_LOST:
+							response += "<span style=\"color:#FF0000;\">lost         </span>";
+							break;
+						default:
+							response += "<span style=\"color:#FF0000;\">error        </span>";
+					}
+
+					// State jeste ciselne.
+					sprintf(_buffer, "(0x%02X) ", state);
+					response += _buffer;
+
+					// Activity_cntr
+					unsigned char activity_cntr = 0;
+					DevList::get_activity_cntr_at_index(&activity_cntr, i);
+					sprintf(_buffer, " activity_cntr=%2d", activity_cntr);
+					response += _buffer;
+
+
+					// Timeout_cnt
+					if(DevList::get_timeout_cnt(&timeout_cnt, full_id) != DEVLIST_OK) {
+						PARSER_ERROR("server: devlist read error\n");
+					}
+					sprintf(_buffer, " timeout_cnt=%2d", timeout_cnt);
+					response += _buffer;
+
+					// Alias
+					if (DevList::get_alias(alias, full_id) == DEVLIST_OK) {
+						sprintf(_buffer, " alias=<i>%s</i>", alias);
+						response += _buffer;
+					} else {
+						PARSER_ERROR("server: devlist read error\n");
+					}
+
+					// Time
+					if(DevList::get_time_at_index(&time, i) != DEVLIST_OK) {
+						PARSER_ERROR("server: devlist read error\n");
+					}
+					// mbed time is int (not unsigned int) according to mbed specification
+					sprintf(_buffer, "  time=%d", (int) time);
+					response += _buffer;
+
+
+					// Format radku - konec
+					sprintf(_buffer, "</div>");
+					response += _buffer;
+				}
+
+
+				DevList::unlock();
+
+				/*
+				 * Sender temporarily removed from HTTP view
+				 * If it will be necessary again, its better to implement it in separate item in menu
+				 */
+				/*
+				sprintf(_buffer, "<h2>Sender status</h2>");
+				response += _buffer;
+
+				sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">");
+				response += _buffer;
+
+				response += "<h3>Bus states</h3>";
+				// Dratova sbernice
+				sprintf(_buffer, "<div>");
+				response += _buffer;
+				sprintf(_buffer, "RS485  is_ready()=%s    ",  ByzanceCore::_sender->_plus_rs485->is_ready() ? "<span style=\"color:#00D000;\">true  </span>" : "<span style=\"color:#FF0000;\">false</span> ");
+				response += _buffer;
+				sprintf(_buffer, "plus_state=%d,  ", (int) ByzanceCore::_sender->_plus_rs485->getPlusState());
+				response += _buffer;
+				sprintf(_buffer, "bin_state=%d,  ", (int) ByzanceCore::_sender->_plus_rs485->getBinState());
+				response += _buffer;
+				sprintf(_buffer, "enum_state=%d,  ", (int) ByzanceCore::_sender->_plus_rs485->getEnumState());
+				response += _buffer;
+				sprintf(_buffer, "base is_ready=%s\n", ByzanceCore::_sender->_base_nrf->get_base()->is_ready() ? "<span style=\"color:#00D000;\">true  </span>" : "<span style=\"color:#FF0000;\">false</span> ");
+				response += _buffer;
+				sprintf(_buffer, "</div>");
+				response += _buffer;
+
+				// Bezdratova sbernice
+				sprintf(_buffer, "<div>");
+				response += _buffer;
+				sprintf(_buffer, "NRF905 is_ready()=%s    ",  ByzanceCore::_sender->_plus_nrf->is_ready() ? "<span style=\"color:#00D000;\">true  </span>" : "<span style=\"color:#FF0000;\">false</span> ");
+				response += _buffer;
+				sprintf(_buffer, "plus_state=%d,  ", (int) ByzanceCore::_sender->_plus_nrf->getPlusState());
+				response += _buffer;
+				sprintf(_buffer, "bin_state=%d,  ", (int) ByzanceCore::_sender->_plus_nrf->getBinState());
+				response += _buffer;
+				sprintf(_buffer, "enum_state=%d,  ",(int) ByzanceCore::_sender->_plus_nrf->getEnumState());
+				response += _buffer;
+				sprintf(_buffer, "base is_ready=%s\n", ByzanceCore::_sender->_base_nrf->get_base()->is_ready() ?"<span style=\"color:#00D000;\">true  </span>" : "<span style=\"color:#FF0000;\">false</span> ");
+				response += _buffer;
+				sprintf(_buffer, "</div>");
+				response += _buffer;
+
+
+				response += "<h3>Other</h3>";
+				// Vypis NRF905 adres
+				sprintf(_buffer, "<div>Yoda NRF address:    Rx=0x%08X,    Tx=0x%08X</div></br>", (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address(), (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
+				response += _buffer;
+
+
+				// Vypis device manager
+				switch(ByzanceCore::_sender->_dev_man.state){
+					case DEV_MAN_POWER_UP:
+						sprintf(alias, "<span style=\"color:#FFA500;\">POWER_UP</span>");	// oranzova FFA500
+						break;
+					case DEV_MAN_ACTIVE:
+						sprintf(alias, "<span style=\"color:#00D000;\">ACTIVE</span>");	// zelená 006400
+						break;
+					case DEV_MAN_DISABLE:
+						sprintf(alias, "<span style=\"color:#FF0000;\">DISABLE</span>");	// cervena FF0000
+						break;
+					default:
+						sprintf(alias, "<span style=\"color:#FF0000;\">ERROR</span>");	// cervena FF0000
+				}
+
+				sprintf(_buffer, "<div>Device manager: state=%s (%d),   sub_state=%d,   sub_state_cntr=%d,   state_backup=%d</div>", alias, (int) ByzanceCore::_sender->_dev_man.state, (int) ByzanceCore::_sender->_dev_man.sub_state, (int) ByzanceCore::_sender->_dev_man.sub_state_cntr, (int) ByzanceCore::_sender->_dev_man.state_backup);
+				response += _buffer;
+
+				sprintf(_buffer, "</div>");
+				response += _buffer;
+
+				*/
+
+			} else {
+				response += "devlist lock error";
+				PARSER_TRACE("http: lock error\n");
+			}
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+			/************************************************
+			 * INPUTS
+			 ************************************************/
+		} else if (request.compare(0, 17, "GET /inputs HTTP/") == 0) {
+
+			PARSER_INFO("http: requesting inputs\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<h1>Inputs</h1>";
+			response += "<h2>Digital</h2>";
+
+			if (ByzanceCore::_digitalInputs->size()) {
+				sprintf(_buffer, "There are %d registered digital inputs:\n", ByzanceCore::_digitalInputs->size());
+				response += _buffer;
+				response += "<ol start=\"0\">";
+				for (unsigned int i = 0; i < ByzanceCore::_digitalInputs->size(); i++) {
+					sprintf(_buffer, "<li>Digital input: %s, value = %d</li>\n", (*ByzanceCore::_digitalInputs)[i].get_name(),
+							(*ByzanceCore::_digitalInputs)[i].get_last_value());
+					response += _buffer;
+				}
+				response += "</ol>";
+			} else {
+				response += "There are no registered digital inputs";
+			}
+
+			response += "<h2>Analog</h2>";
+			if (ByzanceCore::_analogInputs->size()) {
+				sprintf(_buffer, "There are %d registered analog inputs:\n", ByzanceCore::_analogInputs->size());
+				response += _buffer;
+				response += "<ol start=\"0\">";
+				for (unsigned int i = 0; i < ByzanceCore::_analogInputs->size(); i++) {
+					sprintf(_buffer, "<li>Analog input: %s, value = %f</li>\n", (*ByzanceCore::_analogInputs)[i].getName(),
+							(*ByzanceCore::_analogInputs)[i].getLastValue());
+					response += _buffer;
+				}
+				response += "</ol>";
+			} else {
+				response += "There are no registered analog inputs";
+			}
+
+			response += "<h2>Message</h2>";
+			if (ByzanceCore::_messageInputs->size()) {
+				sprintf(_buffer, "There are %d registered message inputs:\n", ByzanceCore::_messageInputs->size());
+				response += _buffer;
+				response += "<ol start=\"0\">";
+				for (unsigned int i = 0; i < ByzanceCore::_messageInputs->size(); i++) {
+					sprintf(_buffer, "<li>Message input: %s</li>\n", (*ByzanceCore::_messageInputs)[i].get_name());
+					response += _buffer;
+				}
+				response += "</ol>";
+			} else {
+				response += "There are no registered message inputs";
+			}
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+			/************************************************
+			 * SETTINGS
+			 ************************************************/
+		} else if (request.compare(0, 19, "GET /settings HTTP/") == 0) {
+
+			PARSER_INFO("http: requesting settings\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<h1>Settings</h1>";
+
+			/*
+			 * normal broker
+			 */
+			response += "<fieldset>";
+			response += "<legend>Normal broker</legend>";
+			response += "<form action=\"/settings-normal-broker\" method=\"post\">";
+
+			// load mqtt structure
+			struct_mqtt tmp_mqtt;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+
+			response+="<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
+			response+=tmp_mqtt.hostname;
+			response+="\"><br>";
+
+			response+="<input type=\"text\" name=\"normal_broker_port\" value=\"";
+			sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
+			response+=_buffer;
+			response+="\"><br>";
+
+			response+="<input type=\"text\" name=\"normal_broker_username\" value=\"";
+			response+=tmp_mqtt.username;
+			response+="\"><br>";
+
+			response+="<input type=\"text\" name=\"normal_broker_password\" value=\"";
+			response+=tmp_mqtt.password;
+			response+="\"><br>";
+
+			response += "<br>";
+			response += "<input type=\"submit\" value=\"Odeslat\">";
+			response += "</form>";
+			response += "</fieldset>";
+
+			response += "<br>";
+
+			/*
+			 * backup broker
+			 */
+			response += "<fieldset>";
+			response += "<legend>Backup broker</legend>";
+			response += "<form action=\"/settings-backup-broker\" method=\"post\">";
+
+			// load mqtt structure
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+
+			response+="<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
+			response+=tmp_mqtt.hostname;
+			response+=_buffer;
+			response+="\"><br>";
+
+			response+="<input type=\"text\" name=\"backup_broker_port\" value=\"";
+			sprintf(_buffer, "%d", (int)tmp_mqtt.port);
+			response+=_buffer;
+			response+="\"><br>";
+
+			response+="<input type=\"text\" name=\"backup_broker_username\" value=\"";
+			response+=tmp_mqtt.username;
+			response+="\"><br>";
+
+			response+="<input type=\"text\" name=\"backup_broker_password\" value=\"";
+			response+=tmp_mqtt.password;
+			response+="\"><br>";
+
+			response += "<br>";
+			response += "<input type=\"submit\" value=\"Odeslat\">";
+			response += "</form>";
+			response += "</fieldset>";
+
+			response += "<br>";
+
+			/*
+			 * wifi settings
+			 */
+#if defined(TARGET_BYZANCE_YODAG2)
+			struct_wifi_credentials tmp_credentials;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
+			response+="<fieldset>";
+			response+="<legend>WIFI credentials</legend>";
+			response+="<form action=\"/settings-wifi\" method=\"post\">";
+
+			response+="<input type=\"text\" name=\"wifi_ssid\" value=\"";
+			response+=tmp_credentials.ssid;
+			response+="\"><br>";
+
+			response+="<input type=\"text\" name=\"wifi_pass\" value=\"";
+			response+=tmp_credentials.pass;
+			response+="\"><br>";
+
+			response += "<br>";
+			response += "<input type=\"submit\" value=\"Odeslat\">";
+			response += "</form>";
+			response += "</fieldset>";
+
+			response += "<br>";
+#endif
+
+			/*
+			 * CONFIGURATION
+			 */
+
+			struct_config_yoda config;
+			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+			response+="<fieldset>";
+			response+="<legend>Configuration</legend>";
+			response+="<form action=\"/settings-other\" method=\"post\">";
+			//response+="<br>";
+
+			response+="Flashflag <input type=\"checkbox\" name=\"flashflag\" ";
+			if(config.flashflag){
+				response+="checked";
+			}
+			response += "><br>";
+
+			response+="Autobackup <input type=\"checkbox\" name=\"autobackup\" ";
+			if(config.autobackup){
+				response+="checked";
+			}
+			response += "><br>";
+
+			response+="WD enabled <input type=\"checkbox\" name=\"wd_enabled\" ";
+			if(config.wd_enabled){
+				response+="checked";
+			}
+			response += "><br>";
+
+			response+="WD time <input type=\"text\" name=\"wd_time\" value=\"";
+			sprintf(_buffer, "%u", (unsigned int)config.wd_time);
+			response+=_buffer;
+
+			response += "\"><br>";
+
+			response+="Bootloader report <input type=\"checkbox\" name=\"bootloader_report\" ";
+			if(config.bootloader_report){
+				response+="checked";
+			}
+
+			response+="Netsource <input type=\"text\" name=\"netsource\" value=\"";
+			sprintf(_buffer, "%u", (unsigned int)config.netsource);
+			response+=_buffer;
+			response += "\"><br>";
+
+			response+="Configured <input type=\"checkbox\" name=\"configured\" ";
+			if(config.configured){
+				response+="checked";
+			}
+			response += "><br>";
+
+			response+="Launched <input type=\"checkbox\" name=\"launched\" ";
+			if(config.launched){
+				response+="checked";
+			}
+			response += "><br>";
+
+			response+="Alias <input type=\"text\" name=\"alias\" value=\"";
+			response+=config.alias;
+			response += "\"><br>";
+
+			response+="Trusted <input type=\"checkbox\" name=\"trusted\" ";
+			if(config.trusted){
+				response+="checked";
+			}
+			response += "><br>";
+
+			response+="Backuptime <input type=\"text\" name=\"backuptime\" value=\"";
+			sprintf(_buffer, "%u", (unsigned int)config.backuptime);
+			response+=_buffer;
+			response += "\"><br>";
+
+			response+="Webview <input type=\"checkbox\" name=\"webview\" ";
+			if(config.webview){
+				response+="checked";
+			}
+			response += "><br>";
+
+			response+="Webport <input type=\"text\" name=\"webport\" value=\"";
+			sprintf(_buffer, "%u", (unsigned int)config.webport);
+			response+=_buffer;
+			response += "\"><br>";
+
+			response += "<input type=\"submit\" value=\"Odeslat\">";
+			response += "</form>";
+			response += "</fieldset>";
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+		/************************************************
+		 * SETTINGS - normal broker
+		 ************************************************/
+		} else if (request.compare(0, 28, "POST /settings-normal-broker HTTP/") == 0) {
+
+			PARSER_INFO("http: handling settings-normal-broker form\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<p>Normal broker is set. <a href=\"/settings\">Back to settings.</a></p>";
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+		/************************************************
+		 * SETTINGS - backup broker
+		 ************************************************/
+		} else if (request.compare(0, 28, "POST /settings-backup-broker HTTP/") == 0) {
+
+			PARSER_INFO("http: handling settings-backup-broker form\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<p>Backup broker is set. <a href=\"/settings\">Back to settings.</a></p>";
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+		/************************************************
+		 * SETTINGS - wifi form handling
+		 ************************************************/
+		} else if (request.compare(0, 25, "POST /settings-wifi HTTP/") == 0) {
+
+			PARSER_INFO("http: handling settings-wifi form\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<p>Wifi is set. <a href=\"/settings\">Back to settings.</a></p>";
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+		/************************************************
+		 * SETTINGS - other handling
+		 ************************************************/
+		} else if (request.compare(0, 25, "POST /settings-other HTTP/") == 0) {
+
+			PARSER_INFO("http: handling settings-other form\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<p>Options are set. <a href=\"/settings\">Back to settings.</a></p>";
+
+			response += "</body></html>";
+
+			return HTTP_200_OK;
+
+		} else {
+
+			PARSER_ERROR("http: E404\n");
+
+			// vyrobim odpoved
+			response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+			response += menu;
+			response += "<h1>ERROR 404 - Not Found</h1>";
+			response += "Neco je spatne";
+			response += "</body></html>";
+
+			return HTTP_404_NOT_FOUND;
+
+		}
+
+}
+
+
+#endif /* TARGETS DEFINED */

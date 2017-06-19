@@ -63,7 +63,7 @@
  * HTTP Server
  */
 #define SERVER_DEBUGGING					ON
-#define SERVER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+#define SERVER_DEBUGGING_LEVEL				DEBUG_LEVEL_INFO
 
 /*
  * Byzance Worker
