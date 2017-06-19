@@ -83,6 +83,7 @@ void YODAHttpServer::_thread_http_function() {
 
 		_http_socket->sigio(&_state_changed_sock);
 
+
 		if (_http_server->bind((uint16_t) 80)) {
 			SERVER_ERROR("http: bind at port 80 failed\n");
 			return;
@@ -141,7 +142,7 @@ void YODAHttpServer::_thread_http_function() {
 
 	int rc = 0;
 
-	string wifidata;
+	string request_in;
 	string html_out;
 
 	while (true) {
@@ -179,7 +180,7 @@ void YODAHttpServer::_thread_http_function() {
 					SERVER_ERROR("http: request rcvd in %d ms\n", tim.read_ms());
 
 					if (rc > 0) {
-						wifidata.assign(_buffer, rc);
+						request_in.assign(_buffer, rc);
 						goto html_parse;
 					} else if (rc == 0) {
 						SERVER_ERROR("http: ETH recieved buffer is empty.\n");
@@ -208,7 +209,7 @@ void YODAHttpServer::_thread_http_function() {
 					rc = _wifi->read(SOCKET_HTTP, _buffer, 1023);
 
 					if (rc > 0) {
-						wifidata.assign(_buffer, rc);
+						request_in.assign(_buffer, rc);
 						goto html_parse;
 					} else if (rc == 0) {
 						SERVER_ERROR("http: WIFI recieved buffer is empty.\n");
@@ -228,7 +229,7 @@ void YODAHttpServer::_thread_http_function() {
 		 * Zobrazím request
 		 */
 
-		SERVER_DEBUG("http: received REQUEST = %d bytes from ", wifidata.length());
+		SERVER_DEBUG("http: received REQUEST = %d bytes from ", request_in.length());
 		if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
 			SERVER_DEBUG("ETH\n");
 		} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
@@ -238,7 +239,7 @@ void YODAHttpServer::_thread_http_function() {
 		/************************************************
 		 * ROOT
 		 ************************************************/
-		if (wifidata.compare(0, 11, "GET / HTTP/") == 0) {
+		if (request_in.compare(0, 11, "GET / HTTP/") == 0) {
 
 			SERVER_INFO("http: requesting root\n");
 
@@ -322,7 +323,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * VERSION
 			 ************************************************/
-		} else if (wifidata.compare(0, 18, "GET /version HTTP/") == 0) {
+		} else if (request_in.compare(0, 18, "GET /version HTTP/") == 0) {
 
 			SERVER_INFO("http: requesting version\n");
 
@@ -405,6 +406,7 @@ void YODAHttpServer::_thread_http_function() {
 			html_out+=_buffer;
 			html_out+="</ul>\n";
 
+#if defined(TARGET_BYZANCE_YODAG2)
 			struct_wifi_module tmp_wifi;
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &tmp_wifi, sizeof(struct_wifi_module));
 
@@ -431,6 +433,7 @@ void YODAHttpServer::_thread_http_function() {
 			html_out+=_buffer;
 
 			html_out += "</ul>\n";
+#endif
 
 			html_out += "</body></html>";
 
@@ -439,7 +442,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * THREADS
 			 ************************************************/
-		} else if (wifidata.compare(0, 18, "GET /threads HTTP/") == 0) {
+		} else if (request_in.compare(0, 18, "GET /threads HTTP/") == 0) {
 
 			SERVER_INFO("http: requesting threads\n");
 
@@ -978,7 +981,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * FAVICON
 			 ************************************************/
-		} else if (wifidata.compare(0, 22, "GET /favicon.ico HTTP/") == 0) {
+		} else if (request_in.compare(0, 22, "GET /favicon.ico HTTP/") == 0) {
 
 			SERVER_INFO("http: requesting favicon\n");
 
@@ -987,7 +990,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * INFO
 			 ************************************************/
-		} else if (wifidata.compare(0, 15, "GET /info HTTP/") == 0) {
+		} else if (request_in.compare(0, 15, "GET /info HTTP/") == 0) {
 
 			SERVER_INFO("http: requesting info\n");
 
@@ -1050,6 +1053,7 @@ void YODAHttpServer::_thread_http_function() {
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
 
+#if defined(TARGET_BYZANCE_YODAG2)
 			struct_wifi_credentials tmp_credentials;
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 
@@ -1062,17 +1066,62 @@ void YODAHttpServer::_thread_http_function() {
 			html_out+=tmp_credentials.pass;
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
+#endif
 
 			struct_config_yoda config;
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 			html_out+="<h2>Configuration</h2>\n";
 			html_out+="<ul>\n";
-			html_out+="<li>bootloader_report=";
-			sprintf(_buffer, "%d", (int)config.bootloader_report);
+			html_out+="<li>flashflag=";
+			sprintf(_buffer, "%d", (int)config.flashflag);
 			html_out+=_buffer;
 			html_out+="</li>\n";
 			html_out+="<li>autobackup=";
 			sprintf(_buffer, "%d", (int)config.autobackup);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>wd_enabled=";
+			sprintf(_buffer, "%d", (int)config.wd_enabled);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>wd_time=";
+			sprintf(_buffer, "%d", (int)config.wd_time);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>bootloader_report=";
+			sprintf(_buffer, "%d", (int)config.bootloader_report);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>netsource=";
+			sprintf(_buffer, "%d", (int)config.netsource);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>configured=";
+			sprintf(_buffer, "%d", (int)config.configured);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>launched=";
+			sprintf(_buffer, "%d", (int)config.launched);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>alias=";
+			sprintf(_buffer, "%s", (int)config.alias);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>trusted=";
+			sprintf(_buffer, "%d", (int)config.trusted);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>backuptime=";
+			sprintf(_buffer, "%d", (int)config.backuptime);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>webview=";
+			sprintf(_buffer, "%d", (int)config.webview);
+			html_out+=_buffer;
+			html_out+="</li>\n";
+			html_out+="<li>webport=";
+			sprintf(_buffer, "%d", (int)config.webport);
 			html_out+=_buffer;
 			html_out+="</li>\n";
 			html_out+="</ul>\n";
@@ -1085,7 +1134,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * DEVICES
 			 ************************************************/
-		} else if (wifidata.compare(0, 18, "GET /devices HTTP/") == 0) {
+		} else if (request_in.compare(0, 18, "GET /devices HTTP/") == 0) {
 
 			SERVER_INFO("http: requesting devices\n");
 
@@ -1339,7 +1388,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * INPUTS
 			 ************************************************/
-		} else if (wifidata.compare(0, 17, "GET /inputs HTTP/") == 0) {
+		} else if (request_in.compare(0, 17, "GET /inputs HTTP/") == 0) {
 
 			SERVER_INFO("http: requesting inputs\n");
 
@@ -1399,7 +1448,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * SETTINGS
 			 ************************************************/
-		} else if (wifidata.compare(0, 19, "GET /settings HTTP/") == 0) {
+		} else if (request_in.compare(0, 19, "GET /settings HTTP/") == 0) {
 
 			SERVER_INFO("http: requesting settings\n");
 
@@ -1481,6 +1530,7 @@ void YODAHttpServer::_thread_http_function() {
 			/*
 			 * wifi settings
 			 */
+#if defined(TARGET_BYZANCE_YODAG2)
 			struct_wifi_credentials tmp_credentials;
 			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 
@@ -1502,6 +1552,7 @@ void YODAHttpServer::_thread_http_function() {
 			html_out += "</fieldset>";
 
 			html_out += "<br>";
+#endif
 
 			/*
 			 * CONFIGURATION
@@ -1512,18 +1563,80 @@ void YODAHttpServer::_thread_http_function() {
 			html_out+="<fieldset>";
 			html_out+="<legend>Configuration</legend>";
 			html_out+="<form action=\"/settings-other\" method=\"post\">";
-			html_out+="Bootloader report <input type=\"checkbox\" name=\"bootloader_report\" ";
-			if(config.bootloader_report){
+			//html_out+="<br>";
+
+			html_out+="Flashflag <input type=\"checkbox\" name=\"flashflag\" ";
+			if(config.flashflag){
 				html_out+="checked";
 			}
-			html_out+="><br>";
+			html_out += "><br>";
+
 			html_out+="Autobackup <input type=\"checkbox\" name=\"autobackup\" ";
 			if(config.autobackup){
 				html_out+="checked";
 			}
 			html_out += "><br>";
 
-			html_out += "<br>";
+			html_out+="WD enabled <input type=\"checkbox\" name=\"wd_enabled\" ";
+			if(config.wd_enabled){
+				html_out+="checked";
+			}
+			html_out += "><br>";
+
+			html_out+="WD time <input type=\"text\" name=\"wd_time\" value=\"";
+			sprintf(_buffer, "%u", (unsigned int)config.wd_time);
+			html_out+=_buffer;
+
+			html_out += "\"><br>";
+
+			html_out+="Bootloader report <input type=\"checkbox\" name=\"bootloader_report\" ";
+			if(config.bootloader_report){
+				html_out+="checked";
+			}
+
+			html_out+="Netsource <input type=\"text\" name=\"netsource\" value=\"";
+			sprintf(_buffer, "%u", (unsigned int)config.netsource);
+			html_out+=_buffer;
+			html_out += "\"><br>";
+
+			html_out+="Configured <input type=\"checkbox\" name=\"configured\" ";
+			if(config.configured){
+				html_out+="checked";
+			}
+			html_out += "><br>";
+
+			html_out+="Launched <input type=\"checkbox\" name=\"launched\" ";
+			if(config.launched){
+				html_out+="checked";
+			}
+			html_out += "><br>";
+
+			html_out+="Alias <input type=\"text\" name=\"alias\" value=\"";
+			html_out+=config.alias;
+			html_out += "\"><br>";
+
+			html_out+="Trusted <input type=\"checkbox\" name=\"trusted\" ";
+			if(config.trusted){
+				html_out+="checked";
+			}
+			html_out += "><br>";
+
+			html_out+="Backuptime <input type=\"text\" name=\"backuptime\" value=\"";
+			sprintf(_buffer, "%u", (unsigned int)config.backuptime);
+			html_out+=_buffer;
+			html_out += "\"><br>";
+
+			html_out+="Webview <input type=\"checkbox\" name=\"webview\" ";
+			if(config.webview){
+				html_out+="checked";
+			}
+			html_out += "><br>";
+
+			html_out+="Webport <input type=\"text\" name=\"webport\" value=\"";
+			sprintf(_buffer, "%u", (unsigned int)config.webport);
+			html_out+=_buffer;
+			html_out += "\"><br>";
+
 			html_out += "<input type=\"submit\" value=\"Odeslat\">";
 			html_out += "</form>";
 			html_out += "</fieldset>";
@@ -1535,7 +1648,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * SETTINGS - normal broker
 			 ************************************************/
-		} else if (wifidata.compare(0, 28, "POST /settings-normal-broker HTTP/") == 0) {
+		} else if (request_in.compare(0, 28, "POST /settings-normal-broker HTTP/") == 0) {
 
 			SERVER_INFO("http: handling settings-normal-broker form\n");
 
@@ -1551,7 +1664,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * SETTINGS - backup broker
 			 ************************************************/
-		} else if (wifidata.compare(0, 28, "POST /settings-backup-broker HTTP/") == 0) {
+		} else if (request_in.compare(0, 28, "POST /settings-backup-broker HTTP/") == 0) {
 
 			SERVER_INFO("http: handling settings-backup-broker form\n");
 
@@ -1567,7 +1680,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * SETTINGS - wifi form handling
 			 ************************************************/
-		} else if (wifidata.compare(0, 25, "POST /settings-wifi HTTP/") == 0) {
+		} else if (request_in.compare(0, 25, "POST /settings-wifi HTTP/") == 0) {
 
 			SERVER_INFO("http: handling settings-wifi form\n");
 
@@ -1583,7 +1696,7 @@ void YODAHttpServer::_thread_http_function() {
 			/************************************************
 			 * SETTINGS - other handling
 			 ************************************************/
-		} else if (wifidata.compare(0, 25, "POST /settings-other HTTP/") == 0) {
+		} else if (request_in.compare(0, 25, "POST /settings-other HTTP/") == 0) {
 
 			SERVER_INFO("http: handling settings-other form\n");
 
