@@ -16,9 +16,6 @@ ExtMem*					YODAHttpServer::_extmem;
 
 char*					YODAHttpServer::_buffer;
 
-/*
- * Threads
- */
 Thread*					YODAHttpServer::_thread_http;
 
 struct_config_yoda*		YODAHttpServer::_config;
@@ -119,18 +116,6 @@ void YODAHttpServer::_thread_http_function() {
 	_http_server->sigio(&_state_changed);
 
 	SERVER_TRACE("http: server prosel skrz inicializaci\n");
-
-	uint32_t tmp32;
-
-	string menu;
-	menu += "<h1>Menu</h1>";
-	menu += "<a href=\"/\">Root</a><br />";
-	menu += "<a href=\"/version\">Version</a><br />";
-	menu += "<a href=\"/threads\">Threads</a><br />";
-	menu += "<a href=\"/info\">Info</a><br />";
-	menu += "<a href=\"/devices\">Devices</a><br />";
-	menu += "<a href=\"/inputs\">Inputs</a><br />";
-	menu += "<a href=\"/settings\">Settings</a><br />";
 
 	int rc = 0;
 
