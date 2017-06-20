@@ -17,7 +17,8 @@
 #include "socket_api.h"
 #include "eventOS_event_timer.h"
 #include <string>
-#include "MqttBuffer.h"
+#include "MqttBuffer.h"¨
+#include "eth_arch.h"
 //#include "byzance.h"
 
 /** Default configuration of Border Router */
@@ -67,6 +68,7 @@ protected:
 	static void _parse_nwk_event(arm_event_s *event);
 	static int8_t _rf_interface_init();
 	static void _lowpan_init();
+	void _backhaul_driver_init(void (*backhaul_driver_status_cb)(uint8_t, int8_t));
 	LowpanBR();
 
 };

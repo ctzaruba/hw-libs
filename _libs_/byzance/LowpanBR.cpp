@@ -60,9 +60,9 @@ void LowpanBR::_init(arm_event_s *event){
 	case ARM_LIB_SYSTEM_TIMER_EVENT:
 		printf("trace: timer event\n");
 		if (event->event_id == 9) {
-				arm_print_routing_table();
-				arm_print_neigh_cache();
-				eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
+			arm_print_routing_table();
+			arm_print_neigh_cache();
+			eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
 		}
 		break;
 	}
@@ -73,7 +73,7 @@ int8_t LowpanBR::_rf_interface_init(void)
     char phy_name[] = "mesh0";
     int8_t rfid = -1;
     int8_t rf_phy_device_register_id = rf_device_register();
-
+    printf("rf dev id %d\n",rf_phy_device_register_id);
     if (rf_phy_device_register_id >= 0) {
         mac_description_storage_size_t storage_sizes;
         storage_sizes.device_decription_table_size = 32;
@@ -185,4 +185,11 @@ void LowpanBR::_data_io_cb(void *ev){
 void LowpanBR::set_rx_callback(void (*function)(const message_struct * msg)){
 	_rx_callback = callback(function);
 };
+
+void LowpanBR::_backhaul_driver_init(void (*backhaul_driver_status_cb)(uint8_t, int8_t))
+{
+	uint8_t mac[6]={0xfe,0xaa,0xbc,0x23,0x12,0xb7};
+    //_backhaul_if = arm_tun_phy_device_register(mac, backhaul_driver_status_cb);
+
+}
 
