@@ -22,12 +22,15 @@ struct_config_yoda*		YODAHttpServer::_config;
 #define THREAD_SIGNAL_SERVER_EVENT		0x01
 #define THREAD_SIGNAL_SOCKET_EVENT		0x02
 
+#define HTTP_SERVER_STREAM_BUFFER_SIZE	16
+#define HTTP_SERVER_REQUEST_LIMIT		512
+
 void YODAHttpServer::init(ExtMem* extmem) {
 
 	YODAHttpServer::_extmem = extmem;
 	// todo: udelat pres malloc a vracet navratovou hodnotu init funkci, jestli se malloc podaril
 	// todo: define velikosti bufferu
-	_buffer = new char[1024];
+	_buffer = new char[HTTP_SERVER_STREAM_BUFFER_SIZE];
 
 	// vlákno zatím vždy využilo max 1152 bytů 20.6. 2017
 	// todo: pořešit priority vláken
@@ -71,7 +74,7 @@ void YODAHttpServer::_thread_http_function() {
 	}
 
 	_http_socket->set_blocking(true);
-	_http_socket->set_timeout(2000);
+	_http_socket->set_timeout(20);
 
 	//_http_socket->sigio(&_state_changed_sock);
 
@@ -127,11 +130,36 @@ void YODAHttpServer::_thread_http_function() {
 
 				SERVER_DEBUG("http: server accept ok\n", rc);
 
-				rc = _http_socket->recv(_buffer, 1023);
+				request.clear();
 
-				if (rc > 0) {
-					request.assign(_buffer, rc);
-					SERVER_DEBUG("http: socket accept ok, rc=%d\n", rc);
+				while(1){
+					rc = _http_socket->recv(_buffer, HTTP_SERVER_STREAM_BUFFER_SIZE);
+
+					// some data to read
+					if(rc>0){
+
+						// request is too big
+						if((request.size()+rc)>HTTP_SERVER_REQUEST_LIMIT){
+							SERVER_DEBUG("http: too big (>%d)\n", HTTP_SERVER_REQUEST_LIMIT);
+							request.clear();
+							break;
+
+						// request size is fine
+						} else {
+							request.append(_buffer, 0, rc);
+							//SERVER_DEBUG("http: accepted, total size = %d\n", request.size());
+						}
+
+					// no data to read or error
+					} else {
+						//SERVER_DEBUG("http: no data red (err=%d)\n", rc);
+						break;
+					}
+				}
+
+				if (request.size()) {
+					//request.assign(_buffer, rc);
+					SERVER_DEBUG("http: request accepted, size = %d\n", request.size());
 
 					HttpError_t code;
 					code = HTMLParser::parse(request, response_data);
@@ -144,11 +172,8 @@ void YODAHttpServer::_thread_http_function() {
 
 					response_data.clear();
 
-				} else if (rc == 0) {
-					SERVER_ERROR("http: ETH recieved buffer is empty.\n");
+				} else {
 
-				} else if (rc < 0) {
-					SERVER_ERROR("http: ETH client read failed (error=%d).\n", rc);
 				}
 
 				_http_socket->close();
@@ -205,7 +230,7 @@ void YODAHttpServer::_send_response(string& data) {
 				remaining -= rc;
 				SERVER_DEBUG("server: rc=%d, total sent %d bytes, remaining %d bytes\n", rc, sent, remaining);
 			} else {
-				SERVER_ERROR("server: response send failed, err=%d\n", rc);
+				//SERVER_ERROR("server: response send failed, err=%d\n", rc);
 			}
 
 			if(t.read_ms()>1000){

@@ -10,7 +10,7 @@ struct_config_yoda*	HTMLParser::_config;
 void HTMLParser::init(ExtMem* extmem) {
 
 	_extmem = extmem;
-	_buffer = new char[1024];
+	_buffer = new char[64];
 
 }
 
