@@ -16,6 +16,7 @@
 #include "struct_binary.h"
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
+#include "enum_http.h"
 
 #ifndef SERVER_DEBUGGING_LEVEL
 #define SERVER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -65,22 +66,6 @@
 	#define SERVER_INFO(...);		{}
 	#define SERVER_DEBUG(...);		{}
 	#define SERVER_TRACE(...);		{}
-#endif
-
-/*
- * Co všechno se bude zobrazovat v HTML stránce
- */
-#define    HTML_SHOW_THREAD_BYZANCE		1
-#define    HTML_SHOW_THREAD_CLIENT		1
-#define    HTML_SHOW_THREAD_SENDER		0
-#define    HTML_SHOW_THREAD_HTTP		1
-
-#if defined(TARGET_BYZANCE_YODAG2)
-#define    HTML_SHOW_THREAD_WIFI		1
-#endif
-
-#if defined(TARGET_BYZANCE_YODAG3E)
-#define    HTML_SHOW_THREAD_WIFI		0
 #endif
 
 class YODAHttpServer {
@@ -196,16 +181,16 @@ protected:
 	/*
 	 * Pointers
 	 */
-	 static EthernetInterface*	_eth;
-	 static ESP8266*			_wifi;
-	 static Netsource_t			_netsource;
+	static EthernetInterface*	_eth;
+	static ESP8266*				_wifi;
+	static Netsource_t			_netsource;
 
-	 static TCPSocket*			_http_socket;
-	 static TCPServer*			_http_server;
+	static TCPSocket*			_http_socket;
+	static TCPServer*			_http_server;
 
-	 static ExtMem*				_extmem;
+	static ExtMem*				_extmem;
 
-	 static char*				_buffer;
+	static char*				_buffer;
 
 	/*
 	 * Thread pointers
@@ -214,19 +199,19 @@ protected:
 
 	static struct_config_yoda*	_config;
 
-	 /*
-	  * Thread functions
-	  */
-	 static void _thread_http_function();
+	/*
+	 * Thread functions
+	 */
+	static void _thread_http_function();
 
-	 /*
-	  * Odesle HTTP odpoved vcetne hlavicky. Hlavicka se vyrobi uvnitr funkce v zavislosti na kodu, ktery zvolim.
-	  */
-	 static void _send_response(HttpError_t code, string& data);
+	/*
+	 * Odesle HTTP odpoved vcetne hlavicky. Hlavicka se vyrobi uvnitr funkce v zavislosti na kodu, ktery zvolim.
+	 */
+	static void _send_response(HttpError_t code, string& data);
 
-	 static void _state_changed(void);
+	static void _state_changed(void);
 
-	 static void _state_changed_sock(void);
+	static void _state_changed_sock(void);
 
 private:
     

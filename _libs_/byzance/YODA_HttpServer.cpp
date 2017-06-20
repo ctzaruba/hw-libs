@@ -33,10 +33,11 @@ void YODAHttpServer::init(ExtMem* extmem) {
 	// todo: define velikosti bufferu
 	_buffer = new char[1024];
 
-	// vlákno zatím vždy využilo max XXXX bytů
-	// dostane přiděleny XX KiB
+	// vlákno zatím vždy využilo max 1152 bytů 20.6. 2017
 	// todo: pořešit priority vláken
 	YODAHttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
+
+	HTMLParser::init(extmem);
 }
 
 void YODAHttpServer::init_config(struct_config_yoda* config){
@@ -78,48 +79,44 @@ void YODAHttpServer::_thread_http_function() {
 
 	SERVER_INFO("http: pustil se HTTP thread\n");
 
-	if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
-		if (_http_socket == NULL) {
-			_http_socket = new TCPSocket(_eth);
-		}
-
-		if (_http_server == NULL) {
-			_http_server = new TCPServer(_eth);
-		}
-
-		_http_socket->set_blocking(true);
-		_http_socket->set_timeout(2000);
-
-		_http_socket->sigio(&_state_changed_sock);
-
-
-		if (_http_server->bind((uint16_t) 80)) {
-			SERVER_ERROR("http: bind at port 80 failed\n");
-			return;
-		} else {
-			SERVER_DEBUG("http: bind at port 80 ok\n");
-		}
-
-		if (_http_server->listen(10) < 0) {
-			SERVER_ERROR("http: tcp server listen failed.\n");
-			return;
-		} else {
-			SERVER_INFO("http: tcp server is listening...\n");
-		}
-
-		// timeout musi byt dostatecne dlouhy, aby se request stihl vycist
-		// pokud je MCU vyuzity, trva to klidne sekundu (a je to blokujici), coz zbytecne zere procesor a zdrzuje uzivatele
-		// pokud timeout vyprsi, funkce accept vraci casto chybu -3001
-
-		// todo: bylo by dobre to predelat na neblokujici a attachnout callback pri zmene stavu k http_server socketu
-		// ktery by nastavil vlaknu signal a vlakno by si zpravu vycetlo
-		// misto kretenskeho vycitani v cyklu furt dokola
-		_http_server->set_blocking(false);
-		//_http_server->set_timeout(2000);
-
-		_http_server->sigio(&_state_changed);
-
+	if (_http_socket == NULL) {
+		_http_socket = new TCPSocket(_eth);
 	}
+
+	if (_http_server == NULL) {
+		_http_server = new TCPServer(_eth);
+	}
+
+	_http_socket->set_blocking(true);
+	_http_socket->set_timeout(2000);
+
+	_http_socket->sigio(&_state_changed_sock);
+
+	if (_http_server->bind((uint16_t) 80)) {
+		SERVER_ERROR("http: bind at port 80 failed\n");
+		return;
+	} else {
+		SERVER_DEBUG("http: bind at port 80 ok\n");
+	}
+
+	if (_http_server->listen(10) < 0) {
+		SERVER_ERROR("http: tcp server listen failed.\n");
+		return;
+	} else {
+		SERVER_INFO("http: tcp server is listening...\n");
+	}
+
+	// timeout musi byt dostatecne dlouhy, aby se request stihl vycist
+	// pokud je MCU vyuzity, trva to klidne sekundu (a je to blokujici), coz zbytecne zere procesor a zdrzuje uzivatele
+	// pokud timeout vyprsi, funkce accept vraci casto chybu -3001
+
+	// todo: bylo by dobre to predelat na neblokujici a attachnout callback pri zmene stavu k http_server socketu
+	// ktery by nastavil vlaknu signal a vlakno by si zpravu vycetlo
+	// misto kretenskeho vycitani v cyklu furt dokola
+	_http_server->set_blocking(false);
+	//_http_server->set_timeout(2000);
+
+	_http_server->sigio(&_state_changed);
 
 	SERVER_TRACE("http: server prosel skrz inicializaci\n");
 
@@ -142,71 +139,47 @@ void YODAHttpServer::_thread_http_function() {
 
 	while (true) {
 
-		if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
-			SERVER_DEBUG("http: ceka se na prichozi pozadavek z ETHERNET\n");
-		} else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
-			SERVER_DEBUG("http: ceka se na prichozi pozadavek z WIFI\n");
-		}
-
-		connection_wait:
+		SERVER_DEBUG("http: ceka se na prichozi pozadavek\n");
 
 		/*
-		 * Cekani na nejaky pozadavek
+		 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
 		 */
-		while (1) {
 
-			/*
-			 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
-			 */
-			Timer tim;
-			tim.start();
+		osEvent evt = Thread::signal_wait(0, osWaitForever);
+		if (evt.value.signals & THREAD_SIGNAL_SERVER_EVENT){
 
-			osEvent evt = Thread::signal_wait(0, osWaitForever);
-			if (evt.value.signals & THREAD_SIGNAL_SERVER_EVENT){
+			SERVER_ERROR("http: server signal processing\n", rc);
 
-				SERVER_ERROR("http: server signal processing\n", rc);
+			rc = _http_server->accept(_http_socket);
+			if (!rc) {
 
-				rc = _http_server->accept(_http_socket);
-				if (!rc) {
+				SERVER_ERROR("http: server accept ok\n", rc);
 
-					SERVER_ERROR("http: server accept ok\n", rc);
-					//SERVER_ERROR("http: ETH ma neco noveho\n");
-					//zdroj_pozadavku = 1;
+				rc = _http_socket->recv(_buffer, 1023);
 
-					//Thread::wait(1);
+				if (rc > 0) {
+					request_in.assign(_buffer, rc);
+					SERVER_ERROR("http: socket accept ok\n", rc);
 
-					rc = _http_socket->recv(_buffer, 1023);
+					HttpError_t response;
 
-					//SERVER_ERROR("http: request rcvd in %d ms\n", tim.read_ms());
+					response = HTMLParser::parse(request_in, html_out);
+					_send_response(response, html_out);
+					html_out.clear();
 
-					if (rc > 0) {
-						request_in.assign(_buffer, rc);
-						SERVER_ERROR("http: socket accept ok\n", rc);
-						//goto html_parse;
-					} else if (rc == 0) {
-						SERVER_ERROR("http: ETH recieved buffer is empty.\n");
-						goto connection_wait;
-					} else if (rc < 0) {
-						SERVER_ERROR("http: ETH client read failed (error=%d).\n", rc);
-						goto connection_wait;
-					}
+				} else if (rc == 0) {
+					SERVER_ERROR("http: ETH recieved buffer is empty.\n");
 
-				} else {
-					SERVER_ERROR("http: accept error = %d\n", rc);
+				} else if (rc < 0) {
+					SERVER_ERROR("http: ETH client read failed (error=%d).\n", rc);
 				}
+
+				_http_socket->close();
+
 			} else {
-				SERVER_ERROR("http: some weird signal = %d\n", rc);
+				SERVER_ERROR("http: accept error = %d\n", rc);
 			}
 		}
-
-		//SERVER_DEBUG("http: close connection\n");
-		if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
-			_http_socket->close();
-		}
-
-		html_out.clear();
-
-		//Thread::wait(10);
 	}
 }
 

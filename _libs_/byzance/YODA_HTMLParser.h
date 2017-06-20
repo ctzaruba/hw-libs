@@ -6,6 +6,8 @@
 
 #include "mbed.h"
 #include "YODA_general.h"
+#include "YODA_HttpServer.h"
+#include "enum_http.h"
 
 #ifndef PARSER_DEBUGGING_LEVEL
 #define PARSER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -57,11 +59,21 @@
 	#define PARSER_TRACE(...);		{}
 #endif
 
-typedef enum
-{
-	HTTP_200_OK			= (int16_t)200,
-	HTTP_404_NOT_FOUND	= (int16_t)404,
-} HttpError_t;
+/*
+ * Co všechno se bude zobrazovat v HTML stránce
+ */
+#define    HTML_SHOW_THREAD_BYZANCE		1
+#define    HTML_SHOW_THREAD_CLIENT		1
+#define    HTML_SHOW_THREAD_SENDER		0
+#define    HTML_SHOW_THREAD_HTTP		1
+
+#if defined(TARGET_BYZANCE_YODAG2)
+#define    HTML_SHOW_THREAD_WIFI		0
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG3E)
+#define    HTML_SHOW_THREAD_WIFI		0
+#endif
 
 class HTMLParser {
 

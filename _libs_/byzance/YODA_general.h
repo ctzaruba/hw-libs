@@ -108,7 +108,7 @@ class Byzance {
 
 	// grant access to protected functions
 	// especially to stack informations
-	friend class YODAHttpServer;
+	friend class HTMLParser;
 
 	public:
 
