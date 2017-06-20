@@ -73,7 +73,7 @@ void YODAHttpServer::_thread_http_function() {
 	_http_socket->set_blocking(true);
 	_http_socket->set_timeout(2000);
 
-	_http_socket->sigio(&_state_changed_sock);
+	//_http_socket->sigio(&_state_changed_sock);
 
 	if (_http_server->bind((uint16_t) _config->webport)) {
 		SERVER_ERROR("http: bind at port %d failed\n", _config->webport);
@@ -105,8 +105,9 @@ void YODAHttpServer::_thread_http_function() {
 
 	int rc = 0;
 
-	string request_in;
-	string html_out;
+	string request;
+	string response_data;
+	string response_header;
 
 	while (true) {
 
@@ -119,24 +120,29 @@ void YODAHttpServer::_thread_http_function() {
 		osEvent evt = Thread::signal_wait(0, osWaitForever);
 		if (evt.value.signals & THREAD_SIGNAL_SERVER_EVENT){
 
-			SERVER_ERROR("http: server signal processing\n", rc);
+			SERVER_DEBUG("http: server signal processing\n", rc);
 
 			rc = _http_server->accept(_http_socket);
 			if (!rc) {
 
-				SERVER_ERROR("http: server accept ok\n", rc);
+				SERVER_DEBUG("http: server accept ok\n", rc);
 
 				rc = _http_socket->recv(_buffer, 1023);
 
 				if (rc > 0) {
-					request_in.assign(_buffer, rc);
-					SERVER_ERROR("http: socket accept ok\n", rc);
+					request.assign(_buffer, rc);
+					SERVER_DEBUG("http: socket accept ok, rc=%d\n", rc);
 
-					HttpError_t response;
+					HttpError_t code;
+					code = HTMLParser::parse(request, response_data);
+					_create_header(code, response_header, response_data.size());
 
-					response = HTMLParser::parse(request_in, html_out);
-					_send_response(response, html_out);
-					html_out.clear();
+					SERVER_LOG("http: responding HEADER=%d bytes, DATA=%d bytes\n", response_header.size(), response_data.size());
+
+					_send_response(response_header);
+					_send_response(response_data);
+
+					response_data.clear();
 
 				} else if (rc == 0) {
 					SERVER_ERROR("http: ETH recieved buffer is empty.\n");
@@ -154,21 +160,29 @@ void YODAHttpServer::_thread_http_function() {
 	}
 }
 
-void YODAHttpServer::_send_response(HttpError_t code, string& data) {
+void YODAHttpServer::_create_header(HttpError_t code, string& header, size_t len){
+
+	char buff[8];
+
+	header.clear();
+
+	header.assign("HTTP/1.1 ");
 
 	if (code == HTTP_200_OK) {
-		sprintf(_buffer, "HTTP/1.1 200 OK\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", data.length());
+		header+="200 OK\r\n";
 	} else if (code == HTTP_404_NOT_FOUND) {
 		// vyrobim hlavicku
-		sprintf(_buffer, "HTTP/1.1 404 Not Found\r\nContent-Length: %d\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n", data.length());
-	} else {
-		return;
+		header+="404 Not Found\r\n";
 	}
 
-	SERVER_DEBUG("http: responding HEADER=%d bytes, DATA=%d bytes\n", strlen(_buffer), data.size());
+	header+="Content-Length: ";
+	sprintf(buff, "%d", len);
+	header+=buff;
+	header+="\r\nContent-Type: text/html\r\nConnection: Close\r\n\r\n";
 
-	// hlavicka se prilepi pred data
-	data = _buffer + data;
+}
+
+void YODAHttpServer::_send_response(string& data) {
 
 	// posle se odpoved
 	if (_config->netsource == NETSOURCE_ETHERNET) {
@@ -241,8 +255,10 @@ void YODAHttpServer::_state_changed(void){
 
 }
 
+/*
 void YODAHttpServer::_state_changed_sock(void){
 	SERVER_INFO("server: new socket event\n");
 }
+*/
 
 #endif /* TARGETS DEFINED */

@@ -194,14 +194,13 @@ protected:
 	 */
 	static void _thread_http_function();
 
-	/*
-	 * Odesle HTTP odpoved vcetne hlavicky. Hlavicka se vyrobi uvnitr funkce v zavislosti na kodu, ktery zvolim.
-	 */
-	static void _send_response(HttpError_t code, string& data);
+	static void _create_header(HttpError_t code, string& header, size_t len);
+
+	static void _send_response(string& data);
 
 	static void _state_changed(void);
 
-	static void _state_changed_sock(void);
+	//static void _state_changed_sock(void);
 
 private:
     
