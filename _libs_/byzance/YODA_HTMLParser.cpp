@@ -3,13 +3,19 @@
 
 #include "YODA_HTMLParser.h"
 
-char*	HTMLParser::_buffer;
-ExtMem*	HTMLParser::_extmem;
+char*				HTMLParser::_buffer;
+ExtMem*				HTMLParser::_extmem;
+struct_config_yoda*	HTMLParser::_config;
 
 void HTMLParser::init(ExtMem* extmem) {
 
 	_extmem = extmem;
 	_buffer = new char[1024];
+
+}
+
+void HTMLParser::init_config(struct_config_yoda* config) {
+	_config = config;
 }
 
 HttpError_t HTMLParser::parse(string& request, string& response) {
@@ -854,60 +860,60 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		response+="</ul>\n";
 #endif
 
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//struct_config_yoda config;
+		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		response+="<h2>Configuration</h2>\n";
 		response+="<ul>\n";
 		response+="<li>flashflag=";
-		sprintf(_buffer, "%d", (int)config.flashflag);
+		sprintf(_buffer, "%d", (int)_config->flashflag);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>autobackup=";
-		sprintf(_buffer, "%d", (int)config.autobackup);
+		sprintf(_buffer, "%d", (int)_config->autobackup);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>wd_enabled=";
-		sprintf(_buffer, "%d", (int)config.wd_enabled);
+		sprintf(_buffer, "%d", (int)_config->wd_enabled);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>wd_time=";
-		sprintf(_buffer, "%d", (int)config.wd_time);
+		sprintf(_buffer, "%d", (int)_config->wd_time);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>bootloader_report=";
-		sprintf(_buffer, "%d", (int)config.bootloader_report);
+		sprintf(_buffer, "%d", (int)_config->bootloader_report);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>netsource=";
-		sprintf(_buffer, "%d", (int)config.netsource);
+		sprintf(_buffer, "%d", (int)_config->netsource);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>configured=";
-		sprintf(_buffer, "%d", (int)config.configured);
+		sprintf(_buffer, "%d", (int)_config->configured);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>launched=";
-		sprintf(_buffer, "%d", (int)config.launched);
+		sprintf(_buffer, "%d", (int)_config->launched);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>alias=";
-		sprintf(_buffer, "%s", (int)config.alias);
+		sprintf(_buffer, "%s", (int)_config->alias);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>trusted=";
-		sprintf(_buffer, "%d", (int)config.trusted);
+		sprintf(_buffer, "%d", (int)_config->trusted);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>backuptime=";
-		sprintf(_buffer, "%d", (int)config.backuptime);
+		sprintf(_buffer, "%d", (int)_config->backuptime);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>webview=";
-		sprintf(_buffer, "%d", (int)config.webview);
+		sprintf(_buffer, "%d", (int)_config->webview);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="<li>webport=";
-		sprintf(_buffer, "%d", (int)config.webport);
+		sprintf(_buffer, "%d", (int)_config->webport);
 		response+=_buffer;
 		response+="</li>\n";
 		response+="</ul>\n";
@@ -1290,7 +1296,6 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 
 		response+="<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
 		response+=tmp_mqtt.hostname;
-		response+=_buffer;
 		response+="\"><br>";
 
 		response+="<input type=\"text\" name=\"backup_broker_port\" value=\"";
@@ -1344,82 +1349,82 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		 * CONFIGURATION
 		 */
 
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		//struct_config_yoda config;
+		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		response+="<fieldset>";
 		response+="<legend>Configuration</legend>";
 		response+="<form action=\"/settings-other\" method=\"post\">";
 		//response+="<br>";
 
 		response+="Flashflag <input type=\"checkbox\" name=\"flashflag\" ";
-		if(config.flashflag){
+		if(_config->flashflag){
 			response+="checked";
 		}
 		response += "><br>";
 
 		response+="Autobackup <input type=\"checkbox\" name=\"autobackup\" ";
-		if(config.autobackup){
+		if(_config->autobackup){
 			response+="checked";
 		}
 		response += "><br>";
 
 		response+="WD enabled <input type=\"checkbox\" name=\"wd_enabled\" ";
-		if(config.wd_enabled){
+		if(_config->wd_enabled){
 			response+="checked";
 		}
 		response += "><br>";
 
 		response+="WD time <input type=\"text\" name=\"wd_time\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)config.wd_time);
+		sprintf(_buffer, "%u", (unsigned int)_config->wd_time);
 		response+=_buffer;
 
 		response += "\"><br>";
 
 		response+="Bootloader report <input type=\"checkbox\" name=\"bootloader_report\" ";
-		if(config.bootloader_report){
+		if(_config->bootloader_report){
 			response+="checked";
 		}
 
 		response+="Netsource <input type=\"text\" name=\"netsource\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)config.netsource);
+		sprintf(_buffer, "%u", (unsigned int)_config->netsource);
 		response+=_buffer;
 		response += "\"><br>";
 
 		response+="Configured <input type=\"checkbox\" name=\"configured\" ";
-		if(config.configured){
+		if(_config->configured){
 			response+="checked";
 		}
 		response += "><br>";
 
 		response+="Launched <input type=\"checkbox\" name=\"launched\" ";
-		if(config.launched){
+		if(_config->launched){
 			response+="checked";
 		}
 		response += "><br>";
 
 		response+="Alias <input type=\"text\" name=\"alias\" value=\"";
-		response+=config.alias;
+		response+=_config->alias;
 		response += "\"><br>";
 
 		response+="Trusted <input type=\"checkbox\" name=\"trusted\" ";
-		if(config.trusted){
+		if(_config->trusted){
 			response+="checked";
 		}
 		response += "><br>";
 
 		response+="Backuptime <input type=\"text\" name=\"backuptime\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)config.backuptime);
+		sprintf(_buffer, "%u", (unsigned int)_config->backuptime);
 		response+=_buffer;
 		response += "\"><br>";
 
 		response+="Webview <input type=\"checkbox\" name=\"webview\" ";
-		if(config.webview){
+		if(_config->webview){
 			response+="checked";
 		}
 		response += "><br>";
 
 		response+="Webport <input type=\"text\" name=\"webport\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)config.webport);
+		sprintf(_buffer, "%u", (unsigned int)_config->webport);
 		response+=_buffer;
 		response += "\"><br>";
 

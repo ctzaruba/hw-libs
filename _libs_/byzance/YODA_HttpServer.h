@@ -104,15 +104,6 @@ public:
       */
 	static void init_wifi(ESP8266* wifi);
 
-	 /** set_netsource
-      *
-      * TODO add long description
-      *
-      * @param source TODO doplnit
-      */
-	static void set_netsource(Netsource_t source);
-
-
     /** run
      *
      * TODO add long description
@@ -183,7 +174,6 @@ protected:
 	 */
 	static EthernetInterface*	_eth;
 	static ESP8266*				_wifi;
-	static Netsource_t			_netsource;
 
 	static TCPSocket*			_http_socket;
 	static TCPServer*			_http_server;

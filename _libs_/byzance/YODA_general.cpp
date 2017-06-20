@@ -385,9 +385,14 @@ Byzance_Err_TypeDef Byzance::connect() {
 	// pokud se klient odpoji nebo pripoji, vyvola se tento callback
 	ByzanceClient::attach_connection_change(&_client_connection_change);
 
-	// inicializace HTTP serveru
-	YODAHttpServer::init(Byzance::_extmem);
-	YODAHttpServer::set_netsource((Netsource_t)_config.netsource);
+	if(_config.webview){
+		BYZANCE_LOG("byzance: webview enabled, launching now\n");
+		// inicializace HTTP serveru
+		YODAHttpServer::init(Byzance::_extmem);
+		YODAHttpServer::init_config(&_config);
+	} else {
+		BYZANCE_LOG("byzance: webview disabled\n");
+	}
 
 	// zapne pripojovaci flag
 	// samotne pripojeni probehne v Byzance threadu

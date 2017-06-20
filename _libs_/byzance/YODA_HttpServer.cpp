@@ -8,7 +8,6 @@
  */
 EthernetInterface*		YODAHttpServer::_eth;
 ESP8266*				YODAHttpServer::_wifi;
-Netsource_t 			YODAHttpServer::_netsource;
 
 TCPSocket*				YODAHttpServer::_http_socket;
 TCPServer*				YODAHttpServer::_http_server;
@@ -39,6 +38,8 @@ void YODAHttpServer::init(ExtMem* extmem) {
 
 void YODAHttpServer::init_config(struct_config_yoda* config){
 	YODAHttpServer::_config = config;
+
+	HTMLParser::init_config(config);
 }
 
 void YODAHttpServer::init_eth(EthernetInterface* eth) {
@@ -47,21 +48,6 @@ void YODAHttpServer::init_eth(EthernetInterface* eth) {
 
 void YODAHttpServer::init_wifi(ESP8266* wifi) {
 	YODAHttpServer::_wifi = wifi;
-}
-
-void YODAHttpServer::set_netsource(Netsource_t source) {
-	YODAHttpServer::_netsource = source;
-
-	switch (YODAHttpServer::_netsource) {
-	case NETSOURCE_ETHERNET:
-		SERVER_INFO("http: bude se pouzivat ETHERNET\n");
-		break;
-	case NETSOURCE_WIFI:
-		SERVER_INFO("http: bude se pouzivat WIFI\n");
-		break;
-	default:
-		SERVER_INFO("http: nezname rozhrani pro Internet\n");
-	}
 }
 
 void YODAHttpServer::run() {
@@ -89,11 +75,11 @@ void YODAHttpServer::_thread_http_function() {
 
 	_http_socket->sigio(&_state_changed_sock);
 
-	if (_http_server->bind((uint16_t) 80)) {
-		SERVER_ERROR("http: bind at port 80 failed\n");
+	if (_http_server->bind((uint16_t) _config->webport)) {
+		SERVER_ERROR("http: bind at port %d failed\n", _config->webport);
 		return;
 	} else {
-		SERVER_DEBUG("http: bind at port 80 ok\n");
+		SERVER_LOG("http: bind at port %d ok\n", _config->webport);
 	}
 
 	if (_http_server->listen(10) < 0) {
@@ -185,7 +171,7 @@ void YODAHttpServer::_send_response(HttpError_t code, string& data) {
 	data = _buffer + data;
 
 	// posle se odpoved
-	if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
+	if (_config->netsource == NETSOURCE_ETHERNET) {
 		int rc = 0;
 		unsigned int remaining;
 		unsigned int sent = 0;
@@ -219,7 +205,7 @@ void YODAHttpServer::_send_response(HttpError_t code, string& data) {
 	}
 
 #if defined(TARGET_BYZANCE_YODAG2)
-	else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
+	else if (_config->netsource == NETSOURCE_WIFI) {
 		_wifi->write(SOCKET_HTTP, data.data(), data.size());
 	}
 #endif
