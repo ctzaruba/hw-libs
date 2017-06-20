@@ -28,7 +28,7 @@ typedef struct extended_msg{
 class LowpanBuffer {
 public:
 	static void init();
-	static int8_t add(uint8_t *p,ns_address *addr, uint16_t len, uint8_t *msg_id);
+	static int8_t add(uint8_t *p,ns_address *addr, uint16_t len);
 	static int8_t get_by_id(uint8_t id, extended_msg **m);
 	static int8_t get_by_timer(uint8_t timer_id, extended_msg **m);
 	static int8_t erase_by_id(uint8_t id);

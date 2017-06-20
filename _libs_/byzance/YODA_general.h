@@ -156,6 +156,22 @@ class Byzance {
      * @return TODO doplnit
      */
 	static Byzance_Err_TypeDef disconnect();
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+	static void postpone_restart(time_t sec);
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+	static time_t restart_pending();
    
 	/** TODO add brief
 	 *
@@ -328,6 +344,28 @@ class Byzance {
     	_byzance_state_changed_callback.attach(object, member);
     }
 
+    // software request for restart
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    static void attach_restart_pending(void (*function)(void));
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    template<typename T>
+    static void attach_restart_pending(T *object, void (T::*member)(void)) {
+    	_restart_pending_callback.attach(object, member);
+    }
+
 
 protected:
 
@@ -377,13 +415,16 @@ protected:
     static uint32_t _backup_counter;	// number of all parts
 
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
-    static Callback<void(bool)> _link_connection_changed_callback;
+    static Callback<void(bool)>		_link_connection_changed_callback;
 
     // zmena stavu pripojeni MQTT vrstvy
-    static Callback<void(bool)> _client_connection_changed_callback;
+    static Callback<void(bool)>		_client_connection_changed_callback;
 
     // internal Byzance state has changed
-    static Callback<void(State_t)> _byzance_state_changed_callback;
+    static Callback<void(State_t)>	_byzance_state_changed_callback;
+
+    // internal restart pending callback
+    static Callback<void(void)>		_restart_pending_callback;
 
 
 private:
