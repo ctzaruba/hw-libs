@@ -95,7 +95,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
-	HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
+	//HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
 
 	/*
  	 * INPUTS REGISTRATION
