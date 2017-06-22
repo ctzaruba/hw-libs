@@ -496,12 +496,24 @@ void Byzance::_thread_byzance_function() {
 		 * LED module
 		 */
 		if(ByzanceCore::state != STATE_RUNNING){
+#if defined(TARGET_BYZANCE_YODAG2)
 			LedModule::set(LED_ID_SYS, LED_CODE_UPLOADING);
+#elif defined(TARGET_BYZANCE_YODAG3E)
+			LedModule::set(LED_ID_RGB, LED_COLOR_UPLOADING, LED_CODE_UPLOADING);
+#endif
 		} else {
 			if(ByzanceClient::is_connected()){
+#if defined(TARGET_BYZANCE_YODAG2)
 				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
+#elif defined(TARGET_BYZANCE_YODAG3E)
+				LedModule::set(LED_ID_RGB, LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
+#endif
 			} else {
+#if defined(TARGET_BYZANCE_YODAG2)
 				LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
+#elif defined(TARGET_BYZANCE_YODAG3E)
+				LedModule::set(LED_ID_RGB, LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+#endif
 			}
 		}
 
@@ -509,13 +521,9 @@ void Byzance::_thread_byzance_function() {
 		 * Connect procedura
 		 */
 		if(_link_connection_enabled){
-
 			if(!_link_connected){
-
 				BYZANCE_WARNING("byzance: Yoda is disconnected. Connecting...\n");
-
 				Byzance::_wd->service();		// Feed the dog.
-
 
 				/**************************************
 				 *

@@ -105,7 +105,12 @@ if (command == "all") {
     includesNamesFinal = includesNamesFinal.join(" ");
     includes = includes.join(" ");
 
-    var makeCommand = "make -f _makefile_ BUILD_ID="+project+" BUILD_TARGET="+target+" GCC_BIN=\""+gccBin+"\" USING_FOLDER_MAIN=1 CUSTOM_BUILD_ID=RND_BUILD_ID_"+Math.round(Math.random()*1000)+" BUILD_INCLUDES=\""+includes+"\" "+includesNamesFinal;
+    var makeCommandIncludes = "";
+    if (includes) {
+        makeCommandIncludes = " BUILD_INCLUDES=\""+includes+"\"";
+    }
+
+    var makeCommand = "make -f _makefile_ BUILD_ID="+project+" BUILD_TARGET="+target+" GCC_BIN=\""+gccBin+"\" USING_FOLDER_MAIN=1 CUSTOM_BUILD_ID=RND_BUILD_ID_"+Math.round(Math.random()*1000)+""+makeCommandIncludes+" "+includesNamesFinal;
 
     console.log("MAKE COMMAND: "+makeCommand);
 
