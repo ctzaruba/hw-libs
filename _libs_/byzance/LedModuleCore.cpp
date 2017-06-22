@@ -7,8 +7,12 @@
 
 #include "LedModuleCore.h"
 
+#include "ByzanceLogger.h"
 
-LedModuleCore::LedModuleCore(DigitalOut * led_core, uint32_t state){
+/**
+ * , bool led_inverted - set 1 iff logic low turns the LED on, else set 0
+ */
+LedModuleCore::LedModuleCore(DigitalOut * led_core, uint32_t state, bool led_inverted){
 	_state = state;
 	_delay = false;
 	_bit_cntr = 0;
@@ -17,6 +21,7 @@ LedModuleCore::LedModuleCore(DigitalOut * led_core, uint32_t state){
 	_speed_cntr = 0;
 	_highest_bit = LED_MODULE_SIZE;
 	_led_core = led_core;
+	_led_inverted = led_inverted;
 }
 
 
@@ -39,7 +44,11 @@ void LedModuleCore::run(void){
 
 	// Rozsvitim podle aktualniho bitu
 	// ByzanceLogger::log("LED: value = %d\n", (_state & (1 << _bit_cntr)) == 0 ? 0 : 1);
-	*_led_core = (_state & (1 << _bit_cntr)) == 0 ? 0 : 1;
+	if(_led_inverted){
+		*_led_core = (_state & (1 << _bit_cntr)) == 0 ? 1 : 0;
+	}else{
+		*_led_core = (_state & (1 << _bit_cntr)) == 0 ? 0 : 1;
+	}
 	_bit_cntr--;
 
 	// Zkontroluji, jestli uz nejsem na poslednim bitu.
@@ -53,7 +62,7 @@ void LedModuleCore::run(void){
 
 
 void LedModuleCore::set(uint32_t state, bool delay){
-	// ByzanceLogger::log("%d == %d:  %d\n", _state, state, _state == state);
+	//ByzanceLogger::log("%d == %d:  %d\n", _state, state, _state == state);
 	if((_state == state) && (_delay == delay)){
 		return;
 	}
