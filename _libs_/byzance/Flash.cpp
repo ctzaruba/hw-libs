@@ -18,11 +18,13 @@ int Flash::read(uint32_t offset, void *data, uint32_t size){
 		return -1;
 	}
 
+	// begin of read check
 	if(!addr_ok(offset)){
 		FLASH_ERROR("flash: read: begin of read outside of user area\n");
 		return -2;
 	}
 
+	// end of read check
 	if(!addr_ok(offset+size)){
 		FLASH_ERROR("flash: read: end of read outside of user area\n");
 		return -3;
@@ -48,13 +50,15 @@ int Flash::write(uint32_t offset, void *data, uint32_t size){
 		return -1;
 	}
 
+	// begin of write check
 	if(!addr_ok(offset)){
-		FLASH_ERROR("flash: read: begin of write outside of user area\n");
+		FLASH_ERROR("flash: write: begin of write outside of user area\n");
 		return -2;
 	}
 
+	// end of write check
 	if(!addr_ok(offset+size)){
-		FLASH_ERROR("flash: read: end of write outside of user area\n");
+		FLASH_ERROR("flash: write: end of write outside of user area\n");
 		return -3;
 	}
 
@@ -63,7 +67,7 @@ int Flash::write(uint32_t offset, void *data, uint32_t size){
 	rc = _extmem->write_data(EXTPART_USER, offset, data, size);
 	if(rc){
 		FLASH_ERROR("flash: write: write %d bytes to %d failed (code=%d)\n", size, offset, rc);
-		return -2;
+		return -4;
 	} else {
 		FLASH_INFO("flash: write: write %d bytes to %d OK\n", size, offset, rc);
 		return size;
@@ -85,20 +89,21 @@ bool Flash::ready(void){
 	return false;
 }
 
-bool Flash::addr_ok(uint32_t addr){
+bool Flash::addr_ok(uint32_t offset){
 
-	if(addr<EXTPART_USER){
+	// probably not necessarry because uint32_t can't be lower than 0
+	if(offset<0){
 		FLASH_INFO("flash: addr_ok: underflow\n");
 		return false;
 	}
 
-	if(addr>(EXTPART_USER+EXTMEM_SIZEOF_USER)){
+	if(offset>EXTMEM_SIZEOF_USER){
 		FLASH_INFO("flash: addr_ok: overflow\n");
 		return false;
 	}
 
 	FLASH_INFO("flash: addr_ok: ok\n");
-	return false;
+	return true;
 }
 
 #endif /* TARGETS DEFINED */

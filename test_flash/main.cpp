@@ -18,7 +18,7 @@ void pre_init(){
 void init(){
 
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-    pc.printf("Version = %s%d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
+    pc.printf("Version = %c%d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
     pc.printf("Waiting for init...\n");
 	pc.printf("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
@@ -42,13 +42,16 @@ void init(){
 		test_write[i] = i;
 	}
 
-	uint32_t rc = 0;
+	int rc = 0;
 
 	rc = Flash::write(0, test_write, sizeof(test_write));
 	if(rc>0){
 		pc.printf("sucessfully written %d bytes\n", rc);
 	} else {
-		pc.printf("sucessfully written %d bytes\n", rc);
+		pc.printf("error while write (err=%d)\n", rc);
+		while(1){
+
+		}
 	}
 
 	char test_read[TEST_DATA_SIZE];
@@ -56,7 +59,10 @@ void init(){
 	if(rc>0){
 		pc.printf("sucessfully read %d bytes\n", rc);
 	} else {
-		pc.printf("sucessfully read %d bytes\n", rc);
+		pc.printf("error while read (err=%d)\n", rc);
+		while(1){
+
+		}
 	}
 
 	uint32_t diff = 0;
