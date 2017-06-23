@@ -42,7 +42,10 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		PARSER_INFO("http: requesting root\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += "<html><head><title>";
+		sprintf(_buffer, "%s", TOSTRING_TARGET(__BUILD_TARGET__));
+		response += _buffer;
+		response += "</title></head><body>";
 
 		response += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
 
