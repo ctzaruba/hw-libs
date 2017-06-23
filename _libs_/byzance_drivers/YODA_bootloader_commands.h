@@ -277,7 +277,7 @@ typedef enum
  *
  ****************************************************************/
 
-boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOut &ledSys, string &cmd);
+boot_cmd_t	process_command(ExtMem *extmem, IntMem* intmem, struct_config_yoda *config, DigitalOut &ledSys, string &cmd);
 void		show_mqtt_connection(struct_mqtt *mqtt, const char* prefix);
 
 #endif /* TARGETS DEFINED */

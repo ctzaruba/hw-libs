@@ -519,16 +519,16 @@ void bootloader_app(){
 
 		string cmd;
 		cmd.assign("wifiap");
-		process_command(extmem, &config, ledSys, cmd);
+		process_command(extmem, intmem, &config, ledSys, cmd);
 		command_mode();
 
 	} else if (mode==BOOTLOADER_MODE_FACTORY){
 
 		string cmd;
 		cmd.assign("format_extmem");
-		process_command(extmem, &config, ledSys, cmd);
+		process_command(extmem, intmem, &config, ledSys, cmd);
 		cmd.assign("wifiap");
-		process_command(extmem, &config, ledSys, cmd);
+		process_command(extmem, intmem, &config, ledSys, cmd);
 		command_mode();
 
 	}
@@ -624,7 +624,7 @@ void command_mode(){
 
 		if(incommingData){
 
-			process_command(extmem, &config, ledSys, serialCmd);
+			process_command(extmem, intmem, &config, ledSys, serialCmd);
 
 			incommingData = 0;
 			serialCmd.clear();
