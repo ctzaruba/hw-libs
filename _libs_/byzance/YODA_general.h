@@ -185,6 +185,14 @@ class Byzance {
 	 */
 	static bool get_trusted();
 
+	/** Value of supply voltage
+	 *
+	 * Get supply voltage as float number
+	 *
+	 * @return supply voltage
+	 */
+	static float supply_voltage();
+
 	/** Postpone restart if it is pending
 	 *
 	 * Pending restart can be determined from restart_pending() function

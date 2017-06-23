@@ -438,6 +438,18 @@ bool Byzance::get_trusted(){
 	return false;
 }
 
+
+float Byzance::supply_voltage(){
+	#if defined(TARGET_BYZANCE_YODAG2)
+		return 0;
+	#elif defined(TARGET_BYZANCE_YODAG3E)
+		// PWR_MEAS
+		AnalogIn	ain(PF_4);
+		return ain.read()*54.55;
+	#endif
+}
+
+
 /*
  * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
  */
