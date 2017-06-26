@@ -93,7 +93,18 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 				break;
 		}
 
-		response += "<h2>Timestamp</h2>";
+		response += "<h2>Time</h2>";
+		response += "<ul>\n";
+		response += "<li>Timestamp: ";
+		time_t timestamp = 0;
+		time(&timestamp);
+		sprintf(_buffer, "%u", (unsigned int)timestamp);
+		response += _buffer;
+		response += "</li>";
+		response += "<li>Uptime: ";
+		sprintf(_buffer, "%u", (unsigned int)ByzanceCore::uptime);
+		response += _buffer;
+		response += "</li></ul>";
 
 		response += "<h2>Restart</h2>";
 		response += "pending:";
@@ -109,7 +120,6 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		sprintf(_buffer, "%d\n", (int)ByzanceCore::restart_sec);
 		response += _buffer;
 		response += "</li></ul>";
-
 
 		response += "</body></html>";
 

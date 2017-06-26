@@ -172,8 +172,8 @@ public:
      */
     static uint8_t 		cpu_load;
 
-    // how long is device running (in seconds)
-    static uint32_t		uptime;
+    // how long is device running from last restart (in seconds)
+    static time_t		uptime;
 
     static state_new	state;
 

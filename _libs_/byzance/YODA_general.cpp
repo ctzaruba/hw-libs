@@ -440,6 +440,11 @@ bool Byzance::get_trusted(){
 	return false;
 }
 
+time_t Byzance::get_uptime(){
+
+	return ByzanceCore::uptime;
+}
+
 /*
  * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
  */

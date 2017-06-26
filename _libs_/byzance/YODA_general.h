@@ -185,6 +185,14 @@ class Byzance {
 	 */
 	static bool get_trusted();
 
+	/** Uptime counter
+	 *
+	 * How long is device running from last restart
+	 *
+	 * @return uptime
+	 */
+	static time_t get_uptime();
+
 	/** Postpone restart if it is pending
 	 *
 	 * Pending restart can be determined from restart_pending() function
