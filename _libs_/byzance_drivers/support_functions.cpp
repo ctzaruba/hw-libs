@@ -145,7 +145,7 @@ vector<int> find_location(string sample, char c)
  *
  * Vstupem je pointer na char o delce min. 25 znaku.
  */
-void get_full_id(char * pcID){
+void get_fullid(char * pcID){
 	char pcPart[10];
 
 	if (pcID == NULL){

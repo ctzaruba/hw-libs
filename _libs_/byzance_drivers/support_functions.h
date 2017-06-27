@@ -34,7 +34,7 @@ void mac_to_bytes(const char* mac, char* bytes);
 int get_subpart(string base, string& sub, uint8_t level, char c);
 vector<int> find_location(string sample, char c);
 
-void get_full_id(char * pcID);
+void get_fullid(char * pcID);
 
 uint32_t get_chip_seed(void);
 uint32_t get_chip_hash(void);

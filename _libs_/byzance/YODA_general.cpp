@@ -291,7 +291,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	 * GET FULL ID
 	 */
 	static char full_id[32];
-	get_full_id(full_id);
+	get_fullid(full_id);
 	ByzanceCore::_fullID = full_id;
 
 	MsgIdGenerator::init();
@@ -438,6 +438,9 @@ bool Byzance::get_trusted(){
 	return false;
 }
 
+const char* Byzance::get_full_id(){
+	return ByzanceCore::_fullID;
+}
 
 float Byzance::supply_voltage(){
 	#if defined(TARGET_BYZANCE_YODAG2)

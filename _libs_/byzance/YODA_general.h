@@ -185,6 +185,16 @@ class Byzance {
 	 */
 	static bool get_trusted();
 
+	/** Get Full ID
+	 *
+	 * Get device's unique identifier
+	 * Originally it's 96 bit long number
+	 * In this function it's represented as 24 byte ASCII hex string
+	 *
+	 * @return Full ID
+	 */
+	static const char* get_full_id();
+
 	/** Value of supply voltage
 	 *
 	 * Get supply voltage as float number
