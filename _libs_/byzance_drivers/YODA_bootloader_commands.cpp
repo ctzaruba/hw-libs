@@ -110,7 +110,7 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 
 		// fullid
 		char full_id[32];
-		get_full_id(full_id);
+		get_fullid(full_id);
 		BOOTLOADER_COMMANDS_INFO("%s=%s\n", BOOTLOADER_COMMAND_FULLID, full_id);
 
 		// hash
@@ -264,7 +264,7 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 
 		// fullid
 		char full_id[32];
-		get_full_id(full_id);
+		get_fullid(full_id);
 		BOOTLOADER_COMMANDS_INFO("%s=%s\n", BOOTLOADER_COMMAND_FULLID, full_id);
 
 	/*

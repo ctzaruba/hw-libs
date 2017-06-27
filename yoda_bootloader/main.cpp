@@ -315,11 +315,12 @@ void bootloader_app(){
 	BOOTLOADER_INFO("* Welcome to %s %c%d.%d.%d\n", TOSTRING_TARGET(__BUILD_TARGET__), BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	BOOTLOADER_INFO("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	char full_id[32];
-	get_full_id(full_id);
+	get_fullid(full_id);
 	BOOTLOADER_INFO("* FULL ID is %s\n", full_id);
 	char mac_addr[64];
 	get_mac_address(mac_addr);
 	BOOTLOADER_INFO("* MAC address is %s\n", mac_addr);
+	BOOTLOADER_INFO("* Alias is %s\n", config.alias);
 
 	/*
 	 * AUTO BACKUP
@@ -565,6 +566,9 @@ void bootloader_end(){
 	ledRed = 0;
 	ledSys = 0;
 	ledGrn = 0;
+
+	// wait until printf is printed
+	wait_ms(1);
 
 #if BOOTLOADER_VIA_USB
 
