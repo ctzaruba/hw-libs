@@ -24,16 +24,18 @@ void pre_init(){
 }
 
 void _thread_handler(){
-	ns_hal_init(NULL, 12000, NULL, 0);
-	mesh.initialize(&rf_phy);
+	ns_hal_init(NULL, 12000, NULL, 0);	//inicializace RAM
+	mesh.initialize(&rf_phy);			//inicializace mesh api
 	int error=-1;
-	printf("initiased mesh\n");
+	printf("conecting to mesh\n");
 	if ((error=mesh.connect())) {	//tato metoda je blokujici
 		printf("Connection failed! %d\n", error);
 	}
 	while (NULL == mesh.get_ip_address()){
 	        Thread::wait(500);
 	}
+	printf("info: mesh IPv6 is %s",mesh.get_ip_address());
+
 	sock = new TCPSocket((NetworkInterface *)&mesh);	//socket nad pretypovanym mesh interfacem
 	SocketAddress address;
 	char ip[16] = {0x00,0x64,0xFF,0x9B,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 192,168,67,137};//ipv6 adresa - NAT64 prefix + 4B IPv4 adresy
@@ -42,12 +44,12 @@ void _thread_handler(){
 	sock->set_blocking(true);
 	sock->bind(1235);						//zdrojovy port
     sock->connect(address);					//provede se trojcestny handshake, po uspesnem spojeni se pokracuje dale
-    uint8_t data[]="ahojahoj";				//testovaci data
+    uint8_t data[]="ahojahoj\n";				//testovaci data
 
 	while(1){
 		sock->send(data,sizeof(data));		//odeslani testovacich dat kazdou sekundu
 		printf("sending example packet\n");
-		Thread::wait(1000);
+		Thread::wait(5000);
 	}
 }
 
@@ -56,19 +58,13 @@ void init(){
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
     printf("Version = %s%d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
     printf("Waiting for init...\n");
-	thread = new rtos::Thread(osPriorityNormal, 2000);
-	thread->start(&_thread_handler);
-
-
+	thread = new rtos::Thread(osPriorityNormal, 2000);		//vytvorit obsluhujici vlakno
+	thread->start(&_thread_handler);						//spustit jej
 }
 
 void loop(){
-
-
-	while(1){
-		pc.printf("ip=%s ipv6\n", Byzance::get_ip_address());
-		Thread::wait(1000);
-	}
+	pc.printf("ip=%s ipv6\n", Byzance::get_ip_address());
+	Thread::wait(1000);
 }
 
 

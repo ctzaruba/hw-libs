@@ -704,7 +704,7 @@ static void rf_if_write_rf_settings(void)
   rf_part_num = rf_if_read_part_num();
 
   rf_if_write_register(XAH_CTRL_0,0);
-  rf_if_write_register(TRX_CTRL_1, 0x20);
+  rf_if_write_register(TRX_CTRL_1, 0xa0);
 
   /*CCA Mode - Carrier sense OR energy above threshold. Channel list is set separately*/
   rf_if_write_register(PHY_CC_CCA, 0x05);
@@ -1271,7 +1271,7 @@ static int8_t rf_device_register(const uint8_t *mac_addr)
         device_driver.phy_tx_done_cb = NULL;
         /*Register device driver*/
         rf_radio_driver_id = arm_net_phy_register(&device_driver);
-        printf("ret here %d\n",rf_radio_driver_id);
+        //printf("ret here %d\n",rf_radio_driver_id);
     };
     return rf_radio_driver_id;
 }
