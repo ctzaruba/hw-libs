@@ -153,6 +153,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG3E)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_memcpy.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_sys_arch.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip_stack.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/nat64_dri.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/filesystem/bd/ChainingBlockDevice.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/filesystem/bd/HeapBlockDevice.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/filesystem/bd/SlicingBlockDevice.o

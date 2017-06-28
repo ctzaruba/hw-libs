@@ -1,6 +1,7 @@
 #include "LowpanBR.h"
 
 
+
 //#include "ByzanceLogger.h"
 
 border_router_setup_s br_setup = {
@@ -37,6 +38,8 @@ const channel_list_s chan_list = {
 		1<<1
 };
 
+const uint8_t nat64_prefix[] = NAT_PREFIX;
+
 #define APP_DEFINED_HEAP_SIZE 13000
 //static uint8_t app_stack_heap[APP_DEFINED_HEAP_SIZE];
 
@@ -44,15 +47,16 @@ uint8_t dodag_id[16];
 int8_t LowpanBR::_lowpanif;
 BR_state LowpanBR::_state=BR_NOT_INITIASED;
 int8_t LowpanBR::_br_tasklet_id=-1;
-//Callback<void(const message_struct *)> LowpanBR::_rx_callback;
+/*Callback<void(const message_struct *)> LowpanBR::_rx_callback;
 Callback<void(const message_struct *)> 		LowpanBR::_byzance_callback_rx_finished;
 Callback<void(const message_struct *)> 		LowpanBR::_byzance_callback_tx_finished;
 Callback<void(uint8_t)> 					LowpanBR::_byzance_callback_overflow;
-Callback<void(TxFailedCodes, message_struct *)> 	LowpanBR::_byzance_callback_tx_failed;
+Callback<void(TxFailedCodes, message_struct *)> 	LowpanBR::_byzance_callback_tx_failed;*/
 rtos::Thread *LowpanBR::_thread;
 uint8_t *LowpanBR::_dyn_mem;
 uint8_t LowpanBR::_send_buffer[SEND_BUF_SIZE];
 int8_t LowpanBR::_data_socket;
+int8_t LowpanBR::_backhaulif;
 bool LowpanBR::_nwk_busy=false;
 uint16_t LowpanBR::_len;
 ns_address LowpanBR::_rem_addr;
@@ -104,12 +108,17 @@ void LowpanBR::_init(arm_event_s *event){
 	case ARM_LIB_TASKLET_INIT_EVENT:		//first event called
 		_br_tasklet_id = event->receiver;	//get taskled id
 		printf("trace: init event\n");
+		LowpanBR::_backhaul_init();
 		LowpanBR::_lowpan_init();			//init lowpan nwk (rf already initiased)
+		//uint8_t backhaul_prefix =
+		//arm_net_route_add(backhaul_route.prefix, backhaul_route.prefix_len,next_hop_ptr, 0xffffffff, 128, _backhaulif);
+		arm_net_route_add(nat64_prefix, sizeof(nat64_prefix)*8,NULL, 0xffffffff, 128, _backhaulif);
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:		//custom timers
 		printf("trace: timer event id %d\n",event->event_id);
-		/*if (event->event_id >= 10 && event->event_id < 15) {	//timers for repeating sending
-			extended_msg *m;
+		//arm_print_routing_table2((void (*)(const char*, ...))&printf);
+	/*	if (event->event_id >= 10 && event->event_id < 15) {	//timers for repeating sending
+		/extended_msg *m;
 			LowpanBuffer::get_by_timer(event->event_id,&m);		//get msg by timer id
 			eventOS_event_timer_cancel(event->event_id, ARM_LIB_SYSTEM_TIMER_EVENT);	//cancel timer
 			if(m->tries<3){		//how many times was msg already sent?
@@ -126,7 +135,7 @@ void LowpanBR::_init(arm_event_s *event){
 		}
 
 		if (event->event_id == 9) {		//timer for checking device stats
-			char *fullid;
+		/*	char *fullid;
 			StateEnum_TypeDef state;
 			uint8_t timeout;
 			if(DevList::lock() != DEVLIST_OK){		//lock DevList
@@ -159,11 +168,44 @@ void LowpanBR::_init(arm_event_s *event){
 	}
 }
 
+void LowpanBR::_backhaul_init(){
+	printf("init backhaul");
+	uint8_t mac[6]={0xaa, 0xde, 0xfc,0xaa, 0xde, 0xfc};
+	int8_t driver_id = arm_tun_phy_device_register(mac, &_backhaul_phy_status_cb);
+	printf("driver id %d\n",driver_id);
+	eth_mac_api_t * eth_mac_api = ethernet_mac_create(driver_id);
+	printf("mac created\n");
+	_backhaulif = arm_nwk_interface_ethernet_init(eth_mac_api, "bh0");
+	printf("backhaul if %d\n",_backhaulif);
+	printf("iface up ret %d\n",arm_nwk_interface_up(_backhaulif));
+
+}
+
+void LowpanBR::_backhaul_phy_status_cb(uint8_t link_up, int8_t driver_id)
+{
+	printf("backhaul phy status cb\n");
+	/*
+    arm_event_s event = {
+        .sender = _br_tasklet_id,
+        .receiver = _br_tasklet_id,
+        .priority = ARM_LIB_MED_PRIORITY_EVENT,
+        .event_type = APPLICATION_EVENT,
+        .event_data = driver_id
+    };
+
+    if (link_up) {
+        event.event_id = NR_BACKHAUL_INTERFACE_PHY_DRIVER_READY;
+    } else {
+        event.event_id = NR_BACKHAUL_INTERFACE_PHY_DOWN;
+    }
+
+    eventOS_event_send(&event);*/
+}
+
 int8_t LowpanBR::_rf_interface_init(void)
 {
     char phy_name[] = "mesh0";
     int8_t rfid = -1;
-    printf("trying to register device\n");
     int8_t rf_phy_device_register_id = rf_device_register();
     printf("dev phy reg ret %d\n",rf_phy_device_register_id);
 
@@ -192,8 +234,7 @@ inline void LowpanBR::_lowpan_init(){
 	printf("info: lowpan2 init ret: %d\n",ret);
 	link_layer_address_s mac_par;
 	arm_nwk_mac_address_read(_lowpanif, &mac_par);
-	br_setup.mac_panid=603;//mac_par.mac_long[6]<<8|mac_par.mac_long[7];
-	printf("panid is %d",br_setup.mac_panid);
+	br_setup.mac_panid=mac_par.mac_long[6]<<8|mac_par.mac_long[7];
 	br_setup.mac_short_adr=mac_par.mac_long[6]<<8|mac_par.mac_long[7];
 	ret = arm_nwk_6lowpan_border_router_init(_lowpanif,&br_setup);
 	printf("info: lowpan3 init ret: %d\n",ret);
@@ -252,7 +293,7 @@ void LowpanBR::_service_io_cb(void *ev){	//callback on service UDP port
 		uint8_t buf[100];
 		ns_address add;
 		socket_read(sc->socket_id,&add,buf,sizeof(buf));
-		if(buf[0]==0x01){	//keep alive - check with DevList
+	/*	if(buf[0]==0x01){	//keep alive - check with DevList
 			char *fullid =(char*)buf+1;
 			if(DevList::lock() != DEVLIST_OK){		//lock DevList
 				printf("warn: devlist not locked in service io callback\n");
@@ -265,7 +306,7 @@ void LowpanBR::_service_io_cb(void *ev){	//callback on service UDP port
 				StateEnum_TypeDef state;
 				DevList::get_state(&state,fullid);
 				if(state != DEV_STATE_ENUMERATED){
-					//DevList::set_ip_addr(add.address,fullid);
+					DevList::set_ip_addr(add.address,fullid);
 					DevList::set_state(fullid,DEV_STATE_ENUMERATED);
 					printf("info: set state enumerated for device %s\n",fullid);
 				}
@@ -288,18 +329,18 @@ void LowpanBR::_service_io_cb(void *ev){	//callback on service UDP port
 		}
 		if(buf[0]==0x04){	//recieved ack of data msg
 			printf("info: ack recieved %d\n",buf[1]);
-			//extended_msg *msg;
-			int8_t ret;//=LowpanBuffer::get_by_id(buf[1],&msg);	//second byte in ack msg is id of acked msg
-			/*if(ret==0){	//if id of acked msg exists
+			extended_msg *msg;
+			int8_t ret=LowpanBuffer::get_by_id(buf[1],&msg);	//second byte in ack msg is id of acked msg
+			if(ret==0){	//if id of acked msg exists
 				printf("canceling timer %d by id %d\n",msg->timer,msg->msg_id);
 				eventOS_event_timer_cancel(msg->timer, _br_tasklet_id);	//cancel timer
 				msg->inuse=false;	//and set as unused
 			}
 			else{
 				printf("error: msg id not found in buffer\n");	//this should not happen
-			}*/
+			}
 
-		}
+		}*/
 
 		break;
 	default:
@@ -324,22 +365,24 @@ void LowpanBR::_data_io_cb(void *ev){
 		break;
 	case SOCKET_DATA:	//in case we receive data on data port (MQTT msg from device)
 		printf("info: data packet received\n");
-		if(_byzance_callback_rx_finished){
-			message_struct msg;
+		/*if(_byzance_callback_rx_finished){
+			//message_struct msg;
 			uint8_t buf[SEND_BUF_SIZE];
 			ns_address addr;
 			socket_read(sc->socket_id,&addr,buf,SEND_BUF_SIZE);
-			_data_to_msg(buf,&msg);
-			printf("info: calling RX callback\n");
-			_byzance_callback_rx_finished.call(&msg);
-		}
+		//	_data_to_msg(buf,&msg);
+		//	printf("info: calling RX callback\n");
+	//		_byzance_callback_rx_finished.call(&msg);
+		}*/
 		break;
 	default:
 		printf("info: other data io event %d\n",sc->event_type);
 	}
 }
+
+/*
 void LowpanBR::_msg_to_data(message_struct *msg, uint8_t *data, uint16_t *len){
-	//convert_mqtt_to_protocol(data,len,msg->topic.data(),msg->topic.length(),msg->payload.data(),msg->payload.length());
+	convert_mqtt_to_protocol(data,len,msg->topic.data(),msg->topic.length(),msg->payload.data(),msg->payload.length());
 }
 
 void LowpanBR::_data_to_msg(uint8_t *data,message_struct *msg){
@@ -348,36 +391,36 @@ void LowpanBR::_data_to_msg(uint8_t *data,message_struct *msg){
 	static char  			payload[MQTT_MAX_PAYLOAD_SIZE];
 	static uint16_t			payload_len;
 	convert_protocol_to_mqtt(topic_name, &topic_name_len, payload, &payload_len, data, NULL);
-	//msg->topic.assign(topic_name, topic_name_len);
-	//msg->payload.assign(payload, payload_len);
+	msg->topic.assign(topic_name, topic_name_len);
+	msg->payload.assign(payload, payload_len);
 }
 
 void LowpanBR::send_msg(message_struct *msg){
-	/*if(_nwk_busy){
+	if(_nwk_busy){
 		printf("warn: network busy\n");
 		return;
-	}*/
+	}
 	printf("here should be message sent\n");
 	if(DevList::lock() != DEVLIST_OK){
 		//callback tx failed
 		printf("error: devlist se nepodarilo zamknout\n");
 		return;
 	}
-	string device_full_id ;//= msg->topic.substr(0, FULL_ID_LENGTH);
+	string device_full_id = msg->topic.substr(0, FULL_ID_LENGTH);
 
 	//ziskam IP; pokud neni zarizeni v seznamu, zprava se neodesle
 
-	//if(DevList::get_ip_addr(_rem_addr.address, device_full_id.c_str()) != DEVLIST_OK){
+	if(DevList::get_ip_addr(_rem_addr.address, device_full_id.c_str()) != DEVLIST_OK){
 		DevList::unlock();
 		printf("error: device is not in list\n");
 		if(_byzance_callback_tx_failed){
 			_byzance_callback_tx_failed.call(TX_ERR_MSG_DEV_NOT_IN_LIST, msg);
 		}
 		return;
-	//}
+	}
 	//pokud zarizeni neni enumerovano, zprava se neodešle
 	StateEnum_TypeDef state;
-	//DevList::get_state(&state,device_full_id.data());
+	DevList::get_state(&state,device_full_id.data());
 	if(state != DEV_STATE_ENUMERATED){
 		DevList::unlock();
 		printf("error: device is in list but not enumerated yet\n");
@@ -400,7 +443,7 @@ void LowpanBR::send_msg(message_struct *msg){
 	printf("\n");
 
 	printf("before %d\n",_send_buffer[1]);
-	int8_t ret;// = LowpanBuffer::add((uint8_t *)&_send_buffer,&_rem_addr,_len);		//todo: nevyplnovat msg id, ale vyplinit ve funkci add pres pointer na send buffer
+	int8_t ret = LowpanBuffer::add((uint8_t *)&_send_buffer,&_rem_addr,_len);		//todo: nevyplnovat msg id, ale vyplinit ve funkci add pres pointer na send buffer
 	printf("after %d\n",_send_buffer[1]);
 	if(ret==-1){
 		printf("error: LowpanBuffer is full\n");
@@ -430,7 +473,7 @@ void LowpanBR::attach_byzance_callback_overflow(void (*function)(uint8_t)){
 void LowpanBR::attach_byzance_callback_tx_failed(void (*function)(TxFailedCodes, message_struct *)){
 	_byzance_callback_tx_failed = callback(function);
 }
-
+*/
 
 uint32_t LowpanBR::get_stack_size(void) {
     return _thread->stack_size();
