@@ -3,7 +3,7 @@
 
 #include "YODA_bootloader_commands.h"
              
-boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOut &ledSys, string &cmd){
+boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config, DigitalOut &ledSys, string &cmd){
 
 	uint32_t tmp32;
 	uint32_t i = 0;
@@ -112,7 +112,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 
 		// fullid
 		char full_id[32];
-		get_full_id(full_id);
+		get_fullid(full_id);
 		BOOTLOADER_COMMANDS_INFO("%s=%s\n", BOOTLOADER_COMMAND_FULLID, full_id);
 
 		// hash
@@ -272,7 +272,7 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 
 		// fullid
 		char full_id[32];
-		get_full_id(full_id);
+		get_fullid(full_id);
 		BOOTLOADER_COMMANDS_INFO("%s=%s\n", BOOTLOADER_COMMAND_FULLID, full_id);
 
 	/*
@@ -323,10 +323,8 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 	 */
 	} else if(cmd.compare(BOOTLOADER_COMMAND_FORMAT_INTMEM) == 0){
 
-		BOOTLOADER_COMMANDS_INFO("It can take few seconds; wait until done. Formatting...\n");
-		BOOTLOADER_COMMANDS_INFO("Not implemented yet\n");
-		BOOTLOADER_COMMANDS_INFO("done!\n");
-		BOOTLOADER_COMMANDS_INFO("========================\n");
+		intmem->erase(INTPART_FIRMWARE, INTMEM_END);
+		BOOTLOADER_COMMANDS_INFO("%s=done\n", BOOTLOADER_COMMAND_FORMAT_INTMEM);
 
 	/*
 	 * FORMAT EXTMEM
@@ -352,10 +350,6 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FIRMWARE_BACKUP);
 
 		int rc = 0;
-
-		IntMem *intmem = NULL;
-		intmem->init();
-
 
 		rc = backup_firmware_prepare(extmem);
 		if(rc==0){
@@ -399,8 +393,6 @@ boot_cmd_t	process_command(ExtMem *extmem, struct_config_yoda *config, DigitalOu
 		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FIRMWARE_RESTORE);
 
 		uint32_t rc = 0;
-		IntMem *intmem;
-		intmem->init();
 
 		rc = flash_firmware(MODE_RESTORE, extmem, intmem, ledSys);
 

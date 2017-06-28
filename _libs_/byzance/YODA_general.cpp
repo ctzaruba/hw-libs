@@ -94,7 +94,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	// TODO potom vyhodit,
 	// slouzi k vyrobe frekvence pro ethernetovy budic
-	HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
+	//HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
 
 	/*
  	 * INPUTS REGISTRATION
@@ -290,7 +290,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	 * GET FULL ID
 	 */
 	static char full_id[32];
-	get_full_id(full_id);
+	get_fullid(full_id);
 	ByzanceCore::_fullID = full_id;
 
 	/*
@@ -445,6 +445,20 @@ time_t Byzance::get_uptime(){
 	return ByzanceCore::uptime;
 }
 
+const char* Byzance::get_full_id(){
+	return ByzanceCore::_fullID;
+}
+
+float Byzance::supply_voltage(){
+	#if defined(TARGET_BYZANCE_YODAG2)
+		return 0;
+	#elif defined(TARGET_BYZANCE_YODAG3E)
+		// PWR_MEAS
+		AnalogIn	ain(PF_4);
+		return ain.read()*54.55;
+	#endif
+}
+
 /*
  * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
  */
@@ -505,11 +519,20 @@ void Byzance::_thread_byzance_function() {
 		 */
 		if((ByzanceCore::state.backup != STATE_BACKUP_IDLE) || (ByzanceCore::state.buffer != STATE_BUFFER_IDLE)){
 			LedModule::set(LED_ID_SYS, LED_CODE_BUSY);
+
 		} else {
 			if(ByzanceClient::is_connected()){
+#if defined(TARGET_BYZANCE_YODAG2)
 				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
+#elif defined(TARGET_BYZANCE_YODAG3E)
+				LedModule::set(LED_ID_RGB, LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
+#endif
 			} else {
+#if defined(TARGET_BYZANCE_YODAG2)
 				LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
+#elif defined(TARGET_BYZANCE_YODAG3E)
+				LedModule::set(LED_ID_RGB, LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+#endif
 			}
 		}
 
@@ -517,13 +540,9 @@ void Byzance::_thread_byzance_function() {
 		 * Connect procedura
 		 */
 		if(_link_connection_enabled){
-
 			if(!_link_connected){
-
 				BYZANCE_WARNING("byzance: Yoda is disconnected. Connecting...\n");
-
 				Byzance::_wd->service();		// Feed the dog.
-
 
 				/**************************************
 				 *

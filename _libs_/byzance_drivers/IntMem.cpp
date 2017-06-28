@@ -5,11 +5,6 @@
     defined(TARGET_BYZANCE_BUSKITG2)|| \
     defined(TARGET_BYZANCE_WRLSKITG2)
 
-/**
-  * @brief  Unlocks Flash for write access
-  * @param  None
-  * @retval None
-  */
 IntMem_t IntMem::init(void) {
 	INTMEM_TRACE("intmem: init begin\n");
 
@@ -32,13 +27,6 @@ IntMem_t IntMem::init(void) {
 
 }
 
-/**
-  * @brief  This function does
-  * @param  StartAddress
-  * @param  EndAddress
-  * @retval 0: user flash area successfully erased
-  *         1: error occurred
-  */
 IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress) {
 
 	INTMEM_TRACE("intmem: erase begin\n");
@@ -93,16 +81,7 @@ IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress) {
 	return INTMEM_OK;
 }
 
-/**
-  * @brief  This function does
-  * @param
-  * @param
-  * @param
-  * @param
-  * @retval 0:
-  *         1:
-  */
-IntMem_t IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t size){
+IntMem_t IntMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t size){
 
 	INTMEM_TRACE("intmem: read_data begin\n");
 
@@ -110,63 +89,13 @@ IntMem_t IntMem::read_data(uint32_t part, uint32_t offset, void *data, uint32_t 
 	// TODO: přidat podmínku, co kontroluje návratovou hodnotu z memcpy a případně vrátí error
 	// TODO: skutecne tu musi byt memcpy? Nestaci udelat pointer, pres ktery to pujde ven?
 	// ByzanceLogger::log("Ctu %d bytu od adresy 0x%08X\n", size, part+offset);
-	memcpy((uint8_t*)data, (void*)(part+offset), size);
+	memcpy((uint8_t*)data, (void*)(address+offset), size);
 
 	INTMEM_TRACE("intmem: read_data end\n");
 
 	return INTMEM_OK;
 }
 
-/**
-  * @brief  Returns the write protection status of user flash area.
-  * @param  None
-  * @retval 0: No write protected sectors inside the user flash area
-  *         1: Some sectors inside the user flash area are write protected
-  */
-/*
-uint16_t IntMem::get_write_protection_status(void)
-{
-	// protected
-	uint32_t prot = 0xFFF;
-	FLASH_OBProgramInitTypeDef OptionsBytesStruct;
-
-	// Unlock the Flash to enable the flash control register access
-	//HAL_FLASH_Unlock();
-
-	// Check if there are write protected sectors inside the user flash area
-	HAL_FLASHEx_OBGetConfig(&OptionsBytesStruct);
-
-	// Lock the Flash to disable the flash control register access
-	// (recommended to protect the FLASH memory against possible unwanted operation)
-	//HAL_FLASH_Lock();
-
-	// Get pages already write protected
-	#if defined(TARGET_BYZANCE_YODAG2)
-	prot = ~(OptionsBytesStruct.WRPSector) & FLASH_SECTOR_TO_BE_PROTECTED;
-	#endif
-
-	prot = ~(OptionsBytesStruct.WRPPage) & FLASH_PAGE_TO_BE_PROTECTED;
-
-	// Check if desired pages are already write protected
-	if(prot != 0)
-	{
-		// Some sectors inside the user flash area are write protected
-		return FLASHIF_PROTECTION_WRPENABLED;
-	}
-	else
-	{
-		// No write protected sectors inside the user flash area
-		return FLASHIF_PROTECTION_NONE;
-	}
-}
-*/
-  
-/**
-  * @brief  Gets the sector of a given address.
-  *         Sector only works on Cortex M4, M0 has pages.
-  * @param  Address: Flash address
-  * @retval The sector of a given address
-  */
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
 uint32_t IntMem::get_sector(uint32_t address){
@@ -216,11 +145,6 @@ uint32_t IntMem::calculate_page_index(uint32_t address){
 	return index;
 }
 
-/**
-  * @brief  Gets the begin address of belonging page
-  * @param  address: Flash address
-  * @retval The begin address of the page
-  */
 inline uint32_t IntMem::calculate_page_begin(uint32_t address){
 
 	INTMEM_TRACE("intmem: calculate_page_begin\n");
@@ -229,63 +153,6 @@ inline uint32_t IntMem::calculate_page_begin(uint32_t address){
 }
 #endif
 
-/**
-  * @brief  Configure the write protection status of user flash area.
-  * @param  modifier DISABLE or ENABLE the protection
-  * @retval HAL_StatusTypeDef HAL_OK if change is applied.
-  */
-/*
-HAL_StatusTypeDef FLASH_If_WriteProtectionConfig(uint32_t modifier)
-{
-	uint32_t protect = 0xFFF;
-	FLASH_OBProgramInitTypeDef config_new, config_old;
-	HAL_StatusTypeDef result = HAL_OK;
-
-	// Get pages write protection status
-	HAL_FLASHEx_OBGetConfig(&config_old);
-
-	// The parameter says whether we turn the protection on or off
-	config_new.WRPState = modifier;
-
-	// We want to modify only the Write protection
-	config_new.OptionType = OPTIONBYTE_WRP;
-
-	// No read protection, keep BOR and reset settings
-	config_new.RDPLevel = OB_RDP_LEVEL_0;
-	config_new.USERConfig = config_old.USERConfig;
-	// Get pages/sectors already write protected
-
-	#if defined(TARGET_BYZANCE_YODAG2)
-	protect = config_old.WRPSector | FLASH_SECTOR_TO_BE_PROTECTED;
-	#endif
-
-	#if defined(TARGET_BYZANCE_WRLSKITG2)||defined(TARGET_BYZANCE_BUSKITG2)
-	protect = config_old.WRPPage | FLASH_PAGE_TO_BE_PROTECTED;
-	#endif
-
-  // Unlock the Flash to enable the flash control register access
-  HAL_FLASH_Unlock();
-
-  // Unlock the Options Bytes
-  //HAL_FLASH_OB_Unlock();
-  
-  config_new.WRPSector    = protect;
-  result = HAL_FLASHEx_OBProgram(&config_new);
-  
-  return result;
-}
-*/
-
-/**
-  * @brief  This function does
-  * @param
-  * @param
-  * @param
-  * @param
-  * @param
-  * @retval 0:
-  *         1:
-  */
 IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase){
 
 	INTMEM_TRACE("intmem: write_data begin\n");
@@ -365,12 +232,6 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 			pocet_stranek++;
 		}
 
-
-		/*ByzanceLogger::log("FLASH_PAGE_SIZE = %d\n", FLASH_PAGE_SIZE);
-		ByzanceLogger::log("Pocet stranek = %d\n", pocet_stranek);
-		ByzanceLogger::log("zacatek_zapisu = 0x%08X\n", zacatek_zapisu);*/
-
-
 		for(i = 0; i < pocet_stranek; i++){
 			// pokud je konec čtení jinde, než na konci STRÁNKY
 			if((address + offset + size)<=calculate_page_begin(zacatek_zapisu)+FLASH_PAGE_SIZE){
@@ -379,14 +240,7 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 				konec_zapisu = calculate_page_begin(zacatek_zapisu)+FLASH_PAGE_SIZE;
 			}
 
-			// ByzanceLogger::log("konec_zapisu = 0x%08x\n", konec_zapisu);
-
 			delka_zapisu = konec_zapisu - zacatek_zapisu;
-
-			/*
-			ByzanceLogger::log("delka zapisu = %d\n", delka_zapisu);
-			ByzanceLogger::log("zacatek_subsektoru = 0x%08X\n", calculate_page_begin(zacatek_zapisu));
-			*/
 
 			// zde se nacte stranka
 			IntMem::read_data(calculate_page_begin(zacatek_zapisu), 0, _page_buffer, FLASH_PAGE_SIZE);
@@ -440,10 +294,6 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 			zapsano += delka_zapisu;
 			zacatek_zapisu += delka_zapisu;
 
-			/*
-			ByzanceLogger::log("zapsano = %d\n", zapsano);
-			ByzanceLogger::log("zacatek_zapisu = 0x%08X\n", zacatek_zapisu);
-			*/
 		}
 
 		INTMEM_TRACE("intmem: sucessfull->exit\n");

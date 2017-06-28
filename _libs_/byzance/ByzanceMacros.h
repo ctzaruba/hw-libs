@@ -18,6 +18,8 @@
 
 #define BYZANCE_UNUSED_ARG(x) (void)(x)
 
+#define __TOMAS_ZARUBA__ error("I'm killing myself\n");
+
 // DIGITAL IN
 
 #define DIGITAL_INPUT(NAME, METHOD)\

@@ -193,6 +193,24 @@ class Byzance {
 	 */
 	static time_t get_uptime();
 
+	/** Get Full ID
+	 *
+	 * Get device's unique identifier
+	 * Originally it's 96 bit long number
+	 * In this function it's represented as 24 byte ASCII hex string
+	 *
+	 * @return Full ID
+	 */
+	static const char* get_full_id();
+
+	/** Value of supply voltage
+	 *
+	 * Get supply voltage as float number
+	 *
+	 * @return supply voltage
+	 */
+	static float supply_voltage();
+
 	/** Postpone restart if it is pending
 	 *
 	 * Pending restart can be determined from restart_pending() function

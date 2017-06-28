@@ -112,72 +112,50 @@ class IntMem {
 
 public:
 
-    /** Unlocks Flash for write access
-      *
-      * @param  None
-      * @return None
-      */
+	/** Initialize and unlock internal memory
+	 *
+	 * @param  none
+	 * @return none
+	 */
 	static IntMem_t	init(void);
 
-	/** This function does
-      *
-      * @param  StartAddress
-      * @param  EndAddress
-      * @return 0: user flash area successfully erased
-      * @return 1: error occurred
-      */
-	static IntMem_t	erase(uint32_t StartAddress, uint32_t EndAddress);
-
-	/** This function does
-     *
-     * @param  FlashAddress
-     * @param  Data
-     * @param  DataLength
-     * @return 0: user flash area successfully erased
-     * @return 1: error occurred
-     */
-	static IntMem_t	write(uint32_t FlashAddress, uint8_t* Data, uint32_t DataLength);
-
-	/** This function does
-      *
-      * @param part
-      * @param offset
-      * @param data
-      * @param size
-      * @return 0:
-      * @return 1:
-      */
-	static IntMem_t	read_data(uint32_t part, uint32_t offset, void *data, uint32_t size);
-
-	/*
-	 * TODO: implement
+	/** Erase internal memory.
+	 *
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 *    Be careful when using this function.
+	 *    It doesnt't only erase given memory form start to end
+	 *    but WHOLE PAGE where this address belongs.
+	 *    It can cause unwanted data loss.
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 *
+	 * @param	start 	begin address
+	 * @param	end		end address
+	 * @return	TODO: implement properly
 	 */
-	 
-	 /** Returns the write protection status of user flash area.
-      *
-      * @param  None
-      * @return 0: No write protected sectors inside the user flash area
-      * @return 1: Some sectors inside the user flash area are write protected
-      */
-	static IntMem_t	get_write_protection_status(void);
+	static IntMem_t erase(uint32_t StartAddress, uint32_t EndAddress);
+
+	/** Read from internal memory
+	 *
+	 * @param	address	address to read
+	 * @param	offset	offset from address to read
+	 * @param	data	pointer to source data buffer
+	 * @param	size	size of data to read
+	 * @return	TODO:	implement properly
+	 */
+	static IntMem_t	read_data(uint32_t address, uint32_t offset, void *data, uint32_t size);
 	
-	/** Configure the write protection status of user flash area.
-      * 
-      * @param  modifier DISABLE or ENABLE the protection
-      * @return HAL_StatusTypeDef HAL_OK if change is applied.
-      */
-	static IntMem_t	write_protection_config(uint32_t modifier);
-	
-	/** This function does
-     *
-     * @param address
-     * @param offset
-     * @param data
-     * @param size
-     * @param erase
-     * @return 0:
-     * @return 1:
-     */
+	/** Write to internal memory
+	 *
+	 * @param	address	address to write
+	 * @param	offset	offset from address to write
+	 * @param	data	pointer to result data buffer
+	 * @param	size	size of data to write
+	 * @param	erase	auto-erase memory before write
+	 * 					leave blank or true if you are not sure
+	 * 					or read erase warning
+	 *
+	 * @return	TODO:	implement properly
+	 */
 	static IntMem_t write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase = true);
 
 protected:

@@ -17,7 +17,7 @@
 
 class LedModuleCore{
 public:
-	LedModuleCore(DigitalOut * led_core, uint32_t state);
+	LedModuleCore(DigitalOut * led_core, uint32_t state, bool led_inverted = false);
 	~LedModuleCore(){};
 
 	void 			set(uint32_t state, bool delay);
@@ -42,6 +42,7 @@ protected:
 	uint16_t		_speed_cntr;
 	int8_t			_highest_bit;
 	bool			_instance_exist;
+	bool 			_led_inverted;
 
 };
 

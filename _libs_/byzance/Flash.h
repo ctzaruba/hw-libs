@@ -111,7 +111,7 @@ class Flash {
 		 * @param	addr	address
 		 * @return	true/false
 		 */
-		static bool addr_ok(uint32_t addr);
+		static bool addr_ok(uint32_t offset);
 
 	private:
 

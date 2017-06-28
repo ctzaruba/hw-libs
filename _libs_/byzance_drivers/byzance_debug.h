@@ -137,7 +137,11 @@
 #define INTMEM_DEBUGGING  					ON
 #define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
-
+/*
+ * Flash API pro uživatele
+ */
+#define FLASH_DEBUGGING  					ON
+#define FLASH_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
  * MQTT buffer třída

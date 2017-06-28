@@ -3,8 +3,6 @@
 
 #include <stdint.h>
 
-#define INTMEM_BEGIN              	(uint32_t)0x08000000 //   0 MiB
-
 /*
  * Memory sectors size
  */
@@ -24,6 +22,12 @@
 	#define INTMEM_SIZEOF_BACKUP      	(uint32_t)0x0001D800 // 118 KiB
 	#define INTMEM_SIZEOF_CONFIG      	(uint32_t)0x00001000 //   4 KiB
 #endif
+
+/*
+ * Some useful macros
+ */
+#define INTMEM_BEGIN              	(uint32_t)0x08000000
+#define INTMEM_END                  INTMEM_BEGIN + INTMEM_SIZEOF
 
 /*
  * Memory sectors adresses

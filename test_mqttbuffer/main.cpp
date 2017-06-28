@@ -15,17 +15,15 @@ MqttBuffer *outcomming_mqtt_buffer;
 
 int i = 0;
 
-int main(int argc, char* argv[])
-{
+void pre_init(){
 
-	BYZANCE_UNUSED_ARG(argc);
-	BYZANCE_UNUSED_ARG(argv);
-
-	ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
+	ByzanceLogger::init(&pc);
 	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
 
 	pc.baud(115200);
+}
 
+void init(){
 	pc.printf("MqttBuffer test\n");
 
 	incomming_mqtt_buffer = new MqttBuffer;
@@ -98,11 +96,10 @@ int main(int argc, char* argv[])
 	pc.printf("outcomming_mqtt_buffer size = %d\n", size);
 
 	pc.printf("MqttBuffer test finished\n");
+}
 
-	while(true) {
+void loop() {
 
-
-		ledSys = !ledSys;
-		wait_ms(200);
-	}
+	ledSys = !ledSys;
+	wait_ms(200);
 }

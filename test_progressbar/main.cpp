@@ -3,7 +3,7 @@
 
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-#define NUMBER_OF_LEDS 	28
+#define NUMBER_OF_LEDS 	27
 
 WS2812 spi_wss(X14, NUMBER_OF_LEDS);
 
@@ -59,7 +59,7 @@ void fill_colorbuff(int* buff, int bufflen, int num){
 		leds = num;
 	}
 
-	uint32_t i = 0;
+	int i = 0;
 
 	// clear buffer
 	for(i=0; i<bufflen; i++){

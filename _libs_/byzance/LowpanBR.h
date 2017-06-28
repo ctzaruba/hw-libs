@@ -16,26 +16,23 @@
 #include "rf_wrapper.h"
 #include "socket_api.h"
 #include "eventOS_event_timer.h"
+#include "eventOS_scheduler.h"
 #include <string>
 #include "MqttBuffer.h"
-//#include "byzance.h"
+#include "mbed.h"
+#include "ns_hal_init.h"
+#include "support_functions.h"
+#include "DevList.h"
+#include "ProtocolDefinitions.h"
+//#include "LowpanBuffer.h"
 
-/** Default configuration of Border Router */
+#include "Thread.h"
 
-const uint8_t pana_key[16]={0xcf, 0xce, 0xcd, 0xcc, 0xcb, 0xca, 0xc9, 0xc8, 0xc7, 0xc6, 0xc5, 0xc4, 0xc3, 0xc2, 0xc1, 0xc0};
-const net_link_layer_psk_security_info_s psk_key_info ={
-		0x01,
-		{0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf}
-};
-
-const uint8_t gp16_address_suffix[6] = {0x00, 0x00, 0x00, 0xff, 0xfe, 0x00};
-
-const channel_list_s chan_list = {
-		CHANNEL_PAGE_2,
-		1<<1
-};
+#define SEND_BUF_SIZE (MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_TOPIC_SIZE)
 #define UDP_DATA_PORT 61112
 #define UDP_SERVICE_PORT 61111
+#define TCP_DATA_PORT 61113
+
 /** end of default configuration of Border Router */
 
 
@@ -49,24 +46,52 @@ typedef enum BR_state{
 
 
 
+
 class LowpanBR{
 public:
 	static void init();
 	static void send_msg(message_struct *msg);
 	static void set_rx_callback(void (*function)(const message_struct * msg));
+	static void attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg));
+	static void attach_byzance_callback_tx_finished(void (*function)(const message_struct * msg));
+	static void attach_byzance_callback_overflow(void (*function)(uint8_t));
+	static void attach_byzance_callback_tx_failed(void (*function)(TxFailedCodes, message_struct *));
+
+	static uint32_t get_stack_size();
+	static uint32_t get_free_stack(void);
+	static uint32_t get_used_stack(void);
+	static uint32_t get_max_stack(void);
+	static rtos::Thread::State get_state(void);
+	static osPriority get_priority(void);
 
 protected:
-	static Callback<void(const message_struct *)> _rx_callback;
+	static uint8_t *_dyn_mem;
+	static int8_t _data_socket;
+	static bool _nwk_busy;
+	static rtos::Thread *_thread;
+	static Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
+	static Callback<void(const message_struct *)> 		_byzance_callback_tx_finished;
+	static Callback<void(uint8_t)> 					_byzance_callback_overflow;
+	static Callback<void(TxFailedCodes, message_struct *)> 	_byzance_callback_tx_failed;
+	static void _data_to_msg(uint8_t * data, message_struct * msg);
+	static void _msg_to_data(message_struct * msg,uint8_t *data, uint16_t *len );
+
 	static void _data_io_cb(void *ev);
+	static void _tcp_data_io_cb(void *ev);
 	static void _service_io_cb(void *ev);
 	static BR_state _state;
 	static int8_t _lowpanif;
 	static int8_t _br_tasklet_id;
-
+	static uint8_t _send_buffer[SEND_BUF_SIZE];
+	static ns_address _rem_addr;
+	static uint16_t _len;
+	static uint8_t _tries;
 	static void _init(arm_event_s *event);
 	static void _parse_nwk_event(arm_event_s *event);
 	static int8_t _rf_interface_init();
-	static void _lowpan_init();
+	static inline void _lowpan_init();
+	static void _thread_handler();
+	static void _free_send(uint16_t id);
 	LowpanBR();
 
 };

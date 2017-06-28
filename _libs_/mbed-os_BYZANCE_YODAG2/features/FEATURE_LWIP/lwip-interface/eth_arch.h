@@ -22,6 +22,7 @@
 
 #ifndef ETHARCH_H_
 #define ETHARCH_H_
+#define USE_NAT64
 
 #include "lwip/netif.h"
 
@@ -37,7 +38,9 @@ void eth_arch_enable_interrupts(void);
 void eth_arch_disable_interrupts(void);
 err_t eth_arch_enetif_init(struct netif *netif);
 #endif
-
+#if defined(USE_NAT64)
+void arm_tun_phy_device_register(uint8_t *mac_ptr, void (*driver_status_cb)(uint8_t, int8_t));
+#endif
 #ifdef __cplusplus
 }
 #endif

@@ -16,12 +16,6 @@ uint16_t 			ExtMem::_secure_counter;
 
 EXTMEM_MUTEX_DEFINITION_C;
  
-/**
-  * @brief  Initialization of external memory
-  * @param  settings
-  * @retval 0 - ok
-  * 		1 - error
-  */
 ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 
 	EXTMEM_TRACE("extmem: init: start\n");
@@ -228,15 +222,6 @@ ExtMem_t ExtMem::secure_write(uint32_t address, uint32_t offset, void * data, ui
 	return EXTMEM_OK;
 }
 
-/**
-  * @brief  This writes data to external memory
-  * @param  address
-  * @param  offset
-  * @param  *data
-  * @param  size
-  * @retval ==0 - ok
-  * 		!=0 - error
-  */
 ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
 
 	EXTMEM_MUTEX_LOCK;
@@ -413,15 +398,6 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 	return EXTMEM_OK;
 }
 
-/**
-  * @brief  This reads data from external memory
-  * @param  address
-  * @param  offset
-  * @param  *data
-  * @param  size
-  * @retval 0 - ok
-  * 		1 - error
-  */
 ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t size){
 
 	EXTMEM_MUTEX_LOCK;
@@ -512,12 +488,6 @@ ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32
 	return EXTMEM_OK;
 }
 
-/**
-  * @brief  This erases the whole memory
-  * @param  none
-  * @retval 0 - ok
-  * 		1 - error
-  */
 ExtMem_t ExtMem::erase(void){
 
 	EXTMEM_MUTEX_LOCK;
@@ -536,13 +506,6 @@ ExtMem_t ExtMem::erase(void){
 	return EXTMEM_OK;
 }
 
-/**
-  * @brief  This erases subsectors from given address to given address
-  * @param  start_address
-  * @param  end_address
-  * @retval 0 - ok
-  * 		1 - error
-  */
 ExtMem_t ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 
 	EXTMEM_MUTEX_LOCK;
@@ -565,13 +528,6 @@ ExtMem_t ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 	return EXTMEM_OK;
 }
 
-/**
-  * @brief  This erases sectors from given address to given address
-  * @param  start_address
-  * @param  end_address
-  * @retval 0 - ok
-  * 		1 - error
-  */
 ExtMem_t ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 
 	EXTMEM_MUTEX_LOCK;
@@ -595,11 +551,6 @@ ExtMem_t ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 	return EXTMEM_OK;
 }
 
-/**
-  * @brief  This function calculates index of the flash subsector belonging to given address
-  * @param  address
-  * @retval index or NULL if not initialized
-  */
 uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 
 	// not initialized
@@ -616,11 +567,6 @@ uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 	return index;
 }
 
-/**
-  * @brief  This function calculates index of the flash sector belonging to given address
-  * @param  address
-  * @retval index or NULL if not initialized
-  */
 uint32_t ExtMem::calculate_sector_index(uint32_t address){
 
 	// not initialized
@@ -637,11 +583,6 @@ uint32_t ExtMem::calculate_sector_index(uint32_t address){
 	return index;
 }
 
-/**
-  * @brief  This function calculates index of the flash page belonging to given address
-  * @param  address
-  * @retval index or NULL if not initialized
-  */
 uint32_t ExtMem::calculate_page_index(uint32_t address){
 
 	// not initialized
@@ -658,11 +599,6 @@ uint32_t ExtMem::calculate_page_index(uint32_t address){
 	return index;
 }
 
-/**
-  * @brief  This function calculates begin of the flash subsector belonging to given address
-  * @param  address
-  * @retval subsector begin or NULL if not initialized
-  */
 inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
 
 	// not initialized
@@ -674,11 +610,6 @@ inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
 	return ((address/(_spi_settings->subsector_size))*_spi_settings->subsector_size);
 }
 
-/**
-  * @brief  This function calculates begin of the flash sector belonging to given address
-  * @param  address
-  * @retval sector begin or NULL if not initialized
-  */
 inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
 
 	// not initialized
@@ -690,11 +621,6 @@ inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
 	return ((address/(_spi_settings->sector_size)*_spi_settings->sector_size));
 }
 
-/**
-  * @brief  This function calculates begin of the flash page belonging to given address
-  * @param  address
-  * @retval page begin or NULL if not initialized
-  */
 inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
 
 	// not initialized
@@ -706,11 +632,6 @@ inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
 	return ((address/(_spi_settings->page_size)*_spi_settings->page_size));
 }
 
-/**
-  * @brief  This function determines subsector size of flash memory
-  * @param  none
-  * @retval subsector size in bytes or NULL if not initialized
-  */
 uint32_t ExtMem::get_subsector_size(void){
 
 	// not initialized
@@ -722,11 +643,6 @@ uint32_t ExtMem::get_subsector_size(void){
 	return _spi_settings->subsector_size;
 }
 
-/**
-  * @brief  This function determines sector size of flash memory
-  * @param  none
-  * @retval sector size in bytes or NULL if not initialized
-  */
 uint32_t ExtMem::get_sector_size(void){
 
 	// not initialized
@@ -738,11 +654,6 @@ uint32_t ExtMem::get_sector_size(void){
 	return _spi_settings->sector_size;
 }
 
-/**
-  * @brief  This function determines page size of flash memory
-  * @param  none
-  * @retval page size in bytes or NULL if not initialized
-  */
 uint32_t ExtMem::get_page_size(void){
 
 	// not initialized
@@ -754,12 +665,6 @@ uint32_t ExtMem::get_page_size(void){
 	return _spi_settings->page_size;
 }
 
-/**
-  * @brief  This checks external memory
-  * @param  none
-  * @retval 0 - ok
-  * 		1 - error
-  */
 bool ExtMem::check_ok(void){
 
 	EXTMEM_MUTEX_LOCK;
