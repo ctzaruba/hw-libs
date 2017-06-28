@@ -25,6 +25,10 @@
 #include "DevList.h"
 #include "ProtocolDefinitions.h"
 #include "LowpanBuffer.h"
+#include "ethernet_mac_api.h"
+#include "eth_arch.h"
+#include "nat64_dri.h"
+#include "net_interface.h"
 
 #include "Thread.h"
 
@@ -32,6 +36,8 @@
 #define UDP_DATA_PORT 61112
 #define UDP_SERVICE_PORT 61111
 #define TCP_DATA_PORT 61113
+#define NR_BACKHAUL_INTERFACE_PHY_DRIVER_READY 2
+#define NR_BACKHAUL_INTERFACE_PHY_DOWN  3
 
 /** end of default configuration of Border Router */
 
@@ -81,6 +87,7 @@ protected:
 	static void _service_io_cb(void *ev);
 	static BR_state _state;
 	static int8_t _lowpanif;
+	static int8_t _backhaulif;
 	static int8_t _br_tasklet_id;
 	static uint8_t _send_buffer[SEND_BUF_SIZE];
 	static ns_address _rem_addr;
@@ -89,7 +96,9 @@ protected:
 	static void _init(arm_event_s *event);
 	static void _parse_nwk_event(arm_event_s *event);
 	static int8_t _rf_interface_init();
-	static inline void _lowpan_init();
+	static void _backhaul_init();
+	static void _backhaul_phy_status_cb(uint8_t link_up, int8_t driver_id);
+	static void _lowpan_init();
 	static void _thread_handler();
 	static void _free_send(uint16_t id);
 	LowpanBR();

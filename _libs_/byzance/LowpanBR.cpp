@@ -1,6 +1,7 @@
 #include "LowpanBR.h"
 
 
+
 //#include "ByzanceLogger.h"
 
 border_router_setup_s br_setup = {
@@ -37,6 +38,8 @@ const channel_list_s chan_list = {
 		1<<1
 };
 
+const uint8_t nat64_prefix[] = NAT_PREFIX;
+
 #define APP_DEFINED_HEAP_SIZE 13000
 //static uint8_t app_stack_heap[APP_DEFINED_HEAP_SIZE];
 
@@ -53,6 +56,7 @@ rtos::Thread *LowpanBR::_thread;
 uint8_t *LowpanBR::_dyn_mem;
 uint8_t LowpanBR::_send_buffer[SEND_BUF_SIZE];
 int8_t LowpanBR::_data_socket;
+int8_t LowpanBR::_backhaulif;
 bool LowpanBR::_nwk_busy=false;
 uint16_t LowpanBR::_len;
 ns_address LowpanBR::_rem_addr;
@@ -104,10 +108,15 @@ void LowpanBR::_init(arm_event_s *event){
 	case ARM_LIB_TASKLET_INIT_EVENT:		//first event called
 		_br_tasklet_id = event->receiver;	//get taskled id
 		printf("trace: init event\n");
+		LowpanBR::_backhaul_init();
 		LowpanBR::_lowpan_init();			//init lowpan nwk (rf already initiased)
+		//uint8_t backhaul_prefix =
+		//arm_net_route_add(backhaul_route.prefix, backhaul_route.prefix_len,next_hop_ptr, 0xffffffff, 128, _backhaulif);
+		arm_net_route_add(nat64_prefix, sizeof(nat64_prefix)*8,NULL, 0xffffffff, 128, _backhaulif);
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:		//custom timers
 		printf("trace: timer event id %d\n",event->event_id);
+		//arm_print_routing_table2((void (*)(const char*, ...))&printf);
 		if (event->event_id >= 10 && event->event_id < 15) {	//timers for repeating sending
 			extended_msg *m;
 			LowpanBuffer::get_by_timer(event->event_id,&m);		//get msg by timer id
@@ -159,6 +168,40 @@ void LowpanBR::_init(arm_event_s *event){
 	}
 }
 
+void LowpanBR::_backhaul_init(){
+	printf("init backhaul");
+	uint8_t mac[6]={0xaa, 0xde, 0xfc,0xaa, 0xde, 0xfc};
+	int8_t driver_id = arm_tun_phy_device_register(mac, &_backhaul_phy_status_cb);
+	printf("driver id %d\n",driver_id);
+	eth_mac_api_t * eth_mac_api = ethernet_mac_create(driver_id);
+	printf("mac created\n");
+	_backhaulif = arm_nwk_interface_ethernet_init(eth_mac_api, "bh0");
+	printf("backhaul if %d\n",_backhaulif);
+	printf("iface up ret %d\n",arm_nwk_interface_up(_backhaulif));
+
+}
+
+void LowpanBR::_backhaul_phy_status_cb(uint8_t link_up, int8_t driver_id)
+{
+	printf("backhaul phy status cb\n");
+	/*
+    arm_event_s event = {
+        .sender = _br_tasklet_id,
+        .receiver = _br_tasklet_id,
+        .priority = ARM_LIB_MED_PRIORITY_EVENT,
+        .event_type = APPLICATION_EVENT,
+        .event_data = driver_id
+    };
+
+    if (link_up) {
+        event.event_id = NR_BACKHAUL_INTERFACE_PHY_DRIVER_READY;
+    } else {
+        event.event_id = NR_BACKHAUL_INTERFACE_PHY_DOWN;
+    }
+
+    eventOS_event_send(&event);*/
+}
+
 int8_t LowpanBR::_rf_interface_init(void)
 {
     char phy_name[] = "mesh0";
@@ -187,7 +230,7 @@ inline void LowpanBR::_lowpan_init(){
 	int8_t ret;
 	ret = arm_nwk_interface_configure_6lowpan_bootstrap_set(_lowpanif,NET_6LOWPAN_BORDER_ROUTER,NET_6LOWPAN_ND_WITH_MLE);
 	printf("info: lowpan1 init ret: %d\n",ret);
-	ret = arm_nwk_link_layer_security_mode(_lowpanif, NET_SEC_MODE_PANA_LINK_SECURITY, 5, &psk_key_info);
+	ret = arm_nwk_link_layer_security_mode(_lowpanif, NET_SEC_MODE_PSK_LINK_SECURITY, 5, &psk_key_info);
 	printf("info: lowpan2 init ret: %d\n",ret);
 	link_layer_address_s mac_par;
 	arm_nwk_mac_address_read(_lowpanif, &mac_par);
@@ -207,9 +250,9 @@ inline void LowpanBR::_lowpan_init(){
 	printf("info: lowpan10 init ret: %d\n",ret);
 	ret = arm_nwk_6lowpan_rpl_dodag_route_update(_lowpanif, dodag_id,0, 0, 0xffffffff);
 	printf("info: lowpan11 init ret: %d\n",ret);
-	ret = arm_tls_add_psk_key(pana_key,1);
+	//ret = arm_tls_add_psk_key(pana_key,1);
 	printf("info: lowpan6 init ret: %d\n",ret);
-	ret = arm_pana_server_library_init(_lowpanif, NET_TLS_PSK_CIPHER, pana_key, 120);
+	//ret = arm_pana_server_library_init(_lowpanif, NET_TLS_PSK_CIPHER, pana_key, 120);
 	printf("info: lowpan7 init ret: %d\n",ret);
 	ret = arm_nwk_set_channel_list(_lowpanif, &chan_list);
 	printf("info: lowpan8 init ret: %d\n",ret);
