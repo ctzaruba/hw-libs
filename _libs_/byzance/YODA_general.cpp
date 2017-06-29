@@ -40,7 +40,7 @@ Thread*					Byzance::_thread_byzance;
 char*					Byzance::_macaddr;
 ExtMem*					Byzance::_extmem;
 IntMem*					Byzance::_intmem;
-EthernetInterface*		Byzance::_eth;
+NetworkInterface*		Byzance::_itf;
 
 char*					ByzanceCore::_fullID;
 //fixme dodelat zase navazani protokolu na dalsi veci
@@ -340,41 +340,50 @@ Byzance_Err_TypeDef Byzance::init(){
  */
 Byzance_Err_TypeDef Byzance::connect() {
 
+	switch(_config.netsource){
+
+#if defined(BYZANCE_SUPPORTS_ETHERNET)
+		case NETSOURCE_ETHERNET:
+			/*
+			 * ETHERNET - CREATE INSTANCE
+			 */
+			if(_itf == NULL){
+				_itf = new EthernetInterface();
+				BYZANCE_DEBUG("byzance: ethernet created\n");
+			} else {
+				BYZANCE_DEBUG("byzance: ethernet already existing\n");
+			}
+			break;
+#endif
+
+/*
+#if defined(BYZANCE_SUPPORTS_6LOWPAN)
+		case NETSOURCE_6LOWPAN:
+			ns_hal_init(NULL, 12000, NULL, 0);	//inicializace RAM
+			mesh.initialize(&rf_phy);			//inicializace mesh api
+			int error=-1;
+			break;
+#endif
+*/
+		default:
+
+			BYZANCE_ERROR("byzance: nezname rozhrani pro internet\n");
+
+			return BYZANCE_LINKED_DOWN;
+	}
+
 	/*
 	 * Zjisti netsource (odkud budeme primarne tahat internet)
 	 */
-	//Byzance::_netsource = (Netsource_t)config.netsource;
 
-	if(_config.netsource == NETSOURCE_UNKNOWN){
+	if(_config.netsource == NETSOURCE_ETHERNET){
 
-		BYZANCE_ERROR("byzance: nezname rozhrani pro internet\n");
-
-		return BYZANCE_LINKED_DOWN;
-
-	} else if(_config.netsource == NETSOURCE_ETHERNET){
-		/*
-		 * ETHERNET - CREATE INSTANCE
-		 */
-		if(_eth == NULL){
-			_eth = new EthernetInterface();
-			BYZANCE_DEBUG("byzance: ethernet created\n");
-		} else {
-			BYZANCE_DEBUG("byzance: ethernet already existing\n");
-		}
 
 	}
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	 else if(_config.netsource == NETSOURCE_WIFI){
-		/*
-		 * WIFI - CREATE INSTANCE
-		 */
-		if(_wifi == NULL){
-			_wifi->init(ByzanceCore::_fullID, 921600);
-			BYZANCE_DEBUG("byzance: wifi created\n");
-		} else {
-			BYZANCE_DEBUG("byzance: wifi already existing\n");
-		}
+
 	}
 #endif
 
@@ -406,7 +415,7 @@ const char* Byzance::get_alias(){
 const char* Byzance::get_ip_address(){
 	if(_link_connected){
 		if(_config.netsource==NETSOURCE_ETHERNET){
-			return _eth->get_ip_address();
+			return _itf->get_ip_address();
 		}
 
 		#if defined(TARGET_BYZANCE_YODAG2)
@@ -421,7 +430,7 @@ const char* Byzance::get_ip_address(){
 const char* Byzance::get_mac_address(){
 	if(_link_connected){
 		if(_config.netsource==NETSOURCE_ETHERNET){
-			return _eth->get_mac_address();
+			return _itf->get_mac_address();
 		} else if(_config.netsource==NETSOURCE_WIFI){
 			// todo: implement
 			//return _wifi->get_mac_address();
@@ -556,20 +565,20 @@ void Byzance::_thread_byzance_function() {
 					 * ETHERNET - CONNECT
 					 */
 					BYZANCE_DEBUG("byzance: ethernet connecting\n");
-					rc = _eth->connect();
+					rc = _itf->connect();
 					BYZANCE_DEBUG("byzance: connect probehl\n");
 					//wait_ms(100);
 					if(!rc){
 						BYZANCE_WARNING("byzance: ethernet is connected\n");
 						_link_connected = 1;
 
-						BYZANCE_LOG("byzance: ethernet ip = %s\n", _eth->get_ip_address());
-						BYZANCE_INFO("byzance: ethernet mac = %s\n", _eth->get_mac_address());
+						BYZANCE_LOG("byzance: ethernet ip = %s\n", _itf->get_ip_address());
+						BYZANCE_INFO("byzance: ethernet mac = %s\n", _itf->get_mac_address());
 
 						// pointery na ethernet se predaji poddruzenym sluzbam
 						// sluzby se v dalsim kroku nastartuji
-						ByzanceClient::init_eth(Byzance::_eth);
-						YODAHttpServer::init_eth(Byzance::_eth);
+						ByzanceClient::init_eth(Byzance::_itf);
+						YODAHttpServer::init_eth(Byzance::_itf);
 
 					} else {
 						BYZANCE_WARNING("byzance: ethernet connect failed (err=%d)\n", rc);
@@ -584,75 +593,15 @@ void Byzance::_thread_byzance_function() {
 						*/
 					}
 
-				/**************************************
-				 *
-				 * INICIALIZUJU WIFI
-				 *
-				 **************************************/
 				}
 
-#if defined(TARGET_BYZANCE_YODAG2)
-				else if(_config.netsource == NETSOURCE_WIFI){
-					BYZANCE_INFO("byzance: bude se pouzivat WIFI\n");
-
-					// load wifi credentials
-					struct_wifi_credentials credentials;
-					_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &credentials, sizeof(struct_wifi_credentials));
-					BYZANCE_INFO("byzance: wifi credentials: ssid=%s, pass=%s\n", credentials.ssid, credentials.pass);
-
-					/*
-					 * WIFI - CONNECT
-					 */
-					BYZANCE_DEBUG("byzance: wifi connecting\n");
-					rc = _wifi->connect(&credentials);
-					if(!rc){
-						BYZANCE_WARNING("byzance: wifi is connected\n");
-						_link_connected = true;
-
-
-						/*
-						 * Detect if module has changed
-						 */
-						struct_wifi_module module_saved;
-						_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_saved, sizeof(struct_wifi_module));
-
-						struct_wifi_module module_current;
-						struct_clean(&module_current, sizeof(struct_wifi_module));
-						ESP8266::get_module_info(&module_current);
-
-						rc = struct_compare(&module_saved, &module_current, sizeof(struct_wifi_module));
-						if(rc){
-							BYZANCE_INFO("byzance: wifi module has changed\n");
-
-							BYZANCE_DEBUG("byzance: wifi mac address = %s\n", module_current.mac);
-							BYZANCE_DEBUG("byzance: wifi firmware = %c%02X.%02X.%02X\n", module_current.firmware_name, module_current.firmware_major, module_current.firmware_minor, module_current.firmware_patch);
-							BYZANCE_DEBUG("byzance: wifi ESPID = 0x%08X\n", module_current.espid);
-							BYZANCE_DEBUG("byzance: wifi FLASHID = 0x%08X\n", module_current.flashid);
-							BYZANCE_DEBUG("byzance: wifi FLASHSIZE = %d B\n", module_current.flashsize);
-							BYZANCE_DEBUG("byzance: wifi FLASHSPEED = %d Hz\n", module_current.flashspeed);
-
-							_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module_current, sizeof(struct_wifi_module));
-						}
-
-						BYZANCE_LOG("byzance: wifi ip = %s\n", _wifi->get_ip_address());
-
-						// pointery na ethernet se predaji poddruzenym sluzbam
-						// sluzby se v dalsim kroku nastartuji
-						ByzanceClient::init_wifi(Byzance::_wifi);
-						YODAHttpServer::init_wifi(Byzance::_wifi);
-
-					} else {
-						BYZANCE_WARNING("byzance: wifi connect failed (err=%d)\n", rc);
-					}
-				}
-#endif
 
 				/*
 				 * pripojilo se to, inicializujeme zbytek
 				 */
 				if(_link_connected){
 					worker = ByzanceWorker::init(_extmem, _intmem, &_config);
-					ByzanceWorker::init_eth(_eth);
+					ByzanceWorker::init_eth(_itf);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 					ByzanceWorker::init_wifi(_wifi);

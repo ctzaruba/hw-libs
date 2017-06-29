@@ -16,7 +16,7 @@ bool 						ByzanceClient::_client_subscribed;
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
-EthernetInterface*			ByzanceClient::_eth;
+NetworkInterface*			ByzanceClient::_eth;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 ESP8266*					ByzanceClient::_wifi;
@@ -81,7 +81,7 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceClient::_buffer_device_outcomming = new MqttBuffer;
 }
 
-void ByzanceClient::init_eth(EthernetInterface* eth){
+void ByzanceClient::init_eth(NetworkInterface* eth){
 	ByzanceClient::_eth 		= eth;
 }
 

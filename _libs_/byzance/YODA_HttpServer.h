@@ -107,7 +107,7 @@ public:
       *
       * @param eth TODO doplnit
       */
-	static void init_eth(EthernetInterface* eth);
+	static void init_eth(NetworkInterface* eth);
 
 	 /** init_wifi
       *
@@ -194,7 +194,7 @@ protected:
 	/*
 	 * Pointers
 	 */
-	 static EthernetInterface*	_eth;
+	 static NetworkInterface*	_eth;
 	 static ESP8266*			_wifi;
 	 static Netsource_t			_netsource;
 

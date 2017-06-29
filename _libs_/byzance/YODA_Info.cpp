@@ -4,7 +4,7 @@
 #include "YODA_Info.h"
 
 ExtMem*				YODAInfo::_extmem;
-EthernetInterface*	YODAInfo::_eth;
+NetworkInterface*	YODAInfo::_eth;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 ESP8266*			YODAInfo::_wifi;
@@ -23,7 +23,7 @@ void YODAInfo::init(picojson::object* json_outcomming, struct_config_yoda *confi
 
 }
 
-void YODAInfo::init_eth(EthernetInterface* eth){
+void YODAInfo::init_eth(NetworkInterface* eth){
 	_eth	= eth;
 }
 

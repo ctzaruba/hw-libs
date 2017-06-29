@@ -87,7 +87,7 @@ public:
      */
 	static void		init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem);
 
-	static void		init_eth(EthernetInterface* eth);
+	static void		init_eth(NetworkInterface* eth);
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	static void		init_wifi(ESP8266* wifi);
@@ -122,7 +122,7 @@ public:
 protected:
 
 	static ExtMem*				_extmem;
-	static EthernetInterface*	_eth;
+	static NetworkInterface*	_eth;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	static ESP8266*				_wifi;

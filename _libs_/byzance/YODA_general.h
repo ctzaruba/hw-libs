@@ -361,7 +361,7 @@ protected:
     static char					*_macaddr;
     static ExtMem				*_extmem;
     static IntMem				*_intmem;
-    static EthernetInterface	*_eth;
+    static NetworkInterface		*_itf;
     static ESP8266				*_wifi;
 
     static Watchdog				*_wd;
