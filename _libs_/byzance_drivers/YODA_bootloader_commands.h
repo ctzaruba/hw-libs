@@ -247,6 +247,18 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_BACKUPTIME					(const char*)"backuptime"
 
+/*
+ * TIMEOFFSET
+ * offset from UTC time
+ */
+#define BOOTLOADER_COMMAND_TIMEOFFSET					(const char*)"timeoffset"
+
+/*
+ * TIMESYNC
+ * enable or disable time syncing from servers
+ */
+#define BOOTLOADER_COMMAND_TIMESYNC						(const char*)"timesync"
+
 /**********************************************
  *
  * Write commands only (parameter only)

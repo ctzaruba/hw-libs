@@ -442,6 +442,10 @@ const char* Byzance::get_full_id(){
 	return ByzanceCore::_fullID;
 }
 
+time_t Byzance::get_timeoffset(){
+	return _config.timeoffset;
+}
+
 float Byzance::supply_voltage(){
 	#if defined(TARGET_BYZANCE_YODAG2)
 		return 0;

@@ -343,6 +343,16 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 				config->backuptime = DEFAULTS_CONF_BACKUPTIME;
 				correct = 1;
 			}
+
+			if(config->timeoffset==0xFFFFFFFF){
+				config->timeoffset = DEFAULTS_CONF_TIMEOFFSET;
+				correct = 1;
+			}
+
+			if(config->timesync==0xFFFFFFFF){
+				config->timesync = DEFAULTS_CONF_TIMESYNC;
+				correct = 1;
+			}
 		}
 	}
 

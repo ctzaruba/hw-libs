@@ -15,6 +15,8 @@ struct struct_config_yoda {
   char      alias[64];  
   char      trusted;
   uint32_t	backuptime;
+  uint32_t	timeoffset;
+  uint32_t	timesync;
 };
 
 #endif /* STRUCT_CONFIG_YODA_H */ 
