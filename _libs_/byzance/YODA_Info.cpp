@@ -6,10 +6,6 @@
 ExtMem*				YODAInfo::_extmem;
 NetworkInterface*	YODAInfo::_itf;
 
-#if defined(TARGET_BYZANCE_YODAG2)
-ESP8266*			YODAInfo::_wifi;
-#endif
-
 picojson::object*	YODAInfo::_json_outcomming;
 
 struct_config_yoda*	YODAInfo::_config;

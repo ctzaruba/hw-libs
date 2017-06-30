@@ -14,10 +14,6 @@ string 					ByzanceWorker::_slow_msgid;
 ExtMem 					*ByzanceWorker::_extmem;
 NetworkInterface		*ByzanceWorker::_itf;
 
-#if defined(TARGET_BYZANCE_YODAG2)
-ESP8266					*ByzanceWorker::_wifi;
-#endif
-
 struct_config_yoda*		ByzanceWorker::_config;
 #elif	defined (TARGET_BYZANCE_BUSKITG2) || \
 		defined (TARGET_BYZANCE_WRLSKITG2)
