@@ -209,7 +209,7 @@ void ByzanceClient::thread_connection() {
 
     	}
 
-    	if((ByzanceClient::_mqttsocket->isConnected())){
+    	if(ByzanceClient::_mqttsocket->is_connected()){
 
 	    	/*
 	    	 * CREATE CLIENT
@@ -318,17 +318,62 @@ void ByzanceClient::thread_connection() {
     		_client_connected = false;
     		_client_subscribed = false;
 
-			/*
-			 * TRY TO CONNECT SOCKET
-			 */
-			CLIENT_DEBUG("client: socket connecting to %s:%d, timeout=%d\n", _connection.hostname, _connection.port, 5000);
-			rc = ByzanceClient::_mqttsocket->connect((char*)_connection.hostname, _connection.port, 5000);
-			if(rc){
-				CLIENT_WARNING("client: socket connect failed (error=%d)\n", rc);
-				destroy_socket();
-			} else {
-				CLIENT_INFO("client: socket connected to %s:%d\n", ByzanceClient::_connection.hostname, ByzanceClient::_connection.port);
-			}
+    		switch(_netsource){
+
+    		case NETSOURCE_DISABLED:
+    			// TODO: stop thread
+    			break;
+
+#if BYZANCE_SUPPORTS_ETHERNET
+    		case NETSOURCE_ETHERNET:
+    		{
+    			/*
+    			 * TRY TO CONNECT SOCKET VIA ETH HOSTNAME
+    			 */
+    			CLIENT_DEBUG("client: socket connecting to %s:%d, timeout=%d\n", _connection.hostname, _connection.port, 5000);
+    			rc = ByzanceClient::_mqttsocket->connect((char*)_connection.hostname, _connection.port, 5000);
+    			if(rc){
+    				CLIENT_WARNING("client: socket connect failed (error=%d)\n", rc);
+    				destroy_socket();
+    			} else {
+    				CLIENT_INFO("client: socket connected to %s:%d\n", ByzanceClient::_connection.hostname, ByzanceClient::_connection.port);
+    			}
+    			break;
+    		}
+#endif
+
+#if BYZANCE_SUPPORTS_6LOWPAN
+    		case NETSOURCE_6LOWPAN:
+    		{
+    			SocketAddress address;
+    			// TODO: fill addres from _connection.hostname to the end
+    			char ip[16] = {0x00,0x64,0xFF,0x9B,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 192,168,65,37};//ipv6 adresa - NAT64 prefix + 4B IPv4 adresy
+    			address.set_ip_bytes(ip, NSAPI_IPv6);	//nastavim bajty a typ adrese
+    			address.set_port(_connection.port);				//cilovy port
+
+    			rc = ByzanceClient::_mqttsocket->connect(address, 5000);
+				if(rc){
+					CLIENT_WARNING("client: socket connect failed (error=%d)\n", rc);
+					destroy_socket();
+				} else {
+					CLIENT_INFO("client: socket connected to %s:%d\n", address.get_addr().bytes, address.get_port());
+				}
+        		break;
+    		} // wrapper for compiler
+#endif
+
+#if BYZANCE_SUPPORTS_WIFI
+    		case NETSOURCE_WIFI:
+    			break;
+#endif
+
+
+    		default:
+    			//CLIENT_INFO("client: unknown interface = %d\n", _netsource);
+    			break;
+
+    		}
+
     	}
 
         Thread::wait(1);

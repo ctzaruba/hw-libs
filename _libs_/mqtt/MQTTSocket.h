@@ -112,6 +112,25 @@ public:
 
     }
 
+    // 0 on success, negative if error
+	int connect(const SocketAddress &address, int timeout=1000) {
+		int rc = -1;
+
+		//mysock->set_blocking(false);
+		mysock->set_blocking(true);
+		mysock->set_timeout(timeout);
+
+		// 0 on success, negative error code on failure
+		rc = mysock->connect(address);
+		if(rc==0){
+			connected = 1;
+		} else {
+			connected = 0;
+		}
+
+		return rc;
+	}
+
     int read(unsigned char* buffer, int len, int timeout) {
 
 			//mysock->set_blocking(false);
@@ -147,7 +166,7 @@ public:
 
     }
 
-    bool isConnected(){
+    bool is_connected(){
         return connected;
     }
     
@@ -169,7 +188,7 @@ private:
     TCPSocket *mysock = NULL;
     
     // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
-    Netsource_t	_netsource = NETSOURCE_UNKNOWN;
+    Netsource_t	_netsource;
 
 };
 

@@ -354,7 +354,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	switch(_config.netsource){
 
-#if defined(BYZANCE_SUPPORTS_ETHERNET)
+		case NETSOURCE_DISABLED:
+			BYZANCE_WARNING("byzance: network interface disabled\n");
+			return BYZANCE_INVALID_INTERFACE;
+
+#if BYZANCE_SUPPORTS_ETHERNET
 		case NETSOURCE_ETHERNET:
 			/*
 			 * ETHERNET - CREATE INSTANCE
@@ -368,7 +372,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 			break;
 #endif
 
-#if defined(BYZANCE_SUPPORTS_6LOWPAN)
+#if BYZANCE_SUPPORTS_6LOWPAN
 		case NETSOURCE_6LOWPAN:
 			ns_hal_init(NULL, 12000, NULL, 0);	//inicializace RAM
 			mesh.initialize(&rf_phy);			//inicializace mesh api
@@ -384,9 +388,15 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 			break;
 #endif
+
+#if BYZANCE_SUPPORTS_WIFI
+		case NETSOURCE_WIFI:
+			BYZANCE_ERROR("byzance: wifi not supported yet\n");
+#endif
+
 		default:
 
-			BYZANCE_ERROR("byzance: nezname rozhrani pro internet\n");
+			BYZANCE_ERROR("byzance: unknown connection interface = %d\n", _config.netsource);
 
 			return BYZANCE_LINKED_DOWN;
 	}
