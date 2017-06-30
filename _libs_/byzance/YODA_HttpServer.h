@@ -164,8 +164,7 @@ protected:
 	/*
 	 * Pointers
 	 */
-	 static NetworkInterface*	_itf;
-	 static Netsource_t			_netsource;
+	static NetworkInterface*	_itf;
 
 	static TCPSocket*			_http_socket;
 	static TCPServer*			_http_server;
