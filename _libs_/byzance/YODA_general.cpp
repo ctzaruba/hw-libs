@@ -35,7 +35,7 @@
 
 #include "Flash.h"
 
-#if defined(BYZANCE_SUPPORTS_6LOWPAN)
+#if BYZANCE_SUPPORTS_6LOWPAN
 #include "LowpanBR.h"
 #include "NanostackRfPhyAtmel.h"
 #include "NanostackInterface.h"
@@ -79,7 +79,7 @@ Callback<void(State_t)> Byzance::_byzance_state_changed_callback;
 
 Callback<void(void)>	Byzance::_restart_follows_callback;
 
-#if defined(BYZANCE_SUPPORTS_6LOWPAN)
+#if BYZANCE_SUPPORTS_6LOWPAN
 extern NanostackRfPhyAtmel rf_phy;
 LoWPANNDInterface mesh;
 #endif
