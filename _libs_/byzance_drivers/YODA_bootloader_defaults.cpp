@@ -353,6 +353,11 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 				config->timesync = DEFAULTS_CONF_TIMESYNC;
 				correct = 1;
 			}
+
+			if(config->lowpanbr==0xFFFFFFFF){
+				config->lowpanbr = DEFAULTS_CONF_LOWPANBR;
+				correct = 1;
+			}
 		}
 	}
 

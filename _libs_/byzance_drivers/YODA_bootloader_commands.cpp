@@ -72,6 +72,7 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_BACKUPTIME, PERMISSION_RW);
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_TIMEOFFSET, PERMISSION_RW);
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_TIMESYNC, PERMISSION_RW);
+		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_LOWPANBR, PERMISSION_RW);
 
 		// with parameter only
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_WIFIBRIDGE, PERMISSION_WRITE);
@@ -196,6 +197,9 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 
 		// timesync
 		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_TIMESYNC, (unsigned int)config->timesync);
+
+		// lowpanbr
+		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_LOWPANBR, (unsigned int)config->lowpanbr);
 
 	/*
 	 * RESTART
@@ -1240,6 +1244,39 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_TIMESYNC)){
 
 			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)config->timesync);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			BOOTLOADER_COMMANDS_INFO("error\n");
+		}
+
+	/*
+	 * LOWPANBR
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_LOWPANBR), BOOTLOADER_COMMAND_LOWPANBR) == 0){
+
+		BOOTLOADER_COMMANDS_INFO("%s=", BOOTLOADER_COMMAND_LOWPANBR);
+
+		// dostatecna delka pro set
+		if(cmd.size()>strlen(BOOTLOADER_COMMAND_LOWPANBR)+1){
+
+			// obsahuje rovnitko
+			if(cmd.at(strlen(BOOTLOADER_COMMAND_LOWPANBR)) == '='){
+
+				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_LOWPANBR)+1).c_str());
+				config->lowpanbr = tmp32;
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+
+				BOOTLOADER_COMMANDS_INFO("%d\n", config->lowpanbr);
+
+			} else {
+				BOOTLOADER_COMMANDS_INFO("error\n");
+			}
+
+		// presna delka pro get
+		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_LOWPANBR)){
+
+			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)config->lowpanbr);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {

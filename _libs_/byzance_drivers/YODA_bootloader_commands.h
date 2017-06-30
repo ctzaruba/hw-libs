@@ -259,6 +259,12 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_TIMESYNC						(const char*)"timesync"
 
+/*
+ * LOWPANBR
+ * enable or disable lowpan border router feature
+ */
+#define BOOTLOADER_COMMAND_LOWPANBR						(const char*)"lowpanbr"
+
 /**********************************************
  *
  * Write commands only (parameter only)
