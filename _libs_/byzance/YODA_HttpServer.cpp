@@ -238,11 +238,6 @@ void YODAHttpServer::_send_response(string& data) {
 
 	}
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	else if (_config->netsource == NETSOURCE_WIFI) {
-		_wifi->write(SOCKET_HTTP, data.data(), data.size());
-	}
-#endif
 }
 
 uint32_t YODAHttpServer::get_stack_size(void) {
