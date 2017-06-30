@@ -98,6 +98,11 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	ByzanceCore::attach_restart_follows(&_restart_follows);
 
+// returned back to master
+#if defined(TARGET_BYZANCE_YODAG2)
+    HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
+#endif
+
 	/*
  	 * INPUTS REGISTRATION
  	 */
