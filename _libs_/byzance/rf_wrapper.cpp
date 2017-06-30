@@ -3,6 +3,7 @@
  */
 
 #include "rf_wrapper.h"
+#include "mbed_interface.h"
 
 // Must be defined for next preprocessor tests to work
 #define ATMEL       0
@@ -40,16 +41,16 @@
 #endif
 
 #include "NanostackRfPhyAtmel.h"
-//NanostackRfPhyAtmel rf_phy(RF_SPI4_MOSI, RF_SPI4_MISO, RF_SPI4_SCK, RF_SPI4_NSS,
-//		RF_RST, RF_SLP_TR, RF_IRQ, RF_I2C2_SDA, RF_I2C2_SCL);
-
 NanostackRfPhyAtmel rf_phy(RF_SPI4_MOSI, RF_SPI4_MISO, RF_SPI4_SCK, RF_SPI4_NSS,
 		RF_RST, RF_SLP_TR, RF_IRQ, RF_I2C2_SDA, RF_I2C2_SCL);
 
+
+
 extern "C" int8_t rf_device_register()
 {
-	uint8_t mac[6]={0xfa,0xfa,0xfe,0xfa,0xfa,0xfe};
-	rf_phy.set_mac_address(mac);
+	uint8_t my_mac[8];
+	mbed_mac_address((char *)my_mac);
+	rf_phy.set_mac_address(my_mac);
     return rf_phy.rf_register();
 }
 

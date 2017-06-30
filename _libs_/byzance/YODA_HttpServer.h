@@ -94,15 +94,7 @@ public:
       *
       * @param eth TODO doplnit
       */
-	static void init_eth(EthernetInterface* eth);
-
-	 /** init_wifi
-      *
-      * TODO add long description
-      *
-      * @param wifi TODO doplnit
-      */
-	static void init_wifi(ESP8266* wifi);
+	static void init_itf(NetworkInterface* itf);
 
     /** run
      *
@@ -172,8 +164,8 @@ protected:
 	/*
 	 * Pointers
 	 */
-	static EthernetInterface*	_eth;
-	static ESP8266*				_wifi;
+	 static NetworkInterface*	_itf;
+	 static Netsource_t			_netsource;
 
 	static TCPSocket*			_http_socket;
 	static TCPServer*			_http_server;

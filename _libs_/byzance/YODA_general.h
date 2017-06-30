@@ -203,6 +203,14 @@ class Byzance {
 	 */
 	static const char* get_full_id();
 
+	/** Get timeoffset
+	 *
+	 * Get previously stored time offset from UTC time
+	 *
+	 * @return time offset
+	 */
+	static time_t get_timeoffset();
+
 	/** Value of supply voltage
 	 *
 	 * Get supply voltage as float number
@@ -361,8 +369,7 @@ protected:
     static char					*_macaddr;
     static ExtMem				*_extmem;
     static IntMem				*_intmem;
-    static EthernetInterface	*_eth;
-    static ESP8266				*_wifi;
+    static NetworkInterface		*_itf;
 
     static Watchdog				*_wd;
     static ByzanceSpi			*_spi;

@@ -17,6 +17,9 @@ struct struct_config_yoda {
   uint32_t	backuptime;
   uint32_t	webview;
   uint32_t	webport;
+  uint32_t	timeoffset;
+  uint32_t	timesync;
+  uint32_t	lowpanbr;
 };
 
 #endif /* STRUCT_CONFIG_YODA_H */ 

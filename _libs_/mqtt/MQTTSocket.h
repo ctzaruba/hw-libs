@@ -87,30 +87,8 @@ public:
 		delete mysock;
 	}
 
-	void init_eth(NetworkInterface *eth) {
-		mysock = new TCPSocket(eth);
-	}
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	void init_wifi(ESP8266 *wifi) {
-		_wifi = wifi;
-	}
-#endif
-
-	void set_netsource(Netsource_t source){
-
-		_netsource= source;
-
-		switch(_netsource){
-			case NETSOURCE_ETHERNET:
-				MQTTSOCKET_INFO("MQTTsocket: bude se pouzivat ETHERNET\n");
-				break;
-			case NETSOURCE_WIFI:
-				MQTTSOCKET_INFO("MQTTsocket: bude se pouzivat WIFI\n");
-				break;
-			default:
-				MQTTSOCKET_INFO("MQTTsocket: nezname rozhrani pro Internet\n");
-		}
+	void init(NetworkInterface *itf) {
+		mysock = new TCPSocket(itf);
 	}
 
 	// 0 on success, negative if error
@@ -118,46 +96,43 @@ public:
 
 		int rc = -1;
 
-		if(_netsource == NETSOURCE_ETHERNET){
-			//mysock->set_blocking(false);
-			mysock->set_blocking(true);
-			mysock->set_timeout(timeout);
+		//mysock->set_blocking(false);
+		mysock->set_blocking(true);
+		mysock->set_timeout(timeout);
 
-			// 0 on success, negative error code on failure
-			rc = mysock->connect(hostname, port);
-			if(rc==0){
-				connected = 1;
-			} else {
-				connected = 0;
-			}
-
-			return rc;
-
+		// 0 on success, negative error code on failure
+		rc = mysock->connect(hostname, port);
+		if(rc==0){
+			connected = 1;
+		} else {
+			connected = 0;
 		}
 
-#if defined(TARGET_BYZANCE_YODAG2)
-		else if (_netsource == NETSOURCE_WIFI){
-
-    		MQTTSOCKET_INFO("MQTTsocket: connect host=%s, port=%d, timeout=%d\n", hostname, port, timeout);
-    		rc = _wifi->connect_mqtt(hostname, port, timeout);
-    		if(rc==0){
-    			connected = 1;
-    		} else {
-    			connected = 0;
-    			MQTTSOCKET_WARNING("MQTTsocket: connect vratil %d\n", rc);
-    		}
-
-    		return rc;
-    	}
-#endif
-
-		return -1;
+		return rc;
 
     }
 
-    int read(unsigned char* buffer, int len, int timeout)
-    {
-    	if(_netsource == NETSOURCE_ETHERNET){
+    // 0 on success, negative if error
+	int connect(const SocketAddress &address, int timeout=1000) {
+		int rc = -1;
+
+		//mysock->set_blocking(false);
+		mysock->set_blocking(true);
+		mysock->set_timeout(timeout);
+
+		// 0 on success, negative error code on failure
+		rc = mysock->connect(address);
+		if(rc==0){
+			connected = 1;
+		} else {
+			connected = 0;
+		}
+
+		return rc;
+	}
+
+    int read(unsigned char* buffer, int len, int timeout) {
+
 			//mysock->set_blocking(false);
 			mysock->set_blocking(true);
 			mysock->set_timeout(timeout);
@@ -173,30 +148,10 @@ public:
 
 			return rc;
 
-    	}
-
-#if defined(TARGET_BYZANCE_YODAG2)
-    	else if(_netsource == NETSOURCE_WIFI){
-    		//MQTTSOCKET_DEBUG("MQTTsocket: read %d, timeout = %d\n", len, timeout);
-
-    		int rc;
-
-    		rc = _wifi->read(SOCKET_MQTT, (char*)buffer, len);
-
-    		MQTTSOCKET_TRACE("MQTTSocket: cteni z ESP vratilo %d\n", rc);
-
-    		if(rc<0) connected = 0;
-
-    		return rc;
-    	}
-#endif
-
-    	return -1;
     }
     
-    int write(unsigned char* buffer, int len, int timeout)
-    {
-    	if(_netsource == NETSOURCE_ETHERNET){
+    int write(unsigned char* buffer, int len, int timeout) {
+
 			//mysock->set_blocking(false);
 			mysock->set_blocking(true);
 			mysock->set_timeout(timeout);
@@ -208,55 +163,23 @@ public:
 			//if(rc<0) connected = 0;
 
 			return rc;
-    	}
 
-#if defined(TARGET_BYZANCE_YODAG2)
-    	else if (_netsource == NETSOURCE_WIFI){
-    		MQTTSOCKET_TRACE("MQTTsocket: write len=%d, timeout = %d\n", len, timeout);
-
-    		int rc;
-    		rc = _wifi->write(SOCKET_MQTT, (char*)buffer, len);
-
-    		MQTTSOCKET_TRACE("MQTTSocket: zapis do ESP vratil %d\n", rc);
-
-    		if(rc<0) connected = 0;
-
-    		return rc;
-    	}
-#endif
-
-    	return -1;
     }
 
-    bool isConnected()
-    {
+    bool is_connected(){
         return connected;
     }
     
-    int disconnect()
-    {
-    	if(_netsource == NETSOURCE_ETHERNET){
-			int rc = 0;
+    int disconnect(){
 
-			//0 on success, negative error code on failure
-			rc = mysock->close();
+		int rc = 0;
 
-			if(!rc) connected = 0;
+		//0 on success, negative error code on failure
+		rc = mysock->close();
 
-			return rc;
+		if(!rc) connected = 0;
 
-    	}
-
-#if defined(TARGET_BYZANCE_YODAG2)
-    	else if(_netsource == NETSOURCE_WIFI){
-    		MQTTSOCKET_TRACE("MQTTsocket: disconnect\n");
-    		connected = 0;
-    		int rc = 0;
-    		return rc;
-    	}
-#endif
-
-    	return -1;
+		return rc;
     }
     
 private:
@@ -265,12 +188,7 @@ private:
     TCPSocket *mysock = NULL;
     
     // zdroj, odkud budeme tahat internet (wifi nebo ethernet)
-    Netsource_t	_netsource = NETSOURCE_UNKNOWN;
-
-#if defined(TARGET_BYZANCE_YODAG2)
-    // pointer na wifinu
-    ESP8266 *_wifi = NULL;
-#endif
+    Netsource_t	_netsource;
 
 };
 

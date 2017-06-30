@@ -18,13 +18,17 @@
 #include "eventOS_event_timer.h"
 #include "eventOS_scheduler.h"
 #include <string>
-#include "MqttBuffer.h"
+//#include "MqttBuffer.h"
 #include "mbed.h"
 #include "ns_hal_init.h"
 #include "support_functions.h"
-#include "DevList.h"
+//#include "DevList.h"
 #include "ProtocolDefinitions.h"
 //#include "LowpanBuffer.h"
+#include "ethernet_mac_api.h"
+#include "eth_arch.h"
+#include "nat64_dri.h"
+#include "net_interface.h"
 
 #include "Thread.h"
 
@@ -32,6 +36,8 @@
 #define UDP_DATA_PORT 61112
 #define UDP_SERVICE_PORT 61111
 #define TCP_DATA_PORT 61113
+#define NR_BACKHAUL_INTERFACE_PHY_DRIVER_READY 2
+#define NR_BACKHAUL_INTERFACE_PHY_DOWN  3
 
 /** end of default configuration of Border Router */
 
@@ -50,13 +56,14 @@ typedef enum BR_state{
 class LowpanBR{
 public:
 	static void init();
+	/*
 	static void send_msg(message_struct *msg);
 	static void set_rx_callback(void (*function)(const message_struct * msg));
 	static void attach_byzance_callback_rx_finished(void (*function)(const message_struct * msg));
 	static void attach_byzance_callback_tx_finished(void (*function)(const message_struct * msg));
 	static void attach_byzance_callback_overflow(void (*function)(uint8_t));
 	static void attach_byzance_callback_tx_failed(void (*function)(TxFailedCodes, message_struct *));
-
+*/
 	static uint32_t get_stack_size();
 	static uint32_t get_free_stack(void);
 	static uint32_t get_used_stack(void);
@@ -69,18 +76,19 @@ protected:
 	static int8_t _data_socket;
 	static bool _nwk_busy;
 	static rtos::Thread *_thread;
-	static Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
+	/*static Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
 	static Callback<void(const message_struct *)> 		_byzance_callback_tx_finished;
 	static Callback<void(uint8_t)> 					_byzance_callback_overflow;
-	static Callback<void(TxFailedCodes, message_struct *)> 	_byzance_callback_tx_failed;
-	static void _data_to_msg(uint8_t * data, message_struct * msg);
-	static void _msg_to_data(message_struct * msg,uint8_t *data, uint16_t *len );
+	static Callback<void(TxFailedCodes, message_struct *)> 	_byzance_callback_tx_failed;*/
+	//static void _data_to_msg(uint8_t * data, message_struct * msg);
+	//static void _msg_to_data(message_struct * msg,uint8_t *data, uint16_t *len );
 
 	static void _data_io_cb(void *ev);
 	static void _tcp_data_io_cb(void *ev);
 	static void _service_io_cb(void *ev);
 	static BR_state _state;
 	static int8_t _lowpanif;
+	static int8_t _backhaulif;
 	static int8_t _br_tasklet_id;
 	static uint8_t _send_buffer[SEND_BUF_SIZE];
 	static ns_address _rem_addr;
@@ -89,7 +97,9 @@ protected:
 	static void _init(arm_event_s *event);
 	static void _parse_nwk_event(arm_event_s *event);
 	static int8_t _rf_interface_init();
-	static inline void _lowpan_init();
+	static void _backhaul_init();
+	static void _backhaul_phy_status_cb(uint8_t link_up, int8_t driver_id);
+	static void _lowpan_init();
 	static void _thread_handler();
 	static void _free_send(uint16_t id);
 	LowpanBR();

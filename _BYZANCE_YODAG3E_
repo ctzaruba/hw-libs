@@ -27,6 +27,10 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG3E)
   TARGET_CC_SYMBOLS += -DDEVICE_SPI_ASYNCH=1
   TARGET_CC_SYMBOLS += -DDEVICE_STDIO_MESSAGES=1
   
+  TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_6LOWPAN=1
+  TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_WIFI=0
+  TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_ETHERNET=1
+  
   #mbed configuration parameters  
   TARGET_CC_SYMBOLS += -DMBED_CONF_LWIP_TCP_SERVER_MAX=4
   TARGET_CC_SYMBOLS += -DMBED_CONF_LWIP_UDP_SOCKET_MAX=4
@@ -153,6 +157,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG3E)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_memcpy.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_sys_arch.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip_stack.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/nat64_dri.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/filesystem/bd/ChainingBlockDevice.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/filesystem/bd/HeapBlockDevice.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/filesystem/bd/SlicingBlockDevice.o

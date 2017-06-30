@@ -100,11 +100,7 @@ class ByzanceWorker{
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
 			static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem, struct_config_yoda* config);
-			static void init_eth(EthernetInterface* eth);
-		#endif
-
-		#if defined(TARGET_BYZANCE_YODAG2)
-			static void init_wifi(ESP8266* wifi);
+			static void init_itf(NetworkInterface* itf);
 		#endif
 
 		#if	defined(TARGET_BYZANCE_BUSKITG2) || \
@@ -157,11 +153,7 @@ class ByzanceWorker{
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
 			static ExtMem				*_extmem;
-			static EthernetInterface	*_eth;
-		#endif
-
-		#if defined(TARGET_BYZANCE_YODAG2)
-			static ESP8266				*_wifi;
+			static NetworkInterface		*_itf;
 		#endif
 
 			static struct_config_yoda*	_config;

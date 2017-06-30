@@ -87,11 +87,7 @@ public:
      */
 	static void		init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem);
 
-	static void		init_eth(EthernetInterface* eth);
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	static void		init_wifi(ESP8266* wifi);
-#endif
+	static void		init_itf(NetworkInterface* itf);
 
 	/** Process
      *
@@ -122,11 +118,7 @@ public:
 protected:
 
 	static ExtMem*				_extmem;
-	static EthernetInterface*	_eth;
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	static ESP8266*				_wifi;
-#endif
+	static NetworkInterface*	_itf;
 
 	static picojson::object*	_json_outcomming;
 

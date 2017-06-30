@@ -259,6 +259,24 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_WEBPORT						(const char*)"webport"
 
+/*
+ * TIMEOFFSET
+ * offset from UTC time
+ */
+#define BOOTLOADER_COMMAND_TIMEOFFSET					(const char*)"timeoffset"
+
+/*
+ * TIMESYNC
+ * enable or disable time syncing from servers
+ */
+#define BOOTLOADER_COMMAND_TIMESYNC						(const char*)"timesync"
+
+/*
+ * LOWPANBR
+ * enable or disable lowpan border router feature
+ */
+#define BOOTLOADER_COMMAND_LOWPANBR						(const char*)"lowpanbr"
+
 /**********************************************
  *
  * Write commands only (parameter only)
