@@ -35,6 +35,12 @@
 
 #include "Flash.h"
 
+#if defined(BYZANCE_SUPPORTS_6LOWPAN)
+#include "NanostackRfPhyAtmel.h"
+#include "NanostackInterface.h"
+#include "rf_wrapper.h"
+#endif
+
 Thread*					Byzance::_thread_byzance;
 
 char*					Byzance::_macaddr;
@@ -46,7 +52,6 @@ char*					ByzanceCore::_fullID;
 //fixme dodelat zase navazani protokolu na dalsi veci
 Sender*					ByzanceCore::_sender;
 ByzanceWorker*			worker;
-ESP8266*				Byzance::_wifi;
 
 Watchdog*				Byzance::_wd;
 ByzanceSpi*				Byzance::_spi;
@@ -92,10 +97,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	ByzanceCore::ticker_init();
 
 	ByzanceCore::attach_restart_follows(&_restart_follows);
-
-	// TODO potom vyhodit,
-	// slouzi k vyrobe frekvence pro ethernetovy budic
-	//HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
 
 	/*
  	 * INPUTS REGISTRATION
@@ -372,21 +373,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 			return BYZANCE_LINKED_DOWN;
 	}
 
-	/*
-	 * Zjisti netsource (odkud budeme primarne tahat internet)
-	 */
-
-	if(_config.netsource == NETSOURCE_ETHERNET){
-
-
-	}
-
-#if defined(TARGET_BYZANCE_YODAG2)
-	 else if(_config.netsource == NETSOURCE_WIFI){
-
-	}
-#endif
-
 	// inicilizace clienta
 	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
 	ByzanceClient::set_netsource((Netsource_t)_config.netsource);
@@ -414,27 +400,14 @@ const char* Byzance::get_alias(){
 
 const char* Byzance::get_ip_address(){
 	if(_link_connected){
-		if(_config.netsource==NETSOURCE_ETHERNET){
-			return _itf->get_ip_address();
-		}
-
-		#if defined(TARGET_BYZANCE_YODAG2)
-		else if(_config.netsource==NETSOURCE_WIFI){
-			return _wifi->get_ip_address();
-		}
-		#endif
+		return _itf->get_ip_address();
 	}
 	return "0.0.0.0";
 }
 
 const char* Byzance::get_mac_address(){
 	if(_link_connected){
-		if(_config.netsource==NETSOURCE_ETHERNET){
-			return _itf->get_mac_address();
-		} else if(_config.netsource==NETSOURCE_WIFI){
-			// todo: implement
-			//return _wifi->get_mac_address();
-		}
+		return _itf->get_mac_address();
 	}
 	return "00:00:00:00:00:00";
 }
@@ -577,8 +550,8 @@ void Byzance::_thread_byzance_function() {
 
 						// pointery na ethernet se predaji poddruzenym sluzbam
 						// sluzby se v dalsim kroku nastartuji
-						ByzanceClient::init_eth(Byzance::_itf);
-						YODAHttpServer::init_eth(Byzance::_itf);
+						ByzanceClient::init_itf(Byzance::_itf);
+						YODAHttpServer::init_itf(Byzance::_itf);
 
 					} else {
 						BYZANCE_WARNING("byzance: ethernet connect failed (err=%d)\n", rc);
@@ -601,11 +574,8 @@ void Byzance::_thread_byzance_function() {
 				 */
 				if(_link_connected){
 					worker = ByzanceWorker::init(_extmem, _intmem, &_config);
-					ByzanceWorker::init_eth(_itf);
+					ByzanceWorker::init_itf(_itf);
 
-#if defined(TARGET_BYZANCE_YODAG2)
-					ByzanceWorker::init_wifi(_wifi);
-#endif
 					ByzanceWorker::attach_state_changed(&_callback_worker_state_changed);
 
 					// TODO: asi úplně zbytečné

@@ -16,11 +16,7 @@ bool 						ByzanceClient::_client_subscribed;
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
-NetworkInterface*			ByzanceClient::_eth;
-
-#if defined(TARGET_BYZANCE_YODAG2)
-ESP8266*					ByzanceClient::_wifi;
-#endif
+NetworkInterface*			ByzanceClient::_itf;
 
 Netsource_t			 		ByzanceClient::_netsource;
 char*						ByzanceClient::_client_id;
@@ -81,16 +77,9 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceClient::_buffer_device_outcomming = new MqttBuffer;
 }
 
-void ByzanceClient::init_eth(NetworkInterface* eth){
-	ByzanceClient::_eth 		= eth;
+void ByzanceClient::init_itf(NetworkInterface* itf){
+	ByzanceClient::_itf 		= itf;
 }
-
-#if defined(TARGET_BYZANCE_YODAG2)
-void ByzanceClient::init_wifi(ESP8266* wifi){
-	ByzanceClient::_wifi		= wifi;
-}
-#endif
-
 void ByzanceClient::set_netsource(Netsource_t source){
 	ByzanceClient::_netsource	= source;
 
@@ -216,17 +205,7 @@ void ByzanceClient::thread_connection() {
     		CLIENT_TRACE("client: vytvarim mqtt socket\n");
 			ByzanceClient::_mqttsocket = new MQTTSocket();
 
-			if(ByzanceClient::_netsource == NETSOURCE_ETHERNET){
-				ByzanceClient::_mqttsocket->init_eth(ByzanceClient::_eth);
-			}
-
-#if defined(TARGET_BYZANCE_YODAG2)
-			else if (ByzanceClient::_netsource == NETSOURCE_WIFI){
-				ByzanceClient::_mqttsocket->init_wifi(ByzanceClient::_wifi);
-			}
-#endif
-
-			ByzanceClient::_mqttsocket->set_netsource(ByzanceClient::_netsource);
+			ByzanceClient::_mqttsocket->init(ByzanceClient::_itf);
 
     	}
 

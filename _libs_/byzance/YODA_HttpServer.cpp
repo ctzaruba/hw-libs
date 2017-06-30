@@ -6,8 +6,7 @@
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
-NetworkInterface*		YODAHttpServer::_eth;
-ESP8266*				YODAHttpServer::_wifi;
+NetworkInterface*		YODAHttpServer::_itf;
 Netsource_t 			YODAHttpServer::_netsource;
 
 TCPSocket*				YODAHttpServer::_http_socket;
@@ -34,12 +33,8 @@ void YODAHttpServer::init(ExtMem* extmem) {
 	YODAHttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
 }
 
-void YODAHttpServer::init_eth(NetworkInterface* eth) {
-	YODAHttpServer::_eth = eth;
-}
-
-void YODAHttpServer::init_wifi(ESP8266* wifi) {
-	YODAHttpServer::_wifi = wifi;
+void YODAHttpServer::init_itf(NetworkInterface* itf) {
+	YODAHttpServer::_itf = itf;
 }
 
 void YODAHttpServer::set_netsource(Netsource_t source) {
@@ -69,61 +64,44 @@ void YODAHttpServer::_thread_http_function() {
 
 	SERVER_INFO("http: pustil se HTTP thread\n");
 
-	if (YODAHttpServer::_netsource == NETSOURCE_ETHERNET) {
-		if (_http_socket == NULL) {
-			_http_socket = new TCPSocket(_eth);
-		}
-
-		if (_http_server == NULL) {
-			_http_server = new TCPServer(_eth);
-		}
-
-		_http_socket->set_blocking(true);
-		_http_socket->set_timeout(2000);
-
-		_http_socket->sigio(&_state_changed_sock);
-
-		if (_http_server->bind((uint16_t) 80)) {
-			SERVER_ERROR("http: bind at port 80 failed\n");
-			return;
-		} else {
-			SERVER_DEBUG("http: bind at port 80 ok\n");
-		}
-
-		if (_http_server->listen(10) < 0) {
-			SERVER_ERROR("http: tcp server listen failed.\n");
-			return;
-		} else {
-			SERVER_INFO("http: tcp server is listening...\n");
-		}
-
-		// timeout musi byt dostatecne dlouhy, aby se request stihl vycist
-		// pokud je MCU vyuzity, trva to klidne sekundu (a je to blokujici), coz zbytecne zere procesor a zdrzuje uzivatele
-		// pokud timeout vyprsi, funkce accept vraci casto chybu -3001
-
-		// todo: bylo by dobre to predelat na neblokujici a attachnout callback pri zmene stavu k http_server socketu
-		// ktery by nastavil vlaknu signal a vlakno by si zpravu vycetlo
-		// misto kretenskeho vycitani v cyklu furt dokola
-		_http_server->set_blocking(true);
-		_http_server->set_timeout(2000);
-
-		_http_server->sigio(&_state_changed);
-
+	if (_http_socket == NULL) {
+		_http_socket = new TCPSocket(_itf);
 	}
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	else if (YODAHttpServer::_netsource == NETSOURCE_WIFI) {
-		uint32_t rc = 0;
-
-		do {
-			rc = _wifi->start_http(80, 3000);
-			if (rc) {
-				SERVER_ERROR("http: server nenabehl\n");
-			}
-
-		} while (rc);
+	if (_http_server == NULL) {
+		_http_server = new TCPServer(_itf);
 	}
-#endif
+
+	_http_socket->set_blocking(true);
+	_http_socket->set_timeout(2000);
+
+	_http_socket->sigio(&_state_changed_sock);
+
+	if (_http_server->bind((uint16_t) 80)) {
+		SERVER_ERROR("http: bind at port 80 failed\n");
+		return;
+	} else {
+		SERVER_DEBUG("http: bind at port 80 ok\n");
+	}
+
+	if (_http_server->listen(10) < 0) {
+		SERVER_ERROR("http: tcp server listen failed.\n");
+		return;
+	} else {
+		SERVER_INFO("http: tcp server is listening...\n");
+	}
+
+	// timeout musi byt dostatecne dlouhy, aby se request stihl vycist
+	// pokud je MCU vyuzity, trva to klidne sekundu (a je to blokujici), coz zbytecne zere procesor a zdrzuje uzivatele
+	// pokud timeout vyprsi, funkce accept vraci casto chybu -3001
+
+	// todo: bylo by dobre to predelat na neblokujici a attachnout callback pri zmene stavu k http_server socketu
+	// ktery by nastavil vlaknu signal a vlakno by si zpravu vycetlo
+	// misto kretenskeho vycitani v cyklu furt dokola
+	_http_server->set_blocking(true);
+	_http_server->set_timeout(2000);
+
+	_http_server->sigio(&_state_changed);
 
 	SERVER_TRACE("http: server prosel skrz inicializaci\n");
 

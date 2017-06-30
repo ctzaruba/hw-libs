@@ -103,11 +103,7 @@ class ByzanceClient {
 		 * Initialize static class
 		 */
 		static void init(ExtMem* extmem, char* client_id);
-		static void init_eth(NetworkInterface* eth);
-
-#if defined(TARGET_BYZANCE_YODAG2)
-		static void init_wifi(ESP8266* wifi);
-#endif
+		static void init_itf(NetworkInterface* itf);
 
 		static void set_netsource(Netsource_t source);
 
@@ -175,11 +171,7 @@ class ByzanceClient {
 	    /*
 	     * pointer na fyzickou vrstvu ETH nebo WIFI
 	     */
-	    static NetworkInterface		*_eth;
-
-	    #if defined(TARGET_BYZANCE_YODAG2)
-	    static ESP8266				*_wifi;
-		#endif
+	    static NetworkInterface		*_itf;
 
 		static Netsource_t			 _netsource;
 		static Connection_t 		 _client_connection;

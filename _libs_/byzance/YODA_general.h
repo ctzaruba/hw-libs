@@ -362,7 +362,6 @@ protected:
     static ExtMem				*_extmem;
     static IntMem				*_intmem;
     static NetworkInterface		*_itf;
-    static ESP8266				*_wifi;
 
     static Watchdog				*_wd;
     static ByzanceSpi			*_spi;

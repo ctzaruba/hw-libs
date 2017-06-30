@@ -4,7 +4,7 @@
 #include "YODA_Info.h"
 
 ExtMem*				YODAInfo::_extmem;
-NetworkInterface*	YODAInfo::_eth;
+NetworkInterface*	YODAInfo::_itf;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 ESP8266*			YODAInfo::_wifi;
@@ -23,15 +23,9 @@ void YODAInfo::init(picojson::object* json_outcomming, struct_config_yoda *confi
 
 }
 
-void YODAInfo::init_eth(NetworkInterface* eth){
-	_eth	= eth;
+void YODAInfo::init_itf(NetworkInterface* itf){
+	_itf	= itf;
 }
-
-#if defined(TARGET_BYZANCE_YODAG2)
-void YODAInfo::init_wifi(ESP8266* wifi){
-	_wifi	= wifi;
-}
-#endif
 
 void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
@@ -214,7 +208,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		// todo: nejaky define
 		const char *ip;
-		ip = _eth->get_ip_address();
+		ip = _itf->get_ip_address();
 
 		(*_json_outcomming)["ip"] = picojson::value(ip);
 		TOPIC_INFO_INFO("info: ip: %s\n", ip);

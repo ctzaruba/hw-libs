@@ -12,7 +12,7 @@ string 					ByzanceWorker::_slow_msgid;
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
 ExtMem 					*ByzanceWorker::_extmem;
-NetworkInterface		*ByzanceWorker::_eth;
+NetworkInterface		*ByzanceWorker::_itf;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 ESP8266					*ByzanceWorker::_wifi;
@@ -57,16 +57,9 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_confi
 	return single;
 }
 
-void ByzanceWorker::init_eth(NetworkInterface* eth){
-	_eth	= eth;
-	YODAInfo::init_eth(_eth);
-}
-#endif
-
-#if defined(TARGET_BYZANCE_YODAG2)
-void ByzanceWorker::init_wifi(ESP8266* wifi){
-	_wifi 	= wifi;
-	YODAInfo::init_wifi(_wifi);
+void ByzanceWorker::init_itf(NetworkInterface* itf){
+	_itf	= itf;
+	YODAInfo::init_itf(_itf);
 }
 #endif
 
