@@ -36,6 +36,7 @@
 #include "Flash.h"
 
 #if defined(BYZANCE_SUPPORTS_6LOWPAN)
+#include "LowpanBR.h"
 #include "NanostackRfPhyAtmel.h"
 #include "NanostackInterface.h"
 #include "rf_wrapper.h"
@@ -77,6 +78,11 @@ Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 Callback<void(State_t)> Byzance::_byzance_state_changed_callback;
 
 Callback<void(void)>	Byzance::_restart_follows_callback;
+
+#if defined(BYZANCE_SUPPORTS_6LOWPAN)
+extern NanostackRfPhyAtmel rf_phy;
+LoWPANNDInterface mesh;
+#endif
 
 #define THREAD_SIGNAL_NEW_MSG	0x01
 
@@ -355,22 +361,29 @@ Byzance_Err_TypeDef Byzance::connect() {
 			 */
 			if(_itf == NULL){
 				_itf = new EthernetInterface();
-				BYZANCE_DEBUG("byzance: ethernet created\n");
+				BYZANCE_DEBUG("byzance: ethernet interface created\n");
 			} else {
-				BYZANCE_DEBUG("byzance: ethernet already existing\n");
+				BYZANCE_DEBUG("byzance: ethernet interface already exists\n");
 			}
 			break;
 #endif
 
-/*
 #if defined(BYZANCE_SUPPORTS_6LOWPAN)
 		case NETSOURCE_6LOWPAN:
 			ns_hal_init(NULL, 12000, NULL, 0);	//inicializace RAM
 			mesh.initialize(&rf_phy);			//inicializace mesh api
-			int error=-1;
+			/*
+			 * 6LOWPAN - CREATE MESH INSTANCE
+			 */
+			if(_itf == NULL){
+				_itf = (NetworkInterface*)&mesh;
+				BYZANCE_DEBUG("byzance: mesh interface created\n");
+			} else {
+				BYZANCE_DEBUG("byzance: mesh interface already exists\n");
+			}
+
 			break;
 #endif
-*/
 		default:
 
 			BYZANCE_ERROR("byzance: nezname rozhrani pro internet\n");
@@ -533,46 +546,45 @@ void Byzance::_thread_byzance_function() {
 
 				/**************************************
 				 *
-				 * INICIALIZUJU ETHERNET
+				 * CONNECT INTERFACE
 				 *
 				 **************************************/
-				if(_config.netsource == NETSOURCE_ETHERNET){
-					BYZANCE_INFO("byzance: bude se pouzivat ETHERNET\n");
 
-					/*
-					 * ETHERNET - CONNECT
-					 */
-					BYZANCE_DEBUG("byzance: ethernet connecting\n");
-					rc = _itf->connect();
-					BYZANCE_DEBUG("byzance: connect probehl\n");
-					//wait_ms(100);
-					if(!rc){
-						BYZANCE_WARNING("byzance: ethernet is connected\n");
-						_link_connected = 1;
-
-						BYZANCE_LOG("byzance: ethernet ip = %s\n", _itf->get_ip_address());
-						BYZANCE_INFO("byzance: ethernet mac = %s\n", _itf->get_mac_address());
-
-						// pointery na ethernet se predaji poddruzenym sluzbam
-						// sluzby se v dalsim kroku nastartuji
-						ByzanceClient::init_itf(Byzance::_itf);
-						YODAHttpServer::init_itf(Byzance::_itf);
-
-					} else {
-						BYZANCE_WARNING("byzance: ethernet connect failed (err=%d)\n", rc);
-						/*
-						BYZANCE_DEBUG("byzance: ethernet disconnecting\n");
-						rc2 = _eth->disconnect();
-						if(rc2){
-							BYZANCE_DEBUG("byzance: ethernet disconnect failed (err=%d)\n", rc2);
-							wait_ms(100);
-						}
-						Byzance::_wd->service();		// Feed the dog.
-						*/
-					}
-
+				BYZANCE_INFO("byzance: using interface: ");
+				switch(_config.netsource){
+				case NETSOURCE_ETHERNET:
+					BYZANCE_INFO("ethernet\n");
+					break;
+				case NETSOURCE_WIFI:
+					BYZANCE_INFO("wifi\n");
+					break;
+				case NETSOURCE_6LOWPAN:
+					BYZANCE_INFO("6lowpan\n");
+					break;
 				}
 
+				/*
+				 * ETHERNET - CONNECT
+				 */
+				BYZANCE_DEBUG("byzance: interface connecting\n");
+				rc = _itf->connect();
+				BYZANCE_DEBUG("byzance: connect passed\n");
+				//wait_ms(100);
+				if(!rc){
+					BYZANCE_WARNING("byzance: interface is connected\n");
+					_link_connected = 1;
+
+					BYZANCE_LOG("byzance: interface ip = %s\n", _itf->get_ip_address());
+					BYZANCE_INFO("byzance: interface mac = %s\n", _itf->get_mac_address());
+
+					// pointery na ethernet se predaji poddruzenym sluzbam
+					// sluzby se v dalsim kroku nastartuji
+					ByzanceClient::init_itf(Byzance::_itf);
+					YODAHttpServer::init_itf(Byzance::_itf);
+
+				} else {
+					BYZANCE_WARNING("byzance: interface connect failed (err=%d)\n", rc);
+				}
 
 				/*
 				 * pripojilo se to, inicializujeme zbytek
