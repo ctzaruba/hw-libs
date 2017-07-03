@@ -9,6 +9,9 @@ WS2812 spi_wss(X14, NUMBER_OF_LEDS);
 
 int* colorbuf;
 
+#define ALIVE_INTERVAL 10.0
+#define ALIVE_ROTATIONS 3
+
 /*
  * colors
  */
@@ -19,6 +22,15 @@ int* colorbuf;
 #define COLOR_WHITE 0xffffff
 
 DigitalIn cidlo(X01);
+
+int nahodne_cislo1;
+int nahodne_cislo2;
+int rand_wait;
+
+Timer t;
+
+void lightning();
+void alive();
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -44,66 +56,85 @@ void init(){
     	colorbuf[i] = COLOR_PATRICK;
     }
 
+    t.start();
+
 }
-
-int nahodne_cislo1;
-int nahodne_cislo2;
-int rand_wait;
-
-#define LIGHTNING
 
 void loop(){
 
-	if(cidlo){
+	//Alive mode
+	if(t.read()>ALIVE_INTERVAL){
 
-		#if defined(LIGHTNING)
-			// Lightning mode
-			for(int i = 0; i<NUMBER_OF_LEDS; i++){
+		pc.printf("Timer case, timer=%3.3f\n", t.read());
 
-					// clear
-					for(int j = 0; j<NUMBER_OF_LEDS; j++){
-						colorbuf[j] = COLOR_PATRICK;
-					}
+		t.reset();
 
-					nahodne_cislo1 = rand()%24;
-					nahodne_cislo2 = rand()%24;
-
-					colorbuf[nahodne_cislo1] = COLOR_WHITE;
-					colorbuf[nahodne_cislo2] = COLOR_YELLOW;
-					spi_wss.write(colorbuf);
-
-					rand_wait = rand()%20;
-					Thread::wait(rand_wait);
-				}
-		#endif
-
-		#if defined(LOADING)
-			for(int i = 0; i<NUMBER_OF_LEDS; i++){
-
-				// clear
-				for(int j = 0; j<NUMBER_OF_LEDS; j++){
-					colorbuf[j] = 0x000000;
-				}
+		alive();
 
 
-				colorbuf[(i+0)%NUMBER_OF_LEDS] 	= 0x0033cc;
-				colorbuf[(i+1)%NUMBER_OF_LEDS] 	= 0x0033cc;
-				colorbuf[(i+2)%NUMBER_OF_LEDS] 	= 0x0033cc;
-				colorbuf[(i+3)%NUMBER_OF_LEDS] 	= 0xffffff;
-				colorbuf[(i+4)%NUMBER_OF_LEDS] 	= 0xffffff;
-				colorbuf[(i+5)%NUMBER_OF_LEDS] 	= 0xffffff;
+	// Lightning mode
+	} else if(cidlo){
 
-				spi_wss.write(colorbuf);
+		pc.printf("Lightning case, timer = %3.3f\n", t.read());
 
-
-				Thread::wait(100);
-			}
-		#endif
+		lightning();
 
 	} else {
+
+		pc.printf("Clean case, timer=%3.3f\n", t.read());
+
 		for(int j = 0; j<NUMBER_OF_LEDS; j++){
 			colorbuf[j] = COLOR_PATRICK;
 		}
 		spi_wss.write(colorbuf);
 	}
+}
+
+void lightning(){
+
+	for(int i = 0; i<NUMBER_OF_LEDS; i++){
+
+		// clear
+		for(int j = 0; j<NUMBER_OF_LEDS; j++){
+			colorbuf[j] = COLOR_PATRICK;
+		}
+
+		nahodne_cislo1 = rand()%24;
+		nahodne_cislo2 = rand()%24;
+
+		colorbuf[nahodne_cislo1] = COLOR_WHITE;
+		colorbuf[nahodne_cislo2] = COLOR_YELLOW;
+		spi_wss.write(colorbuf);
+
+		rand_wait = rand()%20;
+		Thread::wait(rand_wait);
+	}
+}
+
+void alive(){
+
+	for(int k = 0; k<ALIVE_ROTATIONS; k++){
+		for(int i = 0; i<NUMBER_OF_LEDS; i++){
+
+			// clear
+			for(int j = 0; j<NUMBER_OF_LEDS; j++){
+				colorbuf[j] = 0x000000;
+			}
+
+			colorbuf[(i+0)%NUMBER_OF_LEDS] 	= 0x0033cc;
+			colorbuf[(i+1)%NUMBER_OF_LEDS] 	= 0x0033cc;
+			colorbuf[(i+2)%NUMBER_OF_LEDS] 	= 0x0033cc;
+			colorbuf[(i+3)%NUMBER_OF_LEDS] 	= 0xffffff;
+			colorbuf[(i+4)%NUMBER_OF_LEDS] 	= 0xffffff;
+			colorbuf[(i+5)%NUMBER_OF_LEDS] 	= 0xffffff;
+
+			spi_wss.write(colorbuf);
+
+			Thread::wait(100);
+
+			if(cidlo) return;
+
+		}
+	}
+
 }
