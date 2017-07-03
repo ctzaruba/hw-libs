@@ -11,6 +11,7 @@ int* colorbuf;
 
 #define ALIVE_INTERVAL 10.0
 #define ALIVE_ROTATIONS 3
+#define LIGHTNING_RAND 50
 
 /*
  * colors
@@ -20,6 +21,7 @@ int* colorbuf;
 #define COLOR_PATRICK COLOR_BLACK
 #define COLOR_YELLOW 0xffff00
 #define COLOR_WHITE 0xffffff
+#define COLOR_LIGHTBLUE 0x99ccff
 
 DigitalIn cidlo(X01);
 
@@ -103,10 +105,10 @@ void lightning(){
 		nahodne_cislo2 = rand()%24;
 
 		colorbuf[nahodne_cislo1] = COLOR_WHITE;
-		colorbuf[nahodne_cislo2] = COLOR_YELLOW;
+		colorbuf[nahodne_cislo2] = COLOR_LIGHTBLUE;
 		spi_wss.write(colorbuf);
 
-		rand_wait = rand()%20;
+		rand_wait = rand()%LIGHTNING_RAND;
 		Thread::wait(rand_wait);
 	}
 }
