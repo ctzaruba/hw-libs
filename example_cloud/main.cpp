@@ -9,6 +9,17 @@ WS2812 spi_wss(X14, NUMBER_OF_LEDS);
 
 int* colorbuf;
 
+/*
+ * colors
+ */
+#define COLOR_RED 0xff0000
+#define COLOR_BLACK 0x000000
+#define COLOR_PATRICK COLOR_BLACK
+#define COLOR_YELLOW 0xffff00
+#define COLOR_WHITE 0xffffff
+
+DigitalIn cidlo(X01);
+
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -30,32 +41,69 @@ void init(){
 
     // clear
     for(int i = 0; i<NUMBER_OF_LEDS; i++){
-    	colorbuf[i] = 0x000000;
+    	colorbuf[i] = COLOR_PATRICK;
     }
 
 }
 
-int nahodne_cislo;
+int nahodne_cislo1;
+int nahodne_cislo2;
+int rand_wait;
+
+#define LIGHTNING
 
 void loop(){
 
+	if(cidlo){
+
+		#if defined(LIGHTNING)
+			// Lightning mode
+			for(int i = 0; i<NUMBER_OF_LEDS; i++){
+
+					// clear
+					for(int j = 0; j<NUMBER_OF_LEDS; j++){
+						colorbuf[j] = COLOR_PATRICK;
+					}
+
+					nahodne_cislo1 = rand()%24;
+					nahodne_cislo2 = rand()%24;
+
+					colorbuf[nahodne_cislo1] = COLOR_WHITE;
+					colorbuf[nahodne_cislo2] = COLOR_YELLOW;
+					spi_wss.write(colorbuf);
+
+					rand_wait = rand()%20;
+					Thread::wait(rand_wait);
+				}
+		#endif
+
+		#if defined(LOADING)
+			for(int i = 0; i<NUMBER_OF_LEDS; i++){
+
+				// clear
+				for(int j = 0; j<NUMBER_OF_LEDS; j++){
+					colorbuf[j] = 0x000000;
+				}
 
 
-	for(int i = 0; i<NUMBER_OF_LEDS; i++){
+				colorbuf[(i+0)%NUMBER_OF_LEDS] 	= 0x0033cc;
+				colorbuf[(i+1)%NUMBER_OF_LEDS] 	= 0x0033cc;
+				colorbuf[(i+2)%NUMBER_OF_LEDS] 	= 0x0033cc;
+				colorbuf[(i+3)%NUMBER_OF_LEDS] 	= 0xffffff;
+				colorbuf[(i+4)%NUMBER_OF_LEDS] 	= 0xffffff;
+				colorbuf[(i+5)%NUMBER_OF_LEDS] 	= 0xffffff;
 
-		// clear
+				spi_wss.write(colorbuf);
+
+
+				Thread::wait(100);
+			}
+		#endif
+
+	} else {
 		for(int j = 0; j<NUMBER_OF_LEDS; j++){
-			colorbuf[j] = 0x000000;
+			colorbuf[j] = COLOR_PATRICK;
 		}
-
-		nahodne_cislo = rand()%0xFFFFFF;
-		colorbuf[i] = nahodne_cislo;
-
 		spi_wss.write(colorbuf);
-
-
-		Thread::wait(100);
 	}
-
-
 }
