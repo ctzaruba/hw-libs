@@ -20,6 +20,7 @@ struct struct_config_yoda {
   uint32_t	timeoffset;
   uint32_t	timesync;
   uint32_t	lowpanbr;
+  uint32_t	restartbl;
 };
 
 #endif /* STRUCT_CONFIG_YODA_H */ 

@@ -80,6 +80,7 @@ void defaults_struct_config_yoda(struct_config_yoda *conf){
 	conf->timeoffset			= DEFAULTS_CONF_TIMEOFFSET;
 	conf->timesync				= DEFAULTS_CONF_TIMESYNC;
 	conf->lowpanbr				= DEFAULTS_CONF_LOWPANBR;
+	conf->restartbl				= DEFAULTS_CONF_RESTARTBL;
 }
 
 void defaults_struct_config_device(struct_config_device *conf){

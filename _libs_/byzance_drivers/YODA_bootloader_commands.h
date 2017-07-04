@@ -277,6 +277,18 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_LOWPANBR						(const char*)"lowpanbr"
 
+/*
+ * RESTARTBL
+ * restart device to bootloader
+ */
+#define BOOTLOADER_COMMAND_RESTARTBL					(const char*)"restartbl"
+
+/*
+ * REVISION
+ * set board revision ID to OTP
+ */
+#define BOOTLOADER_COMMAND_REVISION						(const char*)"revision"
+
 /**********************************************
  *
  * Write commands only (parameter only)

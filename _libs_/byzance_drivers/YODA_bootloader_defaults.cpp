@@ -353,6 +353,26 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 				config->webport = DEFAULTS_CONF_WEBPORT;
 				correct = 1;
 			}
+
+			if(config->timeoffset==0xFFFFFFFF){
+				config->timeoffset = DEFAULTS_CONF_TIMEOFFSET;
+				correct = 1;
+			}
+
+			if(config->timesync==0xFFFFFFFF){
+				config->timesync = DEFAULTS_CONF_TIMESYNC;
+				correct = 1;
+			}
+
+			if(config->lowpanbr==0xFFFFFFFF){
+				config->lowpanbr = DEFAULTS_CONF_LOWPANBR;
+				correct = 1;
+			}
+
+			if(config->restartbl==0xFFFFFFFF){
+				config->restartbl = DEFAULTS_CONF_RESTARTBL;
+				correct = 1;
+			}
 		}
 	}
 

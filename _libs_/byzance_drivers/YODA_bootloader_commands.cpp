@@ -75,6 +75,8 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_TIMEOFFSET, PERMISSION_RW);
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_TIMESYNC, PERMISSION_RW);
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_LOWPANBR, PERMISSION_RW);
+		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_RESTARTBL, PERMISSION_RW);
+		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_REVISION, PERMISSION_RW);
 
 		// with parameter only
 		BOOTLOADER_COMMANDS_INFO("%s (%s)\n", BOOTLOADER_COMMAND_WIFIBRIDGE, PERMISSION_WRITE);
@@ -208,6 +210,12 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 
 		// lowpanbr
 		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_LOWPANBR, (unsigned int)config->lowpanbr);
+
+		// restartbl
+		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_RESTARTBL, (unsigned int)config->restartbl);
+
+		// revision
+		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_REVISION, (unsigned int)0);
 
 	/*
 	 * RESTART
@@ -1357,6 +1365,73 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 			BOOTLOADER_COMMANDS_INFO("error\n");
 		}
 
+	/*
+	 * RESTARTBL
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_RESTARTBL), BOOTLOADER_COMMAND_RESTARTBL) == 0){
+
+		BOOTLOADER_COMMANDS_INFO("%s=", BOOTLOADER_COMMAND_RESTARTBL);
+
+		// dostatecna delka pro set
+		if(cmd.size()>strlen(BOOTLOADER_COMMAND_RESTARTBL)+1){
+
+			// obsahuje rovnitko
+			if(cmd.at(strlen(BOOTLOADER_COMMAND_RESTARTBL)) == '='){
+
+				tmp32 = atoi(cmd.substr(strlen(BOOTLOADER_COMMAND_RESTARTBL)+1).c_str());
+				config->restartbl = tmp32;
+				extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
+
+				BOOTLOADER_COMMANDS_INFO("%d\n", config->lowpanbr);
+
+			} else {
+				BOOTLOADER_COMMANDS_INFO("error\n");
+			}
+
+		// presna delka pro get
+		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_RESTARTBL)){
+
+			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)config->restartbl);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			BOOTLOADER_COMMANDS_INFO("error\n");
+		}
+
+	/*
+	 * REVISION
+	 */
+	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_REVISION), BOOTLOADER_COMMAND_REVISION) == 0){
+
+		BOOTLOADER_COMMANDS_INFO("%s=", BOOTLOADER_COMMAND_REVISION);
+
+		// dostatecna delka pro set
+		if(cmd.size()>strlen(BOOTLOADER_COMMAND_REVISION)+1){
+
+			// obsahuje rovnitko
+			if(cmd.at(strlen(BOOTLOADER_COMMAND_REVISION)) == '='){
+
+				tmp32 = strtol(cmd.substr(strlen(BOOTLOADER_COMMAND_REVISION)+1).c_str(), NULL, 16);
+
+				BOOTLOADER_COMMANDS_INFO("%d\n", tmp32);
+
+			} else {
+				BOOTLOADER_COMMANDS_INFO("error\n");
+			}
+
+		// presna delka pro get
+		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_REVISION)){
+
+			tmp32 |= OTP::read(1, 0)<<24;
+			tmp32 |= OTP::read(1, 1)<<16;
+			tmp32 |= OTP::read(1, 2)<<8;
+			tmp32 |= OTP::read(1, 3)<<0;
+			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)tmp32);
+
+		// pravdepodobne zapomenuty argument za rovnitkem
+		} else {
+			BOOTLOADER_COMMANDS_INFO("error\n");
+		}
 
 	/*
 	 * WIFIBRIDGE
