@@ -332,6 +332,23 @@ void bootloader_app(){
 	}
 
 	/*
+	 * RESTARTBL
+	 */
+	if(config.restartbl) {
+		BOOTLOADER_INFO("* Restart BL: \tON\n");
+		if(!mode){
+			mode=BOOTLOADER_MODE_COMMANDS;
+		    rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+			if(rc){
+				BOOTLOADER_INFO("* Yoda config save: \terror #%d\n", rc);
+				 while(1);
+			}
+		}
+	} else {
+		BOOTLOADER_INFO("* Restart BL: \tOFF\n");
+	}
+
+	/*
 	 * PREVIOUS LAUNCH CHECK
 	 */
 	if(config.launched){

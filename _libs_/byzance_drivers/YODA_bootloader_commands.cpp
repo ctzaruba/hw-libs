@@ -113,7 +113,7 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 		show_binary(&bin_tmp);
 
 		// target
-		BOOTLOADER_COMMANDS_INFO("%s=%s\n", BOOTLOADER_COMMAND_TARGET, "BYZANCE_YODAG2");
+		BOOTLOADER_COMMANDS_INFO("%s=%s\n", BOOTLOADER_COMMAND_TARGET, TOSTRING_TARGET(__BUILD_TARGET__));
 
 		// fullid
 		char full_id[32];
@@ -126,7 +126,7 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 		BOOTLOADER_COMMANDS_INFO("%s=0x%08X\n", BOOTLOADER_COMMAND_HASH, hash);
 
 		// trusted
-		BOOTLOADER_COMMANDS_INFO("%s=0x%08X\n", BOOTLOADER_COMMAND_TRUSTED, config->trusted);
+		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_TRUSTED, config->trusted);
 
 		// memsize
 		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_MEMSIZE_BOOTLOADER, MEMSIZE_BOOTLOADER);
