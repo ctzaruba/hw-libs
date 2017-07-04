@@ -347,7 +347,7 @@ void ByzanceClient::thread_connection() {
     		{
     			SocketAddress address;
     			// TODO: fill addres from _connection.hostname to the end
-    			char ip[16] = {0x00,0x64,0xFF,0x9B,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 192,168,65,37};//ipv6 adresa - NAT64 prefix + 4B IPv4 adresy
+    			char ip[16] = {0x00,0x64,0xFF,0x9B,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 192,168,67,137};//ipv6 adresa - NAT64 prefix + 4B IPv4 adresy
     			address.set_ip_bytes(ip, NSAPI_IPv6);	//nastavim bajty a typ adrese
     			address.set_port(_connection.port);				//cilovy port
 
