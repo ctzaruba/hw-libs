@@ -34,6 +34,8 @@ int rand_wait;
 
 Timer t;
 
+void lightning();
+void alive();
 void faded();
 
 // speciální funkce, do které program skočí dřív než do initu
@@ -73,13 +75,44 @@ void init(){
 }
 
 void loop(){
-	 for(int i = 0; i<NUMBER_OF_LEDS; i++){
-	    	colorbuf[i] = COLOR_PATRICK;
-	    }
-	if(tlacitko_stisk){
-		faded();
-		tlacitko_stisk = false;
-	}
+
+		//Alive mode
+		if(t.read()>ALIVE_INTERVAL){
+
+			pc.printf("Timer case, timer=%3.3f\n", t.read());
+
+			t.reset();
+
+			alive();
+
+
+		// Storm mode
+		} else if(cidlo){
+
+			pc.printf("Lightning case, timer = %3.3f\n", t.read());
+
+			lightning();
+
+		// Lightning bolt strike
+		} else if(tlacitko_stisk){
+
+			for(int i = 0; i<NUMBER_OF_LEDS; i++){
+				    	colorbuf[i] = COLOR_PATRICK;
+				}
+
+				faded();
+				tlacitko_stisk = false;
+
+
+		} else {
+
+			pc.printf("Clean case, timer=%3.3f\n", t.read());
+
+			for(int j = 0; j<NUMBER_OF_LEDS; j++){
+				colorbuf[j] = COLOR_PATRICK;
+			}
+			spi_wss.write(colorbuf);
+		}
 }
 
 ////////////////////////////////////////////////////////
@@ -103,3 +136,52 @@ void faded(){
 
 		//Thread::wait(LIGHTNING_RAND);
 	}
+
+void lightning(){
+
+	//for(int i = 0; i<2; i++){
+
+		// clear
+		for(int j = 0; j<NUMBER_OF_LEDS; j++){
+			colorbuf[j] = COLOR_PATRICK;
+		}
+
+		nahodne_cislo1 = rand()%24;
+		nahodne_cislo2 = rand()%24;
+
+		colorbuf[nahodne_cislo1] = COLOR_WHITE;
+		colorbuf[nahodne_cislo2] = COLOR_LIGHTBLUE;
+		spi_wss.write(colorbuf);
+
+		//rand_wait = rand()%LIGHTNING_RAND;
+		Thread::wait(LIGHTNING_RAND);
+	}
+//}
+
+void alive(){
+
+	for(int k = 0; k<ALIVE_ROTATIONS; k++){
+		for(int i = 0; i<NUMBER_OF_LEDS; i++){
+
+			// clear
+			for(int j = 0; j<NUMBER_OF_LEDS; j++){
+				colorbuf[j] = 0x000000;
+			}
+
+			colorbuf[(i+0)%NUMBER_OF_LEDS] 	= 0x0033cc;
+			colorbuf[(i+1)%NUMBER_OF_LEDS] 	= 0x0033cc;
+			colorbuf[(i+2)%NUMBER_OF_LEDS] 	= 0x0033cc;
+			colorbuf[(i+3)%NUMBER_OF_LEDS] 	= 0xffffff;
+			colorbuf[(i+4)%NUMBER_OF_LEDS] 	= 0xffffff;
+			colorbuf[(i+5)%NUMBER_OF_LEDS] 	= 0xffffff;
+
+			spi_wss.write(colorbuf);
+
+			Thread::wait(100);
+
+			if(cidlo) return;
+
+		}
+	}
+
+}
