@@ -17,14 +17,15 @@ void HTMLParser::init(ExtMem* extmem) {
 	_buffer = new char[64];
 
 	// create menu
-	menu += "<h1>Menu</h1>";
-	menu += "<a href=\"/\">Root</a><br />";
-	menu += "<a href=\"/version\">Version</a><br />";
-	menu += "<a href=\"/threads\">Threads</a><br />";
-	menu += "<a href=\"/info\">Info</a><br />";
-	menu += "<a href=\"/devices\">Devices</a><br />";
-	menu += "<a href=\"/inputs\">Inputs</a><br />";
-	menu += "<a href=\"/settings\">Settings</a><br />";
+	menu += "<table cellspacing='10px'><tr>";
+	menu += "<th><h2><a href=\"/\">Root</a></h2></th>";
+	menu += "<th><h2><a href=\"/version\">Version</a></h2></th>";
+	menu += "<th><h2><a href=\"/threads\">Threads</a></h2></th>";
+	menu += "<th><h2><a href=\"/info\">Info</a></h2></th>";
+	menu += "<th><h2><a href=\"/devices\">Devices</a></h2></th>";
+	menu += "<th><h2><a href=\"/inputs\">Inputs</a></h2></th>";
+	menu += "<th><h2><a href=\"/settings\">Settings</a></h2></th>";
+	menu += "</tr></table>";
 
 	// create header
 	header += "<html><head><title>";
@@ -1389,94 +1390,97 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		response+="<legend>Configuration</legend>";
 		response+="<form action=\"/settings-other\" method=\"post\">";
 
-		response+="Flashflag <input type=\"checkbox\" name=\"flashflag\" ";
+		response+="<table>";
+		response+="<tr><td>Flashflag</td><td><input type=\"checkbox\" name=\"flashflag\" ";
 		if(_config->flashflag){
 			response+="checked";
 		}
-		response += "><br>";
+		response += "></td></tr>";
 
-		response+="Autobackup <input type=\"checkbox\" name=\"autobackup\" ";
+		response+="<tr><td>Autobackup</td><td><input type=\"checkbox\" name=\"autobackup\" ";
 		if(_config->autobackup){
 			response+="checked";
 		}
-		response += "><br>";
+		response += "></td></tr>";
 
-		response+="WD enabled <input type=\"checkbox\" name=\"wd_enabled\" ";
+		response+="<tr><td>WD enabled</td><td><input type=\"checkbox\" name=\"wd_enabled\" ";
 		if(_config->wd_enabled){
 			response+="checked";
 		}
-		response += "><br>";
+		response += "></td></tr>";
 
-		response+="WD time <input type=\"text\" name=\"wd_time\" value=\"";
+		response+="<tr><td>WD time</td><td><input type=\"text\" name=\"wd_time\" value=\"";
 		sprintf(_buffer, "%u", (unsigned int)_config->wd_time);
 		response+=_buffer;
 
-		response += "\"><br>";
+		response += "\"></td></tr>";
 
-		response+="Bootloader report <input type=\"checkbox\" name=\"bootloader_report\" ";
+		response+="<tr><td>Bootloader report</td><td><input type=\"checkbox\" name=\"bootloader_report\" ";
 		if(_config->bootloader_report){
 			response+="checked";
 		}
+		response += "></td></tr>";
 
-		response+="Netsource <input type=\"text\" name=\"netsource\" value=\"";
+		response+="<tr><td>Netsource</td><td><input type=\"text\" name=\"netsource\" value=\"";
 		sprintf(_buffer, "%u", (unsigned int)_config->netsource);
 		response+=_buffer;
-		response += "\"><br>";
+		response += "\"></td></tr>";
 
-		response+="Configured <input type=\"checkbox\" name=\"configured\" ";
+		response+="<tr><td>Configured</td><td><input type=\"checkbox\" name=\"configured\" ";
 		if(_config->configured){
 			response+="checked";
 		}
-		response += "><br>";
+		response += "></td></tr>";
 
-		response+="Launched <input type=\"checkbox\" name=\"launched\" ";
+		response+="<tr><td>Launched</td><td><input type=\"checkbox\" name=\"launched\" ";
 		if(_config->launched){
 			response+="checked";
 		}
-		response += "><br>";
+		response += "></td></tr>";
 
-		response+="Alias <input type=\"text\" name=\"alias\" value=\"";
+		response+="<tr><td>Alias</td><td><input type=\"text\" name=\"alias\" value=\"";
 		response+=_config->alias;
-		response += "\"><br>";
+		response += "\"></td></tr>";
 
-		response+="Trusted <input type=\"checkbox\" name=\"trusted\" ";
+		response+="<tr><td>Trusted</td><td><input type=\"checkbox\" name=\"trusted\" ";
 		if(_config->trusted){
 			response+="checked";
 		}
-		response += "><br>";
+		response += "></td></tr>";
 
-		response+="Backuptime <input type=\"text\" name=\"backuptime\" value=\"";
+		response+="<tr><td>Backuptime</td><td><input type=\"text\" name=\"backuptime\" value=\"";
 		sprintf(_buffer, "%u", (unsigned int)_config->backuptime);
 		response+=_buffer;
-		response += "\"><br>";
+		response += "\"></td></tr>";
 
-		response+="Webview <input type=\"checkbox\" name=\"webview\" ";
+		response+="<tr><td>Webview</td><td><input type=\"checkbox\" name=\"webview\" ";
 		if(_config->webview){
 			response+="checked";
 		}
-		response += "><br>";
+		response += "></td></tr>";
 
-		response+="Webport <input type=\"text\" name=\"webport\" value=\"";
+		response+="<tr><td>Webport</td><td><input type=\"text\" name=\"webport\" value=\"";
 		sprintf(_buffer, "%u", (unsigned int)_config->webport);
 		response+=_buffer;
-		response += "\"><br>";
+		response += "\"></td></tr>";
 
-		response+="Timeoffset <input type=\"text\" name=\"timeoffset\" value=\"";
+		response+="<tr><td>Timeoffset</td><td><input type=\"text\" name=\"timeoffset\" value=\"";
 		sprintf(_buffer, "%u", (unsigned int)_config->timeoffset);
 		response+=_buffer;
-		response += "\"><br>";
+		response += "\"></td></tr>";
 
-		response+="Timesync <input type=\"checkbox\" name=\"timesync\" value=\"";
+		response+="<tr><td>Timesync</td><td><input type=\"checkbox\" name=\"timesync\" value=\"";
 		if(_config->timesync){
 			response+="checked";
 		}
-		response += "\"><br>";
+		response += "\"></td></tr>";
 
-		response+="Lowpanbr <input type=\"checkbox\" name=\"lowpanbr\" value=\"";
+		response+="<tr><td>Lowpanbr</td><td><input type=\"checkbox\" name=\"lowpanbr\" value=\"";
 		if(_config->lowpanbr){
 			response+="checked";
 		}
-		response += "\"><br>";
+		response += "\"></td></tr>";
+		response += "</table>";
 
 		response += "<br>";
 		response += "<input type=\"submit\" value=\"Odeslat\">";
