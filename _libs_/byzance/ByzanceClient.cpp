@@ -350,7 +350,7 @@ void ByzanceClient::thread_connection() {
     			char ip[16] = {0x00,0x64,0xFF,0x9B,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 192,168,67,137};//ipv6 adresa - NAT64 prefix + 4B IPv4 adresy
     			address.set_ip_bytes(ip, NSAPI_IPv6);	//nastavim bajty a typ adrese
     			address.set_port(_connection.port);				//cilovy port
-
+    			ByzanceClient::_mqttsocket->bind(58543);
     			rc = ByzanceClient::_mqttsocket->connect(address, 5000);
 				if(rc){
 					CLIENT_WARNING("client: socket connect failed (error=%d)\n", rc);
