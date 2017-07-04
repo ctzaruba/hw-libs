@@ -46,6 +46,8 @@ void pre_init(){
 	pc.baud(115200);
 }
 
+int increment;
+
 bool tlacitko_stisk;
 
 void function_tlacitko(){
@@ -70,6 +72,8 @@ void init(){
 
     tlacitko.fall(&function_tlacitko);
 
+    increment = 0xff/NUMBER_OF_LEDS;
+
 }
 
 void loop(){
@@ -84,15 +88,26 @@ void loop(){
 
 ////////////////////////////////////////////////////////
 void faded(){
+	/*
+	for(int i = 0; i<NUMBER_OF_LEDS; i++){
+		for(int j = 0; j<NUMBER_OF_LEDS; j++){
+			colorbuf[i] += (increment*j)<<16;
+			colorbuf[i] += (increment*j)<<8;
+			colorbuf[i] += (increment*j)<<0;
+			spi_wss.write(colorbuf);
+			Thread::wait(10);
+		}
+	}
+*/
 
 		// clear
 		for(int j = 0; j<NUMBER_OF_LEDS; j++){
 			colorbuf[j] = COLOR_WHITE;
 			spi_wss.write(colorbuf);
-			Thread::wait(50);
+			Thread::wait(10);
 		}
 		led = !led;
-		Thread::wait(1000);
+		Thread::wait(100);
 
 		for(int k = 0; k<NUMBER_OF_LEDS; k++){
 			colorbuf[k] = COLOR_PATRICK;
@@ -100,6 +115,4 @@ void faded(){
 			Thread::wait(50);
 		}
 
-
-		//Thread::wait(LIGHTNING_RAND);
-	}
+}
