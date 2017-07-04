@@ -75,6 +75,27 @@
 #define    HTML_SHOW_THREAD_WIFI		0
 #endif
 
+/*
+ * HANDLED HTML PAGES
+ */
+#define HTML_PAGE_HOME				(const char*)"GET / HTTP/"
+#define HTML_PAGE_VERSION			(const char*)"GET /version HTTP/"
+#define HTML_PAGE_THREADS			(const char*)"GET /threads HTTP/"
+#define HTML_PAGE_FAVICON			(const char*)"GET /favicon HTTP/"
+#define HTML_PAGE_INFO				(const char*)"GET /info HTTP/"
+#define HTML_PAGE_DEVICES			(const char*)"GET /devices HTTP/"
+#define HTML_PAGE_INPUTS			(const char*)"GET /inputs HTTP/"
+#define HTML_PAGE_SETTINGS			(const char*)"GET /settings HTTP/"
+
+/*
+ * FORM handling
+ */
+#define HTML_FORM_NORMAL_BROKER		(const char*)"POST /settings-normal-broker HTTP/"
+#define HTML_FORM_BACKUP_BROKER		(const char*)"POST /settings-backup-broker HTTP/"
+#define HTML_FORM_WIFI				(const char*)"POST /settings-wifi HTTP/"
+#define HTML_FORM_OTHER				(const char*)"POST /settings-other HTTP/"
+#define HTML_FORM_RESTART			(const char*)"POST /settings-restart HTTP/"
+
 class HTMLParser {
 
 public:

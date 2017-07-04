@@ -7,10 +7,33 @@ char*				HTMLParser::_buffer;
 ExtMem*				HTMLParser::_extmem;
 struct_config_yoda*	HTMLParser::_config;
 
+string header;
+string menu;
+string footer;
+
 void HTMLParser::init(ExtMem* extmem) {
 
 	_extmem = extmem;
 	_buffer = new char[64];
+
+	// create menu
+	menu += "<h1>Menu</h1>";
+	menu += "<a href=\"/\">Root</a><br />";
+	menu += "<a href=\"/version\">Version</a><br />";
+	menu += "<a href=\"/threads\">Threads</a><br />";
+	menu += "<a href=\"/info\">Info</a><br />";
+	menu += "<a href=\"/devices\">Devices</a><br />";
+	menu += "<a href=\"/inputs\">Inputs</a><br />";
+	menu += "<a href=\"/settings\">Settings</a><br />";
+
+	// create header
+	header += "<html><head><title>";
+	sprintf(_buffer, "%s", TOSTRING_TARGET(__BUILD_TARGET__));
+	header += _buffer;
+	header += "</title></head><body>";
+
+	// create footer
+	footer += "<br><hr>Copyright Byzance<hr></body></html>";
 
 }
 
@@ -22,33 +45,17 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 
 	uint32_t tmp32;
 
-	string menu;
-	menu += "<h1>Menu</h1>";
-	menu += "<a href=\"/\">Root</a><br />";
-	menu += "<a href=\"/version\">Version</a><br />";
-	menu += "<a href=\"/threads\">Threads</a><br />";
-	menu += "<a href=\"/info\">Info</a><br />";
-	menu += "<a href=\"/devices\">Devices</a><br />";
-	menu += "<a href=\"/inputs\">Inputs</a><br />";
-	menu += "<a href=\"/settings\">Settings</a><br />";
-
 	PARSER_DEBUG("http: received REQUEST = %d bytes from ", request.length());
 
 	/************************************************
 	 * ROOT
 	 ************************************************/
-	if (request.compare(0, 11, "GET / HTTP/") == 0) {
+	if (request.compare(0, strlen(HTML_PAGE_HOME), HTML_PAGE_HOME) == 0) {
 
 		PARSER_INFO("http: requesting root\n");
 
-		// vyrobim odpoved
-		response += "<html><head><title>";
-		sprintf(_buffer, "%s", TOSTRING_TARGET(__BUILD_TARGET__));
-		response += _buffer;
-		response += "</title></head><body>";
-
+		response += header;
 		response += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
-
 		response += menu;
 
 		response += "<h1>Root</h1>";
@@ -121,20 +128,20 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		response += _buffer;
 		response += "</li></ul>";
 
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_200_OK;
 
-		/************************************************
-		 * VERSION
-		 ************************************************/
-	} else if (request.compare(0, 18, "GET /version HTTP/") == 0) {
+	/************************************************
+	 * VERSION
+	 ************************************************/
+	} else if (request.compare(0, strlen(HTML_PAGE_VERSION), HTML_PAGE_VERSION) == 0) {
 
 		PARSER_INFO("http: requesting version\n");
 
-		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
+
 		response += "<h1>Version</h1>";
 
 		struct_binary tmp_bin;
@@ -240,19 +247,19 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		response += "</ul>\n";
 #endif
 
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_200_OK;
 
 		/************************************************
 		 * THREADS
 		 ************************************************/
-	} else if (request.compare(0, 18, "GET /threads HTTP/") == 0) {
+	} else if (request.compare(0, strlen(HTML_PAGE_THREADS), HTML_PAGE_THREADS) == 0) {
 
 		PARSER_INFO("http: requesting threads\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
 		response += menu;
 		response += "<h1>Threads</h1>";
@@ -525,9 +532,9 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 #endif
 
 #if HTML_SHOW_THREAD_HTTP
-		/****************************
-		 * HTTP SERVER THREAD
-		 ****************************/
+	/****************************
+	 * HTTP SERVER THREAD
+	 ****************************/
 
 		response += "<h2>HTTP thread overview</h2>\n";
 		response += "<ul>\n";
@@ -607,9 +614,9 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 #endif
 
 #if HTML_SHOW_THREAD_WIFI
-		/****************************
-		 * WIFI THREAD
-		 ****************************/
+	/****************************
+	 * WIFI THREAD
+	 ****************************/
 
 		response += "<h2>WIFI thread overview</h2>\n";
 
@@ -779,28 +786,28 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 
 #endif /* HTML_SHOW_THREAD_WIFI */
 
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_200_OK;
 
-		/************************************************
-		 * FAVICON
-		 ************************************************/
-	} else if (request.compare(0, 22, "GET /favicon.ico HTTP/") == 0) {
+	/************************************************
+	 * FAVICON
+	 ************************************************/
+	} else if (request.compare(0, strlen(HTML_PAGE_FAVICON), HTML_PAGE_FAVICON) == 0) {
 
 		PARSER_INFO("http: requesting favicon\n");
 
 		return HTTP_404_NOT_FOUND;
 
-		/************************************************
-		 * INFO
-		 ************************************************/
-	} else if (request.compare(0, 15, "GET /info HTTP/") == 0) {
+	/************************************************
+	 * INFO
+	 ************************************************/
+	} else if (request.compare(0, strlen(HTML_PAGE_INFO), HTML_PAGE_INFO) == 0) {
 
 		PARSER_INFO("http: requesting info\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
 		response += "<h1>Info</h1>";
 
@@ -929,22 +936,39 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		sprintf(_buffer, "%d", (int)_config->webport);
 		response+=_buffer;
 		response+="</li>\n";
+		response+="<li>timeoffset=";
+		sprintf(_buffer, "%d", (int)_config->timeoffset);
+		response+=_buffer;
+		response+="</li>\n";
+		response+="<li>timesync=";
+		sprintf(_buffer, "%d", (int)_config->timesync);
+		response+=_buffer;
+		response+="</li>\n";
+		response+="<li>lowpanbr=";
+		sprintf(_buffer, "%d", (int)_config->lowpanbr);
+		response+=_buffer;
+		response+="</li>\n";
+		response+="<li>restartbl=";
+		sprintf(_buffer, "%d", (int)_config->restartbl);
+		response+=_buffer;
+		response+="</li>\n";
 		response+="</ul>\n";
 
 		response += "</ul>\n";
-		response += "</body></html>";
+
+		response += footer;
 
 		return HTTP_200_OK;
 
-		/************************************************
-		 * DEVICES
-		 ************************************************/
-	} else if (request.compare(0, 18, "GET /devices HTTP/") == 0) {
+	/************************************************
+	 * DEVICES
+	 ************************************************/
+	} else if (request.compare(0, strlen(HTML_PAGE_DEVICES), HTML_PAGE_DEVICES) == 0) {
 
 		PARSER_INFO("http: requesting devices\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += "<script>setTimeout(function(){window.location.reload(1);}, 1200);</script>";
 		response += menu;
 		response += "<h1>Devices</h1>";
@@ -1186,19 +1210,19 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 			PARSER_TRACE("http: lock error\n");
 		}
 
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_200_OK;
 
-		/************************************************
-		 * INPUTS
-		 ************************************************/
-	} else if (request.compare(0, 17, "GET /inputs HTTP/") == 0) {
+	/************************************************
+	 * INPUTS
+	 ************************************************/
+	} else if (request.compare(0, strlen(HTML_PAGE_INPUTS), HTML_PAGE_INPUTS) == 0) {
 
 		PARSER_INFO("http: requesting inputs\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
 		response += "<h1>Inputs</h1>";
 		response += "<h2>Digital</h2>";
@@ -1246,19 +1270,19 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 			response += "There are no registered message inputs";
 		}
 
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_200_OK;
 
-		/************************************************
-		 * SETTINGS
-		 ************************************************/
-	} else if (request.compare(0, 19, "GET /settings HTTP/") == 0) {
+	/************************************************
+	 * SETTINGS
+	 ************************************************/
+	} else if (request.compare(0, strlen(HTML_PAGE_SETTINGS), HTML_PAGE_SETTINGS) == 0) {
 
 		PARSER_INFO("http: requesting settings\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
 		response += "<h1>Settings</h1>";
 
@@ -1361,13 +1385,9 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		/*
 		 * CONFIGURATION
 		 */
-
-		//struct_config_yoda config;
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		response+="<fieldset>";
 		response+="<legend>Configuration</legend>";
 		response+="<form action=\"/settings-other\" method=\"post\">";
-		//response+="<br>";
 
 		response+="Flashflag <input type=\"checkbox\" name=\"flashflag\" ";
 		if(_config->flashflag){
@@ -1441,75 +1461,132 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		response+=_buffer;
 		response += "\"><br>";
 
+		response+="Timeoffset <input type=\"text\" name=\"timeoffset\" value=\"";
+		sprintf(_buffer, "%u", (unsigned int)_config->timeoffset);
+		response+=_buffer;
+		response += "\"><br>";
+
+		response+="Timesync <input type=\"checkbox\" name=\"timesync\" value=\"";
+		if(_config->timesync){
+			response+="checked";
+		}
+		response += "\"><br>";
+
+		response+="Lowpanbr <input type=\"checkbox\" name=\"lowpanbr\" value=\"";
+		if(_config->lowpanbr){
+			response+="checked";
+		}
+		response += "\"><br>";
+
+		response += "<br>";
 		response += "<input type=\"submit\" value=\"Odeslat\">";
 		response += "</form>";
 		response += "</fieldset>";
 
-		response += "</body></html>";
+		/*
+		 * CONFIGURATION
+		 */
+		response+="<fieldset>";
+		response+="<legend>Restart</legend>";
+		response+="<form action=\"/settings-restart\" method=\"post\">";
+
+		response+="Stay in bootloader <input type=\"checkbox\" name=\"restartbl\" ";
+		if(_config->restartbl){
+			response+="checked";
+		}
+		response += "><br>";
+
+		response += "<br>";
+		response += "<input type=\"submit\" value=\"Restart\">";
+		response += "</form>";
+		response += "</fieldset>";
+
+		response += footer;
 
 		return HTTP_200_OK;
 
 	/************************************************
 	 * SETTINGS - normal broker
 	 ************************************************/
-	} else if (request.compare(0, 28, "POST /settings-normal-broker HTTP/") == 0) {
+	} else if (request.compare(0, strlen(HTML_FORM_NORMAL_BROKER), HTML_FORM_NORMAL_BROKER) == 0) {
 
 		PARSER_INFO("http: handling settings-normal-broker form\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
+
 		response += "<p>Normal broker is set. <a href=\"/settings\">Back to settings.</a></p>";
 
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_200_OK;
 
 	/************************************************
 	 * SETTINGS - backup broker
 	 ************************************************/
-	} else if (request.compare(0, 28, "POST /settings-backup-broker HTTP/") == 0) {
+	} else if (request.compare(0, strlen(HTML_FORM_BACKUP_BROKER), HTML_FORM_BACKUP_BROKER) == 0) {
 
 		PARSER_INFO("http: handling settings-backup-broker form\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
+
 		response += "<p>Backup broker is set. <a href=\"/settings\">Back to settings.</a></p>";
 
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_200_OK;
 
 	/************************************************
 	 * SETTINGS - wifi form handling
 	 ************************************************/
-	} else if (request.compare(0, 25, "POST /settings-wifi HTTP/") == 0) {
+	} else if (request.compare(0, strlen(HTML_FORM_WIFI), HTML_FORM_WIFI) == 0) {
 
 		PARSER_INFO("http: handling settings-wifi form\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
+
 		response += "<p>Wifi is set. <a href=\"/settings\">Back to settings.</a></p>";
 
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_200_OK;
 
 	/************************************************
 	 * SETTINGS - other handling
 	 ************************************************/
-	} else if (request.compare(0, 25, "POST /settings-other HTTP/") == 0) {
+	} else if (request.compare(0, strlen(HTML_FORM_OTHER), HTML_FORM_OTHER) == 0) {
 
 		PARSER_INFO("http: handling settings-other form\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
+
 		response += "<p>Options are set. <a href=\"/settings\">Back to settings.</a></p>";
 
-		response += "</body></html>";
+		response += footer;
+
+		return HTTP_200_OK;
+
+	/************************************************
+	 * SETTINGS - restart
+	 ************************************************/
+	} else if (request.compare(0, strlen(HTML_FORM_RESTART), HTML_FORM_RESTART) == 0) {
+
+		PARSER_INFO("http: handling settings-restart form\n");
+
+		// vyrobim odpoved
+		response += header;
+		response += menu;
+
+		response += "<p>Restart will follow. <a href=\"/settings\">Back to settings.</a></p>";
+
+		response += footer;
 
 		return HTTP_200_OK;
 
@@ -1521,17 +1598,16 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		PARSER_ERROR("http: E404\n");
 
 		// vyrobim odpoved
-		response += "<html><head><title>Byzance Yoda G2</title></head><body>";
+		response += header;
 		response += menu;
 		response += "<h1>ERROR 404 - Not Found</h1>";
 		response += "Neco je spatne";
-		response += "</body></html>";
+		response += footer;
 
 		return HTTP_404_NOT_FOUND;
 
 	}
 
 }
-
 
 #endif /* TARGETS DEFINED */

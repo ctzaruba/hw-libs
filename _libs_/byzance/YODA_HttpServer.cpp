@@ -22,7 +22,7 @@ struct_config_yoda*		YODAHttpServer::_config;
 #define THREAD_SIGNAL_SOCKET_EVENT		0x02
 
 #define HTTP_SERVER_STREAM_BUFFER_SIZE	16
-#define HTTP_SERVER_REQUEST_LIMIT		512
+#define HTTP_SERVER_REQUEST_LIMIT		1024
 
 void YODAHttpServer::init(ExtMem* extmem) {
 
@@ -160,7 +160,7 @@ void YODAHttpServer::_thread_http_function() {
 					code = HTMLParser::parse(request, response_data);
 					_create_header(code, response_header, response_data.size());
 
-					SERVER_LOG("http: responding HEADER=%d bytes, DATA=%d bytes\n", response_header.size(), response_data.size());
+					SERVER_LOG("http: responding code=%d, HEADER=%d bytes, DATA=%d bytes\n", code, response_header.size(), response_data.size());
 
 					_send_response(response_header);
 					_send_response(response_data);
