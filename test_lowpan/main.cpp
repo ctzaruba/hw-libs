@@ -7,7 +7,7 @@ Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #include "NanostackInterface.h"
 #include "rf_wrapper.h"
 extern NanostackRfPhyAtmel rf_phy;
-LoWPANNDInterface mesh;
+extern LoWPANNDInterface mesh;
 NetworkInterface* network;
 
 rtos::Thread *thread;
@@ -57,11 +57,11 @@ void _thread_handler(){
 
 	sock = new TCPSocket(network);	//socket nad pretypovanym mesh interfacem
 	SocketAddress address;
-	char ip[16] = {0x00,0x64,0xFF,0x9B,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 192,168,65,37};//ipv6 adresa - NAT64 prefix + 4B IPv4 adresy
+	char ip[16] = {0x00,0x64,0xFF,0x9B,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 192,168,67,137};//ipv6 adresa - NAT64 prefix + 4B IPv4 adresy
 	address.set_ip_bytes(ip, NSAPI_IPv6);	//nastavim bajty a typ adrese
-	address.set_port(58255);				//cilovy port
+	address.set_port(61112);				//cilovy port
 	sock->set_blocking(true);
-	sock->set_timeout(2000);
+	//sock->set_timeout(2000);
 	sock->bind(1235);						//zdrojovy port
     sock->connect(address);					//provede se trojcestny handshake, po uspesnem spojeni se pokracuje dale
 

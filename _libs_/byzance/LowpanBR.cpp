@@ -271,7 +271,8 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){		//in case of network event
 		//printf("info: dodag start ret: %d\n",ret);
 		if(ret==0)
 			printf("info: bootstrap ready\n");
-		_data_socket = socket_open(SOCKET_UDP,UDP_DATA_PORT,LowpanBR::_data_io_cb);
+		_data_socket = socket_open(SOCKET_TCP,UDP_DATA_PORT,LowpanBR::_data_io_cb_tcp);
+		socket_listen(_data_socket,2);
 		socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
 		_state = BR_READY;
 		//printf("info: bootstrap ready\n");
@@ -366,6 +367,52 @@ void LowpanBR::_data_io_cb(void *ev){
 			message_struct msg;
 			_byzance_callback_tx_finished.call(&msg);
 		}*/
+		break;
+	case SOCKET_DATA:	//in case we receive data on data port (MQTT msg from device)
+		//printf("info: data packet received\n");
+		/*if(_byzance_callback_rx_finished){
+			//message_struct msg;
+			uint8_t buf[SEND_BUF_SIZE];
+			ns_address addr;
+			socket_read(sc->socket_id,&addr,buf,SEND_BUF_SIZE);
+		//	_data_to_msg(buf,&msg);
+		//	//printf("info: calling RX callback\n");
+	//		_byzance_callback_rx_finished.call(&msg);
+		}*/
+		break;
+	default:
+		//printf("info: other data io event %d\n",sc->event_type);
+		break;
+	}
+}
+
+
+
+void _recieve_cb(void *ev){
+	socket_callback_t *sc = (socket_callback_t*)ev;
+	uint8_t data[30];
+	switch(sc->event_type){
+	case SOCKET_DATA:
+		socket_read(sc->socket_id,NULL,data,sizeof(data));
+		//printf("data rec %s\n",data);
+	}
+}
+
+void LowpanBR::_data_io_cb_tcp(void *ev){
+	socket_callback_t *sc = (socket_callback_t*)ev;
+	switch(sc->event_type){
+	case SOCKET_INCOMING_CONNECTION:{
+		ns_address_t add;
+		int8_t rec_sc = socket_accept(sc->socket_id,&add,_recieve_cb);
+		//printf("info: transmit data done\n");
+		//TX done is not handled here
+		//it is handled by receiving own ack packet in service io callback or timer overflow
+		/*
+		if(_byzance_callback_tx_finished){
+			message_struct msg;
+			_byzance_callback_tx_finished.call(&msg);
+		}*/
+	}
 		break;
 	case SOCKET_DATA:	//in case we receive data on data port (MQTT msg from device)
 		//printf("info: data packet received\n");
