@@ -9,9 +9,9 @@ WS2812 spi_wss(X14, NUMBER_OF_LEDS);
 
 int* colorbuf;
 
-#define ALIVE_INTERVAL 10.0
+#define ALIVE_INTERVAL 63.0
 #define ALIVE_ROTATIONS 3
-#define LIGHTNING_RAND 50
+#define LIGHTNING_RAND 100
 
 /*
  * colors
@@ -94,7 +94,7 @@ void loop(){
 
 void lightning(){
 
-	for(int i = 0; i<NUMBER_OF_LEDS; i++){
+	//for(int i = 0; i<2; i++){
 
 		// clear
 		for(int j = 0; j<NUMBER_OF_LEDS; j++){
@@ -108,10 +108,10 @@ void lightning(){
 		colorbuf[nahodne_cislo2] = COLOR_LIGHTBLUE;
 		spi_wss.write(colorbuf);
 
-		rand_wait = rand()%LIGHTNING_RAND;
-		Thread::wait(rand_wait);
+		//rand_wait = rand()%LIGHTNING_RAND;
+		Thread::wait(LIGHTNING_RAND);
 	}
-}
+//}
 
 void alive(){
 
