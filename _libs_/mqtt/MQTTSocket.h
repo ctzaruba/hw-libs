@@ -182,6 +182,10 @@ public:
 		return rc;
     }
     
+    int bind(uint16_t port){
+    	return mysock->bind(port);
+    }
+
 private:
 
     // pouze pro ethernet

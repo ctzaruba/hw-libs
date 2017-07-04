@@ -84,6 +84,7 @@ protected:
 	//static void _msg_to_data(message_struct * msg,uint8_t *data, uint16_t *len );
 
 	static void _data_io_cb(void *ev);
+	static void _data_io_cb_tcp(void *ev);
 	static void _tcp_data_io_cb(void *ev);
 	static void _service_io_cb(void *ev);
 	static BR_state _state;
