@@ -101,16 +101,19 @@ char ByzanceWorker::process(message_struct* msg_in){
 	/************************************************************
 	 *   DIGITAL_IN - vyvolá se interrupt v main
 	 ************************************************************/
-	constexpr uint32_t din_len = strlen("digital_in/");
-	pos=msg_in->topic.find("digital_in/");
-	if (pos!=std::string::npos){
+
+	constexpr uint32_t din_len = strlen("d_in/");
+	pos=msg_in->topic.find("d_in/");
+	if (pos==0){
+
+		WORKER_DEBUG("worker: pos=%d\n", pos);
 
 		string digital_pin_name = msg_in->topic.substr(din_len, msg_in->topic.find("/", din_len) - din_len);
-		WORKER_DEBUG("name =%s\n", digital_pin_name.c_str());
+		WORKER_DEBUG("worker: name =%s\n", digital_pin_name.c_str());
 
 
 		char digital_pin_value = msg_in->payload.at(0);
-		WORKER_DEBUG("firstPayloadChar=%c\n", digital_pin_value);
+		WORKER_DEBUG("worker: firstPayloadChar=%c\n", digital_pin_value);
 
 		bool val = !(digital_pin_value == '0' || digital_pin_value == 'f' || digital_pin_value == 'F');
 
@@ -121,22 +124,24 @@ char ByzanceWorker::process(message_struct* msg_in){
 		}
 
 		return 0;
+	} else {
+		WORKER_TRACE("worker: neni to din\n");
 	}
 
 	/************************************************************
 	 *   ANALOG_IN - vyvolá se interrupt v main
 	 ************************************************************/
-	constexpr uint32_t ain_len = strlen("analog_in/");
-	pos=msg_in->topic.find("analog_in/");
+	constexpr uint32_t ain_len = strlen("a_in/");
+	pos=msg_in->topic.find("a_in/");
+	if (pos==0){
 
-	WORKER_DEBUG("pos=%d (%d)\n", pos, std::string::npos);
-	if (pos!=std::string::npos){
+		WORKER_DEBUG("worker: pos=%d\n", pos);
 
 		string name = msg_in->topic.substr(ain_len, msg_in->topic.find("/", ain_len) - ain_len);
-		WORKER_DEBUG("name =%s\n", name.c_str());
+		WORKER_DEBUG("worker: name =%s\n", name.c_str());
 
 		float val = atof(msg_in->payload.c_str());
-		WORKER_DEBUG("val=%f\n", val);
+		WORKER_DEBUG("worker: val=%f\n", val);
 
 		for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); ++i) {
 			if (strcmp((*ByzanceCore::_analogInputs)[i].getName(), name.c_str()) == 0) {
@@ -145,18 +150,20 @@ char ByzanceWorker::process(message_struct* msg_in){
 		}
 
 		return 0;
+	} else {
+		WORKER_TRACE("worker: neni to ain\n");
 	}
 
 	/************************************************************
 	 *   MESSAGE_IN - vyvolá se interrupt v main
 	 ************************************************************/
-	constexpr uint32_t min_len = strlen("message_in/");
-	pos=msg_in->topic.find("message_in/");
-	if (pos!=std::string::npos){
+	constexpr uint32_t min_len = strlen("m_in/");
+	pos=msg_in->topic.find("m_in/");
+	if (pos==0){
 		//string name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
 		string name = msg_in->topic.substr(min_len, msg_in->topic.find("/", min_len) - min_len);
 
-		WORKER_DEBUG("name=%s\n", name.c_str());
+		WORKER_DEBUG("worker: name=%s\n", name.c_str());
 
 		for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
 			if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
@@ -167,6 +174,8 @@ char ByzanceWorker::process(message_struct* msg_in){
 		}
 
 		return 0;
+	} else {
+		WORKER_TRACE("worker: neni to min\n");
 	}
 
 	/************************************************************
@@ -192,17 +201,19 @@ char ByzanceWorker::process(message_struct* msg_in){
 	rc = ByzanceJson::validate(msg_in, json_data_incomming);
 	if(rc){
 
+		WORKER_ERROR("worker: invalid JSON, rc=%d\n", rc);
+
 		// nahradím _in/ za _out/
 		_create_outcomming_topic(msg_in->topic, _outcomming_topic);
 
-		// do odpovědi se vloží, že je to odpověď
-		_outcomming_json["type"] = picojson::value("response");
-
-	    // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-	    _outcomming_json["messageId"] = picojson::value(json_data_incomming.get("messageId").get<string>().c_str());
+		// if msg id is present but there is some other error remaining, add msg id to response
+		if(rc!=ERROR_CODE_JSON_MSGID_MISSING){
+			_outcomming_json["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
+		}
 
 		// nahlásí zrovna chybu
 		send_response(rc, &_outcomming_json, &_outcomming_topic);
+
 		return 1;
 	};
 
@@ -216,7 +227,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	 *   COMMAND_IN - provede se command
 	 ************************************************************/
 	pos=msg_in->topic.find("command_in/");
-	if (pos!=std::string::npos){
+	if (pos==0){
 
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
@@ -237,7 +248,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	 *   SETTINGS_IN - provede se settings
 	 ************************************************************/
 	pos=msg_in->topic.find("settings_in/");
-	if (pos!=std::string::npos){
+	if (pos==0){
 
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("settings_in/"));
@@ -258,7 +269,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	 *   INFO_IN - provede se info
 	 ************************************************************/
 	pos=msg_in->topic.find("info_in/");
-	if (pos!=std::string::npos){
+	if (pos==0){
 
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("info_in/"));
@@ -294,7 +305,7 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 	 * CREATE RESPONSE JSON
 	 */
 
-	(*json)["type"] = picojson::value("response");
+	//(*json)["type"] = picojson::value("response");
 
 	if(!rc){
 		(*json)["status"] = picojson::value("ok");

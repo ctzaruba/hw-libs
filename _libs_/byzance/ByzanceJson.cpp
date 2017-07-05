@@ -18,7 +18,7 @@ uint32_t ByzanceJson::validate(message_struct *msg, picojson::value& json){
 		if (json.is<picojson::object>()) {
 
 			// zkontroluju, jestli je přítomen povinný label messageId
-			if(json.contains("messageId")){
+			if(json.contains("mid")){
 				return ERROR_CODE_OK;
 
 			// incomming json doesn't contain label messageId

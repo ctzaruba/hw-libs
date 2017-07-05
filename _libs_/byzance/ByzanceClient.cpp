@@ -457,7 +457,7 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
  *
  * - debug_in
  *
- * Usekne se ze začátku prefix yoda_xxxxxxx/
+ * Cut off prefix full id AAAAAAAABBBBBBBBCCCCCCCC/ (24 bytes)
  * Funkce přidá příchozí zprávu do mqtt_bufferu mezi příchozí zprávy.
  * Processing zprávy se pak dělá jindy
  */
@@ -470,7 +470,7 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 
 	topic_tmp.assign((char*)md.topicName.lenstring.data, md.topicName.lenstring.len);
 
-	// topic looks like yoda_XXXXX/command_in/foo
+	// topic looks like AAAAAAAABBBBBBBBCCCCCCCC/command_in/foo
 
 	// find first slash
 	pos=topic_tmp.find("/");
@@ -504,7 +504,7 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 					_msg_thrown_callback.call(1);
 				}
 			} else {
-				CLIENT_DEBUG("client: device message added successfully\n");
+				CLIENT_DEBUG("client: message added successfully\n");
 			}
 
 		} else {
@@ -532,7 +532,7 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
  * Vrací 0, pokud se podařilo přidat zprávu k odeslání
  * jinak vrací nějaké číslo chyby
  *
- * prefix yoda_XXXX/(device_out/) se přidá automaticky
+ * prefix AAAAAAAABBBBBBBBCCCCCCCC/ is added automatically
  */
 char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
@@ -561,7 +561,7 @@ char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 		return rc;
 
 	} else {
-		CLIENT_ERROR("client: nepodarilo se pridat device msg do odesilaciho listu, timeout = %d\n", timeout);
+		CLIENT_ERROR("client: nepodarilo se pridat msg do odesilaciho listu, timeout = %d\n", timeout);
 		return MQTT_BUFFER_BUSY;
 	}
 
@@ -577,7 +577,7 @@ char ByzanceClient::get_message(message_struct* ms, uint32_t timeout){
 	MqttBuffer *buff;
 
 	buff = _buffer_yoda_incomming;
-	CLIENT_TRACE("client: requesting YODA message\n");
+	CLIENT_TRACE("client: requesting message\n");
 
 	if(buff->lock(timeout) == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje
