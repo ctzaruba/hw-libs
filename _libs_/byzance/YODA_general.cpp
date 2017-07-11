@@ -463,6 +463,10 @@ time_t Byzance::get_timeoffset(){
 	return _config.timeoffset;
 }
 
+uint32_t Byzance::get_revision(){
+	return get_revision();
+}
+
 float Byzance::supply_voltage(){
 	#if defined(TARGET_BYZANCE_YODAG2)
 		return 0;

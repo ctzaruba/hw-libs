@@ -1,5 +1,6 @@
 #include "support_functions.h"
 #include "devlist_structs.h"
+#include "otp.h"
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined (TARGET_BYZANCE_YODAG3E)
@@ -162,6 +163,15 @@ void get_fullid(char * pcID){
 	strcat(pcID, pcPart);
 	pcID[FULL_ID_LENGTH] = '\0';
 	return;
+}
+
+uint32_t get_revision(void){
+	uint32_t tmp32;
+	tmp32 |= OTP::read(1, 0)<<24;
+	tmp32 |= OTP::read(1, 1)<<16;
+	tmp32 |= OTP::read(1, 2)<<8;
+	tmp32 |= OTP::read(1, 3)<<0;
+	return tmp32;
 }
 
 uint32_t get_chip_seed(void){

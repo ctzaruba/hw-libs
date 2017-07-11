@@ -211,6 +211,14 @@ class Byzance {
 	 */
 	static time_t get_timeoffset();
 
+	/** Get revision
+	 *
+	 * Get hardware revision number
+	 *
+	 * @return revision
+	 */
+	static uint32_t get_revision();
+
 	/** Value of supply voltage
 	 *
 	 * Get supply voltage as float number

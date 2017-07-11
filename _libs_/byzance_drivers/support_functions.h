@@ -36,6 +36,8 @@ vector<int> find_location(string sample, char c);
 
 void get_fullid(char * pcID);
 
+uint32_t get_revision(void);
+
 uint32_t get_chip_seed(void);
 uint32_t get_chip_hash(void);
 
