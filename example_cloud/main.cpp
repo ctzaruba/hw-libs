@@ -12,6 +12,7 @@ int* colorbuf;
 #define ALIVE_INTERVAL 63.0
 #define ALIVE_ROTATIONS 3
 #define LIGHTNING_RAND 100
+#define NUMBER_OF_ARRAY_OF_COLORS 13
 
 /*
  * colors
@@ -31,6 +32,22 @@ InterruptIn tlacitko(USR);
 int nahodne_cislo1;
 int nahodne_cislo2;
 int rand_wait;
+int randnumber;
+uint32_t array_of_colors [NUMBER_OF_ARRAY_OF_COLORS] = {
+		0xffff80,
+		0xdfff80,
+		0xbfff80,
+		0x9fff80,
+		0x80ff80,
+		0x80ff9f,
+		0x80ffbf,
+		0x80ffdf,
+		0x80ffff,
+		0x80dfff,
+		0x80bfff,
+		0x809fff,
+		0x8080ff
+};
 
 Timer t;
 
@@ -120,7 +137,10 @@ void faded(){
 
 		// clear
 		for(int j = 0; j<NUMBER_OF_LEDS; j++){
-			colorbuf[j] = COLOR_WHITE;
+
+			randnumber = rand()%NUMBER_OF_ARRAY_OF_COLORS;
+
+			colorbuf[j] = array_of_colors[randnumber];
 			spi_wss.write(colorbuf);
 			Thread::wait(50);
 		}
