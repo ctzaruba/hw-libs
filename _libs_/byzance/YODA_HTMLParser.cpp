@@ -53,81 +53,99 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	 ************************************************/
 	if (request.compare(0, strlen(HTML_PAGE_HOME), HTML_PAGE_HOME) == 0) {
 
-		PARSER_INFO("http: requesting root\n");
+		PARSER_INFO("http: requesting general\n");
 
 		response += header;
 		response += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
 		response += menu;
 
-		response += "<h1>Root</h1>";
+		response += "<h1>General</h1>";
 
 		response += "<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
 
-		response += "<h2>Connection</h2>";
+		response += "<h2>Miscellaneous</h2>";
+		response += "<table cellspacing='10px'>\n";
+		response += "<tr><td  width='150px'>Hardware revision</td><td>";
+		sprintf(_buffer, "0x%08X", (unsigned int)get_revision());
+		response += _buffer;
+		response += "</td></tr>";
+		response += "<tr><td>Supply voltage</td><td>";
+		sprintf(_buffer, "%3.3f (V)", Byzance::supply_voltage());
+		response += _buffer;
+		response += "</td></tr>";
+		response += "</table>";
 
 		response += "<h2>State</h2>";
-		response += "<h3>Buffer</h3>";
+		response += "<table cellspacing='10px'>";
+		response += "<tr><td width='150px'>Buffer</td><td>";
 		switch(ByzanceCore::state.buffer){
 			case STATE_BUFFER_IDLE:
-				response += "<div style=\"color:green; font-size:20px\">idle</div>";
+				response += "<div style=\"color:green\">idle</div>";
 				break;
 			case STATE_BUFFER_ERASE:
-				response += "<div style=\"color:orange; font-size:20px\">erase</div>";
+				response += "<div style=\"color:orange\">erase</div>";
 				break;
 			case STATE_BUFFER_UPLOAD:
-				response += "<div style=\"color:red; font-size:20px\">upload</div>";
+				response += "<div style=\"color:red\">upload</div>";
 				break;
 			default:
-				response += "<div style=\"color:blue; font-size:20px\">unknown</div>";
+				response += "<div style=\"color:blue\">unknown</div>";
 				break;
 		}
+		response += "</td></tr>";
 
-		response += "<h3>Backup</h3>";
+		response += "<tr><td>Backup</td><td>";
 		switch(ByzanceCore::state.backup){
 			case STATE_BACKUP_IDLE:
-				response += "<div style=\"color:green; font-size:20px\">idle</div>";
+				response += "<div style=\"color:green\">idle</div>";
 				break;
 			case STATE_BACKUP_PREPARE:
-				response += "<div style=\"color:orange; font-size:20px\">prepare</div>";
+				response += "<div style=\"color:orange\">prepare</div>";
 				break;
 			case STATE_BACKUP_PERFORM:
-				response += "<div style=\"color:red; font-size:20px\">perform</div>";
+				response += "<div style=\"color:red\">perform</div>";
 				break;
 			case STATE_BACKUP_FINISH:
-				response += "<div style=\"color:orange; font-size:20px\">finish</div>";
+				response += "<div style=\"color:orange\">finish</div>";
 				break;
 			default:
-				response += "<div style=\"color:blue; font-size:20px\">unknown</div>";
+				response += "<div style=\"color:blue\">unknown</div>";
 				break;
 		}
+		response += "</td></tr>";
+		response += "</table>";
 
 		response += "<h2>Time</h2>";
-		response += "<ul>\n";
-		response += "<li>Timestamp: ";
+		response += "<table cellspacing='10px'>";
+
+		response += "<tr><td width='150px'>Timestamp</td><td>";
 		time_t timestamp = 0;
 		time(&timestamp);
 		sprintf(_buffer, "%u", (unsigned int)timestamp);
 		response += _buffer;
-		response += "</li>";
-		response += "<li>Uptime: ";
+		response += "</td></tr>";
+
+		response += "<tr><td>Uptime</td><td>";
 		sprintf(_buffer, "%u", (unsigned int)ByzanceCore::uptime);
 		response += _buffer;
-		response += "</li></ul>";
+		response += "</td></tr>";
+		response += "</table>";
 
 		response += "<h2>Restart</h2>";
-		response += "pending:";
-		response+="<ul>\n";
+		response += "<table cellspacing='10px'>";
+		response+="<tr><td width='150px'>Pending</td><td>";
 		if(ByzanceCore::restart_pending){
-			response += "<li><div style=\"color:green\">true</div></li>";
+			response += "<div style=\"color:green\">true</div>";
 		} else {
-			response += "<li><div style=\"color:red\">false</div></li>";
+			response += "<div style=\"color:red\">false</div>";
 		}
-		response+="</ul>\n";
+		response+="</td></tr>";
 
-		response += "counter:<ul><li>\n";
+		response += "<tr><td>counter:</td><td>";
 		sprintf(_buffer, "%d\n", (int)ByzanceCore::restart_sec);
 		response += _buffer;
-		response += "</li></ul>";
+		response += "</td></tr>";
+		response += "</table>";
 
 		response += footer;
 
