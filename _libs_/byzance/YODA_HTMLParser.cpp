@@ -18,7 +18,7 @@ void HTMLParser::init(ExtMem* extmem) {
 
 	// create menu
 	menu += "<table cellspacing='10px'><tr>";
-	menu += "<th><h2><a href=\"/\">Root</a></h2></th>";
+	menu += "<th><h2><a href=\"/\">General</a></h2></th>";
 	menu += "<th><h2><a href=\"/version\">Version</a></h2></th>";
 	menu += "<th><h2><a href=\"/threads\">Threads</a></h2></th>";
 	menu += "<th><h2><a href=\"/info\">Info</a></h2></th>";
@@ -167,75 +167,103 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 
 		// firmware
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
-		response+="<h2>Firmware version</h2>\n";
-		response+="<ul>\n";
-		sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-		response+=_buffer;
-		sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
-		response+=_buffer;
-		sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
-		response+=_buffer;
-		sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
-		response+=_buffer;
-		sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
-		response+=_buffer;
-		sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
-		response+=_buffer;
-		response+="</ul>\n";
+		response += "<h2>Firmware version</h2>\n";
+		response += "<table cellspacing='10px'>";
+		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>crc</td><td>0x%08X</td></tr>\n", (unsigned int)tmp_bin.crc);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.timestamp);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>build_id</td><td>%s</td></tr>\n", (char*)tmp_bin.build_id);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
+		response += _buffer;
+		response += "<tr><td>valid</td><td>";
+		if(tmp_bin.valid){
+			response += "<div style=\"color:green\">yes</div>";
+		} else {
+			response += "<div style=\"color:red\">no</div>";
+		}
+		response += "</td></tr>\n";
+		response += "</table>\n";
 
 		// backup
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
-		response+="<h2>Backup version</h2>\n";
-		response+="<ul>\n";
-		sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-		response+=_buffer;
-		sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
-		response+=_buffer;
-		sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
-		response+=_buffer;
-		sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
-		response+=_buffer;
-		sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
-		response+=_buffer;
-		sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
-		response+=_buffer;
-		response+="</ul>\n";
+		response += "<h2>Backup version</h2>\n";
+		response += "<table cellspacing='10px'>";
+		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>crc</td><td>0x%08X</td></tr>\n", (unsigned int)tmp_bin.crc);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.timestamp);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>build_id</td><td>%s</td></tr>\n", (char*)tmp_bin.build_id);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
+		response += _buffer;
+		response += "<tr><td>valid</td><td>";
+		if(tmp_bin.valid){
+			response += "<div style=\"color:green\">yes</div>";
+		} else {
+			response += "<div style=\"color:red\">no</div>";
+		}
+		response += "</td></tr>\n";
+		response += "</table>\n";
 
 		// bootloader
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
-		response+="<h2>Bootloader version</h2>";
-		response+="<ul>\n";
-		sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-		response+=_buffer;
-		sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
-		response+=_buffer;
-		sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
-		response+=_buffer;
-		sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
-		response+=_buffer;
-		sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
-		response+=_buffer;
-		sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
-		response+=_buffer;
-		response+="</ul>\n";
+		response += "<h2>Bootloader version</h2>";
+		response += "<table cellspacing='10px'>";
+		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>crc</td><td>0x%08X</td></tr>\n", (unsigned int)tmp_bin.crc);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.timestamp);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>build_id</td><td>%s</td></tr>\n", (char*)tmp_bin.build_id);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
+		response += _buffer;
+		response += "<tr><td>valid</td><td>";
+		if(tmp_bin.valid){
+			response += "<div style=\"color:green\">yes</div>";
+		} else {
+			response += "<div style=\"color:red\">no</div>";
+		}
+		response += "</td></tr>\n";
+		response+="</table>\n";
 
 		// buffer
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
-		response+="<h2>Buffer version</h2>";
-		response+="<ul>\n";
-		sprintf(_buffer, "<li>version: %c%u.%u.%u</li>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-		response+=_buffer;
-		sprintf(_buffer,"<li>size: %u</li>\n", (unsigned int)tmp_bin.size);
-		response+=_buffer;
-		sprintf(_buffer,"<li>crc: 0x%08X</li>\n", (unsigned int)tmp_bin.crc);
-		response+=_buffer;
-		sprintf(_buffer,"<li>timestamp: %u</li>\n", (unsigned int)tmp_bin.timestamp);
-		response+=_buffer;
-		sprintf(_buffer,"<li>build_id: %s</li>\n", (char*)tmp_bin.build_id);
-		response+=_buffer;
-		sprintf(_buffer,"<li>name: %s</li>\n", (char*)tmp_bin.name);
-		response+=_buffer;
-		response+="</ul>\n";
+		response += "<h2>Buffer version</h2>";
+		response += "<table cellspacing='10px'>";
+		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>crc</td><td>0x%08X</td></tr>\n", (unsigned int)tmp_bin.crc);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.timestamp);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>build_id</td><td>%s</td></tr>\n", (char*)tmp_bin.build_id);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
+		response += _buffer;
+		response += "<tr><td>valid</td><td>";
+		if(tmp_bin.valid){
+			response += "<div style=\"color:green\">yes</div>";
+		} else {
+			response += "<div style=\"color:red\">no</div>";
+		}
+		response += "</td></tr>\n";
+		response += "</table>\n";
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		struct_wifi_module tmp_wifi;
