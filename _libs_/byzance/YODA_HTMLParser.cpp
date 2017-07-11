@@ -73,6 +73,21 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		sprintf(_buffer, "%3.3f (V)", Byzance::supply_voltage());
 		response += _buffer;
 		response += "</td></tr>";
+		response += "<tr><td>mac_address</td><td>";
+		char mac_addr[64];
+		get_mac_address(mac_addr);
+		response+=mac_addr;
+		response+="</td></tr>\n";
+		response+="<tr><td>full_id</td><td>";
+		response+=ByzanceCore::_fullID;
+		response+="</td></tr>\n";
+		response+="<tr><td>web console</td><td>";
+		if(Console::enabled()){
+			response += "<div style=\"color:green\">enabled</div>";
+		} else {
+			response += "<div style=\"color:red\">disabled</div>";
+		}
+		response+="</td></tr>\n";
 		response += "</table>";
 
 		response += "<h2>State</h2>";
@@ -858,59 +873,47 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		response += menu;
 		response += "<h1>Info</h1>";
 
-		response += "<h2>General</h2>\n";
-		response += "<ul>\n";
-		char mac_addr[64];
-		get_mac_address(mac_addr);
-
-		response+="<li>mac_address=";
-		response+=mac_addr;
-		response+="</li>\n";
-		response+="<li>full_id=";
-		response+=ByzanceCore::_fullID;
-		response+="</li>\n";
-		response+="</ul>\n";
-
 		// load mqtt structure
 		struct_mqtt tmp_mqtt;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 		response+="<h2>Normal broker</h2>\n";
-		response+="<ul>\n";
-		response+="<li>normal_mqtt_hostname=";
+
+		response+="<table cellspacing='10px'>\n";
+		response+="<tr><td>normal_mqtt_hostname</td><td>";
 		response+=tmp_mqtt.hostname;
-		response+="</li>\n";
-		response+="<li>normal_mqtt_port=";
+		response+="</td></tr>\n";
+		response+="<tr><td>normal_mqtt_port</td><td>";
 		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>normal_mqtt_username=";
+		response+="</td></tr>\n";
+		response+="<tr><td>normal_mqtt_username</td><td>";
 		response+=tmp_mqtt.username;
-		response+="</li>\n";
-		response+="<li>normal_mqtt_password=";
+		response+="</td></tr>\n";
+		response+="<tr><td>normal_mqtt_password</td><td>";
 		response+=tmp_mqtt.password;
-		response+="</li>\n";
-		response+="</ul>\n";
+		response+="</td></tr>\n";
+		response+="</table>\n";
 
 		// load mqtt structure
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
 
 		response+="<h2>Backup broker</h2>\n";
-		response+="<ul>\n";
-		response+="<li>backup_mqtt_hostname=";
+		response+="<table cellspacing='10px'>\n";
+		response+="<tr><td>backup_mqtt_hostname</td><td>";
 		response+=tmp_mqtt.hostname;
-		response+="</li>\n";
-		response+="<li>backup_mqtt_port=";
+		response+="</td></tr>\n";
+		response+="<tr><td>backup_mqtt_port</td><td>";
 		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>backup_mqtt_username=";
+		response+="</td></tr>\n";
+		response+="<tr><td>backup_mqtt_username</td><td>";
 		response+=tmp_mqtt.username;
-		response+="</li>\n";
-		response+="<li>backup_mqtt_password=";
+		response+="</td></tr>\n";
+		response+="<tr><td>backup_mqtt_password</td><td>";
 		response+=tmp_mqtt.password;
-		response+="</li>\n";
-		response+="</ul>\n";
+		response+="</td></tr>\n";
+		response+="</table>\n";
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		struct_wifi_credentials tmp_credentials;
@@ -930,78 +933,76 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		//struct_config_yoda config;
 		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 		response+="<h2>Configuration</h2>\n";
-		response+="<ul>\n";
-		response+="<li>flashflag=";
+		response+="<table cellspacing='10px'>\n";
+		response+="<tr><td>flashflag</td><td>";
 		sprintf(_buffer, "%d", (int)_config->flashflag);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>autobackup=";
+		response+="</td></tr>\n";
+		response+="<tr><td>autobackup</td><td>";
 		sprintf(_buffer, "%d", (int)_config->autobackup);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>wd_enabled=";
+		response+="</td></tr>\n";
+		response+="<tr><td>wd_enabled</td><td>";
 		sprintf(_buffer, "%d", (int)_config->wd_enabled);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>wd_time=";
+		response+="</td></tr>\n";
+		response+="<tr><td>wd_time</td><td>";
 		sprintf(_buffer, "%d", (int)_config->wd_time);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>bootloader_report=";
+		response+="</td></tr>\n";
+		response+="<tr><td>bootloader_report</td><td>";
 		sprintf(_buffer, "%d", (int)_config->bootloader_report);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>netsource=";
+		response+="</td></tr>\n";
+		response+="<tr><td>netsource</td><td>";
 		sprintf(_buffer, "%d", (int)_config->netsource);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>configured=";
+		response+="</td></tr>\n";
+		response+="<tr><td>configured</td><td>";
 		sprintf(_buffer, "%d", (int)_config->configured);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>launched=";
+		response+="</td></tr>\n";
+		response+="<tr><td>launched</td><td>";
 		sprintf(_buffer, "%d", (int)_config->launched);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>alias=";
-		sprintf(_buffer, "%s", (int)_config->alias);
+		response+="</td></tr>\n";
+		response+="<tr><td>alias</td><td>";
+		sprintf(_buffer, "%s", (char*)_config->alias);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>trusted=";
+		response+="</td></tr>\n";
+		response+="<tr><td>trusted</td><td>";
 		sprintf(_buffer, "%d", (int)_config->trusted);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>backuptime=";
+		response+="</td></tr>\n";
+		response+="<tr><td>backuptime</td><td>";
 		sprintf(_buffer, "%d", (int)_config->backuptime);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>webview=";
+		response+="</td></tr>\n";
+		response+="<tr><td>webview</td><td>";
 		sprintf(_buffer, "%d", (int)_config->webview);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>webport=";
+		response+="</td></tr>\n";
+		response+="<tr><td>webport</td><td>";
 		sprintf(_buffer, "%d", (int)_config->webport);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>timeoffset=";
+		response+="</td></tr>\n";
+		response+="<tr><td>timeoffset</td><td>";
 		sprintf(_buffer, "%d", (int)_config->timeoffset);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>timesync=";
+		response+="</td></tr>\n";
+		response+="<tr><td>timesync</td><td>";
 		sprintf(_buffer, "%d", (int)_config->timesync);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>lowpanbr=";
+		response+="</td></tr>\n";
+		response+="<tr><td>lowpanbr</td><td>";
 		sprintf(_buffer, "%d", (int)_config->lowpanbr);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="<li>restartbl=";
+		response+="</td></tr>\n";
+		response+="<tr><td>restartbl</td><td>";
 		sprintf(_buffer, "%d", (int)_config->restartbl);
 		response+=_buffer;
-		response+="</li>\n";
-		response+="</ul>\n";
-
-		response += "</ul>\n";
+		response+="</td></tr>\n";
+		response+="</table>\n";
 
 		response += footer;
 
