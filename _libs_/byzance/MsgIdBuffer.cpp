@@ -12,7 +12,10 @@ MsgIdBuffer::MsgIdBuffer(){
 	_msg_list.clear();
 }
 
-
+/*
+ * @return 0 - polozka v bufferu nebyla a pridala se
+ * @return 1 - polozka v bufferu uz je 
+ */
 uint32_t MsgIdBuffer::add(string & input_string){
 	uint32_t 		i;
 	msg_id_struct 	temp;
@@ -28,7 +31,7 @@ uint32_t MsgIdBuffer::add(string & input_string){
 				_msg_list.at(i).cnt++;	// Existovala nevyrizena, zvysim pocitadlo.
 			}
 			MESSAGE_ID_BUFF_DBG("[MSG_ID_BUFF] ID already \"%s\" exist, cntr=%d.\n", input_string.c_str(), _msg_list.at(i).cnt);
-			return 0;
+			return 1;
 		}
 	}
 
@@ -50,7 +53,10 @@ uint32_t MsgIdBuffer::add(string & input_string){
 }
 
 
-
+/*
+ * @return 0      - 
+ * @return number - 
+ */
 uint32_t MsgIdBuffer::remove(string & input_string){
 	uint32_t 		i;
 
@@ -68,8 +74,11 @@ uint32_t MsgIdBuffer::remove(string & input_string){
 }
 
 
-
-
+/*
+ * @return 0      - 
+ * @return 1      - polozka v bufferu neni
+ * @return 2      - polozka v bufferu je, ale nebyla vyrizena
+ */
 uint32_t MsgIdBuffer::state(string & input_string){
 	uint32_t 		i;
 

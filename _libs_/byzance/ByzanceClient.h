@@ -26,6 +26,7 @@
 #include "ByzanceClientRoutines.h"
 #include "Countdown.h"
 #include "enum_netsource.h"
+#include "MsgIdBuffer.h"
 
 #ifndef CLIENT_DEBUGGING_LEVEL
 #define CLIENT_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -104,7 +105,8 @@ typedef enum
 	CLIENT_ERROR_UNSUBSRIBED,
 	CLIENT_ERROR_TIMEOUT,
 	CLIENT_ERROR_LOCKED,
-	CLIENT_ERROR_DUPLICITY
+	CLIENT_ERROR_DUPLICITY,
+	CLIENT_ERROR_INVALID
 } ClientError_t;
 
 class ByzanceClient {
@@ -216,6 +218,8 @@ class ByzanceClient {
 
 	    static MqttBuffer*	_buff_in;
 	    static MqttBuffer*	_buff_out;
+
+	    static MsgIdBuffer*	_ids;
 
 	    static char*		_topics[10];
 

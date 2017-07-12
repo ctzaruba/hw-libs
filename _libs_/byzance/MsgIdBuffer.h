@@ -15,7 +15,7 @@
 #include "ByzanceLogger.h"
 
 
-#define	MESSAGE_ID_BUFF_CAPACITY	((uint32_t) MQTT_BUFFER_CAPACITY)
+#define	MESSAGE_ID_BUFF_CAPACITY	((uint32_t) 4)
 #define MESSAGE_ID_BUFF_DBG_EN		(0)
 
 
@@ -48,9 +48,6 @@ class MsgIdBuffer{
 
 		// interni vektor, do ktereho se ukladaji vsechna data
 		deque<msg_id_struct>	_msg_list;
-
-		// zamecek tridy
-		bool					_locked;
 
 };
 

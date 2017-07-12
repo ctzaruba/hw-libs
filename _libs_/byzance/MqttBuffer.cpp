@@ -126,6 +126,8 @@ MqttBuffer_Err_TypeDef MqttBuffer::clear(){
 
 /**
  * Overi, jestli dana struktura je validni JSON a vrati jeho messageId.
+ * @return 0		- OK
+ * @return number	- error
  */
 uint32_t get_json_msg_id(message_struct * msg_in, string * out_string){
 		picojson::value		json_data_temp;
@@ -139,7 +141,7 @@ uint32_t get_json_msg_id(message_struct * msg_in, string * out_string){
 				return 1;
 			}
 
-			*out_string = json_data_temp.get("messageId").get<string>();
+			*out_string = json_data_temp.get("mid").get<string>();
 			return 0;
 		}
 		return 2;
