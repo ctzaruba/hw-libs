@@ -1,5 +1,5 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
 #include "ByzanceClient.h"
 
@@ -35,8 +35,8 @@ Thread*						ByzanceClient::_thread_connection;
 /*
  * MQTT buffers
  */
-MqttBuffer*					ByzanceClient::_buffer_yoda_incomming;
-MqttBuffer*					ByzanceClient::_buffer_yoda_outcomming;
+MqttBuffer*					ByzanceClient::_buff_in;
+MqttBuffer*					ByzanceClient::_buff_out;
 
 /*
  * Callbacks
@@ -69,8 +69,8 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	// todo: pořešit priority vláken
 	ByzanceClient::_thread_connection	= new Thread(osPriorityLow, 2048);
 
-	ByzanceClient::_buffer_yoda_incomming = new MqttBuffer;
-	ByzanceClient::_buffer_yoda_outcomming = new MqttBuffer;
+	ByzanceClient::_buff_in = new MqttBuffer;
+	ByzanceClient::_buff_out = new MqttBuffer;
 }
 
 void ByzanceClient::init_itf(NetworkInterface* itf){
@@ -226,7 +226,7 @@ void ByzanceClient::thread_connection() {
 				/*
 				 * SEND DATA FROM YODA
 				 */
-				rc = ByzanceClient::send(_buffer_yoda_outcomming, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
+				rc = ByzanceClient::send(_buff_out, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
 				if(rc<0){
 					CLIENT_ERROR("client: send error = %d\n", rc);
 					destroy_client();
@@ -251,8 +251,8 @@ void ByzanceClient::thread_connection() {
 				_client_connected = false;
 				_client_subscribed = false;
 
-				client_clear_buffer(_buffer_yoda_incomming);
-				client_clear_buffer(_buffer_yoda_outcomming);
+				client_clear_buffer(_buff_in);
+				client_clear_buffer(_buff_out);
 
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
@@ -490,7 +490,7 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 
 	MqttBuffer *buff;
 
-	buff = _buffer_yoda_incomming;
+	buff = _buff_in;
 
 	if(buff->lock() == MQTT_BUFFER_OK){
 		// potom co se yoda připojí, tak se ještě subscribuje
@@ -547,7 +547,7 @@ char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
 	topic.assign(ByzanceClient::_client_id);
 
-	buff = _buffer_yoda_outcomming;
+	buff = _buff_out;
 	topic += "/";
 
 	topic+=ms->topic;
@@ -576,7 +576,7 @@ char ByzanceClient::get_message(message_struct* ms, uint32_t timeout){
 
 	MqttBuffer *buff;
 
-	buff = _buffer_yoda_incomming;
+	buff = _buff_in;
 	CLIENT_TRACE("client: requesting message\n");
 
 	if(buff->lock(timeout) == MQTT_BUFFER_OK){

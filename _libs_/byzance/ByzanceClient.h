@@ -171,7 +171,7 @@ class ByzanceClient {
 	    /*
 	     * pointer na fyzickou vrstvu ETH nebo WIFI
 	     */
-	    static NetworkInterface		*_itf;
+	    static NetworkInterface*	_itf;
 
 		static Netsource_t			 _netsource;
 		static Connection_t 		 _client_connection;
@@ -180,7 +180,7 @@ class ByzanceClient {
 	    /*
 	     * pointer na socket vytvoreny nad ETH nebo WIFI
 	     */
-	    static MQTTSocket			*_mqttsocket;
+	    static MQTTSocket*			_mqttsocket;
 
 	    /*
 	     * samotny MQTT klient
@@ -190,22 +190,22 @@ class ByzanceClient {
 	    /*
 	     * Thread pointers
 	     */
-	    static Thread *_thread_connection;
+	    static Thread*				_thread_connection;
 
 	    /*
 	     * Broker informations
 	     */
-	    static struct_mqtt _connection;
+	    static struct_mqtt	_connection;
 
-		static ExtMem *_extmem;
-		static bool _client_connected;
-		static bool _client_subscribed;
-		static char *_client_id;
+		static ExtMem*		_extmem;
+		static bool			_client_connected;
+		static bool			_client_subscribed;
+		static char*		_client_id;
 
-	    static MqttBuffer *_buffer_yoda_incomming;
-	    static MqttBuffer *_buffer_yoda_outcomming;
+	    static MqttBuffer*	_buff_in;
+	    static MqttBuffer*	_buff_out;
 
-	    static char *_topics[10];
+	    static char*		_topics[10];
 
 		static int subscribe_all(uint32_t retry, uint32_t timeout);
 
@@ -230,7 +230,7 @@ class ByzanceClient {
 	    static Callback<void(uint32_t)>	_msg_thrown_callback;
 	    static Callback<void(void)>		_msg_rcvd_callback;
 
-	    static Callback<void(bool)> _connection_change_callback;
+	    static Callback<void(bool)>		_connection_change_callback;
 
 	private:
 
