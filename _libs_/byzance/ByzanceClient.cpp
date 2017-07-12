@@ -501,7 +501,7 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 			rc = buff->add_message(ms);
 			if(rc){
 				if(_msg_thrown_callback){
-					_msg_thrown_callback.call(1);
+					_msg_thrown_callback.call(CLIENT_ERROR_TIMEOUT);
 				}
 			} else {
 				CLIENT_DEBUG("client: message added successfully\n");
@@ -513,7 +513,7 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 			CLIENT_ERROR("client: message thrown away (not subscribed yet)\n");
 
 			if(_msg_thrown_callback){
-				_msg_thrown_callback.call(2);
+				_msg_thrown_callback.call(CLIENT_ERROR_UNSUBSRIBED);
 			}
 		}
 
@@ -523,7 +523,7 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 		CLIENT_ERROR("client: message thrown away (lock failed)\n");
 
 		if(_msg_thrown_callback){
-			_msg_thrown_callback.call(3);
+			_msg_thrown_callback.call(CLIENT_ERROR_LOCKED);
 		}
 	}
 }

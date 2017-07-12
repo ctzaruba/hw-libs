@@ -95,6 +95,18 @@ typedef enum
 	DEVTYPE_DEVICE		= 0x01
 } DevType_t;
 
+/*
+ * Reasons why client failed
+ */
+typedef enum
+{
+	CLIENT_ERROR_OK,
+	CLIENT_ERROR_UNSUBSRIBED,
+	CLIENT_ERROR_TIMEOUT,
+	CLIENT_ERROR_LOCKED,
+	CLIENT_ERROR_DUPLICITY
+} ClientError_t;
+
 class ByzanceClient {
 
 	public:
