@@ -540,6 +540,64 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 	/*****************************************************
 	 *
+	 *     TOPIC WEBVIEW
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("webview") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting webview\n");
+
+		if(_config->webview){
+			(*_json_outcomming)["webview"] = picojson::value(true);
+		} else {
+			(*_json_outcomming)["webview"] = picojson::value(false);
+		}
+
+		TOPIC_INFO_INFO("info: webview = %s\n", buffer);
+
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC WEBPORT
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("webport") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting webport\n");
+
+		(*_json_outcomming)["webport"] = picojson::value((double)_config->webport);
+
+		TOPIC_INFO_INFO("info: webport = %u\n", (unsigned int)_config->webport);
+
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC REVISION
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("revision") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting revision\n");
+
+		char buffer[32];
+		sprintf(buffer, "0x%02X", (unsigned int)get_revision());
+
+		(*_json_outcomming)["revision"] = picojson::value(buffer);
+
+		TOPIC_INFO_INFO("info: revision = %s\n", buffer);
+
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     ***** TOPIC ERROR *****
 	 *
 	 *****************************************************/

@@ -255,6 +255,52 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 	/*****************************************************
 	 *
+	 *     TOPIC WEBVIEW
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("webview") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: webview\n");
+
+		_config->webview = json_data_incomming.get("value").get<bool>();
+
+		(*_json_outcomming)["value"] = picojson::value((bool)_config->webview);
+
+		if(_config->webview){
+			TOPIC_SETTINGS_INFO("settings: webview enabled\n");
+		} else {
+			TOPIC_SETTINGS_INFO("settings: webview disabled\n");
+		}
+
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC WEBPORT
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("webport") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: webport\n");
+
+		_config->webport = (unsigned int)json_data_incomming.get("value").get<double>();
+
+		(*_json_outcomming)["value"] = picojson::value((double)_config->webport);
+
+		TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)_config->webport);
+
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     ***** TOPIC ERROR *****
 	 *
 	 *****************************************************/
