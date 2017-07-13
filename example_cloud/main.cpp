@@ -3,7 +3,7 @@
 
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-#define NUMBER_OF_LEDS 	24
+#define NUMBER_OF_LEDS 	19
 
 WS2812 spi_wss(X14, NUMBER_OF_LEDS);
 
@@ -53,7 +53,7 @@ Timer t;
 
 void lightning();
 void alive();
-void faded();
+void lightningboltstrike();
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -117,7 +117,7 @@ void loop(){
 				    	colorbuf[i] = COLOR_PATRICK;
 				}
 
-				faded();
+				lightningboltstrike();
 				tlacitko_stisk = false;
 
 
@@ -133,7 +133,7 @@ void loop(){
 }
 
 ////////////////////////////////////////////////////////
-void faded(){
+void lightningboltstrike(){
 
 		// clear
 		for(int j = 0; j<NUMBER_OF_LEDS; j++){
@@ -166,8 +166,8 @@ void lightning(){
 			colorbuf[j] = COLOR_PATRICK;
 		}
 
-		nahodne_cislo1 = rand()%24;
-		nahodne_cislo2 = rand()%24;
+		nahodne_cislo1 = rand()%NUMBER_OF_LEDS;
+		nahodne_cislo2 = rand()%NUMBER_OF_LEDS;
 
 		colorbuf[nahodne_cislo1] = COLOR_WHITE;
 		colorbuf[nahodne_cislo2] = COLOR_LIGHTBLUE;
