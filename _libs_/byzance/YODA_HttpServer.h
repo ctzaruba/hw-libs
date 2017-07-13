@@ -16,6 +16,7 @@
 #include "struct_binary.h"
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
+#include "LowpanBR.h"
 
 #ifndef SERVER_DEBUGGING_LEVEL
 #define SERVER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -74,6 +75,7 @@
 #define    HTML_SHOW_THREAD_CLIENT		1
 #define    HTML_SHOW_THREAD_SENDER		0
 #define    HTML_SHOW_THREAD_HTTP		1
+#define    HTML_SHOW_THREAD_LOWPANBR	1
 
 #if defined(TARGET_BYZANCE_YODAG2)
 #define    HTML_SHOW_THREAD_WIFI		1
