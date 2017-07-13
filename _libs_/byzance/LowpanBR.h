@@ -120,7 +120,7 @@ public:
 	static uint32_t get_free_stack(void);
 	static uint32_t get_used_stack(void);
 	static uint32_t get_max_stack(void);
-	static rtos::Thread::State get_state(void);
+	static rtos::Thread::State get_thread_state(void);
 	static osPriority get_priority(void);
 	static const mem_stat_t* get_heap_info(void);
 	static void print_heap_info(void);

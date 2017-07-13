@@ -48,7 +48,7 @@ const uint8_t nat64_prefix[] = NAT_PREFIX;
  *  	- heap statistiku je možné vypisovat pomocí metody ns_dyn_mem_get_mem_stat()
  */
 
-#define APP_DEFINED_HEAP_SIZE 18000
+#define APP_DEFINED_HEAP_SIZE 18432
 
 uint8_t dodag_id[16];
 int8_t LowpanBR::_lowpanif;
@@ -73,7 +73,7 @@ void LowpanBR::init(){
 	LOWPAN_TRACE("lowpan: enter LowpanBR::init\n");
 	int8_t ret;
 	if(_thread == NULL){
-		_thread = new rtos::Thread(osPriorityLow, 4000);
+		_thread = new rtos::Thread(osPriorityLow, 512);
 		ret = _thread->start(&LowpanBR::_thread_handler);
 		LOWPAN_INFO("lowpan: thread started with status %d\n");
 	}
@@ -236,26 +236,27 @@ int8_t LowpanBR::_backhaul_init(){
 	return 0;
 }
 
-void LowpanBR::_backhaul_phy_status_cb(uint8_t link_up, int8_t driver_id)
+void LowpanBR::_backhaul_phy_status_cb(uint8_t status, int8_t driver_id)
 {
-	LOWPAN_TRACE("lowpan: enter LowpanBR::_backhaul_phy_status_cb\n");
-	////printf("backhaul phy status cb\n");
-	/*
-    arm_event_s event = {
-        .sender = _br_tasklet_id,
-        .receiver = _br_tasklet_id,
-        .priority = ARM_LIB_MED_PRIORITY_EVENT,
-        .event_type = APPLICATION_EVENT,
-        .event_data = driver_id
-    };
-
-    if (link_up) {
-        event.event_id = NR_BACKHAUL_INTERFACE_PHY_DRIVER_READY;
-    } else {
-        event.event_id = NR_BACKHAUL_INTERFACE_PHY_DOWN;
-    }
-
-    eventOS_event_send(&event);*/
+	switch(status){
+	case NAT64_SEND_ETH_OK:
+		LOWPAN_INFO("lowpan: NAT64 sending frame to Ethernet OK\n");
+		break;
+	case NAT64_SEND_ETH_FAIL:
+		LOWPAN_ERROR("lowpan: NAT64 sending frame to Ethernet failed\n");
+		break;
+	case NAT64_FULL:
+		LOWPAN_WARNING("lowpan: NAT64 table is full\n");
+		break;
+	case NAT64_SEND_LOWPAN_OK:
+		LOWPAN_INFO("lowpan: NAT64 sending frame to lowpan OK\n");
+		break;
+	case NAT64_SEND_LOWPAN_FAIL:
+		LOWPAN_ERROR("lowpan: NAT64 sending frame to lowpan failed\n");
+		break;
+	default:
+		LOWPAN_WARNING("lowpan: NAT64 status %d not handled\n",status);
+	}
 }
 
 int8_t LowpanBR::_rf_interface_init(void)
@@ -625,7 +626,7 @@ uint32_t LowpanBR::get_max_stack(void) {
     return _thread->max_stack();
 }
 
-rtos::Thread::State LowpanBR::get_state(void){
+rtos::Thread::State LowpanBR::get_thread_state(void){
     return _thread->get_state();
 }
 
