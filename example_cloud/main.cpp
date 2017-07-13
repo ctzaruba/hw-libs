@@ -3,7 +3,7 @@
 
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
-#define NUMBER_OF_LEDS 	24
+#define NUMBER_OF_LEDS 	19
 
 WS2812 spi_wss(X14, NUMBER_OF_LEDS);
 
@@ -101,8 +101,8 @@ void lightning(){
 			colorbuf[j] = COLOR_PATRICK;
 		}
 
-		nahodne_cislo1 = rand()%24;
-		nahodne_cislo2 = rand()%24;
+		nahodne_cislo1 = rand()%NUMBER_OF_LEDS;
+		nahodne_cislo2 = rand()%NUMBER_OF_LEDS;
 
 		colorbuf[nahodne_cislo1] = COLOR_WHITE;
 		colorbuf[nahodne_cislo2] = COLOR_LIGHTBLUE;
