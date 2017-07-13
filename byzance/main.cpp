@@ -1,6 +1,6 @@
 #include "byzance.h"
 
-#define BYZANCE_OVER_USB 1
+#define BYZANCE_OVER_USB 0
 
 #if BYZANCE_OVER_USB
 USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
