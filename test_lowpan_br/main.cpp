@@ -8,8 +8,10 @@ Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
 	ByzanceLogger::init(&pc);
-	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
-	ByzanceLogger::enable_prefix(false);
+	//ByzanceLogger::init(&usb);
+
+	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::enable_prefix(true);
 
 	pc.baud(115200);
 }
@@ -24,6 +26,7 @@ void init(){
 }
 
 void loop(){
+	LowpanBR::print_heap_info();
 	pc.printf("ip=%s\n", Byzance::get_ip_address());
 	Thread::wait(1000);
 }
