@@ -2,6 +2,7 @@
     defined (TARGET_BYZANCE_YODAG3E)
 
 #include "ByzanceClient.h"
+#include "nat64_dri.h"
 
 struct_mqtt 				ByzanceClient::_connection;
 
@@ -346,8 +347,10 @@ void ByzanceClient::thread_connection() {
     		case NETSOURCE_6LOWPAN:
     		{
     			SocketAddress address;
-    			// TODO: fill addres from _connection.hostname to the end
-    			char ip[16] = {0x00,0x64,0xFF,0x9B,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00, 192,168,67,137};//ipv6 adresa - NAT64 prefix + 4B IPv4 adresy
+    			ip_addr_t homer_ipv4;
+    			ipaddr_aton(_connection.hostname,&homer_ipv4);	//get bytes from string
+    			char ip[16]=NAT_PREFIX;						//fill prefix
+    			memcpy(&ip[12],&homer_ipv4.addr,4);			//append IPv4 to prefix
     			address.set_ip_bytes(ip, NSAPI_IPv6);	//nastavim bajty a typ adrese
     			address.set_port(_connection.port);				//cilovy port
     			ByzanceClient::_mqttsocket->bind(58543);
