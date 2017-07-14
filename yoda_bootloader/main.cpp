@@ -18,6 +18,15 @@
 
 #define BOOTLOADER_VIA_USB 0
 
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	#define BOOTLOADER_LED_ON 	1
+	#define BOOTLOADER_LED_OFF 	0
+#elif defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	// LED module with common cathode -> inverted
+	#define BOOTLOADER_LED_ON 	0
+	#define BOOTLOADER_LED_OFF 	1
+#endif
+
 #if BOOTLOADER_VIA_USB
 #include "USBSerial.h"
 USBSerial usb(0x1f01, 0x2013, 0x0002, false);
@@ -62,9 +71,18 @@ void command_mode();
 Serial *pc;
 #endif
 
-DigitalOut ledSys(LED_SYS);
-DigitalOut ledRed(LED_RED);
-DigitalOut ledGrn(LED_GRN);
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	// NO RGB module
+	DigitalOut ledSys(LED_SYS);
+	DigitalOut ledRed(LED_RED);
+	DigitalOut ledGrn(LED_GRN);
+#elif defined (TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	// RGB module
+	// note: LEDS are inverted because of common cathode
+	DigitalOut ledRed(LED_RED);
+	DigitalOut ledGrn(LED_GREEN);
+	DigitalOut ledBlu(LED_BLUE);
+#endif
 
 DigitalIn usrBtn(USER_BUTTON);
 
@@ -134,9 +152,16 @@ void settings(int baud, int bits, int parity, int stop){
 
 int main() {
 
-	ledRed = 1;
-	ledSys = 0;
-	ledGrn = 0;
+#if defined(TARGET_BYZANCE_YODAG2)
+	ledRed = BOOTLOADER_LED_ON;
+	ledSys = BOOTLOADER_LED_OFF;
+	ledGrn = BOOTLOADER_LED_OFF;
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	// control is inverted
+	ledRed	= BOOTLOADER_LED_ON;
+	ledGrn	= BOOTLOADER_LED_OFF;
+	ledBlu	= BOOTLOADER_LED_OFF;
+#endif
 
 #if BOOTLOADER_VIA_USB
 
@@ -285,8 +310,8 @@ void bootloader_app(){
 
 	if(bootloader_changed){
 		BOOTLOADER_INFO("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
-		BOOTLOADER_INFO("* OLD:\n");
-		show_binary(&tmp_bin);
+		BOOTLOADER_INFO("* OLD: %c%d.%d.%d\n", tmp_bin.version_name, tmp_bin.version_major, tmp_bin.version_minor, tmp_bin.version_patch);
+		//show_binary(&tmp_bin);
 
 		tmp_bin.version_name	= BOOTLOADER_VERSION_NAME;
 		tmp_bin.version_major	= BOOTLOADER_VERSION_MAJOR;
@@ -301,8 +326,7 @@ void bootloader_app(){
 		strcpy(tmp_bin.name, "ST-LINK BOOTLOADER");
 		tmp_bin.valid = 1;
 
-		BOOTLOADER_INFO("* NEW:\n");
-		show_binary(&tmp_bin);
+		BOOTLOADER_INFO("* NEW: %c%d.%d.%d\n", tmp_bin.version_name, tmp_bin.version_major, tmp_bin.version_minor, tmp_bin.version_patch);
 
 		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
 		if(rc){
@@ -452,7 +476,13 @@ void bootloader_app(){
 
 		// COMMANDS MODE
 		} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
-			ledRed = 0;
+
+			ledRed = BOOTLOADER_LED_OFF;
+
+			#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+				ledBlu = BOOTLOADER_LED_ON;
+			#endif
+
 			if(!mode){
 				mode = BOOTLOADER_MODE_COMMANDS;
 			}
@@ -460,7 +490,9 @@ void bootloader_app(){
 		}
 	}
 
-	ledRed = 1;
+	#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+		ledRed = BOOTLOADER_LED_ON;
+	#endif
 
 	switch(mode){
 	case BOOTLOADER_MODE_JUMP:
@@ -537,16 +569,29 @@ void bootloader_app(){
 
 		string cmd;
 		cmd.assign("wifiap");
-		process_command(extmem, intmem, &config, ledSys, cmd);
+		#if defined(TARGET_BYZANCE_YODAG2)
+			process_command(extmem, intmem, &config, ledSys, cmd);
+		#elif defined(TARGET_BYZANCE_YODAG3E)
+			process_command(extmem, intmem, &config, ledRed, cmd);
+		#endif
 		command_mode();
 
 	} else if (mode==BOOTLOADER_MODE_FACTORY){
 
 		string cmd;
 		cmd.assign("format_extmem");
-		process_command(extmem, intmem, &config, ledSys, cmd);
+		#if defined(TARGET_BYZANCE_YODAG2)
+			process_command(extmem, intmem, &config, ledSys, cmd);
+		#elif defined(TARGET_BYZANCE_YODAG3E)
+			process_command(extmem, intmem, &config, ledRed, cmd);
+		#endif
 		cmd.assign("wifiap");
-		process_command(extmem, intmem, &config, ledSys, cmd);
+
+		#if defined(TARGET_BYZANCE_YODAG2)
+			process_command(extmem, intmem, &config, ledSys, cmd);
+		#elif defined(TARGET_BYZANCE_YODAG3E)
+			process_command(extmem, intmem, &config, ledRed, cmd);
+		#endif
 		command_mode();
 
 	}
@@ -580,9 +625,14 @@ void bootloader_end(){
     BOOTLOADER_INFO("* Jump to 0x%08X\n", INTPART_FIRMWARE);
 	BOOTLOADER_INFO("***************************************************************\n");
 
-	ledRed = 0;
-	ledSys = 0;
-	ledGrn = 0;
+	ledRed = BOOTLOADER_LED_OFF;
+	ledGrn = BOOTLOADER_LED_OFF;
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	ledSys = BOOTLOADER_LED_OFF;
+#else
+	ledBlu = BOOTLOADER_LED_ON;
+#endif
 
 	// wait until printf is printed
 	wait_ms(1);
@@ -620,8 +670,12 @@ void bootloader_end(){
 }
 
 void command_mode(){
-	// zase zapnu ledku
-	ledRed = 1;
+
+#if defined(TARGET_BYZANCE_YODAG2)
+	ledRed = BOOTLOADER_LED_ON;
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	ledBlu = BOOTLOADER_LED_ON;
+#endif
 
 	BOOTLOADER_INFO("Now you can type serial commands.\n");
 	BOOTLOADER_INFO("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
@@ -645,7 +699,11 @@ void command_mode(){
 
 		if(incommingData){
 
-			process_command(extmem, intmem, &config, ledSys, serialCmd);
+			#if defined(TARGET_BYZANCE_YODAG2)
+				process_command(extmem, intmem, &config, ledSys, serialCmd);
+			#elif defined(TARGET_BYZANCE_YODAG3E)
+				process_command(extmem, intmem, &config, ledRed, serialCmd);
+			#endif
 
 			incommingData = 0;
 			serialCmd.clear();
