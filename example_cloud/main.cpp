@@ -12,6 +12,7 @@ int* colorbuf;
 #define ALIVE_INTERVAL 63.0
 #define ALIVE_ROTATIONS 3
 #define LIGHTNING_RAND 100
+#define NUMBER_OF_ARRAY_OF_COLORS 13
 
 /*
  * colors
@@ -24,15 +25,35 @@ int* colorbuf;
 #define COLOR_LIGHTBLUE 0x99ccff
 
 DigitalIn cidlo(X01);
+DigitalOut led(X05);
+
+InterruptIn tlacitko(USR);
 
 int nahodne_cislo1;
 int nahodne_cislo2;
 int rand_wait;
+int randnumber;
+uint32_t array_of_colors [NUMBER_OF_ARRAY_OF_COLORS] = {
+		0xffff80,
+		0xdfff80,
+		0xbfff80,
+		0x9fff80,
+		0x80ff80,
+		0x80ff9f,
+		0x80ffbf,
+		0x80ffdf,
+		0x80ffff,
+		0x80dfff,
+		0x80bfff,
+		0x809fff,
+		0x8080ff
+};
 
 Timer t;
 
 void lightning();
 void alive();
+void lightningboltstrike();
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -42,6 +63,12 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 
 	pc.baud(115200);
+}
+
+bool tlacitko_stisk;
+
+void function_tlacitko(){
+	tlacitko_stisk = true;
 }
 
 void init(){
@@ -60,37 +87,75 @@ void init(){
 
     t.start();
 
+    tlacitko.fall(&function_tlacitko);
+
 }
 
 void loop(){
 
-	//Alive mode
-	if(t.read()>ALIVE_INTERVAL){
+		//Alive mode
+		if(t.read()>ALIVE_INTERVAL){
 
-		pc.printf("Timer case, timer=%3.3f\n", t.read());
+			pc.printf("Timer case, timer=%3.3f\n", t.read());
 
-		t.reset();
+			t.reset();
 
-		alive();
+			alive();
 
 
-	// Lightning mode
-	} else if(cidlo){
+		// Storm mode
+		} else if(cidlo){
 
-		pc.printf("Lightning case, timer = %3.3f\n", t.read());
+			pc.printf("Lightning case, timer = %3.3f\n", t.read());
 
-		lightning();
+			lightning();
 
-	} else {
+		// Lightning bolt strike
+		} else if(tlacitko_stisk){
 
-		pc.printf("Clean case, timer=%3.3f\n", t.read());
+			for(int i = 0; i<NUMBER_OF_LEDS; i++){
+				    	colorbuf[i] = COLOR_PATRICK;
+				}
 
-		for(int j = 0; j<NUMBER_OF_LEDS; j++){
-			colorbuf[j] = COLOR_PATRICK;
+				lightningboltstrike();
+				tlacitko_stisk = false;
+
+
+		} else {
+
+			pc.printf("Clean case, timer=%3.3f\n", t.read());
+
+			for(int j = 0; j<NUMBER_OF_LEDS; j++){
+				colorbuf[j] = COLOR_PATRICK;
+			}
+			spi_wss.write(colorbuf);
 		}
-		spi_wss.write(colorbuf);
-	}
 }
+
+////////////////////////////////////////////////////////
+void lightningboltstrike(){
+
+		// clear
+		for(int j = 0; j<NUMBER_OF_LEDS; j++){
+
+			randnumber = rand()%NUMBER_OF_ARRAY_OF_COLORS;
+
+			colorbuf[j] = array_of_colors[randnumber];
+			spi_wss.write(colorbuf);
+			Thread::wait(50);
+		}
+		led = !led;
+		Thread::wait(1000);
+
+		for(int k = 0; k<NUMBER_OF_LEDS; k++){
+			colorbuf[k] = COLOR_PATRICK;
+			spi_wss.write(colorbuf);
+			Thread::wait(50);
+		}
+
+
+		//Thread::wait(LIGHTNING_RAND);
+	}
 
 void lightning(){
 

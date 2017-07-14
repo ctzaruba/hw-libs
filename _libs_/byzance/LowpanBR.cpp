@@ -1,8 +1,8 @@
 #include "LowpanBR.h"
 
+static mem_stat_t heap_info;
 
-
-//#include "ByzanceLogger.h"
+#include "ByzanceLogger.h"
 
 border_router_setup_s br_setup = {
 	    0xaabb,     /**< Link layer PAN-ID, accepts only < 0xfffe.  */
@@ -40,8 +40,15 @@ const channel_list_s chan_list = {
 
 const uint8_t nat64_prefix[] = NAT_PREFIX;
 
-#define APP_DEFINED_HEAP_SIZE 13000
-//static uint8_t app_stack_heap[APP_DEFINED_HEAP_SIZE];
+/*	heap musí být dostatečně velký
+ *  v heapu se uchovává:
+ *  	- vlastní TCP buffer border routeru
+ *  	- odesílací fronta do lowpan sítě (může způsobovat ztrátu paketů, pokud jsou posílány v úzkém časovém sledu)
+ *  	- routovací tabulka (závislost na velikosti sítě)
+ *  	- heap statistiku je možné vypisovat pomocí metody ns_dyn_mem_get_mem_stat()
+ */
+
+#define APP_DEFINED_HEAP_SIZE 18432
 
 uint8_t dodag_id[16];
 int8_t LowpanBR::_lowpanif;
@@ -61,38 +68,56 @@ bool LowpanBR::_nwk_busy=false;
 uint16_t LowpanBR::_len;
 ns_address LowpanBR::_rem_addr;
 uint8_t LowpanBR::_tries=0;
+nat_nwk_statistic_t LowpanBR::_nwk_stat;
 
 void LowpanBR::init(){
-
-	_thread = new rtos::Thread(osPriorityLow, 4000);
-	_thread->start(&LowpanBR::_thread_handler);
+	LOWPAN_TRACE("lowpan: enter LowpanBR::init\n");
+	int8_t ret;
+	if(_thread == NULL){
+		_thread = new rtos::Thread(osPriorityLow, 512);
+		ret = _thread->start(&LowpanBR::_thread_handler);
+		LOWPAN_INFO("lowpan: thread started with status %d\n");
+	}
+	else{
+		LOWPAN_WARNING("lowpan: LowpanBR already running\n");
+	}
+	LOWPAN_TRACE("lowpan: exit LowpanBR::init\n");
 }
 
 void LowpanBR::_thread_handler(){
-	//uint8_t arr[APP_DEFINED_HEAP_SIZE];
-	//_dyn_mem=arr;
-	//start thred
-	ns_hal_init(NULL, APP_DEFINED_HEAP_SIZE, NULL, 0);
-	net_init_core();
-	_lowpanif = LowpanBR::_rf_interface_init();		//init rf interface
-	_state = BR_WAITING_FOR_INIT;
-	eventOS_event_handler_create(LowpanBR::_init,ARM_LIB_TASKLET_INIT_EVENT);	//create init handler
-	eventOS_scheduler_run();		//enter event loop
+	LOWPAN_TRACE("lowpan: enter LowpanBR::_thread_handler\n");
+	int8_t ret;
+	ns_hal_init(NULL, APP_DEFINED_HEAP_SIZE, NULL, &heap_info);
+	ret = net_init_core();
+	if(ret != 0){
+		LOWPAN_ERROR("lowpan: net_init_core returned %d\n",ret);
+	}
+	_lowpanif = LowpanBR::_rf_interface_init();
+	if(_lowpanif>=0){
+		LOWPAN_INFO("lowpan: rf interface successfully initiased with id %d\n",_lowpanif);
+		_state = BR_WAITING_FOR_INIT;
+		ret = eventOS_event_handler_create(LowpanBR::_init,ARM_LIB_TASKLET_INIT_EVENT);	//create init handler
+		LOWPAN_INFO("lowpan: event handler created with status %d, running it\n",ret);
+		eventOS_scheduler_run();		//enter event loop
+	}
+	LOWPAN_TRACE("lowpan: exit LowpanBR::_thread_handler\n");
+	//todo free heap
+	_thread->terminate();
 }
 
 void LowpanBR::_init(arm_event_s *event){
+	LOWPAN_TRACE("lowpan: enter event handler\n");
 	//this called in case of event
 	arm_library_event_type_e event_type;
 	event_type = (arm_library_event_type_e)event->event_type;
 
 	switch(event_type){
 	case ARM_LIB_NWK_INTERFACE_EVENT:		//rf interface event
-		//printf("trace: nwk iface event\n");
 		_parse_nwk_event(event);			//parsed by this function
 		break;
 
 	case APPLICATION_EVENT:		//own events
-		//printf("trace: app event\n");
+		LOWPAN_TRACE("lowpan: event handler app event\n");
 		switch(event->event_data){
 		case 0x100:{
 
@@ -106,15 +131,30 @@ void LowpanBR::_init(arm_event_s *event){
 
 
 	case ARM_LIB_TASKLET_INIT_EVENT:		//first event called
+		LOWPAN_TRACE("lowpan: event handler init event\n");
 		_br_tasklet_id = event->receiver;	//get taskled id
-		//printf("trace: init event\n");
-		LowpanBR::_backhaul_init();
-		LowpanBR::_lowpan_init();			//init lowpan nwk (rf already initiased)
-		//uint8_t backhaul_prefix =
-		//arm_net_route_add(backhaul_route.prefix, backhaul_route.prefix_len,next_hop_ptr, 0xffffffff, 128, _backhaulif);
-		arm_net_route_add(nat64_prefix, sizeof(nat64_prefix)*8,NULL, 0xffffffff, 128, _backhaulif);
+		int8_t ret;
+		ret = LowpanBR::_backhaul_init();
+		if(ret==0){
+			LOWPAN_INFO("lowpan: backhaul interface successfully initiased and requested to bring up, waiting for boostrap ready event\n");
+		}
+		else{
+			LOWPAN_ERROR("lowpan: failed to initiase backhaul interface with status %d\n",ret);
+		}
+		ret=LowpanBR::_lowpan_init();			//init lowpan nwk (rf already initiased)
+		if(ret==0){
+			LOWPAN_INFO("lowpan: lowpan interface successfully initiased and requested to bring up, waiting for boostrap ready event\n");
+		}
+		else{
+			LOWPAN_ERROR("lowpan: failed to initiase lowpan interface with status %d\n",ret);
+		}
+		ret = arm_net_route_add(nat64_prefix, sizeof(nat64_prefix)*8,NULL, 0xffffffff, 128, _backhaulif);
+		if(ret<0){
+			LOWPAN_ERROR("lowpan: failed to add route between lowpan and backhaul interface with status %d\n",ret);
+		}
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:		//custom timers
+		LOWPAN_TRACE("lowpan: event handler timer event\n");
 		//printf("trace: timer event id %d\n",event->event_id);
 		//arm_print_routing_table2((void (*)(const char*, ...))&//printf);
 	/*	if (event->event_id >= 10 && event->event_id < 15) {	//timers for repeating sending
@@ -168,126 +208,174 @@ void LowpanBR::_init(arm_event_s *event){
 	}
 }
 
-void LowpanBR::_backhaul_init(){
+int8_t LowpanBR::_backhaul_init(){
+	LOWPAN_TRACE("lowpan: enter LowpanBR::_backhaul_init\n");
 	////printf("init backhaul");
+	//todo generate mac from full-id
 	uint8_t mac[6]={0xaa, 0xde, 0xfc,0xaa, 0xde, 0xfc};
+	//fixme data type
 	int8_t driver_id = arm_tun_phy_device_register(mac, &_backhaul_phy_status_cb);
-	////printf("driver id %d\n",driver_id);
+	if(driver_id < 0){
+		LOWPAN_ERROR("lowpan: arm_tun_phy_device_register failed\n");
+		return -1;
+	}
 	eth_mac_api_t * eth_mac_api = ethernet_mac_create(driver_id);
-	////printf("mac created\n");
+	if(eth_mac_api == NULL){
+		LOWPAN_ERROR("lowpan: ethernet_mac_create failed to create fake tun api\n");
+		return -2;
+	}
 	_backhaulif = arm_nwk_interface_ethernet_init(eth_mac_api, "bh0");
-	////printf("backhaul if %d\n",_backhaulif);
-	arm_nwk_interface_up(_backhaulif);
-	////printf("iface up ret %d\n",);
-
+	if(_backhaulif < 0){
+		LOWPAN_ERROR("lowpan: arm_nwk_interface_ethernet_init failed to init fake tun api\n");
+		return -3;
+	}
+	int8_t ret = arm_nwk_interface_up(_backhaulif);
+	if(ret < 0){
+		LOWPAN_ERROR("lowpan: arm_nwk_interface_up failed to bring backhaul interface up with code %d\n",ret);
+		return -4;
+	}
+	return 0;
 }
 
-void LowpanBR::_backhaul_phy_status_cb(uint8_t link_up, int8_t driver_id)
+void LowpanBR::_backhaul_phy_status_cb(uint8_t status, int8_t driver_id)
 {
-	////printf("backhaul phy status cb\n");
-	/*
-    arm_event_s event = {
-        .sender = _br_tasklet_id,
-        .receiver = _br_tasklet_id,
-        .priority = ARM_LIB_MED_PRIORITY_EVENT,
-        .event_type = APPLICATION_EVENT,
-        .event_data = driver_id
-    };
-
-    if (link_up) {
-        event.event_id = NR_BACKHAUL_INTERFACE_PHY_DRIVER_READY;
-    } else {
-        event.event_id = NR_BACKHAUL_INTERFACE_PHY_DOWN;
-    }
-
-    eventOS_event_send(&event);*/
+	switch(status){
+	case NAT64_SEND_ETH_OK:
+		_nwk_stat.eth_ok++;
+		LOWPAN_INFO("lowpan: NAT64 sending frame to Ethernet OK\n");
+		break;
+	case NAT64_SEND_ETH_FAIL:
+		_nwk_stat.eth_fail++;
+		LOWPAN_ERROR("lowpan: NAT64 sending frame to Ethernet failed\n");
+		break;
+	case NAT64_FULL:
+		LOWPAN_WARNING("lowpan: NAT64 table is full\n");
+		break;
+	case NAT64_SEND_LOWPAN_OK:
+		_nwk_stat.lowpan_ok++;
+		LOWPAN_INFO("lowpan: NAT64 sending frame to lowpan OK\n");
+		break;
+	case NAT64_SEND_LOWPAN_FAIL:
+		_nwk_stat.lowpan_fail++;
+		LOWPAN_ERROR("lowpan: NAT64 sending frame to lowpan failed\n");
+		break;
+	default:
+		LOWPAN_WARNING("lowpan: NAT64 status %d not handled\n",status);
+	}
 }
 
 int8_t LowpanBR::_rf_interface_init(void)
 {
+	LOWPAN_TRACE("lowpan: enter LowpanBR::_rf_interface_init\n");
     char phy_name[] = "mesh0";
     int8_t rfid = -1;
     int8_t rf_phy_device_register_id = rf_device_register();
-    //printf("dev phy reg ret %d\n",rf_phy_device_register_id);
-
-    if (rf_phy_device_register_id >= 0) {
-        mac_description_storage_size_t storage_sizes;
-        storage_sizes.device_decription_table_size = 32;
-        storage_sizes.key_description_table_size = 3;
-        storage_sizes.key_lookup_size = 1;
-        storage_sizes.key_usage_size = 3;
-        mac_api_t *api;
-        if (!api) {
-            api = ns_sw_mac_create(rf_phy_device_register_id, &storage_sizes);
-        }
-        rfid = arm_nwk_interface_lowpan_init(api, phy_name);
-        //printf("info: rf iface id: %d\n",rfid);
+    if(rf_phy_device_register_id < 0){
+    	LOWPAN_ERROR("lowpan: rf_device_register failed with status %d, probably hardware problem\n",rf_phy_device_register_id);
+    	return -1;
     }
-
+	mac_description_storage_size_t storage_sizes;
+	storage_sizes.device_decription_table_size = 32;
+	storage_sizes.key_description_table_size = 3;
+	storage_sizes.key_lookup_size = 1;
+	storage_sizes.key_usage_size = 3;
+	mac_api_t *api;
+	api = ns_sw_mac_create(rf_phy_device_register_id, &storage_sizes);
+	if(api == NULL){
+    	LOWPAN_ERROR("lowpan: ns_sw_mac_create api creation failed\n");
+		return -2;
+	}
+	rfid = arm_nwk_interface_lowpan_init(api, phy_name);
+	if(rfid<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_interface_lowpan_init failed with return code %d probably no memory\n");
+	}
+	LOWPAN_TRACE("lowpan: exit LowpanBR::_rf_interface_init\n");
     return rfid;
 }
 
-inline void LowpanBR::_lowpan_init(){
+inline int8_t LowpanBR::_lowpan_init(){
+	LOWPAN_TRACE("lowpan: enter LowpanBR::_lowpan_init\n");
 	int8_t ret;
 	ret = arm_nwk_interface_configure_6lowpan_bootstrap_set(_lowpanif,NET_6LOWPAN_BORDER_ROUTER,NET_6LOWPAN_ND_WITH_MLE);
-	//printf("info: lowpan1 init ret: %d\n",ret);
+	if(ret<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_interface_configure_6lowpan_bootstrap_set failed with code %d\n",ret);
+	}
 	ret = arm_nwk_link_layer_security_mode(_lowpanif, NET_SEC_MODE_PSK_LINK_SECURITY, 5, &psk_key_info);
-	//printf("info: lowpan2 init ret: %d\n",ret);
+	if(ret<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_link_layer_security_mode failed with code %d\n",ret);
+	}
 	link_layer_address_s mac_par;
 	arm_nwk_mac_address_read(_lowpanif, &mac_par);
 	br_setup.mac_panid=mac_par.mac_long[6]<<8|mac_par.mac_long[7];
 	br_setup.mac_short_adr=mac_par.mac_long[6]<<8|mac_par.mac_long[7];
 	ret = arm_nwk_6lowpan_border_router_init(_lowpanif,&br_setup);
-	//printf("info: lowpan3 init ret: %d\n",ret);
+	if(ret<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_6lowpan_border_router_init failed with code %d\n",ret);
+	}
 	memcpy(dodag_id, br_setup.lowpan_nd_prefix, 8);
 	memcpy(&dodag_id[8], gp16_address_suffix, 6);
 	dodag_id[14] = mac_par.mac_long[6];//(mac_par.mac_short >> 8);
 	dodag_id[15] = mac_par.mac_long[7];
 	ret = arm_nwk_6lowpan_border_router_context_update(_lowpanif, ((1 << 4) | 0x03), 128, 0xffff, dodag_id);
-	//printf("info: lowpan4 init ret: %d\n",ret);
+	if(ret<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_6lowpan_border_router_init failed with code %d\n",ret);
+	}
 	ret = arm_nwk_6lowpan_rpl_dodag_init(_lowpanif,dodag_id,&dodag_config,1,RPL_GROUNDED | BR_DODAG_MOP_NON_STORING | RPL_DODAG_PREF(0));
-	//printf("info: lowpan5 init ret: %d\n",ret);
+	if(ret<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_6lowpan_rpl_dodag_init failed with code %d\n",ret);
+	}
 	ret = arm_nwk_6lowpan_rpl_dodag_prefix_update(_lowpanif, dodag_id,64, RPL_PREFIX_ROUTER_ADDRESS_FLAG, 0xffffffff);
-	//printf("info: lowpan10 init ret: %d\n",ret);
+	if(ret<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_6lowpan_rpl_dodag_prefix_update failed with code %d\n",ret);
+	}
 	ret = arm_nwk_6lowpan_rpl_dodag_route_update(_lowpanif, dodag_id,0, 0, 0xffffffff);
-	//printf("info: lowpan11 init ret: %d\n",ret);
+	if(ret<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_6lowpan_rpl_dodag_route_update failed with code %d\n",ret);
+	}
 	//ret = arm_tls_add_psk_key(pana_key,1);
-	//printf("info: lowpan6 init ret: %d\n",ret);
 	//ret = arm_pana_server_library_init(_lowpanif, NET_TLS_PSK_CIPHER, pana_key, 120);
-	//printf("info: lowpan7 init ret: %d\n",ret);
 	ret = arm_nwk_set_channel_list(_lowpanif, &chan_list);
-	//printf("info: lowpan8 init ret: %d\n",ret);
-	arm_nwk_interface_configure_ipv6_bootstrap_set(_lowpanif, NET_IPV6_BOOTSTRAP_STATIC, br_setup.lowpan_nd_prefix);
+	if(ret<0){
+    	LOWPAN_ERROR("lowpan: arm_nwk_set_channel_list failed with code %d\n",ret);
+	}
+	/*ret = arm_nwk_interface_configure_ipv6_bootstrap_set(_lowpanif, NET_IPV6_BOOTSTRAP_STATIC, br_setup.lowpan_nd_prefix);
+	if(ret<0){
+	    LOWPAN_ERROR("lowpan: arm_nwk_interface_configure_ipv6_bootstrap_set failed with code %d\n",ret);
+	}*/
 	ret = arm_nwk_interface_up(_lowpanif);
-	//printf("info: lowpan9 init ret: %d\n",ret);
+	if(ret<0){
+		LOWPAN_ERROR("lowpan: arm_nwk_interface_up failed with code %d\n",ret);
+	}
+	return ret;
 }
 
 void LowpanBR::_parse_nwk_event(arm_event_s *event){		//in case of network event
+	LOWPAN_TRACE("lowpan: network event\n");
 	arm_nwk_interface_status_type_e nwk_stat=(arm_nwk_interface_status_type_e)event->event_data;
 	int8_t ret;
 	switch(nwk_stat){
-	case ARM_NWK_BOOTSTRAP_READY:		//bootstrap ready - BR is usable
+	case ARM_NWK_BOOTSTRAP_READY:
 		ret = arm_nwk_6lowpan_rpl_dodag_start(_lowpanif);
-		//printf("info: dodag start ret: %d\n",ret);
-		if(ret==0)
-			printf("info: bootstrap ready\n");
-		_data_socket = socket_open(SOCKET_TCP,UDP_DATA_PORT,LowpanBR::_data_io_cb_tcp);
-		socket_listen(_data_socket,2);
-		socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
-		_state = BR_READY;
-		//printf("info: bootstrap ready\n");
-		//LowpanBuffer::init();		//init buffer
-		eventOS_event_timer_request(9, ARM_LIB_SYSTEM_TIMER_EVENT, _br_tasklet_id, 20000);
+		if(ret==0){
+			LOWPAN_INFO("lowpan: bootstrap ready - both interfaces are up\n");
+			_data_socket = socket_open(SOCKET_TCP,UDP_DATA_PORT,LowpanBR::_data_io_cb_tcp);
+			socket_listen(_data_socket,2);
+			socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
+			_state = BR_READY;
+		}
+		else{
+			LOWPAN_WARNING("lowpan: dodag not initiased, probably both interfaces are not up yet\n");
+		}
 		break;
 	default:
+		LOWPAN_INFO("lowpan: other network event %d\n",nwk_stat);
 		_state = BR_BOOTSTRAP_FAILED;
-		//printf("info: nwk event %d\n",nwk_stat);
 	}
-
 }
 
 
 void LowpanBR::_service_io_cb(void *ev){	//callback on service UDP port
+	LOWPAN_TRACE("lowpan: enter LowpanBR::_service_io_cb\n");
 	socket_callback_t *sc = (socket_callback_t*)ev;
 	switch(sc->event_type){
 	case SOCKET_TX_DONE:
@@ -527,6 +615,10 @@ void LowpanBR::attach_byzance_callback_tx_failed(void (*function)(TxFailedCodes,
 }
 */
 
+const nat_nwk_statistic_t* LowpanBR::get_nat_stat(){
+	return &_nwk_stat;
+}
+
 uint32_t LowpanBR::get_stack_size(void) {
     return _thread->stack_size();
 }
@@ -543,11 +635,26 @@ uint32_t LowpanBR::get_max_stack(void) {
     return _thread->max_stack();
 }
 
-rtos::Thread::State LowpanBR::get_state(void){
+rtos::Thread::State LowpanBR::get_thread_state(void){
     return _thread->get_state();
 }
 
 osPriority LowpanBR::get_priority(void){
     return _thread->get_priority();
+}
+
+const mem_stat_t* LowpanBR::get_heap_info(void) {
+	const mem_stat_t *heap_info = ns_dyn_mem_get_mem_stat();
+	return heap_info;
+}
+
+void LowpanBR::print_heap_info(void) {
+	const mem_stat_t *heap_info = ns_dyn_mem_get_mem_stat();
+	if (heap_info) {
+		LOWPAN_LOG("lowpan: heap size: %d reserved: %d reserved max: %d alloc fail: %d\n",heap_info->heap_sector_size,heap_info->heap_sector_allocated_bytes,heap_info->heap_sector_allocated_bytes_max,heap_info->heap_alloc_fail_cnt);
+	}
+	else{
+		LOWPAN_LOG("lowpan: heap info not available\n");
+	}
 }
 

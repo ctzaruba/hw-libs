@@ -81,6 +81,7 @@ Callback<void(void)>	Byzance::_restart_follows_callback;
 #if BYZANCE_SUPPORTS_6LOWPAN
 extern NanostackRfPhyAtmel rf_phy;
 LoWPANNDInterface mesh;
+static mem_stat_t heap_info;
 #endif
 
 #define THREAD_SIGNAL_NEW_MSG	0x01
@@ -299,6 +300,16 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	/*
+	 * LowpanBR - only if netsource is not lopwan and lowpanbr flag is set
+	 */
+	if(_config.lowpanbr == 1 && _config.netsource != NETSOURCE_6LOWPAN){
+		LowpanBR::init();
+	}
+	if(_config.lowpanbr == 1 && _config.netsource == NETSOURCE_6LOWPAN){
+			BYZANCE_ERROR("byzance: invalid configuration - netsource is lowpan while lowpanbr flag set\n");
+	}
+
+	/*
 	 * GET FULL ID
 	 */
 	static char full_id[32];
@@ -371,7 +382,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 #if BYZANCE_SUPPORTS_6LOWPAN
 		case NETSOURCE_6LOWPAN:
-			ns_hal_init(NULL, 12000, NULL, 0);	//inicializace RAM
+			ns_hal_init(NULL, 15920,  NULL,&heap_info);	//inicializace RAM
 			mesh.initialize(&rf_phy);			//inicializace mesh api
 			/*
 			 * 6LOWPAN - CREATE MESH INSTANCE

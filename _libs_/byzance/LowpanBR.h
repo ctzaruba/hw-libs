@@ -29,8 +29,9 @@
 #include "eth_arch.h"
 #include "nat64_dri.h"
 #include "net_interface.h"
-
+#include "byzance_debug.h"
 #include "Thread.h"
+#include "nsdynmemLIB.h"
 
 #define SEND_BUF_SIZE (MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_TOPIC_SIZE)
 #define UDP_DATA_PORT 61112
@@ -42,6 +43,57 @@
 /** end of default configuration of Border Router */
 
 
+#ifndef LOWPAN_DEBUGGING
+#define LOWPAN_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
+#endif
+
+#if LOWPAN_DEBUGGING
+	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define LOWPAN_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define LOWPAN_LOG(...);			{}
+	#endif
+
+	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define LOWPAN_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define LOWPAN_ERROR(...);			{}
+	#endif
+
+	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define LOWPAN_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define LOWPAN_WARNING(...);		{}
+	#endif
+
+	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define LOWPAN_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define LOWPAN_INFO(...);			{}
+	#endif
+
+	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define LOWPAN_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define LOWPAN_DEBUG(...);			{}
+	#endif
+
+	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define LOWPAN_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define LOWPAN_TRACE(...);			{}
+	#endif
+
+#else
+	#define LOWPAN_LOG(...);				{}
+	#define LOWPAN_ERROR(...);				{}
+	#define LOWPAN_WARNING(...);			{}
+	#define LOWPAN_INFO(...);				{}
+	#define LOWPAN_DEBUG(...);				{}
+	#define LOWPAN_TRACE(...);				{}
+#endif
+
+
 /* State of BR*/
 typedef enum BR_state{
 	BR_NOT_INITIASED,
@@ -50,7 +102,12 @@ typedef enum BR_state{
 	BR_BOOTSTRAP_FAILED
 };
 
-
+typedef struct nat_nwk_statistic{
+	uint64_t eth_ok;
+	uint64_t eth_fail;
+	uint64_t lowpan_ok;
+	uint64_t lowpan_fail;
+} nat_nwk_statistic_t;
 
 
 class LowpanBR{
@@ -68,10 +125,14 @@ public:
 	static uint32_t get_free_stack(void);
 	static uint32_t get_used_stack(void);
 	static uint32_t get_max_stack(void);
-	static rtos::Thread::State get_state(void);
+	static rtos::Thread::State get_thread_state(void);
 	static osPriority get_priority(void);
+	static const mem_stat_t* get_heap_info(void);
+	static void print_heap_info(void);
+	static const nat_nwk_statistic_t* get_nat_stat();
 
 protected:
+	static nat_nwk_statistic_t _nwk_stat;
 	static uint8_t *_dyn_mem;
 	static int8_t _data_socket;
 	static bool _nwk_busy;
@@ -98,9 +159,9 @@ protected:
 	static void _init(arm_event_s *event);
 	static void _parse_nwk_event(arm_event_s *event);
 	static int8_t _rf_interface_init();
-	static void _backhaul_init();
+	static int8_t _backhaul_init();
 	static void _backhaul_phy_status_cb(uint8_t link_up, int8_t driver_id);
-	static void _lowpan_init();
+	static int8_t _lowpan_init();
 	static void _thread_handler();
 	static void _free_send(uint16_t id);
 	LowpanBR();

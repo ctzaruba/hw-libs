@@ -60,6 +60,12 @@
 #define CLIENT_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
+ * LowpanBR
+ */
+#define LOWPAN_DEBUGGING					ON
+#define LOWPAN_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+
+/*
  * HTTP Server
  */
 #define SERVER_DEBUGGING					ON

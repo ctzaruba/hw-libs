@@ -511,6 +511,137 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		response += "</ul>\n";
 #endif
 
+#if HTML_SHOW_THREAD_LOWPANBR
+
+		/****************************
+		 * LOWPANBR THREAD
+		 ****************************/
+
+		response += "<h2>LowpanBR thread overview</h2>\n";
+		response += "<ul>\n";
+
+		/*
+		 * sender stack size
+		 */
+		sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) LowpanBR::get_stack_size());
+		response += _buffer;
+
+		/*
+		 * sender free stack
+		 */
+		// tady jsou rovnitka naopak, protoze cim vic free, tim lip
+		tmp32 = (LowpanBR::get_free_stack() * 100) / LowpanBR::get_stack_size();
+		if (tmp32 < 30) {
+			// červená
+			sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+		} else if (tmp32 < 70) {
+			// oranžová
+			sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+		} else {
+			// zelená
+			sprintf(_buffer, "<li><div style=\"color:#006400\">");
+		}
+		response += _buffer;
+		sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) LowpanBR::get_free_stack(), (int) tmp32);
+		response += _buffer;
+
+		/*
+		 * lowpan used stack
+		 */
+		tmp32 = (LowpanBR::get_used_stack() * 100) / LowpanBR::get_stack_size();
+		if (tmp32 < 70) {
+			// zelená
+			sprintf(_buffer, "<li><div style=\"color:#006400\">");
+		} else if (tmp32 < 90) {
+			// oranžová
+			sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+		} else {
+			// červená
+			sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+		}
+		response += _buffer;
+		sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) LowpanBR::get_used_stack(), (int) tmp32);
+		response += _buffer;
+
+		/*
+		 * lowpan max stack
+		 */
+		tmp32 = (LowpanBR::get_max_stack() * 100) / LowpanBR::get_stack_size();
+		if (tmp32 < 70) {
+			// zelená
+			sprintf(_buffer, "<li><div style=\"color:#006400\">");
+		} else if (tmp32 < 90) {
+			// oranžová
+			sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+		} else {
+			// červená
+			sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+		}
+		response += _buffer;
+		sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) LowpanBR::get_max_stack(), (int) tmp32);
+		response += _buffer;
+
+		//heap info
+		const mem_stat_t* heap_info = LowpanBR::get_heap_info();
+		/*
+		 * heap size
+		 */
+		if(heap_info != NULL){
+			sprintf(_buffer, "<li>heap_size = %d</li>\n", (int)heap_info->heap_sector_size);
+			response += _buffer;
+			//used heap
+			tmp32 = (heap_info->heap_sector_allocated_bytes * 100) / heap_info->heap_sector_size;
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "used_heap = %d (%d  %%)</div></li>", (int) heap_info->heap_sector_allocated_bytes, (int) tmp32);
+			response += _buffer;
+			//used heap
+			tmp32 = (heap_info->heap_sector_allocated_bytes_max * 100) / heap_info->heap_sector_size;
+			if (tmp32 < 70) {
+				// zelená
+				sprintf(_buffer, "<li><div style=\"color:#006400\">");
+			} else if (tmp32 < 90) {
+				// oranžová
+				sprintf(_buffer, "<li><div style=\"color:#FFA500\">");
+			} else {
+				// červená
+				sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
+			}
+			response += _buffer;
+			sprintf(_buffer, "max_used_heap = %d (%d  %%)</div></li>", (int) heap_info->heap_sector_allocated_bytes_max, (int) tmp32);
+			response += _buffer;
+			sprintf(_buffer, "<li>allocation_failed = %d</li>\n", (int)heap_info->heap_alloc_fail_cnt);
+			response += _buffer;
+			const nat_nwk_statistic_t *nwk_stat = LowpanBR::get_nat_stat();
+			sprintf(_buffer, "<li>eth_statistics OK/ERROR = %d/%d</li>\n", nwk_stat->eth_ok,nwk_stat->eth_ok);
+			response += _buffer;
+			sprintf(_buffer, "<li>lowpan_statistics OK/ERROR = %d/%d</li>\n", nwk_stat->lowpan_ok,nwk_stat->lowpan_fail);
+			response += _buffer;
+		}
+
+
+		response +="<li>state=";
+		get_name_state(LowpanBR::get_thread_state(), _buffer);
+		response+=_buffer;
+		response+="</li>";
+
+		response+="<li>priority=";
+		get_name_priority(LowpanBR::get_priority(), _buffer);
+		response+=_buffer;
+		response+="</li>";
+
+		response += "</ul>\n";
+#endif
+
 #if HTML_SHOW_THREAD_SENDER
 		/****************************
 		 * SENDER THREAD

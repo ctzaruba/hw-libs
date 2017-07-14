@@ -8,6 +8,7 @@
 #include "YODA_general.h"
 #include "YODA_HttpServer.h"
 #include "enum_http.h"
+#include "LowpanBR.h"
 
 #ifndef PARSER_DEBUGGING_LEVEL
 #define PARSER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -62,17 +63,18 @@
 /*
  * Co všechno se bude zobrazovat v HTML stránce
  */
-#define    HTML_SHOW_THREAD_BYZANCE		1
-#define    HTML_SHOW_THREAD_CLIENT		1
-#define    HTML_SHOW_THREAD_SENDER		0
-#define    HTML_SHOW_THREAD_HTTP		1
+#define	HTML_SHOW_THREAD_BYZANCE	1
+#define	HTML_SHOW_THREAD_CLIENT		1
+#define	HTML_SHOW_THREAD_LOWPANBR	1
+#define	HTML_SHOW_THREAD_SENDER		0
+#define	HTML_SHOW_THREAD_HTTP		1
 
 #if defined(TARGET_BYZANCE_YODAG2)
-#define    HTML_SHOW_THREAD_WIFI		0
+#define	HTML_SHOW_THREAD_WIFI		0
 #endif
 
 #if defined(TARGET_BYZANCE_YODAG3E)
-#define    HTML_SHOW_THREAD_WIFI		0
+#define	HTML_SHOW_THREAD_WIFI		0
 #endif
 
 /*
