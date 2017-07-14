@@ -185,6 +185,8 @@ protected:
 	 */
 	static void _thread_http_function();
 
+	static bool _find_label(string& request, const char* label, string& result);
+
 	static void _create_header(HttpError_t code, string& header, size_t len);
 
 	static void _send_response(string& data);

@@ -156,6 +156,37 @@ void YODAHttpServer::_thread_http_function() {
 					//request.assign(_buffer, rc);
 					SERVER_DEBUG("http: request accepted, size = %d\n", request.size());
 
+					string arg;
+					bool rc;
+
+					rc = _find_label(request, "GET ", arg);
+					if(rc){
+						SERVER_TRACE("http: request is GET type, arg=%s\n", arg.c_str());
+					} else {
+						SERVER_TRACE("http: request is not GET\n");
+					}
+
+					rc = _find_label(request, "POST ", arg);
+					if(rc){
+						SERVER_TRACE("http: request is POST type, arg=%s\n", arg.c_str());
+					} else {
+						SERVER_TRACE("http: request is not POST\n");
+					}
+
+					rc = _find_label(request, "Content-Length: ", arg);
+					if(rc){
+						SERVER_TRACE("http: label content lenght found, arg=%s\n", arg.c_str());
+					} else {
+						SERVER_TRACE("http: label content lenght missing\n");
+					}
+
+					rc = _find_label(request, "Content-Type: ", arg);
+					if(rc){
+						SERVER_TRACE("http: label content type found, arg=%s\n", arg.c_str());
+					} else {
+						SERVER_TRACE("http: label content type missing\n");
+					}
+
 					HttpError_t code;
 					code = HTMLParser::parse(request, response_data);
 					_create_header(code, response_header, response_data.size());
@@ -178,6 +209,35 @@ void YODAHttpServer::_thread_http_function() {
 			}
 		}
 	}
+}
+
+bool YODAHttpServer::_find_label(string& request, const char* label, string& result){
+
+	std::size_t pos;
+	std::size_t end;
+	//string arg;
+	//uint32_t i = 0;
+
+	pos = request.find(label);
+	if(pos!= string::npos){
+		pos += strlen(label);
+		//SERVER_TRACE("http: _find: content-len arg begins at pos=%d\n", pos);
+
+		// find \n from starting position
+		end = request.find(" ", pos);
+		if(end!= string::npos){
+			//SERVER_TRACE("http: _find: content-len ends at pos=%d\n", end);
+			result.assign(request, pos, end-pos);
+			return true;
+		} else {
+			//SERVER_TRACE("http: _find: content-len end missing\n");
+		}
+
+	} else {
+		//SERVER_TRACE("http: _find: content-len unknown\n");
+	}
+
+	return false;
 }
 
 void YODAHttpServer::_create_header(HttpError_t code, string& header, size_t len){

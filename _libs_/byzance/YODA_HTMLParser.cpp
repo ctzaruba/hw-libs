@@ -22,7 +22,7 @@ void HTMLParser::init(ExtMem* extmem) {
 	menu += "<th><h2><a href=\"/version\">Version</a></h2></th>";
 	menu += "<th><h2><a href=\"/threads\">Threads</a></h2></th>";
 	menu += "<th><h2><a href=\"/info\">Info</a></h2></th>";
-	menu += "<th><h2><a href=\"/devices\">Devices</a></h2></th>";
+	//menu += "<th><h2><a href=\"/devices\">Devices</a></h2></th>";
 	menu += "<th><h2><a href=\"/inputs\">Inputs</a></h2></th>";
 	menu += "<th><h2><a href=\"/settings\">Settings</a></h2></th>";
 	menu += "</tr></table>";
