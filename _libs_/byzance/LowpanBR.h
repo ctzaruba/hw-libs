@@ -102,7 +102,12 @@ typedef enum BR_state{
 	BR_BOOTSTRAP_FAILED
 };
 
-
+typedef struct nat_nwk_statistic{
+	uint64_t eth_ok;
+	uint64_t eth_fail;
+	uint64_t lowpan_ok;
+	uint64_t lowpan_fail;
+} nat_nwk_statistic_t;
 
 
 class LowpanBR{
@@ -124,8 +129,10 @@ public:
 	static osPriority get_priority(void);
 	static const mem_stat_t* get_heap_info(void);
 	static void print_heap_info(void);
+	static const nat_nwk_statistic_t* get_nat_stat();
 
 protected:
+	static nat_nwk_statistic_t _nwk_stat;
 	static uint8_t *_dyn_mem;
 	static int8_t _data_socket;
 	static bool _nwk_busy;

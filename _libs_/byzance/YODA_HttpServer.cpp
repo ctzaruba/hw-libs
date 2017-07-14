@@ -789,6 +789,11 @@ void YODAHttpServer::_thread_http_function() {
 				html_out += _buffer;
 				sprintf(_buffer, "<li>allocation_failed = %d</li>\n", (int)heap_info->heap_alloc_fail_cnt);
 				html_out += _buffer;
+				const nat_nwk_statistic_t *nwk_stat = LowpanBR::get_nat_stat();
+				sprintf(_buffer, "<li>eth_statistics OK/ERROR = %d/%d</li>\n", nwk_stat->eth_ok,nwk_stat->eth_ok);
+				html_out += _buffer;
+				sprintf(_buffer, "<li>lowpan_statistics OK/ERROR = %d/%d</li>\n", nwk_stat->lowpan_ok,nwk_stat->lowpan_fail);
+				html_out += _buffer;
 			}
 
 

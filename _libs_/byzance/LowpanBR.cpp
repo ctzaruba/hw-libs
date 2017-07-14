@@ -68,6 +68,7 @@ bool LowpanBR::_nwk_busy=false;
 uint16_t LowpanBR::_len;
 ns_address LowpanBR::_rem_addr;
 uint8_t LowpanBR::_tries=0;
+nat_nwk_statistic_t LowpanBR::_nwk_stat;
 
 void LowpanBR::init(){
 	LOWPAN_TRACE("lowpan: enter LowpanBR::init\n");
@@ -240,18 +241,22 @@ void LowpanBR::_backhaul_phy_status_cb(uint8_t status, int8_t driver_id)
 {
 	switch(status){
 	case NAT64_SEND_ETH_OK:
+		_nwk_stat.eth_ok++;
 		LOWPAN_INFO("lowpan: NAT64 sending frame to Ethernet OK\n");
 		break;
 	case NAT64_SEND_ETH_FAIL:
+		_nwk_stat.eth_fail++;
 		LOWPAN_ERROR("lowpan: NAT64 sending frame to Ethernet failed\n");
 		break;
 	case NAT64_FULL:
 		LOWPAN_WARNING("lowpan: NAT64 table is full\n");
 		break;
 	case NAT64_SEND_LOWPAN_OK:
+		_nwk_stat.lowpan_ok++;
 		LOWPAN_INFO("lowpan: NAT64 sending frame to lowpan OK\n");
 		break;
 	case NAT64_SEND_LOWPAN_FAIL:
+		_nwk_stat.lowpan_fail++;
 		LOWPAN_ERROR("lowpan: NAT64 sending frame to lowpan failed\n");
 		break;
 	default:
@@ -609,6 +614,10 @@ void LowpanBR::attach_byzance_callback_tx_failed(void (*function)(TxFailedCodes,
 	_byzance_callback_tx_failed = callback(function);
 }
 */
+
+const nat_nwk_statistic_t* LowpanBR::get_nat_stat(){
+	return &_nwk_stat;
+}
 
 uint32_t LowpanBR::get_stack_size(void) {
     return _thread->stack_size();
