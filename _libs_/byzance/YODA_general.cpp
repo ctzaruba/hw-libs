@@ -299,6 +299,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		return BYZANCE_GENERAL_ERROR;
 	}
 
+#if defined(TARGET_BYZANCE_YODAG3E)
 	/*
 	 * LowpanBR - only if netsource is not lopwan and lowpanbr flag is set
 	 */
@@ -308,6 +309,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	if(_config.lowpanbr == 1 && _config.netsource == NETSOURCE_6LOWPAN){
 			BYZANCE_ERROR("byzance: invalid configuration - netsource is lowpan while lowpanbr flag set\n");
 	}
+#endif
 
 	/*
 	 * GET FULL ID

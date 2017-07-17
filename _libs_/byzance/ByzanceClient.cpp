@@ -2,7 +2,10 @@
     defined(TARGET_BYZANCE_YODAG3E)
 
 #include "ByzanceClient.h"
-#include "nat64_dri.h"
+
+#if defined(TARGET_BYZANCE_YODAG3E)
+	#include "nat64_dri.h"
+#endif
 
 struct_mqtt 				ByzanceClient::_connection;
 

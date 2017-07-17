@@ -8,6 +8,8 @@
 #ifndef SOURCE_LOWPANBR_H_
 #define SOURCE_LOWPANBR_H_
 
+#if defined(TARGET_BYZANCE_YODAG3E)
+
 #include "mbed.h"
 #include "eventOS_event.h"
 #include "mac_api.h"
@@ -168,6 +170,6 @@ protected:
 
 };
 
-
+#endif /* TARGETS_DEFINED */
 
 #endif /* SOURCE_LOWPANBR_H_ */
