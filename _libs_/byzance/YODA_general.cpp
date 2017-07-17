@@ -969,7 +969,7 @@ void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 
 	/*
 	 * zvaliduje se příchozí JSON
-	 * vloží se do něho messageId, response
+	 * vloží se do něho mid, response
 	 */
 	if(msg!=NULL){
 		char rc;
@@ -985,7 +985,7 @@ void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
 		} else {
 			BYZANCE_TRACE("byzance: json ok\n");
 
-			// vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+			// vložím od ochozího jsonu stejný mid, jako je příchozí mid
 			json_object_outcomming["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 			#if ENABLE_JSON_CONSOLE

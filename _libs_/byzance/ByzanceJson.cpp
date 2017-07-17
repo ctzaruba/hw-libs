@@ -17,11 +17,11 @@ uint32_t ByzanceJson::validate(message_struct *msg, picojson::value& json){
 		// příchozí JSON je typu OBJEKT
 		if (json.is<picojson::object>()) {
 
-			// zkontroluju, jestli je přítomen povinný label messageId
+			// zkontroluju, jestli je přítomen povinný label mid
 			if(json.contains("mid")){
 				return ERROR_CODE_OK;
 
-			// incomming json doesn't contain label messageId
+			// incomming json doesn't contain label mid
 			} else {
 				return ERROR_CODE_JSON_MSGID_MISSING;
 			}

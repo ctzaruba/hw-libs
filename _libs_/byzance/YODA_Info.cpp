@@ -37,7 +37,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	result.topic = &topic_out;
 	result.json_out = _json_outcomming;
 
-	 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+	 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
 	(*_json_outcomming)["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 	TOPIC_INFO_TRACE("info: callback\n");
@@ -553,7 +553,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			(*_json_outcomming)["webview"] = picojson::value(false);
 		}
 
-		TOPIC_INFO_INFO("info: webview = %s\n", buffer);
+		TOPIC_INFO_INFO("info: webview = %d\n", _config->webview);
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);

@@ -64,7 +64,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 	result.topic = &topic_out;
 	result.json_out	= _json_outcomming;
 
-	 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+	 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
 	(*_json_outcomming)["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 	// rozparsuje nultý a první level subtopicu
@@ -203,7 +203,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			_erase_counter++;
 
 			// store msgid and topic for later use in response
-			_slow_msgid->assign(json_data_incomming.get("messageId").get<string>());
+			_slow_msgid->assign(json_data_incomming.get("mid").get<string>());
 			_slow_topic->assign(subtopic_incomming);
 
 			/*
@@ -289,6 +289,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_TRACE("commands: upload/data: part_index = %d, part_size = %d\n", part_index_received, part_size);
 
+			// TODO: #DEFINE VELIKOSTI
 			unsigned char decoded_buffer[1024];
 			size_t decoded_size;
 
@@ -1187,8 +1188,8 @@ void YODACommands::yield(){
 			_json_outcomming->clear();
 			result.json_out	= _json_outcomming;
 
-			 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
-			(*_json_outcomming)["messageId"] = picojson::value(_slow_msgid->c_str());
+			 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
+			(*_json_outcomming)["mid"] = picojson::value(_slow_msgid->c_str());
 
 			TOPIC_COMMANDS_WARNING("commands: procedure: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
 			result.rc = ERROR_CODE_OK;

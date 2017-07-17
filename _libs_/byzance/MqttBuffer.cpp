@@ -125,14 +125,14 @@ MqttBuffer_Err_TypeDef MqttBuffer::clear(){
 
 
 /**
- * Overi, jestli dana struktura je validni JSON a vrati jeho messageId.
+ * Overi, jestli dana struktura je validni JSON a vrati jeho mid.
  * @return 0		- OK
  * @return number	- error
  */
 uint32_t get_json_msg_id(message_struct * msg_in, string * out_string){
 		picojson::value		json_data_temp;
 
-		// Pokud je to JSON, zkontroluju jeho messageID (filtruji zpravy s opakujici mse messageID).
+		// Pokud je to JSON, zkontroluju jeho mid (filtruji zpravy s opakujici mse mid).
 		// Spoleham na to, ze JSON zacina '{', ptz jinka to neni validni JSON.
 		if(msg_in->payload.at(0) == '{'){
 

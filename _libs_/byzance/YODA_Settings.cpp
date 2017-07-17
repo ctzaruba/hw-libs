@@ -27,7 +27,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 	result.topic = &topic_out;
 	result.json_out = _json_outcomming;
 
-	 // vložím od ochozího jsonu stejný messageId, jako je příchozí messageId
+	 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
 	(*_json_outcomming)["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 	TOPIC_SETTINGS_TRACE("settings: callback\n");
