@@ -96,6 +96,22 @@ public:
       */
 	static void init_itf(NetworkInterface* itf);
 
+	 /** If requested page match pattern, callback is called
+     *
+     * TODO add long description
+     *
+     * @param TODO doplnit
+     */
+	static void on(const char* url, void (*function)(void));
+
+	 /** TODO
+	 *
+	 * TODO add long description
+	 *
+	 * @param TODO doplnit
+	 */
+	static void on_not_found(const char* url, void (*function)(void));
+
     /** run
      *
      * TODO add long description
