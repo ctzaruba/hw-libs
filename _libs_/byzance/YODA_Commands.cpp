@@ -287,13 +287,13 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			part_index_received	= (uint32_t)round(json_data_incomming.get("part").get<double>());
 			part_size			= (uint32_t)round(json_data_incomming.get("size").get<double>());
 
-			TOPIC_COMMANDS_TRACE("commands: upload/data: part_index = %d, part_size = %d\n", part_index_received, part_size);
+			TOPIC_COMMANDS_TRACE("commands: upload/data: part_index = %d, part_size before base64 = %d bytes\n", part_index_received, json_data_incomming.get("data").get<string>().size());
 
 			// TODO: #DEFINE VELIKOSTI
 			unsigned char decoded_buffer[1024];
 			size_t decoded_size;
 
-			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), part_size) != 0){
+			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), json_data_incomming.get("data").get<string>().size()) != 0){
 
 				TOPIC_COMMANDS_ERROR("commands: upload/data: base64 decode error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
@@ -1173,6 +1173,7 @@ void YODACommands::yield(){
 			_extmem->erase_subsectors(_erase_index, 1);
 			_erase_index++;
 
+			ByzanceCore::state.buffer_perc = (100*_erase_index)/_erase_counter;
 
 		} else {
 

@@ -121,8 +121,10 @@ typedef enum {
 } State_buffer;
 
 struct state_new {
-	State_backup backup;
-	State_buffer buffer;
+	State_backup	backup;
+	uint32_t		backup_perc;
+	State_buffer	buffer;
+	uint8_t			buffer_perc;
 };
 
 class ByzanceCore {

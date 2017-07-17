@@ -208,13 +208,15 @@ int main() {
 	extmem - 108 MHz
 	nrf905 - 10 MHz
 
-	There is nrf905 not used in bootloader -> SPI speed can be set to maximum - 21 MHz
+	There is nrf905 not used in bootloader YODAG2 -> SPI speed can be set to maximum - 21 MHz
+	For YODAG3E its limited to 42MHz
 	*/
-	spi_settings.speed	 		= 21000000;
 	#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+		spi_settings.speed	 		= 21000000;
 		spi_settings.manID	 		= 0x20;
 		spi_settings.memType		= 0xBA;
 	#elif defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+		spi_settings.speed	 		= 42000000;
 		spi_settings.manID	 		= 0x01;
 		spi_settings.memType		= 0x40;
 	#else

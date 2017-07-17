@@ -98,7 +98,10 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 				response += "<div style=\"color:green\">idle</div>";
 				break;
 			case STATE_BUFFER_ERASE:
-				response += "<div style=\"color:orange\">erase</div>";
+				response += "<div style=\"color:orange\">erase = ";
+				sprintf(_buffer, "%d%%", ByzanceCore::state.buffer_perc);
+				response += _buffer;
+				response += "</div>";
 				break;
 			case STATE_BUFFER_UPLOAD:
 				response += "<div style=\"color:red\">upload</div>";
@@ -118,7 +121,10 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 				response += "<div style=\"color:orange\">prepare</div>";
 				break;
 			case STATE_BACKUP_PERFORM:
-				response += "<div style=\"color:red\">perform</div>";
+				response += "<div style=\"color:red\">perform = ";
+				sprintf(_buffer, "%d%%", ByzanceCore::state.backup_perc);
+				response += _buffer;
+				response += "</div>";
 				break;
 			case STATE_BACKUP_FINISH:
 				response += "<div style=\"color:orange\">finish</div>";

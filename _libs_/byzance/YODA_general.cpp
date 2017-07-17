@@ -138,9 +138,18 @@ Byzance_Err_TypeDef Byzance::init(){
 	 * EXTMEM INIT
 	 */
 	external_spiflash spi_settings;
-	spi_settings.speed	 		= 5250000;
-	spi_settings.manID	 		= 0x20;
-	spi_settings.memType		= 0xBA;
+
+	#if defined(TARGET_BYZANCE_YODAG2)
+		spi_settings.speed	 		= 5250000;
+		spi_settings.manID	 		= 0x20;
+		spi_settings.memType		= 0xBA;
+	#elif defined(TARGET_BYZANCE_YODAG3E)
+		spi_settings.speed	 		= 42000000;
+		spi_settings.manID	 		= 0x01;
+		spi_settings.memType		= 0x40;
+	#else
+		#error "Unknown target"
+	#endif
 	spi_settings.memCap 		= 0x17;
 	spi_settings.size 			= SPIFLASH_SIZE;
 	spi_settings.sectors 		= SPIFLASH_SECTORS;
@@ -891,6 +900,7 @@ void Byzance::_byzance_processes(){
 
 			} else {
 				BYZANCE_DEBUG("processes: backup step %d/%d successful\n", _backup_index, _backup_counter);
+				ByzanceCore::state.backup_perc = (100*_backup_index)/_backup_counter;
 				_backup_index++;
 			}
 
