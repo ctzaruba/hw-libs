@@ -158,7 +158,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		TOPIC_INFO_INFO("info: version: crc = 0x%08X\n", tmp_bin.crc);
 
 		(*_json_outcomming)["timestamp"] = picojson::value((double)tmp_bin.timestamp);
-		TOPIC_INFO_INFO("info: version: timestamp = %d\n", tmp_bin.timestamp);
+		TOPIC_INFO_INFO("info: version: timestamp = %u\n", tmp_bin.timestamp);
 
 		(*_json_outcomming)["build_id"] = picojson::value(tmp_bin.build_id);
 		TOPIC_INFO_INFO("info: version: build_id = %s\n", tmp_bin.build_id);
