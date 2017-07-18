@@ -493,9 +493,15 @@ void bootloader_app(){
 	}
 
 	/*
+	 * DEFAULT MODE
+	 */
+	if(!mode){
+		mode = BOOTLOADER_MODE_JUMP;
+	}
+
+	/*
 	 * MODE RESOLVING
 	 */
-
 	switch(mode){
 	case BOOTLOADER_MODE_JUMP:
 		BOOTLOADER_INFO("* Mode: \t\tJUMP\n");
@@ -516,17 +522,10 @@ void bootloader_app(){
 		BOOTLOADER_INFO("* Mode: \t\tFACTORY\n");
 		break;
 	default:
-		BOOTLOADER_INFO("* Mode: \t\tNOT SET\n");
+		BOOTLOADER_INFO("* Mode: \t\tERROR\n");
 		if(!mode){
-			mode=BOOTLOADER_MODE_JUMP;
+			mode=BOOTLOADER_MODE_COMMANDS;
 		}
-	}
-
-	/*
-	 * DEFAULT MODE
-	 */
-	if(!mode){
-		mode = BOOTLOADER_MODE_JUMP;
 	}
 
 	/*
@@ -616,7 +615,10 @@ void bootloader_end(){
 	/*
 	 * Watchdog enable
 	 */
-    if(config.wd_enabled){
+    // must check for wd_times bigger than 0,
+    // otherwise bootloader will fail because of diving by 0 while configuring wd
+    if((config.wd_enabled)&&(config.wd_time)){
+
     	Watchdog wd;
     	wd.configure((float)config.wd_time);
     	BOOTLOADER_INFO("* Watchdog enabled and configured to %d seconds\n", (int)config.wd_time);
