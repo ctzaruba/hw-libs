@@ -41,15 +41,13 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_SETTINGS_INFO("settings: alias\n");
 
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-		strcpy(config.alias, json_data_incomming.get("value").get<string>().c_str());
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		strcpy(_config->alias, json_data_incomming.get("value").get<string>().c_str());
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 
-		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", config.alias);
+		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", _config->alias);
 
 		// label "value" is copied to response
-		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
+		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
@@ -85,21 +83,18 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_SETTINGS_INFO("settings: autobackup\n");
 
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-
 		// autobackup on
 		if(json_data_incomming.get("value").get<bool>()){
-			config.autobackup = 1;
+			_config->autobackup = 1;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'true'\n");
-			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 			(*_json_outcomming)["value"] = picojson::value(true);
 
-		// autobackup on
+		// autobackup off
 		} else {
-			config.autobackup = 0;
+			_config->autobackup = 0;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'false'\n");
-			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 			(*_json_outcomming)["value"] = picojson::value(false);
 		}
 
@@ -318,9 +313,6 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 	result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&result);
 	return;
-
-
-
 }
 
 void YODASettings::attach_done(void (*function)(worker_result*)) {

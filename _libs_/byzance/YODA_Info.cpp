@@ -92,10 +92,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting alias\n");
 
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-
-		(*_json_outcomming)["alias"] = picojson::value(config.alias);
+		(*_json_outcomming)["alias"] = picojson::value(_config.alias);
 		TOPIC_INFO_INFO("info: alias = %s\n", config.alias);
 
 		result.rc = ERROR_CODE_OK;
@@ -309,10 +306,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting autobackup\n");
 
-		struct_config_yoda config;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-
-		if(config.autobackup){
+		if(_config.autobackup){
 			(*_json_outcomming)["autobackup"] = picojson::value(true);
 			TOPIC_INFO_INFO("info: autobackup = true\n");
 		} else {
