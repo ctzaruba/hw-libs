@@ -385,27 +385,15 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 		 *****************************************************/
 		if (subtopic1.compare("start") == 0) {
 			Component_t 		component;
-			char* 				updating_full_id;
-			int16_t 			short_id;
-			StateEnum_TypeDef 	state;
-			// todo: refaktorovat na neco popisnejsiho
-			// todo: zavest asi nejaky enum typu desek
-			bool				yoda_update = 1;
 
-			// povinný label "component" a "deviceId"
-			if((!json_data_incomming.contains("component") || (!json_data_incomming.contains("deviceId")))){
+			// povinný label "component"
+			if((!json_data_incomming.contains("component"))){
 
-				TOPIC_COMMANDS_ERROR("commands: missing label 'component' or 'deviceId'\n");
+				TOPIC_COMMANDS_ERROR("commands: missing label 'component'\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
 				_req_done(&result);
 				return;
 			}
-
-			updating_full_id = (char*)json_data_incomming.get("deviceId").get<string>().c_str();
-
-			//TOPIC_COMMANDS_TRACE("component full_id = %s\n", (char*)json_data_incomming.get("component").get<string>().c_str());
-			//TOPIC_COMMANDS_INFO("updating_full_id  = %s\n", updating_full_id);
-			//TOPIC_COMMANDS_INFO("Yoda full_id      = %s\n", ByzanceCore::_fullID);
 
 			if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "firmware") == 0){
 				component = COMPONENT_FIRMWARE;
@@ -424,291 +412,118 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
-			// todo: check size
+			/*
+			 * KONTROLA CRC
+			 *
+			 * Existují 2 způsoby, jak dostat do Yody binárku pro update
+			 *
+			 * - buď v tomto běhu programu byla binárka doručena, tudíž její CRC mám ve statické proměnné
+			 *
+			 * - nebo byla doručena do bufferu třeba před týdnem a mezi tím se Yoda několikrát restartoval
+			 *   tudíž crc v RAM nemám (ukládá se tam při komunikaci s Homerem)
+			 *   V takovém případě přečtu očekávanou hodnotu z flashky a provedu kontrolu celé flashky.
+			 *
+			 */
 
-			// zamknu si devlist, protože v dalším kroku s ním budu pracovat
-			if(DevList::lock() != DEVLIST_OK){
+			// pokud je přijatá hodnota nenulová,
+			// znamená to, že se v tomto běhu programu posílala nějaká binárka
+			// nemusím procházet celou flashku (trvá to), ale jenom porovnám hodnoty od Homera
+			if(_bin_crc_received){
 
-				TOPIC_COMMANDS_ERROR("commands: devlist se nepodarilo zamknout, vracim error\n");
-				result.rc = ERROR_CODE_GENERAL_ERROR;
-				_req_done(&result);
-				return;
-			}
-
-			// Kontrola predpokladu updatovaneho device (if to neni yoda, than kontrola)
-			if(strncmp(updating_full_id, ByzanceCore::_fullID, FULL_ID_LENGTH) != 0){
-				yoda_update = 0;
-
-				// Zjistim si o jake jde zarizeni
-				if(DevList::get_short_id(&short_id, updating_full_id) != DEVLIST_OK){
-
-					DevList::unlock();
-
-					TOPIC_COMMANDS_ERROR("commands: Yoda updatuje device - device not in DevList - %s\n", updating_full_id);
-					result.rc = ERROR_CODE_COMMAND_UNKNOWN_FULLID;
-					_req_done(&result);
-					return;
-				}
-				TOPIC_COMMANDS_INFO("commands: Yoda updatuje device - short id = 0x%04X - %s\n", short_id, updating_full_id);
-
-
-				// Podivat se na status - enumerated?
-				if(DevList::get_state(&state, short_id) != DEVLIST_OK){
-
-					DevList::unlock();
-
-					TOPIC_COMMANDS_INFO("commands: chyba pri zjisteni device state - %d\n", state);
-					result.rc = ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
-					_req_done(&result);
-					return;
-				}
-				if(!((state == DEV_STATE_ENUMERATED) || (state == DEV_STATE_TIMEOUT))){
-
-					DevList::unlock();
-
-					TOPIC_COMMANDS_INFO("commands: neplatny device state - %d\n", state);
-					result.rc = ERROR_CODE_COMMAND_INVALID_DEVICE_STATE;
-					_req_done(&result);
-					return;
-				}
-			}
-
-			DevList::unlock();
-
-			// Prihodim 'update_state' do odpovedi
-			if(yoda_update){
-				(*_json_outcomming)["update_state"] = picojson::value((char*) "immediately");
-
-				/*
-				 * KONTROLA CRC
-				 *
-				 * Existují 2 způsoby, jak dostat do Yody binárku pro update
-				 *
-				 * - buď v tomto běhu programu byla binárka doručena, tudíž její CRC mám ve statické proměnné
-				 *
-				 * - nebo byla doručena do bufferu třeba před týdnem a mezi tím se Yoda několikrát restartoval
-				 *   tudíž crc v RAM nemám (ukládá se tam při komunikaci s Homerem)
-				 *   V takovém případě přečtu očekávanou hodnotu z flashky a provedu kontrolu celé flashky.
-				 *
-				 */
-
-				// pokud je přijatá hodnota nenulová,
-				// znamená to, že se v tomto běhu programu posílala nějaká binárka
-				// nemusím procházet celou flashku (trvá to), ale jenom porovnám hodnoty od Homera
-				if(_bin_crc_received){
-
-					if(_bin_crc_received==_bin_crc_calculated){
-						TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
-					} else {
-
-						TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
-						result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
-						_req_done(&result);
-						return;
-					}
-
+				if(_bin_crc_received==_bin_crc_calculated){
+					TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 				} else {
-					// TODO: dodělat, ale Homer to zatím jinak stejně neumí
-					//struct_binary bin_buffer;
-					//pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
-				}
 
+					TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+					result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
+					_req_done(&result);
+					return;
+				}
 
 			} else {
-				(*_json_outcomming)["update_state"] = picojson::value((char*) "longTerm");
+				// TODO: dodělat, ale Homer to zatím jinak stejně neumí
+				//struct_binary bin_buffer;
+				//pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
 			}
 
 			uint32_t rc = 0;
 
 			switch(component){
 			case COMPONENT_FIRMWARE:
-				if(yoda_update){
 
-					/*
-					 * for YODA firmware update just enable flashflag and bootloader will do the rest
-					 * to start update process Homer must restart this device
-					 */
-					TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
-					// load structure with flashflag
+				/*
+				 * for YODA firmware update just enable flashflag and bootloader will do the rest
+				 * to start update process Homer must restart this device
+				 */
+				TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
 
-					/*
-					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
-					if(rc!=EXTMEM_OK){
+				// enable flashflag
+				_config->flashflag = 1;
+				// save structure with flashflag
+				rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+				if(rc!=EXTMEM_OK){
 
-						TOPIC_COMMANDS_ERROR("commands: update - extmem read error\n");
-						result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
-						_req_done(&result);
-						return;
-					}
-					*/
-
-					// enable flashflag
-					_config->flashflag = 1;
-					// save structure with flashflag
-					rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
-					if(rc!=EXTMEM_OK){
-
-						TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
-						result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
-						_req_done(&result);
-						return;
-					}
-
-					TOPIC_COMMANDS_INFO("commands: update - flashflag enabled\n");
-					result.rc = ERROR_CODE_OK;
-					_req_done(&result);
-					return;
-
-				} else {
-
-					TOPIC_COMMANDS_INFO("commands: update - Device FW\n");
-					// load binary info and pass to sender
-					struct_binary bin_buffer;
-					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
-					if(rc!=EXTMEM_OK){
-
-						TOPIC_COMMANDS_ERROR("commands: update - extmem read error");
-						result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
-						_req_done(&result);
-						return;
-					}
-
-					// todo: show binary structure informations
-
-					// pass binary to sender
-					// todo: pass the whole binary structure instead of size
-					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_FW);
-
-					TOPIC_COMMANDS_INFO("commands: update - binary passed to sender\n");
-					result.rc = ERROR_CODE_OK;
+					TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
+					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
 				}
+
+				TOPIC_COMMANDS_INFO("commands: update - flashflag enabled\n");
+				result.rc = ERROR_CODE_OK;
+				_req_done(&result);
+				return;
 
 				break;
 
 			case COMPONENT_BOOTLOADER:
 
-				// update yoda bootloader
-				if(yoda_update){
+				TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
+				rc = update_yoda_component(COMPONENT_BOOTLOADER, _extmem, _intmem);
+				if(rc){
 
-					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
-					rc = update_yoda_component(COMPONENT_BOOTLOADER, _extmem, _intmem);
-					if(rc){
-
-						TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
-						result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
-						_req_done(&result);
-						return;
-					}
-
-					TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
-					result.rc = ERROR_CODE_OK;
-					_req_done(&result);
-					return;
-
-				// update device bootloader
-				} else {
-
-					TOPIC_COMMANDS_INFO("commands: update: device bootloader - start\n");
-
-					// load buffer info
-					struct_binary bin_buffer;
-					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
-					if(rc != EXTMEM_OK){
-
-						TOPIC_COMMANDS_ERROR("commands: update - extmem read error=%d", rc);
-						result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
-						_req_done(&result);
-						return;
-					}
-
-					/*
-					 * TODO: tady se Viktorovi předá celá struktura, ne jenom size
-					 */
-					ByzanceCore::_sender->send_bin(bin_buffer.size, short_id, BIN_TYPE_BOOT);
-
-					TOPIC_COMMANDS_INFO("commands: update: device bootloader - pased to sender\n");
-					result.rc = ERROR_CODE_OK;
+					TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
+					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
 				}
+
+				TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
+				result.rc = ERROR_CODE_OK;
+				_req_done(&result);
+				return;
+
 				break;
 
 			case COMPONENT_BACKUP:
 
-				// update yoda backup
-				if(yoda_update){
-
-					if(_config->autobackup){
-						// if autobackup is enabled, static backup update is declined
-						TOPIC_COMMANDS_ERROR("commands: update: backup update declined because autobackup feature is enabled\n", rc);
-						result.rc = ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED;
-						_req_done(&result);
-						return;
-					}
-
-					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP update start\n");
-					rc = update_yoda_component(COMPONENT_BACKUP, _extmem, _intmem);
-					if(rc){
-
-						TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");
-						result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
-						_req_done(&result);
-						return;
-					}
-
-					TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP updated succesfully\n");
-					result.rc = ERROR_CODE_OK;
-					_req_done(&result);
-					return;
-
-				// update device backup
-				} else {
-
-					// device nema moznost nahrat zalozni binarku, vratim chybu
-					TOPIC_COMMANDS_ERROR("commands: device backup update not supported\n");
-					result.rc = ERROR_CODE_COMMAND_DEVICE_BACKUP_FAILED;
+				if(_config->autobackup){
+					// if autobackup is enabled, static backup update is declined
+					TOPIC_COMMANDS_ERROR("commands: update: backup update declined because autobackup feature is enabled\n", rc);
+					result.rc = ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED;
 					_req_done(&result);
 					return;
 				}
+
+				TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP update start\n");
+				rc = update_yoda_component(COMPONENT_BACKUP, _extmem, _intmem);
+				if(rc){
+
+					TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");
+					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
+					_req_done(&result);
+					return;
+				}
+
+				TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP updated succesfully\n");
+				result.rc = ERROR_CODE_OK;
+				_req_done(&result);
+				return;
+
 				break;
 
 			}
 
-		/*****************************************************
-		 *     UPDATE -> STATUS
-		 *****************************************************/
-		} else if (subtopic1.compare("status") == 0) {
-			bool failed;
-			int16_t short_id;
-			uint32_t progress;
-
-
-			// Zjisti, jak na tom prenos binarky je.
-			progress = ByzanceCore::_sender->get_update_status(&short_id, &failed);
-			(*_json_outcomming)["progress"] = picojson::value((double) progress);
-
-			if(failed){
-
-				// todo: add some console debug
-				result.rc = ERROR_CODE_TX_BASE_LVL;
-				_req_done(&result);
-				return;
-
-			}else{
-
-				// todo: add some console debug
-				result.rc = ERROR_CODE_OK;
-				_req_done(&result);
-				return;
-			}
-		} else {
-
-			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
-			result.rc = ERROR_CODE_UNKNOWN_TOPIC;
-			_req_done(&result);
-			return;
 		}
 
 
