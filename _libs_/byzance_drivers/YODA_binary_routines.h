@@ -74,6 +74,16 @@ typedef enum{
 	MODE_RESTORE	= 0x01, // flashuju z backupu do MCU
 } FlashMode_t;
 
+typedef enum{
+	UPDATE_ERROR_OK,
+	UPDATE_ERROR_LOAD,
+	UPDATE_ERROR_SIZE,
+	UPDATE_ERROR_INVALID,
+	UPDATE_ERROR_ERASE,
+	UPDATE_ERROR_READ,
+	UPDATE_ERROR_WRITE,
+} UpdateError_t;
+
 uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *intmem);
 uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, DigitalOut &led_grn);
 

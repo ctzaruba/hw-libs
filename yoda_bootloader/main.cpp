@@ -349,6 +349,54 @@ void bootloader_app(){
 	BOOTLOADER_INFO("* Alias is %s\n", config.alias);
 
 	/*
+		 * Measure how long is the user button pressed
+		 */
+		uint32_t presstime = 0;
+		uint32_t start = HAL_GetTick();
+
+		while(usrBtn){
+			presstime = HAL_GetTick()-start;
+
+			// FACTORY RESET MODE
+			if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
+				ledRed = !ledRed;
+				wait_ms(10);
+				if(!mode){
+					mode = BOOTLOADER_MODE_FACTORY;
+				}
+				break;
+
+			// WIFI AP MODE
+			} else if(presstime>BOOTLOADER_MODE_WIFIAP_DELAY_MS){
+				ledRed = 1;
+				wait_ms(10);
+				ledRed = 0;
+				wait_ms(10);
+				if(!mode){
+					mode = BOOTLOADER_MODE_WIFIAP;
+				}
+
+			// COMMANDS MODE
+			} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
+
+				ledRed = BOOTLOADER_LED_OFF;
+
+				#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+					ledBlu = BOOTLOADER_LED_ON;
+				#endif
+
+				if(!mode){
+					mode = BOOTLOADER_MODE_COMMANDS;
+				}
+
+			}
+		}
+
+		#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+			ledRed = BOOTLOADER_LED_ON;
+		#endif
+
+	/*
 	 * AUTO BACKUP
 	 */
 	if(config.autobackup) {
@@ -379,17 +427,13 @@ void bootloader_app(){
 	 */
 	if(config.launched){
 		BOOTLOADER_INFO("* Prev. launch: \tERROR (%d)\n", config.launched);
-		// if autobackup is ON and previous launch failed -> MODE RESTORE
-		if(config.autobackup){
-			if(!mode){
-				mode=BOOTLOADER_MODE_RESTORE;
-			}
-		// if autobackup is OFF and previous launch failed -> MODE COMMANDS
-		} else {
-			if(!mode){
-				mode=BOOTLOADER_MODE_COMMANDS;
-			}
+
+		// if binary launch failed, attemp to to run restore in all cases
+		// in restore process is checked validity of backup file
+		if(!mode){
+			mode=BOOTLOADER_MODE_RESTORE;
 		}
+
 	} else {
 		BOOTLOADER_INFO("* Prev. launch: \tOK\n");
 	}
@@ -449,52 +493,8 @@ void bootloader_app(){
 	}
 
 	/*
-	 * Measure how long is the user button pressed
+	 * MODE RESOLVING
 	 */
-	uint32_t presstime = 0;
-	uint32_t start = HAL_GetTick();
-
-	while(usrBtn){
-		presstime = HAL_GetTick()-start;
-
-		// FACTORY RESET MODE
-		if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
-			ledRed = !ledRed;
-			wait_ms(10);
-			if(!mode){
-				mode = BOOTLOADER_MODE_FACTORY;
-			}
-			break;
-
-		// WIFI AP MODE
-		} else if(presstime>BOOTLOADER_MODE_WIFIAP_DELAY_MS){
-			ledRed = 1;
-			wait_ms(10);
-			ledRed = 0;
-			wait_ms(10);
-			if(!mode){
-				mode = BOOTLOADER_MODE_WIFIAP;
-			}
-
-		// COMMANDS MODE
-		} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
-
-			ledRed = BOOTLOADER_LED_OFF;
-
-			#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-				ledBlu = BOOTLOADER_LED_ON;
-			#endif
-
-			if(!mode){
-				mode = BOOTLOADER_MODE_COMMANDS;
-			}
-
-		}
-	}
-
-	#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-		ledRed = BOOTLOADER_LED_ON;
-	#endif
 
 	switch(mode){
 	case BOOTLOADER_MODE_JUMP:
