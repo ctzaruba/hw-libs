@@ -132,17 +132,11 @@ MqttBuffer_Err_TypeDef MqttBuffer::clear(){
 uint32_t get_json_msg_id(message_struct * msg_in, string * out_string){
 		picojson::value		json_data_temp;
 
-		// Pokud je to JSON, zkontroluju jeho mid (filtruji zpravy s opakujici mse mid).
-		// Spoleham na to, ze JSON zacina '{', ptz jinka to neni validni JSON.
-		if(msg_in->payload.at(0) == '{'){
-
-			// Neni to validni JSON
-			if(ByzanceJson::validate(msg_in, json_data_temp) != ERROR_CODE_OK){
-				return 1;
-			}
-
-			*out_string = json_data_temp.get("mid").get<string>();
-			return 0;
+		// Neni to validni JSON
+		if(ByzanceJson::validate(msg_in, json_data_temp) != ERROR_CODE_OK){
+			return 1;
 		}
-		return 2;
+
+		*out_string = json_data_temp.get("mid").get<string>();
+		return 0;
 }
