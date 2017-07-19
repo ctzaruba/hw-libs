@@ -263,6 +263,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
+			// enable binary validity
+			_working_bin.valid = 1;
+
 			show_binary(&_working_bin);
 
 			rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_working_bin, sizeof(struct_binary));
@@ -417,13 +420,13 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "firmware") == 0){
 				component = COMPONENT_FIRMWARE;
-				TOPIC_COMMANDS_INFO("commands: update of component = firmware, full_id = %s\n", updating_full_id);
+				TOPIC_COMMANDS_INFO("commands: update of component = firmware\n");
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "bootloader") == 0){
 				component = COMPONENT_BOOTLOADER;
-				TOPIC_COMMANDS_INFO("commands: update of component = bootloader, full_id = %s\n",  updating_full_id);
+				TOPIC_COMMANDS_INFO("commands: update of component = bootloader\n");
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "backup") == 0){
 				component = COMPONENT_BACKUP;
-				TOPIC_COMMANDS_INFO("commands: update of component = backup, full_id = %s\n", updating_full_id);
+				TOPIC_COMMANDS_INFO("commands: update of component = backup\n");
 			} else {
 
 				TOPIC_COMMANDS_ERROR("commands: update of UNKNOWN COMPONENT");
@@ -448,6 +451,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			// pokud je přijatá hodnota nenulová,
 			// znamená to, že se v tomto běhu programu posílala nějaká binárka
 			// nemusím procházet celou flashku (trvá to), ale jenom porovnám hodnoty od Homera
+			// todo: CRC klidně může být 0, co s tím?!
 			if(_bin_crc_received){
 
 				if(_bin_crc_received==_bin_crc_calculated){
@@ -461,9 +465,39 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				}
 
 			} else {
-				// TODO: dodělat, ale Homer to zatím jinak stejně neumí
-				//struct_binary bin_buffer;
-				//pom = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_buffer, sizeof(struct_binary));
+
+				TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
+				_req_done(&result);
+				return;
+			}
+
+			// load pending bin info
+			struct_binary tmp_bin;
+			struct_clean(&tmp_bin, sizeof(tmp_bin));
+
+			rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+			if(rc){
+				TOPIC_COMMANDS_ERROR("commands: binary to update read error\n");
+				result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
+				_req_done(&result);
+				return;
+			}
+
+			// binary has zero size -> missing
+			if(!tmp_bin.size){
+				TOPIC_COMMANDS_ERROR("commands: bin missing, update canceled\n");
+				result.rc = ERROR_CODE_COMMAND_BIN_MISSING;
+				_req_done(&result);
+				return;
+			}
+
+			// binary is not valid
+			if(!tmp_bin.valid){
+				TOPIC_COMMANDS_ERROR("commands: bin invalid, update canceled\n");
+				result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
+				_req_done(&result);
+				return;
 			}
 
 			uint32_t rc = 0;

@@ -123,6 +123,14 @@
 #define ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED			(uint32_t) 30011
 #endif
 
+#ifndef ERROR_CODE_COMMAND_BIN_MISSING
+#define ERROR_CODE_COMMAND_BIN_MISSING					(uint32_t) 30012
+#endif
+
+#ifndef ERROR_CODE_COMMAND_BIN_INVALID
+#define ERROR_CODE_COMMAND_BIN_INVALID					(uint32_t) 30013
+#endif
+
 /*********************************************
  *        ERROR CODES TOPIC SETTINGS
  *        (group id 4)
