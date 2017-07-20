@@ -348,13 +348,20 @@ void ByzanceClient::thread_connection() {
     		{
     			SocketAddress address;
     			ip_addr_t homer_ipv4;
-    			ipaddr_aton(_connection.hostname,&homer_ipv4);	//get bytes from string
-    			char ip[16]=NAT_PREFIX;						//fill prefix
-    			memcpy(&ip[12],&homer_ipv4.addr,4);			//append IPv4 to prefix
-    			address.set_ip_bytes(ip, NSAPI_IPv6);	//nastavim bajty a typ adrese
-    			address.set_port(_connection.port);				//cilovy port
-    			ByzanceClient::_mqttsocket->bind(58543);
-    			rc = ByzanceClient::_mqttsocket->connect(address, 5000);
+    			if(ipaddr_aton(_connection.hostname,&homer_ipv4) == 1){		//if string was converted to  IPv4
+    				char ip[16]=NAT_PREFIX;						//fill prefix
+    				memcpy(&ip[12],&homer_ipv4.addr,4);			//append IPv4 to prefix
+    				address.set_ip_bytes(ip, NSAPI_IPv6);		//set bytes and addr type
+    				address.set_port(_connection.port);			//dest port
+    				ByzanceClient::_mqttsocket->bind(58543);
+    				rc = ByzanceClient::_mqttsocket->connect(address, 5000);
+    				printf("using ip address of homer\n");
+
+    			}else{
+    				//ipv4 conversion failed - try to use it as hostname
+    				rc = ByzanceClient::_mqttsocket->connect(_connection.hostname,_connection.port, 5000);
+    			}
+
 				if(rc){
 					CLIENT_WARNING("client: socket connect failed (error=%d)\n", rc);
 					destroy_socket();
