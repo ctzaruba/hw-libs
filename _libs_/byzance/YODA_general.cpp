@@ -304,10 +304,10 @@ Byzance_Err_TypeDef Byzance::init(){
 	 * LowpanBR - only if netsource is not lopwan and lowpanbr flag is set
 	 */
 	if(_config.lowpanbr == 1 && _config.netsource != NETSOURCE_6LOWPAN){
-		LowpanBR::init();
+		LowpanBR::init(&_itf);
 	}
 	if(_config.lowpanbr == 1 && _config.netsource == NETSOURCE_6LOWPAN){
-			BYZANCE_ERROR("byzance: invalid configuration - netsource is lowpan while lowpanbr flag set\n");
+		BYZANCE_ERROR("byzance: invalid configuration - netsource is lowpan while lowpanbr flag set\n");
 	}
 
 	/*
@@ -594,10 +594,16 @@ void Byzance::_thread_byzance_function() {
 				if(!rc){
 					BYZANCE_WARNING("byzance: interface is connected\n");
 					_link_connected = 1;
-
 					BYZANCE_LOG("byzance: interface ip = %s\n", _itf->get_ip_address());
 					BYZANCE_INFO("byzance: interface mac = %s\n", _itf->get_mac_address());
-
+					//setting up dns client for lowpan
+					if(_config.netsource == NETSOURCE_6LOWPAN){
+						//get ipv6 border router address
+						uint8_t dns_ip[16] = {0xfd,0x00,0x0d,0xb8,0x0f,0xf1,0x00,0x00,0x00,0x00,0x00,0xff,0xfe,0x00,0x05,0x08};
+						SocketAddress dns;
+						dns.set_ip_bytes(dns_ip,NSAPI_IPv6);
+						_itf->add_dns_server(dns);
+					}
 					// pointery na ethernet se predaji poddruzenym sluzbam
 					// sluzby se v dalsim kroku nastartuji
 					ByzanceClient::init_itf(Byzance::_itf);
