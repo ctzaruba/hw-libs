@@ -32,10 +32,11 @@
 #include "byzance_debug.h"
 #include "Thread.h"
 #include "nsdynmemLIB.h"
+#include "DNS64.h"
 
 #define SEND_BUF_SIZE (MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_TOPIC_SIZE)
 #define UDP_DATA_PORT 61112
-#define UDP_SERVICE_PORT 61111
+#define UDP_SERVICE_PORT 53
 #define TCP_DATA_PORT 61113
 #define NR_BACKHAUL_INTERFACE_PHY_DRIVER_READY 2
 #define NR_BACKHAUL_INTERFACE_PHY_DOWN  3
@@ -112,7 +113,7 @@ typedef struct nat_nwk_statistic{
 
 class LowpanBR{
 public:
-	static void init();
+	static void init(NetworkInterface **itf);
 	/*
 	static void send_msg(message_struct *msg);
 	static void set_rx_callback(void (*function)(const message_struct * msg));
@@ -156,6 +157,7 @@ protected:
 	static ns_address _rem_addr;
 	static uint16_t _len;
 	static uint8_t _tries;
+	static NetworkInterface **_eth;
 	static void _init(arm_event_s *event);
 	static void _parse_nwk_event(arm_event_s *event);
 	static int8_t _rf_interface_init();

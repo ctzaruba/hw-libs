@@ -3,7 +3,8 @@
 static mem_stat_t heap_info;
 
 #include "ByzanceLogger.h"
-
+#include "eventOS_event_timer.h"
+#include "nat64_dri.h"
 border_router_setup_s br_setup = {
 	    0xaabb,     /**< Link layer PAN-ID, accepts only < 0xfffe.  */
 	    0xface,     /**< Defines 802.15.4 short address. If the value is <0xfffe it indicates that GP16 is activated. */
@@ -68,9 +69,16 @@ bool LowpanBR::_nwk_busy=false;
 uint16_t LowpanBR::_len;
 ns_address LowpanBR::_rem_addr;
 uint8_t LowpanBR::_tries=0;
+NetworkInterface **LowpanBR::_eth;
 nat_nwk_statistic_t LowpanBR::_nwk_stat;
 
-void LowpanBR::init(){
+void LowpanBR::init(NetworkInterface **itf){
+	if(itf==NULL){
+		printf("0eth is null\n");
+	}else{
+		printf("0eth is not null here");
+	}
+	_eth=itf;
 	LOWPAN_TRACE("lowpan: enter LowpanBR::init\n");
 	int8_t ret;
 	if(_thread == NULL){
@@ -154,6 +162,10 @@ void LowpanBR::_init(arm_event_s *event){
 		}
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:		//custom timers
+		nat64_feed(1000);
+		nat64_print_tcp_table();
+		nat64_print_udp_table();
+		eventOS_event_timer_request(9,ARM_LIB_SYSTEM_TIMER_EVENT,_br_tasklet_id,1000);
 		LOWPAN_TRACE("lowpan: event handler timer event\n");
 		//printf("trace: timer event id %d\n",event->event_id);
 		//arm_print_routing_table2((void (*)(const char*, ...))&//printf);
@@ -357,10 +369,23 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){		//in case of network event
 	case ARM_NWK_BOOTSTRAP_READY:
 		ret = arm_nwk_6lowpan_rpl_dodag_start(_lowpanif);
 		if(ret==0){
+			uint8_t ipv6[16];
+			arm_net_address_get(_lowpanif, ADDR_IPV6_GP, ipv6);
+			for(uint8_t i=0; i<16; i++){
+				if(i!=15)
+					printf("0x%02x,",ipv6[i]);
+				else
+					printf("0x%02x\n",ipv6[i]);
+			}
 			LOWPAN_INFO("lowpan: bootstrap ready - both interfaces are up\n");
 			_data_socket = socket_open(SOCKET_TCP,UDP_DATA_PORT,LowpanBR::_data_io_cb_tcp);
 			socket_listen(_data_socket,2);
-			socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
+			//socket_open(SOCKET_UDP,UDP_SERVICE_PORT,LowpanBR::_service_io_cb);
+			eventOS_event_timer_request(9,ARM_LIB_SYSTEM_TIMER_EVENT,_br_tasklet_id,1000);
+			if(_eth == NULL){
+				printf("eth is null\n");
+			}
+			DNS64::init(_eth);
 			_state = BR_READY;
 		}
 		else{
@@ -374,6 +399,7 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){		//in case of network event
 }
 
 
+
 void LowpanBR::_service_io_cb(void *ev){	//callback on service UDP port
 	LOWPAN_TRACE("lowpan: enter LowpanBR::_service_io_cb\n");
 	socket_callback_t *sc = (socket_callback_t*)ev;
@@ -381,10 +407,24 @@ void LowpanBR::_service_io_cb(void *ev){	//callback on service UDP port
 	case SOCKET_TX_DONE:
 		//printf("info: transmit service done\n");
 		break;
-	case SOCKET_DATA:
-		uint8_t buf[100];
+	case SOCKET_DATA:{
+		uint8_t buf[512];
 		ns_address add;
-		socket_read(sc->socket_id,&add,buf,sizeof(buf));
+		uint16_t ret = socket_read(sc->socket_id,&add,buf,sizeof(buf));
+		printf("socket data len %d socket says%d\n",sc->d_len,ret);
+		dns_header_t *p;
+		p=(dns_header_t *)buf;
+		uint16_t l = strlen((char *)buf+sizeof(dns_header_t)+2);
+		printf("asking for %s\n",(char *)buf+sizeof(dns_header_t)+2);
+		printf("trans id is %x flags %x query len %d\n",htons(p->tid),htons(p->flags),l);
+		for(uint16_t i=0; i<ret;i++){
+			printf("%02x",buf[i]);
+			//if((i+1)%8==0)
+				//printf("\n");
+		}
+		printf("\n");
+	}
+
 	/*	if(buf[0]==0x01){	//keep alive - check with DevList
 			char *fullid =(char*)buf+1;
 			if(DevList::lock() != DEVLIST_OK){		//lock DevList
