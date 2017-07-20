@@ -222,6 +222,7 @@ ifeq ($(ADD_LOWPAN), 1)
   # SYS_OBJECTS
   SYS_OBJECTS += ./_libs_/byzance/at24mac.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/LowpanBR.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/DNS64.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/NanostackRfPhyAtmel.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/rf_wrapper.$(BUILD_TARGET).o
 
