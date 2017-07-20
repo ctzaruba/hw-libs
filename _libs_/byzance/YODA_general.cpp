@@ -599,10 +599,12 @@ void Byzance::_thread_byzance_function() {
 					//setting up dns client for lowpan
 					if(_config.netsource == NETSOURCE_6LOWPAN){
 						//get ipv6 border router address
-						uint8_t dns_ip[16] = {0xfd,0x00,0x0d,0xb8,0x0f,0xf1,0x00,0x00,0x00,0x00,0x00,0xff,0xfe,0x00,0x05,0x08};
-						SocketAddress dns;
-						dns.set_ip_bytes(dns_ip,NSAPI_IPv6);
-						_itf->add_dns_server(dns);
+						char d[64];
+						if(mesh.getRouterIpAddress(d,sizeof(d))){
+							SocketAddress dns;
+							dns.set_ip_address(d);
+							_itf->add_dns_server(dns);	//add it as DNS server
+						}
 					}
 					// pointery na ethernet se predaji poddruzenym sluzbam
 					// sluzby se v dalsim kroku nastartuji
