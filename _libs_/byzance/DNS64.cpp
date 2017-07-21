@@ -38,7 +38,7 @@ void DNS64::_socket_cb(void *ev){
 	switch(sc->event_type){
 	case SOCKET_DATA:{
 		printf("DNS64: received data len %d\n",sc->d_len);
-		uint8_t buf[512];
+		uint8_t buf[512];		//RFC says this is maximum size
 		ns_address add;
 		int16_t ret = socket_read(sc->socket_id,&add,buf,sizeof(buf));
 		if(ret < 0){
@@ -49,7 +49,7 @@ void DNS64::_socket_cb(void *ev){
 		dns_header_t *p;
 		p=(dns_header_t *)buf;
 		if(p->flags == htons(0x0100)){
-			printf("NAT64: message is standart query\n");
+			printf("DNS64: message is standart query\n");
 		}else{
 			printf("NAT64: invalid flags\n");
 		}
@@ -61,17 +61,28 @@ void DNS64::_socket_cb(void *ev){
 			printf("DNS64: hostname exceeded maximum len\n");
 			return;
 		}
+		uint16_t len=0;
+		uint8_t iter=0;
 		char name[255];
-		for(uint16_t i=1;i<l;i++){
-			if(buf[i+sizeof(dns_header_t)]>0x00 && buf[i+sizeof(dns_header_t)] < 0x10){		//replace unprintable characters
-				name[i-1]='.';
-			}
-			else{		//or copy original characters
-				name[i-1]=buf[i+sizeof(dns_header_t)];
+		while(buf[sizeof(dns_header_t)+len]){
+			len+=buf[sizeof(dns_header_t)+len]+1;
+			printf("first char %d\n",buf[sizeof(dns_header_t)+len]);
+			iter++;
+			if(iter>16 || len>255){
+				printf("bad msg, too many subdomains or name too long\n");
+				return;
 			}
 		}
-		name[l-1]=0;	//add terminating zero
-		printf("asking for %s\n",(char *)buf+sizeof(dns_header_t));
+		memcpy(name,buf+sizeof(dns_header_t)+1,len);
+		len=0;
+		while(buf[sizeof(dns_header_t)+len]){
+			len+=buf[sizeof(dns_header_t)+len]+1;
+			if(buf[sizeof(dns_header_t)+len] == 0)
+				break;
+			name[len-1]='.';
+		};
+		name[l] = 0;
+		printf("asking for %s\n",name);
 		SocketAddress rem_addr;
 		if(*_eth != NULL){
 			ret = (*_eth)->gethostbyname(name,&rem_addr,NSAPI_IPv4);
@@ -79,18 +90,20 @@ void DNS64::_socket_cb(void *ev){
 				printf("DNS64: solved ip for %s is %s\n",name,rem_addr.get_ip_address());
 			}else{
 				printf("DNS64: get by hostname returned %d\n",ret);
+				return;
 			}
 		}else{
 			printf("NAT64: eth is null!\n");
+			return;
 		}
 		//
 		dns_AAAAresponse_t resp = {
-				htons(0xc00c),	//for first query
+				htons(0xc00c),	//name for first query offset
 				htons(0x001c),	//AAAA record
 				htons(0x0001),	//class
 				htonl(0x15180),	//timeout
-				htons(16),		//no ofIPv6 address bytes
-				NAT_PREFIX
+				htons(16),		//number of IPv6 address bytes
+				NAT_PREFIX		//fill NAT prefix
 		};
 		p->flags=htons(0x8180);		//set flags response, etc.
 		p->ans=htons(1);			//number of answers is one
