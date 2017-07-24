@@ -420,15 +420,22 @@ Byzance_Err_TypeDef Byzance::connect() {
 			return BYZANCE_LINKED_DOWN;
 	}
 
-	// inicilizace clienta
-	ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
-	ByzanceClient::set_netsource((Netsource_t)_config.netsource);
-	// pokud client zahodí nějakou zprávu, vyvolá se tento callback
-	ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
-	// nova zprava v clientovi
-	ByzanceClient::attach_msg_rcvd(&_client_msg_rcvd);
-	// pokud se klient odpoji nebo pripoji, vyvola se tento callback
-	ByzanceClient::attach_connection_change(&_client_connection_change);
+	if(_config.netsource){
+		// inicilizace clienta
+		ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
+		ByzanceClient::set_netsource((Netsource_t)_config.netsource);
+
+		// pokud client zahodí nějakou zprávu, vyvolá se tento callback
+		ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
+		// nova zprava v clientovi
+		ByzanceClient::attach_msg_rcvd(&_client_msg_rcvd);
+		// pokud se klient odpoji nebo pripoji, vyvola se tento callback
+		ByzanceClient::attach_connection_change(&_client_connection_change);
+
+		// zapne pripojovaci flag
+		// samotne pripojeni probehne v Byzance threadu
+		_link_connection_enabled = 1;
+	}
 
 	if(_config.webview){
 		BYZANCE_LOG("byzance: webview enabled, launching now\n");
@@ -438,10 +445,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 	} else {
 		BYZANCE_LOG("byzance: webview disabled\n");
 	}
-
-	// zapne pripojovaci flag
-	// samotne pripojeni probehne v Byzance threadu
-	_link_connection_enabled = 1;
 
     return BYZANCE_OK;
 }
@@ -535,6 +538,8 @@ void Byzance::_thread_byzance_function() {
 
 	state_new previous_state;
 	memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
+
+	BYZANCE_DEBUG("byzance: thread has been launched\n");
 
 	while(true) {
 
@@ -669,18 +674,14 @@ void Byzance::_thread_byzance_function() {
 						_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 						BYZANCE_WARNING("byzance: binary trusted status updated to 'CONNECTED'\n");
 					}
+
+				// link not connected
+				} else {
+
 				}
 			}
 		}
 
-		if(!_link_connected){
-			BYZANCE_TRACE("byzance: link is not connected yet\n");
-			continue;
-		}
-
-		/*
-		 * sem se program dostane pouze pokud je linková vrstva spojená
-		 */
 
 		// make binary verified and begin backup procedure if there is no backup
 		if(_config.trusted!=TRUSTED_VERIFIED){
@@ -746,6 +747,23 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_WARNING("byzance: backup already in progress from init\n");
 				}
 			}
+		}
+
+		Byzance::_wd->service();	// Feed the dog.
+
+		/*******
+		 *
+		 *
+		 *
+		 * sem se program dostane pouze pokud je linková vrstva spojená
+		 *
+		 *
+		 *
+		 */
+		if(!_link_connected){
+			BYZANCE_TRACE("byzance: link is not connected yet\n");
+			Thread::wait(100);
+			continue;
 		}
 
 		/*
@@ -834,8 +852,6 @@ void Byzance::_thread_byzance_function() {
 			cntr++;
 		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
 #endif
-
-		Byzance::_wd->service();	// Feed the dog.
 
 	}
 }
