@@ -84,6 +84,7 @@ public:
 	}
 
 	~MQTTSocket(){
+		mysock->close();
 		delete mysock;
 	}
 
