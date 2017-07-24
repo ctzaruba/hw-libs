@@ -73,11 +73,6 @@ NetworkInterface **LowpanBR::_eth;
 nat_nwk_statistic_t LowpanBR::_nwk_stat;
 
 void LowpanBR::init(NetworkInterface **itf){
-	if(itf==NULL){
-		printf("0eth is null\n");
-	}else{
-		printf("0eth is not null here");
-	}
 	_eth=itf;
 	LOWPAN_TRACE("lowpan: enter LowpanBR::init\n");
 	int8_t ret;
@@ -164,7 +159,7 @@ void LowpanBR::_init(arm_event_s *event){
 	case ARM_LIB_SYSTEM_TIMER_EVENT:		//custom timers
 		nat64_feed(1000);
 		nat64_print_tcp_table();
-		nat64_print_udp_table();
+		//nat64_print_udp_table();
 		eventOS_event_timer_request(9,ARM_LIB_SYSTEM_TIMER_EVENT,_br_tasklet_id,1000);
 		LOWPAN_TRACE("lowpan: event handler timer event\n");
 		//printf("trace: timer event id %d\n",event->event_id);
@@ -371,12 +366,6 @@ void LowpanBR::_parse_nwk_event(arm_event_s *event){		//in case of network event
 		if(ret==0){
 			uint8_t ipv6[16];
 			arm_net_address_get(_lowpanif, ADDR_IPV6_GP, ipv6);
-			for(uint8_t i=0; i<16; i++){
-				if(i!=15)
-					printf("0x%02x,",ipv6[i]);
-				else
-					printf("0x%02x\n",ipv6[i]);
-			}
 			LOWPAN_INFO("lowpan: bootstrap ready - both interfaces are up\n");
 			_data_socket = socket_open(SOCKET_TCP,UDP_DATA_PORT,LowpanBR::_data_io_cb_tcp);
 			socket_listen(_data_socket,2);
