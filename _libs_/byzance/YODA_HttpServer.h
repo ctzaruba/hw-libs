@@ -79,9 +79,9 @@ typedef enum : unsigned char {
 	HTTP_TYPE_APPLICATION_X_WWW_FORM_URLENCODED,
 } HttpType_t;
 
-
 struct struct_http_request {
 	HttpMethod_t	method;
+	char 			url[32];
 	size_t			length;
 	HttpType_t		type;
 };

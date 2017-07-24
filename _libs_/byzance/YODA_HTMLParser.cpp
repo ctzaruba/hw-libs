@@ -42,7 +42,7 @@ void HTMLParser::init_config(struct_config_yoda* config) {
 	_config = config;
 }
 
-HttpError_t HTMLParser::parse(string& request, string& response) {
+HttpError_t HTMLParser::parse(char* request, string& response) {
 
 	uint32_t tmp32;
 
@@ -51,7 +51,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * ROOT
 	 ************************************************/
-	if (request.compare(0, strlen(HTML_PAGE_HOME), HTML_PAGE_HOME) == 0) {
+	if (strcmp(request, HTML_PAGE_HOME) == 0) {
 
 		PARSER_INFO("http: requesting general\n");
 
@@ -175,7 +175,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * VERSION
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_PAGE_VERSION), HTML_PAGE_VERSION) == 0) {
+	} else if (strcmp(request, HTML_PAGE_VERSION) == 0) {
 
 		PARSER_INFO("http: requesting version\n");
 
@@ -322,7 +322,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 		/************************************************
 		 * THREADS
 		 ************************************************/
-	} else if (request.compare(0, strlen(HTML_PAGE_THREADS), HTML_PAGE_THREADS) == 0) {
+	} else if (strcmp(request, HTML_PAGE_THREADS) == 0) {
 
 		PARSER_INFO("http: requesting threads\n");
 
@@ -992,7 +992,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * FAVICON
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_PAGE_FAVICON), HTML_PAGE_FAVICON) == 0) {
+	} else if (strcmp(request, HTML_PAGE_FAVICON) == 0) {
 
 		PARSER_INFO("http: requesting favicon\n");
 
@@ -1001,7 +1001,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * INFO
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_PAGE_INFO), HTML_PAGE_INFO) == 0) {
+	} else if (strcmp(request, HTML_PAGE_INFO) == 0) {
 
 		PARSER_INFO("http: requesting info\n");
 
@@ -1148,7 +1148,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * DEVICES
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_PAGE_DEVICES), HTML_PAGE_DEVICES) == 0) {
+	} else if (strcmp(request, HTML_PAGE_DEVICES) == 0) {
 
 		PARSER_INFO("http: requesting devices\n");
 
@@ -1402,7 +1402,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * INPUTS
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_PAGE_INPUTS), HTML_PAGE_INPUTS) == 0) {
+	} else if (strcmp(request, HTML_PAGE_INPUTS) == 0) {
 
 		PARSER_INFO("http: requesting inputs\n");
 
@@ -1462,7 +1462,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * SETTINGS
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_PAGE_SETTINGS), HTML_PAGE_SETTINGS) == 0) {
+	} else if (strcmp(request, HTML_PAGE_SETTINGS) == 0) {
 
 		PARSER_INFO("http: requesting settings\n");
 
@@ -1696,7 +1696,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * SETTINGS - normal broker
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_FORM_NORMAL_BROKER), HTML_FORM_NORMAL_BROKER) == 0) {
+	} else if (strcmp(request, HTML_FORM_NORMAL_BROKER) == 0) {
 
 		PARSER_INFO("http: handling settings-normal-broker form\n");
 
@@ -1713,7 +1713,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * SETTINGS - backup broker
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_FORM_BACKUP_BROKER), HTML_FORM_BACKUP_BROKER) == 0) {
+	} else if (strcmp(request, HTML_FORM_BACKUP_BROKER) == 0) {
 
 		PARSER_INFO("http: handling settings-backup-broker form\n");
 
@@ -1730,7 +1730,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * SETTINGS - wifi form handling
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_FORM_WIFI), HTML_FORM_WIFI) == 0) {
+	} else if (strcmp(request, HTML_FORM_WIFI) == 0) {
 
 		PARSER_INFO("http: handling settings-wifi form\n");
 
@@ -1747,7 +1747,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * SETTINGS - other handling
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_FORM_OTHER), HTML_FORM_OTHER) == 0) {
+	} else if (strcmp(request, HTML_FORM_OTHER) == 0) {
 
 		PARSER_INFO("http: handling settings-other form\n");
 
@@ -1764,7 +1764,7 @@ HttpError_t HTMLParser::parse(string& request, string& response) {
 	/************************************************
 	 * SETTINGS - restart
 	 ************************************************/
-	} else if (request.compare(0, strlen(HTML_FORM_RESTART), HTML_FORM_RESTART) == 0) {
+	} else if (strcmp(request, HTML_FORM_RESTART) == 0) {
 
 		PARSER_INFO("http: handling settings-restart form\n");
 

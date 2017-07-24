@@ -81,23 +81,23 @@
 /*
  * HANDLED HTML PAGES
  */
-#define HTML_PAGE_HOME				(const char*)"GET / HTTP/"
-#define HTML_PAGE_VERSION			(const char*)"GET /version HTTP/"
-#define HTML_PAGE_THREADS			(const char*)"GET /threads HTTP/"
-#define HTML_PAGE_FAVICON			(const char*)"GET /favicon HTTP/"
-#define HTML_PAGE_INFO				(const char*)"GET /info HTTP/"
-#define HTML_PAGE_DEVICES			(const char*)"GET /devices HTTP/"
-#define HTML_PAGE_INPUTS			(const char*)"GET /inputs HTTP/"
-#define HTML_PAGE_SETTINGS			(const char*)"GET /settings HTTP/"
+#define HTML_PAGE_HOME				(const char*)"/"
+#define HTML_PAGE_VERSION			(const char*)"/version"
+#define HTML_PAGE_THREADS			(const char*)"/threads"
+#define HTML_PAGE_FAVICON			(const char*)"/favicon"
+#define HTML_PAGE_INFO				(const char*)"/info"
+#define HTML_PAGE_DEVICES			(const char*)"/devices"
+#define HTML_PAGE_INPUTS			(const char*)"/inputs"
+#define HTML_PAGE_SETTINGS			(const char*)"/settings"
 
 /*
  * FORM handling
  */
-#define HTML_FORM_NORMAL_BROKER		(const char*)"POST /settings-normal-broker HTTP/"
-#define HTML_FORM_BACKUP_BROKER		(const char*)"POST /settings-backup-broker HTTP/"
-#define HTML_FORM_WIFI				(const char*)"POST /settings-wifi HTTP/"
-#define HTML_FORM_OTHER				(const char*)"POST /settings-other HTTP/"
-#define HTML_FORM_RESTART			(const char*)"POST /settings-restart HTTP/"
+#define HTML_FORM_NORMAL_BROKER		(const char*)"/settings-normal-broker"
+#define HTML_FORM_BACKUP_BROKER		(const char*)"/settings-backup-broker"
+#define HTML_FORM_WIFI				(const char*)"/settings-wifi"
+#define HTML_FORM_OTHER				(const char*)"/settings-other"
+#define HTML_FORM_RESTART			(const char*)"/settings-restart"
 
 class HTMLParser {
 
@@ -125,7 +125,7 @@ public:
      *
      * @return TODO doplnit
      */
-	static HttpError_t parse(string& request, string& response);
+	static HttpError_t parse(char* request, string& response);
    
 protected:
 

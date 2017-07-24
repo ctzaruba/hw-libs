@@ -164,11 +164,13 @@ void YODAHttpServer::_thread_http_function() {
 					rc = _find_label(request, "GET ", arg);
 					if(rc){
 						request_str.method = HTTP_METHOD_GET;
+						strcpy(request_str.url, arg.c_str());
 					}
 
 					rc = _find_label(request, "POST ", arg);
 					if(rc){
 						request_str.method = HTTP_METHOD_POST;
+						strcpy(request_str.url, arg.c_str());
 					}
 
 					// assign unknown when not set
@@ -204,7 +206,7 @@ void YODAHttpServer::_thread_http_function() {
 					_print_request(&request_str);
 
 					HttpError_t code;
-					code = HTMLParser::parse(request, response_data);
+					code = HTMLParser::parse(request_str.url, response_data);
 					_create_header(code, response_header, response_data.size());
 
 					SERVER_LOG("http: responding code=%d, HEADER=%d bytes, DATA=%d bytes\n", code, response_header.size(), response_data.size());
@@ -354,6 +356,8 @@ void YODAHttpServer::_print_request(struct_http_request* r){
 	default:
 		SERVER_TRACE("request: metod UNKNOWN\n");
 	}
+
+	SERVER_TRACE("request: URL = %s\n", r->url);
 
 	SERVER_TRACE("request: length = %u\n", r->length);
 
