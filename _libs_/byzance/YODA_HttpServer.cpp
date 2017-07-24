@@ -156,36 +156,52 @@ void YODAHttpServer::_thread_http_function() {
 					//request.assign(_buffer, rc);
 					SERVER_DEBUG("http: request accepted, size = %d\n", request.size());
 
+					struct_http_request request_str;
+
 					string arg;
 					bool rc;
 
 					rc = _find_label(request, "GET ", arg);
 					if(rc){
-						SERVER_TRACE("http: request is GET type, arg=%s\n", arg.c_str());
-					} else {
-						SERVER_TRACE("http: request is not GET\n");
+						request_str.method = HTTP_METHOD_GET;
 					}
 
 					rc = _find_label(request, "POST ", arg);
 					if(rc){
-						SERVER_TRACE("http: request is POST type, arg=%s\n", arg.c_str());
-					} else {
-						SERVER_TRACE("http: request is not POST\n");
+						request_str.method = HTTP_METHOD_POST;
+					}
+
+					// assign unknown when not set
+					if(!request_str.method){
+						request_str.method = HTTP_METHOD_UNKNOWN;
 					}
 
 					rc = _find_label(request, "Content-Length: ", arg);
 					if(rc){
 						SERVER_TRACE("http: label content lenght found, arg=%s\n", arg.c_str());
+						request_str.length = atoi(arg.c_str());
 					} else {
 						SERVER_TRACE("http: label content lenght missing\n");
+						request_str.length = 0;
 					}
 
 					rc = _find_label(request, "Content-Type: ", arg);
 					if(rc){
+
 						SERVER_TRACE("http: label content type found, arg=%s\n", arg.c_str());
+
+						if(arg.compare("application/x-www-form-urlencoded")){
+							request_str.type = HTTP_TYPE_APPLICATION_X_WWW_FORM_URLENCODED;
+						} else {
+							request_str.type = HTTP_TYPE_UNKNOWN;
+						}
+
 					} else {
 						SERVER_TRACE("http: label content type missing\n");
+						request_str.type = HTTP_TYPE_UNKNOWN;
 					}
+
+					_print_request(&request_str);
 
 					HttpError_t code;
 					code = HTMLParser::parse(request, response_data);
@@ -322,6 +338,35 @@ Thread::State YODAHttpServer::get_state(void){
 
 osPriority YODAHttpServer::get_priority(void){
 	return _thread_http->get_priority();
+}
+
+void YODAHttpServer::_print_request(struct_http_request* r){
+
+	SERVER_TRACE("request: ************** start\n");
+
+	switch(r->method){
+	case  HTTP_METHOD_GET:
+		SERVER_TRACE("request: metod GET\n");
+		break;
+	case HTTP_METHOD_POST:
+		SERVER_TRACE("request: metod POST\n");
+		break;
+	default:
+		SERVER_TRACE("request: metod UNKNOWN\n");
+	}
+
+	SERVER_TRACE("request: length = %u\n", r->length);
+
+	switch(r->type){
+	case HTTP_TYPE_APPLICATION_X_WWW_FORM_URLENCODED:
+		SERVER_TRACE("request: type APPLICATION_X_WWW_FORM_URLENCODED\n");
+		break;
+	default:
+		SERVER_TRACE("request: type unknown\n");
+	}
+
+	SERVER_TRACE("request: ************** end\n");
+
 }
 
 void YODAHttpServer::_state_changed(void){

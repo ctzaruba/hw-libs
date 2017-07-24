@@ -68,6 +68,24 @@
 	#define SERVER_TRACE(...);		{}
 #endif
 
+typedef enum : unsigned char {
+	HTTP_METHOD_UNKNOWN,
+	HTTP_METHOD_GET,
+	HTTP_METHOD_POST
+} HttpMethod_t;
+
+typedef enum : unsigned char {
+	HTTP_TYPE_UNKNOWN,
+	HTTP_TYPE_APPLICATION_X_WWW_FORM_URLENCODED,
+} HttpType_t;
+
+
+struct struct_http_request {
+	HttpMethod_t	method;
+	size_t			length;
+	HttpType_t		type;
+};
+
 class YODAHttpServer {
 
 public:
@@ -206,6 +224,8 @@ protected:
 	static void _create_header(HttpError_t code, string& header, size_t len);
 
 	static void _send_response(string& data);
+
+	static void _print_request(struct_http_request* r);
 
 	static void _state_changed(void);
 
