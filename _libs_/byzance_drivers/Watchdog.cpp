@@ -45,6 +45,11 @@ void Watchdog::configure(float timeout) {
 
 	WATCHDOG_TRACE("watchdog: configure\n");
 
+	if(timeout==0){
+		WATCHDOG_WARNING("watchdog: disabled\n");
+		return;
+	}
+
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
     #define LSI_FREQ 		((uint32_t)32000)		// Zdrojova frekvence WD periferie.
