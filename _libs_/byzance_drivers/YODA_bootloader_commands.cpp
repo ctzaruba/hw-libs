@@ -215,7 +215,7 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_RESTARTBL, (unsigned int)config->restartbl);
 
 		// revision
-		BOOTLOADER_COMMANDS_INFO("%s=%d\n", BOOTLOADER_COMMAND_REVISION, (unsigned int)0);
+		BOOTLOADER_COMMANDS_INFO("%s=%08X\n", BOOTLOADER_COMMAND_REVISION, (unsigned int)get_revision());
 
 	/*
 	 * RESTART
