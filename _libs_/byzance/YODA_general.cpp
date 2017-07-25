@@ -384,9 +384,18 @@ Byzance_Err_TypeDef Byzance::connect() {
 #endif
 
 #if BYZANCE_SUPPORTS_6LOWPAN
-		case NETSOURCE_6LOWPAN:
+		case NETSOURCE_6LOWPAN:{
 			ns_hal_init(NULL, 15920,  NULL,&heap_info);	//inicializace RAM
-			mesh.initialize(&rf_phy);			//inicializace mesh api
+			int16_t rc = mesh.initialize(&rf_phy);			//inicializace mesh api
+			if(rc < 0){
+				switch(rc){
+				case NSAPI_ERROR_DEVICE_ERROR:
+					BYZANCE_ERROR("byzance: lowpan mesh api error - probably hardware problem (WEXP not connected)\n");
+					break;
+				default:
+					BYZANCE_ERROR("byzance: lowpan mesh api error - other error %d\n",rc);
+				}
+			}
 			/*
 			 * 6LOWPAN - CREATE MESH INSTANCE
 			 */
@@ -396,7 +405,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 			} else {
 				BYZANCE_DEBUG("byzance: mesh interface already exists\n");
 			}
-
+		}
 			break;
 #endif
 
