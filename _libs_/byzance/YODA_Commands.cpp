@@ -907,45 +907,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_INFO("commands: system/restart\n");
 
-#ifdef RESET
-			/*****************************************************
-			 *     ODESLÁNÍ ODPOVĚDI
-			 *     jediná výjimka, kde se odpověď pošle
-			 *     už při commandech
-			 *****************************************************/
-			message_struct msg_out;
-
-			/*
-			 * možná předělat serializaci
-			 */
-
-			// serializace odpovědi
-			//(*_json_outcomming)["status"] = picojson::value("ok");
-			string str = picojson::value(*_json_outcomming).serialize();
-			TOPIC_COMMANDS_TRACE("commands: restart response len = %d\n", str.length());
-
-			if(!str.empty()){
-				message_struct msg_out;
-				msg_out.payload = str.c_str();
-				msg_out.topic+="command_out/";
-				msg_out.topic+=subtopic1;
-				TOPIC_COMMANDS_TRACE("commands: topic = %s, payload = %s\n", msg_out.topic.c_str(), msg_out.payload.c_str());
-
-				ByzanceClient::send_message(DEVTYPE_YODA, &msg_out);
-			}
-#endif
-
 			TOPIC_COMMANDS_ERROR("commands: restarting\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			// NO RETURN
-
-			/*
-			// wait to send response to homer
-			Thread::wait(1000);
-
-			HAL_NVIC_SystemReset();
-			*/
 
 			// restart in 1 second
 			ByzanceCore::restart(1);
