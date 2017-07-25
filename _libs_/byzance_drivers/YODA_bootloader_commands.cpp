@@ -1411,9 +1411,33 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 			// obsahuje rovnitko
 			if(cmd.at(strlen(BOOTLOADER_COMMAND_REVISION)) == '='){
 
-				tmp32 = strtol(cmd.substr(strlen(BOOTLOADER_COMMAND_REVISION)+1).c_str(), NULL, 16);
+				tmp32 = get_revision();
 
-				BOOTLOADER_COMMANDS_INFO("%d\n", tmp32);
+				// not set yet
+				if(tmp32!=0xFFFFFFFF){
+
+					BOOTLOADER_COMMANDS_INFO("revision already set: %08X\n", get_revision());
+
+				} else {
+
+					tmp32 = strtoul(cmd.substr(strlen(BOOTLOADER_COMMAND_REVISION)+1).c_str(), NULL, 16);
+
+					// save it litte endian
+					uint8_t tmp8 = 0;
+					tmp8 = (tmp32>> 0)&0xFF;
+					OTP::write(1, 0, tmp8);
+					tmp8 = (tmp32>> 8)&0xFF;
+					OTP::write(1, 1, tmp8);
+					tmp8 = (tmp32>>16)&0xFF;
+					OTP::write(1, 2, tmp8);
+					tmp8 = (tmp32>>24)&0xFF;
+					OTP::write(1, 3, tmp8);
+
+					// read back from OTP
+					tmp32 = get_revision();
+					BOOTLOADER_COMMANDS_INFO("%08X\n", (unsigned int)tmp32);
+
+				}
 
 			} else {
 				BOOTLOADER_COMMANDS_INFO("error\n");
@@ -1422,11 +1446,9 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 		// presna delka pro get
 		} else if(cmd.size()==strlen(BOOTLOADER_COMMAND_REVISION)){
 
-			tmp32 |= OTP::read(1, 0)<<24;
-			tmp32 |= OTP::read(1, 1)<<16;
-			tmp32 |= OTP::read(1, 2)<<8;
-			tmp32 |= OTP::read(1, 3)<<0;
-			BOOTLOADER_COMMANDS_INFO("%u\n", (unsigned int)tmp32);
+			tmp32 = get_revision();
+
+			BOOTLOADER_COMMANDS_INFO("%08X\n", (unsigned int)tmp32);
 
 		// pravdepodobne zapomenuty argument za rovnitkem
 		} else {

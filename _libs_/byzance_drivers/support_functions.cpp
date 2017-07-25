@@ -166,11 +166,13 @@ void get_fullid(char * pcID){
 }
 
 uint32_t get_revision(void){
-	uint32_t tmp32;
-	tmp32 |= OTP::read(1, 0)<<24;
-	tmp32 |= OTP::read(1, 1)<<16;
-	tmp32 |= OTP::read(1, 2)<<8;
-	tmp32 |= OTP::read(1, 3)<<0;
+
+	// read it little endian
+	uint32_t tmp32 = 0;
+	tmp32 |= OTP::read(1, 3)<<24;
+	tmp32 |= OTP::read(1, 2)<<16;
+	tmp32 |= OTP::read(1, 1)<<8;
+	tmp32 |= OTP::read(1, 0)<<0;
 	return tmp32;
 }
 

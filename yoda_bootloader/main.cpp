@@ -685,10 +685,10 @@ void command_mode(){
 	BOOTLOADER_INFO("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
 
 	// serial received char interrupt attach
-#if !BOOTLOADER_VIA_USB
-    pc->attach(&received_char, Serial::RxIrq);
-#else BOOTLOADER_VIA_USB
-    usb.attach(&received_msg);
+#if BOOTLOADER_VIA_USB
+	usb.attach(&received_msg);
+#else
+	pc->attach(&received_char, Serial::RxIrq);
 #endif
 
 	while(1){
