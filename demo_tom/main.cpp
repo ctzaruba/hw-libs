@@ -164,25 +164,12 @@ void button_down_rise_callback(){
 	button_down_state = 0;
 }
 
-int main(int argc, char* argv[]){
+void init(){
 
 	/*
 	 * nastavím si baud rychlost sériové linky
 	 */
     pc.baud(115200);
-
-    /*
-     * Inicializace Byzance knihovny
-     */
-    Byzance::init();
-    pc.printf("Byzance initialized\n");
-
-    /*
-     * Připojení na Byzance servery.
-     */
-
-    Byzance::connect();
-	pc.printf("Succesfully connected to MQTT broker\n");
 
 	/*
 	 * připojí callback, do kterého program skočí po stisku tlačítka USR
@@ -203,60 +190,65 @@ int main(int argc, char* argv[]){
     btnDown.rise(&button_down_rise_callback);
     btnDown.mode(PullUp); // toto musi byt za attachnuti callbacku
 
-    /*
-     * běh programu
-     */
-    while(true) {
+}
 
-    	/*
-    	 * proměnnou, co jsem naplnil v callbacku USR tlačítka si přečtu
-    	 * a pokud nabývá nenulové hodnoty, provedu funkce,
-    	 * co mají nastat po zmáčknutí tlačítka
-    	 */
-    	if(button_usr_clicked)
-    	{
-    		button_usr_clicked=0;
-    		button_usr_counter++;
 
-    		char buffer[100];
-    		sprintf(buffer, "Pocet stisknuti = %d\n", button_usr_counter);
-    		pc.printf(buffer);
+void loop() {
 
-    		/*
-    		 * Toto je funkce, kterou jsem si před startem programu zaregistroval
-    		 * takže bude vidět v Blocku.
-    		 */
-    		message_out_counter(buffer);
-    	}
+	/*
+	 * proměnnou, co jsem naplnil v callbacku USR tlačítka si přečtu
+	 * a pokud nabývá nenulové hodnoty, provedu funkce,
+	 * co mají nastat po zmáčknutí tlačítka
+	 */
 
-    	/*
-    	 * proměnnou, co jsem naplnil v callbacku USR tlačítka si přečtu
-    	 * pokud se změnila oproti předchozí kontrole, stisknul/pustil jsem tlačítko
-    	 */
-    	if(button_up_state!=button_up_last_state)
-    	{
-    		button_up_last_state = button_up_state;
-    		ledGrn = 1;
-    		wait_ms(20);
-    		ledGrn = 0;
+	if(button_usr_clicked)
+	{
+		button_usr_clicked=0;
+		button_usr_counter++;
 
-   			dig_out_btn_up(button_up_state);
+		char buffer[100];
+		sprintf(buffer, "Pocet stisknuti = %d\n", button_usr_counter);
+		pc.printf(buffer);
 
-   			pc.printf("button_up_clicked = %d\n", button_up_state);
-    	}
+		/*
+		 * Toto je funkce, kterou jsem si před startem programu zaregistroval
+		 * takže bude vidět v Blocku.
+		 */
+		message_out_counter(buffer);
+	}
 
-    	if(button_down_state!=button_down_last_state)
-    	{
-    		button_down_last_state = button_down_state;
-    		ledRed = 1;
-    		wait_ms(20);
-    		ledRed = 0;
+	/*
+	 * proměnnou, co jsem naplnil v callbacku USR tlačítka si přečtu
+	 * pokud se změnila oproti předchozí kontrole, stisknul/pustil jsem tlačítko
+	 */
+	if(button_up_state!=button_up_last_state)
+	{
+		button_up_last_state = button_up_state;
+		ledGrn = 1;
+		wait_ms(20);
+		ledGrn = 0;
 
-   			dig_out_btn_down(button_down_state);
+		dig_out_btn_up(button_up_state);
 
-   			pc.printf("button_down_clicked = %d\n", button_down_state);
-    	}
+		pc.printf("button_up_clicked = %d\n", button_up_state);
+	}
 
-        Thread::wait(100);
-    }
+	if(button_down_state!=button_down_last_state)
+	{
+		button_down_last_state = button_down_state;
+		ledRed = 1;
+		wait_ms(20);
+		ledRed = 0;
+
+		dig_out_btn_down(button_down_state);
+
+		pc.printf("button_down_clicked = %d\n", button_down_state);
+	}
+
+    pc.printf("ip=%s\n", Byzance::get_ip_address());
+
+    Console::log("Test console\n");
+
+	Thread::wait(1000);
+
 }
