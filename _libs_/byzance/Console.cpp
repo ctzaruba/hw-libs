@@ -1,6 +1,6 @@
 #include "Console.h"
 
-bool Console::_enabled = 0;
+bool Console::_enabled = 1;
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
@@ -107,12 +107,9 @@ bool Console::send(Logtype_t type, char* data){
 	msg.topic+="console_out";
 	msg.payload = str;
 
-// TODO: DODAT PODPORU SENDERU
-#if defined(TARGET_BYZANCE_YODAG2)
 	ByzanceClient::send_message(&msg);
-#endif
 
 	return 0;
 }
 
-#endif /* TARGET_BYZANCE_YODAG2 */
+#endif /* TARGETS_DEFINED */
