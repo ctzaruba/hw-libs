@@ -296,24 +296,6 @@ typedef enum
  **********************************************/
 
 /*
- * WIFIBRIDGE
- * enable ESP8266 bridge mode
- */
-#define BOOTLOADER_COMMAND_WIFIBRIDGE					(const char*)"wifibridge"
-
-/*
- * WIFIPROGRAM
- * enable ESP8266 programming mode
- */
-#define BOOTLOADER_COMMAND_WIFIPROGRAM					(const char*)"wifiprogram"
-
-/*
- * WIFI ACCESS POINT
- * switch ESP8266 to access point mode
- */
-#define BOOTLOADER_COMMAND_WIFIAP						(const char*)"wifiap"
-
-/*
  * UPLOAD START
  * start firmware upload
  */
