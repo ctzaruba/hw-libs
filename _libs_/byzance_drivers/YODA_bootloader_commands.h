@@ -313,6 +313,30 @@ typedef enum
  */
 #define BOOTLOADER_COMMAND_WIFIAP						(const char*)"wifiap"
 
+/*
+ * UPLOAD START
+ * start firmware upload
+ */
+#define BOOTLOADER_COMMAND_UPLOAD_START					(const char*)"upload_start"
+
+/*
+ * UPLOAD DATA
+ * part of firmware
+ */
+#define BOOTLOADER_COMMAND_UPLOAD_DATA					(const char*)"upload_data"
+
+/*
+ * UPLOAD END
+ * end firmware upload
+ */
+#define BOOTLOADER_COMMAND_UPLOAD_END					(const char*)"upload_end"
+
+/*
+ * UPDATE
+ * update given component with uploaded data
+ */
+#define BOOTLOADER_COMMAND_UPDATE						(const char*)"update"
+
 /****************************************************************
  *
  * END OF COMMANDS
