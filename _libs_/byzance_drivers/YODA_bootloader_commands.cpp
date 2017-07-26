@@ -1604,7 +1604,7 @@ boot_cmd_t	process_command(ExtMem *extmem, IntMem *intmem, struct_config_yoda *c
 
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_UPLOAD_START), BOOTLOADER_COMMAND_UPLOAD_START) == 0){
 
-		BOOTLOADER_COMMANDS_INFO("%s", BOOTLOADER_COMMAND_WIFIAP);
+		BOOTLOADER_COMMANDS_INFO("%s", BOOTLOADER_COMMAND_UPLOAD_START);
 
 	} else if(cmd.compare(0, strlen(BOOTLOADER_COMMAND_UPLOAD_DATA), BOOTLOADER_COMMAND_UPLOAD_DATA) == 0){
 
