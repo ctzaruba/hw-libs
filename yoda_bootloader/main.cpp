@@ -16,8 +16,6 @@
 #include "YODA_binary_routines.h"
 #include "ByzanceLogger.h"
 
-#define BOOTLOADER_VIA_USB 0
-
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	#define BOOTLOADER_LED_ON 	1
 	#define BOOTLOADER_LED_OFF 	0
@@ -27,14 +25,17 @@
 	#define BOOTLOADER_LED_OFF 	1
 #endif
 
-#if BOOTLOADER_VIA_USB
 #include "USBSerial.h"
 USBSerial usb(0x1f01, 0x2013, 0x0002, false);
-//USBSerial usb;
-#endif
 
-#define BOOTLOADER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-#define BOOTLOADER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+Serial *pc;
+
+typedef enum : unsigned char {
+	BOOTLOADER_SOURCE_SERIAL,
+	BOOTLOADER_SOURCE_USB
+} BootloaderSource_t;
+
+#define BOOTLOADER_INFO(...);		bootloader_print(__VA_ARGS__);
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	2000
 #define BOOTLOADER_MODE_WIFIAP_DELAY_MS		5000
@@ -63,13 +64,8 @@ void jump(void);
 void bootloader_app();
 void bootloader_end();
 void command_mode();
+void bootloader_print(const char* format, ...);
 
-/*
- * CONSTRUCTORS
- */
-#if !BOOTLOADER_VIA_USB
-Serial *pc;
-#endif
 
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	// NO RGB module
@@ -93,43 +89,43 @@ IntMem *intmem;
 BootloaderMode_TypeDef mode;
 
 string serialCmd;
-volatile char incommingData = 0;
+
+volatile char				data_flag = 0;
+//volatile BootloaderSource_t	data_source;
 
 struct_config_yoda config;
 
 /*
  * serial RX interrupt callback
  */
-#if !BOOTLOADER_VIA_USB
 void received_char() {
 	static char c = 0;
 	c = pc->getc();
 	if(c=='\n'){
-		incommingData = 1;
+		//data_source = BOOTLOADER_SOURCE_SERIAL;
+		ByzanceLogger::init(pc);
+		data_flag = 1;
 	} else if(c=='\r') {
 		// ignoruje \r
 	} else {
 		serialCmd += c;
 	}
 }
-#endif
 
-#if BOOTLOADER_VIA_USB
 void received_msg(){
-
 	static char c = 0;
-
 	while(usb.available()){
 		c = usb.getc();
 		if(c=='\n'){
-			incommingData = 1;
+			//data_source = BOOTLOADER_SOURCE_USB;
+			ByzanceLogger::init(&usb);
+			data_flag = 1;
 		} else if(c=='\r') {
 			// ignoruje \r
 		} else {
 			serialCmd += c;
 		}
 	}
-
 }
 
 bool welcome = false;
@@ -142,13 +138,17 @@ void settings(int baud, int bits, int parity, int stop){
 
 	while(!usb.configured()){
 		wait_ms(100);
-		if(t.read_ms()>USB_CONFIGURE_TIMEOUT) break;
+		if(t.read_ms()>USB_CONFIGURE_TIMEOUT){
+			//data_source = BOOTLOADER_SOURCE_SERIAL;
+			break;
+		}
 	}
+
+	//data_source = BOOTLOADER_SOURCE_USB;
 
 	welcome = true;
 
 }
-#endif
 
 int main() {
 
@@ -163,7 +163,6 @@ int main() {
 	ledBlu	= BOOTLOADER_LED_OFF;
 #endif
 
-#if BOOTLOADER_VIA_USB
 
 	Timer t;
 	t.start();
@@ -177,17 +176,9 @@ int main() {
 	usb.attach(&settings);
 
 
-#endif
-
-#if !BOOTLOADER_VIA_USB
 	pc = new Serial(SERIAL_TX, SERIAL_RX);
 	pc->baud(115200);
-	ByzanceLogger::init(pc);
-	//wait_ms(100);
-#else
 	ByzanceLogger::init(&usb);
-#endif
-
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
@@ -641,8 +632,6 @@ void bootloader_end(){
 	// wait until printf is printed
 	wait_ms(1);
 
-#if BOOTLOADER_VIA_USB
-
 	usb.unconfigureDevice();
 
 	usb.disconnect();
@@ -668,8 +657,6 @@ void bootloader_end(){
 
 	wait_ms(100);
 
-#endif
-
 	jump();
 }
 
@@ -684,24 +671,19 @@ void command_mode(){
 	BOOTLOADER_INFO("Now you can type serial commands.\n");
 	BOOTLOADER_INFO("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
 
-	// serial received char interrupt attach
-#if BOOTLOADER_VIA_USB
 	usb.attach(&received_msg);
-#else
+
 	pc->attach(&received_char, Serial::RxIrq);
-#endif
 
 	while(1){
 
-		#if BOOTLOADER_VIA_USB
 		// when virtual serial port settings is changed, run bootloader again
 		if(welcome){
 			welcome = 0;
 			bootloader_app();
 		}
-		#endif
 
-		if(incommingData){
+		if(data_flag){
 
 			#if defined(TARGET_BYZANCE_YODAG2)
 				process_command(extmem, intmem, &config, ledSys, serialCmd);
@@ -709,7 +691,7 @@ void command_mode(){
 				process_command(extmem, intmem, &config, ledRed, serialCmd);
 			#endif
 
-			incommingData = 0;
+			data_flag = 0;
 			serialCmd.clear();
 		}
 
@@ -730,4 +712,22 @@ void jump(void){
     __set_MSP(*(__IO uint32_t*) INTPART_FIRMWARE);
 
     JumpToApplication();
+}
+
+void bootloader_print(const char* format, ...){
+
+	char buffer[256];
+
+	// sprintf to buffer
+	va_list args;
+	va_start (args, format);
+	vsnprintf (buffer, 256, format, args);
+	va_end (args);
+
+	// menu is written into both interfaces
+	if(config.bootloader_report){
+		pc->printf(buffer);
+		usb.printf(buffer);
+	}
+
 }
