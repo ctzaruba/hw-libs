@@ -6,7 +6,6 @@
 #include "intmem_config.h"
 #include "build_datetime.h"
 #include "support_functions.h"
-#include "YODA_bootloader_commands.h"
 #include "YODA_bootloader_defaults.h"
 #include "YODA_bootloader_version.h"
 #include "Watchdog.h"
@@ -15,6 +14,7 @@
 
 #include "YODA_binary_routines.h"
 #include "ByzanceLogger.h"
+#include "BootloaderCommander.h"
 
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	#define BOOTLOADER_LED_ON 	1
@@ -88,12 +88,13 @@ IntMem *intmem;
 
 BootloaderMode_TypeDef mode;
 
-string serialCmd;
+string cmd;
 
 volatile char				data_flag = 0;
-//volatile BootloaderSource_t	data_source;
 
 struct_config_yoda config;
+
+BootloaderCommander commander;
 
 /*
  * serial RX interrupt callback
@@ -108,7 +109,7 @@ void received_char() {
 	} else if(c=='\r') {
 		// ignoruje \r
 	} else {
-		serialCmd += c;
+		cmd += c;
 	}
 }
 
@@ -123,7 +124,7 @@ void received_msg(){
 		} else if(c=='\r') {
 			// ignoruje \r
 		} else {
-			serialCmd += c;
+			cmd += c;
 		}
 	}
 }
@@ -557,33 +558,10 @@ void bootloader_app(){
 
 		command_mode();
 
-	} else if (mode==BOOTLOADER_MODE_WIFIAP){
-
-		string cmd;
-		cmd.assign("wifiap");
-		#if defined(TARGET_BYZANCE_YODAG2)
-			process_command(extmem, intmem, &config, ledSys, cmd);
-		#elif defined(TARGET_BYZANCE_YODAG3E)
-			process_command(extmem, intmem, &config, ledRed, cmd);
-		#endif
-		command_mode();
-
 	} else if (mode==BOOTLOADER_MODE_FACTORY){
 
-		string cmd;
-		cmd.assign("format_extmem");
-		#if defined(TARGET_BYZANCE_YODAG2)
-			process_command(extmem, intmem, &config, ledSys, cmd);
-		#elif defined(TARGET_BYZANCE_YODAG3E)
-			process_command(extmem, intmem, &config, ledRed, cmd);
-		#endif
-		cmd.assign("wifiap");
-
-		#if defined(TARGET_BYZANCE_YODAG2)
-			process_command(extmem, intmem, &config, ledSys, cmd);
-		#elif defined(TARGET_BYZANCE_YODAG3E)
-			process_command(extmem, intmem, &config, ledRed, cmd);
-		#endif
+		// TODO: FORMAT EXTMEM
+		// commander::format();
 		command_mode();
 
 	}
@@ -669,7 +647,7 @@ void command_mode(){
 #endif
 
 	BOOTLOADER_INFO("Now you can type serial commands.\n");
-	BOOTLOADER_INFO("Type '%s' for help\n", BOOTLOADER_COMMAND_HELP);
+	BOOTLOADER_INFO("Type 'help' for help\n");
 
 	usb.attach(&received_msg);
 
@@ -685,14 +663,18 @@ void command_mode(){
 
 		if(data_flag){
 
+			/*
 			#if defined(TARGET_BYZANCE_YODAG2)
 				process_command(extmem, intmem, &config, ledSys, serialCmd);
 			#elif defined(TARGET_BYZANCE_YODAG3E)
 				process_command(extmem, intmem, &config, ledRed, serialCmd);
 			#endif
+			*/
+
+			commander.parse(cmd);
 
 			data_flag = 0;
-			serialCmd.clear();
+			cmd.clear();
 		}
 
 		//ledRed = !ledRed;
