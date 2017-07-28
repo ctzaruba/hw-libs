@@ -19,6 +19,7 @@ size_t BootloaderCommander::size(void){
 	return _cmdcount;
 };
 
+/*
 int BootloaderCommander::get(uint8_t index, char* cmd){
 
 	// if size is e.g. 10, indexes are numbered 0-9
@@ -32,16 +33,97 @@ int BootloaderCommander::get(uint8_t index, char* cmd){
 	return true;
 
 };
+*/
 
 int	BootloaderCommander::parse(string& cmd){
 
+	char response[128];
 	size_t pos;
+	size_t poseq;
+	cmd_type_t req_type;
+	const char* arg;
+
+	/*
+	 * Command looks like
+	 * mac
+	 * mac=argument
+	 *
+	 * if there is command followed by equal sign, command has argument after equal sign
+	 * otherwise is it command without argument
+	 *
+	 * iff e.g. command lenght=3 and equal sign position is 3 (indexed from 0); its okay
+	 */
+
+	COMMANDER_INFO("rcvd command = %s\n", cmd.c_str());
 
 	for(uint32_t i = 0; i<_cmdcount; i++){
-		pos = cmd.find_first_of(commands[i].name);
-		if(pos==0){
-			commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, NULL);
 
+		COMMANDER_INFO("matching name = %s, cmd = %s\n", commands[i].name, cmd.c_str());
+
+		pos = cmd.find(commands[i].name);
+
+		COMMANDER_INFO("pos=%d\n", pos);
+
+		// command match
+		if(pos==0){
+
+			COMMANDER_INFO("matched cmd = %s, strlen=%d\n", commands[i].name, strlen(commands[i].name));
+
+			poseq = cmd.find("=");
+			COMMANDER_INFO("poseq=%d\n", poseq);
+
+			/*
+			 * PARAMETER DETECTION
+			 */
+			// command is followed by equal sing (probably PARAM type)
+			if(strlen(commands[i].name)==poseq){
+				arg = cmd.c_str() + poseq + 1;
+				COMMANDER_INFO("type param, arg=%s\n", arg);
+				req_type=COMMAND_TYPE_PARAM;
+			// not followed by equal sign (probably WITHOUT param type)
+			} else {
+				COMMANDER_INFO("type without\n", arg);
+				req_type=COMMAND_TYPE_WITHOUT;
+			}
+
+			/*
+			 * VERIFICATION AND CALLING
+			 */
+			// requesting command without parameter
+			if(req_type==COMMAND_TYPE_WITHOUT){
+
+				// command supports variant without parameter
+				if((commands[i].type==COMMAND_TYPE_WITHOUT)||(commands[i].type==COMMAND_TYPE_BOTH)){
+					COMMANDER_INFO("calling without\n");
+					commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, response);
+
+				// not supported, probably because command needs parameter
+				} else {
+					COMMANDER_INFO("param missing\n");
+					break;
+				}
+
+			// requesting command WITH parameter
+			} else if (req_type==COMMAND_TYPE_PARAM){
+
+				// command supports variant with parameter
+				if((commands[i].type==COMMAND_TYPE_PARAM)||(commands[i].type==COMMAND_TYPE_BOTH)){
+					COMMANDER_INFO("calling with param\n");
+					commands[i].fp(COMMAND_TYPE_PARAM, arg, response);
+
+				// not supported, because command is only possible without argument
+				} else {
+					COMMANDER_INFO("param redundant\n");
+					break;
+				}
+
+			}
+
+			COMMANDER_INFO("response=%s", response);
+
+			return 0;
+		} else {
+			COMMANDER_INFO("not matched, continue\n");
 		}
 	}
 
@@ -57,6 +139,10 @@ int BootloaderCommander::cmd_help(cmd_type_t type, const char* arg, char* resp){
 
 int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* resp){
 
+	// TODO: curently writes help instead of overview
+	for(uint32_t i = 0; i<_cmdcount; i++){
+		COMMANDER_INFO("%s (%s)\n", commands[i].name, type_to_str(commands[i].type));
+	}
 }
 
 int BootloaderCommander::cmd_restart(cmd_type_t type, const char* arg, char* resp){
