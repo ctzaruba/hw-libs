@@ -14,7 +14,7 @@
 #ifndef PROTOCOL_H
 #define PROTOCOL_H
 
-#include "ByzanceMacros.h"
+#include "macros_byzance.h"
 #include "support_functions.h"
 #include "ProtocolDefinitions.h"
 #include "ProtocolTimeout.h"

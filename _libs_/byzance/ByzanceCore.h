@@ -12,7 +12,7 @@
 
 #include "ByzanceSerializer.h"
 #include "ByzanceParser.h"
-#include "ByzanceMacros.h"
+#include "macros_byzance.h"
 
 #include "byzance_config.h"
 

@@ -15,6 +15,7 @@
 #include "YODA_binary_routines.h"
 #include "ByzanceLogger.h"
 #include "BootloaderCommander.h"
+#include "macros_bootloader.h"
 
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	#define BOOTLOADER_LED_ON 	1
@@ -52,9 +53,6 @@ typedef enum {
 	BOOTLOADER_MODE_FACTORY		= 0x06,
 	BOOTLOADER_MODE_UNKNOWN		= 0xFF
 } BootloaderMode_TypeDef;
-
-#define STRINGIFY(x) #x
-#define TOSTRING(x) STRINGIFY(x)
 
 /*
  * FUNCTION PROTOTYPES

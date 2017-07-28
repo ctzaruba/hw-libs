@@ -4,7 +4,7 @@
 #include "ByzanceLogger.h"
 #include "ByzanceCore.h"
 #include "YODA_general.h"
-#include "ByzanceMacros.h"
+#include "macros_byzance.h"
 
 #include "extmem_config.h"
 #include "intmem_config.h"

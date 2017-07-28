@@ -13,7 +13,7 @@
 #include "Flash.h"
 
 #include "ByzanceCore.h"
-#include "ByzanceMacros.h"
+#include "macros_byzance.h"
 
 /*
  * Supported targets:

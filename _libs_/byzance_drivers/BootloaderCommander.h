@@ -14,6 +14,7 @@
 #include "struct_config_yoda.h"
 #include "struct_wifi_credentials.h"
 #include "struct_mqtt.h"
+#include "macros_bootloader.h"
 
 #ifndef COMMANDER_DEBUGGING_LEVEL
 #define COMMANDER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

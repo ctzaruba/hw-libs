@@ -1,5 +1,5 @@
-#ifndef BYZANCEMACROS_H
-#define BYZANCEMACROS_H
+#ifndef MACROS_BYZANCE_H
+#define MACROS_BYZANCE_H
 
 #include "ByzanceSerializer.h"
 #include "ByzanceParser.h"
@@ -7,18 +7,7 @@
 #include "ByzanceAnalogInputRegistration.h"
 #include "ByzanceDigitalInputRegistration.h"
 #include "ByzanceTypes.h"
-
-// COMMON MACROS
-#if !defined(__BUILD_ID__)
-    #define __BUILD_ID__ UNKNOWN_BUILD_ID
-#endif
-
-#define STRINGIFY(x) #x
-#define TOSTRING(x) STRINGIFY(x)
-
-#define BYZANCE_UNUSED_ARG(x) (void)(x)
-
-#define __TOMAS_ZARUBA__ error("I'm killing myself\n");
+#include "macros_bootloader.h"
 
 // DIGITAL IN
 
@@ -279,4 +268,4 @@ delete byzance_serializer_ ## NAME;\
 #define GET_MESSAGE_OUTPUT_MACRO(_00,_1,_2,_3,_4,_5,_6,_7,_8,NAME,...) NAME
 #define MESSAGE_OUTPUT(...) GET_MESSAGE_OUTPUT_MACRO(__VA_ARGS__, MESSAGE_OUTPUT_8A, MESSAGE_OUTPUT_7A, MESSAGE_OUTPUT_6A, MESSAGE_OUTPUT_5A, MESSAGE_OUTPUT_4A, MESSAGE_OUTPUT_3A, MESSAGE_OUTPUT_2A, MESSAGE_OUTPUT_1A, MESSAGE_OUTPUT_ERROR_00A)(__VA_ARGS__)
 
-#endif /* BYZANCEMACROS_H */
+#endif /* MACROS_BYZANCE_H */
