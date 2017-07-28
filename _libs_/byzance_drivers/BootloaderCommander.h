@@ -4,10 +4,16 @@
 #include "mbed.h"
 #include <string>
 #include <deque>
+#include "ExtMem.h"
+#include "IntMem.h"
 
 // logging support
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+
+#include "struct_config_yoda.h"
+#include "struct_wifi_credentials.h"
+#include "struct_mqtt.h"
 
 #ifndef COMMANDER_DEBUGGING_LEVEL
 #define COMMANDER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -68,75 +74,81 @@ typedef enum{
 struct struct_bootloader_cmd {
 	cmd_type_t	type;
 	const char*	name;
-	int (*fp)(cmd_type_t type, const char*);
+	int (*fp)(cmd_type_t type, const char*, char*);
 };
 
 class BootloaderCommander{
 
 	public:
 		BootloaderCommander();
+		void init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config);
+
 		size_t	size(void);
 		int		parse(string& cmd);
 		int		get(uint8_t index, char* cmd);
 
-		static int cmd_help(cmd_type_t type, const char* arg);
-		static int cmd_overview(cmd_type_t type, const char* arg);
-		static int cmd_restart(cmd_type_t type, const char* arg);
-		static int cmd_target(cmd_type_t type, const char* arg);
-		static int cmd_fullid(cmd_type_t type, const char* arg);
-		static int cmd_hash(cmd_type_t type, const char* arg);
-		static int cmd_trusted(cmd_type_t type, const char* arg);
-		static int cmd_launch_reset(cmd_type_t type, const char* arg);
-		static int cmd_defaults(cmd_type_t type, const char* arg);
+		static int cmd_help(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_overview(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_restart(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_target(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_fullid(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_hash(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_trusted(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_launch_reset(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_defaults(cmd_type_t type, const char* arg, char* resp);
 
-		static int cmd_devlist_clear(cmd_type_t type, const char* arg);
-		static int cmd_devlist_counter(cmd_type_t type, const char* arg);
-		static int cmd_devlist_list(cmd_type_t type, const char* arg);
+		static int cmd_devlist_clear(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_devlist_counter(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_devlist_list(cmd_type_t type, const char* arg, char* resp);
 
-		static int cmd_normal_mqtt_hostname(cmd_type_t type, const char* arg);
-		static int cmd_normal_mqtt_port(cmd_type_t type, const char* arg);
-		static int cmd_normal_mqtt_username(cmd_type_t type, const char* arg);
-		static int cmd_normal_mqtt_password(cmd_type_t type, const char* arg);
+		static int cmd_normal_mqtt_hostname(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_normal_mqtt_port(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_normal_mqtt_username(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_normal_mqtt_password(cmd_type_t type, const char* arg, char* resp);
 
-		static int cmd_backup_mqtt_hostname(cmd_type_t type, const char* arg);
-		static int cmd_backup_mqtt_port(cmd_type_t type, const char* arg);
-		static int cmd_backup_mqtt_username(cmd_type_t type, const char* arg);
-		static int cmd_backup_mqtt_password(cmd_type_t type, const char* arg);
+		static int cmd_backup_mqtt_hostname(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_backup_mqtt_port(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_backup_mqtt_username(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_backup_mqtt_password(cmd_type_t type, const char* arg, char* resp);
 
-		static int cmd_wifi_ssid(cmd_type_t type, const char* arg);
-		static int cmd_wifi_pass(cmd_type_t type, const char* arg);
+		static int cmd_wifi_ssid(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_wifi_pass(cmd_type_t type, const char* arg, char* resp);
 
-		static int cmd_alias(cmd_type_t type, const char* arg);
-		static int cmd_mac(cmd_type_t type, const char* arg);
-		static int cmd_blreport(cmd_type_t type, const char* arg);
-		static int cmd_wdenable(cmd_type_t type, const char* arg);
-		static int cmd_wdtime(cmd_type_t type, const char* arg);
-		static int cmd_autobackup(cmd_type_t type, const char* arg);
-		static int cmd_netsource(cmd_type_t type, const char* arg);
-		static int cmd_configured(cmd_type_t type, const char* arg);
-		static int cmd_timestamp(cmd_type_t type, const char* arg);
-		static int cmd_backuptime(cmd_type_t type, const char* arg);
-		static int cmd_webview(cmd_type_t type, const char* arg);
-		static int cmd_webport(cmd_type_t type, const char* arg);
-		static int cmd_timeoffset(cmd_type_t type, const char* arg);
-		static int cmd_timesync(cmd_type_t type, const char* arg);
-		static int cmd_lowpanbr(cmd_type_t type, const char* arg);
-		static int cmd_restartbl(cmd_type_t type, const char* arg);
-		static int cmd_revision(cmd_type_t type, const char* arg);
+		static int cmd_alias(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_mac(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_blreport(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_wdenable(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_wdtime(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_autobackup(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_netsource(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_configured(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_timestamp(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_backuptime(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_webview(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_webport(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_timeoffset(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_timesync(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_lowpanbr(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_restartbl(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_revision(cmd_type_t type, const char* arg, char* resp);
 
-		static int cmd_info(cmd_type_t type, const char* arg);
-		static int cmd_memsize(cmd_type_t type, const char* arg);
-		static int cmd_format(cmd_type_t type, const char* arg);
-		static int cmd_firmware(cmd_type_t type, const char* arg);
+		static int cmd_info(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_memsize(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_format(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_firmware(cmd_type_t type, const char* arg, char* resp);
 
-		static int cmd_upload_start(cmd_type_t type, const char* arg);
-		static int cmd_upload_data(cmd_type_t type, const char* arg);
-		static int cmd_upload_end(cmd_type_t type, const char* arg);
-		static int cmd_update(cmd_type_t type, const char* arg);
+		static int cmd_upload_start(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_upload_data(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_upload_end(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_update(cmd_type_t type, const char* arg, char* resp);
 
 		static const char* type_to_str(cmd_type_t type);
 
-		static size_t _cmdcount;
+
+		static size_t 				_cmdcount;
+		static ExtMem				*_extmem;
+		static IntMem				*_intmem;
+		static struct_config_yoda	*_config;
 
 	private:
 
