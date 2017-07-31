@@ -54,23 +54,23 @@ int	BootloaderCommander::parse(string& cmd){
 	 * iff e.g. command lenght=3 and equal sign position is 3 (indexed from 0); its okay
 	 */
 
-	COMMANDER_INFO("rcvd command = %s\n", cmd.c_str());
+	//COMMANDER_INFO("rcvd command = %s\n", cmd.c_str());
 
 	for(uint32_t i = 0; i<_cmdcount; i++){
 
-		COMMANDER_INFO("matching name = %s, cmd = %s\n", commands[i].name, cmd.c_str());
+		//COMMANDER_INFO("matching name = %s, cmd = %s\n", commands[i].name, cmd.c_str());
 
 		pos = cmd.find(commands[i].name);
 
-		COMMANDER_INFO("pos=%d\n", pos);
+		//COMMANDER_INFO("pos=%d\n", pos);
 
 		// command match
 		if(pos==0){
 
-			COMMANDER_INFO("matched cmd = %s, strlen=%d\n", commands[i].name, strlen(commands[i].name));
+			//COMMANDER_INFO("matched cmd = %s, strlen=%d\n", commands[i].name, strlen(commands[i].name));
 
 			poseq = cmd.find("=");
-			COMMANDER_INFO("poseq=%d\n", poseq);
+			//COMMANDER_INFO("poseq=%d\n", poseq);
 
 			/*
 			 * PARAMETER DETECTION
@@ -78,13 +78,15 @@ int	BootloaderCommander::parse(string& cmd){
 			// command is followed by equal sing (probably PARAM type)
 			if(strlen(commands[i].name)==poseq){
 				arg = cmd.c_str() + poseq + 1;
-				COMMANDER_INFO("type param, arg=%s\n", arg);
+				//COMMANDER_INFO("type param, arg=%s\n", arg);
 				req_type=COMMAND_TYPE_PARAM;
 			// not followed by equal sign (probably WITHOUT param type)
 			} else {
-				COMMANDER_INFO("type without\n", arg);
+				//COMMANDER_INFO("type without\n", arg);
 				req_type=COMMAND_TYPE_WITHOUT;
 			}
+
+			int rc;
 
 			/*
 			 * VERIFICATION AND CALLING
@@ -94,12 +96,12 @@ int	BootloaderCommander::parse(string& cmd){
 
 				// command supports variant without parameter
 				if((commands[i].type==COMMAND_TYPE_WITHOUT)||(commands[i].type==COMMAND_TYPE_BOTH)){
-					COMMANDER_INFO("calling without\n");
-					commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, response);
+					//COMMANDER_INFO("calling without\n");
+					rc = commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, response);
 
 				// not supported, probably because command needs parameter
 				} else {
-					COMMANDER_INFO("param missing\n");
+					COMMANDER_INFO("%s=param missing\n", commands[i].name);
 					break;
 				}
 
@@ -108,22 +110,42 @@ int	BootloaderCommander::parse(string& cmd){
 
 				// command supports variant with parameter
 				if((commands[i].type==COMMAND_TYPE_PARAM)||(commands[i].type==COMMAND_TYPE_BOTH)){
-					COMMANDER_INFO("calling with param\n");
-					commands[i].fp(COMMAND_TYPE_PARAM, arg, response);
+					//COMMANDER_INFO("calling with param\n");
+					rc = commands[i].fp(COMMAND_TYPE_PARAM, arg, response);
 
 				// not supported, because command is only possible without argument
 				} else {
-					COMMANDER_INFO("param redundant\n");
+					COMMANDER_INFO("%s=param redundant\n", commands[i].name);
 					break;
 				}
 
 			}
 
-			COMMANDER_INFO("response=%s", response);
+			// show response
+			switch(rc){
+			case COMMAND_RESPONSE_OK:
+				COMMANDER_INFO("%s=%s\n", commands[i].name, response);
+				break;
+			case COMMAND_RESPONSE_MISSING:
+
+				// don't show response
+				//COMMANDER_INFO("%s=%s\n", /commands[i].name, response);
+				break;
+
+			case COMMAND_RESPONSE_ERROR:
+
+				COMMANDER_INFO("%s=error\n", commands[i].name);
+				break;
+
+			default:
+				break;
+
+			}
 
 			return 0;
+
 		} else {
-			COMMANDER_INFO("not matched, continue\n");
+			//COMMANDER_INFO("not matched, continue\n");
 		}
 	}
 
@@ -135,13 +157,25 @@ int BootloaderCommander::cmd_help(cmd_type_t type, const char* arg, char* resp){
 		COMMANDER_INFO("%s (%s)\n", commands[i].name, type_to_str(commands[i].type));
 	}
 
+	return COMMAND_RESPONSE_MISSING;
+
 }
 
 int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* resp){
 
+	uint32_t rc = 0;
+	char response[256];
+
 	// TODO: curently writes help instead of overview
 	for(uint32_t i = 0; i<_cmdcount; i++){
-		COMMANDER_INFO("%s (%s)\n", commands[i].name, type_to_str(commands[i].type));
+		if(commands[i].type == COMMAND_TYPE_WITHOUT){
+
+			// don't call overview itself
+			if(commands[i].fp!=cmd_overview){
+				rc = commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, response);
+				COMMANDER_INFO("%s\n", response);
+			}
+		}
 	}
 }
 
@@ -788,18 +822,138 @@ int BootloaderCommander::cmd_revision(cmd_type_t type, const char* arg, char* re
 
 int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
+	struct_binary bin_tmp;
+
+	if(strcmp(arg, "bootloader")==0){
+
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(struct_binary));
+
+	} else if(strcmp(arg, "firmware")==0){
+
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(struct_binary));
+
+	} else if(strcmp(arg, "backup")==0){
+
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(struct_binary));
+
+	} else if(strcmp(arg, "buffer")==0){
+
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(struct_binary));
+
+	}
+
+	// todo printf result
 
 }
 
 int BootloaderCommander::cmd_memsize(cmd_type_t type, const char* arg, char* resp){
 
+	if(strcmp(arg, "bootloader")==0){
+
+		sprintf(resp, "%d", MEMSIZE_BOOTLOADER);
+		return 0;
+
+	} else if(strcmp(arg, "firmware")==0){
+
+		sprintf(resp, "%d", MEMSIZE_FIRMWARE);
+		return 0;
+
+	} else if(strcmp(arg, "buffer")==0){
+
+		sprintf(resp, "%d", MEMSIZE_BUFFER);
+		return 0;
+
+	}
+
+	return 1;
+
 }
 
 int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp){
 
+	if(strcmp(arg, "intmem")==0){
+
+		_intmem->erase(INTPART_FIRMWARE, INTMEM_END);
+
+	} else if (strcmp(arg, "extmem")==0){
+
+		for(uint32_t i=0; i<SPIFLASH_SECTORS; i++){
+			_extmem->erase_sectors(i, 1);
+			// during 0th iteration shows sector 1 etc.
+			//BOOTLOADER_COMMANDS_INFO("%s=%03d/%03d\n", BOOTLOADER_COMMAND_FORMAT_EXTMEM, i+1, SPIFLASH_SECTORS);
+		}
+
+		//sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FORMAT_EXTMEM);
+		//set_defaults(extmem, config, buffer, 1);
+
+	}
 }
 
 int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* resp){
+
+	if(strcmp(arg, "backup")==0){
+
+		/*
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FIRMWARE_BACKUP);
+
+		int rc = 0;
+
+		rc = backup_firmware_prepare(extmem);
+		if(rc==0){
+			//BOOTLOADER_COMMANDS_INFO("* Already backed up");
+			return BOOTLOADER_COMMAND_OK;
+		} else if (rc<0){
+			BOOTLOADER_COMMANDS_INFO("* Backup fail %d", rc);
+			return BOOTLOADER_COMMAND_ERROR;
+		} else {
+
+			int iter = 0;
+			int total = rc;
+
+			for(iter=0; iter<total; iter++){
+
+				rc = backup_firmware_process(extmem, intmem, iter);
+				if(rc){
+					BOOTLOADER_COMMANDS_INFO("* backup iteration %d fail = %d\n", iter, rc);
+					return BOOTLOADER_COMMAND_ERROR;
+				}
+
+				ledSys = ! ledSys;
+
+			}
+
+			rc = backup_firmware_finish(extmem);
+			if(rc){
+				BOOTLOADER_COMMANDS_INFO("* backup finish fail = %d\n", rc);
+				return BOOTLOADER_COMMAND_ERROR;
+			}
+
+		}
+
+		BOOTLOADER_COMMANDS_INFO("%s=done\n", BOOTLOADER_COMMAND_FIRMWARE_BACKUP);
+		*/
+
+	} else if(strcmp(arg, "restore")==0){
+
+		/*
+
+		sprintf(buffer, "%s=", BOOTLOADER_COMMAND_FIRMWARE_RESTORE);
+
+		uint32_t rc = 0;
+
+		rc = flash_firmware(MODE_RESTORE, extmem, intmem, ledSys);
+
+		BOOTLOADER_COMMANDS_INFO("* Restore \t");
+		if(rc){
+			BOOTLOADER_COMMANDS_INFO("ERROR\n");
+		} else {
+			BOOTLOADER_COMMANDS_INFO("DONE\n");
+		}
+
+		BOOTLOADER_COMMANDS_INFO("%s=done\n", BOOTLOADER_COMMAND_FIRMWARE_RESTORE);
+
+		 */
+	}
 
 }
 

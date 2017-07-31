@@ -7,6 +7,7 @@
 #include "ExtMem.h"
 #include "IntMem.h"
 #include "otp.h"
+#include "memsize.h"
 
 // logging support
 #include "byzance_debug.h"
@@ -15,6 +16,7 @@
 #include "struct_config_yoda.h"
 #include "struct_wifi_credentials.h"
 #include "struct_mqtt.h"
+#include "struct_binary.h"
 #include "macros_bootloader.h"
 #include "support_functions.h"
 
@@ -74,6 +76,12 @@ typedef enum{
 	COMMAND_TYPE_BOTH
 } cmd_type_t;
 
+typedef enum{
+	COMMAND_RESPONSE_OK,
+	COMMAND_RESPONSE_MISSING,
+	COMMAND_RESPONSE_ERROR
+} cmd_resp_t;
+
 struct struct_bootloader_cmd {
 	cmd_type_t	type;
 	const char*	name;
@@ -84,7 +92,7 @@ class BootloaderCommander{
 
 	public:
 		BootloaderCommander();
-		void init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config);
+		void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config);
 
 		size_t	size(void);
 		int		parse(string& cmd);
