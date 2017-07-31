@@ -6,6 +6,7 @@
 #include <deque>
 #include "ExtMem.h"
 #include "IntMem.h"
+#include "otp.h"
 
 // logging support
 #include "byzance_debug.h"
@@ -15,6 +16,7 @@
 #include "struct_wifi_credentials.h"
 #include "struct_mqtt.h"
 #include "macros_bootloader.h"
+#include "support_functions.h"
 
 #ifndef COMMANDER_DEBUGGING_LEVEL
 #define COMMANDER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -98,9 +100,11 @@ class BootloaderCommander{
 		static int cmd_launch_reset(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_defaults(cmd_type_t type, const char* arg, char* resp);
 
+#if BYZANCE_SUPPORTS_DEVLIST
 		static int cmd_devlist_clear(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_devlist_counter(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_devlist_list(cmd_type_t type, const char* arg, char* resp);
+#endif
 
 		static int cmd_normal_mqtt_hostname(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_normal_mqtt_port(cmd_type_t type, const char* arg, char* resp);
@@ -112,8 +116,10 @@ class BootloaderCommander{
 		static int cmd_backup_mqtt_username(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_backup_mqtt_password(cmd_type_t type, const char* arg, char* resp);
 
+#if BYZANCE_SUPPORTS_WIFI
 		static int cmd_wifi_ssid(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_wifi_pass(cmd_type_t type, const char* arg, char* resp);
+#endif
 
 		static int cmd_alias(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_mac(cmd_type_t type, const char* arg, char* resp);
@@ -177,10 +183,12 @@ const struct_bootloader_cmd commands[] = {
 
 	{COMMAND_TYPE_WITHOUT, "defaults",			BootloaderCommander::cmd_defaults},
 
+#if BYZANCE_SUPPORTS_DEVLIST
 	// devlist
 	{COMMAND_TYPE_WITHOUT, "devlist_clear",		BootloaderCommander::cmd_devlist_clear},
 	{COMMAND_TYPE_WITHOUT, "devlist_counter",	BootloaderCommander::cmd_devlist_counter},
 	{COMMAND_TYPE_WITHOUT, "devlist_list",		BootloaderCommander::cmd_devlist_list},
+#endif
 
 	/**********************************************
 	 *
@@ -199,9 +207,11 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_BOTH, "backup_mqtt_username",	BootloaderCommander::cmd_backup_mqtt_username},
 	{COMMAND_TYPE_BOTH, "backup_mqtt_password",	BootloaderCommander::cmd_backup_mqtt_password},
 
+#if BYZANCE_SUPPORTS_WIFI
 	// todo: macro for wifi feature
 	{COMMAND_TYPE_BOTH, "wifi_ssid",	BootloaderCommander::cmd_wifi_ssid},
 	{COMMAND_TYPE_BOTH, "wifi_pass",	BootloaderCommander::cmd_wifi_pass},
+#endif
 
 	{COMMAND_TYPE_BOTH, "alias",		BootloaderCommander::cmd_alias},
 	{COMMAND_TYPE_BOTH, "mac",			BootloaderCommander::cmd_mac},

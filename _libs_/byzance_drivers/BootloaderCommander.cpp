@@ -150,78 +150,125 @@ int BootloaderCommander::cmd_restart(cmd_type_t type, const char* arg, char* res
 	wait_ms(100);
 	HAL_NVIC_SystemReset();
 
+	return 0;
 }
 
 int BootloaderCommander::cmd_target(cmd_type_t type, const char* arg, char* resp){
 
-	//BOOTLOADER_COMMANDS_INFO("%s\n", TOSTRING(__BUILD_TARGET__));
+	strcpy(resp, TOSTRING(__BUILD_TARGET__));
+
+	return 0;
 
 }
 
 int BootloaderCommander::cmd_fullid(cmd_type_t type, const char* arg, char* resp){
 
-	/*
 	// fullid
 	char full_id[32];
 	get_fullid(full_id);
-	BOOTLOADER_COMMANDS_INFO("%s=%s\n", BOOTLOADER_COMMAND_FULLID, full_id);
-	*/
+	strcpy(resp, full_id);
 
+	return 0;
 }
 
 int BootloaderCommander::cmd_hash(cmd_type_t type, const char* arg, char* resp){
+
+	sprintf(resp, "0x%08X", get_chip_hash());
+
+	return 0;
 
 }
 
 int BootloaderCommander::cmd_trusted(cmd_type_t type, const char* arg, char* resp){
 
+	sprintf(resp, "0x%08X", _config->trusted);
+
+	return 0;
 }
 
 int BootloaderCommander::cmd_launch_reset(cmd_type_t type, const char* arg, char* resp){
+
+	_config->launched = 0;
+	_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+
+	sprintf(resp, "ok");
+
+	return 0;
 
 }
 
 int BootloaderCommander::cmd_defaults(cmd_type_t type, const char* arg, char* resp){
 
+	// solve buffer
+	// set_defaults(_extmem, _config, buffer, 1);
+
+	strcpy(resp, "ok");
+
+	return 0;
 }
 
-
+#if BYZANCE_SUPPORTS_DEVLIST
 int BootloaderCommander::cmd_devlist_clear(cmd_type_t type, const char* arg, char* resp){
 
+	uint32_t cnt = 0;
+	_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	strcpy(resp, "ok");
+
+	return 0;
 }
 
 int BootloaderCommander::cmd_devlist_counter(cmd_type_t type, const char* arg, char* resp){
 
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
+	sprintf(resp, "%u", tmp32);
+
+	return 0;
 }
 
 int BootloaderCommander::cmd_devlist_list(cmd_type_t type, const char* arg, char* resp){
 
+	// TODO: implement
+
 }
+#endif
 
 int BootloaderCommander::cmd_normal_mqtt_hostname(cmd_type_t type, const char* arg, char* resp){
 
 	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		strcpy(resp, tmp_mqtt.hostname);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		strcpy(tmp_mqtt.hostname, arg);
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 	}
 }
 
 int BootloaderCommander::cmd_normal_mqtt_port(cmd_type_t type, const char* arg, char* resp){
 
+	uint32_t tmp32;
 	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%u", (unsigned int)tmp_mqtt.port);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		tmp32 = atoi(arg);
+		tmp_mqtt.port=tmp32;
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		sprintf(resp, "%u", tmp_mqtt.port);
 
 	}
 }
@@ -229,13 +276,19 @@ int BootloaderCommander::cmd_normal_mqtt_port(cmd_type_t type, const char* arg, 
 int BootloaderCommander::cmd_normal_mqtt_username(cmd_type_t type, const char* arg, char* resp){
 
 	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		strcpy(resp, tmp_mqtt.username);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		strcpy(tmp_mqtt.username, arg);
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		strcpy(resp, tmp_mqtt.username);
 
 	}
 }
@@ -243,13 +296,19 @@ int BootloaderCommander::cmd_normal_mqtt_username(cmd_type_t type, const char* a
 int BootloaderCommander::cmd_normal_mqtt_password(cmd_type_t type, const char* arg, char* resp){
 
 	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		strcpy(resp, tmp_mqtt.username);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		strcpy(tmp_mqtt.password, arg);
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		strcpy(resp, tmp_mqtt.password);
 
 	}
 }
@@ -262,8 +321,14 @@ int BootloaderCommander::cmd_backup_mqtt_hostname(cmd_type_t type, const char* a
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		strcpy(resp, tmp_mqtt.hostname);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		strcpy(tmp_mqtt.hostname, arg);
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		strcpy(resp, tmp_mqtt.hostname);
 
 	}
 }
@@ -276,8 +341,16 @@ int BootloaderCommander::cmd_backup_mqtt_port(cmd_type_t type, const char* arg, 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%u", (unsigned int)tmp_mqtt.port);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		uint32_t tmp32 = 0;
+		tmp32 = atoi(arg);
+		tmp_mqtt.port=tmp32;
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		sprintf(resp, "%u", tmp_mqtt.port);
 
 	}
 }
@@ -290,9 +363,14 @@ int BootloaderCommander::cmd_backup_mqtt_username(cmd_type_t type, const char* a
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		strcpy(resp, tmp_mqtt.username);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
 
+		strcpy(tmp_mqtt.username, arg);
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		strcpy(resp, tmp_mqtt.username);
 	}
 }
 
@@ -304,12 +382,19 @@ int BootloaderCommander::cmd_backup_mqtt_password(cmd_type_t type, const char* a
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		strcpy(resp, tmp_mqtt.password);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		strcpy(tmp_mqtt.password, arg);
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		strcpy(resp, tmp_mqtt.password);
 
 	}
 }
 
+#if BYZANCE_SUPPORTS_WIFI
 int BootloaderCommander::cmd_wifi_ssid(cmd_type_t type, const char* arg, char* resp){
 
 	struct_wifi_credentials tmp_credentials;
@@ -337,6 +422,7 @@ int BootloaderCommander::cmd_wifi_pass(cmd_type_t type, const char* arg, char* r
 
 	}
 }
+#endif
 
 int BootloaderCommander::cmd_alias(cmd_type_t type, const char* arg, char* resp){
 
@@ -344,6 +430,8 @@ int BootloaderCommander::cmd_alias(cmd_type_t type, const char* arg, char* resp)
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
+
+		strcpy(resp, _config->alias);
 
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
@@ -359,8 +447,46 @@ int BootloaderCommander::cmd_mac(cmd_type_t type, const char* arg, char* resp){
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		// todo: define velikosti
+		char mac_addr[32];
+		get_mac_address(mac_addr);
+		strcpy(resp, mac_addr);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		// expected in format XX:XX:XX:XX:XX:XX
+		char saved_mac_ascii[32];
+		char saved_mac_bytes[7];
+		get_mac_address(saved_mac_ascii);
+
+		mac_to_bytes(saved_mac_ascii, saved_mac_bytes);
+
+		// some MAC addres is already set
+		if((saved_mac_bytes[0]!=0xFF) || (saved_mac_bytes[1]!=0xFF) || (saved_mac_bytes[2]!=0xFF) || (saved_mac_bytes[3]!=0xFF) || (saved_mac_bytes[4]!=0xFF) || (saved_mac_bytes[5]!=0xFF)){
+			sprintf(resp, "mac already set: %02X:%02X:%02X:%02X:%02X:%02X\n", saved_mac_bytes[0], saved_mac_bytes[1], saved_mac_bytes[2], saved_mac_bytes[3], saved_mac_bytes[4], saved_mac_bytes[5]);
+
+		// setting MAC for the first time
+		} else {
+
+			// raw data
+			// 6 octets + termination null
+			// todo define velikosti
+			char received_mac_bytes[7];
+
+			// string substr(pos, len)
+			// expected in format XX:XX:XX:XX:XX:XX
+			mac_to_bytes(arg, received_mac_bytes);
+
+			OTP::write(0, 0, received_mac_bytes[0]);
+			OTP::write(0, 1, received_mac_bytes[1]);
+			OTP::write(0, 2, received_mac_bytes[2]);
+			OTP::write(0, 3, received_mac_bytes[3]);
+			OTP::write(0, 4, received_mac_bytes[4]);
+			OTP::write(0, 5, received_mac_bytes[5]);
+
+			sprintf(resp, "mac = %02X:%02X:%02X:%02X:%02X:%02X\n", received_mac_bytes[0], received_mac_bytes[1], received_mac_bytes[2], received_mac_bytes[3], received_mac_bytes[4], received_mac_bytes[5]);
+		}
 
 	}
 }
@@ -371,6 +497,8 @@ int BootloaderCommander::cmd_blreport(cmd_type_t type, const char* arg, char* re
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
+
+		sprintf(resp, "%d", _config->bootloader_report);
 
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
@@ -387,6 +515,8 @@ int BootloaderCommander::cmd_wdenable(cmd_type_t type, const char* arg, char* re
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%d", _config->wd_enabled);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
@@ -401,6 +531,8 @@ int BootloaderCommander::cmd_wdtime(cmd_type_t type, const char* arg, char* resp
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
+
+		sprintf(resp, "%d", _config->wd_time);
 
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
@@ -417,6 +549,8 @@ int BootloaderCommander::cmd_autobackup(cmd_type_t type, const char* arg, char* 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%d", _config->autobackup);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
@@ -431,6 +565,8 @@ int BootloaderCommander::cmd_netsource(cmd_type_t type, const char* arg, char* r
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
+
+		sprintf(resp, "%d", _config->netsource);
 
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
@@ -447,6 +583,8 @@ int BootloaderCommander::cmd_configured(cmd_type_t type, const char* arg, char* 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%d", _config->configured);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
@@ -461,6 +599,11 @@ int BootloaderCommander::cmd_timestamp(cmd_type_t type, const char* arg, char* r
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
+
+		// precist timestamp
+		time_t timestamp = 0;
+		time(&timestamp);
+		sprintf(resp, "%u", (unsigned int)timestamp);
 
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
@@ -478,6 +621,8 @@ int BootloaderCommander::cmd_backuptime(cmd_type_t type, const char* arg, char* 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%u", (unsigned int)_config->backuptime);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
@@ -493,6 +638,8 @@ int BootloaderCommander::cmd_webview(cmd_type_t type, const char* arg, char* res
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%u", (unsigned int)_config->webview);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
@@ -507,11 +654,15 @@ int BootloaderCommander::cmd_webport(cmd_type_t type, const char* arg, char* res
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
+
+		sprintf(resp, "%u", (unsigned int)_config->webport);
+
+	// write
+	} else if (type == COMMAND_TYPE_PARAM){
+
 		tmp32 = atoi(arg);
 		_config->webport = tmp32;
 		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
-	// write
-	} else if (type == COMMAND_TYPE_PARAM){
 
 	}
 }
@@ -522,6 +673,8 @@ int BootloaderCommander::cmd_timeoffset(cmd_type_t type, const char* arg, char* 
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
+
+		sprintf(resp, "%u", (unsigned int)_config->timeoffset);
 
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
@@ -538,6 +691,8 @@ int BootloaderCommander::cmd_timesync(cmd_type_t type, const char* arg, char* re
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%u", (unsigned int)_config->timesync);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
@@ -552,6 +707,8 @@ int BootloaderCommander::cmd_lowpanbr(cmd_type_t type, const char* arg, char* re
 
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
+
+		sprintf(resp, "%u", (unsigned int)_config->lowpanbr);
 
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
@@ -570,6 +727,8 @@ int BootloaderCommander::cmd_restartbl(cmd_type_t type, const char* arg, char* r
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		sprintf(resp, "%u", (unsigned int)_config->restartbl);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
 
@@ -582,11 +741,46 @@ int BootloaderCommander::cmd_restartbl(cmd_type_t type, const char* arg, char* r
 
 int BootloaderCommander::cmd_revision(cmd_type_t type, const char* arg, char* resp){
 
+	uint32_t tmp32 = 0;
+
 	// read
 	if(type == COMMAND_TYPE_WITHOUT){
 
+		// read back from OTP
+		tmp32 = get_revision();
+		sprintf(resp, "%08X\n", (unsigned int)tmp32);
+
 	// write
 	} else if (type == COMMAND_TYPE_PARAM){
+
+		tmp32 = get_revision();
+
+		// already set
+		if(tmp32!=0xFFFFFFFF){
+
+			sprintf(resp, "revision already set: %08X\n", get_revision());
+
+		// not set yet
+		} else {
+
+			tmp32 = strtoul(arg, NULL, 16);
+
+			// save it litte endian
+			uint8_t tmp8 = 0;
+			tmp8 = (tmp32>> 0)&0xFF;
+			OTP::write(1, 0, tmp8);
+			tmp8 = (tmp32>> 8)&0xFF;
+			OTP::write(1, 1, tmp8);
+			tmp8 = (tmp32>>16)&0xFF;
+			OTP::write(1, 2, tmp8);
+			tmp8 = (tmp32>>24)&0xFF;
+			OTP::write(1, 3, tmp8);
+
+			// read back from OTP
+			tmp32 = get_revision();
+			sprintf(resp, "%08X\n", (unsigned int)tmp32);
+
+		}
 
 	}
 
