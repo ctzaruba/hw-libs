@@ -8,7 +8,7 @@
  * - true -> je úplně jedno, co je ve flashce uloženo, vždy se to přebije defaultem
  * - false -> data se přebijou defaultem jenom v případě, že nejsou nastavena (0x00 nebo 0xFF)
  */
-void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool forced){
+int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool forced){
 
 	uint32_t tmp32	= 0;
 	uint32_t rc		= 0;
@@ -493,6 +493,8 @@ void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool
 			DEFAULTS_LOG("%sDEVLIST %s\n", prefix, correct?"corrected":"set to default");
 		}
 	}
+
+	return 0;
 }
 
 #endif /* TARGETS DEFINED */

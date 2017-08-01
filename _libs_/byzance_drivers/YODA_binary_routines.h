@@ -85,7 +85,7 @@ typedef enum{
 } UpdateError_t;
 
 uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *intmem);
-uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, DigitalOut &led_grn);
+uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, DigitalOut *led);
 
 #endif /* YODA_BINARY_ROUTINES_H */
 

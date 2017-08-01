@@ -136,7 +136,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	return ERROR_CODE_OK;
 }
 
-uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, DigitalOut &led_grn){
+uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, DigitalOut *led){
 
 	struct_binary 		bin_firmware;
 	uint32_t 			i = 0;
@@ -256,7 +256,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 			BINARY_TRACE("* Restored %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
 		}
 
-		led_grn = !led_grn;
+		*led = !*led;
 
 	}
 

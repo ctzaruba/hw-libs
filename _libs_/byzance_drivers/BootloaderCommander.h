@@ -1,6 +1,9 @@
 #ifndef BOOTLOADER_COMMANDER_H
 #define BOOTLOADER_COMMANDER_H
 
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+
 #include "mbed.h"
 #include <string>
 #include <deque>
@@ -19,6 +22,9 @@
 #include "struct_binary.h"
 #include "macros_bootloader.h"
 #include "support_functions.h"
+#include "YODA_backup_firmware.h"
+#include "YODA_binary_routines.h"
+#include "YODA_bootloader_defaults.h"
 
 #ifndef COMMANDER_DEBUGGING_LEVEL
 #define COMMANDER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -92,7 +98,7 @@ class BootloaderCommander{
 
 	public:
 		BootloaderCommander();
-		void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config);
+		void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config, DigitalOut *led);
 
 		size_t	size(void);
 		int		parse(string& cmd);
@@ -159,11 +165,13 @@ class BootloaderCommander{
 
 		static const char* type_to_str(cmd_type_t type);
 
+		static void show_binary(struct_binary* bin, char* resp);
 
 		static size_t 				_cmdcount;
-		static ExtMem				*_extmem;
-		static IntMem				*_intmem;
-		static struct_config_yoda	*_config;
+		static ExtMem*				_extmem;
+		static IntMem*				_intmem;
+		static struct_config_yoda*	_config;
+		static DigitalOut*			_led;
 
 	private:
 
@@ -264,5 +272,7 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_PARAM, "update", 		BootloaderCommander::cmd_update},
 
 };
+
+#endif /* TARGETS DEFINED */
 
 #endif /* BOOTLOADER_COMMANDER_H */

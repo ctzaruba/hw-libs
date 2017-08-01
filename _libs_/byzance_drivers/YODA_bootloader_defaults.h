@@ -77,7 +77,7 @@ typedef enum : unsigned char {
 	DEFAULTS_ERROR			= 0xFF
 } Defaults_t;
 
-void set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool forced = 0);
+int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool forced = 0);
 
 #endif /* TARGETS DEFINED */
 

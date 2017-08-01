@@ -254,6 +254,9 @@ int main() {
     	while(1);
     }
 
+    //void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config, DigitalOut *led);
+    commander.init(extmem, intmem, &config, &ledRed);
+
     bootloader_app();
 
 }
@@ -402,6 +405,7 @@ void bootloader_app(){
 		BOOTLOADER_INFO("* Restart BL: \tON\n");
 		if(!mode){
 			mode=BOOTLOADER_MODE_COMMANDS;
+			config.restartbl = 0;
 		    rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
 			if(rc){
 				BOOTLOADER_INFO("* Yoda config save: \terror #%d\n", rc);
@@ -524,7 +528,7 @@ void bootloader_app(){
 	if(mode==BOOTLOADER_MODE_FLASH){
 
 		// flash process
-		flash_firmware(MODE_FLASH, extmem, intmem, ledGrn);
+		flash_firmware(MODE_FLASH, extmem, intmem, &ledGrn);
 
 		// clear flashflag
 		config.flashflag	= 0;
@@ -543,7 +547,7 @@ void bootloader_app(){
 
 	} else if (mode==BOOTLOADER_MODE_RESTORE){
 		// restore process
-		rc = flash_firmware(MODE_RESTORE, extmem, intmem, ledGrn);
+		rc = flash_firmware(MODE_RESTORE, extmem, intmem, &ledGrn);
 
 		BOOTLOADER_INFO("* Restore \t");
 		if(rc){
