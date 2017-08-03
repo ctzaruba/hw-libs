@@ -3,6 +3,7 @@
 
 #if defined(TARGET_BYZANCE_YODAG3E)
 
+#include "mbed.h"
 #include "ByzanceLogger.h"
 
 #if CONNECTOR_DEBUGGING
@@ -51,18 +52,38 @@
 	#define CONNECTOR_TRACE(...);		{}
 #endif
 
+#define CONNECTOR_MESSAGE_SIZE 128
+
 class Connector {
 
 	public:
 
-		Connector(Serial *serial); 		
+		Connector(Serial *serial);
+
+		int read(char* msg);
+
+		int write(const char* format, ...);
+
+	    void attach_incomming(void (*function)(void));
+
+	    template<typename T>
+	    void attach_incomming(T *object, void (T::*member)(void)) {
+	    	_msg_incomming.attach(object, member);
+	    }
 
 	protected:
 
 
+
 	private:
 
-		Serial* _serial;
+		void received_char();
+
+		Callback<void(void)>	_msg_incomming;
+
+		Serial*	_serial;
+		string	_msg;
+		bool	_msg_valid;
   
 };
 #endif /* TARGET DEFINE */

@@ -1,3 +1,9 @@
+/*
+ *
+ * FIRMWARE URČENÝ DO testované YODAG3E desky
+ *
+ */
+
 #include "byzance.h"
 #include "Connector.h"
 
@@ -5,6 +11,12 @@ Serial		tester(PB_6, PB_7); // tx, rx
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 
 Connector	connector(&tester);
+
+bool msg_flag;
+char msg[128];
+
+
+void incomming_msg(void);
 
 void pre_init(){
 
@@ -19,12 +31,29 @@ void pre_init(){
 void init(){
 
 	pc.printf("FIRMWARE TEST_3GE\n");
+	connector.attach_incomming(&incomming_msg);
 
 }
 
 void loop(){
 
+	if(msg_flag){
+
+		int rc = 0;
+
+		rc = connector.read(msg);
+		pc.printf("msg (%d) = %s\n", rc, msg);
+
+		if(strcmp(msg, "YODA:ping")==0){
+			connector.write("YODA:pong");
+		}
+
+		msg_flag = false;
+	}
+
 }
 
-
-
+void incomming_msg(void){
+	pc.printf("rcvd msg\n");
+	msg_flag = true;
+}
