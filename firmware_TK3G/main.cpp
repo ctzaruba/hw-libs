@@ -22,10 +22,19 @@ char msg_yoda[BUFFER_SIZE];
 bool msg_flag_garfield;
 char msg_garfield[BUFFER_SIZE];
 
+char buffer[BUFFER_SIZE];
+
 int rc = 0;
 
 void incomming_msg_yoda(void);
 void incomming_msg_garfield(void);
+
+typedef enum : unsigned char {
+	TYPE_TK3G,
+	TYPE_YODA
+} type_t;
+
+type_t type;
 
 void pre_init(){
 
@@ -79,26 +88,33 @@ void loop(){
 		// message for yoda
 		if(strncmp(msg_garfield, "YODA", 4)==0){
 
-			memset(msg_yoda, '0x00', BUFFER_SIZE);
-
-			// remove prefix YODA
-			strcpy(msg_yoda, msg_garfield+4);
-
-			// append newline char to message
-			strcat(msg_yoda, "\n");
-
-			// pass to yoda interface
-			connector_yoda.write(msg_yoda);
+			type = TYPE_YODA;
 
 		} else if (strncmp(msg_garfield, "TK3G", 4)==0){
 
+			type = TYPE_TK3G;
+
 		}
 
+		memset(buffer, 0x00 , BUFFER_SIZE);
 
-		// pass ping command to tested yoda
-		if(strcmp(msg_garfield, "YODA:ping")==0){
-			pc.printf("sending pin to yoda\n");
-			connector_yoda.write(msg_garfield);
+		// remove prefix YODA
+		strcpy(buffer, msg_garfield+5);
+
+		// append newline char to message
+		strcat(buffer, "\n");
+
+		pc.printf("len = %d, msg = %s", strlen(buffer), buffer);
+
+		if(type==TYPE_YODA){
+
+			// pass to yoda interface
+			connector_yoda.write(buffer);
+
+		} else if (type==TYPE_TK3G){
+
+				pc.printf("TK3G message = %s", buffer);
+
 		}
 
 		msg_flag_garfield = false;

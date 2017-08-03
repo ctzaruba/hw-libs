@@ -44,8 +44,17 @@ void loop(){
 		rc = connector.read(msg);
 		pc.printf("msg (%d) = %s\n", rc, msg);
 
-		if(strcmp(msg, "YODA:ping")==0){
-			connector.write("YODA:pong");
+		if(strcmp(msg, "ping")==0){
+			pc.printf("ping rcvd\n");
+			connector.write("ok");
+		}
+
+		if(strcmp(msg, "pins_up")==0){
+			connector.write("ok");
+		}
+
+		if(strcmp(msg, "pins_down")==0){
+			connector.write("ok");
 		}
 
 		msg_flag = false;
