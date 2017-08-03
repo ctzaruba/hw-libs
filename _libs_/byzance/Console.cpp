@@ -25,7 +25,7 @@ bool Console::warn(const char* format, ...){
 
 	if(!_enabled) return 0;
 
-	char buffer[128];
+	char buffer[CONSOLE_MESSAGE_SIZE];
 
 	// sprintf to buffer
 	va_list args;
