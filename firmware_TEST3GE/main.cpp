@@ -44,17 +44,19 @@ void loop(){
 		rc = connector.read(msg);
 		pc.printf("msg (%d) = %s\n", rc, msg);
 
+		Thread::wait(100);
+
 		if(strcmp(msg, "ping")==0){
 			pc.printf("ping rcvd\n");
-			connector.write("ok");
+			connector.write("ok\n");
 		}
 
 		if(strcmp(msg, "pins_up")==0){
-			connector.write("ok");
+			connector.write("ok\n");
 		}
 
 		if(strcmp(msg, "pins_down")==0){
-			connector.write("ok");
+			connector.write("ok\n");
 		}
 
 		msg_flag = false;

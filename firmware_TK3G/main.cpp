@@ -14,6 +14,22 @@ Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 Connector	connector_yoda(&yoda);
 Connector	connector_garfield(&garfield);
 
+DigitalOut led1(Y15);
+DigitalOut led2(Y16);
+DigitalOut led3(Y17);
+DigitalOut led4(Y18);
+DigitalOut led5(Y23);
+DigitalOut led6(Y24);
+DigitalOut led7(Y25);
+DigitalOut led8(Y26);
+
+DigitalIn dip1(Y03);
+DigitalIn dip2(Y04);
+DigitalIn dip3(Y05);
+DigitalIn dip4(Y06);
+DigitalIn dip5(Y07);
+DigitalIn dip6(Y08);
+
 #define BUFFER_SIZE 128
 
 bool msg_flag_yoda;
@@ -65,12 +81,9 @@ void loop(){
 		rc = connector_yoda.read(msg_yoda);
 		pc.printf("msg from yoda (%d) = %s\n", rc, msg_yoda);
 
-		/*
-		 *
-		 *//// pass pong command to garfield
-		//if(strcmp(msg_yoda, "ping")==0){
-			connector_garfield.write(msg_yoda);
-		//}
+		sprintf(buffer, "YODA:%s\n", msg_yoda);
+
+		connector_garfield.write(buffer);
 
 		msg_flag_yoda = false;
 	}
@@ -98,22 +111,40 @@ void loop(){
 
 		memset(buffer, 0x00 , BUFFER_SIZE);
 
-		// remove prefix YODA
+		// remove prefix
 		strcpy(buffer, msg_garfield+5);
 
-		// append newline char to message
-		strcat(buffer, "\n");
 
 		pc.printf("len = %d, msg = %s", strlen(buffer), buffer);
 
 		if(type==TYPE_YODA){
+
+			// append newline char to message
+			strcat(buffer, "\n");
 
 			// pass to yoda interface
 			connector_yoda.write(buffer);
 
 		} else if (type==TYPE_TK3G){
 
-				pc.printf("TK3G message = %s", buffer);
+			pc.printf("TK3G message = %s, len = %d", buffer, strlen(buffer));
+
+			Thread::wait(100);
+
+			// message for TK3G
+			if(strcmp(buffer, "ping")==0){
+
+				connector_garfield.write("TK3G:ok\n");
+
+			} else if(strcmp(buffer, "bootloader")==0){
+
+				connector_garfield.write("TK3G:ok\n");
+
+			} else if(strcmp(buffer, "restart")==0){
+
+				connector_garfield.write("TK3G:ok\n");
+
+			}
 
 		}
 
