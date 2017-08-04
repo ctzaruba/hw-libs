@@ -214,7 +214,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				TOPIC_COMMANDS_INFO("commands: upload/start: disabling flashflag\n");
 				_config->flashflag = false;
 
-				rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+				rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 				if(rc != 0){
 					TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;

@@ -42,7 +42,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 		TOPIC_SETTINGS_INFO("settings: alias\n");
 
 		strcpy(_config->alias, json_data_incomming.get("value").get<string>().c_str());
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 
 		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", _config->alias);
 
@@ -87,14 +87,14 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 		if(json_data_incomming.get("value").get<bool>()){
 			_config->autobackup = 1;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'true'\n");
-			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 			(*_json_outcomming)["value"] = picojson::value(true);
 
 		// autobackup off
 		} else {
 			_config->autobackup = 0;
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'false'\n");
-			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 			(*_json_outcomming)["value"] = picojson::value(false);
 		}
 
@@ -267,7 +267,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 			TOPIC_SETTINGS_INFO("settings: webview disabled\n");
 		}
 
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
@@ -288,7 +288,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)_config->webport);
 
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
