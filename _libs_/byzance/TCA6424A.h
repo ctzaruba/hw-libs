@@ -134,13 +134,14 @@ class TCA6424A {
 
     private:
 
-        int8_t	_read_byte(uint8_t devAddr, uint8_t regAddr, uint8_t *data);
-        int8_t	_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data);
-        bool	_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t data);
-        bool	_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data);
         int8_t	_read_bit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t *data);
         bool	_write_bit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t data);
 
+        int8_t	_read_byte(uint8_t devAddr, uint8_t regAddr, uint8_t *data);
+        bool	_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t data);
+
+        int8_t	_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data);
+        bool	_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data);
 
         uint8_t _addr;
         uint8_t _buffer[3];

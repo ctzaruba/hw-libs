@@ -312,26 +312,34 @@ void TCA6424A::setAllDirection(uint8_t bank0, uint8_t bank1, uint8_t bank2) {
     _write_bytes(_addr, TCA6424A_RA_CONFIG0 | TCA6424A_AUTO_INCREMENT, 3, _buffer);
 }
 
-int8_t	TCA6424A::_read_byte(uint8_t devAddr, uint8_t regAddr, uint8_t *data) {
+int8_t	TCA6424A::_read_bit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t *data) {
+	uint8_t b;
+	uint8_t count = _read_byte(devAddr, regAddr, &b);
+	*data = b & (1 << bitNum);
+	return count;
+}
 
+bool	TCA6424A::_write_bit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t data) {
+    uint8_t b;
+    _read_byte(devAddr, regAddr, &b);
+    b = (data != 0) ? (b | (1 << bitNum)) : (b & ~(1 << bitNum));
+    return _write_byte(devAddr, regAddr, b);
+}
+
+int8_t	TCA6424A::_read_byte(uint8_t devAddr, uint8_t regAddr, uint8_t *data) {
+	return _read_bytes(devAddr, regAddr, 1, data);
+}
+
+bool	TCA6424A::_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t data) {
+	return _write_bytes(devAddr, regAddr, 1, &data);
 }
 
 int8_t	TCA6424A::_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) {
 
-}
-
-bool	TCA6424A::_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t data) {
-
+	// TODO implement
 }
 
 bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) {
 
-}
-
-int8_t	TCA6424A::_read_bit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t *data) {
-
-}
-
-bool	TCA6424A::_write_bit(uint8_t devAddr, uint8_t regAddr, uint8_t bitNum, uint8_t data) {
-
+	// TODO implement
 }
