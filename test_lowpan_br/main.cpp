@@ -21,12 +21,12 @@ void init(){
     pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
     printf("Version = %s%d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
     printf("Waiting for init...\n");
-	LowpanBR::init();		//staci jen nekde zavolat inicializaci + samozrejme include
+	//LowpanBR::init();		//staci jen nekde zavolat inicializaci + samozrejme include
 
 }
 
 void loop(){
-	LowpanBR::print_heap_info();
+	//LowpanBR::print_heap_info();
 	pc.printf("ip=%s\n", Byzance::get_ip_address());
 	Thread::wait(1000);
 }

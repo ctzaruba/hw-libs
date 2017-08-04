@@ -344,10 +344,10 @@ void ByzanceClient::thread_connection() {
     				address.set_port(_connection.port);						//dest port
     				ByzanceClient::_mqttsocket->bind(58543);				//fill source port
     				rc = ByzanceClient::_mqttsocket->connect(address, 5000);
-    				printf("using ip address of homer\n");
 
     			}else{
     				//ipv4 conversion failed - try to use it as hostname
+    				ByzanceClient::_mqttsocket->bind(58543);				//fill source port
     				rc = ByzanceClient::_mqttsocket->connect(_connection.hostname,_connection.port, 5000);
     			}
 
