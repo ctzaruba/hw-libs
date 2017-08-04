@@ -196,7 +196,6 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_WITHOUT, "hash",				BootloaderCommander::cmd_hash},
 	{COMMAND_TYPE_WITHOUT, "trusted",			BootloaderCommander::cmd_trusted},
 	{COMMAND_TYPE_WITHOUT, "launch_reset",		BootloaderCommander::cmd_launch_reset},
-
 	{COMMAND_TYPE_WITHOUT, "defaults",			BootloaderCommander::cmd_defaults},
 
 #if BYZANCE_SUPPORTS_DEVLIST
