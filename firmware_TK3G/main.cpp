@@ -7,6 +7,13 @@
 #include "byzance.h"
 #include "Connector.h"
 
+#define	MADARSKA_KONSTANTA_VOLT 58
+
+#define	MADARSKA_KONSTANTA_CURR_POE_ACT 58
+#define	MADARSKA_KONSTANTA_CURR_POE_PAS 58
+#define	MADARSKA_KONSTANTA_CURR_USB_PWR 58
+#define	MADARSKA_KONSTANTA_CURR_EXT_PWR 58
+
 Serial		garfield(PC_6, PC_7); // tx, rx
 Serial		yoda(PB_6, PB_7); // tx, rx
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
@@ -14,12 +21,7 @@ Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 Connector	connector_yoda(&yoda);
 Connector	connector_garfield(&garfield);
 
-#define	MADARSKA_KONSTANTA_VOLT 58
-
-#define	MADARSKA_KONSTANTA_CURR_POE_ACT 58
-#define	MADARSKA_KONSTANTA_CURR_POE_PAS 58
-#define	MADARSKA_KONSTANTA_CURR_USB_PWR 58
-#define	MADARSKA_KONSTANTA_CURR_EXT_PWR 58
+InterruptIn usrBtn(USR);
 
 /*
  * LEDky
@@ -85,6 +87,11 @@ char buffer[BUFFER_SIZE];
 
 int rc = 0;
 
+bool usr_btn_flag = 0;
+
+/*
+ * function prototypes
+ */
 void	incomming_msg_yoda(void);
 void	incomming_msg_garfield(void);
 float	meas_vbus_volt(void);
@@ -94,6 +101,8 @@ float meas_poe_act_curr();
 float meas_poe_pas_curr();
 float meas_usb_pwr_curr();
 float meas_ext_pwr_curr();
+
+void usr_btn_rise();
 
 typedef enum : unsigned char {
 	TYPE_TK3G,
@@ -116,8 +125,12 @@ void init(){
 
     pc.printf("FIRMWARE TK3G\n");
 
+    usrBtn.rise(&usr_btn_rise);
+
     connector_yoda.attach_incomming(&incomming_msg_yoda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
+
+    connector_garfield.write("TK3G:ready\n");
 
 }
 
@@ -186,14 +199,10 @@ void loop(){
 
 				connector_garfield.write("TK3G:ok\n");
 
-			} else if(strcmp(buffer, "bootloader")==0){
-
-				connector_garfield.write("TK3G:ok\n");
 
 			} else if(strcmp(buffer, "restart")==0){
 
 				connector_garfield.write("TK3G:ok\n");
-
 
 			/*
 			 * Testovací IODA postupně přepne všechny napájecí větve
@@ -202,7 +211,7 @@ void loop(){
 			} else if(strcmp(buffer, "meas_pwr")==0){
 
 				float	tmp;
-				char	buffer[32];
+				char	tmp_buff[32];
 				char	response[512];
 
 				strcpy(response, "TK3G:");
@@ -211,84 +220,97 @@ void loop(){
 				pwr_poe_act_en = 1;
 				Thread::wait(100);
 				tmp = meas_vbus_volt();
-				sprintf(buffer, "poe_act_vbus=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "poe_act_vbus=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				tmp = meas_3v3_volt();
-				sprintf(buffer, "poe_act_3v3=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "poe_act_3v3=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				tmp = meas_poe_act_curr();
-				sprintf(buffer, "poe_act_curr=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "poe_act_curr=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				pwr_poe_act_en = 0;
 
 				// POE passive
 				pwr_poe_pas_en = 1;
 				Thread::wait(100);
 				tmp = meas_vbus_volt();
-				sprintf(buffer, "poe_pas_vbus=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "poe_pas_vbus=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				tmp = meas_3v3_volt();
-				sprintf(buffer, "poe_pas_3v3=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "poe_pas_3v3=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				tmp = meas_poe_pas_curr();
-				sprintf(buffer, "poe_pas_curr=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "poe_pas_curr=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				pwr_poe_pas_en = 0;
 
 				// PWR external
 				pwr_ext_pwr_en = 1;
 				Thread::wait(100);
 				tmp = meas_vbus_volt();
-				sprintf(buffer, "ext_pwr_vbus=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "ext_pwr_vbus=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				tmp = meas_3v3_volt();
-				sprintf(buffer, "ext_pwr_3v3=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "ext_pwr_3v3=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				tmp = meas_ext_pwr_curr();
-				sprintf(buffer, "ext_pwr_curr=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "ext_pwr_curr=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				pwr_ext_pwr_en = 0;
 
 				// PWR usb
 				pwr_usb_pwr_en = 1;
 				Thread::wait(100);
 				tmp = meas_vbus_volt();
-				sprintf(buffer, "usb_pwr_vbus=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "usb_pwr_vbus=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				tmp = meas_3v3_volt();
-				sprintf(buffer, "usb_pwr_3v3=%3.3f;", tmp);
-				strcat(response, buffer);
+				sprintf(tmp_buff, "usb_pwr_3v3=%3.3f;", tmp);
+				strcat(response, tmp_buff);
 				tmp = meas_usb_pwr_curr();
 				sprintf(buffer, "usb_pwr_curr=%3.3f;", tmp);
-				strcat(response, buffer);
+				strcat(tmp_buff, tmp_buff);
 				pwr_usb_pwr_en = 0;
 
 				strcat(response, "\n");
 
 				connector_garfield.write(response);
 
-			} else if(strcmp(buffer, "pwr")==0){
+			} else if(strcmp(buffer, "meas_pins")==0){
+
+
+
+			} else if(strcmp(buffer, "yoda_restart")){
 
 				/*
-				pwr_poe_act_en = 1;
-				pwr_poe_pas_en(X09);
-				pwr_usb_pwr_en(X10);
-				pwr_ext_pwr_en(X11);
-				*/
+				 * DUT_RST = 0
+				 * Thread_wait(10)
+				 * DUT_RST = 1
+				 */
 
-			} else if(strcmp(buffer, "current")==0){
+			} else if(strcmp(buffer, "yoda_bootloader")){
 
-
-
-			} else if(strcmp(buffer, "pins_measure")){
-
-
+				/*
+				 * DUT_USR = 1
+				 * DUT_RST = 0
+				 * Thread_wait(10)
+				 * DUT_RST = 1
+				 * Thread_wait(3000);
+				 * DUT_RST = 0;
+				 */
 
 			}
 
 		}
 
 		msg_flag_garfield = false;
+	}
+
+	if(usr_btn_flag){
+
+		connector_garfield.write("TK3G:btn_pressed\n");
+
+		usr_btn_flag = 0;
 	}
 
 }
@@ -325,4 +347,8 @@ float meas_usb_pwr_curr(){
 
 float meas_ext_pwr_curr(){
 	return meas_ext_pwr.read()*MADARSKA_KONSTANTA_CURR_EXT_PWR;
+}
+
+void usr_btn_rise(){
+	usr_btn_flag = true;
 }

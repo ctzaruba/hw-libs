@@ -52,7 +52,7 @@
 	#define CONNECTOR_TRACE(...);		{}
 #endif
 
-#define CONNECTOR_MESSAGE_SIZE 128
+#define CONNECTOR_MESSAGE_SIZE 512
 
 class Connector {
 
