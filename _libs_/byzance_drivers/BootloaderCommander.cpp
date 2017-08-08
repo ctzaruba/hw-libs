@@ -1113,7 +1113,7 @@ void BootloaderCommander::show_binary(struct_binary* bin, char* resp){
 	strcat(resp, buffer);
 	sprintf(buffer, "name:%s;",	bin->name);
 	strcat(resp, buffer);
-	sprintf(buffer, "valid:%d;", bin->valid);
+	sprintf(buffer, "state:%d;", bin->state);
 	strcat(resp, buffer);
 }
 

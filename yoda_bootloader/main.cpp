@@ -319,7 +319,7 @@ void bootloader_app(){
 		sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 		strcpy(tmp_bin.build_id, buffer);
 		strcpy(tmp_bin.name, "ST-LINK BOOTLOADER");
-		tmp_bin.valid = 1;
+		tmp_bin.state = BINSTRUCT_STATE_VALID;
 
 		BOOTLOADER_INFO("* NEW: %c%d.%d.%d\n", tmp_bin.version_name, tmp_bin.version_major, tmp_bin.version_minor, tmp_bin.version_patch);
 

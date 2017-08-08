@@ -166,6 +166,29 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		(*_json_outcomming)["name"] = picojson::value(tmp_bin.name);
 		TOPIC_INFO_INFO("info: version: name = %s\n", tmp_bin.name);
 
+		switch(tmp_bin.state){
+			case BINSTRUCT_STATE_INVALID:
+				(*_json_outcomming)["state"] = picojson::value("invalid");
+				TOPIC_INFO_INFO("info: version: state = invalid\n");
+				break;
+			case BINSTRUCT_STATE_VALID:
+				(*_json_outcomming)["state"] = picojson::value("valid");
+				TOPIC_INFO_INFO("info: version: state = valid\n");
+				break;
+			case BINSTRUCT_STATE_ERASING:
+				(*_json_outcomming)["state"] = picojson::value("erasing");
+				TOPIC_INFO_INFO("info: version: state = erasing\n");
+				break;
+			case BINSTRUCT_STATE_ERASED:
+				(*_json_outcomming)["state"] = picojson::value("erased");
+				TOPIC_INFO_INFO("info: version: state = erased\n");
+				break;
+			default:
+				(*_json_outcomming)["state"] = picojson::value("unknown");
+				TOPIC_INFO_INFO("info: version: state = unknown\n");
+				break;
+		}
+
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;

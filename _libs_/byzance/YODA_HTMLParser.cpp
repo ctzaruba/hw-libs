@@ -202,11 +202,23 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += _buffer;
 		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
 		response += _buffer;
-		response += "<tr><td>valid</td><td>";
-		if(tmp_bin.valid){
-			response += "<div style=\"color:green\">yes</div>";
-		} else {
-			response += "<div style=\"color:red\">no</div>";
+		response += "<tr><td>state</td><td>";
+		switch(tmp_bin.state){
+			case BINSTRUCT_STATE_INVALID:
+				response += "<div style=\"color:red\">invalid</div>";
+				break;
+			case BINSTRUCT_STATE_VALID:
+				response += "<div style=\"color:green\">valid</div>";
+				break;
+			case BINSTRUCT_STATE_ERASING:
+				response += "<div style=\"color:orange\">erasing</div>";
+				break;
+			case BINSTRUCT_STATE_ERASED:
+				response += "<div style=\"color:blue\">erased</div>";
+				break;
+			default:
+				response += "<div style=\"color:black\">unknown</div>";
+				break;
 		}
 		response += "</td></tr>\n";
 		response += "</table>\n";
@@ -227,11 +239,23 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += _buffer;
 		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
 		response += _buffer;
-		response += "<tr><td>valid</td><td>";
-		if(tmp_bin.valid){
-			response += "<div style=\"color:green\">yes</div>";
-		} else {
-			response += "<div style=\"color:red\">no</div>";
+		response += "<tr><td>state</td><td>";
+		switch(tmp_bin.state){
+			case BINSTRUCT_STATE_INVALID:
+				response += "<div style=\"color:red\">invalid</div>";
+				break;
+			case BINSTRUCT_STATE_VALID:
+				response += "<div style=\"color:green\">valid</div>";
+				break;
+			case BINSTRUCT_STATE_ERASING:
+				response += "<div style=\"color:orange\">erasing</div>";
+				break;
+			case BINSTRUCT_STATE_ERASED:
+				response += "<div style=\"color:blue\">erased</div>";
+				break;
+			default:
+				response += "<div style=\"color:black\">unknown</div>";
+				break;
 		}
 		response += "</td></tr>\n";
 		response += "</table>\n";
@@ -252,11 +276,23 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += _buffer;
 		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
 		response += _buffer;
-		response += "<tr><td>valid</td><td>";
-		if(tmp_bin.valid){
-			response += "<div style=\"color:green\">yes</div>";
-		} else {
-			response += "<div style=\"color:red\">no</div>";
+		response += "<tr><td>state</td><td>";
+		switch(tmp_bin.state){
+			case BINSTRUCT_STATE_INVALID:
+				response += "<div style=\"color:red\">invalid</div>";
+				break;
+			case BINSTRUCT_STATE_VALID:
+				response += "<div style=\"color:green\">valid</div>";
+				break;
+			case BINSTRUCT_STATE_ERASING:
+				response += "<div style=\"color:orange\">erasing</div>";
+				break;
+			case BINSTRUCT_STATE_ERASED:
+				response += "<div style=\"color:blue\">erased</div>";
+				break;
+			default:
+				response += "<div style=\"color:black\">unknown</div>";
+				break;
 		}
 		response += "</td></tr>\n";
 		response+="</table>\n";
@@ -277,11 +313,23 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += _buffer;
 		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
 		response += _buffer;
-		response += "<tr><td>valid</td><td>";
-		if(tmp_bin.valid){
-			response += "<div style=\"color:green\">yes</div>";
-		} else {
-			response += "<div style=\"color:red\">no</div>";
+		response += "<tr><td>state</td><td>";
+		switch(tmp_bin.state){
+			case BINSTRUCT_STATE_INVALID:
+				response += "<div style=\"color:red\">invalid</div>";
+				break;
+			case BINSTRUCT_STATE_VALID:
+				response += "<div style=\"color:green\">valid</div>";
+				break;
+			case BINSTRUCT_STATE_ERASING:
+				response += "<div style=\"color:orange\">erasing</div>";
+				break;
+			case BINSTRUCT_STATE_ERASED:
+				response += "<div style=\"color:blue\">erased</div>";
+				break;
+			default:
+				response += "<div style=\"color:black\">unknown</div>";
+				break;
 		}
 		response += "</td></tr>\n";
 		response += "</table>\n";

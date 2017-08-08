@@ -263,8 +263,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
-			// enable binary validity
-			_working_bin.valid = 1;
+			// mark binary as valid
+			_working_bin.state = BINSTRUCT_STATE_VALID;
 
 			show_binary(&_working_bin);
 
@@ -493,7 +493,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			}
 
 			// binary is not valid
-			if(!tmp_bin.valid){
+			if(tmp_bin.state!=BINSTRUCT_STATE_VALID){
 				TOPIC_COMMANDS_ERROR("commands: bin invalid, update canceled\n");
 				result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
 				_req_done(&result);

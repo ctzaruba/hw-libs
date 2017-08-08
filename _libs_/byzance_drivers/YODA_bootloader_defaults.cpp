@@ -38,8 +38,8 @@ int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool 
 				/*
 				 * NOW CHECK AND EVENTUALLY CORRECT VALUES
 				 */
-				if(bin.valid>1){
-					bin.valid = 0;
+				if(bin.state>_BINSTRUCT_STATE_LAST){
+					bin.state = DEFAULTS_BIN_STATE;
 					correct = 1;
 				}
 			}
@@ -78,8 +78,8 @@ int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool 
 				/*
 				 * NOW CHECK AND EVENTUALLY CORRECT VALUES
 				 */
-				if(bin.valid>1){
-					bin.valid = 0;
+				if(bin.state>_BINSTRUCT_STATE_LAST){
+					bin.state = DEFAULTS_BIN_STATE;
 					correct = 1;
 				}
 			}
@@ -118,8 +118,8 @@ int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool 
 				/*
 				 * NOW CHECK AND EVENTUALLY CORRECT VALUES
 				 */
-				if(bin.valid>1){
-					bin.valid = 0;
+				if(bin.state>_BINSTRUCT_STATE_LAST){
+					bin.state = DEFAULTS_BIN_STATE;
 					correct = 1;
 				}
 			}
@@ -158,8 +158,8 @@ int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool 
 				/*
 				 * NOW CHECK AND EVENTUALLY CORRECT VALUES
 				 */
-				if(bin.valid>1){
-					bin.valid = 0;
+				if(bin.state>_BINSTRUCT_STATE_LAST){
+					bin.state = DEFAULTS_BIN_STATE;
 					correct = 1;
 				}
 			}

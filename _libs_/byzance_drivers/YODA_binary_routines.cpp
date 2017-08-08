@@ -110,7 +110,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	BINARY_TRACE("binary: updating component info\n");
 
 	// mark binary as valid
-	bin_buffer.valid = true;
+	bin_buffer.state = BINSTRUCT_STATE_VALID;
 
 	/*
 	 * Update component informations
@@ -195,7 +195,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 	}
 
 	// check binary validity
-	if(!bin_firmware.valid){
+	if(bin_firmware.state!=BINSTRUCT_STATE_VALID){
 		BINARY_ERROR("* Firmware is invalid, skipping process\n");
 		return UPDATE_ERROR_INVALID;
 	}

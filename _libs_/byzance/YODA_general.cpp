@@ -209,7 +209,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		tmp_bin.timestamp 		= 0;
 		strncpy(tmp_bin.build_id, get_byzance_build_id(), BINARY_BUILD_ID_MAX_LENGTH - 1);
 		strcpy(tmp_bin.name, "ST-LINK FIRMWARE");
-		tmp_bin.valid = 1;
+		tmp_bin.state = BINSTRUCT_STATE_VALID;
 
 		BYZANCE_DEBUG("byzance: init: new firmware info:\n");
 		show_binary(&tmp_bin);
@@ -248,7 +248,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	// it's still better to have backup than nothing
 	// cannot be done in bootloader, because firmware file must be unpacked and run
 	// to check if BUILD_ID wasn't unexpectly changed
-	if(!tmp_bin.valid){
+	if(tmp_bin.state!=BINSTRUCT_STATE_VALID){
 
 		BYZANCE_WARNING("byzance: init: backup is invalid, starting procedure\n", rc);
 
@@ -725,7 +725,7 @@ void Byzance::_thread_byzance_function() {
 						// backup is not valid
 						// or current file is not backed up
 						// -> do backup
-						if((!tmp_bin.valid)||(strcmp(tmp_bin.build_id, get_byzance_build_id())!=0)){
+						if((tmp_bin.state != BINSTRUCT_STATE_VALID)||(strcmp(tmp_bin.build_id, get_byzance_build_id())!=0)){
 
 							BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
 

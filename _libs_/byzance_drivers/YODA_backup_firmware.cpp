@@ -67,7 +67,7 @@ int backup_firmware_prepare(ExtMem *extmem){
 	/*
 	 * FIRMWARE IS BACKED UP AND BACKUP IS VALID?
 	 */
-	if((bin_backup.build_id == bin_firmware.build_id) && (bin_backup.valid)){
+	if((bin_backup.build_id == bin_firmware.build_id) && (bin_backup.state==BINSTRUCT_STATE_VALID)){
 		BACKUP_ERROR("backup_firmware_prepare: backup is not needed\n");
 		return 0;
 	}
@@ -134,7 +134,7 @@ int backup_firmware_finish(ExtMem *extmem){
 	}
 
 	// mark as valid
-	bin_tmp.valid = 1;
+	bin_tmp.state = BINSTRUCT_STATE_VALID;
 
 	/*
 	 * SAVE TO BACKUP SECTION
