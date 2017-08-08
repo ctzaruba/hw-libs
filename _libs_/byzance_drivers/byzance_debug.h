@@ -120,10 +120,16 @@
 #define WATCHDOG_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
+ * LED module component
+ */
+#define LEDMODULE_DEBUGGING					ON
+#define LEDMODULE_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+
+/*
  * Connector - komponenta na posilani dat mezi dvema deskama
  */
 #define CONNECTOR_DEBUGGING					ON
-#define CONNECTOR_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+#define CONNECTOR_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Commands

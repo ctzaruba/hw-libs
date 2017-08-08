@@ -122,10 +122,16 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
-	// Led Module init
-    LedModule::init();
-    LedModule::start(50);
-    LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
+	// if module is inited for the fist time, return true
+	// in that case start it and set some colour
+	// in some special cases it could be inited from pre_init -> do nothing
+    if(LedModule::start(50)){
+    	LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
+    	BYZANCE_WARNING("byzance: led inited for the first time in Byzance class\n");
+    } else {
+    	LedModule::stop();
+    	BYZANCE_WARNING("byzance: led inited earlier, not controlled by Byzance\n");
+    }
 
 	// New watchdog instance
 	Byzance::_wd = new Watchdog();

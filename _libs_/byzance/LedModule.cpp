@@ -1,35 +1,4 @@
 #include "LedModule.h"
-#include "ByzanceLogger.h"
-/**
- * Pouziti:
- *
- * main.cpp:
- *
- * #include "mbed.h"
- * #include "LedModule.h"
- *
- * // Led diody definovany v souboru "LedModule.h" v prislusnem enumu
- * void main(uint8_t args){
- *		LedModule::set(LED_ID_RED, 1);	// Rozsvit LED red a nech ji svitit
- *		Thread::wait(1000);
- *
- *		LedModule::set(LED_ID_RED, 0b10100000);	// RED dvakrat blikne, pauza a znovu
- *		Thread::wait(1000);
- *
- *		LedModule::set(LED_ID_RED, 0);	// Zhasni LED red a nech ji vypnutou
- *		Thread::wait(1000);
- *
- *		LedModule::set(LED_ID_RGB, LED_COLOR_CYAN, 0b10);	// Blikej RGB LED danoáu barvou
- *		Thread::wait(1000);
- *
- * 		while(1){
- * 			LedModule::run();
- * 			Thread::wait(10);
- * 		}
- * }
- *
- */
-
 
 DigitalOut		*LedModule::_led_red;
 DigitalOut		*LedModule::_led_green;
@@ -38,15 +7,27 @@ LedModuleCore	*LedModule::_led_core_red;
 LedModuleCore	*LedModule::_led_core_green;
 LedModuleCore	*LedModule::_led_core_sys;
 
-Ticker			*LedModule::_led_ticker;
+Ticker			*LedModule::_led_ticker = NULL;
 
+bool			LedModule::_enabled;
 bool			LedModule::_instance_exist;
 
-void LedModule::init(){
+/*
+ * @return true		- inited right now
+ * @return false	- inited earlier
+ */
+bool LedModule::init(){
 
-	if (_instance_exist == true){
-		return;
+	// return true after first init
+	// otherwise don't init again and return false
+	if (_instance_exist){
+		LEDMODULE_TRACE("ledmodule: init skipped\n");
+		return false;
 	}
+
+	LEDMODULE_TRACE("ledmodule: init follows\n");
+
+	_instance_exist = true;
 
 #if defined(TARGET_BYZANCE_YODAG2)
 	_led_red = new DigitalOut(LED_RED, 0);
@@ -95,14 +76,54 @@ void LedModule::init(){
 #endif
 
 	_led_ticker = new Ticker();
+
+	return true;
 }
 
-void LedModule::start(uint32_t ms){
-	_led_ticker->attach(&run, (float)((float)ms/1000.0));
+/*
+ * @return true		- inited for the first time
+ * @return false	- inited earlier
+ */
+bool LedModule::start(uint32_t ms){
+
+	bool rc = 0;
+
+	if(!_instance_exist){
+		rc = init();
+	}
+
+	_enabled = true;
+
+	if(_led_ticker!=NULL){
+		_led_ticker->attach(&run, (float)((float)ms/1000.0));
+	}
+
+	LEDMODULE_TRACE("ledmodule: start returning %d\n", rc);
+
+	return rc;
 }
 
-void LedModule::stop(){
-	_led_ticker->detach();
+/*
+ * @return true		- inited for the first time
+ * @return false	- inited earlier
+ */
+bool LedModule::stop(){
+
+	bool rc = 0;
+
+	if(!_instance_exist){
+		rc = init();
+	}
+
+	_enabled = false;
+
+	if(_led_ticker!=NULL){
+		_led_ticker->detach();
+	}
+
+	LEDMODULE_TRACE("ledmodule: stop returning %d\n", rc);
+
+	return rc;
 }
 
 
@@ -114,6 +135,9 @@ void LedModule::stop(){
  * @param uint32_t state - 32b dlouhy binarni kod blikaciho kodu
  */
 void LedModule::set(led_id_enum led, uint32_t state){
+
+	if(!_enabled) return;
+
 	switch(led){
 		case led_id_enum::LED_ID_RED:
 			_led_core_red->set(state, false);
@@ -136,6 +160,9 @@ void LedModule::set(led_id_enum led, uint32_t state){
  * @param uint32_t state - 32b dlouhy binarni kod blikaciho kodu
  */
 void LedModule::set(led_id_enum led, uint8_t color, uint32_t state){
+
+	if(!_enabled) return;
+
 	switch(led){
 		case led_id_enum::LED_ID_RGB:
 
@@ -210,6 +237,9 @@ uint16_t LedModule::get_speed(led_id_enum led){
 */
 
 void LedModule::run(void) {
+
+	if(!_enabled) return;
+
 	_led_core_red->run();
 	_led_core_green->run();
 	_led_core_sys->run();

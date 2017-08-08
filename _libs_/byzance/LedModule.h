@@ -10,6 +10,88 @@
 
 #include "LedModuleCore.h"
 
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+/**
+ * Pouziti:
+ *
+ * main.cpp:
+ *
+ * #include "mbed.h"
+ * #include "LedModule.h"
+ *
+ * // Led diody definovany v souboru "LedModule.h" v prislusnem enumu
+ * void main(uint8_t args){
+ *		LedModule::set(LED_ID_RED, 1);	// Rozsvit LED red a nech ji svitit
+ *		Thread::wait(1000);
+ *
+ *		LedModule::set(LED_ID_RED, 0b10100000);	// RED dvakrat blikne, pauza a znovu
+ *		Thread::wait(1000);
+ *
+ *		LedModule::set(LED_ID_RED, 0);	// Zhasni LED red a nech ji vypnutou
+ *		Thread::wait(1000);
+ *
+ *		LedModule::set(LED_ID_RGB, LED_COLOR_CYAN, 0b10);	// Blikej RGB LED danoáu barvou
+ *		Thread::wait(1000);
+ *
+ * 		while(1){
+ * 			LedModule::run();
+ * 			Thread::wait(10);
+ * 		}
+ * }
+ *
+ */
+
+#ifndef LEDMODULE_DEBUGGING_LEVEL
+#define LEDMODULE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
+#endif
+
+#if LEDMODULE_DEBUGGING
+	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define LEDMODULE_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define LEDMODULE_LOG(...);		{}
+	#endif
+
+	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define LEDMODULE_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define LEDMODULE_ERROR(...);		{}
+	#endif
+
+	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define LEDMODULE_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define LEDMODULE_WARNING(...);	{}
+	#endif
+
+	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define LEDMODULE_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define LEDMODULE_INFO(...);	{}
+	#endif
+
+	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define LEDMODULE_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define LEDMODULE_DEBUG(...);		{}
+	#endif
+
+	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define LEDMODULE_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define LEDMODULE_TRACE(...);		{}
+	#endif
+
+#else
+	#define LEDMODULE_LOG(...);		{}
+	#define LEDMODULE_ERROR(...);		{}
+	#define LEDMODULE_WARNING(...);	{}
+	#define LEDMODULE_INFO(...);		{}
+	#define LEDMODULE_DEBUG(...);		{}
+	#define LEDMODULE_TRACE(...);		{}
+#endif
+
 
 // Definice moznych barevnych kodu RGB LED na GEN3 HW (GEN2.0 a GEN2.1 s oddelenymi LED (green, red, sys) nic takoveho nepotrebuje)
 enum led_color_enum {
@@ -56,9 +138,9 @@ class LedModuleCore;
 
 class LedModule{
 public:
-	static void				init();
-	static void				start(uint32_t ms);
-	static void				stop();
+
+	static bool				start(uint32_t ms);
+	static bool				stop();
 	static void 			set(led_id_enum led, uint32_t state);
 	static void 			set(led_id_enum led, uint8_t color, uint32_t state);
 	static uint32_t 		get(led_id_enum led);
@@ -71,6 +153,7 @@ public:
 
 protected:
 
+	static bool				init();
 	static void 			run(void);
 
 	static DigitalOut		*_led_red;
@@ -80,6 +163,7 @@ protected:
 	static LedModuleCore	*_led_core_green;
 	static LedModuleCore	*_led_core_sys;
 
+	static bool				_enabled;
 	static bool				_instance_exist;
 
 	static Ticker			*_led_ticker;
@@ -88,10 +172,6 @@ private:
 	LedModule(){};
     ~LedModule(){};
 };
-
-
-
-
 
 
 #endif /* BYZANCE_LEDMODULE_H_ */
