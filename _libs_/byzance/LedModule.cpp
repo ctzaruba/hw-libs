@@ -34,15 +34,6 @@ bool LedModule::init(){
 	_led_green = new DigitalOut(LED_GREEN, 0);
 	_led_sys = new DigitalOut(LED_SYS, 0);
 
-	// Probliknu vsechny ledky
-	*_led_red = 1;
-	*_led_green = 1;
-	*_led_sys = 1;
-	Thread::wait(200);
-	*_led_red = 0;
-	*_led_green = 0;
-	*_led_sys = 0;
-
 	// NEinvertovana logika LED vystupu
 	_led_core_red = new LedModuleCore(_led_red, 0, false);	// red
 	_led_core_green = new LedModuleCore(_led_green, 0, false);	// green
@@ -53,26 +44,12 @@ bool LedModule::init(){
 	_led_green = new DigitalOut(LED_GREEN, 1);
 	_led_sys = new DigitalOut(LED_BLUE, 1);
 
-	// Postupne probliknu vsechny ledky
-	*_led_red = 0;
-
-	Thread::wait(200);
-	*_led_red = 1;
-	*_led_green = 0;
-
-	Thread::wait(200);
-	*_led_green = 1;
-	*_led_sys = 0;
-
-	Thread::wait(200);
-	*_led_sys = 1;
-
 	// Invertovana logika LED vystupu
 	_led_core_red = new LedModuleCore(_led_red, 0, true);	// red
 	_led_core_green = new LedModuleCore(_led_green, 0, true); // green
 	_led_core_sys = new LedModuleCore(_led_sys, 0, true); // blue
-#elif
-	#error("LED Module not konfigured for this target.")
+#else
+	#error("LED Module not configured for this target.")
 #endif
 
 	_led_ticker = new Ticker();
