@@ -4,6 +4,7 @@
 #if defined(TARGET_BYZANCE_YODAG3E)
 
 #include "mbed.h"
+#include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
 #if CONNECTOR_DEBUGGING

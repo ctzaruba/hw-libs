@@ -2,14 +2,6 @@
 
 #include "Connector.h"
 
-/*
-Callback<void(void)>	Connector::_msg_incomming;
-
-Serial*					Connector::_serial;
-string					Connector::_msg;
-bool					Connector::_msg_valid;
-*/
-
 Connector::Connector(Serial *serial){
 
 	_serial = serial;
@@ -41,11 +33,17 @@ int Connector::write(const char* format, ...){
 
 	char buffer[CONNECTOR_MESSAGE_SIZE];
 
+	size_t size = 0;
+
 	// sprintf to buffer
 	va_list args;
 	va_start (args, format);
-	vsnprintf (buffer, CONNECTOR_MESSAGE_SIZE, format, args);
+	size += vsnprintf (buffer, CONNECTOR_MESSAGE_SIZE, format, args);
+	CONNECTOR_TRACE("connector: size=%u\n", size);
 	va_end (args);
+
+	// in case that buffer ends with "/r" or "/n" or "/r/n", put "/r/n" to the end of the message
+	// todo implement
 
 	_serial->printf(buffer);
 

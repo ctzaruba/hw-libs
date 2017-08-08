@@ -120,6 +120,12 @@
 #define WATCHDOG_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
+ * Connector - komponenta na posilani dat mezi dvema deskama
+ */
+#define CONNECTOR_DEBUGGING					ON
+#define CONNECTOR_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+
+/*
  * Všechno, co ve Workerovi spadne do topicu Commands
  */
 #define TOPIC_COMMANDS_DEBUGGING  			ON
