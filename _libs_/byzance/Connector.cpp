@@ -31,7 +31,10 @@ int Connector::read(char* msg){
 
 int Connector::write(const char* format, ...){
 
-	char buffer[CONNECTOR_MESSAGE_SIZE];
+	char	buffer[CONNECTOR_MESSAGE_SIZE];
+	char	tmp[8];
+
+	uint8_t	crc8 = 0;
 
 	size_t size = 0;
 
@@ -42,9 +45,29 @@ int Connector::write(const char* format, ...){
 	CONNECTOR_TRACE("connector: size=%u\n", size);
 	va_end (args);
 
-	// in case that buffer ends with "/r" or "/n" or "/r/n", put "/r/n" to the end of the message
-	// todo implement
+	// trim all \r or \n characters (or all combinations) from the end of the string
+	// if e.g. size == 10, indexes are 0..9 so last item has index == size-1
+	for(int i = size-1; i>=0; i--){
+		if((buffer[i]=='\r')||(buffer[i]=='\n')){
+			buffer[i]=0x00;
+			CONNECTOR_TRACE("connector: removed char at pos =%u\n", i);
+		} else {
+			CONNECTOR_TRACE("connector: trim ok\n");
+			break;
+		}
+	}
 
+	// calc msg CRC
+	for(uint16_t i = 0; i < strlen(buffer); i++){
+		crc8 ^= buffer[i];
+	}
+	CONNECTOR_TRACE("connector: crc = %d\n", crc8);
+
+	// stick it to the end of the message
+	sprintf(tmp, "#%02X\n", crc8);
+	strcat(buffer, tmp);
+
+	// send it
 	_serial->printf(buffer);
 
 	return 0;
@@ -61,6 +84,16 @@ void Connector::received_char(){
 
 	c = _serial->getc();
 	if(c=='\n'){
+
+		// find last #
+		size_t pos = _msg.find_last_of("#");
+		if(pos==string::npos){
+			CONNECTOR_TRACE("connector: no CRC found, delete msg\n");
+			//_msg.clear();
+			//return;
+		}
+
+		CONNECTOR_TRACE("connector: crc pos = %u\n", pos);
 
 		_msg_valid = true;
 

@@ -14,6 +14,10 @@
 #define	MADARSKA_KONSTANTA_CURR_USB_PWR 58
 #define	MADARSKA_KONSTANTA_CURR_EXT_PWR 58
 
+// LED has common cathode => inverted logic
+#define LED_STATE_ON	0
+#define LED_STATE_OFF	1
+
 Serial		garfield(PC_6, PC_7); // tx, rx
 Serial		yoda(PB_6, PB_7); // tx, rx
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
@@ -34,6 +38,10 @@ DigitalOut led5(Y23);
 DigitalOut led6(Y24);
 DigitalOut led7(Y25);
 DigitalOut led8(Y26);
+
+DigitalOut ledRed(LED_RED);
+DigitalOut ledGreen(LED_GREEN);
+DigitalOut ledBlue(LED_BLUE);
 
 /*
  * přepínač DIP
@@ -113,12 +121,23 @@ type_t type;
 
 void pre_init(){
 
+	Byzance::led_module(false);
+
+    ledRed		= LED_STATE_ON;
+    ledGreen	= LED_STATE_ON;
+    ledBlue		= LED_STATE_ON;
+    Thread::wait(100);
+    ledRed		= LED_STATE_OFF;
+	ledGreen	= LED_STATE_OFF;
+	ledBlue		= LED_STATE_OFF;
+
 	ByzanceLogger::init(&pc);
 
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
 	pc.baud(115200);
+
 }
 
 void init(){
@@ -130,7 +149,7 @@ void init(){
     connector_yoda.attach_incomming(&incomming_msg_yoda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
 
-    connector_garfield.write("TK3G:ready\n");
+    connector_garfield.write("TK3G:ready\r\n\r\n\n");
 
 }
 
@@ -157,6 +176,8 @@ void loop(){
 	 * - tested yoda YODA
 	 */
 	if(msg_flag_garfield){
+
+		//ledRed = !ledRed;
 
 		rc = connector_garfield.read(msg_garfield);
 		pc.printf("msg from garfield (%d) = %s\n", rc, msg_garfield);
