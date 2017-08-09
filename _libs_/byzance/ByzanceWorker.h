@@ -39,7 +39,7 @@
 
 #include "enum_infostate.h"
 #include "enum_settingstate.h"
-#include "enum_commandstate.h"
+#include "enum_binstate.h"
 
 #ifndef WORKER_DEBUGGING_LEVEL
 #define WORKER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -139,7 +139,7 @@ class ByzanceWorker{
 
 		static void _callback_info_state_changed(InfoState_t state);
 		static void _callback_settings_state_changed(SettingsState_t state);
-		static void _callback_commands_state_changed(CommandsState_t state);
+		//static void _callback_commands_state_changed(CommandsState_t state);
 
 		static IntMem *_intmem;
 

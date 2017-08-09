@@ -249,31 +249,42 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::catastropic_failure();
 	}
 
+	// copy binary state from Flash to RAM
+	ByzanceCore::state.backup		= tmp_bin.state;
+	// disable busy status and reset percentage
+	ByzanceCore::state.backup_busy	= false;
+	ByzanceCore::state.backup_perc	= 0;
+
 	// backup file is invalid
 	// doesn't matter if autobackup is on or off,
 	// it's still better to have backup than nothing
-	// cannot be done in bootloader, because firmware file must be unpacked and run
+	// cannot be done in bootloader, because firmware file must be unpacked and ran
 	// to check if BUILD_ID wasn't unexpectly changed
-	if(tmp_bin.state!=BINSTRUCT_STATE_VALID){
+	if(ByzanceCore::state.backup!=BINSTRUCT_STATE_VALID){
 
 		BYZANCE_WARNING("byzance: init: backup is invalid, starting procedure\n", rc);
 
-		ByzanceCore::state.backup = STATE_BACKUP_PREPARE;
 		rc = backup_firmware_prepare(_extmem);
 		if(rc==0){
+
 			BYZANCE_WARNING("byzance: init: already backed up\n");
-			ByzanceCore::state.backup = STATE_BACKUP_FINISH;
+			ByzanceCore::state.backup		= BINSTRUCT_STATE_VALID;
+			ByzanceCore::state.backup_busy	= false;
 
 		} else if (rc<0){
+
 			BYZANCE_ERROR("byzance: init: backup fail %d\n", rc);
-			ByzanceCore::state.backup = STATE_BACKUP_IDLE;
+			ByzanceCore::state.backup		= BINSTRUCT_STATE_INVALID;
+			ByzanceCore::state.backup_busy	= false;
 
 		} else {
 
 			_backup_index 	= 0;
 			_backup_counter = rc;
 
-			ByzanceCore::state.backup = STATE_BACKUP_PERFORM;
+			BYZANCE_WARNING("byzance: init: has started, cnt = %d\n", rc);
+			ByzanceCore::state.backup 		= BINSTRUCT_STATE_INVALID;
+			ByzanceCore::state.backup_busy	= true;
 
 			// report to Homer
 			_start_backup();
@@ -577,7 +588,7 @@ void Byzance::_thread_byzance_function() {
 		/*
 		 * LED module
 		 */
-		if((ByzanceCore::state.backup != STATE_BACKUP_IDLE) || (ByzanceCore::state.buffer != STATE_BUFFER_IDLE)){
+		if((ByzanceCore::state.backup_busy) || (ByzanceCore::state.buffer_busy)){
 			LedModule::set(LED_ID_SYS, LED_CODE_BUSY);
 
 		} else {
@@ -661,7 +672,7 @@ void Byzance::_thread_byzance_function() {
 					worker = ByzanceWorker::init(_extmem, _intmem, &_config);
 					ByzanceWorker::init_itf(_itf);
 
-					ByzanceWorker::attach_state_changed(&_callback_worker_state_changed);
+					//ByzanceWorker::attach_state_changed(&_callback_worker_state_changed);
 
 					// TODO: asi úplně zbytečné
 					wait_ms(100);
@@ -710,6 +721,7 @@ void Byzance::_thread_byzance_function() {
 		if(_config.trusted!=TRUSTED_VERIFIED){
 
 			if(ByzanceCore::uptime>_config.backuptime){
+
 				_config.trusted = TRUSTED_VERIFIED;
 				BYZANCE_ERROR("byzance: writing VERIFIED because uptime > %d\n", _config.backuptime);
 				_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
@@ -719,7 +731,7 @@ void Byzance::_thread_byzance_function() {
 				 * Pokud se zálohovací proces pustil už v init funkci, tzn. žádná záloha nebyla vytvořena,
 				 * nyní probíhá a není třeba jej znovu pouštět.
 				 */
-				if(ByzanceCore::state.backup != STATE_BACKUP_PERFORM) {
+				if(ByzanceCore::state.backup_busy) {
 
 					if(_config.autobackup){
 						/*
@@ -735,22 +747,24 @@ void Byzance::_thread_byzance_function() {
 
 							BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
 
-							ByzanceCore::state.backup = STATE_BACKUP_PREPARE;
+							ByzanceCore::state.backup = BINSTRUCT_STATE_INVALID;
+
 							rc = backup_firmware_prepare(_extmem);
 							if(rc==0){
 								BYZANCE_WARNING("byzance: already backed up\n");
-								ByzanceCore::state.backup = STATE_BACKUP_IDLE;
+								ByzanceCore::state.backup = BINSTRUCT_STATE_VALID;
 
 							} else if (rc<0){
 								BYZANCE_ERROR("byzance: backup fail %d\n", rc);
-								ByzanceCore::state.backup = STATE_BACKUP_IDLE;
+								ByzanceCore::state.backup = BINSTRUCT_STATE_INVALID;
 
 							} else {
 
 								_backup_index 	= 0;
 								_backup_counter = rc;
 
-								ByzanceCore::state.backup = STATE_BACKUP_PERFORM;
+								// enable busy flag
+								ByzanceCore::state.backup_busy = true;
 
 								// report to Homer
 								_start_backup();
@@ -839,9 +853,10 @@ void Byzance::_thread_byzance_function() {
 #endif
 
 			// long-term worker process
-			if((ByzanceCore::state.backup!=STATE_BACKUP_IDLE)||(ByzanceCore::state.buffer!=STATE_BUFFER_IDLE)){
+			if((ByzanceCore::state.backup_busy)||(ByzanceCore::state.buffer_busy)){
 				worker->yield();
 			}
+
 		} else {
 			// disconnected -> nothing to do
 			Thread::wait(100);
@@ -925,7 +940,7 @@ void Byzance::_byzance_processes(){
 	/*
 	 * PERFORM BACKUP PROCEDURE
 	 */
-	if(ByzanceCore::state.backup == STATE_BACKUP_PERFORM){
+	if(ByzanceCore::state.backup_busy){
 
 		// backup required part
 		if(_backup_index<_backup_counter){
@@ -934,7 +949,8 @@ void Byzance::_byzance_processes(){
 			if(rc){
 
 				// stop backup procedure and inform user
-				ByzanceCore::state.backup = STATE_BACKUP_IDLE;
+				ByzanceCore::state.backup		= BINSTRUCT_STATE_INVALID;
+				ByzanceCore::state.backup_busy	= false;
 				BYZANCE_ERROR("processes: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
 
 			} else {
@@ -947,35 +963,33 @@ void Byzance::_byzance_processes(){
 
 		// backup is finished, switch to finish procedure
 		if(_backup_index==_backup_counter){
-			ByzanceCore::state.backup = STATE_BACKUP_FINISH;
-			BYZANCE_WARNING("processes: backup done, switching to backup finish\n");
+
+			BYZANCE_WARNING("processes: backup done, finishing\n");
+
+			rc = backup_firmware_finish(_extmem);
+			if(rc){
+				BYZANCE_ERROR("processes: backup finish fail = %d\n", rc);
+			} else {
+				BYZANCE_WARNING("processes: backup finish OK\n");
+			}
+
+			_finish_backup();
+
+			ByzanceCore::state.backup = BINSTRUCT_STATE_VALID;
+			ByzanceCore::state.backup_busy	= false;
+			BYZANCE_WARNING("processes: backup finished\n");
+
 		}
 
 		// when autobackup is disabled during backup process,
 		// backup process is stopped
 		if(!_config.autobackup){
-			ByzanceCore::state.backup = STATE_BACKUP_IDLE;
+			ByzanceCore::state.backup = BINSTRUCT_STATE_INVALID;
+			ByzanceCore::state.backup_busy	= false;
 			BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
 		}
 	}
 
-	/*
-	 * FINISH BACKUP PROCEDURE
-	 */
-	if(ByzanceCore::state.backup == STATE_BACKUP_FINISH){
-
-		rc = backup_firmware_finish(_extmem);
-		if(rc){
-			BYZANCE_ERROR("processes: backup finish fail = %d\n", rc);
-		} else {
-			BYZANCE_WARNING("processes: backup finish OK\n");
-		}
-
-		// switch to normal mode
-		ByzanceCore::state.backup = STATE_BACKUP_IDLE;
-
-		_finish_backup();
-	}
 }
 
 #ifdef BEZ_SENDERU
@@ -1213,6 +1227,7 @@ void Byzance::_client_connection_change(bool connected){
 
 }
 
+/*
 void Byzance::_callback_worker_state_changed(WorkerState_t state){
 	BYZANCE_TRACE("byzance: worker state=%d\n", state);
 
@@ -1228,8 +1243,8 @@ void Byzance::_callback_worker_state_changed(WorkerState_t state){
 		ByzanceCore::state.buffer = STATE_BUFFER_UPLOAD;
 		break;
 	}
-
 }
+*/
 
 uint32_t Byzance::get_stack_size(void) {
 	return _thread_byzance->stack_size();
@@ -1275,7 +1290,7 @@ void Byzance::attach_restart_follows(void (*function)(void)) {
 void Byzance::_restart_follows(void) {
 
 	// if there is some Byzance procedure in progress, postpone restart
-	if((ByzanceCore::state.backup!=STATE_BACKUP_IDLE)||(ByzanceCore::state.buffer!=STATE_BUFFER_IDLE)){
+	if((ByzanceCore::state.backup_busy)||(ByzanceCore::state.buffer_busy)){
 		BYZANCE_INFO("byzance: _restart_follows: some byzance procedure in progress, postpone restart\n");
 		ByzanceCore::restart(1);
 

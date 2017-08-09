@@ -354,17 +354,21 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		 * BUFFER
 		 */
 		switch(ByzanceCore::state.buffer){
-		case STATE_BUFFER_IDLE:
-			(*_json_outcomming)["buffer"] = picojson::value("idle");
-			TOPIC_INFO_INFO("info: state buffer = %s\n", "idle");
+		case BINSTRUCT_STATE_INVALID:
+			(*_json_outcomming)["buffer"] = picojson::value("invalid");
+			TOPIC_INFO_INFO("info: state buffer - invalid");
 			break;
-		case STATE_BUFFER_ERASE:
-			(*_json_outcomming)["buffer"] = picojson::value("erase");
-			TOPIC_INFO_INFO("info: state buffer = %s\n", "erase");
+		case BINSTRUCT_STATE_VALID:
+			(*_json_outcomming)["buffer"] = picojson::value("valid");
+			TOPIC_INFO_INFO("info: state buffer - valid");
 			break;
-		case STATE_BUFFER_UPLOAD:
-			(*_json_outcomming)["buffer"] = picojson::value("upload");
-			TOPIC_INFO_INFO("info: state buffer = %s\n", "upload");
+		case BINSTRUCT_STATE_ERASING:
+			(*_json_outcomming)["buffer"] = picojson::value("erasing");
+			TOPIC_INFO_INFO("info: state buffer - erasing");
+			break;
+		case BINSTRUCT_STATE_ERASED:
+			(*_json_outcomming)["buffer"] = picojson::value("erased");
+			TOPIC_INFO_INFO("info: state buffer - erased");
 			break;
 		default:
 			(*_json_outcomming)["buffer"] = picojson::value("unknown");
@@ -375,21 +379,21 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		 * BACKUP
 		 */
 		switch(ByzanceCore::state.backup){
-		case STATE_BACKUP_IDLE:
-			(*_json_outcomming)["backup"] = picojson::value("idle");
-			TOPIC_INFO_INFO("info: state backup = %s\n", "idle");
+		case BINSTRUCT_STATE_INVALID:
+			(*_json_outcomming)["backup"] = picojson::value("invalid");
+			TOPIC_INFO_INFO("info: state backup = invalid");
 			break;
-		case STATE_BACKUP_PREPARE:
-			(*_json_outcomming)["backup"] = picojson::value("prepare");
-			TOPIC_INFO_INFO("info: state = %s\n", "prepare");
+		case BINSTRUCT_STATE_VALID:
+			(*_json_outcomming)["backup"] = picojson::value("valid");
+			TOPIC_INFO_INFO("info: state = valid");
 			break;
-		case STATE_BACKUP_PERFORM:
-			(*_json_outcomming)["backup"] = picojson::value("perform");
-			TOPIC_INFO_INFO("info: state = %s\n", "perform");
+		case BINSTRUCT_STATE_ERASING:
+			(*_json_outcomming)["backup"] = picojson::value("erasing");
+			TOPIC_INFO_INFO("info: state = erasing");
 			break;
-		case STATE_BACKUP_FINISH:
-			(*_json_outcomming)["backup"] = picojson::value("finish");
-			TOPIC_INFO_INFO("info: state = %s\n", "finish");
+		case BINSTRUCT_STATE_ERASED:
+			(*_json_outcomming)["backup"] = picojson::value("erased");
+			TOPIC_INFO_INFO("info: state = erased");
 			break;
 		default:
 			(*_json_outcomming)["backup"] = picojson::value("unknown");

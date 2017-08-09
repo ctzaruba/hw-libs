@@ -17,6 +17,7 @@
 #include "byzance_config.h"
 
 #include "MqttBuffer.h"
+#include "enum_binstate.h"
 
 #include <vector>
 #include <string>
@@ -107,24 +108,30 @@ class ByzanceSerializer;
 
 class Sender;
 
+/*
 typedef enum {
 	STATE_BACKUP_IDLE,			//	nothing to do
 	STATE_BACKUP_PREPARE,		//	init things before backup
 	STATE_BACKUP_PERFORM,		//	backup in process, there is no cleaning before backup process, because backup is performed with 4kB blocks
 	STATE_BACKUP_FINISH,		//	finish things after backup
 } State_backup;
+*/
 
+/*
 typedef enum {
 	STATE_BUFFER_IDLE,		//	nothing to do
 	STATE_BUFFER_ERASE,		//	erase buffer before upload
 	STATE_BUFFER_UPLOAD		//	uploading buffer
 } State_buffer;
+*/
 
 struct state_new {
-	State_backup	backup;
+	bin_state_t		backup;
 	uint32_t		backup_perc;
-	State_buffer	buffer;
+	bool			backup_busy;
+	bin_state_t		buffer;
 	uint8_t			buffer_perc;
+	bool			buffer_busy;
 };
 
 class ByzanceCore {

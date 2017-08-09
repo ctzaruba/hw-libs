@@ -18,11 +18,11 @@ string*		YODACommands::_slow_topic;
 string*		YODACommands::_slow_msgid;
 
 Callback<void(worker_result*)>	YODACommands::_req_done;
-Callback<void(CommandsState_t)> YODACommands::_state_changed;
+//Callback<void(CommandsState_t)> YODACommands::_state_changed;
 
 picojson::object*	YODACommands::_json_outcomming;
 struct_config_yoda*	YODACommands::_config;
-CommandsState_t 	YODACommands::_state;
+//bin_state_t		 	YODACommands::_state;
 struct_binary		YODACommands::_working_bin;
 Timer 				YODACommands::_timer_upload;
 
@@ -38,7 +38,7 @@ void YODACommands::init(picojson::object* json_outcomming, struct_config_yoda* c
 	_erase_index	= 0;
 	_erase_counter	= 0;
 
-	_state			= COMMANDS_STATE_NONE;
+	//_state			= COMMANDS_STATE_NONE;
 }
 
 void YODACommands::init_slow(string* topic, string* msgid){
@@ -93,7 +93,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			}
 
 			// erase is in progress and another erase request received
-			if(ByzanceCore::state.buffer==STATE_BUFFER_ERASE){
+			if(ByzanceCore::state.buffer==BINSTRUCT_STATE_ERASING){
+
+				ByzanceCore::state.buffer_busy = true;
 
 				TOPIC_COMMANDS_ERROR("commands: upload/start rejected, erase in progress\n");
 				result.rc = ERROR_CODE_COMMAND_ERASE_IN_PROGRESS;
@@ -229,11 +231,11 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			/*
 			 * set flags
 			 */
-			ByzanceCore::state.buffer = STATE_BUFFER_ERASE;
+			ByzanceCore::state.buffer = BINSTRUCT_STATE_ERASING;
 
 			// init erase as long-term process in background
-			_state = COMMANDS_STATE_ERASE;
-			_state_changed(_state);
+			//_state = COMMANDS_STATE_ERASE;
+			//_state_changed(_state);
 
 			TOPIC_COMMANDS_INFO("commands: upload/start: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
@@ -277,7 +279,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
-			ByzanceCore::state.buffer = STATE_BUFFER_IDLE;
+			ByzanceCore::state.buffer = BINSTRUCT_STATE_VALID;
+			ByzanceCore::state.buffer_busy = false;
 
 			_timer_upload.stop();
 
@@ -364,7 +367,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// set STATE_BUFFER_UPLOAD in every part
 			// will be removed in upload/end
-			ByzanceCore::state.buffer = STATE_BUFFER_UPLOAD;
+			ByzanceCore::state.buffer		= BINSTRUCT_STATE_INVALID;
+			ByzanceCore::state.buffer_busy	= true;
 
 			// part is accepted now
 
@@ -987,10 +991,12 @@ uint8_t YODACommands::parse_version(string * version, uint8_t * version_name, ui
 	return 0;
 }
 
+/*
 void YODACommands::attach_state_changed(void (*function)(CommandsState_t)) {
 	TOPIC_COMMANDS_TRACE("commands: attaching state changed interrupt\n");
 	_state_changed = callback(function);
 }
+*/
 
 void YODACommands::attach_done(void (*function)(worker_result*)) {
 	TOPIC_COMMANDS_TRACE("commands: attaching done interrupt\n");
@@ -999,8 +1005,11 @@ void YODACommands::attach_done(void (*function)(worker_result*)) {
 
 void YODACommands::yield(){
 
-	if(_state==COMMANDS_STATE_ERASE){
+	if(ByzanceCore::state.buffer_busy){
 
+		/*
+		 * Buffer erase in progress
+		 */
 		if(_erase_index<_erase_counter){
 			// todo: pak to bude debug
 			TOPIC_COMMANDS_INFO("commands: procedure: erasing subsector no. 0x%08X\n", _erase_index);
@@ -1009,6 +1018,9 @@ void YODACommands::yield(){
 
 			ByzanceCore::state.buffer_perc = (100*_erase_index)/_erase_counter;
 
+		/*
+		 * Buffer erase done
+		 */
 		} else {
 
 			/*
@@ -1032,8 +1044,8 @@ void YODACommands::yield(){
 
 			_timer_upload.start();
 
-			_state = COMMANDS_STATE_UPLOAD;
-			_state_changed(_state);
+			ByzanceCore::state.buffer		= BINSTRUCT_STATE_ERASED;
+			ByzanceCore::state.buffer_busy	= false;
 
 		}
 
@@ -1046,11 +1058,14 @@ void YODACommands::yield(){
 	// pokud timer přeteče určitou hodnotu, vypne se task upload ukončí
 	// pokud je přijata celá binárka, tak se taky taky upload ukončí
 
-	if((_timer_upload.read_ms()>BIN_UPLOAD_TIMEOUT) && (_state != COMMANDS_STATE_NONE)){
+	if((_timer_upload.read_ms()>BIN_UPLOAD_TIMEOUT) && (ByzanceCore::state.buffer_busy)){
 		//_need_attention.call(false);
 
-		_state = COMMANDS_STATE_NONE;
-		_state_changed(_state);
+		//_state = COMMANDS_STATE_NONE;
+		//_state_changed(_state);
+
+		ByzanceCore::state.buffer		= BINSTRUCT_STATE_INVALID;
+		ByzanceCore::state.buffer_busy	= false;
 
 	}
 

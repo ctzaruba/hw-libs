@@ -28,7 +28,7 @@
 #include "struct_worker_result.h"
 
 #include "show_binary.h"
-#include "enum_commandstate.h"
+#include "enum_binstate.h"
 
 #ifndef TOPIC_COMMANDS_DEBUGGING_LEVEL
 #define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -147,7 +147,7 @@ public:
      * @param bool
      *
      */
-	static void attach_state_changed(void (*function)(CommandsState_t));
+	//static void attach_state_changed(void (*function)(CommandsState_t));
 
 	/** TODO add brief
      *
@@ -156,10 +156,12 @@ public:
      * @param bool
      *
      */
+	/*
     template<typename T>
 	static void attach_state_changed(T *object, void (T::*member)(bool)) {
 		_state_changed.attach(object, member);
 	}
+	*/
 
 	/** TODO add brief
      *
@@ -194,12 +196,12 @@ protected:
 	static uint32_t		_part_index_expected;
 	static uint32_t		_bin_size_written;
 
-	static CommandsState_t	_state;
+	//static CommandsState_t	_state;
 
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;
 
-	static Callback<void(CommandsState_t)>	_state_changed;
+	//static Callback<void(CommandsState_t)>	_state_changed;
 
 	// topics used for long-term tasks
 	static string*	_slow_topic;

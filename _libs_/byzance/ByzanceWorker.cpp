@@ -40,7 +40,7 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_confi
 
 		YODACommands::init(&_outcomming_json, _config, extmem, intmem);
 		YODACommands::init_slow(&_slow_topic, &_slow_msgid);
-		YODACommands::attach_state_changed(&_callback_commands_state_changed);
+		//YODACommands::attach_state_changed(&_callback_commands_state_changed);
 		YODACommands::attach_done(&_request_done);
 
 		YODASettings::init(&_outcomming_json, _config, extmem);
@@ -411,6 +411,7 @@ void ByzanceWorker::_callback_settings_state_changed(SettingsState_t state){
 	}
 }
 
+/*
 void ByzanceWorker::_callback_commands_state_changed(CommandsState_t state){
 	if(_worker_state_changed){
 		TOPIC_COMMANDS_TRACE("worker: calling state changed callback\n");
@@ -430,3 +431,4 @@ void ByzanceWorker::_callback_commands_state_changed(CommandsState_t state){
 		}
 	}
 }
+*/

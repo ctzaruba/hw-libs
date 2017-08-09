@@ -94,44 +94,63 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<table cellspacing='10px'>";
 		response += "<tr><td width='150px'>Buffer</td><td>";
 		switch(ByzanceCore::state.buffer){
-			case STATE_BUFFER_IDLE:
-				response += "<div style=\"color:green\">idle</div>";
+			case BINSTRUCT_STATE_INVALID:
+				response += "<div style=\"color:red\">invalid</div>";
 				break;
-			case STATE_BUFFER_ERASE:
-				response += "<div style=\"color:orange\">erase = ";
-				sprintf(_buffer, "%d%%", ByzanceCore::state.buffer_perc);
-				response += _buffer;
-				response += "</div>";
+			case BINSTRUCT_STATE_VALID:
+				response += "<div style=\"color:green\">valid</div>";
 				break;
-			case STATE_BUFFER_UPLOAD:
-				response += "<div style=\"color:red\">upload</div>";
+			case BINSTRUCT_STATE_ERASING:
+				response += "<div style=\"color:orange\">erasing</div>";
+				break;
+			case BINSTRUCT_STATE_ERASED:
+				response += "<div style=\"color:blue\">erased</div>";
+				break;
+			default:
+				response += "<div style=\"color:black\">unknown</div>";
+				break;
+		}
+		response += "</td></tr>";
+		response += "<tr><td>Progress</td><td>";
+		sprintf(_buffer, "%d%%", ByzanceCore::state.buffer_perc);
+		response += _buffer;
+		response += "</td></tr>";
+		response += "<tr><td>Busy</td><td>";
+		if(ByzanceCore::state.buffer_busy){
+			response += "<div style=\"color:red\">busy</div>";
+		} else {
+			response += "<div style=\"color:green\">idle</div>";
+		}
+		response += "</td></tr>";
+
+		response += "<tr><td>Backup</td><td>";
+		switch(ByzanceCore::state.backup){
+			case BINSTRUCT_STATE_INVALID:
+				response += "<div style=\"color:red\">invalid</div>";
+				break;
+			case BINSTRUCT_STATE_VALID:
+				response += "<div style=\"color:green\">valid</div>";
+				break;
+			case BINSTRUCT_STATE_ERASING:
+				response += "<div style=\"color:orange\">erasing</div>";
+				break;
+			case BINSTRUCT_STATE_ERASED:
+				response += "<div style=\"color:blue\">erased</div>";
 				break;
 			default:
 				response += "<div style=\"color:blue\">unknown</div>";
 				break;
 		}
 		response += "</td></tr>";
-
-		response += "<tr><td>Backup</td><td>";
-		switch(ByzanceCore::state.backup){
-			case STATE_BACKUP_IDLE:
-				response += "<div style=\"color:green\">idle</div>";
-				break;
-			case STATE_BACKUP_PREPARE:
-				response += "<div style=\"color:orange\">prepare</div>";
-				break;
-			case STATE_BACKUP_PERFORM:
-				response += "<div style=\"color:red\">perform = ";
-				sprintf(_buffer, "%d%%", ByzanceCore::state.backup_perc);
-				response += _buffer;
-				response += "</div>";
-				break;
-			case STATE_BACKUP_FINISH:
-				response += "<div style=\"color:orange\">finish</div>";
-				break;
-			default:
-				response += "<div style=\"color:blue\">unknown</div>";
-				break;
+		response += "<tr><td>Progress</td><td>";
+		sprintf(_buffer, "%d%%", ByzanceCore::state.backup_perc);
+		response += _buffer;
+		response += "</td></tr>";
+		response += "<tr><td>Busy</td><td>";
+		if(ByzanceCore::state.backup_busy){
+			response += "<div style=\"color:red\">busy</div>";
+		} else {
+			response += "<div style=\"color:green\">idle</div>";
 		}
 		response += "</td></tr>";
 		response += "</table>";
