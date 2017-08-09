@@ -192,6 +192,12 @@
 #define BINARY_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
 
 /*
+ * Binary manager
+ */
+#define BINMANAGER_DEBUGGING				ON
+#define BINMANAGER_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+
+/*
  * Obecne veci senderu.
  */
 #define SENDER_DEBUGGING  					ON
@@ -221,9 +227,6 @@
  */
 #define SENDER_BEACON_DEBUGGING  			ON
 #define SENDER_BEACON_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
-
-
-
 
 /*
  * Obecne veci plus vrstvy (core veci).

@@ -57,6 +57,7 @@ Watchdog*				Byzance::_wd;
 ByzanceSpi*				Byzance::_spi;
 
 struct_config_yoda		Byzance::_config;
+BinManager*				Byzance::_binmgr;
 
 // pokud zapnu link connection, tak se automaticky bude linková a clientová vrstva pokouset pripojit k internetu
 bool					Byzance::_link_connection_enabled;
@@ -191,52 +192,35 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	/*
-	 * CHECK IF FIRMWARE BUILD_ID IS CORRECT OR HAS UNEXPECTLY CHANGED
+	 * Init binary manager
 	 */
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+	rc = _binmgr->init(_extmem);
 	if(rc){
-		BYZANCE_ERROR("byzance: init: Extmem read error, catastrophic failure (code=%d)\n", rc);
+		BYZANCE_ERROR("byzance: init: binary manager init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
 	}
 
-	// check if BUILD_ID of running program is the same as in flash
-	if((strcmp(get_byzance_build_id(), tmp_bin.build_id)) != 0){
+	/*
+	 * FIX BUILD ID
+	 */
+	rc = BinManager::fix_build_id(get_byzance_build_id());
+	if(rc>0) {
 
-		// Build ID nejsou sodna, nakopiruju si ID beziciho programu
 		BYZANCE_WARNING("byzance: init: Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
-		BYZANCE_DEBUG("byzance: init: previous id = %s\n", tmp_bin.build_id);
-
-		tmp_bin.version_name	= '?';
-		tmp_bin.version_major	= 0;
-		tmp_bin.version_minor	= 0;
-		tmp_bin.version_patch	= 0;
-		tmp_bin.size 			= INTMEM_SIZEOF_FIRMWARE;
-		tmp_bin.crc 			= 0;
-		tmp_bin.timestamp 		= 0;
-		strncpy(tmp_bin.build_id, get_byzance_build_id(), BINARY_BUILD_ID_MAX_LENGTH - 1);
-		strcpy(tmp_bin.name, "ST-LINK FIRMWARE");
-		tmp_bin.state = BINSTRUCT_STATE_VALID;
-
-		BYZANCE_DEBUG("byzance: init: new firmware info:\n");
-		show_binary(&tmp_bin);
-
-		// save changes
-		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
-		if(rc){
-			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
-			ByzanceCore::catastropic_failure();
-		}
 
 		// REMOVE 'TRUSTED' STATUS
-		BYZANCE_DEBUG("Removing 'trusted' status\n");
+		BYZANCE_DEBUG("byzance: removing 'trusted' status\n");
 		_config.trusted = TRUSTED_NONE;
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 		if(rc){
 			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
 			ByzanceCore::catastropic_failure();
 		}
+
+	} else if (rc==0) {
+		BYZANCE_WARNING("byzance: init: build id check OK\n");
 	} else {
-		BYZANCE_INFO("byzance: init: build ID check OK (%s)\n", get_byzance_build_id());
+		ByzanceCore::catastropic_failure();
 	}
 
 	/*

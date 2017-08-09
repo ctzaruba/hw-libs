@@ -29,6 +29,7 @@
 #include "ByzanceWorker.h"
 #include "enum_netsource.h"
 #include "enum_workerstate.h"
+#include "BinManager.h"
 
 #ifndef BYZANCE_DEBUGGING_LEVEL
 #define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -383,6 +384,8 @@ protected:
     static ByzanceSpi			*_spi;
 
 	static struct_config_yoda	_config;
+
+	static BinManager*			_binmgr;
 
     /*
      *	RTOS thread
