@@ -411,7 +411,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 		 *     UPDATE -> START
 		 *****************************************************/
 		if (subtopic1.compare("start") == 0) {
-			Component_t 		component;
+			bin_component_t 		component;
 
 			// povinný label "component"
 			if((!json_data_incomming.contains("component"))){
@@ -423,13 +423,13 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			}
 
 			if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "firmware") == 0){
-				component = COMPONENT_FIRMWARE;
+				component = BIN_COMPONENT_FIRMWARE;
 				TOPIC_COMMANDS_INFO("commands: update of component = firmware\n");
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "bootloader") == 0){
-				component = COMPONENT_BOOTLOADER;
+				component = BIN_COMPONENT_BOOTLOADER;
 				TOPIC_COMMANDS_INFO("commands: update of component = bootloader\n");
 			} else if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "backup") == 0){
-				component = COMPONENT_BACKUP;
+				component = BIN_COMPONENT_BACKUP;
 				TOPIC_COMMANDS_INFO("commands: update of component = backup\n");
 			} else {
 
@@ -507,7 +507,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			uint32_t rc = 0;
 
 			switch(component){
-			case COMPONENT_FIRMWARE:
+			case BIN_COMPONENT_FIRMWARE:
 
 				/*
 				 * for YODA firmware update just enable flashflag and bootloader will do the rest
@@ -534,10 +534,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				break;
 
-			case COMPONENT_BOOTLOADER:
+			case BIN_COMPONENT_BOOTLOADER:
 
 				TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
-				rc = update_yoda_component(COMPONENT_BOOTLOADER, _extmem, _intmem);
+				rc = update_yoda_component(BIN_COMPONENT_BOOTLOADER, _extmem, _intmem);
 				if(rc){
 
 					TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
@@ -553,7 +553,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				break;
 
-			case COMPONENT_BACKUP:
+			case BIN_COMPONENT_BACKUP:
 
 				if(_config->autobackup){
 					// if autobackup is enabled, static backup update is declined
@@ -564,7 +564,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				}
 
 				TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP update start\n");
-				rc = update_yoda_component(COMPONENT_BACKUP, _extmem, _intmem);
+				rc = update_yoda_component(BIN_COMPONENT_BACKUP, _extmem, _intmem);
 				if(rc){
 
 					TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");

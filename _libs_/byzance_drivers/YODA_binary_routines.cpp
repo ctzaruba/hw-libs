@@ -6,7 +6,7 @@
 // coby bin from buffer to
 // - bootloader
 // - backup (from main firmware, when static backup is performed)
-uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *intmem){
+uint32_t update_yoda_component(bin_component_t component, ExtMem *extmem, IntMem *intmem){
 
 	uint32_t rc;
 	uint32_t cnt = 0;
@@ -34,7 +34,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	uint32_t subsector_begin 	= 0;
 	uint32_t subsector_counter	= 0;
 	switch(component){
-	case COMPONENT_BOOTLOADER:
+	case BIN_COMPONENT_BOOTLOADER:
 		// erase bootloader section
 		BINARY_INFO("binary: erase intmem addr 0x%08X-0x%08X\n", INTMEM_BEGIN, INTMEM_BEGIN + bin_buffer.size);
 		rc = intmem->erase(INTMEM_BEGIN, INTMEM_BEGIN + bin_buffer.size);
@@ -43,7 +43,7 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 			return ERROR_CODE_INTMEM_ERASE_ERROR;
 		}
 		break;
-	case COMPONENT_BACKUP:
+	case BIN_COMPONENT_BACKUP:
 		// erase backup section
 		subsector_begin	= extmem->calculate_subsector_index(EXTPART_BACKUP);
 		subsector_counter	= extmem->calculate_subsector_index(EXTPART_BACKUP + bin_buffer.size) - extmem->calculate_subsector_index(EXTPART_BACKUP) + 1;
@@ -86,14 +86,14 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 		 */
 		BINARY_TRACE("binary: writing page %03d/%03d\n", i, cnt);
 		switch(component){
-		case COMPONENT_BOOTLOADER:
+		case BIN_COMPONENT_BOOTLOADER:
 			rc = intmem->write_data(INTMEM_BEGIN, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 			if(rc != INTMEM_OK){
 				BINARY_ERROR("binary: write error");
 				return ERROR_CODE_INTMEM_WRITE_ERROR;
 			}
 			break;
-		case COMPONENT_BACKUP:
+		case BIN_COMPONENT_BACKUP:
 			rc = extmem->write_data(EXTPART_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 			if(rc != EXTMEM_OK){
 				BINARY_ERROR("binary: write error");
@@ -116,10 +116,10 @@ uint32_t update_yoda_component(Component_t component, ExtMem *extmem, IntMem *in
 	 * Update component informations
 	 */
 	switch(component){
-	case COMPONENT_BOOTLOADER:
+	case BIN_COMPONENT_BOOTLOADER:
 		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_buffer, sizeof(struct_binary));
 		break;
-	case COMPONENT_BACKUP:
+	case BIN_COMPONENT_BACKUP:
 		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_buffer, sizeof(struct_binary));
 		break;
 	default:
