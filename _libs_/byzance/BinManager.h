@@ -16,6 +16,31 @@
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+#include "StructRoutines.h"
+#include "YODA_backup_firmware.h"
+#include "enum_component.h"
+
+struct bin_state {
+	bool	backup_busy;
+	bool	buffer_busy;
+	bool	firmware_busy;
+	bool	bootloader_busy;
+	uint8_t	backup_perc;
+	uint8_t	buffer_perc;
+	uint8_t	firmware_perc;
+	uint8_t	bootloader_perc;
+};
+
+typedef enum : int {
+	BINMGR_BUILDID_FIXED		= 3,
+	BINMGR_BACKUP_SKIPPED		= 2,
+	BINMGR_BACKUP_STARTED		= 1,
+	BINMGR_OK					= 0,
+	BINMGR_ERROR_INIT	 		= -1,
+	BINMGR_ERROR_MEMORY 		= -2,
+	BINMGR_ERROR_BACKUP_FAILED 	= -3,
+	BINMGR_ERROR_BACKUP_BUSY	= -4,
+} binmgr_error_t;
 
 #ifndef BINMANAGER_DEBUGGING
 #define BINMANAGER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
@@ -72,54 +97,81 @@ class BinManager {
 
 	public:
 
-		static int init(ExtMem* extmem);
+		static int init(ExtMem* extmem, IntMem* intmem);
 
 		/*
 		 * param getters
 		 */
-		static int get_version_name(char c);
-		static int get_version_major(char c);
-		static int get_version_minor(char c);
-		static int get_version_patch(char c);
+		static int get_version_name(bin_component_t comp, char c);
+		static int get_version_major(bin_component_t comp, char c);
+		static int get_version_minor(bin_component_t comp, char c);
+		static int get_version_patch(bin_component_t comp, char c);
 
-		static int get_size(uint32_t size);
-		static int get_crc(uint32_t crc);
-		static int get_timestamp(uint32_t timestamp);
+		static int get_size(bin_component_t comp, uint32_t size);
+		static int get_crc(bin_component_t comp, uint32_t crc);
+		static int get_timestamp(bin_component_t comp, uint32_t timestamp);
 
-		static int get_build_id(char* build_id);
-		static int get_name(char* name);
-		static int get_state(bin_state_t state);
+		static int get_build_id(bin_component_t comp, char* build_id);
+		static int get_name(bin_component_t comp, char* name);
+		static int get_state(bin_component_t comp, bin_state_t state);
 
 		/*
 		 * param setters
 		 */
-		static int set_version_name(char c);
-		static int set_version_major(char c);
-		static int set_version_minor(char c);
-		static int set_version_patch(char c);
+		static int set_version_name(bin_component_t comp, char c);
+		static int set_version_major(bin_component_t comp, char c);
+		static int set_version_minor(bin_component_t comp, char c);
+		static int set_version_patch(bin_component_t comp, char c);
 
-		static int set_size(uint32_t size);
-		static int set_crc(uint32_t crc);
-		static int set_timestamp(uint32_t timestamp);
+		static int set_size(bin_component_t comp, uint32_t size);
+		static int set_crc(bin_component_t comp, uint32_t crc);
+		static int set_timestamp(bin_component_t comp, uint32_t timestamp);
 
-		static int set_build_id(char* build_id);
-		static int set_name(char* name);
-		static int set_state(bin_state_t state);
+		static int set_build_id(bin_component_t comp, char* build_id);
+		static int set_name(bin_component_t comp, char* name);
+		static int set_state(bin_component_t comp, bin_state_t state);
+
+		/*
+		 * is specified component busy?
+		 */
+		static bool is_busy(bin_component_t comp);
+
+		/*
+		 * is some component busy?
+		 */
+		static bool is_busy();
 
 		/*
 		 * more complex functions
 		 */
+		static int yield();
 		static int fix_build_id(const char* build_id);
+
+		/*
+		 * @param forced - skip
+		 */
+		static int backup_start(bool check_build_id = false);
+
+		static int backup_stop();
 
 	private:
 
 		static	Mutex			_lock;
 		static	ExtMem*			_extmem;
+		static	IntMem*			_intmem;
 
-		static struct_binary	_bin_buffer;
-		static struct_binary	_bin_backup;
-		static struct_binary	_bin_firmware;
-		static struct_binary	_bin_bootloader;
+		static	struct_binary	_bin_buffer;
+		static	struct_binary	_bin_backup;
+		static	struct_binary	_bin_firmware;
+		static	struct_binary	_bin_bootloader;
+
+		static	bin_state		_state;
+
+	    // used for backup procedure
+	    static	uint32_t		_backup_index;  	// current part
+	    static	uint32_t		_backup_counter;	// number of all parts
+
+	    static void 			_backup_function();
 
 		BinManager(){};
 		~BinManager(){};

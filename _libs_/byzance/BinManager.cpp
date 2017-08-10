@@ -5,43 +5,165 @@
 
 Mutex			BinManager::_lock;
 ExtMem*			BinManager::_extmem;
+IntMem*			BinManager::_intmem;
 
 struct_binary	BinManager::_bin_buffer;
 struct_binary	BinManager::_bin_backup;
 struct_binary	BinManager::_bin_firmware;
 struct_binary	BinManager::_bin_bootloader;
 
-int BinManager::init(ExtMem* extmem){
+bin_state		BinManager::_state;
 
-	_extmem = extmem;
+// used for backup procedure
+uint32_t 		BinManager::_backup_index;  	// current part
+uint32_t 		BinManager::_backup_counter;	// number of all parts
+
+int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 	int rc = 0;
+
+	_extmem	= extmem;
+	_intmem	= intmem;
+
+	_state.bootloader_busy	= 0;
+	_state.firmware_busy	= 0;
+	_state.backup_busy		= 0;
+	_state.buffer_busy		= 0;
+
+	_state.bootloader_perc	= 0;
+	_state.firmware_perc	= 0;
+	_state.backup_perc		= 0;
+	_state.buffer_perc		= 0;
+
+	struct_clean(&_bin_buffer, sizeof(struct_binary));
+	struct_clean(&_bin_backup, sizeof(struct_binary));
+	struct_clean(&_bin_firmware, sizeof(struct_binary));
+	struct_clean(&_bin_bootloader, sizeof(struct_binary));
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_bin_buffer, sizeof(struct_binary));
 	if(rc){
 		BINMANAGER_ERROR("binmanager: init: init error (code=%d)\n", rc);
-		return -1;
+		return BINMGR_ERROR_INIT;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &_bin_backup, sizeof(struct_binary));
 	if(rc){
 		BINMANAGER_ERROR("binmanager: init: init error (code=%d)\n", rc);
-		return -2;
+		return BINMGR_ERROR_INIT;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &_bin_firmware, sizeof(struct_binary));
 	if(rc){
 		BINMANAGER_ERROR("binmanager: init: init error (code=%d)\n", rc);
-		return -3;
+		return BINMGR_ERROR_INIT;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &_bin_bootloader, sizeof(struct_binary));
 	if(rc){
 		BINMANAGER_ERROR("binmanager: init: init error (code=%d)\n", rc);
-		return -4;
+		return BINMGR_ERROR_INIT;
 	}
 
-	return 0;
+	return BINMGR_OK;
+}
+
+int BinManager::get_version_name(bin_component_t comp, char c){
+
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_version_major(bin_component_t comp, char c){
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_version_minor(bin_component_t comp, char c){
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_version_patch(bin_component_t comp, char c){
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_size(bin_component_t comp, uint32_t size){
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_crc(bin_component_t comp, uint32_t crc){
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_timestamp(bin_component_t comp, uint32_t timestamp){
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_build_id(bin_component_t comp, char* build_id){
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_name(bin_component_t comp, char* name){
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_state(bin_component_t comp, bin_state_t state){
+
+	return BINMGR_OK;
+}
+
+int BinManager::set_version_name(bin_component_t comp, char c){
+
+
+}
+
+int BinManager::set_version_major(bin_component_t comp, char c){
+
+
+}
+
+int BinManager::set_version_minor(bin_component_t comp, char c){
+
+
+}
+
+int BinManager::set_version_patch(bin_component_t comp, char c){
+
+}
+
+int BinManager::set_size(bin_component_t comp, uint32_t size){
+
+}
+
+int BinManager::set_crc(bin_component_t comp, uint32_t crc){
+
+}
+
+int BinManager::set_timestamp(bin_component_t comp, uint32_t timestamp){
+
+}
+
+int BinManager::set_build_id(bin_component_t comp, char* build_id){
+
+}
+
+int BinManager::set_name(bin_component_t comp, char* name){
+
+}
+
+int BinManager::set_state(bin_component_t comp, bin_state_t state){
+
+}
+
+int BinManager::yield(){
+
+
 }
 
 int BinManager::fix_build_id(const char* build_id){
@@ -72,10 +194,10 @@ int BinManager::fix_build_id(const char* build_id){
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &_bin_firmware, sizeof(struct_binary));
 		if(rc){
 			BINMANAGER_ERROR("binmanager: fix_bid: extmem write error, catastrophic failure (code=%d)\n", rc);
-			return -1;
+			return BINMGR_ERROR_MEMORY;
 		}
 
-		return 1;
+		return BINMGR_BUILDID_FIXED;
 
 	}
 
@@ -84,5 +206,148 @@ int BinManager::fix_build_id(const char* build_id){
 
 }
 
+int BinManager::backup_start(bool check_build_id){
+
+	int rc;
+
+	if(_state.backup_busy){
+		BINMANAGER_WARNING("binmanager: backup: already in progress\n");
+		return BINMGR_ERROR_BACKUP_BUSY;
+	}
+
+	// backup file is invalid or current backup doesn't match running firmware
+	if((_bin_backup.state!=BINSTRUCT_STATE_VALID)||(check_build_id&&(strcmp(_bin_firmware.build_id, _bin_backup.build_id)!=0))){
+
+		BINMANAGER_WARNING("binmanager: backup: backup is invalid, starting procedure\n");
+
+		rc = backup_firmware_prepare(_extmem);
+		if(rc==0){
+
+			BINMANAGER_WARNING("binmanager: backup: already backed up\n");
+			_bin_backup.state	= BINSTRUCT_STATE_VALID;
+			_state.backup_busy	= false;
+
+			return -1;
+
+		} else if (rc<0){
+
+			BINMANAGER_ERROR("binmanager: init: backup fail %d\n", rc);
+			_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+			_state.backup_busy	= false;
+
+			return BINMGR_ERROR_BACKUP_FAILED;
+
+		} else {
+
+			_backup_index 	= 0;
+			_backup_counter = rc;
+
+			BINMANAGER_WARNING("binmanager: init: has started, cnt = %d\n", rc);
+			_bin_backup.state = BINSTRUCT_STATE_INVALID;
+			_state.backup_busy	= true;
+
+			return BINMGR_BACKUP_STARTED;
+
+		}
+
+	}
+
+	BINMANAGER_WARNING("binmanager: init: backup is valid\n");
+
+	return BINMGR_BACKUP_SKIPPED;
+}
+
+int BinManager::backup_stop(){
+
+}
+
+void BinManager::_backup_function(){
+
+	int rc = 0;
+
+	/*
+	 * PERFORM BACKUP PROCEDURE
+	 */
+	if(_state.backup_busy){
+
+		// backup required part
+		if(_backup_index<_backup_counter){
+
+			rc = backup_firmware_process(_extmem, _intmem, _backup_index);
+			if(rc){
+
+				// stop backup procedure and inform user
+				_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+				_state.backup_busy	= false;
+				BINMANAGER_ERROR("binmgr: _backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
+
+			} else {
+				BINMANAGER_DEBUG("binmgr: _backup_function: backup step %d/%d successful\n", _backup_index, _backup_counter);
+				_state.backup_perc = (100*_backup_index)/_backup_counter;
+				_backup_index++;
+			}
+
+		}
+
+		// backup is finished, switch to finish procedure
+		if(_backup_index==_backup_counter){
+
+			BINMANAGER_WARNING("binmgr: _backup_function: backup done, finishing\n");
+
+			rc = backup_firmware_finish(_extmem);
+			if(rc){
+				BINMANAGER_ERROR("binmgr: _backup_function: backup finish fail = %d\n", rc);
+			} else {
+				BINMANAGER_WARNING("binmgr: _backup_function: backup finish OK\n");
+			}
+
+			//_finish_backup();
+
+			_bin_backup.state 	= BINSTRUCT_STATE_VALID;
+			_state.backup_busy	= false;
+			BINMANAGER_WARNING("processes: backup finished\n");
+
+		}
+	}
+
+}
+
+bool BinManager::is_busy(bin_component_t comp){
+
+	switch(comp){
+		case BIN_COMPONENT_BOOTLOADER:
+			return _state.bootloader_busy;
+		case BIN_COMPONENT_FIRMWARE:
+			return _state.firmware_busy;
+		case BIN_COMPONENT_BACKUP:
+			return _state.backup_busy;
+		case BIN_COMPONENT_BUFFER:
+			return _state.buffer_busy;
+	}
+
+	return 0;
+}
+
+bool BinManager::is_busy(){
+
+	if(_state.bootloader_busy){
+		return true;
+	}
+
+	if(_state.firmware_busy){
+		return true;
+	}
+
+	if(_state.backup_busy){
+		return true;
+	}
+
+	if(_state.buffer_busy){
+		return true;
+	}
+
+	return false;
+}
 
 #endif /* TARGETS DEFINED */
+

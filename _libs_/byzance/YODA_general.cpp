@@ -64,10 +64,6 @@ bool					Byzance::_link_connection_enabled;
 bool					Byzance::_link_connected;
 bool					Byzance::_client_connected;
 
-// used for backup procedure
-uint32_t 				Byzance::_backup_index;  	// current part
-uint32_t 				Byzance::_backup_counter;	// number of all parts
-
 // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
 Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
 
@@ -75,7 +71,7 @@ Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
 Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 
 // zmena stavu byzance knihovny
-Callback<void(state_new)> Byzance::_byzance_state_changed_callback;
+//Callback<void(state_new)> Byzance::_byzance_state_changed_callback;
 
 Callback<void(void)>	Byzance::_restart_follows_callback;
 
@@ -180,7 +176,15 @@ Byzance_Err_TypeDef Byzance::init(){
 		BYZANCE_TRACE("byzance: init: JE TO NULL\n");
 	}
 
+	/*
+	 * extmem class for user
+	 */
 	Flash::init(_extmem);
+
+	/*
+	 * Init interni flash pameti
+	 */
+	Byzance::_intmem->init();
 
 	/*
 	 * LOAD CONFIG
@@ -194,7 +198,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * Init binary manager
 	 */
-	rc = _binmgr->init(_extmem);
+	rc = _binmgr->init(_extmem, _intmem);
 	if(rc){
 		BYZANCE_ERROR("byzance: init: binary manager init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
@@ -224,69 +228,23 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	/*
-	 * CREATE BACKUP IF MISSING
+	 * Backup
 	 */
-	struct_clean(&tmp_bin, sizeof(struct_binary));
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
-	if(rc){
-		BYZANCE_ERROR("byzance: init: extmem read error, catastrophic failure (code=%d)\n", rc);
-		ByzanceCore::catastropic_failure();
-	}
+	rc = BinManager::backup_start();
+	if(rc == BINMGR_BACKUP_STARTED){
 
-	// copy binary state from Flash to RAM
-	ByzanceCore::state.backup		= tmp_bin.state;
-	// disable busy status and reset percentage
-	ByzanceCore::state.backup_busy	= false;
-	ByzanceCore::state.backup_perc	= 0;
+		BYZANCE_WARNING("byzance: backup started\n");
+		ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
 
-	// backup file is invalid
-	// doesn't matter if autobackup is on or off,
-	// it's still better to have backup than nothing
-	// cannot be done in bootloader, because firmware file must be unpacked and ran
-	// to check if BUILD_ID wasn't unexpectly changed
-	if(ByzanceCore::state.backup!=BINSTRUCT_STATE_VALID){
+	} else if (rc == BINMGR_BACKUP_SKIPPED){
 
-		BYZANCE_WARNING("byzance: init: backup is invalid, starting procedure\n", rc);
-
-		rc = backup_firmware_prepare(_extmem);
-		if(rc==0){
-
-			BYZANCE_WARNING("byzance: init: already backed up\n");
-			ByzanceCore::state.backup		= BINSTRUCT_STATE_VALID;
-			ByzanceCore::state.backup_busy	= false;
-
-		} else if (rc<0){
-
-			BYZANCE_ERROR("byzance: init: backup fail %d\n", rc);
-			ByzanceCore::state.backup		= BINSTRUCT_STATE_INVALID;
-			ByzanceCore::state.backup_busy	= false;
-
-		} else {
-
-			_backup_index 	= 0;
-			_backup_counter = rc;
-
-			BYZANCE_WARNING("byzance: init: has started, cnt = %d\n", rc);
-			ByzanceCore::state.backup 		= BINSTRUCT_STATE_INVALID;
-			ByzanceCore::state.backup_busy	= true;
-
-			// report to Homer
-			_start_backup();
-
-			// backup is performed later in byzance thread
-
-		}
+		BYZANCE_WARNING("byzance: no backup is needed\n");
 
 	} else {
-		BYZANCE_INFO("byzance: init: backup is valid\n");
+
+		BYZANCE_ERROR("byzance: backup error = %d\n", rc);
+
 	}
-
-
-	/*
-	 * Init interni flash pameti
-	 */
-	Byzance::_intmem->init();
-
 
 	/*
 	 * Device list
@@ -546,8 +504,8 @@ void Byzance::_thread_byzance_function() {
 	static uint8_t			cntr;
 	int rc = 0;
 
-	state_new previous_state;
-	memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
+	//state_new previous_state;
+	//memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
 
 	BYZANCE_DEBUG("byzance: thread has been launched\n");
 
@@ -557,17 +515,29 @@ void Byzance::_thread_byzance_function() {
 		 * Handle some processes like
 		 * - automatic backup create
 		 */
-		_byzance_processes();
+		//_byzance_processes();
+
+		BinManager::yield();
+
+		// when autobackup is disabled during backup process,
+		// backup process is stopped
+		if((!_config.autobackup) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
+
+			BinManager::backup_stop();
+			BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
+		}
 
 		/*
 		 * State changed callback
 		 */
+		/*
 		if(memcmp(&previous_state, &ByzanceCore::state, sizeof(state_new))){
 			if(_byzance_state_changed_callback){
 				_byzance_state_changed_callback(ByzanceCore::state);
 			}
 			memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
 		}
+		*/
 
 		/*
 		 * LED module
@@ -706,67 +676,33 @@ void Byzance::_thread_byzance_function() {
 
 			if(ByzanceCore::uptime>_config.backuptime){
 
+				/*
+				 * update "verified" status
+				 */
 				_config.trusted = TRUSTED_VERIFIED;
 				BYZANCE_ERROR("byzance: writing VERIFIED because uptime > %d\n", _config.backuptime);
 				_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
 				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
 
 				/*
-				 * Pokud se zálohovací proces pustil už v init funkci, tzn. žádná záloha nebyla vytvořena,
-				 * nyní probíhá a není třeba jej znovu pouštět.
+				 * run backup procedure
 				 */
-				if(ByzanceCore::state.backup_busy) {
 
-					if(_config.autobackup){
-						/*
-						 * BACKUP PROCEDURE
-						 */
-						struct_binary tmp_bin;
-						struct_clean(&tmp_bin, sizeof(struct_binary));
+				if(_config.autobackup){
 
-						// backup is not valid
-						// or current file is not backed up
-						// -> do backup
-						if((tmp_bin.state != BINSTRUCT_STATE_VALID)||(strcmp(tmp_bin.build_id, get_byzance_build_id())!=0)){
-
-							BYZANCE_WARNING("byzance: backup is invalid, starting procedure\n", rc);
-
-							ByzanceCore::state.backup = BINSTRUCT_STATE_INVALID;
-
-							rc = backup_firmware_prepare(_extmem);
-							if(rc==0){
-								BYZANCE_WARNING("byzance: already backed up\n");
-								ByzanceCore::state.backup = BINSTRUCT_STATE_VALID;
-
-							} else if (rc<0){
-								BYZANCE_ERROR("byzance: backup fail %d\n", rc);
-								ByzanceCore::state.backup = BINSTRUCT_STATE_INVALID;
-
-							} else {
-
-								_backup_index 	= 0;
-								_backup_counter = rc;
-
-								// enable busy flag
-								ByzanceCore::state.backup_busy = true;
-
-								// report to Homer
-								_start_backup();
-
-							}
-
-						} else {
-							BYZANCE_INFO("byzance: backup is valid\n");
-						}
-
-					// autobackup is off -> no backup is performed
+					rc = BinManager::backup_start(true);
+					if(rc == BINMGR_ERROR_BACKUP_BUSY){
+						BYZANCE_WARNING("byzance: backup busy - probably running from init\n");
+					} else if (rc == BINMGR_BACKUP_STARTED){
+						BYZANCE_WARNING("byzance: backup has started\n");
+						ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
+					} else if (rc == BINMGR_BACKUP_SKIPPED){
+						BYZANCE_WARNING("byzance: backup is valid\n");
 					} else {
-						BYZANCE_WARNING("byzance: autobackup is off -> no backup is performed\n");
+						BYZANCE_ERROR("byzance: backup error = %d\n", rc);
 					}
-
-				} else {
-					BYZANCE_WARNING("byzance: backup already in progress from init\n");
 				}
+
 			}
 		}
 
@@ -876,104 +812,6 @@ void Byzance::_thread_byzance_function() {
 #endif
 
 	}
-}
-
-void Byzance::_start_backup(){
-
-	struct_binary tmp_bin;
-	struct_clean(&tmp_bin, sizeof(struct_binary));
-
-	uint32_t rc = 0;
-
-	// load current build ID. Using get_byzance_build_id causes problems for some reason
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
-	if(rc){
-		BYZANCE_ERROR("byzance: _start_backup: Extmem read error, catastrophic failure (code=%d)\n", rc);
-		ByzanceCore::catastropic_failure();
-	}
-
-	ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
-
-	BYZANCE_TRACE("byzance: backup start reported to Homer\n");
-}
-
-void Byzance::_finish_backup(){
-
-	struct_binary tmp_bin;
-	struct_clean(&tmp_bin, sizeof(struct_binary));
-
-	uint32_t rc = 0;
-
-	// load current build ID. Using get_byzance_build_id causes problems for some reason
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
-	if(rc){
-		BYZANCE_ERROR("byzance: _finish_backup: Extmem read error, catastrophic failure (code=%d)\n", rc);
-		ByzanceCore::catastropic_failure();
-	}
-
-	ByzanceReporter::report(REPORT_EVENT_BACKUP_FINISH);
-
-	BYZANCE_TRACE("byzance: backup end reported to Homer\n");
-
-}
-
-void Byzance::_byzance_processes(){
-
-	int rc = 0;
-
-	/*
-	 * PERFORM BACKUP PROCEDURE
-	 */
-	if(ByzanceCore::state.backup_busy){
-
-		// backup required part
-		if(_backup_index<_backup_counter){
-
-			rc = backup_firmware_process(_extmem, _intmem, _backup_index);
-			if(rc){
-
-				// stop backup procedure and inform user
-				ByzanceCore::state.backup		= BINSTRUCT_STATE_INVALID;
-				ByzanceCore::state.backup_busy	= false;
-				BYZANCE_ERROR("processes: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
-
-			} else {
-				BYZANCE_DEBUG("processes: backup step %d/%d successful\n", _backup_index, _backup_counter);
-				ByzanceCore::state.backup_perc = (100*_backup_index)/_backup_counter;
-				_backup_index++;
-			}
-
-		}
-
-		// backup is finished, switch to finish procedure
-		if(_backup_index==_backup_counter){
-
-			BYZANCE_WARNING("processes: backup done, finishing\n");
-
-			rc = backup_firmware_finish(_extmem);
-			if(rc){
-				BYZANCE_ERROR("processes: backup finish fail = %d\n", rc);
-			} else {
-				BYZANCE_WARNING("processes: backup finish OK\n");
-			}
-
-			_finish_backup();
-
-			ByzanceCore::state.backup = BINSTRUCT_STATE_VALID;
-			ByzanceCore::state.backup_busy	= false;
-			BYZANCE_WARNING("processes: backup finished\n");
-
-		}
-
-		// when autobackup is disabled during backup process,
-		// backup process is stopped
-		if(!_config.autobackup){
-			ByzanceCore::state.backup = BINSTRUCT_STATE_INVALID;
-			ByzanceCore::state.backup_busy	= false;
-			BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
-		}
-	}
-
 }
 
 #ifdef BEZ_SENDERU
@@ -1262,9 +1100,11 @@ void Byzance::attach_client_connection_changed(void (*function)(bool)) {
 	Byzance::_client_connection_changed_callback = callback(function);
 }
 
+/*
 void Byzance::attach_byzance_state_changed(void (*function)(state_new)) {
 	Byzance::_byzance_state_changed_callback = callback(function);
 }
+*/
 
 void Byzance::attach_restart_follows(void (*function)(void)) {
 	_restart_follows_callback = callback(function);

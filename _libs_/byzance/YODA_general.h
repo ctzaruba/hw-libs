@@ -337,7 +337,7 @@ class Byzance {
 	 * @param Pointer to function to call
 	 *
 	 */
-	static void attach_byzance_state_changed(void (*function)(state_new));
+	//static void attach_byzance_state_changed(void (*function)(state_new));
 
 	/** Byzance state changed
 	 *
@@ -346,10 +346,12 @@ class Byzance {
 	 * @param Pointer to object and member function to call
 	 *
 	 */
+	/*
 	template<typename T>
 	static void attach_byzance_state_changed(T *object, void (T::*member)(state_new)) {
 		_byzance_state_changed_callback.attach(object, member);
 	}
+	*/
 
 	/** Restart will follow callback
 	 *
@@ -435,10 +437,6 @@ protected:
     static bool _link_connected;
     static bool _client_connected;
 
-    // used for backup procedure
-    static uint32_t _backup_index;  	// current part
-    static uint32_t _backup_counter;	// number of all parts
-
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
     static Callback<void(bool)>		_link_connection_changed_callback;
 
@@ -446,7 +444,7 @@ protected:
     static Callback<void(bool)>		_client_connection_changed_callback;
 
     // internal Byzance state has changed
-    static Callback<void(state_new)>_byzance_state_changed_callback;
+    //static Callback<void(state_new)>_byzance_state_changed_callback;
 
     // internal restart pending callback
     static Callback<void(void)>		_restart_follows_callback;
