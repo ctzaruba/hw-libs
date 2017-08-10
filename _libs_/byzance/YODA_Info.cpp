@@ -348,12 +348,16 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("state") == 0) {
 
+		bin_state_t state;
+
 		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
 		/*
 		 * BUFFER
 		 */
-		switch(ByzanceCore::state.buffer){
+		BinManager::get_state(BIN_COMPONENT_BUFFER, state);
+
+		switch(state){
 		case BINSTRUCT_STATE_INVALID:
 			(*_json_outcomming)["buffer"] = picojson::value("invalid");
 			TOPIC_INFO_INFO("info: state buffer - invalid");
@@ -378,7 +382,9 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		/*
 		 * BACKUP
 		 */
-		switch(ByzanceCore::state.backup){
+		BinManager::get_state(BIN_COMPONENT_BACKUP, state);
+
+		switch(state){
 		case BINSTRUCT_STATE_INVALID:
 			(*_json_outcomming)["backup"] = picojson::value("invalid");
 			TOPIC_INFO_INFO("info: state backup = invalid");

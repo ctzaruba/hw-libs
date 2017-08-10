@@ -107,6 +107,8 @@ class BinManager {
 		static int get_version_minor(bin_component_t comp, char c);
 		static int get_version_patch(bin_component_t comp, char c);
 
+		static int get_version_ascii(bin_component_t comp, char* version);
+
 		static int get_size(bin_component_t comp, uint32_t size);
 		static int get_crc(bin_component_t comp, uint32_t crc);
 		static int get_timestamp(bin_component_t comp, uint32_t timestamp);
@@ -142,9 +144,21 @@ class BinManager {
 		static bool is_busy();
 
 		/*
+		 * percentage of progress of specified component
+		 */
+		static bool get_perc(bin_component_t comp, uint8_t perc);
+
+		/*
+		 * get the whole binary structure info
+		 */
+		static bool get_bin_info(bin_component_t comp, struct_binary* bin);
+
+		/*
 		 * more complex functions
 		 */
 		static int yield();
+
+
 		static int fix_build_id(const char* build_id);
 
 		/*
@@ -172,6 +186,8 @@ class BinManager {
 	    static	uint32_t		_backup_counter;	// number of all parts
 
 	    static void 			_backup_function();
+
+	    static struct_binary*	_component_ptr(bin_component_t comp);
 
 		BinManager(){};
 		~BinManager(){};

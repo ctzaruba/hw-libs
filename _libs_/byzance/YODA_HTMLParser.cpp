@@ -53,6 +53,10 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	if (strcmp(request, HTML_PAGE_HOME) == 0) {
 
+		bin_state_t	tmp_state	= BINSTRUCT_STATE_INVALID;
+		bool 		tmp_busy	= 0;
+		uint8_t		tmp_perc	= 0;
+
 		PARSER_INFO("http: requesting general\n");
 
 		response += header;
@@ -124,7 +128,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</td></tr>";
 
 		response += "<tr><td>Backup</td><td>";
-		switch(ByzanceCore::state.backup){
+		BinManager::get_state(BIN_COMPONENT_BACKUP, tmp_state);
+		switch(tmp_state){
 			case BINSTRUCT_STATE_INVALID:
 				response += "<div style=\"color:red\">invalid</div>";
 				break;
@@ -143,11 +148,12 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 		response += "<tr><td>Progress</td><td>";
-		sprintf(_buffer, "%d%%", ByzanceCore::state.backup_perc);
+		BinManager::get_perc(BIN_COMPONENT_BACKUP, tmp_perc);
+		sprintf(_buffer, "%d%%", tmp_perc);
 		response += _buffer;
 		response += "</td></tr>";
 		response += "<tr><td>Busy</td><td>";
-		if(ByzanceCore::state.backup_busy){
+		if(BinManager::is_busy(BIN_COMPONENT_BACKUP)){
 			response += "<div style=\"color:red\">busy</div>";
 		} else {
 			response += "<div style=\"color:green\">idle</div>";
@@ -206,7 +212,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		struct_binary tmp_bin;
 
 		// firmware
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+		BinManager::get_bin_info(BIN_COMPONENT_FIRMWARE, &tmp_bin);
 		response += "<h2>Firmware version</h2>\n";
 		response += "<table cellspacing='10px'>";
 		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
@@ -243,7 +249,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</table>\n";
 
 		// backup
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
+		BinManager::get_bin_info(BIN_COMPONENT_BACKUP, &tmp_bin);
 		response += "<h2>Backup version</h2>\n";
 		response += "<table cellspacing='10px'>";
 		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
@@ -280,7 +286,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</table>\n";
 
 		// bootloader
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
+		BinManager::get_bin_info(BIN_COMPONENT_BOOTLOADER, &tmp_bin);
 		response += "<h2>Bootloader version</h2>";
 		response += "<table cellspacing='10px'>";
 		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
@@ -317,7 +323,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response+="</table>\n";
 
 		// buffer
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+		BinManager::get_bin_info(BIN_COMPONENT_BUFFER, &tmp_bin);
 		response += "<h2>Buffer version</h2>";
 		response += "<table cellspacing='10px'>";
 		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);

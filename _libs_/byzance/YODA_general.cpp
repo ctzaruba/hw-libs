@@ -542,7 +542,8 @@ void Byzance::_thread_byzance_function() {
 		/*
 		 * LED module
 		 */
-		if((ByzanceCore::state.backup_busy) || (ByzanceCore::state.buffer_busy)){
+		if(BinManager::is_busy()){
+
 			LedModule::set(LED_ID_SYS, LED_CODE_BUSY);
 
 		} else {
@@ -773,9 +774,9 @@ void Byzance::_thread_byzance_function() {
 #endif
 
 			// long-term worker process
-			if((ByzanceCore::state.backup_busy)||(ByzanceCore::state.buffer_busy)){
+			//if((ByzanceCore::state.backup_busy)||(ByzanceCore::state.buffer_busy)){
 				worker->yield();
-			}
+			//}
 
 		} else {
 			// disconnected -> nothing to do
@@ -1114,7 +1115,8 @@ void Byzance::attach_restart_follows(void (*function)(void)) {
 void Byzance::_restart_follows(void) {
 
 	// if there is some Byzance procedure in progress, postpone restart
-	if((ByzanceCore::state.backup_busy)||(ByzanceCore::state.buffer_busy)){
+	if(BinManager::is_busy()){
+
 		BYZANCE_INFO("byzance: _restart_follows: some byzance procedure in progress, postpone restart\n");
 		ByzanceCore::restart(1);
 

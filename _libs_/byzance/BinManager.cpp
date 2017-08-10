@@ -69,51 +69,75 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 int BinManager::get_version_name(bin_component_t comp, char c){
 
+	c = _component_ptr(comp)->version_name;
 
 	return BINMGR_OK;
 }
 
 int BinManager::get_version_major(bin_component_t comp, char c){
 
+	c = _component_ptr(comp)->version_major;
+
 	return BINMGR_OK;
 }
 
 int BinManager::get_version_minor(bin_component_t comp, char c){
+
+	c = _component_ptr(comp)->version_minor;
 
 	return BINMGR_OK;
 }
 
 int BinManager::get_version_patch(bin_component_t comp, char c){
 
+	c = _component_ptr(comp)->version_patch;
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_version_ascii(bin_component_t comp, char* version){
+
 	return BINMGR_OK;
 }
 
 int BinManager::get_size(bin_component_t comp, uint32_t size){
+
+	size = _component_ptr(comp)->size;
 
 	return BINMGR_OK;
 }
 
 int BinManager::get_crc(bin_component_t comp, uint32_t crc){
 
+	crc = _component_ptr(comp)->crc;
+
 	return BINMGR_OK;
 }
 
 int BinManager::get_timestamp(bin_component_t comp, uint32_t timestamp){
+
+	timestamp = _component_ptr(comp)->timestamp;
 
 	return BINMGR_OK;
 }
 
 int BinManager::get_build_id(bin_component_t comp, char* build_id){
 
+	strcpy(build_id, _component_ptr(comp)->build_id);
+
 	return BINMGR_OK;
 }
 
 int BinManager::get_name(bin_component_t comp, char* name){
 
+	strcpy(name, _component_ptr(comp)->name);
+
 	return BINMGR_OK;
 }
 
 int BinManager::get_state(bin_component_t comp, bin_state_t state){
+
+	state = _component_ptr(comp)->state;
 
 	return BINMGR_OK;
 }
@@ -163,6 +187,8 @@ int BinManager::set_state(bin_component_t comp, bin_state_t state){
 
 int BinManager::yield(){
 
+	// TODO: call backup function properly
+	_backup_function();
 
 }
 
@@ -261,6 +287,67 @@ int BinManager::backup_stop(){
 
 }
 
+bool BinManager::is_busy(bin_component_t comp){
+
+	switch(comp){
+		case BIN_COMPONENT_BOOTLOADER:
+			return _state.bootloader_busy;
+		case BIN_COMPONENT_FIRMWARE:
+			return _state.firmware_busy;
+		case BIN_COMPONENT_BACKUP:
+			return _state.backup_busy;
+		case BIN_COMPONENT_BUFFER:
+			return _state.buffer_busy;
+	}
+
+	return 0;
+}
+
+bool BinManager::is_busy(){
+
+	if(_state.bootloader_busy){
+		return true;
+	}
+
+	if(_state.firmware_busy){
+		return true;
+	}
+
+	if(_state.backup_busy){
+		return true;
+	}
+
+	if(_state.buffer_busy){
+		return true;
+	}
+
+	return false;
+}
+
+bool BinManager::get_perc(bin_component_t comp, uint8_t perc){
+
+	switch(comp){
+		case BIN_COMPONENT_BOOTLOADER:
+			return _state.bootloader_perc;
+		case BIN_COMPONENT_FIRMWARE:
+			return _state.firmware_perc;
+		case BIN_COMPONENT_BACKUP:
+			return _state.backup_perc;
+		case BIN_COMPONENT_BUFFER:
+			return _state.buffer_perc;
+	}
+
+	return 0;
+
+}
+
+bool BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
+
+	memcpy(bin, _component_ptr(comp), sizeof(struct_binary));
+
+	return 0;
+}
+
 void BinManager::_backup_function(){
 
 	int rc = 0;
@@ -312,41 +399,20 @@ void BinManager::_backup_function(){
 
 }
 
-bool BinManager::is_busy(bin_component_t comp){
+struct_binary* BinManager::_component_ptr(bin_component_t comp){
 
 	switch(comp){
-		case BIN_COMPONENT_BOOTLOADER:
-			return _state.bootloader_busy;
-		case BIN_COMPONENT_FIRMWARE:
-			return _state.firmware_busy;
-		case BIN_COMPONENT_BACKUP:
-			return _state.backup_busy;
-		case BIN_COMPONENT_BUFFER:
-			return _state.buffer_busy;
+	case BIN_COMPONENT_BOOTLOADER:
+		return &_bin_bootloader;
+	case BIN_COMPONENT_FIRMWARE:
+		return &_bin_firmware;
+	case BIN_COMPONENT_BACKUP:
+		return &_bin_backup;
+	case BIN_COMPONENT_BUFFER:
+		return &_bin_buffer;
 	}
 
-	return 0;
-}
-
-bool BinManager::is_busy(){
-
-	if(_state.bootloader_busy){
-		return true;
-	}
-
-	if(_state.firmware_busy){
-		return true;
-	}
-
-	if(_state.backup_busy){
-		return true;
-	}
-
-	if(_state.buffer_busy){
-		return true;
-	}
-
-	return false;
+	return NULL;
 }
 
 #endif /* TARGETS DEFINED */

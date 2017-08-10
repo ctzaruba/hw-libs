@@ -109,9 +109,9 @@ class ByzanceSerializer;
 class Sender;
 
 struct state_new {
-	bin_state_t		backup;
-	uint32_t		backup_perc;
-	bool			backup_busy;
+	//bin_state_t	backup;
+	//uint32_t		backup_perc;
+	//bool			backup_busy;
 	bin_state_t		buffer;
 	uint8_t			buffer_perc;
 	bool			buffer_busy;
