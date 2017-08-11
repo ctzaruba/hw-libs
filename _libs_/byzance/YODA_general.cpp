@@ -87,11 +87,6 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	int rc = 0;
 
-	struct_binary tmp_bin;
-	struct_clean(&tmp_bin, sizeof(struct_binary));
-
-	//ByzanceCore::state = STATE_RUNNING;
-
 	_link_connection_enabled	= false;
 	_link_connected				= false;
 	_client_connected			= false;

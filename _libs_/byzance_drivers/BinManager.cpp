@@ -150,45 +150,137 @@ int BinManager::get_state(bin_component_t comp, bin_state_t state){
 
 int BinManager::set_version_name(bin_component_t comp, char c){
 
+	int rc = 0;
+
+	_component_ptr(comp)->version_name = c;
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 
 }
 
 int BinManager::set_version_major(bin_component_t comp, char c){
 
+	int rc = 0;
+
+	_component_ptr(comp)->version_major = c;
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 
 }
 
 int BinManager::set_version_minor(bin_component_t comp, char c){
 
+	int rc = 0;
+
+	_component_ptr(comp)->version_minor = c;
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 
 }
 
 int BinManager::set_version_patch(bin_component_t comp, char c){
 
+	int rc = 0;
+
+	_component_ptr(comp)->version_patch = c;
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
+
 }
 
 int BinManager::set_size(bin_component_t comp, uint32_t size){
+
+	int rc = 0;
+
+	_component_ptr(comp)->size = size;
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 
 }
 
 int BinManager::set_crc(bin_component_t comp, uint32_t crc){
 
+	int rc = 0;
+
+	_component_ptr(comp)->crc = crc;
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 }
 
 int BinManager::set_timestamp(bin_component_t comp, uint32_t timestamp){
 
+	int rc = 0;
+
+	_component_ptr(comp)->timestamp = timestamp;
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 }
 
 int BinManager::set_build_id(bin_component_t comp, char* build_id){
 
+	int rc = 0;
+
+	strcpy(_component_ptr(comp)->build_id, build_id);
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 }
 
 int BinManager::set_name(bin_component_t comp, char* name){
 
+	int rc = 0;
+
+	strcpy(_component_ptr(comp)->name, name);
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 }
 
 int BinManager::set_state(bin_component_t comp, bin_state_t state){
 
+	int rc = 0;
+
+	_component_ptr(comp)->state = state;
+	rc = _save_binary(comp);
+	if(rc){
+		return BINMGR_ERROR_MEMORY;
+	}
+
+	return BINMGR_OK;
 }
 
 int BinManager::yield(){
@@ -219,6 +311,7 @@ int BinManager::fix_build_id(const char* build_id){
 		_bin_firmware.timestamp 	= 0;
 		strncpy(_bin_firmware.build_id, build_id, BINARY_BUILD_ID_MAX_LENGTH - 1);
 		strcpy(_bin_firmware.name, "ST-LINK FIRMWARE");
+
 		_bin_firmware.state = BINSTRUCT_STATE_VALID;
 
 		BINMANAGER_DEBUG("binmanager: fix_bid: new firmware info:\n");
@@ -292,6 +385,10 @@ int BinManager::backup_start(bool check_build_id){
 }
 
 int BinManager::backup_stop(){
+
+	_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+	_state.backup_busy	= false;
+	_state.backup_perc	= 0;
 
 }
 
@@ -478,6 +575,29 @@ void BinManager::_erase_function(){
 		}
 
 	}
+}
+
+int BinManager::_save_binary(bin_component_t comp){
+
+	int rc;
+
+	switch(comp){
+	case BIN_COMPONENT_BOOTLOADER:
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER,	&_bin_bootloader, sizeof(struct_binary));
+		break;
+	case BIN_COMPONENT_FIRMWARE:
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE,	&_bin_firmware, sizeof(struct_binary));
+		break;
+	case BIN_COMPONENT_BACKUP:
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP,		&_bin_backup, sizeof(struct_binary));
+		break;
+	case BIN_COMPONENT_BUFFER:
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER,		&_bin_buffer, sizeof(struct_binary));
+		break;
+	}
+
+	return rc;
+
 }
 
 struct_binary* BinManager::_component_ptr(bin_component_t comp){

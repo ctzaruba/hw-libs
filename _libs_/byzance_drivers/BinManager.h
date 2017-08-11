@@ -192,6 +192,8 @@ class BinManager {
 
 	    static void 			_erase_function();
 
+	    static int 				_save_binary(bin_component_t comp);
+
 	    static struct_binary*	_component_ptr(bin_component_t comp);
 
 		BinManager(){};
