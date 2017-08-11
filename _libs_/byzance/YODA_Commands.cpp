@@ -85,10 +85,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
+			bin_state_t tmp_state;
 			// erase is in progress and another erase request received
-			if(ByzanceCore::state.buffer==BINSTRUCT_STATE_ERASING){
-
-				ByzanceCore::state.buffer_busy = true;
+			BinManager::get_state(BIN_COMPONENT_BUFFER, tmp_state);
+			if(tmp_state==BINSTRUCT_STATE_ERASING){
 
 				TOPIC_COMMANDS_ERROR("commands: upload/start rejected, erase in progress\n");
 				result.rc = ERROR_CODE_COMMAND_ERASE_IN_PROGRESS;
@@ -224,7 +224,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
-			// mark binary as valid
+#ifdef NECHCI
+			/*
+			 * Mark buffer binary as valid and save
+			 */
 			_working_bin.state = BINSTRUCT_STATE_VALID;
 
 			show_binary(&_working_bin);
@@ -237,10 +240,13 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				_req_done(&result);
 				return;
 			}
+#endif
 
-			ByzanceCore::state.buffer = BINSTRUCT_STATE_VALID;
-			ByzanceCore::state.buffer_busy = false;
+			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_VALID);
 
+			/*
+			 * Stop timer
+			 */
 			_timer_upload.stop();
 
 			TOPIC_COMMANDS_INFO("commands: upload/end: sucessfuly ended\n");
@@ -326,8 +332,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// set STATE_BUFFER_UPLOAD in every part
 			// will be removed in upload/end
-			ByzanceCore::state.buffer		= BINSTRUCT_STATE_INVALID;
-			ByzanceCore::state.buffer_busy	= true;
+			//ByzanceCore::state.buffer		= BINSTRUCT_STATE_INVALID;
+			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
+			//ByzanceCore::state.buffer_busy	= true;
 
 			// part is accepted now
 
@@ -435,6 +442,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
+#ifdef NECHCI
 			// load pending bin info
 			struct_binary tmp_bin;
 			struct_clean(&tmp_bin, sizeof(tmp_bin));
@@ -446,17 +454,23 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				_req_done(&result);
 				return;
 			}
+#endif
 
+			size_t		tmp_size;
+			bin_state_t	tmp_state;
+
+			BinManager::get_size(BIN_COMPONENT_BUFFER, tmp_size);
 			// binary has zero size -> missing
-			if(!tmp_bin.size){
+			if(tmp_size==0){
 				TOPIC_COMMANDS_ERROR("commands: bin missing, update canceled\n");
 				result.rc = ERROR_CODE_COMMAND_BIN_MISSING;
 				_req_done(&result);
 				return;
 			}
 
+			BinManager::get_state(BIN_COMPONENT_BUFFER, tmp_state);
 			// binary is not valid
-			if(tmp_bin.state!=BINSTRUCT_STATE_VALID){
+			if(tmp_state!=BINSTRUCT_STATE_VALID){
 				TOPIC_COMMANDS_ERROR("commands: bin invalid, update canceled\n");
 				result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
 				_req_done(&result);
@@ -971,14 +985,16 @@ void YODACommands::yield(){
 	// pokud timer přeteče určitou hodnotu, vypne se task upload ukončí
 	// pokud je přijata celá binárka, tak se taky taky upload ukončí
 
-	if((_timer_upload.read_ms()>BIN_UPLOAD_TIMEOUT) && (ByzanceCore::state.buffer_busy)){
+	if((_timer_upload.read_ms()>BIN_UPLOAD_TIMEOUT) && BinManager::is_busy(BIN_COMPONENT_BUFFER)){
 		//_need_attention.call(false);
 
 		//_state = COMMANDS_STATE_NONE;
 		//_state_changed(_state);
 
-		ByzanceCore::state.buffer		= BINSTRUCT_STATE_INVALID;
-		ByzanceCore::state.buffer_busy	= false;
+		BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
+
+		// TODO: implement
+		// ByzanceCore::state.buffer_busy	= false;
 
 	}
 

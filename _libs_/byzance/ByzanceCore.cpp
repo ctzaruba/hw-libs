@@ -26,7 +26,7 @@ uint8_t 	ByzanceCore::cpu_load = 0;
 
 time_t		ByzanceCore::uptime = 0;
 
-state_new	ByzanceCore::state;
+//state_new	ByzanceCore::state;
 
 bool		ByzanceCore::restart_pending = 0;
 

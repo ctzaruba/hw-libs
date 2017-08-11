@@ -97,7 +97,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<h2>State</h2>";
 		response += "<table cellspacing='10px'>";
 		response += "<tr><td width='150px'>Buffer</td><td>";
-		switch(ByzanceCore::state.buffer){
+		BinManager::get_state(BIN_COMPONENT_BUFFER, tmp_state);
+		switch(tmp_state){
 			case BINSTRUCT_STATE_INVALID:
 				response += "<div style=\"color:red\">invalid</div>";
 				break;
@@ -116,11 +117,12 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 		response += "<tr><td>Progress</td><td>";
-		sprintf(_buffer, "%d%%", ByzanceCore::state.buffer_perc);
+		BinManager::get_perc(BIN_COMPONENT_BUFFER, tmp_perc);
+		sprintf(_buffer, "%d%%", tmp_perc);
 		response += _buffer;
 		response += "</td></tr>";
 		response += "<tr><td>Busy</td><td>";
-		if(ByzanceCore::state.buffer_busy){
+		if(BinManager::is_busy(BIN_COMPONENT_BUFFER)){
 			response += "<div style=\"color:red\">busy</div>";
 		} else {
 			response += "<div style=\"color:green\">idle</div>";

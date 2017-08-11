@@ -108,6 +108,7 @@ class ByzanceSerializer;
 
 class Sender;
 
+/*
 struct state_new {
 	//bin_state_t	backup;
 	//uint32_t		backup_perc;
@@ -116,6 +117,7 @@ struct state_new {
 	uint8_t			buffer_perc;
 	bool			buffer_busy;
 };
+*/
 
 class ByzanceCore {
 public:
@@ -167,7 +169,7 @@ public:
     // how long is device running from last restart (in seconds)
     static time_t		uptime;
 
-    static state_new	state;
+    //static state_new	state;
 
     static bool			restart_pending;
 
