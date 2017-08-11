@@ -144,29 +144,6 @@ public:
      *
      * TODO add long description
      *
-     * @param bool
-     *
-     */
-	//static void attach_state_changed(void (*function)(CommandsState_t));
-
-	/** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @param bool
-     *
-     */
-	/*
-    template<typename T>
-	static void attach_state_changed(T *object, void (T::*member)(bool)) {
-		_state_changed.attach(object, member);
-	}
-	*/
-
-	/** TODO add brief
-     *
-     * TODO add long description
-     *
      * @param worker_result
      *
      */

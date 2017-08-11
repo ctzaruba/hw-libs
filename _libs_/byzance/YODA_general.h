@@ -446,6 +446,8 @@ protected:
     // internal Byzance state has changed
     //static Callback<void(state_new)>_byzance_state_changed_callback;
 
+    static void _callback_binmgr_state_changed(bin_component_t comp, bin_state_t state);
+
     // internal restart pending callback
     static Callback<void(void)>		_restart_follows_callback;
 

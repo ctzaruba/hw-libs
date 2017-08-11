@@ -87,7 +87,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			bin_state_t tmp_state;
 			// erase is in progress and another erase request received
-			BinManager::get_state(BIN_COMPONENT_BUFFER, tmp_state);
+			BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 			if(tmp_state==BINSTRUCT_STATE_ERASING){
 
 				TOPIC_COMMANDS_ERROR("commands: upload/start rejected, erase in progress\n");
@@ -456,10 +456,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			}
 #endif
 
-			size_t		tmp_size;
+			uint32_t	tmp_size;
 			bin_state_t	tmp_state;
 
-			BinManager::get_size(BIN_COMPONENT_BUFFER, tmp_size);
+			BinManager::get_size(BIN_COMPONENT_BUFFER, &tmp_size);
 			// binary has zero size -> missing
 			if(tmp_size==0){
 				TOPIC_COMMANDS_ERROR("commands: bin missing, update canceled\n");
@@ -468,7 +468,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
-			BinManager::get_state(BIN_COMPONENT_BUFFER, tmp_state);
+			BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 			// binary is not valid
 			if(tmp_state!=BINSTRUCT_STATE_VALID){
 				TOPIC_COMMANDS_ERROR("commands: bin invalid, update canceled\n");

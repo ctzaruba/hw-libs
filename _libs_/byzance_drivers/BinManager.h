@@ -99,36 +99,36 @@ class BinManager {
 		/*
 		 * param getters
 		 */
-		static int get_version_name(bin_component_t comp, char c);
-		static int get_version_major(bin_component_t comp, char c);
-		static int get_version_minor(bin_component_t comp, char c);
-		static int get_version_patch(bin_component_t comp, char c);
+		static int get_version_name(bin_component_t comp, char* val);
+		static int get_version_major(bin_component_t comp, char* val);
+		static int get_version_minor(bin_component_t comp, char* val);
+		static int get_version_patch(bin_component_t comp, char* val);
 
-		static int get_version_ascii(bin_component_t comp, char* version);
+		static int get_version_ascii(bin_component_t comp, char* val);
 
-		static int get_size(bin_component_t comp, uint32_t size);
-		static int get_crc(bin_component_t comp, uint32_t crc);
-		static int get_timestamp(bin_component_t comp, uint32_t timestamp);
+		static int get_size(bin_component_t comp, uint32_t* val);
+		static int get_crc(bin_component_t comp, uint32_t* val);
+		static int get_timestamp(bin_component_t comp, uint32_t* val);
 
-		static int get_build_id(bin_component_t comp, char* build_id);
-		static int get_name(bin_component_t comp, char* name);
-		static int get_state(bin_component_t comp, bin_state_t state);
+		static int get_build_id(bin_component_t comp, char* val);
+		static int get_name(bin_component_t comp, char* val);
+		static int get_state(bin_component_t comp, bin_state_t* val);
 
 		/*
 		 * param setters
 		 */
-		static int set_version_name(bin_component_t comp, char c);
-		static int set_version_major(bin_component_t comp, char c);
-		static int set_version_minor(bin_component_t comp, char c);
-		static int set_version_patch(bin_component_t comp, char c);
+		static int set_version_name(bin_component_t comp, char val);
+		static int set_version_major(bin_component_t comp, char val);
+		static int set_version_minor(bin_component_t comp, char val);
+		static int set_version_patch(bin_component_t comp, char val);
 
-		static int set_size(bin_component_t comp, uint32_t size);
-		static int set_crc(bin_component_t comp, uint32_t crc);
-		static int set_timestamp(bin_component_t comp, uint32_t timestamp);
+		static int set_size(bin_component_t comp, uint32_t val);
+		static int set_crc(bin_component_t comp, uint32_t val);
+		static int set_timestamp(bin_component_t comp, uint32_t val);
 
-		static int set_build_id(bin_component_t comp, char* build_id);
-		static int set_name(bin_component_t comp, char* name);
-		static int set_state(bin_component_t comp, bin_state_t state);
+		static int set_build_id(bin_component_t comp, char* val);
+		static int set_name(bin_component_t comp, char* val);
+		static int set_state(bin_component_t comp, bin_state_t val);
 
 		/*
 		 * is specified component busy?
@@ -143,7 +143,7 @@ class BinManager {
 		/*
 		 * percentage of progress of specified component
 		 */
-		static bool get_perc(bin_component_t comp, uint8_t perc);
+		static bool get_progress(bin_component_t comp, uint8_t* val);
 
 		/*
 		 * get the whole binary structure info
@@ -167,6 +167,27 @@ class BinManager {
 
 		static int buffer_erase(size_t size);
 
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+		static void attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state));
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+	    template<typename T>
+		static void attach_state_changed(T *object, void (T::*member)(bin_component_t comp, bin_state_t state)) {
+			_state_changed.attach(object, member);
+		}
+
 	private:
 
 		//static	Mutex			_lock;
@@ -187,6 +208,9 @@ class BinManager {
 		// variables used for long-term erase
 		static uint32_t			_erase_index;
 		static uint32_t			_erase_counter;
+
+		// state changed callback
+		static Callback<void(bin_component_t comp, bin_state_t state)>	_state_changed;
 
 	    static void 			_backup_function();
 

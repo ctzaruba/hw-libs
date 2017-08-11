@@ -355,7 +355,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		/*
 		 * BUFFER
 		 */
-		BinManager::get_state(BIN_COMPONENT_BUFFER, state);
+		BinManager::get_state(BIN_COMPONENT_BUFFER, &state);
 
 		switch(state){
 		case BINSTRUCT_STATE_INVALID:
@@ -382,7 +382,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		/*
 		 * BACKUP
 		 */
-		BinManager::get_state(BIN_COMPONENT_BACKUP, state);
+		BinManager::get_state(BIN_COMPONENT_BACKUP, &state);
 
 		switch(state){
 		case BINSTRUCT_STATE_INVALID:

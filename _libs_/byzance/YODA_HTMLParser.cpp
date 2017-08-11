@@ -53,9 +53,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	if (strcmp(request, HTML_PAGE_HOME) == 0) {
 
-		bin_state_t	tmp_state	= BINSTRUCT_STATE_INVALID;
-		bool 		tmp_busy	= 0;
-		uint8_t		tmp_perc	= 0;
+		bin_state_t	tmp_state		= BINSTRUCT_STATE_INVALID;
+		uint8_t		tmp_progress	= 0;
 
 		PARSER_INFO("http: requesting general\n");
 
@@ -97,7 +96,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<h2>State</h2>";
 		response += "<table cellspacing='10px'>";
 		response += "<tr><td width='150px'>Buffer</td><td>";
-		BinManager::get_state(BIN_COMPONENT_BUFFER, tmp_state);
+		BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 		switch(tmp_state){
 			case BINSTRUCT_STATE_INVALID:
 				response += "<div style=\"color:red\">invalid</div>";
@@ -117,8 +116,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 		response += "<tr><td>Progress</td><td>";
-		BinManager::get_perc(BIN_COMPONENT_BUFFER, tmp_perc);
-		sprintf(_buffer, "%d%%", tmp_perc);
+		BinManager::get_progress(BIN_COMPONENT_BUFFER, &tmp_progress);
+		sprintf(_buffer, "%d%%", tmp_progress);
 		response += _buffer;
 		response += "</td></tr>";
 		response += "<tr><td>Busy</td><td>";
@@ -130,7 +129,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</td></tr>";
 
 		response += "<tr><td>Backup</td><td>";
-		BinManager::get_state(BIN_COMPONENT_BACKUP, tmp_state);
+		BinManager::get_state(BIN_COMPONENT_BACKUP, &tmp_state);
 		switch(tmp_state){
 			case BINSTRUCT_STATE_INVALID:
 				response += "<div style=\"color:red\">invalid</div>";
@@ -150,8 +149,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 		response += "<tr><td>Progress</td><td>";
-		BinManager::get_perc(BIN_COMPONENT_BACKUP, tmp_perc);
-		sprintf(_buffer, "%d%%", tmp_perc);
+		BinManager::get_progress(BIN_COMPONENT_BACKUP, &tmp_progress);
+		sprintf(_buffer, "%d%%", tmp_progress);
 		response += _buffer;
 		response += "</td></tr>";
 		response += "<tr><td>Busy</td><td>";

@@ -18,6 +18,8 @@ uint32_t 		BinManager::_backup_counter;	// number of all parts
 uint32_t		BinManager::_erase_index;
 uint32_t		BinManager::_erase_counter;
 
+Callback<void(bin_component_t comp,	bin_state_t state)>	BinManager::_state_changed;
+
 int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 	int rc = 0;
@@ -73,89 +75,91 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 	return BINMGR_OK;
 }
 
-int BinManager::get_version_name(bin_component_t comp, char c){
+int BinManager::get_version_name(bin_component_t comp, char* val){
 
-	c = _component_ptr(comp)->version_name;
-
-	return BINMGR_OK;
-}
-
-int BinManager::get_version_major(bin_component_t comp, char c){
-
-	c = _component_ptr(comp)->version_major;
+	*val = _component_ptr(comp)->version_name;
 
 	return BINMGR_OK;
 }
 
-int BinManager::get_version_minor(bin_component_t comp, char c){
+int BinManager::get_version_major(bin_component_t comp, char* val){
 
-	c = _component_ptr(comp)->version_minor;
-
-	return BINMGR_OK;
-}
-
-int BinManager::get_version_patch(bin_component_t comp, char c){
-
-	c = _component_ptr(comp)->version_patch;
+	*val = _component_ptr(comp)->version_major;
 
 	return BINMGR_OK;
 }
 
-int BinManager::get_version_ascii(bin_component_t comp, char* version){
+int BinManager::get_version_minor(bin_component_t comp, char* val){
+
+	*val = _component_ptr(comp)->version_minor;
 
 	return BINMGR_OK;
 }
 
-int BinManager::get_size(bin_component_t comp, uint32_t size){
+int BinManager::get_version_patch(bin_component_t comp, char* val){
 
-	size = _component_ptr(comp)->size;
-
-	return BINMGR_OK;
-}
-
-int BinManager::get_crc(bin_component_t comp, uint32_t crc){
-
-	crc = _component_ptr(comp)->crc;
+	*val = _component_ptr(comp)->version_patch;
 
 	return BINMGR_OK;
 }
 
-int BinManager::get_timestamp(bin_component_t comp, uint32_t timestamp){
+int BinManager::get_version_ascii(bin_component_t comp, char* val){
 
-	timestamp = _component_ptr(comp)->timestamp;
-
-	return BINMGR_OK;
-}
-
-int BinManager::get_build_id(bin_component_t comp, char* build_id){
-
-	strcpy(build_id, _component_ptr(comp)->build_id);
+	// TODO: add ascii implementation
 
 	return BINMGR_OK;
 }
 
-int BinManager::get_name(bin_component_t comp, char* name){
+int BinManager::get_size(bin_component_t comp, uint32_t* val){
 
-	strcpy(name, _component_ptr(comp)->name);
-
-	return BINMGR_OK;
-}
-
-int BinManager::get_state(bin_component_t comp, bin_state_t state){
-
-	state = _component_ptr(comp)->state;
+	*val = _component_ptr(comp)->size;
 
 	return BINMGR_OK;
 }
 
-int BinManager::set_version_name(bin_component_t comp, char c){
+int BinManager::get_crc(bin_component_t comp, uint32_t* val){
+
+	*val = _component_ptr(comp)->crc;
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_timestamp(bin_component_t comp, uint32_t* val){
+
+	*val = _component_ptr(comp)->timestamp;
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_build_id(bin_component_t comp, char* val){
+
+	strcpy(val, _component_ptr(comp)->build_id);
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_name(bin_component_t comp, char* val){
+
+	strcpy(val, _component_ptr(comp)->name);
+
+	return BINMGR_OK;
+}
+
+int BinManager::get_state(bin_component_t comp, bin_state_t* val){
+
+	*val = _component_ptr(comp)->state;
+
+	return BINMGR_OK;
+}
+
+int BinManager::set_version_name(bin_component_t comp, char val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(c!=_component_ptr(comp)->version_name){
+	if(val!=_component_ptr(comp)->version_name){
 		// save it
-		_component_ptr(comp)->version_name = c;
+		_component_ptr(comp)->version_name = val;
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -166,14 +170,14 @@ int BinManager::set_version_name(bin_component_t comp, char c){
 
 }
 
-int BinManager::set_version_major(bin_component_t comp, char c){
+int BinManager::set_version_major(bin_component_t comp, char val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(c!=_component_ptr(comp)->version_major){
+	if(val!=_component_ptr(comp)->version_major){
 		// save it
-		_component_ptr(comp)->version_major = c;
+		_component_ptr(comp)->version_major = val;
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -184,14 +188,14 @@ int BinManager::set_version_major(bin_component_t comp, char c){
 
 }
 
-int BinManager::set_version_minor(bin_component_t comp, char c){
+int BinManager::set_version_minor(bin_component_t comp, char val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(c!=_component_ptr(comp)->version_minor){
+	if(val!=_component_ptr(comp)->version_minor){
 		// save it
-		_component_ptr(comp)->version_minor = c;
+		_component_ptr(comp)->version_minor = val;
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -202,14 +206,14 @@ int BinManager::set_version_minor(bin_component_t comp, char c){
 
 }
 
-int BinManager::set_version_patch(bin_component_t comp, char c){
+int BinManager::set_version_patch(bin_component_t comp, char val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(c!=_component_ptr(comp)->version_patch){
+	if(val!=_component_ptr(comp)->version_patch){
 		// save it
-		_component_ptr(comp)->version_patch = c;
+		_component_ptr(comp)->version_patch = val;
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -220,14 +224,14 @@ int BinManager::set_version_patch(bin_component_t comp, char c){
 
 }
 
-int BinManager::set_size(bin_component_t comp, uint32_t size){
+int BinManager::set_size(bin_component_t comp, uint32_t val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(size!=_component_ptr(comp)->size){
+	if(val!=_component_ptr(comp)->size){
 		// save it
-		_component_ptr(comp)->size = size;
+		_component_ptr(comp)->size = val;
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -238,14 +242,14 @@ int BinManager::set_size(bin_component_t comp, uint32_t size){
 
 }
 
-int BinManager::set_crc(bin_component_t comp, uint32_t crc){
+int BinManager::set_crc(bin_component_t comp, uint32_t val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(crc!=_component_ptr(comp)->crc){
+	if(val!=_component_ptr(comp)->crc){
 		// save it
-		_component_ptr(comp)->crc = crc;
+		_component_ptr(comp)->crc = val;
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -255,14 +259,14 @@ int BinManager::set_crc(bin_component_t comp, uint32_t crc){
 	return BINMGR_OK;
 }
 
-int BinManager::set_timestamp(bin_component_t comp, uint32_t timestamp){
+int BinManager::set_timestamp(bin_component_t comp, uint32_t val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(timestamp!=_component_ptr(comp)->timestamp){
+	if(val!=_component_ptr(comp)->timestamp){
 		// save it
-		_component_ptr(comp)->timestamp = timestamp;
+		_component_ptr(comp)->timestamp = val;
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -272,14 +276,14 @@ int BinManager::set_timestamp(bin_component_t comp, uint32_t timestamp){
 	return BINMGR_OK;
 }
 
-int BinManager::set_build_id(bin_component_t comp, char* build_id){
+int BinManager::set_build_id(bin_component_t comp, char* val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(strcmp(build_id, _component_ptr(comp)->build_id)!=0){
+	if(strcmp(val, _component_ptr(comp)->build_id)!=0){
 		// save it
-		strcpy(_component_ptr(comp)->build_id, build_id);
+		strcpy(_component_ptr(comp)->build_id, val);
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -289,14 +293,14 @@ int BinManager::set_build_id(bin_component_t comp, char* build_id){
 	return BINMGR_OK;
 }
 
-int BinManager::set_name(bin_component_t comp, char* name){
+int BinManager::set_name(bin_component_t comp, char* val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(strcmp(name, _component_ptr(comp)->name)!=0){
+	if(strcmp(val, _component_ptr(comp)->name)!=0){
 		// save it
-		strcpy(_component_ptr(comp)->name, name);
+		strcpy(_component_ptr(comp)->name, val);
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
@@ -306,17 +310,23 @@ int BinManager::set_name(bin_component_t comp, char* name){
 	return BINMGR_OK;
 }
 
-int BinManager::set_state(bin_component_t comp, bin_state_t state){
+int BinManager::set_state(bin_component_t comp, bin_state_t val){
 
 	int rc = 0;
 
 	// parameter has changed
-	if(state!=_component_ptr(comp)->state){
-		_component_ptr(comp)->state = state;
+	if(val!=_component_ptr(comp)->state){
+		_component_ptr(comp)->state = val;
 		rc = _save_binary(comp);
 		if(rc){
 			return BINMGR_ERROR_MEMORY;
 		}
+
+		// call state changed callback
+		if(_state_changed){
+			_state_changed.call(comp, val);
+		}
+
 	}
 
 	// TODO: automaticky přepnout perc na 0 a busy na 0
@@ -353,7 +363,8 @@ int BinManager::fix_build_id(const char* build_id){
 		strncpy(_bin_firmware.build_id, build_id, BINARY_BUILD_ID_MAX_LENGTH - 1);
 		strcpy(_bin_firmware.name, "ST-LINK FIRMWARE");
 
-		_bin_firmware.state = BINSTRUCT_STATE_VALID;
+		//_bin_firmware.state = BINSTRUCT_STATE_VALID;
+		set_state(BIN_COMPONENT_FIRMWARE, BINSTRUCT_STATE_VALID);
 
 		BINMANAGER_DEBUG("binmanager: fix_bid: new firmware info:\n");
 		show_binary(&_bin_firmware);
@@ -392,7 +403,8 @@ int BinManager::backup_start(bool check_build_id){
 		if(rc==0){
 
 			BINMANAGER_WARNING("binmanager: backup: already backed up\n");
-			_bin_backup.state	= BINSTRUCT_STATE_VALID;
+			//_bin_backup.state	= BINSTRUCT_STATE_VALID;
+			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
 			_state.backup_busy	= false;
 
 			return -1;
@@ -400,7 +412,8 @@ int BinManager::backup_start(bool check_build_id){
 		} else if (rc<0){
 
 			BINMANAGER_ERROR("binmanager: init: backup fail %d\n", rc);
-			_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+			//_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_state.backup_busy	= false;
 
 			return BINMGR_ERROR_BACKUP_FAILED;
@@ -411,7 +424,8 @@ int BinManager::backup_start(bool check_build_id){
 			_backup_counter = rc;
 
 			BINMANAGER_WARNING("binmanager: init: has started, cnt = %d\n", rc);
-			_bin_backup.state = BINSTRUCT_STATE_INVALID;
+			//_bin_backup.state = BINSTRUCT_STATE_INVALID;
+			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_state.backup_busy	= true;
 
 			return BINMGR_BACKUP_STARTED;
@@ -427,7 +441,8 @@ int BinManager::backup_start(bool check_build_id){
 
 int BinManager::backup_stop(){
 
-	_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+	//_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+	set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 	_state.backup_busy	= false;
 	_state.backup_perc	= 0;
 
@@ -444,7 +459,8 @@ int BinManager::buffer_erase(size_t size){
 	_erase_counter++;
 
 	// set erasing flag
-	_bin_buffer.state	= BINSTRUCT_STATE_ERASING;
+	//_bin_buffer.state	= BINSTRUCT_STATE_ERASING;
+	set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
 	_state.buffer_busy	= true;
 
 	BINMANAGER_INFO("binmanager: buffer_erase: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
@@ -489,18 +505,28 @@ bool BinManager::is_busy(){
 	return false;
 }
 
-bool BinManager::get_perc(bin_component_t comp, uint8_t perc){
+bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
 
 	switch(comp){
 		case BIN_COMPONENT_BOOTLOADER:
-			return _state.bootloader_perc;
+			*val = _state.bootloader_perc;
+			BINMANAGER_TRACE("binmanager: progress: bootloader = %d\n", _state.bootloader_perc);
+			break;
 		case BIN_COMPONENT_FIRMWARE:
-			return _state.firmware_perc;
+			*val = _state.firmware_perc;
+			BINMANAGER_TRACE("binmanager: progress: firmware = %d\n", _state.firmware_perc);
+			break;
 		case BIN_COMPONENT_BACKUP:
-			return _state.backup_perc;
+			*val = _state.backup_perc;
+			BINMANAGER_TRACE("binmanager: progress: backup = %d\n", _state.backup_perc);
+			break;
 		case BIN_COMPONENT_BUFFER:
-			return _state.buffer_perc;
+			*val = _state.buffer_perc;
+			BINMANAGER_TRACE("binmanager: progress: buffer = %d\n", _state.buffer_perc);
+			break;
 	}
+
+	*val = 0;
 
 	return 0;
 
@@ -529,13 +555,18 @@ void BinManager::_backup_function(){
 			if(rc){
 
 				// stop backup procedure and inform user
-				_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+				//_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+				set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 				_state.backup_busy	= false;
 				BINMANAGER_ERROR("binmgr: _backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
 
 			} else {
-				BINMANAGER_DEBUG("binmgr: _backup_function: backup step %d/%d successful\n", _backup_index, _backup_counter);
-				_state.backup_perc = (100*_backup_index)/_backup_counter;
+
+				uint32_t tmp32 = (100*_backup_index)/_backup_counter;
+				_state.backup_perc = (uint8_t)tmp32;
+
+				BINMANAGER_DEBUG("binmgr: _backup_function: backup step %d/%d OK, progress=%d%%\n", _backup_index, _backup_counter, _state.backup_perc);
+
 				_backup_index++;
 			}
 
@@ -555,7 +586,8 @@ void BinManager::_backup_function(){
 
 			//_finish_backup();
 
-			_bin_backup.state 	= BINSTRUCT_STATE_VALID;
+			//_bin_backup.state 	= BINSTRUCT_STATE_VALID;
+			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
 			_state.backup_busy	= false;
 			BINMANAGER_WARNING("processes: backup finished\n");
 
@@ -610,7 +642,8 @@ void BinManager::_erase_function(){
 			_timer_upload.start();
 			*/
 
-			_bin_buffer.state	= BINSTRUCT_STATE_ERASED;
+			//_bin_buffer.state	= BINSTRUCT_STATE_ERASED;
+			set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
 			_state.buffer_busy	= false;
 
 		}
@@ -661,9 +694,7 @@ bool BinManager::_set_busy(bin_component_t comp){
 
 }
 
-/*
-void BinManager::attach_state_changed(void (*function)(CommandsState_t)) {
-	TOPIC_COMMANDS_TRACE("commands: attaching state changed interrupt\n");
+void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state)) {
+	BINMANAGER_TRACE("binmanager: attaching state changed interrupt\n");
 	_state_changed = callback(function);
 }
-*/

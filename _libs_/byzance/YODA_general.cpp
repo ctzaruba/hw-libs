@@ -199,6 +199,8 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::catastropic_failure();
 	}
 
+	BinManager::attach_state_changed(&_callback_binmgr_state_changed);
+
 	/*
 	 * FIX BUILD ID
 	 */
@@ -1063,6 +1065,12 @@ void Byzance::_callback_worker_state_changed(WorkerState_t state){
 	}
 }
 */
+
+void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){
+
+	BYZANCE_DEBUG("byzance: binmgr state changed callback\n");
+
+}
 
 uint32_t Byzance::get_stack_size(void) {
 	return _thread_byzance->stack_size();
