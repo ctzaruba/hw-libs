@@ -15,6 +15,9 @@ bin_state		BinManager::_state;
 uint32_t 		BinManager::_backup_index;  	// current part
 uint32_t 		BinManager::_backup_counter;	// number of all parts
 
+uint32_t		BinManager::_erase_index;
+uint32_t		BinManager::_erase_counter;
+
 int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 	int rc = 0;
@@ -36,6 +39,12 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 	struct_clean(&_bin_backup, sizeof(struct_binary));
 	struct_clean(&_bin_firmware, sizeof(struct_binary));
 	struct_clean(&_bin_bootloader, sizeof(struct_binary));
+
+	_backup_index	= 0;
+	_backup_counter	= 0;
+
+	_erase_index	= 0;
+	_erase_counter	= 0;
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_bin_buffer, sizeof(struct_binary));
 	if(rc){
@@ -187,6 +196,8 @@ int BinManager::yield(){
 	// TODO: call backup function properly
 	_backup_function();
 
+	_erase_function();
+
 }
 
 int BinManager::fix_build_id(const char* build_id){
@@ -284,6 +295,25 @@ int BinManager::backup_stop(){
 
 }
 
+int BinManager::buffer_erase(size_t size){
+
+	_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
+
+	_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + size);
+	_erase_counter -= _extmem->calculate_subsector_index(EXTPART_BUFFER);
+
+	// TODO: ne nutně ++
+	_erase_counter++;
+
+	// set erasing flag
+	_bin_buffer.state	= BINSTRUCT_STATE_ERASING;
+	_state.buffer_busy	= true;
+
+	BINMANAGER_INFO("binmanager: buffer_erase: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
+
+	return BINMGR_OK;
+}
+
 bool BinManager::is_busy(bin_component_t comp){
 
 	switch(comp){
@@ -352,7 +382,7 @@ void BinManager::_backup_function(){
 	/*
 	 * PERFORM BACKUP PROCEDURE
 	 */
-	if(_state.backup_busy){
+	if(_state.backup_busy){ // možné ověření na invalid
 
 		// backup required part
 		if(_backup_index<_backup_counter){
@@ -394,6 +424,60 @@ void BinManager::_backup_function(){
 		}
 	}
 
+}
+
+void BinManager::_erase_function(){
+
+	if((_state.buffer_busy)&&(_bin_buffer.state == BINSTRUCT_STATE_ERASING)){
+
+		/*
+		 * Buffer erase in progress
+		 */
+		if(_erase_index<_erase_counter){
+			// todo: pak to bude debug
+			BINMANAGER_INFO("binmanager: erase_function: erasing subsector no. 0x%08X\n", _erase_index);
+			_extmem->erase_subsectors(_erase_index, 1);
+			_erase_index++;
+
+			_state.buffer_perc = (100*_erase_index)/_erase_counter;
+
+		/*
+		 * Buffer erase done
+		 */
+		} else {
+
+			/*
+			 * result struct
+			 */
+			/*
+			worker_result result;
+			string topic_out;
+			topic_out.assign("command_out/");
+			topic_out.append(*_slow_topic);
+			result.topic = &topic_out;
+
+			_json_outcomming->clear();
+			result.json_out	= _json_outcomming;
+
+			 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
+			(*_json_outcomming)["mid"] = picojson::value(_slow_msgid->c_str());
+			*/
+
+			BINMANAGER_WARNING("binmanager: erase_function: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
+
+			/*
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
+
+			_timer_upload.start();
+			*/
+
+			_bin_buffer.state	= BINSTRUCT_STATE_ERASED;
+			_state.buffer_busy	= false;
+
+		}
+
+	}
 }
 
 struct_binary* BinManager::_component_ptr(bin_component_t comp){

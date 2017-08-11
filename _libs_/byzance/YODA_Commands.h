@@ -206,10 +206,6 @@ protected:
 	// topics used for long-term tasks
 	static string*	_slow_topic;
 	static string*	_slow_msgid;
-	
-	// variables used for long-term erase
-	static uint32_t		_erase_index;
-	static uint32_t		_erase_counter;
 
 	// must be static
 	static struct_binary _working_bin;

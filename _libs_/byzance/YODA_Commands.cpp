@@ -11,9 +11,6 @@ uint32_t 	YODACommands::_bin_crc_received 		= 0;
 uint32_t 	YODACommands::_part_index_expected		= 0;
 uint32_t 	YODACommands::_bin_size_written		= 0;
 
-uint32_t	YODACommands::_erase_index;
-uint32_t	YODACommands::_erase_counter;
-
 string*		YODACommands::_slow_topic;
 string*		YODACommands::_slow_msgid;
 
@@ -35,10 +32,6 @@ void YODACommands::init(picojson::object* json_outcomming, struct_config_yoda* c
 	_extmem = ext_mem;
 	_intmem = int_mem;
 
-	_erase_index	= 0;
-	_erase_counter	= 0;
-
-	//_state			= COMMANDS_STATE_NONE;
 }
 
 void YODACommands::init_slow(string* topic, string* msgid){
@@ -152,29 +145,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			// compare with requested struct
 			// return how many bytes are different
 			rc = struct_compare(&tmp_bin, &_working_bin, sizeof(struct_binary));
-			if(rc){
-				// current buffer is different than requested
-				TOPIC_COMMANDS_INFO("commands: upload/start: requested buffer and saved binaries are different (diff=%d)\n", rc);
-
-				// saved bin
-				show_binary(&tmp_bin);
-
-				// dont need tmp_bin anymore, can use it as dummy buffer
-
-				// erase struct item in extmem
-				// will be updated only if binary was sucesfully transferred
-				defaults_struct_bin(&tmp_bin);
-				rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
-				if(rc != 0){
-
-					TOPIC_COMMANDS_ERROR("commands: upload/start: extmem write error.\n");
-					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
-					_req_done(&result);
-					return;
-				}
-
-			} else {
-
+			if(rc==0){
 				// requested and current binary are the same, return ERROR DUPLICITY
 				TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
 				result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
@@ -195,14 +166,6 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			_part_index_expected	= 0;
 			_bin_crc_calculated 	= 0;
 			_bin_size_written	 	= 0;
-
-			_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
-
-			_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + _working_bin.size);
-			_erase_counter -= _extmem->calculate_subsector_index(EXTPART_BUFFER);
-
-			// TODO: ne nutně ++
-			_erase_counter++;
 
 			// store msgid and topic for later use in response
 			_slow_msgid->assign(json_data_incomming.get("mid").get<string>());
@@ -227,19 +190,15 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				TOPIC_COMMANDS_INFO("commands: upload/start: flashflag wasn't enabled -> OK\n");
 			}
 
+			/*
+			 * Start erase
+			 */
+			BinManager::buffer_erase(_working_bin.size);
 
 			/*
-			 * set flags
+			 * send response
 			 */
-			ByzanceCore::state.buffer = BINSTRUCT_STATE_ERASING;
-
-			// init erase as long-term process in background
-			//_state = COMMANDS_STATE_ERASE;
-			//_state_changed(_state);
-
-			TOPIC_COMMANDS_INFO("commands: upload/start: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
-
-			TOPIC_COMMANDS_ERROR("commands: upload/start: erase start\n");
+			TOPIC_COMMANDS_ERROR("commands: upload/start: erase started\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			return;
@@ -1004,52 +963,6 @@ void YODACommands::attach_done(void (*function)(worker_result*)) {
 }
 
 void YODACommands::yield(){
-
-	if(ByzanceCore::state.buffer_busy){
-
-		/*
-		 * Buffer erase in progress
-		 */
-		if(_erase_index<_erase_counter){
-			// todo: pak to bude debug
-			TOPIC_COMMANDS_INFO("commands: procedure: erasing subsector no. 0x%08X\n", _erase_index);
-			_extmem->erase_subsectors(_erase_index, 1);
-			_erase_index++;
-
-			ByzanceCore::state.buffer_perc = (100*_erase_index)/_erase_counter;
-
-		/*
-		 * Buffer erase done
-		 */
-		} else {
-
-			/*
-			 * result struct
-			 */
-			worker_result result;
-			string topic_out;
-			topic_out.assign("command_out/");
-			topic_out.append(*_slow_topic);
-			result.topic = &topic_out;
-
-			_json_outcomming->clear();
-			result.json_out	= _json_outcomming;
-
-			 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
-			(*_json_outcomming)["mid"] = picojson::value(_slow_msgid->c_str());
-
-			TOPIC_COMMANDS_WARNING("commands: procedure: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
-			result.rc = ERROR_CODE_OK;
-			_req_done(&result);
-
-			_timer_upload.start();
-
-			ByzanceCore::state.buffer		= BINSTRUCT_STATE_ERASED;
-			ByzanceCore::state.buffer_busy	= false;
-
-		}
-
-	}
 
 	// need attention + task erase se zapne ve chvíli, kdy dám upload start
 	// po ukončení task erase se se yoda přepne na task upload a zapne se timer

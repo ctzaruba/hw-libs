@@ -159,11 +159,13 @@ class BinManager {
 		static int fix_build_id(const char* build_id);
 
 		/*
-		 * @param forced - skip
+		 * @param forced - ignore build_id check; take into account only validity of backup
 		 */
 		static int backup_start(bool check_build_id = false);
 
 		static int backup_stop();
+
+		static int buffer_erase(size_t size);
 
 	private:
 
@@ -182,7 +184,13 @@ class BinManager {
 	    static	uint32_t		_backup_index;  	// current part
 	    static	uint32_t		_backup_counter;	// number of all parts
 
+		// variables used for long-term erase
+		static uint32_t			_erase_index;
+		static uint32_t			_erase_counter;
+
 	    static void 			_backup_function();
+
+	    static void 			_erase_function();
 
 	    static struct_binary*	_component_ptr(bin_component_t comp);
 
