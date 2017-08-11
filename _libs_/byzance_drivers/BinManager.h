@@ -196,6 +196,11 @@ class BinManager {
 
 	    static struct_binary*	_component_ptr(bin_component_t comp);
 
+	    /*
+	     * set specified component busy status
+	     */
+	    static bool 			_set_busy(bin_component_t comp);
+
 		BinManager(){};
 		~BinManager(){};
   
