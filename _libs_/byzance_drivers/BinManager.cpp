@@ -589,6 +589,7 @@ void BinManager::_backup_function(){
 			//_bin_backup.state 	= BINSTRUCT_STATE_VALID;
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
 			_state.backup_busy	= false;
+			_state.backup_perc	= 0;
 			BINMANAGER_WARNING("processes: backup finished\n");
 
 		}

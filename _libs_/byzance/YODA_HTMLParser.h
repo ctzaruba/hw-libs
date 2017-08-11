@@ -82,7 +82,7 @@
  * HANDLED HTML PAGES
  */
 #define HTML_PAGE_HOME				(const char*)"/"
-#define HTML_PAGE_VERSION			(const char*)"/version"
+#define HTML_PAGE_BINMANAGER		(const char*)"/binmanager"
 #define HTML_PAGE_THREADS			(const char*)"/threads"
 #define HTML_PAGE_FAVICON			(const char*)"/favicon"
 #define HTML_PAGE_INFO				(const char*)"/info"
