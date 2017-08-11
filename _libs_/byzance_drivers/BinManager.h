@@ -1,8 +1,5 @@
 #ifndef BINMANAGER_H
 #define BINMANAGER_H
- 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
 
 #include "mbed.h"
 
@@ -170,7 +167,7 @@ class BinManager {
 
 	private:
 
-		static	Mutex			_lock;
+		//static	Mutex			_lock;
 		static	ExtMem*			_extmem;
 		static	IntMem*			_intmem;
 
@@ -194,6 +191,4 @@ class BinManager {
   
 };
 
-#endif /* TARGETS DEFINED */
-  
 #endif /* BINMANAGER_H */

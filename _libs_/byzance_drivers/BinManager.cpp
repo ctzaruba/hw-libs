@@ -1,9 +1,6 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-	defined(TARGET_BYZANCE_YODAG3E)
-
 #include "BinManager.h"
 
-Mutex			BinManager::_lock;
+//Mutex			BinManager::_lock;
 ExtMem*			BinManager::_extmem;
 IntMem*			BinManager::_intmem;
 
@@ -414,6 +411,3 @@ struct_binary* BinManager::_component_ptr(bin_component_t comp){
 
 	return NULL;
 }
-
-#endif /* TARGETS DEFINED */
-
