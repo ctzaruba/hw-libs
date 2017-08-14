@@ -14,7 +14,6 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 #include "StructRoutines.h"
-#include "YODA_backup_firmware.h"
 #include "enum_component.h"
 
 struct bin_state {
@@ -212,9 +211,11 @@ class BinManager {
 		// state changed callback
 		static Callback<void(bin_component_t comp, bin_state_t state)>	_state_changed;
 
-	    static void 			_backup_function();
+		static int	 			_backup_prepare();
 
-	    static void 			_erase_function();
+	    static int	 			_backup_function();
+
+	    static int	 			_erase_function();
 
 	    static int 				_save_binary(bin_component_t comp);
 

@@ -399,7 +399,8 @@ int BinManager::backup_start(bool check_build_id){
 
 		BINMANAGER_WARNING("binmanager: backup: backup is invalid, starting procedure\n");
 
-		rc = backup_firmware_prepare(_extmem);
+		//rc = backup_firmware_prepare(_extmem);
+		rc = _backup_prepare();
 		if(rc==0){
 
 			BINMANAGER_WARNING("binmanager: backup: already backed up\n");
@@ -539,7 +540,61 @@ bool BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
 	return 0;
 }
 
-void BinManager::_backup_function(){
+int BinManager::_backup_prepare(){
+
+	uint32_t	cnt = 0;
+	int 		rc = 0;
+
+	/*
+	 * CHECK AND REPAIR BIN SIZE
+	 */
+	// MCU program size is not set -> assume to full MCU flash size
+	if((_bin_firmware.size == 0x00000000)||(_bin_firmware.size == 0xFFFFFFFF)){
+		_bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
+		BINMANAGER_WARNING("_backup_prepare: unknown firmware size, assumed to %d bytes\n", _bin_firmware.size);
+
+		// save firmware bin with corrected size
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &_bin_firmware, sizeof(struct_binary));
+		if(rc){
+			BINMANAGER_ERROR("_backup_prepare: firmware write unsuccessful\n");
+			return -1;
+		}
+	}
+
+	// binary is bigger than real FIRMWARE section
+	if(_bin_firmware.size>INTMEM_SIZEOF_FIRMWARE) {
+		BINMANAGER_ERROR("_backup_prepare: firmware is too big (%d, max %d)\n", _bin_firmware.size, INTMEM_SIZEOF_FIRMWARE);
+		return -2;
+	}
+
+	/*
+	 * FROM NOW FIRMWARE IS VALID, show it
+	 */
+	BINMANAGER_TRACE("_backup_prepare: build_id=%s, size=%d\n", _bin_firmware.build_id, _bin_firmware.size);
+	show_binary(&_bin_firmware);
+
+	/*
+	 * FIRMWARE IS BACKED UP AND BACKUP IS VALID?
+	 */
+	if((_bin_backup.build_id == _bin_firmware.build_id) && (_bin_backup.state==BINSTRUCT_STATE_VALID)){
+		BINMANAGER_ERROR("_backup_prepare: backup is not needed\n");
+		return 0;
+	}
+
+	// switch to invalid and save
+	set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
+
+	// calculate how many iterations are necessary for firmware backup
+	cnt = _bin_firmware.size/SPIFLASH_SUBSECTOR_SIZE;
+	if(_bin_firmware.size%SPIFLASH_SUBSECTOR_SIZE) cnt++;
+
+	BINMANAGER_INFO("_backup_prepare: required iterations = %d\n", cnt);
+
+	return cnt;
+
+}
+
+int BinManager::_backup_function(){
 
 	int rc = 0;
 
@@ -551,53 +606,54 @@ void BinManager::_backup_function(){
 		// backup required part
 		if(_backup_index<_backup_counter){
 
-			rc = backup_firmware_process(_extmem, _intmem, _backup_index);
-			if(rc){
+			uint8_t		fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
 
-				// stop backup procedure and inform user
-				//_bin_backup.state	= BINSTRUCT_STATE_INVALID;
+			rc = _intmem->read_data(INTPART_FIRMWARE, (uint32_t)(_backup_index*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+			if(rc){
 				set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 				_state.backup_busy	= false;
+				_state.backup_perc	= 0;
 				BINMANAGER_ERROR("binmgr: _backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
-
-			} else {
-
-				uint32_t tmp32 = (100*_backup_index)/_backup_counter;
-				_state.backup_perc = (uint8_t)tmp32;
-
-				BINMANAGER_DEBUG("binmgr: _backup_function: backup step %d/%d OK, progress=%d%%\n", _backup_index, _backup_counter, _state.backup_perc);
-
-				_backup_index++;
+				return -1;
 			}
+
+			rc = _extmem->write_data(EXTPART_BACKUP, 	(uint32_t)(_backup_index*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+			if(rc){
+				set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
+				_state.backup_busy	= false;
+				_state.backup_perc	= 0;
+				BINMANAGER_ERROR("binmgr: _backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
+				return -2;
+			}
+
+			uint32_t tmp32 = (100*_backup_index)/_backup_counter;
+			_state.backup_perc = (uint8_t)tmp32;
+
+			_backup_index++;
+
+			BINMANAGER_DEBUG("binmgr: _backup_function: backup step %d/%d OK, progress=%d%%\n", _backup_index, _backup_counter, _state.backup_perc);
 
 		}
 
 		// backup is finished, switch to finish procedure
 		if(_backup_index==_backup_counter){
 
-			BINMANAGER_WARNING("binmgr: _backup_function: backup done, finishing\n");
+			// copy firmware struct to backup struct
+			memcpy(&_bin_backup, &_bin_firmware, sizeof(struct_binary));
 
-			rc = backup_firmware_finish(_extmem);
-			if(rc){
-				BINMANAGER_ERROR("binmgr: _backup_function: backup finish fail = %d\n", rc);
-			} else {
-				BINMANAGER_WARNING("binmgr: _backup_function: backup finish OK\n");
-			}
-
-			//_finish_backup();
-
-			//_bin_backup.state 	= BINSTRUCT_STATE_VALID;
+			// mark as valid and automatically save
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
+
 			_state.backup_busy	= false;
 			_state.backup_perc	= 0;
-			BINMANAGER_WARNING("processes: backup finished\n");
+			BINMANAGER_WARNING("binmgr: _backup_function: backup finished\n");
 
 		}
 	}
 
 }
 
-void BinManager::_erase_function(){
+int BinManager::_erase_function(){
 
 	if((_state.buffer_busy)&&(_bin_buffer.state == BINSTRUCT_STATE_ERASING)){
 
@@ -617,35 +673,11 @@ void BinManager::_erase_function(){
 		 */
 		} else {
 
-			/*
-			 * result struct
-			 */
-			/*
-			worker_result result;
-			string topic_out;
-			topic_out.assign("command_out/");
-			topic_out.append(*_slow_topic);
-			result.topic = &topic_out;
-
-			_json_outcomming->clear();
-			result.json_out	= _json_outcomming;
-
-			 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
-			(*_json_outcomming)["mid"] = picojson::value(_slow_msgid->c_str());
-			*/
-
 			BINMANAGER_WARNING("binmanager: erase_function: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
 
-			/*
-			result.rc = ERROR_CODE_OK;
-			_req_done(&result);
-
-			_timer_upload.start();
-			*/
-
-			//_bin_buffer.state	= BINSTRUCT_STATE_ERASED;
 			set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
 			_state.buffer_busy	= false;
+			_state.buffer_perc	= 0;
 
 		}
 

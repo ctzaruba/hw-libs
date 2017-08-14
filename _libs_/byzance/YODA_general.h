@@ -25,7 +25,6 @@
 #include "struct_config_yoda.h"
 #include "struct_wifi_module.h"
 #include "struct_binary.h"
-#include "YODA_backup_firmware.h"
 #include "ByzanceWorker.h"
 #include "enum_netsource.h"
 #include "enum_workerstate.h"

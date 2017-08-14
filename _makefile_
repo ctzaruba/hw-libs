@@ -212,7 +212,6 @@ ifeq ($(ADD_BYZANCE_DRIVERS), 1)
   SYS_OBJECTS += ./_libs_/byzance_drivers/StructRoutines.$(BUILD_TARGET).o 
   SYS_OBJECTS += ./_libs_/byzance_drivers/ByzanceLogger.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/show_binary.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance_drivers/YODA_backup_firmware.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/memory_map.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/BootloaderCommander.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance_drivers/BinManager.$(BUILD_TARGET).o
