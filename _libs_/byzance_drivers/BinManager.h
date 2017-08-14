@@ -219,6 +219,8 @@ class BinManager {
 
 	    static int 				_save_binary(bin_component_t comp);
 
+	    static void				_copy_binary(bin_component_t dest, bin_component_t src);
+
 	    static struct_binary*	_component_ptr(bin_component_t comp);
 
 	    /*

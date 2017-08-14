@@ -9,6 +9,6 @@ void show_binary(struct_binary* bin){
 	BINARY_DEBUG("binary: - timestamp:\t %u\n",				bin->timestamp);
 	BINARY_DEBUG("binary: - build_id:	\t %s\n",			bin->build_id);
 	BINARY_DEBUG("binary: - name:		\t %s\n",			bin->name);
-	BINARY_DEBUG("binary: - valid:		\t %d\n",			bin->valid);
+	BINARY_DEBUG("binary: - state:		\t %d\n",			bin->state);
 	BINARY_DEBUG("binary: *** bin overview end ***\n");
 }

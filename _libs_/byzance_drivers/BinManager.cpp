@@ -72,6 +72,17 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 		return BINMGR_ERROR_INIT;
 	}
 
+	BINMANAGER_TRACE("binmanager: init: bootloader state:\n");
+	show_binary(&_bin_bootloader);
+	BINMANAGER_TRACE("binmanager: init: firmware state:\n");
+	show_binary(&_bin_firmware);
+	BINMANAGER_TRACE("binmanager: init: buffer state:\n");
+	show_binary(&_bin_buffer);
+	BINMANAGER_TRACE("binmanager: init: backup state:\n");
+	show_binary(&_bin_backup);
+
+
+
 	return BINMGR_OK;
 }
 
@@ -316,6 +327,9 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val){
 
 	// parameter has changed
 	if(val!=_component_ptr(comp)->state){
+
+		BINMANAGER_DEBUG("binmanager: state of comp = %d has changed from %d to %d\n", comp, _component_ptr(comp)->state, val);
+
 		_component_ptr(comp)->state = val;
 		rc = _save_binary(comp);
 		if(rc){
@@ -327,6 +341,8 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val){
 			_state_changed.call(comp, val);
 		}
 
+	} else {
+		BINMANAGER_TRACE("binmanager: state of comp = %d is %d (unchanged)\n", comp, val);
 	}
 
 	// TODO: automaticky přepnout perc na 0 a busy na 0
@@ -636,10 +652,10 @@ int BinManager::_backup_function(){
 		}
 
 		// backup is finished, switch to finish procedure
-		if(_backup_index==_backup_counter){
+		else if(_backup_index==_backup_counter){
 
 			// copy firmware struct to backup struct
-			memcpy(&_bin_backup, &_bin_firmware, sizeof(struct_binary));
+			_copy_binary(BIN_COMPONENT_BACKUP, BIN_COMPONENT_FIRMWARE);
 
 			// mark as valid and automatically save
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
@@ -651,11 +667,13 @@ int BinManager::_backup_function(){
 		}
 	}
 
+	return 0;
+
 }
 
 int BinManager::_erase_function(){
 
-	if((_state.buffer_busy)&&(_bin_buffer.state == BINSTRUCT_STATE_ERASING)){
+	if(_bin_buffer.state == BINSTRUCT_STATE_ERASING){
 
 		/*
 		 * Buffer erase in progress
@@ -691,20 +709,45 @@ int BinManager::_save_binary(bin_component_t comp){
 	switch(comp){
 	case BIN_COMPONENT_BOOTLOADER:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER,	&_bin_bootloader, sizeof(struct_binary));
+		BINMANAGER_DEBUG("binmanager: _save_binary: bootloader struct has been saved\n");
 		break;
 	case BIN_COMPONENT_FIRMWARE:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE,	&_bin_firmware, sizeof(struct_binary));
+		BINMANAGER_DEBUG("binmanager: _save_binary: firmware struct has been saved\n");
 		break;
 	case BIN_COMPONENT_BACKUP:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP,		&_bin_backup, sizeof(struct_binary));
+		BINMANAGER_DEBUG("binmanager: _save_binary: backup  struct has been saved\n");
 		break;
 	case BIN_COMPONENT_BUFFER:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER,		&_bin_buffer, sizeof(struct_binary));
+		BINMANAGER_DEBUG("binmanager: _save_binary: buffer  struct has been saved\n");
 		break;
 	}
 
 	return rc;
 
+}
+
+void BinManager::_copy_binary(bin_component_t dest, bin_component_t src){
+
+	bin_state_t tmp_state;
+
+	// original state of destination before memcpy
+	tmp_state = _component_ptr(dest)->state;
+
+	// copy from source to destination
+	memcpy(_component_ptr(dest), _component_ptr(src), sizeof(struct_binary));
+
+	// override memcpy state with original state
+	_component_ptr(dest)->state = tmp_state;
+
+	// state of destination has changed during memcpy
+	if(tmp_state!=_component_ptr(src)->state){
+
+		// call set state function with new state
+		set_state(dest, _component_ptr(src)->state);
+	}
 }
 
 struct_binary* BinManager::_component_ptr(bin_component_t comp){
