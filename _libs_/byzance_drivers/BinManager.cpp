@@ -511,24 +511,24 @@ bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
 		case BIN_COMPONENT_BOOTLOADER:
 			*val = _state.bootloader_perc;
 			BINMANAGER_TRACE("binmanager: progress: bootloader = %d\n", _state.bootloader_perc);
-			break;
+			return 0;
 		case BIN_COMPONENT_FIRMWARE:
 			*val = _state.firmware_perc;
 			BINMANAGER_TRACE("binmanager: progress: firmware = %d\n", _state.firmware_perc);
-			break;
+			return 0;
 		case BIN_COMPONENT_BACKUP:
 			*val = _state.backup_perc;
 			BINMANAGER_TRACE("binmanager: progress: backup = %d\n", _state.backup_perc);
-			break;
+			return 0;
 		case BIN_COMPONENT_BUFFER:
 			*val = _state.buffer_perc;
 			BINMANAGER_TRACE("binmanager: progress: buffer = %d\n", _state.buffer_perc);
-			break;
+			return 0;
 	}
 
 	*val = 0;
 
-	return 0;
+	return 1;
 
 }
 
