@@ -167,7 +167,7 @@ class BinManager {
 
     static int buffer_check(struct_binary* bin);
 
-		static int buffer_erase(size_t size);
+		static int buffer_prepare(struct_binary* bin);
 
 		/** TODO add brief
 	     *
@@ -222,7 +222,9 @@ class BinManager {
 
 	    static int 				_save_binary(bin_component_t comp);
 
-	    static void				_copy_binary(bin_component_t dest, bin_component_t src);
+	    static void				_copy_binary(bin_component_t dest, bin_component_t src, bool copy_state = 1);
+
+	    static void 			_copy_binary(bin_component_t dest, struct_binary* src, bool copy_state = 1);
 
 	    static struct_binary*	_component_ptr(bin_component_t comp);
 

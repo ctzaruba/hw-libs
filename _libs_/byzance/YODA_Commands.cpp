@@ -165,7 +165,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			/*
 			 * Start erase
 			 */
-			BinManager::buffer_erase(_working_bin.size);
+			BinManager::buffer_prepare(&_working_bin);
 
 			/*
 			 * PREPARE ERASE EXTMEM PROCESS

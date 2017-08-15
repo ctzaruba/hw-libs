@@ -484,7 +484,9 @@ int BinManager::buffer_check(struct_binary* bin){
 
 }
 
-int BinManager::buffer_erase(size_t size){
+int BinManager::buffer_prepare(struct_binary* bin){
+
+	bool needs_erase = false;
 
 	// buffer wasnt erased earlier -> do it now
 	if(_bin_buffer.state != BINSTRUCT_STATE_ERASED){
@@ -492,21 +494,28 @@ int BinManager::buffer_erase(size_t size){
 		_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
 
 		// end
-		_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + size);
+		_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + bin->size);
 		// minus begin
 		_erase_counter -= _extmem->calculate_subsector_index(EXTPART_BUFFER);
 
 		// TODO: ne nutně ++
 		_erase_counter++;
 
-		// set erasing flag
-		//_bin_buffer.state	= BINSTRUCT_STATE_ERASING;
-		set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
-		_state.buffer_busy	= true;
+		needs_erase = true;
 
 		BINMANAGER_INFO("binmanager: buffer_erase: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
-		return BINMGR_OK;
+	}
+
+	_copy_binary(BIN_COMPONENT_BUFFER, bin, 0);
+
+	if(needs_erase){
+		// set erasing flag
+		set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
+		_state.buffer_busy	= true;
+	} else {
+		set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
+		_state.buffer_busy	= true;
 	}
 
 	return BINMGR_OK;
@@ -762,24 +771,53 @@ int BinManager::_save_binary(bin_component_t comp){
 
 }
 
-void BinManager::_copy_binary(bin_component_t dest, bin_component_t src){
+void BinManager::_copy_binary(bin_component_t dest, bin_component_t src, bool copy_state){
 
 	bin_state_t tmp_state;
 
-	// original state of destination before memcpy
-	tmp_state = _component_ptr(dest)->state;
+	if(copy_state){
+		// original state of destination before memcpy
+		tmp_state = _component_ptr(dest)->state;
+	}
 
-	// copy from source to destination
+	// copy from source to destination included state
 	memcpy(_component_ptr(dest), _component_ptr(src), sizeof(struct_binary));
 
-	// override memcpy state with original state
+	// restore previous state
 	_component_ptr(dest)->state = tmp_state;
 
-	// state of destination has changed during memcpy
-	if(tmp_state!=_component_ptr(src)->state){
+	if(copy_state){
+		// state of destination has changed during memcpy
+		if(tmp_state!=_component_ptr(src)->state){
 
-		// call set state function with new state
-		set_state(dest, _component_ptr(src)->state);
+			// call set state function with new state
+			set_state(dest, _component_ptr(src)->state);
+		}
+	}
+}
+
+void BinManager::_copy_binary(bin_component_t dest, struct_binary* src, bool copy_state){
+
+	bin_state_t tmp_state;
+
+	if(copy_state){
+		// original state of destination before memcpy
+		tmp_state = _component_ptr(dest)->state;
+	}
+
+	// copy from source to destination included state
+	memcpy(_component_ptr(dest), src, sizeof(struct_binary));
+
+	// restore previous state
+	_component_ptr(dest)->state = tmp_state;
+
+	if(copy_state){
+		// state of destination has changed during memcpy
+		if(tmp_state!=src->state){
+
+			// call set state function with new state
+			set_state(dest, src->state);
+		}
 	}
 }
 

@@ -231,7 +231,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	if(rc == BINMGR_BACKUP_STARTED){
 
 		BYZANCE_WARNING("byzance: backup started\n");
-		ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
+
 
 	} else if (rc == BINMGR_BACKUP_SKIPPED){
 
@@ -693,7 +693,7 @@ void Byzance::_thread_byzance_function() {
 						BYZANCE_WARNING("byzance: backup busy - probably running from init\n");
 					} else if (rc == BINMGR_BACKUP_STARTED){
 						BYZANCE_WARNING("byzance: backup has started\n");
-						ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
+						//ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
 					} else if (rc == BINMGR_BACKUP_SKIPPED){
 						BYZANCE_WARNING("byzance: backup is valid\n");
 					} else {
@@ -1068,7 +1068,9 @@ void Byzance::_callback_worker_state_changed(WorkerState_t state){
 
 void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){
 
-	BYZANCE_DEBUG("byzance: binmgr state changed callback\n");
+	BYZANCE_DEBUG("byzance: binmgr state changed callback - comp=%d, state=%d\n", comp, state);
+
+	ByzanceReporter::report_state(comp, state);
 
 }
 

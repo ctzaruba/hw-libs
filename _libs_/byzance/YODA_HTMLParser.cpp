@@ -21,7 +21,6 @@ void HTMLParser::init(ExtMem* extmem) {
 	menu += "<th><h2><a href=\"/\">General</a></h2></th>";
 	menu += "<th><h2><a href=\"/binmanager\">Bin manager</a></h2></th>";
 	menu += "<th><h2><a href=\"/threads\">Threads</a></h2></th>";
-	//menu += "<th><h2><a href=\"/devices\">Devices</a></h2></th>";
 	menu += "<th><h2><a href=\"/inputs\">Inputs</a></h2></th>";
 	menu += "<th><h2><a href=\"/mqtt\">MQTT</a></h2></th>";
 	menu += "<th><h2><a href=\"/configurator\">Configurator</a></h2></th>";

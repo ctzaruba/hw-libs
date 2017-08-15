@@ -3,17 +3,18 @@
 
 #include "picojson.h"
 #include "ByzanceClient.h"
+#include "enum_component.h"
+#include "enum_binstate.h"
 
 typedef enum {
-	REPORT_EVENT_WELCOME,
-	REPORT_EVENT_BACKUP_START,
-	REPORT_EVENT_BACKUP_FINISH
+	REPORT_EVENT_WELCOME
 } event_t;
 
 class ByzanceReporter {
 	public:
 
 		static void report(event_t event);
+		static void report_state(bin_component_t comp, bin_state_t state);
 
 	protected:
 
