@@ -146,59 +146,13 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		struct_binary	tmp_bin;
 		uint8_t			tmp_progress = 0;
 
-		// bootloader
-		BinManager::get_bin_info(BIN_COMPONENT_BOOTLOADER, &tmp_bin);
-		response += "<h2>Bootloader version</h2>";
-		response += "<table cellspacing='10px'>";
-		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-		response += _buffer;
-		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
-		response += _buffer;
-		sprintf(_buffer,"<tr><td>crc</td><td>0x%08X</td></tr>\n", (unsigned int)tmp_bin.crc);
-		response += _buffer;
-		sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.timestamp);
-		response += _buffer;
-		sprintf(_buffer,"<tr><td>build_id</td><td>%s</td></tr>\n", (char*)tmp_bin.build_id);
-		response += _buffer;
-		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
-		response += _buffer;
-		response += "<tr><td>state</td><td>";
-		switch(tmp_bin.state){
-			case BINSTRUCT_STATE_INVALID:
-				response += "<div style=\"color:red\">invalid</div>";
-				break;
-			case BINSTRUCT_STATE_VALID:
-				response += "<div style=\"color:green\">valid</div>";
-				break;
-			case BINSTRUCT_STATE_ERASING:
-				response += "<div style=\"color:orange\">erasing</div>";
-				break;
-			case BINSTRUCT_STATE_ERASED:
-				response += "<div style=\"color:blue\">erased</div>";
-				break;
-			default:
-				response += "<div style=\"color:black\">unknown</div>";
-				break;
-		}
-		response += "</td></tr>\n";
-		response += "<tr><td>progress</td><td>";
-		BinManager::get_progress(BIN_COMPONENT_BOOTLOADER, &tmp_progress);
-		sprintf(_buffer, "%d%%", tmp_progress);
-		response += _buffer;
-		response += "</td></tr>";
-		response += "<tr><td>busy</td><td>";
-		if(BinManager::is_busy(BIN_COMPONENT_BOOTLOADER)){
-			response += "<div style=\"color:red\">yes</div>";
-		} else {
-			response += "<div style=\"color:green\">no</div>";
-		}
-		response += "</td></tr>";
-		response+="</table>\n";
+		// outer table
+		response += "<table cellspacing='5px'><tr><td>";
 
 		// firmware
 		BinManager::get_bin_info(BIN_COMPONENT_FIRMWARE, &tmp_bin);
 		response += "<h2>Firmware version</h2>\n";
-		response += "<table cellspacing='10px'>";
+		response += "<table cellspacing='5px'>";
 		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 		response += _buffer;
 		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
@@ -244,10 +198,12 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</td></tr>";
 		response += "</table>\n";
 
+		response += "</td><td>\n";
+
 		// backup
 		BinManager::get_bin_info(BIN_COMPONENT_BACKUP, &tmp_bin);
 		response += "<h2>Backup version</h2>\n";
-		response += "<table cellspacing='10px'>";
+		response += "<table cellspacing='5px'>";
 		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 		response += _buffer;
 		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
@@ -293,10 +249,63 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</td></tr>";
 		response += "</table>\n";
 
+		response += "</td></tr><tr><td>\n";
+
+		// bootloader
+		BinManager::get_bin_info(BIN_COMPONENT_BOOTLOADER, &tmp_bin);
+		response += "<h2>Bootloader version</h2>";
+		response += "<table cellspacing='5px'>";
+		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>crc</td><td>0x%08X</td></tr>\n", (unsigned int)tmp_bin.crc);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.timestamp);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>build_id</td><td>%s</td></tr>\n", (char*)tmp_bin.build_id);
+		response += _buffer;
+		sprintf(_buffer,"<tr><td>name</td><td>%s</td></tr>\n", (char*)tmp_bin.name);
+		response += _buffer;
+		response += "<tr><td>state</td><td>";
+		switch(tmp_bin.state){
+			case BINSTRUCT_STATE_INVALID:
+				response += "<div style=\"color:red\">invalid</div>";
+				break;
+			case BINSTRUCT_STATE_VALID:
+				response += "<div style=\"color:green\">valid</div>";
+				break;
+			case BINSTRUCT_STATE_ERASING:
+				response += "<div style=\"color:orange\">erasing</div>";
+				break;
+			case BINSTRUCT_STATE_ERASED:
+				response += "<div style=\"color:blue\">erased</div>";
+				break;
+			default:
+				response += "<div style=\"color:black\">unknown</div>";
+				break;
+		}
+		response += "</td></tr>\n";
+		response += "<tr><td>progress</td><td>";
+		BinManager::get_progress(BIN_COMPONENT_BOOTLOADER, &tmp_progress);
+		sprintf(_buffer, "%d%%", tmp_progress);
+		response += _buffer;
+		response += "</td></tr>";
+		response += "<tr><td>busy</td><td>";
+		if(BinManager::is_busy(BIN_COMPONENT_BOOTLOADER)){
+			response += "<div style=\"color:red\">yes</div>";
+		} else {
+			response += "<div style=\"color:green\">no</div>";
+		}
+		response += "</td></tr>";
+		response+="</table>\n";
+
+		response += "</td><td>\n";
+
 		// buffer
 		BinManager::get_bin_info(BIN_COMPONENT_BUFFER, &tmp_bin);
 		response += "<h2>Buffer version</h2>";
-		response += "<table cellspacing='10px'>";
+		response += "<table cellspacing='5px'>";
 		sprintf(_buffer, "<tr><td>version</td><td>%c%u.%u.%u</td></tr>\n", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
 		response += _buffer;
 		sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
@@ -341,6 +350,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "</td></tr>";
 		response += "</table>\n";
+
+		response += "</td></tr></table>\n";
 
 #if defined(TARGET_BYZANCE_YODAG2)
 		struct_wifi_module tmp_wifi;
