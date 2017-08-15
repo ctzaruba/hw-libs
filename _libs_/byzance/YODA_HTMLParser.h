@@ -85,10 +85,12 @@
 #define HTML_PAGE_BINMANAGER		(const char*)"/binmanager"
 #define HTML_PAGE_THREADS			(const char*)"/threads"
 #define HTML_PAGE_FAVICON			(const char*)"/favicon"
-#define HTML_PAGE_INFO				(const char*)"/info"
+//#define HTML_PAGE_INFO				(const char*)"/info"
+#define HTML_PAGE_WIFI				(const char*)"/wifi"
 #define HTML_PAGE_DEVICES			(const char*)"/devices"
 #define HTML_PAGE_INPUTS			(const char*)"/inputs"
-#define HTML_PAGE_SETTINGS			(const char*)"/settings"
+#define HTML_PAGE_MQTT				(const char*)"/mqtt"
+#define HTML_PAGE_CONFIGURATOR		(const char*)"/configurator"
 
 /*
  * FORM handling

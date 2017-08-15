@@ -21,10 +21,10 @@ void HTMLParser::init(ExtMem* extmem) {
 	menu += "<th><h2><a href=\"/\">General</a></h2></th>";
 	menu += "<th><h2><a href=\"/binmanager\">Bin manager</a></h2></th>";
 	menu += "<th><h2><a href=\"/threads\">Threads</a></h2></th>";
-	menu += "<th><h2><a href=\"/info\">Info</a></h2></th>";
 	//menu += "<th><h2><a href=\"/devices\">Devices</a></h2></th>";
 	menu += "<th><h2><a href=\"/inputs\">Inputs</a></h2></th>";
-	menu += "<th><h2><a href=\"/settings\">Settings</a></h2></th>";
+	menu += "<th><h2><a href=\"/mqtt\">MQTT</a></h2></th>";
+	menu += "<th><h2><a href=\"/configurator\">Configurator</a></h2></th>";
 	menu += "</tr></table>";
 
 	// create header
@@ -1066,60 +1066,22 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		return HTTP_404_NOT_FOUND;
 
 	/************************************************
-	 * INFO
+	 * WIFI
 	 ************************************************/
-	} else if (strcmp(request, HTML_PAGE_INFO) == 0) {
+	} else if (strcmp(request, HTML_PAGE_WIFI) == 0) {
 
-		PARSER_INFO("http: requesting info\n");
+		PARSER_INFO("http: requesting wifi\n");
 
 		// vyrobim odpoved
 		response += header;
 		response += menu;
-		response += "<h1>Info</h1>";
-
-		// load mqtt structure
-		struct_mqtt tmp_mqtt;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
-
-		response+="<h2>Normal broker</h2>\n";
-
-		response+="<table cellspacing='10px'>\n";
-		response+="<tr><td>normal_mqtt_hostname</td><td>";
-		response+=tmp_mqtt.hostname;
-		response+="</td></tr>\n";
-		response+="<tr><td>normal_mqtt_port</td><td>";
-		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>normal_mqtt_username</td><td>";
-		response+=tmp_mqtt.username;
-		response+="</td></tr>\n";
-		response+="<tr><td>normal_mqtt_password</td><td>";
-		response+=tmp_mqtt.password;
-		response+="</td></tr>\n";
-		response+="</table>\n";
-
-		// load mqtt structure
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
-
-		response+="<h2>Backup broker</h2>\n";
-		response+="<table cellspacing='10px'>\n";
-		response+="<tr><td>backup_mqtt_hostname</td><td>";
-		response+=tmp_mqtt.hostname;
-		response+="</td></tr>\n";
-		response+="<tr><td>backup_mqtt_port</td><td>";
-		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>backup_mqtt_username</td><td>";
-		response+=tmp_mqtt.username;
-		response+="</td></tr>\n";
-		response+="<tr><td>backup_mqtt_password</td><td>";
-		response+=tmp_mqtt.password;
-		response+="</td></tr>\n";
-		response+="</table>\n";
+		response += "<h1>Wifi</h1>";
 
 #if defined(TARGET_BYZANCE_YODAG2)
+
+		/*
+		 * wifi overview
+		 */
 		struct_wifi_credentials tmp_credentials;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
 
@@ -1132,81 +1094,32 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response+=tmp_credentials.pass;
 		response+="</li>\n";
 		response+="</ul>\n";
-#endif
 
-		//struct_config_yoda config;
-		//_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-		response+="<h2>Configuration</h2>\n";
-		response+="<table cellspacing='10px'>\n";
-		response+="<tr><td>flashflag</td><td>";
-		sprintf(_buffer, "%d", (int)_config->flashflag);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>autobackup</td><td>";
-		sprintf(_buffer, "%d", (int)_config->autobackup);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>wd_enabled</td><td>";
-		sprintf(_buffer, "%d", (int)_config->wd_enabled);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>wd_time</td><td>";
-		sprintf(_buffer, "%d", (int)_config->wd_time);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>bootloader_report</td><td>";
-		sprintf(_buffer, "%d", (int)_config->bootloader_report);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>netsource</td><td>";
-		sprintf(_buffer, "%d", (int)_config->netsource);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>configured</td><td>";
-		sprintf(_buffer, "%d", (int)_config->configured);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>launched</td><td>";
-		sprintf(_buffer, "%d", (int)_config->launched);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>alias</td><td>";
-		sprintf(_buffer, "%s", (char*)_config->alias);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>trusted</td><td>";
-		sprintf(_buffer, "%d", (int)_config->trusted);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>backuptime</td><td>";
-		sprintf(_buffer, "%d", (int)_config->backuptime);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>webview</td><td>";
-		sprintf(_buffer, "%d", (int)_config->webview);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>webport</td><td>";
-		sprintf(_buffer, "%d", (int)_config->webport);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>timeoffset</td><td>";
-		sprintf(_buffer, "%d", (int)_config->timeoffset);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>timesync</td><td>";
-		sprintf(_buffer, "%d", (int)_config->timesync);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>lowpanbr</td><td>";
-		sprintf(_buffer, "%d", (int)_config->lowpanbr);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>restartbl</td><td>";
-		sprintf(_buffer, "%d", (int)_config->restartbl);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="</table>\n";
+		/*
+		 * wifi settings
+		 */
+		struct_wifi_credentials tmp_credentials;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
+		response+="<fieldset>";
+		response+="<legend>WIFI credentials</legend>";
+		response+="<form action=\"/settings-wifi\" method=\"post\">";
+
+		response+="<input type=\"text\" name=\"wifi_ssid\" value=\"";
+		response+=tmp_credentials.ssid;
+		response+="\"><br>";
+
+		response+="<input type=\"text\" name=\"wifi_pass\" value=\"";
+		response+=tmp_credentials.pass;
+		response+="\"><br>";
+
+		response += "<br>";
+		response += "<input type=\"submit\" value=\"Odeslat\">";
+		response += "</form>";
+		response += "</fieldset>";
+
+		response += "<br>";
+#endif
 
 		response += footer;
 
@@ -1527,16 +1440,69 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		return HTTP_200_OK;
 
 	/************************************************
-	 * SETTINGS
+	 * MQTT
 	 ************************************************/
-	} else if (strcmp(request, HTML_PAGE_SETTINGS) == 0) {
-
-		PARSER_INFO("http: requesting settings\n");
+	} else if (strcmp(request, HTML_PAGE_MQTT) == 0) {
 
 		// vyrobim odpoved
 		response += header;
 		response += menu;
-		response += "<h1>Settings</h1>";
+		response += "<h1>MQTT</h1>";
+
+		/*
+		 * overview
+		 */
+
+		// load mqtt structure
+		struct_mqtt tmp_mqtt;
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+
+		// outer alignment
+		response+="<table><tr><td>\n";
+
+		response+="<h2>Normal broker</h2>\n";
+
+		response+="<table cellspacing='10px'>\n";
+		response+="<tr><td>normal_mqtt_hostname</td><td>";
+		response+=tmp_mqtt.hostname;
+		response+="</td></tr>\n";
+		response+="<tr><td>normal_mqtt_port</td><td>";
+		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>normal_mqtt_username</td><td>";
+		response+=tmp_mqtt.username;
+		response+="</td></tr>\n";
+		response+="<tr><td>normal_mqtt_password</td><td>";
+		response+=tmp_mqtt.password;
+		response+="</td></tr>\n";
+		response+="</table>\n";
+
+		// load mqtt structure
+		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+
+		response+="<h2>Backup broker</h2>\n";
+		response+="<table cellspacing='10px'>\n";
+		response+="<tr><td>backup_mqtt_hostname</td><td>";
+		response+=tmp_mqtt.hostname;
+		response+="</td></tr>\n";
+		response+="<tr><td>backup_mqtt_port</td><td>";
+		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>backup_mqtt_username</td><td>";
+		response+=tmp_mqtt.username;
+		response+="</td></tr>\n";
+		response+="<tr><td>backup_mqtt_password</td><td>";
+		response+=tmp_mqtt.password;
+		response+="</td></tr>\n";
+		response+="</table>\n";
+
+		/*
+		 * configuration
+		 */
+		// outer alignment
+		response+="</td><td>\n";
 
 		/*
 		 * normal broker
@@ -1546,7 +1512,6 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<form action=\"/settings-normal-broker\" method=\"post\">";
 
 		// load mqtt structure
-		struct_mqtt tmp_mqtt;
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 		response+="<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
@@ -1607,32 +1572,98 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		response += "<br>";
 
-		/*
-		 * wifi settings
-		 */
-#if defined(TARGET_BYZANCE_YODAG2)
-		struct_wifi_credentials tmp_credentials;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+		// outer alignment
+		response+="</td></tr><table>\n";
 
-		response+="<fieldset>";
-		response+="<legend>WIFI credentials</legend>";
-		response+="<form action=\"/settings-wifi\" method=\"post\">";
+	/************************************************
+	 * CONFIGURATOR
+	 ************************************************/
+	} else if (strcmp(request, HTML_PAGE_CONFIGURATOR) == 0) {
 
-		response+="<input type=\"text\" name=\"wifi_ssid\" value=\"";
-		response+=tmp_credentials.ssid;
-		response+="\"><br>";
+		PARSER_INFO("http: requesting configurator\n");
 
-		response+="<input type=\"text\" name=\"wifi_pass\" value=\"";
-		response+=tmp_credentials.pass;
-		response+="\"><br>";
+		// vyrobim odpoved
+		response += header;
+		response += menu;
+		response += "<h1>Configurator</h1>";
 
-		response += "<br>";
-		response += "<input type=\"submit\" value=\"Odeslat\">";
-		response += "</form>";
-		response += "</fieldset>";
+		// outer alignment
+		response+="<table><tr><td>\n";
 
-		response += "<br>";
-#endif
+		response+="<h2>Overview</h2>\n";
+		response+="<table cellspacing='10px'>\n";
+		response+="<tr><td>flashflag</td><td>";
+		sprintf(_buffer, "%d", (int)_config->flashflag);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>autobackup</td><td>";
+		sprintf(_buffer, "%d", (int)_config->autobackup);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>wd_enabled</td><td>";
+		sprintf(_buffer, "%d", (int)_config->wd_enabled);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>wd_time</td><td>";
+		sprintf(_buffer, "%d", (int)_config->wd_time);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>bootloader_report</td><td>";
+		sprintf(_buffer, "%d", (int)_config->bootloader_report);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>netsource</td><td>";
+		sprintf(_buffer, "%d", (int)_config->netsource);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>configured</td><td>";
+		sprintf(_buffer, "%d", (int)_config->configured);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>launched</td><td>";
+		sprintf(_buffer, "%d", (int)_config->launched);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>alias</td><td>";
+		sprintf(_buffer, "%s", (char*)_config->alias);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>trusted</td><td>";
+		sprintf(_buffer, "%d", (int)_config->trusted);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>backuptime</td><td>";
+		sprintf(_buffer, "%d", (int)_config->backuptime);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>webview</td><td>";
+		sprintf(_buffer, "%d", (int)_config->webview);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>webport</td><td>";
+		sprintf(_buffer, "%d", (int)_config->webport);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>timeoffset</td><td>";
+		sprintf(_buffer, "%d", (int)_config->timeoffset);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>timesync</td><td>";
+		sprintf(_buffer, "%d", (int)_config->timesync);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>lowpanbr</td><td>";
+		sprintf(_buffer, "%d", (int)_config->lowpanbr);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="<tr><td>restartbl</td><td>";
+		sprintf(_buffer, "%d", (int)_config->restartbl);
+		response+=_buffer;
+		response+="</td></tr>\n";
+		response+="</table>\n";
+
+		// outer alignment
+		response+="</td><td>\n";
 
 		/*
 		 * CONFIGURATION
@@ -1737,6 +1768,9 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<input type=\"submit\" value=\"Odeslat\">";
 		response += "</form>";
 		response += "</fieldset>";
+
+		// outer alignment
+		response+="</td></tr></table>\n";
 
 		/*
 		 * CONFIGURATION
