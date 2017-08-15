@@ -106,7 +106,7 @@ public:
      * @param msgid TODO doplnit
      *
      */
-	static void init_slow(string* topic, string* msgid);
+	//static void init_slow(string* topic, string* msgid);
 
 	/** TODO add brief
      *
@@ -180,9 +180,11 @@ protected:
 
 	//static Callback<void(CommandsState_t)>	_state_changed;
 
+	/*
 	// topics used for long-term tasks
 	static string*	_slow_topic;
 	static string*	_slow_msgid;
+	*/
 
 	// must be static
 	static struct_binary _working_bin;

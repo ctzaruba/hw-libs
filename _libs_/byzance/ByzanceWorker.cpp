@@ -39,7 +39,7 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_confi
 		_config = config;
 
 		YODACommands::init(&_outcomming_json, _config, extmem, intmem);
-		YODACommands::init_slow(&_slow_topic, &_slow_msgid);
+		//YODACommands::init_slow(&_slow_topic, &_slow_msgid);
 		//YODACommands::attach_state_changed(&_callback_commands_state_changed);
 		YODACommands::attach_done(&_request_done);
 

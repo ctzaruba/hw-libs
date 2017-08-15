@@ -11,8 +11,10 @@ uint32_t 	YODACommands::_bin_crc_received 		= 0;
 uint32_t 	YODACommands::_part_index_expected		= 0;
 uint32_t 	YODACommands::_bin_size_written		= 0;
 
+/*
 string*		YODACommands::_slow_topic;
 string*		YODACommands::_slow_msgid;
+*/
 
 Callback<void(worker_result*)>	YODACommands::_req_done;
 //Callback<void(CommandsState_t)> YODACommands::_state_changed;
@@ -34,10 +36,12 @@ void YODACommands::init(picojson::object* json_outcomming, struct_config_yoda* c
 
 }
 
+/*
 void YODACommands::init_slow(string* topic, string* msgid){
 	_slow_topic = topic;
 	_slow_msgid = msgid;
 }
+*/
 
 void YODACommands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
@@ -127,49 +131,17 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			 */
 
 			/*
-			 *  load BUFFER struct to compare
+			 * Check if buffer binary is different than current one
 			 */
-			struct_binary tmp_bin;
-			struct_clean(&tmp_bin, sizeof(tmp_bin));
-
-			// load struct saved in BUFFER
-			rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
-			if(rc){
-
-				TOPIC_COMMANDS_ERROR("commands: upload/start: extmem read error.\n");
-				result.rc = ERROR_CODE_EXTMEM_READ_ERROR;
-				_req_done(&result);
-				return;
-			}
-
-			// compare with requested struct
-			// return how many bytes are different
-			rc = struct_compare(&tmp_bin, &_working_bin, sizeof(struct_binary));
+			rc = BinManager::buffer_check(&_working_bin);
 			if(rc==0){
-				// requested and current binary are the same, return ERROR DUPLICITY
+				// requested and current binary are the same (zero different bytes), return ERROR DUPLICITY
 				TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
 				result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
 				_req_done(&result);
 				return;
 			}
 
-			// TODO
-			// TODO
-			// TODO
-			// check destination to prevent duplicate write
-			// if there is an firmware update request, check current firmware if it's the same
-			// analogically for backup and bootloader
-
-			/*
-			 * PREPARE ERASE EXTMEM PROCESS
-			 */
-			_part_index_expected	= 0;
-			_bin_crc_calculated 	= 0;
-			_bin_size_written	 	= 0;
-
-			// store msgid and topic for later use in response
-			_slow_msgid->assign(json_data_incomming.get("mid").get<string>());
-			_slow_topic->assign(subtopic_incomming);
 
 			/*
 			 * disable flashflag in all cases, from now there can be mess in extmem and integrity of files can be broken
@@ -196,9 +168,16 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			BinManager::buffer_erase(_working_bin.size);
 
 			/*
+			 * PREPARE ERASE EXTMEM PROCESS
+			 */
+			_part_index_expected	= 0;
+			_bin_crc_calculated 	= 0;
+			_bin_size_written	 	= 0;
+
+			/*
 			 * send response
 			 */
-			TOPIC_COMMANDS_ERROR("commands: upload/start: erase started\n");
+			TOPIC_COMMANDS_ERROR("commands: upload/start: command done\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			return;

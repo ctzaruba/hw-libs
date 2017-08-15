@@ -28,6 +28,7 @@ struct bin_state {
 };
 
 typedef enum : int {
+	BINMGR_ERASED				= 4,
 	BINMGR_BUILDID_FIXED		= 3,
 	BINMGR_BACKUP_SKIPPED		= 2,
 	BINMGR_BACKUP_STARTED		= 1,
@@ -163,6 +164,8 @@ class BinManager {
 		static int backup_start(bool check_build_id = false);
 
 		static int backup_stop();
+
+    static int buffer_check(struct_binary* bin);
 
 		static int buffer_erase(size_t size);
 

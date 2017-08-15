@@ -352,10 +352,15 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val){
 
 int BinManager::yield(){
 
-	// TODO: call backup function properly
-	_backup_function();
+	int rc = 0;
 
-	_erase_function();
+	// if some components needs attention, rc!=0
+
+	rc += _backup_function();
+
+	rc += _erase_function();
+
+	return rc;
 
 }
 
@@ -463,24 +468,46 @@ int BinManager::backup_stop(){
 	_state.backup_busy	= false;
 	_state.backup_perc	= 0;
 
+	return 0;
+
+}
+
+int BinManager::buffer_check(struct_binary* bin){
+
+	int rc = 0;
+
+	// compare with requested struct
+	// return how many bytes are different
+	rc = struct_compare(&_bin_buffer, bin, sizeof(struct_binary));
+
+	return rc;
+
 }
 
 int BinManager::buffer_erase(size_t size){
 
-	_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
+	// buffer wasnt erased earlier -> do it now
+	if(_bin_buffer.state != BINSTRUCT_STATE_ERASED){
 
-	_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + size);
-	_erase_counter -= _extmem->calculate_subsector_index(EXTPART_BUFFER);
+		_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
 
-	// TODO: ne nutně ++
-	_erase_counter++;
+		// end
+		_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + size);
+		// minus begin
+		_erase_counter -= _extmem->calculate_subsector_index(EXTPART_BUFFER);
 
-	// set erasing flag
-	//_bin_buffer.state	= BINSTRUCT_STATE_ERASING;
-	set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
-	_state.buffer_busy	= true;
+		// TODO: ne nutně ++
+		_erase_counter++;
 
-	BINMANAGER_INFO("binmanager: buffer_erase: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
+		// set erasing flag
+		//_bin_buffer.state	= BINSTRUCT_STATE_ERASING;
+		set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
+		_state.buffer_busy	= true;
+
+		BINMANAGER_INFO("binmanager: buffer_erase: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
+
+		return BINMGR_OK;
+	}
 
 	return BINMGR_OK;
 }
@@ -649,6 +676,8 @@ int BinManager::_backup_function(){
 
 			BINMANAGER_DEBUG("binmgr: _backup_function: backup step %d/%d OK, progress=%d%%\n", _backup_index, _backup_counter, _state.backup_perc);
 
+			return 1;
+
 		}
 
 		// backup is finished, switch to finish procedure
@@ -686,6 +715,8 @@ int BinManager::_erase_function(){
 
 			_state.buffer_perc = (100*_erase_index)/_erase_counter;
 
+			return 1;
+
 		/*
 		 * Buffer erase done
 		 */
@@ -700,6 +731,8 @@ int BinManager::_erase_function(){
 		}
 
 	}
+
+	return 0;
 }
 
 int BinManager::_save_binary(bin_component_t comp){
