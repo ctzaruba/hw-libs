@@ -98,16 +98,6 @@ public:
      */
 	static void		init(picojson::object* json_outcomming, struct_config_yoda* config, ExtMem* extmem, IntMem* intmem);
 
-    /** Init
-     *
-     * TODO add long description
-     *
-     * @param topic TODO doplnit
-     * @param msgid TODO doplnit
-     *
-     */
-	//static void init_slow(string* topic, string* msgid);
-
 	/** TODO add brief
      *
      * TODO add long description
@@ -179,15 +169,6 @@ protected:
 	static Callback<void(worker_result*)>	_req_done;
 
 	//static Callback<void(CommandsState_t)>	_state_changed;
-
-	/*
-	// topics used for long-term tasks
-	static string*	_slow_topic;
-	static string*	_slow_msgid;
-	*/
-
-	// must be static
-	static struct_binary _working_bin;
 
 	// is started when upload starts
 	// and reseted when binary part comes

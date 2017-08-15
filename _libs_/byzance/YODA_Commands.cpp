@@ -11,18 +11,10 @@ uint32_t 	YODACommands::_bin_crc_received 		= 0;
 uint32_t 	YODACommands::_part_index_expected		= 0;
 uint32_t 	YODACommands::_bin_size_written		= 0;
 
-/*
-string*		YODACommands::_slow_topic;
-string*		YODACommands::_slow_msgid;
-*/
-
 Callback<void(worker_result*)>	YODACommands::_req_done;
-//Callback<void(CommandsState_t)> YODACommands::_state_changed;
 
 picojson::object*	YODACommands::_json_outcomming;
 struct_config_yoda*	YODACommands::_config;
-//bin_state_t		 	YODACommands::_state;
-struct_binary		YODACommands::_working_bin;
 Timer 				YODACommands::_timer_upload;
 
 void YODACommands::init(picojson::object* json_outcomming, struct_config_yoda* config, ExtMem *ext_mem, IntMem *int_mem){
@@ -102,29 +94,31 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_INFO("commands: upload/start\n");
 
-			defaults_struct_bin(&_working_bin);
+			struct_binary tmp_bin;
+
+			defaults_struct_bin(&tmp_bin);
 
 			/*
 			 * update temporary struct in RAM with given parameters
 			 */
-			_working_bin.size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
-			_working_bin.crc	= (uint32_t)round(json_data_incomming.get("crc").get<double>());
-			_bin_crc_received	= _working_bin.crc;
-			strncpy(_working_bin.build_id, json_data_incomming.get("buildId").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+			tmp_bin.size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
+			tmp_bin.crc		= (uint32_t)round(json_data_incomming.get("crc").get<double>());
+			_bin_crc_received	= tmp_bin.crc;
+			strncpy(tmp_bin.build_id, json_data_incomming.get("buildId").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 
 
 			// Volitelne hodnoty zkusim vycist a ulozit.
 			if(json_data_incomming.contains("version")){
-				parse_version(&json_data_incomming.get("version").get<string>(), &(_working_bin.version_name), &(_working_bin.version_major), &(_working_bin.version_minor), &(_working_bin.version_patch));
+				parse_version(&json_data_incomming.get("version").get<string>(), &(tmp_bin.version_name), &(tmp_bin.version_major), &(tmp_bin.version_minor), &(tmp_bin.version_patch));
 			}
 			if(json_data_incomming.contains("timestamp")){
-				_working_bin.timestamp = (uint32_t)round(json_data_incomming.get("timestamp").get<double>());
+				tmp_bin.timestamp = (uint32_t)round(json_data_incomming.get("timestamp").get<double>());
 			}
 			if(json_data_incomming.contains("name")){
-				strncpy(_working_bin.name, json_data_incomming.get("name").get<string>().c_str(), BINARY_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+				strncpy(tmp_bin.name, json_data_incomming.get("name").get<string>().c_str(), BINARY_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 			}
 
-			show_binary(&_working_bin);
+			show_binary(&tmp_bin);
 
 			/*
 			 * BINARY UPDATE REQUEST IS VALID FROM NOW
@@ -133,7 +127,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			/*
 			 * Check if buffer binary is different than current one
 			 */
-			rc = BinManager::buffer_check(&_working_bin);
+			rc = BinManager::buffer_check(&tmp_bin);
 			if(rc==0){
 				// requested and current binary are the same (zero different bytes), return ERROR DUPLICITY
 				TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
@@ -165,7 +159,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			/*
 			 * Start erase
 			 */
-			BinManager::buffer_prepare(&_working_bin);
+			BinManager::buffer_prepare(&tmp_bin);
 
 			/*
 			 * PREPARE ERASE EXTMEM PROCESS
