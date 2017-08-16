@@ -28,8 +28,8 @@ struct bin_state {
 
 typedef enum : int {
 	BINMGR_ERASED				= 4,
-	BINMGR_BUILDID_FIXED		= 3,
-	BINMGR_BACKUP_SKIPPED		= 2,
+	BINMGR_FIXED				= 3,
+	BINMGR_SKIPPED				= 2,
 	BINMGR_BACKUP_STARTED		= 1,
 	BINMGR_OK					= 0,
 	BINMGR_ERROR_INIT	 		= -1,
@@ -96,6 +96,20 @@ class BinManager {
 		static int init(ExtMem* extmem, IntMem* intmem);
 
 		/*
+		 * return 0 - untouched
+		 * return negative - error
+		 * return positive - ok
+		 */
+		static int _fix_component(bin_component_t comp, bool forced = 0);
+
+		/*
+		 * return 0 - untouched
+		 * return negative - error
+		 * return positive - ok
+		 */
+		static int set_defaults(bool forced = 0);
+
+		/*
 		 * param getters
 		 */
 		static int get_version_name(bin_component_t comp, char* val);
@@ -158,8 +172,11 @@ class BinManager {
 		 */
 		static int yield();
 
+		static int restore_processes();
 
 		static int fix_build_id(const char* build_id);
+
+		static int fix_bootloader(const char name, const char major, const char minor, const char patch);
 
 		/*
 		 * @param forced - ignore build_id check; take into account only validity of backup
@@ -223,6 +240,10 @@ class BinManager {
 
 	    static int	 			_erase_function();
 
+	    /*
+	     * @return 0 - ok
+	     * @return number - error
+	     */
 	    static int 				_save_binary(bin_component_t comp);
 
 	    static void				_copy_binary(bin_component_t dest, bin_component_t src, bool copy_state = 1);

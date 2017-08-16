@@ -233,7 +233,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		BYZANCE_WARNING("byzance: backup started\n");
 
 
-	} else if (rc == BINMGR_BACKUP_SKIPPED){
+	} else if (rc == BINMGR_SKIPPED){
 
 		BYZANCE_WARNING("byzance: no backup is needed\n");
 
@@ -694,7 +694,7 @@ void Byzance::_thread_byzance_function() {
 					} else if (rc == BINMGR_BACKUP_STARTED){
 						BYZANCE_WARNING("byzance: backup has started\n");
 						//ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
-					} else if (rc == BINMGR_BACKUP_SKIPPED){
+					} else if (rc == BINMGR_SKIPPED){
 						BYZANCE_WARNING("byzance: backup is valid\n");
 					} else {
 						BYZANCE_ERROR("byzance: backup error = %d\n", rc);

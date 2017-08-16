@@ -26,22 +26,6 @@ size_t BootloaderCommander::size(void){
 	return _cmdcount;
 };
 
-/*
-int BootloaderCommander::get(uint8_t index, char* cmd){
-
-	// if size is e.g. 10, indexes are numbered 0-9
-	// which means for size 10 there is index 10+ invalid
-	if(index>=_cmdcount){
-		return -1;
-	}
-
-	strcpy(cmd, commands[index].name);
-
-	return true;
-
-};
-*/
-
 int	BootloaderCommander::parse(string& cmd){
 
 	char		response[1024];
@@ -151,7 +135,7 @@ int	BootloaderCommander::parse(string& cmd){
 
 			}
 
-			return 0;
+			return COMMAND_RESPONSE_OK;
 
 		} else {
 			//COMMANDER_INFO("not matched, continue\n");
@@ -160,7 +144,7 @@ int	BootloaderCommander::parse(string& cmd){
 
 	COMMANDER_INFO("command invalid");
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 
 }
 
@@ -306,7 +290,7 @@ int BootloaderCommander::cmd_restart(cmd_type_t type, const char* arg, char* res
 	wait_ms(100);
 	HAL_NVIC_SystemReset();
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_target(cmd_type_t type, const char* arg, char* resp){
@@ -316,7 +300,7 @@ int BootloaderCommander::cmd_target(cmd_type_t type, const char* arg, char* resp
 
 	strcpy(resp, TOSTRING(__BUILD_TARGET__));
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 
 }
 
@@ -330,7 +314,7 @@ int BootloaderCommander::cmd_fullid(cmd_type_t type, const char* arg, char* resp
 	get_fullid(full_id);
 	strcpy(resp, full_id);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_hash(cmd_type_t type, const char* arg, char* resp){
@@ -340,7 +324,7 @@ int BootloaderCommander::cmd_hash(cmd_type_t type, const char* arg, char* resp){
 
 	sprintf(resp, "0x%08X", get_chip_hash());
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 
 }
 
@@ -351,7 +335,7 @@ int BootloaderCommander::cmd_trusted(cmd_type_t type, const char* arg, char* res
 
 	sprintf(resp, "%d", _config->trusted);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_launch_reset(cmd_type_t type, const char* arg, char* resp){
@@ -371,7 +355,7 @@ int BootloaderCommander::cmd_launch_reset(cmd_type_t type, const char* arg, char
 
 	strcpy(resp, "ok");
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 
 }
 
@@ -386,7 +370,7 @@ int BootloaderCommander::cmd_defaults(cmd_type_t type, const char* arg, char* re
 
 	strcpy(resp, "ok");
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 #if BYZANCE_SUPPORTS_DEVLIST
@@ -399,7 +383,7 @@ int BootloaderCommander::cmd_devlist_clear(cmd_type_t type, const char* arg, cha
 	_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &cnt, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 	strcpy(resp, "ok");
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_devlist_counter(cmd_type_t type, const char* arg, char* resp){
@@ -410,7 +394,7 @@ int BootloaderCommander::cmd_devlist_counter(cmd_type_t type, const char* arg, c
 	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 	sprintf(resp, "%u", tmp32);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_devlist_list(cmd_type_t type, const char* arg, char* resp){
@@ -437,7 +421,7 @@ int BootloaderCommander::cmd_normal_mqtt_hostname(cmd_type_t type, const char* a
 
 	strcpy(resp, tmp_mqtt.hostname);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_normal_mqtt_port(cmd_type_t type, const char* arg, char* resp){
@@ -457,7 +441,7 @@ int BootloaderCommander::cmd_normal_mqtt_port(cmd_type_t type, const char* arg, 
 
 	sprintf(resp, "%u", (unsigned int)tmp_mqtt.port);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_normal_mqtt_username(cmd_type_t type, const char* arg, char* resp){
@@ -474,7 +458,7 @@ int BootloaderCommander::cmd_normal_mqtt_username(cmd_type_t type, const char* a
 
 	strcpy(resp, tmp_mqtt.username);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_normal_mqtt_password(cmd_type_t type, const char* arg, char* resp){
@@ -491,7 +475,7 @@ int BootloaderCommander::cmd_normal_mqtt_password(cmd_type_t type, const char* a
 
 	strcpy(resp, tmp_mqtt.password);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backup_mqtt_hostname(cmd_type_t type, const char* arg, char* resp){
@@ -508,7 +492,7 @@ int BootloaderCommander::cmd_backup_mqtt_hostname(cmd_type_t type, const char* a
 
 	strcpy(resp, tmp_mqtt.hostname);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backup_mqtt_port(cmd_type_t type, const char* arg, char* resp){
@@ -527,7 +511,7 @@ int BootloaderCommander::cmd_backup_mqtt_port(cmd_type_t type, const char* arg, 
 
 	sprintf(resp, "%u", (unsigned int)tmp_mqtt.port);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backup_mqtt_username(cmd_type_t type, const char* arg, char* resp){
@@ -544,7 +528,7 @@ int BootloaderCommander::cmd_backup_mqtt_username(cmd_type_t type, const char* a
 
 	strcpy(resp, tmp_mqtt.username);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backup_mqtt_password(cmd_type_t type, const char* arg, char* resp){
@@ -561,7 +545,7 @@ int BootloaderCommander::cmd_backup_mqtt_password(cmd_type_t type, const char* a
 
 	strcpy(resp, tmp_mqtt.password);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 #if BYZANCE_SUPPORTS_WIFI
@@ -605,7 +589,7 @@ int BootloaderCommander::cmd_alias(cmd_type_t type, const char* arg, char* resp)
 
 	strcpy(resp, _config->alias);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_mac(cmd_type_t type, const char* arg, char* resp){
@@ -652,7 +636,7 @@ int BootloaderCommander::cmd_mac(cmd_type_t type, const char* arg, char* resp){
 	get_mac_address(saved_mac_ascii);
 	strcpy(resp, saved_mac_ascii);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_blreport(cmd_type_t type, const char* arg, char* resp){
@@ -669,7 +653,7 @@ int BootloaderCommander::cmd_blreport(cmd_type_t type, const char* arg, char* re
 
 	sprintf(resp, "%d", (int)_config->bootloader_report);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_wdenable(cmd_type_t type, const char* arg, char* resp){
@@ -685,7 +669,7 @@ int BootloaderCommander::cmd_wdenable(cmd_type_t type, const char* arg, char* re
 
 	sprintf(resp, "%d", (int)_config->wd_enabled);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_wdtime(cmd_type_t type, const char* arg, char* resp){
@@ -702,7 +686,7 @@ int BootloaderCommander::cmd_wdtime(cmd_type_t type, const char* arg, char* resp
 
 	sprintf(resp, "%d", (int)_config->wd_time);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_autobackup(cmd_type_t type, const char* arg, char* resp){
@@ -719,7 +703,7 @@ int BootloaderCommander::cmd_autobackup(cmd_type_t type, const char* arg, char* 
 
 	sprintf(resp, "%d", (int)_config->autobackup);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_netsource(cmd_type_t type, const char* arg, char* resp){
@@ -736,7 +720,7 @@ int BootloaderCommander::cmd_netsource(cmd_type_t type, const char* arg, char* r
 
 	sprintf(resp, "%d", (int)_config->netsource);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_configured(cmd_type_t type, const char* arg, char* resp){
@@ -752,7 +736,7 @@ int BootloaderCommander::cmd_configured(cmd_type_t type, const char* arg, char* 
 
 	sprintf(resp, "%d", (int)_config->configured);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_timestamp(cmd_type_t type, const char* arg, char* resp){
@@ -769,7 +753,7 @@ int BootloaderCommander::cmd_timestamp(cmd_type_t type, const char* arg, char* r
 	time(&timestamp);
 	sprintf(resp, "%u", (unsigned int)timestamp);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backuptime(cmd_type_t type, const char* arg, char* resp){
@@ -786,7 +770,7 @@ int BootloaderCommander::cmd_backuptime(cmd_type_t type, const char* arg, char* 
 
 	sprintf(resp, "%u", (unsigned int)_config->backuptime);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_webview(cmd_type_t type, const char* arg, char* resp){
@@ -802,7 +786,7 @@ int BootloaderCommander::cmd_webview(cmd_type_t type, const char* arg, char* res
 
 	sprintf(resp, "%u", (unsigned int)_config->webview);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_webport(cmd_type_t type, const char* arg, char* resp){
@@ -819,7 +803,7 @@ int BootloaderCommander::cmd_webport(cmd_type_t type, const char* arg, char* res
 
 	sprintf(resp, "%u", (unsigned int)_config->webport);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_timeoffset(cmd_type_t type, const char* arg, char* resp){
@@ -836,7 +820,7 @@ int BootloaderCommander::cmd_timeoffset(cmd_type_t type, const char* arg, char* 
 
 	sprintf(resp, "%u", (unsigned int)_config->timeoffset);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_timesync(cmd_type_t type, const char* arg, char* resp){
@@ -853,7 +837,7 @@ int BootloaderCommander::cmd_timesync(cmd_type_t type, const char* arg, char* re
 
 	sprintf(resp, "%u", (unsigned int)_config->timesync);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_lowpanbr(cmd_type_t type, const char* arg, char* resp){
@@ -870,7 +854,7 @@ int BootloaderCommander::cmd_lowpanbr(cmd_type_t type, const char* arg, char* re
 
 	sprintf(resp, "%u", (unsigned int)_config->lowpanbr);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_restartbl(cmd_type_t type, const char* arg, char* resp){
@@ -887,7 +871,7 @@ int BootloaderCommander::cmd_restartbl(cmd_type_t type, const char* arg, char* r
 
 	sprintf(resp, "%u", (unsigned int)_config->restartbl);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 
 }
 
@@ -928,7 +912,7 @@ int BootloaderCommander::cmd_revision(cmd_type_t type, const char* arg, char* re
 	tmp32 = get_revision();
 	sprintf(resp, "%08X\n", (unsigned int)tmp32);
 
-	return 0;
+	return COMMAND_RESPONSE_OK;
 
 }
 
@@ -965,21 +949,21 @@ int BootloaderCommander::cmd_memsize(cmd_type_t type, const char* arg, char* res
 	if(strcmp(arg, "bootloader")==0){
 
 		sprintf(resp, "%d", MEMSIZE_BOOTLOADER);
-		return 0;
+		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "firmware")==0){
 
 		sprintf(resp, "%d", MEMSIZE_FIRMWARE);
-		return 0;
+		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "buffer")==0){
 
 		sprintf(resp, "%d", MEMSIZE_BUFFER);
-		return 0;
+		return COMMAND_RESPONSE_OK;
 
 	}
 
-	return 1;
+	return COMMAND_RESPONSE_ERROR;
 
 }
 
@@ -995,12 +979,14 @@ int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp
 			_extmem->erase_sectors(i, 1);
 		}
 
-		// TODO: solve buffer
 		set_defaults(_extmem, _config, "", 1);
+		BinManager::set_defaults(1);
 
 	}
 
 	strcpy(resp, "ok");
+
+	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* resp){
@@ -1009,7 +995,14 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 
 		int rc = 0;
 
-		rc = backup_firmware_prepare(_extmem);
+		rc = BinManager::backup_start();
+		do{
+			rc = BinManager::yield();
+			*_led = !*_led;
+		} while (rc);
+
+#ifdef old
+		//rc = backup_firmware_prepare(_extmem);
 
 		// backup already done ignore
 
@@ -1043,6 +1036,7 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 			}
 
 		}
+#endif
 
 	} else if(strcmp(arg, "restore")==0){
 

@@ -243,11 +243,19 @@ int main() {
 		}
 	} while(rc);
 
+    /*
+     * Init intmem
+     */
 	intmem->init();
 
     /*
-    * READ CONFIGURATION
-    */
+     * Init binary manager
+     */
+    BinManager::init(extmem, intmem);
+
+    /*
+     * READ CONFIGURATION
+     */
     rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
     if(rc){
     	BOOTLOADER_INFO("* Yoda config load: \terror #%d\n", rc);
@@ -288,48 +296,13 @@ void bootloader_app(){
     */
     set_defaults(extmem, &config, "* ");
 
-	/*
+    /*
 	 * CHECK IF BOOTLOADER HAS CHANGED
 	 */
-	bool bootloader_changed = 0;
-
-	// load binary from extmem
-	struct_binary tmp_bin;
-	extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
-
-	// version has changed
-	if(BOOTLOADER_VERSION_NAME	!= tmp_bin.version_name)	bootloader_changed++;
-	if(BOOTLOADER_VERSION_MAJOR	!= tmp_bin.version_major)	bootloader_changed++;
-	if(BOOTLOADER_VERSION_MINOR	!= tmp_bin.version_minor)	bootloader_changed++;
-	if(BOOTLOADER_VERSION_PATCH	!= tmp_bin.version_patch)	bootloader_changed++;
-
-	if(bootloader_changed){
-		BOOTLOADER_INFO("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
-		BOOTLOADER_INFO("* OLD: %c%d.%d.%d\n", tmp_bin.version_name, tmp_bin.version_major, tmp_bin.version_minor, tmp_bin.version_patch);
-		//show_binary(&tmp_bin);
-
-		tmp_bin.version_name	= BOOTLOADER_VERSION_NAME;
-		tmp_bin.version_major	= BOOTLOADER_VERSION_MAJOR;
-		tmp_bin.version_minor	= BOOTLOADER_VERSION_MINOR;
-		tmp_bin.version_patch	= BOOTLOADER_VERSION_PATCH;
-		tmp_bin.size 			= INTMEM_SIZEOF_BOOTLOADER;
-		tmp_bin.crc 			= 0;
-		tmp_bin.timestamp 		= 0;
-		char buffer[32];
-		sprintf(buffer, "%c%d.%d.%d", BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-		strcpy(tmp_bin.build_id, buffer);
-		strcpy(tmp_bin.name, "ST-LINK BOOTLOADER");
-		tmp_bin.state = BINSTRUCT_STATE_VALID;
-
-		BOOTLOADER_INFO("* NEW: %c%d.%d.%d\n", tmp_bin.version_name, tmp_bin.version_major, tmp_bin.version_minor, tmp_bin.version_patch);
-
-		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
-		if(rc){
-			BOOTLOADER_INFO("* Version update ERROR #%d\n", rc);
-		} else {
-			BOOTLOADER_INFO("* Version update OK\n");
-		}
-	}
+    rc = BinManager::fix_bootloader(BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+    if(rc==BINMGR_FIXED){
+    	BOOTLOADER_INFO("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+    }
 
 	BOOTLOADER_INFO("* Welcome to %s %c%d.%d.%d\n", TOSTRING_TARGET(__BUILD_TARGET__), BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
 	BOOTLOADER_INFO("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
@@ -342,52 +315,52 @@ void bootloader_app(){
 	BOOTLOADER_INFO("* Alias is %s\n", config.alias);
 
 	/*
-		 * Measure how long is the user button pressed
-		 */
-		uint32_t presstime = 0;
-		uint32_t start = HAL_GetTick();
+	 * Measure how long is the user button pressed
+	 */
+	uint32_t presstime = 0;
+	uint32_t start = HAL_GetTick();
 
-		while(usrBtn){
-			presstime = HAL_GetTick()-start;
+	while(usrBtn){
+		presstime = HAL_GetTick()-start;
 
-			// FACTORY RESET MODE
-			if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
-				ledRed = !ledRed;
-				wait_ms(10);
-				if(!mode){
-					mode = BOOTLOADER_MODE_FACTORY;
-				}
-				break;
-
-			// WIFI AP MODE
-			} else if(presstime>BOOTLOADER_MODE_WIFIAP_DELAY_MS){
-				ledRed = 1;
-				wait_ms(10);
-				ledRed = 0;
-				wait_ms(10);
-				if(!mode){
-					mode = BOOTLOADER_MODE_WIFIAP;
-				}
-
-			// COMMANDS MODE
-			} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
-
-				ledRed = BOOTLOADER_LED_OFF;
-
-				#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-					ledBlu = BOOTLOADER_LED_ON;
-				#endif
-
-				if(!mode){
-					mode = BOOTLOADER_MODE_COMMANDS;
-				}
-
+		// FACTORY RESET MODE
+		if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
+			ledRed = !ledRed;
+			wait_ms(10);
+			if(!mode){
+				mode = BOOTLOADER_MODE_FACTORY;
 			}
-		}
+			break;
 
-		#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-			ledRed = BOOTLOADER_LED_ON;
-		#endif
+		// WIFI AP MODE
+		} else if(presstime>BOOTLOADER_MODE_WIFIAP_DELAY_MS){
+			ledRed = 1;
+			wait_ms(10);
+			ledRed = 0;
+			wait_ms(10);
+			if(!mode){
+				mode = BOOTLOADER_MODE_WIFIAP;
+			}
+
+		// COMMANDS MODE
+		} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
+
+			ledRed = BOOTLOADER_LED_OFF;
+
+			#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+				ledBlu = BOOTLOADER_LED_ON;
+			#endif
+
+			if(!mode){
+				mode = BOOTLOADER_MODE_COMMANDS;
+			}
+
+		}
+	}
+
+	#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+		ledRed = BOOTLOADER_LED_ON;
+	#endif
 
 	/*
 	 * AUTO BACKUP
@@ -664,14 +637,6 @@ void command_mode(){
 		}
 
 		if(data_flag){
-
-			/*
-			#if defined(TARGET_BYZANCE_YODAG2)
-				process_command(extmem, intmem, &config, ledSys, serialCmd);
-			#elif defined(TARGET_BYZANCE_YODAG3E)
-				process_command(extmem, intmem, &config, ledRed, serialCmd);
-			#endif
-			*/
 
 			commander.parse(cmd);
 
