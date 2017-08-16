@@ -9,7 +9,6 @@
 
 #include "IntMem.h"
 #include "intmem_config.h"
-#include "show_binary.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
@@ -150,6 +149,10 @@ class BinManager {
 		 */
 		static bool get_bin_info(bin_component_t comp, struct_binary* bin);
 
+		static void show_binary(bin_component_t comp);
+
+		static void show_binary(struct_binary* bin);
+
 		/*
 		 * more complex functions
 		 */
@@ -165,7 +168,7 @@ class BinManager {
 
 		static int backup_stop();
 
-    static int buffer_check(struct_binary* bin);
+		static int buffer_check(struct_binary* bin);
 
 		static int buffer_prepare(struct_binary* bin);
 

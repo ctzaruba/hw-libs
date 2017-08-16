@@ -345,8 +345,6 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val){
 		BINMANAGER_TRACE("binmanager: state of comp = %d is %d (unchanged)\n", comp, val);
 	}
 
-	// TODO: automaticky přepnout perc na 0 a busy na 0
-
 	return BINMGR_OK;
 }
 
@@ -503,11 +501,14 @@ int BinManager::buffer_prepare(struct_binary* bin){
 
 		needs_erase = true;
 
-		BINMANAGER_INFO("binmanager: buffer_erase: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
+		BINMANAGER_INFO("binmanager: buffer_prepare: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
 	}
 
 	_copy_binary(BIN_COMPONENT_BUFFER, bin, 0);
+
+	BINMANAGER_INFO("binmanager: buffer_prepare: PENDING BINARY *****\n");
+	show_binary(bin);
 
 	if(needs_erase){
 		// set erasing flag
@@ -592,6 +593,25 @@ bool BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
 	return 0;
 }
 
+void BinManager::show_binary(bin_component_t comp){
+
+	BINMANAGER_DEBUG("binmgr: *** component = %d ***\n", comp);
+
+	show_binary(_component_ptr(comp));
+}
+
+void BinManager::show_binary(struct_binary* bin){
+	BINMANAGER_DEBUG("binmgr: *** bin overview begin ***\n");
+	BINMANAGER_DEBUG("binmgr: - version:	\t %c%d.%d.%d\n",	bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
+	BINMANAGER_DEBUG("binmgr: - size:		\t %d bytes\n", 	bin->size);
+	BINMANAGER_DEBUG("binmgr: - crc:		\t 0x%08X\n", 		bin->crc);
+	BINMANAGER_DEBUG("binmgr: - timestamp:\t %u\n",				bin->timestamp);
+	BINMANAGER_DEBUG("binmgr: - build_id:	\t %s\n",			bin->build_id);
+	BINMANAGER_DEBUG("binmgr: - name:		\t %s\n",			bin->name);
+	BINMANAGER_DEBUG("binmgr: - state:		\t %d\n",			bin->state);
+	BINMANAGER_DEBUG("binmgr: *** bin overview end ***\n");
+}
+
 int BinManager::_backup_prepare(){
 
 	uint32_t	cnt = 0;
@@ -603,33 +623,33 @@ int BinManager::_backup_prepare(){
 	// MCU program size is not set -> assume to full MCU flash size
 	if((_bin_firmware.size == 0x00000000)||(_bin_firmware.size == 0xFFFFFFFF)){
 		_bin_firmware.size = INTMEM_SIZEOF_FIRMWARE;
-		BINMANAGER_WARNING("_backup_prepare: unknown firmware size, assumed to %d bytes\n", _bin_firmware.size);
+		BINMANAGER_WARNING("binmgr: _backup_prepare: unknown firmware size, assumed to %d bytes\n", _bin_firmware.size);
 
 		// save firmware bin with corrected size
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &_bin_firmware, sizeof(struct_binary));
 		if(rc){
-			BINMANAGER_ERROR("_backup_prepare: firmware write unsuccessful\n");
+			BINMANAGER_ERROR("binmgr: _backup_prepare: firmware write unsuccessful\n");
 			return -1;
 		}
 	}
 
 	// binary is bigger than real FIRMWARE section
 	if(_bin_firmware.size>INTMEM_SIZEOF_FIRMWARE) {
-		BINMANAGER_ERROR("_backup_prepare: firmware is too big (%d, max %d)\n", _bin_firmware.size, INTMEM_SIZEOF_FIRMWARE);
+		BINMANAGER_ERROR("binmgr: _backup_prepare: firmware is too big (%d, max %d)\n", _bin_firmware.size, INTMEM_SIZEOF_FIRMWARE);
 		return -2;
 	}
 
 	/*
 	 * FROM NOW FIRMWARE IS VALID, show it
 	 */
-	BINMANAGER_TRACE("_backup_prepare: build_id=%s, size=%d\n", _bin_firmware.build_id, _bin_firmware.size);
+	BINMANAGER_TRACE("binmgr: _backup_prepare: build_id=%s, size=%d\n", _bin_firmware.build_id, _bin_firmware.size);
 	show_binary(&_bin_firmware);
 
 	/*
 	 * FIRMWARE IS BACKED UP AND BACKUP IS VALID?
 	 */
 	if((_bin_backup.build_id == _bin_firmware.build_id) && (_bin_backup.state==BINSTRUCT_STATE_VALID)){
-		BINMANAGER_ERROR("_backup_prepare: backup is not needed\n");
+		BINMANAGER_ERROR("binmgr: _backup_prepare: backup is not needed\n");
 		return 0;
 	}
 
@@ -640,7 +660,7 @@ int BinManager::_backup_prepare(){
 	cnt = _bin_firmware.size/SPIFLASH_SUBSECTOR_SIZE;
 	if(_bin_firmware.size%SPIFLASH_SUBSECTOR_SIZE) cnt++;
 
-	BINMANAGER_INFO("_backup_prepare: required iterations = %d\n", cnt);
+	BINMANAGER_INFO("binmgr: _backup_prepare: required iterations = %d\n", cnt);
 
 	return cnt;
 
@@ -718,7 +738,7 @@ int BinManager::_erase_function(){
 		 */
 		if(_erase_index<_erase_counter){
 			// todo: pak to bude debug
-			BINMANAGER_INFO("binmanager: erase_function: erasing subsector no. 0x%08X\n", _erase_index);
+			BINMANAGER_INFO("binmgr: _erase_function: erasing subsector no. 0x%08X\n", _erase_index);
 			_extmem->erase_subsectors(_erase_index, 1);
 			_erase_index++;
 
@@ -731,7 +751,7 @@ int BinManager::_erase_function(){
 		 */
 		} else {
 
-			BINMANAGER_WARNING("binmanager: erase_function: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
+			BINMANAGER_WARNING("binmgr: _erase_function: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
 
 			set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
 			_state.buffer_busy	= false;

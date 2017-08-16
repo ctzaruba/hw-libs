@@ -14,10 +14,11 @@
 #include "struct_binary.h"
 #include "struct_config_yoda.h"
 #include "enum_component.h"
-#include "show_binary.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+
+#include "BinManager.h"
 
 #ifndef BINARY_DEBUGGING_LEVEL
 #define BINARY_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

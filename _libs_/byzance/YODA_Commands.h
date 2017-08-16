@@ -27,7 +27,7 @@
 #include "enum_component.h"
 #include "struct_worker_result.h"
 
-#include "show_binary.h"
+#include "BinManager.h"
 #include "enum_binstate.h"
 
 #ifndef TOPIC_COMMANDS_DEBUGGING_LEVEL

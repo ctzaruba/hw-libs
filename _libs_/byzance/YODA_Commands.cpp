@@ -118,7 +118,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				strncpy(tmp_bin.name, json_data_incomming.get("name").get<string>().c_str(), BINARY_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 			}
 
-			show_binary(&tmp_bin);
+			BinManager::show_binary(&tmp_bin);
 
 			/*
 			 * BINARY UPDATE REQUEST IS VALID FROM NOW

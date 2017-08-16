@@ -189,7 +189,7 @@
  * Rutiny pro update binarek
  */
 #define BINARY_DEBUGGING					ON
-#define BINARY_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+#define BINARY_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 /*
  * Binary manager

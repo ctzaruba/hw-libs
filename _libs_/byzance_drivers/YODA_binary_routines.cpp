@@ -1,5 +1,5 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+    defined(TARGET_BYZANCE_YODAG3E)
 
 #include "YODA_binary_routines.h"
 
@@ -21,7 +21,7 @@ uint32_t update_yoda_component(bin_component_t component, ExtMem *extmem, IntMem
 		return ERROR_CODE_EXTMEM_READ_ERROR;
 	}
 
-	show_binary(&bin_buffer);
+	BinManager::show_binary(&bin_buffer);
 
 	// todo: asi malloc a navratova hodnota z neho
 	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
@@ -167,7 +167,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 		return UPDATE_ERROR_LOAD;
 	} else {
 		BINARY_TRACE("* Pending firmware\n");
-		show_binary(&bin_firmware);
+		BinManager::show_binary(&bin_firmware);
 	}
 
 	/*
@@ -270,7 +270,7 @@ uint32_t flash_firmware(FlashMode_t mode, ExtMem *extmem, IntMem* intmem, Digita
 		return UPDATE_ERROR_WRITE;
 	} else {
 		BINARY_TRACE("* this bin has been flashed:\n");
-		show_binary(&bin_firmware);
+		BinManager::show_binary(&bin_firmware);
 
 		BINARY_TRACE("* Succesfully flashed %8d bytes\n", bin_firmware.size);
 	}
