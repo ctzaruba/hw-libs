@@ -88,6 +88,11 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 	BINMANAGER_TRACE("binmgr: init: backup state:\n");
 	show_binary(&_bin_backup);
 
+	/*
+	 * If some process failed previously, its restored now
+	 */
+	restore_processes();
+
 	return BINMGR_OK;
 }
 
@@ -461,8 +466,54 @@ int BinManager::yield(){
 int BinManager::restore_processes(){
 
 	int rc = 0;
+	int ret = 0;
 
-	//TODO: implement
+	// do backup if backup is invalid
+	if(_bin_backup.state==BINSTRUCT_STATE_INVALID){
+		BINMANAGER_WARNING("binmgr: restore_processes: backup process wasn't sucesfully finished, finishing now\n");
+
+		rc = BinManager::backup_start();
+		if(rc == BINMGR_BACKUP_STARTED){
+
+			BINMANAGER_WARNING("binmgr: restore_processes: backup started\n");
+
+			// yield until BinManager needs to yield
+			do{
+				rc = BinManager::yield();
+			} while(rc);
+
+			BINMANAGER_WARNING("binmgr: restore_processes: backup finished\n");
+
+			ret++;
+
+		} else if (rc == BINMGR_SKIPPED){
+
+			BINMANAGER_WARNING("binmgr: restore_processes: no backup is needed\n");
+
+		} else {
+
+			BINMANAGER_ERROR("binmgr: restore_processes: backup error = %d\n", rc);
+
+		}
+	}
+
+	// erase memory
+	if(_bin_buffer.state==BINSTRUCT_STATE_ERASING){
+		BINMANAGER_WARNING("binmgr: restore_processes: erase memory process wasn't sucesfully finished, finishing now\n");
+
+		buffer_erase(EXTMEM_SIZEOF_BUFFER);
+
+		// yield until BinManager needs to yield
+		do{
+			rc = BinManager::yield();
+		} while(rc);
+
+		BINMANAGER_WARNING("binmgr: restore_processes: erase finished\n");
+
+		ret++;
+
+		return ret;
+	}
 
 	return rc;
 
@@ -630,40 +681,40 @@ int BinManager::buffer_prepare(struct_binary* bin){
 
 	bool needs_erase = false;
 
+	// keep state of original bin
+	_copy_binary(BIN_COMPONENT_BUFFER, bin, 0);
+
+	show_binary(BIN_COMPONENT_BUFFER);
+
 	// buffer wasnt erased earlier -> do it now
 	if(_bin_buffer.state != BINSTRUCT_STATE_ERASED){
 
-		_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
-
-		// end
-		_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + bin->size);
-		// minus begin
-		_erase_counter -= _extmem->calculate_subsector_index(EXTPART_BUFFER);
-
-		// TODO: ne nutně ++
-		_erase_counter++;
-
-		needs_erase = true;
+		buffer_erase(bin->size);
 
 		BINMANAGER_INFO("binmgr: buffer_prepare: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
 	}
 
-	_copy_binary(BIN_COMPONENT_BUFFER, bin, 0);
-
-	BINMANAGER_INFO("binmgr: buffer_prepare: PENDING BINARY *****\n");
-	show_binary(bin);
-
-	if(needs_erase){
-		// set erasing flag
-		set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
-		_state.buffer_busy	= true;
-	} else {
-		set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
-		_state.buffer_busy	= true;
-	}
-
 	return BINMGR_OK;
+}
+
+void BinManager::buffer_erase(uint32_t size){
+
+	_erase_index	= _extmem->calculate_subsector_index(EXTPART_BUFFER);
+
+	// end
+	_erase_counter	= _extmem->calculate_subsector_index(EXTPART_BUFFER + size);
+	// minus begin
+	_erase_counter -= _extmem->calculate_subsector_index(EXTPART_BUFFER);
+
+	// TODO: ne nutně ++
+	_erase_counter++;
+
+	// set erasing flag
+	set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
+	_state.buffer_busy	= true;
+
+	return;
 }
 
 bool BinManager::is_busy(bin_component_t comp){
@@ -886,6 +937,7 @@ int BinManager::_erase_function(){
 			_extmem->erase_subsectors(_erase_index, 1);
 			_erase_index++;
 
+			_state.buffer_busy = true;
 			_state.buffer_perc = (100*_erase_index)/_erase_counter;
 
 			return 1;

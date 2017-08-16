@@ -42,39 +42,82 @@ typedef enum : int {
 #define BINMANAGER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
 #endif
 
+#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+extern void bootloader_print(const char* format, ...);
+#endif
+
+/*
+ * determine log destination
+ */
+#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	#define INTERFACE_LOG bootloader_print
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	#define INTERFACE_LOG ByzanceLogger::log
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	#define INTERFACE_ERROR bootloader_print
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	#define INTERFACE_ERROR ByzanceLogger::error
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	#define INTERFACE_WARNING bootloader_print
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	#define INTERFACE_WARNING ByzanceLogger::warning
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	#define INTERFACE_INFO bootloader_print
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	#define INTERFACE_INFO ByzanceLogger::info
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	#define INTERFACE_DEBUG bootloader_print
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	#define INTERFACE_DEBUG ByzanceLogger::debug
+#endif
+
+#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	#define INTERFACE_TRACE bootloader_print
+#elif defined(TARGET_BYZANCE_YODAG3E)
+	#define INTERFACE_TRACE ByzanceLogger::trace
+#endif
+
 #if BINMANAGER_DEBUGGING
 	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define BINMANAGER_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+		#define BINMANAGER_LOG(...);			INTERFACE_LOG(__VA_ARGS__);
 	#else
 		#define BINMANAGER_LOG(...);			{}
 	#endif
 
 	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define BINMANAGER_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+		#define BINMANAGER_ERROR(...);			INTERFACE_ERROR(__VA_ARGS__);
 	#else
 		#define BINMANAGER_ERROR(...);			{}
 	#endif
 
 	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define BINMANAGER_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+		#define BINMANAGER_WARNING(...);		INTERFACE_WARNING(__VA_ARGS__);
 	#else
 		#define BINMANAGER_WARNING(...);		{}
 	#endif
 
 	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define BINMANAGER_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+		#define BINMANAGER_INFO(...);			INTERFACE_INFO(__VA_ARGS__);
 	#else
 		#define BINMANAGER_INFO(...);			{}
 	#endif
 
 	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define BINMANAGER_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+		#define BINMANAGER_DEBUG(...);			INTERFACE_DEBUG(__VA_ARGS__);
 	#else
 		#define BINMANAGER_DEBUG(...);			{}
 	#endif
 
 	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define BINMANAGER_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+		#define BINMANAGER_TRACE(...);			INTERFACE_TRACE(__VA_ARGS__);
 	#else
 		#define BINMANAGER_TRACE(...);			{}
 	#endif
@@ -187,7 +230,10 @@ class BinManager {
 
 		static int buffer_check(struct_binary* bin);
 
+		// erase function included inside
 		static int buffer_prepare(struct_binary* bin);
+
+		static void buffer_erase(uint32_t size);
 
 		/** TODO add brief
 	     *
