@@ -5,8 +5,17 @@
 
 #include "ExtMem.h"
 
+#include "struct_mqtt.h"
+
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+
+typedef enum : int {
+	MQTTMGR_OK					= 0,
+	MQTTMGR_ERROR_MEMORY 		= -1,
+	MQTTMGR_ERROR_FAILED 		= -2,
+	MQTTMGR_ERROR_BUSY			= -3,
+} mqttmgr_error_t;
 
 #ifndef MQTTMANAGER_DEBUGGING
 #define MQTTMANAGER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
@@ -128,6 +137,9 @@ class MqttManager {
 	private:
 
 		static	ExtMem*			_extmem;
+
+		static	struct_mqtt		_connection_normal;
+		static	struct_mqtt		_connection_backup;
 
 		MqttManager(){};
 		~MqttManager(){};

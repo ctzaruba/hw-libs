@@ -29,6 +29,8 @@
 #include "enum_netsource.h"
 #include "enum_workerstate.h"
 #include "BinManager.h"
+#include "Configurator.h"
+#include "MqttManager.h"
 
 #ifndef BYZANCE_DEBUGGING_LEVEL
 #define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

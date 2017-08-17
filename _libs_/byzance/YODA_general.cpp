@@ -190,6 +190,24 @@ Byzance_Err_TypeDef Byzance::init(){
 	}
 
 	/*
+	 * Init configurator
+	 */
+	rc = Configurator::init(_extmem);
+	if(rc){
+		BYZANCE_ERROR("byzance: init: configurator init failed (code=%d)\n", rc);
+		ByzanceCore::catastropic_failure();
+	}
+
+	/*
+	 * Init mqtt manager
+	 */
+	rc = MqttManager::init(_extmem);
+	if(rc){
+		BYZANCE_ERROR("byzance: init: mqtt manager init failed (code=%d)\n", rc);
+		ByzanceCore::catastropic_failure();
+	}
+
+	/*
 	 * Init binary manager
 	 */
 	rc = BinManager::init(_extmem, _intmem);

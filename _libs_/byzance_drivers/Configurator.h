@@ -1,12 +1,20 @@
-#ifndef MQTTMANAGER_H
-#define MQTTMANAGER_H
+#ifndef CONFIGURATOR_H
+#define CONFIGURATOR_H
 
 #include "mbed.h"
 
 #include "ExtMem.h"
+#include "struct_config_yoda.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+
+typedef enum : int {
+	CONFIG_OK					= 0,
+	CONFIG_ERROR_MEMORY 		= -1,
+	CONFIG_ERROR_FAILED 		= -2,
+	CONFIG_ERROR_BUSY			= -3,
+} config_error_t;
 
 #ifndef CONFIGURATOR_DEBUGGING
 #define CONFIGURATOR_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
@@ -127,7 +135,9 @@ class Configurator {
 
 	private:
 
-		static	ExtMem*			_extmem;
+		static	ExtMem*				_extmem;
+
+		static	struct_config_yoda	_config;
 
 		Configurator(){};
 		~Configurator(){};
