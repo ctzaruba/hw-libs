@@ -15,15 +15,14 @@
 #include "StructRoutines.h"
 #include "enum_component.h"
 
-struct bin_state {
-	bool	backup_busy;
-	bool	buffer_busy;
-	bool	firmware_busy;
-	bool	bootloader_busy;
-	uint8_t	backup_perc;
-	uint8_t	buffer_perc;
-	uint8_t	firmware_perc;
-	uint8_t	bootloader_perc;
+/*
+ * support structure which unifies RAM only 'progress' and 'busy' fields
+ * and struct_binary which is in both RAM and FLASH
+ */
+struct bin_wrapper {
+	struct_binary	bin;
+	uint8_t			progress;
+	bool			busy;
 };
 
 typedef enum : int {
@@ -293,12 +292,12 @@ class BinManager {
 		static	ExtMem*			_extmem;
 		static	IntMem*			_intmem;
 
-		static	struct_binary	_bin_buffer;
-		static	struct_binary	_bin_backup;
-		static	struct_binary	_bin_firmware;
-		static	struct_binary	_bin_bootloader;
+		static	bin_wrapper		_bin_buffer;
+		static	bin_wrapper		_bin_backup;
+		static	bin_wrapper		_bin_firmware;
+		static	bin_wrapper		_bin_bootloader;
 
-		static	bin_state		_state;
+		//static	bin_state		_state;
 
 	    // used for backup procedure
 	    static	uint32_t		_backup_index;  	// current part
@@ -330,12 +329,7 @@ class BinManager {
 
 	    static void 			_copy_binary(bin_component_t dest, struct_binary* src, bool copy_state = 1);
 
-	    static struct_binary*	_component_ptr(bin_component_t comp);
-
-	    /*
-	     * set specified component busy status
-	     */
-	    static bool 			_set_busy(bin_component_t comp);
+	    static bin_wrapper*		_component_ptr(bin_component_t comp);
 
 		BinManager(){};
 		~BinManager(){};
