@@ -605,7 +605,18 @@ int BinManager::backup_start(bool check_build_id){
 
 	if(_state.backup_busy){
 		BINMANAGER_WARNING("binmgr: backup: already in progress\n");
-		return BINMGR_ERROR_BACKUP_BUSY;
+		return BINMGR_ERROR_BUSY;
+	}
+
+	/*
+	 * if buffer is busy during update
+	 * (probably because of running upload)
+	 * don't start backup process
+	 * in all cases backup should be valid from constructor
+	 */
+	if(_state.buffer_busy){
+		BINMANAGER_WARNING("binmgr: backup: buffer is busy - probably erasing or uploading data\n");
+		return BINMGR_ERROR_BUSY;
 	}
 
 	// backup file is invalid or current backup doesn't match running firmware
@@ -631,7 +642,7 @@ int BinManager::backup_start(bool check_build_id){
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_state.backup_busy	= false;
 
-			return BINMGR_ERROR_BACKUP_FAILED;
+			return BINMGR_ERROR_FAILED;
 
 		} else {
 

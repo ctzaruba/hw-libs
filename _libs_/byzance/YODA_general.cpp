@@ -57,7 +57,6 @@ Watchdog*				Byzance::_wd;
 ByzanceSpi*				Byzance::_spi;
 
 struct_config_yoda		Byzance::_config;
-BinManager*				Byzance::_binmgr;
 
 // pokud zapnu link connection, tak se automaticky bude linková a clientová vrstva pokouset pripojit k internetu
 bool					Byzance::_link_connection_enabled;
@@ -193,7 +192,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * Init binary manager
 	 */
-	rc = _binmgr->init(_extmem, _intmem);
+	rc = BinManager::init(_extmem, _intmem);
 	if(rc){
 		BYZANCE_ERROR("byzance: init: binary manager init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
@@ -689,7 +688,7 @@ void Byzance::_thread_byzance_function() {
 				if(_config.autobackup){
 
 					rc = BinManager::backup_start(true);
-					if(rc == BINMGR_ERROR_BACKUP_BUSY){
+					if(rc == BINMGR_ERROR_BUSY){
 						BYZANCE_WARNING("byzance: backup busy - probably running from init\n");
 					} else if (rc == BINMGR_BACKUP_STARTED){
 						BYZANCE_WARNING("byzance: backup has started\n");

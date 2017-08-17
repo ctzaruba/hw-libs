@@ -34,8 +34,8 @@ typedef enum : int {
 	BINMGR_OK					= 0,
 	BINMGR_ERROR_INIT	 		= -1,
 	BINMGR_ERROR_MEMORY 		= -2,
-	BINMGR_ERROR_BACKUP_FAILED 	= -3,
-	BINMGR_ERROR_BACKUP_BUSY	= -4,
+	BINMGR_ERROR_FAILED 		= -3,
+	BINMGR_ERROR_BUSY			= -4,
 } binmgr_error_t;
 
 #ifndef BINMANAGER_DEBUGGING

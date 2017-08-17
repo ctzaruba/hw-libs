@@ -386,8 +386,6 @@ protected:
 
 	static struct_config_yoda	_config;
 
-	static BinManager*			_binmgr;
-
     /*
      *	RTOS thread
      */
