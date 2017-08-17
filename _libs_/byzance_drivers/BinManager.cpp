@@ -612,12 +612,10 @@ int BinManager::backup_start(bool check_build_id){
 
 		BINMANAGER_WARNING("binmgr: backup: backup is invalid, starting procedure\n");
 
-		//rc = backup_firmware_prepare(_extmem);
 		rc = _backup_prepare();
 		if(rc==0){
 
 			BINMANAGER_WARNING("binmgr: backup: already backed up\n");
-			//_bin_backup.bin.state	= BINSTRUCT_STATE_VALID;
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
 			_bin_backup.busy	= false;
 
@@ -626,7 +624,6 @@ int BinManager::backup_start(bool check_build_id){
 		} else if (rc<0){
 
 			BINMANAGER_ERROR("binmgr: init: backup fail %d\n", rc);
-			//_bin_backup.bin.state	= BINSTRUCT_STATE_INVALID;
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_bin_backup.busy	= false;
 
@@ -638,7 +635,6 @@ int BinManager::backup_start(bool check_build_id){
 			_backup_counter = rc;
 
 			BINMANAGER_WARNING("binmgr: init: has started, cnt = %d\n", rc);
-			//_bin_backup.bin.state = BINSTRUCT_STATE_INVALID;
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_bin_backup.busy	= true;
 
@@ -751,7 +747,7 @@ bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
 
 	*val = _component_ptr(comp)->progress;
 
-	return 1;
+	return 0;
 
 }
 
@@ -759,6 +755,7 @@ bool BinManager::set_progress(bin_component_t comp, uint8_t val){
 
 	_component_ptr(comp)->progress = val;
 
+	return 0;
 }
 
 bool BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
@@ -969,7 +966,7 @@ int BinManager::_save_binary(bin_component_t comp){
 
 void BinManager::_copy_binary(bin_component_t dest, bin_component_t src, bool copy_state){
 
-	bin_state_t tmp_state;
+	bin_state_t tmp_state = BINSTRUCT_STATE_INVALID;
 
 	if(copy_state){
 		// original state of destination before memcpy
@@ -994,7 +991,7 @@ void BinManager::_copy_binary(bin_component_t dest, bin_component_t src, bool co
 
 void BinManager::_copy_binary(bin_component_t dest, struct_binary* src, bool copy_state){
 
-	bin_state_t tmp_state;
+	bin_state_t tmp_state = BINSTRUCT_STATE_INVALID;
 
 	if(copy_state){
 		// original state of destination before memcpy
