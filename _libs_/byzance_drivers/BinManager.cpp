@@ -39,25 +39,25 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_bin_buffer.bin, sizeof(struct_binary));
 	if(rc){
 		BINMANAGER_ERROR("binmgr: init: init error (code=%d)\n", rc);
-		return BINMGR_ERROR_INIT;
+		return BINMGR_ERROR_MEMORY;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &_bin_backup.bin, sizeof(struct_binary));
 	if(rc){
 		BINMANAGER_ERROR("binmgr: init: init error (code=%d)\n", rc);
-		return BINMGR_ERROR_INIT;
+		return BINMGR_ERROR_MEMORY;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &_bin_firmware.bin, sizeof(struct_binary));
 	if(rc){
 		BINMANAGER_ERROR("binmgr: init: init error (code=%d)\n", rc);
-		return BINMGR_ERROR_INIT;
+		return BINMGR_ERROR_MEMORY;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &_bin_bootloader.bin, sizeof(struct_binary));
 	if(rc){
 		BINMANAGER_ERROR("binmgr: init: init error (code=%d)\n", rc);
-		return BINMGR_ERROR_INIT;
+		return BINMGR_ERROR_MEMORY;
 	}
 
 	rc = set_defaults();
