@@ -197,9 +197,19 @@ class BinManager {
 		static bool is_busy();
 
 		/*
+		 * set some component busy
+		 */
+		static bool set_busy(bin_component_t comp, bool busy);
+
+		/*
 		 * percentage of progress of specified component
 		 */
 		static bool get_progress(bin_component_t comp, uint8_t* val);
+
+		/*
+		 * percentage of progress of specified component
+		 */
+		static bool set_progress(bin_component_t comp, uint8_t val);
 
 		/*
 		 * get the whole binary structure info

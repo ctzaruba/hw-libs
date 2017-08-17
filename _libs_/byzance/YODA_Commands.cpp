@@ -9,7 +9,7 @@ IntMem*		YODACommands::_intmem;
 uint32_t 	YODACommands::_bin_crc_calculated		= 0;
 uint32_t 	YODACommands::_bin_crc_received 		= 0;
 uint32_t 	YODACommands::_part_index_expected		= 0;
-uint32_t 	YODACommands::_bin_size_written		= 0;
+uint32_t 	YODACommands::_bin_size_written			= 0;
 
 Callback<void(worker_result*)>	YODACommands::_req_done;
 
@@ -185,8 +185,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			TOPIC_COMMANDS_INFO("commands: upload/end\n");
 
 			/*
-			* CRC check before upload end
-			*/
+			 * CRC check before upload end
+			 */
 			if(_bin_crc_received==_bin_crc_calculated){
 				TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 			} else {
@@ -197,25 +197,10 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
-#ifdef NECHCI
-			/*
-			 * Mark buffer binary as valid and save
-			 */
-			_working_bin.state = BINSTRUCT_STATE_VALID;
-
-			show_binary(&_working_bin);
-
-			rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_working_bin, sizeof(struct_binary));
-			if(rc != 0){
-
-				TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
-				result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
-				_req_done(&result);
-				return;
-			}
-#endif
-
+			// switching state will automatically save bin
 			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_VALID);
+			BinManager::set_progress(BIN_COMPONENT_BUFFER, 0);
+			BinManager::set_busy(BIN_COMPONENT_BUFFER, false);
 
 			/*
 			 * Stop timer
@@ -303,11 +288,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			_timer_upload.reset();
 
-			// set STATE_BUFFER_UPLOAD in every part
 			// will be removed in upload/end
-			//ByzanceCore::state.buffer		= BINSTRUCT_STATE_INVALID;
 			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
-			//ByzanceCore::state.buffer_busy	= true;
+			BinManager::set_busy(BIN_COMPONENT_BUFFER, true);
 
 			// part is accepted now
 
@@ -333,6 +316,17 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			_bin_size_written += decoded_size;
 			_part_index_expected++;
+
+			/*
+			 * update progress in BinManager
+			 */
+			uint32_t tmp32 = 0;
+			uint32_t tmp_progress = 0;
+
+			BinManager::get_size(BIN_COMPONENT_BUFFER, &tmp32);
+
+			tmp_progress = (_bin_size_written*100)/tmp32;
+			BinManager::set_progress(BIN_COMPONENT_BUFFER, (uint8_t)tmp_progress);
 
 			TOPIC_COMMANDS_DEBUG("commands: upload/data: succesfully written %d bytes so far\n", _bin_size_written);
 			result.rc = ERROR_CODE_OK;

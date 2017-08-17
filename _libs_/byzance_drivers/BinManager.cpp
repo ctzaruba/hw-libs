@@ -754,30 +754,73 @@ bool BinManager::is_busy(){
 	return false;
 }
 
+bool BinManager::set_busy(bin_component_t comp, bool busy){
+
+	switch(comp){
+		case BIN_COMPONENT_BOOTLOADER:
+			_state.bootloader_busy = busy;
+			break;
+		case BIN_COMPONENT_FIRMWARE:
+			_state.firmware_busy = busy;
+			break;
+		case BIN_COMPONENT_BACKUP:
+			_state.backup_busy = busy;
+			break;
+		case BIN_COMPONENT_BUFFER:
+			_state.buffer_busy = busy;
+			break;
+	}
+
+	return 0;
+}
+
 bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
 
 	switch(comp){
 		case BIN_COMPONENT_BOOTLOADER:
 			*val = _state.bootloader_perc;
-			BINMANAGER_TRACE("binmgr: progress: bootloader = %d\n", _state.bootloader_perc);
+			BINMANAGER_TRACE("binmgr: get_progress: bootloader = %d\n", _state.bootloader_perc);
 			return 0;
 		case BIN_COMPONENT_FIRMWARE:
 			*val = _state.firmware_perc;
-			BINMANAGER_TRACE("binmgr: progress: firmware = %d\n", _state.firmware_perc);
+			BINMANAGER_TRACE("binmgr: get_progress: firmware = %d\n", _state.firmware_perc);
 			return 0;
 		case BIN_COMPONENT_BACKUP:
 			*val = _state.backup_perc;
-			BINMANAGER_TRACE("binmgr: progress: backup = %d\n", _state.backup_perc);
+			BINMANAGER_TRACE("binmgr: get_progress: backup = %d\n", _state.backup_perc);
 			return 0;
 		case BIN_COMPONENT_BUFFER:
 			*val = _state.buffer_perc;
-			BINMANAGER_TRACE("binmgr: progress: buffer = %d\n", _state.buffer_perc);
+			BINMANAGER_TRACE("binmgr: get_progress: buffer = %d\n", _state.buffer_perc);
 			return 0;
 	}
 
 	*val = 0;
 
 	return 1;
+
+}
+
+bool BinManager::set_progress(bin_component_t comp, uint8_t val){
+
+	switch(comp){
+		case BIN_COMPONENT_BOOTLOADER:
+			_state.bootloader_perc = val;
+			BINMANAGER_TRACE("binmgr: set_progress: bootloader = %d\n", _state.bootloader_perc);
+			return 0;
+		case BIN_COMPONENT_FIRMWARE:
+			_state.firmware_perc = val;
+			BINMANAGER_TRACE("binmgr: set_progress: firmware = %d\n", _state.firmware_perc);
+			return 0;
+		case BIN_COMPONENT_BACKUP:
+			_state.backup_perc = val;
+			BINMANAGER_TRACE("binmgr: set_progress: backup = %d\n", _state.backup_perc);
+			return 0;
+		case BIN_COMPONENT_BUFFER:
+			_state.buffer_perc = val;
+			BINMANAGER_TRACE("binmgr: set_progress: buffer = %d\n", _state.buffer_perc);
+			return 0;
+	}
 
 }
 
