@@ -175,6 +175,10 @@ class BootloaderCommander{
 
 	private:
 
+		/*
+		 * convert function pointer to ascii name
+		 */
+		static const char* _get_name(int (*fp)(cmd_type_t type, const char*, char*));
 };
 
 /*
