@@ -1112,6 +1112,11 @@ bool BinManager::_set_busy(bin_component_t comp){
 }
 
 void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state)) {
-	BINMANAGER_TRACE("binmgr: attaching state changed interrupt\n");
+	BINMANAGER_TRACE("binmgr: attaching state changed callback\n");
 	_state_changed = callback(function);
+}
+
+void BinManager::attach_led_blink(void (*function)(void)) {
+	BINMANAGER_TRACE("binmgr: attaching led blink callback\n");
+	_led_blink = callback(function);
 }

@@ -249,11 +249,6 @@ int main() {
 	intmem->init();
 
     /*
-     * Init binary manager
-     */
-    BinManager::init(extmem, intmem);
-
-    /*
      * READ CONFIGURATION
      */
     rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
@@ -261,6 +256,12 @@ int main() {
     	BOOTLOADER_INFO("* Yoda config load: \terror #%d\n", rc);
     	while(1);
     }
+
+    /*
+     * Init binary manager
+     * must be used after config is loaded because of printf blreport flag
+     */
+    BinManager::init(extmem, intmem);
 
     //void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config, DigitalOut *led);
     commander.init(extmem, intmem, &config, &ledRed);
@@ -286,6 +287,7 @@ void bootloader_app(){
 	BOOTLOADER_INFO("* ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
 	BOOTLOADER_INFO("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 	BOOTLOADER_INFO("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
+	BOOTLOADER_INFO("* TEST123\n");
 	BOOTLOADER_INFO("* \n");
 
     /*

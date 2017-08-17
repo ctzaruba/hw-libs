@@ -266,6 +266,27 @@ class BinManager {
 			_state_changed.attach(object, member);
 		}
 
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+		static void attach_led_blink(void (*function)(void));
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+	    template<typename T>
+		static void attach_led_blink(T *object, void (T::*member)(void)) {
+			_led_blink.attach(object, member);
+		}
+
 	private:
 
 		//static	Mutex			_lock;
@@ -289,6 +310,9 @@ class BinManager {
 
 		// state changed callback
 		static Callback<void(bin_component_t comp, bin_state_t state)>	_state_changed;
+
+		// led blink callback
+		static Callback<void(void)>	_led_blink;
 
 		static int	 			_backup_prepare();
 
