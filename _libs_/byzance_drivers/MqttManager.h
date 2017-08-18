@@ -10,6 +10,11 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
+typedef enum{
+	MQTT_NORMAL,
+	MQTT_BACKUP
+} mqtt_type_t;
+
 typedef enum : int {
 	MQTTMGR_OK					= 0,
 	MQTTMGR_ERROR_MEMORY 		= -1,
@@ -127,11 +132,18 @@ class MqttManager {
 		/*
 		 * param getters
 		 */
-
+		static int get_hostname(mqtt_type_t type, char* val);
+		static int get_port(mqtt_type_t type, uint32_t* val);
+		static int get_username(mqtt_type_t type, char* val);
+		static int get_password(mqtt_type_t type, char* val);
 
 		/*
 		 * param setters
 		 */
+		static int set_hostname(mqtt_type_t type, char* val);
+		static int set_port(mqtt_type_t type, uint32_t* val);
+		static int set_username(mqtt_type_t type, char* val);
+		static int set_password(mqtt_type_t type, char* val);
 
 
 	private:

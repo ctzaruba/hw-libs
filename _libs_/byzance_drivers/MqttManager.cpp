@@ -36,6 +36,38 @@ int MqttManager::init(ExtMem* extmem){
 	return 0;
 }
 
+int MqttManager::get_hostname(mqtt_type_t type, char* val){
+
+}
+
+int MqttManager::get_port(mqtt_type_t type, uint32_t* val){
+
+}
+
+int MqttManager::get_username(mqtt_type_t type, char* val){
+
+}
+
+int MqttManager::get_password(mqtt_type_t type, char* val){
+
+}
+
+int MqttManager::set_hostname(mqtt_type_t type, char* val){
+
+}
+
+int MqttManager::set_port(mqtt_type_t type, uint32_t* val){
+
+}
+
+int MqttManager::set_username(mqtt_type_t type, char* val){
+
+}
+
+int MqttManager::set_password(mqtt_type_t type, char* val){
+
+}
+
 int MqttManager::set_defaults(bool forced){
 
 	int rc		= 0;

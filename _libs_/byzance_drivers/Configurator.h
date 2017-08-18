@@ -126,7 +126,23 @@ class Configurator {
 		/*
 		 * param getters
 		 */
-
+		static int set_flashflag();
+		static int set_autobackup();
+		static int set_wd_enabled();
+		static int set_wd_time();
+		static int set_blreport();
+		static int set_netsource();
+		static int set_configured();
+		static int set_launched();
+		static int set_alias();
+		static int set_trusted();
+		static int set_backuptime();
+		static int set_webview();
+		static int set_webport();
+		static int set_timeoffset();
+		static int set_timesync();
+		static int set_lowpanbr();
+		static int set_restartbl();
 
 		/*
 		 * param setters
