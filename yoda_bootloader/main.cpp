@@ -12,7 +12,6 @@
 #include "struct_binary.h"
 #include "struct_config_yoda.h"
 
-#include "YODA_binary_routines.h"
 #include "ByzanceLogger.h"
 #include "BootloaderCommander.h"
 #include "macros_bootloader.h"
@@ -503,7 +502,7 @@ void bootloader_app(){
 	if(mode==BOOTLOADER_MODE_FLASH){
 
 		// flash process
-		flash_firmware(MODE_FLASH, extmem, intmem, &ledGrn);
+		BinManager::flash_firmware(MODE_FLASH);
 
 		// clear flashflag
 		config.flashflag	= 0;
@@ -522,7 +521,7 @@ void bootloader_app(){
 
 	} else if (mode==BOOTLOADER_MODE_RESTORE){
 		// restore process
-		rc = flash_firmware(MODE_RESTORE, extmem, intmem, &ledGrn);
+		rc = BinManager::flash_firmware(MODE_RESTORE);
 
 		BOOTLOADER_INFO("* Restore \t");
 		if(rc){

@@ -710,6 +710,268 @@ void BinManager::buffer_erase(uint32_t size){
 	return;
 }
 
+int	BinManager::update_component(bin_component_t comp){
+
+	int		rc = 0;
+	uint32_t cnt = 0;
+
+	BINMANAGER_TRACE("binmgr: update start\n");
+
+	BinManager::show_binary(&_bin_buffer.bin);
+
+	// todo: asi malloc a navratova hodnota z neho
+	char ext_memory_buffer[ADDR_FLASH_DEVICE_PAGE_SIZE];
+
+	// todo: kontrola velikosti dané komponenty
+
+	/*
+	 * ERASE MEMORY
+	 */
+
+	// set component to invalid state
+	// erasing and erased state doesnt really makes sense
+	set_state(comp, BINSTRUCT_STATE_INVALID);
+	// todo: busy and percentage
+
+	uint32_t subsector_begin 	= 0;
+	uint32_t subsector_counter	= 0;
+
+	switch(comp){
+
+	case BIN_COMPONENT_BOOTLOADER:
+
+		// erase bootloader section
+		BINMANAGER_INFO("binmgr: erase intmem addr 0x%08X-0x%08X\n", INTMEM_BEGIN, INTMEM_BEGIN + _bin_buffer.bin.size);
+		rc = _intmem->erase(INTMEM_BEGIN, INTMEM_BEGIN + _bin_buffer.bin.size);
+		if(rc != INTMEM_OK){
+			BINMANAGER_ERROR("binmgr: intmem erase error");
+			return BINMGR_ERROR_MEMORY;
+		}
+		break;
+
+	case BIN_COMPONENT_BACKUP:
+
+		// erase backup section
+		subsector_begin		= _extmem->calculate_subsector_index(EXTPART_BACKUP);
+		// todo: skutečně +1 na konci?!
+		subsector_counter	= _extmem->calculate_subsector_index(EXTPART_BACKUP + _bin_buffer.bin.size) - _extmem->calculate_subsector_index(EXTPART_BACKUP) + 1;
+		BINMANAGER_DEBUG("binmgr: erase extmem %d sectors from sector %d\n", subsector_counter, subsector_begin);
+		rc = _extmem->erase_subsectors(subsector_begin, subsector_counter);
+		if(rc != 0){
+			BINMANAGER_ERROR("binmgr: erase error.\n");
+			return BINMGR_ERROR_MEMORY;
+		}
+		break;
+	default:
+		return BINMGR_ERROR_FAILED;
+	}
+
+	/*
+	 * Calculate number of iterations
+	 */
+	cnt = _bin_buffer.bin.size/ADDR_FLASH_DEVICE_PAGE_SIZE;
+	if(_bin_buffer.bin.size % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
+
+	BINMANAGER_TRACE("binmgr: ready to copy %d pages\n", cnt);
+
+	/*
+	 * UPDATE PROCESS
+	 */
+	for(uint32_t i = 0; i < cnt; i++){
+
+		/*
+		 * READ PAGE FROM SOURCE BUFFER
+		 */
+		BINMANAGER_TRACE("binmgr: reading page %03d/%03d\n", i, cnt);
+		rc = _extmem->read_data(EXTPART_BUFFER, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
+		if(rc != EXTMEM_OK){
+			BINMANAGER_ERROR("binmgr: extmem read error");
+			return BINMGR_ERROR_MEMORY;
+		}
+
+		/*
+		 * WRITE PAGE TO ITS DESTINATION
+		 */
+		BINMANAGER_TRACE("binmgr: writing page %03d/%03d\n", i, cnt);
+
+		switch(comp){
+
+		case BIN_COMPONENT_BOOTLOADER:
+			rc = _intmem->write_data(INTMEM_BEGIN, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+			if(rc != INTMEM_OK){
+				BINMANAGER_ERROR("binmgr: write error");
+				return BINMGR_ERROR_MEMORY;
+			}
+			break;
+
+		case BIN_COMPONENT_BACKUP:
+			rc = _extmem->write_data(EXTPART_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
+			if(rc != EXTMEM_OK){
+				BINMANAGER_ERROR("binmgr: write error");
+				return BINMGR_ERROR_MEMORY;
+			}
+			break;
+
+		default:
+			return BINMGR_ERROR_FAILED;
+		}
+
+		BINMANAGER_TRACE("binmgr: done %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+	}
+
+	BINMANAGER_TRACE("binmgr: updating component info\n");
+
+	// mark binary as valid
+	set_state(comp, BINSTRUCT_STATE_VALID);
+	// percentage and busy
+
+	BINMANAGER_TRACE("binmgr: update end\n");
+
+	return BINMGR_OK;
+
+}
+
+int BinManager::flash_firmware(FlashMode_t mode){
+
+	//struct_binary 		bin_firmware;
+	uint32_t 			i = 0;
+	uint32_t 			cnt = 0;
+	uint32_t 			rc = 0;
+
+	bin_component_t		comp;
+
+	BINMANAGER_TRACE("***************************************************************\n");
+	if(mode == MODE_FLASH){
+		comp = BIN_COMPONENT_BUFFER;
+		BINMANAGER_TRACE("binmgr: flash_firmware: FLASH process start\n");
+	} else if (mode == MODE_RESTORE){
+		comp = BIN_COMPONENT_BACKUP;
+		BINMANAGER_TRACE("binmgr: flash_firmware: RESTORE process start\n");
+	}
+	BINMANAGER_TRACE("***************************************************************\n");
+
+	BinManager::show_binary(comp);
+
+	/*
+	 * check source bin validity
+	 */
+	if(_component_ptr(comp)->bin.state!=BINSTRUCT_STATE_VALID){
+		BINMANAGER_ERROR("* Firmware is invalid, skipping process\n");
+		return BINMGR_ERROR_INVALID;
+	}
+
+	/*
+	 * CHECK AND REPAIR BIN SIZE
+	 */
+	// MCU program size is not set -> assume to full MCU flash size
+	if((_component_ptr(comp)->bin.size == 0x00000000)||(_component_ptr(comp)->bin.size == 0xFFFFFFFF)){
+
+		// in flash mode assume some size to unknown firmware
+		if(mode==MODE_FLASH){
+			_component_ptr(comp)->bin.size = INTMEM_SIZEOF_FIRMWARE;
+
+			// TODO: save bin
+
+			BINMANAGER_TRACE("* Unknown firmware size, assumed to %d bytes\n", _component_ptr(comp)->bin.size);
+
+		// in restore mode don't restore unknown firmware
+		} else if (mode==MODE_RESTORE){
+			BINMANAGER_ERROR("* Unknown size to restore, ending restore procedure\n");
+			return BINMGR_ERROR_SIZE;
+		}
+	}
+
+	// binary is bigger than FIRMWARE section -> assume to full MCU flash size
+	if(_component_ptr(comp)->bin.size>INTMEM_SIZEOF_FIRMWARE){
+		BINMANAGER_ERROR("* Firmware is too big (%d, max %d)\n", _component_ptr(comp)->bin.size, INTMEM_SIZEOF_FIRMWARE);
+		return BINMGR_ERROR_SIZE;
+	}
+
+	/*
+	 * ERASE MCU
+	 */
+
+	// set firmware to invalid state
+	// erasing and erased state doesnt really makes sense
+	set_state(BIN_COMPONENT_FIRMWARE, BINSTRUCT_STATE_INVALID);
+	// todo: busy and percentage
+
+	BINMANAGER_TRACE("* MCU erasing %d bytes, wait few seconds\n", _component_ptr(comp)->bin.size);
+
+	rc = _intmem->erase(INTPART_FIRMWARE, INTPART_FIRMWARE + _component_ptr(comp)->bin.size);
+	if(rc){
+		BINMANAGER_TRACE("* MCU erase ERROR (%d)\n");
+		return BINMGR_ERROR_MEMORY;
+	} else {
+		BINMANAGER_TRACE("* MCU erased succesfully\n");
+	}
+
+	/*
+	 * COPY FIRMWARE FROM EXT FLASH TO MCU
+	 */
+	if(mode==MODE_FLASH){
+		BINMANAGER_TRACE("* Copying %8d bytes from external flash to MCU\n", _component_ptr(comp)->bin.size);
+	} else if(mode==MODE_RESTORE){
+		BINMANAGER_TRACE("* Restoring %8d bytes from external flash to MCU\n", _component_ptr(comp)->bin.size);
+	}
+
+	uint8_t fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
+	cnt = _component_ptr(comp)->bin.size/SPIFLASH_SUBSECTOR_SIZE;
+	if(_component_ptr(comp)->bin.size%SPIFLASH_SUBSECTOR_SIZE) cnt++;
+
+	for(i=0; i<cnt; i++){
+
+		// read one page from external flash
+		if(mode==MODE_FLASH){
+			rc = _extmem->read_data(EXTPART_BUFFER, i*SPIFLASH_SUBSECTOR_SIZE, fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+		} else if(mode==MODE_RESTORE){
+			rc = _extmem->read_data(EXTPART_BACKUP, i*SPIFLASH_SUBSECTOR_SIZE, fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
+		}
+
+		if(rc){
+			BINMANAGER_TRACE("* extmem read error (%d)\n", rc);
+			return BINMGR_ERROR_MEMORY;
+		}
+
+		// write to intmem
+		rc = _intmem->write_data(INTPART_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, fwbuffer, SPIFLASH_SUBSECTOR_SIZE, 0);
+		if(rc){
+			BINMANAGER_TRACE("* intmem write error (%d)\n", rc);
+			return BINMGR_ERROR_MEMORY;
+		}
+
+
+		if(mode == MODE_FLASH){
+			BINMANAGER_TRACE("* Copied %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
+		} else  {
+			BINMANAGER_TRACE("* Restored %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
+		}
+
+		//*led = !*led;
+
+	}
+
+	// mark binary as valid
+	rc = set_state(BIN_COMPONENT_FIRMWARE, BINSTRUCT_STATE_VALID);
+	// percentage and busy
+
+	/*
+	 * UPDATE SECTION WITH FIRMWARE INFORMATIONS
+	 */
+	if(rc){
+		BINMANAGER_TRACE("* extmem write error (%d)\n", rc);
+		return BINMGR_ERROR_MEMORY;
+	} else {
+		BINMANAGER_TRACE("* this bin has been flashed:\n");
+		BinManager::show_binary(comp);
+
+		BINMANAGER_TRACE("* Succesfully flashed %8d bytes\n", _component_ptr(comp)->bin.size);
+	}
+
+	return BINMGR_OK;
+
+}
+
 bool BinManager::is_busy(bin_component_t comp){
 
 	return _component_ptr(comp)->busy;

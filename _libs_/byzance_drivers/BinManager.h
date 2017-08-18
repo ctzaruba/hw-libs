@@ -34,7 +34,14 @@ typedef enum : int {
 	BINMGR_ERROR_MEMORY 		= -1,
 	BINMGR_ERROR_FAILED 		= -2,
 	BINMGR_ERROR_BUSY			= -3,
+	BINMGR_ERROR_SIZE			= -4,
+	BINMGR_ERROR_INVALID		= -5,
 } binmgr_error_t;
+
+typedef enum{
+	MODE_FLASH		= 0x00, // flashuju z bufferu do MCU
+	MODE_RESTORE	= 0x01, // flashuju z backupu do MCU
+} FlashMode_t;
 
 #ifndef BINMANAGER_DEBUGGING
 #define BINMANAGER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
@@ -207,41 +214,45 @@ class BinManager {
 		/*
 		 * percentage of progress of specified component
 		 */
-		static bool set_progress(bin_component_t comp, uint8_t val);
+		static bool	set_progress(bin_component_t comp, uint8_t val);
 
 		/*
 		 * get the whole binary structure info
 		 */
-		static bool get_bin_info(bin_component_t comp, struct_binary* bin);
+		static bool	get_bin_info(bin_component_t comp, struct_binary* bin);
 
-		static void show_binary(bin_component_t comp);
+		static void	show_binary(bin_component_t comp);
 
-		static void show_binary(struct_binary* bin);
+		static void	show_binary(struct_binary* bin);
 
 		/*
 		 * more complex functions
 		 */
-		static int yield();
+		static int	yield();
 
-		static int restore_processes();
+		static int	restore_processes();
 
-		static int fix_build_id(const char* build_id);
+		static int	fix_build_id(const char* build_id);
 
-		static int fix_bootloader(const char name, const char major, const char minor, const char patch);
+		static int	fix_bootloader(const char name, const char major, const char minor, const char patch);
 
 		/*
 		 * @param forced - ignore build_id check; take into account only validity of backup
 		 */
-		static int backup_start(bool check_build_id = false);
+		static int	backup_start(bool check_build_id = false);
 
-		static int backup_stop();
+		static int	backup_stop();
 
-		static int buffer_check(struct_binary* bin);
+		static int	buffer_check(struct_binary* bin);
 
 		// erase function included inside
-		static int buffer_prepare(struct_binary* bin);
+		static int	buffer_prepare(struct_binary* bin);
 
 		static void buffer_erase(uint32_t size);
+
+		static int	update_component(bin_component_t comp);
+
+		static int	flash_firmware(FlashMode_t mode);
 
 		/** TODO add brief
 	     *

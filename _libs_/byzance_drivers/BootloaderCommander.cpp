@@ -1005,7 +1005,7 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 
 		uint32_t rc = 0;
 
-		rc = flash_firmware(MODE_RESTORE, _extmem, _intmem, _led);
+		rc = BinManager::flash_firmware(MODE_RESTORE);
 
 		if(rc){
 			return COMMAND_RESPONSE_ERROR;

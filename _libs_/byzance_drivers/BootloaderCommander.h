@@ -23,7 +23,7 @@
 #include "macros_bootloader.h"
 #include "support_functions.h"
 #include "BinManager.h"
-#include "YODA_binary_routines.h"
+
 #include "YODA_bootloader_defaults.h"
 
 #ifndef COMMANDER_DEBUGGING_LEVEL

@@ -477,7 +477,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			case BIN_COMPONENT_BOOTLOADER:
 
 				TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
-				rc = update_yoda_component(BIN_COMPONENT_BOOTLOADER, _extmem, _intmem);
+				rc = BinManager::update_component(BIN_COMPONENT_BOOTLOADER);
 				if(rc){
 
 					TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
@@ -504,7 +504,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				}
 
 				TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP update start\n");
-				rc = update_yoda_component(BIN_COMPONENT_BACKUP, _extmem, _intmem);
+				rc = BinManager::update_component(BIN_COMPONENT_BACKUP);
 				if(rc){
 
 					TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");
