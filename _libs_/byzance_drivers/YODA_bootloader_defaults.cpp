@@ -119,18 +119,18 @@ int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool 
 				correct = 1;
 			}
 
-			if(config->wd_enabled==0xFFFFFFFF){
-				config->wd_enabled = DEFAULTS_CONF_WATCHDOG_ENABLED;
+			if(config->wdenable==0xFFFFFFFF){
+				config->wdenable = DEFAULTS_CONF_WATCHDOG_ENABLED;
 				correct = 1;
 			}
 
-			if(config->wd_time==0xFFFFFFFF){
-				config->wd_time = DEFAULTS_CONF_WATCHDOG_TIME;
+			if(config->wdtime==0xFFFFFFFF){
+				config->wdtime = DEFAULTS_CONF_WATCHDOG_TIME;
 				correct = 1;
 			}
 
-			if(config->bootloader_report==0xFFFFFFFF){
-				config->bootloader_report = DEFAULTS_CONF_BOOTLOADER_REPORT;
+			if(config->blreport==0xFFFFFFFF){
+				config->blreport = DEFAULTS_CONF_BOOTLOADER_REPORT;
 				correct = 1;
 			}
 

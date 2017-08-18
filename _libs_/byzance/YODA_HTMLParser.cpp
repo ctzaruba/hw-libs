@@ -1599,16 +1599,16 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		sprintf(_buffer, "%d", (int)_config->autobackup);
 		response+=_buffer;
 		response+="</td></tr>\n";
-		response+="<tr><td>wd_enabled</td><td>";
-		sprintf(_buffer, "%d", (int)_config->wd_enabled);
+		response+="<tr><td>wdenable</td><td>";
+		sprintf(_buffer, "%d", (int)_config->wdenable);
 		response+=_buffer;
 		response+="</td></tr>\n";
-		response+="<tr><td>wd_time</td><td>";
-		sprintf(_buffer, "%d", (int)_config->wd_time);
+		response+="<tr><td>wdtime</td><td>";
+		sprintf(_buffer, "%d", (int)_config->wdtime);
 		response+=_buffer;
 		response+="</td></tr>\n";
-		response+="<tr><td>bootloader_report</td><td>";
-		sprintf(_buffer, "%d", (int)_config->bootloader_report);
+		response+="<tr><td>blreport</td><td>";
+		sprintf(_buffer, "%d", (int)_config->blreport);
 		response+=_buffer;
 		response+="</td></tr>\n";
 		response+="<tr><td>netsource</td><td>";
@@ -1684,20 +1684,20 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "></td></tr>";
 
-		response+="<tr><td>WD enabled</td><td><input type=\"checkbox\" name=\"wd_enabled\" ";
-		if(_config->wd_enabled){
+		response+="<tr><td>wdenable</td><td><input type=\"checkbox\" name=\"wdenable\" ";
+		if(_config->wdenable){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
-		response+="<tr><td>WD time</td><td><input type=\"text\" name=\"wd_time\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)_config->wd_time);
+		response+="<tr><td>wdtime</td><td><input type=\"text\" name=\"wdtime\" value=\"";
+		sprintf(_buffer, "%u", (unsigned int)_config->wdtime);
 		response+=_buffer;
 
 		response += "\"></td></tr>";
 
-		response+="<tr><td>Bootloader report</td><td><input type=\"checkbox\" name=\"bootloader_report\" ";
-		if(_config->bootloader_report){
+		response+="<tr><td>blreport</td><td><input type=\"checkbox\" name=\"blreport\" ";
+		if(_config->blreport){
 			response+="checked";
 		}
 		response += "></td></tr>";

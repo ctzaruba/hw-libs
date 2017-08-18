@@ -564,11 +564,11 @@ void bootloader_end(){
 	 */
     // must check for wd_times bigger than 0,
     // otherwise bootloader will fail because of diving by 0 while configuring wd
-    if((config.wd_enabled)&&(config.wd_time)){
+    if((config.wdenable)&&(config.wdtime)){
 
     	Watchdog wd;
-    	wd.configure((float)config.wd_time);
-    	BOOTLOADER_INFO("* Watchdog enabled and configured to %d seconds\n", (int)config.wd_time);
+    	wd.configure((float)config.wdtime);
+    	BOOTLOADER_INFO("* Watchdog enabled and configured to %d seconds\n", (int)config.wdtime);
     } else {
     	BOOTLOADER_INFO("* Watchdog disabled\n");
     }
@@ -681,7 +681,7 @@ void bootloader_print(const char* format, ...){
 	va_end (args);
 
 	// menu is written into both interfaces
-	if(config.bootloader_report){
+	if(config.blreport){
 		pc->printf(buffer);
 		usb.printf(buffer);
 	}
