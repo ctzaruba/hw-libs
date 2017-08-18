@@ -634,7 +634,7 @@ int BinManager::backup_start(bool check_build_id){
 			_backup_index 	= 0;
 			_backup_counter = rc;
 
-			BINMANAGER_WARNING("binmgr: init: has started, cnt = %d\n", rc);
+			BINMANAGER_WARNING("binmgr: backup: has started, cnt = %d\n", rc);
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_bin_backup.busy	= true;
 
@@ -644,7 +644,7 @@ int BinManager::backup_start(bool check_build_id){
 
 	}
 
-	BINMANAGER_WARNING("binmgr: fix_bootloader: bootloader is valid\n");
+	BINMANAGER_WARNING("binmgr: backup: backup already done\n");
 
 	return BINMGR_SKIPPED;
 }
@@ -859,6 +859,10 @@ int BinManager::flash_firmware(FlashMode_t mode){
 		BINMANAGER_ERROR("* Firmware is invalid, skipping process\n");
 		return BINMGR_ERROR_INVALID;
 	}
+
+	/*
+	 * TODO: zčeknout, jestli už daná komponenta není flashnutá/restorovaná
+	 */
 
 	/*
 	 * CHECK AND REPAIR BIN SIZE

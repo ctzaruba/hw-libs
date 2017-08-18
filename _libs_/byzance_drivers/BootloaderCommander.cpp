@@ -995,7 +995,7 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 
 		int rc = 0;
 
-		rc = BinManager::backup_start();
+		rc = BinManager::backup_start(true);
 		do{
 			rc = BinManager::yield();
 			*_led = !*_led;
