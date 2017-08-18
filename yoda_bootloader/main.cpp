@@ -58,6 +58,7 @@ typedef enum {
  */
 typedef  void (*pFunction)(void);
 void jump(void);
+void led_blink(void);
 void bootloader_app();
 void bootloader_end();
 void command_mode();
@@ -260,10 +261,12 @@ int main() {
      * Init binary manager
      * must be used after config is loaded because of printf blreport flag
      */
+    // attach led blink must be used before init becuase there is set_defaults in init
+    BinManager::attach_led_blink(&led_blink);
     BinManager::init(extmem, intmem);
 
-    //void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config, DigitalOut *led);
-    commander.init(extmem, intmem, &config, &ledRed);
+
+    commander.init(extmem, intmem, &config);
 
     bootloader_app();
 
@@ -286,7 +289,6 @@ void bootloader_app(){
 	BOOTLOADER_INFO("* ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
 	BOOTLOADER_INFO("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
 	BOOTLOADER_INFO("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
-	BOOTLOADER_INFO("* TEST123\n");
 	BOOTLOADER_INFO("* \n");
 
     /*
@@ -662,6 +664,10 @@ void jump(void){
     __set_MSP(*(__IO uint32_t*) INTPART_FIRMWARE);
 
     JumpToApplication();
+}
+
+void led_blink(){
+	ledRed =! ledRed;
 }
 
 void bootloader_print(const char* format, ...){

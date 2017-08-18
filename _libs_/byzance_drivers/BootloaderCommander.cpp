@@ -7,7 +7,6 @@ size_t				BootloaderCommander::_cmdcount;
 ExtMem*				BootloaderCommander::_extmem;
 IntMem*				BootloaderCommander::_intmem;
 struct_config_yoda*	BootloaderCommander::_config;
-DigitalOut*			BootloaderCommander::_led;
 
 BootloaderCommander::BootloaderCommander(){
 
@@ -15,11 +14,10 @@ BootloaderCommander::BootloaderCommander(){
 	_cmdcount = sizeof commands / sizeof commands[0];
 }
 
-void BootloaderCommander::init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config, DigitalOut *led){
+void BootloaderCommander::init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config){
 	_extmem = extmem;
 	_intmem = intmem;
 	_config = config;
-	_led	= led;
 }
 
 size_t BootloaderCommander::size(void){
@@ -998,7 +996,6 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 		rc = BinManager::backup_start(true);
 		do{
 			rc = BinManager::yield();
-			*_led = !*_led;
 		} while (rc);
 
 	} else if(strcmp(arg, "restore")==0){

@@ -18,6 +18,8 @@ uint32_t		BinManager::_erase_counter;
 
 Callback<void(bin_component_t comp,	bin_state_t state)>	BinManager::_state_changed;
 
+Callback<void(void)>									BinManager::_led_blink;
+
 int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 	int rc = 0;
@@ -817,6 +819,11 @@ int	BinManager::update_component(bin_component_t comp){
 		}
 
 		BINMANAGER_TRACE("binmgr: done %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+
+		// callback for external led blinking
+		if(_led_blink){
+			_led_blink.call();
+		}
 	}
 
 	BINMANAGER_TRACE("binmgr: updating component info\n");
@@ -951,8 +958,10 @@ int BinManager::flash_firmware(FlashMode_t mode){
 			BINMANAGER_TRACE("* Restored %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
 		}
 
-		//*led = !*led;
-
+		// callback for external led blinking
+		if(_led_blink){
+			_led_blink.call();
+		}
 	}
 
 	// mark binary as valid
@@ -1143,12 +1152,15 @@ int BinManager::_backup_function(){
 
 			BINMANAGER_DEBUG("binmgr: _backup_function: backup step %d/%d OK, progress=%d%%\n", _backup_index, _backup_counter, _bin_backup.progress);
 
+			// callback for external led blinking
+			if(_led_blink){
+				_led_blink.call();
+			}
+
 			return 1;
 
-		}
-
 		// backup is finished, switch to finish procedure
-		else if(_backup_index==_backup_counter){
+		} else if(_backup_index==_backup_counter){
 
 			// copy firmware struct to backup struct
 			_copy_binary(BIN_COMPONENT_BACKUP, BIN_COMPONENT_FIRMWARE);
@@ -1182,6 +1194,11 @@ int BinManager::_erase_function(){
 
 			_bin_buffer.busy		= true;
 			_bin_buffer.progress	= (100*_erase_index)/_erase_counter;
+
+			// callback for external led blinking
+			if(_led_blink){
+				_led_blink.call();
+			}
 
 			return 1;
 

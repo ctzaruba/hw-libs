@@ -98,7 +98,7 @@ class BootloaderCommander{
 
 	public:
 		BootloaderCommander();
-		void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config, DigitalOut *led);
+		void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config);
 
 		size_t	size(void);
 		int		parse(string& cmd);
@@ -171,7 +171,6 @@ class BootloaderCommander{
 		static ExtMem*				_extmem;
 		static IntMem*				_intmem;
 		static struct_config_yoda*	_config;
-		static DigitalOut*			_led;
 
 	private:
 
