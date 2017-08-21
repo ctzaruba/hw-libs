@@ -297,7 +297,7 @@ void bootloader_app(){
     * because for the first time there is 0xFF in whole memory
     * and in change check it wants to show string and fails because there is no null byte
     */
-    set_defaults(extmem, &config, "* ");
+    set_defaults(extmem, "* ");
 
     /*
 	 * CHECK IF BOOTLOADER HAS CHANGED

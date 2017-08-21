@@ -8,7 +8,7 @@
  * - true -> je úplně jedno, co je ve flashce uloženo, vždy se to přebije defaultem
  * - false -> data se přebijou defaultem jenom v případě, že nejsou nastavena (0x00 nebo 0xFF)
  */
-int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool forced){
+int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 
 	uint32_t tmp32	= 0;
 	uint32_t rc		= 0;
@@ -90,140 +90,6 @@ int set_defaults(ExtMem *extmem, struct_config_yoda *config, char* prefix, bool 
 			DEFAULTS_LOG("%sMQTT backup connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
 			DEFAULTS_LOG("%sMQTT backup connection %s\n", prefix, correct?"corrected":"set to default");
-		}
-	}
-
-	/********************************
-	 *       CONFIG
-	 ********************************/
-	erase	= 0;
-	correct	= 0;
-	// check if field should be set to default
-	if(!forced){
-
-		if(struct_is_empty(config, sizeof(struct_config_yoda))){
-			DEFAULTS_LOG("%sCONFIG yoda is unknown\n", prefix);
-			erase = 1;
-		} else {
-
-			/*
-			 * NOW CHECK AND EVENTUALLY CORRECT VALUES
-			 */
-			if(config->flashflag==0xFFFFFFFF){
-				config->flashflag = DEFAULTS_CONF_FLASHFLAG;
-				correct = 1;
-			}
-
-			if(config->autobackup==0xFFFFFFFF){
-				config->autobackup = DEFAULTS_CONF_AUTOBACKUP;
-				correct = 1;
-			}
-
-			if(config->wdenable==0xFFFFFFFF){
-				config->wdenable = DEFAULTS_CONF_WATCHDOG_ENABLED;
-				correct = 1;
-			}
-
-			if(config->wdtime==0xFFFFFFFF){
-				config->wdtime = DEFAULTS_CONF_WATCHDOG_TIME;
-				correct = 1;
-			}
-
-			if(config->blreport==0xFFFFFFFF){
-				config->blreport = DEFAULTS_CONF_BOOTLOADER_REPORT;
-				correct = 1;
-			}
-
-			if(config->netsource==0xFFFFFFFF){
-				config->netsource = DEFAULTS_CONF_NETSOURCE;
-				correct = 1;
-			}
-
-			if(config->configured==0xFFFFFFFF){
-				config->configured = DEFAULTS_CONF_CONFIGURED;
-				correct = 1;
-			}
-
-			if(config->launched==0xFFFFFFFF){
-				config->launched = DEFAULTS_CONF_LAUNCHED;
-				correct = 1;
-			}
-
-			// alias must be composed of printable characters and must contain at least one termination byte
-			uint8_t count_print = 0;
-			uint8_t count_null	= 0;
-
-			for(uint32_t i = 0; i<sizeof(config->alias); i++){
-
-				// is printable ascii character?
-				if(isprint(config->alias[i])){
-					count_print++;
-
-				// is termination byte?
-				} else if(config->alias[i]==0x00){
-					count_null++;
-					break;
-				} else {
-					break;
-				}
-			}
-
-			if(!(count_print>0)||!(count_null>0)){
-				correct = 1;
-			}
-
-			if(config->trusted>_TRUSTED_LAST){
-				config->trusted = DEFAULTS_CONF_TRUSTED;
-				correct = 1;
-			}
-
-			if(config->backuptime==0xFFFFFFFF){
-				config->backuptime = DEFAULTS_CONF_BACKUPTIME;
-				correct = 1;
-			}
-
-			if(config->webview==0xFFFFFFFF){
-				config->webview = DEFAULTS_CONF_WEBVIEW;
-				correct = 1;
-			}
-
-			if(config->webport==0xFFFFFFFF){
-				config->webport = DEFAULTS_CONF_WEBPORT;
-				correct = 1;
-			}
-
-			if(config->timeoffset==0xFFFFFFFF){
-				config->timeoffset = DEFAULTS_CONF_TIMEOFFSET;
-				correct = 1;
-			}
-
-			if(config->timesync==0xFFFFFFFF){
-				config->timesync = DEFAULTS_CONF_TIMESYNC;
-				correct = 1;
-			}
-
-			if(config->lowpanbr==0xFFFFFFFF){
-				config->lowpanbr = DEFAULTS_CONF_LOWPANBR;
-				correct = 1;
-			}
-
-			if(config->restartbl==0xFFFFFFFF){
-				config->restartbl = DEFAULTS_CONF_RESTARTBL;
-				correct = 1;
-			}
-		}
-	}
-
-	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			defaults_struct_config_yoda(config);
-		}
-		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, config, sizeof(struct_config_yoda));
-		if(rc){
-			DEFAULTS_LOG("%sCONFIG yoda %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
-		} else {
-			DEFAULTS_LOG("%sCONFIG yoda set to default\n", prefix, correct?"corrected":"set to default");
 		}
 	}
 

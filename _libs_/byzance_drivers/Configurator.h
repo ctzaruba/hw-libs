@@ -5,6 +5,7 @@
 
 #include "ExtMem.h"
 #include "struct_config_yoda.h"
+#include "StructRoutines.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"

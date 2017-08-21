@@ -364,7 +364,7 @@ int BootloaderCommander::cmd_defaults(cmd_type_t type, const char* arg, char* re
 
 	//COMMANDER_DEBUG("settings defaults\n");
 
-	set_defaults(_extmem, _config, (char*)"", 1);
+	set_defaults(_extmem, (char*)"", 1);
 
 	strcpy(resp, "ok");
 
@@ -977,7 +977,7 @@ int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp
 			_extmem->erase_sectors(i, 1);
 		}
 
-		set_defaults(_extmem, _config, "", 1);
+		set_defaults(_extmem, "", 1);
 		BinManager::set_defaults(1);
 
 	}
