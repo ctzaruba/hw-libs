@@ -12,8 +12,8 @@ struct struct_config_yoda {
   uint32_t  netsource;
   uint32_t  configured;
   uint32_t  launched;
-  char      alias[64];  
-  char      trusted;
+  char		alias[64];
+  uint32_t	trusted;
   uint32_t	backuptime;
   uint32_t	webview;
   uint32_t	webport;

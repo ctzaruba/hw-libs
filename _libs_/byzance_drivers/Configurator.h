@@ -126,30 +126,48 @@ class Configurator {
 		/*
 		 * param getters
 		 */
-		static int set_flashflag();
-		static int set_autobackup();
-		static int set_wd_enabled();
-		static int set_wd_time();
-		static int set_blreport();
-		static int set_netsource();
-		static int set_configured();
-		static int set_launched();
-		static int set_alias();
-		static int set_trusted();
-		static int set_backuptime();
-		static int set_webview();
-		static int set_webport();
-		static int set_timeoffset();
-		static int set_timesync();
-		static int set_lowpanbr();
-		static int set_restartbl();
+		static int get_flashflag(uint32_t* val);
+		static int get_autobackup(uint32_t* val);
+		static int get_wdenable(uint32_t* val);
+		static int get_wdtime(uint32_t* val);
+		static int get_blreport(uint32_t* val);
+		static int get_netsource(uint32_t* val);
+		static int get_configured(uint32_t* val);
+		static int get_launched(uint32_t* val);
+		static int get_alias(char* val);
+		static int get_trusted(uint32_t* val);
+		static int get_backuptime(uint32_t* val);
+		static int get_webview(uint32_t* val);
+		static int get_webport(uint32_t* val);
+		static int get_timeoffset(uint32_t* val);
+		static int get_timesync(uint32_t* val);
+		static int get_lowpanbr(uint32_t* val);
+		static int get_restartbl(uint32_t* val);
 
 		/*
 		 * param setters
 		 */
-
+		static int set_flashflag(uint32_t val, bool save = true);
+		static int set_autobackup(uint32_t val, bool save = true);
+		static int set_wdenable(uint32_t val, bool save = true);
+		static int set_wdtime(uint32_t val, bool save = true);
+		static int set_blreport(uint32_t val, bool save = true);
+		static int set_netsource(uint32_t val, bool save = true);
+		static int set_configured(uint32_t val, bool save = true);
+		static int set_launched(uint32_t val, bool save = true);
+		static int set_alias(char* val, bool save = true);
+		static int set_trusted(uint32_t trusted, bool save = true);
+		static int set_backuptime(uint32_t val, bool save = true);
+		static int set_webview(uint32_t val, bool save = true);
+		static int set_webport(uint32_t val, bool save = true);
+		static int set_timeoffset(uint32_t val, bool save = true);
+		static int set_timesync(uint32_t val, bool save = true);
+		static int set_lowpanbr(uint32_t val, bool save = true);
+		static int set_restartbl(uint32_t val, bool save = true);
 
 	private:
+
+		static	int					_save_config();
 
 		static	ExtMem*				_extmem;
 
