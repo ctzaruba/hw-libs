@@ -113,14 +113,6 @@ public:
      */
 	static void init(ExtMem* extmem);
 
-    /** init
-     *
-     * TODO add long description
-     *
-     * @param extmem TODO doplnit
-     */
-	static void init_config(struct_config_yoda* config);
-
 	/** 
      *
      * TODO add long description
@@ -133,7 +125,6 @@ protected:
 
 	static char*				_buffer;
 	static ExtMem*				_extmem;
-	static struct_config_yoda*	_config;
 
 private:
     

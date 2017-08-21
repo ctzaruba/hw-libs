@@ -5,7 +5,6 @@
 
 char*				HTMLParser::_buffer;
 ExtMem*				HTMLParser::_extmem;
-struct_config_yoda*	HTMLParser::_config;
 
 string header;
 string menu;
@@ -35,10 +34,6 @@ void HTMLParser::init(ExtMem* extmem) {
 	// create footer
 	footer += "<br><hr>Copyright Byzance<hr></body></html>";
 
-}
-
-void HTMLParser::init_config(struct_config_yoda* config) {
-	_config = config;
 }
 
 HttpError_t HTMLParser::parse(char* request, string& response) {
@@ -1579,90 +1574,15 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_PAGE_CONFIGURATOR) == 0) {
 
+		uint32_t tmp32 = 0;
+		char buff[64];
+
 		PARSER_INFO("http: requesting configurator\n");
 
 		// vyrobim odpoved
 		response += header;
 		response += menu;
 		response += "<h1>Configurator</h1>";
-
-		// outer alignment
-		response+="<table><tr><td>\n";
-
-		response+="<h2>Overview</h2>\n";
-		response+="<table cellspacing='10px'>\n";
-		response+="<tr><td>flashflag</td><td>";
-		sprintf(_buffer, "%d", (int)_config->flashflag);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>autobackup</td><td>";
-		sprintf(_buffer, "%d", (int)_config->autobackup);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>wdenable</td><td>";
-		sprintf(_buffer, "%d", (int)_config->wdenable);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>wdtime</td><td>";
-		sprintf(_buffer, "%d", (int)_config->wdtime);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>blreport</td><td>";
-		sprintf(_buffer, "%d", (int)_config->blreport);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>netsource</td><td>";
-		sprintf(_buffer, "%d", (int)_config->netsource);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>configured</td><td>";
-		sprintf(_buffer, "%d", (int)_config->configured);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>launched</td><td>";
-		sprintf(_buffer, "%d", (int)_config->launched);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>alias</td><td>";
-		sprintf(_buffer, "%s", (char*)_config->alias);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>trusted</td><td>";
-		sprintf(_buffer, "%d", (int)_config->trusted);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>backuptime</td><td>";
-		sprintf(_buffer, "%d", (int)_config->backuptime);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>webview</td><td>";
-		sprintf(_buffer, "%d", (int)_config->webview);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>webport</td><td>";
-		sprintf(_buffer, "%d", (int)_config->webport);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>timeoffset</td><td>";
-		sprintf(_buffer, "%d", (int)_config->timeoffset);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>timesync</td><td>";
-		sprintf(_buffer, "%d", (int)_config->timesync);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>lowpanbr</td><td>";
-		sprintf(_buffer, "%d", (int)_config->lowpanbr);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>restartbl</td><td>";
-		sprintf(_buffer, "%d", (int)_config->restartbl);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="</table>\n";
-
-		// outer alignment
-		response+="</td><td>\n";
 
 		/*
 		 * CONFIGURATION
@@ -1673,91 +1593,107 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		response+="<table>";
 		response+="<tr><td>Flashflag</td><td><input type=\"checkbox\" name=\"flashflag\" ";
-		if(_config->flashflag){
+		Configurator::get_flashflag(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
 		response+="<tr><td>Autobackup</td><td><input type=\"checkbox\" name=\"autobackup\" ";
-		if(_config->autobackup){
+		Configurator::get_autobackup(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
 		response+="<tr><td>wdenable</td><td><input type=\"checkbox\" name=\"wdenable\" ";
-		if(_config->wdenable){
+		Configurator::get_wdenable(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
 		response+="<tr><td>wdtime</td><td><input type=\"text\" name=\"wdtime\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)_config->wdtime);
+		Configurator::get_wdtime(&tmp32);
+		sprintf(_buffer, "%u", (unsigned int)tmp32);
 		response+=_buffer;
 
 		response += "\"></td></tr>";
 
 		response+="<tr><td>blreport</td><td><input type=\"checkbox\" name=\"blreport\" ";
-		if(_config->blreport){
+		Configurator::get_blreport(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
 		response+="<tr><td>Netsource</td><td><input type=\"text\" name=\"netsource\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)_config->netsource);
+		Configurator::get_netsource(&tmp32);
+		sprintf(_buffer, "%u", (unsigned int)tmp32);
 		response+=_buffer;
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Configured</td><td><input type=\"checkbox\" name=\"configured\" ";
-		if(_config->configured){
+		Configurator::get_configured(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
 		response+="<tr><td>Launched</td><td><input type=\"checkbox\" name=\"launched\" ";
-		if(_config->launched){
+		Configurator::get_launched(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
 		response+="<tr><td>Alias</td><td><input type=\"text\" name=\"alias\" value=\"";
-		response+=_config->alias;
+		Configurator::get_alias(buff);
+		response+=buff;
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Trusted</td><td><input type=\"checkbox\" name=\"trusted\" ";
-		if(_config->trusted){
+		Configurator::get_trusted(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
 		response+="<tr><td>Backuptime</td><td><input type=\"text\" name=\"backuptime\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)_config->backuptime);
+		Configurator::get_backuptime(&tmp32);
+		sprintf(_buffer, "%u", (unsigned int)tmp32);
 		response+=_buffer;
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Webview</td><td><input type=\"checkbox\" name=\"webview\" ";
-		if(_config->webview){
+		Configurator::get_webview(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "></td></tr>";
 
 		response+="<tr><td>Webport</td><td><input type=\"text\" name=\"webport\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)_config->webport);
+		Configurator::get_webport(&tmp32);
+		sprintf(_buffer, "%u", (unsigned int)tmp32);
 		response+=_buffer;
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Timeoffset</td><td><input type=\"text\" name=\"timeoffset\" value=\"";
-		sprintf(_buffer, "%u", (unsigned int)_config->timeoffset);
+		Configurator::get_timeoffset(&tmp32);
+		sprintf(_buffer, "%u", (unsigned int)tmp32);
 		response+=_buffer;
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Timesync</td><td><input type=\"checkbox\" name=\"timesync\" value=\"";
-		if(_config->timesync){
+		Configurator::get_timesync(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Lowpanbr</td><td><input type=\"checkbox\" name=\"lowpanbr\" value=\"";
-		if(_config->lowpanbr){
+		Configurator::get_lowpanbr(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "\"></td></tr>";
@@ -1768,9 +1704,6 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</form>";
 		response += "</fieldset>";
 
-		// outer alignment
-		response+="</td></tr></table>\n";
-
 		/*
 		 * CONFIGURATION
 		 */
@@ -1779,7 +1712,8 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response+="<form action=\"/settings-restart\" method=\"post\">";
 
 		response+="Stay in bootloader <input type=\"checkbox\" name=\"restartbl\" ";
-		if(_config->restartbl){
+		Configurator::get_restartbl(&tmp32);
+		if(tmp32){
 			response+="checked";
 		}
 		response += "><br>";

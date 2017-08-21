@@ -423,7 +423,6 @@ Byzance_Err_TypeDef Byzance::connect() {
 		BYZANCE_LOG("byzance: webview enabled, launching now\n");
 		// inicializace HTTP serveru
 		YODAHttpServer::init(Byzance::_extmem);
-		YODAHttpServer::init_config(&_config);
 	} else {
 		BYZANCE_LOG("byzance: webview disabled\n");
 	}

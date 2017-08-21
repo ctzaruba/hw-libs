@@ -98,14 +98,6 @@ public:
      */
 	static void init(ExtMem* extmem);
 
-    /** init
-     *
-     * TODO add long description
-     *
-     * @param extmem TODO doplnit
-     */
-	static void init_config(struct_config_yoda* config);
-
 	 /** init_eth
       *
       * TODO add long description

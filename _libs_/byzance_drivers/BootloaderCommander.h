@@ -16,10 +16,8 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-#include "struct_config_yoda.h"
 #include "struct_wifi_credentials.h"
 #include "struct_mqtt.h"
-#include "struct_binary.h"
 #include "macros_bootloader.h"
 #include "support_functions.h"
 #include "BinManager.h"
