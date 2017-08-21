@@ -6,7 +6,6 @@
 size_t				BootloaderCommander::_cmdcount;
 ExtMem*				BootloaderCommander::_extmem;
 IntMem*				BootloaderCommander::_intmem;
-struct_config_yoda*	BootloaderCommander::_config;
 
 BootloaderCommander::BootloaderCommander(){
 
@@ -14,10 +13,9 @@ BootloaderCommander::BootloaderCommander(){
 	_cmdcount = sizeof commands / sizeof commands[0];
 }
 
-void BootloaderCommander::init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config){
+void BootloaderCommander::init(ExtMem *extmem, IntMem *intmem){
 	_extmem = extmem;
 	_intmem = intmem;
-	_config = config;
 }
 
 size_t BootloaderCommander::size(void){
@@ -331,7 +329,10 @@ int BootloaderCommander::cmd_trusted(cmd_type_t type, const char* arg, char* res
 	UNUSED(type);
 	UNUSED(arg);
 
-	sprintf(resp, "%d", _config->trusted);
+	uint32_t tmp32;
+	Configurator::get_trusted(&tmp32);
+
+	sprintf(resp, "%d", tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -343,9 +344,7 @@ int BootloaderCommander::cmd_launch_reset(cmd_type_t type, const char* arg, char
 
 	int rc = 0;
 
-	_config->launched = 0;
-
-	rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+	rc = Configurator::set_launched(0);
 	if(rc){
 		strcpy(resp, "error");
 		return COMMAND_RESPONSE_ERROR;
@@ -364,6 +363,7 @@ int BootloaderCommander::cmd_defaults(cmd_type_t type, const char* arg, char* re
 
 	//COMMANDER_DEBUG("settings defaults\n");
 
+	// TODO: defaults for configurator and binmanager
 	set_defaults(_extmem, (char*)"", 1);
 
 	strcpy(resp, "ok");
@@ -580,12 +580,11 @@ int BootloaderCommander::cmd_alias(cmd_type_t type, const char* arg, char* resp)
 
 	if (type == COMMAND_TYPE_PARAM){
 
-		strcpy(_config->alias, arg);
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_alias(arg);
 
 	}
 
-	strcpy(resp, _config->alias);
+	Configurator::get_alias(resp);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -644,12 +643,12 @@ int BootloaderCommander::cmd_blreport(cmd_type_t type, const char* arg, char* re
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->blreport = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_blreport(tmp32);
 
 	}
 
-	sprintf(resp, "%d", (int)_config->blreport);
+	Configurator::get_blreport(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -660,12 +659,12 @@ int BootloaderCommander::cmd_wdenable(cmd_type_t type, const char* arg, char* re
 
 	if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
-		_config->wdenable = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_wdenable(tmp32);
 
 	}
 
-	sprintf(resp, "%d", (int)_config->wdenable);
+	Configurator::get_blreport(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -677,12 +676,12 @@ int BootloaderCommander::cmd_wdtime(cmd_type_t type, const char* arg, char* resp
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->wdtime = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_wdtime(tmp32);
 
 	}
 
-	sprintf(resp, "%d", (int)_config->wdtime);
+	Configurator::get_wdtime(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -694,12 +693,12 @@ int BootloaderCommander::cmd_autobackup(cmd_type_t type, const char* arg, char* 
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->autobackup = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_autobackup(tmp32);
 
 	}
 
-	sprintf(resp, "%d", (int)_config->autobackup);
+	Configurator::get_autobackup(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -711,12 +710,12 @@ int BootloaderCommander::cmd_netsource(cmd_type_t type, const char* arg, char* r
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->netsource = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_netsource(tmp32);
 
 	}
 
-	sprintf(resp, "%d", (int)_config->netsource);
+	Configurator::get_netsource(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -727,12 +726,12 @@ int BootloaderCommander::cmd_configured(cmd_type_t type, const char* arg, char* 
 
 	if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
-		_config->configured = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_configured(tmp32);
 
 	}
 
-	sprintf(resp, "%d", (int)_config->configured);
+	Configurator::get_configured(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -761,12 +760,12 @@ int BootloaderCommander::cmd_backuptime(cmd_type_t type, const char* arg, char* 
 	if(type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->backuptime = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_backuptime(tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)_config->backuptime);
+	Configurator::get_backuptime(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -777,12 +776,12 @@ int BootloaderCommander::cmd_webview(cmd_type_t type, const char* arg, char* res
 
 	if (type == COMMAND_TYPE_PARAM){
 		tmp32 = atoi(arg);
-		_config->webview = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_webview(tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)_config->webview);
+	Configurator::get_webview(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -794,12 +793,12 @@ int BootloaderCommander::cmd_webport(cmd_type_t type, const char* arg, char* res
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->webport = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_webport(tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)_config->webport);
+	Configurator::get_webport(&tmp32);
+	sprintf(resp, "%u", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -811,12 +810,12 @@ int BootloaderCommander::cmd_timeoffset(cmd_type_t type, const char* arg, char* 
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->timeoffset = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_timeoffset(tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)_config->timeoffset);
+	Configurator::get_timeoffset(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -828,12 +827,12 @@ int BootloaderCommander::cmd_timesync(cmd_type_t type, const char* arg, char* re
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->timesync = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_timesync(tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)_config->timesync);
+	Configurator::get_timesync(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -845,12 +844,12 @@ int BootloaderCommander::cmd_lowpanbr(cmd_type_t type, const char* arg, char* re
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->lowpanbr = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_lowpanbr(tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)_config->lowpanbr);
+	Configurator::get_lowpanbr(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -862,12 +861,12 @@ int BootloaderCommander::cmd_restartbl(cmd_type_t type, const char* arg, char* r
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		_config->restartbl = tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		Configurator::set_restartbl(tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)_config->restartbl);
+	Configurator::get_restartbl(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 
@@ -1079,6 +1078,8 @@ const char* BootloaderCommander::_get_name(int (*fp)(cmd_type_t type, const char
 			return commands[i].name;
 		}
 	}
+
+	return NULL;
 }
 
 #endif /* TARGETS DEFINED */

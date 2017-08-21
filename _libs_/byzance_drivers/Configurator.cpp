@@ -454,7 +454,7 @@ int Configurator::set_launched(uint32_t val, bool save){
 	return CONFIG_OK;
 }
 
-int Configurator::set_alias(char* val, bool save){
+int Configurator::set_alias(const char* val, bool save){
 
 	int rc = 0;
 

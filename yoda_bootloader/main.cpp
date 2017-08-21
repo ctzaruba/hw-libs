@@ -16,6 +16,8 @@
 #include "BootloaderCommander.h"
 #include "macros_bootloader.h"
 
+#include "Configurator.h"
+
 #if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
 	#define BOOTLOADER_LED_ON 	1
 	#define BOOTLOADER_LED_OFF 	0
@@ -29,6 +31,9 @@
 USBSerial usb(0x1f01, 0x2013, 0x0002, false);
 
 Serial *pc;
+
+uint32_t tmp32 = 0;
+char buff[64];
 
 typedef enum : unsigned char {
 	BOOTLOADER_SOURCE_SERIAL,
@@ -89,8 +94,6 @@ BootloaderMode_TypeDef mode;
 string cmd;
 
 volatile char				data_flag = 0;
-
-struct_config_yoda config;
 
 BootloaderCommander commander;
 
@@ -249,13 +252,9 @@ int main() {
 	intmem->init();
 
     /*
-     * READ CONFIGURATION
+     * Init configurator
      */
-    rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
-    if(rc){
-    	BOOTLOADER_INFO("* Yoda config load: \terror #%d\n", rc);
-    	while(1);
-    }
+	Configurator::init(extmem);
 
     /*
      * Init binary manager
@@ -266,7 +265,7 @@ int main() {
     BinManager::init(extmem, intmem);
 
 
-    commander.init(extmem, intmem, &config);
+    commander.init(extmem, intmem);
 
     bootloader_app();
 
@@ -315,7 +314,9 @@ void bootloader_app(){
 	char mac_addr[64];
 	get_mac_address(mac_addr);
 	BOOTLOADER_INFO("* MAC address is %s\n", mac_addr);
-	BOOTLOADER_INFO("* Alias is %s\n", config.alias);
+
+	Configurator::get_alias(buff);
+	BOOTLOADER_INFO("* Alias is %s\n", buff);
 
 	/*
 	 * Measure how long is the user button pressed
@@ -368,7 +369,8 @@ void bootloader_app(){
 	/*
 	 * AUTO BACKUP
 	 */
-	if(config.autobackup) {
+	Configurator::get_autobackup(&tmp32);
+	if(tmp32) {
 		BOOTLOADER_INFO("* Autobackup: \tON\n");
 	} else {
 		BOOTLOADER_INFO("* Autobackup: \tOFF\n");
@@ -377,12 +379,12 @@ void bootloader_app(){
 	/*
 	 * RESTARTBL
 	 */
-	if(config.restartbl) {
+	Configurator::get_restartbl(&tmp32);
+	if(tmp32) {
 		BOOTLOADER_INFO("* Restart BL: \tON\n");
 		if(!mode){
 			mode=BOOTLOADER_MODE_COMMANDS;
-			config.restartbl = 0;
-		    rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+			rc = Configurator::set_restartbl(0);
 			if(rc){
 				BOOTLOADER_INFO("* Yoda config save: \terror #%d\n", rc);
 				 while(1);
@@ -395,8 +397,9 @@ void bootloader_app(){
 	/*
 	 * PREVIOUS LAUNCH CHECK
 	 */
-	if(config.launched){
-		BOOTLOADER_INFO("* Prev. launch: \tERROR (%d)\n", config.launched);
+	Configurator::get_launched(&tmp32);
+	if(tmp32) {
+		BOOTLOADER_INFO("* Prev. launch: \tERROR (%d)\n", tmp32);
 
 		// if binary launch failed, attemp to to run restore in all cases
 		// in restore process is checked validity of backup file
@@ -411,7 +414,8 @@ void bootloader_app(){
 	/*
 	 * CONFIGURED CHECK
 	 */
-	if(config.configured){
+	Configurator::get_configured(&tmp32);
+	if(tmp32) {
 		BOOTLOADER_INFO("* Configured: \tTRUE\n");
 	} else {
 		BOOTLOADER_INFO("* Configured: \tFALSE\n");
@@ -423,7 +427,8 @@ void bootloader_app(){
 	/*
 	 * FLASH FLAG CHECK
 	 */
-	if(config.flashflag){
+	Configurator::get_flashflag(&tmp32);
+	if(tmp32) {
 		BOOTLOADER_INFO("* Flash flag: \tPRESENT\n");
 		if(!mode){
 			mode = BOOTLOADER_MODE_FLASH;
@@ -448,7 +453,8 @@ void bootloader_app(){
     /*
      * Firmware is trusted?
      */
-	switch(config.trusted){
+	Configurator::get_trusted(&tmp32);
+	switch(tmp32) {
 	case TRUSTED_NONE:
 		BOOTLOADER_INFO("* Trusted: \t\tNONE\n");
 		break;
@@ -506,12 +512,9 @@ void bootloader_app(){
 		// flash process
 		BinManager::flash_firmware(MODE_FLASH);
 
-		// clear flashflag
-		config.flashflag	= 0;
-	    config.launched		= 1;
-	    config.trusted		= 0;
-
-	    rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &config, sizeof(struct_config_yoda));
+		Configurator::set_flashflag(0, false);
+		Configurator::set_launched(1, false);
+		rc = Configurator::set_trusted(0, true);
 		if(rc){
 			BOOTLOADER_INFO("* Yoda config save: \terror #%d\n", rc);
 			 while(1);
@@ -564,11 +567,16 @@ void bootloader_end(){
 	 */
     // must check for wd_times bigger than 0,
     // otherwise bootloader will fail because of diving by 0 while configuring wd
-    if((config.wdenable)&&(config.wdtime)){
+    uint32_t tmp32b = 0;
+
+    Configurator::get_wdtime(&tmp32);
+    Configurator::get_wdenable(&tmp32b);
+
+    if((tmp32)&&(tmp32b)){
 
     	Watchdog wd;
-    	wd.configure((float)config.wdtime);
-    	BOOTLOADER_INFO("* Watchdog enabled and configured to %d seconds\n", (int)config.wdtime);
+    	wd.configure((float)tmp32);
+    	BOOTLOADER_INFO("* Watchdog enabled and configured to %d seconds\n", (int)tmp32);
     } else {
     	BOOTLOADER_INFO("* Watchdog disabled\n");
     }
@@ -681,7 +689,8 @@ void bootloader_print(const char* format, ...){
 	va_end (args);
 
 	// menu is written into both interfaces
-	if(config.blreport){
+	Configurator::get_blreport(&tmp32);
+	if(tmp32){
 		pc->printf(buffer);
 		usb.printf(buffer);
 	}

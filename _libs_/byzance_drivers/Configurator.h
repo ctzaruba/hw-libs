@@ -156,7 +156,7 @@ class Configurator {
 		static int set_netsource(uint32_t val, bool save = true);
 		static int set_configured(uint32_t val, bool save = true);
 		static int set_launched(uint32_t val, bool save = true);
-		static int set_alias(char* val, bool save = true);
+		static int set_alias(const char* val, bool save = true);
 		static int set_trusted(uint32_t trusted, bool save = true);
 		static int set_backuptime(uint32_t val, bool save = true);
 		static int set_webview(uint32_t val, bool save = true);

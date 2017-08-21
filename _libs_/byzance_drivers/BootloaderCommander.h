@@ -26,6 +26,8 @@
 
 #include "YODA_bootloader_defaults.h"
 
+#include "Configurator.h"
+
 #ifndef COMMANDER_DEBUGGING_LEVEL
 #define COMMANDER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 #endif
@@ -98,7 +100,7 @@ class BootloaderCommander{
 
 	public:
 		BootloaderCommander();
-		void	init(ExtMem *extmem, IntMem *intmem, struct_config_yoda *config);
+		void	init(ExtMem *extmem, IntMem *intmem);
 
 		size_t	size(void);
 		int		parse(string& cmd);
