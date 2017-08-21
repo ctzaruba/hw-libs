@@ -16,8 +16,6 @@ char*					YODAHttpServer::_buffer;
 
 Thread*					YODAHttpServer::_thread_http;
 
-struct_config_yoda*		YODAHttpServer::_config;
-
 #define THREAD_SIGNAL_SERVER_EVENT		0x01
 #define THREAD_SIGNAL_SOCKET_EVENT		0x02
 
@@ -36,12 +34,6 @@ void YODAHttpServer::init(ExtMem* extmem) {
 	YODAHttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
 
 	HTMLParser::init(extmem);
-}
-
-void YODAHttpServer::init_config(struct_config_yoda* config){
-	YODAHttpServer::_config = config;
-
-	HTMLParser::init_config(config);
 }
 
 void YODAHttpServer::init_itf(NetworkInterface* itf) {
@@ -73,11 +65,13 @@ void YODAHttpServer::_thread_http_function() {
 
 	//_http_socket->sigio(&_state_changed_sock);
 
-	if (_http_server->bind((uint16_t) _config->webport)) {
-		SERVER_ERROR("http: bind at port %d failed\n", _config->webport);
+	uint32_t tmp32 = 0;
+	Configurator::get_webport(&tmp32);
+	if (_http_server->bind((uint16_t) tmp32)) {
+		SERVER_ERROR("http: bind at port %d failed\n", tmp32);
 		return;
 	} else {
-		SERVER_LOG("http: bind at port %d ok\n", _config->webport);
+		SERVER_LOG("http: bind at port %d ok\n", tmp32);
 	}
 
 	if (_http_server->listen(10) < 0) {
@@ -282,8 +276,11 @@ void YODAHttpServer::_create_header(HttpError_t code, string& header, size_t len
 
 void YODAHttpServer::_send_response(string& data) {
 
+	uint32_t tmp32 = 0;
+
+	Configurator::get_netsource(&tmp32);
 	// posle se odpoved
-	if (_config->netsource == NETSOURCE_ETHERNET) {
+	if (tmp32 == NETSOURCE_ETHERNET) {
 		int rc = 0;
 		unsigned int remaining;
 		unsigned int sent = 0;
