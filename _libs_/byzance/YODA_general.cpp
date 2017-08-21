@@ -56,8 +56,6 @@ ByzanceWorker*			worker;
 Watchdog*				Byzance::_wd;
 ByzanceSpi*				Byzance::_spi;
 
-struct_config_yoda		Byzance::_config;
-
 // pokud zapnu link connection, tak se automaticky bude linková a clientová vrstva pokouset pripojit k internetu
 bool					Byzance::_link_connection_enabled;
 bool					Byzance::_link_connected;
@@ -83,6 +81,8 @@ static mem_stat_t heap_info;
 #define THREAD_SIGNAL_NEW_MSG	0x01
 
 Byzance_Err_TypeDef Byzance::init(){
+
+	uint32_t tmp32 = 0;
 
 	int rc = 0;
 
@@ -181,15 +181,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	Byzance::_intmem->init();
 
 	/*
-	 * LOAD CONFIG
-	 */
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
-	if(rc){
-		BYZANCE_ERROR("byzance: init: Extmem read error, catastrophic failure (code=%d)\n", rc);
-		ByzanceCore::catastropic_failure();
-	}
-
-	/*
 	 * Init configurator
 	 */
 	rc = Configurator::init(_extmem);
@@ -228,8 +219,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 		// REMOVE 'TRUSTED' STATUS
 		BYZANCE_DEBUG("byzance: removing 'trusted' status\n");
-		_config.trusted = TRUSTED_NONE;
-		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+		rc = Configurator::set_trusted(TRUSTED_NONE);
 		if(rc){
 			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
 			ByzanceCore::catastropic_failure();
@@ -285,12 +275,16 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * LowpanBR - only if netsource is not lopwan and lowpanbr flag is set
 	 */
-	if(_config.lowpanbr == 1 && _config.netsource != NETSOURCE_6LOWPAN){
-		LowpanBR::init(&_itf);
+	Configurator::get_lowpanbr(&tmp32);
+	if(tmp32){
+		Configurator::get_netsource(&tmp32);
+		if(tmp32 != NETSOURCE_6LOWPAN){
+			LowpanBR::init(&_itf);
+		} else {
+			BYZANCE_ERROR("byzance: invalid configuration - netsource is lowpan while lowpanbr flag set\n");
+		}
 	}
-	if(_config.lowpanbr == 1 && _config.netsource == NETSOURCE_6LOWPAN){
-		BYZANCE_ERROR("byzance: invalid configuration - netsource is lowpan while lowpanbr flag set\n");
-	}
+
 #endif
 
 	/*
@@ -319,9 +313,9 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * LAUNCH flag reset
 	 */
-	if(_config.launched){
-		_config.launched = 0;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+    Configurator::get_launched(&tmp32);
+	if(tmp32){
+		Configurator::set_launched(0);
 		BYZANCE_WARNING("byzance: launch flag reset\n");
 	} else {
 		BYZANCE_WARNING("byzance: launch flag missing\n");
@@ -344,7 +338,10 @@ Byzance_Err_TypeDef Byzance::init(){
  */
 Byzance_Err_TypeDef Byzance::connect() {
 
-	switch(_config.netsource){
+	uint32_t tmp32 = 0;
+
+	Configurator::get_netsource(&tmp32);
+	switch(tmp32){
 
 		case NETSOURCE_DISABLED:
 			BYZANCE_WARNING("byzance: network interface disabled\n");
@@ -397,15 +394,15 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 		default:
 
-			BYZANCE_ERROR("byzance: unknown connection interface = %d\n", _config.netsource);
+			BYZANCE_ERROR("byzance: unknown connection interface = %d\n", tmp32);
 
 			return BYZANCE_LINKED_DOWN;
 	}
 
-	if(_config.netsource){
+	if(tmp32){
 		// inicilizace clienta
 		ByzanceClient::init(Byzance::_extmem, ByzanceCore::_fullID);
-		ByzanceClient::set_netsource((Netsource_t)_config.netsource);
+		ByzanceClient::set_netsource((Netsource_t)tmp32);
 
 		// pokud client zahodí nějakou zprávu, vyvolá se tento callback
 		ByzanceClient::attach_msg_thrown(&_client_msg_thrown);
@@ -419,7 +416,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 		_link_connection_enabled = 1;
 	}
 
-	if(_config.webview){
+	Configurator::get_webview(&tmp32);
+	if(tmp32){
 		BYZANCE_LOG("byzance: webview enabled, launching now\n");
 		// inicializace HTTP serveru
 		YODAHttpServer::init(Byzance::_extmem);
@@ -431,7 +429,10 @@ Byzance_Err_TypeDef Byzance::connect() {
 }
 
 const char* Byzance::get_alias(){
-	return _config.alias;
+	// TODO: tohle asi nebude fungovat
+	char buff[64];
+	Configurator::get_alias(buff);
+	return buff;
 }
 
 const char* Byzance::get_ip_address(){
@@ -449,7 +450,9 @@ const char* Byzance::get_mac_address(){
 }
 
 bool Byzance::get_trusted(){
-	if(_config.trusted == TRUSTED_VERIFIED){
+	uint32_t tmp32 = 0;
+	Configurator::get_trusted(&tmp32);
+	if(tmp32 == TRUSTED_VERIFIED){
 		return true;
 	}
 
@@ -466,7 +469,11 @@ const char* Byzance::get_full_id(){
 }
 
 time_t Byzance::get_timeoffset(){
-	return _config.timeoffset;
+
+	uint32_t tmp32 = 0;
+	Configurator::get_timeoffset(&tmp32);
+
+	return tmp32;
 }
 
 uint32_t Byzance::get_revision(){
@@ -516,6 +523,7 @@ void Byzance::_thread_byzance_function() {
 	static message_struct	msg;
 	static uint8_t			cntr;
 	int rc = 0;
+	uint32_t tmp32 = 0;
 
 	//state_new previous_state;
 	//memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
@@ -533,7 +541,9 @@ void Byzance::_thread_byzance_function() {
 
 		// when autobackup is disabled during backup process,
 		// backup process is stopped
-		if((!_config.autobackup) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
+
+		Configurator::get_autobackup(&tmp32);
+		if((!tmp32) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
 
 			BinManager::backup_stop();
 			BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
@@ -577,7 +587,9 @@ void Byzance::_thread_byzance_function() {
 				 **************************************/
 
 				BYZANCE_INFO("byzance: using interface: ");
-				switch(_config.netsource){
+
+				Configurator::get_netsource(&tmp32);
+				switch(tmp32){
 				case NETSOURCE_ETHERNET:
 					BYZANCE_INFO("ethernet\n");
 					break;
@@ -602,7 +614,7 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_LOG("byzance: interface ip = %s\n", _itf->get_ip_address());
 					BYZANCE_INFO("byzance: interface mac = %s\n", _itf->get_mac_address());
 					//setting up dns client for lowpan
-					if(_config.netsource == NETSOURCE_6LOWPAN){
+					if(tmp32 == NETSOURCE_6LOWPAN){
 						//get ipv6 border router address
 						char d[64];
 						if(mesh.getRouterIpAddress(d,sizeof(d))){
@@ -657,10 +669,11 @@ void Byzance::_thread_byzance_function() {
 					}
 
 					// update binary trusted status
-					if(_config.trusted==TRUSTED_NONE){
+
+					Configurator::get_trusted(&tmp32);
+					if(tmp32==TRUSTED_NONE){
 						BYZANCE_ERROR("byzance: writing TRUSTED\n");
-						_config.trusted = TRUSTED_CONNECTED;
-						_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+						Configurator::set_trusted(TRUSTED_CONNECTED);
 						BYZANCE_WARNING("byzance: binary trusted status updated to 'CONNECTED'\n");
 					}
 
@@ -673,24 +686,25 @@ void Byzance::_thread_byzance_function() {
 
 
 		// make binary verified and begin backup procedure if there is no backup
-		if(_config.trusted!=TRUSTED_VERIFIED){
 
-			if(ByzanceCore::uptime>_config.backuptime){
+		Configurator::get_trusted(&tmp32);
+		if(tmp32!=TRUSTED_VERIFIED){
+
+			Configurator::get_backuptime(&tmp32);
+			if(ByzanceCore::uptime>tmp32){
 
 				/*
 				 * update "verified" status
 				 */
-				_config.trusted = TRUSTED_VERIFIED;
-				BYZANCE_ERROR("byzance: writing VERIFIED because uptime > %d\n", _config.backuptime);
-				_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+				Configurator::set_trusted(TRUSTED_VERIFIED);
 				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
 
 				/*
 				 * run backup procedure
 				 */
 
-				if(_config.autobackup){
-
+				Configurator::get_autobackup(&tmp32);
+				if(tmp32){
 					rc = BinManager::backup_start(true);
 					if(rc == BINMGR_ERROR_BUSY){
 						BYZANCE_WARNING("byzance: backup busy - probably running from init\n");

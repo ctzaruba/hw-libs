@@ -386,8 +386,6 @@ protected:
     static Watchdog				*_wd;
     static ByzanceSpi			*_spi;
 
-	static struct_config_yoda	_config;
-
     /*
      *	RTOS thread
      */
