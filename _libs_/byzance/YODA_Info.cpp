@@ -8,13 +8,10 @@ NetworkInterface*	YODAInfo::_itf;
 
 picojson::object*	YODAInfo::_json_outcomming;
 
-struct_config_yoda*	YODAInfo::_config;
-
 Callback<void(worker_result*)>	YODAInfo::_req_done;
 
-void YODAInfo::init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem){
+void YODAInfo::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
-	_config = config;
 	_extmem = extmem;
 
 }
@@ -92,8 +89,11 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting alias\n");
 
-		(*_json_outcomming)["alias"] = picojson::value(_config->alias);
-		TOPIC_INFO_INFO("info: alias = %s\n", _config->alias);
+		char buff[64];
+		Configurator::get_alias(buff);
+
+		(*_json_outcomming)["alias"] = picojson::value(buff);
+		TOPIC_INFO_INFO("info: alias = %s\n", buff);
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
@@ -329,7 +329,9 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting autobackup\n");
 
-		if(_config->autobackup){
+		uint32_t tmp32 = 0;
+		Configurator::get_autobackup(&tmp32);
+		if(tmp32){
 			(*_json_outcomming)["autobackup"] = picojson::value(true);
 			TOPIC_INFO_INFO("info: autobackup = true\n");
 		} else {
@@ -574,7 +576,9 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting webview\n");
 
-		if(_config->webview){
+		uint32_t tmp32 = 0;
+		Configurator::get_webview(&tmp32);
+		if(tmp32){
 			(*_json_outcomming)["webview"] = picojson::value(true);
 		} else {
 			(*_json_outcomming)["webview"] = picojson::value(false);
@@ -595,9 +599,12 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting webport\n");
 
-		(*_json_outcomming)["webport"] = picojson::value((double)_config->webport);
+		uint32_t tmp32 = 0;
+		Configurator::get_webport(&tmp32);
 
-		TOPIC_INFO_INFO("info: webport = %u\n", (unsigned int)_config->webport);
+		(*_json_outcomming)["webport"] = picojson::value((double)tmp32);
+
+		TOPIC_INFO_INFO("info: webport = %u\n", (unsigned int)tmp32);
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);

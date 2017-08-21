@@ -99,7 +99,7 @@ class ByzanceWorker{
 
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
-			static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem, struct_config_yoda* config);
+			static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem);
 			static void init_itf(NetworkInterface* itf);
 		#endif
 
@@ -147,22 +147,15 @@ class ByzanceWorker{
 		static string 			_outcomming_topic;
 		static picojson::object _outcomming_json;
 
-		static string 			_slow_topic;
-		static string 			_slow_msgid;
-
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
 			static ExtMem				*_extmem;
 			static NetworkInterface		*_itf;
 		#endif
 
-			static struct_config_yoda*	_config;
-
 		#if	defined(TARGET_BYZANCE_BUSKITG2) || \
 			defined(TARGET_BYZANCE_WRLSKITG2)
 			static Sender 			*_sender;
-
-			static struct_config_device*	_config;
 		#endif
 
 	private:

@@ -6,18 +6,13 @@ IntMem 					*ByzanceWorker::_intmem;
 string 					ByzanceWorker::_outcomming_topic;
 picojson::object		ByzanceWorker::_outcomming_json;
 
-string 					ByzanceWorker::_slow_topic;
-string 					ByzanceWorker::_slow_msgid;
-
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
 ExtMem 					*ByzanceWorker::_extmem;
 NetworkInterface		*ByzanceWorker::_itf;
 
-struct_config_yoda*		ByzanceWorker::_config;
 #elif	defined (TARGET_BYZANCE_BUSKITG2) || \
 		defined (TARGET_BYZANCE_WRLSKITG2)
-struct_config_device*	ByzanceWorker::_config;
 Sender 					*ByzanceWorker::_sender;
 #endif
 
@@ -28,7 +23,7 @@ Callback<void(WorkerState_t)> ByzanceWorker::_worker_state_changed;
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
 	defined(TARGET_BYZANCE_YODAG3E)
-ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_config_yoda* config){
+ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
@@ -36,17 +31,13 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem, struct_confi
 		_extmem = extmem;
 		_intmem = intmem;
 
-		_config = config;
-
-		YODACommands::init(&_outcomming_json, _config, extmem, intmem);
-		//YODACommands::init_slow(&_slow_topic, &_slow_msgid);
-		//YODACommands::attach_state_changed(&_callback_commands_state_changed);
+		YODACommands::init(&_outcomming_json, extmem, intmem);
 		YODACommands::attach_done(&_request_done);
 
-		YODASettings::init(&_outcomming_json, _config, extmem);
+		YODASettings::init(&_outcomming_json, extmem);
 		YODASettings::attach_done(&_request_done);
 
-		YODAInfo::init(&_outcomming_json, _config, extmem);
+		YODAInfo::init(&_outcomming_json, extmem);
 		YODAInfo::attach_done(&_request_done);
 
 	}

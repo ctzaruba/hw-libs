@@ -19,11 +19,11 @@
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
 #include "struct_worker_result.h"
-#include "struct_config_yoda.h"
 #include "DevList.h"
 #include "support_functions.h"
 #include "Console.h"
 #include "BinManager.h"
+#include "Configurator.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -86,7 +86,7 @@ public:
      * @param json_outcomming TODO doplnit
      * @param extmem TODO doplnit
      */
-	static void		init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem);
+	static void		init(picojson::object* json_outcomming, ExtMem *extmem);
 
 	static void		init_itf(NetworkInterface* itf);
 
@@ -122,8 +122,6 @@ protected:
 	static NetworkInterface*	_itf;
 
 	static picojson::object*	_json_outcomming;
-
-	static struct_config_yoda*	_config;
 
 	static Callback<void(worker_result*)>	_req_done;
 

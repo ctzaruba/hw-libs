@@ -5,13 +5,11 @@
 
 ExtMem*				YODASettings::_extmem;
 picojson::object*	YODASettings::_json_outcomming;
-struct_config_yoda*	YODASettings::_config;
 
 Callback<void(worker_result*)>	YODASettings::_req_done;
 
-void YODASettings::init(picojson::object* json_outcomming, struct_config_yoda *config, ExtMem *extmem){
+void YODASettings::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
-	_config = config;
 	_extmem = extmem;
 }
 
@@ -41,8 +39,10 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_SETTINGS_INFO("settings: alias\n");
 
-		strcpy(_config->alias, json_data_incomming.get("value").get<string>().c_str());
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		char buff[64];
+
+		strcpy(buff, json_data_incomming.get("value").get<string>().c_str());
+		Configurator::set_alias(buff);
 
 		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", _config->alias);
 
@@ -85,16 +85,14 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		// autobackup on
 		if(json_data_incomming.get("value").get<bool>()){
-			_config->autobackup = 1;
+			Configurator::set_autobackup(1);
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'true'\n");
-			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 			(*_json_outcomming)["value"] = picojson::value(true);
 
 		// autobackup off
 		} else {
-			_config->autobackup = 0;
+			Configurator::set_autobackup(0);
 			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'false'\n");
-			_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
 			(*_json_outcomming)["value"] = picojson::value(false);
 		}
 
@@ -257,21 +255,28 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_SETTINGS_INFO("settings: webview\n");
 
-		_config->webview = json_data_incomming.get("value").get<bool>();
+		int rc = 0;
+		uint32_t tmp32 = 0;
 
-		(*_json_outcomming)["value"] = picojson::value((bool)_config->webview);
+		tmp32 = json_data_incomming.get("value").get<bool>();
 
-		if(_config->webview){
-			TOPIC_SETTINGS_INFO("settings: webview enabled\n");
-		} else {
-			TOPIC_SETTINGS_INFO("settings: webview disabled\n");
+		rc = Configurator::set_webview(tmp32);
+		if(!rc) {
+			(*_json_outcomming)["value"] = picojson::value((bool)tmp32);
+
+			if(tmp32){
+				TOPIC_SETTINGS_INFO("settings: webview enabled\n");
+			} else {
+				TOPIC_SETTINGS_INFO("settings: webview disabled\n");
+			}
+
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
+			return;
 		}
 
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+		// todo: error
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
-		return;
 
 	/*****************************************************
 	 *
@@ -282,17 +287,25 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_SETTINGS_INFO("settings: webport\n");
 
-		_config->webport = (unsigned int)json_data_incomming.get("value").get<double>();
+		int rc = 0;
+		uint32_t tmp32 = 0;
 
-		(*_json_outcomming)["value"] = picojson::value((double)_config->webport);
+		tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
 
-		TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)_config->webport);
+		rc = Configurator::set_webport(tmp32);
+		if(!rc) {
 
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+			(*_json_outcomming)["value"] = picojson::value((double)tmp32);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
-		return;
+			TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)_config->webport);
+
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
+			return;
+		}
+
+		// todo: error
+
 
 	/*****************************************************
 	 *

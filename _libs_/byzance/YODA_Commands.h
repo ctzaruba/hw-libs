@@ -96,7 +96,7 @@ public:
      * @param intmem TODO doplnit
      *
      */
-	static void		init(picojson::object* json_outcomming, struct_config_yoda* config, ExtMem* extmem, IntMem* intmem);
+	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
 
 	/** TODO add brief
      *
@@ -156,14 +156,10 @@ protected:
 
 	static picojson::object*	_json_outcomming;
 
-	static struct_config_yoda*	_config;
-
 	static uint32_t		_bin_crc_calculated;
 	static uint32_t		_bin_crc_received;
 	static uint32_t		_part_index_expected;
 	static uint32_t		_bin_size_written;
-
-	//static CommandsState_t	_state;
 
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;

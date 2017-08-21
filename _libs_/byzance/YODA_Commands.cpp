@@ -14,26 +14,16 @@ uint32_t 	YODACommands::_bin_size_written			= 0;
 Callback<void(worker_result*)>	YODACommands::_req_done;
 
 picojson::object*	YODACommands::_json_outcomming;
-struct_config_yoda*	YODACommands::_config;
 Timer 				YODACommands::_timer_upload;
 
-void YODACommands::init(picojson::object* json_outcomming, struct_config_yoda* config, ExtMem *ext_mem, IntMem *int_mem){
+void YODACommands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
 
 	_json_outcomming = json_outcomming;
-
-	_config = config;
 
 	_extmem = ext_mem;
 	_intmem = int_mem;
 
 }
-
-/*
-void YODACommands::init_slow(string* topic, string* msgid){
-	_slow_topic = topic;
-	_slow_msgid = msgid;
-}
-*/
 
 void YODACommands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
@@ -140,12 +130,12 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 			/*
 			 * disable flashflag in all cases, from now there can be mess in extmem and integrity of files can be broken
 			 */
-			if(_config->flashflag){
+			uint32_t tmp32;
+			Configurator::get_flashflag(&tmp32);
+			if(tmp32){
 
 				TOPIC_COMMANDS_INFO("commands: upload/start: disabling flashflag\n");
-				_config->flashflag = false;
-
-				rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
+				rc = Configurator::set_flashflag(0);
 				if(rc != 0){
 					TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
@@ -455,12 +445,8 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 				 */
 				TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
 
-				// enable flashflag
-				_config->flashflag = 1;
-				// save structure with flashflag
-				rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, _config, sizeof(struct_config_yoda));
-				if(rc!=EXTMEM_OK){
-
+				rc = Configurator::set_flashflag(1);
+				if(rc){
 					TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
@@ -495,7 +481,9 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			case BIN_COMPONENT_BACKUP:
 
-				if(_config->autobackup){
+				uint32_t tmp32;
+				Configurator::get_autobackup(&tmp32);
+				if(tmp32){
 					// if autobackup is enabled, static backup update is declined
 					TOPIC_COMMANDS_ERROR("commands: update: backup update declined because autobackup feature is enabled\n", rc);
 					result.rc = ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED;

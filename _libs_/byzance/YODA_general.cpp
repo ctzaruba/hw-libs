@@ -529,7 +529,6 @@ void Byzance::_thread_byzance_function() {
 		 * Handle some processes like
 		 * - automatic backup create
 		 */
-		//_byzance_processes();
 
 		BinManager::yield();
 
@@ -540,18 +539,6 @@ void Byzance::_thread_byzance_function() {
 			BinManager::backup_stop();
 			BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
 		}
-
-		/*
-		 * State changed callback
-		 */
-		/*
-		if(memcmp(&previous_state, &ByzanceCore::state, sizeof(state_new))){
-			if(_byzance_state_changed_callback){
-				_byzance_state_changed_callback(ByzanceCore::state);
-			}
-			memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
-		}
-		*/
 
 		/*
 		 * LED module
@@ -638,7 +625,7 @@ void Byzance::_thread_byzance_function() {
 				 * pripojilo se to, inicializujeme zbytek
 				 */
 				if(_link_connected){
-					worker = ByzanceWorker::init(_extmem, _intmem, &_config);
+					worker = ByzanceWorker::init(_extmem, _intmem);
 					ByzanceWorker::init_itf(_itf);
 
 					//ByzanceWorker::attach_state_changed(&_callback_worker_state_changed);
