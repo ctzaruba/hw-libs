@@ -170,7 +170,6 @@ class BootloaderCommander{
 		static size_t 				_cmdcount;
 		static ExtMem*				_extmem;
 		static IntMem*				_intmem;
-		static struct_config_yoda*	_config;
 
 	private:
 

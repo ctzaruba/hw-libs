@@ -204,8 +204,6 @@ protected:
 	 */
 	static Thread*				_thread_http;
 
-	static struct_config_yoda*	_config;
-
 	/*
 	 * Thread functions
 	 */
