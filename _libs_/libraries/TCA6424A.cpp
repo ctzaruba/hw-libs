@@ -37,6 +37,7 @@ THE SOFTWARE.
  */
 TCA6424A::TCA6424A() {
     _addr = TCA6424A_DEFAULT_ADDRESS;
+    _i2c = NULL;
 }
 
 /** Specific address constructor.
@@ -47,6 +48,7 @@ TCA6424A::TCA6424A() {
  */
 TCA6424A::TCA6424A(uint8_t address) {
     _addr = address;
+    _i2c = NULL;
 }
 
 /** Power on and prepare for general usage.
@@ -54,7 +56,9 @@ TCA6424A::TCA6424A(uint8_t address) {
  * will be default to INPUT mode, and the device is ready for usage immediately.
  * This is an empty function for consistency and/or future expansion.
  */
-void TCA6424A::initialize() {
+void TCA6424A::initialize(PinName sda, PinName scl) {
+	_i2c = new I2C(sda, scl);
+	_i2c->frequency(100000);
 }
 
 /** Verify the I2C connection.
@@ -336,10 +340,54 @@ bool	TCA6424A::_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t data) {
 
 int8_t	TCA6424A::_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) {
 
-	// TODO implement
+	TCA6424A_LOG("_adr = %d\n", _addr);
+
+	int rc 				= 0;
+	uint8_t real_addr	= 0;
+
+	// shift given address left
+	real_addr = devAddr<<1;
+	// last byte is not enabled -> read
+
+	// claim read request to given register
+	rc = _i2c->write(real_addr, (const char*)&regAddr, 1);
+	TCA6424A_LOG("write addr = %d, wrt = %d, reg = %d, ret1 = %d\n", devAddr, real_addr, regAddr, rc);
+
+	if(rc){
+		return 0;
+	}
+
+	rc = _i2c->read(real_addr, (char*)data, length);
+	TCA6424A_LOG("read ret1 = %d\n", rc);
+	if(!rc){
+		return length;
+	}
 }
 
 bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) {
 
-	// TODO implement
+	TCA6424A_LOG("_adr = %d\n", _addr);
+
+	int rc 				= 0;
+	uint8_t real_addr	= 0;
+
+	// shift given address left
+	real_addr = devAddr<<1;
+	// last byte is enabled -> write
+	real_addr |= 0x01;
+
+	// claim write request to given register
+	rc = _i2c->write(real_addr, (const char*)&regAddr, 1);
+	TCA6424A_LOG("write addr = %d, wrt = %d, reg = %d, ret1 = %d\n", devAddr, real_addr, regAddr, rc);
+
+	if(rc){
+		return 0;
+	}
+
+	rc = _i2c->read(real_addr, (char*)data, length);
+	TCA6424A_LOG("read ret1 = %d\n", rc);
+
+	if(!rc){
+		return length;
+	}
 }

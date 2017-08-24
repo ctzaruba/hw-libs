@@ -190,7 +190,6 @@ ifeq ($(ADD_BYZANCE), 1)
   SYS_OBJECTS += ./_libs_/byzance/Flash.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceReporter.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/Connector.$(BUILD_TARGET).o             
-  SYS_OBJECTS += ./_libs_/byzance/TCA6424A.$(BUILD_TARGET).o
   
   # INCLUDE_PATHS   
   INCLUDE_PATHS += -I./_libs_/byzance
@@ -239,6 +238,7 @@ ifeq ($(ADD_LIBRARIES), 1)
   # SYS_OBJECTS
   SYS_OBJECTS += ./_libs_/libraries/WS2812.$(BUILD_TARGET).o
 	SYS_OBJECTS += ./_libs_/libraries/ms5637.$(BUILD_TARGET).o  
+  SYS_OBJECTS += ./_libs_/libraries/TCA6424A.$(BUILD_TARGET).o
   
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/libraries
