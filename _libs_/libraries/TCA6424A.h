@@ -156,8 +156,8 @@ class TCA6424A {
         // INPUT* registers (x0h - x2h)
         bool readPin(uint16_t pin);
         uint8_t readBank(uint8_t bank);
-        void readAll(uint8_t *banks);
-        void readAll(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2);
+        bool readAll(uint8_t *banks);
+        bool readAll(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2);
 
         // OUTPUT* registers (x4h - x6h)
         bool getPinOutputLevel(uint16_t pin);

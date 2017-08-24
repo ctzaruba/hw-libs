@@ -6,6 +6,7 @@
 
 #include "byzance.h"
 #include "Connector.h"
+#include "TCA6424A.h"
 
 #define	MADARSKA_KONSTANTA_VOLT 58
 
@@ -97,6 +98,8 @@ int rc = 0;
 
 bool usr_btn_flag = 0;
 
+Timer t;
+
 /*
  * function prototypes
  */
@@ -118,6 +121,12 @@ typedef enum : unsigned char {
 } type_t;
 
 type_t type;
+
+TCA6424A i2c_exp1(TCA6424A_ADDRESS_ADDR_LOW);
+TCA6424A i2c_exp2(TCA6424A_ADDRESS_ADDR_HIGH);
+
+uint8_t vals1[3];
+uint8_t vals2[3];
 
 void pre_init(){
 
@@ -151,9 +160,68 @@ void init(){
 
     connector_garfield.write("TK3G:ready\r\n\r\n\n");
 
+    i2c_exp1.initialize(Y20, Y21);
+    i2c_exp2.initialize(Y20, Y21);
+
+    if(!i2c_exp1.testConnection()){
+    	ledRed = 0;
+    	while(1){
+    		pc.printf("expander1 connection failed!!!\n");
+    		Thread::wait(1000);
+    		ledRed != ledRed;
+    	}
+    }
+
+    if(!i2c_exp2.testConnection()){
+    	ledRed = 0;
+    	while(1){
+    		pc.printf("expander2 connection failed!!!\n");
+    		Thread::wait(1000);
+    		ledRed != ledRed;
+    	}
+    }
+
+    pc.printf("expanders test OK\n", rc);
+
+    // input direction = 1
+    uint8_t dirs[3];
+    dirs[0] = 0xFF;
+    dirs[1] = 0xFF;
+    dirs[2] = 0xFF;
+
+    // set all expanders as input
+    i2c_exp1.setAllDirection(dirs);
+    i2c_exp2.setAllDirection(dirs);
+
+    pc.printf("expanders set as input\n");
+
+    t.start();
+
+
 }
 
 void loop(){
+
+	if(t.read_ms()>1000){
+
+		//i2c_exp1.readAll(&vals1[0], &vals1[1], &vals1[2]);
+		//i2c_exp1.readAll(&vals1[0], &vals1[1], &vals1[2]);
+
+		// z nejakeho duvodu nefunguje readAll a musi se to vycitat po bankach
+
+		vals1[0] = i2c_exp1.readBank(0);
+		vals1[1] = i2c_exp1.readBank(1);
+		vals1[2] = i2c_exp1.readBank(2);
+
+		vals2[0] = i2c_exp2.readBank(0);
+		vals2[1] = i2c_exp2.readBank(1);
+		vals2[2] = i2c_exp2.readBank(2);
+
+	    pc.printf("vals1 = 0x%02X, 0x%02X, 0x%02X\n", vals1[0], vals1[1], vals1[2]);
+	    pc.printf("vals2 = 0x%02X, 0x%02X, 0x%02X\n", vals2[0], vals2[1], vals2[2]);
+
+	    t.reset();
+	}
 
 	/*
 	 * Messages from tested yoda to garfield

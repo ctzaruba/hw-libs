@@ -86,12 +86,18 @@ uint8_t TCA6424A::readBank(uint8_t bank) {
     _read_byte(_addr, TCA6424A_RA_INPUT0 + bank, _buffer);
     return _buffer[0];
 }
+
 /** Get all pin logic levels from all banks.
  * Reads into single 3-byte data container.
  * @param banks Container for all bank's pin values (P00-P27)
  */
-void TCA6424A::readAll(uint8_t *banks) {
-    _read_bytes(_addr, TCA6424A_RA_INPUT0, 3, banks);
+bool TCA6424A::readAll(uint8_t *banks) {
+
+	int rc = 0;
+
+    rc = _read_bytes(_addr, TCA6424A_RA_INPUT0, 3, banks);
+
+    TCA6424A_TRACE("readAll rc = %d\n", rc);
 }
 /** Get all pin logic levels from all banks.
  * Reads into individual 1-byte containers.
@@ -99,11 +105,16 @@ void TCA6424A::readAll(uint8_t *banks) {
  * @param bank1 Container for Bank 1's pin values (P10-P17)
  * @param bank2 Container for Bank 2's pin values (P20-P27)
  */
-void TCA6424A::readAll(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2) {
-    _read_bytes(_addr, TCA6424A_RA_INPUT0, 3, _buffer);
+bool TCA6424A::readAll(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2) {
+
+	int rc = 0;
+
+	rc = _read_bytes(_addr, TCA6424A_RA_INPUT0, 3, _buffer);
     *bank0 = _buffer[0];
     *bank1 = _buffer[1];
     *bank2 = _buffer[2];
+
+    TCA6424A_TRACE("readAll rc = %d\n", rc);
 }
 
 // OUTPUT* registers (x4h - x6h)
@@ -384,6 +395,8 @@ bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, ui
 		return 0;
 	}
 
+	// reassign address
+	real_addr = devAddr<<1;
 	rc = _i2c->read(real_addr, (char*)data, length);
 	TCA6424A_LOG("read ret1 = %d\n", rc);
 
