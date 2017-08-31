@@ -198,6 +198,12 @@
 #define BINMANAGER_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
+ * I2C pin expander
+ */
+#define TCA6424A_DEBUGGING					ON
+#define TCA6424A_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+
+/*
  * Obecne veci senderu.
  */
 #define SENDER_DEBUGGING  					ON

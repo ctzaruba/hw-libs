@@ -39,11 +39,8 @@ THE SOFTWARE.
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-// todo vyhodit do souboru
-#define TCA6424A_DEBUGGING	1
-
 #ifndef TCA6424A_DEBUGGING_LEVEL
-#define TCA6424A_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
+#define TCA6424A_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
 #endif
 
 #if TCA6424A_DEBUGGING

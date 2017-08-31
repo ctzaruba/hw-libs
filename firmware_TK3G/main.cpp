@@ -213,9 +213,6 @@ void loop(){
 
 	if(t.read_ms()>1000){
 
-		//i2c_exp1.readAll(&vals1[0], &vals1[1], &vals1[2]);
-		//i2c_exp1.readAll(&vals1[0], &vals1[1], &vals1[2]);
-
 		// z nejakeho duvodu nefunguje readAll a musi se to vycitat po bankach
 
 		vals1[0] = i2c_exp1.readBank(0);
@@ -226,8 +223,8 @@ void loop(){
 		vals2[1] = i2c_exp2.readBank(1);
 		vals2[2] = i2c_exp2.readBank(2);
 
-	    pc.printf("vals1 = 0x%02X, 0x%02X, 0x%02X\n", vals1[0], vals1[1], vals1[2]);
-	    pc.printf("vals2 = 0x%02X, 0x%02X, 0x%02X\n", vals2[0], vals2[1], vals2[2]);
+	    //pc.printf("vals1 = 0x%02X, 0x%02X, 0x%02X\n", vals1[0], vals1[1], vals1[2]);
+	    //pc.printf("vals2 = 0x%02X, 0x%02X, 0x%02X\n", vals2[0], vals2[1], vals2[2]);
 
 	    unsigned char c;
 	    //uint32_t 	tmp;

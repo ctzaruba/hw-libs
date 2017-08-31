@@ -351,7 +351,7 @@ bool	TCA6424A::_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t data) {
 
 int8_t	TCA6424A::_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) {
 
-	TCA6424A_LOG("_adr = %d\n", _addr);
+	TCA6424A_TRACE("_adr = %d\n", _addr);
 
 	int rc 				= 0;
 	uint8_t real_addr	= 0;
@@ -362,14 +362,14 @@ int8_t	TCA6424A::_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, u
 
 	// claim read request to given register
 	rc = _i2c->write(real_addr, (const char*)&regAddr, 1);
-	TCA6424A_LOG("write addr = %d, wrt = %d, reg = %d, ret1 = %d\n", devAddr, real_addr, regAddr, rc);
+	TCA6424A_TRACE("write addr = %d, wrt = %d, reg = %d, ret1 = %d\n", devAddr, real_addr, regAddr, rc);
 
 	if(rc){
 		return 0;
 	}
 
 	rc = _i2c->read(real_addr, (char*)data, length);
-	TCA6424A_LOG("read ret1 = %d\n", rc);
+	TCA6424A_TRACE("read ret1 = %d\n", rc);
 	if(!rc){
 		return length;
 	}
@@ -377,7 +377,7 @@ int8_t	TCA6424A::_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, u
 
 bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) {
 
-	TCA6424A_LOG("_adr = %d\n", _addr);
+	TCA6424A_TRACE("_adr = %d\n", _addr);
 
 	int rc 				= 0;
 	uint8_t real_addr	= 0;
@@ -389,7 +389,7 @@ bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, ui
 
 	// claim write request to given register
 	rc = _i2c->write(real_addr, (const char*)&regAddr, 1);
-	TCA6424A_LOG("write addr = %d, wrt = %d, reg = %d, ret1 = %d\n", devAddr, real_addr, regAddr, rc);
+	TCA6424A_TRACE("write addr = %d, wrt = %d, reg = %d, ret1 = %d\n", devAddr, real_addr, regAddr, rc);
 
 	if(rc){
 		return 0;
@@ -398,7 +398,7 @@ bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, ui
 	// reassign address
 	real_addr = devAddr<<1;
 	rc = _i2c->read(real_addr, (char*)data, length);
-	TCA6424A_LOG("read ret1 = %d\n", rc);
+	TCA6424A_TRACE("read ret1 = %d\n", rc);
 
 	if(!rc){
 		return length;
