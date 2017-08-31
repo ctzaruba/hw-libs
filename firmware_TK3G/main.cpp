@@ -19,6 +19,9 @@
 #define LED_STATE_ON	0
 #define LED_STATE_OFF	1
 
+// https://stackoverflow.com/questions/523724/c-c-check-if-one-bit-is-set-in-i-e-int-variable
+#define CHECK_BIT(var,pos) ((var) & (1<<(pos)))
+
 Serial		garfield(PC_6, PC_7); // tx, rx
 Serial		yoda(PB_6, PB_7); // tx, rx
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
@@ -43,6 +46,8 @@ DigitalOut led8(Y26);
 DigitalOut ledRed(LED_RED);
 DigitalOut ledGreen(LED_GREEN);
 DigitalOut ledBlue(LED_BLUE);
+
+DigitalOut dut_rst(X02);
 
 /*
  * přepínač DIP
@@ -114,6 +119,7 @@ float meas_usb_pwr_curr();
 float meas_ext_pwr_curr();
 
 void usr_btn_rise();
+unsigned char reverse(unsigned char b);
 
 typedef enum : unsigned char {
 	TYPE_TK3G,
@@ -197,6 +203,9 @@ void init(){
 
     t.start();
 
+    pwr_ext_pwr_en	= 1;
+    dut_rst			= 1;
+
 
 }
 
@@ -219,6 +228,96 @@ void loop(){
 
 	    pc.printf("vals1 = 0x%02X, 0x%02X, 0x%02X\n", vals1[0], vals1[1], vals1[2]);
 	    pc.printf("vals2 = 0x%02X, 0x%02X, 0x%02X\n", vals2[0], vals2[1], vals2[2]);
+
+	    unsigned char c;
+	    //uint32_t 	tmp;
+
+	    uint32_t x_pins = 0;
+	    uint32_t y_pins = 0;
+	    uint32_t etc	= 0;
+
+	    /*
+	     * X pins
+	     */
+	    // X00-X07
+	    x_pins |= vals2[1]<<0;
+	    // X08-X15
+	    x_pins |= vals2[2]<<8;
+
+	    /*
+	     * Y pins
+	     */
+	    // Y18,Y00-Y06 -> Y06-Y00,Y18
+	    c = reverse(vals1[1]);
+	    // remove Y18
+	    c >>= 1;
+	    // Y06-Y00
+	    y_pins |= c<<0;
+
+	    // Y07-Y14 -> Y14-Y07
+	    c = reverse(vals1[0]);
+	    // 7, not 8, because previously printed bytes weren't 0-7, but only 0-6
+	    y_pins |= c<<7;
+
+	    // now there are Y14-Y00 in y_pins
+
+	    // X, X, X, X, Y17-Y15, USR
+	    c = vals2[0];
+	    // remove USR
+	    c >>= 1;
+	    // shift by 15, not 16, because previously printed bytes was not 0-15, but only 0-14
+	    y_pins |= c<<15;
+
+	    // now there are Y17-Y00 in y_pins
+
+	    // grab highest bit (Y18) and push it to lowest position
+	    c = vals1[1]>>7;
+	    // print it to the y_pins its position
+	    y_pins |= c<<18;
+
+	    // now there are Y18-Y00 in y_pins
+
+	    // Y26-Y19
+	    c = vals1[2];
+	    // print it to the y_pins its position
+	   	y_pins |= c<<19;
+
+	   	// now there are Y26-Y00 in y_pins
+
+	    /*
+	     * REST OF PINS
+	     */
+	    // grab lowest bit = USR
+	    c = vals2[0]&(1<<0);
+	    // print it to etc
+	    etc |= c;
+
+	    pc.printf("x_pins = 0x%08X; ", x_pins);
+	    // print all enabled bytes
+		for(uint32_t i = 0; i<32; i++){
+	    	if(CHECK_BIT(x_pins, i)){
+	    		pc.printf("%d ", i);
+	    	}
+	    }
+	    pc.printf("\n");
+
+	    pc.printf("y_pins = 0x%08X; ", y_pins);
+	    // print all enabled bytes
+	    for(uint32_t i = 0; i<32; i++){
+	    	if(CHECK_BIT(y_pins, i)){
+	    		pc.printf("%d ", i);
+	    	}
+	    }
+	    pc.printf("\n");
+
+	    pc.printf("etc = 0x%08X; ", etc);
+	    // print all enabled bytes
+	    for(uint32_t i = 0; i<32; i++){
+	    	if(CHECK_BIT(etc, i)){
+	    		pc.printf("%d ", i);
+	    	}
+	    }
+	    pc.printf("\n");
 
 	    t.reset();
 	}
@@ -441,3 +540,12 @@ float meas_ext_pwr_curr(){
 void usr_btn_rise(){
 	usr_btn_flag = true;
 }
+
+//https://stackoverflow.com/questions/2602823/in-c-c-whats-the-simplest-way-to-reverse-the-order-of-bits-in-a-byte
+unsigned char reverse(unsigned char b) {
+   b = (b & 0xF0) >> 4 | (b & 0x0F) << 4;
+   b = (b & 0xCC) >> 2 | (b & 0x33) << 2;
+   b = (b & 0xAA) >> 1 | (b & 0x55) << 1;
+   return b;
+}
+
