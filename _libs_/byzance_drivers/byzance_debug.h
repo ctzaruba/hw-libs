@@ -38,7 +38,7 @@
  * Core class common for all targets
  */
 #define COMMANDER_DEBUGGING						ON
-#define COMMANDER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+#define COMMANDER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 /*
  * Core class common for all targets
