@@ -1,12 +1,12 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#ifndef YODA_HTML_PARSER
-#define YODA_HTML_PARSER
+#ifndef HTML_PARSER
+#define HTML_PARSER
 
 #include "mbed.h"
 #include "YODA_general.h"
-#include "YODA_HttpServer.h"
+#include "HttpServer.h"
 #include "enum_http.h"
 #include "LowpanBR.h"
 
@@ -132,6 +132,6 @@ private:
     ~HTMLParser() {};
 };
 
-#endif  /* YODA_HTML_PARSER */
+#endif  /* HTML_PARSER */
 
 #endif  /* TARGETS DEFINED */

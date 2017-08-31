@@ -18,7 +18,7 @@
 #include "YODA_Commands.h"
 #include "YODA_Settings.h"
 #include "YODA_Info.h"
-#include "YODA_HttpServer.h"
+#include "HttpServer.h"
 #include "MqttBuffer.h"
 #include "ByzanceClient.h"
 #include "ByzanceWorker.h"
@@ -420,7 +420,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	if(tmp32){
 		BYZANCE_LOG("byzance: webview enabled, launching now\n");
 		// inicializace HTTP serveru
-		YODAHttpServer::init(Byzance::_extmem);
+		HttpServer::init(Byzance::_extmem);
 	} else {
 		BYZANCE_LOG("byzance: webview disabled\n");
 	}
@@ -495,7 +495,7 @@ float Byzance::supply_voltage(){
  */
 Byzance_Err_TypeDef Byzance::disconnect() {
 	ByzanceClient::disconnect();
-	YODAHttpServer::stop();
+	HttpServer::stop();
     return BYZANCE_OK;
 }
 
@@ -626,7 +626,7 @@ void Byzance::_thread_byzance_function() {
 					// pointery na ethernet se predaji poddruzenym sluzbam
 					// sluzby se v dalsim kroku nastartuji
 					ByzanceClient::init_itf(Byzance::_itf);
-					YODAHttpServer::init_itf(Byzance::_itf);
+					HttpServer::init_itf(Byzance::_itf);
 
 				} else {
 					BYZANCE_WARNING("byzance: interface connect failed (err=%d)\n", rc);
@@ -657,7 +657,7 @@ void Byzance::_thread_byzance_function() {
 					BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
 					ByzanceClient::connect(&connection);
 
-					YODAHttpServer::run();
+					HttpServer::run();
 
 					Byzance::_wd->service();		// Feed the dog.
 

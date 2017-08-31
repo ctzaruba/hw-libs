@@ -1,11 +1,11 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#ifndef YODA_HTTP_SERVER_H
-#define YODA_HTTP_SERVER_H
+#ifndef HTTP_SERVER_H
+#define HTTP_SERVER_H
 
 #include "mbed.h"
-#include "YODA_HTMLParser.h"
+#include "HTMLParser.h"
 #include "YODA_general.h"
 #include "byzance_debug.h"
 #include "MQTTClient.h"
@@ -86,7 +86,7 @@ struct struct_http_request {
 	HttpType_t		type;
 };
 
-class YODAHttpServer {
+class HttpServer {
 
 public:
 
@@ -223,10 +223,10 @@ protected:
 
 private:
     
-    YODAHttpServer() {};
-    ~YODAHttpServer() {};
+    HttpServer() {};
+    ~HttpServer() {};
 };
 
-#endif  /* YODA_HTTP_SERVER_H */
+#endif  /* HTTP_SERVER_H */
 
 #endif  /* TARGETS DEFINED */

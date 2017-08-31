@@ -1,20 +1,20 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#include "YODA_HttpServer.h"
+#include "HttpServer.h"
 
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
  */
-NetworkInterface*		YODAHttpServer::_itf;
+NetworkInterface*		HttpServer::_itf;
 
-TCPSocket*				YODAHttpServer::_http_socket;
-TCPServer*				YODAHttpServer::_http_server;
-ExtMem*					YODAHttpServer::_extmem;
+TCPSocket*				HttpServer::_http_socket;
+TCPServer*				HttpServer::_http_server;
+ExtMem*					HttpServer::_extmem;
 
-char*					YODAHttpServer::_buffer;
+char*					HttpServer::_buffer;
 
-Thread*					YODAHttpServer::_thread_http;
+Thread*					HttpServer::_thread_http;
 
 #define THREAD_SIGNAL_SERVER_EVENT		0x01
 #define THREAD_SIGNAL_SOCKET_EVENT		0x02
@@ -22,33 +22,33 @@ Thread*					YODAHttpServer::_thread_http;
 #define HTTP_SERVER_STREAM_BUFFER_SIZE	16
 #define HTTP_SERVER_REQUEST_LIMIT		1024
 
-void YODAHttpServer::init(ExtMem* extmem) {
+void HttpServer::init(ExtMem* extmem) {
 
-	YODAHttpServer::_extmem = extmem;
+	HttpServer::_extmem = extmem;
 	// todo: udelat pres malloc a vracet navratovou hodnotu init funkci, jestli se malloc podaril
 	// todo: define velikosti bufferu
 	_buffer = new char[HTTP_SERVER_STREAM_BUFFER_SIZE];
 
 	// vlákno zatím vždy využilo max 1152 bytů 20.6. 2017
 	// todo: pořešit priority vláken
-	YODAHttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
+	HttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
 
 	HTMLParser::init(extmem);
 }
 
-void YODAHttpServer::init_itf(NetworkInterface* itf) {
-	YODAHttpServer::_itf = itf;
+void HttpServer::init_itf(NetworkInterface* itf) {
+	HttpServer::_itf = itf;
 }
 
-void YODAHttpServer::run() {
-	YODAHttpServer::_thread_http->start(&YODAHttpServer::_thread_http_function);
+void HttpServer::run() {
+	HttpServer::_thread_http->start(&HttpServer::_thread_http_function);
 }
 
-void YODAHttpServer::stop() {
-	YODAHttpServer::_thread_http->terminate();
+void HttpServer::stop() {
+	HttpServer::_thread_http->terminate();
 }
 
-void YODAHttpServer::_thread_http_function() {
+void HttpServer::_thread_http_function() {
 
 	SERVER_INFO("http: pustil se HTTP thread\n");
 
@@ -223,7 +223,7 @@ void YODAHttpServer::_thread_http_function() {
 	}
 }
 
-bool YODAHttpServer::_find_label(string& request, const char* label, string& result){
+bool HttpServer::_find_label(string& request, const char* label, string& result){
 
 	std::size_t pos;
 	std::size_t end;
@@ -252,7 +252,7 @@ bool YODAHttpServer::_find_label(string& request, const char* label, string& res
 	return false;
 }
 
-void YODAHttpServer::_create_header(HttpError_t code, string& header, size_t len){
+void HttpServer::_create_header(HttpError_t code, string& header, size_t len){
 
 	char buff[8];
 
@@ -274,7 +274,7 @@ void YODAHttpServer::_create_header(HttpError_t code, string& header, size_t len
 
 }
 
-void YODAHttpServer::_send_response(string& data) {
+void HttpServer::_send_response(string& data) {
 
 	uint32_t tmp32 = 0;
 
@@ -315,31 +315,31 @@ void YODAHttpServer::_send_response(string& data) {
 
 }
 
-uint32_t YODAHttpServer::get_stack_size(void) {
+uint32_t HttpServer::get_stack_size(void) {
 	return _thread_http->stack_size();
 }
 
-uint32_t YODAHttpServer::get_free_stack(void) {
+uint32_t HttpServer::get_free_stack(void) {
 	return _thread_http->free_stack();
 }
 
-uint32_t YODAHttpServer::get_used_stack(void) {
+uint32_t HttpServer::get_used_stack(void) {
 	return _thread_http->used_stack();
 }
 
-uint32_t YODAHttpServer::get_max_stack(void) {
+uint32_t HttpServer::get_max_stack(void) {
 	return _thread_http->max_stack();
 }
 
-Thread::State YODAHttpServer::get_state(void){
+Thread::State HttpServer::get_state(void){
 	return _thread_http->get_state();
 }
 
-osPriority YODAHttpServer::get_priority(void){
+osPriority HttpServer::get_priority(void){
 	return _thread_http->get_priority();
 }
 
-void YODAHttpServer::_print_request(struct_http_request* r){
+void HttpServer::_print_request(struct_http_request* r){
 
 	SERVER_TRACE("request: ************** start\n");
 
@@ -370,14 +370,14 @@ void YODAHttpServer::_print_request(struct_http_request* r){
 
 }
 
-void YODAHttpServer::_state_changed(void){
+void HttpServer::_state_changed(void){
 	//SERVER_INFO("server: new server event\n");
 	_thread_http->signal_set(THREAD_SIGNAL_SERVER_EVENT);
 
 }
 
 /*
-void YODAHttpServer::_state_changed_sock(void){
+void HttpServer::_state_changed_sock(void){
 	SERVER_INFO("server: new socket event\n");
 }
 */

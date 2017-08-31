@@ -1,7 +1,7 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#include "YODA_HTMLParser.h"
+#include "HTMLParser.h"
 
 char*				HTMLParser::_buffer;
 ExtMem*				HTMLParser::_extmem;
@@ -802,14 +802,14 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		/*
 		 * server stack size
 		 */
-		sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) YODAHttpServer::get_stack_size());
+		sprintf(_buffer, "<li>stack_size = %d</li>\n", (int) HttpServer::get_stack_size());
 		response += _buffer;
 
 		/*
 		 * server free stack
 		 */
 		// tady jsou rovnitka naopak, protoze cim vic free, tim lip
-		tmp32 = (YODAHttpServer::get_free_stack() * 100) / YODAHttpServer::get_stack_size();
+		tmp32 = (HttpServer::get_free_stack() * 100) / HttpServer::get_stack_size();
 		if (tmp32 < 30) {
 			// červená
 			sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
@@ -821,13 +821,13 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			sprintf(_buffer, "<li><div style=\"color:#006400\">");
 		}
 		response += _buffer;
-		sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) YODAHttpServer::get_free_stack(), (int) tmp32);
+		sprintf(_buffer, "free_stack = %d (%d  %%)</div></li>\n", (int) HttpServer::get_free_stack(), (int) tmp32);
 		response += _buffer;
 
 		/*
 		 * server used stack
 		 */
-		tmp32 = (YODAHttpServer::get_used_stack() * 100) / YODAHttpServer::get_stack_size();
+		tmp32 = (HttpServer::get_used_stack() * 100) / HttpServer::get_stack_size();
 		if (tmp32 < 70) {
 			// zelená
 			sprintf(_buffer, "<li><div style=\"color:#006400\">");
@@ -839,13 +839,13 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
 		}
 		response += _buffer;
-		sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) YODAHttpServer::get_used_stack(), (int) tmp32);
+		sprintf(_buffer, "used_stack = %d (%d  %%)</div></li>", (int) HttpServer::get_used_stack(), (int) tmp32);
 		response += _buffer;
 
 		/*
 		 * server max stack
 		 */
-		tmp32 = (YODAHttpServer::get_max_stack() * 100) / YODAHttpServer::get_stack_size();
+		tmp32 = (HttpServer::get_max_stack() * 100) / HttpServer::get_stack_size();
 		if (tmp32 < 70) {
 			// zelená
 			sprintf(_buffer, "<li><div style=\"color:#006400\">");
@@ -857,16 +857,16 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			sprintf(_buffer, "<li><div style=\"color:#FF0000\">");
 		}
 		response += _buffer;
-		sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) YODAHttpServer::get_max_stack(), (int) tmp32);
+		sprintf(_buffer, "max_stack = %d (%d  %%)</div></li>", (int) HttpServer::get_max_stack(), (int) tmp32);
 		response += _buffer;
 
 		response +="<li>state=";
-		get_name_state(YODAHttpServer::get_state(), _buffer);
+		get_name_state(HttpServer::get_state(), _buffer);
 		response+=_buffer;
 		response+="</li>";
 
 		response+="<li>priority=";
-		get_name_priority(YODAHttpServer::get_priority(), _buffer);
+		get_name_priority(HttpServer::get_priority(), _buffer);
 		response+=_buffer;
 		response+="</li>";
 
