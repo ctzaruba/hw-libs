@@ -58,7 +58,7 @@ TCA6424A::TCA6424A(uint8_t address) {
  */
 void TCA6424A::initialize(PinName sda, PinName scl) {
 	_i2c = new I2C(sda, scl);
-	_i2c->frequency(100000);
+	_i2c->frequency(400000);
 }
 
 /** Verify the I2C connection.

@@ -10,10 +10,10 @@
 
 #define	MADARSKA_KONSTANTA_VOLT 58
 
-#define	MADARSKA_KONSTANTA_CURR_POE_ACT 58
-#define	MADARSKA_KONSTANTA_CURR_POE_PAS 58
-#define	MADARSKA_KONSTANTA_CURR_USB_PWR 58
-#define	MADARSKA_KONSTANTA_CURR_EXT_PWR 58
+#define	MADARSKA_KONSTANTA_CURR_POE_ACT (float)162.0
+#define	MADARSKA_KONSTANTA_CURR_POE_PAS (float)162.0
+#define	MADARSKA_KONSTANTA_CURR_USB_PWR (float)1620.0
+#define	MADARSKA_KONSTANTA_CURR_EXT_PWR (float)162.0
 
 // LED has common cathode => inverted logic
 #define LED_STATE_ON	0
@@ -34,14 +34,12 @@ InterruptIn usrBtn(USR);
 /*
  * LEDky
  */
-DigitalOut led1(Y15);
-DigitalOut led2(Y16);
-DigitalOut led3(Y17);
-DigitalOut led4(Y18);
-DigitalOut led5(Y23);
-DigitalOut led6(Y24);
-DigitalOut led7(Y25);
-DigitalOut led8(Y26);
+DigitalOut led1(X03);
+DigitalOut led2(Y17);
+DigitalOut led3(Y18);
+DigitalOut led4(Y23);
+DigitalOut led5(Y16);
+DigitalOut led6(Y15);
 
 DigitalOut ledRed(LED_RED);
 DigitalOut ledGreen(LED_GREEN);
@@ -74,10 +72,10 @@ AnalogIn meas_3v3(Y22);
  * correspond to power source enable pins
  *
  */
-AnalogIn meas_poe_act(X00);
-AnalogIn meas_poe_pas(X01);
-AnalogIn meas_usb_pwr(X04);
-AnalogIn meas_ext_pwr(X05);
+AnalogIn meas_poe_act(X05);
+AnalogIn meas_poe_pas(X04);
+AnalogIn meas_usb_pwr(X00);
+AnalogIn meas_ext_pwr(X01);
 
 /*
  * Power source enable pins
@@ -104,6 +102,14 @@ int rc = 0;
 bool usr_btn_flag = 0;
 
 Timer t;
+
+uint32_t pins_x 	= 0;
+uint32_t pins_y 	= 0;
+uint32_t pins_etc	= 0;
+
+char buff_x[64];
+char buff_y[64];
+char buff_z[64];
 
 /*
  * function prototypes
@@ -203,7 +209,11 @@ void init(){
 
     t.start();
 
-    pwr_ext_pwr_en	= 1;
+    //pwr_ext_pwr_en	= 1;
+    //pwr_usb_pwr_en = 1;
+    //pwr_poe_pas_en = 1;
+    //pwr_poe_act_en = 0;
+
     dut_rst			= 1;
 
 
@@ -226,20 +236,19 @@ void loop(){
 	    //pc.printf("vals1 = 0x%02X, 0x%02X, 0x%02X\n", vals1[0], vals1[1], vals1[2]);
 	    //pc.printf("vals2 = 0x%02X, 0x%02X, 0x%02X\n", vals2[0], vals2[1], vals2[2]);
 
-	    unsigned char c;
-	    //uint32_t 	tmp;
+		pins_x	= 0x00;
+		pins_y	= 0x00;
+		pins_etc = 0x00;
 
-	    uint32_t x_pins = 0;
-	    uint32_t y_pins = 0;
-	    uint32_t etc	= 0;
+	    unsigned char c;
 
 	    /*
 	     * X pins
 	     */
 	    // X00-X07
-	    x_pins |= vals2[1]<<0;
+	    pins_x |= vals2[1]<<0;
 	    // X08-X15
-	    x_pins |= vals2[2]<<8;
+	    pins_x |= vals2[2]<<8;
 
 	    /*
 	     * Y pins
@@ -249,12 +258,12 @@ void loop(){
 	    // remove Y18
 	    c >>= 1;
 	    // Y06-Y00
-	    y_pins |= c<<0;
+	    pins_y |= c<<0;
 
 	    // Y07-Y14 -> Y14-Y07
 	    c = reverse(vals1[0]);
 	    // 7, not 8, because previously printed bytes weren't 0-7, but only 0-6
-	    y_pins |= c<<7;
+	    pins_y |= c<<7;
 
 	    // now there are Y14-Y00 in y_pins
 
@@ -263,21 +272,21 @@ void loop(){
 	    // remove USR
 	    c >>= 1;
 	    // shift by 15, not 16, because previously printed bytes was not 0-15, but only 0-14
-	    y_pins |= c<<15;
+	    pins_y |= c<<15;
 
 	    // now there are Y17-Y00 in y_pins
 
 	    // grab highest bit (Y18) and push it to lowest position
 	    c = vals1[1]>>7;
 	    // print it to the y_pins its position
-	    y_pins |= c<<18;
+	    pins_y |= c<<18;
 
 	    // now there are Y18-Y00 in y_pins
 
 	    // Y26-Y19
 	    c = vals1[2];
 	    // print it to the y_pins its position
-	   	y_pins |= c<<19;
+	   	pins_y |= c<<19;
 
 	   	// now there are Y26-Y00 in y_pins
 
@@ -286,35 +295,60 @@ void loop(){
 	     */
 	    // grab lowest bit = USR
 	    c = vals2[0]&(1<<0);
-	    // print it to etc
-	    etc |= c;
+	    // print it to pins_etc
+	    pins_etc |= c;
 
-	    pc.printf("x_pins = 0x%08X; ", x_pins);
+	    /*
+	     * clear buffers
+	     */
+	    memset(buff_x, 0x00, 64);
+	    memset(buff_y, 0x00, 64);
+	    memset(buff_z, 0x00, 64);
+
+	    pc.printf("pins_x = 0x%08X\n", pins_x);
 	    // print all enabled bytes
 		for(uint32_t i = 0; i<32; i++){
-	    	if(CHECK_BIT(x_pins, i)){
-	    		pc.printf("%d ", i);
+	    	if(CHECK_BIT(pins_x, i)){
+	    		//pc.printf("%d ", i);
+	    		strcat(buff_x, "1");
+	    	} else{
+	    		strcat(buff_x, "0");
 	    	}
 	    }
-	    pc.printf("\n");
+	    pc.printf("x:%s;\n", buff_x);
 
-	    pc.printf("y_pins = 0x%08X; ", y_pins);
+	    pc.printf("pins_y = 0x%08X\n", pins_y);
 	    // print all enabled bytes
 	    for(uint32_t i = 0; i<32; i++){
-	    	if(CHECK_BIT(y_pins, i)){
-	    		pc.printf("%d ", i);
-	    	}
+	    	if(CHECK_BIT(pins_y, i)){
+	    		//pc.printf("%d ", i);
+	    		strcat(buff_y, "1");
+			} else{
+				strcat(buff_y, "0");
+			}
 	    }
-	    pc.printf("\n");
+	    pc.printf("y:%s;\n", buff_y);
 
-	    pc.printf("etc = 0x%08X; ", etc);
+	    pc.printf("etc = 0x%08X\n", pins_etc);
 	    // print all enabled bytes
 	    for(uint32_t i = 0; i<32; i++){
-	    	if(CHECK_BIT(etc, i)){
-	    		pc.printf("%d ", i);
-	    	}
+	    	if(CHECK_BIT(pins_etc, i)){
+	    		//pc.printf("%d ", i);
+	    		strcat(buff_z, "1");
+			} else{
+				strcat(buff_z, "0");
+			}
 	    }
-	    pc.printf("\n");
+	    pc.printf("?:%s;\n", buff_z);
+
+
+	    /*
+	     * measure current
+	     */
+	    pc.printf("ext_pwr_curr=%f\n", meas_ext_pwr_curr());
+	    pc.printf("usb_pwr_curr=%f\n", meas_usb_pwr_curr());
+	    pc.printf("poe_pas_curr=%f\n", meas_poe_pas_curr());
+	    pc.printf("poe_act_curr=%f\n", meas_poe_act_curr());
 
 	    t.reset();
 	}
@@ -519,18 +553,22 @@ float meas_3v3_volt(void){
 }
 
 float meas_poe_act_curr(){
+	pc.printf("meas_poe_act_raw=%f\n", meas_poe_act.read());
 	return meas_poe_act.read()*MADARSKA_KONSTANTA_CURR_POE_ACT;
 }
 
 float meas_poe_pas_curr(){
+	pc.printf("meas_poe_pas_raw=%f\n", meas_poe_pas.read());
 	return meas_poe_pas.read()*MADARSKA_KONSTANTA_CURR_POE_PAS;
 }
 
 float meas_usb_pwr_curr(){
+	pc.printf("meas_usb_pwr_raw=%f\n", meas_usb_pwr.read());
 	return meas_usb_pwr.read()*MADARSKA_KONSTANTA_CURR_USB_PWR;
 }
 
 float meas_ext_pwr_curr(){
+	pc.printf("meas_ext_pwr_raw=%f\n", meas_ext_pwr.read());
 	return meas_ext_pwr.read()*MADARSKA_KONSTANTA_CURR_EXT_PWR;
 }
 
