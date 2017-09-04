@@ -64,12 +64,25 @@ class TK3G {
 		TK3G();
 		~TK3G();
 		int init();
-		void measure_pins(char* response);
+
+		void measure_pins(char* resp);
+
+		void read_dip(char* resp);
+
+		void set_leds(char* vals);
 
 	protected:
 
-		unsigned char reverse(unsigned char b);
+		void			_dut_usr(bool dir);
 
+		unsigned char	_reverse(unsigned char b);
+
+		DigitalIn*	_dip[6];
+		DigitalOut*	_led[6];
+
+		/*
+		 * I2C expanders
+		 */
 		TCA6424A* i2c_exp1;
 		TCA6424A* i2c_exp2;
 

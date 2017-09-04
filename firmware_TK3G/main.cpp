@@ -29,32 +29,11 @@ Connector	connector_garfield(&garfield);
 
 InterruptIn usrBtn(USR);
 
-/*
- * LEDky
- */
-DigitalOut led1(X03);
-DigitalOut led2(Y17);
-DigitalOut led3(Y18);
-DigitalOut led4(Y23);
-DigitalOut led5(Y16);
-DigitalOut led6(Y15);
-
 DigitalOut ledRed(LED_RED);
 DigitalOut ledGreen(LED_GREEN);
 DigitalOut ledBlue(LED_BLUE);
 
 DigitalOut dut_rst(X02);
-
-/*
- * přepínač DIP
- */
-// swapped from schematics
-DigitalIn dip1(Y08);
-DigitalIn dip2(Y07);
-DigitalIn dip3(Y06);
-DigitalIn dip4(Y05);
-DigitalIn dip5(Y04);
-DigitalIn dip6(Y03);
 
 /*
  * napojeno na testovaného IODU do místa, kde se sbíhají všechny napájecí napětí
@@ -88,7 +67,7 @@ DigitalOut pwr_ext_pwr_en(X11);
 /*
  * Tester object
  */
-TK3G tk3g_tester;
+TK3G tester;
 
 
 #define BUFFER_SIZE 128
@@ -163,11 +142,14 @@ void init(){
     connector_yoda.attach_incomming(&incomming_msg_yoda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
 
-    connector_garfield.write("TK3G:ready\r\n\r\n\n");
+    connector_yoda.prefix("YODA");
+    connector_garfield.prefix("TK3G");
+
+    connector_garfield.write("ready");
 
     t.start();
 
-    rc = tk3g_tester.init();
+    rc = tester.init();
 	if(rc){
 		ledRed = 0;
 		while(1){
@@ -194,28 +176,13 @@ void loop(){
 	    /*
 	     * measure current
 	     */
-	    pc.printf("ext_pwr_curr=%f\n", meas_ext_pwr_curr());
-	    pc.printf("usb_pwr_curr=%f\n", meas_usb_pwr_curr());
-	    pc.printf("poe_pas_curr=%f\n", meas_poe_pas_curr());
-	    pc.printf("poe_act_curr=%f\n", meas_poe_act_curr());
-
-	    pc.printf("dip1=%d\n", !dip1.read());
-	    pc.printf("dip2=%d\n", !dip2.read());
-	    pc.printf("dip3=%d\n", !dip3.read());
-	    pc.printf("dip4=%d\n", !dip4.read());
-	    pc.printf("dip5=%d\n", !dip5.read());
-	    pc.printf("dip6=%d\n", !dip6.read());
-
-	    led1 = !led1;
-	    led2 = !led2;
-	    led3 = !led3;
-	    led4 = !led4;
-	    led5 = !led5;
-	    led6 = !led6;
+	    //pc.printf("ext_pwr_curr=%f\n", meas_ext_pwr_curr());
+	    //pc.printf("usb_pwr_curr=%f\n", meas_usb_pwr_curr());
+	    //pc.printf("poe_pas_curr=%f\n", meas_poe_pas_curr());
+	    //pc.printf("poe_act_curr=%f\n", meas_poe_act_curr());
 
 	    t.reset();
 
-	    connector_garfield.write("just a test\n");
 	}
 
 	/*
@@ -226,9 +193,9 @@ void loop(){
 		rc = connector_yoda.read(msg_yoda);
 		pc.printf("msg from yoda (%d) = %s\n", rc, msg_yoda);
 
-		sprintf(buffer, "YODA:%s\n", msg_yoda);
+		//sprintf(buffer, "YODA:%s\n", msg_yoda);
 
-		connector_garfield.write(buffer);
+		connector_garfield.write(msg_yoda);
 
 		msg_flag_yoda = false;
 	}
@@ -281,12 +248,17 @@ void loop(){
 			// message for TK3G
 			if(strcmp(buffer, "ping")==0){
 
-				connector_garfield.write("TK3G:ok\n");
-
+				connector_garfield.write("ping:ok");
 
 			} else if(strcmp(buffer, "restart")==0){
 
-				connector_garfield.write("TK3G:ok\n");
+				connector_garfield.write("ok");
+
+			} else if(strncmp(buffer, "leds=", 5)==0){
+
+				tester.set_leds(buffer+5);
+
+				connector_garfield.write("leds:ok");
 
 			/*
 			 * Testovací IODA postupně přepne všechny napájecí větve
@@ -362,15 +334,27 @@ void loop(){
 
 			} else if(strcmp(buffer, "meas_pins")==0){
 
+			    char response[512];
 
+			    tester.measure_pins(response);
+
+			    connector_garfield.write("meas_pins=%s", response);
+
+			} else if(strcmp(buffer, "read_dip")==0){
+
+			    char response[512];
+
+			    tester.read_dip(response);
+
+			    connector_garfield.write("read_dip=%s", response);
 
 			} else if(strcmp(buffer, "yoda_restart")){
 
-				/*
-				 * DUT_RST = 0
-				 * Thread_wait(10)
-				 * DUT_RST = 1
-				 */
+				// normal value of reset = 1
+				// reset is performed with short connection to ground
+				dut_rst = 0;
+				Thread::wait(10);
+				dut_rst = 1;
 
 			} else if(strcmp(buffer, "yoda_bootloader")){
 
@@ -392,7 +376,7 @@ void loop(){
 
 	if(usr_btn_flag){
 
-		connector_garfield.write("TK3G:btn_pressed\n");
+		connector_garfield.write("btn=1");
 
 		usr_btn_flag = 0;
 	}

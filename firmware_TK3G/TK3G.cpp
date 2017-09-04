@@ -1,8 +1,24 @@
 #include "TK3G.h"
                    
 TK3G::TK3G() {
+
 	i2c_exp1 = new TCA6424A(TCA6424A_ADDRESS_ADDR_LOW);
 	i2c_exp2 = new TCA6424A(TCA6424A_ADDRESS_ADDR_HIGH);
+
+	// swapped from schematics
+	_dip[0] = new DigitalIn(Y08);
+	_dip[1] = new DigitalIn(Y07);
+	_dip[2] = new DigitalIn(Y06);
+	_dip[3] = new DigitalIn(Y05);
+	_dip[4] = new DigitalIn(Y04);
+	_dip[5] = new DigitalIn(Y03);
+
+	_led[0] = new DigitalOut(X03);
+	_led[1] = new DigitalOut(Y17);
+	_led[2] = new DigitalOut(Y18);
+	_led[3] = new DigitalOut(Y23);
+	_led[4] = new DigitalOut(Y16);
+	_led[5] = new DigitalOut(Y15);
 };
 
 TK3G::~TK3G() {
@@ -42,7 +58,7 @@ int TK3G::init() {
 
 }
 
-void TK3G::measure_pins(char* response){
+void TK3G::measure_pins(char* resp){
 
 	// z nejakeho duvodu nefunguje readAll a musi se to vycitat po bankach
 
@@ -63,9 +79,6 @@ void TK3G::measure_pins(char* response){
 	vals2[1] = i2c_exp2->readBank(1);
 	vals2[2] = i2c_exp2->readBank(2);
 
-	//pc.printf("vals1 = 0x%02X, 0x%02X, 0x%02X\n", vals1[0], vals1[1], vals1[2]);
-	//pc.printf("vals2 = 0x%02X, 0x%02X, 0x%02X\n", vals2[0], vals2[1], vals2[2]);
-
 	/*
 	* X pins
 	*/
@@ -78,14 +91,14 @@ void TK3G::measure_pins(char* response){
 	* Y pins
 	*/
 	// Y18,Y00-Y06 -> Y06-Y00,Y18
-	c = reverse(vals1[1]);
+	c = _reverse(vals1[1]);
 	// remove Y18
 	c >>= 1;
 	// Y06-Y00
 	pins_y |= c<<0;
 
 	// Y07-Y14 -> Y14-Y07
-	c = reverse(vals1[0]);
+	c = _reverse(vals1[0]);
 	// 7, not 8, because previously printed bytes weren't 0-7, but only 0-6
 	pins_y |= c<<7;
 
@@ -122,58 +135,85 @@ void TK3G::measure_pins(char* response){
 	// print it to pins_etc
 	pins_etc |= c;
 
-    /*
-     * clear buffers
-     */
-    /*
-	memset(buff_x, 0x00, 64);
-    memset(buff_y, 0x00, 64);
-    memset(buff_z, 0x00, 64);
-     */
-	response[0] = 0x00;
+	// clear response
+	resp[0] = 0x00;
 
-    //pc.printf("pins_x = 0x%08X\n", pins_x);
-	strcat(response, "X:");
+	/*
+	 * clear response
+	 */
+	strcat(resp, "X:");
     // print all enabled bytes
 	for(uint32_t i = 0; i<32; i++){
     	if(CHECK_BIT(pins_x, i)){
-    		//pc.printf("%d ", i);
-    		strcat(response, "1");
+    		strcat(resp, "1");
     	} else{
-    		strcat(response, "0");
+    		strcat(resp, "0");
     	}
     }
-    strcat(response, ";");
+    strcat(resp, ";");
 
-    //pc.printf("pins_y = 0x%08X\n", pins_y);
-    strcat(response, "Y:");
+    strcat(resp, "Y:");
     // print all enabled bytes
     for(uint32_t i = 0; i<32; i++){
     	if(CHECK_BIT(pins_y, i)){
-    		//pc.printf("%d ", i);
-    		strcat(response, "1");
+    		strcat(resp, "1");
 		} else{
-			strcat(response, "0");
+			strcat(resp, "0");
 		}
     }
-    strcat(response, ";");
+    strcat(resp, ";");
 
-    strcat(response, "Z:");
+    strcat(resp, "Z:");
     // print all enabled bytes
     for(uint32_t i = 0; i<32; i++){
     	if(CHECK_BIT(pins_etc, i)){
-    		//pc.printf("%d ", i);
-    		strcat(response, "1");
+    		strcat(resp, "1");
 		} else{
-			strcat(response, "0");
+			strcat(resp, "0");
 		}
     }
-    strcat(response, "\n");
+    strcat(resp, "\n");
   
 }
 
+void TK3G::read_dip(char* resp){
+
+	resp[0] = 0x00;
+
+	//strcat(resp, "DIP:");
+
+	// note: inverted logic!!!
+
+	for(uint8_t i = 0; i<6; i++){
+		if(_dip[i]->read()){
+			strcat(resp, "0");
+		} else {
+			strcat(resp, "1");
+		}
+	}
+
+}
+
+void TK3G::set_leds(char* vals){
+
+	if(strlen(vals)<6) return;
+
+	for(uint8_t i = 0; i<6; i++){
+		if(vals[i]=='0'){
+			*_led[i] = 0;
+		} else {
+			*_led[i] = 1;
+		}
+	}
+
+}
+
+void TK3G::_dut_usr(bool dir){
+
+}
+
 //https://stackoverflow.com/questions/2602823/in-c-c-whats-the-simplest-way-to-reverse-the-order-of-bits-in-a-byte
-unsigned char TK3G::reverse(unsigned char b) {
+unsigned char TK3G::_reverse(unsigned char b) {
    b = (b & 0xF0) >> 4 | (b & 0x0F) << 4;
    b = (b & 0xCC) >> 2 | (b & 0x33) << 2;
    b = (b & 0xAA) >> 1 | (b & 0x55) << 1;
