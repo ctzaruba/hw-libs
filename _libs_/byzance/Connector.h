@@ -61,6 +61,8 @@ class Connector {
 
 		Connector(Serial *serial);
 
+		void prefix(char* prefix);
+
 		int read(char* msg);
 
 		int write(const char* format, ...);
@@ -82,6 +84,7 @@ class Connector {
 
 		Callback<void(void)>	_msg_incomming;
 
+		char	_prefix[16];
 		Serial*	_serial;
 		string	_msg;
 		bool	_msg_valid;

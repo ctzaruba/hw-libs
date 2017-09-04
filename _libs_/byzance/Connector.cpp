@@ -10,6 +10,10 @@ Connector::Connector(Serial *serial){
 
 }
 
+void Connector::prefix(char* prefix){
+	strcpy(_prefix, prefix);
+}
+
 int Connector::read(char* msg){
 
 	size_t len;
@@ -37,6 +41,9 @@ int Connector::write(const char* format, ...){
 	uint8_t	crc8 = 0;
 
 	size_t size = 0;
+
+	strcat(buffer, _prefix);
+	strcat(buffer, (char*)':');
 
 	// sprintf to buffer
 	va_list args;
