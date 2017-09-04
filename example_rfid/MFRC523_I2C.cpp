@@ -4,7 +4,7 @@
 * Released into the public domain.
 */
 
-#include "MFRC522_I2C.h"
+#include "MFRC523_I2C.h"
 
 static const char* const _TypeNamePICC[] =
 {
@@ -60,7 +60,7 @@ MFRC522_I2C::MFRC522_I2C(PinName sda,
 /**
  * Destructor.
  */
-MFRC522_I2C::~MFRC522()
+MFRC522_I2C::~MFRC522_I2C()
 {
 
 }
@@ -79,7 +79,7 @@ void MFRC522_I2C::PCD_WriteRegister(uint8_t reg, uint8_t value)
 	uint8_t cmd[2];
 	cmd[0]=reg;
 	cmd[1]=value;
-	m_I2C.write(MFRC523_ADDR,&cmd,2);
+	m_I2C.write(MFRC523_ADDR,(char*)cmd,2);
 } // End PCD_WriteRegister()
 
 /**
@@ -88,8 +88,8 @@ void MFRC522_I2C::PCD_WriteRegister(uint8_t reg, uint8_t value)
  */
 void MFRC522_I2C::PCD_WriteRegister(uint8_t reg, uint8_t count, uint8_t *values)
 {
-	m_I2C.write(MFRC523_ADDR,reg,1);
-	m_I2C.write(MFRC523_ADDR,values,count);
+	m_I2C.write(MFRC523_ADDR,(char*)&reg,1);
+	m_I2C.write(MFRC523_ADDR,(char*)values,count);
 } // End PCD_WriteRegister()
 
 /**
@@ -99,8 +99,8 @@ void MFRC522_I2C::PCD_WriteRegister(uint8_t reg, uint8_t count, uint8_t *values)
 uint8_t MFRC522_I2C::PCD_ReadRegister(uint8_t reg)
 {
   uint8_t value;
-  m_I2C.write(MFRC523_ADDR,reg,1);
-  m_I2C.read(MFRC523_ADDR,&value,1);
+  m_I2C.write(MFRC523_ADDR,(char*)&reg,1);
+  m_I2C.read(MFRC523_ADDR,(char*)&value,1);
   return value;
 } // End PCD_ReadRegister()
 
@@ -112,8 +112,8 @@ void MFRC522_I2C::PCD_ReadRegister(uint8_t reg, uint8_t count, uint8_t *values, 
 {
   if (count == 0) { return; }
 
-  m_I2C.write(MFRC523_ADDR,reg,1);			//write address to read from
-  m_I2C.read(MFRC523_ADDR,values,count);	//raed all buffer
+  m_I2C.write(MFRC523_ADDR,(char*)&reg,1);			//write address to read from
+  m_I2C.read(MFRC523_ADDR,(char *)values,count);	//raed all buffer
   //process the buffer with rxalight
   if(rxAlign==0){
 	  return;
@@ -125,7 +125,7 @@ void MFRC522_I2C::PCD_ReadRegister(uint8_t reg, uint8_t count, uint8_t *values, 
 	  mask |= (1 << i);
   }
   //apply mask
-  values[0] = (values[index] & ~mask) | (value & mask);
+  values[0] = (values[index] & ~mask) | (values[index] & mask);
   return;
 } // End PCD_ReadRegister()
 
