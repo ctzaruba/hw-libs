@@ -632,8 +632,8 @@ void command_mode(){
 	ledBlu = BOOTLOADER_LED_ON;
 #endif
 
-	BOOTLOADER_INFO("Now you can type serial commands.\n");
-	BOOTLOADER_INFO("Type 'help' for help\n");
+	BOOTLOADER_INFO("* Now you can type serial commands.\n");
+	BOOTLOADER_INFO("* Type 'help' for help\n");
 
 	usb.attach(&received_msg);
 

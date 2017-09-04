@@ -104,6 +104,7 @@ class BootloaderCommander{
 		int		parse(string& cmd);
 		int		get(uint8_t index, char* cmd);
 
+		static int cmd_ping(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_help(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_overview(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_restart(cmd_type_t type, const char* arg, char* resp);
@@ -190,6 +191,7 @@ const struct_bootloader_cmd commands[] = {
 	 *
 	 **********************************************/
 
+	{COMMAND_TYPE_WITHOUT, "ping",				BootloaderCommander::cmd_ping},
 	{COMMAND_TYPE_WITHOUT, "help",				BootloaderCommander::cmd_help},
 	{COMMAND_TYPE_WITHOUT, "overview",			BootloaderCommander::cmd_overview},
 	{COMMAND_TYPE_WITHOUT, "restart",			BootloaderCommander::cmd_restart},

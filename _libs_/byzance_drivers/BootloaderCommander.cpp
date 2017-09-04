@@ -144,6 +144,16 @@ int	BootloaderCommander::parse(string& cmd){
 
 }
 
+int BootloaderCommander::cmd_ping(cmd_type_t type, const char* arg, char* resp){
+
+	UNUSED(arg);
+
+	strcpy(resp, "ok");
+
+	return COMMAND_RESPONSE_OK;
+
+}
+
 int BootloaderCommander::cmd_help(cmd_type_t type, const char* arg, char* resp){
 
 	UNUSED(arg);
