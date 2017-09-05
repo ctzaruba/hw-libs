@@ -2,8 +2,8 @@
                    
 TK3G::TK3G() {
 
-	i2c_exp1 = new TCA6424A(TCA6424A_ADDRESS_ADDR_LOW);
-	i2c_exp2 = new TCA6424A(TCA6424A_ADDRESS_ADDR_HIGH);
+	_exp[0] = new TCA6424A(TCA6424A_ADDRESS_ADDR_LOW);
+	_exp[1] = new TCA6424A(TCA6424A_ADDRESS_ADDR_HIGH);
 
 	// swapped from schematics
 	_dip[0] = new DigitalIn(Y08);
@@ -19,6 +19,22 @@ TK3G::TK3G() {
 	_led[3] = new DigitalOut(Y23);
 	_led[4] = new DigitalOut(Y16);
 	_led[5] = new DigitalOut(Y15);
+
+	_dut_rst = new DigitalOut(X02);
+
+	_meas_vbus = new AnalogIn(Y19);
+
+	_meas_3v3 = new AnalogIn(Y22);
+
+	_meas_poe_act = new AnalogIn(X05);
+	_meas_poe_pas = new AnalogIn(X04);
+	_meas_usb_pwr = new AnalogIn(X00);
+	_meas_ext_pwr = new AnalogIn(X01);
+
+	_pwr_poe_act_en = new DigitalOut(X08);
+	_pwr_poe_pas_en = new DigitalOut(X09);
+	_pwr_usb_pwr_en = new DigitalOut(X10);
+	_pwr_ext_pwr_en = new DigitalOut(X11);
 };
 
 TK3G::~TK3G() {
@@ -29,18 +45,7 @@ TK3G::~TK3G() {
 
 int TK3G::init() {
 
-	i2c_exp1->initialize(Y20, Y21);
-	i2c_exp2->initialize(Y20, Y21);
-
-	if(!i2c_exp1->testConnection()){
-		return -1;
-	}
-
-	if(!i2c_exp2->testConnection()){
-		return -1;
-	}
-
-	TK3G_DEBUG("expanders test OK\n", rc);
+	TK3G_DEBUG("TK3G: init: start\n");
 
 	// input direction = 1
 	uint8_t dirs[3];
@@ -48,12 +53,23 @@ int TK3G::init() {
 	dirs[1] = 0xFF;
 	dirs[2] = 0xFF;
 
-	// set all expanders as input
-	i2c_exp1->setAllDirection(dirs);
-	i2c_exp2->setAllDirection(dirs);
+	for(uint8_t i = 0; i<2; i++){
 
-	TK3G_DEBUG("expanders set as input\n");
+		_exp[i]->initialize(Y20, Y21);
+
+		if(!_exp[i]->testConnection()){
+			return -1;
+		}
+
+		_exp[i]->setAllDirection(dirs);
+	}
+
+	TK3G_DEBUG("TK3G: init: expanders initialized, tested and set as input\n");
 	
+	// set device under test reset pin to 1
+	// its normal value for reset pin
+    *_dut_rst = 1;
+
 	return 0;
 
 }
@@ -71,13 +87,8 @@ void TK3G::measure_pins(char* resp){
 
 	unsigned char c;
   
-	vals1[0] = i2c_exp1->readBank(0);
-	vals1[1] = i2c_exp1->readBank(1);
-	vals1[2] = i2c_exp1->readBank(2);
-
-	vals2[0] = i2c_exp2->readBank(0);
-	vals2[1] = i2c_exp2->readBank(1);
-	vals2[2] = i2c_exp2->readBank(2);
+	_exp[0]->readAll(vals1);
+	_exp[1]->readAll(vals2);
 
 	/*
 	* X pins
@@ -176,6 +187,71 @@ void TK3G::measure_pins(char* resp){
   
 }
 
+void TK3G::measure_pwr(char* resp){
+	float	tmp;
+	char	tmp_buff[32];
+	//char	response[512];
+
+	resp[0] = 0x00;
+
+	// POE active
+	*_pwr_poe_act_en = 1;
+	Thread::wait(100);
+	tmp = _meas_vbus_volt();
+	sprintf(tmp_buff, "poe_act_vbus=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	tmp = _meas_3v3_volt();
+	sprintf(tmp_buff, "poe_act_3v3=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	tmp = _meas_poe_act_curr();
+	sprintf(tmp_buff, "poe_act_curr=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	*_pwr_poe_act_en = 0;
+
+	// POE passive
+	*_pwr_poe_pas_en = 1;
+	Thread::wait(100);
+	tmp = _meas_vbus_volt();
+	sprintf(tmp_buff, "poe_pas_vbus=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	tmp = _meas_3v3_volt();
+	sprintf(tmp_buff, "poe_pas_3v3=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	tmp = _meas_poe_pas_curr();
+	sprintf(tmp_buff, "poe_pas_curr=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	*_pwr_poe_pas_en = 0;
+
+	// PWR external
+	*_pwr_ext_pwr_en = 1;
+	Thread::wait(100);
+	tmp = _meas_vbus_volt();
+	sprintf(tmp_buff, "ext_pwr_vbus=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	tmp = _meas_3v3_volt();
+	sprintf(tmp_buff, "ext_pwr_3v3=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	tmp = _meas_ext_pwr_curr();
+	sprintf(tmp_buff, "ext_pwr_curr=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	*_pwr_ext_pwr_en = 0;
+
+	// PWR usb
+	*_pwr_usb_pwr_en = 1;
+	Thread::wait(100);
+	tmp = _meas_vbus_volt();
+	sprintf(tmp_buff, "usb_pwr_vbus=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	tmp = _meas_3v3_volt();
+	sprintf(tmp_buff, "usb_pwr_3v3=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	tmp = _meas_usb_pwr_curr();
+	sprintf(tmp_buff, "usb_pwr_curr=%3.3f;", tmp);
+	strcat(resp, tmp_buff);
+	*_pwr_usb_pwr_en = 0;
+
+}
+
 void TK3G::read_dip(char* resp){
 
 	resp[0] = 0x00;
@@ -208,7 +284,37 @@ void TK3G::set_leds(char* vals){
 
 }
 
-void TK3G::_dut_usr(bool dir){
+void TK3G::yoda_bootloader(){
+
+	// DUT user button is pulled down automatically
+	// setting logical 0 can cause short-circuit
+
+	// assing DUT user button as output
+	_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_OUTPUT);
+
+	// set usr to high
+	_exp[1]->writePin(TCA6424A_P00, TCA6424A_HIGH);
+
+	*_dut_rst = 0;
+
+	Thread::wait(10);
+
+	*_dut_rst = 1;
+
+	Thread::wait(1000);
+
+	// setting as input automatically pulls down that button
+	_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_INPUT);
+
+}
+
+void TK3G::yoda_restart(){
+
+	// normal value of reset = 1
+	// reset is performed with short connection to ground
+	*_dut_rst = 0;
+	Thread::wait(10);
+	*_dut_rst = 1;
 
 }
 
@@ -218,4 +324,32 @@ unsigned char TK3G::_reverse(unsigned char b) {
    b = (b & 0xCC) >> 2 | (b & 0x33) << 2;
    b = (b & 0xAA) >> 1 | (b & 0x55) << 1;
    return b;
+}
+
+float TK3G::_meas_vbus_volt(void){
+	return _meas_vbus->read()*MADARSKA_KONSTANTA_VOLT;
+}
+
+float TK3G::_meas_3v3_volt(void){
+	return _meas_3v3->read()*MADARSKA_KONSTANTA_VOLT;
+}
+
+float TK3G::_meas_poe_act_curr(){
+	TK3G_DEBUG("meas_poe_act_raw=%f\n", _meas_poe_act->read());
+	return _meas_poe_act->read()*MADARSKA_KONSTANTA_CURR_POE_ACT;
+}
+
+float TK3G::_meas_poe_pas_curr(){
+	TK3G_DEBUG("meas_poe_pas_raw=%f\n", _meas_poe_pas->read());
+	return _meas_poe_pas->read()*MADARSKA_KONSTANTA_CURR_POE_PAS;
+}
+
+float TK3G::_meas_usb_pwr_curr(){
+	TK3G_DEBUG("meas_usb_pwr_raw=%f\n", _meas_usb_pwr->read());
+	return _meas_usb_pwr->read()*MADARSKA_KONSTANTA_CURR_USB_PWR;
+}
+
+float TK3G::_meas_ext_pwr_curr(){
+	TK3G_DEBUG("meas_ext_pwr_raw=%f\n", _meas_ext_pwr->read());
+	return _meas_ext_pwr->read()*MADARSKA_KONSTANTA_CURR_EXT_PWR;
 }

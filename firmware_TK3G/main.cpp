@@ -9,13 +9,6 @@
 #include "TCA6424A.h"
 #include "TK3G.h"
 
-#define	MADARSKA_KONSTANTA_VOLT 58
-
-#define	MADARSKA_KONSTANTA_CURR_POE_ACT (float)162.0
-#define	MADARSKA_KONSTANTA_CURR_POE_PAS (float)162.0
-#define	MADARSKA_KONSTANTA_CURR_USB_PWR (float)1620.0
-#define	MADARSKA_KONSTANTA_CURR_EXT_PWR (float)162.0
-
 // LED has common cathode => inverted logic
 #define LED_STATE_ON	0
 #define LED_STATE_OFF	1
@@ -32,37 +25,6 @@ InterruptIn usrBtn(USR);
 DigitalOut ledRed(LED_RED);
 DigitalOut ledGreen(LED_GREEN);
 DigitalOut ledBlue(LED_BLUE);
-
-DigitalOut dut_rst(X02);
-
-/*
- * napojeno na testovaného IODU do místa, kde se sbíhají všechny napájecí napětí
- */
-AnalogIn meas_vbus(Y19);
-
-/*
- * napojeno na testovaného IODU do místa za stabilizátor, kde by mělo být 3V3
- */
-AnalogIn meas_3v3(Y22);
-
-/*
- * Current measuring pins for individual power sources
- * correspond to power source enable pins
- *
- */
-AnalogIn meas_poe_act(X05);
-AnalogIn meas_poe_pas(X04);
-AnalogIn meas_usb_pwr(X00);
-AnalogIn meas_ext_pwr(X01);
-
-/*
- * Power source enable pins
- * correspond to current measuring pins
- */
-DigitalOut pwr_poe_act_en(X08);
-DigitalOut pwr_poe_pas_en(X09);
-DigitalOut pwr_usb_pwr_en(X10);
-DigitalOut pwr_ext_pwr_en(X11);
 
 /*
  * Tester object
@@ -86,24 +48,12 @@ bool usr_btn_flag = 0;
 
 Timer t;
 
-char buff_x[64];
-char buff_y[64];
-char buff_z[64];
-
 /*
  * function prototypes
  */
 void	incomming_msg_yoda(void);
 void	incomming_msg_garfield(void);
-float	meas_vbus_volt(void);
-float	meas_3v3_volt(void);
-
-float meas_poe_act_curr();
-float meas_poe_pas_curr();
-float meas_usb_pwr_curr();
-float meas_ext_pwr_curr();
-
-void usr_btn_rise();
+void	usr_btn_rise();
 
 typedef enum : unsigned char {
 	TYPE_TK3G,
@@ -142,8 +92,8 @@ void init(){
     connector_yoda.attach_incomming(&incomming_msg_yoda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
 
-    connector_yoda.prefix("YODA");
-    connector_garfield.prefix("TK3G");
+    //connector_yoda.prefix("YODA");
+    //connector_garfield.prefix("TK3G");
 
     connector_garfield.write("ready");
 
@@ -159,31 +109,9 @@ void init(){
 		}
 	}
 
-    //pwr_ext_pwr_en = 1;
-    //pwr_usb_pwr_en = 1;
-    //pwr_poe_pas_en = 1;
-    //pwr_poe_act_en = 0;
-
-    dut_rst			= 1;
-
-
 }
 
 void loop(){
-
-	if(t.read_ms()>1000){
-
-	    /*
-	     * measure current
-	     */
-	    //pc.printf("ext_pwr_curr=%f\n", meas_ext_pwr_curr());
-	    //pc.printf("usb_pwr_curr=%f\n", meas_usb_pwr_curr());
-	    //pc.printf("poe_pas_curr=%f\n", meas_poe_pas_curr());
-	    //pc.printf("poe_act_curr=%f\n", meas_poe_act_curr());
-
-	    t.reset();
-
-	}
 
 	/*
 	 * Messages from tested yoda to garfield
@@ -193,9 +121,7 @@ void loop(){
 		rc = connector_yoda.read(msg_yoda);
 		pc.printf("msg from yoda (%d) = %s\n", rc, msg_yoda);
 
-		//sprintf(buffer, "YODA:%s\n", msg_yoda);
-
-		connector_garfield.write(msg_yoda);
+		connector_garfield.write("YODA:%s", msg_yoda);
 
 		msg_flag_yoda = false;
 	}
@@ -229,7 +155,7 @@ void loop(){
 		strcpy(buffer, msg_garfield+5);
 
 
-		pc.printf("len = %d, msg = %s", strlen(buffer), buffer);
+		pc.printf("main: len = %d, msg = %s\n", strlen(buffer), buffer);
 
 		if(type==TYPE_YODA){
 
@@ -241,24 +167,26 @@ void loop(){
 
 		} else if (type==TYPE_TK3G){
 
-			pc.printf("TK3G message = %s, len = %d", buffer, strlen(buffer));
+			pc.printf("main: TK3G message = %s, len = %d\n", buffer, strlen(buffer));
 
 			Thread::wait(100);
 
 			// message for TK3G
 			if(strcmp(buffer, "ping")==0){
 
-				connector_garfield.write("ping:ok");
+				connector_garfield.write("TK3G:ping=ok");
 
 			} else if(strcmp(buffer, "restart")==0){
 
-				connector_garfield.write("ok");
+				connector_garfield.write("TK3G:restart=ok");
+
+				// TODO: do restart
 
 			} else if(strncmp(buffer, "leds=", 5)==0){
 
 				tester.set_leds(buffer+5);
 
-				connector_garfield.write("leds:ok");
+				connector_garfield.write("TK3G:leds=ok");
 
 			/*
 			 * Testovací IODA postupně přepne všechny napájecí větve
@@ -266,71 +194,11 @@ void loop(){
 			 */
 			} else if(strcmp(buffer, "meas_pwr")==0){
 
-				float	tmp;
-				char	tmp_buff[32];
-				char	response[512];
+			    char response[512];
 
-				strcpy(response, "TK3G:");
+				tester.measure_pwr(response);
 
-				// POE active
-				pwr_poe_act_en = 1;
-				Thread::wait(100);
-				tmp = meas_vbus_volt();
-				sprintf(tmp_buff, "poe_act_vbus=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				tmp = meas_3v3_volt();
-				sprintf(tmp_buff, "poe_act_3v3=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				tmp = meas_poe_act_curr();
-				sprintf(tmp_buff, "poe_act_curr=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				pwr_poe_act_en = 0;
-
-				// POE passive
-				pwr_poe_pas_en = 1;
-				Thread::wait(100);
-				tmp = meas_vbus_volt();
-				sprintf(tmp_buff, "poe_pas_vbus=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				tmp = meas_3v3_volt();
-				sprintf(tmp_buff, "poe_pas_3v3=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				tmp = meas_poe_pas_curr();
-				sprintf(tmp_buff, "poe_pas_curr=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				pwr_poe_pas_en = 0;
-
-				// PWR external
-				pwr_ext_pwr_en = 1;
-				Thread::wait(100);
-				tmp = meas_vbus_volt();
-				sprintf(tmp_buff, "ext_pwr_vbus=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				tmp = meas_3v3_volt();
-				sprintf(tmp_buff, "ext_pwr_3v3=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				tmp = meas_ext_pwr_curr();
-				sprintf(tmp_buff, "ext_pwr_curr=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				pwr_ext_pwr_en = 0;
-
-				// PWR usb
-				pwr_usb_pwr_en = 1;
-				Thread::wait(100);
-				tmp = meas_vbus_volt();
-				sprintf(tmp_buff, "usb_pwr_vbus=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				tmp = meas_3v3_volt();
-				sprintf(tmp_buff, "usb_pwr_3v3=%3.3f;", tmp);
-				strcat(response, tmp_buff);
-				tmp = meas_usb_pwr_curr();
-				sprintf(buffer, "usb_pwr_curr=%3.3f;", tmp);
-				strcat(tmp_buff, tmp_buff);
-				pwr_usb_pwr_en = 0;
-
-				strcat(response, "\n");
-
-				connector_garfield.write(response);
+				connector_garfield.write("TK3G:meas_pwr=%s", response);
 
 			} else if(strcmp(buffer, "meas_pins")==0){
 
@@ -338,7 +206,7 @@ void loop(){
 
 			    tester.measure_pins(response);
 
-			    connector_garfield.write("meas_pins=%s", response);
+			    connector_garfield.write("TK3G:meas_pins=%s", response);
 
 			} else if(strcmp(buffer, "read_dip")==0){
 
@@ -346,26 +214,18 @@ void loop(){
 
 			    tester.read_dip(response);
 
-			    connector_garfield.write("read_dip=%s", response);
+			    connector_garfield.write("TK3G:read_dip=%s", response);
 
-			} else if(strcmp(buffer, "yoda_restart")){
+			} else if(strcmp(buffer, "yoda_restart")==0){
 
-				// normal value of reset = 1
-				// reset is performed with short connection to ground
-				dut_rst = 0;
-				Thread::wait(10);
-				dut_rst = 1;
+				tester.yoda_restart();
 
-			} else if(strcmp(buffer, "yoda_bootloader")){
+				connector_garfield.write("TK3G:yoda_restart=ok");
 
-				/*
-				 * DUT_USR = 1
-				 * DUT_RST = 0
-				 * Thread_wait(10)
-				 * DUT_RST = 1
-				 * Thread_wait(3000);
-				 * DUT_RST = 0;
-				 */
+			} else if(strcmp(buffer, "yoda_bootloader")==0){
+
+				tester.yoda_bootloader();
+				connector_garfield.write("TK3G:yoda_bootloader=ok");
 
 			}
 
@@ -376,7 +236,7 @@ void loop(){
 
 	if(usr_btn_flag){
 
-		connector_garfield.write("btn=1");
+		connector_garfield.write("TK3G:btn=1");
 
 		usr_btn_flag = 0;
 	}
@@ -391,34 +251,6 @@ void incomming_msg_yoda(void){
 void incomming_msg_garfield(void){
 	pc.printf("rcvd msg garfield\n");
 	msg_flag_garfield = true;
-}
-
-float meas_vbus_volt(void){
-	return meas_vbus.read()*MADARSKA_KONSTANTA_VOLT;
-}
-
-float meas_3v3_volt(void){
-	return meas_3v3.read()*MADARSKA_KONSTANTA_VOLT;
-}
-
-float meas_poe_act_curr(){
-	pc.printf("meas_poe_act_raw=%f\n", meas_poe_act.read());
-	return meas_poe_act.read()*MADARSKA_KONSTANTA_CURR_POE_ACT;
-}
-
-float meas_poe_pas_curr(){
-	pc.printf("meas_poe_pas_raw=%f\n", meas_poe_pas.read());
-	return meas_poe_pas.read()*MADARSKA_KONSTANTA_CURR_POE_PAS;
-}
-
-float meas_usb_pwr_curr(){
-	pc.printf("meas_usb_pwr_raw=%f\n", meas_usb_pwr.read());
-	return meas_usb_pwr.read()*MADARSKA_KONSTANTA_CURR_USB_PWR;
-}
-
-float meas_ext_pwr_curr(){
-	pc.printf("meas_ext_pwr_raw=%f\n", meas_ext_pwr.read());
-	return meas_ext_pwr.read()*MADARSKA_KONSTANTA_CURR_EXT_PWR;
 }
 
 void usr_btn_rise(){

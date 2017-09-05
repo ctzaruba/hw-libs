@@ -4,8 +4,21 @@
 #include "mbed.h"
 #include "TCA6424A.h"
 
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
+
 // https://stackoverflow.com/questions/523724/c-c-check-if-one-bit-is-set-in-i-e-int-variable
 #define CHECK_BIT(var,pos) ((var) & (1<<(pos)))
+
+/*
+ * Calibration constants
+ */
+#define	MADARSKA_KONSTANTA_VOLT 58
+
+#define	MADARSKA_KONSTANTA_CURR_POE_ACT (float)162.0
+#define	MADARSKA_KONSTANTA_CURR_POE_PAS (float)162.0
+#define	MADARSKA_KONSTANTA_CURR_USB_PWR (float)1620.0
+#define	MADARSKA_KONSTANTA_CURR_EXT_PWR (float)162.0
 
 #ifndef TK3G_DEBUGGING_LEVEL
 #define TK3G_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -67,24 +80,52 @@ class TK3G {
 
 		void measure_pins(char* resp);
 
+		void measure_pwr(char* resp);
+
 		void read_dip(char* resp);
 
 		void set_leds(char* vals);
 
+		/*
+		 * restart tested yoda to bootloader
+		 */
+		void yoda_bootloader(void);
+
+		void yoda_restart(void);
+
 	protected:
 
-		void			_dut_usr(bool dir);
-
 		unsigned char	_reverse(unsigned char b);
+
+		float _meas_vbus_volt(void);
+		float _meas_3v3_volt(void);
+		float _meas_poe_act_curr();
+		float _meas_poe_pas_curr();
+		float _meas_usb_pwr_curr();
+		float _meas_ext_pwr_curr();
+
+		AnalogIn* _meas_vbus;
+		AnalogIn* _meas_3v3;
+
+		AnalogIn* _meas_poe_act;
+		AnalogIn* _meas_poe_pas;
+		AnalogIn* _meas_usb_pwr;
+		AnalogIn* _meas_ext_pwr;
+
+		DigitalOut* _pwr_poe_act_en;
+		DigitalOut* _pwr_poe_pas_en;
+		DigitalOut* _pwr_usb_pwr_en;
+		DigitalOut* _pwr_ext_pwr_en;
 
 		DigitalIn*	_dip[6];
 		DigitalOut*	_led[6];
 
+		DigitalOut* _dut_rst;
+
 		/*
 		 * I2C expanders
 		 */
-		TCA6424A* i2c_exp1;
-		TCA6424A* i2c_exp2;
+		TCA6424A* _exp[2];
 
 	private:
 

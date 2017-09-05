@@ -204,6 +204,12 @@
 #define TCA6424A_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 /*
+ * TK3G lib
+ */
+#define TK3G_DEBUGGING						ON
+#define TK3G_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+
+/*
  * Obecne veci senderu.
  */
 #define SENDER_DEBUGGING  					ON
