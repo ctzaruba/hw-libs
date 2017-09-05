@@ -161,7 +161,7 @@ class TCA6424A {
         uint8_t getBankOutputLevel(uint8_t bank);
         void getAllOutputLevel(uint8_t *banks);
         void getAllOutputLevel(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2);
-        void writePin(uint16_t pin, bool polarity);
+        void writePin(uint16_t pin, bool value);
         void writeBank(uint8_t bank, uint8_t value);
         void writeAll(uint8_t *banks);
         void writeAll(uint8_t bank0, uint8_t bank1, uint8_t bank2);

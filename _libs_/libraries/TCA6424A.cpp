@@ -66,7 +66,7 @@ void TCA6424A::initialize(PinName sda, PinName scl) {
  * @return True if connection is valid, false otherwise
  */
 bool TCA6424A::testConnection() {
-    return _read_bytes(_addr, TCA6424A_RA_INPUT0, 3, _buffer) == 3;
+    return _read_bytes(_addr, TCA6424A_RA_INPUT0 | TCA6424A_AUTO_INCREMENT, 3, _buffer) == 3;
 }
 
 // INPUT* registers (x0h - x2h)
@@ -95,7 +95,7 @@ bool TCA6424A::readAll(uint8_t *banks) {
 
 	int rc = 0;
 
-    rc = _read_bytes(_addr, TCA6424A_RA_INPUT0, 3, banks);
+    rc = _read_bytes(_addr, TCA6424A_RA_INPUT0 | TCA6424A_AUTO_INCREMENT, 3, banks);
 
     TCA6424A_TRACE("readAll rc = %d\n", rc);
 }
@@ -109,7 +109,7 @@ bool TCA6424A::readAll(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2) {
 
 	int rc = 0;
 
-	rc = _read_bytes(_addr, TCA6424A_RA_INPUT0, 3, _buffer);
+	rc = _read_bytes(_addr, TCA6424A_RA_INPUT0 | TCA6424A_AUTO_INCREMENT, 3, _buffer);
     *bank0 = _buffer[0];
     *bank1 = _buffer[1];
     *bank2 = _buffer[2];
@@ -351,56 +351,58 @@ bool	TCA6424A::_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t data) {
 
 int8_t	TCA6424A::_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) {
 
-	TCA6424A_TRACE("_adr = %d\n", _addr);
+	TCA6424A_TRACE("TCA6424: _read_bytes: _addr = %d\n", _addr);
 
 	int rc 				= 0;
-	uint8_t real_addr	= 0;
-
-	// shift given address left
-	real_addr = devAddr<<1;
-	// last byte is not enabled -> read
 
 	// claim read request to given register
-	rc = _i2c->write(real_addr, (const char*)&regAddr, 1);
-	TCA6424A_TRACE("write addr = %d, wrt = %d, reg = %d, ret1 = %d\n", devAddr, real_addr, regAddr, rc);
-
+	// rc 0 on success, otherwise failure
+	rc = _i2c->write(devAddr<<1, (const char*)&regAddr, 1, 1);
 	if(rc){
+		TCA6424A_ERROR("TCA6424: _read_bytes: write failed\n");
 		return 0;
 	}
 
-	rc = _i2c->read(real_addr, (char*)data, length);
-	TCA6424A_TRACE("read ret1 = %d\n", rc);
-	if(!rc){
-		return length;
+	TCA6424A_TRACE("TCA6424: _read_bytes: write addr = %d, reg = %d, ret1 = %d\n", devAddr, regAddr, rc);
+
+	// read it
+	// rc 0 on success, otherwise failure
+	rc = _i2c->read(devAddr<<1, (char*)data, length);
+	if(rc){
+		TCA6424A_ERROR("TCA6424: _read_bytes: read failed\n");
+		return 0;
 	}
+
+	TCA6424A_TRACE("TCA6424: _read_bytes: read ret1 = %d, returning = %d\n", rc, length);
+
+	return length;
 }
 
 bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) {
 
-	TCA6424A_TRACE("_adr = %d\n", _addr);
+	TCA6424A_TRACE("TCA6424: _write_bytes: _addr = %d\n", _addr);
 
 	int rc 				= 0;
-	uint8_t real_addr	= 0;
-
-	// shift given address left
-	real_addr = devAddr<<1;
-	// last byte is enabled -> write
-	real_addr |= 0x01;
 
 	// claim write request to given register
-	rc = _i2c->write(real_addr, (const char*)&regAddr, 1);
-	TCA6424A_TRACE("write addr = %d, wrt = %d, reg = %d, ret1 = %d\n", devAddr, real_addr, regAddr, rc);
-
+	// rc 0 on success, otherwise failure
+	rc = _i2c->write(devAddr<<1, (const char*)&regAddr, 1, 1);
 	if(rc){
+		TCA6424A_ERROR("TCA6424: _write_bytes: write failed\n");
 		return 0;
 	}
 
-	// reassign address
-	real_addr = devAddr<<1;
-	rc = _i2c->read(real_addr, (char*)data, length);
-	TCA6424A_TRACE("read ret1 = %d\n", rc);
+	TCA6424A_TRACE("TCA6424: _write_bytes: write addr = %d, reg = %d, ret1 = %d\n", devAddr, regAddr, rc);
 
-	if(!rc){
-		return length;
+	// write it
+	// rc 0 on success, otherwise failure
+	rc = _i2c->write(devAddr<<1, (char*)data, length);
+	if(rc){
+		TCA6424A_ERROR("TCA6424: _write_bytes: write failed\n");
+		return 0;
 	}
+
+	TCA6424A_TRACE("TCA6424: _write_bytes: write ret1 = %d, returning = %d\n", rc, length);
+
+	return length;
 }
