@@ -84,7 +84,6 @@ class Connector {
 
 		Callback<void(void)>	_msg_incomming;
 
-		char	_prefix[16];
 		Serial*	_serial;
 		string	_msg;
 		bool	_msg_valid;

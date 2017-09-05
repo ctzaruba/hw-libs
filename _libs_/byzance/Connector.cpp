@@ -10,10 +10,6 @@ Connector::Connector(Serial *serial){
 
 }
 
-void Connector::prefix(char* prefix){
-	strcpy(_prefix, prefix);
-}
-
 int Connector::read(char* msg){
 
 	size_t len;
@@ -42,14 +38,13 @@ int Connector::write(const char* format, ...){
 
 	size_t size = 0;
 
-	strcat(buffer, _prefix);
-	strcat(buffer, (char*)':');
+	buffer[0] = 0x00;
 
 	// sprintf to buffer
 	va_list args;
 	va_start (args, format);
 	size += vsnprintf (buffer, CONNECTOR_MESSAGE_SIZE, format, args);
-	CONNECTOR_TRACE("connector: size=%u\n", size);
+	CONNECTOR_TRACE("connector: write: size=%u\n", size);
 	va_end (args);
 
 	// trim all \r or \n characters (or all combinations) from the end of the string
@@ -57,9 +52,9 @@ int Connector::write(const char* format, ...){
 	for(int i = size-1; i>=0; i--){
 		if((buffer[i]=='\r')||(buffer[i]=='\n')){
 			buffer[i]=0x00;
-			CONNECTOR_TRACE("connector: removed char at pos =%u\n", i);
+			CONNECTOR_TRACE("connector: write: removed char at pos =%u\n", i);
 		} else {
-			CONNECTOR_TRACE("connector: trim ok\n");
+			CONNECTOR_TRACE("connector: write: trim ok\n");
 			break;
 		}
 	}
@@ -68,7 +63,7 @@ int Connector::write(const char* format, ...){
 	for(uint16_t i = 0; i < strlen(buffer); i++){
 		crc8 ^= buffer[i];
 	}
-	CONNECTOR_TRACE("connector: crc = %d\n", crc8);
+	CONNECTOR_TRACE("connector: write: crc = %d, len=%d\n", crc8, strlen(buffer));
 
 	// stick it to the end of the message
 	sprintf(tmp, "#%02X\n", crc8);
