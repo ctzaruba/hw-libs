@@ -128,8 +128,14 @@
 /*
  * Connector - komponenta na posilani dat mezi dvema deskama
  */
-#define CONNECTOR_DEBUGGING					ON
+#define CONNECTOR_DEBUGGING					OFF
 #define CONNECTOR_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+
+/*
+ * Configurator - trida pro udrzovani configu
+ */
+#define CONFIGURATOR_DEBUGGING				OFF
+#define CONFIGURATOR_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Commands
@@ -300,7 +306,7 @@
 /*
  * USED IN BOOTLOADER ONLY
  */
-#define DEFAULTS_DEBUGGING					ON
+#define DEFAULTS_DEBUGGING					OFF
 #define DEFAULTS_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
 
 #define BACKUP_DEBUGGING					ON

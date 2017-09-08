@@ -154,6 +154,7 @@ int Configurator::set_defaults(bool forced){
 	if(erase||forced||correct){
 		if(erase||forced){
 			defaults_struct_config_yoda(&_config);
+			CONFIGURATOR_DEBUG("config: set_defaults: set\n");
 		}
 		rc = _save_config();
 		if(rc){

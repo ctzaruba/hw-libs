@@ -75,19 +75,11 @@ void bootloader_end();
 void command_mode();
 void bootloader_print(const char* format, ...);
 
-
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	// NO RGB module
-	DigitalOut ledSys(LED_SYS);
-	DigitalOut ledRed(LED_RED);
-	DigitalOut ledGrn(LED_GRN);
-#elif defined (TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-	// RGB module
-	// note: LEDS are inverted because of common cathode
-	DigitalOut ledRed(LED_RED);
-	DigitalOut ledGrn(LED_GREEN);
-	DigitalOut ledBlu(LED_BLUE);
-#endif
+// RGB module
+// note: LEDS are inverted because of common cathode
+DigitalOut ledRed(LED_RED);
+DigitalOut ledGrn(LED_GREEN);
+DigitalOut ledBlu(LED_BLUE);
 
 DigitalIn usrBtn(USER_BUTTON);
 
@@ -219,17 +211,10 @@ void settings(int baud, int bits, int parity, int stop){
 
 int main() {
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	ledRed = BOOTLOADER_LED_ON;
-	ledSys = BOOTLOADER_LED_OFF;
-	ledGrn = BOOTLOADER_LED_OFF;
-#elif defined(TARGET_BYZANCE_YODAG3E)
 	// control is inverted
 	ledRed	= BOOTLOADER_LED_ON;
 	ledGrn	= BOOTLOADER_LED_OFF;
 	ledBlu	= BOOTLOADER_LED_OFF;
-#endif
-
 
 	Timer t;
 	t.start();
@@ -329,7 +314,7 @@ int main() {
     BinManager::attach_led_blink(&led_blink);
     BinManager::init(extmem, intmem);
 
-
+    commander.attach_led_blink(&led_blink);
     commander.init(extmem, intmem);
 
     bootloader_app();
@@ -414,11 +399,9 @@ void bootloader_app(){
 		// COMMANDS MODE
 		} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
 
-			ledRed = BOOTLOADER_LED_OFF;
-
-			#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-				ledBlu = BOOTLOADER_LED_ON;
-			#endif
+			ledRed	= BOOTLOADER_LED_OFF;
+			ledGrn	= BOOTLOADER_LED_OFF;
+			ledBlu 	= BOOTLOADER_LED_ON;
 
 			if(!mode){
 				mode = BOOTLOADER_MODE_COMMANDS;
@@ -426,10 +409,6 @@ void bootloader_app(){
 
 		}
 	}
-
-	#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-		ledRed = BOOTLOADER_LED_ON;
-	#endif
 
 	/*
 	 * AUTO BACKUP
@@ -691,12 +670,6 @@ void bootloader_end(){
 
 void command_mode(){
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	ledRed = BOOTLOADER_LED_ON;
-#elif defined(TARGET_BYZANCE_YODAG3E)
-	ledBlu = BOOTLOADER_LED_ON;
-#endif
-
 	BOOTLOADER_BLREPORT("* Now you can type serial commands.\n");
 	BOOTLOADER_BLREPORT("* Type 'help' for help\n");
 
@@ -710,6 +683,10 @@ void command_mode(){
 
 	while(1){
 
+		ledBlu = BOOTLOADER_LED_ON;
+		ledRed = BOOTLOADER_LED_OFF;
+		ledGrn = BOOTLOADER_LED_OFF;
+
 		// when virtual serial port settings is changed, run bootloader again
 		if(welcome){
 			welcome = 0;
@@ -717,6 +694,8 @@ void command_mode(){
 		}
 
 		if(data_flag){
+
+			ledRed = BOOTLOADER_LED_ON;
 
 			/*
 			 * parse returns 1 - ok, -1 - error, 0 - no response in resp
@@ -740,10 +719,10 @@ void command_mode(){
 
 			data_flag = 0;
 			cmd.clear();
+
+			ledRed = BOOTLOADER_LED_OFF;
 		}
 
-		//ledRed = !ledRed;
-		//wait_ms(100);
 	}
 }
 

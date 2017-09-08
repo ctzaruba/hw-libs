@@ -7,6 +7,8 @@ size_t				BootloaderCommander::_cmdcount;
 ExtMem*				BootloaderCommander::_extmem;
 IntMem*				BootloaderCommander::_intmem;
 
+Callback<void(void)>	BootloaderCommander::_led_blink;
+
 BootloaderCommander::BootloaderCommander(){
 
 	// https://stackoverflow.com/questions/1898657/result-of-sizeof-on-array-of-structs-in-c
@@ -357,10 +359,9 @@ int BootloaderCommander::cmd_defaults(cmd_type_t type, const char* arg, char* re
 	UNUSED(type);
 	UNUSED(arg);
 
-	//COMMANDER_DEBUG("settings defaults\n");
-
-	// TODO: defaults for configurator and binmanager
-	set_defaults(_extmem, (char*)"", 1);
+	BinManager::set_defaults(1);
+	Configurator::set_defaults(1);
+	MqttManager::set_defaults(1);
 
 	strcpy(resp, "ok");
 
@@ -911,6 +912,8 @@ int BootloaderCommander::cmd_revision(cmd_type_t type, const char* arg, char* re
 
 int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
+
 	struct_binary bin_tmp;
 
 	if(strcmp(arg, "bootloader")==0){
@@ -939,6 +942,8 @@ int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
 int BootloaderCommander::cmd_memsize(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
+
 	if(strcmp(arg, "bootloader")==0){
 
 		sprintf(resp, "%d", MEMSIZE_BOOTLOADER);
@@ -962,6 +967,8 @@ int BootloaderCommander::cmd_memsize(cmd_type_t type, const char* arg, char* res
 
 int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
+
 	if(strcmp(arg, "intmem")==0){
 
 		_intmem->erase(INTPART_FIRMWARE, INTMEM_END);
@@ -970,11 +977,17 @@ int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp
 
 		for(uint32_t i=0; i<SPIFLASH_SECTORS; i++){
 			_extmem->erase_sectors(i, 1);
+
+			// callback for external led blinking
+			if(_led_blink){
+				_led_blink.call();
+			}
+
 		}
 
-		set_defaults(_extmem, "", 1);
 		BinManager::set_defaults(1);
-
+		Configurator::set_defaults(1);
+		MqttManager::set_defaults(1);
 	}
 
 	strcpy(resp, "ok");
@@ -983,6 +996,8 @@ int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp
 }
 
 int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* resp){
+
+	UNUSED(type);
 
 	if(strcmp(arg, "backup")==0){
 
@@ -1013,20 +1028,36 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 
 int BootloaderCommander::cmd_upload_start(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
+	UNUSED(arg);
+	UNUSED(resp);
+
 	return COMMAND_RESPONSE_ERROR;
 }
 
 int BootloaderCommander::cmd_upload_data(cmd_type_t type, const char* arg, char* resp){
+
+	UNUSED(type);
+	UNUSED(arg);
+	UNUSED(resp);
 
 	return COMMAND_RESPONSE_ERROR;
 }
 
 int BootloaderCommander::cmd_upload_end(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
+	UNUSED(arg);
+	UNUSED(resp);
+
 	return COMMAND_RESPONSE_ERROR;
 }
 
 int BootloaderCommander::cmd_update(cmd_type_t type, const char* arg, char* resp){
+
+	UNUSED(type);
+	UNUSED(arg);
+	UNUSED(resp);
 
 	return COMMAND_RESPONSE_ERROR;
 }
@@ -1064,6 +1095,10 @@ void BootloaderCommander::show_binary(struct_binary* bin, char* resp){
 	strcat(resp, buffer);
 	sprintf(buffer, "state:%d;", bin->state);
 	strcat(resp, buffer);
+}
+
+void BootloaderCommander::attach_led_blink(void (*function)(void)) {
+	_led_blink = callback(function);
 }
 
 const char* BootloaderCommander::_get_name(int (*fp)(cmd_type_t type, const char*, char*)){

@@ -21,6 +21,7 @@
 #include "macros_bootloader.h"
 #include "support_functions.h"
 #include "BinManager.h"
+#include "MqttManager.h"
 
 #include "YODA_bootloader_defaults.h"
 
@@ -175,9 +176,33 @@ class BootloaderCommander{
 
 		static void show_binary(struct_binary* bin, char* resp);
 
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+		static void attach_led_blink(void (*function)(void));
+
+		/** TODO add brief
+	     *
+	     * TODO add long description
+	     *
+	     * @param bool
+	     *
+	     */
+	    template<typename T>
+		static void attach_led_blink(T *object, void (T::*member)(void)) {
+			_led_blink.attach(object, member);
+		}
+
 		static size_t 				_cmdcount;
 		static ExtMem*				_extmem;
 		static IntMem*				_intmem;
+
+		// led blink callback
+		static Callback<void(void)>	_led_blink;
 
 	private:
 
