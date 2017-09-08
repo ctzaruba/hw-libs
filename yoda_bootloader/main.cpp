@@ -11,6 +11,7 @@
 #include "Watchdog.h"
 #include "struct_binary.h"
 #include "struct_config_yoda.h"
+#include "support_functions.h"
 
 #include "ByzanceLogger.h"
 #include "BootloaderCommander.h"
@@ -30,7 +31,7 @@
 #include "USBSerial.h"
 USBSerial usb(0x1f01, 0x2013, 0x0002, false);
 
-Serial *pc;
+Serial *dbg;
 
 uint32_t tmp32 = 0;
 char buff[64];
@@ -40,7 +41,11 @@ typedef enum : unsigned char {
 	BOOTLOADER_SOURCE_USB
 } BootloaderSource_t;
 
-#define BOOTLOADER_INFO(...);		bootloader_print(__VA_ARGS__);
+// standard things like bootloader header, informations etc; plaintext for humans
+#define BOOTLOADER_BLREPORT(...);		bootloader_print(__VA_ARGS__);
+
+// responses to commands. Support of CRC; for machine processing or for humans
+#define BOOTLOADER_RESPONSE(...);		bootloader_response(__VA_ARGS__);
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	2000
 #define BOOTLOADER_MODE_WIFIAP_DELAY_MS		5000
@@ -62,6 +67,7 @@ typedef enum {
  * FUNCTION PROTOTYPES
  */
 typedef  void (*pFunction)(void);
+bool crc_ok();
 void jump(void);
 void led_blink(void);
 void bootloader_app();
@@ -97,16 +103,26 @@ volatile char				data_flag = 0;
 
 BootloaderCommander commander;
 
+bool crc_required = false;
+
 /*
  * serial RX interrupt callback
  */
 void received_char() {
 	static char c = 0;
-	c = pc->getc();
+	c = dbg->getc();
 	if(c=='\n'){
-		//data_source = BOOTLOADER_SOURCE_SERIAL;
-		ByzanceLogger::init(pc);
-		data_flag = 1;
+
+		if(crc_ok()) {
+
+			// direct response msg to serial
+			ByzanceLogger::init(dbg);
+			data_flag = 1;
+
+		} else {
+			// throw msg away if crc is not correct
+		}
+
 	} else if(c=='\r') {
 		// ignoruje \r
 	} else {
@@ -119,15 +135,64 @@ void received_msg(){
 	while(usb.available()){
 		c = usb.getc();
 		if(c=='\n'){
-			//data_source = BOOTLOADER_SOURCE_USB;
-			ByzanceLogger::init(&usb);
-			data_flag = 1;
+
+			if(crc_ok()){
+
+				// direct response msg to usb
+				ByzanceLogger::init(&usb);
+				data_flag = 1;
+
+			} else {
+
+				// throw msg away if crc is not correct
+
+			}
+
 		} else if(c=='\r') {
 			// ignoruje \r
 		} else {
 			cmd += c;
 		}
 	}
+}
+
+bool crc_ok(){
+
+	// find last #
+	size_t pos = cmd.find_last_of("#");
+
+	/*
+	 * CRC is not required
+	 */
+	if(pos==string::npos){
+
+		crc_required = false;
+
+		return true;
+
+	}
+
+	/*
+	 * CRC is required
+	 */
+
+	// copy from pos+1 (after hashtag) to the end
+	string crc = cmd.substr(pos+1);
+
+	// cut off crc from the end of the message
+	cmd.assign(cmd.substr(0, pos));
+
+	uint8_t crc_received = 0;
+
+	crc_received = calc_crc(cmd.c_str());
+
+	crc_required = true;
+
+	// todo: check if crc is correct
+	// than return false;
+
+	return true;
+
 }
 
 bool welcome = false;
@@ -178,8 +243,8 @@ int main() {
 	usb.attach(&settings);
 
 
-	pc = new Serial(SERIAL_TX, SERIAL_RX);
-	pc->baud(115200);
+	dbg = new Serial(Y10, Y09);
+	dbg->baud(115200);
 	ByzanceLogger::init(&usb);
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
@@ -229,7 +294,7 @@ int main() {
 	do {
 		rc = extmem->init(&spi_settings, _spi);
 		if(rc){
-			BOOTLOADER_INFO("**** Extmem init FAIL *****\n");
+			BOOTLOADER_BLREPORT("**** Extmem init FAIL *****\n");
 			ledRed=!ledRed;
 			wait_ms(500);
 		}
@@ -240,7 +305,7 @@ int main() {
 	do {
 		rc = extmem->check_ok();
 		if(rc){
-			BOOTLOADER_INFO("**** Extmem check FAIL *****\n");
+			BOOTLOADER_BLREPORT("**** Extmem check FAIL *****\n");
 			ledRed=!ledRed;
 			wait_ms(500);
 		}
@@ -278,17 +343,17 @@ void bootloader_app(){
 	/*
 	 * BOOTLOADER START
 	 */
-	BOOTLOADER_INFO("\n");
-	BOOTLOADER_INFO("***************************************************************\n");
-	BOOTLOADER_INFO("*\n");
-	BOOTLOADER_INFO("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
-	BOOTLOADER_INFO("* ##     ##  ##  ##       ##    ## ##   ###   ## ##    ## ##      \n");
-	BOOTLOADER_INFO("* ##     ##   ####       ##    ##   ##  ####  ## ##       ##      \n");
-	BOOTLOADER_INFO("* ########     ##       ##    ##     ## ## ## ## ##       ######  \n");
-	BOOTLOADER_INFO("* ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
-	BOOTLOADER_INFO("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
-	BOOTLOADER_INFO("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
-	BOOTLOADER_INFO("* \n");
+	BOOTLOADER_BLREPORT("\n");
+	BOOTLOADER_BLREPORT("***************************************************************\n");
+	BOOTLOADER_BLREPORT("*\n");
+	BOOTLOADER_BLREPORT("* ########  ##    ## ########    ###    ##    ##  ######  ########\n");
+	BOOTLOADER_BLREPORT("* ##     ##  ##  ##       ##    ## ##   ###   ## ##    ## ##      \n");
+	BOOTLOADER_BLREPORT("* ##     ##   ####       ##    ##   ##  ####  ## ##       ##      \n");
+	BOOTLOADER_BLREPORT("* ########     ##       ##    ##     ## ## ## ## ##       ######  \n");
+	BOOTLOADER_BLREPORT("* ##     ##    ##      ##     ######### ##  #### ##       ##      \n");
+	BOOTLOADER_BLREPORT("* ##     ##    ##     ##      ##     ## ##   ### ##    ## ##      \n");
+	BOOTLOADER_BLREPORT("* ########     ##    ######## ##     ## ##    ##  ######  ########\n");
+	BOOTLOADER_BLREPORT("* \n");
 
     /*
     * SET DEFAULT VALUES
@@ -303,20 +368,20 @@ void bootloader_app(){
 	 */
     rc = BinManager::fix_bootloader(BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
     if(rc==BINMGR_FIXED){
-    	BOOTLOADER_INFO("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+    	BOOTLOADER_BLREPORT("* Bootloader has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
     }
 
-	BOOTLOADER_INFO("* Welcome to %s %c%d.%d.%d\n", TOSTRING_TARGET(__BUILD_TARGET__), BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
-	BOOTLOADER_INFO("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	BOOTLOADER_BLREPORT("* Welcome to %s %c%d.%d.%d\n", TOSTRING_TARGET(__BUILD_TARGET__), BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);
+	BOOTLOADER_BLREPORT("* Compiled on %02d.%02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	char full_id[32];
 	get_fullid(full_id);
-	BOOTLOADER_INFO("* FULL ID is %s\n", full_id);
+	BOOTLOADER_BLREPORT("* FULL ID is %s\n", full_id);
 	char mac_addr[64];
 	get_mac_address(mac_addr);
-	BOOTLOADER_INFO("* MAC address is %s\n", mac_addr);
+	BOOTLOADER_BLREPORT("* MAC address is %s\n", mac_addr);
 
 	Configurator::get_alias(buff);
-	BOOTLOADER_INFO("* Alias is %s\n", buff);
+	BOOTLOADER_BLREPORT("* Alias is %s\n", buff);
 
 	/*
 	 * Measure how long is the user button pressed
@@ -371,9 +436,9 @@ void bootloader_app(){
 	 */
 	Configurator::get_autobackup(&tmp32);
 	if(tmp32) {
-		BOOTLOADER_INFO("* Autobackup: \tON\n");
+		BOOTLOADER_BLREPORT("* Autobackup: \tON\n");
 	} else {
-		BOOTLOADER_INFO("* Autobackup: \tOFF\n");
+		BOOTLOADER_BLREPORT("* Autobackup: \tOFF\n");
 	}
 
 	/*
@@ -381,17 +446,17 @@ void bootloader_app(){
 	 */
 	Configurator::get_restartbl(&tmp32);
 	if(tmp32) {
-		BOOTLOADER_INFO("* Restart BL: \tON\n");
+		BOOTLOADER_BLREPORT("* Restart BL: \tON\n");
 		if(!mode){
 			mode=BOOTLOADER_MODE_COMMANDS;
 			rc = Configurator::set_restartbl(0);
 			if(rc){
-				BOOTLOADER_INFO("* Yoda config save: \terror #%d\n", rc);
+				BOOTLOADER_BLREPORT("* Yoda config save: \terror #%d\n", rc);
 				 while(1);
 			}
 		}
 	} else {
-		BOOTLOADER_INFO("* Restart BL: \tOFF\n");
+		BOOTLOADER_BLREPORT("* Restart BL: \tOFF\n");
 	}
 
 	/*
@@ -399,7 +464,7 @@ void bootloader_app(){
 	 */
 	Configurator::get_launched(&tmp32);
 	if(tmp32) {
-		BOOTLOADER_INFO("* Prev. launch: \tERROR (%d)\n", tmp32);
+		BOOTLOADER_BLREPORT("* Prev. launch: \tERROR (%d)\n", tmp32);
 
 		// if binary launch failed, attemp to to run restore in all cases
 		// in restore process is checked validity of backup file
@@ -408,7 +473,7 @@ void bootloader_app(){
 		}
 
 	} else {
-		BOOTLOADER_INFO("* Prev. launch: \tOK\n");
+		BOOTLOADER_BLREPORT("* Prev. launch: \tOK\n");
 	}
 
 	/*
@@ -416,9 +481,9 @@ void bootloader_app(){
 	 */
 	Configurator::get_configured(&tmp32);
 	if(tmp32) {
-		BOOTLOADER_INFO("* Configured: \tTRUE\n");
+		BOOTLOADER_BLREPORT("* Configured: \tTRUE\n");
 	} else {
-		BOOTLOADER_INFO("* Configured: \tFALSE\n");
+		BOOTLOADER_BLREPORT("* Configured: \tFALSE\n");
 		if(!mode){
 			mode=BOOTLOADER_MODE_COMMANDS;
 		}
@@ -429,12 +494,12 @@ void bootloader_app(){
 	 */
 	Configurator::get_flashflag(&tmp32);
 	if(tmp32) {
-		BOOTLOADER_INFO("* Flash flag: \tPRESENT\n");
+		BOOTLOADER_BLREPORT("* Flash flag: \tPRESENT\n");
 		if(!mode){
 			mode = BOOTLOADER_MODE_FLASH;
 		}
 	} else	{
-		BOOTLOADER_INFO("* Flash flag: \tMISSING\n");
+		BOOTLOADER_BLREPORT("* Flash flag: \tMISSING\n");
 	}
 
     /*
@@ -442,12 +507,12 @@ void bootloader_app(){
      */
 	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
-    	BOOTLOADER_INFO("* Main APP: \tMISSING\n");
+    	BOOTLOADER_BLREPORT("* Main APP: \tMISSING\n");
     	if(!mode){
     		mode = BOOTLOADER_MODE_COMMANDS;
     	}
     } else {
-    	BOOTLOADER_INFO("* Main APP: \tPRESENT\n");
+    	BOOTLOADER_BLREPORT("* Main APP: \tPRESENT\n");
     }
 
     /*
@@ -456,16 +521,16 @@ void bootloader_app(){
 	Configurator::get_trusted(&tmp32);
 	switch(tmp32) {
 	case TRUSTED_NONE:
-		BOOTLOADER_INFO("* Trusted: \t\tNONE\n");
+		BOOTLOADER_BLREPORT("* Trusted: \t\tNONE\n");
 		break;
 	case TRUSTED_CONNECTED:
-		BOOTLOADER_INFO("* Trusted: \t\tCONNECTED\n");
+		BOOTLOADER_BLREPORT("* Trusted: \t\tCONNECTED\n");
 		break;
 	case TRUSTED_VERIFIED:
-		BOOTLOADER_INFO("* Trusted: \t\tVERIFIED\n");
+		BOOTLOADER_BLREPORT("* Trusted: \t\tVERIFIED\n");
 		break;
 	default:
-		BOOTLOADER_INFO("* Trusted: \t\tERROR\n");
+		BOOTLOADER_BLREPORT("* Trusted: \t\tERROR\n");
 	}
 
 	/*
@@ -480,25 +545,25 @@ void bootloader_app(){
 	 */
 	switch(mode){
 	case BOOTLOADER_MODE_JUMP:
-		BOOTLOADER_INFO("* Mode: \t\tJUMP\n");
+		BOOTLOADER_BLREPORT("* Mode: \t\tJUMP\n");
 		break;
 	case BOOTLOADER_MODE_FLASH:
-		BOOTLOADER_INFO("* Mode: \t\tFLASH\n");
+		BOOTLOADER_BLREPORT("* Mode: \t\tFLASH\n");
 		break;
 	case BOOTLOADER_MODE_RESTORE:
-		BOOTLOADER_INFO("* Mode: \t\tRESTORE\n");
+		BOOTLOADER_BLREPORT("* Mode: \t\tRESTORE\n");
 		break;
 	case BOOTLOADER_MODE_COMMANDS:
-		BOOTLOADER_INFO("* Mode: \t\tCOMMANDS\n");
+		BOOTLOADER_BLREPORT("* Mode: \t\tCOMMANDS\n");
 		break;
 	case BOOTLOADER_MODE_WIFIAP:
-		BOOTLOADER_INFO("* Mode: \t\tWIFI_AP\n");
+		BOOTLOADER_BLREPORT("* Mode: \t\tWIFI_AP\n");
 		break;
 	case BOOTLOADER_MODE_FACTORY:
-		BOOTLOADER_INFO("* Mode: \t\tFACTORY\n");
+		BOOTLOADER_BLREPORT("* Mode: \t\tFACTORY\n");
 		break;
 	default:
-		BOOTLOADER_INFO("* Mode: \t\tERROR\n");
+		BOOTLOADER_BLREPORT("* Mode: \t\tERROR\n");
 		if(!mode){
 			mode=BOOTLOADER_MODE_COMMANDS;
 		}
@@ -516,23 +581,23 @@ void bootloader_app(){
 		Configurator::set_launched(1, false);
 		rc = Configurator::set_trusted(0, true);
 		if(rc){
-			BOOTLOADER_INFO("* Yoda config save: \terror #%d\n", rc);
+			BOOTLOADER_BLREPORT("* Yoda config save: \terror #%d\n", rc);
 			 while(1);
 		} else {
-			BOOTLOADER_INFO("* Flash flag:\tERASED\n");
-			BOOTLOADER_INFO("* Flashing \tDONE\n");
-			BOOTLOADER_INFO("* Flag 'launched' set\n");
+			BOOTLOADER_BLREPORT("* Flash flag:\tERASED\n");
+			BOOTLOADER_BLREPORT("* Flashing \tDONE\n");
+			BOOTLOADER_BLREPORT("* Flag 'launched' set\n");
 		}
 
 	} else if (mode==BOOTLOADER_MODE_RESTORE){
 		// restore process
 		rc = BinManager::flash_firmware(MODE_RESTORE);
 
-		BOOTLOADER_INFO("* Restore \t");
+		BOOTLOADER_BLREPORT("* Restore \t");
 		if(rc){
-			BOOTLOADER_INFO("ERROR\n");
+			BOOTLOADER_BLREPORT("ERROR\n");
 		} else {
-			BOOTLOADER_INFO("DONE\n");
+			BOOTLOADER_BLREPORT("DONE\n");
 		}
 
 	} else if (mode==BOOTLOADER_MODE_COMMANDS){
@@ -558,7 +623,7 @@ void bootloader_end(){
 	// second MAIN APP check -> user could destroy main app with his commands in command mode
 	uint32_t app_data = *(uint32_t *)(INTPART_FIRMWARE);
     if(app_data == 0xFFFFFFFF){
-    	BOOTLOADER_INFO("* Main APP: \tERROR\n");
+    	BOOTLOADER_BLREPORT("* Main APP: \tERROR\n");
     	command_mode();
     }
 
@@ -576,13 +641,13 @@ void bootloader_end(){
 
     	Watchdog wd;
     	wd.configure((float)tmp32);
-    	BOOTLOADER_INFO("* Watchdog enabled and configured to %d seconds\n", (int)tmp32);
+    	BOOTLOADER_BLREPORT("* Watchdog enabled and configured to %d seconds\n", (int)tmp32);
     } else {
-    	BOOTLOADER_INFO("* Watchdog disabled\n");
+    	BOOTLOADER_BLREPORT("* Watchdog disabled\n");
     }
 
-    BOOTLOADER_INFO("* Jump to 0x%08X\n", INTPART_FIRMWARE);
-	BOOTLOADER_INFO("***************************************************************\n");
+    BOOTLOADER_BLREPORT("* Jump to 0x%08X\n", INTPART_FIRMWARE);
+	BOOTLOADER_BLREPORT("***************************************************************\n");
 
 	ledRed = BOOTLOADER_LED_OFF;
 	ledGrn = BOOTLOADER_LED_OFF;
@@ -632,12 +697,16 @@ void command_mode(){
 	ledBlu = BOOTLOADER_LED_ON;
 #endif
 
-	BOOTLOADER_INFO("* Now you can type serial commands.\n");
-	BOOTLOADER_INFO("* Type 'help' for help\n");
+	BOOTLOADER_BLREPORT("* Now you can type serial commands.\n");
+	BOOTLOADER_BLREPORT("* Type 'help' for help\n");
 
 	usb.attach(&received_msg);
 
-	pc->attach(&received_char, Serial::RxIrq);
+	dbg->attach(&received_char, Serial::RxIrq);
+
+	char resp[1024];
+
+	uint8_t crc8 = 0;
 
 	while(1){
 
@@ -649,14 +718,32 @@ void command_mode(){
 
 		if(data_flag){
 
-			commander.parse(cmd);
+			/*
+			 * parse returns 1 - ok, -1 - error, 0 - no response in resp
+			 */
+			if(commander.parse(cmd, resp)){
+
+				// remove all cr/lf characters
+				trim_crlf(resp);
+
+				// send response
+				ByzanceLogger::log(resp);
+
+				// add crc to the end if required
+				if(crc_required){
+					crc8 = calc_crc(resp);
+					ByzanceLogger::log("#%02X", crc8);
+				}
+
+				ByzanceLogger::log("\n");
+			}
 
 			data_flag = 0;
 			cmd.clear();
 		}
 
 		//ledRed = !ledRed;
-		wait_ms(100);
+		//wait_ms(100);
 	}
 }
 
@@ -681,6 +768,8 @@ void led_blink(){
 void bootloader_print(const char* format, ...){
 
 	char buffer[256];
+	uint8_t crc8;
+	char tmp[8];
 
 	// sprintf to buffer
 	va_list args;
@@ -691,7 +780,7 @@ void bootloader_print(const char* format, ...){
 	// menu is written into both interfaces
 	Configurator::get_blreport(&tmp32);
 	if(tmp32){
-		pc->printf(buffer);
+		dbg->printf(buffer);
 		usb.printf(buffer);
 	}
 

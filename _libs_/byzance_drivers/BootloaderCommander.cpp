@@ -22,7 +22,7 @@ size_t BootloaderCommander::size(void){
 	return _cmdcount;
 };
 
-int	BootloaderCommander::parse(string& cmd){
+int	BootloaderCommander::parse(string& cmd, char* resp){
 
 	char		response[1024];
 	size_t		pos;
@@ -113,25 +113,25 @@ int	BootloaderCommander::parse(string& cmd){
 			// show response
 			switch(rc){
 			case COMMAND_RESPONSE_OK:
-				COMMANDER_INFO("%s=%s\n", commands[i].name, response);
-				break;
+
+				sprintf(resp, "%s=%s\n", commands[i].name, response);
+				return 1;
+
 			case COMMAND_RESPONSE_MISSING:
 
 				// don't show response
-				//COMMANDER_INFO("%s=%s\n", /commands[i].name, response);
-				break;
+				// help and overview
+				return 0;
 
 			case COMMAND_RESPONSE_ERROR:
 
-				COMMANDER_INFO("%s=error\n", commands[i].name);
-				break;
+				sprintf(resp, "%s=error\n", commands[i].name);
+				return -1;
 
 			default:
 				break;
 
 			}
-
-			return COMMAND_RESPONSE_OK;
 
 		} else {
 			//COMMANDER_INFO("not matched, continue\n");
@@ -140,7 +140,7 @@ int	BootloaderCommander::parse(string& cmd){
 
 	COMMANDER_INFO("command invalid");
 
-	return COMMAND_RESPONSE_OK;
+	return -1;
 
 }
 

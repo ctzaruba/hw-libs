@@ -101,7 +101,14 @@ class BootloaderCommander{
 		void	init(ExtMem *extmem, IntMem *intmem);
 
 		size_t	size(void);
-		int		parse(string& cmd);
+
+		/*
+		 * @return
+		 * 	positive - resp present
+		 * 	0 - no response
+		 * 	-1 - error, there is an error msg in response
+		 */
+		int		parse(string& cmd, char* resp);
 		int		get(uint8_t index, char* cmd);
 
 		static int cmd_ping(cmd_type_t type, const char* arg, char* resp);
