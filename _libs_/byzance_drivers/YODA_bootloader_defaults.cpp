@@ -29,7 +29,7 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &mqtt, sizeof(struct_mqtt));
 		if(!rc){
 			if(struct_is_empty(&mqtt, sizeof(struct_mqtt))){
-				DEFAULTS_LOG("%sMQTT normal connection is unknown\n", prefix);
+				DEFAULTS_TRACE("%sMQTT normal connection is unknown\n", prefix);
 				erase = 1;
 			} else {
 
@@ -39,7 +39,7 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 
 			}
 		} else {
-			DEFAULTS_LOG("%sMQTT normal connection load problem\n", prefix);
+			DEFAULTS_TRACE("%sMQTT normal connection load problem\n", prefix);
 		}
 	}
 
@@ -50,9 +50,9 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		}
 		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &mqtt, sizeof(struct_mqtt));
 		if(rc){
-			DEFAULTS_LOG("%sMQTT normal connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sMQTT normal connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
-			DEFAULTS_LOG("%sMQTT normal connection %s\n", prefix, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sMQTT normal connection %s\n", prefix, correct?"corrected":"set to default");
 		}
 	}
 
@@ -66,7 +66,7 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &mqtt, sizeof(struct_mqtt));
 		if(!rc){
 			if(struct_is_empty(&mqtt, sizeof(struct_mqtt))){
-				DEFAULTS_LOG("%sMQTT backup connection is unknown\n", prefix);
+				DEFAULTS_TRACE("%sMQTT backup connection is unknown\n", prefix);
 				erase = 1;
 			} else {
 
@@ -76,7 +76,7 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 
 			}
 		} else {
-			DEFAULTS_LOG("%sMQTT backup connection load problem\n", prefix);
+			DEFAULTS_TRACE("%sMQTT backup connection load problem\n", prefix);
 		}
 	}
 
@@ -87,9 +87,9 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		}
 		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &mqtt, sizeof(struct_mqtt));
 		if(rc){
-			DEFAULTS_LOG("%sMQTT backup connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sMQTT backup connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
-			DEFAULTS_LOG("%sMQTT backup connection %s\n", prefix, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sMQTT backup connection %s\n", prefix, correct?"corrected":"set to default");
 		}
 	}
 
@@ -103,7 +103,7 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &cred, sizeof(struct_wifi_credentials));
 		if(!rc){
 			if(struct_is_empty(&cred, sizeof(struct_wifi_credentials))){
-				DEFAULTS_LOG("%sWIFI credentials is unknown\n", prefix);
+				DEFAULTS_TRACE("%sWIFI credentials is unknown\n", prefix);
 				erase = 1;
 			} else {
 
@@ -113,7 +113,7 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 
 			}
 		} else {
-			DEFAULTS_LOG("%sWIFI credentials load problem\n", prefix);
+			DEFAULTS_TRACE("%sWIFI credentials load problem\n", prefix);
 		}
 	}
 
@@ -124,9 +124,9 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		}
 		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &cred, sizeof(struct_wifi_credentials));
 		if(rc){
-			DEFAULTS_LOG("%sWIFI credentials %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sWIFI credentials %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
-			DEFAULTS_LOG("%sWIFI credentials %s\n", prefix, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sWIFI credentials %s\n", prefix, correct?"corrected":"set to default");
 		}
 	}
 
@@ -140,7 +140,7 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &wifi, sizeof(struct_wifi_module));
 		if(!rc){
 			if(struct_is_empty(&wifi, sizeof(struct_wifi_module))){
-				DEFAULTS_LOG("%sWIFI module is unknown\n", prefix);
+				DEFAULTS_TRACE("%sWIFI module is unknown\n", prefix);
 				erase = 1;
 			} else {
 
@@ -150,7 +150,7 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 
 			}
 		} else {
-			DEFAULTS_LOG("%sWIFI module load problem\n", prefix);
+			DEFAULTS_TRACE("%sWIFI module load problem\n", prefix);
 		}
 	}
 
@@ -161,9 +161,9 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		}
 		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &wifi, sizeof(struct_wifi_module));
 		if(rc){
-			DEFAULTS_LOG("%sWIFI module %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sWIFI module %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
-			DEFAULTS_LOG("%sWIFI module %s\n", prefix, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sWIFI module %s\n", prefix, correct?"corrected":"set to default");
 		}
 	}
 
@@ -177,11 +177,11 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 		if(!rc){
 			if(tmp32 == DEFAULTS_UNKNOWN_VALUE){
-				DEFAULTS_LOG("%sDEVLIST is unknown\n", prefix);
+				DEFAULTS_TRACE("%sDEVLIST is unknown\n", prefix);
 				erase = 1;
 			}
 		} else {
-			DEFAULTS_LOG("%sDEVLIST load problem\n", prefix);
+			DEFAULTS_TRACE("%sDEVLIST load problem\n", prefix);
 		}
 	}
 
@@ -192,9 +192,9 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 		}
 		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, &tmp32, EXTMEM_SIZEOF_DEVLIST_COUNTER);
 		if(rc){
-			DEFAULTS_LOG("%sDEVLIST %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sDEVLIST %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
 		} else {
-			DEFAULTS_LOG("%sDEVLIST %s\n", prefix, correct?"corrected":"set to default");
+			DEFAULTS_TRACE("%sDEVLIST %s\n", prefix, correct?"corrected":"set to default");
 		}
 	}
 

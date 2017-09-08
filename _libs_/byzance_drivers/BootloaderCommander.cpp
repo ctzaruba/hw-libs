@@ -38,7 +38,6 @@ int	BootloaderCommander::parse(string& cmd, char* resp){
 	// command is followed by equal sing (probably PARAM type)
 	if(poseq!=string::npos){
 		arg = cmd.c_str() + poseq + 1;
-		//COMMANDER_INFO("type param, arg=%s\n", arg);
 
 		// trim command after '=' character
 		cmd.erase(poseq);
@@ -50,14 +49,6 @@ int	BootloaderCommander::parse(string& cmd, char* resp){
 		req_type=COMMAND_TYPE_WITHOUT;
 	}
 
-	/*
-	COMMANDER_INFO("cmd = %s\n", cmd.c_str());
-
-	if(req_type == COMMAND_TYPE_PARAM){
-		COMMANDER_INFO("arg = %s\n", arg);
-	}
-	*/
-
 	// search all available commands
 	for(uint32_t i = 0; i<_cmdcount; i++){
 
@@ -67,13 +58,8 @@ int	BootloaderCommander::parse(string& cmd, char* resp){
 		// command matched
 		if(pos==0){
 
+			// restart can match restartbl, so check whole lengths
 			if (strlen(commands[i].name)!=cmd.length()){
-
-				/*
-				COMMANDER_INFO("strlen=%d, length=%d\n", strlen(commands[i].name), cmd.length());
-				COMMANDER_INFO("%s!=%s\n", cmd.c_str(), commands[i].name);
-				*/
-
 				continue;
 			}
 
@@ -85,7 +71,7 @@ int	BootloaderCommander::parse(string& cmd, char* resp){
 
 				// command supports variant without parameter
 				if((commands[i].type==COMMAND_TYPE_WITHOUT)||(commands[i].type==COMMAND_TYPE_BOTH)){
-					//COMMANDER_INFO("calling without\n");
+
 					rc = commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, response);
 
 				// not supported, probably because command needs parameter
@@ -99,7 +85,7 @@ int	BootloaderCommander::parse(string& cmd, char* resp){
 
 				// command supports variant with parameter
 				if((commands[i].type==COMMAND_TYPE_PARAM)||(commands[i].type==COMMAND_TYPE_BOTH)){
-					//COMMANDER_INFO("calling with param\n");
+
 					rc = commands[i].fp(COMMAND_TYPE_PARAM, arg, response);
 
 				// not supported, because command is only possible without argument
@@ -138,7 +124,7 @@ int	BootloaderCommander::parse(string& cmd, char* resp){
 		}
 	}
 
-	COMMANDER_INFO("command invalid");
+	sprintf(resp, "%s=command invalid", cmd.c_str());
 
 	return -1;
 
