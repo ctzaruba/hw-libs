@@ -6,6 +6,8 @@ Connector::Connector(Serial *serial){
 
 	_serial = serial;
 	_serial->baud(115200);
+
+	// attach incomming serial interrupt
 	_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
 
 }
@@ -16,17 +18,21 @@ int Connector::read(char* msg){
 
 	if(_msg_valid){
 
+		len = _msg.length();
+
+		if(!len) return -1;
+
 		strcpy(msg, _msg.c_str());
 		_msg_valid = false;
 
-		len = _msg.length();
 		_msg.clear();
 
 		return len;
-
-	} else {
-		return -1;
 	}
+
+
+	return -1;
+
 }
 
 int Connector::write(const char* format, ...){
@@ -69,14 +75,32 @@ int Connector::write(const char* format, ...){
 
 }
 
+void Connector::lock(){
+	_locked = true;
+
+	//_serial->attach(0);
+}
+
+void Connector::unlock(){
+	_locked = false;
+
+	//_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
+}
+
 void Connector::attach_incomming(void (*function)(void)) {
 	_msg_incomming = function;
 }
 
 void Connector::_received_char(){
 
-	char c = 0;
+	// todo: implement double buffer
 
+	if(_locked) return;
+
+	// detach interrupt
+	_serial->attach(0);
+
+	char c = 0;
 
 	c = _serial->getc();
 	if(c=='\n'){
@@ -111,15 +135,21 @@ void Connector::_received_char(){
 
 		_msg_valid = true;
 
+
 		if(_msg_incomming){
 			_msg_incomming.call();
 		}
+
 
 	} else if(c=='\r') {
 		// ignoruje \r
 	} else {
 		_msg += c;
 	}
+
+	// attach incomming serial interrupt
+	_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
+
 }
 
 #endif /* TARGETS_DEFINED */

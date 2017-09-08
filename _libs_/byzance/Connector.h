@@ -68,6 +68,10 @@ class Connector {
 
 		int write(const char* format, ...);
 
+		void lock();
+
+		void unlock();
+
 	    void attach_incomming(void (*function)(void));
 
 	    template<typename T>
@@ -86,6 +90,10 @@ class Connector {
 		Serial*	_serial;
 		string	_msg;
 		bool	_msg_valid;
+
+		volatile bool	_busy;
+
+		volatile bool	_locked;
   
 };
 #endif /* TARGET DEFINE */
