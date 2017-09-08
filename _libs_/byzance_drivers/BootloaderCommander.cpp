@@ -919,24 +919,30 @@ int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 	if(strcmp(arg, "bootloader")==0){
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(struct_binary));
+		show_binary(&bin_tmp, resp);
+		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "firmware")==0){
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(struct_binary));
+		show_binary(&bin_tmp, resp);
+		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "backup")==0){
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(struct_binary));
+		show_binary(&bin_tmp, resp);
+		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "buffer")==0){
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(struct_binary));
-
+		show_binary(&bin_tmp, resp);
+		return COMMAND_RESPONSE_OK;
 	}
 
-	show_binary(&bin_tmp, resp);
-
-	return COMMAND_RESPONSE_OK;
+	strcpy(resp, "error");
+	return COMMAND_RESPONSE_ERROR;
 
 }
 
@@ -961,6 +967,7 @@ int BootloaderCommander::cmd_memsize(cmd_type_t type, const char* arg, char* res
 
 	}
 
+	strcpy(resp, "error");
 	return COMMAND_RESPONSE_ERROR;
 
 }
@@ -972,6 +979,10 @@ int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp
 	if(strcmp(arg, "intmem")==0){
 
 		_intmem->erase(INTPART_FIRMWARE, INTMEM_END);
+
+		strcpy(resp, "ok");
+
+		return COMMAND_RESPONSE_OK;
 
 	} else if (strcmp(arg, "extmem")==0){
 
@@ -988,11 +999,17 @@ int BootloaderCommander::cmd_format(cmd_type_t type, const char* arg, char* resp
 		BinManager::set_defaults(1);
 		Configurator::set_defaults(1);
 		MqttManager::set_defaults(1);
+
+		strcpy(resp, "ok");
+
+		return COMMAND_RESPONSE_OK;
 	}
 
-	strcpy(resp, "ok");
+	strcpy(resp, "unsupported");
 
-	return COMMAND_RESPONSE_OK;
+	return COMMAND_RESPONSE_ERROR;
+
+
 }
 
 int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* resp){
@@ -1008,6 +1025,9 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 			rc = BinManager::yield();
 		} while (rc);
 
+		strcpy(resp, "ok");
+		return COMMAND_RESPONSE_OK;
+
 	} else if(strcmp(arg, "restore")==0){
 
 		uint32_t rc = 0;
@@ -1018,11 +1038,14 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 			return COMMAND_RESPONSE_ERROR;
 		}
 
+		strcpy(resp, "ok");
+		return COMMAND_RESPONSE_OK;
+
 	}
 
-	strcpy(resp, "ok");
+	strcpy(resp, "error");
 
-	return COMMAND_RESPONSE_OK;
+	return COMMAND_RESPONSE_ERROR;
 
 }
 
