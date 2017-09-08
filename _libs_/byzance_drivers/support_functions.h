@@ -52,4 +52,7 @@ void get_name_state(Thread::State state, char* name);
 void get_name_priority(osPriority priority, char* name);
 #endif
 
+uint8_t calc_crc(const char* buffer);
+uint8_t trim_crlf(char* data);
+
 #endif /* SUPPORT_FUNCTIONS_h */

@@ -339,4 +339,34 @@ void get_name_priority(osPriority priority, char* name){
 		break;
 	}
 }
+
 #endif /* TARGETS DEFINED */
+
+uint8_t calc_crc(const char* buffer){
+
+	uint8_t crc8 = 0;
+
+	for(uint16_t i = 0; i < strlen(buffer); i++){
+		crc8 ^= buffer[i];
+	}
+
+	return crc8;
+}
+
+uint8_t trim_crlf(char* data){
+
+  uint8_t resp = 0;
+
+	// trim all \r or \n characters (or all combinations) from the end of the string
+	// if e.g. size == 10, indexes are 0..9 so last item has index == size-1
+	for(int i = strlen(data)-1; i>=0; i--){
+		if((data[i]=='\r')||(data[i]=='\n')){
+			data[i]=0x00;
+			resp = i;
+		} else {
+			return 0;
+		}
+	}
+  
+	return resp;
+}
