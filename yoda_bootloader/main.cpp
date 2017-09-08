@@ -47,7 +47,7 @@ typedef enum : unsigned char {
 // responses to commands. Support of CRC; for machine processing or for humans
 #define BOOTLOADER_RESPONSE(...);		bootloader_response(__VA_ARGS__);
 
-#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	2000
+#define BOOTLOADER_MODE_COMMANDS_DELAY_MS	1000
 #define BOOTLOADER_MODE_WIFIAP_DELAY_MS		5000
 #define BOOTLOADER_MODE_FACTORY_DELAY_MS	10000
 

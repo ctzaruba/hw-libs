@@ -301,7 +301,8 @@ void TK3G::yoda_bootloader(){
 
 	*_dut_rst = 1;
 
-	Thread::wait(1000);
+	// depends on BOOTLOADER_MODE_COMMANDS_DELAY_MS
+	Thread::wait(2000);
 
 	// setting as input automatically pulls down that button
 	_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_INPUT);

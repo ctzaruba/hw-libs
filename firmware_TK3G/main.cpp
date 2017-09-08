@@ -34,10 +34,10 @@ TK3G tester;
 
 #define BUFFER_SIZE 128
 
-bool msg_flag_yoda;
+volatile bool msg_flag_yoda;
 char msg_yoda[BUFFER_SIZE];
 
-bool msg_flag_garfield;
+volatile bool msg_flag_garfield;
 char msg_garfield[BUFFER_SIZE];
 
 char buffer[BUFFER_SIZE];
@@ -110,17 +110,36 @@ void init(){
 
 void loop(){
 
+	if(t.read_ms()>1000){
+
+	    ledRed		= !ledRed;
+	    ledGreen	= !ledGreen;
+	    ledBlue		= !ledBlue;
+
+		t.reset();
+	}
+
 	/*
 	 * Messages from tested yoda to garfield
 	 */
 	if(msg_flag_yoda){
 
-		rc = connector_yoda.read(msg_yoda);
-		dbg.printf("msg from yoda (%d) = %s\n", rc, msg_yoda);
+		connector_yoda.lock();
+		connector_garfield.lock();
 
-		connector_garfield.write("YODA:%s", msg_yoda);
+		rc = connector_yoda.read(msg_yoda);
+		if(rc>0){
+			dbg.printf("msg from yoda (%d) = %s\n", rc, msg_yoda);
+
+			connector_garfield.write("YODA:%s", msg_yoda);
+
+
+		}
 
 		msg_flag_yoda = false;
+
+		connector_yoda.unlock();
+		connector_garfield.unlock();
 	}
 
 	/*
@@ -132,7 +151,18 @@ void loop(){
 
 		//ledRed = !ledRed;
 
+		connector_garfield.lock();
+		connector_yoda.lock();
+
 		rc = connector_garfield.read(msg_garfield);
+
+		if(rc<=0) {
+			msg_flag_garfield = false;
+
+			connector_garfield.unlock();
+			connector_yoda.unlock();
+		}
+
 		dbg.printf("msg from garfield (%d) = %s\n", rc, msg_garfield);
 
 		// message for yoda
@@ -224,11 +254,19 @@ void loop(){
 				tester.yoda_bootloader();
 				connector_garfield.write("TK3G:yoda_bootloader=ok");
 
+			} else if(strcmp(buffer, "bootloader")==0){
+
+				Byzance::restartbl();
+				NVIC_SystemReset();
+
 			}
 
 		}
 
 		msg_flag_garfield = false;
+
+		connector_garfield.unlock();
+		connector_yoda.unlock();
 	}
 
 	if(usr_btn_flag){
@@ -238,19 +276,25 @@ void loop(){
 		usr_btn_flag = 0;
 	}
 
+	Thread::wait(1);
+
 }
 
 void incomming_msg_yoda(void){
-	dbg.printf("rcvd msg yoda\n");
+
+	//dbg.printf("rcvd msg yoda\n");
+
 	msg_flag_yoda = true;
+
 }
 
 void incomming_msg_garfield(void){
-	dbg.printf("rcvd msg garfield\n");
+	// its not possible to use serial here because it's an interrupt
 	msg_flag_garfield = true;
 }
 
 void usr_btn_rise(){
+	// its not possible to use serial here because it's an interrupt
 	usr_btn_flag = true;
 }
 
