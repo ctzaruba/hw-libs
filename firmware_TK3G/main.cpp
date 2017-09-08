@@ -13,9 +13,9 @@
 #define LED_STATE_ON	0
 #define LED_STATE_OFF	1
 
-Serial		garfield(PC_6, PC_7); // tx, rx
-Serial		yoda(PB_6, PB_7); // tx, rx
-Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+Serial		garfield(Y10, Y09); // tx, rx
+Serial		yoda(X06, X07); // tx, rx
+Serial		dbg(Y00, Y01); // tx, rx
 
 Connector	connector_yoda(&yoda);
 Connector	connector_garfield(&garfield);
@@ -74,28 +74,25 @@ void pre_init(){
 	ledGreen	= LED_STATE_OFF;
 	ledBlue		= LED_STATE_OFF;
 
-	ByzanceLogger::init(&pc);
+	ByzanceLogger::init(&dbg);
 
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
-	pc.baud(115200);
+	dbg.baud(115200);
 
 }
 
 void init(){
 
-    pc.printf("FIRMWARE TK3G\n");
+    dbg.printf("FIRMWARE TK3G 1\n");
 
     usrBtn.rise(&usr_btn_rise);
 
     connector_yoda.attach_incomming(&incomming_msg_yoda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
 
-    //connector_yoda.prefix("YODA");
-    //connector_garfield.prefix("TK3G");
-
-    connector_garfield.write("ready");
+    connector_garfield.write("TK3G:ready");
 
     t.start();
 
@@ -103,7 +100,7 @@ void init(){
 	if(rc){
 		ledRed = 0;
 		while(1){
-			pc.printf("expander1 connection failed!!!\n");
+			dbg.printf("expander1 connection failed!!!\n");
 			Thread::wait(1000);
 			ledRed != ledRed;
 		}
@@ -119,7 +116,7 @@ void loop(){
 	if(msg_flag_yoda){
 
 		rc = connector_yoda.read(msg_yoda);
-		pc.printf("msg from yoda (%d) = %s\n", rc, msg_yoda);
+		dbg.printf("msg from yoda (%d) = %s\n", rc, msg_yoda);
 
 		connector_garfield.write("YODA:%s", msg_yoda);
 
@@ -136,7 +133,7 @@ void loop(){
 		//ledRed = !ledRed;
 
 		rc = connector_garfield.read(msg_garfield);
-		pc.printf("msg from garfield (%d) = %s\n", rc, msg_garfield);
+		dbg.printf("msg from garfield (%d) = %s\n", rc, msg_garfield);
 
 		// message for yoda
 		if(strncmp(msg_garfield, "YODA", 4)==0){
@@ -155,7 +152,7 @@ void loop(){
 		strcpy(buffer, msg_garfield+5);
 
 
-		pc.printf("main: len = %d, msg = %s\n", strlen(buffer), buffer);
+		dbg.printf("main: len = %d, msg = %s\n", strlen(buffer), buffer);
 
 		if(type==TYPE_YODA){
 
@@ -167,7 +164,7 @@ void loop(){
 
 		} else if (type==TYPE_TK3G){
 
-			pc.printf("main: TK3G message = %s, len = %d\n", buffer, strlen(buffer));
+			dbg.printf("main: TK3G message = %s, len = %d\n", buffer, strlen(buffer));
 
 			Thread::wait(100);
 
@@ -244,12 +241,12 @@ void loop(){
 }
 
 void incomming_msg_yoda(void){
-	pc.printf("rcvd msg yoda\n");
+	dbg.printf("rcvd msg yoda\n");
 	msg_flag_yoda = true;
 }
 
 void incomming_msg_garfield(void){
-	pc.printf("rcvd msg garfield\n");
+	dbg.printf("rcvd msg garfield\n");
 	msg_flag_garfield = true;
 }
 

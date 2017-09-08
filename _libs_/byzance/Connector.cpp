@@ -6,7 +6,7 @@ Connector::Connector(Serial *serial){
 
 	_serial = serial;
 	_serial->baud(115200);
-	_serial->attach(callback(this, &Connector::received_char), Serial::RxIrq);
+	_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
 
 }
 
@@ -47,27 +47,20 @@ int Connector::write(const char* format, ...){
 	CONNECTOR_TRACE("connector: write: size=%u\n", size);
 	va_end (args);
 
-	// trim all \r or \n characters (or all combinations) from the end of the string
-	// if e.g. size == 10, indexes are 0..9 so last item has index == size-1
-	for(int i = size-1; i>=0; i--){
-		if((buffer[i]=='\r')||(buffer[i]=='\n')){
-			buffer[i]=0x00;
-			CONNECTOR_TRACE("connector: write: removed char at pos =%u\n", i);
-		} else {
-			CONNECTOR_TRACE("connector: write: trim ok\n");
-			break;
-		}
-	}
+	// trim original line endings
+	trim_crlf(buffer);
 
 	// calc msg CRC
-	for(uint16_t i = 0; i < strlen(buffer); i++){
-		crc8 ^= buffer[i];
-	}
+	crc8 = calc_crc(buffer);
+
 	CONNECTOR_TRACE("connector: write: crc = %d, len=%d\n", crc8, strlen(buffer));
 
-	// stick it to the end of the message
-	sprintf(tmp, "#%02X\n", crc8);
+	// stick crc to the end of the message
+	// add crlf
+	sprintf(tmp, "#%02X\r\n", crc8);
 	strcat(buffer, tmp);
+
+	CONNECTOR_TRACE("connector: write: after crc and newline: msg = %s, len=%d\n", buffer, strlen(buffer));
 
 	// send it
 	_serial->printf(buffer);
@@ -80,22 +73,41 @@ void Connector::attach_incomming(void (*function)(void)) {
 	_msg_incomming = function;
 }
 
-void Connector::received_char(){
+void Connector::_received_char(){
 
 	char c = 0;
+
 
 	c = _serial->getc();
 	if(c=='\n'){
 
+		CONNECTOR_TRACE("connector: _received_char: new msg = %s, len = %d\n", _msg.c_str(), _msg.length());
+
 		// find last #
 		size_t pos = _msg.find_last_of("#");
 		if(pos==string::npos){
-			CONNECTOR_TRACE("connector: no CRC found, delete msg\n");
+			CONNECTOR_TRACE("connector: _received_char: no CRC found\n");
+
 			//_msg.clear();
 			//return;
-		}
+		} else {
 
-		CONNECTOR_TRACE("connector: crc pos = %u\n", pos);
+			CONNECTOR_TRACE("connector: _received_char: crc pos = %u\n", pos);
+
+			// copy from pos+1 (after hashtag) to the end
+			string crc = _msg.substr(pos+1);
+
+			// cut off crc from the end of the message
+			_msg.assign(_msg.substr(0, pos));
+
+			CONNECTOR_TRACE("connector: _received_char: msg after trim = %s\n", _msg.c_str());
+
+			uint8_t crc_received = 0;
+
+			crc_received = calc_crc(_msg.c_str());
+
+			CONNECTOR_TRACE("connector: _received_char: crc received = %02X, expected = %s\n", crc_received, crc.c_str());
+		}
 
 		_msg_valid = true;
 

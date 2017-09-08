@@ -10,61 +10,30 @@
 #include "byzance.h"
 #include "Connector.h"
 
+// LED has common cathode => inverted logic
+#define LED_STATE_ON	0
+#define LED_STATE_OFF	1
+
 /*
  * constructors
  */
-Serial		tester(PB_6, PB_7); // tx, rx
-Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+
+Serial		tester(Y10, Y09);
+
+Serial		dbg(Y00, Y01); // tx, rx
 
 Connector	connector(&tester);
 
-DigitalOut conn_x00(X01);
-DigitalOut conn_x01(X02);
-DigitalOut conn_x02(X03);
-DigitalOut conn_x03(X04);
-DigitalOut conn_x04(X05);
-DigitalOut conn_x05(X06);
-DigitalOut conn_x06(X07);
-DigitalOut conn_x07(X08);
-DigitalOut conn_x08(X08);
-DigitalOut conn_x09(X09);
-DigitalOut conn_x10(X10);
-DigitalOut conn_x11(X11);
-DigitalOut conn_x12(X12);
-DigitalOut conn_x13(X13);
-DigitalOut conn_x14(X14);
-DigitalOut conn_x15(X15);
+#define NUMBER_OF_TESTED_PINS	39
 
-// Y00 and Y01 - SERIAL_TX, SERIAL_RX
-DigitalOut conn_y02(Y02);
-DigitalOut conn_y03(Y03);
-DigitalOut conn_y04(Y04);
-DigitalOut conn_y05(Y05);
-DigitalOut conn_y06(Y06);
-DigitalOut conn_y07(Y07);
-DigitalOut conn_y08(Y08);
-DigitalOut conn_y09(Y09);
-DigitalOut conn_y10(Y10);
-DigitalOut conn_y11(Y11);
-DigitalOut conn_y12(Y12);
-
-DigitalOut conn_y13(Y13);
-DigitalOut conn_y14(Y14);
-DigitalOut conn_y15(Y15);
-DigitalOut conn_y16(Y16);
-DigitalOut conn_y17(Y17);
-DigitalOut conn_y18(Y18);
-DigitalOut conn_y19(Y19);
-DigitalOut conn_y20(Y20);
-DigitalOut conn_y21(Y21);
-DigitalOut conn_y22(Y22);
-DigitalOut conn_y23(Y23);
-DigitalOut conn_y24(Y24);
-DigitalOut conn_y25(Y25);
-DigitalOut conn_y26(Y26);
+DigitalOut* pinset[NUMBER_OF_TESTED_PINS];
 
 bool msg_flag;
 char msg[128];
+
+DigitalOut ledRed(LED_RED);
+DigitalOut ledGreen(LED_GREEN);
+DigitalOut ledBlue(LED_BLUE);
 
 /*
  * function prototypes
@@ -72,36 +41,111 @@ char msg[128];
 void pins(bool level);
 void incomming_msg(void);
 
+Timer t;
+
 void pre_init(){
 
-	ByzanceLogger::init(&pc);
+	Byzance::led_module(false);
+
+    ledRed		= LED_STATE_ON;
+    ledGreen	= LED_STATE_ON;
+    ledBlue		= LED_STATE_ON;
+    Thread::wait(100);
+    ledRed		= LED_STATE_OFF;
+	ledGreen	= LED_STATE_OFF;
+	ledBlue		= LED_STATE_OFF;
+
+	ByzanceLogger::init(&dbg);
 
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
-	pc.baud(115200);
+	dbg.baud(115200);
 }
 
 void init(){
 
-	pc.printf("FIRMWARE TEST_3GE\n");
+	pinset[0] = new DigitalOut(X00);
+	pinset[1] = new DigitalOut(X01);
+	pinset[2] = new DigitalOut(X02);
+	pinset[3] = new DigitalOut(X03);
+	pinset[4] = new DigitalOut(X04);
+	pinset[5] = new DigitalOut(X05);
+	pinset[6] = new DigitalOut(X06);
+	pinset[7] = new DigitalOut(X07);
+	pinset[8] = new DigitalOut(X08);
+	pinset[9] = new DigitalOut(X09);
+	pinset[10] = new DigitalOut(X10);
+	pinset[11] = new DigitalOut(X11);
+	pinset[12] = new DigitalOut(X12);
+	pinset[13] = new DigitalOut(X13);
+	pinset[14] = new DigitalOut(X14);
+	pinset[15] = new DigitalOut(X15);
+
+	// Y00, Y01 - debug serial
+	pinset[16] = new DigitalOut(Y02);
+	pinset[17] = new DigitalOut(Y03);
+	pinset[18] = new DigitalOut(Y04);
+	pinset[19] = new DigitalOut(Y05);
+	pinset[20] = new DigitalOut(Y06);
+	pinset[21] = new DigitalOut(Y07);
+	pinset[22] = new DigitalOut(Y08);
+	// Y09, Y10 - communication serial
+	pinset[23] = new DigitalOut(Y11);
+	pinset[24] = new DigitalOut(Y12);
+	pinset[25] = new DigitalOut(Y13);
+	pinset[26] = new DigitalOut(Y14);
+	pinset[27] = new DigitalOut(Y15);
+	pinset[28] = new DigitalOut(Y16);
+	pinset[29] = new DigitalOut(Y17);
+	pinset[30] = new DigitalOut(Y18);
+	pinset[31] = new DigitalOut(Y19);
+	pinset[32] = new DigitalOut(Y20);
+	pinset[33] = new DigitalOut(Y21);
+	pinset[34] = new DigitalOut(Y22);
+	pinset[35] = new DigitalOut(Y23);
+	pinset[36] = new DigitalOut(Y24);
+	pinset[37] = new DigitalOut(Y25);
+	pinset[38] = new DigitalOut(Y26);
+
+	dbg.printf("FIRMWARE TEST_3GE\n");
+
 	connector.attach_incomming(&incomming_msg);
+
+    connector.write("ready");
+
+	t.start();
 
 }
 
 void loop(){
+
+	/*
+	dbg.printf("Hello world from tested yoda debug\n");
+	Thread::wait(1000);
+	*/
+
+	if(t.read_ms()>1000){
+		ledRed		=! ledRed;
+		ledGreen	=! ledGreen;
+		ledBlue		=! ledBlue;
+		dbg.printf("Hello world from tested yoda debug\n");
+		//connector.write("test connector\n");
+		Thread::wait(100);
+		t.reset();
+	}
 
 	if(msg_flag){
 
 		int rc = 0;
 
 		rc = connector.read(msg);
-		pc.printf("msg (%d) = %s\n", rc, msg);
+		dbg.printf("msg (%d) = %s\n", rc, msg);
 
 		Thread::wait(100);
 
 		if(strcmp(msg, "ping")==0){
-			pc.printf("ping rcvd\n");
+			dbg.printf("ping rcvd\n");
 			connector.write("ok\n");
 		}
 
@@ -121,54 +165,14 @@ void loop(){
 }
 
 void incomming_msg(void){
-	pc.printf("rcvd msg\n");
+	dbg.printf("rcvd msg\n");
 	msg_flag = true;
 }
 
 void pins(bool level){
 
-	conn_x00 = level;
-	conn_x01 = level;
-	conn_x02 = level;
-	conn_x03 = level;
-	conn_x04 = level;
-	conn_x05 = level;
-	conn_x06 = level;
-	conn_x07 = level;
-	conn_x08 = level;
-	conn_x09 = level;
-	conn_x10 = level;
-	conn_x11 = level;
-	conn_x12 = level;
-	conn_x13 = level;
-	conn_x14 = level;
-	conn_x15 = level;
-
-	conn_y02 = level;
-	conn_y03 = level;
-	conn_y04 = level;
-	conn_y05 = level;
-	conn_y06 = level;
-	conn_y07 = level;
-	conn_y08 = level;
-	conn_y09 = level;
-	conn_y10 = level;
-	conn_y11 = level;
-	conn_y12 = level;
-
-	conn_y13 = level;
-	conn_y14 = level;
-	conn_y15 = level;
-	conn_y16 = level;
-	conn_y17 = level;
-	conn_y18 = level;
-	conn_y19 = level;
-	conn_y20 = level;
-	conn_y21 = level;
-	conn_y22 = level;
-	conn_y23 = level;
-	conn_y24 = level;
-	conn_y25 = level;
-	conn_y26 = level;
+	for(uint8_t i = 0; i<NUMBER_OF_TESTED_PINS; i++){
+		*pinset[i] = level;
+	}
 
 }

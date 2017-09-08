@@ -22,6 +22,10 @@ TK3G::TK3G() {
 
 	_dut_rst = new DigitalOut(X02);
 
+	// set device under test reset pin to 1
+	// its normal value for reset pin
+    *_dut_rst = 1;
+
 	_meas_vbus = new AnalogIn(Y19);
 
 	_meas_3v3 = new AnalogIn(Y22);
@@ -66,10 +70,6 @@ int TK3G::init() {
 
 	TK3G_DEBUG("TK3G: init: expanders initialized, tested and set as input\n");
 	
-	// set device under test reset pin to 1
-	// its normal value for reset pin
-    *_dut_rst = 1;
-
 	return 0;
 
 }

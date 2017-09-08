@@ -6,6 +6,7 @@
 #include "mbed.h"
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+#include "support_functions.h"
 
 #if CONNECTOR_DEBUGGING
 	#if CONNECTOR_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
@@ -76,11 +77,9 @@ class Connector {
 
 	protected:
 
-
+		void	_received_char();
 
 	private:
-
-		void received_char();
 
 		Callback<void(void)>	_msg_incomming;
 
