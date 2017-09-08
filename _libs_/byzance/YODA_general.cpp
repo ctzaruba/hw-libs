@@ -509,6 +509,10 @@ time_t Byzance::restart_pending() {
 	return ByzanceCore::restart_pending;
 }
 
+void Byzance::restartbl(bool flag){
+	Configurator::set_restartbl(flag);
+}
+
 void Byzance::led_module(bool state){
 	if(state){
 		LedModule::start(50);

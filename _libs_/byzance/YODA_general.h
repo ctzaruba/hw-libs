@@ -249,6 +249,14 @@ class Byzance {
 	 */
 	static time_t restart_pending();
 
+	/** Restart to bootloader
+	 *
+	 * Set restartbl flag -> stay in bootloader after restart
+	 *
+	 * @return 0 todo
+	 */
+	static void restartbl(bool flag = true);
+
 	/** Start or stop LED module
 	 *
 	 * Attach LED module to be driven by Byzance thread, or disable it and use LEDs by yourself
