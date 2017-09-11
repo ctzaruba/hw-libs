@@ -10,7 +10,6 @@
 #include "ExtMem.h"
 #include "IntMem.h"
 #include "otp.h"
-#include "memsize.h"
 
 // logging support
 #include "byzance_debug.h"
@@ -112,13 +111,15 @@ class BootloaderCommander{
 		int		parse(string& cmd, char* resp);
 		int		get(uint8_t index, char* cmd);
 
+    /*
+     * Without parameter
+     */
 		static int cmd_ping(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_help(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_overview(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_restart(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_target(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_fullid(cmd_type_t type, const char* arg, char* resp);
-		static int cmd_hash(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_trusted(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_launch_reset(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_defaults(cmd_type_t type, const char* arg, char* resp);
@@ -129,6 +130,9 @@ class BootloaderCommander{
 		static int cmd_devlist_list(cmd_type_t type, const char* arg, char* resp);
 #endif
 
+    /*
+     * With and without parameter
+     */
 		static int cmd_normal_mqtt_hostname(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_normal_mqtt_port(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_normal_mqtt_username(cmd_type_t type, const char* arg, char* resp);
@@ -229,13 +233,11 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_WITHOUT, "restart",			BootloaderCommander::cmd_restart},
 	{COMMAND_TYPE_WITHOUT, "target",			BootloaderCommander::cmd_target},
 	{COMMAND_TYPE_WITHOUT, "fullid",			BootloaderCommander::cmd_fullid},
-	{COMMAND_TYPE_WITHOUT, "hash",				BootloaderCommander::cmd_hash},
 	{COMMAND_TYPE_WITHOUT, "trusted",			BootloaderCommander::cmd_trusted},
 	{COMMAND_TYPE_WITHOUT, "launch_reset",		BootloaderCommander::cmd_launch_reset},
 	{COMMAND_TYPE_WITHOUT, "defaults",			BootloaderCommander::cmd_defaults},
 
 #if BYZANCE_SUPPORTS_DEVLIST
-	// devlist
 	{COMMAND_TYPE_WITHOUT, "devlist_clear",		BootloaderCommander::cmd_devlist_clear},
 	{COMMAND_TYPE_WITHOUT, "devlist_counter",	BootloaderCommander::cmd_devlist_counter},
 	{COMMAND_TYPE_WITHOUT, "devlist_list",		BootloaderCommander::cmd_devlist_list},
@@ -250,19 +252,12 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_BOTH, "normal_mqtt_hostname",	BootloaderCommander::cmd_normal_mqtt_hostname},
 	{COMMAND_TYPE_BOTH, "normal_mqtt_port",		BootloaderCommander::cmd_normal_mqtt_port},
 	{COMMAND_TYPE_BOTH, "normal_mqtt_username",	BootloaderCommander::cmd_normal_mqtt_username},
-	{COMMAND_TYPE_BOTH, "normal_mqtt_password",	BootloaderCommander::cmd_normal_mqtt_password},
-
+	{COMMAND_TYPE_BOTH, "normal_mqtt_password",	BootloaderCommander::cmd_normal_mqtt_password},    
 
 	{COMMAND_TYPE_BOTH, "backup_mqtt_hostname",	BootloaderCommander::cmd_backup_mqtt_hostname},
 	{COMMAND_TYPE_BOTH, "backup_mqtt_port",		BootloaderCommander::cmd_backup_mqtt_port},
 	{COMMAND_TYPE_BOTH, "backup_mqtt_username",	BootloaderCommander::cmd_backup_mqtt_username},
 	{COMMAND_TYPE_BOTH, "backup_mqtt_password",	BootloaderCommander::cmd_backup_mqtt_password},
-
-#if BYZANCE_SUPPORTS_WIFI
-	// todo: macro for wifi feature
-	{COMMAND_TYPE_BOTH, "wifi_ssid",	BootloaderCommander::cmd_wifi_ssid},
-	{COMMAND_TYPE_BOTH, "wifi_pass",	BootloaderCommander::cmd_wifi_pass},
-#endif
 
 	{COMMAND_TYPE_BOTH, "alias",		BootloaderCommander::cmd_alias},
 	{COMMAND_TYPE_BOTH, "mac",			BootloaderCommander::cmd_mac},
@@ -281,6 +276,11 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_BOTH, "lowpanbr",		BootloaderCommander::cmd_lowpanbr},
 	{COMMAND_TYPE_BOTH, "restartbl",	BootloaderCommander::cmd_restartbl},
 	{COMMAND_TYPE_BOTH, "revision",		BootloaderCommander::cmd_revision},
+  
+#if BYZANCE_SUPPORTS_WIFI
+	{COMMAND_TYPE_BOTH, "wifi_ssid",	BootloaderCommander::cmd_wifi_ssid},
+	{COMMAND_TYPE_BOTH, "wifi_pass",	BootloaderCommander::cmd_wifi_pass},
+#endif
 
 	/**********************************************
 	 *
@@ -300,7 +300,7 @@ const struct_bootloader_cmd commands[] = {
 	// backup, restore
 	{COMMAND_TYPE_PARAM, "firmware",	BootloaderCommander::cmd_firmware},
 
-
+  // flash commands
 	{COMMAND_TYPE_PARAM, "upload_start",BootloaderCommander::cmd_upload_start},
 	{COMMAND_TYPE_PARAM, "upload_data",	BootloaderCommander::cmd_upload_data},
 	{COMMAND_TYPE_PARAM, "upload_end",	BootloaderCommander::cmd_upload_end},

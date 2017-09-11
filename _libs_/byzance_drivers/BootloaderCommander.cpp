@@ -164,8 +164,6 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_target), response);
 	cmd_fullid(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_fullid), response);
-	cmd_hash(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_hash), response);
 	cmd_trusted(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_trusted), response);
 
@@ -203,14 +201,6 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	cmd_backup_mqtt_password(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_backup_mqtt_password), response);
 
-#if BYZANCE_SUPPORTS_WIFI
-	// todo: macro for wifi feature
-	cmd_wifi_ssid(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s\n", _get_name(cmd_wifi_ssid), response);
-	cmd_wifi_pass(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s\n", _get_name(cmd_wifi_pass), response);
-#endif
-
 	cmd_alias(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_alias), response);
 	cmd_mac(COMMAND_TYPE_WITHOUT, "", response);
@@ -245,6 +235,13 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_restartbl), response);
 	cmd_revision(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_revision), response);
+  
+#if BYZANCE_SUPPORTS_WIFI
+	cmd_wifi_ssid(COMMAND_TYPE_WITHOUT, "", response);
+	COMMANDER_INFO("%s\n", _get_name(cmd_wifi_ssid), response);
+	cmd_wifi_pass(COMMAND_TYPE_WITHOUT, "", response);
+	COMMANDER_INFO("%s\n", _get_name(cmd_wifi_pass), response);
+#endif
 
 	/**********************************************
 	 *
@@ -309,17 +306,6 @@ int BootloaderCommander::cmd_fullid(cmd_type_t type, const char* arg, char* resp
 	strcpy(resp, full_id);
 
 	return COMMAND_RESPONSE_OK;
-}
-
-int BootloaderCommander::cmd_hash(cmd_type_t type, const char* arg, char* resp){
-
-	UNUSED(type);
-	UNUSED(arg);
-
-	sprintf(resp, "0x%08X", get_chip_hash());
-
-	return COMMAND_RESPONSE_OK;
-
 }
 
 int BootloaderCommander::cmd_trusted(cmd_type_t type, const char* arg, char* resp){
@@ -542,36 +528,6 @@ int BootloaderCommander::cmd_backup_mqtt_password(cmd_type_t type, const char* a
 
 	return COMMAND_RESPONSE_OK;
 }
-
-#if BYZANCE_SUPPORTS_WIFI
-int BootloaderCommander::cmd_wifi_ssid(cmd_type_t type, const char* arg, char* resp){
-
-	struct_wifi_credentials tmp_credentials;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-
-	// read
-	if(type == COMMAND_TYPE_WITHOUT){
-
-	// write
-	} else if (type == COMMAND_TYPE_PARAM){
-
-	}
-}
-
-int BootloaderCommander::cmd_wifi_pass(cmd_type_t type, const char* arg, char* resp){
-
-	struct_wifi_credentials tmp_credentials;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-
-	// read
-	if(type == COMMAND_TYPE_WITHOUT){
-
-	// write
-	} else if (type == COMMAND_TYPE_PARAM){
-
-	}
-}
-#endif
 
 int BootloaderCommander::cmd_alias(cmd_type_t type, const char* arg, char* resp){
 
@@ -910,6 +866,36 @@ int BootloaderCommander::cmd_revision(cmd_type_t type, const char* arg, char* re
 
 }
 
+#if BYZANCE_SUPPORTS_WIFI
+int BootloaderCommander::cmd_wifi_ssid(cmd_type_t type, const char* arg, char* resp){
+
+	struct_wifi_credentials tmp_credentials;
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
+	// read
+	if(type == COMMAND_TYPE_WITHOUT){
+
+	// write
+	} else if (type == COMMAND_TYPE_PARAM){
+
+	}
+}
+
+int BootloaderCommander::cmd_wifi_pass(cmd_type_t type, const char* arg, char* resp){
+
+	struct_wifi_credentials tmp_credentials;
+	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
+
+	// read
+	if(type == COMMAND_TYPE_WITHOUT){
+
+	// write
+	} else if (type == COMMAND_TYPE_PARAM){
+
+	}
+}
+#endif
+
 int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
 	UNUSED(type);
@@ -952,17 +938,22 @@ int BootloaderCommander::cmd_memsize(cmd_type_t type, const char* arg, char* res
 
 	if(strcmp(arg, "bootloader")==0){
 
-		sprintf(resp, "%d", MEMSIZE_BOOTLOADER);
+		sprintf(resp, "%d", (unsigned int)INTMEM_SIZEOF_BOOTLOADER);
 		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "firmware")==0){
 
-		sprintf(resp, "%d", MEMSIZE_FIRMWARE);
+		sprintf(resp, "%d", (unsigned int)INTMEM_SIZEOF_FIRMWARE);
+		return COMMAND_RESPONSE_OK;
+
+	} else if(strcmp(arg, "backup")==0){
+
+		sprintf(resp, "%d", (unsigned int)EXTMEM_SIZEOF_BACKUP);
 		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "buffer")==0){
 
-		sprintf(resp, "%d", MEMSIZE_BUFFER);
+		sprintf(resp, "%d", (unsigned int)EXTMEM_SIZEOF_BUFFER);
 		return COMMAND_RESPONSE_OK;
 
 	}

@@ -243,15 +243,19 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		TOPIC_INFO_TRACE("info: homer is requesting memsize\n");
 
 		// maximální velikost bootloaderu v bytech
-		(*_json_outcomming)["bootloader"] = picojson::value((double)MEMSIZE_BOOTLOADER);
+		(*_json_outcomming)["bootloader"] = picojson::value((double)INTMEM_SIZEOF_BOOTLOADER);
 		TOPIC_INFO_INFO("info: memsize: bootloader = %d\n", MEMSIZE_BOOTLOADER);
 
 		// maximální velikost firmware v bytech
-		(*_json_outcomming)["firmware"] = picojson::value((double)MEMSIZE_FIRMWARE);
+		(*_json_outcomming)["firmware"] = picojson::value((double)INTMEM_SIZEOF_BOOTLOADER);
 		TOPIC_INFO_INFO("info: memsize: firmware = %d\n", MEMSIZE_FIRMWARE);
 
+		// maximální velikost backupu v bytech
+		(*_json_outcomming)["buffer"] = picojson::value((double)EXTMEM_SIZEOF_BACKUP);
+		TOPIC_INFO_INFO("info: memsize: backup = %d\n", MEMSIZE_BACKUP);
+
 		// maximální velikost bufferu pro binárky v bytech
-		(*_json_outcomming)["buffer"] = picojson::value((double)MEMSIZE_BUFFER);
+		(*_json_outcomming)["buffer"] = picojson::value((double)EXTMEM_SIZEOF_BUFFER);
 		TOPIC_INFO_INFO("info: memsize: buffer = %d\n", MEMSIZE_BUFFER);
 
 		result.rc = ERROR_CODE_OK;

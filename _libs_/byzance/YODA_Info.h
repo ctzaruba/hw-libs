@@ -13,7 +13,6 @@
 #include "extmem_config.h"
 #include "picojson.h"
 #include "error_codes.h"
-#include "memsize.h"
 #include "EthernetInterface.h"
 #include "struct_binary.h"
 #include "struct_mqtt.h"
