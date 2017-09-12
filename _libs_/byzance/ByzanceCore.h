@@ -4,8 +4,6 @@
 #include "mbed.h"
 #include "rtos.h"
 
-//#include "ByzanceDebug.h"
-
 #include "ByzanceAnalogInputRegistration.h"
 #include "ByzanceDigitalInputRegistration.h"
 #include "ByzanceMessageInputRegistration.h"
@@ -17,7 +15,6 @@
 #include "byzance_config.h"
 
 #include "MqttBuffer.h"
-#include "enum_binstate.h"
 
 #include <vector>
 #include <string>
@@ -107,17 +104,6 @@ class ByzanceMessageInputRegistration;
 class ByzanceSerializer;
 
 class Sender;
-
-/*
-struct state_new {
-	//bin_state_t	backup;
-	//uint32_t		backup_perc;
-	//bool			backup_busy;
-	bin_state_t		buffer;
-	uint8_t			buffer_perc;
-	bool			buffer_busy;
-};
-*/
 
 class ByzanceCore {
 public:
