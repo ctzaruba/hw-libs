@@ -244,19 +244,19 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		// maximální velikost bootloaderu v bytech
 		(*_json_outcomming)["bootloader"] = picojson::value((double)INTMEM_SIZEOF_BOOTLOADER);
-		TOPIC_INFO_INFO("info: memsize: bootloader = %d\n", MEMSIZE_BOOTLOADER);
+		TOPIC_INFO_INFO("info: memsize: bootloader = %d\n", INTMEM_SIZEOF_BOOTLOADER);
 
 		// maximální velikost firmware v bytech
 		(*_json_outcomming)["firmware"] = picojson::value((double)INTMEM_SIZEOF_BOOTLOADER);
-		TOPIC_INFO_INFO("info: memsize: firmware = %d\n", MEMSIZE_FIRMWARE);
+		TOPIC_INFO_INFO("info: memsize: firmware = %d\n", INTMEM_SIZEOF_BOOTLOADER);
 
 		// maximální velikost backupu v bytech
 		(*_json_outcomming)["buffer"] = picojson::value((double)EXTMEM_SIZEOF_BACKUP);
-		TOPIC_INFO_INFO("info: memsize: backup = %d\n", MEMSIZE_BACKUP);
+		TOPIC_INFO_INFO("info: memsize: backup = %d\n", EXTMEM_SIZEOF_BACKUP);
 
 		// maximální velikost bufferu pro binárky v bytech
 		(*_json_outcomming)["buffer"] = picojson::value((double)EXTMEM_SIZEOF_BUFFER);
-		TOPIC_INFO_INFO("info: memsize: buffer = %d\n", MEMSIZE_BUFFER);
+		TOPIC_INFO_INFO("info: memsize: buffer = %d\n", EXTMEM_SIZEOF_BUFFER);
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
@@ -588,7 +588,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			(*_json_outcomming)["webview"] = picojson::value(false);
 		}
 
-		TOPIC_INFO_INFO("info: webview = %d\n", _config->webview);
+		TOPIC_INFO_INFO("info: webview = %d\n", tmp32);
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
