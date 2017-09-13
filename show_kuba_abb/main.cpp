@@ -74,7 +74,7 @@ void loop(){
 	 * reading data from  MS5637
 	 * pressure and temperature
 	 */
-	static uint8_t last_bt=1,i=0;
+	static uint8_t last_bt=bt,i=0;
 	i++;
 	if(i%10==0){		//blink green every 200ms
 		L1=!L1;
