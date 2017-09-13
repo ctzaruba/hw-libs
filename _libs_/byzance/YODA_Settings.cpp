@@ -44,7 +44,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 		strcpy(buff, json_data_incomming.get("value").get<string>().c_str());
 		Configurator::set_alias(buff);
 
-		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", _config->alias);
+		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", buff);
 
 		// label "value" is copied to response
 		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
@@ -297,7 +297,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 
 			(*_json_outcomming)["value"] = picojson::value((double)tmp32);
 
-			TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)_config->webport);
+			TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)tmp32);
 
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);

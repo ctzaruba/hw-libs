@@ -39,7 +39,6 @@
 
 #include "enum_infostate.h"
 #include "enum_settingstate.h"
-#include "enum_binstate.h"
 
 #ifndef WORKER_DEBUGGING_LEVEL
 #define WORKER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
