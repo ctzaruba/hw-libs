@@ -25,7 +25,7 @@ typedef enum{
 	LOGGER_SOURCE_USB		= 1,
 } LoggerSource_t;
 
-#define LOGGER_BUFFER_SIZE	128
+#define LOGGER_BUFFER_SIZE	256
 
 class ByzanceLogger {
 

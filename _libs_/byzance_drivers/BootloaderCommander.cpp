@@ -158,7 +158,7 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 
 	UNUSED(type);
 
-	char response[128];
+	char response[256];
 
 	cmd_target(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_target), response);
@@ -316,7 +316,19 @@ int BootloaderCommander::cmd_trusted(cmd_type_t type, const char* arg, char* res
 	uint32_t tmp32;
 	Configurator::get_trusted(&tmp32);
 
-	sprintf(resp, "%d", tmp32);
+	switch(tmp32){
+	case TRUSTED_NONE:
+		sprintf(resp, "none");
+		break;
+	case TRUSTED_CONNECTED:
+		sprintf(resp, "connected");
+		break;
+	case TRUSTED_VERIFIED:
+		sprintf(resp, "verified");
+		break;
+	default:
+		sprintf(resp, "unknown");
+	}
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -662,13 +674,43 @@ int BootloaderCommander::cmd_netsource(cmd_type_t type, const char* arg, char* r
 
 	if (type == COMMAND_TYPE_PARAM){
 
-		tmp32 = atoi(arg);
-		Configurator::set_netsource(tmp32);
+		if(strcmp(arg, "disabled")==0){
+			tmp32 = NETSOURCE_DISABLED;
+			Configurator::set_netsource(tmp32);
+		} else if(strcmp(arg, "ethernet")==0){
+			tmp32 = NETSOURCE_ETHERNET;
+			Configurator::set_netsource(tmp32);
+		} else if(strcmp(arg, "wifi")==0){
+			tmp32 = NETSOURCE_WIFI;
+			Configurator::set_netsource(tmp32);
+		} else if(strcmp(arg, "6lowpan")==0){
+			tmp32 = NETSOURCE_6LOWPAN;
+			Configurator::set_netsource(tmp32);
+		} else {
+			strcpy(resp, "invalid argument");
+			return COMMAND_RESPONSE_ERROR;
+		}
 
 	}
 
 	Configurator::get_netsource(&tmp32);
-	sprintf(resp, "%d", (unsigned int)tmp32);
+
+	switch(tmp32){
+	case NETSOURCE_DISABLED:
+		strcpy(resp, "disabled");
+		break;
+	case NETSOURCE_ETHERNET:
+		strcpy(resp, "ethernet");
+		break;
+	case NETSOURCE_WIFI:
+		strcpy(resp, "wifi");
+		break;
+	case NETSOURCE_6LOWPAN:
+		strcpy(resp, "6lowpan");
+		break;
+	default:
+		strcpy(resp, "unknown");
+	}
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -902,27 +944,37 @@ int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
 	struct_binary bin_tmp;
 
+	resp[0] = 0x00;
+
 	if(strcmp(arg, "bootloader")==0){
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(struct_binary));
+		strcat(resp, arg);
+		strcat(resp, "-");
 		show_binary(&bin_tmp, resp);
 		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "firmware")==0){
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(struct_binary));
+		strcat(resp, arg);
+		strcat(resp, "-");
 		show_binary(&bin_tmp, resp);
 		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "backup")==0){
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(struct_binary));
+		strcat(resp, arg);
+		strcat(resp, "-");
 		show_binary(&bin_tmp, resp);
 		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "buffer")==0){
 
 		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(struct_binary));
+		strcat(resp, arg);
+		strcat(resp, "-");
 		show_binary(&bin_tmp, resp);
 		return COMMAND_RESPONSE_OK;
 	}
@@ -936,24 +988,30 @@ int BootloaderCommander::cmd_memsize(cmd_type_t type, const char* arg, char* res
 
 	UNUSED(type);
 
-	if(strcmp(arg, "bootloader")==0){
+	resp[0] = 0x00;
 
-		sprintf(resp, "%d", (unsigned int)INTMEM_SIZEOF_BOOTLOADER);
+	if(strcmp(arg, "bootloader")==0){
+		strcat(resp, arg);
+		strcat(resp, "-");
+		sprintf(resp + strlen(arg) + 1, "%d", (unsigned int)INTMEM_SIZEOF_BOOTLOADER);
 		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "firmware")==0){
-
-		sprintf(resp, "%d", (unsigned int)INTMEM_SIZEOF_FIRMWARE);
+		strcat(resp, arg);
+		strcat(resp, "-");
+		sprintf(resp + strlen(arg) + 1, "%d", (unsigned int)INTMEM_SIZEOF_FIRMWARE);
 		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "backup")==0){
-
-		sprintf(resp, "%d", (unsigned int)EXTMEM_SIZEOF_BACKUP);
+		strcat(resp, arg);
+		strcat(resp, "-");
+		sprintf(resp + strlen(arg) + 1, "%d", (unsigned int)EXTMEM_SIZEOF_BACKUP);
 		return COMMAND_RESPONSE_OK;
 
 	} else if(strcmp(arg, "buffer")==0){
-
-		sprintf(resp, "%d", (unsigned int)EXTMEM_SIZEOF_BUFFER);
+		strcat(resp, arg);
+		strcat(resp, "-");
+		sprintf(resp + strlen(arg) + 1, "%d", (unsigned int)EXTMEM_SIZEOF_BUFFER);
 		return COMMAND_RESPONSE_OK;
 
 	}
@@ -1091,9 +1149,7 @@ const char* BootloaderCommander::type_to_str(cmd_type_t type){
 
 void BootloaderCommander::show_binary(struct_binary* bin, char* resp){
 	UNUSED(bin);
-	char buffer [128];
-
-	resp[0] = 0x00;
+	char buffer [256];
 
 	sprintf(buffer, "version:%c%d.%d.%d;",bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
 	strcat(resp, buffer);
@@ -1107,8 +1163,27 @@ void BootloaderCommander::show_binary(struct_binary* bin, char* resp){
 	strcat(resp, buffer);
 	sprintf(buffer, "name:%s;",	bin->name);
 	strcat(resp, buffer);
-	sprintf(buffer, "state:%d;", bin->state);
-	strcat(resp, buffer);
+
+	switch(bin->state){
+	case BINSTRUCT_STATE_INVALID:
+		strcat(resp, "state:invalid;");
+		break;
+	case BINSTRUCT_STATE_VALID:
+		strcat(resp, "state:valid;");
+		break;
+	case BINSTRUCT_STATE_ERASING:
+		strcat(resp, "state:erasing;");
+		break;
+	case BINSTRUCT_STATE_ERASED:
+		strcat(resp, "state:erased;");
+		break;
+	default:
+		strcat(resp, "state:unknown;");
+		break;
+	}
+
+	return;
+
 }
 
 void BootloaderCommander::attach_led_blink(void (*function)(void)) {
