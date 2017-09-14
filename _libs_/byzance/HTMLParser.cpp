@@ -63,8 +63,12 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		sprintf(_buffer, "0x%08X", (unsigned int)get_revision());
 		response += _buffer;
 		response += "</td></tr>";
+
+		// todo: implement with macro
 		response += "<tr><td>Supply voltage</td><td>";
-		sprintf(_buffer, "%3.3f (V)", Byzance::supply_voltage());
+		float tmpf;
+		Byzance::get_supply_voltage(&tmpf);
+		sprintf(_buffer, "%3.3f (V)", tmpf);
 		response += _buffer;
 		response += "</td></tr>";
 		response += "<tr><td>mac_address</td><td>";

@@ -311,7 +311,7 @@ class Byzance {
 	 *
 	 * @return uptime
 	 */
-	static time_t get_uptime();
+	static Byzance_Err_TypeDef get_uptime(uint32_t *val);
 
 	/** Get Full ID
 	 *
@@ -321,7 +321,7 @@ class Byzance {
 	 *
 	 * @return Full ID
 	 */
-	static const char* get_full_id();
+	static Byzance_Err_TypeDef get_full_id(char* val);
 
 	/** Value of supply voltage
 	 *
@@ -329,7 +329,7 @@ class Byzance {
 	 *
 	 * @return supply voltage
 	 */
-	static float supply_voltage();
+	static Byzance_Err_TypeDef get_supply_voltage(float* val);
 
 	/** Start or stop LED module
 	 *

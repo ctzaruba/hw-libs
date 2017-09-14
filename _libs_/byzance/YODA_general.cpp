@@ -363,26 +363,47 @@ Byzance_Err_TypeDef Byzance::deinit(){
 
 Byzance_Err_TypeDef Byzance::get_flashflag(uint32_t *val){
 
+	Configurator::get_flashflag(val);
+
+	return BYZANCE_OK;
+
 }
 
 Byzance_Err_TypeDef Byzance::get_autobackup(uint32_t *val){
+
+	Configurator::get_autobackup(val);
+
+	return BYZANCE_OK;
 
 }
 
 Byzance_Err_TypeDef Byzance::get_blreport(uint32_t *val){
 
+	Configurator::get_blreport(val);
+
+	return BYZANCE_OK;
+
 }
 
 Byzance_Err_TypeDef Byzance::get_wdenable(uint32_t *val){
 
+	Configurator::get_wdenable(val);
+
+	return BYZANCE_OK;
 }
 
 Byzance_Err_TypeDef Byzance::get_wdtime(uint32_t *val){
 
+	Configurator::get_wdtime(val);
+
+	return BYZANCE_OK;
 }
 
 Byzance_Err_TypeDef Byzance::get_netsource(uint32_t *val){
 
+	Configurator::get_netsource(val);
+
+	return BYZANCE_OK;
 }
 
 Byzance_Err_TypeDef Byzance::get_alias(char* val){
@@ -401,16 +422,25 @@ Byzance_Err_TypeDef Byzance::get_trusted(uint32_t* val){
 
 Byzance_Err_TypeDef Byzance::get_backuptime(uint32_t *val){
 
+	Configurator::get_backuptime(val);
+
+	return BYZANCE_OK;
 }
 
 
 Byzance_Err_TypeDef Byzance::get_webview(uint32_t *val){
 
+	Configurator::get_webview(val);
+
+	return BYZANCE_OK;
 }
 
 
 Byzance_Err_TypeDef Byzance::get_webport(uint32_t *val){
 
+	Configurator::get_webport(val);
+
+	return BYZANCE_OK;
 }
 
 Byzance_Err_TypeDef Byzance::get_timeoffset(uint32_t* val){
@@ -422,16 +452,21 @@ Byzance_Err_TypeDef Byzance::get_timeoffset(uint32_t* val){
 
 Byzance_Err_TypeDef Byzance::get_timesync(uint32_t *val){
 
+	Configurator::get_timesync(val);
+
 	return 	BYZANCE_OK;
 }
 
 Byzance_Err_TypeDef Byzance::get_lowpanbr(uint32_t *val){
+
+	Configurator::get_lowpanbr(val);
 
 	return 	BYZANCE_OK;
 }
 
 Byzance_Err_TypeDef Byzance::get_restartbl(uint32_t *val){
 
+	Configurator::get_restartbl(val);
 
 	return 	BYZANCE_OK;
 }
@@ -456,20 +491,28 @@ Byzance_Err_TypeDef Byzance::set_restartbl(uint32_t val){
 Byzance_Err_TypeDef Byzance::get_revision(uint32_t* val){
 
 	//get_revision();
+	// todo implement
 
 	return BYZANCE_OK;
 }
 
-time_t Byzance::get_uptime(){
+Byzance_Err_TypeDef Byzance::get_uptime(uint32_t* val){
 
-	return ByzanceCore::uptime;
+	//return ByzanceCore::uptime;
+
+	return BYZANCE_OK;
 }
 
-const char* Byzance::get_full_id(){
-	return ByzanceCore::_fullID;
+Byzance_Err_TypeDef Byzance::get_full_id(char* val){
+	//return ByzanceCore::_fullID;
+
+	return BYZANCE_OK;
 }
 
-float Byzance::supply_voltage(){
+Byzance_Err_TypeDef Byzance::get_supply_voltage(float* val){
+
+	/*
+
 	#if defined(TARGET_BYZANCE_YODAG2)
 		return 0;
 	#elif defined(TARGET_BYZANCE_YODAG3E)
@@ -477,6 +520,8 @@ float Byzance::supply_voltage(){
 		AnalogIn	ain(PF_4);
 		return ain.read()*54.55;
 	#endif
+
+	*/
 }
 
 void Byzance::led_module(bool state){
@@ -1259,4 +1304,4 @@ void Byzance::_restart_follows(void) {
 	}
 }
 
-#endif /* TARGET_BYZANCE_YODAG2 */
+#endif /* TARGETS DEFINED */

@@ -36,26 +36,79 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
 	uint32_t tmp32;
-	char alias[64];
+	float tmpf;
+	char read_buff[64];
 
+#ifdef NOT_WORKING_YET
+	/*
+	 * things from configurator
+	 */
 	Byzance::get_flashflag(&tmp32);
+	to_computer("main: flashflag: \n", tmp32);
+
 	Byzance::get_autobackup(&tmp32);
+	to_computer("main: autobackup: \n", tmp32);
+
 	Byzance::get_blreport(&tmp32);
+	to_computer("main: blreport: \n", tmp32);
+
 	Byzance::get_wdenable(&tmp32);
+	to_computer("main: wdenable: \n", tmp32);
+
 	Byzance::get_wdtime(&tmp32);
+	to_computer("main: wdtime: \n", tmp32);
+
 	Byzance::get_netsource(&tmp32);
+	to_computer("main: netsource: \n", tmp32);
+
 	// configured is always 1
 	// launched is always 0
-	Byzance::get_alias(alias);
+
+	Byzance::get_alias(read_buff);
+	to_computer("main: alias: %s\n", read_buff);
+
 	Byzance::get_trusted(&tmp32);
+	to_computer("main: trusted: \n", tmp32);
+
 	Byzance::get_backuptime(&tmp32);
+	to_computer("main: backuptime: \n", tmp32);
+
 	Byzance::get_webview(&tmp32);
+	to_computer("main: webview: \n", tmp32);
+
 	Byzance::get_webport(&tmp32);
+	to_computer("main: webport: \n", tmp32);
+
 	Byzance::get_timeoffset(&tmp32);
+	to_computer("main: timeoffset: \n", tmp32);
+
 	Byzance::get_timesync(&tmp32);
+	to_computer("main: timesync: \n", tmp32);
+
 	Byzance::get_lowpanbr(&tmp32);
+	to_computer("main: lowpanbr: \n", tmp32);
+
 	Byzance::get_restartbl(&tmp32);
+	to_computer("main: restartbl: \n", tmp32);
+
 	Byzance::get_revision(&tmp32);
+	to_computer("main: revision: \n", tmp32);
+
+	/*
+	 * miscellanious methods
+	 */
+	Byzance::get_revision(&tmp32);
+	to_computer("main: revision: \n", tmp32);
+
+	Byzance::get_uptime(&tmp32);
+	to_computer("main: uptime: \n", tmp32);
+
+	Byzance::get_full_id(read_buff);
+	to_computer("main: full_id: \n", read_buff);
+
+	Byzance::get_supply_voltage(&tmpf);
+	to_computer("main: supply_voltage: \n", tmp32);
+#endif
 
 }
 
