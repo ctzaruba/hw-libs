@@ -285,7 +285,7 @@ class Byzance {
 	 *
 	 * @return 0 todo
 	 */
-	static Byzance_Err_TypeDef set_restartbl(uint32_t val);
+	static Byzance_Err_TypeDef set_restartbl(uint32_t val = true);
 
 	/**********************************************
 	 **********************************************

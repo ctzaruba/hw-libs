@@ -9,7 +9,7 @@ Serial		*ByzanceLogger::_serial;
 USBSerial	*ByzanceLogger::_usb;
 #endif
 
-bool		ByzanceLogger::_initialised;
+bool ByzanceLogger::_initialised;
 
 LoggerSource_t ByzanceLogger::_log_source;
 
@@ -19,6 +19,8 @@ LoggerLevel_t ByzanceLogger::_log_level = LOGGER_LEVEL_NONE;
 bool ByzanceLogger::_log_prefix = true;
 
 char ByzanceLogger::_log_buffer[LOGGER_BUFFER_SIZE];
+
+LOGGER_MUTEX_DEFINITION_C;
 
 void ByzanceLogger::init(Serial *serial){
 	ByzanceLogger::_serial = serial;
@@ -47,6 +49,8 @@ void ByzanceLogger::enable_prefix(bool prefix){
 
 int ByzanceLogger::log(const char* format, ...){
 
+	LOGGER_MUTEX_LOCK;
+
 	int rc = 0;
 
 	if (ByzanceLogger::_initialised) {
@@ -65,14 +69,20 @@ int ByzanceLogger::log(const char* format, ...){
 				write_to_itf(_log_buffer);
 			}
 
+			LOGGER_MUTEX_UNLOCK;
+
 			return rc;
 		}
 	}
+
+	LOGGER_MUTEX_UNLOCK;
 
 	return -1;
 }
 
 int ByzanceLogger::error(const char* format, ...){
+
+	LOGGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -92,14 +102,20 @@ int ByzanceLogger::error(const char* format, ...){
 				write_to_itf(_log_buffer);
 			}
 
+			LOGGER_MUTEX_UNLOCK;
+
 			return rc;
 		}
 	}
+
+	LOGGER_MUTEX_UNLOCK;
 
 	return -1;
 }
 
 int ByzanceLogger::warning(const char* format, ...){
+
+	LOGGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -119,14 +135,20 @@ int ByzanceLogger::warning(const char* format, ...){
 				write_to_itf(_log_buffer);
 			}
 
+			LOGGER_MUTEX_UNLOCK;
+
 			return rc;
 		}
 	}
+
+	LOGGER_MUTEX_UNLOCK;
 
 	return -1;
 }
 
 int ByzanceLogger::info(const char* format, ...){
+
+	LOGGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -146,14 +168,20 @@ int ByzanceLogger::info(const char* format, ...){
 				write_to_itf(_log_buffer);
 			}
 
+			LOGGER_MUTEX_UNLOCK;
+
 			return rc;
 		}
 	}
+
+	LOGGER_MUTEX_UNLOCK;
 
 	return -1;
 }
 
 int ByzanceLogger::debug(const char* format, ...){
+
+	LOGGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -173,14 +201,20 @@ int ByzanceLogger::debug(const char* format, ...){
 				write_to_itf(_log_buffer);
 			}
 
+			LOGGER_MUTEX_UNLOCK;
+
 			return rc;
 		}
 	}
+
+	LOGGER_MUTEX_UNLOCK;
 
 	return -1;
 }
 
 int ByzanceLogger::trace(const char* format, ...){
+
+	LOGGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -200,9 +234,13 @@ int ByzanceLogger::trace(const char* format, ...){
 				write_to_itf(_log_buffer);
 			}
 
+			LOGGER_MUTEX_UNLOCK;
+
 			return rc;
 		}
 	}
+
+	LOGGER_MUTEX_UNLOCK;
 
 	return -1;
 }
@@ -212,13 +250,22 @@ void ByzanceLogger::write_to_itf(const char* data){
 	switch(_log_source){
 		case LOGGER_SOURCE_SERIAL:
 			ByzanceLogger::_serial->printf(data);
+
+			// wait until written
+			while(!_serial->writeable());
+
 			break;
 #if defined(TARGET_BYZANCE_YODAG2) 				|| \
 	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
 	defined(TARGET_BYZANCE_YODAG3E) 			|| \
 	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
 		case LOGGER_SOURCE_USB:
+
 			ByzanceLogger::_usb->printf(data);
+
+			// wait until written
+			while(!_usb->writeable());
+
 			break;
 #endif
 	}

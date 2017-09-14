@@ -256,7 +256,9 @@ void loop(){
 
 			} else if(strcmp(buffer, "bootloader")==0){
 
-				Byzance::restartbl();
+				Byzance::set_restartbl();
+
+				// todo: change
 				NVIC_SystemReset();
 
 			}

@@ -27,6 +27,34 @@ typedef enum{
 
 #define LOGGER_BUFFER_SIZE	256
 
+#define LOGGER_MUTEX_TIMEOUT 100
+
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+
+#define LOGGER_MUTEX_DEFINITION_H
+
+#define LOGGER_MUTEX_DEFINITION_C
+
+#define	LOGGER_MUTEX_LOCK
+
+#define	LOGGER_MUTEX_UNLOCK
+
+#else
+
+#define LOGGER_MUTEX_DEFINITION_H	static Mutex _lock
+
+#define LOGGER_MUTEX_DEFINITION_C	Mutex	ByzanceLogger::_lock
+
+#define	LOGGER_MUTEX_LOCK \
+	if(_lock.lock(LOGGER_MUTEX_TIMEOUT)!=osOK){\
+		return -2;\
+	}\
+
+#define	LOGGER_MUTEX_UNLOCK _lock.unlock()
+
+#endif
+
 class ByzanceLogger {
 
 public:
@@ -74,6 +102,8 @@ protected:
 	static bool _log_prefix;
 
 	static char _log_buffer[LOGGER_BUFFER_SIZE];
+
+	LOGGER_MUTEX_DEFINITION_H;
 
 	static void write_to_itf(const char* data);
 
