@@ -42,7 +42,7 @@ void loop(){
 	#if BYZANCE_OVER_USB
 		to_computer("running over USB\n");
 	#else
-		pc.printf("running over SERIAL\n");
+		to_computer("running over SERIAL\n");
 	#endif
 
 	to_computer("ip=%s\n", Byzance::get_ip_address());
