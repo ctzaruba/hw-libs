@@ -114,6 +114,16 @@ class Byzance {
 
 	public:
 
+	/**********************************************
+	 **********************************************
+	 **********************************************
+	 ***
+	 ***      INIT AND DEINIT
+	 ***
+	 ***********************************************
+	 ***********************************************
+	 **********************************************/
+
 	/** Initialize Byzance library
 	 *
 	 * Initialize Byzance library and run Byzance thread.
@@ -133,24 +143,66 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef deinit();
 
-	/** Connect to Homer
-	 *
-	 * Start ethernet initialisation and run connect procedure to Homer.
-	 * Function is called automatically.
-	 *
-	 * @return 0 -> ok
-	 * @return otherwise -> eror
-	 */
-	static Byzance_Err_TypeDef connect();
+	/**********************************************
+	 **********************************************
+	 **********************************************
+	 ***
+	 ***      CONFIGURATOR METHODS RELATED TO BOOTLOADER
+	 ***
+	 ***********************************************
+	 ***********************************************
+	 **********************************************/
 
-	/** Disconnect from Byzance servers
+	/** Get flashflag
 	 *
-	 * Disconnect from Byzance servers.
-	 * Not tested yet.
+	 * Get flashflag state
 	 *
-	 * @return TODO doplnit
+	 * @return flashflag
 	 */
-	static Byzance_Err_TypeDef disconnect();
+	static Byzance_Err_TypeDef get_flashflag(uint32_t *val);
+
+	/** Get autobackup
+	 *
+	 * Get autobackup state
+	 *
+	 * @return autobackup
+	 */
+	static Byzance_Err_TypeDef get_autobackup(uint32_t *val);
+
+	/** Get blreport
+	 *
+	 * Get blreport state
+	 *
+	 * @return blreport
+	 */
+	static Byzance_Err_TypeDef get_blreport(uint32_t *val);
+
+	/** Get wdenable
+	 *
+	 * Get watchdog state
+	 *
+	 * @return wdenable
+	 */
+	static Byzance_Err_TypeDef get_wdenable(uint32_t *val);
+
+	/** Get wdtime
+	 *
+	 * Get watchdog time
+	 *
+	 * @return wdtime
+	 */
+	static Byzance_Err_TypeDef get_wdtime(uint32_t *val);
+
+	/** Get netsource
+	 *
+	 * Get netsource
+	 *
+	 * @return netsource
+	 */
+	static Byzance_Err_TypeDef get_netsource(uint32_t *val);
+
+	// configured is always 1
+	// launched is always 0
 
 	/** Get alias
 	 *
@@ -158,23 +210,7 @@ class Byzance {
 	 *
 	 * @return ASCII alias
 	 */
-	static const char* get_alias();
-
-	/** Get IP address
-	 *
-	 * Get IPv4 or IPv6 address
-	 *
-	 * @return IP address in ASCII format XXX:XXX:XXX:XXX
-	 */
-	static const char* get_ip_address();
-
-	/** Get MAC address
-	 *
-	 * Get Ethernet/Wifi/LowPan MAC address
-	 *
-	 * @return MAC address in format XX:XX:XX:XX:XX:XX
-	 */
-	static const char* get_mac_address();
+	static Byzance_Err_TypeDef get_alias(char *val);
 
 	/** Is firmware trusted?
 	 *
@@ -185,7 +221,89 @@ class Byzance {
 	 * @return true - trusted
 	 * @return false - not trusted
 	 */
-	static bool get_trusted();
+	static Byzance_Err_TypeDef get_trusted(uint32_t *val);
+
+	/** Backup time
+	 *
+	 * Backup time settings
+	 *
+	 * @return backuptime
+	 */
+	static Byzance_Err_TypeDef get_backuptime(uint32_t *val);
+
+	/** Webview
+	 *
+	 * Webview settings
+	 *
+	 * @return webview
+	 */
+	static Byzance_Err_TypeDef get_webview(uint32_t *val);
+
+	/** Webport
+	 *
+	 * Webport settings
+	 *
+	 * @return webport
+	 */
+	static Byzance_Err_TypeDef get_webport(uint32_t *val);
+
+	/** Get timeoffset
+	 *
+	 * Get previously stored time offset from UTC time
+	 *
+	 * @return time offset
+	 */
+	static Byzance_Err_TypeDef get_timeoffset(uint32_t *val);
+
+	/** Get timesync
+	 *
+	 * Is time synchronized
+	 *
+	 * @return timesync
+	 */
+	static Byzance_Err_TypeDef get_timesync(uint32_t *val);
+
+	/** Get lowpanbr
+	 *
+	 * Get Lowpanbr
+	 *
+	 * @return lowpanbr
+	 */
+	static Byzance_Err_TypeDef get_lowpanbr(uint32_t *val);
+
+	/** Restart to bootloader
+	 *
+	 * Set restartbl flag -> stay in bootloader after restart
+	 *
+	 * @return 0 todo
+	 */
+	static Byzance_Err_TypeDef get_restartbl(uint32_t *val);
+
+	/** Restart to bootloader
+	 *
+	 * Set restartbl flag -> stay in bootloader after restart
+	 *
+	 * @return 0 todo
+	 */
+	static Byzance_Err_TypeDef set_restartbl(uint32_t val);
+
+	/**********************************************
+	 **********************************************
+	 **********************************************
+	 ***
+	 ***      MISCELLANIOUS METHODS
+	 ***
+	 ***********************************************
+	 ***********************************************
+	 **********************************************/
+
+	/** Get revision
+	 *
+	 * Get hardware revision number
+	 *
+	 * @return revision
+	 */
+	static Byzance_Err_TypeDef get_revision(uint32_t *val);
 
 	/** Uptime counter
 	 *
@@ -205,22 +323,6 @@ class Byzance {
 	 */
 	static const char* get_full_id();
 
-	/** Get timeoffset
-	 *
-	 * Get previously stored time offset from UTC time
-	 *
-	 * @return time offset
-	 */
-	static time_t get_timeoffset();
-
-	/** Get revision
-	 *
-	 * Get hardware revision number
-	 *
-	 * @return revision
-	 */
-	static uint32_t get_revision();
-
 	/** Value of supply voltage
 	 *
 	 * Get supply voltage as float number
@@ -228,34 +330,6 @@ class Byzance {
 	 * @return supply voltage
 	 */
 	static float supply_voltage();
-
-	/** Postpone restart if it is pending
-	 *
-	 * Pending restart can be determined from restart_pending() function
-	 * of in appropriate callback.
-	 *
-	 * If it's pending and more time is required, restart can be postponed.
-	 *
-	 * @return none
-	 */
-	static void restart_postpone(time_t sec);
-
-	/** Restart is pending?
-	 *
-	 * Check if software restart is scheduled.
-	 *
-	 * @return 0 if its not scheduled
-	 * @return otherwise number of seconds remaining to restart
-	 */
-	static time_t restart_pending();
-
-	/** Restart to bootloader
-	 *
-	 * Set restartbl flag -> stay in bootloader after restart
-	 *
-	 * @return 0 todo
-	 */
-	static void restartbl(bool flag = true);
 
 	/** Start or stop LED module
 	 *
@@ -265,6 +339,16 @@ class Byzance {
 	 * @return	none
 	 */
 	static void led_module(bool state);
+
+	/**********************************************
+	 **********************************************
+	 **********************************************
+	 ***
+	 ***      BYZANCE IO METHODS
+	 ***
+	 ***********************************************
+	 ***********************************************
+	 **********************************************/
 
 	/** Set some value to digital output
 	 *
@@ -292,6 +376,51 @@ class Byzance {
 	 * @param serializer TODO doplnit
 	 */
 	static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
+
+	/**********************************************
+	 **********************************************
+	 **********************************************
+	 ***
+	 ***      CONNECTION RELATED METHODS
+	 ***
+	 ***********************************************
+	 ***********************************************
+	 **********************************************/
+
+	/** Connect to Homer
+	 *
+	 * Start ethernet initialisation and run connect procedure to Homer.
+	 * Function is called automatically after start
+	 *
+	 * @return 0 -> ok
+	 * @return otherwise -> eror
+	 */
+	static Byzance_Err_TypeDef connect();
+
+	/** Disconnect from Byzance servers
+	 *
+	 * Disconnect from Byzance servers.
+	 * Not tested yet.
+	 *
+	 * @return TODO doplnit
+	 */
+	static Byzance_Err_TypeDef disconnect();
+
+	/** Get IP address
+	 *
+	 * Get IPv4 or IPv6 address
+	 *
+	 * @return IP address in ASCII format XXX:XXX:XXX:XXX
+	 */
+	static const char* get_ip_address();
+
+	/** Get MAC address
+	 *
+	 * Get Ethernet/Wifi/LowPan MAC address
+	 *
+	 * @return MAC address in format XX:XX:XX:XX:XX:XX
+	 */
+	static const char* get_mac_address();
 
 	/** Change in link layer
 	 *
@@ -339,28 +468,45 @@ class Byzance {
 		_client_connection_changed_callback.attach(object, member);
 	}
 
-	/** Byzance state changed
-	 *
-	 * TODO probably will be reworked
-	 *
-	 * @param Pointer to function to call
-	 *
-	 */
-	//static void attach_byzance_state_changed(void (*function)(state_new));
+	/**********************************************
+	 **********************************************
+	 **********************************************
+	 ***
+	 ***      RESTART RELATED METHODS
+	 ***
+	 ***********************************************
+	 ***********************************************
+	 **********************************************/
 
-	/** Byzance state changed
+	/** Restart device
 	 *
-	 * TODO probably will be reworked
+	 * Restart device
 	 *
-	 * @param Pointer to object and member function to call
+	 * If it's pending and more time is required, restart can be postponed.
 	 *
+	 * @return none
 	 */
-	/*
-	template<typename T>
-	static void attach_byzance_state_changed(T *object, void (T::*member)(state_new)) {
-		_byzance_state_changed_callback.attach(object, member);
-	}
-	*/
+	static void restart(time_t sec = 0);
+
+	/** Postpone restart if it is pending
+	 *
+	 * Pending restart can be determined from restart_pending() function
+	 * of in appropriate callback.
+	 *
+	 * If it's pending and more time is required, restart can be postponed.
+	 *
+	 * @return none
+	 */
+	static void restart_postpone(time_t sec);
+
+	/** Restart is pending?
+	 *
+	 * Check if software restart is scheduled.
+	 *
+	 * @return 0 if its not scheduled
+	 * @return otherwise number of seconds remaining to restart
+	 */
+	static time_t restart_pending();
 
 	/** Restart will follow callback
 	 *
@@ -379,7 +525,7 @@ class Byzance {
 	 *
 	 */
 	template<typename T>
-	static void attach_restart_pending(T *object, void (T::*member)(void)) {
+	static void attach_restart_follows(T *object, void (T::*member)(void)) {
 		_restart_follows_callback.attach(object, member);
 	}
 
@@ -398,16 +544,6 @@ protected:
      *	RTOS thread
      */
     static void _thread_byzance_function();
-
-    /*
-     * Start firmware backup routine and report to Homer
-     */
-    static void _start_backup();
-
-    /*
-     * Finish firmware backup routine and report to Homer
-     */
-    static void _finish_backup();
 
     /*
      * processes handle function
@@ -431,8 +567,6 @@ protected:
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_new_device_found(char * pcFullID);
 
-	//static void _callback_worker_state_changed(WorkerState_t state);
-
     static void _client_msg_thrown(uint32_t code);
     static void _client_msg_rcvd(void);
 
@@ -447,9 +581,6 @@ protected:
 
     // zmena stavu pripojeni MQTT vrstvy
     static Callback<void(bool)>		_client_connection_changed_callback;
-
-    // internal Byzance state has changed
-    //static Callback<void(state_new)>_byzance_state_changed_callback;
 
     static void _callback_binmgr_state_changed(bin_component_t comp, bin_state_t state);
 

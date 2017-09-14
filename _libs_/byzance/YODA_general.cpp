@@ -80,6 +80,16 @@ static mem_stat_t heap_info;
 
 #define THREAD_SIGNAL_NEW_MSG	0x01
 
+/**********************************************
+ **********************************************
+ **********************************************
+ ***
+ ***      INIT AND DEINIT
+ ***
+ ***********************************************
+ ***********************************************
+ **********************************************/
+
 Byzance_Err_TypeDef Byzance::init(){
 
 	uint32_t tmp32 = 0;
@@ -333,6 +343,172 @@ Byzance_Err_TypeDef Byzance::init(){
     return BYZANCE_OK;
 }
 
+Byzance_Err_TypeDef Byzance::deinit(){
+
+	// not implemented yet
+
+	return BYZANCE_GENERAL_ERROR;
+}
+
+/**********************************************
+ **********************************************
+ **********************************************
+ ***
+ ***      CONFIGURATOR METHODS RELATED TO BOOTLOADER
+ ***
+ ***********************************************
+ ***********************************************
+ **********************************************/
+
+
+Byzance_Err_TypeDef Byzance::get_flashflag(uint32_t *val){
+
+}
+
+Byzance_Err_TypeDef Byzance::get_autobackup(uint32_t *val){
+
+}
+
+Byzance_Err_TypeDef Byzance::get_blreport(uint32_t *val){
+
+}
+
+Byzance_Err_TypeDef Byzance::get_wdenable(uint32_t *val){
+
+}
+
+Byzance_Err_TypeDef Byzance::get_wdtime(uint32_t *val){
+
+}
+
+Byzance_Err_TypeDef Byzance::get_netsource(uint32_t *val){
+
+}
+
+Byzance_Err_TypeDef Byzance::get_alias(char* val){
+
+	Configurator::get_alias(val);
+
+	return BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::get_trusted(uint32_t* val){
+
+	Configurator::get_trusted(val);
+
+	return BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::get_backuptime(uint32_t *val){
+
+}
+
+
+Byzance_Err_TypeDef Byzance::get_webview(uint32_t *val){
+
+}
+
+
+Byzance_Err_TypeDef Byzance::get_webport(uint32_t *val){
+
+}
+
+Byzance_Err_TypeDef Byzance::get_timeoffset(uint32_t* val){
+
+	Configurator::get_timeoffset(val);
+
+	return 	BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::get_timesync(uint32_t *val){
+
+	return 	BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::get_lowpanbr(uint32_t *val){
+
+	return 	BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::get_restartbl(uint32_t *val){
+
+
+	return 	BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::set_restartbl(uint32_t val){
+
+	Configurator::set_restartbl(val);
+
+	return 	BYZANCE_OK;
+}
+
+/**********************************************
+ **********************************************
+ **********************************************
+ ***
+ ***      MISCELLANIOUS METHODS
+ ***
+ ***********************************************
+ ***********************************************
+ **********************************************/
+
+Byzance_Err_TypeDef Byzance::get_revision(uint32_t* val){
+
+	//get_revision();
+
+	return BYZANCE_OK;
+}
+
+time_t Byzance::get_uptime(){
+
+	return ByzanceCore::uptime;
+}
+
+const char* Byzance::get_full_id(){
+	return ByzanceCore::_fullID;
+}
+
+float Byzance::supply_voltage(){
+	#if defined(TARGET_BYZANCE_YODAG2)
+		return 0;
+	#elif defined(TARGET_BYZANCE_YODAG3E)
+		// PWR_MEAS
+		AnalogIn	ain(PF_4);
+		return ain.read()*54.55;
+	#endif
+}
+
+void Byzance::led_module(bool state){
+	if(state){
+		LedModule::start(50);
+	} else {
+		LedModule::stop();
+	}
+}
+
+/**********************************************
+ **********************************************
+ **********************************************
+ ***
+ ***      BYZANCE IO METHODS
+ ***
+ ***********************************************
+ ***********************************************
+ **********************************************/
+
+// implemented in core
+
+/**********************************************
+ **********************************************
+ **********************************************
+ ***
+ ***      CONNECTION RELATED METHODS
+ ***
+ ***********************************************
+ ***********************************************
+ **********************************************/
+
 /*
  * Byzance knihovna se připojí k Brokeru a pustí HTTP server
  */
@@ -428,11 +604,13 @@ Byzance_Err_TypeDef Byzance::connect() {
     return BYZANCE_OK;
 }
 
-const char* Byzance::get_alias(){
-	// TODO: tohle asi nebude fungovat
-	char buff[64];
-	Configurator::get_alias(buff);
-	return buff;
+/*
+ * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
+ */
+Byzance_Err_TypeDef Byzance::disconnect() {
+	ByzanceClient::disconnect();
+	HttpServer::stop();
+    return BYZANCE_OK;
 }
 
 const char* Byzance::get_ip_address(){
@@ -449,54 +627,26 @@ const char* Byzance::get_mac_address(){
 	return "00:00:00:00:00:00";
 }
 
-bool Byzance::get_trusted(){
-	uint32_t tmp32 = 0;
-	Configurator::get_trusted(&tmp32);
-	if(tmp32 == TRUSTED_VERIFIED){
-		return true;
-	}
-
-	return false;
+void Byzance::attach_link_connection_changed(void (*function)(bool)) {
+	Byzance::_link_connection_changed_callback = callback(function);
 }
 
-time_t Byzance::get_uptime(){
-
-	return ByzanceCore::uptime;
+void Byzance::attach_client_connection_changed(void (*function)(bool)) {
+	Byzance::_client_connection_changed_callback = callback(function);
 }
 
-const char* Byzance::get_full_id(){
-	return ByzanceCore::_fullID;
-}
+/**********************************************
+ **********************************************
+ **********************************************
+ ***
+ ***      RESTART RELATED METHODS
+ ***
+ ***********************************************
+ ***********************************************
+ **********************************************/
 
-time_t Byzance::get_timeoffset(){
+void Byzance::restart(time_t sec){
 
-	uint32_t tmp32 = 0;
-	Configurator::get_timeoffset(&tmp32);
-
-	return tmp32;
-}
-
-uint32_t Byzance::get_revision(){
-	return get_revision();
-}
-
-float Byzance::supply_voltage(){
-	#if defined(TARGET_BYZANCE_YODAG2)
-		return 0;
-	#elif defined(TARGET_BYZANCE_YODAG3E)
-		// PWR_MEAS
-		AnalogIn	ain(PF_4);
-		return ain.read()*54.55;
-	#endif
-}
-
-/*
- * Byzance knihovna se odpojí od Brokeru a zastaví HTTP server
- */
-Byzance_Err_TypeDef Byzance::disconnect() {
-	ByzanceClient::disconnect();
-	HttpServer::stop();
-    return BYZANCE_OK;
 }
 
 void Byzance::restart_postpone(time_t sec) {
@@ -509,16 +659,8 @@ time_t Byzance::restart_pending() {
 	return ByzanceCore::restart_pending;
 }
 
-void Byzance::restartbl(bool flag){
-	Configurator::set_restartbl(flag);
-}
-
-void Byzance::led_module(bool state){
-	if(state){
-		LedModule::start(50);
-	} else {
-		LedModule::stop();
-	}
+void Byzance::attach_restart_follows(void (*function)(void)) {
+	_restart_follows_callback = callback(function);
 }
 
 void Byzance::_thread_byzance_function() {
@@ -1067,26 +1209,6 @@ void Byzance::_client_connection_change(bool connected){
 	_client_connected = connected;
 
 }
-
-/*
-void Byzance::_callback_worker_state_changed(WorkerState_t state){
-	BYZANCE_TRACE("byzance: worker state=%d\n", state);
-
-	// tu se přetypuje worker state na globání byzance state
-	switch(state){
-	case(WORKER_STATE_NONE):
-		ByzanceCore::state.buffer = STATE_BUFFER_IDLE;
-		break;
-	case(WORKER_STATE_COMMANDS_ERASE):
-		ByzanceCore::state.buffer = STATE_BUFFER_ERASE;
-		break;
-	case(WORKER_STATE_COMMANDS_UPLOAD):
-		ByzanceCore::state.buffer = STATE_BUFFER_UPLOAD;
-		break;
-	}
-}
-*/
-
 void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){
 
 	BYZANCE_DEBUG("byzance: binmgr state changed callback - comp=%d, state=%d\n", comp, state);
@@ -1117,24 +1239,6 @@ Thread::State Byzance::get_state(void){
 
 osPriority Byzance::get_priority(void){
 	return _thread_byzance->get_priority();
-}
-
-void Byzance::attach_link_connection_changed(void (*function)(bool)) {
-	Byzance::_link_connection_changed_callback = callback(function);
-}
-
-void Byzance::attach_client_connection_changed(void (*function)(bool)) {
-	Byzance::_client_connection_changed_callback = callback(function);
-}
-
-/*
-void Byzance::attach_byzance_state_changed(void (*function)(state_new)) {
-	Byzance::_byzance_state_changed_callback = callback(function);
-}
-*/
-
-void Byzance::attach_restart_follows(void (*function)(void)) {
-	_restart_follows_callback = callback(function);
 }
 
 // internal function for this class which calls user callback for higher layer
