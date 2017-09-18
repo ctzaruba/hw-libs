@@ -92,12 +92,6 @@ int BinManager::_fix_component(bin_component_t comp, bool forced){
 	bool	erase	= 0;
 	bool	correct = 0;
 
-	/********************************
-	 *       BOOTLOADER
-	 ********************************/
-	erase	= 0;
-	correct	= 0;
-
 	// check if field should be set to default
 	if(!forced){
 
@@ -607,6 +601,15 @@ int BinManager::backup_start(bool check_build_id){
 	if(_bin_buffer.busy){
 		BINMANAGER_WARNING("binmgr: backup: buffer is busy - probably erasing or uploading data\n");
 		return BINMGR_ERROR_BUSY;
+	}
+
+	/*
+	 * Skip backup process if firmware is invalid
+	 * It's usually after "defaults" command in bootloader
+	 */
+	if(_bin_firmware.bin.state != BINSTRUCT_STATE_VALID){
+		BINMANAGER_WARNING("binmgr: backup: invalid firmware\n");
+		return BINMGR_ERROR_FAILED;
 	}
 
 	// backup file is invalid or current backup doesn't match running firmware
