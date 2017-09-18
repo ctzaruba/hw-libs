@@ -402,141 +402,114 @@ int BootloaderCommander::cmd_devlist_list(cmd_type_t type, const char* arg, char
 
 int BootloaderCommander::cmd_normal_mqtt_hostname(cmd_type_t type, const char* arg, char* resp){
 
-	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
-
 	if (type == COMMAND_TYPE_PARAM){
 
-		strcpy(tmp_mqtt.hostname, arg);
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::set_hostname(MQTT_NORMAL, arg);
 
 	}
 
-	strcpy(resp, tmp_mqtt.hostname);
+	MqttManager::get_hostname(MQTT_NORMAL, resp);
 
 	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_normal_mqtt_port(cmd_type_t type, const char* arg, char* resp){
 
-	uint32_t tmp32;
-	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+	uint32_t tmp32 = 0;
 
 	// write
 	if (type == COMMAND_TYPE_PARAM){
 
 		tmp32 = atoi(arg);
-		tmp_mqtt.port=tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::set_port(MQTT_NORMAL, tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)tmp_mqtt.port);
+	MqttManager::get_port(MQTT_NORMAL, &tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_normal_mqtt_username(cmd_type_t type, const char* arg, char* resp){
 
-	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
-
 	if (type == COMMAND_TYPE_PARAM){
 
-		strcpy(tmp_mqtt.username, arg);
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::set_username(MQTT_NORMAL, arg);
 
 	}
 
-	strcpy(resp, tmp_mqtt.username);
+	MqttManager::get_username(MQTT_NORMAL, resp);
 
 	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_normal_mqtt_password(cmd_type_t type, const char* arg, char* resp){
 
-	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 	if (type == COMMAND_TYPE_PARAM){
 
-		strcpy(tmp_mqtt.password, arg);
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::set_password(MQTT_NORMAL, arg);
 
 	}
 
-	strcpy(resp, tmp_mqtt.password);
+	MqttManager::get_password(MQTT_NORMAL, resp);
 
 	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backup_mqtt_hostname(cmd_type_t type, const char* arg, char* resp){
 
-	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
-
 	if (type == COMMAND_TYPE_PARAM){
 
-		strcpy(tmp_mqtt.hostname, arg);
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::set_hostname(MQTT_BACKUP, arg);
 
 	}
 
-	strcpy(resp, tmp_mqtt.hostname);
+	MqttManager::get_hostname(MQTT_BACKUP, resp);
 
 	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backup_mqtt_port(cmd_type_t type, const char* arg, char* resp){
 
-	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+	uint32_t tmp32 = 0;
 
 	if (type == COMMAND_TYPE_PARAM){
 
-		uint32_t tmp32 = 0;
 		tmp32 = atoi(arg);
-		tmp_mqtt.port=tmp32;
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::set_port(MQTT_BACKUP, tmp32);
 
 	}
 
-	sprintf(resp, "%u", (unsigned int)tmp_mqtt.port);
+	MqttManager::get_port(MQTT_BACKUP, &tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backup_mqtt_username(cmd_type_t type, const char* arg, char* resp){
 
-	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
-
 	if (type == COMMAND_TYPE_PARAM){
 
-		strcpy(tmp_mqtt.username, arg);
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::set_username(MQTT_BACKUP, arg);
 
 	}
 
-	strcpy(resp, tmp_mqtt.username);
+	MqttManager::get_username(MQTT_BACKUP, resp);
 
 	return COMMAND_RESPONSE_OK;
 }
 
 int BootloaderCommander::cmd_backup_mqtt_password(cmd_type_t type, const char* arg, char* resp){
 
-	struct_mqtt tmp_mqtt;
-	_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
-
 	if (type == COMMAND_TYPE_PARAM){
 
-		strcpy(tmp_mqtt.password, arg);
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::set_password(MQTT_BACKUP, arg);
 
 	}
 
-	strcpy(resp, tmp_mqtt.password);
+	MqttManager::get_password(MQTT_BACKUP, resp);
 
 	return COMMAND_RESPONSE_OK;
 }

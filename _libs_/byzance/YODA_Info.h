@@ -23,6 +23,7 @@
 #include "Console.h"
 #include "BinManager.h"
 #include "Configurator.h"
+#include "MqttManager.h"
 
 #ifndef TOPIC_INFO_DEBUGGING_LEVEL
 #define TOPIC_INFO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

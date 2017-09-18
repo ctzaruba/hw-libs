@@ -427,7 +427,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting normal_mqtt_connection\n");
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::get_connection(MQTT_NORMAL, &tmp_mqtt);
 
 		string buffer;
 		char port_char[10];
@@ -455,7 +455,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting backup_mqtt_connection\n");
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		MqttManager::get_connection(MQTT_BACKUP, &tmp_mqtt);
 
 		string buffer;
 		char port_char[10];

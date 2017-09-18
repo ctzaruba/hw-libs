@@ -9,6 +9,7 @@
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+#include "StructRoutines.h"
 
 typedef enum{
 	MQTT_NORMAL,
@@ -137,16 +138,24 @@ class MqttManager {
 		static int get_username(mqtt_type_t type, char* val);
 		static int get_password(mqtt_type_t type, char* val);
 
+		static int get_connection(mqtt_type_t type, struct_mqtt* connection);
+
 		/*
 		 * param setters
 		 */
-		static int set_hostname(mqtt_type_t type, char* val);
-		static int set_port(mqtt_type_t type, uint32_t* val);
-		static int set_username(mqtt_type_t type, char* val);
-		static int set_password(mqtt_type_t type, char* val);
+		static int set_hostname(mqtt_type_t type, const char* val);
+		static int set_port(mqtt_type_t type, const uint32_t val);
+		static int set_username(mqtt_type_t type, const char* val);
+		static int set_password(mqtt_type_t type, const char* val);
 
+		static int set_connection(mqtt_type_t type, struct_mqtt* connection);
 
 	private:
+
+		static int				_fix_connection(mqtt_type_t type, bool forced);
+
+		static	struct_mqtt*	_connection_ptr(mqtt_type_t type);
+		static int				_save_connection(mqtt_type_t type);
 
 		static	ExtMem*			_extmem;
 

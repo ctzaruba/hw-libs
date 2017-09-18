@@ -263,6 +263,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * Device list
 	 */
+	/*
 	if(DevList::lock(5000) == DEVLIST_OK){
 
 		rc = DevList::init(Byzance::_extmem);
@@ -280,6 +281,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		BYZANCE_ERROR("byzance: nepodarilo se locknout devlist kvuli inicializaci\n");
 		return BYZANCE_GENERAL_ERROR;
 	}
+	*/
 
 #if defined(TARGET_BYZANCE_YODAG3E)
 	/*
@@ -716,9 +718,6 @@ void Byzance::_thread_byzance_function() {
 	int rc = 0;
 	uint32_t tmp32 = 0;
 
-	//state_new previous_state;
-	//memcpy(&previous_state, &ByzanceCore::state, sizeof(state_new));
-
 	BYZANCE_DEBUG("byzance: thread has been launched\n");
 
 	while(true) {
@@ -830,20 +829,11 @@ void Byzance::_thread_byzance_function() {
 					worker = ByzanceWorker::init(_extmem, _intmem);
 					ByzanceWorker::init_itf(_itf);
 
-					//ByzanceWorker::attach_state_changed(&_callback_worker_state_changed);
-
-					// TODO: asi úplně zbytečné
-					wait_ms(100);
-
 					Byzance::_wd->service();		// Feed the dog.
 
 					BYZANCE_TRACE("byzance: loading mqtt connection informations\n");
 					struct_mqtt connection;
-					rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &connection, sizeof(struct_mqtt));
-					if(rc){
-						BYZANCE_ERROR("byzance: init: extmem read error, catastrophic failure (code=%d)\n", rc);
-						ByzanceCore::catastropic_failure();
-					}
+					MqttManager::get_connection(MQTT_NORMAL, &connection);
 
 					BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
 					ByzanceClient::connect(&connection);

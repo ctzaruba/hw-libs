@@ -317,6 +317,8 @@ int main() {
     commander.attach_led_blink(&led_blink);
     commander.init(extmem, intmem);
 
+    MqttManager::init(extmem);
+
     bootloader_app();
 
 }
