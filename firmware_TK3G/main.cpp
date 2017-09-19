@@ -165,6 +165,11 @@ void loop(){
 
 		dbg.printf("msg from garfield (%d) = %s\n", rc, msg_garfield);
 
+		if(strlen(msg_garfield)<=5){
+			dbg.printf("main: msg too short\n");
+			goto GARFIELD_END;
+		}
+
 		// message for yoda
 		if(strncmp(msg_garfield, "YODA", 4)==0){
 
@@ -174,9 +179,14 @@ void loop(){
 
 			type = TYPE_TK3G;
 
+		} else {
+
+			dbg.printf("main: prefix missing\n");
+			goto GARFIELD_END;
 		}
 
-		memset(buffer, 0x00 , BUFFER_SIZE);
+		//memset(buffer, 0x00 , BUFFER_SIZE);
+		buffer[0] = 0x00;
 
 		// remove prefix
 		strcpy(buffer, msg_garfield+5);
@@ -264,6 +274,8 @@ void loop(){
 			}
 
 		}
+
+		GARFIELD_END:
 
 		msg_flag_garfield = false;
 
