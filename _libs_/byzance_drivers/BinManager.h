@@ -43,6 +43,34 @@ typedef enum{
 	MODE_RESTORE	= 0x01, // flashuju z backupu do MCU
 } FlashMode_t;
 
+#define BINMANAGER_DEFAULT_TIMEOUT	100
+
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+
+#define BINMANAGER_MUTEX_DEFINITION_H
+
+#define BINMANAGER_MUTEX_DEFINITION_C
+
+#define	BINMANAGER_MUTEX_LOCK
+
+#define	BINMANAGER_MUTEX_UNLOCK
+
+#else
+
+#define BINMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
+
+#define BINMANAGER_MUTEX_DEFINITION_C	Mutex	BinManager::_lock
+
+#define	BINMANAGER_MUTEX_LOCK \
+	if(_lock.lock(ms)!=osOK){\
+		return -1;\
+	}\
+
+#define	BINMANAGER_MUTEX_UNLOCK _lock.unlock()
+
+#endif
+
 #ifndef BINMANAGER_DEBUGGING
 #define BINMANAGER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
 #endif
@@ -160,36 +188,36 @@ class BinManager {
 		/*
 		 * param getters
 		 */
-		static int get_version_name(bin_component_t comp, char* val);
-		static int get_version_major(bin_component_t comp, char* val);
-		static int get_version_minor(bin_component_t comp, char* val);
-		static int get_version_patch(bin_component_t comp, char* val);
+		static int get_version_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int get_version_major(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int get_version_minor(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int get_version_patch(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
-		static int get_version_ascii(bin_component_t comp, char* val);
+		static int get_version_ascii(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
-		static int get_size(bin_component_t comp, uint32_t* val);
-		static int get_crc(bin_component_t comp, uint32_t* val);
-		static int get_timestamp(bin_component_t comp, uint32_t* val);
+		static int get_size(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int get_crc(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int get_timestamp(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
-		static int get_build_id(bin_component_t comp, char* val);
-		static int get_name(bin_component_t comp, char* val);
-		static int get_state(bin_component_t comp, bin_state_t* val);
+		static int get_build_id(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int get_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int get_state(bin_component_t comp, bin_state_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
 		/*
 		 * param setters
 		 */
-		static int set_version_name(bin_component_t comp, char val);
-		static int set_version_major(bin_component_t comp, char val);
-		static int set_version_minor(bin_component_t comp, char val);
-		static int set_version_patch(bin_component_t comp, char val);
+		static int set_version_name(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int set_version_major(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int set_version_minor(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int set_version_patch(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
-		static int set_size(bin_component_t comp, uint32_t val);
-		static int set_crc(bin_component_t comp, uint32_t val);
-		static int set_timestamp(bin_component_t comp, uint32_t val);
+		static int set_size(bin_component_t comp, uint32_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int set_crc(bin_component_t comp, uint32_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int set_timestamp(bin_component_t comp, uint32_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
-		static int set_build_id(bin_component_t comp, char* val);
-		static int set_name(bin_component_t comp, char* val);
-		static int set_state(bin_component_t comp, bin_state_t val);
+		static int set_build_id(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int set_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int set_state(bin_component_t comp, bin_state_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
 		/*
 		 * is specified component busy?
@@ -298,7 +326,6 @@ class BinManager {
 
 	private:
 
-		//static	Mutex			_lock;
 		static	ExtMem*			_extmem;
 		static	IntMem*			_intmem;
 
@@ -322,6 +349,8 @@ class BinManager {
 
 		// led blink callback
 		static Callback<void(void)>	_led_blink;
+
+		BINMANAGER_MUTEX_DEFINITION_H;
 
 		static int	 			_backup_prepare();
 

@@ -23,6 +23,34 @@ typedef enum : int {
 	MQTTMGR_ERROR_BUSY			= -3,
 } mqttmgr_error_t;
 
+#define MQTTMANAGER_DEFAULT_TIMEOUT	100
+
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+
+#define MQTTMANAGER_MUTEX_DEFINITION_H
+
+#define MQTTMANAGER_MUTEX_DEFINITION_C
+
+#define	MQTTMANAGER_MUTEX_LOCK
+
+#define	MQTTMANAGER_MUTEX_UNLOCK
+
+#else
+
+#define MQTTMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
+
+#define MQTTMANAGER_MUTEX_DEFINITION_C	Mutex	MqttManager::_lock
+
+#define	MQTTMANAGER_MUTEX_LOCK \
+	if(_lock.lock(ms)!=osOK){\
+		return -1;\
+	}\
+
+#define	MQTTMANAGER_MUTEX_UNLOCK _lock.unlock()
+
+#endif
+
 #ifndef MQTTMANAGER_DEBUGGING
 #define MQTTMANAGER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
 #endif
@@ -133,22 +161,22 @@ class MqttManager {
 		/*
 		 * param getters
 		 */
-		static int get_hostname(mqtt_type_t type, char* val);
-		static int get_port(mqtt_type_t type, uint32_t* val);
-		static int get_username(mqtt_type_t type, char* val);
-		static int get_password(mqtt_type_t type, char* val);
+		static int get_hostname(mqtt_type_t type, char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int get_port(mqtt_type_t type, uint32_t* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int get_username(mqtt_type_t type, char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int get_password(mqtt_type_t type, char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
 
-		static int get_connection(mqtt_type_t type, struct_mqtt* connection);
+		static int get_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
 
 		/*
 		 * param setters
 		 */
-		static int set_hostname(mqtt_type_t type, const char* val);
-		static int set_port(mqtt_type_t type, const uint32_t val);
-		static int set_username(mqtt_type_t type, const char* val);
-		static int set_password(mqtt_type_t type, const char* val);
+		static int set_hostname(mqtt_type_t type, const char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int set_port(mqtt_type_t type, const uint32_t val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int set_username(mqtt_type_t type, const char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int set_password(mqtt_type_t type, const char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
 
-		static int set_connection(mqtt_type_t type, struct_mqtt* connection);
+		static int set_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
 
 	private:
 
@@ -161,6 +189,8 @@ class MqttManager {
 
 		static	struct_mqtt		_connection_normal;
 		static	struct_mqtt		_connection_backup;
+
+		MQTTMANAGER_MUTEX_DEFINITION_H;
 
 		MqttManager(){};
 		~MqttManager(){};

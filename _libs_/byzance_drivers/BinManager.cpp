@@ -1,6 +1,5 @@
 #include "BinManager.h"
 
-//Mutex			BinManager::_lock;
 ExtMem*			BinManager::_extmem;
 IntMem*			BinManager::_intmem;
 
@@ -15,6 +14,8 @@ uint32_t 		BinManager::_backup_counter;	// number of all parts
 
 uint32_t		BinManager::_erase_index;
 uint32_t		BinManager::_erase_counter;
+
+BINMANAGER_MUTEX_DEFINITION_C;
 
 Callback<void(bin_component_t comp,	bin_state_t state)>	BinManager::_state_changed;
 
@@ -171,84 +172,119 @@ int BinManager::set_defaults(bool forced){
 
 }
 
-int BinManager::get_version_name(bin_component_t comp, char* val){
+int BinManager::get_version_name(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	*val = _component_ptr(comp)->bin.version_name;
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_version_major(bin_component_t comp, char* val){
+int BinManager::get_version_major(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	*val = _component_ptr(comp)->bin.version_major;
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_version_minor(bin_component_t comp, char* val){
+int BinManager::get_version_minor(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	*val = _component_ptr(comp)->bin.version_minor;
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_version_patch(bin_component_t comp, char* val){
+int BinManager::get_version_patch(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	*val = _component_ptr(comp)->bin.version_patch;
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_version_ascii(bin_component_t comp, char* val){
+int BinManager::get_version_ascii(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	// TODO: add ascii implementation
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_size(bin_component_t comp, uint32_t* val){
+int BinManager::get_size(bin_component_t comp, uint32_t* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	*val = _component_ptr(comp)->bin.size;
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_crc(bin_component_t comp, uint32_t* val){
+int BinManager::get_crc(bin_component_t comp, uint32_t* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	*val = _component_ptr(comp)->bin.crc;
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_timestamp(bin_component_t comp, uint32_t* val){
+int BinManager::get_timestamp(bin_component_t comp, uint32_t* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	*val = _component_ptr(comp)->bin.timestamp;
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_build_id(bin_component_t comp, char* val){
+int BinManager::get_build_id(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	strcpy(val, _component_ptr(comp)->bin.build_id);
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_name(bin_component_t comp, char* val){
+int BinManager::get_name(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	strcpy(val, _component_ptr(comp)->bin.name);
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::get_state(bin_component_t comp, bin_state_t* val){
+int BinManager::get_state(bin_component_t comp, bin_state_t* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	*val = _component_ptr(comp)->bin.state;
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::set_version_name(bin_component_t comp, char val){
+int BinManager::set_version_name(bin_component_t comp, char val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -258,15 +294,19 @@ int BinManager::set_version_name(bin_component_t comp, char val){
 		_component_ptr(comp)->bin.version_name = val;
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 
 }
 
-int BinManager::set_version_major(bin_component_t comp, char val){
+int BinManager::set_version_major(bin_component_t comp, char val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -276,15 +316,19 @@ int BinManager::set_version_major(bin_component_t comp, char val){
 		_component_ptr(comp)->bin.version_major = val;
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 
 }
 
-int BinManager::set_version_minor(bin_component_t comp, char val){
+int BinManager::set_version_minor(bin_component_t comp, char val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -294,15 +338,19 @@ int BinManager::set_version_minor(bin_component_t comp, char val){
 		_component_ptr(comp)->bin.version_minor = val;
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 
 }
 
-int BinManager::set_version_patch(bin_component_t comp, char val){
+int BinManager::set_version_patch(bin_component_t comp, char val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -312,15 +360,19 @@ int BinManager::set_version_patch(bin_component_t comp, char val){
 		_component_ptr(comp)->bin.version_patch = val;
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 
 }
 
-int BinManager::set_size(bin_component_t comp, uint32_t val){
+int BinManager::set_size(bin_component_t comp, uint32_t val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -330,15 +382,19 @@ int BinManager::set_size(bin_component_t comp, uint32_t val){
 		_component_ptr(comp)->bin.size = val;
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 
 }
 
-int BinManager::set_crc(bin_component_t comp, uint32_t val){
+int BinManager::set_crc(bin_component_t comp, uint32_t val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -348,14 +404,18 @@ int BinManager::set_crc(bin_component_t comp, uint32_t val){
 		_component_ptr(comp)->bin.crc = val;
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::set_timestamp(bin_component_t comp, uint32_t val){
+int BinManager::set_timestamp(bin_component_t comp, uint32_t val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -365,14 +425,18 @@ int BinManager::set_timestamp(bin_component_t comp, uint32_t val){
 		_component_ptr(comp)->bin.timestamp = val;
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::set_build_id(bin_component_t comp, char* val){
+int BinManager::set_build_id(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -382,14 +446,18 @@ int BinManager::set_build_id(bin_component_t comp, char* val){
 		strcpy(_component_ptr(comp)->bin.build_id, val);
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::set_name(bin_component_t comp, char* val){
+int BinManager::set_name(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -399,14 +467,18 @@ int BinManager::set_name(bin_component_t comp, char* val){
 		strcpy(_component_ptr(comp)->bin.name, val);
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 
-int BinManager::set_state(bin_component_t comp, bin_state_t val){
+int BinManager::set_state(bin_component_t comp, bin_state_t val, uint32_t ms){
+
+	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -418,6 +490,7 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val){
 		_component_ptr(comp)->bin.state = val;
 		rc = _save_binary(comp);
 		if(rc){
+			BINMANAGER_MUTEX_UNLOCK;
 			return BINMGR_ERROR_MEMORY;
 		}
 
@@ -430,6 +503,7 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val){
 		BINMANAGER_TRACE("binmgr: state of comp = %d is %d (unchanged)\n", comp, val);
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;
 }
 

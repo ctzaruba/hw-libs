@@ -5,6 +5,8 @@ ExtMem*			MqttManager::_extmem;
 struct_mqtt		MqttManager::_connection_normal;
 struct_mqtt		MqttManager::_connection_backup;
 
+MQTTMANAGER_MUTEX_DEFINITION_C;
+
 int MqttManager::init(ExtMem* extmem){
 
 	int rc = 0;
@@ -36,45 +38,62 @@ int MqttManager::init(ExtMem* extmem){
 	return MQTTMGR_OK;
 }
 
-int MqttManager::get_hostname(mqtt_type_t type, char* val){
+int MqttManager::get_hostname(mqtt_type_t type, char* val, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	strcpy(val, _connection_ptr(type)->hostname);
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 
 }
 
-int MqttManager::get_port(mqtt_type_t type, uint32_t* val){
+int MqttManager::get_port(mqtt_type_t type, uint32_t* val, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	*val = _connection_ptr(type)->port;
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 
 }
 
-int MqttManager::get_username(mqtt_type_t type, char* val){
+int MqttManager::get_username(mqtt_type_t type, char* val, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	strcpy(val, _connection_ptr(type)->username);
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 }
 
-int MqttManager::get_password(mqtt_type_t type, char* val){
+int MqttManager::get_password(mqtt_type_t type, char* val, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	strcpy(val, _connection_ptr(type)->password);
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 }
 
-int MqttManager::get_connection(mqtt_type_t type, struct_mqtt* connection){
+int MqttManager::get_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	memcpy(connection, _connection_ptr(type), sizeof(struct_mqtt));
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 
 }
 
-int MqttManager::set_hostname(mqtt_type_t type, const char* val){
+int MqttManager::set_hostname(mqtt_type_t type, const char* val, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -84,14 +103,18 @@ int MqttManager::set_hostname(mqtt_type_t type, const char* val){
 		strcpy(_connection_ptr(type)->hostname, val);
 		rc = _save_connection(type);
 		if(rc){
+			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
 	}
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 }
 
-int MqttManager::set_port(mqtt_type_t type, const uint32_t val){
+int MqttManager::set_port(mqtt_type_t type, const uint32_t val, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -101,15 +124,19 @@ int MqttManager::set_port(mqtt_type_t type, const uint32_t val){
 		_connection_ptr(type)->port = val;
 		rc = _save_connection(type);
 		if(rc){
+			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
 	}
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 
 }
 
-int MqttManager::set_username(mqtt_type_t type, const char* val){
+int MqttManager::set_username(mqtt_type_t type, const char* val, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -119,15 +146,19 @@ int MqttManager::set_username(mqtt_type_t type, const char* val){
 		strcpy(_connection_ptr(type)->username, val);
 		rc = _save_connection(type);
 		if(rc){
+			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
 	}
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 
 }
 
-int MqttManager::set_password(mqtt_type_t type, const char* val){
+int MqttManager::set_password(mqtt_type_t type, const char* val, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -137,14 +168,18 @@ int MqttManager::set_password(mqtt_type_t type, const char* val){
 		strcpy(_connection_ptr(type)->password, val);
 		rc = _save_connection(type);
 		if(rc){
+			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
 	}
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 }
 
-int MqttManager::set_connection(mqtt_type_t type, struct_mqtt* connection){
+int MqttManager::set_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms){
+
+	MQTTMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
 
@@ -154,10 +189,12 @@ int MqttManager::set_connection(mqtt_type_t type, struct_mqtt* connection){
 		memcpy(_connection_ptr(type), connection, sizeof(struct_mqtt));
 		rc = _save_connection(type);
 		if(rc){
+			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
 		}
 	}
 
+	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 }
 
