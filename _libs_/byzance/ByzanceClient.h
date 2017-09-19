@@ -78,6 +78,8 @@
 	#define CLIENT_TRACE(...);		{}
 #endif
 
+#define CLIENT_TIMEOUT 1000
+
 /*
  * CONNECTION TYPE
  */
@@ -133,12 +135,12 @@ class ByzanceClient {
 		/*
 		 * Send message to Homer
 		 */
-		static char send_message(message_struct* ms, uint32_t timeout = 10);
+		static char send_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
 
 		/*
 		 * Receive message from Homer
 		 */
-	    static char get_message(message_struct* ms, uint32_t timeout = 10);
+	    static char get_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
 
 	    /*
 	     * Buffer overflow callback
