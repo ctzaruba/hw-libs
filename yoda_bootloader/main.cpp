@@ -343,14 +343,6 @@ void bootloader_app(){
 	BOOTLOADER_BLREPORT("* \n");
 
     /*
-    * SET DEFAULT VALUES
-    * defaults must be before version change check
-    * because for the first time there is 0xFF in whole memory
-    * and in change check it wants to show string and fails because there is no null byte
-    */
-    set_defaults(extmem, "* ");
-
-    /*
 	 * CHECK IF BOOTLOADER HAS CHANGED
 	 */
     rc = BinManager::fix_bootloader(BOOTLOADER_VERSION_NAME, BOOTLOADER_VERSION_MAJOR, BOOTLOADER_VERSION_MINOR, BOOTLOADER_VERSION_PATCH);

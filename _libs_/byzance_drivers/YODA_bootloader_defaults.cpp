@@ -15,83 +15,8 @@ int set_defaults(ExtMem *extmem, char* prefix, bool forced){
 	uint32_t erase	= 0;
 	uint32_t correct = 0;
 
-	struct_mqtt				mqtt;
 	struct_wifi_credentials	cred;
 	struct_wifi_module		wifi;
-
-	/********************************
-	 *       NORMAL MQTT
-	 ********************************/
-	erase	= 0;
-	correct	= 0;
-	// check if field should be set to default
-	if(!forced){
-		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &mqtt, sizeof(struct_mqtt));
-		if(!rc){
-			if(struct_is_empty(&mqtt, sizeof(struct_mqtt))){
-				DEFAULTS_TRACE("%sMQTT normal connection is unknown\n", prefix);
-				erase = 1;
-			} else {
-
-				/*
-				 * NOW CHECK AND EVENTUALLY CORRECT VALUES
-				 */
-
-			}
-		} else {
-			DEFAULTS_TRACE("%sMQTT normal connection load problem\n", prefix);
-		}
-	}
-
-	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			defaults_struct_mqtt(&mqtt);
-		}
-		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &mqtt, sizeof(struct_mqtt));
-		if(rc){
-			DEFAULTS_TRACE("%sMQTT normal connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
-		} else {
-			DEFAULTS_TRACE("%sMQTT normal connection %s\n", prefix, correct?"corrected":"set to default");
-		}
-	}
-
-	/********************************
-	 *       BACKUP MQTT
-	 ********************************/
-	erase	= 0;
-	correct	= 0;
-	// check if field should be set to default
-	if(!forced){
-		rc = extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &mqtt, sizeof(struct_mqtt));
-		if(!rc){
-			if(struct_is_empty(&mqtt, sizeof(struct_mqtt))){
-				DEFAULTS_TRACE("%sMQTT backup connection is unknown\n", prefix);
-				erase = 1;
-			} else {
-
-				/*
-				 * NOW CHECK AND EVENTUALLY CORRECT VALUES
-				 */
-
-			}
-		} else {
-			DEFAULTS_TRACE("%sMQTT backup connection load problem\n", prefix);
-		}
-	}
-
-	// set to default
-	if(erase||forced||correct){
-		if(erase||forced){
-			defaults_struct_mqtt(&mqtt);
-		}
-		rc = extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &mqtt, sizeof(struct_mqtt));
-		if(rc){
-			DEFAULTS_TRACE("%sMQTT backup connection %s ERROR (%d)\n", prefix, rc, correct?"corrected":"set to default");
-		} else {
-			DEFAULTS_TRACE("%sMQTT backup connection %s\n", prefix, correct?"corrected":"set to default");
-		}
-	}
 
 	/********************************
 	 *       WIFI CREDENTIALS
