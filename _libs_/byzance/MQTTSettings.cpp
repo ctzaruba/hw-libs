@@ -1,19 +1,19 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#include "YODA_Settings.h"
+#include "MQTTSettings.h"
 
-ExtMem*				YODASettings::_extmem;
-picojson::object*	YODASettings::_json_outcomming;
+ExtMem*				MQTTSettings::_extmem;
+picojson::object*	MQTTSettings::_json_outcomming;
 
-Callback<void(worker_result*)>	YODASettings::_req_done;
+Callback<void(worker_result*)>	MQTTSettings::_req_done;
 
-void YODASettings::init(picojson::object* json_outcomming, ExtMem *extmem){
+void MQTTSettings::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
 	_extmem = extmem;
 }
 
-void YODASettings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	/*
 	 * result struct
@@ -330,7 +330,7 @@ void YODASettings::process(picojson::value& json_data_incomming, string& subtopi
 	return;
 }
 
-void YODASettings::attach_done(void (*function)(worker_result*)) {
+void MQTTSettings::attach_done(void (*function)(worker_result*)) {
 	TOPIC_SETTINGS_TRACE("commands: attaching done callback\n");
 	_req_done = callback(function);
 }

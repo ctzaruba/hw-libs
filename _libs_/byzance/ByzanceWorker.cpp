@@ -31,14 +31,14 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 		_extmem = extmem;
 		_intmem = intmem;
 
-		YODACommands::init(&_outcomming_json, extmem, intmem);
-		YODACommands::attach_done(&_request_done);
+		MQTTCommands::init(&_outcomming_json, extmem, intmem);
+		MQTTCommands::attach_done(&_request_done);
 
-		YODASettings::init(&_outcomming_json, extmem);
-		YODASettings::attach_done(&_request_done);
+		MQTTSettings::init(&_outcomming_json, extmem);
+		MQTTSettings::attach_done(&_request_done);
 
-		YODAInfo::init(&_outcomming_json, extmem);
-		YODAInfo::attach_done(&_request_done);
+		MQTTInfo::init(&_outcomming_json, extmem);
+		MQTTInfo::attach_done(&_request_done);
 
 	}
 	return single;
@@ -46,7 +46,7 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 
 void ByzanceWorker::init_itf(NetworkInterface* itf){
 	_itf	= itf;
-	YODAInfo::init_itf(_itf);
+	MQTTInfo::init_itf(_itf);
 }
 #endif
 
@@ -225,7 +225,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
-		YODACommands::process(json_data_incomming, subtopic);
+		MQTTCommands::process(json_data_incomming, subtopic);
 		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
 				defined(TARGET_BYZANCE_WRLSKITG2)
 		DeviceG2Commands::process(json_data_incomming, subtopic);
@@ -246,7 +246,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
-		YODASettings::process(json_data_incomming, subtopic);
+		MQTTSettings::process(json_data_incomming, subtopic);
 		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
 				defined(TARGET_BYZANCE_WRLSKITG2)
 		DeviceG2Settings::process(json_data_incomming, subtopic);
@@ -267,7 +267,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		#if defined(TARGET_BYZANCE_YODAG2) || \
 			defined(TARGET_BYZANCE_YODAG3E)
-		YODAInfo::process(json_data_incomming, subtopic);
+		MQTTInfo::process(json_data_incomming, subtopic);
 		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
 				defined(TARGET_BYZANCE_WRLSKITG2)
 		DeviceG2Info::process(json_data_incomming, subtopic);
@@ -284,7 +284,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 void ByzanceWorker::yield(void){
 	#if defined(TARGET_BYZANCE_YODAG2) || \
 		defined(TARGET_BYZANCE_YODAG3E)
-		YODACommands::yield();
+	MQTTCommands::yield();
 	#endif
 }
 

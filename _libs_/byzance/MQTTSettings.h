@@ -1,8 +1,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#ifndef YODA_SETTINGS_H
-#define YODA_SETTINGS_H
+#ifndef MQTTSETTINGS_H
+#define MQTTSETTINGS_H
 
 #include "mbed.h"
 
@@ -68,7 +68,7 @@
 	#define TOPIC_SETTINGS_TRACE(...);		{}
 #endif
 
-class YODASettings {
+class MQTTSettings {
 
 public:
 
@@ -119,10 +119,10 @@ protected:
 
 private:
     
-    YODASettings() {};
-    ~YODASettings() {};
+    MQTTSettings() {};
+    ~MQTTSettings() {};
 };
 
-#endif /* YODA_SETTINGS_H */
+#endif /* MQTTSETTINGS_H */
 
 #endif /* TARGETS DEFINED */

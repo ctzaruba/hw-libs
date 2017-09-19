@@ -1,22 +1,22 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#include "YODA_Commands.h"
+#include "MQTTCommands.h"
 
-ExtMem*		YODACommands::_extmem;
-IntMem*		YODACommands::_intmem;
+ExtMem*		MQTTCommands::_extmem;
+IntMem*		MQTTCommands::_intmem;
 
-uint32_t 	YODACommands::_bin_crc_calculated		= 0;
-uint32_t 	YODACommands::_bin_crc_received 		= 0;
-uint32_t 	YODACommands::_part_index_expected		= 0;
-uint32_t 	YODACommands::_bin_size_written			= 0;
+uint32_t 	MQTTCommands::_bin_crc_calculated		= 0;
+uint32_t 	MQTTCommands::_bin_crc_received 		= 0;
+uint32_t 	MQTTCommands::_part_index_expected		= 0;
+uint32_t 	MQTTCommands::_bin_size_written			= 0;
 
-Callback<void(worker_result*)>	YODACommands::_req_done;
+Callback<void(worker_result*)>	MQTTCommands::_req_done;
 
-picojson::object*	YODACommands::_json_outcomming;
-Timer 				YODACommands::_timer_upload;
+picojson::object*	MQTTCommands::_json_outcomming;
+Timer 				MQTTCommands::_timer_upload;
 
-void YODACommands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
+void MQTTCommands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntMem *int_mem){
 
 	_json_outcomming = json_outcomming;
 
@@ -25,7 +25,7 @@ void YODACommands::init(picojson::object* json_outcomming, ExtMem *ext_mem, IntM
 
 }
 
-void YODACommands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	TOPIC_COMMANDS_TRACE("commands: callback\n");
 
@@ -890,7 +890,7 @@ void YODACommands::process(picojson::value& json_data_incomming, string& subtopi
 /*
  * TODO: na tohle je uz vyrobena jina funce v support_functions, zahodit
  */
-uint8_t YODACommands::parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch){
+uint8_t MQTTCommands::parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch){
 	TOPIC_COMMANDS_TRACE("Input value: %s\n", version->c_str());
 
 	// Najdu prvni tecku.
@@ -920,18 +920,18 @@ uint8_t YODACommands::parse_version(string * version, uint8_t * version_name, ui
 }
 
 /*
-void YODACommands::attach_state_changed(void (*function)(CommandsState_t)) {
+void MQTTCommands::attach_state_changed(void (*function)(CommandsState_t)) {
 	TOPIC_COMMANDS_TRACE("commands: attaching state changed interrupt\n");
 	_state_changed = callback(function);
 }
 */
 
-void YODACommands::attach_done(void (*function)(worker_result*)) {
+void MQTTCommands::attach_done(void (*function)(worker_result*)) {
 	TOPIC_COMMANDS_TRACE("commands: attaching done interrupt\n");
 	_req_done = callback(function);
 }
 
-void YODACommands::yield(){
+void MQTTCommands::yield(){
 
 	// need attention + task erase se zapne ve chvíli, kdy dám upload start
 	// po ukončení task erase se se yoda přepne na task upload a zapne se timer

@@ -74,8 +74,8 @@ class Console {
 
 	// list of classes that can access protected functions
 	friend class Byzance;
-	friend class YODAInfo;
-	friend class YODASettings;
+	friend class MQTTInfo;
+	friend class MQTTSettings;
 
 	public:
 

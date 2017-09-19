@@ -1,8 +1,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#ifndef YODA_COMMANDS_H
-#define YODA_COMMANDS_H
+#ifndef MQTTCOMMANDS_H
+#define MQTTCOMMANDS_H
 
 #include "mbed.h"
 
@@ -83,7 +83,7 @@
 
 #define BIN_UPLOAD_TIMEOUT	60000 // miliseconds
 
-class YODACommands {
+class MQTTCommands {
 
 public:
 
@@ -173,10 +173,10 @@ protected:
 
 private:
     
-    YODACommands() {};
-    ~YODACommands() {};
+    MQTTCommands() {};
+    ~MQTTCommands() {};
 };
 
-#endif /* YODA_COMMANDS_H */
+#endif /* MQTTCOMMANDS_H */
 
 #endif /* TARGETS DEFINED */

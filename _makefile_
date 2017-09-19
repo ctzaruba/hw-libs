@@ -158,9 +158,9 @@ ifeq ($(ADD_BYZANCE), 1)
   SYS_OBJECTS += ./_libs_/byzance/ByzanceMessageInputRegistration.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/YODA_general.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/Byzance_DEVICEG2.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance/YODA_Commands.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance/YODA_Settings.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance/YODA_Info.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/MQTTCommands.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/MQTTSettings.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/MQTTInfo.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/DeviceG2Info.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/DeviceG2Settings.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/DeviceG2Commands.$(BUILD_TARGET).o

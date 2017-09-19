@@ -1,26 +1,26 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#include "YODA_Info.h"
+#include "MQTTInfo.h"
 
-ExtMem*				YODAInfo::_extmem;
-NetworkInterface*	YODAInfo::_itf;
+ExtMem*				MQTTInfo::_extmem;
+NetworkInterface*	MQTTInfo::_itf;
 
-picojson::object*	YODAInfo::_json_outcomming;
+picojson::object*	MQTTInfo::_json_outcomming;
 
-Callback<void(worker_result*)>	YODAInfo::_req_done;
+Callback<void(worker_result*)>	MQTTInfo::_req_done;
 
-void YODAInfo::init(picojson::object* json_outcomming, ExtMem *extmem){
+void MQTTInfo::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
 	_extmem = extmem;
 
 }
 
-void YODAInfo::init_itf(NetworkInterface* itf){
+void MQTTInfo::init_itf(NetworkInterface* itf){
 	_itf	= itf;
 }
 
-void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
 	UNUSED(json_data_incomming);
 
@@ -656,7 +656,7 @@ void YODAInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 }
 
-void YODAInfo::attach_done(void (*function)(worker_result*)) {
+void MQTTInfo::attach_done(void (*function)(worker_result*)) {
 	TOPIC_INFO_TRACE("info: attaching done callback\n");
 	_req_done = callback(function);
 }

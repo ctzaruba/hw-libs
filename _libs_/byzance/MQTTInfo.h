@@ -1,8 +1,8 @@
 #if defined(TARGET_BYZANCE_YODAG2) || \
     defined(TARGET_BYZANCE_YODAG3E)
 
-#ifndef YODA_INFO_H
-#define YODA_INFO_H
+#ifndef MQTTINFO_H
+#define MQTTINFO_H
 
 #include "mbed.h"
 #include "ByzanceCore.h"
@@ -75,7 +75,7 @@
 	#define TOPIC_INFO_TRACE(...);		{}
 #endif
 
-class YODAInfo {
+class MQTTInfo {
 
 public:
 
@@ -127,10 +127,10 @@ protected:
 
 private:
     
-    YODAInfo() {};
-    ~YODAInfo() {};
+    MQTTInfo() {};
+    ~MQTTInfo() {};
 };
 
-#endif /* YODA_INFO_H */
+#endif /* MQTTINFO_H */
 
 #endif /* TARGETS DEFINED */

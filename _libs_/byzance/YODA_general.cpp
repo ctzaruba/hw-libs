@@ -15,9 +15,9 @@
 /*
  * MQTT callback functions
  */
-#include "YODA_Commands.h"
-#include "YODA_Settings.h"
-#include "YODA_Info.h"
+#include "MQTTCommands.h"
+#include "MQTTSettings.h"
+#include "MQTTInfo.h"
 #include "HttpServer.h"
 #include "MqttBuffer.h"
 #include "ByzanceClient.h"
