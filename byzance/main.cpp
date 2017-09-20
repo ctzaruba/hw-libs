@@ -13,6 +13,7 @@
  */
 void to_computer(const char* format, ...);
 
+
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
