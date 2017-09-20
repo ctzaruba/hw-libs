@@ -80,7 +80,7 @@
  */
 
 //_____ M A C R O S
-
+#define MS5637_ADDR 0xEC
 #define MS5637_ADDR_W 0xEC // Module address write mode CHANGED FOR 5637 ORIGINAL 0Xee
 #define MS5637_ADDR_R 0xED // Module address read modeCHANGED FOR 5637 ORIGINAL 0XeF
 #define MS5637_CMD_RESET 0x1E // ADC reset command
@@ -116,7 +116,7 @@ public:
      *
      * @param NONE
      */
-    void cmd_reset();
+    int8_t cmd_reset();
     /** Calculate and return compensated temperature
      *    Returns double temperature in degC
      *
@@ -157,12 +157,8 @@ public:
     float getSeaLevelBaroM(float known_alt);
 
 private:
-    int m_i2c_start(bool readMode);
-    void m_i2c_stop(void);
-    unsigned char m_i2c_write(unsigned char data);
-    unsigned char m_i2c_readAck(void);
-    unsigned char m_i2c_readNak(void);
-    void m_i2c_send(char cmd);
+    bool _sensor_present;
+    int8_t m_i2c_send(char cmd);
     void loadCoefs();
     unsigned long cmd_adc(char cmd);
     unsigned int cmd_prom(char coef_num);

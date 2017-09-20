@@ -36,65 +36,9 @@ ms5637::ms5637(PinName sda, PinName scl)  : _i2c(sda, scl) {
         _i2c.frequency(400000);
 }
 
-//********************************************************
-//! @brief send I2C start condition and the address byte
-//!
-//! @return 0
-//********************************************************
 
-int ms5637::m_i2c_start(bool readMode) {
-    int twst;
-    _i2c.start();
-    if(readMode == true) {
-        twst = m_i2c_write(MS5637_ADDR_R);
-    } else {
-        twst = m_i2c_write(MS5637_ADDR_W);
-    }
-    return(twst);
-}
 
-//********************************************************
-//! @brief send I2C stop condition
-//!
-//! @return none
-//********************************************************
 
-void ms5637::m_i2c_stop(void) {
-    _i2c.stop();
-}
-
-//********************************************************
-//! @brief send I2C stop condition
-//!
-//! @return remote ack status
-//********************************************************
-
-unsigned char ms5637::m_i2c_write(unsigned char data) {
-    int twst = _i2c.write(data);
-    return(twst);
-}
-
-//********************************************************
-//! @brief read I2C byte with acknowledgment
-//!
-//! @return read byte
-//********************************************************
-
-unsigned char ms5637::m_i2c_readAck(void) {
-    int twst = _i2c.read(1);
-    return(twst);
-}
-
-//********************************************************
-//! @brief read I2C byte without acknowledgment
-//!
-//! @return read byte
-//********************************************************
-
-unsigned char ms5637::m_i2c_readNak(void) {
-    int twst = _i2c.read(0);
-    return(twst);
-}
 
 //********************************************************
 //! @brief send command using I2C hardware interface
@@ -102,7 +46,11 @@ unsigned char ms5637::m_i2c_readNak(void) {
 //! @return none
 //********************************************************
 
-void ms5637::m_i2c_send(char cmd) {
+int8_t ms5637::m_i2c_send(char cmd) {
+
+	int8_t ret = _i2c.write(MS5637_ADDR,(char*)&cmd,1);
+	return ret;
+	/*
     unsigned char ret;
     ret = m_i2c_start(false);
     if(!(ret)) {
@@ -110,19 +58,26 @@ void ms5637::m_i2c_send(char cmd) {
     } else {
         ret = m_i2c_write(cmd);
         m_i2c_stop();
-    }
+    }*/
 }
 
 //********************************************************
 //! @brief send reset sequence
 //!
-//! @return none
+//! @return -1 on fail, 0 on success
 //********************************************************
 
-void ms5637::cmd_reset() {
-    m_i2c_send(MS5637_CMD_RESET);
+int8_t ms5637::cmd_reset() {
+    int8_t ret = m_i2c_send(MS5637_CMD_RESET);
     wait_ms(4);
     loadCoefs();
+    if(ret!=0){
+    	_sensor_present=false;
+    	return -1;
+    }else{
+    	_sensor_present=true;
+    	return 0;
+    }
 }
 
 //********************************************************
@@ -138,7 +93,7 @@ unsigned long ms5637::cmd_adc(char cmd) {
     cobuf[2] = 0;
     unsigned int ret;
     unsigned long temp = 0;
-    m_i2c_send(MS5637_CMD_ADC_CONV + cmd);
+    ret = m_i2c_send(MS5637_CMD_ADC_CONV + cmd);
     switch (cmd & 0x0f) {
         case MS5637_CMD_ADC_256 : wait_us(900); break;
         case MS5637_CMD_ADC_512 : wait_ms(3); break;
@@ -149,7 +104,6 @@ unsigned long ms5637::cmd_adc(char cmd) {
     m_i2c_send(MS5637_CMD_ADC_READ);
 
     ret = _i2c.read(MS5637_ADDR_R, cobuf, 3, false);
-    if(ret) printf("\n*** ms5637 ADC Read Error ");
     temp = (cobuf[0] << 16) + (cobuf[1] << 8) + cobuf[2];
     return temp;
 }
@@ -168,7 +122,6 @@ unsigned int ms5637::cmd_prom(char coef_num) {
     cobuf[1] = 0;
     m_i2c_send(MS5637_CMD_PROM_RD + coef_num * 2); // send PROM READ command
     ret = _i2c.read(MS5637_ADDR_R, cobuf, 2, false);
-    if(ret) printf("\n*** ms5637 PROM Read Error ");
     rC = cobuf[0] * 256 + cobuf[1];
     return rC;
 }
@@ -295,6 +248,9 @@ void ms5637::calcPT() {
 //********************************************************
 
 double ms5637::calcTemp() {
+	if(!_sensor_present){
+		return -300;
+	}
     calcPT();
     return(T);
 }
@@ -306,6 +262,9 @@ double ms5637::calcTemp() {
 //********************************************************
 
 double ms5637::calcPressure() {
+	if(!_sensor_present){
+		return 0;
+	}
     calcPT();
     return(P);
 }
@@ -317,6 +276,9 @@ double ms5637::calcPressure() {
 //********************************************************
 
 double ms5637::getPressure() {
+	if(!_sensor_present){
+		return 0;
+	}
     calcPT();
     return(P);
 }
@@ -330,6 +292,9 @@ double ms5637::getPressure() {
 //********************************************************
 
 float ms5637::getAltitudeFT(float sea_pressure) {
+	if(!_sensor_present){
+		return 0;
+	}
     A = (1 - (pow((P / (double)sea_pressure), 0.190284))) * 145366.45;
     return((float)A);
 }
@@ -343,6 +308,9 @@ float ms5637::getAltitudeFT(float sea_pressure) {
 //********************************************************
 
 float ms5637::getSeaLevelBaroFT(float known_alt) {
+	if(!_sensor_present){
+		return 0;
+	}
     S = pow(pow((P * INHG), 0.190284) + 0.00001313 * known_alt , 5.2553026) * MB;
     return((float)S);
 }
@@ -356,6 +324,9 @@ float ms5637::getSeaLevelBaroFT(float known_alt) {
 //********************************************************
 
 float ms5637::getSeaLevelBaroM(float known_alt) {
+	if(!_sensor_present){
+		return 0;
+	}
     S = pow(pow((P * INHG), 0.190284) + 0.00001313 * known_alt * FTMETERS , 5.2553026) * MB;
     return((float)S);
 }
