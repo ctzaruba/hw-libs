@@ -49,7 +49,7 @@ void HttpServer::stop() {
 }
 
 void HttpServer::_thread_http_function() {
-
+	int rc;
 	SERVER_INFO("http: pustil se HTTP thread\n");
 
 	if (_http_socket == NULL) {
@@ -66,7 +66,15 @@ void HttpServer::_thread_http_function() {
 	//_http_socket->sigio(&_state_changed_sock);
 
 	uint32_t tmp32 = 0;
-	Configurator::get_webport(&tmp32);
+	uint8_t tries=0;
+	do{
+		rc = Configurator::get_webport(&tmp32);
+		tries++;
+	} while(rc==-1 && tries < 5);
+	if(rc==-1){
+		SERVER_ERROR("http: could not lock config 5 times, server not initiated\n");
+		return;
+	}
 	if (_http_server->bind((uint16_t) tmp32)) {
 		SERVER_ERROR("http: bind at port %d failed\n", tmp32);
 		return;
@@ -95,7 +103,7 @@ void HttpServer::_thread_http_function() {
 
 	SERVER_TRACE("http: server prosel skrz inicializaci\n");
 
-	int rc = 0;
+
 
 	string request;
 	string response_data;
