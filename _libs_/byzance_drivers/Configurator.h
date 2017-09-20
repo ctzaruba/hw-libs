@@ -38,6 +38,7 @@ typedef enum : int {
 
 #define	CONFIGURATOR_MUTEX_LOCK \
 	if(_lock.lock(ms)!=osOK){\
+		CONFIGURATOR_ERROR("config: config variable was not locked\n");\
 		return -1;\
 	}\
 
