@@ -101,7 +101,7 @@ class MqttBuffer{
          * @return	==0 for success
          * @return	!=0 for error
          */
-		MqttBuffer_Err_TypeDef	lock(uint32_t ms = 10);
+		MqttBuffer_Err_TypeDef	lock(uint32_t ms = 1000);
 
 		/** Lock buffer
          *

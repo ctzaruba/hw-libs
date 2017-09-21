@@ -6,7 +6,7 @@
 /*
  * MQTT paho knihovna QOS
  */
-#define MQTTCLIENT_QOS1 1
+#define MQTTCLIENT_QOS1 0
 #define MQTTCLIENT_QOS2 0
 
 /*
