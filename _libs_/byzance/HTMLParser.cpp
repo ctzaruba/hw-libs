@@ -1453,125 +1453,92 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		// load mqtt structure
 		struct_mqtt tmp_mqtt;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
 
 		// outer alignment
 		response+="<table><tr><td>\n";
-
-		response+="<h2>Normal broker</h2>\n";
-
-		response+="<table cellspacing='10px'>\n";
-		response+="<tr><td>normal_mqtt_hostname</td><td>";
-		response+=tmp_mqtt.hostname;
-		response+="</td></tr>\n";
-		response+="<tr><td>normal_mqtt_port</td><td>";
-		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>normal_mqtt_username</td><td>";
-		response+=tmp_mqtt.username;
-		response+="</td></tr>\n";
-		response+="<tr><td>normal_mqtt_password</td><td>";
-		response+=tmp_mqtt.password;
-		response+="</td></tr>\n";
-		response+="</table>\n";
-
-		// load mqtt structure
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
-
-		response+="<h2>Backup broker</h2>\n";
-		response+="<table cellspacing='10px'>\n";
-		response+="<tr><td>backup_mqtt_hostname</td><td>";
-		response+=tmp_mqtt.hostname;
-		response+="</td></tr>\n";
-		response+="<tr><td>backup_mqtt_port</td><td>";
-		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
-		response+=_buffer;
-		response+="</td></tr>\n";
-		response+="<tr><td>backup_mqtt_username</td><td>";
-		response+=tmp_mqtt.username;
-		response+="</td></tr>\n";
-		response+="<tr><td>backup_mqtt_password</td><td>";
-		response+=tmp_mqtt.password;
-		response+="</td></tr>\n";
-		response+="</table>\n";
-
-		/*
-		 * configuration
-		 */
-		// outer alignment
-		response+="</td><td>\n";
 
 		/*
 		 * normal broker
 		 */
 		response += "<fieldset>";
 		response += "<legend>Normal broker</legend>";
-		response += "<form action=\"/settings-normal-broker\" method=\"post\">";
 
-		// load mqtt structure
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &tmp_mqtt, sizeof(struct_mqtt));
+		if(MqttManager::get_connection(MQTT_NORMAL, &tmp_mqtt)==MQTTMGR_OK){
 
-		response+="<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
-		response+=tmp_mqtt.hostname;
-		response+="\"><br>";
+			response += "<form action=\"/settings-normal-broker\" method=\"post\">";
 
-		response+="<input type=\"text\" name=\"normal_broker_port\" value=\"";
-		sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
-		response+=_buffer;
-		response+="\"><br>";
+			response+="<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
+			response+=tmp_mqtt.hostname;
+			response+="\"><br>";
 
-		response+="<input type=\"text\" name=\"normal_broker_username\" value=\"";
-		response+=tmp_mqtt.username;
-		response+="\"><br>";
+			response+="<input type=\"text\" name=\"normal_broker_port\" value=\"";
+			sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
+			response+=_buffer;
+			response+="\"><br>";
 
-		response+="<input type=\"text\" name=\"normal_broker_password\" value=\"";
-		response+=tmp_mqtt.password;
-		response+="\"><br>";
+			response+="<input type=\"text\" name=\"normal_broker_username\" value=\"";
+			response+=tmp_mqtt.username;
+			response+="\"><br>";
 
-		response += "<br>";
-		response += "<input type=\"submit\" value=\"Odeslat\">";
-		response += "</form>";
-		response += "</fieldset>";
+			response+="<input type=\"password\" name=\"normal_broker_password\" value=\"";
+			response+=tmp_mqtt.password;
+			response+="\"><br>";
 
-		response += "<br>";
+			response += "<br>";
+			response += "<input type=\"submit\" value=\"Odeslat\">";
+			response += "</form>";
+
+		} else {
+			response += "acquire error<br>\n";
+		}
+
+		response += "</fieldset><br>";
 
 		/*
 		 * backup broker
 		 */
 		response += "<fieldset>";
 		response += "<legend>Backup broker</legend>";
-		response += "<form action=\"/settings-backup-broker\" method=\"post\">";
 
-		// load mqtt structure
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &tmp_mqtt, sizeof(struct_mqtt));
+		if(MqttManager::get_connection(MQTT_BACKUP, &tmp_mqtt)==MQTTMGR_OK){
 
-		response+="<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
-		response+=tmp_mqtt.hostname;
-		response+="\"><br>";
+			response += "<form action=\"/settings-backup-broker\" method=\"post\">";
 
-		response+="<input type=\"text\" name=\"backup_broker_port\" value=\"";
-		sprintf(_buffer, "%d", (int)tmp_mqtt.port);
-		response+=_buffer;
-		response+="\"><br>";
+			response+="<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
+			response+=tmp_mqtt.hostname;
+			response+="\"><br>";
 
-		response+="<input type=\"text\" name=\"backup_broker_username\" value=\"";
-		response+=tmp_mqtt.username;
-		response+="\"><br>";
+			response+="<input type=\"text\" name=\"backup_broker_port\" value=\"";
+			sprintf(_buffer, "%d", (int)tmp_mqtt.port);
+			response+=_buffer;
+			response+="\"><br>";
 
-		response+="<input type=\"text\" name=\"backup_broker_password\" value=\"";
-		response+=tmp_mqtt.password;
-		response+="\"><br>";
+			response+="<input type=\"text\" name=\"backup_broker_username\" value=\"";
+			response+=tmp_mqtt.username;
+			response+="\"><br>";
 
-		response += "<br>";
-		response += "<input type=\"submit\" value=\"Odeslat\">";
-		response += "</form>";
+			response+="<input type=\"password\" name=\"backup_broker_password\" value=\"";
+			response+=tmp_mqtt.password;
+			response+="\"><br>";
+
+			response += "<br>";
+			response += "<input type=\"submit\" value=\"Odeslat\">";
+			response += "</form>";
+
+		} else {
+			response += "acquire error<br>\n";
+		}
+
 		response += "</fieldset>";
 
 		response += "<br>";
 
 		// outer alignment
 		response+="</td></tr><table>\n";
+
+		response += footer;
+
+		return HTTP_200_OK;
 
 	/************************************************
 	 * CONFIGURATOR
