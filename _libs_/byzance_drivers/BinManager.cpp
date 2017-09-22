@@ -776,7 +776,8 @@ int BinManager::backup_start(bool check_build_id){
 
 int BinManager::backup_stop(){
 
-	//_bin_backup.bin.state	= BINSTRUCT_STATE_INVALID;
+	BINMANAGER_INIT_CHECK;
+
 	set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 	_bin_backup.busy	= false;
 	_bin_backup.progress= 0;
@@ -786,6 +787,8 @@ int BinManager::backup_stop(){
 }
 
 int BinManager::buffer_check(struct_binary* bin){
+
+	BINMANAGER_INIT_CHECK;
 
 	int rc = 0;
 
@@ -798,6 +801,8 @@ int BinManager::buffer_check(struct_binary* bin){
 }
 
 int BinManager::buffer_prepare(struct_binary* bin){
+
+	BINMANAGER_INIT_CHECK;
 
 	// keep state of original bin
 	_copy_binary(BIN_COMPONENT_BUFFER, bin, 0);
@@ -836,6 +841,8 @@ void BinManager::buffer_erase(uint32_t size){
 }
 
 int	BinManager::update_component(bin_component_t comp){
+
+	BINMANAGER_INIT_CHECK;
 
 	int		rc = 0;
 	uint32_t cnt = 0;
@@ -1110,7 +1117,10 @@ int BinManager::flash_firmware(FlashMode_t mode){
 
 bool BinManager::is_busy(bin_component_t comp){
 
+	BINMANAGER_INIT_CHECK;
+
 	return _component_ptr(comp)->busy;
+
 }
 
 bool BinManager::is_busy(){
@@ -1136,31 +1146,39 @@ bool BinManager::is_busy(){
 
 bool BinManager::set_busy(bin_component_t comp, bool busy){
 
+	BINMANAGER_INIT_CHECK;
+
 	_component_ptr(comp)->busy = busy;
 
-	return 0;
+	return BINMGR_OK;
 }
 
 bool BinManager::get_progress(bin_component_t comp, uint8_t* val){
 
+	BINMANAGER_INIT_CHECK;
+
 	*val = _component_ptr(comp)->progress;
 
-	return 0;
+	return BINMGR_OK;
 
 }
 
 bool BinManager::set_progress(bin_component_t comp, uint8_t val){
 
+	BINMANAGER_INIT_CHECK;
+
 	_component_ptr(comp)->progress = val;
 
-	return 0;
+	return BINMGR_OK;
 }
 
 bool BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
 
+	BINMANAGER_INIT_CHECK;
+
 	memcpy(bin, _component_ptr(comp), sizeof(struct_binary));
 
-	return 0;
+	return BINMGR_OK;
 }
 
 void BinManager::show_binary(bin_component_t comp){
