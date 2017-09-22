@@ -119,11 +119,20 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			 */
 			rc = BinManager::buffer_check(&tmp_bin);
 			if(rc==0){
-				// requested and current binary are the same (zero different bytes), return ERROR DUPLICITY
-				TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
-				result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
-				_req_done(&result);
-				return;
+
+				/*
+				 * requested and current binary are the same (zero different bytes)
+				 * is current binary valid?
+				 * If yes, we are sure current binary is ready and it's true duplicity
+				 */
+
+				BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
+				if(tmp_state==BINSTRUCT_STATE_VALID){
+					TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
+					result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
+					_req_done(&result);
+					return;
+				}
 			}
 
 
@@ -157,6 +166,9 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			_part_index_expected	= 0;
 			_bin_crc_calculated 	= 0;
 			_bin_size_written	 	= 0;
+
+			// start timer
+			_timer_upload.start();
 
 			/*
 			 * send response
@@ -947,6 +959,10 @@ void MQTTCommands::yield(){
 		//_state_changed(_state);
 
 		BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
+		BinManager::set_busy(BIN_COMPONENT_BUFFER, false);
+		BinManager::set_progress(BIN_COMPONENT_BUFFER, 0);
+
+		TOPIC_COMMANDS_ERROR("commands: timeout for upload reached, switching to idle\n");
 
 		// TODO: implement
 		// ByzanceCore::state.buffer_busy	= false;

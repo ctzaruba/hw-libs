@@ -126,6 +126,11 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 
 	int succesfull = 0;
 
+	Timer t;
+	t.start();
+
+	CLIENT_DEBUG("client: sender: sending msg timer start\n");
+
 	if(buffer->lock() == MQTT_BUFFER_OK){
 
 		/*
@@ -135,7 +140,7 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 
 		while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
 
-			CLIENT_INFO("client: sender: outcomming message sending\n");
+			CLIENT_INFO("client: sender: outcomming message sending, t = %d\n", t.read_ms());
 
 			// todo: tady by možná stačilo pracovat jenom s pointerem
 			message_struct msg;
@@ -151,7 +156,7 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 					return succesfull;
 				}
 
-				send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS1);
+				send_state = ByzanceClient::_client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS0);
 
 				if(send_state){
 					CLIENT_ERROR("client: sender: msg send error = %d, attempt #%d\n", send_state, send_attempt);
@@ -183,8 +188,9 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 		}
 
 		buffer->unlock();
-
 	}
+
+	CLIENT_DEBUG("client: sender: sending took %d ms\n", t.read_ms());
 
 	return 0;
 }

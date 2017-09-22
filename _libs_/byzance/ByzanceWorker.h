@@ -115,13 +115,6 @@ class ByzanceWorker{
 		 */
 		void yield();
 
-		static void attach_state_changed(void (*function)(WorkerState_t));
-
-		template<typename T>
-		static void attach_state_changed(T *object, void (T::*member)(WorkerState_t)) {
-			_worker_state_changed.attach(object, member);
-		}
-
 		~ByzanceWorker(){
 	        instanceFlag = false;
 	    }
@@ -133,12 +126,6 @@ class ByzanceWorker{
 		static bool		_create_outcomming_topic(string& in, string& out);
 
 		static void		_request_done(worker_result* result);
-
-		static Callback<void(WorkerState_t)> _worker_state_changed;
-
-		static void _callback_info_state_changed(InfoState_t state);
-		static void _callback_settings_state_changed(SettingsState_t state);
-		//static void _callback_commands_state_changed(CommandsState_t state);
 
 		static IntMem *_intmem;
 
