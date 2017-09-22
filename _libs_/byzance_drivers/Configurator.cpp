@@ -3,6 +3,7 @@
 ExtMem*					Configurator::_extmem;
 
 struct_config_yoda		Configurator::_config;
+bool 					Configurator::_initiated = false;
 
 CONFIGURATOR_MUTEX_DEFINITION_C;
 
@@ -27,7 +28,7 @@ int Configurator::init(ExtMem* extmem){
 	}
 
 	// show structs
-
+	_initiated=true;
 	return 0;
 }
 
@@ -171,6 +172,11 @@ int Configurator::set_defaults(bool forced){
 
 int Configurator::get_flashflag(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.flashflag;
@@ -182,6 +188,11 @@ int Configurator::get_flashflag(uint32_t* val, uint32_t ms){
 
 int Configurator::get_autobackup(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.autobackup;
@@ -191,6 +202,11 @@ int Configurator::get_autobackup(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_wdenable(uint32_t* val, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -202,6 +218,11 @@ int Configurator::get_wdenable(uint32_t* val, uint32_t ms){
 
 int Configurator::get_wdtime(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.wdtime;
@@ -211,6 +232,11 @@ int Configurator::get_wdtime(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_blreport(uint32_t* val, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -222,6 +248,11 @@ int Configurator::get_blreport(uint32_t* val, uint32_t ms){
 
 int Configurator::get_netsource(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.netsource;
@@ -231,6 +262,11 @@ int Configurator::get_netsource(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_configured(uint32_t* val, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -242,6 +278,11 @@ int Configurator::get_configured(uint32_t* val, uint32_t ms){
 
 int Configurator::get_launched(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.launched;
@@ -251,6 +292,11 @@ int Configurator::get_launched(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_alias(char* val, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -262,6 +308,11 @@ int Configurator::get_alias(char* val, uint32_t ms){
 
 int Configurator::get_trusted(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.trusted;
@@ -271,6 +322,11 @@ int Configurator::get_trusted(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_backuptime(uint32_t* val, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -282,6 +338,11 @@ int Configurator::get_backuptime(uint32_t* val, uint32_t ms){
 
 int Configurator::get_webview(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.webview;
@@ -291,6 +352,11 @@ int Configurator::get_webview(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_webport(uint32_t* val, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -302,6 +368,11 @@ int Configurator::get_webport(uint32_t* val, uint32_t ms){
 
 int Configurator::get_timeoffset(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.timeoffset;
@@ -311,6 +382,11 @@ int Configurator::get_timeoffset(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_timesync(uint32_t* val, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -322,6 +398,11 @@ int Configurator::get_timesync(uint32_t* val, uint32_t ms){
 
 int Configurator::get_lowpanbr(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.lowpanbr;
@@ -332,6 +413,11 @@ int Configurator::get_lowpanbr(uint32_t* val, uint32_t ms){
 
 int Configurator::get_restartbl(uint32_t* val, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.restartbl;
@@ -341,6 +427,11 @@ int Configurator::get_restartbl(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -367,6 +458,11 @@ int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_autobackup(uint32_t val, bool save, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	int rc = 0;
@@ -391,6 +487,11 @@ int Configurator::set_autobackup(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_wdenable(uint32_t val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -417,6 +518,11 @@ int Configurator::set_wdenable(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_wdtime(uint32_t val, bool save, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	int rc = 0;
@@ -441,6 +547,11 @@ int Configurator::set_wdtime(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_blreport(uint32_t val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -467,6 +578,11 @@ int Configurator::set_blreport(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_netsource(uint32_t val, bool save, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	int rc = 0;
@@ -491,6 +607,11 @@ int Configurator::set_netsource(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_configured(uint32_t val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -517,6 +638,11 @@ int Configurator::set_configured(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	int rc = 0;
@@ -541,6 +667,11 @@ int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_alias(const char* val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -567,6 +698,11 @@ int Configurator::set_alias(const char* val, bool save, uint32_t ms){
 
 int Configurator::set_trusted(uint32_t val, bool save, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	int rc = 0;
@@ -591,6 +727,11 @@ int Configurator::set_trusted(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_backuptime(uint32_t val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -617,6 +758,11 @@ int Configurator::set_backuptime(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_webview(uint32_t val, bool save, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	int rc = 0;
@@ -641,6 +787,11 @@ int Configurator::set_webview(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -667,6 +818,11 @@ int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_timeoffset(uint32_t val, bool save, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	int rc = 0;
@@ -691,6 +847,11 @@ int Configurator::set_timeoffset(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_timesync(uint32_t val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 
@@ -717,6 +878,11 @@ int Configurator::set_timesync(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_lowpanbr(uint32_t val, bool save, uint32_t ms){
 
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
+
 	CONFIGURATOR_MUTEX_LOCK;
 
 	int rc = 0;
@@ -741,6 +907,11 @@ int Configurator::set_lowpanbr(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
+
+	if(!_initiated){
+		CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n", rc);
+		return CONFIG_ERROR_UNINITIALISED;
+	}
 
 	CONFIGURATOR_MUTEX_LOCK;
 

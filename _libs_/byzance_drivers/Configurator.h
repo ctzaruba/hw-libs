@@ -15,6 +15,7 @@ typedef enum : int {
 	CONFIG_ERROR_MEMORY 		= -1,
 	CONFIG_ERROR_FAILED 		= -2,
 	CONFIG_ERROR_BUSY			= -3,
+	CONFIG_ERROR_UNINITIALISED  = -4,
 } config_error_t;
 
 #define CONFIGURATOR_DEFAULT_TIMEOUT	300
@@ -39,7 +40,7 @@ typedef enum : int {
 #define	CONFIGURATOR_MUTEX_LOCK \
 	if(_lock.lock(ms)!=osOK){\
 		CONFIGURATOR_ERROR("config: config variable was not locked\n");\
-		return -1;\
+		return CONFIG_ERROR_BUSY;\
 	}\
 
 #define	CONFIGURATOR_MUTEX_UNLOCK _lock.unlock()
@@ -196,7 +197,7 @@ class Configurator {
 		static int set_restartbl(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 	private:
-
+		static bool 				_initiated;
 		static	int					_save_config();
 
 		static	ExtMem*				_extmem;
