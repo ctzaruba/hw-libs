@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 /*
  * DeviceList.h
  *
@@ -5,8 +7,7 @@
  *      Author: Viktor, Martin
  */
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
+#if defined(TARGET_BYZANCE_YODAG2)
 
 #include "DevList.h"
 
@@ -1585,8 +1586,9 @@ DevList_TypeDef DevList::print(void){
 	return DEVLIST_OK;
 }
 
-#endif /* defined(TARGET_BYZANCE_YODAG2) */
+#endif /* TARGETS DEFINED */
 
+#endif /* BYZANCE_SUPPORTS_PROTOCOL */
 
 
 

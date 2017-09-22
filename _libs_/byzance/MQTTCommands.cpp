@@ -524,7 +524,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 		}
 
-
+#if BYZANCE_SUPPORTS_PROTOCOL
 	/*****************************************************
 	 *
 	 *     TOPIC DEVICE
@@ -836,6 +836,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			_req_done(&result);
 			return;
 		}
+#endif
 
 	/*****************************************************
 	 *

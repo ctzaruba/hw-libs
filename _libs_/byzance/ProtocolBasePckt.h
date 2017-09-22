@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 /*
  * ProtocolBasePckt.h
  *
@@ -99,3 +101,5 @@ public:
 
 
 #endif /* BYZANCE_PROTOCOLBASEPCKT_H_ */
+
+#endif /* BYZANCE_SUPPORTS_PROTOCOL */

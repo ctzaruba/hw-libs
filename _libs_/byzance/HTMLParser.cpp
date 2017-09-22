@@ -1123,6 +1123,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		return HTTP_200_OK;
 
+#if BYZANCE_SUPPORTS_PROTOCOL
 	/************************************************
 	 * DEVICES
 	 ************************************************/
@@ -1376,6 +1377,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += footer;
 
 		return HTTP_200_OK;
+#endif
 
 	/************************************************
 	 * INPUTS

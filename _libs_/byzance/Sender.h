@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 /*
  * Sender.h
  *
@@ -551,6 +553,5 @@ protected:
 
 #endif /* BYZANCE_SENDER_H_ */
 
-
-
+#endif /* BYZANCE_SUPPORTS_PROTOCOL */
 

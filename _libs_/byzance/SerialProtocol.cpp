@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 #include "SerialProtocol.h"
 
 #if defined(TARGET_BYZANCE_BUSKITG2) || \
@@ -47,7 +49,5 @@
 
 #endif /* TARGETS DEFINED */
 
-
-
-
+#endif /* BYZANCE_SUPPORTS_PROTOCOL */
 

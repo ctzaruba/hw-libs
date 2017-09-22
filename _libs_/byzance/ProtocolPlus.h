@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 /*
  * ProtocolPlus.h
  *
@@ -2751,3 +2753,5 @@ void plus_enum_process(EnumTransactionStructTypeDef * incomming_data){
 
 
 #endif /* BYZANCE_PROTOCOLPLUS_H_ */
+
+#endif

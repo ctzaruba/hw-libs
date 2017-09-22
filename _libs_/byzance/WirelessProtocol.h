@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 /*
  * WirelessProtocol.h
  *
@@ -142,3 +144,5 @@ public:
 #endif /* WIRELESSPROTOCOL_H_ */
 
 #endif /* TARGETS DEFINED */
+
+#endif /* BYZANCE_SUPPORTS_PROTOCOL */

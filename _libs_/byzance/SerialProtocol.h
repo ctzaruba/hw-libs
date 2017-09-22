@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 /*
  * File:   SerialProtocol.h
 
@@ -130,3 +132,5 @@ public:
 #endif /* SERIALPROTOCOL_H */
 
 #endif /* TARGETS DEFINED */
+
+#endif /* BYZANCE_SUPPORTS_PROTOCOL */
