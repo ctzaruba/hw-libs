@@ -34,42 +34,15 @@ typedef enum : int {
 	BINMGR_ERROR_MEMORY 		= -1,
 	BINMGR_ERROR_FAILED 		= -2,
 	BINMGR_ERROR_BUSY			= -3,
-	BINMGR_ERROR_SIZE			= -4,
-	BINMGR_ERROR_INVALID		= -5,
+	BINMGR_ERROR_UNINITIALIZED	= -4,
+	BINMGR_ERROR_SIZE			= -5,
+	BINMGR_ERROR_INVALID		= -6,
 } binmgr_error_t;
 
 typedef enum{
 	MODE_FLASH		= 0x00, // flashuju z bufferu do MCU
 	MODE_RESTORE	= 0x01, // flashuju z backupu do MCU
 } FlashMode_t;
-
-#define BINMANAGER_DEFAULT_TIMEOUT	100
-
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-
-#define BINMANAGER_MUTEX_DEFINITION_H
-
-#define BINMANAGER_MUTEX_DEFINITION_C
-
-#define	BINMANAGER_MUTEX_LOCK
-
-#define	BINMANAGER_MUTEX_UNLOCK
-
-#else
-
-#define BINMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
-
-#define BINMANAGER_MUTEX_DEFINITION_C	Mutex	BinManager::_lock
-
-#define	BINMANAGER_MUTEX_LOCK \
-	if(_lock.lock(ms)!=osOK){\
-		return -1;\
-	}\
-
-#define	BINMANAGER_MUTEX_UNLOCK _lock.unlock()
-
-#endif
 
 #ifndef BINMANAGER_DEBUGGING
 #define BINMANAGER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
@@ -163,6 +136,40 @@ extern void bootloader_print(const char* format, ...);
 	#define BINMANAGER_DEBUG(...);				{}
 	#define BINMANAGER_TRACE(...);				{}
 #endif
+
+#define BINMANAGER_DEFAULT_TIMEOUT	100
+
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+
+#define BINMANAGER_MUTEX_DEFINITION_H
+
+#define BINMANAGER_MUTEX_DEFINITION_C
+
+#define	BINMANAGER_MUTEX_LOCK
+
+#define	BINMANAGER_MUTEX_UNLOCK
+
+#else
+
+#define BINMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
+
+#define BINMANAGER_MUTEX_DEFINITION_C	Mutex  BinManager::_lock
+
+#define	BINMANAGER_MUTEX_LOCK \
+	if(_lock.lock(ms)!=osOK){\
+		BINMANAGER_ERROR("binmgr: mutex lock error\n");\
+		return BINMGR_ERROR_BUSY;\
+	}\
+
+#define	BINMANAGER_MUTEX_UNLOCK _lock.unlock()
+
+#endif
+
+#define BINMANAGER_INIT_CHECK if(!_initialised){\
+		BINMANAGER_ERROR("binmgr: trying to get/set config but BinManager is not initiased yet\n");\
+		return BINMGR_ERROR_UNINITIALIZED;\
+	}\
 
 
 class BinManager {
@@ -343,6 +350,8 @@ class BinManager {
 		// variables used for long-term erase
 		static uint32_t			_erase_index;
 		static uint32_t			_erase_counter;
+
+		static bool 			_initialised;
 
 		// state changed callback
 		static Callback<void(bin_component_t comp, bin_state_t state)>	_state_changed;
