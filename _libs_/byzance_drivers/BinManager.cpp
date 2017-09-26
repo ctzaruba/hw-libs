@@ -522,8 +522,6 @@ int BinManager::set_name(bin_component_t comp, char* val, uint32_t ms){
 
 int BinManager::set_state(bin_component_t comp, bin_state_t val, uint32_t ms){
 
-	BINMANAGER_INIT_CHECK;
-
 	BINMANAGER_MUTEX_LOCK;
 
 	int rc = 0;
