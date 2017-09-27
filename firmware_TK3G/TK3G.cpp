@@ -20,11 +20,12 @@ TK3G::TK3G() {
 	_led[4] = new DigitalOut(Y16);
 	_led[5] = new DigitalOut(Y15);
 
-	_dut_rst = new DigitalOut(X02);
+	_dut_rst = new DigitalInOut(X02);
 
 	// set device under test reset pin to 1
 	// its normal value for reset pin
-    *_dut_rst = 1;
+	_dut_rst->input();
+    //*_dut_rst = 1;
 
 	_meas_vbus = new AnalogIn(Y19);
 
@@ -295,11 +296,14 @@ void TK3G::yoda_bootloader(){
 	// set usr to high
 	_exp[1]->writePin(TCA6424A_P00, TCA6424A_HIGH);
 
+	_dut_rst->output();
 	*_dut_rst = 0;
+
 
 	Thread::wait(10);
 
 	*_dut_rst = 1;
+	_dut_rst->input();
 
 	// depends on BOOTLOADER_MODE_COMMANDS_DELAY_MS
 	Thread::wait(2000);
@@ -313,9 +317,12 @@ void TK3G::yoda_restart(){
 
 	// normal value of reset = 1
 	// reset is performed with short connection to ground
+	_dut_rst->output();
 	*_dut_rst = 0;
+
 	Thread::wait(10);
 	*_dut_rst = 1;
+	_dut_rst->input();
 
 }
 
