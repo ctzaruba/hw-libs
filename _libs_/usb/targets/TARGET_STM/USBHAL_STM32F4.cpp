@@ -48,6 +48,8 @@ USBHAL::USBHAL(void) {
     // Enable power and clocking
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
 
+#define USB_VBUS_CHECK 0
+
 #if defined(TARGET_STM32F407VG) || \
 	defined(TARGET_STM32F401RE) || \
 	defined(TARGET_STM32F411RE) || \
@@ -55,11 +57,14 @@ USBHAL::USBHAL(void) {
 	defined(TARGET_STM32F429ZI) || \
 	defined(TARGET_STM32F437II) || \
 	defined(TARGET_STM32F439II)
-    pin_function(PA_8, STM_PIN_DATA(STM_MODE_AF_PP, GPIO_NOPULL, GPIO_AF10_OTG_FS));
-    pin_function(PA_9, STM_PIN_DATA(STM_MODE_INPUT, GPIO_PULLDOWN, GPIO_AF10_OTG_FS));
-    pin_function(PA_10, STM_PIN_DATA(STM_MODE_AF_OD, GPIO_PULLUP, GPIO_AF10_OTG_FS));
-    pin_function(PA_11, STM_PIN_DATA(STM_MODE_AF_PP, GPIO_NOPULL, GPIO_AF10_OTG_FS));
-    pin_function(PA_12, STM_PIN_DATA(STM_MODE_AF_PP, GPIO_NOPULL, GPIO_AF10_OTG_FS));
+
+    //pin_function(PA_8, STM_PIN_DATA(STM_MODE_AF_PP, GPIO_NOPULL, GPIO_AF10_OTG_FS));	// SOF - nepotřebujeme
+	#if USB_VBUS_CHECK
+    pin_function(PA_9, STM_PIN_DATA(STM_MODE_INPUT, GPIO_PULLDOWN, GPIO_AF10_OTG_FS));	// VBUS
+	#endif
+    pin_function(PA_10, STM_PIN_DATA(STM_MODE_AF_OD, GPIO_PULLUP, GPIO_AF10_OTG_FS));	// ID - bez něho to nenaběhne
+    pin_function(PA_11, STM_PIN_DATA(STM_MODE_AF_PP, GPIO_NOPULL, GPIO_AF10_OTG_FS));	// DM
+    pin_function(PA_12, STM_PIN_DATA(STM_MODE_AF_PP, GPIO_NOPULL, GPIO_AF10_OTG_FS));	// DP
 #else
     pin_function(PA_8, STM_PIN_DATA(2, 10));
     pin_function(PA_9, STM_PIN_DATA(0, 0));
@@ -92,8 +97,17 @@ USBHAL::USBHAL(void) {
     OTG_FS->DREGS.DCFG |= (0x3 << 0) | // Full speed
                           (1 << 2); // Non-zero-length status OUT handshake
 
-    OTG_FS->GREGS.GCCFG |= (1 << 19) | // Enable VBUS sensing
-                           (1 << 16); // Power Up
+    OTG_FS->GREGS.GCCFG |= (1 << 16);   // Power Up
+
+#if USB_VBUS_CHECK
+	// Enable VBUS sensing
+    OTG_FS->GREGS.GCCFG |= (1 << 19);
+#else
+    // Disable VBUS sensing
+    OTG_FS->GREGS.GCCFG &=~ (0x00040000U);	// 18 bit
+    OTG_FS->GREGS.GCCFG &=~ (0x00080000U);	// 19 bit
+    OTG_FS->GREGS.GCCFG |= 0x00200000U;		// 21 bit
+#endif
 
     instance = this;
     NVIC_SetVector(OTG_FS_IRQn, (uint32_t)&_usbisr);
