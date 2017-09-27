@@ -1,4 +1,4 @@
-/* Copyright (c) 2016 mbed.org, MIT License
+/* Copyright (c) 2017 mbed.org, MIT License
 *
 * Permission is hereby granted, free of charge, to any person obtaining a copy of this software
 * and associated documentation files (the "Software"), to deal in the Software without
@@ -16,28 +16,28 @@
 * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
 
-#ifdef TARGET_STM32F303ZE
-#include "USBHAL_STM32F303ZE.h"
-#endif
-
-#if defined(TARGET_STM32F207ZG) || \
-    defined(TARGET_STM32F401RE) || \
-    defined(TARGET_STM32F407VG) || \
-    defined(TARGET_STM32F411RE) || \
-    defined(TARGET_STM32F412ZG) || \
-    defined(TARGET_STM32F417VE) || \
-    defined(TARGET_STM32F429ZI) || \
-    defined(TARGET_STM32F437II) || \
-    defined(TARGET_STM32F446ZE) || \
-    defined(TARGET_STM32F746ZG) || \
-    defined(TARGET_STM32F767ZI)
-#include "USBHAL_STM_144_64pins.h"
-#endif
-
-#ifdef TARGET_STM32L476VG
+#if defined(TARGET_DISCO_L476VG)
 #include "USBHAL_STM32L476VG.h"
-#endif
 
-#ifdef TARGET_STM32F769NI
+#elif defined(TARGET_DISCO_L475VG_IOT01A)
+#include "USBHAL_STM32L475VG.h"
+
+#elif defined(TARGET_DISCO_L072CZ_LRWAN1)
+#include "USBHAL_STM32L072CZ.h"
+
+#elif defined(TARGET_NUCLEO_F303ZE)
+#include "USBHAL_STM32F303ZE.h"
+
+#elif defined(TARGET_NUCLEO_F103RB)
+#include "USBHAL_STM32F103RB.h"
+
+#elif defined(TARGET_DISCO_F769NI)
 #include "USBHAL_STM32F769NI.h"
+
+#elif defined(TARGET_DISCO_L053C8)
+#include "USBHAL_STM32L053C8.h"
+
+#else /* default configuration */
+#include "USBHAL_STM_144_64pins.h"
+  		  
 #endif
