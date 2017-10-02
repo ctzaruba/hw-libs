@@ -53,6 +53,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG3E_BOOTLOADER)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E_BOOTLOADER/hal/mbed_gpio.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E_BOOTLOADER/hal/mbed_lp_ticker_api.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E_BOOTLOADER/hal/mbed_pinmap_common.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E_BOOTLOADER/hal/mbed_sleep_manager.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E_BOOTLOADER/hal/mbed_ticker_api.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E_BOOTLOADER/hal/mbed_us_ticker_api.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E_BOOTLOADER/platform/ATCmdParser.o
