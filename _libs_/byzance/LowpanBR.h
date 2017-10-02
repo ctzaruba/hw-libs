@@ -140,6 +140,7 @@ protected:
 	static int8_t _data_socket;
 	static bool _nwk_busy;
 	static rtos::Thread *_thread;
+	static uint8_t* _heap;
 	/*static Callback<void(const message_struct *)> 		_byzance_callback_rx_finished;
 	static Callback<void(const message_struct *)> 		_byzance_callback_tx_finished;
 	static Callback<void(uint8_t)> 					_byzance_callback_overflow;
