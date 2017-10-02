@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 #include "Sender.h"
 #include "MsgIdBuffer.h"
 #include "ByzanceLogger.h"
@@ -1779,10 +1781,4 @@ void Sender::data_rx_finished(void){
 	osSignalSet(_thread_sender_id, SGN_SENDER_SPI_ISR_RX);
 }
 
-
-
-
-
-
-
-
+#endif /* BYZANCE_SUPPORTS_PROTOCOL */

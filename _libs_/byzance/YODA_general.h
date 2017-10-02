@@ -31,6 +31,7 @@
 #include "BinManager.h"
 #include "Configurator.h"
 #include "MqttManager.h"
+#include "LedModule.h"
 
 #ifndef BYZANCE_DEBUGGING_LEVEL
 #define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

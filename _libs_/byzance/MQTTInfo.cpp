@@ -297,6 +297,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		_req_done(&result);
 		return;
 
+
 	/*****************************************************
 	 *
 	 *     TOPIC DEVICE_COUNTER
@@ -306,6 +307,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting device_counter\n");
 
+#if BYZANCE_SUPPORTS_PROTOCOL
 		TOPIC_INFO_TRACE("info: device_counter: devlist lock\n");
 		if(DevList::lock() != DEVLIST_OK){
 			TOPIC_INFO_ERROR("info: device_counter - nepodarilo se locknout devlist, vracim error\n");
@@ -319,10 +321,16 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		TOPIC_INFO_INFO("info: device_counter = %u\n", (unsigned int)DevList::get_list_length());
 		TOPIC_INFO_TRACE("info: device_counter: devlist unlock\n");
 		DevList::unlock();
+#else
+		TOPIC_INFO_WARNING("info: device_counter: devlist feature unsupported\n");
+		(*_json_outcomming)["device_counter"] = picojson::value((double)0);
+#endif
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
+
+
 
 	/*****************************************************
 	 *

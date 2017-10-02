@@ -601,7 +601,7 @@ int BootloaderCommander::cmd_wdenable(cmd_type_t type, const char* arg, char* re
 
 	}
 
-	Configurator::get_blreport(&tmp32);
+	Configurator::get_wdenable(&tmp32);
 	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
@@ -921,7 +921,7 @@ int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
 	if(strcmp(arg, "bootloader")==0){
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &bin_tmp, sizeof(struct_binary));
+		BinManager::get_bin_info(BIN_COMPONENT_BOOTLOADER, &bin_tmp);
 		strcat(resp, arg);
 		strcat(resp, "-");
 		show_binary(&bin_tmp, resp);
@@ -929,7 +929,7 @@ int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
 	} else if(strcmp(arg, "firmware")==0){
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &bin_tmp, sizeof(struct_binary));
+		BinManager::get_bin_info(BIN_COMPONENT_FIRMWARE, &bin_tmp);
 		strcat(resp, arg);
 		strcat(resp, "-");
 		show_binary(&bin_tmp, resp);
@@ -937,7 +937,7 @@ int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
 	} else if(strcmp(arg, "backup")==0){
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &bin_tmp, sizeof(struct_binary));
+		BinManager::get_bin_info(BIN_COMPONENT_BACKUP, &bin_tmp);
 		strcat(resp, arg);
 		strcat(resp, "-");
 		show_binary(&bin_tmp, resp);
@@ -945,7 +945,7 @@ int BootloaderCommander::cmd_info(cmd_type_t type, const char* arg, char* resp){
 
 	} else if(strcmp(arg, "buffer")==0){
 
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &bin_tmp, sizeof(struct_binary));
+		BinManager::get_bin_info(BIN_COMPONENT_BUFFER, &bin_tmp);
 		strcat(resp, arg);
 		strcat(resp, "-");
 		show_binary(&bin_tmp, resp);

@@ -18,35 +18,6 @@ typedef enum : int {
 	CONFIG_ERROR_UNINITIALISED  = -4,
 } config_error_t;
 
-#define CONFIGURATOR_DEFAULT_TIMEOUT	300
-
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-
-#define CONFIGURATOR_MUTEX_DEFINITION_H
-
-#define CONFIGURATOR_MUTEX_DEFINITION_C
-
-#define	CONFIGURATOR_MUTEX_LOCK
-
-#define	CONFIGURATOR_MUTEX_UNLOCK
-
-#else
-
-#define CONFIGURATOR_MUTEX_DEFINITION_H	static Mutex _lock
-
-#define CONFIGURATOR_MUTEX_DEFINITION_C	Mutex	Configurator::_lock
-
-#define	CONFIGURATOR_MUTEX_LOCK \
-	if(_lock.lock(ms)!=osOK){\
-		CONFIGURATOR_ERROR("config: config variable was not locked\n");\
-		return CONFIG_ERROR_BUSY;\
-	}\
-
-#define	CONFIGURATOR_MUTEX_UNLOCK _lock.unlock()
-
-#endif
-
 #ifndef CONFIGURATOR_DEBUGGING
 #define CONFIGURATOR_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
 #endif
@@ -141,6 +112,41 @@ extern void bootloader_print(const char* format, ...);
 #endif
 
 
+#define CONFIGURATOR_DEFAULT_TIMEOUT	300
+
+#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
+	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+
+#define CONFIGURATOR_MUTEX_DEFINITION_H
+
+#define CONFIGURATOR_MUTEX_DEFINITION_C
+
+#define	CONFIGURATOR_MUTEX_LOCK
+
+#define	CONFIGURATOR_MUTEX_UNLOCK
+
+#else
+
+#define CONFIGURATOR_MUTEX_DEFINITION_H	static	Mutex _lock
+
+#define CONFIGURATOR_MUTEX_DEFINITION_C	Mutex	Configurator::_lock
+
+#define	CONFIGURATOR_MUTEX_LOCK \
+	if(_lock.lock(ms)!=osOK){\
+		CONFIGURATOR_ERROR("config: config variable was not locked\n");\
+		return CONFIG_ERROR_BUSY;\
+	}\
+
+#define	CONFIGURATOR_MUTEX_UNLOCK _lock.unlock()
+
+#endif
+
+#define CONFIGURATOR_INIT_CHECK 	if(!_initialised){\
+	CONFIGURATOR_ERROR("config: trying to get/set config but Configurator is not initiased yet\n");\
+	return CONFIG_ERROR_UNINITIALISED;\
+	}\
+
+
 class Configurator {
 
 	public:
@@ -197,12 +203,14 @@ class Configurator {
 		static int set_restartbl(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 	private:
-		static bool 				_initiated;
+
 		static	int					_save_config();
 
 		static	ExtMem*				_extmem;
 
 		static	struct_config_yoda	_config;
+
+		static bool 				_initialised;
 
 		CONFIGURATOR_MUTEX_DEFINITION_H;
 

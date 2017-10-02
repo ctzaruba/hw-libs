@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 //#include "ProtocolBase.h"
 #include "ProtocolPckt.h"
 #include "ProtocolBase.h"
@@ -69,7 +71,5 @@ void create_ack_pckt(BasePcktUnionTypeDef * pckt, int16_t dest_id, int16_t src_i
 	create_data_pckt(pckt, dest_id, src_id, ack_data, PCKT_ACK_LENGTH, 0, true, false, hops_cntr, transaction_id);
 }
 
-
-
-
+#endif
 

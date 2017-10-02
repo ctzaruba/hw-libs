@@ -9,6 +9,7 @@
 #include "HttpServer.h"
 #include "enum_http.h"
 #include "LowpanBR.h"
+#include "MqttManager.h"
 
 #ifndef PARSER_DEBUGGING_LEVEL
 #define PARSER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

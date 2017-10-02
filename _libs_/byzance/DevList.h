@@ -1,11 +1,13 @@
+#if BYZANCE_SUPPORTS_PROTOCOL
+
 /*
  * DevList.h
  *
  *  Created on: 11. 7. 2016
  *      Author: Viktor, Martin
  */
-#ifndef BYZANCE_DEVLIST_H_
-#define BYZANCE_DEVLIST_H_
+#ifndef BYZANCE_DEVLIST_H
+#define BYZANCE_DEVLIST_H
 
 // todo: presunout asi do devlist_structs
 #define	DEV_LIST_ACTIVITY_CNTR		((uint8_t)32)	// Vychozi hodnota activity cntr.
@@ -14,8 +16,7 @@
 #include "byzance_debug.h"
 #include "devlist_structs.h"
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-	defined(TARGET_BYZANCE_YODAG3E)
+#if defined(TARGET_BYZANCE_YODAG2)
 #include "ExtMem.h"
 #include "extmem_config.h"
 #include "../byzance/ProtocolDefinitions.h"
@@ -204,6 +205,8 @@ class DevList{
 		~DevList() {};
 };
 
-#endif /* TARGET_BYZANCE_YODAG2 */
+#endif /* TARGETS DEFINED */
 
-#endif /* BYZANCE_DEVLIST_H_ */
+#endif /* BYZANCE_DEVLIST_H */
+
+#endif /* BYZANCE_SUPPORTS_PROTOCOL */

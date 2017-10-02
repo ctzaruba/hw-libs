@@ -21,6 +21,7 @@ typedef enum : int {
 	MQTTMGR_ERROR_MEMORY 		= -1,
 	MQTTMGR_ERROR_FAILED 		= -2,
 	MQTTMGR_ERROR_BUSY			= -3,
+	MQTTMGR_ERROR_UNINITIALISED = -4,
 } mqttmgr_error_t;
 
 #define MQTTMANAGER_DEFAULT_TIMEOUT	100
@@ -44,12 +45,18 @@ typedef enum : int {
 
 #define	MQTTMANAGER_MUTEX_LOCK \
 	if(_lock.lock(ms)!=osOK){\
-		return -1;\
+		MQTTMANAGER_ERROR("mqttmgr: mutex lock error\n");\
+		return MQTTMGR_ERROR_BUSY;\
 	}\
 
 #define	MQTTMANAGER_MUTEX_UNLOCK _lock.unlock()
 
 #endif
+
+#define MQTTMANAGER_INIT_CHECK 	if(!_initialised){\
+	MQTTMANAGER_ERROR("mqttmgr: trying to get/set config but Configurator is not initiased yet\n", rc);\
+	return MQTTMGR_ERROR_UNINITIALISED;\
+	}\
 
 #ifndef MQTTMANAGER_DEBUGGING
 #define MQTTMANAGER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
@@ -189,6 +196,8 @@ class MqttManager {
 
 		static	struct_mqtt		_connection_normal;
 		static	struct_mqtt		_connection_backup;
+
+		static bool 			_initialised;
 
 		MQTTMANAGER_MUTEX_DEFINITION_H;
 

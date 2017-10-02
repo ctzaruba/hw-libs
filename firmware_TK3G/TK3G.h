@@ -120,7 +120,7 @@ class TK3G {
 		DigitalIn*	_dip[6];
 		DigitalOut*	_led[6];
 
-		DigitalOut* _dut_rst;
+		DigitalInOut* _dut_rst;
 
 		/*
 		 * I2C expanders
