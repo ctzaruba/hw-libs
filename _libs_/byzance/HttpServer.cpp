@@ -70,7 +70,7 @@ void HttpServer::_thread_http_function() {
 	do{
 		rc = Configurator::get_webport(&tmp32);
 		tries++;
-	} while(rc==-1 && tries < 5);
+	} while(rc!=CONFIG_OK && tries < 5);
 	if(rc==-1){
 		SERVER_ERROR("http: could not lock config 5 times, server not initiated\n");
 		return;
