@@ -5,6 +5,9 @@ static mem_stat_t heap_info;
 #include "ByzanceLogger.h"
 #include "eventOS_event_timer.h"
 #include "nat64_dri.h"
+#include "NanostackRfPhyAtmel.h"
+#include "nsdynmemLIB.h"
+#include "ns_event_loop.h"
 border_router_setup_s br_setup = {
 	    0xaabb,     /**< Link layer PAN-ID, accepts only < 0xfffe.  */
 	    0xface,     /**< Defines 802.15.4 short address. If the value is <0xfffe it indicates that GP16 is activated. */
@@ -55,6 +58,7 @@ uint8_t dodag_id[16];
 int8_t LowpanBR::_lowpanif;
 BR_state LowpanBR::_state=BR_NOT_INITIASED;
 int8_t LowpanBR::_br_tasklet_id=-1;
+uint8_t* LowpanBR::_heap;
 /*Callback<void(const message_struct *)> LowpanBR::_rx_callback;
 Callback<void(const message_struct *)> 		LowpanBR::_byzance_callback_rx_finished;
 Callback<void(const message_struct *)> 		LowpanBR::_byzance_callback_tx_finished;
@@ -76,10 +80,26 @@ void LowpanBR::init(NetworkInterface **itf){
 	_eth=itf;
 	LOWPAN_TRACE("lowpan: enter LowpanBR::init\n");
 	int8_t ret;
+	SPI m_spi(RF_SPI4_MOSI,RF_SPI4_MISO,RF_SPI4_SCK);
+	DigitalOut nCS(RF_SPI4_NSS);
+	DigitalOut res(RF_RST);
+	res = 0;
+	res = 1;
+	nCS = 1;
+	uint8_t pn;
+	m_spi.format(8,0);
+	nCS = 0;
+	m_spi.write(0x80 | 0x1C);	//read PARTNUM register
+	pn = m_spi.write(0);	//read with dummy byte
+	nCS=1;
+	if(pn==0xff){
+		LOWPAN_ERROR("lowpan: hardware not present\n",ret);
+		return;
+	}
 	if(_thread == NULL){
 		_thread = new rtos::Thread(osPriorityLow, 512);
 		ret = _thread->start(&LowpanBR::_thread_handler);
-		LOWPAN_INFO("lowpan: thread started with status %d\n");
+		LOWPAN_INFO("lowpan: thread started with status %d\n",ret);
 	}
 	else{
 		LOWPAN_WARNING("lowpan: LowpanBR already running\n");
@@ -89,12 +109,15 @@ void LowpanBR::init(NetworkInterface **itf){
 
 void LowpanBR::_thread_handler(){
 	LOWPAN_TRACE("lowpan: enter LowpanBR::_thread_handler\n");
-	int8_t ret;
+	int8_t ret=-1;
+
 	ns_hal_init(NULL, APP_DEFINED_HEAP_SIZE, NULL, &heap_info);
 	ret = net_init_core();
 	if(ret != 0){
 		LOWPAN_ERROR("lowpan: net_init_core returned %d\n",ret);
 	}
+
+
 	_lowpanif = LowpanBR::_rf_interface_init();
 	if(_lowpanif>=0){
 		LOWPAN_INFO("lowpan: rf interface successfully initiased with id %d\n",_lowpanif);
@@ -219,7 +242,8 @@ int8_t LowpanBR::_backhaul_init(){
 	LOWPAN_TRACE("lowpan: enter LowpanBR::_backhaul_init\n");
 	////printf("init backhaul");
 	//todo generate mac from full-id
-	uint8_t mac[6]={0xaa, 0xde, 0xfc,0xaa, 0xde, 0xfc};
+	uint8_t mac[8]={0xaa, 0xde, 0xfc,0xaa, 0xde, 0xfc};
+	mbed_mac_address((char *)mac);
 	//fixme data type
 	int8_t driver_id = arm_tun_phy_device_register(mac, &_backhaul_phy_status_cb);
 	if(driver_id < 0){
@@ -278,6 +302,7 @@ int8_t LowpanBR::_rf_interface_init(void)
     int8_t rfid = -1;
     int8_t rf_phy_device_register_id = rf_device_register();
     if(rf_phy_device_register_id < 0){
+    	//rf_device_unregister();
     	LOWPAN_ERROR("lowpan: rf_device_register failed with status %d, probably hardware problem\n",rf_phy_device_register_id);
     	return -1;
     }

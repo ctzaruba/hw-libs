@@ -1,11 +1,10 @@
 #include "Countdown.h"
 
 Countdown::Countdown(void){
-    t = Timer();   
+
 }
 
 Countdown::Countdown(int ms) {
-    t = Timer();
     countdown_ms(ms);   
 }
 
