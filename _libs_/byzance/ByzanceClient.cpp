@@ -29,7 +29,7 @@ MQTTSocket*					ByzanceClient::_mqttsocket;
 Connection_t 		 		ByzanceClient::_client_connection;
 uint32_t			 		ByzanceClient::_connection_attempts;
 
-MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>	*ByzanceClient::_client;
+MQTT::Client<MQTTSocket, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>	*ByzanceClient::_client;
 
 /*
  * Threads
@@ -226,7 +226,7 @@ void ByzanceClient::thread_connection() {
 	    	 */
 			if(ByzanceClient::_client==NULL){
 				CLIENT_TRACE("client: creating\n");
-				ByzanceClient::_client = new MQTT::Client<MQTTSocket, Countdown, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_mqttsocket, 5000);
+				ByzanceClient::_client = new MQTT::Client<MQTTSocket, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>(*ByzanceClient::_mqttsocket, 5000);
 				CLIENT_TRACE("client: created\n");
 			}
 
