@@ -70,7 +70,7 @@ class Countdown {
        *
        * @return Countdown
        */
-      Countdown(void);
+      Countdown();
 
       /** TODO add brief
        *
@@ -80,9 +80,9 @@ class Countdown {
        *
        * @return bool TODO doplnit
        */
-      Countdown(int ms);    
-      
-      /** Expireed
+      Countdown(int ms);
+
+      /** Expired
        *
        * TODO add long description
        *

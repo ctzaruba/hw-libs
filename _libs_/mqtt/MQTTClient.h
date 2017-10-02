@@ -307,8 +307,8 @@ MQTT::Client<Network, Timer, a, MAX_MESSAGE_HANDLERS>::Client(Network& network, 
 {
 	PAHO_TRACE("paho: zacatek client konstruktoru\n");
 
-    last_sent = Timer();
-    last_received = Timer();
+    //last_sent = Timer();
+    //last_received = Timer();
     ping_outstanding = false;
     for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i)
         messageHandlers[i].topicFilter = 0;
@@ -605,7 +605,7 @@ int MQTT::Client<Network, Timer, a, b>::yield(unsigned long timeout_ms)
 
 	//PAHO_DEBUG("paho: skocili jsme do yield\n");
     int rc = FAILURE;
-    Timer timer = Timer();
+    Countdown timer;
 
     //ByzanceLogger::debug("Spoustime countdown\n");
     timer.countdown_ms(timeout_ms);
@@ -746,7 +746,7 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::keepalive()
         {
         	PAHO_DEBUG("paho: keepalive: ping not outstanding\n");
 
-            Timer timer = Timer(1000);
+            Countdown timer(1000);
             int len = MQTTSerialize_pingreq(sendbuf, MAX_MQTT_PACKET_SIZE);
 
             // ping packet se podarilo serializovat a odeslat
@@ -804,7 +804,7 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::connect(MQTTPacket_co
 
 	PAHO_TRACE("paho: connect: zacatek funkce\n");
 
-    Timer connect_timer = Timer(command_timeout_ms);
+    Countdown connect_timer(command_timeout_ms);
     int rc = FAILURE;
     int len = 0;
 
@@ -881,7 +881,7 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, MAX_MESSAGE_HANDLERS>::su
 	PAHO_TRACE("paho: subscribe: zacatek subscribe\n");
 
     int rc = FAILURE;
-    Timer timer = Timer(command_timeout_ms);
+    Countdown timer(command_timeout_ms);
     int len = 0;
     MQTTString topic = {(char*)topicFilter, 0, 0};
 
@@ -1026,7 +1026,7 @@ int MQTT::Client<Network, Timer, MAX_MQTT_PACKET_SIZE, b>::publish(const char* t
 	PAHO_TRACE("paho: publish 2: zacatek publish2");
 
     int rc = FAILURE;
-    Timer timer = Timer(command_timeout_ms);
+    Countdown timer(command_timeout_ms);
     MQTTString topicString = MQTTString_initializer;
     int len = 0;
 
