@@ -311,7 +311,9 @@ ifeq ($(OS), Windows_NT)
 $(PROJECT).elf: $(OBJECTS) $(SYS_OBJECTS)
 	@echo $(LD_FLAGS) -T$(LINKER_SCRIPT) > .args.txt
 	@echo $(LIBRARY_PATHS) -o  $@ >> .args.txt
-	@echo $^ >> .args.txt
+	@echo -n $^ >> .args.txt
+	@echo -n \ >> .args.txt
+	@echo $(SYS_OBJECTS2) >> .args.txt
 	@echo $(LIBRARIES) $(LD_SYS_LIBS) $(LIBRARIES) $(LD_SYS_LIBS) >> .args.txt
 	$(LD) @./.args.txt
 else
