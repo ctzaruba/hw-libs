@@ -1,6 +1,6 @@
 /*
  *
- * FIRMWARE URČENÝ DO testované YODAG3E desky
+ * FIRMWARE UR�EN� DO testovan� YODAG3E desky
  *
  */
 
@@ -146,17 +146,17 @@ void loop(){
 
 		if(strcmp(msg, "ping")==0){
 			dbg.printf("ping rcvd\n");
-			connector.write("ok\n");
+			connector.write("ping=ok\n");
 		}
 
 		if(strcmp(msg, "pins_up")==0){
 			pins(true);
-			connector.write("ok\n");
+			connector.write("pins_up=ok\n");
 		}
 
 		if(strcmp(msg, "pins_down")==0){
 			pins(false);
-			connector.write("ok\n");
+			connector.write("pins_down=ok\n");
 		}
 
 		msg_flag = false;

@@ -1,6 +1,6 @@
 /*
  *
- * FIRMWARE URČENÝ DO TESTOVACÍHO KITU PRO YODAG3E
+ * FIRMWARE UR�EN� DO TESTOVAC�HO KITU PRO YODAG3E
  *
  */
 
@@ -226,8 +226,8 @@ void loop(){
 				connector_garfield.write("TK3G:leds=ok");
 
 			/*
-			 * Testovací IODA postupně přepne všechny napájecí větve
-			 * a změří si napětí na měřicím pinu
+			 * Testovac� IODA postupn� p�epne v�echny nap�jec� v�tve
+			 * a zm��� si nap�t� na m��ic�m pinu
 			 */
 			} else if(strcmp(buffer, "meas_pwr")==0){
 
