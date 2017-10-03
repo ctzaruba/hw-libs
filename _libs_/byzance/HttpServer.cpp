@@ -41,6 +41,14 @@ void HttpServer::init_itf(NetworkInterface* itf) {
 }
 
 void HttpServer::run() {
+	if(_itf == NULL){
+		SERVER_INFO("http: running HTTP server before calling init_itf\n");
+		return;
+	}
+	if(_thread_http == NULL){
+		SERVER_ERROR("http: http: running HTTP server before calling init\n");
+		return;
+	}
 	HttpServer::_thread_http->start(&HttpServer::_thread_http_function);
 }
 
@@ -286,7 +294,11 @@ void HttpServer::_send_response(string& data) {
 
 	uint32_t tmp32 = 0;
 
-	Configurator::get_netsource(&tmp32);
+	int rc = Configurator::get_netsource(&tmp32);
+	if(rc){
+		SERVER_ERROR("server: could not get netsource from Configurator rc = %d\n",rc);
+		return;
+	}
 	// posle se odpoved
 	if (tmp32 == NETSOURCE_ETHERNET) {
 		int rc = 0;
