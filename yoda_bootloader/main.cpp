@@ -721,17 +721,8 @@ void command_mode(){
 }
 
 void jump(void){
-    pFunction JumpToApplication;
-    uint32_t JumpAddress;
+	mbed_start_application(0x08010000);
 
-    // Jump to user application
-    JumpAddress = *(__IO uint32_t*) (INTPART_FIRMWARE + 4);
-    JumpToApplication = (pFunction) JumpAddress;
-
-    // Initialize user application's Stack Pointer
-    __set_MSP(*(__IO uint32_t*) INTPART_FIRMWARE);
-
-    JumpToApplication();
 }
 
 void led_blink(){
