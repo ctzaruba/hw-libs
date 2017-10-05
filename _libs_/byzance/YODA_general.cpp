@@ -586,7 +586,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 #if BYZANCE_SUPPORTS_6LOWPAN
 		case NETSOURCE_6LOWPAN:{
-			ns_hal_init(NULL, 15920,  NULL,&heap_info);	//inicializace RAM
+			//ns_hal_init(NULL, 15920,  NULL,&heap_info);	//inicializace RAM
+
 			int16_t rc = mesh.initialize(&rf_phy);			//inicializace mesh api
 			if(rc < 0){
 				switch(rc){
