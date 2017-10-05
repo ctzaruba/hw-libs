@@ -140,8 +140,10 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			 * disable flashflag in all cases, from now there can be mess in extmem and integrity of files can be broken
 			 */
 			uint32_t tmp32;
-			Configurator::get_flashflag(&tmp32);
-			if(tmp32){
+			int rc = Configurator::get_flashflag(&tmp32);
+			if(rc){
+				TOPIC_COMMANDS_ERROR("commands: error getting flash flag from Configurator rc=%d\n",rc);
+			}else if(tmp32){
 
 				TOPIC_COMMANDS_INFO("commands: upload/start: disabling flashflag\n");
 				rc = Configurator::set_flashflag(0);
@@ -494,7 +496,13 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			case BIN_COMPONENT_BACKUP:
 
 				uint32_t tmp32;
-				Configurator::get_autobackup(&tmp32);
+				rc = Configurator::get_autobackup(&tmp32);
+				if(rc){
+					TOPIC_COMMANDS_ERROR("commands: Configurator error\n");
+					result.rc = ERROR_CODE_LOCK_ERROR;
+					_req_done(&result);
+					return;
+				}
 				if(tmp32){
 					// if autobackup is enabled, static backup update is declined
 					TOPIC_COMMANDS_ERROR("commands: update: backup update declined because autobackup feature is enabled\n", rc);

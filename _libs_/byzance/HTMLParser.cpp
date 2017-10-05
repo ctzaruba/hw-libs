@@ -1566,110 +1566,190 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		response+="<table>";
 		response+="<tr><td>Flashflag</td><td><input type=\"checkbox\" name=\"flashflag\" ";
-		Configurator::get_flashflag(&tmp32);
-		if(tmp32){
-			response+="checked";
+		int rc = Configurator::get_flashflag(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>Autobackup</td><td><input type=\"checkbox\" name=\"autobackup\" ";
-		Configurator::get_autobackup(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_autobackup(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>wdenable</td><td><input type=\"checkbox\" name=\"wdenable\" ";
-		Configurator::get_wdenable(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_wdenable(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>wdtime</td><td><input type=\"text\" name=\"wdtime\" value=\"";
-		Configurator::get_wdtime(&tmp32);
-		sprintf(_buffer, "%u", (unsigned int)tmp32);
-		response+=_buffer;
+		rc = Configurator::get_wdtime(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
 
 		response += "\"></td></tr>";
 
 		response+="<tr><td>blreport</td><td><input type=\"checkbox\" name=\"blreport\" ";
-		Configurator::get_blreport(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_blreport(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>Netsource</td><td><input type=\"text\" name=\"netsource\" value=\"";
-		Configurator::get_netsource(&tmp32);
-		sprintf(_buffer, "%u", (unsigned int)tmp32);
-		response+=_buffer;
+		rc = Configurator::get_netsource(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Configured</td><td><input type=\"checkbox\" name=\"configured\" ";
-		Configurator::get_configured(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_configured(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>Launched</td><td><input type=\"checkbox\" name=\"launched\" ";
-		Configurator::get_launched(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_launched(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>Alias</td><td><input type=\"text\" name=\"alias\" value=\"";
-		Configurator::get_alias(buff);
-		response+=buff;
+		rc = Configurator::get_alias(buff);
+		if(rc){
+			response+="error";
+		}
+		else{
+			response+=buff;
+		}
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Trusted</td><td><input type=\"checkbox\" name=\"trusted\" ";
-		Configurator::get_trusted(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_trusted(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>Backuptime</td><td><input type=\"text\" name=\"backuptime\" value=\"";
-		Configurator::get_backuptime(&tmp32);
-		sprintf(_buffer, "%u", (unsigned int)tmp32);
-		response+=_buffer;
+		rc = Configurator::get_backuptime(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Webview</td><td><input type=\"checkbox\" name=\"webview\" ";
-		Configurator::get_webview(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_webview(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 
 		response+="<tr><td>Webport</td><td><input type=\"text\" name=\"webport\" value=\"";
-		Configurator::get_webport(&tmp32);
-		sprintf(_buffer, "%u", (unsigned int)tmp32);
-		response+=_buffer;
+		rc = Configurator::get_webport(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
+		}
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Timeoffset</td><td><input type=\"text\" name=\"timeoffset\" value=\"";
-		Configurator::get_timeoffset(&tmp32);
-		sprintf(_buffer, "%u", (unsigned int)tmp32);
-		response+=_buffer;
-		response += "\"></td></tr>";
-
-		response+="<tr><td>Timesync</td><td><input type=\"checkbox\" name=\"timesync\" value=\"";
-		Configurator::get_timesync(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_timeoffset(&tmp32);
+		if(rc){
+			response+="error";
+		}
+		else{
+			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			response+=_buffer;
 		}
 		response += "\"></td></tr>";
 
-		response+="<tr><td>Lowpanbr</td><td><input type=\"checkbox\" name=\"lowpanbr\" value=\"";
-		Configurator::get_lowpanbr(&tmp32);
-		if(tmp32){
-			response+="checked";
+		response+="<tr><td>Timesync</td><td><input type=\"checkbox\" name=\"timesync\"  ";
+		rc = Configurator::get_timesync(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "\"></td></tr>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
+
+		response+="<tr><td>Lowpanbr</td><td><input type=\"checkbox\" name=\"lowpanbr\" ";
+		rc = Configurator::get_lowpanbr(&tmp32);
+		if(rc){
+			response+=">error";
+		}
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "</td></tr>";
 		response += "</table>";
 
 		response += "<br>";
@@ -1685,11 +1765,16 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response+="<form action=\"/settings-restart\" method=\"post\">";
 
 		response+="Stay in bootloader <input type=\"checkbox\" name=\"restartbl\" ";
-		Configurator::get_restartbl(&tmp32);
-		if(tmp32){
-			response+="checked";
+		rc = Configurator::get_restartbl(&tmp32);
+		if(rc){
+			response+=">error";
 		}
-		response += "><br>";
+		else if(tmp32){
+			response+="checked>";
+		} else{
+			response+=">";
+		}
+		response += "<br>";
 
 		response += "<br>";
 		response += "<input type=\"submit\" value=\"Restart\">";

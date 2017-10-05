@@ -90,12 +90,17 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		TOPIC_INFO_TRACE("info: homer is requesting alias\n");
 
 		char buff[64];
-		Configurator::get_alias(buff);
+		int rc = Configurator::get_alias(buff);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get alias");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["alias"] = picojson::value(buff);
+			TOPIC_INFO_INFO("info: alias = %s\n", buff);
+			result.rc = ERROR_CODE_OK;
+		}
 
-		(*_json_outcomming)["alias"] = picojson::value(buff);
-		TOPIC_INFO_INFO("info: alias = %s\n", buff);
 
-		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
 
@@ -342,16 +347,21 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		TOPIC_INFO_TRACE("info: homer is requesting autobackup\n");
 
 		uint32_t tmp32 = 0;
-		Configurator::get_autobackup(&tmp32);
-		if(tmp32){
-			(*_json_outcomming)["autobackup"] = picojson::value(true);
-			TOPIC_INFO_INFO("info: autobackup = true\n");
-		} else {
-			(*_json_outcomming)["autobackup"] = picojson::value(false);
-			TOPIC_INFO_DEBUG("info: autobackup = false\n");
-		}
+		int rc = Configurator::get_autobackup(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get alias");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else {
+			if(tmp32){
+				(*_json_outcomming)["autobackup"] = picojson::value(true);
+				TOPIC_INFO_INFO("info: autobackup = true\n");
+			} else {
+				(*_json_outcomming)["autobackup"] = picojson::value(false);
+				TOPIC_INFO_DEBUG("info: autobackup = false\n");
+			}
 
-		result.rc = ERROR_CODE_OK;
+			result.rc = ERROR_CODE_OK;
+		}
 		_req_done(&result);
 		return;
 
@@ -589,16 +599,21 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		TOPIC_INFO_TRACE("info: homer is requesting webview\n");
 
 		uint32_t tmp32 = 0;
-		Configurator::get_webview(&tmp32);
-		if(tmp32){
-			(*_json_outcomming)["webview"] = picojson::value(true);
-		} else {
-			(*_json_outcomming)["webview"] = picojson::value(false);
+		int rc = Configurator::get_webview(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get alias");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			if(tmp32){
+				(*_json_outcomming)["webview"] = picojson::value(true);
+			} else {
+				(*_json_outcomming)["webview"] = picojson::value(false);
+			}
+
+			TOPIC_INFO_INFO("info: webview = %d\n", tmp32);
+
+			result.rc = ERROR_CODE_OK;
 		}
-
-		TOPIC_INFO_INFO("info: webview = %d\n", tmp32);
-
-		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
 
@@ -612,13 +627,17 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		TOPIC_INFO_TRACE("info: homer is requesting webport\n");
 
 		uint32_t tmp32 = 0;
-		Configurator::get_webport(&tmp32);
+		int rc = Configurator::get_webport(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get alias");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["webport"] = picojson::value((double)tmp32);
 
-		(*_json_outcomming)["webport"] = picojson::value((double)tmp32);
+			TOPIC_INFO_INFO("info: webport = %u\n", (unsigned int)tmp32);
 
-		TOPIC_INFO_INFO("info: webport = %u\n", (unsigned int)tmp32);
-
-		result.rc = ERROR_CODE_OK;
+			result.rc = ERROR_CODE_OK;
+		}
 		_req_done(&result);
 		return;
 

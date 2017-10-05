@@ -42,14 +42,18 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		char buff[64];
 
 		strcpy(buff, json_data_incomming.get("value").get<string>().c_str());
-		Configurator::set_alias(buff);
 
-		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", buff);
+		int rc = Configurator::set_alias(buff);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
 
 		// label "value" is copied to response
 		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
-
-		result.rc = ERROR_CODE_OK;
+		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", buff);
 		_req_done(&result);
 		return;
 
@@ -82,21 +86,18 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	} else if (subtopic_incomming.compare("autobackup") == 0) {
 
 		TOPIC_SETTINGS_INFO("settings: autobackup\n");
+		bool ab_value = json_data_incomming.get("value").get<bool>();
 
-		// autobackup on
-		if(json_data_incomming.get("value").get<bool>()){
-			Configurator::set_autobackup(1);
-			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'true'\n");
-			(*_json_outcomming)["value"] = picojson::value(true);
-
-		// autobackup off
-		} else {
-			Configurator::set_autobackup(0);
-			TOPIC_SETTINGS_DEBUG("settings: autobackup is 'false'\n");
-			(*_json_outcomming)["value"] = picojson::value(false);
+		int rc = Configurator::set_autobackup(ab_value);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else {
+			result.rc = ERROR_CODE_OK;
 		}
 
-		result.rc = ERROR_CODE_OK;
+		(*_json_outcomming)["value"] = picojson::value(ab_value);
+		TOPIC_SETTINGS_DEBUG("settings: autobackup is %d\n",ab_value);
 		_req_done(&result);
 		return;
 
@@ -255,7 +256,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("webview") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: webview\n");
+
 
 		int rc = 0;
 		uint32_t tmp32 = 0;
@@ -263,21 +264,18 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		tmp32 = json_data_incomming.get("value").get<bool>();
 
 		rc = Configurator::set_webview(tmp32);
-		if(!rc) {
-			(*_json_outcomming)["value"] = picojson::value((bool)tmp32);
-
-			if(tmp32){
-				TOPIC_SETTINGS_INFO("settings: webview enabled\n");
-			} else {
-				TOPIC_SETTINGS_INFO("settings: webview disabled\n");
-			}
-
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
 			result.rc = ERROR_CODE_OK;
-			_req_done(&result);
-			return;
 		}
 
-		// todo: error
+		(*_json_outcomming)["value"] = picojson::value((bool)tmp32);
+		TOPIC_SETTINGS_INFO("settings: webview = %d\n",tmp32);
+		_req_done(&result);
+		return;
+
 
 
 	/*****************************************************
@@ -295,18 +293,19 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
 
 		rc = Configurator::set_webport(tmp32);
-		if(!rc) {
-
-			(*_json_outcomming)["value"] = picojson::value((double)tmp32);
-
-			TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)tmp32);
-
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
 			result.rc = ERROR_CODE_OK;
-			_req_done(&result);
-			return;
 		}
 
-		// todo: error
+		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+
+		TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)tmp32);
+
+		_req_done(&result);
+
 
 
 	/*****************************************************
