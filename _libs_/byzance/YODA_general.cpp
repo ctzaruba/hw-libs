@@ -733,11 +733,13 @@ void Byzance::_thread_byzance_function() {
 		// when autobackup is disabled during backup process,
 		// backup process is stopped
 
-		Configurator::get_autobackup(&tmp32);
-		if((!tmp32) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
+		int rc = Configurator::get_autobackup(&tmp32);
+		if(!rc){
+			if((!tmp32) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
 
-			BinManager::backup_stop();
-			BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
+				BinManager::backup_stop();
+				BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
+			}
 		}
 
 		/*
@@ -779,8 +781,11 @@ void Byzance::_thread_byzance_function() {
 
 				BYZANCE_INFO("byzance: using interface: ");
 
-				Configurator::get_netsource(&tmp32);
-				switch(tmp32){
+				int rc_conf = Configurator::get_netsource(&tmp32);
+				if(rc_conf){
+					BYZANCE_WARNING("byzance: error getting netsource from Configurator\n");
+				}
+				else switch(tmp32){
 				case NETSOURCE_ETHERNET:
 					BYZANCE_INFO("ethernet\n");
 					break;
@@ -790,6 +795,8 @@ void Byzance::_thread_byzance_function() {
 				case NETSOURCE_6LOWPAN:
 					BYZANCE_INFO("6lowpan\n");
 					break;
+				default:
+					BYZANCE_ERROR("byzance: invalid netsource\n");
 				}
 
 				/*
@@ -799,7 +806,7 @@ void Byzance::_thread_byzance_function() {
 				rc = _itf->connect();
 				BYZANCE_DEBUG("byzance: connect passed\n");
 				//wait_ms(100);
-				if(!rc){
+				if(!rc && !rc_conf){
 					BYZANCE_WARNING("byzance: interface is connected\n");
 					_link_connected = 1;
 					BYZANCE_LOG("byzance: interface ip = %s\n", _itf->get_ip_address());
@@ -869,8 +876,8 @@ void Byzance::_thread_byzance_function() {
 
 		// make binary verified and begin backup procedure if there is no backup
 
-		Configurator::get_trusted(&tmp32);
-		if(tmp32!=TRUSTED_VERIFIED){
+		rc = Configurator::get_trusted(&tmp32);
+		if(tmp32!=TRUSTED_VERIFIED && rc==0){
 
 			Configurator::get_backuptime(&tmp32);
 			if(ByzanceCore::uptime>tmp32){
