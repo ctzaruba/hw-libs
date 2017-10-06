@@ -313,29 +313,167 @@ void get_name_state(Thread::State state, char* name){
 
 void get_name_priority(osPriority priority, char* name){
 	switch(priority){
+	case osPriorityNone:
+		sprintf(name, "osPriorityNone");
+		break;
 	case osPriorityIdle:
 		sprintf(name, "osPriorityIdle");
 		break;
 	case osPriorityLow:
 		sprintf(name, "osPriorityLow");
 		break;
+	case osPriorityLow1:
+		sprintf(name, "osPriorityLow1");
+		break;
+	case osPriorityLow2:
+		sprintf(name, "osPriorityLow2");
+		break;
+	case osPriorityLow3:
+		sprintf(name, "osPriorityLow3");
+		break;
+	case osPriorityLow4:
+		sprintf(name, "osPriorityLow4");
+		break;
+	case osPriorityLow5:
+		sprintf(name, "osPriorityLow5");
+		break;
+	case osPriorityLow6:
+		sprintf(name, "osPriorityLow6");
+		break;
+	case osPriorityLow7:
+		sprintf(name, "osPriorityLow7");
+		break;
 	case osPriorityBelowNormal:
 		sprintf(name, "osPriorityBelowNormal");
+		break;
+	case osPriorityBelowNormal1:
+		sprintf(name, "osPriorityBelowNormal1");
+		break;
+	case osPriorityBelowNormal2:
+		sprintf(name, "osPriorityBelowNormal2");
+		break;
+	case osPriorityBelowNormal3:
+		sprintf(name, "osPriorityBelowNormal3");
+		break;
+	case osPriorityBelowNormal4:
+		sprintf(name, "osPriorityBelowNormal4");
+		break;
+	case osPriorityBelowNormal5:
+		sprintf(name, "osPriorityBelowNormal5");
+		break;
+	case osPriorityBelowNormal6:
+		sprintf(name, "osPriorityBelowNormal6");
+		break;
+	case osPriorityBelowNormal7:
+		sprintf(name, "osPriorityBelowNormal7");
 		break;
 	case osPriorityNormal:
 		sprintf(name, "osPriorityNormal");
 		break;
+	case osPriorityNormal1:
+		sprintf(name, "osPriorityNormal1");
+		break;
+	case osPriorityNormal2:
+		sprintf(name, "osPriorityNormal2");
+		break;
+	case osPriorityNormal3:
+		sprintf(name, "osPriorityNormal3");
+		break;
+	case osPriorityNormal4:
+		sprintf(name, "osPriorityNormal4");
+		break;
+	case osPriorityNormal5:
+		sprintf(name, "osPriorityNormal5");
+		break;
+	case osPriorityNormal6:
+		sprintf(name, "osPriorityNormal6");
+		break;
+	case osPriorityNormal7:
+		sprintf(name, "osPriorityNormal7");
+		break;
 	case osPriorityAboveNormal:
 		sprintf(name, "osPriorityAboveNormal");
+		break;
+	case osPriorityAboveNormal1:
+		sprintf(name, "osPriorityAboveNormal1");
+		break;
+	case osPriorityAboveNormal2:
+		sprintf(name, "osPriorityAboveNormal2");
+		break;
+	case osPriorityAboveNormal3:
+		sprintf(name, "osPriorityAboveNormal3");
+		break;
+	case osPriorityAboveNormal4:
+		sprintf(name, "osPriorityAboveNormal4");
+		break;
+	case osPriorityAboveNormal5:
+		sprintf(name, "osPriorityAboveNormal5");
+		break;
+	case osPriorityAboveNormal6:
+		sprintf(name, "osPriorityAboveNormal6");
+		break;
+	case osPriorityAboveNormal7:
+		sprintf(name, "osPriorityAboveNormal7");
 		break;
 	case osPriorityHigh:
 		sprintf(name, "osPriorityHigh");
 		break;
+	case osPriorityHigh1:
+		sprintf(name, "osPriorityHigh1");
+		break;
+	case osPriorityHigh2:
+		sprintf(name, "osPriorityHigh2");
+		break;
+	case osPriorityHigh3:
+		sprintf(name, "osPriorityHigh3");
+		break;
+	case osPriorityHigh4:
+		sprintf(name, "osPriorityHigh4");
+		break;
+	case osPriorityHigh5:
+		sprintf(name, "osPriorityHigh5");
+		break;
+	case osPriorityHigh6:
+		sprintf(name, "osPriorityHigh6");
+		break;
+	case osPriorityHigh7:
+		sprintf(name, "osPriorityHigh7");
+		break;
 	case osPriorityRealtime:
 		sprintf(name, "osPriorityRealtime");
 		break;
+	case osPriorityRealtime1:
+		sprintf(name, "osPriorityRealtime1");
+		break;
+	case osPriorityRealtime2:
+		sprintf(name, "osPriorityRealtime2");
+		break;
+	case osPriorityRealtime3:
+		sprintf(name, "osPriorityRealtime3");
+		break;
+	case osPriorityRealtime4:
+		sprintf(name, "osPriorityRealtime4");
+		break;
+	case osPriorityRealtime5:
+		sprintf(name, "osPriorityRealtime5");
+		break;
+	case osPriorityRealtime6:
+		sprintf(name, "osPriorityRealtime6");
+		break;
+	case osPriorityRealtime7:
+		sprintf(name, "osPriorityRealtime7");
+		break;
+	case osPriorityISR:
+		sprintf(name, "osPriorityISR");
+		break;
 	case osPriorityError:
 		sprintf(name, "osPriorityError");
+		break;
+	case osPriorityReserved:
+		sprintf(name, "osPriorityReserved");
+		break;
+	default:
+		sprintf(name, "=== errror ===");
 		break;
 	}
 }
