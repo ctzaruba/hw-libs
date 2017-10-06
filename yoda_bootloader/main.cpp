@@ -89,7 +89,8 @@ IntMem *intmem;
 
 BootloaderMode_TypeDef mode;
 
-string cmd;
+char cmd[128];
+uint8_t cmd_cnt;
 
 volatile char				data_flag = 0;
 
@@ -105,20 +106,25 @@ void received_char() {
 	c = dbg->getc();
 	if(c=='\n'){
 
-		if(crc_ok()) {
+		//if(crc_ok()) {
 
 			// direct response msg to serial
 			ByzanceLogger::init(dbg);
 			data_flag = 1;
+			cmd_cnt = 0;
 
+		/*
 		} else {
 			// throw msg away if crc is not correct
+			cmd_cnt = 0;
 		}
+		*/
 
 	} else if(c=='\r') {
 		// ignoruje \r
 	} else {
-		cmd += c;
+		cmd[cmd_cnt] = c;
+		cmd_cnt++;
 	}
 }
 
@@ -128,26 +134,30 @@ void received_msg(){
 		c = usb.getc();
 		if(c=='\n'){
 
-			if(crc_ok()){
+			//if(crc_ok()){
 
 				// direct response msg to usb
 				ByzanceLogger::init(&usb);
 				data_flag = 1;
+				cmd_cnt = 0;
 
+			/*
 			} else {
-
 				// throw msg away if crc is not correct
-
+				cmd_cnt = 0;
 			}
+			*/
 
 		} else if(c=='\r') {
 			// ignoruje \r
 		} else {
-			cmd += c;
+			cmd[cmd_cnt] = c;
+			cmd_cnt++;
 		}
 	}
 }
 
+#ifdef ZAHODIT
 bool crc_ok(){
 
 	// find last #
@@ -186,6 +196,7 @@ bool crc_ok(){
 	return true;
 
 }
+#endif
 
 bool welcome = false;
 
@@ -694,7 +705,7 @@ void command_mode(){
 			/*
 			 * parse returns 1 - ok, -1 - error, 0 - no response in resp
 			 */
-			if(commander.parse((char*)cmd.c_str(), resp)){
+			if(commander.parse(cmd, resp)){
 
 				// remove all cr/lf characters
 				trim_crlf(resp);
@@ -712,7 +723,6 @@ void command_mode(){
 			}
 
 			data_flag = 0;
-			cmd.clear();
 
 			ledRed = BOOTLOADER_LED_OFF;
 		}
