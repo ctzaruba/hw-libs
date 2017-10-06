@@ -157,14 +157,15 @@ void received_msg(){
 
 bool crc_ok(){
 
-#ifdef ZAHODIT
+	char* pch;
+
 	// find last #
-	size_t pos = cmd.find_last_of("#");
+	pch=strrchr(cmd,'#');
 
 	/*
 	 * CRC is not required
 	 */
-	if(pos==string::npos){
+	if(pch==NULL){
 
 		crc_required = false;
 
@@ -176,21 +177,24 @@ bool crc_ok(){
 	 * CRC is required
 	 */
 
+	char crc[8];
+
 	// copy from pos+1 (after hashtag) to the end
-	string crc = cmd.substr(pos+1);
+	//string crc = cmd.substr(pos+1);
+	strcpy(crc, pch+1);
 
 	// cut off crc from the end of the message
-	cmd.assign(cmd.substr(0, pos));
+	//cmd.assign(cmd.substr(0, pos));
+	pch[0] = 0x00;
 
 	uint8_t crc_received = 0;
 
-	crc_received = calc_crc(cmd.c_str());
+	crc_received = calc_crc(cmd);
 
 	crc_required = true;
 
 	// todo: check if crc is correct
 	// than return false;
-#endif
 
 	return true;
 
