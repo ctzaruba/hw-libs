@@ -126,7 +126,7 @@ void HttpServer::_thread_http_function() {
 		 */
 
 		osEvent evt = Thread::signal_wait(0, osWaitForever);
-		if (evt.value.signals & THREAD_SIGNAL_SERVER_EVENT){
+		if ((evt.value.signals & THREAD_SIGNAL_SERVER_EVENT) && evt.status == osEventSignal){
 
 			SERVER_DEBUG("http: server signal processing\n", rc);
 
