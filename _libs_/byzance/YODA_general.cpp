@@ -931,7 +931,7 @@ void Byzance::_thread_byzance_function() {
 			1 -> wait 1ms
 			*/
 			osEvent evt = Thread::signal_wait(0, 1);
-			if (evt.value.signals & THREAD_SIGNAL_NEW_MSG){
+			if ((evt.value.signals & THREAD_SIGNAL_NEW_MSG) && evt.status == osEventSignal){
 
 				BYZANCE_TRACE("byzance: -signal rcvd\n");
 
@@ -1211,7 +1211,7 @@ void Byzance::_client_msg_thrown(uint32_t code){
  * Klient přijal novou zprávu
  */
 void Byzance::_client_msg_rcvd(void){
-	BYZANCE_TRACE("byzance: callback: client new msg\n");
+	BYZANCE_ERROR("byzance: callback: client new msg\n");
 	_thread_byzance->signal_set(THREAD_SIGNAL_NEW_MSG);
 }
 

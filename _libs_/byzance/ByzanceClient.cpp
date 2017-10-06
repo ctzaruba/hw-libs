@@ -347,7 +347,7 @@ void ByzanceClient::thread_connection() {
     				char ip[16]=NAT_PREFIX;									//fill prefix
     				memcpy(&ip[12],&homer_ipv4.addr,4);						//append IPv4 to prefix
     				address.set_ip_bytes(ip, NSAPI_IPv6);					//set bytes and addr type
-    				address.set_port(_connection.port);						//dest port
+    				address.set_port(_connection.port);						//source port
     				ByzanceClient::_mqttsocket->bind(58543);				//fill source port
     				rc = ByzanceClient::_mqttsocket->connect(address, 5000);
 
