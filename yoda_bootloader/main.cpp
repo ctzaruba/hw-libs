@@ -89,7 +89,8 @@ IntMem *intmem;
 
 BootloaderMode_TypeDef mode;
 
-string cmd;
+char cmd[128];
+uint8_t cmd_cnt;
 
 volatile char				data_flag = 0;
 
@@ -110,15 +111,19 @@ void received_char() {
 			// direct response msg to serial
 			ByzanceLogger::init(dbg);
 			data_flag = 1;
+			cmd[cmd_cnt] = 0x00;
+			cmd_cnt = 0;
 
 		} else {
 			// throw msg away if crc is not correct
+			cmd_cnt = 0;
 		}
 
 	} else if(c=='\r') {
 		// ignoruje \r
 	} else {
-		cmd += c;
+		cmd[cmd_cnt] = c;
+		cmd_cnt++;
 	}
 }
 
@@ -133,30 +138,34 @@ void received_msg(){
 				// direct response msg to usb
 				ByzanceLogger::init(&usb);
 				data_flag = 1;
+				cmd[cmd_cnt] = 0x00;
+				cmd_cnt = 0;
 
 			} else {
-
 				// throw msg away if crc is not correct
-
+				cmd_cnt = 0;
 			}
 
 		} else if(c=='\r') {
 			// ignoruje \r
 		} else {
-			cmd += c;
+			cmd[cmd_cnt] = c;
+			cmd_cnt++;
 		}
 	}
 }
 
 bool crc_ok(){
 
+	char* pch;
+
 	// find last #
-	size_t pos = cmd.find_last_of("#");
+	pch=strrchr(cmd,'#');
 
 	/*
 	 * CRC is not required
 	 */
-	if(pos==string::npos){
+	if(pch==NULL){
 
 		crc_required = false;
 
@@ -168,15 +177,19 @@ bool crc_ok(){
 	 * CRC is required
 	 */
 
+	char crc[8];
+
 	// copy from pos+1 (after hashtag) to the end
-	string crc = cmd.substr(pos+1);
+	//string crc = cmd.substr(pos+1);
+	strcpy(crc, pch+1);
 
 	// cut off crc from the end of the message
-	cmd.assign(cmd.substr(0, pos));
+	//cmd.assign(cmd.substr(0, pos));
+	pch[0] = 0x00;
 
 	uint8_t crc_received = 0;
 
-	crc_received = calc_crc(cmd.c_str());
+	crc_received = calc_crc(cmd);
 
 	crc_required = true;
 
@@ -227,7 +240,7 @@ int main() {
 
 	usb.attach(&settings);
 
-
+	// změnit pak na serialTX, RX
 	dbg = new Serial(Y10, Y09);
 	dbg->baud(115200);
 	ByzanceLogger::init(&usb);
@@ -712,7 +725,6 @@ void command_mode(){
 			}
 
 			data_flag = 0;
-			cmd.clear();
 
 			ledRed = BOOTLOADER_LED_OFF;
 		}
