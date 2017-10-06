@@ -108,7 +108,7 @@ class BootloaderCommander{
 		 * 	0 - no response
 		 * 	-1 - error, there is an error msg in response
 		 */
-		int		parse(string& cmd, char* resp);
+		int		parse(char* cmd, char* resp);
 		int		get(uint8_t index, char* cmd);
 
     /*
