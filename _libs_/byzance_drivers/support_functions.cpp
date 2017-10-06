@@ -287,6 +287,30 @@ void get_name_state(Thread::State state, char* name){
 	case Thread::WaitingDelay:
 		sprintf(name, "WaitingDelay");
 		break;
+	case Thread::WaitingJoin:
+		sprintf(name, "WaitingJoin");
+		break;
+	case Thread::WaitingThreadFlag:
+		sprintf(name, "WaitingThreadFlag");
+		break;
+	case Thread::WaitingEventFlag:
+		sprintf(name, "WaitingEventFlag");
+		break;
+	case Thread::WaitingMutex:
+		sprintf(name, "WaitingMutex");
+		break;
+	case Thread::WaitingSemaphore:
+		sprintf(name, "WaitingSemaphore");
+		break;
+	case Thread::WaitingMemoryPool:
+		sprintf(name, "WaitingMemoryPool");
+		break;
+	case Thread::WaitingMessageGet:
+		sprintf(name, "WaitingMessageGet");
+		break;
+	case Thread::WaitingMessagePut:
+		sprintf(name, "WaitingMessagePut");
+		break;
 	case Thread::WaitingInterval:
 		sprintf(name, "WaitingInterval");
 		break;
@@ -296,17 +320,14 @@ void get_name_state(Thread::State state, char* name){
 	case Thread::WaitingAnd:
 		sprintf(name, "WaitingAnd");
 		break;
-	case Thread::WaitingSemaphore:
-		sprintf(name, "WaitingSemaphore");
-		break;
 	case Thread::WaitingMailbox:
 		sprintf(name, "WaitingMailbox");
 		break;
-	case Thread::WaitingMutex:
-		sprintf(name, "WaitingMutex");
-		break;
 	case Thread::Deleted:
 		sprintf(name, "Deleted");
+		break;
+	default:
+		sprintf(name, "=== error ===");
 		break;
 	}
 }
