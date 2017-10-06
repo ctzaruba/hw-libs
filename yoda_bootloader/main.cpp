@@ -227,7 +227,7 @@ int main() {
 
 	usb.attach(&settings);
 
-
+	// změnit pak na serialTX, RX
 	dbg = new Serial(Y10, Y09);
 	dbg->baud(115200);
 	ByzanceLogger::init(&usb);
@@ -694,7 +694,7 @@ void command_mode(){
 			/*
 			 * parse returns 1 - ok, -1 - error, 0 - no response in resp
 			 */
-			if(commander.parse(cmd, resp)){
+			if(commander.parse((char*)cmd.c_str(), resp)){
 
 				// remove all cr/lf characters
 				trim_crlf(resp);

@@ -24,25 +24,27 @@ size_t BootloaderCommander::size(void){
 	return _cmdcount;
 };
 
-int	BootloaderCommander::parse(string& cmd, char* resp){
+int	BootloaderCommander::parse(char* cmd, char* resp){
 
 	char		response[1024];
-	size_t		pos;
-	size_t		poseq;
 	cmd_type_t	req_type;
 	const char*	arg;
 	int 		rc;
 
+	char* pch;
+	char* poscmd;
+
 	// find equal sign in command
 	// if there is equal sign, cut arg from command into separate variables
-	poseq = cmd.find("=");
+	//poseq = cmd.find("=");
+	pch = strchr(cmd, '=');
 
 	// command is followed by equal sing (probably PARAM type)
-	if(poseq!=string::npos){
-		arg = cmd.c_str() + poseq + 1;
+	if(pch!=NULL){
+		arg = pch + 1;
 
 		// trim command after '=' character
-		cmd.erase(poseq);
+		pch[0] = 0x00;
 
 		req_type=COMMAND_TYPE_PARAM;
 
@@ -55,13 +57,13 @@ int	BootloaderCommander::parse(string& cmd, char* resp){
 	for(uint32_t i = 0; i<_cmdcount; i++){
 
 		// find requested command in command set
-		pos = cmd.find(commands[i].name);
+		poscmd = strstr(cmd, commands[i].name);
 
 		// command matched
-		if(pos==0){
+		if(poscmd!=NULL){
 
 			// restart can match restartbl, so check whole lengths
-			if (strlen(commands[i].name)!=cmd.length()){
+			if(strlen(poscmd)!=strlen(commands[i].name)){
 				continue;
 			}
 
@@ -124,9 +126,10 @@ int	BootloaderCommander::parse(string& cmd, char* resp){
 		} else {
 			//COMMANDER_INFO("not matched, continue\n");
 		}
+
 	}
 
-	sprintf(resp, "%s=command invalid", cmd.c_str());
+	sprintf(resp, "%s=command invalid", cmd);
 
 	return -1;
 
