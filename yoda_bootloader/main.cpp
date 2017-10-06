@@ -106,19 +106,18 @@ void received_char() {
 	c = dbg->getc();
 	if(c=='\n'){
 
-		//if(crc_ok()) {
+		if(crc_ok()) {
 
 			// direct response msg to serial
 			ByzanceLogger::init(dbg);
 			data_flag = 1;
+			cmd[cmd_cnt] = 0x00;
 			cmd_cnt = 0;
 
-		/*
 		} else {
 			// throw msg away if crc is not correct
 			cmd_cnt = 0;
 		}
-		*/
 
 	} else if(c=='\r') {
 		// ignoruje \r
@@ -134,19 +133,18 @@ void received_msg(){
 		c = usb.getc();
 		if(c=='\n'){
 
-			//if(crc_ok()){
+			if(crc_ok()){
 
 				// direct response msg to usb
 				ByzanceLogger::init(&usb);
 				data_flag = 1;
+				cmd[cmd_cnt] = 0x00;
 				cmd_cnt = 0;
 
-			/*
 			} else {
 				// throw msg away if crc is not correct
 				cmd_cnt = 0;
 			}
-			*/
 
 		} else if(c=='\r') {
 			// ignoruje \r
@@ -157,9 +155,9 @@ void received_msg(){
 	}
 }
 
-#ifdef ZAHODIT
 bool crc_ok(){
 
+#ifdef ZAHODIT
 	// find last #
 	size_t pos = cmd.find_last_of("#");
 
@@ -192,11 +190,11 @@ bool crc_ok(){
 
 	// todo: check if crc is correct
 	// than return false;
+#endif
 
 	return true;
 
 }
-#endif
 
 bool welcome = false;
 
