@@ -153,6 +153,7 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 				// necessarry before every publish, PAHO sucks
 				if(!_client->isConnected()) {
 					CLIENT_ERROR("client: sender: Client is disconnected\n");
+					buffer->unlock();
 					return succesfull;
 				}
 
