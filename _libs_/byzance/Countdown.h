@@ -56,9 +56,6 @@
 	#define COUNTDOWN_TRACE(...);		{}
 #endif
 
-#ifndef COUNTDOWN_H
-#define COUNTDOWN_H
-
 #include "mbed.h"
 
 class Countdown {
@@ -73,6 +70,8 @@ class Countdown {
        */
       Countdown();
 
+      ~Countdown();
+
       /** TODO add brief
        *
        * TODO add long description
@@ -81,7 +80,7 @@ class Countdown {
        *
        * @return bool TODO doplnit
        */
-      Countdown(int ms);
+      Countdown(unsigned long ms);
 
       /** Expired
        *
@@ -105,7 +104,7 @@ class Countdown {
        *
        * @param seconds TODO doplnit
        */
-      void  countdown(int seconds);
+      void  countdown(unsigned long seconds);
 
       /** left_ms
        *
@@ -113,13 +112,11 @@ class Countdown {
        *
        * @return bool TODO doplnit
        */
-      int   left_ms();
+      unsigned long left_ms();
       
   private:
       Timer t;
-      long interval_end_ms = 0;
+      unsigned long interval_end_ms = 0;
 };
-
-#endif /* COUNTDOWN_H */
 
 #endif /* BYZANCE_COUNTDOWN_H */
