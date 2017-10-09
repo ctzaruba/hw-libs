@@ -4,6 +4,7 @@
 #include "mbed.h"
 
 #include "ByzanceLogger.h"
+#include "byzance_debug.h"
 
 #ifndef COUNTDOWN_DEBUGGING_LEVEL
 #define COUNTDOWN_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE

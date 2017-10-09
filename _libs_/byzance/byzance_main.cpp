@@ -50,8 +50,11 @@ int main(int argc, char* argv[]){
     // Main loop
 	while(true){
 
+		MAIN_TRACE("going to loop\n");
+
 		// loop for user
 		loop();
+
 		Thread::yield();
     }
 }

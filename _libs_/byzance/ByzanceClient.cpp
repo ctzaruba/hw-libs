@@ -189,6 +189,9 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 		}
 
 		buffer->unlock();
+	} else {
+		CLIENT_ERROR("client: sender: lock failed\n");
+		return -1;
 	}
 
 	CLIENT_DEBUG("client: sender: sending took %d ms\n", t.read_ms());
