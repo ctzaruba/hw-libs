@@ -241,13 +241,16 @@ void ByzanceClient::thread_connection() {
 				/*
 				 * SEND DATA FROM YODA
 				 */
-				rc = ByzanceClient::send(_buff_out, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
-				if(rc<0){
-					CLIENT_ERROR("client: send error = %d\n", rc);
-					destroy_client();
-					Thread::wait(500);
-				} else if (rc>0){
-					CLIENT_TRACE("client: sent %d messages from YODA\n", rc);
+				osEvent evt = Thread::signal_wait(0, 1);
+				if ((evt.value.signals & 1) && evt.status == osEventSignal){
+					rc = ByzanceClient::send(_buff_out, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
+					if(rc<0){
+						CLIENT_ERROR("client: send error = %d\n", rc);
+						destroy_client();
+						Thread::wait(500);
+					} else if (rc>0){
+						CLIENT_TRACE("client: sent %d messages from YODA\n", rc);
+					}
 				}
 
 				/*
@@ -605,7 +608,7 @@ char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 		ms->topic.assign(topic);
 		rc = buff->add_message(ms);
 		buff->unlock();
-
+		_thread_connection->signal_set(1);
 		return rc;
 
 	} else {
