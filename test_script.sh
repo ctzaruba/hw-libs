@@ -9,17 +9,6 @@
 #Get all directories in hw_libs_ file
 myarray=(`ls -d */`)
 
-#if [ -a byzance/main.cpp ];
-#	then
-#		echo "TRUE";
-#	else
-#		echo "NOT TRUE";
-#fi
-
- update_bar(){ 
-   list of commands
-}
-
 # Text Colors 
 
 RED='\033[1;31m'
@@ -27,21 +16,52 @@ GREEN='\033[1;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
+# bootloader keyword
+substring="_bootloader"
+
 # iterate over all directiories 
 
 for i in ${myarray[@]}; do
 	printf "%s" "Testing file $i...."
 	if [ -a $i"main.cpp" ];
 		then
-			#echo ${i:0:${#i}-1} "HAS main.cpp";
-			#printf "%s" "Testing file $i...."
+		
 			printf "%s" "Building"
-			node _makescript_.js ${i:0:${#i}-1} BYZANCE_YODAG3E &>/dev/null
-			if [ $? == 0 ]; then
-				printf "\r%s\t\t${GREEN}%s${NC} \n" "Testing file $i....Building" "BUILD SUCCEEDED"
-			else 
-				printf "\r%s\t\t${RED}%s${NC} \n" "Testing file $i....Building" "BUILD FAILED"
+			
+			# Test if the keyword is in the directory name
+			BOOTLOADER="FALSE"
+			
+			if test "${i#*$substring}" != "$i" 
+			then
+				BOOTLOADER="TRUE"
 			fi
+				
+			
+			if [ $BOOTLOADER == "TRUE" ]; then
+					
+					#BOOT AS BOOTLOADER 
+					node _makescript_.js ${i:0:${#i}-1} BYZANCE_YODAG3E_BOOTLOADER &>/dev/null
+					if [ $? == 0 ]; then
+						printf "\r%s\t\t${GREEN}%s${NC} \n" "Testing file $i....Building" "BUILD SUCCEEDED (BOOTLOADER)"
+					else 
+						printf "\r%s\t\t${RED}%s${NC} \n" "Testing file $i....Building" "BUILD FAILED (BOOTLOADER)"
+					fi	
+					
+			else
+				
+					#BOOT AS MAIN FIRMWARE
+					node _makescript_.js ${i:0:${#i}-1} BYZANCE_YODAG3E &>/dev/null #_logs_/${i:0:${#i}-1}.log
+					
+					if [ $? == 0 ]; then
+						printf "\r%s\t\t${GREEN}%s${NC} \n" "Testing file $i....Building" "BUILD SUCCEEDED"
+					else 
+						printf "\r%s\t\t${RED}%s${NC} \n" "Testing file $i....Building" "BUILD FAILED"
+					fi		
+					
+			fi
+			
+			
+			
 			
 		else
 			#printf "%s" "Testing file $i...."
