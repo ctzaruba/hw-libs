@@ -312,7 +312,7 @@ class Byzance {
 	 *
 	 * @return uptime
 	 */
-	static Byzance_Err_TypeDef get_uptime(uint32_t *val);
+	static Byzance_Err_TypeDef get_uptime(uint32_t* val);
 
 	/** Get Full ID
 	 *

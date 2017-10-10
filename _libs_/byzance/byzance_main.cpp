@@ -42,7 +42,7 @@ int main(int argc, char* argv[]){
     Byzance::init();
     Byzance::connect();
 
-    osThreadSetPriority(osThreadGetId(), osPriorityIdle);
+    osThreadSetPriority(osThreadGetId(), osPriorityNormal);
 
     // init for user
     init();

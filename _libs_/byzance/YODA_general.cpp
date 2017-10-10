@@ -339,7 +339,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
 	// todo: pořešit priority vláken
-	Byzance::_thread_byzance = new Thread(osPriorityNormal, 8192);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal2, 8192);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
     return BYZANCE_OK;
@@ -500,7 +500,7 @@ Byzance_Err_TypeDef Byzance::get_revision(uint32_t* val){
 
 Byzance_Err_TypeDef Byzance::get_uptime(uint32_t* val){
 
-	//return ByzanceCore::uptime;
+	*val = ByzanceCore::uptime;
 
 	return BYZANCE_OK;
 }
@@ -1218,7 +1218,7 @@ void Byzance::_client_msg_thrown(uint32_t code){
  * Klient přijal novou zprávu
  */
 void Byzance::_client_msg_rcvd(void){
-	BYZANCE_ERROR("byzance: callback: client new msg\n");
+	BYZANCE_DEBUG("byzance: callback: client new msg\n");
 	_thread_byzance->signal_set(THREAD_SIGNAL_NEW_MSG);
 }
 
