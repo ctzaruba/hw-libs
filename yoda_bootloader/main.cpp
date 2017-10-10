@@ -19,10 +19,7 @@
 
 #include "Configurator.h"
 
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
-	#define BOOTLOADER_LED_ON 	1
-	#define BOOTLOADER_LED_OFF 	0
-#elif defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if defined(TARGET_BYZANCE_YODAG3E)
 	// LED module with common cathode -> inverted
 	#define BOOTLOADER_LED_ON 	0
 	#define BOOTLOADER_LED_OFF 	1
@@ -267,11 +264,11 @@ int main() {
 	There is nrf905 not used in bootloader YODAG2 -> SPI speed can be set to maximum - 21 MHz
 	For YODAG3E its limited to 42MHz
 	*/
-	#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)
+	#if defined(TARGET_BYZANCE_YODAG2)
 		spi_settings.speed	 		= 21000000;
 		spi_settings.manID	 		= 0x20;
 		spi_settings.memType		= 0xBA;
-	#elif defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+	#elif defined(TARGET_BYZANCE_YODAG3E)
 		spi_settings.speed	 		= 42000000;
 		spi_settings.manID	 		= 0x01;
 		spi_settings.memType		= 0x40;

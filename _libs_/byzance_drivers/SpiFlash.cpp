@@ -1,8 +1,4 @@
-#if defined (TARGET_BYZANCE_YODAG2) || \
-	defined (TARGET_BYZANCE_YODAG3E)
-
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && \
-	!defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if !defined(BYZANCE_BOOTLOADER)
 	#include "rtos.h"
 
 	// this is because in bootloader there is no RTOS and we dont care if waiting takes 100% CPU power
@@ -262,5 +258,3 @@ void SpiFlash::_done(int event){
 	UNUSED(event);
 	_transaction_busy = 0;
 }
-
-#endif /* TARGETS DEFINED */

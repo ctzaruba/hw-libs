@@ -1,8 +1,7 @@
 #ifndef BOOTLOADER_COMMANDER_H
 #define BOOTLOADER_COMMANDER_H
 
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if BYZANCE_BOOTLOADER
 
 #include "mbed.h"
 #include <string>
@@ -308,6 +307,6 @@ const struct_bootloader_cmd commands[] = {
 
 };
 
-#endif /* TARGETS DEFINED */
+#endif /* BYZANCE_BOOTLOADER */
 
 #endif /* BOOTLOADER_COMMANDER_H */

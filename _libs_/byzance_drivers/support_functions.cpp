@@ -2,8 +2,6 @@
 #include "devlist_structs.h"
 #include "otp.h"
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
 void get_mac_address(char* addr) {
     char mac[6];
     int startAddress = 0x1FFF7800;
@@ -73,8 +71,6 @@ void mac_to_bytes(const char* mac, char* bytes){
 	bytes[6] = 0x00;
 
 }
-
-#endif
 
 /*
  * return 0 = OK
@@ -270,8 +266,7 @@ void convert_protocol_to_mqtt(char * result_topic_name, uint16_t * result_topic_
 	*result_payload_len =  *result_payload_len > MQTT_MAX_PAYLOAD_SIZE ? MQTT_MAX_PAYLOAD_SIZE : *result_payload_len;	// Delku si overim na max. velikost.
 }
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && \
-	!defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if !defined(BYZANCE_BOOTLOADER)
 
 void get_name_state(Thread::State state, char* name){
 	switch (state){
@@ -499,7 +494,7 @@ void get_name_priority(osPriority priority, char* name){
 	}
 }
 
-#endif /* TARGETS DEFINED */
+#endif /* BOOTLOADER */
 
 uint8_t calc_crc(const char* buffer){
 

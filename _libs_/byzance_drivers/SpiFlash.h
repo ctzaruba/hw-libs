@@ -1,9 +1,6 @@
 #ifndef SPIFLASH_H
 #define SPIFLASH_H
  
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
-
 #include "mbed.h"
 #include "ByzanceSpi.h"
 
@@ -194,6 +191,4 @@ class SpiFlash {
   
 };
 
-#endif /* TARGETS DEFINED */
-  
 #endif /* SPIFLASH_H */

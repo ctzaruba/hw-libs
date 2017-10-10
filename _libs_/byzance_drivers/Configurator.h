@@ -22,47 +22,27 @@ typedef enum : int {
 #define CONFIGURATOR_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if defined(BYZANCE_BOOTLOADER)
 extern void bootloader_print(const char* format, ...);
 #endif
 
 /*
  * determine log destination
  */
-#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-	#define INTERFACE_LOG bootloader_print
-#elif defined(TARGET_BYZANCE_YODAG3E)
-	#define INTERFACE_LOG ByzanceLogger::log
-#endif
-
-#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-	#define INTERFACE_ERROR bootloader_print
-#elif defined(TARGET_BYZANCE_YODAG3E)
-	#define INTERFACE_ERROR ByzanceLogger::error
-#endif
-
-#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-	#define INTERFACE_WARNING bootloader_print
-#elif defined(TARGET_BYZANCE_YODAG3E)
-	#define INTERFACE_WARNING ByzanceLogger::warning
-#endif
-
-#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-	#define INTERFACE_INFO bootloader_print
-#elif defined(TARGET_BYZANCE_YODAG3E)
-	#define INTERFACE_INFO ByzanceLogger::info
-#endif
-
-#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-	#define INTERFACE_DEBUG bootloader_print
-#elif defined(TARGET_BYZANCE_YODAG3E)
-	#define INTERFACE_DEBUG ByzanceLogger::debug
-#endif
-
-#if defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
-	#define INTERFACE_TRACE bootloader_print
-#elif defined(TARGET_BYZANCE_YODAG3E)
-	#define INTERFACE_TRACE ByzanceLogger::trace
+#if defined(BYZANCE_BOOTLOADER)
+	#define INTERFACE_LOG		bootloader_print
+	#define INTERFACE_ERROR		bootloader_print
+	#define INTERFACE_WARNING	bootloader_print
+	#define INTERFACE_INFO		bootloader_print
+	#define INTERFACE_DEBUG		bootloader_print
+	#define INTERFACE_TRACE		bootloader_print
+#else
+	#define INTERFACE_LOG		ByzanceLogger::log
+	#define INTERFACE_ERROR		ByzanceLogger::error
+	#define INTERFACE_WARNING	ByzanceLogger::warning
+	#define INTERFACE_INFO		ByzanceLogger::info
+	#define INTERFACE_DEBUG		ByzanceLogger::debug
+	#define INTERFACE_TRACE		ByzanceLogger::trace
 #endif
 
 #if CONFIGURATOR_DEBUGGING
@@ -114,8 +94,7 @@ extern void bootloader_print(const char* format, ...);
 
 #define CONFIGURATOR_DEFAULT_TIMEOUT	300
 
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if BYZANCE_BOOTLOADER
 
 #define CONFIGURATOR_MUTEX_DEFINITION_H
 

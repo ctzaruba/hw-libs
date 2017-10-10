@@ -8,8 +8,7 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if BYZANCE_BOOTLOADER
 
 #define EXTMEM_MUTEX_DEFINITION_H
 
@@ -321,4 +320,4 @@ class ExtMem{
 
 #endif /* EXTMEM_H */
 
-#endif /* TARGETS DEFINED */
+#endif /* BYZANCE_BOOTLOADER */

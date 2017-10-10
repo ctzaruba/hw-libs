@@ -13,23 +13,12 @@
 /*
  * Used for determining FULL ID
  */
-#if defined(TARGET_BYZANCE_YODAG2) || \
-	defined(TARGET_BYZANCE_YODAG3E)
-	#define STM32_UUID ((uint32_t *)0x1FFF7A10)		// STM32F4 - RM0090.pdf
-#elif defined(TARGET_BYZANCE_BUSKITG2)
-	#define STM32_UUID ((uint32_t *)0x1FFFF7AC)		// STM32F0 - RM0091.pdf
-#elif defined(TARGET_BYZANCE_WRLSKITG2)
-	#define STM32_UUID ((uint32_t *)0x1FFFF7AC)		// STM32F0 - RM0091.pdf
-#else
-	#error "Unknown target."
-#endif
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-	defined(TARGET_BYZANCE_YODAG3E)
+#define STM32_UUID ((uint32_t *)0x1FFF7A10)		// STM32F4 - RM0090.pdf
+
 void get_mac_address(char *addr);
 void get_mac_address(uint64_t * mac_int);
 void mac_to_bytes(const char* mac, char* bytes);
-#endif
 
 int get_subpart(string base, string& sub, uint8_t level, char c);
 vector<int> find_location(string sample, char c);
@@ -46,8 +35,7 @@ bool timeout_expired(int32_t time_now, int32_t time_old, uint32_t time_out);
 void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len, const char * input_subtopic_name, uint16_t input_subtopic_len, const char * input_payload, uint16_t input_payload_len);
 void convert_protocol_to_mqtt(char * result_topic_name, uint16_t *result_topic_len, char * result_payload, uint16_t * result_payload_len, uint8_t * input_data, char * input_pre_topic_name);
 
-#if !defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) && \
-	!defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if !defined(BYZANCE_BOOTLOADER)
 void get_name_state(Thread::State state, char* name);
 void get_name_priority(osPriority priority, char* name);
 #endif

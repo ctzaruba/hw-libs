@@ -1,5 +1,4 @@
-#if defined(TARGET_BYZANCE_YODAG2_BOOTLOADER) || \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if BYZANCE_BOOTLOADER
 
 #include "BootloaderCommander.h"
 
@@ -1178,4 +1177,4 @@ const char* BootloaderCommander::_get_name(int (*fp)(cmd_type_t type, const char
 	return NULL;
 }
 
-#endif /* TARGETS DEFINED */
+#endif /* BYZANCE_BOOTLOADER */
