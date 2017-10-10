@@ -118,6 +118,7 @@ if (command == "all") {
         //var out = child_process.execSync(makeCommand, {cwd: __dirname});
 
         var parts = makeCommand.split(" ");
+		var returncode = 0;
 
         const ls = child_process.spawn(parts[0], parts.slice(1), {cwd: __dirname, shell: true});
 
@@ -132,7 +133,13 @@ if (command == "all") {
         ls.on('close', (code) => {
             console.log("");
             console.log(`Compile process exited with code ${code}`);
+			
+			// EXIT CODE 
+			process.exit(code);
         });
+		
+		
+		
 
     } catch (e) {
         //console.log(e.toString("utf8"));
@@ -175,3 +182,4 @@ if (command == "clean") {
     });
 
 }
+
