@@ -3,10 +3,7 @@
 
 #include "mbed.h"
 #include <string>
-#if defined(TARGET_BYZANCE_YODAG2) 				|| \
-	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
-	defined(TARGET_BYZANCE_YODAG3E) 			|| \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if BYZANCE_SUPPORTS_USB
 #include "USBSerial.h"
 #endif
 
@@ -61,10 +58,7 @@ public:
 
 	static void init(Serial *serial);
 
-#if defined(TARGET_BYZANCE_YODAG2) 				|| \
-	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
-	defined(TARGET_BYZANCE_YODAG3E) 			|| \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if BYZANCE_SUPPORTS_USB
 	static void init(USBSerial *serial);
 #endif
 
@@ -87,10 +81,7 @@ protected:
 
 	static Serial		*_serial;
 
-#if defined(TARGET_BYZANCE_YODAG2) 				|| \
-	defined(TARGET_BYZANCE_YODAG2_BOOTLOADER)	|| \
-	defined(TARGET_BYZANCE_YODAG3E) 			|| \
-	defined(TARGET_BYZANCE_YODAG3E_BOOTLOADER)
+#if BYZANCE_SUPPORTS_USB
 	static USBSerial	*_usb;
 #endif
 

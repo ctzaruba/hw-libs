@@ -120,7 +120,10 @@ endif
 # MQTT end 
 
 ## USB begin
-ifeq ($(ADD_USB), 1)  
+ifeq ($(ADD_USB), 1)
+
+  TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_USB=1
+  
   SYS_OBJECTS += ./_libs_/usb/targets/TARGET_STM/USBHAL_STM32.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/usb/targets/TARGET_STM/USBHAL_STM32F4.$(BUILD_TARGET).o   
   SYS_OBJECTS += ./_libs_/usb/USBDevice/USBDevice.$(BUILD_TARGET).o  
