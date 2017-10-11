@@ -6,7 +6,6 @@
 #include "intmem_config.h"
 #include "build_datetime.h"
 #include "support_functions.h"
-#include "YODA_bootloader_defaults.h"
 #include "YODA_bootloader_version.h"
 #include "Watchdog.h"
 #include "struct_binary.h"
