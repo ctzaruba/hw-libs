@@ -8,7 +8,6 @@
 #include "ByzanceCore.h"
 
 #include "ExtMem.h"
-#include "ESP8266.h"
 #include "ByzanceLogger.h"
 #include "extmem_config.h"
 #include "picojson.h"

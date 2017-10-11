@@ -19,7 +19,6 @@
 
 #include "MqttBuffer.h"
 #include "picojson.h"
-#include "ESP8266.h"
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
 

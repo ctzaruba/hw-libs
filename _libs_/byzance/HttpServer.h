@@ -11,7 +11,6 @@
 #include "MQTTClient.h"
 #include "extmem_config.h"
 #include "byzance_config.h"
-#include "ESP8266.h"
 #include "ByzanceClient.h"
 #include "struct_binary.h"
 #include "struct_mqtt.h"

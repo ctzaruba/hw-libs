@@ -23,8 +23,6 @@
 
 #include "error_codes.h"
 
-#include "ESP8266.h"
-
 #include "enum_trusted.h"
 
 #include "byzance_extern_declaration.h"

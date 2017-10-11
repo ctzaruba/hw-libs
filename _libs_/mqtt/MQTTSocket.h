@@ -19,7 +19,6 @@
 
 #include "TCPSocket.h"
 #include "EthernetInterface.h"
-#include "ESP8266.h"
 #include "byzance_debug.h"
 #include "enum_netsource.h"
 
