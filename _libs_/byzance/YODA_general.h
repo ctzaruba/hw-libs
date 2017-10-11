@@ -7,7 +7,6 @@
 #include "mbed.h"
 
 #include "ByzanceLogger.h"
-#include "ProtocolDefinitions.h"
 
 #include <vector>
 #include <string>
@@ -17,7 +16,6 @@
 #include "extmem_config.h"
 #include "intmem_config.h"
 #include "ByzanceSpi.h"
-#include "Sender.h"
 #include "DevList.h"
 
 #include "support_functions.h"

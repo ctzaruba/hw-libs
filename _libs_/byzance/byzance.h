@@ -23,13 +23,6 @@
 
 #include "YODA_general.h"
 
-/*
- * Supported targets:
- * TARGET_BYZANCE_WRLSKITG2
- * TARGET_BYZANCE_BUSKITG2
- */
-#include "Byzance_DEVICEG2.h"
-
 #include "build_datetime.h"
 
 #include "LedModule.h"

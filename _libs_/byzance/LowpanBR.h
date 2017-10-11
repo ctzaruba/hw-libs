@@ -20,13 +20,9 @@
 #include "eventOS_event_timer.h"
 #include "eventOS_scheduler.h"
 #include <string>
-//#include "MqttBuffer.h"
 #include "mbed.h"
 #include "ns_hal_init.h"
 #include "support_functions.h"
-//#include "DevList.h"
-#include "ProtocolDefinitions.h"
-//#include "LowpanBuffer.h"
 #include "ethernet_mac_api.h"
 #include "eth_arch.h"
 #include "nat64_dri.h"

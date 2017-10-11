@@ -9,25 +9,12 @@
 #include "ByzanceCore.h"
 #include "struct_worker_result.h"
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
 #include "ExtMem.h"
 #include "extmem_config.h"
 #include "ByzanceClient.h"
 #include "MQTTInfo.h"
 #include "MQTTSettings.h"
 #include "MQTTCommands.h"
-#include "ESP8266.h"
-#elif defined(TARGET_BYZANCE_BUSKITG2) || \
-      defined(TARGET_BYZANCE_WRLSKITG2)
-#include "IntMem.h"
-#include "Sender.h"
-#include "DeviceG2Commands.h"
-#include "DeviceG2Settings.h"
-#include "DeviceG2Info.h"
-#else
-#error "Unknown target in ByzanceWorker.h"
-#endif
 
 #include "byzance_config.h"
 #include "MqttBuffer.h"
@@ -96,16 +83,8 @@ class ByzanceWorker{
 
 	public:
 
-		#if defined(TARGET_BYZANCE_YODAG2) || \
-			defined(TARGET_BYZANCE_YODAG3E)
-			static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem);
-			static void init_itf(NetworkInterface* itf);
-		#endif
-
-		#if	defined(TARGET_BYZANCE_BUSKITG2) || \
-			defined(TARGET_BYZANCE_WRLSKITG2)
-			static ByzanceWorker* init(IntMem* intmem, Sender *sender);
-		#endif
+		static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem);
+		static void init_itf(NetworkInterface* itf);
 
 		char process(message_struct* msg_in);
 
@@ -133,16 +112,8 @@ class ByzanceWorker{
 		static string 			_outcomming_topic;
 		static picojson::object _outcomming_json;
 
-		#if defined(TARGET_BYZANCE_YODAG2) || \
-			defined(TARGET_BYZANCE_YODAG3E)
-			static ExtMem				*_extmem;
-			static NetworkInterface		*_itf;
-		#endif
-
-		#if	defined(TARGET_BYZANCE_BUSKITG2) || \
-			defined(TARGET_BYZANCE_WRLSKITG2)
-			static Sender 			*_sender;
-		#endif
+		static ExtMem				*_extmem;
+		static NetworkInterface		*_itf;
 
 	private:
 		static ByzanceWorker *single;

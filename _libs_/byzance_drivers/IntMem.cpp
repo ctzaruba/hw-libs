@@ -1,25 +1,15 @@
 #include "IntMem.h"
 
 #if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E) || \
-    defined(TARGET_BYZANCE_BUSKITG2)|| \
-    defined(TARGET_BYZANCE_WRLSKITG2)
-
+    defined(TARGET_BYZANCE_YODAG3E)
+    
 IntMem_t IntMem::init(void) {
 	INTMEM_TRACE("intmem: init begin\n");
 
 	HAL_FLASH_Unlock();
 
 	// Clear pending flags (if any)
-	#if defined(TARGET_BYZANCE_YODAG2) || \
-		defined(TARGET_BYZANCE_YODAG3E)
-		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR | FLASH_FLAG_PGSERR);
-	#endif
-
-	#if defined(TARGET_BYZANCE_WRLSKITG2) || \
-		defined(TARGET_BYZANCE_BUSKITG2)
-		__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_PGERR | FLASH_FLAG_WRPERR);
-	#endif
+	__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR | FLASH_FLAG_PGSERR);
 
 	INTMEM_TRACE("intmem: init end\n");
 
@@ -42,9 +32,6 @@ IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress) {
 	// Unlock the Flash to enable the flash control register access
 	IntMem::init();
 
-	#if defined(TARGET_BYZANCE_YODAG2) || \
-		defined(TARGET_BYZANCE_YODAG3E)
-
 	// Get the sector where starts the user flash area
 	start = IntMem::get_sector(StartAddress);
 	num = (IntMem::get_sector(EndAddress) - start)+1;
@@ -53,21 +40,6 @@ IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress) {
 	pEraseInit.Sector = start;
 	pEraseInit.NbSectors = num;
 	pEraseInit.VoltageRange = VOLTAGE_RANGE_3;
-	#endif
-
-	#if defined(TARGET_BYZANCE_WRLSKITG2) || \
-		defined(TARGET_BYZANCE_BUSKITG2)
-
-	start = StartAddress;
-	num = (EndAddress - StartAddress)/ADDR_FLASH_DEVICE_PAGE_SIZE;
-	if((EndAddress - StartAddress)%ADDR_FLASH_DEVICE_PAGE_SIZE) num++;
-
-	// ByzanceLogger::log("intmem maze = %d stranek od %08X\n", num, StartAddress);
-
-	pEraseInit.TypeErase = FLASH_TYPEERASE_PAGES;
-	pEraseInit.PageAddress = start;
-	pEraseInit.NbPages = num;
-	#endif
     
 	if (HAL_FLASHEx_Erase(&pEraseInit, &error) != HAL_OK)
 	{
@@ -96,8 +68,6 @@ IntMem_t IntMem::read_data(uint32_t address, uint32_t offset, void *data, uint32
 	return INTMEM_OK;
 }
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-	defined(TARGET_BYZANCE_YODAG3E)
 uint32_t IntMem::get_sector(uint32_t address){
 
 	INTMEM_TRACE("intmem: get_sector: begin\n");
@@ -125,33 +95,6 @@ uint32_t IntMem::get_sector(uint32_t address){
 
 	return sector;
 }
-#endif
-
-/**
-  * @brief  Gets the page index belonging to a given address
-  * @param  address: Flash address
-  * @retval The page index of a given address
-  */
-#if defined(TARGET_BYZANCE_WRLSKITG2) || \
-	defined(TARGET_BYZANCE_BUSKITG2)
-uint32_t IntMem::calculate_page_index(uint32_t address){
-	INTMEM_TRACE("intmem: calculate_page_index begin\n");
-
-	uint32_t index = 0;
-	index = (address-INTMEM_BEGIN)/(ADDR_FLASH_DEVICE_PAGE_SIZE);
-
-	INTMEM_TRACE("intmem: calculate_page_index end\n");
-
-	return index;
-}
-
-inline uint32_t IntMem::calculate_page_begin(uint32_t address){
-
-	INTMEM_TRACE("intmem: calculate_page_begin\n");
-
-	return ((address/(ADDR_FLASH_DEVICE_PAGE_SIZE)*ADDR_FLASH_DEVICE_PAGE_SIZE));
-}
-#endif
 
 IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase){
 
@@ -191,119 +134,7 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 	uint32_t zacatek_zapisu;
 	zacatek_zapisu = address+offset;
 
-#if defined(TARGET_BYZANCE_WRLSKITG2) || \
-	defined(TARGET_BYZANCE_BUSKITG2)
-
-	// todo: alokovat pres malloc a zahodit pomoci free
-	// todo: kontrolovat navratovou hodnotu malloc
-	//char _page_buffer[FLASH_PAGE_SIZE];
-
-	/*_page_buffer = (char *) malloc(FLASH_PAGE_SIZE * sizeof(char));
-
-	if(_page_buffer == NULL){
-		ByzanceLogger::log("[IntMem::write_data] malloc failed\n");
-
-
-		return HAL_ERROR;
-	}*/
-
-	uint32_t j = 0;
-	uint32_t page_error = 0;
-
-	uint32_t konec_zapisu;
-	uint32_t delka_zapisu;
-	uint32_t nahrazeni_zacatek = 0;
-	uint32_t zapsano = 0;
-
-	uint32_t pocet_stranek;
-
-	if(erase){
-		char *_page_buffer = (char *) malloc(FLASH_PAGE_SIZE * sizeof(char));
-		if(_page_buffer == NULL){
-			INTMEM_ERROR("intmem: malloc failed\n");
-			return INTMEM_WRITE_ERROR;
-		}
-
-
-		// vypočítá počet celých stránek použitých k alokaci
-		pocet_stranek = calculate_page_index(address + offset + size) - calculate_page_index(address + offset);
-		// pokud data čouhají o nějaký kus přes celý násobek stránek, musí pracovat s celou další stránkou
-		if(((address + offset + size) - INTMEM_BEGIN) % FLASH_PAGE_SIZE) {
-			pocet_stranek++;
-		}
-
-		for(i = 0; i < pocet_stranek; i++){
-			// pokud je konec čtení jinde, než na konci STRÁNKY
-			if((address + offset + size)<=calculate_page_begin(zacatek_zapisu)+FLASH_PAGE_SIZE){
-				konec_zapisu = address + offset + size;
-			} else {
-				konec_zapisu = calculate_page_begin(zacatek_zapisu)+FLASH_PAGE_SIZE;
-			}
-
-			delka_zapisu = konec_zapisu - zacatek_zapisu;
-
-			// zde se nacte stranka
-			IntMem::read_data(calculate_page_begin(zacatek_zapisu), 0, _page_buffer, FLASH_PAGE_SIZE);
-
-
-			// zde se premaze stranka
-			EraseInitStruct.TypeErase = TYPEERASE_PAGEERASE;
-			EraseInitStruct.PageAddress = calculate_page_begin(zacatek_zapisu);
-			EraseInitStruct.NbPages = 1;
-
-			if (HAL_FLASHEx_Erase(&EraseInitStruct, &page_error) != HAL_OK) {
-				free(_page_buffer);
-				INTMEM_ERROR("intmem: HAL_FLASHEx_Erase failed\n");
-				return INTMEM_ERASE_ERROR;
-			}
-
-			// zde se prepise stranka
-			nahrazeni_zacatek = zacatek_zapisu - calculate_page_begin(zacatek_zapisu);
-			// ByzanceLogger::log("nahrazeni_zacatek = %d\n", nahrazeni_zacatek);
-			memcpy((_page_buffer+nahrazeni_zacatek), (char*)((char*)data + zapsano), delka_zapisu);
-
-			// zde se zapise stranka po 32 bitových slovech do FLASH
-			for(j=0; j<(FLASH_PAGE_SIZE/4); j++){
-				uint32_t tmp32 = 0;
-				memcpy(&tmp32, _page_buffer+j*4, 4);
-
-				// bohužel CortexM0 z nějakého debilního důvodu umí do FLASH programovat jenom 16, 32 a 64bit slova, nikoliv 8bit byte.
-				// což vlastně nevadí, protože je to takto aspoň rychlejší
-				// ByzanceLogger::log("IntMem:: 0x%08X, j=%d\n", zacatek_zapisu, j);
-
-				if (HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD, calculate_page_begin(zacatek_zapisu)+j*4, tmp32) != HAL_OK) {
-					free(_page_buffer);
-					INTMEM_ERROR("intmem: HAL_FLASH_Program failed\n");
-					 return INTMEM_WRITE_ERROR;
-				}
-			}
-			// ByzanceLogger::log("Zapsano\n");
-
-			uint32_t tmp;
-			// zde se zkontroluje zapsana cast dat
-			for(j=0; j<(delka_zapisu); j++){
-				tmp = *(__IO uint8_t *)(zacatek_zapisu+j);
-				if(_page_buffer[nahrazeni_zacatek + j] != tmp){
-					free(_page_buffer);
-					INTMEM_ERROR("intmem: checking failed\n");
-					return INTMEM_WRITE_ERROR;
-				}
-			}
-
-			// ByzanceLogger::log("kontrola OK\n");
-			zapsano += delka_zapisu;
-			zacatek_zapisu += delka_zapisu;
-
-		}
-
-		INTMEM_TRACE("intmem: sucessfull->exit\n");
-		free(_page_buffer);
-		// ByzanceLogger::log("-----------------------\n");
-
-	} else
-#else
 #warning "Mod automazani zatim neni pro YODAG2 implementovany."
-#endif
 
 	{
 

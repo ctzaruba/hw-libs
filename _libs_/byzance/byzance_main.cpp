@@ -3,7 +3,6 @@
 #include "mbed.h"
 
 #include "YODA_general.h"
-#include "Byzance_DEVICEG2.h"
 
 /*
  * Special function which is called before everything
@@ -34,8 +33,6 @@ int main(int argc, char* argv[]){
 
 	UNUSED(argc);
 	UNUSED(argv);
-
-	EventQueue queue;
 
 	pre_init();
 

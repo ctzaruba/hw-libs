@@ -1,5 +1,4 @@
 #include "ByzanceCore.h"
-#include "Sender.h"
 #include "ByzanceClient.h"
 
 // static definitions
@@ -12,13 +11,7 @@ Callback<void(void)>	ByzanceCore::_restart_follows_callback;
 #define MAX_HOOK_YODAG2	11153959
 #define MAX_HOOK_DEVICE 1758912
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
 #define MAX_HOOK MAX_HOOK_YODAG2
-#elif defined(TARGET_BYZANCE_WRLSKITG2) || \
-      defined(TARGET_BYZANCE_BUSKITG2)
-#define MAX_HOOK MAX_HOOK_DEVICE
-#endif
 
 Ticker		ByzanceCore::_ticker;
 uint32_t	hook_cnt;
@@ -126,15 +119,7 @@ void ByzanceCore::digital_output_set_value(const char *name, bool value) {
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, (value ? "1" : "0"));
 	msg.payload = buffer;
 
-	#if defined(TARGET_BYZANCE_YODAG2) || \
-		defined(TARGET_BYZANCE_YODAG3E)
-		ByzanceClient::send_message(&msg);
-	#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
-			defined(TARGET_BYZANCE_WRLSKITG2)
-		ByzanceCore::_sender->send_msg(&msg);
-	#else
-		#error "Unknown target in ByzanceCore.cpp"
-	#endif
+	ByzanceClient::send_message(&msg);
 
 }
 
@@ -149,15 +134,9 @@ void ByzanceCore::analog_output_set_value(const char *name, float value) {
 	msg.topic = buffer;
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "%f", value);
 	msg.payload = buffer;
-	#if defined(TARGET_BYZANCE_YODAG2) || \
-		defined(TARGET_BYZANCE_YODAG3E)
-		ByzanceClient::send_message(&msg);
-	#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
-			defined(TARGET_BYZANCE_WRLSKITG2)
-		ByzanceCore::_sender->send_msg(&msg);
-	#else
-		#error "Unknown target in ByzanceCore.cpp"
-	#endif
+
+	ByzanceClient::send_message(&msg);
+
 }
 
 /*
@@ -170,15 +149,7 @@ void ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* 
 	msg.topic = buffer;
 	msg.payload.assign(serializer->getValue(), serializer->getValueLen());
 
-	#if defined(TARGET_BYZANCE_YODAG2) || \
-		defined(TARGET_BYZANCE_YODAG3E)
-		ByzanceClient::send_message(&msg);
-	#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
-			defined(TARGET_BYZANCE_WRLSKITG2)
-		ByzanceCore::_sender->send_msg(&msg);
-	#else
-		#error "Unknown target in ByzanceCore.cpp"
-	#endif
+	ByzanceClient::send_message(&msg);
 
 	BYZANCE_UNUSED_ARG(serializer);
 }

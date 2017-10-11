@@ -10,8 +10,6 @@
 #include "intmem_config.h"
 #include "ByzanceSpi.h"
 
-#include "ProtocolDefinitions.h"
-
 /*
  * MQTT callback functions
  */

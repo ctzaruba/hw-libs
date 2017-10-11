@@ -1,26 +1,18 @@
 #include "ByzanceWorker.h"
 
-IntMem 					*ByzanceWorker::_intmem;
+IntMem*					ByzanceWorker::_intmem;
 
 // outcomming data
 string 					ByzanceWorker::_outcomming_topic;
 picojson::object		ByzanceWorker::_outcomming_json;
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-	defined(TARGET_BYZANCE_YODAG3E)
-ExtMem 					*ByzanceWorker::_extmem;
-NetworkInterface		*ByzanceWorker::_itf;
+ExtMem*					ByzanceWorker::_extmem;
+NetworkInterface*		ByzanceWorker::_itf;
 
-#elif	defined (TARGET_BYZANCE_BUSKITG2) || \
-		defined (TARGET_BYZANCE_WRLSKITG2)
-Sender 					*ByzanceWorker::_sender;
-#endif
 
 bool 					ByzanceWorker::instanceFlag = false;
-ByzanceWorker 			* ByzanceWorker::single = NULL;
+ByzanceWorker*			ByzanceWorker::single = NULL;
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-	defined(TARGET_BYZANCE_YODAG3E)
 ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
@@ -46,28 +38,6 @@ void ByzanceWorker::init_itf(NetworkInterface* itf){
 	_itf	= itf;
 	MQTTInfo::init_itf(_itf);
 }
-#endif
-
-#if	defined (TARGET_BYZANCE_BUSKITG2) || \
-	defined (TARGET_BYZANCE_WRLSKITG2)
-
-ByzanceWorker * ByzanceWorker::init(IntMem* intmem, Sender *sender){
-	if(!instanceFlag){
-		single = new ByzanceWorker();
-		instanceFlag = true;
-
-		ByzanceWorker::_intmem = intmem;
-		ByzanceWorker::_sender = sender;
-
-		DeviceG2Commands::init(&_outcomming_json, _config, intmem, sender);
-		DeviceG2Settings::init(&_outcomming_json, _config, intmem, sender);
-		DeviceG2Info::init(&_outcomming_json, _config, intmem, sender);
-	}
-	return single;
-}
-
-#endif
-
 
 /*
  * ByzanceWorker třídí příchozí zprávy a zpracovává je,
@@ -221,15 +191,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
 
-		#if defined(TARGET_BYZANCE_YODAG2) || \
-			defined(TARGET_BYZANCE_YODAG3E)
 		MQTTCommands::process(json_data_incomming, subtopic);
-		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
-				defined(TARGET_BYZANCE_WRLSKITG2)
-		DeviceG2Commands::process(json_data_incomming, subtopic);
-		#else
-		#error "Unknown target in ByzanceWorker.cpp"
-		#endif
 
 	}
 
@@ -242,15 +204,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("settings_in/"));
 
-		#if defined(TARGET_BYZANCE_YODAG2) || \
-			defined(TARGET_BYZANCE_YODAG3E)
 		MQTTSettings::process(json_data_incomming, subtopic);
-		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
-				defined(TARGET_BYZANCE_WRLSKITG2)
-		DeviceG2Settings::process(json_data_incomming, subtopic);
-		#else
-		#error "Unknown target in ByzanceWorker.cpp"
-		#endif
 
 	}
 
@@ -263,16 +217,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("info_in/"));
 
-		#if defined(TARGET_BYZANCE_YODAG2) || \
-			defined(TARGET_BYZANCE_YODAG3E)
 		MQTTInfo::process(json_data_incomming, subtopic);
-		#elif	defined(TARGET_BYZANCE_BUSKITG2) || \
-				defined(TARGET_BYZANCE_WRLSKITG2)
-		DeviceG2Info::process(json_data_incomming, subtopic);
-		#else
-		#error "Unknown target in ByzanceWorker.cpp"
-		#endif
-
 
 	}
 
@@ -280,10 +225,8 @@ char ByzanceWorker::process(message_struct* msg_in){
 }
 
 void ByzanceWorker::yield(void){
-	#if defined(TARGET_BYZANCE_YODAG2) || \
-		defined(TARGET_BYZANCE_YODAG3E)
+
 	MQTTCommands::yield();
-	#endif
 }
 
 uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, string* topic){
@@ -324,13 +267,7 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 
 		WORKER_INFO("worker: topic_out=%s\n", msg_out.topic.c_str());
 
-		#if defined(TARGET_BYZANCE_YODAG2) || \
-			defined(TARGET_BYZANCE_YODAG3E)
 		ByzanceClient::send_message(&msg_out);
-		#elif	defined(TARGET_BYZANCE_WRLSKITG2) || \
-				defined(TARGET_BYZANCE_BUSKITG2)
-		ByzanceCore::_sender->send_msg(&msg_out);
-		#endif
 
 	} else {
 		WORKER_ERROR("worker: response serialize error\n");
