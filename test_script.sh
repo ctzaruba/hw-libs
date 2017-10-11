@@ -65,7 +65,7 @@ for i in ${myarray[@]}; do
 			
 		else
 			#printf "%s" "Testing file $i...."
-			printf "\r%s\t\t${YELLOW}%s${NC} \n" "Testing file $i...." "DO NOT HAVE main.cpp";
+			printf "\r%s\t\t${YELLOW}%s${NC} \n" "Testing file $i...." "DOESN'T HAVE main.cpp";
 	fi
 done
 
