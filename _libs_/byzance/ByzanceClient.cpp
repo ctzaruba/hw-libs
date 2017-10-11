@@ -390,7 +390,7 @@ void ByzanceClient::thread_connection() {
     	}
 
     	//CLIENT_ERROR("client: **** otocilo se ****\n");
-        Thread::wait(10);
+        Thread::wait(1);
     }
 }
 
