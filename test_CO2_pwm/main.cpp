@@ -57,7 +57,7 @@ void function_fall(void){
 /*
  * Hlavní programová smyčka
  */
-int main(int argc, char* argv[]){
+void init(){
 
 	/*
 	 * nastavím si baud rychlost sériové linky
@@ -70,24 +70,19 @@ int main(int argc, char* argv[]){
     senzor.rise(&function_rise);
     senzor.fall(&function_fall);
 
-
-    /*
-     * Připojení na Byzance servery.
-     */
-    Byzance::init();
-    Byzance::connect();
-
-    while(true) {
-
-    	if(ms){
-    		// prepocitani casu na ppm dle rovnice Cppm = 5000*(T_H - 2)/(T_H + T_L - 4)
-    		// T_H = cas log.1, T_L = cas log.0, T_H+T_L je dle vyrobce 1004 ms +/- 5%
-    		ppm = (5*ms)-2;
-    		pc.printf("CO2 concentration is %d ppm\n", ppm);
-    		ms = 0;
-    	}
-
-
-        Thread::wait(10);
-    }
 }
+
+void loop() {
+
+	if(ms){
+		// prepocitani casu na ppm dle rovnice Cppm = 5000*(T_H - 2)/(T_H + T_L - 4)
+		// T_H = cas log.1, T_L = cas log.0, T_H+T_L je dle vyrobce 1004 ms +/- 5%
+		ppm = (5*ms)-2;
+		pc.printf("CO2 concentration is %d ppm\n", ppm);
+		ms = 0;
+	}
+
+
+	Thread::wait(10);
+}
+
