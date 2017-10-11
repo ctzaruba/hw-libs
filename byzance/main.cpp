@@ -8,6 +8,8 @@
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
+uint32_t tmp32 = 0;
+
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
@@ -46,6 +48,10 @@ void loop(){
 	#endif
 
 	to_computer("ip=%s\n", Byzance::get_ip_address());
+
+	Byzance::get_uptime(&tmp32);
+	to_computer("uptime=%d\n", tmp32);
+
 	Thread::wait(500);
 }
 
