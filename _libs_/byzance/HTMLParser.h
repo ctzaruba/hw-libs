@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #ifndef HTML_PARSER
 #define HTML_PARSER
 
@@ -133,5 +130,3 @@ private:
 };
 
 #endif  /* HTML_PARSER */
-
-#endif  /* TARGETS DEFINED */

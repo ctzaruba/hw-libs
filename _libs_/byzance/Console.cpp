@@ -2,8 +2,6 @@
 
 bool Console::_enabled = 1;
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
 bool Console::error(const char* format, ...){
 
 	if(!_enabled) return 0;
@@ -111,5 +109,3 @@ bool Console::send(Logtype_t type, char* data){
 
 	return 0;
 }
-
-#endif /* TARGETS_DEFINED */

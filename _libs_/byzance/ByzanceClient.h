@@ -1,9 +1,6 @@
 #ifndef BYZANCE_CLIENT_H_
 #define BYZANCE_CLIENT_H_
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "mbed.h"
 
 #include "byzance_debug.h"
@@ -254,7 +251,5 @@ class ByzanceClient {
 		ByzanceClient() {};
 		~ByzanceClient() {};
 };
-
-#endif /* DEFINED TARGETS */
 
 #endif /* BYZANCE_CLIENT_H_ */

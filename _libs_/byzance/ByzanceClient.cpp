@@ -1,11 +1,6 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "ByzanceClient.h"
 
-#if defined(TARGET_BYZANCE_YODAG3E)
-	#include "nat64_dri.h"
-#endif
+#include "nat64_dri.h"
 
 struct_mqtt 				ByzanceClient::_connection;
 
@@ -736,5 +731,3 @@ Thread::State ByzanceClient::get_state(void){
 osPriority ByzanceClient::get_priority(void){
 	return _thread_connection->get_priority();
 }
-
-#endif /* TARGET_BYZANCE_YODAG2 */

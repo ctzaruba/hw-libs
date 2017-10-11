@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "HTMLParser.h"
 
 char*				HTMLParser::_buffer;
@@ -350,35 +347,6 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "</table>\n";
 
 		response += "</td></tr></table>\n";
-
-#if defined(TARGET_BYZANCE_YODAG2)
-		struct_wifi_module tmp_wifi;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &tmp_wifi, sizeof(struct_wifi_module));
-
-		response+="<h2>WIFI module</h2>";
-		response+="<ul>\n";
-
-		response+="<li>mac: ";
-		response+=tmp_wifi.mac;
-		response+="</li>\n";
-
-		sprintf(_buffer, "<li>firmware: %c%d.%d.%d</li>\n", tmp_wifi.firmware_name, tmp_wifi.firmware_major, tmp_wifi.firmware_minor, tmp_wifi.firmware_patch);
-		response+=_buffer;
-
-		sprintf(_buffer, "<li>espid: 0x%08X</li>\n", (unsigned int)tmp_wifi.espid);
-		response+=_buffer;
-
-		sprintf(_buffer, "<li>flashid: 0x%08X</li>\n", (unsigned int)tmp_wifi.flashid);
-		response+=_buffer;
-
-		sprintf(_buffer, "<li>flashsize: %d (B)</li>\n", (unsigned int)tmp_wifi.flashsize);
-		response+=_buffer;
-
-		sprintf(_buffer, "<li>flashspeed: %d (Hz)</li>\n", (unsigned int)tmp_wifi.flashspeed);
-		response+=_buffer;
-
-		response += "</ul>\n";
-#endif
 
 		response += footer;
 
@@ -1088,50 +1056,6 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += header;
 		response += menu;
 		response += "<h1>Wifi</h1>";
-
-#if defined(TARGET_BYZANCE_YODAG2)
-
-		/*
-		 * wifi overview
-		 */
-		struct_wifi_credentials tmp_credentials;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-
-		response+="<h2>WIFI credentials</h2>\n";
-		response+="<ul>\n";
-		response+="<li>wifi_ssid=";
-		response+=tmp_credentials.ssid;
-		response+="</li>\n";
-		response+="<li>wifi_password=";
-		response+=tmp_credentials.pass;
-		response+="</li>\n";
-		response+="</ul>\n";
-
-		/*
-		 * wifi settings
-		 */
-		struct_wifi_credentials tmp_credentials;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-
-		response+="<fieldset>";
-		response+="<legend>WIFI credentials</legend>";
-		response+="<form action=\"/settings-wifi\" method=\"post\">";
-
-		response+="<input type=\"text\" name=\"wifi_ssid\" value=\"";
-		response+=tmp_credentials.ssid;
-		response+="\"><br>";
-
-		response+="<input type=\"text\" name=\"wifi_pass\" value=\"";
-		response+=tmp_credentials.pass;
-		response+="\"><br>";
-
-		response += "<br>";
-		response += "<input type=\"submit\" value=\"Odeslat\">";
-		response += "</form>";
-		response += "</fieldset>";
-
-		response += "<br>";
-#endif
 
 		response += footer;
 
@@ -1903,5 +1827,3 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	}
 
 }
-
-#endif /* TARGETS DEFINED */

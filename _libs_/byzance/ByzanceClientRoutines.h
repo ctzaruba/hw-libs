@@ -1,9 +1,6 @@
 #ifndef BYZANCE_CLIENT_ROUTINES_H_
 #define BYZANCE_CLIENT_ROUTINES_H_
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
-
 #include "mbed.h"
 #include "MqttBuffer.h"
 
@@ -22,7 +19,5 @@
 
 bool client_fill_topics(char* client_id, char** topics);
 bool client_clear_buffer(MqttBuffer *buffer);
-
-#endif /* defined(TARGET_BYZANCE_YODAG2) */
 
 #endif /* BYZANCE_CLIENT_ROUTINES_H_ */

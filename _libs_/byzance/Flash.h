@@ -1,9 +1,6 @@
 #ifndef FLASH_H
 #define FLASH_H
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "mbed.h"
 
 #include "byzance_debug.h"
@@ -124,7 +121,5 @@ class Flash {
 		Flash() {};
 		~Flash() {};
 };
-#endif /* TARGETS DEFINED */
-
 
 #endif /* CONSOLE_H */

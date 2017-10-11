@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined (TARGET_BYZANCE_YODAG3E)
-
 #include "ByzanceClientRoutines.h"
 
 bool client_fill_topics(char* client_id, char** topics){
@@ -41,5 +38,3 @@ bool client_clear_buffer(MqttBuffer *buffer){
 
 	return 1;
 }
-
-#endif /* TARGET_BYZANCE_YODAG2 */

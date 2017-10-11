@@ -29,17 +29,6 @@ bool LedModule::init(){
 
 	_instance_exist = true;
 
-#if defined(TARGET_BYZANCE_YODAG2)
-	_led_red = new DigitalOut(LED_RED, 0);
-	_led_green = new DigitalOut(LED_GREEN, 0);
-	_led_sys = new DigitalOut(LED_SYS, 0);
-
-	// NEinvertovana logika LED vystupu
-	_led_core_red = new LedModuleCore(_led_red, 0, false);	// red
-	_led_core_green = new LedModuleCore(_led_green, 0, false);	// green
-	_led_core_sys = new LedModuleCore(_led_sys, 0, false);	// green sys
-
-#elif defined(TARGET_BYZANCE_YODAG3E)
 	_led_red = new DigitalOut(LED_RED, 1);
 	_led_green = new DigitalOut(LED_GREEN, 1);
 	_led_sys = new DigitalOut(LED_BLUE, 1);
@@ -48,9 +37,6 @@ bool LedModule::init(){
 	_led_core_red = new LedModuleCore(_led_red, 0, true);	// red
 	_led_core_green = new LedModuleCore(_led_green, 0, true); // green
 	_led_core_sys = new LedModuleCore(_led_sys, 0, true); // blue
-#else
-	#error("LED Module not configured for this target.")
-#endif
 
 	_led_ticker = new Ticker();
 

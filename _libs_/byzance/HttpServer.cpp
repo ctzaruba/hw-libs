@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "HttpServer.h"
 
 /*
@@ -395,11 +392,3 @@ void HttpServer::_state_changed(void){
 	_thread_http->signal_set(THREAD_SIGNAL_SERVER_EVENT);
 
 }
-
-/*
-void HttpServer::_state_changed_sock(void){
-	SERVER_INFO("server: new socket event\n");
-}
-*/
-
-#endif /* TARGETS DEFINED */

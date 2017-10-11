@@ -96,11 +96,6 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	ByzanceCore::attach_restart_follows(&_restart_follows);
 
-// returned back to master
-#if defined(TARGET_BYZANCE_YODAG2)
-    HAL_RCC_MCOConfig(RCC_MCO1, RCC_MCO1SOURCE_HSE, RCC_MCODIV_1);
-#endif
-
 	/*
  	 * INPUTS REGISTRATION
  	 */
@@ -137,17 +132,10 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
 	external_spiflash spi_settings;
 
-	#if defined(TARGET_BYZANCE_YODAG2)
-		spi_settings.speed	 		= 5250000;
-		spi_settings.manID	 		= 0x20;
-		spi_settings.memType		= 0xBA;
-	#elif defined(TARGET_BYZANCE_YODAG3E)
-		spi_settings.speed	 		= 42000000;
-		spi_settings.manID	 		= 0x01;
-		spi_settings.memType		= 0x40;
-	#else
-		#error "Unknown target"
-	#endif
+	spi_settings.speed	 		= 42000000;
+	spi_settings.manID	 		= 0x01;
+	spi_settings.memType		= 0x40;
+
 	spi_settings.memCap 		= 0x17;
 	spi_settings.size 			= SPIFLASH_SIZE;
 	spi_settings.sectors 		= SPIFLASH_SECTORS;
@@ -703,17 +691,12 @@ void Byzance::_thread_byzance_function() {
 
 		} else {
 			if(ByzanceClient::is_connected()){
-#if defined(TARGET_BYZANCE_YODAG2)
-				LedModule::set(LED_ID_SYS, LED_CODE_CONNECTED);
-#elif defined(TARGET_BYZANCE_YODAG3E)
+
 				LedModule::set(LED_ID_RGB, LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
-#endif
+
 			} else {
-#if defined(TARGET_BYZANCE_YODAG2)
-				LedModule::set(LED_ID_SYS, LED_CODE_DISCONNECTED);
-#elif defined(TARGET_BYZANCE_YODAG3E)
+
 				LedModule::set(LED_ID_RGB, LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
-#endif
 			}
 		}
 

@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #ifndef HTTP_SERVER_H
 #define HTTP_SERVER_H
 
@@ -227,5 +224,3 @@ private:
 };
 
 #endif  /* HTTP_SERVER_H */
-
-#endif  /* TARGETS DEFINED */

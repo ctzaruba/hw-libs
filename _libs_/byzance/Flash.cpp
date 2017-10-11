@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "Flash.h"
 
 ExtMem* Flash::_extmem;
@@ -105,5 +102,3 @@ bool Flash::addr_ok(uint32_t offset){
 	FLASH_INFO("flash: addr_ok: ok\n");
 	return true;
 }
-
-#endif /* TARGETS DEFINED */
