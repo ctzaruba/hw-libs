@@ -21,8 +21,6 @@
 #include "BinManager.h"
 #include "MqttManager.h"
 
-#include "YODA_bootloader_defaults.h"
-
 #include "Configurator.h"
 
 #ifndef COMMANDER_DEBUGGING_LEVEL
