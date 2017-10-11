@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #ifndef MQTTSETTINGS_H
 #define MQTTSETTINGS_H
 
@@ -124,5 +121,3 @@ private:
 };
 
 #endif /* MQTTSETTINGS_H */
-
-#endif /* TARGETS DEFINED */

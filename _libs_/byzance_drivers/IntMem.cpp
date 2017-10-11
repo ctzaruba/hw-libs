@@ -1,7 +1,4 @@
 #include "IntMem.h"
-
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
     
 IntMem_t IntMem::init(void) {
 	INTMEM_TRACE("intmem: init begin\n");
@@ -169,8 +166,3 @@ IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const
 	//HAL_FLASH_Lock();
 	return INTMEM_OK;
 }
-//#endif
-
-#else
-#error "Nedefinovany target"
-#endif /* TARGETS DEFINED */

@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "ByzanceLogger.h"
 #include "ByzanceCore.h"
 #include "YODA_general.h"
@@ -1025,5 +1022,3 @@ void Byzance::_restart_follows(void) {
 		}
 	}
 }
-
-#endif /* TARGETS DEFINED */

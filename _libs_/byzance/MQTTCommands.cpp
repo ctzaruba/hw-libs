@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "MQTTCommands.h"
 
 ExtMem*		MQTTCommands::_extmem;
@@ -979,5 +976,3 @@ void MQTTCommands::yield(){
 	}
 
 }
-
-#endif /* TARGETS DEFINED */

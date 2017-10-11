@@ -1,8 +1,5 @@
 #include "ExtMem.h"
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 SpiFlash			*ExtMem::_extflash;
 external_spiflash	*ExtMem::_spi_settings;
 external_i2ceeprom	*ExtMem::_i2c_settings;
@@ -792,5 +789,3 @@ int ExtMem::_empty_journal(struct_journal* journal){
 
 	return 0;
 }
-
-#endif /* TARGETS DEFINED */

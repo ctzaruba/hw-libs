@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #ifndef MQTTCOMMANDS_H
 #define MQTTCOMMANDS_H
 
@@ -178,5 +175,3 @@ private:
 };
 
 #endif /* MQTTCOMMANDS_H */
-
-#endif /* TARGETS DEFINED */

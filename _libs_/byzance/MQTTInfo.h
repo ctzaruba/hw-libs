@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #ifndef MQTTINFO_H
 #define MQTTINFO_H
 
@@ -17,7 +14,6 @@
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
 #include "struct_worker_result.h"
-#include "DevList.h"
 #include "support_functions.h"
 #include "Console.h"
 #include "BinManager.h"
@@ -131,5 +127,3 @@ private:
 };
 
 #endif /* MQTTINFO_H */
-
-#endif /* TARGETS DEFINED */

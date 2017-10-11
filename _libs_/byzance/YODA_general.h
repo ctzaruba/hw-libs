@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #ifndef YODA_GENERAL_H
 #define YODA_GENERAL_H
 
@@ -16,7 +13,6 @@
 #include "extmem_config.h"
 #include "intmem_config.h"
 #include "ByzanceSpi.h"
-#include "DevList.h"
 
 #include "support_functions.h"
 #include "MqttBuffer.h"
@@ -641,5 +637,3 @@ private:
 };
 
 #endif /* YODA_GENERAL_H */
-
-#endif /* TARGETS DEFINED */

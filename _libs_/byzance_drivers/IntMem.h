@@ -1,9 +1,6 @@
 #ifndef INTMEM_H
 #define INTMEM_H
 
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -153,7 +150,5 @@ private:
 	IntMem() {};
 	~IntMem() {};
 };
-
-#endif /* TARGETS DEFINED */
 
 #endif /* INTMEM_H */

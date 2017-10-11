@@ -1,6 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG2) || \
-    defined(TARGET_BYZANCE_YODAG3E)
-
 #include "MQTTInfo.h"
 
 ExtMem*				MQTTInfo::_extmem;
@@ -687,7 +684,3 @@ void MQTTInfo::attach_done(void (*function)(worker_result*)) {
 	TOPIC_INFO_TRACE("info: attaching done callback\n");
 	_req_done = callback(function);
 }
-
-
-
-#endif /* TARGETS DEFINED */
