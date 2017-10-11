@@ -77,8 +77,6 @@
 	#define WORKER_TRACE(...);		{}
 #endif
 
-class Sender;
-
 class ByzanceWorker{
 
 	public:

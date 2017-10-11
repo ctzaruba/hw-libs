@@ -100,8 +100,6 @@ class SerialProtocol;
 class WirelessProtocol;
 
 class EthernetInterface;
-class Sender;
-
 class ESP8266;
 class Watchdog;
 

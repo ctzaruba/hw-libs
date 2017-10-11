@@ -47,8 +47,6 @@ IntMem*					Byzance::_intmem;
 NetworkInterface*		Byzance::_itf;
 
 char*					ByzanceCore::_fullID;
-//fixme dodelat zase navazani protokolu na dalsi veci
-Sender*					ByzanceCore::_sender;
 ByzanceWorker*			worker;
 
 Watchdog*				Byzance::_wd;
@@ -258,29 +256,6 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	}
 
-	/*
-	 * Device list
-	 */
-	/*
-	if(DevList::lock(5000) == DEVLIST_OK){
-
-		rc = DevList::init(Byzance::_extmem);
-
-		if(rc == DEVLIST_OK){
-			BYZANCE_TRACE("byzance: devlist init OK\n");
-		} else {
-			BYZANCE_ERROR("byzance: devlist init ERROR 0x%02X\n", rc);
-		}
-
-		DevList::unlock();
-
-	} else {
-
-		BYZANCE_ERROR("byzance: nepodarilo se locknout devlist kvuli inicializaci\n");
-		return BYZANCE_GENERAL_ERROR;
-	}
-	*/
-
 #if defined(TARGET_BYZANCE_YODAG3E)
 	/*
 	 * LowpanBR - only if netsource is not lopwan and lowpanbr flag is set
@@ -303,22 +278,6 @@ Byzance_Err_TypeDef Byzance::init(){
 	static char full_id[32];
 	get_fullid(full_id);
 	ByzanceCore::_fullID = full_id;
-
-	/*
-	 * KOMUNIKCNI PROTOCOL
-	 */
-#ifdef BEZ_SENDERU
-    ByzanceCore::_sender = new Sender(Byzance::_extmem, Byzance::_spi);
-    // ByzanceCore::_sender->attach_dev_list(); 	// todo - viz hw251
-    ByzanceCore::_sender->attach_byzance_callback_rx_finished(_callback_rx_finished);
-    ByzanceCore::_sender->attach_byzance_callback_tx_finished(_callback_tx_finished);
-    ByzanceCore::_sender->attach_byzance_callback_overflow(_callback_overflow);
-    ByzanceCore::_sender->attach_byzance_callback_tx_failed(_callback_tx_failed);
-    ByzanceCore::_sender->attach_byzance_callback_new_device_found(_callback_new_device_found);
-    ByzanceCore::_sender->attach_watchdog(_wd);
-
-    ByzanceCore::_sender->init();
-#endif
 
 	/*
 	 * LAUNCH flag reset
@@ -961,19 +920,6 @@ void Byzance::_thread_byzance_function() {
 
 			}
 
-#ifdef BEZ_SENDERU
-			rc = ByzanceClient::get_message(DEVTYPE_DEVICE, &msg);
-			if(rc == 0){
-				BYZANCE_INFO("byzance: available message homer->device\n");
-				// Tady se zpráva předá Viktorovému protokolu, prefix topic yoda_XXX/device_in/XXXX je useknuty
-				if(ByzanceCore::_sender->send_msg(&msg) != MQTT_BUFFER_OK){
-					BYZANCE_ERROR("byzance: Ztrata MQTT msg -> buffer preplneny.");
-				} else {
-
-				}
-			}
-#endif
-
 			// long-term worker process
 			//if((ByzanceCore::state.backup_busy)||(ByzanceCore::state.buffer_busy)){
 				worker->yield();
@@ -984,226 +930,8 @@ void Byzance::_thread_byzance_function() {
 			Thread::wait(100);
 		}
 
-#ifdef BEZ_SENDERU
-		/*
-		 * Tady asi běží dotazování Viktorového protokolu, jestli má něco k odeslání do Brokeru
-		 *
-		 * pokud je třeba něco z device (protokolu) poslat přes yodu do brokeru, zavolá se funkce
-		 * ByzanceClient::send_device_message(msg);
-		 *
-		 * prefix yoda_xxx/device_out/ se ByzanceClient připojí sám
-		 */
-
-		// Postupne odesilani dat z protokol bufferu, budu se pokouset jen nekolikrat.
-		// Muze se stat, ze nevyctu vsechny MQTT_BUFFER_OK, ptz buffer bude busy. Pak to vyctu v dalsim behu.
-		cntr = 0;
-		do{
-			// stare zamecky: if(ByzanceCore::_sender->recieved_buffer()->size(&buffer_filled) == MQTT_BUFFER_OK){
-			if(ByzanceCore::_sender->get_received_message_buffer_size(&buffer_filled) == MQTT_BUFFER_OK){
-				// Vyndam zpravu a predam ji.
-				if(buffer_filled != 0){
-					BYZANCE_INFO("byzance: available message device->homer\n", cntr);
-					// stare zamecky: ByzanceCore::_sender->recieved_buffer()->pick_up_message(&msg);
-					ByzanceCore::_sender->get_received_message_pick_up(&msg);
-					ByzanceClient::send_message(DEVTYPE_DEVICE, &msg);
-				}
-			}
-
-			cntr++;
-		}while((buffer_filled != 0) && (cntr < MQTT_BUFFER_CAPACITY));
-#endif
-
 	}
 }
-
-#ifdef BEZ_SENDERU
-void Byzance::_callback_rx_finished(const message_struct * msg){
-	UNUSED(msg);
-	BYZANCE_TRACE((const char*)"byzance: callback: Rx MSG finished success: %s.\n", msg->topic.c_str());
-}
-
-void Byzance::_callback_tx_finished(const message_struct * msg){
-	UNUSED(msg);
-	BYZANCE_TRACE((const char*)"byzance: callback: Tx MSG finished success: %s.\n", msg->topic.c_str());
-}
-
-void Byzance::_callback_overflow(uint8_t type){
-	BYZANCE_ERROR((const char*)"byzance: callback: overflow: type %d.\n", type);
-	switch (type) {
-		case OVERFLOW_ERR_PLUS_LVL:
-				BYZANCE_ERROR((const char*)"byzance: callback: OVERFLOW_ERR_PLUS_LVL\n");
-				break;
-		case OVERFLOW_ERR_MSG_LVL:
-				BYZANCE_ERROR((const char*)"byzance: callback: OVERFLOW_ERR_MSG_LVL\n");
-				break;
-		default:
-			break;
-	}
-}
-
-void Byzance::_callback_tx_failed(uint8_t type, message_struct * msg){
-
-	BYZANCE_ERROR((const char*)"byzance: callback: Tx MSG failed: type %d.\n", type);
-
-	//FIXME co je to tady za zpracovani jsonu kdyz je to tx failed?
-
-	// příchozí data jsou zatím neurčitého typu
-	// proto zvaliduju, jestli je to JSON objekt
-	picojson::value		json_data_incomming;
-
-	// odchozí data budou typu JSON objekt
-	picojson::object json_object_outcomming;
-
-	string outcomming_topic_name;
-
-	/*
-	 * zvaliduje se příchozí JSON
-	 * vloží se do něho mid, response
-	 */
-	if(msg!=NULL){
-		char rc;
-
-		// u tohoto callbacku jsou všechny zprávy typu odpověď a jsou to errory
-		json_object_outcomming["status"] = picojson::value("error");
-
-		rc = ByzanceJson::validate(msg, json_data_incomming);
-		if(rc){
-			BYZANCE_ERROR("byzance: json invalid (error=%d)\n", rc);
-			json_object_outcomming["error"] = picojson::value("invalid json");
-			json_object_outcomming["error_code"] = picojson::value((double)rc);
-		} else {
-			BYZANCE_TRACE("byzance: json ok\n");
-
-			// vložím od ochozího jsonu stejný mid, jako je příchozí mid
-			json_object_outcomming["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
-
-			#if ENABLE_JSON_CONSOLE
-			ByzanceJson::show(json_data_incomming);
-			#endif
-
-		}
-
-		// do odchozího topicu se zkopíruje příchozí
-		// *_in/* se nahradí za *_out/*
-
-		outcomming_topic_name = msg->topic;
-
-		std::size_t pos = outcomming_topic_name.find("_in/");
-		if (pos != string::npos ) {
-			outcomming_topic_name.replace(pos, 4, "_out/" );   // 4 = length("_in/)
-		}
-
-		BYZANCE_TRACE("byzance: outcomming topic = %s\n", outcomming_topic_name.c_str());
-	}
-
-	switch (type) {
-		case TX_ERR_MSG_NOT_SAVED:
-			BYZANCE_ERROR("byzance: device %s is not saved\n");
-			if(msg!=NULL){
-				json_object_outcomming["error"] = picojson::value("device is not saved");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_NOT_SAVED);
-			}
-			break;
-		case TX_ERR_MSG_UNKNOWN_ITF:
-			BYZANCE_ERROR("byzance: device has unknown interface\n");
-			if(msg!=NULL){
-				json_object_outcomming["error"] = picojson::value("unknown interface");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_UNKNOWN_ITF);
-			}
-			break;
-		case TX_ERR_MSG_INVALID:
-			BYZANCE_ERROR("byzance: message is invalid\n");
-			if(msg!=NULL){
-				json_object_outcomming["error"] = picojson::value("message is invalid");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_INVALID);
-			}
-			break;
-		case TX_ERR_MSG_NOT_ENUMERATED:
-			BYZANCE_ERROR("byzance: device is not connected\n");
-			if(msg!=NULL){
-				json_object_outcomming["error"] = picojson::value("device is not connected");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_NOT_ENUMERATED);
-			}
-			break;
-
-		case TX_ERR_MSG_DEV_NOT_IN_LIST:
-			BYZANCE_ERROR("byzance: device not in list\n");
-			if(msg!=NULL){
-				json_object_outcomming["error"] = picojson::value("device not in list");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_MSG_DEV_NOT_IN_LIST);
-			}
-			break;
-
-		case TX_ERR_BASE_LVL:
-			BYZANCE_ERROR("byzance: error while sending\n");
-			if(msg!=NULL){
-				json_object_outcomming["error"] = picojson::value("error while sending");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_TX_BASE_LVL);
-			}
-			break;
-		default:
-			BYZANCE_ERROR("byzance: general error while sending\n");
-			if(msg!=NULL){
-				json_object_outcomming["error"] = picojson::value("general error while sending");
-				json_object_outcomming["error_code"] = picojson::value((double)ERROR_CODE_GENERAL_ERROR);
-			}
-			break;
-	}
-
-	if(msg!=NULL){
-		#if ENABLE_JSON_CONSOLE
-		ByzanceJson::show(json_object_outcomming);
-		#endif
-
-		string response = picojson::value(json_object_outcomming).serialize();
-		BYZANCE_DEBUG("byzance: response len = %d\n", response.length());
-
-		if(!response.empty()){
-			message_struct msg_out;
-			msg_out.topic = outcomming_topic_name;
-			msg_out.payload = response;
-
-			ByzanceClient::send_message(DEVTYPE_DEVICE, &msg_out);
-			BYZANCE_TRACE("byzance: response sent\n");
-
-		} else {
-			BYZANCE_ERROR("byzance: response serialize error\n");
-		}
-	}
-}
-
-void Byzance::_callback_new_device_found(char * pcFullID){
-	int16_t short_id;
-	StateEnum_TypeDef state;
-
-	if(DevList::lock() == DEVLIST_OK){
-		DevList::get_short_id(&short_id, pcFullID);
-		DevList::get_state(&state, pcFullID);
-		BYZANCE_INFO(">>>>>>>> New Device %s (0x%04X, state=%d)\n", pcFullID, short_id, state);
-
-		// vyrobí JSON s povinnýma labelama
-		picojson::object json_object_outcomming;
-		json_object_outcomming["deviceId"] = picojson::value(pcFullID);
-		json_object_outcomming["state"] = picojson::value("connected");
-
-		// serializuje a odešle do brokeru
-		string str = picojson::value(json_object_outcomming).serialize();
-
-		message_struct 	msg;
-		msg.topic += "device_out/";
-		msg.topic += pcFullID;
-		msg.topic += "/report_out/device";
-		msg.payload = str;
-
-		ByzanceClient::send_message(DEVTYPE_YODA, &msg);
-
-		DevList::unlock();
-
-	} else {
-		BYZANCE_ERROR("byzance: nepodarilo se locknout devlist, neprobehl callback_new_device_found")
-	}
-}
-#endif
 
 /*
  * Klient z nějakého důvodu zahodil zprávu

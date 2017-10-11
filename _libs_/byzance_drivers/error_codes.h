@@ -150,47 +150,6 @@
  *        (group id 5)
  *********************************************/
 
-/*
- * Zarizeni adresovane ve zprave nema status "saved" == true, zprava se se proto zahodila
- */
-#ifndef ERROR_CODE_TX_MSG_NOT_SAVED
-#define ERROR_CODE_TX_MSG_NOT_SAVED					(uint32_t) 50000
-#endif
-
-/*
- * Adresovane zarizeni nema znamy interface (RS485/NRF), zprava se zahodi
- */
-#ifndef ERROR_CODE_TX_MSG_UNKNOWN_ITF
-#define ERROR_CODE_TX_MSG_UNKNOWN_ITF				(uint32_t) 50001
-#endif
-
-/*
- * Takova zprava je chybna svym obsahem, tj. napr. topic name ma delku 0
- */
-#ifndef ERROR_CODE_TX_MSG_INVALID
-#define ERROR_CODE_TX_MSG_INVALID					(uint32_t) 50002
-#endif
-
-/*
- * Zprava nemohla byt odeslana, protoze device neni enumerovan (nedokoncil se proces pripojeni k yodovi).
- */
-#ifndef ERROR_CODE_TX_MSG_NOT_ENUMERATED
-#define ERROR_CODE_TX_MSG_NOT_ENUMERATED			(uint32_t) 50003
-#endif
-
-/*
- * Adresovane zarizeni vubec neni v device listu, zprava se zahodi.
- */
-#ifndef ERROR_CODE_TX_MSG_DEV_NOT_IN_LIST
-#define ERROR_CODE_TX_MSG_DEV_NOT_IN_LIST			(uint32_t) 50004
-#endif
-
-/*
- * Chyba pri odesilani na nizsi vrstve (zarizeni se odpojilo, dusledek neresitelne kolize na sbernici, atp).
- */
-#ifndef ERROR_CODE_TX_BASE_LVL
-#define ERROR_CODE_TX_BASE_LVL						(uint32_t) 50005
-#endif
 
 /*********************************************
  *        ERROR CODES FOR EXTMEM
@@ -240,18 +199,6 @@
  */
 #ifndef ERROR_CODE_INTMEM_ERASE_ERROR
 #define ERROR_CODE_INTMEM_ERASE_ERROR				(uint32_t) 70002
-#endif
-
-
-/*
- * Speciální návratová hodnota
- * pokud toto vrátí jedna z parsovacích topic funkcí,
- * znamená to, že následující požadavek nebude řešit třída Worker v rámci Byzance vlákna,
- * ale vyřeší ho Worker vlákno.
- * Do budoucna předělat nějak slušnějc.
- */
-#ifndef ERROR_CODE_WORKER_THREAD
-#define ERROR_CODE_WORKER_THREAD				(uint32_t) 123456
 #endif
 
 #endif /* _BYZANCE_ERROR_CODES_H */

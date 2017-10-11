@@ -84,26 +84,10 @@ typedef enum
 	BYZANCE_GENERAL_ERROR			= 0xFF	// vseobecna chyba syntaxe
 } Byzance_Err_TypeDef;
 
-#define BYZANCE_NAME				(char)	'V'
-#define BYZANCE_VERSION_MAJOR		(uint8_t)0
-#define BYZANCE_VERSION_MINOR		(uint8_t)0
-#define BYZANCE_VERSION_PATCH		(uint8_t)1
-
-/*
- * TODO: následující položky by tu neměly být
- */
-#define SGN_MAIN_BTN				(0x01)
-#define SGN_MAIN_SENDER				(0x02)
-
-#define SGN_SENDER_SPI_ISR_RX			(0x01)
-#define SGN_SENDER_SPI_ISR_TX			(0x02)
-
 class ByzanceDigitalInputRegistration;
 class ByzanceAnalogInputRegistration;
 class ByzanceMessageInputRegistration;
 class ByzanceSerializer;
-
-class Sender;
 
 class ByzanceCore {
 public:
@@ -143,9 +127,6 @@ public:
     static std::vector<ByzanceMessageInputRegistration>                                                  *_messageInputs;
 
     static char			*_fullID;
-
-    // TODO: docasne public, pak to ale bude asi protected
-    static Sender		* _sender;
 
     /*
      * Load of MCU 0-100%
