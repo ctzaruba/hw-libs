@@ -181,9 +181,9 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG3E)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/polarssl/lwip_md5.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/polarssl/lwip_sha1.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/nat64_dri.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/stm32xx_emac.o  
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/stm32xx_emac.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_YODAG3E/stm32f4_eth_conf.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_YODAG3E/stm32f4_eth_init.o 
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_YODAG3E/stm32f4_eth_init.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_checksum.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_memcpy.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_sys_arch.o
@@ -215,16 +215,16 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG3E)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/frameworks/utest/source/utest_shim.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/frameworks/utest/source/utest_stack_trace.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/frameworks/utest/source/utest_types.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/platform/src/mbed_trng.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/aes.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/aesni.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/arc4.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/asn1parse.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/asn1write.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/base64.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/bignum.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/blowfish.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/camellia.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/platform/src/mbed_trng.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/aes.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/aesni.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/arc4.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/asn1parse.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/asn1write.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/base64.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/bignum.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/blowfish.o
+  SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/camellia.o
   SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/ccm.o
   SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/certs.o
   SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/features/mbedtls/src/cipher.o
@@ -493,7 +493,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG3E)
   SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/targets/TARGET_STM/us_ticker_16b.o
   SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_YODAG3E/targets/TARGET_STM/us_ticker_32b.o
  
-    INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E
+  INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/cmsis
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/cmsis/TARGET_CORTEX_M
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/cmsis/TARGET_CORTEX_M/TOOLCHAIN_GCC
@@ -551,6 +551,8 @@ ifeq ($(BUILD_TARGET), BYZANCE_YODAG3E)
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM
+  INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4
+  INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_YODAG3E
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_YODAG3E/features/filesystem
