@@ -672,30 +672,25 @@ void Byzance::_thread_byzance_function() {
 
 		// when autobackup is disabled during backup process,
 		// backup process is stopped
-
-		int rc = Configurator::get_autobackup(&tmp32);
+		rc = Configurator::get_autobackup(&tmp32);
 		if(!rc){
 			if((!tmp32) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
-
 				BinManager::backup_stop();
 				BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
 			}
+		} else {
+			BYZANCE_ERROR("processes: autobackup determine error\n");
 		}
 
 		/*
 		 * LED module
 		 */
 		if(BinManager::is_busy()){
-
 			LedModule::set(LED_ID_SYS, LED_CODE_BUSY);
-
 		} else {
 			if(ByzanceClient::is_connected()){
-
 				LedModule::set(LED_ID_RGB, LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
-
 			} else {
-
 				LedModule::set(LED_ID_RGB, LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
 			}
 		}
@@ -705,6 +700,7 @@ void Byzance::_thread_byzance_function() {
 		 */
 		if(_link_connection_enabled){
 			if(!_link_connected){
+
 				BYZANCE_WARNING("byzance: Yoda is disconnected. Connecting...\n");
 				Byzance::_wd->service();		// Feed the dog.
 
@@ -809,39 +805,43 @@ void Byzance::_thread_byzance_function() {
 		}
 
 
-		// make binary verified and begin backup procedure if there is no backup
+		/*
+		 * make binary verified and begin backup procedure if there is no backup
+		 */
+		rc = Configurator::get_autobackup(&tmp32);
+		if(rc==0 && tmp32){
 
-		rc = Configurator::get_trusted(&tmp32);
-		if(tmp32!=TRUSTED_VERIFIED && rc==0){
+			// firmware is not verified
+			rc = Configurator::get_trusted(&tmp32);
+			if(rc==0 && (tmp32!=TRUSTED_VERIFIED)){
 
-			Configurator::get_backuptime(&tmp32);
-			if(ByzanceCore::uptime>tmp32){
+				// backuptime is bigger than required
+				rc = Configurator::get_backuptime(&tmp32);
+				if(rc==0 && (ByzanceCore::uptime>tmp32)){
 
-				/*
-				 * update "verified" status
-				 */
-				Configurator::set_trusted(TRUSTED_VERIFIED);
-				BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
+					/*
+					 * update "verified" status
+					 */
+					rc = Configurator::set_trusted(TRUSTED_VERIFIED);
+					if(rc==0){
+						BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
 
-				/*
-				 * run backup procedure
-				 */
-
-				Configurator::get_autobackup(&tmp32);
-				if(tmp32){
-					rc = BinManager::backup_start(true);
-					if(rc == BINMGR_ERROR_BUSY){
-						BYZANCE_WARNING("byzance: backup busy - probably running from init\n");
-					} else if (rc == BINMGR_BACKUP_STARTED){
-						BYZANCE_WARNING("byzance: backup has started\n");
-						//ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
-					} else if (rc == BINMGR_SKIPPED){
-						BYZANCE_WARNING("byzance: backup is valid\n");
-					} else {
-						BYZANCE_ERROR("byzance: backup error = %d\n", rc);
+						/*
+						 * run backup procedure
+						 */
+						rc = BinManager::backup_start(true);
+						if(rc == BINMGR_ERROR_BUSY){
+							BYZANCE_WARNING("byzance: backup busy - probably running from init\n");
+						} else if (rc == BINMGR_BACKUP_STARTED){
+							BYZANCE_WARNING("byzance: backup has started\n");
+							//ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
+						} else if (rc == BINMGR_SKIPPED){
+							BYZANCE_WARNING("byzance: backup is valid\n");
+						} else {
+							BYZANCE_ERROR("byzance: backup error = %d\n", rc);
+						}
 					}
 				}
-
 			}
 		}
 
@@ -898,10 +898,7 @@ void Byzance::_thread_byzance_function() {
 
 			}
 
-			// long-term worker process
-			//if((ByzanceCore::state.backup_busy)||(ByzanceCore::state.buffer_busy)){
-				worker->yield();
-			//}
+			worker->yield();
 
 		} else {
 			// disconnected -> nothing to do
