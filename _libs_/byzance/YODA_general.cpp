@@ -755,7 +755,11 @@ void Byzance::_thread_byzance_function() {
 					// pointery na ethernet se predaji poddruzenym sluzbam
 					// sluzby se v dalsim kroku nastartuji
 					ByzanceClient::init_itf(Byzance::_itf);
-					HttpServer::init_itf(Byzance::_itf);
+					Configurator::get_webview(&tmp32);
+					if(tmp32){
+						// inicializace HTTP serveru
+						HttpServer::init_itf(Byzance::_itf);
+					}
 
 				} else {
 					BYZANCE_WARNING("byzance: interface connect failed (err=%d)\n", rc);
@@ -776,8 +780,11 @@ void Byzance::_thread_byzance_function() {
 
 					BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
 					ByzanceClient::connect(&connection);
-
-					HttpServer::run();
+					Configurator::get_webview(&tmp32);
+					if(tmp32){
+						// inicializace HTTP serveru
+						HttpServer::run();
+					}
 
 					Byzance::_wd->service();		// Feed the dog.
 
