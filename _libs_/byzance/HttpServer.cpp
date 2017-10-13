@@ -222,12 +222,16 @@ void HttpServer::_thread_http_function() {
 					_send_response(response_data);
 
 					response_data.clear();
+					response_header.clear();
 
 				} else {
-
+					SERVER_WARNING("http:request invalid\n");
 				}
 
-				_http_socket->close();
+				rc = _http_socket->close();
+				if(rc){
+					SERVER_ERROR("http: socket close error = %d\n", rc);
+				}
 
 			} else {
 				SERVER_ERROR("http: accept error = %d\n", rc);
