@@ -1,8 +1,8 @@
 #include "byzance.h"
-#include "MFRC523.h"
+#include "MFRC522.h"
 
 //initiate I2C for RC522
-MFRC523 rfid(X07,X06,X15);//MFRC522    RfChip   (X14, X12, X10, X08, X04);
+MFRC522 rfid(X07,X06,X15);//MFRC522    RfChip   (X14, X12, X10, X08, X04);
 //zdroj https://github.com/ljos/MFRC522
 
 int err;
