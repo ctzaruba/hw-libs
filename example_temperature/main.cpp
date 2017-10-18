@@ -4,14 +4,14 @@
 #include "DHT.h"
 
 //initiate I2C for SHT21
-I2C i2c(X13,X15);
+I2C i2c(X07,X06);
 SHT21 sht(&i2c);
-
+AnalogIn   light(X05);
 //initiate I2C for MS5637
-ms5637 ms(X13, X15);
+ms5637 ms(X07,X06);
 
 //initiate AM2302 sensor
-DHT sensor(X10, AM2302);
+//DHT sensor(X10, AM2302);
 
 int err;
 #define BYZANCE_OVER_USB 0
@@ -72,11 +72,11 @@ void loop(){
     h = sht.readHumidity();
     p=-1;
     printf("sht21:  t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);
-
+    printf("light = %d\n",32768-light.read_u16());
     /*
      * reading data from AM2302
      * temperature and humidity
-     */
+
     err = sensor.readData();
 	if (err != 0) {
 		printf("AM2302: error %i \n",err);
@@ -84,11 +84,11 @@ void loop(){
 		t=sensor.ReadTemperature(CELCIUS);
 		h=sensor.ReadHumidity();
 		printf("AM2302: t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);
-	}
+	}*/
 
 
 
-    Thread::wait(2000);
+    Thread::wait(500);
 }
 
 
