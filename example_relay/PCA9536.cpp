@@ -22,6 +22,32 @@ int PCA9536::set_value(uint8_t value){
 	return _write_reg(PCA9536_REG_OUTPUT,value&0xFF);
 }
 
+int PCA9536::set_output(uint8_t pin){
+	if(pin >= PCA9536_PINS){	//check if pin is valid
+		return -2;
+	}
+	uint8_t temp;
+	int rc = _read_reg(PCA9536_REG_CONFIGURATION,&temp);	//read current value
+	if(rc != 0)
+		return rc;
+	uint8_t mask=~(1<<pin);
+	rc = _write_reg(PCA9536_REG_CONFIGURATION,temp&mask);	//set pin direction to 0
+	return rc;
+}
+
+int PCA9536::set_input(uint8_t pin){
+	if(pin >= PCA9536_PINS){	//check if pin is valid
+		return -2;
+	}
+	uint8_t temp;
+	int rc = _read_reg(PCA9536_REG_CONFIGURATION,&temp);	//read current value
+	if(rc != 0)
+		return rc;
+	uint8_t mask=1<<pin;
+	rc = _write_reg(PCA9536_REG_CONFIGURATION,temp|mask);	//set pin direction to 1
+	return rc;
+}
+
 int PCA9536::set_value(uint8_t pin, uint8_t value){
 	if(pin >= PCA9536_PINS){	//check if pin is valid
 		return -2;
