@@ -7,11 +7,31 @@
 I2C i2c(X07,X06);
 SHT21 sht(&i2c);
 AnalogIn   light(X05);
+AnalogIn   pt1000(X04);
 //initiate I2C for MS5637
 ms5637 ms(X07,X06);
 
 //initiate AM2302 sensor
 //DHT sensor(X10, AM2302);
+/*
+ * konstanty pro vypocet odporu snimace Rt
+ *
+ * A - zesileni neinvertujiciho stupne
+ * R - ve schematu R4
+ * Rt = R*(1 - 4*(p - 0,5)/A)
+ */
+#define PT1000_A 3.2			//1+R6/R8
+#define PT1000_R 1200			//R4
+
+
+/*
+ * konstanty prevod Rt -> t
+ * linearizace prevodni tabulky pro Pt1000
+ * t = K*Rt + q
+ */
+#define PT1000_K 0.2616828		//umera
+#define PT1000_Q -261.12319		//posun po ose y
+
 
 int err;
 #define BYZANCE_OVER_USB 0
@@ -73,6 +93,10 @@ void loop(){
     p=-1;
     printf("sht21:  t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);
     printf("light = %d\n",32768-light.read_u16());
+    float pom = pt1000.read();
+    float r = PT1000_R*(1-4*(pom-0.5)/PT1000_A);
+    t=PT1000_K*r+PT1000_Q;
+    printf("pt1000 p = %f r = %f t = %f\n",pom,r,t);
     /*
      * reading data from AM2302
      * temperature and humidity
