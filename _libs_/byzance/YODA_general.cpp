@@ -714,7 +714,7 @@ void Byzance::_thread_byzance_function() {
 
 				int rc_conf = Configurator::get_netsource(&tmp32);
 				if(rc_conf){
-					BYZANCE_WARNING("byzance: error getting netsource from Configurator\n");
+					BYZANCE_WARNING("byzance: error getting netsource from Configurator %d\n",rc_conf);
 				}
 				else switch(tmp32){
 				case NETSOURCE_ETHERNET:
@@ -990,6 +990,10 @@ Thread::State Byzance::get_state(void){
 
 osPriority Byzance::get_priority(void){
 	return _thread_byzance->get_priority();
+}
+
+bool Byzance::get_connected_link(void){
+	return _link_connected;
 }
 
 // internal function for this class which calls user callback for higher layer
