@@ -29,7 +29,7 @@ MFRC522::MFRC522(PinName sda,
                  PinName scl,
                  PinName reset) : m_I2C(sda, scl), m_RESET(reset)
 {
-
+  //todo remove reset pin? we are using soft reset
   m_RESET    = 1;
   m_I2C.frequency(400000);
 
