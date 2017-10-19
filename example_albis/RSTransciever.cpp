@@ -11,13 +11,15 @@ NetworkInterface *RSTransciever::_itf;
 int8_t RSTransciever::_socket;
 char RSTransciever::_br_ip[64];
 RSMode RSTransciever::_mode;
+Serial *RSTransciever::_serial;
 
-int RSTransciever::init(RSMode mode,LoWPANNDInterface *mesh){
-	printf("RSTransciever: intiating\n");
+int RSTransciever::init(RSMode mode,LoWPANNDInterface *mesh, Serial *s){
+	RSTRANSCIEVER_INFO("RSTransciever: intiating\n");
 	if(mode == MODE_CENTRAL){
-		printf("RSTransciever: error - invalid configuration (cant be central with mesh interface)\n");
+		RSTRANSCIEVER_ERROR("RSTransciever: error - invalid configuration (cant be central with mesh interface)\n");
 		return -1;
 	}
+	_serial = s;
 	_itf = (NetworkInterface*)mesh;
 	mesh->getRouterIpAddress(_br_ip,sizeof(_br_ip));
 	_prepare_socket(mode);
@@ -25,12 +27,13 @@ int RSTransciever::init(RSMode mode,LoWPANNDInterface *mesh){
 	return 0;
 }
 
-int RSTransciever::init(RSMode mode){
-	printf("RSTransciever: intiating\n");
+int RSTransciever::init(RSMode mode, Serial *s){
+	RSTRANSCIEVER_INFO("RSTransciever: intiating\n");
 	if(mode == MODE_PERIPHERAL){
-		printf("RSTransciever: error - invalid configuration (cant be central without mesh interface)\n");
+		RSTRANSCIEVER_ERROR("RSTransciever: error - invalid configuration (cant be central without mesh interface)\n");
 		return -1;
 	}
+	_serial = s;
 	_prepare_socket(mode);
 	_mode = MODE_CENTRAL;
 }
@@ -46,27 +49,25 @@ int RSTransciever::send(uint8_t *data, uint16_t len){
 	}
 	else if(_mode == MODE_PERIPHERAL){
 		addr.identifier = RS_CENTRAL_PORT;
-		printf("br ip %s\n",_br_ip);
 		ip6_addr_t br;
 		int rc = ip6addr_aton(_br_ip,&br);
-		printf("conversion returned %d\n");
 		memcpy(addr.address,&br,16);	//send everyting on border router ip
 	}
 	else{
-		printf("RSTransciever: invalid mode!\n");
+		RSTRANSCIEVER_ERROR("RSTransciever: invalid mode!\n");
 	}
-	printf("RSTransciever: sending msg len %d\n",len);
+	RSTRANSCIEVER_INFO("RSTransciever: sending msg len %d\n",len);
 	return socket_sendto(_socket,&addr,data,len);
 }
 
 int RSTransciever::_prepare_socket(RSMode mode){
-	printf("RSTransciever: preparing socket\n");
+	RSTRANSCIEVER_INFO("RSTransciever: preparing socket\n");
 	if(mode == MODE_CENTRAL){
 		_socket = socket_open(SOCKET_UDP,RS_CENTRAL_PORT,_socket_cb);
 	}else if(mode == MODE_PERIPHERAL){
 		_socket = socket_open(SOCKET_UDP,RS_PERIPHERAL_PORT,_socket_cb);
 	}
-	printf("RSTransciever: socket id is %d\n",_socket);
+	RSTRANSCIEVER_INFO("RSTransciever: socket id is %d\n",_socket);
 	ns_address_t addr;
 	memcpy(addr.address,ns_in6addr_any,16);
 	if(mode == MODE_CENTRAL){
@@ -77,7 +78,10 @@ int RSTransciever::_prepare_socket(RSMode mode){
 
 	addr.type = ADDRESS_IPV6;
 	int rc = socket_bind(_socket,&addr);
-	printf("RSTransciever: socket_bind ret %d\n",rc);
+	if(rc < 0){
+		RSTRANSCIEVER_ERROR("RSTransciever: error binding socket %d\n",rc);
+	}
+	RSTRANSCIEVER_INFO("RSTransciever: socket_bind ret %d\n",rc);
 }
 
 void RSTransciever::_socket_cb(void *ev){
@@ -85,22 +89,21 @@ void RSTransciever::_socket_cb(void *ev){
 	uint8_t buffer[RS_MAX_MSG_LEN];
 	switch(sc->event_type){
 	case SOCKET_TX_DONE:
-		printf("RSTransciever: transmit done\n");
+		RSTRANSCIEVER_TRACE("RSTransciever: transmit done\n");
 		break;
 	case SOCKET_DATA:
-		printf("RSTransciever: recieved data len %d\n",sc->d_len);
-
+		RSTRANSCIEVER_INFO("RSTransciever: recieved data len %d\n",sc->d_len);
 		socket_read(_socket,NULL,buffer,sizeof(buffer));
 		for(uint16_t i=0; i<RS_MAX_MSG_LEN && i< sc->d_len;i++){
-			printf("%c",buffer[i]);
+			_serial->putc(buffer[i]);
 		}
-		printf("\n");
+		Thread::wait(RS_DELAY);
 		break;
 	case SOCKET_TX_FAIL:
-		printf("RSTransciever: transmit failed\n",sc->d_len);
+		RSTRANSCIEVER_ERROR("RSTransciever: transmit failed\n",sc->d_len);
 		break;
 	default:
-		printf("RSTransciever: other event %d\n",sc->event_type);
+		RSTRANSCIEVER_WARNING("RSTransciever: other event %d\n",sc->event_type);
 	}
 }
 

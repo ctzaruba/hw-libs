@@ -13,10 +13,74 @@
 #include "socket_api.h"
 #include "net_interface.h"
 #include "ip6_addr.h"
+#include "byzance_debug.h"
 
-#define RS_CENTRAL_PORT 51237
-#define RS_PERIPHERAL_PORT 51236
-#define RS_MAX_MSG_LEN 255
+//logs
+
+#ifndef RSTRANSCIEVER_DEBUGGING
+#define RSTRANSCIEVER_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
+#endif
+
+#if RSTRANSCIEVER_DEBUGGING
+	#if RSTRANSCIEVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
+		#define RSTRANSCIEVER_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
+	#else
+		#define RSTRANSCIEVER_LOG(...);			{}
+	#endif
+
+	#if RSTRANSCIEVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
+		#define RSTRANSCIEVER_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
+	#else
+		#define RSTRANSCIEVER_ERROR(...);			{}
+	#endif
+
+	#if RSTRANSCIEVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
+		#define RSTRANSCIEVER_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
+	#else
+		#define RSTRANSCIEVER_WARNING(...);		{}
+	#endif
+
+	#if RSTRANSCIEVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
+		#define RSTRANSCIEVER_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
+	#else
+		#define RSTRANSCIEVER_INFO(...);			{}
+	#endif
+
+	#if RSTRANSCIEVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
+		#define RSTRANSCIEVER_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
+	#else
+		#define RSTRANSCIEVER_DEBUG(...);			{}
+	#endif
+
+	#if RSTRANSCIEVER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
+		#define RSTRANSCIEVER_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
+	#else
+		#define RSTRANSCIEVER_TRACE(...);			{}
+	#endif
+
+#else
+	#define RSTRANSCIEVER_LOG(...);				{}
+	#define RSTRANSCIEVER_ERROR(...);				{}
+	#define RSTRANSCIEVER_WARNING(...);			{}
+	#define RSTRANSCIEVER_INFO(...);				{}
+	#define RSTRANSCIEVER_DEBUG(...);				{}
+	#define RSTRANSCIEVER_TRACE(...);				{}
+#endif
+
+//network settings
+#define RS_CENTRAL_PORT 	51237
+#define RS_PERIPHERAL_PORT 	51236
+
+
+#define RS_MAX_MSG_LEN 		255
+
+//signals
+#define RS_SIGNAL_TIMEOUT 	1<<1
+#define RS_SIGNAL_NEW_CHAR 	1
+
+//link settings
+#define RS_BAUDRATE 		115200
+#define RS_DELAY 			(uint64_t)((80*1000000)/RS_BAUDRATE)	//8 characters delay; 10/BADRATE = 1 character in us
 
 typedef enum{
 	MODE_CENTRAL,
@@ -39,8 +103,8 @@ struct ip6_addr_t {
 
 class RSTransciever{
 public:
-	static int init(RSMode mode,LoWPANNDInterface *mesh);
-	static int init(RSMode mode);
+	static int init(RSMode mode,LoWPANNDInterface *mesh, Serial *s);
+	static int init(RSMode mode, Serial *s);
 	static int send(uint8_t *data, uint16_t len);
 	//int yield(RSMode mode,LoWPANNDInterface mesh);
 protected:
@@ -52,6 +116,7 @@ protected:
 	static int8_t _socket;
 	static char _br_ip[64];
 	static RSMode _mode;
+	static Serial *_serial;
 #if !LWIP_IPV6
 	static int	ip6addr_aton(const char *cp, ip6_addr_t *addr);
 #endif

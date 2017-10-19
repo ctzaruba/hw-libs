@@ -20,13 +20,10 @@ extern LoWPANNDInterface mesh;
  */
 void to_computer(const char* format, ...);
 
-#define RS_PERIPHERAL
+//#define RS_PERIPHERAL
 static Timeout to;		//timeout
 static osThreadId tID;	//thread ID
-#define RS_SIGNAL_TIMEOUT 0x2
-#define RS_SIGNAL_NEW_CHAR 0x1
-#define RS_BAUDRATE 115200
-#define RS_DELAY (uint64_t)((80*1000000)/RS_BAUDRATE)	//8 characters delay; 10/BADRATE = 1 character in us
+
 
 
 // speciální funkce, do které program skočí dřív než do initu
@@ -68,9 +65,9 @@ void loop(){
 	L1=0;
 
 #ifdef RS_PERIPHERAL
-	RSTransciever::init(MODE_PERIPHERAL,&mesh);	//call init as peripheral
+	RSTransciever::init(MODE_PERIPHERAL,&mesh,&pc);	//call init as peripheral
 #else
-	RSTransciever::init(MODE_CENTRAL);			//call init as central
+	RSTransciever::init(MODE_CENTRAL,&pc);			//call init as central
 #endif
 
 	uint32_t counter=0;
