@@ -522,6 +522,15 @@ class Byzance {
 		_restart_follows_callback.attach(object, member);
 	}
 
+    /** get_connected_link
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static bool get_connected_link(void);
+
+
 protected:
 
     static Thread				*_thread_byzance;
@@ -627,6 +636,7 @@ protected:
      * @return TODO doplnit
      */
     static osPriority get_priority(void);
+
 
 private:
     /*
