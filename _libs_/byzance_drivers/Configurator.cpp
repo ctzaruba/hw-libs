@@ -150,6 +150,11 @@ int Configurator::set_defaults(bool forced){
 				_config.restartbl = DEFAULTS_CONF_RESTARTBL;
 				correct = 1;
 			}
+
+			if(_config.autojump==0xFFFFFFFF){
+				_config.autojump = DEFAULTS_CONF_AUTOJUMP;
+				correct = 1;
+			}
 		}
 	}
 
@@ -370,6 +375,18 @@ int Configurator::get_restartbl(uint32_t* val, uint32_t ms){
 	CONFIGURATOR_MUTEX_LOCK;
 
 	*val = _config.restartbl;
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::get_autojump(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	*val = _config.autojump;
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -819,6 +836,33 @@ int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
 	if(val!=_config.restartbl){
 
 		_config.restartbl = val;
+
+		// save it
+		if(save){
+			rc = _save_config();
+			if(rc){
+				CONFIGURATOR_MUTEX_UNLOCK;
+				return CONFIG_ERROR_MEMORY;
+			}
+		}
+	}
+
+	CONFIGURATOR_MUTEX_UNLOCK;
+	return CONFIG_OK;
+}
+
+int Configurator::set_autojump(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_INIT_CHECK;
+
+	CONFIGURATOR_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// parameter has changed
+	if(val!=_config.autojump){
+
+		_config.autojump = val;
 
 		// save it
 		if(save){

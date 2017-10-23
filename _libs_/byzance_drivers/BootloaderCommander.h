@@ -162,6 +162,7 @@ class BootloaderCommander{
 		static int cmd_lowpanbr(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_restartbl(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_revision(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_autojump(cmd_type_t type, const char* arg, char* resp);
 
 		static int cmd_info(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_memsize(cmd_type_t type, const char* arg, char* resp);
@@ -273,6 +274,7 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_BOTH, "lowpanbr",		BootloaderCommander::cmd_lowpanbr},
 	{COMMAND_TYPE_BOTH, "restartbl",	BootloaderCommander::cmd_restartbl},
 	{COMMAND_TYPE_BOTH, "revision",		BootloaderCommander::cmd_revision},
+	{COMMAND_TYPE_BOTH, "autojump",		BootloaderCommander::cmd_autojump},
   
 #if BYZANCE_SUPPORTS_WIFI
 	{COMMAND_TYPE_BOTH, "wifi_ssid",	BootloaderCommander::cmd_wifi_ssid},

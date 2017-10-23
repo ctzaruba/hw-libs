@@ -237,6 +237,8 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_restartbl), response);
 	cmd_revision(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_revision), response);
+	cmd_autojump(COMMAND_TYPE_WITHOUT, "", response);
+	COMMANDER_INFO("%s=%s\n", _get_name(cmd_autojump), response);
   
 #if BYZANCE_SUPPORTS_WIFI
 	cmd_wifi_ssid(COMMAND_TYPE_WITHOUT, "", response);
@@ -878,6 +880,24 @@ int BootloaderCommander::cmd_revision(cmd_type_t type, const char* arg, char* re
 	// read back from OTP
 	tmp32 = get_revision();
 	sprintf(resp, "%08X", (unsigned int)tmp32);
+
+	return COMMAND_RESPONSE_OK;
+
+}
+
+int BootloaderCommander::cmd_autojump(cmd_type_t type, const char* arg, char* resp){
+
+	uint32_t tmp32 = 0;
+
+	if (type == COMMAND_TYPE_PARAM){
+
+		tmp32 = atoi(arg);
+		Configurator::set_autojump(tmp32);
+
+	}
+
+	Configurator::get_autojump(&tmp32);
+	sprintf(resp, "%d", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 
