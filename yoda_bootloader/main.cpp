@@ -728,6 +728,8 @@ void command_mode(){
 			data_flag = 0;
 
 			ledRed = BOOTLOADER_LED_OFF;
+
+			autojump.reset();
 		}
 
 		/*

@@ -177,6 +177,8 @@ int Configurator::set_defaults(bool forced){
 
 int Configurator::get_flashflag(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -190,6 +192,8 @@ int Configurator::get_flashflag(uint32_t* val, uint32_t ms){
 
 int Configurator::get_autobackup(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -201,6 +205,8 @@ int Configurator::get_autobackup(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_wdenable(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -214,6 +220,8 @@ int Configurator::get_wdenable(uint32_t* val, uint32_t ms){
 
 int Configurator::get_wdtime(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -225,6 +233,8 @@ int Configurator::get_wdtime(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_blreport(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -238,6 +248,8 @@ int Configurator::get_blreport(uint32_t* val, uint32_t ms){
 
 int Configurator::get_netsource(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -249,6 +261,8 @@ int Configurator::get_netsource(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_configured(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -262,6 +276,8 @@ int Configurator::get_configured(uint32_t* val, uint32_t ms){
 
 int Configurator::get_launched(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -273,6 +289,8 @@ int Configurator::get_launched(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_alias(char* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -286,6 +304,8 @@ int Configurator::get_alias(char* val, uint32_t ms){
 
 int Configurator::get_trusted(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -297,6 +317,8 @@ int Configurator::get_trusted(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_backuptime(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -310,6 +332,8 @@ int Configurator::get_backuptime(uint32_t* val, uint32_t ms){
 
 int Configurator::get_webview(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -321,6 +345,8 @@ int Configurator::get_webview(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_webport(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -334,6 +360,8 @@ int Configurator::get_webport(uint32_t* val, uint32_t ms){
 
 int Configurator::get_timeoffset(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -345,6 +373,8 @@ int Configurator::get_timeoffset(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_timesync(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -358,6 +388,8 @@ int Configurator::get_timesync(uint32_t* val, uint32_t ms){
 
 int Configurator::get_lowpanbr(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -369,6 +401,8 @@ int Configurator::get_lowpanbr(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::get_restartbl(uint32_t* val, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -382,6 +416,8 @@ int Configurator::get_restartbl(uint32_t* val, uint32_t ms){
 
 int Configurator::get_autojump(uint32_t* val, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -393,6 +429,8 @@ int Configurator::get_autojump(uint32_t* val, uint32_t ms){
 }
 
 int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -421,6 +459,8 @@ int Configurator::set_flashflag(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_autobackup(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -447,6 +487,8 @@ int Configurator::set_autobackup(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_wdenable(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -475,6 +517,8 @@ int Configurator::set_wdenable(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_wdtime(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -501,6 +545,8 @@ int Configurator::set_wdtime(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_blreport(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -529,6 +575,8 @@ int Configurator::set_blreport(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_netsource(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -555,6 +603,8 @@ int Configurator::set_netsource(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_configured(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -583,6 +633,8 @@ int Configurator::set_configured(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -609,6 +661,8 @@ int Configurator::set_launched(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_alias(const char* val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -637,6 +691,8 @@ int Configurator::set_alias(const char* val, bool save, uint32_t ms){
 
 int Configurator::set_trusted(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -663,6 +719,8 @@ int Configurator::set_trusted(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_backuptime(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -691,6 +749,8 @@ int Configurator::set_backuptime(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_webview(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -717,6 +777,8 @@ int Configurator::set_webview(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -745,6 +807,8 @@ int Configurator::set_webport(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_timeoffset(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -771,6 +835,8 @@ int Configurator::set_timeoffset(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_timesync(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 
@@ -799,6 +865,8 @@ int Configurator::set_timesync(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_lowpanbr(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -826,6 +894,8 @@ int Configurator::set_lowpanbr(uint32_t val, bool save, uint32_t ms){
 
 int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
 
+	CONFIGURATOR_UNUSED_MS;
+
 	CONFIGURATOR_INIT_CHECK;
 
 	CONFIGURATOR_MUTEX_LOCK;
@@ -852,6 +922,8 @@ int Configurator::set_restartbl(uint32_t val, bool save, uint32_t ms){
 }
 
 int Configurator::set_autojump(uint32_t val, bool save, uint32_t ms){
+
+	CONFIGURATOR_UNUSED_MS;
 
 	CONFIGURATOR_INIT_CHECK;
 

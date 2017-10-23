@@ -178,6 +178,8 @@ int BinManager::set_defaults(bool forced){
 
 int BinManager::get_version_name(bin_component_t comp, char* val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -189,6 +191,8 @@ int BinManager::get_version_name(bin_component_t comp, char* val, uint32_t ms){
 }
 
 int BinManager::get_version_major(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -202,6 +206,8 @@ int BinManager::get_version_major(bin_component_t comp, char* val, uint32_t ms){
 
 int BinManager::get_version_minor(bin_component_t comp, char* val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -213,6 +219,8 @@ int BinManager::get_version_minor(bin_component_t comp, char* val, uint32_t ms){
 }
 
 int BinManager::get_version_patch(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -226,6 +234,8 @@ int BinManager::get_version_patch(bin_component_t comp, char* val, uint32_t ms){
 
 int BinManager::get_version_ascii(bin_component_t comp, char* val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -237,6 +247,8 @@ int BinManager::get_version_ascii(bin_component_t comp, char* val, uint32_t ms){
 }
 
 int BinManager::get_size(bin_component_t comp, uint32_t* val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -250,6 +262,8 @@ int BinManager::get_size(bin_component_t comp, uint32_t* val, uint32_t ms){
 
 int BinManager::get_crc(bin_component_t comp, uint32_t* val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -261,6 +275,8 @@ int BinManager::get_crc(bin_component_t comp, uint32_t* val, uint32_t ms){
 }
 
 int BinManager::get_timestamp(bin_component_t comp, uint32_t* val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -274,6 +290,8 @@ int BinManager::get_timestamp(bin_component_t comp, uint32_t* val, uint32_t ms){
 
 int BinManager::get_build_id(bin_component_t comp, char* val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -285,6 +303,8 @@ int BinManager::get_build_id(bin_component_t comp, char* val, uint32_t ms){
 }
 
 int BinManager::get_name(bin_component_t comp, char* val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -298,6 +318,8 @@ int BinManager::get_name(bin_component_t comp, char* val, uint32_t ms){
 
 int BinManager::get_state(bin_component_t comp, bin_state_t* val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -309,6 +331,8 @@ int BinManager::get_state(bin_component_t comp, bin_state_t* val, uint32_t ms){
 }
 
 int BinManager::set_version_name(bin_component_t comp, char val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -334,6 +358,8 @@ int BinManager::set_version_name(bin_component_t comp, char val, uint32_t ms){
 
 int BinManager::set_version_major(bin_component_t comp, char val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -357,6 +383,8 @@ int BinManager::set_version_major(bin_component_t comp, char val, uint32_t ms){
 }
 
 int BinManager::set_version_minor(bin_component_t comp, char val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -382,6 +410,8 @@ int BinManager::set_version_minor(bin_component_t comp, char val, uint32_t ms){
 
 int BinManager::set_version_patch(bin_component_t comp, char val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -405,6 +435,8 @@ int BinManager::set_version_patch(bin_component_t comp, char val, uint32_t ms){
 }
 
 int BinManager::set_size(bin_component_t comp, uint32_t val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -430,6 +462,8 @@ int BinManager::set_size(bin_component_t comp, uint32_t val, uint32_t ms){
 
 int BinManager::set_crc(bin_component_t comp, uint32_t val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -452,6 +486,8 @@ int BinManager::set_crc(bin_component_t comp, uint32_t val, uint32_t ms){
 }
 
 int BinManager::set_timestamp(bin_component_t comp, uint32_t val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_INIT_CHECK;
 
@@ -476,6 +512,8 @@ int BinManager::set_timestamp(bin_component_t comp, uint32_t val, uint32_t ms){
 
 int BinManager::set_build_id(bin_component_t comp, char* val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -499,6 +537,8 @@ int BinManager::set_build_id(bin_component_t comp, char* val, uint32_t ms){
 
 int BinManager::set_name(bin_component_t comp, char* val, uint32_t ms){
 
+	BINMANAGER_UNUSED_MS;
+
 	BINMANAGER_INIT_CHECK;
 
 	BINMANAGER_MUTEX_LOCK;
@@ -521,6 +561,8 @@ int BinManager::set_name(bin_component_t comp, char* val, uint32_t ms){
 }
 
 int BinManager::set_state(bin_component_t comp, bin_state_t val, uint32_t ms){
+
+	BINMANAGER_UNUSED_MS;
 
 	BINMANAGER_MUTEX_LOCK;
 

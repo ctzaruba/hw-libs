@@ -136,6 +136,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 int BootloaderCommander::cmd_ping(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(type);
 	UNUSED(arg);
 
 	strcpy(resp, "ok");
@@ -147,6 +148,7 @@ int BootloaderCommander::cmd_ping(cmd_type_t type, const char* arg, char* resp){
 int BootloaderCommander::cmd_help(cmd_type_t type, const char* arg, char* resp){
 
 	UNUSED(arg);
+	UNUSED(resp);
 
 	for(uint32_t i = 0; i<_cmdcount; i++){
 		COMMANDER_INFO("%s (%s)\n", commands[i].name, type_to_str(commands[i].type));
@@ -159,6 +161,8 @@ int BootloaderCommander::cmd_help(cmd_type_t type, const char* arg, char* resp){
 int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* resp){
 
 	UNUSED(type);
+	UNUSED(arg);
+	UNUSED(resp);
 
 	char response[256];
 

@@ -95,28 +95,21 @@ extern void bootloader_print(const char* format, ...);
 #define CONFIGURATOR_DEFAULT_TIMEOUT	300
 
 #if BYZANCE_BOOTLOADER
-
-#define CONFIGURATOR_MUTEX_DEFINITION_H
-
-#define CONFIGURATOR_MUTEX_DEFINITION_C
-
-#define	CONFIGURATOR_MUTEX_LOCK
-
-#define	CONFIGURATOR_MUTEX_UNLOCK
-
+	#define CONFIGURATOR_MUTEX_DEFINITION_H
+	#define CONFIGURATOR_MUTEX_DEFINITION_C
+	#define	CONFIGURATOR_MUTEX_LOCK
+	#define	CONFIGURATOR_MUTEX_UNLOCK
+	#define	CONFIGURATOR_UNUSED_MS	UNUSED(ms)
 #else
-
-#define CONFIGURATOR_MUTEX_DEFINITION_H	static	Mutex _lock
-
-#define CONFIGURATOR_MUTEX_DEFINITION_C	Mutex	Configurator::_lock
-
-#define	CONFIGURATOR_MUTEX_LOCK \
-	if(_lock.lock(ms)!=osOK){\
-		CONFIGURATOR_ERROR("config: config variable was not locked\n");\
-		return CONFIG_ERROR_BUSY;\
-	}\
-
-#define	CONFIGURATOR_MUTEX_UNLOCK _lock.unlock()
+	#define CONFIGURATOR_MUTEX_DEFINITION_H	static	Mutex _lock
+	#define CONFIGURATOR_MUTEX_DEFINITION_C	Mutex	Configurator::_lock
+	#define	CONFIGURATOR_MUTEX_LOCK \
+		if(_lock.lock(ms)!=osOK){\
+			CONFIGURATOR_ERROR("config: config variable was not locked\n");\
+			return CONFIG_ERROR_BUSY;\
+		}
+	#define	CONFIGURATOR_MUTEX_UNLOCK _lock.unlock()
+	#define	CONFIGURATOR_UNUSED_MS
 
 #endif
 
