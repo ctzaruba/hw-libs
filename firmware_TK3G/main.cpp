@@ -102,7 +102,7 @@ void init(){
 		while(1){
 			dbg.printf("expander1 connection failed!!!\n");
 			Thread::wait(1000);
-			ledRed != ledRed;
+			ledRed = !ledRed;
 		}
 	}
 
