@@ -128,6 +128,14 @@ void TLSSocket::set_timeout(int timeout){
 	_tcpsocket->set_timeout(timeout);
 }
 
+nsapi_error_t TLSSocket::bind(const char *address, uint16_t port){
+	return _tcpsocket->bind(address,port);
+}
+
+nsapi_error_t TLSSocket::bind(const SocketAddress &address){
+	return _tcpsocket->bind(address);
+}
+
 int TLSSocket::_ssl_recv(void *ctx, unsigned char *buf, size_t len) {
     int recv = -1;
     TCPSocket *socket = static_cast<TCPSocket *>(ctx);

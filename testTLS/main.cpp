@@ -72,16 +72,17 @@ void loop(){
     } else {
         printf("No Client IP Address\r\n");
     }
-
-        /*HelloHTTPS *hello = new HelloHTTPS(HTTPS_SERVER_NAME, HTTPS_SERVER_PORT, eth_iface);
-    hello->startTest(HTTPS_PATH);
-    delete hello;*/
     DigitalOut LD(Y14);
+
+    //allocate socket
     TLSSocket *tls = new TLSSocket(eth_iface);
+    //set it as blocking
     tls->set_blocking(true);
+    //connect to remote - TCP connectiot + TLS hanshake
     tls->connect("httpbin.org",443);
-    //uint8_t header[] = "GET /status/418 HTTP/1.1\nHost: https://httpbin.org\n";
-    const uint8_t header[] = { /* Packet 13 */
+
+    //this is raw http request for http://httpbin.org/status/418
+    const uint8_t header[] = {
     0x47, 0x45, 0x54, 0x20, 0x2f, 0x73, 0x74, 0x61,
     0x74, 0x75, 0x73, 0x2f, 0x34, 0x31, 0x38, 0x20,
     0x48, 0x54, 0x54, 0x50, 0x2f, 0x31, 0x2e, 0x31,
@@ -150,17 +151,23 @@ void loop(){
     0x69, 0x71, 0x75, 0x65, 0x5f, 0x64, 0x61, 0x79,
     0x3d, 0x31, 0x0d, 0x0a, 0x0d, 0x0a };
 
-    uint8_t buffer[512];
 
+    //send the header
     int ret = tls->send(header,sizeof(header));
-
     printf("sending %d bytes returned %d\n",sizeof(header),ret);
+
+    //recv result to buffer
+    uint8_t buffer[512];
     ret = tls->recv(buffer,sizeof(buffer));
     printf("recv returned %d\n",ret);
-    if(ret>0)
+    if(ret>0){
     	for(uint16_t i = 0; i<ret; i++){
     		printf("%c",buffer[i]);
     	}
+    }
+    printf("\n");
+
+
     while(1){
     	LD=!LD;
     	Thread::wait(1000);

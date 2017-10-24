@@ -72,7 +72,14 @@
 
 
 
-
+/*
+ * todo SSL_CA_PEM should be stored in flash
+ *
+ * we should create some KeyManager to manage keys, certificates etc.
+ *
+ * this is certificate for Lets encrypt authority, it wont work with other
+ * authorities or if deprecated
+ */
 const char SSL_CA_PEM[] = "-----BEGIN CERTIFICATE-----\n\
 MIIEkjCCA3qgAwIBAgIQCgFBQgAAAVOFc2oLheynCDANBgkqhkiG9w0BAQsFADA/\n\
 MSQwIgYDVQQKExtEaWdpdGFsIFNpZ25hdHVyZSBUcnVzdCBDby4xFzAVBgNVBAMT\n\
@@ -104,18 +111,13 @@ KOqkqm57TH2H3eDJAkSnh6/DNFu0Qg==\n\
 class TLSSocket{
 public:
 
-
 	TLSSocket(NetworkInterface *itf);
-
 
 	~TLSSocket();
 
-
 	nsapi_error_t connect(const char *host, uint16_t port);
 
-
 	nsapi_size_or_error_t send(const void *data, nsapi_size_t size);
-
 
 	nsapi_size_or_error_t recv(void *data, nsapi_size_t size);
 
@@ -123,6 +125,9 @@ public:
 
 	void set_timeout(int timeout);
 
+	nsapi_error_t bind(const char *address, uint16_t port);
+
+	nsapi_error_t bind(const SocketAddress &address);
 
 protected:
 	TCPSocket *_tcpsocket;
