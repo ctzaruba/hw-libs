@@ -86,20 +86,24 @@ nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
     /* It also means the handshake is done, time to print info */
     TLSSOCKET_INFO("TLSSocket: TLS connection to %s established\n", host);
 
-    const uint32_t buf_size = 1024;
-    char *buf = new char[buf_size];
+  /*
+   * we dont want to print cert info by default
+   * uncomment this to print cert info
+   *
+    char buf[1024];
+    const uint32_t buf_size = sizeof(buf);
+
     mbedtls_x509_crt_info(buf, buf_size, "\r    ",
                     mbedtls_ssl_get_peer_cert(&_ssl));
-    TLSSOCKET_INFO("TLSSocket: server certificate:\n%s\n\n", buf);
-
+    TLSSOCKET_INFO("TLSSocket: server certificate:\n%s\n\n", buf);*/
     uint32_t flags = mbedtls_ssl_get_verify_result(&_ssl);
     if( flags != 0 )
     {
-        mbedtls_x509_crt_verify_info(buf, buf_size, "\r  ! ", flags);
-        TLSSOCKET_ERROR("TLSSocket: Certificate verification failed:\n%s\n", buf);
+       // mbedtls_x509_crt_verify_info(buf, buf_size, "\r  ! ", flags);
+        TLSSOCKET_ERROR("TLSSocket: certificate verification failed\n");
     }
     else{
-    	TLSSOCKET_INFO("TLSSocket: Certificate verification passed\n");
+    	TLSSOCKET_INFO("TLSSocket: certificate verification passed\n");
     }
     return NSAPI_ERROR_OK;
 }

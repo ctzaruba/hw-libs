@@ -167,6 +167,7 @@ void loop(){
     }
     printf("\n");
 
+    delete tls;
 
     while(1){
     	LD=!LD;
