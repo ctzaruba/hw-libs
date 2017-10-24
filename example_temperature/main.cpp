@@ -50,6 +50,7 @@ int userRegister;
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
 
+	Byzance::led_module(false);
 #if BYZANCE_OVER_USB
 	ByzanceLogger::init(&usb);
 #else
@@ -61,6 +62,7 @@ void pre_init(){
 }
 
 void init(){
+
 #if BYZANCE_OVER_USB
 	usb.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	usb.printf("Waiting for init...\n");
@@ -93,10 +95,14 @@ void loop(){
     p=-1;
     printf("sht21:  t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);
     printf("light = %d\n",32768-light.read_u16());
-    float pom = pt1000.read();
-    float r = PT1000_R*(1-4*(pom-0.5)/PT1000_A);
-    t=PT1000_K*r+PT1000_Q;
-    printf("pt1000 p = %f r = %f t = %f\n",pom,r,t);
+    static float filtered=0;
+    for(uint8_t i=0; i<16; i++){
+		float pom = pt1000.read();
+		float r = PT1000_R*(1-4*(pom-0.5)/PT1000_A);
+		t=PT1000_K*r+PT1000_Q;
+		filtered=t*0.2+filtered*0.8;
+    }
+    printf("pt1000 tf = %f\n",filtered);
     /*
      * reading data from AM2302
      * temperature and humidity
@@ -112,7 +118,7 @@ void loop(){
 
 
 
-    Thread::wait(500);
+    Thread::wait(100);
 }
 
 
