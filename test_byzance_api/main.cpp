@@ -8,6 +8,9 @@
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
+uint32_t tmp32;
+float tmpf;
+
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
@@ -31,32 +34,28 @@ void pre_init(){
 void init(){
 
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-	to_computer("Version = %c%d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-	uint32_t tmp32;
-	float tmpf;
 	char read_buff[64];
 
-#ifdef NOT_WORKING_YET
 	/*
 	 * things from configurator
 	 */
 	Byzance::get_flashflag(&tmp32);
-	to_computer("main: flashflag: \n", tmp32);
+	to_computer("main: flashflag: %d\n", tmp32);
 
 	Byzance::get_autobackup(&tmp32);
-	to_computer("main: autobackup: \n", tmp32);
+	to_computer("main: autobackup: %d\n", tmp32);
 
 	Byzance::get_blreport(&tmp32);
-	to_computer("main: blreport: \n", tmp32);
+	to_computer("main: blreport: %d\n", tmp32);
 
 	Byzance::get_wdenable(&tmp32);
-	to_computer("main: wdenable: \n", tmp32);
+	to_computer("main: wdenable: %d\n", tmp32);
 
 	Byzance::get_wdtime(&tmp32);
-	to_computer("main: wdtime: \n", tmp32);
+	to_computer("main: wdtime: %d\n", tmp32);
 
 	Byzance::get_netsource(&tmp32);
 	to_computer("main: netsource: \n", tmp32);
@@ -68,47 +67,43 @@ void init(){
 	to_computer("main: alias: %s\n", read_buff);
 
 	Byzance::get_trusted(&tmp32);
-	to_computer("main: trusted: \n", tmp32);
+	to_computer("main: trusted: %d\n", tmp32);
 
 	Byzance::get_backuptime(&tmp32);
-	to_computer("main: backuptime: \n", tmp32);
+	to_computer("main: backuptime: %d\n", tmp32);
 
 	Byzance::get_webview(&tmp32);
-	to_computer("main: webview: \n", tmp32);
+	to_computer("main: webview: %d\n", tmp32);
 
 	Byzance::get_webport(&tmp32);
-	to_computer("main: webport: \n", tmp32);
+	to_computer("main: webport: %u\n", tmp32);
 
 	Byzance::get_timeoffset(&tmp32);
-	to_computer("main: timeoffset: \n", tmp32);
+	to_computer("main: timeoffset: %d\n", tmp32);
 
 	Byzance::get_timesync(&tmp32);
-	to_computer("main: timesync: \n", tmp32);
+	to_computer("main: timesync: %d\n", tmp32);
 
 	Byzance::get_lowpanbr(&tmp32);
-	to_computer("main: lowpanbr: \n", tmp32);
+	to_computer("main: lowpanbr: %d\n", tmp32);
 
 	Byzance::get_restartbl(&tmp32);
-	to_computer("main: restartbl: \n", tmp32);
-
-	Byzance::get_revision(&tmp32);
-	to_computer("main: revision: \n", tmp32);
+	to_computer("main: restartbl: %d\n", tmp32);
 
 	/*
 	 * miscellanious methods
 	 */
 	Byzance::get_revision(&tmp32);
-	to_computer("main: revision: \n", tmp32);
+	to_computer("main: revision: 0x%08X\n", tmp32);
 
 	Byzance::get_uptime(&tmp32);
-	to_computer("main: uptime: \n", tmp32);
+	to_computer("main: uptime: %d\n", tmp32);
 
 	Byzance::get_full_id(read_buff);
-	to_computer("main: full_id: \n", read_buff);
+	to_computer("main: full_id: %s\n", read_buff);
 
 	Byzance::get_supply_voltage(&tmpf);
-	to_computer("main: supply_voltage: \n", tmp32);
-#endif
+	to_computer("main: supply_voltage: %f\n", tmpf);
 
 }
 
@@ -122,6 +117,9 @@ void loop(){
 
 	to_computer("ip=%s\n", Byzance::get_ip_address());
 	Thread::wait(500);
+
+	Byzance::get_supply_voltage(&tmpf);
+	to_computer("main: supply_voltage: %f\n", tmpf);
 }
 
 void to_computer(const char* format, ...){

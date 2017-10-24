@@ -27,28 +27,21 @@ typedef enum : int {
 #define MQTTMANAGER_DEFAULT_TIMEOUT	100
 
 #if BYZANCE_BOOTLOADER
-
-#define MQTTMANAGER_MUTEX_DEFINITION_H
-
-#define MQTTMANAGER_MUTEX_DEFINITION_C
-
-#define	MQTTMANAGER_MUTEX_LOCK
-
-#define	MQTTMANAGER_MUTEX_UNLOCK
-
+	#define MQTTMANAGER_MUTEX_DEFINITION_H
+	#define MQTTMANAGER_MUTEX_DEFINITION_C
+	#define	MQTTMANAGER_MUTEX_LOCK
+	#define	MQTTMANAGER_MUTEX_UNLOCK
+	#define	MQTTMANAGER_UNUSED_MS	UNUSED(ms)
 #else
-
-#define MQTTMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
-
-#define MQTTMANAGER_MUTEX_DEFINITION_C	Mutex	MqttManager::_lock
-
-#define	MQTTMANAGER_MUTEX_LOCK \
-	if(_lock.lock(ms)!=osOK){\
-		MQTTMANAGER_ERROR("mqttmgr: mutex lock error\n");\
-		return MQTTMGR_ERROR_BUSY;\
-	}\
-
-#define	MQTTMANAGER_MUTEX_UNLOCK _lock.unlock()
+	#define MQTTMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
+	#define MQTTMANAGER_MUTEX_DEFINITION_C	Mutex	MqttManager::_lock
+	#define	MQTTMANAGER_MUTEX_LOCK \
+		if(_lock.lock(ms)!=osOK){\
+			MQTTMANAGER_ERROR("mqttmgr: mutex lock error\n");\
+			return MQTTMGR_ERROR_BUSY;\
+		}
+	#define	MQTTMANAGER_MUTEX_UNLOCK _lock.unlock()
+	#define	MQTTMANAGER_UNUSED_MS
 
 #endif
 

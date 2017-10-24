@@ -453,17 +453,16 @@ Byzance_Err_TypeDef Byzance::get_full_id(char* val){
 
 Byzance_Err_TypeDef Byzance::get_supply_voltage(float* val){
 
-	/*
-
-	#if defined(TARGET_BYZANCE_YODAG2)
-		return 0;
-	#elif defined(TARGET_BYZANCE_YODAG3E)
+	#if defined(TARGET_BYZANCE_YODAG3E)
 		// PWR_MEAS
 		AnalogIn	ain(PF_4);
-		return ain.read()*54.55;
+		*val =  ain.read()*3.240*19;
+	#else
+		return 0;
 	#endif
 
-	*/
+	return BYZANCE_OK;
+
 }
 
 void Byzance::led_module(bool state){

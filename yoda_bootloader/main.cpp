@@ -18,11 +18,9 @@
 
 #include "Configurator.h"
 
-#if defined(TARGET_BYZANCE_YODAG3E)
-	// LED module with common cathode -> inverted
-	#define BOOTLOADER_LED_ON 	0
-	#define BOOTLOADER_LED_OFF 	1
-#endif
+// LED module with common cathode -> inverted
+#define BOOTLOADER_LED_ON 	0
+#define BOOTLOADER_LED_OFF 	1
 
 #include "USBSerial.h"
 USBSerial usb(0x1f01, 0x2013, 0x0002, false);
@@ -64,7 +62,6 @@ typedef enum {
  */
 typedef  void (*pFunction)(void);
 bool crc_ok();
-void jump(void);
 void led_blink(void);
 void bootloader_app();
 void bootloader_end();
@@ -93,6 +90,8 @@ volatile char				data_flag = 0;
 BootloaderCommander commander;
 
 bool crc_required = false;
+
+Timer autojump;
 
 /*
  * serial RX interrupt callback
@@ -227,6 +226,8 @@ int main() {
 
 	Timer t;
 	t.start();
+
+	autojump.start();
 
 	// wait for USB to configure
 	while(!usb.configured()){
@@ -668,7 +669,9 @@ void bootloader_end(){
 
 	wait_ms(100);
 
-	jump();
+	// end of bootloader -> jump to firmware
+	mbed_start_application(0x08010000);
+
 }
 
 void command_mode(){
@@ -682,7 +685,9 @@ void command_mode(){
 
 	char resp[1024];
 
-	uint8_t crc8 = 0;
+	uint8_t		crc8 = 0;
+	uint32_t	tmpf = 0;
+	uint32_t	rc = 0;
 
 	while(1){
 
@@ -723,15 +728,25 @@ void command_mode(){
 			data_flag = 0;
 
 			ledRed = BOOTLOADER_LED_OFF;
+
+			autojump.reset();
 		}
 
+		/*
+		 * Check if autojump timer expired
+		 * eventually jump to main app
+		 */
+		rc = Configurator::get_autojump(&tmpf);
+		if(rc==CONFIG_OK){
+
+			if(autojump.read()>(float)tmpf){
+
+				bootloader_end();
+			}
+		}
 	}
 }
 
-void jump(void){
-	mbed_start_application(0x08010000);
-
-}
 
 void led_blink(){
 	ledRed =! ledRed;

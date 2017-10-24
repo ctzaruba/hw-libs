@@ -95,28 +95,21 @@ extern void bootloader_print(const char* format, ...);
 #define CONFIGURATOR_DEFAULT_TIMEOUT	300
 
 #if BYZANCE_BOOTLOADER
-
-#define CONFIGURATOR_MUTEX_DEFINITION_H
-
-#define CONFIGURATOR_MUTEX_DEFINITION_C
-
-#define	CONFIGURATOR_MUTEX_LOCK
-
-#define	CONFIGURATOR_MUTEX_UNLOCK
-
+	#define CONFIGURATOR_MUTEX_DEFINITION_H
+	#define CONFIGURATOR_MUTEX_DEFINITION_C
+	#define	CONFIGURATOR_MUTEX_LOCK
+	#define	CONFIGURATOR_MUTEX_UNLOCK
+	#define	CONFIGURATOR_UNUSED_MS	UNUSED(ms)
 #else
-
-#define CONFIGURATOR_MUTEX_DEFINITION_H	static	Mutex _lock
-
-#define CONFIGURATOR_MUTEX_DEFINITION_C	Mutex	Configurator::_lock
-
-#define	CONFIGURATOR_MUTEX_LOCK \
-	if(_lock.lock(ms)!=osOK){\
-		CONFIGURATOR_ERROR("config: config variable was not locked\n");\
-		return CONFIG_ERROR_BUSY;\
-	}\
-
-#define	CONFIGURATOR_MUTEX_UNLOCK _lock.unlock()
+	#define CONFIGURATOR_MUTEX_DEFINITION_H	static	Mutex _lock
+	#define CONFIGURATOR_MUTEX_DEFINITION_C	Mutex	Configurator::_lock
+	#define	CONFIGURATOR_MUTEX_LOCK \
+		if(_lock.lock(ms)!=osOK){\
+			CONFIGURATOR_ERROR("config: config variable was not locked\n");\
+			return CONFIG_ERROR_BUSY;\
+		}
+	#define	CONFIGURATOR_MUTEX_UNLOCK _lock.unlock()
+	#define	CONFIGURATOR_UNUSED_MS
 
 #endif
 
@@ -159,6 +152,7 @@ class Configurator {
 		static int get_timesync(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_lowpanbr(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_restartbl(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int get_autojump(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 		/*
 		 * param setters
@@ -180,6 +174,7 @@ class Configurator {
 		static int set_timesync(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_lowpanbr(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int set_restartbl(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int set_autojump(uint32_t val, bool save = true, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 
 	private:
 

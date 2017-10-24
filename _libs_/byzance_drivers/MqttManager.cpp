@@ -44,6 +44,8 @@ int MqttManager::init(ExtMem* extmem){
 
 int MqttManager::get_hostname(mqtt_type_t type, char* val, uint32_t ms){
 
+	MQTTMANAGER_UNUSED_MS;
+
 	MQTTMANAGER_INIT_CHECK;
 
 	MQTTMANAGER_MUTEX_LOCK;
@@ -56,6 +58,8 @@ int MqttManager::get_hostname(mqtt_type_t type, char* val, uint32_t ms){
 }
 
 int MqttManager::get_port(mqtt_type_t type, uint32_t* val, uint32_t ms){
+
+	MQTTMANAGER_UNUSED_MS;
 
 	MQTTMANAGER_INIT_CHECK;
 
@@ -70,6 +74,8 @@ int MqttManager::get_port(mqtt_type_t type, uint32_t* val, uint32_t ms){
 
 int MqttManager::get_username(mqtt_type_t type, char* val, uint32_t ms){
 
+	MQTTMANAGER_UNUSED_MS;
+
 	MQTTMANAGER_INIT_CHECK;
 
 	MQTTMANAGER_MUTEX_LOCK;
@@ -81,6 +87,8 @@ int MqttManager::get_username(mqtt_type_t type, char* val, uint32_t ms){
 }
 
 int MqttManager::get_password(mqtt_type_t type, char* val, uint32_t ms){
+
+	MQTTMANAGER_UNUSED_MS;
 
 	MQTTMANAGER_INIT_CHECK;
 
@@ -94,6 +102,8 @@ int MqttManager::get_password(mqtt_type_t type, char* val, uint32_t ms){
 
 int MqttManager::get_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms){
 
+	MQTTMANAGER_UNUSED_MS;
+
 	MQTTMANAGER_INIT_CHECK;
 
 	MQTTMANAGER_MUTEX_LOCK;
@@ -106,6 +116,8 @@ int MqttManager::get_connection(mqtt_type_t type, struct_mqtt* connection, uint3
 }
 
 int MqttManager::set_hostname(mqtt_type_t type, const char* val, uint32_t ms){
+
+	MQTTMANAGER_UNUSED_MS;
 
 	MQTTMANAGER_INIT_CHECK;
 
@@ -129,6 +141,8 @@ int MqttManager::set_hostname(mqtt_type_t type, const char* val, uint32_t ms){
 }
 
 int MqttManager::set_port(mqtt_type_t type, const uint32_t val, uint32_t ms){
+
+	MQTTMANAGER_UNUSED_MS;
 
 	MQTTMANAGER_INIT_CHECK;
 
@@ -154,6 +168,8 @@ int MqttManager::set_port(mqtt_type_t type, const uint32_t val, uint32_t ms){
 
 int MqttManager::set_username(mqtt_type_t type, const char* val, uint32_t ms){
 
+	MQTTMANAGER_UNUSED_MS;
+
 	MQTTMANAGER_INIT_CHECK;
 
 	MQTTMANAGER_MUTEX_LOCK;
@@ -178,6 +194,8 @@ int MqttManager::set_username(mqtt_type_t type, const char* val, uint32_t ms){
 
 int MqttManager::set_password(mqtt_type_t type, const char* val, uint32_t ms){
 
+	MQTTMANAGER_UNUSED_MS;
+
 	MQTTMANAGER_INIT_CHECK;
 
 	MQTTMANAGER_MUTEX_LOCK;
@@ -200,6 +218,8 @@ int MqttManager::set_password(mqtt_type_t type, const char* val, uint32_t ms){
 }
 
 int MqttManager::set_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms){
+
+	MQTTMANAGER_UNUSED_MS;
 
 	MQTTMANAGER_INIT_CHECK;
 

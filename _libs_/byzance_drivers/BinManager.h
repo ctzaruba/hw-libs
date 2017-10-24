@@ -120,29 +120,21 @@ extern void bootloader_print(const char* format, ...);
 #define BINMANAGER_DEFAULT_TIMEOUT	100
 
 #if BYZANCE_BOOTLOADER
-
-#define BINMANAGER_MUTEX_DEFINITION_H
-
-#define BINMANAGER_MUTEX_DEFINITION_C
-
-#define	BINMANAGER_MUTEX_LOCK
-
-#define	BINMANAGER_MUTEX_UNLOCK
-
+	#define BINMANAGER_MUTEX_DEFINITION_H
+	#define BINMANAGER_MUTEX_DEFINITION_C
+	#define	BINMANAGER_MUTEX_LOCK
+	#define	BINMANAGER_MUTEX_UNLOCK
+	#define	BINMANAGER_UNUSED_MS	UNUSED(ms)
 #else
-
-#define BINMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
-
-#define BINMANAGER_MUTEX_DEFINITION_C	Mutex  BinManager::_lock
-
-#define	BINMANAGER_MUTEX_LOCK \
-	if(_lock.lock(ms)!=osOK){\
-		BINMANAGER_ERROR("binmgr: mutex lock error\n");\
-		return BINMGR_ERROR_BUSY;\
-	}\
-
-#define	BINMANAGER_MUTEX_UNLOCK _lock.unlock()
-
+	#define BINMANAGER_MUTEX_DEFINITION_H	static Mutex _lock
+	#define BINMANAGER_MUTEX_DEFINITION_C	Mutex  BinManager::_lock
+	#define	BINMANAGER_MUTEX_LOCK \
+		if(_lock.lock(ms)!=osOK){\
+			BINMANAGER_ERROR("binmgr: mutex lock error\n");\
+			return BINMGR_ERROR_BUSY;\
+		}
+	#define	BINMANAGER_MUTEX_UNLOCK _lock.unlock()
+	#define	BINMANAGER_UNUSED_MS
 #endif
 
 #define BINMANAGER_INIT_CHECK if(!_initialised){\

@@ -21,6 +21,7 @@ struct struct_config_yoda {
   uint32_t	timesync;
   uint32_t	lowpanbr;
   uint32_t	restartbl;
+  uint32_t	autojump;
 };
 
 #endif /* STRUCT_CONFIG_YODA_H */ 
