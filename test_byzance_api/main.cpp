@@ -105,6 +105,12 @@ void init(){
 	Byzance::get_supply_voltage(&tmpf);
 	to_computer("main: supply_voltage: %f\n", tmpf);
 
+	Byzance::get_vref_int(&tmpf);
+	to_computer("main: vref_int: %f\n", tmpf);
+
+	Byzance::get_core_temp(&tmpf);
+	to_computer("main: core_temp: %f\n", tmpf);
+
 }
 
 void loop(){

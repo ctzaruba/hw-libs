@@ -36,6 +36,7 @@ void HTMLParser::init(ExtMem* extmem) {
 HttpError_t HTMLParser::parse(char* request, string& response) {
 
 	uint32_t tmp32;
+	float tmpf;
 
 	PARSER_DEBUG("http: received REQUEST = %d bytes from ", request.length());
 
@@ -61,13 +62,24 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += _buffer;
 		response += "</td></tr>";
 
-		// todo: implement with macro
 		response += "<tr><td>Supply voltage</td><td>";
-		float tmpf;
 		Byzance::get_supply_voltage(&tmpf);
 		sprintf(_buffer, "%3.3f (V)", tmpf);
 		response += _buffer;
 		response += "</td></tr>";
+
+		response += "<tr><td>Vref internal</td><td>";
+		Byzance::get_vref_int(&tmpf);
+		sprintf(_buffer, "%3.3f (V)", tmpf);
+		response += _buffer;
+		response += "</td></tr>";
+
+		response += "<tr><td>Core temperature</td><td>";
+		Byzance::get_core_temp(&tmpf);
+		sprintf(_buffer, "%3.3f (C)", tmpf);
+		response += _buffer;
+		response += "</td></tr>";
+
 		response += "<tr><td>mac_address</td><td>";
 		char mac_addr[64];
 		get_mac_address(mac_addr);

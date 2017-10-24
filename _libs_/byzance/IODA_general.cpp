@@ -465,6 +465,32 @@ Byzance_Err_TypeDef Byzance::get_supply_voltage(float* val){
 
 }
 
+Byzance_Err_TypeDef Byzance::get_vref_int(float* val){
+
+	#if defined(TARGET_BYZANCE_IODAG3E)
+		AnalogIn   vrefint(ADC_VREF);
+		*val = 3.240 * vrefint.read();
+	#else
+		return 0;
+	#endif
+
+	return BYZANCE_OK;
+
+}
+
+Byzance_Err_TypeDef Byzance::get_core_temp(float* val){
+
+	#if defined(TARGET_BYZANCE_IODAG3E)
+		AnalogIn   tempint(ADC_TEMP);
+		*val = (3.240 * tempint.read() - 0.76f) / 0.0025f + 25.0f;
+	#else
+		return 0;
+	#endif
+
+	return BYZANCE_OK;
+
+}
+
 void Byzance::led_module(bool state){
 	if(state){
 		LedModule::start(50);

@@ -324,6 +324,22 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef get_supply_voltage(float* val);
 
+	/** CPU vref internal voltage
+	 *
+	 * Get vref internal voltage
+	 *
+	 * @return voltage in volts
+	 */
+	static Byzance_Err_TypeDef get_vref_int(float* val);
+
+	/** CPU core temp
+	 *
+	 * Get cpu core temp
+	 *
+	 * @return temperature in C
+	 */
+	static Byzance_Err_TypeDef get_core_temp(float* val);
+
 	/** Start or stop LED module
 	 *
 	 * Attach LED module to be driven by Byzance thread, or disable it and use LEDs by yourself
