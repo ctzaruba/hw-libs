@@ -117,6 +117,8 @@ public:
 
 	nsapi_error_t connect(const char *host, uint16_t port);
 
+	nsapi_error_t close();
+
 	nsapi_size_or_error_t send(const void *data, nsapi_size_t size);
 
 	nsapi_size_or_error_t recv(void *data, nsapi_size_t size);

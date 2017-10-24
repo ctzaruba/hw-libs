@@ -104,6 +104,10 @@ nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
     return NSAPI_ERROR_OK;
 }
 
+nsapi_error_t TLSSocket::close(){
+	return _tcpsocket->close();
+}
+
 nsapi_size_or_error_t TLSSocket::send(const void *data, nsapi_size_t size){
         int ret = mbedtls_ssl_write(&_ssl,(const unsigned char *) data,size);
         if(ret == MBEDTLS_ERR_SSL_WANT_READ){
