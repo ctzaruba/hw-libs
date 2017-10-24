@@ -2,7 +2,7 @@
 #define HTML_PARSER
 
 #include "mbed.h"
-#include "YODA_general.h"
+#include "IODA_general.h"
 #include "HttpServer.h"
 #include "enum_http.h"
 #include "LowpanBR.h"
@@ -65,12 +65,12 @@
 #define	HTML_SHOW_THREAD_CLIENT		1
 #define	HTML_SHOW_THREAD_HTTP		1
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_IODAG2)
 #define	HTML_SHOW_THREAD_WIFI		0
 #define	HTML_SHOW_THREAD_LOWPANBR	0
 #endif
 
-#if defined(TARGET_BYZANCE_YODAG3E)
+#if defined(TARGET_BYZANCE_IODAG3E)
 #define	HTML_SHOW_THREAD_WIFI		0
 #define	HTML_SHOW_THREAD_LOWPANBR	1
 #endif

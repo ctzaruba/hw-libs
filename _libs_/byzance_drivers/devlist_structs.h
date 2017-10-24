@@ -22,10 +22,10 @@ typedef enum : unsigned char {
 typedef enum : unsigned char {
 	DEV_STATE_UNKNOWN		= 0x00, // Device zatim nema nastaveny zadny stav, tj po startu.
 	DEV_STATE_DISCONNECTED	= 0x01, // Device je odpojeno - Homer si s nim nechce povidat.
-	DEV_STATE_ADD			= 0x02, // Device se bude enumerovat (prechodny stav), Yoda poslal prikaz add.
+	DEV_STATE_ADD			= 0x02, // Device se bude enumerovat (prechodny stav), Ioda poslal prikaz add.
 	DEV_STATE_ALIVE  		= 0x03, // Enumerace probiha (prechodny stav).
 	DEV_STATE_ENUMERATED	= 0x04,	// Je enumerovano a normalne zije a komunikuje.
-	DEV_STATE_REMOVE		= 0x05,	// Device se ma zakazat (prechodny stav), Yoda poslal prikaz remove.
+	DEV_STATE_REMOVE		= 0x05,	// Device se ma zakazat (prechodny stav), Ioda poslal prikaz remove.
 	DEV_STATE_TIMEOUT		= 0x14, // Nekolikrat neodpovedelo, ale jeste neni prohlaseno za mrtve.
 	DEV_STATE_DEAD			= 0x15, // Prohlaseno za mrtve - neodpovida.
 	DEV_STATE_LOST			= 0x16,	// Device prestal slyset ping zpravy.
@@ -33,8 +33,8 @@ typedef enum : unsigned char {
 } StateEnum_TypeDef;   
 
 // ifdef musi byt az tu, protoze device potrebuji definice itf a state
-#if defined(TARGET_BYZANCE_YODAG2) || \
-	defined(TARGET_BYZANCE_YODAG3E)
+#if defined(TARGET_BYZANCE_IODAG2) || \
+	defined(TARGET_BYZANCE_IODAG3E)
 
 typedef enum : unsigned char {
 	DEVLIST_OK				= 0x00, // vše ok

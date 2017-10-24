@@ -1,8 +1,6 @@
 #ifndef CONNECTOR_H
 #define CONNECTOR_H
 
-#if defined(TARGET_BYZANCE_YODAG3E)
-
 #include "mbed.h"
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
@@ -96,7 +94,5 @@ class Connector {
 		volatile bool	_locked;
   
 };
-#endif /* TARGET DEFINE */
-
 
 #endif /* CONSOLE_H */

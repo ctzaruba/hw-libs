@@ -17,11 +17,10 @@
 
 /*
  * Supported targets:
- * TARGET_BYZANCE_YODAG2
- * TARGET_BYZANCE_YODAG3E
+ * TARGET_BYZANCE_IODAG3E
  */
 
-#include "YODA_general.h"
+#include "IODA_general.h"
 
 #include "build_datetime.h"
 

@@ -40,7 +40,7 @@ for i in ${myarray[@]}; do
 			if [ $BOOTLOADER == "TRUE" ]; then
 					
 					#BOOT AS BOOTLOADER 
-					node _makescript_.js ${i:0:${#i}-1} BYZANCE_YODAG3E_BOOTLOADER &>/dev/null
+					node _makescript_.js ${i:0:${#i}-1} BYZANCE_IODAG3E_BOOTLOADER &>/dev/null
 					if [ $? == 0 ]; then
 						printf "\r%s\t\t${GREEN}%s${NC} \n" "Testing file $i....Building" "BUILD SUCCEEDED (BOOTLOADER)"
 					else 
@@ -50,7 +50,7 @@ for i in ${myarray[@]}; do
 			else
 				
 					#BOOT AS MAIN FIRMWARE
-					node _makescript_.js ${i:0:${#i}-1} BYZANCE_YODAG3E &>/dev/null #_logs_/${i:0:${#i}-1}.log
+					node _makescript_.js ${i:0:${#i}-1} BYZANCE_IODAG3E &>/dev/null #_logs_/${i:0:${#i}-1}.log
 					
 					if [ $? == 0 ]; then
 						printf "\r%s\t\t${GREEN}%s${NC} \n" "Testing file $i....Building" "BUILD SUCCEEDED"
@@ -71,7 +71,7 @@ done
 
 
 echo "BUILD BYZANCE"
-#node _makescript_.js byzance BYZANCE_YODAG3E 
+#node _makescript_.js byzance BYZANCE_IODAG3E 
 
 #TMP="byzance/"
 #echo ${TMP:0:${#TMP}-1}

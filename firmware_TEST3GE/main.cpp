@@ -1,6 +1,6 @@
 /*
  *
- * FIRMWARE UR�EN� DO testovan� YODAG3E desky
+ * FIRMWARE URČENÝ DO TESTOVANÉ IODAG3E desky
  *
  */
 
@@ -121,7 +121,7 @@ void init(){
 void loop(){
 
 	/*
-	dbg.printf("Hello world from tested yoda debug\n");
+	dbg.printf("Hello world from tested ioda debug\n");
 	Thread::wait(1000);
 	*/
 
@@ -129,7 +129,7 @@ void loop(){
 		ledRed		=! ledRed;
 		ledGreen	=! ledGreen;
 		ledBlue		=! ledBlue;
-		dbg.printf("Hello world from tested yoda debug\n");
+		dbg.printf("Hello world from tested ioda debug\n");
 		//connector.write("test connector\n");
 		Thread::wait(100);
 		t.reset();

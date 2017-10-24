@@ -130,7 +130,7 @@ enum led_id_enum {
 	LED_ID_SYS = 0,	// GEN 2.0, GEN 2.1
 	LED_ID_RED,		// GEN 2.0, GEN 2.1
 	LED_ID_GREEN,	// GEN 2.0, GEN 2.1
-	LED_ID_RGB		// YODAG3E 180517
+	LED_ID_RGB		// IODAG3E 180517
 };
 
 

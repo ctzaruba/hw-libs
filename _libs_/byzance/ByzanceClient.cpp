@@ -50,7 +50,7 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	ByzanceClient::_extmem		= extmem;
 
-	// nalepi do _client_id prefix a fullid, napriklad yoda_004B00393533510B34353732
+	// nalepi do _client_id fullid, napriklad 004B00393533510B34353732
 	_client_id = (char*)malloc(strlen(CLIENT_PREFIX) + strlen(full_id) + 1);
 	sprintf(_client_id, "%s%s", CLIENT_PREFIX, full_id);
 
@@ -237,7 +237,7 @@ void ByzanceClient::thread_connection() {
 				_client_connected = true;
 
 				/*
-				 * SEND DATA FROM YODA
+				 * SEND DATA FROM IODA
 				 */
 				osEvent evt = Thread::signal_wait(0, 1);
 				if ((evt.value.signals & 1) && evt.status == osEventSignal){
@@ -247,7 +247,7 @@ void ByzanceClient::thread_connection() {
 						destroy_client();
 						Thread::wait(500);
 					} else if (rc>0){
-						CLIENT_TRACE("client: sent %d messages from YODA\n", rc);
+						CLIENT_TRACE("client: sent %d messages from IODA\n", rc);
 					}
 				}
 
@@ -530,7 +530,7 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 	CLIENT_TRACE("client: save_incomming_msg start\n");
 
 	if(buff->lock() == MQTT_BUFFER_OK){
-		// potom co se yoda připojí, tak se ještě subscribuje
+		// potom co se ioda připojí, tak se ještě subscribuje
 		// dokud neproběhnou obě části, tak zahazuje všechny zprávy
 		if(_client_subscribed && _client_connected){
 
@@ -645,7 +645,7 @@ char ByzanceClient::get_message(message_struct* ms, uint32_t timeout){
 	CLIENT_TRACE("client: get_message start\n");
 
 	if(buff->lock(timeout) == MQTT_BUFFER_OK){
-		// potom co se yoda připojí, tak se ještě subscribuje
+		// potom co se ioda připojí, tak se ještě subscribuje
 		// dokud neproběhnou obě části, tak z něho nepůjdou vyndávat zprávy
 		if(_client_subscribed && _client_connected){
 

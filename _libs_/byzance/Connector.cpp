@@ -1,5 +1,3 @@
-#if defined(TARGET_BYZANCE_YODAG3E)
-
 #include "Connector.h"
 
 Connector::Connector(Serial *serial){
@@ -151,5 +149,3 @@ void Connector::_received_char(){
 	_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
 
 }
-
-#endif /* TARGETS_DEFINED */

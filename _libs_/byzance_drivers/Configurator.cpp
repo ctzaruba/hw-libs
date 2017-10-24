@@ -2,7 +2,7 @@
 
 ExtMem*					Configurator::_extmem;
 
-struct_config_yoda		Configurator::_config;
+struct_config_ioda		Configurator::_config;
 bool 					Configurator::_initialised = false;
 
 CONFIGURATOR_MUTEX_DEFINITION_C;
@@ -14,7 +14,7 @@ int Configurator::init(ExtMem* extmem){
 	_extmem	= extmem;
 
 	// load structs
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_ioda));
 	if(rc){
 		CONFIGURATOR_ERROR("config: init: extmem read error (code=%d)\n", rc);
 		return CONFIG_ERROR_MEMORY;
@@ -41,7 +41,7 @@ int Configurator::set_defaults(bool forced){
 	// check if field should be set to default
 	if(!forced){
 
-		if(struct_is_empty(&_config, sizeof(struct_config_yoda))){
+		if(struct_is_empty(&_config, sizeof(struct_config_ioda))){
 			erase = 1;
 		} else {
 
@@ -161,7 +161,7 @@ int Configurator::set_defaults(bool forced){
 	// set to default
 	if(erase||forced||correct){
 		if(erase||forced){
-			defaults_struct_config_yoda(&_config);
+			defaults_struct_config_ioda(&_config);
 			CONFIGURATOR_DEBUG("config: set_defaults: set\n");
 		}
 		rc = _save_config();
@@ -954,7 +954,7 @@ int Configurator::_save_config(){
 
 	int rc = 0;
 
-	rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_yoda));
+	rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_ioda));
 	CONFIGURATOR_DEBUG("config: _save_config: config struct has been saved\n");
 
 	return rc;

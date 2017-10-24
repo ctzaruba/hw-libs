@@ -63,7 +63,7 @@ void defaults_struct_mqtt(struct_mqtt *mqtt){
 	strcpy(mqtt->password, DEFAULTS_MQTT_PASSWORD);
 }
 
-void defaults_struct_config_yoda(struct_config_yoda *conf){
+void defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->flashflag 			= DEFAULTS_CONF_FLASHFLAG;
 	conf->autobackup			= DEFAULTS_CONF_AUTOBACKUP;
 	conf->wdenable				= DEFAULTS_CONF_WATCHDOG_ENABLED;

@@ -90,7 +90,7 @@ typedef enum
  */
 typedef enum
 {
-	DEVTYPE_YODA		= 0x00,
+	DEVTYPE_IODA		= 0x00,
 	DEVTYPE_DEVICE		= 0x01
 } DevType_t;
 
@@ -149,7 +149,7 @@ class ByzanceClient {
 	    }
 
 	    /*
-	     * New message callback (YODA)
+	     * New message callback (IODA)
 	     */
 	    static void attach_msg_rcvd(void (*function)(void));
 	    template<typename T>

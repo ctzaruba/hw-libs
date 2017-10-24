@@ -87,11 +87,11 @@ class TK3G {
 		void set_leds(char* vals);
 
 		/*
-		 * restart tested yoda to bootloader
+		 * restart tested ioda to bootloader
 		 */
-		void yoda_bootloader(void);
+		void ioda_bootloader(void);
 
-		void yoda_restart(void);
+		void ioda_restart(void);
 
 	protected:
 

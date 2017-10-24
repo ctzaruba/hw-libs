@@ -1100,7 +1100,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 
 			size = DevList::get_list_length();
-			sprintf(_buffer, "<h2>Device list in Yoda (%d/%d)</h2>", (int) size, (int) DevList::get_list_capacity());
+			sprintf(_buffer, "<h2>Device list in Ioda (%d/%d)</h2>", (int) size, (int) DevList::get_list_capacity());
 			response += _buffer;
 
 			sprintf(_buffer, "<div style=\"font-family: monospace; white-space: pre;\">[##] Short / Full ID                   Interface             State              (State code)</div>");
@@ -1287,7 +1287,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 			response += "<h3>Other</h3>";
 			// Vypis NRF905 adres
-			sprintf(_buffer, "<div>Yoda NRF address:    Rx=0x%08X,    Tx=0x%08X</div></br>", (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address(), (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
+			sprintf(_buffer, "<div>Ioda NRF address:    Rx=0x%08X,    Tx=0x%08X</div></br>", (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_rx_address(), (int) ByzanceCore::_sender->_base_nrf->get_pckt()->get_nrf_tx_address());
 			response += _buffer;
 
 

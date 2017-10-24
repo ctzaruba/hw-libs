@@ -8,7 +8,7 @@
 #include "struct_defaults.h"
 #include "struct_binary.h"
 #include "struct_mqtt.h"
-#include "struct_config_yoda.h"
+#include "struct_config_ioda.h"
 #include "struct_config_device.h"
 #include "struct_wifi_credentials.h"
 #include "struct_wifi_module.h"
@@ -19,7 +19,7 @@ void 		struct_clean(void *data, uint32_t size);
 
 void defaults_struct_bin(struct_binary *bin);
 void defaults_struct_mqtt(struct_mqtt *mqtt);
-void defaults_struct_config_yoda(struct_config_yoda *conf);
+void defaults_struct_config_ioda(struct_config_ioda *conf);
 void defaults_struct_config_device(struct_config_device *conf);
 void defaults_struct_wifi_module(struct_wifi_module *wifi);
 void defaults_struct_wifi_credentials(struct_wifi_credentials *wifi);

@@ -285,7 +285,7 @@ void TK3G::set_leds(char* vals){
 
 }
 
-void TK3G::yoda_bootloader(){
+void TK3G::ioda_bootloader(){
 
 	// DUT user button is pulled down automatically
 	// setting logical 0 can cause short-circuit
@@ -313,7 +313,7 @@ void TK3G::yoda_bootloader(){
 
 }
 
-void TK3G::yoda_restart(){
+void TK3G::ioda_restart(){
 
 	// normal value of reset = 1
 	// reset is performed with short connection to ground

@@ -14,7 +14,7 @@ DigitalOut	ledError(LED_RED);
  */
 extern "C" void HardFault_Handler() {
 	FAUL_DEBUG("\n");
-	#if defined(TARGET_BYZANCE_YODAG2)
+	#if defined(TARGET_BYZANCE_IODAG2)
 	FAUL_DEBUG("hardfault: SCB->HFSR = 0x%08x\n", SCB->HFSR);
 	FAUL_DEBUG("hardfault: SCB->CFSR = 0x%08x\n", SCB->CFSR );
 	FAUL_DEBUG("hardfault: DWT->PCSR = 0x%08x\n", DWT->PCSR);

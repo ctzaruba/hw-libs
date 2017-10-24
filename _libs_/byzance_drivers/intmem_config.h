@@ -6,7 +6,7 @@
 /*
  * Memory sectors size
  */
-#if defined(TARGET_BYZANCE_YODAG3E)
+#if defined(TARGET_BYZANCE_IODAG3E)
 	#define INTMEM_SIZEOF             	(uint32_t)0x00200000 //    2 MiB
 	#define INTMEM_SIZEOF_BOOTLOADER	(uint32_t)0x00010000 //   64 KiB
 	#define INTMEM_SIZEOF_FIRMWARE		(uint32_t)0x001F0000 // 1984 KiB
@@ -25,7 +25,7 @@
  */
 typedef enum
 {
-#if defined(TARGET_BYZANCE_YODAG3E)
+#if defined(TARGET_BYZANCE_IODAG3E)
 	INTPART_BOOTLOADER   = (uint32_t)INTMEM_BEGIN,
 	INTPART_FIRMWARE     = (uint32_t)INTMEM_BEGIN + INTMEM_SIZEOF_BOOTLOADER
 #else 

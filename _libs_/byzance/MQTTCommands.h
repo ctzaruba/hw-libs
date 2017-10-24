@@ -3,7 +3,7 @@
 
 #include "mbed.h"
 
-#include "YODA_general.h"
+#include "IODA_general.h"
 #include "ByzanceLogger.h"
 #include "MQTTClient.h"
 #include "extmem_config.h"
@@ -20,7 +20,6 @@
 #include <math.h> // round()
 
 #include "struct_binary.h"
-//#include "YODA_binary_routines.h"
 #include "enum_component.h"
 #include "struct_worker_result.h"
 

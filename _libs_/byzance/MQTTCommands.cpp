@@ -304,7 +304,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_COMMANDS_INFO("commands: upload/data: receiving part %d of binary, decoded part size %d\n", part_index_received, decoded_size);
 
-			// zápis samotné binárky yoda firmware
+			// zápis samotné binárky
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 			rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
 			if(rc){
@@ -380,7 +380,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			 *
 			 * - buď v tomto běhu programu byla binárka doručena, tudíž její CRC mám ve statické proměnné
 			 *
-			 * - nebo byla doručena do bufferu třeba před týdnem a mezi tím se Yoda několikrát restartoval
+			 * - nebo byla doručena do bufferu třeba před týdnem a mezi tím se zařízení několikrát restartovalo
 			 *   tudíž crc v RAM nemám (ukládá se tam při komunikaci s Homerem)
 			 *   V takovém případě přečtu očekávanou hodnotu z flashky a provedu kontrolu celé flashky.
 			 *
@@ -451,10 +451,10 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			case BIN_COMPONENT_FIRMWARE:
 
 				/*
-				 * for YODA firmware update just enable flashflag and bootloader will do the rest
+				 * for IODA firmware update just enable flashflag and bootloader will do the rest
 				 * to start update process Homer must restart this device
 				 */
-				TOPIC_COMMANDS_INFO("commands: update - Yoda FW\n");
+				TOPIC_COMMANDS_INFO("commands: update - IODA FW\n");
 
 				rc = Configurator::set_flashflag(1);
 				if(rc){
@@ -473,17 +473,17 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			case BIN_COMPONENT_BOOTLOADER:
 
-				TOPIC_COMMANDS_INFO("commands: update: yoda bootloader update start\n");
+				TOPIC_COMMANDS_INFO("commands: update: ioda bootloader update start\n");
 				rc = BinManager::update_component(BIN_COMPONENT_BOOTLOADER);
 				if(rc){
 
-					TOPIC_COMMANDS_ERROR("commands: update: error while update yoda bootloader (err=%d)\n", rc);
+					TOPIC_COMMANDS_ERROR("commands: update: error while update ioda bootloader (err=%d)\n", rc);
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
 				}
 
-				TOPIC_COMMANDS_INFO("commands: update: yoda bootloader updated succesfully\n");
+				TOPIC_COMMANDS_INFO("commands: update: ioda bootloader updated succesfully\n");
 				result.rc = ERROR_CODE_OK;
 				_req_done(&result);
 				return;
@@ -508,17 +508,17 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 					return;
 				}
 
-				TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP update start\n");
+				TOPIC_COMMANDS_INFO("commands: update: ioda BACKUP update start\n");
 				rc = BinManager::update_component(BIN_COMPONENT_BACKUP);
 				if(rc){
 
-					TOPIC_COMMANDS_INFO("commands: update: error while update yoda BACKUP\n");
+					TOPIC_COMMANDS_INFO("commands: update: error while update ioda BACKUP\n");
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
 				}
 
-				TOPIC_COMMANDS_INFO("commands: update: yoda BACKUP updated succesfully\n");
+				TOPIC_COMMANDS_INFO("commands: update: ioda BACKUP updated succesfully\n");
 				result.rc = ERROR_CODE_OK;
 				_req_done(&result);
 				return;
@@ -608,7 +608,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		 *     DEVICE -> REMOVE
 		 *****************************************************/
 		} else if (subtopic1.compare("remove") == 0) {
-			TOPIC_COMMANDS_TRACE("commands: yoda is requesting device/remove\n");
+			TOPIC_COMMANDS_TRACE("commands: ioda is requesting device/remove\n");
 
 			TOPIC_COMMANDS_TRACE("commands: device/remove: devlist lock\n");
 			if(DevList::lock() != DEVLIST_OK){
@@ -952,7 +952,7 @@ void MQTTCommands::attach_done(void (*function)(worker_result*)) {
 void MQTTCommands::yield(){
 
 	// need attention + task erase se zapne ve chvíli, kdy dám upload start
-	// po ukončení task erase se se yoda přepne na task upload a zapne se timer
+	// po ukončení task erase se se ioda přepne na task upload a zapne se timer
 
 	// timer se resetuje při kazdém přijatém partu binárky v task upload
 	// pokud timer přeteče určitou hodnotu, vypne se task upload ukončí

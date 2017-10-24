@@ -4,7 +4,7 @@
 # find all .o   :: find . -maxdepth 15 -iname "*.o" -exec echo {} \;
 # find all dirs :: find . -maxdepth 15 -type d -exec echo {} \;
 # rm all temps  :: find . -name ".temp" -depth -exec rm -rf {} \;
-# rm all builded  :: find . -name "*.BYZANCE_YODAG2.*" -depth -exec rm -rf {} \;
+# rm all builded  :: find . -name "*.BYZANCE_IODAG2.*" -depth -exec rm -rf {} \;
 
 # fix error on Windows
 # make: Interrupt/Exception caught (code = 0xc00000fd, addr = 0x4227d3)
@@ -38,8 +38,8 @@ INCLUDE_PATHS = -I.
 
 ETH_SUPPORT = 0
  
-include _BYZANCE_YODAG3E_
-include _BYZANCE_YODAG3E_BOOTLOADER_
+include _BYZANCE_IODAG3E_
+include _BYZANCE_IODAG3E_BOOTLOADER_
 
 ifndef CORTEX
   $(error BUILD_TARGET not exist)
@@ -143,7 +143,7 @@ ifeq ($(ADD_BYZANCE), 1)
   SYS_OBJECTS += ./_libs_/byzance/ByzanceDigitalInputRegistration.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceAnalogInputRegistration.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceMessageInputRegistration.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/byzance/YODA_general.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/IODA_general.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/MQTTCommands.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/MQTTSettings.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/MQTTInfo.$(BUILD_TARGET).o

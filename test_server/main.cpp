@@ -98,8 +98,8 @@ int main() {
                                 char responseHtml[2048] = {};
                                 sprintf(responseHtml,
                                     "<html>"
-                                	"<head><title>Byzance Yoda G2 ethernet test</title></head>"
-                                    "<h2>Byzance Yoda G2 ethernet test</h2>"
+                                	"<head><title>Byzance Ioda G2 ethernet test</title></head>"
+                                    "<h2>Byzance Ioda G2 ethernet test</h2>"
                                     "</body></html>");
                                 //char echoHeader[256] = {};
                                 //sprintf(echoHeader,"HTTP/1.1 200 OK\n\rContent-Length: %d\n\rContent-Type: text\n\rConnection: Close\n\r\n\r",strlen(echoHeader));

@@ -6,10 +6,10 @@
 #include "intmem_config.h"
 #include "build_datetime.h"
 #include "support_functions.h"
-#include "YODA_bootloader_version.h"
+#include "IODA_bootloader_version.h"
 #include "Watchdog.h"
 #include "struct_binary.h"
-#include "struct_config_yoda.h"
+#include "struct_config_ioda.h"
 #include "support_functions.h"
 
 #include "ByzanceLogger.h"
@@ -261,14 +261,14 @@ int main() {
 	extmem - 108 MHz
 	nrf905 - 10 MHz
 
-	There is nrf905 not used in bootloader YODAG2 -> SPI speed can be set to maximum - 21 MHz
-	For YODAG3E its limited to 42MHz
+	There is nrf905 not used in bootloader IODAG2 -> SPI speed can be set to maximum - 21 MHz
+	For IODAG3E its limited to 42MHz
 	*/
-	#if defined(TARGET_BYZANCE_YODAG2)
+	#if defined(TARGET_BYZANCE_IODAG2)
 		spi_settings.speed	 		= 21000000;
 		spi_settings.manID	 		= 0x20;
 		spi_settings.memType		= 0xBA;
-	#elif defined(TARGET_BYZANCE_YODAG3E)
+	#elif defined(TARGET_BYZANCE_IODAG3E)
 		spi_settings.speed	 		= 42000000;
 		spi_settings.manID	 		= 0x01;
 		spi_settings.memType		= 0x40;
@@ -434,7 +434,7 @@ void bootloader_app(){
 			mode=BOOTLOADER_MODE_COMMANDS;
 			rc = Configurator::set_restartbl(0);
 			if(rc){
-				BOOTLOADER_BLREPORT("* Yoda config save: \terror #%d\n", rc);
+				BOOTLOADER_BLREPORT("* Ioda config save: \terror #%d\n", rc);
 				 while(1);
 			}
 		}
@@ -564,7 +564,7 @@ void bootloader_app(){
 		Configurator::set_launched(1, false);
 		rc = Configurator::set_trusted(0, true);
 		if(rc){
-			BOOTLOADER_BLREPORT("* Yoda config save: \terror #%d\n", rc);
+			BOOTLOADER_BLREPORT("* Ioda config save: \terror #%d\n", rc);
 			 while(1);
 		} else {
 			BOOTLOADER_BLREPORT("* Flash flag:\tERASED\n");
@@ -635,7 +635,7 @@ void bootloader_end(){
 	ledRed = BOOTLOADER_LED_OFF;
 	ledGrn = BOOTLOADER_LED_OFF;
 
-#if defined(TARGET_BYZANCE_YODAG2)
+#if defined(TARGET_BYZANCE_IODAG2)
 	ledSys = BOOTLOADER_LED_OFF;
 #else
 	ledBlu = BOOTLOADER_LED_ON;

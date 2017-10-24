@@ -45,16 +45,16 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting target\n");
 
-		#if defined(TARGET_BYZANCE_YODAG2)
-			(*_json_outcomming)["target"] = picojson::value("BYZANCE_YODAG2");
-			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_YODAG2");
+		#if defined(TARGET_BYZANCE_IODAG2)
+			(*_json_outcomming)["target"] = picojson::value("BYZANCE_IODAG2");
+			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_IODAG2");
 
-		#elif defined(TARGET_BYZANCE_YODAG3E)
-			(*_json_outcomming)["target"] = picojson::value("BYZANCE_YODAG3E");
-			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_YODAG3E");
+		#elif defined(TARGET_BYZANCE_IODAG3E)
+			(*_json_outcomming)["target"] = picojson::value("BYZANCE_IODAG3E");
+			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_IODAG3E");
 
 		#else
-			#error "Unknown target in YodaG2Info.cpp";
+			#error "Unknown target in MQTTInfo.cpp";
 		#endif
 
 		result.rc = ERROR_CODE_OK;
@@ -486,81 +486,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
-
-	/*****************************************************
-	 *
-	 *     TOPIC WIFI
-	 *
-	 *****************************************************/
-#if defined(TARGET_BYZANCE_YODAG2)
-	} else if (subtopic_incomming.compare("wifi") == 0) {
-
-		TOPIC_INFO_TRACE("info: homer is requesting wifi\n");
-
-		char buffer[128];
-		struct_wifi_module module;
-
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_MODULE, &module, sizeof(struct_wifi_module));
-
-		sprintf(buffer, "%c%d.%d.%d", module.firmware_name, module.firmware_major, module.firmware_minor, module.firmware_patch);
-		(*_json_outcomming)["firmware"] = picojson::value(buffer);
-		TOPIC_INFO_INFO("info: wifi: firmware = %s for homer\n", buffer);
-
-		(*_json_outcomming)["mac"] = picojson::value(module.mac);
-		TOPIC_INFO_INFO("info: wifi: MAC = %s for homer\n", buffer);
-
-		(*_json_outcomming)["espid"] = picojson::value((double)module.espid);
-		TOPIC_INFO_INFO("info: wifi: espid = %d for homer\n", module.espid);
-
-		(*_json_outcomming)["flashid"] = picojson::value((double)module.flashid);
-		TOPIC_INFO_INFO("info: wifi: flashid = %d for homer\n", module.flashid);
-
-		(*_json_outcomming)["flashsize"] = picojson::value((double)module.flashsize);
-		TOPIC_INFO_INFO("info: wifi: flashsize = %d for homer\n", module.flashsize);
-
-		(*_json_outcomming)["flashspeed"] = picojson::value((double)module.flashspeed);
-		TOPIC_INFO_INFO("info: wifi: flashspeed = %d for homer\n", module.flashspeed);
-
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
-		return;
-
-	/*****************************************************
-	 *
-	 *     TOPIC WIFI_SSID
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wifi_ssid") == 0) {
-
-		TOPIC_INFO_TRACE("info: homer is requesting wifi_ssid\n");
-
-		struct_wifi_credentials tmp_credentials;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-		(*_json_outcomming)["ssid"] = picojson::value(tmp_credentials.ssid);
-		TOPIC_INFO_INFO("info: wifi_ssid = %s\n", tmp_credentials.ssid);
-
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
-		return;
-
-	/*****************************************************
-	 *
-	 *     TOPIC WIFI_PASSWORD
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wifi_password") == 0) {
-
-		TOPIC_INFO_TRACE("info: homer is requesting wifi_password\n");
-
-		struct_wifi_credentials tmp_credentials;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-		(*_json_outcomming)["password"] = picojson::value(tmp_credentials.pass);
-		TOPIC_INFO_INFO("settings: wifi_password = %s\n", tmp_credentials.pass);
-
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
-		return;
-#endif
 
 	/*****************************************************
 	 *

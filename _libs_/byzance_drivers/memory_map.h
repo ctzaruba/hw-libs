@@ -7,16 +7,14 @@
  * NUMBER OF SECTORS
  */
  
-#if defined(TARGET_BYZANCE_YODAG2)
-  #define FLASH_SECTORS  8
-#elif defined(TARGET_BYZANCE_YODAG3E)
+#if defined(TARGET_BYZANCE_IODAG3E)
   #define FLASH_SECTORS  24
 #endif 
 
 /*
  * MEMORY MAP
  */
-#if defined(TARGET_BYZANCE_YODAG2) || defined(TARGET_BYZANCE_YODAG3E)
+#if defined(TARGET_BYZANCE_IODAG3E)
 // bank 1
 #define ADDR_FLASH_SECTOR_0   ((uint32_t)0x08000000) /* Base @ of Sector 0, 16 Kbyte */
 #define ADDR_FLASH_SECTOR_1   ((uint32_t)0x08004000) /* Base @ of Sector 1, 16 Kbyte */
@@ -26,9 +24,6 @@
 #define ADDR_FLASH_SECTOR_5   ((uint32_t)0x08020000) /* Base @ of Sector 5, 128 Kbyte */
 #define ADDR_FLASH_SECTOR_6   ((uint32_t)0x08040000) /* Base @ of Sector 6, 128 Kbyte */
 #define ADDR_FLASH_SECTOR_7   ((uint32_t)0x08060000) /* Base @ of Sector 7, 128 Kbyte */
-#endif
-
-#if	defined(TARGET_BYZANCE_YODAG3E)
 #define ADDR_FLASH_SECTOR_8   ((uint32_t)0x08080000) /* Base @ of Sector 8, 128 Kbyte */
 #define ADDR_FLASH_SECTOR_9   ((uint32_t)0x080A0000) /* Base @ of Sector 9, 128 Kbyte */
 #define ADDR_FLASH_SECTOR_10	((uint32_t)0x080C0000) /* Base @ of Sector 10, 128 Kbyte */

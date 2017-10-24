@@ -4,7 +4,7 @@
 #include "mbed.h"
 
 #include "ExtMem.h"
-#include "struct_config_yoda.h"
+#include "struct_config_ioda.h"
 #include "StructRoutines.h"
 
 #include "byzance_debug.h"
@@ -182,7 +182,7 @@ class Configurator {
 
 		static	ExtMem*				_extmem;
 
-		static	struct_config_yoda	_config;
+		static	struct_config_ioda	_config;
 
 		static bool 				_initialised;
 

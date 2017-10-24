@@ -1,6 +1,6 @@
 /*
  *
- * FIRMWARE UR�EN� DO TESTOVAC�HO KITU PRO YODAG3E
+ * FIRMWARE UR�EN� DO TESTOVAC�HO KITU PRO IODAG3E
  *
  */
 
@@ -14,10 +14,10 @@
 #define LED_STATE_OFF	1
 
 Serial		garfield(Y10, Y09); // tx, rx
-Serial		yoda(X06, X07); // tx, rx
+Serial		ioda(X06, X07); // tx, rx
 Serial		dbg(Y00, Y01); // tx, rx
 
-Connector	connector_yoda(&yoda);
+Connector	connector_ioda(&ioda);
 Connector	connector_garfield(&garfield);
 
 InterruptIn usrBtn(USR);
@@ -34,8 +34,8 @@ TK3G tester;
 
 #define BUFFER_SIZE 128
 
-volatile bool msg_flag_yoda;
-char msg_yoda[BUFFER_SIZE];
+volatile bool msg_flag_ioda;
+char msg_ioda[BUFFER_SIZE];
 
 volatile bool msg_flag_garfield;
 char msg_garfield[BUFFER_SIZE];
@@ -51,13 +51,13 @@ Timer t;
 /*
  * function prototypes
  */
-void	incomming_msg_yoda(void);
+void	incomming_msg_ioda(void);
 void	incomming_msg_garfield(void);
 void	usr_btn_rise();
 
 typedef enum : unsigned char {
 	TYPE_TK3G,
-	TYPE_YODA
+	TYPE_IODA
 } type_t;
 
 type_t type;
@@ -89,7 +89,7 @@ void init(){
 
     usrBtn.rise(&usr_btn_rise);
 
-    connector_yoda.attach_incomming(&incomming_msg_yoda);
+    connector_ioda.attach_incomming(&incomming_msg_ioda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
 
     connector_garfield.write("TK3G:ready");
@@ -120,39 +120,39 @@ void loop(){
 	}
 
 	/*
-	 * Messages from tested yoda to garfield
+	 * Messages from tested ioda to garfield
 	 */
-	if(msg_flag_yoda){
+	if(msg_flag_ioda){
 
-		connector_yoda.lock();
+		connector_ioda.lock();
 		connector_garfield.lock();
 
-		rc = connector_yoda.read(msg_yoda);
+		rc = connector_ioda.read(msg_ioda);
 		if(rc>0){
-			dbg.printf("msg from yoda (%d) = %s\n", rc, msg_yoda);
+			dbg.printf("msg from ioda (%d) = %s\n", rc, msg_ioda);
 
-			connector_garfield.write("YODA:%s", msg_yoda);
+			connector_garfield.write("IODA:%s", msg_ioda);
 
 
 		}
 
-		msg_flag_yoda = false;
+		msg_flag_ioda = false;
 
-		connector_yoda.unlock();
+		connector_ioda.unlock();
 		connector_garfield.unlock();
 	}
 
 	/*
 	 * Messages from garfield to
-	 * - testing yoda TK3G
-	 * - tested yoda YODA
+	 * - testing IODA
+	 * - tested IODA
 	 */
 	if(msg_flag_garfield){
 
 		//ledRed = !ledRed;
 
 		connector_garfield.lock();
-		connector_yoda.lock();
+		connector_ioda.lock();
 
 		rc = connector_garfield.read(msg_garfield);
 
@@ -160,7 +160,7 @@ void loop(){
 			msg_flag_garfield = false;
 
 			connector_garfield.unlock();
-			connector_yoda.unlock();
+			connector_ioda.unlock();
 		}
 
 		dbg.printf("msg from garfield (%d) = %s\n", rc, msg_garfield);
@@ -170,10 +170,10 @@ void loop(){
 			goto GARFIELD_END;
 		}
 
-		// message for yoda
-		if(strncmp(msg_garfield, "YODA", 4)==0){
+		// message for ioda
+		if(strncmp(msg_garfield, "IODA", 4)==0){
 
-			type = TYPE_YODA;
+			type = TYPE_IODA;
 
 		} else if (strncmp(msg_garfield, "TK3G", 4)==0){
 
@@ -194,13 +194,13 @@ void loop(){
 
 		dbg.printf("main: len = %d, msg = %s\n", strlen(buffer), buffer);
 
-		if(type==TYPE_YODA){
+		if(type==TYPE_IODA){
 
 			// append newline char to message
 			strcat(buffer, "\n");
 
-			// pass to yoda interface
-			connector_yoda.write(buffer);
+			// pass to ioda interface
+			connector_ioda.write(buffer);
 
 		} else if (type==TYPE_TK3G){
 
@@ -253,16 +253,16 @@ void loop(){
 
 			    connector_garfield.write("TK3G:read_dip=%s", response);
 
-			} else if(strcmp(buffer, "yoda_restart")==0){
+			} else if(strcmp(buffer, "ioda_restart")==0){
 
-				tester.yoda_restart();
+				tester.ioda_restart();
 
-				connector_garfield.write("TK3G:yoda_restart=ok");
+				connector_garfield.write("TK3G:ioda_restart=ok");
 
-			} else if(strcmp(buffer, "yoda_bootloader")==0){
+			} else if(strcmp(buffer, "ioda_bootloader")==0){
 
-				tester.yoda_bootloader();
-				connector_garfield.write("TK3G:yoda_bootloader=ok");
+				tester.ioda_bootloader();
+				connector_garfield.write("TK3G:ioda_bootloader=ok");
 
 			} else if(strcmp(buffer, "bootloader")==0){
 
@@ -280,7 +280,7 @@ void loop(){
 		msg_flag_garfield = false;
 
 		connector_garfield.unlock();
-		connector_yoda.unlock();
+		connector_ioda.unlock();
 	}
 
 	if(usr_btn_flag){
@@ -294,11 +294,11 @@ void loop(){
 
 }
 
-void incomming_msg_yoda(void){
+void incomming_msg_ioda(void){
 
-	//dbg.printf("rcvd msg yoda\n");
+	//dbg.printf("rcvd msg ioda\n");
 
-	msg_flag_yoda = true;
+	msg_flag_ioda = true;
 
 }
 

@@ -8,7 +8,7 @@ DIGITAL_INPUT(demo_input, {
 
 void init(){
 
-	usb.printf("Hello world from YODAG3E\n");
+	usb.printf("Hello world from IODAG3E\n");
 }
 
 void loop(){

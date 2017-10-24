@@ -28,12 +28,12 @@ bool measuring = 0;
 int getDistance(void);
 
 /*
- * Yoda -> Blocko
+ * Ioda -> Blocko
  */
 ANALOG_OUTPUT(ultrasonic_data_cm);
 
 /*
- * Blocko -> Yoda
+ * Blocko -> Ioda
  */
 DIGITAL_INPUT(led_red, {
     ledRed = value;
@@ -41,7 +41,7 @@ DIGITAL_INPUT(led_red, {
 })
 
 /*
- * Blocko -> Yoda
+ * Blocko -> Ioda
  */
 DIGITAL_INPUT(led_grn, {
     ledGrn = value;
