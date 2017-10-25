@@ -25,7 +25,7 @@ char writeBuffer[DATA_SIZE];
 
 uint32_t chyba = 0;
 
-int main() {
+void init() {
 
 	pc.baud(115200);
 
@@ -39,25 +39,24 @@ int main() {
 		writeBuffer[i] = i+0xAA;
 	}
 
-	res = IntMem::write_data(INTPART_DEVICE_FIRMWARE, DATA_OFFSET, writeBuffer, DATA_SIZE);
+	res = IntMem::write_data(INTMEM_BEGIN, DATA_OFFSET, writeBuffer, DATA_SIZE);
 	if(res){
 		pc.printf("Chyba zapisu\n");
 	}
 
-	res = IntMem::read_data(INTPART_DEVICE_FIRMWARE, DATA_OFFSET, readBuffer, DATA_SIZE);
+	res = IntMem::read_data(INTMEM_BEGIN, DATA_OFFSET, readBuffer, DATA_SIZE);
 
 	for(i=0; i<DATA_SIZE; i++){
 		if(writeBuffer[i]!=readBuffer[i]) chyba++;
 	}
 
 	pc.printf("Test done (%d chyb).\n", chyba);
-
-	while(1){
-
-        ledSys = 1;
-		wait_ms(200);
-        ledSys = 0;
-        wait_ms(200);
-	}
-
 }
+
+void loop(){
+	ledSys = 1;
+	wait_ms(200);
+	ledSys = 0;
+	wait_ms(200);
+}
+
