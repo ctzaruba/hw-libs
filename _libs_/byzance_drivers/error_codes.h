@@ -144,6 +144,9 @@
 #define ERROR_CODE_SETTINGS_HOSTNAME_ERROR			(uint32_t) 40000
 #endif
 
+#ifndef ERROR_CODE_SETTINGS_TIME_REFUSED
+#define ERROR_CODE_SETTINGS_TIME_REFUSED			(uint32_t) 40001
+#endif
 
 /*********************************************
  *        ERROR CODES FROM SENDER

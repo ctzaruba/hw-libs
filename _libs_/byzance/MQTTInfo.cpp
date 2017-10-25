@@ -45,17 +45,8 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting target\n");
 
-		#if defined(TARGET_BYZANCE_IODAG2)
-			(*_json_outcomming)["target"] = picojson::value("BYZANCE_IODAG2");
-			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_IODAG2");
-
-		#elif defined(TARGET_BYZANCE_IODAG3E)
-			(*_json_outcomming)["target"] = picojson::value("BYZANCE_IODAG3E");
-			TOPIC_INFO_INFO("info: target = %s\n", "BYZANCE_IODAG3E");
-
-		#else
-			#error "Unknown target in MQTTInfo.cpp";
-		#endif
+		(*_json_outcomming)["target"] = picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
+		TOPIC_INFO_INFO("info: target = %s\n", TOSTRING_TARGET(__BUILD_TARGET__));
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
@@ -282,6 +273,24 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC TIMEOFFSET
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("timeoffset") == 0) {
+
+		// todo dodělat
+
+	/*****************************************************
+	 *
+	 *     TOPIC TIMESYNC
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("timesync") == 0) {
+
+		// todo dodělat
 
 	/*****************************************************
 	 *

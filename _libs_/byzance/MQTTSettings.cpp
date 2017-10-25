@@ -63,17 +63,46 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_SETTINGS_INFO("settings: datetime\n");
 
-		time_t timestamp;
-		timestamp = (uint32_t)(round(json_data_incomming.get("value").get<double>()));
-		set_time(timestamp);
-		TOPIC_SETTINGS_DEBUG("settings: time is %u\n",(unsigned int)timestamp);
+		uint32_t tmp32 = 0;
+		int rc = 0;
+
+		rc = Configurator::get_timesync(&tmp32);
+
+		if((!rc)&&(tmp32)){
+			time_t timestamp;
+			timestamp = (uint32_t)(round(json_data_incomming.get("value").get<double>()));
+			set_time(timestamp);
+			TOPIC_SETTINGS_DEBUG("settings: time is updated to %u\n",(unsigned int)timestamp);
+			result.rc = ERROR_CODE_OK;
+
+		} else {
+			TOPIC_SETTINGS_ERROR("settings: time request refused\n");
+			result.rc = ERROR_CODE_SETTINGS_TIME_REFUSED;
+		}
 
 		// label "value" is copied to response
 		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
-		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC TIMEOFFSET
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("timeoffset") == 0) {
+
+		// todo dodělat
+
+	/*****************************************************
+	 *
+	 *     TOPIC TIMESYNC
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("timesync") == 0) {
+
+		// todo dodělat
 
 	/*****************************************************
 	 *
