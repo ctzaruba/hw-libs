@@ -211,6 +211,8 @@ ifeq ($(ADD_LIBRARIES), 1)
   SYS_OBJECTS += ./_libs_/libraries/TCA6424A.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/PCA9536.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/MFRC522.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/TLC59116.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/TripleSevenSeg.$(BUILD_TARGET).o
   
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/libraries
