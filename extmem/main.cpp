@@ -5,7 +5,7 @@
  
 #define DATA_SIZE		0
 #define DATA_ITERATION	1
-#define DATA_PART		EXTPART_IODA_FIRMWARE
+#define DATA_PART		EXTPART_USER
 #define DATA_OFFSET		0
 #define DATA_AUTOERASE	false // default
 
@@ -31,13 +31,17 @@ DigitalOut ledGrn(LED_GRN);
 
 ExtMem *extmem;
 
-int main() {
+void init() {
+
+	// Init spolecneho SPI.
+	ByzanceSpi* _spi = new ByzanceSpi(MEM_MOSI, MEM_MISO, MEM_CLK);
 
 	external_spiflash spi_settings;
 
-	spi_settings.speed	 		= 84000000;
-	spi_settings.manID	 		= 0x20;
-	spi_settings.memType		= 0xBA;
+	spi_settings.speed	 		= 42000000;
+	spi_settings.manID	 		= 0x01;
+	spi_settings.memType		= 0x40;
+
 	spi_settings.memCap 		= 0x17;
 	spi_settings.size 			= SPIFLASH_SIZE;
 	spi_settings.sectors 		= SPIFLASH_SECTORS;
@@ -47,13 +51,9 @@ int main() {
 	spi_settings.pages 			= SPIFLASH_PAGES;
 	spi_settings.page_size 		= SPIFLASH_PAGE_SIZE;
 	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
-	//PC_3, PC_2, PB_10, PD_7
-	spi_settings.spi_mosi		= PC_3;
-	spi_settings.spi_miso		= PC_2;
-	spi_settings.spi_sck		= PB_10;
-	spi_settings.spi_csn		= PD_7;
+	spi_settings.spi_csn		= MEM_CS;
 
-	extmem->init(&spi_settings);
+	extmem->init(&spi_settings, _spi);
 
 	pc.baud(115200);
 
@@ -110,25 +110,25 @@ int main() {
 	pc.printf("%d bytes error\n", bytes_err);
 
 	pc.printf("---------------------------\n");
-
-	// pokud test probehl spravne, blika SYS+GRN
-	// pokud se spatne zapsal alespon jediny chybny byte, blika SYS+RED
-
-	while(1){
-		if(bytes_err){
-			ledRed = 1;
-		} else {
-			ledGrn = 1;
-		}
-		ledSys = 1;
-		wait_ms(200);
-		if(bytes_err){
-			ledRed = 0;
-		} else {
-			ledGrn = 0;
-		}
-		ledSys = 0;
-        wait_ms(200);
-	}
-
 }
+
+// pokud test probehl spravne, blika SYS+GRN
+// pokud se spatne zapsal alespon jediny chybny byte, blika SYS+RED
+
+void loop(){
+	if(bytes_err){
+		ledRed = 1;
+	} else {
+		ledGrn = 1;
+	}
+	ledSys = 1;
+	wait_ms(200);
+	if(bytes_err){
+		ledRed = 0;
+	} else {
+		ledGrn = 0;
+	}
+	ledSys = 0;
+	wait_ms(200);
+}
+
