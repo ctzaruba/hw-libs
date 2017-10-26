@@ -100,7 +100,7 @@
  * Byzance Worker
  */
 #define WORKER_DEBUGGING					ON
-#define WORKER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+#define WORKER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
 
 /*
  * WIFI
@@ -154,19 +154,19 @@
  * Všechno, co ve Workerovi spadne do topicu Commands
  */
 #define TOPIC_COMMANDS_DEBUGGING  			ON
-#define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
+#define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Settings
  */
 #define TOPIC_SETTINGS_DEBUGGING  			ON
-#define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
+#define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Info
  */
 #define TOPIC_INFO_DEBUGGING  				ON
-#define TOPIC_INFO_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+#define TOPIC_INFO_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 /*
  * Modul externí flashky

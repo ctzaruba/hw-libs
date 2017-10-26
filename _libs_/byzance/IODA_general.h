@@ -246,7 +246,7 @@ class Byzance {
 	 *
 	 * @return time offset
 	 */
-	static Byzance_Err_TypeDef get_timeoffset(uint32_t *val);
+	static Byzance_Err_TypeDef get_timeoffset(int *val);
 
 	/** Get timesync
 	 *

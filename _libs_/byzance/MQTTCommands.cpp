@@ -877,6 +877,19 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			_req_done(&result);
 			return;
 
+		/*****************************************************
+		 *     SYSTEM -> BLINK
+		 *****************************************************/
+		} else if (subtopic1.compare("blink") == 0) {
+
+			TOPIC_COMMANDS_INFO("commands: system/blink\n");
+
+			// TODO: implement led blinking
+
+			result.rc = ERROR_CODE_OK;
+			_req_done(&result);
+			return;
+
 		} else {
 
 			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");

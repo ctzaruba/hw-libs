@@ -781,7 +781,7 @@ int BootloaderCommander::cmd_webport(cmd_type_t type, const char* arg, char* res
 
 int BootloaderCommander::cmd_timeoffset(cmd_type_t type, const char* arg, char* resp){
 
-	uint32_t tmp32 = 0;
+	int tmp32 = 0;
 
 	if (type == COMMAND_TYPE_PARAM){
 

@@ -1504,7 +1504,9 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_PAGE_CONFIGURATOR) == 0) {
 
-		uint32_t tmp32 = 0;
+		uint32_t	tmp32 = 0;
+		int			tmpi = 0;
+
 		char buff[64];
 
 		PARSER_INFO("http: requesting configurator\n");
@@ -1674,12 +1676,12 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "\"></td></tr>";
 
 		response+="<tr><td>Timeoffset</td><td><input type=\"text\" name=\"timeoffset\" value=\"";
-		rc = Configurator::get_timeoffset(&tmp32);
+		rc = Configurator::get_timeoffset(&tmpi);
 		if(rc){
 			response+="error";
 		}
 		else{
-			sprintf(_buffer, "%u", (unsigned int)tmp32);
+			sprintf(_buffer, "%d", (unsigned int)tmpi);
 			response+=_buffer;
 		}
 		response += "\"></td></tr>";

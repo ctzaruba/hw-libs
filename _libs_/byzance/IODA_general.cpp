@@ -385,7 +385,7 @@ Byzance_Err_TypeDef Byzance::get_webport(uint32_t *val){
 	return BYZANCE_OK;
 }
 
-Byzance_Err_TypeDef Byzance::get_timeoffset(uint32_t* val){
+Byzance_Err_TypeDef Byzance::get_timeoffset(int* val){
 
 	Configurator::get_timeoffset(val);
 

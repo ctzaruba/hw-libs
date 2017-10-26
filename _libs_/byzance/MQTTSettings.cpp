@@ -93,7 +93,28 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("timeoffset") == 0) {
 
-		// todo dodělat
+		TOPIC_SETTINGS_INFO("settings: timeoffset\n");
+
+		int rc = 0;
+
+		// must be signed
+		int tmp32 = 0;
+
+		tmp32 = (int)json_data_incomming.get("value").get<double>();
+		TOPIC_SETTINGS_ERROR("settings: rcvd timeoffset %d\n", tmp32);
+
+		rc = Configurator::set_timeoffset(tmp32);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		TOPIC_SETTINGS_INFO("settings: timeoffset = %d\n", (unsigned int)tmp32);
+		_req_done(&result);
+		return;
 
 	/*****************************************************
 	 *
@@ -102,7 +123,21 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("timesync") == 0) {
 
-		// todo dodělat
+		TOPIC_SETTINGS_INFO("settings: timesync\n");
+		bool val = json_data_incomming.get("value").get<bool>();
+
+		int rc = Configurator::set_timesync(val);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n", rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else {
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value(val);
+		TOPIC_SETTINGS_DEBUG("settings: timesync is %d\n", val);
+		_req_done(&result);
+		return;
 
 	/*****************************************************
 	 *
@@ -214,44 +249,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 	/*****************************************************
 	 *
-	 *     TOPIC WIFI_SSID
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wifi_ssid") == 0) {
-
-		TOPIC_SETTINGS_INFO("settings: wifi_ssid\n");
-
-		struct_wifi_credentials tmp_credentials;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-		strcpy(tmp_credentials.ssid, json_data_incomming.get("value").get<string>().c_str());
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-
-		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.ssid);
-
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
-		return;
-
-	/*****************************************************
-	 *
-	 *     TOPIC WIFI_PASSWORD
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wifi_password") == 0) {
-
-		struct_wifi_credentials tmp_credentials;
-		_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-		strcpy(tmp_credentials.pass, json_data_incomming.get("value").get<string>().c_str());
-		_extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS, &tmp_credentials, sizeof(struct_wifi_credentials));
-
-		(*_json_outcomming)["value"] = picojson::value(tmp_credentials.pass);
-
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
-		return;
-
-	/*****************************************************
-	 *
 	 *     TOPIC CONSOLE
 	 *
 	 *****************************************************/
@@ -327,12 +324,9 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
-
 		TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)tmp32);
-
 		_req_done(&result);
-
-
+		return;
 
 	/*****************************************************
 	 *

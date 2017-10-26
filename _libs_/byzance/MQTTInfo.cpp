@@ -281,7 +281,23 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("timeoffset") == 0) {
 
-		// todo dodělat
+		TOPIC_INFO_TRACE("info: homer is requesting timeoffset\n");
+
+		int tmp32 = 0;
+
+		int rc = Configurator::get_timeoffset(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get timeoffset");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["timeoffset"] = picojson::value((double)tmp32);
+
+			TOPIC_INFO_INFO("info: timeoffset = %d\n", (int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
 
 	/*****************************************************
 	 *
@@ -290,7 +306,27 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("timesync") == 0) {
 
-		// todo dodělat
+		TOPIC_INFO_TRACE("info: homer is requesting timesync\n");
+
+		uint32_t tmp32 = 0;
+		int rc = Configurator::get_timesync(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get timesync");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			if(tmp32){
+				(*_json_outcomming)["timesync"] = picojson::value(true);
+			} else {
+				(*_json_outcomming)["timesync"] = picojson::value(false);
+			}
+
+			TOPIC_INFO_INFO("info: timesync = %d\n", tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
 
 	/*****************************************************
 	 *

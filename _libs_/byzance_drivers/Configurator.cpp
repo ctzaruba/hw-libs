@@ -358,7 +358,7 @@ int Configurator::get_webport(uint32_t* val, uint32_t ms){
 	return CONFIG_OK;
 }
 
-int Configurator::get_timeoffset(uint32_t* val, uint32_t ms){
+int Configurator::get_timeoffset(int* val, uint32_t ms){
 
 	CONFIGURATOR_UNUSED_MS;
 

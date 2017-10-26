@@ -17,7 +17,7 @@ struct struct_config_ioda {
   uint32_t	backuptime;
   uint32_t	webview;
   uint32_t	webport;
-  uint32_t	timeoffset;
+  int		timeoffset;
   uint32_t	timesync;
   uint32_t	lowpanbr;
   uint32_t	restartbl;

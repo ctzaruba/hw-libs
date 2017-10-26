@@ -148,7 +148,7 @@ class Configurator {
 		static int get_backuptime(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_webview(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_webport(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
-		static int get_timeoffset(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
+		static int get_timeoffset(int* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_timesync(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_lowpanbr(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
 		static int get_restartbl(uint32_t* val, uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT);
