@@ -81,6 +81,7 @@ void defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->timesync				= DEFAULTS_CONF_TIMESYNC;
 	conf->lowpanbr				= DEFAULTS_CONF_LOWPANBR;
 	conf->restartbl				= DEFAULTS_CONF_RESTARTBL;
+	conf->autojump				= DEFAULTS_CONF_AUTOJUMP;
 }
 
 void defaults_struct_config_device(struct_config_device *conf){
@@ -92,6 +93,7 @@ void defaults_struct_config_device(struct_config_device *conf){
 	conf->trusted				= DEFAULTS_CONF_TRUSTED;
 }
 
+/*
 void defaults_struct_wifi_module(struct_wifi_module *wifi){
 	wifi->firmware_name		= DEFAULTS_WIFI_VERSION_NAME;
 	wifi->firmware_major 	= DEFAULTS_WIFI_VERSION_MAJOR;
@@ -103,8 +105,11 @@ void defaults_struct_wifi_module(struct_wifi_module *wifi){
 	wifi->flashsize			= DEFAULTS_WIFI_FLASHSIZE;
 	wifi->flashspeed		= DEFAULTS_WIFI_FLASHSPEED;
 }
+*/
 
+/*
 void defaults_struct_wifi_credentials(struct_wifi_credentials *wifi){
 	strcpy(wifi->ssid, DEFAULTS_WIFI_CRED_SSID);
 	strcpy(wifi->pass, DEFAULTS_WIFI_CRED_PASSWORD);
 }
+*/

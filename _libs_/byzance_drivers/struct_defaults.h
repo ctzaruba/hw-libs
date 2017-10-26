@@ -8,56 +8,40 @@
 #define DEFAULTS_UNKNOWN_VALUE				0xFFFFFFFF
 
 // MQTT defaults
-#define DEFAULTS_MQTT_HOSTNAME				(const char*)"192.168.65.179"
-#define DEFAULTS_MQTT_PORT					(uint32_t)1881
-#define DEFAULTS_MQTT_USERNAME				(const char*)"user"
-#define DEFAULTS_MQTT_PASSWORD				(const char*)"pass"
-
-#define DEFAULTS_DEVLIST_COUNTER			0
+#define DEFAULTS_MQTT_HOSTNAME				(const char*)"192.168.65.179"  // user configurable
+#define DEFAULTS_MQTT_PORT					(uint32_t)1881                   // user configurable
+#define DEFAULTS_MQTT_USERNAME				(const char*)"user"            // user configurable
+#define DEFAULTS_MQTT_PASSWORD				(const char*)"pass"            // user configurable
 
 // configuration
-#define DEFAULTS_CONF_FLASHFLAG				0
-#define DEFAULTS_CONF_AUTOBACKUP			0
-#define DEFAULTS_CONF_BOOTLOADER_REPORT		0
-#define DEFAULTS_CONF_WATCHDOG_ENABLED		1
-#define DEFAULTS_CONF_WATCHDOG_TIME			30
-#define DEFAULTS_CONF_NETSOURCE				NETSOURCE_ETHERNET
-#define DEFAULTS_CONF_CONFIGURED			0
-#define DEFAULTS_CONF_LAUNCHED				0
-#define DEFAULTS_CONF_ALIAS					"DEFAULT"
-#define DEFAULTS_CONF_TRUSTED				TRUSTED_NONE
-#define DEFAULTS_CONF_BACKUPTIME			60
-#define DEFAULTS_CONF_WEBVIEW				1
-#define DEFAULTS_CONF_WEBPORT				80
-#define DEFAULTS_CONF_TIMEOFFSET			0
-#define DEFAULTS_CONF_TIMESYNC				1
-#define DEFAULTS_CONF_LOWPANBR				0
-#define DEFAULTS_CONF_RESTARTBL				0
-#define DEFAULTS_CONF_AUTOJUMP				300
-
-#define DEFAULTS_WIFI_VERSION_NAME			'V'
-#define DEFAULTS_WIFI_VERSION_MAJOR			0
-#define DEFAULTS_WIFI_VERSION_MINOR			0
-#define DEFAULTS_WIFI_VERSION_PATCH			0
-#define DEFAULTS_WIFI_MAC					(const char*)"00:00:00:00:00:00"
-#define DEFAULTS_WIFI_ESPID					0
-#define DEFAULTS_WIFI_FLASHID				0
-#define DEFAULTS_WIFI_FLASHSIZE				0
-#define DEFAULTS_WIFI_FLASHSPEED			0
-
-// default wifi credentials
-#define DEFAULTS_WIFI_CRED_SSID				(const char*)"TARA"
-#define DEFAULTS_WIFI_CRED_PASSWORD			(const char*)"TaraNet147"
+#define DEFAULTS_CONF_FLASHFLAG				0                              // managed by byzance
+#define DEFAULTS_CONF_AUTOBACKUP			0                              // user configurable
+#define DEFAULTS_CONF_BOOTLOADER_REPORT		0                          // user configurable 
+#define DEFAULTS_CONF_WATCHDOG_ENABLED		1                          // user configurable
+#define DEFAULTS_CONF_WATCHDOG_TIME			30                           // user configurable
+#define DEFAULTS_CONF_NETSOURCE				NETSOURCE_ETHERNET             // user configurable
+#define DEFAULTS_CONF_CONFIGURED			0                              // user configurable
+#define DEFAULTS_CONF_LAUNCHED				0                              // managed by byzance
+#define DEFAULTS_CONF_ALIAS					"DEFAULT"                        // user configurable
+#define DEFAULTS_CONF_TRUSTED				TRUSTED_NONE                     // managed by byzance
+#define DEFAULTS_CONF_BACKUPTIME			60                             // user configurable
+#define DEFAULTS_CONF_WEBVIEW				1                                // user configurable
+#define DEFAULTS_CONF_WEBPORT				80                               // user configurable
+#define DEFAULTS_CONF_TIMEOFFSET			0                              // user configurable
+#define DEFAULTS_CONF_TIMESYNC				1                              // user configurable
+#define DEFAULTS_CONF_LOWPANBR				0                              // user configurable
+#define DEFAULTS_CONF_RESTARTBL				0                              // user configurable
+#define DEFAULTS_CONF_AUTOJUMP				300                            // user configurable
 
 // binary defaults
-#define DEFAULTS_BIN_VERSION_NAME			'V'
-#define DEFAULTS_BIN_VERSION_MAJOR			0
-#define DEFAULTS_BIN_VERSION_MINOR			0
-#define DEFAULTS_BIN_VERSION_PATCH			0
-#define DEFAULTS_BIN_SIZE					0
-#define DEFAULTS_BIN_CRC					0
-#define DEFAULTS_BIN_TIMESTAMP				0
-#define DEFAULTS_BIN_BUILD_ID				"DEFAULT"
-#define DEFAULTS_BIN_NAME					"DEFAULT"
-#define DEFAULTS_BIN_STATE					BINSTRUCT_STATE_INVALID
+#define DEFAULTS_BIN_VERSION_NAME			'V'                            // managed by byzance
+#define DEFAULTS_BIN_VERSION_MAJOR			0                            // managed by byzance
+#define DEFAULTS_BIN_VERSION_MINOR			0                            // managed by byzance
+#define DEFAULTS_BIN_VERSION_PATCH			0                            // managed by byzance
+#define DEFAULTS_BIN_SIZE					0                                  // managed by byzance
+#define DEFAULTS_BIN_CRC					0                                  // managed by byzance
+#define DEFAULTS_BIN_TIMESTAMP				0                              // managed by byzance
+#define DEFAULTS_BIN_BUILD_ID				"DEFAULT"                        // managed by byzance
+#define DEFAULTS_BIN_NAME					"DEFAULT"                          // managed by byzance
+#define DEFAULTS_BIN_STATE					BINSTRUCT_STATE_INVALID          // managed by byzance
 #endif /* DEFAULTS_H */
