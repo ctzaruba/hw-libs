@@ -140,6 +140,48 @@ class Byzance {
 	 **********************************************
 	 **********************************************
 	 ***
+	 ***      Version getters
+	 ***
+	 ***********************************************
+	 ***********************************************
+	 **********************************************/
+
+	/** Get version
+	 *
+	 * Get version
+	 *
+	 * @return version
+	 */
+	static Byzance_Err_TypeDef get_version(char *val);
+
+	/** Get version major
+	 *
+	 * Get version major
+	 *
+	 * @return version major
+	 */
+	static Byzance_Err_TypeDef get_version_major(char* val);
+
+	/** Get version minor
+	 *
+	 * Get version minor
+	 *
+	 * @return version minor
+	 */
+	static Byzance_Err_TypeDef get_version_minor(char* val);
+
+	/** Get version patch
+	 *
+	 * Get version patch
+	 *
+	 * @return version patch
+	 */
+	static Byzance_Err_TypeDef get_version_patch(char* val);
+
+	/**********************************************
+	 **********************************************
+	 **********************************************
+	 ***
 	 ***      CONFIGURATOR METHODS RELATED TO BOOTLOADER
 	 ***
 	 ***********************************************
@@ -477,6 +519,27 @@ class Byzance {
 		_client_connection_changed_callback.attach(object, member);
 	}
 
+	/** Firmware was updated
+	 *
+	 * Firmware has been updated callback
+	 *
+	 * @param current version
+	 *
+	 */
+	static void attach_firmware_changed(void (*function)(char*));
+
+	/** Firmware was updated
+	 *
+	 * Firmware has been updated callback
+	 *
+	 * @param current version
+	 *
+	 */
+	template<typename T>
+	static void attach_firmware_changed(T *object, void (T::*member)(char*)) {
+		_firmware_changed_callback.attach(object, member);
+	}
+
 	/**********************************************
 	 **********************************************
 	 **********************************************
@@ -549,14 +612,16 @@ class Byzance {
 
 protected:
 
-    static Thread				*_thread_byzance;
-    static char					*_macaddr;
-    static ExtMem				*_extmem;
-    static IntMem				*_intmem;
-    static NetworkInterface		*_itf;
+    static Thread*				_thread_byzance;
+    static char*				_macaddr;
+    static ExtMem*				_extmem;
+    static IntMem*				_intmem;
+    static NetworkInterface*	_itf;
 
-    static Watchdog				*_wd;
-    static ByzanceSpi			*_spi;
+    static Watchdog*			_wd;
+    static ByzanceSpi*			_spi;
+
+    static bool 				_firmware_changed;
 
     /*
      *	RTOS thread
@@ -577,6 +642,7 @@ protected:
     /*
      * Callbacky z protokolu
      */
+    /*
     static void _callback_rx_finished(const message_struct * msg);
     static void _callback_tx_finished(const message_struct * msg);
     static void _callback_rx_long_data(int32_t data_len);
@@ -584,6 +650,7 @@ protected:
     static void _callback_overflow(uint8_t type);
     static void _callback_tx_failed(uint8_t type, message_struct * msg);
     static void _callback_new_device_found(char * pcFullID);
+    */
 
     static void _client_msg_thrown(uint32_t code);
     static void _client_msg_rcvd(void);
@@ -599,6 +666,9 @@ protected:
 
     // zmena stavu pripojeni MQTT vrstvy
     static Callback<void(bool)>		_client_connection_changed_callback;
+
+    // firmware version changed
+    static Callback<void(char*)>		_firmware_changed_callback;
 
     static void _callback_binmgr_state_changed(bin_component_t comp, bin_state_t state);
 

@@ -240,7 +240,7 @@ int BinManager::get_version_ascii(bin_component_t comp, char* val, uint32_t ms){
 
 	BINMANAGER_MUTEX_LOCK;
 
-	// TODO: add ascii implementation
+	sprintf(val, "%c%u.%u.%u", _component_ptr(comp)->bin.version_name, _component_ptr(comp)->bin.version_major, _component_ptr(comp)->bin.version_minor, _component_ptr(comp)->bin.version_patch);
 
 	BINMANAGER_MUTEX_UNLOCK;
 	return BINMGR_OK;

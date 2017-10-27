@@ -8,7 +8,9 @@
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
+char tmpc;
 uint32_t tmp32;
+int tmpi;
 float tmpf;
 
 /*
@@ -38,6 +40,21 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
 	char read_buff[64];
+
+	/*
+	 * version getters
+	 */
+	Byzance::get_version(read_buff);
+	to_computer("main: version: %s\n", read_buff);
+
+	Byzance::get_version_major(&tmpc);
+	to_computer("main: version_major: %d\n", tmpc);
+
+	Byzance::get_version_minor(&tmpc);
+	to_computer("main: version_minor: %d\n", tmpc);
+
+	Byzance::get_version_patch(&tmpc);
+	to_computer("main: version_patch: %d\n", tmpc);
 
 	/*
 	 * things from configurator
@@ -78,7 +95,7 @@ void init(){
 	Byzance::get_webport(&tmp32);
 	to_computer("main: webport: %u\n", tmp32);
 
-	Byzance::get_timeoffset(&tmp32);
+	Byzance::get_timeoffset(&tmpi);
 	to_computer("main: timeoffset: %d\n", tmp32);
 
 	Byzance::get_timesync(&tmp32);

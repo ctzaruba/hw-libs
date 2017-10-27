@@ -47,6 +47,8 @@ ByzanceWorker*			worker;
 Watchdog*				Byzance::_wd;
 ByzanceSpi*				Byzance::_spi;
 
+bool					Byzance::_firmware_changed;
+
 // pokud zapnu link connection, tak se automaticky bude linková a clientová vrstva pokouset pripojit k internetu
 bool					Byzance::_link_connection_enabled;
 bool					Byzance::_link_connected;
@@ -58,8 +60,8 @@ Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
 // zmena stavu pripojeni MQTT vrstvy
 Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
 
-// zmena stavu byzance knihovny
-//Callback<void(state_new)> Byzance::_byzance_state_changed_callback;
+// zmena verze knihovny
+Callback<void(char*)> 	Byzance::_firmware_changed_callback;
 
 Callback<void(void)>	Byzance::_restart_follows_callback;
 
@@ -263,12 +265,15 @@ Byzance_Err_TypeDef Byzance::init(){
 	ByzanceCore::_fullID = full_id;
 
 	/*
-	 * LAUNCH flag reset
+	 * LAUNCH flag reset and inform user about firmware change
 	 */
     Configurator::get_launched(&tmp32);
 	if(tmp32){
 		Configurator::set_launched(0);
 		BYZANCE_WARNING("byzance: launch flag reset\n");
+
+		_firmware_changed = true;
+
 	} else {
 		BYZANCE_WARNING("byzance: launch flag missing\n");
 	}
@@ -291,6 +296,39 @@ Byzance_Err_TypeDef Byzance::deinit(){
 
 	return BYZANCE_GENERAL_ERROR;
 }
+
+Byzance_Err_TypeDef Byzance::get_version(char *val){
+
+	char ver[4];
+	BinManager::get_version_ascii(BIN_COMPONENT_FIRMWARE, ver);
+
+	strcpy(val, ver);
+
+	return BYZANCE_OK;
+
+}
+
+Byzance_Err_TypeDef Byzance::get_version_major(char* val){
+
+	BinManager::get_version_major(BIN_COMPONENT_FIRMWARE, val);
+
+	return BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::get_version_minor(char* val){
+
+	BinManager::get_version_minor(BIN_COMPONENT_FIRMWARE, val);
+
+	return BYZANCE_OK;
+}
+
+Byzance_Err_TypeDef Byzance::get_version_patch(char* val){
+
+	BinManager::get_version_patch(BIN_COMPONENT_FIRMWARE, val);
+
+	return BYZANCE_OK;
+}
+
 
 /**********************************************
  **********************************************
@@ -648,6 +686,10 @@ void Byzance::attach_client_connection_changed(void (*function)(bool)) {
 	Byzance::_client_connection_changed_callback = callback(function);
 }
 
+void Byzance::attach_firmware_changed(void (*function)(char*)) {
+	Byzance::_firmware_changed_callback = callback(function);
+}
+
 /**********************************************
  **********************************************
  **********************************************
@@ -685,6 +727,28 @@ void Byzance::_thread_byzance_function() {
 	uint32_t tmp32 = 0;
 
 	BYZANCE_DEBUG("byzance: thread has been launched\n");
+
+	/*
+	 * Call firmware changed user callback
+	 */
+	if(_firmware_changed){
+
+		BYZANCE_WARNING("byzance: firmware changed callback\n");
+
+		char ver[16];
+
+		rc = Byzance::get_version(ver);
+		if(!rc){
+
+			BYZANCE_WARNING("byzance: calling firmware changed callback\n");
+
+			if(_firmware_changed_callback){
+				_firmware_changed_callback.call(ver);
+			}
+		}
+
+		_firmware_changed = 0;
+	}
 
 	while(true) {
 
@@ -985,6 +1049,7 @@ void Byzance::_client_connection_change(bool connected){
 	_client_connected = connected;
 
 }
+
 void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){
 
 	BYZANCE_DEBUG("byzance: binmgr state changed callback - comp=%d, state=%d\n", comp, state);
