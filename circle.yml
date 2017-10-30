@@ -13,6 +13,7 @@ test:
     - node --version
     - arm-none-eabi-gcc --version
     - sudo bash test_script.sh
+    - cat _logs_/BUILD_FAILED.log 
     
 steps:
   store_test_results:
