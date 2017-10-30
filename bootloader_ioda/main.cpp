@@ -42,19 +42,17 @@ typedef enum : unsigned char {
 #define BOOTLOADER_RESPONSE(...);		bootloader_response(__VA_ARGS__);
 
 #define BOOTLOADER_MODE_COMMANDS_DELAY_MS	1000
-#define BOOTLOADER_MODE_WIFIAP_DELAY_MS		5000
 #define BOOTLOADER_MODE_FACTORY_DELAY_MS	10000
 
 #define USB_CONFIGURE_TIMEOUT	500 //ms
 
 typedef enum {
-	BOOTLOADER_MODE_JUMP		= 0x01,
-	BOOTLOADER_MODE_FLASH		= 0x02,
-	BOOTLOADER_MODE_RESTORE		= 0x03,
-	BOOTLOADER_MODE_COMMANDS	= 0x04,
-	BOOTLOADER_MODE_WIFIAP		= 0x05,
-	BOOTLOADER_MODE_FACTORY		= 0x06,
-	BOOTLOADER_MODE_UNKNOWN		= 0xFF
+	BOOTLOADER_MODE_JUMP,
+	BOOTLOADER_MODE_FLASH,
+	BOOTLOADER_MODE_RESTORE,
+	BOOTLOADER_MODE_COMMANDS,
+	BOOTLOADER_MODE_FACTORY,
+	BOOTLOADER_MODE_UNKNOWN
 } BootloaderMode_TypeDef;
 
 /*
@@ -92,6 +90,8 @@ BootloaderCommander commander;
 bool crc_required = false;
 
 Timer autojump;
+
+char resp[1024];
 
 /*
  * serial RX interrupt callback
@@ -380,20 +380,11 @@ void bootloader_app(){
 		if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
 			ledRed = !ledRed;
 			wait_ms(10);
-			if(!mode){
-				mode = BOOTLOADER_MODE_FACTORY;
-			}
-			break;
 
-		// WIFI AP MODE
-		} else if(presstime>BOOTLOADER_MODE_WIFIAP_DELAY_MS){
-			ledRed = 1;
-			wait_ms(10);
-			ledRed = 0;
-			wait_ms(10);
-			if(!mode){
-				mode = BOOTLOADER_MODE_WIFIAP;
-			}
+			// overwrite previous mode if there is some
+			mode = BOOTLOADER_MODE_FACTORY;
+
+			break;
 
 		// COMMANDS MODE
 		} else if (presstime>BOOTLOADER_MODE_COMMANDS_DELAY_MS){
@@ -534,9 +525,6 @@ void bootloader_app(){
 	case BOOTLOADER_MODE_COMMANDS:
 		BOOTLOADER_BLREPORT("* Mode: \t\tCOMMANDS\n");
 		break;
-	case BOOTLOADER_MODE_WIFIAP:
-		BOOTLOADER_BLREPORT("* Mode: \t\tWIFI_AP\n");
-		break;
 	case BOOTLOADER_MODE_FACTORY:
 		BOOTLOADER_BLREPORT("* Mode: \t\tFACTORY\n");
 		break;
@@ -584,8 +572,16 @@ void bootloader_app(){
 
 	} else if (mode==BOOTLOADER_MODE_FACTORY){
 
-		// TODO: FORMAT EXTMEM
-		// commander::format();
+		if(commander.parse("defaults", resp)){
+			// remove all cr/lf characters
+			trim_crlf(resp);
+
+			// send response
+			ByzanceLogger::log(resp);
+
+			ByzanceLogger::log("\n");
+		}
+
 		command_mode();
 
 	}
@@ -672,8 +668,6 @@ void command_mode(){
 	usb.attach(&received_msg);
 
 	dbg->attach(&received_char, Serial::RxIrq);
-
-	char resp[1024];
 
 	uint8_t		crc8 = 0;
 	uint32_t	tmpf = 0;
