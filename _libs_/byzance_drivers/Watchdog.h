@@ -11,7 +11,7 @@
 #include "mbed.h"
 #include "byzance_debug.h"
 
-#if !defined(TARGET_BYZANCE_IODAG2_BOOTLOADER)
+#if !defined(BYZANCE_BOOTLOADER)
 #include "ByzanceLogger.h"
 #else
 #undef WATCHDOG_DEBUGGING

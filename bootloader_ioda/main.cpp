@@ -261,14 +261,9 @@ int main() {
 	extmem - 108 MHz
 	nrf905 - 10 MHz
 
-	There is nrf905 not used in bootloader IODAG2 -> SPI speed can be set to maximum - 21 MHz
 	For IODAG3E its limited to 42MHz
 	*/
-	#if defined(TARGET_BYZANCE_IODAG2)
-		spi_settings.speed	 		= 21000000;
-		spi_settings.manID	 		= 0x20;
-		spi_settings.memType		= 0xBA;
-	#elif defined(TARGET_BYZANCE_IODAG3E)
+	#if defined(TARGET_BYZANCE_IODAG3E)
 		spi_settings.speed	 		= 42000000;
 		spi_settings.manID	 		= 0x01;
 		spi_settings.memType		= 0x40;
@@ -634,12 +629,7 @@ void bootloader_end(){
 
 	ledRed = BOOTLOADER_LED_OFF;
 	ledGrn = BOOTLOADER_LED_OFF;
-
-#if defined(TARGET_BYZANCE_IODAG2)
-	ledSys = BOOTLOADER_LED_OFF;
-#else
 	ledBlu = BOOTLOADER_LED_ON;
-#endif
 
 	// wait until printf is printed
 	wait_ms(1);

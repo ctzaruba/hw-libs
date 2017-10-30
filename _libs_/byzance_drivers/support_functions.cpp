@@ -1,5 +1,4 @@
 #include "support_functions.h"
-#include "devlist_structs.h"
 #include "otp.h"
 
 void get_mac_address(char* addr) {
