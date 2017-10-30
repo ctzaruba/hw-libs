@@ -457,6 +457,14 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef disconnect();
 
+	/** Get network interface
+	 *
+	 * Get network interface
+	 *
+	 * @return interface
+	 */
+	static NetworkInterface** get_itf();
+
 	/** Get IP address
 	 *
 	 * Get IPv4 or IPv6 address

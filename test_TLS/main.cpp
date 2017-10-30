@@ -21,14 +21,13 @@
 #include "mbedtls/ctr_drbg.h"
 #include "mbedtls/error.h"
 
-#define BYZANCE_OVER_USB 0
+#define BYZANCE_OVER_USB 1
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
-
 
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
@@ -56,21 +55,19 @@ void init(){
 
 #define MALLOC_SIZE 512
 
-char *get_pt(uint32_t i){
-	char a=i%31;
-	return &a;
-}
-
 void loop(){
-	printf("starting TLS example\n");
+	to_computer("starting TLS example\n");
 	Thread::wait(10000);
-    NetworkInterface* eth_iface=Byzance::_itf;
+
+    NetworkInterface* eth_iface;
+    eth_iface = *Byzance::get_itf();
+
 	while(eth_iface->get_ip_address()==NULL);
     const char *ip_addr = eth_iface->get_ip_address();
     if (ip_addr) {
-        printf("Client IP Address is %s\r\n", ip_addr);
+        to_computer("Client IP Address is %s\r\n", ip_addr);
     } else {
-        printf("No Client IP Address\r\n");
+    	to_computer("No Client IP Address\r\n");
     }
     DigitalOut LD(Y14);
 
@@ -79,7 +76,7 @@ void loop(){
     //set it as blocking
     tls->set_blocking(true);
     //connect to remote - TCP connectiot + TLS hanshake
-    tls->connect("httpbin.org",443);
+    tls->connect("httpbin.org", 443);
 
     //this is raw http request for http://httpbin.org/status/418
     const uint8_t header[] = {
@@ -154,18 +151,18 @@ void loop(){
 
     //send the header
     int ret = tls->send(header,sizeof(header));
-    printf("sending %d bytes returned %d\n",sizeof(header),ret);
+    to_computer("sending %d bytes returned %d\n",sizeof(header),ret);
 
     //recv result to buffer
     uint8_t buffer[512];
     ret = tls->recv(buffer,sizeof(buffer));
-    printf("recv returned %d\n",ret);
+    to_computer("recv returned %d\n",ret);
     if(ret>0){
     	for(uint16_t i = 0; i<ret; i++){
-    		printf("%c",buffer[i]);
+    		to_computer("%c",buffer[i]);
     	}
     }
-    printf("\n");
+    to_computer("\n");
 
     delete tls;
 
@@ -175,7 +172,22 @@ void loop(){
     }
 }
 
+void to_computer(const char* format, ...){
 
+	char buffer[256];
+
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(buffer, 256, format, arg);
+	va_end (arg);
+
+	#if BYZANCE_OVER_USB
+		usb.printf(buffer);
+	#else
+		pc.printf(buffer);
+	#endif
+
+}
 
 
 

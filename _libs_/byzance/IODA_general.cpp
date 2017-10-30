@@ -664,6 +664,12 @@ Byzance_Err_TypeDef Byzance::disconnect() {
     return BYZANCE_OK;
 }
 
+NetworkInterface** Byzance::get_itf(){
+
+	return &_itf;
+
+}
+
 const char* Byzance::get_ip_address(){
 	if(_link_connected){
 		return _itf->get_ip_address();
