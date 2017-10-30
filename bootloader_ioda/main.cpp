@@ -421,7 +421,7 @@ void bootloader_app(){
 			rc = Configurator::set_restartbl(0);
 			if(rc){
 				BOOTLOADER_BLREPORT("* Ioda config save: \terror #%d\n", rc);
-				 while(1);
+				while(1);
 			}
 		}
 	} else {
