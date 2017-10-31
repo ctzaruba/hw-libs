@@ -115,7 +115,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	// in that case start it and set some colour
 	// in some special cases it could be inited from pre_init -> do nothing
     if(LedModule::start(50)){
-    	LedModule::set(LED_ID_RGB, LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+    	LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
     	BYZANCE_WARNING("byzance: led inited for the first time in Byzance class\n");
     } else {
     	LedModule::stop();
@@ -781,12 +781,12 @@ void Byzance::_thread_byzance_function() {
 		 * LED module
 		 */
 		if(BinManager::is_busy()){
-			LedModule::set(LED_ID_RGB, LED_COLOR_BUSY, LED_CODE_BUSY);
+			LedModule::set(LED_COLOR_BUSY, LED_CODE_BUSY);
 		} else {
 			if(ByzanceClient::is_connected()){
-				LedModule::set(LED_ID_RGB, LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
+				LedModule::set(LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
 			} else {
-				LedModule::set(LED_ID_RGB, LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+				LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
 			}
 		}
 

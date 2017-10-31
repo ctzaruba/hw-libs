@@ -15,8 +15,8 @@
 class LedModuleCore{
 public:
 
-	LedModuleCore(DigitalOut * led_core, uint32_t sequence, bool led_inverted = false);
-	~LedModuleCore(){};
+	LedModuleCore(DigitalOut* pin, bool led_inverted = false);
+	//~LedModuleCore(){};
 
 	void 			set(uint32_t sequence);
 
@@ -24,12 +24,12 @@ public:
 
 
 protected:
-	DigitalOut		*_pin;
 
 	uint32_t		_sequence;
 	int8_t			_bit_cntr;
 	int8_t			_highest_bit;
-	bool			_instance_exist;
+
+	DigitalOut*		_pin;
 	bool 			_led_inverted;
 
 };

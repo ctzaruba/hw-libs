@@ -117,14 +117,15 @@ enum led_color_enum {
 #define		LED_CODE_BUSY					((uint32_t) 0b10)
 #define		LED_COLOR_BUSY					LED_COLOR_VIOLET
 
+/*
 // Definice identifikatoru LED napric generacemi HW
 enum led_id_enum {
-	LED_ID_SYS = 0,	// GEN 2.0, GEN 2.1
-	LED_ID_RED,		// GEN 2.0, GEN 2.1
-	LED_ID_GREEN,	// GEN 2.0, GEN 2.1
+	//LED_ID_SYS = 0,	// GEN 2.0, GEN 2.1
+	//LED_ID_RED,		// GEN 2.0, GEN 2.1
+	//LED_ID_GREEN,	// GEN 2.0, GEN 2.1
 	LED_ID_RGB		// IODAG3E 180517
 };
-
+*/
 
 class LedModuleCore;
 
@@ -133,8 +134,8 @@ public:
 
 	static bool				start(uint32_t ms);
 	static bool				stop();
-	static void 			set(led_id_enum led, uint32_t state);
-	static void 			set(led_id_enum led, uint8_t color, uint32_t state);
+	//static void 			set(led_id_enum led, uint32_t state);
+	static void 			set(uint8_t color, uint32_t state);
 
 protected:
 

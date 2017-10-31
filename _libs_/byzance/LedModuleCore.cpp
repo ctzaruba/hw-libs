@@ -10,39 +10,21 @@
 #include "ByzanceLogger.h"
 
 /**
- * , bool led_inverted - set 1 iff logic low turns the LED on, else set 0
+ * led_inverted - enable for inverted logic
  */
-LedModuleCore::LedModuleCore(DigitalOut * led_core, uint32_t sequence, bool led_inverted){
+LedModuleCore::LedModuleCore(DigitalOut* pin, bool led_inverted){
 
-	_sequence = sequence;
+	_sequence = 0;
 	_bit_cntr = 0;
+	_highest_bit = 0;
 
-	_highest_bit = LED_MODULE_SIZE;
-	_pin = led_core;
+	_pin = pin;
 	_led_inverted = led_inverted;
 }
 
-
-void LedModuleCore::run(void){
-
-	// Rozsvitim podle aktualniho bitu
-	if(_led_inverted){
-		*_pin = (_sequence & (1 << _bit_cntr)) == 0 ? 1 : 0;
-	}else{
-		*_pin = (_sequence & (1 << _bit_cntr)) == 0 ? 0 : 1;
-	}
-
-	// decrement or reset counter
-	if(_bit_cntr > 0){
-		_bit_cntr--;
-	} else {
-		_bit_cntr = _highest_bit;
-	}
-}
-
-
 void LedModuleCore::set(uint32_t sequence){
 
+	// there is no change -> return
 	if(_sequence == sequence){
 		return;
 	}
@@ -60,3 +42,21 @@ void LedModuleCore::set(uint32_t sequence){
     _bit_cntr = highest_bit;
     _highest_bit = highest_bit;
 }
+
+void LedModuleCore::run(void){
+
+	// update according to new sequence state
+	if(_led_inverted){
+		*_pin = (_sequence & (1 << _bit_cntr)) == 0 ? 1 : 0;
+	}else{
+		*_pin = (_sequence & (1 << _bit_cntr)) == 0 ? 0 : 1;
+	}
+
+	// decrement or reset counter
+	if(_bit_cntr > 0){
+		_bit_cntr--;
+	} else {
+		_bit_cntr = _highest_bit;
+	}
+}
+
