@@ -77,9 +77,10 @@
 //signals
 #define RS_SIGNAL_TIMEOUT 	1<<1
 #define RS_SIGNAL_NEW_CHAR 	1
+#define RS_CHAR_SENT		1<<2
 
 //link settings
-#define RS_BAUDRATE 		115200
+#define RS_BAUDRATE 		19200
 #define RS_DELAY 			(uint64_t)((80*1000000)/RS_BAUDRATE)	//8 characters delay; 10/BADRATE = 1 character in us
 
 typedef enum{
@@ -103,8 +104,8 @@ struct ip6_addr_t {
 
 class RSTransciever{
 public:
-	static int init(RSMode mode,LoWPANNDInterface *mesh, Serial *s);
-	static int init(RSMode mode, Serial *s);
+	static int init(RSMode mode,LoWPANNDInterface *mesh, RawSerial *s, PinName dir);
+	static int init(RSMode mode, RawSerial *s);
 	static int send(uint8_t *data, uint16_t len);
 	//int yield(RSMode mode,LoWPANNDInterface mesh);
 protected:
@@ -116,7 +117,10 @@ protected:
 	static int8_t _socket;
 	static char _br_ip[64];
 	static RSMode _mode;
-	static Serial *_serial;
+	static RawSerial *_serial;
+	static DigitalOut *_dir;
+	static void _char_sent();
+	static osThreadId _thread_id;
 #if !LWIP_IPV6
 	static int	ip6addr_aton(const char *cp, ip6_addr_t *addr);
 #endif

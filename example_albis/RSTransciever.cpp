@@ -11,14 +11,18 @@ NetworkInterface *RSTransciever::_itf;
 int8_t RSTransciever::_socket;
 char RSTransciever::_br_ip[64];
 RSMode RSTransciever::_mode;
-Serial *RSTransciever::_serial;
+RawSerial *RSTransciever::_serial;
+DigitalOut *RSTransciever::_dir;
+osThreadId RSTransciever::_thread_id;
+DigitalOut L2(Y12);
 
-int RSTransciever::init(RSMode mode,LoWPANNDInterface *mesh, Serial *s){
+int RSTransciever::init(RSMode mode,LoWPANNDInterface *mesh, RawSerial *s, PinName dir) {
 	RSTRANSCIEVER_INFO("RSTransciever: intiating\n");
 	if(mode == MODE_CENTRAL){
 		RSTRANSCIEVER_ERROR("RSTransciever: error - invalid configuration (cant be central with mesh interface)\n");
 		return -1;
 	}
+	_dir = new DigitalOut(dir);
 	_serial = s;
 	_itf = (NetworkInterface*)mesh;
 	mesh->getRouterIpAddress(_br_ip,sizeof(_br_ip));
@@ -27,7 +31,7 @@ int RSTransciever::init(RSMode mode,LoWPANNDInterface *mesh, Serial *s){
 	return 0;
 }
 
-int RSTransciever::init(RSMode mode, Serial *s){
+int RSTransciever::init(RSMode mode, RawSerial *s){
 	RSTRANSCIEVER_INFO("RSTransciever: intiating\n");
 	if(mode == MODE_PERIPHERAL){
 		RSTRANSCIEVER_ERROR("RSTransciever: error - invalid configuration (cant be central without mesh interface)\n");
@@ -87,6 +91,7 @@ int RSTransciever::_prepare_socket(RSMode mode){
 void RSTransciever::_socket_cb(void *ev){
 	socket_callback_t *sc = (socket_callback_t*)ev;
 	uint8_t buffer[RS_MAX_MSG_LEN];
+	DigitalOut l2(Y13);
 	switch(sc->event_type){
 	case SOCKET_TX_DONE:
 		RSTRANSCIEVER_TRACE("RSTransciever: transmit done\n");
@@ -94,10 +99,20 @@ void RSTransciever::_socket_cb(void *ev){
 	case SOCKET_DATA:
 		RSTRANSCIEVER_INFO("RSTransciever: recieved data len %d\n",sc->d_len);
 		socket_read(_socket,NULL,buffer,sizeof(buffer));
-		for(uint16_t i=0; i<RS_MAX_MSG_LEN && i< sc->d_len;i++){
+
+		L2=1;
+		if(_mode == MODE_PERIPHERAL)
+			*_dir = 1;
+
+		_thread_id = Thread::gettid();
+
+		for(uint16_t i=0; i < RS_MAX_MSG_LEN && i < sc->d_len;i++){
 			_serial->putc(buffer[i]);
 		}
-		Thread::wait(RS_DELAY);
+		Thread::wait(2);
+		if(_mode == MODE_PERIPHERAL)
+			*_dir = 0;
+		L2=0;
 		break;
 	case SOCKET_TX_FAIL:
 		RSTRANSCIEVER_ERROR("RSTransciever: transmit failed\n",sc->d_len);
@@ -105,6 +120,13 @@ void RSTransciever::_socket_cb(void *ev){
 	default:
 		RSTRANSCIEVER_WARNING("RSTransciever: other event %d\n",sc->event_type);
 	}
+}
+
+void RSTransciever::_char_sent(){
+	L2=!L2;
+
+	_serial->attach(NULL,RawSerial::TxIrq);
+	osSignalSet(_thread_id,RS_CHAR_SENT);//t_p->signal_set();
 }
 
 

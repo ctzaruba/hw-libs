@@ -1,15 +1,15 @@
 #include "byzance.h"
 #include "nsdynmemLIB.h"
-
+#include "nsdynmemLIB.h"
 #define BYZANCE_OVER_USB 0
+#define RS_PERIPHERAL
 
-#if BYZANCE_OVER_USB
-	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
-#else
-	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
-#endif
+
+	RawSerial		pc(X11, X09); // tx, rx
+
 
 DigitalOut L1(Y14);
+
 uint32_t tmp32 = 0;
 #include "LoWPANNDInterface.h"
 #include "RSTransciever.h"
@@ -20,7 +20,7 @@ extern LoWPANNDInterface mesh;
  */
 void to_computer(const char* format, ...);
 
-//#define RS_PERIPHERAL
+
 static Timeout to;		//timeout
 static osThreadId tID;	//thread ID
 
@@ -55,6 +55,8 @@ void new_char(){
 
 
 
+
+
 void loop(){
 	tID = Thread::gettid();						//
 	L1=1;
@@ -65,14 +67,15 @@ void loop(){
 	L1=0;
 
 #ifdef RS_PERIPHERAL
-	RSTransciever::init(MODE_PERIPHERAL,&mesh,&pc);	//call init as peripheral
+	RSTransciever::init(MODE_PERIPHERAL,&mesh,&pc, X12);	//call init as peripheral
 #else
 	RSTransciever::init(MODE_CENTRAL,&pc);			//call init as central
 #endif
 
 	uint32_t counter=0;
 	uint8_t circular[RS_MAX_MSG_LEN];					//circular recieving buffer
-	pc.attach(new_char);							//attach interrupt which sets NEW_MSG signal
+	pc.attach(new_char,RawSerial::RxIrq);							//attach interrupt which sets NEW_MSG signal
+
 	while(1){
 		to.attach_us(timeout_rs,RS_DELAY);			//timeout
 		osEvent evt = Thread::signal_wait(0);		//wait for any signal forever (timeout or new char)
