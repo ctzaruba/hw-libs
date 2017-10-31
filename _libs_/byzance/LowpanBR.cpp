@@ -181,7 +181,7 @@ void LowpanBR::_init(arm_event_s *event){
 		break;
 	case ARM_LIB_SYSTEM_TIMER_EVENT:		//custom timers
 		nat64_feed(1000);
-		nat64_print_tcp_table();
+		//nat64_print_tcp_table();
 		//nat64_print_udp_table();
 		eventOS_event_timer_request(9,ARM_LIB_SYSTEM_TIMER_EVENT,_br_tasklet_id,1000);
 		LOWPAN_TRACE("lowpan: event handler timer event\n");
