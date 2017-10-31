@@ -108,31 +108,24 @@ enum led_color_enum {
 
 // Definice barevnych a blikacich kodu pro zde vyjmenovane stavy systemu
 // https://wiki.byzance.cz/wiki/doku.php?id=errorcodes:led_signalizace
-#define		LED_CODE_CONNECTED				((uint32_t) 0b111000)
+#define		LED_CODE_CONNECTED				((uint32_t) 0b1100)
 #define		LED_COLOR_CONNECTED				LED_COLOR_GREEN
 
 #define		LED_CODE_DISCONNECTED			((uint32_t) 0b11111111111111111000000)
 #define		LED_COLOR_DISCONNECTED			LED_COLOR_GREEN
 
-#define		LED_CODE_ENUMERATION_DISABLED	((uint32_t) 0b101000000000000)
-#define		LED_COLOR_ENUMERATION_DISABLED	LED_COLOR_GREEN
-
-#define		LED_CODE_CONNECTION_LOST		((uint32_t) 0b11111111111111111001001)
 #define		LED_CODE_BUSY					((uint32_t) 0b10)
-#define		LED_COLOR_CONNECTION_LOST		LED_COLOR_ORANGE
+#define		LED_COLOR_BUSY					LED_COLOR_VIOLET
 
-#define		LED_CODE_UPLOADING				((uint32_t) 0b10)
-#define		LED_COLOR_UPLOADING				LED_COLOR_RED
-
-
+/*
 // Definice identifikatoru LED napric generacemi HW
 enum led_id_enum {
-	LED_ID_SYS = 0,	// GEN 2.0, GEN 2.1
-	LED_ID_RED,		// GEN 2.0, GEN 2.1
-	LED_ID_GREEN,	// GEN 2.0, GEN 2.1
+	//LED_ID_SYS = 0,	// GEN 2.0, GEN 2.1
+	//LED_ID_RED,		// GEN 2.0, GEN 2.1
+	//LED_ID_GREEN,	// GEN 2.0, GEN 2.1
 	LED_ID_RGB		// IODAG3E 180517
 };
-
+*/
 
 class LedModuleCore;
 
@@ -141,15 +134,8 @@ public:
 
 	static bool				start(uint32_t ms);
 	static bool				stop();
-	static void 			set(led_id_enum led, uint32_t state);
-	static void 			set(led_id_enum led, uint8_t color, uint32_t state);
-	static uint32_t 		get(led_id_enum led);
-
-	/*
-	static void 			set_speed(uint16_t speed);
-	static void 			set_speed(led_id_enum led, uint16_t speed);
-	static uint16_t 		get_speed(led_id_enum led);
-	*/
+	//static void 			set(led_id_enum led, uint32_t state);
+	static void 			set(uint8_t color, uint32_t state);
 
 protected:
 
@@ -159,6 +145,7 @@ protected:
 	static DigitalOut		*_led_red;
 	static DigitalOut		*_led_green;
 	static DigitalOut 		*_led_sys;
+
 	static LedModuleCore	*_led_core_red;
 	static LedModuleCore	*_led_core_green;
 	static LedModuleCore	*_led_core_sys;
