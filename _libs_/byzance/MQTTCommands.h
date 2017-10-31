@@ -160,8 +160,6 @@ protected:
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;
 
-	//static Callback<void(CommandsState_t)>	_state_changed;
-
 	// is started when upload starts
 	// and reseted when binary part comes
 	// if timeout is too long, update process is stopped
