@@ -93,6 +93,8 @@ Timer autojump;
 
 char resp[1024];
 
+bool blink_on;
+
 /*
  * serial RX interrupt callback
  */
@@ -283,6 +285,10 @@ int main() {
 
 	do {
 		rc = extmem->init(&spi_settings, _spi);
+
+		ledGrn = BOOTLOADER_LED_OFF;
+		ledBlu = BOOTLOADER_LED_OFF;
+
 		if(rc){
 			BOOTLOADER_BLREPORT("**** Extmem init FAIL *****\n");
 			ledRed=!ledRed;
@@ -294,6 +300,11 @@ int main() {
 
 	do {
 		rc = extmem->check_ok();
+
+
+		ledGrn = BOOTLOADER_LED_OFF;
+		ledBlu = BOOTLOADER_LED_OFF;
+
 		if(rc){
 			BOOTLOADER_BLREPORT("**** Extmem check FAIL *****\n");
 			ledRed=!ledRed;
@@ -378,6 +389,9 @@ void bootloader_app(){
 
 		// FACTORY RESET MODE
 		if(presstime>BOOTLOADER_MODE_FACTORY_DELAY_MS){
+
+			// todo solve other leds
+
 			ledRed = !ledRed;
 			wait_ms(10);
 
@@ -510,7 +524,7 @@ void bootloader_app(){
 	}
 
 	/*
-	 * MODE RESOLVING
+	 * SHOW MODE
 	 */
 	switch(mode){
 	case BOOTLOADER_MODE_JUMP:
@@ -536,7 +550,7 @@ void bootloader_app(){
 	}
 
 	/*
-	 * FLASH/BACKUP/RESTORE PROCESS
+	 * RESOLVE MODE
 	 */
 	if(mode==BOOTLOADER_MODE_FLASH){
 
@@ -571,6 +585,10 @@ void bootloader_app(){
 		command_mode();
 
 	} else if (mode==BOOTLOADER_MODE_FACTORY){
+
+		ledRed = BOOTLOADER_LED_ON;
+		ledGrn = BOOTLOADER_LED_ON;
+		ledBlu = BOOTLOADER_LED_OFF;
 
 		if(commander.parse("defaults", resp)){
 			// remove all cr/lf characters
@@ -637,7 +655,6 @@ void bootloader_end(){
 	// wait to uncofingure
 	while(usb.configured()){
 		wait_ms(10);
-		//ledRed = !ledRed;
 	}
 
 	wait_ms(100);
@@ -675,9 +692,9 @@ void command_mode(){
 
 	while(1){
 
-		ledBlu = BOOTLOADER_LED_ON;
 		ledRed = BOOTLOADER_LED_OFF;
 		ledGrn = BOOTLOADER_LED_OFF;
+		ledBlu = BOOTLOADER_LED_ON;
 
 		// when virtual serial port settings is changed, run bootloader again
 		if(welcome){
@@ -688,6 +705,8 @@ void command_mode(){
 		if(data_flag){
 
 			ledRed = BOOTLOADER_LED_ON;
+			ledGrn = BOOTLOADER_LED_ON;
+			ledBlu = BOOTLOADER_LED_OFF;
 
 			/*
 			 * parse returns 1 - ok, -1 - error, 0 - no response in resp
@@ -712,6 +731,8 @@ void command_mode(){
 			data_flag = 0;
 
 			ledRed = BOOTLOADER_LED_OFF;
+			ledGrn = BOOTLOADER_LED_OFF;
+			ledBlu = BOOTLOADER_LED_ON;
 
 			autojump.reset();
 		}
@@ -733,7 +754,18 @@ void command_mode(){
 
 
 void led_blink(){
-	ledRed =! ledRed;
+
+	if(blink_on){
+		ledRed	= BOOTLOADER_LED_ON;
+		ledGrn	= BOOTLOADER_LED_ON;
+	} else {
+		ledRed	= BOOTLOADER_LED_OFF;
+		ledGrn	= BOOTLOADER_LED_OFF;
+	}
+
+	blink_on=!blink_on;
+
+	ledBlu	=  BOOTLOADER_LED_OFF;
 }
 
 void bootloader_print(const char* format, ...){
