@@ -13,14 +13,14 @@
 #define LED_STATE_ON	0
 #define LED_STATE_OFF	1
 
-Serial		garfield(Y10, Y09); // tx, rx
+Serial		garfield(Y00, Y01); // tx, rx
 Serial		ioda(X06, X07); // tx, rx
-Serial		dbg(Y00, Y01); // tx, rx
+Serial		dbg(Y10, Y09); // tx, rx
 
 Connector	connector_ioda(&ioda);
 Connector	connector_garfield(&garfield);
 
-InterruptIn usrBtn(USR);
+//InterruptIn usrBtn(USR);
 
 DigitalOut ledRed(LED_RED);
 DigitalOut ledGreen(LED_GREEN);
@@ -32,20 +32,15 @@ DigitalOut ledBlue(LED_BLUE);
 TK3G tester;
 
 
-#define BUFFER_SIZE 128
+#define BUFFER_SIZE 500	//180
 
 volatile bool msg_flag_ioda;
 char msg_ioda[BUFFER_SIZE];
-
 volatile bool msg_flag_garfield;
 char msg_garfield[BUFFER_SIZE];
-
 char buffer[BUFFER_SIZE];
-
 int rc = 0;
-
 bool usr_btn_flag = 0;
-
 Timer t;
 
 /*
@@ -69,7 +64,7 @@ void pre_init(){
     ledRed		= LED_STATE_ON;
     ledGreen	= LED_STATE_ON;
     ledBlue		= LED_STATE_ON;
-    Thread::wait(100);
+    Thread::wait(250);
     ledRed		= LED_STATE_OFF;
 	ledGreen	= LED_STATE_OFF;
 	ledBlue		= LED_STATE_OFF;
@@ -80,14 +75,12 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 
 	dbg.baud(115200);
-
 }
 
 void init(){
-
     dbg.printf("FIRMWARE TK3G 1\n");
 
-    usrBtn.rise(&usr_btn_rise);
+   // usrBtn.rise(&usr_btn_rise);
 
     connector_ioda.attach_incomming(&incomming_msg_ioda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
@@ -105,18 +98,43 @@ void init(){
 			ledRed = !ledRed;
 		}
 	}
-
 }
 
 void loop(){
-
-	if(t.read_ms()>1000){
-
+	if(t.read_ms() > 15000){
 	    ledRed		= !ledRed;
 	    ledGreen	= !ledGreen;
 	    ledBlue		= !ledBlue;
-
 		t.reset();
+
+
+		/*dbg.printf("_meas_ext_pwr_curr()=%f\n", tester._meas_ext_pwr_curr());
+		dbg.printf("_meas_poe_pas_curr()=%f\n", tester._meas_poe_pas_curr());
+		dbg.printf("_meas_usb_pwr_curr()=%f\n", tester._meas_usb_pwr_curr());
+		dbg.printf("_meas_ext_pwr_curr()=%f\n", tester._meas_ext_pwr_curr());
+		dbg.printf("\n");*/
+
+
+
+		/*dbg.printf("_meas_vbus_volt()=%f\n", tester._meas_vbus_volt());
+		dbg.printf("_meas_3v3_volt()=%f\n", tester._meas_3v3_volt());
+
+		tester.measure_poe_act(buffer);
+		dbg.printf("measure_poe_act=%s\n", buffer);
+
+		tester.measure_poe_pas(buffer);
+		dbg.printf("measure_poe_pas=%s\n", buffer);
+
+		tester.measure_usb_pwr(buffer);
+		dbg.printf("measure_usb_pwr=%s\n", buffer);
+
+		tester.measure_ext_pwr(buffer);
+		dbg.printf("measure_ext_pwr=%s\n", buffer);*/
+
+		tester.measure_pwr(buffer);
+		dbg.printf("%s", buffer);
+
+		dbg.printf("\n");/**/
 	}
 
 	/*
@@ -126,14 +144,12 @@ void loop(){
 
 		connector_ioda.lock();
 		connector_garfield.lock();
+		Thread::wait(100);
 
 		rc = connector_ioda.read(msg_ioda);
 		if(rc>0){
 			dbg.printf("msg from ioda (%d) = %s\n", rc, msg_ioda);
-
 			connector_garfield.write("IODA:%s", msg_ioda);
-
-
 		}
 
 		msg_flag_ioda = false;
@@ -148,11 +164,9 @@ void loop(){
 	 * - tested IODA
 	 */
 	if(msg_flag_garfield){
-
-		//ledRed = !ledRed;
-
 		connector_garfield.lock();
 		connector_ioda.lock();
+		Thread::wait(100);
 
 		rc = connector_garfield.read(msg_garfield);
 
@@ -172,15 +186,10 @@ void loop(){
 
 		// message for ioda
 		if(strncmp(msg_garfield, "IODA", 4)==0){
-
 			type = TYPE_IODA;
-
 		} else if (strncmp(msg_garfield, "TK3G", 4)==0){
-
 			type = TYPE_TK3G;
-
 		} else {
-
 			dbg.printf("main: prefix missing\n");
 			goto GARFIELD_END;
 		}
@@ -191,38 +200,26 @@ void loop(){
 		// remove prefix
 		strcpy(buffer, msg_garfield+5);
 
-
 		dbg.printf("main: len = %d, msg = %s\n", strlen(buffer), buffer);
 
 		if(type==TYPE_IODA){
-
 			// append newline char to message
 			strcat(buffer, "\n");
 
 			// pass to ioda interface
 			connector_ioda.write(buffer);
-
 		} else if (type==TYPE_TK3G){
-
 			dbg.printf("main: TK3G message = %s, len = %d\n", buffer, strlen(buffer));
-
 			Thread::wait(100);
 
 			// message for TK3G
 			if(strcmp(buffer, "ping")==0){
-
 				connector_garfield.write("TK3G:ping=ok");
-
 			} else if(strcmp(buffer, "restart")==0){
-
 				connector_garfield.write("TK3G:restart=ok");
-
 				// TODO: do restart
-
 			} else if(strncmp(buffer, "leds=", 5)==0){
-
 				tester.set_leds(buffer+5);
-
 				connector_garfield.write("TK3G:leds=ok");
 
 			/*
@@ -231,48 +228,38 @@ void loop(){
 			 */
 			} else if(strcmp(buffer, "meas_pwr")==0){
 
-			    char response[512];
+				tester.measure_pwr(buffer);
+				dbg.printf("%s", buffer);
 
-				tester.measure_pwr(response);
 
-				connector_garfield.write("TK3G:meas_pwr=%s", response);
+			    /*char response[512];
 
+			    response[0] = '\0';
+				tester.measure_pwr(response);*/
+				//Thread::wait(50);
+				//connector_garfield.write("TK3G:meas_pwr=%s", response);
 			} else if(strcmp(buffer, "meas_pins")==0){
-
 			    char response[512];
 
 			    tester.measure_pins(response);
-
 			    connector_garfield.write("TK3G:meas_pins=%s", response);
-
 			} else if(strcmp(buffer, "read_dip")==0){
-
 			    char response[512];
 
 			    tester.read_dip(response);
-
 			    connector_garfield.write("TK3G:read_dip=%s", response);
-
 			} else if(strcmp(buffer, "ioda_restart")==0){
-
 				tester.ioda_restart();
-
 				connector_garfield.write("TK3G:ioda_restart=ok");
-
 			} else if(strcmp(buffer, "ioda_bootloader")==0){
-
 				tester.ioda_bootloader();
 				connector_garfield.write("TK3G:ioda_bootloader=ok");
-
 			} else if(strcmp(buffer, "bootloader")==0){
-
 				Byzance::set_restartbl();
 
 				// todo: change
 				NVIC_SystemReset();
-
 			}
-
 		}
 
 		GARFIELD_END:
@@ -284,22 +271,15 @@ void loop(){
 	}
 
 	if(usr_btn_flag){
-
 		connector_garfield.write("TK3G:btn=1");
-
 		usr_btn_flag = 0;
 	}
-
-	Thread::wait(1);
-
+	Thread::wait(5);
 }
 
 void incomming_msg_ioda(void){
-
 	//dbg.printf("rcvd msg ioda\n");
-
 	msg_flag_ioda = true;
-
 }
 
 void incomming_msg_garfield(void){

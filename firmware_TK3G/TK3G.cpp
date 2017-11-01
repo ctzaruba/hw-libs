@@ -1,4 +1,6 @@
 #include "TK3G.h"
+
+DigitalIn btnUsr(USER_BUTTON);
                    
 TK3G::TK3G() {
 
@@ -20,12 +22,12 @@ TK3G::TK3G() {
 	_led[4] = new DigitalOut(Y16);
 	_led[5] = new DigitalOut(Y15);
 
-	_dut_rst = new DigitalInOut(X02);
+	_dut_rst = new DigitalOut(X02);
 
 	// set device under test reset pin to 1
 	// its normal value for reset pin
-	_dut_rst->input();
-    //*_dut_rst = 1;
+	//_dut_rst->input();
+    *_dut_rst = 1;
 
 	_meas_vbus = new AnalogIn(Y19);
 
@@ -58,27 +60,40 @@ int TK3G::init() {
 	dirs[1] = 0xFF;
 	dirs[2] = 0xFF;
 
-	for(uint8_t i = 0; i<2; i++){
+	// Short blink with all testerLEDS
+	for(uint8_t i = 0; i < 6; i++){
+		*_led[i] = 1;
+	}
+	Thread::wait(200);
 
+	for(uint8_t i = 0; i < 6; i++){
+		*_led[i] = 0;
+	}
+
+	// Init I2C expander
+	for(uint8_t i = 0; i<2; i++){
 		_exp[i]->initialize(Y20, Y21);
 
 		if(!_exp[i]->testConnection()){
 			return -1;
 		}
-
 		_exp[i]->setAllDirection(dirs);
 	}
 
 	TK3G_DEBUG("TK3G: init: expanders initialized, tested and set as input\n");
-	
-	return 0;
 
+
+	// Turn on power for tested IODA (active poe first due hw overcurrent protection)
+	cntrl_poe_act(true);
+	//cntrl_poe_pas(false); // fixme
+	//cntrl_ext_pwr(true);
+
+
+	return 0;
 }
 
 void TK3G::measure_pins(char* resp){
-
 	// z nejakeho duvodu nefunguje readAll a musi se to vycitat po bankach
-
 	uint8_t vals1[3];
 	uint8_t vals2[3];
 
@@ -188,17 +203,17 @@ void TK3G::measure_pins(char* resp){
   
 }
 
-void TK3G::measure_pwr(char* resp){
-	float	tmp;
-	char	tmp_buff[32];
-	//char	response[512];
 
-	resp[0] = 0x00;
 
-	// POE active
-	*_pwr_poe_act_en = 1;
-	Thread::wait(100);
-	tmp = _meas_vbus_volt();
+void TK3G::measure_poe_act(char* resp){
+	/*float	tmp;
+	char	tmp_buff[64];
+*/
+
+	//debug_wait("\nTK3G: PWR waiting - POE active running\n");
+
+	// Process measurement and print results
+	/*tmp = _meas_vbus_volt();
 	sprintf(tmp_buff, "poe_act_vbus=%3.3f;", tmp);
 	strcat(resp, tmp_buff);
 	tmp = _meas_3v3_volt();
@@ -206,52 +221,229 @@ void TK3G::measure_pwr(char* resp){
 	strcat(resp, tmp_buff);
 	tmp = _meas_poe_act_curr();
 	sprintf(tmp_buff, "poe_act_curr=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	*_pwr_poe_act_en = 0;
+	strcat(resp, tmp_buff);*/
 
-	// POE passive
-	*_pwr_poe_pas_en = 1;
-	Thread::wait(100);
-	tmp = _meas_vbus_volt();
+	sprintf(resp, "poe_act_vbus=%3.3f;poe_act_3v3=%3.3f;poe_act_curr=%3.3f;",
+			_meas_vbus_volt(), _meas_3v3_volt(), _meas_poe_act_curr());
+}
+
+
+void TK3G::measure_poe_pas(char* resp){
+	//float	tmp;
+	//char	tmp_buff[64];
+
+
+
+
+	//Thread::wait(2000);
+	//debug_wait("\nTK3G: PWR waiting - POE pasive running\n");
+
+	// tmp_buff[0] = '\0';
+
+	// Process measurement and print results
+	/*tmp = _meas_vbus_volt();
 	sprintf(tmp_buff, "poe_pas_vbus=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
+	strcpy(resp, tmp_buff);		// strcpy
 	tmp = _meas_3v3_volt();
 	sprintf(tmp_buff, "poe_pas_3v3=%3.3f;", tmp);
 	strcat(resp, tmp_buff);
 	tmp = _meas_poe_pas_curr();
 	sprintf(tmp_buff, "poe_pas_curr=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	*_pwr_poe_pas_en = 0;
+	strcat(resp, tmp_buff);*/
 
-	// PWR external
-	*_pwr_ext_pwr_en = 1;
-	Thread::wait(100);
-	tmp = _meas_vbus_volt();
+
+	sprintf(resp, "poe_pas_vbus=%3.3f;poe_pas_3v3=%3.3f;poe_pas_curr=%3.3f;",
+			_meas_vbus_volt(), _meas_3v3_volt(), _meas_poe_pas_curr());
+}
+
+
+
+void TK3G::measure_usb_pwr(char* resp){
+	/*float	tmp;
+	char	tmp_buff[64];*/
+
+	//Thread::wait(2000);
+
+	//debug_wait("\nTK3G: PWR waiting - USB power running\n");
+
+	//tmp_buff[0] = '\0';
+
+	// Process measurement and print results
+	/*tmp = _meas_vbus_volt();
 	sprintf(tmp_buff, "ext_pwr_vbus=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
+	strcpy(resp, tmp_buff);		// strcpy
 	tmp = _meas_3v3_volt();
 	sprintf(tmp_buff, "ext_pwr_3v3=%3.3f;", tmp);
 	strcat(resp, tmp_buff);
 	tmp = _meas_ext_pwr_curr();
 	sprintf(tmp_buff, "ext_pwr_curr=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	*_pwr_ext_pwr_en = 0;
+	strcat(resp, tmp_buff);*/
 
-	// PWR usb
-	*_pwr_usb_pwr_en = 1;
-	Thread::wait(100);
-	tmp = _meas_vbus_volt();
+	sprintf(resp, "usb_pwr_vbus=%3.3f;usb_pwr_3v3=%3.3f;usb_pwr_curr=%3.3f;",
+			_meas_vbus_volt(), _meas_3v3_volt(), _meas_usb_pwr_curr());
+}
+
+
+
+void TK3G::measure_ext_pwr(char* resp){
+	//float	tmp;
+	//char	tmp_buff[64];
+
+
+
+	//Thread::wait(2000);
+	//debug_wait("\nTK3G: PWR waiting - Extern power running\n");
+
+	//tmp_buff[0] = '\0';
+
+	// Process measurement and print results
+	/*tmp = _meas_vbus_volt();
 	sprintf(tmp_buff, "usb_pwr_vbus=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
+	strcpy(resp, tmp_buff);		// strcpy
 	tmp = _meas_3v3_volt();
 	sprintf(tmp_buff, "usb_pwr_3v3=%3.3f;", tmp);
 	strcat(resp, tmp_buff);
 	tmp = _meas_usb_pwr_curr();
 	sprintf(tmp_buff, "usb_pwr_curr=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	*_pwr_usb_pwr_en = 0;
+	strcat(resp, tmp_buff);*/
 
+	sprintf(resp, "ext_pwr_vbus=%3.3f;ext_pwr_3v3=%3.3f;ext_pwr_curr=%3.3f;",
+			_meas_vbus_volt(), _meas_3v3_volt(), _meas_ext_pwr_curr());
 }
+
+
+
+
+void TK3G::measure_pwr(char* resp){
+	char	tmp_buff[256];
+
+	// POE active
+	cntrl_poe_act(true);	// Switch on the power rail
+	powerup_wait(3500);
+	tmp_buff[0] = '\0';
+	measure_poe_act(tmp_buff);
+	strcpy(resp, tmp_buff);	// strcpy
+	cntrl_poe_act(false);	// Switch off the power rail
+
+	// POE passive
+	cntrl_poe_pas(true);	// Switch on the power rail
+	powerup_wait(2000);
+	tmp_buff[0] = '\0';
+	measure_poe_pas(tmp_buff);
+	strcat(resp, tmp_buff);
+	cntrl_poe_pas(false);	// Switch off the power rail
+
+	// PWR external
+	cntrl_ext_pwr(true);	// Switch on the power rail
+	powerup_wait(2000);
+	tmp_buff[0] = '\0';
+	measure_ext_pwr(tmp_buff);
+	strcat(resp, tmp_buff);
+	cntrl_ext_pwr(false);	// Switch off the power rail
+
+	// USB power
+	cntrl_usb_pwr(true);	// Switch on the power rail
+	powerup_wait(2000);
+	tmp_buff[0] = '\0';
+	measure_usb_pwr(tmp_buff);
+	strcat(resp, tmp_buff);
+	cntrl_usb_pwr(false);	// Switch off the power rail
+
+
+
+	// funkcni (1.11.2017 z mainu)
+	// bylo jako jedine zakomentovanne:
+	// POE active
+	/*tmp_buff[0] = '\0';
+	measure_poe_act(tmp_buff);
+	//TK3G_DEBUG("TK3G: %s\n", tmp_buff);
+	//Thread::wait(250);
+	strcpy(resp, tmp_buff);
+	//TK3G_DEBUG("TK3G: 1:%d/%d\n", strlen(resp), strlen(tmp_buff));
+
+	// POE passive
+	tmp_buff[0] = '\0';
+	measure_poe_pas(tmp_buff);
+	//TK3G_DEBUG("TK3G: %s\n", tmp_buff);
+	//Thread::wait(250);
+	strcat(resp, tmp_buff);
+	//TK3G_DEBUG("TK3G: 2:%d/%d\n", strlen(resp), strlen(tmp_buff));
+
+
+	// PWR external
+	tmp_buff[0] = '\0';
+	measure_ext_pwr(tmp_buff);
+	//measure_poe_act(tmp_buff);
+	//TK3G_DEBUG("TK3G: %s\n", tmp_buff);
+	//Thread::wait(250);
+	strcat(resp, tmp_buff);
+	//TK3G_DEBUG("TK3G: 3:%d/%d\n", strlen(resp), strlen(tmp_buff));
+
+
+	// USB power
+	tmp_buff[0] = '\0';
+	measure_usb_pwr(tmp_buff);
+	//TK3G_DEBUG("TK3G: %s\n", tmp_buff);
+	//Thread::wait(250);
+	strcat(resp, tmp_buff);
+	//TK3G_DEBUG("TK3G: 4AA:%d/%d\n", strlen(resp), strlen(tmp_buff));
+*/
+
+
+
+	// funkcni (31.102017:
+
+	// bylo jako jedine zakomentovanne:
+	// PWR external
+	/*tmp_buff[0] = '\0';
+	measure_ext_pwr(tmp_buff);
+	TK3G_DEBUG("TK3G: %s\n", tmp_buff);
+	Thread::wait(250);
+	strcpy(resp, tmp_buff);
+	TK3G_DEBUG("TK3G: 3:%d/%d\n", strlen(resp), strlen(tmp_buff));
+
+
+	// POE active
+	tmp_buff[0] = '\0';
+	measure_poe_act(tmp_buff);
+	TK3G_DEBUG("TK3G: %s\n", tmp_buff);
+	Thread::wait(250);
+	strcat(resp, tmp_buff);
+	TK3G_DEBUG("TK3G: 1:%d/%d\n", strlen(resp), strlen(tmp_buff));
+
+	// POE passive
+	tmp_buff[0] = '\0';
+	measure_poe_pas(tmp_buff);
+	TK3G_DEBUG("TK3G: %s\n", tmp_buff);
+	Thread::wait(250);
+	strcat(resp, tmp_buff);
+	TK3G_DEBUG("TK3G: 2:%d/%d\n", strlen(resp), strlen(tmp_buff));
+
+
+	// USB power
+	tmp_buff[0] = '\0';
+	measure_usb_pwr(tmp_buff);
+	TK3G_DEBUG("TK3G: %s\n", tmp_buff);
+	Thread::wait(250);
+	strcat(resp, tmp_buff);
+	TK3G_DEBUG("TK3G: 4AA:%d/%d\n", strlen(resp), strlen(tmp_buff));*/
+}
+
+
+void inline TK3G::cntrl_poe_act(bool enable){
+	*_pwr_poe_act_en = enable;
+}
+void inline TK3G::cntrl_poe_pas(bool enable){
+	*_pwr_poe_pas_en = enable;
+}
+void inline TK3G::cntrl_usb_pwr(bool enable){
+	*_pwr_usb_pwr_en = enable;
+}
+void inline TK3G::cntrl_ext_pwr(bool enable){
+	*_pwr_ext_pwr_en = enable;
+}
+
+
 
 void TK3G::read_dip(char* resp){
 
@@ -296,14 +488,14 @@ void TK3G::ioda_bootloader(){
 	// set usr to high
 	_exp[1]->writePin(TCA6424A_P00, TCA6424A_HIGH);
 
-	_dut_rst->output();
+	//_dut_rst->output();
 	*_dut_rst = 0;
 
 
 	Thread::wait(10);
 
 	*_dut_rst = 1;
-	_dut_rst->input();
+	//_dut_rst->input();
 
 	// depends on BOOTLOADER_MODE_COMMANDS_DELAY_MS
 	Thread::wait(2000);
@@ -317,12 +509,12 @@ void TK3G::ioda_restart(){
 
 	// normal value of reset = 1
 	// reset is performed with short connection to ground
-	_dut_rst->output();
+	//_dut_rst->output();
 	*_dut_rst = 0;
 
 	Thread::wait(10);
 	*_dut_rst = 1;
-	_dut_rst->input();
+	//_dut_rst->input();
 
 }
 
@@ -335,29 +527,72 @@ unsigned char TK3G::_reverse(unsigned char b) {
 }
 
 float TK3G::_meas_vbus_volt(void){
-	return _meas_vbus->read()*MADARSKA_KONSTANTA_VOLT;
+	float tmp = 0;
+
+	for(uint8_t i = 0; i < 1; i++){
+		tmp += _meas_vbus->read();
+		Thread::wait(5);
+	}
+
+	//TK3G_DEBUG("_meas_vbus_volt_raw=%f\n", tmp);
+	//tmp /= 32.0;
+
+	return tmp*MADARSKA_KONSTANTA_VOLT;
 }
 
 float TK3G::_meas_3v3_volt(void){
-	return _meas_3v3->read()*MADARSKA_KONSTANTA_VOLT;
+	float tmp = 0;
+
+	for(uint8_t i = 0; i < 1; i++){
+		tmp += _meas_3v3->read();
+		Thread::wait(5);
+	}
+	//tmp /= 1.0;
+
+	//TK3G_DEBUG("_meas_3v3_volt=%f\n", tmp);
+	return tmp * 3.25;
 }
 
 float TK3G::_meas_poe_act_curr(){
-	TK3G_DEBUG("meas_poe_act_raw=%f\n", _meas_poe_act->read());
-	return _meas_poe_act->read()*MADARSKA_KONSTANTA_CURR_POE_ACT;
+	float tmp = _meas_poe_act->read();
+	//TK3G_DEBUG("CURRENT: meas_poe_act_raw=%f\n", tmp);
+	return tmp*MADARSKA_KONSTANTA_CURR_POE_ACT;
 }
 
 float TK3G::_meas_poe_pas_curr(){
-	TK3G_DEBUG("meas_poe_pas_raw=%f\n", _meas_poe_pas->read());
-	return _meas_poe_pas->read()*MADARSKA_KONSTANTA_CURR_POE_PAS;
+	float tmp = _meas_poe_pas->read();
+	//TK3G_DEBUG("CURRENT: meas_poe_pas_raw=%f\n", tmp);
+	return tmp*MADARSKA_KONSTANTA_CURR_POE_PAS;
 }
 
 float TK3G::_meas_usb_pwr_curr(){
-	TK3G_DEBUG("meas_usb_pwr_raw=%f\n", _meas_usb_pwr->read());
-	return _meas_usb_pwr->read()*MADARSKA_KONSTANTA_CURR_USB_PWR;
+	float tmp = _meas_usb_pwr->read();
+	//TK3G_DEBUG("CURRENT: meas_usb_pwr_raw=%f\n", tmp);
+	return tmp*MADARSKA_KONSTANTA_CURR_USB_PWR;
 }
 
 float TK3G::_meas_ext_pwr_curr(){
-	TK3G_DEBUG("meas_ext_pwr_raw=%f\n", _meas_ext_pwr->read());
-	return _meas_ext_pwr->read()*MADARSKA_KONSTANTA_CURR_EXT_PWR;
+	float tmp = _meas_ext_pwr->read();
+	//TK3G_DEBUG("CURRENT: meas_ext_pwr_raw=%f\n", tmp);//_meas_ext_pwr->read());
+	return tmp;	//_meas_ext_pwr->read()*MADARSKA_KONSTANTA_CURR_EXT_PWR;
+}
+
+
+void TK3G::debug_wait(const char * txt){
+	//TK3G_DEBUG(txt);
+	while(!btnUsr){
+		Thread::wait(25);
+		*_led[0] = !(*_led[0]);
+	}
+	Thread::wait(200);
+}
+
+void TK3G::powerup_wait(uint32_t ms){
+	Timer t;
+
+	 t.start();
+	 while(t.read_ms() < ms){
+		Thread::wait(15);
+		*_led[1] = !(*_led[1]);
+	}
 }

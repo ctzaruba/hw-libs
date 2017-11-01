@@ -13,7 +13,7 @@
 /*
  * Calibration constants
  */
-#define	MADARSKA_KONSTANTA_VOLT 58
+#define	MADARSKA_KONSTANTA_VOLT ((float)(57.0))
 
 #define	MADARSKA_KONSTANTA_CURR_POE_ACT (float)162.0
 #define	MADARSKA_KONSTANTA_CURR_POE_PAS (float)162.0
@@ -82,6 +82,17 @@ class TK3G {
 
 		void measure_pwr(char* resp);
 
+
+		void measure_poe_act(char* resp);
+		void measure_poe_pas(char* resp);
+		void measure_usb_pwr(char* resp);
+		void measure_ext_pwr(char* resp);
+
+		void cntrl_poe_act(bool enable);
+		void cntrl_poe_pas(bool enable);
+		void cntrl_usb_pwr(bool enable);
+		void cntrl_ext_pwr(bool enable);
+
 		void read_dip(char* resp);
 
 		void set_leds(char* vals);
@@ -93,9 +104,6 @@ class TK3G {
 
 		void ioda_restart(void);
 
-	protected:
-
-		unsigned char	_reverse(unsigned char b);
 
 		float _meas_vbus_volt(void);
 		float _meas_3v3_volt(void);
@@ -103,6 +111,15 @@ class TK3G {
 		float _meas_poe_pas_curr();
 		float _meas_usb_pwr_curr();
 		float _meas_ext_pwr_curr();
+	protected:
+
+		unsigned char	_reverse(unsigned char b);
+
+
+
+		void debug_wait(const char * txt);
+		void powerup_wait(uint32_t ms);
+
 
 		AnalogIn* _meas_vbus;
 		AnalogIn* _meas_3v3;
@@ -120,7 +137,7 @@ class TK3G {
 		DigitalIn*	_dip[6];
 		DigitalOut*	_led[6];
 
-		DigitalInOut* _dut_rst;
+		DigitalOut* _dut_rst;
 
 		/*
 		 * I2C expanders
