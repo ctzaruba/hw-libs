@@ -3,7 +3,6 @@
 DigitalIn btnUsr(USER_BUTTON);
                    
 TK3G::TK3G() {
-
 	_exp[0] = new TCA6424A(TCA6424A_ADDRESS_ADDR_LOW);
 	_exp[1] = new TCA6424A(TCA6424A_ADDRESS_ADDR_HIGH);
 
@@ -156,22 +155,7 @@ void TK3G::measure_pins(char* resp){
 
 
 void TK3G::measure_poe_act(char* resp){
-	/*float	tmp;
-	char	tmp_buff[64];
-*/
-
-	debug_wait("\nTK3G: PWR waiting - POE active running\n");
-
-	// Process measurement and print results
-	/*tmp = _meas_vbus_volt();
-	sprintf(tmp_buff, "poe_act_vbus=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	tmp = _meas_3v3_volt();
-	sprintf(tmp_buff, "poe_act_3v3=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	tmp = _meas_poe_act_curr();
-	sprintf(tmp_buff, "poe_act_curr=%3.3f;", tmp);
-	strcat(resp, tmp_buff);*/
+	//debug_wait("\nTK3G: PWR waiting - POE active running\n");
 
 	sprintf(resp, "poe_act_vbus=%3.3f;poe_act_3v3=%3.3f;poe_act_curr=%3.3f;",
 			_meas_vbus_volt(), _meas_3v3_volt(), _meas_poe_act_curr());
@@ -179,28 +163,7 @@ void TK3G::measure_poe_act(char* resp){
 
 
 void TK3G::measure_poe_pas(char* resp){
-	//float	tmp;
-	//char	tmp_buff[64];
-
-
-
-
-	//Thread::wait(2000);
-	debug_wait("\nTK3G: PWR waiting - POE pasive running\n");
-
-	// tmp_buff[0] = '\0';
-
-	// Process measurement and print results
-	/*tmp = _meas_vbus_volt();
-	sprintf(tmp_buff, "poe_pas_vbus=%3.3f;", tmp);
-	strcpy(resp, tmp_buff);		// strcpy
-	tmp = _meas_3v3_volt();
-	sprintf(tmp_buff, "poe_pas_3v3=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	tmp = _meas_poe_pas_curr();
-	sprintf(tmp_buff, "poe_pas_curr=%3.3f;", tmp);
-	strcat(resp, tmp_buff);*/
-
+	//debug_wait("\nTK3G: PWR waiting - POE pasive running\n");
 
 	sprintf(resp, "poe_pas_vbus=%3.3f;poe_pas_3v3=%3.3f;poe_pas_curr=%3.3f;",
 			_meas_vbus_volt(), _meas_3v3_volt(), _meas_poe_pas_curr());
@@ -209,25 +172,7 @@ void TK3G::measure_poe_pas(char* resp){
 
 
 void TK3G::measure_usb_pwr(char* resp){
-	/*float	tmp;
-	char	tmp_buff[64];*/
-
-	//Thread::wait(2000);
-
-	debug_wait("\nTK3G: PWR waiting - USB power running\n");
-
-	//tmp_buff[0] = '\0';
-
-	// Process measurement and print results
-	/*tmp = _meas_vbus_volt();
-	sprintf(tmp_buff, "ext_pwr_vbus=%3.3f;", tmp);
-	strcpy(resp, tmp_buff);		// strcpy
-	tmp = _meas_3v3_volt();
-	sprintf(tmp_buff, "ext_pwr_3v3=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	tmp = _meas_ext_pwr_curr();
-	sprintf(tmp_buff, "ext_pwr_curr=%3.3f;", tmp);
-	strcat(resp, tmp_buff);*/
+	//debug_wait("\nTK3G: PWR waiting - USB power running\n");
 
 	sprintf(resp, "usb_pwr_vbus=%3.3f;usb_pwr_3v3=%3.3f;usb_pwr_curr=%3.3f;",
 			_meas_vbus_volt(), _meas_3v3_volt(), _meas_usb_pwr_curr());
@@ -236,26 +181,7 @@ void TK3G::measure_usb_pwr(char* resp){
 
 
 void TK3G::measure_ext_pwr(char* resp){
-	//float	tmp;
-	//char	tmp_buff[64];
-
-
-
-	//Thread::wait(2000);
-	debug_wait("\nTK3G: PWR waiting - Extern power running\n");
-
-	//tmp_buff[0] = '\0';
-
-	// Process measurement and print results
-	/*tmp = _meas_vbus_volt();
-	sprintf(tmp_buff, "usb_pwr_vbus=%3.3f;", tmp);
-	strcpy(resp, tmp_buff);		// strcpy
-	tmp = _meas_3v3_volt();
-	sprintf(tmp_buff, "usb_pwr_3v3=%3.3f;", tmp);
-	strcat(resp, tmp_buff);
-	tmp = _meas_usb_pwr_curr();
-	sprintf(tmp_buff, "usb_pwr_curr=%3.3f;", tmp);
-	strcat(resp, tmp_buff);*/
+	//debug_wait("\nTK3G: PWR waiting - Extern power running\n");
 
 	sprintf(resp, "ext_pwr_vbus=%3.3f;ext_pwr_3v3=%3.3f;ext_pwr_curr=%3.3f;",
 			_meas_vbus_volt(), _meas_3v3_volt(), _meas_ext_pwr_curr());

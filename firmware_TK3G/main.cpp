@@ -20,7 +20,7 @@ Serial		dbg(Y10, Y09); // tx, rx
 Connector	connector_ioda(&ioda);
 Connector	connector_garfield(&garfield);
 
-//InterruptIn usrBtn(USR);
+InterruptIn usrBtn(USR);
 
 DigitalOut ledRed(LED_RED);
 DigitalOut ledGreen(LED_GREEN);
@@ -81,7 +81,7 @@ void pre_init(){
 void init(){
     dbg.printf("FIRMWARE TK3G 1\n");
 
-   // usrBtn.rise(&usr_btn_rise);
+    usrBtn.rise(&usr_btn_rise);
 
     connector_ioda.attach_incomming(&incomming_msg_ioda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
@@ -107,35 +107,6 @@ void loop(){
 	    ledGreen	= !ledGreen;
 	    ledBlue		= !ledBlue;
 		t.reset();
-
-
-		/*dbg.printf("_meas_ext_pwr_curr()=%f\n", tester._meas_ext_pwr_curr());
-		dbg.printf("_meas_poe_pas_curr()=%f\n", tester._meas_poe_pas_curr());
-		dbg.printf("_meas_usb_pwr_curr()=%f\n", tester._meas_usb_pwr_curr());
-		dbg.printf("_meas_ext_pwr_curr()=%f\n", tester._meas_ext_pwr_curr());
-		dbg.printf("\n");*/
-
-
-
-		/*dbg.printf("_meas_vbus_volt()=%f\n", tester._meas_vbus_volt());
-		dbg.printf("_meas_3v3_volt()=%f\n", tester._meas_3v3_volt());
-
-		tester.measure_poe_act(buffer);
-		dbg.printf("measure_poe_act=%s\n", buffer);
-
-		tester.measure_poe_pas(buffer);
-		dbg.printf("measure_poe_pas=%s\n", buffer);
-
-		tester.measure_usb_pwr(buffer);
-		dbg.printf("measure_usb_pwr=%s\n", buffer);
-
-		tester.measure_ext_pwr(buffer);
-		dbg.printf("measure_ext_pwr=%s\n", buffer);*/
-
-		/*tester.measure_pwr(buffer);
-		dbg.printf("%s", buffer);
-
-		dbg.printf("\n");/**/
 	}
 
 	/*
