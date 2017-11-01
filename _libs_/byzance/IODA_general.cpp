@@ -44,7 +44,6 @@ NetworkInterface*		Byzance::_itf;
 char*					ByzanceCore::_fullID;
 ByzanceWorker*			worker;
 
-Watchdog*				Byzance::_wd;
 ByzanceSpi*				Byzance::_spi;
 
 bool					Byzance::_firmware_changed;
@@ -122,8 +121,6 @@ Byzance_Err_TypeDef Byzance::init(){
     	BYZANCE_WARNING("byzance: led inited earlier, not controlled by Byzance\n");
     }
 
-	// New watchdog instance
-	Byzance::_wd = new Watchdog();
 
 	// Init spolecneho SPI.
 	Byzance::_spi = new ByzanceSpi(MEM_MOSI, MEM_MISO, MEM_CLK);
@@ -797,7 +794,7 @@ void Byzance::_thread_byzance_function() {
 			if(!_link_connected){
 
 				BYZANCE_WARNING("byzance: Ioda is disconnected. Connecting...\n");
-				Byzance::_wd->service();		// Feed the dog.
+				Watchdog::instance()->service();		// Feed the dog.
 
 				/**************************************
 				 *
@@ -867,7 +864,7 @@ void Byzance::_thread_byzance_function() {
 					worker = ByzanceWorker::init(_extmem, _intmem);
 					ByzanceWorker::init_itf(_itf);
 
-					Byzance::_wd->service();		// Feed the dog.
+					Watchdog::instance()->service();		// Feed the dog.
 
 					BYZANCE_TRACE("byzance: loading mqtt connection informations\n");
 					struct_mqtt connection;
@@ -881,7 +878,7 @@ void Byzance::_thread_byzance_function() {
 						HttpServer::run();
 					}
 
-					Byzance::_wd->service();		// Feed the dog.
+					Watchdog::instance()->service();		// Feed the dog.
 
 					/*
 					 * CALLBACK FOR USER
@@ -947,7 +944,7 @@ void Byzance::_thread_byzance_function() {
 			}
 		}
 
-		Byzance::_wd->service();	// Feed the dog.
+		Watchdog::instance()->service();	// Feed the dog.
 
 		/*******
 		 *

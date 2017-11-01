@@ -1,13 +1,17 @@
-/*
- *
- * watchdog.cpp
- *  Created on: 17. 11. 2016
- *      Author: Viktor
- */
-
-
 #include "Watchdog.h"
 
+Watchdog* Watchdog::_inst = NULL;
+
+Watchdog* Watchdog::instance(){
+	if(_inst == NULL){
+		_inst = new Watchdog();
+		if(_inst == NULL){
+			WATCHDOG_ERROR("watchdog: unable to allocate watchdog instance\n");
+		}
+	}
+
+	return _inst;
+}
 
 /**
  * Read source of the previous restart.

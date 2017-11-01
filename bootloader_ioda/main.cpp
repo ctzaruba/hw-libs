@@ -613,8 +613,8 @@ void bootloader_end(){
 
     if((tmp32)&&(tmp32b)){
 
-    	Watchdog wd;
-    	wd.configure((float)tmp32);
+    	//Watchdog wd;
+    	Watchdog::instance()->configure((float)tmp32);
     	BOOTLOADER_BLREPORT("* Watchdog enabled and configured to %d seconds\n", (int)tmp32);
     } else {
     	BOOTLOADER_BLREPORT("* Watchdog disabled\n");
