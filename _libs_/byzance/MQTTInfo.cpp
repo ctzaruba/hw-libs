@@ -1,4 +1,9 @@
 #include "MQTTInfo.h"
+#include "LowpanBR.h"
+#include "IODA_general.h"
+#include "HttpServer.h"
+
+
 
 ExtMem*				MQTTInfo::_extmem;
 NetworkInterface*	MQTTInfo::_itf;
@@ -6,6 +11,9 @@ NetworkInterface*	MQTTInfo::_itf;
 picojson::object*	MQTTInfo::_json_outcomming;
 
 Callback<void(worker_result*)>	MQTTInfo::_req_done;
+
+
+
 
 void MQTTInfo::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
@@ -623,6 +631,70 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		(*_json_outcomming)["revision"] = picojson::value(buffer);
 
 		TOPIC_INFO_INFO("info: revision = %s\n", buffer);
+
+		result.rc = ERROR_CODE_OK;
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC REVISION
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("threads") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting revision\n");
+
+		char buffer[256], buffer2[64];
+
+
+		sprintf(buffer, "%d %%", ByzanceCore::cpu_load);
+		(*_json_outcomming)["_CPU load_"] = picojson::value(buffer);
+
+		//////// ByzanceClient ////////
+		get_name_state(ByzanceClient::get_state(), buffer2);
+		sprintf(buffer, "size=%4d, free=%4d, used=%4d, max=%4d, %s",
+				(int)ByzanceClient::get_stack_size(),
+				(int)ByzanceClient::get_free_stack(),
+				(int)ByzanceClient::get_used_stack(),
+				(int)ByzanceClient::get_max_stack(),
+				buffer2);
+		(*_json_outcomming)["ByzanceClient"] = picojson::value(buffer);
+
+		//////// LowpanBR ////////
+		/*get_name_state(LowpanBR::get_thread_state(), buffer2);
+		sprintf(buffer, "size=%4d, free=%4d, used=%4d, max=%4d, %s",
+				(int)LowpanBR::get_stack_size(),
+				(int)LowpanBR::get_free_stack(),
+				(int)LowpanBR::get_used_stack(),
+				(int)LowpanBR::get_max_stack(),
+				buffer2);
+		(*_json_outcomming)["LowpanBR"] = picojson::value(buffer);*/
+
+
+		//////// Byzance ////////
+		get_name_state(Byzance::get_state(), buffer2);
+		sprintf(buffer, "size=%4d, free=%4d, used=%4d, max=%4d, %s",
+				(int)Byzance::get_stack_size(),
+				(int)Byzance::get_free_stack(),
+				(int)Byzance::get_used_stack(),
+				(int)Byzance::get_max_stack(),
+				buffer2);
+		(*_json_outcomming)["Byzance"] = picojson::value(buffer);
+
+
+		//////// HttpServer ////////
+		get_name_state(HttpServer::get_state(), buffer2);
+		sprintf(buffer, "size=%4d, free=%4d, used=%4d, max=%4d, %s",
+				(int)HttpServer::get_stack_size(),
+				(int)HttpServer::get_free_stack(),
+				(int)HttpServer::get_used_stack(),
+				(int)HttpServer::get_max_stack(),
+				buffer2);
+		(*_json_outcomming)["HttpServer"] = picojson::value(buffer);
+
+
+
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);

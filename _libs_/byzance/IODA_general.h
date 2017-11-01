@@ -608,6 +608,55 @@ class Byzance {
 	static void attach_restart_follows(T *object, void (T::*member)(void)) {
 		_restart_follows_callback.attach(object, member);
 	}
+  
+  
+      /** get_stack_size
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static uint32_t get_stack_size(void);
+
+    /** get_free_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static uint32_t get_free_stack(void);
+
+    /** get_used_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static uint32_t get_used_stack(void);
+
+    /** get_max_stack
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static uint32_t get_max_stack(void);
+
+    /** get_state
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static Thread::State get_state(void);
+
+    /** get_priority
+     *
+     * TODO add long description
+     *
+     * @return TODO doplnit
+     */
+    static osPriority get_priority(void);
 
     /** get_connected_link
      *
@@ -683,53 +732,7 @@ protected:
     // internal restart pending callback
     static Callback<void(void)>		_restart_follows_callback;
 
-    /** get_stack_size
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static uint32_t get_stack_size(void);
 
-    /** get_free_stack
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static uint32_t get_free_stack(void);
-
-    /** get_used_stack
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static uint32_t get_used_stack(void);
-
-    /** get_max_stack
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static uint32_t get_max_stack(void);
-
-    /** get_state
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static Thread::State get_state(void);
-
-    /** get_priority
-     *
-     * TODO add long description
-     *
-     * @return TODO doplnit
-     */
-    static osPriority get_priority(void);
 
 
 private:
