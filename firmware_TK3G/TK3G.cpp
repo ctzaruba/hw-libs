@@ -325,7 +325,7 @@ float TK3G::_meas_vbus_volt(void){
 	//TK3G_DEBUG("_meas_vbus_volt_raw=%f\n", tmp);
 	//tmp /= 32.0;
 
-	return tmp*MADARSKA_KONSTANTA_VOLT;
+	return tmp*MADARSKA_KONSTANTA_VBUS;
 }
 
 float TK3G::_meas_3v3_volt(void){
@@ -338,7 +338,7 @@ float TK3G::_meas_3v3_volt(void){
 	tmp /= 32.0;
 
 	TK3G_DEBUG("_meas_3v3_volt=%f\n", tmp);
-	return tmp * 3.25;
+	return tmp * MADARSKA_KONSTANTA_3V3;
 }
 
 float TK3G::_meas_poe_act_curr(){

@@ -13,7 +13,8 @@
 /*
  * Calibration constants
  */
-#define	MADARSKA_KONSTANTA_VOLT ((float)(57.0))
+#define	MADARSKA_KONSTANTA_VBUS ((float)(57.0))
+#define	MADARSKA_KONSTANTA_3V3 ((float)(3.25 * 2))
 
 #define	MADARSKA_KONSTANTA_CURR_POE_ACT (float)32.5	// Plny rozsah ADC odpovida uvedenemu proudu na snimaci prvku v mA
 #define	MADARSKA_KONSTANTA_CURR_POE_PAS (float)32.5
