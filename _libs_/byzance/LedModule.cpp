@@ -1,12 +1,15 @@
 #include "LedModule.h"
 
-DigitalOut		*LedModule::_led_red;
-DigitalOut		*LedModule::_led_grn;
-DigitalOut 		*LedModule::_led_blu;
+DigitalOut*		LedModule::_led_red;
+DigitalOut*		LedModule::_led_grn;
+DigitalOut*		LedModule::_led_blu;
 
-LedModuleCore	*LedModule::_led_core_red;
-LedModuleCore	*LedModule::_led_core_grn;
-LedModuleCore	*LedModule::_led_core_blu;
+uint8_t			LedModule::_color;
+uint32_t		LedModule::_sequence;
+int8_t			LedModule::_bit_cntr;
+int8_t			LedModule::_highest_bit;
+
+bool 			LedModule::_led_inverted;
 
 Ticker			*LedModule::_led_ticker = NULL;
 
@@ -32,12 +35,14 @@ bool LedModule::init(){
 	_led_grn = new DigitalOut(LED_GREEN, 1);
 	_led_blu = new DigitalOut(LED_BLUE, 1);
 
-	// Invertovana logika LED vystupu
-	_led_core_red = new LedModuleCore(_led_red, true);	// red
-	_led_core_grn = new LedModuleCore(_led_grn, true); // green
-	_led_core_blu = new LedModuleCore(_led_blu, true); // blue
-
 	_led_ticker = new Ticker();
+
+	_color = LED_COLOR_BLACK;
+	_sequence = 0;
+	_bit_cntr = 0;
+	_highest_bit = 0;
+
+	_led_inverted = 1;
 
 	_instance_exist = true;
 
@@ -110,37 +115,84 @@ bool LedModule::set(uint8_t color, uint32_t sequence){
 		rc = init();
 	}
 
-	if(!_enabled) return 0;
+	if(!_enabled){
+		//LEDMODULE_TRACE("ledmodule: set: not enabled\n");
+		return 0;
+	}
 
-	_led_core_red->set(((color & 0b100) >> 2) ? sequence : 0);
-	_led_core_grn->set(((color & 0b010) >> 1) ? sequence : 0);
-	_led_core_blu->set(((color & 0b001) >> 0) ? sequence : 0);
+	// there is no change -> return
+	if((_color==color)&&(_sequence == sequence)){
+		//LEDMODULE_TRACE("ledmodule: unchanged; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
+		return 0;
+	}
+
+	// find highest bit of sequence
+    for (uint8_t var = 0; var < sizeof(sequence)*8; var++){
+        if ((sequence & (1 << var)) != 0){
+            _highest_bit = var;
+        }
+    }
+
+    // update variables
+	_color = color;
+    _sequence = sequence;
+    _bit_cntr = _highest_bit;
+
+    LEDMODULE_TRACE("ledmodule: updated; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
 
 	return rc;
 }
 
 void LedModule::run(void) {
 
-	bool rc = 0;
-
 	if(!_enabled) return;
 
-	_led_core_red->run();
-	_led_core_grn->run();
-	_led_core_blu->run();
+	bool bit;
+	bool val_r;
+	bool val_g;
+	bool val_b;
+
+	// read next bit from sequence
+	bit = _sequence & (1 << _bit_cntr);
+
+	// new red color
+	if((_color & 0b100)&&(bit)){
+		val_r = 1;
+	} else {
+		val_r = 0;
+	}
+
+	// new green color
+	if((_color & 0b010)&&(bit)){
+		val_g = 1;
+	} else {
+		val_g = 0;
+	}
+
+	// new blue color
+	if((_color & 0b001)&&(bit)){
+		val_b = 1;
+	} else {
+		val_b = 0;
+	}
+
+	// invert?
+	if(_led_inverted){
+		val_r = !val_r;
+		val_g = !val_g;
+		val_b = !val_b;
+	}
+
+	// update pins
+	*_led_red = val_r;
+	*_led_grn = val_g;
+	*_led_blu = val_b;
+
+	// decrement or reset counter
+	if(_bit_cntr > 0){
+		_bit_cntr--;
+	} else {
+		_bit_cntr = _highest_bit;
+	}
 
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-

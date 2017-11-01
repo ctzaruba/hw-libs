@@ -2,13 +2,11 @@
  * LedModule.h
  *
  *  Created on: 20. 9. 2016
- *      Author: Viktor
+ *      Author: Viktor, Martin
  */
 
 #ifndef BYZANCE_LEDMODULE_H_
 #define BYZANCE_LEDMODULE_H_
-
-#include "LedModuleCore.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
@@ -117,18 +115,6 @@ enum led_color_enum {
 #define		LED_CODE_BUSY					((uint32_t) 0b10)
 #define		LED_COLOR_BUSY					LED_COLOR_VIOLET
 
-/*
-// Definice identifikatoru LED napric generacemi HW
-enum led_id_enum {
-	//LED_ID_SYS = 0,	// GEN 2.0, GEN 2.1
-	//LED_ID_RED,		// GEN 2.0, GEN 2.1
-	//LED_ID_GREEN,	// GEN 2.0, GEN 2.1
-	LED_ID_RGB		// IODAG3E 180517
-};
-*/
-
-class LedModuleCore;
-
 class LedModule{
 public:
 
@@ -145,9 +131,12 @@ protected:
 	static DigitalOut		*_led_grn;
 	static DigitalOut 		*_led_blu;
 
-	static LedModuleCore	*_led_core_red;
-	static LedModuleCore	*_led_core_grn;
-	static LedModuleCore	*_led_core_blu;
+	static uint8_t			_color;
+	static uint32_t			_sequence;
+	static int8_t			_bit_cntr;
+	static int8_t			_highest_bit;
+
+	static bool 			_led_inverted;
 
 	static bool				_enabled;
 	static bool				_instance_exist;
