@@ -42,6 +42,7 @@ char buffer[BUFFER_SIZE];
 int rc = 0;
 bool usr_btn_flag = 0;
 Timer t;
+bool measure_pwr = false;
 
 /*
  * function prototypes
@@ -101,7 +102,7 @@ void init(){
 }
 
 void loop(){
-	if(t.read_ms() > 15000){
+	if(t.read_ms() > 150){
 	    ledRed		= !ledRed;
 	    ledGreen	= !ledGreen;
 	    ledBlue		= !ledBlue;
@@ -131,7 +132,7 @@ void loop(){
 		tester.measure_ext_pwr(buffer);
 		dbg.printf("measure_ext_pwr=%s\n", buffer);*/
 
-		tester.measure_pwr(buffer);
+		/*tester.measure_pwr(buffer);
 		dbg.printf("%s", buffer);
 
 		dbg.printf("\n");/**/
@@ -227,17 +228,15 @@ void loop(){
 			 * a zm��� si nap�t� na m��ic�m pinu
 			 */
 			} else if(strcmp(buffer, "meas_pwr")==0){
+				char response[512];
+				measure_pwr = true;
 
-				tester.measure_pwr(buffer);
-				dbg.printf("%s", buffer);
-
-
-			    /*char response[512];
-
-			    response[0] = '\0';
-				tester.measure_pwr(response);*/
-				//Thread::wait(50);
-				//connector_garfield.write("TK3G:meas_pwr=%s", response);
+				// Tento kod pada, resp. pada odeslani pres connector
+				/*response[0] = '\0';
+				tester.measure_pwr(response);
+				//dbg.printf("%s", response);
+				//Thread::wait(250);
+				connector_garfield.write("TK3G:meas_pwr=%s", "naser si");*/
 			} else if(strcmp(buffer, "meas_pins")==0){
 			    char response[512];
 
@@ -274,13 +273,28 @@ void loop(){
 		connector_garfield.write("TK3G:btn=1");
 		usr_btn_flag = 0;
 	}
+
+	// Process power measurement
+	if(measure_pwr){
+		char tmp_pwr[512];
+		measure_pwr = false;
+
+		tmp_pwr[0] = '\0';
+		tester.measure_pwr(tmp_pwr);
+
+		dbg.printf("%s", tmp_pwr);
+		connector_garfield.write("TK3G:meas_pwr=%s", tmp_pwr);
+	}
+
 	Thread::wait(5);
 }
 
+
 void incomming_msg_ioda(void){
-	//dbg.printf("rcvd msg ioda\n");
+	// its not possible to use serial here because it's an interrupt
 	msg_flag_ioda = true;
 }
+
 
 void incomming_msg_garfield(void){
 	// its not possible to use serial here because it's an interrupt
