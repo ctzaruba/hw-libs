@@ -65,6 +65,7 @@ void bootloader_app();
 void bootloader_end();
 void command_mode();
 void bootloader_print(const char* format, ...);
+void catastrophic_failure();
 
 // RGB module
 // note: LEDS are inverted because of common cathode
@@ -221,9 +222,8 @@ void settings(int baud, int bits, int parity, int stop){
 
 int main() {
 
-	// control is inverted
 	ledRed	= BOOTLOADER_LED_ON;
-	ledGrn	= BOOTLOADER_LED_OFF;
+	ledGrn	= BOOTLOADER_LED_ON;
 	ledBlu	= BOOTLOADER_LED_OFF;
 
 	Timer t;
@@ -283,34 +283,18 @@ int main() {
 	spi_settings.otp_bytes 		= SPIFLASH_OTP_BYTES;
 	spi_settings.spi_csn		= MEM_CS;
 
-	do {
-		rc = extmem->init(&spi_settings, _spi);
 
-		ledGrn = BOOTLOADER_LED_OFF;
-		ledBlu = BOOTLOADER_LED_OFF;
+	rc = extmem->init(&spi_settings, _spi);
+	if(rc){
+		BOOTLOADER_BLREPORT("**** Extmem init FAIL *****\n");
+		catastrophic_failure();
+	}
 
-		if(rc){
-			BOOTLOADER_BLREPORT("**** Extmem init FAIL *****\n");
-			ledRed=!ledRed;
-			wait_ms(500);
-		}
-	} while(rc);
-
-	//wait_ms(100);
-
-	do {
-		rc = extmem->check_ok();
-
-
-		ledGrn = BOOTLOADER_LED_OFF;
-		ledBlu = BOOTLOADER_LED_OFF;
-
-		if(rc){
-			BOOTLOADER_BLREPORT("**** Extmem check FAIL *****\n");
-			ledRed=!ledRed;
-			wait_ms(500);
-		}
-	} while(rc);
+	rc = extmem->check_ok();
+	if(rc){
+		BOOTLOADER_BLREPORT("**** Extmem check FAIL *****\n");
+		catastrophic_failure();
+	}
 
     /*
      * Init intmem
@@ -766,6 +750,18 @@ void led_blink(){
 	blink_on=!blink_on;
 
 	ledBlu	=  BOOTLOADER_LED_OFF;
+}
+
+void catastrophic_failure(){
+
+	ledRed = BOOTLOADER_LED_OFF;
+	ledGrn = BOOTLOADER_LED_OFF;
+	ledBlu = BOOTLOADER_LED_OFF;
+
+	while(1){
+		ledRed=!ledRed;
+		wait_ms(500);
+	}
 }
 
 void bootloader_print(const char* format, ...){
