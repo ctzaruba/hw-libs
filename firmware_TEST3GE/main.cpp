@@ -18,9 +18,9 @@
  * constructors
  */
 
-Serial		tester(Y10, Y09);
+Serial		tester(Y00, Y01); // tx, rx
 
-Serial		dbg(Y00, Y01); // tx, rx
+Serial		dbg(Y10, Y09); // tx, rx
 
 Connector	connector(&tester);
 
