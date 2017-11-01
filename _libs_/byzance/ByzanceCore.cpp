@@ -23,6 +23,8 @@ bool		ByzanceCore::restart_pending = 0;
 
 time_t 		ByzanceCore::restart_sec = 0;
 
+bool		ByzanceCore::_led_core_controlled = 1;
+
 void ByzanceCore::hook_attach(void){
 	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
 }
@@ -34,6 +36,9 @@ void ByzanceCore::ticker_init(void){
 // is called every second
 void ByzanceCore::ticker_call(void){
 
+	/*
+	 * Calculate CPU usage
+	 */
 	if(hook_cnt>MAX_HOOK){
 		hook_cnt=MAX_HOOK;
 	}
@@ -41,11 +46,13 @@ void ByzanceCore::ticker_call(void){
 	cpu_load = (uint8_t)((hook_cnt*100)/MAX_HOOK);
 	cpu_load=100-cpu_load;
 
-	//BYZANCE_ERROR("hook_cnt = %8u, load=%3d\n", hook_cnt, cpu_load);
 	hook_cnt = 0;
 
 	uptime++;
 
+	/*
+	 * Solve pending restart
+	 */
 	if(restart_pending){
 
 		restart_sec--;
@@ -71,6 +78,26 @@ void ByzanceCore::ticker_call(void){
 			}
 		}
 	}
+
+	/*
+	 * LED module
+	 */
+
+	if(_led_core_controlled){
+		if(BinManager::is_busy()){
+			LedModule::set(LED_COLOR_BUSY, LED_CODE_BUSY);
+		} else {
+			if(ByzanceClient::is_connected()){
+				LedModule::set(LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
+			} else {
+				LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+			}
+		}
+	} else {
+		// disable LED module
+		LedModule::set(LED_COLOR_BLACK);
+	}
+
 }
 
 void ByzanceCore::idle_hook(void){
@@ -181,6 +208,10 @@ time_t ByzanceCore::restart(time_t sec){
 	}
 
 	return restart_sec;
+}
+
+void ByzanceCore::led_module(bool state){
+	_led_core_controlled = state;
 }
 
 void ByzanceCore::attach_restart_follows(void (*function)(void)) {

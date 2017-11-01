@@ -10,35 +10,6 @@
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
-/**
- * Pouziti:
- *
- * main.cpp:
- *
- * #include "mbed.h"
- * #include "LedModule.h"
- *
- * // Led diody definovany v souboru "LedModule.h" v prislusnem enumu
- * void main(uint8_t args){
- *		LedModule::set(LED_ID_RED, 1);	// Rozsvit LED red a nech ji svitit
- *		Thread::wait(1000);
- *
- *		LedModule::set(LED_ID_RED, 0b10100000);	// RED dvakrat blikne, pauza a znovu
- *		Thread::wait(1000);
- *
- *		LedModule::set(LED_ID_RED, 0);	// Zhasni LED red a nech ji vypnutou
- *		Thread::wait(1000);
- *
- *		LedModule::set(LED_ID_RGB, LED_COLOR_CYAN, 0b10);	// Blikej RGB LED danoáu barvou
- *		Thread::wait(1000);
- *
- * 		while(1){
- * 			LedModule::run();
- * 			Thread::wait(10);
- * 		}
- * }
- *
- */
 
 #ifndef LEDMODULE_DEBUGGING_LEVEL
 #define LEDMODULE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -105,7 +76,6 @@ enum led_color_enum {
 
 
 // Definice barevnych a blikacich kodu pro zde vyjmenovane stavy systemu
-// https://wiki.byzance.cz/wiki/doku.php?id=errorcodes:led_signalizace
 #define		LED_CODE_CONNECTED				((uint32_t) 0b1100)
 #define		LED_COLOR_CONNECTED				LED_COLOR_GREEN
 
@@ -118,14 +88,16 @@ enum led_color_enum {
 class LedModule{
 public:
 
-	static bool				start(uint32_t ms);
-	static bool				stop();
+	static bool				init(PinName r, PinName g, PinName b, bool inverted = 0);
+	static bool 			initialised();
+
+	static bool 			set(uint8_t color);
 	static bool 			set(uint8_t color, uint32_t sequence);
 
 protected:
 
-	static bool				init();
-	static void 			run(void);
+	static void 			light(uint8_t color);
+	static void 			update(void);
 
 	static DigitalOut		*_led_red;
 	static DigitalOut		*_led_grn;
@@ -138,8 +110,7 @@ protected:
 
 	static bool 			_led_inverted;
 
-	static bool				_enabled;
-	static bool				_instance_exist;
+	static bool				_initialised;
 
 	static Ticker			*_led_ticker;
 

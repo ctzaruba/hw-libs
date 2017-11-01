@@ -15,6 +15,8 @@
 #include "byzance_config.h"
 
 #include "MqttBuffer.h"
+#include "LedModule.h"
+#include "BinManager.h"
 
 #include <vector>
 #include <string>
@@ -111,6 +113,8 @@ public:
     static void catastropic_failure();
 
     static time_t restart(time_t sec = 0);
+
+    static void	led_module(bool state);
   
     /*
      * Byzance registrations
@@ -141,6 +145,8 @@ public:
     static bool			restart_pending;
 
     static time_t		restart_sec;
+
+    static bool			_led_core_controlled;
 
     // software request for restart
     /** TODO add brief

@@ -13,27 +13,39 @@ bool 			LedModule::_led_inverted;
 
 Ticker			*LedModule::_led_ticker = NULL;
 
-bool			LedModule::_enabled;
-bool			LedModule::_instance_exist;
+bool			LedModule::_initialised;
 
 /*
  * @return true		- inited right now
  * @return false	- inited earlier
  */
-bool LedModule::init(){
+bool LedModule::init(PinName r, PinName g, PinName b, bool inverted){
 
 	// return true after first init
 	// otherwise don't init again and return false
-	if (_instance_exist){
+	if (_initialised){
 		LEDMODULE_TRACE("ledmodule: init skipped\n");
 		return false;
 	}
 
 	LEDMODULE_TRACE("ledmodule: init follows\n");
 
-	_led_red = new DigitalOut(LED_RED, 1);
-	_led_grn = new DigitalOut(LED_GREEN, 1);
-	_led_blu = new DigitalOut(LED_BLUE, 1);
+	_led_red = new DigitalOut(r);
+	_led_grn = new DigitalOut(g);
+	_led_blu = new DigitalOut(b);
+
+	_led_inverted = inverted;
+
+	// default state
+	if(_led_inverted){
+		*_led_red = 1;
+		*_led_grn = 1;
+		*_led_blu = 1;
+	} else {
+		*_led_red = 0;
+		*_led_grn = 0;
+		*_led_blu = 0;
+	}
 
 	_led_ticker = new Ticker();
 
@@ -42,87 +54,31 @@ bool LedModule::init(){
 	_bit_cntr = 0;
 	_highest_bit = 0;
 
-	_led_inverted = 1;
-
-	_instance_exist = true;
+	_initialised = true;
 
 	return true;
 }
 
-/*
- * @return true		- inited for the first time
- * @return false	- inited earlier
- */
-bool LedModule::start(uint32_t ms){
-
-	bool rc = 0;
-
-	if(!_instance_exist){
-		rc = init();
-	}
-
-	_enabled = true;
-
-	if(_led_ticker!=NULL){
-		_led_ticker->attach(&run, (float)((float)ms/1000.0));
-	}
-
-	LEDMODULE_TRACE("ledmodule: start returning %d\n", rc);
-
-	return rc;
-}
-
-/*
- * @return true		- inited for the first time
- * @return false	- inited earlier
- */
-bool LedModule::stop(){
-
-	bool rc = 0;
-
-	if(!_instance_exist){
-		rc = init();
-	}
-
-	_enabled = false;
-
-	if(_led_ticker!=NULL){
-		_led_ticker->detach();
-	}
-
-	// disable all leds (inverted logic)
-	*_led_red = true;
-	*_led_grn = true;
-	*_led_blu = true;
-
-	LEDMODULE_TRACE("ledmodule: stop returning %d\n", rc);
-
-	return rc;
+bool LedModule::initialised(){
+	return _initialised;
 }
 
 /**
  * Nastavuje stav dane LED podle predaneho blikaciho kodu.
- * Funkce se hodi pro pouziti na verzi HW GEN3 s RGB LED.
  *
  * @param uint8_t color - 3b dlouhy barevny kod, viz *.h soubor k teto funkci
  * @param uint32_t sequence - 32b dlouhy binarni kod blikaciho kodu
  */
 bool LedModule::set(uint8_t color, uint32_t sequence){
 
-	bool rc = 0;
-
-	if(!_instance_exist){
-		rc = init();
-	}
-
-	if(!_enabled){
-		//LEDMODULE_TRACE("ledmodule: set: not enabled\n");
+	if(!_initialised){
+		LEDMODULE_TRACE("ledmodule: not initialised\n");
 		return 0;
 	}
 
 	// there is no change -> return
 	if((_color==color)&&(_sequence == sequence)){
-		//LEDMODULE_TRACE("ledmodule: unchanged; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
+		LEDMODULE_TRACE("ledmodule: unchanged; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
 		return 0;
 	}
 
@@ -138,39 +94,64 @@ bool LedModule::set(uint8_t color, uint32_t sequence){
     _sequence = sequence;
     _bit_cntr = _highest_bit;
 
+    // start ticker
+	_led_ticker->attach(&update, (float)0.1);
+
     LEDMODULE_TRACE("ledmodule: updated; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
 
-	return rc;
+	return 1;
 }
 
-void LedModule::run(void) {
+bool LedModule::set(uint8_t color){
 
-	if(!_enabled) return;
+	if(!_initialised){
+		LEDMODULE_TRACE("ledmodule: not initialised\n");
+		return 0;
+	}
 
-	bool bit;
+	// disable ticker -> there is no sequence to handle
+	if(_led_ticker!=NULL){
+		_led_ticker->detach();
+	}
+
+	// there is no change -> return
+	if(_color==color){
+		LEDMODULE_TRACE("ledmodule: unchanged; color=0x%08X", _color);
+		return 0;
+	}
+
+	// update internal state
+	_color = color;
+
+	light(_color);
+
+	LEDMODULE_TRACE("ledmodule: updated; color=0x%08X\n", _color);
+
+	return 1;
+}
+
+void LedModule::light(uint8_t color){
+
 	bool val_r;
 	bool val_g;
 	bool val_b;
 
-	// read next bit from sequence
-	bit = _sequence & (1 << _bit_cntr);
-
 	// new red color
-	if((_color & 0b100)&&(bit)){
+	if(color & 0b100){
 		val_r = 1;
 	} else {
 		val_r = 0;
 	}
 
 	// new green color
-	if((_color & 0b010)&&(bit)){
+	if(color & 0b010){
 		val_g = 1;
 	} else {
 		val_g = 0;
 	}
 
 	// new blue color
-	if((_color & 0b001)&&(bit)){
+	if(color & 0b001){
 		val_b = 1;
 	} else {
 		val_b = 0;
@@ -187,6 +168,22 @@ void LedModule::run(void) {
 	*_led_red = val_r;
 	*_led_grn = val_g;
 	*_led_blu = val_b;
+}
+
+void LedModule::update(void) {
+
+	bool bit;
+
+	// read next bit from sequence
+	bit = _sequence & (1 << _bit_cntr);
+
+	// sequence bit is set -> defined color should be enabled
+	if(bit){
+		light(_color);
+	// bit is disabled -> disabled led module
+	} else {
+		light(LED_COLOR_BLACK);
+	}
 
 	// decrement or reset counter
 	if(_bit_cntr > 0){

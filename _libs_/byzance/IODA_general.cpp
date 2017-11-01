@@ -115,18 +115,14 @@ Byzance_Err_TypeDef Byzance::init(){
 	// if module is inited for the fist time, return true
 	// in that case start it and set some colour
 	// in some special cases it could be inited from pre_init -> do nothing
-    if(LedModule::start(100)){
-    	LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+    if(LedModule::init(LED_RED, LED_GREEN, LED_BLUE, 1)){
     	BYZANCE_WARNING("byzance: led inited for the first time in Byzance class\n");
     } else {
-    	LedModule::stop();
     	BYZANCE_WARNING("byzance: led inited earlier, not controlled by Byzance\n");
     }
 
-
 	// Init spolecneho SPI.
 	Byzance::_spi = new ByzanceSpi(MEM_MOSI, MEM_MISO, MEM_CLK);
-
 
 	/*
 	 * EXTMEM INIT
@@ -529,11 +525,15 @@ Byzance_Err_TypeDef Byzance::get_core_temp(float* val){
 }
 
 void Byzance::led_module(bool state){
-	if(state){
-		LedModule::start(100);
-	} else {
-		LedModule::stop();
+
+	// function can be called in pre_init
+	// led module could be unitialised
+	if(!LedModule::initialised()){
+		LedModule::init(LED_RED, LED_GRN, LED_BLUE, 1);
 	}
+
+	ByzanceCore::led_module(state);
+
 }
 
 /**********************************************
@@ -774,19 +774,6 @@ void Byzance::_thread_byzance_function() {
 			}
 		} else {
 			BYZANCE_ERROR("processes: autobackup determine error\n");
-		}
-
-		/*
-		 * LED module
-		 */
-		if(BinManager::is_busy()){
-			LedModule::set(LED_COLOR_BUSY, LED_CODE_BUSY);
-		} else {
-			if(ByzanceClient::is_connected()){
-				LedModule::set(LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
-			} else {
-				LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
-			}
 		}
 
 		/*
