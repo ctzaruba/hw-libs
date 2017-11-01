@@ -1,11 +1,12 @@
 #include "LedModule.h"
 
 DigitalOut		*LedModule::_led_red;
-DigitalOut		*LedModule::_led_green;
-DigitalOut 		*LedModule::_led_sys;
+DigitalOut		*LedModule::_led_grn;
+DigitalOut 		*LedModule::_led_blu;
+
 LedModuleCore	*LedModule::_led_core_red;
-LedModuleCore	*LedModule::_led_core_green;
-LedModuleCore	*LedModule::_led_core_sys;
+LedModuleCore	*LedModule::_led_core_grn;
+LedModuleCore	*LedModule::_led_core_blu;
 
 Ticker			*LedModule::_led_ticker = NULL;
 
@@ -28,13 +29,13 @@ bool LedModule::init(){
 	LEDMODULE_TRACE("ledmodule: init follows\n");
 
 	_led_red = new DigitalOut(LED_RED, 1);
-	_led_green = new DigitalOut(LED_GREEN, 1);
-	_led_sys = new DigitalOut(LED_BLUE, 1);
+	_led_grn = new DigitalOut(LED_GREEN, 1);
+	_led_blu = new DigitalOut(LED_BLUE, 1);
 
 	// Invertovana logika LED vystupu
 	_led_core_red = new LedModuleCore(_led_red, true);	// red
-	_led_core_green = new LedModuleCore(_led_green, true); // green
-	_led_core_sys = new LedModuleCore(_led_sys, true); // blue
+	_led_core_grn = new LedModuleCore(_led_grn, true); // green
+	_led_core_blu = new LedModuleCore(_led_blu, true); // blue
 
 	_led_ticker = new Ticker();
 
@@ -84,6 +85,11 @@ bool LedModule::stop(){
 		_led_ticker->detach();
 	}
 
+	// disable all leds (inverted logic)
+	*_led_red = true;
+	*_led_grn = true;
+	*_led_blu = true;
+
 	LEDMODULE_TRACE("ledmodule: stop returning %d\n", rc);
 
 	return rc;
@@ -94,24 +100,35 @@ bool LedModule::stop(){
  * Funkce se hodi pro pouziti na verzi HW GEN3 s RGB LED.
  *
  * @param uint8_t color - 3b dlouhy barevny kod, viz *.h soubor k teto funkci
- * @param uint32_t state - 32b dlouhy binarni kod blikaciho kodu
+ * @param uint32_t sequence - 32b dlouhy binarni kod blikaciho kodu
  */
-void LedModule::set(uint8_t color, uint32_t state){
+bool LedModule::set(uint8_t color, uint32_t sequence){
 
-	if(!_enabled) return;
+	bool rc = 0;
 
-	_led_core_red->set(((color & 0b100) >> 2) ? state : 0);
-	_led_core_green->set(((color & 0b010) >> 1) ? state : 0);
-	_led_core_sys->set(((color & 0b001) >> 0) ? state : 0);
+	if(!_instance_exist){
+		rc = init();
+	}
+
+	if(!_enabled) return 0;
+
+	_led_core_red->set(((color & 0b100) >> 2) ? sequence : 0);
+	_led_core_grn->set(((color & 0b010) >> 1) ? sequence : 0);
+	_led_core_blu->set(((color & 0b001) >> 0) ? sequence : 0);
+
+	return rc;
 }
 
 void LedModule::run(void) {
 
+	bool rc = 0;
+
 	if(!_enabled) return;
 
 	_led_core_red->run();
-	_led_core_green->run();
-	_led_core_sys->run();
+	_led_core_grn->run();
+	_led_core_blu->run();
+
 }
 
 

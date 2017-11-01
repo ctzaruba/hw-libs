@@ -133,11 +133,11 @@ public:
 
 protected:
 	TCPSocket *_tcpsocket;
-    mbedtls_entropy_context _entropy;
-    mbedtls_ctr_drbg_context _ctr_drbg;
-    mbedtls_x509_crt _cacert;
-    mbedtls_ssl_context _ssl;
-    mbedtls_ssl_config _ssl_conf;
+    mbedtls_entropy_context _entropy;		//624 B
+    mbedtls_ctr_drbg_context _ctr_drbg;		//320 B
+    mbedtls_x509_crt _cacert;				//208 B
+    mbedtls_ssl_context _ssl;				//264 B
+    mbedtls_ssl_config _ssl_conf;			//180 B => sum 1696
 
     /**
      * Receive callback for mbed TLS

@@ -45,12 +45,17 @@ void LedModuleCore::set(uint32_t sequence){
 
 void LedModuleCore::run(void){
 
-	// update according to new sequence state
+	bool val;
+
+	// calc new state
+	val = _sequence & (1 << _bit_cntr);
+
+	// invert
 	if(_led_inverted){
-		*_pin = (_sequence & (1 << _bit_cntr)) == 0 ? 1 : 0;
-	}else{
-		*_pin = (_sequence & (1 << _bit_cntr)) == 0 ? 0 : 1;
+		val = !val;
 	}
+
+	*_pin = val;
 
 	// decrement or reset counter
 	if(_bit_cntr > 0){

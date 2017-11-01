@@ -44,7 +44,6 @@ NetworkInterface*		Byzance::_itf;
 char*					ByzanceCore::_fullID;
 ByzanceWorker*			worker;
 
-Watchdog*				Byzance::_wd;
 ByzanceSpi*				Byzance::_spi;
 
 bool					Byzance::_firmware_changed;
@@ -111,10 +110,12 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::_messageInputs = new vector<ByzanceMessageInputRegistration>;
 	}
 
+	Thread::wait(500);
+
 	// if module is inited for the fist time, return true
 	// in that case start it and set some colour
 	// in some special cases it could be inited from pre_init -> do nothing
-    if(LedModule::start(50)){
+    if(LedModule::start(100)){
     	LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
     	BYZANCE_WARNING("byzance: led inited for the first time in Byzance class\n");
     } else {
@@ -122,8 +123,6 @@ Byzance_Err_TypeDef Byzance::init(){
     	BYZANCE_WARNING("byzance: led inited earlier, not controlled by Byzance\n");
     }
 
-	// New watchdog instance
-	Byzance::_wd = new Watchdog();
 
 	// Init spolecneho SPI.
 	Byzance::_spi = new ByzanceSpi(MEM_MOSI, MEM_MISO, MEM_CLK);
@@ -496,7 +495,7 @@ Byzance_Err_TypeDef Byzance::get_supply_voltage(float* val){
 		AnalogIn	ain(PF_4);
 		*val =  ain.read()*3.240*19;
 	#else
-		return 0;
+		*val = 0;
 	#endif
 
 	return BYZANCE_OK;
@@ -509,7 +508,7 @@ Byzance_Err_TypeDef Byzance::get_vref_int(float* val){
 		AnalogIn   vrefint(ADC_VREF);
 		*val = 3.240 * vrefint.read();
 	#else
-		return 0;
+		*val = 0;
 	#endif
 
 	return BYZANCE_OK;
@@ -522,7 +521,7 @@ Byzance_Err_TypeDef Byzance::get_core_temp(float* val){
 		AnalogIn   tempint(ADC_TEMP);
 		*val = (3.240 * tempint.read() - 0.76f) / 0.0025f + 25.0f;
 	#else
-		return 0;
+		*val = 0;
 	#endif
 
 	return BYZANCE_OK;
@@ -531,7 +530,7 @@ Byzance_Err_TypeDef Byzance::get_core_temp(float* val){
 
 void Byzance::led_module(bool state){
 	if(state){
-		LedModule::start(50);
+		LedModule::start(100);
 	} else {
 		LedModule::stop();
 	}
@@ -797,7 +796,7 @@ void Byzance::_thread_byzance_function() {
 			if(!_link_connected){
 
 				BYZANCE_WARNING("byzance: Ioda is disconnected. Connecting...\n");
-				Byzance::_wd->service();		// Feed the dog.
+				Watchdog::instance()->service();		// Feed the dog.
 
 				/**************************************
 				 *
@@ -867,7 +866,7 @@ void Byzance::_thread_byzance_function() {
 					worker = ByzanceWorker::init(_extmem, _intmem);
 					ByzanceWorker::init_itf(_itf);
 
-					Byzance::_wd->service();		// Feed the dog.
+					Watchdog::instance()->service();		// Feed the dog.
 
 					BYZANCE_TRACE("byzance: loading mqtt connection informations\n");
 					struct_mqtt connection;
@@ -881,7 +880,7 @@ void Byzance::_thread_byzance_function() {
 						HttpServer::run();
 					}
 
-					Byzance::_wd->service();		// Feed the dog.
+					Watchdog::instance()->service();		// Feed the dog.
 
 					/*
 					 * CALLBACK FOR USER
@@ -947,7 +946,7 @@ void Byzance::_thread_byzance_function() {
 			}
 		}
 
-		Byzance::_wd->service();	// Feed the dog.
+		Watchdog::instance()->service();	// Feed the dog.
 
 		/*******
 		 *

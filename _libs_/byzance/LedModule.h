@@ -134,8 +134,7 @@ public:
 
 	static bool				start(uint32_t ms);
 	static bool				stop();
-	//static void 			set(led_id_enum led, uint32_t state);
-	static void 			set(uint8_t color, uint32_t state);
+	static bool 			set(uint8_t color, uint32_t sequence);
 
 protected:
 
@@ -143,12 +142,12 @@ protected:
 	static void 			run(void);
 
 	static DigitalOut		*_led_red;
-	static DigitalOut		*_led_green;
-	static DigitalOut 		*_led_sys;
+	static DigitalOut		*_led_grn;
+	static DigitalOut 		*_led_blu;
 
 	static LedModuleCore	*_led_core_red;
-	static LedModuleCore	*_led_core_green;
-	static LedModuleCore	*_led_core_sys;
+	static LedModuleCore	*_led_core_grn;
+	static LedModuleCore	*_led_core_blu;
 
 	static bool				_enabled;
 	static bool				_instance_exist;

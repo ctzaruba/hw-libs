@@ -675,7 +675,6 @@ protected:
     static IntMem*				_intmem;
     static NetworkInterface*	_itf;
 
-    static Watchdog*			_wd;
     static ByzanceSpi*			_spi;
 
     static bool 				_firmware_changed;

@@ -80,19 +80,18 @@ enum RESET_SOURCE_TYPE : uint8_t{
 
 class Watchdog {
 public:
-
-	Watchdog();
-    void configure(float timeout);
+	static Watchdog* instance();
+	void configure(float timeout);
     void service();
-
     // WatchdogCausedReset identifies if the cause of the system
     // reset was the Watchdog
     RESET_SOURCE_TYPE caused_reset();
     RESET_SOURCE_TYPE caused_reset(char *txt);
+
 private:
-    RESET_SOURCE_TYPE reset_source;
+	static Watchdog* _inst;
+	Watchdog();
+	RESET_SOURCE_TYPE reset_source;
 };
-
-
 
 #endif /* BYZANCE_DRIVERS_WATCHDOG_H_ */
