@@ -974,7 +974,7 @@ void Byzance::_thread_byzance_function() {
 			0 -> wait for any signal
 			1 -> wait 1ms
 			*/
-			osEvent evt = Thread::signal_wait(0, 1);
+			osEvent evt = Thread::signal_wait(0, 20);
 			if ((evt.value.signals & THREAD_SIGNAL_NEW_MSG) && evt.status == osEventSignal){
 
 				BYZANCE_TRACE("byzance: -signal rcvd\n");
