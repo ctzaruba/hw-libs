@@ -25,7 +25,7 @@ TK3G::TK3G() {
 
 	// set device under test reset pin to 1
 	// its normal value for reset pin
-	//_dut_rst->input();
+	//_dut_rst->output();
     *_dut_rst = 1;
 
 	_meas_vbus = new AnalogIn(Y19);
@@ -195,7 +195,7 @@ void TK3G::measure_pwr(char* resp){
 
 	// POE active
 	cntrl_poe_act(true);	// Switch on the power rail
-	powerup_wait(8000);
+	powerup_wait(1000);
 	tmp_buff[0] = '\0';
 	measure_poe_act(tmp_buff);
 	strcpy(resp, tmp_buff);	// strcpy
@@ -230,16 +230,16 @@ void TK3G::measure_pwr(char* resp){
 }
 
 
-void inline TK3G::cntrl_poe_act(bool enable){
+void TK3G::cntrl_poe_act(bool enable){
 	*_pwr_poe_act_en = enable;
 }
-void inline TK3G::cntrl_poe_pas(bool enable){
+void TK3G::cntrl_poe_pas(bool enable){
 	*_pwr_poe_pas_en = enable;
 }
-void inline TK3G::cntrl_usb_pwr(bool enable){
+void TK3G::cntrl_usb_pwr(bool enable){
 	*_pwr_usb_pwr_en = enable;
 }
-void inline TK3G::cntrl_ext_pwr(bool enable){
+void TK3G::cntrl_ext_pwr(bool enable){
 	*_pwr_ext_pwr_en = enable;
 }
 
