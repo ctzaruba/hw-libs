@@ -240,7 +240,7 @@ int main() {
 	usb.attach(&settings);
 
 	// změnit pak na serialTX, RX
-	dbg = new Serial(Y10, Y09);
+	dbg = new Serial(Y00, Y01);
 	dbg->baud(115200);
 	ByzanceLogger::init(&usb);
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
