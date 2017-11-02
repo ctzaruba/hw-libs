@@ -229,6 +229,24 @@ void loop(){
 
 				// todo: change
 				NVIC_SystemReset();
+			} else if(strcmp(buffer, "poe_act")==0){
+				dbg.printf("poe_act\n");
+				tester.cntrl_poe_act(true);
+			} else if(strcmp(buffer, "pwr_poe_pas")==0){
+				dbg.printf("poe_pas\n");
+				tester.cntrl_poe_pas(true);
+			} else if(strcmp(buffer, "pwr_ext")==0){
+				dbg.printf("pwr_ext\n");
+				tester.cntrl_ext_pwr(true);
+			} else if(strcmp(buffer, "pwr_usb")==0){
+				dbg.printf("pwr_usb\n");
+				tester.cntrl_usb_pwr(true);
+			} else if(strcmp(buffer, "pwr_off")==0){
+				dbg.printf("pwr_off\n");
+				tester.cntrl_poe_act(false);
+				tester.cntrl_poe_pas(false);
+				tester.cntrl_usb_pwr(false);
+				tester.cntrl_ext_pwr(false);
 			}
 		}
 
