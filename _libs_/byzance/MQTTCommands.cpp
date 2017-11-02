@@ -629,11 +629,11 @@ void MQTTCommands::attach_done(void (*function)(worker_result*)) {
 
 void MQTTCommands::yield(){
 
-	// need attention + task erase se zapne ve chvíli, kdy dám upload start
-	// po ukončení task erase se se ioda přepne na task upload a zapne se timer
-
-	// timer se resetuje při kazdém přijatém partu binárky v task upload
-	// pokud timer přeteče určitou hodnotu, vypne se task upload ukončí
+	// state erasing se zapne ve chvíli, kdy dám upload start
+	// po ukončení "erasing" se přepne do "erased" a zapne se timer
+	// na "erased" reaguje home a pošle první část binárky, načež se vnitřní stav změní na invalid a busy na true
+	// timer se resetuje při kazdém přijatém partu binárky
+	// pokud timer přeteče určitou hodnotu, vypne se busy status, čímž je korektně ukončen přerušený upload
 	// pokud je přijata celá binárka, tak se taky taky upload ukončí
 
 	if((_timer_upload.read_ms()>BIN_UPLOAD_TIMEOUT) && BinManager::is_busy(BIN_COMPONENT_BUFFER)){
@@ -642,7 +642,8 @@ void MQTTCommands::yield(){
 		BinManager::set_busy(BIN_COMPONENT_BUFFER, false);
 		BinManager::set_progress(BIN_COMPONENT_BUFFER, 0);
 
-		TOPIC_COMMANDS_ERROR("commands: timeout for upload reached, switching to idle\n");
+		TOPIC_COMMANDS_ERROR("commands: timeout for upload reached (t=%u), switching to idle\n", _timer_upload.read_ms());
+		_timer_upload.stop();
 
 	}
 

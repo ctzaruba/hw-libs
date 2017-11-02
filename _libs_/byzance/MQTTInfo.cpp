@@ -434,23 +434,23 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		switch(state){
 		case BINSTRUCT_STATE_INVALID:
 			(*_json_outcomming)["buffer"] = picojson::value("invalid");
-			TOPIC_INFO_INFO("info: state buffer - invalid");
+			TOPIC_INFO_INFO("info: state buffer - invalid\n");
 			break;
 		case BINSTRUCT_STATE_VALID:
 			(*_json_outcomming)["buffer"] = picojson::value("valid");
-			TOPIC_INFO_INFO("info: state buffer - valid");
+			TOPIC_INFO_INFO("info: state buffer - valid\n");
 			break;
 		case BINSTRUCT_STATE_ERASING:
 			(*_json_outcomming)["buffer"] = picojson::value("erasing");
-			TOPIC_INFO_INFO("info: state buffer - erasing");
+			TOPIC_INFO_INFO("info: state buffer - erasing\n");
 			break;
 		case BINSTRUCT_STATE_ERASED:
 			(*_json_outcomming)["buffer"] = picojson::value("erased");
-			TOPIC_INFO_INFO("info: state buffer - erased");
+			TOPIC_INFO_INFO("info: state buffer - erased\n");
 			break;
 		default:
 			(*_json_outcomming)["buffer"] = picojson::value("unknown");
-			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
+			TOPIC_INFO_INFO("info: state buffer - unknown\n");
 		}
 
 		/*
@@ -461,23 +461,23 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		switch(state){
 		case BINSTRUCT_STATE_INVALID:
 			(*_json_outcomming)["backup"] = picojson::value("invalid");
-			TOPIC_INFO_INFO("info: state backup = invalid");
+			TOPIC_INFO_INFO("info: state backup - invalid\n");
 			break;
 		case BINSTRUCT_STATE_VALID:
 			(*_json_outcomming)["backup"] = picojson::value("valid");
-			TOPIC_INFO_INFO("info: state = valid");
+			TOPIC_INFO_INFO("info: state backup - valid\n");
 			break;
 		case BINSTRUCT_STATE_ERASING:
 			(*_json_outcomming)["backup"] = picojson::value("erasing");
-			TOPIC_INFO_INFO("info: state = erasing");
+			TOPIC_INFO_INFO("info: state backup - erasing\n");
 			break;
 		case BINSTRUCT_STATE_ERASED:
 			(*_json_outcomming)["backup"] = picojson::value("erased");
-			TOPIC_INFO_INFO("info: state = erased");
+			TOPIC_INFO_INFO("info: state backup - erased\n");
 			break;
 		default:
 			(*_json_outcomming)["backup"] = picojson::value("unknown");
-			TOPIC_INFO_INFO("info: state = %s\n", "unknown");
+			TOPIC_INFO_INFO("info: state backup - unknown\n");
 		}
 
 		result.rc = ERROR_CODE_OK;
