@@ -70,6 +70,7 @@ for i in ${myarray[@]}; do
 						printf "\r%s\t\t${RED}%s${NC} \n" "Testing file $i....Building" "BUILD FAILED (BOOTLOADER)"
 					fi	
 					
+					node _makescript_.js ${i:0:${#i}-1} BYZANCE_IODAG3E_BOOTLOADER clean &>/dev/null
 			else
 				
 					#BOOT AS MAIN FIRMWARE
@@ -85,6 +86,8 @@ for i in ${myarray[@]}; do
 						cat _logs_/${i:0:${#i}-1}.log >> _logs_/BUILD_FAILED.log 
 					fi		
 					
+					node _makescript_.js ${i:0:${#i}-1} BYZANCE_IODAG3E clean &>/dev/null
+					
 			fi
 			
 			
@@ -96,13 +99,15 @@ for i in ${myarray[@]}; do
 	fi
 done
 
+if [ $FAIL_COUNTER \> 0 ]; then
+	printf "Send Warning message to slack \n"
+	curl -X POST --data-urlencode "payload={\"channel\": \"#testchannel\", \"username\": \"Circle CI\", \"text\": \" Something gets wrong. Last push to HW-LIBS failed. NUMBER OF FAILS: $FAIL_COUNTER.\"}" https://hooks.slack.com/services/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 &>/dev/null
+fi
+
 echo "TEST DONE"
 printf "Number of failed builds %s \n" "$FAIL_COUNTER"
 exit $FAIL_COUNTER
-#node _makescript_.js byzance BYZANCE_YODAG3E 
 
-#TMP="byzance/"
-#echo ${TMP:0:${#TMP}-1}
  
 
 
