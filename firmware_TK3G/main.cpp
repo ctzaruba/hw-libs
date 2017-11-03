@@ -107,6 +107,7 @@ void loop(){
 	    ledGreen	= !ledGreen;
 	    ledBlue		= !ledBlue;
 		t.reset();
+		//dbg.printf("locked returned g %d  i %d\n",connector_garfield.get_locked(),connector_ioda.get_locked());
 	}
 
 	/*
@@ -114,9 +115,17 @@ void loop(){
 	 */
 	if(msg_flag_ioda){
 
-		connector_ioda.lock();
-		connector_garfield.lock();
-		Thread::wait(100);
+		rc = connector_ioda.lock();
+		if(rc){
+			dbg.printf("main: unable to lock idoa connector\n");
+			goto GARFIELD_END;
+		}
+		rc = connector_garfield.lock();
+		if(rc){
+			dbg.printf("main: unable to lock garfield connector\n");
+			goto GARFIELD_END;
+		}
+		//Thread::wait(100);
 
 		rc = connector_ioda.read(msg_ioda);
 		if(rc>0){
@@ -136,9 +145,17 @@ void loop(){
 	 * - tested IODA
 	 */
 	if(msg_flag_garfield){
-		connector_garfield.lock();
-		connector_ioda.lock();
-		Thread::wait(100);
+		rc = connector_ioda.lock();
+		if(rc){
+			dbg.printf("main: unable to lock idoa connector\n");
+			goto GARFIELD_END;
+		}
+		rc = connector_garfield.lock();
+		if(rc){
+			dbg.printf("main: unable to lock garfield connector\n");
+			goto GARFIELD_END;
+		}
+		//Thread::wait(100);
 
 		rc = connector_garfield.read(msg_garfield);
 
@@ -182,7 +199,7 @@ void loop(){
 			connector_ioda.write(buffer);
 		} else if (type==TYPE_TK3G){
 			dbg.printf("main: TK3G message = %s, len = %d\n", buffer, strlen(buffer));
-			Thread::wait(100);
+			//Thread::wait(100);
 
 			// message for TK3G
 			if(strcmp(buffer, "ping")==0){

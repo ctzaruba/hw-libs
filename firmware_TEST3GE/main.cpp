@@ -131,7 +131,7 @@ void loop(){
 		ledBlue		=! ledBlue;
 		dbg.printf("Hello world from tested ioda debug\n");
 		//connector.write("test connector\n");
-		Thread::wait(100);
+		//Thread::wait(100);
 		t.reset();
 	}
 
@@ -142,7 +142,7 @@ void loop(){
 		rc = connector.read(msg);
 		dbg.printf("msg (%d) = %s\n", rc, msg);
 
-		Thread::wait(100);
+		//Thread::wait(100);
 
 		if(strcmp(msg, "ping")==0){
 			dbg.printf("ping rcvd\n");

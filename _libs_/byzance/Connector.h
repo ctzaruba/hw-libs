@@ -66,9 +66,11 @@ class Connector {
 
 		int write(const char* format, ...);
 
-		void lock();
+		int lock();
 
-		void unlock();
+		int unlock();
+
+		bool get_locked();
 
 	    void attach_incomming(void (*function)(void));
 
@@ -87,6 +89,7 @@ class Connector {
 
 		Serial*	_serial;
 		string	_msg;
+		string	_msg_buffered;
 		bool	_msg_valid;
 
 		volatile bool	_busy;
