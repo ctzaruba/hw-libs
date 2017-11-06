@@ -59,18 +59,48 @@
 	#define JSON_TRACE(...);		{}
 #endif
 
+/**
+* \class ByzanceJson 
+* \brief brief TO DO.  
+* 
+* Description TO DO 
+*/
 class ByzanceJson {
 
 	public:
-
+		
+		/**
+		* Validate 
+		* \param
+		* \param 
+		* \return
+		*/
 		static uint32_t validate(message_struct *msg, picojson::value& json);
+		
+		/**
+		* show 
+		* \param
+		* \param 
+		* \return
+		*/
 		static void 	show(picojson::value& json);
+		
+		/**
+		* show 
+		* \param
+		* \param 
+		* \return
+		*/
 		static void 	show(picojson::object& json);
 
 	protected:                              
 
 
 	private:
+		
+		/**
+		* TO DO  
+		*/
 		ByzanceJson() {};
 		~ByzanceJson() {};
 };

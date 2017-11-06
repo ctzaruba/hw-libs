@@ -4,7 +4,7 @@
 #include "mbed.h"
 #include "MqttBuffer.h"
 
-/*
+/**
  * Nastavení topiců, do kterých se subscribuje klient
  */
 #define CLIENT_PREFIX			(const char*)""

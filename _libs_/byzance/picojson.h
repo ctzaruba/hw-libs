@@ -106,6 +106,13 @@ extern "C" {
 #define SNPRINTF snprintf
 #endif
 
+
+/**
+* \namespace picojson
+* \brief brief TO DO 
+* 
+* Long description TO DO 
+*/
 namespace picojson {
 
 enum {

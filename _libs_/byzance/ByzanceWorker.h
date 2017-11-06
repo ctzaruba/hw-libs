@@ -77,19 +77,52 @@
 	#define WORKER_TRACE(...);		{}
 #endif
 
+/**
+* \class ByzanceWorker
+* \brief brief TO DO 
+*
+* Description TO DO
+*/
 class ByzanceWorker{
 
 	public:
-
+		
+		/**
+		* init
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem);
+		
+		/**
+		* init_itf
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		static void init_itf(NetworkInterface* itf);
 
+		/**
+		* process
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		char process(message_struct* msg_in);
 
-		/*
-		 * If worker needs attention
-		 * yield must be called periodically
-		 */
+		
+		/**
+		* If worker needs attention
+		* yield must be called periodically
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		void yield();
 
 		~ByzanceWorker(){
@@ -97,11 +130,32 @@ class ByzanceWorker{
 	    }
 
 	protected:
-
+		
+		/**
+		* send_response
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		static uint32_t	send_response(uint32_t rc, picojson::object* json, string* topic);
 
+		/**
+		* _create_outcomming_topic
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		static bool		_create_outcomming_topic(string& in, string& out);
 
+		/**
+		* _request_done
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		static void		_request_done(worker_result* result);
 
 		static IntMem *_intmem;
@@ -116,7 +170,8 @@ class ByzanceWorker{
 	private:
 		static ByzanceWorker *single;
 		static bool instanceFlag;
-
+		
+		
 		ByzanceWorker() {};
 		//~ByzanceWorker() {};
 };

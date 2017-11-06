@@ -99,6 +99,13 @@ class EthernetInterface;
 class ESP8266;
 class Watchdog;
 
+
+/** 
+* \class Byzance
+* \brief brief TO DO 
+*
+* Description TO DO 
+*/
 class Byzance {
 
 	// grant access to protected functions
@@ -122,8 +129,8 @@ class Byzance {
 	 * Initialize Byzance library and run Byzance thread.
 	 * Function is called automatically.
 	 *
-	 * @return 0 -> ok
-	 * @return otherwise -> eror
+	 * \return 0 -> ok
+	 * \return otherwise -> eror
 	 */
 	static Byzance_Err_TypeDef init();
 
@@ -131,8 +138,8 @@ class Byzance {
 	 *
 	 * Not implemented yet
 	 *
-	 * @return 0 -> ok
-	 * @return otherwise -> eror
+	 * \return 0 -> ok
+	 * \return otherwise -> eror
 	 */
 	static Byzance_Err_TypeDef deinit();
 
@@ -150,7 +157,7 @@ class Byzance {
 	 *
 	 * Get version
 	 *
-	 * @return version
+	 * \return version
 	 */
 	static Byzance_Err_TypeDef get_version(char *val);
 
@@ -158,7 +165,7 @@ class Byzance {
 	 *
 	 * Get version major
 	 *
-	 * @return version major
+	 * \return version major
 	 */
 	static Byzance_Err_TypeDef get_version_major(char* val);
 
@@ -166,7 +173,7 @@ class Byzance {
 	 *
 	 * Get version minor
 	 *
-	 * @return version minor
+	 * \return version minor
 	 */
 	static Byzance_Err_TypeDef get_version_minor(char* val);
 
@@ -174,7 +181,7 @@ class Byzance {
 	 *
 	 * Get version patch
 	 *
-	 * @return version patch
+	 * \return version patch
 	 */
 	static Byzance_Err_TypeDef get_version_patch(char* val);
 
@@ -192,7 +199,7 @@ class Byzance {
 	 *
 	 * Get flashflag state
 	 *
-	 * @return flashflag
+	 * \return flashflag
 	 */
 	static Byzance_Err_TypeDef get_flashflag(uint32_t *val);
 
@@ -200,7 +207,7 @@ class Byzance {
 	 *
 	 * Get autobackup state
 	 *
-	 * @return autobackup
+	 * \return autobackup
 	 */
 	static Byzance_Err_TypeDef get_autobackup(uint32_t *val);
 
@@ -208,7 +215,7 @@ class Byzance {
 	 *
 	 * Get blreport state
 	 *
-	 * @return blreport
+	 * \return blreport
 	 */
 	static Byzance_Err_TypeDef get_blreport(uint32_t *val);
 
@@ -216,7 +223,7 @@ class Byzance {
 	 *
 	 * Get watchdog state
 	 *
-	 * @return wdenable
+	 * \return wdenable
 	 */
 	static Byzance_Err_TypeDef get_wdenable(uint32_t *val);
 
@@ -224,7 +231,7 @@ class Byzance {
 	 *
 	 * Get watchdog time
 	 *
-	 * @return wdtime
+	 * \return wdtime
 	 */
 	static Byzance_Err_TypeDef get_wdtime(uint32_t *val);
 
@@ -232,7 +239,7 @@ class Byzance {
 	 *
 	 * Get netsource
 	 *
-	 * @return netsource
+	 * \return netsource
 	 */
 	static Byzance_Err_TypeDef get_netsource(uint32_t *val);
 
@@ -243,7 +250,7 @@ class Byzance {
 	 *
 	 * Get alias set in Homer.
 	 *
-	 * @return ASCII alias
+	 * \return ASCII alias
 	 */
 	static Byzance_Err_TypeDef get_alias(char *val);
 
@@ -253,8 +260,8 @@ class Byzance {
 	 * It means if it was connected to servers
 	 * and has been running for a while without problems?
 	 *
-	 * @return true - trusted
-	 * @return false - not trusted
+	 * \return true - trusted
+	 * \return false - not trusted
 	 */
 	static Byzance_Err_TypeDef get_trusted(uint32_t *val);
 
@@ -262,7 +269,7 @@ class Byzance {
 	 *
 	 * Backup time settings
 	 *
-	 * @return backuptime
+	 * \return backuptime
 	 */
 	static Byzance_Err_TypeDef get_backuptime(uint32_t *val);
 
@@ -270,7 +277,7 @@ class Byzance {
 	 *
 	 * Webview settings
 	 *
-	 * @return webview
+	 * \return webview
 	 */
 	static Byzance_Err_TypeDef get_webview(uint32_t *val);
 
@@ -278,7 +285,7 @@ class Byzance {
 	 *
 	 * Webport settings
 	 *
-	 * @return webport
+	 * \return webport
 	 */
 	static Byzance_Err_TypeDef get_webport(uint32_t *val);
 
@@ -286,7 +293,7 @@ class Byzance {
 	 *
 	 * Get previously stored time offset from UTC time
 	 *
-	 * @return time offset
+	 * \return time offset
 	 */
 	static Byzance_Err_TypeDef get_timeoffset(int *val);
 
@@ -294,7 +301,7 @@ class Byzance {
 	 *
 	 * Is time synchronized
 	 *
-	 * @return timesync
+	 * \return timesync
 	 */
 	static Byzance_Err_TypeDef get_timesync(uint32_t *val);
 
@@ -302,7 +309,7 @@ class Byzance {
 	 *
 	 * Get Lowpanbr
 	 *
-	 * @return lowpanbr
+	 * \return lowpanbr
 	 */
 	static Byzance_Err_TypeDef get_lowpanbr(uint32_t *val);
 
@@ -310,7 +317,7 @@ class Byzance {
 	 *
 	 * Set restartbl flag -> stay in bootloader after restart
 	 *
-	 * @return 0 todo
+	 * \return 0 todo
 	 */
 	static Byzance_Err_TypeDef get_restartbl(uint32_t *val);
 
@@ -318,7 +325,7 @@ class Byzance {
 	 *
 	 * Set restartbl flag -> stay in bootloader after restart
 	 *
-	 * @return 0 todo
+	 * \return 0 todo
 	 */
 	static Byzance_Err_TypeDef set_restartbl(uint32_t val = true);
 
@@ -336,7 +343,7 @@ class Byzance {
 	 *
 	 * Get hardware revision number
 	 *
-	 * @return revision
+	 * \return revision
 	 */
 	static Byzance_Err_TypeDef get_revision(uint32_t *val);
 
@@ -344,7 +351,7 @@ class Byzance {
 	 *
 	 * How long is device running from last restart
 	 *
-	 * @return uptime
+	 * \return uptime
 	 */
 	static Byzance_Err_TypeDef get_uptime(uint32_t* val);
 
@@ -354,7 +361,7 @@ class Byzance {
 	 * Originally it's 96 bit long number
 	 * In this function it's represented as 24 byte ASCII hex string
 	 *
-	 * @return Full ID
+	 * \return Full ID
 	 */
 	static Byzance_Err_TypeDef get_full_id(char* val);
 
@@ -362,7 +369,7 @@ class Byzance {
 	 *
 	 * Get supply voltage as float number
 	 *
-	 * @return supply voltage
+	 * \return supply voltage
 	 */
 	static Byzance_Err_TypeDef get_supply_voltage(float* val);
 
@@ -370,7 +377,7 @@ class Byzance {
 	 *
 	 * Get vref internal voltage
 	 *
-	 * @return voltage in volts
+	 * \return voltage in volts
 	 */
 	static Byzance_Err_TypeDef get_vref_int(float* val);
 
@@ -378,7 +385,7 @@ class Byzance {
 	 *
 	 * Get cpu core temp
 	 *
-	 * @return temperature in C
+	 * \return temperature in C
 	 */
 	static Byzance_Err_TypeDef get_core_temp(float* val);
 
@@ -386,8 +393,8 @@ class Byzance {
 	 *
 	 * Attach LED module to be driven by Byzance thread, or disable it and use LEDs by yourself
 	 *
-	 * @param	state - true or false
-	 * @return	none
+	 * \param	state - true or false
+	 * \return	none
 	 */
 	static void led_module(bool state);
 
@@ -405,8 +412,8 @@ class Byzance {
 	 *
 	 * This digital output is visible in Blocko
 	 *
-	 * @param name registered name
-	 * @param value given value
+	 * \param name registered name
+	 * \param value given value
 	 */
 	static void digital_output_set_value(const char *name, bool value);
 
@@ -414,8 +421,8 @@ class Byzance {
 	 *
 	 * This analog output is visible in Blocko
 	 *
-	 * @param name registered name
-	 * @param value given value
+	 * \param name registered name
+	 * \param value given value
 	 */
 	static void analog_output_set_value(const char *name, float value);
 
@@ -423,8 +430,8 @@ class Byzance {
 	 *
 	 * This message output is visible in Blocko
 	 *
-	 * @param name registered name
-	 * @param serializer TODO doplnit
+	 * \param name registered name
+	 * \param serializer TODO doplnit
 	 */
 	static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
 
@@ -443,8 +450,8 @@ class Byzance {
 	 * Start ethernet initialisation and run connect procedure to Homer.
 	 * Function is called automatically after start
 	 *
-	 * @return 0 -> ok
-	 * @return otherwise -> eror
+	 * \return 0 -> ok
+	 * \return otherwise -> eror
 	 */
 	static Byzance_Err_TypeDef connect();
 
@@ -453,7 +460,7 @@ class Byzance {
 	 * Disconnect from Byzance servers.
 	 * Not tested yet.
 	 *
-	 * @return TODO doplnit
+	 * \return TODO doplnit
 	 */
 	static Byzance_Err_TypeDef disconnect();
 
@@ -461,7 +468,7 @@ class Byzance {
 	 *
 	 * Get network interface
 	 *
-	 * @return interface
+	 * \return interface
 	 */
 	static NetworkInterface** get_itf();
 
@@ -469,7 +476,7 @@ class Byzance {
 	 *
 	 * Get IPv4 or IPv6 address
 	 *
-	 * @return IP address in ASCII format XXX:XXX:XXX:XXX
+	 * \return IP address in ASCII format XXX:XXX:XXX:XXX
 	 */
 	static const char* get_ip_address();
 
@@ -477,7 +484,7 @@ class Byzance {
 	 *
 	 * Get Ethernet/Wifi/LowPan MAC address
 	 *
-	 * @return MAC address in format XX:XX:XX:XX:XX:XX
+	 * \return MAC address in format XX:XX:XX:XX:XX:XX
 	 */
 	static const char* get_mac_address();
 
@@ -485,7 +492,7 @@ class Byzance {
 	 *
 	 * Link layer was connected or disconnected
 	 *
-	 * @param Pointer to function to call
+	 * \param Pointer to function to call
 	 *
 	 */
 	static void attach_link_connection_changed(void (*function)(bool));
@@ -494,7 +501,7 @@ class Byzance {
 	 *
 	 * Link layer was connected or disconnected
 	 *
-	 * @param Pointer to object and member function to call
+	 * \param Pointer to object and member function to call
 	 *
 	 */
 	template<typename T>
@@ -508,7 +515,7 @@ class Byzance {
 	 * - disconnected
 	 * - connected and subscribed
 	 *
-	 * @param Pointer to function to call
+	 * \param Pointer to function to call
 	 *
 	 */
 	static void attach_client_connection_changed(void (*function)(bool));
@@ -519,7 +526,7 @@ class Byzance {
 	 * - disconnected
 	 * - connected and subscribed
 	 *
-	 * @param Pointer to object and member function to call
+	 * \param Pointer to object and member function to call
 	 *
 	 */
 	template<typename T>
@@ -531,7 +538,7 @@ class Byzance {
 	 *
 	 * Firmware has been updated callback
 	 *
-	 * @param current version
+	 * \param current version
 	 *
 	 */
 	static void attach_firmware_changed(void (*function)(char*));
@@ -540,7 +547,7 @@ class Byzance {
 	 *
 	 * Firmware has been updated callback
 	 *
-	 * @param current version
+	 * \param current version
 	 *
 	 */
 	template<typename T>
@@ -564,7 +571,7 @@ class Byzance {
 	 *
 	 * If it's pending and more time is required, restart can be postponed.
 	 *
-	 * @return none
+	 * \return none
 	 */
 	static void restart(time_t sec = 0);
 
@@ -575,7 +582,7 @@ class Byzance {
 	 *
 	 * If it's pending and more time is required, restart can be postponed.
 	 *
-	 * @return none
+	 * \return none
 	 */
 	static void restart_postpone(time_t sec);
 
@@ -583,8 +590,8 @@ class Byzance {
 	 *
 	 * Check if software restart is scheduled.
 	 *
-	 * @return 0 if its not scheduled
-	 * @return otherwise number of seconds remaining to restart
+	 * \return 0 if its not scheduled
+	 * \return otherwise number of seconds remaining to restart
 	 */
 	static time_t restart_pending();
 
@@ -592,7 +599,7 @@ class Byzance {
 	 *
 	 * If restart is scheduled, this callback will be automatically called.
 	 *
-	 * @param pointer to function to be called
+	 * \param pointer to function to be called
 	 *
 	 */
 	static void attach_restart_follows(void (*function)(void));
@@ -601,7 +608,7 @@ class Byzance {
 	 *
 	 * If restart is scheduled, this callback will be automatically called.
 	 *
-	 * @param pointer to object and member function to be called
+	 * \param pointer to object and member function to be called
 	 *
 	 */
 	template<typename T>
@@ -614,7 +621,7 @@ class Byzance {
      *
      * TODO add long description
      *
-     * @return TODO doplnit
+     * \return TODO doplnit
      */
     static uint32_t get_stack_size(void);
 
@@ -622,7 +629,7 @@ class Byzance {
      *
      * TODO add long description
      *
-     * @return TODO doplnit
+     * \return TODO doplnit
      */
     static uint32_t get_free_stack(void);
 
@@ -630,7 +637,7 @@ class Byzance {
      *
      * TODO add long description
      *
-     * @return TODO doplnit
+     * \return TODO doplnit
      */
     static uint32_t get_used_stack(void);
 
@@ -638,7 +645,7 @@ class Byzance {
      *
      * TODO add long description
      *
-     * @return TODO doplnit
+     * \return TODO doplnit
      */
     static uint32_t get_max_stack(void);
 
@@ -646,7 +653,7 @@ class Byzance {
      *
      * TODO add long description
      *
-     * @return TODO doplnit
+     * \return TODO doplnit
      */
     static Thread::State get_state(void);
 
@@ -654,7 +661,7 @@ class Byzance {
      *
      * TODO add long description
      *
-     * @return TODO doplnit
+     * \return TODO doplnit
      */
     static osPriority get_priority(void);
 
@@ -662,7 +669,7 @@ class Byzance {
      *
      * TODO add long description
      *
-     * @return TODO doplnit
+     * \return TODO doplnit
      */
     static bool get_connected_link(void);
 
@@ -679,23 +686,23 @@ protected:
 
     static bool 				_firmware_changed;
 
-    /*
+    /**
      *	RTOS thread
      */
     static void _thread_byzance_function();
 
-    /*
+    /**
      * processes handle function
      */
     static void _byzance_processes();
 
-    /*
-
-     */
+    /** _restart_follows
+	*	
+    */
     static void _restart_follows();
 
 
-    /*
+    /**
      * Callbacky z protokolu
      */
     /*
@@ -708,11 +715,28 @@ protected:
     static void _callback_new_device_found(char * pcFullID);
     */
 
+	/** _client_msg_thrown
+	*
+	* \param 
+	* \return
+	*/
     static void _client_msg_thrown(uint32_t code);
+	
+	/** _client_msg_rcvd
+	*
+	* \param
+	* \return
+	*/
     static void _client_msg_rcvd(void);
 
+	/** _client_connection_change
+	*
+	* \param
+	* \return
+	*/
     static void _client_connection_change(bool connected);
 
+	
     static bool _link_connection_enabled;
     static bool _link_connected;
     static bool _client_connected;

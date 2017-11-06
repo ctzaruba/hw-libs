@@ -50,18 +50,70 @@
 #define ATMEL_I2C_SCL    D15
 #endif
 
+/** 
+* \class RFBits
+* \brief brief TO DO 
+*
+* Long description TO DO 
+*/
 class RFBits;
 
+/** 
+* \class NanostackRfPhyAtmel
+* \brief brief TO DO 
+*
+* Long description TO DO 
+*/
 class NanostackRfPhyAtmel : public NanostackRfPhy {
 public:
+
+	/** Constructor
+	*
+	* \param
+	* \param
+	* \param
+	* \param
+	*/
     NanostackRfPhyAtmel(PinName spi_mosi, PinName spi_miso,
             PinName spi_sclk, PinName spi_cs,  PinName spi_rst, PinName spi_slp, PinName spi_irq,
             PinName i2c_sda, PinName i2c_scl);
     ~NanostackRfPhyAtmel();
+	
+	/**
+	*
+	*
+	* \param
+  	* \param
+	* \return
+	*/
     int8_t rf_register();
+	
+	/**
+	*
+	*
+	* \param
+  	* \param
+	* \return
+	*/
     void rf_unregister();
-    void get_mac_address(uint8_t *mac);
-    void set_mac_address(uint8_t *mac);
+    
+	/**
+	*
+	*
+	* \param
+  	* \param
+	* \return
+	*/
+	void get_mac_address(uint8_t *mac);
+    
+	/**
+	*
+	*
+	* \param
+  	* \param
+	* \return
+	*/
+	void set_mac_address(uint8_t *mac);
 
 private:
     AT24Mac _mac;
