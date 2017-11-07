@@ -76,7 +76,7 @@
 
 #define CLIENT_TIMEOUT 1000
 
-/*
+/**
  * CONNECTION TYPE
  */
 typedef enum
@@ -85,7 +85,7 @@ typedef enum
 	CLIENT_CONNECTION_BACKUP	= 0x01
 } Connection_t;
 
-/*
+/**
  * SOURCE TYPE
  */
 typedef enum
@@ -94,7 +94,7 @@ typedef enum
 	DEVTYPE_DEVICE		= 0x01
 } DevType_t;
 
-/*
+/**
  * Reasons why client failed
  */
 typedef enum
@@ -107,68 +107,162 @@ typedef enum
 	CLIENT_ERROR_INVALID
 } ClientError_t;
 
+/**
+* \class ByzanceClient
+* \brief TO DO.
+*
+* description TO DO.
+*/
 class ByzanceClient {
 
 	public:
 
-		/*
-		 * Initialize static class
+		
+		 /**
+	     * Initialize static class
+		 * 
+		 * \param  
+		 * \param
+	     * \return
 		 */
 		static void init(ExtMem* extmem, char* client_id);
+		
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		static void init_itf(NetworkInterface* itf);
 
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		static void set_netsource(Netsource_t source);
 
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		static void connect(struct_mqtt *connection);
+		
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		static void disconnect();
+		
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		static void stop();
 
-		/*
-		 * Determine if the client is connected
+		/**
+	     * Determine if the client is connected
+		 * 
+		 * \param  
+		 * \param
+	     * \return
 		 */
 		static bool is_connected();
 
-		/*
-		 * Send message to Homer
+		/**
+	     * Send message to homer 
+		 * 
+		 * \param  
+		 * \param
+	     * \return
 		 */
 		static char send_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
 
-		/*
-		 * Receive message from Homer
+		/**
+	     * Recieve message from homer
+		 * 
+		 * \param  
+		 * \param
+	     * \return
 		 */
 	    static char get_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
 
-	    /*
+	    /**
 	     * Buffer overflow callback
-	     */
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 	    static void attach_msg_thrown(void (*function)(uint32_t));
 	    template<typename T>
-
+		
+		/**
+	     * Buffer overflow callback
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 	    static void attach_msg_thrown(T *object, void (T::*member)(uint32_t)) {
 	  	  _msg_thrown_callback.attach(object, member);
 	    }
 
-	    /*
+	    /**
 	     * New message callback (IODA)
-	     */
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 	    static void attach_msg_rcvd(void (*function)(void));
 	    template<typename T>
 
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 	    static void attach_msg_rcvd(T *object, void (T::*member)(void)) {
 	  	  _msg_rcvd_callback.attach(object, member);
 	    }
 
-	    /*
-	     * Connection change callback
-	     */
+	    /**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 	    static void attach_connection_change(void (*function)(bool));
 	    template<typename T>
 
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 	    static void attach_connection_change(T *object, void (T::*member)(bool)) {
 	  	  _connection_change_callback.attach(object, member);
 	    }
 
-	    /*
+	    /**
 	     * Stack size getters
 	     */
 	    static uint32_t get_stack_size(void);
@@ -180,7 +274,7 @@ class ByzanceClient {
 
 	protected:
 
-	    /*
+	    /**
 	     * pointer na fyzickou vrstvu ETH nebo WIFI
 	     */
 	    static NetworkInterface*	_itf;
@@ -189,22 +283,22 @@ class ByzanceClient {
 		static Connection_t 		 _client_connection;
 		static uint32_t				 _connection_attempts;
 
-	    /*
+	    /**
 	     * pointer na socket vytvoreny nad ETH nebo WIFI
 	     */
 	    static MQTTSocket*			_mqttsocket;
 
-	    /*
+	    /**
 	     * samotny MQTT klient
 	     */
 	    static MQTT::Client<MQTTSocket, MQTT_MAX_PACKET_SIZE, MQTT_MAX_MESSAGE_HANDLERS>    *_client;
 
-	    /*
+	    /**
 	     * Thread pointers
 	     */
 	    static Thread*				_thread_connection;
 
-	    /*
+	    /**
 	     * Broker informations
 	     */
 	    static struct_mqtt	_connection;
@@ -223,31 +317,74 @@ class ByzanceClient {
 
 		static int subscribe_all(uint32_t retry, uint32_t timeout);
 
-		/*
-		 * Thread functions
+		/**
+	     * Thread function
+		 * 
+		 * \param  
+		 * \param
+	     * \return
 		 */
 		static void thread_connection();
 
+		/**
+	     * TO DO 
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		static int send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout);
 
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		static void destroy_client();
+		
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		static void destroy_socket();
 
-		/*
-		 * PAHO callbacks registered in subscribe
+		 /**
+	     * PAHO callbacks registered in subscribe
+		 * 
+		 * \param  
+		 * \param
+	     * \return
 		 */
-
 	    static void rcvd_packet_callback(MQTT::MessageData& md);
 
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 	    static void save_incomming_msg(message_struct* ms);
-
-	    static Callback<void(uint32_t)>	_msg_thrown_callback;
-	    static Callback<void(void)>		_msg_rcvd_callback;
-
+		
+		
+		static Callback<void(uint32_t)>	_msg_thrown_callback;
+		static Callback<void(void)>		_msg_rcvd_callback;
 	    static Callback<void(bool)>		_connection_change_callback;
 
 	private:
-
+	
+		/**
+	     * TO DO
+		 * 
+		 * \param  
+		 * \param
+	     * \return
+		 */
 		ByzanceClient() {};
 		~ByzanceClient() {};
 };

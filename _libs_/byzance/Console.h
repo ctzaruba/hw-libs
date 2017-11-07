@@ -67,6 +67,12 @@ typedef enum {
 
 #define CONSOLE_MESSAGE_SIZE	128
 
+/** 
+* \class Console
+* \brief TO DO 
+* 
+* Description
+*/
 class Console {
 
 	// list of classes that can access protected functions
@@ -75,25 +81,77 @@ class Console {
 	friend class MQTTSettings;
 
 	public:
-
+		
+		/** 
+		* error
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		static bool error(const char* format, ...);
+		
+		/** 
+		* warn
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		static bool warn(const char* format, ...);
+		
+		/** 
+		* info
+		* 
+		* \param
+		* \param 
+		* \return
+		*/
 		static bool info(const char* format, ...);
+		
+		/** 
+		* log
+		* 
+		* \param
+		* \param 
+		* \return
+		*/
 		static bool log(const char* format, ...);
 
+		/** 
+		* enabled
+		* 
+		* \param
+		* \param 
+		* \return
+		*/
 		static bool enabled();
 
 	protected:
-
+		
+		/** 
+		* enable
+		* 
+		* \param
+		* \param 
+		* \return
+		*/
 		static void enable(bool en);
 
 	private:
-  
+		
+		/** 
+		* send
+		* 
+		* \param
+		* \param 
+		* \return
+		*/
 		static bool send(Logtype_t type, char* data);
 
 		static bool _enabled;
 
-		/*
+		/**
 		 * Private constructor and destructor
 		 */
 		Console() {};

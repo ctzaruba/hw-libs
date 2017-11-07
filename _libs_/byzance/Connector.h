@@ -54,26 +54,86 @@
 
 #define CONNECTOR_MESSAGE_SIZE 512
 
+/**
+* \class Connector
+* \brief brief TO DO
+* 
+* Description TO DO
+*/
 class Connector {
 
 	public:
 
+		/**
+		* Connector 
+		*
+		* \param
+		* \param 
+		*/
 		Connector(Serial *serial);
 
+		/**
+		* prefix
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		void prefix(char* prefix);
 
+		/**
+		* read 
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		int read(char* msg);
 
+		/**
+		* write
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		int write(const char* format, ...);
 
+		/**
+		* lock 
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		int lock();
 
+		/**
+		* unlock 
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		int unlock();
 
+		/**
+		* get_locked 
+		*
+		* \param
+		* \param 
+		* \return
+		*/
 		bool get_locked();
 
+		/**
+		* attach_incomming 
+		*
+		* \param
+		* \param 
+		*/
 	    void attach_incomming(void (*function)(void));
-
+	
 	    template<typename T>
 	    void attach_incomming(T *object, void (T::*member)(void)) {
 	    	_msg_incomming.attach(object, member);
@@ -81,6 +141,12 @@ class Connector {
 
 	protected:
 
+		/**
+		*  _received_char
+		*
+		* \param
+		* \param 
+		*/
 		void	_received_char();
 
 	private:

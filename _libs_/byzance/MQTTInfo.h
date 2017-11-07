@@ -70,6 +70,12 @@
 	#define TOPIC_INFO_TRACE(...);		{}
 #endif
 
+/** 
+* \class MQTTInfo 
+* \brief brief TO DO 
+*
+* Long description TO DO 
+*/
 class MQTTInfo {
 
 public:

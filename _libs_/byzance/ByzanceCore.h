@@ -91,37 +91,59 @@ class ByzanceAnalogInputRegistration;
 class ByzanceMessageInputRegistration;
 class ByzanceSerializer;
 
+/**
+* \class ByzanceCore
+* \brief TO DO.
+*
+* Description TO DO
+*/
 class ByzanceCore {
 public:
 
-	/*
+	/**
 	 * Init idle hook and ticker (used for computing CPU LOAD)
+	 * TO DO
 	 */
 	static void hook_attach(void);
 	static void ticker_init(void);
 
-	/*
+	/**
 	 * Outputs functions
 	 */
     static void digital_output_set_value(const char *name, bool value);
     static void analog_output_set_value(const char *name, float value);
     static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
 
-    /*
+    /**
      * When shit happens
-     */
+     * TO DO
+	 */
     static void catastropic_failure();
 
+	/**
+     * TO DO
+	 */
     static time_t restart(time_t sec = 0);
 
+	/**
+     * TO DO
+	 */
     static void	led_module(bool state);
   
-    /*
+    /**
      * Byzance registrations
      */
     static void add_digital_input_registration(ByzanceDigitalInputRegistration *registration);
+	
+	/**
+     * Byzance registrations
+     */
     static void add_analog_input_registration(ByzanceAnalogInputRegistration *registration);  
-    static void add_message_input_registration(ByzanceMessageInputRegistration *registration);
+    
+	/**
+     * Byzance registrations
+     */
+	static void add_message_input_registration(ByzanceMessageInputRegistration *registration);
     
     /*
      * Byzance vectors
@@ -172,10 +194,15 @@ public:
 
 protected:
 
-    // is called by ticker
+    /**
+	*is called by ticker
+	*/
 	static void ticker_call(void);
 
-	// is called when MCU is in idle -> computes CPU LOAD
+	
+	/**
+	* is called when MCU is in idle -> computes CPU LOAD
+	*/
 	static void idle_hook(void);
 
     static Ticker		_ticker;
@@ -184,6 +211,9 @@ protected:
     static Callback<void(void)>		_restart_follows_callback;
 
 private:
+	/**
+	* TO DO
+	*/
     ByzanceCore() {};
     ~ByzanceCore() {};
 };

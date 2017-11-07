@@ -89,9 +89,9 @@
  * end of DNS64 debug
  */
 
-/*
+/**
  * dns_header
- * defines fixed DNS header (transaction id, flags, number of queries, number of answers etc.)
+ * \brief defines fixed DNS header (transaction id, flags, number of queries, number of answers etc).
  */
 typedef struct dns_header{
 	uint16_t tid;
@@ -102,15 +102,15 @@ typedef struct dns_header{
 	uint16_t adrr;
 } dns_header_t;
 
-/*
+/**
  * dns_AAAAresponse
- * defines AAAA (IPv6) response, used pragma to get rid of 4 bytes paddings
- * - name - pointer to query
- * - type (for AAAA 0x001c)
- * - class (usually 0x0001)
- * - ttl
- * - data length (for IPv6 16)
- * - data (IPv6 address)
+ * \brief defines AAAA (IPv6) response, used pragma to get rid of 4 bytes paddings.
+ * \param name - pointer to query
+ * \param type (for AAAA 0x001c)
+ * \param class (usually 0x0001)
+ * \param ttl
+ * \param data length (for IPv6 16)
+ * \param data (IPv6 address)
  */
 #pragma pack(push,1)
 typedef struct dns_AAAAresponse{
@@ -123,11 +123,31 @@ typedef struct dns_AAAAresponse{
 }dns_AAAAresponse_t;
 #pragma pack(pop)
 
+/** 
+* \class DNS64
+* \brief brief TO DO 
+*
+* Description TO DO
+*/
 class DNS64 {
 public:
+	
+	/** init
+	* 
+	* \param
+	* \param
+	*/
 	static int8_t init(NetworkInterface **itf, uint16_t port=53);
+	
 protected:
+	
 	static NetworkInterface **_eth;
+	
+	/** _socket_cb
+	*
+	*
+	* \param 
+	*/
 	static void _socket_cb(void *ev);
 	DNS64();
 };

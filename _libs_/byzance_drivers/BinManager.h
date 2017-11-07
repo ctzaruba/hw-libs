@@ -15,7 +15,11 @@
 #include "StructRoutines.h"
 #include "enum_component.h"
 
-/*
+/**
+ * \struct bin_wrapper
+ * \brief brief TO DO.
+ * 
+ *  
  * support structure which unifies RAM only 'progress' and 'busy' fields
  * and struct_binary which is in both RAM and FLASH
  */
@@ -142,122 +146,319 @@ extern void bootloader_print(const char* format, ...);
 		return BINMGR_ERROR_UNINITIALIZED;\
 	}\
 
-
+/** 
+* \class BinManager 
+* \brief brief TO DO 
+*
+* Long description TO DO 
+*/
 class BinManager {
 
 	public:
 
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int init(ExtMem* extmem, IntMem* intmem);
 
-		/*
-		 * return 0 - untouched
-		 * return negative - error
-		 * return positive - ok
+		/**
+		 * \param
+		 * \return 0 - untouched
+		 * \return negative - error
+		 * \return positive - ok
 		 */
 		static int _fix_component(bin_component_t comp, bool forced = 0);
 
-		/*
-		 * return 0 - untouched
-		 * return negative - error
-		 * return positive - ok
+		/**
+		 * \return 0 - untouched
+		 * \return negative - error
+		 * \return positive - ok
 		 */
 		static int set_defaults(bool forced = 0);
 
-		/*
-		 * param getters
-		 */
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_version_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_version_major(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_version_minor(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_version_patch(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_version_ascii(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_size(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_crc(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_timestamp(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_build_id(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int get_state(bin_component_t comp, bin_state_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
-		/*
-		 * param setters
-		 */
+		/** param setters
+		* 
+		* \param
+		* \return
+		*/ 
 		static int set_version_name(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_version_major(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_version_minor(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_version_patch(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_size(bin_component_t comp, uint32_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_crc(bin_component_t comp, uint32_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_timestamp(bin_component_t comp, uint32_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_build_id(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static int set_state(bin_component_t comp, bin_state_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 
-		/*
-		 * is specified component busy?
-		 */
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static bool is_busy(bin_component_t comp);
 
-		/*
-		 * is some component busy?
-		 */
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static bool is_busy();
 
-		/*
-		 * set some component busy
-		 */
+		/**
+		*
+		* \param
+		* \return
+		*/ 
 		static bool set_busy(bin_component_t comp, bool busy);
 
-		/*
-		 * percentage of progress of specified component
-		 */
+		/**
+		* percentage of progress 
+		* \param
+		* \return
+		*/ 
 		static bool get_progress(bin_component_t comp, uint8_t* val);
 
-		/*
-		 * percentage of progress of specified component
-		 */
+		 /**
+		* percentage of progress of specifed component
+		* \param
+		* \return
+		*/ 
 		static bool	set_progress(bin_component_t comp, uint8_t val);
 
-		/*
-		 * get the whole binary structure info
-		 */
+		
+		/**
+		* get the whole binary structure info 
+		* \param
+		* \return
+		*/ 
 		static bool	get_bin_info(bin_component_t comp, struct_binary* bin);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static void	show_binary(bin_component_t comp);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static void	show_binary(struct_binary* bin);
 
-		/*
-		 * more complex functions
-		 */
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	yield();
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	restore_processes();
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	fix_build_id(const char* build_id);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	fix_bootloader(const char name, const char major, const char minor, const char patch);
 
-		/*
-		 * @param forced - ignore build_id check; take into account only validity of backup
-		 */
+		 
+		/**
+		* 
+		* \param forced - ignore build_id check; take into account only validity of backup
+		* \return
+		*/
 		static int	backup_start(bool check_build_id = false);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	backup_stop();
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	buffer_check(struct_binary* bin);
 
-		// erase function included inside
+		
+		/**
+		* erase function included inside
+		* \param
+		* \return
+		*/
 		static int	buffer_prepare(struct_binary* bin);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static void buffer_erase(uint32_t size);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	update_component(bin_component_t comp);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	flash_firmware(FlashMode_t mode);
 
 		/** TODO add brief
@@ -332,22 +533,53 @@ class BinManager {
 
 		BINMANAGER_MUTEX_DEFINITION_H;
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 		static int	 			_backup_prepare();
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 	    static int	 			_backup_function();
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 	    static int	 			_erase_function();
 
-	    /*
+	    /**
+		 * @param
 	     * @return 0 - ok
 	     * @return number - error
 	     */
 	    static int 				_save_binary(bin_component_t comp);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 	    static void				_copy_binary(bin_component_t dest, bin_component_t src, bool copy_state = 1);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 	    static void 			_copy_binary(bin_component_t dest, struct_binary* src, bool copy_state = 1);
 
+		/**
+		* 
+		* \param
+		* \return
+		*/
 	    static bin_wrapper*		_component_ptr(bin_component_t comp);
 
 		BinManager(){};

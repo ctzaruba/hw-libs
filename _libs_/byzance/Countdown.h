@@ -58,6 +58,12 @@
 
 #include "mbed.h"
 
+/** 
+* \class Countdown
+* \brief Brief TO DO 
+*
+* Description TO DO 
+*/
 class Countdown {
 
   public:
@@ -66,7 +72,7 @@ class Countdown {
        *
        * TODO add long description
        *
-       * @return Countdown
+       * \return Countdown
        */
       Countdown();
 
@@ -76,9 +82,9 @@ class Countdown {
        *
        * TODO add long description
        *
-       * @param ms TODO doplnit
+       * \param ms TODO doplnit
        *
-       * @return bool TODO doplnit
+       * \return bool TODO doplnit
        */
       Countdown(unsigned long ms);
 
@@ -86,7 +92,7 @@ class Countdown {
        *
        * TODO add long description
        *
-       * @return bool TODO doplnit
+       * \return bool TODO doplnit
        */
       bool  expired();
 
@@ -94,7 +100,7 @@ class Countdown {
        *
        * TODO add long description
        *
-       * @param ms TODO doplnit
+       * \param ms TODO doplnit
        */
       void  countdown_ms(unsigned long ms);
 
@@ -102,7 +108,7 @@ class Countdown {
        *
        * TODO add long description
        *
-       * @param seconds TODO doplnit
+       * \param seconds TODO doplnit
        */
       void  countdown(unsigned long seconds);
 
@@ -110,7 +116,7 @@ class Countdown {
        *
        * TODO add long description
        *
-       * @return bool TODO doplnit
+       * \return bool TODO doplnit
        */
       unsigned long left_ms();
       

@@ -26,21 +26,52 @@
 #endif
 
 
-
+/** 
+* \struct msg_id_struct
+* \brief brief TO DO 
+*
+* Long description TO DO 
+*/
 struct msg_id_struct {
    string 		msg_id;
    uint8_t		cnt;
 };
 
-
+/** 
+* \class MsgIdBuffer
+* \brief brief TO DO 
+*
+* Long description TO DO 
+*/
 class MsgIdBuffer{
 	public:
-
+		
+		/** Constructor 
+		* 
+		* \param
+		*/
 		MsgIdBuffer();
 		~MsgIdBuffer() {};
 
+		/** 
+		*  
+		* \param
+		* \return
+		*/
 		uint32_t add(string & input_string);
+		
+		/** 
+		*  
+		* \param
+		* \return
+		*/
 		uint32_t remove(string & input_string);
+		
+		/** 
+		*  
+		* \param
+		* \return
+		*/
 		uint32_t state(string & input_string);
 
 

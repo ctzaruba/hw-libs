@@ -19,20 +19,28 @@
 #include "PinNames.h"
 #include "I2C.h"
 
-/*
- * AT24MAC drivers.
- *
+/**
+ * \class AT24Mac
+ * \brief AT24Mac drivers.
+ * 
  * This is a EEPROM chip designed to contain factory programmed read-only EUI-64 or EUI-48,
  * a 128bit serial number and some user programmable EEPROM.
+ * 
  *
  * AT24MAC602 contains EUI-64, use read_eui64()
  * AT24MAC402 contains EUI-64, use read_eui48()
  *
  * NOTE: You cannot use both EUI-64 and EUI-48. Chip contains only one of those.
  */
-
 class AT24Mac {
 public:
+
+	/**
+	* Constructor AT24Mac 
+	* \param sda
+	* \param scl 
+	* \return 
+	*/
     AT24Mac(PinName sda, PinName scl);
 
     /**

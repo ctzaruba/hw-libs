@@ -65,6 +65,12 @@
 	#define TOPIC_SETTINGS_TRACE(...);		{}
 #endif
 
+/**
+* \class MQTTSettings 
+* \brief brief TO DO 
+*
+* Long description TO DO 
+*/
 class MQTTSettings {
 
 public:

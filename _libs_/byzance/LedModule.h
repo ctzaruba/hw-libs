@@ -85,18 +85,64 @@ enum led_color_enum {
 #define		LED_CODE_BUSY					((uint32_t) 0b10)
 #define		LED_COLOR_BUSY					LED_COLOR_VIOLET
 
+
+/**
+* \class LedModule
+* \brief brief TO DO 
+*
+* Long description TO DO
+*/
 class LedModule{
 public:
-
+	
+	/** init
+	*
+	* \param
+	* \param
+	* \return
+	*/
 	static bool				init(PinName r, PinName g, PinName b, bool inverted = 0);
+	
+	/** 
+	*
+	* \param
+	* \param
+	* \return
+	*/
 	static bool 			initialised();
 
+	/** 
+	*
+	* \param
+	* \param
+	* \return
+	*/
 	static bool 			set(uint8_t color);
+	
+	/** 
+	*
+	* \param
+	* \param
+	* \return
+	*/
 	static bool 			set(uint8_t color, uint32_t sequence);
 
 protected:
 
+	/** light
+	*
+	* \param
+	* \param
+	* \return
+	*/
 	static void 			light(uint8_t color);
+	
+	/** update  
+	*
+	* \param
+	* \param
+	* \return
+	*/
 	static void 			update(void);
 
 	static DigitalOut		*_led_red;

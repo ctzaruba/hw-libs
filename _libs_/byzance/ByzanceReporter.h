@@ -56,14 +56,35 @@
 	#define REPORTER_TRACE(...);		{}
 #endif
 
+/**
+* Enum description To Do 
+*/
 typedef enum {
 	REPORT_EVENT_WELCOME
 } event_t;
 
+/**
+* \class ByzanceReporter
+* \brief brief TO DO.
+*
+* Long description To Do 
+*/
 class ByzanceReporter {
 	public:
-
+		
+		/**
+		* report
+		*
+		* \param
+		*/
 		static void report(event_t event);
+		
+		/**
+		* report_state
+		*
+		* \param
+		* \param 
+		*/
 		static void report_state(bin_component_t comp, bin_state_t state);
 
 	protected:
