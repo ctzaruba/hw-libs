@@ -73,13 +73,15 @@ int Connector::write(const char* format, ...){
 
 }
 
-void Connector::lock(){
+int Connector::lock(){
+	if(_locked)
+		return -1;
 	_locked = true;
-
+	return 0;
 	//_serial->attach(0);
 }
 
-void Connector::unlock(){
+int Connector::unlock(){
 	_locked = false;
 
 	//_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
@@ -89,11 +91,13 @@ void Connector::attach_incomming(void (*function)(void)) {
 	_msg_incomming = function;
 }
 
+bool Connector::get_locked(){
+	return _locked;
+}
+
 void Connector::_received_char(){
 
 	// todo: implement double buffer
-
-	if(_locked) return;
 
 	// detach interrupt
 	_serial->attach(0);
@@ -106,7 +110,7 @@ void Connector::_received_char(){
 		CONNECTOR_TRACE("connector: _received_char: new msg = %s, len = %d\n", _msg.c_str(), _msg.length());
 
 		// find last #
-		size_t pos = _msg.find_last_of("#");
+		size_t pos = _msg_buffered.find_last_of("#");
 		if(pos==string::npos){
 			CONNECTOR_TRACE("connector: _received_char: no CRC found\n");
 
@@ -117,32 +121,37 @@ void Connector::_received_char(){
 			CONNECTOR_TRACE("connector: _received_char: crc pos = %u\n", pos);
 
 			// copy from pos+1 (after hashtag) to the end
-			string crc = _msg.substr(pos+1);
+			string crc = _msg_buffered.substr(pos+1);
 
 			// cut off crc from the end of the message
-			_msg.assign(_msg.substr(0, pos));
+			_msg_buffered.assign(_msg_buffered.substr(0, pos));
 
 			CONNECTOR_TRACE("connector: _received_char: msg after trim = %s\n", _msg.c_str());
 
 			uint8_t crc_received = 0;
 
-			crc_received = calc_crc(_msg.c_str());
+			crc_received = calc_crc(_msg_buffered.c_str());
 
 			CONNECTOR_TRACE("connector: _received_char: crc received = %02X, expected = %s\n", crc_received, crc.c_str());
 		}
+		while(!lock());
+			Thread::wait(1);
+		_msg.clear();
+		_msg = _msg_buffered;
+		_msg_buffered.clear();
+		//_msg += "\n";
+
+		unlock();
 
 		_msg_valid = true;
-
-
 		if(_msg_incomming){
 			_msg_incomming.call();
 		}
 
-
 	} else if(c=='\r') {
 		// ignoruje \r
 	} else {
-		_msg += c;
+		_msg_buffered += c;
 	}
 
 	// attach incomming serial interrupt

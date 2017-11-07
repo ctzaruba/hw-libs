@@ -108,27 +108,90 @@ PfZ+G6Z6h7mjem0Y+iWlkYcV4PIWL1iwBi8saCbGS5jN2p8M+X+Q7UNKEkROb3N6\n\
 KOqkqm57TH2H3eDJAkSnh6/DNFu0Qg==\n\
 -----END CERTIFICATE-----\n";
 
+
+
+/**
+* \class TLSSocket
+* \brief brief TO DO 
+*
+* Long description TO DO 
+*/
 class TLSSocket{
 public:
-
+	
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	TLSSocket(NetworkInterface *itf);
 
 	~TLSSocket();
 
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	nsapi_error_t connect(const char *host, uint16_t port);
 
+	
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	nsapi_error_t close();
 
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	nsapi_size_or_error_t send(const void *data, nsapi_size_t size);
 
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	nsapi_size_or_error_t recv(void *data, nsapi_size_t size);
 
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	void set_blocking(bool blocking);
 
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	void set_timeout(int timeout);
 
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	nsapi_error_t bind(const char *address, uint16_t port);
 
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
 	nsapi_error_t bind(const SocketAddress &address);
 
 protected:
@@ -153,6 +216,12 @@ protected:
      */
     static int _ssl_send(void *ctx, const unsigned char *buf, size_t len);
 
+	/**
+	* 
+	* \param
+	* \param
+	* \return
+	*/
     static void print_mbedtls_error(const char *name, int err);
 };
 

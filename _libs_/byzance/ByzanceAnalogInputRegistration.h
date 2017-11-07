@@ -3,11 +3,35 @@
 
 #include "mbed.h"
 
+/**
+* \class ByzanceAnalogInputRegistration
+* \brief TO DO. 
+*
+* Further information TO DO 
+*/
 class ByzanceAnalogInputRegistration {
 public:
+	/**
+	* Constructor ByzanceAnalogInputRegistration
+	* \param number TO DO
+	* \param *ftpr TO DO
+	*/
     ByzanceAnalogInputRegistration(const char* number, void (*fptr)(float));
+	/**
+	* getName() TO DO
+	* \return
+	*/
     const char* getName();
+	/**
+	* call TO DO
+	* \param value TO DO
+	* \return
+	*/
     void call(float value);
+	/**
+	* getLastValue() TO DO 
+	* \return
+	*/
     float getLastValue();
 protected:
     const char* _name;

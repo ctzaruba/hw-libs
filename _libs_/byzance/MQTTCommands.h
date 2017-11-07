@@ -79,6 +79,12 @@
 
 #define BIN_UPLOAD_TIMEOUT	60000 // miliseconds
 
+/** 
+* \class MQTTCommands
+* \brief brief TO DO 
+* 
+* Long description TO DO 
+*/
 class MQTTCommands {
 
 public:

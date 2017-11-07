@@ -70,6 +70,12 @@
 	#include "ByzanceLogger.h"
 #endif
 
+/** 
+* \struct message_struct 
+* \brief brief TO DO 
+* 
+* Long description TO DO
+*/
 struct message_struct {
    string topic;
    string payload;
@@ -84,6 +90,12 @@ typedef enum
 	MQTT_BUFFER_ERROR		= 0x04	// vseobecna chyba
 } MqttBuffer_Err_TypeDef;
 
+/**
+* \class MqttBuffer
+* \brief brief TO DO
+*
+* Long description TO DO 
+*/
 class MqttBuffer{
 
 	public:
@@ -158,6 +170,7 @@ class MqttBuffer{
 		Mutex _mutex;
     
 };
+
 
 uint32_t get_json_msg_id(message_struct * msg_in, string * out_string);
 

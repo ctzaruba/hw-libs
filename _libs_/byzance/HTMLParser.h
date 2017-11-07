@@ -96,6 +96,13 @@
 #define HTML_FORM_OTHER				(const char*)"/settings-other"
 #define HTML_FORM_RESTART			(const char*)"/settings-restart"
 
+
+/**
+* \class HTMLParser
+* \brief brief TO DO
+*
+* Description
+*/
 class HTMLParser {
 
 public:
@@ -104,7 +111,7 @@ public:
      *
      * TODO add long description
      *
-     * @param extmem TODO doplnit
+     * \param extmem TODO doplnit
      */
 	static void init(ExtMem* extmem);
 
@@ -112,7 +119,7 @@ public:
      *
      * TODO add long description
      *
-     * @return TODO doplnit
+     * \return TODO doplnit
      */
 	static HttpError_t parse(char* request, string& response);
    
