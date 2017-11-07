@@ -84,7 +84,7 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 	/*
 	 * If some process failed previously, its restored now
 	 */
-	restore_processes();
+	//restore_processes();
 
 	_initialised = true;
 
