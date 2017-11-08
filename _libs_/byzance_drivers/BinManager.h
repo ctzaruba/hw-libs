@@ -177,42 +177,7 @@ class BinManager {
 		 * \return positive - ok
 		 */
 		static int set_defaults(bool forced = 0);
-
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int get_version_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 		
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int get_version_major(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-		
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int get_version_minor(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-		
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int get_version_patch(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int get_version_ascii(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-
 		/**
 		*
 		* \param
@@ -226,14 +191,7 @@ class BinManager {
 		* \return
 		*/ 
 		static int get_crc(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-		
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int get_timestamp(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-		
+
 		/**
 		*
 		* \param
@@ -246,7 +204,28 @@ class BinManager {
 		* \param
 		* \return
 		*/ 
-		static int get_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int get_version(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		
+		/**
+		*
+		* \param
+		* \return
+		*/ 
+		static int get_timestamp(bin_component_t comp, uint32_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+
+		/**
+		*
+		* \param
+		* \return
+		*/
+		static int get_usr_version(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+
+		/**
+		*
+		* \param
+		* \return
+		*/
+		static int get_usr_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 		
 		/**
 		*
@@ -254,35 +233,7 @@ class BinManager {
 		* \return
 		*/ 
 		static int get_state(bin_component_t comp, bin_state_t* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-
-		/** param setters
-		* 
-		* \param
-		* \return
-		*/ 
-		static int set_version_name(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 		
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int set_version_major(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-		
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int set_version_minor(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-		
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int set_version_patch(bin_component_t comp, char val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-
 		/**
 		*
 		* \param
@@ -296,27 +247,41 @@ class BinManager {
 		* \return
 		*/ 
 		static int set_crc(bin_component_t comp, uint32_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+
+		/**
+		 *
+		 * \param
+		 * \return
+		 */
+		static int set_build_id(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 		
+		/** param setters
+		 *
+		 * \param
+		 * \return
+		 */
+		static int set_version(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+
 		/**
 		*
 		* \param
 		* \return
 		*/ 
 		static int set_timestamp(bin_component_t comp, uint32_t val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-		
+
+		/**
+		 *
+		 * \param
+		 * \return
+		 */
+		static int set_usr_version(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+
 		/**
 		*
 		* \param
 		* \return
 		*/ 
-		static int set_build_id(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
-		
-		/**
-		*
-		* \param
-		* \return
-		*/ 
-		static int set_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
+		static int set_usr_name(bin_component_t comp, char* val, uint32_t ms = BINMANAGER_DEFAULT_TIMEOUT);
 		
 		/**
 		*
@@ -408,7 +373,7 @@ class BinManager {
 		* \param
 		* \return
 		*/
-		static int	fix_bootloader(const char name, const char major, const char minor, const char patch);
+		static int	fix_bootloader(const char* version);
 
 		 
 		/**

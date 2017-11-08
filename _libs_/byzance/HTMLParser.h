@@ -122,6 +122,8 @@ public:
      * \return TODO doplnit
      */
 	static HttpError_t parse(char* request, string& response);
+
+	static void show_binary(struct_binary* tmp_bin, string& buffer);
    
 protected:
 

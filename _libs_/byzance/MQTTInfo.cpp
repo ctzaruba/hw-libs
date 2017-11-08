@@ -130,16 +130,16 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		// load corresponding component info from extmem
 		if(strcmp(component.c_str(), "firmware")==0){
 			TOPIC_INFO_INFO("info: version: component FIRMWARE\n");
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &tmp_bin, sizeof(struct_binary));
+			BinManager::get_bin_info(BIN_COMPONENT_FIRMWARE, &tmp_bin);
 		} else if(strcmp(component.c_str(), "bootloader")==0){
 			TOPIC_INFO_INFO("info: version: component BOOTLOADER\n");
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &tmp_bin, sizeof(struct_binary));
+			BinManager::get_bin_info(BIN_COMPONENT_BOOTLOADER, &tmp_bin);
 		} else if(strcmp(component.c_str(), "backup")==0){
 			TOPIC_INFO_INFO("info: version: component BACKUP\n");
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &tmp_bin, sizeof(struct_binary));
+			BinManager::get_bin_info(BIN_COMPONENT_BACKUP, &tmp_bin);
 		} else if(strcmp(component.c_str(), "buffer")==0){
 			TOPIC_INFO_INFO("info: version: component BUFFER\n");
-			_extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &tmp_bin, sizeof(struct_binary));
+			BinManager::get_bin_info(BIN_COMPONENT_BUFFER, &tmp_bin);
 		} else {
 			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");
 
@@ -148,24 +148,26 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			return;
 		}
 
-		sprintf(buffer, "%c%u.%u.%u", (char)tmp_bin.version_name, (unsigned int)tmp_bin.version_major, (unsigned int)tmp_bin.version_minor, (unsigned int)tmp_bin.version_patch);
-		(*_json_outcomming)["version"] = picojson::value(buffer);
-		TOPIC_INFO_INFO("info: version: version = %s\n", buffer);
-
 		(*_json_outcomming)["size"] = picojson::value((double)tmp_bin.size);
 		TOPIC_INFO_INFO("info: version: size = %d\n", tmp_bin.size);
 
 		(*_json_outcomming)["crc"] = picojson::value((double)tmp_bin.crc);
 		TOPIC_INFO_INFO("info: version: crc = 0x%08X\n", tmp_bin.crc);
 
-		(*_json_outcomming)["timestamp"] = picojson::value((double)tmp_bin.timestamp);
-		TOPIC_INFO_INFO("info: version: timestamp = %u\n", tmp_bin.timestamp);
-
 		(*_json_outcomming)["build_id"] = picojson::value(tmp_bin.build_id);
 		TOPIC_INFO_INFO("info: version: build_id = %s\n", tmp_bin.build_id);
 
-		(*_json_outcomming)["name"] = picojson::value(tmp_bin.name);
-		TOPIC_INFO_INFO("info: version: name = %s\n", tmp_bin.name);
+		(*_json_outcomming)["version"] = picojson::value(tmp_bin.version);
+		TOPIC_INFO_INFO("info: version: version = %s\n", tmp_bin.version);
+
+		(*_json_outcomming)["timestamp"] = picojson::value((double)tmp_bin.timestamp);
+		TOPIC_INFO_INFO("info: version: timestamp = %u\n", tmp_bin.timestamp);
+
+		(*_json_outcomming)["usr_version"] = picojson::value(tmp_bin.usr_version);
+		TOPIC_INFO_INFO("info: version: usr_version = %s\n", tmp_bin.usr_version);
+
+		(*_json_outcomming)["usr_name"] = picojson::value(tmp_bin.usr_name);
+		TOPIC_INFO_INFO("info: version: usr_name = %s\n", tmp_bin.usr_name);
 
 		switch(tmp_bin.state){
 			case BINSTRUCT_STATE_INVALID:

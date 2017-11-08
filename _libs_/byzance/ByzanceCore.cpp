@@ -19,6 +19,10 @@ uint8_t 	ByzanceCore::cpu_load = 0;
 
 time_t		ByzanceCore::uptime = 0;
 
+time_t		ByzanceCore::_connected = 0;
+
+bool 		ByzanceCore::_connected_increase = false;
+
 bool		ByzanceCore::restart_pending = 0;
 
 time_t 		ByzanceCore::restart_sec = 0;
@@ -96,6 +100,10 @@ void ByzanceCore::ticker_call(void){
 	} else {
 		// disable LED module
 		LedModule::set(LED_COLOR_BLACK);
+	}
+
+	if(_connected_increase){
+		_connected++;
 	}
 
 }
@@ -208,6 +216,19 @@ time_t ByzanceCore::restart(time_t sec){
 	}
 
 	return restart_sec;
+}
+
+void ByzanceCore::connected_start(){
+	_connected_increase = true;
+}
+
+void ByzanceCore::connected_stop(){
+	_connected_increase = false;
+	_connected = 0;
+}
+
+time_t ByzanceCore::connected_time(){
+	return _connected;
 }
 
 void ByzanceCore::led_module(bool state){

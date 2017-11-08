@@ -128,6 +128,21 @@ public:
 	/**
      * TO DO
 	 */
+    static void connected_start();
+
+	/**
+     * TO DO
+	 */
+    static void connected_stop();
+
+	/**
+     * TO DO
+	 */
+    static time_t connected_time();
+
+	/**
+     * TO DO
+	 */
     static void	led_module(bool state);
   
     /**
@@ -162,13 +177,9 @@ public:
     // how long is device running from last restart (in seconds)
     static time_t		uptime;
 
-    //static state_new	state;
-
     static bool			restart_pending;
 
     static time_t		restart_sec;
-
-    static bool			_led_core_controlled;
 
     // software request for restart
     /** TODO add brief
@@ -199,7 +210,14 @@ protected:
 	*/
 	static void ticker_call(void);
 
+    // how long is device connected to Homer
+    static time_t		_connected;
+
+    // automatically increase connected time
+    static bool 		_connected_increase;
 	
+    static bool			_led_core_controlled;
+
 	/**
 	* is called when MCU is in idle -> computes CPU LOAD
 	*/

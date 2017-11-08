@@ -1150,17 +1150,19 @@ void BootloaderCommander::show_binary(struct_binary* bin, char* resp){
 	UNUSED(bin);
 	char buffer [256];
 
-	sprintf(buffer, "version:%c%d.%d.%d;",bin->version_name, bin->version_major, bin->version_minor, bin->version_patch);
-	strcat(resp, buffer);
 	sprintf(buffer, "size:%u;",	(unsigned int)bin->size);
 	strcat(resp, buffer);
 	sprintf(buffer, "crc:0x%08X;", (unsigned int)bin->crc);
 	strcat(resp, buffer);
-	sprintf(buffer, "timestamp:%u;", (unsigned int)bin->timestamp);
-	strcat(resp, buffer);
 	sprintf(buffer, "build_id:%s;",	bin->build_id);
 	strcat(resp, buffer);
-	sprintf(buffer, "name:%s;",	bin->name);
+	sprintf(buffer, "version:%s;", bin->version);
+	strcat(resp, buffer);
+	sprintf(buffer, "timestamp:%u;", (unsigned int)bin->timestamp);
+	strcat(resp, buffer);
+	sprintf(buffer, "usr_version:%s;",	bin->usr_version);
+	strcat(resp, buffer);
+	sprintf(buffer, "usr_name:%s;",		bin->usr_name);
 	strcat(resp, buffer);
 
 	switch(bin->state){

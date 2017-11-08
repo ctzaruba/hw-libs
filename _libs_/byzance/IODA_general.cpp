@@ -217,25 +217,6 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::catastropic_failure();
 	}
 
-	/*
-	 * Backup
-	 */
-	rc = BinManager::backup_start();
-	if(rc == BINMGR_BACKUP_STARTED){
-
-		BYZANCE_WARNING("byzance: backup started\n");
-
-
-	} else if (rc == BINMGR_SKIPPED){
-
-		BYZANCE_WARNING("byzance: no backup is needed\n");
-
-	} else {
-
-		BYZANCE_ERROR("byzance: backup error = %d\n", rc);
-
-	}
-
 #if defined(TARGET_BYZANCE_IODAG3E)
 	/*
 	 * LowpanBR - only if netsource is not lopwan and lowpanbr flag is set
@@ -294,36 +275,14 @@ Byzance_Err_TypeDef Byzance::deinit(){
 
 Byzance_Err_TypeDef Byzance::get_version(char *val){
 
-	char ver[4];
-	BinManager::get_version_ascii(BIN_COMPONENT_FIRMWARE, ver);
+	char ver[32];
+	BinManager::get_version(BIN_COMPONENT_FIRMWARE, ver);
 
 	strcpy(val, ver);
 
 	return BYZANCE_OK;
 
 }
-
-Byzance_Err_TypeDef Byzance::get_version_major(char* val){
-
-	BinManager::get_version_major(BIN_COMPONENT_FIRMWARE, val);
-
-	return BYZANCE_OK;
-}
-
-Byzance_Err_TypeDef Byzance::get_version_minor(char* val){
-
-	BinManager::get_version_minor(BIN_COMPONENT_FIRMWARE, val);
-
-	return BYZANCE_OK;
-}
-
-Byzance_Err_TypeDef Byzance::get_version_patch(char* val){
-
-	BinManager::get_version_patch(BIN_COMPONENT_FIRMWARE, val);
-
-	return BYZANCE_OK;
-}
-
 
 /**********************************************
  **********************************************
@@ -1017,6 +976,7 @@ void Byzance::_client_msg_rcvd(void){
 void Byzance::_client_connection_change(bool connected){
 
 	if(connected){
+
 		/*
 		 * REPORT TO HOMER THAT CLIENT IS READY
 		 */
@@ -1024,10 +984,14 @@ void Byzance::_client_connection_change(bool connected){
 
 		ByzanceReporter::report(REPORT_EVENT_WELCOME);
 
+		ByzanceCore::connected_start();
+
 	} else {
 		BYZANCE_WARNING("byzance: client connection change - NOW DISCONNECTED\n");
 
 		// no need to report disconnect event because there is no possibility to deliver it
+
+		ByzanceCore::connected_stop();
 	}
 
 	/*

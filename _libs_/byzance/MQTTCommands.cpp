@@ -59,10 +59,10 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		 *****************************************************/
 		if (subtopic1.compare("start") == 0) {
 
-			// compulsory labels "size", "crc" and "buildId"
-			if(!json_data_incomming.contains("size") || !json_data_incomming.contains("crc") || !json_data_incomming.contains("buildId")){
+			// check compulsory labels "size", "crc" and "buildId" and "version"
+			if(!json_data_incomming.contains("size") || !json_data_incomming.contains("crc") || !json_data_incomming.contains("build_id") || !json_data_incomming.contains("version")){
 
-				TOPIC_COMMANDS_ERROR("commands: start: missing label 'size' or 'crc' or 'buildId'\n");
+				TOPIC_COMMANDS_ERROR("commands: start: missing label 'size' or 'crc' or 'build_id' or 'version'\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
 				_req_done(&result);
 				return;
@@ -91,18 +91,20 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			tmp_bin.size	= (uint32_t)round(json_data_incomming.get("size").get<double>());
 			tmp_bin.crc		= (uint32_t)round(json_data_incomming.get("crc").get<double>());
 			_bin_crc_received	= tmp_bin.crc;
-			strncpy(tmp_bin.build_id, json_data_incomming.get("buildId").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+			strncpy(tmp_bin.build_id, json_data_incomming.get("build_id").get<string>().c_str(), BINARY_BUILD_ID_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+			strncpy(tmp_bin.version,  json_data_incomming.get("version").get<string>().c_str(), BINARY_VERSION_MAX_LENGTH - 1);		// Minus 1, aby byla jistota, ze je strign null terminated.
 
-
-			// Volitelne hodnoty zkusim vycist a ulozit.
-			if(json_data_incomming.contains("version")){
-				parse_version(&json_data_incomming.get("version").get<string>(), &(tmp_bin.version_name), &(tmp_bin.version_major), &(tmp_bin.version_minor), &(tmp_bin.version_patch));
-			}
+			// update optional parameters if given
 			if(json_data_incomming.contains("timestamp")){
 				tmp_bin.timestamp = (uint32_t)round(json_data_incomming.get("timestamp").get<double>());
 			}
-			if(json_data_incomming.contains("name")){
-				strncpy(tmp_bin.name, json_data_incomming.get("name").get<string>().c_str(), BINARY_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+
+			if(json_data_incomming.contains("usr_version")){
+				strncpy(tmp_bin.usr_version, json_data_incomming.get("usr_version").get<string>().c_str(), BINARY_USR_VERSION_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
+			}
+
+			if(json_data_incomming.contains("usr_name")){
+				strncpy(tmp_bin.usr_name, json_data_incomming.get("usr_name").get<string>().c_str(), BINARY_USR_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 			}
 
 			BinManager::show_binary(&tmp_bin);

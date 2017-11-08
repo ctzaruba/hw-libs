@@ -44,16 +44,15 @@ void struct_clean(void *data, uint32_t size){
 
 
 void defaults_struct_bin(struct_binary *bin){
-	bin->version_name	= DEFAULTS_BIN_VERSION_NAME;
-	bin->version_major	= DEFAULTS_BIN_VERSION_MAJOR;
-	bin->version_minor	= DEFAULTS_BIN_VERSION_MINOR;
-	bin->version_patch	= DEFAULTS_BIN_VERSION_PATCH;
-	bin->size			= DEFAULTS_BIN_SIZE;
-	bin->crc			= DEFAULTS_BIN_CRC;
-	bin->timestamp		= DEFAULTS_BIN_TIMESTAMP;
-	strcpy(bin->build_id, DEFAULTS_BIN_BUILD_ID);
-	strcpy(bin->name, 	  DEFAULTS_BIN_NAME);
-	bin->state			= DEFAULTS_BIN_STATE;
+
+	bin->size				= DEFAULTS_BIN_SIZE;
+	bin->crc				= DEFAULTS_BIN_CRC;
+	strcpy(bin->build_id, 	  DEFAULTS_BIN_BUILD_ID);
+	strcpy(bin->version,      DEFAULTS_BIN_VERSION);
+	bin->timestamp			= DEFAULTS_BIN_TIMESTAMP;
+	strcpy(bin->usr_version,  DEFAULTS_BIN_USR_VERSION);
+	strcpy(bin->usr_name, 	  DEFAULTS_BIN_USR_NAME);
+	bin->state				= DEFAULTS_BIN_STATE;
 }
 
 void defaults_struct_mqtt(struct_mqtt *mqtt){
