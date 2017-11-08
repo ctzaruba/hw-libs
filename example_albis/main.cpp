@@ -1,19 +1,25 @@
 #include "byzance.h"
 #include "nsdynmemLIB.h"
 #include "nsdynmemLIB.h"
+
 #define BYZANCE_OVER_USB 0
-#define RS_PERIPHERAL
+//#define RS_PERIPHERAL
 
 
 	RawSerial		pc(X11, X09); // tx, rx
 
+	DigitalOut ledRed(LED_RED);
 
-DigitalOut L1(Y14);
+	DigitalOut ledBlue(LED_BLUE);
+
 
 uint32_t tmp32 = 0;
 #include "LoWPANNDInterface.h"
 #include "RSTransciever.h"
 extern LoWPANNDInterface mesh;
+#define LED_STATE_ON	0
+#define LED_STATE_OFF	1
+
 //extern const mem_stat_t *mesh_heap_info;
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
@@ -29,6 +35,11 @@ static osThreadId tID;	//thread ID
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 
+void pre_init(){
+	Byzance::led_module(false);
+	ledRed=LED_STATE_OFF;
+	ledBlue=LED_STATE_OFF;
+}
 
 void init(){
 	pc.baud(RS_BAUDRATE);
@@ -59,16 +70,19 @@ void new_char(){
 
 void loop(){
 	tID = Thread::gettid();						//
-	L1=1;
-	while(!Byzance::get_connected_link()){
-		Thread::wait(200);
-		L1=!L1;
-	}
-	L1=0;
+
 
 #ifdef RS_PERIPHERAL
+	ledBlue=LED_STATE_ON;
+	while(!Byzance::get_connected_link()){
+		Thread::wait(200);
+		ledBlue=!ledBlue;
+	}
+	ledBlue=LED_STATE_ON;
 	RSTransciever::init(MODE_PERIPHERAL,&mesh,&pc, X12);	//call init as peripheral
 #else
+	Thread::wait(7000);
+	ledBlue=LED_STATE_ON;
 	RSTransciever::init(MODE_CENTRAL,&pc);			//call init as central
 #endif
 
@@ -86,10 +100,10 @@ void loop(){
 					RSTransciever::send(circular,counter);	//send it to lowpan
 				}
 				counter=0;
-				L1=0;
+				ledRed=LED_STATE_OFF;
 			}
 			else if(evt.value.signals & RS_SIGNAL_NEW_CHAR){	//signal by recieving new char
-				L1=1;
+				ledRed=LED_STATE_ON;
 				NVIC_DisableIRQ(UART4_IRQn);
 				circular[counter]=buffer;						//store char to circular buffer
 				NVIC_EnableIRQ(UART4_IRQn);

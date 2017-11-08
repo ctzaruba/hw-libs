@@ -7,6 +7,7 @@
 
 #include "RSTransciever.h"
 
+DigitalOut ledGreen(LED_GREEN);
 NetworkInterface *RSTransciever::_itf;
 int8_t RSTransciever::_socket;
 char RSTransciever::_br_ip[64];
@@ -15,6 +16,8 @@ RawSerial *RSTransciever::_serial;
 DigitalOut *RSTransciever::_dir;
 osThreadId RSTransciever::_thread_id;
 DigitalOut L2(Y12);
+#define LED_STATE_ON	0
+#define LED_STATE_OFF	1
 
 int RSTransciever::init(RSMode mode,LoWPANNDInterface *mesh, RawSerial *s, PinName dir) {
 	RSTRANSCIEVER_INFO("RSTransciever: intiating\n");
@@ -91,16 +94,16 @@ int RSTransciever::_prepare_socket(RSMode mode){
 void RSTransciever::_socket_cb(void *ev){
 	socket_callback_t *sc = (socket_callback_t*)ev;
 	uint8_t buffer[RS_MAX_MSG_LEN];
-	DigitalOut l2(Y13);
 	switch(sc->event_type){
 	case SOCKET_TX_DONE:
 		RSTRANSCIEVER_TRACE("RSTransciever: transmit done\n");
 		break;
 	case SOCKET_DATA:
+		ledGreen=LED_STATE_ON;
 		RSTRANSCIEVER_INFO("RSTransciever: recieved data len %d\n",sc->d_len);
 		socket_read(_socket,NULL,buffer,sizeof(buffer));
 
-		L2=1;
+
 		if(_mode == MODE_PERIPHERAL)
 			*_dir = 1;
 
@@ -112,7 +115,7 @@ void RSTransciever::_socket_cb(void *ev){
 		Thread::wait(2);
 		if(_mode == MODE_PERIPHERAL)
 			*_dir = 0;
-		L2=0;
+		ledGreen=LED_STATE_OFF;
 		break;
 	case SOCKET_TX_FAIL:
 		RSTRANSCIEVER_ERROR("RSTransciever: transmit failed\n",sc->d_len);
@@ -124,7 +127,6 @@ void RSTransciever::_socket_cb(void *ev){
 
 void RSTransciever::_char_sent(){
 	L2=!L2;
-
 	_serial->attach(NULL,RawSerial::TxIrq);
 	osSignalSet(_thread_id,RS_CHAR_SENT);//t_p->signal_set();
 }
