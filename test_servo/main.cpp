@@ -3,7 +3,8 @@
 
 Serial pc(SERIAL_TX, SERIAL_RX);
 
-Servo myservo(p21);
+// select some pin with PWM (timer)
+Servo myservo(X10);
 
 /*
  * Hlavní programová smyčka
