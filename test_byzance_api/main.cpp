@@ -47,15 +47,6 @@ void init(){
 	Byzance::get_version(read_buff);
 	to_computer("main: version: %s\n", read_buff);
 
-	Byzance::get_version_major(&tmpc);
-	to_computer("main: version_major: %d\n", tmpc);
-
-	Byzance::get_version_minor(&tmpc);
-	to_computer("main: version_minor: %d\n", tmpc);
-
-	Byzance::get_version_patch(&tmpc);
-	to_computer("main: version_patch: %d\n", tmpc);
-
 	/*
 	 * things from configurator
 	 */

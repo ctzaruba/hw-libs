@@ -70,6 +70,7 @@ ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_MQTT = 1
   ADD_BYZANCE = 1
   ADD_BYZANCE_DRIVERS = 1
+  ADD_LOWPAN_DRIVERS = 1
   ADD_LIBRARIES = 1
 endif
 
@@ -91,6 +92,7 @@ endif
 #ADD_BYZANCE = 1
 #ADD_MQTT = 1
 #ADD_BYZANCE_DRIVERS = 1
+#ADD_LOWPAN_DRIVERS = 1
 
 ## Include definitions begin'
 
@@ -165,6 +167,8 @@ ifeq ($(ADD_BYZANCE), 1)
   
   # INCLUDE_PATHS   
   INCLUDE_PATHS += -I./_libs_/byzance
+  
+  
 endif
 # BYZANCE end
 
@@ -191,7 +195,7 @@ endif
 # BYZANCE_DRIVERS end
 
 # LOWPAN_DRIVERS begin
-ifeq ($(ADD_LOWPAN), 1)
+ifeq ($(ADD_LOWPAN_DRIVERS), 1)
   # SYS_OBJECTS
   SYS_OBJECTS += ./_libs_/byzance/at24mac.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/LowpanBR.$(BUILD_TARGET).o
