@@ -1,5 +1,5 @@
 #include "byzance.h"
-#include "servo.h"
+#include "Servo.h"
 
 Serial pc(SERIAL_TX, SERIAL_RX);
 
