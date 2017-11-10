@@ -22,6 +22,7 @@ TK3G::TK3G() {
 	_led[5] = new DigitalOut(Y15);
 
 	_dut_rst = new DigitalOut(X02);
+	_dut_usr = new DigitalOut(X12, 0);
 
 	// set device under test reset pin to 1
 	// its normal value for reset pin
@@ -273,25 +274,42 @@ void TK3G::ioda_bootloader(){
 	// setting logical 0 can cause short-circuit
 
 	// assing DUT user button as output
-	_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_OUTPUT);
+	/*_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_OUTPUT);
 
 	// set usr to high
-	_exp[1]->writePin(TCA6424A_P00, TCA6424A_HIGH);
+	_exp[1]->writePin(TCA6424A_P00, TCA6424A_HIGH);*/
+
+
+	TK3G_DEBUG("ioda_bootloader - entered inside\n");
+
+
+	// USER bnt connected directly to ATE
+	* _dut_usr = 1;
 
 	//_dut_rst->output();
 	*_dut_rst = 0;
 
 
-	Thread::wait(10);
+	Thread::wait(20);
+
 
 	*_dut_rst = 1;
 	//_dut_rst->input();
 
+
 	// depends on BOOTLOADER_MODE_COMMANDS_DELAY_MS
 	Thread::wait(2000);
 
+
+	// USER bnt connected directly to ATE
+	* _dut_usr = 0;
+
+
+
+
+	TK3G_DEBUG("ioda_bootloader - exit\n");
 	// setting as input automatically pulls down that button
-	_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_INPUT);
+	//_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_INPUT);
 }
 
 void TK3G::ioda_restart(){
