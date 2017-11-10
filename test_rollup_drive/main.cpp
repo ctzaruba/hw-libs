@@ -1,8 +1,10 @@
 #include "byzance.h"
-#include "PCA9536.h"
+#include "RollerDrive.h"
 
 
-PCA9536 expander(X07,X06);
+//PCA9536 expander(X07,X06);
+
+RollerDrive roller;
 
 //initiate AM2302 sensor
 //DHT sensor(X10, AM2302);
@@ -30,12 +32,6 @@ void pre_init(){
 }
 
 
-#define ROLLUP_TOP_RELAY_RUN		((uint8_t) 0)
-#define ROLLUP_TOP_RELAY_DIR		((uint8_t) 1)
-
-#define ROLLUP_BOTTOM_RELAY_RUN		((uint8_t) 3)
-#define ROLLUP_BOTTOM_RELAY_DIR		((uint8_t) 2)
-
 void init(){
 #if BYZANCE_OVER_USB
 	usb.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
@@ -46,11 +42,14 @@ void init(){
     pc.printf("Waiting for init...\n");
 	pc.printf("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 #endif
-	printf("setting output returned %d\n",expander.set_all_outputs());;
+	//printf("setting output returned %d\n",expander.set_all_outputs());;
+
+	Thread::wait(1000);
+
 
 
 	// Set all relay to off state
-	for(uint8_t i = 0; i<4; i++){
+	/*for(uint8_t i = 0; i<4; i++){
 		printf("setting val returned %d\n",expander.set_value(i,0));
 		Thread::wait(5);
 	}
@@ -68,13 +67,13 @@ void init(){
 	Thread::wait(200);
 
 	printf("sRealy R3: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_DIR,1));
-	Thread::wait(4000);
+	Thread::wait(4000);*/
 }
 
 
 
 
-void loop(){
+void loop(){/*
 	// One direction
 	printf("Realy R3: %d\n",expander.set_value(ROLLUP_TOP_RELAY_DIR, 0));	Thread::wait(20);
 	printf("Realy R3: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_DIR, 0));	Thread::wait(20);
@@ -103,7 +102,26 @@ void loop(){
 	// Stop
 	printf("Realy R1: %d\n",expander.set_value(ROLLUP_TOP_RELAY_RUN, 0));	Thread::wait(20);
 	printf("Realy R1: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_RUN, 0));	Thread::wait(20);
-	Thread::wait(2000);
+	Thread::wait(2000);*/
+
+
+	/*expander.set_value(0b00001111);
+	Thread::wait(500);
+	expander.set_value(0x00);
+	Thread::wait(500);*/
+
+
+	roller.run_forward();
+	Thread::wait(6000);
+
+	roller.stop();
+	Thread::wait(3000);
+
+	roller.run_backward();
+	Thread::wait(6000);
+
+	roller.stop();
+	Thread::wait(3000);
 }
 
 
