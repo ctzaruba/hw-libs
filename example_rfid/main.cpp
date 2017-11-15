@@ -14,10 +14,8 @@ USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-int rh, temp;
-//int error;
-float relHumidity, temperature;
-int userRegister;
+void to_computer(const char* format, ...);
+
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -33,19 +31,30 @@ void pre_init(){
 }
 
 void init(){
-#if BYZANCE_OVER_USB
-	usb.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-	//usb.printf("Version = %c%d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
-	usb.printf("Waiting for init...\n");
-	usb.printf("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
-#else
-    pc.printf("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
-    //pc.printf("Version = %c%d.%d.%d;\n", (char*)BYZANCE_NAME, (unsigned int)BYZANCE_VERSION_MAJOR, (unsigned int)BYZANCE_VERSION_MINOR, (unsigned int)BYZANCE_VERSION_PATCH);
-    pc.printf("Waiting for init...\n");
-	pc.printf("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
-#endif
 
-	rfid.begin();;
+	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	to_computer("Waiting for init...\n");
+	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
+
+
+	rfid.begin();
+
+	uint8_t version = rfid.getFirmwareVersion();
+	if (! version) {
+		to_computer("Didn't find MFRC522 board.");
+		while(1); //halt
+	}
+
+	to_computer("Found chip MFRC522\n");
+	to_computer("Firmware ver. 0x%X", version);
+
+	if (rfid.digitalSelfTestPass()) {
+		to_computer("Digital self test by MFRC522 passed.");
+	} else {
+		to_computer("Digital self test by MFRC522 failed.");
+	}
+
+
 }
 
 void loop(){
@@ -54,24 +63,38 @@ void loop(){
 	uint8_t data[MAX_LEN];
 	int status = rfid.requestTag(MF1_REQIDL, data);
 	uint8_t serial[5];
-	printf("ahovdfvsdj\n");
+	to_computer("ahovdfvsdj\n");
 	if (status == MI_OK) {
-		printf("tag detected\n ");
-		printf("type %x ,%x\n",data[0],data[1]);
+		to_computer("tag detected\n ");
+		to_computer("type %x ,%x\n",data[0],data[1]);
 
 		// calculate the anti-collision value for the currently detected
 		// tag and write the serial into the data array.
 		status = rfid.antiCollision(data);
 		memcpy(serial, data, 5);
-		printf("The serial nb of the tag is: ");
+		to_computer("The serial nb of the tag is: ");
 		for(uint8_t i = 0; i < 3; i++) {
-		  printf("%x,",serial[i]);
+		  to_computer("%x,",serial[i]);
 		}
-		printf("%x\n",serial[3]);
+		to_computer("%x\n",serial[3]);
 
 	}
 	Thread::wait(1000);
 }
 
+void to_computer(const char* format, ...){
 
+	char buffer[256];
 
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(buffer, 256, format, arg);
+	va_end (arg);
+
+	#if BYZANCE_OVER_USB
+		usb.printf(buffer);
+	#else
+		pc.printf(buffer);
+	#endif
+
+}

@@ -22,7 +22,7 @@
 #define DEFAULTS_CONF_NETSOURCE				NETSOURCE_ETHERNET             	// user configurable
 #define DEFAULTS_CONF_CONFIGURED			0                              	// user configurable
 #define DEFAULTS_CONF_LAUNCHED				0                              	// managed by byzance
-#define DEFAULTS_CONF_ALIAS					"DEFAULT"                       // user configurable
+#define DEFAULTS_CONF_ALIAS					""                       		// user configurable
 #define DEFAULTS_CONF_TRUSTED				TRUSTED_NONE                    // managed by byzance
 #define DEFAULTS_CONF_BACKUPTIME			60                             	// user configurable
 #define DEFAULTS_CONF_WEBVIEW				1                               // user configurable
@@ -36,10 +36,10 @@
 // binary defaults
 #define DEFAULTS_BIN_SIZE					0                               // managed by byzance
 #define DEFAULTS_BIN_CRC					0                               // managed by byzance
-#define DEFAULTS_BIN_BUILD_ID				"DEFAULT"                       // managed by byzance
-#define DEFAULTS_BIN_VERSION				"DEFAULT"                       // managed by byzance
+#define DEFAULTS_BIN_BUILD_ID				""                       		// managed by byzance
+#define DEFAULTS_BIN_VERSION				""                       		// managed by byzance
 #define DEFAULTS_BIN_TIMESTAMP				0								// managed by byzance
-#define DEFAULTS_BIN_USR_VERSION			"DEFAULT"                       // managed by byzance
-#define DEFAULTS_BIN_USR_NAME				"DEFAULT"                       // managed by byzance
+#define DEFAULTS_BIN_USR_VERSION			""                       		// managed by byzance
+#define DEFAULTS_BIN_USR_NAME				""                       		// managed by byzance
 #define DEFAULTS_BIN_STATE					BINSTRUCT_STATE_INVALID         // managed by byzance
 #endif /* DEFAULTS_H */
