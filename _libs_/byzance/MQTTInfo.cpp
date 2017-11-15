@@ -141,32 +141,12 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			TOPIC_INFO_ERROR("info: could not get wdenable");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["wdenable"] = picojson::value((double)tmp32);
 
-			TOPIC_INFO_INFO("info: wdenable = %d\n", (int)tmp32);
-
-			result.rc = ERROR_CODE_OK;
-		}
-		_req_done(&result);
-		return;
-
-	/*****************************************************
-	 *
-	 *     WDENABLE
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("wdenable") == 0) {
-
-		TOPIC_INFO_TRACE("info: homer is requesting wdenable\n");
-
-		uint32_t tmp32 = 0;
-
-		int rc = Configurator::get_wdenable(&tmp32);
-		if(rc){
-			TOPIC_INFO_ERROR("info: could not get wdenable");
-			result.rc = ERROR_CODE_LOCK_ERROR;
-		}else{
-			(*_json_outcomming)["wdenable"] = picojson::value((double)tmp32);
+			if(tmp32){
+				(*_json_outcomming)["wdenable"] = picojson::value(true);
+			} else {
+				(*_json_outcomming)["wdenable"] = picojson::value(false);
+			}
 
 			TOPIC_INFO_INFO("info: wdenable = %d\n", (int)tmp32);
 
@@ -241,7 +221,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			TOPIC_INFO_ERROR("info: could not get lowpanbr");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["lowpanbr"] = picojson::value((double)tmp32);
+			if(tmp32){
+				(*_json_outcomming)["lowpanbr"] = picojson::value(true);
+			} else {
+				(*_json_outcomming)["lowpanbr"] = picojson::value(false);
+			}
 
 			TOPIC_INFO_INFO("info: lowpanbr = %d\n", (int)tmp32);
 

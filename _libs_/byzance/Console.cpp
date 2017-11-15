@@ -102,7 +102,7 @@ bool Console::send(Logtype_t type, char* data){
 	string str = picojson::value(json).serialize();
 
 	message_struct 	msg;
-	msg.topic+="console_out";
+	msg.topic+="console_out/message";
 	msg.payload = str;
 
 	ByzanceClient::send_message(&msg);
