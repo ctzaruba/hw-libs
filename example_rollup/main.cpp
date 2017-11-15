@@ -2,6 +2,8 @@
 #include "PCA9536.h"
 #include "Servo.h"
 #include "MFRC522.h"
+#include "ms5637.h"
+#include "SHT21_ncleee.h"
 
 // used for relay shield
 PCA9536 expander(X07,X06);
@@ -13,8 +15,12 @@ Servo myservo(X10);
 // MFRC522
 MFRC522 rfid(X07,X06,X15);
 
-//initiate AM2302 sensor
-//DHT sensor(X10, AM2302);
+//initiate I2C for SHT21
+I2C i2c(X07,X06);
+SHT21 sht(&i2c);
+AnalogIn   light(X05);
+//initiate I2C for MS5637
+ms5637 ms(X07,X06);
 
 bool clv_open = 0;
 
@@ -31,6 +37,12 @@ int err;
 
 uint8_t keyA[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
 uint8_t keyB[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+
+ANALOG_OUTPUT(temperatre_ms5637);
+ANALOG_OUTPUT(pressure_ms5637);
+ANALOG_OUTPUT(temperatre_sht21);
+ANALOG_OUTPUT(humidity_sht21);
+ANALOG_OUTPUT(light_intensity);
 
 /*
  * Blocko input for opening CLV
@@ -125,6 +137,7 @@ void init(){
 	to_computer("Rellay R1: %d\n",expander.set_value(1,1));
 	to_computer("Rellay R3: %d\n",expander.set_value(2,1));
 
+	ms.cmd_reset();	// reset MS5637
 }
 
 void loop(){
@@ -254,6 +267,25 @@ void loop(){
 		}
 
 
+		/*
+		 * handle meteo sensors
+		 */
+
+		//temperature and pressure
+		float temperature = ms.calcTemp();
+		float p = ms.calcPressure();
+		temperatre_ms5637(temperature);
+		pressure_ms5637(p);
+
+		//temperature and humidity
+		temperature = sht.readTemp();
+	    float h = sht.readHumidity();
+	    humidity_sht21(h);
+	    temperatre_sht21(temperature);
+
+	    //light intensity (0 - 32k)
+	    float light_int = (float)(32768-light.read_u16());
+	    light_intensity(light_int);
 
 		t.reset();
 	}
