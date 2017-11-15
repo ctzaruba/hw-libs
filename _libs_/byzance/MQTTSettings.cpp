@@ -530,6 +530,57 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 	/*****************************************************
 	 *
+	 *     TOPIC NETSOURCE
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("netsource") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: netsource\n");
+
+		int rc = 0;
+		uint32_t tmp32 = 0;
+
+		char buff[64];
+
+		strcpy(buff, json_data_incomming.get("value").get<string>().c_str());
+
+		if(strcmp(buff, "disabled")==0){
+
+			tmp32 = NETSOURCE_DISABLED;
+			TOPIC_SETTINGS_INFO("settings: setting netsource = disabled\n");
+
+		} else if(strcmp(buff, "ethernet")==0){
+
+			tmp32 = NETSOURCE_ETHERNET;
+			TOPIC_SETTINGS_INFO("settings: setting netsource = ethernet\n");
+
+		} else if(strcmp(buff, "wifi")==0){
+
+			tmp32 = NETSOURCE_WIFI;
+			TOPIC_SETTINGS_INFO("settings: setting netsource = wifi\n");
+
+		} else if(strcmp(buff, "6lowpan")==0){
+
+			tmp32 = NETSOURCE_6LOWPAN;
+			TOPIC_SETTINGS_INFO("settings: setting netsource = 6lowpan\n");
+
+		}
+
+		rc = Configurator::set_netsource(tmp32);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value(buff);
+
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     ***** TOPIC ERROR *****
 	 *
 	 *****************************************************/

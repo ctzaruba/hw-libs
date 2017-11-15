@@ -560,7 +560,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_autobackup(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get alias");
+			TOPIC_INFO_ERROR("info: could not get autobackup");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
 			if(tmp32){
@@ -737,7 +737,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_webview(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get alias");
+			TOPIC_INFO_ERROR("info: could not get webview");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			if(tmp32){
@@ -765,12 +765,55 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_webport(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get alias");
+			TOPIC_INFO_ERROR("info: could not get webport");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			(*_json_outcomming)["webport"] = picojson::value((double)tmp32);
 
 			TOPIC_INFO_INFO("info: webport = %u\n", (unsigned int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC NETSOURCE
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("netsource") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting netsource\n");
+
+		uint32_t tmp32 = 0;
+		int rc = Configurator::get_netsource(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get netsource");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+
+			switch(tmp32){
+			case NETSOURCE_DISABLED:
+				(*_json_outcomming)["netsource"] = picojson::value("disabled");
+				TOPIC_INFO_INFO("info: netsource = disabled\n");
+				break;
+			case NETSOURCE_ETHERNET:
+				(*_json_outcomming)["netsource"] = picojson::value("ethernet");
+				TOPIC_INFO_INFO("info: netsource = ethernet\n");
+				break;
+			case NETSOURCE_WIFI:
+				(*_json_outcomming)["netsource"] = picojson::value("wifi");
+				TOPIC_INFO_INFO("info: netsource = wifi\n");
+				break;
+			case NETSOURCE_6LOWPAN:
+				(*_json_outcomming)["netsource"] = picojson::value("6lowpan");
+				TOPIC_INFO_INFO("info: netsource = 6lowpan\n");
+				break;
+			default:
+				(*_json_outcomming)["netsource"] = picojson::value("unknown");
+				TOPIC_INFO_INFO("info: netsource = unknown\n");
+			}
 
 			result.rc = ERROR_CODE_OK;
 		}
