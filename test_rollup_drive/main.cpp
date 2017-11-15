@@ -6,6 +6,13 @@
 
 RollerDrive roller;
 
+DigitalIn btn_stop(Y15);
+DigitalIn btn_back(Y17);
+
+DigitalOut ul3(Y14);
+DigitalOut ul2(Y13);
+DigitalOut ul1(Y12);
+
 //initiate AM2302 sensor
 //DHT sensor(X10, AM2302);
 
@@ -46,82 +53,89 @@ void init(){
 
 	Thread::wait(1000);
 
-
-
-	// Set all relay to off state
-	/*for(uint8_t i = 0; i<4; i++){
-		printf("setting val returned %d\n",expander.set_value(i,0));
-		Thread::wait(5);
-	}
-	Thread::wait(200);
-
-
-
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_TOP_RELAY_RUN,1));
-	Thread::wait(200);
-
-	printf("Realy R2: %d\n",expander.set_value(ROLLUP_TOP_RELAY_DIR,1));
-	Thread::wait(200);
-
-	printf("sRealy R3: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_RUN,1));
-	Thread::wait(200);
-
-	printf("sRealy R3: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_DIR,1));
-	Thread::wait(4000);*/
 }
 
 
 
 
-void loop(){/*
-	// One direction
-	printf("Realy R3: %d\n",expander.set_value(ROLLUP_TOP_RELAY_DIR, 0));	Thread::wait(20);
-	printf("Realy R3: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_DIR, 0));	Thread::wait(20);
+bool dir = false;
+bool stop = false;
+uint16_t cntr = 0;
 
-	// Start
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_TOP_RELAY_RUN, 1));	Thread::wait(20);
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_RUN, 1));	Thread::wait(20);
+void loop(){
+	Thread::wait(250);
+	cntr++;
+
+	  //pc.printf("\ncntr=%d (stop=%d, dir=%d)\n", cntr, btn_stop.read(), btn_back.read());
+
+
+	// FUNKCNI kod "tam a zpet" s ovladani spinaci na kabelu, bez svetelneho senzoru.
+	// Prikaz z tlacitka "stop"
+	if(!btn_stop){
+		ul1 = 0;
+		ul2 = 0;
+		ul3 = 1;
+
+		cntr = 0;
+		pc.printf("stop() - bnt - STOP STOP\n");
+		roller.stop();
+		return;
+	}
+
+	// Zmena smeru z tlacitka
+	if(!btn_back){
+		pc.printf("dir = !dir - bnt\n");
+		dir = !dir;
+	}
+
+
+
+	// Zpocatku netocim motorem
+	if(cntr < 12){
+		ul1 = 0;
+		ul2 = 0;
+		ul3 = 1;
+		pc.printf("stop() - cntr\n");
+		roller.stop();
+		return;
+	}
+
+	// Toceni podle aktualniho smeru
+	if(dir){
+		ul1 = 1;
+		ul2 = 0;
+		ul3 = 0;
+		roller.run_forward();
+
+		pc.printf("run_forward();\n");
+	}else {
+		ul1 = 0;
+		ul2 = 1;
+		ul3 = 0;
+		roller.run_backward();
+		pc.printf("run_backward();\n");
+	}
+
+	// Zmena smeru pravidelne
+	if(cntr > 30){
+		dir = !dir;
+		cntr = 0;
+		pc.printf("cntr > 45\n");
+	}
+
+
+
+	/*roller.run_backward();
 	Thread::wait(6000);
 
-	// Stop
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_TOP_RELAY_RUN, 0));	Thread::wait(20);
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_RUN, 0));	Thread::wait(20);
-	Thread::wait(2000);
-
-
-
-	// Reverse rotation
-	printf("Realy R3: %d\n",expander.set_value(ROLLUP_TOP_RELAY_DIR,1));	Thread::wait(20);
-	printf("Realy R3: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_DIR,1));	Thread::wait(20);
-
-	// Start
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_TOP_RELAY_RUN, 1));	Thread::wait(20);
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_RUN, 1));	Thread::wait(20);
-	Thread::wait(6000);
-
-	// Stop
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_TOP_RELAY_RUN, 0));	Thread::wait(20);
-	printf("Realy R1: %d\n",expander.set_value(ROLLUP_BOTTOM_RELAY_RUN, 0));	Thread::wait(20);
-	Thread::wait(2000);*/
-
-
-	/*expander.set_value(0b00001111);
-	Thread::wait(500);
-	expander.set_value(0x00);
-	Thread::wait(500);*/
-
+	roller.stop();
+	Thread::wait(3000);
 
 	roller.run_forward();
 	Thread::wait(6000);
 
 	roller.stop();
-	Thread::wait(3000);
-
-	roller.run_backward();
-	Thread::wait(6000);
-
-	roller.stop();
-	Thread::wait(3000);
+	Thread::wait(3000);*/
 }
 
 
