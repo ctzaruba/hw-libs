@@ -102,6 +102,181 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 	/*****************************************************
 	 *
+	 *     BLREPORT
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("blreport") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting blreport\n");
+
+		uint32_t tmp32 = 0;
+
+		int rc = Configurator::get_blreport(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get blreport");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["blreport"] = picojson::value((double)tmp32);
+
+			TOPIC_INFO_INFO("info: blreport = %d\n", (int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     WDENABLE
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wdenable") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting wdenable\n");
+
+		uint32_t tmp32 = 0;
+
+		int rc = Configurator::get_wdenable(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get wdenable");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["wdenable"] = picojson::value((double)tmp32);
+
+			TOPIC_INFO_INFO("info: wdenable = %d\n", (int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     WDENABLE
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wdenable") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting wdenable\n");
+
+		uint32_t tmp32 = 0;
+
+		int rc = Configurator::get_wdenable(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get wdenable");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["wdenable"] = picojson::value((double)tmp32);
+
+			TOPIC_INFO_INFO("info: wdenable = %d\n", (int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     WDTIME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wdtime") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting wdtime\n");
+
+		uint32_t tmp32 = 0;
+
+		int rc = Configurator::get_wdtime(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get wdtime");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["wdtime"] = picojson::value((double)tmp32);
+
+			TOPIC_INFO_INFO("info: wdtime = %d\n", (int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     BACKUPTIME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("backuptime") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting backuptime\n");
+
+		uint32_t tmp32 = 0;
+
+		int rc = Configurator::get_backuptime(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get backuptime");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["backuptime"] = picojson::value((double)tmp32);
+
+			TOPIC_INFO_INFO("info: backuptime = %d\n", (int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     LOWPANBR
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("lowpanbr") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting lowpanbr\n");
+
+		uint32_t tmp32 = 0;
+
+		int rc = Configurator::get_lowpanbr(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get lowpanbr");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["lowpanbr"] = picojson::value((double)tmp32);
+
+			TOPIC_INFO_INFO("info: lowpanbr = %d\n", (int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     AUTOJUMP
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("autojump") == 0) {
+
+		TOPIC_INFO_TRACE("info: homer is requesting autojump\n");
+
+		uint32_t tmp32 = 0;
+
+		int rc = Configurator::get_autojump(&tmp32);
+		if(rc){
+			TOPIC_INFO_ERROR("info: could not get autojump");
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_json_outcomming)["autojump"] = picojson::value((double)tmp32);
+
+			TOPIC_INFO_INFO("info: autojump = %d\n", (int)tmp32);
+
+			result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     TOPIC VERSION
 	 *
 	 *****************************************************/
@@ -640,7 +815,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 	/*****************************************************
 	 *
-	 *     TOPIC REVISION
+	 *     TOPIC THREADS
 	 *
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("threads") == 0) {

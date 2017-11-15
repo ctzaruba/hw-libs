@@ -147,9 +147,9 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	} else if (subtopic_incomming.compare("autobackup") == 0) {
 
 		TOPIC_SETTINGS_INFO("settings: autobackup\n");
-		bool ab_value = json_data_incomming.get("value").get<bool>();
+		bool val = json_data_incomming.get("value").get<bool>();
 
-		int rc = Configurator::set_autobackup(ab_value);
+		int rc = Configurator::set_autobackup(val);
 		if(rc){
 			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
@@ -157,8 +157,208 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 			result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value(ab_value);
-		TOPIC_SETTINGS_DEBUG("settings: autobackup is %d\n",ab_value);
+		(*_json_outcomming)["value"] = picojson::value(val);
+		TOPIC_SETTINGS_DEBUG("settings: autobackup is %d\n", val);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC BLREPORT
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("blreport") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: blreport\n");
+		bool val = json_data_incomming.get("value").get<bool>();
+
+		int rc = Configurator::set_blreport(val);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else {
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value(val);
+		TOPIC_SETTINGS_DEBUG("settings: blreport is %d\n", val);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC WDENABLE
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wdenable") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: wdenable\n");
+		bool val = json_data_incomming.get("value").get<bool>();
+
+		int rc = Configurator::set_wdenable(val);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else {
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value(val);
+		TOPIC_SETTINGS_DEBUG("settings: wdenable is %d\n", val);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC WDTIME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("wdtime") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: wdtime\n");
+
+		int rc = 0;
+		uint32_t tmp32 = 0;
+
+		tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
+
+		rc = Configurator::set_wdtime(tmp32);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		TOPIC_SETTINGS_INFO("settings: wdtime = %u\n", (unsigned int)tmp32);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC BACKUPTIME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("backuptime") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: backuptime\n");
+
+		int rc = 0;
+		uint32_t tmp32 = 0;
+
+		tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
+
+		rc = Configurator::set_backuptime(tmp32);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		TOPIC_SETTINGS_INFO("settings: backuptime = %u\n", (unsigned int)tmp32);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC TIMEOFFSET
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("timeoffset") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: timeoffset\n");
+
+		int rc = 0;
+		int tmp32 = 0;
+
+		tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
+
+		rc = Configurator::set_timeoffset(tmp32);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		TOPIC_SETTINGS_INFO("settings: timeoffset = %l\n", (int)tmp32);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC TIMESYNC
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("timesync") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: timesync\n");
+		bool val = json_data_incomming.get("value").get<bool>();
+
+		int rc = Configurator::set_timesync(val);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else {
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value(val);
+		TOPIC_SETTINGS_DEBUG("settings: timesync is %d\n", val);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC LOWPANBR
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("lowpanbr") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: lowpanbr\n");
+		bool val = json_data_incomming.get("value").get<bool>();
+
+		int rc = Configurator::set_lowpanbr(val);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else {
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value(val);
+		TOPIC_SETTINGS_DEBUG("settings: lowpanbr is %d\n", val);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC AUTOJUMP
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("autojump") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: autojump\n");
+
+		int rc = 0;
+		uint32_t tmp32 = 0;
+
+		tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
+
+		rc = Configurator::set_autojump(tmp32);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
+
+		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		TOPIC_SETTINGS_INFO("settings: autojump = %u\n", (unsigned int)tmp32);
 		_req_done(&result);
 		return;
 
