@@ -28,7 +28,9 @@ RollerDrive::RollerDrive(void){
 	_expander = new PCA9536(X07,X06);
 	_ticker = new Ticker();
 	_thread = new Thread();
+	_timer = new Timer;
 
+	_find_poster = false;
 
 	_sens_light_cntr = 0;
 	for(uint8_t i = 0; i < ROLLUP_LIGHT_AVG; i++){
@@ -54,29 +56,62 @@ void RollerDrive::_thread_function(void){
 
 	while(1){
 		// Remote controler connected
-		if(_rm_connected->read() && _rm_automan->read() == 0){
-			// Both motor units at one time?
-			if(_rm_onoff->read()){
-				if (_rm_up->read()){
-					run_up(true, true);
-				} else if (_rm_down->read()){
-					run_down(true, true);
-				} else{
-					stop();
-				}
-			}else{
-				if (_rm_up->read()){
-					run_up(_rm_xxx->read(), !_rm_xxx->read());
-				} else if (_rm_down->read()){
-					run_down(_rm_xxx->read(), !_rm_xxx->read());
-				} else{
-					stop();
+		if(_rm_connected->read()){
+
+			// Manual control
+			if(_rm_automan->read() == 0){
+
+				// Both motor units at one time?
+				if(_rm_onoff->read()){
+					if (_rm_up->read()){
+						run_up(true, true);
+					} else if (_rm_down->read()){
+						run_down(true, true);
+					} else{
+						stop();
+					}
+				}else{
+					if (_rm_up->read()){
+						run_up(_rm_xxx->read(), !_rm_xxx->read());
+					} else if (_rm_down->read()){
+						run_down(_rm_xxx->read(), !_rm_xxx->read());
+					} else{
+						stop();
+					}
 				}
 			}
 
-			/*if(_sens_light->read() == 0){
-				stop();
-			}*/
+			// Automatic control
+			else{
+				// TODO poster changing
+
+				// Emergency stop in automatic mode
+				if(_rm_onoff->read() == 0){
+					stop();
+				}
+
+				// spust hledani plakatu
+				if(_rm_xxx->read()){
+					find_first_poster(0);
+				}
+
+
+				if(_find_poster){
+
+					// Nasel jsem plakat?
+					if((_sens_light_mark == false) && (_timer->read_ms() > 100)){
+						Thread::wait(250);
+						stop();
+						_timer->stop();
+
+
+						_find_poster = false;
+					}
+				}
+
+
+			}
+
 
 		}
 
@@ -84,6 +119,25 @@ void RollerDrive::_thread_function(void){
 		Thread::wait(50);
 	}
 }
+
+
+
+uint8_t RollerDrive::set_poster(uint8_t num){
+	return _sens_light_mark;
+}
+
+
+
+
+uint8_t RollerDrive::find_first_poster(uint8_t num){
+	_find_poster = true;
+	_timer->reset();
+	_timer->start();
+	run_up(true, true);
+
+	return 0;
+}
+
 
 /**
  * Read state of the light sensor.
@@ -109,24 +163,11 @@ void RollerDrive::sens_light_read(void){
 		_sens_light_cntr = 0;
 	}
 
-	// Is sensor output active in average? (active = logic low = false value)
+	// Is sensor output active after filtering (average)? (active = logic low = false value)
 	_sens_light_mark = (avg < (ROLLUP_LIGHT_AVG/2)) ? false : true;
 }
 
 
-uint8_t RollerDrive::set_poster(uint8_t num){
-	return _sens_light_mark;
-}
-
-
-
-
-uint8_t RollerDrive::find_first_poster(uint8_t num){
-
-
-
-	return 0;
-}
 
 
 
@@ -144,6 +185,10 @@ void RollerDrive::test_io(void){
 	printf("_sens_light =   %d\n\n", _sens_light->read());
 }
 
+
+/**
+ * Stop poster moving (both drives stop)
+ */
 uint8_t RollerDrive::stop(void){
 	*ul1 = 0; 	*ul2 = 1;	*ul3 = 0;
 
@@ -153,6 +198,9 @@ uint8_t RollerDrive::stop(void){
 	return tmp;
 }
 
+/**
+ * Run poster up (possible to drive each motor separately)
+ */
 uint8_t RollerDrive::run_up(bool top, bool bottom){
 	*ul1 = 1; 	*ul2 = 0;	*ul3 = 0;
 
@@ -162,6 +210,9 @@ uint8_t RollerDrive::run_up(bool top, bool bottom){
 	return tmp;
 }
 
+/**
+ * Run poster down (possible to drive each motor separately)
+ */
 uint8_t RollerDrive::run_down(bool top, bool bottom){
 	*ul1 = 0; 	*ul2 = 0;	*ul3 = 1;
 

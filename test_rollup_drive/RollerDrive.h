@@ -37,9 +37,12 @@ class RollerDrive{
 		PCA9536 * 		_expander;
 		Ticker *		_ticker;
 		Thread *		_thread;
+		Timer *			_timer;
 		bool			_sens_light_mark;
 		bool			_sens_light_array[ROLLUP_LIGHT_AVG];
 		uint8_t			_sens_light_cntr;
+
+		bool			_find_poster;
 
 		uint8_t 		run_up(bool top, bool bottom);
 		uint8_t 		run_down(bool top, bool bottom);
