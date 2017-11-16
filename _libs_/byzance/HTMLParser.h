@@ -123,7 +123,7 @@ public:
      */
 	static HttpError_t parse(char* request, string& response);
 
-	static void show_binary(struct_binary* tmp_bin, string& buffer);
+	static void show_binary(bin_component_t comp, string& buffer);
    
 protected:
 

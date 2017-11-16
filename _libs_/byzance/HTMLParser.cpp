@@ -166,33 +166,29 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		response += "<div style=\"color:#FF0000\">Note: this page is self-refreshing every second</div>";
 
-		struct_binary	tmp_bin;
+
 
 		// outer table
 		response += "<table cellspacing='5px'><tr><td>";
 
 		// firmware
-		BinManager::get_bin_info(BIN_COMPONENT_FIRMWARE, &tmp_bin);
 		response += "<h2>Firmware version</h2>\n";
-		HTMLParser::show_binary(&tmp_bin, response);
+		HTMLParser::show_binary(BIN_COMPONENT_FIRMWARE, response);
 		response += "</td><td>\n";
 
 		// backup
-		BinManager::get_bin_info(BIN_COMPONENT_BACKUP, &tmp_bin);
 		response += "<h2>Backup version</h2>\n";
-		HTMLParser::show_binary(&tmp_bin, response);
+		HTMLParser::show_binary(BIN_COMPONENT_BACKUP, response);
 		response += "</td></tr><tr><td>\n";
 
 		// bootloader
-		BinManager::get_bin_info(BIN_COMPONENT_BOOTLOADER, &tmp_bin);
 		response += "<h2>Bootloader version</h2>";
-		HTMLParser::show_binary(&tmp_bin, response);
+		HTMLParser::show_binary(BIN_COMPONENT_BOOTLOADER, response);
 		response += "</td><td>\n";
 
 		// buffer
-		BinManager::get_bin_info(BIN_COMPONENT_BUFFER, &tmp_bin);
 		response += "<h2>Buffer version</h2>";
-		HTMLParser::show_binary(&tmp_bin, response);
+		HTMLParser::show_binary(BIN_COMPONENT_BUFFER, response);
 
 		response += "</td></tr></table>\n";
 
@@ -1689,27 +1685,31 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 }
 
-void HTMLParser::show_binary(struct_binary* tmp_bin, string& buffer){
+void HTMLParser::show_binary(bin_component_t comp, string& buffer){
+
+	struct_binary	tmp_bin;
+
+	BinManager::get_bin_info(comp, &tmp_bin);
 
 	uint8_t	tmp_progress = 0;
 
 	buffer += "<table cellspacing='5px'>";
-	sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin->size);
+	sprintf(_buffer,"<tr><td>size</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.size);
 	buffer += _buffer;
-	sprintf(_buffer,"<tr><td>crc</td><td>0x%08X</td></tr>\n", (unsigned int)tmp_bin->crc);
+	sprintf(_buffer,"<tr><td>crc</td><td>0x%08X</td></tr>\n", (unsigned int)tmp_bin.crc);
 	buffer += _buffer;
-	sprintf(_buffer,"<tr><td>build_id</td><td>%s</td></tr>\n", (char*)tmp_bin->build_id);
+	sprintf(_buffer,"<tr><td>build_id</td><td>%s</td></tr>\n", (char*)tmp_bin.build_id);
 	buffer += _buffer;
-	sprintf(_buffer, "<tr><td>version</td><td>%s</td></tr>\n", (char*)tmp_bin->version);
+	sprintf(_buffer, "<tr><td>version</td><td>%s</td></tr>\n", (char*)tmp_bin.version);
 	buffer += _buffer;
-	sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin->timestamp);
+	sprintf(_buffer,"<tr><td>timestamp</td><td>%u</td></tr>\n", (unsigned int)tmp_bin.timestamp);
 	buffer += _buffer;
-	sprintf(_buffer,"<tr><td>usr_version</td><td>%s</td></tr>\n", (char*)tmp_bin->usr_version);
+	sprintf(_buffer,"<tr><td>usr_version</td><td>%s</td></tr>\n", (char*)tmp_bin.usr_version);
 	buffer += _buffer;
-	sprintf(_buffer,"<tr><td>usr_name</td><td>%s</td></tr>\n", (char*)tmp_bin->usr_name);
+	sprintf(_buffer,"<tr><td>usr_name</td><td>%s</td></tr>\n", (char*)tmp_bin.usr_name);
 	buffer += _buffer;
 	buffer += "<tr><td>state</td><td>";
-	switch(tmp_bin->state){
+	switch(tmp_bin.state){
 		case BINSTRUCT_STATE_INVALID:
 			buffer += "<div style=\"color:red\">invalid</div>";
 			break;
@@ -1728,12 +1728,12 @@ void HTMLParser::show_binary(struct_binary* tmp_bin, string& buffer){
 	}
 	buffer += "</td></tr>\n";
 	buffer += "<tr><td>progress</td><td>";
-	BinManager::get_progress(BIN_COMPONENT_BOOTLOADER, &tmp_progress);
+	BinManager::get_progress(comp, &tmp_progress);
 	sprintf(_buffer, "%d%%", tmp_progress);
 	buffer += _buffer;
 	buffer += "</td></tr>";
 	buffer += "<tr><td>busy</td><td>";
-	if(BinManager::is_busy(BIN_COMPONENT_BOOTLOADER)){
+	if(BinManager::is_busy(comp)){
 		buffer += "<div style=\"color:red\">yes</div>";
 	} else {
 		buffer += "<div style=\"color:green\">no</div>";

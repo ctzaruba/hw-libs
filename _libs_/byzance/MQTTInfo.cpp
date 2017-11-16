@@ -328,28 +328,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		(*_json_outcomming)["usr_name"] = picojson::value(tmp_bin.usr_name);
 		TOPIC_INFO_INFO("info: version: usr_name = %s\n", tmp_bin.usr_name);
 
-		switch(tmp_bin.state){
-			case BINSTRUCT_STATE_INVALID:
-				(*_json_outcomming)["state"] = picojson::value("invalid");
-				TOPIC_INFO_INFO("info: version: state = invalid\n");
-				break;
-			case BINSTRUCT_STATE_VALID:
-				(*_json_outcomming)["state"] = picojson::value("valid");
-				TOPIC_INFO_INFO("info: version: state = valid\n");
-				break;
-			case BINSTRUCT_STATE_ERASING:
-				(*_json_outcomming)["state"] = picojson::value("erasing");
-				TOPIC_INFO_INFO("info: version: state = erasing\n");
-				break;
-			case BINSTRUCT_STATE_ERASED:
-				(*_json_outcomming)["state"] = picojson::value("erased");
-				TOPIC_INFO_INFO("info: version: state = erased\n");
-				break;
-			default:
-				(*_json_outcomming)["state"] = picojson::value("unknown");
-				TOPIC_INFO_INFO("info: version: state = unknown\n");
-				break;
-		}
+		char buff[16];
+
+		BinManager::name_state(tmp_bin.state, buff);
+		(*_json_outcomming)["state"] = picojson::value(buff);
+		TOPIC_INFO_INFO("info: version: state - %s\n", buff);
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
@@ -585,61 +568,25 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		bin_state_t state;
 
+		char buff[16];
+
 		TOPIC_INFO_TRACE("info: homer is requesting state\n");
 
 		/*
 		 * BUFFER
 		 */
 		BinManager::get_state(BIN_COMPONENT_BUFFER, &state);
-
-		switch(state){
-		case BINSTRUCT_STATE_INVALID:
-			(*_json_outcomming)["buffer"] = picojson::value("invalid");
-			TOPIC_INFO_INFO("info: state buffer - invalid\n");
-			break;
-		case BINSTRUCT_STATE_VALID:
-			(*_json_outcomming)["buffer"] = picojson::value("valid");
-			TOPIC_INFO_INFO("info: state buffer - valid\n");
-			break;
-		case BINSTRUCT_STATE_ERASING:
-			(*_json_outcomming)["buffer"] = picojson::value("erasing");
-			TOPIC_INFO_INFO("info: state buffer - erasing\n");
-			break;
-		case BINSTRUCT_STATE_ERASED:
-			(*_json_outcomming)["buffer"] = picojson::value("erased");
-			TOPIC_INFO_INFO("info: state buffer - erased\n");
-			break;
-		default:
-			(*_json_outcomming)["buffer"] = picojson::value("unknown");
-			TOPIC_INFO_INFO("info: state buffer - unknown\n");
-		}
+		BinManager::name_state(state, buff);
+		(*_json_outcomming)["buffer"] = picojson::value(buff);
+		TOPIC_INFO_INFO("info: state buffer - %s\n", buff);
 
 		/*
 		 * BACKUP
 		 */
 		BinManager::get_state(BIN_COMPONENT_BACKUP, &state);
-
-		switch(state){
-		case BINSTRUCT_STATE_INVALID:
-			(*_json_outcomming)["backup"] = picojson::value("invalid");
-			TOPIC_INFO_INFO("info: state backup - invalid\n");
-			break;
-		case BINSTRUCT_STATE_VALID:
-			(*_json_outcomming)["backup"] = picojson::value("valid");
-			TOPIC_INFO_INFO("info: state backup - valid\n");
-			break;
-		case BINSTRUCT_STATE_ERASING:
-			(*_json_outcomming)["backup"] = picojson::value("erasing");
-			TOPIC_INFO_INFO("info: state backup - erasing\n");
-			break;
-		case BINSTRUCT_STATE_ERASED:
-			(*_json_outcomming)["backup"] = picojson::value("erased");
-			TOPIC_INFO_INFO("info: state backup - erased\n");
-			break;
-		default:
-			(*_json_outcomming)["backup"] = picojson::value("unknown");
-			TOPIC_INFO_INFO("info: state backup - unknown\n");
-		}
+		BinManager::name_state(state, buff);
+		(*_json_outcomming)["backup"] = picojson::value(buff);
+		TOPIC_INFO_INFO("info: state backup - %s\n", buff);
 
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
