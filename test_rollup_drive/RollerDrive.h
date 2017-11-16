@@ -18,20 +18,45 @@
 #define ROLLUP_BOTTOM_RELAY_RUN		((uint8_t) 3)
 #define ROLLUP_BOTTOM_RELAY_DIR		((uint8_t) 2)
 
-
+#define	ROLLUP_LIGHT_AVG			((uint8_t) 4)
 
 class RollerDrive{
 	public:
 		RollerDrive(void);
 		uint8_t set_poster(uint8_t num);
+		uint8_t find_first_poster(uint8_t num);
 		uint8_t stop(void);
-		uint8_t run_forward(void);
-		uint8_t run_backward(void);
+
+		uint8_t rm_run_up(bool top, bool bottom);
+		uint8_t run_run_down(bool top, bool bottom);
+
+		void sens_light_read(void);
+		void test_io(void);
 
 	private:
-		PCA9536 * 	_expander;
+		PCA9536 * 		_expander;
+		Ticker *		_ticker;
+		Thread *		_thread;
+		bool			_sens_light_mark;
+		bool			_sens_light_array[ROLLUP_LIGHT_AVG];
+		uint8_t			_sens_light_cntr;
 
+		uint8_t 		run_up(bool top, bool bottom);
+		uint8_t 		run_down(bool top, bool bottom);
+		void			_thread_function(void);
 
+		DigitalIn * _rm_up;			// Pressed = 1, released = 0
+		DigitalIn * _rm_down;		// Pressed = 1, released = 0
+		DigitalIn * _rm_xxx;		// Pressed = 1, released = 0
+		DigitalIn * _rm_onoff;		// On = 1, off = 0
+		DigitalIn * _rm_connected;	// Remote connected = 1, disconnected = 0
+		DigitalIn * _rm_automan;	// Auto = 1, man = 0
+
+		DigitalIn * _sens_light;	// No reflected light received = 1, else 0
+
+		DigitalOut * ul3;
+		DigitalOut * ul2;
+		DigitalOut * ul1;
 };
 
 #endif /* ROLLERDRIVE_H_ */

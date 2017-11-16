@@ -9,39 +9,165 @@
 #include "RollerDrive.h"
 
 
+
 RollerDrive::RollerDrive(void){
+	_rm_up = new DigitalIn(Y02);
+	_rm_down = new DigitalIn(Y03);
+	_rm_xxx = new DigitalIn(Y04);
+	_rm_onoff = new DigitalIn(Y05);
+
+	_rm_connected = new DigitalIn(Y06);
+	_rm_automan = new DigitalIn(Y07);
+	_sens_light = new DigitalIn(Y08);
+
+	ul1 = new DigitalOut(Y12);
+	ul2 = new DigitalOut(Y13);
+	ul3 = new DigitalOut(Y14);
+
+
 	_expander = new PCA9536(X07,X06);
+	_ticker = new Ticker();
+	_thread = new Thread();
+
+
+	_sens_light_cntr = 0;
+	for(uint8_t i = 0; i < ROLLUP_LIGHT_AVG; i++){
+		_sens_light_array[i] = false;	// Sensor output is active in logic low (false value)
+	}
+
 	_expander->set_value(0);
 	Thread::wait(20);
 	_expander->set_all_outputs();
+
+	// Start the roller thread
+	_thread->start(callback(this, &RollerDrive::_thread_function));
+}
+
+
+
+
+void RollerDrive::_thread_function(void){
+	// Start ticker for periodic light sensor measurement
+	//_ticker->attach(this, &RollerDrive::sens_light_read, 0.01);
+	_ticker->attach(callback(this, &RollerDrive::sens_light_read), 0.01);
+
+
+	while(1){
+		// Remote controler connected
+		if(_rm_connected->read() && _rm_automan->read() == 0){
+			// Both motor units at one time?
+			if(_rm_onoff->read()){
+				if (_rm_up->read()){
+					run_up(true, true);
+				} else if (_rm_down->read()){
+					run_down(true, true);
+				} else{
+					stop();
+				}
+			}else{
+				if (_rm_up->read()){
+					run_up(_rm_xxx->read(), !_rm_xxx->read());
+				} else if (_rm_down->read()){
+					run_down(_rm_xxx->read(), !_rm_xxx->read());
+				} else{
+					stop();
+				}
+			}
+
+			/*if(_sens_light->read() == 0){
+				stop();
+			}*/
+
+		}
+
+
+		Thread::wait(50);
+	}
+}
+
+/**
+ * Read state of the light sensor.
+ * Sensor output is active in logic low (false value).
+ */
+void RollerDrive::sens_light_read(void){
+	uint8_t avg = 0;
+	//_sens_light_mark = _sens_light->read() ? true : false;
+
+	// Read and save value
+	_sens_light_array[_sens_light_cntr] = _sens_light->read() ? true : false;
+
+	// Found average value
+	for(uint8_t i = 0; i < ROLLUP_LIGHT_AVG; i++){
+		avg += (uint8_t)(_sens_light_array[i]);
+	}
+
+	// Increment array position counter.
+	_sens_light_cntr++;
+
+	// If counter overflows, reset the counter.
+	if(_sens_light_cntr >= ROLLUP_LIGHT_AVG){
+		_sens_light_cntr = 0;
+	}
+
+	// Is sensor output active in average? (active = logic low = false value)
+	_sens_light_mark = (avg < (ROLLUP_LIGHT_AVG/2)) ? false : true;
 }
 
 
 uint8_t RollerDrive::set_poster(uint8_t num){
+	return _sens_light_mark;
+}
+
+
+
+
+uint8_t RollerDrive::find_first_poster(uint8_t num){
+
+
 
 	return 0;
 }
 
 
 
+/**
+ * Debug function. Read and print all IOs.
+ */
+void RollerDrive::test_io(void){
+	printf("_rm_up =        %d\n", _rm_up->read());
+	printf("_rm_down =      %d\n", _rm_down->read());
+	printf("_rm_xxx =       %d\n", _rm_xxx->read());
+	printf("_rm_onoff =     %d\n", _rm_onoff->read());;
+	printf("_rm_connected = %d\n", _rm_connected->read());
+	printf("_rm_automan =   %d\n", _rm_automan->read());
+
+	printf("_sens_light =   %d\n\n", _sens_light->read());
+}
+
 uint8_t RollerDrive::stop(void){
+	*ul1 = 0; 	*ul2 = 1;	*ul3 = 0;
+
 	// Turn off all relays -> stop all drives
 	uint8_t tmp = _expander->set_value(0b0000);
 	//printf("RollerDrive: %d\n",tmp);
 	return tmp;
 }
 
-uint8_t RollerDrive::run_forward(void){
+uint8_t RollerDrive::run_up(bool top, bool bottom){
+	*ul1 = 1; 	*ul2 = 0;	*ul3 = 0;
+
 	// Prepare value and set all realys at one time
-	uint8_t tmp = _expander->set_value((0 << ROLLUP_TOP_RELAY_DIR) + (1 << ROLLUP_TOP_RELAY_RUN) + (0 << ROLLUP_BOTTOM_RELAY_DIR) + (1 << ROLLUP_BOTTOM_RELAY_RUN));
-	//printf("RollerDrive: %d\n",tmp);
+	uint8_t tmp = _expander->set_value((((1 << ROLLUP_TOP_RELAY_DIR) + (1 << ROLLUP_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
+			(((1 << ROLLUP_BOTTOM_RELAY_DIR) + (1 << ROLLUP_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
 	return tmp;
 }
 
-uint8_t RollerDrive::run_backward(void){
+uint8_t RollerDrive::run_down(bool top, bool bottom){
+	*ul1 = 0; 	*ul2 = 0;	*ul3 = 1;
+
 	// Prepare value and set all realys at one time
-	uint8_t tmp = _expander->set_value((1 << ROLLUP_TOP_RELAY_DIR) + (1 << ROLLUP_TOP_RELAY_RUN) + (1 << ROLLUP_BOTTOM_RELAY_DIR) + (1 << ROLLUP_BOTTOM_RELAY_RUN));
-	//printf("RollerDrive: %d\n",tmp);
+	uint8_t tmp = _expander->set_value((((0 << ROLLUP_TOP_RELAY_DIR) + (1 << ROLLUP_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
+			(((0 << ROLLUP_BOTTOM_RELAY_DIR) + (1 << ROLLUP_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
 	return tmp;
 }
 

@@ -6,12 +6,13 @@
 
 RollerDrive roller;
 
-DigitalIn btn_stop(Y15);
-DigitalIn btn_back(Y17);
+DigitalIn btn_usr(USER_BUTTON);
 
-DigitalOut ul3(Y14);
-DigitalOut ul2(Y13);
-DigitalOut ul1(Y12);
+
+
+
+
+
 
 //initiate AM2302 sensor
 //DHT sensor(X10, AM2302);
@@ -53,25 +54,35 @@ void init(){
 
 	Thread::wait(1000);
 
+
 }
 
 
 
 
-bool dir = false;
+/*bool dir = false;
 bool stop = false;
-uint16_t cntr = 0;
+uint16_t cntr = 0;*/
 
 void loop(){
-	Thread::wait(250);
-	cntr++;
+	Thread::wait(1000);
+
+	roller.test_io();
+
+
+	//cntr++;
 
 	  //pc.printf("\ncntr=%d (stop=%d, dir=%d)\n", cntr, btn_stop.read(), btn_back.read());
 
 
+
+
+
+
+
 	// FUNKCNI kod "tam a zpet" s ovladani spinaci na kabelu, bez svetelneho senzoru.
 	// Prikaz z tlacitka "stop"
-	if(!btn_stop){
+	/*if(!btn_stop){
 		ul1 = 0;
 		ul2 = 0;
 		ul3 = 1;
@@ -121,7 +132,7 @@ void loop(){
 		dir = !dir;
 		cntr = 0;
 		pc.printf("cntr > 45\n");
-	}
+	}*/
 
 
 
