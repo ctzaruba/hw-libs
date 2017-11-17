@@ -654,8 +654,10 @@ int BinManager::backup_start(bool check_build_id){
 
 	int rc;
 
+	BINMANAGER_WARNING("binmgr: backup_start: function start\n");
+
 	if(_bin_backup.busy){
-		BINMANAGER_WARNING("binmgr: backup: already in progress\n");
+		BINMANAGER_WARNING("binmgr: backup_start: already in progress\n");
 		return BINMGR_ERROR_BUSY;
 	}
 
@@ -666,7 +668,7 @@ int BinManager::backup_start(bool check_build_id){
 	 * in all cases backup should be valid from constructor
 	 */
 	if(_bin_buffer.busy){
-		BINMANAGER_WARNING("binmgr: backup: buffer is busy - probably erasing or uploading data\n");
+		BINMANAGER_WARNING("binmgr: backup_start: buffer is busy - probably erasing or uploading data\n");
 		return BINMGR_ERROR_BUSY;
 	}
 
@@ -675,19 +677,19 @@ int BinManager::backup_start(bool check_build_id){
 	 * It's usually after "defaults" command in bootloader
 	 */
 	if(_bin_firmware.bin.state != BINSTRUCT_STATE_VALID){
-		BINMANAGER_WARNING("binmgr: backup: invalid firmware, nothing to backup\n");
+		BINMANAGER_WARNING("binmgr: backup_start: invalid firmware, nothing to backup\n");
 		return BINMGR_ERROR_FAILED;
 	}
 
 	// backup file is invalid or current backup doesn't match running firmware
 	if((_bin_backup.bin.state!=BINSTRUCT_STATE_VALID)||(check_build_id&&(strcmp(_bin_firmware.bin.build_id, _bin_backup.bin.build_id)!=0))){
 
-		BINMANAGER_WARNING("binmgr: backup: backup is invalid, starting procedure\n");
+		BINMANAGER_WARNING("binmgr: backup_start: backup is invalid, starting procedure\n");
 
 		rc = _backup_prepare();
 		if(rc==0){
 
-			BINMANAGER_WARNING("binmgr: backup: already backed up\n");
+			BINMANAGER_WARNING("binmgr: backup_start: already backed up\n");
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
 			_bin_backup.busy	= false;
 
@@ -695,7 +697,7 @@ int BinManager::backup_start(bool check_build_id){
 
 		} else if (rc<0){
 
-			BINMANAGER_ERROR("binmgr: init: backup fail %d\n", rc);
+			BINMANAGER_ERROR("binmgr: backup_start: backup fail %d\n", rc);
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_bin_backup.busy	= false;
 
@@ -706,7 +708,7 @@ int BinManager::backup_start(bool check_build_id){
 			_backup_index 	= 0;
 			_backup_counter = rc;
 
-			BINMANAGER_WARNING("binmgr: backup: has started, cnt = %d\n", rc);
+			BINMANAGER_WARNING("binmgr: backup_start: has started, cnt = %d\n", rc);
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_bin_backup.busy	= true;
 
@@ -780,9 +782,9 @@ void BinManager::buffer_erase(uint32_t size){
 	// TODO: ne nutně ++
 	_erase_counter++;
 
-	// set erasing flag
+	// set erasing flag and busy flag
 	set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASING);
-	_bin_backup.busy	= true;
+	set_busy(BIN_COMPONENT_BUFFER, true);
 
 	return;
 }
@@ -1358,21 +1360,21 @@ int BinManager::_save_binary(bin_component_t comp){
 	switch(comp){
 	case BIN_COMPONENT_BOOTLOADER:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER,	&_bin_bootloader.bin, sizeof(struct_binary));
-		BINMANAGER_DEBUG("binmgr: _save_binary: bootloader struct has been saved\n");
 		break;
 	case BIN_COMPONENT_FIRMWARE:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE,	&_bin_firmware.bin, sizeof(struct_binary));
-		BINMANAGER_DEBUG("binmgr: _save_binary: firmware struct has been saved\n");
 		break;
 	case BIN_COMPONENT_BACKUP:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP,		&_bin_backup.bin, sizeof(struct_binary));
-		BINMANAGER_DEBUG("binmgr: _save_binary: backup  struct has been saved\n");
 		break;
 	case BIN_COMPONENT_BUFFER:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER,		&_bin_buffer.bin, sizeof(struct_binary));
-		BINMANAGER_DEBUG("binmgr: _save_binary: buffer  struct has been saved\n");
 		break;
 	}
+
+	char buff[16];
+	name_component(comp, buff);
+	BINMANAGER_DEBUG("binmgr: _save_binary: struct %s has been saved\n", buff);
 
 	return rc;
 
@@ -1381,6 +1383,14 @@ int BinManager::_save_binary(bin_component_t comp){
 void BinManager::_copy_binary(bin_component_t dest, bin_component_t src, bool copy_state){
 
 	bin_state_t tmp_state = BINSTRUCT_STATE_INVALID;
+
+	char buff_src[16];
+	char buff_dest[16];
+
+	name_component(dest, buff_dest);
+	name_component(src, buff_src);
+
+	BINMANAGER_DEBUG("binmgr: _copy_binary: copying binary info from %s to %s\n", buff_src, buff_dest);
 
 	if(copy_state){
 		// original state of destination before memcpy
@@ -1406,6 +1416,12 @@ void BinManager::_copy_binary(bin_component_t dest, bin_component_t src, bool co
 void BinManager::_copy_binary(bin_component_t dest, struct_binary* src, bool copy_state){
 
 	bin_state_t tmp_state = BINSTRUCT_STATE_INVALID;
+
+	char buff_dest[16];
+
+	name_component(dest, buff_dest);
+
+	BINMANAGER_DEBUG("binmgr: _copy_binary: copying binary info from some temp STRUCT to %s\n", buff_dest);
 
 	if(copy_state){
 		// original state of destination before memcpy

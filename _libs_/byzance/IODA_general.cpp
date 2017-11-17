@@ -723,6 +723,11 @@ void Byzance::_thread_byzance_function() {
 
 		BinManager::yield();
 
+		// must be yielded automatically independently of connection status
+		// because update can be in progress and connection could be lost
+		// in that case update process is ended in yield
+		worker->yield();
+
 		// when autobackup is disabled during backup process,
 		// backup process is stopped
 		rc = Configurator::get_autobackup(&tmp32);
@@ -944,8 +949,6 @@ void Byzance::_thread_byzance_function() {
 				} while(rc==0);
 
 			}
-
-			worker->yield();
 
 		} else {
 			// disconnected -> nothing to do
