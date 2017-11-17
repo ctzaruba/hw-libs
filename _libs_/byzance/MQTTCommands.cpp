@@ -174,6 +174,8 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			_bin_size_written	 	= 0;
 
 			// start timer
+			_timer_upload.stop();
+			_timer_upload.reset();
 			_timer_upload.start();
 			TOPIC_COMMANDS_ERROR("commands: upload/start: timer has started\n");
 
@@ -238,6 +240,9 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			// compulsory labels "part", "size", "data", "crc"
 			if(!json_data_incomming.contains("part") || !json_data_incomming.contains("size") || !json_data_incomming.contains("data") || !json_data_incomming.contains("crc")){
 
+				_timer_upload.reset();
+				TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
+
 				TOPIC_COMMANDS_ERROR("commands: missing label part or size or data or crc\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
 				_req_done(&result);
@@ -260,6 +265,9 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), json_data_incomming.get("data").get<string>().size()) != 0){
 
+				_timer_upload.reset();
+				TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
+
 				TOPIC_COMMANDS_ERROR("commands: upload/data: base64 decode error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
 				_req_done(&result);
@@ -281,6 +289,9 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				TOPIC_COMMANDS_DEBUG("commands: upload/data: part CRC OK\n");
 			} else {
 
+				_timer_upload.reset();
+				TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
+
 				TOPIC_COMMANDS_ERROR("commands: upload/data: part CRC error\n");
 				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 				_req_done(&result);
@@ -291,6 +302,9 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			if(part_index_received!=_part_index_expected){
 				// vyhodí chybu o tom, že čeká něco jiného
 				(*_json_outcomming)["part_required"] = picojson::value((double)_part_index_expected);
+
+				_timer_upload.reset();
+				TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
 
 				TOPIC_COMMANDS_ERROR("commands: upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
 				result.rc = ERROR_CODE_COMMAND_UNEXPECTED_PART;

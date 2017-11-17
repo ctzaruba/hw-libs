@@ -152,7 +152,16 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 					return succesfull;
 				}
 
+				t.reset();
+				// client yields before every send message
+				_client->yield(1000);
+
 				send_state = _client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS0);
+
+				// client yields after every send message
+				_client->yield(1000);
+
+				CLIENT_ERROR("client: sender: send took %d ms\n", t.read_ms());
 
 				if(send_state){
 					CLIENT_ERROR("client: sender: msg send error = %d, attempt #%d\n", send_state, send_attempt);
@@ -236,19 +245,27 @@ void ByzanceClient::thread_connection() {
 
 				_client_connected = true;
 
+				// client yields
+				_client->yield(1000);
+
 				/*
 				 * SEND DATA FROM IODA
 				 */
 				osEvent evt = Thread::signal_wait(0, 1);
 				if ((evt.value.signals & 1) && evt.status == osEventSignal){
-					rc = ByzanceClient::send(_buff_out, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
-					if(rc<0){
-						CLIENT_ERROR("client: send error = %d\n", rc);
-						destroy_client();
-						Thread::wait(500);
-					} else if (rc>0){
-						CLIENT_TRACE("client: sent %d messages from IODA\n", rc);
-					}
+
+					// flush the whole send buffer
+					do{
+						rc = ByzanceClient::send(_buff_out, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
+						if(rc<0){
+							CLIENT_ERROR("client: send error = %d\n", rc);
+							destroy_client();
+							Thread::wait(500);
+						} else if (rc>0){
+							CLIENT_TRACE("client: sent %d messages from IODA\n", rc);
+						}
+
+					} while (rc!=0);
 				}
 
 				/*
