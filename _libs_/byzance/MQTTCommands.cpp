@@ -79,7 +79,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				return;
 			}
 
-			TOPIC_COMMANDS_INFO("commands: upload/start\n");
+			TOPIC_COMMANDS_INFO("commands: upload/start - request accepted\n");
 
 			struct_binary tmp_bin;
 
@@ -127,13 +127,18 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 				if(tmp_state==BINSTRUCT_STATE_VALID){
-					TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary\n");
+					TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary, aborting\n");
 					result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
 					_req_done(&result);
 					return;
+				} else {
+					TOPIC_COMMANDS_WARNING("commands: upload/start: binary is currently in buffer, but it's invalid\n");
 				}
+			} else {
+				TOPIC_COMMANDS_WARNING("commands: upload/start: requested bin is different than bin in buffer, diff=%d\n", rc);
 			}
 
+			TOPIC_COMMANDS_WARNING("commands: upload/start: upload process continues\n");
 
 			/*
 			 * disable flashflag in all cases, from now there can be mess in extmem and integrity of files can be broken
@@ -170,6 +175,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// start timer
 			_timer_upload.start();
+			TOPIC_COMMANDS_ERROR("commands: upload/start: timer has started\n");
 
 			/*
 			 * send response
@@ -194,6 +200,12 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 			} else {
 
+				/*
+				 * Stop timer
+				 */
+				_timer_upload.stop();
+				TOPIC_COMMANDS_ERROR("commands: upload/start: timer has stopped\n");
+
 				TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 				_req_done(&result);
@@ -209,6 +221,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			 * Stop timer
 			 */
 			_timer_upload.stop();
+			TOPIC_COMMANDS_ERROR("commands: upload/start: timer has stopped\n");
 
 			TOPIC_COMMANDS_INFO("commands: upload/end: sucessfuly ended\n");
 			result.rc = ERROR_CODE_OK;
@@ -290,6 +303,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			 */
 
 			_timer_upload.reset();
+			TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
 
 			// will be removed in upload/end
 			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
@@ -432,6 +446,8 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				_req_done(&result);
 				return;
 			}
+
+			TOPIC_COMMANDS_ERROR("commands: bin in buffer seems to be OK, update continues\n");
 
 			uint32_t rc = 0;
 

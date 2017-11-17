@@ -470,10 +470,18 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val, uint32_t ms){
 
 	int rc = 0;
 
+	char _name[16];
+	char _state_old[16];
+	char _state_new[16];
+
+	name_component(comp, _name);
+	name_state(_component_ptr(comp)->bin.state, _state_old);
+	name_state(val, _state_new);
+
 	// parameter has changed
 	if(val!=_component_ptr(comp)->bin.state){
 
-		BINMANAGER_DEBUG("binmgr: state of comp = %d has changed from %d to %d\n", comp, _component_ptr(comp)->bin.state, val);
+		BINMANAGER_DEBUG("binmgr: state of comp = %s has changed from %s to %s\n", _name, _state_old, _state_new);
 
 		_component_ptr(comp)->bin.state = val;
 		rc = _save_binary(comp);
@@ -488,7 +496,7 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val, uint32_t ms){
 		}
 
 	} else {
-		BINMANAGER_TRACE("binmgr: state of comp = %d is %d (unchanged)\n", comp, val);
+		BINMANAGER_TRACE("binmgr: state of comp = %s is %s (unchanged)\n", _name, _state_old);
 	}
 
 	BINMANAGER_MUTEX_UNLOCK;
@@ -788,6 +796,17 @@ int	BinManager::update_component(bin_component_t comp){
 
 	BINMANAGER_TRACE("binmgr: update start\n");
 
+	switch(comp){
+	case BIN_COMPONENT_BOOTLOADER:
+		BINMANAGER_TRACE("binmgr: update component bootloader\n");
+		break;
+	case BIN_COMPONENT_BACKUP:
+		BINMANAGER_TRACE("binmgr: update component backup\n");
+		break;
+	default:
+		BINMANAGER_ERROR("binmgr: update component ERROR\n");
+	}
+
 	BinManager::show_binary(&_bin_buffer.bin);
 
 	// todo: asi malloc a navratova hodnota z neho
@@ -889,6 +908,20 @@ int	BinManager::update_component(bin_component_t comp){
 
 		BINMANAGER_TRACE("binmgr: done %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 
+
+		/*
+		 * update progress in BinManager
+		 */
+		uint32_t tmp32 = 0;
+		uint32_t tmp_progress = 0;
+
+		// get source size
+		BinManager::get_size(BIN_COMPONENT_BUFFER, &tmp32);
+
+		// calculate destination progress
+		tmp_progress = (((i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE)*100)/tmp32;
+		BinManager::set_progress(comp, (uint8_t)tmp_progress);
+
 		// callback for external led blinking
 		if(_led_blink){
 			_led_blink.call();
@@ -896,6 +929,9 @@ int	BinManager::update_component(bin_component_t comp){
 	}
 
 	BINMANAGER_TRACE("binmgr: updating component info\n");
+
+	// update destination (bootloader or backup) with informations from source (buffer)
+	_copy_binary(comp, BIN_COMPONENT_BUFFER, false);
 
 	// mark binary as valid
 	set_state(comp, BINSTRUCT_STATE_VALID);
@@ -1406,6 +1442,45 @@ bin_wrapper* BinManager::_component_ptr(bin_component_t comp){
 	}
 
 	return NULL;
+}
+
+void BinManager::name_component(bin_component_t comp, char* name){
+
+	switch(comp){
+	case BIN_COMPONENT_BOOTLOADER:
+		strcpy(name, "bootloader");
+		return;
+	case BIN_COMPONENT_FIRMWARE:
+		strcpy(name, "firmware");
+		return;
+	case BIN_COMPONENT_BACKUP:
+		strcpy(name, "backup");
+		return;
+	case BIN_COMPONENT_BUFFER:
+		strcpy(name, "buffer");
+		return;
+	}
+
+	return;
+}
+
+void BinManager::name_state(bin_state_t state, char* name){
+	switch(state){
+	case BINSTRUCT_STATE_INVALID:
+		strcpy(name, "INVALID");
+		return;
+	case BINSTRUCT_STATE_VALID:
+		strcpy(name, "VALID");
+		return;
+	case BINSTRUCT_STATE_ERASING:
+		strcpy(name, "ERASING");
+		return;
+	case BINSTRUCT_STATE_ERASED:
+		strcpy(name, "ERASED");
+		return;
+	}
+
+	return;
 }
 
 void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state)) {

@@ -414,7 +414,7 @@ class BinManager {
 
 		/**
 		* 
-		* \param
+		* \param bootloader, backup
 		* \return
 		*/
 		static int	update_component(bin_component_t comp);
@@ -425,6 +425,20 @@ class BinManager {
 		* \return
 		*/
 		static int	flash_firmware(FlashMode_t mode);
+
+		/**
+		*
+		* \param
+		* \return
+		*/
+	    static void 			name_component(bin_component_t comp, char* name);
+
+		/**
+		*
+		* \param
+		* \return
+		*/
+	    static void				name_state(bin_state_t state, char* name);
 
 		/** TODO add brief
 	     *
