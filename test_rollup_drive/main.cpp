@@ -67,7 +67,7 @@ uint16_t cntr = 0;*/
 void loop(){
 	Thread::wait(1000);
 
-	roller.test_io();
+	//roller.test_io();
 
 
 	//cntr++;

@@ -27,6 +27,7 @@ class RollerDrive{
 		uint8_t find_first_poster(uint8_t num);
 		uint8_t stop(void);
 
+
 		uint8_t rm_run_up(bool top, bool bottom);
 		uint8_t run_run_down(bool top, bool bottom);
 
@@ -39,14 +40,20 @@ class RollerDrive{
 		Thread *		_thread;
 		Timer *			_timer;
 		bool			_sens_light_mark;
+		bool			_sens_light_mark_previos;
 		bool			_sens_light_array[ROLLUP_LIGHT_AVG];
 		uint8_t			_sens_light_cntr;
+		int32_t 		_edge_time = 0;
+		int32_t 		_edge_time_previos = 0;
+
 
 		bool			_find_poster;
 
 		uint8_t 		run_up(bool top, bool bottom);
 		uint8_t 		run_down(bool top, bool bottom);
 		void			_thread_function(void);
+		uint8_t			 _proccess_time_edge(int32_t num);
+
 
 		DigitalIn * _rm_up;			// Pressed = 1, released = 0
 		DigitalIn * _rm_down;		// Pressed = 1, released = 0
@@ -57,6 +64,7 @@ class RollerDrive{
 
 		DigitalIn * _sens_light;	// No reflected light received = 1, else 0
 
+		PwmOut * _piezo;
 		DigitalOut * ul3;
 		DigitalOut * ul2;
 		DigitalOut * ul1;

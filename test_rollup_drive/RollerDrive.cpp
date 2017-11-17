@@ -24,6 +24,8 @@ RollerDrive::RollerDrive(void){
 	ul2 = new DigitalOut(Y13);
 	ul3 = new DigitalOut(Y14);
 
+	_piezo = new PwmOut(Y09);
+
 
 	_expander = new PCA9536(X07,X06);
 	_ticker = new Ticker();
@@ -32,10 +34,18 @@ RollerDrive::RollerDrive(void){
 
 	_find_poster = false;
 
-	_sens_light_cntr = 0;
+
 	for(uint8_t i = 0; i < ROLLUP_LIGHT_AVG; i++){
 		_sens_light_array[i] = false;	// Sensor output is active in logic low (false value)
 	}
+	_sens_light_cntr = 0;
+	_sens_light_mark_previos = false;
+	_sens_light_mark = false;
+
+	_edge_time = 0;
+	_edge_time_previos = 0;
+
+	_piezo->period_us(400); //inicializace 400 Hz - 2500
 
 	_expander->set_value(0);
 	Thread::wait(20);
@@ -49,10 +59,15 @@ RollerDrive::RollerDrive(void){
 
 
 void RollerDrive::_thread_function(void){
+	 static osEvent evt;
+
 	// Start ticker for periodic light sensor measurement
 	//_ticker->attach(this, &RollerDrive::sens_light_read, 0.01);
-	_ticker->attach(callback(this, &RollerDrive::sens_light_read), 0.01);
+	_ticker->attach(callback(this, &RollerDrive::sens_light_read), 0.008);
 
+
+	_timer->reset();
+	_timer->start();
 
 	while(1){
 		// Remote controler connected
@@ -70,6 +85,7 @@ void RollerDrive::_thread_function(void){
 					} else{
 						stop();
 					}
+				// One motor at this time
 				}else{
 					if (_rm_up->read()){
 						run_up(_rm_xxx->read(), !_rm_xxx->read());
@@ -85,6 +101,14 @@ void RollerDrive::_thread_function(void){
 			else{
 				// TODO poster changing
 
+
+				// Light sensor edge found?
+				if((evt.status == osEventSignal) && (evt.value.signals & 0x01)){
+					//osSignalClear (_thread->gettid(), 0x01);
+					_proccess_time_edge(_edge_time - _edge_time_previos);
+				}
+
+
 				// Emergency stop in automatic mode
 				if(_rm_onoff->read() == 0){
 					stop();
@@ -96,7 +120,7 @@ void RollerDrive::_thread_function(void){
 				}
 
 
-				if(_find_poster){
+				/*if(_find_poster){
 
 					// Nasel jsem plakat?
 					if((_sens_light_mark == false) && (_timer->read_ms() > 100)){
@@ -107,19 +131,40 @@ void RollerDrive::_thread_function(void){
 
 						_find_poster = false;
 					}
-				}
-
-
+				}*/
 			}
-
-
 		}
 
+		evt = Thread::signal_wait(0x01, 50);
 
-		Thread::wait(50);
 	}
 }
 
+
+uint8_t RollerDrive::_proccess_time_edge(int32_t num){
+	printf("_procces_time_edge: now=%dms, difference=%dms/\n", _timer->read_ms(), num);
+
+	// Direction - down
+	if((num > 65) && (num < 105)){	// 75ms pro originalni plakaty
+		printf("Sensor on the poster mark.\n\n");
+		_piezo->write(0.5);
+		Thread::wait(1100);
+		_piezo->write(0.0);
+
+		stop();
+		Thread::wait(4000);
+		run_up(true, true);
+
+	} else if((num > 105) && (num < 150)){
+		printf("Sensor on top of the poster.\n\n");
+	} else if((num > 2600) && (num < 2900)){
+		printf("Beginning of the top white paper mark.\n\n");
+	} else if((num > 4700) && (num < 5300)){
+		printf("Next poster.\n\n");
+	}
+
+	return 0;
+}
 
 
 uint8_t RollerDrive::set_poster(uint8_t num){
@@ -131,8 +176,8 @@ uint8_t RollerDrive::set_poster(uint8_t num){
 
 uint8_t RollerDrive::find_first_poster(uint8_t num){
 	_find_poster = true;
-	_timer->reset();
-	_timer->start();
+	/*_timer->reset();
+	_timer->start();*/
 	run_up(true, true);
 
 	return 0;
@@ -145,10 +190,24 @@ uint8_t RollerDrive::find_first_poster(uint8_t num){
  */
 void RollerDrive::sens_light_read(void){
 	uint8_t avg = 0;
-	//_sens_light_mark = _sens_light->read() ? true : false;
+	static uint8_t last = 0;
 
 	// Read and save value
 	_sens_light_array[_sens_light_cntr] = _sens_light->read() ? true : false;
+
+
+	// Debug print
+	if(last != _sens_light_array[_sens_light_cntr]){
+		_edge_time_previos = _edge_time;
+		_edge_time = _timer->read_ms();
+		//_timer->reset();
+
+		printf("Ticker: %d/%dms\n", _edge_time_previos, _edge_time);
+		_thread->signal_set(0x01);
+	}
+	last = _sens_light_array[_sens_light_cntr];
+
+
 
 	// Found average value
 	for(uint8_t i = 0; i < ROLLUP_LIGHT_AVG; i++){
