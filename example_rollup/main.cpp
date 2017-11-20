@@ -22,12 +22,9 @@ AnalogIn   light(X05);
 //initiate I2C for MS5637
 ms5637 ms(X07,X06);
 
-DigitalIn clv_open(X01);
+PwmOut backlight(Y08);
 
-bool clv_unlock = 0;
-
-bool open_current = 0;
-bool open_previous = 0;
+bool clv_open = 0;
 
 Timer t;
 
@@ -43,23 +40,30 @@ int err;
 uint8_t keyA[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
 uint8_t keyB[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
+ANALOG_OUTPUT(blocko_temperatre_ms5637);
+ANALOG_OUTPUT(blocko_pressure_ms5637);
+ANALOG_OUTPUT(blocko_temperatre_sht21);
+ANALOG_OUTPUT(blocko_humidity_sht21);
+ANALOG_OUTPUT(blocko_light_intensity);
+
+ANALOG_INPUT(blocko_backlight, {
+	if(value < 0 || value > 1){
+		backlight.write(1);
+		return;
+	}
+	backlight.write(1-value);
+});
+
 /*
- * BLOCKO OUTPUTS
+ * Blocko input for opening CLV
  */
+DIGITAL_INPUT(blocko_clv_open, {
+    clv_open = value;
+});
 
-ANALOG_OUTPUT(temperatre_ms5637);
-ANALOG_OUTPUT(pressure_ms5637);
-ANALOG_OUTPUT(temperatre_sht21);
-ANALOG_OUTPUT(humidity_sht21);
-ANALOG_OUTPUT(light_intensity);
-
-DIGITAL_INPUT(blocko_clv_unlock, {
-    clv_unlock = value;
-})
-
+/*
+ */
 MESSAGE_OUTPUT(blocko_rfid, STRING);
-
-DIGITAL_OUTPUT(blocko_clv_open);
 
 #if BYZANCE_OVER_USB
 USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -144,8 +148,6 @@ void init(){
 	to_computer("Rellay R3: %d\n",expander.set_value(2,1));
 
 	ms.cmd_reset();	// reset MS5637
-
-	clv_open.mode(PullUp);
 }
 
 void loop(){
@@ -282,50 +284,32 @@ void loop(){
 		//temperature and pressure
 		float temperature = ms.calcTemp();
 		float p = ms.calcPressure();
-		temperatre_ms5637(temperature);
-		pressure_ms5637(p);
+		blocko_temperatre_ms5637(temperature);
+		blocko_pressure_ms5637(p);
 
 		//temperature and humidity
 		temperature = sht.readTemp();
 	    float h = sht.readHumidity();
-	    humidity_sht21(h);
-	    temperatre_sht21(temperature);
+	    blocko_humidity_sht21(h);
+	    blocko_temperatre_sht21(temperature);
 
 	    //light intensity (0 - 32k)
 	    float light_int = (float)(32768-light.read_u16());
-	    light_intensity(light_int);
+	    blocko_light_intensity(light_int);
 
-
-	    /*
-	     * Handle open sensor
-	     */
-	    open_current = clv_open.read();
-
-	    if(open_current!=open_previous){
-
-	    	to_computer("open_current = %d, open_previous = %d\n", open_current, open_previous);
-
-	    	blocko_clv_open(open_current);
-
-	    	open_previous = open_current;
-	    }
-
-	    /*
-	     * Reset timer
-	     */
 		t.reset();
 	}
 
-	if(clv_unlock){
+	if(clv_open){
 
-		to_computer("clv_unlock request\n ");
+		to_computer("clv_open request\n ");
 
 		// opening sequence
 		myservo = 0.65;
 		Thread::wait(2000);
 		myservo = 0.0;
 
-		clv_unlock = 0;
+		clv_open = 0;
 	}
 
 	Thread::wait(1);
