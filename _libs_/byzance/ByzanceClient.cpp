@@ -500,9 +500,9 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
  * - settings_in
  * - info_in
  *
- * - analog_in
- * - digital_in
- * - message_in
+ * - a_in
+ * - d_in
+ * - m_in
  *
  * - debug_in
  *

@@ -58,7 +58,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	 ************************************************************/
 
 	/************************************************************
-	 *   DIGITAL_IN - vyvolá se interrupt v main
+	 *   D_IN - vyvolá se interrupt v main
 	 ************************************************************/
 
 	constexpr uint32_t din_len = strlen("d_in/");
@@ -88,7 +88,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	}
 
 	/************************************************************
-	 *   ANALOG_IN - vyvolá se interrupt v main
+	 *   A_IN - vyvolá se interrupt v main
 	 ************************************************************/
 	constexpr uint32_t ain_len = strlen("a_in/");
 	pos=msg_in->topic.find("a_in/");
@@ -114,7 +114,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	}
 
 	/************************************************************
-	 *   MESSAGE_IN - vyvolá se interrupt v main
+	 *   M_IN - vyvolá se interrupt v main
 	 ************************************************************/
 	constexpr uint32_t min_len = strlen("m_in/");
 	pos=msg_in->topic.find("m_in/");
