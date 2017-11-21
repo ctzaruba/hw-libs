@@ -59,18 +59,19 @@ class RollerDrive{
 
 
 		uint8_t			_poster_cnt;
+		uint8_t			_poster_position;
 		uint8_t			_calibration_paper_mark;
-		bool			_automatic_ignore_first_white_mark;
-		bool 			_calibration_ignore_first_white_mark;
+		bool			_automatic_ignore_white_mark;
+		bool 			_calibration_ignore_white_mark;
 
-		uint8_t			_calibration_top;
+		uint8_t			_calibration_mode;
 		uint8_t			_automatic_mode;
 
 		uint8_t 		run_up(bool top, bool bottom);
 		uint8_t 		run_down(bool top, bool bottom);
 		void			_thread_function(void);
 		uint8_t			 _proccess_time_edge(int32_t num);
-
+		void 			beep(uint8_t repeat, uint16_t period);
 
 		DigitalIn * _rm_up;			// Pressed = 1, released = 0
 		DigitalIn * _rm_down;		// Pressed = 1, released = 0
