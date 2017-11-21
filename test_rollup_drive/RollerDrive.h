@@ -12,24 +12,35 @@
 
 
 
-#define ROLLUP_TOP_RELAY_RUN		((uint8_t) 0)
-#define ROLLUP_TOP_RELAY_DIR		((uint8_t) 1)
+#define ROLLUP_TOP_RELAY_RUN			((uint8_t) 0)
+#define ROLLUP_TOP_RELAY_DIR			((uint8_t) 1)
 
-#define ROLLUP_BOTTOM_RELAY_RUN		((uint8_t) 3)
-#define ROLLUP_BOTTOM_RELAY_DIR		((uint8_t) 2)
+#define ROLLUP_BOTTOM_RELAY_RUN			((uint8_t) 3)
+#define ROLLUP_BOTTOM_RELAY_DIR			((uint8_t) 2)
 
-#define	ROLLUP_LIGHT_AVG			((uint8_t) 4)
+#define	ROLLUP_LIGHT_AVG				((uint8_t) 4)
+
+
+#define	ROLLUP_EVENT_NONE				((uint8_t) 0)
+#define	ROLLUP_EVENT_POSTER_MARK		((uint8_t) 1)	// Sensor on the poster mark.
+#define	ROLLUP_EVENT_POSTER_TOP			((uint8_t) 2)	// Sensor on top of the poster.
+#define	ROLLUP_EVENT_WHITE_PAPER_MARK	((uint8_t) 3)	// Edge of the top white paper mark.
+#define	ROLLUP_EVENT_POSTER_NEXT		((uint8_t) 4)	// Next poster.
+
+#define ROLL_UP_AUTOMATIC_NONE			((uint8_t) 0)
+#define ROLL_UP_AUTOMATIC_MODE_UP		((uint8_t) 1)
+#define ROLL_UP_AUTOMATIC_MODE_DOWN		((uint8_t) 2)
 
 class RollerDrive{
 	public:
 		RollerDrive(void);
 		uint8_t set_poster(uint8_t num);
-		uint8_t find_first_poster(uint8_t num);
+		//uint8_t find_first_poster(uint8_t num);
 		uint8_t stop(void);
 
 
 		uint8_t rm_run_up(bool top, bool bottom);
-		uint8_t run_run_down(bool top, bool bottom);
+		uint8_t rm_run_down(bool top, bool bottom);
 
 		void sens_light_read(void);
 		void test_io(void);
@@ -47,7 +58,13 @@ class RollerDrive{
 		int32_t 		_edge_time_previos = 0;
 
 
-		bool			_find_poster;
+		uint8_t			_poster_cnt;
+		uint8_t			_calibration_paper_mark;
+		bool			_automatic_ignore_first_white_mark;
+		bool 			_calibration_ignore_first_white_mark;
+
+		uint8_t			_calibration_top;
+		uint8_t			_automatic_mode;
 
 		uint8_t 		run_up(bool top, bool bottom);
 		uint8_t 		run_down(bool top, bool bottom);

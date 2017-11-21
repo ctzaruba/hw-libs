@@ -32,7 +32,7 @@ RollerDrive::RollerDrive(void){
 	_thread = new Thread();
 	_timer = new Timer;
 
-	_find_poster = false;
+	//_find_poster = false;
 
 
 	for(uint8_t i = 0; i < ROLLUP_LIGHT_AVG; i++){
@@ -44,6 +44,11 @@ RollerDrive::RollerDrive(void){
 
 	_edge_time = 0;
 	_edge_time_previos = 0;
+
+	_poster_cnt = 0;
+
+	_calibration_top = 0;
+	_automatic_mode = 0;
 
 	_piezo->period_us(400); //inicializace 400 Hz - 2500
 
@@ -60,6 +65,7 @@ RollerDrive::RollerDrive(void){
 
 void RollerDrive::_thread_function(void){
 	 static osEvent evt;
+	 static uint8_t	edge;
 
 	// Start ticker for periodic light sensor measurement
 	//_ticker->attach(this, &RollerDrive::sens_light_read, 0.01);
@@ -70,9 +76,18 @@ void RollerDrive::_thread_function(void){
 	_timer->start();
 
 	while(1){
+
+		// Light sensor edge found?
+		edge = ROLLUP_EVENT_NONE;
+		if((evt.status == osEventSignal) && (evt.value.signals & 0x01)){
+			edge = _proccess_time_edge(_edge_time - _edge_time_previos);
+
+		}
+
+		//printf("_rm_connected->read()=%d, _rm_automan->read()=%d\n", _rm_connected->read(), _rm_automan->read());
+
 		// Remote controler connected
 		if(_rm_connected->read()){
-
 			// Manual control
 			if(_rm_automan->read() == 0){
 
@@ -95,42 +110,153 @@ void RollerDrive::_thread_function(void){
 						stop();
 					}
 				}
+
+
+
+
+
 			}
 
 			// Automatic control
 			else{
-				// TODO poster changing
-
-
-				// Light sensor edge found?
-				if((evt.status == osEventSignal) && (evt.value.signals & 0x01)){
-					//osSignalClear (_thread->gettid(), 0x01);
-					_proccess_time_edge(_edge_time - _edge_time_previos);
-				}
-
-
 				// Emergency stop in automatic mode
 				if(_rm_onoff->read() == 0){
 					stop();
 				}
 
+
 				// spust hledani plakatu
 				if(_rm_xxx->read()){
-					find_first_poster(0);
+					_calibration_top = 1;
+					//_automatic_mode = 1;
+					//_find_poster = true;	//find_first_poster(0);
 				}
 
 
-				/*if(_find_poster){
+				if(_calibration_top > 0){
+					printf("_find_poster_step = %d (edge=%d)\n", _calibration_top, edge);
 
-					// Nasel jsem plakat?
-					if((_sens_light_mark == false) && (_timer->read_ms() > 100)){
-						Thread::wait(250);
-						stop();
-						_timer->stop();
+					switch(_calibration_top){
+						// Paper up and seek for some edge.
+						case 1:
 
+							_poster_cnt = 0;
+							_calibration_paper_mark = 0;
+							run_up(true, true);
+							_calibration_top = 2;
+							break;
 
-						_find_poster = false;
+						// Find top long reflex paper mark-
+						case 2:
+							if(edge == ROLLUP_EVENT_WHITE_PAPER_MARK){
+								printf("Check if given edge occurred - 1\n");
+
+									_calibration_top = 3;
+
+							} else {
+								/// todo poresit timeout
+
+							}
+							break;
+
+						// Poster found
+						case 3:
+							if(edge == ROLLUP_EVENT_POSTER_MARK){
+								_poster_cnt++;
+								printf("Poster found (_poster_cnt = %d)\n", _poster_cnt);
+							}else {
+								/// todo poresit timeout
+							}
+
+							if(edge == ROLLUP_EVENT_WHITE_PAPER_MARK){
+								_calibration_top = 4;
+
+							}
+							break;
+
+						// Calibration finished
+						case 4:
+							printf("Calibration finished (_poster_cnt = %d)\n", _poster_cnt);
+							stop();
+							Thread::wait(1000);
+							_calibration_top = 0;
+							_automatic_mode = ROLL_UP_AUTOMATIC_MODE_DOWN;		// Start automatic mode
+							_calibration_ignore_first_white_mark = true;
+							_automatic_ignore_first_white_mark = false;
+							edge = ROLLUP_EVENT_NONE;
+							break;
 					}
+				}
+
+
+				if(_automatic_mode > 0){
+					printf("Automatic mode: %d (edge=%d), _automatic_ignore=%d, _calibration_ignore=%d\n", _automatic_mode, edge, _automatic_ignore_first_white_mark, _calibration_ignore_first_white_mark);
+
+					if(_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP) {
+						printf(" --- DOWN ---\n");
+						run_up(true, true);
+					}else {
+						printf(" --- UP ---\n");
+						run_down(true, true);
+					}
+
+					// Next poster mark found in DOWN DIRECTION
+					if((edge == ROLLUP_EVENT_POSTER_MARK) && (_automatic_mode == ROLL_UP_AUTOMATIC_MODE_DOWN)){
+						_automatic_ignore_first_white_mark = false;
+						_calibration_ignore_first_white_mark = false;
+
+						Thread::wait(3400);
+						stop();
+						printf("Automatic mode: stop - DOWN\n");
+						Thread::wait(3400);
+					}
+
+					// Next poster mark found in UP DIRECTION
+					if((edge == ROLLUP_EVENT_POSTER_MARK) && (_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP)){
+						_automatic_ignore_first_white_mark = false;
+						_calibration_ignore_first_white_mark = false;
+
+						Thread::wait(1050);
+						stop();
+						printf("Automatic mode: stop - UP\n");
+						Thread::wait(4000);
+					}
+
+
+
+
+
+
+					if((edge == ROLLUP_EVENT_WHITE_PAPER_MARK) && (!_automatic_ignore_first_white_mark) && (!_calibration_ignore_first_white_mark)){
+						printf("Automatic mode: change direction (_automatic_mode=%d)\n", _automatic_mode);
+						_calibration_ignore_first_white_mark = false;
+						_automatic_ignore_first_white_mark = true;
+
+						stop();
+						Thread::wait(100);
+
+						if(_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP){
+							_automatic_mode = ROLL_UP_AUTOMATIC_MODE_DOWN;
+						}else{
+
+							_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;
+							run_up(true, true);
+							Thread::wait(3400);
+						}
+
+					}
+
+				}
+
+
+				// Nasel jsem plakat?
+				/*if((_sens_light_mark == false) && (_timer->read_ms() > 100)){
+					Thread::wait(250);
+					stop();
+					_timer->stop();
+
+
+					_find_poster = false;
 				}*/
 			}
 		}
@@ -147,23 +273,22 @@ uint8_t RollerDrive::_proccess_time_edge(int32_t num){
 	// Direction - down
 	if((num > 65) && (num < 105)){	// 75ms pro originalni plakaty
 		printf("Sensor on the poster mark.\n\n");
-		_piezo->write(0.5);
-		Thread::wait(1100);
-		_piezo->write(0.0);
-
-		stop();
-		Thread::wait(4000);
-		run_up(true, true);
-
+		return ROLLUP_EVENT_POSTER_MARK;
 	} else if((num > 105) && (num < 150)){
 		printf("Sensor on top of the poster.\n\n");
-	} else if((num > 2600) && (num < 2900)){
+		return ROLLUP_EVENT_POSTER_TOP;
+	} else if((num > 2600) && (num < 3200)){	// puvodne 2900ms horni hranice
 		printf("Beginning of the top white paper mark.\n\n");
+		/*_piezo->write(0.5);
+		Thread::wait(500);
+		_piezo->write(0.0);*/
+		return ROLLUP_EVENT_WHITE_PAPER_MARK;
 	} else if((num > 4700) && (num < 5300)){
 		printf("Next poster.\n\n");
+		return ROLLUP_EVENT_POSTER_NEXT;
 	}
 
-	return 0;
+	return ROLLUP_EVENT_NONE;
 }
 
 
@@ -174,15 +299,14 @@ uint8_t RollerDrive::set_poster(uint8_t num){
 
 
 
-uint8_t RollerDrive::find_first_poster(uint8_t num){
+/*uint8_t RollerDrive::find_first_poster(uint8_t num){
 	_find_poster = true;
 	/*_timer->reset();
-	_timer->start();*/
-	run_up(true, true);
-
+	_timer->start();
+	//run_down(true, true);
 	return 0;
 }
-
+*/
 
 /**
  * Read state of the light sensor.
