@@ -65,7 +65,7 @@ RollerDrive::RollerDrive(void){
 
 void RollerDrive::_thread_function(void){
 	 static osEvent evt;
-	 static uint8_t	edge;
+
 
 	// Start ticker for periodic light sensor measurement
 	//_ticker->attach(this, &RollerDrive::sens_light_read, 0.01);
@@ -81,8 +81,16 @@ void RollerDrive::_thread_function(void){
 		edge = ROLLUP_EVENT_NONE;
 		if((evt.status == osEventSignal) && (evt.value.signals & 0x01)){
 			edge = _proccess_time_edge(_edge_time - _edge_time_previos);
-
 		}
+
+		/*if((edge_previous == ROLLUP_EVENT_WHITE_PAPER_MARK) && (edge ))
+
+		if((edge == ROLLUP_EVENT_POSTER_MARK) || (edge == ROLLUP_EVENT_POSTER_NEXT) ||
+		   (edge == ROLLUP_EVENT_POSTER_TOP) || (edge == ROLLUP_EVENT_WHITE_PAPER_MARK)){
+			edge_previous = edge;
+		}*/
+
+
 
 		//printf("_rm_connected->read()=%d, _rm_automan->read()=%d\n", _rm_connected->read(), _rm_automan->read());
 
@@ -293,17 +301,18 @@ void RollerDrive::_thread_function(void){
 							printf("AUTO: change to UP\n");
 							_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;
 
-							if(!_change_dir){
+						if(!_change_dir){
 								_poster_position = 0;
 								printf("Set _poster_position to (%d)\n", _poster_position);
-							} else{
+							}
+								/*else{
 
 								/*run_up(true, true);
 								Thread::wait(3000);	// posunout se na prvni spodni plakat
 								//_poster_position = _poster_cnt;
 								stop();	// zastavim plakat
-								Thread::wait(4000);	// necham ho zobrazeny*/
-							}
+								Thread::wait(4000);	// necham ho zobrazeny
+							}*/
 
 						}
 
