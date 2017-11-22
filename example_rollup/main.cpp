@@ -5,9 +5,6 @@
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 
-// used for relay shield
-PCA9536 expander(X07,X06);
-
 // used for servo
 // select some pin with timer (needed for PWM)
 Servo myservo(X10);
@@ -24,7 +21,7 @@ ms5637 ms(X07,X06);
 
 PwmOut backlight(Y08);
 
-bool clv_open = 0;
+bool clv_unlock = 0;
 
 Timer t;
 
@@ -33,12 +30,6 @@ uint8_t tmp8 = 0;
 
 int err;
 #define BYZANCE_OVER_USB 0
-
-#define     MF1_AUTHENT1A         0x60      // authentication key A
-#define     MF1_AUTHENT1B         0x61      // authentication key B
-
-uint8_t keyA[6] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
-uint8_t keyB[6] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
 ANALOG_OUTPUT(blocko_temperatre_ms5637);
 ANALOG_OUTPUT(blocko_pressure_ms5637);
@@ -57,8 +48,8 @@ ANALOG_INPUT(blocko_backlight, {
 /*
  * Blocko input for opening CLV
  */
-DIGITAL_INPUT(blocko_clv_open, {
-    clv_open = value;
+DIGITAL_INPUT(blocko_clv_unlock, {
+    clv_unlock = value;
 });
 
 /*
@@ -106,23 +97,6 @@ void init(){
 	// servo is closed
 	myservo = 0.0;
 
-	/*
-	uint8_t version = rfid.getFirmwareVersion();
-	if (! version) {
-		to_computer("Didn't find MFRC522 board.");
-		while(1); //halt
-	}
-
-	to_computer("Found chip MFRC522\n");
-	to_computer("Firmware ver. 0x%X\n", version);
-
-	if (rfid.digitalSelfTestPass()) {
-		to_computer("Digital self test by MFRC522 passed.\n");
-	} else {
-		to_computer("Digital self test by MFRC522 failed.\n");
-	}
-*/
-
 	rfid.writeToRegister(RFCfgReg, 0x70);
 
 	rc = rfid.readFromRegister(RFCfgReg);
@@ -132,20 +106,6 @@ void init(){
 
 	rc = rfid.readFromRegister(GsNReg);
 	to_computer("GsNReg = %X\n", rc);
-
-	to_computer("setting output returned %d\n",expander.set_all_outputs());;
-
-	/*
-	 * Switch off all relays
-	 */
-	for(uint8_t i = 0; i<4; i++){
-		to_computer("setting val returned %d\n",expander.set_value(i,0));
-		Thread::wait(5);
-	}
-
-	to_computer("Rellay R1: %d\n",expander.set_value(0,1));
-	to_computer("Rellay R1: %d\n",expander.set_value(1,1));
-	to_computer("Rellay R3: %d\n",expander.set_value(2,1));
 
 	ms.cmd_reset();	// reset MS5637
 }
@@ -212,65 +172,8 @@ void loop(){
 
 		    rfid.selectTag(buffer);
 
-		    for (i = 0; i < 64; i++) {
-
-		    	/*
-		    	 * Key A
-		    	 */
-		    	status = rfid.authenticate(MF1_AUTHENT1A, i, keyA, buffer);
-		        if (status == MI_OK) {
-		        	to_computer("Authenticated block nb. 0x%X with key A.\n", i);
-
-					// Reading block i from the tag into data.
-					status = rfid.readFromTag(i, rfid_data);
-
-					if (status == MI_OK) {
-
-					 // If there was no error when reading; print all the hex
-					// values in the data.
-					for (j = 0; j < 16; j++) {
-						to_computer("0x%X, ", rfid_data[j]);
-
-					}
-
-					to_computer("\n");
-
-					} else {
-					  to_computer("Read failed.\n");
-					}
-
-				/*
-				 * Key B
-				 */
-		        } else {
-
-		        	// If we could not authenticate with the A key, we will try
-		            // the B key.
-		            status = rfid.authenticate(MF1_AUTHENT1B, i, keyB, buffer);
-		            if (status == MI_OK) {
-
-		            	to_computer("Authenticated block nb. 0x%X with key B.\n", i);
-
-		            	status = rfid.readFromTag(i, rfid_data);
-		            	if (status == MI_OK) {
-
-		            		for (j = 0; j < 16; j++) {
-								to_computer("0x%X, ", rfid_data[j]);
-							}
-
-						} else {
-							to_computer("Read failed.");
-						}
-
-		            } else {
-		              to_computer("Access denied at block nb. 0x%X, keys failed\n", i);
-
-		            }
-		          }
-		        }
-
-				// Stop the tag and get ready for reading a new tag.
-				rfid.haltTag();
+			// Stop the tag and get ready for reading a new tag.
+			rfid.haltTag();
 
 		} else {
 			to_computer("tag error\n ");
@@ -300,7 +203,7 @@ void loop(){
 		t.reset();
 	}
 
-	if(clv_open){
+	if(clv_unlock){
 
 		to_computer("clv_open request\n ");
 
@@ -309,7 +212,7 @@ void loop(){
 		Thread::wait(2000);
 		myservo = 0.0;
 
-		clv_open = 0;
+		clv_unlock = 0;
 	}
 
 	Thread::wait(1);
