@@ -161,7 +161,7 @@ int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
 				// client yields after every send message
 				_client->yield(1000);
 
-				CLIENT_ERROR("client: sender: send took %d ms\n", t.read_ms());
+				CLIENT_TRACE("client: sender: send took %d ms\n", t.read_ms());
 
 				if(send_state){
 					CLIENT_ERROR("client: sender: msg send error = %d, attempt #%d\n", send_state, send_attempt);
