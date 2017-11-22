@@ -241,7 +241,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			if(!json_data_incomming.contains("part") || !json_data_incomming.contains("size") || !json_data_incomming.contains("data") || !json_data_incomming.contains("crc")){
 
 				_timer_upload.reset();
-				TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
+				TOPIC_COMMANDS_TRACE("commands: upload/data: timer reset\n");
 
 				TOPIC_COMMANDS_ERROR("commands: missing label part or size or data or crc\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
@@ -266,7 +266,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), json_data_incomming.get("data").get<string>().size()) != 0){
 
 				_timer_upload.reset();
-				TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
+				TOPIC_COMMANDS_TRACE("commands: upload/data: timer reset\n");
 
 				TOPIC_COMMANDS_ERROR("commands: upload/data: base64 decode error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
@@ -290,7 +290,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			} else {
 
 				_timer_upload.reset();
-				TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
+				TOPIC_COMMANDS_TRACE("commands: upload/data: timer reset\n");
 
 				TOPIC_COMMANDS_ERROR("commands: upload/data: part CRC error\n");
 				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
@@ -304,7 +304,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				(*_json_outcomming)["part_required"] = picojson::value((double)_part_index_expected);
 
 				_timer_upload.reset();
-				TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
+				TOPIC_COMMANDS_TRACE("commands: upload/data: timer reset\n");
 
 				TOPIC_COMMANDS_ERROR("commands: upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
 				result.rc = ERROR_CODE_COMMAND_UNEXPECTED_PART;
@@ -317,7 +317,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			 */
 
 			_timer_upload.reset();
-			TOPIC_COMMANDS_ERROR("commands: upload/data: timer reset\n");
+			TOPIC_COMMANDS_TRACE("commands: upload/data: timer reset\n");
 
 			// will be removed in upload/end
 			BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
