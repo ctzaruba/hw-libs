@@ -23,6 +23,8 @@ PwmOut backlight(Y08);
 
 bool clv_unlock = 0;
 
+PwmOut piezo(X01);
+
 Timer t;
 
 uint8_t rc = 0;
@@ -92,11 +94,17 @@ void init(){
 
 	t.start();
 
-	rfid.begin();
-
 	// servo is closed
 	myservo = 0.0;
 
+	// reset barometer
+	ms.cmd_reset();
+
+	/*
+	 * init RFID
+	 * set power + gain to maximum and read back
+	 */
+	rfid.begin();
 	rfid.writeToRegister(RFCfgReg, 0x70);
 
 	rc = rfid.readFromRegister(RFCfgReg);
@@ -107,7 +115,15 @@ void init(){
 	rc = rfid.readFromRegister(GsNReg);
 	to_computer("GsNReg = %X\n", rc);
 
-	ms.cmd_reset();	// reset MS5637
+	// triple beep after init
+	for(i=0; i<3; i++) {
+		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
+		piezo.write(0.5);
+		Thread::wait(100);
+		piezo.write(0);
+		Thread::wait(100);
+	}
+
 }
 
 void loop(){
@@ -174,6 +190,12 @@ void loop(){
 
 			// Stop the tag and get ready for reading a new tag.
 			rfid.haltTag();
+
+			// beep after succesfull read
+			piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
+			piezo.write(0.5);
+			Thread::wait(500);
+			piezo.write(0);
 
 		} else {
 			to_computer("tag error\n ");
