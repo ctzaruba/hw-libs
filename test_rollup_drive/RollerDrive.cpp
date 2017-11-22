@@ -239,8 +239,8 @@ void RollerDrive::_thread_function(void){
 						printf("AUTO: stop - DOWN - prvni - xxxxxxxxxxx\n");
 						Thread::wait(3400);
 						stop();
-						printf("AUTO: stop - DOWN - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
 						_poster_position--;
+						printf("AUTO: stop - DOWN - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
 						Thread::wait(3400);
 					}
 
@@ -251,45 +251,63 @@ void RollerDrive::_thread_function(void){
 
 						Thread::wait(1050);
 						stop();
-						printf("Automatic mode: stop - UP - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
 						_poster_position++;
+						printf("Automatic mode: stop - UP - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
 						Thread::wait(4000);
 					}
 
 
-					if((edge == ROLLUP_EVENT_POSTER_MARK) && (_poster_position == (_poster_cnt)) || (_poster_position == 0)){
-						edge = ROLLUP_EVENT_WHITE_PAPER_MARK;
+					if((edge == ROLLUP_EVENT_POSTER_MARK) && ((_poster_position == (_poster_cnt)) || (_poster_position == 1))){
+						/*edge = ROLLUP_EVENT_WHITE_PAPER_MARK;
 						_automatic_ignore_white_mark = false;
-						_calibration_ignore_white_mark = false;
+						_calibration_ignore_white_mark = false;*/
+						_change_dir = true;
 
 						printf("\n******** NEW IF STATEMENT *********\n\n");
 
-						/*stop();
-						beep(3, 100);*/
+						beep(1, 100);
 					}
 
 					// Change rolling direction (at the and of all posters)
-					if((edge == ROLLUP_EVENT_WHITE_PAPER_MARK) && (!_automatic_ignore_white_mark) && (!_calibration_ignore_white_mark)){
+					if(((edge == ROLLUP_EVENT_WHITE_PAPER_MARK) && (!_automatic_ignore_white_mark) && (!_calibration_ignore_white_mark)) || _change_dir){
 						printf("AUTO: change direction (poster #%d/%d)\n", _poster_position, _poster_cnt);
 						_calibration_ignore_white_mark = false;
 						_automatic_ignore_white_mark = true;
+
+
 
 						Thread::wait(200);
 						stop();
 
 
 						if(_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP){
+							printf("AUTO: change to DOWN\n");
 							_automatic_mode = ROLL_UP_AUTOMATIC_MODE_DOWN;
+
+							if(!_change_dir){
+								_poster_position = _poster_cnt +1;
+								printf("Increment _poster_position +1 (%d)\n", _poster_position);
+							}
+
 						}else{
-							printf("AUTO: change to UP, _poster_position = _poster_cnt;\n");
+							printf("AUTO: change to UP\n");
 							_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;
-							run_up(true, true);
-							Thread::wait(3000);	// posunout se na prvni spodni plakat
-							_poster_position = _poster_cnt;
-							stop();	// zastavim plakat
-							Thread::wait(4000);	// necham ho zobrazeny
+
+							if(!_change_dir){
+								_poster_position = 0;
+								printf("Set _poster_position to (%d)\n", _poster_position);
+							} else{
+
+								/*run_up(true, true);
+								Thread::wait(3000);	// posunout se na prvni spodni plakat
+								//_poster_position = _poster_cnt;
+								stop();	// zastavim plakat
+								Thread::wait(4000);	// necham ho zobrazeny*/
+							}
 
 						}
+
+						_change_dir = false;
 
 					}
 				}
@@ -313,7 +331,7 @@ uint8_t RollerDrive::_proccess_time_edge(int32_t num){
 	printf("_procces_time_edge: now=%dms, difference=%dms/\n", _timer->read_ms(), num);
 
 	// Direction - down
-	if((num > 65) && (num < 105)){	// 75ms pro originalni plakaty
+	if((num > 62) && (num < 105)){	// 75ms pro originalni plakaty
 		printf("Sensor on the poster mark.\n\n");
 		return ROLLUP_EVENT_POSTER_MARK;
 	} else if((num > 105) && (num < 150)){

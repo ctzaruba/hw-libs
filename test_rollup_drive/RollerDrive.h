@@ -58,6 +58,7 @@ class RollerDrive{
 		int32_t 		_edge_time_previos = 0;
 
 
+		bool			_change_dir;
 		uint8_t			_poster_cnt;
 		uint8_t			_poster_position;
 		uint8_t			_calibration_paper_mark;
