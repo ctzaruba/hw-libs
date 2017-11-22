@@ -116,22 +116,28 @@ void RollerDrive::_thread_function(void){
 			else{
 				// Emergency stop in automatic mode
 				if(_rm_onoff->read() == 0){
-					stop();
+					// Start automatic mode
+					printf("beep - Start automatic mode\n");
+					beep(3, 200);
+
+					_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;		// Start automatic mode
+					printf("AUTO - start\n");
 				}
 
 				// spust hledani plakatu
-				if(_rm_xxx->read()){
+				if(_rm_xxx->read() && (_calibration_mode == 0)){
 					_calibration_mode = 1;
 					//_automatic_mode = 1;
 				}
 
 				// Calibration procedure
 				if(_calibration_mode > 0){
-					printf("Calibration mode= %d (edge=%d)\n", _calibration_mode, edge);
+					printf("Calibration mode=%d (edge=%d)\n", _calibration_mode, edge);
 
 					switch(_calibration_mode){
 						// Paper up and seek for some edge.
 						case 1:
+							printf("beep - _calibration_mode=1\n");
 							beep(1, 200);
 
 							_poster_cnt = 0;
@@ -169,6 +175,7 @@ void RollerDrive::_thread_function(void){
 						case 4:
 							printf("Calibration - posters counted (_poster_cnt = %d)\n", _poster_cnt);
 							stop();
+							printf("beep - _calibration_mode=4\n");
 							beep(2, 200);
 
 							Thread::wait(1000);
@@ -193,15 +200,6 @@ void RollerDrive::_thread_function(void){
 
 							printf("Calibration finished - first poster achieved - poster #%d/%d\n", _poster_position, _poster_cnt);
 							_calibration_mode = 0;
-
-
-							// Start automatic mode
-							Thread::wait(2000);
-							beep(3, 200);
-
-							_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;		// Start automatic mode
-							printf("AUTO - start\n");
-
 							break;
 						}else {
 							run_down(true, true);
@@ -221,7 +219,9 @@ void RollerDrive::_thread_function(void){
 
 				// Poster automatic changing
 				if(_automatic_mode > 0){
-					printf("AUTO: %d, edge=%d, ignore c=%d/a=%d\n", _automatic_mode, edge, _automatic_ignore_white_mark, _calibration_ignore_white_mark);
+					printf("AUTO-%s: %d, edge=%d, ignore c=%d/a=%d\n",
+							_automatic_mode == ROLL_UP_AUTOMATIC_MODE_DOWN ? "DOWN" : "UP",
+							_automatic_mode, edge, _automatic_ignore_white_mark, _calibration_ignore_white_mark);
 
 					if(_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP) {
 						//printf(" --- UP ---\n");
@@ -239,8 +239,8 @@ void RollerDrive::_thread_function(void){
 						printf("AUTO: stop - DOWN - prvni - xxxxxxxxxxx\n");
 						Thread::wait(3400);
 						stop();
+						printf("AUTO: stop - DOWN - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
 						_poster_position--;
-						printf("AUTO: stop - DOWN - poster #%d/%d\n", _poster_position, _poster_cnt);
 						Thread::wait(3400);
 					}
 
@@ -251,11 +251,22 @@ void RollerDrive::_thread_function(void){
 
 						Thread::wait(1050);
 						stop();
+						printf("Automatic mode: stop - UP - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
 						_poster_position++;
-						printf("Automatic mode: stop - UP - poster #%d/%d\n", _poster_position, _poster_cnt);
 						Thread::wait(4000);
 					}
 
+
+					if((edge == ROLLUP_EVENT_POSTER_MARK) && (_poster_position == (_poster_cnt)) || (_poster_position == 0)){
+						edge = ROLLUP_EVENT_WHITE_PAPER_MARK;
+						_automatic_ignore_white_mark = false;
+						_calibration_ignore_white_mark = false;
+
+						printf("\n******** NEW IF STATEMENT *********\n\n");
+
+						/*stop();
+						beep(3, 100);*/
+					}
 
 					// Change rolling direction (at the and of all posters)
 					if((edge == ROLLUP_EVENT_WHITE_PAPER_MARK) && (!_automatic_ignore_white_mark) && (!_calibration_ignore_white_mark)){
