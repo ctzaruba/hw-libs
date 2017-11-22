@@ -21,11 +21,21 @@ ms5637 ms(X07,X06);
 
 PwmOut backlight(Y08);
 
-bool clv_unlock = 0;
-
 PwmOut piezo(X01);
 
+// magnetic sensor pin
+DigitalIn clv_open(Y25);
+
 Timer t;
+
+/*
+ * Unlocking servo
+ */
+bool clv_unlock = 0;
+
+// magnetic sensor support variables
+bool open_current = 0;
+bool open_previous = 0;
 
 uint8_t rc = 0;
 uint8_t tmp8 = 0;
@@ -48,13 +58,19 @@ ANALOG_INPUT(blocko_backlight, {
 });
 
 /*
- * Blocko input for opening CLV
+ * Blocko input for servo
  */
 DIGITAL_INPUT(blocko_clv_unlock, {
     clv_unlock = value;
 });
 
 /*
+ * Digital output for magnetic sensor
+ */
+DIGITAL_OUTPUT(blocko_clv_open);
+
+/*
+ * RFID reader output
  */
 MESSAGE_OUTPUT(blocko_rfid, STRING);
 
@@ -99,6 +115,9 @@ void init(){
 
 	// reset barometer
 	ms.cmd_reset();
+
+	// init pullup for magnetic sensor
+	clv_open.mode(PullUp);
 
 	/*
 	 * init RFID
@@ -222,6 +241,23 @@ void loop(){
 	    float light_int = (float)(32768-light.read_u16());
 	    blocko_light_intensity(light_int);
 
+	    /*
+	     * Handle magnetic open sensor
+	     */
+	    open_current = clv_open.read();
+
+	    if(open_current!=open_previous){
+
+	    	to_computer("open_current = %d, open_previous = %d\n", open_current, open_previous);
+
+	    	blocko_clv_open(open_current);
+
+	    	open_previous = open_current;
+	    }
+
+	    /*
+	     * Reset timer
+	     */
 		t.reset();
 	}
 
