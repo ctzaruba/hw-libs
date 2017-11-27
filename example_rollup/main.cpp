@@ -5,6 +5,12 @@
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 
+#define MICROPHONE_WINDOW		256		// length of integration window
+#define MICROPHONE_THRESHOLD	26200 	// analog value from ADC
+#define MICROPHONE_TIMEOUT		10		// timeout in miliseconds to detect peak
+
+uint32_t mic_window[MICROPHONE_WINDOW];
+
 // used for servo
 // select some pin with timer (needed for PWM)
 Servo myservo(X10);
@@ -28,6 +34,13 @@ DigitalIn clv_open(Y25);
 
 Timer t;
 
+uint16_t mic_val = 0;
+uint32_t mic_count = 0;
+
+bool mic_prev = 0;
+
+Timer mic_timer;
+
 /*
  * Unlocking servo
  */
@@ -39,6 +52,8 @@ bool open_previous = 0;
 
 uint8_t rc = 0;
 uint8_t tmp8 = 0;
+
+AnalogIn mic(Y22);
 
 int err;
 #define BYZANCE_OVER_USB 0
@@ -68,6 +83,11 @@ DIGITAL_INPUT(blocko_clv_unlock, {
  * Digital output for magnetic sensor
  */
 DIGITAL_OUTPUT(blocko_clv_open);
+
+/*
+ * Digital output for microphone
+ */
+ANALOG_OUTPUT(blocko_microphone);
 
 /*
  * RFID reader output
@@ -109,6 +129,9 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
 	t.start();
+
+	// timer is started automatically after threshold value
+	mic_timer.stop();
 
 	// servo is closed
 	myservo = 0.0;
@@ -271,6 +294,63 @@ void loop(){
 		myservo = 0.0;
 
 		clv_unlock = 0;
+	}
+
+	/*
+	 * Přeintegruju hodnoty z mikrofonu
+	 * ochrana proti zákmitům
+	 */
+	//posunu indexy o 1 doprava
+	for(int i = MICROPHONE_WINDOW-1; i>=0; i--){
+		mic_window[i+1] = mic_window[i];
+	}
+
+	// na první polohu přidám nový vzorek
+	mic_window[0] = mic.read_u16();
+
+	uint32_t mic_value = 0;
+
+	for(uint32_t i = 0; i<MICROPHONE_WINDOW; i++){
+		mic_value += mic_window[i];
+	}
+
+	mic_value /= MICROPHONE_WINDOW;
+
+	/*
+	 * pokud výsledek integrálu přesahuje určitý threshold
+	 * měřím, jak dlouho je ten threshold přesažen
+	 */
+	if(mic_value>MICROPHONE_THRESHOLD){
+
+
+		// rise edge
+		if(mic_prev==0){
+			mic_timer.reset();
+			mic_timer.start();
+			//to_computer("reset\n");
+		}
+
+		mic_prev = 1;
+
+	} else {
+
+		// fall edge
+		if(mic_prev){
+
+			/*
+			 * je threshold integrálu přesažen určitý čas, pošlu informace do Homera
+			 */
+			if(mic_timer.read_ms()>MICROPHONE_TIMEOUT){
+				blocko_microphone(mic_timer.read_ms());
+				to_computer("blocko_microphone = %d sent\n", mic_timer.read_ms());
+			}
+
+
+			mic_timer.reset();
+			mic_timer.stop();
+		}
+
+		mic_prev = 0;
 	}
 
 	Thread::wait(1);
