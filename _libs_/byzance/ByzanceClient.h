@@ -104,7 +104,8 @@ typedef enum
 	CLIENT_ERROR_TIMEOUT,
 	CLIENT_ERROR_LOCKED,
 	CLIENT_ERROR_DUPLICITY,
-	CLIENT_ERROR_INVALID
+	CLIENT_ERROR_INVALID,
+	CLIENT_ERROR_BUFFER_FULL
 } ClientError_t;
 
 /**
@@ -310,8 +311,6 @@ class ByzanceClient {
 
 	    static MqttBuffer*	_buff_in;
 	    static MqttBuffer*	_buff_out;
-
-	    static MsgIdBuffer*	_ids;
 
 	    static char*		_topics[10];
 

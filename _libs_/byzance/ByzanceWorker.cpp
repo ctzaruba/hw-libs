@@ -13,6 +13,8 @@ NetworkInterface*		ByzanceWorker::_itf;
 bool 					ByzanceWorker::instanceFlag = false;
 ByzanceWorker*			ByzanceWorker::single = NULL;
 
+MsgIdBuffer*			ByzanceWorker::_ids;
+
 ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
@@ -29,6 +31,8 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 
 		MQTTInfo::init(&_outcomming_json, extmem);
 		MQTTInfo::attach_done(&_request_done);
+
+		ByzanceWorker::_ids = new MsgIdBuffer();
 
 	}
 	return single;
@@ -148,10 +152,13 @@ char ByzanceWorker::process(message_struct* msg_in){
 	static string subtopic;
 	static picojson::value 	json_data_incomming;
 
+	string mid;
+
 	// do odchozího topicu se zkopíruje příchozí
 	// *_in/* se nahradí za *_out/*
 
 	_outcomming_json.clear();
+	mid.clear();
 
 	/*
 	 * VALIDATION OF JSON AND MSGID
@@ -167,7 +174,9 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		// if msg id is present but there is some other error remaining, add msg id to response
 		if(rc!=ERROR_CODE_JSON_MSGID_MISSING){
-			_outcomming_json["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
+
+			mid.assign(json_data_incomming.get("mid").get<string>());
+			_outcomming_json["mid"] = picojson::value(mid.c_str());
 		}
 
 		// nahlásí zrovna chybu
@@ -177,6 +186,24 @@ char ByzanceWorker::process(message_struct* msg_in){
 	};
 
 	WORKER_INFO("worker: json ok\n");
+
+	// mid presence is guaranteed after validation
+	mid.assign(json_data_incomming.get("mid").get<string>());
+
+	// rc 0 -> zprava v bufferu neexistuje
+	// rc 1 -> zprava existuje a nebude se znova pridavat
+	rc = _ids->add(mid);
+	if(rc){
+
+		CLIENT_WARNING("worker: duplicitni mid, zahazuju\n");
+		return 1;
+
+	} else {
+		CLIENT_DEBUG("worker: add state = %d, mid=%s\n", rc, mid.c_str());
+
+
+	}
+
 
 #if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
 	ByzanceJson::show(json_data_incomming);

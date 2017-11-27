@@ -171,6 +171,7 @@ class ByzanceWorker{
 		static ByzanceWorker *single;
 		static bool instanceFlag;
 		
+	    static MsgIdBuffer*	_ids;
 		
 		ByzanceWorker() {};
 		//~ByzanceWorker() {};

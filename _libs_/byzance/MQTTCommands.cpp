@@ -177,12 +177,12 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			_timer_upload.stop();
 			_timer_upload.reset();
 			_timer_upload.start();
-			TOPIC_COMMANDS_ERROR("commands: upload/start: timer has started\n");
+			TOPIC_COMMANDS_INFO("commands: upload/start: timer has started\n");
 
 			/*
 			 * send response
 			 */
-			TOPIC_COMMANDS_ERROR("commands: upload/start: command done\n");
+			TOPIC_COMMANDS_INFO("commands: upload/start: command done\n");
 			result.rc = ERROR_CODE_OK;
 			_req_done(&result);
 			return;

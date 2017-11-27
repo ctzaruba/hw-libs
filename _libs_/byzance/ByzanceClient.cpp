@@ -37,8 +37,6 @@ Thread*						ByzanceClient::_thread_connection;
 MqttBuffer*					ByzanceClient::_buff_in;
 MqttBuffer*					ByzanceClient::_buff_out;
 
-MsgIdBuffer*				ByzanceClient::_ids;
-
 /*
  * Callbacks
  */
@@ -72,8 +70,6 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	ByzanceClient::_buff_in = new MqttBuffer;
 	ByzanceClient::_buff_out = new MqttBuffer;
-
-	ByzanceClient::_ids = new MsgIdBuffer();
 }
 
 void ByzanceClient::init_itf(NetworkInterface* itf){
@@ -524,6 +520,7 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 	// find first slash
 	pos=topic_tmp.find("/");
 
+	// remove prefix AAAAAAAABBBBBBBBCCCCCCCC/ and save message
 	if (pos!=std::string::npos){
 		msg.topic.assign(topic_tmp.substr(pos+1));
 		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
@@ -539,7 +536,6 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 
 	MqttBuffer *buff;
 	uint32_t rc = 0;
-	string mid;
 
 	buff = _buff_in;
 
@@ -553,9 +549,20 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 
 			CLIENT_TRACE("client: save_incomming_msg: connected and subscribed\n");
 
+			// add message
+			rc = buff->add_message(ms);
+			if(rc){
+				if(_msg_thrown_callback){
+					_msg_thrown_callback.call(CLIENT_ERROR_BUFFER_FULL);
+				}
+			} else {
+				CLIENT_DEBUG("client: message added successfully\n");
+			}
+
+			/*
 			// validate JSON for mid
 			if(get_json_msg_id(ms, &mid)){
-				CLIENT_DEBUG("client: invalid JSON, throwing away\n");
+				CLIENT_ERROR("client: invalid JSON, throwing away\n");
 
 				if(_msg_thrown_callback){
 					_msg_thrown_callback.call(CLIENT_ERROR_INVALID);
@@ -569,21 +576,11 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
 			// rc 1 -> zprava existuje a nebude se znova pridavat
 			rc = _ids->add(mid);
 			if(rc){
-
 				CLIENT_WARNING("client: duplicitni mid, zahazuju\n");
-
 			} else {
 				CLIENT_DEBUG("client: add state = %d, mid=%s\n", rc, mid.c_str());
-
-				rc = buff->add_message(ms);
-				if(rc){
-					if(_msg_thrown_callback){
-						_msg_thrown_callback.call(CLIENT_ERROR_TIMEOUT);
-					}
-				} else {
-					CLIENT_DEBUG("client: message added successfully\n");
-				}
 			}
+			*/
 
 		} else {
 
