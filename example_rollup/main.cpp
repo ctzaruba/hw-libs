@@ -5,9 +5,9 @@
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 
-#define MICROPHONE_WINDOW		256		// length of integration window
-#define MICROPHONE_THRESHOLD	26200 	// analog value from ADC
-#define MICROPHONE_TIMEOUT		10		// timeout in miliseconds to detect peak
+#define MICROPHONE_WINDOW		256		// length (in samples) of integration window
+#define MICROPHONE_THRESHOLD	26000 	// threshold for analog value from ADC
+#define MICROPHONE_TIMEOUT		800		// timeout in milliseconds to ignore other peaks in signal
 
 uint32_t mic_window[MICROPHONE_WINDOW];
 
@@ -34,8 +34,8 @@ DigitalIn clv_open(Y25);
 
 Timer t;
 
-uint16_t mic_val = 0;
-uint32_t mic_count = 0;
+uint16_t mic_val	= 0;
+uint32_t mic_ignore	= 0;
 
 bool mic_prev = 0;
 
@@ -297,60 +297,72 @@ void loop(){
 	}
 
 	/*
-	 * Přeintegruju hodnoty z mikrofonu
-	 * ochrana proti zákmitům
+	 * Handle microphone
 	 */
-	//posunu indexy o 1 doprava
+
+	// integrate values
+
+	// shift integration window values to the right
 	for(int i = MICROPHONE_WINDOW-1; i>=0; i--){
 		mic_window[i+1] = mic_window[i];
 	}
 
-	// na první polohu přidám nový vzorek
+	// new sample to the left
 	mic_window[0] = mic.read_u16();
 
+	// calculate integral result over window
 	uint32_t mic_value = 0;
-
 	for(uint32_t i = 0; i<MICROPHONE_WINDOW; i++){
 		mic_value += mic_window[i];
 	}
-
 	mic_value /= MICROPHONE_WINDOW;
 
 	/*
-	 * pokud výsledek integrálu přesahuje určitý threshold
-	 * měřím, jak dlouho je ten threshold přesažen
+	 * integral result exceeded threshold
 	 */
 	if(mic_value>MICROPHONE_THRESHOLD){
 
+		// rise edge (current value is high and previous is low)
+		if(!mic_prev){
 
-		// rise edge
-		if(mic_prev==0){
-			mic_timer.reset();
-			mic_timer.start();
-			//to_computer("reset\n");
+			/*
+			 * first peak in sequence of peaks
+			 * send info to homer and start ignoring other peaks for defined time
+			 * other peaks could be material flicker noise or interference
+			 */
+			if(mic_ignore == 0){
+				mic_timer.reset();
+				mic_timer.start();
+
+				blocko_microphone(1);
+				to_computer("blocko_microphone signal sent, ignoring started\n");
+
+				mic_ignore = 1;
+			}
+
 		}
 
 		mic_prev = 1;
 
 	} else {
 
-		// fall edge
+		// fall edge (current value is low and previous was high)
 		if(mic_prev){
 
-			/*
-			 * je threshold integrálu přesažen určitý čas, pošlu informace do Homera
-			 */
-			if(mic_timer.read_ms()>MICROPHONE_TIMEOUT){
-				blocko_microphone(mic_timer.read_ms());
-				to_computer("blocko_microphone = %d sent\n", mic_timer.read_ms());
-			}
-
-
-			mic_timer.reset();
-			mic_timer.stop();
 		}
 
 		mic_prev = 0;
+	}
+
+	/*
+	 * ignoring is enabled for long time
+	 * disable it
+	 */
+	if((mic_timer.read_ms()>MICROPHONE_TIMEOUT) && mic_ignore){
+		to_computer("ignoring stopped\n");
+		mic_ignore = false;
+		mic_timer.reset();
+		mic_timer.stop();
 	}
 
 	Thread::wait(1);
