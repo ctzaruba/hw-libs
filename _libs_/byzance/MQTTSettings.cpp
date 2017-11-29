@@ -264,56 +264,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 	/*****************************************************
 	 *
-	 *     TOPIC TIMEOFFSET
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("timeoffset") == 0) {
-
-		TOPIC_SETTINGS_INFO("settings: timeoffset\n");
-
-		int rc = 0;
-		int tmp32 = 0;
-
-		tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
-
-		rc = Configurator::set_timeoffset(tmp32);
-		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
-		}else{
-			result.rc = ERROR_CODE_OK;
-		}
-
-		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
-		TOPIC_SETTINGS_INFO("settings: timeoffset = %l\n", (int)tmp32);
-		_req_done(&result);
-		return;
-
-	/*****************************************************
-	 *
-	 *     TOPIC TIMESYNC
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("timesync") == 0) {
-
-		TOPIC_SETTINGS_INFO("settings: timesync\n");
-		bool val = json_data_incomming.get("value").get<bool>();
-
-		int rc = Configurator::set_timesync(val);
-		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
-		}else {
-			result.rc = ERROR_CODE_OK;
-		}
-
-		(*_json_outcomming)["value"] = picojson::value(val);
-		TOPIC_SETTINGS_DEBUG("settings: timesync is %d\n", val);
-		_req_done(&result);
-		return;
-
-	/*****************************************************
-	 *
 	 *     TOPIC LOWPANBR
 	 *
 	 *****************************************************/
