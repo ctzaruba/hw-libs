@@ -13,8 +13,6 @@ picojson::object*	MQTTInfo::_json_outcomming;
 Callback<void(worker_result*)>	MQTTInfo::_req_done;
 
 
-
-
 void MQTTInfo::init(picojson::object* json_outcomming, ExtMem *extmem){
 	_json_outcomming = json_outcomming;
 	_extmem = extmem;
@@ -528,8 +526,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
-
-
 
 	/*****************************************************
 	 *
