@@ -13,24 +13,26 @@ uint32_t mic_window[MICROPHONE_WINDOW];
 
 // used for servo
 // select some pin with timer (needed for PWM)
-Servo myservo(X10);
+Servo myservo(X14);
 
 // MFRC522
-MFRC522 rfid(X07,X06,X15);
+MFRC522 rfid(Y20, Y21, NC);
 
 //initiate I2C for SHT21
-I2C i2c(X07,X06);
+I2C i2c(Y20, Y21);
 SHT21 sht(&i2c);
 AnalogIn   light(X05);
 //initiate I2C for MS5637
-ms5637 ms(X07,X06);
+ms5637 ms(Y20,Y21);
 
-PwmOut backlight(Y08);
+PwmOut backlight(X15);
 
-PwmOut piezo(X01);
+PwmOut piezo(Y26);
 
 // magnetic sensor pin
 DigitalIn clv_open(Y25);
+
+DigitalIn usr(USER_BUTTON);
 
 Timer t;
 
@@ -87,7 +89,7 @@ DIGITAL_OUTPUT(blocko_clv_open);
 /*
  * Digital output for microphone
  */
-ANALOG_OUTPUT(blocko_microphone);
+DIGITAL_OUTPUT(blocko_microphone);
 
 /*
  * RFID reader output
@@ -134,7 +136,7 @@ void init(){
 	mic_timer.stop();
 
 	// servo is closed
-	myservo = 0.0;
+	myservo = 0.65;
 
 	// reset barometer
 	ms.cmd_reset();
@@ -157,6 +159,7 @@ void init(){
 	rc = rfid.readFromRegister(GsNReg);
 	to_computer("GsNReg = %X\n", rc);
 
+	/*
 	// triple beep after init
 	for(i=0; i<3; i++) {
 		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
@@ -165,6 +168,7 @@ void init(){
 		piezo.write(0);
 		Thread::wait(100);
 	}
+	*/
 
 }
 
@@ -233,12 +237,6 @@ void loop(){
 			// Stop the tag and get ready for reading a new tag.
 			rfid.haltTag();
 
-			// beep after succesfull read
-			piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
-			piezo.write(0.5);
-			Thread::wait(500);
-			piezo.write(0);
-
 		} else {
 			to_computer("tag error\n ");
 		}
@@ -284,14 +282,17 @@ void loop(){
 		t.reset();
 	}
 
-	if(clv_unlock){
+	if(clv_unlock || usr.read()){
 
 		to_computer("clv_open request\n ");
 
 		// opening sequence
-		myservo = 0.65;
-		Thread::wait(2000);
+		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
+		piezo.write(0.5);
 		myservo = 0.0;
+		Thread::wait(1000);
+		myservo = 0.65;
+		piezo.write(0);
 
 		clv_unlock = 0;
 	}
@@ -363,6 +364,8 @@ void loop(){
 		mic_ignore = false;
 		mic_timer.reset();
 		mic_timer.stop();
+
+		blocko_microphone(0);
 	}
 
 	Thread::wait(1);
