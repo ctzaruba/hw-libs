@@ -449,6 +449,60 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 	/*****************************************************
 	 *
+	 *     TOPIC MQTT USERNAME
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("mqtt_username") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: mqtt_username\n");
+
+		char buff[64];
+
+		strcpy(buff, json_data_incomming.get("value").get<string>().c_str());
+
+		int rc = MqttManager::set_username(buff);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
+
+		// label "value" is copied to response
+		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
+		TOPIC_SETTINGS_DEBUG("settings: mqtt_username = %s\n", buff);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
+	 *     TOPIC MQTT PASSWORD
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("mqtt_password") == 0) {
+
+		TOPIC_SETTINGS_INFO("settings: mqtt_password\n");
+
+		char buff[64];
+
+		strcpy(buff, json_data_incomming.get("value").get<string>().c_str());
+
+		int rc = MqttManager::set_password(buff);
+		if(rc){
+			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
+			result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			result.rc = ERROR_CODE_OK;
+		}
+
+		// label "value" is copied to response
+		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
+		TOPIC_SETTINGS_DEBUG("settings: mqtt_password = %s\n", buff);
+		_req_done(&result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     TOPIC CONSOLE
 	 *
 	 *****************************************************/
