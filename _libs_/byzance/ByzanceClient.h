@@ -153,7 +153,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-		static void connect(struct_mqtt *connection);
+		static void connect(mqtt_connection *connection, mqtt_credentials *credentials);
 		
 		/**
 	     * TO DO
@@ -302,7 +302,8 @@ class ByzanceClient {
 	    /**
 	     * Broker informations
 	     */
-	    static struct_mqtt	_connection;
+	    static mqtt_connection		_connection;
+	    static mqtt_credentials		_credentials;
 
 		static ExtMem*		_extmem;
 		static bool			_client_connected;

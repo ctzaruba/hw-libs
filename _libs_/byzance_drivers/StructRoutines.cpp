@@ -55,11 +55,14 @@ void defaults_struct_bin(struct_binary *bin){
 	bin->state				= DEFAULTS_BIN_STATE;
 }
 
-void defaults_struct_mqtt(struct_mqtt *mqtt){
-	strcpy(mqtt->hostname, DEFAULTS_MQTT_HOSTNAME);
-	mqtt->port			 = DEFAULTS_MQTT_PORT;
-	strcpy(mqtt->username, DEFAULTS_MQTT_USERNAME);
-	strcpy(mqtt->password, DEFAULTS_MQTT_PASSWORD);
+void defaults_mqtt_connection(mqtt_connection *conn){
+	strcpy(conn->hostname, DEFAULTS_MQTT_HOSTNAME);
+	conn->port			 = DEFAULTS_MQTT_PORT;
+}
+
+void defaults_mqtt_credentials(mqtt_credentials *cred){
+	strcpy(cred->username, DEFAULTS_MQTT_USERNAME);
+	strcpy(cred->password, DEFAULTS_MQTT_PASSWORD);
 }
 
 void defaults_struct_config_ioda(struct_config_ioda *conf){

@@ -87,37 +87,21 @@ typedef enum {
 
 /***************************************************************
  ***************************************************************
- * 						WIFI CREDENTIALS
- ***************************************************************
- **************************************************************/
-
-#define EXTMEM_OFFSET_STRUCT_WIFI_CREDENTIALS	(uint32_t)128
-
-// todo: sizeof
-
-/***************************************************************
- ***************************************************************
- * 						WIFI MODULE
- ***************************************************************
- **************************************************************/
-
-#define EXTMEM_OFFSET_STRUCT_WIFI_MODULE		(uint32_t)256
-
-// todo: sizeof
-
-/***************************************************************
- ***************************************************************
  * 						MQTT
  ***************************************************************
  **************************************************************/
 
-#define EXTMEM_OFFSET_STRUCT_MQTT_NORMAL		(uint32_t)512
+#define EXTMEM_OFFSET_STRUCT_MQTT_NORMAL		(uint32_t)256
 
-// 60 bytes reserved for future use
+// XX bytes reserved for future use
 
-#define EXTMEM_OFFSET_STRUCT_MQTT_BACKUP		(uint32_t)768
+#define EXTMEM_OFFSET_STRUCT_MQTT_BACKUP		(uint32_t)512
 
-// 60 bytes reserved for future use
+// XX bytes reserved for future use
+
+#define EXTMEM_OFFSET_STRUCT_MQTT_CREDENTIALS	(uint32_t)768
+
+// XX bytes reserved for future use
 
 /***************************************************************
  ***************************************************************

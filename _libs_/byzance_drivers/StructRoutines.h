@@ -18,7 +18,8 @@ uint32_t	struct_compare(void *str1, void *str2, uint32_t size);
 void 		struct_clean(void *data, uint32_t size);
 
 void defaults_struct_bin(struct_binary *bin);
-void defaults_struct_mqtt(struct_mqtt *mqtt);
+void defaults_mqtt_connection(mqtt_connection *conn);
+void defaults_mqtt_credentials(mqtt_credentials *cred);
 void defaults_struct_config_ioda(struct_config_ioda *conf);
 void defaults_struct_config_device(struct_config_device *conf);
 void defaults_struct_wifi_module(struct_wifi_module *wifi);

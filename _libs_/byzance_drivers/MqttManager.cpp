@@ -2,8 +2,9 @@
 
 ExtMem*			MqttManager::_extmem;
 
-struct_mqtt		MqttManager::_connection_normal;
-struct_mqtt		MqttManager::_connection_backup;
+mqtt_connection		MqttManager::_connection_normal;
+mqtt_connection		MqttManager::_connection_backup;
+mqtt_credentials	MqttManager::_credentials_broker;
 
 bool 			MqttManager::_initialised = false;
 
@@ -16,13 +17,19 @@ int MqttManager::init(ExtMem* extmem){
 	_extmem	= extmem;
 
 	// load structs
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &_connection_normal, sizeof(struct_mqtt));
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &_connection_normal, sizeof(mqtt_connection));
 	if(rc){
 		MQTTMANAGER_ERROR("mqttmgr: init: extmem read error (code=%d)\n", rc);
 		return MQTTMGR_ERROR_MEMORY;
 	}
 
-	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &_connection_backup, sizeof(struct_mqtt));
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &_connection_backup, sizeof(mqtt_connection));
+	if(rc){
+		MQTTMANAGER_ERROR("mqttmgr: init: extmem read error (code=%d)\n", rc);
+		return MQTTMGR_ERROR_MEMORY;
+	}
+
+	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_CREDENTIALS, &_credentials_broker, sizeof(mqtt_credentials));
 	if(rc){
 		MQTTMANAGER_ERROR("mqttmgr: init: extmem read error (code=%d)\n", rc);
 		return MQTTMGR_ERROR_MEMORY;
@@ -72,7 +79,7 @@ int MqttManager::get_port(mqtt_type_t type, uint32_t* val, uint32_t ms){
 
 }
 
-int MqttManager::get_username(mqtt_type_t type, char* val, uint32_t ms){
+int MqttManager::get_connection(mqtt_type_t type, mqtt_connection* connection, uint32_t ms){
 
 	MQTTMANAGER_UNUSED_MS;
 
@@ -80,13 +87,28 @@ int MqttManager::get_username(mqtt_type_t type, char* val, uint32_t ms){
 
 	MQTTMANAGER_MUTEX_LOCK;
 
-	strcpy(val, _connection_ptr(type)->username);
+	memcpy(connection, _connection_ptr(type), sizeof(mqtt_connection));
+
+	MQTTMANAGER_MUTEX_UNLOCK;
+	return MQTTMGR_OK;
+
+}
+
+int MqttManager::get_username(char* val, uint32_t ms){
+
+	MQTTMANAGER_UNUSED_MS;
+
+	MQTTMANAGER_INIT_CHECK;
+
+	MQTTMANAGER_MUTEX_LOCK;
+
+	strcpy(val, _credentials_broker.username);
 
 	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 }
 
-int MqttManager::get_password(mqtt_type_t type, char* val, uint32_t ms){
+int MqttManager::get_password(char* val, uint32_t ms){
 
 	MQTTMANAGER_UNUSED_MS;
 
@@ -94,13 +116,13 @@ int MqttManager::get_password(mqtt_type_t type, char* val, uint32_t ms){
 
 	MQTTMANAGER_MUTEX_LOCK;
 
-	strcpy(val, _connection_ptr(type)->password);
+	strcpy(val, _credentials_broker.password);
 
 	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
 }
 
-int MqttManager::get_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms){
+int MqttManager::get_credentials(mqtt_credentials* credentials, uint32_t ms){
 
 	MQTTMANAGER_UNUSED_MS;
 
@@ -108,11 +130,10 @@ int MqttManager::get_connection(mqtt_type_t type, struct_mqtt* connection, uint3
 
 	MQTTMANAGER_MUTEX_LOCK;
 
-	memcpy(connection, _connection_ptr(type), sizeof(struct_mqtt));
+	memcpy(credentials, &_credentials_broker, sizeof(mqtt_credentials));
 
 	MQTTMANAGER_MUTEX_UNLOCK;
 	return MQTTMGR_OK;
-
 }
 
 int MqttManager::set_hostname(mqtt_type_t type, const char* val, uint32_t ms){
@@ -166,7 +187,7 @@ int MqttManager::set_port(mqtt_type_t type, const uint32_t val, uint32_t ms){
 
 }
 
-int MqttManager::set_username(mqtt_type_t type, const char* val, uint32_t ms){
+int MqttManager::set_connection(mqtt_type_t type, mqtt_connection* connection, uint32_t ms){
 
 	MQTTMANAGER_UNUSED_MS;
 
@@ -177,35 +198,9 @@ int MqttManager::set_username(mqtt_type_t type, const char* val, uint32_t ms){
 	int rc = 0;
 
 	// parameter has changed
-	if(strcmp(val, _connection_ptr(type)->username)!=0){
+	if(struct_compare(_connection_ptr(type), connection, sizeof(mqtt_connection))!=0){
 		// save it
-		strcpy(_connection_ptr(type)->username, val);
-		rc = _save_connection(type);
-		if(rc){
-			MQTTMANAGER_MUTEX_UNLOCK;
-			return MQTTMGR_ERROR_MEMORY;
-		}
-	}
-
-	MQTTMANAGER_MUTEX_UNLOCK;
-	return MQTTMGR_OK;
-
-}
-
-int MqttManager::set_password(mqtt_type_t type, const char* val, uint32_t ms){
-
-	MQTTMANAGER_UNUSED_MS;
-
-	MQTTMANAGER_INIT_CHECK;
-
-	MQTTMANAGER_MUTEX_LOCK;
-
-	int rc = 0;
-
-	// parameter has changed
-	if(strcmp(val, _connection_ptr(type)->password)!=0){
-		// save it
-		strcpy(_connection_ptr(type)->password, val);
+		memcpy(_connection_ptr(type), connection, sizeof(mqtt_connection));
 		rc = _save_connection(type);
 		if(rc){
 			MQTTMANAGER_MUTEX_UNLOCK;
@@ -217,7 +212,7 @@ int MqttManager::set_password(mqtt_type_t type, const char* val, uint32_t ms){
 	return MQTTMGR_OK;
 }
 
-int MqttManager::set_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms){
+int MqttManager::set_username(const char* val, uint32_t ms){
 
 	MQTTMANAGER_UNUSED_MS;
 
@@ -228,10 +223,61 @@ int MqttManager::set_connection(mqtt_type_t type, struct_mqtt* connection, uint3
 	int rc = 0;
 
 	// parameter has changed
-	if(struct_compare(_connection_ptr(type), connection, sizeof(struct_mqtt))!=0){
+	if(strcmp(val, _credentials_broker.username)!=0){
 		// save it
-		memcpy(_connection_ptr(type), connection, sizeof(struct_mqtt));
-		rc = _save_connection(type);
+		strcpy(_credentials_broker.username, val);
+		rc = _save_credentials();
+		if(rc){
+			MQTTMANAGER_MUTEX_UNLOCK;
+			return MQTTMGR_ERROR_MEMORY;
+		}
+	}
+
+	MQTTMANAGER_MUTEX_UNLOCK;
+	return MQTTMGR_OK;
+
+}
+
+int MqttManager::set_password(const char* val, uint32_t ms){
+
+	MQTTMANAGER_UNUSED_MS;
+
+	MQTTMANAGER_INIT_CHECK;
+
+	MQTTMANAGER_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// parameter has changed
+	if(strcmp(val, _credentials_broker.password)!=0){
+		// save it
+		strcpy(_credentials_broker.password, val);
+		rc = _save_credentials();
+		if(rc){
+			MQTTMANAGER_MUTEX_UNLOCK;
+			return MQTTMGR_ERROR_MEMORY;
+		}
+	}
+
+	MQTTMANAGER_MUTEX_UNLOCK;
+	return MQTTMGR_OK;
+}
+
+int MqttManager::set_credentials(mqtt_credentials* credentials, uint32_t ms){
+
+	MQTTMANAGER_UNUSED_MS;
+
+	MQTTMANAGER_INIT_CHECK;
+
+	MQTTMANAGER_MUTEX_LOCK;
+
+	int rc = 0;
+
+	// parameter has changed
+	if(struct_compare(&_credentials_broker, credentials, sizeof(mqtt_credentials))!=0){
+		// save it
+		memcpy(&_credentials_broker, credentials, sizeof(mqtt_credentials));
+		rc = _save_credentials();
 		if(rc){
 			MQTTMANAGER_MUTEX_UNLOCK;
 			return MQTTMGR_ERROR_MEMORY;
@@ -265,6 +311,15 @@ int MqttManager::set_defaults(bool forced){
 		return -1;
 	}
 
+	rc = _fix_credentials(forced);
+	if(rc>0){
+		ret +=rc;
+		MQTTMANAGER_WARNING("mqttmgr: credentials set to default\n");
+	} else if (rc<0){
+		MQTTMANAGER_ERROR("mqttmgr: credentials set to default error\n");
+		return -1;
+	}
+
 	return ret;
 }
 
@@ -277,11 +332,18 @@ int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 	// check if field should be set to default
 	if(!forced){
 
-		if(struct_is_empty(_connection_ptr(type), sizeof(struct_mqtt))){
+		if(struct_is_empty(_connection_ptr(type), sizeof(mqtt_connection))){
 			erase = 1;
 		} else {
 
 			// NOW CHECK AND EVENTUALLY CORRECT VALUES
+			// we expect array of printable ASCII characters followed by termination 0
+			// http://www.cplusplus.com/reference/cctype/isprint/
+			// https://cs.wikipedia.org/wiki/ASCII
+
+			// find termination 0
+			// check all previous characters - if they are printable
+			// if some of them is not printable -> set defaults
 
 		}
 	}
@@ -289,7 +351,7 @@ int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 	// set to default
 	if(erase||forced||correct){
 		if(erase||forced){
-			defaults_struct_mqtt(_connection_ptr(type));
+			defaults_mqtt_connection(_connection_ptr(type));
 		}
 
 		rc = _save_connection(type);
@@ -304,7 +366,52 @@ int MqttManager::_fix_connection(mqtt_type_t type, bool forced){
 
 }
 
-struct_mqtt* MqttManager::_connection_ptr(mqtt_type_t type){
+int MqttManager::_fix_credentials(bool forced){
+
+	int	 rc		= 0;
+	bool erase	= 0;
+	bool correct = 0;
+
+	// check if field should be set to default
+	if(!forced){
+
+		if(struct_is_empty(&_credentials_broker, sizeof(mqtt_credentials))){
+			erase = 1;
+		} else {
+
+			// NOW CHECK AND EVENTUALLY CORRECT VALUES
+			// we expect array of printable ASCII characters followed by termination 0
+			// http://www.cplusplus.com/reference/cctype/isprint/
+			// https://cs.wikipedia.org/wiki/ASCII
+
+			// find termination 0
+			// check all previous characters - if they are printable
+			// if some of them is not printable -> set defaults
+
+		}
+	}
+
+	// set to default
+	if(erase||forced||correct){
+		if(erase||forced){
+			defaults_mqtt_credentials(&_credentials_broker);
+		}
+
+		rc = _save_credentials();
+		if(rc){
+			return -1;
+		}
+
+		return 1;
+	}
+
+	return 0;
+
+}
+
+// todo: fix credentials
+
+mqtt_connection* MqttManager::_connection_ptr(mqtt_type_t type){
 
 	switch(type){
 	case MQTT_NORMAL:
@@ -323,14 +430,25 @@ int MqttManager::_save_connection(mqtt_type_t type){
 
 	switch(type){
 	case MQTT_NORMAL:
-		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &_connection_normal, sizeof(struct_mqtt));
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &_connection_normal, sizeof(mqtt_connection));
 		MQTTMANAGER_DEBUG("mqttmgr: _save_connection: normal connection has been saved\n");
 		break;
 	case MQTT_BACKUP:
-		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &_connection_backup, sizeof(struct_mqtt));
+		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &_connection_backup, sizeof(mqtt_connection));
 		MQTTMANAGER_DEBUG("mqttmgr: _save_connection: backup connection has been saved\n");
 		break;
 	}
+
+	return rc;
+
+}
+
+int MqttManager::_save_credentials(){
+
+	int rc = 0;
+
+	rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_CREDENTIALS, &_credentials_broker, sizeof(mqtt_credentials));
+	MQTTMANAGER_DEBUG("mqttmgr: _save_connection: normal connection has been saved\n");
 
 	return rc;
 

@@ -820,11 +820,14 @@ void Byzance::_thread_byzance_function() {
 					Watchdog::instance()->service();		// Feed the dog.
 
 					BYZANCE_TRACE("byzance: loading mqtt connection informations\n");
-					struct_mqtt connection;
+
+					mqtt_connection		connection;
+					mqtt_credentials	credentials;
 					MqttManager::get_connection(MQTT_NORMAL, &connection);
+					MqttManager::get_credentials(&credentials);
 
 					BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
-					ByzanceClient::connect(&connection);
+					ByzanceClient::connect(&connection, &credentials);
 					Configurator::get_webview(&tmp32);
 					if(tmp32){
 						// inicializace HTTP serveru

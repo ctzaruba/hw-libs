@@ -3,13 +3,14 @@
  
 #include <stdint.h>
 
-struct struct_mqtt {
-  
-  char		hostname[64];
+struct mqtt_connection {
+  char		hostname[128];
   uint32_t  port;
-  char		username[64];
-  char		password[64];
-  
+};
+
+struct mqtt_credentials{
+	char	username[48];
+	char	password[48];
 };
 
 #endif /* STRUCT_MQTT_H */ 

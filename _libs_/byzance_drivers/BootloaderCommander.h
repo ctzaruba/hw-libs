@@ -132,13 +132,10 @@ class BootloaderCommander{
      */
 		static int cmd_normal_mqtt_hostname(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_normal_mqtt_port(cmd_type_t type, const char* arg, char* resp);
-		static int cmd_normal_mqtt_username(cmd_type_t type, const char* arg, char* resp);
-		static int cmd_normal_mqtt_password(cmd_type_t type, const char* arg, char* resp);
-
 		static int cmd_backup_mqtt_hostname(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_backup_mqtt_port(cmd_type_t type, const char* arg, char* resp);
-		static int cmd_backup_mqtt_username(cmd_type_t type, const char* arg, char* resp);
-		static int cmd_backup_mqtt_password(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_mqtt_username(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_mqtt_password(cmd_type_t type, const char* arg, char* resp);
 
 #if BYZANCE_SUPPORTS_WIFI
 		static int cmd_wifi_ssid(cmd_type_t type, const char* arg, char* resp);
@@ -247,15 +244,14 @@ const struct_bootloader_cmd commands[] = {
 	 *
 	 **********************************************/
 
-	{COMMAND_TYPE_BOTH, "normal_mqtt_hostname",	BootloaderCommander::cmd_normal_mqtt_hostname},
-	{COMMAND_TYPE_BOTH, "normal_mqtt_port",		BootloaderCommander::cmd_normal_mqtt_port},
-	{COMMAND_TYPE_BOTH, "normal_mqtt_username",	BootloaderCommander::cmd_normal_mqtt_username},
-	{COMMAND_TYPE_BOTH, "normal_mqtt_password",	BootloaderCommander::cmd_normal_mqtt_password},    
+	{COMMAND_TYPE_BOTH,  "normal_mqtt_hostname",	BootloaderCommander::cmd_normal_mqtt_hostname},
+	{COMMAND_TYPE_BOTH,  "normal_mqtt_port",		BootloaderCommander::cmd_normal_mqtt_port},
+	{COMMAND_TYPE_BOTH,  "backup_mqtt_hostname",	BootloaderCommander::cmd_backup_mqtt_hostname},
+	{COMMAND_TYPE_BOTH,  "backup_mqtt_port",		BootloaderCommander::cmd_backup_mqtt_port},
 
-	{COMMAND_TYPE_BOTH, "backup_mqtt_hostname",	BootloaderCommander::cmd_backup_mqtt_hostname},
-	{COMMAND_TYPE_BOTH, "backup_mqtt_port",		BootloaderCommander::cmd_backup_mqtt_port},
-	{COMMAND_TYPE_BOTH, "backup_mqtt_username",	BootloaderCommander::cmd_backup_mqtt_username},
-	{COMMAND_TYPE_BOTH, "backup_mqtt_password",	BootloaderCommander::cmd_backup_mqtt_password},
+	// not readable
+	{COMMAND_TYPE_PARAM, "mqtt_username",			BootloaderCommander::cmd_mqtt_username},
+	{COMMAND_TYPE_PARAM, "mqtt_password",			BootloaderCommander::cmd_mqtt_password},
 
 	{COMMAND_TYPE_BOTH, "alias",		BootloaderCommander::cmd_alias},
 	{COMMAND_TYPE_BOTH, "mac",			BootloaderCommander::cmd_mac},

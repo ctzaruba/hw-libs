@@ -1236,7 +1236,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		 */
 
 		// load mqtt structure
-		struct_mqtt tmp_mqtt;
+		mqtt_connection		connection;
 
 		// outer alignment
 		response+="<table><tr><td>\n";
@@ -1247,25 +1247,17 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<fieldset>";
 		response += "<legend>Normal broker</legend>";
 
-		if(MqttManager::get_connection(MQTT_NORMAL, &tmp_mqtt)==MQTTMGR_OK){
+		if(MqttManager::get_connection(MQTT_NORMAL, &connection)==MQTTMGR_OK){
 
 			response += "<form action=\"/settings-normal-broker\" method=\"post\">";
 
 			response+="<input type=\"text\" name=\"normal_broker_hostname\" value=\"";
-			response+=tmp_mqtt.hostname;
+			response+=connection.hostname;
 			response+="\"><br>";
 
 			response+="<input type=\"text\" name=\"normal_broker_port\" value=\"";
-			sprintf(_buffer, "%d", (unsigned int)tmp_mqtt.port);
+			sprintf(_buffer, "%d", (unsigned int)connection.port);
 			response+=_buffer;
-			response+="\"><br>";
-
-			response+="<input type=\"text\" name=\"normal_broker_username\" value=\"";
-			response+=tmp_mqtt.username;
-			response+="\"><br>";
-
-			response+="<input type=\"password\" name=\"normal_broker_password\" value=\"";
-			response+=tmp_mqtt.password;
 			response+="\"><br>";
 
 			response += "<br>";
@@ -1284,25 +1276,17 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += "<fieldset>";
 		response += "<legend>Backup broker</legend>";
 
-		if(MqttManager::get_connection(MQTT_BACKUP, &tmp_mqtt)==MQTTMGR_OK){
+		if(MqttManager::get_connection(MQTT_BACKUP, &connection)==MQTTMGR_OK){
 
 			response += "<form action=\"/settings-backup-broker\" method=\"post\">";
 
 			response+="<input type=\"text\" name=\"backup_broker_hostname\" value=\"";
-			response+=tmp_mqtt.hostname;
+			response+=connection.hostname;
 			response+="\"><br>";
 
 			response+="<input type=\"text\" name=\"backup_broker_port\" value=\"";
-			sprintf(_buffer, "%d", (int)tmp_mqtt.port);
+			sprintf(_buffer, "%d", (int)connection.port);
 			response+=_buffer;
-			response+="\"><br>";
-
-			response+="<input type=\"text\" name=\"backup_broker_username\" value=\"";
-			response+=tmp_mqtt.username;
-			response+="\"><br>";
-
-			response+="<input type=\"password\" name=\"backup_broker_password\" value=\"";
-			response+=tmp_mqtt.password;
 			response+="\"><br>";
 
 			response += "<br>";
@@ -1313,9 +1297,26 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 			response += "acquire error<br>\n";
 		}
 
-		response += "</fieldset>";
+		response += "</fieldset><br>";
+
+		/*
+		 * credentials
+		 * user can only set values
+		 */
+		response += "<fieldset>";
+		response += "<legend>Credentials</legend>";
+
+		response += "<form action=\"/settings-credentials\" method=\"post\">";
+
+		response+="<input type=\"password\" name=\"broker_username\"><br>";
+		response+="<input type=\"password\" name=\"broker_password\"><br>";
 
 		response += "<br>";
+		response += "<input type=\"submit\" value=\"Odeslat\">";
+		response += "</form>";
+
+
+		response += "</fieldset><br>";
 
 		// outer alignment
 		response+="</td></tr><table>\n";

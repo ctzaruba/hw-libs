@@ -599,7 +599,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
 
-		struct_mqtt tmp_mqtt;
+		mqtt_connection tmp_mqtt;
 
 		TOPIC_INFO_TRACE("info: homer is requesting normal_mqtt_connection\n");
 
@@ -627,7 +627,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
 
-		struct_mqtt tmp_mqtt;
+		mqtt_connection tmp_mqtt;
 
 		TOPIC_INFO_TRACE("info: homer is requesting backup_mqtt_connection\n");
 

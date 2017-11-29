@@ -79,7 +79,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 				// not supported, probably because command needs parameter
 				} else {
-					COMMANDER_INFO("%s=param missing\n", commands[i].name);
+					COMMANDER_INFO("%s=error", commands[i].name);
 					return COMMAND_RESPONSE_ERROR;
 				}
 
@@ -93,7 +93,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 				// not supported, because command is only possible without argument
 				} else {
-					COMMANDER_INFO("%s=param redundant\n", commands[i].name);
+					COMMANDER_INFO("%s=error", commands[i].name);
 					return COMMAND_RESPONSE_ERROR;
 				}
 
@@ -193,19 +193,16 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_normal_mqtt_hostname), response);
 	cmd_normal_mqtt_port(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_normal_mqtt_port), response);
-	cmd_normal_mqtt_username(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_normal_mqtt_username), response);
-	cmd_normal_mqtt_password(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_normal_mqtt_password), response);
-
 	cmd_backup_mqtt_hostname(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_backup_mqtt_hostname), response);
 	cmd_backup_mqtt_port(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_backup_mqtt_port), response);
-	cmd_backup_mqtt_username(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_backup_mqtt_username), response);
-	cmd_backup_mqtt_password(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_backup_mqtt_password), response);
+
+	// username and password is hidden
+	cmd_mqtt_username(COMMAND_TYPE_WITHOUT, "", response);
+	COMMANDER_INFO("%s=*****\n", _get_name(cmd_mqtt_username));
+	cmd_mqtt_password(COMMAND_TYPE_WITHOUT, "", response);
+	COMMANDER_INFO("%s=*****\n", _get_name(cmd_mqtt_password));
 
 	cmd_alias(COMMAND_TYPE_WITHOUT, "", response);
 	COMMANDER_INFO("%s=%s\n", _get_name(cmd_alias), response);
@@ -439,33 +436,6 @@ int BootloaderCommander::cmd_normal_mqtt_port(cmd_type_t type, const char* arg, 
 	return COMMAND_RESPONSE_OK;
 }
 
-int BootloaderCommander::cmd_normal_mqtt_username(cmd_type_t type, const char* arg, char* resp){
-
-	if (type == COMMAND_TYPE_PARAM){
-
-		MqttManager::set_username(MQTT_NORMAL, arg);
-
-	}
-
-	MqttManager::get_username(MQTT_NORMAL, resp);
-
-	return COMMAND_RESPONSE_OK;
-}
-
-int BootloaderCommander::cmd_normal_mqtt_password(cmd_type_t type, const char* arg, char* resp){
-
-
-	if (type == COMMAND_TYPE_PARAM){
-
-		MqttManager::set_password(MQTT_NORMAL, arg);
-
-	}
-
-	MqttManager::get_password(MQTT_NORMAL, resp);
-
-	return COMMAND_RESPONSE_OK;
-}
-
 int BootloaderCommander::cmd_backup_mqtt_hostname(cmd_type_t type, const char* arg, char* resp){
 
 	if (type == COMMAND_TYPE_PARAM){
@@ -496,28 +466,28 @@ int BootloaderCommander::cmd_backup_mqtt_port(cmd_type_t type, const char* arg, 
 	return COMMAND_RESPONSE_OK;
 }
 
-int BootloaderCommander::cmd_backup_mqtt_username(cmd_type_t type, const char* arg, char* resp){
+int BootloaderCommander::cmd_mqtt_username(cmd_type_t type, const char* arg, char* resp){
 
 	if (type == COMMAND_TYPE_PARAM){
 
-		MqttManager::set_username(MQTT_BACKUP, arg);
+		MqttManager::set_username(arg);
 
 	}
 
-	MqttManager::get_username(MQTT_BACKUP, resp);
+	MqttManager::get_username(resp);
 
 	return COMMAND_RESPONSE_OK;
 }
 
-int BootloaderCommander::cmd_backup_mqtt_password(cmd_type_t type, const char* arg, char* resp){
+int BootloaderCommander::cmd_mqtt_password(cmd_type_t type, const char* arg, char* resp){
 
 	if (type == COMMAND_TYPE_PARAM){
 
-		MqttManager::set_password(MQTT_BACKUP, arg);
+		MqttManager::set_password(arg);
 
 	}
 
-	MqttManager::get_password(MQTT_BACKUP, resp);
+	MqttManager::get_password(resp);
 
 	return COMMAND_RESPONSE_OK;
 }

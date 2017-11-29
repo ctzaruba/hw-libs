@@ -378,7 +378,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		pos=buffer.find(":");
 		if (pos!=std::string::npos){
 
-			struct_mqtt tmp_mqtt;
+			mqtt_connection tmp_mqtt;
 
 			// všechno před dvojtečkou je hostname
 			strcpy(tmp_mqtt.hostname, buffer.substr(0, pos).c_str());
@@ -421,7 +421,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		pos=buffer.find(":");
 		if (pos!=std::string::npos){
 
-			struct_mqtt tmp_mqtt;
+			mqtt_connection tmp_mqtt;
 
 			// všechno před dvojtečkou je hostname
 			strcpy(tmp_mqtt.hostname, buffer.substr(0, pos).c_str());

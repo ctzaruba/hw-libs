@@ -2,7 +2,8 @@
 
 #include "nat64_dri.h"
 
-struct_mqtt 				ByzanceClient::_connection;
+mqtt_connection				ByzanceClient::_connection;
+mqtt_credentials			ByzanceClient::_credentials;
 
 // pole pointeru na topicy, do kterych se budu subscribovat
 char*						ByzanceClient::_topics[10];
@@ -90,8 +91,11 @@ void ByzanceClient::set_netsource(Netsource_t source){
 	}
 }
 
-void ByzanceClient::connect(struct_mqtt *connection) {
-	memcpy(&_connection, connection, sizeof(struct_mqtt));
+void ByzanceClient::connect(mqtt_connection *connection, mqtt_credentials *credentials) {
+
+	memcpy(&_connection,	connection, sizeof(mqtt_connection));
+	memcpy(&_credentials,	credentials, sizeof(mqtt_credentials));
+
 	ByzanceClient::_thread_connection->start(ByzanceClient::thread_connection);
 }
 
@@ -287,8 +291,8 @@ void ByzanceClient::thread_connection() {
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
 				connect_data.MQTTVersion = 3;
 				connect_data.clientID.cstring = _client_id;
-				connect_data.username.cstring = _connection.username;
-				connect_data.password.cstring = _connection.password;
+				connect_data.username.cstring = _credentials.username;
+				connect_data.password.cstring = _credentials.password;
 				connect_data.keepAliveInterval = 15;
 
 				CLIENT_INFO("client: connecting to broker\n");

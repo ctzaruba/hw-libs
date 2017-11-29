@@ -46,7 +46,7 @@ typedef enum : int {
 #endif
 
 #define MQTTMANAGER_INIT_CHECK 	if(!_initialised){\
-	MQTTMANAGER_ERROR("mqttmgr: trying to get/set config but Configurator is not initiased yet\n", rc);\
+	MQTTMANAGER_ERROR("mqttmgr: trying to get/set value but mqttmanager is not initiased yet\n");\
 	return MQTTMGR_ERROR_UNINITIALISED;\
 	}\
 
@@ -142,32 +142,39 @@ class MqttManager {
 		 */
 		static int get_hostname(mqtt_type_t type, char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
 		static int get_port(mqtt_type_t type, uint32_t* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
-		static int get_username(mqtt_type_t type, char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
-		static int get_password(mqtt_type_t type, char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int get_connection(mqtt_type_t type, mqtt_connection* connection, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
 
-		static int get_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int get_username(char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int get_password(char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int get_credentials(mqtt_credentials* credentials, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+
 
 		/*
 		 * param setters
 		 */
 		static int set_hostname(mqtt_type_t type, const char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
 		static int set_port(mqtt_type_t type, const uint32_t val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
-		static int set_username(mqtt_type_t type, const char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
-		static int set_password(mqtt_type_t type, const char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int set_connection(mqtt_type_t type, mqtt_connection* connection, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
 
-		static int set_connection(mqtt_type_t type, struct_mqtt* connection, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int set_username(const char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int set_password(const char* val, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+		static int set_credentials(mqtt_credentials* credentials, uint32_t ms = MQTTMANAGER_DEFAULT_TIMEOUT);
+
 
 	private:
 
-		static int				_fix_connection(mqtt_type_t type, bool forced);
+		static int					_fix_connection(mqtt_type_t type, bool forced);
+		static int 					_fix_credentials(bool forced);
 
-		static	struct_mqtt*	_connection_ptr(mqtt_type_t type);
-		static int				_save_connection(mqtt_type_t type);
+		static	mqtt_connection*	_connection_ptr(mqtt_type_t type);
+		static int					_save_connection(mqtt_type_t type);
+		static int 					_save_credentials();
 
-		static	ExtMem*			_extmem;
+		static	ExtMem*				_extmem;
 
-		static	struct_mqtt		_connection_normal;
-		static	struct_mqtt		_connection_backup;
+		static	mqtt_connection		_connection_normal;
+		static	mqtt_connection		_connection_backup;
+		static	mqtt_credentials	_credentials_broker;
 
 		static bool 			_initialised;
 
