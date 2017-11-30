@@ -26,6 +26,14 @@ USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
+char c = 0;
+
+/*
+ * serial RX interrupt callback
+ */
+void received_char() {
+	c = pc.getc();
+}
 
 void pre_init(){
 
@@ -34,6 +42,8 @@ void pre_init(){
 #else
 	ByzanceLogger::init(&pc);
 	pc.baud(115200);
+
+	pc.attach(&received_char, Serial::RxIrq);
 #endif
 	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
@@ -53,16 +63,10 @@ void init(){
 	//printf("setting output returned %d\n",expander.set_all_outputs());;
 
 	Thread::wait(1000);
-
-
 }
 
 
 
-
-/*bool dir = false;
-bool stop = false;
-uint16_t cntr = 0;*/
 
 void loop(){
 	Thread::wait(1000);
@@ -70,83 +74,39 @@ void loop(){
 	//roller.test_io();
 
 
-	//cntr++;
+	if(c != 0){
+		pc.printf("=====================:\n");
+		switch(c){
+			case 'a':
+				pc.printf("cmd: set_poster=1\n");
+				roller.set_poster(1);
+				break;
 
-	  //pc.printf("\ncntr=%d (stop=%d, dir=%d)\n", cntr, btn_stop.read(), btn_back.read());
+			case 's':
+				pc.printf("cmd: set_poster=2\n");
+				roller.set_poster(2);
+				break;
 
+			case 'd':
+				pc.printf("cmd: set_poster=3\n");
+				roller.set_poster(3);
+				break;
 
+			case 'f':
+				pc.printf("cmd: set_poster=4\n");
+				roller.set_poster(4);
+				break;
 
+			case 'q':
+				pc.printf("cmd: stop\n");
+				roller.stop();
+				break;
 
-
-
-
-	// FUNKCNI kod "tam a zpet" s ovladani spinaci na kabelu, bez svetelneho senzoru.
-	// Prikaz z tlacitka "stop"
-	/*if(!btn_stop){
-		ul1 = 0;
-		ul2 = 0;
-		ul3 = 1;
-
-		cntr = 0;
-		pc.printf("stop() - bnt - STOP STOP\n");
-		roller.stop();
-		return;
+			default:
+				pc.printf("cmd=default - %c (0x%02X)\n", c, c);
+		}
 	}
-
-	// Zmena smeru z tlacitka
-	if(!btn_back){
-		pc.printf("dir = !dir - bnt\n");
-		dir = !dir;
-	}
-
-
-
-	// Zpocatku netocim motorem
-	if(cntr < 12){
-		ul1 = 0;
-		ul2 = 0;
-		ul3 = 1;
-		pc.printf("stop() - cntr\n");
-		roller.stop();
-		return;
-	}
-
-	// Toceni podle aktualniho smeru
-	if(dir){
-		ul1 = 1;
-		ul2 = 0;
-		ul3 = 0;
-		roller.run_forward();
-
-		pc.printf("run_forward();\n");
-	}else {
-		ul1 = 0;
-		ul2 = 1;
-		ul3 = 0;
-		roller.run_backward();
-		pc.printf("run_backward();\n");
-	}
-
-	// Zmena smeru pravidelne
-	if(cntr > 30){
-		dir = !dir;
-		cntr = 0;
-		pc.printf("cntr > 45\n");
-	}*/
-
-
-
-	/*roller.run_backward();
-	Thread::wait(6000);
-
-	roller.stop();
-	Thread::wait(3000);
-
-	roller.run_forward();
-	Thread::wait(6000);
-
-	roller.stop();
-	Thread::wait(3000);*/
+	c = 0;
 }
 
 

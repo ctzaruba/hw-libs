@@ -34,16 +34,11 @@
 class RollerDrive{
 	public:
 		RollerDrive(void);
-		uint8_t set_poster(uint8_t num);
-		//uint8_t find_first_poster(uint8_t num);
-		uint8_t stop(void);
+		uint8_t 		set_poster(uint8_t num);
+		uint8_t			enable_automatic_mode(void);
+		uint8_t 		stop(void);
+		void 			test_io(void);
 
-
-		uint8_t rm_run_up(bool top, bool bottom);
-		uint8_t rm_run_down(bool top, bool bottom);
-
-		void sens_light_read(void);
-		void test_io(void);
 
 	private:
 		PCA9536 * 		_expander;
@@ -54,11 +49,13 @@ class RollerDrive{
 		bool			_sens_light_mark_previos;
 		bool			_sens_light_array[ROLLUP_LIGHT_AVG];
 		uint8_t			_sens_light_cntr;
+
 		int32_t 		_edge_time = 0;
 		int32_t 		_edge_time_previos = 0;
 
 		uint8_t			edge;
 		uint8_t			edge_previous;
+		int32_t 		_edge_event_time_previos = 0;
 
 		bool			_change_dir;
 		uint8_t			_poster_cnt;
@@ -68,27 +65,38 @@ class RollerDrive{
 		bool 			_calibration_ignore_white_mark;
 
 		uint8_t			_calibration_mode;
-		uint8_t			_automatic_mode;
+		bool			_calibration_finished;
 
-		uint8_t 		run_up(bool top, bool bottom);
-		uint8_t 		run_down(bool top, bool bottom);
+		uint8_t			_automatic_mode;
+		uint8_t			_set_poster_mode;
+		uint8_t			_set_poster_dst;	// Number of destination poster
+
+		uint8_t 		_run_up(bool top, bool bottom);
+		uint8_t 		_run_down(bool top, bool bottom);
+		void 			_sens_light_read(void);
+		uint8_t			_proccess_time_edge(int32_t num);
 		void			_thread_function(void);
-		uint8_t			 _proccess_time_edge(int32_t num);
+		uint8_t 		_stop_motors(void);
+
+		void 			_calibration_mode_function(void);
+		void 			_automatic_mode_function(void);
+		void			_manual_mode_function(void);
+
 		void 			beep(uint8_t repeat, uint16_t period);
 
-		DigitalIn * _rm_up;			// Pressed = 1, released = 0
-		DigitalIn * _rm_down;		// Pressed = 1, released = 0
-		DigitalIn * _rm_xxx;		// Pressed = 1, released = 0
-		DigitalIn * _rm_onoff;		// On = 1, off = 0
-		DigitalIn * _rm_connected;	// Remote connected = 1, disconnected = 0
-		DigitalIn * _rm_automan;	// Auto = 1, man = 0
+		DigitalIn * 	_rm_up;			// Pressed = 1, released = 0
+		DigitalIn * 	_rm_down;		// Pressed = 1, released = 0
+		DigitalIn * 	_rm_xxx;		// Pressed = 1, released = 0
+		DigitalIn * 	_rm_onoff;		// On = 1, off = 0
+		DigitalIn * 	_rm_connected;	// Remote connected = 1, disconnected = 0
+		DigitalIn * 	_rm_automan;	// Auto = 1, man = 0
 
-		DigitalIn * _sens_light;	// No reflected light received = 1, else 0
+		DigitalIn * 	_sens_light;	// No reflected light received = 1, else 0
 
-		PwmOut * _piezo;
-		DigitalOut * ul3;
-		DigitalOut * ul2;
-		DigitalOut * ul1;
+		PwmOut * 		_piezo;
+		DigitalOut * 	ul3;
+		DigitalOut * 	ul2;
+		DigitalOut * 	ul1;
 };
 
 #endif /* ROLLERDRIVE_H_ */
