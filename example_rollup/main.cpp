@@ -5,6 +5,8 @@
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 
+#include "RollerDrive.h"
+
 #define MICROPHONE_WINDOW		256		// length (in samples) of integration window
 #define MICROPHONE_THRESHOLD	26000 	// threshold for analog value from ADC
 #define MICROPHONE_TIMEOUT		800		// timeout in milliseconds to ignore other peaks in signal
@@ -35,6 +37,8 @@ DigitalIn clv_open(Y25);
 DigitalIn usr(USER_BUTTON);
 
 AnalogIn mic(Y25);
+
+RollerDrive roller;
 
 Timer t;
 
@@ -112,6 +116,8 @@ uint8_t buffer[16];
 uint32_t i = 0;
 uint32_t j = 0;
 
+uint8_t poster_counter = 1;
+
 void pre_init(){
 
 #if BYZANCE_OVER_USB
@@ -178,6 +184,18 @@ void loop(){
 	 */
 	if(t.read_ms()>1000){
 
+		/*
+		 * Set some poster
+		 * this is just a demo
+		 * needs to be fixed
+		 */
+		roller.set_poster(poster_counter);
+		poster_counter++;
+		if(poster_counter>4){
+			poster_counter = 1;
+		}
+
+		// clean buffer
 		memset(rfid_data, 0x00, 16);
 
 		/*
