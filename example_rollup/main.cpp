@@ -34,6 +34,8 @@ DigitalIn clv_open(Y25);
 
 DigitalIn usr(USER_BUTTON);
 
+AnalogIn mic(Y25);
+
 Timer t;
 
 uint16_t mic_val	= 0;
@@ -54,8 +56,6 @@ bool open_previous = 0;
 
 uint8_t rc = 0;
 uint8_t tmp8 = 0;
-
-AnalogIn mic(Y22);
 
 int err;
 #define BYZANCE_OVER_USB 0
