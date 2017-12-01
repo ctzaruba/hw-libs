@@ -724,17 +724,44 @@ exit:
 template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
 int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::keepalive()
 {
-    int rc = FAILURE;
+    int rc = SUCCESS;
 
     if (keepAliveInterval == 0)
     {
         return SUCCESS;
     }
+    /*
+     *
+     */
+    if(last_sent.expired() && ping_outstanding){
+    	PAHO_ERROR("paho: ping resp wasnt recieved in time\n");
+    	return FAILURE;
+    }
 
+    if ((last_sent.expired() || last_received.expired()) && !ping_outstanding){
+    	PAHO_DEBUG("paho: trying to send ping\n");
+
+        Countdown countdown(1000);
+        int len = MQTTSerialize_pingreq(sendbuf, MAX_MQTT_PACKET_SIZE);
+
+        // ping packet se podarilo serializovat a odeslat
+        if (len > 0 && (rc = sendPacket(len, countdown)) == SUCCESS)
+        {
+        	PAHO_TRACE("paho: >>>> POSLAL JSEM PING, setting ping outstanding\n");
+            ping_outstanding = true;
+            return SUCCESS;
+
+        // ping packet se nepodarilo serializovat, nebo odeslat
+        } else {
+        	PAHO_ERROR("paho: >>>> PING PROBLEM -> bude se odpojovat\n");
+
+        	return FAILURE;
+        }
+    }
     // dlouho se nic neodeslalo A ZAROVEN!!! neprijalo, bude potreba ping
     // odeslani pingrequestu vyresetuje last_sent.expired
     // takze se odpoved na predchozi ping kontroluje az ve chvili, kdy je treba poslat novy ping
-    if (last_sent.expired() && last_received.expired())
+/*    if (last_sent.expired() || last_received.expired())
     {
 
     	PAHO_DEBUG("paho: keepalive: >>>> expirovalo\n");
@@ -774,7 +801,7 @@ int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::keepalive()
 		//PAHO_TRACE("paho: keepalive: neni treba\n");
     	return SUCCESS;
     }
-
+*/
     return rc;
 }
 
