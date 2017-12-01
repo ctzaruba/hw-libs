@@ -80,7 +80,7 @@ class RGB_matrix{
 	 * není potřeba jí volat v uživatelském kódu.
 	 */
 	static void paint();
-
+	static void paint_all();
 
 
 	private:
@@ -104,6 +104,7 @@ class RGB_matrix{
 	 */
 	static void write_row(uint16_t Row);
 	static uint16_t row_cnt;
+	static uint16_t cycle_cnt;
 
 	static uint16_t gm[128][6]; // Buffer with 128*6*16 bits. Graphics memory if you like.
 	static char _background;

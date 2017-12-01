@@ -38,7 +38,7 @@ void RGB_matrix::Init(PinName Pin_R1, PinName Pin_R2,PinName Pin_G1 ,PinName Pin
 	OE = new DigitalOut(Pin_OE);
 
 	//attach ticker
-	painter.attach_us(&paint, 500);
+	//painter.attach_us(&paint_all, 20000);
 	row_cnt = 0;
 	_color = 5;
 	_background = 0;
@@ -107,6 +107,19 @@ void RGB_matrix::paint()
         }
 }
 
+void RGB_matrix::paint_all()
+{
+    // Write graphics memory to display
+
+	for(uint16_t i=0; i<16; i++){
+		*OE = 1; // Disable output
+		write_row(i);
+		*OE = 0; // Enable output
+		wait_us(40);
+	}
+	*OE=1;
+}
+
 char RGB_matrix::put_char(int x,int y, char c){
 
 
@@ -117,7 +130,7 @@ int width = (int) HD44780_6x8[offset + width_offset + (7*(c - 0x20))];
 //pc.printf("Char %i \n", c - 0x20);
 char col;
 
-for (int i = 0; i < width; i++){
+for (int i = 0; i <= width; i++){
 
 	 //Take a column
 	 col = HD44780_6x8[(offset + width_offset + (7*(c - 0x20))) + i + 1];
@@ -139,7 +152,7 @@ for (int i = 0; i < width; i++){
 
 }
 
-return width;
+return width+1;
 
 }
 
@@ -157,6 +170,7 @@ int char_offset = 0;
 
 void RGB_matrix::write_row(uint16_t Row)
 {
+
     // Write specified row (and row+8) to display. Valid input: 0 to 15.
     *ABC=15-Row; // Set row address
 
@@ -172,11 +186,11 @@ void RGB_matrix::write_row(uint16_t Row)
         //pc.printf("R2 : %i , G2 : %i , B2 : %i \n", R1.read(),G1.read(),B2.read());
 
         *CLK = 1;                 // tick (clock bit in)
-        wait_us(1);
+        //wait_us(1);
         *CLK = 0;    // tock
     }
    *LAT = 1; // Latch entire row
-    wait_us(1);
+    //wait_us(1);
     *LAT = 0;
 }
 
