@@ -730,14 +730,13 @@ int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::keepalive()
     {
         return SUCCESS;
     }
-    /*
-     *
-     */
-    if(last_sent.expired() && ping_outstanding){
+
+    if(last_sent.expired() && ping_outstanding){	//chci poslat ping, ale jeste neprisla odpoved na predchozi
     	PAHO_ERROR("paho: ping resp wasnt recieved in time\n");
     	return FAILURE;
     }
 
+   //pokud vyprsel aleson jeden z timeoutu a neceka se na odpoved od pingu
     if ((last_sent.expired() || last_received.expired()) && !ping_outstanding){
     	PAHO_DEBUG("paho: trying to send ping\n");
 
