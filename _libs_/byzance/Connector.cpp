@@ -97,9 +97,13 @@ bool Connector::get_locked(){
 
 void Connector::_received_char(){
 
-	// todo: implement double buffer
+	// todo: implement double buffer instead of locks
+
+	// note: this function is interrupt
+	// it's not possible to use LOG_, printf() and wait functions here!!!
 
 	// detach interrupt
+	// dont forget to attach it before every return!!!
 	_serial->attach(0);
 
 	char c = 0;
@@ -107,39 +111,54 @@ void Connector::_received_char(){
 	c = _serial->getc();
 	if(c=='\n'){
 
-		CONNECTOR_TRACE("connector: _received_char: new msg = %s, len = %d\n", _msg.c_str(), _msg.length());
-
 		// find last #
 		size_t pos = _msg_buffered.find_last_of("#");
-		if(pos==string::npos){
-			CONNECTOR_TRACE("connector: _received_char: no CRC found\n");
 
-			//_msg.clear();
-			//return;
+		// no # found (there is no CRC)
+		if(pos==string::npos){
+
+			// CRC is required for every message and no CRC received
+			// throw away message
+			#if CONNECTOR_CRC_REQUIRED
+			_msg_valid = false;
+			while(!lock());
+			_msg.clear();
+			_msg_buffered.clear();
+			unlock();
+			// attach incomming serial interrupt
+			_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
+			return;
+			#endif
+
 		} else {
 
-			CONNECTOR_TRACE("connector: _received_char: crc pos = %u\n", pos);
-
+			// CRC found
 			// copy from pos+1 (after hashtag) to the end
-			string crc = _msg_buffered.substr(pos+1);
-
+			uint8_t crc_expected = strtoul(_msg_buffered.substr(pos+1).c_str(), NULL, 16);
 			// cut off crc from the end of the message
 			_msg_buffered.assign(_msg_buffered.substr(0, pos));
 
-			CONNECTOR_TRACE("connector: _received_char: msg after trim = %s\n", _msg.c_str());
+			uint8_t crc_calculated = 0;
+			crc_calculated = calc_crc(_msg_buffered.c_str());
 
-			uint8_t crc_received = 0;
+			// bad CRC -> throw message away
+			if(crc_expected!=crc_calculated){
+				_msg_valid = false;
+				while(!lock());
+				_msg.clear();
+				_msg_buffered.clear();
+				unlock();
+				// attach incomming serial interrupt
+				_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
+				return;
+			}
 
-			crc_received = calc_crc(_msg_buffered.c_str());
-
-			CONNECTOR_TRACE("connector: _received_char: crc received = %02X, expected = %s\n", crc_received, crc.c_str());
 		}
+
 		while(!lock());
-			Thread::wait(1);
 		_msg.clear();
 		_msg = _msg_buffered;
 		_msg_buffered.clear();
-		//_msg += "\n";
 
 		unlock();
 

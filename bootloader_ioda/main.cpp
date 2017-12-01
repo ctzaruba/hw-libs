@@ -165,6 +165,7 @@ bool crc_ok(){
 	 */
 	if(pch==NULL){
 
+		// necessary for response
 		crc_required = false;
 
 		return true;
@@ -174,25 +175,27 @@ bool crc_ok(){
 	/*
 	 * CRC is required
 	 */
+	// necessary for response
+	crc_required = true;
 
 	char crc[8];
 
 	// copy from pos+1 (after hashtag) to the end
-	//string crc = cmd.substr(pos+1);
+	// this is supposed to be a CRC
 	strcpy(crc, pch+1);
 
 	// cut off crc from the end of the message
-	//cmd.assign(cmd.substr(0, pos));
 	pch[0] = 0x00;
 
+	uint8_t crc_calculated = 0;
+	crc_calculated = calc_crc(cmd);
+
 	uint8_t crc_received = 0;
+	crc_received = strtoul(crc, NULL, 16);
 
-	crc_received = calc_crc(cmd);
-
-	crc_required = true;
-
-	// todo: check if crc is correct
-	// than return false;
+	if(crc_calculated!=crc_received){
+		return false;
+	}
 
 	return true;
 
