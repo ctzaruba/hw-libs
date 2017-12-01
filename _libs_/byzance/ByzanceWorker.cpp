@@ -131,7 +131,9 @@ char ByzanceWorker::process(message_struct* msg_in){
 		for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
 			if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
 				ByzanceParser* bp = new ByzanceParser((char*)msg_in->payload.data(), msg_in->payload.length());
-				(*ByzanceCore::_messageInputs)[i].call(bp);
+				if(msg_in->payload.length() != 0){
+					(*ByzanceCore::_messageInputs)[i].call(bp);
+				}
 				delete bp;
 			}
 		}
