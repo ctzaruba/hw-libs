@@ -22,9 +22,12 @@
 #include "mbed.h"
 
 // modulation for 1/0
-#define WS1	0b11110000
-#define WS0 0b11000000
-
+#define WS11	0b11101110
+#define WS10	0b11101000
+#define WS01	0b10001110
+#define WS00	0b10001000
+#define WS0		0b11000000
+#define WS1		0b11110000
 // spi freq
 #define SPICLK 8000000 // orig was 5000000
 
@@ -69,7 +72,7 @@ private:
     int				_size;
     uint8_t			_II;
     int				_use_II;
-    SPI				_spi;
+    SPI				*_spi;
     char			*_data_buffer;
 	volatile bool	_busy;
 

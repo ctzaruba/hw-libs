@@ -1,11 +1,13 @@
 #include "WS2812.h"
 
-WS2812::WS2812(PinName d, int size) : _spi(d, NC, NC)
+WS2812::WS2812(PinName d, int size)
 //WS2812::WS2812(PinName d, int size) : _spi(d, X12, X10) // output the clock for scope test
 {
+	_spi = new SPI(d, NC, NC);
+
     _size = size;
-    _spi.format(SPIBPF,1);
-    _spi.frequency(SPICLK);
+    _spi->format(SPIBPF,1);
+    _spi->frequency(SPICLK);
     _use_II = 0; // 0=off,1=use global,2=per pixel
     _II = 0xFF; // set global intensity to full
 
@@ -76,7 +78,7 @@ void WS2812::setII(unsigned char II){
 
 
 void WS2812::_fill_buffer(int color, char* buffer){
-
+	printf("color is %x\n");
     // Outut format : GGRRBB
     // Inout format : IIRRGGBB
     unsigned char agrb[4] = {0x0, 0x0, 0x0, 0x0};
@@ -111,15 +113,38 @@ void WS2812::_fill_buffer(int color, char* buffer){
     uint32_t i = 0;
 
     for (int clr = 2; clr >= 0; clr--) {
+    	printf("setting %d color %x\n",clr,agrb[clr]);
+    	/*uint8_t val=agrb[clr];
+
+    	for(int j = 0; j<4; j++){
+    		switch(val&0x03){
+    		case 0:
+    			buffer[i] = WS00;
+    			break;
+    		case 1:
+    			buffer[i] = WS01;
+    			break;
+    		case 2:
+    			buffer[i] = WS10;
+    			break;
+    		case 3:
+    			buffer[i] = WS11;
+    			break;
+    		default:
+    			printf("invalid\n");
+    		}
+    		i++;
+    		val=val>>2;
+    	}*/
+
         for (int bit = 7 ; bit >= 0 ; bit--) {
             if (agrb[clr] & (0x1 << bit)) {
                 //__spi.write(WS1);
                 buffer[i] = WS1;
             } else {
                 //__spi.write(WS0);
-            	buffer[i] = WS0;
+            	buffer[i] = WS1;
             }
-
             i++;
         }
     }
@@ -128,7 +153,7 @@ void WS2812::_fill_buffer(int color, char* buffer){
 
 void WS2812::_flush_buffer(char* buffer){
     _busy = 0;
-    _spi.transfer((uint8_t*)buffer, COLORBUFF*_size, (uint8_t*)NULL, 0, _spi_done_callback, SPI_EVENT_COMPLETE);
+    _spi->transfer((uint8_t*)buffer, COLORBUFF*_size, (uint8_t*)NULL, 0, _spi_done_callback, SPI_EVENT_COMPLETE);
     while(_busy==0);
 }
 
