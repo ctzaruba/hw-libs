@@ -10,10 +10,11 @@
 
 #include "mbed.h"
 #include "HD44780_6x8.h"
-
+#include <string>
+//#include <iostream>
 
 enum RGB_MATRIX_COLOR {
-	NONE = 1,
+	NONE = 0,
 	BLUE,
 	GREEN,
 	LIGHT_BLUE,
@@ -74,6 +75,13 @@ class RGB_matrix{
 	 * \param line_number - řádek na který se text vypíše
 	 */
 	static void put_line(char* str, int line_number);
+
+	/*
+	 * Vypíše zadaný text na zadaný řádek (1-4).
+	 * \param *str pole charů k výpisu (doporučuji pracovat se datovým typem string a při volání funkce do argumentu zadat &str[0])
+	 * \param line_number - řádek na který se text vypíše
+	 */
+	static void put_row(char* str,uint16_t mins, int line_number);
 
 	/*
 	 * metoda která sekvenčně vykreslí všechny řádky. Tato funkce je sama volána tickerem každých 500 mikrosekund po inicializaci a

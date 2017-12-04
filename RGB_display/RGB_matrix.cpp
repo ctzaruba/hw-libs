@@ -168,6 +168,29 @@ int char_offset = 0;
   }
 }
 
+void RGB_matrix::put_row(char* str,uint16_t mins, int line_number){
+	for(int i = 0; i<128; i++){
+		for(int j = 0; j<8; j++)
+			set_pixel(i,j+(line_number-1)*8,NONE);
+	}
+	int len = std::strlen(str);
+	int char_offset = 0;
+
+	for(int i = 0; i < len; i++){
+
+	  char_offset += put_char(char_offset,(line_number-1)*8,str[i]);
+
+	}
+	char_offset=128-6;
+	char buffer[50];
+	len = sprintf(buffer,"%d min",mins);
+	int i=0;
+	while(i<len){
+	  i++;
+	  char_offset -= put_char(char_offset,(line_number-1)*8,buffer[len-i]);
+	}
+}
+
 void RGB_matrix::write_row(uint16_t Row)
 {
 

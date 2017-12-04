@@ -79,7 +79,7 @@ void loop(){
 		str = "UPTIME:";
 		RGB_matrix::put_line(&str[0],3);
 		str = "timestamp " + std::to_string(timestamp);
-		RGB_matrix::put_line(&str[0],4);
+		RGB_matrix::put_row("Zastavka",10,4);
 		cnt++;
 		//Thread::wait(500);
 
