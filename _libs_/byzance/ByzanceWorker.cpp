@@ -54,7 +54,13 @@ void ByzanceWorker::init_itf(NetworkInterface* itf){
 char ByzanceWorker::process(message_struct* msg_in){
 
 	std::size_t pos;
-
+	_outcomming_json.clear();
+	_outcomming_topic.clear();
+	if( msg_in->topic.length() == 0  || msg_in->payload.length() == 0){
+		WORKER_ERROR("worker: topic len is %d payload len is %d\n",msg_in->topic.length(),msg_in->payload.length());
+		send_response(ERROR_CODE_UNKNOWN_TOPIC, &_outcomming_json, &_outcomming_topic);
+		return 1;
+	}
 	/************************************************************
 	 *
 	 *   VOLÁNÍ REGISTROVANÝCH CALLBACKŮ
