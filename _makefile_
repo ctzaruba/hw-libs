@@ -110,6 +110,8 @@ ifeq ($(ADD_MQTT), 1)
   SYS_OBJECTS += ./_libs_/mqtt/MQTTPacket/MQTTUnsubscribeClient.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/mqtt/MQTTPacket/MQTTUnsubscribeServer.$(BUILD_TARGET).o
   
+  SYS_OBJECTS += ./_libs_/mqtt/MQTTClient.$(BUILD_TARGET).o
+  
   INCLUDE_PATHS += -I./_libs_/mqtt  
   INCLUDE_PATHS += -I./_libs_/mqtt/FP  
   INCLUDE_PATHS += -I./_libs_/mqtt/MQTTPacket

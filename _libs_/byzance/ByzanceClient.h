@@ -292,7 +292,7 @@ class ByzanceClient {
 	    /**
 	     * samotny MQTT klient
 	     */
-	    static MQTT::Client<MQTTSocket>    *_client;
+	    static MQTT::Client*		_client;
 
 	    /**
 	     * Thread pointers
