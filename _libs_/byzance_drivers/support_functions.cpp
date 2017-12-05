@@ -249,6 +249,7 @@ void convert_mqtt_to_protocol(uint8_t * result_data, uint16_t * result_data_len,
  * @param input_data			Vstupni data z protokolu.
  * @param input_pre_topic_name	Textovy prefix, ktery se prida pred MQTT topic name ziskany z dat "input_data".
 */
+/*
 void convert_protocol_to_mqtt(char * result_topic_name, uint16_t * result_topic_len, char * result_payload, uint16_t * result_payload_len, uint8_t * input_data, char * input_pre_topic_name){
 	uint16_t usTopicLen = (input_data[0] << 8) + input_data[1];
 	uint16_t usPayloadLen = (input_data[2] << 8) + input_data[3];
@@ -264,6 +265,7 @@ void convert_protocol_to_mqtt(char * result_topic_name, uint16_t * result_topic_
 	*result_payload_len = usPayloadLen;											// Predam delku dat v payloadu.
 	*result_payload_len =  *result_payload_len > MQTT_MAX_PAYLOAD_SIZE ? MQTT_MAX_PAYLOAD_SIZE : *result_payload_len;	// Delku si overim na max. velikost.
 }
+*/
 
 #if !defined(BYZANCE_BOOTLOADER)
 

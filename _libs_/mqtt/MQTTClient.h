@@ -26,6 +26,8 @@
 #include "macros_byzance.h"
 #include "byzance_debug.h"
 #include "Countdown.h"
+#include "byzance_config.h"
+
 
 #ifndef PAHO_DEBUGGING_LEVEL
 #define PAHO_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -143,7 +145,7 @@ private:
  * @param Network a network class which supports send, receive
  * @param Timer a timer class with the methods:
  */
-template<class Network, int MAX_MQTT_PACKET_SIZE = 100, int MAX_MESSAGE_HANDLERS = 5>
+template<class Network>
 class Client
 {
 
@@ -302,8 +304,8 @@ private:
 }
 
 
-template<class Network, int a, int MAX_MESSAGE_HANDLERS>
-MQTT::Client<Network, a, MAX_MESSAGE_HANDLERS>::Client(Network& network, unsigned int command_timeout_ms)  : ipstack(network), packetid()
+template<class Network>
+MQTT::Client<Network>::Client(Network& network, unsigned int command_timeout_ms)  : ipstack(network), packetid()
 {
 	PAHO_TRACE("paho: zacatek client konstruktoru\n");
 
@@ -371,8 +373,8 @@ void MQTT::Client<Network, a, b>::freeQoS2msgid(unsigned short id)
 #endif
 
 
-template<class Network, int a, int b>
-int MQTT::Client<Network, a, b>::sendPacket(int length, Countdown& countdown)
+template<class Network>
+int MQTT::Client<Network>::sendPacket(int length, Countdown& countdown)
 {
 	PAHO_TRACE("paho: zacatek sendPacket\n");
 
@@ -407,8 +409,8 @@ int MQTT::Client<Network, a, b>::sendPacket(int length, Countdown& countdown)
 }
 
 
-template<class Network, int a, int b>
-int MQTT::Client<Network, a, b>::decodePacket(int* value, int timeout)
+template<class Network>
+int MQTT::Client<Network>::decodePacket(int* value, int timeout)
 {
 
 	PAHO_TRACE("paho: zacatek decodePacket\n");
@@ -448,8 +450,8 @@ exit:
  * @param timeout the max time to wait for the packet read to complete, in milliseconds
  * @return the MQTT packet type, or -1 if none
  */
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::readPacket(Countdown& countdown)
+template<class Network>
+int MQTT::Client<Network>::readPacket(Countdown& countdown)
 {
 	int read = 0;
 
@@ -528,8 +530,8 @@ exit:
 // assume topic filter and name is in correct format
 // # can only be at end
 // + and # can only be next to separator
-template<class Network, int a, int b>
-bool MQTT::Client<Network, a, b>::isTopicMatched(char* topicFilter, MQTTString& topicName)
+template<class Network>
+bool MQTT::Client<Network>::isTopicMatched(char* topicFilter, MQTTString& topicName)
 {
 
 	PAHO_TRACE("paho: zacatek isTopicMatched\n");
@@ -563,8 +565,8 @@ bool MQTT::Client<Network, a, b>::isTopicMatched(char* topicFilter, MQTTString& 
 
 
 
-template<class Network, int a, int MAX_MESSAGE_HANDLERS>
-int MQTT::Client<Network, a, MAX_MESSAGE_HANDLERS>::deliverMessage(MQTTString& topicName, Message& message)
+template<class Network>
+int MQTT::Client<Network>::deliverMessage(MQTTString& topicName, Message& message)
 {
 	PAHO_TRACE("paho: zacatek deliverMessge\n");
 
@@ -597,8 +599,8 @@ int MQTT::Client<Network, a, MAX_MESSAGE_HANDLERS>::deliverMessage(MQTTString& t
     return rc;
 }
 
-template<class Network, int a, int b>
-int MQTT::Client<Network, a, b>::yield(unsigned long timeout_ms)
+template<class Network>
+int MQTT::Client<Network>::yield(unsigned long timeout_ms)
 {
 
 	//PAHO_DEBUG("paho: skocili jsme do yield\n");
@@ -627,8 +629,8 @@ int MQTT::Client<Network, a, b>::yield(unsigned long timeout_ms)
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::cycle(Countdown& countdown)
+template<class Network>
+int MQTT::Client<Network>::cycle(Countdown& countdown)
 {
     /* get one piece of work off the wire and one pass through */
 
@@ -721,8 +723,8 @@ exit:
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::keepalive()
+template<class Network>
+int MQTT::Client<Network>::keepalive()
 {
     int rc = SUCCESS;
 
@@ -806,8 +808,8 @@ int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::keepalive()
 
 
 // only used in single-threaded mode where one command at a time is in process
-template<class Network, int a, int b>
-int MQTT::Client<Network, a, b>::waitfor(int packet_type, Countdown& countdown)
+template<class Network>
+int MQTT::Client<Network>::waitfor(int packet_type, Countdown& countdown)
 {
     int rc = FAILURE;
 
@@ -822,8 +824,8 @@ int MQTT::Client<Network, a, b>::waitfor(int packet_type, Countdown& countdown)
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::connect(MQTTPacket_connectData& options)
+template<class Network>
+int MQTT::Client<Network>::connect(MQTTPacket_connectData& options)
 {
 
 	PAHO_TRACE("paho: connect: zacatek funkce\n");
@@ -890,16 +892,16 @@ exit:
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::connect()
+template<class Network>
+int MQTT::Client<Network>::connect()
 {
     MQTTPacket_connectData default_options = MQTTPacket_connectData_initializer;
     return connect(default_options);
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int MAX_MESSAGE_HANDLERS>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, MAX_MESSAGE_HANDLERS>::subscribe(const char* topicFilter, enum QoS qos, messageHandler messageHandler)
+template<class Network>
+int MQTT::Client<Network>::subscribe(const char* topicFilter, enum QoS qos, messageHandler messageHandler)
 {
 
 	PAHO_TRACE("paho: subscribe: zacatek subscribe\n");
@@ -953,8 +955,8 @@ exit:
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int MAX_MESSAGE_HANDLERS>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, MAX_MESSAGE_HANDLERS>::unsubscribe(const char* topicFilter)
+template<class Network>
+int MQTT::Client<Network>::unsubscribe(const char* topicFilter)
 {
 
 	PAHO_TRACE("paho: unsubscribe: zacatek unsubscribe\n");
@@ -990,8 +992,8 @@ exit:
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::publish(int len, Countdown& countdown, enum QoS qos)
+template<class Network>
+int MQTT::Client<Network>::publish(int len, Countdown& countdown, enum QoS qos)
 {
 
 	PAHO_TRACE("paho: publish: zacatek publish 1");
@@ -1044,8 +1046,8 @@ exit:
 
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::publish(const char* topicName, void* payload, size_t payloadlen, unsigned short& id, enum QoS qos, bool retained)
+template<class Network>
+int MQTT::Client<Network>::publish(const char* topicName, void* payload, size_t payloadlen, unsigned short& id, enum QoS qos, bool retained)
 {
 	PAHO_TRACE("paho: publish 2: zacatek publish2");
 
@@ -1091,8 +1093,8 @@ exit:
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::publish(const char* topicName, void* payload, size_t payloadlen, enum QoS qos, bool retained)
+template<class Network>
+int MQTT::Client<Network>::publish(const char* topicName, void* payload, size_t payloadlen, enum QoS qos, bool retained)
 {
 
 	PAHO_TRACE("paho: publish 3: zacatek publish");
@@ -1102,16 +1104,16 @@ int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::publish(const char* topicNam
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::publish(const char* topicName, Message& message)
+template<class Network>
+int MQTT::Client<Network>::publish(const char* topicName, Message& message)
 {
 	PAHO_TRACE("paho: publish 4: zacatek subscribe");
     return publish(topicName, message.payload, message.payloadlen, message.qos, message.retained);
 }
 
 
-template<class Network, int MAX_MQTT_PACKET_SIZE, int b>
-int MQTT::Client<Network, MAX_MQTT_PACKET_SIZE, b>::disconnect()
+template<class Network>
+int MQTT::Client<Network>::disconnect()
 {
     int rc = FAILURE;
     Timer countdown = Timer(command_timeout_ms);     // we might wait for incomplete incoming publishes to complete

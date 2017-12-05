@@ -10,18 +10,15 @@
 #define MQTTCLIENT_QOS2 0
 
 /*
- * nastavení PAHO knihovny, kolik callbacků dokáže zaregistrovat
- */
-#define MQTT_MAX_MESSAGE_HANDLERS	10
-
-/*
  * nastavení MQTT packetu
  */
 #define MQTT_MAX_TOPIC_SIZE			128
 #define MQTT_MAX_PAYLOAD_SIZE		1536
 #define MQTT_MAX_OVERHEAD_SIZE		10
-#define MQTT_MAX_PACKET_SIZE		MQTT_MAX_TOPIC_SIZE + MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_OVERHEAD_SIZE
 #define	MQTT_MAX_SINGLE_BUFF		(MQTT_MAX_TOPIC_SIZE > MQTT_MAX_PAYLOAD_SIZE ? MQTT_MAX_TOPIC_SIZE: MQTT_MAX_PAYLOAD_SIZE)
+
+#define MAX_MESSAGE_HANDLERS		10
+#define MAX_MQTT_PACKET_SIZE		MQTT_MAX_TOPIC_SIZE + MQTT_MAX_PAYLOAD_SIZE + MQTT_MAX_OVERHEAD_SIZE
 
 /*
  * pokud nastane nějaké katastrofické selhání, zařízení v něm zůstane (zamrzne a začne blikat),
