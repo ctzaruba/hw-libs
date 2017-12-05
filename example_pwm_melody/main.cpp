@@ -1,4 +1,4 @@
-#include "mbed.h"
+#include "byzance.h"
 #include "notes.h"
 
 //Mario main theme melody
@@ -103,7 +103,7 @@ int underworld_tempo[] = {
 
 PwmOut pwm(X10);
  
-int main() {
+void loop() {
     
     int size = sizeof(melody) / sizeof(int);
     int thisNote = 0;

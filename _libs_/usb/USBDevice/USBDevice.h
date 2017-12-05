@@ -263,7 +263,9 @@ private:
     CONTROL_TRANSFER transfer;
     USB_DEVICE device;
 
+#ifndef BYZANCE_BOOTLOADER
     Mutex	_lock;
+#endif
 
     uint16_t currentInterface;
     uint8_t currentAlternate;
