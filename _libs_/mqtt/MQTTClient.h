@@ -331,8 +331,8 @@ MQTT::Client<Network>::Client(Network& network, unsigned int command_timeout_ms)
 }
 
 #if MQTTCLIENT_QOS2
-template<class Network, int a, int b>
-bool MQTT::Client<Network, a, b>::isQoS2msgidFree(unsigned short id)
+template<class Network>
+bool MQTT::Client<Network>::isQoS2msgidFree(unsigned short id)
 {
     for (int i = 0; i < MAX_INCOMING_QOS2_MESSAGES; ++i)
     {
@@ -343,8 +343,8 @@ bool MQTT::Client<Network, a, b>::isQoS2msgidFree(unsigned short id)
 }
 
 
-template<class Network, int a, int b>
-bool MQTT::Client<Network, a, b>::useQoS2msgid(unsigned short id)
+template<class Network>
+bool MQTT::Client<Network>::useQoS2msgid(unsigned short id)
 {
     for (int i = 0; i < MAX_INCOMING_QOS2_MESSAGES; ++i)
     {
@@ -358,8 +358,8 @@ bool MQTT::Client<Network, a, b>::useQoS2msgid(unsigned short id)
 }
 
 
-template<class Network, int a, int b>
-void MQTT::Client<Network, a, b>::freeQoS2msgid(unsigned short id)
+template<class Network>
+void MQTT::Client<Network>::freeQoS2msgid(unsigned short id)
 {
     for (int i = 0; i < MAX_INCOMING_QOS2_MESSAGES; ++i)
     {
@@ -1116,7 +1116,7 @@ template<class Network>
 int MQTT::Client<Network>::disconnect()
 {
     int rc = FAILURE;
-    Timer countdown = Timer(command_timeout_ms);     // we might wait for incomplete incoming publishes to complete
+    Timer countdown(command_timeout_ms);     // we might wait for incomplete incoming publishes to complete
     int len = MQTTSerialize_disconnect(sendbuf, MAX_MQTT_PACKET_SIZE);
     if (len > 0)
         rc = sendPacket(len, countdown);            // send the disconnect packet
