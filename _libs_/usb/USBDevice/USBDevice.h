@@ -263,6 +263,8 @@ private:
     CONTROL_TRANSFER transfer;
     USB_DEVICE device;
 
+    Mutex	_lock;
+
     uint16_t currentInterface;
     uint8_t currentAlternate;
 };
