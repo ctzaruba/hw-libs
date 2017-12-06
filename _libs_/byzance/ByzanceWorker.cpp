@@ -1,7 +1,5 @@
 #include "ByzanceWorker.h"
 
-IntMem*					ByzanceWorker::_intmem;
-
 // outcomming data
 string 					ByzanceWorker::_outcomming_topic;
 picojson::object		ByzanceWorker::_outcomming_json;
@@ -17,15 +15,14 @@ MsgIdBuffer*			ByzanceWorker::_ids;
 
 ErrorResolver*			ByzanceWorker::_resolver;
 
-ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
+ByzanceWorker * ByzanceWorker::init(ExtMem* extmem){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
 
 		_extmem = extmem;
-		_intmem = intmem;
 
-		MQTTCommands::init(&_outcomming_json, extmem, intmem);
+		MQTTCommands::init(&_outcomming_json, extmem);
 		MQTTCommands::attach_done(&_request_done);
 
 		MQTTSettings::init(&_outcomming_json, extmem);

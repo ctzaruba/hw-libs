@@ -98,7 +98,7 @@ public:
      * @param intmem TODO doplnit
      *
      */
-	static void		init(picojson::object* json_outcomming, ExtMem* extmem, IntMem* intmem);
+	static void		init(picojson::object* json_outcomming, ExtMem* extmem);
 
 	/** TODO add brief
      *
@@ -154,7 +154,6 @@ public:
 protected:
 
 	static ExtMem*	_extmem;
-	static IntMem*	_intmem;
 
 	static worker_result		_result;
 

@@ -95,7 +95,7 @@ class ByzanceWorker{
 		* \param 
 		* \return
 		*/
-		static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem);
+		static ByzanceWorker* init(ExtMem* extmem);
 		
 		/**
 		* init_itf
@@ -158,8 +158,6 @@ class ByzanceWorker{
 		* \return
 		*/
 		static void		_request_done(worker_result* result);
-
-		static IntMem *_intmem;
 
 		// outcomming data
 		static string 			_outcomming_topic;
