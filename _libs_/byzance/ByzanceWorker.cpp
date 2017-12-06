@@ -15,6 +15,8 @@ ByzanceWorker*			ByzanceWorker::single = NULL;
 
 MsgIdBuffer*			ByzanceWorker::_ids;
 
+ErrorResolver*			ByzanceWorker::_resolver;
+
 ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
@@ -33,6 +35,8 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 		MQTTInfo::attach_done(&_request_done);
 
 		ByzanceWorker::_ids = new MsgIdBuffer();
+
+		ByzanceWorker::_resolver = new ErrorResolver();
 
 	}
 	return single;
@@ -271,17 +275,18 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 	/*
 	 * CREATE RESPONSE JSON
 	 */
-
-	//(*json)["type"] = picojson::value("response");
-
 	if(!rc){
 		(*json)["status"] = picojson::value("ok");
-	} else{
-		WORKER_ERROR("worker: command error=0x%d\n", rc);
+	} else {
+
+		char err_buff[64];
+		_resolver->get_name(rc, err_buff);
+
+		WORKER_ERROR("worker: command error: %s (code=%d)\n", err_buff, rc);
 		(*json)["status"] = picojson::value("error");
 
 		// todo: vložit název chybového kódu
-		(*json)["error"] = picojson::value("request went wrong");
+		(*json)["error"] = picojson::value(err_buff);
 		(*json)["error_code"] = picojson::value((double)rc);
 	}
 

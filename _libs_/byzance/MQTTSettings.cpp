@@ -42,7 +42,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_alias(buff);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -76,7 +75,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 			result.rc = ERROR_CODE_OK;
 
 		} else {
-			TOPIC_SETTINGS_ERROR("settings: time request refused\n");
 			result.rc = ERROR_CODE_SETTINGS_TIME_REFUSED;
 		}
 
@@ -105,7 +103,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_timeoffset(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -128,7 +125,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_timesync(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n", rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
 			result.rc = ERROR_CODE_OK;
@@ -151,7 +147,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_autobackup(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
 			result.rc = ERROR_CODE_OK;
@@ -174,7 +169,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_blreport(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
 			result.rc = ERROR_CODE_OK;
@@ -197,7 +191,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_wdenable(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
 			result.rc = ERROR_CODE_OK;
@@ -224,7 +217,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_wdtime(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -251,7 +243,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_backuptime(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -274,7 +265,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_lowpanbr(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
 			result.rc = ERROR_CODE_OK;
@@ -301,7 +291,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_autojump(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -412,7 +401,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = MqttManager::set_username(buff);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -439,7 +427,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = MqttManager::set_password(buff);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -492,7 +479,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_webview(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -521,7 +507,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_webport(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;
@@ -572,7 +557,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_netsource(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			result.rc = ERROR_CODE_OK;

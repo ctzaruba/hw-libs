@@ -60,20 +60,19 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		if (subtopic1.compare("start") == 0) {
 
 			// check compulsory labels "size", "crc" and "buildId" and "version"
-			if(!json_data_incomming.contains("size") || !json_data_incomming.contains("crc") || !json_data_incomming.contains("build_id") || !json_data_incomming.contains("version")){
-
-				TOPIC_COMMANDS_ERROR("commands: start: missing label 'size' or 'crc' or 'build_id' or 'version'\n");
-				result.rc = ERROR_CODE_MISSING_LABEL;
-				_req_done(&result);
-				return;
+			if(!json_data_incomming.contains("size") ||\
+			   !json_data_incomming.contains("crc") ||\
+			   !json_data_incomming.contains("build_id") ||\
+			   !json_data_incomming.contains("version")){
+					result.rc = ERROR_CODE_MISSING_LABEL;
+					_req_done(&result);
+					return;
 			}
 
 			bin_state_t tmp_state;
 			// erase is in progress and another erase request received
 			BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 			if(tmp_state==BINSTRUCT_STATE_ERASING){
-
-				TOPIC_COMMANDS_ERROR("commands: upload/start rejected, erase in progress\n");
 				result.rc = ERROR_CODE_COMMAND_ERASE_IN_PROGRESS;
 				_req_done(&result);
 				return;
@@ -127,7 +126,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 				if(tmp_state==BINSTRUCT_STATE_VALID){
-					TOPIC_COMMANDS_WARNING("commands: upload/start: tried to upload duplicate binary, aborting\n");
 					result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
 					_req_done(&result);
 					return;
@@ -152,7 +150,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				TOPIC_COMMANDS_INFO("commands: upload/start: disabling flashflag\n");
 				rc = Configurator::set_flashflag(0);
 				if(rc != 0){
-					TOPIC_COMMANDS_ERROR("commands: upload/end: extmem write error.\n");
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
@@ -206,7 +203,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				 * Stop timer
 				 */
 				_timer_upload.stop();
-				TOPIC_COMMANDS_ERROR("commands: upload/start: timer has stopped\n");
+				TOPIC_COMMANDS_TRACE("commands: upload/start: timer has stopped\n");
 
 				TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
@@ -223,7 +220,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			 * Stop timer
 			 */
 			_timer_upload.stop();
-			TOPIC_COMMANDS_ERROR("commands: upload/start: timer has stopped\n");
+			TOPIC_COMMANDS_TRACE("commands: upload/start: timer has stopped\n");
 
 			TOPIC_COMMANDS_INFO("commands: upload/end: sucessfuly ended\n");
 			result.rc = ERROR_CODE_OK;
@@ -238,12 +235,14 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			TOPIC_COMMANDS_TRACE("commands: upload/data\n");
 
 			// compulsory labels "part", "size", "data", "crc"
-			if(!json_data_incomming.contains("part") || !json_data_incomming.contains("size") || !json_data_incomming.contains("data") || !json_data_incomming.contains("crc")){
+			if(!json_data_incomming.contains("part") ||\
+			   !json_data_incomming.contains("size") ||\
+			   !json_data_incomming.contains("data") ||\
+			   !json_data_incomming.contains("crc")){
 
 				_timer_upload.reset();
 				TOPIC_COMMANDS_TRACE("commands: upload/data: timer reset\n");
 
-				TOPIC_COMMANDS_ERROR("commands: missing label part or size or data or crc\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
 				_req_done(&result);
 				return;
@@ -268,7 +267,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				_timer_upload.reset();
 				TOPIC_COMMANDS_TRACE("commands: upload/data: timer reset\n");
 
-				TOPIC_COMMANDS_ERROR("commands: upload/data: base64 decode error\n");
 				result.rc = ERROR_CODE_GENERAL_ERROR;
 				_req_done(&result);
 				return;
@@ -292,7 +290,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				_timer_upload.reset();
 				TOPIC_COMMANDS_TRACE("commands: upload/data: timer reset\n");
 
-				TOPIC_COMMANDS_ERROR("commands: upload/data: part CRC error\n");
 				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 				_req_done(&result);
 				return;
@@ -338,8 +335,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 			rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
 			if(rc){
-
-				TOPIC_COMMANDS_ERROR("commands: extmem write error=%d", rc);
 				result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 				_req_done(&result);
 				return;
@@ -379,8 +374,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			// povinný label "component"
 			if((!json_data_incomming.contains("component"))){
-
-				TOPIC_COMMANDS_ERROR("commands: missing label 'component'\n");
 				result.rc = ERROR_CODE_MISSING_LABEL;
 				_req_done(&result);
 				return;
@@ -396,8 +389,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				component = BIN_COMPONENT_BACKUP;
 				TOPIC_COMMANDS_INFO("commands: update of component = backup\n");
 			} else {
-
-				TOPIC_COMMANDS_ERROR("commands: update of UNKNOWN COMPONENT");
 				result.rc = ERROR_CODE_COMMAND_UNKNOWN_COMPONENT;
 				_req_done(&result);
 				return;
@@ -426,7 +417,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 					TOPIC_COMMANDS_INFO("commands: crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 				} else {
 
-					TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+					TOPIC_COMMANDS_WARNING("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 					result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 					_req_done(&result);
 					return;
@@ -434,7 +425,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 			} else {
 
-				TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
+				TOPIC_COMMANDS_WARNING("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 				result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 				_req_done(&result);
 				return;
@@ -446,7 +437,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			BinManager::get_size(BIN_COMPONENT_BUFFER, &tmp_size);
 			// binary has zero size -> missing
 			if(tmp_size==0){
-				TOPIC_COMMANDS_ERROR("commands: bin missing, update canceled\n");
 				result.rc = ERROR_CODE_COMMAND_BIN_MISSING;
 				_req_done(&result);
 				return;
@@ -455,13 +445,12 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 			// binary is not valid
 			if(tmp_state!=BINSTRUCT_STATE_VALID){
-				TOPIC_COMMANDS_ERROR("commands: bin invalid, update canceled\n");
 				result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
 				_req_done(&result);
 				return;
 			}
 
-			TOPIC_COMMANDS_ERROR("commands: bin in buffer seems to be OK, update continues\n");
+			TOPIC_COMMANDS_INFO("commands: bin in buffer seems to be OK, update continues\n");
 
 			uint32_t rc = 0;
 
@@ -476,7 +465,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 				rc = Configurator::set_flashflag(1);
 				if(rc){
-					TOPIC_COMMANDS_ERROR("commands: update - extmem write error\n");
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
@@ -494,8 +482,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				TOPIC_COMMANDS_INFO("commands: update: ioda bootloader update start\n");
 				rc = BinManager::update_component(BIN_COMPONENT_BOOTLOADER);
 				if(rc){
-
-					TOPIC_COMMANDS_ERROR("commands: update: error while update ioda bootloader (err=%d)\n", rc);
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
@@ -513,14 +499,12 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				uint32_t tmp32;
 				rc = Configurator::get_autobackup(&tmp32);
 				if(rc){
-					TOPIC_COMMANDS_ERROR("commands: Configurator error\n");
 					result.rc = ERROR_CODE_LOCK_ERROR;
 					_req_done(&result);
 					return;
 				}
 				if(tmp32){
 					// if autobackup is enabled, static backup update is declined
-					TOPIC_COMMANDS_ERROR("commands: update: backup update declined because autobackup feature is enabled\n", rc);
 					result.rc = ERROR_CODE_COMMAND_AUTOBACKUP_ENABLED;
 					_req_done(&result);
 					return;
@@ -529,8 +513,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 				TOPIC_COMMANDS_INFO("commands: update: ioda BACKUP update start\n");
 				rc = BinManager::update_component(BIN_COMPONENT_BACKUP);
 				if(rc){
-
-					TOPIC_COMMANDS_INFO("commands: update: error while update ioda BACKUP\n");
 					result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 					_req_done(&result);
 					return;
@@ -595,8 +577,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			return;
 
 		} else {
-
-			TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
 			result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 			_req_done(&result);
 			return;
@@ -608,14 +588,11 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 	 *
 	 *****************************************************/
 	} else {
-
-		TOPIC_COMMANDS_ERROR("commands: unknown subtopic\n");
 		result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 		_req_done(&result);
 		return;
 	}
 
-	TOPIC_COMMANDS_ERROR("commands: general error\n");
 	result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&result);
 	return;

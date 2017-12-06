@@ -26,6 +26,7 @@
 
 #include "enum_infostate.h"
 #include "enum_settingstate.h"
+#include "ErrorResolver.h"
 
 #ifndef WORKER_DEBUGGING_LEVEL
 #define WORKER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -171,7 +172,8 @@ class ByzanceWorker{
 		static ByzanceWorker *single;
 		static bool instanceFlag;
 		
-	    static MsgIdBuffer*	_ids;
+	    static MsgIdBuffer*		_ids;
+	    static ErrorResolver*	_resolver;
 		
 		ByzanceWorker() {};
 		//~ByzanceWorker() {};

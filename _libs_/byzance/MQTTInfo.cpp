@@ -86,7 +86,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		char buff[64];
 		int rc = Configurator::get_alias(buff);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get alias");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			(*_json_outcomming)["alias"] = picojson::value(buff);
@@ -111,7 +110,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_blreport(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get blreport");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			(*_json_outcomming)["blreport"] = picojson::value((double)tmp32);
@@ -136,7 +134,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_wdenable(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get wdenable");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 
@@ -166,7 +163,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_wdtime(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get wdtime");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			(*_json_outcomming)["wdtime"] = picojson::value((double)tmp32);
@@ -191,7 +187,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_backuptime(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get backuptime");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			(*_json_outcomming)["backuptime"] = picojson::value((double)tmp32);
@@ -216,7 +211,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_lowpanbr(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get lowpanbr");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			if(tmp32){
@@ -245,7 +239,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_autojump(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get autojump");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			(*_json_outcomming)["autojump"] = picojson::value((double)tmp32);
@@ -272,8 +265,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		// compulsory label "component"
 		if(!json_data_incomming.contains("component")){
-			TOPIC_INFO_ERROR("info: version: missing label 'component'\n");
-
 			result.rc = ERROR_CODE_MISSING_LABEL;
 			_req_done(&result);
 			return;
@@ -298,8 +289,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			TOPIC_INFO_INFO("info: version: component BUFFER\n");
 			BinManager::get_bin_info(BIN_COMPONENT_BUFFER, &tmp_bin);
 		} else {
-			TOPIC_INFO_ERROR("info: version: UNKNOWN COMPONENT label\n");
-
 			result.rc = ERROR_CODE_UNKNOWN_LABEL;
 			_req_done(&result);
 			return;
@@ -437,7 +426,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_timeoffset(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get timeoffset");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			(*_json_outcomming)["timeoffset"] = picojson::value((double)tmp32);
@@ -461,7 +449,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_timesync(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get timesync");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			if(tmp32){
@@ -539,7 +526,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_autobackup(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get autobackup");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
 			if(tmp32){
@@ -680,7 +666,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_webview(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get webview");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			if(tmp32){
@@ -708,7 +693,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_webport(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get webport");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			(*_json_outcomming)["webport"] = picojson::value((double)tmp32);
@@ -732,7 +716,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_netsource(&tmp32);
 		if(rc){
-			TOPIC_INFO_ERROR("info: could not get netsource");
 			result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 
@@ -840,9 +823,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 				buffer2);
 		(*_json_outcomming)["HttpServer"] = picojson::value(buffer);
 
-
-
-
 		result.rc = ERROR_CODE_OK;
 		_req_done(&result);
 		return;
@@ -854,14 +834,10 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *****************************************************/
 	} else {
 
-		TOPIC_INFO_ERROR("info: unknown subtopic\n");
-
 		result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 		_req_done(&result);
 		return;
 	}
-
-	TOPIC_INFO_ERROR("info: general error\n");
 
 	result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&result);
