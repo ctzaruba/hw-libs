@@ -16,14 +16,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 * result struct
 	 */
 	worker_result result;
-	string topic_out;
-	topic_out.assign("settings_out/");
-	topic_out.append(subtopic_incomming);
-	result.topic = &topic_out;
 	result.json_out = _json_outcomming;
-
-	 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
-	(*_json_outcomming)["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 	TOPIC_SETTINGS_TRACE("settings: callback\n");
 

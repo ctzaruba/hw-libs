@@ -34,14 +34,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 	 * result struct
 	 */
 	worker_result result;
-	string topic_out;
-	topic_out.assign("command_out/");
-	topic_out.append(subtopic_incomming);
-	result.topic = &topic_out;
 	result.json_out	= _json_outcomming;
-
-	 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
-	(*_json_outcomming)["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 	// rozparsuje nultý a první level subtopicu
 	get_subpart(subtopic_incomming.c_str(), subtopic0, 0, '/');

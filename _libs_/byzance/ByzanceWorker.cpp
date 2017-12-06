@@ -199,8 +199,12 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 	WORKER_INFO("worker: json ok\n");
 
+	// nahradím _in/ za _out/
+	_create_outcomming_topic(msg_in->topic, _outcomming_topic);
+
 	// mid presence is guaranteed after validation
 	mid.assign(json_data_incomming.get("mid").get<string>());
+	_outcomming_json["mid"] = picojson::value(mid.c_str());
 
 	// rc 0 -> zprava v bufferu neexistuje
 	// rc 1 -> zprava existuje a nebude se znova pridavat
@@ -341,6 +345,6 @@ void ByzanceWorker::_request_done(worker_result* result){
 	// tady by se měl zkopírovat příchozí do odchozího msgid
 	// a in topic do out topicu
 
-	ByzanceWorker::send_response(result->rc, result->json_out, result->topic);
+	ByzanceWorker::send_response(result->rc, result->json_out, &_outcomming_topic);
 }
 
