@@ -156,7 +156,7 @@ protected:
 	static ExtMem*	_extmem;
 	static IntMem*	_intmem;
 
-	static picojson::object*	_json_outcomming;
+	static worker_result		_result;
 
 	static uint32_t		_bin_crc_calculated;
 	static uint32_t		_bin_crc_received;

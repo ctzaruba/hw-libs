@@ -117,7 +117,10 @@ public:
 protected:
 
 	static ExtMem*				_extmem;
-	static picojson::object*	_json_outcomming;
+	//static picojson::object*	_json_outcomming;
+
+	static worker_result		_result;
+
 	static Callback<void(worker_result*)> _req_done;
 
 private:

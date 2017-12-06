@@ -8,13 +8,15 @@
 ExtMem*				MQTTInfo::_extmem;
 NetworkInterface*	MQTTInfo::_itf;
 
-picojson::object*	MQTTInfo::_json_outcomming;
+worker_result		MQTTInfo::_result;
 
 Callback<void(worker_result*)>	MQTTInfo::_req_done;
 
 
 void MQTTInfo::init(picojson::object* json_outcomming, ExtMem *extmem){
-	_json_outcomming = json_outcomming;
+
+	_result.json_out = json_outcomming;
+
 	_extmem = extmem;
 
 }
@@ -27,12 +29,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 	UNUSED(json_data_incomming);
 
-	/*
-	 * result struct
-	 */
-	worker_result result;
-	result.json_out = _json_outcomming;
-
 	TOPIC_INFO_TRACE("info: callback\n");
 
 	/*****************************************************
@@ -44,11 +40,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting target\n");
 
-		(*_json_outcomming)["target"] = picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
+		(*_result.json_out)["target"] = picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
 		TOPIC_INFO_INFO("info: target = %s\n", TOSTRING_TARGET(__BUILD_TARGET__));
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -60,11 +56,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting cpuload\n");
 
-		(*_json_outcomming)["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
+		(*_result.json_out)["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
 		TOPIC_INFO_INFO("info: cpuload = %u\n", ByzanceCore::cpu_load);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -79,15 +75,15 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		char buff[64];
 		int rc = Configurator::get_alias(buff);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["alias"] = picojson::value(buff);
+			(*_result.json_out)["alias"] = picojson::value(buff);
 			TOPIC_INFO_INFO("info: alias = %s\n", buff);
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
 
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -103,15 +99,15 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_blreport(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["blreport"] = picojson::value((double)tmp32);
+			(*_result.json_out)["blreport"] = picojson::value((double)tmp32);
 
 			TOPIC_INFO_INFO("info: blreport = %d\n", (int)tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -127,20 +123,20 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_wdenable(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 
 			if(tmp32){
-				(*_json_outcomming)["wdenable"] = picojson::value(true);
+				(*_result.json_out)["wdenable"] = picojson::value(true);
 			} else {
-				(*_json_outcomming)["wdenable"] = picojson::value(false);
+				(*_result.json_out)["wdenable"] = picojson::value(false);
 			}
 
 			TOPIC_INFO_INFO("info: wdenable = %d\n", (int)tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -156,15 +152,15 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_wdtime(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["wdtime"] = picojson::value((double)tmp32);
+			(*_result.json_out)["wdtime"] = picojson::value((double)tmp32);
 
 			TOPIC_INFO_INFO("info: wdtime = %d\n", (int)tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -180,15 +176,15 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_backuptime(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["backuptime"] = picojson::value((double)tmp32);
+			(*_result.json_out)["backuptime"] = picojson::value((double)tmp32);
 
 			TOPIC_INFO_INFO("info: backuptime = %d\n", (int)tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -204,19 +200,19 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_lowpanbr(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			if(tmp32){
-				(*_json_outcomming)["lowpanbr"] = picojson::value(true);
+				(*_result.json_out)["lowpanbr"] = picojson::value(true);
 			} else {
-				(*_json_outcomming)["lowpanbr"] = picojson::value(false);
+				(*_result.json_out)["lowpanbr"] = picojson::value(false);
 			}
 
 			TOPIC_INFO_INFO("info: lowpanbr = %d\n", (int)tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -232,15 +228,15 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_autojump(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["autojump"] = picojson::value((double)tmp32);
+			(*_result.json_out)["autojump"] = picojson::value((double)tmp32);
 
 			TOPIC_INFO_INFO("info: autojump = %d\n", (int)tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -258,15 +254,15 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		// compulsory label "component"
 		if(!json_data_incomming.contains("component")){
-			result.rc = ERROR_CODE_MISSING_LABEL;
-			_req_done(&result);
+			_result.rc = ERROR_CODE_MISSING_LABEL;
+			_req_done(&_result);
 			return;
 		}
 
 		// copy from JSON label to string
 		component.assign(json_data_incomming.get("component").get<string>());
 		// copy component to response JSON
-		(*_json_outcomming)["component"] = picojson::value(component.c_str());
+		(*_result.json_out)["component"] = picojson::value(component.c_str());
 
 		// load corresponding component info from extmem
 		if(strcmp(component.c_str(), "firmware")==0){
@@ -282,40 +278,40 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			TOPIC_INFO_INFO("info: version: component BUFFER\n");
 			BinManager::get_bin_info(BIN_COMPONENT_BUFFER, &tmp_bin);
 		} else {
-			result.rc = ERROR_CODE_UNKNOWN_LABEL;
-			_req_done(&result);
+			_result.rc = ERROR_CODE_UNKNOWN_LABEL;
+			_req_done(&_result);
 			return;
 		}
 
-		(*_json_outcomming)["size"] = picojson::value((double)tmp_bin.size);
+		(*_result.json_out)["size"] = picojson::value((double)tmp_bin.size);
 		TOPIC_INFO_INFO("info: version: size = %d\n", tmp_bin.size);
 
-		(*_json_outcomming)["crc"] = picojson::value((double)tmp_bin.crc);
+		(*_result.json_out)["crc"] = picojson::value((double)tmp_bin.crc);
 		TOPIC_INFO_INFO("info: version: crc = 0x%08X\n", tmp_bin.crc);
 
-		(*_json_outcomming)["build_id"] = picojson::value(tmp_bin.build_id);
+		(*_result.json_out)["build_id"] = picojson::value(tmp_bin.build_id);
 		TOPIC_INFO_INFO("info: version: build_id = %s\n", tmp_bin.build_id);
 
-		(*_json_outcomming)["version"] = picojson::value(tmp_bin.version);
+		(*_result.json_out)["version"] = picojson::value(tmp_bin.version);
 		TOPIC_INFO_INFO("info: version: version = %s\n", tmp_bin.version);
 
-		(*_json_outcomming)["timestamp"] = picojson::value((double)tmp_bin.timestamp);
+		(*_result.json_out)["timestamp"] = picojson::value((double)tmp_bin.timestamp);
 		TOPIC_INFO_INFO("info: version: timestamp = %u\n", tmp_bin.timestamp);
 
-		(*_json_outcomming)["usr_version"] = picojson::value(tmp_bin.usr_version);
+		(*_result.json_out)["usr_version"] = picojson::value(tmp_bin.usr_version);
 		TOPIC_INFO_INFO("info: version: usr_version = %s\n", tmp_bin.usr_version);
 
-		(*_json_outcomming)["usr_name"] = picojson::value(tmp_bin.usr_name);
+		(*_result.json_out)["usr_name"] = picojson::value(tmp_bin.usr_name);
 		TOPIC_INFO_INFO("info: version: usr_name = %s\n", tmp_bin.usr_name);
 
 		char buff[16];
 
 		BinManager::name_state(tmp_bin.state, buff);
-		(*_json_outcomming)["state"] = picojson::value(buff);
+		(*_result.json_out)["state"] = picojson::value(buff);
 		TOPIC_INFO_INFO("info: version: state - %s\n", buff);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 
@@ -331,11 +327,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		// determine mac address
 		char mac_addr[32];
 		get_mac_address(mac_addr);
-		(*_json_outcomming)["mac"] = picojson::value(mac_addr);
+		(*_result.json_out)["mac"] = picojson::value(mac_addr);
 		TOPIC_INFO_INFO("info: mac: %s\n", mac_addr);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -351,11 +347,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		const char *ip;
 		ip = _itf->get_ip_address();
 
-		(*_json_outcomming)["ip"] = picojson::value(ip);
+		(*_result.json_out)["ip"] = picojson::value(ip);
 		TOPIC_INFO_INFO("info: ip: %s\n", ip);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -368,23 +364,23 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		TOPIC_INFO_TRACE("info: homer is requesting memsize\n");
 
 		// maximální velikost bootloaderu v bytech
-		(*_json_outcomming)["bootloader"] = picojson::value((double)INTMEM_SIZEOF_BOOTLOADER);
+		(*_result.json_out)["bootloader"] = picojson::value((double)INTMEM_SIZEOF_BOOTLOADER);
 		TOPIC_INFO_INFO("info: memsize: bootloader = %d\n", INTMEM_SIZEOF_BOOTLOADER);
 
 		// maximální velikost firmware v bytech
-		(*_json_outcomming)["firmware"] = picojson::value((double)INTMEM_SIZEOF_BOOTLOADER);
+		(*_result.json_out)["firmware"] = picojson::value((double)INTMEM_SIZEOF_BOOTLOADER);
 		TOPIC_INFO_INFO("info: memsize: firmware = %d\n", INTMEM_SIZEOF_BOOTLOADER);
 
 		// maximální velikost backupu v bytech
-		(*_json_outcomming)["buffer"] = picojson::value((double)EXTMEM_SIZEOF_BACKUP);
+		(*_result.json_out)["buffer"] = picojson::value((double)EXTMEM_SIZEOF_BACKUP);
 		TOPIC_INFO_INFO("info: memsize: backup = %d\n", EXTMEM_SIZEOF_BACKUP);
 
 		// maximální velikost bufferu pro binárky v bytech
-		(*_json_outcomming)["buffer"] = picojson::value((double)EXTMEM_SIZEOF_BUFFER);
+		(*_result.json_out)["buffer"] = picojson::value((double)EXTMEM_SIZEOF_BUFFER);
 		TOPIC_INFO_INFO("info: memsize: buffer = %d\n", EXTMEM_SIZEOF_BUFFER);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -399,11 +395,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		time_t timestamp = 0;
 		time(&timestamp);
 
-		(*_json_outcomming)["datetime"] = picojson::value((double)timestamp);
+		(*_result.json_out)["datetime"] = picojson::value((double)timestamp);
 		TOPIC_INFO_INFO("info: datetime = %u\n", (unsigned int)timestamp);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -419,15 +415,15 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		int rc = Configurator::get_timeoffset(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["timeoffset"] = picojson::value((double)tmp32);
+			(*_result.json_out)["timeoffset"] = picojson::value((double)tmp32);
 
 			TOPIC_INFO_INFO("info: timeoffset = %d\n", (int)tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -442,19 +438,19 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_timesync(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			if(tmp32){
-				(*_json_outcomming)["timesync"] = picojson::value(true);
+				(*_result.json_out)["timesync"] = picojson::value(true);
 			} else {
-				(*_json_outcomming)["timesync"] = picojson::value(false);
+				(*_result.json_out)["timesync"] = picojson::value(false);
 			}
 
 			TOPIC_INFO_INFO("info: timesync = %d\n", tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 
@@ -467,11 +463,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		TOPIC_INFO_TRACE("info: homer is requesting uptime\n");
 
-		(*_json_outcomming)["uptime"] = picojson::value((double)ByzanceCore::uptime);
+		(*_result.json_out)["uptime"] = picojson::value((double)ByzanceCore::uptime);
 		TOPIC_INFO_INFO("info: uptime = %u\n", (unsigned int)ByzanceCore::uptime);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 
@@ -489,22 +485,22 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		if(DevList::lock() != DEVLIST_OK){
 			TOPIC_INFO_ERROR("info: device_counter - nepodarilo se locknout devlist, vracim error\n");
 
-			result.rc = ERROR_CODE_GENERAL_ERROR;
-			_req_done(&result);
+			_result.rc = ERROR_CODE_GENERAL_ERROR;
+			_req_done(&_result);
 			return;
 		}
 
-		(*_json_outcomming)["device_counter"] = picojson::value((double)(DevList::get_list_length()));
+		(*_result.json_out)["device_counter"] = picojson::value((double)(DevList::get_list_length()));
 		TOPIC_INFO_INFO("info: device_counter = %u\n", (unsigned int)DevList::get_list_length());
 		TOPIC_INFO_TRACE("info: device_counter: devlist unlock\n");
 		DevList::unlock();
 #else
 		TOPIC_INFO_WARNING("info: device_counter: devlist feature unsupported\n");
-		(*_json_outcomming)["device_counter"] = picojson::value((double)0);
+		(*_result.json_out)["device_counter"] = picojson::value((double)0);
 #endif
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -519,19 +515,19 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_autobackup(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
 			if(tmp32){
-				(*_json_outcomming)["autobackup"] = picojson::value(true);
+				(*_result.json_out)["autobackup"] = picojson::value(true);
 				TOPIC_INFO_INFO("info: autobackup = true\n");
 			} else {
-				(*_json_outcomming)["autobackup"] = picojson::value(false);
+				(*_result.json_out)["autobackup"] = picojson::value(false);
 				TOPIC_INFO_DEBUG("info: autobackup = false\n");
 			}
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -552,7 +548,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		 */
 		BinManager::get_state(BIN_COMPONENT_BUFFER, &state);
 		BinManager::name_state(state, buff);
-		(*_json_outcomming)["buffer"] = picojson::value(buff);
+		(*_result.json_out)["buffer"] = picojson::value(buff);
 		TOPIC_INFO_INFO("info: state buffer - %s\n", buff);
 
 		/*
@@ -560,11 +556,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		 */
 		BinManager::get_state(BIN_COMPONENT_BACKUP, &state);
 		BinManager::name_state(state, buff);
-		(*_json_outcomming)["backup"] = picojson::value(buff);
+		(*_result.json_out)["backup"] = picojson::value(buff);
 		TOPIC_INFO_INFO("info: state backup - %s\n", buff);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -588,11 +584,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		buffer+=":";
 		buffer+=port_char;
 
-		(*_json_outcomming)["connection"] = picojson::value(buffer);
+		(*_result.json_out)["connection"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: normal_mqtt_connection %s\n", buffer.c_str());
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -616,11 +612,11 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		buffer+=":";
 		buffer+=port_char;
 
-		(*_json_outcomming)["connection"] = picojson::value(buffer);
+		(*_result.json_out)["connection"] = picojson::value(buffer);
 		TOPIC_INFO_INFO("info: backup_mqtt_connection = %s\n", buffer.c_str());
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -635,7 +631,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		bool en;
 		en = Console::enabled();
 
-		(*_json_outcomming)["console"] = picojson::value(en);
+		(*_result.json_out)["console"] = picojson::value(en);
 
 		if(en){
 			TOPIC_INFO_INFO("info: console enabled\n");
@@ -643,8 +639,8 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			TOPIC_INFO_INFO("info: console disabled\n");
 		}
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -659,19 +655,19 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_webview(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 			if(tmp32){
-				(*_json_outcomming)["webview"] = picojson::value(true);
+				(*_result.json_out)["webview"] = picojson::value(true);
 			} else {
-				(*_json_outcomming)["webview"] = picojson::value(false);
+				(*_result.json_out)["webview"] = picojson::value(false);
 			}
 
 			TOPIC_INFO_INFO("info: webview = %d\n", tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -686,15 +682,15 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_webport(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			(*_json_outcomming)["webport"] = picojson::value((double)tmp32);
+			(*_result.json_out)["webport"] = picojson::value((double)tmp32);
 
 			TOPIC_INFO_INFO("info: webport = %u\n", (unsigned int)tmp32);
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -709,34 +705,34 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		uint32_t tmp32 = 0;
 		int rc = Configurator::get_netsource(&tmp32);
 		if(rc){
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
 
 			switch(tmp32){
 			case NETSOURCE_DISABLED:
-				(*_json_outcomming)["netsource"] = picojson::value("disabled");
+				(*_result.json_out)["netsource"] = picojson::value("disabled");
 				TOPIC_INFO_INFO("info: netsource = disabled\n");
 				break;
 			case NETSOURCE_ETHERNET:
-				(*_json_outcomming)["netsource"] = picojson::value("ethernet");
+				(*_result.json_out)["netsource"] = picojson::value("ethernet");
 				TOPIC_INFO_INFO("info: netsource = ethernet\n");
 				break;
 			case NETSOURCE_WIFI:
-				(*_json_outcomming)["netsource"] = picojson::value("wifi");
+				(*_result.json_out)["netsource"] = picojson::value("wifi");
 				TOPIC_INFO_INFO("info: netsource = wifi\n");
 				break;
 			case NETSOURCE_6LOWPAN:
-				(*_json_outcomming)["netsource"] = picojson::value("6lowpan");
+				(*_result.json_out)["netsource"] = picojson::value("6lowpan");
 				TOPIC_INFO_INFO("info: netsource = 6lowpan\n");
 				break;
 			default:
-				(*_json_outcomming)["netsource"] = picojson::value("unknown");
+				(*_result.json_out)["netsource"] = picojson::value("unknown");
 				TOPIC_INFO_INFO("info: netsource = unknown\n");
 			}
 
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -751,12 +747,12 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 		char buffer[32];
 		sprintf(buffer, "0x%02X", (unsigned int)get_revision());
 
-		(*_json_outcomming)["revision"] = picojson::value(buffer);
+		(*_result.json_out)["revision"] = picojson::value(buffer);
 
 		TOPIC_INFO_INFO("info: revision = %s\n", buffer);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -772,7 +768,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 
 		sprintf(buffer, "%d %%", ByzanceCore::cpu_load);
-		(*_json_outcomming)["_CPU load_"] = picojson::value(buffer);
+		(*_result.json_out)["_CPU load_"] = picojson::value(buffer);
 
 		//////// ByzanceClient ////////
 		get_name_state(ByzanceClient::get_state(), buffer2);
@@ -782,7 +778,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 				(int)ByzanceClient::get_used_stack(),
 				(int)ByzanceClient::get_max_stack(),
 				buffer2);
-		(*_json_outcomming)["ByzanceClient"] = picojson::value(buffer);
+		(*_result.json_out)["ByzanceClient"] = picojson::value(buffer);
 
 		//////// LowpanBR ////////
 		/*get_name_state(LowpanBR::get_thread_state(), buffer2);
@@ -792,7 +788,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 				(int)LowpanBR::get_used_stack(),
 				(int)LowpanBR::get_max_stack(),
 				buffer2);
-		(*_json_outcomming)["LowpanBR"] = picojson::value(buffer);*/
+		(*_result.json_out)["LowpanBR"] = picojson::value(buffer);*/
 
 
 		//////// Byzance ////////
@@ -803,7 +799,7 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 				(int)Byzance::get_used_stack(),
 				(int)Byzance::get_max_stack(),
 				buffer2);
-		(*_json_outcomming)["Byzance"] = picojson::value(buffer);
+		(*_result.json_out)["Byzance"] = picojson::value(buffer);
 
 
 		//////// HttpServer ////////
@@ -814,10 +810,10 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 				(int)HttpServer::get_used_stack(),
 				(int)HttpServer::get_max_stack(),
 				buffer2);
-		(*_json_outcomming)["HttpServer"] = picojson::value(buffer);
+		(*_result.json_out)["HttpServer"] = picojson::value(buffer);
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -827,13 +823,13 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *****************************************************/
 	} else {
 
-		result.rc = ERROR_CODE_UNKNOWN_TOPIC;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
+		_req_done(&_result);
 		return;
 	}
 
-	result.rc = ERROR_CODE_GENERAL_ERROR;
-	_req_done(&result);
+	_result.rc = ERROR_CODE_GENERAL_ERROR;
+	_req_done(&_result);
 	return;
 
 }
