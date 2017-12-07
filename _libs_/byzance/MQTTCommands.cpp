@@ -1,11 +1,8 @@
 #include "MQTTCommands.h"
 
-ExtMem*		MQTTCommands::_extmem;
-
 uint32_t 	MQTTCommands::_bin_crc_calculated		= 0;
 uint32_t 	MQTTCommands::_bin_crc_received 		= 0;
 uint32_t 	MQTTCommands::_part_index_expected		= 0;
-uint32_t 	MQTTCommands::_bin_size_written			= 0;
 
 Callback<void(worker_result*)>	MQTTCommands::_req_done;
 
@@ -13,10 +10,9 @@ worker_result		MQTTCommands::_result;
 
 Timer 				MQTTCommands::_timer_upload;
 
-void MQTTCommands::init(picojson::object* json_outcomming, ExtMem *ext_mem){
+void MQTTCommands::init(picojson::object* json_outcomming){
 
 	_result.json_out = json_outcomming;
-	_extmem = ext_mem;
 
 }
 
@@ -140,7 +136,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		 */
 		_part_index_expected	= 0;
 		_bin_crc_calculated 	= 0;
-		_bin_size_written	 	= 0;
 
 		// start timer
 		_timer_upload.stop();
@@ -175,7 +170,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			 * Stop timer
 			 */
 			_timer_upload.stop();
-			TOPIC_COMMANDS_TRACE("commands: upload/start: timer has stopped\n");
+			TOPIC_COMMANDS_TRACE("commands: upload/end: timer has stopped\n");
 
 			TOPIC_COMMANDS_ERROR("commands: crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 			_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
@@ -192,7 +187,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		 * Stop timer
 		 */
 		_timer_upload.stop();
-		TOPIC_COMMANDS_TRACE("commands: upload/start: timer has stopped\n");
+		TOPIC_COMMANDS_TRACE("commands: upload/end: timer has stopped\n");
 
 		TOPIC_COMMANDS_INFO("commands: upload/end: sucessfuly ended\n");
 		_result.rc = ERROR_CODE_OK;
@@ -303,30 +298,15 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_COMMANDS_INFO("commands: upload/data: receiving part %d of binary, decoded part size %d\n", part_index_received, decoded_size);
 
-		// zápis samotné binárky
-		// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
-		rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, (unsigned char*)decoded_buffer, decoded_size, false);
+		rc = BinManager::write_bin_part((char*)decoded_buffer, decoded_size);
 		if(rc){
 			_result.rc = ERROR_CODE_EXTMEM_WRITE_ERROR;
 			_req_done(&_result);
 			return;
 		}
 
-		_bin_size_written += decoded_size;
 		_part_index_expected++;
 
-		/*
-		 * update progress in BinManager
-		 */
-		uint32_t tmp32 = 0;
-		uint32_t tmp_progress = 0;
-
-		BinManager::get_size(BIN_COMPONENT_BUFFER, &tmp32);
-
-		tmp_progress = (_bin_size_written*100)/tmp32;
-		BinManager::set_progress(BIN_COMPONENT_BUFFER, (uint8_t)tmp_progress);
-
-		TOPIC_COMMANDS_DEBUG("commands: upload/data: succesfully written %d bytes so far\n", _bin_size_written);
 		_result.rc = ERROR_CODE_OK;
 		_req_done(&_result);
 		return;
@@ -549,38 +529,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 	_req_done(&_result);
 	return;
 
-}
-
-/*
- * TODO: na tohle je uz vyrobena jina funce v support_functions, zahodit
- */
-uint8_t MQTTCommands::parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch){
-	TOPIC_COMMANDS_TRACE("Input value: %s\n", version->c_str());
-
-	// Najdu prvni tecku.
-	int8_t first_dot = version->find(".");
-	TOPIC_COMMANDS_TRACE("first_dot = %d\n", first_dot);
-
-	// Najdu 2 tecku.
-	int8_t second_dot = version->find(".", first_dot + 1);
-	TOPIC_COMMANDS_TRACE("second_dot = %d\n", first_dot);
-
-	// Nenasel jsem tecky, format verze je chybny (tato podminka ochrani pred runtime chybami)
-	if((first_dot == -1) || (second_dot == -1)){
-		TOPIC_COMMANDS_TRACE("Invalid version string.\n");
-		return 1;
-	}
-
-	*version_name = version->c_str()[0];
-	*version_major = atoi(version->substr(1, first_dot - 1).c_str());
-	*version_minor = atoi(version->substr(first_dot + 1, second_dot - first_dot - 1).c_str());
-	*version_patch = atoi(version->substr(second_dot + 1, version->length() - second_dot -1).c_str());
-
-	TOPIC_COMMANDS_DEBUG("version_name:  %c\n", (char) *version_name);
-	TOPIC_COMMANDS_DEBUG("version_major: %d\n", (int) *version_major);
-	TOPIC_COMMANDS_DEBUG("version_minor: %d\n", (int) *version_minor);
-	TOPIC_COMMANDS_DEBUG("version_patch: %d\n", (int) *version_patch);
-	return 0;
 }
 
 void MQTTCommands::attach_done(void (*function)(worker_result*)) {

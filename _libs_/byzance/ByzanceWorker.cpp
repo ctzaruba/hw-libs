@@ -4,7 +4,6 @@
 string 					ByzanceWorker::_outcomming_topic;
 picojson::object		ByzanceWorker::_outcomming_json;
 
-ExtMem*					ByzanceWorker::_extmem;
 NetworkInterface*		ByzanceWorker::_itf;
 
 
@@ -15,20 +14,18 @@ MsgIdBuffer*			ByzanceWorker::_ids;
 
 ErrorResolver*			ByzanceWorker::_resolver;
 
-ByzanceWorker * ByzanceWorker::init(ExtMem* extmem){
+ByzanceWorker * ByzanceWorker::init(){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
 
-		_extmem = extmem;
-
-		MQTTCommands::init(&_outcomming_json, extmem);
+		MQTTCommands::init(&_outcomming_json);
 		MQTTCommands::attach_done(&_request_done);
 
-		MQTTSettings::init(&_outcomming_json, extmem);
+		MQTTSettings::init(&_outcomming_json);
 		MQTTSettings::attach_done(&_request_done);
 
-		MQTTInfo::init(&_outcomming_json, extmem);
+		MQTTInfo::init(&_outcomming_json);
 		MQTTInfo::attach_done(&_request_done);
 
 		ByzanceWorker::_ids = new MsgIdBuffer();

@@ -85,9 +85,8 @@ public:
      * TODO add long description
      *
      * @param json_outcomming TODO doplnit
-     * @param extmem TODO doplnit
      */
-	static void		init(picojson::object* json_outcomming, ExtMem *extmem);
+	static void		init(picojson::object* json_outcomming);
 
 	static void		init_itf(NetworkInterface* itf);
 
@@ -119,7 +118,6 @@ public:
    
 protected:
 
-	static ExtMem*				_extmem;
 	static NetworkInterface*	_itf;
 
 	static worker_result		_result;

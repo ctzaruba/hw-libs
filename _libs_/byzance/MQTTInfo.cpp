@@ -3,9 +3,6 @@
 #include "IODA_general.h"
 #include "HttpServer.h"
 
-
-
-ExtMem*				MQTTInfo::_extmem;
 NetworkInterface*	MQTTInfo::_itf;
 
 worker_result		MQTTInfo::_result;
@@ -13,11 +10,9 @@ worker_result		MQTTInfo::_result;
 Callback<void(worker_result*)>	MQTTInfo::_req_done;
 
 
-void MQTTInfo::init(picojson::object* json_outcomming, ExtMem *extmem){
+void MQTTInfo::init(picojson::object* json_outcomming){
 
 	_result.json_out = json_outcomming;
-
-	_extmem = extmem;
 
 }
 

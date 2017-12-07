@@ -413,6 +413,13 @@ class BinManager {
 		static void buffer_erase(uint32_t size);
 
 		/**
+		*
+		* \param
+		* \return
+		*/
+		static int write_bin_part(char* data, uint32_t size);
+
+		/**
 		* 
 		* \param bootloader, backup
 		* \return
@@ -431,14 +438,14 @@ class BinManager {
 		* \param
 		* \return
 		*/
-	    static void 			name_component(bin_component_t comp, char* name);
+	    static void name_component(bin_component_t comp, char* name);
 
 		/**
 		*
 		* \param
 		* \return
 		*/
-	    static void				name_state(bin_state_t state, char* name);
+	    static void	name_state(bin_state_t state, char* name);
 
 		/** TODO add brief
 	     *
@@ -503,6 +510,8 @@ class BinManager {
 		static uint32_t			_erase_counter;
 
 		static bool 			_initialised;
+
+		static uint32_t			_bin_size_written;
 
 		// state changed callback
 		static Callback<void(bin_component_t comp, bin_state_t state)>	_state_changed;

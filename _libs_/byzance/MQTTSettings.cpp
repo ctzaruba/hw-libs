@@ -1,16 +1,11 @@
 #include "MQTTSettings.h"
 
-ExtMem*				MQTTSettings::_extmem;
-//picojson::object*	MQTTSettings::_json_outcomming;
-
 worker_result		MQTTSettings::_result;
 
 Callback<void(worker_result*)>	MQTTSettings::_req_done;
 
-void MQTTSettings::init(picojson::object* json_outcomming, ExtMem *extmem){
-
+void MQTTSettings::init(picojson::object* json_outcomming){
 	_result.json_out = json_outcomming;
-	_extmem = extmem;
 }
 
 void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopic_incomming){

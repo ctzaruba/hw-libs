@@ -91,11 +91,9 @@ class ByzanceWorker{
 		/**
 		* init
 		*
-		* \param
-		* \param 
 		* \return
 		*/
-		static ByzanceWorker* init(ExtMem* extmem);
+		static ByzanceWorker* init();
 		
 		/**
 		* init_itf
@@ -163,7 +161,6 @@ class ByzanceWorker{
 		static string 			_outcomming_topic;
 		static picojson::object _outcomming_json;
 
-		static ExtMem				*_extmem;
 		static NetworkInterface		*_itf;
 
 	private:

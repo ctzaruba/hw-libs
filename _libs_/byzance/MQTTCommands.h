@@ -94,11 +94,9 @@ public:
      * TODO add long description
      *
      * @param json_outcomming TODO doplnit
-     * @param extmem TODO doplnit
-     * @param intmem TODO doplnit
      *
      */
-	static void		init(picojson::object* json_outcomming, ExtMem* extmem);
+	static void		init(picojson::object* json_outcomming);
 
 	/** TODO add brief
      *
@@ -110,20 +108,6 @@ public:
      *
      */
 	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
-
-	/** TODO add brief
-     *
-     * TODO add long description
-     *
-     * @param version TODO doplnit
-     * @param version_name TODO doplnit
-     * @param version_major TODO doplnit
-     * @param version_minor TODO doplnit
-     * @param version_patch TODO doplnit
-     *
-     * @return TODO doplnit
-     */
-	static uint8_t parse_version(string * version, uint8_t * version_name, uint8_t * version_major, uint8_t * version_minor, uint8_t * version_patch);
 
     /** TODO add brief
      *
@@ -153,14 +137,11 @@ public:
 
 protected:
 
-	static ExtMem*	_extmem;
-
 	static worker_result		_result;
 
 	static uint32_t		_bin_crc_calculated;
 	static uint32_t		_bin_crc_received;
 	static uint32_t		_part_index_expected;
-	static uint32_t		_bin_size_written;
 
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;

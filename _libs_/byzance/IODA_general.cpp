@@ -814,7 +814,7 @@ void Byzance::_thread_byzance_function() {
 				 * pripojilo se to, inicializujeme zbytek
 				 */
 				if(_link_connected){
-					worker = ByzanceWorker::init(_extmem);
+					worker = ByzanceWorker::init();
 					ByzanceWorker::init_itf(_itf);
 
 					Watchdog::instance()->service();		// Feed the dog.

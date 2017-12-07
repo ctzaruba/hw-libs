@@ -79,11 +79,10 @@ public:
      *
      * TODO add long description
      *
-     * @param extmem TODO doplnit
      * @param json_outcomming TODO doplnit
      *
      */
-	static void		init(picojson::object* json_outcomming, ExtMem *extmem);
+	static void		init(picojson::object* json_outcomming);
 
 	/** TODO add brief
      *
@@ -115,8 +114,6 @@ public:
 	static void attach_done(T *object, void (T::*member)(worker_result*));
 
 protected:
-
-	static ExtMem*				_extmem;
 
 	static worker_result		_result;
 
