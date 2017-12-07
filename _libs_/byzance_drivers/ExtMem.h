@@ -116,20 +116,6 @@ struct external_spiflash {
 	PinName spi_csn;
 };
 
-struct external_i2ceeprom {
-	uint32_t speed;
-};
-
-/*
- * Návratový typ
- */
-typedef enum
-{
-	EXTMEM_SPIFLASH		= 0x00,
-	EXTMEM_I2CEEPROM	= 0x01,
-	EXTMEM_NOTDEF		= 0xFF
-} Extmem_TypeDef;
-
 #define EXTMEM_MUTEX_TIMEOUT	1000
 
 class ExtMem{
@@ -280,9 +266,7 @@ class ExtMem{
 		static SpiFlash *_extflash;
 
 		static external_spiflash *_spi_settings;
-		static external_i2ceeprom *_i2c_settings;
 
-		static Extmem_TypeDef _memtype;
 		static char *_subsector_buffer;
 
 		// must be higher than sizeof(subsector)
