@@ -70,9 +70,7 @@ void SpiFlash::read(int address, char *buffer, int length) {
 
 	SPIFLASH_TRACE("spiflash: read: cmd sent\n");
 
-//#define NEW_API_READ
-
-#if defined(NEW_API_READ)
+#if SPIFLASH_ASYNC_READ
 	_transaction_busy = 1;
 	_flash_spi->transfer((char*)NULL, (int)0, (char*)buffer, (int)length, _spi_done_callback, SPI_EVENT_COMPLETE);
 
@@ -111,9 +109,7 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	_flash_spi->write(address >> 8);
 	_flash_spi->write(address);
 
-#define NEW_API_WRITE
-
-#if defined(NEW_API_WRITE)
+#if SPIFLASH_ASYNC_WRITE
 	// new asynchronous API
 	_transaction_busy = 1;
 	_flash_spi->transfer((char*)buffer, (int)length, (char*)NULL, (int)0, _spi_done_callback);
