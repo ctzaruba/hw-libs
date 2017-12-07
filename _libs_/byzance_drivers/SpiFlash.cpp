@@ -77,7 +77,7 @@ void SpiFlash::read(int address, char *buffer, int length) {
 	_flash_spi->transfer((char*)NULL, (int)0, (char*)buffer, (int)length, _spi_done_callback, SPI_EVENT_COMPLETE);
 
 	while(_transaction_busy){
-		Thread::wait(1);
+		RTOS_WAIT;
 		SPIFLASH_ERROR("spiflash: read: waiting for read\n");
 	}
 #else

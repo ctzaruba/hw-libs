@@ -177,6 +177,8 @@ ExtMem_t ExtMem::secure_write(uint32_t address, uint32_t offset, void * data, ui
 
 ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint32_t size, bool erase){
 
+	EXTMEM_INIT_CHECK(EXTMEM_NOT_INITIALISED);
+
 	EXTMEM_MUTEX_LOCK;
 
 	EXTMEM_TRACE("extmem: write_data: start, addr = 0x%08X, offset = %d, size=%d\n", address, offset, size);
@@ -192,14 +194,6 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 	// pokud je parametr "erase" nastavený na 1,
 	// tato funkce počítá s tím, že už místo bylo předmazáno někdy předtím
 	// a zapisuje po STRÁNKÁCH (je to mnohem rychlejší)
-
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: write_data: extmem is not initialised\n");
-
-		EXTMEM_MUTEX_UNLOCK;
-		return EXTMEM_NOT_INITIALISED;
-	}
 
 	uint32_t i = 0;
 	uint32_t j = 0;
@@ -330,6 +324,8 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 
 ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t size){
 
+	EXTMEM_INIT_CHECK(EXTMEM_NOT_INITIALISED);
+
 	EXTMEM_MUTEX_LOCK;
 
 	//EXTMEM_TRACE("extmem: read_data: start, addr = 0x%08X, offset = %d, size=%d\n", address, offset, size);
@@ -339,14 +335,6 @@ ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32
 	// page = nejmenší jednotka, která jde ZAPSAT, např. 256 B
 
 	// blok = moje univerzální označení pro stránku, nebo subsektor
-
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: read_data: extmem is not initialised\n");
-
-		EXTMEM_MUTEX_UNLOCK;
-		return EXTMEM_NOT_INITIALISED;
-	}
 
 	uint32_t i = 0;
 
@@ -393,15 +381,9 @@ ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32
 
 ExtMem_t ExtMem::erase(void){
 
+	EXTMEM_INIT_CHECK(EXTMEM_NOT_INITIALISED);
+
 	EXTMEM_MUTEX_LOCK;
-
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: erase: extmem is not initialised\n");
-
-		EXTMEM_MUTEX_UNLOCK;
-		return EXTMEM_NOT_INITIALISED;
-	}
 
 	_extflash->erase_chip();
 
@@ -411,15 +393,9 @@ ExtMem_t ExtMem::erase(void){
 
 ExtMem_t ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 
+	EXTMEM_INIT_CHECK(EXTMEM_NOT_INITIALISED);
+
 	EXTMEM_MUTEX_LOCK;
-
-	// not initialized
-	if(!_initialized){
-		EXTMEM_ERROR("extmem: erase_subsectors: extmem is not initialised\n");
-
-		EXTMEM_MUTEX_UNLOCK;
-		return EXTMEM_NOT_INITIALISED;
-	}
 
 	uint32_t i = 0;
 
@@ -433,15 +409,9 @@ ExtMem_t ExtMem::erase_subsectors(uint32_t start_index, uint32_t counter){
 
 ExtMem_t ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 
+	EXTMEM_INIT_CHECK(EXTMEM_NOT_INITIALISED);
+
 	EXTMEM_MUTEX_LOCK;
-
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: erase_sectors: reinit extmem\n");
-
-		EXTMEM_MUTEX_UNLOCK;
-		return EXTMEM_NOT_INITIALISED;
-	}
 
 	uint32_t i = 0;
 
@@ -456,11 +426,7 @@ ExtMem_t ExtMem::erase_sectors(uint32_t start_index, uint32_t counter){
 
 uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: init: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	uint32_t index = 0;
 
@@ -472,11 +438,7 @@ uint32_t ExtMem::calculate_subsector_index(uint32_t address){
 
 uint32_t ExtMem::calculate_sector_index(uint32_t address){
 
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: calculate_sector_index: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	uint32_t index = 0;
 
@@ -488,11 +450,7 @@ uint32_t ExtMem::calculate_sector_index(uint32_t address){
 
 uint32_t ExtMem::calculate_page_index(uint32_t address){
 
-	// not initialized
-	if(!_initialized){
-		EXTMEM_ERROR("extmem: calculate_page_index: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	uint32_t index = 0;
 
@@ -504,81 +462,51 @@ uint32_t ExtMem::calculate_page_index(uint32_t address){
 
 inline uint32_t ExtMem::calculate_subsector_begin(uint32_t address){
 
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: calculate_subsector_begin: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	return ((address/(_spi_settings->subsector_size))*_spi_settings->subsector_size);
 }
 
 inline uint32_t ExtMem::calculate_sector_begin(uint32_t address){
 
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: calculate_sector_begin: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	return ((address/(_spi_settings->sector_size)*_spi_settings->sector_size));
 }
 
 inline uint32_t ExtMem::calculate_page_begin(uint32_t address){
 
-	// not initialized
-	if(!_initialized){
-		EXTMEM_ERROR("extmem: calculate_page_begin: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	return ((address/(_spi_settings->page_size)*_spi_settings->page_size));
 }
 
 uint32_t ExtMem::get_subsector_size(void){
 
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: calculate_subsector_size: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	return _spi_settings->subsector_size;
 }
 
 uint32_t ExtMem::get_sector_size(void){
 
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: get_sector_size: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	return _spi_settings->sector_size;
 }
 
 uint32_t ExtMem::get_page_size(void){
 
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: get_page_size: extmem is not initialised\n");
-		return 0;
-	}
+	EXTMEM_INIT_CHECK(0);
 
 	return _spi_settings->page_size;
 }
 
 bool ExtMem::check_ok(void){
 
+	EXTMEM_INIT_CHECK(1);
+
 	EXTMEM_MUTEX_LOCK;
-
-	// not initialized
-	if(!_initialized) {
-		EXTMEM_ERROR("extmem: check_ok: extmem is not initialised\n");
-
-		EXTMEM_MUTEX_UNLOCK;
-		return 1;
-	}
 
 	char manID = 0;
 	char memType = 0;

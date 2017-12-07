@@ -9,29 +9,28 @@
 #include "ByzanceLogger.h"
 
 #if BYZANCE_BOOTLOADER
-
-#define EXTMEM_MUTEX_DEFINITION_H
-
-#define EXTMEM_MUTEX_DEFINITION_C
-
-#define	EXTMEM_MUTEX_LOCK
-
-#define	EXTMEM_MUTEX_UNLOCK
-
+	#define EXTMEM_MUTEX_DEFINITION_H
+	#define EXTMEM_MUTEX_DEFINITION_C
+	#define	EXTMEM_MUTEX_LOCK
+	#define	EXTMEM_MUTEX_UNLOCK
 #else
-
-#define EXTMEM_MUTEX_DEFINITION_H	static Mutex _lock
-
-#define EXTMEM_MUTEX_DEFINITION_C	Mutex	ExtMem::_lock
-
-#define	EXTMEM_MUTEX_LOCK \
-	if(_lock.lock(EXTMEM_MUTEX_TIMEOUT)!=osOK){\
-		return EXTMEM_TIMEOUT;\
-	}\
-
-#define	EXTMEM_MUTEX_UNLOCK _lock.unlock()
-
+	#define EXTMEM_MUTEX_DEFINITION_H	static Mutex _lock
+	#define EXTMEM_MUTEX_DEFINITION_C	Mutex	ExtMem::_lock
+	#define	EXTMEM_MUTEX_LOCK \
+		if(_lock.lock(EXTMEM_MUTEX_TIMEOUT)!=osOK){\
+			return EXTMEM_TIMEOUT;\
+		}
+	#define	EXTMEM_MUTEX_UNLOCK _lock.unlock()
 #endif
+
+/*
+ * různé funkce vyžadují různý návratový kód
+ * proto se dává do makra v argumentu
+ */
+#define EXTMEM_INIT_CHECK(RET) 	if(!_initialized){\
+							EXTMEM_ERROR("extmem: write_data: extmem is not initialised\n");\
+							return RET;\
+							}\
 
 #ifndef EXTMEM_DEBUGGING
 #define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
