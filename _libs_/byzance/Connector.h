@@ -54,6 +54,8 @@
 
 #define CONNECTOR_MESSAGE_SIZE 512
 
+#define CONNECTOR_CRC_REQUIRED 1
+
 /**
 * \class Connector
 * \brief brief TO DO

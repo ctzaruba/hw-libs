@@ -122,7 +122,7 @@ protected:
 	static ExtMem*				_extmem;
 	static NetworkInterface*	_itf;
 
-	static picojson::object*	_json_outcomming;
+	static worker_result		_result;
 
 	static Callback<void(worker_result*)>	_req_done;
 

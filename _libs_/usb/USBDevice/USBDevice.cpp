@@ -837,15 +837,29 @@ bool USBDevice::readStart(uint8_t endpoint, uint32_t maxSize)
 
 bool USBDevice::write(uint8_t endpoint, uint8_t * buffer, uint32_t size, uint32_t maxSize)
 {
+
+#ifndef BYZANCE_BOOTLOADER
+	// couldn't unlock printf mutex
+	if(_lock.lock(100)!=osOK){
+		return false;
+	}
+#endif
+
     EP_STATUS result;
 
     if (size > maxSize)
     {
+#ifndef BYZANCE_BOOTLOADER
+    	_lock.unlock();
+#endif
         return false;
     }
 
 
     if(!configured()) {
+#ifndef BYZANCE_BOOTLOADER
+    	_lock.unlock();
+#endif
         return false;
     }
 
@@ -854,13 +868,24 @@ bool USBDevice::write(uint8_t endpoint, uint8_t * buffer, uint32_t size, uint32_
 
     if (result != EP_PENDING)
     {
+#ifndef BYZANCE_BOOTLOADER
+    	_lock.unlock();
+#endif
         return false;
     }
 
     /* Wait for completion */
+    /* NOTE:
+     * this can be very dangerous because it can freeze in while(true)
+     * if this function is wrapped with mutex, this statement works fine
+     */
     do {
         result = endpointWriteResult(endpoint);
     } while ((result == EP_PENDING) && configured());
+
+#ifndef BYZANCE_BOOTLOADER
+    _lock.unlock();
+#endif
 
     return (result == EP_COMPLETED);
 }

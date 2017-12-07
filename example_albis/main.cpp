@@ -6,11 +6,11 @@
 //#define RS_PERIPHERAL
 
 
-	RawSerial		pc(X11, X09); // tx, rx
+RawSerial		pc(X11, X09); // tx, rx
 
-	DigitalOut ledRed(LED_RED);
+DigitalOut ledRed(LED_RED);
 
-	DigitalOut ledBlue(LED_BLUE);
+DigitalOut ledBlue(LED_BLUE);
 
 
 uint32_t tmp32 = 0;

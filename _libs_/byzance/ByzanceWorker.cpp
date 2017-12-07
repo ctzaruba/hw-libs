@@ -1,7 +1,5 @@
 #include "ByzanceWorker.h"
 
-IntMem*					ByzanceWorker::_intmem;
-
 // outcomming data
 string 					ByzanceWorker::_outcomming_topic;
 picojson::object		ByzanceWorker::_outcomming_json;
@@ -15,15 +13,16 @@ ByzanceWorker*			ByzanceWorker::single = NULL;
 
 MsgIdBuffer*			ByzanceWorker::_ids;
 
-ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
+ErrorResolver*			ByzanceWorker::_resolver;
+
+ByzanceWorker * ByzanceWorker::init(ExtMem* extmem){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
 
 		_extmem = extmem;
-		_intmem = intmem;
 
-		MQTTCommands::init(&_outcomming_json, extmem, intmem);
+		MQTTCommands::init(&_outcomming_json, extmem);
 		MQTTCommands::attach_done(&_request_done);
 
 		MQTTSettings::init(&_outcomming_json, extmem);
@@ -33,6 +32,8 @@ ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
 		MQTTInfo::attach_done(&_request_done);
 
 		ByzanceWorker::_ids = new MsgIdBuffer();
+
+		ByzanceWorker::_resolver = new ErrorResolver();
 
 	}
 	return single;
@@ -54,7 +55,13 @@ void ByzanceWorker::init_itf(NetworkInterface* itf){
 char ByzanceWorker::process(message_struct* msg_in){
 
 	std::size_t pos;
-
+	_outcomming_json.clear();
+	_outcomming_topic.clear();
+	if( msg_in->topic.length() == 0  || msg_in->payload.length() == 0){
+		WORKER_ERROR("worker: topic len is %d payload len is %d\n",msg_in->topic.length(),msg_in->payload.length());
+		send_response(ERROR_CODE_UNKNOWN_TOPIC, &_outcomming_json, &_outcomming_topic);
+		return 1;
+	}
 	/************************************************************
 	 *
 	 *   VOLÁNÍ REGISTROVANÝCH CALLBACKŮ
@@ -131,7 +138,9 @@ char ByzanceWorker::process(message_struct* msg_in){
 		for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
 			if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
 				ByzanceParser* bp = new ByzanceParser((char*)msg_in->payload.data(), msg_in->payload.length());
-				(*ByzanceCore::_messageInputs)[i].call(bp);
+				if(msg_in->payload.length() != 0){
+					(*ByzanceCore::_messageInputs)[i].call(bp);
+				}
 				delete bp;
 			}
 		}
@@ -187,8 +196,12 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 	WORKER_INFO("worker: json ok\n");
 
+	// nahradím _in/ za _out/
+	_create_outcomming_topic(msg_in->topic, _outcomming_topic);
+
 	// mid presence is guaranteed after validation
 	mid.assign(json_data_incomming.get("mid").get<string>());
+	_outcomming_json["mid"] = picojson::value(mid.c_str());
 
 	// rc 0 -> zprava v bufferu neexistuje
 	// rc 1 -> zprava existuje a nebude se znova pridavat
@@ -263,17 +276,18 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 	/*
 	 * CREATE RESPONSE JSON
 	 */
-
-	//(*json)["type"] = picojson::value("response");
-
 	if(!rc){
 		(*json)["status"] = picojson::value("ok");
-	} else{
-		WORKER_ERROR("worker: command error=0x%d\n", rc);
+	} else {
+
+		char err_buff[64];
+		_resolver->get_name(rc, err_buff);
+
+		WORKER_ERROR("worker: command error: %s (code=%d)\n", err_buff, rc);
 		(*json)["status"] = picojson::value("error");
 
 		// todo: vložit název chybového kódu
-		(*json)["error"] = picojson::value("request went wrong");
+		(*json)["error"] = picojson::value(err_buff);
 		(*json)["error_code"] = picojson::value((double)rc);
 	}
 
@@ -328,6 +342,6 @@ void ByzanceWorker::_request_done(worker_result* result){
 	// tady by se měl zkopírovat příchozí do odchozího msgid
 	// a in topic do out topicu
 
-	ByzanceWorker::send_response(result->rc, result->json_out, result->topic);
+	ByzanceWorker::send_response(result->rc, result->json_out, &_outcomming_topic);
 }
 

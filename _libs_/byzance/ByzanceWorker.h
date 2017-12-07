@@ -26,6 +26,7 @@
 
 #include "enum_infostate.h"
 #include "enum_settingstate.h"
+#include "ErrorResolver.h"
 
 #ifndef WORKER_DEBUGGING_LEVEL
 #define WORKER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
@@ -94,7 +95,7 @@ class ByzanceWorker{
 		* \param 
 		* \return
 		*/
-		static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem);
+		static ByzanceWorker* init(ExtMem* extmem);
 		
 		/**
 		* init_itf
@@ -158,8 +159,6 @@ class ByzanceWorker{
 		*/
 		static void		_request_done(worker_result* result);
 
-		static IntMem *_intmem;
-
 		// outcomming data
 		static string 			_outcomming_topic;
 		static picojson::object _outcomming_json;
@@ -171,7 +170,8 @@ class ByzanceWorker{
 		static ByzanceWorker *single;
 		static bool instanceFlag;
 		
-	    static MsgIdBuffer*	_ids;
+	    static MsgIdBuffer*		_ids;
+	    static ErrorResolver*	_resolver;
 		
 		ByzanceWorker() {};
 		//~ByzanceWorker() {};

@@ -33,6 +33,10 @@ time_t timestamp = 0;
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 
 
+MESSAGE_INPUT(blocko_display, STRING, INTEGER, {
+    pc.printf("message_in=%s %d\n", arg1, arg2);
+});
+
 void pre_init(){
 
 	#if BYZANCE_OVER_USB
@@ -55,37 +59,42 @@ void init(){
 			PIN_CLK,PIN_LAT,PIN_OE,PIN_A,PIN_B,PIN_C,PIN_D);
 
 	set_time(timestamp);
-	pc.printf("INIT \n");
+	pc.printf("uploaded from daplink \n");
 
 
 }
 
 
 void loop(){
+	static uint16_t counter=0;
+	counter++;
+	if(counter>25){
+		counter=0;
+		pc.printf("ip is %s cpu load %d\n",Byzance::get_ip_address(),ByzanceCore::cpu_load);
+		time(&timestamp);
+		string str = "Palmovka 1 min";
+		RGB_matrix::put_line(&str[0],1);
+		str = "I WILL BYZANCE YOU!";
+		RGB_matrix::put_line(&str[0],2);
+		str = "UPTIME:";
+		RGB_matrix::put_line(&str[0],3);
+		str = "timestamp " + std::to_string(timestamp);
+		RGB_matrix::put_row("Zastavka",10,4);
+		cnt++;
+		//Thread::wait(500);
 
+		if (cnt > 10){
 
+			clr++;
+			if (clr > WHITE){
+				clr = BLUE;
+			}
+			RGB_matrix::set_color(clr);
 
-	time(&timestamp);
-	string str = "WELCOME!";
-	RGB_matrix::put_line(&str[0],1);
-	str = "I WILL BYZANCE YOU!";
-	RGB_matrix::put_line(&str[0],2);
-	str = "UPTIME:";
-	RGB_matrix::put_line(&str[0],3);
-	str = "timestamp " + std::to_string(timestamp);
-	RGB_matrix::put_line(&str[0],4);
-	cnt++;
-	Thread::wait(500);
-
-	if (cnt > 10){
-
-		clr++;
-		if (clr > WHITE){
-			clr = BLUE;
+			cnt = 0;
 		}
-		RGB_matrix::set_color(clr);
-
-		cnt = 0;
 	}
+	RGB_matrix::paint_all();
+	Thread::wait(20);
 
 }

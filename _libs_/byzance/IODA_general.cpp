@@ -814,7 +814,7 @@ void Byzance::_thread_byzance_function() {
 				 * pripojilo se to, inicializujeme zbytek
 				 */
 				if(_link_connected){
-					worker = ByzanceWorker::init(_extmem, _intmem);
+					worker = ByzanceWorker::init(_extmem);
 					ByzanceWorker::init_itf(_itf);
 
 					Watchdog::instance()->service();		// Feed the dog.
@@ -944,7 +944,7 @@ void Byzance::_thread_byzance_function() {
 
 						// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
 						BYZANCE_TRACE("byzance: pred workerem\n");
-						BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
+						//BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
 
 						worker->process(&msg);
 						BYZANCE_TRACE("byzance: po workeru\n");

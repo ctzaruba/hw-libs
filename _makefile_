@@ -110,6 +110,8 @@ ifeq ($(ADD_MQTT), 1)
   SYS_OBJECTS += ./_libs_/mqtt/MQTTPacket/MQTTUnsubscribeClient.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/mqtt/MQTTPacket/MQTTUnsubscribeServer.$(BUILD_TARGET).o
   
+  SYS_OBJECTS += ./_libs_/mqtt/MQTTClient.$(BUILD_TARGET).o
+  
   INCLUDE_PATHS += -I./_libs_/mqtt  
   INCLUDE_PATHS += -I./_libs_/mqtt/FP  
   INCLUDE_PATHS += -I./_libs_/mqtt/MQTTPacket
@@ -127,11 +129,15 @@ ifeq ($(ADD_USB), 1)
   SYS_OBJECTS += ./_libs_/usb/USBDevice/USBDevice.$(BUILD_TARGET).o  
   SYS_OBJECTS += ./_libs_/usb/USBSerial/USBCDC.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/usb/USBSerial/USBSerial.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/USBMSD/USBMSD.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/usb/mass/ByzMass.$(BUILD_TARGET).o
 
   INCLUDE_PATHS += -I./_libs_/usb
   INCLUDE_PATHS += -I./_libs_/usb/targets/TARGET_STM
   INCLUDE_PATHS += -I./_libs_/usb/USBDevice
   INCLUDE_PATHS += -I./_libs_/usb/USBSerial
+  INCLUDE_PATHS += -I./_libs_/usb/USBMSD
+  INCLUDE_PATHS += -I./_libs_/usb/mass
 endif
 # USB end 
    
@@ -163,7 +169,8 @@ ifeq ($(ADD_BYZANCE), 1)
   SYS_OBJECTS += ./_libs_/byzance/Flash.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/ByzanceReporter.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/byzance/Connector.$(BUILD_TARGET).o  
-  SYS_OBJECTS += ./_libs_/byzance/TLSSocket.$(BUILD_TARGET).o               
+  SYS_OBJECTS += ./_libs_/byzance/TLSSocket.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/ErrorResolver.$(BUILD_TARGET).o                 
   
   # INCLUDE_PATHS   
   INCLUDE_PATHS += -I./_libs_/byzance

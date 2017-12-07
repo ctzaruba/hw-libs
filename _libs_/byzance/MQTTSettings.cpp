@@ -1,29 +1,19 @@
 #include "MQTTSettings.h"
 
 ExtMem*				MQTTSettings::_extmem;
-picojson::object*	MQTTSettings::_json_outcomming;
+//picojson::object*	MQTTSettings::_json_outcomming;
+
+worker_result		MQTTSettings::_result;
 
 Callback<void(worker_result*)>	MQTTSettings::_req_done;
 
 void MQTTSettings::init(picojson::object* json_outcomming, ExtMem *extmem){
-	_json_outcomming = json_outcomming;
+
+	_result.json_out = json_outcomming;
 	_extmem = extmem;
 }
 
 void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
-
-	/*
-	 * result struct
-	 */
-	worker_result result;
-	string topic_out;
-	topic_out.assign("settings_out/");
-	topic_out.append(subtopic_incomming);
-	result.topic = &topic_out;
-	result.json_out = _json_outcomming;
-
-	 // vložím od ochozího jsonu stejný mid, jako je příchozí mid
-	(*_json_outcomming)["mid"] = picojson::value(json_data_incomming.get("mid").get<string>().c_str());
 
 	TOPIC_SETTINGS_TRACE("settings: callback\n");
 
@@ -42,16 +32,15 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_alias(buff);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
 		// label "value" is copied to response
-		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
+		(*_result.json_out)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
 		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", buff);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -73,17 +62,16 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 			timestamp = (uint32_t)(round(json_data_incomming.get("value").get<double>()));
 			set_time(timestamp);
 			TOPIC_SETTINGS_DEBUG("settings: time is updated to %u\n",(unsigned int)timestamp);
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 
 		} else {
-			TOPIC_SETTINGS_ERROR("settings: time request refused\n");
-			result.rc = ERROR_CODE_SETTINGS_TIME_REFUSED;
+			_result.rc = ERROR_CODE_SETTINGS_TIME_REFUSED;
 		}
 
 		// label "value" is copied to response
-		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
+		(*_result.json_out)["value"] = picojson::value(json_data_incomming.get("value").get<double>());
 
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -105,15 +93,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_timeoffset(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		(*_result.json_out)["value"] = picojson::value((double)tmp32);
 		TOPIC_SETTINGS_INFO("settings: timeoffset = %d\n", (unsigned int)tmp32);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -128,15 +115,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_timesync(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n", rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value(val);
+		(*_result.json_out)["value"] = picojson::value(val);
 		TOPIC_SETTINGS_DEBUG("settings: timesync is %d\n", val);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -151,15 +137,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_autobackup(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value(val);
+		(*_result.json_out)["value"] = picojson::value(val);
 		TOPIC_SETTINGS_DEBUG("settings: autobackup is %d\n", val);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -174,15 +159,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_blreport(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value(val);
+		(*_result.json_out)["value"] = picojson::value(val);
 		TOPIC_SETTINGS_DEBUG("settings: blreport is %d\n", val);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -197,15 +181,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_wdenable(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value(val);
+		(*_result.json_out)["value"] = picojson::value(val);
 		TOPIC_SETTINGS_DEBUG("settings: wdenable is %d\n", val);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -224,15 +207,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_wdtime(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		(*_result.json_out)["value"] = picojson::value((double)tmp32);
 		TOPIC_SETTINGS_INFO("settings: wdtime = %u\n", (unsigned int)tmp32);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -251,15 +233,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_backuptime(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		(*_result.json_out)["value"] = picojson::value((double)tmp32);
 		TOPIC_SETTINGS_INFO("settings: backuptime = %u\n", (unsigned int)tmp32);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -274,15 +255,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = Configurator::set_lowpanbr(val);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else {
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value(val);
+		(*_result.json_out)["value"] = picojson::value(val);
 		TOPIC_SETTINGS_DEBUG("settings: lowpanbr is %d\n", val);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -301,15 +281,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_autojump(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		(*_result.json_out)["value"] = picojson::value((double)tmp32);
 		TOPIC_SETTINGS_INFO("settings: autojump = %u\n", (unsigned int)tmp32);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -341,16 +320,16 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_SETTINGS_INFO("settings: normal_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
-			(*_json_outcomming)["value"] = picojson::value(buffer);
+			(*_result.json_out)["value"] = picojson::value(buffer);
 
-			result.rc = ERROR_CODE_OK;
-			_req_done(&result);
+			_result.rc = ERROR_CODE_OK;
+			_req_done(&_result);
 			return;
 
 		} else {
 
-			result.rc = ERROR_CODE_GENERAL_ERROR;
-			_req_done(&result);
+			_result.rc = ERROR_CODE_GENERAL_ERROR;
+			_req_done(&_result);
 			return;
 		}
 
@@ -384,16 +363,16 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 			TOPIC_SETTINGS_INFO("settings: backup_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
-			(*_json_outcomming)["value"] = picojson::value(buffer);
+			(*_result.json_out)["value"] = picojson::value(buffer);
 
-			result.rc = ERROR_CODE_OK;
-			_req_done(&result);
+			_result.rc = ERROR_CODE_OK;
+			_req_done(&_result);
 			return;
 
 		} else {
 
-			result.rc = ERROR_CODE_GENERAL_ERROR;
-			_req_done(&result);
+			_result.rc = ERROR_CODE_GENERAL_ERROR;
+			_req_done(&_result);
 			return;
 		}
 
@@ -412,16 +391,15 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = MqttManager::set_username(buff);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
 		// label "value" is copied to response
-		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
+		(*_result.json_out)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
 		TOPIC_SETTINGS_DEBUG("settings: mqtt_username = %s\n", buff);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -439,16 +417,15 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		int rc = MqttManager::set_password(buff);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
 		// label "value" is copied to response
-		(*_json_outcomming)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
+		(*_result.json_out)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
 		TOPIC_SETTINGS_DEBUG("settings: mqtt_password = %s\n", buff);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -464,7 +441,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		en = json_data_incomming.get("value").get<bool>();
 		Console::enable(en);
 
-		(*_json_outcomming)["value"] = picojson::value(en);
+		(*_result.json_out)["value"] = picojson::value(en);
 
 		if(en){
 			TOPIC_SETTINGS_INFO("settings: console enabled\n");
@@ -472,8 +449,8 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 			TOPIC_SETTINGS_INFO("settings: console disabled\n");
 		}
 
-		result.rc = ERROR_CODE_OK;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_OK;
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -492,15 +469,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_webview(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value((bool)tmp32);
+		(*_result.json_out)["value"] = picojson::value((bool)tmp32);
 		TOPIC_SETTINGS_INFO("settings: webview = %d\n",tmp32);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 
@@ -521,15 +497,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_webport(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value((double)tmp32);
+		(*_result.json_out)["value"] = picojson::value((double)tmp32);
 		TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)tmp32);
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -572,15 +547,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		rc = Configurator::set_netsource(tmp32);
 		if(rc){
-			TOPIC_SETTINGS_ERROR("settings: Configurator fail %d\n",rc);
-			result.rc = ERROR_CODE_LOCK_ERROR;
+			_result.rc = ERROR_CODE_LOCK_ERROR;
 		}else{
-			result.rc = ERROR_CODE_OK;
+			_result.rc = ERROR_CODE_OK;
 		}
 
-		(*_json_outcomming)["value"] = picojson::value(buff);
+		(*_result.json_out)["value"] = picojson::value(buff);
 
-		_req_done(&result);
+		_req_done(&_result);
 		return;
 
 	/*****************************************************
@@ -592,15 +566,15 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		TOPIC_SETTINGS_ERROR("settings: unknown subtopic\n");
 
-		result.rc = ERROR_CODE_UNKNOWN_TOPIC;
-		_req_done(&result);
+		_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
+		_req_done(&_result);
 		return;
 	}
 
 	TOPIC_SETTINGS_ERROR("settings: general error\n");
 
-	result.rc = ERROR_CODE_GENERAL_ERROR;
-	_req_done(&result);
+	_result.rc = ERROR_CODE_GENERAL_ERROR;
+	_req_done(&_result);
 	return;
 }
 
