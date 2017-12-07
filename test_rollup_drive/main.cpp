@@ -101,6 +101,18 @@ void loop(){
 				pc.printf("cmd: stop\n");
 				roller.stop();
 				break;
+			case 'w':
+				pc.printf("cmd: enable_automatic_mode\n");
+				roller.enable_automatic_mode();
+				break;
+
+			case 'p':
+						pc.printf("cmd: restart....\n");
+						Thread::wait(150);
+						__NVIC_SystemReset();
+						break;
+
+
 
 			default:
 				pc.printf("cmd=default - %c (0x%02X)\n", c, c);

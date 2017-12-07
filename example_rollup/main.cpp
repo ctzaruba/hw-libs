@@ -165,6 +165,9 @@ void init(){
 	rc = rfid.readFromRegister(GsNReg);
 	to_computer("GsNReg = %X\n", rc);
 
+
+
+  roller.enable_automatic_mode();
 	/*
 	// triple beep after init
 	for(i=0; i<3; i++) {
@@ -189,11 +192,11 @@ void loop(){
 		 * this is just a demo
 		 * needs to be fixed
 		 */
-		roller.set_poster(poster_counter);
+		/*roller.set_poster(poster_counter);
 		poster_counter++;
 		if(poster_counter>4){
 			poster_counter = 1;
-		}
+		}   */
 
 		// clean buffer
 		memset(rfid_data, 0x00, 16);
