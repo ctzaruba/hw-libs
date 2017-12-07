@@ -12,8 +12,16 @@ void HTMLParser::init(ExtMem* extmem) {
 	_extmem = extmem;
 	_buffer = new char[64];
 
+	int rc = 0;
+
 	// create menu
 	menu += "<table cellspacing='10px'><tr>";
+	menu += "<th><h2>";
+	rc = Configurator::get_alias(_buffer);
+	if(!rc){
+		menu += _buffer;
+	}
+	menu += "</h2></th>";
 	menu += "<th><h2><a href=\"/\">General</a></h2></th>";
 	menu += "<th><h2><a href=\"/binmanager\">Bin manager</a></h2></th>";
 	menu += "<th><h2><a href=\"/threads\">Threads</a></h2></th>";
@@ -24,12 +32,21 @@ void HTMLParser::init(ExtMem* extmem) {
 
 	// create header
 	header += "<html><head><title>";
-	sprintf(_buffer, "%s", TOSTRING_TARGET(__BUILD_TARGET__));
+	sprintf(_buffer, "%s | ", TOSTRING_TARGET(__BUILD_TARGET__));
 	header += _buffer;
+	rc = Configurator::get_alias(_buffer);
+	if(!rc){
+		header += _buffer;
+	}
 	header += "</title></head><body>";
 
 	// create footer
-	footer += "<br><hr>Copyright Byzance<hr></body></html>";
+	footer += "<br><hr>Copyright Byzance | ";
+	sprintf(_buffer, "Compiled on %02d. %02d. %04d - %02d:%02d:%02d | ", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	footer += _buffer;
+	sprintf(_buffer, "ARM GCC NONEABI = %s.%s.%s", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
+	footer += _buffer;
+	footer += "<hr></body></html>";
 
 }
 
