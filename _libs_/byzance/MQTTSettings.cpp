@@ -1,5 +1,7 @@
 #include "MQTTSettings.h"
 
+REGISTER_DEBUG(MQTTSettings);
+
 worker_result		MQTTSettings::_result;
 
 Callback<void(worker_result*)>	MQTTSettings::_req_done;
@@ -10,7 +12,7 @@ void MQTTSettings::init(picojson::object* json_outcomming){
 
 void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
 
-	TOPIC_SETTINGS_TRACE("settings: callback\n");
+	__TRACE("callback\n");
 
 	/*****************************************************
 	 *
@@ -19,7 +21,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	if (subtopic_incomming.compare("alias") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: alias\n");
+		__INFO("alias\n");
 
 		char buff[64];
 
@@ -34,7 +36,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		// label "value" is copied to response
 		(*_result.json_out)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
-		TOPIC_SETTINGS_DEBUG("settings: alias = %s\n", buff);
+		__DEBUG(" alias = %s\n", buff);
 		_req_done(&_result);
 		return;
 
@@ -45,7 +47,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("datetime") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: datetime\n");
+		__INFO("datetime\n");
 
 		uint32_t tmp32 = 0;
 		int rc = 0;
@@ -56,7 +58,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 			time_t timestamp;
 			timestamp = (uint32_t)(round(json_data_incomming.get("value").get<double>()));
 			set_time(timestamp);
-			TOPIC_SETTINGS_DEBUG("settings: time is updated to %u\n",(unsigned int)timestamp);
+			__DEBUG(" time is updated to %u\n",(unsigned int)timestamp);
 			_result.rc = ERROR_CODE_OK;
 
 		} else {
@@ -76,7 +78,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("timeoffset") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: timeoffset\n");
+		__INFO("timeoffset\n");
 
 		int rc = 0;
 
@@ -84,7 +86,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		int tmp32 = 0;
 
 		tmp32 = (int)json_data_incomming.get("value").get<double>();
-		TOPIC_SETTINGS_ERROR("settings: rcvd timeoffset %d\n", tmp32);
+		__ERROR("rcvd timeoffset %d\n", tmp32);
 
 		rc = Configurator::set_timeoffset(tmp32);
 		if(rc){
@@ -94,7 +96,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value((double)tmp32);
-		TOPIC_SETTINGS_INFO("settings: timeoffset = %d\n", (unsigned int)tmp32);
+		__INFO("timeoffset = %d\n", (unsigned int)tmp32);
 		_req_done(&_result);
 		return;
 
@@ -105,7 +107,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("timesync") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: timesync\n");
+		__INFO("timesync\n");
 		bool val = json_data_incomming.get("value").get<bool>();
 
 		int rc = Configurator::set_timesync(val);
@@ -116,7 +118,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value(val);
-		TOPIC_SETTINGS_DEBUG("settings: timesync is %d\n", val);
+		__DEBUG(" timesync is %d\n", val);
 		_req_done(&_result);
 		return;
 
@@ -127,7 +129,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("autobackup") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: autobackup\n");
+		__INFO("autobackup\n");
 		bool val = json_data_incomming.get("value").get<bool>();
 
 		int rc = Configurator::set_autobackup(val);
@@ -138,7 +140,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value(val);
-		TOPIC_SETTINGS_DEBUG("settings: autobackup is %d\n", val);
+		__DEBUG(" autobackup is %d\n", val);
 		_req_done(&_result);
 		return;
 
@@ -149,7 +151,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("blreport") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: blreport\n");
+		__INFO("blreport\n");
 		bool val = json_data_incomming.get("value").get<bool>();
 
 		int rc = Configurator::set_blreport(val);
@@ -160,7 +162,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value(val);
-		TOPIC_SETTINGS_DEBUG("settings: blreport is %d\n", val);
+		__DEBUG(" blreport is %d\n", val);
 		_req_done(&_result);
 		return;
 
@@ -171,7 +173,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wdenable") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: wdenable\n");
+		__INFO("wdenable\n");
 		bool val = json_data_incomming.get("value").get<bool>();
 
 		int rc = Configurator::set_wdenable(val);
@@ -182,7 +184,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value(val);
-		TOPIC_SETTINGS_DEBUG("settings: wdenable is %d\n", val);
+		__DEBUG(" wdenable is %d\n", val);
 		_req_done(&_result);
 		return;
 
@@ -193,7 +195,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("wdtime") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: wdtime\n");
+		__INFO("wdtime\n");
 
 		int rc = 0;
 		uint32_t tmp32 = 0;
@@ -208,7 +210,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value((double)tmp32);
-		TOPIC_SETTINGS_INFO("settings: wdtime = %u\n", (unsigned int)tmp32);
+		__INFO("wdtime = %u\n", (unsigned int)tmp32);
 		_req_done(&_result);
 		return;
 
@@ -219,7 +221,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backuptime") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: backuptime\n");
+		__INFO("backuptime\n");
 
 		int rc = 0;
 		uint32_t tmp32 = 0;
@@ -234,7 +236,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value((double)tmp32);
-		TOPIC_SETTINGS_INFO("settings: backuptime = %u\n", (unsigned int)tmp32);
+		__INFO("backuptime = %u\n", (unsigned int)tmp32);
 		_req_done(&_result);
 		return;
 
@@ -245,7 +247,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("lowpanbr") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: lowpanbr\n");
+		__INFO("lowpanbr\n");
 		bool val = json_data_incomming.get("value").get<bool>();
 
 		int rc = Configurator::set_lowpanbr(val);
@@ -256,7 +258,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value(val);
-		TOPIC_SETTINGS_DEBUG("settings: lowpanbr is %d\n", val);
+		__DEBUG(" lowpanbr is %d\n", val);
 		_req_done(&_result);
 		return;
 
@@ -267,7 +269,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("autojump") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: autojump\n");
+		__INFO("autojump\n");
 
 		int rc = 0;
 		uint32_t tmp32 = 0;
@@ -282,7 +284,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value((double)tmp32);
-		TOPIC_SETTINGS_INFO("settings: autojump = %u\n", (unsigned int)tmp32);
+		__INFO("autojump = %u\n", (unsigned int)tmp32);
 		_req_done(&_result);
 		return;
 
@@ -293,7 +295,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("normal_mqtt_connection") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: normal_mqtt_connection\n");
+		__INFO("normal_mqtt_connection\n");
 
 		string buffer;
 		buffer = json_data_incomming.get("value").get<string>();
@@ -313,7 +315,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 			MqttManager::set_hostname(MQTT_NORMAL, tmp_mqtt.hostname);
 			MqttManager::set_port(MQTT_NORMAL, tmp_mqtt.port);
 
-			TOPIC_SETTINGS_INFO("settings: normal_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
+			__INFO("normal_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
 			(*_result.json_out)["value"] = picojson::value(buffer);
 
@@ -336,7 +338,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("backup_mqtt_connection") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: backup_mqtt_connection\n");
+		__INFO("backup_mqtt_connection\n");
 
 		string buffer;
 		buffer = json_data_incomming.get("value").get<string>();
@@ -356,7 +358,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 			MqttManager::set_hostname(MQTT_BACKUP, tmp_mqtt.hostname);
 			MqttManager::set_port(MQTT_BACKUP, tmp_mqtt.port);
 
-			TOPIC_SETTINGS_INFO("settings: backup_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
+			__INFO("backup_mqtt_connection: hostname:port = %s:%u\n", tmp_mqtt.hostname, tmp_mqtt.port);
 
 			(*_result.json_out)["value"] = picojson::value(buffer);
 
@@ -378,7 +380,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_username") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: mqtt_username\n");
+		__INFO("mqtt_username\n");
 
 		char buff[64];
 
@@ -393,7 +395,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		// label "value" is copied to response
 		(*_result.json_out)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
-		TOPIC_SETTINGS_DEBUG("settings: mqtt_username = %s\n", buff);
+		__DEBUG(" mqtt_username = %s\n", buff);
 		_req_done(&_result);
 		return;
 
@@ -404,7 +406,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("mqtt_password") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: mqtt_password\n");
+		__INFO("mqtt_password\n");
 
 		char buff[64];
 
@@ -419,7 +421,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		// label "value" is copied to response
 		(*_result.json_out)["value"] = picojson::value(json_data_incomming.get("value").get<string>());
-		TOPIC_SETTINGS_DEBUG("settings: mqtt_password = %s\n", buff);
+		__DEBUG(" mqtt_password = %s\n", buff);
 		_req_done(&_result);
 		return;
 
@@ -430,7 +432,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("console") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: console\n");
+		__INFO("console\n");
 
 		bool en;
 		en = json_data_incomming.get("value").get<bool>();
@@ -439,9 +441,9 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		(*_result.json_out)["value"] = picojson::value(en);
 
 		if(en){
-			TOPIC_SETTINGS_INFO("settings: console enabled\n");
+			__INFO("console enabled\n");
 		} else {
-			TOPIC_SETTINGS_INFO("settings: console disabled\n");
+			__INFO("console disabled\n");
 		}
 
 		_result.rc = ERROR_CODE_OK;
@@ -470,7 +472,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value((bool)tmp32);
-		TOPIC_SETTINGS_INFO("settings: webview = %d\n",tmp32);
+		__INFO("webview = %d\n",tmp32);
 		_req_done(&_result);
 		return;
 
@@ -483,7 +485,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("webport") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: webport\n");
+		__INFO("webport\n");
 
 		int rc = 0;
 		uint32_t tmp32 = 0;
@@ -498,7 +500,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		}
 
 		(*_result.json_out)["value"] = picojson::value((double)tmp32);
-		TOPIC_SETTINGS_INFO("settings: webport = %u\n", (unsigned int)tmp32);
+		__INFO("webport = %u\n", (unsigned int)tmp32);
 		_req_done(&_result);
 		return;
 
@@ -509,7 +511,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else if (subtopic_incomming.compare("netsource") == 0) {
 
-		TOPIC_SETTINGS_INFO("settings: netsource\n");
+		__INFO("netsource\n");
 
 		int rc = 0;
 		uint32_t tmp32 = 0;
@@ -521,22 +523,22 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 		if(strcmp(buff, "disabled")==0){
 
 			tmp32 = NETSOURCE_DISABLED;
-			TOPIC_SETTINGS_INFO("settings: setting netsource = disabled\n");
+			__INFO("setting netsource = disabled\n");
 
 		} else if(strcmp(buff, "ethernet")==0){
 
 			tmp32 = NETSOURCE_ETHERNET;
-			TOPIC_SETTINGS_INFO("settings: setting netsource = ethernet\n");
+			__INFO("setting netsource = ethernet\n");
 
 		} else if(strcmp(buff, "wifi")==0){
 
 			tmp32 = NETSOURCE_WIFI;
-			TOPIC_SETTINGS_INFO("settings: setting netsource = wifi\n");
+			__INFO("setting netsource = wifi\n");
 
 		} else if(strcmp(buff, "6lowpan")==0){
 
 			tmp32 = NETSOURCE_6LOWPAN;
-			TOPIC_SETTINGS_INFO("settings: setting netsource = 6lowpan\n");
+			__INFO("setting netsource = 6lowpan\n");
 
 		}
 
@@ -559,14 +561,14 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *****************************************************/
 	} else {
 
-		TOPIC_SETTINGS_ERROR("settings: unknown subtopic\n");
+		__ERROR("unknown subtopic\n");
 
 		_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 		_req_done(&_result);
 		return;
 	}
 
-	TOPIC_SETTINGS_ERROR("settings: general error\n");
+	__ERROR("general error\n");
 
 	_result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&_result);
@@ -574,6 +576,6 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 }
 
 void MQTTSettings::attach_done(void (*function)(worker_result*)) {
-	TOPIC_SETTINGS_TRACE("commands: attaching done callback\n");
+	__TRACE("attaching done callback\n");
 	_req_done = callback(function);
 }
