@@ -44,7 +44,9 @@ void HTMLParser::init(ExtMem* extmem) {
 	footer += "<br><hr>Copyright Byzance | ";
 	sprintf(_buffer, "Compiled on %02d. %02d. %04d - %02d:%02d:%02d | ", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	footer += _buffer;
-	sprintf(_buffer, "ARM GCC NONEABI = %s.%s.%s", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
+	sprintf(_buffer, "ARM GCC NONEABI = %s.%s.%s | ", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
+	footer += _buffer;
+	sprintf(_buffer, "MBED = %d.%d.%d", MBED_MAJOR_VERSION, MBED_MINOR_VERSION, MBED_PATCH_VERSION);
 	footer += _buffer;
 	footer += "<hr></body></html>";
 
