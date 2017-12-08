@@ -21,56 +21,6 @@
 #include <vector>
 #include <string>
 
-#ifndef CORE_DEBUGGING_LEVEL
-#define CORE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if CORE_DEBUGGING
-	#if CORE_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define CORE_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define CORE_LOG(...);		{}
-	#endif
-
-	#if CORE_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define CORE_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define CORE_ERROR(...);		{}
-	#endif
-
-	#if CORE_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define CORE_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define CORE_WARNING(...);	{}
-	#endif
-
-	#if CORE_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define CORE_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define CORE_INFO(...);	{}
-	#endif
-
-	#if CORE_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define CORE_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define CORE_DEBUG(...);		{}
-	#endif
-
-	#if CORE_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define CORE_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define CORE_TRACE(...);		{}
-	#endif
-
-#else
-	#define CORE_LOG(...);		{}
-	#define CORE_ERROR(...);		{}
-	#define CORE_WARNING(...);	{}
-	#define CORE_INFO(...);		{}
-	#define CORE_DEBUG(...);		{}
-	#define CORE_TRACE(...);		{}
-#endif
-
 /*
  * TODO předělat
  */

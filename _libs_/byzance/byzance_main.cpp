@@ -4,6 +4,8 @@
 
 #include "IODA_general.h"
 
+REGISTER_DEBUG(main);
+
 /*
  * Special function which is called before everything
  * Used e.g for logger, because it needs to be enabled before Byzance::init() and connect
@@ -47,7 +49,7 @@ int main(int argc, char* argv[]){
     // Main loop
 	while(true){
 
-		MAIN_TRACE("going to loop\n");
+		__TRACE("going to loop\n");
 
 		// loop for user
 		loop();

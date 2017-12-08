@@ -24,56 +24,6 @@
 #include "enum_netsource.h"
 #include "MsgIdBuffer.h"
 
-#ifndef CLIENT_DEBUGGING_LEVEL
-#define CLIENT_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if CLIENT_DEBUGGING
-	#if CLIENT_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define CLIENT_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define CLIENT_LOG(...);		{}
-	#endif
-
-	#if CLIENT_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define CLIENT_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define CLIENT_ERROR(...);		{}
-	#endif
-
-	#if CLIENT_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define CLIENT_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define CLIENT_WARNING(...);	{}
-	#endif
-
-	#if CLIENT_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define CLIENT_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define CLIENT_INFO(...);	{}
-	#endif
-
-	#if CLIENT_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define CLIENT_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define CLIENT_DEBUG(...);		{}
-	#endif
-
-	#if CLIENT_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define CLIENT_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define CLIENT_TRACE(...);		{}
-	#endif
-
-#else
-	#define CLIENT_LOG(...);		{}
-	#define CLIENT_ERROR(...);		{}
-	#define CLIENT_WARNING(...);	{}
-	#define CLIENT_INFO(...);		{}
-	#define CLIENT_DEBUG(...);		{}
-	#define CLIENT_TRACE(...);		{}
-#endif
-
 #define CLIENT_TIMEOUT 1000
 
 /**

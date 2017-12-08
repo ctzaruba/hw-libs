@@ -1,5 +1,7 @@
 #include "Connector.h"
 
+REGISTER_DEBUG(connector);
+
 Connector::Connector(Serial *serial){
 
 	_serial = serial;
@@ -48,7 +50,7 @@ int Connector::write(const char* format, ...){
 	va_list args;
 	va_start (args, format);
 	size += vsnprintf (buffer, CONNECTOR_MESSAGE_SIZE, format, args);
-	CONNECTOR_TRACE("connector: write: size=%u\n", size);
+	__TRACE("write: size=%u\n", size);
 	va_end (args);
 
 	// trim original line endings
@@ -57,14 +59,14 @@ int Connector::write(const char* format, ...){
 	// calc msg CRC
 	crc8 = calc_crc(buffer);
 
-	CONNECTOR_TRACE("connector: write: crc = %d, len=%d\n", crc8, strlen(buffer));
+	__TRACE("write: crc = %d, len=%d\n", crc8, strlen(buffer));
 
 	// stick crc to the end of the message
 	// add crlf
 	sprintf(tmp, "#%02X\r\n", crc8);
 	strcat(buffer, tmp);
 
-	CONNECTOR_TRACE("connector: write: after crc and newline: msg = %s, len=%d\n", buffer, strlen(buffer));
+	__TRACE("write: after crc and newline: msg = %s, len=%d\n", buffer, strlen(buffer));
 
 	// send it
 	_serial->printf(buffer);

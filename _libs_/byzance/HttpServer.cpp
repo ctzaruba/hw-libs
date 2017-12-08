@@ -19,6 +19,8 @@ Thread*					HttpServer::_thread_http;
 #define HTTP_SERVER_STREAM_BUFFER_SIZE	16
 #define HTTP_SERVER_REQUEST_LIMIT		1024
 
+REGISTER_DEBUG(HttpServer);
+
 void HttpServer::init(ExtMem* extmem) {
 
 	HttpServer::_extmem = extmem;
@@ -39,11 +41,11 @@ void HttpServer::init_itf(NetworkInterface* itf) {
 
 void HttpServer::run() {
 	if(_itf == NULL){
-		SERVER_INFO("http: running HTTP server before calling init_itf\n");
+		__INFO("running HTTP server before calling init_itf\n");
 		return;
 	}
 	if(_thread_http == NULL){
-		SERVER_ERROR("http: http: running HTTP server before calling init\n");
+		__ERROR("running HTTP server before calling init\n");
 		return;
 	}
 	HttpServer::_thread_http->start(&HttpServer::_thread_http_function);
@@ -55,7 +57,7 @@ void HttpServer::stop() {
 
 void HttpServer::_thread_http_function() {
 	int rc;
-	SERVER_INFO("http: pustil se HTTP thread\n");
+	__INFO("pustil se HTTP thread\n");
 
 	if (_http_socket == NULL) {
 		_http_socket = new TCPSocket(_itf);
@@ -77,21 +79,21 @@ void HttpServer::_thread_http_function() {
 		tries++;
 	} while(rc!=CONFIG_OK && tries < 5);
 	if(rc==-1){
-		SERVER_ERROR("http: could not lock config 5 times, server not initiated\n");
+		__ERROR("could not lock config 5 times, server not initiated\n");
 		return;
 	}
 	if (_http_server->bind((uint16_t) tmp32)) {
-		SERVER_ERROR("http: bind at port %d failed\n", tmp32);
+		__ERROR("bind at port %d failed\n", tmp32);
 		return;
 	} else {
-		SERVER_LOG("http: bind at port %d ok\n", tmp32);
+		__LOG("bind at port %d ok\n", tmp32);
 	}
 
 	if (_http_server->listen(10) < 0) {
-		SERVER_ERROR("http: tcp server listen failed.\n");
+		__ERROR("tcp server listen failed.\n");
 		return;
 	} else {
-		SERVER_INFO("http: tcp server is listening...\n");
+		__INFO("tcp server is listening...\n");
 	}
 
 	// timeout musi byt dostatecne dlouhy, aby se request stihl vycist
@@ -106,7 +108,7 @@ void HttpServer::_thread_http_function() {
 
 	_http_server->sigio(&_state_changed);
 
-	SERVER_TRACE("http: server prosel skrz inicializaci\n");
+	__TRACE("server prosel skrz inicializaci\n");
 
 
 
@@ -116,7 +118,7 @@ void HttpServer::_thread_http_function() {
 
 	while (true) {
 
-		SERVER_DEBUG("http: ceka se na prichozi pozadavek\n");
+		__DEBUG("ceka se na prichozi pozadavek\n");
 
 		/*
 		 * Pokusi se zjistit, jestli je na ETH nejaky pozadavek a pripadne ho vyzvedne
@@ -125,12 +127,12 @@ void HttpServer::_thread_http_function() {
 		osEvent evt = Thread::signal_wait(0, osWaitForever);
 		if ((evt.value.signals & THREAD_SIGNAL_SERVER_EVENT) && evt.status == osEventSignal){
 
-			SERVER_DEBUG("http: server signal processing\n", rc);
+			__DEBUG("server signal processing\n", rc);
 
 			rc = _http_server->accept(_http_socket);
 			if (!rc) {
 
-				SERVER_DEBUG("http: server accept ok\n", rc);
+				__DEBUG("server accept ok\n", rc);
 
 				request.clear();
 
@@ -142,26 +144,26 @@ void HttpServer::_thread_http_function() {
 
 						// request is too big
 						if((request.size()+rc)>HTTP_SERVER_REQUEST_LIMIT){
-							SERVER_DEBUG("http: too big (>%d)\n", HTTP_SERVER_REQUEST_LIMIT);
+							__DEBUG("too big (>%d)\n", HTTP_SERVER_REQUEST_LIMIT);
 							request.clear();
 							break;
 
 						// request size is fine
 						} else {
 							request.append(_buffer, 0, rc);
-							//SERVER_DEBUG("http: accepted, total size = %d\n", request.size());
+							//__DEBUG("accepted, total size = %d\n", request.size());
 						}
 
 					// no data to read or error
 					} else {
-						//SERVER_DEBUG("http: no data red (err=%d)\n", rc);
+						//__DEBUG("no data red (err=%d)\n", rc);
 						break;
 					}
 				}
 
 				if (request.size()) {
 					//request.assign(_buffer, rc);
-					SERVER_DEBUG("http: request accepted, size = %d\n", request.size());
+					__DEBUG("request accepted, size = %d\n", request.size());
 
 					struct_http_request request_str;
 
@@ -187,17 +189,17 @@ void HttpServer::_thread_http_function() {
 
 					rc = _find_label(request, "Content-Length: ", arg);
 					if(rc){
-						SERVER_TRACE("http: label content lenght found, arg=%s\n", arg.c_str());
+						__TRACE("label content lenght found, arg=%s\n", arg.c_str());
 						request_str.length = atoi(arg.c_str());
 					} else {
-						SERVER_TRACE("http: label content lenght missing\n");
+						__TRACE("label content lenght missing\n");
 						request_str.length = 0;
 					}
 
 					rc = _find_label(request, "Content-Type: ", arg);
 					if(rc){
 
-						SERVER_TRACE("http: label content type found, arg=%s\n", arg.c_str());
+						__TRACE("label content type found, arg=%s\n", arg.c_str());
 
 						if(arg.compare("application/x-www-form-urlencoded")){
 							request_str.type = HTTP_TYPE_APPLICATION_X_WWW_FORM_URLENCODED;
@@ -206,7 +208,7 @@ void HttpServer::_thread_http_function() {
 						}
 
 					} else {
-						SERVER_TRACE("http: label content type missing\n");
+						__TRACE("label content type missing\n");
 						request_str.type = HTTP_TYPE_UNKNOWN;
 					}
 
@@ -216,7 +218,7 @@ void HttpServer::_thread_http_function() {
 					code = HTMLParser::parse(request_str.url, response_data);
 					_create_header(code, response_header, response_data.size());
 
-					SERVER_LOG("http: responding code=%d, HEADER=%d bytes, DATA=%d bytes\n", code, response_header.size(), response_data.size());
+					__LOG("responding code=%d, HEADER=%d bytes, DATA=%d bytes\n", code, response_header.size(), response_data.size());
 
 					_send_response(response_header);
 					_send_response(response_data);
@@ -225,16 +227,16 @@ void HttpServer::_thread_http_function() {
 					response_header.clear();
 
 				} else {
-					SERVER_WARNING("http:request invalid\n");
+					__WARNING("request invalid\n");
 				}
 
 				rc = _http_socket->close();
 				if(rc){
-					SERVER_ERROR("http: socket close error = %d\n", rc);
+					__ERROR("socket close error = %d\n", rc);
 				}
 
 			} else {
-				SERVER_ERROR("http: accept error = %d\n", rc);
+				__ERROR("accept error = %d\n", rc);
 			}
 		}
 	}
@@ -250,20 +252,20 @@ bool HttpServer::_find_label(string& request, const char* label, string& result)
 	pos = request.find(label);
 	if(pos!= string::npos){
 		pos += strlen(label);
-		//SERVER_TRACE("http: _find: content-len arg begins at pos=%d\n", pos);
+		//__TRACE("_find: content-len arg begins at pos=%d\n", pos);
 
 		// find \n from starting position
 		end = request.find(" ", pos);
 		if(end!= string::npos){
-			//SERVER_TRACE("http: _find: content-len ends at pos=%d\n", end);
+			//__TRACE("_find: content-len ends at pos=%d\n", end);
 			result.assign(request, pos, end-pos);
 			return true;
 		} else {
-			//SERVER_TRACE("http: _find: content-len end missing\n");
+			//__TRACE("_find: content-len end missing\n");
 		}
 
 	} else {
-		//SERVER_TRACE("http: _find: content-len unknown\n");
+		//__TRACE("_find: content-len unknown\n");
 	}
 
 	return false;
@@ -297,7 +299,7 @@ void HttpServer::_send_response(string& data) {
 
 	int rc = Configurator::get_netsource(&tmp32);
 	if(rc){
-		SERVER_ERROR("server: could not get netsource from Configurator rc = %d\n",rc);
+		__ERROR("could not get netsource from Configurator rc = %d\n",rc);
 		return;
 	}
 	// posle se odpoved
@@ -319,18 +321,18 @@ void HttpServer::_send_response(string& data) {
 			if(rc>0){
 				sent += rc;
 				remaining -= rc;
-				SERVER_DEBUG("server: rc=%d, total sent %d bytes, remaining %d bytes\n", rc, sent, remaining);
+				__DEBUG("rc=%d, total sent %d bytes, remaining %d bytes\n", rc, sent, remaining);
 			} else {
-				//SERVER_ERROR("server: response send failed, err=%d\n", rc);
+				//__ERROR("response send failed, err=%d\n", rc);
 			}
 
 			if(t.read_ms()>1000){
-				SERVER_ERROR("server: response send timeout\n");
+				__ERROR("response send timeout\n");
 				break;
 			}
 		}
 
-		SERVER_DEBUG("server: response send in %d ms\n", t.read_ms());
+		__DEBUG("response send in %d ms\n", t.read_ms());
 
 	}
 
@@ -362,32 +364,32 @@ osPriority HttpServer::get_priority(void){
 
 void HttpServer::_print_request(struct_http_request* r){
 
-	SERVER_TRACE("request: ************** start\n");
+	__TRACE("start\n");
 
 	switch(r->method){
 	case  HTTP_METHOD_GET:
-		SERVER_TRACE("request: metod GET\n");
+		__TRACE("metod GET\n");
 		break;
 	case HTTP_METHOD_POST:
-		SERVER_TRACE("request: metod POST\n");
+		__TRACE("metod POST\n");
 		break;
 	default:
-		SERVER_TRACE("request: metod UNKNOWN\n");
+		__TRACE("metod UNKNOWN\n");
 	}
 
-	SERVER_TRACE("request: URL = %s\n", r->url);
+	__TRACE("URL = %s\n", r->url);
 
-	SERVER_TRACE("request: length = %u\n", r->length);
+	__TRACE("length = %u\n", r->length);
 
 	switch(r->type){
 	case HTTP_TYPE_APPLICATION_X_WWW_FORM_URLENCODED:
-		SERVER_TRACE("request: type APPLICATION_X_WWW_FORM_URLENCODED\n");
+		__TRACE("type APPLICATION_X_WWW_FORM_URLENCODED\n");
 		break;
 	default:
-		SERVER_TRACE("request: type unknown\n");
+		__TRACE("type unknown\n");
 	}
 
-	SERVER_TRACE("request: ************** end\n");
+	__TRACE("end\n");
 
 }
 

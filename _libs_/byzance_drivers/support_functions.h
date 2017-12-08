@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "byzance_config.h"
+#include "macros_bootloader.h"
 
 #define STRINGIFY_TARGET(x) #x
 #define TOSTRING_TARGET(x) STRINGIFY_TARGET(x)
