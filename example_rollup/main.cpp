@@ -15,7 +15,7 @@ uint32_t mic_window[MICROPHONE_WINDOW];
 
 // used for servo
 // select some pin with timer (needed for PWM)
-Servo myservo(X14);
+Servo myservo(X15);
 
 // MFRC522
 MFRC522 rfid(Y20, Y21, NC);
@@ -27,18 +27,18 @@ AnalogIn   light(X05);
 //initiate I2C for MS5637
 ms5637 ms(Y20,Y21);
 
-PwmOut backlight(X15);
+PwmOut backlight(X14);
 
 PwmOut piezo(Y26);
 
 // magnetic sensor pin
-DigitalIn clv_open(Y25);
+DigitalIn clv_open(Y18);
 
 DigitalIn usr(USER_BUTTON);
 
 AnalogIn mic(Y25);
 
-RollerDrive roller;
+//RollerDrive roller;
 
 Timer t;
 
@@ -168,16 +168,18 @@ void init(){
 
 
   roller.enable_automatic_mode();
-	/*
 	// triple beep after init
 	for(i=0; i<3; i++) {
+		backlight.write(0);
 		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
 		piezo.write(0.5);
 		Thread::wait(100);
 		piezo.write(0);
+		backlight.write(1);
 		Thread::wait(100);
 	}
-	*/
+
+	//roller.enable_automatic_mode();
 
 }
 
@@ -192,11 +194,13 @@ void loop(){
 		 * this is just a demo
 		 * needs to be fixed
 		 */
-		/*roller.set_poster(poster_counter);
+		/*
+		roller.set_poster(poster_counter);
 		poster_counter++;
 		if(poster_counter>4){
 			poster_counter = 1;
-		}   */
+		}
+		*/
 
 		// clean buffer
 		memset(rfid_data, 0x00, 16);
@@ -259,7 +263,7 @@ void loop(){
 			rfid.haltTag();
 
 		} else {
-			to_computer("tag error\n ");
+			//to_computer("tag error\n ");
 		}
 
 
