@@ -1,12 +1,11 @@
 #include "ByzanceWorker.h"
 
-IntMem*					ByzanceWorker::_intmem;
+REGISTER_DEBUG(Worker);
 
 // outcomming data
 string 					ByzanceWorker::_outcomming_topic;
 picojson::object		ByzanceWorker::_outcomming_json;
 
-ExtMem*					ByzanceWorker::_extmem;
 NetworkInterface*		ByzanceWorker::_itf;
 
 
@@ -15,24 +14,25 @@ ByzanceWorker*			ByzanceWorker::single = NULL;
 
 MsgIdBuffer*			ByzanceWorker::_ids;
 
-ByzanceWorker * ByzanceWorker::init(ExtMem* extmem, IntMem* intmem){
+ErrorResolver*			ByzanceWorker::_resolver;
+
+ByzanceWorker * ByzanceWorker::init(){
 	if(!instanceFlag){
 		single = new ByzanceWorker();
 		instanceFlag = true;
 
-		_extmem = extmem;
-		_intmem = intmem;
-
-		MQTTCommands::init(&_outcomming_json, extmem, intmem);
+		MQTTCommands::init(&_outcomming_json);
 		MQTTCommands::attach_done(&_request_done);
 
-		MQTTSettings::init(&_outcomming_json, extmem);
+		MQTTSettings::init(&_outcomming_json);
 		MQTTSettings::attach_done(&_request_done);
 
-		MQTTInfo::init(&_outcomming_json, extmem);
+		MQTTInfo::init(&_outcomming_json);
 		MQTTInfo::attach_done(&_request_done);
 
 		ByzanceWorker::_ids = new MsgIdBuffer();
+
+		ByzanceWorker::_resolver = new ErrorResolver();
 
 	}
 	return single;
@@ -57,7 +57,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	_outcomming_json.clear();
 	_outcomming_topic.clear();
 	if( msg_in->topic.length() == 0  || msg_in->payload.length() == 0){
-		WORKER_ERROR("worker: topic len is %d payload len is %d\n",msg_in->topic.length(),msg_in->payload.length());
+		__ERROR("topic len is %d payload len is %d\n",msg_in->topic.length(),msg_in->payload.length());
 		send_response(ERROR_CODE_UNKNOWN_TOPIC, &_outcomming_json, &_outcomming_topic);
 		return 1;
 	}
@@ -75,14 +75,14 @@ char ByzanceWorker::process(message_struct* msg_in){
 	pos=msg_in->topic.find("d_in/");
 	if (pos==0){
 
-		WORKER_DEBUG("worker: pos=%d\n", pos);
+		__DEBUG("pos=%d\n", pos);
 
 		string digital_pin_name = msg_in->topic.substr(din_len, msg_in->topic.find("/", din_len) - din_len);
-		WORKER_DEBUG("worker: name =%s\n", digital_pin_name.c_str());
+		__DEBUG("name =%s\n", digital_pin_name.c_str());
 
 
 		char digital_pin_value = msg_in->payload.at(0);
-		WORKER_DEBUG("worker: firstPayloadChar=%c\n", digital_pin_value);
+		__DEBUG("firstPayloadChar=%c\n", digital_pin_value);
 
 		bool val = !(digital_pin_value == '0' || digital_pin_value == 'f' || digital_pin_value == 'F');
 
@@ -94,7 +94,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		return 0;
 	} else {
-		WORKER_TRACE("worker: neni to din\n");
+		__TRACE("neni to din\n");
 	}
 
 	/************************************************************
@@ -104,13 +104,13 @@ char ByzanceWorker::process(message_struct* msg_in){
 	pos=msg_in->topic.find("a_in/");
 	if (pos==0){
 
-		WORKER_DEBUG("worker: pos=%d\n", pos);
+		__DEBUG("pos=%d\n", pos);
 
 		string name = msg_in->topic.substr(ain_len, msg_in->topic.find("/", ain_len) - ain_len);
-		WORKER_DEBUG("worker: name =%s\n", name.c_str());
+		__DEBUG("name =%s\n", name.c_str());
 
 		float val = atof(msg_in->payload.c_str());
-		WORKER_DEBUG("worker: val=%f\n", val);
+		__DEBUG("val=%f\n", val);
 
 		for(unsigned int i=0; i<ByzanceCore::_analogInputs->size(); ++i) {
 			if (strcmp((*ByzanceCore::_analogInputs)[i].getName(), name.c_str()) == 0) {
@@ -120,7 +120,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		return 0;
 	} else {
-		WORKER_TRACE("worker: neni to ain\n");
+		__TRACE("neni to ain\n");
 	}
 
 	/************************************************************
@@ -132,7 +132,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		//string name = msg_in->topic.substr(msg_in->topic.rfind("/") + 1);
 		string name = msg_in->topic.substr(min_len, msg_in->topic.find("/", min_len) - min_len);
 
-		WORKER_DEBUG("worker: name=%s\n", name.c_str());
+		__DEBUG("name=%s\n", name.c_str());
 
 		for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
 			if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
@@ -146,7 +146,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		return 0;
 	} else {
-		WORKER_TRACE("worker: neni to min\n");
+		__TRACE("neni to min\n");
 	}
 
 	/************************************************************
@@ -175,7 +175,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 	rc = ByzanceJson::validate(msg_in, json_data_incomming);
 	if(rc){
 
-		WORKER_ERROR("worker: invalid JSON, rc=%d\n", rc);
+		__ERROR("invalid JSON, rc=%d\n", rc);
 
 		// nahradím _in/ za _out/
 		_create_outcomming_topic(msg_in->topic, _outcomming_topic);
@@ -193,23 +193,25 @@ char ByzanceWorker::process(message_struct* msg_in){
 		return 1;
 	};
 
-	WORKER_INFO("worker: json ok\n");
+	__INFO("json ok\n");
+
+	// nahradím _in/ za _out/
+	_create_outcomming_topic(msg_in->topic, _outcomming_topic);
 
 	// mid presence is guaranteed after validation
 	mid.assign(json_data_incomming.get("mid").get<string>());
+	_outcomming_json["mid"] = picojson::value(mid.c_str());
 
 	// rc 0 -> zprava v bufferu neexistuje
 	// rc 1 -> zprava existuje a nebude se znova pridavat
 	rc = _ids->add(mid);
 	if(rc){
 
-		CLIENT_WARNING("worker: duplicitni mid, zahazuju\n");
+		__WARNING("duplicitni mid, zahazuju\n");
 		return 1;
 
 	} else {
-		CLIENT_DEBUG("worker: add state = %d, mid=%s\n", rc, mid.c_str());
-
-
+		__DEBUG("add state = %d, mid=%s\n", rc, mid.c_str());
 	}
 
 
@@ -271,17 +273,18 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 	/*
 	 * CREATE RESPONSE JSON
 	 */
-
-	//(*json)["type"] = picojson::value("response");
-
 	if(!rc){
 		(*json)["status"] = picojson::value("ok");
-	} else{
-		WORKER_ERROR("worker: command error=0x%d\n", rc);
+	} else {
+
+		char err_buff[64];
+		_resolver->get_name(rc, err_buff);
+
+		__ERROR("command error: %s (code=%d)\n", err_buff, rc);
 		(*json)["status"] = picojson::value("error");
 
 		// todo: vložit název chybového kódu
-		(*json)["error"] = picojson::value("request went wrong");
+		(*json)["error"] = picojson::value(err_buff);
 		(*json)["error_code"] = picojson::value((double)rc);
 	}
 
@@ -300,12 +303,12 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 	if(!msg_out.payload.empty()){
 		msg_out.topic = *topic;
 
-		WORKER_INFO("worker: topic_out=%s\n", msg_out.topic.c_str());
+		__INFO("topic_out=%s\n", msg_out.topic.c_str());
 
 		ByzanceClient::send_message(&msg_out);
 
 	} else {
-		WORKER_ERROR("worker: response serialize error\n");
+		__ERROR("response serialize error\n");
 	}
 
 	return 0;
@@ -336,6 +339,6 @@ void ByzanceWorker::_request_done(worker_result* result){
 	// tady by se měl zkopírovat příchozí do odchozího msgid
 	// a in topic do out topicu
 
-	ByzanceWorker::send_response(result->rc, result->json_out, result->topic);
+	ByzanceWorker::send_response(result->rc, result->json_out, &_outcomming_topic);
 }
 

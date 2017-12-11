@@ -1,5 +1,7 @@
 #include "HTMLParser.h"
 
+REGISTER_DEBUG(HTMLParser);
+
 char*				HTMLParser::_buffer;
 ExtMem*				HTMLParser::_extmem;
 
@@ -12,8 +14,16 @@ void HTMLParser::init(ExtMem* extmem) {
 	_extmem = extmem;
 	_buffer = new char[64];
 
+	int rc = 0;
+
 	// create menu
 	menu += "<table cellspacing='10px'><tr>";
+	menu += "<th><h2>";
+	rc = Configurator::get_alias(_buffer);
+	if(!rc){
+		menu += _buffer;
+	}
+	menu += "</h2></th>";
 	menu += "<th><h2><a href=\"/\">General</a></h2></th>";
 	menu += "<th><h2><a href=\"/binmanager\">Bin manager</a></h2></th>";
 	menu += "<th><h2><a href=\"/threads\">Threads</a></h2></th>";
@@ -24,12 +34,23 @@ void HTMLParser::init(ExtMem* extmem) {
 
 	// create header
 	header += "<html><head><title>";
-	sprintf(_buffer, "%s", TOSTRING_TARGET(__BUILD_TARGET__));
+	sprintf(_buffer, "%s | ", TOSTRING_TARGET(__BUILD_TARGET__));
 	header += _buffer;
+	rc = Configurator::get_alias(_buffer);
+	if(!rc){
+		header += _buffer;
+	}
 	header += "</title></head><body>";
 
 	// create footer
-	footer += "<br><hr>Copyright Byzance<hr></body></html>";
+	footer += "<br><hr>Copyright Byzance | ";
+	sprintf(_buffer, "Compiled on %02d. %02d. %04d - %02d:%02d:%02d | ", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
+	footer += _buffer;
+	sprintf(_buffer, "ARM GCC NONEABI = %s.%s.%s | ", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
+	footer += _buffer;
+	sprintf(_buffer, "MBED = %d.%d.%d", MBED_MAJOR_VERSION, MBED_MINOR_VERSION, MBED_PATCH_VERSION);
+	footer += _buffer;
+	footer += "<hr></body></html>";
 
 }
 
@@ -38,14 +59,14 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	uint32_t tmp32;
 	float tmpf;
 
-	PARSER_DEBUG("http: received REQUEST = %d bytes from ", request.length());
+	PARSER_DEBUG("received REQUEST = %d bytes from ", request.length());
 
 	/************************************************
 	 * ROOT
 	 ************************************************/
 	if (strcmp(request, HTML_PAGE_HOME) == 0) {
 
-		PARSER_INFO("http: requesting general\n");
+		__INFO("requesting general\n");
 
 		response += header;
 		response += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
@@ -156,7 +177,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_PAGE_BINMANAGER) == 0) {
 
-		PARSER_INFO("http: requesting binmanager\n");
+		__INFO("requesting binmanager\n");
 
 		response += header;
 		response += "<script>setTimeout(function(){window.location.reload(1);}, 1000);</script>";
@@ -201,7 +222,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		 ************************************************/
 	} else if (strcmp(request, HTML_PAGE_THREADS) == 0) {
 
-		PARSER_INFO("http: requesting threads\n");
+		__INFO("requesting threads\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -885,7 +906,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_PAGE_FAVICON) == 0) {
 
-		PARSER_INFO("http: requesting favicon\n");
+		__INFO("requesting favicon\n");
 
 		return HTTP_404_NOT_FOUND;
 
@@ -894,7 +915,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_PAGE_WIFI) == 0) {
 
-		PARSER_INFO("http: requesting wifi\n");
+		__INFO("requesting wifi\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -911,7 +932,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_PAGE_DEVICES) == 0) {
 
-		PARSER_INFO("http: requesting devices\n");
+		__INFO("requesting devices\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -919,10 +940,10 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		response += menu;
 		response += "<h1>Devices</h1>";
 
-		PARSER_TRACE("http: ceka se na lock\n");
+		PARSER_TRACE("ceka se na lock\n");
 		if (DevList::lock() == DEVLIST_OK) {
 
-			PARSER_TRACE("http: locked\n");
+			PARSER_TRACE("locked\n");
 
 			uint32_t size = 0;
 			int16_t short_id = 0;
@@ -953,14 +974,14 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 				// Short ID
 				if (DevList::get_short_id_at_index(&short_id, i) != DEVLIST_OK) {
-					PARSER_ERROR("server: devlist read error\n");
+					__ERROR("server: devlist read error\n");
 				}
 				sprintf(_buffer, "0x%03X   ", short_id);
 				response += _buffer;
 
 				// Full ID
 				if (DevList::get_full_id_at_index(&full_id, i) != DEVLIST_OK) {
-					PARSER_ERROR("server: devlist read error\n");
+					__ERROR("server: devlist read error\n");
 				}
 				sprintf(_buffer, "%s  ", full_id);
 				response += _buffer;
@@ -968,7 +989,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 				// Interface
 				if (DevList::get_itf_at_index(&itf, i) != DEVLIST_OK) {
-					PARSER_ERROR("server: devlist read error\n");
+					__ERROR("server: devlist read error\n");
 				}
 				switch (itf) {
 					case ITF_UNKNOWN:
@@ -987,7 +1008,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 				// Saved
 				if(DevList::is_saved_at_index(&saved, i) != DEVLIST_OK) {
-					PARSER_ERROR("server: devlist read error\n");
+					__ERROR("server: devlist read error\n");
 				}
 				response += "saved=";
 				if (saved) {
@@ -999,7 +1020,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 				// State
 				if(DevList::get_state_at_index(&state, i) != DEVLIST_OK) {
-					PARSER_ERROR("server: devlist read error\n");
+					__ERROR("server: devlist read error\n");
 				}
 				response += "state=";
 				switch (state) {
@@ -1047,7 +1068,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 				// Timeout_cnt
 				if(DevList::get_timeout_cnt(&timeout_cnt, full_id) != DEVLIST_OK) {
-					PARSER_ERROR("server: devlist read error\n");
+					__ERROR("server: devlist read error\n");
 				}
 				sprintf(_buffer, " timeout_cnt=%2d", timeout_cnt);
 				response += _buffer;
@@ -1057,12 +1078,12 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 					sprintf(_buffer, " alias=<i>%s</i>", alias);
 					response += _buffer;
 				} else {
-					PARSER_ERROR("server: devlist read error\n");
+					__ERROR("server: devlist read error\n");
 				}
 
 				// Time
 				if(DevList::get_time_at_index(&time, i) != DEVLIST_OK) {
-					PARSER_ERROR("server: devlist read error\n");
+					__ERROR("server: devlist read error\n");
 				}
 				// mbed time is int (not unsigned int) according to mbed specification
 				sprintf(_buffer, "  time=%d", (int) time);
@@ -1153,7 +1174,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		} else {
 			response += "devlist lock error";
-			PARSER_TRACE("http: lock error\n");
+			PARSER_TRACE("lock error\n");
 		}
 
 		response += footer;
@@ -1166,7 +1187,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_PAGE_INPUTS) == 0) {
 
-		PARSER_INFO("http: requesting inputs\n");
+		__INFO("requesting inputs\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -1335,7 +1356,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		char buff[64];
 
-		PARSER_INFO("http: requesting configurator\n");
+		__INFO("requesting configurator\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -1586,7 +1607,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_FORM_NORMAL_BROKER) == 0) {
 
-		PARSER_INFO("http: handling settings-normal-broker form\n");
+		__INFO("handling settings-normal-broker form\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -1603,7 +1624,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_FORM_BACKUP_BROKER) == 0) {
 
-		PARSER_INFO("http: handling settings-backup-broker form\n");
+		__INFO("handling settings-backup-broker form\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -1620,7 +1641,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_FORM_WIFI) == 0) {
 
-		PARSER_INFO("http: handling settings-wifi form\n");
+		__INFO("handling settings-wifi form\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -1637,7 +1658,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_FORM_OTHER) == 0) {
 
-		PARSER_INFO("http: handling settings-other form\n");
+		__INFO("handling settings-other form\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -1654,7 +1675,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else if (strcmp(request, HTML_FORM_RESTART) == 0) {
 
-		PARSER_INFO("http: handling settings-restart form\n");
+		__INFO("handling settings-restart form\n");
 
 		// vyrobim odpoved
 		response += header;
@@ -1671,7 +1692,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	 ************************************************/
 	} else {
 
-		PARSER_ERROR("http: E404\n");
+		__ERROR("E404\n");
 
 		// vyrobim odpoved
 		response += header;

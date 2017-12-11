@@ -26,56 +26,7 @@
 
 #include "enum_infostate.h"
 #include "enum_settingstate.h"
-
-#ifndef WORKER_DEBUGGING_LEVEL
-#define WORKER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if WORKER_DEBUGGING
-	#if WORKER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define WORKER_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define WORKER_LOG(...);		{}
-	#endif
-
-	#if WORKER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define WORKER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define WORKER_ERROR(...);		{}
-	#endif
-
-	#if WORKER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define WORKER_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define WORKER_WARNING(...);	{}
-	#endif
-
-	#if WORKER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define WORKER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define WORKER_INFO(...);	{}
-	#endif
-
-	#if WORKER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define WORKER_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define WORKER_DEBUG(...);		{}
-	#endif
-
-	#if WORKER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define WORKER_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define WORKER_TRACE(...);		{}
-	#endif
-
-#else
-	#define WORKER_LOG(...);		{}
-	#define WORKER_ERROR(...);		{}
-	#define WORKER_WARNING(...);	{}
-	#define WORKER_INFO(...);		{}
-	#define WORKER_DEBUG(...);		{}
-	#define WORKER_TRACE(...);		{}
-#endif
+#include "ErrorResolver.h"
 
 /**
 * \class ByzanceWorker
@@ -90,11 +41,9 @@ class ByzanceWorker{
 		/**
 		* init
 		*
-		* \param
-		* \param 
 		* \return
 		*/
-		static ByzanceWorker* init(ExtMem* extmem, IntMem* intmem);
+		static ByzanceWorker* init();
 		
 		/**
 		* init_itf
@@ -158,20 +107,18 @@ class ByzanceWorker{
 		*/
 		static void		_request_done(worker_result* result);
 
-		static IntMem *_intmem;
-
 		// outcomming data
 		static string 			_outcomming_topic;
 		static picojson::object _outcomming_json;
 
-		static ExtMem				*_extmem;
 		static NetworkInterface		*_itf;
 
 	private:
 		static ByzanceWorker *single;
 		static bool instanceFlag;
 		
-	    static MsgIdBuffer*	_ids;
+	    static MsgIdBuffer*		_ids;
+	    static ErrorResolver*	_resolver;
 		
 		ByzanceWorker() {};
 		//~ByzanceWorker() {};

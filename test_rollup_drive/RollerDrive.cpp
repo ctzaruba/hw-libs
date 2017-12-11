@@ -32,10 +32,8 @@ RollerDrive::RollerDrive(void){
 	_thread = new Thread();
 	_timer = new Timer;
 
-	//_find_poster = false;
 
-
-	for(uint8_t i = 0; i < ROLLUP_LIGHT_AVG; i++){
+	for(uint8_t i = 0; i < ROLLERDRIVE_LIGHT_AVG; i++){
 		_sens_light_array[i] = false;	// Sensor output is active in logic low (false value)
 	}
 	_sens_light_cntr = 0;
@@ -89,26 +87,28 @@ void RollerDrive::_thread_function(void){
 	_timer->reset();
 	_timer->start();
 
-	while(1){
+	ROLLERDRIVE_DEBUG("RollerDrive: thread started\n");
 
+	while(1){
 		// Light sensor edge found?
-		edge = ROLLUP_EVENT_NONE;
+		edge = ROLLERDRIVE_EVENT_NONE;
 		if((evt.status == osEventSignal) && (evt.value.signals & 0x01)){
 			edge = _proccess_time_edge(_edge_time - _edge_time_previos);
 
 			// Byla to nevalidni detekce znacky posteru (glitch)?
-			if((edge == ROLLUP_EVENT_POSTER_MARK) && (edge_previous == ROLLUP_EVENT_POSTER_MARK) && ((_timer->read_ms() - _edge_event_time_previos) < 2000)){
-				printf("INVALID DETECTION: edge=%d, edge_previous=%d\n", edge, edge_previous);
-				edge = ROLLUP_EVENT_NONE;
+			if((edge == ROLLERDRIVE_EVENT_POSTER_MARK) && (edge_previous == ROLLERDRIVE_EVENT_POSTER_MARK) && ((_timer->read_ms() - _edge_event_time_previos) < 2000)){
+				ROLLERDRIVE_WARNING("INVALID DETECTION: edge=%d, edge_previous=%d\n", edge, edge_previous);
+				edge = ROLLERDRIVE_EVENT_NONE;
 			}
 			_edge_event_time_previos = _timer->read_ms();
 
+			ROLLERDRIVE_INFO("edge pickedup: %d\n", edge);
 			edge_previous = edge;
 
 		}
 
 
-		//printf("_rm_connected->read()=%d, _rm_automan->read()=%d\n", _rm_connected->read(), _rm_automan->read());
+		//ROLLERDRIVE_TRACE("_rm_connected->read()=%d, _rm_automan->read()=%d\n", _rm_connected->read(), _rm_automan->read());
 
 		// Remote controler connected
 		if(_rm_connected->read()){
@@ -121,19 +121,18 @@ void RollerDrive::_thread_function(void){
 			else{
 				// Start automatic mode
 				if((_rm_onoff->read() == 0) && (_calibration_finished == true)){
-					printf("beep - Start automatic mode\n");
+					ROLLERDRIVE_INFO("beep - Start automatic mode\n");
 					beep(3, 200);
 
 					_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;		// Start automatic mode
 					_edge_event_time_previos = 0;
-					printf("AUTO - start\n");
+					ROLLERDRIVE_INFO("AUTO - start\n");
 				}
 
 				// Run CLV calibration
 				if(_rm_xxx->read() && (_calibration_mode == 0)){
 					_calibration_mode = 1;
 				}
-
 
 				// Calibration procedure
 				if(_calibration_mode > 0){
@@ -146,26 +145,9 @@ void RollerDrive::_thread_function(void){
 				}
 
 				// Set poster mode
-				if(_set_poster_mode == 1){
-					// Reach the final poster? Turn this mode off
-					if(_set_poster_dst == _poster_position){
-						_set_poster_mode = 0;
-					}
-
-
-//#ifdef ENABLE_CHANGING_ON_POSTER_REQUTES
-					if(_poster_position < _set_poster_dst){
-						_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;		// Start automatic mode
-						_edge_event_time_previos = 0;
-						printf("AUTO - start - from SET POSTRE MODE - UP\n");
-					} else{
-						_automatic_mode = ROLL_UP_AUTOMATIC_MODE_DOWN;		// Start automatic mode
-						_edge_event_time_previos = 0;
-						printf("AUTO - start - from SET POSTRE MODE - DOWN\n");
-					}
-//#endif
+				if(_set_poster_mode > 0){
+					_set_poster_mode_function();
 				}
-
 			}
 		}
 		evt = Thread::signal_wait(0x01, 50);
@@ -173,12 +155,12 @@ void RollerDrive::_thread_function(void){
 }
 
 void RollerDrive::_calibration_mode_function(void){
-	printf("Calibration mode=%d (edge=%d)\n", _calibration_mode, edge);
+	ROLLERDRIVE_TRACE("Calibration mode=%d (edge=%d)\n", _calibration_mode, edge);
 
 	switch(_calibration_mode){
 		// Paper up and seek for some edge.
 		case 1:
-			printf("beep - _calibration_mode=1\n");
+			ROLLERDRIVE_INFO("beep - _calibration_mode=1\n");
 			beep(1, 200);
 
 			_poster_cnt = 0;
@@ -191,7 +173,7 @@ void RollerDrive::_calibration_mode_function(void){
 
 		// Find TOP long reflex paper mark (start position = beginning of the whole paper)
 		case 2:
-			if(edge == ROLLUP_EVENT_WHITE_PAPER_MARK){
+			if(edge == ROLLERDRIVE_EVENT_WHITE_PAPER_MARK){
 				_calibration_mode = 3;
 			} else {
 				// todo poresit timeout
@@ -200,14 +182,14 @@ void RollerDrive::_calibration_mode_function(void){
 
 		// Poster found
 		case 3:
-			if(edge == ROLLUP_EVENT_POSTER_MARK){
+			if(edge == ROLLERDRIVE_EVENT_POSTER_MARK){
 				_poster_cnt++;
-				printf("Poster found (_poster_cnt = %d)\n", _poster_cnt);
+				ROLLERDRIVE_INFO("Poster found (_poster_cnt = %d)\n", _poster_cnt);
 			} else {
 				// todo poresit timeout
 			}
 
-			if(edge == ROLLUP_EVENT_WHITE_PAPER_MARK){
+			if(edge == ROLLERDRIVE_EVENT_WHITE_PAPER_MARK){
 				_calibration_mode = 4;
 
 			}
@@ -215,9 +197,9 @@ void RollerDrive::_calibration_mode_function(void){
 
 		// Calibration finished
 		case 4:
-			printf("Calibration - posters counted (_poster_cnt = %d)\n", _poster_cnt);
+			ROLLERDRIVE_INFO("Calibration - posters counted (_poster_cnt = %d)\n", _poster_cnt);
 			_stop_motors();
-			printf("beep - _calibration_mode=4\n");
+			ROLLERDRIVE_INFO("beep - _calibration_mode=4\n");
 			beep(2, 200);
 
 			Thread::wait(1000);
@@ -226,7 +208,7 @@ void RollerDrive::_calibration_mode_function(void){
 			//_automatic_mode = ROLL_UP_AUTOMATIC_MODE_DOWN;		// Start automatic mode
 			_calibration_ignore_white_mark = true;
 			_automatic_ignore_white_mark = false;
-			edge = ROLLUP_EVENT_NONE;
+			edge = ROLLERDRIVE_EVENT_NONE;
 			break;
 
 	// Go back to first poster
@@ -240,7 +222,7 @@ void RollerDrive::_calibration_mode_function(void){
 			Thread::wait(1900);
 			_stop_motors();
 
-			printf("Calibration finished - first poster achieved - poster #%d/%d\n", _poster_position, _poster_cnt);
+			ROLLERDRIVE_INFO("Calibration finished - first poster achieved - poster #%d/%d\n", _poster_position, _poster_cnt);
 			_calibration_mode = 0;
 			_calibration_finished = true;
 			break;
@@ -249,9 +231,9 @@ void RollerDrive::_calibration_mode_function(void){
 		}
 
 
-		if(edge == ROLLUP_EVENT_POSTER_MARK){
+		if(edge == ROLLERDRIVE_EVENT_POSTER_MARK){
 
-			printf("Calibration - poster #%d/%d\n", _poster_position, _poster_cnt);
+			ROLLERDRIVE_DEBUG("Calibration - poster #%d/%d\n", _poster_position, _poster_cnt);
 			_poster_position--;
 		}
 		break;
@@ -265,67 +247,65 @@ void RollerDrive::_automatic_mode_function(void){
 		return;
 	}
 
-	//
-	if(_poster_position == _set_poster_dst){
+	// ZAKOMENTOVANO
+	// ZAKOMENTOVANO
+	// ZAKOMENTOVANO
+	// ZAKOMENTOVANO
+	/*if(_poster_position == _set_poster_dst){
 		return;
-	}
+	}*/
 
-	printf("AUTO-%s: %d, edge=%d, ignore c=%d/a=%d\n",
+	ROLLERDRIVE_DEBUG("AUTO: %s: %d, edge=%d, ignore c=%d/a=%d, poster=%d/%d\n",
 			_automatic_mode == ROLL_UP_AUTOMATIC_MODE_DOWN ? "DOWN" : "UP",
-			_automatic_mode, edge, _automatic_ignore_white_mark, _calibration_ignore_white_mark);
+			_automatic_mode, edge, _automatic_ignore_white_mark, _calibration_ignore_white_mark,
+			_poster_position, _poster_cnt);
 
 	if(_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP) {
-		//printf(" --- UP ---\n");
 		_run_up(true, true);
 	}else {
-		//printf(" --- DOWN ---\n");
 		_run_down(true, true);
 	}
 
 
 
 	// Next poster mark found in DOWN DIRECTION
-	if((edge == ROLLUP_EVENT_POSTER_MARK) && (_automatic_mode == ROLL_UP_AUTOMATIC_MODE_DOWN)){
+	if((edge == ROLLERDRIVE_EVENT_POSTER_MARK) && (_automatic_mode == ROLL_UP_AUTOMATIC_MODE_DOWN)){
 		_automatic_ignore_white_mark = false;
 		_calibration_ignore_white_mark = false;
 
-		printf("AUTO: stop - DOWN - prvni - xxxxxxxxxxx\n");
+		ROLLERDRIVE_TRACE("AUTO: stop - DOWN - prvni - xxxxxxxxxxx\n");
 		Thread::wait(3400);
 		_stop_motors();
 		_poster_position--;
-		printf("AUTO: stop - DOWN - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
+		ROLLERDRIVE_TRACE("AUTO: stop - DOWN - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
 		Thread::wait(3400);
 	}
 
 
 	// Next poster mark found in UP DIRECTION
-	if((edge == ROLLUP_EVENT_POSTER_MARK) && (_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP)){
+	if((edge == ROLLERDRIVE_EVENT_POSTER_MARK) && (_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP)){
 		_automatic_ignore_white_mark = false;
 		_calibration_ignore_white_mark = false;
 
 		Thread::wait(1050);
 		_stop_motors();
 		_poster_position++;
-		printf("Automatic mode: stop - UP - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
+		ROLLERDRIVE_TRACE("AUTO: stop - UP - poster NOW #%d/%d\n", _poster_position, _poster_cnt);
 		Thread::wait(4000);
 	}
 
 
-
-	if((edge == ROLLUP_EVENT_POSTER_MARK) && ((_poster_position == (_poster_cnt)) || (_poster_position == 1))){
-		/*edge = ROLLUP_EVENT_WHITE_PAPER_MARK;
-		_automatic_ignore_white_mark = false;
-		_calibration_ignore_white_mark = false;*/
+	// If poster mark reached at extreme position, reverse rolling direction
+	if((edge == ROLLERDRIVE_EVENT_POSTER_MARK) && ((_poster_position == (_poster_cnt)) || (_poster_position == 1))){
 		_change_dir = true;
 
-		printf("\n******** NEW IF STATEMENT *********\n\n");
-
+		ROLLERDRIVE_INFO("AUTO: Rolling direction FLAG changed.\n");
 		beep(1, 100);
 	}
 
 	// Change rolling direction (at the and of all posters)
-	if(((edge == ROLLUP_EVENT_WHITE_PAPER_MARK) && (!_automatic_ignore_white_mark) && (!_calibration_ignore_white_mark)) || _change_dir){
-		printf("AUTO: change direction (poster #%d/%d)\n", _poster_position, _poster_cnt);
+	if(((edge == ROLLERDRIVE_EVENT_WHITE_PAPER_MARK) && (!_automatic_ignore_white_mark) && (!_calibration_ignore_white_mark)) || _change_dir){
+		ROLLERDRIVE_INFO("AUTO: change direction (poster #%d/%d)\n", _poster_position, _poster_cnt);
 		_calibration_ignore_white_mark = false;
 		_automatic_ignore_white_mark = true;
 
@@ -334,37 +314,26 @@ void RollerDrive::_automatic_mode_function(void){
 
 
 		if(_automatic_mode == ROLL_UP_AUTOMATIC_MODE_UP){
-			printf("AUTO: change to DOWN\n");
+			ROLLERDRIVE_TRACE("AUTO: change to DOWN\n");
 			_automatic_mode = ROLL_UP_AUTOMATIC_MODE_DOWN;
 			_edge_event_time_previos = 0;
 
 			if(!_change_dir){
 				_poster_position = _poster_cnt +1;
-				printf("Increment _poster_position +1 (%d)\n", _poster_position);
+				ROLLERDRIVE_INFO("Increment _poster_position +1 (%d)\n", _poster_position);
 			}
 
 		}else{
-			printf("AUTO: change to UP\n");
+			ROLLERDRIVE_TRACE("AUTO: change to UP\n");
 			_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;
 			_edge_event_time_previos = 0;
 
 		if(!_change_dir){
 				_poster_position = 0;
-				printf("Set _poster_position to (%d)\n", _poster_position);
+				ROLLERDRIVE_INFO("AUTO: Set _poster_position to (%d)\n", _poster_position);
 			}
-				/*else{
-
-				/*run_up(true, true);
-				Thread::wait(3000);	// posunout se na prvni spodni plakat
-				//_poster_position = _poster_cnt;
-				stop();	// zastavim plakat
-				Thread::wait(4000);	// necham ho zobrazeny
-			}*/
-
 		}
-
 		_change_dir = false;
-
 	}
 }
 
@@ -392,6 +361,30 @@ void RollerDrive::_manual_mode_function(void){
 	}
 }
 
+
+void RollerDrive::_set_poster_mode_function(void){
+	// Set poster mode
+	if(_set_poster_mode == 1){
+		// Reach the final poster? Turn this mode off
+		if(_set_poster_dst == _poster_position){
+			ROLLERDRIVE_INFO("POSTER: Final poster reached (%d)", _set_poster_dst);
+			_set_poster_mode = 0;
+			return;
+		}
+
+		if(_poster_position < _set_poster_dst){
+			_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;		// Start automatic mode
+			_edge_event_time_previos = 0;
+			ROLLERDRIVE_DEBUG("Set poster mode: AUTOMATIC_MODE_UP\n");
+		} else{
+			_automatic_mode = ROLL_UP_AUTOMATIC_MODE_DOWN;		// Start automatic mode
+			_edge_event_time_previos = 0;
+			ROLLERDRIVE_DEBUG("Set poster mode: AUTOMATIC_MODE_DOWN\n");
+		}
+	}
+}
+
+
 void RollerDrive::beep(uint8_t repeat, uint16_t period){
 	for(uint8_t i = 0; i< repeat; i++){
 		_piezo->write(0.5); //zapnout zvuk
@@ -399,31 +392,37 @@ void RollerDrive::beep(uint8_t repeat, uint16_t period){
 		_piezo->write(0); //vypnout zvuk
 		Thread::wait(period);
 	}
-	printf("BEEP END\n");
+	ROLLERDRIVE_TRACE("BEEP END\n");
 }
 
 uint8_t RollerDrive::_proccess_time_edge(int32_t num){
-	printf("_procces_time_edge: now=%dms, difference=%dms/\n", _timer->read_ms(), num);
+	ROLLERDRIVE_DEBUG("_procces_time_edge: now=%dms, difference=%dms/\n", _timer->read_ms(), num);
+
+
 
 	// Direction - down
 	if((num > 62) && (num < 105)){	// 75ms pro originalni plakaty
+		ROLLERDRIVE_INFO("Sensor on the poster mark.\n\n");
 		printf("Sensor on the poster mark.\n\n");
-		return ROLLUP_EVENT_POSTER_MARK;
+		return ROLLERDRIVE_EVENT_POSTER_MARK;
 	} else if((num > 105) && (num < 150)){
+		ROLLERDRIVE_INFO("Sensor on top of the poster.\n\n");
 		printf("Sensor on top of the poster.\n\n");
-		return ROLLUP_EVENT_POSTER_TOP;
+		return ROLLERDRIVE_EVENT_POSTER_TOP;
 	} else if((num > 2600) && (num < 3200)){	// puvodne 2900ms horni hranice
+		ROLLERDRIVE_INFO("Beginning of the top white paper mark.\n\n");
 		printf("Beginning of the top white paper mark.\n\n");
 		/*_piezo->write(0.5);
 		Thread::wait(500);
 		_piezo->write(0.0);*/
-		return ROLLUP_EVENT_WHITE_PAPER_MARK;
+		return ROLLERDRIVE_EVENT_WHITE_PAPER_MARK;
 	} else if((num > 4700) && (num < 5300)){
+		ROLLERDRIVE_INFO("Next poster.\n\n");
 		printf("Next poster.\n\n");
-		return ROLLUP_EVENT_POSTER_NEXT;
+		return ROLLERDRIVE_EVENT_POSTER_NEXT;
 	}
 
-	return ROLLUP_EVENT_NONE;
+	return ROLLERDRIVE_EVENT_NONE;
 }
 
 
@@ -433,9 +432,9 @@ uint8_t RollerDrive::set_poster(uint8_t num){
 	if((_calibration_finished == true) && (_poster_cnt >= num) && (num >= 1)){
 		_set_poster_dst = num;
 		_set_poster_mode = 1;
-		printf("Set_poster: %d\n", _poster_cnt);
+		ROLLERDRIVE_INFO("Set_poster: %d (%d/%d)\n", _set_poster_dst, _poster_position, _poster_cnt);
 	} else {
-		printf("Set_poster: invalid input (%d)\n", _poster_cnt);
+		ROLLERDRIVE_INFO("Set_poster: invalid input %d (%d/%d)\n", _poster_cnt, _poster_position, _poster_cnt);
 	}
 	return 0;
 }
@@ -445,13 +444,13 @@ uint8_t RollerDrive::enable_automatic_mode(void){
 	if(_poster_position < _poster_cnt){
 		_automatic_mode = ROLL_UP_AUTOMATIC_MODE_UP;		// Start automatic mode
 		_edge_event_time_previos = 0;
-		printf("AUTO - start - from public function - UP\n");
+		ROLLERDRIVE_INFO("AUTO - start - from public function - UP\n");
 	} else{
 		_automatic_mode = ROLL_UP_AUTOMATIC_MODE_DOWN;		// Start automatic mode
 		_edge_event_time_previos = 0;
-		printf("AUTO - start - from public function - DOWN\n");
+		ROLLERDRIVE_INFO("AUTO - start - from public function - DOWN\n");
 	}
-
+	//_set_poster_mode = 0;
 	return 0;
 }
 
@@ -468,14 +467,12 @@ void RollerDrive::_sens_light_read(void){
 	// Read and save value
 	_sens_light_array[_sens_light_cntr] = _sens_light->read() ? true : false;
 
-
 	// Debug print
 	if(last != _sens_light_array[_sens_light_cntr]){
 		_edge_time_previos = _edge_time;
 		_edge_time = _timer->read_ms();
-		//_timer->reset();
 
-		printf("Ticker: %d/%dms\n", _edge_time_previos, _edge_time);
+		ROLLERDRIVE_DEBUG("Ticker: %d/%dms\n", _edge_time_previos, _edge_time);
 		_thread->signal_set(0x01);
 	}
 	last = _sens_light_array[_sens_light_cntr];
@@ -483,7 +480,7 @@ void RollerDrive::_sens_light_read(void){
 
 
 	// Found average value
-	for(uint8_t i = 0; i < ROLLUP_LIGHT_AVG; i++){
+	for(uint8_t i = 0; i < ROLLERDRIVE_LIGHT_AVG; i++){
 		avg += (uint8_t)(_sens_light_array[i]);
 	}
 
@@ -491,12 +488,12 @@ void RollerDrive::_sens_light_read(void){
 	_sens_light_cntr++;
 
 	// If counter overflows, reset the counter.
-	if(_sens_light_cntr >= ROLLUP_LIGHT_AVG){
+	if(_sens_light_cntr >= ROLLERDRIVE_LIGHT_AVG){
 		_sens_light_cntr = 0;
 	}
 
 	// Is sensor output active after filtering (average)? (active = logic low = false value)
-	_sens_light_mark = (avg < (ROLLUP_LIGHT_AVG/2)) ? false : true;
+	_sens_light_mark = (avg < (ROLLERDRIVE_LIGHT_AVG/2)) ? false : true;
 }
 
 
@@ -507,14 +504,14 @@ void RollerDrive::_sens_light_read(void){
  * Debug function. Read and print all IOs.
  */
 void RollerDrive::test_io(void){
-	printf("_rm_up =        %d\n", _rm_up->read());
-	printf("_rm_down =      %d\n", _rm_down->read());
-	printf("_rm_xxx =       %d\n", _rm_xxx->read());
-	printf("_rm_onoff =     %d\n", _rm_onoff->read());;
-	printf("_rm_connected = %d\n", _rm_connected->read());
-	printf("_rm_automan =   %d\n", _rm_automan->read());
+	ROLLERDRIVE_ERROR("_rm_up =        %d\n", _rm_up->read());
+	ROLLERDRIVE_ERROR("_rm_down =      %d\n", _rm_down->read());
+	ROLLERDRIVE_ERROR("_rm_xxx =       %d\n", _rm_xxx->read());
+	ROLLERDRIVE_ERROR("_rm_onoff =     %d\n", _rm_onoff->read());;
+	ROLLERDRIVE_ERROR("_rm_connected = %d\n", _rm_connected->read());
+	ROLLERDRIVE_ERROR("_rm_automan =   %d\n", _rm_automan->read());
 
-	printf("_sens_light =   %d\n\n", _sens_light->read());
+	ROLLERDRIVE_ERROR("_sens_light =   %d\n\n", _sens_light->read());
 }
 
 
@@ -545,8 +542,8 @@ uint8_t RollerDrive::_run_up(bool top, bool bottom){
 	*ul1 = 1; 	*ul2 = 0;	*ul3 = 0;
 
 	// Prepare value and set all realys at one time
-	uint8_t tmp = _expander->set_value((((1 << ROLLUP_TOP_RELAY_DIR) + (1 << ROLLUP_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
-			(((1 << ROLLUP_BOTTOM_RELAY_DIR) + (1 << ROLLUP_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
+	uint8_t tmp = _expander->set_value((((1 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
+			(((1 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
 	return tmp;
 }
 
@@ -557,8 +554,8 @@ uint8_t RollerDrive::_run_down(bool top, bool bottom){
 	*ul1 = 0; 	*ul2 = 0;	*ul3 = 1;
 
 	// Prepare value and set all realys at one time
-	uint8_t tmp = _expander->set_value((((0 << ROLLUP_TOP_RELAY_DIR) + (1 << ROLLUP_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
-			(((0 << ROLLUP_BOTTOM_RELAY_DIR) + (1 << ROLLUP_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
+	uint8_t tmp = _expander->set_value((((0 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
+			(((0 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
 	return tmp;
 }
 

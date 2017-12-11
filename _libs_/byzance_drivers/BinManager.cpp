@@ -17,6 +17,8 @@ uint32_t		BinManager::_erase_counter;
 
 bool 			BinManager::_initialised = false;
 
+uint32_t 		BinManager::_bin_size_written = 0;
+
 BINMANAGER_MUTEX_DEFINITION_C;
 
 Callback<void(bin_component_t comp,	bin_state_t state)>	BinManager::_state_changed;
@@ -767,6 +769,9 @@ int BinManager::buffer_prepare(struct_binary* bin){
 
 	}
 
+	// reset bin size counter
+	_bin_size_written = 0;
+
 	return BINMGR_OK;
 }
 
@@ -787,6 +792,33 @@ void BinManager::buffer_erase(uint32_t size){
 	set_busy(BIN_COMPONENT_BUFFER, true);
 
 	return;
+}
+
+int BinManager::write_bin_part(char* data, uint32_t size){
+
+	int rc = 0;
+
+	// zápis samotné binárky
+	// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
+	rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, data, size, false);
+	if(rc){
+		BINMANAGER_DEBUG("binmgr: write_bin_part: flash write error\n");
+		return 1;
+	}
+
+	_bin_size_written += size;
+
+	uint32_t tmp32 = 0;
+	uint32_t tmp_progress = 0;
+
+	BinManager::get_size(BIN_COMPONENT_BUFFER, &tmp32);
+
+	tmp_progress = (_bin_size_written*100)/tmp32;
+	BinManager::set_progress(BIN_COMPONENT_BUFFER, (uint8_t)tmp_progress);
+
+	BINMANAGER_DEBUG("binmgr: write_bin_part: succesfully written %d bytes so far\n", _bin_size_written);
+
+	return 0;
 }
 
 int	BinManager::update_component(bin_component_t comp){

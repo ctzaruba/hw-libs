@@ -34,6 +34,8 @@
 #include "rf_wrapper.h"
 #endif
 
+REGISTER_DEBUG(byzance);
+
 Thread*					Byzance::_thread_byzance;
 
 char*					Byzance::_macaddr;
@@ -116,9 +118,9 @@ Byzance_Err_TypeDef Byzance::init(){
 	// in that case start it and set some colour
 	// in some special cases it could be inited from pre_init -> do nothing
     if(LedModule::init(LED_RED, LED_GREEN, LED_BLUE, 1)){
-    	BYZANCE_WARNING("byzance: led inited for the first time in Byzance class\n");
+    	__WARNING("led inited for the first time in Byzance class\n");
     } else {
-    	BYZANCE_WARNING("byzance: led inited earlier, not controlled by Byzance\n");
+    	__WARNING("led inited earlier, not controlled by Byzance\n");
     }
 
 	// Init spolecneho SPI.
@@ -146,14 +148,14 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	rc = Byzance::_extmem->init(&spi_settings, Byzance::_spi);
 	if(rc==0){
-		BYZANCE_TRACE("byzance: init: extmem init OK\n");
+		__TRACE("init: extmem init OK\n");
 	} else {
-		BYZANCE_ERROR("byzance: init: extmem init ERROR\n");
+		__ERROR("init: extmem init ERROR\n");
 		ByzanceCore::catastropic_failure();
 	}
 
 	if(Byzance::_extmem==NULL){
-		BYZANCE_TRACE("byzance: init: JE TO NULL\n");
+		__TRACE("init: JE TO NULL\n");
 	}
 
 	/*
@@ -171,7 +173,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
 	rc = Configurator::init(_extmem);
 	if(rc){
-		BYZANCE_ERROR("byzance: init: configurator init failed (code=%d)\n", rc);
+		__ERROR("init: configurator init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
 	}
 
@@ -180,7 +182,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
 	rc = MqttManager::init(_extmem);
 	if(rc){
-		BYZANCE_ERROR("byzance: init: mqtt manager init failed (code=%d)\n", rc);
+		__ERROR("init: mqtt manager init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
 	}
 
@@ -189,7 +191,7 @@ Byzance_Err_TypeDef Byzance::init(){
 	 */
 	rc = BinManager::init(_extmem, _intmem);
 	if(rc){
-		BYZANCE_ERROR("byzance: init: binary manager init failed (code=%d)\n", rc);
+		__ERROR("init: binary manager init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
 	}
 
@@ -201,18 +203,18 @@ Byzance_Err_TypeDef Byzance::init(){
 	rc = BinManager::fix_build_id(get_byzance_build_id());
 	if(rc>0) {
 
-		BYZANCE_WARNING("byzance: init: Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
+		__WARNING("init: Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
 
 		// REMOVE 'TRUSTED' STATUS
-		BYZANCE_DEBUG("byzance: removing 'trusted' status\n");
+		__DEBUG("removing 'trusted' status\n");
 		rc = Configurator::set_trusted(TRUSTED_NONE);
 		if(rc){
-			BYZANCE_ERROR("byzance: init: extmem write error, catastrophic failure (code=%d)\n", rc);
+			__ERROR("init: extmem write error, catastrophic failure (code=%d)\n", rc);
 			ByzanceCore::catastropic_failure();
 		}
 
 	} else if (rc==0) {
-		BYZANCE_WARNING("byzance: init: build id check OK\n");
+		__WARNING("init: build id check OK\n");
 	} else {
 		ByzanceCore::catastropic_failure();
 	}
@@ -227,7 +229,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		if(tmp32 != NETSOURCE_6LOWPAN){
 			LowpanBR::init(&_itf);
 		} else {
-			BYZANCE_ERROR("byzance: invalid configuration - netsource is lowpan while lowpanbr flag set\n");
+			__ERROR("invalid configuration - netsource is lowpan while lowpanbr flag set\n");
 		}
 	}
 
@@ -246,17 +248,17 @@ Byzance_Err_TypeDef Byzance::init(){
     Configurator::get_launched(&tmp32);
 	if(tmp32){
 		Configurator::set_launched(0);
-		BYZANCE_WARNING("byzance: launch flag reset\n");
+		__WARNING("launch flag reset\n");
 
 		_firmware_changed = true;
 
 	} else {
-		BYZANCE_WARNING("byzance: launch flag missing\n");
+		__WARNING("launch flag missing\n");
 	}
 
 
 	// byzance thread se musi pustit az jsou vsechny operace s extmem dokoncene, neznamo proc
-	BYZANCE_TRACE("byzance: pousti se thread_byzance\n");
+	__TRACE("pousti se thread_byzance\n");
 
 	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
 	// todo: pořešit priority vláken
@@ -528,7 +530,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	switch(tmp32){
 
 		case NETSOURCE_DISABLED:
-			BYZANCE_WARNING("byzance: network interface disabled\n");
+			__WARNING("network interface disabled\n");
 			return BYZANCE_INVALID_INTERFACE;
 
 #if BYZANCE_SUPPORTS_ETHERNET
@@ -538,9 +540,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 			 */
 			if(_itf == NULL){
 				_itf = new EthernetInterface();
-				BYZANCE_DEBUG("byzance: ethernet interface created\n");
+				__DEBUG("ethernet interface created\n");
 			} else {
-				BYZANCE_DEBUG("byzance: ethernet interface already exists\n");
+				__DEBUG("ethernet interface already exists\n");
 			}
 			break;
 #endif
@@ -553,10 +555,10 @@ Byzance_Err_TypeDef Byzance::connect() {
 			if(rc < 0){
 				switch(rc){
 				case NSAPI_ERROR_DEVICE_ERROR:
-					BYZANCE_ERROR("byzance: lowpan mesh api error - probably hardware problem (WEXP not connected)\n");
+					__ERROR("lowpan mesh api error - probably hardware problem (WEXP not connected)\n");
 					break;
 				default:
-					BYZANCE_ERROR("byzance: lowpan mesh api error - other error %d\n",rc);
+					__ERROR("lowpan mesh api error - other error %d\n",rc);
 				}
 			}
 			/*
@@ -564,9 +566,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 			 */
 			if(_itf == NULL){
 				_itf = (NetworkInterface*)&mesh;
-				BYZANCE_DEBUG("byzance: mesh interface created\n");
+				__DEBUG("mesh interface created\n");
 			} else {
-				BYZANCE_DEBUG("byzance: mesh interface already exists\n");
+				__DEBUG("mesh interface already exists\n");
 			}
 		}
 			break;
@@ -574,12 +576,12 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 #if BYZANCE_SUPPORTS_WIFI
 		case NETSOURCE_WIFI:
-			BYZANCE_ERROR("byzance: wifi not supported yet\n");
+			__ERROR("wifi not supported yet\n");
 #endif
 
 		default:
 
-			BYZANCE_ERROR("byzance: unknown connection interface = %d\n", tmp32);
+			__ERROR("unknown connection interface = %d\n", tmp32);
 
 			return BYZANCE_LINKED_DOWN;
 	}
@@ -603,11 +605,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 
 	Configurator::get_webview(&tmp32);
 	if(tmp32){
-		BYZANCE_LOG("byzance: webview enabled, launching now\n");
+		__LOG("webview enabled, launching now\n");
 		// inicializace HTTP serveru
 		HttpServer::init(Byzance::_extmem);
 	} else {
-		BYZANCE_LOG("byzance: webview disabled\n");
+		__LOG("webview disabled\n");
 	}
 
     return BYZANCE_OK;
@@ -669,12 +671,12 @@ void Byzance::restart(time_t sec){
 }
 
 void Byzance::restart_postpone(time_t sec) {
-	BYZANCE_DEBUG("byzance: request to postpone restart for %d sec\n", sec);
+	__DEBUG("request to postpone restart for %d sec\n", sec);
 	ByzanceCore::restart(sec);
 }
 
 time_t Byzance::restart_pending() {
-	BYZANCE_DEBUG("byzance: restart_pending returns %d sec\n", ByzanceCore::restart_pending);
+	__DEBUG("restart_pending returns %d sec\n", ByzanceCore::restart_pending);
 	return ByzanceCore::restart_pending;
 }
 
@@ -690,21 +692,21 @@ void Byzance::_thread_byzance_function() {
 	int rc = 0;
 	uint32_t tmp32 = 0;
 
-	BYZANCE_DEBUG("byzance: thread has been launched\n");
+	__DEBUG("thread has been launched\n");
 
 	/*
 	 * Call firmware changed user callback
 	 */
 	if(_firmware_changed){
 
-		BYZANCE_WARNING("byzance: firmware changed callback\n");
+		__WARNING("firmware changed callback\n");
 
 		char ver[16];
 
 		rc = Byzance::get_version(ver);
 		if(!rc){
 
-			BYZANCE_WARNING("byzance: calling firmware changed callback\n");
+			__WARNING("calling firmware changed callback\n");
 
 			if(_firmware_changed_callback){
 				_firmware_changed_callback.call(ver);
@@ -734,10 +736,10 @@ void Byzance::_thread_byzance_function() {
 		if(!rc){
 			if((!tmp32) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
 				BinManager::backup_stop();
-				BYZANCE_WARNING("processes: backup process has been stopped because autobackup has been disabled\n");
+				__WARNING("backup process has been stopped because autobackup has been disabled\n");
 			}
 		} else {
-			BYZANCE_ERROR("processes: autobackup determine error\n");
+			__ERROR("autobackup determine error\n");
 		}
 
 		/*
@@ -746,7 +748,7 @@ void Byzance::_thread_byzance_function() {
 		if(_link_connection_enabled){
 			if(!_link_connected){
 
-				BYZANCE_WARNING("byzance: Ioda is disconnected. Connecting...\n");
+				__WARNING("Ioda is disconnected. Connecting...\n");
 				Watchdog::instance()->service();		// Feed the dog.
 
 				/**************************************
@@ -755,38 +757,38 @@ void Byzance::_thread_byzance_function() {
 				 *
 				 **************************************/
 
-				BYZANCE_INFO("byzance: using interface: ");
+				__INFO("using interface: ");
 
 				int rc_conf = Configurator::get_netsource(&tmp32);
 				if(rc_conf){
-					BYZANCE_WARNING("byzance: error getting netsource from Configurator %d\n",rc_conf);
+					__WARNING("error getting netsource from Configurator %d\n",rc_conf);
 				}
 				else switch(tmp32){
 				case NETSOURCE_ETHERNET:
-					BYZANCE_INFO("ethernet\n");
+					__INFO("ethernet\n");
 					break;
 				case NETSOURCE_WIFI:
-					BYZANCE_INFO("wifi\n");
+					__INFO("wifi\n");
 					break;
 				case NETSOURCE_6LOWPAN:
-					BYZANCE_INFO("6lowpan\n");
+					__INFO("6lowpan\n");
 					break;
 				default:
-					BYZANCE_ERROR("byzance: invalid netsource\n");
+					__ERROR("invalid netsource\n");
 				}
 
 				/*
 				 * ETHERNET - CONNECT
 				 */
-				BYZANCE_DEBUG("byzance: interface connecting\n");
+				__DEBUG("interface connecting\n");
 				rc = _itf->connect();
-				BYZANCE_DEBUG("byzance: connect passed\n");
+				__DEBUG("connect passed\n");
 				//wait_ms(100);
 				if(!rc && !rc_conf){
-					BYZANCE_WARNING("byzance: interface is connected\n");
+					__WARNING("interface is connected\n");
 					_link_connected = 1;
-					BYZANCE_LOG("byzance: interface ip = %s\n", _itf->get_ip_address());
-					BYZANCE_INFO("byzance: interface mac = %s\n", _itf->get_mac_address());
+					__LOG("interface ip = %s\n", _itf->get_ip_address());
+					__INFO("interface mac = %s\n", _itf->get_mac_address());
 					//setting up dns client for lowpan
 					if(tmp32 == NETSOURCE_6LOWPAN){
 						//get ipv6 border router address
@@ -807,26 +809,26 @@ void Byzance::_thread_byzance_function() {
 					}
 
 				} else {
-					BYZANCE_WARNING("byzance: interface connect failed (err=%d)\n", rc);
+					__WARNING("interface connect failed (err=%d)\n", rc);
 				}
 
 				/*
 				 * pripojilo se to, inicializujeme zbytek
 				 */
 				if(_link_connected){
-					worker = ByzanceWorker::init(_extmem, _intmem);
+					worker = ByzanceWorker::init();
 					ByzanceWorker::init_itf(_itf);
 
 					Watchdog::instance()->service();		// Feed the dog.
 
-					BYZANCE_TRACE("byzance: loading mqtt connection informations\n");
+					__TRACE("loading mqtt connection informations\n");
 
 					mqtt_connection		connection;
 					mqtt_credentials	credentials;
 					MqttManager::get_connection(MQTT_NORMAL, &connection);
 					MqttManager::get_credentials(&credentials);
 
-					BYZANCE_TRACE("byzance: connecting to NORMAL mqtt broker\n");
+					__TRACE("connecting to NORMAL mqtt broker\n");
 					ByzanceClient::connect(&connection, &credentials);
 					Configurator::get_webview(&tmp32);
 					if(tmp32){
@@ -847,9 +849,9 @@ void Byzance::_thread_byzance_function() {
 
 					Configurator::get_trusted(&tmp32);
 					if(tmp32==TRUSTED_NONE){
-						BYZANCE_ERROR("byzance: writing TRUSTED\n");
+						__ERROR("writing TRUSTED\n");
 						Configurator::set_trusted(TRUSTED_CONNECTED);
-						BYZANCE_WARNING("byzance: binary trusted status updated to 'CONNECTED'\n");
+						__WARNING("binary trusted status updated to 'CONNECTED'\n");
 					}
 
 				// link not connected
@@ -879,21 +881,21 @@ void Byzance::_thread_byzance_function() {
 					 */
 					rc = Configurator::set_trusted(TRUSTED_VERIFIED);
 					if(rc==0){
-						BYZANCE_WARNING("byzance: binary trusted status updated to 'VERIFIED'\n");
+						__WARNING("binary trusted status updated to 'VERIFIED'\n");
 
 						/*
 						 * run backup procedure
 						 */
 						rc = BinManager::backup_start(true);
 						if(rc == BINMGR_ERROR_BUSY){
-							BYZANCE_WARNING("byzance: backup busy - probably running from init\n");
+							__WARNING("backup busy - probably running from init\n");
 						} else if (rc == BINMGR_BACKUP_STARTED){
-							BYZANCE_WARNING("byzance: backup has started\n");
+							__WARNING("backup has started\n");
 							//ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
 						} else if (rc == BINMGR_SKIPPED){
-							BYZANCE_WARNING("byzance: backup is valid\n");
+							__WARNING("backup is valid\n");
 						} else {
-							BYZANCE_ERROR("byzance: backup error = %d\n", rc);
+							__ERROR("backup error = %d\n", rc);
 						}
 					}
 				}
@@ -912,7 +914,7 @@ void Byzance::_thread_byzance_function() {
 		 *
 		 */
 		if(!_link_connected){
-			BYZANCE_TRACE("byzance: link is not connected yet\n");
+			__TRACE("link is not connected yet\n");
 			Thread::wait(100);
 			continue;
 		}
@@ -930,7 +932,7 @@ void Byzance::_thread_byzance_function() {
 			osEvent evt = Thread::signal_wait(0, 20);
 			if ((evt.value.signals & THREAD_SIGNAL_NEW_MSG) && evt.status == osEventSignal){
 
-				BYZANCE_TRACE("byzance: -signal rcvd\n");
+				__TRACE("-signal rcvd\n");
 
 				rc = 0;
 
@@ -943,11 +945,11 @@ void Byzance::_thread_byzance_function() {
 						 */
 
 						// fixme bez wait + debug hlasky to chcipa pri prenosu binark z hpomera na yodu
-						BYZANCE_TRACE("byzance: pred workerem\n");
+						__TRACE("pred workerem\n");
 						//BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
 
 						worker->process(&msg);
-						BYZANCE_TRACE("byzance: po workeru\n");
+						__TRACE("po workeru\n");
 					}
 				} while(rc==0);
 
@@ -965,14 +967,14 @@ void Byzance::_thread_byzance_function() {
  * Klient z nějakého důvodu zahodil zprávu
  */
 void Byzance::_client_msg_thrown(uint32_t code){
-	BYZANCE_ERROR("byzance: client thrown away incomming message for some reason (code=%d)\n", code);
+	__ERROR("client thrown away incomming message for some reason (code=%d)\n", code);
 }
 
 /*
  * Klient přijal novou zprávu
  */
 void Byzance::_client_msg_rcvd(void){
-	BYZANCE_DEBUG("byzance: callback: client new msg\n");
+	__DEBUG("callback: client new msg\n");
 	_thread_byzance->signal_set(THREAD_SIGNAL_NEW_MSG);
 }
 
@@ -986,14 +988,14 @@ void Byzance::_client_connection_change(bool connected){
 		/*
 		 * REPORT TO HOMER THAT CLIENT IS READY
 		 */
-		BYZANCE_WARNING("byzance: client connection change - NOW CONNECTED\n");
+		__WARNING("client connection change - NOW CONNECTED\n");
 
 		ByzanceReporter::report(REPORT_EVENT_WELCOME);
 
 		ByzanceCore::connected_start();
 
 	} else {
-		BYZANCE_WARNING("byzance: client connection change - NOW DISCONNECTED\n");
+		__WARNING("client connection change - NOW DISCONNECTED\n");
 
 		// no need to report disconnect event because there is no possibility to deliver it
 
@@ -1014,7 +1016,7 @@ void Byzance::_client_connection_change(bool connected){
 
 void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){
 
-	BYZANCE_DEBUG("byzance: binmgr state changed callback - comp=%d, state=%d\n", comp, state);
+	__DEBUG("binmgr state changed callback - comp=%d, state=%d\n", comp, state);
 
 	ByzanceReporter::report_state(comp, state);
 
@@ -1054,12 +1056,12 @@ void Byzance::_restart_follows(void) {
 	// if there is some Byzance procedure in progress, postpone restart
 	if(BinManager::is_busy()){
 
-		BYZANCE_INFO("byzance: _restart_follows: some byzance procedure in progress, postpone restart\n");
+		__INFO("_restart_follows: some byzance procedure in progress, postpone restart\n");
 		ByzanceCore::restart(1);
 
 	// byzance is ready to restart, notify user
 	} else {
-		BYZANCE_INFO("byzance: _restart_follows: calling user callback\n");
+		__INFO("_restart_follows: calling user callback\n");
 		if(_restart_follows_callback){
 			_restart_follows_callback.call();
 		}

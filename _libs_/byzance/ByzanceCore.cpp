@@ -1,6 +1,8 @@
 #include "ByzanceCore.h"
 #include "ByzanceClient.h"
 
+REGISTER_DEBUG(core);
+
 // static definitions
 std::vector<ByzanceDigitalInputRegistration>                                                     *ByzanceCore::_digitalInputs;
 std::vector<ByzanceAnalogInputRegistration>                                                      *ByzanceCore::_analogInputs;
@@ -62,7 +64,7 @@ void ByzanceCore::ticker_call(void){
 		restart_sec--;
 
 		if(restart_sec){
-			CORE_WARNING("core: restart will follow in %d sec\n", restart_sec);
+			__WARNING("restart will follow in %d sec\n", restart_sec);
 		} else {
 
 			// notify user that restart will follow
@@ -73,12 +75,12 @@ void ByzanceCore::ticker_call(void){
 			// in callback user could increment restart time
 			// check again if happened so or restart should follow
 			if(!restart_sec){
-				CORE_WARNING("core: restarting right now\n");
+				__WARNING("restarting right now\n");
 				// wait to write previous warning
 				Thread::wait(10);
 				HAL_NVIC_SystemReset();
 			} else {
-				CORE_WARNING("core: restart time has been incremented to %d sec\n", restart_sec);
+				__WARNING("restart time has been incremented to %d sec\n", restart_sec);
 			}
 		}
 	}
@@ -195,7 +197,7 @@ void ByzanceCore::catastropic_failure(){
 	// MCU will be reset by Watchdog after a while
 	while(1){
 		// LOG > ERROR
-		CORE_LOG("core: catastrophic failure\n");
+		__LOG("catastrophic failure\n");
 		Thread::wait(1000);
 	}
 }
@@ -203,16 +205,16 @@ void ByzanceCore::catastropic_failure(){
 time_t ByzanceCore::restart(time_t sec){
 
 	if(!restart_pending){
-		CORE_WARNING("core: restart will follow in %d sec\n", sec);
+		__WARNING("restart will follow in %d sec\n", sec);
 		restart_pending = true;
 	}
 
 	// if requested timeout is bigger than current timeout, its updated to the bigger one
 	if(sec>restart_sec){
-		CORE_WARNING("core: restart timeout was updated from %d to %d sec\n", restart_sec, sec);
+		__WARNING("restart timeout was updated from %d to %d sec\n", restart_sec, sec);
 		restart_sec = sec;
 	} else {
-		CORE_WARNING("core: restart timeout is already set to %d sec\n", restart_sec);
+		__WARNING("restart timeout is already set to %d sec\n", restart_sec);
 	}
 
 	return restart_sec;

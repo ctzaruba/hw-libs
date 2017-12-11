@@ -76,6 +76,8 @@ public:
 	static int	debug(const char* format, ...);
 	static int	trace(const char* format, ...);
 
+	static void new_log(LoggerLevel_t lvl, const char* comp, const char* file, int line, const char* format, ...);
+
 protected:
 
 	static Serial		*_serial;

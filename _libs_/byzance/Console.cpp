@@ -1,6 +1,6 @@
 #include "Console.h"
 
-bool Console::_enabled = 1;
+bool Console::_enabled = 0;
 
 bool Console::error(const char* format, ...){
 

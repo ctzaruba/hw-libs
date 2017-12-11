@@ -93,6 +93,16 @@ COMPATIBLE COMMANDS
 #define SPIFLASH_BE				0xC7 // Bulk Erase
 #define SPIFLASH_SE				0xD8 // Sector Erase
 #define SPIFLASH_RDID			0x9F // Read Identification
+
+// async transfer takes about 3kB of flash memory
+// its disabled in bootloader
+#if BYZANCE_BOOTLOADER
+	#define SPIFLASH_ASYNC_READ		0
+	#define SPIFLASH_ASYNC_WRITE	0
+#else
+	#define SPIFLASH_ASYNC_READ		1
+	#define SPIFLASH_ASYNC_WRITE	1
+#endif
  
 /**
 * Class to write/read from SPIFLASH serial flash memory

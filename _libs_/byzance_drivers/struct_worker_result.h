@@ -5,7 +5,7 @@
 
 struct worker_result {
   uint32_t			rc;
-  string*			topic;
+  //string*			topic;
   picojson::object*	json_out;
 };
 
