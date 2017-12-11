@@ -264,8 +264,32 @@ void ByzanceLogger::write_to_itf(const char* data){
 
 void ByzanceLogger::new_log(LoggerLevel_t lvl, const char* comp, const char* file, int line, const char* format, ...){
 
-	ByzanceLogger::_serial->printf(comp);
-	ByzanceLogger::_serial->printf(": %s, %d: ", file, line);
+	// logger is not initialised
+	if (!ByzanceLogger::_initialised) {
+		return;
+	}
+
+	switch(_log_source){
+	case LOGGER_SOURCE_SERIAL:
+		ByzanceLogger::_serial->printf(comp);
+		ByzanceLogger::_serial->printf(": %s, %d: ", file, line);
+		// wait until written
+		while(!_serial->writeable());
+
+		break;
+
+	#if BYZANCE_SUPPORTS_USB
+	case LOGGER_SOURCE_USB:
+
+		ByzanceLogger::_serial->printf(comp);
+		ByzanceLogger::_serial->printf(": %s, %d: ", file, line);
+
+		// wait until written
+		while(!_usb->writeable());
+
+		break;
+	#endif
+	}
 
 	va_list arg;
 	va_start (arg, format);
