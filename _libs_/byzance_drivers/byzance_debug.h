@@ -118,10 +118,10 @@ constexpr bool paho_DEBUGGING = true;
 constexpr DebugLevel paho_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
- * MQTTSocket, vec co zaobaluje Wifi a Ethernet socket tak, aby se dal predat MQTT Clientu
+ * MQTTSocket - vec, co se predava do PAHO
  */
-#define MQTTSOCKET_DEBUGGING				ON
-#define MQTTSOCKET_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool MQTTSocket_DEBUGGING = true;
+constexpr DebugLevel MQTTSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * Watchdog
