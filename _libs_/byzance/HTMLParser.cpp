@@ -59,7 +59,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 	uint32_t tmp32;
 	float tmpf;
 
-	PARSER_DEBUG("received REQUEST = %d bytes from ", request.length());
+	__DEBUG("received REQUEST");
 
 	/************************************************
 	 * ROOT

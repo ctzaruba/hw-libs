@@ -9,6 +9,7 @@
 #include "nat64_dri.h"
 NetworkInterface** DNS64::_eth;
 
+REGISTER_DEBUG(DNS64);
 
 /*
  * DNS64::init(NetworkInterface **itf, uint16_t port)
@@ -20,43 +21,43 @@ NetworkInterface** DNS64::_eth;
  *
  */
 int8_t DNS64::init(NetworkInterface **itf, uint16_t port){
-	DNS64_TRACE("DNS64: init called\n");
+	__TRACE("init called\n");
 	_eth=itf;
 	int8_t ret;
 	ret = socket_open(SOCKET_UDP,port,DNS64::_socket_cb);
 	if(ret<0){
-		DNS64_ERROR("DNS64: failed to open socket %d\n",ret);
+		__ERROR("failed to open socket %d\n",ret);
 		return ret;
 	}
-	DNS64_INFO("DNS64: successfully initiated\n");
+	__INFO("successfully initiated\n");
 	return 0;
 
 }
 
 void DNS64::_socket_cb(void *ev){
-	DNS64_TRACE("DNS64: socket event\n");
+	__TRACE("socket event\n");
 	socket_callback_t *sc = (socket_callback_t*)ev;
 	switch(sc->event_type){
 	case SOCKET_DATA:{
-		DNS64_TRACE("DNS64: received data len %d\n",sc->d_len);
+		__TRACE("received data len %d\n",sc->d_len);
 		uint8_t buf[512];		//RFC says this is maximum size
 		ns_address add;
 		int16_t ret = socket_read(sc->socket_id,&add,buf,sizeof(buf));
 		if(ret < 0){
-			DNS64_ERROR("DNS64: error reading from socket %d\n",ret);
+			__ERROR("error reading from socket %d\n",ret);
 			return;
 		}
-		DNS64_TRACE("DNS64: read %d bytes from socket\n",ret);
+		__TRACE("read %d bytes from socket\n",ret);
 		dns_header_t *p;
 		p=(dns_header_t *)buf;
 		if(p->flags == htons(0x0100)){
-			DNS64_INFO("DNS64: message is standart query\n");
+			__INFO("message is standart query\n");
 		}else{
-			DNS64_ERROR("DNS64: invalid flags\n");
+			__ERROR("invalid flags\n");
 			return;
 		}
 		if(p->qs != htons(1)){
-			DNS64_ERROR("DNS64: number of queries is %d, maximum supported is 1\n",htons(p->qs));
+			__ERROR("number of queries is %d, maximum supported is 1\n",htons(p->qs));
 			return;
 		}
 		uint16_t len=0;
@@ -66,7 +67,7 @@ void DNS64::_socket_cb(void *ev){
 			len+=buf[sizeof(dns_header_t)+len]+1;
 			iter++;
 			if(iter>16 || len>255){
-				DNS64_ERROR("DNS64: asked hostname is too long (>255) or contains too many subdomains (>16)\n");
+				__ERROR("asked hostname is too long (>255) or contains too many subdomains (>16)\n");
 				return;
 			}
 		}
@@ -83,13 +84,13 @@ void DNS64::_socket_cb(void *ev){
 		if(*_eth != NULL){
 			ret = (*_eth)->gethostbyname(name,&rem_addr,NSAPI_IPv4);
 			if(ret == 0){
-				DNS64_INFO("DNS64: solved ip for %s is %s\n",name,rem_addr.get_ip_address());
+				__INFO("solved ip for %s is %s\n",name,rem_addr.get_ip_address());
 			}else{
-				DNS64_ERROR("DNS64: get by hostname returned %d\n",ret);
+				__ERROR("get by hostname returned %d\n",ret);
 				return;
 			}
 		}else{
-			DNS64_ERROR("NAT64: backhaul interface is null - maybe not initiated yet\n");
+			__ERROR("backhaul interface is null - maybe not initiated yet\n");
 			return;
 		}
 		//build response
@@ -108,19 +109,19 @@ void DNS64::_socket_cb(void *ev){
 		//and send the buffer with response
 		ret = socket_sendto(sc->socket_id,&add,buf,sizeof(dns_header_t)+len+5+sizeof(resp));
 		if(ret != 0){
-			DNS64_WARNING("DNS64: sending to socket failed - remote address is maybe not registered yet\n");
+			__WARNING("sending to socket failed - remote address is maybe not registered yet\n");
 			return;
 		}
 
 	}
 		break;
 	case SOCKET_TX_FAIL:
-		DNS64_TRACE("DNS64: transmit failed\n");
+		__TRACE("transmit failed\n");
 		break;
 	case SOCKET_TX_DONE:
-		DNS64_TRACE("DNS64: transmit done\n");
+		__TRACE("transmit done\n");
 		break;
 	default:
-		DNS64_TRACE("DNS64: other event %d\n",sc->event_type);
+		__TRACE("other event %d\n",sc->event_type);
 	}
 }

@@ -84,14 +84,14 @@ constexpr DebugLevel Client_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 /*
  * LowpanBR
  */
-#define LOWPAN_DEBUGGING					ON
-#define LOWPAN_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool LowpanBR_DEBUGGING = true;
+constexpr DebugLevel LowpanBR_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * DNS64
  */
-#define DNS64_DEBUGGING					ON
-#define DNS64_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool DNS64_DEBUGGING = true;
+constexpr DebugLevel DNS64_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * HTTP Server
@@ -108,8 +108,8 @@ constexpr DebugLevel HTMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 /*
  * Byzance Parser (digital/analog/meessage) packets
  */
-#define PARSER_DEBUGGING					ON
-#define PARSER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool ByzanceParser_DEBUGGING = true;
+constexpr DebugLevel ByzanceParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * PAHO knihovna
@@ -252,8 +252,8 @@ constexpr DebugLevel TripleSevenSeg_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 /*
  * TLSSocket
  */
-#define TLSSOCKET_DEBUGGING					ON
-#define TLSSOCKET_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool TLSSocket_DEBUGGING = true;
+constexpr DebugLevel TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * CLV motor driver

@@ -30,65 +30,6 @@
  *
  */
 
-
-/*
- * DNS64 debug
- */
-
-#ifndef DNS64_DEBUGGING
-#define DNS64_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
-#endif
-
-#if DNS64_DEBUGGING
-	#if DNS64_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define DNS64_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define DNS64_LOG(...);			{}
-	#endif
-
-	#if DNS64_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define DNS64_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define DNS64_ERROR(...);			{}
-	#endif
-
-	#if DNS64_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define DNS64_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define DNS64_WARNING(...);		{}
-	#endif
-
-	#if DNS64_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define DNS64_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define DNS64_INFO(...);			{}
-	#endif
-
-	#if DNS64_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define DNS64_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define DNS64_DEBUG(...);			{}
-	#endif
-
-	#if DNS64_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define DNS64_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define DNS64_TRACE(...);			{}
-	#endif
-
-#else
-	#define DNS64_LOG(...);				{}
-	#define DNS64_ERROR(...);				{}
-	#define DNS64_WARNING(...);			{}
-	#define DNS64_INFO(...);				{}
-	#define DNS64_DEBUG(...);				{}
-	#define DNS64_TRACE(...);				{}
-#endif
-
-/*
- * end of DNS64 debug
- */
-
 /**
  * dns_header
  * \brief defines fixed DNS header (transaction id, flags, number of queries, number of answers etc).
