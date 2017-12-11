@@ -1,0 +1,420 @@
+/*
+ * RollerDrive2.cpp
+ *
+ *  Created on: 7. 12. 2017
+ *      Author: Viktor
+ */
+
+
+#include "RollerDrive2.h"
+
+
+
+RollerDrive2::RollerDrive2(void){
+	ROLLERDRIVE_DEBUG("RollerDrive: constructor entered\n");
+	printf("RollerDrive: constructor entered - printf\n");
+
+
+	_rm_up = new DigitalIn(Y02);
+	_rm_down = new DigitalIn(Y03);
+	_rm_xxx = new DigitalIn(Y04);
+	_rm_onoff = new DigitalIn(Y05);
+
+	_rm_connected = new DigitalIn(Y06);
+	_rm_automan = new DigitalIn(Y07);
+	_sens_light = new DigitalIn(Y09);
+
+	ul1 = new DigitalOut(Y12);
+	ul2 = new DigitalOut(Y13);
+	ul3 = new DigitalOut(Y14);
+
+	_piezo = new PwmOut(Y08);
+
+
+	_expander = new PCA9536(X07,X06);
+	_ticker = new Ticker();
+	_thread = new Thread();
+	_edge.timer = new Timer;
+
+
+	for(uint8_t i = 0; i < ROLLERDRIVE_LIGHT_AVG; i++){
+		_sens_light_array[i] = false;	// Sensor output is active in logic low (false value)
+	}
+	_sens_light_cntr = 0;
+
+	_state_now = STOP;
+	_state_last = STOP;
+	_event = 0;
+
+	_poster_cnt = 4;
+	_poster_dst = 1;
+	_poster_now  = 1;
+	_mode = MODE_POSTER;
+
+	// Start the roller thread
+	_thread->start(callback(this, &RollerDrive2::_thread_function));
+
+
+
+}
+
+
+void RollerDrive2::_thread_function(void){
+	static uint8_t _edge_type;
+	static osEvent _evt;
+
+
+	ROLLERDRIVE_LOG("ROLLERDRIVE_LOG\n");
+	ROLLERDRIVE_ERROR("ROLLERDRIVE_ERROR\n");
+	ROLLERDRIVE_WARNING("ROLLERDRIVE_WARNING\n");
+	ROLLERDRIVE_INFO("ROLLERDRIVE_INFO\n");
+	ROLLERDRIVE_DEBUG("ROLLERDRIVE_DEBUG\n");
+	ROLLERDRIVE_TRACE("ROLLERDRIVE_TRACE\n");
+
+	ROLLERDRIVE_DEBUG("RollerDrive: thread started\n");
+
+
+
+
+
+	// Start ticker for periodic light sensor measurement
+	_ticker->attach(callback(this, &RollerDrive2::_sens_light_read), 0.008);
+
+
+
+
+	_edge.timer->reset();
+	_edge.timer->start();
+
+	while(1){
+		// Light sensor edge found?
+		_edge_type = ROLLERDRIVE_LIGHT_NONE;
+		if((_evt.status == osEventSignal) && (_evt.value.signals & 0x01)){
+			_edge_type = _proccess_time_edge((int32_t) _edge.time_between);
+			printf("Pulse type: %d\n", _edge_type);
+
+			// Create new events based on light sensor detection
+			switch(_edge_type){
+				case ROLLERDRIVE_LIGHT_NONE:
+					break;
+
+				case ROLLERDRIVE_LIGHT_POSTER_MARK:
+					//_event |= SYSTEM_EVENT_POSTER_MARK;
+					_event_add(SYSTEM_EVENT_POSTER_MARK);
+					ROLLERDRIVE_TRACE("_event |= SYSTEM_EVENT_POSTER_MARK;\n");
+					break;
+
+				case ROLLERDRIVE_LIGHT_POSTER_TOP:
+					break;
+
+				case ROLLERDRIVE_LIGHT_WHITE_PAPER_MARK:
+					//_event |= SYSTEM_EVENT_WHITE_PAPER_MARK;
+					_event_add(SYSTEM_EVENT_WHITE_PAPER_MARK);
+					break;
+
+				case ROLLERDRIVE_LIGHT_POSTER_NEXT:
+					break;
+
+				default:
+					__NOP();
+
+			}
+
+		}
+
+
+
+
+		// Timeout expired?
+		if(_evt.status == osEventTimeout){
+			// Create new events based on mode of operation
+			switch(_mode){
+				case MODE_POSTER:
+					// Run to final poster destination
+					if(_poster_dst != _poster_now){
+						if(_poster_dst > _poster_now){
+							ROLLERDRIVE_INFO("MODE_POSTER: RUN_UP (%d/%d)\n", _poster_now, _poster_dst);
+							_event |= SYSTEM_EVENT_RUN_UP;
+						} else {
+							ROLLERDRIVE_INFO("MODE_POSTER: RUN_DOWN (%d/%d)\n", _poster_now, _poster_dst);
+							_event |= SYSTEM_EVENT_RUN_DOWN;
+						}
+
+					} else{
+						ROLLERDRIVE_INFO("MODE_POSTER: STOP (%d/%d)\n", _poster_now, _poster_dst);
+						_event |= SYSTEM_EVENT_STOP;
+					}
+					//break;
+
+			}
+
+			ROLLERDRIVE_INFO("A) _event=0x%02X\n", _event);
+			// System events processing -- TODO timeout/decrement
+			if(_event & SYSTEM_EVENT_RUN_UP){
+				_event &= ~SYSTEM_EVENT_RUN_UP;
+				_state_last = _state_now;
+				_run_up();
+				ROLLERDRIVE_INFO("A2) _event=0x%02X\n", _event);
+			}
+
+			ROLLERDRIVE_INFO("B) _event=0x%02X\n", _event);
+			if(_event & SYSTEM_EVENT_RUN_DOWN){
+				_event &= ~SYSTEM_EVENT_RUN_DOWN;
+				_state_last = _state_now;
+				_run_down();
+				ROLLERDRIVE_INFO("B2) _event=0x%02X\n", _event);
+			}
+
+			ROLLERDRIVE_INFO("C) _event=0x%02X\n", _event);
+			if(_event & SYSTEM_EVENT_STOP){
+				_event &= ~SYSTEM_EVENT_STOP;
+				_state_last = _state_now;
+				_stop();
+				ROLLERDRIVE_INFO("C2) _event=0x%02X\n", _event);
+			}
+
+			ROLLERDRIVE_INFO("D) _event=0x%02X\n", _event);
+			if(_event & SYSTEM_EVENT_POSTER_MARK){
+				_event &= ~SYSTEM_EVENT_POSTER_MARK;
+
+				ROLLERDRIVE_TRACE("_event &= ~SYSTEM_EVENT_POSTER_MARK;\n");
+
+				if(_state_now == RUN_UP){
+					_delay_cntr = 21;	// 1050ms
+					_event |= SYSTEM_EVENT_POSTER_WAIT;
+				} else if(_state_now == RUN_DOWN){
+					_delay_cntr = 78;	// 3400ms
+					_event |= SYSTEM_EVENT_POSTER_WAIT;
+				} else {
+					ROLLERDRIVE_ERROR("SYSTEM_EVENT_POSTER_MARK: error - motors not runnig\n");
+				}
+				ROLLERDRIVE_INFO("D2) _event=0x%02X\n", _event);
+			}
+
+			ROLLERDRIVE_INFO("E) _event=0x%02X\n", _event);
+			if(_event & SYSTEM_EVENT_WHITE_PAPER_MARK){
+				_event &= ~SYSTEM_EVENT_WHITE_PAPER_MARK;
+				_state_last = _state_now;
+				_stop();
+				ROLLERDRIVE_INFO("E2) _event=0x%02X\n", _event);
+			}
+
+			ROLLERDRIVE_INFO("F) _event=0x%02X\n", _event);
+			if(_event & SYSTEM_EVENT_POSTER_WAIT){
+
+
+				ROLLERDRIVE_INFO("F2) _event=0x%02X\n", _event);
+				ROLLERDRIVE_TRACE("_delay_cntr=%d\n", _delay_cntr);
+
+				if(_delay_cntr == 0){
+					if(_state_now == RUN_UP){
+						_poster_now++;
+					} else if(_state_now == RUN_DOWN){
+						_poster_now--;
+					}
+
+					ROLLERDRIVE_INFO("POSTER FOUND AND REACHED\n\n");
+					_event &= ~SYSTEM_EVENT_POSTER_WAIT;
+					_state_last = _state_now;
+					_stop();
+				} else {
+					_delay_cntr--;
+				}
+
+
+			}
+
+
+		}
+
+
+		_evt = Thread::signal_wait(0x01, 50);
+	}
+}
+
+
+
+void RollerDrive2::_event_add(uint32_t event){
+	ROLLERDRIVE_DEBUG("event_set: 0x%04X (now=0x%04X)\n", event, _event);
+	_event |= event;
+}
+void RollerDrive2::_event_remove(uint32_t event){
+	ROLLERDRIVE_DEBUG("event_remove: 0x%04X (now=0x%04X)\n", event, _event);
+	_event &= ~event;
+}
+
+bool RollerDrive2::_event_check(uint32_t event){
+	ROLLERDRIVE_DEBUG("event_check: 0x%04X (now=0x%04X)\n", event, _event);
+
+	if(_event & event){
+		return true;
+	} else {
+		return false;
+	}
+}
+
+
+
+void RollerDrive2::set_event(uint32_t event){
+	ROLLERDRIVE_INFO("SetEvent: 0x%02X (now=0x%02X)\n", event, _event);
+	_event = event;
+}
+
+uint32_t RollerDrive2::get_state_now(void){
+	return _state_now;
+}
+
+uint32_t RollerDrive2::get_state_last(void){
+	return _state_last;
+}
+
+void RollerDrive2::set_poster(uint8_t dst){
+	_poster_dst = dst;
+}
+
+
+uint8_t RollerDrive2::_proccess_time_edge(int32_t num){
+	printf("Delay after ticker pulse event=%dms\n", _edge.timer->read_ms());
+
+	// Direction - down
+	if((num > 62) && (num < 105)){	// 75ms pro originalni plakaty
+		printf(">>> Sensor on the poster mark.\n");
+		return ROLLERDRIVE_LIGHT_POSTER_MARK;
+	} else if((num > 105) && (num < 150)){
+		printf(">>> Sensor on top of the poster.\n");
+		return ROLLERDRIVE_LIGHT_POSTER_TOP;
+	} else if((num > 2600) && (num < 3200)){	// puvodne 2900ms horni hranice
+		printf(">>> Beginning of the top white paper mark.\n");
+		return ROLLERDRIVE_LIGHT_WHITE_PAPER_MARK;
+	} else if((num > 4700) && (num < 5300)){
+		printf(">>> Next poster.\n");
+		return ROLLERDRIVE_LIGHT_POSTER_NEXT;
+	}
+
+	return ROLLERDRIVE_LIGHT_NONE;
+}
+
+
+
+/**
+ * Read state of the light sensor.
+ * Sensor output is active in logic low (0 value).
+ *
+ * Do some averaging in this function, than return value.
+ *
+ */
+void RollerDrive2::_sens_light_read(void){
+	uint8_t _avg = 0;
+	bool _out_now = 0;
+	static bool _out_last = 0;
+
+	//ROLLERDRIVE_TRACE("ticker runs\n");
+	//printf("ticker runs - printf\n");
+	// Read and save value
+	_sens_light_array[_sens_light_cntr] = _sens_light->read() ? true : false;
+
+	// Debug print
+	/*if(last != _sens_light_array[_sens_light_cntr]){
+		//_edge_time_previos = _edge_time;
+		//_edge_time = _timer->read_ms();
+
+		ROLLERDRIVE_DEBUG("Ticker: %d/%dms\n", _timer->read_ms(););
+		_thread->signal_set(0x01);
+	}
+	last = _sens_light_array[_sens_light_cntr];*/
+
+
+
+	// Found average value
+	for(uint8_t i = 0; i < ROLLERDRIVE_LIGHT_AVG; i++){
+		_avg += (uint8_t)(_sens_light_array[i]);
+	}
+
+	// Increment array position counter.
+	_sens_light_cntr++;
+
+	// If counter overflows, reset the counter.
+	if(_sens_light_cntr >= ROLLERDRIVE_LIGHT_AVG){
+		_sens_light_cntr = 0;
+	}
+
+	// Is sensor output active after averaging? (active = 0, inactive = 1)
+	_out_now = (_avg < (ROLLERDRIVE_LIGHT_AVG/2)) ? false : true;
+
+	// Does sensor's output change (after filtering/averaging)?
+	 if(_out_now != _out_last) {
+
+		 // Public data to structure
+		 _edge.level_last = _out_last;
+		 _edge.level_this = _out_now;
+		 _edge.time_between = _edge.timer->read_ms();
+
+		 // Save this event locally and reset timer
+		 _out_last = _out_now;
+		 _edge.timer->reset();
+
+		 // TODO: remove this debug printf (ByzanceLogger can't be used - mutex in logger is probably unaccessible from ticker routine)
+		 printf("Light sensor: change %d to %d, pulse lenght=%dms\n", _edge.level_last, _edge.level_this, _edge.time_between);
+		_thread->signal_set(0x01);
+
+	 }
+}
+
+
+
+
+uint8_t  RollerDrive2::_run_up(void){
+	_state_now = RUN_UP;
+	return _motors_up(true, true);
+}
+uint8_t  RollerDrive2::_run_down(void){
+	_state_now = RUN_DOWN;
+	return _motors_down(true, true);
+}
+
+uint8_t  RollerDrive2::_stop(void){
+	_state_now = STOP;
+	return _motors_stop();
+}
+
+
+
+/**
+ * Run poster up (possible to drive each motor separately). Useful for manual mode.
+ */
+uint8_t  RollerDrive2::_motors_up(bool top, bool bottom){
+	*ul1 = 1; 	*ul2 = 0;	*ul3 = 0;
+
+	// Prepare value and set all realys at one time
+	uint8_t tmp = _expander->set_value((((1 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
+			(((1 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
+	return tmp;
+}
+
+/**
+ * Run poster down (possible to drive each motor separately). Useful for manual mode.
+ */
+uint8_t  RollerDrive2::_motors_down(bool top, bool bottom){
+	*ul1 = 0; 	*ul2 = 0;	*ul3 = 1;
+
+	// Prepare value and set all realys at one time
+	uint8_t tmp = _expander->set_value((((0 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
+			(((0 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
+	return tmp;
+}
+
+/**
+ * Stop both motors. Useful for manual mode.
+ */
+uint8_t RollerDrive2::_motors_stop(void){
+	*ul1 = 0; 	*ul2 = 1;	*ul3 = 0;
+
+	// Turn off all relays -> stop all drives
+	uint8_t tmp = _expander->set_value(0b0000);
+	return tmp;
+}
+
+
+
+
+
