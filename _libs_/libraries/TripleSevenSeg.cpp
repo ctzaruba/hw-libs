@@ -1,5 +1,6 @@
 #include "TripleSevenSeg.h"
 
+REGISTER_DEBUG(TripleSevenSeg);
 
 TripleSevenSeg::TripleSevenSeg(){
 	_initialized = false;
@@ -7,10 +8,10 @@ TripleSevenSeg::TripleSevenSeg(){
 	_driver = new TCA6424A();
 
 	_driver->initialize(X07, X06); 	// I2C SDA, I2C SCL
-	TRIPLE_SEVEN_SEG_TRACE("TCA6424A driver initialized.\n");
+	__TRACE("TCA6424A driver initialized.\n");
 
 	if(!_driver->testConnection()){
-		TRIPLE_SEVEN_SEG_ERROR("TCA6424A drive test connection failed - library initialization failed.\n");
+		__ERROR("TCA6424A drive test connection failed - library initialization failed.\n");
 		return;
 	}
 
@@ -19,7 +20,7 @@ TripleSevenSeg::TripleSevenSeg(){
 	_driver->setAllPolarity(0x00, 0x00, 0x00);
 
 	_initialized = true;
-	TRIPLE_SEVEN_SEG_TRACE("TCA6424A driver test connection successful.\n");
+	__TRACE("TCA6424A driver test connection successful.\n");
 
 	// Clear display after init.
 	display_symbol(' ', 0, false);
@@ -37,16 +38,16 @@ uint32_t TripleSevenSeg::display_symbol(char symbol, uint8_t position, bool dot)
 
 	// Is seven segment driver initialized?
 	if(!_initialized){
-		TRIPLE_SEVEN_SEG_ERROR("Seven segment driver not initialized.\n", position);
+		__ERROR("Seven segment driver not initialized.\n", position);
 		return 1;
 	}
 
 	// Check LED panel position (ShieldB1L_LED_170920 has 3 digits only).
 	if(position > 3){
-		TRIPLE_SEVEN_SEG_ERROR("Unsupported LED position (allowed 0,1,2 only, entered %d).\n", position);
+		__ERROR("Unsupported LED position (allowed 0,1,2 only, entered %d).\n", position);
 		return 2;
 	}
-	TRIPLE_SEVEN_SEG_TRACE("Write symbol: %c (0x%02X), position=%d, dot=%d.\n", symbol, symbol, position, dot);
+	__TRACE("Write symbol: %c (0x%02X), position=%d, dot=%d.\n", symbol, symbol, position, dot);
 
 
 	// Define all supported symbols.
@@ -88,7 +89,7 @@ uint32_t TripleSevenSeg::display_symbol(char symbol, uint8_t position, bool dot)
 			data = 0;
 			break;
 		default:
-			TRIPLE_SEVEN_SEG_WARNING("Unsupported symbol.\n");
+			__WARNING("Unsupported symbol.\n");
 			return 3;
 	}
 
@@ -113,10 +114,10 @@ bool TripleSevenSeg::display_number(float value, uint8_t decimal_positions){
 
 	// Is seven segment driver initialized?
 	if(!_initialized){
-		TRIPLE_SEVEN_SEG_ERROR("Seven segment driver not initialized.\n", decimal_positions);
+		__ERROR("Seven segment driver not initialized.\n", decimal_positions);
 		return 1;
 	}
-	TRIPLE_SEVEN_SEG_DEBUG("Value to display: %6.3f. Dec. position: %d.\n", value, decimal_positions);
+	__DEBUG("Value to display: %6.3f. Dec. position: %d.\n", value, decimal_positions);
 
 
 	//Check valid decimal position value
@@ -135,19 +136,19 @@ bool TripleSevenSeg::display_number(float value, uint8_t decimal_positions){
 			break;
 
 		default:
-			TRIPLE_SEVEN_SEG_WARNING("Decimal position invalid (%d).\n", decimal_positions);
+			__WARNING("Decimal position invalid (%d).\n", decimal_positions);
 		case 255:
 			sprintf(txt, "%f", value);
 			start_position = 0;
 			break;
 
 	}
-	TRIPLE_SEVEN_SEG_TRACE("Value to display ins ascii: %s.\n", txt);
+	__TRACE("Value to display ins ascii: %s.\n", txt);
 
 	// Check if value is out of printable range.
 	if((value < -99.90) || (value > 999.00)){
 		lcd[0] = lcd[1] = lcd[2] = '-';
-		TRIPLE_SEVEN_SEG_INFO("Value is out of printable range.\n");
+		__INFO("Value is out of printable range.\n");
 	} else{
 		// Copy most significant part of text (value) including dot char.
 		strncpy(lcd, txt, 4);

@@ -2,11 +2,13 @@
 
 Watchdog* Watchdog::_inst = NULL;
 
+REGISTER_DEBUG(Watchdog);
+
 Watchdog* Watchdog::instance(){
 	if(_inst == NULL){
 		_inst = new Watchdog();
 		if(_inst == NULL){
-			WATCHDOG_ERROR("watchdog: unable to allocate watchdog instance\n");
+			__ERROR("unable to allocate watchdog instance\n");
 		}
 	}
 
@@ -18,7 +20,7 @@ Watchdog* Watchdog::instance(){
  */
 Watchdog::Watchdog() {
 
-	WATCHDOG_TRACE("watchdog: constructor\n");
+	__TRACE("constructor\n");
 
     // capture the cause of the previous reset
     if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST)) {
@@ -47,10 +49,10 @@ Watchdog::Watchdog() {
  */
 void Watchdog::configure(float timeout) {
 
-	WATCHDOG_TRACE("watchdog: configure\n");
+	__TRACE("configure\n");
 
 	if(timeout==0){
-		WATCHDOG_WARNING("watchdog: disabled\n");
+		__WARNING("disabled\n");
 		return;
 	}
 
@@ -115,7 +117,7 @@ void Watchdog::configure(float timeout) {
  */
 void Watchdog::service() {
 
-	WATCHDOG_TRACE("watchdog: HAF!\n");
+	__TRACE("HAF!\n");
 
     IWDG->KR = 0xAAAA;         //Reload IWDG - See more at: http://embedded-lab.com/blog/?p=9662#sthash.6VNxVSn0.dpuf
 }
@@ -125,14 +127,14 @@ void Watchdog::service() {
  */
 RESET_SOURCE_TYPE Watchdog::caused_reset() {
 
-	WATCHDOG_TRACE("watchdog: caused_reset\n");
+	__TRACE("caused_reset\n");
 
     return reset_source;
 }
 
 RESET_SOURCE_TYPE Watchdog::caused_reset(char * txt) {
 
-	WATCHDOG_TRACE("watchdog: caused_reset\n");
+	__TRACE("caused_reset\n");
 
 	switch (reset_source) {
 		case RESET_SOURCE_PIN:

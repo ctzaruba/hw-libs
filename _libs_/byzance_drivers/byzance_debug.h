@@ -126,14 +126,14 @@ constexpr DebugLevel paho_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 /*
  * Watchdog
  */
-#define WATCHDOG_DEBUGGING					ON
-#define WATCHDOG_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool Watchdog_DEBUGGING = true;
+constexpr DebugLevel Watchdog_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * LED module component
  */
-#define LEDMODULE_DEBUGGING					ON
-#define LEDMODULE_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool LedModule_DEBUGGING = true;
+constexpr DebugLevel LedModule_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * Connector - komponenta na posilani dat mezi dvema deskama
@@ -246,8 +246,8 @@ constexpr DebugLevel TK3G_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 /*
  * Seven segment driver on LED shield
  */
-#define TRIPLE_SEVEN_SEG_DEBUGGING			ON
-#define TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL	DEBUG_LEVEL_WARNING
+constexpr bool TripleSevenSeg_DEBUGGING = true;
+constexpr DebugLevel TripleSevenSeg_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * TLSSocket

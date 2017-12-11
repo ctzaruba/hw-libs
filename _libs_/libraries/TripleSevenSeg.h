@@ -8,64 +8,11 @@
 #ifndef LIBRARIES_TRIPPLESEVENSEG_H_
 #define LIBRARIES_TRIPPLESEVENSEG_H_
 
-
-
 #include "mbed.h"
 #include "TCA6424A.h"
 
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
-
-#ifndef TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL
-#define TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if TRIPLE_SEVEN_SEG_DEBUGGING
-	#if TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define TRIPLE_SEVEN_SEG_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define TRIPLE_SEVEN_SEG_LOG(...);		{}
-	#endif
-
-	#if TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define TRIPLE_SEVEN_SEG_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define TRIPLE_SEVEN_SEG_ERROR(...);		{}
-	#endif
-
-	#if TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define TRIPLE_SEVEN_SEG_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define TRIPLE_SEVEN_SEG_WARNING(...);	{}
-	#endif
-
-	#if TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define TRIPLE_SEVEN_SEG_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define TRIPLE_SEVEN_SEG_INFO(...);	{}
-	#endif
-
-	#if TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define TRIPLE_SEVEN_SEG_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define TRIPLE_SEVEN_SEG_DEBUG(...);		{}
-	#endif
-
-	#if TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define TRIPLE_SEVEN_SEG_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define TRIPLE_SEVEN_SEG_TRACE(...);		{}
-	#endif
-
-#else
-	#define TRIPLE_SEVEN_SEG_LOG(...);			{}
-	#define TRIPLE_SEVEN_SEG_ERROR(...);		{}
-	#define TRIPLE_SEVEN_SEG_WARNING(...);		{}
-	#define TRIPLE_SEVEN_SEG_INFO(...);			{}
-	#define TRIPLE_SEVEN_SEG_DEBUG(...);		{}
-	#define TRIPLE_SEVEN_SEG_TRACE(...);		{}
-#endif
-
 
 #define SEG_A		(0x01 << 3)
 #define SEG_B		(0x01 << 1)
