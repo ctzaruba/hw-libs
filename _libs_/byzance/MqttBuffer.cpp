@@ -8,7 +8,7 @@
 #include "MqttBuffer.h"
 #include "ByzanceJson.h"
 
-//#define ZAMECKY
+REGISTER_DEBUG(MqttBuffer);
 
 MqttBuffer::MqttBuffer(){
 	_msg_list.clear();

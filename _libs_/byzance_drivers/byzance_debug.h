@@ -192,20 +192,20 @@ constexpr DebugLevel MQTTInfo_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 /*
  * Flash API pro uživatele
  */
-#define FLASH_DEBUGGING  					ON
-#define FLASH_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool flash_DEBUGGING = true;
+constexpr DebugLevel flash_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * MQTT buffer třída
  */
-#define MQTTBUFFER_DEBUGGING  				ON
-#define MQTTBUFFER_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool MqttBuffer_DEBUGGING = true;
+constexpr DebugLevel MqttBuffer_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * JSON třída
  */
-#define JSON_DEBUGGING  					ON
-#define JSON_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool json_DEBUGGING = true;
+constexpr DebugLevel json_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * Rutiny pro update binarek
@@ -228,18 +228,20 @@ constexpr DebugLevel MQTTInfo_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 /*
  * I2C pin expander
  */
-#define TCA6424A_DEBUGGING					ON
-#define TCA6424A_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool TCA6424A_DEBUGGING = true;
+constexpr DebugLevel TCA6424A_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
-#define TLC59116_DEBUGGING					ON
-#define TLC59116_DEBUGGING_LEVEL			DEBUG_LEVEL_WARNING
-
+/*
+ * LED driver
+ */
+constexpr bool TLC59116_DEBUGGING = true;
+constexpr DebugLevel TLC59116_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * TK3G lib
  */
-#define TK3G_DEBUGGING						ON
-#define TK3G_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+constexpr bool TK3G_DEBUGGING = true;
+constexpr DebugLevel TK3G_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * Seven segment driver on LED shield
@@ -278,22 +280,22 @@ constexpr DebugLevel MQTTInfo_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 #define __DEBUG(...) __DEBUG_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
 #define __TRACE(...) __TRACE_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
 
-#define REGISTER_DEBUG_FUNC(topic, level) \
+#define REGISTER_DEBUG_FUNC(component, level) \
 template <typename... Args> \
-inline void __##level##_WRAP(const char* file, int line, Args&& ... args) { \
-    if ( topic##_DEBUGGING && topic##_DEBUGGING_LEVEL >= DEBUG_LEVEL_##level ) \
-        ByzanceLogger::new_log(LOGGER_LEVEL_##level, TOSTRING(topic), file, line, std::forward<Args>(args)...); \
+inline void __##level##_WRAP(const char* func, int line, Args&& ... args) { \
+    if ( component##_DEBUGGING && component##_DEBUGGING_LEVEL >= DEBUG_LEVEL_##level ) \
+        ByzanceLogger::new_log(LOGGER_LEVEL_##level, #component, func, line, std::forward<Args>(args)...); \
 }
 
 /*
  * Used in firmware
  */
-#define REGISTER_DEBUG(topic) \
-    REGISTER_DEBUG_FUNC(topic, LOG) \
-    REGISTER_DEBUG_FUNC(topic, ERROR) \
-    REGISTER_DEBUG_FUNC(topic, WARNING) \
-    REGISTER_DEBUG_FUNC(topic, INFO) \
-    REGISTER_DEBUG_FUNC(topic, DEBUG) \
-    REGISTER_DEBUG_FUNC(topic, TRACE)
+#define REGISTER_DEBUG(component) \
+    REGISTER_DEBUG_FUNC(component, LOG) \
+    REGISTER_DEBUG_FUNC(component, ERROR) \
+    REGISTER_DEBUG_FUNC(component, WARNING) \
+    REGISTER_DEBUG_FUNC(component, INFO) \
+    REGISTER_DEBUG_FUNC(component, DEBUG) \
+    REGISTER_DEBUG_FUNC(component, TRACE)
 
 #endif /* _BYZANCE_DEBUG_H */

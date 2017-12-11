@@ -262,35 +262,42 @@ void ByzanceLogger::write_to_itf(const char* data){
 	}
 }
 
-void ByzanceLogger::new_log(LoggerLevel_t lvl, const char* comp, const char* file, int line, const char* format, ...){
+void ByzanceLogger::new_log(LoggerLevel_t lvl, const char* comp, const char* func, int line, const char* format, ...){
 
 	// logger is not initialised
 	if (!ByzanceLogger::_initialised) {
 		return;
 	}
 
+	// log level is lower than requested
+	if(_log_level<lvl){
+		return;
+	}
+
+	// todo: log prefix
+
+	/*
+	 * solve component name, function, line
+	 */
 	switch(_log_source){
 	case LOGGER_SOURCE_SERIAL:
-		ByzanceLogger::_serial->printf(comp);
-		ByzanceLogger::_serial->printf(": %s, %d: ", file, line);
+		ByzanceLogger::_serial->printf("%s: %s, %d: ", comp, func, line);
 		// wait until written
 		while(!_serial->writeable());
-
 		break;
 
 	#if BYZANCE_SUPPORTS_USB
 	case LOGGER_SOURCE_USB:
-
-		ByzanceLogger::_usb->printf(comp);
-		ByzanceLogger::_usb->printf(": %s, %d: ", file, line);
-
+		ByzanceLogger::_usb->printf("%s: %s, %d: ", comp, func, line);
 		// wait until written
 		while(!_usb->writeable());
-
 		break;
 	#endif
 	}
 
+	/*
+	 * serialize text
+	 */
 	va_list arg;
 	va_start (arg, format);
 	vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);

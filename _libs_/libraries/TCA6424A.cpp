@@ -32,6 +32,8 @@ THE SOFTWARE.
 
 #include "TCA6424A.h"
 
+REGISTER_DEBUG(TCA6424A);
+
 /** Default constructor, uses default I2C address.
  * @see TCA6424A_DEFAULT_ADDRESS
  */
@@ -97,7 +99,7 @@ bool TCA6424A::readAll(uint8_t *banks) {
 
     rc = _read_bytes(_addr, TCA6424A_RA_INPUT0 | TCA6424A_AUTO_INCREMENT, 3, banks);
 
-    TCA6424A_TRACE("readAll rc = %d\n", rc);
+    __TRACE("readAll rc = %d\n", rc);
 }
 /** Get all pin logic levels from all banks.
  * Reads into individual 1-byte containers.
@@ -114,7 +116,7 @@ bool TCA6424A::readAll(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2) {
     *bank1 = _buffer[1];
     *bank2 = _buffer[2];
 
-    TCA6424A_TRACE("readAll rc = %d\n", rc);
+    __TRACE("readAll rc = %d\n", rc);
 }
 
 // OUTPUT* registers (x4h - x6h)
@@ -351,7 +353,7 @@ bool	TCA6424A::_write_byte(uint8_t devAddr, uint8_t regAddr, uint8_t data) {
 
 int8_t	TCA6424A::_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t *data) {
 
-	TCA6424A_TRACE("TCA6424: _read_bytes: _addr = %d\n", _addr);
+	__TRACE("_read_bytes: _addr = %d\n", _addr);
 
 	int rc 				= 0;
 
@@ -359,28 +361,28 @@ int8_t	TCA6424A::_read_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, u
 	// rc 0 on success, otherwise failure
 	rc = _i2c->write(devAddr<<1, (const char*)&regAddr, 1, 1);
 	if(rc){
-		TCA6424A_ERROR("TCA6424: _read_bytes: write failed\n");
+		__ERROR("_read_bytes: write failed\n");
 		return 0;
 	}
 
-	TCA6424A_TRACE("TCA6424: _read_bytes: write addr = %d, reg = %d, ret1 = %d\n", devAddr, regAddr, rc);
+	__TRACE("_read_bytes: write addr = %d, reg = %d, ret1 = %d\n", devAddr, regAddr, rc);
 
 	// read it
 	// rc 0 on success, otherwise failure
 	rc = _i2c->read(devAddr<<1, (char*)data, length);
 	if(rc){
-		TCA6424A_ERROR("TCA6424: _read_bytes: read failed\n");
+		__ERROR("_read_bytes: read failed\n");
 		return 0;
 	}
 
-	TCA6424A_TRACE("TCA6424: _read_bytes: read ret1 = %d, returning = %d\n", rc, length);
+	__TRACE("_read_bytes: read ret1 = %d, returning = %d\n", rc, length);
 
 	return length;
 }
 
 bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, uint8_t* data) {
 
-	TCA6424A_TRACE("TCA6424: _write_bytes: _addr = %d\n", _addr);
+	__TRACE("_write_bytes: _addr = %d\n", _addr);
 
 	int rc 				= 0;
 
@@ -388,21 +390,21 @@ bool	TCA6424A::_write_bytes(uint8_t devAddr, uint8_t regAddr, uint8_t length, ui
 	// rc 0 on success, otherwise failure
 	rc = _i2c->write(devAddr<<1, (const char*)&regAddr, 1, 1);
 	if(rc){
-		TCA6424A_ERROR("TCA6424: _write_bytes: write failed\n");
+		__ERROR("_write_bytes: write failed\n");
 		return 0;
 	}
 
-	TCA6424A_TRACE("TCA6424: _write_bytes: write addr = %d, reg = %d, ret1 = %d\n", devAddr, regAddr, rc);
+	__TRACE("_write_bytes: write addr = %d, reg = %d, ret1 = %d\n", devAddr, regAddr, rc);
 
 	// write it
 	// rc 0 on success, otherwise failure
 	rc = _i2c->write(devAddr<<1, (char*)data, length);
 	if(rc){
-		TCA6424A_ERROR("TCA6424: _write_bytes: write failed\n");
+		__ERROR("_write_bytes: write failed\n");
 		return 0;
 	}
 
-	TCA6424A_TRACE("TCA6424: _write_bytes: write ret1 = %d, returning = %d\n", rc, length);
+	__TRACE("_write_bytes: write ret1 = %d, returning = %d\n", rc, length);
 
 	return length;
 }

@@ -7,14 +7,14 @@
 
 #include "TLC59116.h"
 
-
+REGISTER_DEBUG(TLC59116);
 
 TLC59116::TLC59116(void){
 	_addr = TLC59116_DEFAULT_ADDRESS;
 	_i2c = NULL;
 	_initialized = false;
 
-	TLC59116_TRACE("TLC59116 Constructor: _addr: 0x%02X (%d)\n", _addr, _addr);
+	__TRACE("_addr: 0x%02X (%d)\n", _addr, _addr);
 }
 
 
@@ -30,7 +30,7 @@ uint8_t TLC59116::initialize(PinName sda, PinName scl) {
 	_i2c = new I2C(sda, scl);
 
 	if(_i2c == NULL){
-		TLC59116_ERROR("TLC59116: I2C constructor failed:\n");
+		__ERROR("I2C constructor failed:\n");
 		return 2;
 	}
 	_i2c->frequency(400000);
@@ -52,7 +52,7 @@ uint8_t TLC59116::initialize(PinName sda, PinName scl) {
 
 	rc = _i2c->write(_addr, (const char*)reg, 3, false);
 	if(rc){
-		TLC59116_ERROR("TLC59116: _write_bytes: write failed (%d)\n", rc);
+		__ERROR("_write_bytes: write failed (%d)\n", rc);
 		return 1;
 	}
 
@@ -68,11 +68,11 @@ uint8_t TLC59116::initialize(PinName sda, PinName scl) {
 
 	rc = _i2c->write(_addr, (const char*)reg, 7, false);
 	if(rc){
-		TLC59116_ERROR("TLC59116: _write_bytes: write failed (%d)\n", rc);
+		__ERROR("_write_bytes: write failed (%d)\n", rc);
 		return 1;
 	}
 
-	TLC59116_TRACE("TLC59116: initialize ok\n");
+	__TRACE("initialize ok\n");
 	return 0;
 }
 
@@ -81,7 +81,7 @@ uint8_t TLC59116::reset_sw(void){
 	int rc = 0;
 	char reg[2] = {0xA5, 0x5A};	// Two specific values wire on address TLC59116_SW_RESET_ADDRESS
 
-	TLC59116_TRACE("TLC59116: reset_sw entered\n");
+	__TRACE("reset_sw entered\n");
 
 	// Is driver already initialized?
 	if(!_initialized){
@@ -92,11 +92,11 @@ uint8_t TLC59116::reset_sw(void){
 	// The Software Reset Call
 	rc = _i2c->write(TLC59116_RESET, (const char*)reg, 2, false);
 	if(rc){
-		TLC59116_ERROR("TLC59116: _write_bytes: write failed (%d)\n", rc);
+		__ERROR("_write_bytes: write failed (%d)\n", rc);
 		return 1;
 	}
 
-	TLC59116_TRACE("TLC59116: reset_sw ok\n");
+	__TRACE("TLC59116: reset_sw ok\n");
 	return 0;
 }
 
@@ -105,7 +105,7 @@ uint8_t TLC59116::set_register(uint8_t address, uint8_t value){
 	int rc = 0;
 	char reg[2];
 
-	TLC59116_TRACE("TLC59116: set_register entered (%d, %d)\n", address, value);
+	__TRACE("set_register entered (%d, %d)\n", address, value);
 
 	// Is driver already initialized?
 	if(!_initialized){
@@ -119,11 +119,11 @@ uint8_t TLC59116::set_register(uint8_t address, uint8_t value){
 
 	rc = _i2c->write(_addr, (const char*)reg, 2, false);
 	if(rc){
-		TLC59116_ERROR("TLC59116: set_register failed (%d)\n", rc);
+		__ERROR("set_register failed (%d)\n", rc);
 		return 2;
 	}
 
-	TLC59116_TRACE("TLC59116: set_register ok\n");
+	__TRACE("set_register ok\n");
 	return 0;
 }
 
@@ -131,7 +131,7 @@ uint8_t TLC59116::set_register(uint8_t address, uint8_t value){
 
 
 uint8_t TLC59116::set_channel(uint8_t channel, uint8_t pwm){
-	TLC59116_TRACE("TLC59116: set_channel entered (%d, %d)\n", channel, pwm);
+	__TRACE("set_channel entered (%d, %d)\n", channel, pwm);
 
 	// Check channel validity
 	if(channel > 16){
@@ -142,7 +142,7 @@ uint8_t TLC59116::set_channel(uint8_t channel, uint8_t pwm){
 	if(set_register(TLC59116_PWM0 + channel, pwm)){
 		return 2;
 	}
-	TLC59116_TRACE("TLC59116: set_channel ok\n");
+	__TRACE("set_channel ok\n");
 	return 0;
 }
 
@@ -151,7 +151,7 @@ uint8_t TLC59116::set_all_channels(uint8_t * data){
 	int rc = 0;
 	char reg[17];
 
-	TLC59116_TRACE("TLC59116: set_all_channels entered\n");
+	__TRACE("set_all_channels entered\n");
 
 	// Check data validity
 	if(data == NULL){
@@ -171,22 +171,22 @@ uint8_t TLC59116::set_all_channels(uint8_t * data){
 
 	rc = _i2c->write(_addr, (const char*)reg, 17, false);
 	if(rc){
-		TLC59116_ERROR("TLC59116: set_all_channels failed (%d)\n", rc);
+		__ERROR("set_all_channels failed (%d)\n", rc);
 		return 2;
 	}
 
-	TLC59116_TRACE("TLC59116: set_all_channels ok\n");
+	__TRACE("set_all_channels ok\n");
 	return 0;
 }
 
 uint8_t TLC59116::set_global_pwm(uint8_t pwm){
-	TLC59116_TRACE("TLC59116: set_global_pwm entered (%d)\n", pwm);
+	__TRACE("set_global_pwm entered (%d)\n", pwm);
 
 	// Set PWM value registers
 	if(set_register(TLC59116_GRPPWM, pwm)){
 		return 1;
 	}
-	TLC59116_TRACE("TLC59116: set_global_pwm ok\n");
+	__TRACE("set_global_pwm ok\n");
 	return 0;
 }
 

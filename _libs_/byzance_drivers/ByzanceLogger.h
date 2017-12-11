@@ -76,7 +76,7 @@ public:
 	static int	debug(const char* format, ...);
 	static int	trace(const char* format, ...);
 
-	static void new_log(LoggerLevel_t lvl, const char* comp, const char* file, int line, const char* format, ...);
+	static void new_log(LoggerLevel_t lvl, const char* comp, const char* func, int line, const char* format, ...);
 
 protected:
 
