@@ -165,9 +165,8 @@ void init(){
 	rc = rfid.readFromRegister(GsNReg);
 	to_computer("GsNReg = %X\n", rc);
 
+	//roller.enable_automatic_mode();
 
-
-  roller.enable_automatic_mode();
 	// triple beep after init
 	for(i=0; i<3; i++) {
 		backlight.write(0);
