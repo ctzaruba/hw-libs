@@ -281,8 +281,8 @@ void ByzanceLogger::new_log(LoggerLevel_t lvl, const char* comp, const char* fil
 	#if BYZANCE_SUPPORTS_USB
 	case LOGGER_SOURCE_USB:
 
-		ByzanceLogger::_serial->printf(comp);
-		ByzanceLogger::_serial->printf(": %s, %d: ", file, line);
+		ByzanceLogger::_usb->printf(comp);
+		ByzanceLogger::_usb->printf(": %s, %d: ", file, line);
 
 		// wait until written
 		while(!_usb->writeable());
