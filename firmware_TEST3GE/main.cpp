@@ -57,7 +57,7 @@ void pre_init(){
 
 	ByzanceLogger::init(&dbg);
 
-	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
 	dbg.baud(115200);

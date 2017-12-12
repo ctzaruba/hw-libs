@@ -86,7 +86,7 @@ void init(){
     ByzanceLogger::init(&pc);
     printf("normal pf\n");
     pc.printf("via pc\n");
-	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
 }

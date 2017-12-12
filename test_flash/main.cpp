@@ -7,7 +7,7 @@ Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 void pre_init(){
 
 	ByzanceLogger::init(&pc);
-	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
 	pc.baud(115200);

@@ -20,7 +20,7 @@ void pre_init(){
 	ByzanceLogger::init(&pc);
 	//ByzanceLogger::init(&usb);
 
-	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
 	pc.baud(115200);

@@ -7,15 +7,15 @@
 #include "USBSerial.h"
 #endif
 
-typedef enum {
-	LOGGER_LEVEL_LOG		= (int8_t)-1,
-	LOGGER_LEVEL_NONE		= (int8_t)0,
-	LOGGER_LEVEL_ERROR		= (int8_t)1,
-	LOGGER_LEVEL_WARNING	= (int8_t)2,
-	LOGGER_LEVEL_INFO		= (int8_t)3,
-	LOGGER_LEVEL_DEBUG		= (int8_t)4,
-	LOGGER_LEVEL_TRACE		= (int8_t)5
-} LoggerLevel_t;
+enum DebugLevel_t {
+    DEBUG_LEVEL_LOG = -1,
+    DEBUG_LEVEL_NONE = 0,
+    DEBUG_LEVEL_ERROR = 1,
+    DEBUG_LEVEL_WARNING = 2,
+    DEBUG_LEVEL_INFO = 3,
+    DEBUG_LEVEL_DEBUG = 4,
+    DEBUG_LEVEL_TRACE = 5
+};
 
 typedef enum{
 	LOGGER_SOURCE_SERIAL	= 0,
@@ -63,7 +63,7 @@ public:
 
 	static void set_baud(int baud);
 
-	static void set_level(LoggerLevel_t level);
+	static void set_level(DebugLevel_t level);
 	static void enable_prefix(bool prefix = true);
 
 	/*
@@ -76,7 +76,8 @@ public:
 	static int	debug(const char* format, ...);
 	static int	trace(const char* format, ...);
 
-	static void new_log(LoggerLevel_t lvl, const char* comp, const char* func, int line, const char* format, ...);
+	static void new_log(DebugLevel_t lvl, const char* comp, const char* func, int line, const char* format, ...);
+	static void prefix_str(DebugLevel_t lvl, char* prefix);
 
 protected:
 
@@ -90,7 +91,7 @@ protected:
 
 	static LoggerSource_t _log_source;
 
-	static LoggerLevel_t _log_level;
+	static DebugLevel_t _log_level;
 	static bool _log_prefix;
 
 	static char _log_buffer[LOGGER_BUFFER_SIZE];

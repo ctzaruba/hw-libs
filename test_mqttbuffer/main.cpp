@@ -18,7 +18,7 @@ int i = 0;
 void pre_init(){
 
 	ByzanceLogger::init(&pc);
-	ByzanceLogger::set_level(LOGGER_LEVEL_DEBUG);
+	ByzanceLogger::set_level(DEBUG_LEVEL_DEBUG);
 
 	pc.baud(115200);
 }
