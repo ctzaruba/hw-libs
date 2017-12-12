@@ -10,6 +10,9 @@ bool 			MqttManager::_initialised = false;
 
 MQTTMANAGER_MUTEX_DEFINITION_C;
 
+// TODO: add bootloader - interface bootloader_print
+REGISTER_DEBUG(MqttManager);
+
 int MqttManager::init(ExtMem* extmem){
 
 	int rc = 0;
@@ -19,27 +22,27 @@ int MqttManager::init(ExtMem* extmem){
 	// load structs
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &_connection_normal, sizeof(mqtt_connection));
 	if(rc){
-		MQTTMANAGER_ERROR("mqttmgr: init: extmem read error (code=%d)\n", rc);
+		__ERROR("init: extmem read error (code=%d)\n", rc);
 		return MQTTMGR_ERROR_MEMORY;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &_connection_backup, sizeof(mqtt_connection));
 	if(rc){
-		MQTTMANAGER_ERROR("mqttmgr: init: extmem read error (code=%d)\n", rc);
+		__ERROR("init: extmem read error (code=%d)\n", rc);
 		return MQTTMGR_ERROR_MEMORY;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_CREDENTIALS, &_credentials_broker, sizeof(mqtt_credentials));
 	if(rc){
-		MQTTMANAGER_ERROR("mqttmgr: init: extmem read error (code=%d)\n", rc);
+		__ERROR("init: extmem read error (code=%d)\n", rc);
 		return MQTTMGR_ERROR_MEMORY;
 	}
 
 	rc = set_defaults();
 	if(rc>0){
-		MQTTMANAGER_WARNING("mqttmgr: init: some component set to default\n");
+		__WARNING("init: some component set to default\n");
 	} else if (rc<0){
-		MQTTMANAGER_ERROR("mqttmgr: init: some component set to default error\n");
+		__ERROR("init: some component set to default error\n");
 	}
 
 	// show structs
@@ -296,27 +299,27 @@ int MqttManager::set_defaults(bool forced){
 	rc = _fix_connection(MQTT_NORMAL, forced);
 	if(rc>0){
 		ret +=rc;
-		MQTTMANAGER_WARNING("mqttmgr: normal connection set to default\n");
+		__WARNING("normal connection set to default\n");
 	} else if (rc<0){
-		MQTTMANAGER_ERROR("mqttmgr: normal connection set to default error\n");
+		__ERROR("normal connection set to default error\n");
 		return -1;
 	}
 
 	rc = _fix_connection(MQTT_BACKUP, forced);
 	if(rc>0){
 		ret +=rc;
-		MQTTMANAGER_WARNING("mqttmgr: backup connection set to default\n");
+		__WARNING("backup connection set to default\n");
 	} else if (rc<0){
-		MQTTMANAGER_ERROR("mqttmgr: backup connection set to default error\n");
+		__ERROR("backup connection set to default error\n");
 		return -1;
 	}
 
 	rc = _fix_credentials(forced);
 	if(rc>0){
 		ret +=rc;
-		MQTTMANAGER_WARNING("mqttmgr: credentials set to default\n");
+		__WARNING("credentials set to default\n");
 	} else if (rc<0){
-		MQTTMANAGER_ERROR("mqttmgr: credentials set to default error\n");
+		__ERROR("credentials set to default error\n");
 		return -1;
 	}
 
@@ -431,11 +434,11 @@ int MqttManager::_save_connection(mqtt_type_t type){
 	switch(type){
 	case MQTT_NORMAL:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_NORMAL, &_connection_normal, sizeof(mqtt_connection));
-		MQTTMANAGER_DEBUG("mqttmgr: _save_connection: normal connection has been saved\n");
+		__DEBUG("_save_connection: normal connection has been saved\n");
 		break;
 	case MQTT_BACKUP:
 		rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_BACKUP, &_connection_backup, sizeof(mqtt_connection));
-		MQTTMANAGER_DEBUG("mqttmgr: _save_connection: backup connection has been saved\n");
+		__DEBUG("_save_connection: backup connection has been saved\n");
 		break;
 	}
 
@@ -448,7 +451,7 @@ int MqttManager::_save_credentials(){
 	int rc = 0;
 
 	rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_MQTT_CREDENTIALS, &_credentials_broker, sizeof(mqtt_credentials));
-	MQTTMANAGER_DEBUG("mqttmgr: _save_connection: normal connection has been saved\n");
+	__DEBUG("_save_connection: normal connection has been saved\n");
 
 	return rc;
 

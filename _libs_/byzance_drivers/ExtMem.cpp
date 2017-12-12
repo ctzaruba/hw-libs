@@ -10,13 +10,16 @@ bool				ExtMem::_initialized;
 uint16_t 			ExtMem::_secure_counter;
 
 EXTMEM_MUTEX_DEFINITION_C;
+
+// TODO: add bootloader - interface bootloader_print
+REGISTER_DEBUG(ExtMem);
  
 ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 
-	EXTMEM_TRACE("extmem: init: start\n");
+	__TRACE("init: start\n");
 
 	if(ExtMem::_initialized){
-		EXTMEM_ERROR("extmem: init: reinit extmem\n");
+		__ERROR("init: reinit extmem\n");
 		return EXTMEM_REINIT;
 	}
 
@@ -46,7 +49,7 @@ ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 	struct_journal journal;
 	rc = read_data(EXTPART_SECURE_INDEX, 0, &journal, sizeof(struct_journal));
 	if(rc>0){
-		EXTMEM_WARNING("extmem: init: journal read failed\n");
+		__WARNING(" init: journal read failed\n");
 		return EXTMEM_NOT_INITIALISED;
 	}
 
@@ -56,11 +59,11 @@ ExtMem_t ExtMem::init(struct external_spiflash *settings, ByzanceSpi * byz_spi){
 	 */
 	rc = _handle_journal(&journal);
 	if(rc>0){
-		EXTMEM_WARNING("extmem: init: transaction in journal found and fixed\n");
+		__WARNING(" init: transaction in journal found and fixed\n");
 	} else if(rc<0){
-		EXTMEM_ERROR("extmem: init: journal recovery failed = %d\n", rc);
+		__ERROR("init: journal recovery failed = %d\n", rc);
 	} else {
-		EXTMEM_TRACE("extmem: init: journal empty\n");
+		__TRACE("init: journal empty\n");
 	}
 
 	return EXTMEM_OK;
@@ -72,7 +75,7 @@ ExtMem_t ExtMem::secure_write(uint32_t address, uint32_t offset, void * data, ui
 
 	// velikost dat je větší než journal
 	if(size>_spi_settings->subsector_size){
-		EXTMEM_ERROR("extmem: secure_read: requested read size is bigger than allowed journal size\n");
+		__ERROR("secure_read: requested read size is bigger than allowed journal size\n");
 		EXTMEM_MUTEX_UNLOCK;
 		return EXTMEM_OVERLAP;
 	}
@@ -119,8 +122,8 @@ ExtMem_t ExtMem::secure_write(uint32_t address, uint32_t offset, void * data, ui
 
 		delka_cteni = konec_cteni - zacatek_cteni;
 
-		//EXTMEM_TRACE("extmem: secure_write: zacatek=0x%08X, konec=0x%08X\n", zacatek_cteni, konec_cteni);
-		//EXTMEM_TRACE("extmem: secure_write: ctu data 0x%08X, delka %d bytu \n", calculate_subsector_begin(zacatek_cteni), delka_cteni);
+		//__TRACE("secure_write: zacatek=0x%08X, konec=0x%08X\n", zacatek_cteni, konec_cteni);
+		//__TRACE("secure_write: ctu data 0x%08X, delka %d bytu \n", calculate_subsector_begin(zacatek_cteni), delka_cteni);
 
 		// nactu subsektor dat
 
@@ -130,11 +133,11 @@ ExtMem_t ExtMem::secure_write(uint32_t address, uint32_t offset, void * data, ui
 
 		nahrazeni_zacatek = zacatek_cteni - calculate_subsector_begin(zacatek_cteni);
 
-		EXTMEM_TRACE("extmem: secure_write: beru pozadovane data od %d a strkam je do bloku od %d, celkem %d bytu\n", precteno, nahrazeni_zacatek, delka_cteni);
+		__TRACE("secure_write: beru pozadovane data od %d a strkam je do bloku od %d, celkem %d bytu\n", precteno, nahrazeni_zacatek, delka_cteni);
 
 		memcpy((_subsector_buffer+nahrazeni_zacatek), (char*)((char*)data + precteno), delka_cteni);
 
-		EXTMEM_TRACE("extmem: secure_write: budu zapisovat do 0x%08X, offset=0x%08X, size=%d\n", EXTPART_SECURE_JOURNAL, i*_spi_settings->subsector_size, _spi_settings->subsector_size);
+		__TRACE("secure_write: budu zapisovat do 0x%08X, offset=0x%08X, size=%d\n", EXTPART_SECURE_JOURNAL, i*_spi_settings->subsector_size, _spi_settings->subsector_size);
 
 		// ulozim subsektor dat do journalu
 		write_data(EXTPART_SECURE_JOURNAL, i*_spi_settings->subsector_size, _subsector_buffer, _spi_settings->subsector_size);
@@ -143,14 +146,14 @@ ExtMem_t ExtMem::secure_write(uint32_t address, uint32_t offset, void * data, ui
 		zacatek_cteni	+= delka_cteni;
 	}
 
-	EXTMEM_TRACE("extmem: secure_write: kopirovani do journalu OK\n");
+	__TRACE("secure_write: kopirovani do journalu OK\n");
 
 	// odted jsou data v journalu platne
 
 	// ulozim si tuto informaci do journal indexu
 	write_data(EXTPART_SECURE_INDEX, 0, &journal, sizeof(struct_journal));
 
-	EXTMEM_TRACE("extmem: secure_write: v journalu vemu %d bloku dat a presunu je do 0x%08X\n", journal.blocks, journal.dest_addr);
+	__TRACE("secure_write: v journalu vemu %d bloku dat a presunu je do 0x%08X\n", journal.blocks, journal.dest_addr);
 
 	/**********************************
 	 * JOURNAL PROCESSING
@@ -160,16 +163,16 @@ ExtMem_t ExtMem::secure_write(uint32_t address, uint32_t offset, void * data, ui
 
 	rc = _handle_journal(&journal);
 	if(rc>0){
-		EXTMEM_WARNING("extmem: secure_write: transaction in journal handled\n");
+		__WARNING(" secure_write: transaction in journal handled\n");
 	} else if(rc<0){
-		EXTMEM_ERROR("extmem: secure_write: journal recovery failed = %d\n", rc);
+		__ERROR("secure_write: journal recovery failed = %d\n", rc);
 	} else {
-		EXTMEM_TRACE("extmem: secure_write: journal empty\n");
+		__TRACE("secure_write: journal empty\n");
 	}
 
-	//EXTMEM_TRACE("-------------------------\n");
-	//EXTMEM_TRACE("extmem: secure_write: END\n");
-	//EXTMEM_TRACE("-------------------------\n");
+	//__TRACE(" -------------------------\n");
+	//__TRACE("secure_write: END\n");
+	//__TRACE(" -------------------------\n");
 
 	EXTMEM_MUTEX_UNLOCK;
 	return EXTMEM_OK;
@@ -181,7 +184,7 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 
 	EXTMEM_MUTEX_LOCK;
 
-	EXTMEM_TRACE("extmem: write_data: start, addr = 0x%08X, offset = %d, size=%d\n", address, offset, size);
+	__TRACE("write_data: start, addr = 0x%08X, offset = %d, size=%d\n", address, offset, size);
 
 	// subsector = nejmenší jednotka, která jde SMAZAT, např. 4 KB
 	// sector = největší jednotka, která jde smazat, např. 64 KB
@@ -259,7 +262,7 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 
 			// ano zapisuju -> netreba ho predtim cist
 			if((zacatek_zapisu==calculate_subsector_begin(zacatek_zapisu))&&(delka_zapisu==_spi_settings->subsector_size)){
-				EXTMEM_TRACE("extmem: write_data: read skip\n");
+				__TRACE("write_data: read skip\n");
 
 				ptr = (char*)data+zapsano;
 
@@ -271,7 +274,7 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 				// např. místo extflash přímo číst touto třídou bez cyklu?!
 				for(j=0; j<(_spi_settings->subsector_size/_spi_settings->page_size); j++){
 					_extflash->read(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, _subsector_buffer + j*_spi_settings->page_size, _spi_settings->page_size);
-					//EXTMEM_ERROR("extmem: write_data: ctu iterace j=%u\n", j);
+					//__ERROR("write_data: ctu iterace j=%u\n", j);
 				}
 
 				nahrazeni_zacatek = zacatek_zapisu - calculate_subsector_begin(zacatek_zapisu);
@@ -301,7 +304,7 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 				}
 
 				if(cnt==_spi_settings->page_size){
-					//EXTMEM_TRACE("extmem: write_data: skip write\n", cnt);
+					//__TRACE("write_data: skip write\n", cnt);
 				} else {
 					_extflash->write(calculate_subsector_begin(zacatek_zapisu) + j*_spi_settings->page_size, ptr + j*_spi_settings->page_size, _spi_settings->page_size);
 				}
@@ -328,7 +331,7 @@ ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32
 
 	EXTMEM_MUTEX_LOCK;
 
-	//EXTMEM_TRACE("extmem: read_data: start, addr = 0x%08X, offset = %d, size=%d\n", address, offset, size);
+	//__TRACE("read_data: start, addr = 0x%08X, offset = %d, size=%d\n", address, offset, size);
 
 	// subsector = nejmenší jednotka, která jde SMAZAT, např. 4 KB
 	// sector = největší jednotka, která jde smazat, např. 64 KB
@@ -355,7 +358,7 @@ ExtMem_t ExtMem::read_data(uint32_t address, uint32_t offset, void *data, uint32
 	// pokud data čouhají o nějaký kus přes celý násobek stránky, musí pracovat s celou další stránkou
 	if((address+offset+size)%_spi_settings->page_size) blocks++;
 
-	//EXTMEM_TRACE("extmem: read_data: blocks = %d\n", blocks);
+	//__TRACE("read_data: blocks = %d\n", blocks);
 
 	for(i = 0; i<blocks; i++){
 
@@ -515,24 +518,24 @@ bool ExtMem::check_ok(void){
 	_extflash->get_jedec_id(&manID, &memType, &memCap);
 
 	if(_spi_settings->manID != manID){
-		EXTMEM_ERROR("extmem: check_ok: expected manid=0x%02X, received=0x%02X\n", _spi_settings->manID, manID);
+		__ERROR("check_ok: expected manid=0x%02X, received=0x%02X\n", _spi_settings->manID, manID);
 		EXTMEM_MUTEX_UNLOCK;
 		return 1;
 	}
 
 	if(_spi_settings->memType != memType){
-		EXTMEM_ERROR("extmem: check_ok: expected memType=0x%02X, received=0x%02X\n", _spi_settings->memType, memType);
+		__ERROR("check_ok: expected memType=0x%02X, received=0x%02X\n", _spi_settings->memType, memType);
 		EXTMEM_MUTEX_UNLOCK;
 		return 1;
 	}
 
 	if(_spi_settings->memCap != memCap){
-		EXTMEM_ERROR("extmem: check_ok: expected memCap=0x%02X, received=0x%02X\n", _spi_settings->memCap, memCap);
+		__ERROR("check_ok: expected memCap=0x%02X, received=0x%02X\n", _spi_settings->memCap, memCap);
 		EXTMEM_MUTEX_UNLOCK;
 		return 1;
 	}
 
-	EXTMEM_TRACE("extmem: check_ok: manID=0x%02X, memType=0x%02X, memCap=0x%02X\n", manID, memType, memCap);
+	__TRACE("check_ok: manID=0x%02X, memType=0x%02X, memCap=0x%02X\n", manID, memType, memCap);
 
 	EXTMEM_MUTEX_UNLOCK;
 	return 0;
@@ -543,27 +546,27 @@ int ExtMem::_handle_journal(struct_journal* journal){
 	EXTMEM_MUTEX_LOCK;
 
 	if(journal->blocks == 0xFFFFFFFF){
-		EXTMEM_TRACE("extmem: _handle_journal: blocks unknown\n", journal->blocks);
+		__TRACE("_handle_journal: blocks unknown\n", journal->blocks);
 		EXTMEM_MUTEX_UNLOCK;
 		return 0;
 	}
 
 	if(journal->dest_addr == 0xFFFFFFFF){
-		EXTMEM_TRACE("extmem: _handle_journal: dest_addr unknown\n", journal->dest_addr);
+		__TRACE("_handle_journal: dest_addr unknown\n", journal->dest_addr);
 		EXTMEM_MUTEX_UNLOCK;
 		return 0;
 	}
 
 	// right now we support only 2 blocks of journal
 	if(journal->blocks > 2){
-		EXTMEM_WARNING("extmem: _handle_journal: blocks=%d too big\n", journal->blocks);
+		__WARNING(" _handle_journal: blocks=%d too big\n", journal->blocks);
 		_empty_journal(journal);
 		EXTMEM_MUTEX_UNLOCK;
 		return -1;
 	}
 
 	if(journal->dest_addr > EXTMEM_SIZEOF){
-		EXTMEM_WARNING("extmem: _handle_journal: dest_addr=0x%08X invalid\n", journal->dest_addr);
+		__WARNING(" _handle_journal: dest_addr=0x%08X invalid\n", journal->dest_addr);
 		_empty_journal(journal);
 		EXTMEM_MUTEX_UNLOCK;
 		return -2;
@@ -577,19 +580,19 @@ int ExtMem::_handle_journal(struct_journal* journal){
 
 		rc = read_data(EXTPART_SECURE_JOURNAL,	i*_spi_settings->subsector_size, _subsector_buffer, _spi_settings->subsector_size);
 		if(rc){
-			EXTMEM_ERROR("extmem: _handle_journal: read error\n");
+			__ERROR("_handle_journal: read error\n");
 			EXTMEM_MUTEX_UNLOCK;
 			return -3;
 		}
 
 		rc = write_data(journal->dest_addr, 	i*_spi_settings->subsector_size, _subsector_buffer, _spi_settings->subsector_size);
 		if(rc){
-			EXTMEM_ERROR("extmem: _handle_journal: write error\n");
+			__ERROR("_handle_journal: write error\n");
 			EXTMEM_MUTEX_UNLOCK;
 			return -4;
 		}
 
-		EXTMEM_TRACE("extmem: secure_write: vzal jsem data z 0x%08X a strcil jsem je do 0x%08X\n", EXTPART_SECURE_JOURNAL + i*_spi_settings->subsector_size, journal->dest_addr + i*_spi_settings->subsector_size);
+		__TRACE("secure_write: vzal jsem data z 0x%08X a strcil jsem je do 0x%08X\n", EXTPART_SECURE_JOURNAL + i*_spi_settings->subsector_size, journal->dest_addr + i*_spi_settings->subsector_size);
 
 	}
 
@@ -610,7 +613,7 @@ int ExtMem::_empty_journal(struct_journal* journal){
 	// myslím, že poslední parametr musí být sizeof(struktura), protože sizeof(pointer) bude = 4
 	write_data(EXTPART_SECURE_INDEX, 0, journal, sizeof(struct_journal));
 
-	EXTMEM_TRACE("extmem: _empty_journal: journal deleted\n");
+	__TRACE("_empty_journal: journal deleted\n");
 
 	EXTMEM_MUTEX_UNLOCK;
 

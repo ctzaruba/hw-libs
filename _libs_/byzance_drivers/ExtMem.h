@@ -28,59 +28,10 @@
  * proto se dává do makra v argumentu
  */
 #define EXTMEM_INIT_CHECK(RET) 	if(!_initialized){\
-							EXTMEM_ERROR("extmem: write_data: extmem is not initialised\n");\
+							__ERROR("extmem is not initialised\n");\
 							return RET;\
 							}\
 
-#ifndef EXTMEM_DEBUGGING
-#define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
-#endif
-
-#if EXTMEM_DEBUGGING
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define EXTMEM_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define EXTMEM_LOG(...);			{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define EXTMEM_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define EXTMEM_ERROR(...);			{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define EXTMEM_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define EXTMEM_WARNING(...);		{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define EXTMEM_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define EXTMEM_INFO(...);			{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define EXTMEM_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define EXTMEM_DEBUG(...);			{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define EXTMEM_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define EXTMEM_TRACE(...);			{}
-	#endif
-
-#else
-	#define EXTMEM_LOG(...);				{}
-	#define EXTMEM_ERROR(...);				{}
-	#define EXTMEM_WARNING(...);			{}
-	#define EXTMEM_INFO(...);				{}
-	#define EXTMEM_DEBUG(...);				{}
-	#define EXTMEM_TRACE(...);				{}
-#endif
 
 typedef enum : unsigned char {
 	EXTMEM_OK				= 0x00, // vše ok

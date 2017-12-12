@@ -1,14 +1,17 @@
 #include "IntMem.h"
     
+// TODO: add bootloader - interface bootloader_print
+REGISTER_DEBUG(IntMem);
+
 IntMem_t IntMem::init(void) {
-	INTMEM_TRACE("intmem: init begin\n");
+	__TRACE("init begin\n");
 
 	HAL_FLASH_Unlock();
 
 	// Clear pending flags (if any)
 	__HAL_FLASH_CLEAR_FLAG(FLASH_FLAG_EOP | FLASH_FLAG_OPERR | FLASH_FLAG_WRPERR | FLASH_FLAG_PGAERR | FLASH_FLAG_PGPERR | FLASH_FLAG_PGSERR);
 
-	INTMEM_TRACE("intmem: init end\n");
+	__TRACE("init end\n");
 
 	return INTMEM_OK;
 
@@ -16,7 +19,7 @@ IntMem_t IntMem::init(void) {
 
 IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress) {
 
-	INTMEM_TRACE("intmem: erase begin\n");
+	__TRACE("erase begin\n");
 
 	// there are sectors in Cortex M4 and pages in Cortex M0
 
@@ -41,18 +44,18 @@ IntMem_t IntMem::erase(uint32_t StartAddress, uint32_t EndAddress) {
 	if (HAL_FLASHEx_Erase(&pEraseInit, &error) != HAL_OK)
 	{
 		// error occurred while page erase
-		INTMEM_ERROR("intmem: erase error\n");
+		__ERROR("erase error\n");
 		return INTMEM_ERASE_ERROR;
 	}
 
-	INTMEM_TRACE("intmem: erase end\n");
+	__TRACE("erase end\n");
 
 	return INTMEM_OK;
 }
 
 IntMem_t IntMem::read_data(uint32_t address, uint32_t offset, void *data, uint32_t size){
 
-	INTMEM_TRACE("intmem: read_data begin\n");
+	__TRACE("read_data begin\n");
 
 	// TODO: přidat podmínku, která kontroluje, jestli čtu v rámci FLASH paměti
 	// TODO: přidat podmínku, co kontroluje návratovou hodnotu z memcpy a případně vrátí error
@@ -60,14 +63,14 @@ IntMem_t IntMem::read_data(uint32_t address, uint32_t offset, void *data, uint32
 	// ByzanceLogger::log("Ctu %d bytu od adresy 0x%08X\n", size, part+offset);
 	memcpy((uint8_t*)data, (void*)(address+offset), size);
 
-	INTMEM_TRACE("intmem: read_data end\n");
+	__TRACE("read_data end\n");
 
 	return INTMEM_OK;
 }
 
 uint32_t IntMem::get_sector(uint32_t address){
 
-	INTMEM_TRACE("intmem: get_sector: begin\n");
+	__TRACE("get_sector: begin\n");
 
 	uint32_t map[FLASH_SECTORS];
 
@@ -86,40 +89,40 @@ uint32_t IntMem::get_sector(uint32_t address){
 	// protože se používá akorát při mazání a M0 maže po stránkách (nikoliv sektorech)
 	// a parametrem není číslo sektoru, ale přímo adresa stránky
 
-	INTMEM_DEBUG("intmem: get sector: index = %d\n", sector);
+	__DEBUG("get sector: index = %d\n", sector);
 
-	INTMEM_TRACE("intmem: get_sector: end\n");
+	__TRACE("get_sector: end\n");
 
 	return sector;
 }
 
 IntMem_t IntMem::write_data(const uint32_t address, const uint32_t offset, const void *data, const uint32_t size, const bool erase){
 
-	INTMEM_TRACE("intmem: write_data begin\n");
+	__TRACE("write_data begin\n");
 
 	static FLASH_EraseInitTypeDef EraseInitStruct;
 
 	// zero size is invalid
 	if(size == 0){
-		INTMEM_ERROR("intmem: write_data error, size is 0\n");
+		__ERROR("write_data error, size is 0\n");
 		return INTMEM_BAD_ADDR;
 	}
 
 	// data are bigger than intmem
 	if (size > INTMEM_SIZEOF){
-		INTMEM_ERROR("intmem: write_data error, data are big\n");
+		__ERROR("write_data error, data are big\n");
 		return INTMEM_DATA_BIG;
 	}
 
 	// data will overflow intmem during write
 	if ((address + offset + size) > INTMEM_BEGIN + INTMEM_SIZEOF){
-		INTMEM_ERROR("intmem: write_data error, data overflow flash\n");
+		__ERROR("write_data error, data overflow flash\n");
 		return INTMEM_DATA_BIG;
 	}
 
 	// zacatek dat je jinde
 	if(address + offset < INTMEM_BEGIN){
-		INTMEM_ERROR("intmem: write_data error, data begin is invalid\n");
+		__ERROR("write_data error, data begin is invalid\n");
 		return INTMEM_BAD_ADDR;
 	}
 

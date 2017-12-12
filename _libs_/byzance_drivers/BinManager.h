@@ -56,71 +56,6 @@ typedef enum{
 extern void bootloader_print(const char* format, ...);
 #endif
 
-/*
- * determine log destination
- */
-#if defined(BYZANCE_BOOTLOADER)
-	#define INTERFACE_LOG		bootloader_print
-	#define INTERFACE_ERROR		bootloader_print
-	#define INTERFACE_WARNING	bootloader_print
-	#define INTERFACE_INFO		bootloader_print
-	#define INTERFACE_DEBUG		bootloader_print
-	#define INTERFACE_TRACE		bootloader_print
-#else
-	#define INTERFACE_LOG		ByzanceLogger::log
-	#define INTERFACE_ERROR		ByzanceLogger::error
-	#define INTERFACE_WARNING	ByzanceLogger::warning
-	#define INTERFACE_INFO		ByzanceLogger::info
-	#define INTERFACE_DEBUG		ByzanceLogger::debug
-	#define INTERFACE_TRACE		ByzanceLogger::trace
-#endif
-
-#if BINMANAGER_DEBUGGING
-	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define BINMANAGER_LOG(...);			INTERFACE_LOG(__VA_ARGS__);
-	#else
-		#define BINMANAGER_LOG(...);			{}
-	#endif
-
-	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define BINMANAGER_ERROR(...);			INTERFACE_ERROR(__VA_ARGS__);
-	#else
-		#define BINMANAGER_ERROR(...);			{}
-	#endif
-
-	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define BINMANAGER_WARNING(...);		INTERFACE_WARNING(__VA_ARGS__);
-	#else
-		#define BINMANAGER_WARNING(...);		{}
-	#endif
-
-	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define BINMANAGER_INFO(...);			INTERFACE_INFO(__VA_ARGS__);
-	#else
-		#define BINMANAGER_INFO(...);			{}
-	#endif
-
-	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define BINMANAGER_DEBUG(...);			INTERFACE_DEBUG(__VA_ARGS__);
-	#else
-		#define BINMANAGER_DEBUG(...);			{}
-	#endif
-
-	#if BINMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define BINMANAGER_TRACE(...);			INTERFACE_TRACE(__VA_ARGS__);
-	#else
-		#define BINMANAGER_TRACE(...);			{}
-	#endif
-
-#else
-	#define BINMANAGER_LOG(...);				{}
-	#define BINMANAGER_ERROR(...);				{}
-	#define BINMANAGER_WARNING(...);			{}
-	#define BINMANAGER_INFO(...);				{}
-	#define BINMANAGER_DEBUG(...);				{}
-	#define BINMANAGER_TRACE(...);				{}
-#endif
-
 #define BINMANAGER_DEFAULT_TIMEOUT	100
 
 #if BYZANCE_BOOTLOADER
@@ -134,7 +69,7 @@ extern void bootloader_print(const char* format, ...);
 	#define BINMANAGER_MUTEX_DEFINITION_C	Mutex  BinManager::_lock
 	#define	BINMANAGER_MUTEX_LOCK \
 		if(_lock.lock(ms)!=osOK){\
-			BINMANAGER_ERROR("binmgr: mutex lock error\n");\
+			__ERROR("mutex lock error\n");\
 			return BINMGR_ERROR_BUSY;\
 		}
 	#define	BINMANAGER_MUTEX_UNLOCK _lock.unlock()
@@ -142,7 +77,7 @@ extern void bootloader_print(const char* format, ...);
 #endif
 
 #define BINMANAGER_INIT_CHECK if(!_initialised){\
-		BINMANAGER_ERROR("binmgr: trying to get/set config but BinManager is not initiased yet\n");\
+		__ERROR("trying to get/set config but BinManager is not initiased yet\n");\
 		return BINMGR_ERROR_UNINITIALIZED;\
 	}\
 

@@ -144,8 +144,8 @@ constexpr DebugLevel connector_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 /*
  * Configurator - trida pro udrzovani configu
  */
-#define CONFIGURATOR_DEBUGGING				OFF
-#define CONFIGURATOR_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
+constexpr bool Configurator_DEBUGGING = true;
+constexpr DebugLevel Configurator_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * Byzance Worker
@@ -172,22 +172,22 @@ constexpr bool MQTTInfo_DEBUGGING = true;
 constexpr DebugLevel MQTTInfo_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
- * Modul externí flashky
+ * Modul externí flashky - low level
  */
-#define SPIFLASH_DEBUGGING  				OFF
-#define SPIFLASH_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool SpiFlash_DEBUGGING = true;
+constexpr DebugLevel SpiFlash_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
- * Modul externí flashky
+ * Modul externí flashky - high level
  */
-#define EXTMEM_DEBUGGING  					ON
-#define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool ExtMem_DEBUGGING = true;
+constexpr DebugLevel ExtMem_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * Modul interní flashky
  */
-#define INTMEM_DEBUGGING  					ON
-#define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool IntMem_DEBUGGING = true;
+constexpr DebugLevel IntMem_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * Flash API pro uživatele
@@ -208,22 +208,16 @@ constexpr bool json_DEBUGGING = true;
 constexpr DebugLevel json_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
- * Rutiny pro update binarek
- */
-#define BINARY_DEBUGGING					ON
-#define BINARY_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
-
-/*
  * Binary manager
  */
-#define BINMANAGER_DEBUGGING				ON
-#define BINMANAGER_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool BinManager_DEBUGGING = true;
+constexpr DebugLevel BinManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * MQTT manager
  */
-#define MQTTMANAGER_DEBUGGING				ON
-#define MQTTMANAGER_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool MqttManager_DEBUGGING = true;
+constexpr DebugLevel MqttManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 
 /*
  * I2C pin expander
@@ -262,17 +256,8 @@ constexpr DebugLevel TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR_NEW;
 #define ROLLERDRIVE_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 /*
- * USED IN BOOTLOADER ONLY
+ * DEBUG MACROS
  */
-#define DEFAULTS_DEBUGGING					OFF
-#define DEFAULTS_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
-
-#define BACKUP_DEBUGGING					ON
-#define BACKUP_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
-
-#define BOOTLOADER_COMMANDS_DEBUGGING		ON
-#define BOOTLOADER_COMMANDS_DEBUGGING_LEVEL	DEBUG_LEVEL_ERROR
-
 #define __LOG(...) __LOG_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
 #define __ERROR(...) __ERROR_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
 #define __WARNING(...) __WARNING_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)

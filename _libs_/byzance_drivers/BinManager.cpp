@@ -25,6 +25,9 @@ Callback<void(bin_component_t comp,	bin_state_t state)>	BinManager::_state_chang
 
 Callback<void(void)>									BinManager::_led_blink;
 
+// TODO: add bootloader - interface bootloader_print
+REGISTER_DEBUG(BinManager);
+
 int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 	int rc = 0;
@@ -45,42 +48,42 @@ int BinManager::init(ExtMem* extmem, IntMem* intmem){
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BUFFER, &_bin_buffer.bin, sizeof(struct_binary));
 	if(rc){
-		BINMANAGER_ERROR("binmgr: init: init error (code=%d)\n", rc);
+		__ERROR("init: init error (code=%d)\n", rc);
 		return BINMGR_ERROR_MEMORY;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BACKUP, &_bin_backup.bin, sizeof(struct_binary));
 	if(rc){
-		BINMANAGER_ERROR("binmgr: init: init error (code=%d)\n", rc);
+		__ERROR("init: init error (code=%d)\n", rc);
 		return BINMGR_ERROR_MEMORY;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_FIRMWARE, &_bin_firmware.bin, sizeof(struct_binary));
 	if(rc){
-		BINMANAGER_ERROR("binmgr: init: init error (code=%d)\n", rc);
+		__ERROR("init: init error (code=%d)\n", rc);
 		return BINMGR_ERROR_MEMORY;
 	}
 
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_BOOTLOADER, &_bin_bootloader.bin, sizeof(struct_binary));
 	if(rc){
-		BINMANAGER_ERROR("binmgr: init: init error (code=%d)\n", rc);
+		__ERROR("init: init error (code=%d)\n", rc);
 		return BINMGR_ERROR_MEMORY;
 	}
 
 	rc = set_defaults();
 	if(rc>0){
-		BINMANAGER_WARNING("binmgr: init: some component set to default\n");
+		__WARNING("init: some component set to default\n");
 	} else if (rc<0){
-		BINMANAGER_ERROR("binmgr: init: some component set to default error\n");
+		__ERROR("init: some component set to default error\n");
 	}
 
-	BINMANAGER_DEBUG("binmgr: init: bootloader state:\n");
+	__DEBUG("init: bootloader state:\n");
 	show_binary(&_bin_bootloader.bin);
-	BINMANAGER_DEBUG("binmgr: init: firmware state:\n");
+	__DEBUG("init: firmware state:\n");
 	show_binary(&_bin_firmware.bin);
-	BINMANAGER_DEBUG("binmgr: init: buffer state:\n");
+	__DEBUG("init: buffer state:\n");
 	show_binary(&_bin_buffer.bin);
-	BINMANAGER_DEBUG("binmgr: init: backup state:\n");
+	__DEBUG("init: backup state:\n");
 	show_binary(&_bin_backup.bin);
 
 	/*
@@ -140,36 +143,36 @@ int BinManager::set_defaults(bool forced){
 	rc = _fix_component(BIN_COMPONENT_BOOTLOADER, forced);
 	if(rc>0){
 		ret +=rc;
-		BINMANAGER_WARNING("binmgr: bootloader set to default\n");
+		__WARNING("bootloader set to default\n");
 	} else if (rc<0){
-		BINMANAGER_ERROR("binmgr: bootloader set to default error\n");
+		__ERROR("bootloader set to default error\n");
 		return -1;
 	}
 
 	rc = _fix_component(BIN_COMPONENT_FIRMWARE, forced);
 	if(rc>0){
 		ret +=rc;
-		BINMANAGER_WARNING("binmgr: firmware set to default\n");
+		__WARNING("firmware set to default\n");
 	} else if (rc<0){
-		BINMANAGER_ERROR("binmgr: firmware set to default error\n");
+		__ERROR("firmware set to default error\n");
 		return -2;
 	}
 
 	rc = _fix_component(BIN_COMPONENT_BACKUP, forced);
 	if(rc>0){
 		ret +=rc;
-		BINMANAGER_WARNING("binmgr: backup set to default\n");
+		__WARNING("backup set to default\n");
 	} else if (rc<0){
-		BINMANAGER_ERROR("binmgr: backup set to default error\n");
+		__ERROR("backup set to default error\n");
 		return -3;
 	}
 
 	rc = _fix_component(BIN_COMPONENT_BUFFER, forced);
 	if(rc>0){
 		ret +=rc;
-		BINMANAGER_WARNING("binmgr: buffer set to default\n");
+		__WARNING("buffer set to default\n");
 	} else if (rc<0){
-		BINMANAGER_ERROR("binmgr: buffer set to default error\n");
+		__ERROR("buffer set to default error\n");
 		return -4;
 	}
 
@@ -483,7 +486,7 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val, uint32_t ms){
 	// parameter has changed
 	if(val!=_component_ptr(comp)->bin.state){
 
-		BINMANAGER_DEBUG("binmgr: state of comp = %s has changed from %s to %s\n", _name, _state_old, _state_new);
+		__DEBUG("state of comp = %s has changed from %s to %s\n", _name, _state_old, _state_new);
 
 		_component_ptr(comp)->bin.state = val;
 		rc = _save_binary(comp);
@@ -498,7 +501,7 @@ int BinManager::set_state(bin_component_t comp, bin_state_t val, uint32_t ms){
 		}
 
 	} else {
-		BINMANAGER_TRACE("binmgr: state of comp = %s is %s (unchanged)\n", _name, _state_old);
+		__TRACE("state of comp = %s is %s (unchanged)\n", _name, _state_old);
 	}
 
 	BINMANAGER_MUTEX_UNLOCK;
@@ -511,13 +514,13 @@ int BinManager::yield(){
 
 	// if some components needs attention, rc!=0
 
-	//BINMANAGER_TRACE("binmgr: going to do backup function; rc=%d\n", rc);
+	//__TRACE("going to do backup function; rc=%d\n", rc);
 	rc += _backup_function();
-	//BINMANAGER_TRACE("binmgr: backup function done; rc=%d\n", rc);
+	//__TRACE("backup function done; rc=%d\n", rc);
 
-	//BINMANAGER_TRACE("binmgr: going to do erase function; rc=%d\n", rc);
+	//__TRACE("going to do erase function; rc=%d\n", rc);
 	rc += _erase_function();
-	//BINMANAGER_TRACE("binmgr: erase function done; rc=%d\n", rc);
+	//__TRACE("erase function done; rc=%d\n", rc);
 
 	return rc;
 
@@ -533,29 +536,29 @@ int BinManager::restore_processes(){
 	// - if backup is invalid &&
 	// - firmware is valid
 	if(_bin_backup.bin.state==BINSTRUCT_STATE_INVALID && _bin_firmware.bin.state==BINSTRUCT_STATE_VALID){
-		BINMANAGER_WARNING("binmgr: restore_processes: backup process wasn't sucesfully finished, finishing now\n");
+		__WARNING("restore_processes: backup process wasn't sucesfully finished, finishing now\n");
 
 		rc = BinManager::backup_start();
 		if(rc == BINMGR_BACKUP_STARTED){
 
-			BINMANAGER_WARNING("binmgr: restore_processes: backup started\n");
+			__WARNING("restore_processes: backup started\n");
 
 			// yield until BinManager needs to yield
 			do{
 				rc = BinManager::yield();
 			} while(rc);
 
-			BINMANAGER_WARNING("binmgr: restore_processes: backup finished\n");
+			__WARNING("restore_processes: backup finished\n");
 
 			ret++;
 
 		} else if (rc == BINMGR_SKIPPED){
 
-			BINMANAGER_WARNING("binmgr: restore_processes: no backup is needed\n");
+			__WARNING("restore_processes: no backup is needed\n");
 
 		} else {
 
-			BINMANAGER_ERROR("binmgr: restore_processes: backup error = %d\n", rc);
+			__ERROR("restore_processes: backup error = %d\n", rc);
 
 		}
 	}
@@ -563,7 +566,7 @@ int BinManager::restore_processes(){
 
 	// erase memory
 	if(_bin_buffer.bin.state==BINSTRUCT_STATE_ERASING){
-		BINMANAGER_WARNING("binmgr: restore_processes: erase memory process wasn't sucesfully finished, finishing now\n");
+		__WARNING("restore_processes: erase memory process wasn't sucesfully finished, finishing now\n");
 
 		buffer_erase(EXTMEM_SIZEOF_BUFFER);
 
@@ -572,7 +575,7 @@ int BinManager::restore_processes(){
 			rc = BinManager::yield();
 		} while(rc);
 
-		BINMANAGER_WARNING("binmgr: restore_processes: erase finished\n");
+		__WARNING("restore_processes: erase finished\n");
 
 		ret++;
 
@@ -591,7 +594,7 @@ int BinManager::fix_build_id(const char* build_id){
 	if((strcmp(build_id, _bin_firmware.bin.build_id)) != 0){
 
 		// expected and currently running ID's are different
-		BINMANAGER_DEBUG("binmgr: fix_bid: previous id = %s, current id = %s\n", _bin_firmware.bin.build_id, build_id);
+		__DEBUG("fix_bid: previous id = %s, current id = %s\n", _bin_firmware.bin.build_id, build_id);
 
 		_bin_firmware.bin.size				  = INTMEM_SIZEOF_FIRMWARE;
 		_bin_firmware.bin.crc 				  = 0;
@@ -603,13 +606,13 @@ int BinManager::fix_build_id(const char* build_id){
 
 		set_state(BIN_COMPONENT_FIRMWARE, BINSTRUCT_STATE_VALID);
 
-		BINMANAGER_DEBUG("binmgr: fix_bid: new firmware info:\n");
+		__DEBUG("fix_bid: new firmware info:\n");
 		show_binary(&_bin_firmware.bin);
 
 		// save changes
 		rc = _save_binary(BIN_COMPONENT_FIRMWARE);
 		if(rc){
-			BINMANAGER_ERROR("binmgr: fix_bid: extmem write error, catastrophic failure (code=%d)\n", rc);
+			__ERROR("fix_bid: extmem write error, catastrophic failure (code=%d)\n", rc);
 			return BINMGR_ERROR_MEMORY;
 		}
 
@@ -617,7 +620,7 @@ int BinManager::fix_build_id(const char* build_id){
 
 	}
 
-	BINMANAGER_INFO("binmgr: fix_bid: build ID check OK\n");
+	__INFO(" fix_bid: build ID check OK\n");
 	return BINMGR_OK;
 
 }
@@ -648,7 +651,7 @@ int BinManager::fix_bootloader(const char* version){
 		return BINMGR_FIXED;
 	}
 
-	BINMANAGER_INFO("binmgr: fix_bid: build ID check OK\n");
+	__INFO(" fix_bid: build ID check OK\n");
 	return BINMGR_OK;
 }
 
@@ -656,10 +659,10 @@ int BinManager::backup_start(bool check_build_id){
 
 	int rc;
 
-	BINMANAGER_WARNING("binmgr: backup_start: function start\n");
+	__WARNING("backup_start: function start\n");
 
 	if(_bin_backup.busy){
-		BINMANAGER_WARNING("binmgr: backup_start: already in progress\n");
+		__WARNING("backup_start: already in progress\n");
 		return BINMGR_ERROR_BUSY;
 	}
 
@@ -670,7 +673,7 @@ int BinManager::backup_start(bool check_build_id){
 	 * in all cases backup should be valid from constructor
 	 */
 	if(_bin_buffer.busy){
-		BINMANAGER_WARNING("binmgr: backup_start: buffer is busy - probably erasing or uploading data\n");
+		__WARNING("backup_start: buffer is busy - probably erasing or uploading data\n");
 		return BINMGR_ERROR_BUSY;
 	}
 
@@ -679,19 +682,19 @@ int BinManager::backup_start(bool check_build_id){
 	 * It's usually after "defaults" command in bootloader
 	 */
 	if(_bin_firmware.bin.state != BINSTRUCT_STATE_VALID){
-		BINMANAGER_WARNING("binmgr: backup_start: invalid firmware, nothing to backup\n");
+		__WARNING("backup_start: invalid firmware, nothing to backup\n");
 		return BINMGR_ERROR_FAILED;
 	}
 
 	// backup file is invalid or current backup doesn't match running firmware
 	if((_bin_backup.bin.state!=BINSTRUCT_STATE_VALID)||(check_build_id&&(strcmp(_bin_firmware.bin.build_id, _bin_backup.bin.build_id)!=0))){
 
-		BINMANAGER_WARNING("binmgr: backup_start: backup is invalid, starting procedure\n");
+		__WARNING("backup_start: backup is invalid, starting procedure\n");
 
 		rc = _backup_prepare();
 		if(rc==0){
 
-			BINMANAGER_WARNING("binmgr: backup_start: already backed up\n");
+			__WARNING("backup_start: already backed up\n");
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_VALID);
 			_bin_backup.busy	= false;
 
@@ -699,7 +702,7 @@ int BinManager::backup_start(bool check_build_id){
 
 		} else if (rc<0){
 
-			BINMANAGER_ERROR("binmgr: backup_start: backup fail %d\n", rc);
+			__ERROR("backup_start: backup fail %d\n", rc);
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_bin_backup.busy	= false;
 
@@ -710,7 +713,7 @@ int BinManager::backup_start(bool check_build_id){
 			_backup_index 	= 0;
 			_backup_counter = rc;
 
-			BINMANAGER_WARNING("binmgr: backup_start: has started, cnt = %d\n", rc);
+			__WARNING("backup_start: has started, cnt = %d\n", rc);
 			set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 			_bin_backup.busy	= true;
 
@@ -720,7 +723,7 @@ int BinManager::backup_start(bool check_build_id){
 
 	}
 
-	BINMANAGER_WARNING("binmgr: backup: backup already done\n");
+	__WARNING("backup: backup already done\n");
 
 	return BINMGR_SKIPPED;
 }
@@ -765,7 +768,7 @@ int BinManager::buffer_prepare(struct_binary* bin){
 
 		buffer_erase(bin->size);
 
-		BINMANAGER_INFO("binmgr: buffer_prepare: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
+		__INFO(" buffer_prepare: erase extmem from index 0x%02X, num=0x%02X\n", _erase_index, _erase_counter);
 
 	}
 
@@ -802,7 +805,7 @@ int BinManager::write_bin_part(char* data, uint32_t size){
 	// poslední parametr je uvedený nepovinně proto, že před zápisem nebudu stránku promazávat, protože to se stalo v upload_start
 	rc = _extmem->write_data(EXTPART_BUFFER, _bin_size_written, data, size, false);
 	if(rc){
-		BINMANAGER_DEBUG("binmgr: write_bin_part: flash write error\n");
+		__DEBUG("write_bin_part: flash write error\n");
 		return 1;
 	}
 
@@ -816,7 +819,7 @@ int BinManager::write_bin_part(char* data, uint32_t size){
 	tmp_progress = (_bin_size_written*100)/tmp32;
 	BinManager::set_progress(BIN_COMPONENT_BUFFER, (uint8_t)tmp_progress);
 
-	BINMANAGER_DEBUG("binmgr: write_bin_part: succesfully written %d bytes so far\n", _bin_size_written);
+	__DEBUG("write_bin_part: succesfully written %d bytes so far\n", _bin_size_written);
 
 	return 0;
 }
@@ -828,17 +831,17 @@ int	BinManager::update_component(bin_component_t comp){
 	int		rc = 0;
 	uint32_t cnt = 0;
 
-	BINMANAGER_TRACE("binmgr: update start\n");
+	__TRACE("update start\n");
 
 	switch(comp){
 	case BIN_COMPONENT_BOOTLOADER:
-		BINMANAGER_TRACE("binmgr: update component bootloader\n");
+		__TRACE("update component bootloader\n");
 		break;
 	case BIN_COMPONENT_BACKUP:
-		BINMANAGER_TRACE("binmgr: update component backup\n");
+		__TRACE("update component backup\n");
 		break;
 	default:
-		BINMANAGER_ERROR("binmgr: update component ERROR\n");
+		__ERROR("update component ERROR\n");
 	}
 
 	BinManager::show_binary(&_bin_buffer.bin);
@@ -865,10 +868,10 @@ int	BinManager::update_component(bin_component_t comp){
 	case BIN_COMPONENT_BOOTLOADER:
 
 		// erase bootloader section
-		BINMANAGER_INFO("binmgr: erase intmem addr 0x%08X-0x%08X\n", INTMEM_BEGIN, INTMEM_BEGIN + _bin_buffer.bin.size);
+		__INFO(" erase intmem addr 0x%08X-0x%08X\n", INTMEM_BEGIN, INTMEM_BEGIN + _bin_buffer.bin.size);
 		rc = _intmem->erase(INTMEM_BEGIN, INTMEM_BEGIN + _bin_buffer.bin.size);
 		if(rc != INTMEM_OK){
-			BINMANAGER_ERROR("binmgr: intmem erase error");
+			__ERROR("intmem erase error");
 			return BINMGR_ERROR_MEMORY;
 		}
 		break;
@@ -879,10 +882,10 @@ int	BinManager::update_component(bin_component_t comp){
 		subsector_begin		= _extmem->calculate_subsector_index(EXTPART_BACKUP);
 		// todo: skutečně +1 na konci?!
 		subsector_counter	= _extmem->calculate_subsector_index(EXTPART_BACKUP + _bin_buffer.bin.size) - _extmem->calculate_subsector_index(EXTPART_BACKUP) + 1;
-		BINMANAGER_DEBUG("binmgr: erase extmem %d sectors from sector %d\n", subsector_counter, subsector_begin);
+		__DEBUG("erase extmem %d sectors from sector %d\n", subsector_counter, subsector_begin);
 		rc = _extmem->erase_subsectors(subsector_begin, subsector_counter);
 		if(rc != 0){
-			BINMANAGER_ERROR("binmgr: erase error.\n");
+			__ERROR("erase error.\n");
 			return BINMGR_ERROR_MEMORY;
 		}
 		break;
@@ -896,7 +899,7 @@ int	BinManager::update_component(bin_component_t comp){
 	cnt = _bin_buffer.bin.size/ADDR_FLASH_DEVICE_PAGE_SIZE;
 	if(_bin_buffer.bin.size % ADDR_FLASH_DEVICE_PAGE_SIZE) cnt++;
 
-	BINMANAGER_TRACE("binmgr: ready to copy %d pages\n", cnt);
+	__TRACE("ready to copy %d pages\n", cnt);
 
 	/*
 	 * UPDATE PROCESS
@@ -906,24 +909,24 @@ int	BinManager::update_component(bin_component_t comp){
 		/*
 		 * READ PAGE FROM SOURCE BUFFER
 		 */
-		BINMANAGER_TRACE("binmgr: reading page %03d/%03d\n", i, cnt);
+		__TRACE("reading page %03d/%03d\n", i, cnt);
 		rc = _extmem->read_data(EXTPART_BUFFER, i * ADDR_FLASH_DEVICE_PAGE_SIZE, ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE);
 		if(rc != EXTMEM_OK){
-			BINMANAGER_ERROR("binmgr: extmem read error");
+			__ERROR("extmem read error");
 			return BINMGR_ERROR_MEMORY;
 		}
 
 		/*
 		 * WRITE PAGE TO ITS DESTINATION
 		 */
-		BINMANAGER_TRACE("binmgr: writing page %03d/%03d\n", i, cnt);
+		__TRACE("writing page %03d/%03d\n", i, cnt);
 
 		switch(comp){
 
 		case BIN_COMPONENT_BOOTLOADER:
 			rc = _intmem->write_data(INTMEM_BEGIN, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 			if(rc != INTMEM_OK){
-				BINMANAGER_ERROR("binmgr: write error");
+				__ERROR("write error");
 				return BINMGR_ERROR_MEMORY;
 			}
 			break;
@@ -931,7 +934,7 @@ int	BinManager::update_component(bin_component_t comp){
 		case BIN_COMPONENT_BACKUP:
 			rc = _extmem->write_data(EXTPART_BACKUP, i * ADDR_FLASH_DEVICE_PAGE_SIZE, (uint8_t*) ext_memory_buffer, ADDR_FLASH_DEVICE_PAGE_SIZE, false);
 			if(rc != EXTMEM_OK){
-				BINMANAGER_ERROR("binmgr: write error");
+				__ERROR("write error");
 				return BINMGR_ERROR_MEMORY;
 			}
 			break;
@@ -940,7 +943,7 @@ int	BinManager::update_component(bin_component_t comp){
 			return BINMGR_ERROR_FAILED;
 		}
 
-		BINMANAGER_TRACE("binmgr: done %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
+		__TRACE("done %8d KiB\n", (i + 1) * ADDR_FLASH_DEVICE_PAGE_SIZE);
 
 
 		/*
@@ -962,7 +965,7 @@ int	BinManager::update_component(bin_component_t comp){
 		}
 	}
 
-	BINMANAGER_TRACE("binmgr: updating component info\n");
+	__TRACE("updating component info\n");
 
 	// update destination (bootloader or backup) with informations from source (buffer)
 	_copy_binary(comp, BIN_COMPONENT_BUFFER, false);
@@ -971,7 +974,7 @@ int	BinManager::update_component(bin_component_t comp){
 	set_state(comp, BINSTRUCT_STATE_VALID);
 	// percentage and busy
 
-	BINMANAGER_TRACE("binmgr: update end\n");
+	__TRACE("update end\n");
 
 	return BINMGR_OK;
 
@@ -986,15 +989,15 @@ int BinManager::flash_firmware(FlashMode_t mode){
 
 	bin_component_t		comp = BIN_COMPONENT_BUFFER;
 
-	BINMANAGER_TRACE("***************************************************************\n");
+	__TRACE("***************************************************************\n");
 	if(mode == MODE_FLASH){
 		comp = BIN_COMPONENT_BUFFER;
-		BINMANAGER_TRACE("binmgr: flash_firmware: FLASH process start\n");
+		__TRACE("flash_firmware: FLASH process start\n");
 	} else if (mode == MODE_RESTORE){
 		comp = BIN_COMPONENT_BACKUP;
-		BINMANAGER_TRACE("binmgr: flash_firmware: RESTORE process start\n");
+		__TRACE("flash_firmware: RESTORE process start\n");
 	}
-	BINMANAGER_TRACE("***************************************************************\n");
+	__TRACE("***************************************************************\n");
 
 	BinManager::show_binary(comp);
 
@@ -1002,7 +1005,7 @@ int BinManager::flash_firmware(FlashMode_t mode){
 	 * check source bin validity
 	 */
 	if(_component_ptr(comp)->bin.state!=BINSTRUCT_STATE_VALID){
-		BINMANAGER_ERROR("* Firmware is invalid, skipping process\n");
+		__ERROR("* Firmware is invalid, skipping process\n");
 		return BINMGR_ERROR_INVALID;
 	}
 
@@ -1022,18 +1025,18 @@ int BinManager::flash_firmware(FlashMode_t mode){
 
 			// TODO: save bin
 
-			BINMANAGER_TRACE("* Unknown firmware size, assumed to %d bytes\n", _component_ptr(comp)->bin.size);
+			__TRACE("* Unknown firmware size, assumed to %d bytes\n", _component_ptr(comp)->bin.size);
 
 		// in restore mode don't restore unknown firmware
 		} else if (mode==MODE_RESTORE){
-			BINMANAGER_ERROR("* Unknown size to restore, ending restore procedure\n");
+			__ERROR("* Unknown size to restore, ending restore procedure\n");
 			return BINMGR_ERROR_SIZE;
 		}
 	}
 
 	// binary is bigger than FIRMWARE section -> assume to full MCU flash size
 	if(_component_ptr(comp)->bin.size>INTMEM_SIZEOF_FIRMWARE){
-		BINMANAGER_ERROR("* Firmware is too big (%d, max %d)\n", _component_ptr(comp)->bin.size, INTMEM_SIZEOF_FIRMWARE);
+		__ERROR("* Firmware is too big (%d, max %d)\n", _component_ptr(comp)->bin.size, INTMEM_SIZEOF_FIRMWARE);
 		return BINMGR_ERROR_SIZE;
 	}
 
@@ -1046,23 +1049,23 @@ int BinManager::flash_firmware(FlashMode_t mode){
 	set_state(BIN_COMPONENT_FIRMWARE, BINSTRUCT_STATE_INVALID);
 	// todo: busy and percentage
 
-	BINMANAGER_TRACE("* MCU erasing %d bytes, wait few seconds\n", _component_ptr(comp)->bin.size);
+	__TRACE("* MCU erasing %d bytes, wait few seconds\n", _component_ptr(comp)->bin.size);
 
 	rc = _intmem->erase(INTPART_FIRMWARE, INTPART_FIRMWARE + _component_ptr(comp)->bin.size);
 	if(rc){
-		BINMANAGER_TRACE("* MCU erase ERROR (%d)\n");
+		__TRACE("* MCU erase ERROR (%d)\n");
 		return BINMGR_ERROR_MEMORY;
 	} else {
-		BINMANAGER_TRACE("* MCU erased succesfully\n");
+		__TRACE("* MCU erased succesfully\n");
 	}
 
 	/*
 	 * COPY FIRMWARE FROM EXT FLASH TO MCU
 	 */
 	if(mode==MODE_FLASH){
-		BINMANAGER_TRACE("* Copying %8d bytes from external flash to MCU\n", _component_ptr(comp)->bin.size);
+		__TRACE("* Copying %8d bytes from external flash to MCU\n", _component_ptr(comp)->bin.size);
 	} else if(mode==MODE_RESTORE){
-		BINMANAGER_TRACE("* Restoring %8d bytes from external flash to MCU\n", _component_ptr(comp)->bin.size);
+		__TRACE("* Restoring %8d bytes from external flash to MCU\n", _component_ptr(comp)->bin.size);
 	}
 
 	uint8_t fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
@@ -1079,22 +1082,22 @@ int BinManager::flash_firmware(FlashMode_t mode){
 		}
 
 		if(rc){
-			BINMANAGER_TRACE("* extmem read error (%d)\n", rc);
+			__TRACE("* extmem read error (%d)\n", rc);
 			return BINMGR_ERROR_MEMORY;
 		}
 
 		// write to intmem
 		rc = _intmem->write_data(INTPART_FIRMWARE, i*SPIFLASH_SUBSECTOR_SIZE, fwbuffer, SPIFLASH_SUBSECTOR_SIZE, 0);
 		if(rc){
-			BINMANAGER_TRACE("* intmem write error (%d)\n", rc);
+			__TRACE("* intmem write error (%d)\n", rc);
 			return BINMGR_ERROR_MEMORY;
 		}
 
 
 		if(mode == MODE_FLASH){
-			BINMANAGER_TRACE("* Copied %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
+			__TRACE("* Copied %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
 		} else  {
-			BINMANAGER_TRACE("* Restored %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
+			__TRACE("* Restored %8d KiB\n", (i+1)*SPIFLASH_SUBSECTOR_SIZE);
 		}
 
 		// callback for external led blinking
@@ -1115,13 +1118,13 @@ int BinManager::flash_firmware(FlashMode_t mode){
 	 * UPDATE SECTION WITH FIRMWARE INFORMATIONS
 	 */
 	if(rc){
-		BINMANAGER_TRACE("* extmem write error (%d)\n", rc);
+		__ERROR("* extmem write error (%d)\n", rc);
 		return BINMGR_ERROR_MEMORY;
 	} else {
-		BINMANAGER_TRACE("* this bin has been flashed:\n");
+		__TRACE("* this bin has been flashed:\n");
 		BinManager::show_binary(comp);
 
-		BINMANAGER_TRACE("* Succesfully flashed %8d bytes\n", _component_ptr(comp)->bin.size);
+		__TRACE("* Succesfully flashed %8d bytes\n", _component_ptr(comp)->bin.size);
 	}
 
 	return BINMGR_OK;
@@ -1196,22 +1199,22 @@ bool BinManager::get_bin_info(bin_component_t comp, struct_binary* bin){
 
 void BinManager::show_binary(bin_component_t comp){
 
-	BINMANAGER_DEBUG("binmgr: *** component = %d ***\n", comp);
+	__DEBUG("*** component = %d ***\n", comp);
 
 	show_binary(&_component_ptr(comp)->bin);
 }
 
 void BinManager::show_binary(struct_binary* bin){
-	BINMANAGER_DEBUG("binmgr: *** bin overview begin ***\n");
-	BINMANAGER_DEBUG("binmgr: - size:		\t %d bytes\n", 	bin->size);
-	BINMANAGER_DEBUG("binmgr: - crc:		\t 0x%08X\n", 		bin->crc);
-	BINMANAGER_DEBUG("binmgr: - build_id:	\t %s\n",			bin->build_id);
-	BINMANAGER_DEBUG("binmgr: - version:	\t %s\n",			bin->version);
-	BINMANAGER_DEBUG("binmgr: - timestamp:  \t %u\n",			bin->timestamp);
-	BINMANAGER_DEBUG("binmgr: - usr_version:\t %s\n",			bin->usr_version);
-	BINMANAGER_DEBUG("binmgr: - usr_name:	\t %s\n",			bin->usr_name);
-	BINMANAGER_DEBUG("binmgr: - state:		\t %d\n",			bin->state);
-	BINMANAGER_DEBUG("binmgr: *** bin overview end ***\n");
+	__DEBUG("*** bin overview begin ***\n");
+	__DEBUG("- size:		\t %d bytes\n", 	bin->size);
+	__DEBUG("- crc:		\t 0x%08X\n", 		bin->crc);
+	__DEBUG("- build_id:	\t %s\n",			bin->build_id);
+	__DEBUG("- version:	\t %s\n",			bin->version);
+	__DEBUG("- timestamp:  \t %u\n",			bin->timestamp);
+	__DEBUG("- usr_version:\t %s\n",			bin->usr_version);
+	__DEBUG("- usr_name:	\t %s\n",			bin->usr_name);
+	__DEBUG("- state:		\t %d\n",			bin->state);
+	__DEBUG("*** bin overview end ***\n");
 }
 
 int BinManager::_backup_prepare(){
@@ -1225,33 +1228,33 @@ int BinManager::_backup_prepare(){
 	// MCU program size is not set -> assume to full MCU flash size
 	if((_bin_firmware.bin.size == 0x00000000)||(_bin_firmware.bin.size == 0xFFFFFFFF)){
 		_bin_firmware.bin.size = INTMEM_SIZEOF_FIRMWARE;
-		BINMANAGER_WARNING("binmgr: _backup_prepare: unknown firmware size, assumed to %d bytes\n", _bin_firmware.bin.size);
+		__WARNING("_backup_prepare: unknown firmware size, assumed to %d bytes\n", _bin_firmware.bin.size);
 
 		// save firmware bin with corrected size
 		rc = _save_binary(BIN_COMPONENT_FIRMWARE);
 		if(rc){
-			BINMANAGER_ERROR("binmgr: _backup_prepare: firmware write unsuccessful\n");
+			__ERROR("_backup_prepare: firmware write unsuccessful\n");
 			return -1;
 		}
 	}
 
 	// binary is bigger than real FIRMWARE section
 	if(_bin_firmware.bin.size>INTMEM_SIZEOF_FIRMWARE) {
-		BINMANAGER_ERROR("binmgr: _backup_prepare: firmware is too big (%d, max %d)\n", _bin_firmware.bin.size, INTMEM_SIZEOF_FIRMWARE);
+		__ERROR("_backup_prepare: firmware is too big (%d, max %d)\n", _bin_firmware.bin.size, INTMEM_SIZEOF_FIRMWARE);
 		return -2;
 	}
 
 	/*
 	 * FROM NOW FIRMWARE IS VALID, show it
 	 */
-	BINMANAGER_TRACE("binmgr: _backup_prepare: build_id=%s, size=%d\n", _bin_firmware.bin.build_id, _bin_firmware.bin.size);
+	__TRACE("_backup_prepare: build_id=%s, size=%d\n", _bin_firmware.bin.build_id, _bin_firmware.bin.size);
 	show_binary(&_bin_firmware.bin);
 
 	/*
 	 * FIRMWARE IS BACKED UP AND BACKUP IS VALID?
 	 */
 	if((_bin_backup.bin.build_id == _bin_firmware.bin.build_id) && (_bin_backup.bin.state==BINSTRUCT_STATE_VALID)){
-		BINMANAGER_ERROR("binmgr: _backup_prepare: backup is not needed\n");
+		__ERROR("_backup_prepare: backup is not needed\n");
 		return 0;
 	}
 
@@ -1262,7 +1265,7 @@ int BinManager::_backup_prepare(){
 	cnt = _bin_firmware.bin.size/SPIFLASH_SUBSECTOR_SIZE;
 	if(_bin_firmware.bin.size%SPIFLASH_SUBSECTOR_SIZE) cnt++;
 
-	BINMANAGER_INFO("binmgr: _backup_prepare: required iterations = %d\n", cnt);
+	__INFO(" _backup_prepare: required iterations = %d\n", cnt);
 
 	return cnt;
 
@@ -1277,12 +1280,12 @@ int BinManager::_backup_function(){
 	 */
 	if(_bin_backup.busy){ // možné ověření na invalid
 
-		BINMANAGER_TRACE("binmgr: _backup_function: backup busy\n");
+		__TRACE("_backup_function: backup busy\n");
 
 		// backup required part
 		if(_backup_index<_backup_counter){
 
-			BINMANAGER_TRACE("binmgr: _backup_function: backup counter, index=%d, counter=%d\n", _backup_index, _backup_counter);
+			__TRACE("_backup_function: backup counter, index=%d, counter=%d\n", _backup_index, _backup_counter);
 
 			uint8_t		fwbuffer[SPIFLASH_SUBSECTOR_SIZE];
 
@@ -1291,29 +1294,29 @@ int BinManager::_backup_function(){
 				set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 				_bin_backup.busy	= false;
 				_bin_backup.progress= 0;
-				BINMANAGER_ERROR("binmgr: _backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
+				__ERROR("_backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
 				return -1;
 			}
 
-			BINMANAGER_TRACE("binmgr: _backup_function: reading ok\n");
+			__TRACE("_backup_function: reading ok\n");
 
 			rc = _extmem->write_data(EXTPART_BACKUP, 	(uint32_t)(_backup_index*SPIFLASH_SUBSECTOR_SIZE), fwbuffer, SPIFLASH_SUBSECTOR_SIZE);
 			if(rc){
 				set_state(BIN_COMPONENT_BACKUP, BINSTRUCT_STATE_INVALID);
 				_bin_backup.busy	= false;
 				_bin_backup.progress= 0;
-				BINMANAGER_ERROR("binmgr: _backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
+				__ERROR("_backup_function: backup procedure failed during step %d/%d\n", _backup_index, _backup_counter);
 				return -2;
 			}
 
-			BINMANAGER_TRACE("binmgr: _backup_function: writing ok\n");
+			__TRACE("_backup_function: writing ok\n");
 
 			uint32_t tmp32 = (100*_backup_index)/_backup_counter;
 			_bin_backup.progress = (uint8_t)tmp32;
 
 			_backup_index++;
 
-			BINMANAGER_DEBUG("binmgr: _backup_function: backup step %d/%d OK, progress=%d%%\n", _backup_index, _backup_counter, _bin_backup.progress);
+			__DEBUG("_backup_function: backup step %d/%d OK, progress=%d%%\n", _backup_index, _backup_counter, _bin_backup.progress);
 
 			// callback for external led blinking
 			if(_led_blink){
@@ -1325,7 +1328,7 @@ int BinManager::_backup_function(){
 		// backup is finished, switch to finish procedure
 		} else if(_backup_index==_backup_counter){
 
-			BINMANAGER_ERROR("binmgr: _backup_function: finishing\n");
+			__ERROR("_backup_function: finishing\n");
 
 			// copy firmware struct to backup struct
 			_copy_binary(BIN_COMPONENT_BACKUP, BIN_COMPONENT_FIRMWARE);
@@ -1335,7 +1338,7 @@ int BinManager::_backup_function(){
 
 			_bin_backup.busy	= false;
 			_bin_backup.progress= 0;
-			BINMANAGER_WARNING("binmgr: _backup_function: backup finished\n");
+			__WARNING("_backup_function: backup finished\n");
 
 		}
 	}
@@ -1353,7 +1356,7 @@ int BinManager::_erase_function(){
 		 */
 		if(_erase_index<_erase_counter){
 			// todo: pak to bude debug
-			BINMANAGER_INFO("binmgr: _erase_function: erasing subsector no. 0x%08X\n", _erase_index);
+			__INFO(" _erase_function: erasing subsector no. 0x%08X\n", _erase_index);
 			_extmem->erase_subsectors(_erase_index, 1);
 			_erase_index++;
 
@@ -1372,7 +1375,7 @@ int BinManager::_erase_function(){
 		 */
 		} else {
 
-			BINMANAGER_WARNING("binmgr: _erase_function: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
+			__WARNING("_erase_function: erased = %d bytes\n", _erase_counter*_extmem->get_subsector_size());
 
 			set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_ERASED);
 			_bin_buffer.busy	= false;
@@ -1406,7 +1409,7 @@ int BinManager::_save_binary(bin_component_t comp){
 
 	char buff[16];
 	name_component(comp, buff);
-	BINMANAGER_DEBUG("binmgr: _save_binary: struct %s has been saved\n", buff);
+	__DEBUG("_save_binary: struct %s has been saved\n", buff);
 
 	return rc;
 
@@ -1422,7 +1425,7 @@ void BinManager::_copy_binary(bin_component_t dest, bin_component_t src, bool co
 	name_component(dest, buff_dest);
 	name_component(src, buff_src);
 
-	BINMANAGER_DEBUG("binmgr: _copy_binary: copying binary info from %s to %s\n", buff_src, buff_dest);
+	__DEBUG("_copy_binary: copying binary info from %s to %s\n", buff_src, buff_dest);
 
 	if(copy_state){
 		// original state of destination before memcpy
@@ -1453,7 +1456,7 @@ void BinManager::_copy_binary(bin_component_t dest, struct_binary* src, bool cop
 
 	name_component(dest, buff_dest);
 
-	BINMANAGER_DEBUG("binmgr: _copy_binary: copying binary info from some temp STRUCT to %s\n", buff_dest);
+	__DEBUG("_copy_binary: copying binary info from some temp STRUCT to %s\n", buff_dest);
 
 	if(copy_state){
 		// original state of destination before memcpy
@@ -1532,11 +1535,11 @@ void BinManager::name_state(bin_state_t state, char* name){
 }
 
 void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state)) {
-	BINMANAGER_TRACE("binmgr: attaching state changed callback\n");
+	__TRACE("attaching state changed callback\n");
 	_state_changed = callback(function);
 }
 
 void BinManager::attach_led_blink(void (*function)(void)) {
-	BINMANAGER_TRACE("binmgr: attaching led blink callback\n");
+	__TRACE("attaching led blink callback\n");
 	_led_blink = callback(function);
 }
