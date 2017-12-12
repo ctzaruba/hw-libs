@@ -290,6 +290,28 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 	/*****************************************************
 	 *
+	 *     TOPIC RESTARTBL
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("restartbl") == 0) {
+
+		__INFO("restartbl\n");
+		bool val = json_data_incomming.get("value").get<bool>();
+
+		int rc = Configurator::set_restartbl(val);
+		if(rc){
+			_result.rc = ERROR_CODE_LOCK_ERROR;
+		}else {
+			_result.rc = ERROR_CODE_OK;
+		}
+
+		(*_result.json_out)["restartbl"] = picojson::value(val);
+		__DEBUG("restartbl is %d\n", val);
+		_req_done(&_result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     TOPIC NORMAL_MQTT_CONNECTION
 	 *
 	 *****************************************************/

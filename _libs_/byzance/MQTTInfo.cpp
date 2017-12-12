@@ -238,6 +238,30 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 	/*****************************************************
 	 *
+	 *     RESTARTBL
+	 *
+	 *****************************************************/
+	} else if (subtopic_incomming.compare("restartbl") == 0) {
+
+		__TRACE("homer is requesting restartbl\n");
+
+		uint32_t tmp32 = 0;
+
+		int rc = Configurator::get_restartbl(&tmp32);
+		if(rc){
+			_result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			(*_result.json_out)["restartbl"] = picojson::value((double)tmp32);
+
+			__INFO("restartbl = %d\n", (int)tmp32);
+
+			_result.rc = ERROR_CODE_OK;
+		}
+		_req_done(&_result);
+		return;
+
+	/*****************************************************
+	 *
 	 *     TOPIC VERSION
 	 *
 	 *****************************************************/
@@ -462,39 +486,6 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 
 		(*_result.json_out)["uptime"] = picojson::value((double)ByzanceCore::uptime);
 		__INFO("uptime = %u\n", (unsigned int)ByzanceCore::uptime);
-
-		_result.rc = ERROR_CODE_OK;
-		_req_done(&_result);
-		return;
-
-
-	/*****************************************************
-	 *
-	 *     TOPIC DEVICE_COUNTER
-	 *
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("device_counter") == 0) {
-
-		__TRACE("homer is requesting device_counter\n");
-
-#if BYZANCE_SUPPORTS_PROTOCOL
-		__TRACE("device_counter: devlist lock\n");
-		if(DevList::lock() != DEVLIST_OK){
-			TOPIC_INFO_ERROR("device_counter - nepodarilo se locknout devlist, vracim error\n");
-
-			_result.rc = ERROR_CODE_GENERAL_ERROR;
-			_req_done(&_result);
-			return;
-		}
-
-		(*_result.json_out)["device_counter"] = picojson::value((double)(DevList::get_list_length()));
-		__INFO("device_counter = %u\n", (unsigned int)DevList::get_list_length());
-		__TRACE("device_counter: devlist unlock\n");
-		DevList::unlock();
-#else
-		__WARNING("device_counter: devlist feature unsupported\n");
-		(*_result.json_out)["device_counter"] = picojson::value((double)0);
-#endif
 
 		_result.rc = ERROR_CODE_OK;
 		_req_done(&_result);
