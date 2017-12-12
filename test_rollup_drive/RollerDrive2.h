@@ -15,61 +15,6 @@
 
 
 
-#undef ROLLERDRIVE_DEBUGGING_LEVEL
-#undef ROLLERDRIVE_DEBUGGING
-
-#define ROLLERDRIVE_DEBUGGING 1
-
-//#ifndef ROLLERDRIVE_DEBUGGING_LEVEL
-#define ROLLERDRIVE_DEBUGGING_LEVEL		DEBUG_LEVEL_TRACE
-//#endif
-
-#if ROLLERDRIVE_DEBUGGING
-	#if ROLLERDRIVE_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define ROLLERDRIVE_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define ROLLERDRIVE_LOG(...);		{}
-	#endif
-
-	#if ROLLERDRIVE_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define ROLLERDRIVE_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define ROLLERDRIVE_ERROR(...);		{}
-	#endif
-
-	#if ROLLERDRIVE_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define ROLLERDRIVE_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define ROLLERDRIVE_WARNING(...);	{}
-	#endif
-
-	#if ROLLERDRIVE_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define ROLLERDRIVE_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define ROLLERDRIVE_INFO(...);	{}
-	#endif
-
-	#if ROLLERDRIVE_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define ROLLERDRIVE_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define ROLLERDRIVE_DEBUG(...);		{}
-	#endif
-
-	#if ROLLERDRIVE_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define ROLLERDRIVE_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define ROLLERDRIVE_TRACE(...);		{}
-	#endif
-
-#else
-	#define ROLLERDRIVE_LOG(...);		{}
-	#define ROLLERDRIVE_ERROR(...);		{}
-	#define ROLLERDRIVE_WARNING(...);	{}
-	#define ROLLERDRIVE_INFO(...);		{}
-	#define ROLLERDRIVE_DEBUG(...);		{}
-	#define ROLLERDRIVE_TRACE(...);		{}
-#endif
-
 
 
 

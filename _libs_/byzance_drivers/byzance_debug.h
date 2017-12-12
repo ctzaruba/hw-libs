@@ -230,8 +230,11 @@ constexpr DebugLevel_t TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 /*
  * CLV motor driver
  */
-#define ROLLERDRIVE_DEBUGGING				ON
-#define ROLLERDRIVE_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
+constexpr bool RD2_DEBUGGING = true;
+constexpr DebugLevel_t RD2_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
+
+
 
 /*
  * DEBUG MACROS
