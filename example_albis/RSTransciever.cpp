@@ -69,7 +69,7 @@ int RSTransciever::send(uint8_t *data, uint16_t len){
 
 int RSTransciever::_prepare_socket(RSMode mode){
 	RSTRANSCIEVER_INFO("RSTransciever: preparing socket\n");
-	if(mode == MODE_CENTRAL){
+	if(mode == MODE_CENTRAL){		//open socket on the right port
 		_socket = socket_open(SOCKET_UDP,RS_CENTRAL_PORT,_socket_cb);
 	}else if(mode == MODE_PERIPHERAL){
 		_socket = socket_open(SOCKET_UDP,RS_PERIPHERAL_PORT,_socket_cb);
@@ -118,7 +118,7 @@ void RSTransciever::_socket_cb(void *ev){
 		ledGreen=LED_STATE_OFF;
 		break;
 	case SOCKET_TX_FAIL:
-		RSTRANSCIEVER_ERROR("RSTransciever: transmit failed\n",sc->d_len);
+		RSTRANSCIEVER_ERROR("RSTransciever: transmit failed\n");
 		break;
 	default:
 		RSTRANSCIEVER_WARNING("RSTransciever: other event %d\n",sc->event_type);

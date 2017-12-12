@@ -14,56 +14,6 @@
 
 #include "stm32f4xx_hal.h"
 
-#ifndef INTMEM_DEBUGGING
-#define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
-#endif
-
-#if INTMEM_DEBUGGING
-	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define INTMEM_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define INTMEM_LOG(...);			{}
-	#endif
-
-	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define INTMEM_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define INTMEM_ERROR(...);			{}
-	#endif
-
-	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define INTMEM_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define INTMEM_WARNING(...);		{}
-	#endif
-
-	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define INTMEM_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define INTMEM_INFO(...);			{}
-	#endif
-
-	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define INTMEM_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define INTMEM_DEBUG(...);			{}
-	#endif
-
-	#if INTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define INTMEM_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define INTMEM_TRACE(...);			{}
-	#endif
-
-#else
-	#define INTMEM_LOG(...);				{}
-	#define INTMEM_ERROR(...);				{}
-	#define INTMEM_WARNING(...);			{}
-	#define INTMEM_INFO(...);				{}
-	#define INTMEM_DEBUG(...);				{}
-	#define INTMEM_TRACE(...);				{}
-#endif
-
 typedef enum : unsigned char {
 	INTMEM_OK				= 0x00, // ok
 	INTMEM_LOCKED			= 0x01, // memory is locked

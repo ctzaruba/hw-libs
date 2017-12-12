@@ -3,15 +3,17 @@
 #include "ByzanceParser.h"
 #include "ByzanceProtocol.h"
 
+REGISTER_DEBUG(ByzanceParser);
+
 ByzanceParser::ByzanceParser(char *value, int valueLen)
 {
 	if (valueLen < 5 || valueLen > BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
-		PARSER_ERROR("parser: Invalid message protocol length.\n");
+		__ERROR("Invalid message protocol length.\n");
 		_end = 1;
 		return;
 	}
 	if (value[0] != BYZANCE_PROTOCOL_VERSION_1) {
-		PARSER_ERROR("parser: Invalid message protocol version.\n");
+		__ERROR("Invalid message protocol version.\n");
 		_end = 1;
 		return;
 	}
@@ -24,12 +26,12 @@ ByzanceParser::ByzanceParser(char *value, int valueLen)
 	_pointer = 0;
 	_end = 0;
 	if (_valueLen < 5) {
-		PARSER_ERROR("parser: Invalid message protocol length.\n");
+		__ERROR("Invalid message protocol length.\n");
 		_end = 1;
 		return;
 	}
 	if (_value[0] != BYZANCE_PROTOCOL_VERSION_1) {
-		PARSER_ERROR("parser: Invalid message protocol version.\n");
+		__ERROR("Invalid message protocol version.\n");
 		_end = 1;
 		return;
 	}
@@ -58,7 +60,7 @@ ByzanceInt ByzanceParser::getByzanceInt(const char position)
 	if (!_end) {
 		if (_argTypes[position-1] != BYZANCE_PROTOCOL_INT_TYPE) {
 			_end = 1;
-			PARSER_ERROR("parser: Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_INT_TYPE, _argTypes[position-1]);
+			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_INT_TYPE, _argTypes[position-1]);
 			return ret;
 		}
 		int retLen = sizeof(ret);
@@ -78,7 +80,7 @@ ByzanceString ByzanceParser::getByzanceString(const char position)
 	if (!_end) {
 		if (_argTypes[position-1] != BYZANCE_PROTOCOL_STRING_TYPE) {
 			_end = 1;
-			PARSER_ERROR("parser: Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_STRING_TYPE, _argTypes[position-1]);
+			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_STRING_TYPE, _argTypes[position-1]);
 			return ret;
 		}
 		int strLen = (strlen(_value + _pointer)+1);
@@ -99,7 +101,7 @@ ByzanceBool ByzanceParser::getByzanceBool(const char position)
 	if (!_end) {
 		if (_argTypes[position-1] != BYZANCE_PROTOCOL_BOOL_TYPE) {
 			_end = 1;
-			PARSER_ERROR("parser: Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_BOOL_TYPE, _argTypes[position-1]);
+			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_BOOL_TYPE, _argTypes[position-1]);
 			return ret;
 		}
 		int retLen = sizeof(ret);
@@ -119,7 +121,7 @@ ByzanceFloat ByzanceParser::getByzanceFloat(const char position)
 	if (!_end) {
 		if (_argTypes[position-1] != BYZANCE_PROTOCOL_FLOAT_TYPE) {
 			_end = 1;
-			PARSER_ERROR("parser: Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_FLOAT_TYPE, _argTypes[position-1]);
+			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_FLOAT_TYPE, _argTypes[position-1]);
 			return ret;
 		}
 		int retLen = sizeof(ret);

@@ -26,6 +26,7 @@
 #include "nat64_dri.h"
 #include "net_interface.h"
 #include "byzance_debug.h"
+#include "ByzanceLogger.h"
 #include "Thread.h"
 #include "nsdynmemLIB.h"
 #include "DNS64.h"
@@ -38,58 +39,6 @@
 #define NR_BACKHAUL_INTERFACE_PHY_DOWN  3
 
 /** end of default configuration of Border Router */
-
-
-#ifndef LOWPAN_DEBUGGING
-#define LOWPAN_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
-#endif
-
-#if LOWPAN_DEBUGGING
-	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define LOWPAN_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define LOWPAN_LOG(...);			{}
-	#endif
-
-	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define LOWPAN_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define LOWPAN_ERROR(...);			{}
-	#endif
-
-	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define LOWPAN_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define LOWPAN_WARNING(...);		{}
-	#endif
-
-	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define LOWPAN_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define LOWPAN_INFO(...);			{}
-	#endif
-
-	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define LOWPAN_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define LOWPAN_DEBUG(...);			{}
-	#endif
-
-	#if LOWPAN_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define LOWPAN_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define LOWPAN_TRACE(...);			{}
-	#endif
-
-#else
-	#define LOWPAN_LOG(...);				{}
-	#define LOWPAN_ERROR(...);				{}
-	#define LOWPAN_WARNING(...);			{}
-	#define LOWPAN_INFO(...);				{}
-	#define LOWPAN_DEBUG(...);				{}
-	#define LOWPAN_TRACE(...);				{}
-#endif
-
 
 /* State of BR*/
 

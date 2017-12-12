@@ -15,6 +15,8 @@ Ticker			*LedModule::_led_ticker = NULL;
 
 bool			LedModule::_initialised;
 
+REGISTER_DEBUG(LedModule);
+
 /*
  * @return true		- inited right now
  * @return false	- inited earlier
@@ -24,11 +26,11 @@ bool LedModule::init(PinName r, PinName g, PinName b, bool inverted){
 	// return true after first init
 	// otherwise don't init again and return false
 	if (_initialised){
-		LEDMODULE_TRACE("ledmodule: init skipped\n");
+		__TRACE("init skipped\n");
 		return false;
 	}
 
-	LEDMODULE_TRACE("ledmodule: init follows\n");
+	__TRACE("init follows\n");
 
 	_led_red = new DigitalOut(r);
 	_led_grn = new DigitalOut(g);
@@ -72,13 +74,13 @@ bool LedModule::initialised(){
 bool LedModule::set(uint8_t color, uint32_t sequence){
 
 	if(!_initialised){
-		LEDMODULE_TRACE("ledmodule: not initialised\n");
+		__TRACE("not initialised\n");
 		return 0;
 	}
 
 	// there is no change -> return
 	if((_color==color)&&(_sequence == sequence)){
-		LEDMODULE_TRACE("ledmodule: unchanged; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
+		__TRACE("unchanged; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
 		return 0;
 	}
 
@@ -97,7 +99,7 @@ bool LedModule::set(uint8_t color, uint32_t sequence){
     // start ticker
 	_led_ticker->attach(&update, (float)0.1);
 
-    LEDMODULE_TRACE("ledmodule: updated; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
+    __TRACE("updated; color=0x%08X, sequence=0x%08X, highest_bit=%d\n", _color, _sequence, _highest_bit);
 
 	return 1;
 }
@@ -105,7 +107,7 @@ bool LedModule::set(uint8_t color, uint32_t sequence){
 bool LedModule::set(uint8_t color){
 
 	if(!_initialised){
-		LEDMODULE_TRACE("ledmodule: not initialised\n");
+		__TRACE("not initialised\n");
 		return 0;
 	}
 
@@ -116,7 +118,7 @@ bool LedModule::set(uint8_t color){
 
 	// there is no change -> return
 	if(_color==color){
-		LEDMODULE_TRACE("ledmodule: unchanged; color=0x%08X", _color);
+		__TRACE("unchanged; color=0x%08X", _color);
 		return 0;
 	}
 
@@ -125,7 +127,7 @@ bool LedModule::set(uint8_t color){
 
 	light(_color);
 
-	LEDMODULE_TRACE("ledmodule: updated; color=0x%08X\n", _color);
+	__TRACE("updated; color=0x%08X\n", _color);
 
 	return 1;
 }

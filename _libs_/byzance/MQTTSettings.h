@@ -15,56 +15,6 @@
 #include "struct_worker_result.h"
 #include "Console.h"
 
-#ifndef TOPIC_SETTINGS_DEBUGGING_LEVEL
-#define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if TOPIC_SETTINGS_DEBUGGING
-	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define TOPIC_SETTINGS_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define TOPIC_SETTINGS_LOG(...);		{}
-	#endif
-
-	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define TOPIC_SETTINGS_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define TOPIC_SETTINGS_ERROR(...);		{}
-	#endif
-
-	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define TOPIC_SETTINGS_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define TOPIC_SETTINGS_WARNING(...);	{}
-	#endif
-
-	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define TOPIC_SETTINGS_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define TOPIC_SETTINGS_INFO(...);	{}
-	#endif
-
-	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define TOPIC_SETTINGS_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define TOPIC_SETTINGS_DEBUG(...);		{}
-	#endif
-
-	#if TOPIC_SETTINGS_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define TOPIC_SETTINGS_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define TOPIC_SETTINGS_TRACE(...);		{}
-	#endif
-
-#else
-	#define TOPIC_SETTINGS_LOG(...);		{}
-	#define TOPIC_SETTINGS_ERROR(...);		{}
-	#define TOPIC_SETTINGS_WARNING(...);	{}
-	#define TOPIC_SETTINGS_INFO(...);		{}
-	#define TOPIC_SETTINGS_DEBUG(...);		{}
-	#define TOPIC_SETTINGS_TRACE(...);		{}
-#endif
-
 /**
 * \class MQTTSettings 
 * \brief brief TO DO 
@@ -79,11 +29,10 @@ public:
      *
      * TODO add long description
      *
-     * @param extmem TODO doplnit
      * @param json_outcomming TODO doplnit
      *
      */
-	static void		init(picojson::object* json_outcomming, ExtMem *extmem);
+	static void		init(picojson::object* json_outcomming);
 
 	/** TODO add brief
      *
@@ -115,8 +64,6 @@ public:
 	static void attach_done(T *object, void (T::*member)(worker_result*));
 
 protected:
-
-	static ExtMem*				_extmem;
 
 	static worker_result		_result;
 

@@ -246,7 +246,7 @@ int main() {
 	dbg = new Serial(Y00, Y01);
 	dbg->baud(115200);
 	ByzanceLogger::init(&usb);
-	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 
 	char rc = 0;

@@ -6,7 +6,7 @@
  */
 #include "TLSSocket.h"
 
-
+REGISTER_DEBUG(TLSSocket);
 
 TLSSocket::TLSSocket(NetworkInterface *itf){
 	_tcpsocket = new TCPSocket(itf);
@@ -28,7 +28,7 @@ TLSSocket::~TLSSocket(){
 }
 
 nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
-	TLSSOCKET_TRACE("TLSSocket: connecting to %s:%d\n",host,port);
+	__TRACE("connecting to %s:%d\n",host,port);
 	int ret;
     if ((ret = mbedtls_ctr_drbg_seed(&_ctr_drbg, mbedtls_entropy_func, &_entropy,
                       NULL,
@@ -64,16 +64,16 @@ nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
                                _ssl_send, _ssl_recv, NULL );
 
     /* Connect to the server */
-    TLSSOCKET_INFO("TLSSocket: TCPSocket connecting with %s\r\n", host);
+    __INFO("TCPSocket connecting with %s\r\n", host);
     ret = _tcpsocket->connect(host, port);
     if (ret != NSAPI_ERROR_OK) {
-    	TLSSOCKET_ERROR("TLSSocket: TCPSocket failed to connect%d\n",ret);
+    	__ERROR("TCPSocket failed to connect%d\n",ret);
         _tcpsocket->close();
         return ret;
     }
 
    /* Start the handshake, the rest will be done in onReceive() */
-    TLSSOCKET_INFO("TLSSocket: starting the TLS handshake...\n");
+    __INFO("starting the TLS handshake...\n");
     do {
         ret = mbedtls_ssl_handshake(&_ssl);
     } while (ret != 0 && (ret == MBEDTLS_ERR_SSL_WANT_READ ||
@@ -84,7 +84,7 @@ nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
         return ret;
     }
     /* It also means the handshake is done, time to print info */
-    TLSSOCKET_INFO("TLSSocket: TLS connection to %s established\n", host);
+    __INFO("TLS connection to %s established\n", host);
 
   /*
    * we dont want to print cert info by default
@@ -95,15 +95,15 @@ nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
 
     mbedtls_x509_crt_info(buf, buf_size, "\r    ",
                     mbedtls_ssl_get_peer_cert(&_ssl));
-    TLSSOCKET_INFO("TLSSocket: server certificate:\n%s\n\n", buf);*/
+    __INFO("server certificate:\n%s\n\n", buf);*/
     uint32_t flags = mbedtls_ssl_get_verify_result(&_ssl);
     if( flags != 0 )
     {
        // mbedtls_x509_crt_verify_info(buf, buf_size, "\r  ! ", flags);
-        TLSSOCKET_ERROR("TLSSocket: certificate verification failed\n");
+        __ERROR("certificate verification failed\n");
     }
     else{
-    	TLSSOCKET_INFO("TLSSocket: certificate verification passed\n");
+    	__INFO("certificate verification passed\n");
     }
     return NSAPI_ERROR_OK;
 }
@@ -151,7 +151,7 @@ int TLSSocket::_ssl_recv(void *ctx, unsigned char *buf, size_t len) {
     if(NSAPI_ERROR_WOULD_BLOCK == recv){
         return MBEDTLS_ERR_SSL_WANT_READ;
     }else if(recv < 0){
-    	TLSSOCKET_ERROR("TLSSocket: TCPSocket recv error %d\r\n", recv);
+    	__ERROR("TCPSocket recv error %d\r\n", recv);
         return -1;
     }else{
         return recv;
@@ -170,7 +170,7 @@ int TLSSocket::_ssl_send(void *ctx, const unsigned char *buf, size_t len) {
     if(NSAPI_ERROR_WOULD_BLOCK == size){
         return MBEDTLS_ERR_SSL_WANT_WRITE;
     }else if(size < 0){
-    	TLSSOCKET_ERROR("TLSSocket: TCPSocket send error %d\r\n", size);
+    	__ERROR("TCPSocket send error %d\r\n", size);
         return -1;
     }else{
         return size;
@@ -180,5 +180,5 @@ int TLSSocket::_ssl_send(void *ctx, const unsigned char *buf, size_t len) {
 void TLSSocket::print_mbedtls_error(const char *name, int err) {
     char buf[128];
     mbedtls_strerror(err, buf, sizeof (buf));
-    TLSSOCKET_ERROR("TLSSocket: %s() failed: -0x%04x (%d): %s\r\n", name, -err, err, buf);
+    __ERROR("%s() failed: -0x%04x (%d): %s\r\n", name, -err, err, buf);
 }

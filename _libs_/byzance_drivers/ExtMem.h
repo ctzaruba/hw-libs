@@ -9,79 +9,29 @@
 #include "ByzanceLogger.h"
 
 #if BYZANCE_BOOTLOADER
-
-#define EXTMEM_MUTEX_DEFINITION_H
-
-#define EXTMEM_MUTEX_DEFINITION_C
-
-#define	EXTMEM_MUTEX_LOCK
-
-#define	EXTMEM_MUTEX_UNLOCK
-
+	#define EXTMEM_MUTEX_DEFINITION_H
+	#define EXTMEM_MUTEX_DEFINITION_C
+	#define	EXTMEM_MUTEX_LOCK
+	#define	EXTMEM_MUTEX_UNLOCK
 #else
-
-#define EXTMEM_MUTEX_DEFINITION_H	static Mutex _lock
-
-#define EXTMEM_MUTEX_DEFINITION_C	Mutex	ExtMem::_lock
-
-#define	EXTMEM_MUTEX_LOCK \
-	if(_lock.lock(EXTMEM_MUTEX_TIMEOUT)!=osOK){\
-		return EXTMEM_TIMEOUT;\
-	}\
-
-#define	EXTMEM_MUTEX_UNLOCK _lock.unlock()
-
+	#define EXTMEM_MUTEX_DEFINITION_H	static Mutex _lock
+	#define EXTMEM_MUTEX_DEFINITION_C	Mutex	ExtMem::_lock
+	#define	EXTMEM_MUTEX_LOCK \
+		if(_lock.lock(EXTMEM_MUTEX_TIMEOUT)!=osOK){\
+			return EXTMEM_TIMEOUT;\
+		}
+	#define	EXTMEM_MUTEX_UNLOCK _lock.unlock()
 #endif
 
-#ifndef EXTMEM_DEBUGGING
-#define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
-#endif
+/*
+ * různé funkce vyžadují různý návratový kód
+ * proto se dává do makra v argumentu
+ */
+#define EXTMEM_INIT_CHECK(RET) 	if(!_initialized){\
+							__ERROR("extmem is not initialised\n");\
+							return RET;\
+							}\
 
-#if EXTMEM_DEBUGGING
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define EXTMEM_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define EXTMEM_LOG(...);			{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define EXTMEM_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define EXTMEM_ERROR(...);			{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define EXTMEM_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define EXTMEM_WARNING(...);		{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define EXTMEM_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define EXTMEM_INFO(...);			{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define EXTMEM_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define EXTMEM_DEBUG(...);			{}
-	#endif
-
-	#if EXTMEM_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define EXTMEM_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define EXTMEM_TRACE(...);			{}
-	#endif
-
-#else
-	#define EXTMEM_LOG(...);				{}
-	#define EXTMEM_ERROR(...);				{}
-	#define EXTMEM_WARNING(...);			{}
-	#define EXTMEM_INFO(...);				{}
-	#define EXTMEM_DEBUG(...);				{}
-	#define EXTMEM_TRACE(...);				{}
-#endif
 
 typedef enum : unsigned char {
 	EXTMEM_OK				= 0x00, // vše ok
@@ -115,20 +65,6 @@ struct external_spiflash {
 	uint32_t otp_bytes;
 	PinName spi_csn;
 };
-
-struct external_i2ceeprom {
-	uint32_t speed;
-};
-
-/*
- * Návratový typ
- */
-typedef enum
-{
-	EXTMEM_SPIFLASH		= 0x00,
-	EXTMEM_I2CEEPROM	= 0x01,
-	EXTMEM_NOTDEF		= 0xFF
-} Extmem_TypeDef;
 
 #define EXTMEM_MUTEX_TIMEOUT	1000
 
@@ -280,9 +216,7 @@ class ExtMem{
 		static SpiFlash *_extflash;
 
 		static external_spiflash *_spi_settings;
-		static external_i2ceeprom *_i2c_settings;
 
-		static Extmem_TypeDef _memtype;
 		static char *_subsector_buffer;
 
 		// must be higher than sizeof(subsector)

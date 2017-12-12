@@ -1,6 +1,8 @@
 #include "TK3G.h"
 
 DigitalIn btnUsr(USER_BUTTON);
+
+REGISTER_DEBUG(TK3G);
                    
 TK3G::TK3G() {
 	_exp[0] = new TCA6424A(TCA6424A_ADDRESS_ADDR_LOW);
@@ -52,7 +54,7 @@ TK3G::~TK3G() {
 
 int TK3G::init() {
 
-	TK3G_DEBUG("TK3G: init: start\n");
+	__DEBUG("TK3G: init: start\n");
 
 	// input direction = 1
 	uint8_t dirs[3];
@@ -80,7 +82,7 @@ int TK3G::init() {
 		_exp[i]->setAllDirection(dirs);
 	}
 
-	TK3G_DEBUG("TK3G: init: expanders initialized, tested and set as input\n");
+	__DEBUG("TK3G: init: expanders initialized, tested and set as input\n");
 
 
 	// Turn on power for tested IODA (active poe first due hw overcurrent protection)
@@ -280,7 +282,7 @@ void TK3G::ioda_bootloader(){
 	_exp[1]->writePin(TCA6424A_P00, TCA6424A_HIGH);*/
 
 
-	TK3G_DEBUG("ioda_bootloader - entered inside\n");
+	__DEBUG("ioda_bootloader - entered inside\n");
 
 
 	// USER bnt connected directly to ATE
@@ -307,7 +309,7 @@ void TK3G::ioda_bootloader(){
 
 
 
-	TK3G_DEBUG("ioda_bootloader - exit\n");
+	__DEBUG("ioda_bootloader - exit\n");
 	// setting as input automatically pulls down that button
 	//_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_INPUT);
 }
@@ -340,7 +342,7 @@ float TK3G::_meas_vbus_volt(void){
 		Thread::wait(5);
 	}
 
-	//TK3G_DEBUG("_meas_vbus_volt_raw=%f\n", tmp);
+	//__DEBUG("_meas_vbus_volt_raw=%f\n", tmp);
 	//tmp /= 32.0;
 
 	return tmp*MADARSKA_KONSTANTA_VBUS;
@@ -355,7 +357,7 @@ float TK3G::_meas_3v3_volt(void){
 	}
 	tmp /= 32.0;
 
-	TK3G_DEBUG("_meas_3v3_volt=%f\n", tmp);
+	__DEBUG("_meas_3v3_volt=%f\n", tmp);
 	return tmp * MADARSKA_KONSTANTA_3V3;
 }
 
@@ -368,7 +370,7 @@ float TK3G::_meas_poe_act_curr(){
 	}
 	tmp /= 32.0;
 
-	TK3G_DEBUG("CURRENT: meas_poe_act_raw=%f\n", tmp);
+	__DEBUG("CURRENT: meas_poe_act_raw=%f\n", tmp);
 	return tmp * MADARSKA_KONSTANTA_CURR_POE_ACT;
 }
 
@@ -381,7 +383,7 @@ float TK3G::_meas_poe_pas_curr(){
 	}
 	tmp /= 32.0;
 
-	TK3G_DEBUG("CURRENT: meas_poe_pas_raw=%f\n", tmp);
+	__DEBUG("CURRENT: meas_poe_pas_raw=%f\n", tmp);
 	return tmp * MADARSKA_KONSTANTA_CURR_POE_PAS;
 }
 
@@ -394,7 +396,7 @@ float TK3G::_meas_usb_pwr_curr(){
 	}
 	tmp /= 32.0;
 
-	TK3G_DEBUG("CURRENT: meas_usb_pwr_raw=%f\n", tmp);
+	__DEBUG("CURRENT: meas_usb_pwr_raw=%f\n", tmp);
 	return tmp * MADARSKA_KONSTANTA_CURR_USB_PWR;
 }
 
@@ -407,7 +409,7 @@ float TK3G::_meas_ext_pwr_curr(){
 	}
 	tmp /= 32.0;
 
-	TK3G_DEBUG("CURRENT: meas_ext_pwr_raw=%f\n", tmp);//_meas_ext_pwr->read());
+	__DEBUG("CURRENT: meas_ext_pwr_raw=%f\n", tmp);//_meas_ext_pwr->read());
 	return tmp * MADARSKA_KONSTANTA_CURR_EXT_PWR;
 }
 

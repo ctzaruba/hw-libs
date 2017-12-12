@@ -26,7 +26,7 @@ Serial *serial;
 
 void user_init(void){
 	//ByzanceLogger::init_serial(SERIAL_TX, SERIAL_RX);
-	//ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	//ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	//ByzanceLogger::enable_prefix(false);
 
     //pc.baud(921600);

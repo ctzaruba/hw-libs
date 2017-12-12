@@ -7,6 +7,9 @@ bool 					Configurator::_initialised = false;
 
 CONFIGURATOR_MUTEX_DEFINITION_C;
 
+// TODO: add bootloader - interface bootloader_print
+REGISTER_DEBUG(Configurator);
+
 int Configurator::init(ExtMem* extmem){
 
 	int rc = 0;
@@ -16,15 +19,15 @@ int Configurator::init(ExtMem* extmem){
 	// load structs
 	rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_ioda));
 	if(rc){
-		CONFIGURATOR_ERROR("config: init: extmem read error (code=%d)\n", rc);
+		__ERROR("init: extmem read error (code=%d)\n", rc);
 		return CONFIG_ERROR_MEMORY;
 	}
 
 	rc = set_defaults();
 	if(rc>0){
-		CONFIGURATOR_WARNING("config: init: some component set to default\n");
+		__WARNING("init: some component set to default\n");
 	} else if (rc<0){
-		CONFIGURATOR_ERROR("config: init: some component set to default error\n");
+		__ERROR("init: some component set to default error\n");
 	}
 
 	// show structs
@@ -162,7 +165,7 @@ int Configurator::set_defaults(bool forced){
 	if(erase||forced||correct){
 		if(erase||forced){
 			defaults_struct_config_ioda(&_config);
-			CONFIGURATOR_DEBUG("config: set_defaults: set\n");
+			__DEBUG("set_defaults: set\n");
 		}
 		rc = _save_config();
 		if(rc){
@@ -955,7 +958,7 @@ int Configurator::_save_config(){
 	int rc = 0;
 
 	rc = _extmem->secure_write(EXTPART_CONFIG, EXTMEM_OFFSET_STRUCT_CONFIGURATION, &_config, sizeof(struct_config_ioda));
-	CONFIGURATOR_DEBUG("config: _save_config: config struct has been saved\n");
+	__DEBUG("_save_config: config struct has been saved\n");
 
 	return rc;
 

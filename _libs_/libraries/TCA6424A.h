@@ -39,56 +39,6 @@ THE SOFTWARE.
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-#ifndef TCA6424A_DEBUGGING_LEVEL
-#define TCA6424A_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if TCA6424A_DEBUGGING
-	#if TCA6424A_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define TCA6424A_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define TCA6424A_LOG(...);		{}
-	#endif
-
-	#if TCA6424A_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define TCA6424A_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define TCA6424A_ERROR(...);		{}
-	#endif
-
-	#if TCA6424A_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define TCA6424A_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define TCA6424A_WARNING(...);	{}
-	#endif
-
-	#if TCA6424A_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define TCA6424A_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define TCA6424A_INFO(...);	{}
-	#endif
-
-	#if TCA6424A_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define TCA6424A_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define TCA6424A_DEBUG(...);		{}
-	#endif
-
-	#if TCA6424A_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define TCA6424A_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define TCA6424A_TRACE(...);		{}
-	#endif
-
-#else
-	#define TCA6424A_LOG(...);		{}
-	#define TCA6424A_ERROR(...);		{}
-	#define TCA6424A_WARNING(...);	{}
-	#define TCA6424A_INFO(...);		{}
-	#define TCA6424A_DEBUG(...);		{}
-	#define TCA6424A_TRACE(...);		{}
-#endif
-
 #define TCA6424A_ADDRESS_ADDR_LOW   0x22 // address pin low (GND)
 #define TCA6424A_ADDRESS_ADDR_HIGH  0x23 // address pin high (VCC)
 #define TCA6424A_DEFAULT_ADDRESS    TCA6424A_ADDRESS_ADDR_LOW

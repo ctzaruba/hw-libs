@@ -59,7 +59,7 @@ void lightningboltstrike();
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
 	ByzanceLogger::init(&pc);
-	ByzanceLogger::set_level(LOGGER_LEVEL_LOG);
+	ByzanceLogger::set_level(DEBUG_LEVEL_LOG);
 	ByzanceLogger::enable_prefix(false);
 
 	pc.baud(115200);

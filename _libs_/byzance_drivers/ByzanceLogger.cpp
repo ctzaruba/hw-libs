@@ -10,7 +10,7 @@ bool ByzanceLogger::_initialised;
 
 LoggerSource_t ByzanceLogger::_log_source;
 
-LoggerLevel_t ByzanceLogger::_log_level = LOGGER_LEVEL_NONE;
+DebugLevel_t ByzanceLogger::_log_level = DEBUG_LEVEL_NONE;
 
 // prefix default: enable
 bool ByzanceLogger::_log_prefix = true;
@@ -33,7 +33,7 @@ void ByzanceLogger::init(USBSerial *serial){
 }
 #endif
 
-void ByzanceLogger::set_level(LoggerLevel_t level){
+void ByzanceLogger::set_level(DebugLevel_t level){
 	_log_level = level;
 }
 
@@ -48,7 +48,7 @@ int ByzanceLogger::log(const char* format, ...){
 	int rc = 0;
 
 	if (ByzanceLogger::_initialised) {
-		if(_log_level>=LOGGER_LEVEL_LOG){
+		if(_log_level>=DEBUG_LEVEL_LOG){
 
 			if(_log_prefix){
 				write_to_itf("[LOG]");
@@ -81,7 +81,7 @@ int ByzanceLogger::error(const char* format, ...){
 	int rc = 0;
 
 	if (ByzanceLogger::_initialised) {
-		if(_log_level>=LOGGER_LEVEL_ERROR){
+		if(_log_level>=DEBUG_LEVEL_ERROR){
 
 			if(_log_prefix){
 				write_to_itf("[ERR]");
@@ -114,7 +114,7 @@ int ByzanceLogger::warning(const char* format, ...){
 	int rc = 0;
 
 	if (ByzanceLogger::_initialised) {
-		if(_log_level>=LOGGER_LEVEL_WARNING){
+		if(_log_level>=DEBUG_LEVEL_WARNING){
 
 			if(_log_prefix){
 				write_to_itf("[WRN]");
@@ -147,7 +147,7 @@ int ByzanceLogger::info(const char* format, ...){
 	int rc = 0;
 
 	if (ByzanceLogger::_initialised) {
-		if(_log_level>=LOGGER_LEVEL_INFO){
+		if(_log_level>=DEBUG_LEVEL_INFO){
 
 			if(_log_prefix){
 				write_to_itf("[INF]");
@@ -180,7 +180,7 @@ int ByzanceLogger::debug(const char* format, ...){
 	int rc = 0;
 
 	if (ByzanceLogger::_initialised) {
-		if(_log_level>=LOGGER_LEVEL_DEBUG){
+		if(_log_level>=DEBUG_LEVEL_DEBUG){
 
 			if(_log_prefix){
 				write_to_itf("[DBG]");
@@ -213,7 +213,7 @@ int ByzanceLogger::trace(const char* format, ...){
 	int rc = 0;
 
 	if (ByzanceLogger::_initialised) {
-		if(_log_level>=LOGGER_LEVEL_TRACE){
+		if(_log_level>=DEBUG_LEVEL_TRACE){
 
 			if(_log_prefix){
 				write_to_itf("[TRC]");
@@ -260,5 +260,96 @@ void ByzanceLogger::write_to_itf(const char* data){
 			break;
 #endif
 	}
+}
+
+void ByzanceLogger::new_log(DebugLevel_t lvl, const char* comp, const char* func, int line, const char* format, ...){
+
+	// logger is not initialised
+	if (!ByzanceLogger::_initialised) {
+		return;
+	}
+
+	// log level is lower than requested
+	if(_log_level<lvl){
+		return;
+	}
+
+	// todo: log prefix
+
+	/*
+	 * solve component name, function, line
+	 */
+	switch(_log_source){
+	case LOGGER_SOURCE_SERIAL:
+		ByzanceLogger::_serial->printf("%s: %s, %d: ", comp, func, line);
+		// wait until written
+		while(!_serial->writeable());
+		break;
+
+	#if BYZANCE_SUPPORTS_USB
+	case LOGGER_SOURCE_USB:
+		ByzanceLogger::_usb->printf("%s: %s, %d: ", comp, func, line);
+		// wait until written
+		while(!_usb->writeable());
+		break;
+	#endif
+	}
+
+	/*
+	 * serialize text
+	 */
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);
+	va_end (arg);
+
+	switch(_log_source){
+		case LOGGER_SOURCE_SERIAL:
+			ByzanceLogger::_serial->printf(_log_buffer);
+
+			// wait until written
+			while(!_serial->writeable());
+
+			break;
+	#if BYZANCE_SUPPORTS_USB
+		case LOGGER_SOURCE_USB:
+
+			ByzanceLogger::_usb->printf(_log_buffer);
+
+			// wait until written
+			while(!_usb->writeable());
+
+			break;
+	#endif
+	}
+}
+
+void ByzanceLogger::prefix_str(DebugLevel_t lvl, char* prefix){
+	if(_log_prefix){
+		switch(lvl){
+		case DEBUG_LEVEL_LOG:
+			strcpy(prefix, "[LOG]");
+			break;
+		case DEBUG_LEVEL_ERROR:
+			strcpy(prefix, "[ERR]");
+			break;
+		case DEBUG_LEVEL_WARNING:
+			strcpy(prefix, "[WRN]");
+			break;
+		case DEBUG_LEVEL_INFO:
+			strcpy(prefix, "[INF]");
+			break;
+		case DEBUG_LEVEL_DEBUG:
+			strcpy(prefix, "[DBG]");
+			break;
+		case DEBUG_LEVEL_TRACE:
+			strcpy(prefix, "[TRC]");
+			break;
+		default:
+			strcpy(prefix, "[???]");
+		}
+	}
+
+	strcpy(prefix, "");
 }
 

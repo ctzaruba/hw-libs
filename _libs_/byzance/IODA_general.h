@@ -26,56 +26,6 @@
 #include "Configurator.h"
 #include "MqttManager.h"
 #include "LedModule.h"
-
-#ifndef BYZANCE_DEBUGGING_LEVEL
-#define BYZANCE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if BYZANCE_DEBUGGING
-	#if BYZANCE_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define BYZANCE_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define BYZANCE_LOG(...);		{}
-	#endif
-
-	#if BYZANCE_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define BYZANCE_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define BYZANCE_ERROR(...);		{}
-	#endif
-
-	#if BYZANCE_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define BYZANCE_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define BYZANCE_WARNING(...);	{}
-	#endif
-
-	#if BYZANCE_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define BYZANCE_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define BYZANCE_INFO(...);	{}
-	#endif
-
-	#if BYZANCE_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define BYZANCE_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define BYZANCE_DEBUG(...);		{}
-	#endif
-
-	#if BYZANCE_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define BYZANCE_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define BYZANCE_TRACE(...);		{}
-	#endif
-
-#else
-	#define BYZANCE_LOG(...);		{}
-	#define BYZANCE_ERROR(...);		{}
-	#define BYZANCE_WARNING(...);	{}
-	#define BYZANCE_INFO(...);		{}
-	#define BYZANCE_DEBUG(...);		{}
-	#define BYZANCE_TRACE(...);		{}
-#endif
               
 #include "Watchdog.h"
 

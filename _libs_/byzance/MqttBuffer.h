@@ -15,60 +15,8 @@
 #include <list>
 #include "picojson.h"
 #include "byzance_debug.h"
-
-#ifndef MQTTBUFFER_DEBUGGING_LEVEL
-#define MQTTBUFFER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if MQTTBUFFER_DEBUGGING
-	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define MQTTBUFFER_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define MQTTBUFFER_LOG(...);		{}
-	#endif
-
-	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define MQTTBUFFER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define MQTTBUFFER_ERROR(...);		{}
-	#endif
-
-	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define MQTTBUFFER_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define MQTTBUFFER_WARNING(...);	{}
-	#endif
-
-	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define MQTTBUFFER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define MQTTBUFFER_INFO(...);	{}
-	#endif
-
-	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define MQTTBUFFER_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define MQTTBUFFER_DEBUG(...);		{}
-	#endif
-
-	#if MQTTBUFFER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define MQTTBUFFER_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define MQTTBUFFER_TRACE(...);		{}
-	#endif
-
-#else
-	#define MQTTBUFFER_LOG(...);		{}
-	#define MQTTBUFFER_ERROR(...);		{}
-	#define MQTTBUFFER_WARNING(...);	{}
-	#define MQTTBUFFER_INFO(...);		{}
-	#define MQTTBUFFER_DEBUG(...);		{}
-	#define MQTTBUFFER_TRACE(...);		{}
-#endif
-
-#if MQTTBUFFER_DEBUGGING
-	#include "ByzanceLogger.h"
-#endif
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
 
 /** 
 * \struct message_struct 

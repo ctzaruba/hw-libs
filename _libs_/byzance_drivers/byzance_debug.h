@@ -1,18 +1,7 @@
 #ifndef _BYZANCE_DEBUG_H
 #define _BYZANCE_DEBUG_H
 
-//#include "ByzanceLogger.h"
-
-/*
- * GLOBÁLNÍ DEFINE, nehrabat do toho
- */
-#define DEBUG_LEVEL_LOG				-1	// LOG se vypíše vždy (katastrofické selhání a tak)
-#define DEBUG_LEVEL_NONE			0	// vypnutý debug (krom LOGů)
-#define DEBUG_LEVEL_ERROR			1	// chybové stavy
-#define DEBUG_LEVEL_WARNING			2	// warningy
-#define DEBUG_LEVEL_INFO			3	// informační hlášky (např. že program vlezl do určité sekce, vykonává nějaký proces a tak)
-#define DEBUG_LEVEL_DEBUG			4	// debugovací hlášky, podorobnější než INFO, ale ne zas tak podrobný jako trace
-#define DEBUG_LEVEL_TRACE			5	// super-podrobné nedůležité věci, např. že program vlezl nebo vylezl z/do funkce a tak
+#include "ByzanceLogger.h"
 
 /*
  * ZAP/VYP makra, nehrabat do toho
@@ -35,17 +24,16 @@
  *********************************************************************************************/
 
 /*
- * Core class common for all targets
+ * the real main file (it runs init and loop functions)
  */
-#define MAIN_DEBUGGING						ON
-#define MAIN_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
-
+constexpr bool main_DEBUGGING = true;
+constexpr DebugLevel_t main_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * Core class common for all targets
+ * Countdown class
  */
-#define COUNTDOWN_DEBUGGING						ON
-#define COUNTDOWN_DEBUGGING_LEVEL				DEBUG_LEVEL_WARNING
+constexpr bool countdown_DEBUGGING = true;
+constexpr DebugLevel_t countdown_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Core class common for all targets
@@ -56,214 +44,221 @@
 /*
  * Core class common for all targets
  */
-#define CORE_DEBUGGING						ON
-#define CORE_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+constexpr bool core_DEBUGGING = true;
+constexpr DebugLevel_t core_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Hlavní Byzance vlákno
  */
-#define BYZANCE_DEBUGGING					ON
-#define BYZANCE_DEBUGGING_LEVEL				DEBUG_LEVEL_WARNING
-
-/*
- * NRF905 driver
- */
-#define WIRELESS_DEBUGGING  				ON
-#define WIRELESS_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
-
+constexpr bool byzance_DEBUGGING = true;
+constexpr DebugLevel_t byzance_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * MQTT Client
  */
-#define CLIENT_DEBUGGING					ON
-#define CLIENT_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool Client_DEBUGGING = true;
+constexpr DebugLevel_t Client_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * LowpanBR
  */
-#define LOWPAN_DEBUGGING					ON
-#define LOWPAN_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool LowpanBR_DEBUGGING = true;
+constexpr DebugLevel_t LowpanBR_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * DNS64
  */
-#define DNS64_DEBUGGING					ON
-#define DNS64_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool DNS64_DEBUGGING = true;
+constexpr DebugLevel_t DNS64_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * HTTP Server
  */
-#define SERVER_DEBUGGING					ON
-#define SERVER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool HttpServer_DEBUGGING = true;
+constexpr DebugLevel_t HttpServer_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * Byzance Worker
+ * HTML Page parser
  */
-#define WORKER_DEBUGGING					ON
-#define WORKER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool HTMLParser_DEBUGGING = true;
+constexpr DebugLevel_t HTMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * WIFI
+ * Byzance Parser (digital/analog/meessage) packets
  */
-#define WIFI_DEBUGGING						ON
-#define WIFI_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool ByzanceParser_DEBUGGING = true;
+constexpr DebugLevel_t ByzanceParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * Byzance Parser
+ * PAHO knihovna
  */
-#define PARSER_DEBUGGING					ON
-#define PARSER_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool paho_DEBUGGING = true;
+constexpr DebugLevel_t paho_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * PAHO knihovna (vyzahuje veci typu Rc XX from receiving packet...)
+ * MQTTSocket - vec, co se predava do PAHO
  */
-#define PAHO_DEBUGGING						ON
-#define PAHO_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
-
-/*
- * MQTTSocket, vec co zaobaluje Wifi a Ethernet socket tak, aby se dal predat MQTT Clientu
- */
-#define MQTTSOCKET_DEBUGGING				ON
-#define MQTTSOCKET_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool MQTTSocket_DEBUGGING = true;
+constexpr DebugLevel_t MQTTSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Watchdog
  */
-#define WATCHDOG_DEBUGGING					ON
-#define WATCHDOG_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool Watchdog_DEBUGGING = true;
+constexpr DebugLevel_t Watchdog_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * LED module component
  */
-#define LEDMODULE_DEBUGGING					ON
-#define LEDMODULE_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool LedModule_DEBUGGING = true;
+constexpr DebugLevel_t LedModule_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Connector - komponenta na posilani dat mezi dvema deskama
  */
-#define CONNECTOR_DEBUGGING					OFF
-#define CONNECTOR_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool connector_DEBUGGING = true;
+constexpr DebugLevel_t connector_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Configurator - trida pro udrzovani configu
  */
-#define CONFIGURATOR_DEBUGGING				OFF
-#define CONFIGURATOR_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
+constexpr bool Configurator_DEBUGGING = true;
+constexpr DebugLevel_t Configurator_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Byzance Worker
+ */
+constexpr bool Worker_DEBUGGING = true;
+constexpr DebugLevel_t Worker_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Commands
  */
-#define TOPIC_COMMANDS_DEBUGGING  			ON
-#define TOPIC_COMMANDS_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
+constexpr bool MQTTCommands_DEBUGGING = true;
+constexpr DebugLevel_t MQTTCommands_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Settings
  */
-#define TOPIC_SETTINGS_DEBUGGING  			ON
-#define TOPIC_SETTINGS_DEBUGGING_LEVEL		DEBUG_LEVEL_ERROR
+constexpr bool MQTTSettings_DEBUGGING = true;
+constexpr DebugLevel_t MQTTSettings_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Všechno, co ve Workerovi spadne do topicu Info
  */
-#define TOPIC_INFO_DEBUGGING  				ON
-#define TOPIC_INFO_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool MQTTInfo_DEBUGGING = true;
+constexpr DebugLevel_t MQTTInfo_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * Modul externí flashky
+ * Modul externí flashky - low level
  */
-#define SPIFLASH_DEBUGGING  				OFF
-#define SPIFLASH_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool SpiFlash_DEBUGGING = true;
+constexpr DebugLevel_t SpiFlash_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * Modul externí flashky
+ * Modul externí flashky - high level
  */
-#define EXTMEM_DEBUGGING  					ON
-#define EXTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool ExtMem_DEBUGGING = true;
+constexpr DebugLevel_t ExtMem_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Modul interní flashky
  */
-#define INTMEM_DEBUGGING  					ON
-#define INTMEM_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool IntMem_DEBUGGING = true;
+constexpr DebugLevel_t IntMem_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Flash API pro uživatele
  */
-#define FLASH_DEBUGGING  					ON
-#define FLASH_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool flash_DEBUGGING = true;
+constexpr DebugLevel_t flash_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * MQTT buffer třída
  */
-#define MQTTBUFFER_DEBUGGING  				ON
-#define MQTTBUFFER_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool MqttBuffer_DEBUGGING = true;
+constexpr DebugLevel_t MqttBuffer_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * JSON třída
  */
-#define JSON_DEBUGGING  					ON
-#define JSON_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
-
-/*
- * Rutiny pro update binarek
- */
-#define BINARY_DEBUGGING					ON
-#define BINARY_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+constexpr bool json_DEBUGGING = true;
+constexpr DebugLevel_t json_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Binary manager
  */
-#define BINMANAGER_DEBUGGING				ON
-#define BINMANAGER_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool BinManager_DEBUGGING = true;
+constexpr DebugLevel_t BinManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * MQTT manager
  */
-#define MQTTMANAGER_DEBUGGING				ON
-#define MQTTMANAGER_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool MqttManager_DEBUGGING = true;
+constexpr DebugLevel_t MqttManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * I2C pin expander
  */
-#define TCA6424A_DEBUGGING					ON
-#define TCA6424A_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool TCA6424A_DEBUGGING = true;
+constexpr DebugLevel_t TCA6424A_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
-#define TLC59116_DEBUGGING					ON
-#define TLC59116_DEBUGGING_LEVEL			DEBUG_LEVEL_WARNING
-
+/*
+ * LED driver
+ */
+constexpr bool TLC59116_DEBUGGING = true;
+constexpr DebugLevel_t TLC59116_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * TK3G lib
  */
-#define TK3G_DEBUGGING						ON
-#define TK3G_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+constexpr bool TK3G_DEBUGGING = true;
+constexpr DebugLevel_t TK3G_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Seven segment driver on LED shield
  */
-#define TRIPLE_SEVEN_SEG_DEBUGGING			ON
-#define TRIPLE_SEVEN_SEG_DEBUGGING_LEVEL	DEBUG_LEVEL_WARNING
+constexpr bool TripleSevenSeg_DEBUGGING = true;
+constexpr DebugLevel_t TripleSevenSeg_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * TLSSocket
  */
-#define TLSSOCKET_DEBUGGING					ON
-#define TLSSOCKET_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+constexpr bool TLSSocket_DEBUGGING = true;
+constexpr DebugLevel_t TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
-
+/*
+ * CLV motor driver
+ */
 #define ROLLERDRIVE_DEBUGGING				ON
 #define ROLLERDRIVE_DEBUGGING_LEVEL			DEBUG_LEVEL_TRACE
 
 /*
- * USED IN BOOTLOADER ONLY
+ * DEBUG MACROS
  */
-#define DEFAULTS_DEBUGGING					OFF
-#define DEFAULTS_DEBUGGING_LEVEL			DEBUG_LEVEL_ERROR
+#define __LOG(...) __LOG_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+#define __ERROR(...) __ERROR_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+#define __WARNING(...) __WARNING_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+#define __INFO(...) __INFO_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+#define __DEBUG(...) __DEBUG_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+#define __TRACE(...) __TRACE_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
 
-#define BACKUP_DEBUGGING					ON
-#define BACKUP_DEBUGGING_LEVEL				DEBUG_LEVEL_ERROR
+#define REGISTER_DEBUG_FUNC(component, level) \
+template <typename... Args> \
+inline void __##level##_WRAP(const char* func, int line, Args&& ... args) { \
+    if ( component##_DEBUGGING && component##_DEBUGGING_LEVEL >= DEBUG_LEVEL_##level) \
+        ByzanceLogger::new_log(DEBUG_LEVEL_##level, #component, func, line, std::forward<Args>(args)...); \
+}
 
-#define BOOTLOADER_COMMANDS_DEBUGGING		ON
-#define BOOTLOADER_COMMANDS_DEBUGGING_LEVEL	DEBUG_LEVEL_ERROR
+/*
+ * Used in firmware
+ */
+#define REGISTER_DEBUG(component) \
+    REGISTER_DEBUG_FUNC(component, LOG) \
+    REGISTER_DEBUG_FUNC(component, ERROR) \
+    REGISTER_DEBUG_FUNC(component, WARNING) \
+    REGISTER_DEBUG_FUNC(component, INFO) \
+    REGISTER_DEBUG_FUNC(component, DEBUG) \
+    REGISTER_DEBUG_FUNC(component, TRACE)
 
 #endif /* _BYZANCE_DEBUG_H */

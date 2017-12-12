@@ -1,18 +1,9 @@
-#if !defined(BYZANCE_BOOTLOADER)
-	#include "rtos.h"
-
-	// this is because in bootloader there is no RTOS and we dont care if waiting takes 100% CPU power
-	#define RTOS_WAIT Thread::wait(1)
-#else
-	#define RTOS_WAIT
-#endif
-
-#define SPIFLASH_TIMEOUT 100
-
 #include "SpiFlash.h"
 
-SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) :
-	_flash_cs(cs) {
+// TODO: add bootloader - interface bootloader_print
+REGISTER_DEBUG(SpiFlash);
+
+SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) : _flash_cs(cs) {
 	_flash_spi = byz_spi;
 	/*
 	 Mode	Pol		Phase
@@ -32,7 +23,7 @@ SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) :
 
 void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 
-	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+	SPI_LOCK;
 
 	char b1, b2, b3;
 
@@ -47,20 +38,20 @@ void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 	*memType = b2;
 	*memCap = b3;
 
-	SPIFLASH_TRACE("spiflash: manid=0x%02X\n", b1);
-	SPIFLASH_TRACE("spiflash: memtype=0x%02X\n", b2);
-	SPIFLASH_TRACE("spiflash: memcap=0x%02X\n", b3);
+	__TRACE("manid=0x%02X\n", b1);
+	__TRACE("memtype=0x%02X\n", b2);
+	__TRACE("memcap=0x%02X\n", b3);
 
-	RTOS_SPI(_flash_spi->_mutex.unlock());
+	SPI_UNLOCK;
 }
 
 void SpiFlash::read(int address, char *buffer, int length) {
 
-	SPIFLASH_TRACE("spiflash: read: start\n");
+	__TRACE("read: start\n");
 
-	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+	SPI_LOCK;
 
-	SPIFLASH_TRACE("spiflash: locked\n");
+	__TRACE("locked\n");
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_READ);
@@ -68,17 +59,14 @@ void SpiFlash::read(int address, char *buffer, int length) {
 	_flash_spi->write(address >> 8);
 	_flash_spi->write(address);
 
-	SPIFLASH_TRACE("spiflash: read: cmd sent\n");
+	__TRACE("read: cmd sent\n");
 
-//#define NEW_API_READ
-
-#if defined(NEW_API_READ)
+#if SPIFLASH_ASYNC_READ
 	_transaction_busy = 1;
 	_flash_spi->transfer((char*)NULL, (int)0, (char*)buffer, (int)length, _spi_done_callback, SPI_EVENT_COMPLETE);
 
 	while(_transaction_busy){
-		Thread::wait(1);
-		SPIFLASH_ERROR("spiflash: read: waiting for read\n");
+		RTOS_WAIT;
 	}
 #else
 
@@ -94,14 +82,14 @@ void SpiFlash::read(int address, char *buffer, int length) {
 
 	_flash_cs = 1;
 
-	RTOS_SPI(_flash_spi->_mutex.unlock());
+	SPI_UNLOCK;
 
-	SPIFLASH_TRACE("spiflash: read: done\n");
+	__TRACE("read: done\n");
 }
 
 void SpiFlash::write(int address, char *buffer, int length, bool block) {
 
-	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+	SPI_LOCK;
 
 	set_write_enable(true);
 
@@ -111,9 +99,7 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	_flash_spi->write(address >> 8);
 	_flash_spi->write(address);
 
-#define NEW_API_WRITE
-
-#if defined(NEW_API_WRITE)
+#if SPIFLASH_ASYNC_WRITE
 	// new asynchronous API
 	_transaction_busy = 1;
 	_flash_spi->transfer((char*)buffer, (int)length, (char*)NULL, (int)0, _spi_done_callback);
@@ -141,13 +127,13 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 	}
 	set_write_enable(false);
 
-	RTOS_SPI(_flash_spi->_mutex.unlock());
+	SPI_UNLOCK;
 
 }
 
 void SpiFlash::erase_subsector(int address, bool block) {
 
-	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+	SPI_LOCK;
 
 	set_write_enable(true);
 
@@ -166,13 +152,13 @@ void SpiFlash::erase_subsector(int address, bool block) {
 	}
 	set_write_enable(false);
 
-	RTOS_SPI(_flash_spi->_mutex.unlock());
+	SPI_UNLOCK;
 
 }
 
 void SpiFlash::erase_sector(int address, bool block) {
 
-	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+	SPI_LOCK;
 
 	set_write_enable(true);
 
@@ -191,13 +177,13 @@ void SpiFlash::erase_sector(int address, bool block) {
 	}
 	set_write_enable(false);
 
-	RTOS_SPI(_flash_spi->_mutex.unlock());
+	SPI_UNLOCK;
 
 }
 
 void SpiFlash::erase_chip(bool block) {
 
-	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+	SPI_LOCK;
 
 	set_write_enable(true);
 
@@ -213,13 +199,13 @@ void SpiFlash::erase_chip(bool block) {
 	}
 	set_write_enable(false);
 
-	RTOS_SPI(_flash_spi->_mutex.unlock());
+	SPI_UNLOCK;
 
 }
 
 void SpiFlash::set_write_enable(bool enable) {
 
-	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+	SPI_LOCK;
 
 	_flash_cs = 0;
 	if (enable) {
@@ -229,7 +215,7 @@ void SpiFlash::set_write_enable(bool enable) {
 	}
 	_flash_cs = 1;
 
-	RTOS_SPI(_flash_spi->_mutex.unlock());
+	SPI_UNLOCK;
 }
 
 bool SpiFlash::chip_is_busy(void) {
@@ -241,8 +227,7 @@ bool SpiFlash::chip_is_busy(void) {
 
 char SpiFlash::_get_status(void) {
 
-	// neda se zavolat zvenci -> netreba mutex
-	RTOS_SPI(_flash_spi->_mutex.lock(osWaitForever));
+	SPI_LOCK;
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_RDSR);
@@ -250,7 +235,7 @@ char SpiFlash::_get_status(void) {
 	char retval = _flash_spi->write(0);
 	_flash_cs = 1;
 
-	RTOS_SPI(_flash_spi->_mutex.unlock());
+	SPI_UNLOCK;
 	return retval;
 }
 

@@ -18,60 +18,6 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-
-
-#ifndef TLSSOCKET_DEBUGGING
-#define TLSSOCKET_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
-#endif
-
-#if TLSSOCKET_DEBUGGING
-	#if TLSSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define TLSSOCKET_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define TLSSOCKET_LOG(...);			{}
-	#endif
-
-	#if TLSSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define TLSSOCKET_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define TLSSOCKET_ERROR(...);			{}
-	#endif
-
-	#if TLSSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define TLSSOCKET_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define TLSSOCKET_WARNING(...);		{}
-	#endif
-
-	#if TLSSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define TLSSOCKET_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define TLSSOCKET_INFO(...);			{}
-	#endif
-
-	#if TLSSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define TLSSOCKET_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define TLSSOCKET_DEBUG(...);			{}
-	#endif
-
-	#if TLSSOCKET_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define TLSSOCKET_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define TLSSOCKET_TRACE(...);			{}
-	#endif
-
-#else
-	#define TLSSOCKET_LOG(...);				{}
-	#define TLSSOCKET_ERROR(...);				{}
-	#define TLSSOCKET_WARNING(...);			{}
-	#define TLSSOCKET_INFO(...);				{}
-	#define TLSSOCKET_DEBUG(...);				{}
-	#define TLSSOCKET_TRACE(...);				{}
-#endif
-
-
-
 /*
  * todo SSL_CA_PEM should be stored in flash
  *

@@ -37,7 +37,7 @@ typedef enum : int {
 	#define MQTTMANAGER_MUTEX_DEFINITION_C	Mutex	MqttManager::_lock
 	#define	MQTTMANAGER_MUTEX_LOCK \
 		if(_lock.lock(ms)!=osOK){\
-			MQTTMANAGER_ERROR("mqttmgr: mutex lock error\n");\
+			__ERROR(" mutex lock error\n");\
 			return MQTTMGR_ERROR_BUSY;\
 		}
 	#define	MQTTMANAGER_MUTEX_UNLOCK _lock.unlock()
@@ -46,7 +46,7 @@ typedef enum : int {
 #endif
 
 #define MQTTMANAGER_INIT_CHECK 	if(!_initialised){\
-	MQTTMANAGER_ERROR("mqttmgr: trying to get/set value but mqttmanager is not initiased yet\n");\
+	__ERROR(" trying to get/set value but mqttmanager is not initiased yet\n");\
 	return MQTTMGR_ERROR_UNINITIALISED;\
 	}\
 
@@ -57,72 +57,6 @@ typedef enum : int {
 #if defined(BYZANCE_BOOTLOADER)
 extern void bootloader_print(const char* format, ...);
 #endif
-
-/*
- * determine log destination
- */
-#if defined(BYZANCE_BOOTLOADER)
-	#define INTERFACE_LOG		bootloader_print
-	#define INTERFACE_ERROR		bootloader_print
-	#define INTERFACE_WARNING	bootloader_print
-	#define INTERFACE_INFO		bootloader_print
-	#define INTERFACE_DEBUG		bootloader_print
-	#define INTERFACE_TRACE		bootloader_print
-#else
-	#define INTERFACE_LOG		ByzanceLogger::log
-	#define INTERFACE_ERROR		ByzanceLogger::error
-	#define INTERFACE_WARNING	ByzanceLogger::warning
-	#define INTERFACE_INFO		ByzanceLogger::info
-	#define INTERFACE_DEBUG		ByzanceLogger::debug
-	#define INTERFACE_TRACE		ByzanceLogger::trace
-#endif
-
-#if MQTTMANAGER_DEBUGGING
-	#if MQTTMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define MQTTMANAGER_LOG(...);			INTERFACE_LOG(__VA_ARGS__);
-	#else
-		#define MQTTMANAGER_LOG(...);			{}
-	#endif
-
-	#if MQTTMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define MQTTMANAGER_ERROR(...);			INTERFACE_ERROR(__VA_ARGS__);
-	#else
-		#define MQTTMANAGER_ERROR(...);			{}
-	#endif
-
-	#if MQTTMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define MQTTMANAGER_WARNING(...);		INTERFACE_WARNING(__VA_ARGS__);
-	#else
-		#define MQTTMANAGER_WARNING(...);		{}
-	#endif
-
-	#if MQTTMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define MQTTMANAGER_INFO(...);			INTERFACE_INFO(__VA_ARGS__);
-	#else
-		#define MQTTMANAGER_INFO(...);			{}
-	#endif
-
-	#if MQTTMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define MQTTMANAGER_DEBUG(...);			INTERFACE_DEBUG(__VA_ARGS__);
-	#else
-		#define MQTTMANAGER_DEBUG(...);			{}
-	#endif
-
-	#if MQTTMANAGER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define MQTTMANAGER_TRACE(...);			INTERFACE_TRACE(__VA_ARGS__);
-	#else
-		#define MQTTMANAGER_TRACE(...);			{}
-	#endif
-
-#else
-	#define MQTTMANAGER_LOG(...);				{}
-	#define MQTTMANAGER_ERROR(...);				{}
-	#define MQTTMANAGER_WARNING(...);			{}
-	#define MQTTMANAGER_INFO(...);				{}
-	#define MQTTMANAGER_DEBUG(...);				{}
-	#define MQTTMANAGER_TRACE(...);				{}
-#endif
-
 
 class MqttManager {
 

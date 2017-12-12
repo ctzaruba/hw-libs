@@ -7,56 +7,6 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-#ifndef SPIFLASH_DEBUGGING
-#define SPIFLASH_DEBUGGING_LEVEL				DEBUG_LEVEL_NONE
-#endif
-
-#if SPIFLASH_DEBUGGING
-	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define SPIFLASH_LOG(...);			ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define SPIFLASH_LOG(...);			{}
-	#endif
-
-	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define SPIFLASH_ERROR(...);			ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define SPIFLASH_ERROR(...);			{}
-	#endif
-
-	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define SPIFLASH_WARNING(...);		ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define SPIFLASH_WARNING(...);		{}
-	#endif
-
-	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define SPIFLASH_INFO(...);			ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define SPIFLASH_INFO(...);			{}
-	#endif
-
-	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define SPIFLASH_DEBUG(...);			ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define SPIFLASH_DEBUG(...);			{}
-	#endif
-
-	#if SPIFLASH_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define SPIFLASH_TRACE(...);			ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define SPIFLASH_TRACE(...);			{}
-	#endif
-
-#else
-	#define SPIFLASH_LOG(...);				{}
-	#define SPIFLASH_ERROR(...);				{}
-	#define SPIFLASH_WARNING(...);			{}
-	#define SPIFLASH_INFO(...);				{}
-	#define SPIFLASH_DEBUG(...);				{}
-	#define SPIFLASH_TRACE(...);				{}
-#endif
-
 /*
 FLASH SIZE
 */
@@ -93,6 +43,26 @@ COMPATIBLE COMMANDS
 #define SPIFLASH_BE				0xC7 // Bulk Erase
 #define SPIFLASH_SE				0xD8 // Sector Erase
 #define SPIFLASH_RDID			0x9F // Read Identification
+
+// async transfer takes about 3kB of flash memory
+// its disabled in bootloader
+#if BYZANCE_BOOTLOADER
+	#define SPIFLASH_ASYNC_READ		0
+	#define SPIFLASH_ASYNC_WRITE	0
+
+	#define SPI_LOCK
+	#define SPI_UNLOCK
+	#define RTOS_WAIT
+
+#else
+	#define SPIFLASH_ASYNC_READ		1
+	#define SPIFLASH_ASYNC_WRITE	1
+
+	#define SPI_LOCK	_flash_spi->_mutex.lock(osWaitForever)
+	#define SPI_UNLOCK	_flash_spi->_mutex.unlock()
+	#define RTOS_WAIT Thread::wait(1)
+
+#endif
  
 /**
 * Class to write/read from SPIFLASH serial flash memory

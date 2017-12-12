@@ -11,57 +11,6 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-#ifndef LEDMODULE_DEBUGGING_LEVEL
-#define LEDMODULE_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if LEDMODULE_DEBUGGING
-	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define LEDMODULE_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define LEDMODULE_LOG(...);		{}
-	#endif
-
-	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define LEDMODULE_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define LEDMODULE_ERROR(...);		{}
-	#endif
-
-	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define LEDMODULE_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define LEDMODULE_WARNING(...);	{}
-	#endif
-
-	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define LEDMODULE_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define LEDMODULE_INFO(...);	{}
-	#endif
-
-	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define LEDMODULE_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define LEDMODULE_DEBUG(...);		{}
-	#endif
-
-	#if LEDMODULE_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define LEDMODULE_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define LEDMODULE_TRACE(...);		{}
-	#endif
-
-#else
-	#define LEDMODULE_LOG(...);		{}
-	#define LEDMODULE_ERROR(...);		{}
-	#define LEDMODULE_WARNING(...);	{}
-	#define LEDMODULE_INFO(...);		{}
-	#define LEDMODULE_DEBUG(...);		{}
-	#define LEDMODULE_TRACE(...);		{}
-#endif
-
-
 // Definice moznych barevnych kodu RGB LED na GEN3 HW (GEN2.0 a GEN2.1 s oddelenymi LED (green, red, sys) nic takoveho nepotrebuje)
 enum led_color_enum {
 	LED_COLOR_RED =							((uint32_t) 0b100),
@@ -73,7 +22,6 @@ enum led_color_enum {
 	LED_COLOR_WHITE =						((uint32_t) 0b111),
 	LED_COLOR_BLACK =						((uint32_t) 0b000)
 };
-
 
 // Definice barevnych a blikacich kodu pro zde vyjmenovane stavy systemu
 #define		LED_CODE_CONNECTED				((uint32_t) 0b1100)
