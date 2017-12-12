@@ -139,7 +139,7 @@ struct EdgeStruct {
 };
 
 enum MotorState {RUN_UP, STOP, RUN_DOWN};
-enum RollerMode {MODE_POSTER, MODE_CALIB, MODE_MAN};
+enum RollerMode {MODE_POSTER, MODE_CALIB, MODE_MAN, MODE_ERROR};
 
 
 class RollerDrive2{
@@ -147,6 +147,7 @@ class RollerDrive2{
 		RollerDrive2(void);
 
 		void 			set_poster(uint8_t dst);
+		void			set_mode(RollerMode mode);
 
 
 		uint32_t 		test_get_state_now(void);
@@ -191,6 +192,7 @@ class RollerDrive2{
 		RollerMode		_mode;
 
 		uint8_t			_delay_cntr;
+		bool			_ignore_white_mark;
 
 		uint8_t			_poster_cnt;
 		uint8_t			_poster_dst;

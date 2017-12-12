@@ -98,7 +98,7 @@ void loop(){
 	roller->test_io();
 
 	if(c != 0){
-		pc.printf("=====================:\n");
+		pc.printf("\n==================================\n");
 		switch(c){
 			case 'a':
 				pc.printf("cmd: RUN_UP\n");
@@ -133,14 +133,33 @@ void loop(){
 				roller->set_poster(4);
 				break;
 
+			case '5':
+				pc.printf("cmd: set_poster=5\n");
+				roller->set_poster(5);
+				break;
+
+			case '6':
+				pc.printf("cmd: set_poster=6\n");
+				roller->set_poster(6);
+				break;
+
 			case 'q':
 				pc.printf("cmd: rele = 0\n");
 				roller->test_rele(0);
 				break;
 			case 'w':
-					pc.printf("cmd: rele = 1\n");
-					roller->test_rele(1);
-					break;
+				pc.printf("cmd: rele = 1\n");
+				roller->test_rele(1);
+				break;
+			case 'y':
+				pc.printf("cmd: MODE_POSTER\n");
+				roller->set_mode(MODE_POSTER);
+				break;
+			case 'x':
+				pc.printf("cmd: MODE_MAN\n");
+				roller->set_mode(MODE_MAN);
+				break;
+
 
 			/*case 'f':
 				pc.printf("cmd: set_poster=4\n");
