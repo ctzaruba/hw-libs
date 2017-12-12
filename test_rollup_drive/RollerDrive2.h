@@ -73,6 +73,37 @@
 
 
 
+/* --- PRINTF_BYTE_TO_BINARY macro's --- */
+#define PRINTF_BINARY_PATTERN_INT8 "%c%c%c%c%c%c%c%c%c"
+#define PRINTF_BYTE_TO_BINARY_INT8(i)    \
+    (((i) & 0x80ll) ? '1' : '0'), \
+    (((i) & 0x40ll) ? '1' : '0'), \
+    (((i) & 0x20ll) ? '1' : '0'), \
+    (((i) & 0x10ll) ? '1' : '0'), \
+    (((i) & 0x08ll) ? '1' : '0'), \
+    (((i) & 0x04ll) ? '1' : '0'), \
+    (((i) & 0x02ll) ? '1' : '0'), \
+    (((i) & 0x01ll) ? '1' : '0')
+
+#define PRINTF_BINARY_PATTERN_INT16 \
+    PRINTF_BINARY_PATTERN_INT8              PRINTF_BINARY_PATTERN_INT8
+#define PRINTF_BYTE_TO_BINARY_INT16(i) \
+    PRINTF_BYTE_TO_BINARY_INT8((i) >> 8), '_',  PRINTF_BYTE_TO_BINARY_INT8(i),  '\0'
+#define PRINTF_BINARY_PATTERN_INT32 \
+    PRINTF_BINARY_PATTERN_INT16             PRINTF_BINARY_PATTERN_INT16
+#define PRINTF_BYTE_TO_BINARY_INT32(i) \
+    PRINTF_BYTE_TO_BINARY_INT16((i) >> 16),  '_',  PRINTF_BYTE_TO_BINARY_INT16(i),  '\0'
+#define PRINTF_BINARY_PATTERN_INT64    \
+    PRINTF_BINARY_PATTERN_INT32             PRINTF_BINARY_PATTERN_INT32
+#define PRINTF_BYTE_TO_BINARY_INT64(i) \
+    PRINTF_BYTE_TO_BINARY_INT32((i) >> 32), '_',  PRINTF_BYTE_TO_BINARY_INT32(i),  '\0'
+// Usage:
+//  long long int flag = 516;
+//  printf("My Flag 0b" PRINTF_BINARY_PATTERN_INT32 "\n", PRINTF_BYTE_TO_BINARY_INT32(flag));
+
+/* --- end macros --- */
+
+
 
 #define ROLLERDRIVE_TOP_RELAY_RUN			((uint8_t) 0)
 #define ROLLERDRIVE_TOP_RELAY_DIR			((uint8_t) 1)
@@ -114,11 +145,15 @@ enum RollerMode {MODE_POSTER, MODE_CALIB, MODE_MAN};
 class RollerDrive2{
 	public:
 		RollerDrive2(void);
-		void set_event(uint32_t event);
-		uint32_t get_state_now(void);
-		uint32_t get_state_last(void);
-		void set_poster(uint8_t dst);
 
+		void 			set_poster(uint8_t dst);
+
+
+		uint32_t 		test_get_state_now(void);
+		uint32_t 		test_get_state_last(void);
+		void 			test_set_event(uint32_t event);
+		void 			test_rele(uint8_t val);
+		void 			test_io(void);
 
 	private:
 		PCA9536 * 		_expander;
@@ -127,21 +162,25 @@ class RollerDrive2{
 		//Timer *			_timer;
 
 
-		uint8_t  		_run_up(void);
-		uint8_t  		_run_down(void);
-		uint8_t  		_stop(void);
+
+
+		uint8_t			_proccess_time_edge(int32_t num);
+		void 			_sens_light_read(void);
+		void			_thread_function(void);
 
 		void 			_event_add(uint32_t event);
 		void 			_event_remove(uint32_t event);
 		bool 			_event_check(uint32_t event);
 
+		uint8_t  		_run_up(void);
+		uint8_t  		_run_down(void);
+		uint8_t  		_stop(void);
+
 		uint8_t 		_motors_up(bool top = true, bool bottom = true);
 		uint8_t 		_motors_down(bool top = true, bool bottom = true);
 		uint8_t 		_motors_stop(void);
 
-		void 			_sens_light_read(void);
-		uint8_t			_proccess_time_edge(int32_t num);
-		void			_thread_function(void);
+
 
 
 		bool			_sens_light_array[ROLLERDRIVE_LIGHT_AVG];

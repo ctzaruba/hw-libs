@@ -24,9 +24,9 @@ RollerDrive2::RollerDrive2(void){
 	_rm_automan = new DigitalIn(Y07);
 	_sens_light = new DigitalIn(Y09);
 
-	ul1 = new DigitalOut(Y12);
-	ul2 = new DigitalOut(Y13);
-	ul3 = new DigitalOut(Y14);
+	ul1 = new DigitalOut(Y12, 0);
+	ul2 = new DigitalOut(Y13, 0);
+	ul3 = new DigitalOut(Y14, 0);
 
 	_piezo = new PwmOut(Y08);
 
@@ -55,6 +55,19 @@ RollerDrive2::RollerDrive2(void){
 	_thread->start(callback(this, &RollerDrive2::_thread_function));
 
 
+
+	_expander->set_all_outputs();
+	Thread::wait(250);
+	_expander->set_value(0x0F);
+	Thread::wait(250);
+	_expander->set_value(0x00);
+
+	Thread::wait(500);
+	_expander->set_value(0x0F);
+	Thread::wait(250);
+	_expander->set_value(0x00);
+
+	Thread::wait(500);
 
 }
 
@@ -94,30 +107,33 @@ void RollerDrive2::_thread_function(void){
 			printf("Pulse type: %d\n", _edge_type);
 
 			// Create new events based on light sensor detection
-			switch(_edge_type){
-				case ROLLERDRIVE_LIGHT_NONE:
-					break;
+			if(_mode != MODE_MAN){
+				switch(_edge_type){
 
-				case ROLLERDRIVE_LIGHT_POSTER_MARK:
-					//_event |= SYSTEM_EVENT_POSTER_MARK;
-					_event_add(SYSTEM_EVENT_POSTER_MARK);
-					ROLLERDRIVE_TRACE("_event |= SYSTEM_EVENT_POSTER_MARK;\n");
-					break;
+					case ROLLERDRIVE_LIGHT_NONE:
+						break;
 
-				case ROLLERDRIVE_LIGHT_POSTER_TOP:
-					break;
+					case ROLLERDRIVE_LIGHT_POSTER_MARK:
+						//_event |= SYSTEM_EVENT_POSTER_MARK;
+						_event_add(SYSTEM_EVENT_POSTER_MARK);
+						ROLLERDRIVE_TRACE("_event |= SYSTEM_EVENT_POSTER_MARK;\n");
+						break;
 
-				case ROLLERDRIVE_LIGHT_WHITE_PAPER_MARK:
-					//_event |= SYSTEM_EVENT_WHITE_PAPER_MARK;
-					_event_add(SYSTEM_EVENT_WHITE_PAPER_MARK);
-					break;
+					case ROLLERDRIVE_LIGHT_POSTER_TOP:
+						break;
 
-				case ROLLERDRIVE_LIGHT_POSTER_NEXT:
-					break;
+					case ROLLERDRIVE_LIGHT_WHITE_PAPER_MARK:
+						//_event |= SYSTEM_EVENT_WHITE_PAPER_MARK;
+						_event_add(SYSTEM_EVENT_WHITE_PAPER_MARK);
+						break;
 
-				default:
-					__NOP();
+					case ROLLERDRIVE_LIGHT_POSTER_NEXT:
+						break;
 
+					default:
+						__NOP();
+
+				}
 			}
 
 		}
@@ -127,6 +143,38 @@ void RollerDrive2::_thread_function(void){
 
 		// Timeout expired?
 		if(_evt.status == osEventTimeout){
+			// Is remote controller connected?
+			if(_rm_connected->read() == 1){
+				// Automatic mode = 1, manual = 0
+				if(_rm_onoff->read() == 0){
+					_mode = MODE_MAN;
+					ROLLERDRIVE_TRACE("_mode = MODE_MAN;\n");
+
+					if(_rm_up->read()){
+						ROLLERDRIVE_TRACE("	_motors_up(true, true);\n");
+						ROLLERDRIVE_TRACE("ret=%d\n", _motors_up(true, true));
+					} else if(_rm_down->read()){
+						ROLLERDRIVE_TRACE("	_motors_down(true, true);\n");
+						ROLLERDRIVE_TRACE("ret=%d\n", _motors_down(true, true));
+					} else {
+						ROLLERDRIVE_TRACE("_motors_stop();;\n");
+						_motors_stop();
+					}
+
+					Thread::wait(50);
+					continue;
+				}else{
+					_mode = MODE_POSTER;
+					ROLLERDRIVE_TRACE("_mode = MODE_POSTER (B);\n");
+				}
+			// Force automatic mode without remote controller
+			} else {
+				_mode = MODE_POSTER;
+				ROLLERDRIVE_TRACE("_mode = MODE_POSTER (A);\n");
+			}
+
+
+
 			// Create new events based on mode of operation
 			switch(_mode){
 				case MODE_POSTER:
@@ -134,57 +182,69 @@ void RollerDrive2::_thread_function(void){
 					if(_poster_dst != _poster_now){
 						if(_poster_dst > _poster_now){
 							ROLLERDRIVE_INFO("MODE_POSTER: RUN_UP (%d/%d)\n", _poster_now, _poster_dst);
-							_event |= SYSTEM_EVENT_RUN_UP;
+							//_event |= SYSTEM_EVENT_RUN_UP;
+							_event_add(SYSTEM_EVENT_RUN_UP);
 						} else {
 							ROLLERDRIVE_INFO("MODE_POSTER: RUN_DOWN (%d/%d)\n", _poster_now, _poster_dst);
-							_event |= SYSTEM_EVENT_RUN_DOWN;
+							//_event |= SYSTEM_EVENT_RUN_DOWN;
+							_event_add(SYSTEM_EVENT_RUN_DOWN);
 						}
 
 					} else{
 						ROLLERDRIVE_INFO("MODE_POSTER: STOP (%d/%d)\n", _poster_now, _poster_dst);
-						_event |= SYSTEM_EVENT_STOP;
+						//_event |= SYSTEM_EVENT_STOP;
+						_event_add(SYSTEM_EVENT_STOP);
 					}
 					//break;
 
 			}
 
-			ROLLERDRIVE_INFO("A) _event=0x%02X\n", _event);
-			// System events processing -- TODO timeout/decrement
-			if(_event & SYSTEM_EVENT_RUN_UP){
-				_event &= ~SYSTEM_EVENT_RUN_UP;
+			// Debug print
+			ROLLERDRIVE_INFO("Event proccesing: 0b" PRINTF_BINARY_PATTERN_INT16 "\n", PRINTF_BYTE_TO_BINARY_INT16(_event));
+			ROLLERDRIVE_INFO("(0x%02X)\n", _event);
+
+			// System events processing
+			if(_event_check(SYSTEM_EVENT_RUN_UP)){	//_event & SYSTEM_EVENT_RUN_UP){
+				//_event &= ~SYSTEM_EVENT_RUN_UP;
+				_event_remove(SYSTEM_EVENT_RUN_UP);
 				_state_last = _state_now;
 				_run_up();
 				ROLLERDRIVE_INFO("A2) _event=0x%02X\n", _event);
 			}
 
 			ROLLERDRIVE_INFO("B) _event=0x%02X\n", _event);
-			if(_event & SYSTEM_EVENT_RUN_DOWN){
-				_event &= ~SYSTEM_EVENT_RUN_DOWN;
+			if(_event_check(SYSTEM_EVENT_RUN_DOWN)){	//_event & SYSTEM_EVENT_RUN_DOWN){
+				//_event &= ~SYSTEM_EVENT_RUN_DOWN;
+				_event_remove(SYSTEM_EVENT_RUN_DOWN);
 				_state_last = _state_now;
 				_run_down();
 				ROLLERDRIVE_INFO("B2) _event=0x%02X\n", _event);
 			}
 
 			ROLLERDRIVE_INFO("C) _event=0x%02X\n", _event);
-			if(_event & SYSTEM_EVENT_STOP){
-				_event &= ~SYSTEM_EVENT_STOP;
+			if(_event_check(SYSTEM_EVENT_STOP)){	//if(_event & SYSTEM_EVENT_STOP){
+				//_event &= ~SYSTEM_EVENT_STOP;
+				_event_remove(SYSTEM_EVENT_STOP);
 				_state_last = _state_now;
 				_stop();
 				ROLLERDRIVE_INFO("C2) _event=0x%02X\n", _event);
 			}
 
 			ROLLERDRIVE_INFO("D) _event=0x%02X\n", _event);
-			if(_event & SYSTEM_EVENT_POSTER_MARK){
-				_event &= ~SYSTEM_EVENT_POSTER_MARK;
+			if(_event_check(SYSTEM_EVENT_POSTER_MARK)){	//if(_event & SYSTEM_EVENT_POSTER_MARK){
+				//_event &= ~SYSTEM_EVENT_POSTER_MARK;
+				_event_remove(SYSTEM_EVENT_POSTER_MARK);
 
 				ROLLERDRIVE_TRACE("_event &= ~SYSTEM_EVENT_POSTER_MARK;\n");
 
 				if(_state_now == RUN_UP){
 					_delay_cntr = 21;	// 1050ms
-					_event |= SYSTEM_EVENT_POSTER_WAIT;
+					//_event |= SYSTEM_EVENT_POSTER_WAIT;
+					_event_add(SYSTEM_EVENT_POSTER_WAIT);
 				} else if(_state_now == RUN_DOWN){
 					_delay_cntr = 78;	// 3400ms
-					_event |= SYSTEM_EVENT_POSTER_WAIT;
+					//_event |= SYSTEM_EVENT_POSTER_WAIT;
+					_event_add(SYSTEM_EVENT_POSTER_WAIT);
 				} else {
 					ROLLERDRIVE_ERROR("SYSTEM_EVENT_POSTER_MARK: error - motors not runnig\n");
 				}
@@ -192,15 +252,16 @@ void RollerDrive2::_thread_function(void){
 			}
 
 			ROLLERDRIVE_INFO("E) _event=0x%02X\n", _event);
-			if(_event & SYSTEM_EVENT_WHITE_PAPER_MARK){
-				_event &= ~SYSTEM_EVENT_WHITE_PAPER_MARK;
+			if(_event_check(SYSTEM_EVENT_WHITE_PAPER_MARK)){	//if(_event & SYSTEM_EVENT_WHITE_PAPER_MARK){
+				//_event &= ~SYSTEM_EVENT_WHITE_PAPER_MARK;
+				_event_remove(SYSTEM_EVENT_POSTER_WAIT);
 				_state_last = _state_now;
 				_stop();
 				ROLLERDRIVE_INFO("E2) _event=0x%02X\n", _event);
 			}
 
 			ROLLERDRIVE_INFO("F) _event=0x%02X\n", _event);
-			if(_event & SYSTEM_EVENT_POSTER_WAIT){
+			if(_event_check(SYSTEM_EVENT_POSTER_WAIT)){	//if(_event & SYSTEM_EVENT_POSTER_WAIT){
 
 
 				ROLLERDRIVE_INFO("F2) _event=0x%02X\n", _event);
@@ -214,7 +275,8 @@ void RollerDrive2::_thread_function(void){
 					}
 
 					ROLLERDRIVE_INFO("POSTER FOUND AND REACHED\n\n");
-					_event &= ~SYSTEM_EVENT_POSTER_WAIT;
+					//_event &= ~SYSTEM_EVENT_POSTER_WAIT;
+					_event_remove(SYSTEM_EVENT_POSTER_WAIT);
 					_state_last = _state_now;
 					_stop();
 				} else {
@@ -235,16 +297,16 @@ void RollerDrive2::_thread_function(void){
 
 
 void RollerDrive2::_event_add(uint32_t event){
-	ROLLERDRIVE_DEBUG("event_set: 0x%04X (now=0x%04X)\n", event, _event);
+	//ROLLERDRIVE_TRACE("event_set: 0x%04X (now=0x%04X)\n", event, _event);
 	_event |= event;
 }
 void RollerDrive2::_event_remove(uint32_t event){
-	ROLLERDRIVE_DEBUG("event_remove: 0x%04X (now=0x%04X)\n", event, _event);
+	//ROLLERDRIVE_TRACE("event_remove: 0x%04X (now=0x%04X)\n", event, _event);
 	_event &= ~event;
 }
 
 bool RollerDrive2::_event_check(uint32_t event){
-	ROLLERDRIVE_DEBUG("event_check: 0x%04X (now=0x%04X)\n", event, _event);
+	//ROLLERDRIVE_TRACE("event_check: 0x%04X (now=0x%04X)\n", event, _event);
 
 	if(_event & event){
 		return true;
@@ -255,22 +317,14 @@ bool RollerDrive2::_event_check(uint32_t event){
 
 
 
-void RollerDrive2::set_event(uint32_t event){
-	ROLLERDRIVE_INFO("SetEvent: 0x%02X (now=0x%02X)\n", event, _event);
-	_event = event;
-}
 
-uint32_t RollerDrive2::get_state_now(void){
-	return _state_now;
-}
-
-uint32_t RollerDrive2::get_state_last(void){
-	return _state_last;
-}
 
 void RollerDrive2::set_poster(uint8_t dst){
 	_poster_dst = dst;
 }
+
+
+
 
 
 uint8_t RollerDrive2::_proccess_time_edge(int32_t num){
@@ -363,6 +417,8 @@ void RollerDrive2::_sens_light_read(void){
 
 
 
+
+
 uint8_t  RollerDrive2::_run_up(void){
 	_state_now = RUN_UP;
 	return _motors_up(true, true);
@@ -417,4 +473,45 @@ uint8_t RollerDrive2::_motors_stop(void){
 
 
 
+
+
+uint32_t RollerDrive2::test_get_state_now(void){
+	return _state_now;
+}
+
+uint32_t RollerDrive2::test_get_state_last(void){
+	return _state_last;
+}
+
+
+void RollerDrive2::test_set_event(uint32_t event){
+	ROLLERDRIVE_INFO("SetEvent: 0x%02X (now=0x%02X)\n", event, _event);
+	_event = event;
+}
+
+/**
+ * Test function. Test rele function.
+ */
+void RollerDrive2::test_rele(uint8_t val){
+	if(val == 0){
+	_expander->set_value(0x00);
+	} else {
+		_expander->set_value(0x0F);
+	}
+	Thread::wait(1000);
+}
+
+/**
+ * Debug function. Read and print all IOs.
+ */
+void RollerDrive2::test_io(void){
+	ROLLERDRIVE_ERROR("_rm_up =        %d\n", _rm_up->read());
+	ROLLERDRIVE_ERROR("_rm_down =      %d\n", _rm_down->read());
+	ROLLERDRIVE_ERROR("_rm_xxx =       %d\n", _rm_xxx->read());
+	ROLLERDRIVE_ERROR("_rm_onoff =     %d\n", _rm_onoff->read());;
+	ROLLERDRIVE_ERROR("_rm_connected = %d\n", _rm_connected->read());
+	ROLLERDRIVE_ERROR("_rm_automan =   %d\n", _rm_automan->read());
+
+	ROLLERDRIVE_ERROR("_sens_light =   %d\n\n", _sens_light->read());
+}
 

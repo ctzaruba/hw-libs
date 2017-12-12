@@ -1,10 +1,10 @@
 #include "byzance.h"
-#include "RollerDrive.h"
+#include "RollerDrive2.h"
 
 
 //PCA9536 expander(X07,X06);
 
-RollerDrive roller;
+RollerDrive2 * roller;
 
 DigitalIn btn_usr(USER_BUTTON);
 
@@ -27,6 +27,8 @@ Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
 char c = 0;
+DigitalOut ledGrn(LED_GREEN);
+DigitalOut ledBlue(LED_BLUE);
 
 /*
  * serial RX interrupt callback
@@ -62,37 +64,85 @@ void init(){
 #endif
 	//printf("setting output returned %d\n",expander.set_all_outputs());;
 
+
+
+Byzance::led_module(false);
+
 	Thread::wait(1000);
+	roller = new RollerDrive2();
 }
 
 
 
-
 void loop(){
+	static uint8_t i = 0;
+
+
+	if(i == 8){
+		ledBlue = 0;
+		i = 0;
+	}
+	i++;
+	ledGrn = 0;
+	Thread::wait(100);
+
+	ledGrn = 1;
+	ledBlue = 1;
 	Thread::wait(1000);
 
-	//roller.test_io();
 
+
+
+	//roller.test_io();
+	printf("State: now=%d, last=%d\n", roller->test_get_state_now(), roller->test_get_state_last());
+	roller->test_io();
 
 	if(c != 0){
 		pc.printf("=====================:\n");
 		switch(c){
 			case 'a':
-				pc.printf("cmd: set_poster=1\n");
-				roller.set_poster(1);
+				pc.printf("cmd: RUN_UP\n");
+				roller->test_set_event(SYSTEM_EVENT_RUN_UP);
 				break;
-
 			case 's':
-				pc.printf("cmd: set_poster=2\n");
-				roller.set_poster(2);
+				pc.printf("cmd: STOP\n");
+				roller->test_set_event(SYSTEM_EVENT_STOP);
 				break;
-
 			case 'd':
-				pc.printf("cmd: set_poster=3\n");
-				roller.set_poster(3);
+				pc.printf("cmd: RUN_DOWN\n");
+				roller->test_set_event(SYSTEM_EVENT_RUN_DOWN);
 				break;
 
-			case 'f':
+			case '1':
+				pc.printf("cmd: set_poster=1\n");
+				roller->set_poster(1);
+				break;
+
+			case '2':
+				pc.printf("cmd: set_poster=2\n");
+				roller->set_poster(2);
+				break;
+
+			case '3':
+				pc.printf("cmd: set_poster=3\n");
+				roller->set_poster(3);
+				break;
+
+			case '4':
+				pc.printf("cmd: set_poster=4\n");
+				roller->set_poster(4);
+				break;
+
+			case 'q':
+				pc.printf("cmd: rele = 0\n");
+				roller->test_rele(0);
+				break;
+			case 'w':
+					pc.printf("cmd: rele = 1\n");
+					roller->test_rele(1);
+					break;
+
+			/*case 'f':
 				pc.printf("cmd: set_poster=4\n");
 				roller.set_poster(4);
 				break;
@@ -104,7 +154,7 @@ void loop(){
 			case 'w':
 				pc.printf("cmd: enable_automatic_mode\n");
 				roller.enable_automatic_mode();
-				break;
+				break;*/
 
 			case 'p':
 						pc.printf("cmd: restart....\n");
