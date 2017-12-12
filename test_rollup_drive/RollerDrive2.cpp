@@ -192,25 +192,28 @@ void RollerDrive2::_thread_function(void){
 			ROLLERDRIVE_INFO("Event START: 0b" PRINTF_BINARY_PATTERN_INT16 "\n", PRINTF_BYTE_TO_BINARY_INT16(_event));
 			ROLLERDRIVE_INFO("(0x%02X)\n", _event);
 
-			// System events processing
+			// Run motors up
 			if(_event_check(SYSTEM_EVENT_RUN_UP)){
 				_event_remove(SYSTEM_EVENT_RUN_UP);
 				_state_last = _state_now;
 				_run_up();
 			}
 
+			// Run motors down
 			if(_event_check(SYSTEM_EVENT_RUN_DOWN)){
 				_event_remove(SYSTEM_EVENT_RUN_DOWN);
 				_state_last = _state_now;
 				_run_down();
 			}
 
+			// Stop motors
 			if(_event_check(SYSTEM_EVENT_STOP)){
 				_event_remove(SYSTEM_EVENT_STOP);
 				_state_last = _state_now;
 				_stop();
 			}
 
+			// Poster mark was detected - calculate waiting time for stopping motors
 			if(_event_check(SYSTEM_EVENT_POSTER_MARK)){
 				_event_remove(SYSTEM_EVENT_POSTER_MARK);
 
@@ -226,6 +229,7 @@ void RollerDrive2::_thread_function(void){
 			}
 
 
+			// Poster mark was detected but is still necessary to scroll some more time
 			if(_event_check(SYSTEM_EVENT_POSTER_WAIT)){
 				ROLLERDRIVE_TRACE("_delay_cntr=%d\n", _delay_cntr);
 
@@ -246,21 +250,25 @@ void RollerDrive2::_thread_function(void){
 				}
 			}
 
+			// White mark found = some error happened -> necessary to scroll to defined position (= first/last poster)
 			if(_event_check(SYSTEM_EVENT_WHITE_PAPER_MARK)){
 				_event_remove(SYSTEM_EVENT_WHITE_PAPER_MARK);
 
-				//_mode = MODE_MAN;
+				// Clear all events to get clear defined state
 				_event_remove(SYSTEM_EVENT_RUN_UP);
 				_event_remove(SYSTEM_EVENT_RUN_DOWN);
 				_event_remove(SYSTEM_EVENT_POSTER_MARK);
 				_event_remove(SYSTEM_EVENT_POSTER_WAIT);
 
+				// Backup this state and stop motors
 				_state_last = _state_now;
 				_stop();
 
+				// First white mark = poster overflow detected -> go back
 				if(_ignore_white_mark == false){
 					_ignore_white_mark = true;
-					// Change dir to from UP to DOWN
+
+					// Go back to first or last poster
 					if(_state_last == RUN_UP){
 						_poster_dst = _poster_cnt;
 						_poster_now = _poster_cnt + 1;
@@ -268,21 +276,17 @@ void RollerDrive2::_thread_function(void){
 						_poster_dst = 1;
 						_poster_now = 0;
 					}
+				// Second white mark = scrolling back completed -> white mark simulate ROLLERDRIVE_LIGHT_POSTER_MARK
 				} else {
 					_event_add(SYSTEM_EVENT_POSTER_MARK);
-
 				}
-
 				ROLLERDRIVE_INFO("SYSTEM_EVENT_WHITE_PAPER_MARK: stop, new allowed dir %s (poster dst=%d, now=%d)\n", _state_last == RUN_UP ? "RUN_DOWN" : "RUN_UP", _poster_dst, _poster_now);
-
 			}
 
 			// Debug print
 			ROLLERDRIVE_INFO("Event END:   0b" PRINTF_BINARY_PATTERN_INT16 "\n", PRINTF_BYTE_TO_BINARY_INT16(_event));
 			ROLLERDRIVE_INFO("(0x%02X)\n", _event);
-
 		}
-
 
 		_evt = Thread::signal_wait(0x01, 50);
 	}
