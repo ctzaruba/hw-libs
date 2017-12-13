@@ -49,7 +49,6 @@
 /* --- end macros --- */
 
 
-
 #define ROLLERDRIVE_TOP_RELAY_RUN			((uint8_t) 0)
 #define ROLLERDRIVE_TOP_RELAY_DIR			((uint8_t) 1)
 
@@ -74,6 +73,9 @@
 
 #define SYSTEM_EVENT_POSTER_WAIT			((uint32_t) 0b0100000)
 
+#define ROLLERDRIVE_TIME_UNIT				((uint32_t) 50)		// Period of roller state machine in ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN	((uint32_t) 5000)	// ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX	((uint32_t) 60000)	// ms
 
 
 struct EdgeStruct {
@@ -84,16 +86,18 @@ struct EdgeStruct {
 };
 
 enum MotorState {RUN_UP, STOP, RUN_DOWN};
-enum RollerMode {MODE_POSTER, MODE_CALIB, MODE_MAN, MODE_ERROR};
+enum RollerMode {MODE_POSTER, MODE_CALIB, MODE_MAN, MODE_AUTO, MODE_ERROR};
 
 
 class RollerDrive2{
 	public:
 		RollerDrive2(void);
 
-		void 			set_poster(uint8_t dst);
-		void			set_mode(RollerMode mode);
-
+		uint8_t			set_poster(uint8_t dst);
+		uint8_t			set_mode(RollerMode mode);
+		uint8_t			set_auto_mode_period(uint32_t period_ms);
+		uint8_t			calibration(void);
+		bool 			is_calibrated(void);
 
 		uint32_t 		test_get_state_now(void);
 		uint32_t 		test_get_state_last(void);
@@ -136,8 +140,16 @@ class RollerDrive2{
 		uint32_t		_event;
 		RollerMode		_mode;
 
-		uint8_t			_delay_cntr;
+		uint8_t			_wait_cntr;
 		bool			_ignore_white_mark;
+
+		uint8_t			_calib_poster_cnt;
+		uint8_t			_calib_white_marks_cnt;
+		bool			_calib_done;
+
+		uint16_t		_auto_wait_cntr;
+		uint8_t			_auto_poster;
+		int8_t			_auto_dir;
 
 		uint8_t			_poster_cnt;
 		uint8_t			_poster_dst;
