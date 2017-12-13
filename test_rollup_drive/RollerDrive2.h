@@ -74,8 +74,8 @@
 #define SYSTEM_EVENT_POSTER_WAIT			((uint32_t) 0b0100000)
 
 #define ROLLERDRIVE_TIME_UNIT				((uint32_t) 50)		// Period of roller state machine in ms
-#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN	((uint32_t) 5000)	// ms
-#define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX	((uint32_t) 60000)	// ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN	((uint32_t) 12000)	// ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX	((uint32_t) 120000)	// ms
 
 
 struct EdgeStruct {

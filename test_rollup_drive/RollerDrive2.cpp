@@ -212,22 +212,24 @@ void RollerDrive2::_thread_function(void){
 
 					__DEBUG("MODE_CALIB: white_marks=%d\n", _calib_white_marks_cnt);
 					if(_calib_white_marks_cnt == 0){
-						_event_add(SYSTEM_EVENT_RUN_UP);	//_motors_up(true, true);
+						_event_add(SYSTEM_EVENT_RUN_UP);
 					} else if(_calib_white_marks_cnt == 1){
-						_event_add(SYSTEM_EVENT_RUN_DOWN);	//_motors_down(true, true);
+						_event_add(SYSTEM_EVENT_RUN_DOWN);
+						_calib_poster_cnt = 0;
 					} else if(_calib_white_marks_cnt == 2){
-						_event_add(SYSTEM_EVENT_RUN_DOWN);	//_motors_down(true, true);
+						_event_add(SYSTEM_EVENT_RUN_DOWN);
+
 					} else if(_calib_white_marks_cnt == 3){
-						_event_add(SYSTEM_EVENT_RUN_UP);	//_motors_up(true, true);
+						_event_add(SYSTEM_EVENT_RUN_UP);
 					} else if(_calib_white_marks_cnt == 4){
 						_event_add(SYSTEM_EVENT_POSTER_MARK);
-						//_state_now = RUN_UP;
-
-						_event_add(SYSTEM_EVENT_RUN_UP);	//_motors_up(true, true);
+						_event_add(SYSTEM_EVENT_RUN_UP);
 
 						_mode = MODE_POSTER;
 						_poster_now = 0;
 						_poster_dst = 1;
+						_poster_cnt = _calib_poster_cnt;
+						_calib_done = true;
 
 						__LOG("RollerDrive: Calibration finished (_poster_cnt=%d)\n", _poster_cnt);
 					}
@@ -426,10 +428,16 @@ uint8_t RollerDrive2::set_mode(RollerMode mode){
 		return 1;
 	}
 
+	// Should I start calibration?
+	if(mode == MODE_CALIB){
+		return calibration();
+	}
+
 	__TRACE("set_mode=%d\n", (uint32_t) mode);
 	_mode = mode;
 	return 0;
 }
+
 
 uint8_t	RollerDrive2::set_auto_mode_period(uint32_t period_ms){
 	if(period_ms < ROLLERDRIVE_AUTO_MODE_PERIOD_MIN){
@@ -443,14 +451,14 @@ uint8_t	RollerDrive2::set_auto_mode_period(uint32_t period_ms){
 	}
 }
 
-
+/**
+ * 	Init and start calibration
+ */
 uint8_t	RollerDrive2::calibration(void){
-	// Init and start calibration
 	_calib_white_marks_cnt = 0;
 	_calib_poster_cnt = 0;
 	_mode = MODE_CALIB;
 	_calib_done = false;
-
 	return 0;
 }
 
@@ -459,10 +467,10 @@ uint8_t RollerDrive2::_proccess_time_edge(int32_t num){
 	__DEBUG("Delay after ticker pulse event=%dms\n", _edge.timer->read_ms());
 
 	// Direction - down
-	if((num > 62) && (num < 110)){	// 75ms pro originalni plakaty
+	if((num > 75) && (num < 117)){	// 75ms pro originalni plakaty
 		__INFO(">>> Sensor on the poster mark.\n");
 		return ROLLERDRIVE_LIGHT_POSTER_MARK;
-	} else if((num > 110) && (num < 150)){
+	} else if((num > 117) && (num < 150)){
 		__INFO(">>> Sensor on top of the poster.\n");
 		return ROLLERDRIVE_LIGHT_POSTER_TOP;
 	} else if((num > 2500) && (num < 3700)){	// puvodne 2900ms horni hranice

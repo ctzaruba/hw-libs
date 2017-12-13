@@ -172,7 +172,7 @@ void loop(){
 
 			case 'k':
 				pc.printf("cmd: set_auto_mode_period(6000)\n");
-				roller->set_auto_mode_period(6000);
+				roller->set_auto_mode_period(9000);
 				break;
 
 			case 'l':
