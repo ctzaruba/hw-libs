@@ -106,18 +106,22 @@ void received_char() {
 	c = dbg->getc();
 	if(c=='\n'){
 
+		// direct response msg to serial
+		ByzanceLogger::init(dbg);
+
+		// add termination character
+		cmd[cmd_cnt] = 0x00;
+
 		if(crc_ok()) {
-
-			// direct response msg to serial
-			ByzanceLogger::init(dbg);
+			// notify about new message
 			data_flag = 1;
-			cmd[cmd_cnt] = 0x00;
-			cmd_cnt = 0;
-
 		} else {
 			// throw msg away if crc is not correct
-			cmd_cnt = 0;
+			cmd[0] = 0x00;
 		}
+
+		// reset counter
+		cmd_cnt = 0;
 
 	} else if(c=='\r') {
 		// ignoruje \r
@@ -133,18 +137,22 @@ void received_msg(){
 		c = usb.getc();
 		if(c=='\n'){
 
-			if(crc_ok()){
+			// direct response msg to usb
+			ByzanceLogger::init(&usb);
 
-				// direct response msg to usb
-				ByzanceLogger::init(&usb);
+			// add termination character
+			cmd[cmd_cnt] = 0x00;
+
+			if(crc_ok()) {
+				// notify about new message
 				data_flag = 1;
-				cmd[cmd_cnt] = 0x00;
-				cmd_cnt = 0;
-
 			} else {
 				// throw msg away if crc is not correct
-				cmd_cnt = 0;
+				cmd[0] = 0x00;
 			}
+
+			// reset counter
+			cmd_cnt = 0;
 
 		} else if(c=='\r') {
 			// ignoruje \r
@@ -701,6 +709,7 @@ void command_mode(){
 			/*
 			 * parse returns 1 - ok, -1 - error, 0 - no response in resp
 			 */
+
 			if(commander.parse(cmd, resp)){
 
 				// remove all cr/lf characters
@@ -716,6 +725,7 @@ void command_mode(){
 				}
 
 				ByzanceLogger::log("\n");
+
 			}
 
 			data_flag = 0;

@@ -516,18 +516,19 @@ int BootloaderCommander::cmd_mac(cmd_type_t type, const char* arg, char* resp){
 	uint32_t tmp32 = 0;
 
 	// expected in format XX:XX:XX:XX:XX:XX
-	char saved_mac_ascii[32];
+	char saved_mac_ascii[32] = {0};
+	get_mac_address(saved_mac_ascii);
 
 	if (type == COMMAND_TYPE_PARAM){
 
-		char saved_mac_bytes[7];
-		get_mac_address(saved_mac_ascii);
+		char saved_mac_bytes[16];
 
 		mac_to_bytes(saved_mac_ascii, saved_mac_bytes);
 
 		// some MAC addres is already set
 		if((saved_mac_bytes[0]!=0xFF) || (saved_mac_bytes[1]!=0xFF) || (saved_mac_bytes[2]!=0xFF) || (saved_mac_bytes[3]!=0xFF) || (saved_mac_bytes[4]!=0xFF) || (saved_mac_bytes[5]!=0xFF)){
 
+			// just continue and return current mac, not the new one
 
 		// setting MAC for the first time
 		} else {
@@ -535,7 +536,7 @@ int BootloaderCommander::cmd_mac(cmd_type_t type, const char* arg, char* resp){
 			// raw data
 			// 6 octets + termination null
 			// todo define velikosti
-			char received_mac_bytes[7];
+			char received_mac_bytes[16];
 
 			// string substr(pos, len)
 			// expected in format XX:XX:XX:XX:XX:XX
@@ -552,7 +553,7 @@ int BootloaderCommander::cmd_mac(cmd_type_t type, const char* arg, char* resp){
 
 	}
 
-	get_mac_address(saved_mac_ascii);
+	//get_mac_address(saved_mac_ascii);
 	strcpy(resp, saved_mac_ascii);
 
 	return COMMAND_RESPONSE_OK;
