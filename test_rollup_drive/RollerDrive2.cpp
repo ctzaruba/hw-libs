@@ -52,6 +52,9 @@ RollerDrive2::RollerDrive2(void){
 	_mode = MODE_POSTER;
 	_ignore_white_mark = false;
 
+	_auto_poster = 1;
+	_auto_dir = 1;
+
 	// Start the roller thread
 	_thread->start(callback(this, &RollerDrive2::_thread_function));
 
@@ -97,18 +100,17 @@ void RollerDrive2::_thread_function(void){
 		// Light sensor edge found?
 		_edge_type = ROLLERDRIVE_LIGHT_NONE;
 		if((_evt.status == osEventSignal) && (_evt.value.signals & 0x01)){
+			__INFO("Light sensor: change %d to %d, pulse lenght=%dms\n", _edge.level_last, _edge.level_this, _edge.time_between);
 			_edge_type = _proccess_time_edge((int32_t) _edge.time_between);
-			printf("Pulse type: %d\n", _edge_type);
+			__INFO("Pulse type: %d\n", _edge_type);
 
 			// Create new events based on light sensor detection
 			if(_mode != MODE_MAN){
 				switch(_edge_type){
-
 					case ROLLERDRIVE_LIGHT_NONE:
 						break;
 
 					case ROLLERDRIVE_LIGHT_POSTER_MARK:
-						//_event |= SYSTEM_EVENT_POSTER_MARK;
 						_event_add(SYSTEM_EVENT_POSTER_MARK);
 						__TRACE("_event |= SYSTEM_EVENT_POSTER_MARK;\n");
 						break;
@@ -142,22 +144,19 @@ void RollerDrive2::_thread_function(void){
 				// Automatic mode = 1, manual = 0
 				if(_rm_onoff->read() == 0){
 					_mode = MODE_MAN;
-					__TRACE("_mode = MODE_MAN;\n");
+					/*__DEBUG("_mode = MODE_MAN;\n");
 
 					if(_rm_up->read()){
-						__TRACE("	_motors_up(true, true);\n");
-						__TRACE("ret=%d\n", _motors_up(true, true));
+						__TRACE("_motors_up(true, true): %d\n", _motors_up(true, true));
 					} else if(_rm_down->read()){
-						__TRACE("	_motors_down(true, true);\n");
-						__TRACE("ret=%d\n", _motors_down(true, true));
+						__TRACE("_motors_down(true, true): %d\n", _motors_down(true, true));
 					} else {
-						__TRACE("_motors_stop();;\n");
-						_motors_stop();
+						__TRACE("_motors_stop(): %d\n", _motors_stop());
 					}
 
 					// Wait and run the loop again.
-					Thread::wait(50);
-					continue;
+					Thread::wait(ROLLERDRIVE_TIME_UNIT);
+					continue;*/
 				}/*else{
 					_mode = MODE_POSTER;
 					__TRACE("_mode = MODE_POSTER (B);\n");
@@ -172,25 +171,59 @@ void RollerDrive2::_thread_function(void){
 
 			// Create new events based on mode of operation
 			switch(_mode){
+				case MODE_AUTO:
+					__DEBUG("MODE_AUTO: wait=%d, _auto_poster=%d, _poster_cnt=%d)\n", _auto_wait, _auto_poster, _poster_cnt);
+
+					if(_auto_wait > 250){
+						_auto_wait = 0;
+						set_poster(_auto_poster);
+						_auto_poster += _auto_dir;
+
+						__INFO("MODE_AUTO: _auto_poster=%d, _poster_cnt=%d, _poster_dst=%d, _poster_now=%d\n", _auto_poster, _poster_cnt, _poster_dst, _poster_now);
+
+						if((_auto_poster == _poster_cnt) || (_auto_poster == 1)){
+							_auto_dir *= -1;
+							__INFO("MODE_AUTO: Direction changed to: %d\n", _auto_dir);
+						}
+					}
+					_auto_wait++;
+					// break;	// NO BREAK HERE - poster mode also necessary for auto mode
+
 				case MODE_POSTER:
+
 					// Run to final poster destination
 					if(_poster_dst != _poster_now){
 						if(_poster_dst > _poster_now){
-							__INFO("MODE_POSTER: RUN_UP (now/dst %d/%d)\n", _poster_now, _poster_dst);
+							__DEBUG("MODE_POSTER: RUN_UP (now/dst %d/%d)\n", _poster_now, _poster_dst);
 							_event_add(SYSTEM_EVENT_RUN_UP);
 						} else {
-							__INFO("MODE_POSTER: RUN_DOWN (now/dst %d/%d)\n", _poster_now, _poster_dst);
+							__DEBUG("MODE_POSTER: RUN_DOWN (now/dst %d/%d)\n", _poster_now, _poster_dst);
 							_event_add(SYSTEM_EVENT_RUN_DOWN);
 						}
 					} else{
-						__INFO("MODE_POSTER: STOP (now/dst %d/%d)\n", _poster_now, _poster_dst);
+						__DEBUG("MODE_POSTER: STOP (now/dst %d/%d)\n", _poster_now, _poster_dst);
 						_event_add(SYSTEM_EVENT_STOP);
 					}
+					break;
+
+				case MODE_MAN:
+					__DEBUG("_mode = MODE_MAN;\n");
+
+					if(_rm_up->read()){
+						__TRACE("_motors_up(true, true): %d\n", _motors_up(true, true));
+					} else if(_rm_down->read()){
+						__TRACE("_motors_down(true, true): %d\n", _motors_down(true, true));
+					} else {
+						__TRACE("_motors_stop(): %d\n", _motors_stop());
+					}
+
+					Thread::wait(ROLLERDRIVE_TIME_UNIT);
+					break; //continue;
 			}
 
 			// Debug print
-			__INFO("Event START: 0b" PRINTF_BINARY_PATTERN_INT16 "\n", PRINTF_BYTE_TO_BINARY_INT16(_event));
-			__INFO("(0x%02X)\n", _event);
+			__TRACE("Event START: 0b" PRINTF_BINARY_PATTERN_INT16 "\n", PRINTF_BYTE_TO_BINARY_INT16(_event));
+			__TRACE("(0x%02X)\n", _event);
 
 			// Run motors up
 			if(_event_check(SYSTEM_EVENT_RUN_UP)){
@@ -221,7 +254,7 @@ void RollerDrive2::_thread_function(void){
 					_delay_cntr = 20;	// 1000ms
 					_event_add(SYSTEM_EVENT_POSTER_WAIT);
 				} else if(_state_now == RUN_DOWN){
-					_delay_cntr = 56;	// 3400ms
+					_delay_cntr = 59;	// 3400ms
 					_event_add(SYSTEM_EVENT_POSTER_WAIT);
 				} else {
 					__ERROR("SYSTEM_EVENT_POSTER_MARK: error - motors not runnig\n");
@@ -280,15 +313,15 @@ void RollerDrive2::_thread_function(void){
 				} else {
 					_event_add(SYSTEM_EVENT_POSTER_MARK);
 				}
-				__INFO("SYSTEM_EVENT_WHITE_PAPER_MARK: stop, new allowed dir %s (poster dst=%d, now=%d)\n", _state_last == RUN_UP ? "RUN_DOWN" : "RUN_UP", _poster_dst, _poster_now);
+				__WARNING("SYSTEM_EVENT_WHITE_PAPER_MARK: stop, new allowed dir %s (poster dst=%d, now=%d)\n", _state_last == RUN_UP ? "RUN_DOWN" : "RUN_UP", _poster_dst, _poster_now);
 			}
 
 			// Debug print
-			__INFO("Event END:   0b" PRINTF_BINARY_PATTERN_INT16 "\n", PRINTF_BYTE_TO_BINARY_INT16(_event));
-			__INFO("(0x%02X)\n", _event);
+			__TRACE("Event END:   0b" PRINTF_BINARY_PATTERN_INT16 "\n", PRINTF_BYTE_TO_BINARY_INT16(_event));
+			__TRACE("(0x%02X)\n", _event);
 		}
 
-		_evt = Thread::signal_wait(0x01, 50);
+		_evt = Thread::signal_wait(0x01, ROLLERDRIVE_TIME_UNIT);
 	}
 }
 
@@ -305,7 +338,6 @@ void RollerDrive2::_event_remove(uint32_t event){
 
 bool RollerDrive2::_event_check(uint32_t event){
 	//__TRACE("event_check: 0x%04X (now=0x%04X)\n", event, _event);
-
 	if(_event & event){
 		return true;
 	} else {
@@ -317,11 +349,18 @@ bool RollerDrive2::_event_check(uint32_t event){
 
 
 
-void RollerDrive2::set_poster(uint8_t dst){
-	_poster_dst = dst;
+uint8_t RollerDrive2::set_poster(uint8_t dst){
+	if(_poster_dst == _poster_now){
+		_poster_dst = dst;
+		__INFO("set_poster(%d): _poster dst=%d, now=%d, cnt=%d\n", dst, _poster_dst, _poster_now, _poster_cnt);
+		return 0;
+	}
+	__WARNING("set_poster(%d): unsuccessful - _poster dst=%d, now=%d, cnt=%d\n", dst,  _poster_dst, _poster_now, _poster_cnt);
+	return 1;
 }
 
 void RollerDrive2::set_mode(RollerMode mode){
+	__TRACE("set_mode=%d\n", (uint32_t)mode);
 	_mode = mode;
 }
 
@@ -329,20 +368,20 @@ void RollerDrive2::set_mode(RollerMode mode){
 
 
 uint8_t RollerDrive2::_proccess_time_edge(int32_t num){
-	printf("Delay after ticker pulse event=%dms\n", _edge.timer->read_ms());
+	__DEBUG("Delay after ticker pulse event=%dms\n", _edge.timer->read_ms());
 
 	// Direction - down
-	if((num > 62) && (num < 105)){	// 75ms pro originalni plakaty
-		printf(">>> Sensor on the poster mark.\n");
+	if((num > 62) && (num < 110)){	// 75ms pro originalni plakaty
+		__INFO(">>> Sensor on the poster mark.\n");
 		return ROLLERDRIVE_LIGHT_POSTER_MARK;
-	} else if((num > 105) && (num < 150)){
-		printf(">>> Sensor on top of the poster.\n");
+	} else if((num > 110) && (num < 150)){
+		__INFO(">>> Sensor on top of the poster.\n");
 		return ROLLERDRIVE_LIGHT_POSTER_TOP;
-	} else if((num > 2700) && (num < 3600)){	// puvodne 2900ms horni hranice
-		printf(">>> White paper mark detected.\n");
+	} else if((num > 2500) && (num < 3700)){	// puvodne 2900ms horni hranice
+		__INFO(">>> White paper mark detected.\n");
 		return ROLLERDRIVE_LIGHT_WHITE_PAPER_MARK;
 	} else if((num > 4700) && (num < 5300)){
-		printf(">>> Next poster.\n");
+		__INFO(">>> Next poster.\n");
 		return ROLLERDRIVE_LIGHT_POSTER_NEXT;
 	}
 
@@ -409,8 +448,8 @@ void RollerDrive2::_sens_light_read(void){
 		 _edge.timer->reset();
 
 		 // TODO: remove this debug printf (ByzanceLogger can't be used - mutex in logger is probably unaccessible from ticker routine)
-		 printf("Light sensor: change %d to %d, pulse lenght=%dms\n", _edge.level_last, _edge.level_this, _edge.time_between);
-		_thread->signal_set(0x01);
+		 // printf("Light sensor: change %d to %d, pulse lenght=%dms\n", _edge.level_last, _edge.level_this, _edge.time_between);
+		 _thread->signal_set(0x01);
 
 	 }
 }

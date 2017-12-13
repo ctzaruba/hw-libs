@@ -94,8 +94,8 @@ void loop(){
 
 
 	//roller.test_io();
-	printf("State: now=%d, last=%d\n", roller->test_get_state_now(), roller->test_get_state_last());
-	roller->test_io();
+	//printf("State: now=%d, last=%d\n", roller->test_get_state_now(), roller->test_get_state_last());
+	//roller->test_io();
 
 	if(c != 0){
 		pc.printf("\n==================================\n");
@@ -158,6 +158,10 @@ void loop(){
 			case 'x':
 				pc.printf("cmd: MODE_MAN\n");
 				roller->set_mode(MODE_MAN);
+				break;
+			case 'c':
+				pc.printf("cmd: MODE_AUTO\n");
+				roller->set_mode(MODE_AUTO);
 				break;
 
 

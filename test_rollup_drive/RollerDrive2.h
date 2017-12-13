@@ -49,7 +49,7 @@
 /* --- end macros --- */
 
 
-
+#define ROLLERDRIVE_TIME_UNIT				((uint32_t) 50)	// Period of roller state machine in ms
 #define ROLLERDRIVE_TOP_RELAY_RUN			((uint8_t) 0)
 #define ROLLERDRIVE_TOP_RELAY_DIR			((uint8_t) 1)
 
@@ -84,14 +84,14 @@ struct EdgeStruct {
 };
 
 enum MotorState {RUN_UP, STOP, RUN_DOWN};
-enum RollerMode {MODE_POSTER, MODE_CALIB, MODE_MAN, MODE_ERROR};
+enum RollerMode {MODE_POSTER, MODE_CALIB, MODE_MAN, MODE_AUTO, MODE_ERROR};
 
 
 class RollerDrive2{
 	public:
 		RollerDrive2(void);
 
-		void 			set_poster(uint8_t dst);
+		uint8_t			set_poster(uint8_t dst);
 		void			set_mode(RollerMode mode);
 
 
@@ -138,6 +138,11 @@ class RollerDrive2{
 
 		uint8_t			_delay_cntr;
 		bool			_ignore_white_mark;
+
+
+		uint16_t		_auto_wait;
+		uint8_t			_auto_poster;
+		int8_t			_auto_dir;
 
 		uint8_t			_poster_cnt;
 		uint8_t			_poster_dst;
