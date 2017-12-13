@@ -156,13 +156,31 @@ void loop(){
 				roller->set_mode(MODE_POSTER);
 				break;
 			case 'x':
-				pc.printf("cmd: MODE_MAN\n");
-				roller->set_mode(MODE_MAN);
-				break;
-			case 'c':
 				pc.printf("cmd: MODE_AUTO\n");
 				roller->set_mode(MODE_AUTO);
 				break;
+			case 'c':
+				pc.printf("cmd: MODE_CALIB\n");
+				//roller->set_mode(MODE_CALIB);
+				roller->calibration();
+
+				break;
+			case 'v':
+				pc.printf("cmd: MODE_MAN\n");
+				roller->set_mode(MODE_MAN);
+				break;
+
+			case 'k':
+				pc.printf("cmd: set_auto_mode_period(6000)\n");
+				roller->set_auto_mode_period(6000);
+				break;
+
+			case 'l':
+				pc.printf("cmd: set_auto_mode_period(12000)\n");
+				roller->set_auto_mode_period(12000);
+				break;
+
+
 
 
 			/*case 'f':
