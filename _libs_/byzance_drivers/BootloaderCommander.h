@@ -23,56 +23,6 @@
 
 #include "Configurator.h"
 
-#ifndef COMMANDER_DEBUGGING_LEVEL
-#define COMMANDER_DEBUGGING_LEVEL		DEBUG_LEVEL_NONE
-#endif
-
-#if COMMANDER_DEBUGGING
-	#if COMMANDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_LOG
-		#define COMMANDER_LOG(...);		ByzanceLogger::log(__VA_ARGS__);
-	#else
-		#define COMMANDER_LOG(...);		{}
-	#endif
-
-	#if COMMANDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_ERROR
-		#define COMMANDER_ERROR(...);		ByzanceLogger::error(__VA_ARGS__);
-	#else
-		#define COMMANDER_ERROR(...);		{}
-	#endif
-
-	#if COMMANDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_WARNING
-		#define COMMANDER_WARNING(...);	ByzanceLogger::warning(__VA_ARGS__);
-	#else
-		#define COMMANDER_WARNING(...);	{}
-	#endif
-
-	#if COMMANDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_INFO
-		#define COMMANDER_INFO(...);		ByzanceLogger::info(__VA_ARGS__);
-	#else
-		#define COMMANDER_INFO(...);	{}
-	#endif
-
-	#if COMMANDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_DEBUG
-		#define COMMANDER_DEBUG(...);		ByzanceLogger::debug(__VA_ARGS__);
-	#else
-		#define COMMANDER_DEBUG(...);		{}
-	#endif
-
-	#if COMMANDER_DEBUGGING_LEVEL >= DEBUG_LEVEL_TRACE
-		#define COMMANDER_TRACE(...);		ByzanceLogger::trace(__VA_ARGS__);
-	#else
-		#define COMMANDER_TRACE(...);		{}
-	#endif
-
-#else
-	#define COMMANDER_LOG(...);		{}
-	#define COMMANDER_ERROR(...);		{}
-	#define COMMANDER_WARNING(...);	{}
-	#define COMMANDER_INFO(...);		{}
-	#define COMMANDER_DEBUG(...);		{}
-	#define COMMANDER_TRACE(...);		{}
-#endif
-
 typedef enum{
 	COMMAND_TYPE_WITHOUT,
 	COMMAND_TYPE_PARAM,

@@ -38,8 +38,8 @@ constexpr DebugLevel_t countdown_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 /*
  * Core class common for all targets
  */
-#define COMMANDER_DEBUGGING						ON
-#define COMMANDER_DEBUGGING_LEVEL				DEBUG_LEVEL_TRACE
+constexpr bool Commander_DEBUGGING = true;
+constexpr DebugLevel_t Commander_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 /*
  * Core class common for all targets
@@ -234,24 +234,47 @@ constexpr bool RD2_DEBUGGING = true;
 constexpr DebugLevel_t RD2_DEBUGGING_LEVEL = DEBUG_LEVEL_DEBUG;
 
 
-
+#if BYZANCE_BOOTLOADER
+	#define DEBUG_HEADER_ENABLED	0
+#else
+	#define DEBUG_HEADER_ENABLED	1
+#endif
 
 /*
  * DEBUG MACROS
  */
-#define __LOG(...) __LOG_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
-#define __ERROR(...) __ERROR_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
-#define __WARNING(...) __WARNING_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
-#define __INFO(...) __INFO_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
-#define __DEBUG(...) __DEBUG_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
-#define __TRACE(...) __TRACE_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
 
-#define REGISTER_DEBUG_FUNC(component, level) \
-template <typename... Args> \
-inline void __##level##_WRAP(const char* func, int line, Args&& ... args) { \
-    if ( component##_DEBUGGING && component##_DEBUGGING_LEVEL >= DEBUG_LEVEL_##level) \
-        ByzanceLogger::new_log(DEBUG_LEVEL_##level, #component, func, line, std::forward<Args>(args)...); \
-}
+#if DEBUG_HEADER_ENABLED
+
+	#define __LOG(...) __LOG_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+	#define __ERROR(...) __ERROR_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+	#define __WARNING(...) __WARNING_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+	#define __INFO(...) __INFO_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+	#define __DEBUG(...) __DEBUG_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+	#define __TRACE(...) __TRACE_WRAP(__FUNCTION__, __LINE__, __VA_ARGS__)
+
+	#define REGISTER_DEBUG_FUNC(component, level) \
+	template <typename... Args> \
+	inline void __##level##_WRAP(const char* func, int line, Args&& ... args) { \
+		if ( component##_DEBUGGING && component##_DEBUGGING_LEVEL >= DEBUG_LEVEL_##level) \
+			ByzanceLogger::new_log(DEBUG_LEVEL_##level, #component, func, line, std::forward<Args>(args)...); \
+	}
+#else
+
+	#define __LOG(...) __LOG_WRAP(__VA_ARGS__)
+	#define __ERROR(...) __ERROR_WRAP(__VA_ARGS__)
+	#define __WARNING(...) __WARNING_WRAP(__VA_ARGS__)
+	#define __INFO(...) __INFO_WRAP(__VA_ARGS__)
+	#define __DEBUG(...) __DEBUG_WRAP(__VA_ARGS__)
+	#define __TRACE(...) __TRACE_WRAP(__VA_ARGS__)
+
+	#define REGISTER_DEBUG_FUNC(component, level) \
+	template <typename... Args> \
+	inline void __##level##_WRAP(Args&& ... args) { \
+		if ( component##_DEBUGGING && component##_DEBUGGING_LEVEL >= DEBUG_LEVEL_##level) \
+			ByzanceLogger::log(std::forward<Args>(args)...); \
+		}
+#endif
 
 /*
  * Used in firmware

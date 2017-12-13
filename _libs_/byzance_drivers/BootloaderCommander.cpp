@@ -8,6 +8,8 @@ IntMem*				BootloaderCommander::_intmem;
 
 Callback<void(void)>	BootloaderCommander::_led_blink;
 
+REGISTER_DEBUG(Commander);
+
 BootloaderCommander::BootloaderCommander(){
 
 	// https://stackoverflow.com/questions/1898657/result-of-sizeof-on-array-of-structs-in-c
@@ -79,7 +81,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 				// not supported, probably because command needs parameter
 				} else {
-					COMMANDER_INFO("%s=error", commands[i].name);
+					sprintf(resp, "%s=error", commands[i].name);
 					return COMMAND_RESPONSE_ERROR;
 				}
 
@@ -93,7 +95,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 				// not supported, because command is only possible without argument
 				} else {
-					COMMANDER_INFO("%s=error", commands[i].name);
+					sprintf(resp, "%s=error", commands[i].name);
 					return COMMAND_RESPONSE_ERROR;
 				}
 
@@ -123,7 +125,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 			}
 
 		} else {
-			//COMMANDER_INFO("not matched, continue\n");
+			//__INFO("not matched, continue\n");
 		}
 
 	}
@@ -151,7 +153,7 @@ int BootloaderCommander::cmd_help(cmd_type_t type, const char* arg, char* resp){
 	UNUSED(resp);
 
 	for(uint32_t i = 0; i<_cmdcount; i++){
-		COMMANDER_INFO("%s (%s)\n", commands[i].name, type_to_str(commands[i].type));
+		__INFO("%s (%s)\n", commands[i].name, type_to_str(commands[i].type));
 	}
 
 	return COMMAND_RESPONSE_MISSING;
@@ -167,20 +169,20 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	char response[256];
 
 	cmd_target(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_target), response);
+	__INFO("%s=%s\n", _get_name(cmd_target), response);
 	cmd_fullid(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_fullid), response);
+	__INFO("%s=%s\n", _get_name(cmd_fullid), response);
 	cmd_trusted(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_trusted), response);
+	__INFO("%s=%s\n", _get_name(cmd_trusted), response);
 
 #if BYZANCE_SUPPORTS_DEVLIST
 	// devlist
 	cmd_devlist_clear(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_devlist_clear), response);
+	__INFO("%s=%s\n", _get_name(cmd_devlist_clear), response);
 	cmd_devlist_counter(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_devlist_counter), response);
+	__INFO("%s=%s\n", _get_name(cmd_devlist_counter), response);
 	cmd_devlist_list(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_devlist_list), response);
+	__INFO("%s=%s\n", _get_name(cmd_devlist_list), response);
 #endif
 
 	/**********************************************
@@ -190,62 +192,62 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	 **********************************************/
 
 	cmd_normal_mqtt_hostname(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_normal_mqtt_hostname), response);
+	__INFO("%s=%s\n", _get_name(cmd_normal_mqtt_hostname), response);
 	cmd_normal_mqtt_port(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_normal_mqtt_port), response);
+	__INFO("%s=%s\n", _get_name(cmd_normal_mqtt_port), response);
 	cmd_backup_mqtt_hostname(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_backup_mqtt_hostname), response);
+	__INFO("%s=%s\n", _get_name(cmd_backup_mqtt_hostname), response);
 	cmd_backup_mqtt_port(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_backup_mqtt_port), response);
+	__INFO("%s=%s\n", _get_name(cmd_backup_mqtt_port), response);
 
 	// username and password is hidden
 	cmd_mqtt_username(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=*****\n", _get_name(cmd_mqtt_username));
+	__INFO("%s=*****\n", _get_name(cmd_mqtt_username));
 	cmd_mqtt_password(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=*****\n", _get_name(cmd_mqtt_password));
+	__INFO("%s=*****\n", _get_name(cmd_mqtt_password));
 
 	cmd_alias(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_alias), response);
+	__INFO("%s=%s\n", _get_name(cmd_alias), response);
 	cmd_mac(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_mac), response);
+	__INFO("%s=%s\n", _get_name(cmd_mac), response);
 	cmd_blreport(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_blreport), response);
+	__INFO("%s=%s\n", _get_name(cmd_blreport), response);
 	cmd_wdenable(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_wdenable), response);
+	__INFO("%s=%s\n", _get_name(cmd_wdenable), response);
 	cmd_wdtime(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_wdtime), response);
+	__INFO("%s=%s\n", _get_name(cmd_wdtime), response);
 	cmd_autobackup(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_autobackup), response);
+	__INFO("%s=%s\n", _get_name(cmd_autobackup), response);
 	cmd_netsource(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_netsource), response);
+	__INFO("%s=%s\n", _get_name(cmd_netsource), response);
 	cmd_configured(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_configured), response);
+	__INFO("%s=%s\n", _get_name(cmd_configured), response);
 	cmd_timestamp(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_timestamp), response);
+	__INFO("%s=%s\n", _get_name(cmd_timestamp), response);
 	cmd_backuptime(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_backuptime), response);
+	__INFO("%s=%s\n", _get_name(cmd_backuptime), response);
 	cmd_webview(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_webview), response);
+	__INFO("%s=%s\n", _get_name(cmd_webview), response);
 	cmd_webport(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_webport), response);
+	__INFO("%s=%s\n", _get_name(cmd_webport), response);
 	cmd_timeoffset(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_timeoffset), response);
+	__INFO("%s=%s\n", _get_name(cmd_timeoffset), response);
 	cmd_timesync(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_timesync), response);
+	__INFO("%s=%s\n", _get_name(cmd_timesync), response);
 	cmd_lowpanbr(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_lowpanbr), response);
+	__INFO("%s=%s\n", _get_name(cmd_lowpanbr), response);
 	cmd_restartbl(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_restartbl), response);
+	__INFO("%s=%s\n", _get_name(cmd_restartbl), response);
 	cmd_revision(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_revision), response);
+	__INFO("%s=%s\n", _get_name(cmd_revision), response);
 	cmd_autojump(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_autojump), response);
+	__INFO("%s=%s\n", _get_name(cmd_autojump), response);
   
 #if BYZANCE_SUPPORTS_WIFI
 	cmd_wifi_ssid(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s\n", _get_name(cmd_wifi_ssid), response);
+	__INFO("%s\n", _get_name(cmd_wifi_ssid), response);
 	cmd_wifi_pass(COMMAND_TYPE_WITHOUT, "", response);
-	COMMANDER_INFO("%s\n", _get_name(cmd_wifi_pass), response);
+	__INFO("%s\n", _get_name(cmd_wifi_pass), response);
 #endif
 
 	/**********************************************
@@ -256,23 +258,23 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 
 	// bootloader, firmware, buffer, backup
 	cmd_info(COMMAND_TYPE_PARAM, "bootloader", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_info), response);
+	__INFO("%s=%s\n", _get_name(cmd_info), response);
 	cmd_info(COMMAND_TYPE_PARAM, "firmware", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_info), response);
+	__INFO("%s=%s\n", _get_name(cmd_info), response);
 	cmd_info(COMMAND_TYPE_PARAM, "buffer", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_info), response);
+	__INFO("%s=%s\n", _get_name(cmd_info), response);
 	cmd_info(COMMAND_TYPE_PARAM, "backup", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_info), response);
+	__INFO("%s=%s\n", _get_name(cmd_info), response);
 
 	// bootloader, firmware, buffer, backup
 	cmd_memsize(COMMAND_TYPE_PARAM, "bootloader", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_memsize), response);
+	__INFO("%s=%s\n", _get_name(cmd_memsize), response);
 	cmd_memsize(COMMAND_TYPE_PARAM, "firmware", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_memsize), response);
+	__INFO("%s=%s\n", _get_name(cmd_memsize), response);
 	cmd_memsize(COMMAND_TYPE_PARAM, "buffer", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_memsize), response);
+	__INFO("%s=%s\n", _get_name(cmd_memsize), response);
 	cmd_memsize(COMMAND_TYPE_PARAM, "backup", response);
-	COMMANDER_INFO("%s=%s\n", _get_name(cmd_memsize), response);
+	__INFO("%s=%s\n", _get_name(cmd_memsize), response);
 
 	return COMMAND_RESPONSE_MISSING;
 }
@@ -468,6 +470,8 @@ int BootloaderCommander::cmd_backup_mqtt_port(cmd_type_t type, const char* arg, 
 
 int BootloaderCommander::cmd_mqtt_username(cmd_type_t type, const char* arg, char* resp){
 
+	UNUSED(resp);
+
 	if (type == COMMAND_TYPE_PARAM){
 
 		MqttManager::set_username(arg);
@@ -480,6 +484,8 @@ int BootloaderCommander::cmd_mqtt_username(cmd_type_t type, const char* arg, cha
 }
 
 int BootloaderCommander::cmd_mqtt_password(cmd_type_t type, const char* arg, char* resp){
+
+	UNUSED(resp);
 
 	if (type == COMMAND_TYPE_PARAM){
 
