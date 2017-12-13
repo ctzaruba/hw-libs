@@ -41,6 +41,7 @@ void ByzanceLogger::enable_prefix(bool prefix){
 	_log_prefix = prefix;
 }
 
+/*
 int ByzanceLogger::log(const char* format, ...){
 
 	LOGGER_MUTEX_LOCK;
@@ -259,6 +260,43 @@ void ByzanceLogger::write_to_itf(const char* data){
 
 			break;
 #endif
+	}
+}
+*/
+
+void ByzanceLogger::log(const char* format, ...){
+
+	// logger is not initialised
+	if (!ByzanceLogger::_initialised) {
+		return;
+	}
+
+	/*
+	 * serialize text
+	 */
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(_log_buffer, LOGGER_BUFFER_SIZE, format, arg);
+	va_end (arg);
+
+	switch(_log_source){
+		case LOGGER_SOURCE_SERIAL:
+			ByzanceLogger::_serial->printf(_log_buffer);
+
+			// wait until written
+			while(!_serial->writeable());
+
+			break;
+	#if BYZANCE_SUPPORTS_USB
+		case LOGGER_SOURCE_USB:
+
+			ByzanceLogger::_usb->printf(_log_buffer);
+
+			// wait until written
+			while(!_usb->writeable());
+
+			break;
+	#endif
 	}
 }
 
