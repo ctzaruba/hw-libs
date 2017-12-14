@@ -19,6 +19,16 @@ SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) : _flas
 
 	_transaction_busy = 0;
 	_spi_done_callback = callback(this, &SpiFlash::_done);
+
+	/*
+	DigitalOut* _flash_wp = new DigitalOut(PF_10);
+
+	*_flash_wp=1;
+
+	// in all cases - unlock flash
+	set_write_enable(false);
+	*/
+
 }
 
 void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
@@ -91,7 +101,9 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 
 	SPI_LOCK;
 
+#if WRITE_ENABLE_PROTECTION
 	set_write_enable(true);
+#endif
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_PP);
@@ -125,7 +137,10 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 			RTOS_WAIT;
 		}
 	}
+
+#if WRITE_ENABLE_PROTECTION
 	set_write_enable(false);
+#endif
 
 	SPI_UNLOCK;
 
@@ -135,7 +150,9 @@ void SpiFlash::erase_subsector(int address, bool block) {
 
 	SPI_LOCK;
 
+#if WRITE_ENABLE_PROTECTION
 	set_write_enable(true);
+#endif
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_SSE);
@@ -150,7 +167,10 @@ void SpiFlash::erase_subsector(int address, bool block) {
 			RTOS_WAIT;
 		}
 	}
+
+#if WRITE_ENABLE_PROTECTION
 	set_write_enable(false);
+#endif
 
 	SPI_UNLOCK;
 
@@ -160,7 +180,9 @@ void SpiFlash::erase_sector(int address, bool block) {
 
 	SPI_LOCK;
 
+#if WRITE_ENABLE_PROTECTION
 	set_write_enable(true);
+#endif
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_SE);
@@ -175,7 +197,10 @@ void SpiFlash::erase_sector(int address, bool block) {
 			RTOS_WAIT;
 		}
 	}
+
+#if WRITE_ENABLE_PROTECTION
 	set_write_enable(false);
+#endif
 
 	SPI_UNLOCK;
 
@@ -185,7 +210,9 @@ void SpiFlash::erase_chip(bool block) {
 
 	SPI_LOCK;
 
+#if WRITE_ENABLE_PROTECTION
 	set_write_enable(true);
+#endif
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_BE);
@@ -197,7 +224,10 @@ void SpiFlash::erase_chip(bool block) {
 			RTOS_WAIT;
 		}
 	}
+
+#if WRITE_ENABLE_PROTECTION
 	set_write_enable(false);
+#endif
 
 	SPI_UNLOCK;
 
