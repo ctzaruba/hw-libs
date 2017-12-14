@@ -300,7 +300,7 @@ void TK3G::ioda_bootloader(){
 
 
 	// depends on BOOTLOADER_MODE_COMMANDS_DELAY_MS
-	Thread::wait(2000);
+	Thread::wait(3000);
 
 
 	// USER bnt connected directly to ATE

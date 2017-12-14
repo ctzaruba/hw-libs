@@ -87,6 +87,8 @@ int Connector::unlock(){
 	_locked = false;
 
 	//_serial->attach(callback(this, &Connector::_received_char), Serial::RxIrq);
+
+	return 0;
 }
 
 void Connector::attach_incomming(void (*function)(void)) {

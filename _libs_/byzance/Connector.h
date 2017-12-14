@@ -8,6 +8,7 @@
 
 #define CONNECTOR_MESSAGE_SIZE 512
 
+// CRC for incomming messages is required
 #define CONNECTOR_CRC_REQUIRED 1
 
 /**
