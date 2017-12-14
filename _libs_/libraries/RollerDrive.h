@@ -1,12 +1,12 @@
 /*
- * RollerDrive2.h
+ * RollerDrive.h
  *
  *  Created on: 7. 12. 2017
  *      Author: Viktor
  */
 
-#ifndef ROLLERDRIVE2_H_
-#define ROLLERDRIVE2_H_
+#ifndef ROLLERDRIVE_H_
+#define ROLLERDRIVE_H_
 
 
 #include "PCA9536.h"
@@ -89,9 +89,9 @@ enum MotorState {RUN_UP, STOP, RUN_DOWN};
 enum RollerMode {MODE_MAN, MODE_CALIB, MODE_POSTER, MODE_AUTO};
 
 
-class RollerDrive2{
+class RollerDrive{
 	public:
-		RollerDrive2(void);
+		RollerDrive(void);
 
 		uint8_t			set_poster(uint8_t dst);
 		uint8_t			set_mode(RollerMode mode);
@@ -174,4 +174,4 @@ class RollerDrive2{
 
 
 
-#endif /* ROLLERDRIVE2_H_ */
+#endif /* ROLLERDRIVE_H_ */

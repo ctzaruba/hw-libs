@@ -230,8 +230,8 @@ constexpr DebugLevel_t TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 /*
  * CLV motor driver
  */
-constexpr bool RD2_DEBUGGING = true;
-constexpr DebugLevel_t RD2_DEBUGGING_LEVEL = DEBUG_LEVEL_DEBUG;
+constexpr bool RD_DEBUGGING = true;
+constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
 
 
 #if BYZANCE_BOOTLOADER

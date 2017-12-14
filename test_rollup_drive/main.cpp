@@ -1,10 +1,10 @@
 #include "byzance.h"
-#include "RollerDrive2.h"
+#include "RollerDrive.h"
 
 
 //PCA9536 expander(X07,X06);
 
-RollerDrive2 * roller;
+RollerDrive * roller;
 
 DigitalIn btn_usr(USER_BUTTON);
 
@@ -69,7 +69,7 @@ void init(){
 	Byzance::led_module(false);
 
 	Thread::wait(1000);
-	roller = new RollerDrive2();
+	roller = new RollerDrive();
 }
 
 

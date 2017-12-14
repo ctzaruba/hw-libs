@@ -38,7 +38,8 @@ DigitalIn usr(USER_BUTTON);
 
 AnalogIn mic(Y25);
 
-//RollerDrive roller;
+
+RollerDrive * roller;
 
 Timer t;
 
@@ -165,7 +166,12 @@ void init(){
 	rc = rfid.readFromRegister(GsNReg);
 	to_computer("GsNReg = %X\n", rc);
 
-	//roller.enable_automatic_mode();
+
+	// Roller driver init and config.
+	roller = new RollerDrive();
+	roller->set_auto_mode_period(12000);
+
+
 
 	// triple beep after init
 	for(i=0; i<3; i++) {
@@ -177,9 +183,6 @@ void init(){
 		backlight.write(1);
 		Thread::wait(100);
 	}
-
-	//roller.enable_automatic_mode();
-
 }
 
 void loop(){
@@ -188,18 +191,14 @@ void loop(){
 	 */
 	if(t.read_ms()>1000){
 
-		/*
-		 * Set some poster
-		 * this is just a demo
-		 * needs to be fixed
-		 */
-		/*
-		roller.set_poster(poster_counter);
-		poster_counter++;
-		if(poster_counter>4){
-			poster_counter = 1;
+		// If roller calibrated and window closed, run motors
+		if (clv_open.read() == 0){
+			if(roller->is_calibrated()){
+				roller->set_mode(MODE_AUTO);
+			} else {
+				roller->calibration();
+			}
 		}
-		*/
 
 		// clean buffer
 		memset(rfid_data, 0x00, 16);

@@ -1,20 +1,16 @@
 /*
- * RollerDrive2.cpp
+ * RollerDrive.cpp
  *
  *  Created on: 7. 12. 2017
  *      Author: Viktor
  */
 
 
-#include "RollerDrive2.h"
+#include "RollerDrive.h"
 
-REGISTER_DEBUG(RD2);
+REGISTER_DEBUG(RD);
 
-RollerDrive2::RollerDrive2(void){
-	//__DEBUG("constructor entered\n");
-	//printf("constructor entered - printf\n");
-
-
+RollerDrive::RollerDrive(void){
 	_rm_up = new DigitalIn(Y02);
 	_rm_down = new DigitalIn(Y03);
 	_rm_xxx = new DigitalIn(Y04);
@@ -59,7 +55,8 @@ RollerDrive2::RollerDrive2(void){
 
 
 	// Start the roller thread
-	_thread->start(callback(this, &RollerDrive2::_thread_function));
+	_thread->set_priority(osPriorityHigh);
+	_thread->start(callback(this, &RollerDrive::_thread_function));
 
 
 	//__LOG("Test rele shield:\n");
@@ -72,14 +69,14 @@ RollerDrive2::RollerDrive2(void){
 }
 
 
-void RollerDrive2::_thread_function(void){
+void RollerDrive::_thread_function(void){
 	static uint8_t _edge_type;
 	static osEvent _evt;
 
 	__DEBUG("RollerDrive: thread started\n");
 
 	// Start ticker for periodic light sensor measurement
-	_ticker->attach(callback(this, &RollerDrive2::_sens_light_read), 0.007);
+	_ticker->attach(callback(this, &RollerDrive::_sens_light_read), 0.007);
 
 	// Reset and start timer.
 	_edge.timer->reset();
@@ -359,16 +356,16 @@ void RollerDrive2::_thread_function(void){
 
 
 
-void RollerDrive2::_event_add(uint32_t event){
+void RollerDrive::_event_add(uint32_t event){
 	//__TRACE("event_set: 0x%04X (now=0x%04X)\n", event, _event);
 	_event |= event;
 }
-void RollerDrive2::_event_remove(uint32_t event){
+void RollerDrive::_event_remove(uint32_t event){
 	//__TRACE("event_remove: 0x%04X (now=0x%04X)\n", event, _event);
 	_event &= ~event;
 }
 
-bool RollerDrive2::_event_check(uint32_t event){
+bool RollerDrive::_event_check(uint32_t event){
 	//__TRACE("event_check: 0x%04X (now=0x%04X)\n", event, _event);
 	if(_event & event){
 		return true;
@@ -381,7 +378,7 @@ bool RollerDrive2::_event_check(uint32_t event){
 /**
  * Was calibration successfully finished?
  */
-bool RollerDrive2::is_calibrated(void){
+bool RollerDrive::is_calibrated(void){
 	if(_calib_done == false){
 		__DEBUG("Calibration not done.\n");
 		return false;
@@ -393,7 +390,7 @@ bool RollerDrive2::is_calibrated(void){
 /**
  * Returns number of posters. Return zero if calibration wasn't finished.
  */
-uint8_t RollerDrive2::get_poster_count(void){
+uint8_t RollerDrive::get_poster_count(void){
 	// Is calibration finished?
 	if(!is_calibrated()){
 		__WARNING("get_poster_count: Calibration not done.n");
@@ -407,7 +404,7 @@ uint8_t RollerDrive2::get_poster_count(void){
 /**
  * Set poster you want do display. Range is 1 to N (N = posters count).
  */
-uint8_t RollerDrive2::set_poster(uint8_t dst){
+uint8_t RollerDrive::set_poster(uint8_t dst){
 	// Is calibration finished?
 	if(!is_calibrated()){
 		__WARNING("set_poster: Calibration not done.n");
@@ -433,7 +430,7 @@ uint8_t RollerDrive2::set_poster(uint8_t dst){
 /**
  * Select mode of operation. Some mode requires successfully finished calibration.
  */
-uint8_t RollerDrive2::set_mode(RollerMode mode){
+uint8_t RollerDrive::set_mode(RollerMode mode){
 	// Is calibration finished?
 	if(!is_calibrated() && ((mode != MODE_CALIB) || (mode != MODE_MAN))){
 		__WARNING("set_mode: Calibration not done.n");
@@ -454,7 +451,7 @@ uint8_t RollerDrive2::set_mode(RollerMode mode){
 /**
  * Auto mode changes poster after some time. Set this time in ms.
  */
-uint8_t	RollerDrive2::set_auto_mode_period(uint32_t period_ms){
+uint8_t	RollerDrive::set_auto_mode_period(uint32_t period_ms){
 	if(period_ms < ROLLERDRIVE_AUTO_MODE_PERIOD_MIN){
 		_auto_wait_cntr = ROLLERDRIVE_AUTO_MODE_PERIOD_MIN/ROLLERDRIVE_TIME_UNIT;
 		return 1;
@@ -470,7 +467,13 @@ uint8_t	RollerDrive2::set_auto_mode_period(uint32_t period_ms){
 /**
  * 	Init and start calibration.
  */
-uint8_t	RollerDrive2::calibration(void){
+uint8_t	RollerDrive::calibration(void){
+	// Is calibration in progress right now?
+	if(_mode == MODE_CALIB){
+		__DEBUG("calibration: calibration already in progress\n");
+		return 1;
+	}
+
 	_calib_white_marks_cnt = 0;
 	_calib_poster_cnt = 0;
 	_mode = MODE_CALIB;
@@ -479,7 +482,7 @@ uint8_t	RollerDrive2::calibration(void){
 }
 
 
-uint8_t RollerDrive2::_proccess_time_edge(int32_t num){
+uint8_t RollerDrive::_proccess_time_edge(int32_t num){
 	__DEBUG("Delay after ticker pulse event=%dms\n", _edge.timer->read_ms());
 
 	// Direction - down
@@ -509,7 +512,7 @@ uint8_t RollerDrive2::_proccess_time_edge(int32_t num){
  * Do some averaging in this function, than return value.
  *
  */
-void RollerDrive2::_sens_light_read(void){
+void RollerDrive::_sens_light_read(void){
 	uint8_t _avg = 0;
 	bool _out_now = 0;
 	static bool _out_last = 0;
@@ -571,16 +574,16 @@ void RollerDrive2::_sens_light_read(void){
 
 
 
-uint8_t  RollerDrive2::_run_up(void){
+uint8_t  RollerDrive::_run_up(void){
 	_state_now = RUN_UP;
 	return _motors_up(true, true);
 }
-uint8_t  RollerDrive2::_run_down(void){
+uint8_t  RollerDrive::_run_down(void){
 	_state_now = RUN_DOWN;
 	return _motors_down(true, true);
 }
 
-uint8_t  RollerDrive2::_stop(void){
+uint8_t  RollerDrive::_stop(void){
 	_state_now = STOP;
 	return _motors_stop();
 }
@@ -590,7 +593,7 @@ uint8_t  RollerDrive2::_stop(void){
 /**
  * Run poster up (possible to drive each motor separately). Useful for manual mode.
  */
-uint8_t  RollerDrive2::_motors_up(bool top, bool bottom){
+uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
 	*ul1 = 1; 	*ul2 = 0;	*ul3 = 0;
 
 	// Prepare value and set all realys at one time
@@ -602,7 +605,7 @@ uint8_t  RollerDrive2::_motors_up(bool top, bool bottom){
 /**
  * Run poster down (possible to drive each motor separately). Useful for manual mode.
  */
-uint8_t  RollerDrive2::_motors_down(bool top, bool bottom){
+uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
 	*ul1 = 0; 	*ul2 = 0;	*ul3 = 1;
 
 	// Prepare value and set all realys at one time
@@ -614,7 +617,7 @@ uint8_t  RollerDrive2::_motors_down(bool top, bool bottom){
 /**
  * Stop both motors. Useful for manual mode.
  */
-uint8_t RollerDrive2::_motors_stop(void){
+uint8_t RollerDrive::_motors_stop(void){
 	*ul1 = 0; 	*ul2 = 1;	*ul3 = 0;
 
 	// Turn off all relays -> stop all drives
@@ -627,16 +630,16 @@ uint8_t RollerDrive2::_motors_stop(void){
 
 
 
-uint32_t RollerDrive2::test_get_state_now(void){
+uint32_t RollerDrive::test_get_state_now(void){
 	return _state_now;
 }
 
-uint32_t RollerDrive2::test_get_state_last(void){
+uint32_t RollerDrive::test_get_state_last(void){
 	return _state_last;
 }
 
 
-void RollerDrive2::test_set_event(uint32_t event){
+void RollerDrive::test_set_event(uint32_t event){
 	__INFO("SetEvent: 0x%02X (now=0x%02X)\n", event, _event);
 	_event = event;
 }
@@ -644,7 +647,7 @@ void RollerDrive2::test_set_event(uint32_t event){
 /**
  * Test function. Test rele function.
  */
-void RollerDrive2::test_rele(uint8_t val){
+void RollerDrive::test_rele(uint8_t val){
 	if(val == 0){
 	_expander->set_value(0x00);
 	} else {
@@ -656,7 +659,7 @@ void RollerDrive2::test_rele(uint8_t val){
 /**
  * Debug function. Read and print all IOs.
  */
-void RollerDrive2::test_io(void){
+void RollerDrive::test_io(void){
 	__ERROR("_rm_up =        %d\n", _rm_up->read());
 	__ERROR("_rm_down =      %d\n", _rm_down->read());
 	__ERROR("_rm_xxx =       %d\n", _rm_xxx->read());
