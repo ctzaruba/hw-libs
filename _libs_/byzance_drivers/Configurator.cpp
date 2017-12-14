@@ -114,16 +114,6 @@ int Configurator::set_defaults(bool forced){
 				correct = 1;
 			}
 
-			if(_config.trusted>_TRUSTED_LAST){
-				_config.trusted = DEFAULTS_CONF_TRUSTED;
-				correct = 1;
-			}
-
-			if(_config.backuptime==0xFFFFFFFF){
-				_config.backuptime = DEFAULTS_CONF_BACKUPTIME;
-				correct = 1;
-			}
-
 			if(_config.webview==0xFFFFFFFF){
 				_config.webview = DEFAULTS_CONF_WEBVIEW;
 				correct = 1;
@@ -300,34 +290,6 @@ int Configurator::get_alias(char* val, uint32_t ms){
 	CONFIGURATOR_MUTEX_LOCK;
 
 	strcpy(val, _config.alias);
-
-	CONFIGURATOR_MUTEX_UNLOCK;
-	return CONFIG_OK;
-}
-
-int Configurator::get_trusted(uint32_t* val, uint32_t ms){
-
-	CONFIGURATOR_UNUSED_MS;
-
-	CONFIGURATOR_INIT_CHECK;
-
-	CONFIGURATOR_MUTEX_LOCK;
-
-	*val = _config.trusted;
-
-	CONFIGURATOR_MUTEX_UNLOCK;
-	return CONFIG_OK;
-}
-
-int Configurator::get_backuptime(uint32_t* val, uint32_t ms){
-
-	CONFIGURATOR_UNUSED_MS;
-
-	CONFIGURATOR_INIT_CHECK;
-
-	CONFIGURATOR_MUTEX_LOCK;
-
-	*val = _config.backuptime;
 
 	CONFIGURATOR_MUTEX_UNLOCK;
 	return CONFIG_OK;
@@ -677,64 +639,6 @@ int Configurator::set_alias(const char* val, bool save, uint32_t ms){
 	if(strcmp(val, _config.alias)!=0){
 
 		strcpy(_config.alias, val);
-
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
-		}
-	}
-
-	CONFIGURATOR_MUTEX_UNLOCK;
-	return CONFIG_OK;
-}
-
-int Configurator::set_trusted(uint32_t val, bool save, uint32_t ms){
-
-	CONFIGURATOR_UNUSED_MS;
-
-	CONFIGURATOR_INIT_CHECK;
-
-	CONFIGURATOR_MUTEX_LOCK;
-
-	int rc = 0;
-
-	// parameter has changed
-	if(val!=_config.trusted){
-
-		_config.trusted = val;
-
-		// save it
-		if(save){
-			rc = _save_config();
-			if(rc){
-				CONFIGURATOR_MUTEX_UNLOCK;
-				return CONFIG_ERROR_MEMORY;
-			}
-		}
-	}
-
-	CONFIGURATOR_MUTEX_UNLOCK;
-	return CONFIG_OK;
-}
-
-int Configurator::set_backuptime(uint32_t val, bool save, uint32_t ms){
-
-	CONFIGURATOR_UNUSED_MS;
-
-	CONFIGURATOR_INIT_CHECK;
-
-	CONFIGURATOR_MUTEX_LOCK;
-
-	int rc = 0;
-
-	// parameter has changed
-	if(val!=_config.backuptime){
-
-		_config.backuptime = val;
 
 		// save it
 		if(save){

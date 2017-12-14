@@ -219,8 +219,12 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	 *     TOPIC BACKUPTIME
 	 *
 	 *****************************************************/
+
 	} else if (subtopic_incomming.compare("backuptime") == 0) {
 
+		/*
+		 * Dummy
+		 */
 		__INFO("backuptime\n");
 
 		int rc = 0;
@@ -228,17 +232,11 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 
 		tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
 
-		rc = Configurator::set_backuptime(tmp32);
-		if(rc){
-			_result.rc = ERROR_CODE_LOCK_ERROR;
-		}else{
-			_result.rc = ERROR_CODE_OK;
-		}
-
 		(*_result.json_out)["value"] = picojson::value((double)tmp32);
 		__INFO("backuptime = %u\n", (unsigned int)tmp32);
 		_req_done(&_result);
 		return;
+
 
 	/*****************************************************
 	 *

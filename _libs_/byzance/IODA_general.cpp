@@ -20,8 +20,6 @@
 
 #include "error_codes.h"
 
-#include "enum_trusted.h"
-
 #include "byzance_extern_declaration.h"
 
 #include "Flash.h"
@@ -205,14 +203,6 @@ Byzance_Err_TypeDef Byzance::init(){
 
 		__WARNING("init: Firmware has changed (PROBABLY PROGRAMMED VIA ST-LINK)\n");
 
-		// REMOVE 'TRUSTED' STATUS
-		__DEBUG("removing 'trusted' status\n");
-		rc = Configurator::set_trusted(TRUSTED_NONE);
-		if(rc){
-			__ERROR("init: extmem write error, catastrophic failure (code=%d)\n", rc);
-			ByzanceCore::catastropic_failure();
-		}
-
 	} else if (rc==0) {
 		__WARNING("init: build id check OK\n");
 	} else {
@@ -348,21 +338,6 @@ Byzance_Err_TypeDef Byzance::get_alias(char* val){
 
 	return BYZANCE_OK;
 }
-
-Byzance_Err_TypeDef Byzance::get_trusted(uint32_t* val){
-
-	Configurator::get_trusted(val);
-
-	return BYZANCE_OK;
-}
-
-Byzance_Err_TypeDef Byzance::get_backuptime(uint32_t *val){
-
-	Configurator::get_backuptime(val);
-
-	return BYZANCE_OK;
-}
-
 
 Byzance_Err_TypeDef Byzance::get_webview(uint32_t *val){
 
@@ -845,15 +820,6 @@ void Byzance::_thread_byzance_function() {
 						_link_connection_changed_callback.call(true);
 					}
 
-					// update binary trusted status
-
-					Configurator::get_trusted(&tmp32);
-					if(tmp32==TRUSTED_NONE){
-						__ERROR("writing TRUSTED\n");
-						Configurator::set_trusted(TRUSTED_CONNECTED);
-						__WARNING("binary trusted status updated to 'CONNECTED'\n");
-					}
-
 				// link not connected
 				} else {
 
@@ -861,48 +827,8 @@ void Byzance::_thread_byzance_function() {
 			}
 		}
 
-
-		/*
-		 * make binary verified and begin backup procedure if there is no backup
-		 */
-		rc = Configurator::get_autobackup(&tmp32);
-		if(rc==0 && tmp32){
-
-			// firmware is not verified
-			rc = Configurator::get_trusted(&tmp32);
-			if(rc==0 && (tmp32!=TRUSTED_VERIFIED)){
-
-				// backuptime is bigger than required
-				rc = Configurator::get_backuptime(&tmp32);
-				if(rc==0 && (ByzanceCore::uptime>tmp32)){
-
-					/*
-					 * update "verified" status
-					 */
-					rc = Configurator::set_trusted(TRUSTED_VERIFIED);
-					if(rc==0){
-						__WARNING("binary trusted status updated to 'VERIFIED'\n");
-
-						/*
-						 * run backup procedure
-						 */
-						rc = BinManager::backup_start(true);
-						if(rc == BINMGR_ERROR_BUSY){
-							__WARNING("backup busy - probably running from init\n");
-						} else if (rc == BINMGR_BACKUP_STARTED){
-							__WARNING("backup has started\n");
-							//ByzanceReporter::report(REPORT_EVENT_BACKUP_START);
-						} else if (rc == BINMGR_SKIPPED){
-							__WARNING("backup is valid\n");
-						} else {
-							__ERROR("backup error = %d\n", rc);
-						}
-					}
-				}
-			}
-		}
-
-		Watchdog::instance()->service();	// Feed the dog.
+		// Feed the dog.
+		Watchdog::instance()->service();
 
 		/*******
 		 *
