@@ -533,6 +533,8 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 		save_incomming_msg(&msg);
 	}
 
+	_client->yield(1000);
+
 	if(_msg_rcvd_callback){
 		_msg_rcvd_callback.call();
 	}
