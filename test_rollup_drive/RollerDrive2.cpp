@@ -11,8 +11,8 @@
 REGISTER_DEBUG(RD2);
 
 RollerDrive2::RollerDrive2(void){
-	__DEBUG("constructor entered\n");
-	printf("constructor entered - printf\n");
+	//__DEBUG("constructor entered\n");
+	//printf("constructor entered - printf\n");
 
 
 	_rm_up = new DigitalIn(Y02);
@@ -62,7 +62,7 @@ RollerDrive2::RollerDrive2(void){
 	_thread->start(callback(this, &RollerDrive2::_thread_function));
 
 
-	__LOG("Test rele shield:\n");
+	//__LOG("Test rele shield:\n");
 	_expander->set_all_outputs();
 	Thread::wait(100);
 	_expander->set_value(0x0F);
@@ -76,26 +76,12 @@ void RollerDrive2::_thread_function(void){
 	static uint8_t _edge_type;
 	static osEvent _evt;
 
-
-	__LOG("__LOG\n");
-	__ERROR("__ERROR\n");
-	__WARNING("__WARNING\n");
-	__INFO("__INFO\n");
-	__DEBUG("__DEBUG\n");
-	__TRACE("__TRACE\n");
-
 	__DEBUG("RollerDrive: thread started\n");
-
-
-
-
 
 	// Start ticker for periodic light sensor measurement
 	_ticker->attach(callback(this, &RollerDrive2::_sens_light_read), 0.007);
 
-
-
-
+	// Reset and start timer.
 	_edge.timer->reset();
 	_edge.timer->start();
 
@@ -130,14 +116,9 @@ void RollerDrive2::_thread_function(void){
 
 					default:
 						__NOP();
-
 				}
 			}
-
 		}
-
-
-
 
 
 
@@ -168,12 +149,7 @@ void RollerDrive2::_thread_function(void){
 						set_poster(_poster_dst - 1);
 					}
 				}
-			// Force automatic mode without remote controller
-			} /*else {
-				_mode = MODE_POSTER;
-				__TRACE("_mode = MODE_POSTER (A);\n");
-			}*/
-
+			}
 
 
 			// Create new events based on mode of operation
@@ -295,10 +271,10 @@ void RollerDrive2::_thread_function(void){
 				} else if((_mode == MODE_POSTER) || (_mode == MODE_AUTO)){
 					// In
 					if(_state_now == RUN_UP){
-						_wait_cntr = 6;	//21;	// 1000ms
+						_wait_cntr = 6;
 						_event_add(SYSTEM_EVENT_POSTER_WAIT);
 					} else if(_state_now == RUN_DOWN){
-						_wait_cntr = 26;	//66;	// 3400ms
+						_wait_cntr = 26;
 						_event_add(SYSTEM_EVENT_POSTER_WAIT);
 					} else {
 						__ERROR("SYSTEM_EVENT_POSTER_MARK: error - motors not runnig\n");
@@ -311,12 +287,15 @@ void RollerDrive2::_thread_function(void){
 			if(_event_check(SYSTEM_EVENT_POSTER_WAIT)){
 				__TRACE("_wait_cntr=%d\n", _wait_cntr);
 
+				// If waiting finished, increment to next poster.
 				if(_wait_cntr == 0){
 					if(_state_now == RUN_UP){
 						_poster_now++;
 					} else if(_state_now == RUN_DOWN){
 						_poster_now--;
 					}
+
+					// Do not ignore white paper mark. During calibration is necessary to ignore white mark, but in other mode not.
 					_ignore_white_mark = false;
 
 					__INFO("Poster destination %d reached. (%d/%d)\n\n", _poster_dst, _poster_now, _poster_cnt);
@@ -324,15 +303,15 @@ void RollerDrive2::_thread_function(void){
 					_state_last = _state_now;
 					_stop();
 				} else {
-					_wait_cntr--;
+					_wait_cntr--;	// Decrement waiting counter.
 				}
 			}
 
-			// White mark found = some error happened -> necessary to scroll to defined position (= first/last poster)
+			// What to do with white paper mark.
 			if(_event_check(SYSTEM_EVENT_WHITE_PAPER_MARK)){
 				_event_remove(SYSTEM_EVENT_WHITE_PAPER_MARK);
 
-
+				// White mark found = some error happened -> necessary to scroll to defined position (= first/last poster)
 				if((_mode == MODE_POSTER) || (_mode == MODE_AUTO)){
 					// Clear all events to get clear defined state
 					_event_remove(SYSTEM_EVENT_RUN_UP);
@@ -344,7 +323,7 @@ void RollerDrive2::_thread_function(void){
 					_state_last = _state_now;
 					_stop();
 
-					// First white mark = poster overflow detected -> go back
+					// First white mark = poster overflow detected -> go back (roll back through white mark back to posters).
 					if(_ignore_white_mark == false){
 						_ignore_white_mark = true;
 
@@ -362,7 +341,9 @@ void RollerDrive2::_thread_function(void){
 					}
 					__WARNING("SYSTEM_EVENT_WHITE_PAPER_MARK: stop, new allowed dir %s (poster dst=%d, now=%d)\n", _state_last == RUN_UP ? "RUN_DOWN" : "RUN_UP", _poster_dst, _poster_now);
 
+				// In calibration is white paper mark useful event.
 				} else if(_mode == MODE_CALIB){
+					// Wait to generate longer light pulse (without wait is time between two white paper marks recognized also as white paper mark)
 					Thread::wait(300);
 					_calib_white_marks_cnt++;
 				}
@@ -396,6 +377,10 @@ bool RollerDrive2::_event_check(uint32_t event){
 	}
 }
 
+
+/**
+ * Was calibration successfully finished?
+ */
 bool RollerDrive2::is_calibrated(void){
 	if(_calib_done == false){
 		__DEBUG("Calibration not done.\n");
@@ -405,8 +390,23 @@ bool RollerDrive2::is_calibrated(void){
 }
 
 
+/**
+ * Returns number of posters. Return zero if calibration wasn't finished.
+ */
+uint8_t RollerDrive2::get_poster_count(void){
+	// Is calibration finished?
+	if(!is_calibrated()){
+		__WARNING("get_poster_count: Calibration not done.n");
+		return 0;
+	}
+
+	return _poster_cnt;
+}
 
 
+/**
+ * Set poster you want do display. Range is 1 to N (N = posters count).
+ */
 uint8_t RollerDrive2::set_poster(uint8_t dst){
 	// Is calibration finished?
 	if(!is_calibrated()){
@@ -430,6 +430,9 @@ uint8_t RollerDrive2::set_poster(uint8_t dst){
 	return 1;
 }
 
+/**
+ * Select mode of operation. Some mode requires successfully finished calibration.
+ */
 uint8_t RollerDrive2::set_mode(RollerMode mode){
 	// Is calibration finished?
 	if(!is_calibrated() && ((mode != MODE_CALIB) || (mode != MODE_MAN))){
@@ -448,6 +451,9 @@ uint8_t RollerDrive2::set_mode(RollerMode mode){
 }
 
 
+/**
+ * Auto mode changes poster after some time. Set this time in ms.
+ */
 uint8_t	RollerDrive2::set_auto_mode_period(uint32_t period_ms){
 	if(period_ms < ROLLERDRIVE_AUTO_MODE_PERIOD_MIN){
 		_auto_wait_cntr = ROLLERDRIVE_AUTO_MODE_PERIOD_MIN/ROLLERDRIVE_TIME_UNIT;
@@ -458,10 +464,11 @@ uint8_t	RollerDrive2::set_auto_mode_period(uint32_t period_ms){
 	} else {
 		_auto_wait_cntr = period_ms/ROLLERDRIVE_TIME_UNIT;
 	}
+	return 0;
 }
 
 /**
- * 	Init and start calibration
+ * 	Init and start calibration.
  */
 uint8_t	RollerDrive2::calibration(void){
 	_calib_white_marks_cnt = 0;

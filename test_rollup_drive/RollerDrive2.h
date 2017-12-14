@@ -74,7 +74,7 @@
 #define SYSTEM_EVENT_POSTER_WAIT			((uint32_t) 0b0100000)
 
 #define ROLLERDRIVE_TIME_UNIT				((uint32_t) 50)		// Period of roller state machine in ms
-#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN	((uint32_t) 12000)	// ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN	((uint32_t) 5000)	// ms
 #define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX	((uint32_t) 120000)	// ms
 
 
@@ -86,7 +86,7 @@ struct EdgeStruct {
 };
 
 enum MotorState {RUN_UP, STOP, RUN_DOWN};
-enum RollerMode {MODE_POSTER, MODE_CALIB, MODE_MAN, MODE_AUTO, MODE_ERROR};
+enum RollerMode {MODE_MAN, MODE_CALIB, MODE_POSTER, MODE_AUTO};
 
 
 class RollerDrive2{
@@ -98,6 +98,8 @@ class RollerDrive2{
 		uint8_t			set_auto_mode_period(uint32_t period_ms);
 		uint8_t			calibration(void);
 		bool 			is_calibrated(void);
+		uint8_t 		get_poster_count(void);
+
 
 		uint32_t 		test_get_state_now(void);
 		uint32_t 		test_get_state_last(void);
@@ -109,9 +111,6 @@ class RollerDrive2{
 		PCA9536 * 		_expander;
 		Ticker *		_ticker;
 		Thread *		_thread;
-		//Timer *			_timer;
-
-
 
 
 		uint8_t			_proccess_time_edge(int32_t num);
@@ -129,7 +128,6 @@ class RollerDrive2{
 		uint8_t 		_motors_up(bool top = true, bool bottom = true);
 		uint8_t 		_motors_down(bool top = true, bool bottom = true);
 		uint8_t 		_motors_stop(void);
-
 
 
 
