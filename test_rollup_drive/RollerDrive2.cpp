@@ -62,13 +62,13 @@ RollerDrive2::RollerDrive2(void){
 	_thread->start(callback(this, &RollerDrive2::_thread_function));
 
 
-	/*__LOG("Test rele shield:\n");
+	__LOG("Test rele shield:\n");
 	_expander->set_all_outputs();
 	Thread::wait(100);
 	_expander->set_value(0x0F);
 	Thread::wait(100);
 	_expander->set_value(0x00);
-	Thread::wait(500);*/
+	Thread::wait(500);
 }
 
 
@@ -91,7 +91,7 @@ void RollerDrive2::_thread_function(void){
 
 
 	// Start ticker for periodic light sensor measurement
-	_ticker->attach(callback(this, &RollerDrive2::_sens_light_read), 0.008);
+	_ticker->attach(callback(this, &RollerDrive2::_sens_light_read), 0.007);
 
 
 
@@ -139,6 +139,8 @@ void RollerDrive2::_thread_function(void){
 
 
 
+
+
 		// Timeout expired?
 		if(_evt.status == osEventTimeout){
 			// Is remote controller connected?
@@ -146,7 +148,7 @@ void RollerDrive2::_thread_function(void){
 				// Automatic mode = 1, manual = 0
 				if(_rm_onoff->read() == 0){
 					_mode = MODE_MAN;
-					/*__DEBUG("_mode = MODE_MAN;\n");
+					__DEBUG("_mode = MODE_MAN;\n");
 
 					if(_rm_up->read()){
 						__TRACE("_motors_up(true, true): %d\n", _motors_up(true, true));
@@ -158,11 +160,14 @@ void RollerDrive2::_thread_function(void){
 
 					// Wait and run the loop again.
 					Thread::wait(ROLLERDRIVE_TIME_UNIT);
-					continue;*/
-				}/*else{
-					_mode = MODE_POSTER;
-					__TRACE("_mode = MODE_POSTER (B);\n");
-				}*/
+					continue;
+				}else if (_mode == MODE_POSTER){
+					if(_rm_up->read()){
+						set_poster(_poster_dst + 1);
+					} else if(_rm_down->read()){
+						set_poster(_poster_dst - 1);
+					}
+				}
 			// Force automatic mode without remote controller
 			} /*else {
 				_mode = MODE_POSTER;
@@ -213,6 +218,8 @@ void RollerDrive2::_thread_function(void){
 					__DEBUG("MODE_CALIB: white_marks=%d\n", _calib_white_marks_cnt);
 					if(_calib_white_marks_cnt == 0){
 						_event_add(SYSTEM_EVENT_RUN_UP);
+						//Thread::wait(300);
+
 					} else if(_calib_white_marks_cnt == 1){
 						_event_add(SYSTEM_EVENT_RUN_DOWN);
 						_calib_poster_cnt = 0;
@@ -288,10 +295,10 @@ void RollerDrive2::_thread_function(void){
 				} else if((_mode == MODE_POSTER) || (_mode == MODE_AUTO)){
 					// In
 					if(_state_now == RUN_UP){
-						_wait_cntr = 21;	// 1000ms
+						_wait_cntr = 6;	//21;	// 1000ms
 						_event_add(SYSTEM_EVENT_POSTER_WAIT);
 					} else if(_state_now == RUN_DOWN){
-						_wait_cntr = 66;	// 3400ms
+						_wait_cntr = 26;	//66;	// 3400ms
 						_event_add(SYSTEM_EVENT_POSTER_WAIT);
 					} else {
 						__ERROR("SYSTEM_EVENT_POSTER_MARK: error - motors not runnig\n");
@@ -356,6 +363,7 @@ void RollerDrive2::_thread_function(void){
 					__WARNING("SYSTEM_EVENT_WHITE_PAPER_MARK: stop, new allowed dir %s (poster dst=%d, now=%d)\n", _state_last == RUN_UP ? "RUN_DOWN" : "RUN_UP", _poster_dst, _poster_now);
 
 				} else if(_mode == MODE_CALIB){
+					Thread::wait(300);
 					_calib_white_marks_cnt++;
 				}
 			}
@@ -409,6 +417,7 @@ uint8_t RollerDrive2::set_poster(uint8_t dst){
 	// Is value invalid?
 	if((dst == 0) || (dst > _poster_cnt)){
 		__WARNING("set_poster: invalid value %d (_poster_cnt=%d)\n", dst, _poster_cnt);
+		return 3;
 	}
 
 	// Is roller ready to change poster?
@@ -467,16 +476,16 @@ uint8_t RollerDrive2::_proccess_time_edge(int32_t num){
 	__DEBUG("Delay after ticker pulse event=%dms\n", _edge.timer->read_ms());
 
 	// Direction - down
-	if((num > 75) && (num < 117)){	// 75ms pro originalni plakaty
+	if((num > 30) && (num < 60)){	// 75ms pro originalni plakaty
 		__INFO(">>> Sensor on the poster mark.\n");
 		return ROLLERDRIVE_LIGHT_POSTER_MARK;
-	} else if((num > 117) && (num < 150)){
+	} else if((num > 95) && (num < 135)){
 		__INFO(">>> Sensor on top of the poster.\n");
 		return ROLLERDRIVE_LIGHT_POSTER_TOP;
-	} else if((num > 2500) && (num < 3700)){	// puvodne 2900ms horni hranice
+	} else if((num > 1350) && (num < 1750)){	// puvodne 2900ms horni hranice
 		__INFO(">>> White paper mark detected.\n");
 		return ROLLERDRIVE_LIGHT_WHITE_PAPER_MARK;
-	} else if((num > 4700) && (num < 5300)){
+	} else if((num > 2600) && (num < 3200)){
 		__INFO(">>> Next poster.\n");
 		return ROLLERDRIVE_LIGHT_POSTER_NEXT;
 	}
