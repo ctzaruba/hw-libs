@@ -534,8 +534,6 @@ void bootloader_app(){
 		 * Autobackup is enabled?
 		 * In that case run backup procedure before flashing new firmware
 		 */
-		Timer t;
-		t.start();
 		rc = Configurator::get_autobackup(&tmp32);
 		if(rc==0 && tmp32){
 			rc = BinManager::backup_start(true);
@@ -544,8 +542,8 @@ void bootloader_app(){
 					rc = BinManager::yield();
 				} while(rc);
 			}
+			BOOTLOADER_BLREPORT("* Autobackup \tDONE\n");
 		}
-		BOOTLOADER_BLREPORT("*autobackup took %d ms\n", t.read_ms());
 
 		// flash process
 		BinManager::flash_firmware(MODE_FLASH);
@@ -554,7 +552,6 @@ void bootloader_app(){
 		rc = 0;
 		Configurator::set_flashflag(0, false);
 		Configurator::set_launched(1, true);
-		//rc = Configurator::set_trusted(0, true);
 		if(rc){
 			BOOTLOADER_BLREPORT("* Ioda config save: \terror #%d\n", rc);
 			 while(1);

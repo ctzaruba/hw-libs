@@ -1328,7 +1328,7 @@ int BinManager::_backup_function(){
 		// backup is finished, switch to finish procedure
 		} else if(_backup_index==_backup_counter){
 
-			__ERROR("_backup_function: finishing\n");
+			__DEBUG("_backup_function: finishing\n");
 
 			// copy firmware struct to backup struct
 			_copy_binary(BIN_COMPONENT_BACKUP, BIN_COMPONENT_FIRMWARE);
