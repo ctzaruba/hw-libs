@@ -181,6 +181,27 @@ void loop(){
 				break;
 
 
+			case 'r':
+				pc.printf("cmd: set_auto_mode_range(1, get_poster_count())\n");
+				roller->set_auto_mode_range(1, roller->get_poster_count());
+				break;
+
+
+			case 't':
+				pc.printf("cmd: set_auto_mode_range(1, 2)\n");
+				roller->set_auto_mode_range(1, 2);
+				break;
+
+			case 'z':
+				pc.printf("cmd: set_auto_mode_range(2, 3)\n");
+				roller->set_auto_mode_range(2, 3);
+				break;
+
+			case 'u':
+				pc.printf("cmd: set_auto_mode_range(4, 4)\n");
+				roller->set_auto_mode_range(4, 4);
+				break;
+
 
 
 			/*case 'f':

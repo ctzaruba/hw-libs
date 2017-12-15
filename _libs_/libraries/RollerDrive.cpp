@@ -154,21 +154,22 @@ void RollerDrive::_thread_function(void){
 			// Create new events based on mode of operation
 			switch(_mode){
 				case MODE_AUTO:
-					__DEBUG("MODE_AUTO: wait=%d, _auto_poster_num=%d, range <%d, %d>\n", _auto_wait_cntr, _auto_poster_num, _auto_poster_from, _auto_poster_to);
+					__DEBUG("MODE_AUTO: wait=%d/%d, _auto_poster_num=%d, range <%d, %d>\n", _auto_wait_cntr, _auto_wait_period, _auto_poster_num, _auto_poster_from, _auto_poster_to);
 
 					// If poster change period overflows, change poster.
 					if(_auto_wait_cntr > _auto_wait_period){
-						// Reset wait counter, increment poster number and set it.
-						_auto_wait_cntr = 0;
-						set_poster(_auto_poster_num);
-						__INFO("MODE_AUTO: _auto_poster_num=%d, range <%d, %d>, _poster_now=%d, _poster_dst=%d, _poster_cnt=%d\n", _auto_poster_num, _auto_poster_from, _auto_poster_to, _poster_now, _poster_dst, _poster_cnt);
-						_auto_poster_num += _auto_dir;
 
 						// Check direction change inversion.
 						if((_auto_poster_num == _auto_poster_to) || (_auto_poster_num == _auto_poster_from)){
 							_auto_dir *= -1;
 							__INFO("MODE_AUTO: Direction changed to: %d\n", _auto_dir);
 						}
+
+						// Reset wait counter, increment poster number and set it.
+						_auto_wait_cntr = 0;
+						_auto_poster_num += _auto_dir;
+						set_poster(_auto_poster_num);
+						__INFO("MODE_AUTO: _auto_poster_num=%d, range <%d, %d>, _poster_now=%d, _poster_dst=%d, _poster_cnt=%d\n", _auto_poster_num, _auto_poster_from, _auto_poster_to, _poster_now, _poster_dst, _poster_cnt);
 					}
 					_auto_wait_cntr++;
 					// break;	// NO BREAK HERE - poster mode also necessary for auto mode
@@ -478,12 +479,6 @@ uint8_t	RollerDrive::set_auto_mode_period(uint32_t period_ms){
  * 	Set auto mode range, ie roll from poster 'start' to poster 'to' and repeat.
  */
 uint8_t	RollerDrive::set_auto_mode_range(uint8_t from, uint8_t to){
-	// Is calibration finished?
-/*	if(!is_calibrated()){
-		__WARNING("set_auto_mode_range: Calibration not done.n");
-		return 0;
-	}*/
-
 	// Check input data validity
 	if((from > to) || (from == 0) || (to > _poster_cnt)){
 		__WARNING("set_auto_mode_range: invalid input - %d, %d\n", from, to);
@@ -495,10 +490,10 @@ uint8_t	RollerDrive::set_auto_mode_range(uint8_t from, uint8_t to){
 	_auto_poster_to = to;
 
 	// Clear actual counter.
-	// FIXME: large amount of poster and short _auto_wait_period time can results in unpredictable behavior.
+	// NOTE: large amount of poster and short _auto_wait_period time can results in one-time poster skipping.
 	_auto_wait_cntr = 0;
 
-	// Go to first poster in defined range, save it in auto mode variable and set positiv increment for next poster.
+	// Go to first poster in defined range, save it in auto mode variable and set positive increment for next poster.
 	_auto_poster_num = _auto_poster_from;
 	_auto_dir = +1;
 	return set_poster(_auto_poster_num);
