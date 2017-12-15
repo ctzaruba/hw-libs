@@ -96,6 +96,7 @@ class RollerDrive{
 		uint8_t			set_poster(uint8_t dst);
 		uint8_t			set_mode(RollerMode mode);
 		uint8_t			set_auto_mode_period(uint32_t period_ms);
+		uint8_t			set_auto_mode_range(uint8_t from, uint8_t to);
 		uint8_t			calibration(void);
 		bool 			is_calibrated(void);
 		uint8_t 		get_poster_count(void);
@@ -146,8 +147,11 @@ class RollerDrive{
 		bool			_calib_done;
 
 		uint16_t		_auto_wait_cntr;
-		uint8_t			_auto_poster;
+		uint16_t		_auto_wait_period;
+		uint8_t			_auto_poster_num;
 		int8_t			_auto_dir;
+		uint8_t			_auto_poster_from;
+		uint8_t			_auto_poster_to;
 
 		uint8_t			_poster_cnt;
 		uint8_t			_poster_dst;

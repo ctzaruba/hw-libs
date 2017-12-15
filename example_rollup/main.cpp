@@ -169,9 +169,8 @@ void init(){
 
 	// Roller driver init and config.
 	roller = new RollerDrive();
-	roller->set_auto_mode_period(12000);
-
-
+	roller->set_auto_mode_period(20000);
+	//roller->set_auto_mode_range(1, 3);
 
 	// triple beep after init
 	for(i=0; i<3; i++) {
@@ -183,6 +182,10 @@ void init(){
 		backlight.write(1);
 		Thread::wait(100);
 	}
+
+	// LED backlight init setup
+	backlight.period_ms(5);
+	backlight.write(0.7);
 }
 
 void loop(){

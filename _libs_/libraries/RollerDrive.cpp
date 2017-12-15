@@ -48,8 +48,10 @@ RollerDrive::RollerDrive(void){
 	_mode = MODE_MAN;
 	_ignore_white_mark = false;
 
-	_auto_poster = 1;
+	_auto_poster_num = 1;
 	_auto_dir = 1;
+	_auto_poster_from = 0;
+	_auto_poster_to = 0;
 
 	_calib_done = false;
 
@@ -152,16 +154,18 @@ void RollerDrive::_thread_function(void){
 			// Create new events based on mode of operation
 			switch(_mode){
 				case MODE_AUTO:
-					__DEBUG("MODE_AUTO: wait=%d, _auto_poster=%d, _poster_cnt=%d)\n", _auto_wait_cntr, _auto_poster, _poster_cnt);
+					__DEBUG("MODE_AUTO: wait=%d, _auto_poster_num=%d, range <%d, %d>\n", _auto_wait_cntr, _auto_poster_num, _auto_poster_from, _auto_poster_to);
 
-					if(_auto_wait_cntr > 250){
+					// If poster change period overflows, change poster.
+					if(_auto_wait_cntr > _auto_wait_period){
+						// Reset wait counter, increment poster number and set it.
 						_auto_wait_cntr = 0;
-						set_poster(_auto_poster);
-						_auto_poster += _auto_dir;
+						set_poster(_auto_poster_num);
+						__INFO("MODE_AUTO: _auto_poster_num=%d, range <%d, %d>, _poster_now=%d, _poster_dst=%d, _poster_cnt=%d\n", _auto_poster_num, _auto_poster_from, _auto_poster_to, _poster_now, _poster_dst, _poster_cnt);
+						_auto_poster_num += _auto_dir;
 
-						__INFO("MODE_AUTO: _auto_poster=%d, _poster_cnt=%d, _poster_dst=%d, _poster_now=%d\n", _auto_poster, _poster_cnt, _poster_dst, _poster_now);
-
-						if((_auto_poster == _poster_cnt) || (_auto_poster == 1)){
+						// Check direction change inversion.
+						if((_auto_poster_num == _auto_poster_to) || (_auto_poster_num == _auto_poster_from)){
 							_auto_dir *= -1;
 							__INFO("MODE_AUTO: Direction changed to: %d\n", _auto_dir);
 						}
@@ -187,18 +191,14 @@ void RollerDrive::_thread_function(void){
 					break;
 
 				case MODE_CALIB:
-
 					__DEBUG("MODE_CALIB: white_marks=%d\n", _calib_white_marks_cnt);
 					if(_calib_white_marks_cnt == 0){
 						_event_add(SYSTEM_EVENT_RUN_UP);
-						//Thread::wait(300);
-
 					} else if(_calib_white_marks_cnt == 1){
 						_event_add(SYSTEM_EVENT_RUN_DOWN);
 						_calib_poster_cnt = 0;
 					} else if(_calib_white_marks_cnt == 2){
 						_event_add(SYSTEM_EVENT_RUN_DOWN);
-
 					} else if(_calib_white_marks_cnt == 3){
 						_event_add(SYSTEM_EVENT_RUN_UP);
 					} else if(_calib_white_marks_cnt == 4){
@@ -209,8 +209,13 @@ void RollerDrive::_thread_function(void){
 						_poster_now = 0;
 						_poster_dst = 1;
 						_poster_cnt = _calib_poster_cnt;
-						_calib_done = true;
 
+						// If auto range not defined explicitly than you full range for auto mode.
+						if((_auto_poster_from == 0) && (_auto_poster_to == 0)){
+							_auto_poster_from = 1;
+							_auto_poster_to = _poster_cnt;
+						}
+						_calib_done = true;
 						__LOG("RollerDrive: Calibration finished (_poster_cnt=%d)\n", _poster_cnt);
 					}
 					break;
@@ -449,19 +454,54 @@ uint8_t RollerDrive::set_mode(RollerMode mode){
 
 
 /**
- * Auto mode changes poster after some time. Set this time in ms.
+ * Auto mode changes poster after some time. Set this time in miliseconds.
  */
 uint8_t	RollerDrive::set_auto_mode_period(uint32_t period_ms){
+	// Clear actual counter.
+	_auto_wait_cntr = 0;
+
+	// Set new period (calculate period from time in miliseconds).
 	if(period_ms < ROLLERDRIVE_AUTO_MODE_PERIOD_MIN){
-		_auto_wait_cntr = ROLLERDRIVE_AUTO_MODE_PERIOD_MIN/ROLLERDRIVE_TIME_UNIT;
+		_auto_wait_period = ROLLERDRIVE_AUTO_MODE_PERIOD_MIN/ROLLERDRIVE_TIME_UNIT;
 		return 1;
 	} else 	if(period_ms > ROLLERDRIVE_AUTO_MODE_PERIOD_MAX){
-		_auto_wait_cntr = ROLLERDRIVE_AUTO_MODE_PERIOD_MAX/ROLLERDRIVE_TIME_UNIT;
+		_auto_wait_period = ROLLERDRIVE_AUTO_MODE_PERIOD_MAX/ROLLERDRIVE_TIME_UNIT;
 		return 2;
 	} else {
-		_auto_wait_cntr = period_ms/ROLLERDRIVE_TIME_UNIT;
+		_auto_wait_period = period_ms/ROLLERDRIVE_TIME_UNIT;
+		return 0;
 	}
-	return 0;
+}
+
+
+/**
+ * 	Set auto mode range, ie roll from poster 'start' to poster 'to' and repeat.
+ */
+uint8_t	RollerDrive::set_auto_mode_range(uint8_t from, uint8_t to){
+	// Is calibration finished?
+/*	if(!is_calibrated()){
+		__WARNING("set_auto_mode_range: Calibration not done.n");
+		return 0;
+	}*/
+
+	// Check input data validity
+	if((from > to) || (from == 0) || (to > _poster_cnt)){
+		__WARNING("set_auto_mode_range: invalid input - %d, %d\n", from, to);
+		return 4;
+	}
+
+	// Save input data
+	_auto_poster_from = from;
+	_auto_poster_to = to;
+
+	// Clear actual counter.
+	// FIXME: large amount of poster and short _auto_wait_period time can results in unpredictable behavior.
+	_auto_wait_cntr = 0;
+
+	// Go to first poster in defined range, save it in auto mode variable and set positiv increment for next poster.
+	_auto_poster_num = _auto_poster_from;
+	_auto_dir = +1;
+	return set_poster(_auto_poster_num);
 }
 
 /**
