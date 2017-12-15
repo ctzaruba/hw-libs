@@ -565,9 +565,31 @@ class Byzance {
 	static void attach_restart_follows(T *object, void (T::*member)(void)) {
 		_restart_follows_callback.attach(object, member);
 	}
+
+	/** Binary is busy
+	 *
+	 * Callback is called when binary is busy
+	 * It coud be during update, upload, erase...
+	 *
+	 * \param pointer to function to be called
+	 *
+	 */
+	static void attach_bin_busy(void (*function)(bool));
+
+	/** Binary is busy
+	 *
+	 * Callback is called when binary is busy
+	 * It coud be during update, upload, erase...
+	 *
+	 * \param pointer to function to be called
+	 *
+	 */
+	template<typename T>
+	static void attach_bin_busy(T *object, void (T::*member)(bool)) {
+		_bin_busy_callback.attach(object, member);
+	}
   
-  
-      /** get_stack_size
+    /** get_stack_size
      *
      * TODO add long description
      *
@@ -651,6 +673,10 @@ protected:
     */
     static void _restart_follows();
 
+    /*
+     * Bin is busy - internal function
+     */
+    static void _bin_busy(bool busy);
 
     /**
      * Callbacky z protokolu
@@ -705,8 +731,8 @@ protected:
     // internal restart pending callback
     static Callback<void(void)>		_restart_follows_callback;
 
-
-
+    // bin is busy callback
+    static Callback<void(bool)>		_bin_busy_callback;
 
 private:
     /*

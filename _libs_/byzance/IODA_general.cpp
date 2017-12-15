@@ -64,6 +64,8 @@ Callback<void(char*)> 	Byzance::_firmware_changed_callback;
 
 Callback<void(void)>	Byzance::_restart_follows_callback;
 
+Callback<void(bool)>	Byzance::_bin_busy_callback;
+
 #if BYZANCE_SUPPORTS_6LOWPAN
 extern NanostackRfPhyAtmel rf_phy;
 LoWPANNDInterface mesh;
@@ -254,6 +256,11 @@ Byzance_Err_TypeDef Byzance::init(){
 	// todo: pořešit priority vláken
 	Byzance::_thread_byzance = new Thread(osPriorityNormal2, 8192);
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
+
+	/*
+	 * tunnel ByzanceCore callback to Byzance class
+	 */
+	ByzanceCore::attach_bin_busy(&_bin_busy);
 
     return BYZANCE_OK;
 }
@@ -659,6 +666,10 @@ void Byzance::attach_restart_follows(void (*function)(void)) {
 	_restart_follows_callback = callback(function);
 }
 
+void Byzance::attach_bin_busy(void (*function)(bool)) {
+	_bin_busy_callback = callback(function);
+}
+
 void Byzance::_thread_byzance_function() {
 
 	static uint32_t			buffer_filled;
@@ -991,5 +1002,14 @@ void Byzance::_restart_follows(void) {
 		if(_restart_follows_callback){
 			_restart_follows_callback.call();
 		}
+	}
+}
+
+void Byzance::_bin_busy(bool busy){
+
+	__DEBUG("****** BIN_BUSY CALLED *********\n");
+
+	if(_bin_busy_callback){
+		_bin_busy_callback.call(busy);
 	}
 }
