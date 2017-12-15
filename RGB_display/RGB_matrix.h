@@ -89,6 +89,9 @@ class RGB_matrix{
 	 */
 	static void paint();
 	static void paint_all();
+	static void detach_ticker();
+	static void attach_ticker();
+
 
 
 	private:
@@ -104,7 +107,7 @@ class RGB_matrix{
 	static DigitalOut* B1;      //  BLUE  Serial in for upper half
 	static DigitalOut* B2;      //  BLUE  Serial in for lower half
 
-	static Ticker painter;
+	static Ticker*	painter;
 
 	/*
 	 * Vykreslý zadaný řádek na display

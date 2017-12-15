@@ -15,13 +15,13 @@
 #define  PIN_R2   X03
 #define  PIN_G2   X04
 #define  PIN_B2   X05
-#define  PIN_CLK  X06
-#define  PIN_LAT  X07
-#define  PIN_OE   X08
-#define  PIN_A    X09
-#define  PIN_B    X10
-#define  PIN_C    X11
-#define  PIN_D    X12
+#define  PIN_A    X06
+#define  PIN_B    X07
+#define  PIN_C    X08
+#define  PIN_D    X09
+#define  PIN_CLK  X10
+#define  PIN_LAT  X11
+#define  PIN_OE   X12
 
 
 char c;
@@ -29,12 +29,32 @@ char text_buffer[30];
 int cnt = 1;
 char clr = BLUE;
 time_t timestamp = 0;
+
+void bin_busy(bool busy);
+void to_computer(const char* format, ...);
+
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 
 
-MESSAGE_INPUT(blocko_display, STRING, INTEGER, {
-    pc.printf("message_in=%s %d\n", arg1, arg2);
+MESSAGE_INPUT(blocko_display_1, STRING, INTEGER, {
+	RGB_matrix::put_row(arg1,arg2,0);
+    to_computer("message_in=%s %d\n", arg1, arg2);
+});
+
+MESSAGE_INPUT(blocko_display_2, STRING, INTEGER, {
+	RGB_matrix::put_row(arg1,arg2,1);
+	to_computer("message_in=%s %d\n", arg1, arg2);
+});
+
+MESSAGE_INPUT(blocko_display_3, STRING, INTEGER, {
+	RGB_matrix::put_row(arg1,arg2,2);
+	to_computer("message_in=%s %d\n", arg1, 11);
+});
+
+MESSAGE_INPUT(blocko_display_4, STRING, INTEGER, {
+	RGB_matrix::put_row(arg1,arg2,3);
+	to_computer("message_in=%s %d\n", arg1, 11);
 });
 
 void pre_init(){
@@ -50,51 +70,55 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
-
-
-
 void init(){
 
 	RGB_matrix::Init(PIN_R1,PIN_R2,PIN_G1 ,PIN_G2,PIN_B1,PIN_B2,
 			PIN_CLK,PIN_LAT,PIN_OE,PIN_A,PIN_B,PIN_C,PIN_D);
 
 	set_time(timestamp);
-	pc.printf("uploaded from daplink \n");
 
-
+	//Byzance::attach_bin_busy(&bin_busy);
 }
-
 
 void loop(){
 	static uint16_t counter=0;
 	counter++;
 	if(counter>25){
 		counter=0;
-		pc.printf("ip is %s cpu load %d\n",Byzance::get_ip_address(),ByzanceCore::cpu_load);
-		time(&timestamp);
-		string str = "Palmovka 1 min";
-		RGB_matrix::put_line(&str[0],1);
-		str = "I WILL BYZANCE YOU!";
-		RGB_matrix::put_line(&str[0],2);
-		str = "UPTIME:";
-		RGB_matrix::put_line(&str[0],3);
-		str = "timestamp " + std::to_string(timestamp);
-		RGB_matrix::put_row("Zastavka",10,4);
-		cnt++;
-		//Thread::wait(500);
-
-		if (cnt > 10){
-
-			clr++;
-			if (clr > WHITE){
-				clr = BLUE;
-			}
-			RGB_matrix::set_color(clr);
-
-			cnt = 0;
-		}
+		to_computer("ip is %s; cpu load %d\n", Byzance::get_ip_address(), ByzanceCore::cpu_load);
 	}
-	RGB_matrix::paint_all();
-	Thread::wait(20);
+
+	Thread::wait(300);
 
 }
+
+void bin_busy(bool busy){
+	if(busy){
+		to_computer("*** BUSY: detaching ticker\n");
+		RGB_matrix::detach_ticker();
+	}
+	/*
+	else {
+		to_computer("*** NOT BUSY: attaching ticker\n");
+		RGB_matrix::attach_ticker();
+	}
+	*/
+}
+
+void to_computer(const char* format, ...){
+
+	char buffer[256];
+
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(buffer, 256, format, arg);
+	va_end (arg);
+
+	#if BYZANCE_OVER_USB
+		usb.printf(buffer);
+	#else
+		pc.printf(buffer);
+	#endif
+
+}
+
