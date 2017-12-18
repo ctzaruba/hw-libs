@@ -2,8 +2,8 @@
 
 REGISTER_DEBUG(paho);
 
-MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ipstack(network), packetid()
-{
+MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ipstack(network), packetid() {
+
 	__TRACE("zacatek client konstruktoru\n");
 
     ping_outstanding = false;
@@ -12,60 +12,13 @@ MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ip
     this->command_timeout_ms = command_timeout_ms;
     isconnected = false;
 
-#if MQTTCLIENT_QOS1 || MQTTCLIENT_QOS2
-    inflightMsgid = 0;
-    inflightQoS = QOS0;
-#endif
+
 
     __TRACE("konec client konstruktoru\n");
 
-
-#if MQTTCLIENT_QOS2
-    pubrel = false;
-    for (int i = 0; i < MAX_INCOMING_QOS2_MESSAGES; ++i)
-        incomingQoS2messages[i] = 0;
-#endif
 }
 
-#if MQTTCLIENT_QOS2
-bool MQTT::Client::isQoS2msgidFree(unsigned short id)
-{
-    for (int i = 0; i < MAX_INCOMING_QOS2_MESSAGES; ++i)
-    {
-        if (incomingQoS2messages[i] == id)
-            return false;
-    }
-    return true;
-}
-
-bool MQTT::Client::useQoS2msgid(unsigned short id)
-{
-    for (int i = 0; i < MAX_INCOMING_QOS2_MESSAGES; ++i)
-    {
-        if (incomingQoS2messages[i] == 0)
-        {
-            incomingQoS2messages[i] = id;
-            return true;
-        }
-    }
-    return false;
-}
-
-void MQTT::Client::freeQoS2msgid(unsigned short id)
-{
-    for (int i = 0; i < MAX_INCOMING_QOS2_MESSAGES; ++i)
-    {
-        if (incomingQoS2messages[i] == id)
-        {
-            incomingQoS2messages[i] = 0;
-            return;
-        }
-    }
-}
-#endif
-
-int MQTT::Client::sendPacket(int length, Countdown& countdown)
-{
+int MQTT::Client::sendPacket(int length, Countdown& countdown) {
 	__TRACE("zacatek sendPacket\n");
 
 	BYZANCE_UNUSED_ARG(countdown);
@@ -88,11 +41,6 @@ int MQTT::Client::sendPacket(int length, Countdown& countdown)
     else
         rc = FAILURE;
         
-#if PAHO_DEBUGGING_LEVEL!=DEBUG_LEVEL_NONE
-    char printbuf[150];
-    __DEBUG("Rc %d from sending packet %s\n", rc, MQTTFormat_toServerString(printbuf, sizeof(printbuf), sendbuf, length));
-#endif
-
     __TRACE("konec sendPacket, rc = %d\n", rc);
 
     return rc;
@@ -109,20 +57,22 @@ int MQTT::Client::decodePacket(int* value, int timeout)
     const int MAX_NO_OF_REMAINING_LENGTH_BYTES = 4;
 
     *value = 0;
-    do
-    {
-        int rc = MQTTPACKET_READ_ERROR;
+    do {
+    	int rc = MQTTPACKET_READ_ERROR;
 
-        if (++len > MAX_NO_OF_REMAINING_LENGTH_BYTES)
-        {
+        if (++len > MAX_NO_OF_REMAINING_LENGTH_BYTES) {
             rc = MQTTPACKET_READ_ERROR; /* bad data */
             goto exit;
         }
+
         rc = ipstack.read(&c, 1, timeout);
-        if (rc != 1)
+        if (rc != 1){
             goto exit;
+        }
+
         *value += (c & 127) * multiplier;
         multiplier *= 128;
+
     } while ((c & 128) != 0);
 exit:
 
@@ -201,13 +151,6 @@ int MQTT::Client::readPacket(Countdown& countdown)
         last_received.countdown(this->keepAliveInterval); // record the fact that we have successfully received a packet
 exit:
         
-#if PAHO_DEBUGGING_LEVEL!=DEBUG_LEVEL_NONE
-	if (rc >= 0)
-	{
-		char printbuf[50];
-		PAHO_TRACE("MQTTClient: Rc %d from receiving packet %s\n", rc, MQTTFormat_toClientString(printbuf, sizeof(printbuf), readbuf, len));
-	}
-#endif
 	__TRACE("konec readPacket, rc=%d\n", rc);
 
     return rc;
@@ -337,57 +280,11 @@ int MQTT::Client::cycle(Countdown& countdown)
             if (MQTTDeserialize_publish((unsigned char*)&msg.dup, (int*)&msg.qos, (unsigned char*)&msg.retained, (unsigned short*)&msg.id, &topicName,
                                  (unsigned char**)&msg.payload, (int*)&msg.payloadlen, readbuf, MAX_MQTT_PACKET_SIZE) != 1)
                 goto exit;
-#if MQTTCLIENT_QOS2
-            if (msg.qos != QOS2)
-#endif
+
                 deliverMessage(topicName, msg);
-#if MQTTCLIENT_QOS2
-            else if (isQoS2msgidFree(msg.id))
-            {
-                if (useQoS2msgid(msg.id))
-                    deliverMessage(topicName, msg);
-                else
-                    WARN("Maximum number of incoming QoS2 messages exceeded");
-            }
-#endif
-#if MQTTCLIENT_QOS1 || MQTTCLIENT_QOS2
-            if (msg.qos != QOS0)
-            {
-                if (msg.qos == QOS1)
-                    len = MQTTSerialize_ack(sendbuf, MAX_MQTT_PACKET_SIZE, PUBACK, 0, msg.id);
-                else if (msg.qos == QOS2)
-                    len = MQTTSerialize_ack(sendbuf, MAX_MQTT_PACKET_SIZE, PUBREC, 0, msg.id);
-                if (len <= 0)
-                    rc = FAILURE;
-                else
-                    rc = sendPacket(len, countdown);
-                if (rc == FAILURE)
-                    goto exit; // there was a problem
-            }
-            break;
-#endif
+
 		}
-#if MQTTCLIENT_QOS2
-        case PUBREC:
-		case PUBREL:
-            unsigned short mypacketid;
-            unsigned char dup, type;
-            if (MQTTDeserialize_ack(&type, &dup, &mypacketid, readbuf, MAX_MQTT_PACKET_SIZE) != 1)
-                rc = FAILURE;
-            else if ((len = MQTTSerialize_ack(sendbuf, MAX_MQTT_PACKET_SIZE, 
-						(packet_type == PUBREC) ? PUBREL : PUBCOMP, 0, mypacketid)) <= 0)
-                rc = FAILURE;
-            else if ((rc = sendPacket(len, countdown)) != SUCCESS) // send the PUBREL packet
-                rc = FAILURE; // there was a problem
-            if (rc == FAILURE)
-                goto exit; // there was a problem
-			if (packet_type == PUBREL)
-				freeQoS2msgid(mypacketid);
-            break;
-			
-        case PUBCOMP:
-            break;
-#endif
+
         case PINGRESP:
         	//ByzanceLogger::debug(">>>>>>>> Pin outstanding se VYPL\n");
             ping_outstanding = false;
@@ -402,21 +299,20 @@ exit:
     return rc;
 }
 
-int MQTT::Client::keepalive()
-{
+int MQTT::Client::keepalive() {
     int rc = SUCCESS;
 
-    if (keepAliveInterval == 0)
-    {
+    if (keepAliveInterval == 0){
         return SUCCESS;
     }
 
-    if(last_sent.expired() && ping_outstanding){	//chci poslat ping, ale jeste neprisla odpoved na predchozi
+    //chci poslat ping, ale jeste neprisla odpoved na predchozi
+    if(last_sent.expired() && ping_outstanding){
     	__ERROR("ping resp wasnt recieved in time\n");
     	return FAILURE;
     }
 
-   //pokud vyprsel aleson jeden z timeoutu a neceka se na odpoved od pingu
+	//pokud vyprsel aleson jeden z timeoutu a neceka se na odpoved od pingu
     if ((last_sent.expired() || last_received.expired()) && !ping_outstanding){
     	__DEBUG("trying to send ping\n");
 
@@ -437,65 +333,19 @@ int MQTT::Client::keepalive()
         	return FAILURE;
         }
     }
-    // dlouho se nic neodeslalo A ZAROVEN!!! neprijalo, bude potreba ping
-    // odeslani pingrequestu vyresetuje last_sent.expired
-    // takze se odpoved na predchozi ping kontroluje az ve chvili, kdy je treba poslat novy ping
-/*    if (last_sent.expired() || last_received.expired())
-    {
 
-    	__DEBUG("keepalive: >>>> expirovalo\n");
-
-    	// toto nastane, pokud naposledy server odpovedel na posledni ping
-        if (!ping_outstanding)
-        {
-        	__DEBUG("keepalive: ping not outstanding\n");
-
-            Countdown countdown(1000);
-            int len = MQTTSerialize_pingreq(sendbuf, MAX_MQTT_PACKET_SIZE);
-
-            // ping packet se podarilo serializovat a odeslat
-            if (len > 0 && (rc = sendPacket(len, countdown)) == SUCCESS)
-            {
-            	__TRACE(">>>> POSLAL JSEM PING\n");
-                ping_outstanding = true;
-                return SUCCESS;
-
-            // ping packet se nepodarilo serializovat, nebo odeslat
-            } else {
-            	__ERROR(">>>> PING PROBLEM -> bude se odpojovat\n");
-
-            	return FAILURE;
-            }
-
-        // toto nastane, pokud jsem neodpovedel na ping
-        } else {
-
-        	PAHO_TRACE("PING OUTSTANDING = 0\n");
-
-        	return FAILURE;
-        }
-
-    // neco bylo pred chvili poslano nebo prijato, ping neni treba
-	} else {
-		//__TRACE("keepalive: neni treba\n");
-    	return SUCCESS;
-    }
-*/
     return rc;
 }
 
 
 // only used in single-threaded mode where one command at a time is in process
-int MQTT::Client::waitfor(int packet_type, Countdown& countdown)
-{
+int MQTT::Client::waitfor(int packet_type, Countdown& countdown) {
     int rc = FAILURE;
 
-    do
-    {
+    do {
         if (countdown.expired())
             break; // we timed out
-    }
-    while ((rc = cycle(countdown)) != packet_type);
+    } while ((rc = cycle(countdown)) != packet_type);
 
     return rc;
 }
@@ -538,25 +388,6 @@ int MQTT::Client::connect(MQTTPacket_connectData& options)
     {	rc = FAILURE;
     	__TRACE("connect: connack neprisel\n");
     }
-
-#if MQTTCLIENT_QOS2
-    // resend an inflight publish
-    if (inflightMsgid >0 && inflightQoS == QOS2 && pubrel)
-    {
-        if ((len = MQTTSerialize_ack(sendbuf, MAX_MQTT_PACKET_SIZE, PUBREL, 0, inflightMsgid)) <= 0)
-            rc = FAILURE;
-        else
-            rc = publish(len, countdown, inflightQoS);
-    }
-    else
-#endif
-#if MQTTCLIENT_QOS1 || MQTTCLIENT_QOS2
-    if (inflightMsgid > 0)
-    {
-        memcpy(sendbuf, pubbuf, MAX_MQTT_PACKET_SIZE);
-        rc = publish(inflightLen, countdown, inflightQoS);
-    }
-#endif
 
 exit:
 	__TRACE("connect: konec funkce (rc = %d)\n", rc);
@@ -670,38 +501,6 @@ int MQTT::Client::publish(int len, Countdown& countdown, enum QoS qos)
     if ((rc = sendPacket(len, countdown)) != SUCCESS) // send the publish packet
         goto exit; // there was a problem
 
-#if MQTTCLIENT_QOS1
-    if (qos == QOS1)
-    {
-        if (waitfor(PUBACK, countdown) == PUBACK)
-        {
-            unsigned short mypacketid;
-            unsigned char dup, type;
-            if (MQTTDeserialize_ack(&type, &dup, &mypacketid, readbuf, MAX_MQTT_PACKET_SIZE) != 1)
-                rc = FAILURE;
-            else if (inflightMsgid == mypacketid)
-                inflightMsgid = 0;
-        }
-        else
-            rc = FAILURE;
-    }
-#elif MQTTCLIENT_QOS2
-    else if (qos == QOS2)
-    {
-        if (waitfor(PUBCOMP, countdown) == PUBCOMP)
-        {
-            unsigned short mypacketid;
-            unsigned char dup, type;
-            if (MQTTDeserialize_ack(&type, &dup, &mypacketid, readbuf, MAX_MQTT_PACKET_SIZE) != 1)
-                rc = FAILURE;
-            else if (inflightMsgid == mypacketid)
-                inflightMsgid = 0;
-        }
-        else
-            rc = FAILURE;
-    }
-#endif
-
 exit:
 
 	__TRACE("publish 1: konec publish, rc = %d\n", rc);
@@ -725,28 +524,10 @@ int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadle
 
     topicString.cstring = (char*)topicName;
 
-#if MQTTCLIENT_QOS1 || MQTTCLIENT_QOS2
-    if (qos == QOS1 || qos == QOS2)
-        id = packetid.getNext();
-#endif
-
     len = MQTTSerialize_publish(sendbuf, MAX_MQTT_PACKET_SIZE, 0, qos, retained, id,
               topicString, (unsigned char*)payload, payloadlen);
     if (len <= 0)
         goto exit;
-
-#if MQTTCLIENT_QOS1 || MQTTCLIENT_QOS2
-    if (!cleansession)
-    {
-        memcpy(pubbuf, sendbuf, len);
-        inflightMsgid = id;
-        inflightLen = len;
-        inflightQoS = qos;
-#if MQTTCLIENT_QOS2
-        pubrel = false;
-#endif
-    }
-#endif
 
     rc = publish(len, countdown, qos);
 exit:
