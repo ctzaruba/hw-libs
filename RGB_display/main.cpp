@@ -15,13 +15,13 @@
 #define  PIN_R2   X03
 #define  PIN_G2   X04
 #define  PIN_B2   X05
-#define  PIN_CLK  X06
-#define  PIN_LAT  X07
-#define  PIN_OE   X08
-#define  PIN_A    X09
-#define  PIN_B    X10
-#define  PIN_C    X11
-#define  PIN_D    X12
+#define  PIN_A    X06
+#define  PIN_B    X07
+#define  PIN_C    X08
+#define  PIN_D    X09
+#define  PIN_CLK  X10
+#define  PIN_LAT  X11
+#define  PIN_OE   X12
 
 
 char c;
@@ -29,13 +29,34 @@ char text_buffer[30];
 int cnt = 1;
 char clr = BLUE;
 time_t timestamp = 0;
-// speciální funkce, do které program skočí dřív než do initu
-// slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
+bool bin_busy = false;
+static uint16_t counter=0;
+static char color=RED;
+static char bcg_color=WHITE;
 
 
-MESSAGE_INPUT(blocko_display, STRING, INTEGER, {
+
+// Masage inputy pro blok v Blocku
+MESSAGE_INPUT(blocko_display_1, STRING, INTEGER, {
+	RGB_matrix::put_row(arg1,arg2,0);
     pc.printf("message_in=%s %d\n", arg1, arg2);
 });
+
+MESSAGE_INPUT(blocko_display_2, STRING, INTEGER, {
+	RGB_matrix::put_row(arg1,arg2,1);
+    pc.printf("message_in=%s %d\n", arg1, arg2);
+});
+
+MESSAGE_INPUT(blocko_display_3, STRING, INTEGER, {
+	RGB_matrix::put_row(arg1,arg2,2);
+    pc.printf("message_in=%s %d\n", arg1, 11);
+});
+
+MESSAGE_INPUT(blocko_display_4, STRING, INTEGER, {
+	RGB_matrix::put_row(arg1,arg2,3);
+    pc.printf("message_in=%s %d\n", arg1, 11);
+});
+
 
 void pre_init(){
 
@@ -55,46 +76,68 @@ void pre_init(){
 
 void init(){
 
+	//Inicializece statické třídy displeje
 	RGB_matrix::Init(PIN_R1,PIN_R2,PIN_G1 ,PIN_G2,PIN_B1,PIN_B2,
 			PIN_CLK,PIN_LAT,PIN_OE,PIN_A,PIN_B,PIN_C,PIN_D);
 
 	set_time(timestamp);
-	pc.printf("uploaded from daplink \n");
+	pc.printf("uploaded from becki \n");
 
 
 }
 
 
 void loop(){
-	static uint16_t counter=0;
+
+
 	counter++;
+
 	if(counter>25){
 		counter=0;
 		pc.printf("ip is %s cpu load %d\n",Byzance::get_ip_address(),ByzanceCore::cpu_load);
-		time(&timestamp);
-		string str = "Palmovka 1 min";
-		RGB_matrix::put_line(&str[0],1);
-		str = "I WILL BYZANCE YOU!";
-		RGB_matrix::put_line(&str[0],2);
-		str = "UPTIME:";
-		RGB_matrix::put_line(&str[0],3);
-		str = "timestamp " + std::to_string(timestamp);
-		RGB_matrix::put_row("Zastavka",10,4);
-		cnt++;
-		//Thread::wait(500);
 
-		if (cnt > 10){
+		// Změní barvu kurzoru
+		RGB_matrix::set_color(color);
 
-			clr++;
-			if (clr > WHITE){
-				clr = BLUE;
-			}
-			RGB_matrix::set_color(clr);
 
-			cnt = 0;
+		// změní barvu pozadí
+		//RGB_matrix::set_background(bcg_color);
+
+		color++;
+		bcg_color++;
+
+		if(color >= 8){
+			color = 0;
 		}
+
+		if(bcg_color >= 8){
+			bcg_color = 0;
+		}
+
 	}
-	RGB_matrix::paint_all();
-	Thread::wait(20);
+
+
+
+	char *str = "Lazarska";
+	int min = 22;
+
+	// Vykreslí řádek - string se vypíše zleva, počet minut se odsadí zprava, třetí argumetn označuje číslo řádky
+	RGB_matrix::put_row(str,min,1);
+
+	char *str2 = "LONG SENTENCE";
+
+	// Vykreslí jeden řádek na požadovaný řádek
+	RGB_matrix::put_line(str2,2);
+
+	// Zastaví tiker, když je IODA ve stavu busy (upload nového firmware)
+	if(BinManager::is_busy() && !bin_busy){
+		bin_busy = true;
+		RGB_matrix::detach_ticker();
+	}else if(!BinManager::is_busy() && bin_busy){
+		bin_busy = false;
+		RGB_matrix::attach_ticker();
+	}
+
+	Thread::wait(300);
 
 }
