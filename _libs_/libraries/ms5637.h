@@ -160,7 +160,7 @@ private:
     bool _sensor_present;
     int8_t m_i2c_send(char cmd);
     void loadCoefs();
-    unsigned long cmd_adc(char cmd);
+    int32_t cmd_adc(char cmd);
     unsigned int cmd_prom(char coef_num);
     unsigned char crc4(unsigned  n_prom[]);
     void calcPT();

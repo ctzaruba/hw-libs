@@ -114,6 +114,8 @@
         private:
             I2C *_i2c;
 //            Serial *_pc;
+            float _temp = -280;
+            float _hum = -1;
             int triggerTemp();  
             int requestTemp();
             unsigned short temperature;
