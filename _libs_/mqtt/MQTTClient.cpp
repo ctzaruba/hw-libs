@@ -278,6 +278,7 @@ int MQTT::Client::cycle(Countdown& countdown) {
                 deliverMessage(topicName, msg);
 
                 // TODO: break?!
+                break;
 
 		}
 
@@ -290,8 +291,10 @@ int MQTT::Client::cycle(Countdown& countdown) {
 
 
 exit:
-    if (rc == SUCCESS)
+    if (rc == SUCCESS){
         rc = packet_type;
+    }
+
     return rc;
 }
 
@@ -316,8 +319,7 @@ int MQTT::Client::keepalive() {
         int len = MQTTSerialize_pingreq(sendbuf, MAX_MQTT_PACKET_SIZE);
 
         // ping packet se podarilo serializovat a odeslat
-        if (len > 0 && (rc = sendPacket(len, countdown)) == SUCCESS)
-        {
+        if (len > 0 && (rc = sendPacket(len, countdown)) == SUCCESS) {
         	__TRACE(">>>> POSLAL JSEM PING, setting ping outstanding\n");
             ping_outstanding = true;
             return SUCCESS;
@@ -336,18 +338,19 @@ int MQTT::Client::keepalive() {
 
 // only used in single-threaded mode where one command at a time is in process
 int MQTT::Client::waitfor(int packet_type, Countdown& countdown) {
-    int rc = FAILURE;
+
+	int rc = FAILURE;
 
     do {
-        if (countdown.expired())
+        if (countdown.expired()){
             break; // we timed out
+        }
     } while ((rc = cycle(countdown)) != packet_type);
 
     return rc;
 }
 
-int MQTT::Client::connect(MQTTPacket_connectData& options)
-{
+int MQTT::Client::connect(MQTTPacket_connectData& options) {
 
 	__TRACE("connect: zacatek funkce\n");
 
@@ -360,47 +363,51 @@ int MQTT::Client::connect(MQTTPacket_connectData& options)
 
     this->keepAliveInterval = options.keepAliveInterval;
     this->cleansession = options.cleansession;
-    if ((len = MQTTSerialize_connect(sendbuf, MAX_MQTT_PACKET_SIZE, &options)) <= 0)
+
+    if ((len = MQTTSerialize_connect(sendbuf, MAX_MQTT_PACKET_SIZE, &options)) <= 0){
         goto exit;
-    if ((rc = sendPacket(len, countdown)) != SUCCESS)  // send the connect packet
+    }
+
+    // send the connect packet
+    if ((rc = sendPacket(len, countdown)) != SUCCESS) {
         goto exit; // there was a problem
+    }
 
     __TRACE("connect: sendPacket prosel");
 
     if (this->keepAliveInterval > 0)
         last_received.countdown(this->keepAliveInterval);
     // this will be a blocking call, wait for the connack
-    if (waitfor(CONNACK, countdown) == CONNACK)
-    {
+    if (waitfor(CONNACK, countdown) == CONNACK) {
     	__TRACE("connect: cekam na connack\n");
         unsigned char connack_rc = 255;
         bool sessionPresent = false;
-        if (MQTTDeserialize_connack((unsigned char*)&sessionPresent, &connack_rc, readbuf, MAX_MQTT_PACKET_SIZE) == 1)
+        if (MQTTDeserialize_connack((unsigned char*)&sessionPresent, &connack_rc, readbuf, MAX_MQTT_PACKET_SIZE) == 1){
             rc = connack_rc;
-        else
+        } else {
             rc = FAILURE;
-    }
-    else
-    {	rc = FAILURE;
+        }
+    } else {
+    	rc = FAILURE;
     	__TRACE("connect: connack neprisel\n");
     }
 
 exit:
 	__TRACE("connect: konec funkce (rc = %d)\n", rc);
 
-    if (rc == SUCCESS)
+    if (rc == SUCCESS){
         isconnected = true;
+    }
+
     return rc;
 }
 
-int MQTT::Client::connect()
-{
+int MQTT::Client::connect() {
     MQTTPacket_connectData default_options = MQTTPacket_connectData_initializer;
     return connect(default_options);
 }
 
-int MQTT::Client::subscribe(const char* topicFilter, enum QoS qos, messageHandler messageHandler)
-{
+int MQTT::Client::subscribe(const char* topicFilter, enum QoS qos, messageHandler messageHandler) {
 
 	__TRACE("subscribe: zacatek subscribe\n");
 
@@ -409,29 +416,37 @@ int MQTT::Client::subscribe(const char* topicFilter, enum QoS qos, messageHandle
     int len = 0;
     MQTTString topic = {(char*)topicFilter, 0, 0};
 
-    if (!isconnected)
+    if (!isconnected){
         goto exit;
+    }
 
     len = MQTTSerialize_subscribe(sendbuf, MAX_MQTT_PACKET_SIZE, 0, packetid.getNext(), 1, &topic, (int*)&qos);
-    if (len <= 0)
+
+    if (len <= 0){
         goto exit;
-    if ((rc = sendPacket(len, countdown)) != SUCCESS) // send the subscribe packet
+    }
+
+    // send the subscribe packet
+    if ((rc = sendPacket(len, countdown)) != SUCCESS){
         goto exit;             // there was a problem
+    }
 
     __TRACE("subscribe: sendPacket vratil %d\n", rc);
 
-    if (waitfor(SUBACK, countdown) == SUBACK)      // wait for suback
-    {
-        int count = 0, grantedQoS = -1;
+    // wait for suback
+    if (waitfor(SUBACK, countdown) == SUBACK) {
+
+    	int count = 0;
+        int grantedQoS = -1;
         unsigned short mypacketid;
-        if (MQTTDeserialize_suback(&mypacketid, 1, &count, &grantedQoS, readbuf, MAX_MQTT_PACKET_SIZE) == 1)
+
+        if (MQTTDeserialize_suback(&mypacketid, 1, &count, &grantedQoS, readbuf, MAX_MQTT_PACKET_SIZE) == 1){
             rc = grantedQoS; // 0, 1, 2 or 0x80
-        if (rc != 0x80)
-        {
-            for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i)
-            {
-                if (messageHandlers[i].topicFilter == 0)
-                {
+        }
+
+        if (rc != 0x80) {
+            for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i) {
+                if (messageHandlers[i].topicFilter == 0) {
                     messageHandlers[i].topicFilter = topicFilter;
                     messageHandlers[i].fp.attach(messageHandler);
                     rc = 0;
@@ -439,21 +454,22 @@ int MQTT::Client::subscribe(const char* topicFilter, enum QoS qos, messageHandle
                 }
             }
         }
-    }
-    else
+    } else {
         rc = FAILURE;
+    }
 
 exit:
 
 	__TRACE("subscribe: konec subscribe, rc = %d\n", rc);
 
-    if (rc != SUCCESS)
+    if (rc != SUCCESS){
         isconnected = false;
+    }
+
     return rc;
 }
 
-int MQTT::Client::unsubscribe(const char* topicFilter)
-{
+int MQTT::Client::unsubscribe(const char* topicFilter) {
 
 	__TRACE("unsubscribe: zacatek unsubscribe\n");
 
@@ -465,49 +481,57 @@ int MQTT::Client::unsubscribe(const char* topicFilter)
     if (!isconnected)
         goto exit;
 
-    if ((len = MQTTSerialize_unsubscribe(sendbuf, MAX_MQTT_PACKET_SIZE, 0, packetid.getNext(), 1, &topic)) <= 0)
+    if ((len = MQTTSerialize_unsubscribe(sendbuf, MAX_MQTT_PACKET_SIZE, 0, packetid.getNext(), 1, &topic)) <= 0){
         goto exit;
-    if ((rc = sendPacket(len, countdown)) != SUCCESS) // send the unsubscribe packet
-        goto exit; // there was a problem
-
-    if (waitfor(UNSUBACK, countdown) == UNSUBACK)
-    {
-        unsigned short mypacketid;  // should be the same as the packetid above
-        if (MQTTDeserialize_unsuback(&mypacketid, readbuf, MAX_MQTT_PACKET_SIZE) == 1)
-            rc = 0;
     }
-    else
+
+    // send the unsubscribe packet
+    if ((rc = sendPacket(len, countdown)) != SUCCESS){
+        goto exit; // there was a problem
+    }
+
+    if (waitfor(UNSUBACK, countdown) == UNSUBACK)  {
+        unsigned short mypacketid;  // should be the same as the packetid above
+        if (MQTTDeserialize_unsuback(&mypacketid, readbuf, MAX_MQTT_PACKET_SIZE) == 1){
+            rc = 0;
+        }
+    }  else {
         rc = FAILURE;
+    }
 
 exit:
 	__TRACE("unsubscribe: konec unsubscribe, rc = %d", rc);
 
-    if (rc != SUCCESS)
+    if (rc != SUCCESS){
         isconnected = false;
+    }
+
     return rc;
 }
 
-int MQTT::Client::publish(int len, Countdown& countdown, enum QoS qos)
-{
+int MQTT::Client::publish(int len, Countdown& countdown, enum QoS qos) {
 
 	__TRACE("publish: zacatek publish 1");
 
     int rc;
 
-    if ((rc = sendPacket(len, countdown)) != SUCCESS) // send the publish packet
+    // send the publish packet
+    if ((rc = sendPacket(len, countdown)) != SUCCESS){
         goto exit; // there was a problem
+    }
 
 exit:
 
 	__TRACE("publish 1: konec publish, rc = %d\n", rc);
 
-    if (rc != SUCCESS)
+    if (rc != SUCCESS){
         isconnected = false;
+    }
+
     return rc;
 }
 
-int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen, unsigned short& id, enum QoS qos, bool retained)
-{
+int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen, unsigned short& id, enum QoS qos, bool retained){
 	__TRACE("publish 2: zacatek publish2");
 
     int rc = FAILURE;
@@ -515,15 +539,16 @@ int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadle
     MQTTString topicString = MQTTString_initializer;
     int len = 0;
 
-    if (!isconnected)
+    if (!isconnected){
         goto exit;
+    }
 
     topicString.cstring = (char*)topicName;
 
-    len = MQTTSerialize_publish(sendbuf, MAX_MQTT_PACKET_SIZE, 0, qos, retained, id,
-              topicString, (unsigned char*)payload, payloadlen);
-    if (len <= 0)
+    len = MQTTSerialize_publish(sendbuf, MAX_MQTT_PACKET_SIZE, 0, qos, retained, id, topicString, (unsigned char*)payload, payloadlen);
+    if (len <= 0){
         goto exit;
+    }
 
     rc = publish(len, countdown, qos);
 exit:
@@ -533,8 +558,7 @@ exit:
     return rc;
 }
 
-int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen, enum QoS qos, bool retained)
-{
+int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen, enum QoS qos, bool retained) {
 
 	__TRACE("publish 3: zacatek publish");
 
