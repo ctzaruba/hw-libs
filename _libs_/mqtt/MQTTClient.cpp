@@ -7,12 +7,11 @@ MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ip
 	__TRACE("zacatek client konstruktoru\n");
 
     ping_outstanding = false;
-    for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i)
+    for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i){
         messageHandlers[i].topicFilter = 0;
+    }
     this->command_timeout_ms = command_timeout_ms;
     isconnected = false;
-
-
 
     __TRACE("konec client konstruktoru\n");
 
@@ -32,22 +31,22 @@ int MQTT::Client::sendPacket(int length, Countdown& countdown) {
             break;
         sent += rc;
     }
-    if (sent == length)
-    {
-        if (this->keepAliveInterval > 0)
+
+    if (sent == length)  {
+        if (this->keepAliveInterval > 0) {
             last_sent.countdown(this->keepAliveInterval); // record the fact that we have successfully sent the packet
+        }
         rc = SUCCESS;
-    }
-    else
+    }  else {
         rc = FAILURE;
+    }
         
     __TRACE("konec sendPacket, rc = %d\n", rc);
 
     return rc;
 }
 
-int MQTT::Client::decodePacket(int* value, int timeout)
-{
+int MQTT::Client::decodePacket(int* value, int timeout){
 
 	__TRACE("zacatek decodePacket\n");
 
@@ -88,8 +87,8 @@ exit:
  * @param timeout the max time to wait for the packet read to complete, in milliseconds
  * @return the MQTT packet type, or -1 if none
  */
-int MQTT::Client::readPacket(Countdown& countdown)
-{
+int MQTT::Client::readPacket(Countdown& countdown) {
+
 	int read = 0;
 
 	__TRACE("zacatek readPacket, timeout = %d\n", countdown.left_ms());
@@ -106,8 +105,9 @@ int MQTT::Client::readPacket(Countdown& countdown)
     /* 1. read the header byte.  This has the packet type in it */
 
     // Third parameter is wait time. Its not necessary to wait here if there is no new packet to read.
-    if (ipstack.read(readbuf, 1, 0) != 1)
+    if (ipstack.read(readbuf, 1, 0) != 1){
         goto exit;
+    }
 
     len = 1;
     /* 2. read the remaining length.  This is variable in itself */
@@ -119,8 +119,7 @@ int MQTT::Client::readPacket(Countdown& countdown)
     /*
      * Reamaining packet size to read is bigger than MAX_MQTT_PACKET_SIZE -> exit
      */
-	if (rem_len > (MAX_MQTT_PACKET_SIZE - len))
-	{
+	if (rem_len > (MAX_MQTT_PACKET_SIZE - len))	{
 		__ERROR("readPacket: buffer overflow\n");
 		rc = BUFFER_OVERFLOW;
 		goto exit;
@@ -131,6 +130,7 @@ int MQTT::Client::readPacket(Countdown& countdown)
 	while(rem_len){
 		read = ipstack.read(readbuf + len, rem_len, countdown.left_ms());
 		__TRACE("readPacket pred: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, read, len);
+
 		if(read>0){
 			len+=read;
 			rem_len-=read;
@@ -147,9 +147,11 @@ int MQTT::Client::readPacket(Countdown& countdown)
 
     header.byte = readbuf[0];
     rc = header.bits.type;
-    if (this->keepAliveInterval > 0)
+    if (this->keepAliveInterval > 0){
         last_received.countdown(this->keepAliveInterval); // record the fact that we have successfully received a packet
-exit:
+    }
+
+    exit:
         
 	__TRACE("konec readPacket, rc=%d\n", rc);
 
@@ -160,8 +162,7 @@ exit:
 // assume topic filter and name is in correct format
 // # can only be at end
 // + and # can only be next to separator
-bool MQTT::Client::isTopicMatched(char* topicFilter, MQTTString& topicName)
-{
+bool MQTT::Client::isTopicMatched(char* topicFilter, MQTTString& topicName){
 
 	__TRACE("zacatek isTopicMatched\n");
 
@@ -169,23 +170,21 @@ bool MQTT::Client::isTopicMatched(char* topicFilter, MQTTString& topicName)
     char* curn = topicName.lenstring.data;
     char* curn_end = curn + topicName.lenstring.len;
 
-    while (*curf && curn < curn_end)
-    {
+    while (*curf && curn < curn_end)  {
         if (*curn == '/' && *curf != '/')
             break;
         if (*curf != '+' && *curf != '#' && *curf != *curn)
             break;
-        if (*curf == '+')
-        {   // skip until we meet the next separator, or end of string
+        if (*curf == '+') {   // skip until we meet the next separator, or end of string
             char* nextpos = curn + 1;
             while (nextpos < curn_end && *nextpos != '/')
                 nextpos = ++curn + 1;
-        }
-        else if (*curf == '#')
+        } else if (*curf == '#'){
             curn = curn_end - 1;    // skip until end of string
+        }
         curf++;
         curn++;
-    };
+    }
 
     __TRACE("konec isTopicMatched\n");
 
@@ -204,8 +203,7 @@ int MQTT::Client::deliverMessage(MQTTString& topicName, Message& message)
         if (messageHandlers[i].topicFilter != 0 && (MQTTPacket_equals(&topicName, (char*)messageHandlers[i].topicFilter) ||
                 isTopicMatched((char*)messageHandlers[i].topicFilter, topicName)))
         {
-            if (messageHandlers[i].fp.attached())
-            {
+            if (messageHandlers[i].fp.attached()) {
                 MessageData md(topicName, message);
                 messageHandlers[i].fp(md);
                 rc = SUCCESS;
@@ -213,8 +211,7 @@ int MQTT::Client::deliverMessage(MQTTString& topicName, Message& message)
         }
     }
 
-    if (rc == FAILURE && defaultMessageHandler.attached())
-    {
+    if (rc == FAILURE && defaultMessageHandler.attached())  {
         MessageData md(topicName, message);
         defaultMessageHandler(md);
         rc = SUCCESS;
@@ -225,8 +222,7 @@ int MQTT::Client::deliverMessage(MQTTString& topicName, Message& message)
     return rc;
 }
 
-int MQTT::Client::yield(unsigned long timeout_ms)
-{
+int MQTT::Client::yield(unsigned long timeout_ms) {
 
 	//__DEBUG("skocili jsme do yield\n");
     int rc = FAILURE;
@@ -242,8 +238,7 @@ int MQTT::Client::yield(unsigned long timeout_ms)
 		return -2;
 	}
 
-	if (cycle(countdown) < 0)
-	{
+	if (cycle(countdown) < 0) {
 		//__DEBUG("vracime failure\n");
 		return SUCCESS;
 	}
@@ -253,15 +248,14 @@ int MQTT::Client::yield(unsigned long timeout_ms)
     return rc;
 }
 
-int MQTT::Client::cycle(Countdown& countdown)
-{
+int MQTT::Client::cycle(Countdown& countdown) {
     /* get one piece of work off the wire and one pass through */
 
     // read the socket, see what work is due
     int packet_type = readPacket(countdown);
 
-    int len = 0,
-        rc = SUCCESS;
+    int len = 0;
+    int rc = SUCCESS;
 
     switch (packet_type)
     {
@@ -282,6 +276,8 @@ int MQTT::Client::cycle(Countdown& countdown)
                 goto exit;
 
                 deliverMessage(topicName, msg);
+
+                // TODO: break?!
 
 		}
 
