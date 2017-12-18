@@ -261,7 +261,6 @@ class ByzanceClient {
 		static char*		_client_id;
 
 	    static MqttBuffer*	_buff_in;
-	    static MqttBuffer*	_buff_out;
 
 	    static char*		_topics[10];
 
