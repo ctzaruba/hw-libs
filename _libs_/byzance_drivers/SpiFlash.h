@@ -55,7 +55,7 @@ COMPATIBLE COMMANDS
 	#define RTOS_WAIT
 
 #else
-	#define SPIFLASH_ASYNC_READ		1
+	#define SPIFLASH_ASYNC_READ		0
 	#define SPIFLASH_ASYNC_WRITE	1
 
 	#define SPI_LOCK	_flash_spi->_mutex.lock(osWaitForever)
