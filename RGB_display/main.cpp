@@ -77,7 +77,7 @@ void init(){
 
 	set_time(timestamp);
 
-	//Byzance::attach_bin_busy(&bin_busy);
+	Byzance::attach_bin_busy(&bin_busy);
 }
 
 void loop(){
