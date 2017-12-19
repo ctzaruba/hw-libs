@@ -31,6 +31,7 @@
 SHT21::SHT21(I2C *i2c) :
 _i2c(i2c)
 {
+	_i2c->frequency(400000);
 }
 
 int SHT21::triggerTemp()
@@ -74,29 +75,31 @@ float SHT21::readTemp()
     
     if(trig != SHT_SUCCESS)
     {
+    	printf("sht21: triggering failed, returning last temperature\n");
         //if this has failed, exit function with specific error condition
-        return SHT_TRIG_FAIL;
+        return _temp;
     }
     
     //else pause whilst sensor is measuring
     //maximum measuring time is: 85ms
-    wait_ms(100);
+    Thread::wait(100);
     
     //Now request the temperature
     if(requestTemp() != SHT_SUCCESS)
     {
+    	printf("sht21: error getting temp, returning last temperature\n");
         //if this has failed, exit function with specific error condition
-        return SHT_READ_FAIL;
+        return _temp;
     }    
     
     //the received temperature value should now
     //be stored in the temperature field
     
-    float realtemp;
     
-    realtemp = -46.85 + 175.72 * ( ((float) temperature) / 65536 );
     
-    return realtemp;
+    _temp = -46.85 + 175.72 * ( ((float) temperature) / 65536 );
+
+    return _temp;
 } 
  
 int SHT21::triggerRH()
@@ -130,24 +133,25 @@ float SHT21::readHumidity()
     //process on the sensor
     if(triggerRH() != SHT_SUCCESS)
     {
+    	printf("sht21: triggering failed, returning last humidity\n");
         //if this has failed, exit function with specific error condition
-        return SHT_TRIG_FAIL;
+        return _hum;
     }
     
     //else pause whilst sensor is measuring
     //maximum measuring time is: 85ms
-    wait_ms(100);
+    Thread::wait(100);
     
     //Now request the temperature
     if(requestRH() != SHT_SUCCESS)
     {
+    	printf("sht21: error requesting humidity, returning last humidity\n");
         //if this has failed, exit function with specific error condition
-        return SHT_READ_FAIL;
+        return _hum;
     }
     
-    float realhum;
-    realhum = -6 + 125 * ( ((float) humidity) / 65536 );
-    return realhum;
+    _hum = -6 + 125 * ( ((float) humidity) / 65536 );
+    return _hum;
     
     //the received temperature value should now
     //be stored in the temperature field

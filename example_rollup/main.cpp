@@ -144,6 +144,7 @@ void init(){
 
 	// servo is closed
 	myservo = 0.65;
+	backlight.write(1.0);
 
 	// reset barometer
 	ms.cmd_reset();
@@ -184,8 +185,8 @@ void init(){
 	}
 
 	// LED backlight init setup
-	backlight.period_ms(5);
-	backlight.write(0.7);
+	backlight.period_us(33);
+	backlight.write(1.0);
 }
 
 void loop(){
@@ -277,16 +278,17 @@ void loop(){
 		float p = ms.calcPressure();
 		blocko_temperatre_ms5637(temperature);
 		blocko_pressure_ms5637(p);
-
+		to_computer("ms5637: p=%f t=%f\n",p,temperature);
 		//temperature and humidity
 		temperature = sht.readTemp();
 	    float h = sht.readHumidity();
 	    blocko_humidity_sht21(h);
 	    blocko_temperatre_sht21(temperature);
-
+		to_computer("ms5637: h=%f t=%f\n",h,temperature);
 	    //light intensity (0 - 32k)
 	    float light_int = (float)(32768-light.read_u16());
 	    blocko_light_intensity(light_int);
+		to_computer("light: %f\n",light_int);
 
 	    /*
 	     * Handle magnetic open sensor

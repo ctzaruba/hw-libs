@@ -49,6 +49,9 @@ ms5637::ms5637(PinName sda, PinName scl)  : _i2c(sda, scl) {
 int8_t ms5637::m_i2c_send(char cmd) {
 
 	int8_t ret = _i2c.write(MS5637_ADDR,(char*)&cmd,1);
+	if(ret){
+		printf("ms5637: i2c write error\n");
+	}
 	return ret;
 	/*
     unsigned char ret;
@@ -83,10 +86,10 @@ int8_t ms5637::cmd_reset() {
 //********************************************************
 //! @brief preform adc conversion
 //!
-//! @return 24bit result
+//! @return 24bit result or -1 on failure
 //********************************************************
 
-unsigned long ms5637::cmd_adc(char cmd) {
+int32_t ms5637::cmd_adc(char cmd) {
     char cobuf[3];
     cobuf[0] = 0;
     cobuf[1] = 0;
@@ -94,6 +97,9 @@ unsigned long ms5637::cmd_adc(char cmd) {
     unsigned int ret;
     unsigned long temp = 0;
     ret = m_i2c_send(MS5637_CMD_ADC_CONV + cmd);
+    if(ret){
+    	return -1;
+    }
     switch (cmd & 0x0f) {
         case MS5637_CMD_ADC_256 : wait_us(900); break;
         case MS5637_CMD_ADC_512 : wait_ms(3); break;
@@ -101,9 +107,15 @@ unsigned long ms5637::cmd_adc(char cmd) {
         case MS5637_CMD_ADC_2048: wait_ms(6); break;
         case MS5637_CMD_ADC_4096: wait_ms(10); break;
     }
-    m_i2c_send(MS5637_CMD_ADC_READ);
-
+    ret = m_i2c_send(MS5637_CMD_ADC_READ);
+    if(ret){
+		return -1;
+	}
     ret = _i2c.read(MS5637_ADDR_R, cobuf, 3, false);
+    if(ret){
+		printf("ms5637: i2c error\n");
+		return -1;
+	}
     temp = (cobuf[0] << 16) + (cobuf[1] << 8) + cobuf[2];
     return temp;
 }
@@ -122,6 +134,9 @@ unsigned int ms5637::cmd_prom(char coef_num) {
     cobuf[1] = 0;
     m_i2c_send(MS5637_CMD_PROM_RD + coef_num * 2); // send PROM READ command
     ret = _i2c.read(MS5637_ADDR_R, cobuf, 2, false);
+    if(ret){
+		printf("ms5637: i2c error\n");
+	}
     rC = cobuf[0] * 256 + cobuf[1];
     return rC;
 }
@@ -214,7 +229,15 @@ void ms5637::loadCoefs() {
 
 void ms5637::calcPT() {
     int32_t D2 = cmd_adc(MS5637_CMD_ADC_D2 + MS5637_CMD_ADC_4096); // read D2
+    if(D2 < 0){
+    	printf("ms5637: could not get D2\n");
+    	return;
+    }
     int32_t D1 = cmd_adc(MS5637_CMD_ADC_D1 + MS5637_CMD_ADC_4096); // read D1
+    if(D1 < 0){
+    	printf("ms5637: could not get D1\n");
+    	return;
+    }
     int64_t dT = D2 - ((uint64_t)C[5] << 8);
     int64_t OFF  = ((uint32_t)C[2] << 17) + ((dT * (C[4]) >> 6));     //was  OFF  = (C[2] << 17) + dT * C[4] / (1 << 6);
     int64_t SENS = ((uint32_t)C[1] << 16) + ((dT * (C[3]) >> 7));     //was  SENS = (C[1] << 16) + dT * C[3] / (1 << 7);
