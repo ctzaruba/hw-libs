@@ -678,19 +678,6 @@ protected:
      */
     static void _bin_busy(bool busy);
 
-    /**
-     * Callbacky z protokolu
-     */
-    /*
-    static void _callback_rx_finished(const message_struct * msg);
-    static void _callback_tx_finished(const message_struct * msg);
-    static void _callback_rx_long_data(int32_t data_len);
-    static void _callback_rx_long_part(void);
-    static void _callback_overflow(uint8_t type);
-    static void _callback_tx_failed(uint8_t type, message_struct * msg);
-    static void _callback_new_device_found(char * pcFullID);
-    */
-
 	/** _client_msg_thrown
 	*
 	* \param 
