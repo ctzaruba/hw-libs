@@ -2,7 +2,6 @@
 #define DEFAULTS_H
 
 #include "enum_netsource.h"
-#include "enum_trusted.h"
 
 // obecna neinicializovana polozka
 #define DEFAULTS_UNKNOWN_VALUE				0xFFFFFFFF
@@ -23,7 +22,6 @@
 #define DEFAULTS_CONF_CONFIGURED			0                              	// user configurable
 #define DEFAULTS_CONF_LAUNCHED				0                              	// managed by byzance
 #define DEFAULTS_CONF_ALIAS					""                       		// user configurable
-#define DEFAULTS_CONF_TRUSTED				TRUSTED_NONE                    // managed by byzance
 #define DEFAULTS_CONF_BACKUPTIME			60                             	// user configurable
 #define DEFAULTS_CONF_WEBVIEW				1                               // user configurable
 #define DEFAULTS_CONF_WEBPORT				80                              // user configurable

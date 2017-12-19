@@ -29,12 +29,12 @@ char text_buffer[30];
 int cnt = 1;
 char clr = BLUE;
 time_t timestamp = 0;
-bool bin_busy = false;
 static uint16_t counter=0;
 static char color=RED;
 static char bcg_color=WHITE;
 
-
+void bin_busy(bool busy);
+void to_computer(const char* format, ...);
 
 // Masage inputy pro blok v Blocku
 MESSAGE_INPUT(blocko_display_1, STRING, INTEGER, {
@@ -81,8 +81,8 @@ void init(){
 			PIN_CLK,PIN_LAT,PIN_OE,PIN_A,PIN_B,PIN_C,PIN_D);
 
 	set_time(timestamp);
-	pc.printf("uploaded from becki \n");
-
+  
+  Byzance::attach_bin_busy(&bin_busy);
 
 }
 
@@ -129,15 +129,38 @@ void loop(){
 	// Vykreslí jeden řádek na požadovaný řádek
 	RGB_matrix::put_line(str2,2);
 
-	// Zastaví tiker, když je IODA ve stavu busy (upload nového firmware)
-	if(BinManager::is_busy() && !bin_busy){
-		bin_busy = true;
-		RGB_matrix::detach_ticker();
-	}else if(!BinManager::is_busy() && bin_busy){
-		bin_busy = false;
-		RGB_matrix::attach_ticker();
-	}
-
 	Thread::wait(300);
 
 }
+
+void bin_busy(bool busy){
+	if(busy){
+		to_computer("*** BUSY: detaching ticker\n");
+		RGB_matrix::detach_ticker();
+	}
+	/*
+	else {
+		to_computer("*** NOT BUSY: attaching ticker\n");
+		RGB_matrix::attach_ticker();
+	}
+	*/
+}
+
+void to_computer(const char* format, ...){
+
+	char buffer[256];
+
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(buffer, 256, format, arg);
+	va_end (arg);
+
+	#if BYZANCE_OVER_USB
+		usb.printf(buffer);
+	#else
+		pc.printf(buffer);
+	#endif
+
+}
+
+

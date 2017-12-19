@@ -1476,29 +1476,6 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response += "\"></td></tr>";
 
-		response+="<tr><td>Trusted</td><td><input type=\"checkbox\" name=\"trusted\" ";
-		rc = Configurator::get_trusted(&tmp32);
-		if(rc){
-			response+=">error";
-		}
-		else if(tmp32){
-			response+="checked>";
-		} else{
-			response+=">";
-		}
-		response += "</td></tr>";
-
-		response+="<tr><td>Backuptime</td><td><input type=\"text\" name=\"backuptime\" value=\"";
-		rc = Configurator::get_backuptime(&tmp32);
-		if(rc){
-			response+="error";
-		}
-		else{
-			sprintf(_buffer, "%u", (unsigned int)tmp32);
-			response+=_buffer;
-		}
-		response += "\"></td></tr>";
-
 		response+="<tr><td>Webview</td><td><input type=\"checkbox\" name=\"webview\" ";
 		rc = Configurator::get_webview(&tmp32);
 		if(rc){

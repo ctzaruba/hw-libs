@@ -63,6 +63,9 @@ COMPATIBLE COMMANDS
 	#define RTOS_WAIT Thread::wait(1)
 
 #endif
+
+
+#define WRITE_ENABLE_PROTECTION		1
  
 /**
 * Class to write/read from SPIFLASH serial flash memory
@@ -156,6 +159,7 @@ class SpiFlash {
 
 		ByzanceSpi* _flash_spi;
 		DigitalOut	_flash_cs;
+		DigitalOut*	_flash_wp;
 
 		event_callback_t _spi_done_callback;
   

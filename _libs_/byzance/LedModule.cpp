@@ -166,7 +166,7 @@ void LedModule::light(uint8_t color){
 		val_b = !val_b;
 	}
 
-	// update pins
+	// set pins
 	*_led_red = val_r;
 	*_led_grn = val_g;
 	*_led_blu = val_b;

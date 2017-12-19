@@ -124,7 +124,7 @@ class RGB_matrix{
 	static DigitalOut* B1;      //  BLUE  Serial in for upper half
 	static DigitalOut* B2;      //  BLUE  Serial in for lower half
 
-	static Ticker painter;
+	static Ticker*	painter;
 
 	static uint16_t row_cnt;
 	static uint16_t cycle_cnt;

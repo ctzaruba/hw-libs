@@ -55,7 +55,7 @@ bool Countdown::expired() {
 
 unsigned long Countdown::left_ms() {
 
-    if(interval_end_ms - t.read_ms()){
+    if(interval_end_ms>t.read_ms()){
     	__TRACE("%p: remaining: t=%d\n", this, interval_end_ms - t.read_ms());
     	return interval_end_ms - t.read_ms();
     }

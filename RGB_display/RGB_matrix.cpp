@@ -12,7 +12,7 @@ DigitalOut* RGB_matrix::G2;      //  GREEN Serial in for lower half
 DigitalOut* RGB_matrix::B1;      //  BLUE  Serial in for upper half
 DigitalOut* RGB_matrix::B2;      //  BLUE  Serial in for lower half
 
-Ticker RGB_matrix::painter;
+Ticker*		RGB_matrix::painter = NULL;
 uint16_t RGB_matrix::row_cnt;
 uint16_t RGB_matrix::gm[128][6]; // Buffer with 64*number_of_linesx6 bytes. Graphics memory if you like.
 char RGB_matrix::_background;
@@ -37,7 +37,8 @@ void RGB_matrix::Init(PinName Pin_R1, PinName Pin_R2,PinName Pin_G1 ,PinName Pin
 	OE = new DigitalOut(Pin_OE);
 
 	//attach ticker
-	painter.attach(&paint, 0.001);
+  painter = new Ticker();
+  painter->attach(&paint, 0.001);
 	row_cnt = 0;
 	_color = RED;
 	_background = 0;
@@ -45,12 +46,27 @@ void RGB_matrix::Init(PinName Pin_R1, PinName Pin_R2,PinName Pin_G1 ,PinName Pin
 
 
 void RGB_matrix::detach_ticker(){
-	painter.detach();
+	//painter.attach(&paint, 1000);
+	if(painter != NULL){
+		delete(painter);
+		painter = NULL;
+	}
+	//painter.detach();
 }
 
 void RGB_matrix::attach_ticker(){
-	painter.attach(&paint, 0.001);
+	/*
+	if(&painter){
+		painter.attach(&paint, 0.001);
+	}
+	*/
+
+	if(painter == NULL){
+		painter = new Ticker();
+		painter->attach(&paint, 0.001);
+	}
 }
+
 
 void RGB_matrix::set_background(char color){
 	_background = color;

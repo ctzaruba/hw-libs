@@ -75,8 +75,6 @@ void defaults_struct_config_ioda(struct_config_ioda *conf){
 	conf->configured			= DEFAULTS_CONF_CONFIGURED;
 	conf->launched				= DEFAULTS_CONF_LAUNCHED;
 	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
-	conf->trusted				= DEFAULTS_CONF_TRUSTED;
-	conf->backuptime			= DEFAULTS_CONF_BACKUPTIME;
 	conf->webview				= DEFAULTS_CONF_WEBVIEW;
 	conf->webport				= DEFAULTS_CONF_WEBPORT;
 	conf->timeoffset			= DEFAULTS_CONF_TIMEOFFSET;
@@ -92,7 +90,6 @@ void defaults_struct_config_device(struct_config_device *conf){
 	conf->configured			= DEFAULTS_CONF_CONFIGURED;
 	conf->launched				= DEFAULTS_CONF_LAUNCHED;
 	strcpy(conf->alias, 		  DEFAULTS_CONF_ALIAS);
-	conf->trusted				= DEFAULTS_CONF_TRUSTED;
 }
 
 /*

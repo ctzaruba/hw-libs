@@ -278,13 +278,9 @@ int main() {
 
 	For IODAG3E its limited to 42MHz
 	*/
-	#if defined(TARGET_BYZANCE_IODAG3E)
-		spi_settings.speed	 		= 42000000;
-		spi_settings.manID	 		= 0x01;
-		spi_settings.memType		= 0x40;
-	#else
-		#error "Unknown target"
-	#endif
+	spi_settings.speed	 		= 42000000;
+	spi_settings.manID	 		= 0x01;
+	spi_settings.memType		= 0x40;
 	spi_settings.memCap 		= 0x17;
 	spi_settings.size 			= SPIFLASH_SIZE;
 	spi_settings.sectors 		= SPIFLASH_SECTORS;
@@ -496,24 +492,6 @@ void bootloader_app(){
     	BOOTLOADER_BLREPORT("* Main APP: \tPRESENT\n");
     }
 
-    /*
-     * Firmware is trusted?
-     */
-	Configurator::get_trusted(&tmp32);
-	switch(tmp32) {
-	case TRUSTED_NONE:
-		BOOTLOADER_BLREPORT("* Trusted: \t\tNONE\n");
-		break;
-	case TRUSTED_CONNECTED:
-		BOOTLOADER_BLREPORT("* Trusted: \t\tCONNECTED\n");
-		break;
-	case TRUSTED_VERIFIED:
-		BOOTLOADER_BLREPORT("* Trusted: \t\tVERIFIED\n");
-		break;
-	default:
-		BOOTLOADER_BLREPORT("* Trusted: \t\tERROR\n");
-	}
-
 	/*
 	 * DEFAULT MODE
 	 */
@@ -552,12 +530,28 @@ void bootloader_app(){
 	 */
 	if(mode==BOOTLOADER_MODE_FLASH){
 
+		/*
+		 * Autobackup is enabled?
+		 * In that case run backup procedure before flashing new firmware
+		 */
+		rc = Configurator::get_autobackup(&tmp32);
+		if(rc==0 && tmp32){
+			rc = BinManager::backup_start(true);
+			if (rc == BINMGR_BACKUP_STARTED){
+				do{
+					rc = BinManager::yield();
+				} while(rc);
+			}
+			BOOTLOADER_BLREPORT("* Autobackup \tDONE\n");
+		}
+
 		// flash process
 		BinManager::flash_firmware(MODE_FLASH);
 
+		// todo: solve rc
+		rc = 0;
 		Configurator::set_flashflag(0, false);
-		Configurator::set_launched(1, false);
-		rc = Configurator::set_trusted(0, true);
+		Configurator::set_launched(1, true);
 		if(rc){
 			BOOTLOADER_BLREPORT("* Ioda config save: \terror #%d\n", rc);
 			 while(1);

@@ -153,6 +153,27 @@ public:
     	_restart_follows_callback.attach(object, member);
     }
 
+    /** BinBusy callback
+     *
+     * BinManager is busy
+     *
+     * @param bool
+     *
+     */
+    static void attach_bin_busy(void (*function)(bool));
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    template<typename T>
+    static void attach_bin_busy(T *object, void (T::*member)(bool)) {
+    	_bin_busy_callback.attach(object, member);
+    }
+
 protected:
 
     /**
@@ -177,6 +198,12 @@ protected:
 
     // internal restart pending callback
     static Callback<void(void)>		_restart_follows_callback;
+
+    // BinManager is busy - last state
+    static bool _bin_busy;
+
+    // BinManager is busy
+    static Callback<void(bool)>		_bin_busy_callback;
 
 private:
 	/**

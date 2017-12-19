@@ -165,24 +165,24 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 	 *     BACKUPTIME
 	 *
 	 *****************************************************/
+
 	} else if (subtopic_incomming.compare("backuptime") == 0) {
 
 		__TRACE("homer is requesting backuptime\n");
 
-		uint32_t tmp32 = 0;
+/*
+ * dummy
+ */
 
-		int rc = Configurator::get_backuptime(&tmp32);
-		if(rc){
-			_result.rc = ERROR_CODE_LOCK_ERROR;
-		}else{
-			(*_result.json_out)["backuptime"] = picojson::value((double)tmp32);
+		(*_result.json_out)["backuptime"] = picojson::value((double)60);
 
-			__INFO("backuptime = %d\n", (int)tmp32);
+		__INFO("backuptime = %d\n", (int)60);
 
-			_result.rc = ERROR_CODE_OK;
-		}
+		_result.rc = ERROR_CODE_OK;
+
 		_req_done(&_result);
 		return;
+
 
 	/*****************************************************
 	 *

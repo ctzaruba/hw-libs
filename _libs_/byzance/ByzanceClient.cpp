@@ -38,7 +38,6 @@ Thread*						ByzanceClient::_thread_connection;
  * MQTT buffers
  */
 MqttBuffer*					ByzanceClient::_buff_in;
-MqttBuffer*					ByzanceClient::_buff_out;
 
 /*
  * Callbacks
@@ -72,7 +71,6 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceClient::_thread_connection	= new Thread(osPriorityBelowNormal1, 2048);
 
 	ByzanceClient::_buff_in = new MqttBuffer;
-	ByzanceClient::_buff_out = new MqttBuffer;
 }
 
 void ByzanceClient::init_itf(NetworkInterface* itf){
@@ -108,101 +106,6 @@ void ByzanceClient::disconnect() {
 void ByzanceClient::stop() {
 	ByzanceClient::_thread_connection->terminate();
 	destroy_client();
-}
-
-// return 0 - žádná zpráva se neodeslala
-// return kladné číslo - kolik zpráv se odeslalo
-// return záporné číslo - odesílání chcíplo
-int ByzanceClient::send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout) {
-
-	char rc;
-	uint32_t buffer_size;
-
-	char send_state = 0;
-	uint32_t send_attempt = 0;
-
-	int succesfull = 0;
-
-	Timer t;
-	t.start();
-
-	__DEBUG("sender: sending msg timer start\n");
-
-	if(buffer->lock() == MQTT_BUFFER_OK){
-
-		/*
-		 * NEODESLANÁ ZPRÁVA
-		 */
-		rc = buffer->size(&buffer_size);
-
-		while((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-
-			__INFO("sender: outcomming message sending, t = %d\n", t.read_ms());
-
-			// todo: tady by možná stačilo pracovat jenom s pointerem
-			message_struct msg;
-			buffer->pick_up_message(&msg);
-
-			do {
-				__TRACE("sender: pokus o odeslani zpravy\n");
-
-				// caused MCU freeze if client was disconnected
-				// necessarry before every publish, PAHO sucks
-				if(!_client->isConnected()) {
-					__ERROR("sender: Client is disconnected\n");
-					buffer->unlock();
-					return succesfull;
-				}
-
-				t.reset();
-				// client yields before every send message
-				_client->yield(1000);
-
-				send_state = _client->publish(msg.topic.c_str(), (char*)msg.payload.c_str(), msg.payload.length(), MQTT::QOS0);
-
-				// client yields after every send message
-				_client->yield(1000);
-
-				__TRACE("sender: send took %d ms\n", t.read_ms());
-
-				if(send_state){
-					__ERROR("sender: msg send error = %d, attempt #%d\n", send_state, send_attempt);
-					send_attempt++;
-
-					// vyprsel pocet pokusu o odeslani
-					if(send_attempt>=retry){
-						__ERROR("sender: send failed\n");
-						buffer->unlock();
-						return -1;
-					}
-
-					Thread::wait(timeout);
-
-				} else {
-					// pokus probehl uspesne, reset counteru
-					send_attempt = 0;
-					__TRACE("sender: zprava odeslana\n");
-				}
-
-			} while (send_state);
-
-			succesfull++;
-
-			rc = buffer->size(&buffer_size);
-
-			//Thread::wait(1);
-
-		}
-
-		buffer->unlock();
-	} else {
-		__ERROR("sender: lock failed\n");
-		return -1;
-	}
-
-	__DEBUG("sender: sending took %d ms\n", t.read_ms());
-
-	return 0;
 }
 
 // protected:
@@ -247,37 +150,18 @@ void ByzanceClient::thread_connection() {
 
 				_client_connected = true;
 
-				// client yields
-				_client->yield(1000);
-
-				/*
-				 * SEND DATA FROM IODA
-				 */
-				osEvent evt = Thread::signal_wait(0, 1);
-				if ((evt.value.signals & 1) && evt.status == osEventSignal){
-
-					// flush the whole send buffer
-					do{
-						rc = ByzanceClient::send(_buff_out, CLIENT_NUMBER_OF_SEND_ATTEMPTS, 500);
-						if(rc<0){
-							__ERROR("send error = %d\n", rc);
-							destroy_client();
-							Thread::wait(500);
-						} else if (rc>0){
-							__TRACE("sent %d messages from IODA\n", rc);
-						}
-
-					} while (rc!=0);
-				}
-
 				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
+
+
 				rc = _client->yield(1000);
 				if(rc){
 					__INFO(">>>>>>>>>  YIELD vratil rc = %d\n", rc);
 				}
+
+				Thread::wait(1);
 
 			} else {
 
@@ -287,7 +171,6 @@ void ByzanceClient::thread_connection() {
 				_client_subscribed = false;
 
 				client_clear_buffer(_buff_in);
-				client_clear_buffer(_buff_out);
 
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
@@ -462,7 +345,7 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		__DEBUG("subscribe to topic %s\n", _topics[cnt]);
 		do{
 
-			rc = _client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::rcvd_packet_callback);
+			rc = _client->subscribe(_topics[cnt], MQTT::QOS0, &ByzanceClient::rcvd_packet_callback);
 
 			if(rc){
 				__ERROR("subscribe to topic %s failed (err=%d), attempt #%d/%d\n", _topics[cnt], rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
@@ -532,6 +415,8 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
 		save_incomming_msg(&msg);
 	}
+
+	//_client->yield(1000);
 
 	if(_msg_rcvd_callback){
 		_msg_rcvd_callback.call();
@@ -617,8 +502,6 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
  */
 char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
-	MqttBuffer *buff;
-
 	if(!(_client_connected)||!(_client_subscribed)){
 		__TRACE("send_message: ERROR: not connected or subscribed\n");
 		return -1;
@@ -626,28 +509,17 @@ char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
 	__DEBUG("send_message continue\n");
 
+	// client_id + topic
 	string topic;
-
 	topic.assign(_client_id);
-
-	buff = _buff_out;
-
 	topic += "/";
-
 	topic+=ms->topic;
 
-	if(buff->lock(timeout) == MQTT_BUFFER_OK){
-		char rc = 0;
-		ms->topic.assign(topic);
-		rc = buff->add_message(ms);
-		buff->unlock();
-		_thread_connection->signal_set(1);
-		return rc;
+	char rc = 0;
+	ms->topic.assign(topic);
 
-	} else {
-		__ERROR("nepodarilo se pridat msg do odesilaciho listu, timeout = %d\n", timeout);
-		return MQTT_BUFFER_BUSY;
-	}
+	rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length());
+	__TRACE("publish returned %d\n", rc);
 
 	return MQTT_BUFFER_ERROR;
 }

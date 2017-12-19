@@ -565,9 +565,31 @@ class Byzance {
 	static void attach_restart_follows(T *object, void (T::*member)(void)) {
 		_restart_follows_callback.attach(object, member);
 	}
+
+	/** Binary is busy
+	 *
+	 * Callback is called when binary is busy
+	 * It coud be during update, upload, erase...
+	 *
+	 * \param pointer to function to be called
+	 *
+	 */
+	static void attach_bin_busy(void (*function)(bool));
+
+	/** Binary is busy
+	 *
+	 * Callback is called when binary is busy
+	 * It coud be during update, upload, erase...
+	 *
+	 * \param pointer to function to be called
+	 *
+	 */
+	template<typename T>
+	static void attach_bin_busy(T *object, void (T::*member)(bool)) {
+		_bin_busy_callback.attach(object, member);
+	}
   
-  
-      /** get_stack_size
+    /** get_stack_size
      *
      * TODO add long description
      *
@@ -651,19 +673,10 @@ protected:
     */
     static void _restart_follows();
 
-
-    /**
-     * Callbacky z protokolu
-     */
     /*
-    static void _callback_rx_finished(const message_struct * msg);
-    static void _callback_tx_finished(const message_struct * msg);
-    static void _callback_rx_long_data(int32_t data_len);
-    static void _callback_rx_long_part(void);
-    static void _callback_overflow(uint8_t type);
-    static void _callback_tx_failed(uint8_t type, message_struct * msg);
-    static void _callback_new_device_found(char * pcFullID);
-    */
+     * Bin is busy - internal function
+     */
+    static void _bin_busy(bool busy);
 
 	/** _client_msg_thrown
 	*
@@ -705,8 +718,8 @@ protected:
     // internal restart pending callback
     static Callback<void(void)>		_restart_follows_callback;
 
-
-
+    // bin is busy callback
+    static Callback<void(bool)>		_bin_busy_callback;
 
 private:
     /*

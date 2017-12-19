@@ -172,8 +172,6 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	__INFO("%s=%s\n", _get_name(cmd_target), response);
 	cmd_fullid(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_fullid), response);
-	cmd_trusted(COMMAND_TYPE_WITHOUT, "", response);
-	__INFO("%s=%s\n", _get_name(cmd_trusted), response);
 
 #if BYZANCE_SUPPORTS_DEVLIST
 	// devlist
@@ -224,8 +222,6 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	__INFO("%s=%s\n", _get_name(cmd_configured), response);
 	cmd_timestamp(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_timestamp), response);
-	cmd_backuptime(COMMAND_TYPE_WITHOUT, "", response);
-	__INFO("%s=%s\n", _get_name(cmd_backuptime), response);
 	cmd_webview(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_webview), response);
 	cmd_webport(COMMAND_TYPE_WITHOUT, "", response);
@@ -311,31 +307,6 @@ int BootloaderCommander::cmd_fullid(cmd_type_t type, const char* arg, char* resp
 	char full_id[32];
 	get_fullid(full_id);
 	strcpy(resp, full_id);
-
-	return COMMAND_RESPONSE_OK;
-}
-
-int BootloaderCommander::cmd_trusted(cmd_type_t type, const char* arg, char* resp){
-
-	UNUSED(type);
-	UNUSED(arg);
-
-	uint32_t tmp32;
-	Configurator::get_trusted(&tmp32);
-
-	switch(tmp32){
-	case TRUSTED_NONE:
-		sprintf(resp, "none");
-		break;
-	case TRUSTED_CONNECTED:
-		sprintf(resp, "connected");
-		break;
-	case TRUSTED_VERIFIED:
-		sprintf(resp, "verified");
-		break;
-	default:
-		sprintf(resp, "unknown");
-	}
 
 	return COMMAND_RESPONSE_OK;
 }
@@ -706,23 +677,6 @@ int BootloaderCommander::cmd_timestamp(cmd_type_t type, const char* arg, char* r
 	return COMMAND_RESPONSE_OK;
 }
 
-int BootloaderCommander::cmd_backuptime(cmd_type_t type, const char* arg, char* resp){
-
-	uint32_t tmp32 = 0;
-
-	if(type == COMMAND_TYPE_PARAM){
-
-		tmp32 = atoi(arg);
-		Configurator::set_backuptime(tmp32);
-
-	}
-
-	Configurator::get_backuptime(&tmp32);
-	sprintf(resp, "%d", (unsigned int)tmp32);
-
-	return COMMAND_RESPONSE_OK;
-}
-
 int BootloaderCommander::cmd_webview(cmd_type_t type, const char* arg, char* resp){
 
 	uint32_t tmp32 = 0;
@@ -1072,42 +1026,6 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 
 	return COMMAND_RESPONSE_ERROR;
 
-}
-
-int BootloaderCommander::cmd_upload_start(cmd_type_t type, const char* arg, char* resp){
-
-	UNUSED(type);
-	UNUSED(arg);
-	UNUSED(resp);
-
-	return COMMAND_RESPONSE_ERROR;
-}
-
-int BootloaderCommander::cmd_upload_data(cmd_type_t type, const char* arg, char* resp){
-
-	UNUSED(type);
-	UNUSED(arg);
-	UNUSED(resp);
-
-	return COMMAND_RESPONSE_ERROR;
-}
-
-int BootloaderCommander::cmd_upload_end(cmd_type_t type, const char* arg, char* resp){
-
-	UNUSED(type);
-	UNUSED(arg);
-	UNUSED(resp);
-
-	return COMMAND_RESPONSE_ERROR;
-}
-
-int BootloaderCommander::cmd_update(cmd_type_t type, const char* arg, char* resp){
-
-	UNUSED(type);
-	UNUSED(arg);
-	UNUSED(resp);
-
-	return COMMAND_RESPONSE_ERROR;
 }
 
 const char* BootloaderCommander::type_to_str(cmd_type_t type){

@@ -194,7 +194,7 @@ ExtMem_t ExtMem::write_data(uint32_t address, uint32_t offset, void *data, uint3
 	// tato funkce si sama předmazává místo, kam bude zapisovat (pomalejší)
 	// a čte/zapisuje po SUBSEKTORECH
 
-	// pokud je parametr "erase" nastavený na 1,
+	// pokud je parametr "erase" nastavený na 0,
 	// tato funkce počítá s tím, že už místo bylo předmazáno někdy předtím
 	// a zapisuje po STRÁNKÁCH (je to mnohem rychlejší)
 

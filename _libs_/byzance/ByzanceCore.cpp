@@ -10,6 +10,8 @@ std::vector<ByzanceMessageInputRegistration>                                    
 
 Callback<void(void)>	ByzanceCore::_restart_follows_callback;
 
+Callback<void(bool)>	ByzanceCore::_bin_busy_callback;
+
 #define MAX_HOOK_IODAG2	11153959
 #define MAX_HOOK_DEVICE 1758912
 
@@ -30,6 +32,8 @@ bool		ByzanceCore::restart_pending = 0;
 time_t 		ByzanceCore::restart_sec = 0;
 
 bool		ByzanceCore::_led_core_controlled = 1;
+
+bool		ByzanceCore::_bin_busy;
 
 void ByzanceCore::hook_attach(void){
 	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
@@ -92,11 +96,29 @@ void ByzanceCore::ticker_call(void){
 	if(_led_core_controlled){
 		if(BinManager::is_busy()){
 			LedModule::set(LED_COLOR_BUSY, LED_CODE_BUSY);
+
+			// bin manager is busy and wasn't busy -> call callback about change
+			if(!_bin_busy){
+				if(_bin_busy_callback){
+					_bin_busy_callback.call(true);
+				}
+				_bin_busy = true;
+			}
+
 		} else {
 			if(ByzanceClient::is_connected()){
 				LedModule::set(LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
 			} else {
 				LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+			}
+
+			// bin manager is't busy and was busy -> call callback about change
+			if(_bin_busy){
+				if(_bin_busy_callback){
+					_bin_busy_callback.call(false);
+				}
+
+				_bin_busy = false;
 			}
 		}
 	} else {
@@ -239,4 +261,8 @@ void ByzanceCore::led_module(bool state){
 
 void ByzanceCore::attach_restart_follows(void (*function)(void)) {
 	ByzanceCore::_restart_follows_callback = callback(function);
+}
+
+void ByzanceCore::attach_bin_busy(void (*function)(bool)) {
+	ByzanceCore::_bin_busy_callback = callback(function);
 }
