@@ -1,7 +1,8 @@
 #include "byzance.h"
 #include "DS1820.h"
 
-#define DATA_PIN X14
+#define DATA_PIN Y22
+
 
 DS1820  ds1820(DATA_PIN);
 float   temp = 0;
@@ -34,7 +35,7 @@ void pre_init(){
 		pc.baud(115200);
 	#endif
 
-	ByzanceLogger::set_level(LOGGER_LEVEL_TRACE);
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
 }
 
@@ -59,6 +60,12 @@ void loop(){
     printf("temp = %3.1f\r\n", ds1820.read());     // read temperature
 	Thread::wait(500);
 }
+
+
+
+
+
+
 
 void to_computer(const char* format, ...){
 

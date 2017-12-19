@@ -1,7 +1,11 @@
 #ifndef DS1820_H_
-    #define DS1820_H_
+#define DS1820_H_
 
-    #include <OneWire.h>
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
+
+#include <OneWire.h>
+
 
 class   DS1820
 {

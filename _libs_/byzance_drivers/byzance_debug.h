@@ -231,7 +231,15 @@ constexpr DebugLevel_t TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * CLV motor driver
  */
 constexpr bool RD_DEBUGGING = true;
-constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * DS1820 lib debug
+ */
+constexpr bool DS1820_DEBUGGING = true;
+constexpr DebugLevel_t DS1820_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+
 
 
 #if BYZANCE_BOOTLOADER

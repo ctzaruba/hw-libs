@@ -34,6 +34,7 @@
 
 #define DEBUG 0
 
+REGISTER_DEBUG(DS1820);
 
 
 /**
@@ -80,21 +81,19 @@ bool DS1820::begin(void) {
     oneWire.reset_search();
     wait_ms(250);
     if(!oneWire.search(addr)) {
-#if DEBUG
-        printf("No addresses.\r\n");
-#endif
+        __DEBUG("No addresses.\r\n");
+
         oneWire.reset_search();
         wait_ms(250);
         return false;
     }
 
-#if DEBUG
-    printf("ROM =");
+    // Debug print obly
+    __DEBUG("ROM =");
     for(uint8_t i = 0; i < 8; i++) {
-        printf(" %x", addr[i]);
+    	__DEBUG(" %x", addr[i]);
     }
-    printf("\r\n");
-#endif
+    __DEBUG("\r\n");
 
     if(OneWire::crc8(addr, 7) == addr[7]) {
         present = true;
@@ -103,38 +102,28 @@ bool DS1820::begin(void) {
         switch(addr[0]) {
         case 0x10:
             model_s = true;
-#if DEBUG
-            printf("DS18S20 or old DS1820\r\n");
-#endif            
+            __DEBUG("DS18S20 or old DS1820\r\n");
             break;
 
         case 0x28:
             model_s = false;
-#if DEBUG
-            printf("DS18B20\r\n");
-#endif            
+            __DEBUG("DS18B20\r\n");
             break;
 
         case 0x22:
             model_s = false;
-#if DEBUG
-            printf("DS1822\r\n");
-#endif            
+            __DEBUG("DS1822\r\n");
             break;
 
         default:
             present = false;
-#if DEBUG
-            printf("Device doesn't belong to the DS1820 family\r\n");
-#endif            
+            __DEBUG("Device doesn't belong to the DS1820 family\r\n");
             return false;
         }
         return true;
     }
     else {
-#if DEBUG    
-        printf("Invalid CRC!\r\n");
-#endif    
+    	__DEBUG("Invalid CRC!\r\n");
         return false;
     }
 }
@@ -219,9 +208,7 @@ float DS1820::read(void) {
         // Convert the raw bytes to a 16-bit unsigned value
         uint16_t*   p_word = reinterpret_cast < uint16_t * > (&data[0]);
 
-#if DEBUG
-        printf("raw = %#x\r\n", *p_word);
-#endif            
+        __DEBUG("raw = %#x\r\n", *p_word);
 
         if(model_s) {
             *p_word = *p_word << 3;         // 9-bit resolution
@@ -283,10 +270,7 @@ uint8_t DS1820::read(float& temp) {
 
         // Convert the raw bytes to a 16bit unsigned value
         uint16_t*   p_word = reinterpret_cast < uint16_t * > (&data[0]);
-
-#if DEBUG
-        printf("raw = %#x\r\n", *p_word);
-#endif
+        __DEBUG("raw = %#x\r\n", *p_word);
 
         if(model_s) {
             *p_word = *p_word << 3;         // 9 bit resolution,  max conversion time = 750ms
