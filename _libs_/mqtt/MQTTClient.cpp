@@ -6,7 +6,7 @@ MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ip
 
 	__TRACE("zacatek client konstruktoru\n");
 
-    ping_outstanding = false;
+    ping_waiting = false;
     for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i){
         messageHandlers[i].topicFilter = 0;
     }
@@ -18,17 +18,20 @@ MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ip
 }
 
 int MQTT::Client::sendPacket(int length, Countdown& countdown) {
+
 	__TRACE("zacatek sendPacket\n");
 
 	BYZANCE_UNUSED_ARG(countdown);
-    int rc = FAILURE,
-        sent = 0;
+    int rc = FAILURE;
+	int sent = 0;
         
-    while ((sent < length) && (!countdown.expired()))
-    {
+    while ((sent < length) && (!countdown.expired())) {
         rc = ipstack.write(&sendbuf[sent], length - sent, countdown.left_ms());
-        if (rc < 0)  // there was an error writing the data
+
+        // there was an error writing the data
+        if (rc < 0)  {
             break;
+        }
         sent += rc;
     }
 
@@ -61,11 +64,13 @@ int MQTT::Client::decodePacket(int* value, int timeout){
 
         if (++len > MAX_NO_OF_REMAINING_LENGTH_BYTES) {
             rc = MQTTPACKET_READ_ERROR; /* bad data */
+            __ERROR("bad data\n");
             goto exit;
         }
 
         rc = ipstack.read(&c, 1, timeout);
         if (rc != 1){
+        	__ERROR("decode failed\n");
             goto exit;
         }
 
@@ -105,7 +110,14 @@ int MQTT::Client::readPacket(Countdown& countdown) {
     /* 1. read the header byte.  This has the packet type in it */
 
     // Third parameter is wait time. Its not necessary to wait here if there is no new packet to read.
-    if (ipstack.read(readbuf, 1, 0) != 1){
+    rc = ipstack.read(readbuf, 1, 1);
+    if (rc != 1){
+
+    	// pokud prostě jenom nejsou data, vrací se NSAPI_ERROR_WOULD_BLOCK
+    	// to není úplně chyba -> nevypisuju
+    	if(rc!=NSAPI_ERROR_WOULD_BLOCK){
+    		__ERROR("read failed, rc=%d\n", rc);
+    	}
         goto exit;
     }
 
@@ -137,8 +149,8 @@ int MQTT::Client::readPacket(Countdown& countdown) {
 		}
 		__TRACE("readPacket po: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, read, len);
 
-		if((countdown.left_ms())<=0){
-			__ERROR("readPacket: vyprsel timeout pro cteni, t=%d\n", countdown.left_ms());
+		if(countdown.left_ms()<=0){
+			__ERROR("readPacket: vyprsel timeout pro cteni, t=%d, neprecetlo se %d\n", countdown.left_ms(), rem_len);
 			goto exit;
 		}
 	}
@@ -191,30 +203,41 @@ bool MQTT::Client::isTopicMatched(char* topicFilter, MQTTString& topicName){
     return (curn == curn_end) && (*curf == '\0');
 }
 
-int MQTT::Client::deliverMessage(MQTTString& topicName, Message& message)
-{
+/*
+ * Projede seznam subscribovaných topiců
+ * pokud se topicName shoduje s nějakým subscribovaným
+ * zavolá callback o nové zprávě
+ * @return - SUCCESS (0) - prijaty topic odpovida subscribovanemu a byl zavolan callback o prijeti
+ * @return - FAILURE (-1) - prijaty topic neodpovida zadnemu subscribovanemu
+ */
+int MQTT::Client::deliverMessage(MQTTString& topicName, Message& message) {
 	__TRACE("zacatek deliverMessge\n");
 
     int rc = FAILURE;
 
     // we have to find the right message handler - indexed by topic
-    for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i)
-    {
-        if (messageHandlers[i].topicFilter != 0 && (MQTTPacket_equals(&topicName, (char*)messageHandlers[i].topicFilter) ||
-                isTopicMatched((char*)messageHandlers[i].topicFilter, topicName)))
+    for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i){
+
+    	// topic is null -> go to next topic
+    	if(messageHandlers[i].topicFilter == 0){
+    		continue;
+    	}
+
+    	// equals = topicy jsou stejne
+    	// isTopicMatched = topicy nejsou stejne, protoze je obsazeny wildchar, napr. #
+    	// ale prijaty topic spada do patternu
+    	if (MQTTPacket_equals(&topicName, (char*)messageHandlers[i].topicFilter) ||
+                isTopicMatched((char*)messageHandlers[i].topicFilter, topicName))
         {
             if (messageHandlers[i].fp.attached()) {
                 MessageData md(topicName, message);
                 messageHandlers[i].fp(md);
+
+                __TRACE("deliver ok\n");
+
                 rc = SUCCESS;
             }
         }
-    }
-
-    if (rc == FAILURE && defaultMessageHandler.attached())  {
-        MessageData md(topicName, message);
-        defaultMessageHandler(md);
-        rc = SUCCESS;
     }
 
     __TRACE("konec deliverMessage\n");
@@ -234,22 +257,23 @@ int MQTT::Client::yield(unsigned long timeout_ms) {
 	rc = keepalive();
 	if(rc){
 		isconnected = false;
-		__DEBUG("ODPOJIL SE KLIENT\n");
+		__ERROR("ODPOJIL SE KLIENT, rc = -2\n");
 		return -2;
 	}
 
+
 	if (cycle(countdown) < 0) {
 		//__DEBUG("vracime failure\n");
+		// v cycle se nic nestalo
+
 		return SUCCESS;
 	}
 
-	//Thread::wait(1);
 
     return rc;
 }
 
 int MQTT::Client::cycle(Countdown& countdown) {
-    /* get one piece of work off the wire and one pass through */
 
     // read the socket, see what work is due
     int packet_type = readPacket(countdown);
@@ -272,10 +296,14 @@ int MQTT::Client::cycle(Countdown& countdown) {
             MQTTString topicName = MQTTString_initializer;
             Message msg;
             if (MQTTDeserialize_publish((unsigned char*)&msg.dup, (int*)&msg.qos, (unsigned char*)&msg.retained, (unsigned short*)&msg.id, &topicName,
-                                 (unsigned char**)&msg.payload, (int*)&msg.payloadlen, readbuf, MAX_MQTT_PACKET_SIZE) != 1)
-                goto exit;
+                                 (unsigned char**)&msg.payload, (int*)&msg.payloadlen, readbuf, MAX_MQTT_PACKET_SIZE) != 1){
+                	goto exit;
+            	}
 
-                deliverMessage(topicName, msg);
+            	int rc2 = 0;
+                rc2 = deliverMessage(topicName, msg);
+
+            	__TRACE("deliver rc2 = %d\n", rc2);
 
                 // TODO: break?!
                 break;
@@ -284,11 +312,9 @@ int MQTT::Client::cycle(Countdown& countdown) {
 
         case PINGRESP:
         	//ByzanceLogger::debug(">>>>>>>> Pin outstanding se VYPL\n");
-            ping_outstanding = false;
+            ping_waiting = false;
             break;
     }
-
-
 
 exit:
     if (rc == SUCCESS){
@@ -306,13 +332,13 @@ int MQTT::Client::keepalive() {
     }
 
     //chci poslat ping, ale jeste neprisla odpoved na predchozi
-    if(last_sent.expired() && ping_outstanding){
+    if(last_sent.expired() && ping_waiting){
     	__ERROR("ping resp wasnt recieved in time\n");
     	return FAILURE;
     }
 
 	//pokud vyprsel aleson jeden z timeoutu a neceka se na odpoved od pingu
-    if ((last_sent.expired() || last_received.expired()) && !ping_outstanding){
+    if ((last_sent.expired() || last_received.expired()) && !ping_waiting){
     	__DEBUG("trying to send ping\n");
 
         Countdown countdown(1000);
@@ -321,7 +347,7 @@ int MQTT::Client::keepalive() {
         // ping packet se podarilo serializovat a odeslat
         if (len > 0 && (rc = sendPacket(len, countdown)) == SUCCESS) {
         	__TRACE(">>>> POSLAL JSEM PING, setting ping outstanding\n");
-            ping_outstanding = true;
+            ping_waiting = true;
             return SUCCESS;
 
         // ping packet se nepodarilo serializovat, nebo odeslat
@@ -509,79 +535,33 @@ exit:
     return rc;
 }
 
-int MQTT::Client::publish(int len, Countdown& countdown, enum QoS qos) {
+int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen){
 
-	__TRACE("publish: zacatek publish 1");
-
-    int rc;
-
-    // send the publish packet
-    if ((rc = sendPacket(len, countdown)) != SUCCESS){
-        goto exit; // there was a problem
-    }
-
-exit:
-
-	__TRACE("publish 1: konec publish, rc = %d\n", rc);
-
-    if (rc != SUCCESS){
-        isconnected = false;
-    }
-
-    return rc;
-}
-
-int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen, unsigned short& id, enum QoS qos, bool retained){
-	__TRACE("publish 2: zacatek publish2");
+	__TRACE("zacatek");
 
     int rc = FAILURE;
-    Countdown countdown(command_timeout_ms);
-    MQTTString topicString = MQTTString_initializer;
-    int len = 0;
 
-    if (!isconnected){
-        goto exit;
-    }
+    Countdown countdown(command_timeout_ms);
+
+    MQTTString topicString = MQTTString_initializer;
+
+    int len = 0;
 
     topicString.cstring = (char*)topicName;
 
-    len = MQTTSerialize_publish(sendbuf, MAX_MQTT_PACKET_SIZE, 0, qos, retained, id, topicString, (unsigned char*)payload, payloadlen);
+    len = MQTTSerialize_publish(sendbuf, MAX_MQTT_PACKET_SIZE, 0, MQTT::QOS0, 0, 0, topicString, (unsigned char*)payload, payloadlen);
     if (len <= 0){
-        goto exit;
+    	__ERROR("serialize error\n");
+    	return FAILURE;
     }
 
-    rc = publish(len, countdown, qos);
-exit:
+    rc = sendPacket(len, countdown);
+    if (rc != SUCCESS){
+    	isconnected = false;
+    	__ERROR("not published\n");
+        return FAILURE;
+    }
 
-	__TRACE("publish 2: konec publish, rc = %d\n", rc);
-
-    return rc;
+    return SUCCESS;
 }
 
-int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen, enum QoS qos, bool retained) {
-
-	__TRACE("publish 3: zacatek publish");
-
-    unsigned short id = 0;  // dummy - not used for anything
-    return publish(topicName, payload, payloadlen, id, qos, retained);
-}
-
-int MQTT::Client::publish(const char* topicName, Message& message)
-{
-	__TRACE("publish 4: zacatek subscribe");
-    return publish(topicName, message.payload, message.payloadlen, message.qos, message.retained);
-}
-
-/*
-int MQTT::Client::disconnect()
-{
-    int rc = FAILURE;
-    Countdown countdown(command_timeout_ms);     // we might wait for incomplete incoming publishes to complete
-    int len = MQTTSerialize_disconnect(sendbuf, MAX_MQTT_PACKET_SIZE);
-    if (len > 0)
-        rc = sendPacket(len, countdown.left_ms());            // send the disconnect packet
-
-    isconnected = false;
-    return rc;
-}
-*/

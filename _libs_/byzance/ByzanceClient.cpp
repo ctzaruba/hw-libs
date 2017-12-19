@@ -154,15 +154,14 @@ void ByzanceClient::thread_connection() {
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
-				Timer t;
-				t.start();
+
 
 				rc = _client->yield(1000);
 				if(rc){
 					__INFO(">>>>>>>>>  YIELD vratil rc = %d\n", rc);
 				}
 
-				__ERROR("yielded, t=%d\n", t.read_ms());
+				Thread::wait(1);
 
 			} else {
 
@@ -346,7 +345,7 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
 		__DEBUG("subscribe to topic %s\n", _topics[cnt]);
 		do{
 
-			rc = _client->subscribe(_topics[cnt], MQTT::QOS1, &ByzanceClient::rcvd_packet_callback);
+			rc = _client->subscribe(_topics[cnt], MQTT::QOS0, &ByzanceClient::rcvd_packet_callback);
 
 			if(rc){
 				__ERROR("subscribe to topic %s failed (err=%d), attempt #%d/%d\n", _topics[cnt], rc, send_attempt, CLIENT_NUMBER_OF_SEND_ATTEMPTS);
@@ -417,7 +416,7 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 		save_incomming_msg(&msg);
 	}
 
-	_client->yield(1000);
+	//_client->yield(1000);
 
 	if(_msg_rcvd_callback){
 		_msg_rcvd_callback.call();
@@ -510,9 +509,6 @@ char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
 	__DEBUG("send_message continue\n");
 
-	Timer t;
-	t.start();
-
 	// client_id + topic
 	string topic;
 	topic.assign(_client_id);
@@ -522,16 +518,8 @@ char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 	char rc = 0;
 	ms->topic.assign(topic);
 
-	__ERROR("before yield1 = %d\n", t.read_ms());
-	_client->yield(1000);
-	__ERROR("after yield1 = %d\n", t.read_ms());
-
-	rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length(), MQTT::QOS0);
-	__ERROR("publish returned %d\n", rc);
-
-	__ERROR("before yield2 = %d\n", t.read_ms());
-	_client->yield(1000);
-	__ERROR("after yield2 = %d\n", t.read_ms());
+	rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length());
+	__TRACE("publish returned %d\n", rc);
 
 	return MQTT_BUFFER_ERROR;
 }

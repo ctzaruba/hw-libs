@@ -874,7 +874,7 @@ void Byzance::_thread_byzance_function() {
 				rc = 0;
 
 				do{
-					rc = ByzanceClient::get_message(&msg);
+					rc = ByzanceClient::get_message(&msg, 1);
 					if(rc == 0){
 						/*
 						 * Tady se zpracovává zpráva určená Yodovi

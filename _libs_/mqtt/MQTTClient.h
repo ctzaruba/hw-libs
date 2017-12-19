@@ -22,25 +22,17 @@
 #include "FP.h"
 #include "MQTTPacket.h"
 #include "stdio.h"
-//#include "MQTTLogging.h"
 #include "macros_byzance.h"
 #include "byzance_debug.h"
 #include "Countdown.h"
 #include "byzance_config.h"
 #include "MQTTSocket.h"
 
-#if !defined(MQTTCLIENT_QOS1)
-    #define MQTTCLIENT_QOS1 1
-#endif
-#if !defined(MQTTCLIENT_QOS2)
-    #define MQTTCLIENT_QOS2 0
-#endif
-
 namespace MQTT
 {
 
 
-enum QoS { QOS0, QOS1, QOS2 };
+enum QoS {QOS0};
 
 // all failure return codes must be negative
 enum returnCode { BUFFER_OVERFLOW = -2, FAILURE = -1, SUCCESS = 0 };
@@ -109,14 +101,6 @@ public:
      */
     Client(MQTTSocket& network, unsigned int command_timeout_ms = 30000);
 
-    /** Set the default message handling callback - used for any message which does not match a subscription message handler
-     *  @param mh - pointer to the callback function
-     */
-    void setDefaultMessageHandler(messageHandler mh)
-    {
-        defaultMessageHandler.attach(mh);
-    }
-
     /** MQTT Connect - send an MQTT connect packet down the network and wait for a Connack
      *  The nework object must be connected to the network endpoint before calling this
      *  Default connect options are used
@@ -130,34 +114,14 @@ public:
      *  @return success code -
      */
     int connect(MQTTPacket_connectData& options);
-
-    /** MQTT Publish - send an MQTT publish packet and wait for all acks to complete for all QoSs
-     *  @param topic - the topic to publish to
-     *  @param message - the message to send
-     *  @return success code -
-     */
-    int publish(const char* topicName, Message& message);
     
     /** MQTT Publish - send an MQTT publish packet and wait for all acks to complete for all QoSs
      *  @param topic - the topic to publish to
      *  @param payload - the data to send
      *  @param payloadlen - the length of the data
-     *  @param qos - the QoS to send the publish at
-     *  @param retained - whether the message should be retained
      *  @return success code -
      */
-    int publish(const char* topicName, void* payload, size_t payloadlen, enum QoS qos = QOS0, bool retained = false);
-    
-    /** MQTT Publish - send an MQTT publish packet and wait for all acks to complete for all QoSs
-     *  @param topic - the topic to publish to
-     *  @param payload - the data to send
-     *  @param payloadlen - the length of the data
-     *  @param id - the packet id used - returned 
-     *  @param qos - the QoS to send the publish at
-     *  @param retained - whether the message should be retained
-     *  @return success code -
-     */
-    int publish(const char* topicName, void* payload, size_t payloadlen, unsigned short& id, enum QoS qos = QOS1, bool retained = false);
+    int publish(const char* topicName, void* payload, size_t payloadlen);
 
     /** MQTT Subscribe - send an MQTT subscribe packet and wait for the suback
      *  @param topicFilter - a topic pattern which can include wildcards
@@ -199,7 +163,6 @@ private:
     int cycle(Countdown& countdown);
     int waitfor(int packet_type, Countdown& countdown);
     int keepalive();
-    int publish(int len, Countdown& countdown, enum QoS qos);
 
     int decodePacket(int* value, int countdown);
     int readPacket(Countdown& countdown);
@@ -215,7 +178,7 @@ private:
 
     Countdown last_sent, last_received;
     unsigned int keepAliveInterval;
-    bool ping_outstanding;
+    bool ping_waiting;
     bool cleansession;
 
     PacketId packetid;
@@ -226,27 +189,9 @@ private:
         FP<void, MessageData&> fp;
     } messageHandlers[MAX_MESSAGE_HANDLERS];      // Message handlers are indexed by subscription topic
 
-    FP<void, MessageData&> defaultMessageHandler;
+    //FP<void, MessageData&> defaultMessageHandler;
 
     bool isconnected;
-
-#if MQTTCLIENT_QOS1 || MQTTCLIENT_QOS2
-    unsigned char pubbuf[MAX_MQTT_PACKET_SIZE];  // store the last publish for sending on reconnect
-    int inflightLen;
-    unsigned short inflightMsgid;
-    enum QoS inflightQoS;
-#endif
-
-#if MQTTCLIENT_QOS2
-    bool pubrel;
-    #if !defined(MAX_INCOMING_QOS2_MESSAGES)
-        #define MAX_INCOMING_QOS2_MESSAGES 10
-    #endif
-    unsigned short incomingQoS2messages[MAX_INCOMING_QOS2_MESSAGES];
-    bool isQoS2msgidFree(unsigned short id);
-    bool useQoS2msgid(unsigned short id);
-	void freeQoS2msgid(unsigned short id);
-#endif
 
 };
 
