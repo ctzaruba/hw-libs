@@ -94,7 +94,7 @@ exit:
  */
 int MQTT::Client::readPacket(Countdown& countdown) {
 
-	int read = 0;
+	int ret = 0;
 
 	__TRACE("zacatek readPacket, timeout = %d\n", countdown.left_ms());
 
@@ -117,7 +117,9 @@ int MQTT::Client::readPacket(Countdown& countdown) {
     	// to není úplně chyba -> nevypisuju
     	if(rc!=NSAPI_ERROR_WOULD_BLOCK){
     		__ERROR("read failed, rc=%d\n", rc);
+        	isconnected = false;
     	}
+
         goto exit;
     }
 
@@ -140,14 +142,22 @@ int MQTT::Client::readPacket(Countdown& countdown) {
 	// dokud je něco třeba ještě číst, tak to snažím číst;
 	// když vyprší timeout na čtení, vyskočím na konec s chybou
 	while(rem_len){
-		read = ipstack.read(readbuf + len, rem_len, countdown.left_ms());
-		__TRACE("readPacket pred: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, read, len);
 
-		if(read>0){
-			len+=read;
-			rem_len-=read;
+		// return positive - number of received bytes
+		// negative - error code
+		ret = ipstack.read(readbuf + len, rem_len, countdown.left_ms());
+		__TRACE("readPacket pred: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, ret, len);
+
+		if(ret>0){
+			len+=ret;
+			rem_len-=ret;
+		} else {
+			__TRACE("read failed, rc=%d\n", ret);
+			isconnected = false;
+			goto exit;
 		}
-		__TRACE("readPacket po: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, read, len);
+
+		__TRACE("readPacket po: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, ret, len);
 
 		if(countdown.left_ms()<=0){
 			__ERROR("readPacket: vyprsel timeout pro cteni, t=%d, neprecetlo se %d\n", countdown.left_ms(), rem_len);
