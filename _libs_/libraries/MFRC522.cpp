@@ -275,9 +275,9 @@ int MFRC522::commandTag(uint8_t cmd, uint8_t *data, int dlen, uint8_t *result, i
   }
 
   // Waiting for the command to complete so we can receive data.
-  i = 25; // Max wait time is 25ms.
+  i = 3; // Max wait time is 25ms.
   do {
-    Thread::wait(1);
+    Thread::wait(10);
     // CommIRqReg[7..0]
     // Set1 TxIRq RxIRq IdleIRq HiAlerIRq LoAlertIRq ErrIRq TimerIRq
     n = readFromRegister(CommIrqReg);
