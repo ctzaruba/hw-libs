@@ -360,8 +360,8 @@ void loop(){
 
 	    	to_computer("open_current = %d, open_previous = %d\n", open_current, open_previous);
 
-	    	blocko_clv_open(open_current);
 
+	    	blocko_clv_open(!open_current);
 	    	open_previous = open_current;
 	    }
 
