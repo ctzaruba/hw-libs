@@ -520,6 +520,9 @@ char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
 	rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length());
 	__TRACE("publish returned %d\n", rc);
+	if(rc){
+		__ERROR("pubslish error %d\n",rc);
+	}
 
 	return MQTT_BUFFER_ERROR;
 }
