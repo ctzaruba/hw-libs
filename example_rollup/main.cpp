@@ -86,7 +86,7 @@ ANALOG_INPUT(blocko_backlight, {
 /**
  * Blocko output for roller auto range config.
  */
-MESSAGE_INPUT_2A(blocko_roller_range, ByzanceInt, ByzanceInt, {
+MESSAGE_INPUT(blocko_roller_range, INTEGER, INTEGER, {
 	if(roller == NULL){
 		to_computer("ERROR: roller == NUL\n");
 		return;
@@ -102,13 +102,13 @@ MESSAGE_INPUT_2A(blocko_roller_range, ByzanceInt, ByzanceInt, {
 /*
  * Blocko output for roller mode
  */
-DIGITAL_INPUT(blocko_roller_mode, {
-	if(value == 1) {
-		to_computer("Roller mode: %d - AUTO, ret=%\n", value, roller->set_mode(MODE_AUTO));
-	} else if(value == 1) {
-		to_computer("Roller mode: %d - POSTER, ret=%d\n", value, roller->set_mode(MODE_POSTER));
+MESSAGE_INPUT(blocko_roller_mode, INTEGER, {
+	if(arg1 == 1) {
+		to_computer("Roller mode: %d - AUTO, ret=%\n", arg1, roller->set_mode(MODE_AUTO));
+	} else if(arg1 == 2) {
+		to_computer("Roller mode: %d - POSTER, ret=%d\n", arg1, roller->set_mode(MODE_POSTER));
 	} else{
-		to_computer("Roller mode: %d - MAN, ret=%d\n", value, roller->set_mode(MODE_MAN));
+		to_computer("Roller mode: %d - MAN, ret=%d\n", arg1, roller->set_mode(MODE_MAN));
 	}
 });
 
@@ -116,21 +116,21 @@ DIGITAL_INPUT(blocko_roller_mode, {
 /*
  * Blocko output - auto mode, poster changing period (miliseconds)
  */
-DIGITAL_INPUT(blocko_roller_period, {
-	to_computer("Roller period: %dms, ret=%\n", value, roller->set_auto_mode_period(value));
+MESSAGE_INPUT(blocko_roller_period, INTEGER, {
+	to_computer("Roller period: %dms, ret=%\n", arg1, roller->set_auto_mode_period(arg1));
 });
 
 /*
  * Blocko output - auto mode, poster changing period (miliseconds)
  */
-DIGITAL_INPUT(blocko_roller_set_poster, {
-	to_computer("Roller set poster: %d, ret=%\n", value, roller->set_poster(value));
+MESSAGE_INPUT(blocko_roller_set_poster, INTEGER, {
+	to_computer("Roller set poster: %d, ret=%\n", arg1, roller->set_poster(arg1));
 });
 
 /*
  * Blocko input - get poster count
  */
-DIGITAL_OUTPUT(blocko_roller_poster_cnt);
+MESSAGE_OUTPUT(blocko_roller_poster_cnt,INTEGER);
 
 
 
