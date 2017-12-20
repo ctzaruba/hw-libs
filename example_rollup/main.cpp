@@ -11,6 +11,9 @@
 #define MICROPHONE_THRESHOLD	26000 	// threshold for analog value from ADC
 #define MICROPHONE_TIMEOUT		800		// timeout in milliseconds to ignore other peaks in signal
 
+
+void to_computer(const char* format, ...);
+
 uint32_t mic_window[MICROPHONE_WINDOW];
 
 // used for servo
@@ -39,7 +42,7 @@ DigitalIn usr(USER_BUTTON);
 AnalogIn mic(Y25);
 
 
-RollerDrive * roller;
+RollerDrive * roller = NULL;
 
 Timer t;
 
@@ -79,6 +82,58 @@ ANALOG_INPUT(blocko_backlight, {
 	backlight.write(1-value);
 });
 
+
+/**
+ * Blocko output for roller auto range config.
+ */
+MESSAGE_INPUT_2A(blocko_roller_range, ByzanceInt, ByzanceInt, {
+	if(roller == NULL){
+		to_computer("ERROR: roller == NUL\n");
+		return;
+	}
+	to_computer("Roller range: <%d, %d>\n", arg1, arg2);
+	uint8_t ret = roller->set_auto_mode_range(arg1, arg2);
+
+	if(ret != 0){
+		to_computer("Roller range: failed %d\n", ret);
+	}
+});
+
+/*
+ * Blocko output for roller mode
+ */
+DIGITAL_INPUT(blocko_roller_mode, {
+	if(value == 1) {
+		to_computer("Roller mode: %d - AUTO, ret=%\n", value, roller->set_mode(MODE_AUTO));
+	} else if(value == 1) {
+		to_computer("Roller mode: %d - POSTER, ret=%d\n", value, roller->set_mode(MODE_POSTER));
+	} else{
+		to_computer("Roller mode: %d - MAN, ret=%d\n", value, roller->set_mode(MODE_MAN));
+	}
+});
+
+
+/*
+ * Blocko output - auto mode, poster changing period (miliseconds)
+ */
+DIGITAL_INPUT(blocko_roller_period, {
+	to_computer("Roller period: %dms, ret=%\n", value, roller->set_auto_mode_period(value));
+});
+
+/*
+ * Blocko output - auto mode, poster changing period (miliseconds)
+ */
+DIGITAL_INPUT(blocko_roller_set_poster, {
+	to_computer("Roller set poster: %d, ret=%\n", value, roller->set_poster(value));
+});
+
+/*
+ * Blocko input - get poster count
+ */
+DIGITAL_OUTPUT(blocko_roller_poster_cnt);
+
+
+
 /*
  * Blocko input for servo
  */
@@ -101,26 +156,26 @@ DIGITAL_OUTPUT(blocko_microphone);
  */
 MESSAGE_OUTPUT(blocko_rfid, STRING);
 
+
+
+
 #if BYZANCE_OVER_USB
 USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-void to_computer(const char* format, ...);
+
 
 // Look for new cards
 uint8_t rfid_data[MAX_LEN];
-
 uint8_t buffer[16];
-
 uint32_t i = 0;
-uint32_t j = 0;
+uint8_t poster_cnt = 0;
 
-uint8_t poster_counter = 1;
+
 
 void pre_init(){
-
 #if BYZANCE_OVER_USB
 	ByzanceLogger::init(&usb);
 #else
@@ -199,6 +254,12 @@ void loop(){
 		if (clv_open.read() == 0){
 			if(roller->is_calibrated()){
 				roller->set_mode(MODE_AUTO);
+
+				// Check poster count change and eventually public new value
+				if(poster_cnt != roller->get_poster_count()){
+					poster_cnt = roller->get_poster_count();
+					blocko_roller_poster_cnt(poster_cnt);
+				}
 			} else {
 				roller->calibration();
 			}
