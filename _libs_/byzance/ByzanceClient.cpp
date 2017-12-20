@@ -71,6 +71,9 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceClient::_thread_connection	= new Thread(osPriorityBelowNormal1, 2048);
 
 	ByzanceClient::_buff_in = new MqttBuffer;
+
+	ByzanceClient::_mqttsocket->attach_changed(&socket_changed);
+
 }
 
 void ByzanceClient::init_itf(NetworkInterface* itf){
@@ -107,6 +110,8 @@ void ByzanceClient::stop() {
 	ByzanceClient::_thread_connection->terminate();
 	destroy_client();
 }
+
+#define THREAD_SIGNAL_SOCKET_CHANGED	0x01
 
 // protected:
 void ByzanceClient::thread_connection() {
@@ -150,18 +155,19 @@ void ByzanceClient::thread_connection() {
 
 				_client_connected = true;
 
+				// wait for signal
+				Thread::signal_wait(THREAD_SIGNAL_SOCKET_CHANGED, 1000);
+
 				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
 				 * experimentalne prodlouzen timeout, jestli to nezpusobuje Tomovi pomale odezvy
 				 */
-
-
 				rc = _client->yield(1000);
 				if(rc){
 					__INFO(">>>>>>>>>  YIELD vratil rc = %d\n", rc);
 				}
 
-				Thread::wait(1);
+				//Thread::wait(1);
 
 			} else {
 
@@ -622,4 +628,10 @@ Thread::State ByzanceClient::get_state(void){
 
 osPriority ByzanceClient::get_priority(void){
 	return _thread_connection->get_priority();
+}
+
+void ByzanceClient::socket_changed(void){
+	//__ERROR("CLIENT_SOCKET_CHANGED\n");
+
+	_thread_connection->signal_set(THREAD_SIGNAL_SOCKET_CHANGED);
 }

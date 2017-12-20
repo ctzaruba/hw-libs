@@ -117,7 +117,7 @@ int MQTT::Client::readPacket(Countdown& countdown) {
     	// to není úplně chyba -> nevypisuju
     	if(rc!=NSAPI_ERROR_WOULD_BLOCK){
     		__ERROR("read failed, rc=%d\n", rc);
-        	isconnected = false;
+        	//isconnected = false;
     	}
 
         goto exit;
@@ -153,7 +153,7 @@ int MQTT::Client::readPacket(Countdown& countdown) {
 			rem_len-=ret;
 		} else {
 			__TRACE("read failed, rc=%d\n", ret);
-			isconnected = false;
+			//isconnected = false;
 			goto exit;
 		}
 

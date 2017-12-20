@@ -50,10 +50,28 @@ public:
     
     int bind(uint16_t port);
 
+    static void attach_changed(void (*function)(void));
+
+    /** TODO add brief
+     *
+     * TODO add long description
+     *
+     * @param bool
+     *
+     */
+    template<typename T>
+    static void attach_changed(T *object, void (T::*member)(void)) {
+    	_socket_changed_callback.attach(object, member);
+    }
+
 private:
 
     // pouze pro ethernet
     TCPSocket *mysock = NULL;
+
+    static Callback<void(void)>	_socket_changed_callback;
+
+    static void change(void);
 
 };
 

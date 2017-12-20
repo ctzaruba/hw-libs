@@ -325,6 +325,8 @@ class ByzanceClient {
 		static Callback<void(void)>		_msg_rcvd_callback;
 	    static Callback<void(bool)>		_connection_change_callback;
 
+	    static void socket_changed(void);
+
 	private:
 	
 		/**

@@ -2,6 +2,8 @@
 
 REGISTER_DEBUG(MQTTSocket);
 
+Callback<void(void)>	MQTTSocket::_socket_changed_callback;
+
 MQTTSocket::MQTTSocket(){
 	connected = 0;
 }
@@ -12,7 +14,10 @@ MQTTSocket::~MQTTSocket(){
 }
 
 void MQTTSocket::init(NetworkInterface *itf) {
+
 	mysock = new TCPSocket(itf);
+
+	mysock->sigio(&change);
 }
 
 int MQTTSocket::connect(char* hostname, int port, int timeout) {
@@ -106,4 +111,17 @@ int MQTTSocket::disconnect(){
   
 int MQTTSocket::bind(uint16_t port){
   return mysock->bind(port);
+}
+
+void MQTTSocket::change(void){
+
+	if(_socket_changed_callback){
+		_socket_changed_callback.call();
+	}
+
+}
+
+void MQTTSocket::attach_changed(void (*function)(void)){
+
+	_socket_changed_callback = callback(function);
 }
