@@ -74,12 +74,6 @@ void init(){
 	Byzance::get_alias(read_buff);
 	to_computer("main: alias: %s\n", read_buff);
 
-	Byzance::get_trusted(&tmp32);
-	to_computer("main: trusted: %d\n", tmp32);
-
-	Byzance::get_backuptime(&tmp32);
-	to_computer("main: backuptime: %d\n", tmp32);
-
 	Byzance::get_webview(&tmp32);
 	to_computer("main: webview: %d\n", tmp32);
 
