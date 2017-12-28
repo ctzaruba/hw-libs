@@ -82,6 +82,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E_BOOTLOADER)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/platform/mbed_wait_api_no_rtos.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/platform/mbed_wait_api_rtos.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/platform/Stream.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/analogin_api.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/analogout_api.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/can_api.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/gpio_api.o
@@ -98,7 +99,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E_BOOTLOADER)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/serial_api.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/sleep.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/stm_spi_api.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/analogin_api.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/analogin_device.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/analogout_device.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/hal_init_pre.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/stm32f4xx_hal.o
@@ -139,7 +140,6 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E_BOOTLOADER)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/stm32f4xx_hal_ltdc.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/stm32f4xx_hal_ltdc_ex.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/stm32f4xx_hal_mmc.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/stm32f4xx_hal_msp_template.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/stm32f4xx_hal_nand.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/stm32f4xx_hal_nor.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/targets/TARGET_STM/TARGET_STM32F4/device/stm32f4xx_hal_pccard.o
@@ -204,7 +204,6 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E_BOOTLOADER)
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/cmsis
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/cmsis/TARGET_CORTEX_M
-  INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/cmsis/TARGET_CORTEX_M/TOOLCHAIN_GCC
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/drivers
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/hal
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E_BOOTLOADER/hal/storage_abstraction
