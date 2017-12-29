@@ -545,13 +545,13 @@ exit:
     return rc;
 }
 
-int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen){
+int MQTT::Client::publish(const char* topicName, void* payload, size_t payloadlen, int timeout){
 
 	__TRACE("zacatek");
 
     int rc = FAILURE;
 
-    Countdown countdown(command_timeout_ms);
+    Countdown countdown(timeout);
 
     MQTTString topicString = MQTTString_initializer;
 

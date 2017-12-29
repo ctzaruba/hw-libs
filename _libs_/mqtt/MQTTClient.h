@@ -121,7 +121,7 @@ public:
      *  @param payloadlen - the length of the data
      *  @return success code -
      */
-    int publish(const char* topicName, void* payload, size_t payloadlen);
+    int publish(const char* topicName, void* payload, size_t payloadlen, int timeout = 1000);
 
     /** MQTT Subscribe - send an MQTT subscribe packet and wait for the suback
      *  @param topicFilter - a topic pattern which can include wildcards
