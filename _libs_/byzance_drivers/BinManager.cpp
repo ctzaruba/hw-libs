@@ -390,6 +390,9 @@ int BinManager::set_version(bin_component_t comp, char* val, uint32_t ms){
 		}
 	}
 
+	BINMANAGER_MUTEX_UNLOCK;
+	return BINMGR_OK;
+
 }
 
 int BinManager::set_timestamp(bin_component_t comp, uint32_t val, uint32_t ms){
