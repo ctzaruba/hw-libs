@@ -211,18 +211,27 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::catastropic_failure();
 	}
 
-#if defined(TARGET_BYZANCE_IODAG3E)
+#if defined(BYZANCE_SUPPORTS_6LOWPAN)
 	/*
 	 * LowpanBR - only if netsource is not lopwan and lowpanbr flag is set
 	 */
-	Configurator::get_lowpanbr(&tmp32);
+	rc = Configurator::get_lowpanbr(&tmp32);
+	if(rc){
+		ByzanceCore::catastropic_failure();
+	}
+
 	if(tmp32){
-		Configurator::get_netsource(&tmp32);
+		rc = Configurator::get_netsource(&tmp32);
+		if(rc){
+			ByzanceCore::catastropic_failure();
+		}
+
 		if(tmp32 != NETSOURCE_6LOWPAN){
 			LowpanBR::init(&_itf);
 		} else {
 			__ERROR("invalid configuration - netsource is lowpan while lowpanbr flag set\n");
 		}
+
 	}
 
 #endif
@@ -237,9 +246,16 @@ Byzance_Err_TypeDef Byzance::init(){
 	/*
 	 * LAUNCH flag reset and inform user about firmware change
 	 */
-    Configurator::get_launched(&tmp32);
+    rc = Configurator::get_launched(&tmp32);
+    if(rc){
+    	ByzanceCore::catastropic_failure();
+    }
 	if(tmp32){
-		Configurator::set_launched(0);
+		rc = Configurator::set_launched(0);
+		if(rc){
+			ByzanceCore::catastropic_failure();
+		}
+
 		__WARNING("launch flag reset\n");
 
 		_firmware_changed = true;
@@ -507,8 +523,13 @@ void Byzance::led_module(bool state){
 Byzance_Err_TypeDef Byzance::connect() {
 
 	uint32_t tmp32 = 0;
+	int rc = 0;
 
-	Configurator::get_netsource(&tmp32);
+	rc = Configurator::get_netsource(&tmp32);
+	if(rc){
+		ByzanceCore::catastropic_failure();
+	}
+
 	switch(tmp32){
 
 		case NETSOURCE_DISABLED:
@@ -585,7 +606,10 @@ Byzance_Err_TypeDef Byzance::connect() {
 		_link_connection_enabled = 1;
 	}
 
-	Configurator::get_webview(&tmp32);
+	rc = Configurator::get_webview(&tmp32);
+	if(rc){
+		ByzanceCore::catastropic_failure();
+	}
 	if(tmp32){
 		__LOG("webview enabled, launching now\n");
 		// inicializace HTTP serveru
@@ -719,14 +743,15 @@ void Byzance::_thread_byzance_function() {
 		// when autobackup is disabled during backup process,
 		// backup process is stopped
 		rc = Configurator::get_autobackup(&tmp32);
-		if(!rc){
-			if((!tmp32) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
-				BinManager::backup_stop();
-				__WARNING("backup process has been stopped because autobackup has been disabled\n");
-			}
-		} else {
-			__ERROR("autobackup determine error\n");
+		if(rc){
+			ByzanceCore::catastropic_failure();
 		}
+
+		if((!tmp32) && BinManager::is_busy(BIN_COMPONENT_BACKUP)){
+			BinManager::backup_stop();
+			__WARNING("backup process has been stopped because autobackup has been disabled\n");
+		}
+
 
 		/*
 		 * Connect procedura
@@ -745,11 +770,12 @@ void Byzance::_thread_byzance_function() {
 
 				__INFO("using interface: ");
 
-				int rc_conf = Configurator::get_netsource(&tmp32);
-				if(rc_conf){
-					__WARNING("error getting netsource from Configurator %d\n",rc_conf);
+				rc = Configurator::get_netsource(&tmp32);
+				if(rc){
+					ByzanceCore::catastropic_failure();
 				}
-				else switch(tmp32){
+
+				switch(tmp32){
 				case NETSOURCE_ETHERNET:
 					__INFO("ethernet\n");
 					break;
@@ -770,7 +796,7 @@ void Byzance::_thread_byzance_function() {
 				rc = _itf->connect();
 				__DEBUG("connect passed\n");
 				//wait_ms(100);
-				if(!rc && !rc_conf){
+				if(!rc){
 					__WARNING("interface is connected\n");
 					_link_connected = 1;
 					__LOG("interface ip = %s\n", _itf->get_ip_address());
@@ -788,7 +814,10 @@ void Byzance::_thread_byzance_function() {
 					// pointery na ethernet se predaji poddruzenym sluzbam
 					// sluzby se v dalsim kroku nastartuji
 					ByzanceClient::init_itf(Byzance::_itf);
-					Configurator::get_webview(&tmp32);
+					rc = Configurator::get_webview(&tmp32);
+					if(rc){
+						ByzanceCore::catastropic_failure();
+					}
 					if(tmp32){
 						// inicializace HTTP serveru
 						HttpServer::init_itf(Byzance::_itf);
@@ -816,7 +845,10 @@ void Byzance::_thread_byzance_function() {
 
 					__TRACE("connecting to NORMAL mqtt broker\n");
 					ByzanceClient::connect(&connection, &credentials);
-					Configurator::get_webview(&tmp32);
+					rc = Configurator::get_webview(&tmp32);
+					if(rc){
+						ByzanceCore::catastropic_failure();
+					}
 					if(tmp32){
 						// inicializace HTTP serveru
 						HttpServer::run();
