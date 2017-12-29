@@ -68,7 +68,7 @@ public:
      * When shit happens
      * TO DO
 	 */
-    static void catastropic_failure();
+    static void catastropic_failure(int code = 0);
 
 	/**
      * TO DO
