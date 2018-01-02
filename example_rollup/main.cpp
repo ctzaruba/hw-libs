@@ -308,6 +308,7 @@ void loop(){
 			char blocko_tmp[16];
 
 			to_computer("After AntiCollision = ");
+			blocko_buffer[0] = '\0';
 			for(uint8_t i = 0; i < 16; i++) {
 			  to_computer("%02X, ", rfid_data[i]);
 			  sprintf(blocko_tmp, "%02X", rfid_data[i]);
@@ -393,8 +394,8 @@ void loop(){
 	// integrate values
 
 	// shift integration window values to the right
-	for(int i = MICROPHONE_WINDOW-1; i>=0; i--){
-		mic_window[i+1] = mic_window[i];
+	for(int i = MICROPHONE_WINDOW - 2; i >= 0; i--){
+		mic_window[i + 1] = mic_window[i];
 	}
 
 	// new sample to the left
