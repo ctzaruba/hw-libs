@@ -66,18 +66,6 @@ public:
 	static void set_level(DebugLevel_t level);
 	static void enable_prefix(bool prefix = true);
 
-	/*
-	 *
-	 */
-	/*
-	static int	log(const char* format, ...);
-	static int	error(const char* format, ...);
-	static int	warning(const char* format, ...);
-	static int	info(const char* format, ...);
-	static int	debug(const char* format, ...);
-	static int	trace(const char* format, ...);
-	*/
-
 	static void log(const char* format, ...);
 	static void new_log(DebugLevel_t lvl, const char* comp, const char* func, int line, const char* format, ...);
 	static void prefix_str(DebugLevel_t lvl, char* prefix);
