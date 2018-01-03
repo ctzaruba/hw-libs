@@ -65,11 +65,15 @@
 #define	ROLLERDRIVE_LIGHT_POSTER_NEXT		((uint8_t) 4)	// Next poster.
 
 
-#define SYSTEM_EVENT_RUN_UP					((uint32_t) 0b0000001)
-#define SYSTEM_EVENT_STOP					((uint32_t) 0b0000010)
-#define SYSTEM_EVENT_RUN_DOWN				((uint32_t) 0b0000100)
-#define SYSTEM_EVENT_POSTER_MARK			((uint32_t) 0b0001000)
-#define SYSTEM_EVENT_WHITE_PAPER_MARK		((uint32_t) 0b0010000)
+#define SYSTEM_EVENT_RUN_UP					((uint32_t) 0b0000000001)
+#define SYSTEM_EVENT_STOP					((uint32_t) 0b0000000010)
+#define SYSTEM_EVENT_RUN_DOWN				((uint32_t) 0b0000000100)
+#define SYSTEM_EVENT_POSTER_MARK			((uint32_t) 0b0000001000)
+#define SYSTEM_EVENT_WHITE_PAPER_MARK		((uint32_t) 0b0000010000)
+#define SYSTEM_EVENT_IND_TOP_UP				((uint32_t) 0b0000100000)
+#define SYSTEM_EVENT_IND_TOP_DOWN			((uint32_t) 0b0001000000)
+#define SYSTEM_EVENT_IND_BOTTOM_UP			((uint32_t) 0b0010000000)
+#define SYSTEM_EVENT_IND_BOTTOM_DOWN		((uint32_t) 0b0100000000)
 
 #define SYSTEM_EVENT_POSTER_WAIT			((uint32_t) 0b0100000)
 
@@ -100,7 +104,9 @@ class RollerDrive{
 		uint8_t			calibration(void);
 		bool 			is_calibrated(void);
 		uint8_t 		get_poster_count(void);
-
+		uint8_t			run_ind_motor_up(bool top = false, bool bottom = false);
+		uint8_t			run_ind_motor_down(bool top = false, bool bottom = false);
+		uint8_t			run_ind_motor_stop();
 
 		uint32_t 		test_get_state_now(void);
 		uint32_t 		test_get_state_last(void);

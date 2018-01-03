@@ -123,7 +123,7 @@ void RollerDrive::_thread_function(void){
 
 		// Timeout expired?
 		if(_evt.status == osEventTimeout){
-			// Is remote controller connected?
+			// Is remote controller connected? Remote controller has the highest priority.
 			if(_rm_connected->read() == 1){
 				// Automatic mode = 1, manual = 0
 				if(_rm_onoff->read() == 0){
@@ -175,7 +175,6 @@ void RollerDrive::_thread_function(void){
 					// break;	// NO BREAK HERE - poster mode also necessary for auto mode
 
 				case MODE_POSTER:
-
 					// Run to final poster destination
 					if(_poster_dst != _poster_now){
 						if(_poster_dst > _poster_now){
@@ -259,6 +258,24 @@ void RollerDrive::_thread_function(void){
 				_event_remove(SYSTEM_EVENT_STOP);
 				_state_last = _state_now;
 				_stop();
+			}
+
+			// Individual motor control (for adding/removing posters), necessary to do it after stop motors cmd
+			if(_event_check(SYSTEM_EVENT_IND_TOP_UP)){
+				_event_remove(SYSTEM_EVENT_IND_TOP_UP);
+				_motors_up(true, false);
+			}
+			if(_event_check(SYSTEM_EVENT_IND_TOP_DOWN)){
+				_event_remove(SYSTEM_EVENT_IND_TOP_DOWN);
+				_motors_down(true, false);
+			}
+			if(_event_check(SYSTEM_EVENT_IND_BOTTOM_UP)){
+				_event_remove(SYSTEM_EVENT_IND_BOTTOM_UP);
+				_motors_up(false, true);
+			}
+			if(_event_check(SYSTEM_EVENT_IND_BOTTOM_DOWN)){
+				_event_remove(SYSTEM_EVENT_IND_BOTTOM_DOWN);
+				_motors_down(false, true);
 			}
 
 			// Poster mark was detected - calculate waiting time for stopping motors
@@ -515,6 +532,48 @@ uint8_t	RollerDrive::calibration(void){
 	_calib_done = false;
 	return 0;
 }
+
+
+uint8_t	RollerDrive::run_ind_motor_up(bool top, bool bottom){
+	if((_mode != MODE_MAN)){
+		__WARNING("run_ind_motor_up: Not MODE_MAN.n");
+		return 1;
+	}
+
+	if(top){
+		_event_add(SYSTEM_EVENT_IND_TOP_UP);
+	}
+	if(bottom){
+		_event_add(SYSTEM_EVENT_IND_BOTTOM_UP);
+	}
+	return 0;
+}
+
+uint8_t	RollerDrive::run_ind_motor_down(bool top, bool bottom){
+	if((_mode != MODE_MAN)){
+		__WARNING("run_ind_motor_down: Not MODE_MAN.n");
+		return 1;
+	}
+
+	if(top){
+		_event_add(SYSTEM_EVENT_IND_TOP_DOWN);
+	}
+	if(bottom){
+		_event_add(SYSTEM_EVENT_IND_BOTTOM_DOWN);
+	}
+	return 0;
+}
+
+
+uint8_t	RollerDrive::run_ind_motor_stop(void){
+	if((_mode != MODE_MAN)){
+		__WARNING("run_ind_motor_stop: Not MODE_MAN.n");
+		return 1;
+	}
+	_event_add(SYSTEM_EVENT_STOP);
+	return 0;
+}
+
 
 
 uint8_t RollerDrive::_proccess_time_edge(int32_t num){
