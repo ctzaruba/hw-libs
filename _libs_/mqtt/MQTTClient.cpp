@@ -17,6 +17,8 @@ MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ip
 
 }
 
+
+
 int MQTT::Client::sendPacket(int length, Countdown& countdown) {
 
 	__TRACE("zacatek sendPacket\n");
@@ -68,7 +70,7 @@ int MQTT::Client::decodePacket(int* value, int timeout){
             goto exit;
         }
 
-        rc = ipstack.read(&c, 1, timeout);
+        rc = ipstack.read(&c, 1, 100);
         if (rc != 1){
         	__ERROR("decode failed\n");
             goto exit;
@@ -138,32 +140,42 @@ int MQTT::Client::readPacket(Countdown& countdown) {
 		rc = BUFFER_OVERFLOW;
 		goto exit;
 	}
+	if(rem_len){
+		__TRACE("trying to read data from socket\n");
+		rc = ipstack.read(readbuf + len, rem_len, countdown.left_ms());
+		if(rc != rem_len){
+			__ERROR("error reading from socket - countdown expired or socket error rc = %d\n",rc);
+			goto exit;
+		}
+	}
 
 	// dokud je něco třeba ještě číst, tak to snažím číst;
 	// když vyprší timeout na čtení, vyskočím na konec s chybou
+	/*
 	while(rem_len){
 
 		// return positive - number of received bytes
 		// negative - error code
-		ret = ipstack.read(readbuf + len, rem_len, countdown.left_ms());
-		__TRACE("readPacket pred: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, ret, len);
+		ret = ipstack.read(readbuf + len, rem_len, 10);
+		//__ERROR("readPacket pred: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, ret, len);
 
 		if(ret>0){
 			len+=ret;
 			rem_len-=ret;
 		} else {
-			__TRACE("read failed, rc=%d\n", ret);
+            __ERROR("read failed, waitign, rem_len = %d, read = %d, len = %d\n", rem_len, ret, len);
+			Thread::wait(70);
 			//isconnected = false;
-			goto exit;
+			//goto exit;
 		}
 
-		__TRACE("readPacket po: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, ret, len);
+		//__ERROR("readPacket po: timeout = %d, rem_len = %d, read = %d, len = %d\n", countdown.left_ms(), rem_len, ret, len);
 
 		if(countdown.left_ms()<=0){
 			__ERROR("readPacket: vyprsel timeout pro cteni, t=%d, neprecetlo se %d\n", countdown.left_ms(), rem_len);
-			goto exit;
+			//goto exit;
 		}
-	}
+	}*/
 
 	__TRACE("readPacket: all data are read, t=%d\n", countdown.left_ms());
 
@@ -321,8 +333,9 @@ int MQTT::Client::cycle(Countdown& countdown) {
 		}
 
         case PINGRESP:
-        	__DEBUG(">>> PING RECEIVED, t = %d ms\n", _ping_timer.read_ms());
-        	_ping_timer.stop();
+            _ping_timer.stop();
+            __ERROR("ping took %d\n",_ping_timer.read_ms());
+        	//ByzanceLogger::debug(">>>>>>>> Pin outstanding se VYPL\n");
             ping_waiting = false;
             break;
     }
@@ -357,11 +370,9 @@ int MQTT::Client::keepalive() {
 
         // ping packet se podarilo serializovat a odeslat
         if (len > 0 && (rc = sendPacket(len, countdown)) == SUCCESS) {
-        	__DEBUG("ping request sent\n");
-
-        	_ping_timer.reset();
-        	_ping_timer.start();
-
+        	__TRACE(">>>> POSLAL JSEM PING, setting ping outstanding\n");
+            _ping_timer.reset();
+            _ping_timer.start();
             ping_waiting = true;
             return SUCCESS;
 
