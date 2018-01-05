@@ -191,6 +191,8 @@ private:
 
     //FP<void, MessageData&> defaultMessageHandler;
 
+    Timer _ping_timer;
+
     bool isconnected;
 
 };

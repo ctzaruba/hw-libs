@@ -321,7 +321,8 @@ int MQTT::Client::cycle(Countdown& countdown) {
 		}
 
         case PINGRESP:
-        	//ByzanceLogger::debug(">>>>>>>> Pin outstanding se VYPL\n");
+        	__DEBUG(">>> PING RECEIVED, t = %d ms\n", _ping_timer.read_ms());
+        	_ping_timer.stop();
             ping_waiting = false;
             break;
     }
@@ -356,7 +357,11 @@ int MQTT::Client::keepalive() {
 
         // ping packet se podarilo serializovat a odeslat
         if (len > 0 && (rc = sendPacket(len, countdown)) == SUCCESS) {
-        	__TRACE(">>>> POSLAL JSEM PING, setting ping outstanding\n");
+        	__DEBUG("ping request sent\n");
+
+        	_ping_timer.reset();
+        	_ping_timer.start();
+
             ping_waiting = true;
             return SUCCESS;
 
