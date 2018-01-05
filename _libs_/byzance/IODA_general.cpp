@@ -211,7 +211,7 @@ Byzance_Err_TypeDef Byzance::init(){
 		ByzanceCore::catastropic_failure();
 	}
 
-#if defined(BYZANCE_SUPPORTS_6LOWPAN)
+#if BYZANCE_SUPPORTS_6LOWPAN
 	/*
 	 * LowpanBR - only if netsource is not lopwan and lowpanbr flag is set
 	 */
@@ -801,6 +801,8 @@ void Byzance::_thread_byzance_function() {
 					_link_connected = 1;
 					__LOG("interface ip = %s\n", _itf->get_ip_address());
 					__INFO("interface mac = %s\n", _itf->get_mac_address());
+
+#if BYZANCE_SUPPORTS_6LOWPAN
 					//setting up dns client for lowpan
 					if(tmp32 == NETSOURCE_6LOWPAN){
 						//get ipv6 border router address
@@ -811,6 +813,8 @@ void Byzance::_thread_byzance_function() {
 							_itf->add_dns_server(dns);	//add it as DNS server
 						}
 					}
+#endif
+
 					// pointery na ethernet se predaji poddruzenym sluzbam
 					// sluzby se v dalsim kroku nastartuji
 					ByzanceClient::init_itf(Byzance::_itf);

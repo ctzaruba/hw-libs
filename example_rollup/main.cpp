@@ -133,6 +133,73 @@ MESSAGE_INPUT(blocko_roller_set_poster, INTEGER, {
 MESSAGE_OUTPUT(blocko_roller_poster_cnt,INTEGER);
 
 
+/**
+ * Blocko output for individual motor driving.
+ */
+DIGITAL_INPUT(blocko_roller_motor_top_up, {
+	if(roller == NULL){
+		to_computer("ERROR: roller == NUL\n");
+		return;
+	}
+	to_computer("Roller top up: %d\n",value);
+	uint8_t ret = roller->run_ind_motor_up(true, false);
+
+	if(ret != 0){
+		to_computer("Roller top up: failed %d\n", ret);
+	}
+});
+DIGITAL_INPUT(blocko_roller_motor_top_down, {
+	if(roller == NULL){
+		to_computer("ERROR: roller == NUL\n");
+		return;
+	}
+	to_computer("Roller top down: %d\n",value);
+	uint8_t ret = roller->run_ind_motor_down(true, false);
+
+	if(ret != 0){
+		to_computer("Roller top down: failed %d\n", ret);
+	}
+});
+
+DIGITAL_INPUT(blocko_roller_motor_bottom_up, {
+	if(roller == NULL){
+		to_computer("ERROR: roller == NUL\n");
+		return;
+	}
+	to_computer("Roller bottom up: %d\n",value);
+	uint8_t ret = roller->run_ind_motor_up(false, true);
+
+	if(ret != 0){
+		to_computer("Roller bottom up: failed %d\n", ret);
+	}
+});
+
+DIGITAL_INPUT(blocko_roller_motor_bottom_down, {
+	if(roller == NULL){
+		to_computer("ERROR: roller == NUL\n");
+		return;
+	}
+	to_computer("Roller bottom down: %d\n",value);
+	uint8_t ret = roller->run_ind_motor_down(false, true);
+
+	if(ret != 0){
+		to_computer("Roller bottom down: failed %d\n", ret);
+	}
+});
+
+DIGITAL_INPUT(blocko_roller_motor_stop, {
+	if(roller == NULL){
+		to_computer("ERROR: roller == NUL\n");
+		return;
+	}
+	to_computer("Roller stop: %d\n",value);
+	uint8_t ret = roller->run_ind_motor_stop();
+
+	if(ret != 0){
+		to_computer("Roller stop: failed %d\n", ret);
+	}
+});
+
 
 /*
  * Blocko input for servo
@@ -308,6 +375,7 @@ void loop(){
 			char blocko_tmp[16];
 
 			to_computer("After AntiCollision = ");
+			blocko_buffer[0] = '\0';
 			for(uint8_t i = 0; i < 16; i++) {
 			  to_computer("%02X, ", rfid_data[i]);
 			  sprintf(blocko_tmp, "%02X", rfid_data[i]);
@@ -393,8 +461,8 @@ void loop(){
 	// integrate values
 
 	// shift integration window values to the right
-	for(int i = MICROPHONE_WINDOW-1; i>=0; i--){
-		mic_window[i+1] = mic_window[i];
+	for(int i = MICROPHONE_WINDOW - 2; i >= 0; i--){
+		mic_window[i + 1] = mic_window[i];
 	}
 
 	// new sample to the left

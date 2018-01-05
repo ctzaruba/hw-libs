@@ -288,10 +288,6 @@ uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, strin
 		(*json)["error_code"] = picojson::value((double)rc);
 	}
 
-	#if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
-		ByzanceJson::show(*json);
-	#endif
-
 	/*
 	 * SERIALIZE RESPONSE
 	 */
