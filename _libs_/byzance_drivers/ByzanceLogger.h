@@ -27,29 +27,26 @@ typedef enum{
 #define LOGGER_MUTEX_TIMEOUT 100
 
 #if BYZANCE_BOOTLOADER
-
-#define LOGGER_MUTEX_DEFINITION_H
-
-#define LOGGER_MUTEX_DEFINITION_C
-
-#define	LOGGER_MUTEX_LOCK
-
-#define	LOGGER_MUTEX_UNLOCK
-
+	#define LOGGER_MUTEX_DEFINITION_H
+	#define LOGGER_MUTEX_DEFINITION_C
+	#define	LOGGER_MUTEX_LOCK
+	#define	LOGGER_MUTEX_UNLOCK
 #else
-
-#define LOGGER_MUTEX_DEFINITION_H	static Mutex _lock
-
-#define LOGGER_MUTEX_DEFINITION_C	Mutex	ByzanceLogger::_lock
-
-#define	LOGGER_MUTEX_LOCK \
+	#define LOGGER_MUTEX_DEFINITION_H	static Mutex _lock
+	#define LOGGER_MUTEX_DEFINITION_C	Mutex	ByzanceLogger::_lock
+	#define	LOGGER_MUTEX_LOCK \
 	if(_lock.lock(LOGGER_MUTEX_TIMEOUT)!=osOK){\
-		return -2;\
-	}\
+		return;\
+	}
 
-#define	LOGGER_MUTEX_UNLOCK _lock.unlock()
+	#define	LOGGER_MUTEX_UNLOCK _lock.unlock()
 
 #endif
+
+#define LOGGER_INIT_CHECK \
+	if(!_initialised){\
+		return;\
+	}
 
 class ByzanceLogger {
 

@@ -43,10 +43,9 @@ void ByzanceLogger::enable_prefix(bool prefix){
 
 void ByzanceLogger::log(const char* format, ...){
 
-	// logger is not initialised
-	if (!ByzanceLogger::_initialised) {
-		return;
-	}
+	LOGGER_INIT_CHECK;
+
+	LOGGER_MUTEX_LOCK;
 
 	/*
 	 * serialize text
@@ -75,17 +74,19 @@ void ByzanceLogger::log(const char* format, ...){
 			break;
 	#endif
 	}
+
+	LOGGER_MUTEX_UNLOCK;
 }
 
 void ByzanceLogger::new_log(DebugLevel_t lvl, const char* comp, const char* func, int line, const char* format, ...){
 
-	// logger is not initialised
-	if (!ByzanceLogger::_initialised) {
-		return;
-	}
+	LOGGER_INIT_CHECK;
+
+	LOGGER_MUTEX_LOCK;
 
 	// log level is lower than requested
 	if(_log_level<lvl){
+		LOGGER_MUTEX_UNLOCK;
 		return;
 	}
 
@@ -137,6 +138,8 @@ void ByzanceLogger::new_log(DebugLevel_t lvl, const char* comp, const char* func
 			break;
 	#endif
 	}
+
+	LOGGER_MUTEX_UNLOCK;
 }
 
 void ByzanceLogger::prefix_str(DebugLevel_t lvl, char* prefix){
