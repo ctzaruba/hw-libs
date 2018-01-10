@@ -43,10 +43,11 @@ extern void bootloader_print(const char* format, ...);
 
 #endif
 
-#define CONFIGURATOR_INIT_CHECK 	if(!_initialised){\
-	__ERROR("trying to get/set config but Configurator is not initiased yet\n");\
-	return CONFIG_ERROR_UNINITIALISED;\
-	}\
+#define CONFIGURATOR_INIT_CHECK \
+	if(!_initialised){\
+		__ERROR("trying to get/set config but Configurator is not initiased yet\n");\
+		return CONFIG_ERROR_UNINITIALISED;\
+	}
 
 
 class Configurator {
