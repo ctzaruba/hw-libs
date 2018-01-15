@@ -10,7 +10,7 @@
 #define MICROPHONE_WINDOW		256		// length (in samples) of integration window
 #define MICROPHONE_THRESHOLD	26000 	// threshold for analog value from ADC
 #define MICROPHONE_TIMEOUT		800		// timeout in milliseconds to ignore other peaks in signal
-
+#define COEF 0.7
 
 void to_computer(const char* format, ...);
 
@@ -26,7 +26,7 @@ MFRC522 rfid(Y20, Y21, NC);
 //initiate I2C for SHT21
 I2C i2c(Y20, Y21);
 SHT21 sht(&i2c);
-AnalogIn   light(X05);
+AnalogIn   light(Y19);
 //initiate I2C for MS5637
 ms5637 ms(Y20,Y21);
 
@@ -62,6 +62,8 @@ bool clv_unlock = 0;
 bool open_current = 0;
 bool open_previous = 0;
 
+bool auto_backlight=true;
+
 uint8_t rc = 0;
 uint8_t tmp8 = 0;
 
@@ -75,6 +77,9 @@ ANALOG_OUTPUT(blocko_humidity_sht21);
 ANALOG_OUTPUT(blocko_light_intensity);
 
 ANALOG_INPUT(blocko_backlight, {
+	if(auto_backlight){	//if auto backlight is on
+		return;
+	}
 	if(value < 0 || value > 1){
 		backlight.write(1);
 		return;
@@ -206,6 +211,13 @@ DIGITAL_INPUT(blocko_roller_motor_stop, {
  */
 DIGITAL_INPUT(blocko_clv_unlock, {
     clv_unlock = value;
+});
+
+/*
+ * Blocko input auto backlight (true/false)
+ */
+DIGITAL_INPUT(blocko_auto_backlight, {
+    auto_backlight = value;
 });
 
 /*
@@ -418,6 +430,18 @@ void loop(){
 	    float light_int = (float)(32768-light.read_u16());
 	    blocko_light_intensity(light_int);
 		to_computer("light: %f\n",light_int);
+
+		/*
+		 * handle baclight
+		 */
+
+		if(auto_backlight){
+			static float light_filtered = 0;
+			light_filtered = light_filtered*COEF + abs(light_int)*(1.0-COEF);
+			printf("filtered is %f setting %f\n",light_filtered,(light_filtered/32768.0));
+			backlight.write((light_filtered/32768.0));//1.0-(light_filtered/32768.0));
+		}
+
 
 	    /*
 	     * Handle magnetic open sensor
