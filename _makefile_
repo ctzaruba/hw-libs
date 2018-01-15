@@ -221,13 +221,13 @@ ifeq ($(ADD_LIBRARIES), 1)
 	SYS_OBJECTS += ./_libs_/libraries/ms5637.$(BUILD_TARGET).o  
   SYS_OBJECTS += ./_libs_/libraries/TCA6424A.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/PCA9536.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/libraries/MFRC522.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/MFRC522_I2C.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/TLC59116.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/TripleSevenSeg.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/DHT.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/SHT21_ncleee.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/Servo.$(BUILD_TARGET).o
-   SYS_OBJECTS += ./_libs_/libraries/RollerDrive.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/RollerDrive.$(BUILD_TARGET).o
     
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/libraries

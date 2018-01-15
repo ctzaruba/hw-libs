@@ -239,7 +239,11 @@ constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool DS1820_DEBUGGING = true;
 constexpr DebugLevel_t DS1820_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
-
+/*
+ * MFRC522 - RFID
+ */
+constexpr bool MFRC_NEW_DEBUGGING = true;
+constexpr DebugLevel_t MFRC_NEW_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 
 #if BYZANCE_BOOTLOADER
