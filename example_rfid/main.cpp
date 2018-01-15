@@ -1,15 +1,15 @@
 #include "byzance.h"
 #include "MFRC522.h"
 
+// third arument is optional
 MFRC522    RfChip(X07, X06, X15);
 
-int err;
 #define BYZANCE_OVER_USB 0
 
 #if BYZANCE_OVER_USB
-USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
-Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
 void to_computer(const char* format, ...);
@@ -28,8 +28,6 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
-void ShowReaderDetails();
-
 void init(){
 
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
@@ -41,12 +39,13 @@ void init(){
 	// Get the MFRC522 software version
 	uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
 	to_computer("MFRC522 Software Version: 0x%02X", v);
-	if (v == 0x91)
+	if (v == 0x91){
 		to_computer(" = v1.0");
-	else if (v == 0x92)
+	} else if (v == 0x92){
 		to_computer(" = v2.0");
-	else
+	} else {
 		to_computer(" (unknown)");
+	}
 	to_computer("\n");
 	// When 0x00 or 0xFF is returned, communication probably failed
 	if ((v == 0x00) || (v == 0xFF)) {

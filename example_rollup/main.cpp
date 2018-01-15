@@ -21,7 +21,7 @@ uint32_t mic_window[MICROPHONE_WINDOW];
 Servo myservo(X15);
 
 // MFRC522
-MFRC522 rfid(Y20, Y21, NC);
+MFRC522 RfChip(Y20, Y21);
 
 //initiate I2C for SHT21
 I2C i2c(Y20, Y21);
@@ -65,7 +65,9 @@ bool open_previous = 0;
 uint8_t rc = 0;
 uint8_t tmp8 = 0;
 
-int err;
+char rfid_buffer[32];
+char tmp_buff[8];
+
 #define BYZANCE_OVER_USB 0
 
 ANALOG_OUTPUT(blocko_temperatre_ms5637);
@@ -224,19 +226,13 @@ DIGITAL_OUTPUT(blocko_microphone);
 MESSAGE_OUTPUT(blocko_rfid, STRING);
 
 
-
-
 #if BYZANCE_OVER_USB
-USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
-Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
 
-
-// Look for new cards
-uint8_t rfid_data[MAX_LEN];
-uint8_t buffer[16];
 uint32_t i = 0;
 uint8_t poster_cnt = 0;
 
@@ -276,19 +272,24 @@ void init(){
 
 	/*
 	 * init RFID
-	 * set power + gain to maximum and read back
 	 */
-	rfid.begin();
-	rfid.writeToRegister(RFCfgReg, 0x70);
-
-	rc = rfid.readFromRegister(RFCfgReg);
-	to_computer("RFCfgReg = %X\n", rc);
-
-	rfid.writeToRegister(GsNReg, 0xFF);
-
-	rc = rfid.readFromRegister(GsNReg);
-	to_computer("GsNReg = %X\n", rc);
-
+	RfChip.PCD_Init();
+	to_computer("RFchip init done\n");
+	// Get the MFRC522 software version
+	uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+	to_computer("MFRC522 Software Version: 0x%02X", v);
+	if (v == 0x91){
+		to_computer(" = v1.0");
+	} else if (v == 0x92){
+		to_computer(" = v2.0");
+	} else {
+		to_computer(" (unknown)");
+	}
+	to_computer("\n");
+	// When 0x00 or 0xFF is returned, communication probably failed
+	if ((v == 0x00) || (v == 0xFF)) {
+		to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+	}
 
 	// Roller driver init and config.
 	roller = new RollerDrive();
@@ -312,6 +313,7 @@ void init(){
 }
 
 void loop(){
+
 	/*
 	 * Execute every second
 	 */
@@ -332,69 +334,33 @@ void loop(){
 			}
 		}
 
-		// clean buffer
-		memset(rfid_data, 0x00, 16);
+		// Look for new cards
+		if (RfChip.PICC_IsNewCardPresent()){
+			to_computer("card is present\n");
 
-		/*
-		 * If we find a tag, this will be the type of that tag.
-	 	 * 0x4400 = Mifare_UltraLight
-	 	 * 0x0400 = Mifare_One(S50)
-	 	 * 0x0200 = Mifare_One(S70)
-	 	 * 0x0800 = Mifare_Pro(X)
-	 	 * 0x4403 = Mifare_DESFire
-	 	 */
-		int status = rfid.requestTag(MF1_REQIDL, rfid_data);
-		if (status == MI_OK) {
+			// Select one of the cards
+			if (RfChip.PICC_ReadCardSerial()){
 
-			to_computer("tag detected, type: ");
+				rfid_buffer[0] = '\0';
 
-			if((rfid_data[0]==0x44)&&(rfid_data[1]==0x00)){
-				to_computer("MifareUltraLight\n");
-			} else if((rfid_data[0]==0x04)&&(rfid_data[1]==0x00)){
-				to_computer("MifareOne-S50\n");
-			} else if ((rfid_data[0]==0x02)&&(rfid_data[1]==0x00)){
-				to_computer("MifareOne(S70)\n");
-			} else if ((rfid_data[0]==0x08)&&(rfid_data[1]==0x00)){
-				to_computer("MifarePro(X)\n");
-			} else if ((rfid_data[0]==0x44)&&(rfid_data[1]==0x03)){
-				to_computer("MifareDESFire\n");
-			} else {
-				to_computer("unknown\n");
+				// Print Card UID
+				to_computer("Card UID: ");
+				for (uint8_t i = 0; i < RfChip.uid.size; i++){
+					  sprintf(tmp_buff, "%02X", RfChip.uid.uidByte[i]);
+					  strcat(rfid_buffer, tmp_buff);
+				}
+
+				blocko_rfid((char*)rfid_buffer);
+				to_computer("card uid = %s\n", rfid_buffer);
 			}
 
-			// calculate the anti-collision value for the currently detected
-			// tag and write the serial into the data array.
-			status = rfid.antiCollision(rfid_data);
-			if (status == MI_OK) {
-				to_computer("collision status OK\n");
-			} else {
-				to_computer("collision status ERROR\n");
-			}
+			// Print Card type
+			uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
+			to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
 
-			char blocko_buffer[32];
-			char blocko_tmp[16];
-
-			to_computer("After AntiCollision = ");
-			blocko_buffer[0] = '\0';
-			for(uint8_t i = 0; i < 16; i++) {
-			  to_computer("%02X, ", rfid_data[i]);
-			  sprintf(blocko_tmp, "%02X", rfid_data[i]);
-			  strcat(blocko_buffer, blocko_tmp);
-			}
-			to_computer("\n");
-
-			// send card number to Homer
-			blocko_rfid((char*)blocko_buffer);
-
-		    memcpy(buffer, rfid_data, 16);
-
-		    rfid.selectTag(buffer);
-
-			// Stop the tag and get ready for reading a new tag.
-			rfid.haltTag();
 
 		} else {
-			//to_computer("tag error\n ");
+			to_computer("card isn't present\n");
 		}
 
 
