@@ -79,7 +79,7 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 
-#define MFRC523_ADDR 0x5E
+#define MFRC522_ADDR 0x5E
 /**
 * MFRC522 example
 *
@@ -151,89 +151,81 @@
 * @endcode
 */
 
-class MFRC522_I2C {
+class MFRC522 {
 public:
-
-#define USE_I2C
-
-#ifdef USE_I2C
-#define SHIFT
-#else
-#define	SHIFT <<1
-#endif
 
   /**
    * MFRC522 registers (described in chapter 9 of the datasheet).
-   * When using SPI all addresses are shifted one bit left in the "SPI address byte" (section 8.1.2.3)
+   * When using SPI all addresses areed one bit left in the "SPI address byte" (section 8.1.2.3)
    */
   enum PCD_Register {
     // Page 0: Command and status
     //                0x00        // reserved for future use
-    CommandReg      = 0x01 SHIFT,  // starts and stops command execution
-    ComIEnReg       = 0x02 SHIFT,  // enable and disable interrupt request control bits
-    DivIEnReg       = 0x03 SHIFT,  // enable and disable interrupt request control bits
-    ComIrqReg       = 0x04 SHIFT,  // interrupt request bits
-    DivIrqReg       = 0x05 SHIFT,  // interrupt request bits
-    ErrorReg        = 0x06 SHIFT,  // error bits showing the error status of the last command executed
-    Status1Reg      = 0x07 SHIFT,  // communication status bits
-    Status2Reg      = 0x08 SHIFT,  // receiver and transmitter status bits
-    FIFODataReg     = 0x09 SHIFT,  // input and output of 64 byte FIFO buffer
-    FIFOLevelReg    = 0x0A SHIFT,  // number of bytes stored in the FIFO buffer
-    WaterLevelReg   = 0x0B SHIFT,  // level for FIFO underflow and overflow warning
-    ControlReg      = 0x0C SHIFT,  // miscellaneous control registers
-    BitFramingReg   = 0x0D SHIFT,  // adjustments for bit-oriented frames
-    CollReg         = 0x0E SHIFT,  // bit position of the first bit-collision detected on the RF interface
+    CommandReg      = 0x01,  // starts and stops command execution
+    ComIEnReg       = 0x02,  // enable and disable interrupt request control bits
+    DivIEnReg       = 0x03,  // enable and disable interrupt request control bits
+    ComIrqReg       = 0x04,  // interrupt request bits
+    DivIrqReg       = 0x05,  // interrupt request bits
+    ErrorReg        = 0x06,  // error bits showing the error status of the last command executed
+    Status1Reg      = 0x07,  // communication status bits
+    Status2Reg      = 0x08,  // receiver and transmitter status bits
+    FIFODataReg     = 0x09,  // input and output of 64 byte FIFO buffer
+    FIFOLevelReg    = 0x0A,  // number of bytes stored in the FIFO buffer
+    WaterLevelReg   = 0x0B,  // level for FIFO underflow and overflow warning
+    ControlReg      = 0x0C,  // miscellaneous control registers
+    BitFramingReg   = 0x0D,  // adjustments for bit-oriented frames
+    CollReg         = 0x0E,  // bit position of the first bit-collision detected on the RF interface
     //                0x0F        // reserved for future use
 
     // Page 1:Command
     //                0x10        // reserved for future use
-    ModeReg         = 0x11 SHIFT,  // defines general modes for transmitting and receiving
-    TxModeReg       = 0x12 SHIFT,  // defines transmission data rate and framing
-    RxModeReg       = 0x13 SHIFT,  // defines reception data rate and framing
-    TxControlReg    = 0x14 SHIFT,  // controls the logical behavior of the antenna driver pins TX1 and TX2
-    TxASKReg        = 0x15 SHIFT,  // controls the setting of the transmission modulation
-    TxSelReg        = 0x16 SHIFT,  // selects the internal sources for the antenna driver
-    RxSelReg        = 0x17 SHIFT,  // selects internal receiver settings
-    RxThresholdReg  = 0x18 SHIFT,  // selects thresholds for the bit decoder
-    DemodReg        = 0x19 SHIFT,  // defines demodulator settings
+    ModeReg         = 0x11,  // defines general modes for transmitting and receiving
+    TxModeReg       = 0x12,  // defines transmission data rate and framing
+    RxModeReg       = 0x13,  // defines reception data rate and framing
+    TxControlReg    = 0x14,  // controls the logical behavior of the antenna driver pins TX1 and TX2
+    TxASKReg        = 0x15,  // controls the setting of the transmission modulation
+    TxSelReg        = 0x16,  // selects the internal sources for the antenna driver
+    RxSelReg        = 0x17,  // selects internal receiver settings
+    RxThresholdReg  = 0x18,  // selects thresholds for the bit decoder
+    DemodReg        = 0x19,  // defines demodulator settings
     //                0x1A        // reserved for future use
     //                0x1B        // reserved for future use
-    MfTxReg         = 0x1C SHIFT,  // controls some MIFARE communication transmit parameters
-    MfRxReg         = 0x1D SHIFT,  // controls some MIFARE communication receive parameters
+    MfTxReg         = 0x1C,  // controls some MIFARE communication transmit parameters
+    MfRxReg         = 0x1D,  // controls some MIFARE communication receive parameters
     //                0x1E        // reserved for future use
-    SerialSpeedReg  = 0x1F SHIFT,  // selects the speed of the serial UART interface
+    SerialSpeedReg  = 0x1F,  // selects the speed of the serial UART interface
 
     // Page 2: Configuration
     //                0x20        // reserved for future use
-    CRCResultRegH   = 0x21 SHIFT,  // shows the MSB and LSB values of the CRC calculation
-    CRCResultRegL   = 0x22 SHIFT,
+    CRCResultRegH   = 0x21,  // shows the MSB and LSB values of the CRC calculation
+    CRCResultRegL   = 0x22,
     //                0x23        // reserved for future use
-    ModWidthReg     = 0x24 SHIFT,  // controls the ModWidth setting?
+    ModWidthReg     = 0x24,  // controls the ModWidth setting?
     //                0x25        // reserved for future use
-    RFCfgReg        = 0x26 SHIFT,  // configures the receiver gain
-    GsNReg          = 0x27 SHIFT,  // selects the conductance of the antenna driver pins TX1 and TX2 for modulation
-    CWGsPReg        = 0x28 SHIFT,  // defines the conductance of the p-driver output during periods of no modulation
-    ModGsPReg       = 0x29 SHIFT,  // defines the conductance of the p-driver output during periods of modulation
-    TModeReg        = 0x2A SHIFT,  // defines settings for the internal timer
-    TPrescalerReg   = 0x2B SHIFT,  // the lower 8 bits of the TPrescaler value. The 4 high bits are in TModeReg.
-    TReloadRegH     = 0x2C SHIFT,  // defines the 16-bit timer reload value
-    TReloadRegL     = 0x2D SHIFT,
-    TCntValueRegH   = 0x2E SHIFT,  // shows the 16-bit timer value
-    TCntValueRegL   = 0x2F SHIFT,
+    RFCfgReg        = 0x26,  // configures the receiver gain
+    GsNReg          = 0x27,  // selects the conductance of the antenna driver pins TX1 and TX2 for modulation
+    CWGsPReg        = 0x28,  // defines the conductance of the p-driver output during periods of no modulation
+    ModGsPReg       = 0x29,  // defines the conductance of the p-driver output during periods of modulation
+    TModeReg        = 0x2A,  // defines settings for the internal timer
+    TPrescalerReg   = 0x2B,  // the lower 8 bits of the TPrescaler value. The 4 high bits are in TModeReg.
+    TReloadRegH     = 0x2C,  // defines the 16-bit timer reload value
+    TReloadRegL     = 0x2D,
+    TCntValueRegH   = 0x2E,  // shows the 16-bit timer value
+    TCntValueRegL   = 0x2F,
 
     // Page 3:Test Registers
     //                0x30        // reserved for future use
-    TestSel1Reg     = 0x31 SHIFT,  // general test signal configuration
-    TestSel2Reg     = 0x32 SHIFT,  // general test signal configuration
-    TestPinEnReg    = 0x33 SHIFT,  // enables pin output driver on pins D1 to D7
-    TestPinValueReg = 0x34 SHIFT,  // defines the values for D1 to D7 when it is used as an I/O bus
-    TestBusReg      = 0x35 SHIFT,  // shows the status of the internal test bus
-    AutoTestReg     = 0x36 SHIFT,  // controls the digital self test
-    VersionReg      = 0x37 SHIFT,  // shows the software version
-    AnalogTestReg   = 0x38 SHIFT,  // controls the pins AUX1 and AUX2
-    TestDAC1Reg     = 0x39 SHIFT,  // defines the test value for TestDAC1
-    TestDAC2Reg     = 0x3A SHIFT,  // defines the test value for TestDAC2
-    TestADCReg      = 0x3B SHIFT   // shows the value of ADC I and Q channels
+    TestSel1Reg     = 0x31,  // general test signal configuration
+    TestSel2Reg     = 0x32,  // general test signal configuration
+    TestPinEnReg    = 0x33,  // enables pin output driver on pins D1 to D7
+    TestPinValueReg = 0x34,  // defines the values for D1 to D7 when it is used as an I/O bus
+    TestBusReg      = 0x35,  // shows the status of the internal test bus
+    AutoTestReg     = 0x36,  // controls the digital self test
+    VersionReg      = 0x37,  // shows the software version
+    AnalogTestReg   = 0x38,  // controls the pins AUX1 and AUX2
+    TestDAC1Reg     = 0x39,  // defines the test value for TestDAC1
+    TestDAC2Reg     = 0x3A,  // defines the test value for TestDAC2
+    TestADCReg      = 0x3B   // shows the value of ADC I and Q channels
     //                0x3C        // reserved for production tests
     //                0x3D        // reserved for production tests
     //                0x3E        // reserved for production tests
@@ -358,12 +350,12 @@ public:
   * @param cs    SPI CS pin
   * @param reset Reset pin
   */
-  MFRC522_I2C(PinName sda, PinName scl,PinName reset);
+  MFRC522(PinName sda, PinName scl,PinName reset);
 
   /**
   * MFRC522 destructor
   */
-  ~MFRC522_I2C();
+  ~MFRC522();
   
 
   // ************************************************************************************
@@ -794,8 +786,8 @@ public:
 
 
 private:
-  I2C              m_I2C;
-  DigitalOut       m_RESET;
+  I2C              _I2C;
+  DigitalOut       _reset;
 
   /**
    * Helper function for the two-step MIFARE Classic protocol operations Decrement, Increment and Restore.
