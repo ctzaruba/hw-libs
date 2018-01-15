@@ -1,11 +1,7 @@
 #include "byzance.h"
-#include "MFRC522_I2C.h"
+#include "MFRC522.h"
 
-//initiate I2C for RC522
-//MFRC522 rfid(X07,X06,X15);//MFRC522    RfChip   (X14, X12, X10, X08, X04);
-//zdroj https://github.com/ljos/MFRC522
-
-MFRC522_I2C    RfChip(X07, X06, X15);
+MFRC522    RfChip(X07, X06, X15);
 
 int err;
 #define BYZANCE_OVER_USB 0
@@ -40,9 +36,6 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-
-	//rfid.begin();
-
 	RfChip.PCD_Init();
 	to_computer("RFchip init done\n");
 	// Get the MFRC522 software version
@@ -60,77 +53,33 @@ void init(){
 		to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
 	}
 
-	/*
-	bool test;
-	test = RfChip.PCD_PerformSelfTest();
-	to_computer("self test = %d\n", test);
-	*/
-
-	/*
-	uint8_t version = rfid.getFirmwareVersion();
-	if (! version) {
-		to_computer("Didn't find MFRC522 board.");
-		while(1); //halt
-	}
-
-	to_computer("Found chip MFRC522\n");
-	to_computer("Firmware ver. 0x%X", version);
-
-	if (rfid.digitalSelfTestPass()) {
-		to_computer("Digital self test by MFRC522 passed.");
-	} else {
-		to_computer("Digital self test by MFRC522 failed.");
-	}
-	*/
-
-
 }
 
 void loop(){
 
-	nas_start:
-
 	// Look for new cards
-	if (!RfChip.PICC_IsNewCardPresent()){
-		to_computer("karta neni present\n");
-		wait_ms(500);
-		goto nas_start;
+	if (RfChip.PICC_IsNewCardPresent()){
+		to_computer("card is present\n");
+
+		// Select one of the cards
+		if (RfChip.PICC_ReadCardSerial()){
+
+			// Print Card UID
+			to_computer("Card UID: ");
+			for (uint8_t i = 0; i < RfChip.uid.size; i++){
+				to_computer("%02X", RfChip.uid.uidByte[i]);
+			}
+			to_computer("\n");
+		}
+
+		// Print Card type
+		uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
+		to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
+
+
+	} else {
+		to_computer("card isn't present\n");
 	}
-
-	to_computer("++++++++++++++++++++\n");
-	to_computer("++++++++++++++++++++\n");
-	to_computer("++++++++++++++++++++\n");
-	to_computer("karta !!JE!! present\n");
-	to_computer("++++++++++++++++++++\n");
-	to_computer("++++++++++++++++++++\n");
-	to_computer("++++++++++++++++++++\n");
-
-	// Select one of the cards
-	if (!RfChip.PICC_ReadCardSerial()){
-		to_computer("nedari se cteni");
-		wait_ms(500);
-		goto nas_start;
-	}
-
-	to_computer("++++++++++++++++++++\n");
-	to_computer("++++++++++++++++++++\n");
-	to_computer("++++++++++++++++++++\n");
-	to_computer("serial se nacetl\n");
-	to_computer("++++++++++++++++++++\n");
-	to_computer("++++++++++++++++++++\n");
-	to_computer("++++++++++++++++++++\n");
-
-	// Print Card UID
-	printf("Card UID: ");
-	for (uint8_t i = 0; i < RfChip.uid.size; i++)
-	{
-		to_computer(" %X02", RfChip.uid.uidByte[i]);
-	}
-	to_computer("\n\r");
-
-	// Print Card type
-	uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
-	to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
 
 	Thread::wait(1000);
 }
