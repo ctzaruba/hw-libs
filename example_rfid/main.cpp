@@ -1,17 +1,15 @@
 #include "byzance.h"
 #include "MFRC522.h"
 
-//initiate I2C for RC522
-MFRC522 rfid(X07,X06,X15);//MFRC522    RfChip   (X14, X12, X10, X08, X04);
-//zdroj https://github.com/ljos/MFRC522
+// third arument is optional
+MFRC522    RfChip(X07, X06, X15);
 
-int err;
 #define BYZANCE_OVER_USB 0
 
 #if BYZANCE_OVER_USB
-USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
-Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
 void to_computer(const char* format, ...);
@@ -36,49 +34,52 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-
-	rfid.begin();
-
-	uint8_t version = rfid.getFirmwareVersion();
-	if (! version) {
-		to_computer("Didn't find MFRC522 board.");
-		while(1); //halt
-	}
-
-	to_computer("Found chip MFRC522\n");
-	to_computer("Firmware ver. 0x%X", version);
-
-	if (rfid.digitalSelfTestPass()) {
-		to_computer("Digital self test by MFRC522 passed.");
+	RfChip.PCD_Init();
+	to_computer("RFchip init done\n");
+	// Get the MFRC522 software version
+	uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+	to_computer("MFRC522 Software Version: 0x%02X", v);
+	if (v == 0x91){
+		to_computer(" = v1.0");
+	} else if (v == 0x92){
+		to_computer(" = v2.0");
 	} else {
-		to_computer("Digital self test by MFRC522 failed.");
+		to_computer(" (unknown)");
 	}
-
+	to_computer("\n");
+	// When 0x00 or 0xFF is returned, communication probably failed
+	if ((v == 0x00) || (v == 0xFF)) {
+		to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+	}
 
 }
 
 void loop(){
 
 	// Look for new cards
-	uint8_t data[MAX_LEN];
-	int status = rfid.requestTag(MF1_REQIDL, data);
-	uint8_t serial[5];
-	to_computer("ahovdfvsdj\n");
-	if (status == MI_OK) {
-		to_computer("tag detected\n ");
-		to_computer("type %x ,%x\n",data[0],data[1]);
+	if (RfChip.PICC_IsNewCardPresent()){
+		to_computer("card is present\n");
 
-		// calculate the anti-collision value for the currently detected
-		// tag and write the serial into the data array.
-		status = rfid.antiCollision(data);
-		memcpy(serial, data, 5);
-		to_computer("The serial nb of the tag is: ");
-		for(uint8_t i = 0; i < 3; i++) {
-		  to_computer("%x,",serial[i]);
+		// Select one of the cards
+		if (RfChip.PICC_ReadCardSerial()){
+
+			// Print Card UID
+			to_computer("Card UID: ");
+			for (uint8_t i = 0; i < RfChip.uid.size; i++){
+				to_computer("%02X", RfChip.uid.uidByte[i]);
+			}
+			to_computer("\n");
 		}
-		to_computer("%x\n",serial[3]);
 
+		// Print Card type
+		uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
+		to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
+
+
+	} else {
+		to_computer("card isn't present\n");
 	}
+
 	Thread::wait(1000);
 }
 
@@ -98,3 +99,5 @@ void to_computer(const char* format, ...){
 	#endif
 
 }
+
+
