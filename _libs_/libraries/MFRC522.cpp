@@ -47,14 +47,29 @@ static const char* const _ErrorMessage[] = {
  * Constructor.
  * Prepares the output pins.
  */
-MFRC522::MFRC522(PinName sda,
-                 PinName scl,
-                 PinName reset) : _I2C(sda, scl), _reset(reset) {
+MFRC522::MFRC522(PinName sda, PinName scl): _I2C(sda, scl){
 
-  /* Release RESET pin */
-  _reset    = 1;
+	_reset = NULL;
+	_hw_reset = false;
 
-  __TRACE("init done\n");
+	__TRACE("init done\n");
+
+} // End constructor
+
+/**
+ * Constructor.
+ * Prepares the output pins.
+ */
+MFRC522::MFRC522(PinName sda, PinName scl, PinName reset): _I2C(sda, scl){
+
+	_reset = new DigitalOut(reset);
+	_hw_reset = true;
+
+	/* Release RESET pin */
+	*_reset    = 1;
+
+	__TRACE("init done\n");
+
 } // End constructor
 
 
@@ -233,6 +248,7 @@ uint8_t MFRC522::PCD_CalculateCRC(uint8_t *data, uint8_t length, uint8_t *result
 	// Wait for the CRC calculation to complete. Each iteration of the while-loop takes 17.73us.
 	uint16_t i = 5000;
 	uint8_t n;
+
 	while (1){
 
 		n = PCD_ReadRegister(DivIrqReg);  // DivIrqReg[7..0] bits are: Set2 reserved reserved MfinActIRq   reserved CRCIRq reserved reserved
@@ -274,12 +290,19 @@ void MFRC522::PCD_Init() {
 	__TRACE("init start\n");
 
 	/* Reset MFRC522 */
-	_reset = 0;
-	wait_ms(10);
-	_reset = 1;
+	if(_hw_reset){
+		*_reset = 0;
+		wait_ms(10);
+		*_reset = 1;
 
-	// Section 8.8.2 in the datasheet says the oscillator start-up time is the start up time of the crystal + 37,74us. Let us be generous: 50ms.
-	wait_ms(50);
+		// Section 8.8.2 in the datasheet says the oscillator start-up time is the start up time of the crystal + 37,74us. Let us be generous: 50ms.
+		wait_ms(50);
+
+	} else {
+
+		// reset function already includes delay
+		PCD_Reset();
+	}
 
 	// When communicating with a PICC we need a timeout if something goes wrong.
 	// f_timer = 13.56 MHz / (2*TPreScaler+1) where TPreScaler = [TPrescaler_Hi:TPrescaler_Lo].

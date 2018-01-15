@@ -344,13 +344,19 @@ public:
   /**
   * MFRC522 constructor
   *
-  * @param mosi  SPI MOSI pin
-  * @param miso  SPI MISO pin
-  * @param sclk  SPI SCLK pin
-  * @param cs    SPI CS pin
-  * @param reset Reset pin
+  * @param sda		I2C sda pin
+  * @param scl		I2C scl pin
   */
-  MFRC522(PinName sda, PinName scl,PinName reset);
+  MFRC522(PinName sda, PinName scl);
+
+  /**
+  * MFRC522 constructor
+  *
+  * @param sda		I2C sda pin
+  * @param scl		I2C scl pin
+  * @param reset	Reset pin
+  */
+  MFRC522(PinName sda, PinName scl, PinName reset);
 
   /**
   * MFRC522 destructor
@@ -786,8 +792,10 @@ public:
 
 
 private:
-  I2C              _I2C;
-  DigitalOut       _reset;
+
+  I2C				_I2C;
+  DigitalOut*		_reset;
+  bool				_hw_reset;
 
   /**
    * Helper function for the two-step MIFARE Classic protocol operations Decrement, Increment and Restore.
