@@ -409,7 +409,7 @@ void loop(){
 
 			static float light_filtered = 0;
 			light_filtered = light_filtered*COEF + abs(light_int)*(1.0-COEF);
-			printf("filtered is %f setting %f\n",light_filtered,(light_filtered/32768.0));
+			to_computer("filtered is %f setting %f\n",light_filtered,(light_filtered/32768.0));
 			float val = light_filtered/32768.0 ;
 			blocko_backlight_fb(val);
 			backlight.write(val);//1.0-(light_filtered/32768.0));
