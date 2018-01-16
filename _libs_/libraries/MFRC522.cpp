@@ -264,6 +264,8 @@ uint8_t MFRC522::PCD_CalculateCRC(uint8_t *data, uint8_t length, uint8_t *result
 			__ERROR("CRC ERROR\n");
 			return STATUS_TIMEOUT;
 		}
+
+		Thread::wait(1);
 	}
 
 	// Stop calculating CRC for new content in the FIFO.
@@ -337,6 +339,7 @@ void MFRC522::PCD_Reset() {
 	// Wait for the PowerDown bit in CommandReg to be cleared
 	while (PCD_ReadRegister(CommandReg) & (1<<4))  {
 	// PCD still restarting - unlikely after waiting 50ms, but better safe than sorry.
+		Thread::wait(1);
 	}
 
 } // End PCD_Reset()
@@ -436,6 +439,7 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 	__TRACE("***before while***\n");
 
 	while (1) {
+
 		__TRACE("reading ComIrqReg; waitIRq = %d\n", waitIRq);
 
 		n = PCD_ReadRegister(ComIrqReg);  // ComIrqReg[7..0] bits are: Set1 TxIRq RxIRq IdleIRq   HiAlertIRq LoAlertIRq ErrIRq TimerIRq
@@ -461,6 +465,8 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 			__ERROR("emergency timeout!!!\n");
 			return STATUS_TIMEOUT;
 		}
+
+		Thread::wait(1);
 	}
 
 	__TRACE("***after while***\n");
@@ -803,6 +809,9 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 					// Run loop again to do the SELECT.
 				}
 			}
+
+			Thread::wait(1);
+
 		} // End of while ( ! selectDone)
 
 		// We do not check the CBB - it was constructed by us above.
@@ -837,6 +846,8 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 			uidComplete = true;
 			uid->sak = responseBuffer[0];
 		}
+
+		Thread::wait(1);
 
 	} // End of while ( ! uidComplete)
 
