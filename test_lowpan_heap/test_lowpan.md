@@ -124,6 +124,40 @@ Pokud router poskytuje připojení nějakému jinému routeru, jeho přítomnost
 
 ## Radiový dosah
 ### Metodika
+Pro posouzení rádiového dosahu je vhodné vzít v úvahu chybovost komunikačního kanálu. Chybovost stoupá se vzrůstající vzdáleností - lze tedy určit maximální vzdálenost, při níž bude ještě chybovost akceptovatelná.  
+
+Test je navržen za následujících podmínek:
+
+- vysílací výkon je konstantní 11 dBm
+- délka testovací zprávy je konstantní 4 B
+- testování probíhá ve volném prostoru
+- transportní protokol je UDP
+
+Průběh testu je na následujícím diagramu:
+```mermaid
+sequenceDiagram
+    participant BR
+    participant R
+    BR->>R: 0
+    Note left of BR: tries++
+    R->>BR: 0
+    Note left of BR: ok++
+    BR->>R: 1
+    Note left of BR: tries++
+    R->>BR: 1
+    Note left of BR: ok++
+	BR-xR: 2
+	Note left of BR: tries++
+    Note left of BR: response timeout, errors++, use next number
+    BR->>R: 3
+    Note left of BR: tries++
+    R->>BR: 3
+    Note left of BR: ok++
+
+```
+Border router posílá zprávy označené pořadovým číslem. Router se chová jako odpovídač (odešle zpět přijatou zprávu). Pokud BR v daném časovém limitu obdrží tuto zprávu zpět, označí tento pokus za úspěšný, pokud toto potvrzení nepřijde, při přenosu pravděpodobně nastala chyba a je pokus označen za úspěšný.
+
+Je navrženo, aby test probíhal na vzorku 1000 paketů (tj. minimální chybovost 1E-3). Pro každou měřenou vzdálenost bude zjištěna příslušná chybovost.
 ### Výsledky
 ### Závěr
 ## Závěr
