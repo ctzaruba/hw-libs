@@ -51,6 +51,7 @@ MFRC522::MFRC522(PinName sda, PinName scl): _I2C(sda, scl){
 
 	_reset = NULL;
 	_hw_reset = false;
+	_initialised = false;
 
 	__TRACE("init done\n");
 
@@ -89,7 +90,7 @@ MFRC522::~MFRC522() {
  * Writes a byte to the specified register in the MFRC522 chip.
  * The interface is described in the datasheet section 8.1.2.
  */
-void MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t value) {
+int MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t value) {
 
 	uint8_t rc = 0;
 
@@ -98,10 +99,13 @@ void MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t value) {
 	cmd[1]=value;
 	rc = _I2C.write(MFRC522_ADDR, (char*)cmd, 2);
 	if(rc){
-		__TRACE("write rc = %d\n", rc);
+		__ERROR("write rc = %d\n", rc);
+		return -1;
 	}
 
 	__TRACE("reg 0x%02X = 0x%02X (write succesfull)\n", reg, value);
+
+	return 1;
 
 } // End PCD_WriteRegister()
 
@@ -109,22 +113,25 @@ void MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t value) {
  * Writes a number of bytes to the specified register in the MFRC522 chip.
  * The interface is described in the datasheet section 8.1.2.
  */
-void MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t count, uint8_t *values) {
+int MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t count, uint8_t *values) {
 
 	uint8_t rc = 0;
 
 	rc = _I2C.write(MFRC522_ADDR,(char*)&reg, 1, 1);
 	if(rc){
-		__TRACE("write2 rc1 = %d\n", rc);
+		__ERROR("write2 rc1 = %d\n", rc);
+		return -1;
 	}
 
 	rc = _I2C.write(MFRC522_ADDR,(char*)values, count);
 	if(rc){
-		__TRACE("write2 rc2 = %d\n", rc);
+		__ERROR("write2 rc2 = %d\n", rc);
+		return -2;
 	}
 
-
 	__TRACE("reg 0x%02X write ok (%d bytes)\n", reg, count);
+
+	return count;
 
 } // End PCD_WriteRegister()
 
@@ -287,7 +294,9 @@ uint8_t MFRC522::PCD_CalculateCRC(uint8_t *data, uint8_t length, uint8_t *result
 /**
  * Initializes the MFRC522 chip.
  */
-void MFRC522::PCD_Init() {
+int MFRC522::PCD_Init() {
+
+	int rc=0;
 
 	__TRACE("init start\n");
 
@@ -303,32 +312,76 @@ void MFRC522::PCD_Init() {
 	} else {
 
 		// reset function already includes delay
-		PCD_Reset();
+		rc = PCD_Reset();
+		if(rc){
+			__ERROR("reset failed\n");
+			return -1;
+		}
 	}
 
 	// When communicating with a PICC we need a timeout if something goes wrong.
 	// f_timer = 13.56 MHz / (2*TPreScaler+1) where TPreScaler = [TPrescaler_Hi:TPrescaler_Lo].
 	// TPrescaler_Hi are the four low bits in TModeReg. TPrescaler_Lo is TPrescalerReg.
-	PCD_WriteRegister(TModeReg, 0x80);      // TAuto=1; timer starts automatically at the end of the transmission in all communication modes at all speeds
-	PCD_WriteRegister(TPrescalerReg, 0xA9); // TPreScaler = TModeReg[3..0]:TPrescalerReg, ie 0x0A9 = 169 => f_timer=40kHz, ie a timer period of 25us.
-	PCD_WriteRegister(TReloadRegH, 0x03);   // Reload timer with 0x3E8 = 1000, ie 25ms before timeout.
-	PCD_WriteRegister(TReloadRegL, 0xE8);
+	rc = PCD_WriteRegister(TModeReg, 0x80);      // TAuto=1; timer starts automatically at the end of the transmission in all communication modes at all speeds
+	if(rc<0){
+		__ERROR("write failed\n");
+		return -1;
+	}
 
-	PCD_WriteRegister(TxASKReg, 0x40);      // Default 0x00. Force a 100 % ASK modulation independent of the ModGsPReg register setting
-	PCD_WriteRegister(ModeReg, 0x3D);       // Default 0x3F. Set the preset value for the CRC coprocessor for the CalcCRC command to 0x6363 (ISO 14443-3 part 6.2.4)
+	rc = PCD_WriteRegister(TPrescalerReg, 0xA9); // TPreScaler = TModeReg[3..0]:TPrescalerReg, ie 0x0A9 = 169 => f_timer=40kHz, ie a timer period of 25us.
+	if(rc<0){
+		__ERROR("write failed\n");
+		return -1;
+	}
 
-	PCD_WriteRegister(RFCfgReg, (0x07<<4)); // Set Rx Gain to max
+	rc = PCD_WriteRegister(TReloadRegH, 0x03);   // Reload timer with 0x3E8 = 1000, ie 25ms before timeout.
+	if(rc<0){
+		__ERROR("write failed\n");
+		return -1;
+	}
 
-	PCD_AntennaOn();                        // Enable the antenna driver pins TX1 and TX2 (they were disabled by the reset)
+	rc = PCD_WriteRegister(TReloadRegL, 0xE8);
+	if(rc<0){
+		__ERROR("write failed\n");
+		return -1;
+	}
+
+	rc = PCD_WriteRegister(TxASKReg, 0x40);      // Default 0x00. Force a 100 % ASK modulation independent of the ModGsPReg register setting
+	if(rc<0){
+		__ERROR("write failed\n");
+		return -1;
+	}
+
+	rc = PCD_WriteRegister(ModeReg, 0x3D);       // Default 0x3F. Set the preset value for the CRC coprocessor for the CalcCRC command to 0x6363 (ISO 14443-3 part 6.2.4)
+	if(rc<0){
+		__ERROR("write failed\n");
+		return -1;
+	}
+
+	rc = PCD_WriteRegister(RFCfgReg, (0x07<<4)); // Set Rx Gain to max
+	if(rc<0){
+		__ERROR("write failed\n");
+		return -1;
+	}
+
+	rc = PCD_AntennaOn();                        // Enable the antenna driver pins TX1 and TX2 (they were disabled by the reset)
+	if(rc<0){
+		__ERROR("write failed\n");
+		return -1;
+	}
+
+	_initialised = true;
 
 	__TRACE("init end\n");
+
+	return 0;
 
 } // End PCD_Init()
 
 /**
  * Performs a soft reset on the MFRC522 chip and waits for it to be ready again.
  */
-void MFRC522::PCD_Reset() {
+int MFRC522::PCD_Reset() {
 
 	PCD_WriteRegister(CommandReg, PCD_SoftReset); // Issue the SoftReset command.
 	// The datasheet does not mention how long the SoftRest command takes to complete.
@@ -336,11 +389,22 @@ void MFRC522::PCD_Reset() {
 	// Section 8.8.2 in the datasheet says the oscillator start-up time is the start up time of the crystal + 37,74us. Let us be generous: 50ms.
 	wait_ms(50);
 
+	Timer t;
+	t.start();
+
 	// Wait for the PowerDown bit in CommandReg to be cleared
 	while (PCD_ReadRegister(CommandReg) & (1<<4))  {
-	// PCD still restarting - unlikely after waiting 50ms, but better safe than sorry.
+
+		if(t.read_ms()>1000){
+			return -1;
+		}
+
+		// PCD still restarting - unlikely after waiting 50ms, but better safe than sorry.
 		Thread::wait(1);
+		__ERROR("CommandReg is not cleared\n");
 	}
+
+	return 0;
 
 } // End PCD_Reset()
 
@@ -348,7 +412,9 @@ void MFRC522::PCD_Reset() {
  * Turns the antenna on by enabling pins TX1 and TX2.
  * After a reset these pins disabled.
  */
-void MFRC522::PCD_AntennaOn(){
+int MFRC522::PCD_AntennaOn(){
+
+	int rc = 0;
 
 	__TRACE("PCD_AntennaOn function start\n");
 
@@ -357,10 +423,15 @@ void MFRC522::PCD_AntennaOn(){
 	__TRACE("PCD_AntennaOn; TxControlReg = 0x%02X\n", value);
 
 	if ((value & 0x03) != 0x03)	{
-		PCD_WriteRegister(TxControlReg, value | 0x03);
+		rc = PCD_WriteRegister(TxControlReg, value | 0x03);
+		if(rc<1){
+			return -1;
+		}
 	}
 
 	__TRACE("PCD_AntennaOn function end\n");
+
+	return 0;
 
 } // End PCD_AntennaOn()
 
@@ -649,6 +720,7 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 
 	// Sanity checks
 	if (validBits > 80) {
+		__ERROR("status invalid\n");
 		return STATUS_INVALID;
 	}
 
@@ -659,6 +731,8 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 	// Repeat Cascade Level loop until we have a complete UID.
 	uidComplete = false;
 	while (!uidComplete) {
+
+		__TRACE("uidComplete - not complete\n");
 
 		// Set the Cascade Level in the SEL byte, find out if we need to use the Cascade Tag in byte 2.
 		switch (cascadeLevel) {
@@ -681,6 +755,7 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 			break;
 
 			default:
+			__ERROR("status internal error\n");
 			return STATUS_INTERNAL_ERROR;
 			//break;
 		}
@@ -720,6 +795,8 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 		selectDone = false;
 		while (!selectDone) {
 
+			__TRACE("selectDone - not done\n");
+
 			// Find out how many bits and bytes to send and receive.
 
 			// All UID bits in this Cascade Level are known. This is a SELECT.
@@ -734,6 +811,7 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 				// Calculate CRC_A
 				result = PCD_CalculateCRC(buffer, 7, &buffer[7]);
 				if (result != STATUS_OK) {
+					__ERROR("CRC error\n");
 					return result;
 				}
 
@@ -772,6 +850,7 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 
 				// CollPosNotValid
 				if (result & 0x20) {
+					__ERROR("status COLLISION\n");
 					return STATUS_COLLISION; // Without a valid collision position we cannot continue
 				}
 
@@ -782,6 +861,7 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 
 				// No progress - should not happen
 				if (collisionPos <= currentLevelKnownBits) {
+					__ERROR("status internal error\n");
 					return STATUS_INTERNAL_ERROR;
 				}
 
@@ -792,6 +872,7 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 				buffer[index] |= (1 << count);
 
 			} else if (result != STATUS_OK) {
+				__ERROR("status error = %d\n", result);
 				return result;
 
 			// STATUS_OK
@@ -826,16 +907,19 @@ uint8_t MFRC522::PICC_Select(Uid *uid, uint8_t validBits) {
 		// Check response SAK (Select Acknowledge)
 		// SAK must be exactly 24 bits (1 byte + CRC_A).
 		if (responseLength != 3 || txLastBits != 0) {
+			__ERROR("status error\n");
 			return STATUS_ERROR;
 		}
 
 		// Verify CRC_A - do our own calculation and store the control in buffer[2..3] - those bytes are not needed anymore.
 		result = PCD_CalculateCRC(responseBuffer, 1, &buffer[2]);
 		if (result != STATUS_OK) {
+			__ERROR("crc error\n");
 			return result;
 		}
 
 		if ((buffer[2] != responseBuffer[1]) || (buffer[3] != responseBuffer[2])) {
+			__ERROR("crc wrong\n");
 			return STATUS_CRC_WRONG;
 		}
 
@@ -1242,6 +1326,11 @@ void MFRC522::MIFARE_SetAccessBits(uint8_t *accessBitBuffer,
  * Only "new" cards in state IDLE are invited. Sleeping cards in state HALT are ignored.
  */
 bool MFRC522::PICC_IsNewCardPresent(void) {
+
+	if(!_initialised){
+		__WARNING("MFRC522 is not initialised\n");
+		return false;
+	}
 
 	__TRACE("start\n");
 

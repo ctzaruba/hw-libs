@@ -372,18 +372,18 @@ public:
   /**
   * Initializes the MFRC522 chip.
   */
-  void    PCD_Init           (void);
+  int    PCD_Init           (void);
 
   /**
   * Performs a soft reset on the MFRC522 chip and waits for it to be ready again.
   */
-  void    PCD_Reset          (void);
+  int    PCD_Reset          (void);
 
   /**
   * Turns the antenna on by enabling pins TX1 and TX2.
   * After a reset these pins disabled.
   */
-  void    PCD_AntennaOn      (void);
+  int    PCD_AntennaOn      (void);
 
   /**
   * Writes a byte to the specified register in the MFRC522 chip.
@@ -392,7 +392,7 @@ public:
   * @param reg   The register to write to. One of the PCD_Register enums.
   * @param value The value to write.
   */
-  void    PCD_WriteRegister  (uint8_t reg, uint8_t value);
+  int	PCD_WriteRegister  (uint8_t reg, uint8_t value);
 
   /**
   * Writes a number of bytes to the specified register in the MFRC522 chip.
@@ -402,7 +402,7 @@ public:
   * @param count  The number of bytes to write to the register
   * @param values The values to write. Byte array.
   */
-  void    PCD_WriteRegister  (uint8_t reg, uint8_t count, uint8_t *values);
+  int    PCD_WriteRegister  (uint8_t reg, uint8_t count, uint8_t *values);
 
   /**
   * Reads a byte from the specified register in the MFRC522 chip.
@@ -794,8 +794,12 @@ public:
 private:
 
   I2C				_I2C;
-  DigitalOut*		_reset;
+  // hw or sw reset?
   bool				_hw_reset;
+  // hw reset pin
+  DigitalOut*		_reset;
+
+  bool 				_initialised;
 
   /**
    * Helper function for the two-step MIFARE Classic protocol operations Decrement, Increment and Restore.
