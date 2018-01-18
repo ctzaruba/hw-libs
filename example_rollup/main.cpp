@@ -254,6 +254,12 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
+float light_filtered = 0;
+float temperature = 0;
+float pressure = 0;
+float humidity = 0;
+float light_int = 0;
+
 void init(){
 
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
@@ -375,35 +381,36 @@ void loop(){
 		 * handle meteo sensors
 		 */
 
-		//temperature and pressure
-		float temperature = ms.calcTemp();
-		float p = ms.calcPressure();
+		//temperature and pressure - MS5637
+		temperature = ms.calcTemp();
+		pressure = ms.calcPressure();
 		blocko_temperatre_ms5637(temperature);
-		blocko_pressure_ms5637(p);
-		to_computer("ms5637: p=%f t=%f\n",p,temperature);
-		//temperature and humidity
+		blocko_pressure_ms5637(pressure);
+		to_computer("ms5637: pressure=%f temperature=%f\n", pressure, temperature);
+
+		//temperature and humidity - SHT21
 		temperature = sht.readTemp();
-	    float h = sht.readHumidity();
-	    blocko_humidity_sht21(h);
+	    humidity = sht.readHumidity();
+	    blocko_humidity_sht21(humidity);
 	    blocko_temperatre_sht21(temperature);
-		to_computer("ms5637: h=%f t=%f\n",h,temperature);
-	    //light intensity (0 - 32k)
-	    float light_int = (float)(32768-light.read_u16());
+		to_computer("ms5637: h=%f t=%f\n", humidity, temperature);
+
+		//light intensity (0 - 32k)
+	    light_int = (float)(32768.0-light.read_u16());
 	    blocko_light_intensity(light_int);
-		to_computer("light: %f\n",light_int);
+		to_computer("light: %f\n", light_int);
 
 		/*
-		 * handle baclight
+		 * handle backlight
 		 */
-
 		if(auto_backlight){
 
-			static float light_filtered = 0;
+			// low pass filter
 			light_filtered = light_filtered*COEF + abs(light_int)*(1.0-COEF);
-			to_computer("filtered is %f setting %f\n",light_filtered,(light_filtered/32768.0));
+			to_computer("filtered is %f setting %f\n", light_filtered, (light_filtered/32768.0));
 			float val = light_filtered/32768.0 ;
 			blocko_backlight_fb(val);
-			backlight.write(val);//1.0-(light_filtered/32768.0));
+			backlight.write(val);
 		}
 
 
