@@ -78,9 +78,11 @@
 
 
 
-#define ROLLERDRIVE_TIME_UNIT				((uint32_t) 50)		// Period of roller state machine in ms
-#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN	((uint32_t) 5000)	// ms
-#define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX	((uint32_t) 120000)	// ms
+#define ROLLERDRIVE_TIME_UNIT					((uint32_t) 50)		// Period of roller state machine in ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN		((uint32_t) 5000)	// ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX		((uint32_t) 120000)	// ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_DEFAULT	((uint32_t) 10000)	// ms
+
 
 
 struct EdgeStruct {

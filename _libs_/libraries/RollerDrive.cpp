@@ -52,6 +52,7 @@ RollerDrive::RollerDrive(void){
 	_auto_dir = 1;
 	_auto_poster_from = 0;
 	_auto_poster_to = 0;
+	_auto_wait_period = ROLLERDRIVE_AUTO_MODE_PERIOD_DEFAULT/ROLLERDRIVE_TIME_UNIT;
 
 	_calib_done = false;
 
