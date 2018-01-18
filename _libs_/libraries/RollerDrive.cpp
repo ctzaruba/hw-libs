@@ -52,6 +52,7 @@ RollerDrive::RollerDrive(void){
 	_auto_dir = 1;
 	_auto_poster_from = 0;
 	_auto_poster_to = 0;
+	_auto_wait_period = ROLLERDRIVE_AUTO_MODE_PERIOD_DEFAULT/ROLLERDRIVE_TIME_UNIT;
 
 	_calib_done = false;
 
@@ -157,13 +158,23 @@ void RollerDrive::_thread_function(void){
 					__DEBUG("MODE_AUTO: wait=%d/%d, _auto_poster_num=%d, range <%d, %d>\n", _auto_wait_cntr, _auto_wait_period, _auto_poster_num, _auto_poster_from, _auto_poster_to);
 
 					// If poster change period overflows, change poster.
-					if(_auto_wait_cntr > _auto_wait_period){
+					if(_auto_wait_cntr >= _auto_wait_period){
 
 						// Check direction change inversion.
-						if((_auto_poster_num == _auto_poster_to) || (_auto_poster_num == _auto_poster_from)){
+						/*if((_auto_poster_num == _auto_poster_to) || (_auto_poster_num == _auto_poster_from)){
 							_auto_dir *= -1;
 							__INFO("MODE_AUTO: Direction changed to: %d\n", _auto_dir);
+						}*/
+						// If first poster achieved, increment required poster position.
+						if((_auto_poster_num == _auto_poster_from)){
+							_auto_dir = +1;
+							__INFO("MODE_AUTO: Direction changed to: %d\n", _auto_dir);
+						// If last poster achieved, decrement required poster position.
+						} else if((_auto_poster_num == _auto_poster_to)){
+							_auto_dir = -1;
+							__INFO("MODE_AUTO: Direction changed to: %d\n", _auto_dir);
 						}
+
 
 						// Reset wait counter, increment poster number and set it.
 						_auto_wait_cntr = 0;

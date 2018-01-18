@@ -70,16 +70,19 @@
 #define SYSTEM_EVENT_RUN_DOWN				((uint32_t) 0b0000000100)
 #define SYSTEM_EVENT_POSTER_MARK			((uint32_t) 0b0000001000)
 #define SYSTEM_EVENT_WHITE_PAPER_MARK		((uint32_t) 0b0000010000)
-#define SYSTEM_EVENT_IND_TOP_UP				((uint32_t) 0b0000100000)
-#define SYSTEM_EVENT_IND_TOP_DOWN			((uint32_t) 0b0001000000)
-#define SYSTEM_EVENT_IND_BOTTOM_UP			((uint32_t) 0b0010000000)
-#define SYSTEM_EVENT_IND_BOTTOM_DOWN		((uint32_t) 0b0100000000)
+#define SYSTEM_EVENT_POSTER_WAIT			((uint32_t) 0b0000100000)
+#define SYSTEM_EVENT_IND_TOP_UP				((uint32_t) 0b0001000000)
+#define SYSTEM_EVENT_IND_TOP_DOWN			((uint32_t) 0b0010000000)
+#define SYSTEM_EVENT_IND_BOTTOM_UP			((uint32_t) 0b0100000000)
+#define SYSTEM_EVENT_IND_BOTTOM_DOWN		((uint32_t) 0b1000000000)
 
-#define SYSTEM_EVENT_POSTER_WAIT			((uint32_t) 0b0100000)
 
-#define ROLLERDRIVE_TIME_UNIT				((uint32_t) 50)		// Period of roller state machine in ms
-#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN	((uint32_t) 5000)	// ms
-#define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX	((uint32_t) 120000)	// ms
+
+#define ROLLERDRIVE_TIME_UNIT					((uint32_t) 50)		// Period of roller state machine in ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MIN		((uint32_t) 5000)	// ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX		((uint32_t) 120000)	// ms
+#define ROLLERDRIVE_AUTO_MODE_PERIOD_DEFAULT	((uint32_t) 10000)	// ms
+
 
 
 struct EdgeStruct {

@@ -63,6 +63,7 @@ bool open_current = 0;
 bool open_previous = 0;
 
 bool auto_backlight=true;
+bool poster_cnt_req=false;
 
 uint8_t rc = 0;
 uint8_t tmp8 = 0;
@@ -223,6 +224,13 @@ DIGITAL_INPUT(blocko_auto_backlight, {
 });
 
 /*
+ * Blocko input to require poster count
+ */
+DIGITAL_INPUT(blocko_poster_cnt_req, {
+		poster_cnt_req = true;
+});
+
+/*
  * Analog output for backlight
  */
 ANALOG_OUTPUT(blocko_backlight_fb);
@@ -348,6 +356,10 @@ void loop(){
 			} else {
 				roller->calibration();
 			}
+		}
+		if(poster_cnt_req){
+			blocko_roller_poster_cnt(poster_cnt);
+			poster_cnt_req=false;
 		}
 
 		// Look for new cards
