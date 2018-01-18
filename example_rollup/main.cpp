@@ -16,10 +16,6 @@ void to_computer(const char* format, ...);
 
 uint32_t mic_window[MICROPHONE_WINDOW];
 
-// used for servo
-// select some pin with timer (needed for PWM)
-Servo myservo(X15);
-
 // MFRC522
 MFRC522 RfChip(Y20, Y21);
 
@@ -37,8 +33,6 @@ PwmOut piezo(Y26);
 // magnetic sensor pin
 DigitalIn clv_open(Y18);
 
-DigitalIn usr(USER_BUTTON);
-
 AnalogIn mic(Y25);
 
 
@@ -52,11 +46,6 @@ uint32_t mic_ignore	= 0;
 bool mic_prev = 0;
 
 Timer mic_timer;
-
-/*
- * Unlocking servo
- */
-bool clv_unlock = 0;
 
 // magnetic sensor support variables
 bool open_current = 0;
@@ -208,14 +197,6 @@ DIGITAL_INPUT(blocko_roller_motor_stop, {
 	}
 });
 
-
-/*
- * Blocko input for servo
- */
-DIGITAL_INPUT(blocko_clv_unlock, {
-    clv_unlock = value;
-});
-
 /*
  * Blocko input auto backlight (true/false)
  */
@@ -284,8 +265,6 @@ void init(){
 	// timer is started automatically after threshold value
 	mic_timer.stop();
 
-	// servo is closed
-	myservo = 0.65;
 	backlight.write(1.0);
 
 	// reset barometer
@@ -446,21 +425,6 @@ void loop(){
 	     * Reset timer
 	     */
 		t.reset();
-	}
-
-	if(clv_unlock || usr.read()){
-
-		to_computer("clv_open request\n ");
-
-		// opening sequence
-		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
-		piezo.write(0.5);
-		myservo = 0.0;
-		Thread::wait(1000);
-		myservo = 0.65;
-		piezo.write(0);
-
-		clv_unlock = 0;
 	}
 
 	/*
