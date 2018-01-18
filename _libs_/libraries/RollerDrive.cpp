@@ -52,6 +52,7 @@ RollerDrive::RollerDrive(void){
 	_auto_dir = 1;
 	_auto_poster_from = 0;
 	_auto_poster_to = 0;
+	_auto_wait_period = ROLLERDRIVE_AUTO_MODE_PERIOD_DEFAULT/ROLLERDRIVE_TIME_UNIT;
 
 	_calib_done = false;
 
@@ -127,8 +128,8 @@ void RollerDrive::_thread_function(void){
 			if(_rm_connected->read() == 1){
 				// Automatic mode = 1, manual = 0
 				if(_rm_onoff->read() == 0){
-					_mode = MODE_MAN;
-					__DEBUG("_mode = MODE_MAN;\n");
+					//_mode = MODE_MAN;
+					__DEBUG("_mode = MODE_MAN - HARD REMOTE;\n");
 
 					if(_rm_up->read()){
 						__TRACE("_motors_up(true, true): %d\n", _motors_up(true, true));
@@ -231,18 +232,18 @@ void RollerDrive::_thread_function(void){
 					break;
 
 				case MODE_MAN:
-					__DEBUG("_mode = MODE_MAN;\n");
+					__DEBUG("_mode = MODE_MAN - SOFT;\n");
 
-					if(_rm_up->read()){
+					/*if(_rm_up->read()){
 						__TRACE("_motors_up(true, true): %d\n", _motors_up(true, true));
 					} else if(_rm_down->read()){
 						__TRACE("_motors_down(true, true): %d\n", _motors_down(true, true));
 					} else {
 						__TRACE("_motors_stop(): %d\n", _motors_stop());
-					}
+					}*/
 
-					Thread::wait(ROLLERDRIVE_TIME_UNIT);
-					break; //continue;
+					//Thread::wait(ROLLERDRIVE_TIME_UNIT);
+					//break; //continue;
 			}
 
 			// Debug print
@@ -271,20 +272,29 @@ void RollerDrive::_thread_function(void){
 			}
 
 			// Individual motor control (for adding/removing posters), necessary to do it after stop motors cmd
-			if(_event_check(SYSTEM_EVENT_IND_TOP_UP)){
-				_event_remove(SYSTEM_EVENT_IND_TOP_UP);
+			if(_event_check(SYSTEM_EVENT_IND_UP_BOTH)){
+				_event_remove(SYSTEM_EVENT_IND_UP_BOTH);
+				_motors_up(true, true);
+			}
+			if(_event_check(SYSTEM_EVENT_IND_UP_TOP)){
+				_event_remove(SYSTEM_EVENT_IND_UP_TOP);
 				_motors_up(true, false);
 			}
-			if(_event_check(SYSTEM_EVENT_IND_TOP_DOWN)){
-				_event_remove(SYSTEM_EVENT_IND_TOP_DOWN);
-				_motors_down(true, false);
-			}
-			if(_event_check(SYSTEM_EVENT_IND_BOTTOM_UP)){
-				_event_remove(SYSTEM_EVENT_IND_BOTTOM_UP);
+			if(_event_check(SYSTEM_EVENT_IND_UP_BOTTOM)){
+				_event_remove(SYSTEM_EVENT_IND_UP_BOTTOM);
 				_motors_up(false, true);
 			}
-			if(_event_check(SYSTEM_EVENT_IND_BOTTOM_DOWN)){
-				_event_remove(SYSTEM_EVENT_IND_BOTTOM_DOWN);
+
+			if(_event_check(SYSTEM_EVENT_IND_DOWN_BOTH)){
+				_event_remove(SYSTEM_EVENT_IND_DOWN_BOTH);
+				_motors_down(true, true);
+			}
+			if(_event_check(SYSTEM_EVENT_IND_DOWN_TOP)){
+				_event_remove(SYSTEM_EVENT_IND_DOWN_TOP);
+				_motors_down(true, false);
+			}
+			if(_event_check(SYSTEM_EVENT_IND_DOWN_BOTTOM)){
+				_event_remove(SYSTEM_EVENT_IND_DOWN_BOTTOM);
 				_motors_down(false, true);
 			}
 
@@ -465,8 +475,9 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
  */
 uint8_t RollerDrive::set_mode(RollerMode mode){
 	// Is calibration finished?
-	if(!is_calibrated() && ((mode != MODE_CALIB) || (mode != MODE_MAN))){
-		__WARNING("set_mode: Calibration not done.n");
+	//if(!is_calibrated() && ((mode != MODE_CALIB) || (mode != MODE_MAN))){
+	if(!is_calibrated() && (mode != MODE_CALIB) && (mode != MODE_MAN)){
+		__WARNING("set_mode: Calibration not done\n");
 		return 1;
 	}
 
@@ -544,40 +555,48 @@ uint8_t	RollerDrive::calibration(void){
 }
 
 
-uint8_t	RollerDrive::run_ind_motor_up(bool top, bool bottom){
+uint8_t	RollerDrive::run_ind_motors_up(bool top, bool bottom){
 	if((_mode != MODE_MAN)){
-		__WARNING("run_ind_motor_up: Not MODE_MAN.n");
+		__WARNING("run_ind_motor_up: Not MODE_MAN\n");
 		return 1;
 	}
 
-	if(top){
-		_event_add(SYSTEM_EVENT_IND_TOP_UP);
-	}
-	if(bottom){
-		_event_add(SYSTEM_EVENT_IND_BOTTOM_UP);
+	if(top && bottom){
+		_event_add(SYSTEM_EVENT_IND_UP_BOTH);
+	} else if(top){
+		_event_add(SYSTEM_EVENT_IND_UP_TOP);
+	} else if(bottom){
+		_event_add(SYSTEM_EVENT_IND_UP_BOTTOM);
 	}
 	return 0;
 }
 
-uint8_t	RollerDrive::run_ind_motor_down(bool top, bool bottom){
+uint8_t	RollerDrive::run_ind_motors_down(bool top, bool bottom){
 	if((_mode != MODE_MAN)){
-		__WARNING("run_ind_motor_down: Not MODE_MAN.n");
+		__WARNING("run_ind_motor_down: Not MODE_MAN\n");
 		return 1;
 	}
 
-	if(top){
-		_event_add(SYSTEM_EVENT_IND_TOP_DOWN);
+	if(top && bottom){
+		__WARNING("_DOWN_BOTH\n");
+		_event_add(SYSTEM_EVENT_IND_DOWN_BOTH);
+	} else if(top){
+		__WARNING("_DOWN_TOP\n");
+		_event_add(SYSTEM_EVENT_IND_DOWN_TOP);
+	} else if(bottom){
+		__WARNING("_DOWN__BOTTOM\n");
+		_event_add(SYSTEM_EVENT_IND_DOWN_BOTTOM);
+	} else {
+		__WARNING("_DOWN_xx - nothing\n");
 	}
-	if(bottom){
-		_event_add(SYSTEM_EVENT_IND_BOTTOM_DOWN);
-	}
+
 	return 0;
 }
 
 
-uint8_t	RollerDrive::run_ind_motor_stop(void){
+uint8_t	RollerDrive::run_ind_motors_stop(void){
 	if((_mode != MODE_MAN)){
-		__WARNING("run_ind_motor_stop: Not MODE_MAN.n");
+		__WARNING("run_ind_motor_stop: Not MODE_MAN\n");
 		return 1;
 	}
 	_event_add(SYSTEM_EVENT_STOP);
@@ -701,8 +720,8 @@ uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
 	*ul1 = 1; 	*ul2 = 0;	*ul3 = 0;
 
 	// Prepare value and set all realys at one time
-	uint8_t tmp = _expander->set_value((((1 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
-			(((1 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
+	uint8_t tmp = _expander->set_value((((1 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (bottom ? 0xFF : 0x00)) +
+			(((1 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (top ? 0xFF : 0x00)));
 	return tmp;
 }
 
@@ -713,8 +732,8 @@ uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
 	*ul1 = 0; 	*ul2 = 0;	*ul3 = 1;
 
 	// Prepare value and set all realys at one time
-	uint8_t tmp = _expander->set_value((((0 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (top ? 0xFF : 0x00)) +
-			(((0 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (bottom ? 0xFF : 0x00)));
+	uint8_t tmp = _expander->set_value((((0 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (bottom ? 0xFF : 0x00)) +
+			(((0 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (top ? 0xFF : 0x00)));
 	return tmp;
 }
 

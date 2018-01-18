@@ -144,25 +144,25 @@ MESSAGE_OUTPUT(blocko_roller_poster_cnt,INTEGER);
 /**
  * Blocko output for individual motor driving.
  */
-DIGITAL_INPUT(blocko_roller_motor_top_up, {
+DIGITAL_INPUT(blocko_roller_motors_top_up, {
 	if(roller == NULL){
 		to_computer("ERROR: roller == NUL\n");
 		return;
 	}
 	to_computer("Roller top up: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_up(true, false);
+	uint8_t ret = roller->run_ind_motors_up(true, false);
 
 	if(ret != 0){
 		to_computer("Roller top up: failed %d\n", ret);
 	}
 });
-DIGITAL_INPUT(blocko_roller_motor_top_down, {
+DIGITAL_INPUT(blocko_roller_motors_top_down, {
 	if(roller == NULL){
 		to_computer("ERROR: roller == NUL\n");
 		return;
 	}
 	to_computer("Roller top down: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_down(true, false);
+	uint8_t ret = roller->run_ind_motors_down(true, false);
 
 	if(ret != 0){
 		to_computer("Roller top down: failed %d\n", ret);
@@ -175,7 +175,7 @@ DIGITAL_INPUT(blocko_roller_motor_bottom_up, {
 		return;
 	}
 	to_computer("Roller bottom up: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_up(false, true);
+	uint8_t ret = roller->run_ind_motors_up(false, true);
 
 	if(ret != 0){
 		to_computer("Roller bottom up: failed %d\n", ret);
@@ -188,7 +188,7 @@ DIGITAL_INPUT(blocko_roller_motor_bottom_down, {
 		return;
 	}
 	to_computer("Roller bottom down: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_down(false, true);
+	uint8_t ret = roller->run_ind_motors_down(false, true);
 
 	if(ret != 0){
 		to_computer("Roller bottom down: failed %d\n", ret);
@@ -201,7 +201,7 @@ DIGITAL_INPUT(blocko_roller_motor_stop, {
 		return;
 	}
 	to_computer("Roller stop: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_stop();
+	uint8_t ret = roller->run_ind_motors_stop();
 
 	if(ret != 0){
 		to_computer("Roller stop: failed %d\n", ret);

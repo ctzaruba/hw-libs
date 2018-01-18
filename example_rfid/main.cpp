@@ -28,28 +28,36 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
+int rc = 0;
+
 void init(){
 
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-	RfChip.PCD_Init();
-	to_computer("RFchip init done\n");
-	// Get the MFRC522 software version
-	uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
-	to_computer("MFRC522 Software Version: 0x%02X", v);
-	if (v == 0x91){
-		to_computer(" = v1.0");
-	} else if (v == 0x92){
-		to_computer(" = v2.0");
+	rc = RfChip.PCD_Init();
+	if(rc){
+		to_computer("*******************\n");
+		to_computer("*  card init failed\n");
+		to_computer("*******************\n");
 	} else {
-		to_computer(" (unknown)");
-	}
-	to_computer("\n");
-	// When 0x00 or 0xFF is returned, communication probably failed
-	if ((v == 0x00) || (v == 0xFF)) {
-		to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+		to_computer("RFchip init done\n");
+		// Get the MFRC522 software version
+		uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+		to_computer("MFRC522 Software Version: 0x%02X", v);
+		if (v == 0x91){
+			to_computer(" = v1.0");
+		} else if (v == 0x92){
+			to_computer(" = v2.0");
+		} else {
+			to_computer(" (unknown)");
+		}
+		to_computer("\n");
+		// When 0x00 or 0xFF is returned, communication probably failed
+		if ((v == 0x00) || (v == 0xFF)) {
+			to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+		}
 	}
 
 }
