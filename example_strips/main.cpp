@@ -13,9 +13,9 @@ bool lamp1 = false;
 bool lamp2 = false;
 bool lamp3 = false;
 
-DigitalOut lamp1_pin(Y24);
-DigitalOut lamp2_pin(Y25);
-DigitalOut lamp3_pin(Y26);
+DigitalOut lamp1_pin(X03);
+DigitalOut lamp2_pin(X05);
+DigitalOut lamp3_pin(X07);
 
 DIGITAL_INPUT(lamp_1, {
     lamp1 = true;
