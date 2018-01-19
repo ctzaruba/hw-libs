@@ -1,6 +1,7 @@
 #include "byzance.h"
 
-#define NUMBER_OF_MESSAGES 1000
+#define NUMBER_OF_MESSAGES		1000 // number of messages in each test
+#define TEST_DELAY				10000 // delay between tests in ms
 
 #define BYZANCE_OVER_USB 0
 
@@ -11,11 +12,18 @@
 #endif
 
 void to_computer(const char* format, ...);
+void connection_changed(bool state);
 
 Timer t;
 
 DIGITAL_OUTPUT(test_d_output);
 MESSAGE_OUTPUT(test_m_output, STRING);
+
+int sent_ok = 0;
+
+char test_msg[] = "THIS IS SOME VERY VERY VERY VERY LOOOOOOOOOOOOOOOOOOOONG SENTENCE. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus fringilla nunc lorem, non scelerisque ante mattis congue. In ut bibendum urna, vitae bibendum enim. Suspendisse vulputate nunc vitae magna lobortis, a porttitor orci blandit. Proin aliquam convallis vulputate. Curabitur blandit finibus viverra. Ut eget finibus metus. Pellentesque aliquam nulla velit, sed imperdiet odio iaculis sit amet. Maecenas eleifend viverra scelerisque. Praesent vestibulum nisl in orci gravida blandit. Interdum et malesuada fames ac ante ipsum primis in faucibus. Pellentesque leo sapien, posuere ac sollicitudin eget, ultricies eu elit. Sed feugiat risus lorem, nec congue massa fringilla eget. Nam vulputate congue leo.";
+
+bool connection_state = 0;
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -39,41 +47,106 @@ void init(){
     to_computer("Waiting for init...\n");
     to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-    Thread::wait(10000);
+    Byzance::attach_client_connection_changed(&connection_changed);
 
-    to_computer("Test 1 = sending %d digital out messages\n", NUMBER_OF_MESSAGES);
+
+    while(!connection_state){
+    	to_computer("Waiting for connection\n");
+    	Thread::wait(1000);
+	}
+
+	// wait a few seconds
+	// broker and ioda needs some time to settle down after connection
+    to_computer("Connected! Tests are going to start in %d ms\n", TEST_DELAY);
+    Thread::wait(TEST_DELAY);
+
+    /*
+     * TEST 1
+     */
+    to_computer("********************************************************************\n");
+    to_computer(" TEST 1");
+    to_computer(" This test sends %d digital output values via MQTT\n", NUMBER_OF_MESSAGES);
+    to_computer(" Starting now...\n");
 
 	t.start();
 
+	int rc = 0;
+
 	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
-		test_d_output(1);
+
+		rc = test_d_output(1);
+		if(!rc){
+			sent_ok++;
+		}
+
 		if(i%100==0){
 			 to_computer("Test 1 control time %d\n", t.read_ms());
 		}
+
 	}
 
 	t.stop();
 
-	to_computer("Test 1 done. Took %d ms\n", t.read_ms());
+	to_computer("Test 1 done. Took %d ms. \n", t.read_ms());
+	if(sent_ok==NUMBER_OF_MESSAGES){
+		to_computer("All messages delivered successfully\n");
+	} else {
+		to_computer(">>>> %d messages from %d messages FAILED!!!!\n", NUMBER_OF_MESSAGES-sent_ok, NUMBER_OF_MESSAGES);
+	}
+	to_computer("********************************************************************\n");
+
+	to_computer("Waiting %d ms for the next test\n", TEST_DELAY);
+
+	// wait a few seconds
+	// broker needs some time to flush log buffers
+	Thread::wait(TEST_DELAY);
 
 	t.reset();
+	sent_ok = 0;
 
-    to_computer("Test 2 = sending %d message out messages\n", NUMBER_OF_MESSAGES);
+    /*
+     * TEST 2
+     */
+    to_computer("********************************************************************\n");
+    to_computer(" TEST 2");
+    to_computer(" This test sends %d message output values via MQTT\n", NUMBER_OF_MESSAGES);
+    to_computer(" Each message is %d bytes long.\n", strlen(test_msg));
+    to_computer(" Starting now...\n");
 
 	t.start();
 
 	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
-		test_m_output("THIS IS SOME VERY VERY VERY VERY LOOOOOOOOOOOOOOOOOOOONG SENTENCE. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus fringilla nunc lorem, non scelerisque ante mattis congue. In ut bibendum urna, vitae bibendum enim. Suspendisse vulputate nunc vitae magna lobortis, a porttitor orci blandit. Proin aliquam convallis vulputate. Curabitur blandit finibus viverra. Ut eget finibus metus. Pellentesque aliquam nulla velit, sed imperdiet odio iaculis sit amet. Maecenas eleifend viverra scelerisque. Praesent vestibulum nisl in orci gravida blandit. Interdum et malesuada fames ac ante ipsum primis in faucibus. Pellentesque leo sapien, posuere ac sollicitudin eget, ultricies eu elit. Sed feugiat risus lorem, nec congue massa fringilla eget. Nam vulputate congue leo.");
+
+		rc = test_m_output(test_msg);
+		if(!rc){
+			sent_ok++;
+		}
+
 		if(i%100==0){
 			 to_computer("Test 2 control time %d\n", t.read_ms());
 		}
+
 	}
 
 	t.stop();
 
-	to_computer("Test 2 done. Took %d ms\n", t.read_ms());
+	to_computer("Test 2 done. Took %d ms. \n", t.read_ms());
+	if(sent_ok==NUMBER_OF_MESSAGES){
+		to_computer("All messages delivered successfully\n");
+	} else {
+		to_computer(">>>> %d messages from %d messages FAILED!!!!\n", NUMBER_OF_MESSAGES-sent_ok, NUMBER_OF_MESSAGES);
+	}
 
-	t.reset();
+	int size = strlen(test_msg)*NUMBER_OF_MESSAGES;
+
+	// size in bytes; time in miliseconds is divided by 1000 because we want speed in bytes per second
+	float speed = (float)size/(float)(t.read_ms()/1000.0);
+	// bytes to kilobytes
+	speed/=1024.0;
+
+	to_computer("Sent %d bytes. Speed was = %f kB/s\n", size, speed);
+
+	to_computer("********************************************************************\n");
 
 }
 
@@ -81,6 +154,12 @@ void loop(){
 
 
 	Thread::wait(100);
+
+}
+
+void connection_changed(bool state){
+
+	connection_state = state;
 
 }
 
