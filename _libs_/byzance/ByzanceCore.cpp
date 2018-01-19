@@ -169,8 +169,11 @@ void ByzanceCore::add_message_input_registration(ByzanceMessageInputRegistration
 /*
  * Funkce slouží k odeslání digitální hodnoty
  */
-void ByzanceCore::digital_output_set_value(const char *name, bool value) {
-    char 				buffer[MQTT_MAX_SINGLE_BUFF];
+int ByzanceCore::digital_output_set_value(const char *name, bool value) {
+
+	int rc = 0;
+
+	char 				buffer[MQTT_MAX_SINGLE_BUFF];
     message_struct 		msg;
 
     snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "d_out/%s", name);
@@ -178,15 +181,20 @@ void ByzanceCore::digital_output_set_value(const char *name, bool value) {
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, (value ? "1" : "0"));
 	msg.payload = buffer;
 
-	ByzanceClient::send_message(&msg);
+	rc = ByzanceClient::send_message(&msg);
+
+	return rc;
 
 }
 
 /*
  * Funkce slouží k odeslání analogové hodnoty z Yody do Homera (Blocka)
  */
-void ByzanceCore::analog_output_set_value(const char *name, float value) {
-    char 				buffer[MQTT_MAX_SINGLE_BUFF];
+int ByzanceCore::analog_output_set_value(const char *name, float value) {
+
+	int rc = 0;
+
+	char 				buffer[MQTT_MAX_SINGLE_BUFF];
     message_struct 		msg;
 
     snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "a_out/%s", name);
@@ -194,23 +202,30 @@ void ByzanceCore::analog_output_set_value(const char *name, float value) {
 	snprintf(buffer, MQTT_MAX_PAYLOAD_SIZE, "%f", value);
 	msg.payload = buffer;
 
-	ByzanceClient::send_message(&msg);
+	rc = ByzanceClient::send_message(&msg);
+
+	return rc;
 
 }
 
 /*
  * Funkce slouží k odeslání message z Yody do Homera (Blocka)
  */
-void ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* serializer) {
+int ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* serializer) {
+
+	int rc = 0;
+
 	char 				buffer[MQTT_MAX_SINGLE_BUFF];
 	message_struct 		msg;
 	snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "m_out/%s", name);
 	msg.topic = buffer;
 	msg.payload.assign(serializer->getValue(), serializer->getValueLen());
 
-	ByzanceClient::send_message(&msg);
+	rc = ByzanceClient::send_message(&msg);
 
 	BYZANCE_UNUSED_ARG(serializer);
+
+	return rc;
 }
 
 void ByzanceCore::catastropic_failure(int code){

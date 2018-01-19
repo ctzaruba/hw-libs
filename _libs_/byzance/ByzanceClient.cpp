@@ -506,7 +506,7 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
  *
  * prefix AAAAAAAABBBBBBBBCCCCCCCC/ is added automatically
  */
-char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
+int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
 	if(!(_client_connected)||!(_client_subscribed)){
 		__TRACE("send_message: ERROR: not connected or subscribed\n");
@@ -521,23 +521,29 @@ char ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 	topic += "/";
 	topic+=ms->topic;
 
-	char rc = 0;
+	int rc = 0;
 	ms->topic.assign(topic);
 
 	rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length());
 	__TRACE("publish returned %d\n", rc);
 	if(rc){
-		__ERROR("pubslish error %d\n",rc);
+		__ERROR("publish error %d\n", rc);
 	}
 
-	return MQTT_BUFFER_ERROR;
+	// for some reason it must be here
+	// refer to test_msgout
+	// when enormous shitload of messages is sent while ping is performed
+	// lwpip is disconnected
+	Thread::wait(1);
+
+	return rc;
 }
 
 /*
  * Vrací 0, pokud je nějaká zpráva k přečtení
  * jinak vrací nějaké číslo chyby
  */
-char ByzanceClient::get_message(message_struct* ms, uint32_t timeout){
+int ByzanceClient::get_message(message_struct* ms, uint32_t timeout){
 
 	MqttBuffer *buff;
 

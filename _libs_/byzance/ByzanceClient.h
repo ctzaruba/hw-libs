@@ -139,7 +139,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-		static char send_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
+		static int send_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
 
 		/**
 	     * Recieve message from homer
@@ -148,7 +148,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static char get_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
+	    static int get_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
 
 	    /**
 	     * Buffer overflow callback
