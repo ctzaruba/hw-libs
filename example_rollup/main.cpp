@@ -8,8 +8,8 @@
 #include "RollerDrive.h"
 
 #define MICROPHONE_WINDOW		256		// length (in samples) of integration window
-#define MICROPHONE_THRESHOLD	26000 	// threshold for analog value from ADC
-#define MICROPHONE_TIMEOUT		800		// timeout in milliseconds to ignore other peaks in signal
+#define MICROPHONE_THRESHOLD	25800 	// threshold for analog value from ADC
+#define MICROPHONE_TIMEOUT		1000		// timeout in milliseconds to ignore other peaks in signal
 #define COEF 0.7
 
 void to_computer(const char* format, ...);
@@ -315,6 +315,7 @@ void init(){
 		backlight.write(1);
 		Thread::wait(100);
 	}
+	to_computer("Init done!\n");
 
 	// LED backlight init setup
 	backlight.period_us(33);
