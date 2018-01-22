@@ -2,12 +2,13 @@
 
 #include "ByzanceParser.h"
 #include "ByzanceProtocol.h"
+#include "byzance_config.h"
 
 REGISTER_DEBUG(ByzanceParser);
 
 ByzanceParser::ByzanceParser(char *value, int valueLen)
 {
-	if (valueLen < 5 || valueLen > BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+	if (valueLen < 5 || valueLen > MQTT_MAX_PAYLOAD_SIZE) {
 		__ERROR("Invalid message protocol length.\n");
 		_end = 1;
 		return;
@@ -18,7 +19,7 @@ ByzanceParser::ByzanceParser(char *value, int valueLen)
 		return;
 	}
 
-	_value = (char*)malloc(BYZNACE_PROTOCOL_PACKET_MAX_LEN + 1);
+	_value = (char*)malloc(MQTT_MAX_PAYLOAD_SIZE + 1);
 	memcpy(_value, value, valueLen);
 	_value[256] = 0x00;
 
