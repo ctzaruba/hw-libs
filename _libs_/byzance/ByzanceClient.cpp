@@ -46,6 +46,9 @@ Callback<void(uint32_t)>	ByzanceClient::_msg_thrown_callback;
 Callback<void(void)>		ByzanceClient::_msg_rcvd_callback;
 Callback<void(bool)>		ByzanceClient::_connection_change_callback;
 
+
+Mutex						ByzanceClient::_lock;
+
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	ByzanceClient::_extmem		= extmem;
@@ -508,8 +511,15 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
  */
 int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
+
+	if(_lock.lock(timeout)!=osOK){
+		__ERROR("mutex was not locked\n");
+		return -2;
+	}
+
 	if(!(_client_connected)||!(_client_subscribed)){
 		__TRACE("send_message: ERROR: not connected or subscribed\n");
+		_lock.unlock();
 		return -1;
 	}
 
@@ -534,6 +544,9 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 	// refer to test_msgout
 	// when enormous shitload of messages is sent while ping is performed
 	// lwpip is disconnected
+
+	_lock.unlock();
+
 	Thread::wait(1);
 
 	return rc;
