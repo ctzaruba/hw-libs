@@ -8,25 +8,21 @@
 #include "RollerDrive.h"
 
 #define MICROPHONE_WINDOW		256		// length (in samples) of integration window
-#define MICROPHONE_THRESHOLD	26000 	// threshold for analog value from ADC
-#define MICROPHONE_TIMEOUT		800		// timeout in milliseconds to ignore other peaks in signal
-
+#define MICROPHONE_THRESHOLD	25800 	// threshold for analog value from ADC
+#define MICROPHONE_TIMEOUT		1000		// timeout in milliseconds to ignore other peaks in signal
+#define COEF 0.7
 
 void to_computer(const char* format, ...);
 
 uint32_t mic_window[MICROPHONE_WINDOW];
 
-// used for servo
-// select some pin with timer (needed for PWM)
-Servo myservo(X15);
-
 // MFRC522
-MFRC522 rfid(Y20, Y21, NC);
+MFRC522 RfChip(Y20, Y21);
 
 //initiate I2C for SHT21
 I2C i2c(Y20, Y21);
 SHT21 sht(&i2c);
-AnalogIn   light(X05);
+AnalogIn   light(Y19);
 //initiate I2C for MS5637
 ms5637 ms(Y20,Y21);
 
@@ -36,8 +32,6 @@ PwmOut piezo(Y26);
 
 // magnetic sensor pin
 DigitalIn clv_open(Y18);
-
-DigitalIn usr(USER_BUTTON);
 
 AnalogIn mic(Y25);
 
@@ -53,19 +47,19 @@ bool mic_prev = 0;
 
 Timer mic_timer;
 
-/*
- * Unlocking servo
- */
-bool clv_unlock = 0;
-
 // magnetic sensor support variables
 bool open_current = 0;
 bool open_previous = 0;
 
+bool auto_backlight=true;
+bool poster_cnt_req=false;
+
 uint8_t rc = 0;
 uint8_t tmp8 = 0;
 
-int err;
+char rfid_buffer[32];
+char tmp_buff[8];
+
 #define BYZANCE_OVER_USB 0
 
 ANALOG_OUTPUT(blocko_temperatre_ms5637);
@@ -75,6 +69,9 @@ ANALOG_OUTPUT(blocko_humidity_sht21);
 ANALOG_OUTPUT(blocko_light_intensity);
 
 ANALOG_INPUT(blocko_backlight, {
+	if(auto_backlight){	//if auto backlight is on
+		return;
+	}
 	if(value < 0 || value > 1){
 		backlight.write(1);
 		return;
@@ -136,25 +133,25 @@ MESSAGE_OUTPUT(blocko_roller_poster_cnt,INTEGER);
 /**
  * Blocko output for individual motor driving.
  */
-DIGITAL_INPUT(blocko_roller_motor_top_up, {
+DIGITAL_INPUT(blocko_roller_motors_top_up, {
 	if(roller == NULL){
 		to_computer("ERROR: roller == NUL\n");
 		return;
 	}
 	to_computer("Roller top up: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_up(true, false);
+	uint8_t ret = roller->run_ind_motors_up(true, false);
 
 	if(ret != 0){
 		to_computer("Roller top up: failed %d\n", ret);
 	}
 });
-DIGITAL_INPUT(blocko_roller_motor_top_down, {
+DIGITAL_INPUT(blocko_roller_motors_top_down, {
 	if(roller == NULL){
 		to_computer("ERROR: roller == NUL\n");
 		return;
 	}
 	to_computer("Roller top down: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_down(true, false);
+	uint8_t ret = roller->run_ind_motors_down(true, false);
 
 	if(ret != 0){
 		to_computer("Roller top down: failed %d\n", ret);
@@ -167,7 +164,7 @@ DIGITAL_INPUT(blocko_roller_motor_bottom_up, {
 		return;
 	}
 	to_computer("Roller bottom up: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_up(false, true);
+	uint8_t ret = roller->run_ind_motors_up(false, true);
 
 	if(ret != 0){
 		to_computer("Roller bottom up: failed %d\n", ret);
@@ -180,7 +177,7 @@ DIGITAL_INPUT(blocko_roller_motor_bottom_down, {
 		return;
 	}
 	to_computer("Roller bottom down: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_down(false, true);
+	uint8_t ret = roller->run_ind_motors_down(false, true);
 
 	if(ret != 0){
 		to_computer("Roller bottom down: failed %d\n", ret);
@@ -193,21 +190,31 @@ DIGITAL_INPUT(blocko_roller_motor_stop, {
 		return;
 	}
 	to_computer("Roller stop: %d\n",value);
-	uint8_t ret = roller->run_ind_motor_stop();
+	uint8_t ret = roller->run_ind_motors_stop();
 
 	if(ret != 0){
 		to_computer("Roller stop: failed %d\n", ret);
 	}
 });
 
-
 /*
- * Blocko input for servo
+ * Blocko input auto backlight (true/false)
  */
-DIGITAL_INPUT(blocko_clv_unlock, {
-    clv_unlock = value;
+DIGITAL_INPUT(blocko_auto_backlight, {
+    auto_backlight = value;
 });
 
+/*
+ * Blocko input to require poster count
+ */
+DIGITAL_INPUT(blocko_poster_cnt_req, {
+		poster_cnt_req = true;
+});
+
+/*
+ * Analog output for backlight
+ */
+ANALOG_OUTPUT(blocko_backlight_fb);
 /*
  * Digital output for magnetic sensor
  */
@@ -224,19 +231,13 @@ DIGITAL_OUTPUT(blocko_microphone);
 MESSAGE_OUTPUT(blocko_rfid, STRING);
 
 
-
-
 #if BYZANCE_OVER_USB
-USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
-Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
 
-
-// Look for new cards
-uint8_t rfid_data[MAX_LEN];
-uint8_t buffer[16];
 uint32_t i = 0;
 uint8_t poster_cnt = 0;
 
@@ -253,6 +254,12 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
+float light_filtered = 0;
+float temperature = 0;
+float pressure = 0;
+float humidity = 0;
+float light_int = 0;
+
 void init(){
 
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
@@ -264,8 +271,6 @@ void init(){
 	// timer is started automatically after threshold value
 	mic_timer.stop();
 
-	// servo is closed
-	myservo = 0.65;
 	backlight.write(1.0);
 
 	// reset barometer
@@ -276,19 +281,24 @@ void init(){
 
 	/*
 	 * init RFID
-	 * set power + gain to maximum and read back
 	 */
-	rfid.begin();
-	rfid.writeToRegister(RFCfgReg, 0x70);
-
-	rc = rfid.readFromRegister(RFCfgReg);
-	to_computer("RFCfgReg = %X\n", rc);
-
-	rfid.writeToRegister(GsNReg, 0xFF);
-
-	rc = rfid.readFromRegister(GsNReg);
-	to_computer("GsNReg = %X\n", rc);
-
+	RfChip.PCD_Init();
+	to_computer("RFchip init done\n");
+	// Get the MFRC522 software version
+	uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+	to_computer("MFRC522 Software Version: 0x%02X", v);
+	if (v == 0x91){
+		to_computer(" = v1.0");
+	} else if (v == 0x92){
+		to_computer(" = v2.0");
+	} else {
+		to_computer(" (unknown)");
+	}
+	to_computer("\n");
+	// When 0x00 or 0xFF is returned, communication probably failed
+	if ((v == 0x00) || (v == 0xFF)) {
+		to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+	}
 
 	// Roller driver init and config.
 	roller = new RollerDrive();
@@ -305,6 +315,7 @@ void init(){
 		backlight.write(1);
 		Thread::wait(100);
 	}
+	to_computer("Init done!\n");
 
 	// LED backlight init setup
 	backlight.period_us(33);
@@ -312,6 +323,7 @@ void init(){
 }
 
 void loop(){
+
 	/*
 	 * Execute every second
 	 */
@@ -331,70 +343,38 @@ void loop(){
 				roller->calibration();
 			}
 		}
+		if(poster_cnt_req){
+			blocko_roller_poster_cnt(poster_cnt);
+			poster_cnt_req=false;
+		}
 
-		// clean buffer
-		memset(rfid_data, 0x00, 16);
+		// Look for new cards
+		if (RfChip.PICC_IsNewCardPresent()){
+			to_computer("card is present\n");
 
-		/*
-		 * If we find a tag, this will be the type of that tag.
-	 	 * 0x4400 = Mifare_UltraLight
-	 	 * 0x0400 = Mifare_One(S50)
-	 	 * 0x0200 = Mifare_One(S70)
-	 	 * 0x0800 = Mifare_Pro(X)
-	 	 * 0x4403 = Mifare_DESFire
-	 	 */
-		int status = rfid.requestTag(MF1_REQIDL, rfid_data);
-		if (status == MI_OK) {
+			// Select one of the cards
+			if (RfChip.PICC_ReadCardSerial()){
 
-			to_computer("tag detected, type: ");
+				rfid_buffer[0] = '\0';
 
-			if((rfid_data[0]==0x44)&&(rfid_data[1]==0x00)){
-				to_computer("MifareUltraLight\n");
-			} else if((rfid_data[0]==0x04)&&(rfid_data[1]==0x00)){
-				to_computer("MifareOne-S50\n");
-			} else if ((rfid_data[0]==0x02)&&(rfid_data[1]==0x00)){
-				to_computer("MifareOne(S70)\n");
-			} else if ((rfid_data[0]==0x08)&&(rfid_data[1]==0x00)){
-				to_computer("MifarePro(X)\n");
-			} else if ((rfid_data[0]==0x44)&&(rfid_data[1]==0x03)){
-				to_computer("MifareDESFire\n");
-			} else {
-				to_computer("unknown\n");
+				// Print Card UID
+				to_computer("Card UID: ");
+				for (uint8_t i = 0; i < RfChip.uid.size; i++){
+					  sprintf(tmp_buff, "%02X", RfChip.uid.uidByte[i]);
+					  strcat(rfid_buffer, tmp_buff);
+				}
+
+				blocko_rfid((char*)rfid_buffer);
+				to_computer("card uid = %s\n", rfid_buffer);
 			}
 
-			// calculate the anti-collision value for the currently detected
-			// tag and write the serial into the data array.
-			status = rfid.antiCollision(rfid_data);
-			if (status == MI_OK) {
-				to_computer("collision status OK\n");
-			} else {
-				to_computer("collision status ERROR\n");
-			}
+			// Print Card type
+			uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
+			to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
 
-			char blocko_buffer[32];
-			char blocko_tmp[16];
-
-			to_computer("After AntiCollision = ");
-			blocko_buffer[0] = '\0';
-			for(uint8_t i = 0; i < 16; i++) {
-			  to_computer("%02X, ", rfid_data[i]);
-			  sprintf(blocko_tmp, "%02X", rfid_data[i]);
-			  strcat(blocko_buffer, blocko_tmp);
-			}
-			to_computer("\n");
-
-			// send card number to Homer
-			blocko_rfid((char*)blocko_buffer);
-
-		    memcpy(buffer, rfid_data, 16);
-
-		    rfid.selectTag(buffer);
-
-			// Stop the tag and get ready for reading a new tag.
-			rfid.haltTag();
 
 		} else {
-			//to_computer("tag error\n ");
+			to_computer("card isn't present\n");
 		}
 
 
@@ -402,22 +382,38 @@ void loop(){
 		 * handle meteo sensors
 		 */
 
-		//temperature and pressure
-		float temperature = ms.calcTemp();
-		float p = ms.calcPressure();
+		//temperature and pressure - MS5637
+		temperature = ms.calcTemp();
+		pressure = ms.calcPressure();
 		blocko_temperatre_ms5637(temperature);
-		blocko_pressure_ms5637(p);
-		to_computer("ms5637: p=%f t=%f\n",p,temperature);
-		//temperature and humidity
+		blocko_pressure_ms5637(pressure);
+		to_computer("ms5637: pressure=%f temperature=%f\n", pressure, temperature);
+
+		//temperature and humidity - SHT21
 		temperature = sht.readTemp();
-	    float h = sht.readHumidity();
-	    blocko_humidity_sht21(h);
+	    humidity = sht.readHumidity();
+	    blocko_humidity_sht21(humidity);
 	    blocko_temperatre_sht21(temperature);
-		to_computer("ms5637: h=%f t=%f\n",h,temperature);
-	    //light intensity (0 - 32k)
-	    float light_int = (float)(32768-light.read_u16());
+		to_computer("ms5637: h=%f t=%f\n", humidity, temperature);
+
+		//light intensity (0 - 32k)
+	    light_int = (float)(32768.0-light.read_u16());
 	    blocko_light_intensity(light_int);
-		to_computer("light: %f\n",light_int);
+		to_computer("light: %f\n", light_int);
+
+		/*
+		 * handle backlight
+		 */
+		if(auto_backlight){
+
+			// low pass filter
+			light_filtered = light_filtered*COEF + abs(light_int)*(1.0-COEF);
+			to_computer("filtered is %f setting %f\n", light_filtered, (light_filtered/32768.0));
+			float val = light_filtered/32768.0 ;
+			blocko_backlight_fb(val);
+			backlight.write(val);
+		}
+
 
 	    /*
 	     * Handle magnetic open sensor
@@ -437,21 +433,6 @@ void loop(){
 	     * Reset timer
 	     */
 		t.reset();
-	}
-
-	if(clv_unlock || usr.read()){
-
-		to_computer("clv_open request\n ");
-
-		// opening sequence
-		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
-		piezo.write(0.5);
-		myservo = 0.0;
-		Thread::wait(1000);
-		myservo = 0.65;
-		piezo.write(0);
-
-		clv_unlock = 0;
 	}
 
 	/*

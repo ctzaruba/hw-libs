@@ -88,7 +88,7 @@ void loop(){
 
 	ledGrn = 1;
 	ledBlue = 1;
-	Thread::wait(1000);
+	Thread::wait(500);
 
 
 
@@ -100,7 +100,7 @@ void loop(){
 	if(c != 0){
 		pc.printf("\n==================================\n");
 		switch(c){
-			case 'a':
+			/*case 'a':
 				pc.printf("cmd: RUN_UP\n");
 				roller->test_set_event(SYSTEM_EVENT_RUN_UP);
 				break;
@@ -111,7 +111,7 @@ void loop(){
 			case 'd':
 				pc.printf("cmd: RUN_DOWN\n");
 				roller->test_set_event(SYSTEM_EVENT_RUN_DOWN);
-				break;
+				break;*/
 
 			case '1':
 				pc.printf("cmd: set_poster=1\n");
@@ -172,7 +172,7 @@ void loop(){
 
 			case 'k':
 				pc.printf("cmd: set_auto_mode_period(6000)\n");
-				roller->set_auto_mode_period(9000);
+				roller->set_auto_mode_period(6000);
 				break;
 
 			case 'l':
@@ -202,6 +202,39 @@ void loop(){
 				roller->set_auto_mode_range(4, 4);
 				break;
 
+
+
+			// individual
+			case 'a':
+				pc.printf("cmd: run_ind_motors_stop()\n");
+				roller->run_ind_motors_stop();
+				break;
+
+			case 's':
+				pc.printf("cmd: run_ind_motors_up(true,  true)\n");
+				roller->run_ind_motors_up(true,  true);
+				break;
+			case 'd':
+				pc.printf("cmd: run_ind_motors_up(false,  true)\n");
+				roller->run_ind_motors_up(false,  true);
+				break;
+			case 'f':
+				pc.printf("cmd: run_ind_motors_up(true, false)\n");
+				roller->run_ind_motors_up(true,  false);
+				break;
+
+			case 'g':
+				pc.printf("cmd: run_ind_motors_down(true,  true)\n");
+				roller->run_ind_motors_down(true,  true);
+				break;
+			case 'h':
+				pc.printf("cmd: run_ind_motors_down(false,  true)\n");
+				roller->run_ind_motors_down(false,  true);
+				break;
+			case 'j':
+				pc.printf("cmd: run_ind_motors_down(true, false)\n");
+				roller->run_ind_motors_down(true,  false);
+				break;
 
 
 			/*case 'f':

@@ -60,9 +60,9 @@ public:
 	/**
 	 * Outputs functions
 	 */
-    static void digital_output_set_value(const char *name, bool value);
-    static void analog_output_set_value(const char *name, float value);
-    static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
+    static int	digital_output_set_value(const char *name, bool value);
+    static int	analog_output_set_value(const char *name, float value);
+    static int	message_output_set_value(const char *name, ByzanceSerializer* serializer);
 
     /**
      * When shit happens

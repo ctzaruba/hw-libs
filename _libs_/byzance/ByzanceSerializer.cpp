@@ -2,10 +2,10 @@
 
 #include "ByzanceSerializer.h"
 #include "ByzanceProtocol.h"
-//#include "ByzanceDebug.h"
+#include "byzance_config.h"
                            
 ByzanceSerializer::ByzanceSerializer() {
-	_value = (char*)malloc(BYZNACE_PROTOCOL_PACKET_MAX_LEN);
+	_value = (char*)malloc(MQTT_MAX_PAYLOAD_SIZE);
 	_value[0] = BYZANCE_PROTOCOL_VERSION_1;
 	_value[1] = BYZANCE_PROTOCOL_NO_TYPE;
 	_value[2] = BYZANCE_PROTOCOL_NO_TYPE;
@@ -21,7 +21,7 @@ ByzanceSerializer::~ByzanceSerializer() {
 bool ByzanceSerializer::addByzanceInt(ByzanceInt value, const char position) {
 	int valueLen = sizeof(value);
 	writeType(position, BYZANCE_PROTOCOL_INT_TYPE);
-	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+	if ((_pointer + valueLen) <= MQTT_MAX_PAYLOAD_SIZE) {
 		reverseCopy((_value + _pointer), &value, valueLen);
 		_pointer += valueLen;
 		return 1;
@@ -33,7 +33,7 @@ bool ByzanceSerializer::addByzanceInt(ByzanceInt value, const char position) {
 bool ByzanceSerializer::addByzanceBool(ByzanceBool value, const char position) {
 	int valueLen = sizeof(value);
 	writeType(position, BYZANCE_PROTOCOL_BOOL_TYPE);
-	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+	if ((_pointer + valueLen) <= MQTT_MAX_PAYLOAD_SIZE) {
 		reverseCopy((_value + _pointer), &value, valueLen);
 		_pointer += valueLen;
 		return 1;
@@ -45,7 +45,7 @@ bool ByzanceSerializer::addByzanceBool(ByzanceBool value, const char position) {
 bool ByzanceSerializer::addByzanceFloat(ByzanceFloat value, const char position) {
 	int valueLen = sizeof(value);
 	writeType(position, BYZANCE_PROTOCOL_FLOAT_TYPE);
-	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+	if ((_pointer + valueLen) <= MQTT_MAX_PAYLOAD_SIZE) {
 		reverseCopy((_value + _pointer), &value, valueLen);
 		_pointer += valueLen;
 		return 1;
@@ -57,7 +57,7 @@ bool ByzanceSerializer::addByzanceFloat(ByzanceFloat value, const char position)
 bool ByzanceSerializer::addByzanceString(ByzanceStringConst value, const char position) {
 	int valueLen = strlen(value) + 1;
 	writeType(position, BYZANCE_PROTOCOL_STRING_TYPE);
-	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+	if ((_pointer + valueLen) <= MQTT_MAX_PAYLOAD_SIZE) {
 		strcpy((_value + _pointer), value);
 		_pointer += valueLen;
 		return 1;
@@ -69,7 +69,7 @@ bool ByzanceSerializer::addByzanceString(ByzanceStringConst value, const char po
 bool ByzanceSerializer::addByzanceString(ByzanceString value, const char position) {
 	int valueLen = strlen(value) + 1;
 	writeType(position, BYZANCE_PROTOCOL_STRING_TYPE);
-	if ((_pointer + valueLen) <= BYZNACE_PROTOCOL_PACKET_MAX_LEN) {
+	if ((_pointer + valueLen) <= MQTT_MAX_PAYLOAD_SIZE) {
 		strcpy((_value + _pointer), value);
 		_pointer += valueLen;
 		return 1;
