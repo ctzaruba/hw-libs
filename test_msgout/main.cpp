@@ -1,7 +1,7 @@
 #include "byzance.h"
 
 #define NUMBER_OF_MESSAGES		1000 // number of messages in each test
-#define TEST_DELAY				10000 // delay between tests in ms
+#define TEST_DELAY				15000 // delay between tests in ms
 
 #define BYZANCE_OVER_USB 0
 
@@ -24,6 +24,83 @@ int sent_ok = 0;
 char test_msg[] = "THIS IS SOME VERY VERY VERY VERY LOOOOOOOOOOOOOOOOOOOONG SENTENCE. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus fringilla nunc lorem, non scelerisque ante mattis congue. In ut bibendum urna, vitae bibendum enim. Suspendisse vulputate nunc vitae magna lobortis, a porttitor orci blandit. Proin aliquam convallis vulputate. Curabitur blandit finibus viverra. Ut eget finibus metus. Pellentesque aliquam nulla velit, sed imperdiet odio iaculis sit amet. Maecenas eleifend viverra scelerisque. Praesent vestibulum nisl in orci gravida blandit. Interdum et malesuada fames ac ante ipsum primis in faucibus. Pellentesque leo sapien, posuere ac sollicitudin eget, ultricies eu elit. Sed feugiat risus lorem, nec congue massa fringilla eget. Nam vulputate congue leo.";
 
 bool connection_state = 0;
+
+Thread thread1;
+Thread thread2;
+
+void thread1_function() {
+
+	Timer t1;
+	int sent_ok_1 = 0;
+	int rc1 = 0;
+
+	t1.start();
+
+	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
+
+		rc1 = test_m_output(test_msg);
+		if(!rc1){
+			sent_ok_1++;
+		} else {
+			to_computer("msg %d (thread1) failed\n", i);
+		}
+
+		if(i%100==0){
+			 to_computer("Test 3 (thread1) control time %d\n", t1.read_ms());
+		}
+
+		//Thread::wait(1);
+
+	}
+
+	t1.stop();
+
+	to_computer("Test 3 (thread1) done. Took %d ms. \n", t1.read_ms());
+	if(sent_ok_1==NUMBER_OF_MESSAGES){
+		to_computer("All messages (thread1) delivered successfully\n");
+	} else {
+		to_computer(">>>> %d messages from %d messages (thread1) FAILED!!!!\n", NUMBER_OF_MESSAGES-sent_ok_1, NUMBER_OF_MESSAGES);
+	}
+
+	thread1.terminate();
+}
+
+void thread2_function() {
+
+	Timer t2;
+	int sent_ok_2 = 0;
+	int rc2 = 0;
+
+	t2.start();
+
+	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
+
+		rc2 = test_m_output(test_msg);
+		if(!rc2){
+			sent_ok_2++;
+		} else {
+			to_computer("msg %d (thread2) failed\n", i);
+		}
+
+		if(i%100==0){
+			 to_computer("Test 3 (thread2) control time %d\n", t2.read_ms());
+		}
+
+		//Thread::wait(1);
+
+	}
+
+	t2.stop();
+
+	to_computer("Test 3 (thread2) done. Took %d ms. \n", t2.read_ms());
+	if(sent_ok_2==NUMBER_OF_MESSAGES){
+		to_computer("All messages (thread2) delivered successfully\n");
+	} else {
+		to_computer(">>>> %d messages from %d messages (thread2) FAILED!!!!\n", NUMBER_OF_MESSAGES-sent_ok_2, NUMBER_OF_MESSAGES);
+	}
+
+	thread2.terminate();
+}
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -146,7 +223,31 @@ void init(){
 
 	to_computer("Sent %d bytes. Speed was = %f kB/s\n", size, speed);
 
-	to_computer("********************************************************************\n");
+
+	to_computer("Waiting %d ms for the next test\n", TEST_DELAY);
+
+	// wait a few seconds
+	// broker needs some time to flush log buffers
+	Thread::wait(TEST_DELAY);
+
+	t.reset();
+	sent_ok = 0;
+
+
+    /*
+     * TEST 3
+     */
+    to_computer("********************************************************************\n");
+    to_computer(" TEST 3");
+    to_computer(" This test sends %d message output values via MQTT - from two threads simultaneously\n", NUMBER_OF_MESSAGES);
+    to_computer(" Each message is %d bytes long.\n", strlen(test_msg));
+    to_computer(" Starting now...\n");
+
+    thread1.start(&thread1_function);
+    thread2.start(&thread2_function);
+
+    to_computer("*** ALL TESTS DONE ***\n");
+
 
 }
 
