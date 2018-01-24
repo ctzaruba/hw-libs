@@ -17,11 +17,13 @@ void connection_changed(bool state);
 Timer t;
 
 DIGITAL_OUTPUT(test_d_output);
+ANALOG_OUTPUT(test_a_output);
 MESSAGE_OUTPUT(test_m_output, STRING);
 
 int sent_ok = 0;
 
-char test_msg[] = "THIS IS SOME VERY VERY VERY VERY LOOOOOOOOOOOOOOOOOOOONG SENTENCE. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus fringilla nunc lorem, non scelerisque ante mattis congue. In ut bibendum urna, vitae bibendum enim. Suspendisse vulputate nunc vitae magna lobortis, a porttitor orci blandit. Proin aliquam convallis vulputate. Curabitur blandit finibus viverra. Ut eget finibus metus. Pellentesque aliquam nulla velit, sed imperdiet odio iaculis sit amet. Maecenas eleifend viverra scelerisque. Praesent vestibulum nisl in orci gravida blandit. Interdum et malesuada fames ac ante ipsum primis in faucibus. Pellentesque leo sapien, posuere ac sollicitudin eget, ultricies eu elit. Sed feugiat risus lorem, nec congue massa fringilla eget. Nam vulputate congue leo.";
+char test_msg_long[] = "THIS IS SOME VERY VERY VERY VERY LOOOOOOOOOOOOOOOOOOOONG SENTENCE. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus fringilla nunc lorem, non scelerisque ante mattis congue. In ut bibendum urna, vitae bibendum enim. Suspendisse vulputate nunc vitae magna lobortis, a porttitor orci blandit. Proin aliquam convallis vulputate. Curabitur blandit finibus viverra. Ut eget finibus metus. Pellentesque aliquam nulla velit, sed imperdiet odio iaculis sit amet. Maecenas eleifend viverra scelerisque. Praesent vestibulum nisl in orci gravida blandit. Interdum et malesuada fames ac ante ipsum primis in faucibus. Pellentesque leo sapien, posuere ac sollicitudin eget, ultricies eu elit. Sed feugiat risus lorem, nec congue massa fringilla eget. Nam vulputate congue leo.";
+char test_msg_short[] = "THIS IS SOME SHORTER SENTENCE. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus fringilla nunc lorem, non scelerisque ante mattis congue. In ut bibendum urna, vitae bibendum enim. Suspendisse vulputate nunc vitae magna lobortis, a porttitor orci blandit. Proin aliquam convallis vulputate. Curabitur blandit finibus viverra. Ut eget finibus metus. Pellentesque aliquam nulla velit, sed imperdiet odio iaculis sit amet. Maecenas eleifend viverra scelerisque. Praesent vestibulum nisl in orci gravida blandit. ";
 
 bool connection_state = 0;
 
@@ -38,7 +40,7 @@ void thread1_function() {
 
 	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
 
-		rc1 = test_m_output(test_msg);
+		rc1 = test_m_output(test_msg_long);
 		if(!rc1){
 			sent_ok_1++;
 		} else {
@@ -46,7 +48,7 @@ void thread1_function() {
 		}
 
 		if(i%100==0){
-			 to_computer("Test 3 (thread1) control time %d\n", t1.read_ms());
+			 to_computer("Test 5 (thread1) control time %d\n", t1.read_ms());
 		}
 
 		//Thread::wait(1);
@@ -55,7 +57,7 @@ void thread1_function() {
 
 	t1.stop();
 
-	to_computer("Test 3 (thread1) done. Took %d ms. \n", t1.read_ms());
+	to_computer("Test 5 (thread1) done. Took %d ms. \n", t1.read_ms());
 	if(sent_ok_1==NUMBER_OF_MESSAGES){
 		to_computer("All messages (thread1) delivered successfully\n");
 	} else {
@@ -75,7 +77,7 @@ void thread2_function() {
 
 	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
 
-		rc2 = test_m_output(test_msg);
+		rc2 = test_m_output(test_msg_long);
 		if(!rc2){
 			sent_ok_2++;
 		} else {
@@ -83,7 +85,7 @@ void thread2_function() {
 		}
 
 		if(i%100==0){
-			 to_computer("Test 3 (thread2) control time %d\n", t2.read_ms());
+			 to_computer("Test 5 (thread2) control time %d\n", t2.read_ms());
 		}
 
 		//Thread::wait(1);
@@ -92,7 +94,7 @@ void thread2_function() {
 
 	t2.stop();
 
-	to_computer("Test 3 (thread2) done. Took %d ms. \n", t2.read_ms());
+	to_computer("Test 5 (thread2) done. Took %d ms. \n", t2.read_ms());
 	if(sent_ok_2==NUMBER_OF_MESSAGES){
 		to_computer("All messages (thread2) delivered successfully\n");
 	} else {
@@ -141,9 +143,9 @@ void init(){
      * TEST 1
      */
     to_computer("********************************************************************\n");
-    to_computer(" TEST 1");
-    to_computer(" This test sends %d digital output values via MQTT\n", NUMBER_OF_MESSAGES);
-    to_computer(" Starting now...\n");
+    to_computer("TEST 1");
+    to_computer("This test sends %d digital output values via MQTT\n", NUMBER_OF_MESSAGES);
+    to_computer("Starting now...\n");
 
 	t.start();
 
@@ -181,20 +183,19 @@ void init(){
 	t.reset();
 	sent_ok = 0;
 
-    /*
-     * TEST 2
-     */
-    to_computer("********************************************************************\n");
-    to_computer(" TEST 2");
-    to_computer(" This test sends %d message output values via MQTT\n", NUMBER_OF_MESSAGES);
-    to_computer(" Each message is %d bytes long.\n", strlen(test_msg));
-    to_computer(" Starting now...\n");
+   /*
+	* TEST 2
+	*/
+	to_computer("********************************************************************\n");
+	to_computer("TEST 2");
+	to_computer("This test sends %d analog output values via MQTT\n", NUMBER_OF_MESSAGES);
+	to_computer("Starting now...\n");
 
 	t.start();
 
 	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
 
-		rc = test_m_output(test_msg);
+		rc = test_a_output(1.0);
 		if(!rc){
 			sent_ok++;
 		}
@@ -213,8 +214,51 @@ void init(){
 	} else {
 		to_computer(">>>> %d messages from %d messages FAILED!!!!\n", NUMBER_OF_MESSAGES-sent_ok, NUMBER_OF_MESSAGES);
 	}
+	to_computer("********************************************************************\n");
 
-	int size = strlen(test_msg)*NUMBER_OF_MESSAGES;
+	to_computer("Waiting %d ms for the next test\n", TEST_DELAY);
+
+	// wait a few seconds
+	// broker needs some time to flush log buffers
+	Thread::wait(TEST_DELAY);
+
+	t.reset();
+	sent_ok = 0;
+
+	/*
+	 * TEST 3
+	 */
+	to_computer("********************************************************************\n");
+	to_computer("TEST 3");
+	to_computer("This test sends %d SHORT message output values via MQTT\n", NUMBER_OF_MESSAGES);
+	to_computer("Each message is %d bytes long.\n", strlen(test_msg_short));
+	to_computer("Starting now...\n");
+
+	t.start();
+
+	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
+
+		rc = test_m_output(test_msg_short);
+		if(!rc){
+			sent_ok++;
+		}
+
+		if(i%100==0){
+			 to_computer("Test 3 control time %d\n", t.read_ms());
+		}
+
+	}
+
+	t.stop();
+
+	to_computer("Test 3 done. Took %d ms. \n", t.read_ms());
+	if(sent_ok==NUMBER_OF_MESSAGES){
+		to_computer("All messages delivered successfully\n");
+	} else {
+		to_computer(">>>> %d messages from %d messages FAILED!!!!\n", NUMBER_OF_MESSAGES-sent_ok, NUMBER_OF_MESSAGES);
+	}
+
+	int size = strlen(test_msg_short)*NUMBER_OF_MESSAGES;
 
 	// size in bytes; time in miliseconds is divided by 1000 because we want speed in bytes per second
 	float speed = (float)size/(float)(t.read_ms()/1000.0);
@@ -233,15 +277,67 @@ void init(){
 	t.reset();
 	sent_ok = 0;
 
-
     /*
-     * TEST 3
+     * TEST 4
      */
     to_computer("********************************************************************\n");
-    to_computer(" TEST 3");
-    to_computer(" This test sends %d message output values via MQTT - from two threads simultaneously\n", NUMBER_OF_MESSAGES);
-    to_computer(" Each message is %d bytes long.\n", strlen(test_msg));
-    to_computer(" Starting now...\n");
+    to_computer("TEST 4");
+    to_computer("This test sends %d LONG message output values via MQTT\n", NUMBER_OF_MESSAGES);
+    to_computer("Each message is %d bytes long.\n", strlen(test_msg_long));
+    to_computer("Starting now...\n");
+
+	t.start();
+
+	for(uint32_t i = 0; i<NUMBER_OF_MESSAGES; i++){
+
+		rc = test_m_output(test_msg_long);
+		if(!rc){
+			sent_ok++;
+		}
+
+		if(i%100==0){
+			 to_computer("Test 4 control time %d\n", t.read_ms());
+		}
+
+	}
+
+	t.stop();
+
+	to_computer("Test 4 done. Took %d ms. \n", t.read_ms());
+	if(sent_ok==NUMBER_OF_MESSAGES){
+		to_computer("All messages delivered successfully\n");
+	} else {
+		to_computer(">>>> %d messages from %d messages FAILED!!!!\n", NUMBER_OF_MESSAGES-sent_ok, NUMBER_OF_MESSAGES);
+	}
+
+	size = strlen(test_msg_long)*NUMBER_OF_MESSAGES;
+
+	// size in bytes; time in miliseconds is divided by 1000 because we want speed in bytes per second
+	speed = (float)size/(float)(t.read_ms()/1000.0);
+	// bytes to kilobytes
+	speed/=1024.0;
+
+	to_computer("Sent %d bytes. Speed was = %f kB/s\n", size, speed);
+
+
+	to_computer("Waiting %d ms for the next test\n", TEST_DELAY);
+
+	// wait a few seconds
+	// broker needs some time to flush log buffers
+	Thread::wait(TEST_DELAY);
+
+	t.reset();
+	sent_ok = 0;
+
+
+    /*
+     * TEST 5
+     */
+    to_computer("********************************************************************\n");
+    to_computer("TEST 5");
+    to_computer("This test sends %d LONG message output values via MQTT - from two threads simultaneously\n", NUMBER_OF_MESSAGES);
+    to_computer("Each message is %d bytes long.\n", strlen(test_msg_long));
+    to_computer("Starting now...\n");
 
     thread1.start(&thread1_function);
     thread2.start(&thread2_function);
