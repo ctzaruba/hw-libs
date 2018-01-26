@@ -469,8 +469,11 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
                                          bool    checkCRC)
 {
 
-	uint8_t n, _validBits = 0;
+	uint8_t n = 0;
+	uint8_t _validBits = 0;
 	uint32_t i;
+
+	int rc = 0;
 
 	__TRACE("COMMUNICATION START\n");
 	__TRACE("validBits = %d; rxAlign = %d;\n", *validBits, rxAlign);
@@ -480,22 +483,43 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 	uint8_t bitFraming = (rxAlign << 4) + txLastBits;   // RxAlign = BitFramingReg[6..4]. TxLastBits = BitFramingReg[2..0]
 
 	__TRACE("writing CommandReg\n");
-	PCD_WriteRegister(CommandReg, PCD_Idle);            // Stop any active command.
+	rc = PCD_WriteRegister(CommandReg, PCD_Idle);            // Stop any active command.
+	if(rc){
+		__ERROR("writing CommandReg ERROR\n");
+		return 10;
+	}
 
 	__TRACE("writing CommIrqReg\n");
-	PCD_WriteRegister(ComIrqReg, 0x7F);                 // Clear all seven interrupt request bits
+	rc = PCD_WriteRegister(ComIrqReg, 0x7F);                 // Clear all seven interrupt request bits
+	if(rc){
+		__ERROR("writing CommIrqReg ERROR\n");
+		return 10;
+	}
 
 	__TRACE("writing FIFOLevelReg\n");
 	PCD_SetRegisterBits(FIFOLevelReg, 0x80);            // FlushBuffer = 1, FIFO initialization
+	// todo add return value
 
 	__TRACE("writing FIFODataReg - sendLen = %d\n", sendLen);
-	PCD_WriteRegister(FIFODataReg, sendLen, sendData);  // Write sendData to the FIFO
+	rc = PCD_WriteRegister(FIFODataReg, sendLen, sendData);  // Write sendData to the FIFO
+	if(rc){
+		__ERROR("writing FIFODataReg ERROR\n");
+		return 10;
+	}
 
 	__TRACE("writing BitFramingReg\n");
-	PCD_WriteRegister(BitFramingReg, bitFraming);       // Bit adjustments
+	rc = PCD_WriteRegister(BitFramingReg, bitFraming);       // Bit adjustments
+	if(rc){
+		__ERROR("writing BitFramingReg ERROR\n");
+		return 10;
+	}
 
 	__TRACE("writing CommandReg - command = %d\n", command);
-	PCD_WriteRegister(CommandReg, command);             // Execute the command
+	rc = PCD_WriteRegister(CommandReg, command);             // Execute the command
+	if(rc){
+		__ERROR("writing CommandReg ERROR\n");
+		return 10;
+	}
 
 	if (command == PCD_Transceive) {
 		__TRACE("transcieve true, BitFramingReg\n");
@@ -527,7 +551,7 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 
 		// Timer interrupt - nothing received in 25ms
 		if (n & 0x01) {
-			__WARNING("nothing received");
+			__ERROR("nothing received");
 			return STATUS_TIMEOUT;
 		}
 
