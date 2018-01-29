@@ -22,6 +22,8 @@
 #include "mbed.h"
 #include "ms5637.h"
 
+REGISTER_DEBUG(MS5637);
+
 double P;                       // compensated pressure value (mB)
 double T;                       // compensated temperature value (degC)
 double A;                       // altitude (ft)
@@ -50,7 +52,7 @@ int8_t ms5637::m_i2c_send(char cmd) {
 
 	int8_t ret = _i2c.write(MS5637_ADDR,(char*)&cmd,1);
 	if(ret){
-		printf("ms5637: i2c write error\n");
+		__ERROR("ms5637: i2c write error: %d\n", ret);
 	}
 	return ret;
 	/*
@@ -113,7 +115,7 @@ int32_t ms5637::cmd_adc(char cmd) {
 	}
     ret = _i2c.read(MS5637_ADDR_R, cobuf, 3, false);
     if(ret){
-		printf("ms5637: i2c error\n");
+    	__ERROR("ms5637: i2c error: %d\n", ret);
 		return -1;
 	}
     temp = (cobuf[0] << 16) + (cobuf[1] << 8) + cobuf[2];
@@ -135,7 +137,7 @@ unsigned int ms5637::cmd_prom(char coef_num) {
     m_i2c_send(MS5637_CMD_PROM_RD + coef_num * 2); // send PROM READ command
     ret = _i2c.read(MS5637_ADDR_R, cobuf, 2, false);
     if(ret){
-		printf("ms5637: i2c error\n");
+    	__ERROR("ms5637: i2c error: %d\n", ret);
 	}
     rC = cobuf[0] * 256 + cobuf[1];
     return rC;
@@ -230,16 +232,16 @@ void ms5637::loadCoefs() {
 void ms5637::calcPT() {
     int32_t D2 = cmd_adc(MS5637_CMD_ADC_D2 + MS5637_CMD_ADC_4096); // read D2
     if(D2 < 0){
-    	printf("ms5637: could not get D2\n");
+    	__ERROR("ms5637: could not get D2: %d\n", D2);
     	return;
     }
     int32_t D1 = cmd_adc(MS5637_CMD_ADC_D1 + MS5637_CMD_ADC_4096); // read D1
     if(D1 < 0){
-    	printf("ms5637: could not get D1\n");
+    	__ERROR("ms5637: could not get D1: %d\n", D1);
     	return;
     }
     int64_t dT = D2 - ((uint64_t)C[5] << 8);
-    int64_t OFF  = ((uint32_t)C[2] << 17) + ((dT * (C[4]) >> 6));     //was  OFF  = (C[2] << 17) + dT * C[4] / (1 << 6);
+    int64_t OFF_var  = ((uint32_t)C[2] << 17) + ((dT * (C[4]) >> 6));     //was  OFF  = (C[2] << 17) + dT * C[4] / (1 << 6);
     int64_t SENS = ((uint32_t)C[1] << 16) + ((dT * (C[3]) >> 7));     //was  SENS = (C[1] << 16) + dT * C[3] / (1 << 7);
     //T = (2000 + (((uint64_t)dT * C[6]) / (float)(1 << 23))) / 100;
     T=(float)(2000+(dT*C[6])/8388608)/100;
@@ -247,15 +249,15 @@ void ms5637::calcPT() {
     int32_t TEMP = 2000 + (int64_t)dT * (int64_t)(C[6] >> 23);
     if(TEMP < 2000) { // if temperature lower than 20 Celsius
         float T1 = (TEMP - 2000) * (TEMP - 2000);
-        int64_t OFF1  = (61 * T1) / 16;
+        int64_t OFF1_var  = (61 * T1) / 16;
         int64_t SENS1 = (29 * T1) / 16;
 
         if(TEMP < -1500) { // if temperature lower than -15 Celsius
             T1 = (TEMP + 1500) * (TEMP + 1500);
-            OFF1  += 17 * T1;
+            OFF1_var  += 17 * T1;
             SENS1 += 9 * T1 ;
         }
-        OFF -= OFF1;
+        OFF_var -= OFF1_var;
         SENS -= SENS1;
         T = (float)TEMP / 100;
     }

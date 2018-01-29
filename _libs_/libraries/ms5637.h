@@ -9,6 +9,8 @@
 #define LIBRARIES_MS5637_H_
 
 #include "mbed.h"
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
 
 
 #define SEA_PRESS   1013.25                 //default sea level pressure level in mb
