@@ -27,9 +27,11 @@ void to_computer(const char* format, ...);
 uint32_t mic_window[MICROPHONE_WINDOW];
 
 // enable or disable some component
-#define USE_RFID	1
-#define USE_ROLLER	1
-#define USE_METEO	1
+#define USE_RFID		1
+#define USE_ROLLER		1
+#define USE_METEO		1
+#define USE_LIGHT		0
+#define USE_MICROPHONE	0
 
 // if shields are connected to devkit
 // set this macro to 1
@@ -65,9 +67,9 @@ PwmOut backlight(X14);
 PwmOut piezo(Y26);
 
 // magnetic sensor pin
-DigitalIn clv_open(Y18);
+DigitalIn clv_open(X03);
 
-AnalogIn mic(Y25);
+AnalogIn mic(X05);
 
 #if USE_ROLLER
 RollerDrive * roller = NULL;
@@ -361,15 +363,15 @@ void init(){
 	to_computer("Init done!\n");
 
 	// LED backlight init setup
-	backlight.period_us(33);
-	backlight.write(1.0);
+	backlight.period_us(1000);
+	backlight.write(0.25);
 }
 
-void loop(){
 
-	/*
-	 * Execute every second
-	 */
+
+
+void loop(){
+	// Execute every second
 	if(t.read_ms()>1000){
 
 		// If roller calibrated and window closed, run motors
@@ -407,7 +409,6 @@ void loop(){
 
 			// Select one of the cards
 			if (RfChip.PICC_ReadCardSerial()){
-
 				rfid_buffer[0] = '\0';
 
 				// Print Card UID
@@ -424,10 +425,8 @@ void loop(){
 			// Print Card type
 			uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
 			to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
-
-
 		} else {
-			to_computer("card isn't present\n");
+			//to_computer("card isn't present\n");
 		}
 #endif
 
@@ -441,15 +440,17 @@ void loop(){
 		pressure = ms.calcPressure();
 		blocko_temperatre_ms5637(temperature);
 		blocko_pressure_ms5637(pressure);
-		to_computer("ms5637: pressure=%f temperature=%f\n", pressure, temperature);
+		to_computer("MS5637: p=%5.2f, t=%5.2f; ", pressure, temperature);
 
 		//temperature and humidity - SHT21
 		temperature = sht.readTemp();
 	    humidity = sht.readHumidity();
 	    blocko_humidity_sht21(humidity);
 	    blocko_temperatre_sht21(temperature);
-		to_computer("ms5637: h=%f t=%f\n", humidity, temperature);
+		to_computer("h=%5.2f, t=%5.2f\n", humidity, temperature);
+#endif
 
+#if USE_LIGHT
 		/*
 		 * read raw light intensity
 		 *
@@ -473,7 +474,7 @@ void loop(){
 	    // send light data to blocko
 	    blocko_light_intensity(light_int);
 
-#endif
+
 
 		/*
 		 * handle backlight
@@ -488,7 +489,7 @@ void loop(){
 			backlight.write(light_filtered);
 
 		}
-
+#endif
 
 	    /*
 	     * Handle magnetic open sensor
@@ -510,12 +511,10 @@ void loop(){
 		t.reset();
 	}
 
-	/*
-	 * Handle microphone
-	 */
 
+#if USE_MICROPHONE
+	 // Handle microphone
 	// integrate values
-
 	// shift integration window values to the right
 	for(int i = MICROPHONE_WINDOW - 2; i >= 0; i--){
 		mic_window[i + 1] = mic_window[i];
@@ -580,7 +579,7 @@ void loop(){
 
 		blocko_microphone(0);
 	}
-
+#endif
 	Thread::wait(1);
 }
 
