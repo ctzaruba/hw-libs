@@ -53,6 +53,8 @@ MFRC522::MFRC522(PinName sda, PinName scl): _I2C(sda, scl){
 	_hw_reset = false;
 	_initialised = false;
 
+	_I2C.frequency(100000);
+
 	__TRACE("init done\n");
 
 } // End constructor
@@ -65,9 +67,12 @@ MFRC522::MFRC522(PinName sda, PinName scl, PinName reset): _I2C(sda, scl){
 
 	_reset = new DigitalOut(reset);
 	_hw_reset = true;
+	_initialised = false;
 
 	/* Release RESET pin */
 	*_reset    = 1;
+
+	_I2C.frequency(100000);
 
 	__TRACE("init done\n");
 
@@ -105,7 +110,7 @@ int MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t value) {
 
 	__TRACE("reg 0x%02X = 0x%02X (write succesfull)\n", reg, value);
 
-	return 1;
+	return 0;
 
 } // End PCD_WriteRegister()
 
@@ -131,7 +136,7 @@ int MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t count, uint8_t *values) {
 
 	__TRACE("reg 0x%02X write ok (%d bytes)\n", reg, count);
 
-	return count;
+	return 0;
 
 } // End PCD_WriteRegister()
 
@@ -146,12 +151,12 @@ uint8_t MFRC522::PCD_ReadRegister(uint8_t reg) {
 	uint8_t value;
 	rc = _I2C.write(MFRC522_ADDR, (char*)&reg, 1, 1);
 	if(rc){
-		__TRACE("read rc1 = %d\n", rc);
+		__ERROR("read rc1 = %d\n", rc);
 	}
 
 	rc = _I2C.read(MFRC522_ADDR,(char*)&value, 1);
 	if(rc){
-		__TRACE("read rc2 = %d\n", rc);
+		__ERROR("read rc2 = %d\n", rc);
 	}
 
 	__TRACE("reg 0x%02X = 0x%02X\n", reg, value);
@@ -171,7 +176,7 @@ void MFRC522::PCD_ReadRegister(uint8_t reg, uint8_t count, uint8_t *values, uint
   char tmp_val = *values;
 
   if (count == 0) {
-	  __TRACE("count = 0\n", rc);
+	  __ERROR("count = 0\n", rc);
 	  return;
   }
 
@@ -182,12 +187,12 @@ void MFRC522::PCD_ReadRegister(uint8_t reg, uint8_t count, uint8_t *values, uint
 
   rc = _I2C.write(MFRC522_ADDR,(char*)&tmp123, 1, 1);		//write address to read from
   if(rc){
-	  __TRACE("readRegister rc1 = %d\n", rc);
+	  __ERROR("readRegister rc1 = %d\n", rc);
   }
 
   rc = _I2C.read(MFRC522_ADDR,(char *)values, count);		//read all buffer
   if(rc){
-	  __TRACE("readRegister rc2 = %d\n", rc);
+	  __ERROR("readRegister rc2 = %d\n", rc);
   }
 
   __TRACE("read from 0x%02X (%d bytes)\n", reg, count);
@@ -424,7 +429,8 @@ int MFRC522::PCD_AntennaOn(){
 
 	if ((value & 0x03) != 0x03)	{
 		rc = PCD_WriteRegister(TxControlReg, value | 0x03);
-		if(rc<1){
+		if(rc<0){
+			__ERROR("PCD_AntennaOn ERROR\n");
 			return -1;
 		}
 	}
@@ -484,15 +490,15 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 
 	__TRACE("writing CommandReg\n");
 	rc = PCD_WriteRegister(CommandReg, PCD_Idle);            // Stop any active command.
-	if(rc){
-		__ERROR("writing CommandReg ERROR\n");
+	if(rc<0){
+		__ERROR("writing CommandReg ERROR (code = %d)\n", rc);
 		return 10;
 	}
 
 	__TRACE("writing CommIrqReg\n");
 	rc = PCD_WriteRegister(ComIrqReg, 0x7F);                 // Clear all seven interrupt request bits
-	if(rc){
-		__ERROR("writing CommIrqReg ERROR\n");
+	if(rc<0){
+		__ERROR("writing CommIrqReg ERROR (code = %d)\n", rc);
 		return 10;
 	}
 
@@ -502,22 +508,22 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 
 	__TRACE("writing FIFODataReg - sendLen = %d\n", sendLen);
 	rc = PCD_WriteRegister(FIFODataReg, sendLen, sendData);  // Write sendData to the FIFO
-	if(rc){
-		__ERROR("writing FIFODataReg ERROR\n");
+	if(rc<0){
+		__ERROR("writing FIFODataReg ERROR (code = %d)\n", rc);
 		return 10;
 	}
 
 	__TRACE("writing BitFramingReg\n");
 	rc = PCD_WriteRegister(BitFramingReg, bitFraming);       // Bit adjustments
-	if(rc){
-		__ERROR("writing BitFramingReg ERROR\n");
+	if(rc<0){
+		__ERROR("writing BitFramingReg ERROR (code = %d)\n", rc);
 		return 10;
 	}
 
 	__TRACE("writing CommandReg - command = %d\n", command);
 	rc = PCD_WriteRegister(CommandReg, command);             // Execute the command
-	if(rc){
-		__ERROR("writing CommandReg ERROR\n");
+	if(rc<0){
+		__ERROR("writing CommandReg ERROR (code = %d)\n", rc);
 		return 10;
 	}
 
@@ -550,8 +556,9 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 		}
 
 		// Timer interrupt - nothing received in 25ms
+		// this is not an error -> there is probably no card
 		if (n & 0x01) {
-			__ERROR("nothing received");
+			__WARNING("nothing received\n");
 			return STATUS_TIMEOUT;
 		}
 
