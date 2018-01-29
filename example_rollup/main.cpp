@@ -27,11 +27,12 @@ void to_computer(const char* format, ...);
 uint32_t mic_window[MICROPHONE_WINDOW];
 
 // enable or disable some component
-#define USE_RFID		1
-#define USE_ROLLER		1
-#define USE_METEO		1
-#define USE_LIGHT		0
-#define USE_MICROPHONE	0
+#define USE_RFID			1
+#define USE_ROLLER			0
+#define USE_METEO			0
+#define USE_LIGHT_SENSOR	0
+#define USE_MICROPHONE		0
+#define USE_BACKLIGHT		0
 
 // if shields are connected to devkit
 // set this macro to 1
@@ -58,11 +59,13 @@ uint32_t mic_window[MICROPHONE_WINDOW];
 		AnalogIn	light(Y19);
 		I2C			i2c(Y20, Y21);
 		SHT21 		sht(&i2c);
-		ms5637 		ms(Y20,Y21);
+		ms5637 		ms(Y20, Y21);
 	#endif
 #endif
 
+#if USE_BACKLIGHT
 PwmOut backlight(X14);
+#endif
 
 PwmOut piezo(Y26);
 
@@ -105,6 +108,7 @@ ANALOG_OUTPUT(blocko_temperatre_sht21);
 ANALOG_OUTPUT(blocko_humidity_sht21);
 ANALOG_OUTPUT(blocko_light_intensity);
 
+#if USE_BACKLIGHT
 ANALOG_INPUT(blocko_backlight, {
 	if(auto_backlight){	//if auto backlight is on
 		return;
@@ -115,6 +119,7 @@ ANALOG_INPUT(blocko_backlight, {
 	}
 	backlight.write(1-value);
 });
+#endif
 
 #if USE_ROLLER
 /**
@@ -249,10 +254,13 @@ DIGITAL_INPUT(blocko_poster_cnt_req, {
 		poster_cnt_req = true;
 });
 
+#if USE_BACKLIGHT
 /*
  * Analog output for backlight
  */
 ANALOG_OUTPUT(blocko_backlight_fb);
+#endif
+
 /*
  * Digital output for magnetic sensor
  */
@@ -310,7 +318,9 @@ void init(){
 	// timer is started automatically after threshold value
 	mic_timer.stop();
 
+#if USE_BACKLIGHT
 	backlight.write(1.0);
+#endif
 
 #if USE_METEO
 	// reset barometer
@@ -324,23 +334,31 @@ void init(){
 	 * init RFID
 	 */
 #if USE_RFID
-	RfChip.PCD_Init();
-	to_computer("RFchip init done\n");
-	// Get the MFRC522 software version
-	uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
-	to_computer("MFRC522 Software Version: 0x%02X", v);
-	if (v == 0x91){
-		to_computer(" = v1.0");
-	} else if (v == 0x92){
-		to_computer(" = v2.0");
+	rc = RfChip.PCD_Init();
+	if(!rc){
+		to_computer("RFchip init done\n");
+		// Get the MFRC522 software version
+		uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+		to_computer("MFRC522 Software Version: 0x%02X", v);
+		if (v == 0x91){
+			to_computer(" = v1.0");
+		} else if (v == 0x92){
+			to_computer(" = v2.0");
+		} else {
+			to_computer(" (unknown)");
+		}
+		to_computer("\n");
+		// When 0x00 or 0xFF is returned, communication probably failed
+		if ((v == 0x00) || (v == 0xFF)) {
+			to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+		}
 	} else {
-		to_computer(" (unknown)");
+		to_computer("***************************\n");
+		to_computer("   CARD READER ERROR\n");
+		to_computer("***************************\n");
 	}
-	to_computer("\n");
-	// When 0x00 or 0xFF is returned, communication probably failed
-	if ((v == 0x00) || (v == 0xFF)) {
-		to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
-	}
+
+	Thread::wait(1000);
 #endif
 
 #if USE_ROLLER
@@ -352,19 +370,28 @@ void init(){
 
 	// triple beep after init
 	for(i=0; i<3; i++) {
+		#if USE_BACKLIGHT
 		backlight.write(0);
+		#endif
 		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
 		piezo.write(0.5);
 		Thread::wait(100);
 		piezo.write(0);
+		#if USE_BACKLIGHT
 		backlight.write(1);
+		#endif
 		Thread::wait(100);
 	}
 	to_computer("Init done!\n");
 
+	Thread::wait(1000);
+
+#if USE_BACKLIGHT
 	// LED backlight init setup
-	backlight.period_us(1000);
+	backlight.period_us(500);
 	backlight.write(0.25);
+#endif
+
 }
 
 
@@ -424,9 +451,9 @@ void loop(){
 
 			// Print Card type
 			uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
-			to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
+			to_computer("PICC Type: %s \n", RfChip.PICC_GetTypeName(piccType));
 		} else {
-			//to_computer("card isn't present\n");
+			to_computer("card isn't present\n");
 		}
 #endif
 
@@ -485,8 +512,10 @@ void loop(){
 			light_filtered = light_filtered*LOW_PASS_COEF + abs(light_int)*(1.0-LOW_PASS_COEF);
 			to_computer("light_filtered: %f\n", light_filtered);
 
+			#if USE_BACKLIGHT
 			blocko_backlight_fb(light_filtered);
 			backlight.write(light_filtered);
+			#endif
 
 		}
 #endif
