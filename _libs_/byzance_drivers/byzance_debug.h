@@ -231,7 +231,7 @@ constexpr DebugLevel_t TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * CLV motor driver
  */
 constexpr bool RD_DEBUGGING = true;
-constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
 
 /*
  * DS1820 lib debug
@@ -244,6 +244,19 @@ constexpr DebugLevel_t DS1820_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  */
 constexpr bool MFRC522_DEBUGGING = true;
 constexpr DebugLevel_t MFRC522_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * SHT21 - humidity and temperature
+ */
+constexpr bool SHT21_DEBUGGING = true;
+constexpr DebugLevel_t SHT21_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+
+/*
+ * ms5637 - sensor
+ */
+constexpr bool MS5637_DEBUGGING = true;
+constexpr DebugLevel_t MS5637_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+
 
 
 #if BYZANCE_BOOTLOADER

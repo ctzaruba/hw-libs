@@ -20,6 +20,7 @@
  #include "mbed.h"
  #include "SHT21_ncleee.h"
 
+REGISTER_DEBUG(SHT21);
  
  // Class constructor
 
@@ -48,6 +49,10 @@ int SHT21::requestTemp()
     char rx[rx_bytes];
     
     res = _i2c->read(SHT_I2C_ADDR,rx,rx_bytes);
+    if(res){
+    	__ERROR("read failed, code = %d\n", res);
+    	return 0;
+    }
     
 //    _pc->printf("%x %x %x \n", rx[0], rx[1], rx[2]);
     
@@ -67,15 +72,16 @@ int SHT21::requestTemp()
     return res;
 }
  
-float SHT21::readTemp()
-{
+float SHT21::readTemp() {
+
+	int rc = 0;
+
     //First of all trigger the temperature reading
     //process on the sensor
-    int trig = triggerTemp();
+    rc = triggerTemp();
     
-    if(trig != SHT_SUCCESS)
-    {
-    	printf("sht21: triggering failed, returning last temperature\n");
+    if(rc != SHT_SUCCESS) {
+    	__ERROR("triggering failed (code=%d), returning last temperature\n", rc);
         //if this has failed, exit function with specific error condition
         return _temp;
     }
@@ -84,10 +90,11 @@ float SHT21::readTemp()
     //maximum measuring time is: 85ms
     Thread::wait(100);
     
+    rc = requestTemp();
+
     //Now request the temperature
-    if(requestTemp() != SHT_SUCCESS)
-    {
-    	printf("sht21: error getting temp, returning last temperature\n");
+    if(rc != SHT_SUCCESS) {
+    	__ERROR("error getting temp (code=%d), returning last temperature\n", rc);
         //if this has failed, exit function with specific error condition
         return _temp;
     }    
@@ -102,13 +109,11 @@ float SHT21::readTemp()
     return _temp;
 } 
  
-int SHT21::triggerRH()
-{
+int SHT21::triggerRH() {
     return wr(SHT_TRIG_RH);
 }
 
-int SHT21::requestRH()
-{
+int SHT21::requestRH(){
     int res;
     
     char rx[3];
@@ -127,13 +132,16 @@ int SHT21::requestRH()
     return res;
 }
  
-float SHT21::readHumidity()
-{
-    //First of all trigger the temperature reading
+float SHT21::readHumidity() {
+
+	int rc = 0;
+
+	rc = triggerRH();
+
+	//First of all trigger the temperature reading
     //process on the sensor
-    if(triggerRH() != SHT_SUCCESS)
-    {
-    	printf("sht21: triggering failed, returning last humidity\n");
+    if(rc != SHT_SUCCESS) {
+    	__ERROR("triggering failed (code = %d), returning last humidity\n", rc);
         //if this has failed, exit function with specific error condition
         return _hum;
     }
@@ -142,10 +150,11 @@ float SHT21::readHumidity()
     //maximum measuring time is: 85ms
     Thread::wait(100);
     
+    rc = requestRH();
+
     //Now request the temperature
-    if(requestRH() != SHT_SUCCESS)
-    {
-    	printf("sht21: error requesting humidity, returning last humidity\n");
+    if(rc != SHT_SUCCESS) {
+    	__ERROR("error requesting humidity (code = %d), returning last humidity\n", rc);
         //if this has failed, exit function with specific error condition
         return _hum;
     }
@@ -160,35 +169,43 @@ float SHT21::readHumidity()
     
 } 
  
-int SHT21::reset()
-{
-    return wr(SHT_SOFT_RESET);
+int SHT21::reset() {
+
+	int res = 0;
+
+	res = wr(SHT_SOFT_RESET);
+
+    return res;
 }
 
 
-int SHT21::setPrecision(char precision)
-{
-    int res;
+int SHT21::setPrecision(char precision) {
+    int res = 0;
     
     char command[2];
     command[0] = SHT_WRITE_REG;
     command[1] = precision;
     
-    res = _i2c->write(SHT_I2C_ADDR,command,2);
+    res = _i2c->write(SHT_I2C_ADDR, command, 2);
+    if(res){
+    	__ERROR("setPrecision\n");
+	}
     
     return res;
 }
 
-int SHT21::wr(int cmd)
-{
+int SHT21::wr(int cmd){
    
-    int res;
+    int res = 0;
     
+    // TODO: udělat lépe
     char command[1];
     command[0] = cmd;
     
-    
-    res = _i2c->write(SHT_I2C_ADDR,command,1);    
+    res = _i2c->write(SHT_I2C_ADDR, command, 1);
+    if(res){
+    	__ERROR("WR ERROR = %d\n", res);
+    }
     
     return res;
 }

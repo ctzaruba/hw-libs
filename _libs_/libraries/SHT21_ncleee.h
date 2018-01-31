@@ -19,6 +19,8 @@
 
 #include "mbed.h"
 
+#include "ByzanceLogger.h"
+#include "byzance_debug.h"
 
 #ifndef SHT21_ncleee
 #define SHT21_ncleee

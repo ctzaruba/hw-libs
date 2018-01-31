@@ -10,33 +10,73 @@
 #define MICROPHONE_WINDOW		256		// length (in samples) of integration window
 #define MICROPHONE_THRESHOLD	25800 	// threshold for analog value from ADC
 #define MICROPHONE_TIMEOUT		1000		// timeout in milliseconds to ignore other peaks in signal
-#define COEF 0.7
+
+// 0-1
+// vyšší hodnota -> silnější filtrování, pomalejší odezva na změny
+#define LOW_PASS_COEF 0.8
+
+// hodnota senzoru při úplné tmě
+#define LIGHT_OFFSET			0.48
+
+// zesílení - větší číslo znamená větší rozsvícení vitríny při stejném osvětlení
+// cca 1.92 pro maximální využití rozsahu
+#define LIGHT_COEF				4
 
 void to_computer(const char* format, ...);
 
 uint32_t mic_window[MICROPHONE_WINDOW];
 
+// enable or disable some component
+#define USE_RFID			1
+#define USE_ROLLER			0
+#define USE_METEO			0
+#define USE_LIGHT_SENSOR	0
+#define USE_MICROPHONE		0
+#define USE_BACKLIGHT		0
+
+// if shields are connected to devkit
+// set this macro to 1
+// devkit uses connector X
+// CLV uses connector Y
+#define PINSET_DEVKIT 0
+
 // MFRC522
-MFRC522 RfChip(Y20, Y21);
+#if USE_RFID
+	#if PINSET_DEVKIT
+		MFRC522 RfChip(X07, X06);
+	#else
+		MFRC522 RfChip(Y20, Y21);
+	#endif
+#endif
 
-//initiate I2C for SHT21
-I2C i2c(Y20, Y21);
-SHT21 sht(&i2c);
-AnalogIn   light(Y19);
-//initiate I2C for MS5637
-ms5637 ms(Y20,Y21);
+#if USE_METEO
+	#if PINSET_DEVKIT
+		AnalogIn	light(X05);
+		I2C			i2c(X07, X06);
+		SHT21		sht(&i2c);
+		ms5637		ms(X07, X06);
+	#else
+		AnalogIn	light(Y19);
+		I2C			i2c(Y20, Y21);
+		SHT21 		sht(&i2c);
+		ms5637 		ms(Y20, Y21);
+	#endif
+#endif
 
+#if USE_BACKLIGHT
 PwmOut backlight(X14);
+#endif
 
 PwmOut piezo(Y26);
 
 // magnetic sensor pin
-DigitalIn clv_open(Y18);
+DigitalIn clv_open(X03);
 
-AnalogIn mic(Y25);
+AnalogIn mic(X05);
 
-
+#if USE_ROLLER
 RollerDrive * roller = NULL;
+#endif
 
 Timer t;
 
@@ -68,6 +108,7 @@ ANALOG_OUTPUT(blocko_temperatre_sht21);
 ANALOG_OUTPUT(blocko_humidity_sht21);
 ANALOG_OUTPUT(blocko_light_intensity);
 
+#if USE_BACKLIGHT
 ANALOG_INPUT(blocko_backlight, {
 	if(auto_backlight){	//if auto backlight is on
 		return;
@@ -78,8 +119,9 @@ ANALOG_INPUT(blocko_backlight, {
 	}
 	backlight.write(1-value);
 });
+#endif
 
-
+#if USE_ROLLER
 /**
  * Blocko output for roller auto range config.
  */
@@ -196,6 +238,7 @@ DIGITAL_INPUT(blocko_roller_motor_stop, {
 		to_computer("Roller stop: failed %d\n", ret);
 	}
 });
+#endif
 
 /*
  * Blocko input auto backlight (true/false)
@@ -211,10 +254,13 @@ DIGITAL_INPUT(blocko_poster_cnt_req, {
 		poster_cnt_req = true;
 });
 
+#if USE_BACKLIGHT
 /*
  * Analog output for backlight
  */
 ANALOG_OUTPUT(blocko_backlight_fb);
+#endif
+
 /*
  * Digital output for magnetic sensor
  */
@@ -254,6 +300,7 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
+
 float light_filtered = 0;
 float temperature = 0;
 float pressure = 0;
@@ -271,10 +318,14 @@ void init(){
 	// timer is started automatically after threshold value
 	mic_timer.stop();
 
+#if USE_BACKLIGHT
 	backlight.write(1.0);
+#endif
 
+#if USE_METEO
 	// reset barometer
 	ms.cmd_reset();
+#endif
 
 	// init pullup for magnetic sensor
 	clv_open.mode(PullUp);
@@ -282,55 +333,80 @@ void init(){
 	/*
 	 * init RFID
 	 */
-	RfChip.PCD_Init();
-	to_computer("RFchip init done\n");
-	// Get the MFRC522 software version
-	uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
-	to_computer("MFRC522 Software Version: 0x%02X", v);
-	if (v == 0x91){
-		to_computer(" = v1.0");
-	} else if (v == 0x92){
-		to_computer(" = v2.0");
+#if USE_RFID
+	rc = RfChip.PCD_Init();
+	if(!rc){
+		to_computer("RFchip init done\n");
+		// Get the MFRC522 software version
+		uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+		to_computer("MFRC522 Software Version: 0x%02X", v);
+		if (v == 0x91){
+			to_computer(" = v1.0");
+		} else if (v == 0x92){
+			to_computer(" = v2.0");
+		} else {
+			to_computer(" (unknown)");
+		}
+		to_computer("\n");
+		// When 0x00 or 0xFF is returned, communication probably failed
+		if ((v == 0x00) || (v == 0xFF)) {
+			to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+		}
 	} else {
-		to_computer(" (unknown)");
-	}
-	to_computer("\n");
-	// When 0x00 or 0xFF is returned, communication probably failed
-	if ((v == 0x00) || (v == 0xFF)) {
-		to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+		to_computer("***************************\n");
+		to_computer("   CARD READER ERROR\n");
+		to_computer("***************************\n");
 	}
 
+	Thread::wait(1000);
+#endif
+
+#if USE_ROLLER
 	// Roller driver init and config.
 	roller = new RollerDrive();
 	roller->set_auto_mode_period(20000);
 	//roller->set_auto_mode_range(1, 3);
+#endif
 
 	// triple beep after init
 	for(i=0; i<3; i++) {
+		#if USE_BACKLIGHT
 		backlight.write(0);
+		#endif
 		piezo.period_us(366); // 366us = 2.73kHz = resonant frequency
 		piezo.write(0.5);
 		Thread::wait(100);
 		piezo.write(0);
+		#if USE_BACKLIGHT
 		backlight.write(1);
+		#endif
 		Thread::wait(100);
 	}
 	to_computer("Init done!\n");
 
+	Thread::wait(1000);
+
+#if USE_BACKLIGHT
 	// LED backlight init setup
-	backlight.period_us(33);
-	backlight.write(1.0);
+	backlight.period_us(500);
+	backlight.write(0.25);
+#endif
+
 }
 
-void loop(){
 
-	/*
-	 * Execute every second
-	 */
+
+
+void loop(){
+	// Execute every second
 	if(t.read_ms()>1000){
 
 		// If roller calibrated and window closed, run motors
 		if (clv_open.read() == 0){
+
+			to_computer("roller is open!\n");
+
+#if USE_ROLLER
 			if(roller->is_calibrated()){
 				roller->set_mode(MODE_AUTO);
 
@@ -342,19 +418,24 @@ void loop(){
 			} else {
 				roller->calibration();
 			}
+#endif
+
 		}
+
+#if USE_ROLLER
 		if(poster_cnt_req){
 			blocko_roller_poster_cnt(poster_cnt);
 			poster_cnt_req=false;
 		}
+#endif
 
+#if USE_RFID
 		// Look for new cards
 		if (RfChip.PICC_IsNewCardPresent()){
 			to_computer("card is present\n");
 
 			// Select one of the cards
 			if (RfChip.PICC_ReadCardSerial()){
-
 				rfid_buffer[0] = '\0';
 
 				// Print Card UID
@@ -370,36 +451,57 @@ void loop(){
 
 			// Print Card type
 			uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
-			to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
-
-
+			to_computer("PICC Type: %s \n", RfChip.PICC_GetTypeName(piccType));
 		} else {
 			to_computer("card isn't present\n");
 		}
+#endif
 
 
 		/*
 		 * handle meteo sensors
 		 */
-
+#if USE_METEO
 		//temperature and pressure - MS5637
 		temperature = ms.calcTemp();
 		pressure = ms.calcPressure();
 		blocko_temperatre_ms5637(temperature);
 		blocko_pressure_ms5637(pressure);
-		to_computer("ms5637: pressure=%f temperature=%f\n", pressure, temperature);
+		to_computer("MS5637: p=%5.2f, t=%5.2f; ", pressure, temperature);
 
 		//temperature and humidity - SHT21
 		temperature = sht.readTemp();
 	    humidity = sht.readHumidity();
 	    blocko_humidity_sht21(humidity);
 	    blocko_temperatre_sht21(temperature);
-		to_computer("ms5637: h=%f t=%f\n", humidity, temperature);
+		to_computer("h=%5.2f, t=%5.2f\n", humidity, temperature);
+#endif
 
-		//light intensity (0 - 32k)
-	    light_int = (float)(32768.0-light.read_u16());
+#if USE_LIGHT
+		/*
+		 * read raw light intensity
+		 *
+		 * 100% light	-> light.read = 0
+		 * 0% light 	-> light.read = cca 0.5
+		 */
+	    light_int = light.read();
+	    to_computer("light_raw: %f\n", light_int);
+
+	    /*
+	     * normalize light
+	     *
+	     * 100% light	-> light_int = 1
+	     * 0% light		-> light_int = 0	     *
+	     */
+	    light_int = 1 - light_int;
+	    light_int -= LIGHT_OFFSET;
+	    light_int *= LIGHT_COEF;
+	    to_computer("light_normalised: %f\n", light_int);
+
+	    // send light data to blocko
 	    blocko_light_intensity(light_int);
-		to_computer("light: %f\n", light_int);
+
+
 
 		/*
 		 * handle backlight
@@ -407,13 +509,16 @@ void loop(){
 		if(auto_backlight){
 
 			// low pass filter
-			light_filtered = light_filtered*COEF + abs(light_int)*(1.0-COEF);
-			to_computer("filtered is %f setting %f\n", light_filtered, (light_filtered/32768.0));
-			float val = light_filtered/32768.0 ;
-			blocko_backlight_fb(val);
-			backlight.write(val);
-		}
+			light_filtered = light_filtered*LOW_PASS_COEF + abs(light_int)*(1.0-LOW_PASS_COEF);
+			to_computer("light_filtered: %f\n", light_filtered);
 
+			#if USE_BACKLIGHT
+			blocko_backlight_fb(light_filtered);
+			backlight.write(light_filtered);
+			#endif
+
+		}
+#endif
 
 	    /*
 	     * Handle magnetic open sensor
@@ -435,12 +540,10 @@ void loop(){
 		t.reset();
 	}
 
-	/*
-	 * Handle microphone
-	 */
 
+#if USE_MICROPHONE
+	 // Handle microphone
 	// integrate values
-
 	// shift integration window values to the right
 	for(int i = MICROPHONE_WINDOW - 2; i >= 0; i--){
 		mic_window[i + 1] = mic_window[i];
@@ -505,7 +608,7 @@ void loop(){
 
 		blocko_microphone(0);
 	}
-
+#endif
 	Thread::wait(1);
 }
 

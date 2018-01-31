@@ -27,7 +27,7 @@ RollerDrive::RollerDrive(void){
 	_piezo = new PwmOut(Y08);
 
 
-	_expander = new PCA9536(X07,X06);
+	_expander = new PCA9536(X07, X06);
 	_ticker = new Ticker();
 	_thread = new Thread();
 	_edge.timer = new Timer;
@@ -252,6 +252,9 @@ void RollerDrive::_thread_function(void){
 
 			// Run motors up
 			if(_event_check(SYSTEM_EVENT_RUN_UP)){
+
+				__TRACE("SYSTEM_EVENT_RUN_UP\n");
+
 				_event_remove(SYSTEM_EVENT_RUN_UP);
 				_state_last = _state_now;
 				_run_up();
@@ -259,6 +262,9 @@ void RollerDrive::_thread_function(void){
 
 			// Run motors down
 			if(_event_check(SYSTEM_EVENT_RUN_DOWN)){
+
+				__TRACE("SYSTEM_EVENT_RUN_DOWN\n");
+
 				_event_remove(SYSTEM_EVENT_RUN_DOWN);
 				_state_last = _state_now;
 				_run_down();
@@ -266,6 +272,9 @@ void RollerDrive::_thread_function(void){
 
 			// Stop motors
 			if(_event_check(SYSTEM_EVENT_STOP)){
+
+				__TRACE("SYSTEM_EVENT_RUN_STOP\n");
+
 				_event_remove(SYSTEM_EVENT_STOP);
 				_state_last = _state_now;
 				_stop();
@@ -273,33 +282,58 @@ void RollerDrive::_thread_function(void){
 
 			// Individual motor control (for adding/removing posters), necessary to do it after stop motors cmd
 			if(_event_check(SYSTEM_EVENT_IND_UP_BOTH)){
+
+				__TRACE("SYSTEM_EVENT_IND_UP_BOTH\n");
+
 				_event_remove(SYSTEM_EVENT_IND_UP_BOTH);
 				_motors_up(true, true);
 			}
 			if(_event_check(SYSTEM_EVENT_IND_UP_TOP)){
+
+				__TRACE("SYSTEM_EVENT_IND_UP_TOP\n");
+
 				_event_remove(SYSTEM_EVENT_IND_UP_TOP);
 				_motors_up(true, false);
 			}
+
 			if(_event_check(SYSTEM_EVENT_IND_UP_BOTTOM)){
+
+				__TRACE("SYSTEM_EVENT_IND_UP_BOTTOM\n");
+
 				_event_remove(SYSTEM_EVENT_IND_UP_BOTTOM);
 				_motors_up(false, true);
 			}
 
 			if(_event_check(SYSTEM_EVENT_IND_DOWN_BOTH)){
+
+				__TRACE("SYSTEM_EVENT_IND_DOWN_BOTH\n");
+
 				_event_remove(SYSTEM_EVENT_IND_DOWN_BOTH);
 				_motors_down(true, true);
 			}
+
 			if(_event_check(SYSTEM_EVENT_IND_DOWN_TOP)){
+
+				__TRACE("SYSTEM_EVENT_IND_DOWN_TOP\n");
+
 				_event_remove(SYSTEM_EVENT_IND_DOWN_TOP);
 				_motors_down(true, false);
 			}
+
 			if(_event_check(SYSTEM_EVENT_IND_DOWN_BOTTOM)){
+
+				__TRACE("SYSTEM_EVENT_IND_DOWN_BOTTOM\n");
+
 				_event_remove(SYSTEM_EVENT_IND_DOWN_BOTTOM);
 				_motors_down(false, true);
 			}
 
 			// Poster mark was detected - calculate waiting time for stopping motors
 			if(_event_check(SYSTEM_EVENT_POSTER_MARK)){
+
+
+				__TRACE("SYSTEM_EVENT_POSTER_MARK\n");
+
 				_event_remove(SYSTEM_EVENT_POSTER_MARK);
 
 				// In calibration mode, count all posters only.
@@ -474,8 +508,12 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
  * Select mode of operation. Some mode requires successfully finished calibration.
  */
 uint8_t RollerDrive::set_mode(RollerMode mode){
+
+	__TRACE("begin\n");
+
 	// Is calibration finished?
 	//if(!is_calibrated() && ((mode != MODE_CALIB) || (mode != MODE_MAN))){
+
 	if(!is_calibrated() && (mode != MODE_CALIB) && (mode != MODE_MAN)){
 		__WARNING("set_mode: Calibration not done\n");
 		return 1;
@@ -486,7 +524,8 @@ uint8_t RollerDrive::set_mode(RollerMode mode){
 		return calibration();
 	}
 
-	__TRACE("set_mode=%d\n", (uint32_t) mode);
+	__TRACE("setting mode=%d\n", (uint32_t) mode);
+
 	_mode = mode;
 	return 0;
 }
@@ -496,6 +535,9 @@ uint8_t RollerDrive::set_mode(RollerMode mode){
  * Auto mode changes poster after some time. Set this time in miliseconds.
  */
 uint8_t	RollerDrive::set_auto_mode_period(uint32_t period_ms){
+
+	__TRACE("begin\n");
+
 	// Clear actual counter.
 	_auto_wait_cntr = 0;
 
@@ -517,6 +559,9 @@ uint8_t	RollerDrive::set_auto_mode_period(uint32_t period_ms){
  * 	Set auto mode range, ie roll from poster 'start' to poster 'to' and repeat.
  */
 uint8_t	RollerDrive::set_auto_mode_range(uint8_t from, uint8_t to){
+
+	__TRACE("begin\n");
+
 	// Check input data validity
 	if((from > to) || (from == 0) || (to > _poster_cnt)){
 		__WARNING("set_auto_mode_range: invalid input - %d, %d\n", from, to);
@@ -541,6 +586,9 @@ uint8_t	RollerDrive::set_auto_mode_range(uint8_t from, uint8_t to){
  * 	Init and start calibration.
  */
 uint8_t	RollerDrive::calibration(void){
+
+	__TRACE("begin\n");
+
 	// Is calibration in progress right now?
 	if(_mode == MODE_CALIB){
 		__DEBUG("calibration: calibration already in progress\n");
@@ -556,6 +604,9 @@ uint8_t	RollerDrive::calibration(void){
 
 
 uint8_t	RollerDrive::run_ind_motors_up(bool top, bool bottom){
+
+	__TRACE("begin\n");
+
 	if((_mode != MODE_MAN)){
 		__WARNING("run_ind_motor_up: Not MODE_MAN\n");
 		return 1;
@@ -572,6 +623,9 @@ uint8_t	RollerDrive::run_ind_motors_up(bool top, bool bottom){
 }
 
 uint8_t	RollerDrive::run_ind_motors_down(bool top, bool bottom){
+
+	__TRACE("begin\n");
+
 	if((_mode != MODE_MAN)){
 		__WARNING("run_ind_motor_down: Not MODE_MAN\n");
 		return 1;
@@ -590,11 +644,16 @@ uint8_t	RollerDrive::run_ind_motors_down(bool top, bool bottom){
 		__WARNING("_DOWN_xx - nothing\n");
 	}
 
+	__TRACE("end\n");
+
 	return 0;
 }
 
 
 uint8_t	RollerDrive::run_ind_motors_stop(void){
+
+	__TRACE("begin\n");
+
 	if((_mode != MODE_MAN)){
 		__WARNING("run_ind_motor_stop: Not MODE_MAN\n");
 		return 1;
@@ -606,6 +665,7 @@ uint8_t	RollerDrive::run_ind_motors_stop(void){
 
 
 uint8_t RollerDrive::_proccess_time_edge(int32_t num){
+
 	__DEBUG("Delay after ticker pulse event=%dms\n", _edge.timer->read_ms());
 
 	// Direction - down
@@ -698,15 +758,24 @@ void RollerDrive::_sens_light_read(void){
 
 
 uint8_t  RollerDrive::_run_up(void){
+
+	__TRACE("begin\n");
+
 	_state_now = RUN_UP;
 	return _motors_up(true, true);
 }
 uint8_t  RollerDrive::_run_down(void){
+
+	__TRACE("begin\n");
+
 	_state_now = RUN_DOWN;
 	return _motors_down(true, true);
 }
 
 uint8_t  RollerDrive::_stop(void){
+
+	__TRACE("begin\n");
+
 	_state_now = STOP;
 	return _motors_stop();
 }
@@ -717,11 +786,23 @@ uint8_t  RollerDrive::_stop(void){
  * Run poster up (possible to drive each motor separately). Useful for manual mode.
  */
 uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
-	*ul1 = 1; 	*ul2 = 0;	*ul3 = 0;
+
+	__TRACE("motors up\n");
+
+	uint8_t tmp = 0;
+
+	*ul1 = 1;
+	*ul2 = 0;
+	*ul3 = 0;
 
 	// Prepare value and set all realys at one time
-	uint8_t tmp = _expander->set_value((((1 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (bottom ? 0xFF : 0x00)) +
+	tmp = _expander->set_value((((1 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (bottom ? 0xFF : 0x00)) +
 			(((1 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (top ? 0xFF : 0x00)));
+
+	if(tmp){
+		__ERROR("motors up -> ERROR!\n");
+	}
+
 	return tmp;
 }
 
@@ -729,11 +810,23 @@ uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
  * Run poster down (possible to drive each motor separately). Useful for manual mode.
  */
 uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
-	*ul1 = 0; 	*ul2 = 0;	*ul3 = 1;
+
+	__TRACE("motors down\n");
+
+	uint8_t tmp = 0;
+
+	*ul1 = 0;
+	*ul2 = 0;
+	*ul3 = 1;
 
 	// Prepare value and set all realys at one time
-	uint8_t tmp = _expander->set_value((((0 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (bottom ? 0xFF : 0x00)) +
+	tmp = _expander->set_value((((0 << ROLLERDRIVE_TOP_RELAY_DIR) + (1 << ROLLERDRIVE_TOP_RELAY_RUN)) & (bottom ? 0xFF : 0x00)) +
 			(((0 << ROLLERDRIVE_BOTTOM_RELAY_DIR) + (1 << ROLLERDRIVE_BOTTOM_RELAY_RUN)) & (top ? 0xFF : 0x00)));
+
+	if(tmp){
+		__ERROR("motors down -> ERROR!\n");
+	}
+
 	return tmp;
 }
 
@@ -741,10 +834,22 @@ uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
  * Stop both motors. Useful for manual mode.
  */
 uint8_t RollerDrive::_motors_stop(void){
-	*ul1 = 0; 	*ul2 = 1;	*ul3 = 0;
+
+	__TRACE("motors stop\n");
+
+	uint8_t tmp = 0;
+
+	*ul1 = 0;
+	*ul2 = 1;
+	*ul3 = 0;
 
 	// Turn off all relays -> stop all drives
-	uint8_t tmp = _expander->set_value(0b0000);
+	tmp = _expander->set_value(0b0000);
+
+	if(tmp){
+		__ERROR("motors stop -> ERROR!\n");
+	}
+
 	return tmp;
 }
 
@@ -771,8 +876,9 @@ void RollerDrive::test_set_event(uint32_t event){
  * Test function. Test rele function.
  */
 void RollerDrive::test_rele(uint8_t val){
+
 	if(val == 0){
-	_expander->set_value(0x00);
+		_expander->set_value(0x00);
 	} else {
 		_expander->set_value(0x0F);
 	}

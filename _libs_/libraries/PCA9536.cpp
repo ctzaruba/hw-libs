@@ -11,15 +11,15 @@ PCA9536::PCA9536(PinName sda, PinName scl)  : _i2c(sda, scl) {
 };
 
 int PCA9536::set_all_outputs(){
-	return _write_reg(PCA9536_REG_CONFIGURATION,0);
+	return _write_reg(PCA9536_REG_CONFIGURATION, 0);
 }
 
 int PCA9536::set_all_inputs(){
-	return _write_reg(PCA9536_REG_CONFIGURATION,0xff);
+	return _write_reg(PCA9536_REG_CONFIGURATION, 0xff);
 }
 
 int PCA9536::set_value(uint8_t value){
-	return _write_reg(PCA9536_REG_OUTPUT,value&0xFF);
+	return _write_reg(PCA9536_REG_OUTPUT, value&0xFF);
 }
 
 int PCA9536::set_output(uint8_t pin){
@@ -27,11 +27,11 @@ int PCA9536::set_output(uint8_t pin){
 		return -2;
 	}
 	uint8_t temp;
-	int rc = _read_reg(PCA9536_REG_CONFIGURATION,&temp);	//read current value
+	int rc = _read_reg(PCA9536_REG_CONFIGURATION, &temp);	//read current value
 	if(rc != 0)
 		return rc;
 	uint8_t mask=~(1<<pin);
-	rc = _write_reg(PCA9536_REG_CONFIGURATION,temp&mask);	//set pin direction to 0
+	rc = _write_reg(PCA9536_REG_CONFIGURATION, temp&mask);	//set pin direction to 0
 	return rc;
 }
 
@@ -44,7 +44,7 @@ int PCA9536::set_input(uint8_t pin){
 	if(rc != 0)
 		return rc;
 	uint8_t mask=1<<pin;
-	rc = _write_reg(PCA9536_REG_CONFIGURATION,temp|mask);	//set pin direction to 1
+	rc = _write_reg(PCA9536_REG_CONFIGURATION, temp|mask);	//set pin direction to 1
 	return rc;
 }
 
@@ -53,24 +53,24 @@ int PCA9536::set_value(uint8_t pin, uint8_t value){
 		return -2;
 	}
 	uint8_t temp;
-	int rc = _read_reg(PCA9536_REG_OUTPUT,&temp);	//read current value
+	int rc = _read_reg(PCA9536_REG_OUTPUT, &temp);	//read current value
 	if(value){
 		uint8_t mask=1<<pin;
-		_write_reg(PCA9536_REG_OUTPUT,temp|mask);	//set pin to 1
+		_write_reg(PCA9536_REG_OUTPUT, temp|mask);	//set pin to 1
 	}else{
 		uint8_t mask=~(1<<pin);
-		_write_reg(PCA9536_REG_OUTPUT,temp&mask);	//set pin to 0
+		_write_reg(PCA9536_REG_OUTPUT, temp&mask);	//set pin to 0
 	}
 	return rc;
 }
 
 int PCA9536::get_value(uint8_t *value){
-	return _read_reg(PCA9536_REG_INPUT,value);
+	return _read_reg(PCA9536_REG_INPUT, value);
 }
 
 int PCA9536::get_value(uint8_t pin, uint8_t *value){
 	uint8_t val;
-	int rc = _read_reg(PCA9536_REG_INPUT,&val);
+	int rc = _read_reg(PCA9536_REG_INPUT, &val);
 	uint8_t mask=1<<pin;
 	if(mask&val){
 		*value=1;
@@ -84,7 +84,7 @@ int PCA9536::_write_reg(uint8_t reg, uint8_t val){
 	uint8_t cmd[2];
 	cmd[0]=reg;
 	cmd[1]=val;
-	return _i2c.write(PCA9536_ADDR,(char*)cmd,2);
+	return _i2c.write(PCA9536_ADDR, (char*)cmd, 2);
 };
 
 int PCA9536::_read_reg(uint8_t reg, uint8_t *val){
@@ -92,7 +92,7 @@ int PCA9536::_read_reg(uint8_t reg, uint8_t *val){
 	if(rc != 0){
 		return rc;
 	}
-	rc = _i2c.read(PCA9536_ADDR,(char*)val,1);
+	rc = _i2c.read(PCA9536_ADDR, (char*)val, 1);
 	return rc;
 }
 

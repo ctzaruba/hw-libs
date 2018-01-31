@@ -53,6 +53,8 @@ MFRC522::MFRC522(PinName sda, PinName scl): _I2C(sda, scl){
 	_hw_reset = false;
 	_initialised = false;
 
+	_I2C.frequency(100000);
+
 	__TRACE("init done\n");
 
 } // End constructor
@@ -65,9 +67,12 @@ MFRC522::MFRC522(PinName sda, PinName scl, PinName reset): _I2C(sda, scl){
 
 	_reset = new DigitalOut(reset);
 	_hw_reset = true;
+	_initialised = false;
 
 	/* Release RESET pin */
 	*_reset    = 1;
+
+	_I2C.frequency(100000);
 
 	__TRACE("init done\n");
 
@@ -105,7 +110,7 @@ int MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t value) {
 
 	__TRACE("reg 0x%02X = 0x%02X (write succesfull)\n", reg, value);
 
-	return 1;
+	return 0;
 
 } // End PCD_WriteRegister()
 
@@ -131,7 +136,7 @@ int MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t count, uint8_t *values) {
 
 	__TRACE("reg 0x%02X write ok (%d bytes)\n", reg, count);
 
-	return count;
+	return 0;
 
 } // End PCD_WriteRegister()
 
@@ -142,16 +147,16 @@ int MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t count, uint8_t *values) {
 uint8_t MFRC522::PCD_ReadRegister(uint8_t reg) {
 
 	uint8_t rc = 0;
+	uint8_t value = 0;
 
-	uint8_t value;
 	rc = _I2C.write(MFRC522_ADDR, (char*)&reg, 1, 1);
 	if(rc){
-		__TRACE("read rc1 = %d\n", rc);
+		__ERROR("read rc1 = %d\n", rc);
 	}
 
 	rc = _I2C.read(MFRC522_ADDR,(char*)&value, 1);
 	if(rc){
-		__TRACE("read rc2 = %d\n", rc);
+		__ERROR("read rc2 = %d\n", rc);
 	}
 
 	__TRACE("reg 0x%02X = 0x%02X\n", reg, value);
@@ -168,62 +173,68 @@ void MFRC522::PCD_ReadRegister(uint8_t reg, uint8_t count, uint8_t *values, uint
 
 	uint8_t rc = 0;
 
-  char tmp_val = *values;
+	char tmp_val = *values;
 
-  if (count == 0) {
-	  __TRACE("count = 0\n", rc);
+	// its not really an error
+	if (count == 0) {
+	  __WARNING("count = 0\n", rc);
 	  return;
-  }
+	}
 
-  //uint8_t tmp123 = reg<<1;
-  uint8_t tmp123 = reg;
+	__TRACE("reading reg = 0x%02X (requested %d bytes)\n", reg, count);
 
-  __TRACE("reading reg = 0x%02X (requested %d bytes)\n", tmp123, count);
+	rc = _I2C.write(MFRC522_ADDR,(char*)&reg, 1, 1);		//write address to read from
+	if(rc){
+	  __ERROR("readRegister rc1 = %d\n", rc);
+	}
 
-  rc = _I2C.write(MFRC522_ADDR,(char*)&tmp123, 1, 1);		//write address to read from
-  if(rc){
-	  __TRACE("readRegister rc1 = %d\n", rc);
-  }
+	rc = _I2C.read(MFRC522_ADDR,(char *)values, count);		//read all buffer
+	if(rc){
+	  __ERROR("readRegister rc2 = %d\n", rc);
+	}
 
-  rc = _I2C.read(MFRC522_ADDR,(char *)values, count);		//read all buffer
-  if(rc){
-	  __TRACE("readRegister rc2 = %d\n", rc);
-  }
+	__TRACE("read from 0x%02X (%d bytes)\n", reg, count);
 
-  __TRACE("read from 0x%02X (%d bytes)\n", reg, count);
-
-  //process the buffer with rxalight
-  if(rxAlign==0){
+	//process the buffer with rxalight
+	if(rxAlign==0){
 	  __TRACE("align je 0\n");
 	  return;
-  }
+	}
 
-  __ERROR("following code might not be working properly - not tested\n");
+	__ERROR("following code might not be working properly - not tested\n");
 
-  //create mask
-  uint8_t mask = 0;
-  for (uint8_t i = rxAlign; i <= 7; i++)
-  {
+	//create mask
+	uint8_t mask = 0;
+	for (uint8_t i = rxAlign; i <= 7; i++)
+	{
 	  mask |= (1 << i);
-  }
-  //apply mask
-  // možná se tmp_val prohodí s values[0]
-  /*
-   * original
-  values[0] = (tmp_val & ~mask) | (values[0] & mask);
-  */
+	}
 
-  values[0] = (values[0] & ~mask) | (tmp_val & mask);
-  
-  return;
+	//apply mask
+	// možná se tmp_val prohodí s values[0]
+	/*
+	* original
+	values[0] = (tmp_val & ~mask) | (values[0] & mask);
+	*/
+
+	values[0] = (values[0] & ~mask) | (tmp_val & mask);
+
+	return;
 } // End PCD_ReadRegister()
 
 /**
  * Sets the bits given in mask in register reg.
  */
 void MFRC522::PCD_SetRegisterBits(uint8_t reg, uint8_t mask){
+
+	int rc = 0;
+
 	uint8_t tmp = PCD_ReadRegister(reg);
-	PCD_WriteRegister(reg, tmp | mask);     // set bit mask
+	rc = PCD_WriteRegister(reg, tmp | mask);     // set bit mask
+	if(rc){
+		__ERROR("write error\n", rc);
+	}
+
 } // End PCD_SetRegisterBitMask()
 
 /**
@@ -231,10 +242,15 @@ void MFRC522::PCD_SetRegisterBits(uint8_t reg, uint8_t mask){
  */
 void MFRC522::PCD_ClrRegisterBits(uint8_t reg, uint8_t mask) {
 
+	int rc = 0;
+
 	__TRACE("PCD_ClrRegisterBits start -> reg = 0x%02X\n", reg);
 	uint8_t tmp = PCD_ReadRegister(reg);
 
-	PCD_WriteRegister(reg, tmp & (~mask));    // clear bit mask
+	rc = PCD_WriteRegister(reg, tmp & (~mask));    // clear bit mask
+	if(rc){
+		__ERROR("write error\n", rc);
+	}
 
 	__TRACE("PCD_ClrRegisterBits end\n");
 
@@ -246,11 +262,29 @@ void MFRC522::PCD_ClrRegisterBits(uint8_t reg, uint8_t mask) {
  */
 uint8_t MFRC522::PCD_CalculateCRC(uint8_t *data, uint8_t length, uint8_t *result) {
 
-	PCD_WriteRegister(CommandReg, PCD_Idle);      // Stop any active command.
-	PCD_WriteRegister(DivIrqReg, 0x04);           // Clear the CRCIRq interrupt request bit
+	int rc = 0;
+
+	rc = PCD_WriteRegister(CommandReg, PCD_Idle);      // Stop any active command.
+	if(rc){
+		__ERROR("CommandReg error (code = %d)\n", rc);
+	}
+
+	rc = PCD_WriteRegister(DivIrqReg, 0x04);           // Clear the CRCIRq interrupt request bit
+	if(rc){
+		__ERROR("DivIrqReg error (code = %d)\n", rc);
+	}
+
 	PCD_SetRegisterBits(FIFOLevelReg, 0x80);      // FlushBuffer = 1, FIFO initialization
-	PCD_WriteRegister(FIFODataReg, length, data); // Write data to the FIFO
-	PCD_WriteRegister(CommandReg, PCD_CalcCRC);   // Start the calculation
+
+	rc = PCD_WriteRegister(FIFODataReg, length, data); // Write data to the FIFO
+	if(rc){
+		__ERROR("FIFODataReg error (code = %d)\n", rc);
+	}
+
+	rc = PCD_WriteRegister(CommandReg, PCD_CalcCRC);   // Start the calculation
+	if(rc){
+		__ERROR("CommandReg error (code = %d)\n", rc);
+	}
 
 	// Wait for the CRC calculation to complete. Each iteration of the while-loop takes 17.73us.
 	uint16_t i = 5000;
@@ -424,7 +458,8 @@ int MFRC522::PCD_AntennaOn(){
 
 	if ((value & 0x03) != 0x03)	{
 		rc = PCD_WriteRegister(TxControlReg, value | 0x03);
-		if(rc<1){
+		if(rc<0){
+			__ERROR("PCD_AntennaOn ERROR\n");
 			return -1;
 		}
 	}
@@ -469,8 +504,11 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
                                          bool    checkCRC)
 {
 
-	uint8_t n, _validBits = 0;
+	uint8_t n = 0;
+	uint8_t _validBits = 0;
 	uint32_t i;
+
+	int rc = 0;
 
 	__TRACE("COMMUNICATION START\n");
 	__TRACE("validBits = %d; rxAlign = %d;\n", *validBits, rxAlign);
@@ -480,22 +518,43 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 	uint8_t bitFraming = (rxAlign << 4) + txLastBits;   // RxAlign = BitFramingReg[6..4]. TxLastBits = BitFramingReg[2..0]
 
 	__TRACE("writing CommandReg\n");
-	PCD_WriteRegister(CommandReg, PCD_Idle);            // Stop any active command.
+	rc = PCD_WriteRegister(CommandReg, PCD_Idle);            // Stop any active command.
+	if(rc<0){
+		__ERROR("writing CommandReg ERROR (code = %d)\n", rc);
+		return 10;
+	}
 
 	__TRACE("writing CommIrqReg\n");
-	PCD_WriteRegister(ComIrqReg, 0x7F);                 // Clear all seven interrupt request bits
+	rc = PCD_WriteRegister(ComIrqReg, 0x7F);                 // Clear all seven interrupt request bits
+	if(rc<0){
+		__ERROR("writing CommIrqReg ERROR (code = %d)\n", rc);
+		return 10;
+	}
 
 	__TRACE("writing FIFOLevelReg\n");
 	PCD_SetRegisterBits(FIFOLevelReg, 0x80);            // FlushBuffer = 1, FIFO initialization
+	// todo add return value
 
 	__TRACE("writing FIFODataReg - sendLen = %d\n", sendLen);
-	PCD_WriteRegister(FIFODataReg, sendLen, sendData);  // Write sendData to the FIFO
+	rc = PCD_WriteRegister(FIFODataReg, sendLen, sendData);  // Write sendData to the FIFO
+	if(rc<0){
+		__ERROR("writing FIFODataReg ERROR (code = %d)\n", rc);
+		return 10;
+	}
 
 	__TRACE("writing BitFramingReg\n");
-	PCD_WriteRegister(BitFramingReg, bitFraming);       // Bit adjustments
+	rc = PCD_WriteRegister(BitFramingReg, bitFraming);       // Bit adjustments
+	if(rc<0){
+		__ERROR("writing BitFramingReg ERROR (code = %d)\n", rc);
+		return 10;
+	}
 
 	__TRACE("writing CommandReg - command = %d\n", command);
-	PCD_WriteRegister(CommandReg, command);             // Execute the command
+	rc = PCD_WriteRegister(CommandReg, command);             // Execute the command
+	if(rc<0){
+		__ERROR("writing CommandReg ERROR (code = %d)\n", rc);
+		return 10;
+	}
 
 	if (command == PCD_Transceive) {
 		__TRACE("transcieve true, BitFramingReg\n");
@@ -526,8 +585,9 @@ uint8_t MFRC522::PCD_CommunicateWithPICC(uint8_t command,
 		}
 
 		// Timer interrupt - nothing received in 25ms
+		// this is not an error -> there is probably no card
 		if (n & 0x01) {
-			__WARNING("nothing received");
+			__WARNING("nothing received\n");
 			return STATUS_TIMEOUT;
 		}
 
