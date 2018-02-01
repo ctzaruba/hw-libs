@@ -29,7 +29,7 @@ RollerDrive::RollerDrive(void){
 
 	_expander = new PCA9536(X07, X06);
 	_ticker = new Ticker();
-	_thread = new Thread(osPriorityHigh, 1024);
+	_thread = new Thread(osPriorityLow4, 1024);
 	_edge.timer = new Timer;
 
 
