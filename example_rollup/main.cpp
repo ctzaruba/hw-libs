@@ -28,11 +28,11 @@ uint32_t mic_window[MICROPHONE_WINDOW];
 
 // enable or disable some component
 #define USE_RFID			1
-#define USE_ROLLER			0
-#define USE_METEO			0
-#define USE_LIGHT_SENSOR	0
-#define USE_MICROPHONE		0
-#define USE_BACKLIGHT		0
+#define USE_ROLLER			1
+#define USE_METEO			1
+#define USE_LIGHT_SENSOR	1
+#define USE_MICROPHONE		1
+#define USE_BACKLIGHT		1
 
 // if shields are connected to devkit
 // set this macro to 1
