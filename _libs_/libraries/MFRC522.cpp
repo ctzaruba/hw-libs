@@ -124,6 +124,7 @@ int MFRC522::PCD_WriteRegister(uint8_t reg, uint8_t count, uint8_t *values) {
 
 	rc = _I2C.write(MFRC522_ADDR,(char*)&reg, 1, 1);
 	if(rc){
+		_I2C.stop();
 		__ERROR("write2 rc1 = %d\n", rc);
 		return -1;
 	}
@@ -149,8 +150,11 @@ uint8_t MFRC522::PCD_ReadRegister(uint8_t reg) {
 	uint8_t rc = 0;
 	uint8_t value = 0;
 
+	__TRACE("reading register reg = %d\n", reg);
+
 	rc = _I2C.write(MFRC522_ADDR, (char*)&reg, 1, 1);
 	if(rc){
+		_I2C.stop();
 		__ERROR("read rc1 = %d\n", rc);
 	}
 
@@ -185,12 +189,13 @@ void MFRC522::PCD_ReadRegister(uint8_t reg, uint8_t count, uint8_t *values, uint
 
 	rc = _I2C.write(MFRC522_ADDR,(char*)&reg, 1, 1);		//write address to read from
 	if(rc){
-	  __ERROR("readRegister rc1 = %d\n", rc);
+		_I2C.stop();
+		__ERROR("readRegister rc1 = %d\n", rc);
 	}
 
 	rc = _I2C.read(MFRC522_ADDR,(char *)values, count);		//read all buffer
 	if(rc){
-	  __ERROR("readRegister rc2 = %d\n", rc);
+		__ERROR("readRegister rc2 = %d\n", rc);
 	}
 
 	__TRACE("read from 0x%02X (%d bytes)\n", reg, count);
@@ -207,7 +212,7 @@ void MFRC522::PCD_ReadRegister(uint8_t reg, uint8_t count, uint8_t *values, uint
 	uint8_t mask = 0;
 	for (uint8_t i = rxAlign; i <= 7; i++)
 	{
-	  mask |= (1 << i);
+		mask |= (1 << i);
 	}
 
 	//apply mask
@@ -1388,7 +1393,7 @@ void MFRC522::MIFARE_SetAccessBits(uint8_t *accessBitBuffer,
 bool MFRC522::PICC_IsNewCardPresent(void) {
 
 	if(!_initialised){
-		__WARNING("MFRC522 is not initialised\n");
+		__ERROR("MFRC522 is not initialised\n");
 		return false;
 	}
 
