@@ -183,6 +183,8 @@ class RollerDrive{
 		DigitalOut * 	ul3;
 		DigitalOut * 	ul2;
 		DigitalOut * 	ul1;
+
+		Mutex			_lock;
 };
 
 

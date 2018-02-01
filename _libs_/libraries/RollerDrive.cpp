@@ -29,7 +29,7 @@ RollerDrive::RollerDrive(void){
 
 	_expander = new PCA9536(X07, X06);
 	_ticker = new Ticker();
-	_thread = new Thread();
+	_thread = new Thread(osPriorityHigh, 1024);
 	_edge.timer = new Timer;
 
 
@@ -56,9 +56,6 @@ RollerDrive::RollerDrive(void){
 
 	_calib_done = false;
 
-
-	// Start the roller thread
-	_thread->set_priority(osPriorityHigh);
 	_thread->start(callback(this, &RollerDrive::_thread_function));
 
 
@@ -88,6 +85,7 @@ void RollerDrive::_thread_function(void){
 	while(1){
 		// Light sensor edge found?
 		_edge_type = ROLLERDRIVE_LIGHT_NONE;
+		_evt = Thread::signal_wait(0x01, ROLLERDRIVE_TIME_UNIT);
 		if((_evt.status == osEventSignal) && (_evt.value.signals & 0x01)){
 			__INFO("Light sensor: change %d to %d, pulse lenght=%dms\n", _edge.level_last, _edge.level_this, _edge.time_between);
 			_edge_type = _proccess_time_edge((int32_t) _edge.time_between);
@@ -120,8 +118,6 @@ void RollerDrive::_thread_function(void){
 			}
 		}
 
-
-
 		// Timeout expired?
 		if(_evt.status == osEventTimeout){
 			// Is remote controller connected? Remote controller has the highest priority.
@@ -140,8 +136,8 @@ void RollerDrive::_thread_function(void){
 					}
 
 					// Wait and run the loop again.
-					Thread::wait(ROLLERDRIVE_TIME_UNIT);
 					continue;
+
 				}else if (_mode == MODE_POSTER){
 					if(_rm_up->read()){
 						set_poster(_poster_dst + 1);
@@ -427,22 +423,30 @@ void RollerDrive::_thread_function(void){
 			__TRACE("(0x%02X)\n", _event);
 		}
 
-		_evt = Thread::signal_wait(0x01, ROLLERDRIVE_TIME_UNIT);
 	}
 }
 
 
 
 void RollerDrive::_event_add(uint32_t event){
+
+	__TRACE("begin\n");
+
 	//__TRACE("event_set: 0x%04X (now=0x%04X)\n", event, _event);
 	_event |= event;
 }
 void RollerDrive::_event_remove(uint32_t event){
+
+	__TRACE("begin\n");
+
 	//__TRACE("event_remove: 0x%04X (now=0x%04X)\n", event, _event);
 	_event &= ~event;
 }
 
 bool RollerDrive::_event_check(uint32_t event){
+
+	__TRACE("begin\n");
+
 	//__TRACE("event_check: 0x%04X (now=0x%04X)\n", event, _event);
 	if(_event & event){
 		return true;
@@ -456,10 +460,22 @@ bool RollerDrive::_event_check(uint32_t event){
  * Was calibration successfully finished?
  */
 bool RollerDrive::is_calibrated(void){
+
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
+
+	__TRACE("begin\n");
+
 	if(_calib_done == false){
 		__DEBUG("Calibration not done.\n");
+		_lock.unlock();
 		return false;
 	}
+
+	_lock.unlock();
+
 	return true;
 }
 
@@ -468,11 +484,23 @@ bool RollerDrive::is_calibrated(void){
  * Returns number of posters. Return zero if calibration wasn't finished.
  */
 uint8_t RollerDrive::get_poster_count(void){
+
+
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
+
+	__TRACE("begin\n");
+
 	// Is calibration finished?
 	if(!is_calibrated()){
 		__WARNING("get_poster_count: Calibration not done.n");
+		_lock.unlock();
 		return 0;
 	}
+
+	_lock.unlock();
 
 	return _poster_cnt;
 }
@@ -482,15 +510,25 @@ uint8_t RollerDrive::get_poster_count(void){
  * Set poster you want do display. Range is 1 to N (N = posters count).
  */
 uint8_t RollerDrive::set_poster(uint8_t dst){
+
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
+
+	__TRACE("begin\n");
+
 	// Is calibration finished?
 	if(!is_calibrated()){
 		__WARNING("set_poster: Calibration not done.n");
+		_lock.unlock();
 		return 2;
 	}
 
 	// Is value invalid?
 	if((dst == 0) || (dst > _poster_cnt)){
 		__WARNING("set_poster: invalid value %d (_poster_cnt=%d)\n", dst, _poster_cnt);
+		_lock.unlock();
 		return 3;
 	}
 
@@ -498,9 +536,12 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
 	if(_poster_dst == _poster_now){
 		_poster_dst = dst;
 		__INFO("set_poster(%d): _poster dst=%d, now=%d, cnt=%d\n", dst, _poster_dst, _poster_now, _poster_cnt);
+		_lock.unlock();
 		return 0;
 	}
 	__WARNING("set_poster(%d): roller NOT ready - _poster dst=%d, now=%d, cnt=%d\n", dst,  _poster_dst, _poster_now, _poster_cnt);
+
+	_lock.unlock();
 	return 1;
 }
 
@@ -509,24 +550,37 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
  */
 uint8_t RollerDrive::set_mode(RollerMode mode){
 
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
+
 	__TRACE("begin\n");
+
+	int rc = 0;
 
 	// Is calibration finished?
 	//if(!is_calibrated() && ((mode != MODE_CALIB) || (mode != MODE_MAN))){
 
 	if(!is_calibrated() && (mode != MODE_CALIB) && (mode != MODE_MAN)){
 		__WARNING("set_mode: Calibration not done\n");
+		_lock.unlock();
 		return 1;
 	}
 
 	// Should I start calibration?
 	if(mode == MODE_CALIB){
-		return calibration();
+		rc = calibration();
+		_lock.unlock();
+		return rc;
 	}
 
 	__TRACE("setting mode=%d\n", (uint32_t) mode);
 
 	_mode = mode;
+
+	_lock.unlock();
+
 	return 0;
 }
 
@@ -759,25 +813,61 @@ void RollerDrive::_sens_light_read(void){
 
 uint8_t  RollerDrive::_run_up(void){
 
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
+
+	int rc = 0;
+
 	__TRACE("begin\n");
 
 	_state_now = RUN_UP;
-	return _motors_up(true, true);
+
+	rc = _motors_up(true, true);
+
+	_lock.unlock();
+
+	return rc;
 }
 uint8_t  RollerDrive::_run_down(void){
+
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
+
+	int rc = 0;
 
 	__TRACE("begin\n");
 
 	_state_now = RUN_DOWN;
-	return _motors_down(true, true);
+
+	rc = _motors_down(true, true);
+
+	_lock.unlock();
+
+	return rc;
 }
 
 uint8_t  RollerDrive::_stop(void){
 
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
+
+	int rc = 0;
+
 	__TRACE("begin\n");
 
 	_state_now = STOP;
-	return _motors_stop();
+
+	rc = _motors_stop();
+
+	_lock.unlock();
+
+	return rc;
 }
 
 
@@ -786,6 +876,11 @@ uint8_t  RollerDrive::_stop(void){
  * Run poster up (possible to drive each motor separately). Useful for manual mode.
  */
 uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
+
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
 
 	__TRACE("motors up\n");
 
@@ -803,6 +898,8 @@ uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
 		__ERROR("motors up -> ERROR!\n");
 	}
 
+	_lock.unlock();
+
 	return tmp;
 }
 
@@ -810,6 +907,11 @@ uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
  * Run poster down (possible to drive each motor separately). Useful for manual mode.
  */
 uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
+
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
 
 	__TRACE("motors down\n");
 
@@ -827,6 +929,8 @@ uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
 		__ERROR("motors down -> ERROR!\n");
 	}
 
+	_lock.unlock();
+
 	return tmp;
 }
 
@@ -834,6 +938,11 @@ uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
  * Stop both motors. Useful for manual mode.
  */
 uint8_t RollerDrive::_motors_stop(void){
+
+	if(_lock.lock(100)!=osOK){
+		__ERROR("config variable was not locked\n");
+		return 0;
+	}
 
 	__TRACE("motors stop\n");
 
@@ -850,7 +959,10 @@ uint8_t RollerDrive::_motors_stop(void){
 		__ERROR("motors stop -> ERROR!\n");
 	}
 
+	_lock.unlock();
+
 	return tmp;
+
 }
 
 
