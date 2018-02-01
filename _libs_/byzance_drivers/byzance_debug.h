@@ -257,6 +257,12 @@ constexpr DebugLevel_t SHT21_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
 constexpr bool MS5637_DEBUGGING = true;
 constexpr DebugLevel_t MS5637_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
 
+/*
+ * PCA9536 - i2c expander
+ */
+constexpr bool PCA9536_DEBUGGING = true;
+constexpr DebugLevel_t PCA9536_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
 
 
 #if BYZANCE_BOOTLOADER

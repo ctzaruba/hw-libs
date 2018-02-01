@@ -9,6 +9,8 @@
 #define PCA9536_H_
 
 #include "mbed.h"
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
 
 #define PCA9536_ADDR 				0x82
 
