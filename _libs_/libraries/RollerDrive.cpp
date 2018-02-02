@@ -525,6 +525,10 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
 		return 2;
 	}
 
+	if(_mode != MODE_POSTER){
+		return 4;
+	}
+
 	// Is value invalid?
 	if((dst == 0) || (dst > _poster_cnt)){
 		__WARNING("set_poster: invalid value %d (_poster_cnt=%d)\n", dst, _poster_cnt);

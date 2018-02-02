@@ -110,6 +110,9 @@ ANALOG_OUTPUT(blocko_light_intensity);
 
 #if USE_BACKLIGHT
 ANALOG_INPUT(blocko_backlight, {
+
+	to_computer("backlight level = %f\n", value);
+
 	if(auto_backlight){	//if auto backlight is on
 		return;
 	}
@@ -143,7 +146,7 @@ MESSAGE_INPUT(blocko_roller_range, INTEGER, INTEGER, {
  */
 MESSAGE_INPUT(blocko_roller_mode, INTEGER, {
 	if(arg1 == 1) {
-		to_computer("Roller mode: %d - AUTO, ret=%\n", arg1, roller->set_mode(MODE_AUTO));
+		to_computer("Roller mode: %d - AUTO, ret=%d\n", arg1, roller->set_mode(MODE_AUTO));
 	} else if(arg1 == 2) {
 		to_computer("Roller mode: %d - POSTER, ret=%d\n", arg1, roller->set_mode(MODE_POSTER));
 	} else{
@@ -156,14 +159,14 @@ MESSAGE_INPUT(blocko_roller_mode, INTEGER, {
  * Blocko output - auto mode, poster changing period (miliseconds)
  */
 MESSAGE_INPUT(blocko_roller_period, INTEGER, {
-	to_computer("Roller period: %dms, ret=%\n", arg1, roller->set_auto_mode_period(arg1));
+	to_computer("Roller period: %dms, ret=%d\n", arg1, roller->set_auto_mode_period(arg1));
 });
 
 /*
  * Blocko output - auto mode, poster changing period (miliseconds)
  */
 MESSAGE_INPUT(blocko_roller_set_poster, INTEGER, {
-	to_computer("Roller set poster: %d, ret=%\n", arg1, roller->set_poster(arg1));
+	to_computer("Roller set poster: %d, ret=%d\n", arg1, roller->set_poster(arg1));
 });
 
 /*
@@ -181,6 +184,7 @@ DIGITAL_INPUT(blocko_roller_motors_top_up, {
 		return;
 	}
 	to_computer("Roller top up: %d\n",value);
+	roller->set_mode(MODE_MAN);
 	uint8_t ret = roller->run_ind_motors_up(true, false);
 
 	if(ret != 0){
@@ -193,6 +197,7 @@ DIGITAL_INPUT(blocko_roller_motors_top_down, {
 		return;
 	}
 	to_computer("Roller top down: %d\n",value);
+	roller->set_mode(MODE_MAN);
 	uint8_t ret = roller->run_ind_motors_down(true, false);
 
 	if(ret != 0){
@@ -206,6 +211,7 @@ DIGITAL_INPUT(blocko_roller_motor_bottom_up, {
 		return;
 	}
 	to_computer("Roller bottom up: %d\n",value);
+	roller->set_mode(MODE_MAN);
 	uint8_t ret = roller->run_ind_motors_up(false, true);
 
 	if(ret != 0){
@@ -219,6 +225,7 @@ DIGITAL_INPUT(blocko_roller_motor_bottom_down, {
 		return;
 	}
 	to_computer("Roller bottom down: %d\n",value);
+	roller->set_mode(MODE_MAN);
 	uint8_t ret = roller->run_ind_motors_down(false, true);
 
 	if(ret != 0){
@@ -232,6 +239,7 @@ DIGITAL_INPUT(blocko_roller_motor_stop, {
 		return;
 	}
 	to_computer("Roller stop: %d\n",value);
+	roller->set_mode(MODE_MAN);
 	uint8_t ret = roller->run_ind_motors_stop();
 
 	if(ret != 0){
@@ -244,6 +252,7 @@ DIGITAL_INPUT(blocko_roller_motor_stop, {
  * Blocko input auto backlight (true/false)
  */
 DIGITAL_INPUT(blocko_auto_backlight, {
+	to_computer("auto_backlight = %d\n", value);
     auto_backlight = value;
 });
 
@@ -408,7 +417,6 @@ void loop(){
 
 #if USE_ROLLER
 			if(roller->is_calibrated()){
-				roller->set_mode(MODE_AUTO);
 
 				// Check poster count change and eventually public new value
 				if(poster_cnt != roller->get_poster_count()){
@@ -416,7 +424,9 @@ void loop(){
 					blocko_roller_poster_cnt(poster_cnt);
 				}
 			} else {
+
 				roller->calibration();
+				roller->set_mode(MODE_AUTO);
 			}
 #endif
 
