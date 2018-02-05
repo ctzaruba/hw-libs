@@ -487,7 +487,7 @@ void loop(){
 		to_computer("h=%5.2f, t=%5.2f\n", humidity, temperature);
 #endif
 
-#if USE_LIGHT
+#if USE_LIGHT_SENSOR
 		/*
 		 * read raw light intensity
 		 *
