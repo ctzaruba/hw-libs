@@ -527,12 +527,14 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
 
 	// Is calibration finished?
 	if(!is_calibrated()){
-		__WARNING("set_poster: Calibration not done.n");
+		__WARNING("set_poster: Calibration not done.\n");
 		_lock.unlock();
 		return 2;
 	}
 
 	if(_mode != MODE_POSTER){
+		__WARNING("set_poster: poster mode not enabled\n");
+		_lock.unlock();
 		return 4;
 	}
 
