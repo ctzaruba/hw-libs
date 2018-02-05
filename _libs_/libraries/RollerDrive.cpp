@@ -220,7 +220,14 @@ void RollerDrive::_thread_function(void){
 						// If auto range not defined explicitly than you full range for auto mode.
 						if((_auto_poster_from == 0) && (_auto_poster_to == 0)){
 							_auto_poster_from = 1;
-							_auto_poster_to = _poster_cnt;
+
+							// -1 because of emergency poster
+							if(_poster_cnt>1){
+								_auto_poster_to = _poster_cnt - 1;
+							} else {
+								__WARNING("not enough posters\n");
+								_auto_poster_to = 1;
+							}
 						}
 						_calib_done = true;
 						__LOG("RollerDrive: Calibration finished (_poster_cnt=%d)\n", _poster_cnt);
