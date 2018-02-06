@@ -5,12 +5,12 @@ void get_mac_address(char* addr) {
     char mac[6];
     int startAddress = 0x1FFF7800;
     int macOffset =  0;
-    while(macOffset < (32-6)) {
+   /* while(macOffset < (32-6)) {
         if ((*(volatile char *)(startAddress + macOffset)) != 0x00) {
             break;
         }
         ++macOffset;
-    }
+    }   */
     mac[0] = *(volatile char *)(startAddress + macOffset + 0);
     mac[1] = *(volatile char *)(startAddress + macOffset + 1);
     mac[2] = *(volatile char *)(startAddress + macOffset + 2);

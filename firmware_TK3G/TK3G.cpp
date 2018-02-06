@@ -24,26 +24,27 @@ TK3G::TK3G() {
 	_led[5] = new DigitalOut(Y15);
 
 	_dut_rst = new DigitalOut(X02);
-	_dut_usr = new DigitalOut(X12, 0);
+	_dut_usr = new DigitalOut(X01);
 
 	// set device under test reset pin to 1
 	// its normal value for reset pin
-	//_dut_rst->output();
     *_dut_rst = 1;
 
-	_meas_vbus = new AnalogIn(Y19);
 
-	_meas_3v3 = new AnalogIn(Y22);
+	_meas_vbus_ate = new AnalogIn(PF_4);
+	_meas_vbus_dut = new AnalogIn(X04);
 
-	_meas_poe_act = new AnalogIn(X05);
-	_meas_poe_pas = new AnalogIn(X04);
+	_meas_3v3 = new AnalogIn(X05);
+
+	//_meas_poe_act = new AnalogIn(X05);
+	//_meas_poe_pas = new AnalogIn(X04);
 	_meas_usb_pwr = new AnalogIn(X00);
-	_meas_ext_pwr = new AnalogIn(X01);
+	//_meas_ext_pwr = new AnalogIn(X01);
 
-	_pwr_poe_act_en = new DigitalOut(X08);
-	_pwr_poe_pas_en = new DigitalOut(X09);
-	_pwr_usb_pwr_en = new DigitalOut(X10);
-	_pwr_ext_pwr_en = new DigitalOut(X11);
+	_pwr_poe_act_en = new DigitalOut(Y14, 0);
+	_pwr_poe_pas_en = new DigitalOut(X09, 0);
+	_pwr_usb_pwr_en = new DigitalOut(X10, 0);
+	_pwr_ext_pwr_en = new DigitalOut(X11, 0);
 };
 
 TK3G::~TK3G() {
@@ -53,7 +54,6 @@ TK3G::~TK3G() {
 };
 
 int TK3G::init() {
-
 	__DEBUG("TK3G: init: start\n");
 
 	// input direction = 1
@@ -86,8 +86,7 @@ int TK3G::init() {
 
 
 	// Turn on power for tested IODA (active poe first due hw overcurrent protection)
-	//cntrl_poe_act(true);
-	cntrl_poe_pas(true); // fixme jeste dole po konci testu napajeni se zapina toto napajeni, aby target dal bezel
+	cntrl_usb_pwr(true); // fixme jeste dole po konci testu napajeni se zapina toto napajeni, aby target dal bezel
 	return 0;
 }
 
@@ -161,7 +160,7 @@ void TK3G::measure_poe_act(char* resp){
 	//debug_wait("\nTK3G: PWR waiting - POE active running\n");
 
 	sprintf(resp, "poe_act_vbus=%3.3f;poe_act_3v3=%3.3f;poe_act_curr=%3.3f;",
-			_meas_vbus_volt(), _meas_3v3_volt(), _meas_poe_act_curr());
+			_meas_vbus_volt_dut(), _meas_3v3_volt(), 5.0);
 }
 
 
@@ -169,7 +168,7 @@ void TK3G::measure_poe_pas(char* resp){
 	//debug_wait("\nTK3G: PWR waiting - POE pasive running\n");
 
 	sprintf(resp, "poe_pas_vbus=%3.3f;poe_pas_3v3=%3.3f;poe_pas_curr=%3.3f;",
-			_meas_vbus_volt(), _meas_3v3_volt(), _meas_poe_pas_curr());
+			_meas_vbus_volt_dut(), _meas_3v3_volt(), 5.0);
 }
 
 
@@ -178,7 +177,7 @@ void TK3G::measure_usb_pwr(char* resp){
 	//debug_wait("\nTK3G: PWR waiting - USB power running\n");
 
 	sprintf(resp, "usb_pwr_vbus=%3.3f;usb_pwr_3v3=%3.3f;usb_pwr_curr=%3.3f;",
-			_meas_vbus_volt(), _meas_3v3_volt(), _meas_usb_pwr_curr());
+			_meas_vbus_volt_dut(), _meas_3v3_volt(), _meas_usb_pwr_curr());
 }
 
 
@@ -187,7 +186,7 @@ void TK3G::measure_ext_pwr(char* resp){
 	//debug_wait("\nTK3G: PWR waiting - Extern power running\n");
 
 	sprintf(resp, "ext_pwr_vbus=%3.3f;ext_pwr_3v3=%3.3f;ext_pwr_curr=%3.3f;",
-			_meas_vbus_volt(), _meas_3v3_volt(), _meas_ext_pwr_curr());
+			_meas_vbus_volt_dut(), _meas_3v3_volt(), 5.0);
 }
 
 
@@ -196,15 +195,37 @@ void TK3G::measure_ext_pwr(char* resp){
 void TK3G::measure_pwr(char* resp){
 	char	tmp_buff[256];
 
-	// POE active
-	cntrl_poe_act(true);	// Switch on the power rail
-	powerup_wait(1000);
+	// Turn off all rails
+	cntrl_usb_pwr(false);
+	cntrl_poe_act(false);
+	cntrl_poe_pas(false);
+	cntrl_ext_pwr(false);
+
+	_meas_vbus_volt_ate();
+
+
+	// USB power
+	cntrl_usb_pwr(true);	// Switch on the power rail
+	__DEBUG("TK3G: USB PWR test\n");
+	powerup_wait(2000);
 	tmp_buff[0] = '\0';
-	measure_poe_act(tmp_buff);
-	strcpy(resp, tmp_buff);	// strcpy
-	cntrl_poe_act(false);	// Switch off the power rail
+	measure_usb_pwr(tmp_buff);
+	strcpy(resp, tmp_buff);	// === STRCPY === === STRCPY === === STRCPY ===
+	cntrl_usb_pwr(false);	// Switch off the power rail
+
+
+	// PWR external
+	cntrl_ext_pwr(true);	// Switch on the power rail
+	__DEBUG("TK3G: external PWR test\n");
+	powerup_wait(2000);
+	tmp_buff[0] = '\0';
+	measure_ext_pwr(tmp_buff);
+	strcat(resp, tmp_buff);
+	cntrl_ext_pwr(false);	// Switch off the power rail
+
 
 	// POE passive
+	__DEBUG("TK3G: POE pasive test\n");
 	cntrl_poe_pas(true);	// Switch on the power rail
 	powerup_wait(2000);
 	tmp_buff[0] = '\0';
@@ -212,24 +233,21 @@ void TK3G::measure_pwr(char* resp){
 	strcat(resp, tmp_buff);
 	cntrl_poe_pas(false);	// Switch off the power rail
 
-	// PWR external
-	cntrl_ext_pwr(true);	// Switch on the power rail
+
+	// POE active
+	cntrl_poe_act(true);	// Switch on the power rail
+	__DEBUG("TK3G: POE active test\n");
 	powerup_wait(2000);
 	tmp_buff[0] = '\0';
-	measure_ext_pwr(tmp_buff);
+	measure_poe_act(tmp_buff);
 	strcat(resp, tmp_buff);
-	cntrl_ext_pwr(false);	// Switch off the power rail
+	cntrl_poe_act(false);	// Switch off the power rail
 
-	// USB power
-	cntrl_usb_pwr(true);	// Switch on the power rail
-	powerup_wait(2000);
-	tmp_buff[0] = '\0';
-	measure_usb_pwr(tmp_buff);
-	strcat(resp, tmp_buff);
-	cntrl_usb_pwr(false);	// Switch off the power rail
 
-	// Switch some rail on
-	cntrl_poe_pas(true); // fixme
+	// Leave some rail on
+	cntrl_usb_pwr(true);
+
+	__TRACE("TK3G: measure_pwr finished\n");
 }
 
 
@@ -274,56 +292,31 @@ void TK3G::set_leds(char* vals){
 void TK3G::ioda_bootloader(){
 	// DUT user button is pulled down automatically
 	// setting logical 0 can cause short-circuit
-
-	// assing DUT user button as output
-	/*_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_OUTPUT);
-
-	// set usr to high
-	_exp[1]->writePin(TCA6424A_P00, TCA6424A_HIGH);*/
-
-
 	__DEBUG("ioda_bootloader - entered inside\n");
 
-
 	// USER bnt connected directly to ATE
-	* _dut_usr = 1;
-
-	//_dut_rst->output();
+	*_dut_usr = 1;
 	*_dut_rst = 0;
-
-
 	Thread::wait(20);
-
-
 	*_dut_rst = 1;
-	//_dut_rst->input();
 
 
 	// depends on BOOTLOADER_MODE_COMMANDS_DELAY_MS
 	Thread::wait(3000);
 
-
 	// USER bnt connected directly to ATE
-	* _dut_usr = 0;
-
-
-
+	*_dut_usr = 0;
 
 	__DEBUG("ioda_bootloader - exit\n");
-	// setting as input automatically pulls down that button
-	//_exp[1]->setPinDirection(TCA6424A_P00, TCA6424A_INPUT);
 }
 
 void TK3G::ioda_restart(){
 
 	// normal value of reset = 1
 	// reset is performed with short connection to ground
-	//_dut_rst->output();
 	*_dut_rst = 0;
-
 	Thread::wait(10);
 	*_dut_rst = 1;
-	//_dut_rst->input();
 }
 
 //https://stackoverflow.com/questions/2602823/in-c-c-whats-the-simplest-way-to-reverse-the-order-of-bits-in-a-byte
@@ -334,18 +327,30 @@ unsigned char TK3G::_reverse(unsigned char b) {
    return b;
 }
 
-float TK3G::_meas_vbus_volt(void){
+float TK3G::_meas_vbus_volt_dut(void){
 	float tmp = 0;
 
-	for(uint8_t i = 0; i < 1; i++){
-		tmp += _meas_vbus->read();
+	for(uint8_t i = 0; i < 32; i++){
+		tmp += _meas_vbus_dut->read();
 		Thread::wait(5);
 	}
+	tmp /= 32.0;
 
-	//__DEBUG("_meas_vbus_volt_raw=%f\n", tmp);
-	//tmp /= 32.0;
+	__DEBUG("VBUS voltage DUT: %4.2f (%4.2fV)\n", tmp, tmp * MADARSKA_KONSTANTA_VBUS_DUT);
+	return tmp * MADARSKA_KONSTANTA_VBUS_DUT;
+}
 
-	return tmp*MADARSKA_KONSTANTA_VBUS;
+float TK3G::_meas_vbus_volt_ate(void){
+	float tmp = 0;
+
+	for(uint8_t i = 0; i < 32; i++){
+		tmp += _meas_vbus_ate->read();
+		Thread::wait(5);
+	}
+	tmp /= 32.0;
+
+	__DEBUG("VBUS voltage ATE: %4.2f (%4.2fV)\n", tmp, tmp * MADARSKA_KONSTANTA_VBUS_ATE);
+	return tmp * MADARSKA_KONSTANTA_VBUS_DUT;
 }
 
 float TK3G::_meas_3v3_volt(void){
@@ -357,35 +362,10 @@ float TK3G::_meas_3v3_volt(void){
 	}
 	tmp /= 32.0;
 
-	__DEBUG("_meas_3v3_volt=%f\n", tmp);
+	__DEBUG("3V3 voltage: %4.2f (%4.2fV)\n", tmp, tmp * MADARSKA_KONSTANTA_3V3);
 	return tmp * MADARSKA_KONSTANTA_3V3;
 }
 
-float TK3G::_meas_poe_act_curr(){
-	float tmp = 0;
-
-	for(uint8_t i = 0; i < 32; i++){
-		tmp += _meas_poe_act->read();
-		Thread::wait(5);
-	}
-	tmp /= 32.0;
-
-	__DEBUG("CURRENT: meas_poe_act_raw=%f\n", tmp);
-	return tmp * MADARSKA_KONSTANTA_CURR_POE_ACT;
-}
-
-float TK3G::_meas_poe_pas_curr(){
-	float tmp = 0;
-
-	for(uint8_t i = 0; i < 32; i++){
-		tmp += _meas_poe_pas->read();
-		Thread::wait(5);
-	}
-	tmp /= 32.0;
-
-	__DEBUG("CURRENT: meas_poe_pas_raw=%f\n", tmp);
-	return tmp * MADARSKA_KONSTANTA_CURR_POE_PAS;
-}
 
 float TK3G::_meas_usb_pwr_curr(){
 	float tmp = 0;
@@ -396,31 +376,18 @@ float TK3G::_meas_usb_pwr_curr(){
 	}
 	tmp /= 32.0;
 
-	__DEBUG("CURRENT: meas_usb_pwr_raw=%f\n", tmp);
+	__DEBUG("Current: %4.2f (%4.2fmA)\n", tmp, tmp * MADARSKA_KONSTANTA_CURR_USB_PWR);
 	return tmp * MADARSKA_KONSTANTA_CURR_USB_PWR;
-}
-
-float TK3G::_meas_ext_pwr_curr(){
-	float tmp = 0;
-
-	for(uint8_t i = 0; i < 32; i++){
-		tmp += _meas_ext_pwr->read();
-		Thread::wait(5);
-	}
-	tmp /= 32.0;
-
-	__DEBUG("CURRENT: meas_ext_pwr_raw=%f\n", tmp);//_meas_ext_pwr->read());
-	return tmp * MADARSKA_KONSTANTA_CURR_EXT_PWR;
 }
 
 
 void TK3G::debug_wait(const char * txt){
-	//TK3G_DEBUG(txt);
+	//__DEBUG(txt);
 	while(!btnUsr){
 		Thread::wait(25);
 		*_led[0] = !(*_led[0]);
 	}
-	Thread::wait(200);
+	//Thread::wait(200);
 }
 
 void TK3G::powerup_wait(uint32_t ms){

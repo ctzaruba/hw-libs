@@ -246,10 +246,13 @@ void loop(){
 
 				// todo: change
 				NVIC_SystemReset();
-			} else if(strcmp(buffer, "poe_act")==0){
+			} else if(strcmp(buffer, "pwr_act")==0){
 				dbg.printf("poe_act\n");
 				tester.cntrl_poe_act(true);
-			} else if(strcmp(buffer, "pwr_poe_pas")==0){
+			} else if(strcmp(buffer, "pwr_pas_off")==0){
+				dbg.printf("poe_pas OFF\n");
+				tester.cntrl_poe_pas(false);
+			} else if(strcmp(buffer, "pwr_pas")==0){
 				dbg.printf("poe_pas\n");
 				tester.cntrl_poe_pas(true);
 			} else if(strcmp(buffer, "pwr_ext")==0){
@@ -288,10 +291,9 @@ void loop(){
 		tmp_pwr[0] = '\0';
 		tester.measure_pwr(tmp_pwr);
 
-		dbg.printf("%s", tmp_pwr);
+		//dbg.printf("%s", tmp_pwr);
 		connector_garfield.write("TK3G:meas_pwr=%s", tmp_pwr);
 	}
-
 	Thread::wait(5);
 }
 
