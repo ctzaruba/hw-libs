@@ -13,13 +13,11 @@
 /*
  * Calibration constants
  */
-#define	MADARSKA_KONSTANTA_VBUS ((float)(57.0))
-#define	MADARSKA_KONSTANTA_3V3 ((float)(3.25 * 2))
+#define	MADARSKA_KONSTANTA_VBUS_ATE 		((float)(61.0))		// Delice na VBUS vetev pro DUT
+#define	MADARSKA_KONSTANTA_VBUS_DUT 		((float)(61.0))		// Delice na VBUS vetev pro ATE
+#define	MADARSKA_KONSTANTA_3V3 				((float)(3.25 * 2))
+#define	MADARSKA_KONSTANTA_CURR_USB_PWR 	(float)325.0		// Plny rozsah ADC odpovida uvedenemu proudu na snimaci prvku v mA
 
-#define	MADARSKA_KONSTANTA_CURR_POE_ACT (float)32.5	// Plny rozsah ADC odpovida uvedenemu proudu na snimaci prvku v mA
-#define	MADARSKA_KONSTANTA_CURR_POE_PAS (float)32.5
-#define	MADARSKA_KONSTANTA_CURR_USB_PWR (float)325.0
-#define	MADARSKA_KONSTANTA_CURR_EXT_PWR (float)32.5
 
 class TK3G {
 
@@ -30,9 +28,7 @@ class TK3G {
 		int init();
 
 		void measure_pins(char* resp);
-
 		void measure_pwr(char* resp);
-
 
 		void measure_poe_act(char* resp);
 		void measure_poe_pas(char* resp);
@@ -45,40 +41,25 @@ class TK3G {
 		void cntrl_ext_pwr(bool enable);
 
 		void read_dip(char* resp);
-
 		void set_leds(char* vals);
-
-		/*
-		 * restart tested ioda to bootloader
-		 */
 		void ioda_bootloader(void);
-
 		void ioda_restart(void);
 
 
-		float _meas_vbus_volt(void);
-		float _meas_3v3_volt(void);
-		float _meas_poe_act_curr();
-		float _meas_poe_pas_curr();
-		float _meas_usb_pwr_curr();
-		float _meas_ext_pwr_curr();
-	protected:
-
+	private:
 		unsigned char	_reverse(unsigned char b);
-
-
 
 		void debug_wait(const char * txt);
 		void powerup_wait(uint32_t ms);
 
-
-		AnalogIn* _meas_vbus;
+		AnalogIn* _meas_vbus_ate;
+		AnalogIn* _meas_vbus_dut;
 		AnalogIn* _meas_3v3;
 
-		AnalogIn* _meas_poe_act;
-		AnalogIn* _meas_poe_pas;
+		//AnalogIn* _meas_poe_act;
+		//AnalogIn* _meas_poe_pas;
+		//AnalogIn* _meas_ext_pwr;
 		AnalogIn* _meas_usb_pwr;
-		AnalogIn* _meas_ext_pwr;
 
 		DigitalOut* _pwr_poe_act_en;
 		DigitalOut* _pwr_poe_pas_en;
@@ -92,13 +73,13 @@ class TK3G {
 		DigitalOut* _dut_usr;
 
 
-		/*
-		 * I2C expanders
-		 */
+		// I2C expanders
 		TCA6424A* _exp[2];
 
-	private:
-
+		float _meas_vbus_volt_ate(void);
+		float _meas_vbus_volt_dut(void);
+		float _meas_3v3_volt(void);
+		float _meas_usb_pwr_curr();
 };
 
 #endif /* TK3G_H */
