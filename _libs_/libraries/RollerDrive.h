@@ -86,6 +86,7 @@
 #define ROLLERDRIVE_AUTO_MODE_PERIOD_MAX		((uint32_t) 120000)	// ms
 #define ROLLERDRIVE_AUTO_MODE_PERIOD_DEFAULT	((uint32_t) 10000)	// ms
 
+#define SIGNAL_LIGHT_SENSOR					0x01
 
 
 struct EdgeStruct {
@@ -179,7 +180,6 @@ class RollerDrive{
 
 		DigitalIn * 	_sens_light;	// No reflected light received = 1, else 0
 
-		PwmOut * 		_piezo;
 		DigitalOut * 	ul3;
 		DigitalOut * 	ul2;
 		DigitalOut * 	ul1;

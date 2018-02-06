@@ -24,9 +24,6 @@ RollerDrive::RollerDrive(void){
 	ul2 = new DigitalOut(Y13, 0);
 	ul3 = new DigitalOut(Y14, 0);
 
-	_piezo = new PwmOut(Y08);
-
-
 	_expander = new PCA9536(X07, X06);
 	_ticker = new Ticker();
 	_thread = new Thread(osPriorityLow4, 1024);
@@ -83,10 +80,11 @@ void RollerDrive::_thread_function(void){
 	_edge.timer->start();
 
 	while(1){
+
 		// Light sensor edge found?
 		_edge_type = ROLLERDRIVE_LIGHT_NONE;
-		_evt = Thread::signal_wait(0x01, ROLLERDRIVE_TIME_UNIT);
-		if((_evt.status == osEventSignal) && (_evt.value.signals & 0x01)){
+		_evt = Thread::signal_wait(0, ROLLERDRIVE_TIME_UNIT);
+		if((_evt.status == osEventSignal) && (_evt.value.signals & SIGNAL_LIGHT_SENSOR)){
 			__INFO("Light sensor: change %d to %d, pulse lenght=%dms\n", _edge.level_last, _edge.level_this, _edge.time_between);
 			_edge_type = _proccess_time_edge((int32_t) _edge.time_between);
 			__INFO("Pulse type: %d\n", _edge_type);
@@ -212,7 +210,10 @@ void RollerDrive::_thread_function(void){
 						_event_add(SYSTEM_EVENT_POSTER_MARK);
 						_event_add(SYSTEM_EVENT_RUN_UP);
 
-						_mode = MODE_POSTER;
+						/*
+						 * Calibration done. Switch to auto mode.
+						 */
+						_mode = MODE_AUTO;
 						_poster_now = 0;
 						_poster_dst = 1;
 						_poster_cnt = _calib_poster_cnt;
@@ -452,7 +453,7 @@ void RollerDrive::_event_remove(uint32_t event){
 
 bool RollerDrive::_event_check(uint32_t event){
 
-	__TRACE("begin\n");
+	//__TRACE("begin\n");
 
 	//__TRACE("event_check: 0x%04X (now=0x%04X)\n", event, _event);
 	if(_event & event){
@@ -469,7 +470,7 @@ bool RollerDrive::_event_check(uint32_t event){
 bool RollerDrive::is_calibrated(void){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -494,7 +495,7 @@ uint8_t RollerDrive::get_poster_count(void){
 
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -519,7 +520,7 @@ uint8_t RollerDrive::get_poster_count(void){
 uint8_t RollerDrive::set_poster(uint8_t dst){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -532,11 +533,13 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
 		return 2;
 	}
 
+	/*
 	if(_mode != MODE_POSTER){
 		__WARNING("set_poster: poster mode not enabled\n");
 		_lock.unlock();
 		return 4;
 	}
+	*/
 
 	// Is value invalid?
 	if((dst == 0) || (dst > _poster_cnt)){
@@ -564,7 +567,7 @@ uint8_t RollerDrive::set_poster(uint8_t dst){
 uint8_t RollerDrive::set_mode(RollerMode mode){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -576,7 +579,7 @@ uint8_t RollerDrive::set_mode(RollerMode mode){
 	//if(!is_calibrated() && ((mode != MODE_CALIB) || (mode != MODE_MAN))){
 
 	if(!is_calibrated() && (mode != MODE_CALIB) && (mode != MODE_MAN)){
-		__WARNING("set_mode: Calibration not done\n");
+		__WARNING("calibration not done, mode=%d\n", mode);
 		_lock.unlock();
 		return 1;
 	}
@@ -603,22 +606,27 @@ uint8_t RollerDrive::set_mode(RollerMode mode){
  */
 uint8_t	RollerDrive::set_auto_mode_period(uint32_t period_ms){
 
-	__TRACE("begin\n");
+	int rc = 0;
 
 	// Clear actual counter.
 	_auto_wait_cntr = 0;
 
 	// Set new period (calculate period from time in miliseconds).
 	if(period_ms < ROLLERDRIVE_AUTO_MODE_PERIOD_MIN){
+		__TRACE("correcting period (underflow)\n");
 		_auto_wait_period = ROLLERDRIVE_AUTO_MODE_PERIOD_MIN/ROLLERDRIVE_TIME_UNIT;
-		return 1;
+		rc = 1;
 	} else 	if(period_ms > ROLLERDRIVE_AUTO_MODE_PERIOD_MAX){
+		__TRACE("correcting period (overflow)\n");
 		_auto_wait_period = ROLLERDRIVE_AUTO_MODE_PERIOD_MAX/ROLLERDRIVE_TIME_UNIT;
-		return 2;
+		rc = 2;
 	} else {
+		__TRACE("calculating period (ok)\n");
 		_auto_wait_period = period_ms/ROLLERDRIVE_TIME_UNIT;
-		return 0;
+		rc = 3;
 	}
+
+	__TRACE("_auto_wait_period = %d, rc = %d\n", _auto_wait_period, rc);
 }
 
 
@@ -814,7 +822,7 @@ void RollerDrive::_sens_light_read(void){
 
 		 // TODO: remove this debug printf (ByzanceLogger can't be used - mutex in logger is probably unaccessible from ticker routine)
 		 // printf("Light sensor: change %d to %d, pulse lenght=%dms\n", _edge.level_last, _edge.level_this, _edge.time_between);
-		 _thread->signal_set(0x01);
+		 _thread->signal_set(SIGNAL_LIGHT_SENSOR);
 
 	 }
 }
@@ -827,7 +835,7 @@ void RollerDrive::_sens_light_read(void){
 uint8_t  RollerDrive::_run_up(void){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -843,10 +851,11 @@ uint8_t  RollerDrive::_run_up(void){
 
 	return rc;
 }
+
 uint8_t  RollerDrive::_run_down(void){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -866,7 +875,7 @@ uint8_t  RollerDrive::_run_down(void){
 uint8_t  RollerDrive::_stop(void){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -891,7 +900,7 @@ uint8_t  RollerDrive::_stop(void){
 uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -922,7 +931,7 @@ uint8_t  RollerDrive::_motors_up(bool top, bool bottom){
 uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
@@ -953,7 +962,7 @@ uint8_t  RollerDrive::_motors_down(bool top, bool bottom){
 uint8_t RollerDrive::_motors_stop(void){
 
 	if(_lock.lock(100)!=osOK){
-		__ERROR("config variable was not locked\n");
+		__ERROR("roller locker was not locked\n");
 		return 0;
 	}
 
