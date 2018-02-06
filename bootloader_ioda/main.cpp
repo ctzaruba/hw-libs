@@ -700,6 +700,11 @@ void command_mode(){
 			ledGrn = BOOTLOADER_LED_ON;
 			ledBlu = BOOTLOADER_LED_OFF;
 
+			// convert command to lowercase
+		    for (int i=0; i<strlen(cmd); i++){
+		         cmd[i]=tolower(cmd[i]);
+		    }
+
 			/*
 			 * parse returns 1 - ok, -1 - error, 0 - no response in resp
 			 */

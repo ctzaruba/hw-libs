@@ -60,72 +60,72 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 		// find requested command in command set
 		poscmd = strstr(cmd, commands[i].name);
 
-		// command matched
-		if(poscmd!=NULL){
+		// command not found in supported commands
+		// or begin of requested command is not matched with begin of supported command
+		// e.g. set_defaults != defaults
+		if((poscmd==NULL)||(poscmd!=cmd)){
+			continue;
+		}
 
-			// restart can match restartbl, so check whole lengths
-			if(strlen(poscmd)!=strlen(commands[i].name)){
-				continue;
+		// restart can match restartbl, so check whole lengths
+		if(strlen(poscmd)!=strlen(commands[i].name)){
+			continue;
+		}
+
+		/*
+		 * CHECK IF COMMAND SUPPORTS REQUESTED METHOD AND CALL IT
+		 */
+		// requesting command without parameter
+		if(req_type==COMMAND_TYPE_WITHOUT){
+
+			// command supports variant without parameter
+			if((commands[i].type==COMMAND_TYPE_WITHOUT)||(commands[i].type==COMMAND_TYPE_BOTH)){
+
+				rc = commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, response);
+
+			// not supported, probably because command needs parameter
+			} else {
+				sprintf(resp, "%s=error", commands[i].name);
+				return COMMAND_RESPONSE_ERROR;
 			}
 
-			/*
-			 * CHECK IF COMMAND SUPPORTS REQUESTED METHOD AND CALL IT
-			 */
-			// requesting command without parameter
-			if(req_type==COMMAND_TYPE_WITHOUT){
+		// requesting command WITH parameter
+		} else if (req_type==COMMAND_TYPE_PARAM){
 
-				// command supports variant without parameter
-				if((commands[i].type==COMMAND_TYPE_WITHOUT)||(commands[i].type==COMMAND_TYPE_BOTH)){
+			// command supports variant with parameter
+			if((commands[i].type==COMMAND_TYPE_PARAM)||(commands[i].type==COMMAND_TYPE_BOTH)){
 
-					rc = commands[i].fp(COMMAND_TYPE_WITHOUT, NULL, response);
+				rc = commands[i].fp(COMMAND_TYPE_PARAM, arg, response);
 
-				// not supported, probably because command needs parameter
-				} else {
-					sprintf(resp, "%s=error", commands[i].name);
-					return COMMAND_RESPONSE_ERROR;
-				}
-
-			// requesting command WITH parameter
-			} else if (req_type==COMMAND_TYPE_PARAM){
-
-				// command supports variant with parameter
-				if((commands[i].type==COMMAND_TYPE_PARAM)||(commands[i].type==COMMAND_TYPE_BOTH)){
-
-					rc = commands[i].fp(COMMAND_TYPE_PARAM, arg, response);
-
-				// not supported, because command is only possible without argument
-				} else {
-					sprintf(resp, "%s=error", commands[i].name);
-					return COMMAND_RESPONSE_ERROR;
-				}
-
+			// not supported, because command is only possible without argument
+			} else {
+				sprintf(resp, "%s=error", commands[i].name);
+				return COMMAND_RESPONSE_ERROR;
 			}
 
-			// show response
-			switch(rc){
-			case COMMAND_RESPONSE_OK:
+		}
 
-				sprintf(resp, "%s=%s\n", commands[i].name, response);
-				return 1;
+		// show response
+		switch(rc){
+		case COMMAND_RESPONSE_OK:
 
-			case COMMAND_RESPONSE_MISSING:
+			sprintf(resp, "%s=%s\n", commands[i].name, response);
+			return 1;
 
-				// don't show response
-				// help and overview
-				return 0;
+		case COMMAND_RESPONSE_MISSING:
 
-			case COMMAND_RESPONSE_ERROR:
+			// don't show response
+			// help and overview
+			return 0;
 
-				sprintf(resp, "%s=error\n", commands[i].name);
-				return -1;
+		case COMMAND_RESPONSE_ERROR:
 
-			default:
-				break;
+			sprintf(resp, "%s=error\n", commands[i].name);
+			return -1;
 
-			}
+		default:
+			break;
 
-		} else {
-			//__INFO("not matched, continue\n");
 		}
 
 	}
