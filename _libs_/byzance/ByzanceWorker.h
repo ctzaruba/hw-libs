@@ -63,17 +63,6 @@ class ByzanceWorker{
 		*/
 		char process(message_struct* msg_in);
 
-		
-		/**
-		* If worker needs attention
-		* yield must be called periodically
-		*
-		* \param
-		* \param 
-		* \return
-		*/
-		void yield();
-
 		~ByzanceWorker(){
 	        instanceFlag = false;
 	    }

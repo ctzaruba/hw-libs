@@ -261,11 +261,6 @@ char ByzanceWorker::process(message_struct* msg_in){
 	return 1;
 }
 
-void ByzanceWorker::yield(void){
-
-	MQTTCommands::yield();
-}
-
 uint32_t ByzanceWorker::send_response(uint32_t rc, picojson::object* json, string* topic){
 
 	static message_struct msg_out;
