@@ -51,15 +51,21 @@ uint32_t mic_window[MICROPHONE_WINDOW];
 
 #if USE_METEO
 	#if PINSET_DEVKIT
-		AnalogIn	light(X05);
 		I2C			i2c(X07, X06);
 		SHT21		sht(&i2c);
 		ms5637		ms(X07, X06);
 	#else
-		AnalogIn	light(Y19);
 		I2C			i2c(Y20, Y21);
 		SHT21 		sht(&i2c);
 		ms5637 		ms(Y20, Y21);
+	#endif
+#endif
+
+#if USE_LIGHT_SENSOR
+	#if PINSET_DEVKIT
+		AnalogIn	light(X05);
+	#else
+		AnalogIn	light(Y19);
 	#endif
 #endif
 
@@ -260,6 +266,7 @@ DIGITAL_INPUT(blocko_auto_backlight, {
  * Blocko input to require poster count
  */
 DIGITAL_INPUT(blocko_poster_cnt_req, {
+		to_computer("blocko_poster_cnt_req = %d\n", value);
 		poster_cnt_req = true;
 });
 
