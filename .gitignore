@@ -1,6 +1,7 @@
 .metadata
 bin/
 tmp/
+_logs_/
 *.tmp
 *.bak
 *.swp
