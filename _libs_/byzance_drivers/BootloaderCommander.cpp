@@ -54,6 +54,11 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 		req_type=COMMAND_TYPE_WITHOUT;
 	}
 
+	// convert command to lowercase (not the argument)
+    for (uint32_t i=0; i<strlen(cmd); i++){
+         cmd[i]=tolower(cmd[i]);
+    }
+
 	// search all available commands
 	for(uint32_t i = 0; i<_cmdcount; i++){
 
