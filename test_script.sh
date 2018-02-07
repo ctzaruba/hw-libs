@@ -101,7 +101,8 @@ done
 
 if [ $FAIL_COUNTER \> 0 ]; then
 	printf "Send Warning message to slack \n"
-	curl -X POST --data-urlencode "payload={\"channel\": \"#hardware\", \"username\": \"Circle CI\", \"text\": \" Something gets wrong. Last push to HW-LIBS failed. NUMBER OF FAILS: $FAIL_COUNTER.\"}" https://hooks.slack.com/services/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 &>/dev/null
+	# Notification disabled .. CIRCLECI developed their own notificator  
+	#curl -X POST --data-urlencode "payload={\"channel\": \"#hardware\", \"username\": \"Circle CI\", \"text\": \" Something gets wrong. Last push to HW-LIBS failed. NUMBER OF FAILS: $FAIL_COUNTER.\"}" https://hooks.slack.com/services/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 &>/dev/null
 fi
 
 echo "TEST DONE"
