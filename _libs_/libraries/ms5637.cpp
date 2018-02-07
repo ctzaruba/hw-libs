@@ -34,8 +34,9 @@ uint32_t C[8];                  //coefficient storage
 //--------------------------------------------------------------------------------------------------------------------------------------//
 // Constructor and destructor
 
-ms5637::ms5637(PinName sda, PinName scl)  : _i2c(sda, scl) {
-        _i2c.frequency(400000);
+ms5637::ms5637(PinName sda, PinName scl, uint32_t frequency)  : _i2c(sda, scl) {
+        _i2c.frequency(frequency);
+        _sensor_present=false;
 }
 
 

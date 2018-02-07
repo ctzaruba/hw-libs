@@ -29,10 +29,9 @@ REGISTER_DEBUG(SHT21);
 //{
 //}
 
-SHT21::SHT21(I2C *i2c) :
-_i2c(i2c)
+SHT21::SHT21(I2C *i2c, uint32_t frequency): _i2c(i2c)
 {
-	_i2c->frequency(400000);
+	_i2c->frequency(frequency);
 }
 
 int SHT21::triggerTemp()
