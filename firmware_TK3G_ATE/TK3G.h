@@ -15,10 +15,11 @@
  */
 #define	MADARSKA_KONSTANTA_VBUS_ATE 		((float)(61.0))		// Delice na VBUS vetev pro DUT
 #define	MADARSKA_KONSTANTA_VBUS_DUT 		((float)(61.0))		// Delice na VBUS vetev pro ATE
-#define	MADARSKA_KONSTANTA_3V3 				((float)(3.25 * 2))
-#define	MADARSKA_KONSTANTA_CURR_USB_PWR 	(float)325.0		// Plny rozsah ADC odpovida uvedenemu proudu na snimaci prvku v mA
+#define	MADARSKA_KONSTANTA_3V3 				((float)(3.25 * 2))	// 2x ptz delic na PCB je 1:2
+#define	MADARSKA_KONSTANTA_CURR_USB_PWR 	((float)(325.0))	// Plny rozsah ADC odpovida uvedenemu proudu na snimaci prvku v mA
 
-
+#define	PIEZO_PERIOD_OK						(400)
+#define	PIEZO_PERIOD_ERROR					(1200)
 class TK3G {
 
 	public:
@@ -42,6 +43,7 @@ class TK3G {
 
 		void read_dip(char* resp);
 		void set_leds(char* vals);
+		void beep(uint32_t ms, uint32_t period);
 		void ioda_bootloader(void);
 		void ioda_restart(void);
 
@@ -71,6 +73,7 @@ class TK3G {
 
 		DigitalOut* _dut_rst;
 		DigitalOut* _dut_usr;
+		PwmOut*		_piezo;
 
 
 		// I2C expanders

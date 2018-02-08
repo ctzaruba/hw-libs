@@ -1,6 +1,6 @@
 /*
  *
- * FIRMWARE URČENÝ DO TESTOVANÉ IODAG3E desky
+ * FIRMWARE URCENY DO TESTOVANE IODAG3E desky (DUT)
  *
  */
 
@@ -44,7 +44,6 @@ void incomming_msg(void);
 Timer t;
 
 void pre_init(){
-
 	Byzance::led_module(false);
 
     ledRed		= LED_STATE_ON;
@@ -119,7 +118,6 @@ void init(){
 }
 
 void loop(){
-
 	/*
 	dbg.printf("Hello world from tested ioda debug\n");
 	Thread::wait(1000);
@@ -129,19 +127,17 @@ void loop(){
 		ledRed		=! ledRed;
 		ledGreen	=! ledGreen;
 		ledBlue		=! ledBlue;
-		dbg.printf("Hello world from tested ioda debug\n");
+		//dbg.printf("Hello world from tested ioda debug\n");
 		//connector.write("test connector\n");
 		//Thread::wait(100);
 		t.reset();
 	}
 
 	if(msg_flag){
-
 		int rc = 0;
 
 		rc = connector.read(msg);
 		dbg.printf("msg (%d) = %s\n", rc, msg);
-
 		//Thread::wait(100);
 
 		if(strcmp(msg, "ping")==0){
@@ -158,10 +154,8 @@ void loop(){
 			pins(false);
 			connector.write("pins_down=ok\n");
 		}
-
 		msg_flag = false;
 	}
-
 }
 
 void incomming_msg(void){
@@ -174,5 +168,4 @@ void pins(bool level){
 	for(uint8_t i = 0; i<NUMBER_OF_TESTED_PINS; i++){
 		*pinset[i] = level;
 	}
-
 }
