@@ -27,10 +27,10 @@ typedef enum : unsigned char {
 
 
 Serial			garfield(Y00, Y01); // tx, rx
-Serial			ioda(X06, X07); // tx, rx
+Serial			dut_ioda(X06, X07); // tx, rx
 Serial			dbg(Y10, Y09); // tx, rx
 
-Connector		connector_ioda(&ioda);
+Connector		connector_dut(&dut_ioda);
 Connector		connector_garfield(&garfield);
 
 InterruptIn 	usrBtn(USR);
@@ -40,8 +40,8 @@ DigitalOut 		ledGreen(LED_GREEN);
 DigitalOut 		ledBlue(LED_BLUE);
 
 TK3G 			tester;		// Tester object
-volatile bool 	msg_flag_ioda;
-char 			msg_ioda[BUFFER_SIZE];
+volatile bool 	msg_flag_ioda_dut;
+char 			msg_ioda_dut[BUFFER_SIZE];
 volatile bool 	msg_flag_garfield;
 char 			msg_garfield[BUFFER_SIZE];
 char 			buffer[BUFFER_SIZE];
@@ -77,7 +77,7 @@ void init(){
 
     usrBtn.rise(&usr_btn_rise);
 
-    connector_ioda.attach_incomming(&incomming_msg_ioda);
+    connector_dut.attach_incomming(&incomming_msg_ioda);
     connector_garfield.attach_incomming(&incomming_msg_garfield);
 
     connector_garfield.write("ATE:ready");
@@ -107,9 +107,9 @@ void loop(){
 	/*
 	 * Messages from tested ioda to garfield
 	 */
-	if(msg_flag_ioda){
+	if(msg_flag_ioda_dut){
 
-		rc = connector_ioda.lock();
+		rc = connector_dut.lock();
 		if(rc){
 			dbg.printf("main: unable to lock idoa connector\n");
 			goto GARFIELD_END;
@@ -121,15 +121,15 @@ void loop(){
 		}
 		//Thread::wait(100);
 
-		rc = connector_ioda.read(msg_ioda);
+		rc = connector_dut.read(msg_ioda_dut);
 		if(rc>0){
-			dbg.printf("msg from ioda (%d) = %s\n", rc, msg_ioda);
-			connector_garfield.write("DUT:%s", msg_ioda);
+			dbg.printf("msg from DUT (%d) = %s\n", rc, msg_ioda_dut);
+			connector_garfield.write("DUT:%s", msg_ioda_dut);
 		}
 
-		msg_flag_ioda = false;
+		msg_flag_ioda_dut = false;
 
-		connector_ioda.unlock();
+		connector_dut.unlock();
 		connector_garfield.unlock();
 	}
 
@@ -139,9 +139,9 @@ void loop(){
 	 * - tested IODA
 	 */
 	if(msg_flag_garfield){
-		rc = connector_ioda.lock();
+		rc = connector_dut.lock();
 		if(rc){
-			dbg.printf("main: unable to lock idoa connector\n");
+			dbg.printf("main: unable to lock DUT connector\n");
 			goto GARFIELD_END;
 		}
 		rc = connector_garfield.lock();
@@ -157,7 +157,7 @@ void loop(){
 			msg_flag_garfield = false;
 
 			connector_garfield.unlock();
-			connector_ioda.unlock();
+			connector_dut.unlock();
 		}
 
 		dbg.printf("msg from garfield (%d) = %s\n", rc, msg_garfield);
@@ -191,7 +191,7 @@ void loop(){
 			strcat(buffer, "\n");
 
 			// Pass to DUT interface
-			connector_ioda.write(buffer);
+			connector_dut.write(buffer);
 		// Commands for ATE?
 		} else if (type == TYPE_ATE){
 			dbg.printf("main: ATE message = %s, len = %d\n", buffer, strlen(buffer));
@@ -204,7 +204,7 @@ void loop(){
 				connector_garfield.write("ATE:restart=ok");
 				NVIC_SystemReset();
 			} else if(strncmp(buffer, "leds=", 4) == 0){
-				tester.set_leds(buffer + 4);
+				tester.set_leds(buffer + 5);
 				connector_garfield.write("ATE:leds=ok");
 
 			// Testovaci IODA postupne prepne vsechny napajeci vetve
@@ -277,7 +277,7 @@ GARFIELD_END:
 		msg_flag_garfield = false;
 
 		connector_garfield.unlock();
-		connector_ioda.unlock();
+		connector_dut.unlock();
 	}
 
 	// User button pressed - send information to Garfield (start DUT hardware testing)
@@ -303,7 +303,7 @@ GARFIELD_END:
 
 void incomming_msg_ioda(void){
 	// its not possible to use serial here because it's an interrupt
-	msg_flag_ioda = true;
+	msg_flag_ioda_dut = true;
 }
 
 
