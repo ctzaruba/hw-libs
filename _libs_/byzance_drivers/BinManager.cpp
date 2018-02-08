@@ -25,6 +25,11 @@ Callback<void(bin_component_t comp,	bin_state_t state)>	BinManager::_state_chang
 
 Callback<void(void)>									BinManager::_led_blink;
 
+Ticker 			BinManager::_ticker;
+
+bool			BinManager::_upload_running;
+int				BinManager::_upload_time;
+
 // TODO: add bootloader - interface bootloader_print
 REGISTER_DEBUG(BinManager);
 
@@ -1496,6 +1501,71 @@ bin_wrapper* BinManager::_component_ptr(bin_component_t comp){
 	}
 
 	return NULL;
+}
+
+void BinManager::_tick_callback(void){
+
+	_upload_time++;
+
+	// ticker overflow
+	// stop upload
+	if(_upload_time>BIN_UPLOAD_TIMEOUT){
+
+		__ERROR("timeout for upload reached (t=%u), switching to idle\n", _upload_time);
+
+		upload_stop();
+	}
+
+}
+
+int BinManager::upload_start(void){
+
+	if(_upload_running){
+		__ERROR("upload already running\n");
+	} else {
+		_ticker.attach(callback(&BinManager::_tick_callback), 1.0);
+		_upload_running = true;
+		__ERROR("upload has started\n");
+	}
+
+	upload_reset();
+
+	return 0;
+}
+
+int BinManager::upload_stop(bool forced){
+
+	_ticker.detach();
+	_upload_running = false;
+
+	if(forced){
+		BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
+		__ERROR("forced stop -> bin is invalid\n");
+	} else {
+		BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_VALID);
+		__ERROR("legit stop -> bin is valid\n");
+	}
+
+	BinManager::set_busy(BIN_COMPONENT_BUFFER, false);
+	BinManager::set_progress(BIN_COMPONENT_BUFFER, 0);
+
+	return 0;
+}
+
+int BinManager::upload_reset(void){
+
+	_upload_time = 0;
+
+	__ERROR("time reseted\n");
+
+	return 0;
+
+}
+
+bool BinManager::upload_running(void){
+
+	return _upload_running;
+
 }
 
 void BinManager::name_component(bin_component_t comp, char* name){

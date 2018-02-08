@@ -26,8 +26,6 @@
 #include "BinManager.h"
 #include "enum_binstate.h"
 
-#define BIN_UPLOAD_TIMEOUT	60000 // miliseconds
-
 /** 
 * \class MQTTCommands
 * \brief brief TO DO 
@@ -58,13 +56,6 @@ public:
      */
 	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
 
-    /** TODO add brief
-     *
-     * TODO add long description
-     *
-     */
-	static void yield();
-
 	/** TODO add brief
      *
      * TODO add long description
@@ -94,11 +85,6 @@ protected:
 
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;
-
-	// is started when upload starts
-	// and reseted when binary part comes
-	// if timeout is too long, update process is stopped
-	static Timer		_timer_upload;
 
 private:
     

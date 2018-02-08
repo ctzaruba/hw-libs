@@ -47,13 +47,13 @@ static const char* const _ErrorMessage[] = {
  * Constructor.
  * Prepares the output pins.
  */
-MFRC522::MFRC522(PinName sda, PinName scl): _I2C(sda, scl){
+MFRC522::MFRC522(PinName sda, PinName scl, uint32_t frequency): _I2C(sda, scl){
 
 	_reset = NULL;
 	_hw_reset = false;
 	_initialised = false;
 
-	_I2C.frequency(100000);
+	_I2C.frequency(frequency);
 
 	__TRACE("init done\n");
 

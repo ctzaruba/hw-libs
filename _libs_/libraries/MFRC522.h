@@ -347,7 +347,7 @@ public:
   * @param sda		I2C sda pin
   * @param scl		I2C scl pin
   */
-  MFRC522(PinName sda, PinName scl);
+  MFRC522(PinName sda, PinName scl, uint32_t frequency = 400000);
 
   /**
   * MFRC522 constructor

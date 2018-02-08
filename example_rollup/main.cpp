@@ -7,6 +7,8 @@
 
 #include "RollerDrive.h"
 
+#define I2C_FREQUENCY			100000
+
 #define MICROPHONE_WINDOW		256		// length (in samples) of integration window
 #define MICROPHONE_THRESHOLD	25800 	// threshold for analog value from ADC
 #define MICROPHONE_TIMEOUT		1000		// timeout in milliseconds to ignore other peaks in signal
@@ -43,21 +45,21 @@ uint32_t mic_window[MICROPHONE_WINDOW];
 // MFRC522
 #if USE_RFID
 	#if PINSET_DEVKIT
-		MFRC522 RfChip(X07, X06);
+		MFRC522 RfChip(X07, X06, I2C_FREQUENCY);
 	#else
-		MFRC522 RfChip(Y20, Y21);
+		MFRC522 RfChip(Y20, Y21, I2C_FREQUENCY);
 	#endif
 #endif
 
 #if USE_METEO
 	#if PINSET_DEVKIT
 		I2C			i2c(X07, X06);
-		SHT21		sht(&i2c);
-		ms5637		ms(X07, X06);
+		SHT21		sht(&i2c, I2C_FREQUENCY);
+		ms5637		ms(X07, X06, I2C_FREQUENCY);
 	#else
 		I2C			i2c(Y20, Y21);
-		SHT21 		sht(&i2c);
-		ms5637 		ms(Y20, Y21);
+		SHT21 		sht(&i2c, I2C_FREQUENCY);
+		ms5637 		ms(Y20, Y21, I2C_FREQUENCY);
 	#endif
 #endif
 
@@ -97,7 +99,7 @@ Timer mic_timer;
 bool open_current = 0;
 bool open_previous = 0;
 
-bool auto_backlight=true;
+bool auto_backlight=false;
 bool poster_cnt_req=false;
 
 uint8_t rc = 0;
@@ -405,7 +407,7 @@ void init(){
 #if USE_BACKLIGHT
 	// LED backlight init setup
 	backlight.period_us(500);
-	backlight.write(0.25);
+	backlight.write(0);
 #endif
 
 }

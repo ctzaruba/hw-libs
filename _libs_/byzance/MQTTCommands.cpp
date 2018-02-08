@@ -10,8 +10,6 @@ Callback<void(worker_result*)>	MQTTCommands::_req_done;
 
 worker_result		MQTTCommands::_result;
 
-Timer 				MQTTCommands::_timer_upload;
-
 void MQTTCommands::init(picojson::object* json_outcomming){
 
 	_result.json_out = json_outcomming;
@@ -139,11 +137,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		_part_index_expected	= 0;
 		_bin_crc_calculated 	= 0;
 
-		// start timer
-		_timer_upload.stop();
-		_timer_upload.reset();
-		_timer_upload.start();
-		__INFO("upload/start: timer has started\n");
+		BinManager::upload_start();
 
 		/*
 		 * send response
@@ -168,11 +162,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			__INFO("crc OK (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 		} else {
 
-			/*
-			 * Stop timer
-			 */
-			_timer_upload.stop();
-			__TRACE("upload/end: timer has stopped\n");
+			BinManager::upload_stop();
 
 			__ERROR(" crc ERROR (received=%d, calculated=%d)\n", _bin_crc_received, _bin_crc_calculated);
 			_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
@@ -180,16 +170,8 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			return;
 		}
 
-		// switching state will automatically save bin
-		BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_VALID);
-		BinManager::set_progress(BIN_COMPONENT_BUFFER, 0);
-		BinManager::set_busy(BIN_COMPONENT_BUFFER, false);
-
-		/*
-		 * Stop timer
-		 */
-		_timer_upload.stop();
-		__TRACE("upload/end: timer has stopped\n");
+		// legit stop -> argument = 0
+		BinManager::upload_stop(0);
 
 		__INFO("upload/end: sucessfuly ended\n");
 		_result.rc = ERROR_CODE_OK;
@@ -209,8 +191,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		   !json_data_incomming.contains("data") ||\
 		   !json_data_incomming.contains("crc")){
 
-			_timer_upload.reset();
-			__TRACE("upload/data: timer reset\n");
+			BinManager::upload_reset();
 
 			_result.rc = ERROR_CODE_MISSING_LABEL;
 			_req_done(&_result);
@@ -233,8 +214,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 		if(mbedtls_base64_decode(decoded_buffer, sizeof(decoded_buffer), &decoded_size, (unsigned char*)json_data_incomming.get("data").get<string>().c_str(), json_data_incomming.get("data").get<string>().size()) != 0){
 
-			_timer_upload.reset();
-			__TRACE("upload/data: timer reset\n");
+			BinManager::upload_reset();
 
 			_result.rc = ERROR_CODE_GENERAL_ERROR;
 			_req_done(&_result);
@@ -256,8 +236,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			__DEBUG("upload/data: part CRC OK\n");
 		} else {
 
-			_timer_upload.reset();
-			__TRACE("upload/data: timer reset\n");
+			BinManager::upload_reset();
 
 			_result.rc = ERROR_CODE_COMMAND_CRC_ERROR;
 			_req_done(&_result);
@@ -269,8 +248,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			// vyhodí chybu o tom, že čeká něco jiného
 			(*_result.json_out)["part_required"] = picojson::value((double)_part_index_expected);
 
-			_timer_upload.reset();
-			__TRACE("upload/data: timer reset\n");
+			BinManager::upload_reset();
 
 			__ERROR(" upload/data: part #%d is unexpected, required part = %d\n", part_index_received, _part_index_expected);
 			_result.rc = ERROR_CODE_COMMAND_UNEXPECTED_PART;
@@ -282,8 +260,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		 * FROM NOW PART IS CONSIDERED AS VALID
 		 */
 
-		_timer_upload.reset();
-		__TRACE("upload/data: timer reset\n");
+		BinManager::upload_reset();
 
 		// will be removed in upload/end
 		BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
@@ -536,26 +513,4 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 void MQTTCommands::attach_done(void (*function)(worker_result*)) {
 	__TRACE("attaching done interrupt\n");
 	_req_done = callback(function);
-}
-
-void MQTTCommands::yield(){
-
-	// state erasing se zapne ve chvíli, kdy dám upload start
-	// po ukončení "erasing" se přepne do "erased" a zapne se timer
-	// na "erased" reaguje home a pošle první část binárky, načež se vnitřní stav změní na invalid a busy na true
-	// timer se resetuje při kazdém přijatém partu binárky
-	// pokud timer přeteče určitou hodnotu, vypne se busy status, čímž je korektně ukončen přerušený upload
-	// pokud je přijata celá binárka, tak se taky taky upload ukončí
-
-	if((_timer_upload.read_ms()>BIN_UPLOAD_TIMEOUT) && BinManager::is_busy(BIN_COMPONENT_BUFFER)){
-
-		BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_INVALID);
-		BinManager::set_busy(BIN_COMPONENT_BUFFER, false);
-		BinManager::set_progress(BIN_COMPONENT_BUFFER, 0);
-
-		__ERROR(" timeout for upload reached (t=%u), switching to idle\n", _timer_upload.read_ms());
-		_timer_upload.stop();
-
-	}
-
 }

@@ -15,6 +15,8 @@
 #include "StructRoutines.h"
 #include "enum_component.h"
 
+#define BIN_UPLOAD_TIMEOUT	60 // seconds
+
 /**
  * \struct bin_wrapper
  * \brief brief TO DO.
@@ -282,6 +284,12 @@ class BinManager {
 		*/
 		static void	show_binary(struct_binary* bin);
 
+		static int upload_start(void);
+		static int upload_stop(bool forced = 1);
+		static int upload_reset(void);
+
+		static bool upload_running(void);
+
 		/**
 		* 
 		* \param
@@ -454,6 +462,12 @@ class BinManager {
 		// led blink callback
 		static Callback<void(void)>	_led_blink;
 
+		// upload end ticker
+		static Ticker _ticker;
+
+		static bool	_upload_running;
+		static int	_upload_time;
+
 		BINMANAGER_MUTEX_DEFINITION_H;
 
 		/**
@@ -497,6 +511,9 @@ class BinManager {
 		* \return
 		*/
 	    static void 			_copy_binary(bin_component_t dest, struct_binary* src, bool copy_state = 1);
+
+
+	    static void 			_tick_callback(void);
 
 		/**
 		* 
