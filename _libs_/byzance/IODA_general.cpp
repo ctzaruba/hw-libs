@@ -437,6 +437,13 @@ Byzance_Err_TypeDef Byzance::get_uptime(uint32_t* val){
 	return BYZANCE_OK;
 }
 
+Byzance_Err_TypeDef Byzance::get_connected_time(uint32_t* val){
+
+	*val = ByzanceCore::connected_time();
+
+	return BYZANCE_OK;
+}
+
 Byzance_Err_TypeDef Byzance::get_full_id(char* val){
 	//return ByzanceCore::_fullID;
 

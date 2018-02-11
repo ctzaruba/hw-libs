@@ -305,6 +305,14 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef get_uptime(uint32_t* val);
 
+	/** Connected time counter
+	 *
+	 * How long is device connected to the Byzance servers
+	 *
+	 * \return time
+	 */
+	static Byzance_Err_TypeDef get_connected_time(uint32_t* val);
+
 	/** Get Full ID
 	 *
 	 * Get device's unique identifier

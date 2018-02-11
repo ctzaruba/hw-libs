@@ -101,6 +101,9 @@ void init(){
 	Byzance::get_uptime(&tmp32);
 	to_computer("main: uptime: %d\n", tmp32);
 
+	Byzance::get_connected_time(&tmp32);
+	to_computer("main: connected: %d\n", tmp32);
+
 	Byzance::get_full_id(read_buff);
 	to_computer("main: full_id: %s\n", read_buff);
 
