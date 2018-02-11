@@ -213,7 +213,7 @@ constexpr DebugLevel_t TLC59116_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * TK3G lib
  */
 constexpr bool TK3G_DEBUGGING = true;
-constexpr DebugLevel_t TK3G_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+constexpr DebugLevel_t TK3G_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
 /*
  * Seven segment driver on LED shield

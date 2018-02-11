@@ -9,12 +9,12 @@ TK3G::TK3G() {
 	_exp[1] = new TCA6424A(TCA6424A_ADDRESS_ADDR_HIGH);
 
 	// swapped from schematics
-	_dip[0] = new DigitalIn(Y08);
-	_dip[1] = new DigitalIn(Y07);
-	_dip[2] = new DigitalIn(Y06);
-	_dip[3] = new DigitalIn(Y05);
-	_dip[4] = new DigitalIn(Y04);
-	_dip[5] = new DigitalIn(Y03);
+	_dip[0] = new DigitalIn(Y03);
+	_dip[1] = new DigitalIn(Y04);
+	_dip[2] = new DigitalIn(Y05);
+	_dip[3] = new DigitalIn(Y06);
+	_dip[4] = new DigitalIn(Y07);
+	_dip[5] = new DigitalIn(Y08);
 
 	_led[0] = new DigitalOut(X03);
 	_led[1] = new DigitalOut(Y17);
@@ -25,6 +25,9 @@ TK3G::TK3G() {
 
 	_dut_rst = new DigitalOut(X02);
 	_dut_usr = new DigitalOut(X01);
+
+	_piezo = new PwmOut(Y26);
+
 
 	// set device under test reset pin to 1
 	// its normal value for reset pin
@@ -54,13 +57,15 @@ TK3G::~TK3G() {
 };
 
 int TK3G::init() {
-	__DEBUG("TK3G: init: start\n");
+	__DEBUG("ATE: init: start\n");
 
 	// input direction = 1
 	uint8_t dirs[3];
 	dirs[0] = 0xFF;
 	dirs[1] = 0xFF;
 	dirs[2] = 0xFF;
+
+
 
 	// Short blink with all testerLEDS
 	for(uint8_t i = 0; i < 6; i++){
@@ -71,6 +76,7 @@ int TK3G::init() {
 	for(uint8_t i = 0; i < 6; i++){
 		*_led[i] = 0;
 	}
+	beep(50, PIEZO_PERIOD_OK);
 
 	// Init I2C expander
 	for(uint8_t i = 0; i<2; i++){
@@ -82,7 +88,7 @@ int TK3G::init() {
 		_exp[i]->setAllDirection(dirs);
 	}
 
-	__DEBUG("TK3G: init: expanders initialized, tested and set as input\n");
+	__DEBUG("ATE: init: expanders initialized, tested and set as input\n");
 
 
 	// Turn on power for tested IODA (active poe first due hw overcurrent protection)
@@ -100,6 +106,8 @@ void TK3G::measure_pins(char* resp){
 	uint32_t pins_etc	= 0;
 
 	unsigned char c;
+
+	beep(50, PIEZO_PERIOD_OK);
   
 	_exp[0]->readAll(valsY);
 	_exp[1]->readAll(valsX);
@@ -157,7 +165,7 @@ void TK3G::measure_pins(char* resp){
 
 
 void TK3G::measure_poe_act(char* resp){
-	//debug_wait("\nTK3G: PWR waiting - POE active running\n");
+	//debug_wait("\nATE: PWR waiting - POE active running\n");
 
 	sprintf(resp, "poe_act_vbus=%3.3f;poe_act_3v3=%3.3f;poe_act_curr=%3.3f;",
 			_meas_vbus_volt_dut(), _meas_3v3_volt(), 5.0);
@@ -165,7 +173,7 @@ void TK3G::measure_poe_act(char* resp){
 
 
 void TK3G::measure_poe_pas(char* resp){
-	//debug_wait("\nTK3G: PWR waiting - POE pasive running\n");
+	//debug_wait("\nATE: PWR waiting - POE pasive running\n");
 
 	sprintf(resp, "poe_pas_vbus=%3.3f;poe_pas_3v3=%3.3f;poe_pas_curr=%3.3f;",
 			_meas_vbus_volt_dut(), _meas_3v3_volt(), 5.0);
@@ -174,7 +182,7 @@ void TK3G::measure_poe_pas(char* resp){
 
 
 void TK3G::measure_usb_pwr(char* resp){
-	//debug_wait("\nTK3G: PWR waiting - USB power running\n");
+	//debug_wait("\nATE: PWR waiting - USB power running\n");
 
 	sprintf(resp, "usb_pwr_vbus=%3.3f;usb_pwr_3v3=%3.3f;usb_pwr_curr=%3.3f;",
 			_meas_vbus_volt_dut(), _meas_3v3_volt(), _meas_usb_pwr_curr());
@@ -183,7 +191,7 @@ void TK3G::measure_usb_pwr(char* resp){
 
 
 void TK3G::measure_ext_pwr(char* resp){
-	//debug_wait("\nTK3G: PWR waiting - Extern power running\n");
+	//debug_wait("\nATE: PWR waiting - Extern power running\n");
 
 	sprintf(resp, "ext_pwr_vbus=%3.3f;ext_pwr_3v3=%3.3f;ext_pwr_curr=%3.3f;",
 			_meas_vbus_volt_dut(), _meas_3v3_volt(), 5.0);
@@ -191,7 +199,10 @@ void TK3G::measure_ext_pwr(char* resp){
 
 
 
-
+/**
+ * Proccess power measurement a nad return results in string.
+ * First USB, then extern, then passive PoE and actvie PoE at the end (order required by garfield).
+ */
 void TK3G::measure_pwr(char* resp){
 	char	tmp_buff[256];
 
@@ -201,12 +212,15 @@ void TK3G::measure_pwr(char* resp){
 	cntrl_poe_pas(false);
 	cntrl_ext_pwr(false);
 
+	// Zmerim si napeti na vbus ATE. jen orientacmne pro debug
 	_meas_vbus_volt_ate();
 
+	// Some acustic indication
+	beep(50, PIEZO_PERIOD_OK);
 
 	// USB power
 	cntrl_usb_pwr(true);	// Switch on the power rail
-	__DEBUG("TK3G: USB PWR test\n");
+	__DEBUG("ATE: USB PWR test\n");
 	powerup_wait(2000);
 	tmp_buff[0] = '\0';
 	measure_usb_pwr(tmp_buff);
@@ -216,7 +230,7 @@ void TK3G::measure_pwr(char* resp){
 
 	// PWR external
 	cntrl_ext_pwr(true);	// Switch on the power rail
-	__DEBUG("TK3G: external PWR test\n");
+	__DEBUG("ATE: external PWR test\n");
 	powerup_wait(2000);
 	tmp_buff[0] = '\0';
 	measure_ext_pwr(tmp_buff);
@@ -225,7 +239,7 @@ void TK3G::measure_pwr(char* resp){
 
 
 	// POE passive
-	__DEBUG("TK3G: POE pasive test\n");
+	__DEBUG("ATE: POE pasive test\n");
 	cntrl_poe_pas(true);	// Switch on the power rail
 	powerup_wait(2000);
 	tmp_buff[0] = '\0';
@@ -236,7 +250,7 @@ void TK3G::measure_pwr(char* resp){
 
 	// POE active
 	cntrl_poe_act(true);	// Switch on the power rail
-	__DEBUG("TK3G: POE active test\n");
+	__DEBUG("ATE: POE active test\n");
 	powerup_wait(2000);
 	tmp_buff[0] = '\0';
 	measure_poe_act(tmp_buff);
@@ -247,7 +261,7 @@ void TK3G::measure_pwr(char* resp){
 	// Leave some rail on
 	cntrl_usb_pwr(true);
 
-	__TRACE("TK3G: measure_pwr finished\n");
+	__TRACE("ATE: measure_pwr finished\n");
 }
 
 
@@ -293,6 +307,9 @@ void TK3G::ioda_bootloader(){
 	// DUT user button is pulled down automatically
 	// setting logical 0 can cause short-circuit
 	__DEBUG("ioda_bootloader - entered inside\n");
+
+	// Some acustic indication
+	beep(50, PIEZO_PERIOD_OK);
 
 	// USER bnt connected directly to ATE
 	*_dut_usr = 1;
@@ -397,5 +414,18 @@ void TK3G::powerup_wait(uint32_t ms){
 	 while(t.read_ms() < ms){
 		Thread::wait(15);
 		*_led[1] = !(*_led[1]);
+	}
+}
+
+void TK3G::beep(uint32_t ms, uint32_t period){
+	char tmp[12];
+
+	// If first dip switch is OFF, no beep allowed
+	read_dip(tmp);
+	if(tmp[0] == '1'){
+		_piezo->period_us(period);
+		_piezo->write(0.5); // Zapnout zvuk
+		Thread::wait(ms);
+		_piezo->write(0.0); // Vypnout zvuk
 	}
 }
