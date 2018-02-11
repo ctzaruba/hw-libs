@@ -56,11 +56,21 @@ char ByzanceWorker::process(message_struct* msg_in){
 	std::size_t pos;
 	_outcomming_json.clear();
 	_outcomming_topic.clear();
-	if( msg_in->topic.length() == 0  || msg_in->payload.length() == 0){
-		__ERROR("topic len is %d payload len is %d\n",msg_in->topic.length(),msg_in->payload.length());
+
+	// empty topic error
+	if( msg_in->topic.length() == 0){
+		__ERROR("empty topic\n", msg_in->topic.length());
 		send_response(ERROR_CODE_UNKNOWN_TOPIC, &_outcomming_json, &_outcomming_topic);
 		return 1;
 	}
+
+	// empty payload error
+	if(msg_in->payload.length() == 0){
+		__ERROR("empty payload\n", msg_in->payload.length());
+		send_response(ERROR_CODE_UNKNOWN_TOPIC, &_outcomming_json, &_outcomming_topic);
+		return 1;
+	}
+
 	/************************************************************
 	 *
 	 *   VOLÁNÍ REGISTROVANÝCH CALLBACKŮ
