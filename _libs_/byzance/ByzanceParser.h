@@ -5,6 +5,7 @@
 #include "ByzanceTypes.h"
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
+#include "byzance_config.h"
 
 /**
 * \class ByzanceParser
@@ -56,8 +57,11 @@ public:
 	*/
     ByzanceFloat getByzanceFloat(const char position);
 
+
+    int validate();
+
 protected:
-    char *_value;
+    static char _value[MQTT_MAX_PAYLOAD_SIZE];
     int _valueLen;
     int _pointer;
     bool _end;

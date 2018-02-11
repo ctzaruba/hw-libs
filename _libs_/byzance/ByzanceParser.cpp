@@ -2,37 +2,33 @@
 
 #include "ByzanceParser.h"
 #include "ByzanceProtocol.h"
-#include "byzance_config.h"
 
 REGISTER_DEBUG(ByzanceParser);
 
-ByzanceParser::ByzanceParser(char *value, int valueLen)
-{
+char ByzanceParser::_value[MQTT_MAX_PAYLOAD_SIZE];
+
+ByzanceParser::ByzanceParser(char *value, int valueLen){
+
 	if (valueLen < 5 || valueLen > MQTT_MAX_PAYLOAD_SIZE) {
 		__ERROR("Invalid message protocol length.\n");
 		_end = 1;
 		return;
 	}
+
 	if (value[0] != BYZANCE_PROTOCOL_VERSION_1) {
-		__ERROR("Invalid message protocol version.\n");
+		__ERROR("Invalid message protocol version; code = %d\n");
 		_end = 1;
 		return;
 	}
 
-	_value = (char*)malloc(MQTT_MAX_PAYLOAD_SIZE + 1);
 	memcpy(_value, value, valueLen);
-	_value[256] = 0x00;
 
 	_valueLen = valueLen;
 	_pointer = 0;
 	_end = 0;
+
 	if (_valueLen < 5) {
 		__ERROR("Invalid message protocol length.\n");
-		_end = 1;
-		return;
-	}
-	if (_value[0] != BYZANCE_PROTOCOL_VERSION_1) {
-		__ERROR("Invalid message protocol version.\n");
 		_end = 1;
 		return;
 	}
@@ -50,9 +46,8 @@ ByzanceParser::ByzanceParser(char *value, int valueLen)
 
 }
 
-ByzanceParser::~ByzanceParser()
-{
-	free(_value);
+ByzanceParser::~ByzanceParser() {
+
 }
 
 ByzanceInt ByzanceParser::getByzanceInt(const char position)
@@ -70,29 +65,40 @@ ByzanceInt ByzanceParser::getByzanceInt(const char position)
 			_pointer += retLen;
 		} else {
 			_end = 1;
+			__ERROR("end reached\n");
 		}
+	} else {
+		__ERROR("parser overflow\n");
 	}
+
 	return ret;
 }
 
 ByzanceString ByzanceParser::getByzanceString(const char position)
 {
 	ByzanceString ret = (ByzanceString)"";
+
 	if (!_end) {
 		if (_argTypes[position-1] != BYZANCE_PROTOCOL_STRING_TYPE) {
 			_end = 1;
 			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_STRING_TYPE, _argTypes[position-1]);
 			return ret;
 		}
+
 		int strLen = (strlen(_value + _pointer)+1);
+
 		if ((_pointer + strLen) <= _valueLen) {
 			ret = (ByzanceString)malloc(strLen);
 			strcpy(ret, (_value + _pointer));
 			_pointer += strLen;
 		} else {
 			_end = 1;
+			__ERROR("end reached\n");
 		}
+	} else {
+		__ERROR("parser overflow\n");
 	}
+
 	return ret;
 }
 
@@ -100,18 +106,23 @@ ByzanceBool ByzanceParser::getByzanceBool(const char position)
 {
 	ByzanceBool ret = 0;
 	if (!_end) {
+
 		if (_argTypes[position-1] != BYZANCE_PROTOCOL_BOOL_TYPE) {
 			_end = 1;
 			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_BOOL_TYPE, _argTypes[position-1]);
 			return ret;
 		}
+
 		int retLen = sizeof(ret);
 		if ((_pointer + retLen) <= _valueLen) {
 			reverseCopy(&ret, (_value + _pointer), retLen);
 			_pointer += retLen;
 		} else {
 			_end = 1;
+			__ERROR("end reached\n");
 		}
+	} else {
+		__ERROR("parser overflow\n");
 	}
 	return ret;
 }
@@ -120,20 +131,35 @@ ByzanceFloat ByzanceParser::getByzanceFloat(const char position)
 {
 	ByzanceFloat ret = 0.0f;
 	if (!_end) {
+
 		if (_argTypes[position-1] != BYZANCE_PROTOCOL_FLOAT_TYPE) {
 			_end = 1;
 			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_FLOAT_TYPE, _argTypes[position-1]);
 			return ret;
 		}
+
 		int retLen = sizeof(ret);
+
 		if ((_pointer + retLen) <= _valueLen) {
 			reverseCopy(&ret, (_value + _pointer), retLen);
 			_pointer += retLen;
 		} else {
 			_end = 1;
+			__ERROR("end reached\n");
 		}
+	} else {
+		__ERROR("parser overflow\n");
 	}
 	return ret;
+}
+
+/*
+ * 0 - ok, cokoliv jiného - chyba
+ */
+int ByzanceParser::validate(){
+
+	return _end;
+
 }
 
 void ByzanceParser::reverseCopy(void *dst, const void *src, size_t n)
