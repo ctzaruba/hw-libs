@@ -12,7 +12,6 @@
 #endif
 
 void to_computer(const char* format, ...);
-void connection_changed(bool state);
 
 MESSAGE_INPUT(test_msg_str, STRING, {
 	to_computer("received message string %s\n", arg1);
@@ -21,6 +20,10 @@ MESSAGE_INPUT(test_msg_str, STRING, {
 
 MESSAGE_INPUT(test_msg_int, INTEGER, {
 	to_computer("received message int %d\n", arg1);
+});
+
+ANALOG_INPUT(test_anal, {
+	to_computer("test_anal val = %f\n", value);
 });
 
 DIGITAL_INPUT(test_dig, {
