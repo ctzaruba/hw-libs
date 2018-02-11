@@ -136,10 +136,46 @@ int MQTT::Client::readPacket(Countdown& countdown) {
      * Reamaining packet size to read is bigger than MAX_MQTT_PACKET_SIZE -> exit
      */
 	if (rem_len > (MAX_MQTT_PACKET_SIZE - len))	{
-		__ERROR("readPacket: buffer overflow\n");
+
+		__WARNING("readPacket: buffer overflow\n");
+
+		uint32_t read_size = 0;
+
+		// flush all the remaining data
+		do{
+
+			// calculate maximal allowed size to flush
+			if(rem_len>MAX_MQTT_PACKET_SIZE){
+				read_size = MAX_MQTT_PACKET_SIZE;
+			} else {
+				read_size = rem_len;
+			}
+
+			__TRACE("rem_len = %d, read_size = %d\n", rem_len, read_size);
+
+			rc = ipstack.read(readbuf, read_size, countdown.left_ms());
+			if(rc < 0){	//in case of error
+				if (rc != NSAPI_ERROR_WOULD_BLOCK)
+				{	//error - other error
+					__ERROR("socket read error - other error %d\n",rc);
+					return 0;
+				}else{	//error - would block
+					__ERROR("reading would block, waiting\n");
+					Thread::wait(50);	//wait and try it once again
+				}
+			}else{	//data were read
+				__TRACE("read %d bytes; remaining time %d\n", rc, countdown.left_ms());
+				rem_len -= rc;
+			}
+
+		} while(rem_len);
+
+		__WARNING("msg thrown away\n");
+
 		rc = BUFFER_OVERFLOW;
 		goto exit;
 	}
+
 	if(rem_len){
 		__TRACE("trying to read data from socket\n");
 		rc = ipstack.read(readbuf + len, rem_len, countdown.left_ms());
