@@ -146,7 +146,6 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		for(unsigned int i=0; i<ByzanceCore::_messageInputs->size(); ++i) {
 			if (strcmp((*ByzanceCore::_messageInputs)[i].get_name(), name.c_str()) == 0) {
-				//ByzanceParser* bp = new ByzanceParser((char*)msg_in->payload.data(), msg_in->payload.length());
 				ByzanceParser bp((char*)msg_in->payload.data(), msg_in->payload.length());
 
 				int rc = bp.validate();
@@ -228,11 +227,6 @@ char ByzanceWorker::process(message_struct* msg_in){
 	} else {
 		__DEBUG("add state = %d, mid=%s\n", rc, mid.c_str());
 	}
-
-
-#if WORKER_DEBUGGING && (WORKER_DEBUGGING_LEVEL == DEBUG_LEVEL_TRACE)
-	ByzanceJson::show(json_data_incomming);
-#endif
 
 	/************************************************************
 	 *   COMMAND_IN - provede se command
