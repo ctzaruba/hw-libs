@@ -61,10 +61,13 @@ public:
     int validate();
 
 protected:
+
     static char _value[MQTT_MAX_PAYLOAD_SIZE];
+
     int _valueLen;
     int _pointer;
-    bool _end;
+
+    bool _invalid;
 
     char _argTypes[8];
 

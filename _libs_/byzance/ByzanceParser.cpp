@@ -11,13 +11,13 @@ ByzanceParser::ByzanceParser(char *value, int valueLen){
 
 	if (valueLen < 5 || valueLen > MQTT_MAX_PAYLOAD_SIZE) {
 		__ERROR("Invalid message protocol length.\n");
-		_end = 1;
+		_invalid = 1;
 		return;
 	}
 
 	if (value[0] != BYZANCE_PROTOCOL_VERSION_1) {
 		__ERROR("Invalid message protocol version; code = %d\n");
-		_end = 1;
+		_invalid = 1;
 		return;
 	}
 
@@ -25,11 +25,11 @@ ByzanceParser::ByzanceParser(char *value, int valueLen){
 
 	_valueLen = valueLen;
 	_pointer = 0;
-	_end = 0;
+	_invalid = 0;
 
 	if (_valueLen < 5) {
 		__ERROR("Invalid message protocol length.\n");
-		_end = 1;
+		_invalid = 1;
 		return;
 	}
 
@@ -53,23 +53,31 @@ ByzanceParser::~ByzanceParser() {
 ByzanceInt ByzanceParser::getByzanceInt(const char position)
 {
 	ByzanceInt ret = 0;
-	if (!_end) {
-		if (_argTypes[position-1] != BYZANCE_PROTOCOL_INT_TYPE) {
-			_end = 1;
-			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_INT_TYPE, _argTypes[position-1]);
-			return ret;
-		}
-		int retLen = sizeof(ret);
-		if ((_pointer + retLen) <= _valueLen) {
-			reverseCopy(&ret, (_value + _pointer), retLen);
-			_pointer += retLen;
-		} else {
-			_end = 1;
-			__ERROR("end reached\n");
-		}
-	} else {
-		__ERROR("parser overflow\n");
+
+	// invalid message
+	if (_invalid) {
+		__ERROR("invalid message\n");
+		return 0;
 	}
+
+	// invalid argument
+	if (_argTypes[position-1] != BYZANCE_PROTOCOL_INT_TYPE) {
+		_invalid = 1;
+		__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_INT_TYPE, _argTypes[position-1]);
+		return 0;
+	}
+
+	// too big
+	int retLen = sizeof(ret);
+	if ((_pointer + retLen) > _valueLen) {
+		_invalid = 1;
+		__ERROR("request too big\n");
+		return 0;
+	}
+
+	// get argument
+	reverseCopy(&ret, (_value + _pointer), retLen);
+	_pointer += retLen;
 
 	return ret;
 }
@@ -78,26 +86,34 @@ ByzanceString ByzanceParser::getByzanceString(const char position)
 {
 	ByzanceString ret = (ByzanceString)"";
 
-	if (!_end) {
-		if (_argTypes[position-1] != BYZANCE_PROTOCOL_STRING_TYPE) {
-			_end = 1;
-			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_STRING_TYPE, _argTypes[position-1]);
-			return ret;
-		}
-
-		int strLen = (strlen(_value + _pointer)+1);
-
-		if ((_pointer + strLen) <= _valueLen) {
-			ret = (ByzanceString)malloc(strLen);
-			strcpy(ret, (_value + _pointer));
-			_pointer += strLen;
-		} else {
-			_end = 1;
-			__ERROR("end reached\n");
-		}
-	} else {
-		__ERROR("parser overflow\n");
+	// invalid message
+	if (_invalid) {
+		__ERROR("invalid message\n");
+		return 0;
 	}
+
+	// invalid argument
+	if (_argTypes[position-1] != BYZANCE_PROTOCOL_STRING_TYPE) {
+		_invalid = 1;
+		__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_STRING_TYPE, _argTypes[position-1]);
+		return 0;
+	}
+
+	// too big
+	int strLen = (strlen(_value + _pointer)+1);
+	if ((_pointer + strLen) > _valueLen) {
+		_invalid = 1;
+		__ERROR("end reached\n");
+		return 0;
+	}
+
+	// get argument
+	// free is used in macros_byzance.h
+	// byzanceParser->get##ARGX
+	// ARGX ## Free(argX);
+	ret = (ByzanceString)malloc(strLen);
+	strcpy(ret, (_value + _pointer));
+	_pointer += strLen;
 
 	return ret;
 }
@@ -105,51 +121,63 @@ ByzanceString ByzanceParser::getByzanceString(const char position)
 ByzanceBool ByzanceParser::getByzanceBool(const char position)
 {
 	ByzanceBool ret = 0;
-	if (!_end) {
 
-		if (_argTypes[position-1] != BYZANCE_PROTOCOL_BOOL_TYPE) {
-			_end = 1;
-			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_BOOL_TYPE, _argTypes[position-1]);
-			return ret;
-		}
-
-		int retLen = sizeof(ret);
-		if ((_pointer + retLen) <= _valueLen) {
-			reverseCopy(&ret, (_value + _pointer), retLen);
-			_pointer += retLen;
-		} else {
-			_end = 1;
-			__ERROR("end reached\n");
-		}
-	} else {
-		__ERROR("parser overflow\n");
+	// invalid message
+	if (_invalid) {
+		__ERROR("invalid message\n");
 	}
+
+	// invalid argument
+	if (_argTypes[position-1] != BYZANCE_PROTOCOL_BOOL_TYPE) {
+		_invalid = 1;
+		__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_BOOL_TYPE, _argTypes[position-1]);
+		return 0;
+	}
+
+	// too big
+	int retLen = sizeof(ret);
+	if ((_pointer + retLen) > _valueLen) {
+		_invalid = 1;
+		__ERROR("end reached\n");
+		return 0;
+	}
+
+	// get argument
+	reverseCopy(&ret, (_value + _pointer), retLen);
+	_pointer += retLen;
+
 	return ret;
 }
 
 ByzanceFloat ByzanceParser::getByzanceFloat(const char position)
 {
 	ByzanceFloat ret = 0.0f;
-	if (!_end) {
 
-		if (_argTypes[position-1] != BYZANCE_PROTOCOL_FLOAT_TYPE) {
-			_end = 1;
-			__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_FLOAT_TYPE, _argTypes[position-1]);
-			return ret;
-		}
-
-		int retLen = sizeof(ret);
-
-		if ((_pointer + retLen) <= _valueLen) {
-			reverseCopy(&ret, (_value + _pointer), retLen);
-			_pointer += retLen;
-		} else {
-			_end = 1;
-			__ERROR("end reached\n");
-		}
-	} else {
-		__ERROR("parser overflow\n");
+	// invalid message
+	if (_invalid) {
+		__ERROR("invalid message\n");
+		return 0;
 	}
+
+	// invalid argument
+	if (_argTypes[position-1] != BYZANCE_PROTOCOL_FLOAT_TYPE) {
+		_invalid = 1;
+		__ERROR("Invalid type on arg%d (expected %02X got %02X).\n", position, BYZANCE_PROTOCOL_FLOAT_TYPE, _argTypes[position-1]);
+		return 0;
+	}
+
+	// too big
+	int retLen = sizeof(ret);
+	if ((_pointer + retLen) <= _valueLen) {
+		_invalid = 1;
+		__ERROR("end reached\n");
+		return 0;
+	}
+
+	// get argument
+	reverseCopy(&ret, (_value + _pointer), retLen);
+	_pointer += retLen;
+
 	return ret;
 }
 
@@ -158,7 +186,7 @@ ByzanceFloat ByzanceParser::getByzanceFloat(const char position)
  */
 int ByzanceParser::validate(){
 
-	return _end;
+	return _invalid;
 
 }
 
