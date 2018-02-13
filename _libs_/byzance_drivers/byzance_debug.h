@@ -84,10 +84,16 @@ constexpr bool HTMLParser_DEBUGGING = true;
 constexpr DebugLevel_t HTMLParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
- * Byzance Parser (digital/analog/meessage) packets
+ * Byzance Parser (incomming digital/analog/meessage) packets
  */
 constexpr bool ByzanceParser_DEBUGGING = true;
 constexpr DebugLevel_t ByzanceParser_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Byzance Serializer (outcomming digital/analog/meessage) packets
+ */
+constexpr bool ByzanceSerializer_DEBUGGING = true;
+constexpr DebugLevel_t ByzanceSerializer_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * PAHO knihovna

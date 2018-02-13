@@ -4,6 +4,9 @@
 
 #include "ByzanceTypes.h"
 #include "ByzanceProtocol.h"
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+#include "byzance_config.h"
 
 
 /**
@@ -69,6 +72,14 @@ public:
 	bool addByzanceString(ByzanceString value, const char position);
     
 	/**
+	*  validate
+	*
+	* \param none
+	* \return 0 - ok, cokoliv jiného - chyba
+	*/
+	int validate();
+
+	/**
 	*  getValue 
 	*
 	* \param
@@ -87,8 +98,14 @@ public:
 	int getValueLen();
 
 protected:
-    char *_value;
-    int _pointer;
+
+	//char *_value;
+
+    static char _value[MQTT_MAX_PAYLOAD_SIZE];
+
+	int _size;
+
+	bool _invalid;
 
 	/**
 	*  reverseCopy 
