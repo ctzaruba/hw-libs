@@ -143,7 +143,7 @@ void init(){
      * TEST 1
      */
     to_computer("********************************************************************\n");
-    to_computer("TEST 1");
+    to_computer("TEST 1\n");
     to_computer("This test sends %d digital output values via MQTT\n", NUMBER_OF_MESSAGES);
     to_computer("Starting now...\n");
 
@@ -187,7 +187,7 @@ void init(){
 	* TEST 2
 	*/
 	to_computer("********************************************************************\n");
-	to_computer("TEST 2");
+	to_computer("TEST 2\n");
 	to_computer("This test sends %d analog output values via MQTT\n", NUMBER_OF_MESSAGES);
 	to_computer("Starting now...\n");
 
@@ -229,7 +229,7 @@ void init(){
 	 * TEST 3
 	 */
 	to_computer("********************************************************************\n");
-	to_computer("TEST 3");
+	to_computer("TEST 3\n");
 	to_computer("This test sends %d SHORT message output values via MQTT\n", NUMBER_OF_MESSAGES);
 	to_computer("Each message is %d bytes long.\n", strlen(test_msg_short));
 	to_computer("Starting now...\n");
@@ -281,7 +281,7 @@ void init(){
      * TEST 4
      */
     to_computer("********************************************************************\n");
-    to_computer("TEST 4");
+    to_computer("TEST 4\n");
     to_computer("This test sends %d LONG message output values via MQTT\n", NUMBER_OF_MESSAGES);
     to_computer("Each message is %d bytes long.\n", strlen(test_msg_long));
     to_computer("Starting now...\n");
@@ -334,7 +334,7 @@ void init(){
      * TEST 5
      */
     to_computer("********************************************************************\n");
-    to_computer("TEST 5");
+    to_computer("TEST 5\n");
     to_computer("This test sends %d LONG message output values via MQTT - from two threads simultaneously\n", NUMBER_OF_MESSAGES);
     to_computer("Each message is %d bytes long.\n", strlen(test_msg_long));
     to_computer("Starting now...\n");
