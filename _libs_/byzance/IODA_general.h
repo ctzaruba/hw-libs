@@ -360,43 +360,6 @@ class Byzance {
 	 **********************************************
 	 **********************************************
 	 ***
-	 ***      BYZANCE IO METHODS
-	 ***
-	 ***********************************************
-	 ***********************************************
-	 **********************************************/
-
-	/** Set some value to digital output
-	 *
-	 * This digital output is visible in Blocko
-	 *
-	 * \param name registered name
-	 * \param value given value
-	 */
-	static void digital_output_set_value(const char *name, bool value);
-
-	/** Set some value to analog output
-	 *
-	 * This analog output is visible in Blocko
-	 *
-	 * \param name registered name
-	 * \param value given value
-	 */
-	static void analog_output_set_value(const char *name, float value);
-
-	/** Set some value to message output
-	 *
-	 * This message output is visible in Blocko
-	 *
-	 * \param name registered name
-	 * \param serializer TODO doplnit
-	 */
-	static void message_output_set_value(const char *name, ByzanceSerializer* serializer);
-
-	/**********************************************
-	 **********************************************
-	 **********************************************
-	 ***
 	 ***      CONNECTION RELATED METHODS
 	 ***
 	 ***********************************************
