@@ -4,6 +4,7 @@ static mem_stat_t heap_info;
 
 #include "eventOS_event_timer.h"
 #include "nat64_dri.h"
+#include "tun_dri.h"
 #include "NanostackRfPhyAtmel.h"
 #include "nsdynmemLIB.h"
 #include "ns_event_loop.h"
