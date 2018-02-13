@@ -215,6 +215,12 @@ int ByzanceCore::message_output_set_value(const char *name, ByzanceSerializer* s
 
 	int rc = 0;
 
+	// message validation failed
+	if(serializer->validate()){
+		__ERROR("serialization failed\n");
+		return -1;
+	}
+
 	char 				buffer[MQTT_MAX_SINGLE_BUFF];
 	message_struct 		msg;
 	snprintf(buffer, MQTT_MAX_TOPIC_SIZE, "m_out/%s", name);
