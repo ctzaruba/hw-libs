@@ -7,6 +7,8 @@
 #include "I2CWrapper.h"
 
 
+REGISTER_DEBUG(I2CWrapper);
+
 I2CWrapper::I2CWrapper(PinName sda, PinName scl,uint8_t address):I2C(sda,scl){
 	_address = address;
 }
@@ -15,33 +17,49 @@ int I2CWrapper::write_reg(uint8_t reg, uint8_t val){
 	uint8_t cmd[2];
 	cmd[0]=reg;
 	cmd[1]=val;
-	return I2C::write(_address,(char*)cmd,2);
+	int rc = I2C::write(_address,(char*)cmd,2);
+	if(rc){
+		__ERROR("instance %p: I2C write error %d\n",this,rc);
+	}
+	return rc;
 };
 
 int I2CWrapper::write_reg(uint8_t reg, uint8_t *val, uint16_t size){
 	int rc = I2C::write(_address,(char*)&reg,1,1);	//write first byte - addr
 	if(rc){
+		__ERROR("instance %p: I2C write error %d\n",this,rc);
 		return rc;
 	}
 	rc = I2C::write(_address,(char*)val,size);
+	if(rc){
+		__ERROR("instance %p: I2C write error %d\n",this,rc);
+	}
 	return rc;
 };
 
 int I2CWrapper::read_reg(uint8_t reg, uint8_t *val){
 	int rc = I2C::write(_address,(char*)&reg,1,1);
 	if(rc){
+		__ERROR("instance %p: I2C write error %d\n",this,rc);
 		return rc;
 	}
 	rc = I2C::read(_address,(char*)val,1);
+	if(rc){
+		__ERROR("instance %p: I2C read error %d\n",this,rc);
+	}
 	return rc;
 }
 
 int I2CWrapper::read_reg(uint8_t reg, uint8_t *val, uint16_t size){
 	int rc = I2C::write(_address,(char*)&reg,1,1);
 	if(rc){
+		__ERROR("instance %p: I2C write error %d\n",this,rc);
 		return rc;
 	}
 	rc = I2C::read(_address,(char*)val,size);
+	if(rc){
+		__ERROR("instance %p: I2C read error %d\n",this,rc);
+	}
 	return rc;
 }
 
@@ -76,9 +94,9 @@ int I2CWrapper::search(){
 		_address = i<<1;
 		int rc = read_reg(0,&sink);
 		if(rc==0){
-			printf("found device address %x with reg 0 value %x\n",_address,sink);
+			__LOG("found device address %x with reg 0 value %x\n",_address,sink);
 		}else{
-			printf("device with addr %x is no present\n",_address);
+			__LOG("device with addr %x is no present\n",_address);
 		}
 	}
 	_address=temp;

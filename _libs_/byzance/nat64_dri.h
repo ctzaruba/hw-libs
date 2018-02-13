@@ -11,6 +11,12 @@
 #include "mbed_interface.h"
 #include "pbuf.h"
 
+#define NAT64_DEBUG_ENABLED 0
+#if NAT64_DEBUG_ENABLED
+		#define NAT64_DEBUG(...);			printf(__VA_ARGS__);
+#else
+		#define NAT64_DEBUG(...);			{}
+#endif
 
 
 #define NAT64_LIST_SIZE 10
@@ -70,6 +76,8 @@ typedef struct NAT64row_t{
  * 	- destination port is pseudoport > translated to original source port
  *
  */
+
+
 #if defined (__cplusplus)
 extern "C" {
 #endif
@@ -88,7 +96,8 @@ void nat64_print_tcp_table();
 void nat64_print_udp_table();
 void nat64_init_tcp_table();
 void nat64_init_udp_table();
-
+void nat64_udp_del(uint16_t index);
+uint8_t nat64_input(struct pbuf *p);
 #if defined (__cplusplus)
 }
 #endif

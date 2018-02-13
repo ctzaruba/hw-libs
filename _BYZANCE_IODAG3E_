@@ -183,7 +183,6 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/polarssl/lwip_md4.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/polarssl/lwip_md5.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/polarssl/lwip_sha1.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/nat64_dri.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/stm32xx_emac.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_IODAG3E/stm32f4_eth_conf.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_IODAG3E/stm32f4_eth_init.o

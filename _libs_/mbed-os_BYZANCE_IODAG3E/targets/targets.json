@@ -30,7 +30,7 @@
         "mbed-trace.enable": 1,
         "debug-trace": "true",
         "nanostack.configuration":"lowpan_border_router",
-        "macros": ["USB_STM_HAL","CMSIS_VECTAB_VIRTUAL", "CMSIS_VECTAB_VIRTUAL_HEADER_FILE=\"cmsis_nvic.h\"", "BYZANCE_APP_START=0x08010000", "BYZANCE_USE_ETH_HEAP", "DEVICE_SERIAL_ASYNCH=1","MBEDTLS_USER_CONFIG_FILE=\"mbedtls_entropy_config.h\""],
+        "macros": ["USB_STM_HAL","CMSIS_VECTAB_VIRTUAL", "CMSIS_VECTAB_VIRTUAL_HEADER_FILE=\"cmsis_nvic.h\"", "BYZANCE_APP_START=0x08010000", "BYZANCE_USE_ETH_HEAP", "DEVICE_SERIAL_ASYNCH=1","MBEDTLS_USER_CONFIG_FILE=\"mbedtls_entropy_config.h\"", "BYZANCE_USE_NAT64"],
         "config": {
             "clock_source": {
                 "help": "Mask value : USE_PLL_HSE_EXTC | USE_PLL_HSE_XTAL | USE_PLL_HSI",
@@ -80,9 +80,8 @@
                 "macro_name": "HSE_VALUE"
             }    
         },
-        "macros_add": ["RTC_LSI=1"],
         "exclude_paths": ["rtos", "events", "features/netsocket","features/frameworks", "features/mbedtls", "features/filesystem"],
-        "device_has": ["ERROR_RED", "INTERRUPTIN", "RTC", "SERIAL", "SERIAL_ASYNCH", "SERIAL_FC", "SPI", "SPI_ASYNCH", "STDIO_MESSAGES"]
+        "device_has": ["ERROR_RED", "INTERRUPTIN", "SERIAL", "SERIAL_ASYNCH", "SERIAL_FC", "SPI", "STDIO_MESSAGES"]
     },
     "CM4_UARM": {
         "inherits": ["Target"],

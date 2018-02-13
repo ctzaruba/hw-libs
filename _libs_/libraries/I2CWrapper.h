@@ -8,6 +8,9 @@
 #ifndef I2CWRAPPER_H_
 #define I2CWRAPPER_H_
 #include "mbed.h"
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+
 class I2CWrapper:public I2C{
 public:
 	I2CWrapper(PinName sda, PinName scl,uint8_t address);
