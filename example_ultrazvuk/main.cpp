@@ -9,10 +9,10 @@
 Serial pc(SERIAL_TX, SERIAL_RX);
 
 // ultrazvuk TRIG na X06
-DigitalOut trig(X06);
+DigitalOut trig(X02);
 
 // ultrazvuk ECHO na X04 (jsou tam pripadne i timery T3CH3, T1CH2N)
-DigitalIn echo(X04);
+DigitalIn echo(X03);
 
 // timer
 Timer timer;
