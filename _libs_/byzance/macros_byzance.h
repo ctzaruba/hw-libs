@@ -174,8 +174,9 @@ ByzanceMessageInputRegistration message_input_ ## NAME ## _registration( #NAME, 
 int NAME(ARG1 ## Const arg1) {\
 	int rc = 0;\
 	ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
-	byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
-	ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
+	rc = byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+	if(rc) return -1;\
+	rc = ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 	delete byzance_serializer_ ## NAME;\
 	return rc;\
 }
@@ -184,9 +185,11 @@ int NAME(ARG1 ## Const arg1) {\
 int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2) {\
 	int rc = 0;\
 	ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
-	byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
-	byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
-	ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
+	rc = byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+	if(rc) return -1;\
+	rc = byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+	if(rc) return -2;\
+	rc = ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 	delete byzance_serializer_ ## NAME;\
 	return rc;\
 }
@@ -195,10 +198,13 @@ int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2) {\
 int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3) {\
 	int rc = 0;\
 	ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
-	byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
-	byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
-	byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
-	ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
+	rc = byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+	if(rc) return -1;\
+	rc = byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+	if(rc) return -2;\
+	rc = byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+	if(rc) return -3;\
+	rc = ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 	delete byzance_serializer_ ## NAME;\
 	return rc;\
 }
@@ -207,11 +213,15 @@ int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3) {\
 int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4) {\
 	int rc = 0;\
 	ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
-	byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
-	byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
-	byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
-	byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
-	ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
+	rc = byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+	if(rc) return -1;\
+	rc = byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+	if(rc) return -2;\
+	rc = byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+	if(rc) return -3;\
+	rc = byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+	if(rc) return -4;\
+	rc = ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 	delete byzance_serializer_ ## NAME;\
 	return rc;\
 }
@@ -220,12 +230,17 @@ int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Con
 int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5) {\
 	int rc = 0;\
 	ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
-	byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
-	byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
-	byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
-	byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
-	byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
-	ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
+	rc = byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+	if(rc) return -1;\
+	rc = byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+	if(rc) return -2;\
+	rc = byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+	if(rc) return -3;\
+	rc = byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+	if(rc) return -4;\
+	rc = byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
+	if(rc) return -5;\
+	rc = ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 	delete byzance_serializer_ ## NAME;\
 	return rc;\
 }
@@ -234,13 +249,19 @@ int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Con
 int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6) {\
 	int rc = 0;\
 	ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
-	byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
-	byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
-	byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
-	byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
-	byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
-	byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
-	ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
+	rc = byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+	if(rc) return -1;\
+	rc = byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+	if(rc) return -2;\
+	rc = byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+	if(rc) return -3;\
+	rc = byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+	if(rc) return -4;\
+	rc = byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
+	if(rc) return -5;\
+	rc = byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
+	if(rc) return -6;\
+	rc = ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 	delete byzance_serializer_ ## NAME;\
 	return rc;\
 }
@@ -249,14 +270,21 @@ int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Con
 int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6, ARG7 ## Const arg7) {\
 	int rc = 0;\
 	ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
-	byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
-	byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
-	byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
-	byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
-	byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
-	byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
-	byzance_serializer_ ## NAME->add ## ARG7(arg7, 7);\
-	ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
+	rc = byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+	if(rc) return -1;\
+	rc = byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+	if(rc) return -2;\
+	rc = byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+	if(rc) return -3;\
+	rc = byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+	if(rc) return -4;\
+	rc = byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
+	if(rc) return -5;\
+	rc = byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
+	if(rc) return -6;\
+	rc = byzance_serializer_ ## NAME->add ## ARG7(arg7, 7);\
+	if(rc) return -7;\
+	rc = ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 	delete byzance_serializer_ ## NAME;\
 	return rc;\
 }
@@ -265,14 +293,22 @@ int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Con
 int NAME(ARG1 ## Const arg1, ARG2 ## Const arg2, ARG3 ## Const arg3, ARG4 ## Const arg4, ARG5 ## Const arg5, ARG6 ## Const arg6, ARG7 ## Const arg7, ARG8 ## Const arg8) {\
 	int rc = 0;\
 	ByzanceSerializer* byzance_serializer_ ## NAME = new ByzanceSerializer();\
-	byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
-	byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
-	byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
-	byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
-	byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
-	byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
-	byzance_serializer_ ## NAME->add ## ARG7(arg7, 7);\
-	byzance_serializer_ ## NAME->add ## ARG8(arg8, 8);\
+	rc = byzance_serializer_ ## NAME->add ## ARG1(arg1, 1);\
+	if(rc) return -1;\
+	rc = byzance_serializer_ ## NAME->add ## ARG2(arg2, 2);\
+	if(rc) return -2;\
+	rc = byzance_serializer_ ## NAME->add ## ARG3(arg3, 3);\
+	if(rc) return -3;\
+	rc = byzance_serializer_ ## NAME->add ## ARG4(arg4, 4);\
+	if(rc) return -4;\
+	rc = byzance_serializer_ ## NAME->add ## ARG5(arg5, 5);\
+	if(rc) return -5;\
+	rc = byzance_serializer_ ## NAME->add ## ARG6(arg6, 6);\
+	if(rc) return -6;\
+	rc = byzance_serializer_ ## NAME->add ## ARG7(arg7, 7);\
+	if(rc) return -7;\
+	rc = byzance_serializer_ ## NAME->add ## ARG8(arg8, 8);\
+	if(rc) return -8;\
 	rc = ByzanceCore::message_output_set_value( #NAME, byzance_serializer_ ## NAME);\
 	delete byzance_serializer_ ## NAME;\
 	return rc;\
