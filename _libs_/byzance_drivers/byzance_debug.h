@@ -263,7 +263,11 @@ constexpr DebugLevel_t MS5637_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
 constexpr bool PCA9536_DEBUGGING = true;
 constexpr DebugLevel_t PCA9536_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
-
+/*
+ * I2CWrapper
+ */
+constexpr bool I2CWrapper_DEBUGGING = true;
+constexpr DebugLevel_t I2CWrapper_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
