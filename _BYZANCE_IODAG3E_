@@ -494,6 +494,10 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_IODAG3E/targets/TARGET_STM/trng_api.o
   SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_IODAG3E/targets/TARGET_STM/us_ticker_16b.o
   SYS_OBJECTS2 += ./_libs_/mbed-os_BYZANCE_IODAG3E/targets/TARGET_STM/us_ticker_32b.o
+    
+  # required because of macro BYZANCE_USE_NAT64 in targets.json (MBED repository) 
+  SYS_OBJECTS += ./_libs_/byzance/nat64_dri.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/byzance/tun_dri.$(BUILD_TARGET).o
  
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3E/cmsis
