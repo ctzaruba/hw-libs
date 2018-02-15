@@ -83,7 +83,9 @@ IntMem *intmem;
 
 BootloaderMode_TypeDef mode;
 
-char cmd[128];
+#define MAXIMUM_COMMAND_SIZE 128
+
+char cmd[MAXIMUM_COMMAND_SIZE];
 uint8_t cmd_cnt;
 
 volatile char				data_flag = 0;
@@ -104,6 +106,7 @@ bool blink_on;
 void received_char() {
 	static char c = 0;
 	c = dbg->getc();
+
 	if(c=='\n'){
 
 		// direct response msg to serial
@@ -125,16 +128,24 @@ void received_char() {
 
 	} else if(c=='\r') {
 		// ignoruje \r
+
+	// buffer overflow -> clean buffer and begin again
+	} else if(cmd_cnt>=MAXIMUM_COMMAND_SIZE) {
+		cmd[0] = 0x00;
+		cmd_cnt = 0;
+
 	} else {
 		cmd[cmd_cnt] = c;
 		cmd_cnt++;
 	}
+
 }
 
 void received_msg(){
 	static char c = 0;
 	while(usb.available()){
 		c = usb.getc();
+
 		if(c=='\n'){
 
 			// direct response msg to usb
@@ -155,7 +166,14 @@ void received_msg(){
 			cmd_cnt = 0;
 
 		} else if(c=='\r') {
+
 			// ignoruje \r
+
+		// buffer overflow -> clean buffer and begin again
+		} else if(cmd_cnt>=MAXIMUM_COMMAND_SIZE) {
+			cmd[0] = 0x00;
+			cmd_cnt = 0;
+
 		} else {
 			cmd[cmd_cnt] = c;
 			cmd_cnt++;
@@ -699,6 +717,25 @@ void command_mode(){
 			ledRed = BOOTLOADER_LED_ON;
 			ledGrn = BOOTLOADER_LED_ON;
 			ledBlu = BOOTLOADER_LED_OFF;
+
+			int i = 0;
+			int white_cnt = 0;
+
+			// calculate leading white spaces
+			while (cmd[i]){
+				if (isspace(cmd[i])){
+					white_cnt++;
+				} else {
+					break;
+				}
+				i++;
+			}
+
+			// remove leading whitespaces
+			// +1 -> termination character
+			for(i = 0; i<strlen(cmd)-white_cnt+1; i++){
+				cmd[i] = cmd[i+white_cnt];
+			}
 
 			/*
 			 * parse returns 1 - ok, -1 - error, 0 - no response in resp
