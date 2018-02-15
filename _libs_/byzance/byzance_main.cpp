@@ -28,6 +28,8 @@ __weak void loop(){
 
 }
 
+bool byzance_disabled = false;
+
 /*
  * Real main
  */
@@ -38,8 +40,10 @@ int main(int argc, char* argv[]){
 
 	pre_init();
 
-    Byzance::init();
-    Byzance::connect();
+	if(!Byzance::is_disabled()){
+		Byzance::init();
+    	Byzance::connect();
+	}
 
     osThreadSetPriority(osThreadGetId(), osPriorityNormal);
 

@@ -93,6 +93,22 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef deinit();
 
+	/**
+	 *
+	 * Disable Byzance thread start in pre_init
+	 *
+	 */
+	static bool set_disabled();
+
+	/**
+	 *
+	 * Get Byzance thread state
+	 *
+	 * \return false	-> not disabled
+	 * \return true		-> disabled
+	 */
+	static bool is_disabled();
+
 	/**********************************************
 	 **********************************************
 	 **********************************************
@@ -626,6 +642,8 @@ protected:
     static NetworkInterface*	_itf;
 
     static ByzanceSpi*			_spi;
+
+    static bool 				_byzance_disabled;
 
     static bool 				_firmware_changed;
 

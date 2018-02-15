@@ -46,6 +46,8 @@ ByzanceWorker*			worker;
 
 ByzanceSpi*				Byzance::_spi;
 
+bool					Byzance::_byzance_disabled;
+
 bool					Byzance::_firmware_changed;
 
 // pokud zapnu link connection, tak se automaticky bude linková a clientová vrstva pokouset pripojit k internetu
@@ -286,6 +288,20 @@ Byzance_Err_TypeDef Byzance::deinit(){
 	// not implemented yet
 
 	return BYZANCE_GENERAL_ERROR;
+}
+
+bool Byzance::set_disabled(){
+
+	if(_byzance_disabled){
+		return false;
+	}
+
+	_byzance_disabled = true;
+	return true;
+}
+
+bool Byzance::is_disabled(){
+	return _byzance_disabled;
 }
 
 Byzance_Err_TypeDef Byzance::get_version(char *val){
