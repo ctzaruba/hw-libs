@@ -682,6 +682,8 @@ void bootloader_end(){
 
 	wait_ms(100);
 
+	ledBlu = BOOTLOADER_LED_OFF;
+
 	// end of bootloader -> jump to firmware
 	mbed_start_application(0x08010000);
 
