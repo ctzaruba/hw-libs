@@ -27,8 +27,6 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 
 	char* poscmd;
 
-	char rc = 0;
-
 	for(uint32_t i = 0; i<_cmdcount; i++){
 
 		// find requested command in command set
@@ -53,59 +51,17 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 		break;
 
 
-//		Thread::wait(100);
 	}
 
 	__ERROR("konec\n");
 
 	return;
 
-	/*****************************************************
-	 *     UPLOAD -> START
-	 *****************************************************/
-	if (subtopic_incomming.compare("upload/start") == 0) {
 
-	/*****************************************************
-	 *     UPLOAD -> END
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("upload/end") == 0) {
-
-	/*****************************************************
-	 *     UPLOAD -> DATA
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("upload/data") == 0) {
-
-
-	/*****************************************************
-	 *     UPDATE -> START
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("update/start") == 0) {
-
-
-	/*****************************************************
-	 *     SYSTEM -> RESTART
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("system/restart") == 0) {
-
-	/*****************************************************
-	 *     SYSTEM -> PING
-	 *****************************************************/
-
-	/*****************************************************
-	 *     SYSTEM -> BLINK
-	 *****************************************************/
-	} else if (subtopic_incomming.compare("system/blink") == 0) {
-
-	/*****************************************************
-	 *
-	 *     ***** TOPIC ERROR *****
-	 *
-	 *****************************************************/
-	} else {
-		_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
-		_req_done(&_result);
-		return;
-	}
+	// not found
+	_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
+	_req_done(&_result);
+	return;
 
 	_result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&_result);
