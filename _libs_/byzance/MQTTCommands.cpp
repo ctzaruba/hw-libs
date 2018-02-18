@@ -42,7 +42,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, const char* sub
 			continue;
 		}
 
-		__ERROR("topic found -> %s\n", cmd_topics[i].name);
+		__INFO("topic found -> %s\n", cmd_topics[i].name);
 
 		cmd_topics[i].fp(json_data_incomming);
 

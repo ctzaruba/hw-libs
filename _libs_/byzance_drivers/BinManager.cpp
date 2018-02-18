@@ -1556,7 +1556,7 @@ int BinManager::upload_reset(void){
 
 	_upload_time = 0;
 
-	__ERROR("time reseted\n");
+	__TRACE("time reseted\n");
 
 	return 0;
 
