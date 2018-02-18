@@ -26,6 +26,11 @@
 #include "BinManager.h"
 #include "enum_binstate.h"
 
+struct struct_command_topic {
+	const char*	name;
+	void (*fp)(picojson::value& json_data_incomming);
+};
+
 /** 
 * \class MQTTCommands
 * \brief brief TO DO 
@@ -75,6 +80,18 @@ public:
 	template<typename T>
 	static void attach_done(T *object, void (T::*member)(worker_result*));
 
+	/*
+	 * NEW
+	 */
+	static void		upload_start(picojson::value& json_data_incomming);
+	static void		upload_end(picojson::value& json_data_incomming);
+	static void		upload_data(picojson::value& json_data_incomming);
+	static void		update_start(picojson::value& json_data_incomming);
+
+	static void		system_restart(picojson::value& json_data_incomming);
+	static void		system_ping(picojson::value& json_data_incomming);
+	static void		system_blink(picojson::value& json_data_incomming);
+
 protected:
 
 	static worker_result		_result;
@@ -86,10 +103,25 @@ protected:
 	// callbacks
 	static Callback<void(worker_result*)>	_req_done;
 
+	static size_t 		_cmdcount;
+
 private:
     
     MQTTCommands() {};
     ~MQTTCommands() {};
+};
+
+/*
+ * LIST OF COMMANDS
+ */
+const struct_command_topic cmd_topics[] = {
+	{"upload/start", 	MQTTCommands::upload_start},
+	{"upload/end",	 	MQTTCommands::upload_end},
+	{"upload/data",	 	MQTTCommands::upload_data},
+	{"update/start", 	MQTTCommands::update_start},
+	{"system/restart",	MQTTCommands::system_restart},
+	{"system/ping", 	MQTTCommands::system_ping},
+	{"system/blink", 	MQTTCommands::system_blink},
 };
 
 #endif /* MQTTCOMMANDS_H */
