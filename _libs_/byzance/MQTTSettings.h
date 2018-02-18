@@ -47,7 +47,7 @@ public:
      * @param subtopic_incomming TODO doplnit
      *
      */
-	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
+	static void		process(picojson::value& json_data_incomming, const char* subtopic_incomming);
 
 	static void alias(picojson::value& json_data_incomming);
 	static void datetime(picojson::value& json_data_incomming);

@@ -52,7 +52,7 @@ public:
      * @param json_data_incomming TODO doplnit
      * @param subtopic_incomming TODO doplnit
      */
-	static void		process(picojson::value& json_data_incomming, string& subtopic_incomming);
+	static void		process(picojson::value& json_data_incomming, const char* subtopic_incomming);
 
 	static void	target(picojson::value& json_data_incomming);
 	static void	cpuload(picojson::value& json_data_incomming);

@@ -15,7 +15,7 @@ void MQTTSettings::init(picojson::object* json_outcomming){
 	_cmdcount = sizeof set_topics / sizeof set_topics[0];
 }
 
-void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void MQTTSettings::process(picojson::value& json_data_incomming, const char* subtopic_incomming){
 
 
 	char* poscmd;
@@ -25,7 +25,7 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 	for(uint32_t i = 0; i<_cmdcount; i++){
 
 		// find requested command in command set
-		poscmd = strstr(subtopic_incomming.c_str(), set_topics[i].name);
+		poscmd = strstr(subtopic_incomming, set_topics[i].name);
 
 		// doplnit druhou část
 		if(poscmd==NULL){
@@ -37,32 +37,20 @@ void MQTTSettings::process(picojson::value& json_data_incomming, string& subtopi
 			continue;
 		}
 
-		__ERROR("FOUND!!! %s\n", set_topics[i].name);
+		__ERROR("topic found -> %s\n", set_topics[i].name);
 
 		set_topics[i].fp(json_data_incomming);
 
-		__ERROR("proslo to, i = %d\n", i);
-
-		break;
-
-
-//		Thread::wait(100);
+		return;
 	}
 
-	__ERROR("konec\n");
-
-	return;
+	__ERROR("unknown topic\n");
 
 	// not found
 	_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
 	_req_done(&_result);
 	return;
 
-	__ERROR("general error\n");
-
-	_result.rc = ERROR_CODE_GENERAL_ERROR;
-	_req_done(&_result);
-	return;
 }
 
 void MQTTSettings::alias(picojson::value& json_data_incomming){

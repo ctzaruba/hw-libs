@@ -237,7 +237,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("command_in/"));
 
-		MQTTCommands::process(json_data_incomming, subtopic);
+		MQTTCommands::process(json_data_incomming, subtopic.c_str());
 
 	}
 
@@ -250,7 +250,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("settings_in/"));
 
-		MQTTSettings::process(json_data_incomming, subtopic);
+		MQTTSettings::process(json_data_incomming, subtopic.c_str());
 
 	}
 
@@ -263,7 +263,7 @@ char ByzanceWorker::process(message_struct* msg_in){
 		// vyrobí se subtopic, do kterého se usekne z topicu command_in/
 		subtopic = msg_in->topic.substr(pos + strlen("info_in/"));
 
-		MQTTInfo::process(json_data_incomming, subtopic);
+		MQTTInfo::process(json_data_incomming, subtopic.c_str());
 
 	}
 

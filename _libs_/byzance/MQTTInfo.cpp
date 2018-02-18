@@ -26,17 +26,14 @@ void MQTTInfo::init_itf(NetworkInterface* itf){
 	_itf	= itf;
 }
 
-void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_incomming){
-
+void MQTTInfo::process(picojson::value& json_data_incomming, const char* subtopic_incomming){
 
 	char* poscmd;
-
-	char rc = 0;
 
 	for(uint32_t i = 0; i<_cmdcount; i++){
 
 		// find requested command in command set
-		poscmd = strstr(subtopic_incomming.c_str(), inf_topics[i].name);
+		poscmd = strstr(subtopic_incomming, inf_topics[i].name);
 
 		// doplnit druhou část
 		if(poscmd==NULL){
@@ -48,26 +45,18 @@ void MQTTInfo::process(picojson::value& json_data_incomming, string& subtopic_in
 			continue;
 		}
 
-		__ERROR("FOUND!!! %s\n", inf_topics[i].name);
+		__ERROR("topic found -> %s\n", inf_topics[i].name);
 
 		inf_topics[i].fp(json_data_incomming);
 
-		__ERROR("proslo to, i = %d\n", i);
-
-		break;
+		return;
 
 	}
 
-	__ERROR("konec\n");
-
-	return;
+	__ERROR("unknown topic\n");
 
 	// not found
 	_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
-	_req_done(&_result);
-	return;
-
-	_result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&_result);
 	return;
 

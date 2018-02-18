@@ -21,7 +21,7 @@ void MQTTCommands::init(picojson::object* json_outcomming){
 
 }
 
-void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopic_incomming){
+void MQTTCommands::process(picojson::value& json_data_incomming, const char* subtopic_incomming){
 
 	__TRACE("callback\n");
 
@@ -30,7 +30,7 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 	for(uint32_t i = 0; i<_cmdcount; i++){
 
 		// find requested command in command set
-		poscmd = strstr(subtopic_incomming.c_str(), cmd_topics[i].name);
+		poscmd = strstr(subtopic_incomming, cmd_topics[i].name);
 
 		// doplnit druhou část
 		if(poscmd==NULL){
@@ -42,28 +42,18 @@ void MQTTCommands::process(picojson::value& json_data_incomming, string& subtopi
 			continue;
 		}
 
-		__ERROR("FOUND!!! %s\n", cmd_topics[i].name);
+		__ERROR("topic found -> %s\n", cmd_topics[i].name);
 
 		cmd_topics[i].fp(json_data_incomming);
 
-		__ERROR("proslo to, i = %d\n", i);
-
-		break;
-
+		return;
 
 	}
 
-	__ERROR("konec\n");
-
-	return;
-
+	__ERROR("unknown topic\n");
 
 	// not found
 	_result.rc = ERROR_CODE_UNKNOWN_TOPIC;
-	_req_done(&_result);
-	return;
-
-	_result.rc = ERROR_CODE_GENERAL_ERROR;
 	_req_done(&_result);
 	return;
 
@@ -516,13 +506,6 @@ void MQTTCommands::system_restart(picojson::value& json_data_incomming){
 void MQTTCommands::system_ping(picojson::value& json_data_incomming){
 
 	__ERROR("system/ping\n");
-
-	// update optional parameters if given
-	if(json_data_incomming.contains("timestamp")){
-		__ERROR("obsahuje");
-	}
-
-	__ERROR("NEobsahuje");
 
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
