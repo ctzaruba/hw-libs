@@ -25,11 +25,7 @@
 
 #include "BinManager.h"
 #include "enum_binstate.h"
-
-struct struct_command_topic {
-	const char*	name;
-	void (*fp)(picojson::value& json_data_incomming);
-};
+#include "struct_mqtt_topic.h"
 
 /** 
 * \class MQTTCommands
@@ -114,7 +110,7 @@ private:
 /*
  * LIST OF COMMANDS
  */
-const struct_command_topic cmd_topics[] = {
+const struct_mqtt_topic cmd_topics[] = {
 	{"upload/start", 	MQTTCommands::upload_start},
 	{"upload/end",	 	MQTTCommands::upload_end},
 	{"upload/data",	 	MQTTCommands::upload_data},

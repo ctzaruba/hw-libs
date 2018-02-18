@@ -17,10 +17,7 @@ void MQTTSettings::init(picojson::object* json_outcomming){
 
 void MQTTSettings::process(picojson::value& json_data_incomming, const char* subtopic_incomming){
 
-
 	char* poscmd;
-
-	char rc = 0;
 
 	for(uint32_t i = 0; i<_cmdcount; i++){
 

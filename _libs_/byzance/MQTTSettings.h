@@ -14,11 +14,7 @@
 #include "struct_wifi_credentials.h"
 #include "struct_worker_result.h"
 #include "Console.h"
-
-struct struct_settings_topic {
-	const char*	name;
-	void (*fp)(picojson::value& json_data_incomming);
-};
+#include "struct_mqtt_topic.h"
 
 /**
 * \class MQTTSettings 
@@ -104,29 +100,29 @@ private:
 };
 
 /*
- * LIST OF INFO TOPICS
+ * LIST OF SETTINGS TOPICS
  */
-const struct_settings_topic set_topics[] = {
-	{"alias", 		MQTTSettings::alias},
-	{"datetime",	MQTTSettings::datetime},
-	{"timeoffset",	MQTTSettings::timeoffset},
-	{"timesync", 	MQTTSettings::timesync},
-	{"autobackup",	MQTTSettings::autobackup},
-	{"blreport", 	MQTTSettings::blreport},
-	{"wdenable", 	MQTTSettings::wdenable},
-	{"wdtime", 		MQTTSettings::wdtime},
-	{"backuptime", 	MQTTSettings::backuptime},
-	{"lowpanbr", 	MQTTSettings::lowpanbr},
-	{"autojump", 	MQTTSettings::autojump},
-	{"restartbl", 	MQTTSettings::restartbl},
+const struct_mqtt_topic set_topics[] = {
+	{"alias", 					MQTTSettings::alias},
+	{"datetime",				MQTTSettings::datetime},
+	{"timeoffset",				MQTTSettings::timeoffset},
+	{"timesync", 				MQTTSettings::timesync},
+	{"autobackup",				MQTTSettings::autobackup},
+	{"blreport", 				MQTTSettings::blreport},
+	{"wdenable", 				MQTTSettings::wdenable},
+	{"wdtime", 					MQTTSettings::wdtime},
+	{"backuptime", 				MQTTSettings::backuptime},
+	{"lowpanbr", 				MQTTSettings::lowpanbr},
+	{"autojump", 				MQTTSettings::autojump},
+	{"restartbl", 				MQTTSettings::restartbl},
 	{"normal_mqtt_connection", 	MQTTSettings::normal_mqtt_connection},
 	{"backup_mqtt_connection", 	MQTTSettings::backup_mqtt_connection},
-	{"mqtt_username", 	MQTTSettings::mqtt_username},
-	{"mqtt_password", 	MQTTSettings::mqtt_password},
-	{"console", 	MQTTSettings::console},
-	{"webview", 	MQTTSettings::webview},
-	{"webport", 	MQTTSettings::webport},
-	{"netsource", 	MQTTSettings::netsource},
+	{"mqtt_username", 			MQTTSettings::mqtt_username},
+	{"mqtt_password", 			MQTTSettings::mqtt_password},
+	{"console", 				MQTTSettings::console},
+	{"webview", 				MQTTSettings::webview},
+	{"webport", 				MQTTSettings::webport},
+	{"netsource", 				MQTTSettings::netsource},
 };
 
 #endif /* MQTTSETTINGS_H */
