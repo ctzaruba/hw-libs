@@ -47,6 +47,8 @@ Callback<void(void)>		ByzanceClient::_msg_rcvd_callback;
 Callback<void(bool)>		ByzanceClient::_connection_change_callback;
 
 
+Mail<message_struct, BYZANCE_CLIENT_MAIL_SIZE> 	ByzanceClient::_mail_box;
+Semaphore 					ByzanceClient::_send_sem(BYZANCE_CLIENT_MAIL_SIZE);
 Mutex						ByzanceClient::_lock;
 
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
@@ -115,6 +117,7 @@ void ByzanceClient::stop() {
 }
 
 #define THREAD_SIGNAL_SOCKET_CHANGED	0x01
+#define THREAD_SIGNAL_INCOMING_MSG		0x02
 
 // protected:
 void ByzanceClient::thread_connection() {
@@ -159,7 +162,22 @@ void ByzanceClient::thread_connection() {
 				_client_connected = true;
 
 				// wait for signal
-				Thread::signal_wait(THREAD_SIGNAL_SOCKET_CHANGED, 1000);
+				Thread::signal_wait(0, 1000);
+				osEvent evt = _mail_box.get(0);		//get mail without waiting
+				while(evt.status == osEventMail) {	//while mail is present
+					__TRACE("incoming mail\n");
+					message_struct *ms = (message_struct*)evt.value.p;
+					//publish message
+					rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length());
+					ms->~message_struct();	//call destructor
+					_mail_box.free(ms);		//free mailbox
+					_send_sem.release();	//release semaphore
+					__TRACE("publish returned %d\n", rc);
+					if(rc){
+						__ERROR("publish error %d\n", rc);
+					}
+					evt = _mail_box.get(0);		//fill event to check if other mail is available
+				}
 
 				/*
 				 * CLIENT YIELD, kde si MQTT klient přijme a vyblije svoje věci
@@ -510,8 +528,26 @@ void ByzanceClient::save_incomming_msg(message_struct* ms){
  * prefix AAAAAAAABBBBBBBBCCCCCCCC/ is added automatically
  */
 int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
+	__TRACE("waiting on semaphore\n");
+	_send_sem.wait(osWaitForever);		//wait on semaphore
+	__TRACE("semaphore waiting done\n");
+	void *mem = _mail_box.alloc();	//allocate memory
+	if(mem==NULL){
+		__ERROR("failed to allocate msg in buffer\n");
+		return -1;
+	}
 
-
+	message_struct* msg = new(mem) message_struct;	//call constructor to init strings
+	msg->payload = ms->payload;		//fill mail
+	msg->topic = _client_id;
+	msg->topic += "/";
+	msg->topic+=ms->topic;
+	//msg->topic = ms->topic;
+	_mail_box.put(msg);				//send mail
+	_thread_connection->signal_set(THREAD_SIGNAL_INCOMING_MSG);	//set signal
+	__TRACE("signal set\n");
+	return 0;
+/*
 	if(_lock.lock(timeout)!=osOK){
 		__ERROR("mutex was not locked\n");
 		return -2;
@@ -550,6 +586,7 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 	Thread::wait(1);
 
 	return rc;
+	*/
 }
 
 /*

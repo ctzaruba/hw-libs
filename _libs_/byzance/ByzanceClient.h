@@ -24,6 +24,7 @@
 #include "enum_netsource.h"
 #include "MsgIdBuffer.h"
 
+#define BYZANCE_CLIENT_MAIL_SIZE 5
 #define CLIENT_TIMEOUT 1000
 
 /**
@@ -330,7 +331,19 @@ class ByzanceClient {
 	    static void socket_changed(void);
 
 	private:
-	
+
+	    /*
+	     * mail_box can hold up to BYZANCE_CLIENT_MAIL_SIZE of message_structs
+	     */
+	    static Mail<message_struct, BYZANCE_CLIENT_MAIL_SIZE> _mail_box;
+
+	    /*
+	     * _send_sem avoids allocation faults in mail_box
+	     * this is workaround beacuse mail_box.alloc(timeout) is not implemented in mbed yet
+	     * todo: use mail_box.alloc(osWaitForever) and get rid of _send_sem
+	     */
+	    static Semaphore _send_sem;
+
 		/**
 	     * TO DO
 		 * 
