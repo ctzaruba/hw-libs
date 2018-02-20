@@ -27,33 +27,6 @@ bool measuring = 0;
 
 int getDistance(void);
 
-/*
- * Ioda -> Blocko
- */
-ANALOG_OUTPUT(ultrasonic_data_cm);
-
-/*
- * Blocko -> Ioda
- */
-DIGITAL_INPUT(led_red, {
-    ledRed = value;
-    pc.printf("led_green: %d \n", value);
-})
-
-/*
- * Blocko -> Ioda
- */
-DIGITAL_INPUT(led_grn, {
-    ledGrn = value;
-    pc.printf("led_red: %d \n", value);
-})
-
-
-void init(){
-	pc.baud(115200);
-	timer.start();
-	pc.printf("Ultrazvuk demo\n");
-}
 
 void loop() {
 
@@ -63,7 +36,6 @@ void loop() {
 		pc.printf("Out of range\n");
 	} else {
 		pc.printf("Distance = %d cm\n", distance_cm);
-		ultrasonic_data_cm(distance_cm);
 	}
 
 	Thread::wait(1000);
