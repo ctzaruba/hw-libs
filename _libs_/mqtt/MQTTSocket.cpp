@@ -134,7 +134,7 @@ int MQTTSocket::write(unsigned char* buffer, int len, int timeout) {
 			bytes += rc;
 		}
 		if(t.read_ms() > timeout){
-			__ERROR("sending timeout expired in %d from %d\n",t.read_ms(),timeout);
+			__ERROR("sending %d from %d bytes timeout expired in %d from %d\n",bytes,len,t.read_ms(),timeout);
 			break;
 		}
 	}while(bytes < len);
