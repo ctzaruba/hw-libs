@@ -7,6 +7,13 @@
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 #include "byzance_config.h"
+#include "mbed.h"
+#include "rtos.h"
+
+
+#define SERIALIZER_CHCECK_LOCK \
+	if(!_locked)\
+		return 0;
 
 
 /**
@@ -99,6 +106,8 @@ public:
 
 protected:
 
+	static Mutex _lock;
+
 	//char *_value;
 
     static char _value[MQTT_MAX_PAYLOAD_SIZE];
@@ -107,6 +116,8 @@ protected:
 
 	bool _invalid;
 
+	bool _locked;
+
 	/**
 	*  reverseCopy 
 	*
@@ -114,7 +125,7 @@ protected:
 	* \param
 	* \return
 	*/ 
-    void reverseCopy(void *dst, const void *src, size_t n);
+    void _reverseCopy(void *dst, const void *src, size_t n);
     
 	/**
 	*  writeType
@@ -123,7 +134,7 @@ protected:
 	* \param
 	* \return
 	*/ 
-	void writeType(const char position, const char type);
+	void _writeType(const char position, const char type);
 };
 
 #endif /* BYZANCESERIALIZER_H */
