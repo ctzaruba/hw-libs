@@ -25,6 +25,7 @@
 #include "MsgIdBuffer.h"
 
 #define BYZANCE_CLIENT_MAIL_SIZE 5
+#define BYZANCE_CLIENT_RECV_MAIL_SIZE 5
 #define CLIENT_TIMEOUT 1000
 
 /**
@@ -149,7 +150,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static int get_message(message_struct* ms, uint32_t timeout = CLIENT_TIMEOUT);
+	    static message_struct* get_message(uint32_t timeout=0);
 
 	    /**
 	     * Buffer overflow callback
@@ -223,6 +224,7 @@ class ByzanceClient {
 	    static uint32_t get_max_stack(void);
 	    static Thread::State get_state(void);
 	    static osPriority get_priority(void);
+	    static void delete_incomming_msg(message_struct* ms);
 
 	protected:
 
@@ -260,8 +262,6 @@ class ByzanceClient {
 		static bool			_client_connected;
 		static bool			_client_subscribed;
 		static char*		_client_id;
-
-	    static MqttBuffer*	_buff_in;
 
 	    static char*		_topics[10];
 
@@ -314,14 +314,6 @@ class ByzanceClient {
 		 */
 	    static void rcvd_packet_callback(MQTT::MessageData& md);
 
-		/**
-	     * TO DO
-		 * 
-		 * \param  
-		 * \param
-	     * \return
-		 */
-	    static void save_incomming_msg(message_struct* ms);
 		
 		
 		static Callback<void(uint32_t)>	_msg_thrown_callback;
@@ -343,6 +335,8 @@ class ByzanceClient {
 	     * todo: use mail_box.alloc(osWaitForever) and get rid of _send_sem
 	     */
 	    static Semaphore _send_sem;
+
+	    static Mail<message_struct, BYZANCE_CLIENT_RECV_MAIL_SIZE> _recv_mail;
 
 		/**
 	     * TO DO

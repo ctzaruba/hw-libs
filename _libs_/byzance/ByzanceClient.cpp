@@ -34,10 +34,6 @@ MQTT::Client*				ByzanceClient::_client;
  */
 Thread*						ByzanceClient::_thread_connection;
 
-/*
- * MQTT buffers
- */
-MqttBuffer*					ByzanceClient::_buff_in;
 
 /*
  * Callbacks
@@ -49,6 +45,7 @@ Callback<void(bool)>		ByzanceClient::_connection_change_callback;
 
 Mail<message_struct, BYZANCE_CLIENT_MAIL_SIZE> 	ByzanceClient::_mail_box;
 Semaphore 					ByzanceClient::_send_sem(BYZANCE_CLIENT_MAIL_SIZE);
+Mail<message_struct, BYZANCE_CLIENT_RECV_MAIL_SIZE> ByzanceClient::_recv_mail;
 Mutex						ByzanceClient::_lock;
 
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
@@ -74,8 +71,6 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	// dostane přiděleny 2 KiB
 	// todo: pořešit priority vláken
 	ByzanceClient::_thread_connection	= new Thread(osPriorityBelowNormal1, 2048);
-
-	ByzanceClient::_buff_in = new MqttBuffer;
 
 	ByzanceClient::_mqttsocket->attach_changed(&socket_changed);
 
@@ -196,8 +191,6 @@ void ByzanceClient::thread_connection() {
 
 				_client_connected = false;
 				_client_subscribed = false;
-
-				client_clear_buffer(_buff_in);
 
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
@@ -423,7 +416,14 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
  * Processing zprávy se pak dělá jindy
  */
 void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
-	message_struct msg;
+	if(!_client_subscribed || !_client_connected){
+		__WARNING("message thrown - client not connected or subscribed\n");
+		if(_msg_thrown_callback){
+			_msg_thrown_callback.call(CLIENT_ERROR_UNSUBSRIBED);
+		}
+		return;
+	}
+
 	std::size_t pos;
 	string topic_tmp;
 
@@ -438,9 +438,21 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 
 	// remove prefix AAAAAAAABBBBBBBBCCCCCCCC/ and save message
 	if (pos!=std::string::npos){
-		msg.topic.assign(topic_tmp.substr(pos+1));
-		msg.payload.assign((char*)md.message.payload, md.message.payloadlen);
-		save_incomming_msg(&msg);
+		void *mem = _recv_mail.alloc();
+		if(mem == NULL){
+			__ERROR("message thrown - mail is full\n");
+			if(_msg_thrown_callback){
+				_msg_thrown_callback.call(CLIENT_ERROR_BUFFER_FULL);
+			}
+			return;
+		}
+		message_struct* msg = new(mem) message_struct;	//call constructor
+
+		msg->topic.assign(topic_tmp.substr(pos+1));
+		msg->payload.assign((char*)md.message.payload, md.message.payloadlen);
+
+		__TRACE("storing msg to mail\n");
+		_recv_mail.put(msg);	//put to mail
 	}
 
 	//_client->yield(1000);
@@ -450,75 +462,10 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 	}
 }
 
-void ByzanceClient::save_incomming_msg(message_struct* ms){
-
-	MqttBuffer *buff;
-	uint32_t rc = 0;
-
-	buff = _buff_in;
-
-
-	__TRACE("save_incomming_msg start\n");
-
-	if(buff->lock() == MQTT_BUFFER_OK){
-		// potom co se ioda připojí, tak se ještě subscribuje
-		// dokud neproběhnou obě části, tak zahazuje všechny zprávy
-		if(_client_subscribed && _client_connected){
-
-			__TRACE("save_incomming_msg: connected and subscribed\n");
-
-			// add message
-			rc = buff->add_message(ms);
-			if(rc){
-				if(_msg_thrown_callback){
-					_msg_thrown_callback.call(CLIENT_ERROR_BUFFER_FULL);
-				}
-			} else {
-				__DEBUG("message added successfully\n");
-			}
-
-			/*
-			// validate JSON for mid
-			if(get_json_msg_id(ms, &mid)){
-				__ERROR("invalid JSON, throwing away\n");
-
-				if(_msg_thrown_callback){
-					_msg_thrown_callback.call(CLIENT_ERROR_INVALID);
-				}
-
-				buff->unlock();
-				return;
-			}
-
-			// rc 0 -> zprava v bufferu neexistuje
-			// rc 1 -> zprava existuje a nebude se znova pridavat
-			rc = _ids->add(mid);
-			if(rc){
-				__WARNING("duplicitni mid, zahazuju\n");
-			} else {
-				__DEBUG("add state = %d, mid=%s\n", rc, mid.c_str());
-			}
-			*/
-
-		} else {
-
-			// ještě nejsem připojený nebo subscribnutý -> ignoruju příchozí zprávy
-			__ERROR("message thrown away (not subscribed yet)\n");
-
-			if(_msg_thrown_callback){
-				_msg_thrown_callback.call(CLIENT_ERROR_UNSUBSRIBED);
-			}
-		}
-
-		buff->unlock();
-
-	} else {
-		__ERROR("message thrown away (lock failed)\n");
-
-		if(_msg_thrown_callback){
-			_msg_thrown_callback.call(CLIENT_ERROR_LOCKED);
-		}
-	}
+void ByzanceClient::delete_incomming_msg(message_struct* ms){
+	TRACE("deleting msg from mail\n");
+	ms->~message_struct();
+	_recv_mail.free(ms);
 }
 
 /*
@@ -593,51 +540,13 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
  * Vrací 0, pokud je nějaká zpráva k přečtení
  * jinak vrací nějaké číslo chyby
  */
-int ByzanceClient::get_message(message_struct* ms, uint32_t timeout){
-
-	MqttBuffer *buff;
-
-	buff = _buff_in;
-
-	__TRACE("get_message start\n");
-
-	if(buff->lock(timeout) == MQTT_BUFFER_OK){
-		// potom co se ioda připojí, tak se ještě subscribuje
-		// dokud neproběhnou obě části, tak z něho nepůjdou vyndávat zprávy
-		if(_client_subscribed && _client_connected){
-
-			__DEBUG("get_message: subscribed and connected\n");
-
-			char rc;
-			uint32_t buffer_size;
-			rc = buff->size(&buffer_size);
-			if((rc==MQTT_BUFFER_OK)&&(buffer_size>0)){
-				__INFO("available message\n");
-				buff->pick_up_message(ms);
-
-
-				buff->unlock();
-				return MQTT_BUFFER_OK;
-			} else {
-				buff->unlock();
-				return MQTT_BUFFER_EMPTY;
-			}
-
-		} else {
-
-			buff->unlock();
-			__ERROR("get_message: error, not connected or subscribed\n");
-
-			// nejsem připojený, nebo subscribnutý
-			return MQTT_BUFFER_BUSY;
-		}
-
-	} else {
-		__ERROR("nejde cist mqtt packet\n");
-		return MQTT_BUFFER_BUSY;
+message_struct* ByzanceClient::get_message(uint32_t timeout){
+	__TRACE("picking from mail\n");
+	osEvent evt = _recv_mail.get(timeout);
+	if(evt.status == osEventMail){
+		return (message_struct*) evt.value.p;
 	}
-
-	return MQTT_BUFFER_ERROR;
+	return NULL;
 }
 
 bool ByzanceClient::is_connected(){

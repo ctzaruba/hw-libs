@@ -720,7 +720,7 @@ void Byzance::attach_bin_busy(void (*function)(bool)) {
 void Byzance::_thread_byzance_function() {
 
 	static uint32_t			buffer_filled;
-	static message_struct	msg;
+	static message_struct	*msg;
 	static uint8_t			cntr;
 	int rc = 0;
 	uint32_t tmp32 = 0;
@@ -928,8 +928,8 @@ void Byzance::_thread_byzance_function() {
 				rc = 0;
 
 				do{
-					rc = ByzanceClient::get_message(&msg, 1);
-					if(rc == 0){
+					msg = ByzanceClient::get_message();
+					if(msg != NULL){
 						/*
 						 * Tady se zpracovává zpráva určená Yodovi
 						 * prefix topic fullid je useknuty
@@ -939,10 +939,11 @@ void Byzance::_thread_byzance_function() {
 						__TRACE("pred workerem\n");
 						//BYZANCE_TRACE("topic=%s\n", msg.topic.c_str());
 
-						worker->process(&msg);
+						worker->process(msg);
+						ByzanceClient::delete_incomming_msg(msg);
 						__TRACE("po workeru\n");
 					}
-				} while(rc==0);
+				} while(msg != NULL);
 
 			}
 
