@@ -43,8 +43,8 @@ Callback<void(void)>		ByzanceClient::_msg_rcvd_callback;
 Callback<void(bool)>		ByzanceClient::_connection_change_callback;
 
 
-Mail<message_struct, BYZANCE_CLIENT_MAIL_SIZE> 	ByzanceClient::_mail_box;
-Semaphore 					ByzanceClient::_send_sem(BYZANCE_CLIENT_MAIL_SIZE);
+Mail<message_struct, BYZANCE_CLIENT_SEND_MAIL_SIZE> 	ByzanceClient::_send_mail;
+Semaphore 					ByzanceClient::_send_sem(BYZANCE_CLIENT_SEND_MAIL_SIZE);
 Mail<message_struct, BYZANCE_CLIENT_RECV_MAIL_SIZE> ByzanceClient::_recv_mail;
 Mutex						ByzanceClient::_lock;
 
@@ -158,20 +158,20 @@ void ByzanceClient::thread_connection() {
 
 				// wait for signal
 				Thread::signal_wait(0, 1000);
-				osEvent evt = _mail_box.get(0);		//get mail without waiting
+				osEvent evt = _send_mail.get(0);		//get mail without waiting
 				while(evt.status == osEventMail) {	//while mail is present
 					__TRACE("incoming mail\n");
 					message_struct *ms = (message_struct*)evt.value.p;
 					//publish message
 					rc = _client->publish(ms->topic.c_str(), (char*)ms->payload.c_str(), ms->payload.length());
 					ms->~message_struct();	//call destructor
-					_mail_box.free(ms);		//free mailbox
+					_send_mail.free(ms);		//free mailbox
 					_send_sem.release();	//release semaphore
 					__TRACE("publish returned %d\n", rc);
 					if(rc){
 						__ERROR("publish error %d\n", rc);
 					}
-					evt = _mail_box.get(0);		//fill event to check if other mail is available
+					evt = _send_mail.get(0);		//fill event to check if other mail is available
 				}
 
 				/*
@@ -463,7 +463,7 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 }
 
 void ByzanceClient::delete_incomming_msg(message_struct* ms){
-	TRACE("deleting msg from mail\n");
+	__TRACE("deleting msg from mail\n");
 	ms->~message_struct();
 	_recv_mail.free(ms);
 }
@@ -478,7 +478,7 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 	__TRACE("waiting on semaphore\n");
 	_send_sem.wait(osWaitForever);		//wait on semaphore
 	__TRACE("semaphore waiting done\n");
-	void *mem = _mail_box.alloc();	//allocate memory
+	void *mem = _send_mail.alloc();	//allocate memory
 	if(mem==NULL){
 		__ERROR("failed to allocate msg in buffer\n");
 		return -1;
@@ -490,7 +490,7 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 	msg->topic += "/";
 	msg->topic+=ms->topic;
 	//msg->topic = ms->topic;
-	_mail_box.put(msg);				//send mail
+	_send_mail.put(msg);				//send mail
 	_thread_connection->signal_set(THREAD_SIGNAL_INCOMING_MSG);	//set signal
 	__TRACE("signal set\n");
 	return 0;

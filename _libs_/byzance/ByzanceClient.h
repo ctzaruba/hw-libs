@@ -24,7 +24,7 @@
 #include "enum_netsource.h"
 #include "MsgIdBuffer.h"
 
-#define BYZANCE_CLIENT_MAIL_SIZE 5
+#define BYZANCE_CLIENT_SEND_MAIL_SIZE 5
 #define BYZANCE_CLIENT_RECV_MAIL_SIZE 5
 #define CLIENT_TIMEOUT 1000
 
@@ -325,9 +325,9 @@ class ByzanceClient {
 	private:
 
 	    /*
-	     * mail_box can hold up to BYZANCE_CLIENT_MAIL_SIZE of message_structs
+	     * mail_box can hold up to BYZANCE_CLIENT_SEND_MAIL_SIZE of message_structs
 	     */
-	    static Mail<message_struct, BYZANCE_CLIENT_MAIL_SIZE> _mail_box;
+	    static Mail<message_struct, BYZANCE_CLIENT_SEND_MAIL_SIZE> _send_mail;
 
 	    /*
 	     * _send_sem avoids allocation faults in mail_box
