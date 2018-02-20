@@ -46,7 +46,7 @@ Callback<void(bool)>		ByzanceClient::_connection_change_callback;
 Mail<message_struct, BYZANCE_CLIENT_SEND_MAIL_SIZE> 	ByzanceClient::_send_mail;
 Semaphore 					ByzanceClient::_send_sem(BYZANCE_CLIENT_SEND_MAIL_SIZE);
 Mail<message_struct, BYZANCE_CLIENT_RECV_MAIL_SIZE> ByzanceClient::_recv_mail;
-Mutex						ByzanceClient::_lock;
+//Mutex						ByzanceClient::_lock;
 
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
@@ -412,7 +412,7 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
  * - debug_in
  *
  * Cut off prefix full id AAAAAAAABBBBBBBBCCCCCCCC/ (24 bytes)
- * Funkce přidá příchozí zprávu do mqtt_bufferu mezi příchozí zprávy.
+ * Funkce přidá příchozí zprávu do mailu mezi příchozí zprávy.
  * Processing zprávy se pak dělá jindy
  */
 void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
@@ -462,6 +462,9 @@ void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
 	}
 }
 
+/*
+ * vymaže zprávu z přijímacího mailu
+ */
 void ByzanceClient::delete_incomming_msg(message_struct* ms){
 	__TRACE("deleting msg from mail\n");
 	ms->~message_struct();
@@ -475,13 +478,19 @@ void ByzanceClient::delete_incomming_msg(message_struct* ms){
  * prefix AAAAAAAABBBBBBBBCCCCCCCC/ is added automatically
  */
 int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
+
+	if(!(_client_connected)||!(_client_subscribed)){
+		__WARNING("not connected or subscribed yet\n");
+		return -1;
+	}
+
 	__TRACE("waiting on semaphore\n");
-	_send_sem.wait(osWaitForever);		//wait on semaphore
+	_send_sem.wait(timeout);		//wait on semaphore
 	__TRACE("semaphore waiting done\n");
 	void *mem = _send_mail.alloc();	//allocate memory
 	if(mem==NULL){
 		__ERROR("failed to allocate msg in buffer\n");
-		return -1;
+		return -2;
 	}
 
 	message_struct* msg = new(mem) message_struct;	//call constructor to init strings
@@ -489,7 +498,6 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 	msg->topic = _client_id;
 	msg->topic += "/";
 	msg->topic+=ms->topic;
-	//msg->topic = ms->topic;
 	_send_mail.put(msg);				//send mail
 	_thread_connection->signal_set(THREAD_SIGNAL_INCOMING_MSG);	//set signal
 	__TRACE("signal set\n");
@@ -537,8 +545,8 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 }
 
 /*
- * Vrací 0, pokud je nějaká zpráva k přečtení
- * jinak vrací nějaké číslo chyby
+ * Vrací pointer, pokud je nějaká zpráva k přečtení
+ * jinak vrací NULL
  */
 message_struct* ByzanceClient::get_message(uint32_t timeout){
 	__TRACE("picking from mail\n");

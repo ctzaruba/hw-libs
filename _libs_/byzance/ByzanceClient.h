@@ -265,7 +265,7 @@ class ByzanceClient {
 
 	    static char*		_topics[10];
 
-	    static Mutex 		_lock;
+	    //static Mutex 		_lock;
 
 		static int subscribe_all(uint32_t retry, uint32_t timeout);
 
