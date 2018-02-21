@@ -1,23 +1,11 @@
 #include "byzance.h"
 #include "RollerDrive.h"
 
-
-//PCA9536 expander(X07,X06);
-
 RollerDrive * roller;
 
 DigitalIn btn_usr(USER_BUTTON);
 
 
-
-
-
-
-
-//initiate AM2302 sensor
-//DHT sensor(X10, AM2302);
-
-int err;
 #define BYZANCE_OVER_USB 0
 
 #if BYZANCE_OVER_USB
@@ -62,16 +50,12 @@ void init(){
     pc.printf("Waiting for init...\n");
 	pc.printf("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 #endif
-	//printf("setting output returned %d\n",expander.set_all_outputs());;
-
-
 
 	Byzance::led_module(false);
 
 	Thread::wait(1000);
 	roller = new RollerDrive();
 }
-
 
 
 void loop(){
