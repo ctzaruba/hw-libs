@@ -8,8 +8,6 @@
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-uint32_t tmp32 = 0;
-
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
@@ -37,8 +35,6 @@ void init(){
 
 void loop(){
 
-
-	Byzance::get_uptime(&tmp32);
 	const mem_stat_t *heap_info = ns_dyn_mem_get_mem_stat();
 	if (heap_info) {
 		to_computer("heap size: %d reserved: %d reserved max: %d alloc fail: %d\n",heap_info->heap_sector_size,heap_info->heap_sector_allocated_bytes,heap_info->heap_sector_allocated_bytes_max,heap_info->heap_alloc_fail_cnt);
