@@ -48,7 +48,7 @@ void init(){
 
 void loop(){
 	static uint8_t sec=170;
-	printf("looped\n");
+	to_computer("looped\n");
 	dali.send(BROADCAST_DP, sec++);
 
 
