@@ -1,6 +1,6 @@
 #include "byzance.h"
 
-#define BYZANCE_OVER_USB 1
+#define BYZANCE_OVER_USB 0
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -123,7 +123,7 @@ void loop(){
 	#if BYZANCE_OVER_USB
 		to_computer("running over USB\n");
 	#else
-		pc.printf("running over SERIAL\n");
+		to_computer("running over SERIAL\n");
 	#endif
 
 	to_computer("ip=%s\n", Byzance::get_ip_address());
