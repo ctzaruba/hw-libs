@@ -3,12 +3,22 @@
 
 #include "MqttBuffer.h"
 
+/*
 DigitalOut	ledRed(LED_RED);
 DigitalOut	ledGrn(LED_GREEN);
 DigitalOut	ledSys(LED_SYS);
 InterruptIn button(USER_BUTTON);
+*/
 
-Serial pc(SERIAL_TX, SERIAL_RX); // tx, rx
+#define BYZANCE_OVER_USB 0
+
+#if BYZANCE_OVER_USB
+	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+#else
+	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+#endif
+
+void to_computer(const char* format, ...);
 
 MqttBuffer *incomming_mqtt_buffer;
 MqttBuffer *outcomming_mqtt_buffer;
@@ -17,14 +27,20 @@ int i = 0;
 
 void pre_init(){
 
-	ByzanceLogger::init(&pc);
-	ByzanceLogger::set_level(DEBUG_LEVEL_DEBUG);
+	#if BYZANCE_OVER_USB
+		ByzanceLogger::init(&usb);
+	#else
+		ByzanceLogger::init(&pc);
+		pc.baud(115200);
+	#endif
 
-	pc.baud(115200);
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
+	ByzanceLogger::enable_prefix(false);
+
 }
 
 void init(){
-	pc.printf("MqttBuffer test\n");
+	to_computer("MqttBuffer test\n");
 
 	incomming_mqtt_buffer = new MqttBuffer;
 	outcomming_mqtt_buffer = new MqttBuffer;
@@ -45,9 +61,9 @@ void init(){
     
 		rc = incomming_mqtt_buffer->add_message(&msg);
 		if(rc){
-			pc.printf("Error while adding incomming message (code=%d)\n", rc);
+			to_computer("Error while adding incomming message (code=%d)\n", rc);
 		} else {
-			pc.printf("Incomming message added succesfully\n", rc);
+			to_computer("Incomming message added succesfully\n", rc);
 		}
 	}
 
@@ -61,22 +77,22 @@ void init(){
     
 		rc = outcomming_mqtt_buffer->add_message(&msg);
 		if(rc){
-			pc.printf("Error while adding outcomming message (code=%d)\n", rc);
+			to_computer("Error while adding outcomming message (code=%d)\n", rc);
 		} else {
-			pc.printf("Outcomming message added succesfully\n", rc);
+			to_computer("Outcomming message added succesfully\n", rc);
 		}
 	}
 
 	incomming_mqtt_buffer->size(&size);
-	pc.printf("incomming_mqtt_buffer size = %d\n", size);
+	to_computer("incomming_mqtt_buffer size = %d\n", size);
 	outcomming_mqtt_buffer->size(&size);
-	pc.printf("outcomming_mqtt_buffer size = %d\n", size);
+	to_computer("outcomming_mqtt_buffer size = %d\n", size);
 
 	i = 0;
 	incomming_mqtt_buffer->size(&size);
 	while(size){
 		incomming_mqtt_buffer->pick_up_message(&msg);
-		pc.printf("incomming msg %d: topic=%s, payload=%s\n", i, msg.topic.c_str(), msg.payload.c_str());
+		to_computer("incomming msg %d: topic=%s, payload=%s\n", i, msg.topic.c_str(), msg.payload.c_str());
 		incomming_mqtt_buffer->size(&size);
 		i++;
 	};
@@ -85,21 +101,38 @@ void init(){
 	outcomming_mqtt_buffer->size(&size);
 	while(size){
 		outcomming_mqtt_buffer->pick_up_message(&msg);
-		pc.printf("incomming msg %d: topic=%s, payload=%s\n", i, msg.topic.c_str(), msg.payload.c_str());
+		to_computer("incomming msg %d: topic=%s, payload=%s\n", i, msg.topic.c_str(), msg.payload.c_str());
 		outcomming_mqtt_buffer->size(&size);
 		i++;
 	}
 
 	incomming_mqtt_buffer->size(&size);
-	pc.printf("incomming_mqtt_buffer size = %d\n", size);
+	to_computer("incomming_mqtt_buffer size = %d\n", size);
 	outcomming_mqtt_buffer->size(&size);
-	pc.printf("outcomming_mqtt_buffer size = %d\n", size);
+	to_computer("outcomming_mqtt_buffer size = %d\n", size);
 
-	pc.printf("MqttBuffer test finished\n");
+	to_computer("MqttBuffer test finished\n");
 }
 
 void loop() {
 
-	ledSys = !ledSys;
-	wait_ms(200);
+	to_computer("MqttBuffer test finished\n");
+	Thread::wait(1000);
+}
+
+void to_computer(const char* format, ...){
+
+	char buffer[256];
+
+	va_list arg;
+	va_start (arg, format);
+	vsnprintf(buffer, 256, format, arg);
+	va_end (arg);
+
+	#if BYZANCE_OVER_USB
+		usb.printf(buffer);
+	#else
+		pc.printf(buffer);
+	#endif
+
 }
