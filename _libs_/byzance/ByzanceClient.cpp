@@ -70,7 +70,7 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	// vlákno zatím vždy využilo max 1416 bytů
 	// dostane přiděleny 2 KiB
 	// todo: pořešit priority vláken
-	ByzanceClient::_thread_connection	= new Thread(osPriorityBelowNormal1, 2048);
+	ByzanceClient::_thread_connection	= new Thread(osPriorityBelowNormal1, 2048,NULL,"ByzanceClient");
 
 	ByzanceClient::_mqttsocket->attach_changed(&socket_changed);
 

@@ -30,7 +30,7 @@ void HttpServer::init(ExtMem* extmem) {
 
 	// vlákno zatím vždy využilo max 1152 bytů 20.6. 2017
 	// todo: pořešit priority vláken
-	HttpServer::_thread_http	= new Thread(osPriorityLow, 2048);
+	HttpServer::_thread_http	= new Thread(osPriorityLow, 2048,NULL,"HTTP");
 
 	HTMLParser::init(extmem);
 }

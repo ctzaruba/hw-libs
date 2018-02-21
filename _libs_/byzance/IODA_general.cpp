@@ -29,7 +29,7 @@
 #include "LowpanBR.h"
 #include "NanostackRfPhyAtmel.h"
 #include "NanostackInterface.h"
-#include "rf_wrapper.h"
+#include "RFWrapper.h"
 #endif
 
 REGISTER_DEBUG(byzance);
@@ -69,7 +69,7 @@ Callback<void(void)>	Byzance::_restart_follows_callback;
 Callback<void(bool)>	Byzance::_bin_busy_callback;
 
 #if BYZANCE_SUPPORTS_6LOWPAN
-extern NanostackRfPhyAtmel rf_phy;
+RFWrapper *rf_phy;
 LoWPANNDInterface mesh;
 static mem_stat_t heap_info;
 #endif
@@ -229,7 +229,8 @@ Byzance_Err_TypeDef Byzance::init(){
 		}
 
 		if(tmp32 != NETSOURCE_6LOWPAN){
-			LowpanBR::init(&_itf);
+			rf_phy = new RFWrapper();
+			LowpanBR::init(&_itf,rf_phy);
 		} else {
 			__ERROR("invalid configuration - netsource is lowpan while lowpanbr flag set\n");
 		}
@@ -272,7 +273,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	// thread zatím sežral maximálně 5440 bytu, 5.12.2016
 	// todo: pořešit priority vláken
-	Byzance::_thread_byzance = new Thread(osPriorityNormal2, 8192);
+	Byzance::_thread_byzance = new Thread(osPriorityNormal2, 8192,NULL,"Byzance");
 	Byzance::_thread_byzance->start(&Byzance::_thread_byzance_function);
 
 	/*
@@ -576,8 +577,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 #if BYZANCE_SUPPORTS_6LOWPAN
 		case NETSOURCE_6LOWPAN:{
 			//ns_hal_init(NULL, 15920,  NULL,&heap_info);	//inicializace RAM
-
-			int16_t rc = mesh.initialize(&rf_phy);			//inicializace mesh api
+			rf_phy = new RFWrapper();
+			int16_t rc = mesh.initialize((NanostackRfPhyAtmel*)rf_phy);			//inicializace mesh api
 			if(rc < 0){
 				switch(rc){
 				case NSAPI_ERROR_DEVICE_ERROR:

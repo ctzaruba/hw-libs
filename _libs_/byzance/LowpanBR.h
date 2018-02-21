@@ -13,7 +13,7 @@
 #include "mac_api.h"
 #include "sw_mac.h"
 #include "net_rpl.h"
-#include "rf_wrapper.h"
+#include "RFWrapper.h"
 #include "socket_api.h"
 #include "eventOS_event_timer.h"
 #include "eventOS_scheduler.h"
@@ -77,7 +77,7 @@ public:
 	* \param
 	* \return
 	*/
-	static void init(NetworkInterface **itf);
+	static void init(NetworkInterface **itf,RFWrapper *rf);
 	/*
 	static void send_msg(message_struct *msg);
 	static void set_rx_callback(void (*function)(const message_struct * msg));
@@ -160,6 +160,7 @@ public:
 	static const nat_nwk_statistic_t* get_nat_stat();
 
 protected:
+	static RFWrapper *_rf_phy;
 	static nat_nwk_statistic_t _nwk_stat;
 	static uint8_t *_dyn_mem;
 	static int8_t _data_socket;

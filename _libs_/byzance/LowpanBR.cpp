@@ -79,8 +79,10 @@ ns_address LowpanBR::_rem_addr;
 uint8_t LowpanBR::_tries=0;
 NetworkInterface **LowpanBR::_eth;
 nat_nwk_statistic_t LowpanBR::_nwk_stat;
+RFWrapper *LowpanBR::_rf_phy;
 
-void LowpanBR::init(NetworkInterface **itf){
+void LowpanBR::init(NetworkInterface **itf,RFWrapper *rf){
+	_rf_phy=rf;
 	_eth=itf;
 	__TRACE("enter LowpanBR::init\n");
 	int8_t ret;
@@ -101,7 +103,7 @@ void LowpanBR::init(NetworkInterface **itf){
 		return;
 	}
 	if(_thread == NULL){
-		_thread = new rtos::Thread(osPriorityLow, 512);
+		_thread = new rtos::Thread(osPriorityLow, 512,NULL,"LowpanBR");
 		ret = _thread->start(&LowpanBR::_thread_handler);
 		__INFO("thread started with status %d\n",ret);
 	}
@@ -304,7 +306,10 @@ int8_t LowpanBR::_rf_interface_init(void)
 	__TRACE("enter LowpanBR::_rf_interface_init\n");
     char phy_name[] = "mesh0";
     int8_t rfid = -1;
-    int8_t rf_phy_device_register_id = rf_device_register();
+    uint8_t my_mac[8];
+	mbed_mac_address((char *)my_mac);
+	_rf_phy->set_mac_address(my_mac);
+    int8_t rf_phy_device_register_id = _rf_phy->rf_register();
     if(rf_phy_device_register_id < 0){
     	//rf_device_unregister();
     	__ERROR("rf_device_register failed with status %d, probably hardware problem\n",rf_phy_device_register_id);
