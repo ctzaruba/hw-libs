@@ -72,6 +72,7 @@ ifeq ($(INCLUDE_BYZANCE), 1)
   ADD_BYZANCE_DRIVERS = 1
   ADD_LOWPAN_DRIVERS = 1
   ADD_LIBRARIES = 1
+  ADD_FONTS = 1
 endif
 
 ifeq ($(INCLUDE_EXTMEM), 1)
@@ -230,12 +231,21 @@ ifeq ($(ADD_LIBRARIES), 1)
   SYS_OBJECTS += ./_libs_/libraries/I2CWrapper.$(BUILD_TARGET).o   
   SYS_OBJECTS += ./_libs_/libraries/DS1820.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/OneWire.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/libraries/Dali.$(BUILD_TARGET).o       
+  SYS_OBJECTS += ./_libs_/libraries/Dali.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/RGB_matrix.$(BUILD_TARGET).o              
     
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/libraries
 endif
 # LIBRARIES end
+
+# FONTS begin
+ifeq ($(ADD_FONTS), 1)          
+    
+  # INCLUDE_PATHS 
+  INCLUDE_PATHS += -I./_libs_/fonts
+endif
+# FONTS end
 
 OBJECTS += $(addprefix ./$(BUILD_ID)/,$(addsuffix .include.o,$(BUILD_INCLUDES)))
 INCLUDE_PATHS += -I./$(BUILD_ID)
