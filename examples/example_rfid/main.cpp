@@ -14,9 +14,9 @@ MFRC522    RfChip(X07, X06, X15);
 
 void to_computer(const char* format, ...);
 
-// speciální funkce, do které program skočí dřív než do initu
-// slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
-void pre_init(){
+int rc = 0;
+
+void init(){
 
 #if BYZANCE_OVER_USB
 	ByzanceLogger::init(&usb);
@@ -24,13 +24,6 @@ void pre_init(){
 	ByzanceLogger::init(&pc);
 	pc.baud(115200);
 #endif
-	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
-	ByzanceLogger::enable_prefix(false);
-}
-
-int rc = 0;
-
-void init(){
 
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
@@ -39,7 +32,7 @@ void init(){
 	rc = RfChip.PCD_Init();
 	if(rc){
 		to_computer("*******************\n");
-		to_computer("*  card init failed\n");
+		to_computer("*  RFchip init failed\n");
 		to_computer("*******************\n");
 	} else {
 		to_computer("RFchip init done\n");
