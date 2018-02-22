@@ -2,13 +2,9 @@
 
 Serial pc(SERIAL_TX, SERIAL_RX);
 
-DigitalOut ledRed(LED_RED);
-
+// for more informations use https://www.unixtimestamp.com/
 time_t timestamp;
 
-/*
- * Hlavní programová smyčka
- */
 void init(){
 
 	/*
@@ -17,19 +13,18 @@ void init(){
     pc.baud(115200);
     pc.printf("RTC test\n");
 
-    timestamp = 161666;
+    timestamp = 1234567890;
     set_time(timestamp);
 
-    pc.printf("Cas nastaven\n");
+    pc.printf("Time set; timestamp = %u\n", (unsigned int) timestamp);
 }
 
 
 void loop(){
 
-    pc.printf("Ctu\n");
+    pc.printf("Reading time...\n");
     time(&timestamp);
-    pc.printf("Cas je: %u\n",(unsigned int) timestamp);
-    pc.printf("Precteno\n");
+    pc.printf("Current timestamp = %u\n", (unsigned int) timestamp);
 
     Thread::wait(1000);
 }
