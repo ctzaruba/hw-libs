@@ -22,7 +22,7 @@ void init(){
 	// calculate pi using Gregory-Liebniz series
 	for(int n = 0; n < CALC_ITERATIONS; n++) {
 
-		z = 1.0 / (2 * n + 1);
+		z = 1.0 / (2.0 * n + 1.0);
 
 	    if((n % 2) == 1) {
 	        z = z * -1.0;
