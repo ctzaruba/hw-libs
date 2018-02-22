@@ -12,10 +12,10 @@ Callback<void(void)>	ByzanceCore::_restart_follows_callback;
 
 Callback<void(bool)>	ByzanceCore::_bin_busy_callback;
 
-#define MAX_HOOK_IODAG2	11153959
+#define MAX_HOOK_IODAG3	10460631
 #define MAX_HOOK_DEVICE 1758912
 
-#define MAX_HOOK MAX_HOOK_IODAG2
+#define MAX_HOOK MAX_HOOK_IODAG3
 
 Ticker		ByzanceCore::_ticker;
 uint32_t	hook_cnt;
