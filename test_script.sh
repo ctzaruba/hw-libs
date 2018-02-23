@@ -150,7 +150,7 @@ function build_section(){
 		# If is example section, look up for json 
 			if [ $1 == "examples" ] ; then 
 
-				if ! [ -f $i/README.json ]; then
+				if ! [ -f $i/readme.json ]; then
 					
 					let "MISSING_JSON_COUNTER++"
 					MISSING_JSONS=$(printf "$MISSING_JSONS \n $DIR_NAME")
@@ -208,7 +208,7 @@ function build_section(){
 				fi
 
 				if [ "${TMP_MISSING}" == true ] ; then 
-					printf "${RED} (MISSING README.json)${NC} \n"
+					printf "${RED} (MISSING readme.json)${NC} \n"
 				else 
 					printf "\n"
 				fi
