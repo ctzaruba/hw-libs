@@ -45,10 +45,10 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 	if(ds1820.begin()) {
-		printf("initiated\n");
+		to_computer("initiated\n");
 		ds1820.setResolution(12);
 	}else{
-		printf("sensor not present\n");
+		to_computer("sensor not present\n");
 	}
 }
 
@@ -57,14 +57,9 @@ void loop(){
 
     ds1820.startConversion();   // start temperature conversion
     wait(1.0);                  // let DS1820 complete the temperature conversion
-    printf("temp = %3.1f\r\n", ds1820.read());     // read temperature
+    to_computer("temp = %3.1f\r\n", ds1820.read());     // read temperature
 	Thread::wait(500);
 }
-
-
-
-
-
 
 
 void to_computer(const char* format, ...){
