@@ -8,7 +8,9 @@ void init(){
 
 	// sahnu nekam do prdele na pamet
 	// mela by zacit blikat cervena LED
-	data = *(__IO uint8_t *)(TOMAS_ZARUBA);
+	//data = *(__IO uint8_t *)(TOMAS_ZARUBA);
+
+	__TOMAS_ZARUBA__
 }
 
 
