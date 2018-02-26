@@ -3,7 +3,7 @@
 #include "ExtMem.h"
 #include "extmem_config.h"
  
-#define DATA_SIZE		0
+#define DATA_SIZE		(int)1024
 #define DATA_ITERATION	1
 #define DATA_PART		EXTPART_USER
 #define DATA_OFFSET		0
@@ -17,21 +17,24 @@ uint32_t subsector_begin 	= 0;
 uint32_t subsector_counter	= 0;
 
 // nutne pro normalni beh
-uint32_t i 			= 0;
-uint32_t j 			= 0;
-uint32_t size		= 0;
-uint32_t bytes_ok	= 0;
-uint32_t bytes_err	= 0;
+int i 			= 0;
+int j 			= 0;
+int size		= 0;
+int bytes_ok	= 0;
+int bytes_err	= 0;
 
 // konstruktory
 Serial pc(SERIAL_TX, SERIAL_RX);
-DigitalOut ledSys(LED_SYS);
+
 DigitalOut ledRed(LED_RED);
-DigitalOut ledGrn(LED_GRN);
+DigitalOut ledGrn(LED_GREEN);
+DigitalOut ledBlu(LED_BLUE);
 
 ExtMem *extmem;
 
 void init() {
+
+	Byzance::led_module(false);
 
 	// Init spolecneho SPI.
 	ByzanceSpi* _spi = new ByzanceSpi(MEM_MOSI, MEM_MISO, MEM_CLK);
@@ -74,7 +77,7 @@ void init() {
 
 		// TODO: nahradit 4096 za prislusny define
 		pc.printf("Erasing %d subsector(s) from subsectors with number %d\n", subsector_counter, subsector_begin);
-		pc.printf("Erasing %d byte(s) from address 0x%08X\n", subsector_counter*4096, subsector_begin*4096);
+		pc.printf("Erasing %d byte(s) from address 0x%08X\n", subsector_counter*SPIFLASH_SUBSECTOR_SIZE, subsector_begin*SPIFLASH_SUBSECTOR_SIZE);
 
 		extmem->erase_subsectors(subsector_begin, subsector_counter);
 
@@ -116,19 +119,23 @@ void init() {
 // pokud se spatne zapsal alespon jediny chybny byte, blika SYS+RED
 
 void loop(){
+
 	if(bytes_err){
 		ledRed = 1;
 	} else {
 		ledGrn = 1;
 	}
-	ledSys = 1;
-	wait_ms(200);
+
+
+	Thread::wait(200);
+
 	if(bytes_err){
 		ledRed = 0;
 	} else {
 		ledGrn = 0;
 	}
-	ledSys = 0;
-	wait_ms(200);
+
+	Thread::wait(200);
+
 }
 
