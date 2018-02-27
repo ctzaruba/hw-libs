@@ -115,7 +115,12 @@ void MQTTInfo::blreport(picojson::value& json_data_incomming){
 	if(rc){
 		_result.rc = ERROR_CODE_LOCK_ERROR;
 	}else{
-		(*_result.json_out)["blreport"] = picojson::value((double)tmp32);
+
+		if(tmp32){
+			(*_result.json_out)["blreport"] = picojson::value(true);
+		} else {
+			(*_result.json_out)["blreport"] = picojson::value(false);
+		}
 
 		__INFO("blreport = %d\n", (int)tmp32);
 
