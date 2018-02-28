@@ -25,7 +25,11 @@ var message_3 = {
 }
 
 function execute(action) {
-   out("Test Script: " + action.getName());
+    out("Test Script: " + action.getName());
+   
+   // prepare some messages
+    var s1 = serialize(message_0).toString();
+    var s2 = serialize(message_2).toString();
        
    while(1) {
    
@@ -94,7 +98,37 @@ function execute(action) {
       mqttManager.publish("005000263136510236363332/d_in/test_dig", "Etiam sapien elit, consequat eget, tristique non, venenatis quis, ante.");
       Thread.sleep(1000);
       
+      /*
+       *   OVERFLOW
+       */
+      out("shitstorm of 1000 digital messages");
+      for (i = 0; i < 1000; i++) { 
+        mqttManager.publish("005000263136510236363332/d_in/test_dig", "0");
+        Thread.sleep(1);
+      } 
+      
+      out("waiting 10s to settle down");
+      Thread.sleep(10000);
+      
+      out("shitstorm of 1000 standard size messages");
+      for (i = 0; i < 1000; i++) {
+        mqttManager.publish("005000263136510236363332/m_in/test_msg_str", s1);
+      }
+      
+      out("waiting 10s to settle down");
+      Thread.sleep(10000);
+      
+      out("shitstorm of 1000 very large messages");
+      for (i = 0; i < 1000; i++) {
+        mqttManager.publish("005000263136510236363332/m_in/test_msg_str", s2);
+      }
+      
+      out("waiting 10s to settle down");
+      Thread.sleep(10000);
+      
    }
+   
+   
    
    action.setExitCode(0);
    action.setResultText("done.");
