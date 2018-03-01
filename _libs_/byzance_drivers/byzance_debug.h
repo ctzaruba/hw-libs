@@ -275,6 +275,13 @@ constexpr DebugLevel_t PCA9536_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 constexpr bool I2CWrapper_DEBUGGING = true;
 constexpr DebugLevel_t I2CWrapper_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
+/*
+ * I2CWrapper
+ */
+constexpr bool KeyManager_DEBUGGING = true;
+constexpr DebugLevel_t KeyManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0
 #else
