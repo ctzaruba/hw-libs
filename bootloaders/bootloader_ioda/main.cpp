@@ -11,7 +11,7 @@
 #include "struct_binary.h"
 #include "struct_config_ioda.h"
 #include "support_functions.h"
-
+#include "KeyManager.h"
 #include "ByzanceLogger.h"
 #include "BootloaderCommander.h"
 #include "macros_bootloader.h"
@@ -332,6 +332,11 @@ int main() {
      * Init configurator
      */
 	Configurator::init(extmem);
+
+	/*
+	 * Init keymanager
+	 */
+	KeyManager::instance(extmem);
 
     /*
      * Init binary manager

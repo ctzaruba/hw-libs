@@ -279,10 +279,13 @@ constexpr DebugLevel_t I2CWrapper_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * Knock detector
  */
 constexpr bool Knock_DEBUGGING = true;
-constexpr DebugLevel_t Knock_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t Knock_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
-
-
+/*
+ * KeyManager - required for lowpan
+ */
+constexpr bool KeyManager_DEBUGGING = true;
+constexpr DebugLevel_t KeyManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
 #if BYZANCE_BOOTLOADER

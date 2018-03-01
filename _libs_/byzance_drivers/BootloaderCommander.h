@@ -20,6 +20,7 @@
 #include "support_functions.h"
 #include "BinManager.h"
 #include "MqttManager.h"
+#include "KeyManager.h"
 
 #include "Configurator.h"
 
@@ -113,6 +114,8 @@ class BootloaderCommander{
 		static int cmd_memsize(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_format(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_firmware(cmd_type_t type, const char* arg, char* resp);
+
+		static int lowpan_credentials(cmd_type_t type, const char* arg, char* resp);
 
 		static const char* type_to_str(cmd_type_t type);
 
@@ -235,6 +238,8 @@ const struct_bootloader_cmd commands[] = {
 
 	// backup, restore
 	{COMMAND_TYPE_PARAM, "firmware",	BootloaderCommander::cmd_firmware},
+
+	{COMMAND_TYPE_PARAM, "lowpan_credentials",	BootloaderCommander::lowpan_credentials},
 
 };
 

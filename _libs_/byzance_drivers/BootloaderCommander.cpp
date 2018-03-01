@@ -1033,6 +1033,61 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 
 }
 
+int BootloaderCommander::lowpan_credentials(cmd_type_t type, const char* arg, char* resp){
+
+	UNUSED(type);
+	char name[32];
+	char key[16];
+
+	//try to find separator
+	char *pch = strchr(arg, '-');
+	if(pch == NULL){
+		strcpy(resp, "separator not found");
+		return COMMAND_RESPONSE_ERROR;
+	}
+
+	//calculate lengths
+	int len = strlen(arg);
+	int name_len = pch-arg;			//pch points to separator
+	int key_len = len-(pch-arg)-1;	//remaining len without separator
+
+	//fill name
+	if(name_len > sizeof(name)){
+		strcpy(resp, "name is too long");
+		return COMMAND_RESPONSE_ERROR;
+	}
+	memcpy(name,arg,name_len);
+	name[name_len]='\0';		//terminating character
+
+	//check key
+	if(key_len != 32){
+		strcpy(resp, "length of key is invalid");
+		return COMMAND_RESPONSE_ERROR;
+	}
+	for(int i = 0; i<32 ; i++){
+		char tmp = arg[name_len+1+i];
+		if( (tmp >= '0' && tmp <= '9') || (tmp >= 'a' && tmp <= 'f') || (tmp >= 'A' && tmp <= 'F')){
+			continue;
+		}else{
+			strcpy(resp, "key constains invalid character");
+			return COMMAND_RESPONSE_ERROR;
+		}
+	}
+
+	//convert string to char array
+	char temp_str[3];
+	temp_str[2] = '\0';		//fill terminating character
+	for(int i = 0; i<16 ; i++){
+		temp_str[0] = arg[name_len+1+i*2];		//fill upper half
+		temp_str[1] = arg[name_len+1+i*2+1];
+		key[i] = stoi(temp_str,NULL,16);		//convert it and store
+	}
+
+	KeyManager::instance()->set_network(0,name,key);
+	strcpy(resp, "saved");
+	return COMMAND_RESPONSE_OK;
+}
+
 const char* BootloaderCommander::type_to_str(cmd_type_t type){
 
 	if(type==COMMAND_TYPE_WITHOUT){

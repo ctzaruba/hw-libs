@@ -1,0 +1,115 @@
+/*
+ * KeyManager.cpp
+ *
+ *  Created on: 27. 2. 2018
+ *      Author: martin
+ */
+#include "KeyManager.h"
+
+REGISTER_DEBUG(KeyManager);
+
+KeyManager *KeyManager::_instance=NULL;
+
+KeyManager::KeyManager(ExtMem *mem){
+	_extmem = mem;
+	_init();
+}
+
+KeyManager *KeyManager::instance(ExtMem *mem){
+	if(_instance == NULL){
+		__TRACE("creating new key manager\n");
+		_instance = new KeyManager(mem);
+	}
+	return _instance;
+}
+
+int KeyManager::get_network(uint8_t i, lowpan_nwk_struct *p){
+	__TRACE("getting nwk %d\n",i);
+	if((i+1)*sizeof(lowpan_nwk_struct) > SECURE_BLOCK_SIZE)	{
+		__ERROR("get index exceeded\n");
+		return -1;
+	}
+	memcpy(p,_secure + i*sizeof(lowpan_nwk_struct),sizeof(lowpan_nwk_struct));
+	return 0;
+}
+
+lowpan_nwk_struct *KeyManager::_get_network_pointer(uint8_t i){
+	__TRACE("getting nwk pointer %d\n",i);
+	if((i+1)*sizeof(lowpan_nwk_struct) > SECURE_BLOCK_SIZE)	{
+		__WARNING("get index exceeded\n");
+		return NULL;
+	}
+	return (lowpan_nwk_struct *)(_secure + i*sizeof(lowpan_nwk_struct));
+}
+
+int KeyManager::set_network(uint8_t i, const char *name, const char key[16]){
+	if((i+1)*sizeof(lowpan_nwk_struct) > SECURE_BLOCK_SIZE)	{
+		__WARNING("set index exceeded\n");
+		return -1;
+	}
+	__TRACE("saving network %s\n",name);
+	lowpan_nwk_struct *p = (lowpan_nwk_struct *)(_secure + i*sizeof(lowpan_nwk_struct));
+	strcpy(p->name,name);
+	memcpy(p->key,key,16);
+	p->priority = 1;
+	p->validity = KEY_MANAGER_VALID_ROW;
+	_save();
+	return 0;
+}
+
+int KeyManager::set_default(){
+	memset(_secure,0,SECURE_BLOCK_SIZE);  //set all to zero
+	lowpan_nwk_struct *p;
+	int i=0;
+	p = _get_network_pointer(i);
+	while(p != NULL){
+		p->validity = KEY_MANAGER_INVALID_ROW;	//set all rows as invalid
+		i++;
+		p = _get_network_pointer(i);
+	}
+	_save();	//save it
+}
+
+void KeyManager::print_all_block(){
+	for(int i = 0; i< SECURE_BLOCK_SIZE; i++){
+		printf("%d\t%02x\t%c\n",i,_secure[i],_secure[i]);
+	}
+}
+
+int KeyManager::_init(uint32_t ms){
+
+	int rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_SECURE_BLOCK, _secure, SECURE_BLOCK_SIZE);
+	if(rc == EXTMEM_OK){
+		_initiased = true;
+		bool sector_is_valid = true;
+		int i=0;
+		lowpan_nwk_struct *p = _get_network_pointer(i);
+		while(p != NULL){
+			if(p->validity != KEY_MANAGER_VALID_ROW && p->validity != KEY_MANAGER_INVALID_ROW){
+				__WARNING("block is invalid\n");
+				sector_is_valid = false;
+				break;
+			}
+			i++;
+			p = _get_network_pointer(i);
+		}
+		if(!sector_is_valid){
+			set_default();
+		}
+	}else{
+		__ERROR("error reading from extmem\n");
+		_initiased = false;
+	}
+	return rc;
+}
+
+int KeyManager::_save(uint32_t ms){
+	int rc = _extmem->secure_write(EXTPART_CONFIG,EXTMEM_OFFSET_SECURE_BLOCK,_secure,SECURE_BLOCK_SIZE);
+	if(rc == EXTMEM_OK){
+		__TRACE("saving OK\n");
+	}
+	else{
+		__ERROR("saving failed\n");
+	}
+	return rc;
+}
