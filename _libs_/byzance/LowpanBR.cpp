@@ -8,6 +8,7 @@ static mem_stat_t heap_info;
 #include "NanostackRfPhyAtmel.h"
 #include "nsdynmemLIB.h"
 #include "ns_event_loop.h"
+#include "KeyManager.h"
 
 REGISTER_DEBUG(LowpanBR);
 
@@ -34,7 +35,7 @@ dodag_config_t dodag_config = {
 };
 
 const uint8_t pana_key[16]={0xcf, 0xce, 0xcd, 0xcc, 0xcb, 0xca, 0xc9, 0xc8, 0xc7, 0xc6, 0xc5, 0xc4, 0xc3, 0xc2, 0xc1, 0xc0};
-const net_link_layer_psk_security_info_s psk_key_info ={
+net_link_layer_psk_security_info_s psk_key_info ={
 		0x01,
 		{0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xab, 0xac, 0xad, 0xae, 0xaf}
 };
@@ -341,6 +342,9 @@ inline int8_t LowpanBR::_lowpan_init(){
 	if(ret<0){
     	__ERROR("arm_nwk_interface_configure_6lowpan_bootstrap_set failed with code %d\n",ret);
 	}
+	lowpan_nwk_struct nwk;
+	KeyManager::instance()->get_network(0,&nwk);
+	memcpy(psk_key_info.security_key,nwk.key,16);
 	ret = arm_nwk_link_layer_security_mode(_lowpanif, NET_SEC_MODE_PSK_LINK_SECURITY, 5, &psk_key_info);
 	if(ret<0){
     	__ERROR("arm_nwk_link_layer_security_mode failed with code %d\n",ret);
@@ -349,6 +353,7 @@ inline int8_t LowpanBR::_lowpan_init(){
 	arm_nwk_mac_address_read(_lowpanif, &mac_par);
 	br_setup.mac_panid=mac_par.mac_long[6]<<8|mac_par.mac_long[7];
 	br_setup.mac_short_adr=mac_par.mac_long[6]<<8|mac_par.mac_long[7];
+	memcpy(br_setup.network_id,nwk.name,16);
 	ret = arm_nwk_6lowpan_border_router_init(_lowpanif,&br_setup);
 	if(ret<0){
     	__ERROR("arm_nwk_6lowpan_border_router_init failed with code %d\n",ret);

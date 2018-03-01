@@ -17,7 +17,7 @@
 #include "MqttBuffer.h"
 #include "ByzanceClient.h"
 #include "ByzanceWorker.h"
-
+#include "KeyManager.h"
 #include "error_codes.h"
 
 #include "byzance_extern_declaration.h"
@@ -177,6 +177,13 @@ Byzance_Err_TypeDef Byzance::init(){
 	if(rc){
 		__ERROR("init: configurator init failed (code=%d)\n", rc);
 		ByzanceCore::catastropic_failure();
+	}
+
+	/*
+	 * Init configurator
+	 */
+	if(KeyManager::instance(_extmem)==NULL){
+		__ERROR("key manager not initiased\n");
 	}
 
 	/*
@@ -579,6 +586,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 			//ns_hal_init(NULL, 15920,  NULL,&heap_info);	//inicializace RAM
 			rf_phy = new RFWrapper();
 			int16_t rc = mesh.initialize((NanostackRfPhyAtmel*)rf_phy);			//inicializace mesh api
+			lowpan_nwk_struct nwk;
+			KeyManager::instance()->get_network(0, &nwk);
+			mesh.set_credentials(nwk.name,nwk.key);
 			if(rc < 0){
 				switch(rc){
 				case NSAPI_ERROR_DEVICE_ERROR:
