@@ -134,7 +134,7 @@ typedef enum {
 /*
  Offset a velikost (v bytech) device listu; samotny device list je alokovany od adresy 2048
  */
-#define EXTMEM_OFFSET_DEVLIST_COUNTER		(uint32_t)2048
+#define EXTMEM_OFFSET_SECURE_BLOCK		(uint32_t)2048
 #define EXTMEM_SIZEOF_DEVLIST_COUNTER		(uint32_t)4
 
 /*

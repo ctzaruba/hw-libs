@@ -7,9 +7,12 @@
 
 #ifndef BYZANCE_DRIVERS_KEYMANAGER_H_
 #define BYZANCE_DRIVERS_KEYMANAGER_H_
-#include "struct_config_ioda.h"
+
 #include "Configurator.h"
 #include "ExtMem.h"
+
+
+#define SECURE_BLOCK_SIZE 512
 
 struct lowpan_nwk_struct{
 	uint8_t priority;		//0 - unused; 1 - lowest
@@ -74,7 +77,7 @@ protected:
 
 	int _init(uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT){
 
-		int rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_DEVLIST_COUNTER, _secure, SECURE_BLOCK_SIZE);
+		int rc = _extmem->read_data(EXTPART_CONFIG, EXTMEM_OFFSET_SECURE_BLOCK, _secure, SECURE_BLOCK_SIZE);
 		if(rc == EXTMEM_OK){
 			_initiased = true;
 			int i=0;
@@ -92,7 +95,7 @@ protected:
 	}
 
 	int _save(uint32_t ms = CONFIGURATOR_DEFAULT_TIMEOUT){
-		int rc = _extmem->secure_write(EXTPART_CONFIG,EXTMEM_OFFSET_DEVLIST_COUNTER,_secure,SECURE_BLOCK_SIZE);
+		int rc = _extmem->secure_write(EXTPART_CONFIG,EXTMEM_OFFSET_SECURE_BLOCK,_secure,SECURE_BLOCK_SIZE);
 		if(rc == EXTMEM_OK){
 			printf("saving OK\n");
 		}
