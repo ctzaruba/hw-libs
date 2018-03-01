@@ -198,7 +198,7 @@ typedef enum {
     LED_GRN     = LED_GREEN, // compatibility
     LED_BLUE    = PD_15,
     LED_SYS     = LED_RED, // compatibility
-    LED1        = LED_RED,     // LED1 -> die led
+    LED1        = LED_RED,
     LED2        = LED_GREEN,
     USER_BUTTON = PA_0,
     USR         = USER_BUTTON,
