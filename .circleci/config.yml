@@ -16,7 +16,9 @@ jobs:
             sudo apt-get install gcc-arm-embedded
       - run:
           name: Build tests
-          command: bash test_script.sh
+          command: bash test_script.sh 
       - run:
-          name: Test LOG
+          name: FAILED LOG
           command: cat _logs_/BUILD_FAILED.log 
+          when: on_fail
+                
