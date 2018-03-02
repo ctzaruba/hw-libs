@@ -12,7 +12,7 @@ Knock::Knock(PinName acc_sda, PinName acc_scl, PinName mic):
 
 	//_tick.attach(callback(this, &Knock::tick), 0.001);
 
-	_thread = new Thread(osPriorityLow, 1024);
+	_thread = new Thread(osPriorityLow, 2048);
 	_thread->start(callback(this, &Knock::thread_func));
 
 }
@@ -21,34 +21,260 @@ Knock::~Knock(){
 
 }
 
-float mic_val;
-
 void Knock::thread_func(){
+
+	// current values
+	float acc_val = 0;
+	float mic_val = 0;
+
+	// maximum values
+	float acc_max = 0;
+	float mic_max = 0;
+
+	bool state_acc_previous = false;
+	bool state_mic_previous = false;
+
+	bool state_both_previous = false;
+
+	Timer t;
+	t.start();
+
+	Timer tim;
+	tim.start();
+
+	_stage = KNOCK_STAGE_WAITING;
+
+	sensor_event_t event = SENSOR_EVENT_NONE;
 
 	while(1){
 
-		// meas accelerometer
-		_acc.update_motion();
+		// shift acc values to the right
+		for(int i = NUMBER_OF_SAMPLES - 2; i >= 0; i--){
+			_acc_window[i + 1] = _acc_window[i];
+		}
 
+		// shift mic values to the right
+		for(int i = NUMBER_OF_SAMPLES - 2; i >= 0; i--){
+			_mic_window[i + 1] = _mic_window[i];
+		}
+
+		// read accelerometer
+		_acc.update_motion();
+		acc_val = sqrt(pow(_acc.ax, 2) + pow(_acc.ay, 2) + pow(_acc.az, 2));
+
+		// read microphone
 		mic_val = _mic.read();
 
-		__TRACE("mic_val = %f\n", mic_val);
+		// add new values to the left
+		_acc_window[0] = acc_val;
+		_mic_window[0] = mic_val;
 
-		// meas microphone
-		if(mic_val>0.5){
+		__TRACE("acc_val = %f, mic_val = %f\n", acc_val, mic_val);
 
-			__TRACE("calling callback\n");
+		acc_max = find_maximum(_acc_window);
 
-			// call callback
-			if(_knock_callback){
-				_knock_callback.call();
+		__TRACE("acc_array\n");
+		for(uint32_t i = 0; i<NUMBER_OF_SAMPLES; i++){
+			__TRACE("- %f\n", _acc_window[i]);
+		}
+		__TRACE("acc -> max = %f\n", acc_max);
+
+
+		mic_max = find_maximum(_mic_window);
+
+		__TRACE("mic_array\n");
+		for(uint32_t i = 0; i<NUMBER_OF_SAMPLES; i++){
+			__TRACE("- %f\n", _mic_window[i]);
+		}
+		__TRACE("mic -> max = %f\n", mic_max);
+
+		/*
+		 * ACCELEROMETER
+		 */
+		if(acc_max > ACC_THRESHOLD){
+
+			_state_acc = true;
+
+			// current state high, previous state low
+			// mic rise edge
+			if(!state_acc_previous){
+				__DEBUG("ACC RISE\n");
+			}
+
+		} else {
+
+			_state_acc = false;
+
+			// current state low, previous state high
+			// fall edge
+			if(state_acc_previous){
+				__DEBUG("ACC FALL\n");
+			}
+
+		}
+
+		state_acc_previous = _state_acc;
+
+		/*
+		 * MICROPHONE
+		 */
+		if(mic_max > MIC_THRESHOLD){
+
+			_state_mic = true;
+
+			// current state high, previous state low
+			// mic rise edge
+			if(!state_mic_previous){
+				__DEBUG("MIC RISE\n");
+			}
+
+		} else {
+
+			_state_mic = false;
+
+			// current state low, previous state high
+			// fall edge
+			if(state_mic_previous){
+				__DEBUG("MIC FALL\n");
+			}
+
+		}
+
+		state_mic_previous = _state_mic;
+
+		/*
+		 * BOTH SENSORS TOGETHER
+		 */
+		if(_state_acc && _state_mic){
+
+			_state_both = true;
+
+			// both current state high, previous state low
+			// rise edge
+			if(!state_both_previous){
+				__DEBUG("BOTH RISE; t = %d ms\n", t.read_ms());
+				event = SENSOR_EVENT_RISE;
+				t.reset();
+			}
+
+		} else {
+
+			_state_both = false;
+
+			// some of them low, previously both high
+			if(state_both_previous){
+				__DEBUG("SOME OF SENSORS DOWN; t = %d ms\n", t.read_ms());
+				event = SENSOR_EVENT_FALL;
+				t.reset();
+			}
+
+		}
+
+
+
+		/*
+		 * STATE MACHINE
+		 */
+
+		// stage 1
+		// waiting for peak
+		if(_stage == KNOCK_STAGE_WAITING){
+
+			// both sensors rise event
+			if(event == SENSOR_EVENT_RISE){
+
+				// time was LONG enough (which is good) -> switch to the next stage
+				if(tim.read_ms()>TIME_WAITING){
+					_stage = KNOCK_STAGE_PEAK;
+					__WARNING("(STAGE 1) SWITCHING 1->2, time was = %d\n", tim.read_ms());
+
+				// time was TOO SHORT -> reset stage 1
+				} else {
+					_stage = KNOCK_STAGE_WAITING;
+					__WARNING("(STAGE 1) RESET, time was = %d\n", tim.read_ms());
+				}
+
+				tim.reset();
 			}
 		}
 
-		Thread::wait(100);
-		__TRACE("running...\n");
+		if(_stage == KNOCK_STAGE_PEAK){
+
+			// both sensors fall event
+			if(event == SENSOR_EVENT_FALL){
+
+				// time is SHORT enough (which is good, because there was short peak) -> switch to the next stage
+				if(tim.read_ms()<TIME_PEAK){
+
+					_stage = KNOCK_STAGE_AFTER;
+					__WARNING("(STAGE 2) SWITCHING 2->3, time was = %d\n", tim.read_ms());
+
+				// time was TOO LONG (probably some long noise) -> return to the stage 1
+				} else {
+					_stage = KNOCK_STAGE_WAITING;
+					__WARNING("(STAGE 2) TOO LONG PEAK -> SWITCHED 2->1, time was = %d\n", tim.read_ms());
+				}
+
+				tim.reset();
+			}
+		}
+
+
+		if(_stage == KNOCK_STAGE_AFTER){
+
+			if(event == SENSOR_EVENT_RISE){
+
+				__WARNING("(STAGE 3) too fast rise interrupt -> switching STAGE 3->1\n");
+				_stage = KNOCK_STAGE_WAITING;
+				tim.reset();
+
+			} else {
+
+				// time was long enough
+				if(tim.read_ms()>TIME_AFTER){
+
+					__WARNING("(STAGE 3) FINAL STAGE FINISHED, time was = %d\n", tim.read_ms());
+
+					__WARNING("(STAGE 3) CALLING CALLBACK + SWITCHING STAGE 3->1\n");
+
+					// call callback
+					if(_knock_callback){
+						_knock_callback.call();
+					}
+
+					_stage = KNOCK_STAGE_WAITING;
+
+
+					tim.reset();
+
+				}
+
+			}
+
+		}
+
+		state_both_previous = _state_both;
+
+		event = SENSOR_EVENT_NONE;
+
+		__TRACE("****************************************\n");
+
+		Thread::wait(10);
 	}
 
+}
+
+float Knock::find_maximum(float* array){
+
+	float max = 0;
+
+	for(uint32_t i = 0; i<NUMBER_OF_SAMPLES; i++){
+		if(array[i] > max){
+			max = array[i];
+		}
+	}
+
+	return max;
 }
 
 void Knock::attach_knock_detection(void (*function)(void)) {

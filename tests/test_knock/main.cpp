@@ -52,7 +52,13 @@ void loop(){
 	while(1){
 
 		if(knock_flag){
-			to_computer("knocked!!!\n");
+			to_computer("**************************\n");
+			to_computer("**************************\n");
+			to_computer("**************************\n");
+			to_computer("*         KNOCKED\n");
+			to_computer("**************************\n");
+			to_computer("**************************\n");
+			to_computer("**************************\n");
 			knock_flag = false;
 		} else {
 			to_computer("waiting...\n");
