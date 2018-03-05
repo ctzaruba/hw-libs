@@ -101,17 +101,6 @@ void Knock::thread_func(){
 		/*
 		 * MEASURE DATA
 		 */
-		// read accelerometer
-		/*
-		_acc.update_motion();
-		acc_val = sqrt(pow(_acc.ax, 2) + pow(_acc.ay, 2) + pow(_acc.az, 2));
-
-
-		// read microphone
-		mic_val = _mic.read();
-
-		*/
-
 		read_raw_acc(&acc_val);
 		read_raw_mic(&mic_val);
 
@@ -129,10 +118,10 @@ void Knock::thread_func(){
 			_mic_window[i + 1] = _mic_window[i];
 		}
 
-
+		// remove offset and normalize
 		// add new values to the left
-		_acc_window[0] = acc_val;
-		_mic_window[0] = mic_val;
+		_acc_window[0] = (acc_val-_offset_acc)*_coef_acc;
+		_mic_window[0] = (mic_val-_offset_mic)*_coef_mic;
 
 		__TRACE("acc_val = %f, mic_val = %f\n", acc_val, mic_val);
 
@@ -142,7 +131,7 @@ void Knock::thread_func(){
 		for(uint32_t i = 0; i<NUMBER_OF_SAMPLES; i++){
 			__TRACE("- %f\n", _acc_window[i]);
 		}
-		__TRACE("acc -> max = %f\n", acc_max);
+		__DEBUG("acc -> max = %f\n", acc_max);
 
 
 		mic_max = find_maximum(_mic_window);
@@ -151,8 +140,9 @@ void Knock::thread_func(){
 		for(uint32_t i = 0; i<NUMBER_OF_SAMPLES; i++){
 			__TRACE("- %f\n", _mic_window[i]);
 		}
-		__TRACE("mic -> max = %f\n", mic_max);
+		__DEBUG("mic -> max = %f\n", mic_max);
 
+#ifdef NECHCI
 		/*
 		 * ACCELEROMETER
 		 */
@@ -211,6 +201,35 @@ void Knock::thread_func(){
 		 * BOTH SENSORS TOGETHER
 		 */
 		if(_state_acc && _state_mic){
+
+			_state_both = true;
+
+			// both current state high, previous state low
+			// rise edge
+			if(!state_both_previous){
+				__DEBUG("BOTH RISE; t = %d ms\n", t.read_ms());
+				event = SENSOR_EVENT_RISE;
+				t.reset();
+			}
+
+		} else {
+
+			_state_both = false;
+
+			// some of them low, previously both high
+			if(state_both_previous){
+				__DEBUG("SOME OF SENSORS DOWN; t = %d ms\n", t.read_ms());
+				event = SENSOR_EVENT_FALL;
+				t.reset();
+			}
+
+		}
+#endif
+
+		/*
+		 * BOTH SENSORS TOGETHER - new
+		 */
+		if((acc_max + mic_max)>1){
 
 			_state_both = true;
 
