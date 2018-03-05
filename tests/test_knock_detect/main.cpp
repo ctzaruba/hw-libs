@@ -22,6 +22,14 @@ bool knock_flag = false;
 
 Knock knock(X07, X06, X00);
 
+typedef enum : unsigned char {
+	KNOCK_STAGE_IDLE, 		// nothing is happening
+	KNOCK_STAGE_KNOCKED,	// somebody knocked 3 times and waiting for confirmation
+	KNOCK_STAGE_CONFIRMED,	// knocking confirmed -> call izs
+} izs_stage_t;
+
+#define KNOCK_INTERVAL 5000
+
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
@@ -51,22 +59,53 @@ void init(){
 
 void loop(){
 
+	izs_stage_t stage = KNOCK_STAGE_IDLE;
+	int knocks = 0;
+	Timer t;
+	t.start();
+
 	while(1){
 
-		if(knock_flag){
-			to_computer("**************************\n");
-			to_computer("**************************\n");
-			to_computer("**************************\n");
-			to_computer("*         KNOCKED\n");
-			to_computer("**************************\n");
-			to_computer("**************************\n");
-			to_computer("**************************\n");
-			knock_flag = false;
-		} else {
-			to_computer("waiting...\n");
+		if((stage == KNOCK_STAGE_KNOCKED) && (t.read_ms()>KNOCK_INTERVAL)){
+			to_computer("stage KNOCKED -> IDLE\n");
+			knocks = 0;
+			stage = KNOCK_STAGE_IDLE;
 		}
 
-		Thread::wait(100);
+		if(knock_flag){
+
+			knocks++;
+
+			to_computer("**************************\n");
+			to_computer("**************************\n");
+			to_computer("**************************\n");
+			to_computer("*         KNOCK counter = %d\n", knocks);
+			to_computer("**************************\n");
+			to_computer("**************************\n");
+			to_computer("**************************\n");
+
+			if(knocks==3){
+
+				if(stage==KNOCK_STAGE_IDLE){
+					stage = KNOCK_STAGE_KNOCKED;
+					to_computer("stage IDLE -> KNOCKED\n");
+				} else if(stage == KNOCK_STAGE_KNOCKED){
+					stage = KNOCK_STAGE_CONFIRMED;
+					to_computer("stage KNOCKED -> CONFIRMED\n");
+				}
+
+				knocks = 0;
+				t.reset();
+
+			}
+
+
+			knock_flag = false;
+		} else {
+			//to_computer("waiting...\n");
+		}
+
+		Thread::wait(10);
 	}
 }
 
