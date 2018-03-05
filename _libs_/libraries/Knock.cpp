@@ -34,6 +34,45 @@ void Knock::stop(){
 	_thread->terminate();
 }
 
+int Knock::read_raw_acc(float* val){
+
+	_acc.update_motion();
+	*val = sqrt(pow(_acc.ax, 2) + pow(_acc.ay, 2) + pow(_acc.az, 2));
+
+	// todo: return some code if read failed
+
+	return 0;
+
+}
+
+int Knock::read_raw_mic(float* val){
+
+	*val = _mic.read();
+
+	// todo: return some code if read failed
+	return 0;
+}
+
+int Knock::set_acc_calibration(float offset, float coef){
+
+	// TODO: filter obviously invalid params
+
+	_offset_acc = offset;
+	_coef_acc	= coef;
+
+	return 0;
+}
+
+int Knock::set_mic_calibration(float offset, float coef){
+
+	// TODO: filter obviously invalid params
+
+	_offset_mic = offset;
+	_coef_mic	= coef;
+
+	return 0;
+}
+
 void Knock::thread_func(){
 
 	// current values
@@ -63,11 +102,19 @@ void Knock::thread_func(){
 		 * MEASURE DATA
 		 */
 		// read accelerometer
+		/*
 		_acc.update_motion();
 		acc_val = sqrt(pow(_acc.ax, 2) + pow(_acc.ay, 2) + pow(_acc.az, 2));
 
+
 		// read microphone
 		mic_val = _mic.read();
+
+		*/
+
+		read_raw_acc(&acc_val);
+		read_raw_mic(&mic_val);
+
 
 		/*
 		 * STORE DATA

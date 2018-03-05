@@ -47,6 +47,12 @@ class Knock {
 		void start();
 		void stop();
 
+		int read_raw_acc(float* val);
+		int read_raw_mic(float* val);
+
+		int set_acc_calibration(float offset, float coef);
+		int set_mic_calibration(float offset, float coef);
+
 		void attach_knock_detection(void (*function)(void));
 
 		template<typename T>
