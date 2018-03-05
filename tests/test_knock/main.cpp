@@ -45,6 +45,8 @@ void init(){
 
 	knock.attach_knock_detection(&knock_detected);
 
+	knock.start();
+
 }
 
 void loop(){

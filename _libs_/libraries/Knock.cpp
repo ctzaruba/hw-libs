@@ -10,15 +10,28 @@ Knock::Knock(PinName acc_sda, PinName acc_scl, PinName mic):
 	_acc.set_Ascale(AFS_2G);
 	_acc.set_Gscale(GFS_250DPS);
 
-	//_tick.attach(callback(this, &Knock::tick), 0.001);
+	_offset_acc = 0.800;
+	_offset_mic = 0.350;
+
+	_coef_acc	= 0.625;
+	_coef_mic	= 2.222;
+
+	_stage = KNOCK_STAGE_WAITING;
 
 	_thread = new Thread(osPriorityLow, 2048);
-	_thread->start(callback(this, &Knock::thread_func));
 
 }
 
 Knock::~Knock(){
 
+}
+
+void Knock::start(){
+	_thread->start(callback(this, &Knock::thread_func));
+}
+
+void Knock::stop(){
+	_thread->terminate();
 }
 
 void Knock::thread_func(){
@@ -42,12 +55,23 @@ void Knock::thread_func(){
 	Timer tim;
 	tim.start();
 
-	_stage = KNOCK_STAGE_WAITING;
-
 	sensor_event_t event = SENSOR_EVENT_NONE;
 
 	while(1){
 
+		/*
+		 * MEASURE DATA
+		 */
+		// read accelerometer
+		_acc.update_motion();
+		acc_val = sqrt(pow(_acc.ax, 2) + pow(_acc.ay, 2) + pow(_acc.az, 2));
+
+		// read microphone
+		mic_val = _mic.read();
+
+		/*
+		 * STORE DATA
+		 */
 		// shift acc values to the right
 		for(int i = NUMBER_OF_SAMPLES - 2; i >= 0; i--){
 			_acc_window[i + 1] = _acc_window[i];
@@ -58,12 +82,6 @@ void Knock::thread_func(){
 			_mic_window[i + 1] = _mic_window[i];
 		}
 
-		// read accelerometer
-		_acc.update_motion();
-		acc_val = sqrt(pow(_acc.ax, 2) + pow(_acc.ay, 2) + pow(_acc.az, 2));
-
-		// read microphone
-		mic_val = _mic.read();
 
 		// add new values to the left
 		_acc_window[0] = acc_val;

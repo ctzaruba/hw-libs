@@ -44,6 +44,9 @@ class Knock {
 		Knock(PinName acc_sda, PinName acc_scl, PinName mic);
 		~Knock();
 
+		void start();
+		void stop();
+
 		void attach_knock_detection(void (*function)(void));
 
 		template<typename T>
@@ -76,6 +79,12 @@ class Knock {
 		bool	_state_both = false;
 
 		knock_stage_t _stage;
+
+		float	_offset_acc;
+		float	_offset_mic;
+
+		float	_coef_acc;
+		float	_coef_mic;
 
 	    Callback<void(void)>	_knock_callback;
 
