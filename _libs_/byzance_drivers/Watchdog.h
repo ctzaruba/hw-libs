@@ -36,7 +36,7 @@ public:
 private:
 	static Watchdog* _inst;
 	Watchdog();
-	RESET_SOURCE_TYPE reset_source;
+	RESET_SOURCE_TYPE _reset_source;
 };
 
 #endif /* BYZANCE_DRIVERS_WATCHDOG_H_ */

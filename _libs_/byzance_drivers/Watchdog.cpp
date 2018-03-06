@@ -24,19 +24,19 @@ Watchdog::Watchdog() {
 
     // capture the cause of the previous reset
     if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST)) {
-    	reset_source = RESET_SOURCE_IWD;
+    	_reset_source = RESET_SOURCE_IWD;
     } else if (__HAL_RCC_GET_FLAG(RCC_FLAG_PINRST)) {
-    	reset_source = RESET_SOURCE_PIN;
+    	_reset_source = RESET_SOURCE_PIN;
     }else if (__HAL_RCC_GET_FLAG(RCC_FLAG_PORRST)) {
-    	reset_source = RESET_SOURCE_POR;
+    	_reset_source = RESET_SOURCE_POR;
     }else if (__HAL_RCC_GET_FLAG(RCC_FLAG_SFTRST)) {
-    	reset_source = RESET_SOURCE_SW;
+    	_reset_source = RESET_SOURCE_SW;
     }else if (__HAL_RCC_GET_FLAG(RCC_FLAG_WWDGRST)) {
-    	reset_source = RESET_SOURCE_WWD;
+    	_reset_source = RESET_SOURCE_WWD;
     }else if (__HAL_RCC_GET_FLAG(RCC_FLAG_LPWRRST)) {
-    	reset_source = RESET_SOURCE_LOW_POWER;
+    	_reset_source = RESET_SOURCE_LOW_POWER;
     } else{
-    	reset_source = RESET_SOURCE_UNKNOWN;
+    	_reset_source = RESET_SOURCE_UNKNOWN;
     }
 }
 
@@ -129,14 +129,14 @@ RESET_SOURCE_TYPE Watchdog::caused_reset() {
 
 	__TRACE("caused_reset\n");
 
-    return reset_source;
+    return _reset_source;
 }
 
 RESET_SOURCE_TYPE Watchdog::caused_reset(char * txt) {
 
 	__TRACE("caused_reset\n");
 
-	switch (reset_source) {
+	switch (_reset_source) {
 		case RESET_SOURCE_PIN:
 			strcpy(txt, "PIN");
 			break;
@@ -163,7 +163,7 @@ RESET_SOURCE_TYPE Watchdog::caused_reset(char * txt) {
 			break;
 	}
 
-    return reset_source;
+    return _reset_source;
 }
 
 
