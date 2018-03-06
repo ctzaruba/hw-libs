@@ -24,11 +24,15 @@ Knock knock(X07, X06, X00);
 
 typedef enum : unsigned char {
 	KNOCK_STAGE_IDLE, 		// nothing is happening
+	KNOCK_STAGE_KNOCKING1,	// knocking1 in progress
 	KNOCK_STAGE_KNOCKED,	// somebody knocked 3 times and waiting for confirmation
+	KNOCK_STAGE_KNOCKING2,	// knocking2 in progress
 	KNOCK_STAGE_CONFIRMED,	// knocking confirmed -> call izs
 } izs_stage_t;
 
-#define KNOCK_INTERVAL 5000
+#define KNOCK_INTERVAL_BETWEEN		3000
+#define KNOCK_INTERVAL_KNOCKED		20000
+#define KNOCK_INTERVAL_CONFIRMED	60000
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -64,41 +68,99 @@ void loop(){
 	Timer t;
 	t.start();
 
+	int pomocny;
+
 	while(1){
 
-		if((stage == KNOCK_STAGE_KNOCKED) && (t.read_ms()>KNOCK_INTERVAL)){
+		if(pomocny==100){
+			to_computer("t = %d\n", t.read_ms());
+			pomocny = 0;
+		}
+
+		pomocny++;
+
+		// switch from KNOCKING1 back to Idle (because of timeout)
+		if((stage == KNOCK_STAGE_KNOCKING1) && (t.read_ms()>KNOCK_INTERVAL_BETWEEN)){
+			to_computer("stage KNOCKING1 -> IDLE\n");
+			knocks = 0;
+			stage = KNOCK_STAGE_IDLE;
+		}
+
+		// switch from KNOCKED back to Idle (because of timeout)
+		if((stage == KNOCK_STAGE_KNOCKED) && (t.read_ms()>KNOCK_INTERVAL_KNOCKED)){
 			to_computer("stage KNOCKED -> IDLE\n");
+			knocks = 0;
+			stage = KNOCK_STAGE_IDLE;
+		}
+
+		// switch from KNOCKING2 back to Idle (because of timeout)
+		if((stage == KNOCK_STAGE_KNOCKING2) && (t.read_ms()>KNOCK_INTERVAL_BETWEEN)){
+			to_computer("stage KNOCKING2 -> IDLE\n");
+			knocks = 0;
+			stage = KNOCK_STAGE_IDLE;
+		}
+
+		// switch from CONFIRMED back to Idle (because of timeout)
+		if((stage == KNOCK_STAGE_CONFIRMED) && (t.read_ms()>KNOCK_INTERVAL_CONFIRMED)){
+			to_computer("stage CONFIRMED -> IDLE\n");
 			knocks = 0;
 			stage = KNOCK_STAGE_IDLE;
 		}
 
 		if(knock_flag){
 
-			knocks++;
+			if(stage == KNOCK_STAGE_CONFIRMED){
 
-			to_computer("**************************\n");
-			to_computer("**************************\n");
-			to_computer("**************************\n");
-			to_computer("*         KNOCK counter = %d\n", knocks);
-			to_computer("**************************\n");
-			to_computer("**************************\n");
-			to_computer("**************************\n");
+				// no knock increment
 
-			if(knocks==3){
+				to_computer("**************************\n");
+				to_computer("**************************\n");
+				to_computer("**************************\n");
+				to_computer("*   EMERGENCY MODE        \n");
+				to_computer("*   Waiting to cool down  \n");
+				to_computer("**************************\n");
+				to_computer("**************************\n");
+				to_computer("**************************\n");
 
-				if(stage==KNOCK_STAGE_IDLE){
-					stage = KNOCK_STAGE_KNOCKED;
-					to_computer("stage IDLE -> KNOCKED\n");
-				} else if(stage == KNOCK_STAGE_KNOCKED){
-					stage = KNOCK_STAGE_CONFIRMED;
-					to_computer("stage KNOCKED -> CONFIRMED\n");
-				}
+			} else {
 
-				knocks = 0;
+				knocks++;
+
+				to_computer("**************************\n");
+				to_computer("**************************\n");
+				to_computer("**************************\n");
+				to_computer("*       KNOCK counter = %d\n", knocks);
+				to_computer("**************************\n");
+				to_computer("**************************\n");
+				to_computer("**************************\n");
+
 				t.reset();
+			}
+
+			if(stage==KNOCK_STAGE_IDLE){
+				stage = KNOCK_STAGE_KNOCKING1;
+				to_computer("stage IDLE -> KNOCKING1\n");
 
 			}
 
+			if(stage==KNOCK_STAGE_KNOCKED){
+				stage = KNOCK_STAGE_KNOCKING2;
+				to_computer("stage KNOCKED -> KNOCKING2\n");
+			}
+
+			if(knocks==3){
+
+				if(stage==KNOCK_STAGE_KNOCKING1){
+					stage = KNOCK_STAGE_KNOCKED;
+					to_computer("stage KNOCKING1 -> KNOCKED\n");
+				} else if(stage == KNOCK_STAGE_KNOCKING2){
+					stage = KNOCK_STAGE_CONFIRMED;
+					to_computer("stage KNOCKING2 -> CONFIRMED\n");
+				}
+
+				knocks = 0;
+
+			}
 
 			knock_flag = false;
 		} else {
