@@ -1,21 +1,32 @@
 #include "byzance.h"
 
-USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
+Serial		pc(SERIAL_TX, SERIAL_RX);
+//USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 
 void StandbyMode_Measure(void);
 void ETH_PhyEnterPowerDownMode(void);
 
 void init(){
 
-	usb.printf("CPU started; mac = %s\n", Byzance::get_mac_address());
+	pc.baud(115200);
+
+	pc.printf("CPU started\n");
 
 	Thread::wait(10000);
 
-	usb.printf("Going to STANDBY; mac = %s\n", Byzance::get_mac_address());
+	pc.printf("Going to STANDBY\n");
 	Thread::wait(20);
 
-	//ETH_PhyEnterPowerDownMode();
-	//StandbyMode_Measure();
+	ETH_PhyEnterPowerDownMode();
+	Thread::wait(20);
+
+	StandbyMode_Measure();
+
+}
+
+void loop(){
+	pc.printf("Running...\n");
+	Thread::wait(1000);
 }
 
 /**
@@ -61,66 +72,95 @@ void StandbyMode_Measure(void)
   * @param  None
   * @retval None
   */
-#ifdef NOSLEEP
 void ETH_PhyEnterPowerDownMode(void)
 {
-  ETH_HandleTypeDef heth;
-  GPIO_InitTypeDef GPIO_InitStruct;
-  uint32_t phyregval = 0;
 
-  /* This part of code is used only when the ETH peripheral is disabled
-	   when the ETH is used in the application this initialization code
-	   is called in HAL_ETH_MspInit() function  ***********************/
+#define INIT_LL
 
-	/* Enable GPIO clocks*/
-  __HAL_RCC_GPIOA_CLK_ENABLE();
-  __HAL_RCC_GPIOC_CLK_ENABLE();
+#ifdef INIT_LL
+	GPIO_InitTypeDef GPIO_InitStructure;
 
-  /* Configure PA2: ETH_MDIO */
-  GPIO_InitStruct.Speed = GPIO_SPEED_HIGH;
-  GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Alternate = GPIO_AF11_ETH;
-  GPIO_InitStruct.Pin = GPIO_PIN_1 | GPIO_PIN_2;
-  HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+	/*
+	* ALREADY DONE FROM stm32f4_eth_init
+	*/
+	__HAL_RCC_GPIOA_CLK_ENABLE();
+	__HAL_RCC_GPIOB_CLK_ENABLE();
+	__HAL_RCC_GPIOC_CLK_ENABLE();
 
-  /* Configure PC1: ETH_MDC */
-  GPIO_InitStruct.Pin = GPIO_PIN_1;
-  HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
+	/**ETH GPIO Configuration
+	   PC1     ------> ETH_MDC
+	   PA1     ------> ETH_REF_CLK
+	   PA2     ------> ETH_MDIO
+	   PA7     ------> ETH_CRS_DV
+	   PC4     ------> ETH_RXD0
+	   PC5     ------> ETH_RXD1
+	   PB11     ------> ETH_TX_EN
+	   PB12     ------> ETH_TXD0
+	   PB13     ------> ETH_TXD1
+	 */
 
-  /* Enable the ETH peripheral clocks */
+  GPIO_InitStructure.Speed = GPIO_SPEED_HIGH;
+  GPIO_InitStructure.Mode = GPIO_MODE_AF_PP;
+  GPIO_InitStructure.Pull = GPIO_NOPULL;
+  GPIO_InitStructure.Alternate = GPIO_AF11_ETH;
+  GPIO_InitStructure.Pin = GPIO_PIN_1 | GPIO_PIN_4 | GPIO_PIN_5;
+  HAL_GPIO_Init(GPIOC, &GPIO_InitStructure);
+
+  GPIO_InitStructure.Pin = GPIO_PIN_1 | GPIO_PIN_2 | GPIO_PIN_7;
+  HAL_GPIO_Init(GPIOA, &GPIO_InitStructure);
+
+  GPIO_InitStructure.Pin = GPIO_PIN_11 | GPIO_PIN_12 | GPIO_PIN_13;
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStructure);
+
+  /* Enable the Ethernet global Interrupt */
+  HAL_NVIC_SetPriority(ETH_IRQn, 0x7, 0);
+  HAL_NVIC_EnableIRQ(ETH_IRQn);
+
+  /* Enable ETHERNET clock */
   __HAL_RCC_ETH_CLK_ENABLE();
+#endif
+
+  ETH_HandleTypeDef heth;
+  uint32_t phyregval = 0;
 
   /* Set ETH Handle parameters */
   heth.Instance = ETH;
-  heth.Init.PhyAddress = LAN8742A_PHY_ADDRESS;
+  heth.Init.PhyAddress = 0x00;
 
   /* Configure MDC clock: the MDC Clock Range configuration
 	   depends on the system clock: 180Mhz/102 = 1.76MHz  */
   /* MDC: a periodic clock that provides the timing reference for
 	   the MDIO data transfer which shouldn't exceed the maximum frequency of 2.5 MHz.*/
-  heth.Instance->MACMIIAR = (uint32_t)ETH_MACMIIAR_CR_Div102;
+  //heth.Instance->MACMIIAR = (uint32_t)ETH_MACMIIAR_CR_Div102;
 
   /*****************************************************************/
 
   /* ETH PHY configuration in Power Down mode **********************/
 
   /* Read ETH PHY control register */
-  HAL_ETH_ReadPHYRegister(&heth, PHY_BCR, &phyregval);
+
+  HAL_StatusTypeDef rc;
+
+  rc = HAL_ETH_ReadPHYRegister(&heth, PHY_BCR, &phyregval);
+  pc.printf("rc = %d\n", rc);
 
   /* Set Power down mode bit */
+  pc.printf("regval = %X\n", phyregval);
   phyregval |= PHY_POWERDOWN;
+  pc.printf("regval = %X\n", phyregval);
 
   /* Write new value to ETH PHY control register */
-  HAL_ETH_WritePHYRegister(&heth, PHY_BCR, phyregval);
+  rc = HAL_ETH_WritePHYRegister(&heth, PHY_BCR, phyregval);
+  pc.printf("rc = %d\n", rc);
 
   /*****************************************************************/
 
   /* Disable periph CLKs */
-  __HAL_RCC_GPIOA_CLK_DISABLE();
-  __HAL_RCC_GPIOC_CLK_DISABLE();
-  __HAL_RCC_ETH_CLK_DISABLE();
+	__HAL_RCC_GPIOA_CLK_DISABLE();
+	__HAL_RCC_GPIOB_CLK_DISABLE();
+	__HAL_RCC_GPIOC_CLK_DISABLE();
+	__HAL_RCC_ETH_CLK_DISABLE();
+
 }
-#endif
 
 
