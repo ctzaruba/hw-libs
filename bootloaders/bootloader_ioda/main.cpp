@@ -389,7 +389,7 @@ void bootloader_app(){
 	get_fullid(full_id);
 	BOOTLOADER_BLREPORT("* FULL ID is %s\n", full_id);
 	char mac_addr[64];
-	get_mac_address(mac_addr);
+	get_mac_address_ascii(mac_addr);
 	BOOTLOADER_BLREPORT("* MAC address is %s\n", mac_addr);
 
 	Configurator::get_alias(buff);

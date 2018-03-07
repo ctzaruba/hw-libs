@@ -18,8 +18,8 @@
 #define STM32_UUID ((uint32_t *)0x1FFF7A10)		// STM32F4 - RM0090.pdf
 #define FULL_ID_LENGTH				((uint8_t)24)	// Delka stringu s Full ID
 
-void get_mac_address(char *addr);
-void get_mac_address(uint64_t * mac_int);
+void get_mac_address_ascii(char *addr);
+void get_mac_address_raw(uint64_t * mac_int);
 void mac_to_bytes(const char* mac, char* bytes);
 
 int get_subpart(string base, string& sub, uint8_t level, char c);

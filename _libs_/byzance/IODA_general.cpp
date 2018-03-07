@@ -678,10 +678,14 @@ const char* Byzance::get_ip_address(){
 }
 
 const char* Byzance::get_mac_address(){
-	if(_link_connected){
+
+	if(_itf){
+
 		return _itf->get_mac_address();
 	}
+
 	return "00:00:00:00:00:00";
+
 }
 
 void Byzance::attach_link_connection_changed(void (*function)(bool)) {

@@ -493,7 +493,7 @@ int BootloaderCommander::cmd_mac(cmd_type_t type, const char* arg, char* resp){
 
 	// expected in format XX:XX:XX:XX:XX:XX
 	char saved_mac_ascii[32] = {0};
-	get_mac_address(saved_mac_ascii);
+	get_mac_address_ascii(saved_mac_ascii);
 
 	if (type == COMMAND_TYPE_PARAM){
 

@@ -103,7 +103,7 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		response += "<tr><td>mac_address</td><td>";
 		char mac_addr[64];
-		get_mac_address(mac_addr);
+		get_mac_address_ascii(mac_addr);
 		response+=mac_addr;
 		response+="</td></tr>\n";
 		response+="<tr><td>full_id</td><td>";

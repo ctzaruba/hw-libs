@@ -339,7 +339,7 @@ void MQTTInfo::mac(picojson::value& json_data_incomming){
 
 	// determine mac address
 	char mac_addr[32];
-	get_mac_address(mac_addr);
+	get_mac_address_ascii(mac_addr);
 	(*_result.json_out)["mac"] = picojson::value(mac_addr);
 	__INFO("mac: %s\n", mac_addr);
 

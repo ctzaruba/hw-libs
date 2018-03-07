@@ -1,42 +1,21 @@
 #include "support_functions.h"
 #include "otp.h"
 
-void get_mac_address(char* addr) {
-    char mac[6];
-    int startAddress = 0x1FFF7800;
-    int macOffset =  0;
-   /* while(macOffset < (32-6)) {
-        if ((*(volatile char *)(startAddress + macOffset)) != 0x00) {
-            break;
-        }
-        ++macOffset;
-    }   */
-    mac[0] = *(volatile char *)(startAddress + macOffset + 0);
-    mac[1] = *(volatile char *)(startAddress + macOffset + 1);
-    mac[2] = *(volatile char *)(startAddress + macOffset + 2);
-    mac[3] = *(volatile char *)(startAddress + macOffset + 3);
-    mac[4] = *(volatile char *)(startAddress + macOffset + 4);
-    mac[5] = *(volatile char *)(startAddress + macOffset + 5);
+void get_mac_address_ascii(char* addr) {
+    
+	char mac[6];
+
+    mbed_mac_address(mac);
+    
     sprintf(addr, "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 }
 
 
-void get_mac_address(uint64_t * mac_int){
-    char mac[6];
-    int startAddress = 0x1FFF7800;
-    int macOffset =  0;
-    while(macOffset < (32-6)) {
-        if ((*(volatile char *)(startAddress + macOffset)) != 0x00) {
-            break;
-        }
-        ++macOffset;
-    }
-    mac[0] = *(volatile char *)(startAddress + macOffset + 0);
-    mac[1] = *(volatile char *)(startAddress + macOffset + 1);
-    mac[2] = *(volatile char *)(startAddress + macOffset + 2);
-    mac[3] = *(volatile char *)(startAddress + macOffset + 3);
-    mac[4] = *(volatile char *)(startAddress + macOffset + 4);
-    mac[5] = *(volatile char *)(startAddress + macOffset + 5);
+void get_mac_address_raw(uint64_t * mac_int){
+
+	char mac[6];
+
+    mbed_mac_address(mac);
 
     *mac_int  = ((uint64_t)mac[0]) << 40;
     *mac_int += ((uint64_t)mac[1]) << 32;
