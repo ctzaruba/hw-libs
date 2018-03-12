@@ -80,7 +80,7 @@
                 "macro_name": "HSE_VALUE"
             }    
         },
-        "exclude_paths": ["rtos", "events", "features/netsocket","features/frameworks", "features/mbedtls", "features/filesystem"],
+        "exclude_paths": ["rtos", "events", "features/netsocket","features/frameworks", "features/mbedtls", "features/filesystem", "features/cellular", "features/lorawan", "features/nvstore"],
         "device_has": ["ERROR_RED", "INTERRUPTIN", "SERIAL", "SERIAL_ASYNCH", "SERIAL_FC", "SPI", "STDIO_MESSAGES"]
     },
     "CM4_UARM": {
