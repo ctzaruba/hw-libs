@@ -24,20 +24,42 @@ Watchdog::Watchdog() {
 
     // capture the cause of the previous reset
     if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST)) {
-    	_reset_source = RESET_SOURCE_IWD;
-    } else if (__HAL_RCC_GET_FLAG(RCC_FLAG_PINRST)) {
-    	_reset_source = RESET_SOURCE_PIN;
-    }else if (__HAL_RCC_GET_FLAG(RCC_FLAG_PORRST)) {
-    	_reset_source = RESET_SOURCE_POR;
-    }else if (__HAL_RCC_GET_FLAG(RCC_FLAG_SFTRST)) {
-    	_reset_source = RESET_SOURCE_SW;
-    }else if (__HAL_RCC_GET_FLAG(RCC_FLAG_WWDGRST)) {
-    	_reset_source = RESET_SOURCE_WWD;
-    }else if (__HAL_RCC_GET_FLAG(RCC_FLAG_LPWRRST)) {
-    	_reset_source = RESET_SOURCE_LOW_POWER;
-    } else{
-    	_reset_source = RESET_SOURCE_UNKNOWN;
+    	_reset_source |= RESET_SOURCE_IWD;
+    	__TRACE("RCC_FLAG_IWDGRST\n");
     }
+
+    if (__HAL_RCC_GET_FLAG(RCC_FLAG_PINRST)) {
+    	_reset_source |= RESET_SOURCE_PIN;
+    	__TRACE("RCC_FLAG_PINRST\n");
+
+    }
+
+    if (__HAL_RCC_GET_FLAG(RCC_FLAG_PORRST)) {
+    	_reset_source |= RESET_SOURCE_POR;
+    	__TRACE("RCC_FLAG_PORRST\n");
+    }
+
+    if (__HAL_RCC_GET_FLAG(RCC_FLAG_SFTRST)) {
+    	_reset_source |= RESET_SOURCE_SW;
+    	__TRACE("RCC_FLAG_SFTRST\n");
+    }
+
+    if (__HAL_RCC_GET_FLAG(RCC_FLAG_WWDGRST)) {
+    	_reset_source |= RESET_SOURCE_WWD;
+    	__TRACE("RCC_FLAG_WWDGRST\n");
+    }
+
+    if (__HAL_RCC_GET_FLAG(RCC_FLAG_LPWRRST)) {
+    	_reset_source |= RESET_SOURCE_LOW_POWER;
+    	__TRACE("RCC_FLAG_LPWRRST\n");
+    }
+
+    /*
+     * uncomment if necessarry
+	__HAL_RCC_CLEAR_RESET_FLAGS();
+	__TRACE("flags cleared (cleared)\n");
+	*/
+
 }
 
 /**
@@ -67,37 +89,58 @@ void Watchdog::configure(float timeout) {
     uint16_t reload_value;
     // float calculated_timeout;
 
+    // 1 tick = 125us
     if ((timeout * (LSI_FREQ / 4)) < 0x7FF) {
         prescaler_code = IWDG_PRESCALER_4;
         prescaler = 4;
-    }
-    else if ((timeout * (LSI_FREQ / 8)) < 0xFF0) {
+        __TRACE("prescaler = 4\n");
+
+    // 1 tick = 250us
+    } else if ((timeout * (LSI_FREQ / 8)) < 0xFF0) {
         prescaler_code = IWDG_PRESCALER_8;
         prescaler = 8;
-    }
-    else if ((timeout * (LSI_FREQ / 16)) < 0xFF0) {
+        __TRACE("prescaler = 8\n");
+
+    // 1 tick = 500us
+    } else if ((timeout * (LSI_FREQ / 16)) < 0xFF0) {
         prescaler_code = IWDG_PRESCALER_16;
         prescaler = 16;
-    }
-    else if ((timeout * (LSI_FREQ / 32)) < 0xFF0) {
+        __TRACE("prescaler = 16\n");
+
+    // 1 tick = 1ms
+    } else if ((timeout * (LSI_FREQ / 32)) < 0xFF0) {
         prescaler_code = IWDG_PRESCALER_32;
         prescaler = 32;
-    }
-    else if ((timeout * (LSI_FREQ / 64)) < 0xFF0) {
+        __TRACE("prescaler = 32\n");
+
+    // 1 tick = 2ms
+    } else if ((timeout * (LSI_FREQ / 64)) < 0xFF0) {
         prescaler_code = IWDG_PRESCALER_64;
         prescaler = 64;
-    }
-    else if ((timeout * (LSI_FREQ / 128)) < 0xFF0) {
+        __TRACE("prescaler = 64\n");
+
+     // 1 tick = 4ms
+    } else if ((timeout * (LSI_FREQ / 128)) < 0xFF0) {
         prescaler_code = IWDG_PRESCALER_128;
         prescaler = 128;
-    }
-    else {
+        __TRACE("prescaler = 128\n");
+
+    // 1 tick = 8ms
+    } else {
         prescaler_code = IWDG_PRESCALER_256;
         prescaler = 256;
+        __TRACE("prescaler = 256\n");
     }
 
-    // specifies the IWDG Reload value. This parameter must be a number between 0 and 0x0FFF.
+    // minimum configurable timeout
+    // prescaler 4 (125us), reload 1 -> 125us
+    // maximum configurable timeout
+    // prescaler 256 (8ms), reload 4096 -> 32768ms
+
+    // specifies the IWDG Reload value. This parameter must be a number between 0 and 0x0FFF (0-4095).
     reload_value = (uint32_t)(timeout * (LSI_FREQ / prescaler));
+
+    __TRACE("reload_value = %d\n", reload_value);
 
     // calculated_timeout = ((float)(prescaler * reload_value)) / LSI_FREQ;
     // ByzanceLogger::info("WATCHDOG set with prescaler: %d reload value: 0x%X - timeout: %fs\n",prescaler, reload_value, calculated_timeout);
@@ -117,7 +160,7 @@ void Watchdog::configure(float timeout) {
  */
 void Watchdog::service() {
 
-	__TRACE("HAF!\n");
+	__TRACE("HAF!, pr=%d, rlr=%d\n", IWDG->PR, IWDG->RLR);
 
     IWDG->KR = 0xAAAA;         //Reload IWDG - See more at: http://embedded-lab.com/blog/?p=9662#sthash.6VNxVSn0.dpuf
 }
@@ -125,14 +168,14 @@ void Watchdog::service() {
 /**
  *  Get the flag to indicate if the watchdog causes the reset.
  */
-RESET_SOURCE_TYPE Watchdog::caused_reset() {
+uint8_t Watchdog::caused_reset() {
 
 	__TRACE("caused_reset\n");
 
     return _reset_source;
 }
 
-RESET_SOURCE_TYPE Watchdog::caused_reset(char * txt) {
+uint8_t Watchdog::caused_reset(char * txt) {
 
 	__TRACE("caused_reset\n");
 
@@ -155,11 +198,8 @@ RESET_SOURCE_TYPE Watchdog::caused_reset(char * txt) {
 		case RESET_SOURCE_LOW_POWER:
 			strcpy(txt, "LOW_POWER");
 			break;
-		case RESET_SOURCE_UNKNOWN:
-			strcpy(txt, "unknown");
-			break;
 		default:
-			strcpy(txt, "default");
+			strcpy(txt, "unknown");
 			break;
 	}
 
