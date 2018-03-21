@@ -36,6 +36,23 @@ bool Console::warn(const char* format, ...){
 	return 1;
 }
 
+bool Console::debug(const char* format, ...){
+
+	if(!_enabled) return 0;
+
+	char buffer[CONSOLE_MESSAGE_SIZE];
+
+	// sprintf to buffer
+	va_list args;
+	va_start (args, format);
+	vsnprintf (buffer, CONSOLE_MESSAGE_SIZE, format, args);
+	va_end (args);
+
+	Console::send(CONSOLE_LOGTYPE_DEBUG, buffer);
+
+	return 1;
+}
+
 bool Console::info(const char* format, ...){
 
 	if(!_enabled) return 0;
@@ -49,6 +66,23 @@ bool Console::info(const char* format, ...){
 	va_end (args);
 
 	Console::send(CONSOLE_LOGTYPE_INFO, buffer);
+
+	return 1;
+}
+
+bool Console::trace(const char* format, ...){
+
+	if(!_enabled) return 0;
+
+	char buffer[CONSOLE_MESSAGE_SIZE];
+
+	// sprintf to buffer
+	va_list args;
+	va_start (args, format);
+	vsnprintf (buffer, CONSOLE_MESSAGE_SIZE, format, args);
+	va_end (args);
+
+	Console::send(CONSOLE_LOGTYPE_TRACE, buffer);
 
 	return 1;
 }
@@ -91,8 +125,14 @@ bool Console::send(Logtype_t type, char* data){
 	case CONSOLE_LOGTYPE_WARN:
 		json["warn"] = picojson::value(data);
 		break;
+	case CONSOLE_LOGTYPE_DEBUG:
+		json["debug"] = picojson::value(data);
+		break;
 	case CONSOLE_LOGTYPE_INFO:
 		json["info"] = picojson::value(data);
+		break;
+	case CONSOLE_LOGTYPE_TRACE:
+		json["trace"] = picojson::value(data);
 		break;
 	case CONSOLE_LOGTYPE_LOG:
 		json["log"] = picojson::value(data);

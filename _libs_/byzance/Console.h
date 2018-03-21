@@ -61,8 +61,10 @@
 typedef enum {
 	CONSOLE_LOGTYPE_ERROR	= 0x00,
 	CONSOLE_LOGTYPE_WARN	= 0x01,
-	CONSOLE_LOGTYPE_INFO	= 0x02,
-	CONSOLE_LOGTYPE_LOG		= 0x03
+	CONSOLE_LOGTYPE_DEBUG	= 0x02,
+	CONSOLE_LOGTYPE_INFO	= 0x03,
+	CONSOLE_LOGTYPE_TRACE	= 0x04,
+	CONSOLE_LOGTYPE_LOG		= 0x05
 } Logtype_t;
 
 #define CONSOLE_MESSAGE_SIZE	128
@@ -101,6 +103,15 @@ class Console {
 		static bool warn(const char* format, ...);
 		
 		/** 
+		* debug
+		*
+		* \param
+		* \param
+		* \return
+		*/
+		static bool debug(const char* format, ...);
+
+		/**
 		* info
 		* 
 		* \param
@@ -110,6 +121,15 @@ class Console {
 		static bool info(const char* format, ...);
 		
 		/** 
+		* trace
+		*
+		* \param
+		* \param
+		* \return
+		*/
+		static bool trace(const char* format, ...);
+
+		/**
 		* log
 		* 
 		* \param
