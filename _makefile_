@@ -234,7 +234,8 @@ ifeq ($(ADD_LIBRARIES), 1)
   SYS_OBJECTS += ./_libs_/libraries/OneWire.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/Dali.$(BUILD_TARGET).o
   SYS_OBJECTS += ./_libs_/libraries/RGB_matrix.$(BUILD_TARGET).o
-  SYS_OBJECTS += ./_libs_/libraries/Knock.$(BUILD_TARGET).o                
+  SYS_OBJECTS += ./_libs_/libraries/Knock.$(BUILD_TARGET).o
+  SYS_OBJECTS += ./_libs_/libraries/WakeUp.$(BUILD_TARGET).o                       
     
   # INCLUDE_PATHS 
   INCLUDE_PATHS += -I./_libs_/libraries
