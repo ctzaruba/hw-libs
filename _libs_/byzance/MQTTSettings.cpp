@@ -300,7 +300,7 @@ void MQTTSettings::restartbl(picojson::value& json_data_incomming){
 		_result.rc = ERROR_CODE_OK;
 	}
 
-	(*_result.json_out)["restartbl"] = picojson::value(val);
+	(*_result.json_out)["value"] = picojson::value(val);
 	__DEBUG("restartbl is %d\n", val);
 	_req_done(&_result);
 	return;
