@@ -36,6 +36,17 @@ void MQTTSettings::process(picojson::value& json_data_incomming, const char* sub
 
 		__INFO("topic found -> %s\n", set_topics[i].name);
 
+		// compulsory label "value" missing
+		if(!json_data_incomming.contains("value")){
+
+			__ERROR("label value missing\n");
+
+			// not found
+			_result.rc = ERROR_CODE_JSON_INVALID;
+			_req_done(&_result);
+			return;
+		}
+
 		set_topics[i].fp(json_data_incomming);
 
 		return;

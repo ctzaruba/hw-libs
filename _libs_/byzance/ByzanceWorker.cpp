@@ -182,6 +182,10 @@ char ByzanceWorker::process(message_struct* msg_in){
 	_outcomming_json.clear();
 	mid.clear();
 
+	// nahradím _in/ za _out/
+	_create_outcomming_topic(msg_in->topic, _outcomming_topic);
+
+
 	/*
 	 * VALIDATION OF JSON AND MSGID
 	 * IF INVALID, SEND ERROR TO HOMER
@@ -191,26 +195,15 @@ char ByzanceWorker::process(message_struct* msg_in){
 
 		__ERROR("invalid JSON, rc=%d\n", rc);
 
-		// nahradím _in/ za _out/
-		_create_outcomming_topic(msg_in->topic, _outcomming_topic);
-
-		// if msg id is present but there is some other error remaining, add msg id to response
-		if(rc!=ERROR_CODE_JSON_MSGID_MISSING){
-
-			mid.assign(json_data_incomming.get("mid").get<string>());
-			_outcomming_json["mid"] = picojson::value(mid.c_str());
-		}
-
-		// nahlásí zrovna chybu
+		// json is invalid
+		// parsing invalid json and creating response doesn't make sense
+		// just send clear response with error code
 		send_response(rc, &_outcomming_json, &_outcomming_topic);
 
 		return 1;
 	};
 
 	__INFO("json ok\n");
-
-	// nahradím _in/ za _out/
-	_create_outcomming_topic(msg_in->topic, _outcomming_topic);
 
 	// mid presence is guaranteed after validation
 	mid.assign(json_data_incomming.get("mid").get<string>());
