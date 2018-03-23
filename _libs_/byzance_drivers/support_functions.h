@@ -23,6 +23,8 @@ void get_mac_address_ascii(char *addr);
 void get_mac_address_raw(uint64_t * mac_int);
 void mac_to_bytes(const char* mac, char* bytes);
 
+void trim_leading_whitespaces(char* str, int len);
+
 int get_subpart(string base, string& sub, uint8_t level, char c);
 vector<int> find_location(string sample, char c);
 

@@ -725,24 +725,10 @@ void command_mode(){
 			ledGrn = BOOTLOADER_LED_ON;
 			ledBlu = BOOTLOADER_LED_OFF;
 
-			int i = 0;
-			int white_cnt = 0;
-
-			// calculate leading white spaces
-			while (cmd[i]){
-				if (isspace(cmd[i])){
-					white_cnt++;
-				} else {
-					break;
-				}
-				i++;
-			}
-
-			// remove leading whitespaces
-			// +1 -> termination character
-			for(i = 0; i<strlen(cmd)-white_cnt+1; i++){
-				cmd[i] = cmd[i+white_cnt];
-			}
+			/*
+			 * trim leading whitespaces from cmd
+			 */
+			trim_leading_whitespaces(cmd, strlen(cmd));
 
 			/*
 			 * parse returns 1 - ok, -1 - error, 0 - no response in resp

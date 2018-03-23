@@ -67,6 +67,29 @@ void mac_to_bytes(const char* mac, char* bytes){
 
 }
 
+void trim_leading_whitespaces(char* str, int len){
+
+	int i = 0;
+	int white_cnt = 0;
+
+	// calculate leading white spaces
+	while (str[i]){
+		if (isspace(str[i])){
+			white_cnt++;
+		} else {
+			break;
+		}
+		i++;
+	}
+
+	// remove leading whitespaces
+	// +1 -> termination character
+	for(i = 0; i<len-white_cnt+1; i++){
+		str[i] = str[i+white_cnt];
+	}
+
+}
+
 /*
  * return 0 = OK
  * cokoliv jiného = error
@@ -115,7 +138,6 @@ int get_subpart(string base, string& sub, uint8_t level, char c){
 
 	return 0;
 }
-
 
 /*
  * najde všechny pozice konkrétního znaku a uloží do vektoru

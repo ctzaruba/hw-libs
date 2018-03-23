@@ -29,7 +29,7 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 
 	char		response[1024];
 	cmd_type_t	req_type;
-	const char*	arg;
+	char*		arg;
 	int 		rc;
 
 	char* pch;
@@ -43,6 +43,13 @@ int	BootloaderCommander::parse(char* cmd, char* resp){
 	// command is followed by equal sing (probably PARAM type)
 	if(pch!=NULL){
 		arg = pch + 1;
+
+		/*
+		 * trim leading whitespaces from argument
+		 */
+		trim_leading_whitespaces(arg, strlen(arg));
+
+		// trim white chars from arg here
 
 		// trim command after '=' character
 		pch[0] = 0x00;
