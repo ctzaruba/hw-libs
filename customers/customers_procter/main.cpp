@@ -1,9 +1,18 @@
 #include "byzance.h"
 #include "DS1820.h"
 
+
+/*
+ * NOTE
+ *
+ * Sensor converting needs about 500ms
+ * that's why measuring is disabled if interval from blocko is lower than 500
+ *
+ */
+
 DS1820  ds1820(X14);
 
-#define BYZANCE_OVER_USB 1
+#define BYZANCE_OVER_USB 0
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
@@ -11,12 +20,30 @@ DS1820  ds1820(X14);
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
 
-ANALOG_OUTPUT(temp);
-
 /*
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
 void to_computer(const char* format, ...);
+
+int interval_ms = 500;
+
+ANALOG_OUTPUT(blocko_temp);
+
+ANALOG_INPUT(blocko_interval_ms, {
+
+	to_computer("rcvd interval = %f\n", value);
+
+	if(value>500){
+
+		interval_ms = value - 500;
+
+	} else {
+
+		interval_ms = 0;
+	}
+
+    to_computer("interval_ms = %d\n", interval_ms);
+});
 
 
 // speciální funkce, do které program skočí dřív než do initu
@@ -48,14 +75,28 @@ void init(){
 	}
 }
 
+float temp_raw;
+
 void loop(){
 
 	to_computer("ip = %s\n", Byzance::get_ip_address());
-    ds1820.startConversion();   // start temperature conversion
-    wait(1.0);                  // let DS1820 complete the temperature conversion
-    to_computer("temp = %3.1f\n", ds1820.read());     // read temperature
-    temp(ds1820.read());
-	Thread::wait(500);
+
+	if(interval_ms){
+
+		ds1820.startConversion();   	// start temperature conversion
+		Thread::wait(500);				// conversion takes 200ms, max. 500ms
+
+		temp_raw = ds1820.read();
+
+		to_computer("temp = %3.1f\n", temp_raw);
+		blocko_temp(temp_raw);
+		Thread::wait(interval_ms);
+
+	} else {
+
+		to_computer("measuring disabled\n");
+		Thread::wait(1000);
+	}
 
 }
 
