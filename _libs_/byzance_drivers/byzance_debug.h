@@ -287,6 +287,12 @@ constexpr DebugLevel_t Knock_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool KeyManager_DEBUGGING = true;
 constexpr DebugLevel_t KeyManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
+/*
+ * OneWire protocol
+ */
+constexpr bool OneWire_DEBUGGING = true;
+constexpr DebugLevel_t OneWire_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0

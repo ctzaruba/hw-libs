@@ -116,6 +116,8 @@ sample code bearing this copyright.
 
 #include "OneWire.h"
 
+REGISTER_DEBUG(OneWire);
+
 OneWire::OneWire(PinName pin):
     wire(pin)
 {   
@@ -212,8 +214,10 @@ void OneWire::write(uint8_t v, uint8_t power /* = 0 */) {
 }
 
 void OneWire::write_bytes(const uint8_t *buf, uint16_t count, bool power /* = 0 */) {
-  for (uint16_t i = 0 ; i < count ; i++)
+  for (uint16_t i = 0 ; i < count ; i++){
     write(buf[i]);
+  }
+
   if (!power) {
         wire.input();
   }
@@ -227,14 +231,17 @@ uint8_t OneWire::read() {
     uint8_t r = 0;
 
     for (bitMask = 0x01; bitMask; bitMask <<= 1) {
-    if ( OneWire::read_bit()) r |= bitMask;
+		if ( OneWire::read_bit()){
+			r |= bitMask;
+		}
     }
     return r;
 }
 
 void OneWire::read_bytes(uint8_t *buf, uint16_t count) {
-  for (uint16_t i = 0 ; i < count ; i++)
+  for (uint16_t i = 0 ; i < count ; i++){
     buf[i] = read();
+  }
 }
 
 //
@@ -246,7 +253,9 @@ void OneWire::select(const uint8_t rom[8])
 
     write(0x55);           // Choose ROM
 
-    for (i = 0; i < 8; i++) write(rom[i]);
+    for (i = 0; i < 8; i++){
+    	write(rom[i]);
+    }
 }
 
 //
@@ -287,8 +296,9 @@ void OneWire::target_search(uint8_t family_code)
 {
    // set the search state to find SearchFamily type devices
    ROM_NO[0] = family_code;
-   for (uint8_t i = 1; i < 8; i++)
+   for (uint8_t i = 1; i < 8; i++){
       ROM_NO[i] = 0;
+   }
    LastDiscrepancy = 64;
    LastFamilyDiscrepancy = 0;
    LastDeviceFlag = false;
@@ -329,8 +339,7 @@ uint8_t OneWire::search(uint8_t *newAddr)
    if (!LastDeviceFlag)
    {
       // 1-Wire reset
-      if (!reset())
-      {
+      if (!reset()) {
          // reset the search
          LastDiscrepancy = 0;
          LastDeviceFlag = false;
@@ -349,10 +358,9 @@ uint8_t OneWire::search(uint8_t *newAddr)
          cmp_id_bit = read_bit();
 
          // check for no devices on 1-wire
-         if ((id_bit == 1) && (cmp_id_bit == 1))
+         if ((id_bit == 1) && (cmp_id_bit == 1)){
             break;
-         else
-         {
+         } else {
             // all devices coupled have 0 or 1
             if (id_bit != cmp_id_bit)
                search_direction = id_bit;  // bit write value for search

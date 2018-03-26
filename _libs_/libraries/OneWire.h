@@ -4,6 +4,9 @@
 #include <inttypes.h>
 #include <mbed.h>
 
+#include "byzance_debug.h"
+#include "ByzanceLogger.h"
+
 // You can exclude certain features from OneWire.  In theory, this
 // might save some space.  In practice, the compiler automatically
 // removes unused code (technically, the linker, using -fdata-sections
