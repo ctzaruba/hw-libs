@@ -27,7 +27,7 @@ void to_computer(const char* format, ...);
 
 int interval_ms = 500;
 
-ANALOG_OUTPUT(blocko_temp);
+//ANALOG_OUTPUT(blocko_temp);
 
 ANALOG_INPUT(blocko_interval_ms, {
 
@@ -45,6 +45,7 @@ ANALOG_INPUT(blocko_interval_ms, {
     to_computer("interval_ms = %d\n", interval_ms);
 });
 
+MESSAGE_OUTPUT(blocko_temp, FLOAT, STRING);
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
@@ -77,6 +78,8 @@ void init(){
 
 float temp_raw;
 
+int rc = 0;
+
 void loop(){
 
 	to_computer("ip = %s\n", Byzance::get_ip_address());
@@ -86,13 +89,38 @@ void loop(){
 		ds1820.startConversion();   	// start temperature conversion
 		Thread::wait(500);				// conversion takes 200ms, max. 500ms
 
-		temp_raw = ds1820.read();
+		rc = ds1820.read(temp_raw);
 
-		to_computer("temp = %3.1f\n", temp_raw);
-		blocko_temp(temp_raw);
+		if(rc==0){
+
+			to_computer("temp = %3.1f\n", temp_raw);
+			blocko_temp(temp_raw, "valid");
+
+		} else if(rc==1){
+			to_computer("sensor not present\n");
+
+			// try to init
+			if(ds1820.begin()) {
+				to_computer("initiated\n");
+				ds1820.setResolution(12);
+				blocko_temp(temp_raw, "connected");
+			} else {
+				to_computer("init failed\n");
+				blocko_temp(temp_raw, "error");
+			}
+
+		} else if (rc==2){
+
+			to_computer("CRC FAIL, disconnecting\n");
+			blocko_temp(temp_raw, "disconnected");
+
+		}
+
 		Thread::wait(interval_ms);
 
 	} else {
+
+		blocko_temp(temp_raw, "disabled");
 
 		to_computer("measuring disabled\n");
 		Thread::wait(1000);
