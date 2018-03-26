@@ -162,15 +162,21 @@ void DS1820::setResolution(uint8_t res) {
     oneWire.reset();
     oneWire.skip();
     oneWire.write(0xBE);            // to read Scratchpad
-    for(uint8_t i = 0; i < 9; i++)  // read Scratchpad bytes
-        data[i] = oneWire.read();   
+
+    // read Scratchpad bytes
+    for(uint8_t i = 0; i < 9; i++){
+        data[i] = oneWire.read();
+    }
 
     data[4] |= (res - 9) << 5;      // update configuration byte (set resolution)  
     oneWire.reset();
     oneWire.skip();
     oneWire.write(0x4E);            // to write into Scratchpad
-    for(uint8_t i = 2; i < 5; i++)  // write three bytes (2nd, 3rd, 4th) into Scratchpad
+
+    // write three bytes (2nd, 3rd, 4th) into Scratchpad
+    for(uint8_t i = 2; i < 5; i++) {
         oneWire.write(data[i]);
+    }
 }
 
 /**
@@ -188,6 +194,8 @@ void DS1820::startConversion(void) {
         oneWire.reset();
         oneWire.skip();
         oneWire.write(0x44);    //start temperature conversion
+    } else {
+    	__WARNING("not present\n");
     }
 }
 
@@ -198,12 +206,17 @@ void DS1820::startConversion(void) {
  * @retval  Floating point temperature value
  */
 float DS1820::read(void) {
-    if(present) {
-        oneWire.reset();
+
+	if(present) {
+
+		oneWire.reset();
         oneWire.skip();
         oneWire.write(0xBE);            // to read Scratchpad
-        for(uint8_t i = 0; i < 9; i++)  // read Scratchpad bytes
-            data[i] = oneWire.read();   
+
+        // read Scratchpad bytes
+        for(uint8_t i = 0; i < 9; i++){
+            data[i] = oneWire.read();
+        }
 
         // Convert the raw bytes to a 16-bit unsigned value
         uint16_t*   p_word = reinterpret_cast < uint16_t * > (&data[0]);
@@ -217,8 +230,7 @@ float DS1820::read(void) {
                 // "count remain" gives full 12-bit resolution
                 *p_word = (*p_word & 0xFFF0) + 12 - data[6];
             }
-        }
-        else {
+        } else {
             uint8_t cfg = (data[4] & 0x60); // default 12-bit resolution
             
             // at lower resolution, the low bits are undefined, so let's clear them
@@ -241,8 +253,10 @@ float DS1820::read(void) {
         // Convert to floating point value
         return(toFloat(*p_word));
     }
-    else
-        return 0;
+
+	__WARNING("not present\n");
+
+    return 0;
 }
 
 /**
@@ -258,22 +272,36 @@ float DS1820::read(void) {
  *              2 - CRC error ('temp' is not updated)
  */
 uint8_t DS1820::read(float& temp) {
-    if(present) {
-        oneWire.reset();
-        oneWire.skip();
-        oneWire.write(0xBE);            // to read Scratchpad
-        for(uint8_t i = 0; i < 9; i++)  // reading scratchpad registers
-            data[i] = oneWire.read();
 
-        if(oneWire.crc8(data, 8) != data[8])    // if calculated CRC does not match the stored one
-            return 2;                           // return with CRC error
+	if(present) {
+
+		oneWire.reset();
+        oneWire.skip();
+        oneWire.write(0xBE);
+
+        // to read Scratchpad
+        // reading scratchpad registers
+        for(uint8_t i = 0; i < 9; i++) {
+            data[i] = oneWire.read();
+        }
+
+        // if calculated CRC does not match the stored one
+        // return with CRC error
+        if(oneWire.crc8(data, 8) != data[8]){
+        	__WARNING("crc fail, disconnecting\n");
+        	present = 0;
+            return 2;
+        }
+
+        __DEBUG("crc8 = %d, data8 = %d\n", oneWire.crc8(data, 8), data[8]);
 
         // Convert the raw bytes to a 16bit unsigned value
         uint16_t*   p_word = reinterpret_cast < uint16_t * > (&data[0]);
         __DEBUG("raw = %#x\r\n", *p_word);
 
         if(model_s) {
-            *p_word = *p_word << 3;         // 9 bit resolution,  max conversion time = 750ms
+
+        	*p_word = *p_word << 3;         // 9 bit resolution,  max conversion time = 750ms
             if(data[7] == 0x10) {
 
                 // "count remain" gives full 12 bit resolution
@@ -286,9 +314,13 @@ uint8_t DS1820::read(float& temp) {
             *p_word = *p_word << 4;
             // Convert to floating point value
             temp = toFloat(*p_word);
+
+            __WARNING("s - read with no errors\n");
+
             return 0;   // return with no errors
-        }
-        else {
+
+        } else {
+
             uint8_t cfg = (data[4] & 0x60); // default 12bit resolution, max conversion time = 750ms
 
             // at lower resolution, the low bits are undefined, so let's clear them
@@ -307,11 +339,16 @@ uint8_t DS1820::read(float& temp) {
             *p_word = *p_word << 4;
             // Convert to floating point value
             temp = toFloat(*p_word);
+
+            __WARNING("non s - read with no errors\n");
+
             return 0;   // return with no errors
         }
     }
-    else
-        return 1;   // error, sensor is not present
+
+	__WARNING("sensor not present\n");
+
+    return 1;   // error, sensor is not present
 }
 
 /**
