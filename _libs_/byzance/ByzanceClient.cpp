@@ -12,8 +12,8 @@ char*						ByzanceClient::_topics[10];
 
 ExtMem*						ByzanceClient::_extmem;
 
-bool 						ByzanceClient::_client_connected;
-bool 						ByzanceClient::_client_subscribed;
+
+Connection_status_t 		ByzanceClient::_connection_status;
 
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
@@ -24,7 +24,7 @@ Netsource_t			 		ByzanceClient::_netsource;
 char*						ByzanceClient::_client_id;
 MQTTSocket*					ByzanceClient::_mqttsocket;
 
-Connection_t 		 		ByzanceClient::_client_connection;
+Connection_type_t	 		ByzanceClient::_client_connection;
 uint32_t			 		ByzanceClient::_connection_attempts;
 
 MQTT::Client*				ByzanceClient::_client;
@@ -58,10 +58,9 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	client_fill_topics(_client_id, _topics);
 
-	_client_connected = false;
-	_client_subscribed = false;
+	_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
-	_client_connection = CLIENT_CONNECTION_NORMAL;
+	_client_connection = CLIENT_CONNECTION_TYPE_NORMAL;
 	__INFO("Loading NORMAL connection informations\n");
 
 	_connection_attempts = 0;
@@ -154,8 +153,6 @@ void ByzanceClient::thread_connection() {
 			 */
 			if (_client->isConnected()) {
 
-				_client_connected = true;
-
 				// wait for signal
 				Thread::signal_wait(0, 1000);
 				osEvent evt = _send_mail.get(0);		//get mail without waiting
@@ -189,9 +186,6 @@ void ByzanceClient::thread_connection() {
 
 				__WARNING("client is disconnected\n");
 
-				_client_connected = false;
-				_client_subscribed = false;
-
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
 				connect_data.MQTTVersion = 3;
@@ -204,14 +198,24 @@ void ByzanceClient::thread_connection() {
 
 				rc = _client->connect(connect_data);
 				if(rc){
-					__ERROR("connect to broker failed (err=%d)\n", rc);
+
+					if(rc==5){
+						__ERROR("connection refused by broker (credentials), rc=%d\n", rc);
+						_connection_status = CLIENT_CONNECTION_STATUS_REFUSED;
+					} else {
+						__ERROR("connect to broker failed (err=%d)\n", rc);
+						_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
+					}
+
 					destroy_client();
 					__TRACE("client is destroyed\n");
 					Thread::wait(500);
 				} else {
 					__INFO("connected to %s:%d\n", ByzanceClient::_connection.hostname, ByzanceClient::_connection.port);
 
-					_client_connected = true;
+					//_client_connected = true;
+
+					_connection_status = CLIENT_CONNECTION_STATUS_CONNECTED;
 
 					/*
 					 * MQTT SUBSCRIBE
@@ -223,7 +227,9 @@ void ByzanceClient::thread_connection() {
 					} else {
 						__INFO("subscribed\n");
 
-						_client_subscribed = true;
+						//_client_subscribed = true;
+
+						_connection_status = CLIENT_CONNECTION_STATUS_SUBSCRIBED;
 
 						if(_connection_change_callback){
 							_connection_change_callback(true);
@@ -241,8 +247,7 @@ void ByzanceClient::thread_connection() {
 
     		__WARNING("socket is disconnected\n");
 
-    		_client_connected = false;
-    		_client_subscribed = false;
+    		_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
     		switch(_netsource){
 
@@ -326,8 +331,7 @@ void ByzanceClient::destroy_client(){
 
 	destroy_socket();
 
-	_client_connected = false;
-	_client_subscribed = false;
+	_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
 	__TRACE("destroy_client: client destroyed\n");
 
@@ -416,7 +420,8 @@ int ByzanceClient::subscribe_all(uint32_t retry, uint32_t timeout){
  * Processing zprávy se pak dělá jindy
  */
 void ByzanceClient::rcvd_packet_callback(MQTT::MessageData& md) {
-	if(!_client_subscribed || !_client_connected){
+
+	if(_connection_status != CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		__WARNING("message thrown - client not connected or subscribed\n");
 		if(_msg_thrown_callback){
 			_msg_thrown_callback.call(CLIENT_ERROR_UNSUBSRIBED);
@@ -479,7 +484,7 @@ void ByzanceClient::delete_incomming_msg(message_struct* ms){
  */
 int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 
-	if(!(_client_connected)||!(_client_subscribed)){
+	if(_connection_status != CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 		__WARNING("not connected or subscribed yet\n");
 		return -1;
 	}
@@ -558,7 +563,9 @@ message_struct* ByzanceClient::get_message(uint32_t timeout){
 }
 
 bool ByzanceClient::is_connected(){
-	if((_client_connected)&&(_client_subscribed)){
+
+	if(_connection_status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
+
 		//__DEBUG("is_connected: returning true\n");
 		return 1;
 	}
