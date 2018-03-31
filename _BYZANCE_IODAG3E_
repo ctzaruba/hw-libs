@@ -97,6 +97,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3E)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/cellular/framework/targets/QUECTEL/BC95/QUECTEL_BC95.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/cellular/framework/targets/QUECTEL/BC95/QUECTEL_BC95_CellularNetwork.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/cellular/framework/targets/QUECTEL/BC95/QUECTEL_BC95_CellularPower.o
+  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/cellular/framework/targets/QUECTEL/BC95/QUECTEL_BC95_CellularSIM.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/cellular/framework/targets/QUECTEL/BC95/QUECTEL_BC95_CellularStack.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/cellular/framework/targets/QUECTEL/BG96/QUECTEL_BG96.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3E/features/cellular/framework/targets/QUECTEL/BG96/QUECTEL_BG96_CellularNetwork.o
