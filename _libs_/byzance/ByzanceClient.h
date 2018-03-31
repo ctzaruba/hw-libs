@@ -137,6 +137,16 @@ class ByzanceClient {
 		static bool is_connected();
 
 		/**
+	     * Determine client status
+		 *
+		 * \param
+		 * \param
+	     * \return
+		 */
+		static void connection_status(Connection_status_t* status);
+
+
+		/**
 	     * Send message to homer 
 		 * 
 		 * \param  

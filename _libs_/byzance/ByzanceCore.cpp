@@ -106,10 +106,17 @@ void ByzanceCore::ticker_call(void){
 			}
 
 		} else {
-			if(ByzanceClient::is_connected()){
+
+			Connection_status_t status;
+
+			ByzanceClient::connection_status(&status);
+
+			if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 				LedModule::set(LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
-			} else {
+			} else if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED) {
 				LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+			} else if(status == CLIENT_CONNECTION_STATUS_REFUSED){
+				LedModule::set(LED_COLOR_REFUSED, LED_CODE_REFUSED);
 			}
 
 			// bin manager is't busy and was busy -> call callback about change

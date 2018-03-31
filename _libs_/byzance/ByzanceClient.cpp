@@ -247,7 +247,7 @@ void ByzanceClient::thread_connection() {
 
     		__WARNING("socket is disconnected\n");
 
-    		_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
+    		//_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
     		switch(_netsource){
 
@@ -331,7 +331,7 @@ void ByzanceClient::destroy_client(){
 
 	destroy_socket();
 
-	_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
+	//_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
 	__TRACE("destroy_client: client destroyed\n");
 
@@ -572,6 +572,10 @@ bool ByzanceClient::is_connected(){
 
 	//__DEBUG("is_connected: returning false\n");
 	return 0;
+}
+
+void ByzanceClient::connection_status(Connection_status_t* status){
+	*status = _connection_status;
 }
 
 /*
