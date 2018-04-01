@@ -644,6 +644,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	if(rc){
 		ByzanceCore::catastropic_failure();
 	}
+
 	if(tmp32){
 		__LOG("webview enabled, launching now\n");
 		// inicializace HTTP serveru
@@ -652,7 +653,35 @@ Byzance_Err_TypeDef Byzance::connect() {
 		__LOG("webview disabled\n");
 	}
 
+	_itf->attach(&itf_status_changed);
+
     return BYZANCE_OK;
+}
+
+void Byzance::itf_status_changed(nsapi_event_t evt, intptr_t i){
+
+    switch(i){
+		case NSAPI_STATUS_LOCAL_UP:
+			__WARNING("***** EVENT = local up\n");
+			break;
+
+		case NSAPI_STATUS_GLOBAL_UP:
+			__WARNING("***** EVENT = global up\n");
+			break;
+
+		case NSAPI_STATUS_DISCONNECTED:
+			__WARNING("***** EVENT = disconnected\n");
+			break;
+
+		case NSAPI_STATUS_CONNECTING:
+			__WARNING("***** EVENT = connecting\n");
+			break;
+
+		default:
+
+			__WARNING("***** EVENT = UNKNOWN\n");
+    }
+
 }
 
 /*
