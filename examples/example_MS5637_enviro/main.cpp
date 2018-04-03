@@ -2,7 +2,7 @@
 #include "ms5637.h"
 
 //initiate I2C for MS5637
-ms5637 ms(X13, X15);
+ms5637 ms(Y20, Y21);
 DigitalIn bt(X08);
 DigitalOut L1(X10);		//green
 DigitalOut L2(X07);		//yellow
@@ -35,7 +35,7 @@ void bt_cb(){
 	L2=!L2;
 }
 
-void init(){
+void pre_init(){
 
 #if BYZANCE_OVER_USB
 	ByzanceLogger::init(&usb);
@@ -43,6 +43,13 @@ void init(){
 	ByzanceLogger::init(&pc);
 	pc.baud(115200);
 #endif
+
+	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
+	ByzanceLogger::enable_prefix(false);
+
+}
+
+void init(){
 
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
@@ -57,23 +64,28 @@ void init(){
 }
 
 void loop(){
+
 	/*
 	 * reading data from  MS5637
 	 * pressure and temperature
 	 */
 	static uint8_t last_bt=bt,i=0;
 	i++;
+
 	if(i%10==0){		//blink green every 200ms
 		L1=!L1;
 	}
+
 	if(i%50==0){		//measure temp and pressure very 1s
 		float t = ms.calcTemp();
 		float p = ms.calcPressure();
-		float h=-1;
 		temperature(t);		//send it to blocko
 		pressure(p);
-		to_computer("ms5637: t = %2.2f\t p = %4.f\n", t,p,h);
+
+		to_computer("t: %.2f deg\n", t);
+		to_computer("p: %.1f mB (relative)\n", p);
 	}
+
 	if(last_bt!=bt){
 		if(last_bt==1){
 			//L2=!L2;
@@ -83,7 +95,9 @@ void loop(){
 		}
 		last_bt=bt;
 	}
-    Thread::wait(20);
+
+	Thread::wait(20);
+
 }
 
 void to_computer(const char* format, ...){

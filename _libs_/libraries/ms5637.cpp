@@ -231,21 +231,41 @@ void ms5637::loadCoefs() {
 //********************************************************
 
 void ms5637::calcPT() {
-    int32_t D2 = cmd_adc(MS5637_CMD_ADC_D2 + MS5637_CMD_ADC_4096); // read D2
-    if(D2 < 0){
-    	__ERROR("ms5637: could not get D2: %d\n", D2);
-    	return;
-    }
+
     int32_t D1 = cmd_adc(MS5637_CMD_ADC_D1 + MS5637_CMD_ADC_4096); // read D1
     if(D1 < 0){
     	__ERROR("ms5637: could not get D1: %d\n", D1);
     	return;
     }
-    int64_t dT = D2 - ((uint64_t)C[5] << 8);
-    int64_t OFF_var  = ((uint32_t)C[2] << 17) + ((dT * (C[4]) >> 6));     //was  OFF  = (C[2] << 17) + dT * C[4] / (1 << 6);
-    int64_t SENS = ((uint32_t)C[1] << 16) + ((dT * (C[3]) >> 7));     //was  SENS = (C[1] << 16) + dT * C[3] / (1 << 7);
+
+	int32_t D2 = cmd_adc(MS5637_CMD_ADC_D2 + MS5637_CMD_ADC_4096); // read D2
+    if(D2 < 0){
+    	__ERROR("ms5637: could not get D2: %d\n", D2);
+    	return;
+    }
+
+    double dT = D2 - C[5] * 256;
+    double OFF_var  = C[2] * 131072.0 + (C[4] * dT) / 64.0;     //was  OFF  = (C[2] << 17) + dT * C[4] / (1 << 6);
+    double SENS = C[1] * 65536 + (C[3] * dT) / 128.0;     //was  SENS = (C[1] << 16) + dT * C[3] / (1 << 7);
+
+    /*
+    __ERROR("ms5637: C1 = %d\n", C[1]);
+    __ERROR("ms5637: C2 = %d\n", C[2]);
+    __ERROR("ms5637: C3 = %d\n", C[3]);
+    __ERROR("ms5637: C4 = %d\n", C[4]);
+    __ERROR("ms5637: C5 = %d\n", C[5]);
+    __ERROR("ms5637: C6 = %d\n", C[6]);
+
+    __ERROR("ms5637: D1 = %d\n", D1);
+	__ERROR("ms5637: D2 = %d\n", D2);
+
+    __ERROR("dT = %f\n", dT);
+    __ERROR("OFF = %f\n", OFF_var);
+    __ERROR("SENS = %f\n", SENS);
+    	*/
+
     //T = (2000 + (((uint64_t)dT * C[6]) / (float)(1 << 23))) / 100;
-    T=(float)(2000+(dT*C[6])/8388608)/100;
+    T=(double)(2000+(dT*C[6])/8388608)/100;
     //int32_t TEMP = 2000 + (int64_t)dT * (int64_t)C[6] / (int64_t)(1 << 23);
     int32_t TEMP = 2000 + (int64_t)dT * (int64_t)(C[6] >> 23);
     if(TEMP < 2000) { // if temperature lower than 20 Celsius
@@ -264,7 +284,11 @@ void ms5637::calcPT() {
     }
 //    int64_t P1 = ((((int64_t)D1 * SENS) >> 21) - OFF) >> 15;
     //P = ((((int64_t)D1 * SENS ) >> 21) - OFF) / (double) (1 << 15) / 100.0;
-    P=(D1*SENS/2097152-OFF)/3276800;
+    P=(((double)((double)D1*SENS)/2097152.0)-OFF_var)/32768.0;
+
+    P/=100.0; // convert to hpa/mbar
+
+    //__ERROR("P = %f\n", P);
 }
 
 //********************************************************
