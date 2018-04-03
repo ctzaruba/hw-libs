@@ -8,7 +8,8 @@ typedef enum {
 	NETSOURCE_DISABLED	= (uint32_t)0x00,
 	NETSOURCE_ETHERNET	= (uint32_t)0x01,
 	NETSOURCE_WIFI		= (uint32_t)0x02,
-	NETSOURCE_6LOWPAN	= (uint32_t)0x03
+	NETSOURCE_6LOWPAN	= (uint32_t)0x03,
+	NETSOURCE_GSM		= (uint32_t)0x04,
 } Netsource_t;
 
 #endif /* ENUM_NETSOURCE_H */

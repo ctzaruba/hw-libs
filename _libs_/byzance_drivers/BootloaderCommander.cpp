@@ -627,6 +627,9 @@ int BootloaderCommander::cmd_netsource(cmd_type_t type, const char* arg, char* r
 		} else if(strcmp(arg, "6lowpan")==0){
 			tmp32 = NETSOURCE_6LOWPAN;
 			Configurator::set_netsource(tmp32);
+		} else if(strcmp(arg, "gsm")==0){
+			tmp32 = NETSOURCE_GSM;
+			Configurator::set_netsource(tmp32);
 		} else {
 			strcpy(resp, "invalid argument");
 			return COMMAND_RESPONSE_ERROR;
@@ -649,6 +652,9 @@ int BootloaderCommander::cmd_netsource(cmd_type_t type, const char* arg, char* r
 	case NETSOURCE_6LOWPAN:
 		strcpy(resp, "6lowpan");
 		break;
+	case NETSOURCE_GSM:
+			strcpy(resp, "gsm");
+			break;
 	default:
 		strcpy(resp, "unknown");
 	}
