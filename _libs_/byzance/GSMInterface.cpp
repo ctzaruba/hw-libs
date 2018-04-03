@@ -25,13 +25,14 @@
 
 GSMInterface::GSMInterface() : PPPCellularInterface(&_serial, debug),
 							  _serial(MDMTXD, MDMRXD, 115200),
-							  _rst(Y15,PIN_OUTPUT,OpenDrain,0)
+							  _rst(X10,PIN_OUTPUT,OpenDrain,0)
 {
 	_rst = 0;
 	wait_ms(50);
 	_rst=1;
     _dcd_pin = MDMDCD;
     _active_high = MDM_PIN_POLARITY;
+    Thread::wait(7000);
 }
 
 GSMInterface::~GSMInterface()
@@ -41,11 +42,10 @@ GSMInterface::~GSMInterface()
 
 void GSMInterface::modem_power_up()
 {
-	printf("modem power up\n");
 	_rst = 0;
 	wait_ms(50);
 	_rst=1;
-	Thread::wait(3000);
+	Thread::wait(7000);
 	_serial.set_baud(115200);
 }
 
