@@ -251,6 +251,7 @@ void ByzanceClient::thread_connection() {
     			break;
 
 #if BYZANCE_SUPPORTS_ETHERNET
+    		case NETSOURCE_GSM:
     		case NETSOURCE_ETHERNET:
     		{
     			/*

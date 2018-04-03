@@ -32,6 +32,9 @@
 #include "RFWrapper.h"
 #endif
 
+#include "mbed_config.h"
+#include "GSMInterface.h"
+
 REGISTER_DEBUG(byzance);
 
 Thread*					Byzance::_thread_byzance;
@@ -67,6 +70,8 @@ Callback<void(char*)> 	Byzance::_firmware_changed_callback;
 Callback<void(void)>	Byzance::_restart_follows_callback;
 
 Callback<void(bool)>	Byzance::_bin_busy_callback;
+
+static GSMInterface *cel;
 
 #if BYZANCE_SUPPORTS_6LOWPAN
 RFWrapper *rf_phy;
@@ -610,6 +615,15 @@ Byzance_Err_TypeDef Byzance::connect() {
 		}
 			break;
 #endif
+		case NETSOURCE_GSM:
+			if(cel == NULL){
+				cel = new GSMInterface();
+				cel->set_sim_pin("1741");
+				cel->set_credentials("internet",NULL,NULL);
+				_itf = cel;
+				__DEBUG("GSM interface created\n");
+			}
+			break;
 
 #if BYZANCE_SUPPORTS_WIFI
 		case NETSOURCE_WIFI:
@@ -817,6 +831,9 @@ void Byzance::_thread_byzance_function() {
 					break;
 				case NETSOURCE_6LOWPAN:
 					__INFO("6lowpan\n");
+					break;
+				case NETSOURCE_GSM:
+					__ERROR("gsm\n");
 					break;
 				default:
 					__ERROR("invalid netsource\n");

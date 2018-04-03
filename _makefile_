@@ -88,6 +88,7 @@ ifeq ($(ETH_SUPPORT), 0)
   ADD_ETH = 0
 endif
 
+ADD_GSM = 1
 #ADD_ETH = 1
 #ADD_RTOS = 0
 #ADD_BYZANCE = 1
@@ -250,6 +251,14 @@ ifeq ($(ADD_FONTS), 1)
   INCLUDE_PATHS += -I./_libs_/fonts
 endif
 # FONTS end
+
+# GSM
+ifeq ($(ADD_GSM), 1)
+  
+  SYS_OBJECTS += ./_libs_/byzance/GSMInterface.$(BUILD_TARGET).o 
+  
+endif
+# GSM end 
 
 OBJECTS += $(addprefix ./$(BUILD_ID)/,$(addsuffix .include.o,$(BUILD_INCLUDES)))
 INCLUDE_PATHS += -I./$(BUILD_ID)

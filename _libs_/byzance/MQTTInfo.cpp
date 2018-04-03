@@ -662,6 +662,10 @@ void MQTTInfo::netsource(picojson::value& json_data_incomming){
 			(*_result.json_out)["netsource"] = picojson::value("6lowpan");
 			__INFO("netsource = 6lowpan\n");
 			break;
+		case NETSOURCE_GSM:
+			(*_result.json_out)["netsource"] = picojson::value("gsm");
+			__INFO("netsource = gsm\n");
+			break;
 		default:
 			(*_result.json_out)["netsource"] = picojson::value("unknown");
 			__INFO("netsource = unknown\n");

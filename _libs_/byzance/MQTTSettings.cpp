@@ -515,7 +515,7 @@ void MQTTSettings::netsource(picojson::value& json_data_incomming){
 	__INFO("netsource\n");
 
 	int rc = 0;
-	uint32_t tmp32 = 0;
+	uint32_t tmp32 = NETSOURCE_DISABLED;
 
 	char buff[64];
 
@@ -541,13 +541,24 @@ void MQTTSettings::netsource(picojson::value& json_data_incomming){
 		tmp32 = NETSOURCE_6LOWPAN;
 		__INFO("setting netsource = 6lowpan\n");
 
-	}
+	} else if(strcmp(buff, "gsm")==0){
 
-	rc = Configurator::set_netsource(tmp32);
-	if(rc){
-		_result.rc = ERROR_CODE_LOCK_ERROR;
+		tmp32 = NETSOURCE_GSM;
+		__INFO("setting netsource = gsm\n");
+
+	} else{
+		rc = ERROR_CODE_UNKNOWN_LABEL;
+		__ERROR("netsource didnt matched, not set");
+	}
+	if(rc == 0){
+		rc = Configurator::set_netsource(tmp32);
+		if(rc){
+			_result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			_result.rc = ERROR_CODE_OK;
+		}
 	}else{
-		_result.rc = ERROR_CODE_OK;
+		_result.rc = rc;
 	}
 
 	(*_result.json_out)["value"] = picojson::value(buff);

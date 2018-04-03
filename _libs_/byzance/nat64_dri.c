@@ -219,7 +219,6 @@ uint8_t nat64_input(struct pbuf *p){
 	}
 	//check if we found row
 	if(row==NULL || iphdr->_ttl == 0){
-		//printf("row not matched %p\n",row);
 		return 0;
 	}
 	send_buffer[2]=0x86; send_buffer[3]=0xdd;			//ipv6 identificator for tunnel driver
@@ -300,8 +299,18 @@ int nat_convert_6to4(uint8_t *data_ptr,uint16_t data_len,struct ip_hdr *ip4hdr){
 	uint16_t ports = (data_ptr[44]<<8)|data_ptr[45];
 	uint16_t portd = (data_ptr[46]<<8)|data_ptr[47];
 	uint16_t pseudoport=0;
+
+	//get dest addr
 	memcpy(&ip4hdr->dest.addr,(uint8_t *)(hdr6->dest.addr)+12,4);		//copy addr without NAT prefix
 
+	//get src addr
+	struct netif *netif;
+	if ((netif = ip4_route_src(&ip4hdr->dest.addr, IP4_ADDR_ANY)) == NULL) {
+		return -3;	//no route
+	}
+	ip4_addr_t *src_used;
+	src_used = netif_ip4_addr(netif);
+	memcpy(&ip4hdr->src.addr,src_used,4);
 	//check protocol and get pseudoport
 	switch(hdr6->_nexth){
 	case IP_PROTO_UDP:
@@ -312,11 +321,11 @@ int nat_convert_6to4(uint8_t *data_ptr,uint16_t data_len,struct ip_hdr *ip4hdr){
 		break;
 	default:
 		NAT64_DEBUG("nat_convert_6to4: unsupported transport protocol\n");
-		return -3;	//unsupported protocol
+		return -4;	//unsupported protocol
 	}
 	if(pseudoport == 0){
 		NAT64_DEBUG("nat_convert_6to4: NAT table is full\n");
-		return -4;	//NAT table is full
+		return -5;	//NAT table is full
 	}
 	NAT64_DEBUG("nat_convert_6to4: using psudoport %d for packet len %d\n",pseudoport,data_len);
 	//fill pseudoport
@@ -325,7 +334,47 @@ int nat_convert_6to4(uint8_t *data_ptr,uint16_t data_len,struct ip_hdr *ip4hdr){
 	//fill TTL and ToS
 	ip4hdr->_ttl = hdr6->_hoplim - 1;
 	ip4hdr->_proto = hdr6->_nexth;
-	return 40+4;	//offset of UDP or TCP header
+
+	//checksums
+	//ipheader checksums
+
+	uint32_t hsum=0;
+	//addresses
+	hsum += lwip_ntohs(LWIP_CHKSUM( (uint8_t *)&ip4hdr->src.addr, 8 ));
+	//length
+	hsum += IP6H_PLEN(hdr6);			//total len is IPv6 payload len + 20B (IPv4 heaher size)
+
+	//next header
+	hsum += ip4hdr->_proto;				//next protocol
+	//calculate data checksum
+	uint32_t dsum=0;
+
+	if(ip4hdr->_proto == IP_PROTO_UDP){
+		struct udp_hdr *udph = (struct udp_hdr *) (data_ptr+40+4);
+		udph->chksum = 0x00;	//set original checksum to zero
+		//calculate checksum over all data
+		dsum = lwip_ntohs(LWIP_CHKSUM(data_ptr+40+TUN_DRIVER_OFFSET,IP6H_PLEN(hdr6)));
+		//add IP header checksum and its data
+		dsum += hsum;
+		//accumulate higher bytes
+		dsum = LWIP_CHKSUM(&dsum,4);
+		//and fill it
+		udph->chksum = (uint16_t)~dsum;
+	}else if(ip4hdr->_proto == IP_PROTO_TCP){
+		struct tcp_hdr *tcph = (struct tcp_hdr *)(data_ptr+40+TUN_DRIVER_OFFSET);
+		tcph->chksum = 0x00;	//set original checksum to zero
+		//tcph->dest = lwip_htons(row->port6);	//fill port before calculating checksum
+		//calculate checksum over all data
+		dsum = lwip_ntohs(LWIP_CHKSUM(data_ptr+40+TUN_DRIVER_OFFSET,IP6H_PLEN(hdr6)));
+		//add IP header checksum and its data
+		dsum += hsum;
+		//accumulate higher bytes
+		dsum = LWIP_CHKSUM(&dsum,4);
+		//and fill it
+		tcph->chksum = lwip_ntohs((uint16_t)~dsum);
+	}
+
+	return 40+TUN_DRIVER_OFFSET;	//offset of UDP or TCP header
 }
 
 
