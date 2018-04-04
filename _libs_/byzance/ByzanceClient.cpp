@@ -48,6 +48,8 @@ Semaphore 					ByzanceClient::_send_sem(BYZANCE_CLIENT_SEND_MAIL_SIZE);
 Mail<message_struct, BYZANCE_CLIENT_RECV_MAIL_SIZE> ByzanceClient::_recv_mail;
 //Mutex						ByzanceClient::_lock;
 
+bool						ByzanceClient::_connection_active;
+
 void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	ByzanceClient::_extmem		= extmem;
@@ -72,6 +74,8 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 	ByzanceClient::_thread_connection	= new Thread(osPriorityBelowNormal1, 2048,NULL,"ByzanceClient");
 
 	ByzanceClient::_mqttsocket->attach_changed(&socket_changed);
+
+	_connection_active = false;
 
 }
 
@@ -98,11 +102,15 @@ void ByzanceClient::connect(mqtt_connection *connection, mqtt_credentials *crede
 	memcpy(&_connection,	connection, sizeof(mqtt_connection));
 	memcpy(&_credentials,	credentials, sizeof(mqtt_credentials));
 
+	_connection_active = true;
+
 	ByzanceClient::_thread_connection->start(ByzanceClient::thread_connection);
 }
 
 void ByzanceClient::disconnect() {
 	destroy_client();
+
+	_connection_active = false;
 }
 
 void ByzanceClient::stop() {
@@ -124,6 +132,14 @@ void ByzanceClient::thread_connection() {
      * MQTT THREAD WHILE
      */
     while(true) {
+
+    	if(!_connection_active){
+
+    		__TRACE("thread active but connection not enabled\n");
+
+    		Thread::wait(100);
+    		continue;
+    	}
 
     	/*
     	 * CREATE SOCKET

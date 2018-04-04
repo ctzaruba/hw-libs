@@ -640,6 +640,9 @@ Byzance_Err_TypeDef Byzance::connect() {
 		_link_connection_enabled = 1;
 	}
 
+	/*
+	 * Start webview if enabled
+	 */
 	rc = Configurator::get_webview(&tmp32);
 	if(rc){
 		ByzanceCore::catastropic_failure();
