@@ -688,6 +688,12 @@ protected:
 	*/
     static void _client_connection_change(bool connected);
 
+	/** itf_status_changed
+	*
+	* \param
+	* \return
+	*/
+	static void itf_status_changed(nsapi_event_t evt, intptr_t i);
 	
     static bool _link_connection_enabled;
     static bool _link_connected;

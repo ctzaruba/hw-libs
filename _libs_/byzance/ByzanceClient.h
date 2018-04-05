@@ -33,18 +33,20 @@
  */
 typedef enum
 {
-	CLIENT_CONNECTION_NORMAL	= 0x00,
-	CLIENT_CONNECTION_BACKUP	= 0x01
-} Connection_t;
+	CLIENT_CONNECTION_TYPE_NORMAL	= 0x00,
+	CLIENT_CONNECTION_TYPE_BACKUP	= 0x01
+} Connection_type_t;
 
 /**
- * SOURCE TYPE
+ * CONNECTION TYPE
  */
 typedef enum
 {
-	DEVTYPE_IODA		= 0x00,
-	DEVTYPE_DEVICE		= 0x01
-} DevType_t;
+	CLIENT_CONNECTION_STATUS_CONNECTED,
+	CLIENT_CONNECTION_STATUS_DISCONNECTED,
+	CLIENT_CONNECTION_STATUS_SUBSCRIBED,
+	CLIENT_CONNECTION_STATUS_REFUSED,
+} Connection_status_t;
 
 /**
  * Reasons why client failed
@@ -133,6 +135,16 @@ class ByzanceClient {
 	     * \return
 		 */
 		static bool is_connected();
+
+		/**
+	     * Determine client status
+		 *
+		 * \param
+		 * \param
+	     * \return
+		 */
+		static void connection_status(Connection_status_t* status);
+
 
 		/**
 	     * Send message to homer 
@@ -234,7 +246,7 @@ class ByzanceClient {
 	    static NetworkInterface*	_itf;
 
 		static Netsource_t			 _netsource;
-		static Connection_t 		 _client_connection;
+		static Connection_type_t	 _client_connection;
 		static uint32_t				 _connection_attempts;
 
 	    /**
@@ -259,11 +271,14 @@ class ByzanceClient {
 	    static mqtt_credentials		_credentials;
 
 		static ExtMem*		_extmem;
-		static bool			_client_connected;
-		static bool			_client_subscribed;
+
+		static Connection_status_t _connection_status;
+
 		static char*		_client_id;
 
 	    static char*		_topics[10];
+
+	    static bool			_connection_active;
 
 	    //static Mutex 		_lock;
 
