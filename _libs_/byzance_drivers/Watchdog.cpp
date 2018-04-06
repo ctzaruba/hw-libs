@@ -54,11 +54,8 @@ Watchdog::Watchdog() {
     	__TRACE("RCC_FLAG_LPWRRST\n");
     }
 
-    /*
-     * uncomment if necessarry
 	__HAL_RCC_CLEAR_RESET_FLAGS();
 	__TRACE("flags cleared (cleared)\n");
-	*/
 
 }
 

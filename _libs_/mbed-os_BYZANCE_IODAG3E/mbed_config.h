@@ -32,6 +32,7 @@
 #define MBED_CONF_NANOSTACK_HAL_NVM_CFSTORE                                   0                                                                                                // set by library:nanostack-hal
 #define NSAPI_PPP_IPV4_AVAILABLE                                              1                                                                                                // set by library:lwip
 #define MBED_CONF_PLATFORM_FORCE_NON_COPYABLE_ERROR                           0                                                                                                // set by library:platform
+#define MBED_CONF_TARGET_LOWPOWERTIMER_LPTIM                                  0                                                                                                // set by target:BYZANCE_IODAG3E
 #define MBED_CONF_DRIVERS_UART_SERIAL_RXBUF_SIZE                              256                                                                                              // set by library:drivers
 #define NVSTORE_MAX_KEYS                                                      16                                                                                               // set by library:nvstore
 #define MBED_CONF_DRIVERS_UART_SERIAL_TXBUF_SIZE                              256                                                                                              // set by library:drivers
