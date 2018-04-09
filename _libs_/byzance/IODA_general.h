@@ -686,7 +686,7 @@ protected:
 	* \param
 	* \return
 	*/
-    static void _client_connection_change(bool connected);
+    static void _client_connection_change(Connection_status_t status);
 
 	/** itf_status_changed
 	*
@@ -698,6 +698,8 @@ protected:
     static bool _link_connection_enabled;
     static bool _link_connected;
     static bool _client_connected;
+
+    static nsapi_connection_status_t _link_status;
 
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
     static Callback<void(bool)>		_link_connection_changed_callback;

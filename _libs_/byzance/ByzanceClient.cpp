@@ -24,7 +24,6 @@ Netsource_t			 		ByzanceClient::_netsource;
 char*						ByzanceClient::_client_id;
 MQTTSocket*					ByzanceClient::_mqttsocket;
 
-Connection_type_t	 		ByzanceClient::_client_connection;
 uint32_t			 		ByzanceClient::_connection_attempts;
 
 MQTT::Client*				ByzanceClient::_client;
@@ -38,9 +37,9 @@ Thread*						ByzanceClient::_thread_connection;
 /*
  * Callbacks
  */
-Callback<void(uint32_t)>	ByzanceClient::_msg_thrown_callback;
-Callback<void(void)>		ByzanceClient::_msg_rcvd_callback;
-Callback<void(bool)>		ByzanceClient::_connection_change_callback;
+Callback<void(uint32_t)>				ByzanceClient::_msg_thrown_callback;
+Callback<void(void)>					ByzanceClient::_msg_rcvd_callback;
+Callback<void(Connection_status_t)>		ByzanceClient::_connection_change_callback;
 
 
 Mail<message_struct, BYZANCE_CLIENT_SEND_MAIL_SIZE> 	ByzanceClient::_send_mail;
@@ -62,9 +61,6 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
-	_client_connection = CLIENT_CONNECTION_TYPE_NORMAL;
-	__INFO("Loading NORMAL connection informations\n");
-
 	_connection_attempts = 0;
 	__DEBUG("number of connection attempts = %d\n", _connection_attempts);
   
@@ -77,6 +73,8 @@ void ByzanceClient::init(ExtMem* extmem, char* full_id) {
 
 	_connection_active = false;
 
+	ByzanceClient::_thread_connection->start(ByzanceClient::thread_connection);
+
 }
 
 void ByzanceClient::init_itf(NetworkInterface* itf){
@@ -84,17 +82,6 @@ void ByzanceClient::init_itf(NetworkInterface* itf){
 }
 void ByzanceClient::set_netsource(Netsource_t source){
 	ByzanceClient::_netsource	= source;
-
-	switch(ByzanceClient::_netsource){
-		case NETSOURCE_ETHERNET:
-			__INFO("bude se pouzivat ETHERNET\n");
-			break;
-		case NETSOURCE_WIFI:
-			__INFO("bude se pouzivat WIFI\n");
-			break;
-		default:
-			__INFO("nezname rozhrani pro Internet\n");
-	}
 }
 
 void ByzanceClient::connect(mqtt_connection *connection, mqtt_credentials *credentials) {
@@ -103,8 +90,6 @@ void ByzanceClient::connect(mqtt_connection *connection, mqtt_credentials *crede
 	memcpy(&_credentials,	credentials, sizeof(mqtt_credentials));
 
 	_connection_active = true;
-
-	ByzanceClient::_thread_connection->start(ByzanceClient::thread_connection);
 }
 
 void ByzanceClient::disconnect() {
@@ -117,9 +102,6 @@ void ByzanceClient::stop() {
 	ByzanceClient::_thread_connection->terminate();
 	destroy_client();
 }
-
-#define THREAD_SIGNAL_SOCKET_CHANGED	0x01
-#define THREAD_SIGNAL_INCOMING_MSG		0x02
 
 // protected:
 void ByzanceClient::thread_connection() {
@@ -202,6 +184,15 @@ void ByzanceClient::thread_connection() {
 
 				__WARNING("client is disconnected\n");
 
+
+				if(_connection_status != CLIENT_CONNECTION_STATUS_DISCONNECTED){
+					_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
+
+					if(_connection_change_callback){
+						_connection_change_callback(_connection_status);
+					}
+				}
+
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
 				connect_data.MQTTVersion = 3;
@@ -217,10 +208,25 @@ void ByzanceClient::thread_connection() {
 
 					if(rc==5){
 						__ERROR("connection refused by broker (credentials), rc=%d\n", rc);
-						_connection_status = CLIENT_CONNECTION_STATUS_REFUSED;
+
+						if(_connection_status != CLIENT_CONNECTION_STATUS_REFUSED) {
+							_connection_status = CLIENT_CONNECTION_STATUS_REFUSED;
+
+							if(_connection_change_callback){
+								_connection_change_callback(_connection_status);
+							}
+						}
+
 					} else {
 						__ERROR("connect to broker failed (err=%d)\n", rc);
-						_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
+
+						if(_connection_status != CLIENT_CONNECTION_STATUS_DISCONNECTED){
+							_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
+
+							if(_connection_change_callback){
+								_connection_change_callback(_connection_status);
+							}
+						}
 					}
 
 					destroy_client();
@@ -231,7 +237,13 @@ void ByzanceClient::thread_connection() {
 
 					//_client_connected = true;
 
-					_connection_status = CLIENT_CONNECTION_STATUS_CONNECTED;
+					if(_connection_status != CLIENT_CONNECTION_STATUS_CONNECTED){
+						_connection_status = CLIENT_CONNECTION_STATUS_CONNECTED;
+
+						if(_connection_change_callback){
+							_connection_change_callback(_connection_status);
+						}
+					}
 
 					/*
 					 * MQTT SUBSCRIBE
@@ -245,10 +257,12 @@ void ByzanceClient::thread_connection() {
 
 						//_client_subscribed = true;
 
-						_connection_status = CLIENT_CONNECTION_STATUS_SUBSCRIBED;
+						if(_connection_status != CLIENT_CONNECTION_STATUS_SUBSCRIBED){
+							_connection_status = CLIENT_CONNECTION_STATUS_SUBSCRIBED;
 
-						if(_connection_change_callback){
-							_connection_change_callback(true);
+							if(_connection_change_callback){
+								_connection_change_callback(_connection_status);
+							}
 						}
 
 					}
@@ -343,17 +357,25 @@ void ByzanceClient::destroy_client(){
 	// todo: tady by se mohl udělat unsubscribe, pokud je _client_subscribed
 
 	__TRACE("destroy_client: start\n");
-	delete(_client);
-	_client = NULL;
 
-	destroy_socket();
+	if(_client){
+		delete(_client);
+		_client = NULL;
 
-	//_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
+		destroy_socket();
 
-	__TRACE("destroy_client: client destroyed\n");
+		//_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
-	if(_connection_change_callback){
-		_connection_change_callback.call(false);
+		__TRACE("destroy_client: client destroyed\n");
+
+		if(_connection_status!= CLIENT_CONNECTION_STATUS_DISCONNECTED){
+
+			_connection_status= CLIENT_CONNECTION_STATUS_DISCONNECTED;
+
+			if(_connection_change_callback){
+				_connection_change_callback.call(_connection_status);
+			}
+		}
 	}
 
 	//ByzanceClient::disconnect();
@@ -363,12 +385,14 @@ void ByzanceClient::destroy_client(){
 void ByzanceClient::destroy_socket(){
 	__TRACE("destroy_socket: start\n");
 
-	delete(ByzanceClient::_mqttsocket);
-	ByzanceClient::_mqttsocket = NULL;
+	if(_mqttsocket){
+		delete(_mqttsocket);
+		_mqttsocket = NULL;
 
-	__TRACE("destroy_socket: socket destroyed\n");
+		__TRACE("destroy_socket: socket destroyed\n");
 
-	Thread::wait(500);
+		Thread::wait(500);
+	}
 }
 
 // retry - kolikrat se klient pokusi o subscribe
@@ -521,7 +545,7 @@ int ByzanceClient::send_message(message_struct* ms, uint32_t timeout){
 	msg->topic += "/";
 	msg->topic+=ms->topic;
 	_send_mail.put(msg);				//send mail
-	_thread_connection->signal_set(THREAD_SIGNAL_INCOMING_MSG);	//set signal
+	_thread_connection->signal_set(CLIENT_SIGNAL_INCOMING_MSG);	//set signal
 	__TRACE("signal set\n");
 	return 0;
 /*
@@ -606,7 +630,7 @@ void ByzanceClient::attach_msg_rcvd(void (*function)(void)) {
 	  _msg_rcvd_callback = function;
 }
 
-void ByzanceClient::attach_connection_change(void (*function)(bool)) {
+void ByzanceClient::attach_connection_change(void (*function)(Connection_status_t)) {
 	_connection_change_callback = function;
 }
 
@@ -637,5 +661,5 @@ osPriority ByzanceClient::get_priority(void){
 void ByzanceClient::socket_changed(void){
 	//__ERROR("CLIENT_SOCKET_CHANGED\n");
 
-	_thread_connection->signal_set(THREAD_SIGNAL_SOCKET_CHANGED);
+	_thread_connection->signal_set(CLIENT_SIGNAL_SOCKET_CHANGED);
 }

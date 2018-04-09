@@ -28,14 +28,8 @@
 #define BYZANCE_CLIENT_RECV_MAIL_SIZE 5
 #define CLIENT_TIMEOUT 1000
 
-/**
- * CONNECTION TYPE
- */
-typedef enum
-{
-	CLIENT_CONNECTION_TYPE_NORMAL	= 0x00,
-	CLIENT_CONNECTION_TYPE_BACKUP	= 0x01
-} Connection_type_t;
+#define CLIENT_SIGNAL_SOCKET_CHANGED	0x01
+#define CLIENT_SIGNAL_INCOMING_MSG		0x02
 
 /**
  * CONNECTION TYPE
@@ -213,7 +207,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static void attach_connection_change(void (*function)(bool));
+	    static void attach_connection_change(void (*function)(Connection_status_t));
 	    template<typename T>
 
 		/**
@@ -223,7 +217,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static void attach_connection_change(T *object, void (T::*member)(bool)) {
+	    static void attach_connection_change(T *object, void (T::*member)(Connection_status_t)) {
 	  	  _connection_change_callback.attach(object, member);
 	    }
 
@@ -246,7 +240,6 @@ class ByzanceClient {
 	    static NetworkInterface*	_itf;
 
 		static Netsource_t			 _netsource;
-		static Connection_type_t	 _client_connection;
 		static uint32_t				 _connection_attempts;
 
 	    /**
@@ -331,9 +324,9 @@ class ByzanceClient {
 
 		
 		
-		static Callback<void(uint32_t)>	_msg_thrown_callback;
-		static Callback<void(void)>		_msg_rcvd_callback;
-	    static Callback<void(bool)>		_connection_change_callback;
+		static Callback<void(uint32_t)>					_msg_thrown_callback;
+		static Callback<void(void)>						_msg_rcvd_callback;
+	    static Callback<void(Connection_status_t)>		_connection_change_callback;
 
 	    static void socket_changed(void);
 
