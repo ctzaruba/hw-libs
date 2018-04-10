@@ -134,7 +134,7 @@
              * @param *i2c a pointer to the i2c interface that is used for communication
              * @param frequency - I2C frequency
              */             
-            SHT21(I2C *i2c, uint32_t frequency = 400000);
+            SHT21(I2C *i2c);
             
             /** Read the temperature value from the sensor \n
              *

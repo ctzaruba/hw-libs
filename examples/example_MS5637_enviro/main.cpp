@@ -1,12 +1,13 @@
 #include "byzance.h"
 #include "ms5637.h"
 
-//initiate I2C for MS5637
-ms5637 ms(Y20, Y21);
-DigitalIn bt(X08);
-DigitalOut L1(X10);		//green
-DigitalOut L2(X07);		//yellow
-DigitalOut L3(X05);		//red
+I2C 			i2c(Y20, Y21);	// I2C for MS5637 - data, clk
+ms5637 			ms(&i2c);		// MS5637
+DigitalIn 		bt(X08);
+DigitalOut 		L1(X10);		//green
+DigitalOut 		L2(X07);		//yellow
+DigitalOut 		L3(X05);		//red
+
 //to blocko
 ANALOG_OUTPUT(temperature);	//float - temperature
 ANALOG_OUTPUT(pressure);	//float pressure
@@ -55,7 +56,8 @@ void init(){
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
-	ms.cmd_reset();	// reset MS5637
+	i2c.frequency(400000);	// Set I2C frequency
+	ms.cmd_reset();			// reset MS5637
 	L1=0;
 	L2=0;
 	L3=0;

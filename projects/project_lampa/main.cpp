@@ -9,7 +9,7 @@
 #define USE_RELE			1
 #define USE_METEO			1
 #define USE_PHOTO_DIODE		1
-#define USE_TEST			1
+#define USE_TEST			0
 #define BYZANCE_OVER_USB 	1
 
 #if BYZANCE_OVER_USB
@@ -45,9 +45,18 @@ char 			text_array[32];
 #if USE_METEO
 	float 			h, t, p;
 	I2C 			i2c(Y20, Y21);	// data, clk
-	SHT21 			sht(&i2c, 50000);
-	ms5637 			ms(&i2c, 50000);
+	SHT21 			sht(&i2c);
+	ms5637 			ms(&i2c);
 #endif
+
+#define	OUTPUT_POWER_LENGTH		((uint8_t) 24)
+uint8_t							output_power_array[OUTPUT_POWER_LENGTH];
+
+	/*struct {
+		uin8_t		begin_hour;		// From this time is specified light output power valid.
+		uin8_t		begin_minute;
+		uin8_t		output_power;	// 0 to 100 corresponds to 0-100% of output power.
+	};*/
 
 // Prototyp, který bude vybírat, kam se konzole vypisuje
 void to_computer(const char* format, ...);
@@ -171,6 +180,7 @@ void init(){
 #endif
 
 #if USE_METEO
+	i2c.frequency(50000);	// Set I2C frequency
 	ms.cmd_reset();	// reset MS5637
 #endif
 }
@@ -220,13 +230,36 @@ void loop(){
 #endif
 
 #if USE_TEST
+	/*
+	// Ask DALI driver for revision and lower range dimming value.
 	dali.send(BROADCAST_C, 0x97);
 	to_computer("recieve: 0x%02X\n", dali._recieve());
 	Thread::wait(2000);
 
 	dali.send(BROADCAST_C, 0xA2);
 	to_computer("recieve: 0x%02X\n", dali._recieve());
-	Thread::wait(2000);
+	Thread::wait(2000);*/
+
+
+	if(ByzanceClient::is_connected()){
+		to_computer("connecterd = true");
+	}else{
+		to_computer("connecterd = false");
+	}
+
+	set_time(1256729737);  // Set RTC time to Wed, 28 Oct 2009 11:35:37
+
+	time_t 		seconds = time(NULL);
+	tm *		aTime = localtime(&seconds);
+
+
+	to_computer("Time as seconds since January 1, 1970 = %d\n", seconds);
+	to_computer("Time as a basic string = %s", ctime(&seconds));
+	/*strftime(text_array, 32, "%I:%M %p\n", localtime(&seconds));
+	to_computer(text_array);*/
+
+	to_computer("Hour=%d, minutes=%d\n", aTime->tm_hour, aTime->tm_min);
+
 
 
 	/*dali.send(BROADCAST_C, QUERY_STATUS);

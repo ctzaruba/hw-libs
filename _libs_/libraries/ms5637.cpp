@@ -34,9 +34,8 @@ uint32_t C[8];                  //coefficient storage
 //--------------------------------------------------------------------------------------------------------------------------------------//
 // Constructor and destructor
 
-ms5637::ms5637(I2C *i2c, uint32_t frequency):  _i2c(i2c) {
-        _i2c->frequency(frequency);
-        _sensor_present=false;
+ms5637::ms5637(I2C *i2c):  _i2c(i2c) {
+        _sensor_present = false;
 }
 
 

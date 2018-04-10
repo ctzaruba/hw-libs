@@ -109,7 +109,7 @@ public:
      *
      * @param constructor, - the I2C object to communicate with
      */
-    ms5637(I2C *i2c, uint32_t frequency = 400000);
+    ms5637(I2C *i2c);
     /** Initialize the MS5637 and set up the coefficients
      *    First - reset the MS5637
      *    Second - load coefficient values from the MS5637 PROM
