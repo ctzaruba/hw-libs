@@ -42,25 +42,30 @@ uint32_t mic_window[MICROPHONE_WINDOW];
 // CLV uses connector Y
 #define PINSET_DEVKIT 0
 
+
+
+#if USE_RFID || USE_METEO
+
+#endif
+
 // MFRC522
 #if USE_RFID
 	#if PINSET_DEVKIT
-		MFRC522 RfChip(X07, X06, I2C_FREQUENCY);
+		MFRC522		RfChip(X07, X06, I2C_FREQUENCY);
 	#else
-		MFRC522 RfChip(Y20, Y21, I2C_FREQUENCY);
+		MFRC522		RfChip(Y20, Y21, I2C_FREQUENCY);
 	#endif
+
 #endif
 
 #if USE_METEO
 	#if PINSET_DEVKIT
-		I2C			i2c(X07, X06);
-		SHT21		sht(&i2c, I2C_FREQUENCY);
-		ms5637		ms(X07, X06, I2C_FREQUENCY);
+		I2C		i2c(X07, X06);
 	#else
-		I2C			i2c(Y20, Y21);
-		SHT21 		sht(&i2c, I2C_FREQUENCY);
-		ms5637 		ms(Y20, Y21, I2C_FREQUENCY);
+		I2C		i2c(Y20, Y21);
 	#endif
+	SHT21 		sht(&i2c);
+	ms5637 		ms(&i2c);
 #endif
 
 #if USE_LIGHT_SENSOR
@@ -336,6 +341,9 @@ void init(){
 	// timer is started automatically after threshold value
 	mic_timer.stop();
 
+#if USE_METEO
+	i2c.frequency(I2C_FREQUENCY);	// Set I2C frequency
+#endif
 #if USE_BACKLIGHT
 	backlight.write(1.0);
 #endif
