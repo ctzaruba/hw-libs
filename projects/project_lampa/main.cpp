@@ -3,26 +3,51 @@
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 
-#define BYZANCE_OVER_USB 1
+
+#define USE_DALI			1
+#define USE_DAC				1
+#define USE_RELE			1
+#define USE_METEO			1
+#define USE_PHOTO_DIODE		1
+#define USE_TEST			1
+#define BYZANCE_OVER_USB 	1
 
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
-	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
+	Serial		pc(SERIAL_TX, SERIAL_RX); 	// tx, rx
 #endif
 
-uint32_t 	uptime = 0;
-float 		photo_diod;
-char 		pole[32];
+// Basic and core variables
+uint32_t 		uptime = 0;
+char 			text_array[32];
 
-PwmOut 		pwm(Y06);
-DigitalOut 	rele(Y07);
-AnalogIn 	light_sens(Y19);
-Dali 		dali(Y02, Y03);
-I2C 		i2c(Y20, Y21);	// data, clk
-SHT21 		sht(&i2c, 50000);
-ms5637 		ms(Y20, Y21, 50000);	// data, clk
+#if USE_PHOTO_DIODE
+	float 			photo_diod;
+#endif
 
+#if USE_DAC
+	PwmOut 			pwm_dac(Y06);
+#endif
+
+#if USE_RELE
+	DigitalOut 		rele_out(Y07);
+#endif
+
+#if USE_PHOTO_DIODE
+	AnalogIn 		light_sens(Y19);
+#endif
+
+#if USE_DALI
+	Dali 			dali(Y02, Y03);
+#endif
+
+#if USE_METEO
+	float 			h, t, p;
+	I2C 			i2c(Y20, Y21);	// data, clk
+	SHT21 			sht(&i2c, 50000);
+	ms5637 			ms(&i2c, 50000);
+#endif
 
 // Prototyp, který bude vybírat, kam se konzole vypisuje
 void to_computer(const char* format, ...);
@@ -32,23 +57,26 @@ void to_computer(const char* format, ...);
  * Input value from blocko to hardware.
  * Values 0.00 to 1.00 correspond to 0-100% of output power .
  */
+#if USE_ANALOG
 ANALOG_INPUT(blocko_dimm_an, {
 	to_computer("Dimming level analog = %2.0f%% (%4.2f)\n", value * 100, value);
 
 	if((value >= 0.00) || (value <= 1.0)){
-		pwm.write(value);
+		pwm_dac.write(value);
 		to_computer("Successfull.\n");
 	}
 	else {
 		to_computer("Invalid input.\n");
 	}
 });
+#endif
 
 /**
  * Dimming via digital DALI interface.
  * Input value from blocko to hardware.
  * Values 0.00 to 1.00 correspond to 0-100% of output power.
  */
+#if USE_DALI
 ANALOG_INPUT(blocko_dimm_dali, {
 	//int my_val =  (int)(value *255.0);					// Dimming 0-100% in range 0-255.
 	int my_val =  (int)(160 + value * (float)(245 - 160));	// Dimming 0-100% in range 160-245 (Meanwell LED driver).
@@ -63,37 +91,44 @@ ANALOG_INPUT(blocko_dimm_dali, {
 		to_computer("Invalid input.\n");
 	}
 });
-
+#endif
 
 /**
  * Switch 230VAC rele On/OFF.
  * Input value from blocko to hardware.
  * Input values are 0 or 1.
  */
+#if USE_RELE
 DIGITAL_INPUT(blocko_rele, {
 	if(value == 0){
 		to_computer("Rele = %d\n", (int) 0);
-		rele = 0;
+		rele_out = 0;
 	} else {
 		to_computer("Rele = %d\n", (int) 1);
-		rele = 1;
+		rele_out = 1;
 	}
 });
+#endif
 
+
+// Register output from hardware to blocko
+#if USE_PHOTO_DIODE
 ANALOG_OUTPUT(blocko_photo_diod);
 MESSAGE_OUTPUT(blocko_photo_diod_string, STRING);
+#endif
+
+#if USE_METEO
 ANALOG_OUTPUT(blocko_temp1);
 ANALOG_OUTPUT(blocko_temp2);
 ANALOG_OUTPUT(blocko_pressure);
 ANALOG_OUTPUT(blocko_humidity);
+#endif
 
 
-
-
-// speciální funkce, do které program skočí dřív než do initu
-// slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
+/**
+ * Main PRE init function.
+ */
 void pre_init(){
-
 	#if BYZANCE_OVER_USB
 		ByzanceLogger::init(&usb);
 	#else
@@ -105,63 +140,97 @@ void pre_init(){
 	ByzanceLogger::enable_prefix(false);
 }
 
-void init(){
 
+/**
+ * Main init function.
+ */
+void init(){
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 
 	// Turn lamp on
-	rele = 1;
+#if USE_RELE
+	rele_out = 1;
 	Thread::wait(2000);
-
-	// Set PWM period
-	pwm.period(0.0002f);      // 5kHz
+#endif
 
 
+	// Set PWM period to 5kHz
+#if USE_DAC
+	pwm_dac.period_us(200);
+#endif
+
+	// Reset lamp DALI driver
+#if USE_DALI
 	dali.send(BROADCAST_C, RESET);
 	Thread::wait(10);
 	dali.send(BROADCAST_C, RESET);
 	Thread::wait(10);
 	dali.init();
+#endif
 
-	// Meteo
+#if USE_METEO
 	ms.cmd_reset();	// reset MS5637
+#endif
 }
 
+
+/**
+ * Main loop function.
+ */
 void loop(){
 	Byzance::get_uptime(&uptime);
 	to_computer("IP=%s, uptime=%d\n", Byzance::get_ip_address(), uptime);
+	Thread::wait(2000);
 
+#if USE_PHOTO_DIODE
+	// Photodiode
 	photo_diod = light_sens.read()*100.0f;
-	sprintf(pole, "Photodiode: %3.1f%%\n", photo_diod);
-	to_computer(pole);
+	sprintf(text_array, "Photodiode: %3.1f%%\n", photo_diod);
+	to_computer(text_array);
 	blocko_photo_diod(photo_diod);
 	Thread::wait(20);
-	blocko_photo_diod_string(pole);
+	blocko_photo_diod_string(text_array);
 	Thread::wait(20);
+#endif
 
-	// meteo
-	float t = ms.calcTemp();
-	float p = ms.calcPressure();
+#if USE_METEO
+	// Temperature, pressure
+	t = ms.calcTemp();
+	p = ms.calcPressure();
 	blocko_temp1(t);
 	Thread::wait(20);
 	blocko_pressure(p);
 	Thread::wait(20);
-	sprintf(pole, "Temp1=%3.1f. Pressure=%3.1f\n", t, p);
-	to_computer(pole);
+	sprintf(text_array, "Temp1=%3.1f. Pressure=%3.1f\n", t, p);
+	to_computer(text_array);
 
-
+	// Temperature, humidity
 	t = sht.readTemp();
-	float h = sht.readHumidity();
+	h = sht.readHumidity();
 	blocko_temp2(t);
 	Thread::wait(20);
 	blocko_humidity(h);
 	Thread::wait(20);
-	sprintf(pole, "Temp2=%3.1f. Humidity=%3.1f\n", t, h);
-	to_computer(pole);
-	Thread::wait(5000);
+	sprintf(text_array, "Temp2=%3.1f. Humidity=%3.1f\n", t, h);
+	to_computer(text_array);
 
+	Thread::wait(5000);
+#endif
+
+#if USE_TEST
+	dali.send(BROADCAST_C, 0x97);
+	to_computer("recieve: 0x%02X\n", dali._recieve());
+	Thread::wait(2000);
+
+	dali.send(BROADCAST_C, 0xA2);
+	to_computer("recieve: 0x%02X\n", dali._recieve());
+	Thread::wait(2000);
+
+
+	/*dali.send(BROADCAST_C, QUERY_STATUS);
+	dali.re*/
 
 	/*to_computer("ON..\n");
 	dali.send(BROADCAST_C, ON_C);
@@ -212,6 +281,7 @@ void loop(){
 	Thread::wait(2000);
 	to_computer("percentage: %3.3f%%\n", light_sens.read()*100.0f);
 	to_computer("normalized: 0x%04X \n", light_sens.read_u16());*/
+#endif
 }
 
 
