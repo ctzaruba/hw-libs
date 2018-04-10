@@ -5,7 +5,7 @@
  *      Author: martin
  */
 //!
-//! @file an520_I2C.c,v
+//! @file an520_i2c->c,v
 //!
 //! Copyright (c) 2009 MEAS Switzerland
 //!
@@ -15,7 +15,7 @@
 //! MEAS Switzerland MS56xx pressure sensor modules and Atmel Atmega644p
 //! microcontroller.
 //!
-//! @version 1.0 $Id: an520_I2C.c,v 1.0
+//! @version 1.0 $Id: an520_i2c->c,v 1.0
 //!
 //! @todo
 
@@ -34,8 +34,8 @@ uint32_t C[8];                  //coefficient storage
 //--------------------------------------------------------------------------------------------------------------------------------------//
 // Constructor and destructor
 
-ms5637::ms5637(PinName sda, PinName scl, uint32_t frequency)  : _i2c(sda, scl) {
-        _i2c.frequency(frequency);
+ms5637::ms5637(I2C *i2c, uint32_t frequency):  _i2c(i2c) {
+        _i2c->frequency(frequency);
         _sensor_present=false;
 }
 
@@ -51,7 +51,7 @@ ms5637::ms5637(PinName sda, PinName scl, uint32_t frequency)  : _i2c(sda, scl) {
 
 int8_t ms5637::m_i2c_send(char cmd) {
 
-	int8_t ret = _i2c.write(MS5637_ADDR,(char*)&cmd,1);
+	int8_t ret = _i2c->write(MS5637_ADDR,(char*)&cmd,1);
 	if(ret){
 		__ERROR("ms5637: i2c write error: %d\n", ret);
 	}
@@ -114,7 +114,7 @@ int32_t ms5637::cmd_adc(char cmd) {
     if(ret){
 		return -1;
 	}
-    ret = _i2c.read(MS5637_ADDR_R, cobuf, 3, false);
+    ret = _i2c->read(MS5637_ADDR_R, cobuf, 3, false);
     if(ret){
     	__ERROR("ms5637: i2c error: %d\n", ret);
 		return -1;
@@ -136,7 +136,7 @@ unsigned int ms5637::cmd_prom(char coef_num) {
     cobuf[0] = 0;
     cobuf[1] = 0;
     m_i2c_send(MS5637_CMD_PROM_RD + coef_num * 2); // send PROM READ command
-    ret = _i2c.read(MS5637_ADDR_R, cobuf, 2, false);
+    ret = _i2c->read(MS5637_ADDR_R, cobuf, 2, false);
     if(ret){
     	__ERROR("ms5637: i2c error: %d\n", ret);
 	}
