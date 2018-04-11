@@ -9,6 +9,7 @@
 #define USE_RELE			1
 #define USE_METEO			1
 #define USE_PHOTO_DIODE		1
+#define USE_OFFLINE_MODE	0
 #define USE_TEST			0
 #define BYZANCE_OVER_USB 	1
 
@@ -19,8 +20,8 @@
 #endif
 
 // Basic and core variables
-uint32_t 		uptime = 0;
-char 			text_array[32];
+uint32_t 			uptime = 0;
+char 				text_array[32];
 
 #if USE_PHOTO_DIODE
 	float 			photo_diod;
@@ -49,9 +50,18 @@ char 			text_array[32];
 	ms5637 			ms(&i2c);
 #endif
 
+#if USE_OFFLINE_MODE
+	time_t 			time_seconds;
+	tm *			time_structure;
+	time_t			time_disconnected = 0x7EFFFFFF;	//pozor, je tam E misto F
+
+	void offline_mode_change(bool connected);
+#endif
+
 #define	OUTPUT_POWER_LENGTH		((uint8_t) 24)
 uint8_t							output_power_array[OUTPUT_POWER_LENGTH];
-
+//uint32_t						disconnected_time = 0;
+int32_t							disconnected_threshold = 60;
 	/*struct {
 		uin8_t		begin_hour;		// From this time is specified light output power valid.
 		uin8_t		begin_minute;
@@ -60,6 +70,7 @@ uint8_t							output_power_array[OUTPUT_POWER_LENGTH];
 
 // Prototyp, který bude vybírat, kam se konzole vypisuje
 void to_computer(const char* format, ...);
+
 
 /**
  * Dimming via analog voltage 0-10V interface.
@@ -183,6 +194,11 @@ void init(){
 	i2c.frequency(50000);	// Set I2C frequency
 	ms.cmd_reset();	// reset MS5637
 #endif
+
+#if USE_OFFLINE_MODE
+	set_time(1256729737);  // Set RTC time to Wed, 28 Oct 2009 11:35:37
+	Byzance::attach_client_connection_changed(&offline_mode_change);
+#endif
 }
 
 
@@ -229,6 +245,33 @@ void loop(){
 	Thread::wait(5000);
 #endif
 
+#if USE_OFFLINE_MODE
+	set_time(1256729737);  // Set RTC time to Wed, 28 Oct 2009 11:35:37
+	//set_time(0x7FFFFFFF);
+	time_seconds = time(NULL);
+	to_computer("Time as seconds since January 1, 1970 = %d\n", time_seconds);
+	to_computer("Time as a basic string = %s", ctime(&time_seconds));
+	/*strftime(text_array, 32, "%I:%M %p\n", localtime(&seconds));
+	to_computer(text_array);*/
+	to_computer("Hour=%d, minutes=%d\n", time_structure->tm_hour, time_structure->tm_min);
+
+	time_structure = localtime(&time_seconds);
+
+
+	to_computer("\nValues: %d - %d - %d\n", time_disconnected, time(NULL), disconnected_threshold);
+	if(time_disconnected < time(NULL)){
+		to_computer("connected = false\n");
+
+		if((time_disconnected + disconnected_threshold) < time(NULL)){
+			to_computer("spustit offline mode\n\n\n");
+		} else{
+
+		}
+
+	}
+#endif
+
+
 #if USE_TEST
 	/*
 	// Ask DALI driver for revision and lower range dimming value.
@@ -239,27 +282,6 @@ void loop(){
 	dali.send(BROADCAST_C, 0xA2);
 	to_computer("recieve: 0x%02X\n", dali._recieve());
 	Thread::wait(2000);*/
-
-
-	if(ByzanceClient::is_connected()){
-		to_computer("connecterd = true");
-	}else{
-		to_computer("connecterd = false");
-	}
-
-	set_time(1256729737);  // Set RTC time to Wed, 28 Oct 2009 11:35:37
-
-	time_t 		seconds = time(NULL);
-	tm *		aTime = localtime(&seconds);
-
-
-	to_computer("Time as seconds since January 1, 1970 = %d\n", seconds);
-	to_computer("Time as a basic string = %s", ctime(&seconds));
-	/*strftime(text_array, 32, "%I:%M %p\n", localtime(&seconds));
-	to_computer(text_array);*/
-
-	to_computer("Hour=%d, minutes=%d\n", aTime->tm_hour, aTime->tm_min);
-
 
 
 	/*dali.send(BROADCAST_C, QUERY_STATUS);
@@ -318,6 +340,20 @@ void loop(){
 }
 
 
+#if USE_OFFLINE_MODE
+/*
+ * Get and save time of disconnection.
+ */
+void offline_mode_change(bool connected){
+	if(connected == false){
+		time_disconnected = time(NULL);
+		to_computer("offline_mode_change: NOT CONNECTED (%d)\n", time_disconnected);
+	}else{
+		time_disconnected = 0x7EFFFFFF;	// pozor, je tam E misto F
+		to_computer("offline_mode_change: other %d (%d)\n", connected, time_disconnected);
+	}
+}
+#endif
 
 
 void to_computer(const char* format, ...){
