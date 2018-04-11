@@ -36,8 +36,6 @@ unsigned int C[8];                  //coefficient storage
 
 ms5637::ms5637(I2C *i2c):  _i2c(i2c) {
         _sensor_present = false;
-
-        _i2c->stop();
 }
 
 
@@ -51,7 +49,6 @@ int8_t ms5637::m_i2c_send(char cmd, bool repeated) {
 
 	int8_t ret = _i2c->write(MS5637_ADDR, &cmd, 1, repeated);
 	if(ret){
-		//_i2c->stop();
 		__ERROR("ms5637: i2c write error: %d\n", ret);
 	}
 	return ret;
@@ -80,6 +77,7 @@ int8_t ms5637::cmd_reset() {
 	ret = m_i2c_send(MS5637_CMD_RESET);
     if(ret){
     	__ERROR("reset error\n");
+    	_sensor_present = false;
     	return -2;
     }
 	__TRACE("reset sent\n");
@@ -90,6 +88,8 @@ int8_t ms5637::cmd_reset() {
     ret = loadCoefs();
     if(ret){
     	__ERROR("crc error while reading coefs\n");
+    	_sensor_present = false;
+    	return -3;
     }
     __TRACE("coefs loaded\n");
 
@@ -117,11 +117,11 @@ int32_t ms5637::cmd_adc(char cmd) {
     unsigned int ret;
     unsigned long temp = 0;
 
-    __ERROR("start, cmd = %d\n", cmd);
+    __TRACE("start, cmd = %d\n", cmd);
 
+    // initiate pressure conversion
     ret = m_i2c_send(MS5637_CMD_ADC_CONV + cmd);
     if(ret){
-    	//_i2c->stop();
     	__ERROR("ms5637: i2c error: %d\n", ret);
     	return -1;
     }
@@ -149,23 +149,24 @@ int32_t ms5637::cmd_adc(char cmd) {
         	break;
     }
 
-    ret = m_i2c_send(MS5637_CMD_ADC_READ, true);
+    // ADC read sequence
+    ret = m_i2c_send(MS5637_CMD_ADC_READ);
     if(ret){
-    	//_i2c->stop();
     	__ERROR("ms5637: i2c error: %d\n", ret);
 		return -1;
 	}
 
-    ret = _i2c->read(MS5637_ADDR_R, cobuf, 3);
+    //I2C answer from ms5637
+    // dont send stop at end
+    ret = _i2c->read(MS5637_ADDR_R, cobuf, 3, 1);
     if(ret){
-    	//_i2c->stop();
     	__ERROR("ms5637: i2c error: %d\n", ret);
 		return -1;
 	}
 
     temp = (cobuf[0] << 16) + (cobuf[1] << 8) + cobuf[2];
 
-    __ERROR("end, temp = %d\n", temp);
+    __TRACE("end, temp = %d\n", temp);
 
     return temp;
 }
@@ -187,19 +188,15 @@ unsigned int ms5637::cmd_prom(char coef_num) {
     ret = m_i2c_send(MS5637_CMD_PROM_RD + coef_num * 2);
     if(ret){
     	__ERROR("prom cmd error = %d\n", ret);
-    	while(1){
-			__ERROR("prom read error\n");
-			Thread::wait(100);
-		}
+    	return 0;
     }
 
-    ret = _i2c->read(MS5637_ADDR_R, cobuf, 2);
+    // I2C answer from ms5637
+    // not ack at end
+    ret = _i2c->read(MS5637_ADDR_R, cobuf, 2, true);
     if(ret){
-    	__ERROR("i2c error: %d\n", ret);
-    	while(1){
-    		__ERROR("prom read error\n");
-    		Thread::wait(100);
-    	}
+    	__ERROR("prom read error = %d\n", ret);
+    	return 0;
 	}
 
     rC = cobuf[0] * 256 + cobuf[1];
@@ -294,14 +291,12 @@ void ms5637::calcPT() {
     int32_t D1 = cmd_adc(MS5637_CMD_ADC_D1 + MS5637_CMD_ADC_4096); // read D1
     if(D1 < 0){
     	__ERROR("ms5637: could not get D1: %d\n", D1);
-    	_i2c->read(1);
     	return;
     }
 
 	int32_t D2 = cmd_adc(MS5637_CMD_ADC_D2 + MS5637_CMD_ADC_4096); // read D2
     if(D2 < 0){
     	__ERROR("ms5637: could not get D2: %d\n", D2);
-    	_i2c->read(1);
     	return;
     }
 
@@ -344,6 +339,11 @@ void ms5637::calcPT() {
 
 double ms5637::calcTemp() {
 
+	if(!_sensor_present){
+		__ERROR("sensor is not present\n");
+		return 0;
+	}
+
 	__TRACE("calculating PT\n");
     calcPT();
     __TRACE("PT calculated\n");
@@ -359,6 +359,11 @@ double ms5637::calcTemp() {
 
 double ms5637::calcPressure() {
 
+	if(!_sensor_present){
+		__ERROR("sensor is not present\n");
+		return 0;
+	}
+
 	__TRACE("calculating PT\n");
     calcPT();
     __TRACE("PT calculated\n");
@@ -373,6 +378,11 @@ double ms5637::calcPressure() {
 //********************************************************
 
 double ms5637::getPressure() {
+
+	if(!_sensor_present){
+		__ERROR("sensor is not present\n");
+		return 0;
+	}
 
 	__TRACE("calculating PT\n");
     calcPT();
