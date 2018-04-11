@@ -160,8 +160,8 @@ public:
 
 private:
     bool _sensor_present;
-    int8_t m_i2c_send(char cmd);
-    void loadCoefs();
+    int8_t m_i2c_send(char cmd, bool repeated = false);
+    bool loadCoefs();
     int32_t cmd_adc(char cmd);
     unsigned int cmd_prom(char coef_num);
     unsigned char crc4(unsigned  n_prom[]);
@@ -169,7 +169,7 @@ private:
     unsigned int PTbuffer[8];       // calibration coefficients
 
 protected:
-    I2C 	*_i2c;
+    I2C     *_i2c;
 
 
 };
