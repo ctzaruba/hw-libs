@@ -610,6 +610,24 @@ void ByzanceClient::attach_connection_change(void (*function)(bool)) {
 	_connection_change_callback = function;
 }
 
+uint32_t ByzanceClient::total_bytes_sent(){
+
+	if(_client==NULL){
+		return 0;
+	}
+
+	return _client->total_bytes_sent();
+}
+
+uint32_t ByzanceClient::total_bytes_rcvd(){
+
+	if(_client==NULL){
+		return 0;
+	}
+
+	return _client->total_bytes_rcvd();
+}
+
 uint32_t ByzanceClient::get_stack_size(void) {
 	return _thread_connection->stack_size();
 }

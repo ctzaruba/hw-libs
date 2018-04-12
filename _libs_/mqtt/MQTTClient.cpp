@@ -10,8 +10,14 @@ MQTT::Client::Client(MQTTSocket& network, unsigned int command_timeout_ms)  : ip
     for (int i = 0; i < MAX_MESSAGE_HANDLERS; ++i){
         messageHandlers[i].topicFilter = 0;
     }
+
     this->command_timeout_ms = command_timeout_ms;
     isconnected = false;
+    cleansession = 0;
+    keepAliveInterval = 0;
+
+    _total_bytes_sent = 0;
+    _total_bytes_rcvd = 0;
 
     __TRACE("konec client konstruktoru\n");
 
@@ -35,6 +41,9 @@ int MQTT::Client::sendPacket(int length, Countdown& countdown) {
             break;
         }
         sent += rc;
+
+        // increment global sent counter
+        _total_bytes_sent += rc;
     }
 
     if (sent == length)  {
@@ -75,6 +84,8 @@ int MQTT::Client::decodePacket(int* value, int timeout){
         	__ERROR("decode failed\n");
             goto exit;
         }
+
+        _total_bytes_rcvd+=1;
 
         *value += (c & 127) * multiplier;
         multiplier *= 128;
@@ -126,6 +137,11 @@ int MQTT::Client::readPacket(Countdown& countdown) {
     }
 
     len = 1;
+
+    // increment global sent counter
+    _total_bytes_rcvd += 1;
+
+
     /* 2. read the remaining length.  This is variable in itself */
     decodePacket(&rem_len, countdown.left_ms());
     len += MQTTPacket_encode(readbuf + 1, rem_len); /* put the original remaining length into the buffer */
@@ -166,6 +182,8 @@ int MQTT::Client::readPacket(Countdown& countdown) {
 			}else{	//data were read
 				__TRACE("read %d bytes; remaining time %d\n", rc, countdown.left_ms());
 				rem_len -= rc;
+
+				_total_bytes_rcvd +=rc;
 			}
 
 		} while(rem_len);
@@ -176,12 +194,18 @@ int MQTT::Client::readPacket(Countdown& countdown) {
 		goto exit;
 	}
 
+	/*
+	 * read all the remaining data
+	 */
 	if(rem_len){
 		__TRACE("trying to read data from socket\n");
 		rc = ipstack.read(readbuf + len, rem_len, countdown.left_ms());
 		if(rc != rem_len){
 			__ERROR("error reading from socket - countdown expired or socket error rc = %d\n",rc);
 			goto exit;
+		} else {
+		    // increment global receive counter
+		    _total_bytes_rcvd += rc;
 		}
 	}
 
@@ -329,6 +353,19 @@ int MQTT::Client::yield(unsigned long timeout_ms) {
 
 
     return rc;
+}
+
+bool MQTT::Client::isConnected()  {
+	return isconnected;
+}
+
+uint32_t MQTT::Client::total_bytes_sent(){
+	return _total_bytes_sent;
+}
+
+uint32_t MQTT::Client::total_bytes_rcvd(){
+
+	return _total_bytes_rcvd;
 }
 
 int MQTT::Client::cycle(Countdown& countdown) {
