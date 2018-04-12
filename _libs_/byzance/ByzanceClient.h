@@ -221,6 +221,10 @@ class ByzanceClient {
 	  	  _connection_change_callback.attach(object, member);
 	    }
 
+
+	    static uint32_t total_bytes_sent();
+	    static uint32_t total_bytes_rcvd();
+
 	    /**
 	     * Stack size getters
 	     */

@@ -29,18 +29,14 @@ double T;                       // compensated temperature value (degC)
 double A;                       // altitude (ft)
 double S;                       // sea level barometer (mB)
 
-uint32_t C[8];                  //coefficient storage
+unsigned int C[8];                  //coefficient storage
 
 //--------------------------------------------------------------------------------------------------------------------------------------//
 // Constructor and destructor
 
-ms5637::ms5637(PinName sda, PinName scl, uint32_t frequency)  : _i2c(sda, scl) {
-        _i2c.frequency(frequency);
-        _sensor_present=false;
+ms5637::ms5637(I2C *i2c):  _i2c(i2c) {
+        _sensor_present = false;
 }
-
-
-
 
 
 //********************************************************
@@ -49,9 +45,9 @@ ms5637::ms5637(PinName sda, PinName scl, uint32_t frequency)  : _i2c(sda, scl) {
 //! @return none
 //********************************************************
 
-int8_t ms5637::m_i2c_send(char cmd) {
+int8_t ms5637::m_i2c_send(char cmd, bool repeated) {
 
-	int8_t ret = _i2c.write(MS5637_ADDR,(char*)&cmd,1);
+	int8_t ret = _i2c->write(MS5637_ADDR, &cmd, 1, repeated);
 	if(ret){
 		__ERROR("ms5637: i2c write error: %d\n", ret);
 	}
@@ -74,9 +70,29 @@ int8_t ms5637::m_i2c_send(char cmd) {
 //********************************************************
 
 int8_t ms5637::cmd_reset() {
-    int8_t ret = m_i2c_send(MS5637_CMD_RESET);
+
+	int8_t ret = 0;
+
+	__TRACE("sending reset\n");
+	ret = m_i2c_send(MS5637_CMD_RESET);
+    if(ret){
+    	__ERROR("reset error\n");
+    	_sensor_present = false;
+    	return -2;
+    }
+	__TRACE("reset sent\n");
+
     wait_ms(4);
-    loadCoefs();
+
+    __TRACE("loading coefs\n");
+    ret = loadCoefs();
+    if(ret){
+    	__ERROR("crc error while reading coefs\n");
+    	_sensor_present = false;
+    	return -3;
+    }
+    __TRACE("coefs loaded\n");
+
     if(ret!=0){
     	_sensor_present=false;
     	return -1;
@@ -93,33 +109,65 @@ int8_t ms5637::cmd_reset() {
 //********************************************************
 
 int32_t ms5637::cmd_adc(char cmd) {
-    char cobuf[3];
+
+	char cobuf[3];
     cobuf[0] = 0;
     cobuf[1] = 0;
     cobuf[2] = 0;
     unsigned int ret;
     unsigned long temp = 0;
+
+    __TRACE("start, cmd = %d\n", cmd);
+
+    // initiate pressure conversion
     ret = m_i2c_send(MS5637_CMD_ADC_CONV + cmd);
     if(ret){
+    	__ERROR("ms5637: i2c error: %d\n", ret);
     	return -1;
     }
+
     switch (cmd & 0x0f) {
-        case MS5637_CMD_ADC_256 : wait_us(900); break;
-        case MS5637_CMD_ADC_512 : wait_ms(3); break;
-        case MS5637_CMD_ADC_1024: wait_ms(4); break;
-        case MS5637_CMD_ADC_2048: wait_ms(6); break;
-        case MS5637_CMD_ADC_4096: wait_ms(10); break;
+        case MS5637_CMD_ADC_256 :
+        	// datasheet says 500us
+        	wait_us(900);
+        	break;
+        case MS5637_CMD_ADC_512 :
+        	// datasheet says 1.1ms
+        	wait_ms(3);
+        	break;
+        case MS5637_CMD_ADC_1024:
+        	// datasheet says 2.1ms
+        	wait_ms(4);
+        	break;
+        case MS5637_CMD_ADC_2048:
+        	// datasheet says 4.1ms
+        	wait_ms(6);
+        	break;
+        case MS5637_CMD_ADC_4096:
+        	// datasheet says 8.22ms
+        	wait_ms(10);
+        	break;
     }
+
+    // ADC read sequence
     ret = m_i2c_send(MS5637_CMD_ADC_READ);
-    if(ret){
-		return -1;
-	}
-    ret = _i2c.read(MS5637_ADDR_R, cobuf, 3, false);
     if(ret){
     	__ERROR("ms5637: i2c error: %d\n", ret);
 		return -1;
 	}
+
+    //I2C answer from ms5637
+    // dont send stop at end
+    ret = _i2c->read(MS5637_ADDR_R, cobuf, 3, 1);
+    if(ret){
+    	__ERROR("ms5637: i2c error: %d\n", ret);
+		return -1;
+	}
+
     temp = (cobuf[0] << 16) + (cobuf[1] << 8) + cobuf[2];
+
+    __TRACE("end, temp = %d\n", temp);
+
     return temp;
 }
 
@@ -135,12 +183,26 @@ unsigned int ms5637::cmd_prom(char coef_num) {
     unsigned int rC = 0;
     cobuf[0] = 0;
     cobuf[1] = 0;
-    m_i2c_send(MS5637_CMD_PROM_RD + coef_num * 2); // send PROM READ command
-    ret = _i2c.read(MS5637_ADDR_R, cobuf, 2, false);
+
+    // send PROM READ command
+    ret = m_i2c_send(MS5637_CMD_PROM_RD + coef_num * 2);
     if(ret){
-    	__ERROR("ms5637: i2c error: %d\n", ret);
+    	__ERROR("prom cmd error = %d\n", ret);
+    	return 0;
+    }
+
+    // I2C answer from ms5637
+    // not ack at end
+    ret = _i2c->read(MS5637_ADDR_R, cobuf, 2, true);
+    if(ret){
+    	__ERROR("prom read error = %d\n", ret);
+    	return 0;
 	}
+
     rC = cobuf[0] * 256 + cobuf[1];
+
+    __TRACE("coef num = %d, val = %u\n", coef_num, rC);
+
     return rC;
 }
 
@@ -149,79 +211,73 @@ unsigned int ms5637::cmd_prom(char coef_num) {
 //!
 //! @return crc code
 //********************************************************
-
 unsigned char ms5637::crc4(unsigned int n_prom[]) {
-    unsigned int n_rem;
-    unsigned int crc_read;
-    unsigned char n_bit;
-    n_rem = 0x00;
-    crc_read = n_prom[7];
-    n_prom[7]=(0xFF00 & (n_prom[7]));
-    for (int cnt = 0; cnt < 16; cnt++) {
-            if (cnt%2 == 1) {
-                n_rem ^= (unsigned short) ((n_prom[cnt>>1]) & 0x00FF);
-            } else {
-                n_rem ^= (unsigned short) (n_prom[cnt>>1]>>8);
-            }
-            for (n_bit = 8; n_bit > 0; n_bit--) {
-                if (n_rem & (0x8000)) {
-                    n_rem = (n_rem << 1) ^ 0x3000;
-                } else {
-                    n_rem = (n_rem << 1);
-                }
-            }
-        }
-    n_rem= (0x000F & (n_rem >> 12));
-    n_prom[7]=crc_read;
-    return (n_rem ^ 0x0);
+
+	int cnt; // simple counter
+	unsigned int n_rem=0; // crc reminder
+	unsigned char n_bit;
+
+	n_prom[0]=((n_prom[0]) & 0x0FFF); // CRC byte is replaced by 0
+	n_prom[7]=0; // Subsidiary value, set to 0
+
+	// operation is performed on bytes
+	for (cnt = 0; cnt < 16; cnt++) { // choose LSB or MSB
+		if (cnt%2==1){
+			n_rem ^= (unsigned short) ((n_prom[cnt>>1]) & 0x00FF);
+		} else {
+			n_rem ^= (unsigned short) (n_prom[cnt>>1]>>8);
+		}
+
+		for (n_bit = 8; n_bit > 0; n_bit--)	{
+			if (n_rem & (0x8000)){
+				n_rem = (n_rem << 1) ^ 0x3000;
+			} else {
+				n_rem = (n_rem << 1);
+			}
+		}
+	}
+
+	n_rem= ((n_rem >> 12) & 0x000F); // final 4-bit reminder is CRC code
+
+	return (n_rem ^ 0x00);
 }
-
-/*
-The CRC code is calculated and written in factory with the LSB byte in the prom n_prom[7] set to 0x00 (see
-Coefficient table below). It is thus important to clear those bytes from the calculation buffer before proceeding
-with the CRC calculation itself:
-n_prom[7]=(0xFF00 & (n_prom[7])); //CRC byte is replaced by 0
-As a simple test of the CRC code, the following coefficient table could be used:
-unsigned int nprom[] = {0x3132,0x3334,0x3536,0x3738,0x3940,0x4142,0x4344,0x4500};
-the resulting calculated CRC should be 0xB.
-
-DB  15  14  13  12  11  10  9   8   7   6   5   4   3   2   1   0
-Addr
-0               16 bit reserved for manufacturer
-1               Coefficient 1 (16 bit unsigned)
-2               Coefficient 2 (16 bit unsigned)
-3               Coefficient 3 (16 bit unsigned)
-4               Coefficient 4 (16 bit unsigned)
-5               Coefficient 5 (16 bit unsigned)
-6               Coefficient 6 (16 bit unsigned)
-7                                   0   0   0   0     CRC(0x0)
-*/
-/*
-    //Returns 0x0b as per AP520_004
-    C[0] = 0x3132;
-    C[1] = 0x3334;
-    C[2] = 0x3536;
-    C[3] = 0x3738;
-    C[4] = 0x3940;
-    C[5] = 0x4142;
-    C[6] = 0x4344;
-    C[7] = 0x4546;
-    n_crc = ms.crc4(C); // calculate the CRC
-    pc.printf("testing CRC: 0x%x\n", n_crc);
-*/
 
 //********************************************************
 //! @brief load all calibration coefficients
 //!
-//! @return none
+//! @return 0 - ok; otherwise error code
 //********************************************************
 
-void ms5637::loadCoefs() {
-    for (int i = 0; i < 8; i++){
-        wait_ms(50);
+bool ms5637::loadCoefs() {
+
+	unsigned int crc_stored 	= 0x00;
+	unsigned int crc_calculated = 0x00;
+
+	__TRACE("loading coefs\n");
+
+    for (int i = 0; i < 7; i++){
         C[i] = cmd_prom(i);
+        __TRACE("C[i] = %d\n", i, C[i]);
     }
-    //unsigned char n_crc = crc4(C);
+
+    __TRACE("loading done\n");
+
+    // determine stored crc
+    crc_stored 		= C[0]>>12;
+
+    // this function clears CRC in C and sets subsidiary 7th bit to 0
+    crc_calculated	= crc4(C);
+
+    if(crc_stored != crc_calculated){
+
+    	__ERROR("crc error (calculated = %d, stored = %d\n", crc_calculated, crc_stored);
+
+    	return true;
+    }
+
+    // CRC ok
+    return false;
+
 }
 
 //********************************************************
@@ -247,22 +303,6 @@ void ms5637::calcPT() {
     double dT = D2 - C[5] * 256;
     double OFF_var  = C[2] * 131072.0 + (C[4] * dT) / 64.0;     //was  OFF  = (C[2] << 17) + dT * C[4] / (1 << 6);
     double SENS = C[1] * 65536 + (C[3] * dT) / 128.0;     //was  SENS = (C[1] << 16) + dT * C[3] / (1 << 7);
-
-    /*
-    __ERROR("ms5637: C1 = %d\n", C[1]);
-    __ERROR("ms5637: C2 = %d\n", C[2]);
-    __ERROR("ms5637: C3 = %d\n", C[3]);
-    __ERROR("ms5637: C4 = %d\n", C[4]);
-    __ERROR("ms5637: C5 = %d\n", C[5]);
-    __ERROR("ms5637: C6 = %d\n", C[6]);
-
-    __ERROR("ms5637: D1 = %d\n", D1);
-	__ERROR("ms5637: D2 = %d\n", D2);
-
-    __ERROR("dT = %f\n", dT);
-    __ERROR("OFF = %f\n", OFF_var);
-    __ERROR("SENS = %f\n", SENS);
-    	*/
 
     //T = (2000 + (((uint64_t)dT * C[6]) / (float)(1 << 23))) / 100;
     T=(double)(2000+(dT*C[6])/8388608)/100;
@@ -298,10 +338,16 @@ void ms5637::calcPT() {
 //********************************************************
 
 double ms5637::calcTemp() {
+
 	if(!_sensor_present){
-		return -300;
+		__ERROR("sensor is not present\n");
+		return 0;
 	}
+
+	__TRACE("calculating PT\n");
     calcPT();
+    __TRACE("PT calculated\n");
+
     return(T);
 }
 
@@ -312,10 +358,16 @@ double ms5637::calcTemp() {
 //********************************************************
 
 double ms5637::calcPressure() {
+
 	if(!_sensor_present){
+		__ERROR("sensor is not present\n");
 		return 0;
 	}
+
+	__TRACE("calculating PT\n");
     calcPT();
+    __TRACE("PT calculated\n");
+
     return(P);
 }
 
@@ -326,10 +378,16 @@ double ms5637::calcPressure() {
 //********************************************************
 
 double ms5637::getPressure() {
+
 	if(!_sensor_present){
+		__ERROR("sensor is not present\n");
 		return 0;
 	}
+
+	__TRACE("calculating PT\n");
     calcPT();
+    __TRACE("PT calculated\n");
+
     return(P);
 }
 
@@ -343,6 +401,7 @@ double ms5637::getPressure() {
 
 float ms5637::getAltitudeFT(float sea_pressure) {
 	if(!_sensor_present){
+		__ERROR("sensor is not present\n");
 		return 0;
 	}
     A = (1 - (pow((P / (double)sea_pressure), 0.190284))) * 145366.45;
@@ -359,6 +418,7 @@ float ms5637::getAltitudeFT(float sea_pressure) {
 
 float ms5637::getSeaLevelBaroFT(float known_alt) {
 	if(!_sensor_present){
+		__ERROR("sensor is not present\n");
 		return 0;
 	}
     S = pow(pow((P * INHG), 0.190284) + 0.00001313 * known_alt , 5.2553026) * MB;
@@ -375,6 +435,7 @@ float ms5637::getSeaLevelBaroFT(float known_alt) {
 
 float ms5637::getSeaLevelBaroM(float known_alt) {
 	if(!_sensor_present){
+		__ERROR("sensor is not present\n");
 		return 0;
 	}
     S = pow(pow((P * INHG), 0.190284) + 0.00001313 * known_alt * FTMETERS , 5.2553026) * MB;

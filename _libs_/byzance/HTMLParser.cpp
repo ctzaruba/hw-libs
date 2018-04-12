@@ -129,8 +129,18 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 		}
 		response+="</td></tr>\n";
 
-		response += "<tr><td>Connected timer</td><td>";
+		response += "<tr><td>connected timer</td><td>";
 		sprintf(_buffer, "%u", (unsigned int)ByzanceCore::connected_time());
+		response += _buffer;
+		response += "</td></tr>";
+
+		response += "<tr><td>bytes sent</td><td>";
+		sprintf(_buffer, "%u", (unsigned int)ByzanceClient::total_bytes_sent());
+		response += _buffer;
+		response += "</td></tr>";
+
+		response += "<tr><td>bytes received</td><td>";
+		sprintf(_buffer, "%u", (unsigned int)ByzanceClient::total_bytes_rcvd());
 		response += _buffer;
 		response += "</td></tr>";
 

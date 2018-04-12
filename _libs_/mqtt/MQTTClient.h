@@ -153,10 +153,11 @@ public:
     /** Is the client connected?
      *  @return flag - is the client connected or not?
      */
-    bool isConnected()
-    {
-        return isconnected;
-    }
+    bool isConnected();
+
+    uint32_t total_bytes_sent();
+
+    uint32_t total_bytes_rcvd();
 
 private:
 
@@ -180,6 +181,9 @@ private:
     unsigned int keepAliveInterval;
     bool ping_waiting;
     bool cleansession;
+
+    uint32_t _total_bytes_sent;
+    uint32_t _total_bytes_rcvd;
 
     PacketId packetid;
 

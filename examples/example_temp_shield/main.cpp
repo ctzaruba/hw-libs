@@ -3,13 +3,13 @@
 #include "SHT21_ncleee.h"
 #include "DHT.h"
 
-//initiate I2C for SHT21
-I2C i2c(X07,X06);
-SHT21 sht(&i2c);
-AnalogIn   light(X05);
-AnalogIn   pt1000(X04);
-//initiate I2C for MS5637
-ms5637 ms(X07,X06);
+
+I2C 		i2c(X07,X06);	// initiate I2C
+SHT21 		sht(&i2c);		// SHT21
+ms5637 		ms(&i2c);		// MS5637
+AnalogIn   	light(X05);
+AnalogIn   	pt1000(X04);
+
 
 //initiate AM2302 sensor
 //DHT sensor(X10, AM2302);
@@ -33,18 +33,14 @@ ms5637 ms(X07,X06);
 #define PT1000_Q -261.12319		//posun po ose y
 
 Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
-
-int rh, temp;
-//int error;
-float relHumidity, temperature;
-int userRegister;
+int 		rh, temp;
+float 		relHumidity, temperature;
+int 		userRegister;
 
 void init(){
-
-
-	pc.baud(115200);
-
-	ms.cmd_reset();	// reset MS5637
+	pc.baud(115200);		// Set UART baudrate
+	i2c.frequency(400000);	// Set I2C frequency
+	ms.cmd_reset();			// reset MS5637
 }
 
 void loop(){
