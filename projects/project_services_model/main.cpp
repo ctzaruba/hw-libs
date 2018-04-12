@@ -17,7 +17,7 @@ SHT21 sht(&i2c);
 AnalogIn light(X05);
 AnalogIn pt1000(X04);
 //initiate I2C for MS5637
-ms5637 ms(&i2c,400000);
+ms5637 ms(&i2c);
 
 //initiate AM2302 sensor
 //DHT sensor(X10, AM2302);
@@ -136,7 +136,7 @@ void loop(){
 	Byzance::get_uptime(&tmp32);
 	//to_computer("uptime=%d\n", tmp32);
 
-	to_computer( "%d\n" , DI1.read()); //Read digital pin and sending the value trough Serial
+	to_computer( "%d" , DI1.read()); //Read digital pin and sending the value trough Serial
 
 	if(DI1.read()==1) DO1 = 0 ; //if pin Value is HIGH set the output to HIGH
 	else DO1 = 1 ;// else set the value to LOW
@@ -165,19 +165,19 @@ void loop(){
 */
 
 
-    /*
-    * reading data from MS5637
-    * pressure and temperature
-    */
+
+    //reading data from MS5637
+    //pressure and temperature
+
     float t = ms.calcTemp();
     float p = ms.calcPressure();
     float h=-1;
     to_computer("ms5637: t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);
 
-    /*
-    * reading data from SHT21
-    * temperature and humidity
-    */
+
+    //reading data from SHT21
+    //temperature and humidity
+
     t = sht.readTemp();
     h = sht.readHumidity();
     p=-1;
@@ -195,36 +195,35 @@ void loop(){
 
     // Look for new cards
     	if (RfChip.PICC_IsNewCardPresent()){
-    		to_computer("card is present\n");
+    		//to_computer(":RF:OK");
 
     		// Select one of the cards
     		if (RfChip.PICC_ReadCardSerial()){
 
     			// Print Card UID
-    			to_computer("Card UID: ");
+    			//to_computer(":ID:");
     			for (uint8_t i = 0; i < RfChip.uid.size; i++){
-    				to_computer("%02X", RfChip.uid.uidByte[i]);
+    				//to_computer("%02X", RfChip.uid.uidByte[i]);
     			}
-    			to_computer("\n");
+    			//to_computer("\n");
     		}
 
     		// Print Card type
     		uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
-    		to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
+    		//to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
 
 
     	} else {
-    		to_computer("card isn't present\n");
+    		//to_computer(":RF:NO\n");
     	}
 
 
-	Thread::wait(100);
+	Thread::wait(1000);
 }
 
 
 void button_pressed(){
 
-	DO2= !DO2;
 }
 
 void to_computer(const char* format, ...){
