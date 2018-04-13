@@ -107,7 +107,7 @@ void ByzanceCore::ticker_call(void){
 
 		} else {
 
-			Connection_status_t status;
+			client_status_t status;
 
 			ByzanceClient::connection_status(&status);
 

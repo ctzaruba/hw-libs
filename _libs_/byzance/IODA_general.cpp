@@ -53,17 +53,6 @@ bool					Byzance::_byzance_disabled;
 
 bool					Byzance::_firmware_changed;
 
-// pokud zapnu link connection, tak se automaticky bude linková a clientová vrstva pokouset pripojit k internetu
-bool					Byzance::_link_connection_enabled;
-//bool					Byzance::_link_connected;
-bool					Byzance::_client_connected;
-
-// zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
-Callback<void(bool)> 	Byzance::_link_connection_changed_callback;
-
-// zmena stavu pripojeni MQTT vrstvy
-Callback<void(bool)> 	Byzance::_client_connection_changed_callback;
-
 // zmena verze knihovny
 Callback<void(char*)> 	Byzance::_firmware_changed_callback;
 
@@ -71,7 +60,28 @@ Callback<void(void)>	Byzance::_restart_follows_callback;
 
 Callback<void(bool)>	Byzance::_bin_busy_callback;
 
-nsapi_connection_status_t Byzance::_link_status;
+
+/*
+ * LINK FLAGS AND CALLBACKS
+ */
+// connection to link layer enabled
+bool						Byzance::_link_connection_enabled;
+
+// link layer status has changed
+Callback<void(nsapi_connection_status_t)> 		Byzance::_link_connection_changed_callback;
+
+// current link layer status
+nsapi_connection_status_t	Byzance::_link_status;
+
+/*
+ * CLIENT FLAGS AND CALLBACKS
+ */
+
+// zmena stavu pripojeni client vrstvy
+Callback<void(client_status_t status)> 		Byzance::_client_connection_changed_callback;
+
+// aktualni stav clienta
+client_status_t 		Byzance::_client_status;
 
 static GSMInterface *cel;
 
@@ -114,9 +124,9 @@ Byzance_Err_TypeDef Byzance::init(){
 	int rc = 0;
 
 	_link_connection_enabled	= false;
-	_client_connected			= false;
 
 	_link_status				= NSAPI_STATUS_DISCONNECTED;
+	_client_status 				= CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
 	ByzanceCore::hook_attach();
 	ByzanceCore::ticker_init();
@@ -698,22 +708,19 @@ void Byzance::itf_status_changed(nsapi_event_t evt, intptr_t i){
 
     switch(i){
 		case NSAPI_STATUS_LOCAL_UP:
-			//_thread_byzance->signal_set(THREAD_SIGNAL_LOCAL_UP);
 			__WARNING("***** EVENT = local up\n");
 			break;
 
 		case NSAPI_STATUS_GLOBAL_UP:
-			//_thread_byzance->signal_set(THREAD_SIGNAL_GLOBAL_UP);
 			__WARNING("***** EVENT = global up\n");
 			break;
 
 		case NSAPI_STATUS_DISCONNECTED:
-			//_thread_byzance->signal_set(THREAD_SIGNAL_DISCONNECTED);
 			__WARNING("***** EVENT = disconnected\n");
+
 			break;
 
 		case NSAPI_STATUS_CONNECTING:
-			//_thread_byzance->signal_set(THREAD_SIGNAL_CONNECTING);
 			__WARNING("***** EVENT = connecting\n");
 			break;
 
@@ -723,6 +730,11 @@ void Byzance::itf_status_changed(nsapi_event_t evt, intptr_t i){
     }
 
     _link_status = (nsapi_connection_status)i;
+
+	// callback for user
+	if(_link_connection_changed_callback){
+		_link_connection_changed_callback.call(_link_status);
+	}
 
 }
 
@@ -761,11 +773,11 @@ const char* Byzance::get_mac_address(){
 
 }
 
-void Byzance::attach_link_connection_changed(void (*function)(bool)) {
+void Byzance::attach_link_connection_changed(void (*function)(nsapi_connection_status)) {
 	Byzance::_link_connection_changed_callback = callback(function);
 }
 
-void Byzance::attach_client_connection_changed(void (*function)(bool)) {
+void Byzance::attach_client_connection_changed(void (*function)(client_status_t)) {
 	Byzance::_client_connection_changed_callback = callback(function);
 }
 
@@ -1040,13 +1052,6 @@ void Byzance::_thread_byzance_function() {
 
 			Watchdog::instance()->service();		// Feed the dog.
 
-			/*
-			 * CALLBACK FOR USER
-			 */
-			if(_link_connection_changed_callback){
-				_link_connection_changed_callback.call(true);
-			}
-
 			Thread::wait(100);
 		}
 
@@ -1071,7 +1076,7 @@ void Byzance::_client_msg_rcvd(void){
 /*
  * Zmena pripojeni v MQTT clientu
  */
-void Byzance::_client_connection_change(Connection_status_t status){
+void Byzance::_client_connection_change(client_status_t status){
 
 	if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 
@@ -1083,14 +1088,6 @@ void Byzance::_client_connection_change(Connection_status_t status){
 		ByzanceReporter::report(REPORT_EVENT_WELCOME);
 
 		ByzanceCore::connected_start();
-
-		// CALLBACK FOR USER
-		if(_client_connection_changed_callback){
-			_client_connection_changed_callback.call(true);
-		}
-
-		// change internal variable
-		_client_connected = true;
 
 	} else if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED){
 
@@ -1107,14 +1104,6 @@ void Byzance::_client_connection_change(Connection_status_t status){
 
 		ByzanceClient::disconnect();
 
-		// CALLBACK FOR USER
-		if(_client_connection_changed_callback){
-			_client_connection_changed_callback.call(false);
-		}
-
-		// change internal variable
-		_client_connected = false;
-
 		__WARNING("disconnect procedure done\n");
 
 	} else if (status == CLIENT_CONNECTION_STATUS_REFUSED){
@@ -1123,20 +1112,23 @@ void Byzance::_client_connection_change(Connection_status_t status){
 
 		ByzanceCore::connected_stop();
 
-		// CALLBACK FOR USER
-		if(_client_connection_changed_callback){
-			_client_connection_changed_callback.call(false);
-		}
-
-		// change internal variable
-		_client_connected = false;
-
 		ByzanceClient::disconnect();
 
 		__WARNING("refused procedure done\n");
 
+	} else if (status == CLIENT_CONNECTION_STATUS_CONNECTED){
+
+		__WARNING("client connection change - NOW CONNECTED\n");
+
 	}
 
+
+	_client_status = status;
+
+	// CALLBACK FOR USER
+	if(_client_connection_changed_callback){
+		_client_connection_changed_callback.call(_client_status);
+	}
 
 }
 

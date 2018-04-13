@@ -36,11 +36,11 @@
  */
 typedef enum
 {
-	CLIENT_CONNECTION_STATUS_CONNECTED,
 	CLIENT_CONNECTION_STATUS_DISCONNECTED,
+	CLIENT_CONNECTION_STATUS_CONNECTED,
 	CLIENT_CONNECTION_STATUS_SUBSCRIBED,
-	CLIENT_CONNECTION_STATUS_REFUSED,
-} Connection_status_t;
+	CLIENT_CONNECTION_STATUS_REFUSED
+} client_status_t;
 
 /**
  * Reasons why client failed
@@ -137,7 +137,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-		static void connection_status(Connection_status_t* status);
+		static void connection_status(client_status_t* status);
 
 
 		/**
@@ -207,7 +207,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static void attach_connection_change(void (*function)(Connection_status_t));
+	    static void attach_connection_change(void (*function)(client_status_t));
 	    template<typename T>
 
 		/**
@@ -217,7 +217,7 @@ class ByzanceClient {
 		 * \param
 	     * \return
 		 */
-	    static void attach_connection_change(T *object, void (T::*member)(Connection_status_t)) {
+	    static void attach_connection_change(T *object, void (T::*member)(client_status_t)) {
 	  	  _connection_change_callback.attach(object, member);
 	    }
 
@@ -269,7 +269,7 @@ class ByzanceClient {
 
 		static ExtMem*		_extmem;
 
-		static Connection_status_t _connection_status;
+		static client_status_t _connection_status;
 
 		static char*		_client_id;
 
@@ -330,7 +330,7 @@ class ByzanceClient {
 		
 		static Callback<void(uint32_t)>					_msg_thrown_callback;
 		static Callback<void(void)>						_msg_rcvd_callback;
-	    static Callback<void(Connection_status_t)>		_connection_change_callback;
+	    static Callback<void(client_status_t)>		_connection_change_callback;
 
 	    static void socket_changed(void);
 

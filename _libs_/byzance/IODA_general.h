@@ -432,7 +432,7 @@ class Byzance {
 	 * \param Pointer to function to call
 	 *
 	 */
-	static void attach_link_connection_changed(void (*function)(bool));
+	static void attach_link_connection_changed(void (*function)(nsapi_connection_status_t));
 
 	/** Change in link layer
 	 *
@@ -442,7 +442,7 @@ class Byzance {
 	 *
 	 */
 	template<typename T>
-	void attach_link_connection_changed(T *object, void (T::*member)(bool)) {
+	void attach_link_connection_changed(T *object, void (T::*member)(nsapi_connection_status_t)) {
 		_link_connection_changed_callback.attach(object, member);
 	}
 
@@ -455,7 +455,7 @@ class Byzance {
 	 * \param Pointer to function to call
 	 *
 	 */
-	static void attach_client_connection_changed(void (*function)(bool));
+	static void attach_client_connection_changed(void (*function)(client_status_t));
 
 	/** Change in communication client (MQTT)
 	 *
@@ -467,7 +467,7 @@ class Byzance {
 	 *
 	 */
 	template<typename T>
-	static void attach_client_connection_changed(T *object, void (T::*member)(bool)) {
+	static void attach_client_connection_changed(T *object, void (T::*member)(client_status_t)) {
 		_client_connection_changed_callback.attach(object, member);
 	}
 
@@ -686,7 +686,7 @@ protected:
 	* \param
 	* \return
 	*/
-    static void _client_connection_change(Connection_status_t status);
+    static void _client_connection_change(client_status_t status);
 
 	/** itf_status_changed
 	*
@@ -701,11 +701,14 @@ protected:
 
     static nsapi_connection_status_t _link_status;
 
+    // aktualni stav clienta
+    static client_status_t		_client_status;
+
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
-    static Callback<void(bool)>		_link_connection_changed_callback;
+    static Callback<void(nsapi_connection_status)>		_link_connection_changed_callback;
 
     // zmena stavu pripojeni MQTT vrstvy
-    static Callback<void(bool)>		_client_connection_changed_callback;
+    static Callback<void(client_status_t status)>		_client_connection_changed_callback;
 
     // firmware version changed
     static Callback<void(char*)>		_firmware_changed_callback;

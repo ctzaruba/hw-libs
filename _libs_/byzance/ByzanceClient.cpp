@@ -13,7 +13,7 @@ char*						ByzanceClient::_topics[10];
 ExtMem*						ByzanceClient::_extmem;
 
 
-Connection_status_t 		ByzanceClient::_connection_status;
+client_status_t 		ByzanceClient::_connection_status;
 
 /*
  * Pointery na fyzickou vrstvu wifiny a ethernetu a prepinac, kterym reknu, co se ma pouzit
@@ -39,7 +39,7 @@ Thread*						ByzanceClient::_thread_connection;
  */
 Callback<void(uint32_t)>				ByzanceClient::_msg_thrown_callback;
 Callback<void(void)>					ByzanceClient::_msg_rcvd_callback;
-Callback<void(Connection_status_t)>		ByzanceClient::_connection_change_callback;
+Callback<void(client_status_t)>		ByzanceClient::_connection_change_callback;
 
 
 Mail<message_struct, BYZANCE_CLIENT_SEND_MAIL_SIZE> 	ByzanceClient::_send_mail;
@@ -615,7 +615,7 @@ bool ByzanceClient::is_connected(){
 	return 0;
 }
 
-void ByzanceClient::connection_status(Connection_status_t* status){
+void ByzanceClient::connection_status(client_status_t* status){
 	*status = _connection_status;
 }
 
@@ -630,7 +630,7 @@ void ByzanceClient::attach_msg_rcvd(void (*function)(void)) {
 	  _msg_rcvd_callback = function;
 }
 
-void ByzanceClient::attach_connection_change(void (*function)(Connection_status_t)) {
+void ByzanceClient::attach_connection_change(void (*function)(client_status_t)) {
 	_connection_change_callback = function;
 }
 
