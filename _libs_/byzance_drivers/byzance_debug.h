@@ -51,13 +51,13 @@ constexpr DebugLevel_t core_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * Hlavní Byzance vlákno
  */
 constexpr bool byzance_DEBUGGING = true;
-constexpr DebugLevel_t byzance_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+constexpr DebugLevel_t byzance_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * MQTT Client
  */
 constexpr bool Client_DEBUGGING = true;
-constexpr DebugLevel_t Client_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t Client_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * LowpanBR
