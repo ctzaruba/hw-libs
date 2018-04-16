@@ -86,7 +86,7 @@ void HttpServer::_thread_http_function() {
 		__ERROR("bind at port %d failed\n", tmp32);
 		return;
 	} else {
-		__LOG("bind at port %d ok\n", tmp32);
+		__INFO("bind at port %d ok\n", tmp32);
 	}
 
 	if (_http_server->listen(10) < 0) {
