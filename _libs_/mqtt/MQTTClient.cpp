@@ -407,7 +407,7 @@ int MQTT::Client::cycle(Countdown& countdown) {
 
         case PINGRESP:
             _ping_timer.stop();
-            __ERROR("ping took %d\n",_ping_timer.read_ms());
+            __WARNING("ping took %d\n",_ping_timer.read_ms());
         	//ByzanceLogger::debug(">>>>>>>> Pin outstanding se VYPL\n");
             ping_waiting = false;
             break;
