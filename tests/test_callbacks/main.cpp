@@ -15,8 +15,6 @@
  * Prototyp, který bude vybírat, kam se konzole vypisuje
  */
 void to_computer(const char* format, ...);
-void change_link(bool state);
-void change_client(bool state);
 
 // speciální funkce, do které program skočí dřív než do initu
 // slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect

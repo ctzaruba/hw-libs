@@ -12,7 +12,7 @@
 #endif
 
 void to_computer(const char* format, ...);
-void connection_changed(bool state);
+void connection_changed(client_status_t status);
 
 Timer t;
 
@@ -25,7 +25,7 @@ int sent_ok = 0;
 char test_msg_long[] = "THIS IS SOME VERY VERY VERY VERY LOOOOOOOOOOOOOOOOOOOONG SENTENCE. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus fringilla nunc lorem, non scelerisque ante mattis congue. In ut bibendum urna, vitae bibendum enim. Suspendisse vulputate nunc vitae magna lobortis, a porttitor orci blandit. Proin aliquam convallis vulputate. Curabitur blandit finibus viverra. Ut eget finibus metus. Pellentesque aliquam nulla velit, sed imperdiet odio iaculis sit amet. Maecenas eleifend viverra scelerisque. Praesent vestibulum nisl in orci gravida blandit. Interdum et malesuada fames ac ante ipsum primis in faucibus. Pellentesque leo sapien, posuere ac sollicitudin eget, ultricies eu elit. Sed feugiat risus lorem, nec congue massa fringilla eget. Nam vulputate congue leo.";
 char test_msg_short[] = "THIS IS SOME SHORTER SENTENCE. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vivamus fringilla nunc lorem, non scelerisque ante mattis congue. In ut bibendum urna, vitae bibendum enim. Suspendisse vulputate nunc vitae magna lobortis, a porttitor orci blandit. Proin aliquam convallis vulputate. Curabitur blandit finibus viverra. Ut eget finibus metus. Pellentesque aliquam nulla velit, sed imperdiet odio iaculis sit amet. Maecenas eleifend viverra scelerisque. Praesent vestibulum nisl in orci gravida blandit. ";
 
-bool connection_state = 0;
+client_status_t connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
 Thread thread1;
 Thread thread2;
@@ -129,7 +129,7 @@ void init(){
     Byzance::attach_client_connection_changed(&connection_changed);
 
 
-    while(!connection_state){
+    while(connection_status!=CLIENT_CONNECTION_STATUS_CONNECTED){
     	to_computer("Waiting for connection\n");
     	Thread::wait(1000);
 	}
@@ -354,9 +354,9 @@ void loop(){
 
 }
 
-void connection_changed(bool state){
+void connection_changed(client_status_t status){
 
-	connection_state = state;
+	connection_status = status;
 
 }
 
