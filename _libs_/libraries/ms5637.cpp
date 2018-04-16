@@ -74,7 +74,15 @@ int8_t ms5637::cmd_reset() {
 	int8_t ret = 0;
 
 	__TRACE("sending reset\n");
-	ret = m_i2c_send(MS5637_CMD_RESET);
+	int i = 0;
+	do{
+		ret = m_i2c_send(MS5637_CMD_RESET);
+		i++;
+		if(ret){
+			__ERROR("was not reset for %d time\n",i);
+		}
+	}while(ret != 0 && i<5);
+
     if(ret){
     	__ERROR("reset error\n");
     	_sensor_present = false;
@@ -158,7 +166,7 @@ int32_t ms5637::cmd_adc(char cmd) {
 
     //I2C answer from ms5637
     // dont send stop at end
-    ret = _i2c->read(MS5637_ADDR_R, cobuf, 3, 1);
+    ret = _i2c->read(MS5637_ADDR_R, cobuf, 3);
     if(ret){
     	__ERROR("ms5637: i2c error: %d\n", ret);
 		return -1;
@@ -193,7 +201,7 @@ unsigned int ms5637::cmd_prom(char coef_num) {
 
     // I2C answer from ms5637
     // not ack at end
-    ret = _i2c->read(MS5637_ADDR_R, cobuf, 2, true);
+    ret = _i2c->read(MS5637_ADDR_R, cobuf, 2);
     if(ret){
     	__ERROR("prom read error = %d\n", ret);
     	return 0;

@@ -293,6 +293,12 @@ constexpr DebugLevel_t KeyManager_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool OneWire_DEBUGGING = true;
 constexpr DebugLevel_t OneWire_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
+/*
+ * Nanostack RF Phy Atmel protocol
+ */
+constexpr bool RfPhyAtmel_DEBUGGING = true;
+constexpr DebugLevel_t RfPhyAtmel_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0

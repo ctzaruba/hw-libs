@@ -1,16 +1,15 @@
+// Main library===============================================
 #include "byzance.h"
-
+// Shield Meteo Libraries=====================================
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 #include "DHT.h"
-
+// Shield RFID Library========================================
 #include "MFRC522.h"
+//============================================================
 
-// third arument is optional
-MFRC522    RfChip(X07, X06, X15);
 
-int rc = 0;
-
+// Shield Meteo Elements=====================================
 //initiate I2C for SHT21
 I2C i2c(X07,X06);
 SHT21 sht(&i2c);
@@ -18,62 +17,52 @@ AnalogIn light(X05);
 AnalogIn pt1000(X04);
 //initiate I2C for MS5637
 ms5637 ms(&i2c);
-
 //initiate AM2302 sensor
-//DHT sensor(X10, AM2302);
-/*
-* konstanty pro vypocet odporu snimace Rt
-*
-* A - zesileni neinvertujiciho stupne
-* R - ve schematu R4
-* Rt = R*(1 - 4*(p - 0,5)/A)
-*/
+DHT sensor(X10, AM2302);
 #define PT1000_A 3.2    //1+R6/R8
 #define PT1000_R 1200    //R4
-
-
-/*
-* konstanty prevod Rt -> t
-* linearizace prevodni tabulky pro Pt1000
-* t = K*Rt + q
-*/
 #define PT1000_K 0.2616828    //umera
 #define PT1000_Q -261.12319    //posun po ose y
-
 int rh, temp;
-//int error;
 float relHumidity, temperature;
-int userRegister;
 
+//Shield RFIF Elements=======================================
+MFRC522    RfChip(X07, X06, X15);// (SDA,SCL,RST) RST is optional
+int rc = 0;
+
+//Declaration of USB mode=====================================
 #define BYZANCE_OVER_USB 0
-
 #if BYZANCE_OVER_USB
 	USBSerial	usb(0x1f00, 0x2012, 0x0001, false);
 #else
 	Serial		pc(SERIAL_TX, SERIAL_RX); // tx, rx
 #endif
+	uint32_t tmp32 = 0;
 
-	DigitalOut DO1 ( Y20 );
-	DigitalOut DO2 ( Y16 );
-	DigitalIn DI1 ( Y22 );
-	AnalogOut AO1 ( Y23 );
-	PwmOut pwm ( Y25 );
-	InterruptIn button ( Y24 );
+//Declaration of inputs and putputs===========================
 
+	DigitalOut DO1 ( Y20 );	//LED for sensor IR
+	DigitalOut DO2 ( Y16 );	//Output 1 motor DC
+	DigitalOut DO3 ( Y18 );	//Output 2 Motor DC
+	DigitalIn DI1 ( Y22 );  // Sensor IR
+	AnalogOut AO1 ( Y23 );	// LED fading
+	PwmOut pwm ( Y25 );		//LED PWM
+	InterruptIn button ( Y24 ); //Pushbutton
+	InterruptIn button2 ( Y26 ); //Button bicycle
+
+//Program variables============================================
+//Street Lights variables
 	bool incrementing=true;
 	float analogVal = 0.0f;
 
-uint32_t tmp32 = 0;
+//Bicycle system variables
+	bool bicycleDetected = false;
 
-/*
- * Prototyp, který bude vybírat, kam se konzole vypisuje
- */
-void to_computer(const char* format, ...);
-void button_pressed();
+//functions===================================================
+void to_computer(const char* format, ...);//to write in console.
+void buttonFactoryPressed();// pushbutton to start or stop conveyor pressed
+void buttonBicyclePressed();// button detecting a bicycle was pressed
 
-
-// speciální funkce, do které program skočí dřív než do initu
-// slouží hlavně k zapnutí ByzanceLoggeru, aby se mohly logovat i hlášky z Byzance::init a connect
 void pre_init(){
 
 	#if BYZANCE_OVER_USB
@@ -90,13 +79,19 @@ void pre_init(){
 
 
 void init(){
-
+//Send build info to console or usb
 	to_computer("Compiled on %02d. %02d. %04d - %02d:%02d:%02d\n", __BUILD_DAY__, __BUILD_MONTH__, __BUILD_YEAR_LEN4__, __BUILD_HOUR__, __BUILD_MINUTE__, __BUILD_SECOND__);
 	to_computer("Waiting for init...\n");
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
-	button.rise(&button_pressed);
-	ms.cmd_reset();    // reset MS5637
+//=====
 
+	DO2=0;// Set outputs for motor DC
+	DO3=0;// Set outputs for motor DC
+	button.rise(&buttonFactoryPressed); //Set function for the interrupt rising edge
+	button2.rise(&buttonBicyclePressed); //Set function for the interrupt rising edge
+
+	ms.cmd_reset();    // reset MS5637
+// RFID initialization
 	rc = RfChip.PCD_Init();
 		if(rc){
 			to_computer("*******************\n");
@@ -120,32 +115,54 @@ void init(){
 				to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
 			}
 		}
+//=======
 
+	#if BYZANCE_OVER_USB
+	to_computer("running over USB\n");
+	#else
+	to_computer("running over SERIAL\n");
+	#endif
+    to_computer("ip=%s\n", Byzance::get_ip_address());
+	Byzance::get_uptime(&tmp32);
+			to_computer("uptime=%d\n", tmp32);
 
 }
 
 void loop(){
 
-	#if BYZANCE_OVER_USB
-	//to_computer("running over USB\n");
-	#else
-	//to_computer("running over SERIAL\n");
-	#endif
-    //to_computer("ip=%s\n", Byzance::get_ip_address());
+	to_computer( "SensorAuto:%d" , DI1.read()); //Read digital pin and sending the value trough Serial
+	to_computer( ":SensorTrash:%d" , DI1.read()); //Read digital pin and sending the value trough Serial
 
-	Byzance::get_uptime(&tmp32);
-	//to_computer("uptime=%d\n", tmp32);
+	if(DI1.read()==1) DO1 = 0; else DO1 = 1 ; // if Sensor detects an object turns the trash led on
 
-	to_computer( "%d" , DI1.read()); //Read digital pin and sending the value trough Serial
-
-	if(DI1.read()==1) DO1 = 0 ; //if pin Value is HIGH set the output to HIGH
-	else DO1 = 1 ;// else set the value to LOW
+	//Fading Function start
     if(incrementing==true)analogVal+=0.1;else analogVal-=0.1;
     if(analogVal<0.5){analogVal=0.5; incrementing=true;}
     if(analogVal>1){analogVal=1; incrementing=false;}
     AO1=analogVal;
+    //Fading function end
 
-/*
+    // Shield RFID Function
+     if (RfChip.PICC_IsNewCardPresent()){
+        to_computer(":RF:1");
+        // Select one of the cards
+        if (RfChip.PICC_ReadCardSerial()){
+        	// Print Card UID
+        	to_computer(":ID:");
+        	for (uint8_t i = 0; i < RfChip.uid.size; i++){
+        		to_computer("%02X", RfChip.uid.uidByte[i]);
+        		}
+        	to_computer(":\n");
+        }
+        // Print Card type
+        uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
+        //to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
+     } else {
+        to_computer(":RF:0:ID:0:\n");
+       }
+        //End RFID function
+
+/*//PWM Function option 1
      pwm.period( 0.1f ); // Setting period 4s
      pwm.write( 0.50f ); // 50% duty cycle, relative to the period
      wait ( 10 );
@@ -153,7 +170,7 @@ void loop(){
      pwm.pulsewidth( 0.05f ); // two second pulse -> equal to 50% duty cycle
 */
 
-/*
+/* //PWM Function option 2
     for ( float offset = 0.0 ; offset <= 1 ; offset += 0.05 ) {
     	pwm.write ( 0.005 + offset );
          wait ( 0.10 );
@@ -162,9 +179,10 @@ void loop(){
         pwm.write ( 0.005 + offset );
         wait ( 0.10 );
          }
-*/
+*/ //End Pwm function
 
 
+/* //Shileld Meteo Function
 
     //reading data from MS5637
     //pressure and temperature
@@ -192,37 +210,16 @@ void loop(){
     }
     to_computer("pt1000 tf = %f\n",filtered);
 
+*/ //End Shield Meteo
 
-    // Look for new cards
-    	if (RfChip.PICC_IsNewCardPresent()){
-    		//to_computer(":RF:OK");
-
-    		// Select one of the cards
-    		if (RfChip.PICC_ReadCardSerial()){
-
-    			// Print Card UID
-    			//to_computer(":ID:");
-    			for (uint8_t i = 0; i < RfChip.uid.size; i++){
-    				//to_computer("%02X", RfChip.uid.uidByte[i]);
-    			}
-    			//to_computer("\n");
-    		}
-
-    		// Print Card type
-    		uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
-    		//to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
-
-
-    	} else {
-    		//to_computer(":RF:NO\n");
-    	}
-
-
-	Thread::wait(1000);
+	Thread::wait(300);
 }
 
 
-void button_pressed(){
+void buttonFactoryPressed(){
+DO3 = !DO3;
+}
+void buttonBicyclePressed(){
 
 }
 

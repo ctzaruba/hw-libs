@@ -621,7 +621,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 			int16_t rc = mesh.initialize((NanostackRfPhyAtmel*)rf_phy);			//inicializace mesh api
 			lowpan_nwk_struct nwk;
 			KeyManager::instance()->get_network(0, &nwk);
-			mesh.set_credentials(nwk.name,nwk.key);
+			mesh.set_credentials(nwk.name,(uint8_t*)nwk.key);
 			if(rc < 0){
 				switch(rc){
 				case NSAPI_ERROR_DEVICE_ERROR:
