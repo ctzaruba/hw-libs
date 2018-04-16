@@ -65,17 +65,23 @@ void change_link(nsapi_connection_status status){
 void change_client(client_status_t status){
 
 	switch(status){
-	case CLIENT_CONNECTION_STATUS_CONNECTED:
-		to_computer("CLIENT:\t > state changed to CONNECTED\n");
-		break;
 	case CLIENT_CONNECTION_STATUS_DISCONNECTED:
 		to_computer("CLIENT:\t > state changed to DISCONNECTED\n");
+		break;
+	case CLIENT_CONNECTION_STATUS_CONNECTING:
+		to_computer("CLIENT:\t > state changed to CONNECTING\n");
+		break;
+	case CLIENT_CONNECTION_STATUS_CONNECTED:
+		to_computer("CLIENT:\t > state changed to CONNECTED\n");
 		break;
 	case CLIENT_CONNECTION_STATUS_SUBSCRIBED:
 		to_computer("CLIENT:\t > state changed to SUBSCRIBED\n");
 		break;
 	case CLIENT_CONNECTION_STATUS_REFUSED:
 		to_computer("CLIENT:\t > state changed to REFUSED\n");
+		break;
+	case CLIENT_CONNECTION_STATUS_FAILED:
+		to_computer("CLIENT:\t > state changed to FAILED\n");
 		break;
 	}
 
@@ -105,6 +111,7 @@ void init(){
 
 void loop() {
 
+	/*
 	switch(state_link){
 	case NSAPI_STATUS_LOCAL_UP:
 		to_computer("LINK:  \t state = LOCAL_UP\n");
@@ -123,11 +130,14 @@ void loop() {
 	}
 
 	switch(state_client){
-	case CLIENT_CONNECTION_STATUS_CONNECTED:
-		to_computer("CLIENT:\t state = CONNECTED\n");
-		break;
 	case CLIENT_CONNECTION_STATUS_DISCONNECTED:
 		to_computer("CLIENT:\t state = DISCONNECTED\n");
+		break;
+	case CLIENT_CONNECTION_STATUS_CONNECTING:
+		to_computer("CLIENT:\t state = CONNECTING\n");
+		break;
+	case CLIENT_CONNECTION_STATUS_CONNECTED:
+		to_computer("CLIENT:\t state = CONNECTED\n");
 		break;
 	case CLIENT_CONNECTION_STATUS_SUBSCRIBED:
 		to_computer("CLIENT:\t state = SUBSCRIBED\n");
@@ -135,9 +145,13 @@ void loop() {
 	case CLIENT_CONNECTION_STATUS_REFUSED:
 		to_computer("CLIENT:\t state = REFUSED\n");
 		break;
+	case CLIENT_CONNECTION_STATUS_FAILED:
+		to_computer("CLIENT:\t state = FAILED\n");
+		break;
 	default:
 		to_computer("CLIENT:\t state = ERROR\n");
 	}
+	*/
 
 	Thread::wait(500);
 
