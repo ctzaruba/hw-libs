@@ -94,6 +94,11 @@ public:
      * TO DO
 	 */
     static void	led_module(bool state);
+
+	/**
+     * TO DO
+	 */
+    static void	connection_backup(bool connection);
   
     /**
      * Byzance registrations
@@ -204,6 +209,8 @@ protected:
 
     // BinManager is busy
     static Callback<void(bool)>		_bin_busy_callback;
+
+    static bool	_connection_backup;
 
 private:
 	/**

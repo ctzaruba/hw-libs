@@ -89,10 +89,23 @@ void ByzanceClient::connect(mqtt_connection *connection, mqtt_credentials *crede
 	memcpy(&_connection,	connection, sizeof(mqtt_connection));
 	memcpy(&_credentials,	credentials, sizeof(mqtt_credentials));
 
+	__WARNING("connect function called\n");
+
+	if(_connection_status != CLIENT_CONNECTION_STATUS_CONNECTING){
+		_connection_status = CLIENT_CONNECTION_STATUS_CONNECTING;
+
+		if(_connection_change_callback){
+			_connection_change_callback(_connection_status);
+		}
+	}
+
 	_connection_active = true;
 }
 
 void ByzanceClient::disconnect() {
+
+	__WARNING("disconnect function called\n");
+
 	destroy_client();
 
 	_connection_active = false;
@@ -127,6 +140,14 @@ void ByzanceClient::thread_connection() {
     	 * CREATE SOCKET
     	 */
     	if(ByzanceClient::_mqttsocket==NULL){
+
+			if(_connection_status != CLIENT_CONNECTION_STATUS_CONNECTING){
+				_connection_status = CLIENT_CONNECTION_STATUS_CONNECTING;
+
+				if(_connection_change_callback){
+					_connection_change_callback(_connection_status);
+				}
+			}
 
     		__TRACE("vytvarim mqtt socket\n");
 			ByzanceClient::_mqttsocket = new MQTTSocket();
@@ -176,6 +197,8 @@ void ByzanceClient::thread_connection() {
 				rc = _client->yield(1000);
 				if(rc){
 					__INFO(">>>>>>>>>  YIELD vratil rc = %d\n", rc);
+
+					connection_failed();
 				}
 
 				//Thread::wait(1);
@@ -184,14 +207,6 @@ void ByzanceClient::thread_connection() {
 
 				__WARNING("client is disconnected\n");
 
-
-				if(_connection_status != CLIENT_CONNECTION_STATUS_DISCONNECTED){
-					_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
-
-					if(_connection_change_callback){
-						_connection_change_callback(_connection_status);
-					}
-				}
 
 				// MQTT Connect
 				MQTTPacket_connectData connect_data = MQTTPacket_connectData_initializer;
@@ -220,13 +235,7 @@ void ByzanceClient::thread_connection() {
 					} else {
 						__ERROR("connect to broker failed (err=%d)\n", rc);
 
-						if(_connection_status != CLIENT_CONNECTION_STATUS_DISCONNECTED){
-							_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
-
-							if(_connection_change_callback){
-								_connection_change_callback(_connection_status);
-							}
-						}
+						connection_failed();
 					}
 
 					destroy_client();
@@ -252,6 +261,8 @@ void ByzanceClient::thread_connection() {
 					if(rc<0){
 						__ERROR("subscribe failed (err=%d)\n", rc);
 						destroy_client();
+
+						_connection_active = false;
 					} else {
 						__INFO("subscribed\n");
 
@@ -296,7 +307,7 @@ void ByzanceClient::thread_connection() {
     			rc = ByzanceClient::_mqttsocket->connect((char*)_connection.hostname, _connection.port, 5000);
     			if(rc){
     				__WARNING("socket connect failed (error=%d)\n", rc);
-    				destroy_socket();
+    				connection_failed();
     			} else {
     				__INFO("socket connected to %s:%d\n", ByzanceClient::_connection.hostname, ByzanceClient::_connection.port);
     			}
@@ -325,7 +336,7 @@ void ByzanceClient::thread_connection() {
 
 				if(rc){
 					__WARNING("socket connect failed (error=%d)\n", rc);
-					destroy_socket();
+					connection_failed();
 				} else {
 					__INFO("socket connected to %s:%d\n", address.get_addr().bytes, address.get_port());
 				}
@@ -352,6 +363,23 @@ void ByzanceClient::thread_connection() {
     }
 }
 
+void ByzanceClient::connection_failed(){
+
+	destroy_client();
+
+	if(_connection_status!= CLIENT_CONNECTION_STATUS_FAILED){
+
+		_connection_status= CLIENT_CONNECTION_STATUS_FAILED;
+
+		if(_connection_change_callback){
+			_connection_change_callback.call(_connection_status);
+		}
+	}
+
+	_connection_active = false;
+
+}
+
 void ByzanceClient::destroy_client(){
 
 	// todo: tady by se mohl udělat unsubscribe, pokud je _client_subscribed
@@ -366,8 +394,10 @@ void ByzanceClient::destroy_client(){
 
 		//_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
+
 		__TRACE("destroy_client: client destroyed\n");
 
+		/*
 		if(_connection_status!= CLIENT_CONNECTION_STATUS_DISCONNECTED){
 
 			_connection_status= CLIENT_CONNECTION_STATUS_DISCONNECTED;
@@ -376,6 +406,7 @@ void ByzanceClient::destroy_client(){
 				_connection_change_callback.call(_connection_status);
 			}
 		}
+		*/
 	}
 
 	//ByzanceClient::disconnect();
@@ -383,13 +414,13 @@ void ByzanceClient::destroy_client(){
 }
 
 void ByzanceClient::destroy_socket(){
-	__TRACE("destroy_socket: start\n");
+	__TRACE("start\n");
 
 	if(_mqttsocket){
 		delete(_mqttsocket);
 		_mqttsocket = NULL;
 
-		__TRACE("destroy_socket: socket destroyed\n");
+		__TRACE("socket destroyed\n");
 
 		Thread::wait(500);
 	}

@@ -35,6 +35,8 @@ bool		ByzanceCore::_led_core_controlled = 1;
 
 bool		ByzanceCore::_bin_busy;
 
+bool		ByzanceCore::_connection_backup;
+
 void ByzanceCore::hook_attach(void){
 	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
 }
@@ -112,11 +114,32 @@ void ByzanceCore::ticker_call(void){
 			ByzanceClient::connection_status(&status);
 
 			if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
-				LedModule::set(LED_COLOR_CONNECTED, LED_CODE_CONNECTED);
-			} else if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED) {
-				LedModule::set(LED_COLOR_DISCONNECTED, LED_CODE_DISCONNECTED);
+
+				if(_connection_backup){
+					LedModule::set(LED_COLOR_CONNECTED_BACKUP, LED_CODE_CONNECTED);
+
+				} else {
+					LedModule::set(LED_COLOR_CONNECTED_NORMAL, LED_CODE_CONNECTED);
+				}
+
+
+			} else if((status == CLIENT_CONNECTION_STATUS_DISCONNECTED)||(status == CLIENT_CONNECTION_STATUS_CONNECTING) || (status == CLIENT_CONNECTION_STATUS_FAILED)) {
+
+				if(_connection_backup){
+					LedModule::set(LED_COLOR_DISCONNECTED_BACKUP, LED_CODE_DISCONNECTED);
+				} else {
+					LedModule::set(LED_COLOR_DISCONNECTED_NORMAL, LED_CODE_DISCONNECTED);
+
+				}
+
 			} else if(status == CLIENT_CONNECTION_STATUS_REFUSED){
-				LedModule::set(LED_COLOR_REFUSED, LED_CODE_REFUSED);
+
+				if(_connection_backup){
+					LedModule::set(LED_COLOR_REFUSED_BACKUP, LED_CODE_REFUSED);
+
+				} else {
+					LedModule::set(LED_COLOR_REFUSED_NORMAL, LED_CODE_REFUSED);
+				}
 			}
 
 			// bin manager is't busy and was busy -> call callback about change
@@ -279,6 +302,14 @@ time_t ByzanceCore::connected_time(){
 
 void ByzanceCore::led_module(bool state){
 	_led_core_controlled = state;
+}
+
+void ByzanceCore::connection_backup(bool connection){
+
+	_connection_backup = connection;
+
+	__DEBUG(">>> connection_backup = %d\n", _connection_backup);
+
 }
 
 void ByzanceCore::attach_restart_follows(void (*function)(void)) {

@@ -53,6 +53,8 @@ bool					Byzance::_byzance_disabled;
 
 bool					Byzance::_firmware_changed;
 
+int						Byzance::_server_error;
+
 // zmena verze knihovny
 Callback<void(char*)> 	Byzance::_firmware_changed_callback;
 
@@ -77,11 +79,15 @@ nsapi_connection_status_t	Byzance::_link_status;
  * CLIENT FLAGS AND CALLBACKS
  */
 
+bool Byzance::_client_connection_enabled;
+
 // zmena stavu pripojeni client vrstvy
 Callback<void(client_status_t status)> 		Byzance::_client_connection_changed_callback;
 
 // aktualni stav clienta
 client_status_t 		Byzance::_client_status;
+
+connection_type_t		Byzance::_connection_type;
 
 static GSMInterface *cel;
 
@@ -90,15 +96,6 @@ RFWrapper *rf_phy;
 LoWPANNDInterface mesh;
 static mem_stat_t heap_info;
 #endif
-
-/**
- * CONNECTION TYPE
- */
-typedef enum
-{
-	CLIENT_CONNECTION_TYPE_NORMAL	= 0x00,
-	CLIENT_CONNECTION_TYPE_BACKUP	= 0x01
-} Connection_type_t;
 
 #define THREAD_SIGNAL_NEW_MSG		0x01
 
@@ -127,6 +124,8 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	_link_status				= NSAPI_STATUS_DISCONNECTED;
 	_client_status 				= CLIENT_CONNECTION_STATUS_DISCONNECTED;
+
+	_server_error				= 0;
 
 	ByzanceCore::hook_attach();
 	ByzanceCore::ticker_init();
@@ -593,6 +592,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 		ByzanceCore::catastropic_failure();
 	}
 
+	_connection_type = CLIENT_CONNECTION_TYPE_NORMAL;
+
 	switch(tmp32){
 
 		case NETSOURCE_DISABLED:
@@ -874,92 +875,95 @@ void Byzance::_thread_byzance_function() {
 		/*
 		 * Connect procedura
 		 */
-		if(_link_connection_enabled){
+		if(!_link_connection_enabled){
+			__DEBUG("link is not enabled\n");
+			Thread::wait(100);
+			continue;
+		}
 
-			// link layer is not connected
-			if((_link_status == NSAPI_STATUS_DISCONNECTED)||(_link_status == NSAPI_STATUS_CONNECTING)){
+		// link layer is not connected -> connect and init everything else
+		if((_link_status == NSAPI_STATUS_DISCONNECTED)||(_link_status == NSAPI_STATUS_CONNECTING)){
 
-				__WARNING("LINK is disconnected. Connecting...\n");
-				Watchdog::instance()->service();		// Feed the dog.
+			__DEBUG("LINK is disconnected. Connecting...\n");
+			Watchdog::instance()->service();		// Feed the dog.
 
-				/**************************************
-				 *
-				 * CONNECT INTERFACE
-				 *
-				 **************************************/
+			/**************************************
+			 *
+			 * CONNECT INTERFACE
+			 *
+			 **************************************/
 
-				__INFO("using interface: ");
+			__INFO("using interface: ");
 
-				rc = Configurator::get_netsource(&tmp32);
+			rc = Configurator::get_netsource(&tmp32);
+			if(rc){
+				ByzanceCore::catastropic_failure();
+			}
+
+			switch(tmp32){
+			case NETSOURCE_ETHERNET:
+				__INFO("ethernet\n");
+				break;
+			case NETSOURCE_WIFI:
+				__INFO("wifi\n");
+				break;
+			case NETSOURCE_6LOWPAN:
+				__INFO("6lowpan\n");
+				break;
+			case NETSOURCE_GSM:
+				__ERROR("gsm\n");
+				break;
+			default:
+				__ERROR("invalid netsource\n");
+			}
+
+			/*
+			 * ETHERNET - CONNECT
+			 */
+			__DEBUG("LINK connecting\n");
+			rc = _itf->connect();
+			__DEBUG("LINK connect passed\n");
+			//wait_ms(100);
+			if(!rc){
+				__WARNING("interface is connected\n");
+				//_link_connected = 1;
+				__LOG("interface ip = %s\n", _itf->get_ip_address());
+				__INFO("interface mac = %s\n", _itf->get_mac_address());
+
+#if BYZANCE_SUPPORTS_6LOWPAN
+				//setting up dns client for lowpan
+				if(tmp32 == NETSOURCE_6LOWPAN){
+					//get ipv6 border router address
+					char d[64];
+					if(mesh.getRouterIpAddress(d,sizeof(d))){
+						SocketAddress dns;
+						dns.set_ip_address(d);
+						_itf->add_dns_server(dns);	//add it as DNS server
+					}
+				}
+#endif
+
+				// pointery na ethernet se predaji poddruzenym sluzbam
+				// sluzby se v dalsim kroku nastartuji
+				ByzanceClient::init_itf(Byzance::_itf);
+
+				rc = Configurator::get_webview(&tmp32);
 				if(rc){
 					ByzanceCore::catastropic_failure();
 				}
-
-				switch(tmp32){
-				case NETSOURCE_ETHERNET:
-					__INFO("ethernet\n");
-					break;
-				case NETSOURCE_WIFI:
-					__INFO("wifi\n");
-					break;
-				case NETSOURCE_6LOWPAN:
-					__INFO("6lowpan\n");
-					break;
-				case NETSOURCE_GSM:
-					__ERROR("gsm\n");
-					break;
-				default:
-					__ERROR("invalid netsource\n");
-				}
-
-				/*
-				 * ETHERNET - CONNECT
-				 */
-				__WARNING("LINK connecting\n");
-				rc = _itf->connect();
-				__WARNING("LINK connect passed\n");
-				//wait_ms(100);
-				if(!rc){
-					__WARNING("interface is connected\n");
-					//_link_connected = 1;
-					__LOG("interface ip = %s\n", _itf->get_ip_address());
-					__INFO("interface mac = %s\n", _itf->get_mac_address());
-
-#if BYZANCE_SUPPORTS_6LOWPAN
-					//setting up dns client for lowpan
-					if(tmp32 == NETSOURCE_6LOWPAN){
-						//get ipv6 border router address
-						char d[64];
-						if(mesh.getRouterIpAddress(d,sizeof(d))){
-							SocketAddress dns;
-							dns.set_ip_address(d);
-							_itf->add_dns_server(dns);	//add it as DNS server
-						}
-					}
-#endif
-
-					// pointery na ethernet se predaji poddruzenym sluzbam
-					// sluzby se v dalsim kroku nastartuji
-					ByzanceClient::init_itf(Byzance::_itf);
-
-					rc = Configurator::get_webview(&tmp32);
-					if(rc){
-						ByzanceCore::catastropic_failure();
-					}
-					if(tmp32){
-						// inicializace HTTP serveru
-						HttpServer::init_itf(Byzance::_itf);
-					}
-
-				} else {
-					__WARNING("interface connect failed (err=%d)\n", rc);
-					Thread::wait(1000);
+				if(tmp32){
+					// inicializace HTTP serveru
+					HttpServer::init_itf(Byzance::_itf);
 				}
 
 			} else {
-				__WARNING("LINK is CONNECTED - local or global\n");
-				Thread::wait(100);
+				__WARNING("interface connect failed (err=%d)\n", rc);
+				Thread::wait(1000);
 			}
+
+		} else {
+			__DEBUG("LINK is CONNECTED - local or global\n");
+			Thread::wait(100);
 		}
 
 		// Feed the dog.
@@ -976,18 +980,77 @@ void Byzance::_thread_byzance_function() {
 		 */
 
 		if((_link_status != NSAPI_STATUS_LOCAL_UP) && (_link_status != NSAPI_STATUS_GLOBAL_UP)){
-			__WARNING("link is not connected yet\n");
+			__DEBUG("link is not connected yet\n");
 			Thread::wait(100);
 			continue;
+		}
+
+		if((_client_status == CLIENT_CONNECTION_STATUS_DISCONNECTED) || (_client_status == CLIENT_CONNECTION_STATUS_FAILED) || (_client_status == CLIENT_CONNECTION_STATUS_REFUSED)) {
+
+			//
+			__DEBUG("CLIENT is not connected yet\n");
+
+			worker = ByzanceWorker::init();
+			ByzanceWorker::init_itf(_itf);
+
+			Watchdog::instance()->service();		// Feed the dog.
+
+			mqtt_credentials	credentials;
+			MqttManager::get_credentials(&credentials);
+
+			mqtt_connection		connection;
+
+			// switch between normal and backup server (vice versa)
+			if(_server_error>=3) {
+				if(_connection_type==CLIENT_CONNECTION_TYPE_NORMAL){
+					_connection_type=CLIENT_CONNECTION_TYPE_BACKUP;
+					ByzanceCore::connection_backup(true);
+				} else {
+					_connection_type=CLIENT_CONNECTION_TYPE_NORMAL;
+					ByzanceCore::connection_backup(false);
+				}
+				_server_error=0;
+			}
+
+			if(_connection_type == CLIENT_CONNECTION_TYPE_NORMAL){
+				__TRACE("loading normal mqtt connection informations\n");
+				MqttManager::get_connection(MQTT_NORMAL, &connection);
+				__WARNING("connecting to NORMAL mqtt broker\n");
+			} else {
+				__WARNING("loading backup mqtt connection informations\n");
+				MqttManager::get_connection(MQTT_BACKUP, &connection);
+				__WARNING("connecting to BACKUP mqtt broker\n");
+			}
+
+			ByzanceClient::connect(&connection, &credentials);
+			rc = Configurator::get_webview(&tmp32);
+			if(rc){
+				ByzanceCore::catastropic_failure();
+			}
+			if(tmp32){
+				// inicializace HTTP serveru
+				HttpServer::run();
+			}
+
+			__WARNING("connection procedure done\n");
+
+			Watchdog::instance()->service();		// Feed the dog.
+
+			Thread::wait(100);
+		} else {
+
+			if(_client_status!=CLIENT_CONNECTION_STATUS_SUBSCRIBED){
+				__WARNING("client status = %d\n", _client_status);
+			}
+
 		}
 
 		/*
 		 * Předávání zpráv mezi Senderem a Clientem
 		 */
+		if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 
-		if(ByzanceClient::is_connected()){
-
-			__WARNING("CLIENT is connected\n");
+			__DEBUG("CLIENT is connected\n");
 
 
 			/*
@@ -1021,38 +1084,6 @@ void Byzance::_thread_byzance_function() {
 
 			}
 
-		} else {
-			// disconnected -> nothing to do
-			__WARNING("CLIENT is not connected yet\n");
-
-			worker = ByzanceWorker::init();
-			ByzanceWorker::init_itf(_itf);
-
-			Watchdog::instance()->service();		// Feed the dog.
-
-			__TRACE("loading mqtt connection informations\n");
-
-			mqtt_connection		connection;
-			mqtt_credentials	credentials;
-			MqttManager::get_connection(MQTT_NORMAL, &connection);
-			MqttManager::get_credentials(&credentials);
-
-			__WARNING("connecting to NORMAL mqtt broker\n");
-			ByzanceClient::connect(&connection, &credentials);
-			rc = Configurator::get_webview(&tmp32);
-			if(rc){
-				ByzanceCore::catastropic_failure();
-			}
-			if(tmp32){
-				// inicializace HTTP serveru
-				HttpServer::run();
-			}
-
-			__WARNING("connection procedure done\n");
-
-			Watchdog::instance()->service();		// Feed the dog.
-
-			Thread::wait(100);
 		}
 
 	}
@@ -1078,20 +1109,10 @@ void Byzance::_client_msg_rcvd(void){
  */
 void Byzance::_client_connection_change(client_status_t status){
 
-	if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 
-		/*
-		 * REPORT TO HOMER THAT CLIENT IS READY
-		 */
-		__WARNING("client connection change - NOW CONNECTED\n");
+	if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED){
 
-		ByzanceReporter::report(REPORT_EVENT_WELCOME);
-
-		ByzanceCore::connected_start();
-
-	} else if(status == CLIENT_CONNECTION_STATUS_DISCONNECTED){
-
-		__WARNING("client connection change - NOW DISCONNECTED\n");
+		__DEBUG("client connection change - NOW DISCONNECTED\n");
 
 		// no need to report disconnect event because there is no possibility to deliver it
 
@@ -1104,24 +1125,49 @@ void Byzance::_client_connection_change(client_status_t status){
 
 		ByzanceClient::disconnect();
 
-		__WARNING("disconnect procedure done\n");
+		__DEBUG("disconnect procedure done\n");
+
+	} else if(status == CLIENT_CONNECTION_STATUS_CONNECTING){
+
+		__DEBUG("client is connecting\n");
+
+	} else if (status == CLIENT_CONNECTION_STATUS_CONNECTED){
+
+		__DEBUG("client connection change - NOW CONNECTED\n");
+
+		_server_error = 0;
+
+	} else if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
+
+		/*
+		 * REPORT TO HOMER THAT CLIENT IS READY
+		 */
+		__DEBUG("client connection change - NOW SUBSCRIBED\n");
+
+		ByzanceReporter::report(REPORT_EVENT_WELCOME);
+
+		ByzanceCore::connected_start();
 
 	} else if (status == CLIENT_CONNECTION_STATUS_REFUSED){
 
-		__WARNING("client connection change - NOW REFUSED\n");
+		__DEBUG("client connection change - NOW REFUSED\n");
 
 		ByzanceCore::connected_stop();
 
 		ByzanceClient::disconnect();
 
-		__WARNING("refused procedure done\n");
+		__DEBUG("refused procedure done\n");
 
-	} else if (status == CLIENT_CONNECTION_STATUS_CONNECTED){
+		_server_error++;
 
-		__WARNING("client connection change - NOW CONNECTED\n");
+
+	} else if (status == CLIENT_CONNECTION_STATUS_FAILED){
+
+		__ERROR("client failed\n");
+
+		_server_error++;
 
 	}
-
 
 	_client_status = status;
 

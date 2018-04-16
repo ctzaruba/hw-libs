@@ -29,6 +29,15 @@
               
 #include "Watchdog.h"
 
+/**
+ * CONNECTION TYPE
+ */
+typedef enum
+{
+	CLIENT_CONNECTION_TYPE_NORMAL	= 0x00,
+	CLIENT_CONNECTION_TYPE_BACKUP	= 0x01
+} connection_type_t;
+
 /*
  * vypíše příchozí nebo odchozí json do konzole
  */
@@ -647,6 +656,10 @@ protected:
 
     static bool 				_firmware_changed;
 
+    static int					_server_error;
+
+    static connection_type_t	_connection_type;
+
     /**
      *	RTOS thread
      */
@@ -706,6 +719,8 @@ protected:
 
     // zmena stavu pripojeni linkove vrstvy (ETH/WIFI)
     static Callback<void(nsapi_connection_status)>		_link_connection_changed_callback;
+
+    static bool	_client_connection_enabled;
 
     // zmena stavu pripojeni MQTT vrstvy
     static Callback<void(client_status_t status)>		_client_connection_changed_callback;

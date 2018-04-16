@@ -37,9 +37,11 @@
 typedef enum
 {
 	CLIENT_CONNECTION_STATUS_DISCONNECTED,
+	CLIENT_CONNECTION_STATUS_CONNECTING,
 	CLIENT_CONNECTION_STATUS_CONNECTED,
 	CLIENT_CONNECTION_STATUS_SUBSCRIBED,
-	CLIENT_CONNECTION_STATUS_REFUSED
+	CLIENT_CONNECTION_STATUS_REFUSED,
+	CLIENT_CONNECTION_STATUS_FAILED
 } client_status_t;
 
 /**
@@ -298,6 +300,15 @@ class ByzanceClient {
 	     * \return
 		 */
 		static int send(MqttBuffer *buffer, uint32_t retry, uint32_t timeout);
+
+		/**
+	     * TO DO
+		 *
+		 * \param
+		 * \param
+	     * \return
+		 */
+		static void connection_failed();
 
 		/**
 	     * TO DO
