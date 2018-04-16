@@ -20,7 +20,7 @@
 #include "NanostackRfPhyAtmel.h"
 #include "randLIB.h"
 #include "AT86RFReg.h"
-//#include "nanostack/platform/arm_hal_phy.h"
+#include "nanostack/platform/arm_hal_phy.h"
 #include "toolchain.h"
 
 /*Worst case sensitivity*/
@@ -85,7 +85,7 @@ static uint16_t rf_ack_wait_duration = RF_ACK_WAIT_DEFAULT_TIMEOUT;
 
 static int8_t rf_sensitivity = RF_DEFAULT_SENSITIVITY;
 static rf_mode_t rf_mode = RF_MODE_NORMAL;
-static uint8_t radio_tx_power = 0xA0;   // Default to +11dBm
+static uint8_t radio_tx_power = 0x00;   // Default to +4dBm
 static uint8_t rf_phy_channel = 12;
 static uint8_t rf_tuned = 1;
 static uint8_t rf_use_antenna_diversity = 0;
@@ -265,7 +265,7 @@ RFBits::RFBits(PinName spi_mosi, PinName spi_miso,
         SLP_TR(spi_slp),
         IRQ(spi_irq)
 #ifdef MBED_CONF_RTOS_PRESENT
-,irq_thread(osPriorityRealtime, 1024, NULL, "NanostackRfPhyAtmel")
+,irq_thread(osPriorityRealtime, 1024)
 #endif
 {
 #ifdef MBED_CONF_RTOS_PRESENT
@@ -704,7 +704,7 @@ static void rf_if_write_rf_settings(void)
   rf_part_num = rf_if_read_part_num();
 
   rf_if_write_register(XAH_CTRL_0,0);
-  rf_if_write_register(TRX_CTRL_1, 0xa0);
+  rf_if_write_register(TRX_CTRL_1, 0x20);
 
   /*CCA Mode - Carrier sense OR energy above threshold. Channel list is set separately*/
   rf_if_write_register(PHY_CC_CCA, 0x05);
@@ -730,7 +730,7 @@ static void rf_if_write_rf_settings(void)
     }
 
     /*PHY Mode: IEEE 802.15.4-2006/2011 - OQPSK-SIN-250*/
-    rf_if_write_register(TRX_CTRL_2, RF_PHY_MODE);
+    rf_if_write_register(TRX_CTRL_2, RX_SAFE_MODE | RF_PHY_MODE);
     /*Based on receiver Characteristics. See AT86RF212B Datasheet where RSSI BASE VALUE in range -97 - -100 dBm*/
     rf_rssi_base_val = -98;
   }
@@ -744,7 +744,7 @@ static void rf_if_write_rf_settings(void)
     rf_if_write_register(TRX_RPC, RX_RPC_CTRL|RX_RPC_EN|PLL_RPC_EN|XAH_TX_RPC_EN|IPAN_RPC_EN|TRX_RPC_RSVD_1);
 #endif
     /*PHY Mode: IEEE 802.15.4 - Data Rate 250 kb/s*/
-    rf_if_write_register(TRX_CTRL_2, 0);
+    rf_if_write_register(TRX_CTRL_2, RX_SAFE_MODE);
     rf_rssi_base_val = -91;
   }
 }
@@ -1271,8 +1271,7 @@ static int8_t rf_device_register(const uint8_t *mac_addr)
         device_driver.phy_tx_done_cb = NULL;
         /*Register device driver*/
         rf_radio_driver_id = arm_net_phy_register(&device_driver);
-        //printf("ret here %d\n",rf_radio_driver_id);
-    };
+    }
     return rf_radio_driver_id;
 }
 
