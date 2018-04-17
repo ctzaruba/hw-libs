@@ -1,11 +1,15 @@
 // Main library===============================================
 #include "byzance.h"
+#include <iostream>
 // Shield Meteo Libraries=====================================
 #include "ms5637.h"
 #include "SHT21_ncleee.h"
 #include "DHT.h"
 // Shield RFID Library========================================
 #include "MFRC522.h"
+// Shield 7Segments LED libraries=============================
+#include "TripleSevenSeg.h"
+#include "TLC59116.h"
 //============================================================
 
 
@@ -41,27 +45,65 @@ int rc = 0;
 
 //Declaration of inputs and putputs===========================
 
-	DigitalOut DO1 ( Y20 );	//LED for sensor IR
+	DigitalOut DO1 ( Y12 );	//LED for sensor IR
 	DigitalOut DO2 ( Y16 );	//Output 1 motor DC
 	DigitalOut DO3 ( Y18 );	//Output 2 Motor DC
 	DigitalIn DI1 ( Y22 );  // Sensor IR
 	AnalogOut AO1 ( Y23 );	// LED fading
-	PwmOut pwm ( Y25 );		//LED PWM
-	InterruptIn button ( Y24 ); //Pushbutton
-	InterruptIn button2 ( Y26 ); //Button bicycle
+	PwmOut pwm ( Y26 );		//LED PWM
+	InterruptIn button ( Y24 ); //Pushbutton for factory
+	InterruptIn modeButton ( Y06 ); //User button in board for program Mode switching
+	InterruptIn button2 ( Y19 ); //Button bicycle
+	InterruptIn Laser1 ( Y21 ); //Laser detector
 
 //Program variables============================================
+   int programMode=1; // 0:all connected, 1:RFID and 7Segments, 2 Meteo.
 //Street Lights variables
 	bool incrementing=true;
+	bool personDet = false;
+	int secondsToDimm = 30;
+	int secondsLeft=0;
 	float analogVal = 0.0f;
+	bool movementSensorActive=true;
 
 //Bicycle system variables
-	bool bicycleDetected = false;
+	int bicycleDetected = 0;
+	bool bicycleLocked =false;
+	char cardID[15];
+	char cardIDLocked[15];
+	bool RFIDActive = true;
+
+//Bus wait time Variables
+	int secondsTimer = 60;
+	int secondsTimerM = 0;
+	int secondsTimerS = 0;
+	Ticker timer;
+	TripleSevenSeg * seven_segment;// Object for LED segment display and LED bargraph
+	TLC59116 * pwm_driver;
+	bool sevenSegmentsActive = true;
+
+//Laser and conveyor variables
+	int numberOfElements=0;
+	int factoryOn = 0;
+
+//Laser and emergency stop variables
+	int emergencyStop=-1;
+
+//Smart Mettering variables
+	bool meteoShieldActive = false;
+
 
 //functions===================================================
 void to_computer(const char* format, ...);//to write in console.
 void buttonFactoryPressed();// pushbutton to start or stop conveyor pressed
 void buttonBicyclePressed();// button detecting a bicycle was pressed
+void buttonBicycleReleased();// button detecting a bicycle was released
+void laserDetected();//laser was detected
+void laserLost();//laser signal was lost
+void secondPassed();//Funtion running every secind for the bus waiting time
+void personDetected();//Function when movement is detected by sensor
+void personNotDetected();//Function when movement is detected by sensor
+void changeMode();//function to change between different modes of opperation activating or desactivating shields
 
 void pre_init(){
 
@@ -74,6 +116,7 @@ void pre_init(){
 
 	ByzanceLogger::set_level(DEBUG_LEVEL_TRACE);
 	ByzanceLogger::enable_prefix(false);
+
 }
 
 
@@ -88,12 +131,31 @@ void init(){
 	DO2=0;// Set outputs for motor DC
 	DO3=0;// Set outputs for motor DC
 	button.rise(&buttonFactoryPressed); //Set function for the interrupt rising edge
-	button2.rise(&buttonBicyclePressed); //Set function for the interrupt rising edge
+	button2.rise(&buttonBicyclePressed); //Set function for the bicycle button 2 rising edge]
+	button2.fall(&buttonBicycleReleased); //Set function for the bicycle button 2 falling edge
+	modeButton.rise(&changeMode); //Set function for modeButton pressed
+	Laser1.rise(&laserDetected); //Set function for the laser detection rising edge
+	Laser1.fall(&laserLost);//Set function for the laser detection falling edge
 
-	ms.cmd_reset();    // reset MS5637
+	if(meteoShieldActive) ms.cmd_reset();    // reset MS5637
+
+// 7 Segment LED initialization
+	if(sevenSegmentsActive){
+	 // sSven_segment
+	    seven_segment = new TripleSevenSeg();
+	    seven_segment->is_initialized();
+	    Thread::wait(100);
+	    // PWM driver init
+	    pwm_driver = new TLC59116();
+	    pwm_driver->initialize(X07, X06);     // I2C SDA, I2C SCL
+	}
+	    timer.attach(&secondPassed, 1);//Bus Timer initialization
+
 // RFID initialization
+if(RFIDActive){
 	rc = RfChip.PCD_Init();
 		if(rc){
+
 			to_computer("*******************\n");
 			to_computer("*  RFchip init failed\n");
 			to_computer("*******************\n");
@@ -115,6 +177,7 @@ void init(){
 				to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
 			}
 		}
+}
 //=======
 
 	#if BYZANCE_OVER_USB
@@ -135,32 +198,44 @@ void loop(){
 
 	if(DI1.read()==1) DO1 = 0; else DO1 = 1 ; // if Sensor detects an object turns the trash led on
 
-	//Fading Function start
-    if(incrementing==true)analogVal+=0.1;else analogVal-=0.1;
-    if(analogVal<0.5){analogVal=0.5; incrementing=true;}
-    if(analogVal>1){analogVal=1; incrementing=false;}
-    AO1=analogVal;
-    //Fading function end
-
     // Shield RFID Function
+    if (bicycleDetected==1 && RFIDActive){
      if (RfChip.PICC_IsNewCardPresent()){
         to_computer(":RF:1");
         // Select one of the cards
         if (RfChip.PICC_ReadCardSerial()){
         	// Print Card UID
         	to_computer(":ID:");
+        	sprintf(cardID, "");
         	for (uint8_t i = 0; i < RfChip.uid.size; i++){
         		to_computer("%02X", RfChip.uid.uidByte[i]);
+        		sprintf(cardID, "%s%02X",cardID, RfChip.uid.uidByte[i]);
+
+        		if(bicycleLocked==false) sprintf(cardIDLocked, "%s%02X",cardIDLocked, RfChip.uid.uidByte[i]);
+
         		}
-        	to_computer(":\n");
+        	to_computer(":");
         }
         // Print Card type
         uint8_t piccType = RfChip.PICC_GetType(RfChip.uid.sak);
         //to_computer("PICC Type: %s \n\r", RfChip.PICC_GetTypeName(piccType));
+        if (bicycleLocked==false) {
+        	bicycleLocked=true;
+            	 }else if (cardID[0]==cardIDLocked[0]) {bicycleLocked=false; sprintf(cardIDLocked,"");;}
      } else {
-        to_computer(":RF:0:ID:0:\n");
+         to_computer(":RF:0:ID:0:");
+        }
+    } else {
+    	 RFIDActive ? to_computer(":RF:0:ID:0:") : to_computer(":RF:--:ID:--:");
        }
         //End RFID function
+
+    //Start 7Segments LEd function plus bus Wait time
+    if(sevenSegmentsActive) seven_segment->display_number(secondsTimerS,0);// Display time
+
+     to_computer( "ElementsCounted:%d:FactoryState:%d:EmergencyStop:%d:BicycleDetected:%d:BicycleLocked:%d:IDLocked:" , numberOfElements,factoryOn,emergencyStop,bicycleDetected,bicycleLocked);
+     to_computer(cardIDLocked);
+     sevenSegmentsActive ? to_computer(":busTimerM:%d:busTimerS:%d:",secondsTimerM,secondsTimerS) : to_computer(":busTimerMNOLED:%d:busTimerSNOLED:%d:",secondsTimerM,secondsTimerS) ;
 
 /*//PWM Function option 1
      pwm.period( 0.1f ); // Setting period 4s
@@ -182,25 +257,16 @@ void loop(){
 */ //End Pwm function
 
 
-/* //Shileld Meteo Function
-
-    //reading data from MS5637
-    //pressure and temperature
-
-    float t = ms.calcTemp();
-    float p = ms.calcPressure();
-    float h=-1;
-    to_computer("ms5637: t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);
-
-
+    //Shileld Meteo Function
+if(meteoShieldActive){
+	float t,p,h;
     //reading data from SHT21
     //temperature and humidity
-
     t = sht.readTemp();
     h = sht.readHumidity();
     p=-1;
-    to_computer("sht21: t = %2.2f\t p = %4.f\t h= %2.2f\n", t,p,h);
-    to_computer("light = %d\n",32768-light.read_u16());
+    to_computer("SHTt:%2.2f:SHTp:%2.2f:SHTh:%2.2f:",t,p,h);
+    to_computer("SHTlight:%d:",32768-light.read_u16());
     static float filtered=0;
     for(uint8_t i=0; i<16; i++){
     float pom = pt1000.read();
@@ -208,20 +274,111 @@ void loop(){
     t=PT1000_K*r+PT1000_Q;
     filtered=t*0.2+filtered*0.8;
     }
-    to_computer("pt1000 tf = %f\n",filtered);
+    //to_computer("pt1000 tf = %f\n",filtered);
+	}else{ to_computer("T:--:P:--:H:--:L:--:");}
+ //End Shield Meteo
 
-*/ //End Shield Meteo
+//Street lights function start
+if(movementSensorActive){
+	secondsLeft>0 ? analogVal=1 : analogVal=0.7;
+    AO1=analogVal;
+    to_computer("StreetLSecs:%d:PersonDetected:%d:\n",secondsLeft,personDet);
+}else to_computer("StreetLSecs:0:PersonDetected:--:\n");
+//Street lights function  end
+
 
 	Thread::wait(300);
 }
 
 
 void buttonFactoryPressed(){
-DO3 = !DO3;
-}
-void buttonBicyclePressed(){
+	switch(factoryOn){
+	case 0: DO3=1;
+		break;
+	case 1: DO3=1;
+		break;
+	case 2: DO3=0; numberOfElements=0;
+		break;
+	default:DO3=0;
+	}
+
+	++factoryOn>2 ? factoryOn=0 : 0;
 
 }
+void buttonBicyclePressed(){
+	bicycleDetected=1;
+	secondsTimer=60;
+	personDetected();
+
+
+
+}
+void buttonBicycleReleased(){
+
+	bicycleDetected=0;
+
+	personNotDetected();
+}
+
+void laserDetected(){
+
+	(factoryOn==1) ? numberOfElements++: 0;
+	emergencyStop=-1;
+
+
+}
+
+void laserLost(){
+	(factoryOn==2) ? emergencyStop=1: 0;
+	(emergencyStop==1) ? DO3 = 0: 0;
+
+}
+void secondPassed(){
+	secondsTimer>0 ? secondsTimer-=1: 0;
+	secondsTimerM=secondsTimer/60;
+	secondsTimerS=(secondsTimer%60);
+
+	secondsLeft>0 ? secondsLeft-=1: personDet=false;
+	personDet ? secondsLeft=secondsToDimm: 0;
+}
+
+void changeMode(){
+
+			programMode<3 ? programMode++ : programMode=0;
+			switch(programMode){
+			case 0:
+				RFIDActive = true;
+				movementSensorActive = true;
+				sevenSegmentsActive = true;
+				meteoShieldActive =true;
+				break;
+			case 1:
+				RFIDActive = true;
+				movementSensorActive = true;
+				sevenSegmentsActive = true;
+				meteoShieldActive =false;
+				break;
+			case 2:
+				RFIDActive = false;
+				movementSensorActive = true;
+				sevenSegmentsActive = false;
+				meteoShieldActive =true;
+				break;
+			default:
+				break;
+			}
+			init();
+
+
+
+}
+void personDetected(){
+	personDet=true;
+	secondsLeft=secondsToDimm;
+	}
+void personNotDetected(){
+	personDet=false;
+	}
 
 void to_computer(const char* format, ...){
 
