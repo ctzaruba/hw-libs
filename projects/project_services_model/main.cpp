@@ -52,18 +52,23 @@ int rc = 0;
 	AnalogOut AO1 ( Y23 );	// LED fading
 	PwmOut pwm ( Y26 );		//LED PWM
 	InterruptIn button ( Y24 ); //Pushbutton for factory
+	DigitalIn motionSensor ( X13 ); //MotionSensor Pin
 	InterruptIn modeButton ( Y06 ); //User button in board for program Mode switching
 	InterruptIn button2 ( Y19 ); //Button bicycle
 	InterruptIn Laser1 ( Y21 ); //Laser detector
 
+
 //Program variables============================================
-   int programMode=1; // 0:all connected, 1:RFID and 7Segments, 2 Meteo.
+   int programMode=0; // 0:all connected, 1:RFID and 7Segments, 2 Meteo.
 //Street Lights variables
 	bool incrementing=true;
 	bool personDet = false;
 	int secondsToDimm = 30;
 	int secondsLeft=0;
 	float analogVal = 0.0f;
+	Ticker timerSensor;
+	bool state_current = false;
+	bool state_previous = false;
 	bool movementSensorActive=true;
 
 //Bicycle system variables
@@ -86,8 +91,12 @@ int rc = 0;
 	int numberOfElements=0;
 	int factoryOn = 0;
 
+
 //Laser and emergency stop variables
 	int emergencyStop=-1;
+	float laserSensorValue=0;
+	float laserSensorValueInitial=0;
+
 
 //Smart Mettering variables
 	bool meteoShieldActive = false;
@@ -98,12 +107,14 @@ void to_computer(const char* format, ...);//to write in console.
 void buttonFactoryPressed();// pushbutton to start or stop conveyor pressed
 void buttonBicyclePressed();// button detecting a bicycle was pressed
 void buttonBicycleReleased();// button detecting a bicycle was released
+void checkMotionSensor();// function to check if motion is detected
 void laserDetected();//laser was detected
 void laserLost();//laser signal was lost
 void secondPassed();//Funtion running every secind for the bus waiting time
 void personDetected();//Function when movement is detected by sensor
 void personNotDetected();//Function when movement is detected by sensor
-void changeMode();//function to change between different modes of opperation activating or desactivating shields
+void changeMode();//function to change between different modes of opperati
+
 
 void pre_init(){
 
@@ -131,7 +142,7 @@ void init(){
 	DO2=0;// Set outputs for motor DC
 	DO3=0;// Set outputs for motor DC
 	button.rise(&buttonFactoryPressed); //Set function for the interrupt rising edge
-	button2.rise(&buttonBicyclePressed); //Set function for the bicycle button 2 rising edge]
+	button2.rise(&buttonBicyclePressed); //Set function for the bicycle button 2 rising edge
 	button2.fall(&buttonBicycleReleased); //Set function for the bicycle button 2 falling edge
 	modeButton.rise(&changeMode); //Set function for modeButton pressed
 	Laser1.rise(&laserDetected); //Set function for the laser detection rising edge
@@ -150,15 +161,15 @@ void init(){
 	    pwm_driver->initialize(X07, X06);     // I2C SDA, I2C SCL
 	}
 	    timer.attach(&secondPassed, 1);//Bus Timer initialization
+//Motion sesnsor function initialization
+	    timerSensor.attach(&checkMotionSensor, 0.3);//Bus Timer initialization
+
 
 // RFID initialization
 if(RFIDActive){
 	rc = RfChip.PCD_Init();
 		if(rc){
 
-			to_computer("*******************\n");
-			to_computer("*  RFchip init failed\n");
-			to_computer("*******************\n");
 		} else {
 			to_computer("RFchip init done\n");
 			// Get the MFRC522 software version
@@ -282,11 +293,12 @@ if(meteoShieldActive){
 if(movementSensorActive){
 	secondsLeft>0 ? analogVal=1 : analogVal=0.7;
     AO1=analogVal;
-    to_computer("StreetLSecs:%d:PersonDetected:%d:\n",secondsLeft,personDet);
-}else to_computer("StreetLSecs:0:PersonDetected:--:\n");
+    to_computer("StreetLSecs:%d:PersonDetected:%d:",secondsLeft,personDet);
+}else to_computer("StreetLSecs:0:PersonDetected:--:");
 //Street lights function  end
+to_computer("LaserInitial:%2.2f:LaserActual:%2.2f",laserSensorValueInitial,laserSensorValue);
 
-
+to_computer(":programMode:%d:\n",programMode);
 	Thread::wait(300);
 }
 
@@ -308,7 +320,7 @@ void buttonFactoryPressed(){
 void buttonBicyclePressed(){
 	bicycleDetected=1;
 	secondsTimer=60;
-	personDetected();
+
 
 
 
@@ -317,7 +329,7 @@ void buttonBicycleReleased(){
 
 	bicycleDetected=0;
 
-	personNotDetected();
+
 }
 
 void laserDetected(){
@@ -341,6 +353,18 @@ void secondPassed(){
 	secondsLeft>0 ? secondsLeft-=1: personDet=false;
 	personDet ? secondsLeft=secondsToDimm: 0;
 }
+void checkMotionSensor(){
+	state_current = motionSensor.read ();
+	    if (state_current != state_previous) {
+	        if (state_current) {
+	        	personDetected();
+	        } else {
+	        	personNotDetected();
+	        }
+	        state_previous = state_current;
+	    }
+
+}
 
 void changeMode(){
 
@@ -348,21 +372,27 @@ void changeMode(){
 			switch(programMode){
 			case 0:
 				RFIDActive = true;
-				movementSensorActive = true;
-				sevenSegmentsActive = true;
+				movementSensorActive = false;
+				sevenSegmentsActive = false;
 				meteoShieldActive =true;
 				break;
 			case 1:
 				RFIDActive = true;
-				movementSensorActive = true;
+				movementSensorActive = false;
 				sevenSegmentsActive = true;
 				meteoShieldActive =false;
 				break;
 			case 2:
 				RFIDActive = false;
-				movementSensorActive = true;
+				movementSensorActive = false;
 				sevenSegmentsActive = false;
 				meteoShieldActive =true;
+				break;
+			case 3:
+				RFIDActive = false;
+				movementSensorActive = true;
+				sevenSegmentsActive = false;
+				meteoShieldActive =false;
 				break;
 			default:
 				break;
