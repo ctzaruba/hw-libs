@@ -86,10 +86,10 @@ void ByzanceClient::set_netsource(Netsource_t source){
 
 void ByzanceClient::connect(mqtt_connection *connection, mqtt_credentials *credentials) {
 
+	__TRACE("start\n");
+
 	memcpy(&_connection,	connection, sizeof(mqtt_connection));
 	memcpy(&_credentials,	credentials, sizeof(mqtt_credentials));
-
-	__WARNING("connect function called\n");
 
 	if(_connection_status != CLIENT_CONNECTION_STATUS_CONNECTING){
 		_connection_status = CLIENT_CONNECTION_STATUS_CONNECTING;
@@ -100,20 +100,29 @@ void ByzanceClient::connect(mqtt_connection *connection, mqtt_credentials *crede
 	}
 
 	_connection_active = true;
+
+	__TRACE("end\n");
 }
 
 void ByzanceClient::disconnect() {
 
-	__WARNING("disconnect function called\n");
+	__TRACE("start\n");
 
 	destroy_client();
 
 	_connection_active = false;
+
+	__TRACE("end\n");
 }
 
 void ByzanceClient::stop() {
+
+	__TRACE("start\n");
+
 	ByzanceClient::_thread_connection->terminate();
 	destroy_client();
+
+	__TRACE("end\n");
 }
 
 // protected:
@@ -365,7 +374,13 @@ void ByzanceClient::thread_connection() {
 
 void ByzanceClient::connection_failed(){
 
+	__TRACE("start\n");
+
+	_connection_active = false;
+
 	destroy_client();
+
+	__TRACE("client destroyed, calling callback\n");
 
 	if(_connection_status!= CLIENT_CONNECTION_STATUS_FAILED){
 
@@ -376,7 +391,7 @@ void ByzanceClient::connection_failed(){
 		}
 	}
 
-	_connection_active = false;
+	__TRACE("end\n");
 
 }
 
@@ -389,8 +404,6 @@ void ByzanceClient::destroy_client(){
 	if(_client){
 		delete(_client);
 		_client = NULL;
-
-		destroy_socket();
 
 		//_connection_status = CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
@@ -409,7 +422,11 @@ void ByzanceClient::destroy_client(){
 		*/
 	}
 
+	destroy_socket();
+
 	//ByzanceClient::disconnect();
+
+	__TRACE("end\n");
 
 }
 
