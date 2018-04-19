@@ -45,17 +45,25 @@ int rc = 0;
 
 //Declaration of inputs and putputs===========================
 
-	DigitalOut DO1 ( Y12 );	//LED for sensor IR
+	DigitalOut P01 ( Y24 );	//LED for sensor IR 1 parking 1
+	DigitalOut P02 ( Y22 );	//LED for sensor IR 2 parking 2
+	DigitalOut P03 ( Y20 );	//LED for sensor IR 3 parking 3
+	DigitalOut P04 ( Y18 );	//LED for sensor IR 4 parking 4
+	DigitalOut TC1 ( Y16 );	//LED for sensor IR 5 trash can
+
+	DigitalOut DO1 ( Y14 );	//Output 1 motor DC
 	DigitalOut DO2 ( Y16 );	//Output 1 motor DC
 	DigitalOut DO3 ( Y18 );	//Output 2 Motor DC
 	DigitalIn DI1 ( Y22 );  // Sensor IR
-	AnalogOut AO1 ( Y23 );	// LED fading
+	AnalogOut AO1 ( Y23 );	// LED fading Street Lights 1
+	AnalogOut AO2 ( Y25 );	// LED fading Street Lights 2
 	PwmOut pwm ( Y26 );		//LED PWM
-	InterruptIn button ( Y24 ); //Pushbutton for factory
+	InterruptIn button ( Y26 ); //Pushbutton for factory
 	DigitalIn motionSensor ( X13 ); //MotionSensor Pin
 	InterruptIn modeButton ( Y06 ); //User button in board for program Mode switching
-	InterruptIn button2 ( Y19 ); //Button bicycle
+	InterruptIn button2 ( Y15 ); //Button bicycle
 	InterruptIn Laser1 ( Y21 ); //Laser detector
+	InterruptIn Laser2 ( Y19 ); //Laser detector 2
 
 
 //Program variables============================================
