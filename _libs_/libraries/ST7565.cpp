@@ -37,6 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
   #define _delay_ms(t) delay(t)
 #endif
 */
+
 #ifndef _BV
   #define _BV(bit) (1<<(bit))
 #endif
@@ -54,6 +55,7 @@ const uint8_t pagemap[] = { 3, 2, 1, 0, 7, 6, 5, 4 };
 
 // a 5x7 font table
 const extern uint8_t font[];
+
 
 // the memory buffer for the LCD
 
@@ -132,6 +134,7 @@ uint8_t st7565_buffer[1024] = {
 };
 
 
+
 // reduces how much is refreshed, which speeds it up!
 // originally derived from Steve Evans/JCW's mod but cleaned up and
 // optimized
@@ -180,6 +183,22 @@ void ST7565::drawstring(uint8_t x, uint8_t line, char *c) {
 		}
 }
 
+void ST7565::drawstringPos(uint8_t x, uint8_t y, const char *c) {
+
+	while (c[0] != 0) {
+		drawcharPos(x, y, c[0]);
+		c++;
+		x += 6; 					// 6 pixels wide
+
+		if (x >= LCDWIDTH){
+			return;
+		}
+
+		if (y >= LCDHEIGHT)
+			return;        			// ran out of space
+		}
+}
+
 
 void ST7565::drawstring_P(uint8_t x, uint8_t line, const char *str) {
 
@@ -210,6 +229,22 @@ void  ST7565::drawchar(uint8_t x, uint8_t line, char c) {
 	updateBoundingBox(x, line*8, x+5, line*8 + 8);
 }
 
+void ST7565::drawcharPos(uint8_t x,uint8_t y, char c){
+
+	unsigned char ch;
+	int pixel;
+
+	for(int i = 0; i < 5; i++){
+
+			ch = font[(c*5)+i];
+			for(int j = 0; j < 8; j++){
+
+				pixel = (ch & (1<<j)) >> j;
+				setpixel(x+i, y+7-j, pixel);
+
+			}
+		}
+}
 
 // bresenham's algorithm - thx wikpedia
 void ST7565::drawline(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1, uint8_t color) {
@@ -403,6 +438,8 @@ void ST7565::begin() {
 	  st7565_set_brightness();
 
 }
+
+
 
 void ST7565::st7565_init(void) {
 

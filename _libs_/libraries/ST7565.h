@@ -112,6 +112,8 @@ class ST7565 {
   void drawbitmap(uint8_t x, uint8_t y, 
 		  const uint8_t *bitmap, uint8_t w, uint8_t h,
 		  uint8_t color);
+  void drawcharPos(uint8_t x,uint8_t y,  char c);
+  void drawstringPos(uint8_t x, uint8_t y,const char *c);
 
  private:
   SPI spi;
