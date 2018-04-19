@@ -233,6 +233,10 @@ void ByzanceClient::thread_connection() {
 					if(rc==5){
 						__ERROR("connection refused by broker (credentials), rc=%d\n", rc);
 
+						_connection_active = false;
+
+						destroy_client();
+
 						if(_connection_status != CLIENT_CONNECTION_STATUS_REFUSED) {
 							_connection_status = CLIENT_CONNECTION_STATUS_REFUSED;
 
