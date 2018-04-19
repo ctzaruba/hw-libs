@@ -38,15 +38,8 @@ typedef enum
 	CLIENT_CONNECTION_TYPE_BACKUP	= 0x01
 } connection_type_t;
 
-/*
- * vypíše příchozí nebo odchozí json do konzole
- */
-#define ENABLE_JSON_CONSOLE							0
 
-/*
- * vypíše mqtt topic, do kterého to skočilo do konzole
- */
-#define ENABLE_TOPIC_REPORTING						1
+#define POSTPONE_CONNECTION_SECONDS	30
 
 // todo: možná taky vyhodit
 class ByzanceSerializer;
@@ -656,7 +649,8 @@ protected:
 
     static bool 				_firmware_changed;
 
-    static int					_server_error;
+    static int					_server_failed;
+    static int					_server_refused;
 
     static connection_type_t	_connection_type;
 
@@ -728,6 +722,8 @@ protected:
     // firmware version changed
     static Callback<void(char*)>		_firmware_changed_callback;
 
+    static void _postponed_connection_function();
+
     static void _callback_binmgr_state_changed(bin_component_t comp, bin_state_t state);
 
     // internal restart pending callback
@@ -735,6 +731,8 @@ protected:
 
     // bin is busy callback
     static Callback<void(bool)>		_bin_busy_callback;
+
+    static Timeout 					_postponed_connection_timeout;
 
 private:
     /*

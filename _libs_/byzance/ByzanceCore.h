@@ -211,6 +211,7 @@ protected:
     static Callback<void(bool)>		_bin_busy_callback;
 
     static bool	_connection_backup;
+    static bool	_connection_backup_changed;
 
 private:
 	/**

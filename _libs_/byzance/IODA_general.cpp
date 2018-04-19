@@ -53,7 +53,8 @@ bool					Byzance::_byzance_disabled;
 
 bool					Byzance::_firmware_changed;
 
-int						Byzance::_server_error;
+int						Byzance::_server_failed;
+int						Byzance::_server_refused;
 
 // zmena verze knihovny
 Callback<void(char*)> 	Byzance::_firmware_changed_callback;
@@ -88,6 +89,8 @@ Callback<void(client_status_t status)> 		Byzance::_client_connection_changed_cal
 client_status_t 		Byzance::_client_status;
 
 connection_type_t		Byzance::_connection_type;
+
+Timeout 				Byzance::_postponed_connection_timeout;
 
 static GSMInterface *cel;
 
@@ -129,7 +132,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	_link_status				= NSAPI_STATUS_DISCONNECTED;
 	_client_status 				= CLIENT_CONNECTION_STATUS_DISCONNECTED;
 
-	_server_error				= 0;
+	_server_failed				= 0;
+	_server_refused				= 0;
 
 	ByzanceCore::hook_attach();
 	ByzanceCore::ticker_init();
@@ -322,6 +326,8 @@ Byzance_Err_TypeDef Byzance::init(){
 	 * tunnel ByzanceCore callback to Byzance class
 	 */
 	ByzanceCore::attach_bin_busy(&_bin_busy);
+
+	ByzanceCore::connection_backup(false);
 
     return BYZANCE_OK;
 }
@@ -998,26 +1004,46 @@ void Byzance::_thread_byzance_function() {
 
 				mqtt_connection		connection;
 
-				// switch between normal and backup server (vice versa)
-				if(_server_error>=3) {
+				// switch between normal and backup server if client connection failed
+				if(_server_failed>=3) {
+
+					// switch normal -> backup
 					if(_connection_type==CLIENT_CONNECTION_TYPE_NORMAL){
 						_connection_type=CLIENT_CONNECTION_TYPE_BACKUP;
-						ByzanceCore::connection_backup(true);
+
+					// switch backup -> normal
 					} else {
 						_connection_type=CLIENT_CONNECTION_TYPE_NORMAL;
-						ByzanceCore::connection_backup(false);
 					}
-					_server_error=0;
+
+					_server_failed	= 0;
+					_server_refused = 0;
+				}
+
+				// switch between normal and backup server if client connection has been refused
+				if(_server_refused>=3) {
+
+					// switch normal -> backup
+					if(_connection_type==CLIENT_CONNECTION_TYPE_NORMAL){
+						_connection_type=CLIENT_CONNECTION_TYPE_BACKUP;
+
+						_server_refused=0;
+					}
+
+					// client is connected to backup and was refused-> stay on backup and try it forever
+
 				}
 
 				if(_connection_type == CLIENT_CONNECTION_TYPE_NORMAL){
 					__TRACE("loading normal mqtt connection informations\n");
 					MqttManager::get_connection(MQTT_NORMAL, &connection);
 					__WARNING("connecting to NORMAL mqtt broker\n");
+					ByzanceCore::connection_backup(false);
 				} else {
 					__WARNING("loading backup mqtt connection informations\n");
 					MqttManager::get_connection(MQTT_BACKUP, &connection);
 					__WARNING("connecting to BACKUP mqtt broker\n");
+					ByzanceCore::connection_backup(true);
 				}
 
 				ByzanceClient::connect(&connection, &credentials);
@@ -1047,15 +1073,7 @@ void Byzance::_thread_byzance_function() {
 
 			__DEBUG("CLIENT is connected\n");
 
-
-			/*
-			0 -> wait for any signal
-			1 -> wait 1ms
-			*/
-			//osEvent evt = Thread::signal_wait(0, 20);
 			if ((evt.value.signals & THREAD_SIGNAL_NEW_MSG) && evt.status == osEventSignal){
-
-				__TRACE("-signal rcvd\n");
 
 				rc = 0;
 
@@ -1122,6 +1140,12 @@ void Byzance::itf_status_changed(nsapi_event_t evt, intptr_t i){
 		case NSAPI_STATUS_DISCONNECTED:
 			__WARNING("***** EVENT = disconnected\n");
 			_thread_byzance->signal_set(THREAD_SIGNAL_DISCONNECTED);
+
+			// after link disconnection, switch to normal server and reset counters
+			_connection_type	= CLIENT_CONNECTION_TYPE_NORMAL;
+			_server_failed		= 0;
+			_server_refused		= 0;
+
 			break;
 
 		case NSAPI_STATUS_CONNECTING:
@@ -1181,7 +1205,8 @@ void Byzance::_client_connection_change(client_status_t status){
 
 		__DEBUG("client connection change - NOW CONNECTED\n");
 
-		_server_error = 0;
+		_server_failed	= 0;
+		_server_refused	= 0;
 
 	} else if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 
@@ -1198,37 +1223,31 @@ void Byzance::_client_connection_change(client_status_t status){
 
 		__DEBUG("client connection change - NOW REFUSED\n");
 
-		ByzanceCore::connected_stop();
+		_server_refused++;
 
-		ByzanceClient::disconnect();
+		__DEBUG("refused counter = %d\n", _server_refused);
 
-		__DEBUG("refused procedure done\n");
-
-		_server_error++;
-
-		_thread_byzance->signal_set(THREAD_SIGNAL_CONNECT_CLIENT);
+		__DEBUG("new connection is postponed for %d sec\n", POSTPONE_CONNECTION_SECONDS);
+		_postponed_connection_timeout.attach(&Byzance::_postponed_connection_function, POSTPONE_CONNECTION_SECONDS);
 
 
 	} else if (status == CLIENT_CONNECTION_STATUS_FAILED){
 
-		//ByzanceCore::connected_stop();
+		__DEBUG("client connection change - NOW FAILED\n");
 
-		//ByzanceClient::disconnect();
+		_server_failed++;
 
-		__ERROR("client failed, retrying\n");
+		__DEBUG("failed counter = %d\n", _server_failed);
 
-		_server_error++;
-
-		uint32_t rc = 0;
-
-		__ERROR("setting signal\n");
+		__TRACE("setting signal THREAD_SIGNAL_CONNECT_CLIENT\n");
 		_thread_byzance->signal_set(THREAD_SIGNAL_CONNECT_CLIENT);
 
 	}
+}
 
-
-
-
+void Byzance::_postponed_connection_function(){
+	__TRACE("setting signal THREAD_SIGNAL_CONNECT_CLIENT\n");
+	_thread_byzance->signal_set(THREAD_SIGNAL_CONNECT_CLIENT);
 }
 
 void Byzance::_callback_binmgr_state_changed(bin_component_t comp, bin_state_t state){

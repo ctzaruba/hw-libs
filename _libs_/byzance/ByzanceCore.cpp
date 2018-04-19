@@ -36,6 +36,7 @@ bool		ByzanceCore::_led_core_controlled = 1;
 bool		ByzanceCore::_bin_busy;
 
 bool		ByzanceCore::_connection_backup;
+bool		ByzanceCore::_connection_backup_changed;
 
 void ByzanceCore::hook_attach(void){
 	Thread::attach_idle_hook(&ByzanceCore::idle_hook);
@@ -117,20 +118,21 @@ void ByzanceCore::ticker_call(void){
 
 				if(_connection_backup){
 					LedModule::set(LED_COLOR_CONNECTED_BACKUP, LED_CODE_CONNECTED);
-
 				} else {
 					LedModule::set(LED_COLOR_CONNECTED_NORMAL, LED_CODE_CONNECTED);
 				}
 
-
-			} else if((status == CLIENT_CONNECTION_STATUS_DISCONNECTED)||(status == CLIENT_CONNECTION_STATUS_CONNECTING) || (status == CLIENT_CONNECTION_STATUS_FAILED)) {
+			// ignore connecting status, because it's temporary. We need to know last important status, like refused
+			// when server type was changed, blink like "disconnected"
+			} else if((status == CLIENT_CONNECTION_STATUS_DISCONNECTED) || (status == CLIENT_CONNECTION_STATUS_FAILED) || _connection_backup_changed) {
 
 				if(_connection_backup){
 					LedModule::set(LED_COLOR_DISCONNECTED_BACKUP, LED_CODE_DISCONNECTED);
 				} else {
 					LedModule::set(LED_COLOR_DISCONNECTED_NORMAL, LED_CODE_DISCONNECTED);
-
 				}
+
+				_connection_backup_changed = 0;
 
 			} else if(status == CLIENT_CONNECTION_STATUS_REFUSED){
 
@@ -306,7 +308,8 @@ void ByzanceCore::led_module(bool state){
 
 void ByzanceCore::connection_backup(bool connection){
 
-	_connection_backup = connection;
+	_connection_backup			= connection;
+	_connection_backup_changed	= true;
 
 	__DEBUG(">>> connection_backup = %d\n", _connection_backup);
 
