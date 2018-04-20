@@ -1,0 +1,10 @@
+{
+  "name":"Meteo shield example with output to blocko",
+  "description":"This should be some long description of the example",
+  "version": "1.0.0",
+  "date": "20.4.2018",
+  "category": "examples",
+  "targets": [
+    "IODAG3E"
+  ]
+}
