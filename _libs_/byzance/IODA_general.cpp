@@ -88,7 +88,7 @@ Callback<void(client_status_t status)> 		Byzance::_client_connection_changed_cal
 // aktualni stav clienta
 client_status_t 		Byzance::_client_status;
 
-connection_type_t		Byzance::_connection_type;
+server_type_t			Byzance::_server_type;
 
 Timeout 				Byzance::_postponed_connection_timeout;
 
@@ -555,6 +555,10 @@ Byzance_Err_TypeDef Byzance::get_core_temp(float* val){
 
 }
 
+int Byzance::get_server_type(){
+	return _server_type;
+}
+
 void Byzance::led_module(bool state){
 
 	// function can be called in pre_init
@@ -602,7 +606,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 		ByzanceCore::catastropic_failure();
 	}
 
-	_connection_type = CLIENT_CONNECTION_TYPE_NORMAL;
+	_server_type = SERVER_TYPE_NORMAL;
 
 	switch(tmp32){
 
@@ -1008,12 +1012,12 @@ void Byzance::_thread_byzance_function() {
 				if(_server_failed>=3) {
 
 					// switch normal -> backup
-					if(_connection_type==CLIENT_CONNECTION_TYPE_NORMAL){
-						_connection_type=CLIENT_CONNECTION_TYPE_BACKUP;
+					if(_server_type==SERVER_TYPE_NORMAL){
+						_server_type=SERVER_TYPE_BACKUP;
 
 					// switch backup -> normal
 					} else {
-						_connection_type=CLIENT_CONNECTION_TYPE_NORMAL;
+						_server_type=SERVER_TYPE_NORMAL;
 					}
 
 					_server_failed	= 0;
@@ -1024,8 +1028,8 @@ void Byzance::_thread_byzance_function() {
 				if(_server_refused>=3) {
 
 					// switch normal -> backup
-					if(_connection_type==CLIENT_CONNECTION_TYPE_NORMAL){
-						_connection_type=CLIENT_CONNECTION_TYPE_BACKUP;
+					if(_server_type==SERVER_TYPE_NORMAL){
+						_server_type=SERVER_TYPE_BACKUP;
 
 						_server_refused=0;
 					}
@@ -1034,7 +1038,7 @@ void Byzance::_thread_byzance_function() {
 
 				}
 
-				if(_connection_type == CLIENT_CONNECTION_TYPE_NORMAL){
+				if(_server_type == SERVER_TYPE_NORMAL){
 					__TRACE("loading normal mqtt connection informations\n");
 					MqttManager::get_connection(MQTT_NORMAL, &connection);
 					__WARNING("connecting to NORMAL mqtt broker\n");
@@ -1142,7 +1146,7 @@ void Byzance::itf_status_changed(nsapi_event_t evt, intptr_t i){
 			_thread_byzance->signal_set(THREAD_SIGNAL_DISCONNECTED);
 
 			// after link disconnection, switch to normal server and reset counters
-			_connection_type	= CLIENT_CONNECTION_TYPE_NORMAL;
+			_server_type	= SERVER_TYPE_NORMAL;
 			_server_failed		= 0;
 			_server_refused		= 0;
 
@@ -1201,12 +1205,17 @@ void Byzance::_client_connection_change(client_status_t status){
 
 		__DEBUG("client is connecting\n");
 
+		ByzanceCore::connected_stop();
+
 	} else if (status == CLIENT_CONNECTION_STATUS_CONNECTED){
 
 		__DEBUG("client connection change - NOW CONNECTED\n");
 
 		_server_failed	= 0;
 		_server_refused	= 0;
+
+		// connected start is only when subscribed
+		ByzanceCore::connected_stop();
 
 	} else if(status == CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 
@@ -1230,6 +1239,7 @@ void Byzance::_client_connection_change(client_status_t status){
 		__DEBUG("new connection is postponed for %d sec\n", POSTPONE_CONNECTION_SECONDS);
 		_postponed_connection_timeout.attach(&Byzance::_postponed_connection_function, POSTPONE_CONNECTION_SECONDS);
 
+		ByzanceCore::connected_stop();
 
 	} else if (status == CLIENT_CONNECTION_STATUS_FAILED){
 
@@ -1241,6 +1251,8 @@ void Byzance::_client_connection_change(client_status_t status){
 
 		__TRACE("setting signal THREAD_SIGNAL_CONNECT_CLIENT\n");
 		_thread_byzance->signal_set(THREAD_SIGNAL_CONNECT_CLIENT);
+
+		ByzanceCore::connected_stop();
 
 	}
 }

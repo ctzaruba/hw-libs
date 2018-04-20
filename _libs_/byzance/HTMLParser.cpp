@@ -121,6 +121,15 @@ HttpError_t HTMLParser::parse(char* request, string& response) {
 
 		response += "<h2>Homer</h2>";
 		response += "<table cellspacing='10px'>";
+
+		response+="<tr><td width='150px'>server type</td><td>";
+		if(Byzance::get_server_type()){
+			response += "<div style=\"color:orange\">backup</div>";
+		} else {
+			response += "<div style=\"color:green\">normal</div>";
+		}
+		response+="</td></tr>\n";
+
 		response+="<tr><td width='150px'>homer status</td><td>";
 		if(ByzanceClient::is_connected()){
 			response += "<div style=\"color:green\">connected</div>";

@@ -34,9 +34,9 @@
  */
 typedef enum
 {
-	CLIENT_CONNECTION_TYPE_NORMAL	= 0x00,
-	CLIENT_CONNECTION_TYPE_BACKUP	= 0x01
-} connection_type_t;
+	SERVER_TYPE_NORMAL	= 0x00,
+	SERVER_TYPE_BACKUP	= 0x01
+} server_type_t;
 
 
 #define POSTPONE_CONNECTION_SECONDS	30
@@ -365,6 +365,14 @@ class Byzance {
 	 */
 	static Byzance_Err_TypeDef get_core_temp(float* val);
 
+	/** Server type - normal or backup
+	 *
+	 * Get server type
+	 *
+	 * \return 0 normal, 1 backup
+	 */
+	static int get_server_type();
+
 	/** Start or stop LED module
 	 *
 	 * Attach LED module to be driven by Byzance thread, or disable it and use LEDs by yourself
@@ -652,7 +660,7 @@ protected:
     static int					_server_failed;
     static int					_server_refused;
 
-    static connection_type_t	_connection_type;
+    static server_type_t	_server_type;
 
     /**
      *	RTOS thread
