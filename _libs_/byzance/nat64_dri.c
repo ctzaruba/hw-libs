@@ -66,12 +66,34 @@ uint16_t nat64_tcp_add(uint32_t ipv4,uint16_t port4,uint16_t port6, uint8_t *ipv
     	NAT64_DEBUG("nat64_tcp_add: tcp nat table is full\n");
         return 0;
     }
+    uint8_t port_used=0;
+    uint16_t rand_port;
+    uint16_t counter=0;
+    const uint16_t range = (0xffff - NAT64_TCP_PORT_START);
+    do{
+    	port_used=0;
+    	rand_port = randLIB_get_16bit()%range+NAT64_TCP_PORT_START;
+    	for(uint16_t i = 0; i < NAT64_LIST_SIZE;i++){
+    		if(!nat_tcp_list[i].in_use)
+    			continue;
+    		else if(rand_port == nat_tcp_list[i].pseudoport){
+    				port_used=1;
+    				break;
+    		}
+    	}
+    	counter++;
+    }while(port_used && counter < range);
+    if(counter == range){
+    	NAT64_DEBUG("error: no free ports\n");
+    	return 0;
+    }
     nat_tcp_list[free_index].ipv4=ipv4;
     nat_tcp_list[free_index].port4=port4;
     nat_tcp_list[free_index].port6=port6;
     memcpy(nat_tcp_list[free_index].ipv6,ipv6,16);
     nat_tcp_list[free_index].in_use = 1;
     nat_tcp_list[free_index].timeout = 0;
+    nat_tcp_list[free_index].pseudoport = rand_port;
     return nat_tcp_list[free_index].pseudoport;
 }
 
@@ -154,12 +176,34 @@ uint16_t nat64_udp_add(uint32_t ipv4,uint16_t port4,uint16_t port6, uint8_t *ipv
         NAT64_DEBUG("nat64_udp_add: udp nat table is full\n");
         return 0;
     }
+    uint8_t port_used=0;
+    uint16_t rand_port;
+    uint16_t counter=0;
+    const uint16_t range = (0xffff - NAT64_UDP_PORT_START);
+    do{
+    	port_used=0;
+    	rand_port = randLIB_get_16bit()%range+NAT64_USP_PORT_START;
+    	for(uint16_t i = 0; i < NAT64_LIST_SIZE;i++){
+    		if(!nat_udp_list[i].in_use)
+    			continue;
+    		else if(rand_port == nat_udp_list[i].pseudoport){
+    				port_used=1;
+    				break;
+    		}
+    	}
+    	counter++;
+    }while(port_used && counter < range);
+    if(counter == range){
+    	NAT64_DEBUG("error: no free ports\n");
+    	return 0;
+    }
     nat_udp_list[free_index].ipv4=ipv4;
     nat_udp_list[free_index].port4=port4;
     nat_udp_list[free_index].port6=port6;
     memcpy(nat_udp_list[free_index].ipv6,ipv6,16);
     nat_udp_list[free_index].in_use = 1;
     nat_udp_list[free_index].timeout = 0;
+    nat_udp_list[free_index].pseudoport = port_used;
     return nat_udp_list[free_index].pseudoport;
 }
 
