@@ -15,20 +15,32 @@
 #include "lwip/prot/ip4.h"
 #include "lwip/prot/tcp.h"
 #include "lwip/prot/udp.h"
+#include "cmsis_os2.h"
 
+static osMutexId_t nat64_table_mutex;
+
+const osMutexAttr_t Thread_Mutex_attr = {
+	"nat64_table_mutex",                          // human readable mutex name
+	osMutexRecursive | osMutexPrioInherit | osMutexRobust,    // attr_bits
+	NULL,                                     // memory for control block
+	0U                                        // size for control block
+};
 static uint8_t send_buffer[1500];
 const uint8_t nat64_prefix[] = NAT_PREFIX;
 
 NAT64row nat_list[NAT64_LIST_SIZE];
 NAT64row nat_udp_list[NAT64_LIST_SIZE];
 NAT64row nat_tcp_list[NAT64_LIST_SIZE];
-uint16_t nat64_index=0;
 
 //NAT64row nat_tcp_list[NAT64_LIST_SIZE];
 
 void nat64_init_tcp_table(){
+	if(nat64_table_mutex == NULL){
+		nat64_table_mutex =  osMutexNew(&Thread_Mutex_attr);
+	}
+	osMutexAcquire(nat64_table_mutex,osWaitForever);
     for(uint16_t i=0; i<NAT64_LIST_SIZE; i++){
-        nat_tcp_list[i].pseudoport=NAT64_TCP_PORT_START+i;
+        nat_tcp_list[i].in_use=0;
     }
 }
 
@@ -150,14 +162,18 @@ NAT64row *nat64_udp_find(uint32_t ipv4,uint16_t port4,uint16_t pseudoport){
                     if(nat_udp_list[i].ipv4 == ipv4)
                     	return &nat_udp_list[i];
     }
-
     return NULL;
 }
 
 void nat64_init_udp_table(){
+	if(nat64_table_mutex == NULL){
+		nat64_table_mutex =  osMutexNew(&Thread_Mutex_attr);
+	}
+	osMutexAcquire(nat64_table_mutex,osWaitForever);
     for(uint16_t i=0; i<NAT64_LIST_SIZE; i++){
-        nat_udp_list[i].pseudoport=NAT64_UDP_PORT_START+i;
+        nat_udp_list[i].in_use=0;
     }
+    osMutexRelease(nat64_table_mutex);
 }
 
 
@@ -182,7 +198,7 @@ uint16_t nat64_udp_add(uint32_t ipv4,uint16_t port4,uint16_t port6, uint8_t *ipv
     const uint16_t range = (0xffff - NAT64_UDP_PORT_START);
     do{
     	port_used=0;
-    	rand_port = randLIB_get_16bit()%range+NAT64_USP_PORT_START;
+    	rand_port = randLIB_get_16bit()%range+NAT64_UDP_PORT_START;
     	for(uint16_t i = 0; i < NAT64_LIST_SIZE;i++){
     		if(!nat_udp_list[i].in_use)
     			continue;
@@ -250,6 +266,7 @@ uint8_t nat64_input(struct pbuf *p){
 	uint16_t source_port=(po[sizeof(struct ip_hdr)+2]<<8)|po[sizeof(struct ip_hdr)+3];
 
 	NAT64row *row;
+	osMutexAcquire(nat64_table_mutex,osWaitForever);
 	switch(iphdr->_proto){
 	case IP_PROTO_UDP:
 		row = nat64_udp_find(iphdr->src.addr,dest_port,source_port);
@@ -261,6 +278,7 @@ uint8_t nat64_input(struct pbuf *p){
 		//protocol is not UDP or TCP - not to NAT
 		return 0;
 	}
+	osMutexRelease(nat64_table_mutex);
 	//check if we found row
 	if(row==NULL || iphdr->_ttl == 0){
 		return 0;
@@ -356,6 +374,7 @@ int nat_convert_6to4(uint8_t *data_ptr,uint16_t data_len,struct ip_hdr *ip4hdr){
 	src_used = netif_ip4_addr(netif);
 	memcpy(&ip4hdr->src.addr,src_used,4);
 	//check protocol and get pseudoport
+	osMutexAcquire(nat64_table_mutex,osWaitForever);
 	switch(hdr6->_nexth){
 	case IP_PROTO_UDP:
 		pseudoport = nat64_udp_find_or_add(ip4hdr->dest.addr,portd,ports,(uint8_t *)hdr6->src.addr);
@@ -367,6 +386,7 @@ int nat_convert_6to4(uint8_t *data_ptr,uint16_t data_len,struct ip_hdr *ip4hdr){
 		NAT64_DEBUG("nat_convert_6to4: unsupported transport protocol\n");
 		return -4;	//unsupported protocol
 	}
+	osMutexRelease(nat64_table_mutex);
 	if(pseudoport == 0){
 		NAT64_DEBUG("nat_convert_6to4: NAT table is full\n");
 		return -5;	//NAT table is full
