@@ -916,7 +916,6 @@ void Byzance::_thread_byzance_function() {
 
 		} else {
 			__DEBUG("LINK is CONNECTED - local or global\n");
-			Thread::wait(100);
 		}
 
 		// Feed the dog.
