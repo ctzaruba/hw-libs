@@ -85,18 +85,17 @@ extern "C" {
 #include "pbuf.h"
 #include "ip4_addr.h"
 
-NAT64row *nat64_check(struct pbuf *p);
-int8_t nat64_convert_4to6(NAT64row *myrow,uint8_t *p, uint16_t *len);
-uint8_t nat64_convert_6to4(uint8_t *p, uint16_t *len,ip4_addr_t *dest_ip,ip4_addr_t src);
-uint16_t nat64_create_row(uint32_t ipv4, uint8_t *ipv6, uint16_t portd4, uint16_t port6,uint8_t type);
-void nat64_update_table();
+//NAT64row *nat64_check(struct pbuf *p);
+//int8_t nat64_convert_4to6(NAT64row *myrow,uint8_t *p, uint16_t *len);
+//uint8_t nat64_convert_6to4(uint8_t *p, uint16_t *len,ip4_addr_t *dest_ip,ip4_addr_t src);
+//uint16_t nat64_create_row(uint32_t ipv4, uint8_t *ipv6, uint16_t portd4, uint16_t port6,uint8_t type);
+//void nat64_update_table();
 void nat64_feed(uint32_t feed);
-void nat64_print_table();
 void nat64_print_tcp_table();
 void nat64_print_udp_table();
 void nat64_init_tcp_table();
 void nat64_init_udp_table();
-void nat64_udp_del(uint16_t index);
+//void nat64_udp_del(uint16_t index);
 uint8_t nat64_input(struct pbuf *p);
 #if defined (__cplusplus)
 }

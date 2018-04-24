@@ -57,7 +57,7 @@ const uint8_t nat64_prefix[] = NAT_PREFIX;
  *  	- heap statistiku je možné vypisovat pomocí metody ns_dyn_mem_get_mem_stat()
  */
 
-#define APP_DEFINED_HEAP_SIZE 18432
+#define APP_DEFINED_HEAP_SIZE 31744
 
 uint8_t dodag_id[16];
 int8_t LowpanBR::_lowpanif;
