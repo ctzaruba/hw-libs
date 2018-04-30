@@ -70,6 +70,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	   !json_data_incomming.contains("version")){
 			_result.rc = ERROR_CODE_MISSING_LABEL;
 			_req_done(&_result);
+			__ERROR("missing label\n");
 			return;
 	}
 
@@ -79,6 +80,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	if(tmp_state==BINSTRUCT_STATE_ERASING){
 		_result.rc = ERROR_CODE_COMMAND_ERASE_IN_PROGRESS;
 		_req_done(&_result);
+		__ERROR("erase in progress\n");
 		return;
 	}
 
@@ -111,6 +113,14 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 	}
 
 	BinManager::show_binary(&tmp_bin);
+
+	// bin size is bigger than extmem buffer
+	if(tmp_bin.size>EXTMEM_SIZEOF_BUFFER){
+		_result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
+		_req_done(&_result);
+		__ERROR("binary invalid -> too big\n");
+		return;
+	}
 
 	/*
 	 * BINARY UPDATE REQUEST IS VALID FROM NOW
@@ -392,20 +402,60 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 	uint32_t	tmp_size;
 	bin_state_t	tmp_state;
 
-	BinManager::get_size(BIN_COMPONENT_BUFFER, &tmp_size);
+	// binary is not valid
+	BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
+	if(tmp_state!=BINSTRUCT_STATE_VALID){
+		_result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
+		_req_done(&_result);
+		return;
+	}
+
 	// binary has zero size -> missing
+	BinManager::get_size(BIN_COMPONENT_BUFFER, &tmp_size);
 	if(tmp_size==0){
 		_result.rc = ERROR_CODE_COMMAND_BIN_MISSING;
 		_req_done(&_result);
 		return;
 	}
 
-	BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
-	// binary is not valid
-	if(tmp_state!=BINSTRUCT_STATE_VALID){
-		_result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
-		_req_done(&_result);
-		return;
+	// compare binary size and destination component size
+	switch(component){
+	case BIN_COMPONENT_FIRMWARE:
+
+		// bin size is bigger than firmware component
+		if(tmp_size>INTMEM_SIZEOF_FIRMWARE){
+			_result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
+			_req_done(&_result);
+			__ERROR("binary invalid -> too big for firmware\n");
+			return;
+		}
+
+		break;
+
+	case BIN_COMPONENT_BOOTLOADER:
+
+		// bin size is bigger than firmware component
+		if(tmp_size>INTMEM_SIZEOF_BOOTLOADER){
+			_result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
+			_req_done(&_result);
+			__ERROR("binary invalid -> too big for bootloader\n");
+			return;
+		}
+
+		break;
+
+	case BIN_COMPONENT_BACKUP:
+
+		// bin size is bigger than firmware component
+		if(tmp_size>EXTMEM_SIZEOF_BACKUP){
+			_result.rc = ERROR_CODE_COMMAND_BIN_INVALID;
+			_req_done(&_result);
+			__ERROR("binary invalid -> too big for backup\n");
+			return;
+		}
+
+		break;
+
 	}
 
 	__INFO("bin in buffer seems to be OK, update continues\n");
