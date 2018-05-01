@@ -705,11 +705,11 @@ Byzance_Err_TypeDef Byzance::connect() {
 	}
 
 	if(tmp32){
-		__LOG("webview enabled, launching now\n");
+		__INFO("webview enabled, launching now\n");
 		// inicializace HTTP serveru
 		HttpServer::init(Byzance::_extmem);
 	} else {
-		__LOG("webview disabled\n");
+		__INFO("webview disabled\n");
 	}
 
 	_itf->set_blocking(false);
@@ -945,9 +945,9 @@ void Byzance::_thread_byzance_function() {
 		 */
 		if(((evt.value.signals & THREAD_SIGNAL_LOCAL_UP) || (evt.value.signals & THREAD_SIGNAL_GLOBAL_UP)) && evt.status == osEventSignal){
 
-			__WARNING("interface is connected (signal set)\n");
+			__DEBUG("interface is connected (signal set)\n");
 			//_link_connected = 1;
-			__LOG("interface ip = %s\n", _itf->get_ip_address());
+			__WARNING("interface ip = %s\n", _itf->get_ip_address());
 			__INFO("interface mac = %s\n", _itf->get_mac_address());
 
 #if BYZANCE_SUPPORTS_6LOWPAN

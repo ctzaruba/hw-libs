@@ -218,7 +218,7 @@ void HttpServer::_thread_http_function() {
 					code = HTMLParser::parse(request_str.url, response_data);
 					_create_header(code, response_header, response_data.size());
 
-					__LOG("responding code=%d, HEADER=%d bytes, DATA=%d bytes\n", code, response_header.size(), response_data.size());
+					__DEBUG("responding code=%d, HEADER=%d bytes, DATA=%d bytes\n", code, response_header.size(), response_data.size());
 
 					_send_response(response_header);
 					_send_response(response_data);

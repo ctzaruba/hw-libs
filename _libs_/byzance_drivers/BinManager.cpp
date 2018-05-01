@@ -1525,7 +1525,7 @@ int BinManager::upload_start(void){
 	} else {
 		_ticker.attach(callback(&BinManager::_tick_callback), 1.0);
 		_upload_running = true;
-		__ERROR("upload has started\n");
+		__INFO("upload has started\n");
 	}
 
 	upload_reset();
@@ -1543,7 +1543,7 @@ int BinManager::upload_stop(bool forced){
 		__ERROR("forced stop -> bin is invalid\n");
 	} else {
 		BinManager::set_state(BIN_COMPONENT_BUFFER, BINSTRUCT_STATE_VALID);
-		__ERROR("legit stop -> bin is valid\n");
+		__DEBUG("legit stop -> bin is valid\n");
 	}
 
 	BinManager::set_busy(BIN_COMPONENT_BUFFER, false);

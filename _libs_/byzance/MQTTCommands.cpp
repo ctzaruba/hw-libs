@@ -541,7 +541,6 @@ void MQTTCommands::system_restart(picojson::value& json_data_incomming){
 
 	__INFO("system/restart\n");
 
-	__ERROR(" restarting\n");
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
 	// NO RETURN
@@ -555,7 +554,7 @@ void MQTTCommands::system_restart(picojson::value& json_data_incomming){
 
 void MQTTCommands::system_ping(picojson::value& json_data_incomming){
 
-	__ERROR("system/ping\n");
+	__INFO("system/ping\n");
 
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);
