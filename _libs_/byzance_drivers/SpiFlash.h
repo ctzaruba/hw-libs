@@ -63,9 +63,6 @@ COMPATIBLE COMMANDS
 	#define RTOS_WAIT Thread::wait(1)
 
 #endif
-
-
-#define WRITE_ENABLE_PROTECTION		1
  
 /**
 * Class to write/read from SPIFLASH serial flash memory
@@ -79,9 +76,7 @@ class SpiFlash {
 
 		/** Constructor
 		*
-		* @param mosi - Mosi pin to be used
-		* @param miso - Miso pin to be used
-		* @param sclk - Sclk pin to be used
+		* @param byz_spi - SPI object
 		* @param cs - CS pin to be used
 		*/
 		SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency);

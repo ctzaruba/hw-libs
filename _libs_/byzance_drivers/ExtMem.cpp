@@ -610,7 +610,7 @@ int ExtMem::_empty_journal(struct_journal* journal){
 
 	journal->blocks		= 0xFFFFFFFF;
 	journal->dest_addr	= 0xFFFFFFFF;
-	// myslím, že poslední parametr musí být sizeof(struktura), protože sizeof(pointer) bude = 4
+
 	write_data(EXTPART_SECURE_INDEX, 0, journal, sizeof(struct_journal));
 
 	__TRACE("_empty_journal: journal deleted\n");

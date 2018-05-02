@@ -4,6 +4,9 @@
 REGISTER_DEBUG(SpiFlash);
 
 SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) : _flash_cs(cs) {
+
+	__TRACE("start\n");
+
 	_flash_spi = byz_spi;
 	/*
 	 Mode	Pol		Phase
@@ -20,20 +23,15 @@ SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) : _flas
 	_transaction_busy = 0;
 	_spi_done_callback = callback(this, &SpiFlash::_done);
 
-	/*
-	DigitalOut* _flash_wp = new DigitalOut(PF_10);
-
-	*_flash_wp=1;
-
-	// in all cases - unlock flash
-	set_write_enable(false);
-	*/
+	__TRACE("end\n");
 
 }
 
 void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 
 	SPI_LOCK;
+
+	__TRACE("start\n");
 
 	char b1, b2, b3;
 
@@ -51,6 +49,8 @@ void SpiFlash::get_jedec_id(char *manID, char *memType, char *memCap) {
 	__TRACE("manid=0x%02X\n", b1);
 	__TRACE("memtype=0x%02X\n", b2);
 	__TRACE("memcap=0x%02X\n", b3);
+
+	__TRACE("end\n");
 
 	SPI_UNLOCK;
 }
@@ -92,18 +92,19 @@ void SpiFlash::read(int address, char *buffer, int length) {
 
 	_flash_cs = 1;
 
-	SPI_UNLOCK;
+	__TRACE("done\n");
 
-	__TRACE("read: done\n");
+	SPI_UNLOCK;
 }
 
 void SpiFlash::write(int address, char *buffer, int length, bool block) {
 
 	SPI_LOCK;
 
-#if WRITE_ENABLE_PROTECTION
+	__TRACE("start\n");
+
+	// request write permission (set WEL - write enable latch)
 	set_write_enable(true);
-#endif
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_PP);
@@ -138,9 +139,11 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 		}
 	}
 
-#if WRITE_ENABLE_PROTECTION
+	// permission is disabled automatically by chip (reset WEL)
+	// just for sure
 	set_write_enable(false);
-#endif
+
+	__TRACE("done\n");
 
 	SPI_UNLOCK;
 
@@ -150,9 +153,10 @@ void SpiFlash::erase_subsector(int address, bool block) {
 
 	SPI_LOCK;
 
-#if WRITE_ENABLE_PROTECTION
+	__TRACE("start\n");
+
+	// request write permission (set WEL - write enable latch)
 	set_write_enable(true);
-#endif
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_SSE);
@@ -168,9 +172,11 @@ void SpiFlash::erase_subsector(int address, bool block) {
 		}
 	}
 
-#if WRITE_ENABLE_PROTECTION
+	// permission is disabled automatically by chip (reset WEL)
+	// just for sure
 	set_write_enable(false);
-#endif
+
+	__TRACE("done\n");
 
 	SPI_UNLOCK;
 
@@ -180,9 +186,10 @@ void SpiFlash::erase_sector(int address, bool block) {
 
 	SPI_LOCK;
 
-#if WRITE_ENABLE_PROTECTION
+	__TRACE("start\n");
+
+	// request write permission (set WEL - write enable latch)
 	set_write_enable(true);
-#endif
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_SE);
@@ -198,9 +205,11 @@ void SpiFlash::erase_sector(int address, bool block) {
 		}
 	}
 
-#if WRITE_ENABLE_PROTECTION
+	// permission is disabled automatically by chip (reset WEL)
+	// just for sure
 	set_write_enable(false);
-#endif
+
+	__TRACE("done\n");
 
 	SPI_UNLOCK;
 
@@ -210,9 +219,10 @@ void SpiFlash::erase_chip(bool block) {
 
 	SPI_LOCK;
 
-#if WRITE_ENABLE_PROTECTION
+	__TRACE("start\n");
+
+	// request write permission (set WEL - write enable latch)
 	set_write_enable(true);
-#endif
 
 	_flash_cs = 0;
 	_flash_spi->write(SPIFLASH_BE);
@@ -225,9 +235,9 @@ void SpiFlash::erase_chip(bool block) {
 		}
 	}
 
-#if WRITE_ENABLE_PROTECTION
+	// permission is disabled automatically by chip (reset WEL)
+	// just for sure
 	set_write_enable(false);
-#endif
 
 	SPI_UNLOCK;
 
@@ -237,13 +247,19 @@ void SpiFlash::set_write_enable(bool enable) {
 
 	SPI_LOCK;
 
+	__TRACE("start\n");
+
 	_flash_cs = 0;
 	if (enable) {
 		_flash_spi->write(SPIFLASH_WREN);
+		__TRACE("setting write enable\n");
 	} else {
 		_flash_spi->write(SPIFLASH_WRDI);
+		__TRACE("setting write disable\n");
 	}
 	_flash_cs = 1;
+
+	__TRACE("done\n");
 
 	SPI_UNLOCK;
 }
