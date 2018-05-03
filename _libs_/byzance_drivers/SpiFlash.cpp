@@ -21,7 +21,6 @@ SpiFlash::SpiFlash(ByzanceSpi * byz_spi, PinName cs, uint32_t frequency) : _flas
 	_flash_spi->frequency(frequency);
 
 	_transaction_busy = 0;
-	_spi_done_callback = callback(this, &SpiFlash::_done);
 
 	__TRACE("end\n");
 
@@ -61,6 +60,8 @@ void SpiFlash::read(int address, char *buffer, int length) {
 
 	SPI_LOCK;
 
+	int rc = 0;
+
 	__TRACE("locked\n");
 
 	_flash_cs = 0;
@@ -72,18 +73,23 @@ void SpiFlash::read(int address, char *buffer, int length) {
 	__TRACE("read: cmd sent\n");
 
 #if SPIFLASH_ASYNC_READ
+
+	// async transfer
+
 	_transaction_busy = 1;
-	_flash_spi->transfer((char*)NULL, (int)0, (char*)buffer, (int)length, _spi_done_callback, SPI_EVENT_COMPLETE);
+
+	//@return Zero if the transfer has started, or -1 if SPI peripheral is busy
+	rc = _flash_spi->transfer((char*)NULL, (int)0, (char*)buffer, (int)length, callback(this, &SpiFlash::_done));
+	if(rc){
+		__ERROR("read transfer error\n");
+	}
 
 	while(_transaction_busy){
 		RTOS_WAIT;
 	}
 #else
 
-	// todo: stálo by za to přepsat pomocí asynchronního API MBED
-	// připravena je na to funkce SpiFlash::_done a callback _spi_done_callback
-	// ale asi je v mbedu bug a potřebujeme update na MBED OS 5.4
-
+	// synchronous write
 	for (int i = 0; i < length; i++) {
 		buffer[i] = _flash_spi->write(0x00);
 	}
@@ -101,6 +107,8 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 
 	SPI_LOCK;
 
+	int rc = 0;
+
 	__TRACE("start\n");
 
 	// request write permission (set WEL - write enable latch)
@@ -115,7 +123,10 @@ void SpiFlash::write(int address, char *buffer, int length, bool block) {
 #if SPIFLASH_ASYNC_WRITE
 	// new asynchronous API
 	_transaction_busy = 1;
-	_flash_spi->transfer((char*)buffer, (int)length, (char*)NULL, (int)0, _spi_done_callback);
+	_flash_spi->transfer((char*)buffer, (int)length, (char*)NULL, (int)0, callback(this, &SpiFlash::_done));
+	if(rc){
+		__ERROR("write transfer error\n");
+	}
 
 	while(_transaction_busy){
 		RTOS_WAIT;
