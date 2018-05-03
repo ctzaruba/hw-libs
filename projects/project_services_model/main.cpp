@@ -44,26 +44,53 @@ int rc = 0;
 	uint32_t tmp32 = 0;
 
 //Declaration of inputs and putputs===========================
+	//DigitalOut Ext1 ( X11 );	//Extra pin1 Conector X
+	DigitalOut Ext2 ( X12 );	//Extra pin2 Conector X
+	DigitalOut Ext3 ( X14 );	//Extra pin3 Conector X
 
-	DigitalOut P01 ( Y24 );	//LED for sensor IR 1 parking 1
-	DigitalOut P02 ( Y22 );	//LED for sensor IR 2 parking 2
-	DigitalOut P03 ( Y20 );	//LED for sensor IR 3 parking 3
-	DigitalOut P04 ( Y18 );	//LED for sensor IR 4 parking 4
-	DigitalOut TC1 ( Y16 );	//LED for sensor IR 5 trash can
+	DigitalOut BusSensor1 ( X01 );	//Bus detection pin 1
+	DigitalOut BusSensor2 ( X03 );	//Bus detection pin 2
 
-	DigitalOut DO1 ( Y14 );	//Output 1 motor DC
-	DigitalOut DO2 ( Y16 );	//Output 1 motor DC
-	DigitalOut DO3 ( Y18 );	//Output 2 Motor DC
-	DigitalIn DI1 ( Y22 );  // Sensor IR
+	InterruptIn BicyclePark1 ( X02 ); //Button bicycle parking 1
+	InterruptIn BicyclePark2 ( X10 ); //Button bicycle parking 1
+
+	DigitalOut Buzzer ( X09 );	//Buzzer
+
+	DigitalOut PK1G ( Y08 );	//LED parking 1
+	DigitalOut PK1R ( Y10 );	//LED parking 2
+	DigitalOut PK2G ( Y03 );	//LED parking 3
+	DigitalOut PK2R ( Y04 );	//LED parking 4
+	DigitalOut PK3G ( Y06 );	//LED parking 5
+	DigitalOut PK3R ( Y01 );	//LED parking 6
+	//DigitalOut PK4G ( Y00 );	//LED parking 7
+	DigitalOut PK4R ( Y02 );	//LED parking 8
+
+	DigitalOut PL09 ( Y12 );	//LED parking 9 Bicycle 1
+	DigitalOut PL10 ( Y14 );	//LED parking 10 Bicycle 2
+
+	DigitalOut M11 ( Y09 );	//Output 1 motor DC1
+	DigitalOut M21 ( Y11 );	//Output 2 motor DC1
+	DigitalOut M22 ( Y13 );	//Output 2 Motor DC2
+
+	DigitalIn PKS1 ( Y18 );  // Sensor Parking 1
+	DigitalIn PKS2 ( Y20 );  // Sensor Parking 2
+	DigitalIn PKS3 ( Y22 );  // Sensor Parking 3
+	DigitalIn PKS4 ( Y24 );  // Sensor Parking 4
+
+	DigitalIn TRSHS ( Y16 );  // Sensor trash 4
+	DigitalOut TRSHLED ( X08 );	//LED trash
+
+	InterruptIn button ( Y26 ); //Pushbutton for factory
+
 	AnalogOut AO1 ( Y23 );	// LED fading Street Lights 1
 	AnalogOut AO2 ( Y25 );	// LED fading Street Lights 2
-	PwmOut pwm ( Y26 );		//LED PWM
-	InterruptIn button ( Y26 ); //Pushbutton for factory
+
+
 	DigitalIn motionSensor ( X13 ); //MotionSensor Pin
-	InterruptIn modeButton ( Y06 ); //User button in board for program Mode switching
-	InterruptIn button2 ( Y15 ); //Button bicycle
-	InterruptIn Laser1 ( Y21 ); //Laser detector
-	InterruptIn Laser2 ( Y19 ); //Laser detector 2
+	InterruptIn modeButton ( X11 ); //User button in board for program Mode switching
+
+	InterruptIn Laser1 ( Y21 ); //Laser sensor 1
+	InterruptIn Laser2 ( Y19 ); //Laser sensor 2
 
 
 //Program variables============================================
@@ -107,7 +134,7 @@ int rc = 0;
 
 
 //Smart Mettering variables
-	bool meteoShieldActive = false;
+	bool meteoShieldActive = true;
 
 
 //functions===================================================
@@ -122,6 +149,8 @@ void secondPassed();//Funtion running every secind for the bus waiting time
 void personDetected();//Function when movement is detected by sensor
 void personNotDetected();//Function when movement is detected by sensor
 void changeMode();//function to change between different modes of opperati
+void testProgram();//function testing inputs and outputs
+void restart();//function to change mode and restart the shields
 
 
 void pre_init(){
@@ -147,11 +176,12 @@ void init(){
 	to_computer("ARM GCC NONEABI = %s.%s.%s\n", TOSTRING(__GNUC__), TOSTRING(__GNUC_MINOR__), TOSTRING(__GNUC_PATCHLEVEL__));
 //=====
 
-	DO2=0;// Set outputs for motor DC
-	DO3=0;// Set outputs for motor DC
+	M11=0;// Set outputs for motor DC1
+	M21=0;// Set outputs for motor DC2
+	M22=0;// Set outputs for motor DC2
 	button.rise(&buttonFactoryPressed); //Set function for the interrupt rising edge
-	button2.rise(&buttonBicyclePressed); //Set function for the bicycle button 2 rising edge
-	button2.fall(&buttonBicycleReleased); //Set function for the bicycle button 2 falling edge
+	BicyclePark1.rise(&buttonBicyclePressed); //Set function for the bicycle button 2 rising edge
+    BicyclePark1.fall(&buttonBicycleReleased); //Set function for the bicycle button 2 falling edge
 	modeButton.rise(&changeMode); //Set function for modeButton pressed
 	Laser1.rise(&laserDetected); //Set function for the laser detection rising edge
 	Laser1.fall(&laserLost);//Set function for the laser detection falling edge
@@ -208,14 +238,16 @@ if(RFIDActive){
 	Byzance::get_uptime(&tmp32);
 			to_computer("uptime=%d\n", tmp32);
 
+			testProgram();
+
 }
 
 void loop(){
 
-	to_computer( "SensorAuto:%d" , DI1.read()); //Read digital pin and sending the value trough Serial
-	to_computer( ":SensorTrash:%d" , DI1.read()); //Read digital pin and sending the value trough Serial
+	to_computer( "SensorAuto:%d" , PKS1.read()); //Read digital pin and sending the value trough Serial
+	to_computer( ":SensorTrash:%d" , TRSHS.read()); //Read digital pin and sending the value trough Serial
 
-	if(DI1.read()==1) DO1 = 0; else DO1 = 1 ; // if Sensor detects an object turns the trash led on
+	//if(TRSHS.read()==1) TRSHLED = 0; else TRSHLED = 1 ; // if Sensor detects an object turns the trash led on
 
     // Shield RFID Function
     if (bicycleDetected==1 && RFIDActive){
@@ -301,6 +333,7 @@ if(meteoShieldActive){
 if(movementSensorActive){
 	secondsLeft>0 ? analogVal=1 : analogVal=0.7;
     AO1=analogVal;
+    AO2=analogVal;
     to_computer("StreetLSecs:%d:PersonDetected:%d:",secondsLeft,personDet);
 }else to_computer("StreetLSecs:0:PersonDetected:--:");
 //Street lights function  end
@@ -313,14 +346,15 @@ to_computer(":programMode:%d:\n",programMode);
 
 void buttonFactoryPressed(){
 	switch(factoryOn){
-	case 0: DO3=1;
+	case 0: M11=1;
 		break;
-	case 1: DO3=1;
+	case 1: M11=1;
 		break;
-	case 2: DO3=0; numberOfElements=0;
+	case 2: M11=0; numberOfElements=0;
 		break;
-	default:DO3=0;
+	default:M11=0;
 	}
+	testProgram();
 
 	++factoryOn>2 ? factoryOn=0 : 0;
 
@@ -350,7 +384,7 @@ void laserDetected(){
 
 void laserLost(){
 	(factoryOn==2) ? emergencyStop=1: 0;
-	(emergencyStop==1) ? DO3 = 0: 0;
+	(emergencyStop==1) ? M11 = 0: 0;
 
 }
 void secondPassed(){
@@ -380,8 +414,8 @@ void changeMode(){
 			switch(programMode){
 			case 0:
 				RFIDActive = true;
-				movementSensorActive = false;
-				sevenSegmentsActive = false;
+				movementSensorActive = true;
+				sevenSegmentsActive = true;
 				meteoShieldActive =true;
 				break;
 			case 1:
@@ -392,20 +426,20 @@ void changeMode(){
 				break;
 			case 2:
 				RFIDActive = false;
-				movementSensorActive = false;
+				movementSensorActive = true;
 				sevenSegmentsActive = false;
 				meteoShieldActive =true;
 				break;
 			case 3:
 				RFIDActive = false;
-				movementSensorActive = true;
+				movementSensorActive = false;
 				sevenSegmentsActive = false;
 				meteoShieldActive =false;
 				break;
 			default:
 				break;
 			}
-			init();
+			restart();
 
 
 
@@ -416,7 +450,69 @@ void personDetected(){
 	}
 void personNotDetected(){
 	personDet=false;
+
 	}
+
+void testProgram(){
+	PK1G=1;
+	PK2G=1;
+	PK3G=1;
+	//PK4G=1;
+
+	PL09=0;
+	PL10=0;
+
+	TRSHLED=0;
+
+	Thread::wait(2000);
+	PK1G=0;
+	PK2G=0;
+	PK3G=0;
+	//PK4G=0;
+
+	PK1R=1;
+	PK2R=1;
+	PK3R=1;
+	PK4R=1;
+
+	PL09=1;
+	PL10=1;
+
+	TRSHLED=1;
+
+
+}
+
+void restart(){
+	if(meteoShieldActive) ms.cmd_reset();    // reset MS5637
+
+
+
+// RFID initialization
+if(RFIDActive){
+	rc = RfChip.PCD_Init();
+		if(rc){
+
+		} else {
+			to_computer("RFchip init done\n");
+			// Get the MFRC522 software version
+			uint8_t v = RfChip.PCD_ReadRegister(RfChip.VersionReg);
+			to_computer("MFRC522 Software Version: 0x%02X", v);
+			if (v == 0x91){
+				to_computer(" = v1.0");
+			} else if (v == 0x92){
+				to_computer(" = v2.0");
+			} else {
+				to_computer(" (unknown)");
+			}
+			to_computer("\n");
+			// When 0x00 or 0xFF is returned, communication probably failed
+			if ((v == 0x00) || (v == 0xFF)) {
+				to_computer("WARNING: Communication failure, is the MFRC522 properly connected?");
+			}
+		}
+	}
+}
 
 void to_computer(const char* format, ...){
 
