@@ -16,6 +16,21 @@
 #include "Console.h"
 #include "struct_mqtt_topic.h"
 
+
+// check type of argument
+#define JSON_CHECK_TYPE(type)                               \
+    do {                                                    \
+        if(json_data_incomming.get("value").is<type>()){    \
+            __TRACE("argument type OK\n");                  \
+        } else {                                            \
+            __ERROR("invalid type\n");                      \
+            _result.rc = ERROR_CODE_JSON_INVALID_TYPE;      \
+            _req_done(&_result);                            \
+            return;                                         \
+        }                                                   \
+} while(false)
+
+
 /**
 * \class MQTTSettings 
 * \brief brief TO DO 

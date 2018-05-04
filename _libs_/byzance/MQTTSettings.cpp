@@ -65,6 +65,8 @@ void MQTTSettings::alias(picojson::value& json_data_incomming){
 
 	__INFO("alias\n");
 
+	JSON_CHECK_TYPE(string);
+
 	char buff[64];
 
 	strcpy(buff, json_data_incomming.get("value").get<string>().c_str());
