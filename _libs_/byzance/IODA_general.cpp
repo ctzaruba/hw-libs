@@ -660,8 +660,8 @@ Byzance_Err_TypeDef Byzance::connect() {
 		case NETSOURCE_GSM:
 			if(cel == NULL){
 				cel = new GSMInterface();
-				cel->set_sim_pin("1741");
-				cel->set_credentials("internet",NULL,NULL);
+				//cel->set_sim_pin("1741");
+				//cel->set_credentials("TM",NULL,NULL);
 				_itf = cel;
 				__DEBUG("GSM interface created\n");
 			}
