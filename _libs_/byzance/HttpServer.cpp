@@ -25,7 +25,7 @@ void HttpServer::init(ExtMem* extmem) {
 
 	HttpServer::_extmem = extmem;
 	// todo: udelat pres malloc a vracet navratovou hodnotu init funkci, jestli se malloc podaril
-	// todo: define velikosti bufferu
+
 	_buffer = new char[HTTP_SERVER_STREAM_BUFFER_SIZE];
 
 	// vlákno zatím vždy využilo max 1152 bytů 20.6. 2017
@@ -96,21 +96,11 @@ void HttpServer::_thread_http_function() {
 		__INFO("tcp server is listening...\n");
 	}
 
-	// timeout musi byt dostatecne dlouhy, aby se request stihl vycist
-	// pokud je MCU vyuzity, trva to klidne sekundu (a je to blokujici), coz zbytecne zere procesor a zdrzuje uzivatele
-	// pokud timeout vyprsi, funkce accept vraci casto chybu -3001
 
-	// todo: bylo by dobre to predelat na neblokujici a attachnout callback pri zmene stavu k http_server socketu
-	// ktery by nastavil vlaknu signal a vlakno by si zpravu vycetlo
-	// misto kretenskeho vycitani v cyklu furt dokola
 	_http_server->set_blocking(false);
-	//_http_server->set_timeout(2000);
-
 	_http_server->sigio(&_state_changed);
 
-	__TRACE("server prosel skrz inicializaci\n");
-
-
+	__TRACE("init ok\n");
 
 	string request;
 	string response_data;
@@ -145,6 +135,9 @@ void HttpServer::_thread_http_function() {
 						// request is too big
 						if((request.size()+rc)>HTTP_SERVER_REQUEST_LIMIT){
 							__DEBUG("too big (>%d)\n", HTTP_SERVER_REQUEST_LIMIT);
+
+							//todo: flush the rest of buffer
+
 							request.clear();
 							break;
 
@@ -322,10 +315,9 @@ void HttpServer::_send_response(string& data) {
 				sent += rc;
 				remaining -= rc;
 				__DEBUG("rc=%d, total sent %d bytes, remaining %d bytes\n", rc, sent, remaining);
-			} else {
-				//__ERROR("response send failed, err=%d\n", rc);
 			}
 
+			// break to prevent while(true)
 			if(t.read_ms()>1000){
 				__ERROR("response send timeout\n");
 				break;
@@ -394,7 +386,6 @@ void HttpServer::_print_request(struct_http_request* r){
 }
 
 void HttpServer::_state_changed(void){
-	//SERVER_INFO("server: new server event\n");
 	_thread_http->signal_set(THREAD_SIGNAL_SERVER_EVENT);
 
 }
