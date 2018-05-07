@@ -90,6 +90,8 @@ void MQTTSettings::datetime(picojson::value& json_data_incomming){
 
 	__INFO("datetime\n");
 
+	JSON_CHECK_TYPE(double);
+
 	uint32_t tmp32 = 0;
 	int rc = 0;
 
@@ -118,6 +120,8 @@ void MQTTSettings::timeoffset(picojson::value& json_data_incomming){
 
 	__INFO("timeoffset\n");
 
+	JSON_CHECK_TYPE(double);
+
 	int rc = 0;
 
 	// must be signed
@@ -143,6 +147,9 @@ void MQTTSettings::timeoffset(picojson::value& json_data_incomming){
 void MQTTSettings::timesync(picojson::value& json_data_incomming){
 
 	__INFO("timesync\n");
+
+	JSON_CHECK_TYPE(bool);
+
 	bool val = json_data_incomming.get("value").get<bool>();
 
 	int rc = Configurator::set_timesync(val);
@@ -162,6 +169,9 @@ void MQTTSettings::timesync(picojson::value& json_data_incomming){
 void MQTTSettings::autobackup(picojson::value& json_data_incomming){
 
 	__INFO("autobackup\n");
+
+	JSON_CHECK_TYPE(bool);
+
 	bool val = json_data_incomming.get("value").get<bool>();
 
 	int rc = Configurator::set_autobackup(val);
@@ -181,6 +191,9 @@ void MQTTSettings::autobackup(picojson::value& json_data_incomming){
 void MQTTSettings::blreport(picojson::value& json_data_incomming){
 
 	__INFO("blreport\n");
+
+	JSON_CHECK_TYPE(bool);
+
 	bool val = json_data_incomming.get("value").get<bool>();
 
 	int rc = Configurator::set_blreport(val);
@@ -200,6 +213,9 @@ void MQTTSettings::blreport(picojson::value& json_data_incomming){
 void MQTTSettings::wdenable(picojson::value& json_data_incomming){
 
 	__INFO("wdenable\n");
+
+	JSON_CHECK_TYPE(bool);
+
 	bool val = json_data_incomming.get("value").get<bool>();
 
 	int rc = Configurator::set_wdenable(val);
@@ -220,6 +236,8 @@ void MQTTSettings::wdtime(picojson::value& json_data_incomming){
 
 	__INFO("wdtime\n");
 
+	JSON_CHECK_TYPE(double);
+
 	int rc = 0;
 	uint32_t tmp32 = 0;
 
@@ -239,12 +257,14 @@ void MQTTSettings::wdtime(picojson::value& json_data_incomming){
 
 }
 
+/*
+ * DUMMY FUNCTION
+ */
 void MQTTSettings::backuptime(picojson::value& json_data_incomming){
 
-	/*
-	 * Dummy
-	 */
 	__INFO("backuptime\n");
+
+	JSON_CHECK_TYPE(double);
 
 	int rc = 0;
 	uint32_t tmp32 = 0;
@@ -262,6 +282,9 @@ void MQTTSettings::backuptime(picojson::value& json_data_incomming){
 void MQTTSettings::lowpanbr(picojson::value& json_data_incomming){
 
 	__INFO("lowpanbr\n");
+
+	JSON_CHECK_TYPE(bool);
+
 	bool val = json_data_incomming.get("value").get<bool>();
 
 	int rc = Configurator::set_lowpanbr(val);
@@ -281,6 +304,8 @@ void MQTTSettings::lowpanbr(picojson::value& json_data_incomming){
 void MQTTSettings::autojump(picojson::value& json_data_incomming){
 
 	__INFO("autojump\n");
+
+	JSON_CHECK_TYPE(double);
 
 	int rc = 0;
 	uint32_t tmp32 = 0;
@@ -304,6 +329,9 @@ void MQTTSettings::autojump(picojson::value& json_data_incomming){
 void MQTTSettings::restartbl(picojson::value& json_data_incomming){
 
 	__INFO("restartbl\n");
+
+	JSON_CHECK_TYPE(bool);
+
 	bool val = json_data_incomming.get("value").get<bool>();
 
 	int rc = Configurator::set_restartbl(val);
@@ -324,6 +352,8 @@ void MQTTSettings::restartbl(picojson::value& json_data_incomming){
 void MQTTSettings::normal_mqtt_connection(picojson::value& json_data_incomming){
 
 	__INFO("normal_mqtt_connection\n");
+
+	JSON_CHECK_TYPE(string);
 
 	string buffer;
 	buffer = json_data_incomming.get("value").get<string>();
@@ -364,6 +394,8 @@ void MQTTSettings::backup_mqtt_connection(picojson::value& json_data_incomming){
 
 	__INFO("backup_mqtt_connection\n");
 
+	JSON_CHECK_TYPE(string);
+
 	string buffer;
 	buffer = json_data_incomming.get("value").get<string>();
 
@@ -403,6 +435,8 @@ void MQTTSettings::mqtt_username(picojson::value& json_data_incomming){
 
 	__INFO("mqtt_username\n");
 
+	JSON_CHECK_TYPE(string);
+
 	char buff[64];
 
 	strcpy(buff, json_data_incomming.get("value").get<string>().c_str());
@@ -425,6 +459,8 @@ void MQTTSettings::mqtt_username(picojson::value& json_data_incomming){
 void MQTTSettings::mqtt_password(picojson::value& json_data_incomming){
 
 	__INFO("mqtt_password\n");
+
+	JSON_CHECK_TYPE(string);
 
 	char buff[64];
 
@@ -449,6 +485,8 @@ void MQTTSettings::console(picojson::value& json_data_incomming){
 
 	__INFO("console\n");
 
+	JSON_CHECK_TYPE(bool);
+
 	bool en;
 	en = json_data_incomming.get("value").get<bool>();
 	Console::enable(en);
@@ -468,6 +506,10 @@ void MQTTSettings::console(picojson::value& json_data_incomming){
 }
 
 void MQTTSettings::webview(picojson::value& json_data_incomming){
+
+	__INFO("webview\n");
+
+	JSON_CHECK_TYPE(bool);
 
 	int rc = 0;
 	uint32_t tmp32 = 0;
@@ -493,6 +535,8 @@ void MQTTSettings::webport(picojson::value& json_data_incomming){
 
 	__INFO("webport\n");
 
+	JSON_CHECK_TYPE(double);
+
 	int rc = 0;
 	uint32_t tmp32 = 0;
 
@@ -515,6 +559,8 @@ void MQTTSettings::webport(picojson::value& json_data_incomming){
 void MQTTSettings::netsource(picojson::value& json_data_incomming){
 
 	__INFO("netsource\n");
+
+	JSON_CHECK_TYPE(string);
 
 	int rc = 0;
 	uint32_t tmp32 = NETSOURCE_DISABLED;

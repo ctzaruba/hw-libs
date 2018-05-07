@@ -64,6 +64,8 @@ void MQTTInfo::process(picojson::value& json_data_incomming, const char* subtopi
 
 void MQTTInfo::target(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting target\n");
 
 	(*_result.json_out)["target"] = picojson::value(TOSTRING_TARGET(__BUILD_TARGET__));
@@ -76,6 +78,9 @@ void MQTTInfo::target(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::cpuload(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting cpuload\n");
 
 	(*_result.json_out)["cpuload"] = picojson::value((double)ByzanceCore::cpu_load);
@@ -87,6 +92,8 @@ void MQTTInfo::cpuload(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::alias(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting alias\n");
 
@@ -106,6 +113,8 @@ void MQTTInfo::alias(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::blreport(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting blreport\n");
 
@@ -131,6 +140,8 @@ void MQTTInfo::blreport(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::wdenable(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting wdenable\n");
 
@@ -158,6 +169,8 @@ void MQTTInfo::wdenable(picojson::value& json_data_incomming){
 
 void MQTTInfo::wdtime(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting wdtime\n");
 
 	uint32_t tmp32 = 0;
@@ -176,13 +189,14 @@ void MQTTInfo::wdtime(picojson::value& json_data_incomming){
 	return;
 }
 
+/*
+ * DUMMY FUNCTION
+ */
 void MQTTInfo::backuptime(picojson::value& json_data_incomming){
 
-	__TRACE("homer is requesting backuptime\n");
+	UNUSED(json_data_incomming);
 
-/*
-* dummy
-*/
+	__TRACE("homer is requesting backuptime\n");
 
 	(*_result.json_out)["backuptime"] = picojson::value((double)60);
 
@@ -196,6 +210,8 @@ void MQTTInfo::backuptime(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::lowpanbr(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting lowpanbr\n");
 
@@ -222,6 +238,8 @@ void MQTTInfo::lowpanbr(picojson::value& json_data_incomming){
 
 void MQTTInfo::autojump(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting autojump\n");
 
 	uint32_t tmp32 = 0;
@@ -241,6 +259,8 @@ void MQTTInfo::autojump(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::restartbl(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting restartbl\n");
 
@@ -264,7 +284,8 @@ void MQTTInfo::restartbl(picojson::value& json_data_incomming){
 
 void MQTTInfo::version(picojson::value& json_data_incomming){
 
-	char buffer[32];
+	UNUSED(json_data_incomming);
+
 	string component;
 	struct_binary tmp_bin;
 
@@ -335,6 +356,8 @@ void MQTTInfo::version(picojson::value& json_data_incomming){
 
 void MQTTInfo::mac(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting MAC address\n");
 
 	// determine mac address
@@ -350,6 +373,8 @@ void MQTTInfo::mac(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::ip(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting IP\n");
 
@@ -367,6 +392,8 @@ void MQTTInfo::ip(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::memsize(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting memsize\n");
 
@@ -394,6 +421,8 @@ void MQTTInfo::memsize(picojson::value& json_data_incomming){
 
 void MQTTInfo::datetime(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting datetime\n");
 
 	time_t timestamp = 0;
@@ -409,6 +438,8 @@ void MQTTInfo::datetime(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::timeoffset(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting timeoffset\n");
 
@@ -430,6 +461,8 @@ void MQTTInfo::timeoffset(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::timesync(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting timesync\n");
 
@@ -455,6 +488,8 @@ void MQTTInfo::timesync(picojson::value& json_data_incomming){
 
 void MQTTInfo::uptime(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting uptime\n");
 
 	(*_result.json_out)["uptime"] = picojson::value((double)ByzanceCore::uptime);
@@ -467,6 +502,8 @@ void MQTTInfo::uptime(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::autobackup(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting autobackup\n");
 
@@ -491,6 +528,8 @@ void MQTTInfo::autobackup(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::state(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	bin_state_t state;
 
@@ -522,6 +561,8 @@ void MQTTInfo::state(picojson::value& json_data_incomming){
 
 void MQTTInfo::normal_mqtt_connection(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	mqtt_connection tmp_mqtt;
 
 	__TRACE("homer is requesting normal_mqtt_connection\n");
@@ -546,6 +587,8 @@ void MQTTInfo::normal_mqtt_connection(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::backup_mqtt_connection(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	mqtt_connection tmp_mqtt;
 
@@ -572,6 +615,8 @@ void MQTTInfo::backup_mqtt_connection(picojson::value& json_data_incomming){
 
 void MQTTInfo::console(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting console\n");
 
 	bool en;
@@ -592,6 +637,8 @@ void MQTTInfo::console(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::webview(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting webview\n");
 
@@ -617,6 +664,8 @@ void MQTTInfo::webview(picojson::value& json_data_incomming){
 
 void MQTTInfo::webport(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting webport\n");
 
 	uint32_t tmp32 = 0;
@@ -636,6 +685,8 @@ void MQTTInfo::webport(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::netsource(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting netsource\n");
 
@@ -680,6 +731,8 @@ void MQTTInfo::netsource(picojson::value& json_data_incomming){
 
 void MQTTInfo::revision(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__TRACE("homer is requesting revision\n");
 
 	char buffer[32];
@@ -695,6 +748,8 @@ void MQTTInfo::revision(picojson::value& json_data_incomming){
 }
 
 void MQTTInfo::threads(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__TRACE("homer is requesting revision\n");
 
