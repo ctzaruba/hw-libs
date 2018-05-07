@@ -27,6 +27,19 @@
 #include "enum_binstate.h"
 #include "struct_mqtt_topic.h"
 
+#define JSON_CHECK_TYPE_2(name, type)                         \
+    do {                                                    \
+        if(json_data_incomming.get(name).is<type>()){    \
+            __TRACE("argument type OK\n");                  \
+        } else {                                            \
+            __ERROR("invalid type\n");                      \
+            _result.rc = ERROR_CODE_JSON_INVALID_TYPE;      \
+            _req_done(&_result);                            \
+            return;                                         \
+        }                                                   \
+} while(false)
+
+
 /** 
 * \class MQTTCommands
 * \brief brief TO DO 

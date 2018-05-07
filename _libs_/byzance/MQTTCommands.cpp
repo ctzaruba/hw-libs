@@ -74,6 +74,12 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 			return;
 	}
 
+	// check data type in labels
+	JSON_CHECK_TYPE_2("size", double);
+	JSON_CHECK_TYPE_2("crc", double);
+	JSON_CHECK_TYPE_2("build_id", string);
+	JSON_CHECK_TYPE_2("version", string);
+
 	bin_state_t tmp_state;
 	// erase is in progress and another erase request received
 	BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
@@ -101,14 +107,17 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 
 	// update optional parameters if given
 	if(json_data_incomming.contains("timestamp")){
+		JSON_CHECK_TYPE_2("timestamp", double);
 		tmp_bin.timestamp = (uint32_t)round(json_data_incomming.get("timestamp").get<double>());
 	}
 
 	if(json_data_incomming.contains("usr_version")){
+		JSON_CHECK_TYPE_2("usr_version", string);
 		strncpy(tmp_bin.usr_version, json_data_incomming.get("usr_version").get<string>().c_str(), BINARY_USR_VERSION_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 	}
 
 	if(json_data_incomming.contains("usr_name")){
+		JSON_CHECK_TYPE_2("usr_name", string);
 		strncpy(tmp_bin.usr_name, json_data_incomming.get("usr_name").get<string>().c_str(), BINARY_USR_NAME_MAX_LENGTH - 1);	// Minus 1, aby byla jistota, ze je strign null terminated.
 	}
 
@@ -242,6 +251,11 @@ void MQTTCommands::upload_data(picojson::value& json_data_incomming){
 		return;
 	}
 
+	JSON_CHECK_TYPE_2("part", double);
+	JSON_CHECK_TYPE_2("size", double);
+	JSON_CHECK_TYPE_2("data", string);
+	JSON_CHECK_TYPE_2("crc", double);
+
 	uint32_t part_index_received = 0;
 	uint32_t part_size = 0;
 	uint32_t part_crc_received = 0;
@@ -346,6 +360,8 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 		_req_done(&_result);
 		return;
 	}
+
+	JSON_CHECK_TYPE_2("component", string);
 
 	if(strcmp((char*)json_data_incomming.get("component").get<string>().c_str(), "firmware") == 0){
 		component = BIN_COMPONENT_FIRMWARE;
@@ -539,6 +555,8 @@ void MQTTCommands::update_start(picojson::value& json_data_incomming){
 
 void MQTTCommands::system_restart(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__INFO("system/restart\n");
 
 	_result.rc = ERROR_CODE_OK;
@@ -554,6 +572,8 @@ void MQTTCommands::system_restart(picojson::value& json_data_incomming){
 
 void MQTTCommands::system_ping(picojson::value& json_data_incomming){
 
+	UNUSED(json_data_incomming);
+
 	__INFO("system/ping\n");
 
 	_result.rc = ERROR_CODE_OK;
@@ -562,6 +582,8 @@ void MQTTCommands::system_ping(picojson::value& json_data_incomming){
 }
 
 void MQTTCommands::system_blink(picojson::value& json_data_incomming){
+
+	UNUSED(json_data_incomming);
 
 	__INFO("system/blink\n");
 
