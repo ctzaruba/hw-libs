@@ -857,9 +857,15 @@ void Byzance::_thread_byzance_function() {
 		/*
 		 * Connect procedura
 		 */
+
+		// unknown interface
 		if(!_link_connection_enabled){
 			__DEBUG("link is not enabled\n");
+
+			// Feed the dog.
+			Watchdog::instance()->service();
 			Thread::wait(100);
+
 			continue;
 		}
 
