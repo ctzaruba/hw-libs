@@ -790,7 +790,7 @@ void MQTTInfo::threads(picojson::value& json_data_incomming){
 			buffer2);
 	(*_result.json_out)["Byzance"] = picojson::value(buffer);
 
-
+#if BYZANCE_SUPPORTS_HTTP
 	//////// HttpServer ////////
 	get_name_state(HttpServer::get_state(), buffer2);
 	sprintf(buffer, "size=%4d, free=%4d, used=%4d, max=%4d, %s",
@@ -800,6 +800,7 @@ void MQTTInfo::threads(picojson::value& json_data_incomming){
 			(int)HttpServer::get_max_stack(),
 			buffer2);
 	(*_result.json_out)["HttpServer"] = picojson::value(buffer);
+#endif
 
 	_result.rc = ERROR_CODE_OK;
 	_req_done(&_result);

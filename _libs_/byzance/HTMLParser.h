@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_HTTP
+
 #ifndef HTML_PARSER
 #define HTML_PARSER
 
@@ -14,7 +16,10 @@
  */
 #define	HTML_SHOW_THREAD_BYZANCE	1
 #define	HTML_SHOW_THREAD_CLIENT		1
+
+#if BYZANCE_SUPPORTS_HTTP
 #define	HTML_SHOW_THREAD_HTTP		1
+#endif
 
 #if BYZANCE_SUPPORTS_WIFI
 #define	HTML_SHOW_THREAD_WIFI		0
@@ -88,3 +93,5 @@ private:
 };
 
 #endif  /* HTML_PARSER */
+
+#endif

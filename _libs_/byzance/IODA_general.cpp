@@ -699,6 +699,7 @@ Byzance_Err_TypeDef Byzance::connect() {
 	/*
 	 * Start webview if enabled
 	 */
+#if BYZANCE_SUPPORTS_HTTP
 	rc = Configurator::get_webview(&tmp32);
 	if(rc){
 		ByzanceCore::catastropic_failure();
@@ -711,10 +712,10 @@ Byzance_Err_TypeDef Byzance::connect() {
 	} else {
 		__INFO("webview disabled\n");
 	}
+#endif
 
 	_itf->set_blocking(false);
 	_itf->attach(&itf_status_changed);
-
 
     return BYZANCE_OK;
 }
@@ -724,7 +725,11 @@ Byzance_Err_TypeDef Byzance::connect() {
  */
 Byzance_Err_TypeDef Byzance::disconnect() {
 	ByzanceClient::disconnect();
+
+#if BYZANCE_SUPPORTS_HTTP
 	HttpServer::stop();
+#endif
+
     return BYZANCE_OK;
 }
 
@@ -973,6 +978,7 @@ void Byzance::_thread_byzance_function() {
 			// sluzby se v dalsim kroku nastartuji
 			ByzanceClient::init_itf(Byzance::_itf);
 
+			#if BYZANCE_SUPPORTS_HTTP
 			rc = Configurator::get_webview(&tmp32);
 			if(rc){
 				ByzanceCore::catastropic_failure();
@@ -981,6 +987,7 @@ void Byzance::_thread_byzance_function() {
 				// inicializace HTTP serveru
 				HttpServer::init_itf(Byzance::_itf);
 			}
+			#endif
 
 			_thread_byzance->signal_set(THREAD_SIGNAL_CONNECT_CLIENT);
 
@@ -1056,6 +1063,8 @@ void Byzance::_thread_byzance_function() {
 				}
 
 				ByzanceClient::connect(&connection, &credentials);
+
+				#if BYZANCE_SUPPORTS_HTTP
 				rc = Configurator::get_webview(&tmp32);
 				if(rc){
 					ByzanceCore::catastropic_failure();
@@ -1064,6 +1073,7 @@ void Byzance::_thread_byzance_function() {
 					// inicializace HTTP serveru
 					HttpServer::run();
 				}
+				#endif
 
 				__WARNING("connection procedure done\n");
 

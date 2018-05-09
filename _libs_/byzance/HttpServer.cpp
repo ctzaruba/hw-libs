@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_HTTP
+
 #include "HttpServer.h"
 
 /*
@@ -389,3 +391,5 @@ void HttpServer::_state_changed(void){
 	_thread_http->signal_set(THREAD_SIGNAL_SERVER_EVENT);
 
 }
+
+#endif

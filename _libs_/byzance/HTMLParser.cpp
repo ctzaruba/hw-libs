@@ -1,3 +1,5 @@
+#if BYZANCE_SUPPORTS_HTTP
+
 #include "HTMLParser.h"
 
 REGISTER_DEBUG(HTMLParser);
@@ -1759,3 +1761,5 @@ void HTMLParser::show_binary(bin_component_t comp, string& buffer){
 	buffer += "</td></tr>";
 	buffer+="</table>\n";
 }
+
+#endif
