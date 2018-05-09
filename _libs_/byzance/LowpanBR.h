@@ -22,8 +22,10 @@
 #include "ns_hal_init.h"
 #include "support_functions.h"
 #include "ethernet_mac_api.h"
+#if BYZANCE_SUPPORTS_ETHERNET
 #include "eth_arch.h"
 #include "nat64_dri.h"
+#endif
 #include "net_interface.h"
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"

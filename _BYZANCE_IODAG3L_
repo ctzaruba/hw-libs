@@ -35,10 +35,10 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3L)
   
   TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_6LOWPAN=1
   TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_WIFI=0
-  TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_ETHERNET=1
+  TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_ETHERNET=0
   TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_GSM=1
   TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_PROTOCOL=0
-  TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_HTTP=1
+  TARGET_CC_SYMBOLS += -DBYZANCE_SUPPORTS_HTTP=0
   
   #mbed configuration parameters  
   TARGET_CC_SYMBOLS += -DMBED_CONF_LWIP_TCP_SERVER_MAX=4
@@ -214,9 +214,6 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3L)
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/polarssl/lwip_md4.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/polarssl/lwip_md5.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip/src/netif/ppp/polarssl/lwip_sha1.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/stm32xx_emac.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_IODAG3L/stm32f4_eth_conf.o
-  SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_IODAG3L/stm32f4_eth_init.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_checksum.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_memcpy.o
   SYS_OBJECTS += ./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch/lwip_sys_arch.o
@@ -798,7 +795,6 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3L)
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4
-  INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-eth/arch/TARGET_STM/TARGET_STM32F4/TARGET_BYZANCE_IODAG3L
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-sys
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3L/features/FEATURE_LWIP/lwip-interface/lwip-sys/arch
   INCLUDE_PATHS += -I./_libs_/mbed-os_BYZANCE_IODAG3L/features/filesystem
@@ -950,7 +946,7 @@ ifeq ($(BUILD_TARGET), BYZANCE_IODAG3L)
 
   //ADD_LOWPAN = 1
   
-  ETH_SUPPORT = 1
+  ETH_SUPPORT = 0
   ADD_PRINTF_SCANF_FLOAT = 1
   
   CC_FLAGS += -O1

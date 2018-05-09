@@ -18,7 +18,6 @@
 #define MQTTETHSOCKET_H
 
 #include "TCPSocket.h"
-#include "EthernetInterface.h"
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 

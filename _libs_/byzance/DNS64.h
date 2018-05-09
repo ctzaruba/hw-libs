@@ -12,7 +12,9 @@
 #include "socket_api.h"
 #include "net_interface.h"
 #include "mbed.h"
+#if BYZANCE_SUPPORTS_ETHERNET
 #include "def.h"
+#endif
 #include "byzance_debug.h"
 #include "ByzanceLogger.h"
 

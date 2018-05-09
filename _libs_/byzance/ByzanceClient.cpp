@@ -1,7 +1,5 @@
 #include "ByzanceClient.h"
 
-#include "nat64_dri.h"
-
 REGISTER_DEBUG(Client);
 
 mqtt_connection				ByzanceClient::_connection;

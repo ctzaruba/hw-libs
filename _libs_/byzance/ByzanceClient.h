@@ -24,6 +24,9 @@
 #include "enum_netsource.h"
 #include "MsgIdBuffer.h"
 
+#include "nat64_dri.h"
+#include "ip_addr.h"
+
 #define BYZANCE_CLIENT_SEND_MAIL_SIZE 5
 #define BYZANCE_CLIENT_RECV_MAIL_SIZE 5
 #define CLIENT_TIMEOUT 1000

@@ -9,7 +9,9 @@
 #include "extmem_config.h"
 #include "picojson.h"
 #include "error_codes.h"
+#if BYZANCE_SUPPORTS_ETHERNET
 #include "EthernetInterface.h"
+#endif
 #include "struct_binary.h"
 #include "struct_mqtt.h"
 #include "struct_wifi_credentials.h"
