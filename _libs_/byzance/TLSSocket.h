@@ -62,7 +62,7 @@ KOqkqm57TH2H3eDJAkSnh6/DNFu0Qg==\n\
 *
 * Long description TO DO 
 */
-class TLSSocket{
+class TLSSocket: TCPSocket{
 public:
 	
 	/**
@@ -141,7 +141,7 @@ public:
 	nsapi_error_t bind(const SocketAddress &address);
 
 protected:
-	TCPSocket *_tcpsocket;
+	//TCPSocket *_tcpsocket;
     mbedtls_entropy_context _entropy;		//624 B
     mbedtls_ctr_drbg_context _ctr_drbg;		//320 B
     mbedtls_x509_crt _cacert;				//208 B
