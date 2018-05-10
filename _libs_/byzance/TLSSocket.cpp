@@ -8,8 +8,7 @@
 
 REGISTER_DEBUG(TLSSocket);
 
-TLSSocket::TLSSocket(NetworkInterface *itf){
-	_tcpsocket = new TCPSocket(itf);
+TLSSocket::TLSSocket(NetworkInterface *itf): TCPSocket(itf){
 	mbedtls_entropy_init(&_entropy);
     mbedtls_ctr_drbg_init(&_ctr_drbg);
     mbedtls_x509_crt_init(&_cacert);
@@ -23,8 +22,7 @@ TLSSocket::~TLSSocket(){
     mbedtls_x509_crt_free(&_cacert);
     mbedtls_ssl_free(&_ssl);
     mbedtls_ssl_config_free(&_ssl_conf);
-    _tcpsocket->close();
-    delete _tcpsocket;
+    TCPSocket::close();
 }
 
 nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
@@ -60,15 +58,15 @@ nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
         return ret;
     }
     mbedtls_ssl_set_hostname(&_ssl, host);
-    mbedtls_ssl_set_bio(&_ssl, static_cast<void *>(_tcpsocket),
+    mbedtls_ssl_set_bio(&_ssl, static_cast<void *>(this),
                                _ssl_send, _ssl_recv, NULL );
 
     /* Connect to the server */
     __INFO("TCPSocket connecting with %s\r\n", host);
-    ret = _tcpsocket->connect(host, port);
+    ret = TCPSocket::connect(host, port);
     if (ret != NSAPI_ERROR_OK) {
     	__ERROR("TCPSocket failed to connect%d\n",ret);
-        _tcpsocket->close();
+    	TCPSocket::close();
         return ret;
     }
 
@@ -80,7 +78,7 @@ nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
             ret == MBEDTLS_ERR_SSL_WANT_WRITE));
     if (ret < 0) {
         print_mbedtls_error("mbedtls_ssl_handshake", ret);
-        _tcpsocket->close();
+        TCPSocket::close();
         return ret;
     }
     /* It also means the handshake is done, time to print info */
@@ -109,7 +107,7 @@ nsapi_error_t TLSSocket::connect(const char *host, uint16_t port){
 }
 
 nsapi_error_t TLSSocket::close(){
-	return _tcpsocket->close();
+	return TCPSocket::close();
 }
 
 nsapi_size_or_error_t TLSSocket::send(const void *data, nsapi_size_t size){
@@ -129,19 +127,19 @@ nsapi_size_or_error_t TLSSocket::recv(void *data, nsapi_size_t size){
 };
 
 void TLSSocket::set_blocking(bool blocking){
-	_tcpsocket->set_blocking(blocking);
+	TCPSocket::set_blocking(blocking);
 }
 
 void TLSSocket::set_timeout(int timeout){
-	_tcpsocket->set_timeout(timeout);
+	TCPSocket::set_timeout(timeout);
 }
 
 nsapi_error_t TLSSocket::bind(const char *address, uint16_t port){
-	return _tcpsocket->bind(address,port);
+	return TCPSocket::bind(address,port);
 }
 
 nsapi_error_t TLSSocket::bind(const SocketAddress &address){
-	return _tcpsocket->bind(address);
+	return TCPSocket::bind(address);
 }
 
 int TLSSocket::_ssl_recv(void *ctx, unsigned char *buf, size_t len) {
