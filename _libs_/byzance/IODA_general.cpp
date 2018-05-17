@@ -155,14 +155,7 @@ Byzance_Err_TypeDef Byzance::init(){
 
 	Thread::wait(500);
 
-	// if module is inited for the fist time, return true
-	// in that case start it and set some colour
-	// in some special cases it could be inited from pre_init -> do nothing
-    if(LedModule::init(LED_RED, LED_GREEN, LED_BLUE, 1)){
-    	__WARNING("led inited for the first time in Byzance class\n");
-    } else {
-    	__WARNING("led inited earlier, not controlled by Byzance\n");
-    }
+
 
 	// Init spolecneho SPI.
 	Byzance::_spi = new ByzanceSpi(MEM_MOSI, MEM_MISO, MEM_CLK);
@@ -561,11 +554,6 @@ int Byzance::get_server_type(){
 
 void Byzance::led_module(bool state){
 
-	// function can be called in pre_init
-	// led module could be unitialised
-	if(!LedModule::initialised()){
-		LedModule::init(LED_RED, LED_GRN, LED_BLUE, 1);
-	}
 
 	ByzanceCore::led_module(state);
 
