@@ -232,8 +232,6 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	__INFO("%s=%s\n", _get_name(cmd_netsource), response);
 	cmd_configured(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_configured), response);
-	cmd_timestamp(COMMAND_TYPE_WITHOUT, "", response);
-	__INFO("%s=%s\n", _get_name(cmd_timestamp), response);
 	cmd_webview(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_webview), response);
 	cmd_webport(COMMAND_TYPE_WITHOUT, "", response);
@@ -674,23 +672,6 @@ int BootloaderCommander::cmd_configured(cmd_type_t type, const char* arg, char* 
 
 	Configurator::get_configured(&tmp32);
 	sprintf(resp, "%d", (unsigned int)tmp32);
-
-	return COMMAND_RESPONSE_OK;
-}
-
-int BootloaderCommander::cmd_timestamp(cmd_type_t type, const char* arg, char* resp){
-
-	time_t timestamp = 0;
-
-	if (type == COMMAND_TYPE_PARAM){
-
-		timestamp = atoi(arg);
-		set_time(timestamp);
-
-	}
-
-	time(&timestamp);
-	sprintf(resp, "%u", (unsigned int)timestamp);
 
 	return COMMAND_RESPONSE_OK;
 }
