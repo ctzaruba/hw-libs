@@ -98,7 +98,7 @@ void ByzanceCore::ticker_call(void){
 
 	if(_led_core_controlled){
 		if(!LedModule::initialised()){
-			LedModule::init(LED_RED, LED_GRN, LED_BLUE, 1);
+			LedModule::init(LED_RED, LED_GRN, LED_BLUE);
 		}
 		if(BinManager::is_busy()){
 			LedModule::set(LED_COLOR_BUSY, LED_CODE_BUSY);

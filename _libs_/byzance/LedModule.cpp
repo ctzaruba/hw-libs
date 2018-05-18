@@ -9,8 +9,6 @@ uint32_t		LedModule::_sequence;
 int8_t			LedModule::_bit_cntr;
 int8_t			LedModule::_highest_bit;
 
-bool 			LedModule::_led_inverted;
-
 Ticker			*LedModule::_led_ticker = NULL;
 
 bool			LedModule::_initialised;
@@ -21,7 +19,7 @@ REGISTER_DEBUG(LedModule);
  * @return true		- inited right now
  * @return false	- inited earlier
  */
-bool LedModule::init(PinName r, PinName g, PinName b, bool inverted){
+bool LedModule::init(PinName r, PinName g, PinName b){
 
 	// return true after first init
 	// otherwise don't init again and return false
@@ -36,18 +34,11 @@ bool LedModule::init(PinName r, PinName g, PinName b, bool inverted){
 	_led_grn = new DigitalOut(g);
 	_led_blu = new DigitalOut(b);
 
-	_led_inverted = inverted;
 
-	// default state
-	if(_led_inverted){
-		*_led_red = 1;
-		*_led_grn = 1;
-		*_led_blu = 1;
-	} else {
-		*_led_red = 0;
-		*_led_grn = 0;
-		*_led_blu = 0;
-	}
+
+	*_led_red = LED_MODULE_OFF;
+	*_led_grn = LED_MODULE_OFF;
+	*_led_blu = LED_MODULE_OFF;
 
 	_led_ticker = new Ticker();
 
@@ -140,31 +131,25 @@ void LedModule::light(uint8_t color){
 
 	// new red color
 	if(color & 0b100){
-		val_r = 1;
+		val_r = LED_MODULE_ON;
 	} else {
-		val_r = 0;
+		val_r = LED_MODULE_OFF;
 	}
 
 	// new green color
 	if(color & 0b010){
-		val_g = 1;
+		val_g = LED_MODULE_ON;
 	} else {
-		val_g = 0;
+		val_g = LED_MODULE_OFF;
 	}
 
 	// new blue color
 	if(color & 0b001){
-		val_b = 1;
+		val_b = LED_MODULE_ON;
 	} else {
-		val_b = 0;
+		val_b = LED_MODULE_OFF;
 	}
 
-	// invert?
-	if(_led_inverted){
-		val_r = !val_r;
-		val_g = !val_g;
-		val_b = !val_b;
-	}
 
 	// set pins
 	*_led_red = val_r;
