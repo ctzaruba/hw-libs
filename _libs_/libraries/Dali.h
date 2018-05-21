@@ -21,8 +21,19 @@
 #define QUERY_STATUS 0b10010000
 #define RESET 0b00100000
 
+/**
+ * @brief Class to control DALI (Digital Addressable Lighting Interface) bus.
+ *
+ */
 class Dali{
 public:
+	/**
+	 * Dali constructor
+	 *
+	 * @param RX recieve pin
+	 * @param TX transmit pin
+	 *
+	 */
 	Dali(PinName RX, PinName TX):_rx_int(RX),_out(TX){
 		_rx_int.fall(callback(this,&Dali::_recv_fall));
 		_rx_int.rise(callback(this,&Dali::_recv_rise));
@@ -31,6 +42,12 @@ public:
 		_recv_cnt=0x00;
 	}
 
+	/**
+	 * Send command to specific short or broadcast address.
+	 *
+	 * @param addr short/broadcast/group address
+	 * @param command to send
+	 */
 	void send(uint8_t addr, uint8_t cmd){
 		_transmitting=true;
 		_write_bit(1);
@@ -48,10 +65,10 @@ public:
 		_recieving=true;
 	}
 
+	/**
+	 * Init and assign short addresses.
+	 */
 	void init() {
-
-
-
 		long low_longadd = 0x000000;
 		long high_longadd = 0xFFFFFF;
 		long longadd = (long)(low_longadd + high_longadd) / 2;

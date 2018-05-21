@@ -49,6 +49,10 @@
  * }
  * @endcode
  */
+
+/**
+ * @brief Driver for PWM controlled servo motors.
+ */
 class Servo {
 
 public:

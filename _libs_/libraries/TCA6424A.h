@@ -92,48 +92,218 @@ THE SOFTWARE.
 #define TCA6424A_P26                22
 #define TCA6424A_P27                23
 
+
+/**
+ * @brief Driver for TCA6424A 24-bit I2C IO pin expander.
+ *
+ */
 class TCA6424A {
     public:
+		/** Default constructor, uses default I2C address.
+		 * @see TCA6424A_DEFAULT_ADDRESS
+		 */
         TCA6424A();
+
+        /** Specific address constructor.
+         * @param address I2C address
+         * @see TCA6424A_DEFAULT_ADDRESS
+         * @see TCA6424A_ADDRESS_ADDR_LOW
+         * @see TCA6424A_ADDRESS_ADDR_HIGH
+         */
         TCA6424A(uint8_t address);
         
+        /** Power on and prepare for general usage.
+         * The TCA6424A I/O expander requires no preparation after power-on. All pins
+         * will be default to INPUT mode, and the device is ready for usage immediately.
+         * This is an empty function for consistency and/or future expansion.
+         */
         void initialize(PinName sda, PinName scl);
+
+        /** Verify the I2C connection.
+         * Make sure the device is connected and responds as expected.
+         * @return True if connection is valid, false otherwise
+         */
         bool testConnection();
         
-        // INPUT* registers (x0h - x2h)
+        /** Get a single INPUT pin's logic level.
+         * @return Pin logic level (0 or 1)
+         */
         bool readPin(uint16_t pin);
+
+        /** Get all pin logic levels from one bank.
+         * @param bank Which bank to read (0/1/2 for P0*, P1*, P2* respectively)
+         * @return 8 pins' logic levels (0 or 1 for each pin)
+         */
         uint8_t readBank(uint8_t bank);
+
+        /** Get all pin logic levels from all banks.
+         * Reads into single 3-byte data container.
+         * @param banks Container for all bank's pin values (P00-P27)
+         */
         bool readAll(uint8_t *banks);
+
+        /** Get all pin logic levels from all banks.
+         * Reads into individual 1-byte containers.
+         * @param bank0 Container for Bank 0's pin values (P00-P07)
+         * @param bank1 Container for Bank 1's pin values (P10-P17)
+         * @param bank2 Container for Bank 2's pin values (P20-P27)
+         */
         bool readAll(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2);
 
-        // OUTPUT* registers (x4h - x6h)
+        /** Get a single OUTPUT pin's setting.
+         * Note that this returns the level set in the flip-flop, and does not
+         * necessarily represent the actual logic level present at the pin.
+         * @return Pin output setting (0 or 1)
+         */
         bool getPinOutputLevel(uint16_t pin);
+
+        /** Get all pin output settings from one bank.
+         * Note that this returns the level set in the flip-flop, and does not
+         * necessarily represent the actual logic level present at the pin.
+         * @param bank Which bank to read (0/1/2 for P0*, P1*, P2* respectively)
+         * @return 8 pins' output settings (0 or 1 for each pin)
+         */
         uint8_t getBankOutputLevel(uint8_t bank);
+
+        /** Get all pin output settings from all banks.
+         * Reads into single 3-byte data container.
+         * @param banks Container for all bank's pin values (P00-P27)
+         */
         void getAllOutputLevel(uint8_t *banks);
+
+        /** Get all pin output settings from all banks.
+         * Reads into individual 1-byte containers. Note that this returns the level
+         * set in the flip-flop, and does not necessarily represent the actual logic
+         * level present at the pin.
+         * @param bank0 Container for Bank 0's pin values (P00-P07)
+         * @param bank1 Container for Bank 1's pin values (P10-P17)
+         * @param bank2 Container for Bank 2's pin values (P20-P27)
+         */
         void getAllOutputLevel(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2);
+
+        /** Set a single OUTPUT pin's logic level.
+         * @param pin Which pin to write (0-23)
+         * @param value New pin output logic level (0 or 1)
+         */
         void writePin(uint16_t pin, bool value);
+
+        /** Set all OUTPUT pins' logic levels in one bank.
+         * @param bank Which bank to write (0/1/2 for P0*, P1*, P2* respectively)
+         * @param value New pins' output logic level (0 or 1 for each pin)
+         */
         void writeBank(uint8_t bank, uint8_t value);
+
+        /** Set all OUTPUT pins' logic levels in all banks.
+         * @param banks All pins' new logic values (P00-P27) in 3-byte array
+         */
         void writeAll(uint8_t *banks);
+
+        /** Set all OUTPUT pins' logic levels in all banks.
+         * @param bank0 Bank 0's new logic values (P00-P07)
+         * @param bank1 Bank 1's new logic values (P10-P17)
+         * @param bank2 Bank 2's new logic values (P20-P27)
+         */
         void writeAll(uint8_t bank0, uint8_t bank1, uint8_t bank2);
 
-        // POLARITY* registers (x8h - xAh)
+
+        /** Get a single pin's polarity (normal/inverted) setting.
+         * @return Pin polarity setting (0 or 1)
+         */
         bool getPinPolarity(uint16_t pin);
+
+        /** Get all pin polarity (normal/inverted) settings from one bank.
+         * @param bank Which bank to read (0/1/2 for P0*, P1*, P2* respectively)
+         * @return 8 pins' polarity settings (0 or 1 for each pin)
+         */
         uint8_t getBankPolarity(uint8_t bank);
+
+        /** Get all pin polarity (normal/inverted) settings from all banks.
+         * Reads into single 3-byte data container.
+         * @param banks Container for all bank's pin values (P00-P27)
+         */
         void getAllPolarity(uint8_t *banks);
+
+        /** Get all pin polarity (normal/inverted) settings from all banks.
+         * Reads into individual 1-byte containers.
+         * @param bank0 Container for Bank 0's pin values (P00-P07)
+         * @param bank1 Container for Bank 1's pin values (P10-P17)
+         * @param bank2 Container for Bank 2's pin values (P20-P27)
+         */
         void getAllPolarity(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2);
+
+        /** Set a single pin's polarity (normal/inverted) setting.
+         * @param pin Which pin to write (0-23)
+         * @param polarity New pin polarity setting (0 or 1)
+         */
         void setPinPolarity(uint16_t pin, bool polarity);
+
+        /** Set all pin polarity (normal/inverted) settings in one bank.
+         * @param bank Which bank to write (0/1/2 for P0*, P1*, P2* respectively)
+         * @return New pins' polarity settings (0 or 1 for each pin)
+         */
         void setBankPolarity(uint8_t bank, uint8_t polarity);
+
+        /** Set all pin polarity (normal/inverted) settings in all banks.
+         * @param banks All pins' new logic values (P00-P27) in 3-byte array
+         */
         void setAllPolarity(uint8_t *banks);
+
+        /** Set all pin polarity (normal/inverted) settings in all banks.
+         * @param bank0 Bank 0's new polarity values (P00-P07)
+         * @param bank1 Bank 1's new polarity values (P10-P17)
+         * @param bank2 Bank 2's new polarity values (P20-P27)
+         */
         void setAllPolarity(uint8_t bank0, uint8_t bank1, uint8_t bank2);
 
         // CONFIG* registers (xCh - xEh)
+
+        /** Get a single pin's direction (I/O) setting.
+         * @return Pin direction setting (0 or 1)
+         */
         bool getPinDirection(uint16_t pin);
+
+        /** Get all pin direction (I/O) settings from one bank.
+         * @param bank Which bank to read (0/1/2 for P0*, P1*, P2* respectively)
+         * @return 8 pins' direction settings (0 or 1 for each pin)
+         */
         uint8_t getBankDirection(uint8_t bank);
+
+        /** Get all pin direction (I/O) settings from all banks.
+         * Reads into single 3-byte data container.
+         * @param banks Container for all bank's pin values (P00-P27)
+         */
         void getAllDirection(uint8_t *banks);
+
+        /** Get all pin direction (I/O) settings from all banks.
+         * Reads into individual 1-byte containers.
+         * @param bank0 Container for Bank 0's pin values (P00-P07)
+         * @param bank1 Container for Bank 1's pin values (P10-P17)
+         * @param bank2 Container for Bank 2's pin values (P20-P27)
+         */
         void getAllDirection(uint8_t *bank0, uint8_t *bank1, uint8_t *bank2);
+
+        /** Set a single pin's direction (I/O) setting.
+         * @param pin Which pin to write (0-23)
+         * @param direction Pin direction setting (0 or 1)
+         */
         void setPinDirection(uint16_t pin, bool direction);
+
+        /** Set all pin direction (I/O) settings in one bank.
+         * @param bank Which bank to read (0/1/2 for P0*, P1*, P2* respectively)
+         * @param direction New pins' direction settings (0 or 1 for each pin)
+         */
         void setBankDirection(uint8_t bank, uint8_t direction);
+
+        /** Set all pin direction (I/O) settings in all banks.
+         * @param banks All pins' new direction values (P00-P27) in 3-byte array
+         */
         void setAllDirection(uint8_t *banks);
+
+        /** Set all pin direction (I/O) settings in all banks.
+         * @param bank0 Bank 0's new direction values (P00-P07)
+         * @param bank1 Bank 1's new direction values (P10-P17)
+         * @param bank2 Bank 2's new direction values (P20-P27)
+         */
         void setAllDirection(uint8_t bank0, uint8_t bank1, uint8_t bank2);
 
     private:

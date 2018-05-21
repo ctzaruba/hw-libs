@@ -55,8 +55,9 @@
 #define TLC59116_IREF       0x1C
 #define TLC59116_EFLAG1     0x1D
 #define TLC59116_EFLAG2 	0x1E
-
-
+/**
+ * @brief Class to control TLC59116 16-channel 8-bit I2C PWM driver.
+*/
 class TLC59116 {
     public:
 
@@ -66,7 +67,7 @@ class TLC59116 {
 		TLC59116();
 
 		/**
-		 * Initialization of the TLC59116 driver and configuration to "Byzance" default state,
+		 * Initialization of the TLC59116 driver and configuration to default state,
 		 * i.e. all outputs anabled, individual and global PWM active.
 		 *
 		 * @return Return 0 if success. Non zero value means some error.

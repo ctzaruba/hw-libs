@@ -111,6 +111,10 @@
      *
      *
      */
+
+/**
+ * @brief Driver for SHT21 I2C temperature and humidity sensor.
+ */
     class SHT21
     {
         private:

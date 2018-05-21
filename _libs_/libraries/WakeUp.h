@@ -36,6 +36,10 @@
  * }
  * @endcode
  */
+
+/**
+ * @brief Class to make wake up a microcontroller from deepsleep using a low-power timer.
+ */
 class WakeUp
 {
 public:

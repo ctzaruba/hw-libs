@@ -6,7 +6,9 @@
 
 #include <OneWire.h>
 
-
+/**
+ * @brief Driver to control DS1820 1-Wire temperature sensor.
+ */
 class   DS1820
 {
     OneWire oneWire;

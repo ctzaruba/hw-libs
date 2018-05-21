@@ -23,6 +23,9 @@
 #define SEG_G		(0x01 << 4)
 #define SEG_DP		(0x01 << 0)
 
+/**
+ * @brief Driver to control three-digits 7-segment LED display on LED shield
+ */
 
 class TripleSevenSeg {
     public:

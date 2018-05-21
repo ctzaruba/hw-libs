@@ -21,6 +21,10 @@
 #define PCA9536_REG_POLARITY 		0x02
 #define PCA9536_REG_CONFIGURATION 	0x03
 
+
+/**
+ * @brief Driver for PCA9536 4-bit I2C IO pin expander.
+ */
 class PCA9536{
 	public:
 		PCA9536(PinName sda, PinName scl);
@@ -33,28 +37,75 @@ class PCA9536{
 		 * other 	inherted from I2C library
 		 */
 
-		//set port as input
+		/**
+		 * Set port as input.
+		 *
+		 * @return 0 on success; non-0 on fail
+		 */
 		int set_all_inputs();
 
-		//set port as output
+		/**
+		 * Set port as output.
+		 *
+		 * @return 0 on success; non-0 on fail
+		 */
 		int set_all_outputs();
 
-		//set pin as output
+		/**
+		 * Set pin as output.
+		 *
+		 * @param pin pin number to set as output (0 - 3)
+		 *
+		 * @return 0 on success; -2 on invalid pin; non-0 on fail
+		 */
 		int set_output(uint8_t pin);
 
-		//set pin as input
+		/**
+		 * Set pin as input.
+		 *
+		 * @param pin pin number to set (0 - 3)
+		 *
+		 * @return 0 on success; -2 on invalid pin; non-0 on fail
+		 */
 		int set_input(uint8_t pin);
 
-		//set port value
+		/**
+		 * Set port value.
+		 *
+		 * @param value value to set on port (0 - F)
+		 *
+		 * @return 0 on success; non-0 on fail
+		 */
 		int set_value(uint8_t value);
 
-		//set pin value
+		/**
+		 * Set pin value.
+		 *
+		 * @param pin pin number to set (0 - 3)
+		 * @param pin value to set (0 or 1)
+		 *
+		 * @return 0 on success; -2 on invalid pin; non-0 on fail
+		 *
+		 */
 		int set_value(uint8_t pin, uint8_t value);
 
-		//get port value
+		/**
+		 * Get port value.
+		 *
+		 * @param value pointer to byte to read the value in to
+		 *
+		 * @return 0 on success; non-0 on fail
+		 */
 		int get_value(uint8_t *value);
 
-		//get pin value
+		/**
+		 * Get pin value.
+		 *
+		 * @param pin pin to read
+		 * @param value pointer to byte to read the value in to
+		 *
+		 * @return 0 on success; -2 on invalid pin; non-0 on fail
+		 */
 		int get_value(uint8_t pin, uint8_t *value);
 	protected:
 	    I2C     _i2c;

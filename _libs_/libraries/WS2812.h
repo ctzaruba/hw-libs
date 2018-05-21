@@ -48,19 +48,31 @@ public:
     /*!
     Connect WS2812 address addr using SPI MOSI pins
     */
+
+	/**
+	 * WS2812 constructor.
+	 *
+	 * @param d SPI MOSI pin (data pin of WS2812)
+	 * @param size number of RGB LEDs on stripe
+	 */
     WS2812(PinName d, int size);
 
-    /*!
-    Destroys instance.
-    */
     ~WS2812();
 
-    //!Reads the current temperature.
-    /*!
-    Reads the temperature register of the LM75B and converts it to a useable value.
-    */
+
+    /**
+     * Writes data to bus asynchronously.
+     *
+     * @param buf pointer to buffer to write
+     */
     void write (int buf[]);
     void write_offsets (int buf[],int r_offset=0, int g_offset=0, int b_offset=0);
+
+    /**
+     * Set all LEDs to the same color
+     *
+     * @param colour color to set
+     */
     void setAll(int colour);
 
     void useII(int d);

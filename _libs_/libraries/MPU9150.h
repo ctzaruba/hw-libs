@@ -151,23 +151,36 @@
 
 #define MPU9150_ADDRESS 0x68<<1  // Device address when ADO = 0
 
-// scaling parameters
-typedef enum  {
-  AFS_2G = 0,
-  AFS_4G,
-  AFS_8G,
-  AFS_16G
-} Ascale;
 
-typedef enum  {
-  GFS_250DPS = 0,
-  GFS_500DPS,
-  GFS_1000DPS,
-  GFS_2000DPS
-} Gscale;
 
+/**
+ * \brief Driver for MPU9250 I2C accelerometer/gyroscope/magnetometer.
+ *
+ */
 class MPU9150{
 public:
+
+	// scaling parameters
+	typedef enum  {
+	  AFS_2G = 0,
+	  AFS_4G,
+	  AFS_8G,
+	  AFS_16G
+	} Ascale;
+
+	typedef enum  {
+	  GFS_250DPS = 0,
+	  GFS_500DPS,
+	  GFS_1000DPS,
+	  GFS_2000DPS
+	} Gscale;
+
+	/**
+	 * MPU9150 constructor
+	 *
+	 * @param sda I2C SDA pin
+	 * @param scl I2C SDL pin
+	 */
 	MPU9150(PinName sda, PinName scl)  : _mpu(sda, scl, MPU9150_ADDRESS){//,_ak(sda, scl, AK8975A_ADDRESS){ //- no ak sensor present (magnetometer)
 		uint8_t data;
 		int rc = _mpu.read_reg(WHO_AM_I_MPU9150,&data);
@@ -246,6 +259,11 @@ public:
 
 	}
 
+	/**
+	 * Get new data from acc/gyro sensors.
+	 *
+	 * @return 0 on success, non-0 on fail
+	 */
 	int update_motion(){
 		uint8_t buffer[14];
 		int rc = _mpu.read_reg(ACCEL_XOUT_H,buffer,14);
@@ -266,6 +284,11 @@ public:
 		return rc;
 	}
 
+	/**
+	 * Get new data from magnetometer
+	 *
+	 * @return 0 on success, non-0 on fail
+	 */
 	int update_mag(){
 		return -1;	//we use 6050 - there is no magnetometer
 		/*
