@@ -63,7 +63,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 
 	int rc = 0;
 
-	// check compulsory labels "size", "crc" and "buildId" and "version"
+	// check compulsory labels "size", "crc" and "build_id" and "version"
 	if(!json_data_incomming.contains("size") ||\
 	   !json_data_incomming.contains("crc") ||\
 	   !json_data_incomming.contains("build_id") ||\

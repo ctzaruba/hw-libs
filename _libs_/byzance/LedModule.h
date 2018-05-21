@@ -39,6 +39,16 @@ enum led_color_enum {
 #define		LED_CODE_BUSY					((uint32_t) 0b10)
 #define		LED_COLOR_BUSY					LED_COLOR_VIOLET
 
+#ifndef BYZANCE_LED_MODULE_INVERTED
+#define BYZANCE_LED_MODULE_INVERTED 0
+#endif	//defined(BYZANCE_LED_MODULE_INVERTED)
+#if BYZANCE_LED_MODULE_INVERTED
+#define LED_MODULE_ON 	0
+#define LED_MODULE_OFF 1
+#else
+#define LED_MODULE_ON 	1
+#define LED_MODULE_OFF 0
+#endif //BYZANCE_LED_MODULE_INVERTED
 
 /**
 * \class LedModule
@@ -55,7 +65,7 @@ public:
 	* \param
 	* \return
 	*/
-	static bool				init(PinName r, PinName g, PinName b, bool inverted = 0);
+	static bool				init(PinName r, PinName g, PinName b);
 	
 	/** 
 	*
@@ -108,7 +118,6 @@ protected:
 	static int8_t			_bit_cntr;
 	static int8_t			_highest_bit;
 
-	static bool 			_led_inverted;
 
 	static bool				_initialised;
 

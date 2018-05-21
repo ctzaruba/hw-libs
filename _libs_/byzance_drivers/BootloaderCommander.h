@@ -100,7 +100,6 @@ class BootloaderCommander{
 		static int cmd_autobackup(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_netsource(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_configured(cmd_type_t type, const char* arg, char* resp);
-		static int cmd_timestamp(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_webview(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_webport(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_timeoffset(cmd_type_t type, const char* arg, char* resp);
@@ -206,7 +205,6 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_BOTH, "autobackup",	BootloaderCommander::cmd_autobackup},
 	{COMMAND_TYPE_BOTH, "netsource",	BootloaderCommander::cmd_netsource},
 	{COMMAND_TYPE_BOTH, "configured",	BootloaderCommander::cmd_configured},
-	{COMMAND_TYPE_BOTH, "timestamp",	BootloaderCommander::cmd_timestamp},
 	{COMMAND_TYPE_BOTH, "webview",		BootloaderCommander::cmd_webview},
 	{COMMAND_TYPE_BOTH, "webport",		BootloaderCommander::cmd_webport},
 	{COMMAND_TYPE_BOTH, "timeoffset",	BootloaderCommander::cmd_timeoffset},
