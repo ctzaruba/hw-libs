@@ -201,7 +201,7 @@ int MqttManager::set_connection(mqtt_type_t type, mqtt_connection* connection, u
 	int rc = 0;
 
 	// parameter has changed
-	if(struct_compare(_connection_ptr(type), connection, sizeof(mqtt_connection))!=0){
+	if(_connection_compare(_connection_ptr(type), connection)){
 		// save it
 		memcpy(_connection_ptr(type), connection, sizeof(mqtt_connection));
 		rc = _save_connection(type);
@@ -277,7 +277,7 @@ int MqttManager::set_credentials(mqtt_credentials* credentials, uint32_t ms){
 	int rc = 0;
 
 	// parameter has changed
-	if(struct_compare(&_credentials_broker, credentials, sizeof(mqtt_credentials))!=0){
+	if(_credentials_compare(&_credentials_broker, credentials)){
 		// save it
 		memcpy(&_credentials_broker, credentials, sizeof(mqtt_credentials));
 		rc = _save_credentials();
@@ -455,4 +455,30 @@ int MqttManager::_save_credentials(){
 
 	return rc;
 
+}
+
+int MqttManager::_connection_compare(mqtt_connection* ptr1,  mqtt_connection* ptr2){
+
+	if(strncmp(ptr1->hostname, ptr2->hostname, MQTT_HOSTNAME_MAX_SIZE)){
+		return 1;
+	}
+
+	if(ptr1->port!=ptr2->port) {
+		return 2;
+	}
+
+	return 0;
+}
+
+int MqttManager::_credentials_compare(mqtt_credentials* cred1,  mqtt_credentials* cred2){
+
+	if(strncmp(cred1->username, cred2->username, MQTT_USERNAME_MAX_SIZE)){
+		return 1;
+	}
+
+	if(strncmp(cred1->password, cred2->password, MQTT_PASSWORD_MAX_SIZE)){
+		return 2;
+	}
+
+	return 0;
 }

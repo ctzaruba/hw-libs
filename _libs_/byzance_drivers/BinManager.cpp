@@ -755,8 +755,8 @@ int BinManager::buffer_check(struct_binary* bin){
 	int rc = 0;
 
 	// compare with requested struct
-	// return how many bytes are different
-	rc = struct_compare(&_bin_buffer.bin, bin, sizeof(struct_binary));
+	// return which field is different
+	rc = _bin_compare(&_bin_buffer.bin, bin);
 
 	return rc;
 
@@ -1606,6 +1606,55 @@ void BinManager::name_state(bin_state_t state, char* name){
 
 	return;
 }
+
+int BinManager::_bin_compare(struct_binary* b1,  struct_binary* b2, bool check_state){
+
+	if(b1->size!=b2->size) {
+		__TRACE("different field = size; 1=%d, 2=%d\n", b1->size, b2->size);
+		return 1;
+	}
+
+	if(b1->crc!=b2->crc) {
+		__TRACE("different field = crc; 1=%d, 2=%d\n", b1->crc, b2->crc);
+		return 2;
+	}
+
+	if(strncmp(b1->build_id, b2->build_id, BINARY_BUILD_ID_MAX_LENGTH)){
+		__TRACE("different field = build_id; 1=%s, 2=%s\n", b1->build_id, b2->build_id);
+		return 3;
+	}
+
+	if(strncmp(b1->version, b2->version, BINARY_VERSION_MAX_LENGTH)){
+		__TRACE("different field = version; 1=%s, 2=%s\n", b1->version, b2->version);
+		return 4;
+	}
+
+	if(b1->timestamp!=b2->timestamp) {
+		__TRACE("different field = timestamp; 1=%d, 2=%d\n", b1->timestamp, b2->timestamp);
+		return 5;
+	}
+
+	if(strncmp(b1->usr_version, b2->usr_version, BINARY_USR_VERSION_MAX_LENGTH)){
+		__TRACE("different field = usr_version; 1=%s, 2=%s\n", b1->usr_version, b2->usr_version);
+		return 6;
+	}
+
+	if(strncmp(b1->usr_name, b2->usr_name, BINARY_USR_NAME_MAX_LENGTH)){
+		__TRACE("different field = usr_name; 1=%s, 2=%s\n", b1->usr_name, b2->usr_name);
+		return 7;
+	}
+
+	if(check_state){
+		if(b1->state!=b2->state) {
+			__TRACE("different field = state; 1=%d, 2=%d\n", b1->state, b2->state);
+			return 8;
+		}
+	}
+
+	return 0;
+
+}
+
 
 void BinManager::attach_state_changed(void (*function)(bin_component_t comp, bin_state_t state)) {
 	__TRACE("attaching state changed callback\n");

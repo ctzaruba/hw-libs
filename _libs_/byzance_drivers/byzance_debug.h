@@ -299,6 +299,12 @@ constexpr DebugLevel_t OneWire_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 constexpr bool RfPhyAtmel_DEBUGGING = true;
 constexpr DebugLevel_t RfPhyAtmel_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
 
+/*
+ * StructRoutines file
+ */
+constexpr bool StructRoutines_DEBUGGING = true;
+constexpr DebugLevel_t StructRoutines_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+
 
 #if BYZANCE_BOOTLOADER
 	#define DEBUG_HEADER_ENABLED	0

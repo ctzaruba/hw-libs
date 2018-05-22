@@ -149,6 +149,7 @@ void MQTTCommands::upload_start(picojson::value& json_data_incomming){
 
 		BinManager::get_state(BIN_COMPONENT_BUFFER, &tmp_state);
 		if(tmp_state==BINSTRUCT_STATE_VALID){
+			__ERROR("bin duplicity\n");
 			_result.rc = ERROR_CODE_COMMAND_BIN_DUPLICITY;
 			_req_done(&_result);
 			return;

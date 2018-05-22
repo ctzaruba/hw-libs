@@ -104,6 +104,9 @@ class MqttManager {
 		static int					_save_connection(mqtt_type_t type);
 		static int 					_save_credentials();
 
+		static int 					_connection_compare(mqtt_connection* ptr1,  mqtt_connection* ptr2);
+		static int 					_credentials_compare(mqtt_credentials* cred1,  mqtt_credentials* cred2);
+
 		static	ExtMem*				_extmem;
 
 		static	mqtt_connection		_connection_normal;

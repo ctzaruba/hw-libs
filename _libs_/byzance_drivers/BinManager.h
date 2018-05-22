@@ -522,6 +522,8 @@ class BinManager {
 		*/
 	    static bin_wrapper*		_component_ptr(bin_component_t comp);
 
+	    static int 				_bin_compare(struct_binary* b1,  struct_binary* b2, bool check_state = false);
+
 		BinManager(){};
 		~BinManager(){};
   
