@@ -151,7 +151,20 @@
 
 #define MPU9150_ADDRESS 0x68<<1  // Device address when ADO = 0
 
+// scaling parameters
+typedef enum  {
+  AFS_2G = 0,
+  AFS_4G,
+  AFS_8G,
+  AFS_16G
+} Ascale;
 
+typedef enum  {
+  GFS_250DPS = 0,
+  GFS_500DPS,
+  GFS_1000DPS,
+  GFS_2000DPS
+} Gscale;
 
 /**
  * \brief Driver for MPU9250 I2C accelerometer/gyroscope/magnetometer.
@@ -159,21 +172,6 @@
  */
 class MPU9150{
 public:
-
-	// scaling parameters
-	typedef enum  {
-	  AFS_2G = 0,
-	  AFS_4G,
-	  AFS_8G,
-	  AFS_16G
-	} Ascale;
-
-	typedef enum  {
-	  GFS_250DPS = 0,
-	  GFS_500DPS,
-	  GFS_1000DPS,
-	  GFS_2000DPS
-	} Gscale;
 
 	/**
 	 * MPU9150 constructor

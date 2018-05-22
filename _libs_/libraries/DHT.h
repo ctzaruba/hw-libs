@@ -35,6 +35,34 @@
 
 #include "mbed.h"
 
+enum eType{
+	DHT11     = 11,
+	SEN11301P = 11,
+	RHT01     = 11,
+	DHT22     = 22,
+	AM2302    = 22,
+	SEN51035P = 22,
+	RHT02     = 22,
+	RHT03     = 22
+} ;
+
+enum eError {
+	ERROR_NONE = 0,
+	BUS_BUSY =1,
+	ERROR_NOT_PRESENT =2 ,
+	ERROR_ACK_TOO_LONG =3 ,
+	ERROR_SYNC_TIMEOUT = 4,
+	ERROR_DATA_TIMEOUT =5 ,
+	ERROR_CHECKSUM = 6,
+	ERROR_NO_PATIENCE =7
+} ;
+
+typedef enum {
+	CELCIUS =0 ,
+	FARENHEIT =1,
+	KELVIN=2
+} eScale;
+
 /**
  * @brief Class to read data from DHT11 humidity and temperature sensor.
  *
@@ -42,34 +70,6 @@
 class DHT {
 
 public:
-
-	enum eError{
-	        DHT11     = 11,
-	        SEN11301P = 11,
-	        RHT01     = 11,
-	        DHT22     = 22,
-	        AM2302    = 22,
-	        SEN51035P = 22,
-	        RHT02     = 22,
-	        RHT03     = 22
-	    } ;
-
-	enum eError {
-	    ERROR_NONE = 0,
-	    BUS_BUSY =1,
-	    ERROR_NOT_PRESENT =2 ,
-	    ERROR_ACK_TOO_LONG =3 ,
-	    ERROR_SYNC_TIMEOUT = 4,
-	    ERROR_DATA_TIMEOUT =5 ,
-	    ERROR_CHECKSUM = 6,
-	    ERROR_NO_PATIENCE =7
-	} ;
-
-	typedef enum {
-	    CELCIUS =0 ,
-	    FARENHEIT =1,
-	    KELVIN=2
-	} eScale;
 
 	/**
 	 * DHT constructor
