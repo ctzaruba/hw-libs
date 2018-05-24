@@ -1063,7 +1063,7 @@ int BootloaderCommander::lowpan_credentials(cmd_type_t type, const char* arg, ch
 		if( (tmp >= '0' && tmp <= '9') || (tmp >= 'a' && tmp <= 'f') || (tmp >= 'A' && tmp <= 'F')){
 			continue;
 		}else{
-			strcpy(resp, "key constains invalid character");
+			strcpy(resp, "key contains invalid character");
 			return COMMAND_RESPONSE_ERROR;
 		}
 	}
@@ -1078,7 +1078,16 @@ int BootloaderCommander::lowpan_credentials(cmd_type_t type, const char* arg, ch
 	}
 
 	KeyManager::instance()->set_network(0,name,key);
-	strcpy(resp, "saved");
+
+	// convert key back to response (as a verification)
+	char resp_key[64];
+	for(int i = 0; i<16; i++){
+		sprintf(temp_str, "%02x", key[i]);
+		strncpy(resp_key + i*2, temp_str, 2);
+	}
+	resp_key[32] = 0x00;
+
+	sprintf(resp, "%s-%s", name, resp_key);
 	return COMMAND_RESPONSE_OK;
 }
 
