@@ -5,9 +5,9 @@
 #define dobaSignalu 20
 #define signal 10
 
-DigitalOut led_red(Y15);
-DigitalOut led_green(Y16);
-DigitalOut led_orange(Y17);
+DigitalOut led_red(X08);
+DigitalOut led_green(X09);
+DigitalOut led_orange(X10);
 
 USBSerial pc(0x1f00, 0x2012, 0x0001, false);
 
@@ -20,15 +20,27 @@ Timeout	timeout;
 Timer	timer_clovek;
 
 #define SRANI_TIMEOUT		90 		// sec
+#define ZAMORENI_TIMEOUT	300		// sec
 #define ODMORENI_TIMEOUT	300		// sec
-
-//hajzl_status stav;
 
 bool clovek_vevnitr;
 bool zamoreno;
 
 bool clovek_vesel  = false;
 bool clovek_odesel = false;
+
+enum stav_vevnitr_enum {
+	STAV_NONE,
+	STAV_CHCANI,
+	STAV_SRANI
+};
+
+ANALOG_OUTPUT(vzdalenostShitMastra);
+
+DIGITAL_OUTPUT(sraniAktivni);
+DIGITAL_OUTPUT(chcaniAktivni);
+DIGITAL_OUTPUT(zamoreni);
+
 
 void odmoreni(){
 
@@ -38,14 +50,19 @@ void odmoreni(){
 	Console::info("odmoreno");
 
 	// zde pridat vystup o ukonceni odmoreni
+	zamoreni(0);
 
 }
+
+stav_vevnitr_enum stav_vevnitr;
 
 void init(){
 	led_green=1;
 	led_red=1;
 	led_orange=1;
 	odmoreni();
+
+	stav_vevnitr = STAV_NONE;
 
 }
 
@@ -59,6 +76,8 @@ void loop(){
 	pc.printf("distance = %f\n", measured_distance);
 	Console::info("distance = %f", measured_distance);
 
+	// send filtered distance to blocko
+	vzdalenostShitMastra(measured_distance);
 
 	// zjisti se, jestli je nekdo v mistnosti, nebo ne
 	if(measured_distance>150){
@@ -92,9 +111,21 @@ void loop(){
 		timer_clovek.start();
 		clovek_vesel = false;
 
+		stav_vevnitr = STAV_CHCANI;
+
 		// zde pridat vystup o tom, ze clovek vesel
+		chcaniAktivni(1);
+		sraniAktivni(0);
 	}
 
+	// clovek doted chcal a je tam dlouho -> chcani se zmenilo na srani
+	if((stav_vevnitr==STAV_CHCANI)&&(timer_clovek.read()>SRANI_TIMEOUT)){
+
+		stav_vevnitr = STAV_SRANI;
+		// zde pridat vystup o tom, ze clovek zmenil chcani na srani
+		chcaniAktivni(0);
+		sraniAktivni(1);
+	}
 
 	if(clovek_odesel){
 		led_red=1;
@@ -107,6 +138,7 @@ void loop(){
 			led_orange=0;
 
 			// zde pridat vystup o startu odmoreni
+			zamoreni(1);
 
 			timeout.attach(&odmoreni, ODMORENI_TIMEOUT);
 
@@ -126,6 +158,7 @@ void loop(){
 
 		clovek_odesel = false;
 
+		stav_vevnitr = STAV_NONE;
 
 	}
 
