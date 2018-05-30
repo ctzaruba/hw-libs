@@ -312,11 +312,20 @@ void MQTTSettings::autojump(picojson::value& json_data_incomming){
 
 	tmp32 = (unsigned int)json_data_incomming.get("value").get<double>();
 
-	rc = Configurator::set_autojump(tmp32);
-	if(rc){
-		_result.rc = ERROR_CODE_LOCK_ERROR;
-	}else{
-		_result.rc = ERROR_CODE_OK;
+	// prevent to insert low number or string as parameter
+	// because if autojump is 0 or 1, bootloader never stays in command mode
+	if(tmp32<DEFAULTS_CONF_AUTOJUMP){
+		tmp32 = DEFAULTS_CONF_AUTOJUMP;
+		_result.rc = ERROR_CODE_OUT_OF_RANGE;
+
+	// argument is fine
+	} else {
+		rc = Configurator::set_autojump(tmp32);
+		if(rc){
+			_result.rc = ERROR_CODE_LOCK_ERROR;
+		}else{
+			_result.rc = ERROR_CODE_OK;
+		}
 	}
 
 	(*_result.json_out)["value"] = picojson::value((double)tmp32);

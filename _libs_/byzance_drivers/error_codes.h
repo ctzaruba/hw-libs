@@ -51,6 +51,11 @@
 #define ERROR_CODE_JSON_INVALID_TYPE				(uint32_t) 6
 #endif
 
+#ifndef ERROR_CODE_OUT_OF_RANGE
+#define ERROR_CODE_OUT_OF_RANGE						(uint32_t) 7
+#endif
+
+
 #ifndef ERROR_CODE_GENERAL_ERROR
 #define ERROR_CODE_GENERAL_ERROR					(uint32_t) 99999999
 #endif

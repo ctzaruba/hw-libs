@@ -827,13 +827,20 @@ int BootloaderCommander::cmd_autojump(cmd_type_t type, const char* arg, char* re
 
 	if (type == COMMAND_TYPE_PARAM){
 
-		tmp32 = atoi(arg);
+		tmp32 = atol(arg);
+
+		// prevent to insert low number or string as parameter
+		// because if autojump is 0 or 1, bootloader never stays in command mode
+		if(tmp32<DEFAULTS_CONF_AUTOJUMP){
+			tmp32 = DEFAULTS_CONF_AUTOJUMP;
+		}
+
 		Configurator::set_autojump(tmp32);
 
 	}
 
 	Configurator::get_autojump(&tmp32);
-	sprintf(resp, "%d", (unsigned int)tmp32);
+	sprintf(resp, "%u", (unsigned int)tmp32);
 
 	return COMMAND_RESPONSE_OK;
 
