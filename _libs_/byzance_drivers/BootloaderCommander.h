@@ -108,13 +108,12 @@ class BootloaderCommander{
 		static int cmd_restartbl(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_revision(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_autojump(cmd_type_t type, const char* arg, char* resp);
+		static int cmd_lowpan_credentials(cmd_type_t type, const char* arg, char* resp);
 
 		static int cmd_info(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_memsize(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_format(cmd_type_t type, const char* arg, char* resp);
 		static int cmd_firmware(cmd_type_t type, const char* arg, char* resp);
-
-		static int lowpan_credentials(cmd_type_t type, const char* arg, char* resp);
 
 		static const char* type_to_str(cmd_type_t type);
 
@@ -197,22 +196,23 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_PARAM, "mqtt_username",			BootloaderCommander::cmd_mqtt_username},
 	{COMMAND_TYPE_PARAM, "mqtt_password",			BootloaderCommander::cmd_mqtt_password},
 
-	{COMMAND_TYPE_BOTH, "alias",		BootloaderCommander::cmd_alias},
-	{COMMAND_TYPE_BOTH, "mac",			BootloaderCommander::cmd_mac},
-	{COMMAND_TYPE_BOTH, "blreport", 	BootloaderCommander::cmd_blreport},
-	{COMMAND_TYPE_BOTH, "wdenable",		BootloaderCommander::cmd_wdenable},
-	{COMMAND_TYPE_BOTH, "wdtime",		BootloaderCommander::cmd_wdtime},
-	{COMMAND_TYPE_BOTH, "autobackup",	BootloaderCommander::cmd_autobackup},
-	{COMMAND_TYPE_BOTH, "netsource",	BootloaderCommander::cmd_netsource},
-	{COMMAND_TYPE_BOTH, "configured",	BootloaderCommander::cmd_configured},
-	{COMMAND_TYPE_BOTH, "webview",		BootloaderCommander::cmd_webview},
-	{COMMAND_TYPE_BOTH, "webport",		BootloaderCommander::cmd_webport},
-	{COMMAND_TYPE_BOTH, "timeoffset",	BootloaderCommander::cmd_timeoffset},
-	{COMMAND_TYPE_BOTH, "timesync",		BootloaderCommander::cmd_timesync},
-	{COMMAND_TYPE_BOTH, "lowpanbr",		BootloaderCommander::cmd_lowpanbr},
-	{COMMAND_TYPE_BOTH, "restartbl",	BootloaderCommander::cmd_restartbl},
-	{COMMAND_TYPE_BOTH, "revision",		BootloaderCommander::cmd_revision},
-	{COMMAND_TYPE_BOTH, "autojump",		BootloaderCommander::cmd_autojump},
+	{COMMAND_TYPE_BOTH, "alias",					BootloaderCommander::cmd_alias},
+	{COMMAND_TYPE_BOTH, "mac",						BootloaderCommander::cmd_mac},
+	{COMMAND_TYPE_BOTH, "blreport", 				BootloaderCommander::cmd_blreport},
+	{COMMAND_TYPE_BOTH, "wdenable",					BootloaderCommander::cmd_wdenable},
+	{COMMAND_TYPE_BOTH, "wdtime",					BootloaderCommander::cmd_wdtime},
+	{COMMAND_TYPE_BOTH, "autobackup",				BootloaderCommander::cmd_autobackup},
+	{COMMAND_TYPE_BOTH, "netsource",				BootloaderCommander::cmd_netsource},
+	{COMMAND_TYPE_BOTH, "configured",				BootloaderCommander::cmd_configured},
+	{COMMAND_TYPE_BOTH, "webview",					BootloaderCommander::cmd_webview},
+	{COMMAND_TYPE_BOTH, "webport",					BootloaderCommander::cmd_webport},
+	{COMMAND_TYPE_BOTH, "timeoffset",				BootloaderCommander::cmd_timeoffset},
+	{COMMAND_TYPE_BOTH, "timesync",					BootloaderCommander::cmd_timesync},
+	{COMMAND_TYPE_BOTH, "lowpanbr",					BootloaderCommander::cmd_lowpanbr},
+	{COMMAND_TYPE_BOTH, "restartbl",				BootloaderCommander::cmd_restartbl},
+	{COMMAND_TYPE_BOTH, "revision",					BootloaderCommander::cmd_revision},
+	{COMMAND_TYPE_BOTH, "autojump",					BootloaderCommander::cmd_autojump},
+	{COMMAND_TYPE_BOTH, "lowpan_credentials",		BootloaderCommander::cmd_lowpan_credentials},
   
 #if BYZANCE_SUPPORTS_WIFI
 	{COMMAND_TYPE_BOTH, "wifi_ssid",	BootloaderCommander::cmd_wifi_ssid},
@@ -235,9 +235,7 @@ const struct_bootloader_cmd commands[] = {
 	{COMMAND_TYPE_PARAM, "format",		BootloaderCommander::cmd_format},
 
 	// backup, restore
-	{COMMAND_TYPE_PARAM, "firmware",	BootloaderCommander::cmd_firmware},
-
-	{COMMAND_TYPE_PARAM, "lowpan_credentials",	BootloaderCommander::lowpan_credentials},
+	{COMMAND_TYPE_PARAM, "firmware",	BootloaderCommander::cmd_firmware}
 
 };
 

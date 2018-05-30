@@ -212,9 +212,9 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 
 	// username and password is hidden
 	cmd_mqtt_username(COMMAND_TYPE_WITHOUT, "", response);
-	__INFO("%s=*****\n", _get_name(cmd_mqtt_username));
+	__INFO("%s=*hidden*\n", _get_name(cmd_mqtt_username));
 	cmd_mqtt_password(COMMAND_TYPE_WITHOUT, "", response);
-	__INFO("%s=*****\n", _get_name(cmd_mqtt_password));
+	__INFO("%s=*hidden*\n", _get_name(cmd_mqtt_password));
 
 	cmd_alias(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_alias), response);
@@ -248,6 +248,8 @@ int BootloaderCommander::cmd_overview(cmd_type_t type, const char* arg, char* re
 	__INFO("%s=%s\n", _get_name(cmd_revision), response);
 	cmd_autojump(COMMAND_TYPE_WITHOUT, "", response);
 	__INFO("%s=%s\n", _get_name(cmd_autojump), response);
+	cmd_lowpan_credentials(COMMAND_TYPE_WITHOUT, "", response);
+	__INFO("%s=%s\n", _get_name(cmd_lowpan_credentials), response);
   
 #if BYZANCE_SUPPORTS_WIFI
 	cmd_wifi_ssid(COMMAND_TYPE_WITHOUT, "", response);
@@ -837,6 +839,79 @@ int BootloaderCommander::cmd_autojump(cmd_type_t type, const char* arg, char* re
 
 }
 
+int BootloaderCommander::cmd_lowpan_credentials(cmd_type_t type, const char* arg, char* resp){
+
+	UNUSED(type);
+	char name[32];
+	char key[16];
+	char temp_str[3];
+
+	// write
+	if (type == COMMAND_TYPE_PARAM){
+
+		//try to find separator
+		char *pch = strchr(arg, '-');
+		if(pch == NULL){
+			strcpy(resp, "separator not found");
+			return COMMAND_RESPONSE_ERROR;
+		}
+
+		//calculate lengths
+		int len = strlen(arg);
+		int name_len = pch-arg;			//pch points to separator
+		int key_len = len-(pch-arg)-1;	//remaining len without separator
+
+		//fill name
+		if(name_len > sizeof(name)){
+			strcpy(resp, "name is too long");
+			return COMMAND_RESPONSE_ERROR;
+		}
+		memcpy(name,arg,name_len);
+		name[name_len]='\0';		//terminating character
+
+		//check key
+		if(key_len != 32){
+			strcpy(resp, "length of key is invalid");
+			return COMMAND_RESPONSE_ERROR;
+		}
+		for(int i = 0; i<32 ; i++){
+			char tmp = arg[name_len+1+i];
+			if( (tmp >= '0' && tmp <= '9') || (tmp >= 'a' && tmp <= 'f') || (tmp >= 'A' && tmp <= 'F')){
+				continue;
+			}else{
+				strcpy(resp, "key contains invalid character");
+				return COMMAND_RESPONSE_ERROR;
+			}
+		}
+
+		//convert ASCII string to bin char array
+		temp_str[2] = '\0';		//fill terminating character
+		for(int i = 0; i<16 ; i++){
+			temp_str[0] = arg[name_len+1+i*2];		//fill upper half
+			temp_str[1] = arg[name_len+1+i*2+1];
+			key[i] = stoi(temp_str,NULL,16);		//convert it and store
+		}
+
+		KeyManager::instance()->set_network(0,name,key);
+
+	}
+
+	// read back
+	lowpan_nwk_struct nwk;
+	KeyManager::instance()->get_network(0, &nwk);
+
+	// convert key back to response (as a verification)
+	char resp_key[64];
+	for(int i = 0; i<16; i++){
+		sprintf(temp_str, "%02x", nwk.key[i]);
+		strncpy(resp_key + i*2, temp_str, 2);
+	}
+	resp_key[32] = 0x00; // termination character
+
+	sprintf(resp, "%s-%s", nwk.name, resp_key);
+	return COMMAND_RESPONSE_OK;
+}
+
 #if BYZANCE_SUPPORTS_WIFI
 int BootloaderCommander::cmd_wifi_ssid(cmd_type_t type, const char* arg, char* resp){
 
@@ -1025,70 +1100,6 @@ int BootloaderCommander::cmd_firmware(cmd_type_t type, const char* arg, char* re
 
 	return COMMAND_RESPONSE_ERROR;
 
-}
-
-int BootloaderCommander::lowpan_credentials(cmd_type_t type, const char* arg, char* resp){
-
-	UNUSED(type);
-	char name[32];
-	char key[16];
-
-	//try to find separator
-	char *pch = strchr(arg, '-');
-	if(pch == NULL){
-		strcpy(resp, "separator not found");
-		return COMMAND_RESPONSE_ERROR;
-	}
-
-	//calculate lengths
-	int len = strlen(arg);
-	int name_len = pch-arg;			//pch points to separator
-	int key_len = len-(pch-arg)-1;	//remaining len without separator
-
-	//fill name
-	if(name_len > sizeof(name)){
-		strcpy(resp, "name is too long");
-		return COMMAND_RESPONSE_ERROR;
-	}
-	memcpy(name,arg,name_len);
-	name[name_len]='\0';		//terminating character
-
-	//check key
-	if(key_len != 32){
-		strcpy(resp, "length of key is invalid");
-		return COMMAND_RESPONSE_ERROR;
-	}
-	for(int i = 0; i<32 ; i++){
-		char tmp = arg[name_len+1+i];
-		if( (tmp >= '0' && tmp <= '9') || (tmp >= 'a' && tmp <= 'f') || (tmp >= 'A' && tmp <= 'F')){
-			continue;
-		}else{
-			strcpy(resp, "key contains invalid character");
-			return COMMAND_RESPONSE_ERROR;
-		}
-	}
-
-	//convert string to char array
-	char temp_str[3];
-	temp_str[2] = '\0';		//fill terminating character
-	for(int i = 0; i<16 ; i++){
-		temp_str[0] = arg[name_len+1+i*2];		//fill upper half
-		temp_str[1] = arg[name_len+1+i*2+1];
-		key[i] = stoi(temp_str,NULL,16);		//convert it and store
-	}
-
-	KeyManager::instance()->set_network(0,name,key);
-
-	// convert key back to response (as a verification)
-	char resp_key[64];
-	for(int i = 0; i<16; i++){
-		sprintf(temp_str, "%02x", key[i]);
-		strncpy(resp_key + i*2, temp_str, 2);
-	}
-	resp_key[32] = 0x00;
-
-	sprintf(resp, "%s-%s", name, resp_key);
-	return COMMAND_RESPONSE_OK;
 }
 
 const char* BootloaderCommander::type_to_str(cmd_type_t type){
