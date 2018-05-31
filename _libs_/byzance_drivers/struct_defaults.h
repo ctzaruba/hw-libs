@@ -30,6 +30,7 @@
 #define DEFAULTS_CONF_LOWPANBR				0                              	// user configurable
 #define DEFAULTS_CONF_RESTARTBL				0                              	// user configurable
 #define DEFAULTS_CONF_AUTOJUMP				300                            	// user configurable
+#define DEFAULTS_CONF_LOWPANCRED			(const char*)"byzance-a0a1a2a3a4a5a6a7a8a9aaabacadaeaf" 	// user configurable
 
 // binary defaults
 #define DEFAULTS_BIN_SIZE					0                               // managed by byzance

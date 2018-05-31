@@ -49,7 +49,7 @@ int KeyManager::set_network(uint8_t i, const char *name, const char key[16]){
 	}
 	__TRACE("saving network %s\n",name);
 	lowpan_nwk_struct *p = (lowpan_nwk_struct *)(_secure + i*sizeof(lowpan_nwk_struct));
-	strcpy(p->name,name);
+	strncpy(p->name,name,16);
 	memcpy(p->key,key,16);
 	p->priority = 1;
 	p->validity = KEY_MANAGER_VALID_ROW;

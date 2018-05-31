@@ -342,6 +342,8 @@ inline int8_t LowpanBR::_lowpan_init(){
 	if(ret<0){
     	__ERROR("arm_nwk_interface_configure_6lowpan_bootstrap_set failed with code %d\n",ret);
 	}
+
+
 	lowpan_nwk_struct nwk;
 	KeyManager::instance()->get_network(0,&nwk);
 	memcpy(psk_key_info.security_key,nwk.key,16);
@@ -349,11 +351,12 @@ inline int8_t LowpanBR::_lowpan_init(){
 	if(ret<0){
     	__ERROR("arm_nwk_link_layer_security_mode failed with code %d\n",ret);
 	}
+
 	link_layer_address_s mac_par;
 	arm_nwk_mac_address_read(_lowpanif, &mac_par);
 	br_setup.mac_panid=mac_par.mac_long[6]<<8|mac_par.mac_long[7];
 	br_setup.mac_short_adr=mac_par.mac_long[6]<<8|mac_par.mac_long[7];
-	memcpy(br_setup.network_id,nwk.name,16);
+	strncpy((char*)br_setup.network_id,nwk.name,16);
 	ret = arm_nwk_6lowpan_border_router_init(_lowpanif,&br_setup);
 	if(ret<0){
     	__ERROR("arm_nwk_6lowpan_border_router_init failed with code %d\n",ret);
@@ -392,6 +395,25 @@ inline int8_t LowpanBR::_lowpan_init(){
 	if(ret<0){
 		__ERROR("arm_nwk_interface_up failed with code %d\n",ret);
 	}
+
+	//show credentials
+
+	/*
+	 * SHOW LOWPAN CONFIG
+	 */
+	__TRACE("name = \n");
+	for(uint32_t i = 0; i<16; i++){
+		__TRACE("%02X - (%c)\n", br_setup.network_id[i], br_setup.network_id[i]);
+	}
+
+	__ERROR("key = \n");
+	for(uint32_t i = 0; i<16; i++){
+		__TRACE("%02X\n", psk_key_info.security_key[i]);
+	}
+
+	__TRACE("priority = 0x%02X\n", nwk.priority);
+	__TRACE("validity = 0x%02X\n", nwk.validity);
+
 	return ret;
 }
 

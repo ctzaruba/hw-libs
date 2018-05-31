@@ -623,6 +623,23 @@ Byzance_Err_TypeDef Byzance::connect() {
 			int16_t rc = mesh.initialize((NanostackRfPhyAtmel*)rf_phy);			//inicializace mesh api
 			lowpan_nwk_struct nwk;
 			KeyManager::instance()->get_network(0, &nwk);
+
+			/*
+			 * SHOW LOWPAN CONFIG
+			 */
+			__TRACE("name = \n");
+			for(uint32_t i = 0; i<16; i++){
+				__TRACE("%02X - (%c)\n", nwk.name[i], nwk.name[i]);
+			}
+
+			__ERROR("key = \n");
+			for(uint32_t i = 0; i<16; i++){
+				__TRACE("%02X\n", nwk.key[i]);
+			}
+
+			__TRACE("priority = 0x%02X\n", nwk.priority);
+			__TRACE("validity = 0x%02X\n", nwk.validity);
+
 			mesh.set_credentials(nwk.name,(uint8_t*)nwk.key);
 			if(rc < 0){
 				switch(rc){
@@ -914,7 +931,7 @@ void Byzance::_thread_byzance_function() {
 			}
 
 		} else {
-			__DEBUG("LINK is CONNECTED - local or global\n");
+			//__TRACE("LINK is CONNECTED - local or global\n");
 		}
 
 		// Feed the dog.
@@ -1078,7 +1095,7 @@ void Byzance::_thread_byzance_function() {
 		 */
 		if(_client_status==CLIENT_CONNECTION_STATUS_SUBSCRIBED){
 
-			__DEBUG("CLIENT is connected\n");
+			//__DEBUG("CLIENT is connected\n");
 
 			if ((evt.value.signals & THREAD_SIGNAL_NEW_MSG) && evt.status == osEventSignal){
 
