@@ -219,7 +219,7 @@ constexpr DebugLevel_t TLC59116_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * TK3G lib
  */
 constexpr bool TK3G_DEBUGGING = true;
-constexpr DebugLevel_t TK3G_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t TK3G_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * Seven segment driver on LED shield
@@ -237,7 +237,7 @@ constexpr DebugLevel_t TLSSocket_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * CLV motor driver
  */
 constexpr bool RD_DEBUGGING = true;
-constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+constexpr DebugLevel_t RD_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * DS1820 lib debug
@@ -255,19 +255,19 @@ constexpr DebugLevel_t MFRC522_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * SHT21 - humidity and temperature
  */
 constexpr bool SHT21_DEBUGGING = true;
-constexpr DebugLevel_t SHT21_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+constexpr DebugLevel_t SHT21_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * ms5637 - sensor
  */
 constexpr bool MS5637_DEBUGGING = true;
-constexpr DebugLevel_t MS5637_DEBUGGING_LEVEL = DEBUG_LEVEL_WARNING;
+constexpr DebugLevel_t MS5637_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * PCA9536 - i2c expander
  */
 constexpr bool PCA9536_DEBUGGING = true;
-constexpr DebugLevel_t PCA9536_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t PCA9536_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * I2CWrapper
@@ -297,13 +297,19 @@ constexpr DebugLevel_t OneWire_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
  * Nanostack RF Phy Atmel protocol
  */
 constexpr bool RfPhyAtmel_DEBUGGING = true;
-constexpr DebugLevel_t RfPhyAtmel_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t RfPhyAtmel_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 /*
  * StructRoutines file
  */
 constexpr bool StructRoutines_DEBUGGING = true;
-constexpr DebugLevel_t StructRoutines_DEBUGGING_LEVEL = DEBUG_LEVEL_TRACE;
+constexpr DebugLevel_t StructRoutines_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
+
+/*
+ * Dali lib
+ */
+constexpr bool Dali_DEBUGGING = true;
+constexpr DebugLevel_t Dali_DEBUGGING_LEVEL = DEBUG_LEVEL_ERROR;
 
 
 #if BYZANCE_BOOTLOADER
