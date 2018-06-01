@@ -11,6 +11,13 @@ InterruptIn * 	irq;
 
 Thread *		thread;
 
+uint64_t 		buff_rx_raw[ATSESE_BUFF_SIZE];
+uint32_t 		buff_rx_results[ATSESE_BUFF_SIZE];
+float 			buff_rx_float[ATSESE_BUFF_SIZE];
+uint32_t		samples_cnt;
+
+
+
 
 Atsense::Atsense(void){
 
@@ -43,19 +50,7 @@ Atsense::Atsense(void){
 	HAL_RCC_MCOConfig(RCC_MCO2, RCC_MCO2SOURCE_PLLI2SCLK, RCC_MCODIV_4);
 }
 
-void Atsense::irq_function(void){
-	thread->signal_set(0x01);
 
-}
-
-void Atsense::thread_function(void){
-	while(1){
-
-		thread->signal_wait(0x01, osWaitForever);
-		status();
-	}
-
-}
 
 void Atsense::init(void){
 	thread->set_priority(osPriorityRealtime);
@@ -65,6 +60,7 @@ void Atsense::init(void){
 	/*irq->mode(PullUp);
 	irq->enable_irq();*/
 
+	samples_cnt = 0;
 
 	// Step 4
 	cs->write(0);
@@ -174,70 +170,73 @@ void Atsense::init(void){
 }
 
 
-void Atsense::read_chip(uint32_t * current, uint32_t * voltage){
+void Atsense::irq_function(void){
+	thread->signal_set(0x01);
 
-	/*int buff[8];
+}
+
+void Atsense::thread_function(void){
+	uint8_t 	buff[ATSESE_READ_LEN + 1];	// +1 because first byte is command
+
+
+	while(1){
+		thread->signal_wait(0x01, osWaitForever);
+		//status();
+		read_chip(buff);
+	}
+}
+
+void Atsense::read_chip(uint8_t * buff_rx){
+	static const char buff_tx[1] = {ATSESE_READ + ATSESE_ADCI1_TAG + 8 * ATSENSE_PHASE_OFFSET};
+	static uint32_t val;
 
 	cs->write(0);
-	spi->write(ATSESE_READ + ATSESE_ADCI3_TAG);
-	for (int i = 0; i < 4; i++) {
-		buff[i] = spi->write(0);
-	}
-	cs->write(1);
+	spi->write(buff_tx, 1, (char *)buff_rx, ATSESE_READ_LEN + 1);
 
-	__ERROR("Values: ");
-	for (int i = 0; i < 4; i++) {
-		__ERROR("0x%02X, ", buff[i]);
-	}
+	// Join all bytes together (3x 8b to 32b number)
+	// + 1 because first byte contains command
+	for (uint8_t i = 0; i < ATSESE_BUFF_SIZE; i++) {
+		// puvodni
+		// buff_rx_raw[i] += buff_rx[4 * i + 3 + 1] + (buff_rx[4 * i + 2 + 1] << 8) + (buff_rx[4 * i + 1 + 1] << 16);
 
-	uint32_t val = buff[3] + (buff[2] << 8) + (buff[1] << 16);
-	__ERROR(":   %d/0x%08X\n ", val, buff[3] + (buff[2] << 8) + (buff[1] << 16));*/
+		if((buff_rx[4 * i + 1 + 1] & 0b10000000) != 0){
+			val = buff_rx[4 * i + 3 + 1] + (buff_rx[4 * i + 2 + 1] << 8) + (buff_rx[4 * i + 1 + 1] << 16) + (0xFF << 24);
 
-#define ATSESE_READ_LEN 	((uint8_t) 24)
+			// novy
+			buff_rx_raw[i] += val;
+		} else{
+			// puvodni
+			val = buff_rx[4 * i + 3 + 1] + (buff_rx[4 * i + 2 + 1] << 8) + (buff_rx[4 * i + 1 + 1] << 16);
 
-	int buff[ATSESE_READ_LEN];
-
-
-	// Read out all voltage and current data (all channels)
-	cs->write(0);
-	spi->write(ATSESE_READ + ATSESE_ADCI1_TAG);
-	for (int i = 0; i < ATSESE_READ_LEN; i++) {
-		buff[i] = spi->write(0);
-	}
-	cs->write(1);
-
-	__ERROR("Values: \n");
-	for (int i = 0; i < ATSESE_READ_LEN; i++) {
-		__ERROR("0x%02X, ", buff[i]);
-
-		if((i % 8) == 7){
-			__ERROR("\n");
+			buff_rx_raw[i] += val;
 		}
+
+		__ERROR("%02X%02X%02X-0x%08X: %6d    ", buff_rx[4 * i + 1 + 1] , buff_rx[4 * i + 2 + 1], buff_rx[4 * i + 3 + 1], val, val);
+		Thread::wait(10);
 	}
 	__ERROR("\n");
+	samples_cnt++;
 
-	// Recalculate current and voltage
-	for (uint8_t i = 0; i < 3; i++) {
-		current[i] = buff[8 * i + 3] + (buff[8 * i + 2] << 8) + (buff[8 * i + 1] << 16);
-		voltage[i] = buff[8 * i + 7] + (buff[8 * i + 6] << 8) + (buff[8 * i + 5] << 16);
+	// Enough samples for averaging?
+	if(samples_cnt >= ATSENSE_AVERAGING){
+		samples_cnt = 0;
 
-		__ERROR("Current 0x%08X, voltage 0x%08X\n", current[i], voltage[i]);
+		// Calculate average value for each sample and clean buffer
+		for (uint8_t i = 0; i < ATSESE_BUFF_SIZE; i++) {
+			buff_rx_results[i] = (uint32_t)(buff_rx_raw[i]/(uint64_t)ATSENSE_AVERAGING);
+			buff_rx_raw[i] = 0;
+		}
+
+		for (uint8_t i = 0; i < ATSESE_PHASES; i++) {
+			__ERROR("AVG: 0x%08X - 0x%08X\n", buff_rx_results[i], buff_rx_results[i + 1]);
+		}
+
+		// Recalculate values to floats
+		//recalc(buff_rx_results, buff_rx_float);
 	}
-	__ERROR("\n");
+	cs->write(1);
 }
 
-
-void Atsense::recalc(uint32_t * current_in, uint32_t * voltage_in, float * current_out, float * voltage_out){
-
-	for (uint8_t i = 0; i < 3; i++) {
-
-		current_out[i] = (double)16 - (((double)16)/((double)(256*256*256))) * ((double)current_in[i]);
-		voltage_out[i] = (double)325 - (((double)325)/((double)(256*256*256))) * ((double)current_in[i]);
-
-		__ERROR("Current %6.4f, voltage %6.2f\n", current_out[i], voltage_out[i]);
-	}
-
-}
 
 void Atsense::status(void){
 	static uint8_t ITOUTCR, ITCR, ITSR ;
@@ -263,6 +262,65 @@ void Atsense::status(void){
 
 	//__ERROR("E\n");
 }
+
+
+
+void Atsense::recalc(uint32_t * buffer_in, float * buffer_out){
+
+	for (uint8_t i = 0; i < ATSESE_PHASES; i++) {
+		buffer_out[i] = (double)16 - (((double)16)/((double)(256*256*256))) * ((double)buffer_in[i]);
+		buffer_out[i + 1] = (double)325 - (((double)325)/((double)(256*256*256))) * ((double)buffer_in[i + 1]);
+
+		__ERROR("Current %6.4f, voltage %6.2f\n", buffer_out[i], buffer_out[i + 1]);
+	}
+
+
+	/*for (uint8_t i = 0; i < 3; i++) {
+
+		current_out[i] = (double)16 - (((double)16)/((double)(256*256*256))) * ((double)current_in[i]);
+		voltage_out[i] = (double)325 - (((double)325)/((double)(256*256*256))) * ((double)current_in[i]);
+
+		__ERROR("Current %6.4f, voltage %6.2f\n", current_out[i], voltage_out[i]);
+	}*/
+}
+
+
+
+void Atsense::read_chip_obsolete(uint32_t * current, uint32_t * voltage){
+
+
+	int buff[ATSESE_READ_LEN];
+
+
+	// Read out all voltage and current data (all channels)
+	cs->write(0);
+	spi->write(ATSESE_READ + ATSESE_ADCI1_TAG);
+	for (int i = 0; i < ATSESE_READ_LEN; i++) {
+		buff[i] = spi->write(0);
+	}
+	cs->write(1);
+
+	__ERROR("Values: \n");
+	for (int i = 0; i < ATSESE_READ_LEN; i++) {
+		__ERROR("0x%02X, ", buff[i]);
+
+		if((i % 8) == 7){
+			__ERROR("\n");
+		}
+	}
+	__ERROR("\n");
+
+	// Recalculate current and voltage
+	for (uint8_t i = 0; i < 3; i++) {
+		//current[i] = buff[8 * i + 3] + (buff[8 * i + 2] << 8) + (buff[8 * i + 1] << 16);
+		//voltage[i] = buff[8 * i + 7] + (buff[8 * i + 6] << 8) + (buff[8 * i + 5] << 16);
+
+		__ERROR("Current 0x%08X, voltage 0x%08X\n", current[i], voltage[i]);
+	}
+	__ERROR("\n");
+}
+
+
 
 
 

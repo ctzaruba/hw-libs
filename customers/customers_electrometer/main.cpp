@@ -77,7 +77,7 @@ void loop(){
 		to_computer("\n");
 	}*/
 
-	Thread::wait(1000);
+	Thread::wait(10000);
 
 	 /*Thread::signal_wait(0x1, osWaitForever);
 	 sens->status();*/

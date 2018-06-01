@@ -3,6 +3,21 @@
 
 #include "mbed.h"
 
+
+#define SINGLE_PHASE				1
+#ifdef SINGLE_PHASE
+	#define ATSESE_READ_LEN 		((uint8_t) 24/3)
+	#define ATSESE_PHASES			((uint8_t) 1)
+	#define ATSESE_BUFF_SIZE		(ATSESE_PHASES * 2)
+#else
+	#define ATSESE_READ_LEN 		((uint8_t) 24)
+	#define ATSESE_PHASES			((uint8_t) 3)
+	#define ATSESE_BUFF_SIZE		(ATSESE_PHASES * 2)
+#endif
+
+#define ATSENSE_PHASE_OFFSET		((uint8_t) 0)
+#define ATSENSE_AVERAGING			((uint32_t) 8000)
+
 #define ATSESE_ADCI0_TAG			((uint8_t) 0x00)
 #define ATSESE_ADCI0_23_16			((uint8_t) 0x01)
 #define ATSESE_ADCI0_15_8			((uint8_t) 0x02)
@@ -53,13 +68,18 @@
 #define ATSESE_WRITE				((uint8_t) 0b00000000)
 #define ATSESE_READ					((uint8_t) 0b10000000)
 
+
+
+
+
 class Atsense{
 	public:
 		Atsense(void);
 		void init(void);
 
-		void read_chip(uint32_t * current, uint32_t * voltage);
-		void recalc(uint32_t * current_in, uint32_t * voltage_in, float * current_out, float * voltage_out);
+		void read_chip(uint8_t * buff);
+		void read_chip_obsolete(uint32_t * current, uint32_t * voltage);
+		void recalc(uint32_t * buffer_in, float * buffer_out);
 
 		void status(void);
 
